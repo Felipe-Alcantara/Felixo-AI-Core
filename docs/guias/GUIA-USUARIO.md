@@ -637,6 +637,34 @@ Como cada sistema escolhe a placa:
   efeito. Automático e Integrada continuam disponíveis.
 - Em outros sistemas a opção aparece desligada, com o motivo.
 
+### MCPs dos agentes
+
+Um MCP é um conector que deixa o agente usar outro programa ou serviço. O que
+for cadastrado em **Configurações → MCPs dos agentes** chega ao Claude e ao
+Codex quando o terminal abre, em qualquer conta, sem mudar a configuração das
+próprias CLIs. O Gemini ainda não recebe.
+
+1. Clique em **Cadastrar MCP** e dê um nome.
+2. Escolha **Programa neste computador** (comando e argumentos) ou **Endereço**
+   (`http://` ou `https://`).
+3. Senhas e chaves vão em **Segredos**: ficam cifradas pelo chaveiro do sistema
+   e a tela não as mostra de novo. Campo vazio, ao editar, mantém o valor.
+4. Marque **Entregar a todo agente** ou escolha o MCP na hora de abrir o agente
+   (no configurador ou no preset, em **MCPs do agente**).
+
+O que vale saber:
+
+- O agente recebe **todas** as ferramentas do MCP. No modo yolo, ele as usa sem
+  perguntar, inclusive as que enviam, publicam, gastam ou apagam.
+- As senhas vão no ambiente do terminal do agente. Isso as tira dos arquivos e da
+  linha de comando, mas um agente com acesso ao terminal consegue lê-las.
+- Servidor que pede login no navegador: no **Claude**, digite `/mcp` na sessão,
+  escolha o servidor e **Authenticate**. No **Codex**, o login é pelo comando
+  `codex mcp login` com os dados do servidor; o app ainda não faz esse passo.
+- Se a configuração do Codex já tiver um servidor com o mesmo nome, vale o dela e
+  o terminal avisa.
+- Mudanças valem para terminais abertos depois delas.
+
 ### System Design (guias dos agentes)
 
 Em **Configurações** (a engrenagem no pé da faixa de ícones do canvas), o bloco **System Design** sincroniza

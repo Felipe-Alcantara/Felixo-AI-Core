@@ -33,6 +33,7 @@ const { createPtyCliHealthGate } = require('./services/pty-cli-health-gate.cjs')
 const { PtyProcessManager, isClaudeCommandName } = require('./services/pty-process-manager.cjs')
 const { createMcpRegistry } = require('./services/mcp/mcp-registry.cjs')
 const { createMcpInjection } = require('./services/mcp/mcp-injection.cjs')
+const { registerMcpIpcHandlers } = require('./services/mcp/mcp-ipc-handlers.cjs')
 const { createNotionAgentEnv } = require('./services/notion-agent-env.cjs')
 const { createCliAccountStore } = require('./services/cli-account-store.cjs')
 const { createAccountChainRepository } = require('./services/storage/account-chain-repository.cjs')
@@ -1067,6 +1068,8 @@ app.whenReady().then(async () => {
     baseDir: claudeStatuslineDir,
     terminalDefaults: claudeTerminalDefaults,
   })
+  // Um só registro de MCP: o cadastro (IPC) e a entrega aos terminais leem o mesmo.
+  const mcpRegistry = createMcpRegistry({ userData: appPaths.userData, safeStorage })
   ptyHandlers = registerPtyIpcHandlers(getMainWindow, {
     sessionLog: agentSessionLog,
     validateAccount: validatePtyAccount,
@@ -1119,11 +1122,12 @@ app.whenReady().then(async () => {
       // O token da conexão Notion do app só entra no ambiente do terminal; `notionHandlers` nasce depois.
       buildNotionEnv: createNotionAgentEnv({ getConnectionStore: () => notionHandlers?.connectionStore }),
       buildMcpInjection: createMcpInjection({
-        registry: createMcpRegistry({ userData: appPaths.userData, safeStorage }),
+        registry: mcpRegistry,
         userData: appPaths.userData,
       }),
     }),
   })
+  registerMcpIpcHandlers({ registry: mcpRegistry })
   registerFileAttachmentIpcHandlers(appPaths, { getMainWindow })
   // Geração de imagem: filho do Openia + arquivo de saída. Grava no MESMO diretório e pelo mesmo
   // caminho seguro das outras imagens geradas, e só depois avisa o canvas.

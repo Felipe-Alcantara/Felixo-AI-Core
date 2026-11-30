@@ -213,6 +213,8 @@ export type TerminalNodeData = {
   responsible?: string
   /** Conexão Notion do app (só o id) cujo token o main entrega em NOTION_TOKEN neste terminal. */
   notionConnectionId?: string
+  /** Ids dos MCPs do registro entregues a este terminal; comando e segredo ficam no main. */
+  mcpIds?: string[]
   /** Provedor da CLI que criou este terminal; usado para validar a conta no PTY. */
   providerId?: string
   /**

@@ -458,6 +458,12 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('webview-permissions:changed', handler)
     },
   },
+  // Registro central de MCPs. O valor de um segredo só vai; nenhuma resposta o traz.
+  mcp: {
+    list: () => ipcRenderer.invoke('mcp:list'),
+    save: (server, secrets) => ipcRenderer.invoke('mcp:save', { server, secrets }),
+    remove: (id) => ipcRenderer.invoke('mcp:remove', id),
+  },
   agentPresets: {
     list: () => ipcRenderer.invoke('agent-presets:list'),
     save: (preset) => ipcRenderer.invoke('agent-presets:save', preset),

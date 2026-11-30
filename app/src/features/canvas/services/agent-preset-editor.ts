@@ -41,6 +41,11 @@ export function togglePresetSkill(draft: AgentPreset, skillId: string): AgentPre
   }
 }
 
+export function togglePresetMcp(draft: AgentPreset, mcpId: string): AgentPreset {
+  const has = draft.mcpIds.includes(mcpId)
+  return { ...draft, mcpIds: has ? draft.mcpIds.filter((id) => id !== mcpId) : [...draft.mcpIds, mcpId] }
+}
+
 /** Skills que o preset cita e o catálogo atual não tem mais (ex.: skill removida). */
 export function findMissingSkillIds(
   preset: Pick<AgentPreset, 'skillIds'>,
@@ -88,6 +93,7 @@ export function blankPreset(id: string): AgentPreset {
     yolo: false,
     contextPrompt: '',
     skillIds: [],
+    mcpIds: [],
     cwd: '',
   }
 }

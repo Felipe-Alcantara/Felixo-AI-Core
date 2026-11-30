@@ -129,6 +129,8 @@ export function useAgentConfig(
   const agentPresets = useAgentPresets()
   const [activePreset, setActivePreset] = useState<AgentPreset | null>(null)
   const [contextDraft, setContextDraft] = useState('')
+  // MCPs do registro para este agente; o preset preenche, a pessoa ajusta.
+  const [mcpIds, setMcpIds] = useState<string[]>([])
   const [projectId, setProjectId] = useState(inicial.projectId)
   const [planningFile, setPlanningFile] = useState(inicial.planningFile)
   const [name, setName] = useState('')
@@ -879,6 +881,7 @@ export function useAgentConfig(
       if (!preset) {
         setActivePreset(null)
         setContextDraft('')
+        setMcpIds([])
         return
       }
       // Trocar de CLI zera conta/modelo/esforço; só chama quando muda de fato,
@@ -893,6 +896,7 @@ export function useAgentConfig(
       const project = preset.cwd ? projects.find((item) => item.path === preset.cwd) : undefined
       if (project) setProjectId(project.id)
       setContextDraft(preset.contextPrompt)
+      setMcpIds(preset.mcpIds)
       setActivePreset(preset)
     },
     [agentValue, changeAgent, projects],
@@ -915,12 +919,13 @@ export function useAgentConfig(
         yolo,
         contextPrompt: contextDraft,
         skillIds: activePreset?.skillIds ?? [],
+        mcpIds,
         cwd: project?.path ?? '',
       })
       if (saved) setActivePreset(saved)
       return saved
     },
-    [activePreset, agent, agentPresets, agentValue, contextDraft, effort, fast, fastSupported, model, projectId, projects, yolo],
+    [activePreset, agent, agentPresets, agentValue, contextDraft, effort, fast, fastSupported, mcpIds, model, projectId, projects, yolo],
   )
 
   const savePreferences = useCallback(() => {
@@ -1086,6 +1091,8 @@ export function useAgentConfig(
         (activePreset ? `${activePreset.name} · ${place}` : `${describeLaunch(choices)} · ${place}`),
       planningFile: planningFile.trim() || undefined,
       ...(preset ? { preset } : {}),
+      // Só o Claude e o Codex recebem MCP do app por enquanto.
+      ...(mcpIds.length && (agent.id === 'claude' || agent.id === 'codex') ? { mcpIds } : {}),
       ...responsibleField,
     }
   }, [
@@ -1095,6 +1102,7 @@ export function useAgentConfig(
     effort,
     fast,
     fastSupported,
+    mcpIds,
     model,
     name,
     openiaInterfaces,
@@ -1161,6 +1169,8 @@ export function useAgentConfig(
     saveAsPreset,
     contextDraft,
     setContextDraft,
+    mcpIds,
+    setMcpIds,
     projectId,
     setProjectId,
     planningFile,

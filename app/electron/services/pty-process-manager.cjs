@@ -270,11 +270,10 @@ class PtyProcessManager {
 
   /** Args/env dos MCPs do registro para este terminal (so Claude e Codex); null se nao ha o que injetar. */
   injectMcp(sessionId, options, providerId, env) {
-    if (!this.buildMcpInjection || !options.command || !Array.isArray(options.mcpIds) || options.mcpIds.length === 0) {
-      return null
-    }
+    // Sem ids ainda se consulta o registro: há MCP marcado "em todo agente".
+    if (!this.buildMcpInjection || !options.command) return null
     const injection = this.buildMcpInjection({
-      ids: options.mcpIds.filter((id) => typeof id === 'string'),
+      ids: Array.isArray(options.mcpIds) ? options.mcpIds.filter((id) => typeof id === 'string') : [],
       providerId: providerId ?? resolveProviderIdForCommand(options.command),
       sessionId,
       env,

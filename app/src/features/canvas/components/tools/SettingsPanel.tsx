@@ -22,6 +22,7 @@ import { DictationSettingsSection } from './DictationSettingsSection'
 import { ClaudeTerminalScrollSection } from './ClaudeTerminalScrollSection'
 import { ClaudeConfigDefaultsSection } from './ClaudeConfigDefaultsSection'
 import { WebviewSitePermissionsSection } from './WebviewSitePermissionsSection'
+import { McpServersSection } from './McpServersSection'
 import { SystemDesignSettingsSection } from '../../../shared/system-design/SystemDesignSettingsSection'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
@@ -99,6 +100,10 @@ export function SettingsPanel({
       <div className="my-3 border-t border-white/10" />
 
       <WebviewSitePermissionsSection />
+
+      <div className="my-3 border-t border-white/10" />
+
+      <McpServersSection />
 
       <div className="my-3 border-t border-white/10" />
 

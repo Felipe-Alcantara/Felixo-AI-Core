@@ -40,6 +40,8 @@ export type NewTerminalOptions = {
   responsible?: string
   /** Conexão Notion do app (só o id): o terminal recebe o token dela em NOTION_TOKEN, no main. */
   notionConnectionId?: string
+  /** MCPs do registro do app escolhidos para este agente (só os ids). */
+  mcpIds?: string[]
   /** Provedor da CLI; acompanha a conta até o boundary principal para validação. */
   providerId?: string
   /** Ausente = fixa. `chain` só com "Automática (cadeia)" ou continuação confirmada. */

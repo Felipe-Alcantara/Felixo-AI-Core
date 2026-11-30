@@ -27,6 +27,7 @@ import { FelixoSelect, type FelixoSelectOption } from '../../shared/components/F
 import { OpeniaOutdatedNotice } from '../../setup/OpeniaOutdatedNotice'
 import { AgentPresetFields } from './AgentPresetFields'
 import { AgentFoldersField } from './AgentFoldersField'
+import { McpPicker } from './McpPicker'
 import { CloudSessionConfigFields } from './CloudSessionConfigFields'
 
 type Props = {
@@ -407,6 +408,15 @@ export function AgentConfigFields({
                   <span className="felixo-checkbox-meta">Acesso total, sem confirmações</span>
                 </span>
               </label>
+
+              {!isCloud && (config.agent.id === 'claude' || config.agent.id === 'codex') && (
+                <McpPicker
+                  selected={config.mcpIds}
+                  onToggle={(id) =>
+                    config.setMcpIds((atual) => (atual.includes(id) ? atual.filter((item) => item !== id) : [...atual, id]))
+                  }
+                />
+              )}
 
               {config.fastSupported && (
                 <label className="felixo-checkbox-field mb-3">

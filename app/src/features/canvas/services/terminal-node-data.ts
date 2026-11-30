@@ -94,6 +94,7 @@ export function buildTerminalNodeData(
     ...(options.accountId ? { accountId: options.accountId } : {}),
     ...(options.responsible ? { responsible: options.responsible } : {}),
     ...(options.notionConnectionId ? { notionConnectionId: options.notionConnectionId } : {}),
+    ...(options.mcpIds?.length ? { mcpIds: options.mcpIds } : {}),
     ...(options.providerId ? { providerId: options.providerId } : {}),
     // Só a cadeia marca `chain`; ausente o bloco é fixo (decisão 5).
     ...(options.accountMode === 'chain' ? { accountMode: 'chain' as const } : {}),

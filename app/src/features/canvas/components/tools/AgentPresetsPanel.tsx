@@ -23,6 +23,7 @@ import {
   checkPresetDraft,
   findMissingSkillIds,
   presetFileName,
+  togglePresetMcp,
   togglePresetSkill,
 } from '../../services/agent-preset-editor'
 import {
@@ -31,6 +32,7 @@ import {
   FRAME_COLOR_SWATCHES,
 } from '../frame-colors'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
+import { McpPicker } from '../McpPicker'
 import type { CanvasSkill } from '../../types'
 
 type Props = { onClose: () => void; toolsMenuOpen?: boolean }
@@ -337,6 +339,10 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen }: Props) {
             )}
           </fieldset>
 
+          {(draft.agentId === 'claude' || draft.agentId === 'codex') && (
+            <McpPicker selected={draft.mcpIds} onToggle={(id) => setDraft(togglePresetMcp(draft, id))} />
+          )}
+
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -395,6 +401,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen }: Props) {
                   {preset.model ? ` · ${preset.model}` : ''}
                   {preset.fast ? ' · ⚡ fast' : ''}
                   {preset.skillIds.length > 0 ? ` · ${preset.skillIds.length} skill(s)` : ''}
+                  {preset.mcpIds.length > 0 ? ` · ${preset.mcpIds.length} MCP(s)` : ''}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   {!preset.native && (

@@ -107,7 +107,7 @@
     "riscos": [
       "O agente controla a transmissão ao vivo: um erro aparece para o público.",
       "Quem tem a senha do WebSocket controla o OBS, inclusive de outro computador da mesma rede.",
-      "Uma das ferramentas devolve a chave da transmissão; ela fica fora da sessão.",
+      "Uma das ferramentas devolve a chave da transmissão.",
       "Projeto de um só mantenedor, com uma única versão publicada."
     ],
     "desinstalacao": {

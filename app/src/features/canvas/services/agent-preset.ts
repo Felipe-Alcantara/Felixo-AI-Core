@@ -26,6 +26,8 @@ export const PRESET_CONTEXT_MAX = 20000
 export const PRESET_SKILLS_MAX = 30
 const PRESET_ICON_MAX = 4
 const SKILL_ID_MAX = 120
+const PRESET_MCPS_MAX = 30
+const MCP_ID_MAX = 40
 
 /** Só CLIs nativas: launcher (Openia) tem contrato próprio e não vira preset. */
 export type AgentPresetAgentId = Exclude<AgentId, 'openia'>
@@ -50,6 +52,8 @@ export type AgentPreset = {
   contextPrompt: string
   /** Ids do catálogo de skills (ex.: `builtin-notion-operacoes`). */
   skillIds: string[]
+  /** Ids dos MCPs do registro do app que o agente recebe; os marcados "em todo agente" vêm sozinhos. */
+  mcpIds: string[]
   /** Pasta padrão do agente; específica da máquina, não vai na exportação. */
   cwd: string
   /** Preset que acompanha o app: não se edita — duplica-se. */
@@ -58,6 +62,12 @@ export type AgentPreset = {
 
 function text(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
+}
+
+/** Lista de ids sem vazio nem repetido, dentro dos limites do formato. */
+function idList(value: unknown, itemMax: number, max: number): string[] {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value.map((item) => text(item, itemMax)).filter(Boolean))].slice(0, max)
 }
 
 /**
@@ -84,15 +94,8 @@ export function normalizePreset(value: unknown): AgentPreset | null {
   const requestedEffort = text(raw.effort, 20)
   const effort = isEffortValidForModel(agent, model, requestedEffort) ? requestedEffort : ''
 
-  const skillIds = Array.isArray(raw.skillIds)
-    ? [
-        ...new Set(
-          raw.skillIds
-            .map((item) => text(item, SKILL_ID_MAX))
-            .filter(Boolean),
-        ),
-      ].slice(0, PRESET_SKILLS_MAX)
-    : []
+  const skillIds = idList(raw.skillIds, SKILL_ID_MAX, PRESET_SKILLS_MAX)
+  const mcpIds = idList(raw.mcpIds, MCP_ID_MAX, PRESET_MCPS_MAX)
 
   return {
     id,
@@ -108,6 +111,7 @@ export function normalizePreset(value: unknown): AgentPreset | null {
     contextPrompt:
       typeof raw.contextPrompt === 'string' ? raw.contextPrompt.trim().slice(0, PRESET_CONTEXT_MAX) : '',
     skillIds,
+    mcpIds,
     cwd: text(raw.cwd, 1000),
     ...(raw.native === true ? { native: true } : {}),
   }
@@ -183,7 +187,7 @@ export function duplicatePresetName(name: string, existingNames: readonly string
   return candidate
 }
 
-const NATIVE_BASE = { fast: false, yolo: false, cwd: '', model: '', effort: '', native: true } as const
+const NATIVE_BASE = { fast: false, yolo: false, cwd: '', model: '', effort: '', native: true, mcpIds: [] as string[] } as const
 
 /**
  * Presets que acompanham o app. Ficam no código (não no banco): atualizam com

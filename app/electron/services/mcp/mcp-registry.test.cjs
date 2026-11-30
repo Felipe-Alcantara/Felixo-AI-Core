@@ -79,7 +79,7 @@ test('resolve ignora id desconhecido e o cabecalho secreto do http sai da defini
 
 test('entrada invalida e recusada', () => {
   withRegistry((registry) => {
-    assert.throws(() => registry.save({ ...obs, id: 'Obs Studio' }), /Id de MCP invalido/)
+    assert.throws(() => registry.save({ ...obs, id: 'Obs Studio' }), /Id de MCP inválido/)
     assert.throws(() => registry.save({ ...obs, transporte: 'sse' }), /Transporte/)
     assert.throws(() => registry.save({ ...obs, comando: '' }), /comando/)
     assert.throws(() => registry.save({ id: 'x', transporte: 'http', url: 'ftp://a' }), /http ou https/)

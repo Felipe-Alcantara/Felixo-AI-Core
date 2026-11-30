@@ -606,6 +606,8 @@ declare global {
           accountId?: string
           /** Id da conexão Notion do app: o main põe o token dela em NOTION_TOKEN só neste terminal. */
           notionConnectionId?: string
+          /** MCPs do registro para este terminal; o main resolve comando e segredo. */
+          mcpIds?: string[]
           /** Provider of the CLI; validated against the account in the main process. */
           providerId?: string
           /** Fixa (padrão) ou da cadeia de contas; `chain` exige conta. */
@@ -1171,6 +1173,15 @@ declare global {
         }) => Promise<CliInvokeResult & { removed?: number }>
         onPending: (callback: (pending: unknown) => void) => () => void
         onChanged: (callback: () => void) => () => void
+      }
+      /** Registro central de MCPs. Valor de segredo só vai em `save`; nenhuma resposta o traz. */
+      mcp?: {
+        list: () => Promise<CliInvokeResult & { servers?: import('./features/canvas/services/mcp-servers').McpServer[] }>
+        save: (
+          server: import('./features/canvas/services/mcp-servers').McpServerInput,
+          secrets?: Record<string, string>,
+        ) => Promise<CliInvokeResult & { server?: import('./features/canvas/services/mcp-servers').McpServer }>
+        remove: (id: string) => Promise<CliInvokeResult & { removed?: boolean }>
       }
       agentPresets?: {
         list: () => Promise<CliInvokeResult & { presets?: Record<string, unknown>[] }>

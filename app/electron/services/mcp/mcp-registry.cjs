@@ -60,10 +60,10 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs } = {}) {
     // `isEncryptionAvailable()` já é falso): o backend vem antes.
     const backend = safeStorage?.getSelectedStorageBackend?.()
     if (backend === 'basic' || backend === 'basic_text') {
-      throw new Error('O chaveiro do sistema esta indisponivel (backend basic). Desbloqueie-o para guardar segredos de MCP.')
+      throw new Error('O chaveiro do sistema está indisponível (backend basic). Desbloqueie-o para guardar segredos de MCP.')
     }
     if (!safeStorage?.isEncryptionAvailable?.()) {
-      throw new Error('O sistema nao oferece armazenamento cifrado para os segredos do MCP.')
+      throw new Error('O sistema não oferece armazenamento cifrado para os segredos do MCP.')
     }
     fileSystem.mkdirSync(dir, { recursive: true })
     fileSystem.writeFileSync(secretsPath, safeStorage.encryptString(JSON.stringify(secrets)), { mode: 0o600 })
@@ -88,9 +88,9 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs } = {}) {
     const mine = { ...(secrets[server.id] ?? {}) }
 
     for (const [name, value] of Object.entries(valoresSegredos ?? {})) {
-      if (!server.segredos.includes(name)) throw new Error(`"${name}" nao esta na lista de segredos do servidor.`)
+      if (!server.segredos.includes(name)) throw new Error(`"${name}" não está na lista de segredos do servidor.`)
       if (typeof value !== 'string' || /[\r\n]/.test(value) || value.length > 4096) {
-        throw new Error(`Valor invalido para o segredo "${name}".`)
+        throw new Error(`Valor inválido para o segredo "${name}".`)
       }
       if (value === '') delete mine[name]
       else mine[name] = value
@@ -129,7 +129,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs } = {}) {
     const wanted = new Set(Array.isArray(ids) ? ids : [])
     const secrets = readSecrets()
     return readDefinitions()
-      .filter((server) => wanted.has(server.id))
+      .filter((server) => wanted.has(server.id) || server.emTodoAgente)
       .map((server) => {
         const values = secrets[server.id] ?? {}
         const secretValues = Object.fromEntries(server.segredos.filter((name) => hasValue(values[name])).map((name) => [name, values[name]]))
@@ -146,7 +146,7 @@ function hasValue(value) {
 
 function normalize(input) {
   const id = typeof input.id === 'string' ? input.id.trim() : ''
-  if (!ID_PATTERN.test(id)) throw new Error('Id de MCP invalido: use letras minusculas, numeros e hifen (ate 40).')
+  if (!ID_PATTERN.test(id)) throw new Error('Id de MCP inválido: use letras minúsculas, números e hífen (ate 40).')
 
   const nome = typeof input.nome === 'string' && input.nome.trim() ? input.nome.trim().slice(0, 80) : id
   const transporte = input.transporte
@@ -154,7 +154,7 @@ function normalize(input) {
 
   const segredos = [...new Set(Array.isArray(input.segredos) ? input.segredos : [])]
   if (!segredos.every((name) => typeof name === 'string' && SECRET_NAME_PATTERN.test(name))) {
-    throw new Error('Nome de segredo invalido.')
+    throw new Error('Nome de segredo inválido.')
   }
 
   const server = {
@@ -166,6 +166,8 @@ function normalize(input) {
     execucao: EXECUCOES.includes(input.execucao) ? input.execucao : transporte === 'http' ? 'remoto' : 'por-agente',
     ferramentasQueAgemFora: stringList(input.ferramentasQueAgemFora),
     versao: typeof input.versao === 'string' ? input.versao.trim().slice(0, 40) : '',
+    // Entregue a todo terminal de Claude e Codex, inclusive de conta criada depois.
+    emTodoAgente: input.emTodoAgente === true,
   }
 
   if (transporte === 'stdio') {
@@ -178,10 +180,10 @@ function normalize(input) {
   try {
     url = new URL(input.url)
   } catch {
-    throw new Error('MCP http requer uma url valida.')
+    throw new Error('MCP http requer uma url válida.')
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('MCP http requer url http ou https.')
-  if (url.username || url.password) throw new Error('Nao ponha credenciais na url: use um cabecalho secreto.')
+  if (url.username || url.password) throw new Error('Não ponha credenciais na url: use um cabeçalho secreto.')
   return { ...server, url: url.href, cabecalhos: stringMap(input.cabecalhos, segredos) }
 }
 

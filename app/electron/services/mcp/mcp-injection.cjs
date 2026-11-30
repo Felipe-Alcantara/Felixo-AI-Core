@@ -64,7 +64,7 @@ function codexInjection(servers) {
       for (const name of secretNames) {
         // Mesmo nome com valores diferentes nao cabe num unico ambiente.
         if (name in env && env[name] !== server.secretValues[name]) {
-          throw new Error(`Os MCPs usam o segredo "${name}" com valores diferentes; o Codex so aceita um por terminal.`)
+          throw new Error(`Os MCPs usam o segredo "${name}" com valores diferentes; o Codex só aceita um por terminal.`)
         }
         env[name] = server.secretValues[name]
       }

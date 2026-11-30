@@ -62,6 +62,7 @@ export type SessionOptions = {
   accountId?: string
   responsible?: string
   notionConnectionId?: string
+  mcpIds?: string[]
   providerId?: string
   /** Fixa (padrão) ou da cadeia de contas. */
   accountMode?: 'pinned' | 'chain'

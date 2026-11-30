@@ -380,6 +380,8 @@ type SessionOptions = {
   responsible?: string
   /** Conexão Notion do app: o main entrega o token dela só no ambiente deste terminal. */
   notionConnectionId?: string
+  /** MCPs do registro para este terminal (ids). */
+  mcpIds?: string[]
   /** Provedor da CLI, para impedir ambiente de outra conta no boundary do PTY. */
   providerId?: string
   /** Fixa (padrão) ou da cadeia de contas; o main confere e lista por sessão. */
@@ -1214,6 +1216,7 @@ export class TerminalSessionStore {
         accountId: options.accountId,
         ...(options.responsible ? { responsible: options.responsible } : {}),
         ...(options.notionConnectionId ? { notionConnectionId: options.notionConnectionId } : {}),
+        ...(options.mcpIds?.length ? { mcpIds: options.mcpIds } : {}),
         providerId: options.providerId,
         ...(options.accountMode ? { accountMode: options.accountMode } : {}),
         ...(options.chainTicket ? { chainTicket: options.chainTicket } : {}),

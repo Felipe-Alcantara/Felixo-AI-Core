@@ -1,0 +1,162 @@
+/**
+ * Formulário do cadastro de MCPs, puro para ter teste: o que a pessoa digita
+ * vira a definição que o registro do processo principal valida e guarda. O
+ * valor de um segredo viaja à parte e nunca volta para a tela.
+ */
+
+export type McpTransport = 'stdio' | 'http'
+
+/** O que o registro devolve: a definição e só os NOMES dos segredos guardados. */
+export type McpServer = {
+  id: string
+  nome: string
+  origem: string
+  transporte: McpTransport
+  comando?: string
+  args?: string[]
+  env?: Record<string, string>
+  url?: string
+  cabecalhos?: Record<string, string>
+  segredos: string[]
+  segredosConfigurados: string[]
+  execucao: string
+  ferramentasQueAgemFora: string[]
+  versao: string
+  emTodoAgente: boolean
+}
+
+export type McpServerInput = Partial<Omit<McpServer, 'segredosConfigurados'>> & {
+  id: string
+  transporte: McpTransport
+}
+
+export type McpSecretRow = { nome: string; valor: string; guardado: boolean }
+
+export type McpForm = {
+  id: string
+  nome: string
+  transporte: McpTransport
+  comando: string
+  /** Um argumento por linha. */
+  args: string
+  /** `NOME=valor` por linha. */
+  env: string
+  url: string
+  /** `Nome: valor` por linha. */
+  cabecalhos: string
+  segredos: McpSecretRow[]
+  emTodoAgente: boolean
+  /** Preservados ao editar um MCP que veio do catálogo. */
+  original?: McpServer
+}
+
+export function emptyMcpForm(): McpForm {
+  return {
+    id: '',
+    nome: '',
+    transporte: 'stdio',
+    comando: '',
+    args: '',
+    env: '',
+    url: '',
+    cabecalhos: '',
+    segredos: [],
+    emTodoAgente: false,
+  }
+}
+
+export function formFromServer(server: McpServer): McpForm {
+  const linhas = (mapa: Record<string, string> | undefined, separador: string) =>
+    Object.entries(mapa ?? {})
+      .map(([chave, valor]) => `${chave}${separador}${valor}`)
+      .join('\n')
+  return {
+    id: server.id,
+    nome: server.nome,
+    transporte: server.transporte,
+    comando: server.comando ?? '',
+    args: (server.args ?? []).join('\n'),
+    env: linhas(server.env, '='),
+    url: server.url ?? '',
+    cabecalhos: linhas(server.cabecalhos, ': '),
+    segredos: server.segredos.map((nome) => ({ nome, valor: '', guardado: server.segredosConfigurados.includes(nome) })),
+    emTodoAgente: server.emTodoAgente,
+    original: server,
+  }
+}
+
+/** Id aceito pelo registro, a partir do nome: minúsculo, sem acento, com hífen. */
+export function mcpIdFromName(nome: string): string {
+  return nome
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/, '')
+}
+
+export type McpFormResult =
+  | { ok: true; server: McpServerInput; secrets: Record<string, string> }
+  | { ok: false; message: string }
+
+export function readMcpForm(form: McpForm): McpFormResult {
+  const id = form.id.trim() || mcpIdFromName(form.nome)
+  if (!id) return { ok: false, message: 'Dê um nome ao MCP.' }
+
+  const segredos = form.segredos.filter((linha) => linha.nome.trim())
+  const nomes = segredos.map((linha) => linha.nome.trim())
+  if (new Set(nomes).size !== nomes.length) return { ok: false, message: 'Há dois segredos com o mesmo nome.' }
+  // Campo vazio mantém o valor guardado: só vai o que foi digitado.
+  const secrets = Object.fromEntries(
+    segredos.filter((linha) => linha.valor !== '').map((linha) => [linha.nome.trim(), linha.valor]),
+  )
+
+  const base = {
+    ...(form.original
+      ? {
+          origem: form.original.origem,
+          versao: form.original.versao,
+          execucao: form.original.transporte === form.transporte ? form.original.execucao : undefined,
+          ferramentasQueAgemFora: form.original.ferramentasQueAgemFora,
+        }
+      : {}),
+    id,
+    nome: form.nome.trim() || id,
+    transporte: form.transporte,
+    segredos: nomes,
+    emTodoAgente: form.emTodoAgente,
+  }
+
+  if (form.transporte === 'stdio') {
+    if (!form.comando.trim()) return { ok: false, message: 'Informe o comando que inicia o MCP.' }
+    const env = readPairs(form.env, '=')
+    if (!env) return { ok: false, message: 'Escreva cada variável como NOME=valor, uma por linha.' }
+    return { ok: true, secrets, server: { ...base, comando: form.comando.trim(), args: lines(form.args), env } }
+  }
+
+  if (!/^https?:\/\/\S+$/i.test(form.url.trim())) {
+    return { ok: false, message: 'Informe o endereço do MCP, começando com http:// ou https://.' }
+  }
+  const cabecalhos = readPairs(form.cabecalhos, ':')
+  if (!cabecalhos) return { ok: false, message: 'Escreva cada cabeçalho como Nome: valor, um por linha.' }
+  return { ok: true, secrets, server: { ...base, url: form.url.trim(), cabecalhos } }
+}
+
+function lines(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+function readPairs(text: string, separator: string): Record<string, string> | null {
+  const pairs: [string, string][] = []
+  for (const line of lines(text)) {
+    const cut = line.indexOf(separator)
+    if (cut <= 0) return null
+    pairs.push([line.slice(0, cut).trim(), line.slice(cut + 1).trim()])
+  }
+  return Object.fromEntries(pairs)
+}

@@ -32,6 +32,7 @@ const BASE: AgentPreset = {
   yolo: false,
   contextPrompt: 'Contexto do agente.',
   skillIds: ['builtin-fetch-all'],
+  mcpIds: ['obs'],
   cwd: '/home/eu/projeto',
 }
 

@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 118 (10 blocos, 17 ferramentas, 91 outras superfícies)
-- **Controles:** 465, dos quais 101 com teste específico
+- **Elementos:** 119 (10 blocos, 17 ferramentas, 92 outras superfícies)
+- **Controles:** 473, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -2568,6 +2568,32 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `aria-label={`Revogar: ${displayOrigin(site.origin)} ${item.label}`}` (button) | clique | Uma por permissão respondida: webview-permissions:revoke daquela permissão do site no perfil; o site volta a perguntar. | role="alert" com a mensagem; a lista se atualiza pelo aviso webview-permissions:changed. | — |
+
+### MCPs dos agentes (Configurações)
+
+- **ID:** `settings-mcps-dos-agentes` · **Dono:** `src/features/canvas/components/tools/McpServersSection.tsx`
+- **Persistência:** processo principal: userData/mcp/servers.json (definições) e userData/mcp/secrets.bin (safeStorage)
+- **IPC:** `mcp:list`, `mcp:save`, `mcp:remove`
+- **Depende de:** `useMcpServers`, `mcp-servers`, `FelixoSelect`
+- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria
+- **Testes:** `src/features/canvas/services/mcp-servers.test.ts`, `electron/services/mcp/mcp-ipc-handlers.test.cjs`, `electron/services/mcp/mcp-registry.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Explica que o MCP cadastrado chega ao Claude e ao Codex ao abrir o terminal e lista cada um com o comando ou endereço, "em todo agente" e os segredos sem valor. A escolha por agente fica no configurador e no painel de presets (McpPicker, caixas de marcar). |
+| empty | "Nenhum MCP cadastrado." |
+| error | role="alert" com a recusa do formulário ou do processo principal (identificador repetido, chaveiro indisponível). |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label={`Editar o MCP ${server.nome}`}` (button) | clique | Abre o formulário preenchido; os valores secretos não voltam, o campo vazio mantém o guardado. | sem falha própria | — |
+| `aria-label={`Remover o MCP ${server.nome}`}` (button) | clique | Depois da confirmação, mcp:remove apaga a definição e os segredos do cofre; terminais já abertos não mudam. | role="alert" com a mensagem do processo principal. | — |
+| `Cadastrar MCP` (button) | clique | Abre o formulário vazio. | sem falha própria | — |
+| `aria-label="Como o agente fala com o MCP"` (select) | clique | Alterna entre programa neste computador (comando, argumentos, variáveis) e endereço http (endereço, cabeçalhos). | sem falha própria | — |
+| `aria-label={`Tirar o segredo ${indice + 1}`}` (button) | clique | Tira o segredo da lista; ao salvar, o valor sai do cofre. | sem falha própria | — |
+| `<Plus size={11} aria-hidden="true" /> Segredo` (button) | clique | Acrescenta uma linha de segredo: o nome da variável ou do cabeçalho e o valor mascarado, que só vai ao processo principal. | nomes repetidos ou fora do formato são recusados ao salvar; chaveiro indisponível aparece em role="alert" e nada é gravado. | — |
+| `Salvar MCP` (button) | clique | Valida o formulário e chama mcp:save; fecha quando o registro aceita. | role="alert" com a mensagem e o formulário continua aberto. | — |
+| `onClick={onCancel}` (button) | clique | Fecha o formulário sem gravar. | sem falha própria | — |
 
 ## Modais
 
