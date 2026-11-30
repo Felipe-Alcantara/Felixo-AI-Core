@@ -44,6 +44,8 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   /** id → { definicao, pasta } preparado e ainda não registrado. */
   const prepared = new Map()
   const running = new Map()
+  /** id → promessa que resolve quando o preparo em curso acabou, já com a limpeza dele. */
+  const preparing = new Map()
 
   function entries() {
     let files = []
@@ -100,6 +102,8 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     await descartar(id)
     const controller = new AbortController()
     running.set(id, controller)
+    let terminar
+    preparing.set(id, new Promise((ok) => (terminar = ok)))
     try {
       let launch = {}
       if (plano.tipo !== 'remoto') {
@@ -112,10 +116,14 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
       prepared.set(id, { definicao: toServer(entrada, plano, launch), pasta, entrada })
       return { ok: true }
     } catch (error) {
-      await removeTree(pasta)
+      await removeTree(pasta).catch(() => {})
+      // Só sai se estiver vazia: uma versão já instalada fica.
+      await fs.promises.rmdir(path.join(serversDir, id)).catch(() => {})
       return { ok: false, cancelled: controller.signal.aborted, message: controller.signal.aborted ? 'A instalação foi cancelada.' : error.message }
     } finally {
       running.delete(id)
+      preparing.delete(id)
+      terminar()
     }
   }
 
@@ -151,8 +159,11 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
 
   /** Cancela o que estiver rodando e apaga o preparado que não foi concluído. */
   async function descartar(id) {
+    const instalando = preparing.get(id)
     running.get(id)?.abort()
     running.delete(id)
+    // Apagar com o instalador ainda encerrando deixa resto (no Windows, a pasta fica presa).
+    await instalando
     const item = prepared.get(id)
     prepared.delete(id)
     if (item) await removeTree(item.pasta)

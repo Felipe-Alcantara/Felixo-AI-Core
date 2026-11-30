@@ -84,19 +84,27 @@ test('sem o segredo obrigatório nada é cadastrado', async () => {
 test('cancelar no meio da instalação não deixa pasta, cadastro nem segredo', async () => {
   let comecou
   const iniciado = new Promise((ok) => (comecou = ok))
+  let encerrou = false
   const { catalog, registry, pastas, userData } = montar({
     instalar: ({ pasta, signal }) =>
       new Promise((_ok, erro) => {
         fs.writeFileSync(path.join(pasta, 'pela-metade'), 'x')
-        signal.addEventListener('abort', () => erro(new Error('interrompido')))
+        // Como um instalador real: encerrar a árvore de processos leva um tempo depois do cancelamento.
+        signal.addEventListener('abort', () =>
+          setTimeout(() => {
+            encerrou = true
+            erro(new Error('interrompido'))
+          }, 80),
+        )
         comecou()
       }),
   })
   const preparo = catalog.preparar('obs')
   await iniciado
   await catalog.descartar('obs')
-  assert.deepEqual(await preparo, { ok: false, cancelled: true, message: 'A instalação foi cancelada.' })
+  assert.equal(encerrou, true, 'descartar só volta depois que o instalador parou')
   assert.deepEqual(pastas(), [])
+  assert.deepEqual(await preparo, { ok: false, cancelled: true, message: 'A instalação foi cancelada.' })
   assert.deepEqual(registry.list(), [])
   assert.equal(fs.existsSync(path.join(userData, 'mcp', 'secrets.bin')), false)
 })
@@ -104,7 +112,7 @@ test('cancelar no meio da instalação não deixa pasta, cadastro nem segredo', 
 test('falha de instalação e desistência depois do preparo não deixam resto', async () => {
   const falha = montar({ instalar: async () => Promise.reject(new Error('pip falhou')) })
   assert.deepEqual(await falha.catalog.preparar('obs'), { ok: false, cancelled: false, message: 'pip falhou' })
-  assert.deepEqual(falha.pastas().filter((nome) => nome.includes('0.2.0')), [])
+  assert.deepEqual(falha.pastas(), [])
   await assert.rejects(falha.catalog.testar('obs'), /Prepare/)
 
   const desistiu = montar()
