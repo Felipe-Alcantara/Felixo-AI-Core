@@ -34,6 +34,7 @@ const { PtyProcessManager, isClaudeCommandName } = require('./services/pty-proce
 const { createMcpRegistry } = require('./services/mcp/mcp-registry.cjs')
 const { createMcpInjection } = require('./services/mcp/mcp-injection.cjs')
 const { registerMcpIpcHandlers } = require('./services/mcp/mcp-ipc-handlers.cjs')
+const { createBundledMcpCatalog } = require('./services/mcp/mcp-catalog-app.cjs')
 const { createNotionAgentEnv } = require('./services/notion-agent-env.cjs')
 const { createCliAccountStore } = require('./services/cli-account-store.cjs')
 const { createAccountChainRepository } = require('./services/storage/account-chain-repository.cjs')
@@ -266,6 +267,7 @@ let trayController = null
 let ptyHandlers = null
 let agentSessionLog = null
 let openiaImageService = null
+let mcpCatalog = null
 let canvasFilesHandlers = null
 let contextFilesHandlers = null
 let textFileHandlers = null
@@ -1127,7 +1129,10 @@ app.whenReady().then(async () => {
       }),
     }),
   })
-  registerMcpIpcHandlers({ registry: mcpRegistry })
+  mcpCatalog = createBundledMcpCatalog({ userData: appPaths.userData, registry: mcpRegistry, isPackaged: app.isPackaged, fetchImpl: (...args) => net.fetch(...args) })
+  registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog })
+  // Sobra de instalação interrompida na última execução.
+  void mcpCatalog.limpar().catch((error) => console.warn(`[felixo] limpeza de MCPs: ${error.message}`))
   registerFileAttachmentIpcHandlers(appPaths, { getMainWindow })
   // Geração de imagem: filho do Openia + arquivo de saída. Grava no MESMO diretório e pelo mesmo
   // caminho seguro das outras imagens geradas, e só depois avisa o canvas.
@@ -1444,6 +1449,8 @@ app.on('before-quit', () => {
     // O registro nunca impede o app de fechar.
   }
   agentScheduleService?.stop()
+  // Nenhum instalador de MCP continua rodando depois do app.
+  mcpCatalog?.encerrar()
   approvalWindowReminder?.stop()
   // Interrompe gerações de imagem em andamento (mata o filho do Openia e a pasta temporária).
   openiaImageService?.shutdown()

@@ -26,30 +26,30 @@ function montar() {
 
 const OBS = { id: 'obs', nome: 'OBS', transporte: 'stdio', comando: 'obs-mcp', segredos: ['OBS_PASSWORD'] }
 
-test('salvar, listar e remover pela interface nunca devolve o valor do segredo', () => {
+test('salvar, listar e remover pela interface nunca devolve o valor do segredo', async () => {
   const { chamar } = montar()
-  const salvo = chamar('mcp:save', { server: OBS, secrets: { OBS_PASSWORD: 'SEGREDO-OBS' } })
+  const salvo = await chamar('mcp:save', { server: OBS, secrets: { OBS_PASSWORD: 'SEGREDO-OBS' } })
   assert.equal(salvo.ok, true)
   assert.deepEqual(salvo.server.segredosConfigurados, ['OBS_PASSWORD'])
-  const lista = chamar('mcp:list')
+  const lista = await chamar('mcp:list')
   assert.deepEqual(lista.servers.map((server) => server.id), ['obs'])
   assert.equal(JSON.stringify([salvo, lista]).includes('SEGREDO'), false)
-  assert.deepEqual(chamar('mcp:remove', 'obs'), { ok: true, removed: true })
-  assert.deepEqual(chamar('mcp:list').servers, [])
+  assert.deepEqual(await chamar('mcp:remove', 'obs'), { ok: true, removed: true })
+  assert.deepEqual((await chamar('mcp:list')).servers, [])
 })
 
-test('entrada inválida volta como erro legível, sem lançar', () => {
+test('entrada inválida volta como erro legível, sem lançar', async () => {
   const { chamar } = montar()
-  const resposta = chamar('mcp:save', { server: { ...OBS, id: 'com_sublinhado' } })
+  const resposta = await chamar('mcp:save', { server: { ...OBS, id: 'com_sublinhado' } })
   assert.equal(resposta.ok, false)
   assert.match(resposta.message, /Id de MCP inválido/)
-  assert.equal(chamar('mcp:save').ok, false)
+  assert.equal((await chamar('mcp:save')).ok, false)
 })
 
-test('"em todo agente" chega ao terminal sem o preset citar, de qualquer conta', () => {
+test('"em todo agente" chega ao terminal sem o preset citar, de qualquer conta', async () => {
   const { userData, chamar, registry } = montar()
-  chamar('mcp:save', { server: { ...OBS, segredos: [], emTodoAgente: true } })
-  chamar('mcp:save', { server: { id: 'so-quem-pede', transporte: 'http', url: 'http://127.0.0.1:1/mcp' } })
+  await chamar('mcp:save', { server: { ...OBS, segredos: [], emTodoAgente: true } })
+  await chamar('mcp:save', { server: { id: 'so-quem-pede', transporte: 'http', url: 'http://127.0.0.1:1/mcp' } })
   const build = createMcpInjection({ registry, userData })
   // Conta criada depois do cadastro: pasta própria e vazia, nenhum id vindo do terminal.
   const conta = { CODEX_HOME: path.join(userData, 'conta-nova') }
@@ -57,6 +57,29 @@ test('"em todo agente" chega ao terminal sem o preset citar, de qualquer conta',
   assert.ok(injecao.args.some((arg) => arg.startsWith('mcp_servers.obs.')))
   assert.equal(injecao.args.some((arg) => arg.includes('so-quem-pede')), false)
 
-  chamar('mcp:save', { server: { ...OBS, segredos: [], emTodoAgente: false } })
+  await chamar('mcp:save', { server: { ...OBS, segredos: [], emTodoAgente: false } })
   assert.equal(build({ ids: [], providerId: 'codex', sessionId: 's', env: conta, cwd: userData }), null)
+})
+
+test('o catálogo pela interface leva o id e os segredos ao serviço e o andamento só a quem pediu', async () => {
+  const canais = new Map()
+  const chamadas = []
+  const catalog = {
+    list: () => [],
+    preparar: async (id, { onLog }) => (onLog('baixando'), { ok: false, cancelled: true, message: 'A instalação foi cancelada.' }),
+    testar: async (...args) => (chamadas.push(args), { ok: true, message: 'ok' }),
+    concluir: async (...args) => (chamadas.push(args), { id: 'obs' }),
+    descartar: async () => ({ ok: true }),
+    desinstalar: async () => Promise.reject(new Error('Este MCP não foi instalado pelo catálogo.')),
+  }
+  registerMcpIpcHandlers({ ipcMain: { handle: (canal, fn) => canais.set(canal, fn) }, registry: {}, catalog })
+  const enviados = []
+  const event = { sender: { isDestroyed: () => false, send: (...args) => enviados.push(args) } }
+
+  assert.deepEqual(await canais.get('mcp-catalog:prepare')(event, 'obs'), { ok: false, cancelled: true, message: 'A instalação foi cancelada.' })
+  assert.deepEqual(enviados, [['mcp-catalog:log', { id: 'obs', text: 'baixando' }]])
+  await canais.get('mcp-catalog:test')(event, { id: 'obs', secrets: { A: '1' } })
+  await canais.get('mcp-catalog:finish')(event, { id: 'obs', secrets: { A: '1' }, emTodoAgente: 'sim' })
+  assert.deepEqual(chamadas, [['obs', { A: '1' }], ['obs', { segredos: { A: '1' }, emTodoAgente: false }]])
+  assert.deepEqual(await canais.get('mcp-catalog:uninstall')(event, 'x'), { ok: false, message: 'Este MCP não foi instalado pelo catálogo.' })
 })

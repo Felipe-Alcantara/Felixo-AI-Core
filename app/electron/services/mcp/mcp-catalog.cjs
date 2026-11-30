@@ -1,0 +1,241 @@
+'use strict'
+
+/**
+ * @module mcp-catalog
+ * Instalação das entradas do catálogo curado, em três passos para que cancelar
+ * em qualquer ponto não deixe resto: `preparar` (só arquivos, na pasta do app),
+ * `testar` (saúde, com os segredos ainda fora do cofre) e `concluir` (registro
+ * e cofre). `descartar` apaga o preparado; `desinstalar` desfaz tudo.
+ */
+
+const crypto = require('node:crypto')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const { validarEntrada } = require('./mcp-catalog-validator.cjs')
+
+const ORIGEM = 'catalogo:'
+const removeTree = (target) => fs.promises.rm(target, { recursive: true, force: true })
+
+/** Pasta do catálogo que acompanha o app, em desenvolvimento e empacotado. */
+function getBundledMcpCatalogDir({ appRoot = path.join(__dirname, '..', '..', '..'), resourcesPath = process.resourcesPath, isPackaged = false } = {}) {
+  return isPackaged && resourcesPath
+    ? path.join(resourcesPath, 'mcp-catalogo')
+    : path.join(appRoot, 'resources', 'mcp-catalogo')
+}
+
+/**
+ * @param {object} options
+ * @param {string} options.catalogDir
+ * @param {string} options.userData
+ * @param {object} options.registry registro central (`mcp-registry.cjs`).
+ * @param {object} options.installers `pypi`, `npm` e `binario`: instalam em `dir` e devolvem `{ comando, args, env }`.
+ * @param {Function} options.health `(servidor, saude, signal)` → resultado de `checkMcpHealth`.
+ */
+function createMcpCatalog({ catalogDir, userData, registry, installers, health, platformName = process.platform, logger = console }) {
+  const serversDir = path.join(userData, 'mcp', 'servidores')
+  /** id → { definicao, pasta } preparado e ainda não registrado. */
+  const prepared = new Map()
+  const running = new Map()
+
+  function entries() {
+    let files = []
+    try {
+      files = fs.readdirSync(catalogDir).filter((name) => name.endsWith('.json'))
+    } catch (error) {
+      logger.warn?.(`[felixo] catálogo de MCPs ilegível: ${error.message}`)
+    }
+    return files.flatMap((file) => {
+      try {
+        const entrada = JSON.parse(fs.readFileSync(path.join(catalogDir, file), 'utf8'))
+        const erros = validarEntrada(entrada, { id: file.slice(0, -'.json'.length), pasta: catalogDir })
+        if (erros.length === 0) return [entrada]
+        logger.warn?.(`[felixo] entrada de MCP recusada (${file}): ${erros.join(' ')}`)
+      } catch (error) {
+        logger.warn?.(`[felixo] entrada de MCP ilegível (${file}): ${error.message}`)
+      }
+      return []
+    })
+  }
+
+  const installedIds = () =>
+    new Set(registry.list().filter((server) => server.origem.startsWith(ORIGEM)).map((server) => server.origem.slice(ORIGEM.length)))
+
+  function list() {
+    const installed = installedIds()
+    return entries().map((entrada) => ({
+      entrada,
+      instalado: installed.has(entrada.felixo.id),
+      compativel: entrada.felixo.sistemas.includes(platformName),
+    }))
+  }
+
+  function require_(id) {
+    const entrada = entries().find((item) => item.felixo.id === id)
+    if (!entrada) throw new Error(`O catálogo não tem a entrada "${id}".`)
+    if (!entrada.felixo.sistemas.includes(platformName)) throw new Error(`"${entrada.felixo.nome}" não funciona neste sistema.`)
+    const existing = registry.list().find((server) => server.id === id)
+    if (existing && existing.origem !== `${ORIGEM}${id}`) {
+      throw new Error(`Já existe um MCP cadastrado à mão com o identificador "${id}". Renomeie ou remova antes.`)
+    }
+    return entrada
+  }
+
+  /** Baixa e instala os arquivos. Falha ou cancelamento apagam a pasta. */
+  async function preparar(id, { onLog } = {}) {
+    const entrada = require_(id)
+    if (running.has(id)) throw new Error('Esta instalação já está em andamento.')
+    const { instalacao } = entrada.felixo
+    const plano = { ...instalacao, ...instalacao.porSistema?.[platformName] }
+    // Pasta nova a cada preparo: uma instalação em uso por um agente não é sobrescrita.
+    const pasta = path.join(serversDir, id, `${plano.versao ?? entrada.version}-${crypto.randomBytes(3).toString('hex')}`)
+    // Um preparo anterior não concluído sai antes de começar este.
+    await descartar(id)
+    const controller = new AbortController()
+    running.set(id, controller)
+    try {
+      let launch = {}
+      if (plano.tipo !== 'remoto') {
+        const install = installers[plano.tipo]
+        if (!install) throw new Error(`O app ainda não instala pacotes do tipo "${plano.tipo}".`)
+        fs.mkdirSync(pasta, { recursive: true })
+        launch = await install({ plano, pasta, catalogDir, entrada, signal: controller.signal, onLog })
+      }
+      if (controller.signal.aborted) throw new Error('A instalação foi cancelada.')
+      prepared.set(id, { definicao: toServer(entrada, plano, launch), pasta, entrada })
+      return { ok: true }
+    } catch (error) {
+      await removeTree(pasta)
+      return { ok: false, cancelled: controller.signal.aborted, message: controller.signal.aborted ? 'A instalação foi cancelada.' : error.message }
+    } finally {
+      running.delete(id)
+    }
+  }
+
+  /** Saúde do que foi preparado, com os segredos que a pessoa acabou de digitar. */
+  async function testar(id, segredos = {}) {
+    const item = prepared.get(id)
+    if (!item) throw new Error('Prepare a instalação antes de testar.')
+    const secretValues = onlyKnownSecrets(item.definicao, segredos)
+    const controller = new AbortController()
+    running.set(id, controller)
+    try {
+      return await health({ ...item.definicao, secretValues }, item.entrada.felixo.saude, controller.signal)
+    } finally {
+      running.delete(id)
+    }
+  }
+
+  /** Guarda no registro e no cofre. Só aqui o MCP passa a existir para os agentes. */
+  async function concluir(id, { segredos = {}, emTodoAgente = false } = {}) {
+    const item = prepared.get(id)
+    if (!item) throw new Error('Prepare a instalação antes de concluir.')
+    const secretValues = onlyKnownSecrets(item.definicao, segredos)
+    const guardados = registry.list().find((server) => server.id === id)?.segredosConfigurados ?? []
+    const faltando = (item.entrada.felixo.segredos ?? []).filter(
+      (segredo) => segredo.obrigatorio && item.definicao.segredos.includes(segredo.nome) && !secretValues[segredo.nome] && !guardados.includes(segredo.nome),
+    )
+    if (faltando.length) throw new Error(`Preencha: ${faltando.map((segredo) => segredo.rotulo).join(', ')}.`)
+    const server = registry.save({ ...item.definicao, emTodoAgente }, secretValues)
+    prepared.delete(id)
+    // A pasta da versão anterior sai na limpeza da próxima abertura: um agente ainda pode usá-la.
+    return server
+  }
+
+  /** Cancela o que estiver rodando e apaga o preparado que não foi concluído. */
+  async function descartar(id) {
+    running.get(id)?.abort()
+    running.delete(id)
+    const item = prepared.get(id)
+    prepared.delete(id)
+    if (item) await removeTree(item.pasta)
+    if (!installedIds().has(id)) await removeTree(path.join(serversDir, id)).catch(() => {})
+    return { ok: true }
+  }
+
+  async function desinstalar(id) {
+    if (!installedIds().has(id)) throw new Error('Este MCP não foi instalado pelo catálogo.')
+    const entrada = entries().find((item) => item.felixo.id === id)
+    registry.remove(id)
+    let sobrou = false
+    await removeTree(path.join(serversDir, id)).catch(() => {
+      sobrou = true
+    })
+    return {
+      ok: true,
+      foraDoApp: entrada?.felixo.desinstalacao.foraDoApp ?? [],
+      // No Windows um agente aberto segura os arquivos; a limpeza da abertura os apaga.
+      ...(sobrou ? { aviso: 'Feche os agentes que usam este MCP: os arquivos serão apagados na próxima abertura do app.' } : {}),
+    }
+  }
+
+  /** Sobra de instalação interrompida (app fechado no meio) ou de MCP removido. */
+  async function limpar() {
+    const registered = registry.list()
+    for (const id of safeList(serversDir)) {
+      const server = registered.find((item) => item.id === id && item.origem === `${ORIGEM}${id}`)
+      if (!server) {
+        await removeTree(path.join(serversDir, id)).catch(() => {})
+        continue
+      }
+      for (const name of safeList(path.join(serversDir, id))) {
+        const dir = path.join(serversDir, id, name)
+        const inUse = [server.comando, ...(server.args ?? [])].some((value) => value?.startsWith(dir + path.sep))
+        if (!inUse && !prepared.has(id)) await removeTree(dir).catch(() => {})
+      }
+    }
+  }
+
+  /** Ao sair do app: nenhum instalador pode continuar rodando sozinho. */
+  function encerrar() {
+    for (const controller of running.values()) controller.abort()
+  }
+
+  return { list, preparar, testar, concluir, descartar, desinstalar, limpar, encerrar }
+}
+
+/** Da entrada do catálogo para a definição do registro. */
+function toServer(entrada, plano, launch) {
+  const { felixo } = entrada
+  const pacote = entrada.packages?.find((item) => item.identifier === plano.pacote)
+  const remoto = entrada.remotes?.[0]
+  const campos = felixo.transporte === 'stdio' ? (pacote?.environmentVariables ?? []) : (remoto?.headers ?? pacote?.transport?.headers ?? [])
+  const fixos = Object.fromEntries(
+    campos.filter((campo) => !campo.isSecret).flatMap((campo) => {
+      const value = campo.value ?? campo.default
+      return typeof value === 'string' ? [[campo.name, value]] : []
+    }),
+  )
+  const base = {
+    id: felixo.id,
+    nome: felixo.nome,
+    origem: `${ORIGEM}${felixo.id}`,
+    transporte: felixo.transporte,
+    execucao: felixo.execucao,
+    segredos: (felixo.segredos ?? []).map((segredo) => segredo.nome),
+    ferramentasQueAgemFora: felixo.ferramentasQueAgemFora,
+    versao: entrada.version,
+  }
+  if (felixo.transporte === 'stdio') {
+    return { ...base, comando: launch.comando, args: launch.args ?? [], env: { ...fixos, ...launch.env } }
+  }
+  const url = remoto?.url ?? pacote?.transport?.url
+  if (!url || /\{[^}]*\}/.test(url)) throw new Error('Esta entrada usa um endereço com variáveis, que o app ainda não preenche.')
+  return { ...base, url, cabecalhos: fixos }
+}
+
+function onlyKnownSecrets(definicao, segredos) {
+  return Object.fromEntries(
+    Object.entries(segredos ?? {}).filter(([name, value]) => definicao.segredos.includes(name) && typeof value === 'string' && value !== ''),
+  )
+}
+
+function safeList(dir) {
+  try {
+    return fs.readdirSync(dir)
+  } catch {
+    return []
+  }
+}
+
+module.exports = { createMcpCatalog, getBundledMcpCatalogDir }

@@ -1,0 +1,111 @@
+require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const http = require('node:http')
+const os = require('node:os')
+const path = require('node:path')
+const spawn = require('cross-spawn')
+
+const { checkMcpHealth } = require('./mcp-health.cjs')
+
+// Servidor stdio de verdade; o modo vem no primeiro argumento.
+const SERVIDOR = `
+const modo = process.argv[2]
+if (modo === 'morre') { console.error('No module named fastmcp'); process.exit(3) }
+const dizer = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+let resto = ''
+process.stdin.on('data', (d) => {
+  resto += d
+  const linhas = resto.split('\\n'); resto = linhas.pop()
+  for (const linha of linhas) {
+    const m = JSON.parse(linha)
+    if (modo === 'mudo') continue
+    if (m.id === 1) { process.stdout.write('aviso fora do protocolo\\n'); dizer({ jsonrpc: '2.0', id: 1, result: {} }) }
+    if (m.id === 2) {
+      const falha = modo === 'falha'
+      dizer({ jsonrpc: '2.0', id: 2, result: { isError: falha, content: [{ type: 'text', text: falha ? 'Authentication failed for ' + process.env.SENHA : m.params.name }] } })
+    }
+  }
+})
+`
+
+const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-saúde-')), 'servidor.cjs')
+fs.writeFileSync(arquivo, SERVIDOR)
+const stdio = (modo, extra = {}) =>
+  checkMcpHealth({
+    server: { transporte: 'stdio', comando: process.execPath, args: [arquivo, modo], env: {}, secretValues: { SENHA: 'segredo-xyz' } },
+    saude: { tipo: 'ferramenta', ferramenta: 'get_version' },
+    spawn,
+    ...extra,
+  })
+
+test('stdio: aprova quando a ferramenta de leitura responde', async () => {
+  assert.deepEqual(await stdio('ok'), { ok: true, message: 'A ferramenta get_version respondeu.' })
+})
+
+test('stdio: a falha da ferramenta aparece sem repetir o segredo', async () => {
+  const resultado = await stdio('falha')
+  assert.equal(resultado.ok, false)
+  assert.equal(resultado.message, 'Authentication failed for ***')
+})
+
+test('stdio: processo que morre diz a causa; mudo estoura o prazo; cancelar interrompe', async () => {
+  assert.match((await stdio('morre')).message, /código 3.*No module named fastmcp/)
+  assert.deepEqual(await stdio('mudo', { timeoutMs: 1500 }), { ok: false, message: 'O MCP não respondeu a tempo.' })
+  const controle = new AbortController()
+  setTimeout(() => controle.abort(), 500)
+  assert.equal((await stdio('mudo', { signal: controle.signal })).cancelled, true)
+  const sumido = await checkMcpHealth({ server: { transporte: 'stdio', comando: path.join(os.tmpdir(), 'nao-existe-felixo'), args: [], env: {} }, saude: { tipo: 'ferramenta', ferramenta: 'x' }, spawn })
+  assert.equal(sumido.ok, false)
+})
+
+async function comServidorHttp(tratar, rodar) {
+  const servidor = http.createServer((req, res) => {
+    let corpo = ''
+    req.on('data', (d) => (corpo += d))
+    req.on('end', () => tratar(req, res, corpo ? JSON.parse(corpo) : null))
+  })
+  await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok))
+  try {
+    return await rodar(`http://127.0.0.1:${servidor.address().port}/mcp`)
+  } finally {
+    servidor.closeAllConnections()
+    servidor.close()
+  }
+}
+
+const remoto = (url, secretValues = {}) =>
+  checkMcpHealth({ server: { transporte: 'http', url, cabecalhos: {}, secretValues }, saude: { tipo: 'ferramenta', ferramenta: 'saude' }, timeoutMs: 5000 })
+
+test('http: manda o segredo no cabeçalho, mantém a sessão e lê resposta em SSE aberto', async () => {
+  const pedidos = []
+  const resultado = await comServidorHttp(
+    (req, res, mensagem) => {
+      pedidos.push([mensagem.method, req.headers['x-token'], req.headers['mcp-session-id']])
+      if (mensagem.id === undefined) return res.writeHead(202).end()
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'mcp-session-id': 'sessao-1' })
+      res.write(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: mensagem.id, result: {} })}\n\n`)
+    },
+    (url) => remoto(url, { 'X-Token': 'segredo' }),
+  )
+  assert.equal(resultado.ok, true)
+  assert.deepEqual(pedidos, [
+    ['initialize', 'segredo', undefined],
+    ['notifications/initialized', 'segredo', 'sessao-1'],
+    ['tools/call', 'segredo', 'sessao-1'],
+  ])
+})
+
+test('http: 401 pede login e outro erro mostra o status', async () => {
+  assert.equal((await comServidorHttp((_req, res) => res.writeHead(401).end(), remoto)).precisaLogin, true)
+  assert.match((await comServidorHttp((_req, res) => res.writeHead(500).end(), remoto)).message, /500/)
+})
+
+test('saúde por endereço usa a url da entrada', async () => {
+  const resultado = await comServidorHttp(
+    (_req, res) => res.writeHead(503).end(),
+    (url) => checkMcpHealth({ server: { transporte: 'stdio' }, saude: { tipo: 'dependencia', url } }),
+  )
+  assert.match(resultado.message, /respondeu 503/)
+})

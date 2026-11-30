@@ -1183,6 +1183,23 @@ declare global {
         ) => Promise<CliInvokeResult & { server?: import('./features/canvas/services/mcp-servers').McpServer }>
         remove: (id: string) => Promise<CliInvokeResult & { removed?: boolean }>
       }
+      /** Catálogo curado: `prepare` instala arquivos, `test` confere, `finish` cadastra; `discard` cancela. */
+      mcpCatalog?: {
+        list: () => Promise<CliInvokeResult & { items?: import('./features/canvas/services/mcp-catalog').McpCatalogItem[] }>
+        prepare: (id: string) => Promise<CliInvokeResult & { cancelled?: boolean }>
+        test: (
+          id: string,
+          secrets: Record<string, string>,
+        ) => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
+        finish: (
+          id: string,
+          secrets: Record<string, string>,
+          emTodoAgente: boolean,
+        ) => Promise<CliInvokeResult & { server?: import('./features/canvas/services/mcp-servers').McpServer }>
+        discard: (id: string) => Promise<CliInvokeResult>
+        uninstall: (id: string) => Promise<CliInvokeResult & { foraDoApp?: string[]; aviso?: string }>
+        onLog: (callback: (entry: { id: string; text: string }) => void) => () => void
+      }
       agentPresets?: {
         list: () => Promise<CliInvokeResult & { presets?: Record<string, unknown>[] }>
         save: (

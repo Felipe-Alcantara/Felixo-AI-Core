@@ -93,7 +93,7 @@ function createManagedUv({
     try {
       const archive = path.join(work, file)
       onLog?.(`Baixando o uv ${UV_VERSION}…\n`)
-      const actual = await fetchToFile(`${DOWNLOAD_BASE}/${file}`, archive, { fetchImpl, signal })
+      const actual = await fetchToFile(`${DOWNLOAD_BASE}/${file}`, archive, { fetchImpl, signal, what: 'o uv' })
       if (actual !== expected) {
         throw new Error('O arquivo baixado do uv não confere com a assinatura esperada (SHA-256). Nada foi executado.')
       }
@@ -136,7 +136,8 @@ function createManagedUv({
   return { ensureUv, run, binary }
 }
 
-async function fetchToFile(url, destination, { fetchImpl, signal }) {
+/** Baixa para um arquivo e devolve o SHA-256 do que chegou; quem chama confere antes de usar. */
+async function fetchToFile(url, destination, { fetchImpl = fetch, signal, what = 'o arquivo' } = {}) {
   const deadline = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)
   const combined = signal ? AbortSignal.any([signal, deadline]) : deadline
   let response
@@ -144,10 +145,10 @@ async function fetchToFile(url, destination, { fetchImpl, signal }) {
     response = await fetchImpl(url, { signal: combined, redirect: 'follow' })
   } catch (error) {
     if (signal?.aborted) throw new Error('A instalação foi cancelada.', { cause: error })
-    throw new Error('Não foi possível baixar o uv. Confira a internet (ou o proxy) e tente de novo.', { cause: error })
+    throw new Error(`Não foi possível baixar ${what}. Confira a internet (ou o proxy) e tente de novo.`, { cause: error })
   }
   if (!response.ok || !response.body) {
-    throw new Error(`Não foi possível baixar o uv (resposta ${response.status}).`)
+    throw new Error(`Não foi possível baixar ${what} (resposta ${response.status}).`)
   }
   const hash = crypto.createHash('sha256')
   const measure = new Transform({
@@ -179,4 +180,4 @@ async function extractWithSystemTar({ archive, destination, platformName, env, r
   if (!result.ok) throw new Error(result.message)
 }
 
-module.exports = { createManagedUv, createUvEnv, UV_VERSION, UV_ARTIFACTS }
+module.exports = { createManagedUv, createUvEnv, fetchToFile, UV_VERSION, UV_ARTIFACTS }

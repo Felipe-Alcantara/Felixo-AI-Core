@@ -1,0 +1,173 @@
+'use strict'
+
+/**
+ * @module mcp-health
+ * Teste de saúde de um MCP: fala o protocolo (initialize e, quando a entrada
+ * pede, uma ferramenta de leitura). "Conectado" não basta: há servidor que
+ * conecta com o programa dele fechado e só falha na primeira ferramenta.
+ */
+
+const { killProcessTree } = require('../../core/process-tree.cjs')
+
+const HEALTH_TIMEOUT_MS = 30_000
+const PROTOCOL = '2025-06-18'
+const INITIALIZE = {
+  jsonrpc: '2.0',
+  id: 1,
+  method: 'initialize',
+  params: { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'felixo-ai-core', version: '1' } },
+}
+const INITIALIZED = { jsonrpc: '2.0', method: 'notifications/initialized' }
+const toolCall = (name) => ({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: {} } })
+
+/**
+ * @param {object} options
+ * @param {object} options.server definição no formato do registro, com `secretValues`.
+ * @param {{ tipo: string, ferramenta?: string, url?: string }} options.saude
+ * @returns {Promise<{ ok: boolean, message: string, precisaLogin?: boolean, cancelled?: boolean }>}
+ */
+async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal, timeoutMs = HEALTH_TIMEOUT_MS, platformName = process.platform, env = process.env, killTree = killProcessTree }) {
+  const deadline = AbortSignal.timeout(timeoutMs)
+  const combined = signal ? AbortSignal.any([signal, deadline]) : deadline
+  const secrets = Object.values(server.secretValues ?? {}).filter(Boolean)
+  // Mensagem do servidor pode repetir o que mandamos: nenhum segredo volta para a tela.
+  const limpar = (text) => secrets.reduce((acc, value) => acc.split(value).join('***'), String(text)).slice(0, 400)
+
+  try {
+    if (saude.tipo === 'http' || saude.tipo === 'dependencia') {
+      const url = saude.url ?? server.url
+      const response = await fetchImpl(url, { signal: combined })
+      await response.body?.cancel()
+      return response.ok
+        ? { ok: true, message: 'O endereço respondeu.' }
+        : { ok: false, message: `O endereço ${url} respondeu ${response.status}.` }
+    }
+    const call = server.transporte === 'stdio' ? stdioSession : httpSession
+    return await call({ server, ferramenta: saude.ferramenta, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
+  } catch (error) {
+    if (signal?.aborted) return { ok: false, cancelled: true, message: 'O teste foi cancelado.' }
+    if (deadline.aborted) return { ok: false, message: 'O MCP não respondeu a tempo.' }
+    return { ok: false, message: limpar(`Não foi possível falar com o MCP: ${error.cause?.message ?? error.message}`) }
+  }
+}
+
+function judge(answer, ferramenta, limpar) {
+  if (answer.error) return { ok: false, message: limpar(answer.error.message ?? 'O MCP recusou o pedido.') }
+  if (answer.result?.isError) {
+    const text = answer.result.content?.find((item) => item.type === 'text')?.text
+    return { ok: false, message: limpar(text ?? `A ferramenta ${ferramenta} falhou.`) }
+  }
+  return { ok: true, message: ferramenta ? `A ferramenta ${ferramenta} respondeu.` : 'O MCP respondeu.' }
+}
+
+function stdioSession({ server, ferramenta, spawn, signal, platformName, env, killTree, limpar }) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(server.comando, server.args, {
+      env: { ...env, ...server.env, ...server.secretValues },
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+      detached: platformName !== 'win32',
+    })
+    let buffer = ''
+    let errors = ''
+    let done = false
+    const finish = async (settle, value) => {
+      if (done) return
+      done = true
+      signal.removeEventListener('abort', onAbort)
+      // A árvore inteira morre antes de resolver: quem chama pode apagar a pasta em seguida.
+      await killTree({ pid: child.pid, platformName }).catch(() => {})
+      settle(value)
+    }
+    const onAbort = () => void finish(reject, new Error('interrompido'))
+    signal.addEventListener('abort', onAbort, { once: true })
+    const send = (message) => child.stdin.write(`${JSON.stringify(message)}\n`)
+
+    child.stdin.on('error', () => {})
+    child.stderr.on('data', (chunk) => (errors = `${errors}${chunk}`.slice(-2000)))
+    child.on('error', (error) => void finish(reject, error))
+    child.on('close', (code) => {
+      const detail = errors.trim().split('\n').slice(-1)[0]
+      void finish(resolve, { ok: false, message: limpar(`O MCP encerrou antes de responder (código ${code}). ${detail ?? ''}`.trim()) })
+    })
+    child.stdout.on('data', (chunk) => {
+      buffer += chunk
+      const lines = buffer.split('\n')
+      buffer = lines.pop()
+      for (const line of lines) {
+        const answer = parse(line)
+        if (answer?.id === 1 && !answer.error && ferramenta) {
+          send(INITIALIZED)
+          send(toolCall(ferramenta))
+        } else if (answer?.id === 1 || answer?.id === 2) {
+          void finish(resolve, judge(answer, ferramenta, limpar))
+        }
+      }
+    })
+    send(INITIALIZE)
+  })
+}
+
+async function httpSession({ server, ferramenta, fetchImpl, signal, limpar }) {
+  const base = {
+    'content-type': 'application/json',
+    accept: 'application/json, text/event-stream',
+    ...server.cabecalhos,
+    ...server.secretValues,
+  }
+  let session = null
+  const post = async (message) => {
+    const response = await fetchImpl(server.url, {
+      method: 'POST',
+      headers: { ...base, ...(session ? { 'mcp-session-id': session, 'mcp-protocol-version': PROTOCOL } : {}) },
+      body: JSON.stringify(message),
+      signal,
+    })
+    session = response.headers.get('mcp-session-id') ?? session
+    if (!response.ok || message.id === undefined) {
+      await response.body?.cancel()
+      return { status: response.status }
+    }
+    return { status: response.status, answer: await readAnswer(response, message.id) }
+  }
+
+  const first = await post(INITIALIZE)
+  if (first.status === 401 || first.status === 403) {
+    return { ok: false, precisaLogin: true, message: 'O servidor pede login. Ele é feito pelo próprio agente, no navegador.' }
+  }
+  if (!first.answer) return { ok: false, message: `O servidor respondeu ${first.status} sem uma resposta MCP.` }
+  if (first.answer.error || !ferramenta) return judge(first.answer, null, limpar)
+  await post(INITIALIZED)
+  const second = await post(toolCall(ferramenta))
+  if (!second.answer) return { ok: false, message: `O servidor respondeu ${second.status} ao chamar ${ferramenta}.` }
+  return judge(second.answer, ferramenta, limpar)
+}
+
+// Streamable HTTP responde em JSON ou num fluxo SSE que pode ficar aberto.
+async function readAnswer(response, id) {
+  if (!response.headers.get('content-type')?.includes('text/event-stream')) {
+    return parse(await response.text())
+  }
+  let buffer = ''
+  const decoder = new TextDecoder()
+  for await (const chunk of response.body) {
+    buffer += decoder.decode(chunk, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop()
+    for (const line of lines) {
+      const answer = line.startsWith('data:') ? parse(line.slice(5)) : null
+      if (answer?.id === id) return answer
+    }
+  }
+  return null
+}
+
+function parse(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+module.exports = { checkMcpHealth }

@@ -1,0 +1,157 @@
+require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+
+const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs')
+const { createMcpRegistry } = require('./mcp-registry.cjs')
+
+const safeStorage = {
+  isEncryptionAvailable: () => true,
+  encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
+  decryptString: (value) => Buffer.from(value.toString('utf8'), 'base64').toString('utf8'),
+}
+
+function montar({ instalar, saude = async () => ({ ok: true, message: 'ok' }) } = {}) {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-catálogo-'))
+  const registry = createMcpRegistry({ userData, safeStorage })
+  const chamadas = { instalar: [], saude: [] }
+  const pypi = async (pedido) => {
+    chamadas.instalar.push(pedido)
+    if (instalar) return instalar(pedido)
+    const comando = path.join(pedido.pasta, 'bin', 'obs-mcp')
+    fs.mkdirSync(path.dirname(comando), { recursive: true })
+    fs.writeFileSync(comando, 'programa')
+    return { comando, args: [], env: {} }
+  }
+  const catalog = createMcpCatalog({
+    catalogDir: getBundledMcpCatalogDir(),
+    userData,
+    registry,
+    installers: { pypi },
+    health: async (server, regra) => (chamadas.saude.push({ server, regra }), saude(server, regra)),
+  })
+  const pastas = () => {
+    const raiz = path.join(userData, 'mcp', 'servidores')
+    return fs.existsSync(raiz) ? fs.readdirSync(raiz, { recursive: true }).map(String) : []
+  }
+  return { userData, registry, catalog, chamadas, pastas }
+}
+
+const SEGREDO = { OBS_PASSWORD: 'senha-da-live' }
+
+test('lista as entradas que acompanham o app, ainda não instaladas', () => {
+  const { catalog } = montar()
+  assert.deepEqual(
+    catalog.list().map((item) => [item.entrada.felixo.id, item.instalado, item.compativel]),
+    [['obs', false, true], ['zernio', false, true]],
+  )
+})
+
+test('preparar, testar e concluir: só no fim o MCP entra no registro, com o segredo no cofre', async () => {
+  const { catalog, registry, chamadas } = montar()
+  assert.deepEqual(await catalog.preparar('obs'), { ok: true })
+  assert.deepEqual(registry.list(), [], 'preparado não é cadastrado')
+  const [{ plano }] = chamadas.instalar
+  assert.deepEqual([plano.pacote, plano.versao, plano.python, plano.arvoreTravada], ['obs-mcp', '0.2.0', '3.12', 'obs.requisitos.txt'])
+
+  await catalog.testar('obs', { ...SEGREDO, INTRUSO: 'x' })
+  const [{ server, regra }] = chamadas.saude
+  assert.deepEqual(server.secretValues, SEGREDO)
+  assert.equal(regra.ferramenta, 'get_version')
+  assert.equal(registry.list().length, 0)
+
+  const salvo = await catalog.concluir('obs', { segredos: SEGREDO, emTodoAgente: true })
+  assert.equal(salvo.origem, 'catalogo:obs')
+  assert.deepEqual(salvo.env, { OBS_HOST: '127.0.0.1', OBS_PORT: '4455' })
+  assert.deepEqual(salvo.segredosConfigurados, ['OBS_PASSWORD'])
+  assert.equal(salvo.emTodoAgente, true)
+  assert.ok(salvo.ferramentasQueAgemFora.includes('start_stream'))
+  assert.equal(JSON.stringify(registry.list()).includes('senha-da-live'), false)
+  assert.equal(catalog.list()[0].instalado, true)
+})
+
+test('sem o segredo obrigatório nada é cadastrado', async () => {
+  const { catalog, registry } = montar()
+  await catalog.preparar('obs')
+  await assert.rejects(catalog.concluir('obs'), /Preencha: Senha do WebSocket do OBS/)
+  assert.deepEqual(registry.list(), [])
+})
+
+test('cancelar no meio da instalação não deixa pasta, cadastro nem segredo', async () => {
+  let comecou
+  const iniciado = new Promise((ok) => (comecou = ok))
+  const { catalog, registry, pastas, userData } = montar({
+    instalar: ({ pasta, signal }) =>
+      new Promise((_ok, erro) => {
+        fs.writeFileSync(path.join(pasta, 'pela-metade'), 'x')
+        signal.addEventListener('abort', () => erro(new Error('interrompido')))
+        comecou()
+      }),
+  })
+  const preparo = catalog.preparar('obs')
+  await iniciado
+  await catalog.descartar('obs')
+  assert.deepEqual(await preparo, { ok: false, cancelled: true, message: 'A instalação foi cancelada.' })
+  assert.deepEqual(pastas(), [])
+  assert.deepEqual(registry.list(), [])
+  assert.equal(fs.existsSync(path.join(userData, 'mcp', 'secrets.bin')), false)
+})
+
+test('falha de instalação e desistência depois do preparo não deixam resto', async () => {
+  const falha = montar({ instalar: async () => Promise.reject(new Error('pip falhou')) })
+  assert.deepEqual(await falha.catalog.preparar('obs'), { ok: false, cancelled: false, message: 'pip falhou' })
+  assert.deepEqual(falha.pastas().filter((nome) => nome.includes('0.2.0')), [])
+  await assert.rejects(falha.catalog.testar('obs'), /Prepare/)
+
+  const desistiu = montar()
+  await desistiu.catalog.preparar('obs')
+  await desistiu.catalog.descartar('obs')
+  assert.deepEqual(desistiu.pastas(), [])
+})
+
+test('desinstalar apaga cadastro, segredos e arquivos, e diz o que revogar fora do app', async () => {
+  const { catalog, registry, pastas } = montar()
+  await catalog.preparar('obs')
+  await catalog.concluir('obs', { segredos: SEGREDO })
+  const resultado = await catalog.desinstalar('obs')
+  assert.equal(resultado.ok, true)
+  assert.match(resultado.foraDoApp[0], /Trocar a senha/)
+  assert.deepEqual(registry.list(), [])
+  assert.deepEqual(registry.resolve(['obs']), [])
+  assert.deepEqual(pastas(), [])
+  await assert.rejects(catalog.desinstalar('obs'), /não foi instalado pelo catálogo/)
+})
+
+test('um MCP cadastrado à mão com o mesmo id não é sobrescrito nem removido', async () => {
+  const { catalog, registry } = montar()
+  registry.save({ id: 'obs', transporte: 'stdio', comando: 'meu-obs' })
+  await assert.rejects(catalog.preparar('obs'), /cadastrado à mão/)
+  await assert.rejects(catalog.desinstalar('obs'), /não foi instalado pelo catálogo/)
+  assert.equal(registry.list()[0].comando, 'meu-obs')
+})
+
+test('entrada remota não instala nada e usa a url do server.json', async () => {
+  const { catalog, chamadas, pastas } = montar()
+  assert.deepEqual(await catalog.preparar('zernio'), { ok: true })
+  const salvo = await catalog.concluir('zernio')
+  assert.equal(salvo.url, 'https://mcp.zernio.com/mcp')
+  assert.equal(salvo.execucao, 'remoto')
+  assert.deepEqual(salvo.segredos, [])
+  assert.deepEqual(chamadas.instalar, [])
+  assert.deepEqual(pastas(), [])
+})
+
+test('a limpeza da abertura apaga sobra de instalação e preserva a que está em uso', async () => {
+  const { catalog, userData, pastas } = montar()
+  await catalog.preparar('obs')
+  await catalog.concluir('obs', { segredos: SEGREDO })
+  const raiz = path.join(userData, 'mcp', 'servidores')
+  fs.mkdirSync(path.join(raiz, 'obs', '0.1.0-velha'), { recursive: true })
+  fs.mkdirSync(path.join(raiz, 'orfao', '1.0.0-abc'), { recursive: true })
+  await catalog.limpar()
+  assert.equal(pastas().some((nome) => nome.includes('velha') || nome.includes('orfao')), false)
+  assert.ok(pastas().some((nome) => nome.endsWith('obs-mcp')))
+})

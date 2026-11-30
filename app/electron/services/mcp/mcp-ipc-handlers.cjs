@@ -3,14 +3,14 @@
 const { toErrorResult } = require('../ipc-result.cjs')
 
 /**
- * Cadastro de MCPs para a interface. O valor de um segredo só entra (em `save`):
+ * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
  * nenhuma resposta o devolve, só os nomes dos que já estão guardados.
  */
-function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry }) {
+function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null }) {
   const responder = (canal, falha, acao) =>
-    ipcMain.handle(canal, (_event, params) => {
+    ipcMain.handle(canal, async (event, params) => {
       try {
-        return { ok: true, ...acao(params) }
+        return { ok: true, ...(await acao(params, event)) }
       } catch (error) {
         return toErrorResult(error, falha)
       }
@@ -21,6 +21,25 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
     server: registry.save(params?.server, params?.secrets),
   }))
   responder('mcp:remove', 'Não foi possível remover o MCP.', (id) => ({ removed: registry.remove(id) }))
+
+  if (!catalog) return
+  responder('mcp-catalog:list', 'Não foi possível carregar o catálogo de MCPs.', () => ({ items: catalog.list() }))
+  // `preparar` devolve o próprio ok: cancelamento e falha chegam com a mensagem.
+  responder('mcp-catalog:prepare', 'Não foi possível instalar o MCP.', (id, event) =>
+    catalog.preparar(id, {
+      onLog: (text) => {
+        if (!event.sender.isDestroyed()) event.sender.send('mcp-catalog:log', { id, text: String(text).slice(-500) })
+      },
+    }),
+  )
+  responder('mcp-catalog:test', 'Não foi possível testar o MCP.', async (params) => ({
+    health: await catalog.testar(params?.id, params?.secrets),
+  }))
+  responder('mcp-catalog:finish', 'Não foi possível concluir a instalação.', async (params) => ({
+    server: await catalog.concluir(params?.id, { segredos: params?.secrets, emTodoAgente: params?.emTodoAgente === true }),
+  }))
+  responder('mcp-catalog:discard', 'Não foi possível cancelar.', (id) => catalog.descartar(id))
+  responder('mcp-catalog:uninstall', 'Não foi possível desinstalar o MCP.', (id) => catalog.desinstalar(id))
 }
 
 module.exports = { registerMcpIpcHandlers }

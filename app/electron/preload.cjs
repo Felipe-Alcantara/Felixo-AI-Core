@@ -464,6 +464,20 @@ contextBridge.exposeInMainWorld('felixo', {
     save: (server, secrets) => ipcRenderer.invoke('mcp:save', { server, secrets }),
     remove: (id) => ipcRenderer.invoke('mcp:remove', id),
   },
+  // Catálogo curado: preparar (arquivos), testar, concluir (cofre e registro); descartar cancela.
+  mcpCatalog: {
+    list: () => ipcRenderer.invoke('mcp-catalog:list'),
+    prepare: (id) => ipcRenderer.invoke('mcp-catalog:prepare', id),
+    test: (id, secrets) => ipcRenderer.invoke('mcp-catalog:test', { id, secrets }),
+    finish: (id, secrets, emTodoAgente) => ipcRenderer.invoke('mcp-catalog:finish', { id, secrets, emTodoAgente }),
+    discard: (id) => ipcRenderer.invoke('mcp-catalog:discard', id),
+    uninstall: (id) => ipcRenderer.invoke('mcp-catalog:uninstall', id),
+    onLog: (callback) => {
+      const handler = (_event, entry) => callback(entry)
+      ipcRenderer.on('mcp-catalog:log', handler)
+      return () => ipcRenderer.removeListener('mcp-catalog:log', handler)
+    },
+  },
   agentPresets: {
     list: () => ipcRenderer.invoke('agent-presets:list'),
     save: (preset) => ipcRenderer.invoke('agent-presets:save', preset),

@@ -1,0 +1,97 @@
+'use strict'
+
+/**
+ * @module mcp-installers
+ * Um instalador por tipo de pacote do catálogo. Todos instalam dentro de `pasta`,
+ * sem shell, com prazo e cancelamento que encerram a árvore de processos, e
+ * devolvem o que o agente executa: `{ comando, args, env }`.
+ */
+
+const fs = require('node:fs')
+const path = require('node:path')
+
+const { fetchToFile } = require('../../core/managed-uv.cjs')
+const { createManagedInstallEnv, readInstalledPackageVersion, runCommand: defaultRunCommand } = require('../managed-cli-installer.cjs')
+const { ensureManagedCliRuntime } = require('../managed-cli-runtime.cjs')
+
+const INSTALL_TIMEOUT_MS = 10 * 60_000
+
+function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, fetchImpl, runCommand = defaultRunCommand, platformName = process.platform }) {
+  const windows = platformName === 'win32'
+
+  const ensure = (result) => {
+    if (result.ok) return
+    const tail = result.output?.trim().split('\n').slice(-3).join(' ')
+    throw new Error(tail ? `${result.message} ${tail}` : result.message)
+  }
+
+  /** Python: ambiente próprio pelo `uv`, só com a árvore travada e conferida por hash. */
+  async function pypi({ plano, pasta, catalogDir, signal, onLog }) {
+    const step = async (args, failureMessage) => ensure(await uv.run(args, { signal, onLog, timeoutMs: INSTALL_TIMEOUT_MS, failureMessage }))
+    await step(['venv', pasta, '--python', plano.python], `Não foi possível preparar o Python ${plano.python}.`)
+    await step(
+      ['pip', 'install', '--python', pasta, '--require-hashes', '--only-binary', ':all:', '-r', path.join(catalogDir, plano.arvoreTravada)],
+      `Não foi possível instalar ${plano.pacote} ${plano.versao}.`,
+    )
+    const comando = windows ? path.join(pasta, 'Scripts', `${plano.comando}.exe`) : path.join(pasta, 'bin', plano.comando)
+    if (!fs.existsSync(comando)) throw new Error(`O pacote ${plano.pacote} não trouxe o programa "${plano.comando}".`)
+    return { comando, args: plano.args ?? [], env: {} }
+  }
+
+  /** npm: o Node e o npm do próprio app. Scripts de pós-instalação não rodam. */
+  async function npm({ plano, pasta, signal, onLog }) {
+    if (!npmCliPath) throw new Error('Esta cópia do app não tem o npm embutido.')
+    const layout = {
+      root: pasta,
+      nodeModules: windows ? path.join(pasta, 'node_modules') : path.join(pasta, 'lib', 'node_modules'),
+      runtimeBin: path.join(pasta, 'runtime-bin'),
+    }
+    ensureManagedCliRuntime({ layout, nodeExecutable, npmCliPath, platformName })
+    ensure(
+      await runCommand({
+        command: nodeExecutable,
+        args: [
+          npmCliPath, 'install', '--global', '--prefix', pasta, '--no-audit', '--no-fund', '--ignore-scripts=true',
+          '--cache', path.join(userData, 'mcp', 'npm-cache'), `${plano.pacote}@${plano.versao}`,
+        ],
+        env: createManagedInstallEnv({ layout, platformName }),
+        cwd: pasta,
+        signal,
+        onLog,
+        spawn,
+        timeoutMs: INSTALL_TIMEOUT_MS,
+        platformName,
+        successMessage: 'Instalado.',
+        failureMessage: `Não foi possível instalar ${plano.pacote} ${plano.versao}.`,
+      }),
+    )
+    const installed = readInstalledPackageVersion(layout, plano.pacote)
+    if (installed !== plano.versao) {
+      throw new Error(`O npm instalou a versão ${installed ?? 'nenhuma'} no lugar da ${plano.versao}.`)
+    }
+    const packageDir = path.join(layout.nodeModules, ...plano.pacote.split('/'))
+    const { bin } = JSON.parse(fs.readFileSync(path.join(packageDir, 'package.json'), 'utf8'))
+    const relative = typeof bin === 'string' ? bin : (bin?.[plano.comando] ?? Object.values(bin ?? {})[0])
+    const script = relative ? path.join(packageDir, relative) : null
+    if (!script || !script.startsWith(packageDir + path.sep) || !fs.existsSync(script)) {
+      throw new Error(`O pacote ${plano.pacote} não traz o programa "${plano.comando}".`)
+    }
+    return { comando: nodeExecutable, args: [script, ...(plano.args ?? [])], env: { ELECTRON_RUN_AS_NODE: '1' } }
+  }
+
+  /** Executável avulso: só entra se o SHA-256 da entrada bater. */
+  async function binario({ plano, pasta, signal }) {
+    if (!/^https:\/\//.test(plano.pacote)) throw new Error('O executável precisa vir de um endereço https.')
+    const comando = path.join(pasta, `${path.basename(plano.comando)}${windows ? '.exe' : ''}`.replace(/\.exe\.exe$/, '.exe'))
+    const partial = `${comando}.baixando`
+    const actual = await fetchToFile(plano.pacote, partial, { fetchImpl, signal, what: 'o programa' })
+    if (actual !== plano.sha256) throw new Error('O arquivo baixado não confere com a assinatura esperada (SHA-256). Nada foi executado.')
+    fs.renameSync(partial, comando)
+    if (!windows) fs.chmodSync(comando, 0o755)
+    return { comando, args: plano.args ?? [], env: {} }
+  }
+
+  return { pypi, npm, binario }
+}
+
+module.exports = { createMcpInstallers }
