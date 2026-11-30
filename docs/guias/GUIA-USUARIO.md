@@ -661,6 +661,9 @@ riscos**:
 4. **Concluir** guarda o cadastro e o segredo. **Cancelar** em qualquer ponto não
    deixa nada para trás.
 
+Se a internet falhar durante a instalação, o app tenta de novo sozinho (até três
+tentativas) e, se não der, diz que foi a conexão.
+
 **Desinstalar** apaga cadastro, segredos e arquivos, e lista o que você precisa
 revogar fora do app. Com um agente aberto usando o MCP, os arquivos saem na
 próxima abertura.

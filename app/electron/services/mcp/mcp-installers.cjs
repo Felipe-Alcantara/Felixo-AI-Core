@@ -11,23 +11,42 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const { fetchToFile } = require('../../core/managed-uv.cjs')
+const { isTransientNetworkFailure, withNetworkRetry } = require('../../core/install-retry.cjs')
 const { createManagedInstallEnv, readInstalledPackageVersion, runCommand: defaultRunCommand } = require('../managed-cli-installer.cjs')
 const { ensureManagedCliRuntime } = require('../managed-cli-runtime.cjs')
 
 const INSTALL_TIMEOUT_MS = 10 * 60_000
 
-function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, fetchImpl, runCommand = defaultRunCommand, platformName = process.platform }) {
+function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, fetchImpl, runCommand = defaultRunCommand, platformName = process.platform, sleep }) {
   const windows = platformName === 'win32'
 
-  const ensure = (result) => {
+  /**
+   * Roda um passo e repete enquanto a falha for de rede (a mesma regra das CLIs). Download que falha
+   * antes do comando chega como erro lançado: vira resultado para passar pela mesma regra.
+   */
+  async function comRede(passo, { signal, onLog } = {}) {
+    const result = await withNetworkRetry(
+      async () => {
+        try {
+          return await passo()
+        } catch (error) {
+          return { ok: false, message: error.message, output: String(error.cause?.message ?? '') }
+        }
+      },
+      { signal, ...(sleep ? { sleep } : {}), onRetry: ({ retry, retries }) => onLog?.(`A rede falhou; tentativa ${retry + 1} de ${retries + 1}…\n`) },
+    )
     if (result.ok) return
     const tail = result.output?.trim().split('\n').slice(-3).join(' ')
+    if (isTransientNetworkFailure(result)) {
+      throw new Error(`A internet falhou durante a instalação, mesmo tentando de novo. Confira a conexão (ou o proxy). Detalhe: ${tail || result.message}`)
+    }
     throw new Error(tail ? `${result.message} ${tail}` : result.message)
   }
 
   /** Python: ambiente próprio pelo `uv`, só com a árvore travada e conferida por hash. */
   async function pypi({ plano, pasta, catalogDir, signal, onLog }) {
-    const step = async (args, failureMessage) => ensure(await uv.run(args, { signal, onLog, timeoutMs: INSTALL_TIMEOUT_MS, failureMessage }))
+    const step = (args, failureMessage) =>
+      comRede(() => uv.run(args, { signal, onLog, timeoutMs: INSTALL_TIMEOUT_MS, failureMessage }), { signal, onLog })
     await step(['venv', pasta, '--python', plano.python], `Não foi possível preparar o Python ${plano.python}.`)
     // Entrada curada traz a árvore travada; um pacote vindo do registro é travado agora, antes de instalar.
     let lock = plano.arvoreTravada ? path.join(catalogDir, plano.arvoreTravada) : null
@@ -59,8 +78,8 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
       runtimeBin: path.join(pasta, 'runtime-bin'),
     }
     ensureManagedCliRuntime({ layout, nodeExecutable, npmCliPath, platformName })
-    ensure(
-      await runCommand({
+    await comRede(
+      () => runCommand({
         command: nodeExecutable,
         args: [
           npmCliPath, 'install', '--global', '--prefix', pasta, '--no-audit', '--no-fund', '--ignore-scripts=true',
@@ -76,6 +95,7 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
         successMessage: 'Instalado.',
         failureMessage: `Não foi possível instalar ${plano.pacote} ${plano.versao}.`,
       }),
+      { signal, onLog },
     )
     const installed = readInstalledPackageVersion(layout, plano.pacote)
     if (installed !== plano.versao) {
@@ -109,7 +129,8 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
     const actual = await fetchToFile(plano.pacote, arquivo, { fetchImpl, signal, what: 'o pacote' })
     if (actual !== plano.sha256) throw new Error('O arquivo baixado não confere com a assinatura esperada (SHA-256). Nada foi executado.')
     const ambiente = path.join(pasta, 'ambiente')
-    const step = async (args) => ensure(await uv.run(args, { signal, onLog, timeoutMs: INSTALL_TIMEOUT_MS, failureMessage: `Não foi possível instalar ${plano.comando}.` }))
+    const step = (args) =>
+      comRede(() => uv.run(args, { signal, onLog, timeoutMs: INSTALL_TIMEOUT_MS, failureMessage: `Não foi possível instalar ${plano.comando}.` }), { signal, onLog })
     await step(['venv', ambiente, '--python', plano.python])
     await step(['pip', 'install', '--python', ambiente, '--require-hashes', '--only-binary', ':all:', '-r', path.join(catalogDir, plano.arvoreTravada)])
     await step(['pip', 'install', '--python', ambiente, '--no-deps', arquivo])

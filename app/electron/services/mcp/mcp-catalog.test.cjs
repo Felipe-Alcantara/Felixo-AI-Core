@@ -204,3 +204,42 @@ test('wheel só instala com o SHA-256 certo, sobre a árvore travada e sem resol
   assert.match(comandos[1], /--require-hashes.*lock\.txt/)
   assert.match(comandos[2], /--no-deps .*coisa-1\.0-py3-none-any\.whl$/)
 })
+
+test('falha de rede é repetida; persistindo, a mensagem sai em português; erro permanente não repete', async () => {
+  const dns = { ok: false, message: 'Não foi possível instalar obs-mcp 0.2.0.', output: 'cause: dns error\ncause: error resolving DNS' }
+  const montarUv = (respostas) => {
+    const chamadas = []
+    return {
+      chamadas,
+      uv: {
+        run: async (args) => {
+          chamadas.push(args[0])
+          const resposta = respostas.shift() ?? { ok: true }
+          if (resposta instanceof Error) throw resposta
+          return resposta
+        },
+      },
+    }
+  }
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-rede-'))
+  const plano = { pacote: 'x', versao: '1', comando: 'x', python: '3.12', arvoreTravada: 'l.txt' }
+  fs.mkdirSync(path.join(pasta, 'bin'))
+  fs.writeFileSync(path.join(pasta, 'bin', 'x'), 'x')
+  const instalar = (uv, avisos) =>
+    createMcpInstallers({ userData: pasta, uv, platformName: 'linux', sleep: async () => {} }).pypi({ plano, pasta, catalogDir: pasta, onLog: (t) => avisos.push(t) })
+
+  // Uma falha no download do uv (lançada) e uma de DNS no pip: as duas repetem e passam.
+  const passageira = montarUv([Object.assign(new Error('Não foi possível baixar o uv.'), { cause: new Error('fetch failed') }), { ok: true }, dns, { ok: true }])
+  const avisos = []
+  await instalar(passageira.uv, avisos)
+  assert.deepEqual(passageira.chamadas, ['venv', 'venv', 'pip', 'pip'])
+  assert.equal(avisos.filter((t) => /A rede falhou; tentativa 2 de 3/.test(t)).length, 2)
+
+  const insistente = montarUv([{ ok: true }, dns, dns, dns])
+  await assert.rejects(instalar(insistente.uv, []), /A internet falhou durante a instalação.*proxy/)
+  assert.equal(insistente.chamadas.length, 4)
+
+  const permanente = montarUv([{ ok: false, message: 'Não foi possível preparar o Python 3.12.', output: 'No interpreter found' }])
+  await assert.rejects(instalar(permanente.uv, []), /preparar o Python 3.12. No interpreter found/)
+  assert.equal(permanente.chamadas.length, 1)
+})

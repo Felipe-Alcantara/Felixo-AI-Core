@@ -40,6 +40,12 @@ const TRANSIENT_NETWORK_PATTERN = new RegExp(
     '\\b(?:NewConnectionError|ConnectTimeoutError|ReadTimeoutError|ProtocolError|RemoteDisconnected)\\b',
     'Connection (?:broken|aborted|reset by peer)',
     'Read timed out',
+    // uv (medido no piloto de MCP em 30/11/2026: "dns error ... error resolving DNS").
+    'dns error',
+    'error resolving DNS',
+    'error sending request for url',
+    'failed to lookup address',
+    'connection closed before message completed',
     // Resolução de nome e rota.
     'getaddrinfo (?:failed|ENOTFOUND|EAI_AGAIN)',
     'Temporary failure in name resolution',
