@@ -1,6 +1,7 @@
 'use strict'
 
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
@@ -96,12 +97,19 @@ function geminiSettings(servers) {
 
 // JSON basico e TOML valido para string, lista de strings e tabela inline.
 function toml(value) {
-  if (Array.isArray(value)) return `[${value.map((item) => JSON.stringify(item)).join(',')}]`
+  if (Array.isArray(value)) return `[${value.map(texto).join(',')}]`
   if (value && typeof value === 'object') {
-    const pairs = Object.entries(value).map(([key, item]) => `${BARE_KEY.test(key) ? key : JSON.stringify(key)}=${JSON.stringify(item)}`)
+    const pairs = Object.entries(value).map(([key, item]) => `${BARE_KEY.test(key) ? key : texto(key)}=${texto(item)}`)
     return `{${pairs.join(',')}}`
   }
-  return JSON.stringify(value)
+  return texto(value)
+}
+
+// No Windows o Codex abre por `cmd.exe /c`, que le estes caracteres mesmo entre as aspas escapadas
+// (medido: `&` quebra o lancamento, `%VAR%` expande, `^` dobra). Como `\uXXXX`, vale em TOML e o
+// cmd nao ve nada para interpretar.
+function texto(value) {
+  return JSON.stringify(value).replace(/[&|<>^%()!]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`)
 }
 
 function createMcpInjection({ registry, userData, fileSystem = fs } = {}) {
@@ -114,11 +122,15 @@ function createMcpInjection({ registry, userData, fileSystem = fs } = {}) {
     // Pasta ainda nao existe (primeira abertura).
   }
 
-  /** @returns {{ args: string[], env: Record<string,string>, dispose: () => void } | null} */
-  return function build({ ids, providerId, sessionId }) {
+  /** @returns {{ args: string[], env: Record<string,string>, ignorados: string[], dispose: () => void } | null} */
+  return function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd }) {
     if (providerId !== 'claude' && providerId !== 'codex') return null
-    const servers = registry.resolve(ids)
-    if (servers.length === 0) return null
+    const pedidos = registry.resolve(ids)
+    if (pedidos.length === 0) return null
+
+    const daPessoa = providerId === 'codex' ? codexConfigNames(terminalEnv, cwd, fileSystem) : new Set()
+    const servers = pedidos.filter((server) => !daPessoa.has(server.id))
+    const ignorados = pedidos.filter((server) => daPessoa.has(server.id)).map((server) => server.id)
 
     const safeName = String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
     const file = path.join(sessionsDir, `${safeName}.claude.json`)
@@ -137,8 +149,39 @@ function createMcpInjection({ registry, userData, fileSystem = fs } = {}) {
         }
       }
     }
-    return { args, env, dispose }
+    return { args, env, ignorados, dispose }
   }
+}
+
+/**
+ * Nomes de servidor MCP que a configuracao do Codex ja declara (a da conta e a do projeto). O `-c`
+ * mescla campo a campo com eles: medido que transporte diferente impede o Codex de abrir, e no mesmo
+ * transporte o token da pessoa seguiria para a url do app. Nome repetido, entao, nao e injetado.
+ */
+function codexConfigNames(env, cwd, fileSystem) {
+  const casa = env.CODEX_HOME || path.join(env.USERPROFILE || env.HOME || os.homedir(), '.codex')
+  const arquivos = [path.join(casa, 'config.toml'), ...(cwd ? [path.join(cwd, '.codex', 'config.toml')] : [])]
+  const nomes = new Set()
+  for (const arquivo of arquivos) {
+    let conteudo
+    try {
+      conteudo = fileSystem.readFileSync(arquivo, 'utf8')
+    } catch {
+      continue
+    }
+    // shortcut: le cabecalhos e chaves por linha, sem parser TOML; uma tabela inline
+    // `mcp_servers = { ... }` escapa. Trocar por um parser se isso aparecer.
+    let tabela = ''
+    for (const linha of String(conteudo).split(/\r?\n/)) {
+      const cabecalho = linha.match(/^\s*\[+\s*([^\]]+?)\s*\]+/)
+      if (cabecalho) tabela = cabecalho[1]
+      const chave = cabecalho ? null : linha.match(/^\s*([^#=\s][^=]*?)\s*=/)
+      const caminho = cabecalho ? tabela : chave ? [tabela, chave[1]].filter(Boolean).join('.') : ''
+      const nome = caminho.match(/^mcp_servers\s*\.\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))/)
+      if (nome) nomes.add(nome[1] ?? nome[2] ?? nome[3])
+    }
+  }
+  return nomes
 }
 
 module.exports = { createMcpInjection, claudeInjection, codexInjection, geminiSettings }

@@ -6,7 +6,7 @@ const os = require('node:os')
 const path = require('node:path')
 
 const { createMcpRegistry } = require('./mcp-registry.cjs')
-const { createMcpInjection, geminiSettings } = require('./mcp-injection.cjs')
+const { createMcpInjection, codexInjection, geminiSettings } = require('./mcp-injection.cjs')
 const { PtyProcessManager } = require('../pty-process-manager.cjs')
 
 const safeStorage = {
@@ -54,6 +54,62 @@ test('ao criar a injecao, arquivo de sessao deixado por um app que caiu e apagad
     createMcpInjection({ registry, userData })
     assert.equal(fs.existsSync(velho), false)
   })
+})
+
+test('Codex: nome que a pessoa já tem na configuração não é injetado, e o terminal é avisado', () => {
+  // Medido no Codex 0.174: o `-c` mescla com a entrada existente; transporte diferente impede o
+  // Codex de abrir, e no mesmo transporte o token da pessoa iria para a url do app.
+  fixture(({ build, userData }) => {
+    const casa = path.join(userData, 'codex-home')
+    const cwd = path.join(userData, 'projeto')
+    fs.mkdirSync(path.join(cwd, '.codex'), { recursive: true })
+    fs.mkdirSync(casa, { recursive: true })
+    fs.writeFileSync(path.join(casa, 'config.toml'), '# [mcp_servers.comentado]\n[mcp_servers."obs".env]\nA = "1"\n')
+    const env = { CODEX_HOME: casa }
+
+    const parcial = build({ ids: ['obs', 'whats-app'], providerId: 'codex', sessionId: 's', env, cwd })
+    assert.deepEqual(parcial.ignorados, ['obs'])
+    assert.equal(parcial.args.some((arg) => arg.startsWith('mcp_servers.obs.')), false)
+    assert.ok(parcial.args.some((arg) => arg.startsWith('mcp_servers.whats-app.')))
+    assert.equal(JSON.stringify(parcial.env).includes('SEGREDO-OBS'), false)
+
+    // A config do projeto também conta, assim como chave pontilhada e tabela `[mcp_servers]`.
+    fs.writeFileSync(path.join(cwd, '.codex', 'config.toml'), '[mcp_servers]\nwhats-app = { url = "http://x" }\n')
+    const nada = build({ ids: ['obs', 'whats-app'], providerId: 'codex', sessionId: 's', env, cwd })
+    assert.deepEqual([nada.args, nada.ignorados.sort()], [[], ['obs', 'whats-app']])
+
+    fs.writeFileSync(path.join(casa, 'config.toml'), 'mcp_servers.obs.command = "x"\n')
+    assert.deepEqual(build({ ids: ['obs'], providerId: 'codex', sessionId: 's', env, cwd: casa }).ignorados, ['obs'])
+
+    // O Claude substitui a entrada inteira (medido na 2.1.332): nada é ignorado.
+    assert.deepEqual(build({ ids: ['obs'], providerId: 'claude', sessionId: 's', env, cwd }).ignorados, [])
+  })
+})
+
+test('Codex: nenhum caractere que o cmd.exe interpreta chega ao argv, e o TOML devolve o valor original', () => {
+  // No Windows o Codex abre por `cmd.exe /c`: medido que `&`, `%VAR%` e `^` no valor quebram o
+  // lançamento (ou executam o que vem depois).
+  const dificil = 'x&calc|a<b>c^d %USERNAME% (par) !exc! "aspas" barra\\&fim'
+  const servers = [
+    { id: 'a', transporte: 'stdio', comando: dificil, args: [dificil], env: { K: dificil }, secretValues: {} },
+    { id: 'b', transporte: 'http', url: 'http://h/mcp?a=1&b=%41', cabecalhos: { 'X-Um': dificil }, secretValues: {} },
+  ]
+  const { args } = codexInjection(servers)
+  const valores = new Map(
+    args.filter((_, i) => i % 2 === 1).map((setting) => {
+      const corte = setting.indexOf('=')
+      return [setting.slice(0, corte), setting.slice(corte + 1)]
+    }),
+  )
+  for (const valor of valores.values()) assert.doesNotMatch(valor, /[&|<>^%()!]/)
+  // String e lista de strings em TOML básico são JSON válido, com os mesmos escapes \uXXXX.
+  assert.equal(JSON.parse(valores.get('mcp_servers.a.command')), dificil)
+  assert.deepEqual(JSON.parse(valores.get('mcp_servers.a.args')), [dificil])
+  assert.equal(JSON.parse(valores.get('mcp_servers.b.url')), 'http://h/mcp?a=1&b=%41')
+  for (const tabela of ['mcp_servers.a.env', 'mcp_servers.b.http_headers']) {
+    const par = valores.get(tabela).slice(1, -1)
+    assert.equal(JSON.parse(par.slice(par.indexOf('=') + 1)), dificil, tabela)
+  }
 })
 
 test('Codex: -c por campo, segredo so no ambiente (nome em env_vars/env_http_headers), nenhum em argv', () => {

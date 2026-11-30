@@ -277,8 +277,18 @@ class PtyProcessManager {
       ids: options.mcpIds.filter((id) => typeof id === 'string'),
       providerId: providerId ?? resolveProviderIdForCommand(options.command),
       sessionId,
+      env,
+      cwd: resolveWorkingDirectory(options.cwd),
     })
     if (injection) Object.assign(env, injection.env)
+    if (injection?.ignorados?.length) {
+      this.reportLayer(
+        options,
+        'MCP',
+        `Não entregue ao Codex porque a configuração dele já tem um servidor com o mesmo nome: ${injection.ignorados.join(', ')}. Vale o que está na configuração.`,
+        'mcp-nome-repetido',
+      )
+    }
     return injection
   }
 
