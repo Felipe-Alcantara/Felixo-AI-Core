@@ -166,7 +166,7 @@ function normalize(input) {
     execucao: EXECUCOES.includes(input.execucao) ? input.execucao : transporte === 'http' ? 'remoto' : 'por-agente',
     ferramentasQueAgemFora: stringList(input.ferramentasQueAgemFora),
     versao: typeof input.versao === 'string' ? input.versao.trim().slice(0, 40) : '',
-    // Entregue a todo terminal de Claude e Codex, inclusive de conta criada depois.
+    // Entregue a todo terminal de agente que recebe MCP, inclusive de conta criada depois.
     emTodoAgente: input.emTodoAgente === true,
   }
 
@@ -197,4 +197,9 @@ function stringMap(value, segredos) {
   return Object.fromEntries(entries.filter(([key, item]) => typeof item === 'string' && !segredos.includes(key)))
 }
 
-module.exports = { createMcpRegistry, ID_PATTERN, SECRET_NAME_PATTERN, EXECUCOES }
+/** Variável de ambiente por onde o segredo chega à CLI sem passar por arquivo nem argv. */
+function secretVariable(server, name) {
+  return `FELIXO_MCP_${server.id.toUpperCase().replace(/-/g, '_')}_${name.toUpperCase().replace(/-/g, '_')}`
+}
+
+module.exports = { createMcpRegistry, secretVariable, ID_PATTERN, SECRET_NAME_PATTERN, EXECUCOES }

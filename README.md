@@ -108,7 +108,7 @@ Base funcional entregue:
 - Perfis padrão para CLIs instaladas no sistema, sem depender dos scripts locais em `ai-clis/`
 - Registry de Terminal Adapters
 - Orchestrator Core inicial para decidir processo persistente, retomada nativa ou one-shot
-- MCPs cadastrados pela interface, escolhidos por agente ou entregues a todos (Claude e Codex), com segredos no cofre; catálogo planejado de ferramentas do Felixo (ainda sem consumidor)
+- MCPs cadastrados pela interface, escolhidos por agente ou entregues a todos (Claude, Codex e Gemini), com segredos no cofre; catálogo planejado de ferramentas do Felixo (ainda sem consumidor)
 - Catálogo curado de MCPs com instalação guiada (OBS Studio e Zernio), teste de saúde e desinstalação
 - Empacotamento Electron Builder e base de auto-update via GitHub Releases
 - Append incremental de resposta com cursor de streaming

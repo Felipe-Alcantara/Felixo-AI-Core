@@ -30,6 +30,11 @@ const PRESET_MCPS_MAX = 30
 const MCP_ID_MAX = 40
 
 /** Só CLIs nativas: launcher (Openia) tem contrato próprio e não vira preset. */
+/** Agentes a quem o processo principal entrega os MCPs do registro ao abrir o terminal. */
+export function receivesMcp(agentId: string): boolean {
+  return agentId === 'claude' || agentId === 'codex' || agentId === 'gemini'
+}
+
 export type AgentPresetAgentId = Exclude<AgentId, 'openia'>
 
 export type AgentPreset = {

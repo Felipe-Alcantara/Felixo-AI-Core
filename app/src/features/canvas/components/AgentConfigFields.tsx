@@ -28,6 +28,7 @@ import { OpeniaOutdatedNotice } from '../../setup/OpeniaOutdatedNotice'
 import { AgentPresetFields } from './AgentPresetFields'
 import { AgentFoldersField } from './AgentFoldersField'
 import { McpPicker } from './McpPicker'
+import { receivesMcp } from '../services/agent-preset'
 import { CloudSessionConfigFields } from './CloudSessionConfigFields'
 
 type Props = {
@@ -409,7 +410,7 @@ export function AgentConfigFields({
                 </span>
               </label>
 
-              {!isCloud && (config.agent.id === 'claude' || config.agent.id === 'codex') && (
+              {!isCloud && receivesMcp(config.agent.id) && (
                 <McpPicker
                   selected={config.mcpIds}
                   onToggle={(id) =>

@@ -640,9 +640,9 @@ Como cada sistema escolhe a placa:
 ### MCPs dos agentes
 
 Um MCP é um conector que deixa o agente usar outro programa ou serviço. O que
-for cadastrado em **Configurações → MCPs dos agentes** chega ao Claude e ao
-Codex quando o terminal abre, em qualquer conta, sem mudar a configuração das
-próprias CLIs. O Gemini ainda não recebe.
+for cadastrado em **Configurações → MCPs dos agentes** chega ao Claude, ao Codex
+e ao Gemini quando o terminal abre, em qualquer conta, sem mudar a configuração
+das próprias CLIs.
 
 #### Pelo catálogo (sem terminal)
 
@@ -707,9 +707,23 @@ O que vale saber:
 - Servidor que pede login no navegador: no **Claude**, digite `/mcp` na sessão,
   escolha o servidor e **Authenticate**. No **Codex**, o login é pelo comando
   `codex mcp login` com os dados do servidor; o app ainda não faz esse passo.
-- Se a configuração do Codex já tiver um servidor com o mesmo nome, vale o dela e
-  o terminal avisa.
+- Se a configuração do Codex ou do Gemini já tiver um servidor com o mesmo nome,
+  vale o dela e o terminal avisa.
 - Mudanças valem para terminais abertos depois delas.
+
+No **Gemini** há três particularidades:
+
+- Faça o primeiro login na conta antes; sem ele o terminal abre sem os MCPs e
+  avisa.
+- O Gemini só liga MCPs em pasta que ele considera **confiável**. Aceite a
+  pergunta dele sobre a pasta (a resposta fica guardada normalmente).
+- Para entregar os MCPs, o app abre o terminal com uma cópia do `settings.json`;
+  login, conversas e extensões continuam os mesmos. O que você mudar nas
+  configurações **dentro desse terminal** (tema, método de login) vale só até ele
+  fechar: para valer sempre, mude num terminal aberto sem MCP. Sair da conta ali
+  apaga o login de verdade.
+
+Na conversa com o Gemini sem terminal, vão só os MCPs marcados para todo agente.
 
 ### System Design (guias dos agentes)
 

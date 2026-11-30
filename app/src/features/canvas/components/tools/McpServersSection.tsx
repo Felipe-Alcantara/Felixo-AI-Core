@@ -47,9 +47,9 @@ export function McpServersSection() {
         MCPs dos agentes
       </div>
       <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-        Um MCP cadastrado aqui chega ao Claude e ao Codex quando o terminal abre, em qualquer conta, sem
-        mexer na configuração das CLIs. O agente recebe todas as ferramentas dele: no modo sem confirmação,
-        ele as usa sem perguntar.
+        Um MCP cadastrado aqui chega ao Claude, ao Codex e ao Gemini quando o terminal abre, em qualquer
+        conta, sem mexer na configuração das CLIs. O Gemini só o liga em pasta que ele considera confiável.
+        O agente recebe todas as ferramentas dele: no modo sem confirmação, ele as usa sem perguntar.
       </p>
 
       {servers.length === 0 ? (
@@ -247,7 +247,7 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
           onChange={(event) => set({ emTodoAgente: event.target.checked })}
           className="mt-0.5"
         />
-        <span>Entregar a todo agente (Claude e Codex), sem precisar escolher</span>
+        <span>Entregar a todo agente (Claude, Codex e Gemini), sem precisar escolher</span>
       </label>
 
       <div className="flex items-center gap-2">

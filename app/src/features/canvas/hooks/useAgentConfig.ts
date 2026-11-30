@@ -38,7 +38,7 @@ import type { AccountChainProviderId } from '../../shared/types/account-chain'
 import { useAgentModelCatalog } from './useAgentModelCatalog'
 import { describeModelListStatus } from '../services/agent-model-overlay'
 import { useAgentPresets } from './useAgentPresets'
-import type { AgentPreset, AgentPresetAgentId } from '../services/agent-preset'
+import { receivesMcp, type AgentPreset, type AgentPresetAgentId } from '../services/agent-preset'
 import { canLaunch, createDraft } from '../services/cloud-session-state'
 import type {
   NewClaudeApiOptions,
@@ -1091,8 +1091,7 @@ export function useAgentConfig(
         (activePreset ? `${activePreset.name} · ${place}` : `${describeLaunch(choices)} · ${place}`),
       planningFile: planningFile.trim() || undefined,
       ...(preset ? { preset } : {}),
-      // Só o Claude e o Codex recebem MCP do app por enquanto.
-      ...(mcpIds.length && (agent.id === 'claude' || agent.id === 'codex') ? { mcpIds } : {}),
+      ...(mcpIds.length && receivesMcp(agent.id) ? { mcpIds } : {}),
       ...responsibleField,
     }
   }, [

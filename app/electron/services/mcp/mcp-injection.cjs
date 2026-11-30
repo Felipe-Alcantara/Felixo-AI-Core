@@ -4,15 +4,16 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
+const { buildGeminiHome, cleanupGeminiHomes } = require('./gemini-home.cjs')
+const { secretVariable } = require('./mcp-registry.cjs')
+
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
 
 /**
  * Monta o que um terminal precisa para enxergar os MCPs do registro SEM gravar
  * na configuracao da CLI (`~/.claude.json`, `config.toml`, `settings.json`):
- * argumentos, ambiente e arquivos de sessao. Cada adaptador devolve
- * `{ args, env, files }` a partir dos servidores resolvidos; so o Claude e o
- * Codex sao entregues no spawn (o Gemini so tem o conteudo do arquivo, ver
- * `geminiSettings`).
+ * argumentos, ambiente e arquivos de sessao. O Claude e o Codex recebem
+ * argumentos; o Gemini recebe uma pasta propria (ver `gemini-home.cjs`).
  */
 
 /**
@@ -37,10 +38,6 @@ function claudeInjection(servers, file) {
         : { type: 'http', url: server.url, headers: { ...server.cabecalhos, ...secrets } }
   }
   return { args: ['--mcp-config', file], env, files: [{ path: file, content: JSON.stringify({ mcpServers }, null, 2) }] }
-}
-
-function secretVariable(server, name) {
-  return `FELIXO_MCP_${server.id.toUpperCase().replace(/-/g, '_')}_${name.toUpperCase().replace(/-/g, '_')}`
 }
 
 /**
@@ -83,18 +80,6 @@ function codexInjection(servers) {
   return { args, env, files: [] }
 }
 
-/** Gemini 0.65: `mcpServers` com `url` + `type: "http"` (o `httpUrl` esta obsoleto). */
-function geminiSettings(servers) {
-  const mcpServers = {}
-  for (const server of servers) {
-    mcpServers[server.id] =
-      server.transporte === 'stdio'
-        ? { command: server.comando, args: server.args, env: { ...server.env, ...server.secretValues } }
-        : { url: server.url, type: 'http', headers: { ...server.cabecalhos, ...server.secretValues } }
-  }
-  return JSON.stringify({ mcpServers }, null, 2)
-}
-
 // JSON basico e TOML valido para string, lista de strings e tabela inline.
 function toml(value) {
   if (Array.isArray(value)) return `[${value.map(texto).join(',')}]`
@@ -114,6 +99,8 @@ function texto(value) {
 
 function createMcpInjection({ registry, userData, fileSystem = fs } = {}) {
   const sessionsDir = path.join(userData, 'mcp', 'sessions')
+  const geminiHomes = path.join(userData, 'mcp', 'gemini-homes')
+  cleanupGeminiHomes(geminiHomes, fileSystem)
 
   // Sobra de app que caiu ou foi morto: o arquivo de sessao nao pode viver mais que o app.
   try {
@@ -122,17 +109,22 @@ function createMcpInjection({ registry, userData, fileSystem = fs } = {}) {
     // Pasta ainda nao existe (primeira abertura).
   }
 
-  /** @returns {{ args: string[], env: Record<string,string>, ignorados: string[], dispose: () => void } | null} */
+  /** @returns {{ args: string[], env: Record<string,string>, ignorados: string[], aviso?: string, dispose: () => void } | null} */
   return function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd }) {
-    if (providerId !== 'claude' && providerId !== 'codex') return null
+    if (!['claude', 'codex', 'gemini'].includes(providerId)) return null
     const pedidos = registry.resolve(ids)
     if (pedidos.length === 0) return null
+
+    const safeName = String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
+    if (providerId === 'gemini') {
+      const pronto = buildGeminiHome({ servers: pedidos, env: terminalEnv, root: geminiHomes, name: safeName, fileSystem })
+      return { args: [], env: {}, ignorados: [], dispose: () => {}, ...pronto }
+    }
 
     const daPessoa = providerId === 'codex' ? codexConfigNames(terminalEnv, cwd, fileSystem) : new Set()
     const servers = pedidos.filter((server) => !daPessoa.has(server.id))
     const ignorados = pedidos.filter((server) => daPessoa.has(server.id)).map((server) => server.id)
 
-    const safeName = String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
     const file = path.join(sessionsDir, `${safeName}.claude.json`)
     const { args, env, files } = providerId === 'claude' ? claudeInjection(servers, file) : codexInjection(servers)
 
@@ -184,4 +176,4 @@ function codexConfigNames(env, cwd, fileSystem) {
   return nomes
 }
 
-module.exports = { createMcpInjection, claudeInjection, codexInjection, geminiSettings }
+module.exports = { createMcpInjection, claudeInjection, codexInjection }

@@ -965,7 +965,10 @@ app.whenReady().then(async () => {
       reportsDirectory: appPaths.reports,
     }),
   })
+  // Um só registro de MCP: o cadastro (IPC), o chat e os terminais leem o mesmo.
+  const mcpRegistry = createMcpRegistry({ userData: appPaths.userData, safeStorage })
   registerCliIpcHandlers(getMainWindow, {
+    mcpRegistry,
     terminalLogStore,
     database: storageDatabase,
     // Conta do chat e dos sub-agentes do orquestrador (Login do sistema, conta fixa ou cadeia).
@@ -1070,8 +1073,6 @@ app.whenReady().then(async () => {
     baseDir: claudeStatuslineDir,
     terminalDefaults: claudeTerminalDefaults,
   })
-  // Um só registro de MCP: o cadastro (IPC) e a entrega aos terminais leem o mesmo.
-  const mcpRegistry = createMcpRegistry({ userData: appPaths.userData, safeStorage })
   ptyHandlers = registerPtyIpcHandlers(getMainWindow, {
     sessionLog: agentSessionLog,
     validateAccount: validatePtyAccount,

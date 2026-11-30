@@ -62,7 +62,7 @@
     "agentes": [
       { "id": "claude" },
       { "id": "codex" },
-      { "id": "gemini", "observacao": "O app ainda não entrega MCPs ao Gemini." }
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login." }
     ],
     "ferramentasQueAgemFora": [
       "start_stream",

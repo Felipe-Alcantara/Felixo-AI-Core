@@ -58,7 +58,7 @@
     "agentes": [
       { "id": "claude", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
       { "id": "codex", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
-      { "id": "gemini", "observacao": "O app ainda não entrega MCPs ao Gemini." }
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login." }
     ],
     "ferramentasQueAgemFora": [
       "posts_create",

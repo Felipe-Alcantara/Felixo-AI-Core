@@ -6,6 +6,7 @@ import {
   duplicatePresetName,
   normalizePreset,
   parsePresetFile,
+  receivesMcp,
   serializePreset,
   type AgentPreset,
 } from './agent-preset'
@@ -145,5 +146,12 @@ describe('NATIVE_PRESETS', () => {
         expect(BUILTIN_IDS.has(skillId), `${preset.id} → ${skillId}`).toBe(true)
       }
     }
+  })
+})
+
+describe('agentes que recebem MCP do app', () => {
+  it('Claude, Codex e Gemini; os demais não', () => {
+    expect(['claude', 'codex', 'gemini'].every(receivesMcp)).toBe(true)
+    expect(['antigravity', 'openia', 'shell', ''].some(receivesMcp)).toBe(false)
   })
 })

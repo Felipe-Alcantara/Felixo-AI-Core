@@ -268,13 +268,14 @@ class PtyProcessManager {
     return ['--settings', launch.settingsPath, ...extra, ...args]
   }
 
-  /** Args/env dos MCPs do registro para este terminal (so Claude e Codex); null se nao ha o que injetar. */
+  /** Args/env dos MCPs do registro para este terminal; null se nao ha o que injetar. */
   injectMcp(sessionId, options, providerId, env) {
     // Sem ids ainda se consulta o registro: há MCP marcado "em todo agente".
     if (!this.buildMcpInjection || !options.command) return null
+    const provider = providerId ?? resolveProviderIdForCommand(options.command)
     const injection = this.buildMcpInjection({
       ids: Array.isArray(options.mcpIds) ? options.mcpIds.filter((id) => typeof id === 'string') : [],
-      providerId: providerId ?? resolveProviderIdForCommand(options.command),
+      providerId: provider,
       sessionId,
       env,
       cwd: resolveWorkingDirectory(options.cwd),
@@ -284,10 +285,11 @@ class PtyProcessManager {
       this.reportLayer(
         options,
         'MCP',
-        `Não entregue ao Codex porque a configuração dele já tem um servidor com o mesmo nome: ${injection.ignorados.join(', ')}. Vale o que está na configuração.`,
+        `Não entregue ao ${provider === 'gemini' ? 'Gemini' : 'Codex'} porque a configuração dele já tem um servidor com o mesmo nome: ${injection.ignorados.join(', ')}. Vale o que está na configuração.`,
         'mcp-nome-repetido',
       )
     }
+    if (injection?.aviso) this.reportLayer(options, 'MCP', injection.aviso, 'mcp-nao-entregue')
     return injection
   }
 

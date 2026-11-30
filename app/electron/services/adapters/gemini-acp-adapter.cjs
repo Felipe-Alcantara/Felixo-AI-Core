@@ -44,7 +44,7 @@ function getPersistentSpawnArgs(context = {}) {
 }
 
 function createPersistentInput(prompt, context = {}) {
-  const { persistentPhase, isReusingProcess, providerSessionId, cwd } = context
+  const { persistentPhase, isReusingProcess, providerSessionId, cwd, mcpServers = [] } = context
 
   if (isReusingProcess && persistentPhase === 'initial') {
     return {
@@ -59,7 +59,7 @@ function createPersistentInput(prompt, context = {}) {
       return {
         input: formatJsonRpc('session/new', {
           cwd: cwd || process.env.HOME || os.homedir() || process.cwd(),
-          mcpServers: [],
+          mcpServers,
         }),
         didStartSession: true,
         didSendPrompt: false,

@@ -30,6 +30,7 @@ const {
   getTerminalAdapter,
 } = require('./providers/terminal-adapter-registry.cjs')
 const { createJsonlLineReader } = require('./jsonl-line-reader.cjs')
+const { acpMcpServers } = require('./mcp/gemini-home.cjs')
 const { createJsonlOutputGuard } = require('./jsonl-output-guard.cjs')
 const { logQaEvent } = require('./qa-logger.cjs')
 const {
@@ -109,6 +110,19 @@ function confirmsSensitiveActions(settings, cliType) {
 let chatAccountResolver = null
 let getAccountChainService = () => null
 let terminalLogStore = null
+let mcpRegistry = null
+
+/** O chat não tem escolha por agente: o Gemini (ACP) leva os MCPs marcados "em todo agente". */
+function chatMcpContext(cliType, registry) {
+  if (cliType !== 'gemini-acp' || !registry) return {}
+  try {
+    return { mcpServers: acpMcpServers(registry.resolve([])) }
+  } catch {
+    console.warn('[felixo] MCPs indisponíveis para o chat do Gemini.')
+    return {}
+  }
+}
+
 const persistentSessions = createPersistentCliSessionManager({
   cliManager,
   stoppedSessions,
@@ -119,6 +133,7 @@ const persistentSessions = createPersistentCliSessionManager({
 
 function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
   terminalLogStore = dependencies.terminalLogStore ?? null
+  mcpRegistry = dependencies.mcpRegistry ?? null
   getAccountChainService =
     typeof dependencies.getAccountChain === 'function' ? dependencies.getAccountChain : () => null
   chatAccountResolver = dependencies.cliAccounts
@@ -412,6 +427,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
       isContinuation: threadSession.hasStarted,
       // Com a opção ligada, Codex App Server e Gemini ACP abrem num modo que pergunta.
       confirmSensitiveActions: confirmsSensitiveActions(orchestratorSettings, cliType),
+      ...chatMcpContext(cliType, mcpRegistry),
     }
     const executionPlan = createCliExecutionPlan({
       adapter,
@@ -1437,6 +1453,7 @@ function createOrchestrationStatusResponse(orchestrationRunner, params = {}) {
 }
 
 module.exports = {
+  chatMcpContext,
   collectRunProcessThreadIds,
   collectThreadFamily,
   createOrchestrationModel,

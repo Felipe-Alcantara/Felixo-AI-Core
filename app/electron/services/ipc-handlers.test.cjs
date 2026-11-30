@@ -5,6 +5,7 @@ const {
   getAdapterSpawnArgs,
 } = require('./orchestrator/cli-execution-planner.cjs')
 const {
+  chatMcpContext,
   collectRunProcessThreadIds,
   collectThreadFamily,
   createOrchestrationModel,
@@ -30,6 +31,22 @@ const {
   createOrchestrationTerminalEvent,
 } = require('./terminal-event-formatter.cjs')
 const qaLogger = require('./qa-logger.cjs')
+
+test('chat pelo ACP do Gemini leva os MCPs "em todo agente"; as outras CLIs não recebem segredo no contexto', () => {
+  const pedidos = []
+  const registry = {
+    resolve: (ids) => (pedidos.push(ids), [{ id: 'zap', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', cabecalhos: {}, secretValues: { 'X-Token': 't' } }]),
+  }
+  assert.deepEqual(chatMcpContext('gemini-acp', registry), {
+    mcpServers: [{ type: 'http', name: 'zap', url: 'http://127.0.0.1:8000/mcp', headers: [{ name: 'X-Token', value: 't' }] }],
+  })
+  assert.deepEqual(pedidos, [[]])
+  assert.deepEqual(chatMcpContext('claude', registry), {})
+  assert.deepEqual(chatMcpContext('gemini-acp', null), {})
+  // Cofre indisponível não impede a conversa.
+  assert.deepEqual(chatMcpContext('gemini-acp', { resolve: () => { throw new Error('cofre') } }), {})
+  assert.equal(pedidos.length, 1)
+})
 
 test('ipc handlers use spawn args when native resume is disabled', () => {
   const adapter = {

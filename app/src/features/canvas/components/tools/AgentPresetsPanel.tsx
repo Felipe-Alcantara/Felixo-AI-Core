@@ -15,6 +15,7 @@ import {
   serializePreset,
   type AgentPreset,
   type AgentPresetAgentId,
+  receivesMcp,
 } from '../../services/agent-preset'
 import {
   blankPreset,
@@ -339,7 +340,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen }: Props) {
             )}
           </fieldset>
 
-          {(draft.agentId === 'claude' || draft.agentId === 'codex') && (
+          {receivesMcp(draft.agentId) && (
             <McpPicker selected={draft.mcpIds} onToggle={(id) => setDraft(togglePresetMcp(draft, id))} />
           )}
 

@@ -6,7 +6,7 @@ const os = require('node:os')
 const path = require('node:path')
 
 const { createMcpRegistry } = require('./mcp-registry.cjs')
-const { createMcpInjection, codexInjection, geminiSettings } = require('./mcp-injection.cjs')
+const { createMcpInjection, codexInjection } = require('./mcp-injection.cjs')
 const { PtyProcessManager } = require('../pty-process-manager.cjs')
 
 const safeStorage = {
@@ -139,19 +139,47 @@ test('sem ids, sem servidor conhecido ou para CLI sem adaptador no spawn: nada a
   fixture(({ build }) => {
     assert.equal(build({ ids: [], providerId: 'claude', sessionId: 's' }), null)
     assert.equal(build({ ids: ['sumiu'], providerId: 'claude', sessionId: 's' }), null)
-    assert.equal(build({ ids: ['obs'], providerId: 'gemini', sessionId: 's' }), null)
+    assert.equal(build({ ids: ['obs'], providerId: 'antigravity', sessionId: 's' }), null)
   })
 })
 
-test('Gemini: conteudo do settings.json usa url + type http, nunca httpUrl', () => {
-  const servers = [
-    { id: 'whats', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', cabecalhos: {}, secretValues: { 'X-Token': 't' } },
-    { id: 'obs', transporte: 'stdio', comando: 'obs', args: [], env: {}, secretValues: {} },
-  ]
-  const { mcpServers } = JSON.parse(geminiSettings(servers))
-  assert.deepEqual(mcpServers.whats, { url: 'http://127.0.0.1:8000/mcp', type: 'http', headers: { 'X-Token': 't' } })
-  assert.equal('httpUrl' in mcpServers.whats, false)
-  assert.equal(mcpServers.obs.command, 'obs')
+test('Gemini: pasta própria dentro dos dados do app, sem argumento extra; dispose e a abertura seguinte a recolhem', () => {
+  fixture(({ registry, userData, build }) => {
+    const casa = path.join(userData, 'pessoa')
+    fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+    fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+    const abrir = () => build({ ids: ['obs'], providerId: 'gemini', sessionId: 'canvas:1', env: { GEMINI_CLI_HOME: casa } })
+    const injection = abrir()
+    const sombras = path.join(userData, 'mcp', 'gemini-homes')
+    assert.deepEqual(injection.args, [])
+    assert.equal(path.dirname(injection.env.GEMINI_CLI_HOME), sombras)
+    assert.equal(injection.env.FELIXO_MCP_OBS_OBS_PASSWORD, 'SEGREDO-OBS')
+    injection.dispose()
+    assert.deepEqual(fs.readdirSync(sombras), [])
+    abrir()
+    createMcpInjection({ registry, userData })
+    assert.deepEqual(fs.readdirSync(sombras), [])
+  })
+})
+
+test('Gemini sem primeiro login: o terminal abre sem os MCPs e diz por quê', () => {
+  fixture(({ build, userData }) => {
+    const injection = build({ ids: ['obs'], providerId: 'gemini', sessionId: 's', env: { GEMINI_CLI_HOME: path.join(userData, 'vazia') } })
+    assert.match(injection.aviso, /primeiro login/)
+    assert.deepEqual(injection.env, {})
+    const escrito = []
+    const manager = new PtyProcessManager({
+      spawnPty: () => ({ pid: 1, write() {}, resize() {}, kill() {}, onData() {}, onExit() {} }),
+      platform: { name: 'linux', getDefaultShell: () => '/bin/bash' },
+      buildMcpInjection: () => injection,
+    })
+    try {
+      manager.spawn('canvas:g', { command: 'gemini', args: [], cwd: process.cwd(), onData: (texto) => escrito.push(texto) })
+      assert.match(escrito.join(''), /Camada: MCP. Faça o primeiro login do Gemini/)
+    } finally {
+      manager.killAll({ force: true })
+    }
+  })
 })
 
 test('spawn: so quem tem mcpIds recebe os MCPs; args originais ficam intactos e a saida da sessao apaga o arquivo', () => {

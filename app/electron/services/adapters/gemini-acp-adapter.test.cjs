@@ -40,6 +40,13 @@ test('gemini-acp adapter sends initialize on initial phase', () => {
   assert.equal(result.didSendPrompt, false)
 })
 
+test('gemini-acp adapter manda no session/new os MCPs que o app entrega', () => {
+  adapter.resetRequestId()
+  const mcpServers = [{ type: 'http', name: 'zap', url: 'http://127.0.0.1:8000/mcp', headers: [] }]
+  const result = adapter.createPersistentInput('Oi', { persistentPhase: 'session', cwd: '/p', mcpServers })
+  assert.deepEqual(JSON.parse(result.input.trim()).params.mcpServers, mcpServers)
+})
+
 test('gemini-acp adapter sends session/new on session phase', () => {
   adapter.resetRequestId()
   const result = adapter.createPersistentInput('Oi', {
