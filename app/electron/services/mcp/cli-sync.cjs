@@ -64,13 +64,17 @@ function createCliSync({ registry, userData, home = os.homedir(), env = {}, plat
       const modo = antes === null ? 0o600 : fileSystem.statSync(alvo).mode
       const novo = `${alvo}.felixo-novo`
       fileSystem.mkdirSync(path.dirname(alvo), { recursive: true })
-      fileSystem.writeFileSync(novo, resultado.texto, { mode: modo })
-      if (lerTexto(arquivo) !== antes) {
-        fileSystem.unlinkSync(novo)
-        continue
+      let trocado = false
+      try {
+        fileSystem.writeFileSync(novo, resultado.texto, { mode: modo })
+        if (lerTexto(arquivo) !== antes) continue
+        fileSystem.renameSync(novo, alvo)
+        trocado = true
+        return resultado
+      } finally {
+        // O temporário leva senhas: não fica ao lado da configuração em saída nenhuma.
+        if (!trocado && fileSystem.existsSync(novo)) fileSystem.unlinkSync(novo)
       }
-      fileSystem.renameSync(novo, alvo)
-      return resultado
     }
     throw new Error('o arquivo não parou de mudar')
   }

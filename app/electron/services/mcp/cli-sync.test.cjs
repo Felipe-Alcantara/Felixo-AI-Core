@@ -260,3 +260,21 @@ test('cofre ilegível não é senha removida: o que está nas CLIs fica', () => 
     assert.equal(ler(arquivos.codex), CODEX)
   })
 })
+
+test('se a troca do arquivo falhar, não sobra cópia com as senhas ao lado dele', () => {
+  fixture(({ arquivos, registry, montar }) => {
+    registry.save(ZAP, { 'X-Token': 'SEGREDO-ZAP' })
+    const fileSystem = {
+      ...fs,
+      renameSync: (de, para) => {
+        if (String(para).endsWith('.claude.json')) throw Object.assign(new Error('preso'), { code: 'EPERM' })
+        return fs.renameSync(de, para)
+      },
+    }
+    const status = montar({ fileSystem }).sync()
+    assert.equal(status.zap.claude, 'erro')
+    assert.equal(status.zap.codex, 'gravado')
+    assert.equal(ler(arquivos.claude), CLAUDE)
+    assert.deepEqual(fs.readdirSync(path.dirname(arquivos.claude)).filter((nome) => nome.includes('felixo')), [])
+  })
+})

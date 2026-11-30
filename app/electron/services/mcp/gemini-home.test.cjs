@@ -182,3 +182,24 @@ test('ACP: o mesmo servidor no formato do session/new, com o segredo dentro da m
     { type: 'http', name: 'whats-app', url: ZAP.url, headers: [{ name: 'X-Token', value: 'SEGREDO-ZAP' }] },
   ])
 })
+
+test('se devolver um arquivo falhar, não sobra cópia na pasta da pessoa e ele volta na vez seguinte', () => {
+  fixture(({ real, raiz, montar }) => {
+    let preso = true
+    const fileSystem = {
+      ...fs,
+      renameSync: (de, para) => {
+        if (preso && String(de).endsWith('.felixo-novo')) throw Object.assign(new Error('preso'), { code: 'EPERM' })
+        return fs.renameSync(de, para)
+      },
+    }
+    const pronto = montar([OBS], { fileSystem })
+    trocar(path.join(pronto.env.GEMINI_CLI_HOME, '.gemini', 'projects.json'), 'novo')
+    pronto.dispose()
+    assert.deepEqual(fs.readdirSync(real).filter((nome) => nome.includes('felixo')), [])
+    preso = false
+    cleanupGeminiHomes(raiz, fileSystem)
+    assert.equal(ler(path.join(real, 'projects.json')), 'novo')
+    assert.deepEqual(fs.readdirSync(raiz), [])
+  })
+})

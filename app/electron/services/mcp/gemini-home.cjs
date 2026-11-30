@@ -168,9 +168,15 @@ function disposeGeminiHome(sombra, fileSystem = fs) {
       const trocado = origem.arquivos[nome] !== String(info.ino)
       if (trocado && (!fileSystem.existsSync(real) || info.mtimeNs > fileSystem.statSync(real, { bigint: true }).mtimeNs)) {
         const novo = `${real}.felixo-novo`
-        fileSystem.copyFileSync(aqui, novo)
-        fileSystem.utimesSync(novo, info.atime, info.mtime)
-        fileSystem.renameSync(novo, real)
+        try {
+          fileSystem.copyFileSync(aqui, novo)
+          fileSystem.utimesSync(novo, info.atime, info.mtime)
+          fileSystem.renameSync(novo, real)
+        } catch (error) {
+          // Cópia do que é da pessoa não fica sobrando; o original segue aqui para a próxima vez.
+          tentar(() => fileSystem.unlinkSync(novo))
+          throw error
+        }
       }
       fileSystem.unlinkSync(aqui)
     })
