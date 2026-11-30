@@ -1150,8 +1150,10 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje existem o formato, o validador e as entradas `obs` e `zernio`;
-**nenhuma tela lê o catálogo ainda**.
+instalador. Hoje há as entradas `obs` e `zernio`. O processo principal lê a
+pasta (`mcp-catalog.cjs`), instala por tipo (`mcp-installers.cjs`) e testa a
+saúde (`mcp-health.cjs`); a tela fica em Configurações
+(`McpCatalogSection.tsx`).
 
 Cada entrada é um [`server.json` do schema oficial 2025-12-11](https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json)
 mais um bloco `felixo` com o que falta para uma pessoa leiga. O que o schema

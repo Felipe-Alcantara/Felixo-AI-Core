@@ -34,3 +34,38 @@ export type McpCatalogEntry = {
 export type McpCatalogItem = { entrada: McpCatalogEntry; instalado: boolean; compativel: boolean }
 
 export type McpHealth = { ok: boolean; message: string; precisaLogin?: boolean; cancelled?: boolean }
+
+const CATEGORIAS: Record<string, string> = {
+  criativo: 'Criação',
+  social: 'Redes sociais',
+  programacao: 'Programação',
+  documentos: 'Documentos',
+  comunicacao: 'Comunicação',
+  negocios: 'Negócios',
+  dados: 'Dados',
+  sistema: 'Sistema',
+}
+
+/** `criativo/transmissao` → área da vitrine; área desconhecida aparece como veio. */
+export function categoryLabel(categoria: string): string {
+  const area = categoria.split('/')[0]
+  return CATEGORIAS[area] ?? area.charAt(0).toUpperCase() + area.slice(1)
+}
+
+/** O que a pessoa entrega ao instalar, em português simples. */
+export function describeAccess(entrada: McpCatalogEntry): string {
+  const { transporte, autorizacao } = entrada.felixo
+  const onde =
+    transporte === 'stdio'
+      ? 'Um programa instalado e executado neste computador, com acesso ao que o seu usuário alcança.'
+      : 'Um serviço na internet: o que o agente enviar vai para ele.'
+  const login =
+    autorizacao.tipo === 'chave'
+      ? ' Usa uma senha ou chave, guardada no cofre do sistema.'
+      : autorizacao.tipo === 'oauth'
+        ? ` Pede login no navegador${autorizacao.escopos?.length ? ` com estas permissões: ${autorizacao.escopos.join(', ')}` : ''}.`
+        : autorizacao.tipo === 'qr'
+          ? ` Pede a leitura de um QR no celular (${autorizacao.quemPrecisaDoCelular}).`
+          : ' Não pede login.'
+  return onde + login
+}

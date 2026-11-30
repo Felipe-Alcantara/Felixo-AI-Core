@@ -57,7 +57,7 @@ O projeto agora segue uma arquitetura híbrida:
 
 - **Terminal Adapters** controlam CLIs autenticadas por assinatura.
 - **Orchestrator Core** decide modo de execução, continuidade e contexto.
-- **MCP Layer** (em construção): os servidores cadastrados em [Configurações → MCPs dos agentes](./docs/guias/GUIA-USUARIO.md#mcps-dos-agentes) chegam ao Claude e ao Codex ao abrir o terminal, sem gravar na configuração das CLIs, com os segredos no cofre do sistema. O catálogo curado de MCPs conhecidos já tem [formato e validador](./docs/guias/GUIA-DESENVOLVEDOR.md#entrada-do-catálogo-de-mcps) e duas entradas (OBS Studio e Zernio), ainda sem tela nem instalação pelo app. O catálogo de ferramentas do próprio app (Git, memória, contexto) ainda é só uma lista planejada, que nada consome.
+- **MCP Layer** (em construção): os servidores cadastrados em [Configurações → MCPs dos agentes](./docs/guias/GUIA-USUARIO.md#mcps-dos-agentes) chegam ao Claude e ao Codex ao abrir o terminal, sem gravar na configuração das CLIs, com os segredos no cofre do sistema. O [catálogo curado](./docs/guias/GUIA-USUARIO.md#pelo-catálogo-sem-terminal) instala OBS Studio e Zernio sem terminal, com a origem e os riscos à vista ([formato das entradas](./docs/guias/GUIA-DESENVOLVEDOR.md#entrada-do-catálogo-de-mcps)). O catálogo de ferramentas do próprio app (Git, memória, contexto) ainda é só uma lista planejada, que nada consome.
 
 MCP não substitui as CLIs nem vira uma API universal de modelos. No Felixo AI Core, MCP é a camada de ferramentas; os modelos continuam entrando por adapters de terminal, APIs futuras ou modelos locais.
 
@@ -109,7 +109,7 @@ Base funcional entregue:
 - Registry de Terminal Adapters
 - Orchestrator Core inicial para decidir processo persistente, retomada nativa ou one-shot
 - MCPs cadastrados pela interface, escolhidos por agente ou entregues a todos (Claude e Codex), com segredos no cofre; catálogo planejado de ferramentas do Felixo (ainda sem consumidor)
-- Contrato do catálogo curado de MCPs, com validador e as entradas do OBS Studio e da Zernio (ainda sem tela)
+- Catálogo curado de MCPs com instalação guiada (OBS Studio e Zernio), teste de saúde e desinstalação
 - Empacotamento Electron Builder e base de auto-update via GitHub Releases
 - Append incremental de resposta com cursor de streaming
 - Botão de parar para interromper processo em andamento

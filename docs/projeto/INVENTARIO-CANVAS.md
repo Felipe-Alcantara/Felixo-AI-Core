@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 119 (10 blocos, 17 ferramentas, 92 outras superfícies)
-- **Controles:** 473, dos quais 101 com teste específico
+- **Elementos:** 120 (10 blocos, 17 ferramentas, 93 outras superfícies)
+- **Controles:** 479, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -2568,6 +2568,31 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `aria-label={`Revogar: ${displayOrigin(site.origin)} ${item.label}`}` (button) | clique | Uma por permissão respondida: webview-permissions:revoke daquela permissão do site no perfil; o site volta a perguntar. | role="alert" com a mensagem; a lista se atualiza pelo aviso webview-permissions:changed. | — |
+
+### Catálogo de MCPs (Configurações)
+
+- **ID:** `settings-catalogo-de-mcps` · **Dono:** `src/features/canvas/components/tools/McpCatalogSection.tsx`
+- **Persistência:** processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre
+- **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`
+- **Depende de:** `useMcpCatalog`, `mcp-catalog`
+- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/mcp-catalog.test.cjs`, `electron/services/mcp/mcp-health.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, riscos, ferramentas que agem fora e pré-requisitos, depois segredos ou passos de login, teste e conclusão. |
+| empty | "O catálogo está vazio." |
+| error | role="alert" com a recusa do processo principal; teste reprovado aparece como "O teste falhou". |
+| pending | "Instalando…" com a última linha do instalador, "Testando…" ou "Concluindo…". |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label={`Ver e instalar ${felixo.nome}`}` (button) | clique | Abre a tela de confiança da entrada; desligado quando a entrada não roda neste sistema. | sem falha própria | — |
+| `aria-label={`Desinstalar ${felixo.nome}`}` (button) | clique | Depois da confirmação, mcp-catalog:uninstall apaga cadastro, segredos e arquivos e mostra o que revogar fora do app. | role="status" com a recusa; arquivos em uso saem na próxima abertura do app. | — |
+| `onClick={() => void install()}` (button) | clique | Só liga depois de "Li os riscos"; mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada. | volta à tela de confiança com role="alert"; a pasta preparada é apagada. | — |
+| `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados. | mostra o motivo; permite corrigir e testar de novo. | — |
+| `onClick={() => void finish()}` (button) | clique | Só depois do teste: mcp-catalog:finish guarda no registro e no cofre; com falha o rótulo vira "Cadastrar mesmo com a falha". | role="alert" e nada é cadastrado. | — |
+| `onClick={onClose}` (button) | clique | Cancela (ou volta, depois de pronto): sem conclusão, mcp-catalog:discard interrompe o instalador e apaga o preparado. | sem falha própria | — |
 
 ### MCPs dos agentes (Configurações)
 

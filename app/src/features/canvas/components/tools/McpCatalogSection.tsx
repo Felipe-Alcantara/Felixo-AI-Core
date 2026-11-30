@@ -1,0 +1,350 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { LayoutGrid } from 'lucide-react'
+import { useMcpCatalog } from '../../hooks/useMcpCatalog'
+import { categoryLabel, describeAccess, type McpCatalogItem, type McpHealth } from '../../services/mcp-catalog'
+
+const CAMPO = 'felixo-control w-full text-xs'
+const BOTAO = 'felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px] disabled:opacity-50'
+const TITULO = 'mt-2 text-[11px] font-medium text-zinc-300'
+
+/**
+ * Vitrine do catálogo curado: o que cada MCP faz, de onde vem e o que pode dar
+ * errado, e o passo a passo para instalar sem terminal.
+ */
+export function McpCatalogSection() {
+  const { items, error, refresh } = useMcpCatalog()
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string[] | null>(null)
+  const open = items.find((item) => item.entrada.felixo.id === openId)
+  const categories = [...new Set(items.map((item) => categoryLabel(item.entrada.felixo.categoria)))].sort()
+
+  async function handleUninstall(item: McpCatalogItem) {
+    const { nome, id } = item.entrada.felixo
+    if (!window.confirm(`Desinstalar "${nome}"? Os arquivos e os segredos dele são apagados.`)) return
+    const result = await window.felixo?.mcpCatalog?.uninstall(id)
+    if (!result?.ok) {
+      setNotice([result?.message ?? 'Não foi possível desinstalar.'])
+      return
+    }
+    setNotice([
+      `"${nome}" foi desinstalado.`,
+      ...(result.aviso ? [result.aviso] : []),
+      ...(result.foraDoApp ?? []).map((step) => `Faça também, fora do app: ${step}`),
+    ])
+    refresh()
+  }
+
+  return (
+    <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
+      <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+        <LayoutGrid size={14} aria-hidden="true" />
+        Catálogo de MCPs
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-zinc-500">
+        MCPs conferidos pela equipe do app, com instalação guiada. Nenhum é instalado sem você ver a origem
+        e os riscos.
+      </p>
+      {items.length === 0 && !error && <p className="mt-2 text-[11px] text-zinc-500">O catálogo está vazio.</p>}
+
+      {open ? (
+        <McpInstallFlow
+          key={open.entrada.felixo.id}
+          item={open}
+          onClose={() => {
+            setOpenId(null)
+            refresh()
+          }}
+        />
+      ) : (
+        categories.map((category) => (
+          <div key={category}>
+            <p className={TITULO}>{category}</p>
+            <ul className="mt-1 space-y-1" aria-label={`Catálogo: ${category}`}>
+              {items
+                .filter((item) => categoryLabel(item.entrada.felixo.categoria) === category)
+                .map((item) => {
+                  const { felixo, description } = item.entrada
+                  return (
+                    <li key={felixo.id} className="rounded-lg border border-white/8 px-2 py-1.5">
+                      <p className="text-[11px] text-zinc-200">
+                        {felixo.nome}
+                        <span className="text-zinc-500">
+                          {' · '}
+                          {felixo.origem.oficial ? 'oficial' : 'comunidade'}
+                          {item.instalado ? ' · instalado' : ''}
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-zinc-500">{description}</p>
+                      <div className="mt-1 flex gap-2">
+                        <button
+                          type="button"
+                          disabled={!item.compativel}
+                          onClick={() => {
+                            setNotice(null)
+                            setOpenId(felixo.id)
+                          }}
+                          aria-label={`Ver e instalar ${felixo.nome}`}
+                          className={BOTAO}
+                        >
+                          {!item.compativel ? 'Não roda neste sistema' : item.instalado ? 'Reinstalar' : 'Ver e instalar'}
+                        </button>
+                        {item.instalado && (
+                          <button
+                            type="button"
+                            onClick={() => void handleUninstall(item)}
+                            aria-label={`Desinstalar ${felixo.nome}`}
+                            className={BOTAO}
+                          >
+                            Desinstalar
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  )
+                })}
+            </ul>
+          </div>
+        ))
+      )}
+
+      {notice && (
+        <ul role="status" className="mt-2 space-y-1 text-[11px] text-amber-300/90">
+          {notice.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-[11px] text-red-300">
+          {error}
+        </p>
+      )}
+    </section>
+  )
+}
+
+type Step = 'confianca' | 'instalando' | 'configurar' | 'testando' | 'testado' | 'concluindo' | 'pronto'
+
+function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () => void }) {
+  const { entrada } = item
+  const { felixo } = entrada
+  const [step, setStep] = useState<Step>('confianca')
+  const [accepted, setAccepted] = useState(false)
+  const [secrets, setSecrets] = useState<Record<string, string>>({})
+  const [health, setHealth] = useState<McpHealth | null>(null)
+  const [everyAgent, setEveryAgent] = useState(false)
+  const [log, setLog] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const finishedRef = useRef(false)
+  const aliveRef = useRef(true)
+
+  useEffect(() => {
+    aliveRef.current = true
+    const stop = window.felixo?.mcpCatalog?.onLog((line) => {
+      if (line.id === felixo.id) setLog(line.text.trim().split('\n').slice(-1)[0] ?? '')
+    })
+    return () => {
+      aliveRef.current = false
+      stop?.()
+      // Fechar o painel ou voltar no meio do caminho não deixa resto.
+      if (!finishedRef.current) void window.felixo?.mcpCatalog?.discard(felixo.id)
+    }
+  }, [felixo.id])
+
+  /** Chama o processo principal e mostra a recusa; `null` quando não deu. */
+  const call = useCallback(async <T extends { ok: boolean; message?: string }>(action: () => Promise<T> | undefined, fallback: string) => {
+    setError(null)
+    try {
+      const result = await action()
+      if (!aliveRef.current) return null
+      if (result?.ok) return result
+      setError(result?.message ?? fallback)
+    } catch (failure) {
+      if (aliveRef.current) setError(failure instanceof Error && failure.message ? failure.message : fallback)
+    }
+    return null
+  }, [])
+
+  async function install() {
+    setStep('instalando')
+    const result = await call(() => window.felixo?.mcpCatalog?.prepare(felixo.id), 'Não foi possível instalar.')
+    if (aliveRef.current) setStep(result ? 'configurar' : 'confianca')
+  }
+
+  async function test() {
+    setStep('testando')
+    const result = await call(() => window.felixo?.mcpCatalog?.test(felixo.id, secrets), 'Não foi possível testar.')
+    if (!aliveRef.current) return
+    setHealth(result?.health ?? null)
+    setStep(result ? 'testado' : 'configurar')
+  }
+
+  async function finish() {
+    setStep('concluindo')
+    const result = await call(
+      () => window.felixo?.mcpCatalog?.finish(felixo.id, secrets, everyAgent),
+      'Não foi possível concluir.',
+    )
+    if (result) finishedRef.current = true
+    if (aliveRef.current) setStep(result ? 'pronto' : 'configurar')
+  }
+
+  const busy = step === 'instalando' || step === 'testando' || step === 'concluindo'
+  const needsLogin = felixo.autorizacao.tipo === 'oauth' || felixo.autorizacao.tipo === 'qr'
+  const configuring = step === 'configurar' || step === 'testando' || step === 'testado' || step === 'concluindo'
+
+  return (
+    <div className="mt-2 rounded-lg border border-white/10 p-2" aria-label={`Instalação de ${felixo.nome}`} role="group">
+      <p className="text-xs text-zinc-200">{felixo.nome}</p>
+      <p className="text-[11px] text-zinc-500">{entrada.description}</p>
+
+      {(step === 'confianca' || step === 'instalando') && (
+        <>
+          <p className={TITULO}>De onde vem</p>
+          <p className="text-[11px] text-zinc-400">
+            {felixo.origem.oficial ? 'Feito pelo dono do serviço' : 'Feito pela comunidade'}: {felixo.origem.mantenedor}.
+            Licença: {felixo.origem.licenca}. Versão {entrada.version}. Conferido em{' '}
+            {felixo.verificadoEm.split('-').reverse().join('/')}.{' '}
+            <a
+              href={entrada.repository?.url ?? entrada.websiteUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-dotted hover:text-zinc-200"
+            >
+              Ver a origem
+            </a>
+          </p>
+          <p className={TITULO}>O que ele acessa</p>
+          <p className="text-[11px] text-zinc-400">{describeAccess(entrada)}</p>
+          <p className={TITULO}>Riscos</p>
+          <ul className="list-disc pl-4 text-[11px] text-amber-300/90">
+            {felixo.riscos.map((risk) => (
+              <li key={risk}>{risk}</li>
+            ))}
+          </ul>
+          {felixo.ferramentasQueAgemFora.length > 0 && (
+            <details className="mt-2 text-[11px] text-zinc-400">
+              <summary className="cursor-pointer">
+                {felixo.ferramentasQueAgemFora.length} ferramentas agem fora do app (publicam, gastam, apagam…)
+              </summary>
+              <p className="mt-1 break-words">{felixo.ferramentasQueAgemFora.join(', ')}</p>
+            </details>
+          )}
+          <p className="mt-2 text-[11px] text-amber-300/90">
+            No modo yolo o agente usa todas as ferramentas sem perguntar.
+          </p>
+          {(felixo.preRequisitos?.length ?? 0) > 0 && (
+            <>
+              <p className={TITULO}>Antes de instalar, confira</p>
+              <ul className="list-disc pl-4 text-[11px] text-zinc-400">
+                {felixo.preRequisitos?.map((need) => <li key={need}>{need}</li>)}
+              </ul>
+            </>
+          )}
+          <label className="mt-2 flex items-start gap-2 text-[11px] text-zinc-300">
+            <input
+              type="checkbox"
+              checked={accepted}
+              disabled={busy}
+              onChange={(event) => setAccepted(event.target.checked)}
+              className="mt-0.5"
+            />
+            <span>Li os riscos e conferi o que é preciso.</span>
+          </label>
+        </>
+      )}
+
+      {configuring && (
+        <>
+          {felixo.segredos?.map((secret) => (
+            <div key={secret.nome} className="mt-2">
+              <label className="felixo-field-label" htmlFor={`mcp-${felixo.id}-${secret.nome}`}>
+                {secret.rotulo}
+                {secret.obrigatorio ? '' : ' (opcional)'}
+              </label>
+              <input
+                id={`mcp-${felixo.id}-${secret.nome}`}
+                type="password"
+                autoComplete="off"
+                value={secrets[secret.nome] ?? ''}
+                onChange={(event) => {
+                  setSecrets((current) => ({ ...current, [secret.nome]: event.target.value }))
+                  setHealth(null)
+                  setStep('configurar')
+                }}
+                disabled={busy}
+                className={CAMPO}
+              />
+              <p className="mt-1 text-[11px] text-zinc-500">Onde achar: {secret.comoObter}</p>
+            </div>
+          ))}
+          {needsLogin && (
+            <>
+              <p className={TITULO}>Como entrar</p>
+              <ol className="list-decimal pl-4 text-[11px] text-zinc-400">
+                {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
+                <li>No Claude, digite /mcp no terminal do agente, escolha “{felixo.id}” e Authenticate.</li>
+              </ol>
+              <p className="mt-1 text-[11px] text-zinc-500">No Codex, o app ainda não faz esse login.</p>
+            </>
+          )}
+          <label className="mt-2 flex items-start gap-2 text-[11px] text-zinc-300">
+            <input
+              type="checkbox"
+              checked={everyAgent}
+              disabled={busy}
+              onChange={(event) => setEveryAgent(event.target.checked)}
+              className="mt-0.5"
+            />
+            <span>Entregar a todo agente. Sem marcar, escolha o MCP ao abrir o agente ou no preset.</span>
+          </label>
+        </>
+      )}
+
+      {health && (
+        <p role="status" className={`mt-2 text-[11px] ${health.ok ? 'text-emerald-300/90' : 'text-amber-300/90'}`}>
+          {health.ok ? 'Teste aprovado: ' : health.precisaLogin ? '' : 'O teste falhou: '}
+          {health.message}
+        </p>
+      )}
+      {step === 'pronto' && (
+        <p role="status" className="mt-2 text-[11px] text-emerald-300/90">
+          Instalado. Vale para os agentes abertos a partir de agora.
+        </p>
+      )}
+      {busy && (
+        <p className="mt-2 text-[11px] text-zinc-500" aria-live="polite">
+          {step === 'instalando' ? log || 'Instalando…' : step === 'testando' ? 'Testando…' : 'Concluindo…'}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 break-words text-[11px] text-red-300">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-2 flex flex-wrap gap-2">
+        {(step === 'confianca' || step === 'instalando') && (
+          <button type="button" onClick={() => void install()} disabled={!accepted || busy} className={BOTAO}>
+            Instalar
+          </button>
+        )}
+        {configuring && (
+          <>
+            <button type="button" onClick={() => void test()} disabled={busy} className={BOTAO}>
+              {health ? 'Testar de novo' : 'Testar'}
+            </button>
+            {step === 'testado' && (
+              <button type="button" onClick={() => void finish()} disabled={busy} className={BOTAO}>
+                {health?.ok || health?.precisaLogin ? 'Concluir' : 'Cadastrar mesmo com a falha'}
+              </button>
+            )}
+          </>
+        )}
+        <button type="button" onClick={onClose} className={BOTAO}>
+          {step === 'pronto' ? 'Voltar ao catálogo' : 'Cancelar'}
+        </button>
+      </div>
+    </div>
+  )
+}

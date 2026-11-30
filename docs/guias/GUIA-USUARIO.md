@@ -644,6 +644,29 @@ for cadastrado em **Configurações → MCPs dos agentes** chega ao Claude e ao
 Codex quando o terminal abre, em qualquer conta, sem mudar a configuração das
 próprias CLIs. O Gemini ainda não recebe.
 
+#### Pelo catálogo (sem terminal)
+
+Em **Configurações → Catálogo de MCPs**, escolha um item e clique em **Ver e
+instalar**. A primeira tela mostra de onde ele vem, o que acessa, os riscos, as
+ferramentas que agem fora do app e o que conferir antes. Depois de marcar **Li os
+riscos**:
+
+1. **Instalar** baixa os arquivos para a pasta do app. Pacotes em Python usam um
+   Python próprio, baixado na primeira vez (precisa de internet; no Windows, o
+   OBS ocupou cerca de 170 MB). Nada é instalado no sistema.
+2. Preencha a senha ou chave; a tela diz onde achá-la. Serviços com login no
+   navegador mostram o passo a passo (no Claude, `/mcp` e **Authenticate**).
+3. **Testar** chama o MCP de verdade. Se falhar, o motivo aparece; dá para
+   corrigir e testar de novo.
+4. **Concluir** guarda o cadastro e o segredo. **Cancelar** em qualquer ponto não
+   deixa nada para trás.
+
+**Desinstalar** apaga cadastro, segredos e arquivos, e lista o que você precisa
+revogar fora do app. Com um agente aberto usando o MCP, os arquivos saem na
+próxima abertura.
+
+#### Cadastro manual
+
 1. Clique em **Cadastrar MCP** e dê um nome.
 2. Escolha **Programa neste computador** (comando e argumentos) ou **Endereço**
    (`http://` ou `https://`).
