@@ -15,6 +15,15 @@ export type McpCatalogEntry = {
     id: string
     /** Veio da busca no registro oficial: ninguém da equipe do app conferiu. */
     naoCurado?: boolean
+    /** Ausente = servidor. Os outros não instalam nada: os campos de servidor não vêm. */
+    tipo?: 'servidor' | 'nativo' | 'recusado' | 'modulo'
+    funcao?: { abre: string; descricao: string }
+    motivo?: string
+    conteudo?: string[]
+    naoOferecidos?: string[]
+    avancado?: boolean
+    aceiteDeTermos?: { texto: string; url: string }
+    jobLongo?: { descricao: string }
     nome: string
     categoria: string
     origem: { oficial: boolean; licenca: string; mantenedor: string; registroOficial?: string }

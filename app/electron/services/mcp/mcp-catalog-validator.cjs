@@ -53,13 +53,21 @@ function avisosSemFormato(entrada, { id }) {
 
 function regrasCruzadas(entrada, { id, pasta }) {
   const { felixo } = entrada
-  const { instalacao } = felixo
+  const instalacao = felixo.instalacao
   const pacotes = entrada.packages ?? []
   const remotos = entrada.remotes ?? []
   const erros = avisosSemFormato(entrada, { id })
 
   if (!entrada.repository?.url && !entrada.websiteUrl) {
     erros.push('A origem precisa aparecer: informe repository.url ou websiteUrl.')
+  }
+
+  // Nativa, recusada e módulo não instalam servidor: pacote ou endereço ali é engano.
+  if (felixo.tipo && felixo.tipo !== 'servidor') {
+    if (felixo.instalacao || pacotes.length || remotos.length) {
+      erros.push(`Entrada do tipo "${felixo.tipo}" não tem servidor: tire instalacao, packages e remotes.`)
+    }
+    return erros
   }
 
   const guiados = new Set((felixo.segredos ?? []).map((segredo) => segredo.nome))
@@ -81,7 +89,7 @@ function regrasCruzadas(entrada, { id, pasta }) {
       erros.push('Instalação "remoto" exige transporte "http" e execução "remoto".')
     }
     if (remotos.length === 0) erros.push('Instalação "remoto" exige remotes com a url no server.json.')
-  } else if (instalacao.tipo !== 'binario') {
+  } else if (instalacao.tipo !== 'binario' && instalacao.tipo !== 'wheel') {
     const declarado = pacotes.some(
       (pacote) =>
         pacote.registryType === instalacao.tipo &&
@@ -127,6 +135,7 @@ function descrever(erros, origem) {
       if (erro.keyword === 'required') return `${onde}: falta o campo "${params.missingProperty}".`
       if (erro.keyword === 'additionalProperties') return `${onde}: campo desconhecido "${params.additionalProperty}".`
       if (erro.keyword === 'enum') return `${onde}: use um destes valores: ${params.allowedValues.join(', ')}.`
+      if (erro.keyword === 'const') return `${onde}: o valor deve ser ${params.allowedValue}.`
       if (erro.keyword === 'type') return `${onde}: o tipo deve ser ${params.type}.`
       if (erro.schemaPath.includes('versaoFixa')) return `${onde}: use uma versão fixa (nunca latest nem faixa).`
       if (erro.keyword === 'pattern') return `${onde}: o formato não é aceito (esperado ${params.pattern}).`

@@ -72,13 +72,14 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     return entries().map((entrada) => ({
       entrada,
       instalado: installed.has(entrada.felixo.id),
-      compativel: entrada.felixo.sistemas.includes(platformName),
+      compativel: entrada.felixo.sistemas?.includes(platformName) ?? true,
     }))
   }
 
   function require_(id) {
     const entrada = entries().find((item) => item.felixo.id === id) ?? drafts.get(id)
     if (!entrada) throw new Error(`O catálogo não tem a entrada "${id}".`)
+    if (entrada.felixo.tipo && entrada.felixo.tipo !== 'servidor') throw new Error(`"${entrada.felixo.nome}" não é um servidor para instalar.`)
     if (!entrada.felixo.sistemas.includes(platformName)) throw new Error(`"${entrada.felixo.nome}" não funciona neste sistema.`)
     const existing = registry.list().find((server) => server.id === id)
     if (existing && existing.origem !== origemDe(entrada)) {

@@ -68,6 +68,7 @@ export function McpCatalogSection() {
                 .filter((item) => categoryLabel(item.entrada.felixo.categoria) === category)
                 .map((item) => {
                   const { felixo, description } = item.entrada
+                  if (felixo.tipo && felixo.tipo !== 'servidor') return <McpInfoCard key={felixo.id} item={item} />
                   return (
                     <li key={felixo.id} className="rounded-lg border border-white/8 px-2 py-1.5">
                       <p className="text-[11px] text-zinc-200">
@@ -75,6 +76,7 @@ export function McpCatalogSection() {
                         <span className="text-zinc-500">
                           {' · '}
                           {felixo.origem.oficial ? 'oficial' : 'comunidade'}
+                          {felixo.avancado ? ' · avançado' : ''}
                           {item.instalado ? ' · instalado' : ''}
                         </span>
                       </p>
@@ -147,6 +149,38 @@ export function McpCatalogSection() {
   )
 }
 
+const SEM_INSTALACAO = { nativo: 'função do app', recusado: 'não oferecido', modulo: 'sem MCP' }
+
+/** Entradas que não instalam servidor: função do app, recusa explicada ou módulo sem MCP. */
+function McpInfoCard({ item }: { item: McpCatalogItem }) {
+  const { felixo, description } = item.entrada
+  const tipo = felixo.tipo as keyof typeof SEM_INSTALACAO
+  return (
+    <li className="rounded-lg border border-white/8 px-2 py-1.5">
+      <p className="text-[11px] text-zinc-200">
+        {felixo.nome}
+        <span className="text-zinc-500"> · {SEM_INSTALACAO[tipo]}</span>
+      </p>
+      <p className="text-[11px] text-zinc-500">{description}</p>
+      {felixo.motivo && <p className="text-[11px] text-amber-300/90">Por que não: {felixo.motivo}</p>}
+      {felixo.funcao && <p className="text-[11px] text-zinc-400">{felixo.funcao.descricao}</p>}
+      {felixo.conteudo && <p className="text-[11px] text-zinc-400">Inclui: {felixo.conteudo.join(', ')}.</p>}
+      {felixo.riscos && <p className="text-[11px] text-amber-300/90">{felixo.riscos.join(' ')}</p>}
+      {felixo.naoOferecidos && (
+        <p className="text-[11px] text-zinc-500">Não oferecidos: {felixo.naoOferecidos.join(', ')}.</p>
+      )}
+      <a
+        href={felixo.fontes[0]}
+        target="_blank"
+        rel="noreferrer"
+        className="text-[11px] text-zinc-400 underline decoration-dotted hover:text-zinc-200"
+      >
+        Ver a fonte
+      </a>
+    </li>
+  )
+}
+
 type Step = 'confianca' | 'instalando' | 'configurar' | 'testando' | 'testado' | 'concluindo' | 'pronto'
 
 function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () => void }) {
@@ -156,6 +190,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const [accepted, setAccepted] = useState(false)
   const [acceptedUncurated, setAcceptedUncurated] = useState(false)
   const uncurated = felixo.naoCurado === true
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const page = [entrada.repository?.url, entrada.websiteUrl].find((url) => url?.startsWith('https://'))
   const [secrets, setSecrets] = useState<Record<string, string>>({})
   const [health, setHealth] = useState<McpHealth | null>(null)
@@ -263,6 +298,10 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           <p className="mt-2 text-[11px] text-amber-300/90">
             No modo yolo o agente usa todas as ferramentas sem perguntar.
           </p>
+          {felixo.avancado && (
+            <p className="mt-2 text-[11px] text-amber-300/90">Item avançado: pede conhecimento técnico.</p>
+          )}
+          {felixo.jobLongo && <p className="mt-2 text-[11px] text-zinc-400">{felixo.jobLongo.descricao}</p>}
           {(felixo.preRequisitos?.length ?? 0) > 0 && (
             <>
               <p className={TITULO}>Antes de instalar, confira</p>
@@ -281,6 +320,23 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             />
             <span>Li os riscos e conferi o que é preciso.</span>
           </label>
+          {felixo.aceiteDeTermos && (
+            <label className="mt-1 flex items-start gap-2 text-[11px] text-zinc-300">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                disabled={busy}
+                onChange={(event) => setAcceptedTerms(event.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                {felixo.aceiteDeTermos.texto}{' '}
+                <a href={felixo.aceiteDeTermos.url} target="_blank" rel="noreferrer" className="underline decoration-dotted">
+                  Ler os termos
+                </a>
+              </span>
+            </label>
+          )}
           {uncurated && (
             <label className="mt-1 flex items-start gap-2 text-[11px] text-red-300">
               <input
@@ -370,7 +426,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
       <div className="mt-2 flex flex-wrap gap-2">
         {(step === 'confianca' || step === 'instalando') && (
-          <button type="button" onClick={() => void install()} disabled={!accepted || (uncurated && !acceptedUncurated) || busy} className={BOTAO}>
+          <button type="button" onClick={() => void install()} disabled={!accepted || (uncurated && !acceptedUncurated) || (!!felixo.aceiteDeTermos && !acceptedTerms) || busy} className={BOTAO}>
             Instalar
           </button>
         )}

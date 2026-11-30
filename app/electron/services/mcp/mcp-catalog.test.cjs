@@ -7,6 +7,7 @@ const path = require('node:path')
 
 const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs')
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { createMcpInstallers } = require('./mcp-installers.cjs')
 
 const safeStorage = {
   isEncryptionAvailable: () => true,
@@ -154,4 +155,52 @@ test('a limpeza da abertura apaga sobra de instalação e preserva a que está e
   await catalog.limpar()
   assert.equal(pastas().some((nome) => nome.includes('velha') || nome.includes('orfao')), false)
   assert.ok(pastas().some((nome) => nome.endsWith('obs-mcp')))
+})
+
+test('entrada sem servidor aparece na vitrine e não é instalável', async () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-v2-'))
+  const catalogDir = path.join(userData, 'catalogo')
+  fs.mkdirSync(catalogDir)
+  fs.writeFileSync(
+    path.join(catalogDir, 'raspador.json'),
+    JSON.stringify({
+      name: 'io.felixo/raspador',
+      description: 'Recusado.',
+      version: '1',
+      websiteUrl: 'https://exemplo.org',
+      felixo: { schemaVersao: 2, id: 'raspador', tipo: 'recusado', motivo: 'Os termos proíbem.', nome: 'Raspador', categoria: 'dados', origem: { oficial: false, licenca: 'x', mantenedor: 'x' }, verificadoEm: '2026-11-30', fontes: ['https://exemplo.org'] },
+    }),
+  )
+  const catalog = createMcpCatalog({ catalogDir, userData, registry: createMcpRegistry({ userData, safeStorage }), installers: {}, health: async () => ({}) })
+  assert.deepEqual(catalog.list().map((item) => [item.entrada.felixo.tipo, item.compativel]), [['recusado', true]])
+  await assert.rejects(catalog.preparar('raspador'), /não é um servidor/)
+})
+
+test('wheel só instala com o SHA-256 certo, sobre a árvore travada e sem resolver dependências', async () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-wheel-'))
+  const conteudo = Buffer.from('wheel falso')
+  const sha256 = require('node:crypto').createHash('sha256').update(conteudo).digest('hex')
+  const comandos = []
+  const { wheel } = createMcpInstallers({
+    userData: pasta,
+    platformName: 'linux',
+    fetchImpl: async () => new Response(conteudo),
+    uv: {
+      run: async (args) => {
+        comandos.push(args.join(' '))
+        if (args.includes('--no-deps')) {
+          fs.mkdirSync(path.join(pasta, 'ambiente', 'bin'), { recursive: true })
+          fs.writeFileSync(path.join(pasta, 'ambiente', 'bin', 'coisa'), 'x')
+        }
+        return { ok: true }
+      },
+    },
+  })
+  const plano = { pacote: 'https://exemplo.org/coisa-1.0-py3-none-any.whl', comando: 'coisa', python: '3.12', arvoreTravada: 'lock.txt', sha256: '0'.repeat(64) }
+  await assert.rejects(wheel({ plano, pasta, catalogDir: pasta }), /SHA-256/)
+  assert.deepEqual(comandos, [])
+  const instalado = await wheel({ plano: { ...plano, sha256 }, pasta, catalogDir: pasta })
+  assert.equal(instalado.comando, path.join(pasta, 'ambiente', 'bin', 'coisa'))
+  assert.match(comandos[1], /--require-hashes.*lock\.txt/)
+  assert.match(comandos[2], /--no-deps .*coisa-1\.0-py3-none-any\.whl$/)
 })

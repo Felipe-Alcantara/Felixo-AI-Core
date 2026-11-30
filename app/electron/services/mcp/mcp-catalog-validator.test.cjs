@@ -130,3 +130,68 @@ test('servidor remoto precisa de url no server.json', () => {
 test('entrada que não é objeto vira erro, sem lançar', () => {
   for (const lixo of [null, 'texto', [], 3]) assert.ok(validarEntrada(lixo).length > 0)
 })
+
+const BASE_SEM_SERVIDOR = (felixo) => ({
+  name: 'io.felixo/exemplo',
+  description: 'Exemplo de entrada sem servidor.',
+  version: '1',
+  websiteUrl: 'https://exemplo.org',
+  felixo: {
+    schemaVersao: 2,
+    id: 'exemplo',
+    nome: 'Exemplo',
+    categoria: 'sistema',
+    origem: { oficial: false, licenca: 'MIT', mantenedor: 'x' },
+    verificadoEm: '2026-11-30',
+    fontes: ['https://exemplo.org'],
+    ...felixo,
+  },
+})
+const NOVOS = {
+  nativo: { tipo: 'nativo', funcao: { abre: 'dominios', descricao: 'Consulta domínios .br dentro do app.' } },
+  recusado: { tipo: 'recusado', motivo: 'Os termos proíbem o uso.' },
+  modulo: { tipo: 'modulo', conteudo: ['skills oficiais'], riscos: ['Licença paga para empresas.'], naoOferecidos: ['@remotion/mcp'] },
+}
+
+test('versão 2: um exemplo de cada tipo sem servidor passa', () => {
+  for (const [tipo, felixo] of Object.entries(NOVOS)) {
+    assert.deepEqual(validarEntrada(BASE_SEM_SERVIDOR(felixo), { id: 'exemplo' }), [], tipo)
+  }
+})
+
+test('versão 2: o exemplo errado de cada tipo é recusado em português', () => {
+  const erro = (felixo) => validarEntrada(BASE_SEM_SERVIDOR(felixo), { id: 'exemplo' }).join('\n')
+  assert.match(erro({ tipo: 'nativo' }), /falta o campo "funcao"/)
+  assert.match(erro({ tipo: 'recusado' }), /falta o campo "motivo"/)
+  assert.match(erro({ tipo: 'modulo', conteudo: ['x'] }), /falta o campo "riscos"/)
+  assert.match(erro({ ...NOVOS.recusado, schemaVersao: 1 }), /o valor deve ser 2/)
+  const comPacote = BASE_SEM_SERVIDOR(NOVOS.recusado)
+  comPacote.remotes = [{ type: 'streamable-http', url: 'https://x/mcp' }]
+  assert.match(validarEntrada(comPacote).join('\n'), /não tem servidor/)
+})
+
+test('versão 2: avançado, aceite de termos e job longo entram no servidor; wheel exige hash e árvore', () => {
+  const completo = comDefeito((_, felixo) => {
+    felixo.schemaVersao = 2
+    felixo.avancado = true
+    felixo.aceiteDeTermos = { texto: 'Li as regras legais.', url: 'https://exemplo.org/termos' }
+    felixo.jobLongo = { descricao: 'Narração em segundo plano.', estimativaAntes: true, cancelavel: true }
+  })
+  assert.equal(completo, '')
+  assert.match(comDefeito((_, felixo) => (felixo.avancado = true)), /o valor deve ser 2/)
+  assert.match(
+    comDefeito((_, felixo) => ((felixo.schemaVersao = 2), (felixo.jobLongo = { descricao: 'x', estimativaAntes: true, cancelavel: false }))),
+    /o valor deve ser true/,
+  )
+  const wheel = (instalacao) =>
+    comDefeito((entrada, felixo) => {
+      felixo.instalacao = instalacao
+      entrada.packages = []
+      entrada.packages.push({ registryType: 'pypi', identifier: 'openia-mcp', version: '1.0.0', transport: { type: 'stdio' }, environmentVariables: [{ name: 'OBS_PASSWORD', isSecret: true }] })
+    })
+  const certa = { tipo: 'wheel', pacote: 'https://exemplo.org/openia_mcp-1.0.0-py3-none-any.whl', versao: '1.0.0', comando: 'openia-mcp', sha256: 'a'.repeat(64), arvoreTravada: 'obs.requisitos.txt', python: '3.12' }
+  assert.equal(wheel(certa), '')
+  assert.match(wheel({ ...certa, sha256: undefined }), /sha256/)
+  assert.match(wheel({ ...certa, arvoreTravada: undefined }), /arvoreTravada/)
+  assert.match(wheel({ ...certa, pacote: 'http://exemplo.org/x.whl' }), /pacote/)
+})

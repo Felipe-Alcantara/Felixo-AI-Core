@@ -199,6 +199,23 @@ describe('catálogo de MCPs (tela)', () => {
     expect(screen.queryByRole('note')).toBeNull()
   })
 
+  it('entrada recusada explica o motivo sem botão de instalar; termos bloqueiam a instalação até o aceite', async () => {
+    const recusada = { ...OBS, felixo: { ...OBS.felixo, id: 'raspador', nome: 'Raspador', tipo: 'recusado' as const, motivo: 'Os termos proíbem.', riscos: undefined as unknown as string[] } }
+    const comTermos = { ...ZERNIO, felixo: { ...ZERNIO.felixo, avancado: true, aceiteDeTermos: { texto: 'Li as regras legais.', url: 'https://exemplo.org' } } }
+    const items = [recusada, comTermos].map((entrada) => ({ entrada, instalado: false, compativel: true }))
+    montar({ list: vi.fn(async () => ({ ok: true, items })) })
+    await act(async () => {})
+    expect(screen.getByText(/Por que não: Os termos proíbem/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ver e instalar Raspador' })).toBeNull()
+
+    await clicar('Ver e instalar Zernio')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    const instalar = screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar' })
+    expect(instalar.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li as regras legais/ }))
+    expect(instalar.disabled).toBe(false)
+  })
+
   it('desinstalar confirma e diz o que fazer fora do app', async () => {
     const { api } = montar({}, ['obs'])
     await act(async () => {})

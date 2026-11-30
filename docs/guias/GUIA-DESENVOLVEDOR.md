@@ -1179,6 +1179,23 @@ oficial já descreve (`version`, `description`, `repository`, `packages`,
 | `desinstalacao` | sim | `pastas` que o app apaga e `foraDoApp`, o que a pessoa revoga sozinha |
 | `verificadoEm`, `fontes` | sim | Curadoria tem prazo de validade |
 
+**Versão 2** (`schemaVersao: 2`) acrescenta o que não cabe na 1; usar um destes
+campos com a versão 1 é erro:
+
+| Campo | Para quê |
+| --- | --- |
+| `tipo` | `servidor` (padrão), `nativo`, `recusado` ou `modulo`. Os três últimos não têm `instalacao`, `packages` nem `remotes` e dispensam os campos de servidor |
+| `funcao` | Obrigatório em `nativo`: a função do app (`abre`, `descricao`) |
+| `motivo` | Obrigatório em `recusado`: por que o app não oferece |
+| `conteudo`, `riscos`, `naoOferecidos` | `modulo`: o que entra, os riscos e o que fica de fora |
+| `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
+| `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
+
+`instalacao.tipo: "wheel"` instala um `.whl` fora do PyPI: endereço https,
+`sha256`, `arvoreTravada` e `python`; o wheel entra com `--no-deps` sobre a
+árvore travada. A vitrine mostra os tipos sem servidor sem botão de instalar; a
+ligação de `funcao.abre` a uma tela do app ainda não existe.
+
 Regras que o validador (`app/electron/services/mcp/mcp-catalog-validator.cjs`)
 impõe além do schema:
 

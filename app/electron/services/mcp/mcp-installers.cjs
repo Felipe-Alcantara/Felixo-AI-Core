@@ -103,7 +103,22 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
     return { comando, args: plano.args ?? [], env: {} }
   }
 
-  return { pypi, npm, binario }
+  /** Wheel fora do PyPI: conferido por SHA-256, instalado sobre a árvore travada e sem resolver mais nada. */
+  async function wheel({ plano, pasta, catalogDir, signal, onLog }) {
+    const arquivo = path.join(pasta, path.basename(new URL(plano.pacote).pathname))
+    const actual = await fetchToFile(plano.pacote, arquivo, { fetchImpl, signal, what: 'o pacote' })
+    if (actual !== plano.sha256) throw new Error('O arquivo baixado não confere com a assinatura esperada (SHA-256). Nada foi executado.')
+    const ambiente = path.join(pasta, 'ambiente')
+    const step = async (args) => ensure(await uv.run(args, { signal, onLog, timeoutMs: INSTALL_TIMEOUT_MS, failureMessage: `Não foi possível instalar ${plano.comando}.` }))
+    await step(['venv', ambiente, '--python', plano.python])
+    await step(['pip', 'install', '--python', ambiente, '--require-hashes', '--only-binary', ':all:', '-r', path.join(catalogDir, plano.arvoreTravada)])
+    await step(['pip', 'install', '--python', ambiente, '--no-deps', arquivo])
+    const comando = windows ? path.join(ambiente, 'Scripts', `${plano.comando}.exe`) : path.join(ambiente, 'bin', plano.comando)
+    if (!fs.existsSync(comando)) throw new Error(`O pacote não trouxe o programa "${plano.comando}".`)
+    return { comando, args: plano.args ?? [], env: {} }
+  }
+
+  return { pypi, npm, binario, wheel }
 }
 
 module.exports = { createMcpInstallers }
