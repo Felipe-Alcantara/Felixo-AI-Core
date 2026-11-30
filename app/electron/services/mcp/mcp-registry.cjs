@@ -17,7 +17,7 @@ const EXECUCOES = ['por-agente', 'compartilhado', 'remoto']
  * Notion. O renderer so recebe os NOMES dos segredos ja guardados; o valor so
  * sai por `resolve`, no processo principal, na hora de abrir um terminal.
  */
-function createMcpRegistry({ userData, safeStorage, fileSystem = fs } = {}) {
+function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = () => {} } = {}) {
   if (typeof userData !== 'string' || !userData.trim()) {
     throw new Error('createMcpRegistry requer userData.')
   }
@@ -52,6 +52,17 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs } = {}) {
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
     } catch {
       return {}
+    }
+  }
+
+  /** Há segredos guardados e o cofre não os abre agora: diferente de não haver segredo. */
+  function vaultUnreadable() {
+    if (!safeStorage || !fileSystem.existsSync(secretsPath)) return false
+    try {
+      JSON.parse(safeStorage.decryptString(fileSystem.readFileSync(secretsPath)))
+      return false
+    } catch {
+      return true
     }
   }
 
@@ -104,6 +115,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs } = {}) {
     }
     const others = readDefinitions().filter((existing) => existing.id !== server.id)
     writeDefinitions([...others, server].sort((a, b) => a.id.localeCompare(b.id)))
+    onChange()
     return toPublic(server, { [server.id]: mine })
   }
 
@@ -116,6 +128,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs } = {}) {
       writeSecrets(secrets)
     }
     writeDefinitions(servidores.filter((server) => server.id !== id))
+    onChange()
     return true
   }
 
@@ -137,7 +150,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs } = {}) {
       })
   }
 
-  return { list, save, remove, resolve }
+  return { list, save, remove, resolve, vaultUnreadable }
 }
 
 function hasValue(value) {

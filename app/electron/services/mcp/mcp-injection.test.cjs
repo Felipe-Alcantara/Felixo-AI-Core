@@ -182,6 +182,23 @@ test('Gemini sem primeiro login: o terminal abre sem os MCPs e diz por quê', ()
   })
 })
 
+test('o que o app já gravou na configuração que o terminal lê não é entregue de novo, e sem aviso', () => {
+  fixture(({ registry, userData }) => {
+    const pedidos = []
+    const build = createMcpInjection({ registry, userData, owned: (cli, env) => (pedidos.push([cli, env.CODEX_HOME]), new Set(['obs'])) })
+    const codex = build({ ids: ['obs', 'whats-app'], providerId: 'codex', sessionId: 's', env: { CODEX_HOME: userData } })
+    assert.deepEqual(codex.ignorados, [])
+    assert.equal(codex.args.join(' ').includes('mcp_servers.obs'), false)
+    assert.equal(codex.args.join(' ').includes('mcp_servers.whats-app'), true)
+    assert.equal(build({ ids: ['obs'], providerId: 'gemini', sessionId: 's', env: {} }), null)
+    // O Claude troca a entrada de mesmo nome pela do app: segue recebendo.
+    const claude = build({ ids: ['obs'], providerId: 'claude', sessionId: 's' })
+    assert.equal(claude.args[0], '--mcp-config')
+    claude.dispose()
+    assert.deepEqual(pedidos, [['codex', userData], ['gemini', undefined]])
+  })
+})
+
 test('spawn: so quem tem mcpIds recebe os MCPs; args originais ficam intactos e a saida da sessao apaga o arquivo', () => {
   fixture(({ build }) => {
     const calls = []

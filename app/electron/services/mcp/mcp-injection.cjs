@@ -10,9 +10,9 @@ const { secretVariable } = require('./mcp-registry.cjs')
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
 
 /**
- * Monta o que um terminal precisa para enxergar os MCPs do registro SEM gravar
- * na configuracao da CLI (`~/.claude.json`, `config.toml`, `settings.json`):
- * argumentos, ambiente e arquivos de sessao. O Claude e o Codex recebem
+ * Monta o que um terminal precisa para enxergar os MCPs do registro sem
+ * depender da configuracao da CLI: argumentos, ambiente e arquivos de sessao
+ * (cobre as contas do app; o login do sistema tambem recebe, pelo cli-sync). O Claude e o Codex recebem
  * argumentos; o Gemini recebe uma pasta propria (ver `gemini-home.cjs`).
  */
 
@@ -97,7 +97,7 @@ function texto(value) {
   return JSON.stringify(value).replace(/[&|<>^%()!]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`)
 }
 
-function createMcpInjection({ registry, userData, fileSystem = fs } = {}) {
+function createMcpInjection({ registry, userData, owned = () => new Set(), fileSystem = fs } = {}) {
   const sessionsDir = path.join(userData, 'mcp', 'sessions')
   const geminiHomes = path.join(userData, 'mcp', 'gemini-homes')
   cleanupGeminiHomes(geminiHomes, fileSystem)
@@ -112,7 +112,12 @@ function createMcpInjection({ registry, userData, fileSystem = fs } = {}) {
   /** @returns {{ args: string[], env: Record<string,string>, ignorados: string[], aviso?: string, dispose: () => void } | null} */
   return function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd }) {
     if (!['claude', 'codex', 'gemini'].includes(providerId)) return null
-    const pedidos = registry.resolve(ids)
+    let pedidos = registry.resolve(ids)
+    // Codex e Gemini já leem o que o app gravou na configuração; o Claude troca a entrada pela da sessão.
+    if (pedidos.length > 0 && providerId !== 'claude') {
+      const gravados = owned(providerId, terminalEnv)
+      pedidos = pedidos.filter((server) => !gravados.has(server.id))
+    }
     if (pedidos.length === 0) return null
 
     const safeName = String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')

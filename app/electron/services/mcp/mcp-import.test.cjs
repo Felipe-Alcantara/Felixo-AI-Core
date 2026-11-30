@@ -1,0 +1,100 @@
+require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+
+const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { createMcpImport, listPlaces } = require('./mcp-import.cjs')
+
+const safeStorage = {
+  isEncryptionAvailable: () => true,
+  encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
+  decryptString: (value) => Buffer.from(Buffer.isBuffer(value) ? value.toString('utf8') : value, 'base64').toString('utf8'),
+}
+
+const ZAP = 'http://127.0.0.1:8000/mcp'
+
+function fixture(run) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-import-'))
+  const home = path.join(base, 'pessoa')
+  const conta = path.join(base, 'conta-codex')
+  const gravar = (arquivo, texto) => {
+    fs.mkdirSync(path.dirname(arquivo), { recursive: true })
+    fs.writeFileSync(arquivo, texto)
+  }
+  gravar(
+    path.join(home, '.claude.json'),
+    JSON.stringify({
+      mcpServers: {
+        whatsapp: { type: 'http', url: ZAP },
+        OBS_Studio: { type: 'stdio', command: 'C:\\x\\obs-mcp.exe', args: [], env: { OBS_HOST: 'localhost', OBS_PASSWORD: 'SEGREDO-OBS' } },
+        antigo: { type: 'sse', url: 'http://127.0.0.1:2/sse' },
+        remoto: { type: 'http', url: 'https://exemplo.test/mcp?apiKey=SEGREDO-URL', headers: { Authorization: 'Bearer SEGREDO-CABECALHO' } },
+      },
+    }),
+  )
+  gravar(path.join(home, '.gemini', 'settings.json'), `{\n  // meu\n  "mcpServers": { "whatsapp": { "httpUrl": "${ZAP}" } }\n}\n`)
+  gravar(
+    path.join(conta, 'config.toml'),
+    `[mcp_servers.zap]\nurl = "${ZAP}"\n\n[mcp_servers.pacote]\ncommand = "npx"\nargs = ["-y", "@exemplo/servidor"]\nenv_vars = ["EXEMPLO_API_KEY"]\n`,
+  )
+  gravar(path.join(home, '.codex', 'config.toml'), '[quebrado')
+  const registry = createMcpRegistry({ userData: path.join(base, 'app'), safeStorage })
+  const places = () => listPlaces({ home, accounts: [{ providerId: 'codex', label: 'Trabalho', profileDir: conta }] })
+  try {
+    run({ base, home, registry, importer: createMcpImport({ registry, places }) })
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true })
+  }
+}
+
+const porNome = (resultado) => Object.fromEntries(resultado.candidatos.map((item) => [item.id, item]))
+
+test('procurar junta o mesmo servidor de vários lugares, só lendo e sem devolver segredo', () => {
+  fixture(({ base, importer }) => {
+    const antes = fs.readFileSync(path.join(base, 'pessoa', '.claude.json'), 'utf8')
+    const resultado = importer.scan()
+    const achados = porNome(resultado)
+    assert.deepEqual(achados.whatsapp.locais, ['Claude (login do sistema)', 'Gemini (login do sistema)', 'Codex (conta Trabalho)'])
+    assert.equal(resultado.lidos, 3)
+    assert.deepEqual(resultado.falhas, ['Codex (login do sistema)'])
+    assert.deepEqual(achados['obs-studio'].segredos, ['OBS_PASSWORD'])
+    assert.deepEqual(achados.pacote.semValor, ['EXEMPLO_API_KEY'])
+    assert.equal(achados.pacote.destino, 'npx @exemplo/servidor')
+    assert.match(achados.antigo.impedimento, /SSE/)
+    assert.equal(achados.remoto.destino, 'https://exemplo.test/mcp?…')
+    assert.equal(JSON.stringify(resultado).includes('SEGREDO'), false)
+    assert.equal(fs.readFileSync(path.join(base, 'pessoa', '.claude.json'), 'utf8'), antes)
+  })
+})
+
+test('trazer cadastra com a senha no cofre e não repete o que já está no cadastro', () => {
+  fixture(({ registry, importer }) => {
+    const achados = porNome(importer.scan())
+    importer.importar(achados['obs-studio'].chave)
+    importer.importar(achados.remoto.chave)
+    importer.importar(achados.whatsapp.chave)
+    const [obs, remoto, zap] = registry.resolve(['obs-studio', 'remoto', 'whatsapp'])
+    assert.deepEqual(obs.env, { OBS_HOST: 'localhost' })
+    assert.deepEqual(obs.secretValues, { OBS_PASSWORD: 'SEGREDO-OBS' })
+    assert.equal(obs.nome, 'OBS_Studio')
+    assert.equal(obs.origem, 'importado')
+    assert.deepEqual(remoto.cabecalhos, {})
+    assert.deepEqual(remoto.secretValues, { Authorization: 'Bearer SEGREDO-CABECALHO' })
+    assert.equal(zap.url, ZAP)
+    assert.equal(porNome(importer.scan()).whatsapp.jaCadastrado, true)
+    assert.throws(() => importer.importar(achados.whatsapp.chave), /já está cadastrado/)
+    assert.throws(() => importer.importar(achados.antigo.chave), /SSE/)
+    assert.throws(() => importer.importar('nada'), /não foi encontrado/)
+  })
+})
+
+test('nome já usado por outro servidor no cadastro ganha sufixo', () => {
+  fixture(({ registry, importer }) => {
+    registry.save({ id: 'whatsapp', transporte: 'http', url: 'http://127.0.0.1:9/outro' })
+    const item = importer.scan().candidatos.find((candidato) => candidato.nome === 'whatsapp')
+    assert.equal(item.id, 'whatsapp-2')
+  })
+})
