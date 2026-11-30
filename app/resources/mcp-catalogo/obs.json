@@ -38,7 +38,8 @@
       "pacote": "obs-mcp",
       "versao": "0.2.0",
       "comando": "obs-mcp",
-      "arvoreTravada": "obs.requisitos.txt"
+      "arvoreTravada": "obs.requisitos.txt",
+      "python": "3.12"
     },
     "transporte": "stdio",
     "execucao": "por-agente",
@@ -54,7 +55,7 @@
     "preRequisitos": [
       "OBS Studio 28 ou mais novo, aberto",
       "Servidor WebSocket do OBS ligado (Ferramentas → Configurações do servidor WebSocket)",
-      "Python 3.10 ou mais novo"
+      "Internet na primeira instalação (o app baixa o Python que precisar)"
     ],
     "saude": { "tipo": "ferramenta", "ferramenta": "get_version" },
     "sistemas": ["win32", "darwin", "linux"],

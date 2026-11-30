@@ -87,6 +87,8 @@ test('recusa árvore travada que sumiu e pacote Python sem trava', () => {
   assert.match(comDefeito((_, felixo) => (felixo.instalacao.arvoreTravada = 'nao-existe.txt')), /nao-existe\.txt/)
   assert.match(comDefeito((_, felixo) => (felixo.instalacao.arvoreTravada = '../../package.json')), /arvoreTravada/)
   assert.match(comDefeito((_, felixo) => delete felixo.instalacao.arvoreTravada), /arvoreTravada/)
+  assert.match(comDefeito((_, felixo) => delete felixo.instalacao.python), /falta o campo "python"/)
+  assert.match(comDefeito((_, felixo) => (felixo.instalacao.python = 'latest')), /instalacao\/python/)
 })
 
 test('a árvore travada do OBS fixa o mcp 1.x e traz hash de cada pacote', () => {

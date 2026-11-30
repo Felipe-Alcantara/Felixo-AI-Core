@@ -74,6 +74,7 @@
             "comando": { "$ref": "#/definitions/texto" },
             "args": { "type": "array", "items": { "type": "string" } },
             "arvoreTravada": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+            "python": { "type": "string", "pattern": "^3\\.\\d{1,2}(\\.\\d{1,2})?$" },
             "porSistema": {
               "type": "object",
               "additionalProperties": false,
@@ -91,7 +92,7 @@
             },
             {
               "if": { "required": ["tipo"], "properties": { "tipo": { "const": "pypi" } } },
-              "then": { "required": ["arvoreTravada"] }
+              "then": { "required": ["arvoreTravada", "python"] }
             },
             {
               "if": { "required": ["tipo"], "properties": { "tipo": { "const": "binario" } } },

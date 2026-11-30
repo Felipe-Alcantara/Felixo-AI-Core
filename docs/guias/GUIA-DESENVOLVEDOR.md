@@ -1184,7 +1184,17 @@ impõe além do schema:
 - pacote Python exige `instalacao.arvoreTravada`, um arquivo de requisitos com
   hash de **toda** a árvore. Fixar só o pacote principal não basta: sem a trava,
   o `obs-mcp` 0.2.0 puxa o `mcp` 2.x e não inicia;
+- pacote Python também diz a versão em `instalacao.python` (ex.: `3.12`), que o
+  app instala pelo `uv`;
 - o pacote e a versão de `felixo.instalacao` precisam aparecer em `packages`.
+
+O `uv` não vai no instalador: `app/electron/core/managed-uv.cjs` baixa a versão
+fixada em `UV_VERSION` quando um pacote Python precisa dela, confere o SHA-256
+(um por sistema, em `UV_ARTIFACTS`) antes de executar e guarda tudo, com o cache
+e os Pythons, na pasta do app, sem mexer no PATH nem no registro. Para subir a
+versão, troque os dois juntos, com o hash do `.sha256` publicado ao lado de cada
+arquivo. Ensaio no Windows (30/11/2026): download e extração em 2 s,
+`python install 3.12` em 8 s, árvore do OBS em 10 s, 195 MB no total.
 
 Para gerar a árvore travada (o cabeçalho do arquivo registra o comando usado):
 
