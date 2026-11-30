@@ -50,7 +50,7 @@ describe('catálogo de MCPs (tela)', () => {
 
     await clicar('Ver e instalar OBS Studio')
     const tela = screen.getByRole('group', { name: 'Instalação de OBS Studio' }).textContent ?? ''
-    for (const trecho of ['De onde vem', 'xDarkzx', 'Riscos', 'transmissão ao vivo', 'agem fora', 'modo yolo', 'OBS Studio 28']) {
+    for (const trecho of ['De onde vem', 'xDarkzx', 'Riscos', 'transmissão ao vivo', 'agem fora', 'modo yolo', 'OBS Studio 28', 'get_stream_service_settings, que revela um segredo', 'com a senha em texto']) {
       expect(tela).toContain(trecho)
     }
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar' }).disabled).toBe(true)

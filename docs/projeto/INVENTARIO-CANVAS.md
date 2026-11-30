@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 121 (10 blocos, 17 ferramentas, 94 outras superfícies)
-- **Controles:** 483, dos quais 101 com teste específico
+- **Elementos:** 123 (10 blocos, 17 ferramentas, 96 outras superfícies)
+- **Controles:** 488, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -2622,13 +2622,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `settings-mcps-dos-agentes` · **Dono:** `src/features/canvas/components/tools/McpServersSection.tsx`
 - **Persistência:** processo principal: userData/mcp/servers.json (definições) e userData/mcp/secrets.bin (safeStorage)
 - **IPC:** `mcp:list`, `mcp:save`, `mcp:remove`
-- **Depende de:** `useMcpServers`, `mcp-servers`, `FelixoSelect`
+- **Depende de:** `useMcpServers`, `mcp-servers`, `FelixoSelect`, `McpImportList`, `McpCodexLogin`
 - **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria
-- **Testes:** `src/features/canvas/services/mcp-servers.test.ts`, `electron/services/mcp/mcp-ipc-handlers.test.cjs`, `electron/services/mcp/mcp-registry.test.cjs`
+- **Testes:** `src/features/canvas/components/tools/McpServersSection.test.tsx`, `electron/services/mcp/cli-sync.test.cjs`, `src/features/canvas/services/mcp-servers.test.ts`, `electron/services/mcp/mcp-ipc-handlers.test.cjs`, `electron/services/mcp/mcp-registry.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Explica que o MCP cadastrado chega ao Claude e ao Codex ao abrir o terminal e lista cada um com o comando ou endereço, "em todo agente" e os segredos sem valor. A escolha por agente fica no configurador e no painel de presets (McpPicker, caixas de marcar). |
+| normal | Explica que o MCP cadastrado chega ao Claude, ao Codex e ao Gemini e é gravado na configuração das CLIs do login do sistema (senhas em texto); lista cada um com o comando ou endereço, "em todo agente", os segredos sem valor e o estado por CLI. A escolha por agente fica no configurador e no painel de presets (McpPicker, caixas de marcar) e vale para as contas do app. |
 | empty | "Nenhum MCP cadastrado." |
 | error | role="alert" com a recusa do formulário ou do processo principal (identificador repetido, chaveiro indisponível). |
 
@@ -2642,6 +2642,48 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `<Plus size={11} aria-hidden="true" /> Segredo` (button) | clique | Acrescenta uma linha de segredo: o nome da variável ou do cabeçalho e o valor mascarado, que só vai ao processo principal. | nomes repetidos ou fora do formato são recusados ao salvar; chaveiro indisponível aparece em role="alert" e nada é gravado. | — |
 | `Salvar MCP` (button) | clique | Valida o formulário e chama mcp:save; fecha quando o registro aceita. | role="alert" com a mensagem e o formulário continua aberto. | — |
 | `onClick={onCancel}` (button) | clique | Fecha o formulário sem gravar. | sem falha própria | — |
+
+### MCPs já instalados nas CLIs (Configurações)
+
+- **ID:** `settings-importar-mcps` · **Dono:** `src/features/canvas/components/tools/McpImportList.tsx`
+- **Persistência:** processo principal: registro de MCPs e cofre; as configurações lidas não são alteradas pela importação
+- **IPC:** `mcp:import-scan`, `mcp:import`
+- **Depende de:** `mcp-servers`
+- **Sobreposição:** Dentro da seção MCPs dos agentes, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpServersSection.test.tsx`, `electron/services/mcp/mcp-import.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Botão de procura; cada achado mostra o destino sem chaves, em quantos e quais lugares está, o que falta preencher e se já está no app. |
+| empty | "Nenhum MCP encontrado em N configurações." |
+| error | role="alert" com a recusa; arquivos ilegíveis aparecem em "Não deu para ler". |
+| pending | Os botões ficam desligados enquanto lê ou cadastra. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => void run(search)}` (button) | clique | mcp:import-scan lê o login do sistema e as contas do app, sem alterar nada. | role="alert" com o motivo. | — |
+| `aria-label={`Trazer ${item.nome}`}` (button) | clique | mcp:import cadastra o achado, com os segredos no cofre; o original não muda. | role="alert": já cadastrado, transporte SSE ou configuração que mudou desde a procura. | — |
+
+### Login de MCP pelo Codex (Configurações)
+
+- **ID:** `settings-login-de-mcp-pelo-codex` · **Dono:** `src/features/canvas/components/tools/McpCodexLogin.tsx`
+- **Persistência:** nada no app: o token fica na pasta ou no chaveiro do Codex
+- **IPC:** `mcp:codex-login`, `mcp:codex-login-cancel`, `mcp:codex-login-url`
+- **Depende de:** `FelixoSelect`
+- **Sobreposição:** Dentro da linha de cada MCP, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpServersSection.test.tsx`, `electron/services/mcp/mcp-codex-login.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Em cada MCP de endereço, "Entrar pelo Codex", com a conta quando há conta criada no app. |
+| error | role="alert" com o motivo informado pelo Codex ou o prazo de 5 minutos. |
+| pending | Mostra o endereço de login enquanto espera o navegador e troca o botão por "Cancelar o login". |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `menuLabel="Conta do Codex"` (select) | clique | Escolhe a conta em que o token fica guardado. | sem falha própria | — |
+| `aria-label={`Entrar pelo Codex em ${server.nome}`}` (button) | clique | mcp:codex-login roda codex mcp login com os mesmos -c da sessão; o app não vê o token. | role="alert" com o motivo. | — |
+| `cancelCodexLogin(server.id)` (button) | clique | mcp:codex-login-cancel encerra o processo do Codex. | sem falha própria | — |
 
 ## Modais
 

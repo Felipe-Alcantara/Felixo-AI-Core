@@ -1176,7 +1176,24 @@ declare global {
       }
       /** Registro central de MCPs. Valor de segredo só vai em `save`; nenhuma resposta o traz. */
       mcp?: {
-        list: () => Promise<CliInvokeResult & { servers?: import('./features/canvas/services/mcp-servers').McpServer[] }>
+        list: () => Promise<
+          CliInvokeResult & {
+            servers?: import('./features/canvas/services/mcp-servers').McpServer[]
+            nasClis?: import('./features/canvas/services/mcp-servers').McpCliStatus | null
+          }
+        >
+        /** Lê as configurações das CLIs; nada é alterado nelas. */
+        scanExisting: () => Promise<
+          CliInvokeResult & {
+            candidatos?: import('./features/canvas/services/mcp-servers').McpExisting[]
+            falhas?: string[]
+            lidos?: number
+          }
+        >
+        importExisting: (key: string) => Promise<CliInvokeResult>
+        codexLogin: (id: string, accountId: string | null) => Promise<CliInvokeResult & { cancelled?: boolean }>
+        cancelCodexLogin: (id: string) => Promise<CliInvokeResult>
+        onCodexLoginUrl: (callback: (entry: { id: string; url: string }) => void) => () => void
         save: (
           server: import('./features/canvas/services/mcp-servers').McpServerInput,
           secrets?: Record<string, string>,

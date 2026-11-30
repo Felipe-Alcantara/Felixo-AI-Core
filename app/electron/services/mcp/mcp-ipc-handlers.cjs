@@ -6,7 +6,7 @@ const { toErrorResult } = require('../ipc-result.cjs')
  * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
  * nenhuma resposta o devolve, só os nomes dos que já estão guardados.
  */
-function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null }) {
+function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null }) {
   const responder = (canal, falha, acao) =>
     ipcMain.handle(canal, async (event, params) => {
       try {
@@ -16,11 +16,26 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
       }
     })
 
-  responder('mcp:list', 'Não foi possível carregar os MCPs.', () => ({ servers: registry.list() }))
+  responder('mcp:list', 'Não foi possível carregar os MCPs.', () => ({ servers: registry.list(), nasClis: cliSync?.status() ?? null }))
   responder('mcp:save', 'Não foi possível salvar o MCP.', (params) => ({
     server: registry.save(params?.server, params?.secrets),
   }))
   responder('mcp:remove', 'Não foi possível remover o MCP.', (id) => ({ removed: registry.remove(id) }))
+
+  if (importer) {
+    responder('mcp:import-scan', 'Não foi possível ler as configurações das CLIs.', () => importer.scan())
+    responder('mcp:import', 'Não foi possível trazer este MCP.', (chave) => ({ server: importer.importar(String(chave ?? '')) }))
+  }
+  if (codexLogin) {
+    responder('mcp:codex-login', 'Não foi possível fazer o login.', (params, event) =>
+      codexLogin.entrar(String(params?.id ?? ''), params?.accountId ?? null, {
+        onUrl: (url) => {
+          if (!event.sender.isDestroyed()) event.sender.send('mcp:codex-login-url', { id: params?.id, url })
+        },
+      }),
+    )
+    responder('mcp:codex-login-cancel', 'Não foi possível cancelar o login.', (id) => codexLogin.cancelar(String(id ?? '')))
+  }
 
   if (!catalog) return
   responder('mcp-catalog:list', 'Não foi possível carregar o catálogo de MCPs.', () => ({ items: catalog.list() }))

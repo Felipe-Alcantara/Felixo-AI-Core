@@ -463,6 +463,16 @@ contextBridge.exposeInMainWorld('felixo', {
     list: () => ipcRenderer.invoke('mcp:list'),
     save: (server, secrets) => ipcRenderer.invoke('mcp:save', { server, secrets }),
     remove: (id) => ipcRenderer.invoke('mcp:remove', id),
+    // Importação só lê; a resposta traz nomes de segredo, nunca valores.
+    scanExisting: () => ipcRenderer.invoke('mcp:import-scan'),
+    importExisting: (key) => ipcRenderer.invoke('mcp:import', key),
+    codexLogin: (id, accountId) => ipcRenderer.invoke('mcp:codex-login', { id, accountId }),
+    cancelCodexLogin: (id) => ipcRenderer.invoke('mcp:codex-login-cancel', id),
+    onCodexLoginUrl: (callback) => {
+      const handler = (_event, entry) => callback(entry)
+      ipcRenderer.on('mcp:codex-login-url', handler)
+      return () => ipcRenderer.removeListener('mcp:codex-login-url', handler)
+    },
   },
   // Catálogo curado: preparar (arquivos), testar, concluir (cofre e registro); descartar cancela.
   mcpCatalog: {

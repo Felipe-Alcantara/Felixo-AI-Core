@@ -83,3 +83,27 @@ test('o catálogo pela interface leva o id e os segredos ao serviço e o andamen
   assert.deepEqual(chamadas, [['obs', { A: '1' }], ['obs', { segredos: { A: '1' }, emTodoAgente: false }]])
   assert.deepEqual(await canais.get('mcp-catalog:uninstall')(event, 'x'), { ok: false, message: 'Este MCP não foi instalado pelo catálogo.' })
 })
+
+test('importar, login do Codex e o estado nas CLIs pela interface', async () => {
+  const canais = new Map()
+  const chamadas = []
+  registerMcpIpcHandlers({
+    ipcMain: { handle: (canal, fn) => canais.set(canal, fn) },
+    registry: { list: () => [] },
+    cliSync: { status: () => ({ zap: { codex: 'gravado' } }) },
+    importer: { scan: () => ({ candidatos: [], falhas: [], lidos: 0 }), importar: (chave) => (chamadas.push(chave), { id: 'zap' }) },
+    codexLogin: {
+      entrar: async (id, conta, { onUrl }) => (chamadas.push([id, conta]), onUrl('https://exemplo.test/a'), { ok: false, message: 'não deu' }),
+      cancelar: (id) => (chamadas.push(['cancelar', id]), { ok: true }),
+    },
+  })
+  const enviados = []
+  const event = { sender: { isDestroyed: () => false, send: (...args) => enviados.push(args) } }
+  assert.deepEqual(await canais.get('mcp:list')(event), { ok: true, servers: [], nasClis: { zap: { codex: 'gravado' } } })
+  assert.deepEqual(await canais.get('mcp:import-scan')(event), { ok: true, candidatos: [], falhas: [], lidos: 0 })
+  assert.deepEqual(await canais.get('mcp:import')(event, 'abc'), { ok: true, server: { id: 'zap' } })
+  assert.deepEqual(await canais.get('mcp:codex-login')(event, { id: 'zap', accountId: 'c1' }), { ok: false, message: 'não deu' })
+  await canais.get('mcp:codex-login-cancel')(event, 'zap')
+  assert.deepEqual(enviados, [['mcp:codex-login-url', { id: 'zap', url: 'https://exemplo.test/a' }]])
+  assert.deepEqual(chamadas, ['abc', ['zap', 'c1'], ['cancelar', 'zap']])
+})

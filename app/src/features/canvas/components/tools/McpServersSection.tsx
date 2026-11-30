@@ -2,17 +2,19 @@ import { useId, useState } from 'react'
 import { Pencil, Plug, Plus, Trash2 } from 'lucide-react'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { useMcpServers } from '../../hooks/useMcpServers'
-import { emptyMcpForm, formFromServer, mcpIdFromName, readMcpForm, type McpForm, type McpServer } from '../../services/mcp-servers'
+import { describeCliStatus, emptyMcpForm, formFromServer, mcpIdFromName, readMcpForm, type McpForm, type McpServer } from '../../services/mcp-servers'
+import { McpCodexLogin } from './McpCodexLogin'
+import { McpImportList } from './McpImportList'
 
 const CAMPO = 'felixo-control w-full text-xs'
 const BOTAO = 'felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]'
 
 /**
- * Cadastro manual de MCPs: um servidor guardado aqui é entregue ao Claude e ao
- * Codex quando o terminal abre, sem gravar na configuração das CLIs.
+ * Cadastro de MCPs: um servidor guardado aqui é entregue aos agentes quando o
+ * terminal abre e gravado na configuração das CLIs do login do sistema.
  */
 export function McpServersSection() {
-  const { servers, error, save, remove } = useMcpServers()
+  const { servers, error, nasClis, save, remove, refresh } = useMcpServers()
   const [form, setForm] = useState<McpForm | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -36,7 +38,7 @@ export function McpServersSection() {
   }
 
   function handleRemove(server: McpServer) {
-    if (!window.confirm(`Remover o MCP "${server.nome}"? Os segredos dele são apagados do cofre.`)) return
+    if (!window.confirm(`Remover o MCP "${server.nome}"? Os segredos dele são apagados do cofre, e o app tira das CLIs o que gravou.`)) return
     void remove(server.id)
   }
 
@@ -48,8 +50,13 @@ export function McpServersSection() {
       </div>
       <p className="mt-2 text-xs leading-relaxed text-zinc-500">
         Um MCP cadastrado aqui chega ao Claude, ao Codex e ao Gemini quando o terminal abre, em qualquer
-        conta, sem mexer na configuração das CLIs. O Gemini só o liga em pasta que ele considera confiável.
-        O agente recebe todas as ferramentas dele: no modo sem confirmação, ele as usa sem perguntar.
+        conta. O Gemini só o liga em pasta que ele considera confiável. O agente recebe todas as ferramentas
+        dele: no modo sem confirmação, ele as usa sem perguntar.
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-amber-300/90">
+        O app também grava cada MCP na configuração do Claude, do Codex e do Gemini do login do sistema,
+        para valer em terminal comum: ali as senhas ficam em texto, e todo agente desse login o enxerga.
+        Remover aqui tira o que o app gravou.
       </p>
 
       {servers.length === 0 ? (
@@ -59,7 +66,7 @@ export function McpServersSection() {
           {servers.map((server) => {
             const faltando = server.segredos.filter((nome) => !server.segredosConfigurados.includes(nome))
             return (
-              <li key={server.id} className="flex items-center gap-2 rounded-lg border border-white/8 px-2 py-1.5">
+              <li key={server.id} className="flex items-start gap-2 rounded-lg border border-white/8 px-2 py-1.5">
                 <span className="min-w-0 flex-1 text-[11px] text-zinc-300">
                   <span className="block truncate">{server.nome}</span>
                   <span className="block truncate text-zinc-500">
@@ -69,6 +76,10 @@ export function McpServersSection() {
                   {faltando.length > 0 && (
                     <span className="block text-amber-300/90">Sem valor: {faltando.join(', ')}</span>
                   )}
+                  {describeCliStatus(nasClis[server.id]) && (
+                    <span className="block text-zinc-500">{describeCliStatus(nasClis[server.id])}</span>
+                  )}
+                  {server.transporte === 'http' && <McpCodexLogin server={server} />}
                 </span>
                 <button
                   type="button"
@@ -104,6 +115,8 @@ export function McpServersSection() {
           <Plus size={11} aria-hidden="true" /> Cadastrar MCP
         </button>
       )}
+
+      <McpImportList onImported={refresh} />
 
       {(problem ?? error) && (
         <p role="alert" className="mt-2 text-[11px] text-red-300">

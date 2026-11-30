@@ -42,6 +42,9 @@ export function McpPicker({ selected, onToggle }: Props) {
           </label>
         ))}
       </div>
+      <p className="mt-1 text-[11px] text-zinc-500">
+        No login do sistema, o agente também enxerga os MCPs que o app gravou na configuração da CLI.
+      </p>
       {error && (
         <p role="alert" className="mt-1 text-[11px] text-red-300">
           {error}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
-import type { McpServer, McpServerInput } from '../services/mcp-servers'
+import type { McpCliStatus, McpServer, McpServerInput } from '../services/mcp-servers'
 
 /** Avisa as outras instâncias (configurador, presets, configurações) que o cadastro mudou. */
 const MCP_CHANGED_EVENT = 'felixo:mcp-servers-changed'
@@ -10,6 +10,7 @@ const FALHA_AO_LISTAR = 'Não foi possível carregar os MCPs.'
 export function useMcpServers() {
   const [servers, setServers] = useState<McpServer[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [nasClis, setNasClis] = useState<McpCliStatus>({})
   const mountedRef = useRef(true)
 
   const load = useCallback(() => {
@@ -21,6 +22,7 @@ export function useMcpServers() {
           return
         }
         setServers(result.servers ?? [])
+        setNasClis(result.nasClis ?? {})
       },
       (failure) => {
         if (mountedRef.current) setError(mensagemDeFalha(failure, FALHA_AO_LISTAR))
@@ -67,5 +69,8 @@ export function useMcpServers() {
     [run],
   )
 
-  return { servers, error, save, remove }
+  /** Para quem mudou o cadastro por outro caminho (importação). */
+  const refresh = useCallback(() => window.dispatchEvent(new Event(MCP_CHANGED_EVENT)), [])
+
+  return { servers, error, nasClis, save, remove, refresh }
 }

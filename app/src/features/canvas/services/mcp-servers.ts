@@ -25,6 +25,46 @@ export type McpServer = {
   emTodoAgente: boolean
 }
 
+/** Estado de um MCP em cada CLI do login do sistema, devolvido pelo processo principal. */
+export type McpCliStatus = Record<string, Record<string, string>>
+
+/** MCP achado nas configurações das CLIs; os segredos vêm só pelo nome. */
+export type McpExisting = {
+  chave: string
+  id: string
+  nome: string
+  transporte: McpTransport
+  destino: string
+  locais: string[]
+  variantes: number
+  segredos: string[]
+  semValor: string[]
+  jaCadastrado: boolean
+  impedimento: string | null
+}
+
+const CLI_NAMES: Record<string, string> = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini' }
+const CLI_PROBLEMS: Record<string, string> = {
+  'ja-existe': 'já estava lá',
+  'da-pessoa': 'há um seu com o mesmo nome',
+  'removido-na-cli': 'você apagou lá; salve de novo para voltar',
+  ilegivel: 'arquivo de configuração ilegível',
+  'tem-comentarios': 'o settings.json tem comentários',
+  'falta-segredo': 'falta uma senha',
+  erro: 'não foi possível gravar',
+}
+
+/** "Nas CLIs: Claude e Codex · Gemini: há um seu com o mesmo nome"; null se não há o que dizer. */
+export function describeCliStatus(status: Record<string, string> | undefined): string | null {
+  const entries = Object.entries(status ?? {})
+  const written = entries.filter(([, state]) => state === 'gravado').map(([cli]) => CLI_NAMES[cli] ?? cli)
+  const parts = [
+    written.length > 0 ? `Nas CLIs: ${written.join(' e ')}` : '',
+    ...entries.filter(([, state]) => CLI_PROBLEMS[state]).map(([cli, state]) => `${CLI_NAMES[cli] ?? cli}: ${CLI_PROBLEMS[state]}`),
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(' · ') : null
+}
+
 export type McpServerInput = Partial<Omit<McpServer, 'segredosConfigurados'>> & {
   id: string
   transporte: McpTransport

@@ -33,6 +33,9 @@ const { createPtyCliHealthGate } = require('./services/pty-cli-health-gate.cjs')
 const { PtyProcessManager, isClaudeCommandName } = require('./services/pty-process-manager.cjs')
 const { createMcpRegistry } = require('./services/mcp/mcp-registry.cjs')
 const { createMcpInjection } = require('./services/mcp/mcp-injection.cjs')
+const { cliSyncTarget, createCliSync } = require('./services/mcp/cli-sync.cjs')
+const { createMcpImport, listPlaces } = require('./services/mcp/mcp-import.cjs')
+const { createMcpCodexLogin } = require('./services/mcp/mcp-codex-login.cjs')
 const { registerMcpIpcHandlers } = require('./services/mcp/mcp-ipc-handlers.cjs')
 const { createBundledMcpCatalog } = require('./services/mcp/mcp-catalog-app.cjs')
 const { createNotionAgentEnv } = require('./services/notion-agent-env.cjs')
@@ -40,7 +43,7 @@ const { createCliAccountStore } = require('./services/cli-account-store.cjs')
 const { createAccountChainRepository } = require('./services/storage/account-chain-repository.cjs')
 const { createAgentUsageRepository } = require('./services/storage/agent-usage-repository.cjs')
 const { createAgentSessionLogRepository } = require('./services/storage/agent-session-log-repository.cjs')
-const { listPresentInheritedCredentialNames } = require('./services/cli-account-profiles.cjs')
+const { getProfileDir, listPresentInheritedCredentialNames } = require('./services/cli-account-profiles.cjs')
 const {
   createClaudeApiSessionManager,
 } = require('./services/claude-api/claude-api-session-manager.cjs')
@@ -268,6 +271,7 @@ let ptyHandlers = null
 let agentSessionLog = null
 let openiaImageService = null
 let mcpCatalog = null
+let mcpCodexLogin = null
 let canvasFilesHandlers = null
 let contextFilesHandlers = null
 let textFileHandlers = null
@@ -966,7 +970,14 @@ app.whenReady().then(async () => {
     }),
   })
   // Um só registro de MCP: o cadastro (IPC), o chat e os terminais leem o mesmo.
-  const mcpRegistry = createMcpRegistry({ userData: appPaths.userData, safeStorage })
+  // Cada mudança no cadastro vai também para as CLIs do login do sistema.
+  let mcpCliSync = null
+  const mcpRegistry = createMcpRegistry({ userData: appPaths.userData, safeStorage, onChange: () => mcpCliSync?.sync() })
+  const destinoNasClis = cliSyncTarget({ env: process.env, isPackaged: app.isPackaged, devtoolsPort, isReleaseSmoke })
+  if (destinoNasClis) {
+    mcpCliSync = createCliSync({ registry: mcpRegistry, userData: appPaths.userData, ...destinoNasClis })
+    mcpCliSync.sync()
+  }
   registerCliIpcHandlers(getMainWindow, {
     mcpRegistry,
     terminalLogStore,
@@ -1126,12 +1137,32 @@ app.whenReady().then(async () => {
       buildNotionEnv: createNotionAgentEnv({ getConnectionStore: () => notionHandlers?.connectionStore }),
       buildMcpInjection: createMcpInjection({
         registry: mcpRegistry,
+        owned: (cli, env) => mcpCliSync?.owned(cli, env) ?? new Set(),
         userData: appPaths.userData,
       }),
     }),
   })
   mcpCatalog = createBundledMcpCatalog({ userData: appPaths.userData, registry: mcpRegistry, isPackaged: app.isPackaged, fetchImpl: (...args) => net.fetch(...args) })
-  registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog })
+  const mcpImporter = createMcpImport({
+    registry: mcpRegistry,
+    places: () =>
+      listPlaces({
+        home: destinoNasClis?.home,
+        env: destinoNasClis?.env ?? process.env,
+        accounts: cliAccounts.list().map((account) => ({ ...account, profileDir: getProfileDir(appPaths.userData, account.providerId, account.id) })),
+      }),
+  })
+  mcpCodexLogin = createMcpCodexLogin({
+    registry: mcpRegistry,
+    runCommand: runBufferedCommand,
+    spawn: require('cross-spawn'),
+    resolveAccountEnv: (accountId) => {
+      const valid = accountId ? cliAccounts.validateAccount(accountId, 'codex') : { ok: true }
+      if (!valid.ok) return valid
+      return { ok: true, env: createAccountCliEnv({ providerId: 'codex', profileEnv: accountId ? cliAccounts.buildEnv(accountId, 'codex') : {} }) }
+    },
+  })
+  registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin })
   // Sobra de instalação interrompida na última execução.
   void mcpCatalog.limpar().catch((error) => console.warn(`[felixo] limpeza de MCPs: ${error.message}`))
   registerFileAttachmentIpcHandlers(appPaths, { getMainWindow })
@@ -1452,6 +1483,7 @@ app.on('before-quit', () => {
   agentScheduleService?.stop()
   // Nenhum instalador de MCP continua rodando depois do app.
   mcpCatalog?.encerrar()
+  mcpCodexLogin?.encerrar()
   approvalWindowReminder?.stop()
   // Interrompe gerações de imagem em andamento (mata o filho do Openia e a pasta temporária).
   openiaImageService?.shutdown()

@@ -35,6 +35,8 @@ export type McpCatalogEntry = {
     sistemas: string[]
     agentes?: { id: string; observacao?: string }[]
     ferramentasQueAgemFora: string[]
+    /** Revelam segredo; liberadas por decisão de 30/11/2026, só avisadas na tela. */
+    ferramentasForaDaSessao?: string[]
     riscos: string[]
     desinstalacao: { foraDoApp: string[] }
     verificadoEm: string

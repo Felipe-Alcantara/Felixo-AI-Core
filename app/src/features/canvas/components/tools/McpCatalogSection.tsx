@@ -310,6 +310,15 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           <p className="mt-2 text-[11px] text-amber-300/90">
             No modo yolo o agente usa todas as ferramentas sem perguntar.
           </p>
+          {(felixo.ferramentasForaDaSessao?.length ?? 0) > 0 && (
+            <p className="mt-1 break-words text-[11px] text-amber-300/90">
+              Atenção: o agente também recebe {felixo.ferramentasForaDaSessao?.join(', ')}, que revela um segredo.
+            </p>
+          )}
+          <p className="mt-1 text-[11px] text-amber-300/90">
+            Ao concluir, o app grava este MCP também na configuração das CLIs do login do sistema, com a senha em
+            texto.
+          </p>
           {felixo.avancado && (
             <p className="mt-2 text-[11px] text-amber-300/90">Item avançado: pede conhecimento técnico.</p>
           )}

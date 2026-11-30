@@ -1174,7 +1174,7 @@ oficial já descreve (`version`, `description`, `repository`, `packages`,
 | `saude` | sim | `ferramenta`, `http` ou `dependencia` |
 | `sistemas` | sim | `win32`, `darwin`, `linux` |
 | `ferramentasQueAgemFora` | sim (pode ser vazia) | O que publica, envia, gasta ou apaga |
-| `ferramentasForaDaSessao` | não | O que o agente não deve receber (ex.: a que devolve a chave da live) |
+| `ferramentasForaDaSessao` | não | Ferramentas que revelam segredo (ex.: a que devolve a chave da live). Nada as bloqueia (decisão de 30/11/2026); a tela de confiança avisa |
 | `riscos` | sim | Em português claro, para a tela de confiança |
 | `desinstalacao` | sim | `pastas` que o app apaga e `foraDoApp`, o que a pessoa revoga sozinha |
 | `verificadoEm`, `fontes` | sim | Curadoria tem prazo de validade |

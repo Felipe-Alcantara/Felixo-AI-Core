@@ -641,8 +641,32 @@ Como cada sistema escolhe a placa:
 
 Um MCP é um conector que deixa o agente usar outro programa ou serviço. O que
 for cadastrado em **Configurações → MCPs dos agentes** chega ao Claude, ao Codex
-e ao Gemini quando o terminal abre, em qualquer conta, sem mudar a configuração
-das próprias CLIs.
+e ao Gemini quando o terminal abre, em qualquer conta.
+
+#### Gravação nas configurações das CLIs
+
+Para o MCP valer também num terminal comum, o app grava cada um na configuração
+do **login do sistema**: `~/.claude.json`, `~/.codex/config.toml` e
+`~/.gemini/settings.json`.
+
+- **As senhas ficam em texto** nesses arquivos.
+- Nesse login, o agente enxerga **todos** os MCPs gravados; a escolha por agente
+  vale para as contas criadas no app.
+- O app só mexe no que ele mesmo gravou. Se já houver um seu com o mesmo nome ou o
+  mesmo endereço, ele fica como está. Se você editar ou apagar um que o app
+  gravou, ele respeita (para voltar, salve o MCP de novo no app).
+- **Remover** ou **Desinstalar** no app tira das CLIs o que o app gravou.
+  Desinstalar o próprio app não limpa esses arquivos: remova os MCPs antes.
+- A linha de cada MCP diz onde ele foi gravado ou por que não foi. CLI que você
+  nunca usou não ganha arquivo, e um `settings.json` do Gemini com comentários
+  não é reescrito.
+
+#### Trazer os que você já tem
+
+**Procurar MCPs já instalados** lê o login do sistema e as contas do app, junta o
+mesmo servidor achado em vários lugares e mostra onde ele está. **Trazer** cadastra
+no app (senhas no cofre) sem apagar nem mudar o original. Servidores SSE não são
+aceitos; valor que mora numa variável de ambiente sua precisa ser preenchido depois.
 
 #### Pelo catálogo (sem terminal)
 
@@ -705,8 +729,9 @@ O que vale saber:
 - As senhas vão no ambiente do terminal do agente. Isso as tira dos arquivos e da
   linha de comando, mas um agente com acesso ao terminal consegue lê-las.
 - Servidor que pede login no navegador: no **Claude**, digite `/mcp` na sessão,
-  escolha o servidor e **Authenticate**. No **Codex**, o login é pelo comando
-  `codex mcp login` com os dados do servidor; o app ainda não faz esse passo.
+  escolha o servidor e **Authenticate**. No **Codex**, use **Entrar pelo Codex** na
+  linha do MCP (escolha a conta, se tiver mais de uma). Cada agente guarda o próprio
+  acesso; o app não o vê.
 - Se a configuração do Codex ou do Gemini já tiver um servidor com o mesmo nome,
   vale o dela e o terminal avisa.
 - Mudanças valem para terminais abertos depois delas.
