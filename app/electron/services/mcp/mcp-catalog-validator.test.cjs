@@ -148,7 +148,7 @@ const BASE_SEM_SERVIDOR = (felixo) => ({
   },
 })
 const NOVOS = {
-  nativo: { tipo: 'nativo', funcao: { abre: 'dominios', descricao: 'Consulta domínios .br dentro do app.' } },
+  nativo: { tipo: 'nativo', funcao: { abre: 'projects', descricao: 'Os projetos são abertos dentro do app.' } },
   recusado: { tipo: 'recusado', motivo: 'Os termos proíbem o uso.' },
   modulo: { tipo: 'modulo', conteudo: ['skills oficiais'], riscos: ['Licença paga para empresas.'], naoOferecidos: ['@remotion/mcp'] },
 }
@@ -162,6 +162,7 @@ test('versão 2: um exemplo de cada tipo sem servidor passa', () => {
 test('versão 2: o exemplo errado de cada tipo é recusado em português', () => {
   const erro = (felixo) => validarEntrada(BASE_SEM_SERVIDOR(felixo), { id: 'exemplo' }).join('\n')
   assert.match(erro({ tipo: 'nativo' }), /falta o campo "funcao"/)
+  assert.match(erro({ tipo: 'nativo', funcao: { abre: 'funcao-que-nao-existe', descricao: 'x' } }), /funcao\/abre: use um destes valores/)
   assert.match(erro({ tipo: 'recusado' }), /falta o campo "motivo"/)
   assert.match(erro({ tipo: 'modulo', conteudo: ['x'] }), /falta o campo "riscos"/)
   assert.match(erro({ ...NOVOS.recusado, schemaVersao: 1 }), /o valor deve ser 2/)

@@ -163,6 +163,7 @@ import {
 } from '../services/node-geometry'
 import { edgeHandlesBetween } from '../services/edge-handle-routing'
 import { summarizeCanvasSelection } from '../services/canvas-selection'
+import { onCanvasToolRequest } from '../services/open-tool-request'
 import {
   agentLabelOf,
   announceFileNodeToTerminalNode,
@@ -548,6 +549,8 @@ function CanvasInner({
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [openTool])
+  // Um painel pede outro (ex.: item nativo do catálogo de MCPs abre a função).
+  useEffect(() => onCanvasToolRequest(openTool), [openTool])
   const {
     acknowledgeNodeNotifications,
     clearReadNotifications,

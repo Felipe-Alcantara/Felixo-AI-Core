@@ -3,6 +3,9 @@ import { LayoutGrid } from 'lucide-react'
 import { useMcpCatalog } from '../../hooks/useMcpCatalog'
 import { categoryLabel, describeAccess, type McpCatalogItem, type McpHealth } from '../../services/mcp-catalog'
 import { McpRegistrySearch } from './McpRegistrySearch'
+import { TOOL_LABELS } from './canvas-tool-labels'
+import type { CanvasTool } from './CanvasToolsMenu'
+import { isCanvasTool, requestCanvasTool } from '../../services/open-tool-request'
 
 const CAMPO = 'felixo-control w-full text-xs'
 const BOTAO = 'felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px] disabled:opacity-50'
@@ -164,6 +167,15 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
       <p className="text-[11px] text-zinc-500">{description}</p>
       {felixo.motivo && <p className="text-[11px] text-amber-300/90">Por que não: {felixo.motivo}</p>}
       {felixo.funcao && <p className="text-[11px] text-zinc-400">{felixo.funcao.descricao}</p>}
+      {isCanvasTool(felixo.funcao?.abre) && (
+        <button
+          type="button"
+          onClick={() => requestCanvasTool(felixo.funcao?.abre as CanvasTool)}
+          className={`${BOTAO} mr-2 mt-1`}
+        >
+          Abrir {TOOL_LABELS[felixo.funcao?.abre as CanvasTool]}
+        </button>
+      )}
       {felixo.conteudo && <p className="text-[11px] text-zinc-400">Inclui: {felixo.conteudo.join(', ')}.</p>}
       {felixo.riscos && <p className="text-[11px] text-amber-300/90">{felixo.riscos.join(' ')}</p>}
       {felixo.naoOferecidos && (

@@ -1491,6 +1491,12 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'sem falha própria',
       },
       {
+        locator: 'onClick={() => requestCanvasTool(felixo.funcao?.abre as CanvasTool)}',
+        kind: 'button',
+        effect: 'Item nativo do catálogo: abre a ferramenta do canvas que ele indica, sem instalar nada.',
+        failure: 'sem falha própria; função desconhecida não ganha botão e o validador recusa a entrada.',
+      },
+      {
         locator: 'aria-label={`Desinstalar ${felixo.nome}`}',
         kind: 'button',
         effect: 'Depois da confirmação, mcp-catalog:uninstall apaga cadastro, segredos e arquivos e mostra o que revogar fora do app.',

@@ -549,7 +549,24 @@
           ],
           "properties": {
             "abre": {
-              "$ref": "#/definitions/texto"
+              "enum": [
+                "search",
+                "projects",
+                "notes",
+                "models",
+                "prompts",
+                "skills",
+                "git",
+                "fetchAll",
+                "notionTasks",
+                "agentUsage",
+                "orchestrator",
+                "qaLogger",
+                "agentCanvasWrite",
+                "agentPresets",
+                "cliPlugins",
+                "settings"
+              ]
             },
             "descricao": {
               "$ref": "#/definitions/texto"

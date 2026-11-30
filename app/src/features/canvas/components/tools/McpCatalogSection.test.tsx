@@ -216,6 +216,17 @@ describe('catálogo de MCPs (tela)', () => {
     expect(instalar.disabled).toBe(false)
   })
 
+  it('item nativo abre a função do app que indica, sem instalar nada', async () => {
+    const nativo = { ...OBS, felixo: { ...OBS.felixo, id: 'projetos', nome: 'Pastas', tipo: 'nativo' as const, funcao: { abre: 'projects', descricao: 'Os projetos do app.' }, riscos: undefined as unknown as string[] } }
+    const { api } = montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: nativo, instalado: false, compativel: true }] })) })
+    const pedidos: unknown[] = []
+    window.addEventListener('felixo:abrir-ferramenta', (event) => pedidos.push((event as CustomEvent).detail), { once: true })
+    await act(async () => {})
+    await clicar('Abrir Projetos')
+    expect(pedidos).toEqual(['projects'])
+    expect(api.prepare).not.toHaveBeenCalled()
+  })
+
   it('desinstalar confirma e diz o que fazer fora do app', async () => {
     const { api } = montar({}, ['obs'])
     await act(async () => {})

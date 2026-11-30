@@ -1193,8 +1193,9 @@ campos com a versão 1 é erro:
 
 `instalacao.tipo: "wheel"` instala um `.whl` fora do PyPI: endereço https,
 `sha256`, `arvoreTravada` e `python`; o wheel entra com `--no-deps` sobre a
-árvore travada. A vitrine mostra os tipos sem servidor sem botão de instalar; a
-ligação de `funcao.abre` a uma tela do app ainda não existe.
+árvore travada. A vitrine mostra os tipos sem servidor sem botão de instalar; o
+`nativo` ganha o botão que abre `funcao.abre`, um dos ids de ferramenta do canvas
+listados no schema (`open-tool-request.ts`).
 
 Regras que o validador (`app/electron/services/mcp/mcp-catalog-validator.cjs`)
 impõe além do schema:
