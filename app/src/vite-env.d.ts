@@ -1199,6 +1199,12 @@ declare global {
         discard: (id: string) => Promise<CliInvokeResult>
         uninstall: (id: string) => Promise<CliInvokeResult & { foraDoApp?: string[]; aviso?: string }>
         onLog: (callback: (entry: { id: string; text: string }) => void) => () => void
+        search: (
+          query: string,
+          cursor?: string,
+        ) => Promise<CliInvokeResult & { resultados?: import('./features/canvas/services/mcp-catalog').McpSearchResult[]; proximo?: string | null }>
+        draft: (name: string) => Promise<CliInvokeResult & { item?: import('./features/canvas/services/mcp-catalog').McpCatalogItem }>
+        updates: () => Promise<CliInvokeResult & { updates?: import('./features/canvas/services/mcp-catalog').McpUpdate[] }>
       }
       agentPresets?: {
         list: () => Promise<CliInvokeResult & { presets?: Record<string, unknown>[] }>

@@ -40,6 +40,15 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
   }))
   responder('mcp-catalog:discard', 'Não foi possível cancelar.', (id) => catalog.descartar(id))
   responder('mcp-catalog:uninstall', 'Não foi possível desinstalar o MCP.', (id) => catalog.desinstalar(id))
+  responder('mcp-catalog:search', 'Não foi possível buscar no registro oficial.', (params) =>
+    catalog.buscar(params?.query, params?.cursor),
+  )
+  responder('mcp-catalog:draft', 'Não foi possível ler este servidor.', async (name) => ({
+    item: await catalog.rascunho(String(name ?? '')),
+  }))
+  responder('mcp-catalog:updates', 'Não foi possível procurar versões novas.', async () => ({
+    updates: await catalog.novidades(),
+  }))
 }
 
 module.exports = { registerMcpIpcHandlers }

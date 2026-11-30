@@ -11,6 +11,7 @@ const { runCommand } = require('../managed-cli-installer.cjs')
 const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
 const { checkMcpHealth } = require('./mcp-health.cjs')
+const { createOfficialRegistry } = require('./mcp-official-registry.cjs')
 
 function createBundledMcpCatalog({ userData, registry, isPackaged, fetchImpl = fetch }) {
   const uv = createManagedUv({ baseDir: path.join(userData, 'mcp', 'ferramentas'), runCommand, spawn: crossSpawn, fetchImpl })
@@ -27,6 +28,7 @@ function createBundledMcpCatalog({ userData, registry, isPackaged, fetchImpl = f
       fetchImpl,
     }),
     health: (server, saude, signal) => checkMcpHealth({ server, saude, signal, spawn: crossSpawn, fetchImpl }),
+    officialRegistry: createOfficialRegistry({ fetchImpl }),
   })
 }
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
-import type { McpCatalogItem } from '../services/mcp-catalog'
+import type { McpCatalogItem, McpUpdate } from '../services/mcp-catalog'
 
 const FALHA = 'Não foi possível carregar o catálogo de MCPs.'
 
@@ -8,6 +8,7 @@ const FALHA = 'Não foi possível carregar o catálogo de MCPs.'
 export function useMcpCatalog() {
   const [items, setItems] = useState<McpCatalogItem[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [updates, setUpdates] = useState<McpUpdate[]>([])
   const mountedRef = useRef(true)
 
   const refresh = useCallback(() => {
@@ -20,6 +21,13 @@ export function useMcpCatalog() {
         }
         setError(null)
         setItems(result.items ?? [])
+        // Aviso de versão nova: consulta a rede, e sem ela a vitrine funciona igual.
+        void window.felixo?.mcpCatalog?.updates?.().then(
+          (found) => {
+            if (mountedRef.current && found?.ok) setUpdates(found.updates ?? [])
+          },
+          () => {},
+        )
         // A lista de cadastrados mudou junto (instalar ou desinstalar).
         window.dispatchEvent(new Event('felixo:mcp-servers-changed'))
       },
@@ -37,5 +45,5 @@ export function useMcpCatalog() {
     }
   }, [refresh])
 
-  return { items, error, refresh }
+  return { items, updates, error, refresh }
 }

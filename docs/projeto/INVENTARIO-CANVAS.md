@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 120 (10 blocos, 17 ferramentas, 93 outras superfícies)
-- **Controles:** 479, dos quais 101 com teste específico
+- **Elementos:** 121 (10 blocos, 17 ferramentas, 94 outras superfícies)
+- **Controles:** 482, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -2573,8 +2573,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `settings-catalogo-de-mcps` · **Dono:** `src/features/canvas/components/tools/McpCatalogSection.tsx`
 - **Persistência:** processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre
-- **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`
-- **Depende de:** `useMcpCatalog`, `mcp-catalog`
+- **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`, `mcp-catalog:updates`
+- **Depende de:** `useMcpCatalog`, `mcp-catalog`, `McpRegistrySearch`
 - **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/mcp-catalog.test.cjs`, `electron/services/mcp/mcp-health.test.cjs`
 
@@ -2593,6 +2593,28 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados. | mostra o motivo; permite corrigir e testar de novo. | — |
 | `onClick={() => void finish()}` (button) | clique | Só depois do teste: mcp-catalog:finish guarda no registro e no cofre; com falha o rótulo vira "Cadastrar mesmo com a falha". | role="alert" e nada é cadastrado. | — |
 | `onClick={onClose}` (button) | clique | Cancela (ou volta, depois de pronto): sem conclusão, mcp-catalog:discard interrompe o instalador e apaga o preparado. | sem falha própria | — |
+
+### Busca no registro oficial de MCPs (Configurações)
+
+- **ID:** `settings-busca-no-registro-de-mcps` · **Dono:** `src/features/canvas/components/tools/McpRegistrySearch.tsx`
+- **Persistência:** nada é gravado pela busca; o que for instalado segue o registro de MCPs com origem registro:<nome>
+- **IPC:** `mcp-catalog:search`, `mcp-catalog:draft`
+- **Depende de:** `mcp-catalog`
+- **Sobreposição:** Dentro da seção do catálogo, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/mcp-official-registry.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Campo de busca com o aviso de que ninguém confere o registro; resultados com nome, versão e data; quem tem versão curada abre a curada. |
+| empty | "Nada com esse nome. O registro só compara o nome do servidor." |
+| error | role="alert" com a falta de rede, a resposta do registro ou o motivo de o servidor não poder ser instalado. |
+| pending | "Consultando o registro…" |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `<button type="submit"` (button) | clique | mcp-catalog:search com parte do nome; só a resposta do último pedido vale. | role="alert" com o motivo. | — |
+| `onClick={() => (result.curadoComo ? onOpenCurated(result.curadoComo) : open(result))}` (button) | clique | Abre a entrada curada ou pede o rascunho (mcp-catalog:draft), que leva à tela de confiança marcada como não curado. | role="alert": formato inválido, versão não fixa, variável reservada ou tipo que o app não instala. | — |
+| `onClick={() => search(next)}` (button) | clique | Acrescenta a próxima página de resultados. | role="alert" com o motivo. | — |
 
 ### MCPs dos agentes (Configurações)
 

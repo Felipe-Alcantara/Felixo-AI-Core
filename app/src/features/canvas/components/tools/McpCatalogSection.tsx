@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { LayoutGrid } from 'lucide-react'
 import { useMcpCatalog } from '../../hooks/useMcpCatalog'
 import { categoryLabel, describeAccess, type McpCatalogItem, type McpHealth } from '../../services/mcp-catalog'
+import { McpRegistrySearch } from './McpRegistrySearch'
 
 const CAMPO = 'felixo-control w-full text-xs'
 const BOTAO = 'felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px] disabled:opacity-50'
@@ -12,10 +13,12 @@ const TITULO = 'mt-2 text-[11px] font-medium text-zinc-300'
  * errado, e o passo a passo para instalar sem terminal.
  */
 export function McpCatalogSection() {
-  const { items, error, refresh } = useMcpCatalog()
+  const { items, updates, error, refresh } = useMcpCatalog()
   const [openId, setOpenId] = useState<string | null>(null)
+  /** Rascunho aberto a partir da busca no registro (não curado). */
+  const [draft, setDraft] = useState<McpCatalogItem | null>(null)
   const [notice, setNotice] = useState<string[] | null>(null)
-  const open = items.find((item) => item.entrada.felixo.id === openId)
+  const open = draft ?? items.find((item) => item.entrada.felixo.id === openId)
   const categories = [...new Set(items.map((item) => categoryLabel(item.entrada.felixo.categoria)))].sort()
 
   async function handleUninstall(item: McpCatalogItem) {
@@ -52,6 +55,7 @@ export function McpCatalogSection() {
           item={open}
           onClose={() => {
             setOpenId(null)
+            setDraft(null)
             refresh()
           }}
         />
@@ -75,6 +79,16 @@ export function McpCatalogSection() {
                         </span>
                       </p>
                       <p className="text-[11px] text-zinc-500">{description}</p>
+                      {updates
+                        .filter((update) => update.id === felixo.id)
+                        .map((update) => (
+                          <p key={update.nova} className="text-[11px] text-amber-300/90">
+                            Há a versão {update.nova} (instalada: {update.atual}).{' '}
+                            <a href={update.link} target="_blank" rel="noreferrer" className="underline decoration-dotted">
+                              Ver o que mudou
+                            </a>
+                          </p>
+                        ))}
                       <div className="mt-1 flex gap-2">
                         <button
                           type="button"
@@ -107,6 +121,16 @@ export function McpCatalogSection() {
         ))
       )}
 
+      {!open && (
+        <McpRegistrySearch
+          onOpen={(item) => {
+            setNotice(null)
+            setDraft(item)
+          }}
+          onOpenCurated={setOpenId}
+        />
+      )}
+
       {notice && (
         <ul role="status" className="mt-2 space-y-1 text-[11px] text-amber-300/90">
           {notice.map((line) => (
@@ -130,6 +154,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const { felixo } = entrada
   const [step, setStep] = useState<Step>('confianca')
   const [accepted, setAccepted] = useState(false)
+  const [acceptedUncurated, setAcceptedUncurated] = useState(false)
+  const uncurated = felixo.naoCurado === true
+  const page = [entrada.repository?.url, entrada.websiteUrl].find((url) => url?.startsWith('https://'))
   const [secrets, setSecrets] = useState<Record<string, string>>({})
   const [health, setHealth] = useState<McpHealth | null>(null)
   const [everyAgent, setEveryAgent] = useState(false)
@@ -200,19 +227,22 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
       {(step === 'confianca' || step === 'instalando') && (
         <>
+          {uncurated && (
+            <p role="note" className="mt-2 rounded-sm border border-red-400/40 p-2 text-[11px] text-red-300">
+              Não curado: veio do registro oficial, onde qualquer pessoa publica. Ninguém da equipe do app conferiu o
+              que ele faz.
+            </p>
+          )}
           <p className={TITULO}>De onde vem</p>
           <p className="text-[11px] text-zinc-400">
-            {felixo.origem.oficial ? 'Feito pelo dono do serviço' : 'Feito pela comunidade'}: {felixo.origem.mantenedor}.
-            Licença: {felixo.origem.licenca}. Versão {entrada.version}. Conferido em{' '}
-            {felixo.verificadoEm.split('-').reverse().join('/')}.{' '}
-            <a
-              href={entrada.repository?.url ?? entrada.websiteUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="underline decoration-dotted hover:text-zinc-200"
-            >
-              Ver a origem
-            </a>
+            {uncurated ? 'Publicado por' : felixo.origem.oficial ? 'Feito pelo dono do serviço' : 'Feito pela comunidade'}:{' '}
+            {felixo.origem.mantenedor}. Licença: {felixo.origem.licenca}. Versão {entrada.version}.{' '}
+            {!uncurated && `Conferido em ${felixo.verificadoEm.split('-').reverse().join('/')}. `}
+            {page && (
+              <a href={page} target="_blank" rel="noreferrer" className="underline decoration-dotted hover:text-zinc-200">
+                Ver a origem
+              </a>
+            )}
           </p>
           <p className={TITULO}>O que ele acessa</p>
           <p className="text-[11px] text-zinc-400">{describeAccess(entrada)}</p>
@@ -251,6 +281,21 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             />
             <span>Li os riscos e conferi o que é preciso.</span>
           </label>
+          {uncurated && (
+            <label className="mt-1 flex items-start gap-2 text-[11px] text-red-300">
+              <input
+                type="checkbox"
+                checked={acceptedUncurated}
+                disabled={busy}
+                onChange={(event) => setAcceptedUncurated(event.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                Entendo que ninguém conferiu este servidor
+                {felixo.transporte === 'stdio' ? ' e que ele vai executar código neste computador.' : '.'}
+              </span>
+            </label>
+          )}
         </>
       )}
 
@@ -325,7 +370,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
       <div className="mt-2 flex flex-wrap gap-2">
         {(step === 'confianca' || step === 'instalando') && (
-          <button type="button" onClick={() => void install()} disabled={!accepted || busy} className={BOTAO}>
+          <button type="button" onClick={() => void install()} disabled={!accepted || (uncurated && !acceptedUncurated) || busy} className={BOTAO}>
             Instalar
           </button>
         )}

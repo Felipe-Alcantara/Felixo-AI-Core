@@ -13,6 +13,8 @@ export type McpCatalogEntry = {
   websiteUrl?: string
   felixo: {
     id: string
+    /** Veio da busca no registro oficial: ninguém da equipe do app conferiu. */
+    naoCurado?: boolean
     nome: string
     categoria: string
     origem: { oficial: boolean; licenca: string; mantenedor: string; registroOficial?: string }
@@ -34,6 +36,21 @@ export type McpCatalogEntry = {
 export type McpCatalogItem = { entrada: McpCatalogEntry; instalado: boolean; compativel: boolean }
 
 export type McpHealth = { ok: boolean; message: string; precisaLogin?: boolean; cancelled?: boolean }
+
+/** Um servidor achado no registro oficial. */
+export type McpSearchResult = {
+  name: string
+  title: string
+  description: string
+  version: string
+  publicadoEm: string
+  obsoleto: boolean
+  /** Id da entrada curada do mesmo servidor, quando há. */
+  curadoComo: string | null
+}
+
+/** Há versão mais nova que a instalada; atualizar continua sendo ato da pessoa. */
+export type McpUpdate = { id: string; atual: string; nova: string; link: string }
 
 const CATEGORIAS: Record<string, string> = {
   criativo: 'Criação',

@@ -665,6 +665,26 @@ riscos**:
 revogar fora do app. Com um agente aberto usando o MCP, os arquivos saem na
 próxima abertura.
 
+Quando há versão mais nova de um item instalado, a vitrine mostra o aviso com o
+link do que mudou. Nada se atualiza sozinho: instale de novo para trocar.
+
+#### Buscar no registro oficial (não curado)
+
+Abaixo do catálogo há a busca no [registro oficial de MCPs](https://registry.modelcontextprotocol.io).
+**Qualquer pessoa publica lá e ninguém confere o conteúdo.** A busca compara só o
+nome do servidor. O resultado aparece como **não curado**, com a mesma tela de
+confiança e uma confirmação a mais, e a instalação segue os mesmos passos.
+
+- O app instala endereço `https`, pacote npm ou pacote PyPI, sempre em versão
+  fixa. Os outros tipos, e os que pedem argumentos para preencher, são recusados
+  com o motivo.
+- Pacote npm é instalado sem rodar scripts de pós-instalação; um que dependa
+  deles pode não funcionar.
+- Pacote PyPI tem as dependências travadas na hora, sem revisão: pode vir uma
+  versão incompatível, e o teste mostra a falha.
+- Para tirar, use **Remover** em MCPs dos agentes; os arquivos saem na próxima
+  abertura do app.
+
 #### Cadastro manual
 
 1. Clique em **Cadastrar MCP** e dê um nome.

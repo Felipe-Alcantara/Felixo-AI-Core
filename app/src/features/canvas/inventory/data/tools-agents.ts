@@ -1522,8 +1522,8 @@ export const agentToolSurfaces: InventoryElement[] = [
       },
     ],
     persistence: ['processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre'],
-    ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log'],
-    dependsOn: ['useMcpCatalog', 'mcp-catalog'],
+    ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log', 'mcp-catalog:updates'],
+    dependsOn: ['useMcpCatalog', 'mcp-catalog', 'McpRegistrySearch'],
     tests: [
       { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
       { file: 'electron/services/mcp/mcp-catalog.test.cjs' },
@@ -1531,6 +1531,47 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     gaps: [],
     overlap: 'Seção dentro do painel Configurações (z-20/30), sem camada própria',
+  },
+  {
+    id: 'settings-busca-no-registro-de-mcps',
+    name: 'Busca no registro oficial de MCPs (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/McpRegistrySearch.tsx`,
+    states: {
+      normal: 'Campo de busca com o aviso de que ninguém confere o registro; resultados com nome, versão e data; quem tem versão curada abre a curada.',
+      empty: '"Nada com esse nome. O registro só compara o nome do servidor."',
+      pending: '"Consultando o registro…"',
+      error: 'role="alert" com a falta de rede, a resposta do registro ou o motivo de o servidor não poder ser instalado.',
+    },
+    controls: [
+      {
+        locator: '<button type="submit"',
+        kind: 'button',
+        effect: 'mcp-catalog:search com parte do nome; só a resposta do último pedido vale.',
+        failure: 'role="alert" com o motivo.',
+      },
+      {
+        locator: 'onClick={() => (result.curadoComo ? onOpenCurated(result.curadoComo) : open(result))}',
+        kind: 'button',
+        effect: 'Abre a entrada curada ou pede o rascunho (mcp-catalog:draft), que leva à tela de confiança marcada como não curado.',
+        failure: 'role="alert": formato inválido, versão não fixa, variável reservada ou tipo que o app não instala.',
+      },
+      {
+        locator: 'onClick={() => search(next)}',
+        kind: 'button',
+        effect: 'Acrescenta a próxima página de resultados.',
+        failure: 'role="alert" com o motivo.',
+      },
+    ],
+    persistence: ['nada é gravado pela busca; o que for instalado segue o registro de MCPs com origem registro:<nome>'],
+    ipc: ['mcp-catalog:search', 'mcp-catalog:draft'],
+    dependsOn: ['mcp-catalog'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
+      { file: 'electron/services/mcp/mcp-official-registry.test.cjs' },
+    ],
+    gaps: [],
+    overlap: 'Dentro da seção do catálogo, sem camada própria',
   },
   {
     id: 'settings-mcps-dos-agentes',

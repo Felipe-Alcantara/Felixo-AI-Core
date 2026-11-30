@@ -29,8 +29,20 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
   async function pypi({ plano, pasta, catalogDir, signal, onLog }) {
     const step = async (args, failureMessage) => ensure(await uv.run(args, { signal, onLog, timeoutMs: INSTALL_TIMEOUT_MS, failureMessage }))
     await step(['venv', pasta, '--python', plano.python], `Não foi possível preparar o Python ${plano.python}.`)
+    // Entrada curada traz a árvore travada; um pacote vindo do registro é travado agora, antes de instalar.
+    let lock = plano.arvoreTravada ? path.join(catalogDir, plano.arvoreTravada) : null
+    if (!lock) {
+      const pedido = path.join(pasta, 'pedido.txt')
+      lock = path.join(pasta, 'requisitos.txt')
+      fs.writeFileSync(pedido, `${plano.pacote}==${plano.versao}
+`)
+      await step(
+        ['pip', 'compile', pedido, '--generate-hashes', '--python-version', plano.python, '--only-binary', ':all:', '-o', lock],
+        `Não foi possível resolver as dependências de ${plano.pacote} ${plano.versao}.`,
+      )
+    }
     await step(
-      ['pip', 'install', '--python', pasta, '--require-hashes', '--only-binary', ':all:', '-r', path.join(catalogDir, plano.arvoreTravada)],
+      ['pip', 'install', '--python', pasta, '--require-hashes', '--only-binary', ':all:', '-r', lock],
       `Não foi possível instalar ${plano.pacote} ${plano.versao}.`,
     )
     const comando = windows ? path.join(pasta, 'Scripts', `${plano.comando}.exe`) : path.join(pasta, 'bin', plano.comando)

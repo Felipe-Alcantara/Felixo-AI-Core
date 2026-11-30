@@ -129,6 +129,76 @@ describe('catálogo de MCPs (tela)', () => {
     expect(api.finish).toHaveBeenCalledWith('zernio', {}, false)
   })
 
+  it('avisa a versão nova com o link do que mudou, sem atualizar nada', async () => {
+    const { api } = montar(
+      { updates: vi.fn(async () => ({ ok: true, updates: [{ id: 'obs', atual: '0.2.0', nova: '0.3.0', link: 'https://pypi.org/project/obs-mcp/#history' }] })) },
+      ['obs'],
+    )
+    await act(async () => {})
+    expect(screen.getByText(/Há a versão 0.3.0 \(instalada: 0.2.0\)/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver o que mudou' }).getAttribute('href')).toContain('pypi.org')
+    expect(api.prepare).not.toHaveBeenCalled()
+  })
+
+  it('resultado do registro aparece como não curado e só instala com as duas confirmações', async () => {
+    const rascunho: McpCatalogEntry = {
+      ...ZERNIO,
+      name: 'ai.exemplo/obsidian',
+      repository: { url: 'javascript:alert(1)' },
+      websiteUrl: undefined,
+      felixo: { ...ZERNIO.felixo, id: 'reg-obsidian-abc12', nome: 'Obsidian', naoCurado: true, riscos: ['Ninguém da equipe do app conferiu este servidor.'] },
+    }
+    const resultado = { description: 'x', version: '1.0.0', publicadoEm: '2026-05-25', obsoleto: false }
+    const { api } = montar({
+      search: vi.fn(async () => ({
+        ok: true,
+        resultados: [
+          { ...resultado, name: 'ai.exemplo/obsidian', title: 'Obsidian', curadoComo: null },
+          { ...resultado, name: 'com.zernio/zernio', title: 'Zernio no registro', curadoComo: 'zernio' },
+        ],
+        proximo: 'pagina-2',
+      })),
+      draft: vi.fn(async () => ({ ok: true, item: { entrada: rascunho, instalado: false, compativel: true } })),
+    })
+    await act(async () => {})
+    expect(api.search).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Nome do servidor no registro oficial'), { target: { value: ' obsidian ' } })
+    await clicar('Buscar')
+    expect(api.search).toHaveBeenCalledWith('obsidian', undefined)
+    await clicar('Mais resultados')
+    expect(api.search).toHaveBeenLastCalledWith('obsidian', 'pagina-2')
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Ver ai.exemplo/obsidian (não curado)' })[0])
+    })
+    expect(api.draft).toHaveBeenCalledWith('ai.exemplo/obsidian')
+    expect(screen.getByRole('note').textContent).toContain('Não curado')
+    // Endereço que não é https não vira link.
+    expect(screen.queryByRole('link', { name: 'Ver a origem' })).toBeNull()
+    const instalar = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar' })
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    expect(instalar().disabled).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: /ninguém conferiu/ }))
+    await clicar('Instalar')
+    expect(api.prepare).toHaveBeenCalledWith('reg-obsidian-abc12')
+  })
+
+  it('o resultado que já tem versão curada abre a curada', async () => {
+    montar({
+      search: vi.fn(async () => ({
+        ok: true,
+        resultados: [{ name: 'com.zernio/zernio', title: 'Zernio no registro', description: 'x', version: '1.0.0', publicadoEm: '', obsoleto: false, curadoComo: 'zernio' }],
+        proximo: null,
+      })),
+    })
+    await act(async () => {})
+    fireEvent.change(screen.getByLabelText('Nome do servidor no registro oficial'), { target: { value: 'zernio' } })
+    await clicar('Buscar')
+    await clicar('Abrir a versão curada de Zernio no registro')
+    expect(screen.getByRole('group', { name: 'Instalação de Zernio' })).toBeTruthy()
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
   it('desinstalar confirma e diz o que fazer fora do app', async () => {
     const { api } = montar({}, ['obs'])
     await act(async () => {})

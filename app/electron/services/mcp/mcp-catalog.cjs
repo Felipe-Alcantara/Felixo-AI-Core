@@ -15,6 +15,11 @@ const path = require('node:path')
 const { validarEntrada } = require('./mcp-catalog-validator.cjs')
 
 const ORIGEM = 'catalogo:'
+// Instalado a partir do registro oficial, sem curadoria.
+const ORIGEM_REGISTRO = 'registro:'
+const doCatalogo = (server) => server.origem.startsWith(ORIGEM) || server.origem.startsWith(ORIGEM_REGISTRO)
+const origemDe = (entrada) =>
+  entrada.felixo.naoCurado ? `${ORIGEM_REGISTRO}${entrada.name}` : `${ORIGEM}${entrada.felixo.id}`
 const removeTree = (target) => fs.promises.rm(target, { recursive: true, force: true })
 
 /** Pasta do catálogo que acompanha o app, em desenvolvimento e empacotado. */
@@ -32,7 +37,9 @@ function getBundledMcpCatalogDir({ appRoot = path.join(__dirname, '..', '..', '.
  * @param {object} options.installers `pypi`, `npm` e `binario`: instalam em `dir` e devolvem `{ comando, args, env }`.
  * @param {Function} options.health `(servidor, saude, signal)` → resultado de `checkMcpHealth`.
  */
-function createMcpCatalog({ catalogDir, userData, registry, installers, health, platformName = process.platform, logger = console }) {
+function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, platformName = process.platform, logger = console }) {
+  /** Rascunhos vindos da busca no registro, só nesta execução. */
+  const drafts = new Map()
   const serversDir = path.join(userData, 'mcp', 'servidores')
   /** id → { definicao, pasta } preparado e ainda não registrado. */
   const prepared = new Map()
@@ -58,8 +65,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     })
   }
 
-  const installedIds = () =>
-    new Set(registry.list().filter((server) => server.origem.startsWith(ORIGEM)).map((server) => server.origem.slice(ORIGEM.length)))
+  const installedIds = () => new Set(registry.list().filter(doCatalogo).map((server) => server.id))
 
   function list() {
     const installed = installedIds()
@@ -71,11 +77,11 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   }
 
   function require_(id) {
-    const entrada = entries().find((item) => item.felixo.id === id)
+    const entrada = entries().find((item) => item.felixo.id === id) ?? drafts.get(id)
     if (!entrada) throw new Error(`O catálogo não tem a entrada "${id}".`)
     if (!entrada.felixo.sistemas.includes(platformName)) throw new Error(`"${entrada.felixo.nome}" não funciona neste sistema.`)
     const existing = registry.list().find((server) => server.id === id)
-    if (existing && existing.origem !== `${ORIGEM}${id}`) {
+    if (existing && existing.origem !== origemDe(entrada)) {
       throw new Error(`Já existe um MCP cadastrado à mão com o identificador "${id}". Renomeie ou remova antes.`)
     }
     return entrada
@@ -155,7 +161,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
 
   async function desinstalar(id) {
     if (!installedIds().has(id)) throw new Error('Este MCP não foi instalado pelo catálogo.')
-    const entrada = entries().find((item) => item.felixo.id === id)
+    const entrada = entries().find((item) => item.felixo.id === id) ?? drafts.get(id)
     registry.remove(id)
     let sobrou = false
     await removeTree(path.join(serversDir, id)).catch(() => {
@@ -173,7 +179,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   async function limpar() {
     const registered = registry.list()
     for (const id of safeList(serversDir)) {
-      const server = registered.find((item) => item.id === id && item.origem === `${ORIGEM}${id}`)
+      const server = registered.find((item) => item.id === id && doCatalogo(item))
       if (!server) {
         await removeTree(path.join(serversDir, id)).catch(() => {})
         continue
@@ -186,12 +192,47 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     }
   }
 
+  /** Busca no registro oficial; os resultados dizem quando há versão curada no catálogo. */
+  async function buscar(query, cursor) {
+    const { resultados, proximo } = await officialRegistry.buscar(query, cursor)
+    const curados = new Map(entries().map((item) => [item.felixo.origem.registroOficial, item.felixo.id]))
+    return { resultados: resultados.map((item) => ({ ...item, curadoComo: curados.get(item.name) ?? null })), proximo }
+  }
+
+  /** Prepara o terreno para instalar um resultado da busca: não curado, confirmado à parte. */
+  async function rascunho(name) {
+    const entrada = await officialRegistry.rascunho(name)
+    const { id } = entrada.felixo
+    drafts.set(id, entrada)
+    return { entrada, instalado: installedIds().has(id), compativel: true }
+  }
+
+  /** Versões mais novas do que as instaladas. Só avisa. */
+  async function novidades() {
+    const curadas = new Map(entries().map((item) => [item.felixo.id, item]))
+    const pedidos = registry
+      .list()
+      .filter(doCatalogo)
+      .map((server) => {
+        if (server.origem.startsWith(ORIGEM_REGISTRO)) {
+          return { id: server.id, versao: server.versao, registro: server.origem.slice(ORIGEM_REGISTRO.length) }
+        }
+        const entrada = curadas.get(server.id)
+        const instalacao = entrada?.felixo.instalacao
+        const pacote = ['npm', 'pypi'].includes(instalacao?.tipo)
+          ? { tipo: instalacao.tipo, nome: instalacao.pacote, versao: server.versao }
+          : undefined
+        return { id: server.id, versao: server.versao, pacote, registro: entrada?.felixo.origem.registroOficial }
+      })
+    return pedidos.length ? officialRegistry.novidades(pedidos) : []
+  }
+
   /** Ao sair do app: nenhum instalador pode continuar rodando sozinho. */
   function encerrar() {
     for (const controller of running.values()) controller.abort()
   }
 
-  return { list, preparar, testar, concluir, descartar, desinstalar, limpar, encerrar }
+  return { list, preparar, testar, concluir, descartar, desinstalar, limpar, encerrar, buscar, rascunho, novidades }
 }
 
 /** Da entrada do catálogo para a definição do registro. */
@@ -209,7 +250,7 @@ function toServer(entrada, plano, launch) {
   const base = {
     id: felixo.id,
     nome: felixo.nome,
-    origem: `${ORIGEM}${felixo.id}`,
+    origem: origemDe(entrada),
     transporte: felixo.transporte,
     execucao: felixo.execucao,
     segredos: (felixo.segredos ?? []).map((segredo) => segredo.nome),

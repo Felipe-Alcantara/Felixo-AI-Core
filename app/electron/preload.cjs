@@ -472,6 +472,10 @@ contextBridge.exposeInMainWorld('felixo', {
     finish: (id, secrets, emTodoAgente) => ipcRenderer.invoke('mcp-catalog:finish', { id, secrets, emTodoAgente }),
     discard: (id) => ipcRenderer.invoke('mcp-catalog:discard', id),
     uninstall: (id) => ipcRenderer.invoke('mcp-catalog:uninstall', id),
+    // Registro oficial (não curado): o rascunho é lido de novo pelo nome no processo principal.
+    search: (query, cursor) => ipcRenderer.invoke('mcp-catalog:search', { query, cursor }),
+    draft: (name) => ipcRenderer.invoke('mcp-catalog:draft', name),
+    updates: () => ipcRenderer.invoke('mcp-catalog:updates'),
     onLog: (callback) => {
       const handler = (_event, entry) => callback(entry)
       ipcRenderer.on('mcp-catalog:log', handler)
