@@ -1,0 +1,138 @@
+'use strict'
+
+const fs = require('node:fs')
+const path = require('node:path')
+const Ajv = require('ajv')
+
+// Cópia sem alterações de
+// https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json
+// (projeto modelcontextprotocol/registry, licença MIT).
+const esquemaOficial = require('./server-2025-12-11.schema.json')
+const esquemaFelixo = require('./mcp-catalog-entry.schema.json')
+
+// `strict` e `format` desligados porque o schema oficial usa `example` e
+// `format: uri`, que o ajv não conhece sozinho.
+const ajv = new Ajv({ allErrors: true, strict: false, validateFormats: false })
+const validarOficial = ajv.compile(esquemaOficial)
+const validarFelixo = ajv.compile(esquemaFelixo)
+
+const COM_LATEST = /[@:]latest(?![\w.-])/i
+
+/**
+ * Confere uma entrada do catálogo de MCPs: o `server.json` contra o schema
+ * oficial, o bloco `felixo` contra o contrato e as regras que cruzam os dois.
+ * Devolve a lista de erros em português; lista vazia é entrada válida.
+ *
+ * @param {unknown} entrada
+ * @param {object} [opcoes]
+ * @param {string} [opcoes.id] nome do arquivo sem `.json`, que o `id` deve repetir.
+ * @param {string} [opcoes.pasta] pasta do catálogo, para conferir a árvore travada.
+ * @returns {string[]}
+ */
+function validarEntrada(entrada, { id, pasta } = {}) {
+  const erros = []
+  if (!validarOficial(entrada)) erros.push(...descrever(validarOficial.errors, 'server.json '))
+  const contratoOk = validarFelixo(entrada)
+  if (!contratoOk) erros.push(...descrever(validarFelixo.errors, ''))
+  // As regras cruzadas leem campos que só existem com o formato certo.
+  if (erros.length === 0) erros.push(...regrasCruzadas(entrada, { id, pasta }))
+  else erros.push(...avisosSemFormato(entrada, { id }))
+  return [...new Set(erros)]
+}
+
+// Estas duas valem mesmo com outros erros: não dependem do resto do formato.
+function avisosSemFormato(entrada, { id }) {
+  const felixo = entrada?.felixo
+  const erros = []
+  if (id && typeof felixo?.id === 'string' && felixo.id !== id) erros.push(erroDeId(felixo.id, id))
+  for (const texto of textosDeInstalacao(entrada)) {
+    if (COM_LATEST.test(texto)) erros.push(erroDeLatest(texto))
+  }
+  return erros
+}
+
+function regrasCruzadas(entrada, { id, pasta }) {
+  const { felixo } = entrada
+  const { instalacao } = felixo
+  const pacotes = entrada.packages ?? []
+  const remotos = entrada.remotes ?? []
+  const erros = avisosSemFormato(entrada, { id })
+
+  if (!entrada.repository?.url && !entrada.websiteUrl) {
+    erros.push('A origem precisa aparecer: informe repository.url ou websiteUrl.')
+  }
+
+  const guiados = new Set((felixo.segredos ?? []).map((segredo) => segredo.nome))
+  const declarados = [
+    ...pacotes.flatMap((pacote) => [...(pacote.environmentVariables ?? []), ...(pacote.transport?.headers ?? [])]),
+    ...remotos.flatMap((remoto) => remoto.headers ?? []),
+  ]
+  for (const campo of declarados) {
+    if (campo.isSecret && !guiados.has(campo.name)) {
+      erros.push(`O segredo "${campo.name}" está no server.json e falta em felixo.segredos, com comoObter.`)
+    }
+  }
+  if (felixo.autorizacao.tipo === 'chave' && guiados.size === 0) {
+    erros.push('A autorização "chave" precisa de ao menos um item em felixo.segredos.')
+  }
+
+  if (instalacao.tipo === 'remoto') {
+    if (felixo.transporte !== 'http' || felixo.execucao !== 'remoto') {
+      erros.push('Instalação "remoto" exige transporte "http" e execução "remoto".')
+    }
+    if (remotos.length === 0) erros.push('Instalação "remoto" exige remotes com a url no server.json.')
+  } else if (instalacao.tipo !== 'binario') {
+    const declarado = pacotes.some(
+      (pacote) =>
+        pacote.registryType === instalacao.tipo &&
+        pacote.identifier === instalacao.pacote &&
+        pacote.version === instalacao.versao,
+    )
+    if (!declarado) {
+      erros.push(`felixo.instalacao não bate com nenhum item de packages (tipo, pacote e versão).`)
+    }
+  }
+
+  if (pasta && instalacao.arvoreTravada && !fs.existsSync(path.join(pasta, instalacao.arvoreTravada))) {
+    erros.push(`A árvore travada "${instalacao.arvoreTravada}" não está na pasta do catálogo.`)
+  }
+  return erros
+}
+
+function textosDeInstalacao(entrada) {
+  const instalacao = entrada?.felixo?.instalacao
+  const blocos = [instalacao, ...Object.values(instalacao?.porSistema ?? {})]
+  const pacotes = Array.isArray(entrada?.packages) ? entrada.packages : []
+  return [
+    ...blocos.flatMap((bloco) => [bloco?.pacote, bloco?.comando, ...(Array.isArray(bloco?.args) ? bloco.args : [])]),
+    ...pacotes.map((pacote) => pacote?.identifier),
+  ].filter((texto) => typeof texto === 'string')
+}
+
+function erroDeId(declarado, arquivo) {
+  return `O id "${declarado}" precisa ser igual ao nome do arquivo ("${arquivo}").`
+}
+
+function erroDeLatest(texto) {
+  return `"${texto}" usa latest: fixe a versão.`
+}
+
+// O ajv fala inglês; a pessoa que escreve a entrada lê português.
+function descrever(erros, origem) {
+  return erros
+    .filter((erro) => erro.keyword !== 'if')
+    .map((erro) => {
+      const onde = `${origem}${erro.instancePath || '(raiz)'}`
+      const { params } = erro
+      if (erro.keyword === 'required') return `${onde}: falta o campo "${params.missingProperty}".`
+      if (erro.keyword === 'additionalProperties') return `${onde}: campo desconhecido "${params.additionalProperty}".`
+      if (erro.keyword === 'enum') return `${onde}: use um destes valores: ${params.allowedValues.join(', ')}.`
+      if (erro.keyword === 'type') return `${onde}: o tipo deve ser ${params.type}.`
+      if (erro.schemaPath.includes('versaoFixa')) return `${onde}: use uma versão fixa (nunca latest nem faixa).`
+      if (erro.keyword === 'pattern') return `${onde}: o formato não é aceito (esperado ${params.pattern}).`
+      if (erro.keyword === 'minLength' || erro.keyword === 'minItems') return `${onde}: não pode ficar vazio.`
+      return `${onde}: não atende à regra "${erro.keyword}".`
+    })
+}
+
+module.exports = { validarEntrada }

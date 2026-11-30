@@ -97,6 +97,10 @@
       {
         "from": "resources/skills",
         "to": "skills"
+      },
+      {
+        "from": "resources/mcp-catalogo",
+        "to": "mcp-catalogo"
       }
     ],
     "publish": [
@@ -189,6 +193,7 @@
     "@xterm/headless": "^6.0.0",
     "@xterm/xterm": "^6.0.0",
     "@xyflow/react": "^12.11.6",
+    "ajv": "^8.20.0",
     "cross-spawn": "^7.0.6",
     "electron-updater": "^6.8.3",
     "highlight.js": "^11.12.0",

@@ -1,0 +1,124 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.xDarkzx/obs-mcp",
+  "title": "OBS Studio",
+  "description": "Controlar cenas, fontes, áudio, gravação e transmissão do OBS Studio.",
+  "version": "0.2.0",
+  "repository": { "url": "https://github.com/xDarkzx/OBS_MCP", "source": "github" },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "obs-mcp",
+      "version": "0.2.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "OBS_HOST", "description": "Endereço do OBS neste computador.", "default": "127.0.0.1" },
+        { "name": "OBS_PORT", "description": "Porta do servidor WebSocket do OBS.", "format": "number", "default": "4455" },
+        {
+          "name": "OBS_PASSWORD",
+          "description": "Senha do servidor WebSocket do OBS.",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 1,
+    "id": "obs",
+    "nome": "OBS Studio",
+    "categoria": "criativo/transmissao",
+    "origem": {
+      "oficial": false,
+      "licenca": "Apache-2.0",
+      "mantenedor": "xDarkzx (projeto da comunidade, um mantenedor)"
+    },
+    "instalacao": {
+      "tipo": "pypi",
+      "pacote": "obs-mcp",
+      "versao": "0.2.0",
+      "comando": "obs-mcp",
+      "arvoreTravada": "obs.requisitos.txt"
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "chave" },
+    "segredos": [
+      {
+        "nome": "OBS_PASSWORD",
+        "rotulo": "Senha do WebSocket do OBS",
+        "comoObter": "No OBS: Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão.",
+        "obrigatorio": true
+      }
+    ],
+    "preRequisitos": [
+      "OBS Studio 28 ou mais novo, aberto",
+      "Servidor WebSocket do OBS ligado (Ferramentas → Configurações do servidor WebSocket)",
+      "Python 3.10 ou mais novo"
+    ],
+    "saude": { "tipo": "ferramenta", "ferramenta": "get_version" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "O app ainda não entrega MCPs ao Gemini." }
+    ],
+    "ferramentasQueAgemFora": [
+      "start_stream",
+      "stop_stream",
+      "toggle_stream",
+      "start_output",
+      "stop_output",
+      "toggle_output",
+      "set_output_settings",
+      "set_stream_service_settings",
+      "send_stream_caption",
+      "start_record",
+      "stop_record",
+      "toggle_record",
+      "pause_record",
+      "resume_record",
+      "toggle_record_pause",
+      "split_record_file",
+      "start_replay_buffer",
+      "stop_replay_buffer",
+      "toggle_replay_buffer",
+      "save_replay_buffer",
+      "start_virtual_cam",
+      "stop_virtual_cam",
+      "toggle_virtual_cam",
+      "save_source_screenshot",
+      "remove_scene",
+      "remove_input",
+      "remove_scene_item",
+      "remove_source_filter",
+      "remove_profile",
+      "create_input",
+      "set_input_settings",
+      "set_record_directory",
+      "set_profile_parameter",
+      "set_current_profile",
+      "set_current_scene_collection",
+      "call_vendor_request",
+      "trigger_hotkey_by_name",
+      "trigger_hotkey_by_key_sequence"
+    ],
+    "ferramentasForaDaSessao": ["get_stream_service_settings"],
+    "riscos": [
+      "O agente controla a transmissão ao vivo: um erro aparece para o público.",
+      "Quem tem a senha do WebSocket controla o OBS, inclusive de outro computador da mesma rede.",
+      "Uma das ferramentas devolve a chave da transmissão; ela fica fora da sessão.",
+      "Projeto de um só mantenedor, com uma única versão publicada."
+    ],
+    "desinstalacao": {
+      "pastas": ["userData/mcp/servidores/obs"],
+      "foraDoApp": ["Trocar a senha do WebSocket no OBS, se ela tiver sido exposta."]
+    },
+    "verificadoEm": "2026-11-30",
+    "fontes": [
+      "https://github.com/xDarkzx/OBS_MCP",
+      "https://pypi.org/project/obs-mcp/0.2.0/",
+      "https://github.com/obsproject/obs-websocket/blob/master/src/Config.h"
+    ]
+  }
+}

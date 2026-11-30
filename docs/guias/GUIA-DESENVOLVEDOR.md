@@ -100,7 +100,7 @@ Felixo-AI-Core/
 │   │   ├── preload.cjs           # Bridge main↔renderer
 │   │   ├── services/             # Serviços do backend
 │   │   │   ├── adapters/         # Adapters de CLIs e sessões estruturadas
-│   │   │   ├── mcp/              # registro central de MCPs (mcp-registry, mcp-injection) + catálogo planejado de tools do app
+│   │   │   ├── mcp/              # registro central de MCPs (mcp-registry, mcp-injection), validador do catálogo + catálogo planejado de tools do app
 │   │   │   ├── orchestration/    # Orquestração multi-agente
 │   │   │   ├── orchestrator/     # Planner de execução
 │   │   │   ├── protocols/        # AgentEvent e protocolos
@@ -1146,6 +1146,59 @@ movido. O comando `node --test scripts/archive-ia-md.test.cjs`, dentro de `app/`
 roda os testes da ferramenta.
 
 ---
+
+## Entrada do catálogo de MCPs
+
+O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
+instalador. Hoje existem o formato, o validador e as entradas `obs` e `zernio`;
+**nenhuma tela lê o catálogo ainda**.
+
+Cada entrada é um [`server.json` do schema oficial 2025-12-11](https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json)
+mais um bloco `felixo` com o que falta para uma pessoa leiga. O que o schema
+oficial já descreve (`version`, `description`, `repository`, `packages`,
+`remotes`) não se repete no bloco.
+
+| Campo de `felixo` | Obrigatório | Para quê |
+| --- | --- | --- |
+| `schemaVersao` | sim | Versão deste contrato (hoje `1`) |
+| `id` | sim | Igual ao nome do arquivo; vira o nome do servidor nas CLIs e o prefixo `mcp__<id>__` (sem `_`) |
+| `nome`, `categoria` | sim | Vitrine e busca (`criativo/transmissao`, `social/publicacao`) |
+| `origem` | sim | `oficial`, `licenca`, `mantenedor` e, se houver, `registroOficial` |
+| `instalacao` | sim | `tipo` (`npm`, `pypi`, `binario`, `oci`, `remoto`), pacote, versão fixa, comando; `porSistema` para o que muda por sistema |
+| `transporte`, `execucao` | sim | `stdio` ou `http`; `por-agente`, `compartilhado` ou `remoto` |
+| `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`) ou `qr` (com `passos` e `quemPrecisaDoCelular`) |
+| `segredos` | se houver segredo | `nome`, `rotulo`, `comoObter`, `obrigatorio`; todo `isSecret` do `server.json` precisa estar aqui |
+| `preRequisitos`, `agentes`, `variantes` | não | O que checar antes, limitações por CLI e a variante mais segura |
+| `saude` | sim | `ferramenta`, `http` ou `dependencia` |
+| `sistemas` | sim | `win32`, `darwin`, `linux` |
+| `ferramentasQueAgemFora` | sim (pode ser vazia) | O que publica, envia, gasta ou apaga |
+| `ferramentasForaDaSessao` | não | O que o agente não deve receber (ex.: a que devolve a chave da live) |
+| `riscos` | sim | Em português claro, para a tela de confiança |
+| `desinstalacao` | sim | `pastas` que o app apaga e `foraDoApp`, o que a pessoa revoga sozinha |
+| `verificadoEm`, `fontes` | sim | Curadoria tem prazo de validade |
+
+Regras que o validador (`app/electron/services/mcp/mcp-catalog-validator.cjs`)
+impõe além do schema:
+
+- versão fixa em todo lugar: `latest` e faixas (`^1.0`, `1.x`) são recusados;
+- pacote Python exige `instalacao.arvoreTravada`, um arquivo de requisitos com
+  hash de **toda** a árvore. Fixar só o pacote principal não basta: sem a trava,
+  o `obs-mcp` 0.2.0 puxa o `mcp` 2.x e não inicia;
+- o pacote e a versão de `felixo.instalacao` precisam aparecer em `packages`.
+
+Para gerar a árvore travada (o cabeçalho do arquivo registra o comando usado):
+
+```bash
+cd app/resources/mcp-catalogo
+printf 'obs-mcp==0.2.0\nmcp==1.30.0\nobsws-python==1.8.0\n' > /tmp/entrada.txt
+uv pip compile /tmp/entrada.txt --universal --python-version 3.10 \
+  --generate-hashes --no-annotate -o obs.requisitos.txt \
+  --custom-compile-command "uv pip compile [obs-mcp==0.2.0 mcp==1.30.0 obsws-python==1.8.0] --universal --python-version 3.10 --generate-hashes --no-annotate"
+```
+
+Confira com `node --test electron/services/mcp/mcp-catalog-validator.test.cjs`:
+o teste valida todas as entradas da pasta e a lista de arquivos esperada, que
+precisa ganhar o nome da entrada nova.
 
 ## Como adicionar uma nova CLI/Provider
 

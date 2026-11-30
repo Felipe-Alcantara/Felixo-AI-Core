@@ -1,0 +1,123 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.zernio/zernio",
+  "title": "Zernio",
+  "description": "Agendar, publicar e analisar redes sociais em várias plataformas.",
+  "version": "1.0.0",
+  "repository": { "url": "https://github.com/zernio-dev/zernio-python", "source": "github" },
+  "websiteUrl": "https://zernio.com",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.zernio.com/mcp" }],
+  "felixo": {
+    "schemaVersao": 1,
+    "id": "zernio",
+    "nome": "Zernio",
+    "categoria": "social/publicacao",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial (o repositório do SDK é Apache-2.0)",
+      "mantenedor": "Zernio",
+      "registroOficial": "com.zernio/zernio"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": [
+        "accounts:read",
+        "accounts:write",
+        "ads:read",
+        "ads:write",
+        "analytics:read",
+        "automations:read",
+        "automations:write",
+        "calendar:read",
+        "calendar:write",
+        "campaigns:read",
+        "campaigns:write",
+        "commerce:read",
+        "commerce:write",
+        "contacts:read",
+        "files:read",
+        "files:write",
+        "messaging:read",
+        "messaging:write",
+        "money:read",
+        "money:write",
+        "posts:read",
+        "posts:write"
+      ],
+      "passos": [
+        "Quando o agente pedir, entrar com a sua conta Zernio no navegador. Não há chave para copiar.",
+        "Conferir as permissões pedidas antes de autorizar."
+      ]
+    },
+    "preRequisitos": ["Conta Zernio com ao menos uma rede social conectada"],
+    "saude": { "tipo": "ferramenta", "ferramenta": "accounts_get_all_accounts_health" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
+      { "id": "codex", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
+      { "id": "gemini", "observacao": "O app ainda não entrega MCPs ao Gemini." }
+    ],
+    "ferramentasQueAgemFora": [
+      "posts_create",
+      "posts_cross_post",
+      "posts_update",
+      "posts_edit_post",
+      "posts_publish_now",
+      "posts_bulk_upload_posts",
+      "posts_retry",
+      "posts_retry_all_failed",
+      "posts_unpublish_post",
+      "posts_delete",
+      "comments_reply_to_inbox_post",
+      "comments_send_private_reply_to_comment",
+      "mentions_reply_to_mention",
+      "messages_send_inbox_message",
+      "ads_boost_post",
+      "ads_create_standalone_ad",
+      "profiles_create",
+      "profiles_update",
+      "profiles_delete",
+      "accounts_move_account_to_profile",
+      "media_generate_upload_link",
+      "feedback_submit_feedback",
+      "support_ask",
+      "search_tools",
+      "call_tool"
+    ],
+    "riscos": [
+      "Publica em público: o que sai é visto antes de ser apagado.",
+      "O login pode dar acesso de escrita a anúncios, dinheiro e loja.",
+      "Anúncios gastam dinheiro real, e o diagnóstico de suporte é pago.",
+      "Contas sociais além das primeiras são cobradas por mês.",
+      "O agente enxerga todos os perfis da conta, inclusive os de clientes.",
+      "A lista de ferramentas muda no servidor sem aviso do app."
+    ],
+    "variantes": [
+      {
+        "id": "agendamento",
+        "nome": "Só agendamento",
+        "descricao": "Sem publicar na hora, apagar perfis ou pedir diagnóstico pago.",
+        "ferramentasForaDaSessao": ["posts_publish_now", "profiles_delete", "support_ask", "call_tool"]
+      },
+      {
+        "id": "completa",
+        "nome": "Completa",
+        "descricao": "Todas as ferramentas, só por escolha na configuração avançada."
+      }
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Revogar o acesso do agente no painel em zernio.com."]
+    },
+    "verificadoEm": "2026-11-30",
+    "fontes": [
+      "https://docs.zernio.com/mcp/setup",
+      "https://zernio.com/blog/social-media-mcp",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.zernio",
+      "https://mcp.zernio.com/.well-known/oauth-protected-resource/mcp"
+    ]
+  }
+}

@@ -195,4 +195,4 @@ function stringMap(value, segredos) {
   return Object.fromEntries(entries.filter(([key, item]) => typeof item === 'string' && !segredos.includes(key)))
 }
 
-module.exports = { createMcpRegistry }
+module.exports = { createMcpRegistry, ID_PATTERN, SECRET_NAME_PATTERN, EXECUCOES }

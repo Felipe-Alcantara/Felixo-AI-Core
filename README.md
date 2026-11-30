@@ -57,7 +57,7 @@ O projeto agora segue uma arquitetura híbrida:
 
 - **Terminal Adapters** controlam CLIs autenticadas por assinatura.
 - **Orchestrator Core** decide modo de execução, continuidade e contexto.
-- **MCP Layer** (em construção): o registro central de servidores MCP do app já entrega os servidores cadastrados ao Claude e ao Codex ao abrir o terminal, sem gravar na configuração das CLIs. O catálogo de ferramentas do próprio app (Git, memória, contexto) ainda é só uma lista planejada, que nada consome.
+- **MCP Layer** (em construção): o registro central de servidores MCP do app já entrega os servidores cadastrados ao Claude e ao Codex ao abrir o terminal, sem gravar na configuração das CLIs. O catálogo curado de MCPs conhecidos já tem [formato e validador](./docs/guias/GUIA-DESENVOLVEDOR.md#entrada-do-catálogo-de-mcps) e duas entradas (OBS Studio e Zernio), ainda sem tela nem instalação pelo app. O catálogo de ferramentas do próprio app (Git, memória, contexto) ainda é só uma lista planejada, que nada consome.
 
 MCP não substitui as CLIs nem vira uma API universal de modelos. No Felixo AI Core, MCP é a camada de ferramentas; os modelos continuam entrando por adapters de terminal, APIs futuras ou modelos locais.
 
@@ -79,7 +79,7 @@ Felixo-AI-Core/
 │   ├── src/             interface em React: canvas, terminais e o chat legado
 │   ├── scripts/         automações do app: dev, benchmarks, smoke e release
 │   ├── installer/       ganchos do instalador NSIS do Windows
-│   └── resources/       skills que acompanham o app
+│   └── resources/       skills e catálogo de MCPs que acompanham o app
 ├── docs/                documentação ativa (guias, projeto, validação, design) e registros arquivados
 ├── scripts/             utilitários do repositório (relatório diário de commits)
 ├── ai-clis/             atalhos de shell que abrem as CLIs de IA no Konsole (Linux/KDE, uso legado)
@@ -109,6 +109,7 @@ Base funcional entregue:
 - Registry de Terminal Adapters
 - Orchestrator Core inicial para decidir processo persistente, retomada nativa ou one-shot
 - Registro central de MCPs com segredos no cofre e injeção por terminal (Claude e Codex); catálogo planejado de ferramentas do Felixo (ainda sem consumidor)
+- Contrato do catálogo curado de MCPs, com validador e as entradas do OBS Studio e da Zernio (ainda sem tela)
 - Empacotamento Electron Builder e base de auto-update via GitHub Releases
 - Append incremental de resposta com cursor de streaming
 - Botão de parar para interromper processo em andamento
