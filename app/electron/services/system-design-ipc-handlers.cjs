@@ -78,6 +78,7 @@ function registerSystemDesignIpcHandlers(appPaths, options = {}) {
   const fileSystem = options.fileSystem ?? fsp
   /** Mesma régua dos IPCs de projetos: pasta do seletor ou projeto registrado. */
   const authorizeProjectDirectory = options.authorizeProjectDirectory ?? null
+  const getGitEnv = options.getGitEnv ?? (() => ({ ok: true, env: process.env }))
   const settingsRepository = createSettingsRepository(options.database)
   const documents = createSystemDesignRepository(options.database)
   const cacheBaseDir = path.join(appPaths.config, 'system-design')
@@ -260,8 +261,15 @@ function registerSystemDesignIpcHandlers(appPaths, options = {}) {
   /** Sincroniza UMA fonte git e registra o resultado no store dela. */
   async function syncOneNow(guide, { interactive = false } = {}) {
     const key = sourceKey(guide)
+    const sessao = getGitEnv()
+    if (!sessao?.ok) {
+      // Conta global deslogada: falha com a mensagem, sem rodar o git.
+      const message = sessao?.message || 'Conta do GitHub indisponivel.'
+      return { key, ok: false, message, reason: GIT_FAILURE.OTHER, label: guide.label ?? guide.repoUrl }
+    }
     try {
       const result = await syncRepository({
+        baseEnv: sessao.env,
         repoUrl: guide.repoUrl,
         branch: guide.branch,
         cacheDir: path.join(cacheBaseDir, 'sources', sourceDirName(key)),

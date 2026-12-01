@@ -34,6 +34,7 @@ const { createAccountCliEnv } = require('./cli-process-manager.cjs')
 const { discoverAgentSession, isSafeSessionId, listAgentSessions, selectDiscoveryContext } = require('./agent-session-discovery.cjs')
 const { statuslineFileId } = require('./agent-usage-session-capture.cjs')
 const { normalizeCliVersion } = require('./agent-cli-versions.cjs')
+const { applyGithubSessionEnv } = require('./github-session-env.cjs')
 const { validatePtyAccountSelection, resolveProviderIdForCommand } = require('./pty-account-validation.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('./pty-native-assets.cjs')
 const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
@@ -115,11 +116,13 @@ class PtyProcessManager {
    * @param {((detection: object) => void) | null} [dependencies.onOutputFailure] - Recebe cada detecção da vigia, com a sessão, a conta e o modo.
    * @param {(provider: string) => string | null} [dependencies.getCliVersion] - Última versão lida da CLI (`agent-cli-versions.cjs`), gravada junto de cada conversa.
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, buildMcpInjection = null, buildNotionEnv = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
     this.buildNotionEnv = buildNotionEnv
+    // Sessão do GitHub do terminal (ver github-sessions.cjs): só variáveis de ambiente, nunca argumentos.
+    this.buildGithubEnv = buildGithubEnv
     this.injectedSpawnPty = spawnPty ?? null
     this.now = now ?? (() => Date.now())
     this.platform = platformAdapter ?? platform
@@ -300,6 +303,23 @@ class PtyProcessManager {
     Object.assign(env, this.buildNotionEnv(options.notionConnectionId))
   }
 
+  /**
+   * Sessão do GitHub escolhida (`githubSessionChoice`: 'default', 'system' ou id) no ambiente deste
+   * terminal. Sessão removida ou deslogada recusa o spawn com o motivo, como conta inválida: nunca
+   * cai em outra conta em silêncio.
+   */
+  injectGithubEnv(options, env) {
+    if (!this.buildGithubEnv) return
+    const escolha = typeof options.githubSessionChoice === 'string' ? options.githubSessionChoice : undefined
+    const resultado = this.buildGithubEnv(escolha, env)
+    if (!resultado?.ok) throw new Error(resultado?.message || 'A sessão do GitHub escolhida não está disponível.')
+    if (!resultado.patch) return
+    // `applyGithubSessionEnv` também tira GH_TOKEN etc., que venceriam o GH_CONFIG_DIR da sessão.
+    const novo = applyGithubSessionEnv(env, resultado.patch, this.platform.name)
+    for (const nome of Object.keys(env)) delete env[nome]
+    Object.assign(env, novo)
+  }
+
   spawn(
     sessionId,
     options = {},
@@ -351,10 +371,13 @@ class PtyProcessManager {
     if (options.classicScreen === true && isClaudeCommandName(options.command)) {
       env.CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN = '1'
     }
+    // shortcut: forjável por outro processo do mesmo usuário; o "liberar" de `felixo github pedir` só vale para quem sabe o id do terminal — aceitar até haver canal autenticado.
+    env.FELIXO_TERMINAL_ID = sessionId
     const args = Array.isArray(options.args) ? options.args : []
     const launchArgs = this.withClaudeSessionCapture(sessionId, options, args, env)
     const mcp = this.injectMcp(sessionId, options, accountValidation.providerId, env)
     this.injectNotionToken(options, env)
+    this.injectGithubEnv(options, env)
     const defaultShell = options.defaultShell || this.platform.getDefaultShell(env)
     const requestedCommand = options.command || defaultShell
     const command = resolvePtyCommand(

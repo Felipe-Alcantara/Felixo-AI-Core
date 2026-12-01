@@ -95,6 +95,12 @@ describe('serializePreset / parsePresetFile (formato versionado)', () => {
     }
   })
 
+  it('a sessão do GitHub fica no preset salvo, mas não vai na exportação', () => {
+    const preset = normalizePreset({ ...BASE, githubSessionChoice: 'sessao-1' })
+    expect(preset?.githubSessionChoice).toBe('sessao-1')
+    expect(serializePreset(preset!)).not.toContain('sessao-1')
+  })
+
   it('recusa com mensagem clara: JSON inválido, arquivo de outro tipo, versão futura, versão inválida', () => {
     const erro = (content: string) => {
       const result = parsePresetFile(content, 'x')

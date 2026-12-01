@@ -35,7 +35,34 @@ const ACOES_ACEITAS = [
   'pagina-agir',
   'abrir-agentes',
   'pagina-script',
+  'github-comando',
 ]
+
+/** Limites de um comando git/gh pedido com outra conta do GitHub. */
+const GITHUB_EXECUTAVEIS = ['git', 'gh']
+
+/**
+ * Subcomandos que entregariam a credencial da outra conta ao agente ou
+ * rodariam shell arbitrário com ela. Com "Liberar o agente" ativo nenhum
+ * clique os veria, então a recusa mora na entrada da fila.
+ */
+function motivoDeBloqueioGithub(executavel, args) {
+  if (executavel === 'gh') {
+    const [sub, acao] = args
+    if (sub === 'auth' && acao !== 'status') return 'gh auth (exceto status) não é aceito: ele expõe ou troca a credencial da conta.'
+    if (['alias', 'extension', 'ext', 'config'].includes(sub)) return `gh ${sub} não é aceito: pode rodar comandos fora do git/gh ou mudar a configuração da conta.`
+    return null
+  }
+  const proibido = args.find((arg) => arg === '-c' || arg.startsWith('-c') || arg.startsWith('--config-env') || arg.startsWith('--exec-path'))
+  if (proibido) return `git ${proibido} não é aceito: troca a configuração que protege a conta.`
+  const sub = args.find((arg) => !arg.startsWith('-'))
+  if (['credential', 'credential-cache', 'credential-store', 'config'].includes(sub)) return `git ${sub} não é aceito: expõe ou muda a credencial da conta.`
+  return null
+}
+const GITHUB_ARGS_MAX = 64
+const GITHUB_ARG_MAX = 4000
+const GITHUB_MOTIVO_MAX = 500
+const GITHUB_CONTA_MAX = 100
 
 /** Limites de um lote de agentes pedido por um coordenador (`felixo canvas abrir-agentes`). */
 const AGENTES_LOTE_MAX = 20
@@ -288,6 +315,38 @@ function normalizarPedido(acao, opcoes = {}) {
     const scriptId = typeof opcoes?.scriptId === 'string' ? opcoes.scriptId.trim() : ''
     if (!/^us-[a-z0-9]{1,16}$/.test(scriptId)) throw new Error('Informe o id do script (veja "felixo browser script list").')
     return { acao: nome, comCommit: false, operacao, scriptId }
+  }
+
+  // Comando git/gh com OUTRA conta do GitHub. Só carrega o pedido: quem roda é o app, depois do
+  // clique da pessoa (ver github-request-ipc-handlers.cjs). Nunca shell: executável + argv.
+  if (nome === 'github-comando') {
+    const conta = typeof opcoes?.conta === 'string' ? opcoes.conta.trim() : ''
+    const motivo = typeof opcoes?.motivo === 'string' ? opcoes.motivo.trim() : ''
+    const executavel = typeof opcoes?.executavel === 'string' ? opcoes.executavel.trim() : ''
+    const cwd = typeof opcoes?.cwd === 'string' ? opcoes.cwd : ''
+    if (!conta || conta.length > GITHUB_CONTA_MAX) {
+      throw new Error(`Informe a conta (login ou id da sessão, até ${GITHUB_CONTA_MAX} caracteres).`)
+    }
+    if (motivo.length > GITHUB_MOTIVO_MAX) {
+      throw new Error(`Motivo muito grande (máximo ${GITHUB_MOTIVO_MAX} caracteres).`)
+    }
+    if (!GITHUB_EXECUTAVEIS.includes(executavel)) {
+      throw new Error(`Só ${GITHUB_EXECUTAVEIS.join(' e ')} são aceitos, não "${executavel}".`)
+    }
+    const args = opcoes?.args
+    if (!Array.isArray(args) || args.length > GITHUB_ARGS_MAX) {
+      throw new Error(`Informe os argumentos do comando (até ${GITHUB_ARGS_MAX}).`)
+    }
+    for (const arg of args) {
+      if (typeof arg !== 'string' || arg.length > GITHUB_ARG_MAX || arg.includes('\0')) {
+        throw new Error(`Argumento inválido (texto de até ${GITHUB_ARG_MAX} caracteres, sem caractere nulo).`)
+      }
+    }
+    const bloqueio = motivoDeBloqueioGithub(executavel, args)
+    if (bloqueio) throw new Error(bloqueio)
+    if (!cwd || !path.isAbsolute(cwd)) throw new Error('A pasta do comando precisa ser um caminho absoluto.')
+    const terminalId = typeof opcoes?.terminalId === 'string' && opcoes.terminalId ? opcoes.terminalId : null
+    return { acao: nome, comCommit: false, conta, motivo, executavel, args: [...args], cwd, terminalId }
   }
 
   // Lote de agentes: o coordenador só propõe as tasks. Quem abre os terminais

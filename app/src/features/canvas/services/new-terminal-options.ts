@@ -50,6 +50,10 @@ export type NewTerminalOptions = {
   responsible?: string
   /** Conexão Notion do app (só o id): o terminal recebe o token dela em NOTION_TOKEN, no main. */
   notionConnectionId?: string
+  /** Sessão do GitHub do agente: `'default'` (a global), `'system'` ou o id da sessão. */
+  githubSessionChoice?: string
+  /** Login da sessão do GitHub em uso, só para o contexto do agente; não autentica nada. */
+  githubSessionLogin?: string
   /** MCPs do registro do app escolhidos para este agente (só os ids). */
   mcpIds?: string[]
   /** Provedor da CLI; acompanha a conta até o boundary principal para validação. */

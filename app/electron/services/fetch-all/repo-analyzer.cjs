@@ -150,7 +150,16 @@ function normalizeCommitMessage(message) {
  * @returns {NodeJS.ProcessEnv}
  */
 function nonInteractiveEnv() {
-  return { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '' }
+  const base = gitEnvProvider()
+  return { ...(base.ok ? base.env : process.env), GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '' }
+}
+
+// Provedor do ambiente com a conta global do GitHub; sem ele vale process.env.
+let gitEnvProvider = () => ({ ok: true, env: process.env })
+
+/** @param {(() => { ok: boolean, env?: NodeJS.ProcessEnv, message?: string }) | null} provider */
+function setGitEnvProvider(provider) {
+  gitEnvProvider = typeof provider === 'function' ? provider : () => ({ ok: true, env: process.env })
 }
 
 /**
@@ -162,6 +171,12 @@ function nonInteractiveEnv() {
  */
 function runGit(repoPath, args) {
   assertAllowedGitArgs(args)
+
+  // Conta global deslogada: falha com a mensagem, sem rodar o git.
+  const sessao = gitEnvProvider()
+  if (!sessao.ok) {
+    return Promise.resolve({ code: 1, stdout: '', stderr: sessao.message || 'Conta do GitHub indisponivel.' })
+  }
 
   return new Promise((resolve) => {
     execFile(
@@ -444,5 +459,7 @@ module.exports = {
   commitAllChanges,
   normalizeCommitMessage,
   pullFastForward,
+  nonInteractiveEnv,
   pushCurrentBranch,
+  setGitEnvProvider,
 }

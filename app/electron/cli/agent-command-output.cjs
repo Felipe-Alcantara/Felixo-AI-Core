@@ -250,6 +250,15 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       5 minutos (o id do pedido fica no texto, para conferir depois com
       "felixo canvas ver-pedido <id>"). Quem responde é sempre uma pessoa.
 
+  felixo github pedir --conta <login|id> --motivo "<texto>" [--json] -- <git|gh> <argumentos...>
+      Exceção: você trabalha na conta do GitHub do seu terminal; este comando pede
+      ao app para rodar UM comando git ou gh com OUTRA conta logada. BLOQUEIA
+      até a pessoa decidir no painel de aprovações (5 minutos). Imprime o
+      stdout/stderr do comando e sai com o código de saída DELE. Código 3 = a
+      pessoa (ou o app) recusou: não repita sem a pessoa pedir; 1 = ninguém
+      respondeu a tempo; 2 = uso errado. Só git e gh; sem shell.
+      Exemplo: felixo github pedir --conta felipe-trabalho --motivo "push no repo do cliente" -- git push origin main
+
   felixo canvas abrir-agentes "<task 1>" "<task 2>" ... [--json]
       Coordenador: pede um agente por task (a primeira linha de cada task é o
       título; o resto é o contexto). Máximo de 20 tasks por pedido. NUNCA abre

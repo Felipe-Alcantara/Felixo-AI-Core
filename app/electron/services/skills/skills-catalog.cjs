@@ -49,6 +49,12 @@ const BUILTIN_SKILLS = [
       'Fazer uma pergunta com 2 a 4 opções à pessoa com `felixo perguntar` e receber a escolha no stdout — para agentes sem ferramenta nativa de perguntas (Codex); só uma pessoa responde, clicando.',
   },
   {
+    slug: 'usar-outra-conta-github',
+    name: 'Usar outra conta do GitHub, a pedido',
+    description:
+      'Pedir com `felixo github pedir` para rodar UM comando git ou gh com outra conta do GitHub logada no app, quando a conta do seu terminal não tem acesso — exceção, nunca o caminho normal; só roda depois de a pessoa aprovar no painel, e você recebe stdout, stderr e o código de saída.',
+  },
+  {
     slug: 'controlar-pagina-web',
     name: 'Controlar uma página web do canvas',
     description:

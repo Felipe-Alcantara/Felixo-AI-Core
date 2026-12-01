@@ -26,6 +26,12 @@ describe('agent-team-template', () => {
     expect(options[3].preset?.contextPrompt).toContain('felixo revisao recusar')
   })
 
+  it('o time inteiro herda a sessão do GitHub escolhida', () => {
+    const { options } = buildTeamLaunch({ label: 'x', githubSessionChoice: 'sessao-1', githubSessionLogin: 'ana' })
+
+    expect(options.every((item) => item.githubSessionChoice === 'sessao-1' && item.githubSessionLogin === 'ana')).toBe(true)
+  })
+
   it('liga coordenador aos produtores e os produtores ao checador', () => {
     const { links } = buildTeamLaunch({ label: 'x' })
     expect(links).toEqual([

@@ -795,3 +795,70 @@ test('canvas ver-pedido de agentes diz quantos abriram e quais o app recusou pel
   assert.match(saida, /aceito: 3 agente\(s\) aberto\(s\)/)
   assert.match(saida, /recusada: Task D — Teto "Agentes por rodada" \(3\) atingido\./)
 })
+
+function responderGithub(pasta, resposta) {
+  let feito = false
+  return async () => {
+    if (feito) return
+    feito = true
+    const repositorio = criarRepositorioDePedidos({ pasta })
+    const [pedido] = repositorio.listarPendentes({ acao: 'github-comando' })
+    if (pedido) repositorio.resolver(pedido.id, resposta(pedido))
+  }
+}
+
+const PEDIR = ['github', 'pedir', '--conta', 'felipe-trabalho', '--motivo', 'push no cliente', '--']
+
+test('github pedir: registra o comando intacto (--force incluso) com pasta e terminal, e devolve a saída e o código do comando', async () => {
+  const { pasta, deps } = dependencias()
+  const esperar = responderGithub(pasta, () => ({ aceito: true, resultado: { ok: false, exitCode: 128, stdout: 'saida', stderr: 'fatal: x' } }))
+  const resultado = await executar([...PEDIR, 'git', 'push', '--force', 'origin', 'main'], { ...deps, esperar, terminalId: 'term-1' })
+
+  assert.equal(resultado.codigo, 128)
+  assert.equal(resultado.saida, 'saida')
+  assert.equal(resultado.erro, 'fatal: x')
+  const [pedido] = criarRepositorioDePedidos({ pasta }).listarPendentes({ acao: 'github-comando', incluirVencidos: true })
+  assert.equal(pedido, undefined) // já resolvido
+  const arquivo = fs.readdirSync(pasta).map((nome) => JSON.parse(fs.readFileSync(path.join(pasta, nome), 'utf8')))[0]
+  assert.deepEqual(
+    [arquivo.conta, arquivo.motivo, arquivo.executavel, arquivo.args, arquivo.cwd, arquivo.terminalId],
+    ['felipe-trabalho', 'push no cliente', 'git', ['push', '--force', 'origin', 'main'], '/projeto/atual', 'term-1'],
+  )
+})
+
+test('github pedir aceita --conta=valor e sai com 0 quando o comando deu certo', async () => {
+  const { pasta, deps } = dependencias()
+  const esperar = responderGithub(pasta, () => ({ aceito: true, resultado: { ok: true, exitCode: 0, stdout: 'ok', stderr: '' } }))
+  const resultado = await executar(['github', 'pedir', '--conta=a', '--motivo=m', '--', 'gh', 'pr', 'list'], { ...deps, esperar })
+  assert.equal(resultado.codigo, 0)
+  assert.equal(resultado.saida, 'ok')
+})
+
+test('github pedir: recusa da pessoa sai com 3 e manda não repetir; ninguém responder sai com 1', async () => {
+  const { pasta, deps } = dependencias()
+  const recusado = await executar([...PEDIR, 'git', 'status'], {
+    ...deps,
+    esperar: responderGithub(pasta, () => ({ aceito: false, resultado: { ok: false, recusadoPor: 'pessoa' } })),
+  })
+  assert.equal(recusado.codigo, 3)
+  assert.match(recusado.saida, /não repita sem a pessoa pedir/)
+
+  const semResposta = await executar([...PEDIR, 'git', 'status'], { ...deps, esperar: async () => {}, esperaMaximaMs: 1000 })
+  assert.equal(semResposta.codigo, 1)
+  assert.match(semResposta.saida, /ninguém respondeu a tempo/)
+})
+
+test('github pedir: uso errado sai com 2 sem registrar nada', async () => {
+  const { pasta, deps } = dependencias()
+  for (const argumentos of [
+    ['github'],
+    ['github', 'pedir', '--conta', 'a', '--motivo', 'm', 'git', 'status'],
+    ['github', 'pedir', '--conta', 'a', '--motivo', 'm', '--'],
+    ['github', 'pedir', '--motivo', 'm', '--', 'git', 'status'],
+    ['github', 'pedir', '--conta', 'a', '--', 'git', 'status'],
+    ['github', 'pedir', '--conta', 'a', '--motivo', 'm', '--', 'bash', '-c', 'x'],
+  ]) {
+    assert.equal((await executar(argumentos, deps)).codigo, 2, argumentos.join(' '))
+  }
+  assert.deepEqual(fs.existsSync(pasta) ? fs.readdirSync(pasta) : [], [])
+})

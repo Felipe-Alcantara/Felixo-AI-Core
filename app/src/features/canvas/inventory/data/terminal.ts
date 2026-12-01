@@ -637,6 +637,12 @@ export const terminalSurfaces: InventoryElement[] = [
         test: { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       },
       {
+        locator: 'aria-label="Conta do GitHub"',
+        kind: 'select',
+        effect: 'githubSessionChoice: "Padrão (conta: login)" segue a conta padrão das Configurações, uma conta logada fixa o terminal nela e "Login do sistema" não injeta nada. Vai com o terminal até o PTY (GH_CONFIG_DIR, autor do git e credential.helper só no processo).',
+        failure: 'Conta que saiu ou foi removida bloqueia "Abrir agente" com o motivo (accountSelectionIssue github-blocked); nunca cai em outra conta.',
+      },
+      {
         locator: 'aria-label="Atualizar configuração do Openia"',
         kind: 'button',
         effect: 'refreshOpenia: openia:list-interfaces, openia:list-models (refresh), cli-accounts:list e openia:key-status.',

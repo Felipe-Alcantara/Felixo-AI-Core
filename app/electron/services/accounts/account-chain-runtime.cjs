@@ -48,7 +48,9 @@ function createAccountChainRuntime({
   // e não apaga membro nenhum (fail-closed).
   // A conta do Claude por chave de API fica fora da cadeia: ela não abre
   // terminal, e a cadeia só troca terminais.
-  const listAccounts = () => cliAccounts.list().filter((account) => account?.authKind !== 'api-key')
+  // Sessão do GitHub não é conta de CLI de IA: a cadeia nunca a escolhe.
+  const listAccounts = () =>
+    cliAccounts.list().filter((account) => account?.authKind !== 'api-key' && account?.providerId !== 'github')
   const describeAccount = createAccountDescriber({
     listAccounts,
     getLatestSample: (accountId) => usageRepository.getLatestSample(accountId),

@@ -353,3 +353,37 @@ test('abrir-agentes aceita de 1 a 20 tasks, com título e contexto opcional', ()
     /Lote grande demais/,
   )
 })
+
+test('github-comando só aceita git e gh, com argumentos em lista e pasta absoluta', () => {
+  const base = { conta: ' felipe ', motivo: 'push', executavel: 'git', args: ['push', '--force'], cwd: path.resolve('x'), terminalId: 't1' }
+  assert.deepEqual(normalizarPedido('github-comando', base), {
+    acao: 'github-comando',
+    comCommit: false,
+    conta: 'felipe',
+    motivo: 'push',
+    executavel: 'git',
+    args: ['push', '--force'],
+    cwd: base.cwd,
+    terminalId: 't1',
+  })
+  assert.equal(normalizarPedido('github-comando', { ...base, terminalId: undefined }).terminalId, null)
+  assert.throws(() => normalizarPedido('github-comando', { ...base, executavel: 'bash' }), /Só git e gh/)
+  assert.throws(() => normalizarPedido('github-comando', { ...base, conta: '' }), /conta/)
+  assert.throws(() => normalizarPedido('github-comando', { ...base, motivo: 'x'.repeat(501) }), /Motivo/)
+  assert.throws(() => normalizarPedido('github-comando', { ...base, args: 'push' }), /argumentos/)
+  assert.throws(() => normalizarPedido('github-comando', { ...base, args: Array(65).fill('a') }), /argumentos/)
+  assert.throws(() => normalizarPedido('github-comando', { ...base, args: ['a\0b'] }), /Argumento inválido/)
+  assert.throws(() => normalizarPedido('github-comando', { ...base, args: ['x'.repeat(4001)] }), /Argumento inválido/)
+  assert.throws(() => normalizarPedido('github-comando', { ...base, cwd: 'relativo' }), /absoluto/)
+})
+
+test('github-comando recusa o que exporia a credencial da outra conta', () => {
+  const base = { conta: 'x', motivo: 'm', cwd: path.resolve('/repo') }
+  const pede = (executavel, args) => normalizarPedido('github-comando', { ...base, executavel, args })
+  assert.throws(() => pede('gh', ['auth', 'token']), /gh auth/)
+  assert.throws(() => pede('gh', ['alias', 'set', 'x', '!sh']), /gh alias/)
+  assert.throws(() => pede('git', ['credential', 'fill']), /git credential/)
+  assert.throws(() => pede('git', ['-c', 'credential.helper=', 'push']), /git -c/)
+  assert.equal(pede('gh', ['auth', 'status']).executavel, 'gh')
+  assert.equal(pede('git', ['push', '--force-with-lease']).executavel, 'git')
+})

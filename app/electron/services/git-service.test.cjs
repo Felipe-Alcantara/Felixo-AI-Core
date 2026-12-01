@@ -16,6 +16,7 @@ const {
   assertSafeRepoRelativePath,
   parseGitStatusEntries,
   parseGitStatusLines,
+  pushCurrentBranch,
   readRepoFile,
 } = require('./git-service.cjs')
 
@@ -269,4 +270,27 @@ test('listRepoFiles recusa pasta que nao e repositorio', async () => {
   } finally {
     fsp.rmSync(vazio, { recursive: true, force: true })
   }
+})
+
+test('push repassa o env recebido ao git (conta global do GitHub)', async () => {
+  const raiz = fsp.mkdtempSync(path.join(os.tmpdir(), 'felixo-push-env-'))
+  const remoto = path.join(raiz, 'remoto.git')
+  const local = path.join(raiz, 'local')
+  const marca = path.join(raiz, 'marca.txt')
+  const git = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe' })
+  fsp.mkdirSync(local)
+  git(raiz, 'init', '--bare', remoto)
+  git(local, 'init', '-b', 'main')
+  git(local, 'config', 'user.email', 't@t.t')
+  git(local, 'config', 'user.name', 't')
+  git(local, 'remote', 'add', 'origin', remoto)
+  fsp.writeFileSync(path.join(local, 'a.txt'), 'a')
+  git(local, 'add', '.')
+  git(local, 'commit', '-m', 'a')
+  const hook = path.join(local, '.git', 'hooks', 'pre-push')
+  fsp.writeFileSync(hook, '#!/bin/sh\nprintf "%s" "$FELIXO_TESTE_ENV" > "$MARCA_TESTE"\n', { mode: 0o755 })
+
+  await pushCurrentBranch(local, { env: { FELIXO_TESTE_ENV: 'conta-global', MARCA_TESTE: marca.split(path.sep).join('/') } })
+
+  assert.equal(fsp.readFileSync(marca, 'utf8'), 'conta-global')
 })

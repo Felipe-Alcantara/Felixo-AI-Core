@@ -78,7 +78,7 @@ export function buildTerminalNodeData(
               qualityPrompt,
               undefined,
               [],
-              { agentName: options.label, cwd: options.cwd },
+              { agentName: options.label, cwd: options.cwd, githubSession: options.githubSessionLogin },
               manifestSkills,
               quality.workflowEnabled,
               preset?.qualityStandard !== false,
@@ -103,6 +103,7 @@ export function buildTerminalNodeData(
     ...(options.accountId ? { accountId: options.accountId } : {}),
     ...(options.responsible ? { responsible: options.responsible } : {}),
     ...(options.notionConnectionId ? { notionConnectionId: options.notionConnectionId } : {}),
+    ...(options.githubSessionChoice ? { githubSessionChoice: options.githubSessionChoice } : {}),
     ...(options.mcpIds?.length ? { mcpIds: options.mcpIds } : {}),
     ...(options.providerId ? { providerId: options.providerId } : {}),
     // Só a cadeia marca `chain`; ausente o bloco é fixo (decisão 5).

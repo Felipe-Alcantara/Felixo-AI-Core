@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,8 +13,13 @@ const PROJETOS: AgentConfigProject[] = [{ id: 'p1', name: 'loja', path: '/tmp/lo
 
 type ContaFalsa = { id: string; providerId: string; label: string; authKind?: string; secretConfigured?: boolean }
 
+let ultimaConfig: ReturnType<typeof useAgentConfig> | undefined
+
 function Formulario({ onAddFolder }: { onAddFolder: () => Promise<string[]> }) {
   const config = useAgentConfig(PROJETOS, { persistPreferences: false })
+  useEffect(() => {
+    ultimaConfig = config
+  })
   return <AgentConfigFields config={config} projects={PROJETOS} onAddFolder={onAddFolder} />
 }
 
@@ -327,5 +333,49 @@ describe('AgentConfigFields (Openia)', () => {
     await escolher('Modelo Openia', /Claude Y/)
     expect(screen.getByRole('combobox', { name: 'Modelo Openia' }).textContent).toContain('Claude Y')
     expect(screen.queryByText(/lista de modelos do OpenRouter não carregou/)).toBeNull()
+  })
+})
+
+describe('AgentConfigFields (sessão do GitHub)', () => {
+  const sessao = (id: string, login: string, loggedIn = true) => ({
+    id, login, name: null, avatarUrl: null, commitName: null, commitEmail: null, loggedIn, isGlobal: id === 'a',
+  })
+  const githubSessions = {
+    list: vi.fn(async () => ({
+      ok: true,
+      sessions: [sessao('a', 'ana'), sessao('b', 'beto', false)],
+      globalSessionId: 'a',
+      gh: { installed: true },
+    })),
+  }
+
+  beforeEach(() => instalarLocalStorageEmMemoria())
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('o padrão mostra a global, a escolha vai nas opções e quem saiu fica desabilitado', async () => {
+    pontes([], { githubSessions })
+    await montar()
+
+    expect(screen.getByRole('combobox', { name: 'Conta do GitHub' }).textContent).toContain('conta: ana')
+    expect(ultimaConfig?.buildOptions()).toMatchObject({ githubSessionChoice: 'default', githubSessionLogin: 'ana' })
+
+    await clicar(screen.getByRole('combobox', { name: 'Conta do GitHub' }))
+    expect(screen.getByRole('option', { name: /beto/ }).getAttribute('aria-disabled')).toBe('true')
+    await clicar(screen.getByRole('option', { name: /Login do sistema/ }))
+
+    expect(ultimaConfig?.buildOptions().githubSessionChoice).toBe('system')
+    expect(ultimaConfig?.buildOptions()).not.toHaveProperty('githubSessionLogin')
+  })
+
+  it('sessão escolhida que sumiu bloqueia a abertura com motivo', async () => {
+    pontes([], { githubSessions })
+    await montar()
+    await act(async () => ultimaConfig?.setGithubSessionChoice('zzz'))
+
+    expect(ultimaConfig?.accountSelectionIssue?.message).toContain('não existe mais')
+    expect(screen.getByRole('alert').textContent).toContain('não existe mais')
   })
 })

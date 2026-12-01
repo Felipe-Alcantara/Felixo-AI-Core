@@ -36,6 +36,7 @@ function montar(data: Partial<TerminalNodeData> = {}) {
     onClearAgentSession: vi.fn(),
     onAccountModeChange: vi.fn(),
     onResponsibleChange: vi.fn(),
+    onGithubSessionChange: vi.fn(),
     onFocusNode: vi.fn(),
   }
   render(
@@ -82,6 +83,27 @@ describe('TerminalDetailsPanel (clique)', () => {
       fireEvent.click(screen.getByRole('button', { name: /Esquecer associação da conversa/ }))
 
       expect(props.onClearAgentSession).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('Sessão do GitHub', () => {
+    const sessao = (id: string, login: string, loggedIn = true) => ({
+      id, login, name: null, avatarUrl: null, commitName: null, commitEmail: null, loggedIn, isGlobal: id === 'a',
+    })
+
+    it('troca a sessão do bloco pelo seletor e avisa quando a escolhida saiu', async () => {
+      vi.stubGlobal('felixo', {
+        githubSessions: {
+          list: async () => ({ ok: true, sessions: [sessao('a', 'ana'), sessao('b', 'beto', false)], globalSessionId: 'a', gh: { installed: true } }),
+        },
+      })
+      const props = montar({ githubSessionChoice: 'b' } as Partial<TerminalNodeData>)
+
+      const seletor = (await screen.findByLabelText(/Conta do GitHub/)) as HTMLSelectElement
+      expect(screen.getByRole('alert').textContent).toContain('saiu')
+      fireEvent.change(seletor, { target: { value: 'system' } })
+
+      expect(props.onGithubSessionChange).toHaveBeenCalledWith('system')
     })
   })
 

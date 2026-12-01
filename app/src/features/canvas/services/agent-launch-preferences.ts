@@ -58,6 +58,11 @@ export type AgentLaunchPreferences = {
    * A leitura sempre devolve o mapa; quem grava pode omiti-lo.
    */
   accountByProvider?: Readonly<Record<string, SavedProviderAccount>>
+  /**
+   * Sessão do GitHub escolhida por último: `'default'` (a global), `'system'`
+   * ou o id da sessão. Ausente = `'default'`.
+   */
+  githubSessionChoice?: string
 }
 
 /** Conta lembrada de um provedor. Só o id e o nome; nada da credencial. */
@@ -211,6 +216,7 @@ function normalizePreferences(
     accountId: stringValue(value.accountId),
     ...(stringValue(value.accountLabel) ? { accountLabel: stringValue(value.accountLabel) } : {}),
     accountByProvider: normalizeAccountByProvider(value, agentValue),
+    ...(stringValue(value.githubSessionChoice) ? { githubSessionChoice: stringValue(value.githubSessionChoice) } : {}),
   }
 }
 

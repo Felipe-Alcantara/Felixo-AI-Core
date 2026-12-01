@@ -116,6 +116,17 @@ test('pty:spawn starts a session and streams data/exit to the window', () => {
   ])
 })
 
+test('pty:spawn repassa a escolha de sessão do GitHub só quando é texto', () => {
+  const { manager, invoke } = setup()
+
+  invoke('pty:spawn', { sessionId: 'term-gh', command: 'claude', githubSessionChoice: 'sessao-1' })
+  invoke('pty:spawn', { sessionId: 'term-gh2', command: 'claude', githubSessionChoice: { id: 'x' } })
+
+  const [com, sem] = manager.calls.filter((call) => call.method === 'spawn')
+  assert.equal(com.options.githubSessionChoice, 'sessao-1')
+  assert.equal(sem.options.githubSessionChoice, undefined)
+})
+
 test('pty:spawn com modo fast pedido: pergunta a cada terminal Claude e só liga com "sim"', async () => {
   const perguntas = []
   let resposta = true

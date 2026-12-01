@@ -62,6 +62,8 @@ export type AgentPreset = AgentPresetV2Fields & {
   mcpIds: string[]
   /** Pasta padrão do agente; específica da máquina, não vai na exportação. */
   cwd: string
+  /** Sessão do GitHub do agente (`'system'` ou id local); ausente = a global. Específica da máquina, não vai na exportação. */
+  githubSessionChoice?: string
   /** Preset que acompanha o app: não se edita — duplica-se. */
   native?: boolean
 }
@@ -119,6 +121,7 @@ export function normalizePreset(value: unknown): AgentPreset | null {
     skillIds,
     mcpIds,
     cwd: text(raw.cwd, 1000),
+    ...(text(raw.githubSessionChoice, 120) ? { githubSessionChoice: text(raw.githubSessionChoice, 120) } : {}),
     ...normalizeV2Fields(raw),
     ...(raw.native === true ? { native: true } : {}),
   }
@@ -128,7 +131,7 @@ type PresetFile = {
   format: typeof AGENT_PRESET_FORMAT
   version: number
   exportedAt: string
-  preset: Omit<AgentPreset, 'id' | 'native' | 'cwd'>
+  preset: Omit<AgentPreset, 'id' | 'native' | 'cwd' | 'githubSessionChoice'>
 }
 
 /**
@@ -138,7 +141,7 @@ type PresetFile = {
  */
 export function serializePreset(preset: AgentPreset, exportedAt: Date = new Date()): string {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id, native, cwd, ...portable } = preset
+  const { id, native, cwd, githubSessionChoice, ...portable } = preset
   const file: PresetFile = {
     format: AGENT_PRESET_FORMAT,
     version: AGENT_PRESET_VERSION,

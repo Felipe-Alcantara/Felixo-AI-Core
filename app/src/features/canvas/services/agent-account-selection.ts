@@ -77,8 +77,8 @@ export function selectAccountFromList(
 
 /** Problema de conta que bloqueia a abertura, com o texto que a interface mostra. */
 export type AccountSelectionIssue = {
-  /** `chain-blocked`: "Automática (cadeia)" escolhida, mas a cadeia não pode abrir agora. */
-  status: 'saved-missing' | 'list-failed' | 'chain-blocked'
+  /** `chain-blocked`: "Automática (cadeia)" escolhida, mas a cadeia não pode abrir agora. `github-blocked`: a sessão do GitHub escolhida saiu ou foi removida. */
+  status: 'saved-missing' | 'list-failed' | 'chain-blocked' | 'github-blocked'
   message: string
 }
 

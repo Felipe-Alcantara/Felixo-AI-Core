@@ -69,7 +69,9 @@ function terminalEnv(store, account) {
   } finally {
     manager.killAll({ force: true })
   }
-  return calls[0]
+  // A identidade do terminal (felixo github pedir) é só do PTY; o resto do ambiente deve bater.
+  const { FELIXO_TERMINAL_ID: _terminalId, ...env } = calls[0]
+  return env
 }
 
 /** Ambientes do painel (login e uso) para a conta, pelo collectProviderSnapshot. */

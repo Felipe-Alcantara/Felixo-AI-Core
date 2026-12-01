@@ -50,6 +50,8 @@ export function buildOrchestratedAgentOptions(
       providerId: agent.id,
       cwd: cwd || undefined,
       ...(accountId ? { accountId } : {}),
+      // Os sub-agentes ficam na mesma sessão do GitHub do último lançamento.
+      ...(preferences.githubSessionChoice ? { githubSessionChoice: preferences.githubSessionChoice } : {}),
       label: `Orquestração ${index + 1}/${tasks.length} · ${title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}`,
       preset: {
         name: 'Sub-agente do orquestrador',

@@ -17,7 +17,14 @@ const {
   unstageFile,
 } = require('./git-service.cjs')
 
-function registerGitIpcHandlers() {
+function registerGitIpcHandlers({ getGitEnv = () => ({ ok: true, env: process.env }) } = {}) {
+  // Push e pull falam com o GitHub: usam a conta global; deslogada, nem roda o git.
+  const comContaGlobal = (run) => (projectPath) => {
+    const resultado = getGitEnv()
+    if (!resultado?.ok) throw new Error(resultado?.message || 'Conta do GitHub indisponivel.')
+    return run(projectPath, { env: resultado.env })
+  }
+
   ipcMain.handle('git:get-summary', async (_event, params) => {
     const projectPath =
       typeof params?.projectPath === 'string' ? params.projectPath : ''
@@ -115,7 +122,8 @@ function registerGitIpcHandlers() {
     }
 
     try {
-      const result = await commitStagedChanges(projectPath, message)
+      // O autor do commit é o da conta global, o mesmo que fará o push.
+      const result = await comContaGlobal((cwd, options) => commitStagedChanges(cwd, message, options))(projectPath)
 
       return {
         ok: true,
@@ -202,11 +210,9 @@ function registerGitIpcHandlers() {
   handleProject('git:get-log', 'Falha ao ler o historico.', (projectPath) =>
     getCommitLog(projectPath),
   )
-  handleProject('git:push', 'Falha ao enviar (push).', (projectPath) =>
-    pushCurrentBranch(projectPath),
+  handleProject('git:push', 'Falha ao enviar (push).', comContaGlobal(pushCurrentBranch),
   )
-  handleProject('git:pull', 'Falha ao atualizar (pull).', (projectPath) =>
-    pullCurrentBranch(projectPath),
+  handleProject('git:pull', 'Falha ao atualizar (pull).', comContaGlobal(pullCurrentBranch),
   )
 
   ipcMain.handle('git:switch-branch', async (_event, params) => {

@@ -38,6 +38,12 @@ import type { AccountChainProviderId } from '../../shared/types/account-chain'
 import { useAgentModelCatalog } from './useAgentModelCatalog'
 import { describeModelListStatus } from '../services/agent-model-overlay'
 import { useAgentPresets } from './useAgentPresets'
+import { useGithubSessions } from './useGithubSessions'
+import {
+  GITHUB_DEFAULT_CHOICE,
+  describeGithubChoice,
+  normalizeGithubChoice,
+} from '../services/github-session-choice'
 import { receivesMcp, type AgentPreset, type AgentPresetAgentId } from '../services/agent-preset'
 import { canLaunch, createDraft } from '../services/cloud-session-state'
 import type {
@@ -116,6 +122,10 @@ export function useAgentConfig(
   const [accountSelectionIssue, setAccountSelectionIssueState] =
     useState<AccountSelectionIssue | null>(null)
   const accountSelectionIssueRef = useRef<AccountSelectionIssue | null>(null)
+  // Sessão do GitHub do terminal: 'default' (a global), 'system' ou o id da sessão.
+  const [githubSessionChoice, setGithubSessionChoice] = useState(() => normalizeGithubChoice(inicial.githubSessionChoice))
+  const [githubSessionNotice, setGithubSessionNotice] = useState('')
+  const { snapshot: githubSnapshot, reload: reloadGithubSessions } = useGithubSessions()
   const [model, setModel] = useState(inicial.model)
   const [effort, setEffort] = useState(inicial.effort)
   const [yolo, setYolo] = useState(inicial.yolo)
@@ -322,6 +332,14 @@ export function useAgentConfig(
       void discardChainPreview(getAccountChainBridge(), heldChainProposalId)
     }
   }, [heldChainProposalId])
+
+  // Escolha de sessão do GitHub que não vale (saiu ou foi removida) bloqueia a abertura com
+  // motivo; nunca cai na global em silêncio. A nuvem não abre PTY, então não usa a sessão.
+  const githubIssueMessage =
+    githubSnapshot && agentValue !== CLOUD_AGENT_VALUE ? describeGithubChoice(githubSessionChoice, githubSnapshot).issue : null
+  const githubSelectionIssue: AccountSelectionIssue | null = githubIssueMessage
+    ? { status: 'github-blocked', message: githubIssueMessage }
+    : null
 
   const chainSelectionIssue = describeChainSelectionIssue(accountId, {
     chainStatus: chainSnapshot.status,
@@ -769,7 +787,7 @@ export function useAgentConfig(
    */
   const prepareForLaunch = useCallback(async ({ confirmChain = true }: { confirmChain?: boolean } = {}): Promise<boolean> => {
     // Conta que não pode ser conferida nunca abre, nem cai no login do sistema.
-    if (accountSelectionIssueRef.current) return false
+    if (accountSelectionIssueRef.current || githubIssueMessage) return false
     const viaCadeia = accountIdRef.current === CHAIN_ACCOUNT_VALUE
     const cadeia = () => (confirmChain ? confirmarCadeia() : cadeiaProntaParaFila())
     if (!agent?.isLauncher) return viaCadeia ? cadeia() : true
@@ -858,7 +876,7 @@ export function useAgentConfig(
     }
     setOpeniaError('Configure a chave do OpenRouter na interface antes de abrir o Openia.')
     return false
-  }, [agent, cadeiaProntaParaFila, carregarContas, confirmarCadeia, loadOpenia, openiaInterfaces, openiaKeyDraft, openiaModels, projectId, projects, saveOpeniaKey])
+  }, [agent, cadeiaProntaParaFila, carregarContas, confirmarCadeia, githubIssueMessage, loadOpenia, openiaInterfaces, openiaKeyDraft, openiaModels, projectId, projects, saveOpeniaKey])
 
   const changeModel = useCallback(
     (valor: string) => {
@@ -898,9 +916,19 @@ export function useAgentConfig(
       if (project) setProjectId(project.id)
       setContextDraft(preset.contextPrompt)
       setMcpIds(preset.mcpIds)
+      // Preset com sessão do GitHub que sumiu: volta para a global, com aviso.
+      if (preset.githubSessionChoice) {
+        const sumiu =
+          githubSnapshot &&
+          preset.githubSessionChoice !== GITHUB_DEFAULT_CHOICE &&
+          preset.githubSessionChoice !== 'system' &&
+          !githubSnapshot.sessions.some((item) => item.id === preset.githubSessionChoice)
+        setGithubSessionChoice(sumiu ? GITHUB_DEFAULT_CHOICE : preset.githubSessionChoice)
+        setGithubSessionNotice(sumiu ? 'A conta do GitHub deste preset não existe mais; usando a conta padrão.' : '')
+      }
       setActivePreset(preset)
     },
-    [agentValue, changeAgent, projects],
+    [agentValue, changeAgent, githubSnapshot, projects],
   )
 
   /** Salva a configuração atual como preset novo (mantém as skills do preset ativo). */
@@ -922,11 +950,12 @@ export function useAgentConfig(
         skillIds: activePreset?.skillIds ?? [],
         mcpIds,
         cwd: project?.path ?? '',
+        ...(githubSessionChoice !== GITHUB_DEFAULT_CHOICE ? { githubSessionChoice } : {}),
       })
       if (saved) setActivePreset(saved)
       return saved
     },
-    [activePreset, agent, agentPresets, agentValue, contextDraft, effort, fast, fastSupported, mcpIds, model, projectId, projects, yolo],
+    [activePreset, agent, agentPresets, agentValue, contextDraft, effort, fast, fastSupported, githubSessionChoice, mcpIds, model, projectId, projects, yolo],
   )
 
   const savePreferences = useCallback(() => {
@@ -961,6 +990,7 @@ export function useAgentConfig(
       accountId: conta,
       ...(accountLabel ? { accountLabel } : {}),
       accountByProvider: contasSalvasRef.current,
+      ...(githubSessionChoice !== GITHUB_DEFAULT_CHOICE ? { githubSessionChoice } : {}),
     })
   }, [
     accounts,
@@ -968,6 +998,7 @@ export function useAgentConfig(
     effort,
     fast,
     fastSupported,
+    githubSessionChoice,
     model,
     planningFile,
     projectId,
@@ -985,6 +1016,7 @@ export function useAgentConfig(
     accountId,
     effort,
     fast,
+    githubSessionChoice,
     model,
     openiaInterfaceKey,
     openiaModel,
@@ -1012,9 +1044,16 @@ export function useAgentConfig(
     const place = project ? project.name : 'local'
     const customName = name.trim()
     const responsibleField = responsible.trim() ? { responsible: responsible.trim() } : {}
+    // A escolha vai sempre (inclusive 'default'): o main resolve na hora do spawn.
+    // O login é só rótulo para o contexto do agente; quem autentica é o main.
+    const githubLogin = githubSnapshot ? describeGithubChoice(githubSessionChoice, githubSnapshot).login : undefined
+    const githubField = {
+      githubSessionChoice,
+      ...(githubLogin ? { githubSessionLogin: githubLogin } : {}),
+    }
 
     if (!agent) {
-      return { cwd: project?.path, label: customName || `Shell · ${place}`, ...responsibleField }
+      return { cwd: project?.path, label: customName || `Shell · ${place}`, ...responsibleField, ...githubField }
     }
 
     // A conta escolhida acompanha o terminal desde o nascimento: é ela que
@@ -1065,6 +1104,7 @@ export function useAgentConfig(
           `${agent.label} · ${selectedInterface?.name ?? openiaInterfaceRef.current}${modelLabel} · ${place}`,
         launchMode: 'launcher',
         ...responsibleField,
+        ...githubField,
       }
     }
     // Contexto/skills/cor do preset acompanham o terminal desde o nascimento.
@@ -1095,6 +1135,7 @@ export function useAgentConfig(
       ...(activePreset && needsLaunchStep(activePreset) ? { presetSource: activePreset } : {}),
       ...(mcpIds.length && receivesMcp(agent.id) ? { mcpIds } : {}),
       ...responsibleField,
+      ...githubField,
     }
   }, [
     activePreset,
@@ -1103,6 +1144,8 @@ export function useAgentConfig(
     effort,
     fast,
     fastSupported,
+    githubSessionChoice,
+    githubSnapshot,
     mcpIds,
     model,
     name,
@@ -1202,7 +1245,15 @@ export function useAgentConfig(
     accounts,
     // O bloqueio da cadeia entra no mesmo aviso: os botões de abrir já
     // respeitam `accountSelectionIssue` em todo lugar que usa este hook.
-    accountSelectionIssue: accountSelectionIssue ?? chainSelectionIssue,
+    accountSelectionIssue: accountSelectionIssue ?? chainSelectionIssue ?? githubSelectionIssue,
+    githubSessionChoice,
+    setGithubSessionChoice: (value: string) => {
+      setGithubSessionChoice(value)
+      setGithubSessionNotice('')
+    },
+    githubSessions: githubSnapshot,
+    githubSessionNotice,
+    reloadGithubSessions,
     chainLaunchAvailable,
     chainPreview,
     chainLaunchError,

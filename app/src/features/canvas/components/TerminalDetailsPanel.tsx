@@ -18,6 +18,8 @@ import {
   isAgentSessionReference,
 } from '../services/agent-session'
 import { isKnownAgentCommand } from '../services/agent-launch-options'
+import { useGithubSessions } from '../hooks/useGithubSessions'
+import { buildGithubChoiceOptions, describeGithubChoice, normalizeGithubChoice } from '../services/github-session-choice'
 
 /** Dia/mês e hora, sem ano: o bastante para situar a troca de conversa. */
 function formatShortDateTime(timestamp: number): string {
@@ -38,6 +40,7 @@ export function TerminalDetailsPanel({
   onClearAgentSession,
   onAccountModeChange,
   onResponsibleChange,
+  onGithubSessionChange,
   onFocusNode,
 }: {
   nodeId: string
@@ -51,9 +54,13 @@ export function TerminalDetailsPanel({
   onAccountModeChange: (mode: 'pinned' | 'chain') => void
   /** Grava o responsável no bloco; vale a partir do próximo reinício do bloco. */
   onResponsibleChange: (responsible: string) => void
+  /** Grava a sessão do GitHub no bloco; vale a partir do próximo reinício do bloco. */
+  onGithubSessionChange: (choice: string) => void
   onFocusNode: (nodeId: string) => void
 }) {
   const metadata = useSessionMetadata(nodeId)
+  const { snapshot: githubSessions } = useGithubSessions()
+  const githubIssue = githubSessions ? describeGithubChoice(data.githubSessionChoice, githubSessions).issue : null
   const value = (text: string | undefined, fallback = 'não informado') => text?.trim() || fallback
   const hasPersistedAssociation = Object.prototype.hasOwnProperty.call(data, 'agentSession')
   const agentSession = hasPersistedAssociation ? data.agentSession : metadata?.agentSession
@@ -136,6 +143,34 @@ export function TerminalDetailsPanel({
             className="w-full rounded-sm border border-white/5 bg-black/20 px-2 py-1.5 text-xs text-zinc-200"
           />
         </div>
+        {githubSessions && (
+          <div className="space-y-1">
+            <label htmlFor={`${nodeId}-github`} className="text-[10px] uppercase tracking-wide text-zinc-500">
+              Conta do GitHub
+            </label>
+            <select
+              id={`${nodeId}-github`}
+              aria-describedby={`${nodeId}-github-dica`}
+              value={normalizeGithubChoice(data.githubSessionChoice)}
+              onChange={(event) => onGithubSessionChange(event.target.value)}
+              className="w-full rounded-sm border border-white/5 bg-black/20 px-2 py-1.5 text-xs text-zinc-200"
+            >
+              {buildGithubChoiceOptions(githubSessions, data.githubSessionChoice).map((option) => (
+                <option key={option.value} value={option.value} disabled={option.disabled}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <p id={`${nodeId}-github-dica`} className="text-[11px] text-zinc-500">
+              Vale na próxima vez que o terminal abrir.
+            </p>
+            {githubIssue && (
+              <p role="alert" className="text-[11px] leading-snug text-theme-error">
+                {githubIssue}
+              </p>
+            )}
+          </div>
+        )}
         <Detail
           label="Sessão do agente"
           value={

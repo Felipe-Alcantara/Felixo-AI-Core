@@ -201,3 +201,28 @@ test('commitAllChanges e pushCurrentBranch fecham o ciclo do commit automático'
   assert.equal(pushed.ok, true)
   assert.equal((await analyzeRepo(local)).state, REPO_STATES.UP_TO_DATE)
 })
+
+test('nonInteractiveEnv parte do ambiente do provedor (conta global)', () => {
+  const { nonInteractiveEnv, setGitEnvProvider } = require('./repo-analyzer.cjs')
+  try {
+    setGitEnvProvider(() => ({ ok: true, env: { GH_TOKEN: 'abc' } }))
+    const env = nonInteractiveEnv()
+    assert.equal(env.GH_TOKEN, 'abc')
+    assert.equal(env.GIT_TERMINAL_PROMPT, '0')
+  } finally {
+    setGitEnvProvider(null)
+  }
+  assert.equal(nonInteractiveEnv().GH_TOKEN, process.env.GH_TOKEN)
+})
+
+test('conta global deslogada: o analisador falha com a mensagem, sem rodar git', async () => {
+  const { analyzeRepo, setGitEnvProvider } = require('./repo-analyzer.cjs')
+  try {
+    setGitEnvProvider(() => ({ ok: false, message: 'Entre na conta do GitHub.' }))
+    const status = await analyzeRepo(process.cwd())
+    assert.notEqual(status.state, 'clean')
+    assert.match(JSON.stringify(status), /Entre na conta do GitHub/)
+  } finally {
+    setGitEnvProvider(null)
+  }
+})

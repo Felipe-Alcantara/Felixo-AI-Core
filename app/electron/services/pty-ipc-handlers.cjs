@@ -307,6 +307,8 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
       mcpIds: Array.isArray(params.mcpIds) ? params.mcpIds.filter((id) => typeof id === 'string') : undefined,
       // Id (nao segredo) da conexao Notion do app; o token sai do cofre no main.
       notionConnectionId: typeof params.notionConnectionId === 'string' ? params.notionConnectionId : undefined,
+      // Só o id/'default'/'system' atravessa; o ambiente do GitHub sai no main.
+      githubSessionChoice: typeof params.githubSessionChoice === 'string' ? params.githubSessionChoice : undefined,
       // Conta escolhida no configurador do agente; ausente = login do
       // sistema, que é o comportamento de antes desta feature.
       accountId: typeof params.accountId === 'string' ? params.accountId : undefined,

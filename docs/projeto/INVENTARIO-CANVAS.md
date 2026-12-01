@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 129 (10 blocos, 17 ferramentas, 102 outras superfícies)
-- **Controles:** 507, dos quais 101 com teste específico
+- **Elementos:** 130 (10 blocos, 17 ferramentas, 103 outras superfícies)
+- **Controles:** 523, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -1162,6 +1162,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Esforço de raciocínio"` (select) | clique | Grava o nível de esforço passado à CLI; o menu tem busca. (desabilitado: some quando o modelo não tem níveis) | Sem falha própria. | — |
 | `aria-label="Projeto"` (select) | clique | Escolhe o projeto (cwd do terminal); "Adicionar pasta…" chama onAddFolder (projects:pick-folder + projects:detect-repos) e seleciona o primeiro projeto criado. | Cancelar o seletor deixa "Local (sem projeto)"; rejeição de onAddFolder sem tratamento. | — |
 | `aria-label="Conta"` (select) | clique | setAccountId (Login do sistema, Automática (cadeia), perfil local) ou "Nova conta…" abre o cadastro inline. A escolha fica lembrada por provedor (accountByProvider em felixo:last-agent-launch-preferences, migrado da conta única antiga). | Conta que não pode abrir marca o campo como inválido e mostra o motivo em role="alert". | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
+| `aria-label="Conta do GitHub"` (select) | clique | githubSessionChoice: "Padrão (conta: login)" segue a conta padrão das Configurações, uma conta logada fixa o terminal nela e "Login do sistema" não injeta nada. Vai com o terminal até o PTY (GH_CONFIG_DIR, autor do git e credential.helper só no processo). | Conta que saiu ou foi removida bloqueia "Abrir agente" com o motivo (accountSelectionIssue github-blocked); nunca cai em outra conta. | — |
 | `aria-label="Atualizar configuração do Openia"` (button) | clique | refreshOpenia: openia:list-interfaces, openia:list-models (refresh), cli-accounts:list e openia:key-status. (desabilitado: openiaLoading) | Falha vira openiaError em texto vermelho. | — |
 | `onClick={() => void config.saveOpeniaKey()}` (button) | clique | saveOpeniaKey: com conta escolhida, cli-accounts:set-secret (cifrada no perfil); no login do sistema, openia:set-key. Limpa o rascunho, marca a chave como configurada e recarrega interfaces e modelos (refresh). (desabilitado: openiaSaving ou rascunho vazio) | Recusa ou exceção: openiaError com a mensagem. | — |
 | `aria-label="Atualizar lista de modelos"` (button) | clique | Catálogo de modelos: agent-models:refresh consulta as CLIs (uma rodada por vez) e junta o resultado ao cache por agente; a linha sob o seletor diz se a lista é da CLI, do cache ou a fixa, e por quê. (desabilitado: refreshing) | Falha da rodada: refreshError aparece sob o seletor; falha de um agente mantém a lista dele no cache. | — |
@@ -2686,6 +2687,41 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `<Plus size={11} aria-hidden="true" /> Segredo` (button) | clique | Acrescenta uma linha de segredo: o nome da variável ou do cabeçalho e o valor mascarado, que só vai ao processo principal. | nomes repetidos ou fora do formato são recusados ao salvar; chaveiro indisponível aparece em role="alert" e nada é gravado. | — |
 | `Salvar MCP` (button) | clique | Valida o formulário e chama mcp:save; fecha quando o registro aceita. | role="alert" com a mensagem e o formulário continua aberto. | — |
 | `onClick={onCancel}` (button) | clique | Fecha o formulário sem gravar. | sem falha própria | — |
+
+### Contas do GitHub (Configurações)
+
+- **ID:** `settings-contas-do-github` · **Dono:** `src/features/canvas/components/tools/GithubSessionsSection.tsx`
+- **Persistência:** processo principal: userData/config/cli-accounts.json (contas github, sem token), cli-profiles/github/<id>/hosts.yml (token, escrito pelo gh) e settings github.globalSessionId
+- **IPC:** `github-sessions:list`, `github-sessions:login`, `github-sessions:login-code`, `github-sessions:cancel-login`, `github-sessions:set-global`, `github-sessions:update-commit-identity`, `github-sessions:logout`, `github-sessions:install-gh`
+- **Depende de:** `github-sessions`, `github-login`, `GithubSession`
+- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria
+- **Testes:** `src/features/canvas/components/tools/GithubSessionsSection.test.tsx`, `electron/services/github-login.test.cjs`, `electron/services/github-sessions-ipc-handlers.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Lista as contas do GitHub conectadas ao mesmo tempo (avatar, login, nome), com o selo "Conta padrão" na padrão; cada conta é uma pasta do gh (GH_CONFIG_DIR) e o token nunca aparece. |
+| loading | "Carregando contas…" até o primeiro github-sessions:list. |
+| empty | Uma frase e o botão "Entrar no GitHub.com", como no GitHub Desktop; sem gh, "Instalar GitHub CLI" e o comando winget. |
+| error | role="alert" com a recusa do processo principal (conta já conectada, login cancelado ou expirado, gh ausente). |
+| pending | Diálogo "Entrar no GitHub" com o código de uso único (aria-live), "Aguardando autorização no navegador…", "Instalando…" e "Salvando…". |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Instalar GitHub CLI` (button) | clique | github-sessions:install-gh roda o winget (Windows) e redetecta o gh. | role="alert" com a mensagem e o comando para instalar à mão. | — |
+| `Entrar de novo` (button) | clique | Refaz o login de uma conta que saiu. | role="alert" com a mensagem do processo principal. | — |
+| `tem ? 'Adicionar outra conta' : 'Entrar no GitHub.com'` (button) | clique | github-sessions:login roda gh auth login --web em segundo plano (--insecure-storage, GIT_CONFIG_GLOBAL descartável) e abre o diálogo do código. | role="alert"; a conta pela metade é removida. | — |
+| `aria-label={`Usar ${nome} como padrão`}` (button) | clique | github-sessions:set-global: a conta vira a padrão dos agentes novos, do painel de Git e do Fetch All. | role="alert" citando a conta. | — |
+| `aria-label={`Mais ações de ${nome}`}` (button) | clique | Abre o menu ⋯ (setas, Esc e clique fora fecham). | sem falha própria | — |
+| `Nome e e-mail dos commits` (button) | clique | Abre o formulário do autor dos commits dessa conta. | sem falha própria | — |
+| `Não usar nenhuma conta por padrão` (button) | clique | github-sessions:set-global(null): a padrão volta ao Login do sistema. | role="alert" com a mensagem. | — |
+| `Sair desta conta` (button) | clique | github-sessions:logout; com terminais vivos na conta, pede confirmação no cartão. | role="alert" com a mensagem. | — |
+| `Sair da conta` (button) | clique | Confirma a saída: gh auth logout na pasta da conta e apaga a pasta. | role="alert" com a mensagem. | — |
+| `Manter` (button) | clique | Cancela a saída (foco inicial, o padrão seguro). | sem falha própria | — |
+| `Salvar` (button) | clique | github-sessions:update-commit-identity grava nome e e-mail do autor. | role="alert" (e-mail inválido, quebra de linha). | — |
+| `onClick={onCancel} className={BOTAO}>Cancelar` (button) | clique | Fecha o formulário sem gravar. | sem falha própria | — |
+| `Copiar código` (button) | clique | Copia o código de uso único; volta ao rótulo depois de 2,5 s. | sem falha própria | — |
+| `Abrir o GitHub` (button) | clique | Abre github.com/login/device pela política de links externos do main. | sem falha própria | — |
+| `ref={cancelRef}` (button) | clique | github-sessions:cancel-login mata o gh e remove a conta pela metade. | sem falha própria | — |
 
 ### MCPs já instalados nas CLIs (Configurações)
 

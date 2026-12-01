@@ -999,3 +999,44 @@ test('remover a conta do Claude por chave esquece a chave dela', () => {
     env.cleanup()
   }
 })
+
+test('update grava só dados inertes da sessão do GitHub e devolve a conta pública', () => {
+  const env = createEnvironment()
+  try {
+    const conta = env.store.create({ providerId: 'github', label: 'GitHub (entrando…)' })
+    assert.equal(env.store.buildEnv(conta.id).GH_CONFIG_DIR, path.join(env.userData, 'cli-profiles', 'github', conta.id))
+
+    const publica = env.store.update(conta.id, {
+      label: 'felipe',
+      githubLogin: 'felipe',
+      githubId: 42,
+      githubName: 'Felipe',
+      avatarUrl: 'https://avatars.githubusercontent.com/u/42',
+      commitName: 'Felipe',
+      commitEmail: '42+felipe@users.noreply.github.com',
+    })
+
+    assert.equal(publica.id, conta.id)
+    assert.equal(publica.githubLogin, 'felipe')
+    assert.equal(env.store.list('github')[0].commitEmail, '42+felipe@users.noreply.github.com')
+  } finally {
+    env.cleanup()
+  }
+})
+
+test('update recusa provedor que não é github e campo fora da lista', () => {
+  const env = createEnvironment()
+  try {
+    const codex = env.store.create({ providerId: 'codex', label: 'pessoal' })
+    const github = env.store.create({ providerId: 'github', label: 'gh' })
+
+    assert.throws(() => env.store.update(codex.id, { label: 'novo' }), /GitHub/)
+    assert.throws(() => env.store.update(github.id, { providerId: 'codex' }), /não pode ser alterado/)
+    assert.throws(() => env.store.update(github.id, { id: 'outro' }), /não pode ser alterado/)
+    assert.throws(() => env.store.update(github.id, { token: 'ghp_x' }), /não pode ser alterado/)
+    assert.throws(() => env.store.update('nao-existe', { label: 'x' }), /não existe/)
+    assert.equal(env.store.list('github')[0].providerId, 'github')
+  } finally {
+    env.cleanup()
+  }
+})

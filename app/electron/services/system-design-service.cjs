@@ -48,6 +48,8 @@ async function syncSystemDesignRepository({
   executeGit = execFileAsync,
   // Só um clique da pessoa deixa o Git pedir login (ver core/git-failure.cjs).
   interactive = false,
+  // Ambiente com a conta global do GitHub (repositório privado de guia).
+  baseEnv,
 }) {
   if (!cacheDir || typeof cacheDir !== 'string') {
     throw new Error('cacheDir e obrigatorio para sync do System Design.')
@@ -60,7 +62,7 @@ async function syncSystemDesignRepository({
   // privados usam o credential helper/keychain do sistema, não userinfo na URL.
   repoUrl = sanitizeGitRemoteUrl(repoUrl)
   const run = (cwd, args, context) =>
-    runGit(cwd, args, context, executeGit, { interactive })
+    runGit(cwd, args, context, executeGit, { interactive, baseEnv })
 
   await fsp.mkdir(cacheDir, { recursive: true })
   const repoPath = path.join(cacheDir, 'repo')
@@ -246,13 +248,13 @@ function createCloneArgs({ repoUrl, branch }) {
   return ['clone', '--depth', '1', '--branch', branch, '--', repoUrl, 'repo']
 }
 
-async function runGit(cwd, args, context = {}, executeGit = execFileAsync, { interactive = false } = {}) {
+async function runGit(cwd, args, context = {}, executeGit = execFileAsync, { interactive = false, baseEnv } = {}) {
   try {
     const { stdout } = await executeGit('git', args, {
       cwd,
       timeout: gitTimeoutMs(interactive),
       maxBuffer: MAX_BUFFER,
-      env: gitEnvironment({ interactive }),
+      env: gitEnvironment({ interactive, ...(baseEnv ? { baseEnv } : {}) }),
     })
     return stdout
   } catch (error) {

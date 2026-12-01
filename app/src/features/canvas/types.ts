@@ -213,6 +213,8 @@ export type TerminalNodeData = {
   responsible?: string
   /** Conexão Notion do app (só o id) cujo token o main entrega em NOTION_TOKEN neste terminal. */
   notionConnectionId?: string
+  /** Sessão do GitHub do agente: 'default' (a global), 'system' ou o id da sessão; vale no próximo spawn. */
+  githubSessionChoice?: string
   /** Ids dos MCPs do registro entregues a este terminal; comando e segredo ficam no main. */
   mcpIds?: string[]
   /** Provedor da CLI que criou este terminal; usado para validar a conta no PTY. */
@@ -592,6 +594,27 @@ export type CanvasAgentScriptRequest = {
   mundo: 'pagina' | 'isolado'
   codigo: string
   estado: 'pendente' | 'aceito' | 'recusado'
+  pedidoEm: string
+  origem: string
+}
+
+/**
+ * Comando `git`/`gh` que um agente pede para rodar com OUTRA sessão do GitHub
+ * (`felixo github pedir`), à espera da pessoa. O resultado nunca passa pela tela.
+ */
+export type CanvasGithubRequest = {
+  id: string
+  /** O que o agente escreveu em `--conta` (login ou id da sessão). */
+  conta: string
+  /** O login da sessão pedida, quando ela existe. */
+  contaLogin: string | null
+  executavel: 'git' | 'gh'
+  args: string[]
+  cwd: string
+  motivo: string
+  /** Terminal do agente; sem ele não há "Liberar o agente". */
+  terminalId: string | null
+  estado: 'pendente'
   pedidoEm: string
   origem: string
 }

@@ -63,6 +63,14 @@ describe('buildOrchestratedAgentOptions', () => {
     expect(none.accountId).toBeUndefined()
   })
 
+  it('os sub-agentes herdam a sessão do GitHub do último lançamento', () => {
+    const [chosen] = buildOrchestratedAgentOptions([{ titulo: 'a' }], { ...defaults, githubSessionChoice: 'sessao-1' })
+    const [none] = buildOrchestratedAgentOptions([{ titulo: 'a' }], defaults)
+
+    expect(chosen.githubSessionChoice).toBe('sessao-1')
+    expect(none).not.toHaveProperty('githubSessionChoice')
+  })
+
   it('esforço que o modelo não aceita é descartado em vez de quebrar a linha de comando', () => {
     const [option] = buildOrchestratedAgentOptions(
       [{ titulo: 'a' }],

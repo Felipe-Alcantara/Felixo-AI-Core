@@ -344,15 +344,15 @@ export function TerminalMenu({
           <div className="flex gap-1.5">
             <button
               type="button"
-              onClick={() => void openTerminal()}
-              disabled={
-                launching ||
-                Boolean(config.accountSelectionIssue) ||
-                (isCloud && !config.cloudReady) ||
-                Boolean(config.claudeApiIssue)
-              }
+              onClick={() => {
+                // aria-disabled (não disabled): o botão continua focável e o leitor de tela lê o motivo.
+                if (config.accountSelectionIssue) return
+                void openTerminal()
+              }}
+              disabled={launching || (isCloud && !config.cloudReady) || Boolean(config.claudeApiIssue)}
+              aria-disabled={Boolean(config.accountSelectionIssue) || undefined}
               title={config.accountSelectionIssue?.message ?? config.claudeApiIssue ?? undefined}
-              className={`felixo-btn flex-1 rounded-sm felixo-primary-action px-3 py-1.5 text-sm disabled:opacity-50${
+              className={`felixo-btn flex-1 rounded-sm felixo-primary-action px-3 py-1.5 text-sm disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50${
                 isCloud ? ' flex items-center justify-center gap-2' : ''
               }`}
             >

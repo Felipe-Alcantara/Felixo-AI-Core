@@ -9,7 +9,13 @@ import {
   type ApprovalItem,
   type ApprovalTransport,
 } from '../services/approval-queue'
-import type { CanvasAgentLaunchRequest, CanvasAgentLaunchTask, CanvasAgentQuestion, CanvasAgentScriptRequest } from '../types'
+import type {
+  CanvasAgentLaunchRequest,
+  CanvasAgentLaunchTask,
+  CanvasAgentQuestion,
+  CanvasAgentScriptRequest,
+  CanvasGithubRequest,
+} from '../types'
 
 const transport: ApprovalTransport = {
   respondDecision: (params) =>
@@ -27,6 +33,11 @@ const transport: ApprovalTransport = {
     (await window.felixo?.canvas?.decideAgentScript?.(params)) ?? {
       ok: false,
       message: 'A decisão sobre scripts não está disponível nesta janela.',
+    },
+  decideGithub: async (params) =>
+    (await window.felixo?.canvas?.decideGithubRequest?.(params)) ?? {
+      ok: false,
+      message: 'A decisão sobre contas do GitHub não está disponível nesta janela.',
     },
   decideLaunch: async (params) =>
     (await window.felixo?.canvas?.decideAgentLaunch?.(params)) ?? {
@@ -51,6 +62,7 @@ export function useApprovalQueue({
   const [questions, setQuestions] = useState<CanvasAgentQuestion[]>([])
   const [launches, setLaunches] = useState<CanvasAgentLaunchRequest[]>([])
   const [scripts, setScripts] = useState<CanvasAgentScriptRequest[]>([])
+  const [githubRequests, setGithubRequests] = useState<CanvasGithubRequest[]>([])
   const mountedRef = useRef(true)
 
   const loadQuestions = useCallback(async () => {
@@ -68,11 +80,18 @@ export function useApprovalQueue({
     if (mountedRef.current && result?.ok) setScripts(result.requests ?? [])
   }, [])
 
+  const loadGithub = useCallback(async () => {
+    const result = await window.felixo?.canvas?.listGithubRequests?.()
+    if (mountedRef.current && result?.ok) setGithubRequests(result.requests ?? [])
+  }, [])
+
   useEffect(() => {
     mountedRef.current = true
     void loadQuestions().catch(() => {})
     void loadLaunches().catch(() => {})
     void loadScripts().catch(() => {})
+    void loadGithub().catch(() => {})
+    const unsubscribeGithub = window.felixo?.canvas?.onGithubRequests?.((data) => setGithubRequests(data.requests ?? []))
     const unsubscribeScripts = window.felixo?.canvas?.onAgentScripts?.((data) => setScripts(data.requests ?? []))
     const unsubscribe = window.felixo?.canvas?.onQuestions?.((data) => setQuestions(data.requests ?? []))
     const unsubscribeLaunches = window.felixo?.canvas?.onAgentLaunches?.((data) => setLaunches(data.requests ?? []))
@@ -81,12 +100,13 @@ export function useApprovalQueue({
       unsubscribe?.()
       unsubscribeLaunches?.()
       unsubscribeScripts?.()
+      unsubscribeGithub?.()
     }
-  }, [loadQuestions, loadLaunches, loadScripts])
+  }, [loadQuestions, loadLaunches, loadScripts, loadGithub])
 
   const items = useMemo(
-    () => buildApprovalQueue({ decisions: switches.requests, questions, launches, scripts }),
-    [switches.requests, questions, launches, scripts],
+    () => buildApprovalQueue({ decisions: switches.requests, questions, launches, scripts, github: githubRequests }),
+    [switches.requests, questions, launches, scripts, githubRequests],
   )
 
   const { dismiss } = switches
@@ -99,6 +119,7 @@ export function useApprovalQueue({
       if (item.source === 'question') void loadQuestions().catch(() => {})
       else if (item.source === 'launch') void loadLaunches().catch(() => {})
       else if (item.source === 'script') void loadScripts().catch(() => {})
+      else if (item.source === 'github') void loadGithub().catch(() => {})
       else if (result.stale) dismiss(item.requestId)
       if (result.opened && onOpenAgents) {
         // O main já resolveu o pedido: se os terminais não nascerem, a pessoa precisa saber.
@@ -110,7 +131,7 @@ export function useApprovalQueue({
       }
       return result
     },
-    [dismiss, loadQuestions, loadLaunches, loadScripts, onOpenAgents],
+    [dismiss, loadQuestions, loadLaunches, loadScripts, loadGithub, onOpenAgents],
   )
 
   return { items, act }

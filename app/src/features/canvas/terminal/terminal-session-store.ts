@@ -380,6 +380,7 @@ type SessionOptions = {
   responsible?: string
   /** Conexão Notion do app: o main entrega o token dela só no ambiente deste terminal. */
   notionConnectionId?: string
+  githubSessionChoice?: string
   /** MCPs do registro para este terminal (ids). */
   mcpIds?: string[]
   /** Provedor da CLI, para impedir ambiente de outra conta no boundary do PTY. */
@@ -1216,6 +1217,7 @@ export class TerminalSessionStore {
         accountId: options.accountId,
         ...(options.responsible ? { responsible: options.responsible } : {}),
         ...(options.notionConnectionId ? { notionConnectionId: options.notionConnectionId } : {}),
+        ...(options.githubSessionChoice ? { githubSessionChoice: options.githubSessionChoice } : {}),
         ...(options.mcpIds?.length ? { mcpIds: options.mcpIds } : {}),
         providerId: options.providerId,
         ...(options.accountMode ? { accountMode: options.accountMode } : {}),

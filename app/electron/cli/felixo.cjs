@@ -168,6 +168,10 @@ async function executar(argumentos, dependencias = {}) {
   if (argumentos[0] === 'revisao') {
     return executarRevisao(argumentos.slice(1), dependencias.revisao)
   }
+  // Parser próprio: o geral quebra `--conta x` e engole o `--` que separa o comando pedido.
+  if (argumentos[0] === 'github') {
+    return executarGithub(argumentos.slice(1), dependencias)
+  }
   const {
     criarServico = () => criarServicoPadrao(),
     criarPedidos = () => criarRepositorioDePedidos({ pasta: getAppPaths().agentRequests }),
@@ -702,6 +706,90 @@ async function aguardarResolucao(pedidos, id, esperar, { maximoMs = CANVAS_ESPER
   return null
 }
 
+const USO_GITHUB_PEDIR = 'Uso: felixo github pedir --conta <login|id> --motivo "<texto>" [--json] -- <git|gh> <argumentos...>'
+
+/**
+ * `felixo github pedir`: pede ao app para rodar um git/gh com OUTRA sessão do GitHub e
+ * BLOQUEIA até a pessoa decidir. Devolve stdout/stderr e o código de saída do próprio comando.
+ *
+ * @param {string[]} argumentos - o que vem depois de `github`.
+ * @param {object} dependencias
+ * @returns {Promise<{ saida: string, erro?: string, codigo: number }>}
+ */
+async function executarGithub(argumentos, dependencias = {}) {
+  const {
+    criarPedidos = () => criarRepositorioDePedidos({ pasta: getAppPaths().agentRequests }),
+    diretorioAtual = () => process.cwd(),
+    esperar = esperarPadrao,
+    esperaMaximaMs = PERGUNTAR_ESPERA_MAXIMA_MS,
+    terminalId = process.env.FELIXO_TERMINAL_ID || null,
+  } = dependencias
+  const uso = (erro) => ({ saida: '', erro, codigo: 2 })
+
+  if (argumentos[0] !== 'pedir') return uso(USO_GITHUB_PEDIR)
+  const separador = argumentos.indexOf('--')
+  if (separador === -1 || separador === argumentos.length - 1) {
+    return uso(`Informe o comando depois de "--".\n${USO_GITHUB_PEDIR}`)
+  }
+  const [executavel, ...args] = argumentos.slice(separador + 1)
+
+  let conta = ''
+  let motivo = ''
+  let json = false
+  const opcoes = argumentos.slice(1, separador)
+  for (let i = 0; i < opcoes.length; i += 1) {
+    const [chave, ...resto] = opcoes[i].split('=')
+    if (chave === '--json') json = true
+    else if (chave === '--conta' || chave === '--motivo') {
+      const valor = resto.length ? resto.join('=') : opcoes[++i]
+      if (typeof valor !== 'string') return uso(`Falta o valor de ${chave}.\n${USO_GITHUB_PEDIR}`)
+      if (chave === '--conta') conta = valor
+      else motivo = valor
+    } else return uso(`Opção desconhecida: ${opcoes[i]}.\n${USO_GITHUB_PEDIR}`)
+  }
+  if (!conta.trim()) return uso(`Informe a conta com --conta.\n${USO_GITHUB_PEDIR}`)
+  if (!motivo.trim()) return uso(`Informe o motivo com --motivo: a pessoa lê isto antes de aprovar.\n${USO_GITHUB_PEDIR}`)
+
+  const pedidos = criarPedidos()
+  let pedido
+  try {
+    pedido = pedidos.registrar('github-comando', { conta, motivo, executavel, args, cwd: diretorioAtual(), terminalId, origem: diretorioAtual() })
+  } catch (error) {
+    return uso(error instanceof Error ? error.message : 'Não foi possível registrar o pedido.')
+  }
+
+  const resolvido = await aguardarResolucao(pedidos, pedido.id, esperar, {
+    maximoMs: esperaMaximaMs,
+    intervaloMs: PERGUNTAR_ESPERA_INTERVALO_MS,
+  })
+  if (!resolvido) {
+    return {
+      saida: [
+        `Pedido registrado (${pedido.id}), mas ninguém respondeu a tempo.`,
+        `Para conferir depois: felixo canvas ver-pedido ${pedido.id}`,
+      ].join('\n'),
+      codigo: 1,
+    }
+  }
+
+  const resultado = resolvido.resultado ?? {}
+  if (resolvido.estado !== 'aceito') {
+    const pessoa = resultado.recusadoPor === 'pessoa'
+    const texto = pessoa
+      ? 'A pessoa recusou este pedido — não repita sem a pessoa pedir.'
+      : `O app recusou o pedido: ${resultado.message ?? 'motivo não informado'}.`
+    return { saida: json ? JSON.stringify({ ok: false, pedido: resolvido.id, estado: resolvido.estado, message: texto }, null, 2) : texto, codigo: 3 }
+  }
+
+  const codigo = Number.isInteger(resultado.exitCode) ? resultado.exitCode : 1
+  if (json) return { saida: JSON.stringify(resultado, null, 2), codigo }
+  return {
+    saida: resultado.stdout ?? '',
+    erro: [resultado.stderr, resultado.message].filter(Boolean).join('\n') || undefined,
+    codigo,
+  }
+}
+
 /**
  * @param {{ id: string }} pedido
  * @param {string} comandoStatus
@@ -811,6 +899,26 @@ function descreverPedido(pedido, agora = Date.now()) {
     return [`Pedido ${pedido.id}`, '  ação: pagina-script', `  operação: ${pedido.operacao}${pedido.nome ? ` "${pedido.nome}"` : ''}`, `  estado: ${pedido.estado} (${desfecho})`].join('\n')
   }
   if (pedido.acao === 'abrir-agentes') return descreverPedidoDeAgentes(pedido, agora)
+  if (pedido.acao === 'github-comando') {
+    const resultado = pedido.resultado ?? {}
+    const vencido = pedido.estado === 'pendente' && !pedidoAindaVale(pedido, agora)
+    const desfecho = vencido
+      ? `expirou: ninguém respondeu em ${VALIDADE_TEXTO}`
+      : pedido.estado === 'pendente'
+        ? 'esperando a pessoa decidir no painel de aprovações'
+        : pedido.estado === 'aceito'
+          ? `rodou com a conta pedida (código de saída ${resultado.exitCode ?? 'desconhecido'})`
+          : resultado.recusadoPor === 'pessoa'
+            ? 'recusado pela pessoa — não repita sem ela pedir'
+            : `recusado pelo app: ${resultado.message ?? 'motivo não informado'}`
+    return [
+      `Pedido ${pedido.id}`,
+      '  ação: github-comando',
+      `  conta: ${pedido.conta}`,
+      `  comando: ${pedido.executavel} ${(pedido.args ?? []).join(' ')}`,
+      `  estado: ${pedido.estado} (${desfecho})`,
+    ].join('\n')
+  }
   const pagina = pedido.acao === 'abrir-pagina'
   const estados = pagina
     ? {

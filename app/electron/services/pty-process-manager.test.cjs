@@ -2481,3 +2481,51 @@ test('a captura de consumo recebe o provedor pelo comando quando o terminal do l
     manager.killAll({ force: true })
   }
 })
+
+test('todo spawn recebe FELIXO_TERMINAL_ID com o id da sessão', () => {
+  const { calls, spawnPty } = createFakePty()
+  new PtyProcessManager({ spawnPty, platform: fakePosixPlatform }).spawn('terminal-42', {})
+  assert.equal(calls[0].options.env.FELIXO_TERMINAL_ID, 'terminal-42')
+})
+
+test('a sessão do GitHub escolhida entra só no ambiente do terminal, nunca nos argumentos', () => {
+  const { spawnPty, calls } = createFakePty()
+  const pedidos = []
+  const manager = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    buildGithubEnv: (escolha, env) => {
+      pedidos.push([escolha, typeof env])
+      return escolha === 'sessao-1'
+        ? { ok: true, patch: { GH_CONFIG_DIR: '/perfis/github/sessao-1' } }
+        : { ok: true, patch: null }
+    },
+  })
+
+  try {
+    manager.spawn('canvas:com', { command: 'codex', cwd: process.cwd(), githubSessionChoice: 'sessao-1' })
+    manager.spawn('canvas:sem', { command: 'codex', cwd: process.cwd() })
+
+    assert.equal(calls[0].options.env.GH_CONFIG_DIR, '/perfis/github/sessao-1')
+    assert.equal('GH_CONFIG_DIR' in calls[1].options.env, false)
+    assert.ok(!JSON.stringify(calls[0].args).includes('sessao-1'))
+    assert.deepEqual(pedidos, [['sessao-1', 'object'], [undefined, 'object']])
+  } finally {
+    manager.dispose?.()
+  }
+})
+
+test('sessão do GitHub recusada (ok:false) recusa o spawn com a mensagem', () => {
+  const { spawnPty, calls } = createFakePty()
+  const manager = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    buildGithubEnv: () => ({ ok: false, message: 'A sessão do GitHub saiu.' }),
+  })
+
+  assert.throws(
+    () => manager.spawn('canvas:x', { command: 'codex', cwd: process.cwd(), githubSessionChoice: 'sessao-1' }),
+    /A sessão do GitHub saiu\./,
+  )
+  assert.equal(calls.length, 0)
+})

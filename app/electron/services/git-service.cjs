@@ -68,10 +68,10 @@ async function unstageAllChanges(projectPath) {
   return getGitProjectSummary(cwd)
 }
 
-async function commitStagedChanges(projectPath, message) {
+async function commitStagedChanges(projectPath, message, options = {}) {
   const cwd = normalizeGitProjectPath(projectPath)
   const commitMessage = normalizeCommitMessage(message)
-  const output = await runGit(cwd, ['commit', '-m', commitMessage])
+  const output = await runGit(cwd, ['commit', '-m', commitMessage], { env: options.env })
   const summary = await getGitProjectSummary(cwd)
 
   return {
@@ -90,7 +90,7 @@ async function runGit(cwd, args, options = {}) {
       maxBuffer: options.maxBuffer ?? GIT_COMMAND_MAX_BUFFER,
       // Nunca deixar o git parar num prompt de senha: sem terminal, ele
       // ficaria pendurado ate o timeout e a interface veria so "demorou".
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...(options.env ?? {}) },
+      env: { ...(options.env ?? process.env), GIT_TERMINAL_PROMPT: '0' }, // env completo: a sessão já tirou GH_TOKEN, não reponha
     })
 
     return stdout
@@ -551,20 +551,21 @@ async function switchBranch(projectPath, branchName) {
  * `origin` — e o que a pessoa faria a mao, e evita a mensagem criptica do
  * git sobre "no upstream branch".
  */
-async function pushCurrentBranch(projectPath) {
+async function pushCurrentBranch(projectPath, options = {}) {
   const cwd = normalizeGitProjectPath(projectPath)
   const summary = await getGitProjectSummary(cwd)
   const args = summary.upstream
     ? ['push']
     : ['push', '--set-upstream', 'origin', assertSafeBranchName(summary.branch ?? '')]
-  const output = await runGitWithStderr(cwd, args, { timeout: NETWORK_TIMEOUT_MS })
+  const output = await runGitWithStderr(cwd, args, { timeout: NETWORK_TIMEOUT_MS, env: options.env })
   return { output, summary: await getGitProjectSummary(cwd) }
 }
 
-async function pullCurrentBranch(projectPath) {
+async function pullCurrentBranch(projectPath, options = {}) {
   const cwd = normalizeGitProjectPath(projectPath)
   const output = await runGitWithStderr(cwd, ['pull', '--ff-only'], {
     timeout: NETWORK_TIMEOUT_MS,
+    env: options.env,
   })
   return { output, summary: await getGitProjectSummary(cwd) }
 }
@@ -581,7 +582,7 @@ async function runGitWithStderr(cwd, args, options = {}) {
       cwd,
       timeout: options.timeout ?? GIT_COMMAND_TIMEOUT_MS,
       maxBuffer: GIT_COMMAND_MAX_BUFFER,
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+      env: { ...(options.env ?? process.env), GIT_TERMINAL_PROMPT: '0' }, // env completo: a sessão já tirou GH_TOKEN, não reponha
     })
     return `${stdout}${stderr}`.trim()
   } catch (error) {

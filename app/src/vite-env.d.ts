@@ -38,6 +38,7 @@ import type {
   CanvasAgentQuestion,
   CanvasAgentLaunchRequest,
   CanvasAgentScriptRequest,
+  CanvasGithubRequest,
   CanvasAgentLaunchTask,
   CanvasImageArtifact,
   CanvasNodeData,
@@ -606,6 +607,8 @@ declare global {
           accountId?: string
           /** Id da conexão Notion do app: o main põe o token dela em NOTION_TOKEN só neste terminal. */
           notionConnectionId?: string
+          /** Sessão do GitHub: 'default' (global), 'system' ou id; o main monta o ambiente. */
+          githubSessionChoice?: string
           /** MCPs do registro para este terminal; o main resolve comando e segredo. */
           mcpIds?: string[]
           /** Provider of the CLI; validated against the account in the main process. */
@@ -990,6 +993,12 @@ declare global {
         listAgentScripts: () => Promise<CliInvokeResult & { requests?: CanvasAgentScriptRequest[] }>
         decideAgentScript: (params: { id: string; aceitar: boolean }) => Promise<CliInvokeResult & { resolved?: CanvasAgentScriptRequest | null }>
         onAgentScripts: (callback: (data: { requests: CanvasAgentScriptRequest[] }) => void) => () => void
+        listGithubRequests: () => Promise<CliInvokeResult & { requests?: CanvasGithubRequest[] }>
+        decideGithubRequest: (params: {
+          id: string
+          decisao: 'aprovar' | 'liberar' | 'recusar'
+        }) => Promise<CliInvokeResult & { resolved?: unknown }>
+        onGithubRequests: (callback: (data: { requests: CanvasGithubRequest[] }) => void) => () => void
         planAgentLaunch: (params: {
           count: number
         }) => Promise<CliInvokeResult & { abrir?: number }>
@@ -1180,6 +1189,43 @@ declare global {
         setOnTop: (id: string, onTop: boolean) => Promise<boolean>
         focus: (id: string) => Promise<boolean>
         showMain: () => Promise<boolean>
+      }
+      /** Sessões do GitHub por conta; o token nunca chega ao renderer. */
+      githubSessions?: {
+        list: () => Promise<
+          | {
+              ok: true
+              sessions: import('./features/shared/types/github-sessions').GithubSession[]
+              globalSessionId: string | null
+              gh: { installed: boolean }
+            }
+          | { ok: false; message: string }
+        >
+        login: () => Promise<
+          | { ok: true; session: import('./features/shared/types/github-sessions').GithubSession }
+          | { ok: false; message: string; cancelled?: boolean }
+        >
+        onLoginCode: (callback: (payload: { code: string; url: string }) => void) => () => void
+        cancelLogin: () => Promise<{ ok: true }>
+        setGlobal: (id: string | null) => Promise<{ ok: boolean; message?: string }>
+        updateCommitIdentity: (
+          id: string,
+          identity: { commitName: string; commitEmail: string },
+        ) => Promise<{
+          ok: boolean
+          session?: import('./features/shared/types/github-sessions').GithubSession
+          message?: string
+        }>
+        logout: (
+          id: string,
+          options: { confirmed?: boolean; acknowledgedSessionIds?: string[] },
+        ) => Promise<{
+          ok: boolean
+          requiresConfirmation?: boolean
+          sessions?: { sessionId: string; cwd: string | null }[]
+          message?: string
+        }>
+        installGh: () => Promise<{ ok: boolean; message: string }>
       }
       /** Ferramentas que os presets podem exigir. */
       agentTools?: {

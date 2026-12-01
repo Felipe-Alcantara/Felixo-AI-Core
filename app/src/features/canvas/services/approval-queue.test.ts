@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApprovalPanelView } from '../components/ApprovalPanel'
 import { applyProviderSwitchEvent } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest } from '../../chat/types'
-import type { CanvasAgentLaunchRequest, CanvasAgentQuestion, CanvasAgentScriptRequest } from '../types'
+import type { CanvasAgentLaunchRequest, CanvasAgentQuestion, CanvasAgentScriptRequest, CanvasGithubRequest } from '../types'
 import { buildApprovalQueue, runApprovalAction, type ApprovalTransport } from './approval-queue'
 
 function decision(overrides: Partial<ProviderSwitchRequest>): ProviderSwitchRequest {
@@ -47,6 +47,7 @@ const transport = (): ApprovalTransport => ({
   answerQuestion: vi.fn().mockResolvedValue({ ok: true }),
   decideLaunch: vi.fn().mockResolvedValue({ ok: true, abrir: [] }),
   decideScript: vi.fn().mockResolvedValue({ ok: true }),
+  decideGithub: vi.fn().mockResolvedValue({ ok: true }),
 })
 
 function script(overrides: Partial<CanvasAgentScriptRequest> = {}): CanvasAgentScriptRequest {
@@ -232,6 +233,54 @@ describe('fila de aprovações pendentes', () => {
 
     expect(pedido.details).toContain('Código (40 linha(s)):')
     expect(pedido.details.at(-1)).toBe('… mais 16 linha(s)')
+  })
+
+  const githubRequest = (overrides: Partial<CanvasGithubRequest> = {}): CanvasGithubRequest => ({
+    id: 'g1',
+    conta: 'felipe-trabalho',
+    contaLogin: 'felipe-trabalho',
+    executavel: 'git',
+    args: ['push', '--force', 'origin', 'main'],
+    cwd: 'P:/cliente',
+    motivo: 'push no repo do cliente',
+    terminalId: 'term-1',
+    estado: 'pendente',
+    pedidoEm: '2026-12-01T12:00:00.000Z',
+    origem: 'P:/cliente',
+    ...overrides,
+  })
+
+  it('pedido de ação com outra conta mostra conta, comando exato, pasta e motivo, com três ações', () => {
+    const [pedido] = buildApprovalQueue({ github: [githubRequest()] })
+
+    expect(pedido.key).toBe('github:g1')
+    expect(pedido.title).toContain('felipe-trabalho')
+    expect(pedido.code).toBe('git push --force origin main')
+    expect(pedido.details).toEqual([
+      'Pasta: P:/cliente',
+      'Motivo: push no repo do cliente',
+      'Liberar vale só para esta conta e só até o terminal do agente fechar.',
+    ])
+    expect(pedido.actions.map((acao) => acao.label)).toEqual(['Aprovar esta ação', 'Liberar o agente para usar a conta', 'Recusar'])
+  })
+
+  it('sem terminal não há "Liberar"; conta inexistente é dita na tela', () => {
+    const [pedido] = buildApprovalQueue({ github: [githubRequest({ terminalId: null, contaLogin: null, conta: 'ninguem' })] })
+
+    expect(pedido.actions.map((acao) => acao.id)).toEqual(['accept', 'refuse'])
+    expect(pedido.details[0]).toContain('não existe')
+  })
+
+  it('aprovar, liberar e recusar o pedido de outra conta chamam o IPC com a decisão certa', async () => {
+    const t = transport()
+    const [pedido] = buildApprovalQueue({ github: [githubRequest()] })
+
+    expect(await runApprovalAction(pedido, 'accept', t)).toEqual({ ok: true })
+    expect(t.decideGithub).toHaveBeenLastCalledWith({ id: 'g1', decisao: 'aprovar' })
+    await runApprovalAction(pedido, 'grant', t)
+    expect(t.decideGithub).toHaveBeenLastCalledWith({ id: 'g1', decisao: 'liberar' })
+    await runApprovalAction(pedido, 'refuse', t)
+    expect(t.decideGithub).toHaveBeenLastCalledWith({ id: 'g1', decisao: 'recusar' })
   })
 
   it('aceitar ou recusar o script chama o IPC com o id e a escolha', async () => {

@@ -39,6 +39,9 @@ const ISOLATION = Object.freeze({
   // o login isolado por ela for testado.
   gemini: { kind: 'env-home', mirror: ['.gitconfig', '.npmrc'] },
   openia: { kind: 'env-secret', variable: 'OPENROUTER_API_KEY' },
+  // Sessão do GitHub (gh). Não entra em CREDENCIAIS_HERDADAS: quem tira
+  // GH_TOKEN etc. é `applyGithubSessionEnv`, e só quando o terminal tem sessão.
+  github: { kind: 'env-dir', variable: 'GH_CONFIG_DIR' },
 })
 
 /**

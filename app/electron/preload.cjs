@@ -326,6 +326,14 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.on('canvas:agent-scripts', handler)
       return () => ipcRenderer.removeListener('canvas:agent-scripts', handler)
     },
+    // Comandos git/gh que um agente pede com OUTRA conta do GitHub (`felixo github pedir`).
+    listGithubRequests: () => ipcRenderer.invoke('github:list-requests'),
+    decideGithubRequest: (params) => ipcRenderer.invoke('github:decide-request', params),
+    onGithubRequests: (callback) => {
+      const handler = (_event, data) => callback(data)
+      ipcRenderer.on('github:agent-requests', handler)
+      return () => ipcRenderer.removeListener('github:agent-requests', handler)
+    },
     onAgentLaunches: (callback) => {
       const handler = (_event, data) => callback(data)
       ipcRenderer.on('canvas:agent-launches', handler)
@@ -485,6 +493,21 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.on('mcp:codex-login-url', handler)
       return () => ipcRenderer.removeListener('mcp:codex-login-url', handler)
     },
+  },
+  // Sessões do GitHub por conta: o token fica na pasta da sessão e nunca chega aqui.
+  githubSessions: {
+    list: () => ipcRenderer.invoke('github-sessions:list'),
+    login: () => ipcRenderer.invoke('github-sessions:login'),
+    onLoginCode: (callback) => {
+      const handler = (_event, entry) => callback(entry)
+      ipcRenderer.on('github-sessions:login-code', handler)
+      return () => ipcRenderer.removeListener('github-sessions:login-code', handler)
+    },
+    cancelLogin: () => ipcRenderer.invoke('github-sessions:cancel-login'),
+    setGlobal: (id) => ipcRenderer.invoke('github-sessions:set-global', id),
+    updateCommitIdentity: (id, identity) => ipcRenderer.invoke('github-sessions:update-commit-identity', id, identity),
+    logout: (id, options) => ipcRenderer.invoke('github-sessions:logout', id, options),
+    installGh: () => ipcRenderer.invoke('github-sessions:install-gh'),
   },
   // Catálogo curado: preparar (arquivos), testar, concluir (cofre e registro); descartar cancela.
   mcpCatalog: {

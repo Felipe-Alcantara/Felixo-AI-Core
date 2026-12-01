@@ -21,6 +21,18 @@ describe('buildTerminalNodeData', () => {
     expect(data).not.toHaveProperty('handoffText')
   })
 
+  it('copia a escolha da sessão do GitHub para o bloco e a nomeia na identidade', () => {
+    const data = buildTerminalNodeData(
+      { label: 'Revisor', command: 'claude', githubSessionChoice: 'sessao-1', githubSessionLogin: 'felipe-trabalho' },
+      ligado,
+    )
+
+    expect(data.githubSessionChoice).toBe('sessao-1')
+    expect(data.initialText).toContain('Sua sessão do GitHub neste terminal é `felipe-trabalho`')
+    expect(data.initialText).toContain('felixo github pedir')
+    expect(buildTerminalNodeData({ label: 'Shell' }, ligado)).not.toHaveProperty('githubSessionChoice')
+  })
+
   it('com o lembrete desligado e sem preset nem arquivo de planejamento, o agente sobe sem texto', () => {
     const data = buildTerminalNodeData({ label: 'Revisor', command: 'claude' }, desligado)
 

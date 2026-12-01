@@ -81,6 +81,16 @@ describe('agent launch preferences', () => {
     })
   })
 
+  it('lembra a sessão do GitHub escolhida; sem ela, nada é gravado', () => {
+    const storage = createStorage()
+    const base = readAgentLaunchPreferences(storage)
+    saveAgentLaunchPreferences({ ...base, githubSessionChoice: 'sessao-1' }, storage)
+    expect(readAgentLaunchPreferences(storage).githubSessionChoice).toBe('sessao-1')
+
+    saveAgentLaunchPreferences(base, storage)
+    expect(readAgentLaunchPreferences(storage)).not.toHaveProperty('githubSessionChoice')
+  })
+
   it('guarda o nome da conta salva junto do id, e só quando existe', () => {
     const storage = createStorage()
     const base = {

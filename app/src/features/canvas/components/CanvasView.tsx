@@ -1260,6 +1260,9 @@ function CanvasInner({
         keepShellOpen: data.keepShellOpen,
         accountId: data.accountId,
         responsible: data.responsible,
+        notionConnectionId: data.notionConnectionId,
+        mcpIds: data.mcpIds,
+        githubSessionChoice: data.githubSessionChoice,
         providerId: data.providerId,
         // Reiniciar é spawn comum na mesma conta: nunca leva ticket da cadeia.
         accountMode: data.accountMode,
@@ -2877,6 +2880,7 @@ function CanvasInner({
             onClearAgentSession={() => forgetAgentSession(detailsNode.id)}
             onAccountModeChange={(accountMode) => updateNodeData(detailsNode.id, { accountMode })}
             onResponsibleChange={(text) => updateNodeData(detailsNode.id, { responsible: text.trim() ? text : undefined })}
+            onGithubSessionChange={(choice) => updateNodeData(detailsNode.id, { githubSessionChoice: choice === 'default' ? undefined : choice })}
             onFocusNode={focusNode}
           />
         ) : null

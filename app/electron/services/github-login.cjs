@@ -1,0 +1,203 @@
+'use strict'
+
+/**
+ * Login do GitHub em segundo plano: `gh auth login --web` roda sem terminal, o código
+ * de uso único chega à interface e o navegador abre sozinho. O token fica só na pasta
+ * da sessão (`--insecure-storage`, `GH_CONFIG_DIR`); o app nunca o lê nem o repassa.
+ * Molde: `mcp/mcp-codex-login.cjs`.
+ */
+
+const path = require('node:path')
+
+const PRAZO_MS = 5 * 60_000
+const PRAZO_CONSULTA_MS = 30_000
+const PRAZO_INSTALACAO_MS = 10 * 60_000
+const HOST = 'github.com'
+const URL_PADRAO = 'https://github.com/login/device'
+const REGEX_CODIGO = /One-time code \(([A-Z0-9]{4}-[A-Z0-9]{4})\)/
+const REGEX_URL = /Open this URL to continue in your web browser:\s*(https?:\/\/\S+)/
+const VARIAVEIS_DE_TOKEN = ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']
+
+/** Ambiente do `gh` da sessão: pasta própria, gitconfig descartável e nenhum token herdado. */
+function criarAmbiente(baseEnv, profileDir) {
+  const env = {}
+  for (const [chave, valor] of Object.entries(baseEnv)) {
+    if (!VARIAVEIS_DE_TOKEN.includes(chave.toUpperCase())) env[chave] = valor
+  }
+  return {
+    ...env,
+    GH_CONFIG_DIR: profileDir,
+    GIT_CONFIG_GLOBAL: path.join(profileDir, 'gitconfig-descartavel'),
+    GH_PROMPT_DISABLED: '1',
+  }
+}
+
+function createGithubLogin({
+  cliAccounts,
+  githubSessions,
+  resolveGhPath,
+  invalidateGhPath = () => {},
+  getProfileDir,
+  openExternalUrl,
+  runCommand,
+  spawn,
+  baseEnv = process.env,
+  platform = process.platform,
+} = {}) {
+  let emCurso = null
+
+  function descartar(accountId) {
+    try {
+      cliAccounts.remove(accountId, { confirmed: true })
+    } catch {
+      // A conta pela metade some no próximo ciclo de limpeza; o erro original é o que importa.
+    }
+  }
+
+  async function entrar({ onCode = () => {} } = {}) {
+    if (emCurso) return { ok: false, message: 'Já há um login do GitHub em andamento.' }
+    const ghPath = await resolveGhPath()
+    if (!ghPath) return { ok: false, message: 'GitHub CLI (gh) não está instalado. Instale-o para entrar.' }
+
+    const controller = new AbortController()
+    emCurso = controller
+    let accountId = null
+    try {
+      accountId = cliAccounts.create({ providerId: 'github', label: 'GitHub (entrando…)' }).id
+      const profileDir = getProfileDir(accountId)
+      const env = criarAmbiente(baseEnv, profileDir)
+
+      // O `gh` imprime o código e fica esperando: ele precisa chegar à tela antes do fim.
+      // A entrada fica aberta (pipe) até o processo sair, como no login do Codex.
+      let anunciado = false
+      let texto = ''
+      const escutar = (comando, args, opcoes) => {
+        const filho = spawn(comando, args, { ...opcoes, stdio: ['pipe', 'pipe', 'pipe'] })
+        for (const saida of [filho.stdout, filho.stderr]) {
+          saida?.on('data', (trecho) => {
+            if (anunciado) return
+            texto += String(trecho)
+            const code = texto.match(REGEX_CODIGO)?.[1]
+            if (!code) return
+            anunciado = true
+            const url = texto.match(REGEX_URL)?.[1] ?? URL_PADRAO
+            onCode({ code, url })
+            openExternalUrl(url)
+          })
+        }
+        return filho
+      }
+
+      const resultado = await runCommand({
+        command: ghPath,
+        args: [
+          'auth', 'login', '--hostname', HOST, '--git-protocol', 'https', '--web',
+          '--clipboard', '--insecure-storage', '--scopes', 'workflow',
+        ],
+        env,
+        timeoutMs: PRAZO_MS,
+        signal: controller.signal,
+        spawn: escutar,
+      })
+
+      if (!resultado.ok) {
+        descartar(accountId)
+        if (resultado.cancelled) return { ok: false, cancelled: true, message: 'Login cancelado.' }
+        if (resultado.timedOut) return { ok: false, message: 'O login não terminou em 5 minutos.' }
+        const motivo = `${resultado.stderr ?? ''}\n${resultado.stdout ?? ''}`.trim().split('\n').pop() || resultado.message
+        return { ok: false, message: `O GitHub CLI não concluiu o login: ${String(motivo ?? '').slice(0, 300)}` }
+      }
+
+      const consulta = await runCommand({ command: ghPath, args: ['api', 'user'], env, timeoutMs: PRAZO_CONSULTA_MS })
+      let usuario = null
+      try {
+        usuario = consulta.ok ? JSON.parse(consulta.stdout) : null
+      } catch {
+        usuario = null
+      }
+      if (!usuario?.login || usuario.id == null) {
+        descartar(accountId)
+        return { ok: false, message: 'Não foi possível ler a conta do GitHub depois do login.' }
+      }
+
+      const githubId = String(usuario.id)
+      if (cliAccounts.list('github').some((conta) => conta.id !== accountId && String(conta.githubId) === githubId)) {
+        descartar(accountId)
+        return { ok: false, message: 'Esta conta já está conectada.' }
+      }
+
+      cliAccounts.update(accountId, {
+        label: usuario.login,
+        githubLogin: usuario.login,
+        githubId,
+        githubName: usuario.name ?? null,
+        avatarUrl: usuario.avatar_url ?? null,
+        commitName: usuario.name || usuario.login,
+        commitEmail: `${githubId}+${usuario.login}@users.noreply.github.com`,
+      })
+      if (!githubSessions.getGlobalSessionId()) githubSessions.setGlobalSessionId(accountId)
+      return { ok: true, session: githubSessions.list().find((sessao) => sessao.id === accountId) }
+    } catch (error) {
+      if (accountId) descartar(accountId)
+      return { ok: false, message: error instanceof Error ? error.message : 'Não foi possível entrar no GitHub.' }
+    } finally {
+      emCurso = null
+    }
+  }
+
+  function cancelar() {
+    emCurso?.abort()
+    return { ok: true }
+  }
+
+  async function sair(id, { confirmed = false, acknowledgedSessionIds = [] } = {}) {
+    const sessao = githubSessions.list().find((item) => item.id === id)
+    if (!sessao) return { ok: false, message: 'Esta conta do GitHub não existe mais.' }
+
+    // Confirmado: o `gh` limpa a pasta antes de ela ser apagada. Falha dele não impede a saída.
+    if (confirmed === true && sessao.login) {
+      const ghPath = await resolveGhPath()
+      if (ghPath) {
+        await runCommand({
+          command: ghPath,
+          args: ['auth', 'logout', '--hostname', HOST, '--user', sessao.login],
+          env: criarAmbiente(baseEnv, getProfileDir(id)),
+          timeoutMs: PRAZO_CONSULTA_MS,
+        }).catch(() => {})
+      }
+    }
+
+    const resultado = cliAccounts.remove(id, { confirmed: confirmed === true, acknowledgedSessionIds })
+    if (resultado.requiresConfirmation) {
+      return {
+        ok: false,
+        requiresConfirmation: true,
+        sessions: resultado.sessions,
+        message: 'Sair desta conta exige confirmação explícita.',
+      }
+    }
+    if (!resultado.removed) return { ok: false, message: 'Esta conta do GitHub não existe mais.' }
+    if (githubSessions.getGlobalSessionId() === id) githubSessions.setGlobalSessionId(null)
+    return { ok: true }
+  }
+
+  async function instalarGh() {
+    if (platform !== 'win32') return { ok: false, message: 'Instale o GitHub CLI: https://cli.github.com' }
+    const resultado = await runCommand({
+      command: 'winget',
+      args: [
+        'install', '--id', 'GitHub.cli', '-e', '--silent',
+        '--accept-source-agreements', '--accept-package-agreements',
+      ],
+      env: baseEnv,
+      timeoutMs: PRAZO_INSTALACAO_MS,
+    })
+    invalidateGhPath()
+    if (resultado.ok) return { ok: true, message: 'GitHub CLI instalado.' }
+    return { ok: false, message: 'Não foi possível instalar o GitHub CLI. Instale em https://cli.github.com' }
+  }
+
+  return { entrar, cancelar, sair, instalarGh }
+}
+
+module.exports = { createGithubLogin }

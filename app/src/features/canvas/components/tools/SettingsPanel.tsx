@@ -24,6 +24,7 @@ import { ClaudeConfigDefaultsSection } from './ClaudeConfigDefaultsSection'
 import { WebviewSitePermissionsSection } from './WebviewSitePermissionsSection'
 import { McpServersSection } from './McpServersSection'
 import { McpCatalogSection } from './McpCatalogSection'
+import { GithubSessionsSection } from './GithubSessionsSection'
 import { SystemDesignSettingsSection } from '../../../shared/system-design/SystemDesignSettingsSection'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
@@ -106,6 +107,10 @@ export function SettingsPanel({
 
       <McpCatalogSection />
       <McpServersSection />
+
+      <div className="my-3 border-t border-white/10" />
+
+      <GithubSessionsSection />
 
       <div className="my-3 border-t border-white/10" />
 

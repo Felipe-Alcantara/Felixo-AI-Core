@@ -65,6 +65,11 @@ const { registerOpeniaIpcHandlers } = require('./services/openia-service.cjs')
 const { createCliPluginsService } = require('./services/cli-plugins-service.cjs')
 const { registerCliPluginsIpcHandlers } = require('./services/cli-plugins-ipc-handlers.cjs')
 const { runBufferedCommand } = require('./services/official-cli-service.cjs')
+const { createGithubSessions } = require('./services/github-sessions.cjs')
+const { createGithubLogin } = require('./services/github-login.cjs')
+const { registerGithubSessionsIpcHandlers } = require('./services/github-sessions-ipc-handlers.cjs')
+const { AGENT_TOOLS } = require('./core/agent-tools-catalog.cjs')
+const { detectCli: detectGhCli, resolveCommandPath: resolveGhCommandPath } = require('./core/cli-detector.cjs')
 const {
   createOpeniaImageService,
   registerOpeniaImageIpcHandlers,
@@ -137,6 +142,7 @@ const {
   registerAgentWebpageInspectIpcHandlers,
 } = require('./services/agent-webpage-inspect-ipc-handlers.cjs')
 const { registerAgentWebpageActIpcHandlers } = require('./services/agent-webpage-act-ipc-handlers.cjs')
+const { registerGithubRequestIpcHandlers } = require('./services/github-request-ipc-handlers.cjs')
 const {
   registerAgentCanvasReadIpcHandlers,
 } = require('./services/agent-canvas-read-ipc-handlers.cjs')
@@ -273,6 +279,7 @@ let agentSessionLog = null
 let openiaImageService = null
 let mcpCatalog = null
 let mcpCodexLogin = null
+let githubLogin = null
 let canvasFilesHandlers = null
 let contextFilesHandlers = null
 let textFileHandlers = null
@@ -290,6 +297,7 @@ let notionHandlers = null
 let agentBrowserWatching = null
 let agentWebpageInspectWatching = null
 let agentWebpageActWatching = null
+let githubRequestWatching = null
 let agentCanvasReadWatching = null
 let agentCanvasWriteWatching = null
 let agentQuestionWatching = null
@@ -690,6 +698,22 @@ app.whenReady().then(async () => {
       accountChainRepository.forgetAccount(accountId, new Date().toISOString()),
     mergeAccountReferences,
   })
+  // Caminho do `gh` em cache: as sessões do GitHub o consultam de forma síncrona.
+  // Zera depois de `installGh` e é preenchido de novo pela próxima consulta.
+  let ghPathCache = null
+  const detectGhPath = async () => {
+    const found = await detectGhCli(AGENT_TOOLS.gh, createCliEnv())
+    ghPathCache = found.detected ? found.path : null
+    return ghPathCache
+  }
+  const githubSessions = createGithubSessions({
+    cliAccounts,
+    settings: settingsRepository,
+    // Síncrono de propósito (o spawn do PTY não espera): sem cache, procura no PATH na hora.
+    resolveGhPath: () => ghPathCache ?? resolveGhCommandPath('gh', createCliEnv()),
+    userData: appPaths.userData,
+  })
+  void detectGhPath().catch(() => {})
   // Na instância de automação com a CLI roteirizada nenhuma CLI real roda:
   // nem a detecção do catálogo, nem as consultas de uso, nem a checagem de
   // login da cadeia. O executor falso responde só ao `codex login status`.
@@ -730,7 +754,8 @@ app.whenReady().then(async () => {
     // A conta do Claude por chave de API não tem quota de assinatura para
     // ler: o `/status` dela só gastaria um processo e voltaria vazio.
     listProfiles: () =>
-      cliAccounts.list().filter((conta) => conta.authKind !== 'api-key').map((conta) => ({
+      // Sessão do GitHub não tem quota de assinatura para ler.
+      cliAccounts.list().filter((conta) => conta.authKind !== 'api-key' && conta.providerId !== 'github').map((conta) => ({
         id: conta.id,
         providerId: conta.providerId,
         label: conta.label,
@@ -1089,7 +1114,10 @@ app.whenReady().then(async () => {
   ptyHandlers = registerPtyIpcHandlers(getMainWindow, {
     sessionLog: agentSessionLog,
     validateAccount: validatePtyAccount,
-    onSessionExit: (sessionId) => accountChain.service.onSessionExit(sessionId),
+    onSessionExit: (sessionId) => {
+      accountChain.service.onSessionExit(sessionId)
+      githubRequestWatching?.onSessionExit(sessionId)
+    },
     // A troca só abre o bloco novo com o ticket confirmado, uma vez, na conta
     // confirmada; o bloco que reabre sem ticket mantém a linhagem da troca.
     chainTickets: {
@@ -1137,6 +1165,8 @@ app.whenReady().then(async () => {
       outputArchive: ptyOutputArchive,
       // O token da conexão Notion do app só entra no ambiente do terminal; `notionHandlers` nasce depois.
       buildNotionEnv: createNotionAgentEnv({ getConnectionStore: () => notionHandlers?.connectionStore }),
+      // Sessão do GitHub escolhida: GH_CONFIG_DIR, autor e helper do git só no ambiente deste terminal.
+      buildGithubEnv: (choice, env) => githubSessions.buildEnvForChoice(choice, env),
       buildMcpInjection: createMcpInjection({
         registry: mcpRegistry,
         owned: (cli, env) => mcpCliSync?.owned(cli, env) ?? new Set(),
@@ -1167,6 +1197,20 @@ app.whenReady().then(async () => {
   // Ferramentas que os presets de agente podem exigir; os MCPs vêm do mesmo registro.
   registerAgentToolsIpcHandlers({ registry: mcpRegistry, getEnv: () => createCliEnv() })
   registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin })
+  const resolveGhPathAsync = async () => ghPathCache ?? (await detectGhPath())
+  githubLogin = createGithubLogin({
+    cliAccounts,
+    githubSessions,
+    resolveGhPath: resolveGhPathAsync,
+    invalidateGhPath: () => {
+      ghPathCache = null
+    },
+    getProfileDir: (accountId) => getProfileDir(appPaths.userData, 'github', accountId),
+    openExternalUrl: (url) => (automationShell ?? shell).openExternal(url).catch(() => {}),
+    runCommand: runBufferedCommand,
+    spawn: require('cross-spawn'),
+  })
+  registerGithubSessionsIpcHandlers({ cliAccounts, githubSessions, login: githubLogin, resolveGhPath: resolveGhPathAsync })
   // Sobra de instalação interrompida na última execução.
   void mcpCatalog.limpar().catch((error) => console.warn(`[felixo] limpeza de MCPs: ${error.message}`))
   registerFileAttachmentIpcHandlers(appPaths, { getMainWindow })
@@ -1268,12 +1312,16 @@ app.whenReady().then(async () => {
   registerAgentPresetsIpcHandlers({ database: storageDatabase })
   registerSpeechIpcHandlers({ userData: appPaths.userData })
   registerAgentModelsIpcHandlers(appPaths)
+  // Painel de Git, Fetch All e System Design falam com o GitHub pela conta global.
+  const getGlobalGitEnv = () => githubSessions.buildGlobalGitEnv()
+  require('./services/fetch-all/repo-analyzer.cjs').setGitEnvProvider(getGlobalGitEnv)
   registerSystemDesignIpcHandlers(appPaths, {
+    getGitEnv: getGlobalGitEnv,
     database: storageDatabase,
     authorizeProjectDirectory: projectsHandlers.authorizeProjectDirectory,
   })
   registerChatHistoryIpcHandlers({ database: storageDatabase })
-  registerGitIpcHandlers()
+  registerGitIpcHandlers({ getGitEnv: getGlobalGitEnv })
   // Na automação que pediu, o seletor de pastas das raízes "escolhe" a pasta combinada (a mesma dos projetos).
   registerFetchAllIpcHandlers(getMainWindow, appPaths, automationProjectDialog ? { dialog: automationProjectDialog } : {})
   notionHandlers = registerNotionIpcHandlers({
@@ -1301,6 +1349,12 @@ app.whenReady().then(async () => {
   })
   agentWebpageInspectWatching = registerAgentWebpageInspectIpcHandlers({ getMainWindow, appPaths })
   agentWebpageActWatching = registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths })
+  githubRequestWatching = registerGithubRequestIpcHandlers({
+    getMainWindow,
+    appPaths,
+    githubSessions,
+    resolveGhPath: () => ghPathCache ?? resolveGhCommandPath('gh', createCliEnv()),
+  })
   agentCanvasReadWatching = registerAgentCanvasReadIpcHandlers({
     database: storageDatabase,
     appPaths,
@@ -1488,6 +1542,7 @@ app.on('before-quit', () => {
   // Nenhum instalador de MCP continua rodando depois do app.
   mcpCatalog?.encerrar()
   mcpCodexLogin?.encerrar()
+  githubLogin?.cancelar()
   approvalWindowReminder?.stop()
   // Interrompe gerações de imagem em andamento (mata o filho do Openia e a pasta temporária).
   openiaImageService?.shutdown()
@@ -1519,6 +1574,15 @@ app.on('before-quit', () => {
       // Best effort during app shutdown.
     }
     agentWebpageActWatching = null
+  }
+
+  if (githubRequestWatching) {
+    try {
+      githubRequestWatching.pararDeObservarPedidos()
+    } catch {
+      // Best effort during app shutdown.
+    }
+    githubRequestWatching = null
   }
 
   if (agentCanvasReadWatching) {

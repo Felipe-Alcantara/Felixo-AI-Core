@@ -46,6 +46,16 @@ const STORE_UNREADABLE_CODE = 'CLI_ACCOUNTS_STORE_UNREADABLE'
 const SECRETS_UNREADABLE_CODE = 'CLI_ACCOUNT_SECRETS_UNREADABLE'
 const DUPLICATE_ACCOUNT_CODE = 'CLI_ACCOUNT_DUPLICATE'
 const DUPLICATE_PROFILE_BACKUP_DIRNAME = 'cli-account-duplicates'
+// Campos inertes que `update` aceita nas sessões do GitHub; o token nunca é um deles.
+const GITHUB_UPDATABLE_FIELDS = Object.freeze([
+  'label',
+  'githubLogin',
+  'githubId',
+  'githubName',
+  'avatarUrl',
+  'commitName',
+  'commitEmail',
+])
 
 function createDuplicateAccountError(label) {
   const error = new Error(`Já existe uma conta com o nome "${label}" para este agente.`)
@@ -673,6 +683,69 @@ function createCliAccountStore({
     return account
   }
 
+  /**
+   * Grava dados inertes da conta (só sessões do GitHub): login, nome, avatar e
+   * identidade de commit. Lista fechada de campos, para o chamador nunca
+   * conseguir trocar `id`, `providerId` nem inventar chave nova no registro.
+   */
+  function update(accountId, patch) {
+    const accounts = readStore()
+    const resolvedId = resolveAccountIdAlias(typeof accountId === 'string' ? accountId.trim() : '', accountAliases)
+    const index = accounts.findIndex((item) => item?.id === resolvedId)
+
+    if (index === -1) {
+      throw new Error('A conta não existe.')
+    }
+
+    const account = accounts[index]
+
+    if (account.providerId !== 'github') {
+      throw new Error('Só as sessões do GitHub aceitam atualização de dados.')
+    }
+
+    const changes = {}
+
+    for (const [field, value] of Object.entries(patch ?? {})) {
+      if (!GITHUB_UPDATABLE_FIELDS.includes(field)) {
+        throw new Error(`O campo "${field}" não pode ser alterado.`)
+      }
+
+      if (value !== null && typeof value !== 'string' && typeof value !== 'number') {
+        throw new Error(`O valor de "${field}" é inválido.`)
+      }
+
+      changes[field] = typeof value === 'string' ? value.trim() : value
+    }
+
+    if ('label' in changes) {
+      changes.label = typeof changes.label === 'string' ? changes.label.slice(0, 60) : ''
+
+      if (!changes.label) {
+        throw new Error('Informe um nome para a conta.')
+      }
+
+      const normalized = normalizeAccountLabel(changes.label)
+      const duplicate = accounts.some(
+        (existing) =>
+          existing !== account &&
+          existing?.providerId === 'github' &&
+          typeof existing.label === 'string' &&
+          normalizeAccountLabel(existing.label) === normalized,
+      )
+
+      if (duplicate) {
+        throw createDuplicateAccountError(changes.label)
+      }
+    }
+
+    const updated = { ...account, ...changes }
+    const next = [...accounts]
+    next[index] = updated
+    writeStore(next)
+
+    return toPublicAccount(updated, {}, legacyAccountIdsFor(updated.id))
+  }
+
   /** Terminais vivos que nasceram nesta conta. */
   function listAccountSessions(accountId) {
     return listLiveSessions()
@@ -1098,6 +1171,7 @@ function createCliAccountStore({
     },
     setSecret,
     storePath,
+    update,
     validateAccount,
   }
 }

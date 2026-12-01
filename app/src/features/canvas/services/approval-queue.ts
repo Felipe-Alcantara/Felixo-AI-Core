@@ -11,7 +11,13 @@ import {
   formatProviderSwitchTitle,
 } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest, ProviderSwitchRespondResult } from '../../chat/types'
-import type { CanvasAgentLaunchRequest, CanvasAgentLaunchTask, CanvasAgentQuestion, CanvasAgentScriptRequest } from '../types'
+import type {
+  CanvasAgentLaunchRequest,
+  CanvasAgentLaunchTask,
+  CanvasAgentQuestion,
+  CanvasAgentScriptRequest,
+  CanvasGithubRequest,
+} from '../types'
 
 export type ApprovalAction = {
   /** `accept`/`refuse` (decisão) ou `option:<índice>`/`dismiss` (pergunta). */
@@ -24,13 +30,15 @@ export type ApprovalAction = {
 
 export type ApprovalItem = {
   key: string
-  source: 'decision' | 'question' | 'launch' | 'script'
+  source: 'decision' | 'question' | 'launch' | 'script' | 'github'
   /** Id do pedido no processo principal (decisionId ou id do arquivo de pedido). */
   requestId: string
   /** Só em `launch`: as tasks do pedido e a pasta do coordenador (onde os agentes abrem). */
   launch?: { tasks: CanvasAgentLaunchTask[]; cwd: string }
   title: string
   details: string[]
+  /** Texto literal (um comando) mostrado à parte, em fonte monoespaçada. */
+  code?: string
   origin: string
   requestedAt: number
   /** O que acontece se ninguém responder. */
@@ -121,6 +129,41 @@ function fromScript(request: CanvasAgentScriptRequest): ApprovalItem {
   }
 }
 
+const GITHUB_COMANDO_MAX = 600
+
+/** O comando como a pessoa o leria, sem deixar um argumento enorme tomar a tela. */
+function describeGithubCommand(request: CanvasGithubRequest): string {
+  const texto = [request.executavel, ...request.args].join(' ')
+  return texto.length > GITHUB_COMANDO_MAX ? `${texto.slice(0, GITHUB_COMANDO_MAX)}…` : texto
+}
+
+function fromGithub(request: CanvasGithubRequest): ApprovalItem {
+  const conta = request.contaLogin ?? request.conta
+  return {
+    key: `github:${request.id}`,
+    source: 'github',
+    requestId: request.id,
+    title: `Pedido para usar a conta do GitHub «${conta}»`,
+    details: [
+      ...(request.contaLogin ? [] : ['Essa conta não existe nas Configurações → GitHub: o pedido vai falhar se for aprovado.']),
+      `Pasta: ${request.cwd}`,
+      `Motivo: ${request.motivo || '(sem motivo)'}`,
+      ...(request.terminalId ? ['Liberar vale só para esta conta e só até o terminal do agente fechar.'] : []),
+    ],
+    code: describeGithubCommand(request),
+    origin: request.origem ? `Agente em ${request.origem}` : 'Agente',
+    requestedAt: toMs(request.pedidoEm),
+    timeoutNote: 'sem resposta, nada roda e o agente continua esperando.',
+    actions: [
+      { id: 'accept', label: 'Aprovar esta ação', tone: 'accept', hint: 'Roda só este comando com a conta pedida; o terminal do agente não recebe a conta, só o resultado.' },
+      ...(request.terminalId
+        ? [{ id: 'grant', label: 'Liberar o agente para usar a conta', tone: 'neutral' as const, hint: 'Este e os próximos pedidos deste agente para esta conta rodam sem perguntar, até o terminal dele fechar.' }]
+        : []),
+      { id: 'refuse', label: 'Recusar', tone: 'refuse' },
+    ],
+  }
+}
+
 function fromLaunch(request: CanvasAgentLaunchRequest): ApprovalItem {
   const count = request.tarefas.length
   const plural = count === 1 ? 'agente' : 'agentes'
@@ -147,12 +190,14 @@ export function buildApprovalQueue(input: {
   questions?: CanvasAgentQuestion[] | null
   launches?: CanvasAgentLaunchRequest[] | null
   scripts?: CanvasAgentScriptRequest[] | null
+  github?: CanvasGithubRequest[] | null
 }): ApprovalItem[] {
   const items = [
     ...(input.decisions ?? []).map(fromDecision),
     ...(input.questions ?? []).filter((question) => question.estado === 'pendente').map(fromQuestion),
     ...(input.launches ?? []).filter((launch) => launch.estado === 'pendente').map(fromLaunch),
     ...(input.scripts ?? []).filter((script) => script.estado === 'pendente').map(fromScript),
+    ...(input.github ?? []).filter((pedido) => pedido.estado === 'pendente').map(fromGithub),
   ]
   return items.sort((left, right) => left.requestedAt - right.requestedAt)
 }
@@ -161,6 +206,7 @@ export type ApprovalTransport = {
   respondDecision: (params: { decisionId: string; accept: boolean }) => Promise<ProviderSwitchRespondResult>
   answerQuestion: (params: { id: string; indice: number | null }) => Promise<{ ok: boolean; message?: string }>
   decideScript: (params: { id: string; aceitar: boolean }) => Promise<{ ok: boolean; message?: string }>
+  decideGithub: (params: { id: string; decisao: 'aprovar' | 'liberar' | 'recusar' }) => Promise<{ ok: boolean; message?: string }>
   decideLaunch: (params: { id: string; aceitar: boolean }) => Promise<{
     ok: boolean
     message?: string
@@ -196,6 +242,12 @@ export async function runApprovalAction(
 
   if (item.source === 'script') {
     const result = await transport.decideScript({ id: item.requestId, aceitar: actionId === 'accept' })
+    return result.ok ? { ok: true } : { ok: false, message: result.message ?? 'Não foi possível decidir o pedido.' }
+  }
+
+  if (item.source === 'github') {
+    const decisao = actionId === 'accept' ? 'aprovar' : actionId === 'grant' ? 'liberar' : 'recusar'
+    const result = await transport.decideGithub({ id: item.requestId, decisao })
     return result.ok ? { ok: true } : { ok: false, message: result.message ?? 'Não foi possível decidir o pedido.' }
   }
 

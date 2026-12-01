@@ -356,6 +356,8 @@ export type AgentIdentity = {
   agentName?: string
   /** Working directory/project the terminal was opened in. */
   cwd?: string
+  /** Login da sessão do GitHub deste terminal; ausente = Login do sistema (nada a dizer). */
+  githubSession?: string
 }
 
 /**
@@ -366,6 +368,7 @@ export type AgentIdentity = {
 export function buildAgentIdentityPrompt(identity: AgentIdentity): string {
   const name = identity.agentName?.trim()
   const cwd = identity.cwd?.trim()
+  const githubSession = identity.githubSession?.trim()
   const lines = ['Sua identidade no canvas:']
 
   if (name) {
@@ -376,6 +379,12 @@ export function buildAgentIdentityPrompt(identity: AgentIdentity): string {
 
   if (cwd) {
     lines.push(`- Você está trabalhando no diretório/projeto: ${quotePromptPath(cwd)}`)
+  }
+
+  if (githubSession) {
+    lines.push(
+      `- Sua sessão do GitHub neste terminal é \`${githubSession}\`. Não troque de conta; se uma ação exigir outra conta, use \`felixo github pedir\`.`,
+    )
   }
 
   lines.push(
@@ -588,7 +597,7 @@ export function buildCanvasTerminalInitialText(
 
   if (
     identity &&
-    (identity.agentName?.trim() || identity.cwd?.trim()) &&
+    (identity.agentName?.trim() || identity.cwd?.trim() || identity.githubSession?.trim()) &&
     !basePrompt.includes('Sua identidade no canvas:')
   ) {
     sections.push(buildAgentIdentityPrompt(identity))

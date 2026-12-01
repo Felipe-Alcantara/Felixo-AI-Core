@@ -13,6 +13,7 @@ import {
   Trash2,
   UserRound,
 } from 'lucide-react'
+import { buildGithubChoiceOptions, describeGithubChoice } from '../services/github-session-choice'
 import { isClaudeApiKeyAccount } from '../../shared/types/cli-accounts'
 import {
   CHAIN_ACCOUNT_VALUE,
@@ -210,6 +211,8 @@ export function AgentConfigFields({
       {config.agentValue !== SHELL_AGENT_VALUE && (
         <CampoConta prefixo={prefixo} config={config} permitirCadeia={!isCloud} />
       )}
+
+      {!isCloud && <CampoContaGithub prefixo={prefixo} config={config} />}
 
       {isCloud && <CloudSessionConfigFields config={config} />}
 
@@ -509,6 +512,41 @@ export function AgentConfigFields({
   )
 }
 
+/**
+ * Sessão do GitHub do terminal (git e `gh`): a global do app, o login do
+ * sistema ou uma das sessões logadas. Sem a lista (ponte ausente) o campo some:
+ * não há o que escolher, e o main continua valendo a global.
+ */
+function CampoContaGithub({ prefixo, config }: { prefixo: string; config: AgentConfig }) {
+  const snapshot = config.githubSessions
+  if (!snapshot) return null
+  const issue = describeGithubChoice(config.githubSessionChoice, snapshot).issue
+  const nota =
+    issue ?? (config.githubSessionNotice || (snapshot.sessions.length === 0 ? 'Para usar outra conta, entre no GitHub em Configurações.' : ''))
+  return (
+    <>
+      <label htmlFor={`${prefixo}-github`} className={ROTULO}>
+        Conta do GitHub
+      </label>
+      <FelixoSelect
+        id={`${prefixo}-github`}
+        value={config.githubSessionChoice}
+        onChange={(value) => config.setGithubSessionChoice(value)}
+        options={buildGithubChoiceOptions(snapshot, config.githubSessionChoice)}
+        menuLabel="Contas do GitHub"
+        aria-label="Conta do GitHub"
+        invalid={Boolean(issue)}
+        className="mb-3"
+      />
+      {nota && (
+        <p role={issue ? 'alert' : 'note'} className={`-mt-2 mb-3 text-[11px] leading-snug ${issue ? 'text-theme-error' : 'text-zinc-500'}`}>
+          {nota}
+        </p>
+      )}
+    </>
+  )
+}
+
 /** Valor da opção que abre o cadastro de uma conta nova. */
 const NOVA_CONTA = '__nova__'
 /** Só no Claude: conta que entra por chave de API e abre o bloco de conversa. */
@@ -544,7 +582,8 @@ function CampoConta({
   // logam pela própria CLI no terminal.
   const ofereceContaApi = config.agent?.id === 'claude' && permitirCadeia
   const pedeChave = config.agentValue === 'openia' || (criandoApi && ofereceContaApi)
-  const problemaDeConta = config.accountSelectionIssue
+  // O bloqueio da conta do GitHub aparece no campo dela, não neste.
+  const problemaDeConta = config.accountSelectionIssue?.status === 'github-blocked' ? null : config.accountSelectionIssue
   // Com a lista ilegível nada pode ser criado nem conferido.
   const listaIlegivel = problemaDeConta?.status === 'list-failed'
   const viaCadeia = config.accountId === CHAIN_ACCOUNT_VALUE
