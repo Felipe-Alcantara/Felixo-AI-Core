@@ -4,6 +4,7 @@ import {
   supportsFastMode,
   type AgentId,
 } from './agent-launch-options'
+import { normalizeV2Fields, type AgentPresetV2Fields } from './agent-preset-v2'
 import { readFrameColor } from '../components/frame-colors'
 import type { FrameColor } from '../types'
 
@@ -19,7 +20,7 @@ import type { FrameColor } from '../types'
 
 export const AGENT_PRESET_FORMAT = 'felixo-agent-preset'
 /** Sobe quando o formato muda de forma incompatível; importar recusa versão maior. */
-export const AGENT_PRESET_VERSION = 1
+export const AGENT_PRESET_VERSION = 2
 
 export const PRESET_NAME_MAX = 60
 export const PRESET_CONTEXT_MAX = 20000
@@ -37,7 +38,7 @@ export function receivesMcp(agentId: string): boolean {
 
 export type AgentPresetAgentId = Exclude<AgentId, 'openia'>
 
-export type AgentPreset = {
+export type AgentPreset = AgentPresetV2Fields & {
   id: string
   name: string
   /** Frase curta do que o agente faz, mostrada na lista. */
@@ -118,6 +119,7 @@ export function normalizePreset(value: unknown): AgentPreset | null {
     skillIds,
     mcpIds,
     cwd: text(raw.cwd, 1000),
+    ...normalizeV2Fields(raw),
     ...(raw.native === true ? { native: true } : {}),
   }
 }
