@@ -16,6 +16,7 @@ import type { NewTerminalOptions } from '../services/new-terminal-options'
 import type { CliAccount } from '../../shared/types/cli-accounts'
 import type { CloudSessionNodeData } from '../types'
 import { NodeHeader } from './NodeHeader'
+import { areaDeTransferencia } from '../../shared/janelas/multijanela'
 
 type CloudSessionProject = { id: string; name: string; path: string }
 
@@ -187,7 +188,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
   const copySessionId = useCallback(async () => {
     if (!session) return
     try {
-      await navigator.clipboard.writeText(session.id)
+      await areaDeTransferencia()!.writeText(session.id)
     } catch {
       setActionError('Não foi possível copiar o ID para a área de transferência.')
     }

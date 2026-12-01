@@ -1,4 +1,5 @@
-import { abrirJanelaAuxiliar, clonarEstilos } from '../../shared/janelas/multijanela'
+import { abrirJanelaAuxiliar, acompanharJanela, clonarEstilos } from '../../shared/janelas/multijanela'
+import { eAtalhoDeVoltar } from '../../shared/janelas/atalhos-de-janela'
 import { esquecerJanela, esquecerJanelaDepois, lembrarJanela } from './detached-windows-memory'
 import { attachTerminalFitLifecycle, type TerminalFitStore } from './terminal-fit-lifecycle'
 
@@ -20,6 +21,8 @@ export type DetachMode = 'janela' | 'pip'
 export type DetachedTerminal = {
   modo: DetachMode
   container: HTMLElement
+  /** Lugar da barra (voltar, manter por cima) na janela; a PiP não tem. */
+  barra: HTMLElement | null
   /** Move o terminal de volta para o painel e fecha a janela. */
   bringBack: () => void
   /** Refaz o encaixe na janela (depois de um Reiniciar, que troca o xterm). */
@@ -37,6 +40,8 @@ export type DetachOptions = {
   getHome: () => HTMLElement | null
   /** A janela foi fechada por fora (X da janela): o terminal já voltou ao painel. */
   onClosed: () => void
+  /** Ctrl+Shift+W ou ⌘+W dentro da janela. */
+  onReturnShortcut?: () => void
   open?: (id: string) => Window | null
 }
 
@@ -54,6 +59,22 @@ const slug = (value: string) =>
 export const auxIdDoTerminal = (sessionId: string, modo: DetachMode = 'janela') =>
   `${modo === 'pip' ? 'pip' : 't'}-${slug(sessionId)}`
 
+/** Quais terminais estão numa janela agora: o cartão mostra o selo "em janela". */
+let abertos: ReadonlyMap<string, DetachMode> = new Map()
+const ouvintes = new Set<() => void>()
+export const terminaisEmJanela = () => abertos
+export function assinarTerminaisEmJanela(ouvinte: () => void): () => void {
+  ouvintes.add(ouvinte)
+  return () => ouvintes.delete(ouvinte)
+}
+function marcarAberto(sessionId: string, modo: DetachMode | null): void {
+  const novo = new Map(abertos)
+  if (modo) novo.set(sessionId, modo)
+  else novo.delete(sessionId)
+  abertos = novo
+  ouvintes.forEach((ouvinte) => ouvinte())
+}
+
 /** Abre a janela do terminal; devolve null se o processo principal negou. */
 export function detachTerminal({
   sessionId,
@@ -62,6 +83,7 @@ export function detachTerminal({
   store,
   getHome,
   onClosed,
+  onReturnShortcut,
   open = abrirJanelaAuxiliar,
 }: DetachOptions): DetachedTerminal | null {
   const win = open(auxIdDoTerminal(sessionId, modo))
@@ -69,12 +91,14 @@ export function detachTerminal({
 
   const doc = win.document
   doc.title = modo === 'pip' ? `${title} — picture-in-picture` : `${title} — Felixo AI Core`
-  doc.body.style.cssText = 'margin:0;overflow:hidden;background:#0a0a0a'
+  doc.body.style.cssText = 'margin:0;overflow:hidden;background:#0a0a0a;display:flex;flex-direction:column;height:100vh'
   const stopStyles = clonarEstilos(document, doc)
+  const barra = modo === 'pip' ? null : doc.createElement('div')
+  if (barra) doc.body.appendChild(barra)
 
   const container = doc.createElement('div')
   container.setAttribute('data-felixo-terminal-mount', '')
-  container.style.cssText = `box-sizing:border-box;height:100vh;width:100vw;padding:${modo === 'pip' ? '2px' : '4px 4px 8px'}`
+  container.style.cssText = `box-sizing:border-box;flex:1;min-height:0;width:100vw;padding:${modo === 'pip' ? '2px' : '4px 4px 8px'}`
   doc.body.appendChild(container)
 
   // O encaixe usa o rAF e o ResizeObserver da janela onde o terminal está.
@@ -83,6 +107,16 @@ export function detachTerminal({
     cancelAnimationFrame: win.cancelAnimationFrame.bind(win),
     ResizeObserverImpl: (win as Window & { ResizeObserver: typeof ResizeObserver }).ResizeObserver,
   })
+
+  const soltarJanela = acompanharJanela(win)
+  // O Ctrl+W continua sendo do shell; quem volta é ⌘+W ou Ctrl+Shift+W.
+  const aoTeclar = (event: KeyboardEvent) => {
+    if (!eAtalhoDeVoltar(event, { terminal: true })) return
+    event.preventDefault()
+    event.stopPropagation()
+    onReturnShortcut?.()
+  }
+  doc.addEventListener('keydown', aoTeclar, true)
 
   let finished = false
   // O xterm sai da janela sempre, com ou sem painel esperando por ele.
@@ -95,6 +129,9 @@ export function detachTerminal({
     if (finished) return false
     finished = true
     win.removeEventListener('pagehide', onGone)
+    doc.removeEventListener('keydown', aoTeclar, true)
+    soltarJanela()
+    marcarAberto(sessionId, null)
     stopFit()
     stopStyles()
     return true
@@ -109,10 +146,12 @@ export function detachTerminal({
   }
   win.addEventListener('pagehide', onGone)
   lembrarJanela(sessionId, modo)
+  marcarAberto(sessionId, modo)
 
   return {
     modo,
     container,
+    barra,
     bringBack() {
       if (!finish()) return
       sendHome()

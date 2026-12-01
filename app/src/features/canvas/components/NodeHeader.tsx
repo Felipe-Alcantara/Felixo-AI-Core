@@ -1,5 +1,7 @@
 import { useRef, type ReactNode } from 'react'
-import { GripVertical, X } from 'lucide-react'
+import { AppWindow, GripVertical, X } from 'lucide-react'
+import { DICA_DE_DESTACAR } from '../../shared/janelas/atalhos-de-janela'
+import { useSuperficie } from '../../shared/janelas/superficie-contexto'
 
 /** CSS class React Flow uses as the node's drag handle (see NODE_DRAG_HANDLE). */
 export const NODE_DRAG_HANDLE_CLASS = 'canvas-node-drag'
@@ -39,6 +41,8 @@ export function NodeHeader({
   children,
 }: NodeHeaderProps) {
   const editable = onTitleChange != null && editableValue != null
+  // Só os blocos que sabem ir para uma janela própria têm superfície em volta.
+  const superficie = useSuperficie()
 
   return (
     <div
@@ -58,7 +62,20 @@ export function NodeHeader({
       )}
       <div className="felixo-node-actions nodrag">
       {children}
-      {onRemove && (
+      {superficie && !superficie.destacada && (
+        <button
+          type="button"
+          className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
+          onClick={superficie.destacar}
+          aria-label="Abrir bloco em janela"
+          title={DICA_DE_DESTACAR}
+          data-felixo-abrir-em-janela
+        >
+          <AppWindow size={13} />
+        </button>
+      )}
+      {/* Na janela própria um X ao lado do título pareceria "fechar a janela" e apagaria o bloco. */}
+      {onRemove && !superficie?.destacada && (
         <button
           type="button"
           // nodrag so clicking the close button never starts a drag.

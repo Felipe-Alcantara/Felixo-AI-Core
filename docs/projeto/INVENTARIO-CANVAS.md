@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 126 (10 blocos, 17 ferramentas, 99 outras superfícies)
-- **Controles:** 497, dos quais 101 com teste específico
+- **Elementos:** 129 (10 blocos, 17 ferramentas, 102 outras superfícies)
+- **Controles:** 507, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -337,6 +337,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
+| `aria-label="Abrir Elementos em janela"` (button) | clique | Leva a lista Elementos para uma janela própria | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
 | `aria-label="Abrir elementos"` (button) | clique | Puck: toggleCollapsed expande o inspector, grava felixo:elements-dock-collapsed = "0" e publica INSPECTOR_WIDTH (reportInspectorWidth); topbar e Mini Map voltam a reservar 18rem (a statusbar não: ela vai até a borda direita nos dois estados). (desabilitado: só visível e focável com o inspector recolhido) | Sem localStorage a escolha vale só nesta sessão. | `scripts/canvas-smoke-onboarding.cjs` → `recolherInspector` |
 | `aria-label="Recolher elementos"` (button) | clique | Cabeçalho "Elementos": recolhe para o puck, grava felixo:elements-dock-collapsed = "1" e publica largura 0; painel, gaveta e Mini Map ganham o espaço. As linhas saem do DOM 260 ms depois (fim da dobra) e voltam na hora ao abrir. | Sem localStorage a escolha vale só nesta sessão. | `scripts/canvas-smoke-onboarding.cjs` → `recolherInspector` |
 | `Alternar modo de enviar mensagens em massa` (button) | clique | Liga ou desliga o modo de envio em massa (campo de mensagem sob cada terminal); ligar com o inspector recolhido também o expande. | Sem falha própria; o modo e os rascunhos não persistem. | — |
@@ -540,6 +541,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
+| `'Abrir terminal em janela'` (button) | clique | Abre o painel do agente na gaveta e leva o xterm vivo para uma janela própria; já em janela, o botão a traz para a frente e o cartão mostra o selo "em janela" | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
 | `aria-label="Reiniciar terminal"` (button) | clique | Com retomada pendente não derruba nada: revela a faixa de retomada (mesmo guardada com o agente de pé) e foca o primeiro botão dela. Senão pede window.confirm se o processo está vivo e chama onRestart → relaunchTerminal: store.restart mata e sobe o PTY (pty:kill + pty:spawn) pelo plano de retomada e grava sessionStartedAt no bloco. | Cancelar o confirm não faz nada. Falha do spawn aparece no cartão (selo "erro", snapshot.message). Se o plano segura ("held", ex.: esperando a versão da CLI com a faixa ainda nula) ou o bloco sumiu ("missing"), nada acontece e nada avisa. | `scripts/canvas-smoke.cjs` → `checarBotoesDoTerminal` |
 | `aria-label="Ver detalhes do terminal"` (button) | clique | onDetails → setDetailsTerminalId: abre o painel de detalhes (TerminalDetailsPanel) deste bloco. | Sem falha própria (estado local do canvas). | `scripts/canvas-smoke.cjs` → `checarBotoesDoTerminal` |
 | `aria-label="Expandir terminal"` (button) | clique | onExpand → openTerminal: abre a gaveta TerminalDrawer com o xterm vivo deste bloco e foca o terminal (troca o painel em foco); com Ctrl/Cmd+clique abre ao lado dos agentes já na gaveta (até 4 painéis); ao fechar a gaveta o foco volta a este botão (data-terminal-expand-trigger). | Sem falha própria: o PTY segue no store com ou sem a gaveta. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
@@ -789,6 +791,24 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | Fechar o bloco entrega a cena pendente ao canvas (ExcalidrawDrawingNode.tsx, cleanup), mas ao fechar o app ou trocar para o Chat o canvas inteiro desmonta junto e o setNodes que carrega a cena nunca roda: o último traço (até 600 ms + 400 ms) ainda se perde nesses dois casos, e nenhum teste monta o bloco. | baixo | `41b91f95-497e-81c5-bc4d-c151f42dc82c` |
 
+### Bloco que está em outra janela
+
+- **ID:** `bloco-em-outra-janela` · **Dono:** `src/features/canvas/components/BlocoDestacavel.tsx`
+- **Persistência:** localStorage felixo.canvas.superficies-destacadas; processo principal: settings window.aux.<id>.state
+- **IPC:** `aux-window:focus`, `aux-window:set-on-top`, `aux-window:capabilities`, `aux-window:show-main`
+- **Depende de:** `SuperficieDestacavel`, `superficies`, `multijanela`, `BarraDestacada`
+- **Sobreposição:** Ocupa o miolo do cartão; o cabeçalho vai junto para a janela, então o marcador também serve de alça de arrasto
+- **Testes:** `src/features/shared/janelas/superficies.test.tsx`, `electron/windows/aux-windows.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | No cartão do bloco destacado: "Este bloco está em outra janela", "Ver a janela" e "Trazer de volta"; o conteúdo vivo está na janela própria, com a barra "Voltar ao canvas" e "Manter por cima" |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Ver a janela` (button) | clique | Traz a janela do bloco para a frente (aux-window:focus) | sem falha própria | — |
+| `Trazer de volta` (button) | clique | Devolve o conteúdo ao cartão e fecha a janela; a Página Web pergunta antes, porque recarrega | sem falha própria | — |
+
 ### Cabeçalho do bloco (arrasto, nome e remover)
 
 - **ID:** `cabecalho-do-bloco` · **Dono:** `src/features/canvas/components/NodeHeader.tsx`
@@ -806,6 +826,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
+| `aria-label="Abrir bloco em janela"` (button) | clique | Leva o miolo do bloco (nota, arquivo ou Página Web) para uma janela própria; só aparece nesses blocos | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
 | `aria-label="Remover no"` (button) | clique | onRemove do bloco: deleteElements → onNodesChange tira o bloco e as arestas dele, chama canvas:delete e canvas:delete-edge e apaga imagem temporária do disco; o PTY do terminal é encerrado nesse onNodesChange, depois do onBeforeDelete: com a trava ligada nada sai, e terminal com processo vivo ou imagem temporária pede confirmação. (desabilitado: Some quando o bloco não passa onRemove.) | Bloco comum sai sem confirmação e não há desfazer; falha de canvas:delete ou canvas:delete-edge aparece na barra de status (o bloco pode voltar no próximo início). | `scripts/canvas-smoke.cjs` → `checarNomeERemoverNoCabecalho` |
 
 | Lacuna | Risco | Task |
@@ -2134,6 +2155,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
+| `aria-label={`Abrir painel ${title} em janela`}` (button) | clique | Leva o painel para uma janela própria sem fechá-lo; outra ferramenta pode abrir no canvas ao mesmo tempo | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
 | `onClick={() => setCollapsed((current) => !current)}` (button) | clique | alterna collapsed: recolhido vira coluna de 44 px (COLLAPSED_SURFACE_WIDTH), esconde conteúdo e alças e reporta 44 px ao coordenador, devolvendo largura ao canvas | sem falha própria; o estado não persiste (reabrir volta expandido) | — |
 | `onClick={requestClose}` (button) | clique | requestClose(): consulta confirmClose (o detalhe de prompt com rascunho pergunta) e, se seguir, toca a animação de saída (160 ms) e chama onClose — o hospedeiro limpa activeTool e devolve o foco ao gatilho; Esc dentro do painel faz o mesmo quando ninguém deu preventDefault (o FelixoSelect aberto dá) | sem falha própria; edições com debounce pendente em Notas e Prompts são gravadas ao desmontar, e Esc ou Fechar com rascunho não salvo no detalhe de prompt pedem confirmação | — |
 
@@ -2863,6 +2885,42 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 ## Overlays e avisos
 
+### Mini Map em janela própria
+
+- **ID:** `mini-map-em-janela` · **Dono:** `src/features/canvas/components/MiniMapaDestacavel.tsx`
+- **Persistência:** localStorage felixo.canvas.superficies-destacadas
+- **IPC:** `aux-window:set-on-top`
+- **Depende de:** `MiniMap do React Flow`, `SuperficieDestacavel`
+- **Sobreposição:** Usa a mesma classe do mapa para acompanhar o recuo e sumir junto com ele
+- **Testes:** `src/features/shared/janelas/superficies.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Mapa no canto do canvas com o botão de janela no alto dele; destacado, o mapa ocupa a janela e navega o canvas principal |
+| empty | Sem espaço no canvas e sem janela, o mapa não é desenhado |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label="Abrir Mini Map em janela"` (button) | clique | Leva o Mini Map para uma janela própria | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
+
+### Aviso de pergunta na janela do terminal
+
+- **ID:** `aviso-de-pergunta-na-janela` · **Dono:** `src/features/canvas/components/AvisoDePergunta.tsx`
+- **Persistência:** nenhuma
+- **IPC:** `aux-window:show-main`
+- **Depende de:** `canvas.listQuestions / onQuestions`, `same-folder`
+- **Sobreposição:** Entre a barra da janela e o xterm
+- **Testes:** `src/features/canvas/services/same-folder.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Faixa na janela do terminal quando há pergunta pendente vinda da pasta dele |
+| empty | Sem pergunta pendente daquela pasta, nada é desenhado |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Responder na janela principal` (button) | clique | Mostra e foca a janela principal, onde está o diálogo da pergunta | sem falha própria | — |
+
 ### Menu de cor da moldura (clique direito no bloco)
 
 - **ID:** `menu-cor-da-moldura` · **Dono:** `src/features/canvas/components/NodeColorMenu.tsx`
@@ -2879,6 +2937,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
+| `onClick={onOpenWindow}` (button) | clique | Abrir em janela: terminal, nota, arquivo ou Página Web (esta pergunta antes); já aberta, traz a janela para a frente | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
+| `Abrir em janela` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") | Sem falha própria além da do botão | — |
 | `onClick={() => onSelect(color)}` (button) | clique | Uma por cor: updateNodeData(nodeId, { frameColor }) → canvas:save; o wrapper do bloco ganha felixo-frame felixo-frame-<cor> e a borda muda; o menu fecha. | Falha de canvas:save só no console (a cor some no próximo início). | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
 | `onClick={() => onSelect(undefined)}` (button) | clique | "Sem cor": grava frameColor indefinido, a classe de moldura sai e o menu fecha. (desabilitado: Sem cor ativa.) | Falha de canvas:save só no console. | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
 | `role="menuitem"` (role) | clique | O mesmo "Sem cor" exposto como item de menu (contado à parte pelo padrão role="menuitem"): mesmo efeito do botão. (desabilitado: Sem cor ativa.) | Sem falha própria além da do botão. | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |

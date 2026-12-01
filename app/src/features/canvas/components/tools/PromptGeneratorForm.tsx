@@ -7,6 +7,7 @@ import type { AutomationScope, PromptGeneratorFields } from '../../../shared/typ
 import { compactGeneratorFields, montarPrompt, nomeSugerido } from '../../services/prompt-generator'
 import { describeSingleInsertFeedback } from '../../services/prompt-delivery-feedback'
 import type { SkillActivationResult } from './SkillsPanel'
+import { areaDeTransferencia } from '../../../shared/janelas/multijanela'
 
 type Props = {
   initialFields?: PromptGeneratorFields
@@ -69,7 +70,7 @@ export function PromptGeneratorForm({
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text)
+      await areaDeTransferencia()!.writeText(text)
       setStatus({ tone: 'ok', text: t('gerador.copiadoAviso') })
     } catch {
       setStatus({ tone: 'error', text: t('gerador.erroCopiar') })

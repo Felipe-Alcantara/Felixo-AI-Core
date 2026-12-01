@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowRightLeft,
   ChevronLeft,
@@ -52,7 +53,17 @@ import { useCanvasSurfaces } from '../hooks/canvas-surfaces-context'
 import { DRAWER_MIN_WIDTH } from '../services/canvas-surfaces'
 import { attachTerminalFitLifecycle } from './terminal-fit-lifecycle'
 import { detachTerminal, type DetachedTerminal, type DetachMode } from './terminal-detach'
-import { concluirReabertura, reaberturaPendente } from './detached-windows-memory'
+import {
+  assinarPedidosDeJanela,
+  concluirReabertura,
+  marcarPorCimaDoTerminal,
+  porCimaDoTerminal,
+  reaberturaPendente,
+  versaoDosPedidosDeJanela,
+} from './detached-windows-memory'
+import { BarraDestacada } from '../../shared/janelas/BarraDestacada'
+import { AvisoDePergunta } from './AvisoDePergunta'
+import { auxIdDoTerminal } from './terminal-detach'
 import { reportActionFailure } from '../services/canvas-persistence-status'
 import { drawerPaneShortcut, type DrawerLayoutChoice } from './terminal-drawer-panes'
 import {
@@ -80,6 +91,8 @@ import {
   writePinnedPreference,
   writeWidthPreference,
 } from './terminal-drawer-pin'
+import { eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
+import { droppedOutside, PANE_DRAG_TYPE } from './pane-drag'
 
 /** O que cada painel da gaveta precisa saber sobre o seu agente. */
 export type TerminalDrawerPane = {
@@ -166,6 +179,8 @@ type TerminalDrawerProps = {
   /** O painel em foco ocupa a gaveta inteira; os outros seguem vivos, só não desenham. */
   zoomed: boolean
   onFocusPane: (sessionId: string) => void
+  /** Um painel arrastado sobre outro: os dois trocam de lugar. */
+  onSwapPanes: (a: string, b: string) => void
   /** Fecha só o painel: o PTY do agente segue e o cartão continua com a prévia. */
   onClosePane: (sessionId: string) => void
   onLayoutChange: (layout: DrawerLayoutChoice, area?: MosaicRect) => void
@@ -410,6 +425,7 @@ export function TerminalDrawer({
   layout,
   zoomed,
   onFocusPane,
+  onSwapPanes,
   onClosePane,
   onLayoutChange,
   onToggleZoom,
@@ -906,6 +922,7 @@ export function TerminalDrawer({
                   close: closeButton,
                 }}
                 onFocus={() => onFocusPane(pane.sessionId)}
+                onDropPane={(from) => onSwapPanes(from, pane.sessionId)}
                 onClosePane={() => onClosePane(pane.sessionId)}
                 onToggleZoom={onToggleZoom}
                 addablePanes={onAddPane ? addablePanes : undefined}
@@ -951,6 +968,7 @@ type TerminalPaneProps = {
   onFocus: () => void
   onClosePane: () => void
   onToggleZoom: () => void
+  onDropPane: (fromSessionId: string) => void
   /** Agentes do canvas fora da gaveta. Sem `onAddBeside`, o "+" não aparece. */
   addablePanes?: { id: string; title: string }[]
   /** Põe o agente escolhido no mosaico, dividindo este painel (como o split do i3). */
@@ -973,6 +991,7 @@ function TerminalPane({
   onFocus,
   onClosePane,
   onToggleZoom,
+  onDropPane,
   addablePanes,
   onAddBeside,
 }: TerminalPaneProps) {
@@ -1042,6 +1061,7 @@ function TerminalPane({
   const mountRef = useRef<HTMLDivElement>(null)
   const detachedRef = useRef<DetachedTerminal | null>(null)
   const [detachedTerminal, setDetachedTerminal] = useState<DetachedTerminal | null>(null)
+  const [porCima, setPorCima] = useState(false)
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const paneRef = useRef<HTMLDivElement>(null)
@@ -1150,6 +1170,7 @@ function TerminalPane({
         detachedRef.current = null
         setDetachedTerminal(null)
       },
+      onReturnShortcut: () => bringBackRef.current(),
     })
     if (!handle) {
       reportActionFailure(
@@ -1159,6 +1180,7 @@ function TerminalPane({
       return
     }
     detachedRef.current = handle
+    setPorCima(porCimaDoTerminal(sessionId))
     setDetachedTerminal(handle)
   }
   const bringBackFromWindow = () => {
@@ -1166,6 +1188,10 @@ function TerminalPane({
     detachedRef.current = null
     setDetachedTerminal(null)
   }
+  const bringBackRef = useRef(bringBackFromWindow)
+  useEffect(() => {
+    bringBackRef.current = bringBackFromWindow
+  })
 
   // Reabre a janela que este terminal tinha na execução anterior, quando ele já
   // existe (um agente esperando a escolha de retomada ainda não tem xterm). O
@@ -1178,11 +1204,13 @@ function TerminalPane({
     openInWindow(modo)
   })
   const temTerminal = Boolean(snapshot)
+  // O cartão do canvas também pede janela, com o painel já aberto.
+  const pedidosDeJanela = useSyncExternalStore(assinarPedidosDeJanela, versaoDosPedidosDeJanela)
   useEffect(() => {
     if (!temTerminal) return
     const timer = window.setTimeout(() => reabrirLembrada(), 0)
     return () => window.clearTimeout(timer)
-  }, [sessionId, temTerminal])
+  }, [sessionId, temTerminal, pedidosDeJanela])
 
   // Keep the terminal fitted as the drawer width changes. Expanding also
   // returns focus to the terminal so the user can type right away — or to the
@@ -1227,12 +1255,56 @@ function TerminalPane({
       aria-label={solo ? undefined : `Agente ${title}`}
       data-felixo-terminal-pane={sessionId}
       data-felixo-pane-focused={focused ? 'true' : 'false'}
+      onKeyDownCapture={(event) => {
+        // Antes do xterm: o atalho de janela não é digitação.
+        if (detachedTerminal || !eAtalhoDeDestacar(event)) return
+        event.preventDefault()
+        event.stopPropagation()
+        openInWindow('janela')
+      }}
       // Clicar ou tabular para dentro do painel o põe em foco.
       onMouseDownCapture={solo ? undefined : onFocus}
       onFocusCapture={solo ? undefined : onFocus}
       className={`flex min-h-0 min-w-0 flex-1 flex-col ${!solo && focused ? 'ring-1 ring-inset ring-(--f-core-active)' : ''}`}
     >
+      {detachedTerminal?.barra &&
+        createPortal(
+          <>
+            <BarraDestacada
+              auxId={auxIdDoTerminal(sessionId, detachedTerminal.modo)}
+              porCima={porCima}
+              onPorCima={(valor) => {
+                setPorCima(valor)
+                marcarPorCimaDoTerminal(sessionId, valor)
+              }}
+              onVoltar={bringBackFromWindow}
+              atalho="Ctrl+Shift+W ou ⌘+W"
+            />
+            <AvisoDePergunta cwd={restartOptions?.cwd} />
+          </>,
+          detachedTerminal.barra,
+        )}
       <div
+        // Arrastar o cabeçalho: sobre outro painel troca os dois; para fora do app abre em janela.
+        draggable={!collapsed}
+        onDragStart={(event) => {
+          event.dataTransfer.setData(PANE_DRAG_TYPE, sessionId)
+          event.dataTransfer.effectAllowed = 'move'
+        }}
+        onDragOver={(event) => {
+          if (solo || !event.dataTransfer.types.includes(PANE_DRAG_TYPE)) return
+          event.preventDefault()
+        }}
+        onDrop={(event) => {
+          const from = event.dataTransfer.getData(PANE_DRAG_TYPE)
+          if (!from) return
+          event.preventDefault()
+          if (from !== sessionId) onDropPane(from)
+        }}
+        onDragEnd={(event) => {
+          if (!detachedTerminal && event.dataTransfer.dropEffect === 'none' && droppedOutside(event, window)) openInWindow('janela')
+        }}
+        data-felixo-pane-drag={sessionId}
         className={`felixo-terminal-drawer-header flex items-center border-b border-white/10 py-2 text-sm text-zinc-200 ${
           solo && collapsed ? 'flex-col gap-2 px-1' : 'felixo-terminal-pane-header justify-between px-3'
         }`}

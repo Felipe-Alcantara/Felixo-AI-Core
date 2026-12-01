@@ -55,6 +55,8 @@ export type DrawerPanesAction =
   | { type: 'resize'; path: string; ratio: number }
   /** Troca dois painéis de lugar. */
   | { type: 'swap'; a: string; b: string }
+  /** A gaveta como estava na execução anterior (só com a gaveta fechada). */
+  | { type: 'restore'; state: DrawerPanes }
 
 const withTree = (state: DrawerPanes, tree: MosaicNode): DrawerPanes => ({ ...state, tree, panes: mosaicPaneIds(tree) })
 
@@ -127,6 +129,8 @@ export function reduceDrawerPanes(
       const tree = setMosaicRatio(state.tree, action.path, action.ratio)
       return tree === state.tree ? state : { ...state, tree }
     }
+    case 'restore':
+      return state ?? action.state
     case 'swap': {
       if (!state) return state
       const tree = swapMosaicPanes(state.tree, action.a, action.b)

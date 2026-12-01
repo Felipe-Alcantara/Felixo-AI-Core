@@ -51,6 +51,7 @@ function painel(extra: Partial<TerminalDrawerPane> = {}): TerminalDrawerPane {
 function montar(pane: TerminalDrawerPane = painel()) {
   const props = {
     onFocusPane: vi.fn(),
+    onSwapPanes: vi.fn(),
     onClosePane: vi.fn(),
     onLayoutChange: vi.fn(),
     onToggleZoom: vi.fn(),
@@ -235,6 +236,7 @@ describe('TerminalDrawer (controles)', () => {
     function montarMosaico(ids: string[], preset: 'colunas' | 'grade' = 'colunas', extra: Record<string, unknown> = {}) {
       const props = {
         onFocusPane: vi.fn(),
+        onSwapPanes: vi.fn(),
         onClosePane: vi.fn(),
         onLayoutChange: vi.fn(),
         onToggleZoom: vi.fn(),

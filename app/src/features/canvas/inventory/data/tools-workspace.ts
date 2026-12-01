@@ -919,6 +919,7 @@ export const workspaceToolSurfaces: InventoryElement[] = [
         'fechando: felixo-anim-panel-out por 160 ms (PANEL_EXIT_MS) antes do onClose; um pedido de abrir a mesma ferramenta nesse intervalo (Ctrl+K, o campo de pesquisa da topbar, a aba Cadeia de Limites e uso) cancela o fechamento e o painel fica aberto',
     },
     controls: [
+      { locator: 'aria-label={`Abrir painel ${title} em janela`}', kind: 'button', effect: 'Leva o painel para uma janela própria sem fechá-lo; outra ferramenta pode abrir no canvas ao mesmo tempo', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
       {
         locator: 'onClick={() => setCollapsed((current) => !current)}',
         kind: 'button',

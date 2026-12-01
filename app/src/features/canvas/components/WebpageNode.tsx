@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import {
   Handle,
@@ -17,6 +17,9 @@ import {
   X,
 } from 'lucide-react'
 import type { WebviewTag } from 'electron'
+import { useSuperficie } from '../../shared/janelas/superficie-contexto'
+import { AVISO_DE_PAGINA_EM_JANELA } from '../services/open-block-in-window'
+import { BlocoDestacavel } from './BlocoDestacavel'
 import { NodeHeader } from './NodeHeader'
 import { explainUrlInput, persistableNavigationUrl } from '../services/url-utils'
 import { openLinkChooser } from '../../shared/links/link-chooser-store'
@@ -56,6 +59,16 @@ type WebpageNodeDataWithHandler = WebpageNodeData & {
  * e a URL gravada seguem a política única de URL web, porque o processo
  * principal recusa qualquer outro `src` no attach do webview.
  */
+/** Encaixe do <webview>; em outra janela ele nasce de novo, no documento dela. */
+function AreaDaPagina({ onMount, children }: { onMount: (container: HTMLDivElement | null) => void; children: ReactNode }) {
+  const naJanela = Boolean(useSuperficie()?.documento)
+  return (
+    <div key={naJanela ? 'janela' : 'canvas'} ref={onMount} className="relative min-h-0 flex-1">
+      {children}
+    </div>
+  )
+}
+
 function WebpageNodeComponent({ id, data, selected }: NodeProps) {
   const nodeData = (data ?? {}) as WebpageNodeDataWithHandler
   const webviewRef = useRef<WebviewTag | null>(null)
@@ -184,7 +197,8 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
       webviewRef.current,
     ).forEach((stale) => stale.remove())
 
-    const element = document.createElement('webview') as WebviewTag
+    // Criado no documento onde o bloco está: numa janela própria, o dela.
+    const element = container.ownerDocument.createElement('webview') as WebviewTag
     element.className = 'nodrag nowheel nopan h-full w-full'
     element.setAttribute('allowpopups', '')
     element.setAttribute('partition', partition)
@@ -389,6 +403,7 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
         onResizeEnd={() => setIsResizing(false)}
       />
       <Handle type="target" position={Position.Left} />
+      <BlocoDestacavel id={id} titulo={nodeData.label || 'Página Web'} aviso={AVISO_DE_PAGINA_EM_JANELA}>
       <NodeHeader
         icon={<Globe size={13} />}
         editableValue={nodeData.label ?? ''}
@@ -554,7 +569,7 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
 
       {/* O <webview> é criado imperativamente por `mountWebview`, não em JSX —
           ver o comentário lá para o porquê. */}
-      <div ref={mountWebview} className="relative min-h-0 flex-1">
+      <AreaDaPagina onMount={mountWebview}>
         {/* <webview> composites above regular DOM content and can swallow the
             mousedown that starts a resize drag on the handles overlapping its
             edges — this stays inert except while actively resizing, so it
@@ -564,7 +579,8 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
             selected && isResizing ? 'pointer-events-auto' : 'pointer-events-none'
           }`}
         />
-      </div>
+      </AreaDaPagina>
+      </BlocoDestacavel>
 
       <Handle type="source" position={Position.Right} />
     </div>

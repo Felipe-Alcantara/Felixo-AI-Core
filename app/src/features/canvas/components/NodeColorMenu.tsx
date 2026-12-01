@@ -19,6 +19,8 @@ type NodeColorMenuProps = {
   current: unknown
   onSelect: (color: FrameColor | undefined) => void
   onClose: () => void
+  /** Presente só nos blocos que têm janela própria. */
+  onOpenWindow?: () => void
 }
 
 /**
@@ -26,7 +28,7 @@ type NodeColorMenuProps = {
  * todos os tipos de nó — terminal, nota, arquivo, página, Notion, desenho e
  * grupo — em vez de um seletor em cada componente.
  */
-export function NodeColorMenu({ x, y, current, onSelect, onClose }: NodeColorMenuProps) {
+export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow }: NodeColorMenuProps) {
   const active = readFrameColor(current)
 
   const menuRef = useRef<HTMLDivElement>(null)
@@ -110,6 +112,16 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose }: NodeColorMen
       >
         Sem cor
       </button>
+      {onOpenWindow && (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={onOpenWindow}
+          className="mt-1 w-full rounded-sm border-t border-white/10 px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
+        >
+          Abrir em janela
+        </button>
+      )}
     </div>
   )
 }

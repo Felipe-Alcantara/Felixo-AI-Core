@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { AppWindow, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { DICA_DE_DESTACAR } from '../../../shared/janelas/atalhos-de-janela'
+import { useSuperficie } from '../../../shared/janelas/superficie-contexto'
 import { usePanelOpenRequest } from '../../hooks/panel-open-request-context'
 import { useExitAnimation } from '../../hooks/useExitAnimation'
 import { useResizablePanelHeight } from '../../hooks/useResizablePanelHeight'
@@ -79,7 +81,11 @@ export function CanvasPanel({
   useEffect(() => {
     cancelClose()
   }, [openRequest, cancelClose])
-  const [collapsed, setCollapsed] = useState(false)
+  const [recolhido, setCollapsed] = useState(false)
+  // Numa janela própria o painel é a janela: sem posição, recolhimento nem bordas de arrasto.
+  const superficie = useSuperficie()
+  const destacado = superficie?.destacada ?? false
+  const collapsed = recolhido && !destacado
   const { width, minWidth, maxWidth, resizing, startResize, resizeBy, reset } =
     useResizablePanelWidth(panelId, size, collapsed)
   const { occupancy, reportPanelWidth, viewport } = useCanvasSurfaces()
@@ -109,10 +115,10 @@ export function CanvasPanel({
   )
 
   useEffect(() => {
-    if (!isWorkspace) return undefined
+    if (!isWorkspace || destacado) return undefined
     reportPanelWidth(collapsed ? COLLAPSED_SURFACE_WIDTH : workspaceWidth)
     return () => reportPanelWidth(0)
-  }, [collapsed, isWorkspace, reportPanelWidth, workspaceWidth])
+  }, [collapsed, destacado, isWorkspace, reportPanelWidth, workspaceWidth])
 
   useEffect(() => {
     const panel = panelRef.current
@@ -153,13 +159,14 @@ export function CanvasPanel({
       aria-labelledby={headingId}
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && !event.defaultPrevented) {
+        // Na janela própria o Esc não fecha: quem sai dela é Ctrl/⌘+W ou o X.
+        if (event.key === 'Escape' && !event.defaultPrevented && !destacado) {
           event.preventDefault()
           event.stopPropagation()
           requestClose()
         }
       }}
-      style={{
+      style={destacado ? undefined : {
         left: panelLeft,
         width: collapsed
           ? COLLAPSED_SURFACE_WIDTH
@@ -184,16 +191,18 @@ export function CanvasPanel({
         height: isWorkspace ? maxHeight : collapsed ? undefined : (heightResize.height ?? undefined),
       }}
       data-felixo-canvas-panel={panelId}
-      className={`absolute flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-white/10 bg-zinc-900 shadow-2xl focus-within:z-30 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400 ${panelLeft < WORKSPACE_SIDE_GAP + occupancy.toolbar ? 'z-30' : 'z-20'} ${
-        isWorkspace ? 'top-4 rounded-xl' : 'top-16 rounded-lg'
-      } ${
-        resizing
-          ? ''
-          : 'transition-[left] duration-180 ease-[cubic-bezier(0.16,1,0.3,1)]'
-      } ${closing ? 'felixo-anim-panel-out' : 'felixo-anim-panel-in'}`}
+      className={
+        destacado
+          ? 'nokey flex min-h-0 flex-1 flex-col overflow-hidden bg-zinc-900 text-zinc-100'
+          : `absolute flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-white/10 bg-zinc-900 shadow-2xl focus-within:z-30 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400 ${panelLeft < WORKSPACE_SIDE_GAP + occupancy.toolbar ? 'z-30' : 'z-20'} ${
+              isWorkspace ? 'top-4 rounded-xl' : 'top-16 rounded-lg'
+            } ${
+              resizing ? '' : 'transition-[left] duration-180 ease-[cubic-bezier(0.16,1,0.3,1)]'
+            } ${closing ? 'felixo-anim-panel-out' : 'felixo-anim-panel-in'}`
+      }
     >
       <div className={`flex items-center justify-between border-b border-white/10 ${collapsed ? 'flex-col gap-2 px-1 py-2' : isWorkspace ? 'px-4 py-3' : 'px-3 py-2'}`}>
-        <button
+        {!destacado && <button
           type="button"
           onClick={() => setCollapsed((current) => !current)}
           className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400!"
@@ -203,7 +212,7 @@ export function CanvasPanel({
           title={collapsed ? 'Expandir painel' : 'Recolher painel'}
         >
           {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
-        </button>
+        </button>}
         <h2
           id={headingId}
           className="flex min-w-0 items-center gap-2 text-sm font-medium text-zinc-100"
@@ -213,6 +222,19 @@ export function CanvasPanel({
           {icon ?? (collapsed && title.slice(0, 1))}
           {!collapsed && title}
         </h2>
+        <div className={`flex shrink-0 items-center gap-1 ${collapsed ? 'flex-col' : ''}`}>
+        {superficie && !destacado && (
+          <button
+            type="button"
+            onClick={superficie.destacar}
+            className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+            aria-label={`Abrir painel ${title} em janela`}
+            title={DICA_DE_DESTACAR}
+            data-felixo-abrir-em-janela
+          >
+            <AppWindow size={15} />
+          </button>
+        )}
         <button
           type="button"
           onClick={requestClose}
@@ -221,6 +243,7 @@ export function CanvasPanel({
         >
           <X size={15} />
         </button>
+        </div>
       </div>
       <div
         id={contentId}
@@ -232,7 +255,7 @@ export function CanvasPanel({
 
       {/* Borda de arrasto. O duplo clique devolve a largura sugerida para a
           tela atual, que é a saída de quem arrastou longe demais. */}
-      {!isWorkspace && !collapsed && (
+      {!isWorkspace && !collapsed && !destacado && (
         <div
           onMouseDown={startResize}
           onDoubleClick={reset}
@@ -252,7 +275,7 @@ export function CanvasPanel({
 
       {/* Borda de baixo: altura. Setas ajustam, Home devolve a altura do
           conteúdo. O limite é o mesmo teto que o painel já respeitava. */}
-      {!isWorkspace && !collapsed && (
+      {!isWorkspace && !collapsed && !destacado && (
         <div
           onMouseDown={heightResize.startResize}
           onDoubleClick={heightResize.reset}

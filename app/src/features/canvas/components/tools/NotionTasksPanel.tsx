@@ -104,6 +104,7 @@ import {
 } from '../../services/notion-tasks-selection'
 import { useNotionDetailsSource } from '../../hooks/useNotionDetailsSource'
 import { NotionRepoBoard } from './NotionRepoBoard'
+import { areaDeTransferencia } from '../../../shared/janelas/multijanela'
 
 type TaskDraft = {
   title: string
@@ -1022,7 +1023,7 @@ export function NotionTasksPanel({
   async function copyTaskLink(task: NotionTask) {
     if (!task.url) return
     try {
-      await navigator.clipboard.writeText(task.url)
+      await areaDeTransferencia()!.writeText(task.url)
     } catch {
       setError(`Não foi possível copiar o link automaticamente. Copie manualmente: ${task.url}`)
       return

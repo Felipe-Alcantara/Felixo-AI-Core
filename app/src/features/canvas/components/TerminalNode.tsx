@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import {
   Handle,
@@ -8,6 +8,7 @@ import {
   type NodeProps,
 } from '@xyflow/react'
 import {
+  AppWindow,
   AlertCircle,
   Loader2,
   Maximize2,
@@ -56,10 +57,14 @@ import {
   ptySessionIdForNode,
 } from '../services/account-chain-view'
 import { TerminalChainAnnouncer } from './TerminalChainAnnouncer'
+import { DICA_DE_DESTACAR, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
+import { assinarTerminaisEmJanela, terminaisEmJanela } from './terminal-detach'
 
 type TerminalNodeDataWithHandlers = TerminalNodeData & {
   /** `sideBySide` (Ctrl/Cmd+clique): abre ao lado dos agentes já na gaveta. */
   onExpand?: (nodeId: string, options?: { sideBySide?: boolean }) => void
+  /** Abre o terminal numa janela própria, ou traz para a frente a que já existe. */
+  onOpenWindow?: (nodeId: string) => void
   onDetails?: (nodeId: string) => void
   onSessionStarted?: (nodeId: string, startedAt: number) => void
   onAgentSession?: (nodeId: string, reference: AgentSessionReference) => void
@@ -309,8 +314,17 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
     nodeData.onResumeAction?.(id, action)
   }
 
+  const modoDaJanela = useSyncExternalStore(assinarTerminaisEmJanela, terminaisEmJanela).get(id)
+
   return (
-    <div data-activity={activity} data-resume-pending={resumeBanner ? 'true' : undefined} className="felixo-canvas-card felixo-canvas-card-terminal flex h-full w-full flex-col overflow-hidden rounded-lg border border-white/10 bg-(--f-core-black-surface) text-zinc-200 shadow-xl">
+    <div
+      onKeyDown={(event) => {
+        if (!eAtalhoDeDestacar(event)) return
+        event.preventDefault()
+        event.stopPropagation()
+        nodeData.onOpenWindow?.(id)
+      }}
+      data-activity={activity} data-resume-pending={resumeBanner ? 'true' : undefined} className="felixo-canvas-card felixo-canvas-card-terminal flex h-full w-full flex-col overflow-hidden rounded-lg border border-white/10 bg-(--f-core-black-surface) text-zinc-200 shadow-xl">
       <NodeResizer
         isVisible={selected}
         minWidth={NODE_MIN_SIZE.terminal.width}
@@ -350,6 +364,16 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
         </button>
         <button
           type="button"
+          className={`felixo-btn-icon nodrag rounded-sm p-0.5 hover:bg-black/20 hover:opacity-100 ${modoDaJanela ? 'text-(--f-core-active)' : 'opacity-70'}`}
+          onClick={() => nodeData.onOpenWindow?.(id)}
+          aria-label={modoDaJanela ? 'Trazer a janela do terminal para a frente' : 'Abrir terminal em janela'}
+          title={modoDaJanela ? 'Trazer a janela para a frente' : DICA_DE_DESTACAR}
+          data-felixo-abrir-em-janela
+        >
+          <AppWindow size={13} />
+        </button>
+        <button
+          type="button"
           className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
           onClick={(event) => nodeData.onExpand?.(id, { sideBySide: event.ctrlKey || event.metaKey })}
           data-terminal-expand-trigger={id}
@@ -372,6 +396,11 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
         {accountChip && (
           <span className="felixo-node-account" title={accountChip.title}>
             {accountChip.text}
+          </span>
+        )}
+        {modoDaJanela && (
+          <span className="felixo-node-account" data-terminal-em-janela title="O terminal está numa janela própria">
+            {modoDaJanela === 'pip' ? 'em PiP' : 'em janela'}
           </span>
         )}
         <AgentUsageBadge nodeId={id} command={nodeData.command} accountId={nodeData.accountId} />

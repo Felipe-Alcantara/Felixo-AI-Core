@@ -8,6 +8,7 @@ import {
   type NodeProps,
 } from '@xyflow/react'
 import { Eye, Pencil } from 'lucide-react'
+import { BlocoDestacavel } from './BlocoDestacavel'
 import { NodeHeader } from './NodeHeader'
 import { NOTE_COLORS, resolveNoteTheme } from './note-colors'
 import { DeferredMarkdownContent } from '../../shared/components/DeferredMarkdownContent'
@@ -60,6 +61,7 @@ function NoteNodeComponent({ id, data, selected }: NodeProps) {
         minHeight={NODE_MIN_SIZE.note.height}
       />
       <Handle type="target" position={Position.Left} />
+      <BlocoDestacavel id={id} titulo={nodeData.label || 'Nota'} classeNaJanela={theme.container}>
       <NodeHeader
         editableValue={nodeData.label ?? ''}
         placeholder="Nota"
@@ -112,6 +114,7 @@ function NoteNodeComponent({ id, data, selected }: NodeProps) {
           className={`nodrag nowheel nopan min-h-0 w-full flex-1 resize-none bg-transparent p-3 font-mono text-sm outline-hidden ${theme.text}`}
         />
       )}
+      </BlocoDestacavel>
       <Handle type="source" position={Position.Right} />
     </div>
   )

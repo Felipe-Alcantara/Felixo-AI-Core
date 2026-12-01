@@ -35,6 +35,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       denied: 'A CLI recusou a retomada (resumeFailure: conversa inexistente ou login) e a faixa oferece "Tentar retomar de novo"; ou a cadeia detectou limite de conta e a faixa oferece "Ver opções".',
     },
     controls: [
+      { locator: '\'Abrir terminal em janela\'', kind: 'button', effect: 'Abre o painel do agente na gaveta e leva o xterm vivo para uma janela própria; já em janela, o botão a traz para a frente e o cartão mostra o selo "em janela"', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
       {
         locator: 'aria-label="Reiniciar terminal"',
         test: smoke('checarBotoesDoTerminal'),
@@ -1260,6 +1261,63 @@ const notionRepoBoard: InventoryElement = {
 }
 
 export const nodeSurfaces: InventoryElement[] = [
+  {
+    id: 'bloco-em-outra-janela',
+    name: 'Bloco que está em outra janela',
+    layer: 'node',
+    owner: `${COMPONENTS}/BlocoDestacavel.tsx`,
+    states: {
+      normal: 'No cartão do bloco destacado: "Este bloco está em outra janela", "Ver a janela" e "Trazer de volta"; o conteúdo vivo está na janela própria, com a barra "Voltar ao canvas" e "Manter por cima"',
+    },
+    controls: [
+      { locator: 'Ver a janela', kind: 'button', effect: 'Traz a janela do bloco para a frente (aux-window:focus)', failure: 'sem falha própria' },
+      { locator: 'Trazer de volta', kind: 'button', effect: 'Devolve o conteúdo ao cartão e fecha a janela; a Página Web pergunta antes, porque recarrega', failure: 'sem falha própria' },
+    ],
+    persistence: ['localStorage felixo.canvas.superficies-destacadas', 'processo principal: settings window.aux.<id>.state'],
+    ipc: ['aux-window:focus', 'aux-window:set-on-top', 'aux-window:capabilities', 'aux-window:show-main'],
+    dependsOn: ['SuperficieDestacavel', 'superficies', 'multijanela', 'BarraDestacada'],
+    tests: [{ file: 'src/features/shared/janelas/superficies.test.tsx' }, { file: 'electron/windows/aux-windows.test.cjs' }],
+    gaps: [],
+    overlap: 'Ocupa o miolo do cartão; o cabeçalho vai junto para a janela, então o marcador também serve de alça de arrasto',
+  },
+  {
+    id: 'mini-map-em-janela',
+    name: 'Mini Map em janela própria',
+    layer: 'overlay',
+    owner: `${COMPONENTS}/MiniMapaDestacavel.tsx`,
+    states: {
+      normal: 'Mapa no canto do canvas com o botão de janela no alto dele; destacado, o mapa ocupa a janela e navega o canvas principal',
+      empty: 'Sem espaço no canvas e sem janela, o mapa não é desenhado',
+    },
+    controls: [
+      { locator: 'aria-label="Abrir Mini Map em janela"', kind: 'button', effect: 'Leva o Mini Map para uma janela própria', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
+    ],
+    persistence: ['localStorage felixo.canvas.superficies-destacadas'],
+    ipc: ['aux-window:set-on-top'],
+    dependsOn: ['MiniMap do React Flow', 'SuperficieDestacavel'],
+    tests: [{ file: 'src/features/shared/janelas/superficies.test.tsx' }],
+    gaps: [],
+    overlap: 'Usa a mesma classe do mapa para acompanhar o recuo e sumir junto com ele',
+  },
+  {
+    id: 'aviso-de-pergunta-na-janela',
+    name: 'Aviso de pergunta na janela do terminal',
+    layer: 'overlay',
+    owner: `${COMPONENTS}/AvisoDePergunta.tsx`,
+    states: {
+      normal: 'Faixa na janela do terminal quando há pergunta pendente vinda da pasta dele',
+      empty: 'Sem pergunta pendente daquela pasta, nada é desenhado',
+    },
+    controls: [
+      { locator: 'Responder na janela principal', kind: 'button', effect: 'Mostra e foca a janela principal, onde está o diálogo da pergunta', failure: 'sem falha própria' },
+    ],
+    persistence: ['nenhuma'],
+    ipc: ['aux-window:show-main'],
+    dependsOn: ['canvas.listQuestions / onQuestions', 'same-folder'],
+    tests: [{ file: 'src/features/canvas/services/same-folder.test.ts' }],
+    gaps: [],
+    overlap: 'Entre a barra da janela e o xterm',
+  },
   notionRepoBoard,
   {
     id: 'cabecalho-do-bloco',
@@ -1272,6 +1330,7 @@ export const nodeSurfaces: InventoryElement[] = [
       disabled: 'Canvas travado: o grip não arrasta (nodesDraggable falso) e o X não remove (o onBeforeDelete do canvas recusa).',
     },
     controls: [
+      { locator: 'aria-label="Abrir bloco em janela"', kind: 'button', effect: 'Leva o miolo do bloco (nota, arquivo ou Página Web) para uma janela própria; só aparece nesses blocos', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
       {
         locator: 'aria-label="Remover no"',
         test: smoke('checarNomeERemoverNoCabecalho'),
@@ -1314,6 +1373,8 @@ export const nodeSurfaces: InventoryElement[] = [
       disabled: '"Sem cor" quando o bloco não tem cor.',
     },
     controls: [
+      { locator: 'onClick={onOpenWindow}', kind: 'button', effect: 'Abrir em janela: terminal, nota, arquivo ou Página Web (esta pergunta antes); já aberta, traz a janela para a frente', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
+      { locator: 'Abrir em janela', kind: 'role', effect: 'O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem")', failure: 'Sem falha própria além da do botão' },
       {
         locator: 'onClick={() => onSelect(color)}',
         test: smoke('checarCorDaMoldura'),

@@ -9,6 +9,7 @@ import {
 import { reportActionFailure } from '../../services/canvas-persistence-status'
 import type { Node } from '@xyflow/react'
 import {
+  AppWindow,
   ChevronDown,
   ChevronUp,
   Cloud,
@@ -34,6 +35,8 @@ import { toSubmittedTerminalText } from '../../terminal/terminal-input'
 import type { SessionActivity } from '../../terminal/terminal-session-store'
 import type { CanvasNodeData, CanvasNodeType } from '../../types'
 import { useCanvasSurfaces } from '../../hooks/canvas-surfaces-context'
+import { DICA_DE_DESTACAR } from '../../../shared/janelas/atalhos-de-janela'
+import { useSuperficie } from '../../../shared/janelas/superficie-contexto'
 import { INSPECTOR_WIDTH } from '../../services/canvas-surfaces'
 import { NARROW_VIEWPORT_WIDTH } from '../../services/sidebar-narrow'
 import { nextActiveIndex, shouldHandleGlobalShiftArrow } from './terminals-panel-navigation'
@@ -173,7 +176,10 @@ export function TerminalsPanel({
   const { reportInspectorWidth, viewport } = useCanvasSurfaces()
   const narrowViewport = viewport.width < NARROW_VIEWPORT_WIDTH
   const [narrowExpanded, setNarrowExpanded] = useState(false)
-  const effectiveCollapsed = narrowViewport ? !narrowExpanded : collapsed
+  // Numa janela própria a lista é a janela: sempre aberta e sem reservar espaço no canvas.
+  const superficie = useSuperficie()
+  const destacado = superficie?.destacada ?? false
+  const effectiveCollapsed = destacado ? false : narrowViewport ? !narrowExpanded : collapsed
   // Recolhida, a lista sai do DOM depois da dobra (`felixo-anim-corner-dock`,
   // 220 ms em index.css): cada linha assina a atividade de uma sessão e
   // seguia re-renderizando escondida. Ao abrir, as linhas voltam na hora.
@@ -499,9 +505,9 @@ export function TerminalsPanel({
   // canvas livre, o Mini Map e o painel de ferramenta encolhem por causa
   // dele — mesmo canal que a gaveta do terminal já usa (`reportDrawerWidth`).
   useEffect(() => {
-    reportInspectorWidth(effectiveCollapsed ? 0 : INSPECTOR_WIDTH)
+    reportInspectorWidth(effectiveCollapsed || destacado ? 0 : INSPECTOR_WIDTH)
     return () => reportInspectorWidth(0)
-  }, [effectiveCollapsed, reportInspectorWidth])
+  }, [destacado, effectiveCollapsed, reportInspectorWidth])
 
   useEffect(() => {
     const onWindowKeyDown = (event: KeyboardEvent) => {
@@ -559,12 +565,12 @@ export function TerminalsPanel({
     // spot on screen: bottom-2.5 + the bar's 1.875rem = the former bottom-10.
     <div
       data-terminals-dock
-      className="pointer-events-none absolute bottom-(--felixo-statusbar-height) right-0 top-12 z-20"
+      className={destacado ? 'nokey flex min-h-0 flex-1 flex-col' : 'pointer-events-none absolute bottom-(--felixo-statusbar-height) right-0 top-12 z-20'}
     >
       {/* Collapsed, the dock shrinks away into this puck in the corner. Both
           states share the same bottom-right anchor, so the scale animation
           reads as the panel folding down and to the side into the button. */}
-      <button
+      {!destacado && <button
         type="button"
         onClick={toggleCollapsed}
         title="Abrir elementos"
@@ -580,15 +586,15 @@ export function TerminalsPanel({
         <TerminalIcon size={15} className="shrink-0" />
         <span className="text-xs tabular-nums text-zinc-400">{elements.length}</span>
         <ChevronUp size={14} className="shrink-0 text-zinc-400" />
-      </button>
+      </button>}
 
       <div
         inert={effectiveCollapsed}
-        className={`felixo-elements-inspector felixo-anim-corner-dock flex h-full w-72 max-w-[calc(100vw-3.25rem)] flex-col overflow-hidden border border-white/10 bg-zinc-900 shadow-2xl ${
-          effectiveCollapsed
-            ? 'felixo-anim-corner-dock-collapsed'
-            : 'felixo-anim-corner-dock-expanded'
-        }`}
+        className={destacado
+          ? 'flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-zinc-900 text-zinc-100'
+          : `felixo-elements-inspector felixo-anim-corner-dock flex h-full w-72 max-w-[calc(100vw-3.25rem)] flex-col overflow-hidden border border-white/10 bg-zinc-900 shadow-2xl ${
+              effectiveCollapsed ? 'felixo-anim-corner-dock-collapsed' : 'felixo-anim-corner-dock-expanded'
+            }`}
         aria-hidden={effectiveCollapsed}
       >
       {/* Âncora do tutorial: a linha do cabeçalho "Elementos" (o tour só destaca). */}
@@ -628,6 +634,18 @@ export function TerminalsPanel({
         >
           <MessagesSquare size={14} />
         </button>
+        {superficie && !destacado && (
+          <button
+            type="button"
+            onClick={superficie.destacar}
+            className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10"
+            aria-label="Abrir Elementos em janela"
+            title={DICA_DE_DESTACAR}
+            data-felixo-abrir-em-janela
+          >
+            <AppWindow size={14} />
+          </button>
+        )}
       </div>
       {composeMode && (
         <div className="felixo-anim-sequential-panel flex flex-col gap-1.5 border-b border-white/10 px-3 py-2">

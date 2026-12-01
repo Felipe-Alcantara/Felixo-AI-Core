@@ -2584,7 +2584,7 @@ e no build do repositorio:
   `display-metrics-changed`, fecha junto com a principal). `window-guards.cjs` e a fabrica unica de guardas
   (links externos, navegacao, `will-attach-webview`, zoom, foco): a principal e toda auxiliar passam por ela.
   O `setWindowOpenHandler` da principal so aceita `about:blank` com nome de quadro de prefixo fixo e id
-  `[a-z0-9-]{1,40}` (maximo de 8); o resto segue a politica de links. A auxiliar nao tem preload (nao ha
+  `[a-z0-9-]{1,40}` (maximo de 16); o resto segue a politica de links. A auxiliar nao tem preload (nao ha
   `window.felixo` nela), sandbox e contextIsolation ligados, e nao abre outras janelas.
   `getMainWindow` (`main.cjs`) nunca cai numa auxiliar.
 - **Renderer** (`app/src/features/shared/janelas/multijanela.ts`): `documentoDe(no)` e `janelaDe(no)` dizem em
@@ -2602,7 +2602,7 @@ e no build do repositorio:
   chegam ao lugar certo: **nao ha roteamento por janela** nesta arquitetura (so se a decisao A x B for para
   um renderer por janela).
 - **Bandeja** (`tray-controller.cjs`, Windows e Linux empacotados): o X da janela principal esconde o app na
-  bandeja (as auxiliares vao junto) e NAO encerra os agentes; so excluir o agente do canvas ou o "Sair"
+  bandeja (as auxiliares continuam na tela, decisao de 01/12/2026) e NAO encerra os agentes; so excluir o agente do canvas ou o "Sair"
   confirmado os encerra. O "Sair" do menu da bandeja, o Ctrl+Q e a instalacao de atualizacao passam pela
   guarda de fechamento (`close-guard.cjs`), que pergunta "encerrar N agentes?"; cancelar devolve o X ao
   comportamento de esconder. No macOS o app ja fica no Dock; em desenvolvimento, no release smoke e na
@@ -2615,8 +2615,8 @@ e no build do repositorio:
   o caso (`revealWhenPainted`, limite de 3 s): mostrar e maximizar antes do primeiro quadro deixava a tela preta (Windows e macOS).
 - **Picture-in-picture**: auxiliar de id `pip-<...>` (`aux-windows.cjs`, `isPipId`): nasce com 520x320 no canto
   inferior direito do monitor principal, `alwaysOnTop` no nivel `floating` e visivel em todas as areas de
-  trabalho, e NAO segue o `hide` da principal (continua com o app na bandeja). Enquanto houver PiP, a principal
-  roda com `setBackgroundThrottling(false)`: e ela quem desenha o xterm, e escondida teria os timers estrangulados.
+  trabalho. Nenhuma auxiliar segue o `hide` da principal. Enquanto houver qualquer auxiliar, a principal
+  roda com `setBackgroundThrottling(false)`: e ela quem desenha todas, e escondida teria os timers estrangulados.
 - **Mosaico** (`canvas/components/terminal-mosaic.ts`, puro e testado): os paineis da gaveta sao as folhas de uma
   arvore de divisoes (`split` com direcao e proporcao), como no i3/bspwm. O agente novo divide o painel escolhido
   pelo lado mais comprido; fechar devolve o espaco ao irmao; a grade usa ceil(sqrt(n)) colunas e a ultima linha
@@ -2634,5 +2634,19 @@ e no build do repositorio:
   modo; a posicao e o tamanho ficam em `window.aux.<id>.state`. Na partida a gaveta abre esses paineis (ate o teto
   dela) e cada um destaca o seu quando o terminal existe. O X da janela so esquece depois de 2 s, porque sair do app
   tambem fecha as janelas. Recarregar ou travar a principal fecha as auxiliares (`aux-windows.cjs`), que reabrem.
-- **Ainda nao existe**: lembrar o mosaico entre sessoes e destacar nota e painel de ferramenta (tarefas
-  seguintes). Wayland: a posicao salva nao vale (o compositor decide).
+- **Superficie destacavel** (`shared/janelas/SuperficieDestacavel.tsx`): painel de ferramenta (todo `CanvasPanel`),
+  Elementos, Mini Map, nota, arquivo e Pagina Web. O conteudo e desenhado por portal num elemento que so muda de
+  lugar, entao nao remonta: estado, rolagem e rascunho seguem. Quem esta la dentro pergunta por `useSuperficie()`
+  (documento da janela, destacar, voltar). `superficies.ts` lembra quem esta fora e o "por cima"
+  (`felixo.canvas.superficies-destacadas`) e reabre na partida; bloco apagado e esquecido.
+- **Comandos da janela** (`aux-window:capabilities|set-on-top|focus|show-main`, preload `auxWindows`): `floating`
+  para o "por cima", desligado por padrao e recusado no Wayland. A auxiliar nao tem o menu do app.
+- **`<webview>` e documento**: movido de documento ou destruido junto com a janela ele derruba o app (medido ao
+  recarregar com a Pagina Web destacada). A superficie remove os `<webview>` antes de mover, no `pagehide` da
+  auxiliar e no `beforeunload` da principal; o bloco cria outro no documento certo, e por isso a pagina recarrega.
+- **Virtualizacao**: com um bloco destacado o canvas nao usa `onlyRenderVisibleElements` (sair da tela
+  desmontaria o bloco e esvaziaria a janela).
+- **Mosaico lembrado** (`drawer-panes-memory.ts`, `felixo.canvas.mosaico`): salvo a cada mudanca, restaurado uma
+  vez por execucao antes das janelas lembradas; agente que sumiu sai e o irmao herda o espaco.
+- **Ainda nao existe**: encaixar de volta arrastando a janela sobre o app. Wayland: a posicao salva nao vale (o
+  compositor decide).

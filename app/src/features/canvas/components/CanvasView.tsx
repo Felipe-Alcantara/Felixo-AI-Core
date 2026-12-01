@@ -7,7 +7,6 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncE
 import {
   ReactFlow,
   Background,
-  MiniMap,
   addEdge,
   applyEdgeChanges,
   applyNodeChanges,
@@ -50,7 +49,8 @@ import { ClaudeApiNode } from './ClaudeApiNode'
 import { claudeApiConversations } from '../services/claude-api-conversation-store'
 import { createDraft as createCloudSessionDraft } from '../services/cloud-session-state'
 import { TerminalDrawer, type TerminalDrawerPane } from './TerminalDrawer'
-import { desistirDaReabertura, prepararReabertura } from './detached-windows-memory'
+import { desistirDaReabertura, pedirJanela, prepararReabertura } from './detached-windows-memory'
+import { auxIdDoTerminal, terminaisEmJanela } from './terminal-detach'
 import {
   reduceDrawerPanes,
   type DrawerPanes,
@@ -207,6 +207,13 @@ import {
 } from '../services/terminal-node-data'
 import { HandoffDialog } from './HandoffDialog'
 import { PresetLaunchDialog } from './PresetLaunchDialog'
+import { MiniMapaDestacavel } from './MiniMapaDestacavel'
+import { restoreDrawerPanes, saveDrawerPanes } from './drawer-panes-memory'
+import { BLOCOS_COM_JANELA, openBlockInWindow } from '../services/open-block-in-window'
+import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
+import { useSuperficiesDestacadas } from '../../shared/janelas/superficie-contexto'
+import { auxIdDaSuperficie, devolverSuperficie, esquecerSuperficiesSem, superficiesDestacadas } from '../../shared/janelas/superficies'
+import { TOOL_LABELS } from './tools/canvas-tool-labels'
 import { checkAgentRequirements, usePresetLaunch } from '../hooks/usePresetLaunch'
 import { missingRequirementsMessage, unsupportedProfileMessage } from '../services/preset-launch'
 import { stripTerminalSubmission } from '../terminal/terminal-input'
@@ -320,6 +327,13 @@ function subscribeToWindowResize(onChange: () => void): () => void {
 
 function readNarrowViewport(): boolean {
   return isNarrowViewport(window.innerWidth)
+}
+
+/** Ferramenta que já está em janela própria: o pedido traz a janela para a frente. */
+function focusDetachedTool(tool: CanvasTool): boolean {
+  if (!superficiesDestacadas().some((item) => item.id === `tool:${tool}`)) return false
+  void window.felixo?.auxWindows?.focus(auxIdDaSuperficie(`tool:${tool}`))
+  return true
 }
 
 export function CanvasView({ onOpenChat }: CanvasViewProps) {
@@ -452,6 +466,7 @@ function CanvasInner({
     drawerPanesRef.current = next
     expandedTerminalIdRef.current = next?.focused ?? null
     setDrawerPanes(next)
+    saveDrawerPanes(next)
   }, [])
   const [terminalOpenRequest, setTerminalOpenRequest] = useState(0)
   const terminalFocusReturnRef = useRef<HTMLElement | null>(null)
@@ -531,11 +546,23 @@ function CanvasInner({
   const drawerOutsideCloseAtRef = useRef<number | null>(null)
   const [pinHint, setPinHint] = useState(false)
   const [toolOpenRequest, setToolOpenRequest] = useState(0)
+  // Ferramentas em janela própria seguem abertas ao lado da que está no canvas.
+  const detachedSurfaces = useSuperficiesDestacadas()
+  const detachedTools = detachedSurfaces.filter((item) => item.id.startsWith('tool:')).map((item) => item.id.slice(5) as CanvasTool)
+  // Ordem fixa: destacar não pode mudar a posição (e remontar) as demais.
+  const hasDetachedNodes = detachedSurfaces.some((item) => item.id.startsWith('node:'))
+  const miniMapDetached = detachedSurfaces.some((item) => item.id === 'minimap')
+  const mountedTools = [...new Set([...detachedTools, ...(activeTool ? [activeTool] : [])])].sort()
+  const closeTool = useCallback((tool: CanvasTool) => {
+    devolverSuperficie(`tool:${tool}`)
+    setActiveTool((current) => (current === tool ? null : current))
+  }, [])
   // Todo pedido de ABRIR uma ferramenta passa por aqui (o alternar da barra
   // não: ele troca o painel ou fecha). O contador faz o painel que já está
   // aberto, mas na animação de saída, desistir de fechar; só `setActiveTool`
   // com o mesmo valor não renderiza e o painel fecharia contra o pedido.
   const openTool = useCallback((tool: CanvasTool) => {
+    if (focusDetachedTool(tool)) return
     setActiveTool(tool)
     setToolOpenRequest((current) => current + 1)
   }, [])
@@ -613,6 +640,19 @@ function CanvasInner({
       )
     },
     [acknowledgeNodeNotifications, commitDrawerPanes, setNotificationHistory],
+  )
+  // "Abrir em janela" pelo cartão: o painel da gaveta é quem destaca o xterm vivo.
+  const openTerminalInWindow = useCallback(
+    (nodeId: string) => {
+      const modo = terminaisEmJanela().get(nodeId)
+      if (modo) {
+        void window.felixo?.auxWindows?.focus(auxIdDoTerminal(nodeId, modo))
+        return
+      }
+      pedirJanela(nodeId)
+      openTerminal(nodeId, { sideBySide: true })
+    },
+    [openTerminal],
   )
 
   const closeExpandedTerminal = useCallback(() => {
@@ -922,8 +962,23 @@ function CanvasInner({
   useEffect(() => {
     if (!hydrated || !restoredAgentTerminals.captured) return
     const terminais = new Set(nodesRef.current.filter((node) => node.type === 'terminal').map((node) => node.id))
-    prepararReabertura(terminais).forEach((id, indice) => openTerminal(id, { sideBySide: indice > 0 }))
-  }, [hydrated, restoredAgentTerminals.captured, openTerminal])
+    // O mosaico volta uma vez por execução; as janelas lembradas destacam por cima dele.
+    if (!drawerRestoredRef.current) {
+      drawerRestoredRef.current = true
+      const saved = restoreDrawerPanes(terminais)
+      if (saved) {
+        dispatchNodeMountLatch({ type: 'drawer-opened' })
+        commitDrawerPanes({ type: 'restore', state: saved })
+      }
+    }
+    const abertos = drawerPanesRef.current?.panes ?? []
+    prepararReabertura(terminais).forEach((id, indice) => openTerminal(id, { sideBySide: indice > 0 || abertos.length > 0 }))
+  }, [hydrated, restoredAgentTerminals.captured, openTerminal, commitDrawerPanes])
+  const drawerRestoredRef = useRef(false)
+  // Bloco apagado (ou de outra execução) não segura nem reabre janela.
+  useEffect(() => {
+    if (hydrated && !loadFailed) esquecerSuperficiesSem(new Set(nodes.map((node) => node.id)))
+  }, [hydrated, loadFailed, nodes])
   const flowContainerRef = useRef<HTMLDivElement>(null)
   const flowInstanceRef = useRef<FlowPositionMapper | null>(null)
   const [flowReady, setFlowReady] = useState(false)
@@ -1602,6 +1657,7 @@ function CanvasInner({
             terminalIndex,
             terminalCount,
             onExpand: openTerminal,
+            onOpenWindow: openTerminalInWindow,
             onDetails: setDetailsTerminalId,
             onSessionStarted: (nodeId: string, startedAt: number) =>
               updateNodeData(nodeId, { sessionStartedAt: startedAt }),
@@ -1646,6 +1702,7 @@ function CanvasInner({
     structuralNodes,
     openCloudTerminal,
     openTerminal,
+    openTerminalInWindow,
     projects,
     qualityStandard,
     qualityInputs,
@@ -1699,7 +1756,15 @@ function CanvasInner({
   }, [framedNodeCache, notificationHistory, renderedNodes])
 
   const [colorMenu, setColorMenu] = useState<{ nodeId: string; x: number; y: number } | null>(null)
-  const closeColorMenu = useCallback(() => setColorMenu(null), [])
+  const closeColorMenu = useCallback(() => setColorMenu(null), [setColorMenu])
+  const colorMenuType = colorMenu ? (nodes.find((node) => node.id === colorMenu.nodeId)?.type ?? '') : ''
+  const colorMenuCanOpenWindow = colorMenuType === 'terminal' || BLOCOS_COM_JANELA.has(colorMenuType)
+  const openColorMenuBlockInWindow = useCallback(() => {
+    if (!colorMenu) return
+    closeColorMenu()
+    if (colorMenuType === 'terminal') openTerminalInWindow(colorMenu.nodeId)
+    else openBlockInWindow(colorMenu.nodeId, colorMenuType)
+  }, [closeColorMenu, colorMenu, colorMenuType, openTerminalInWindow])
 
   // Route each edge through the handles on the facing sides of its two nodes,
   // computed from their current positions. Handles aren't persisted, so without
@@ -2660,13 +2725,14 @@ function CanvasInner({
       )}
       <CanvasAmbientLayer dense={nodes.length > 0} />
       <CanvasToolbar
-        activeTool={activeTool}
+        activeTool={activeTool && !detachedTools.includes(activeTool) ? activeTool : null}
         onSelectTool={(tool) => {
           if (tool === 'notionTasks') {
             setActiveTool(null)
             openNotionTasksNode()
             return
           }
+          if (focusDetachedTool(tool)) return
           if (shouldShowPinHint(tool, drawerOutsideCloseAtRef.current, Date.now())) setPinHint(true)
           setActiveTool((current) => (current === tool ? null : tool))
         }}
@@ -2718,77 +2784,86 @@ function CanvasInner({
         nodeTypesKey={onboardingNodeTypesKey}
       />
 
-      {activeTool === 'notifications' && (
-        <CanvasPanel
-          title="Notificações"
-          icon={<Bell size={15} className="text-theme-error" />}
-          panelId="notifications"
-          id="canvas-notifications-panel"
-          onClose={() => {
-            setActiveTool(null)
-            window.requestAnimationFrame(() =>
-              document.querySelector<HTMLElement>('[data-notifications-trigger]')?.focus(),
-            )
-          }}
-          toolsMenuOpen={sidebarCollapsed}
+      {mountedTools.map((tool) => (
+        <SuperficieDestacavel
+          key={tool}
+          id={`tool:${tool}`}
+          titulo={`${TOOL_LABELS[tool]} — Felixo AI Core`}
+          aoVoltar={() => setActiveTool(tool)}
         >
-          <NotificationsPanel
-            nodes={nodes}
-            notifications={notificationHistory}
-            updateItem={updateNotificationItem}
-            chainItems={accountContinuation.pendingGroups}
-            onViewChainOptions={accountContinuation.openProposal}
-            soundEnabled={notificationSoundEnabled}
-            onSoundEnabledChange={setNotificationSoundEnabled}
-            volume={notificationVolume}
-            onVolumeChange={setNotificationVolume}
-            systemNotifications={systemNotifications}
-            onSystemNotificationsChange={setSystemNotifications}
-            onClose={() => setActiveTool(null)}
-            onFocusNode={focusNode}
-            onExpandNode={openTerminal}
-            onMarkRead={markNotificationRead}
-            onMarkAllRead={markAllNotificationsRead}
-            onRemove={removeNotification}
-            onClearRead={clearReadNotifications}
-          />
-        </CanvasPanel>
-      )}
-
-      <CanvasToolPanels
-        onOpenPreset={openPresetAgent}
-        activeTool={activeTool === 'notifications' ? null : activeTool}
-        openRequest={toolOpenRequest}
-        toolsMenuOpen={sidebarCollapsed}
-        onClose={() => setActiveTool(null)}
-        nodes={nodes}
-        onFocusNode={focusNode}
-        onAddNote={() => addNode('note', { text: '' })}
-        onAddDrawing={() => addNode('drawing', { strokes: '' })}
-        onAddExcalidrawDrawing={() => addNode('excalidrawDrawing', { scene: '' })}
-        onAddTerminal={addTerminalNode}
-        onProjectsChanged={reloadProjects}
-        onRemoveFolder={removeProjectFolder}
-        onRunFile={runFileInTerminal}
-        onOpenFileInCanvas={openTextFileNode}
-        onActivateSkill={activateSkill}
-        onSkillsCatalogChange={(skills) => {
-          // Sem isto a lista só era lida ao montar o canvas: ocultar ou
-          // restaurar uma skill, ligar/desligar terceiros ou salvar uma skill
-          // própria só chegava aos agentes novos depois de reiniciar o app.
-          availableSkillsRef.current = skills
-        }}
-        onInsertPrompt={insertPrompt}
-        onPromptSaved={(prompt) => {
-          fileLinkPromptRef.current = prompt
-        }}
-        onBootstrapSaved={(prompt) => {
-          bootstrapPromptRef.current = prompt
-        }}
-        onQualityStandardSaved={applySavedQualityStandard}
-        onStartOrchestrationBatch={startOrchestrationBatch}
-        onPatchOrchestrationTask={patchOrchestrationTask}
-      />
+          {tool === 'notifications' ? (
+            <CanvasPanel
+              title="Notificações"
+              icon={<Bell size={15} className="text-theme-error" />}
+              panelId="notifications"
+              id="canvas-notifications-panel"
+              onClose={() => {
+                closeTool('notifications')
+                window.requestAnimationFrame(() =>
+                  document.querySelector<HTMLElement>('[data-notifications-trigger]')?.focus(),
+                )
+              }}
+              toolsMenuOpen={sidebarCollapsed}
+            >
+              <NotificationsPanel
+                nodes={nodes}
+                notifications={notificationHistory}
+                updateItem={updateNotificationItem}
+                chainItems={accountContinuation.pendingGroups}
+                onViewChainOptions={accountContinuation.openProposal}
+                soundEnabled={notificationSoundEnabled}
+                onSoundEnabledChange={setNotificationSoundEnabled}
+                volume={notificationVolume}
+                onVolumeChange={setNotificationVolume}
+                systemNotifications={systemNotifications}
+                onSystemNotificationsChange={setSystemNotifications}
+                onClose={() => closeTool('notifications')}
+                onFocusNode={focusNode}
+                onExpandNode={openTerminal}
+                onMarkRead={markNotificationRead}
+                onMarkAllRead={markAllNotificationsRead}
+                onRemove={removeNotification}
+                onClearRead={clearReadNotifications}
+              />
+            </CanvasPanel>
+          ) : (
+            <CanvasToolPanels
+              onOpenPreset={openPresetAgent}
+              activeTool={tool}
+              openRequest={toolOpenRequest}
+              toolsMenuOpen={sidebarCollapsed}
+              onClose={() => closeTool(tool)}
+              nodes={nodes}
+              onFocusNode={focusNode}
+              onAddNote={() => addNode('note', { text: '' })}
+              onAddDrawing={() => addNode('drawing', { strokes: '' })}
+              onAddExcalidrawDrawing={() => addNode('excalidrawDrawing', { scene: '' })}
+              onAddTerminal={addTerminalNode}
+              onProjectsChanged={reloadProjects}
+              onRemoveFolder={removeProjectFolder}
+              onRunFile={runFileInTerminal}
+              onOpenFileInCanvas={openTextFileNode}
+              onActivateSkill={activateSkill}
+              onSkillsCatalogChange={(skills) => {
+                // Sem isto a lista só era lida ao montar o canvas: ocultar ou
+                // restaurar uma skill, ligar/desligar terceiros ou salvar uma skill
+                // própria só chegava aos agentes novos depois de reiniciar o app.
+                availableSkillsRef.current = skills
+              }}
+              onInsertPrompt={insertPrompt}
+              onPromptSaved={(prompt) => {
+                fileLinkPromptRef.current = prompt
+              }}
+              onBootstrapSaved={(prompt) => {
+                bootstrapPromptRef.current = prompt
+              }}
+              onQualityStandardSaved={applySavedQualityStandard}
+              onStartOrchestrationBatch={startOrchestrationBatch}
+              onPatchOrchestrationTask={patchOrchestrationTask}
+            />
+          )}
+        </SuperficieDestacavel>
+      ))}
 
       {detailsTerminalId && (() => {
         const detailsNode = nodes.find((node) => node.id === detailsTerminalId && node.type === 'terminal')
@@ -2807,13 +2882,15 @@ function CanvasInner({
         ) : null
       })()}
 
-      <TerminalsPanel
-        nodes={nodes}
-        activeTerminalId={expandedTerminalId}
-        onFocusNode={focusNode}
-        onExpandNode={openTerminal}
-        onReorder={reorderNodes}
-      />
+      <SuperficieDestacavel id="dock:elements" titulo="Elementos — Felixo AI Core">
+        <TerminalsPanel
+          nodes={nodes}
+          activeTerminalId={expandedTerminalId}
+          onFocusNode={focusNode}
+          onExpandNode={openTerminal}
+          onReorder={reorderNodes}
+        />
+      </SuperficieDestacavel>
 
         <AccountChainActionsContext.Provider value={accountContinuation.actions}>
         <ProjectRootsContext.Provider value={projectRoots}>
@@ -2845,7 +2922,8 @@ function CanvasInner({
           minZoom={0.05}
           // Skip rendering blocks outside the viewport — with several terminal
           // blocks (xterm) mounted, this is the biggest win on modest hardware.
-          onlyRenderVisibleElements={!keepCanvasNodesMounted}
+          /* shortcut: com um bloco em janela própria nada é virtualizado (sair da tela o desmontaria e esvaziaria a janela); trocar por exceção por bloco se pesar. */
+          onlyRenderVisibleElements={!keepCanvasNodesMounted && !hasDetachedNodes}
           proOptions={{ hideAttribution: true }}
           deleteKeyCode={['Delete', 'Backspace']}
           // Portão das remoções feitas pelo React Flow (tecla, Remover da barra,
@@ -2891,24 +2969,10 @@ function CanvasInner({
               perto da borda (via `:has()`, index.css) quando o inspector
               "Elementos" está no puck — mesmo mecanismo do offset da sidebar,
               espelhado do outro lado da tela. */}
-          {miniMap && !reduceMotion && (
-            <MiniMap
-              pannable
-              zoomable
-              position="bottom-right"
-              className="felixo-canvas-minimap mb-10!"
-              style={{
-                transition: 'width 160ms ease, height 160ms ease',
-                width: miniMap.width,
-                height: miniMap.height,
-              }}
-              // Cores por token: o minimapa acompanha o tema (index.css).
-              bgColor="var(--f-minimap-bg)"
-              maskColor="var(--f-minimap-mask)"
-              nodeColor="var(--f-minimap-node)"
-              nodeStrokeColor="var(--f-minimap-node-stroke)"
-              nodeComponent={miniMapNode}
-            />
+          {((miniMap && !reduceMotion) || miniMapDetached) && (
+            <SuperficieDestacavel id="minimap" titulo="Mini Map — Felixo AI Core">
+              <MiniMapaDestacavel tamanho={miniMap && !reduceMotion ? miniMap : null} nodeComponent={miniMapNode} />
+            </SuperficieDestacavel>
           )}
         </ReactFlow>
         </ProjectRootsContext.Provider>
@@ -2925,6 +2989,7 @@ function CanvasInner({
               closeColorMenu()
             }}
             onClose={closeColorMenu}
+            onOpenWindow={colorMenuCanOpenWindow ? openColorMenuBlockInWindow : undefined}
           />
         )}
         <CanvasStatusBar
@@ -2946,6 +3011,7 @@ function CanvasInner({
           layout={drawerPanes.layout}
           zoomed={drawerPanes.zoomed}
           onFocusPane={(id) => commitDrawerPanes({ type: 'focus', id })}
+          onSwapPanes={(a, b) => commitDrawerPanes({ type: 'swap', a, b })}
           onClosePane={(id) => commitDrawerPanes({ type: 'close-pane', id })}
           onLayoutChange={(layout, area) => commitDrawerPanes({ type: 'set-layout', layout, area })}
           onToggleZoom={() => commitDrawerPanes({ type: 'toggle-zoom' })}

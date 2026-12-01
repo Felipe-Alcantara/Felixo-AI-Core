@@ -15,7 +15,7 @@ const CHAVE = 'felixo.canvas.janelas-destacadas'
  */
 export const ESPERA_PARA_ESQUECER_MS = 2000
 
-export type JanelaLembrada = { sessionId: string; modo: DetachMode }
+export type JanelaLembrada = { sessionId: string; modo: DetachMode; porCima?: boolean }
 
 const esquecimentos = new Map<string, ReturnType<typeof setTimeout>>()
 let pendentes = new Map<string, DetachMode>()
@@ -54,7 +54,29 @@ function cancelarEsquecimento(sessionId: string): void {
 
 export function lembrarJanela(sessionId: string, modo: DetachMode): void {
   cancelarEsquecimento(sessionId)
-  gravar([...janelasLembradas().filter((j) => j.sessionId !== sessionId), { sessionId, modo }])
+  const porCima = janelasLembradas().find((j) => j.sessionId === sessionId)?.porCima
+  gravar([...janelasLembradas().filter((j) => j.sessionId !== sessionId), { sessionId, modo, ...(porCima ? { porCima } : {}) }])
+}
+
+export const porCimaDoTerminal = (sessionId: string): boolean => janelasLembradas().find((j) => j.sessionId === sessionId)?.porCima === true
+
+export function marcarPorCimaDoTerminal(sessionId: string, porCima: boolean): void {
+  gravar(janelasLembradas().map((j) => (j.sessionId === sessionId ? { ...j, porCima } : j)))
+}
+
+const ouvintesDePedido = new Set<() => void>()
+let versaoDosPedidos = 0
+export const versaoDosPedidosDeJanela = () => versaoDosPedidos
+export function assinarPedidosDeJanela(ouvinte: () => void): () => void {
+  ouvintesDePedido.add(ouvinte)
+  return () => ouvintesDePedido.delete(ouvinte)
+}
+
+/** "Abrir em janela" pelo cartão: o painel da gaveta destaca assim que tiver o terminal. */
+export function pedirJanela(sessionId: string, modo: DetachMode = 'janela'): void {
+  pendentes.set(sessionId, modo)
+  versaoDosPedidos += 1
+  ouvintesDePedido.forEach((ouvinte) => ouvinte())
 }
 
 export function esquecerJanela(sessionId: string): void {

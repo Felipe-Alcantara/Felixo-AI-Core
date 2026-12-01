@@ -880,6 +880,7 @@ export const chromeSurfaces: InventoryElement[] = [
       disabled: '"Enviar para todos" sem rascunho e o envio de uma linha com campo vazio ficam desabilitados.',
     },
     controls: [
+      { locator: 'aria-label="Abrir Elementos em janela"', kind: 'button', effect: 'Leva a lista Elementos para uma janela própria', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
       {
         locator: 'aria-label="Abrir elementos"',
         kind: 'button',

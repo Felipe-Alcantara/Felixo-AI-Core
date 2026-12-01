@@ -25,6 +25,8 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
+import { janelaDe } from '../../shared/janelas/multijanela'
+import { BlocoDestacavel } from './BlocoDestacavel'
 import { NodeHeader } from './NodeHeader'
 import { DeferredMarkdownContent } from '../../shared/components/DeferredMarkdownContent'
 import { copiarTexto } from '../../shared/ipc/copy-text'
@@ -230,8 +232,9 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
         setLinkMenuOpen(false)
       }
     }
-    window.addEventListener('pointerdown', onPointerDown)
-    return () => window.removeEventListener('pointerdown', onPointerDown)
+    const janela = janelaDe(linkMenuRef.current)
+    janela.addEventListener('pointerdown', onPointerDown)
+    return () => janela.removeEventListener('pointerdown', onPointerDown)
   }, [linkMenuOpen])
 
   const linkAgent = (agentId: string) => {
@@ -347,6 +350,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
         minHeight={NODE_MIN_SIZE.file.height}
       />
       <FourSideHandles />
+      <BlocoDestacavel id={id} titulo={nodeData.label || displayName || 'Arquivo'}>
       <NodeHeader
         icon={isImage ? <ImageIcon size={13} /> : <FileText size={13} />}
         editableValue={nodeData.label ?? displayName}
@@ -526,6 +530,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
           onUnlink={(agentId) => nodeData.onUnlinkAgent?.(id, agentId)}
         />
       )}
+      </BlocoDestacavel>
     </div>
   )
 }
