@@ -52,6 +52,7 @@ import { useWebviewProfiles } from '../hooks/useWebviewProfiles'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import type { ArrangeMode } from '../services/canvas-matrix-layout'
 import type { CanvasProject } from '../hooks/useCanvasProjects'
+import type { AgentPreset } from '../services/agent-preset'
 import type {
   NewClaudeApiOptions,
   NewCloudSessionOptions,
@@ -108,6 +109,8 @@ type CanvasToolbarProps = {
   onAddTerminal: (options: NewTerminalOptions) => void
   /** Opens the existing agent configuration surface from the canvas empty state. */
   agentMenuRequest?: number
+  /** Preset que a tela de presets mandou abrir. */
+  presetOpenRequest?: { preset: AgentPreset; nonce: number }
   /** Starts several terminal configs at once — a whole agent setup in one click. */
   onAddTerminals: (optionsList: NewTerminalOptions[]) => void
   onAddTeam: (team: TeamLaunch) => void
@@ -160,6 +163,7 @@ export function CanvasToolbar({
   projects,
   onAddTerminal,
   agentMenuRequest = 0,
+  presetOpenRequest,
   onAddTerminals,
   onAddTeam,
   onAddCloudSession,
@@ -341,6 +345,7 @@ export function CanvasToolbar({
             <TerminalMenu
               projects={projects}
               openRequest={agentMenuRequest}
+              presetRequest={presetOpenRequest}
               onAdd={onAddTerminal}
               onAddMany={onAddTerminals}
               onAddTeam={onAddTeam}

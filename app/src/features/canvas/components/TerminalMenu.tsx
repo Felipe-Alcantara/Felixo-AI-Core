@@ -9,6 +9,7 @@ import type {
   NewCloudSessionOptions,
   NewTerminalOptions,
 } from '../services/new-terminal-options'
+import type { AgentPreset } from '../services/agent-preset'
 import { AgentConfigFields } from './AgentConfigFields'
 import { isFelixoPopoverTarget } from '../../shared/components/felixo-popover-target'
 import { restoreFocusIfLost } from '../services/restore-focus'
@@ -22,6 +23,8 @@ type TerminalMenuProps = {
   projects: AgentConfigProject[]
   /** Monotonic request from the canvas empty state; keeps the menu's own state local. */
   openRequest?: number
+  /** Preset que a tela de presets mandou abrir: aplica no formulário e inicia. */
+  presetRequest?: { preset: AgentPreset; nonce: number }
   onAdd: (options: NewTerminalOptions) => void
   /** Starts every queued config at once — see the "Fila" section below. */
   onAddMany: (optionsList: NewTerminalOptions[]) => void
@@ -47,6 +50,7 @@ type TerminalMenuProps = {
 export function TerminalMenu({
   projects,
   openRequest = 0,
+  presetRequest,
   onAdd,
   onAddMany,
   onAddTeam,
@@ -163,6 +167,24 @@ export function TerminalMenu({
       setLaunching(false)
     }
   }
+
+  const openedPresetRef = useRef(presetRequest?.nonce ?? 0)
+  const [appliedRequest, setAppliedRequest] = useState(presetRequest)
+  const { applyPreset } = config
+  // Primeiro este efeito: ele roda no render em que o formulário já está com o
+  // preset (aplicação e marca entram juntas), que é de onde as opções saem.
+  useEffect(() => {
+    if (!appliedRequest || appliedRequest.nonce === openedPresetRef.current) return
+    openedPresetRef.current = appliedRequest.nonce
+    void openTerminal()
+  })
+  useEffect(() => {
+    if (!presetRequest || presetRequest.nonce === openedPresetRef.current) return
+    queueMicrotask(() => {
+      applyPreset(presetRequest.preset)
+      setAppliedRequest(presetRequest)
+    })
+  }, [applyPreset, presetRequest])
 
   // Os quatro agentes usam a configuração atual (CLI, modelo, pasta, conta).
   const openTeam = async () => {

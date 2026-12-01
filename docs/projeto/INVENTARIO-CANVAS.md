@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 124 (10 blocos, 17 ferramentas, 97 outras superfícies)
-- **Controles:** 489, dos quais 101 com teste específico
+- **Elementos:** 126 (10 blocos, 17 ferramentas, 99 outras superfícies)
+- **Controles:** 497, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -1852,7 +1852,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `tool-agent-presets` · **Dono:** `src/features/canvas/components/tools/AgentPresetsPanel.tsx`
 - **Persistência:** processo principal: SQLite agent_presets (presets da pessoa; excluir marca archived_at); nativos: NATIVE_PRESETS no código, nunca gravados; arquivo .fxpreset onde a pessoa escolher, ao exportar
-- **IPC:** `agent-presets:list`, `agent-presets:save`, `agent-presets:delete`, `files:save-text`, `canvas:list-available-skills`
+- **IPC:** `agent-presets:list`, `agent-presets:save`, `agent-presets:delete`, `files:save-text`, `canvas:list-available-skills`, `automations:list`
 - **Depende de:** `useAgentPresets`, `agent-preset-editor (checkPresetDraft, changePresetAgent, togglePresetSkill)`, `agent-launch-options (getEffortLevels, supportsFastMode)`, `serializePreset`, `FelixoSelect`, `CanvasPanel`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho md; a lista de skills tem max-h-44 e rola por dentro; o window.confirm do Excluir e o diálogo de salvar são nativos
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarPresetsEditarExportarImportar`, `scripts/canvas-smoke-paineis.cjs` → `checarPresetsDeAgente`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `scripts/canvas-smoke-teclado.cjs` → `checarFocoAoFecharPresetsDeAgente`, `src/features/canvas/services/agent-preset.test.ts`, `src/features/canvas/services/agent-preset-editor.test.ts`, `electron/services/storage/agent-presets-repository.test.cjs`
@@ -1875,6 +1875,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Esforço do preset` (select) | clique | Grava o nível de raciocínio no rascunho ("Padrão" = vazio); o menu tem busca (desabilitado: some quando getEffortLevels não devolve níveis para o modelo) | sem falha própria | — |
 | `onClick={() => void handleSave()}` (button) | clique | Salvar: checkPresetDraft valida, useAgentPresets.save grava por agent-presets:save (SQLite), atualiza a lista, avisa as outras instâncias por felixo:agent-presets-changed, fecha o formulário e mostra o aviso verde | Validação mostra a mensagem de checkPresetDraft; falha do main mostra a mensagem do hook (ou "Não foi possível salvar o preset.") | — |
 | `onClick={() => setDraft(null)}` (button) | clique | Cancelar: fecha o formulário e descarta o rascunho | sem falha própria | — |
+| `<Play size={11} aria-hidden /> Abrir agente` (button) | clique | Pede ao canvas para abrir o preset: o configurador do botão "Agente" aplica a receita e inicia; preset com campos v2 passa pelo diálogo de abertura | Falha de preparo (conta, chave) aparece pelo aviso de ação do canvas; entradas e ferramentas ausentes aparecem no diálogo de abertura | — |
 | `Novo preset` (button) | clique | Abre o formulário com blankPreset e um id novo | sem falha própria | — |
 | `<Upload size={12} aria-hidden /> Importar` (button) | abre o seletor de arquivo do input escondido (.fxpreset/json) | Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, numera o nome se já existir e salva como preset da pessoa | "O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho | — |
 | `Editar` (button) | clique | Abre o formulário com o preset da pessoa (desabilitado: não aparece em preset nativo) | sem falha própria | — |
@@ -2283,6 +2284,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | error | import rejeitado: o ToolPanelErrorBoundary mostra "Não foi possível carregar este painel."; o pré-carregamento por hover/foco (canvas-tool-preloaders.ts) engole a falha de propósito |
 
 Sem controle próprio: as ações vêm de outros elementos.
+
+### Presets de agente: abertura
+
+- **ID:** `tool-agent-presets-opening` · **Dono:** `src/features/canvas/components/tools/PresetV2Editor.tsx`
+- **Persistência:** junto do preset, ao Salvar no formulário
+- **IPC:** `agent-tools:list`, `mcp:list`
+- **Depende de:** `agent-preset-v2`, `preset-launch (findMissingPromptIds)`, `FelixoSelect`
+- **Sobreposição:** Dentro do painel Presets de agente; as listas têm max-h-40 e rolam por dentro
+- **Testes:** `src/features/canvas/services/agent-preset-v2.test.ts`, `src/features/canvas/services/agent-preset-editor.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills e permissões mínimas |
+| empty | "Carregando o catálogo…" enquanto os prompts não chegam |
+| error | Prompt ou ferramenta que não existe mais aparece marcado e identificado; entrada pela metade é recusada ao Salvar |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label={`Remover entrada ${index + 1}`}` (button) | clique | Tira a entrada do rascunho | sem falha própria | — |
+| `aria-label={`Tipo da entrada ${index + 1}`}` (select) | clique | Troca o tipo da entrada e limpa o valor inicial | sem falha própria | — |
+| `Adicionar entrada` (button) | clique | Acrescenta uma entrada de texto longo ao rascunho (desabilitado: some ao chegar em 12 entradas) | sem falha própria | — |
 
 ### Orquestrador: lote de tasks
 
@@ -2794,6 +2816,28 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Todos os botões, a caixa "Yolo no bloco novo" (destino de outro provedor), o reconhecimento da origem ativa e "Cancelar a continuação automática" são clicados em teste; ficam sem teste a faixa "Possível limite… Tratar como limite?" (TerminalNode), "Configurar cadeia" com o painel Limites e uso já aberto (trocar para a aba Cadeia e levar o foco) e o segundo horário da espera. | médio | `42291f95-497e-81b6-b811-f52c43831eb6` |
 | Não bloqueantes de acessibilidade da interface da cadeia. | baixo | `3e991f95-497e-815c-845c-da8829970c0c` |
 | O aviso de continuação automática do Claude no terminal antigo não oferece cancelar. | médio | `3e991f95-497e-812d-b877-e7bb0162a60f` |
+
+### Abrir preset de agente
+
+- **ID:** `preset-launch-dialog` · **Dono:** `src/features/canvas/components/PresetLaunchDialog.tsx`
+- **Persistência:** nenhuma: as respostas só vão para o agente criado
+- **IPC:** `agent-tools:check`, `automations:list`, `canvas-file:resolve`
+- **Depende de:** `usePresetLaunch`, `preset-launch (preparePresetLaunch)`, `FelixoSelect`, `keyboard-focus (tabTrapTarget)`
+- **Sobreposição:** Modal fixed inset-0 z-60 (max-w-md, rola por dentro); clique no fundo não fecha, para não perder o texto digitado
+- **Testes:** `src/features/canvas/services/preset-launch.test.ts`, `electron/core/agent-tools-catalog.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Um campo por entrada do preset (texto, linha, escolha ou bloco do canvas), com os valores iniciais; sem entradas, confere as ferramentas e fecha sozinho |
+| error | role=alert: entrada obrigatória vazia, ferramenta ausente com o jeito de instalar, perfil de execução sem suporte ou catálogo de prompts ilegível; nada é criado |
+| pending | "Conferindo e abrindo…" (role=status) e "Abrir agente" desabilitado |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label="Fechar abertura do preset"` (button) | clique ou Esc | Desiste: nenhum bloco é criado, mesmo com a conferência em andamento | sem falha própria | — |
+| `options={[{ value: '', label: input.type` (select) | clique | Valor das entradas de escolha e de bloco do canvas; o bloco vira referência com o caminho do arquivo ou tipo e id | Bloco que sumiu vira entrada vazia; se for obrigatória, o diálogo pede de novo | — |
+| `Cancelar` (button) | clique | Mesmo efeito do Fechar | sem falha própria | — |
+| `'Tentar de novo' : 'Abrir agente'` (button) | clique | preparePresetLaunch confere perfil, entradas e ferramentas, resolve os prompts do catálogo e devolve o que o canvas usa para criar o bloco (desabilitado: durante a conferência) | A mensagem aparece no diálogo, que continua aberto | — |
 
 ### Alças de redimensionar dos modais
 

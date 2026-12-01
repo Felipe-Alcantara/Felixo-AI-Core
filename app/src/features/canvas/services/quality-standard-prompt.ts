@@ -558,8 +558,10 @@ export function buildCanvasTerminalInitialText(
   identity?: AgentIdentity,
   skills: CanvasSkill[] = [],
   workflowEnabled = false,
+  /** `false` = preset que dispensa o padrão de qualidade; o resto do contexto continua. */
+  includeQuality = true,
 ): string {
-  const basePrompt = (existingPrompt?.trim() || buildQualityStandardMessage(qualityPrompt)).trimEnd()
+  const basePrompt = includeQuality ? (existingPrompt?.trim() || buildQualityStandardMessage(qualityPrompt)).trimEnd() : (existingPrompt?.trim() ?? '')
   const uniquePaths = [...new Set(canvasFilePaths.map((path) => path.trim()).filter(Boolean))]
   const pathPrompt = uniquePaths.length
     ? [
@@ -569,7 +571,7 @@ export function buildCanvasTerminalInitialText(
       ].join('\n')
     : ''
 
-  const sections = [basePrompt]
+  const sections = basePrompt ? [basePrompt] : []
 
   // Disponível para qualquer CLI que o canvas abra, não só para agentes que
   // conhecem a antiga skill Playwright. É só um ponteiro: a sessão de UI fica

@@ -500,6 +500,40 @@ avisada na edicao e ignorada ao abrir o agente. Como o formulario de spawn e a
 tela usam instancias separadas de `useAgentPresets`, a lista muda por um
 evento de janela (`felixo:agent-presets-changed`).
 
+### Preset v2: a base de um modulo
+
+O arquivo passou a `version: 2`; o v1 continua importando e abrindo como antes.
+Os campos novos (`agent-preset-v2.ts`) sao opcionais e so gravados quando fogem
+do padrao:
+
+| Campo | O que faz ao abrir |
+| --- | --- |
+| `promptIds` | Prompts do catalogo, com a edicao da pessoa (`resolveVisiblePrompts` + `composeSelectedPromptInsertion`), no artefato `catalog-prompt`. Id que nao existe mais e avisado na tela de presets e ignorado. O arquivo exportado leva so o id. |
+| `inputs` | Ate 12 perguntas (`texto`, `linha`, `escolha`, `bloco`). A marcada como principal vira o primeiro pedido, **enviado**; as demais entram no artefato `agent-preset`, em "Entradas". |
+| `requirements` | Ids do catalogo de ferramentas ou `mcp:<id>`. Faltando algum, o agente nao abre e a tela diz o que falta. |
+| `limits.maxSubagents` | Linha de instrucao no artefato do preset. O app nao controla os subagentes das CLIs. |
+| `contextArtifacts` | `qualityStandard: false` tira o padrao de qualidade; `skillsManifest: 'preset'` lista so as skills do preset. |
+| `execution` | `permissions: 'minimal'` desliga o Yolo no configurador. `mode`, `folder` e `history` ficam no formato para a pergunta rapida; hoje um preset que os peca **nao abre**, para nao entregar mais acesso do que pediu. |
+
+Preset importado e dado nao confiavel: o formato so tem ids e textos. Comando,
+argumento de versao, instrucao de instalacao e ambiente das ferramentas moram em
+`electron/core/agent-tools-catalog.cjs` (IPC `agent-tools:list`/`check`, com a
+deteccao de `cli-detector.cjs`). Ferramenta que a versao nao conhece bloqueia a
+abertura em vez de ser ignorada. Nao existe variavel de ambiente por preset:
+quando uma ferramenta precisar, a lista permitida entra no catalogo.
+
+A abertura passa por um ponto so no canvas (`usePresetLaunch`): o configurador
+marca as opcoes com `presetSource`, o `CanvasView` mostra o
+`PresetLaunchDialog`, chama `preparePresetLaunch` e so entao cria o bloco. Fila
+e equipe perguntam uma vez por preset; a passagem de responsabilidade nao
+pergunta entradas, mas recusa preset com exigencia ausente. O botao "Abrir
+agente" da tela de presets usa o mesmo configurador do botao "Agente".
+
+O pedido de abertura segue no `handoffText`, que nao e salvo no canvas:
+reiniciar o app nunca o reenvia. `contextFileKindForPrompt` trata essa abertura
+como contexto inicial (um arquivo por parte), e nao como passagem; no bloco de
+conversa da API o pedido segue junto do contexto na primeira mensagem.
+
 ## Perfis do navegador interno
 
 Cada bloco Pagina Web tem um perfil, e cada perfil e uma particao propria do

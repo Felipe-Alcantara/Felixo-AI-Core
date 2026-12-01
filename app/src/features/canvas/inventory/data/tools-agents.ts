@@ -653,6 +653,12 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         failure: 'sem falha própria',
       },
       {
+        locator: '<Play size={11} aria-hidden /> Abrir agente',
+        kind: 'button',
+        effect: 'Pede ao canvas para abrir o preset: o configurador do botão "Agente" aplica a receita e inicia; preset com campos v2 passa pelo diálogo de abertura',
+        failure: 'Falha de preparo (conta, chave) aparece pelo aviso de ação do canvas; entradas e ferramentas ausentes aparecem no diálogo de abertura',
+      },
+      {
         locator: 'Novo preset',
         kind: 'button',
         effect: 'Abre o formulário com blankPreset e um id novo',
@@ -698,7 +704,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       'nativos: NATIVE_PRESETS no código, nunca gravados',
       'arquivo .fxpreset onde a pessoa escolher, ao exportar',
     ],
-    ipc: ['agent-presets:list', 'agent-presets:save', 'agent-presets:delete', 'files:save-text', 'canvas:list-available-skills'],
+    ipc: ['agent-presets:list', 'agent-presets:save', 'agent-presets:delete', 'files:save-text', 'canvas:list-available-skills', 'automations:list'],
     dependsOn: [
       'useAgentPresets',
       'agent-preset-editor (checkPresetDraft, changePresetAgent, togglePresetSkill)',
@@ -825,6 +831,51 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
 }
 
 export const agentToolSurfaces: InventoryElement[] = [
+  {
+    id: 'preset-launch-dialog',
+    name: 'Abrir preset de agente',
+    layer: 'modal',
+    owner: 'src/features/canvas/components/PresetLaunchDialog.tsx',
+    states: {
+      normal: 'Um campo por entrada do preset (texto, linha, escolha ou bloco do canvas), com os valores iniciais; sem entradas, confere as ferramentas e fecha sozinho',
+      pending: '"Conferindo e abrindo…" (role=status) e "Abrir agente" desabilitado',
+      error: 'role=alert: entrada obrigatória vazia, ferramenta ausente com o jeito de instalar, perfil de execução sem suporte ou catálogo de prompts ilegível; nada é criado',
+    },
+    controls: [
+      { locator: 'aria-label="Fechar abertura do preset"', kind: 'button', trigger: 'clique ou Esc', effect: 'Desiste: nenhum bloco é criado, mesmo com a conferência em andamento', failure: 'sem falha própria' },
+      { locator: 'options={[{ value: \'\', label: input.type', kind: 'select', effect: 'Valor das entradas de escolha e de bloco do canvas; o bloco vira referência com o caminho do arquivo ou tipo e id', failure: 'Bloco que sumiu vira entrada vazia; se for obrigatória, o diálogo pede de novo' },
+      { locator: 'Cancelar', kind: 'button', effect: 'Mesmo efeito do Fechar', failure: 'sem falha própria' },
+      { locator: "'Tentar de novo' : 'Abrir agente'", kind: 'button', effect: 'preparePresetLaunch confere perfil, entradas e ferramentas, resolve os prompts do catálogo e devolve o que o canvas usa para criar o bloco', failure: 'A mensagem aparece no diálogo, que continua aberto', disabledWhen: 'durante a conferência' },
+    ],
+    persistence: ['nenhuma: as respostas só vão para o agente criado'],
+    ipc: ['agent-tools:check', 'automations:list', 'canvas-file:resolve'],
+    dependsOn: ['usePresetLaunch', 'preset-launch (preparePresetLaunch)', 'FelixoSelect', 'keyboard-focus (tabTrapTarget)'],
+    tests: [{ file: 'src/features/canvas/services/preset-launch.test.ts' }, { file: 'electron/core/agent-tools-catalog.test.cjs' }],
+    gaps: [],
+    overlap: 'Modal fixed inset-0 z-60 (max-w-md, rola por dentro); clique no fundo não fecha, para não perder o texto digitado',
+  },
+  {
+    id: 'tool-agent-presets-opening',
+    name: 'Presets de agente: abertura',
+    layer: 'panel',
+    owner: `${TOOLS}/PresetV2Editor.tsx`,
+    states: {
+      normal: 'Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills e permissões mínimas',
+      empty: '"Carregando o catálogo…" enquanto os prompts não chegam',
+      error: 'Prompt ou ferramenta que não existe mais aparece marcado e identificado; entrada pela metade é recusada ao Salvar',
+    },
+    controls: [
+      { locator: 'aria-label={`Remover entrada ${index + 1}`}', kind: 'button', effect: 'Tira a entrada do rascunho', failure: 'sem falha própria' },
+      { locator: 'aria-label={`Tipo da entrada ${index + 1}`}', kind: 'select', effect: 'Troca o tipo da entrada e limpa o valor inicial', failure: 'sem falha própria' },
+      { locator: 'Adicionar entrada', kind: 'button', effect: 'Acrescenta uma entrada de texto longo ao rascunho', failure: 'sem falha própria', disabledWhen: 'some ao chegar em 12 entradas' },
+    ],
+    persistence: ['junto do preset, ao Salvar no formulário'],
+    ipc: ['agent-tools:list', 'mcp:list'],
+    dependsOn: ['agent-preset-v2', 'preset-launch (findMissingPromptIds)', 'FelixoSelect'],
+    tests: [{ file: 'src/features/canvas/services/agent-preset-v2.test.ts' }, { file: 'src/features/canvas/services/agent-preset-editor.test.ts' }],
+    gaps: [],
+    overlap: 'Dentro do painel Presets de agente; as listas têm max-h-40 e rolam por dentro',
+  },
   {
     id: 'tool-orchestration-batch',
     name: 'Orquestrador: lote de tasks',

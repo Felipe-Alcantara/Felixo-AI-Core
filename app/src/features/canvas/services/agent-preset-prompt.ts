@@ -1,6 +1,10 @@
 import type { CanvasSkill } from '../types'
 import { quotePromptPath } from './prompt-paths'
 
+/** Cabeçalhos das partes que o preset acrescenta; o `splitInitialContext` entrega cada uma como arquivo próprio. */
+export const PRESET_CATALOG_MARKER = '=== Prompts do catálogo deste preset ==='
+export const FIRST_REQUEST_MARKER = '=== Primeiro pedido ==='
+
 /** Primeira linha da instrução do preset; o `splitInitialContext` corta nela e entrega o trecho como artefato `agent-preset`. */
 export const PRESET_PROMPT_MARKER = 'Preset deste agente:'
 
@@ -8,6 +12,8 @@ export type PresetForPrompt = {
   name: string
   contextPrompt: string
   skillIds: readonly string[]
+  entries?: readonly { label: string; value: string }[]
+  maxSubagents?: number
 }
 
 /**
@@ -33,10 +39,16 @@ export function buildPresetInstruction(
     .map((id) => byId.get(id))
     .filter((skill): skill is CanvasSkill => Boolean(skill))
 
-  if (!context && skills.length === 0) return undefined
+  const entries = preset.entries ?? []
+  if (!context && skills.length === 0 && entries.length === 0 && preset.maxSubagents === undefined) return undefined
 
   const sections = [`${PRESET_PROMPT_MARKER} ${preset.name}`]
   if (context) sections.push(context)
+  if (entries.length > 0) {
+    sections.push(['Entradas:', ...entries.map(({ label, value }) => `- ${label}: ${value}`)].join('\n'))
+  }
+  // Mesmo texto do orquestrador. É instrução: o app não controla os subagentes das CLIs.
+  if (preset.maxSubagents !== undefined) sections.push(`- Limites: max ${preset.maxSubagents} sub-agentes no total.`)
   if (skills.length > 0) {
     sections.push(
       [

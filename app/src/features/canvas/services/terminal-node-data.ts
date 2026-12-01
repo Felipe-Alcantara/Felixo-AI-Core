@@ -1,4 +1,4 @@
-import { buildPresetInstruction } from './agent-preset-prompt'
+import { buildPresetInstruction, FIRST_REQUEST_MARKER, PRESET_CATALOG_MARKER } from './agent-preset-prompt'
 import { isDirectOpeniaLaunch } from './agent-launch-options'
 import type { NewTerminalOptions } from './new-terminal-options'
 import {
@@ -69,22 +69,31 @@ export function buildTerminalNodeData(
       ? handoffSections
       : toSubmittedTerminalText(handoffSections)
     : undefined
-  const initialText = isContextAwareCommand
-    ? handoffInstruction ?? composeTerminalInitialText(
+  const preset = isContextAwareCommand && !options.handoffText ? options.preset : undefined
+  const manifestSkills = preset?.skillsManifest === 'preset' ? availableSkills.filter((skill) => preset.skillIds.includes(skill.id)) : availableSkills
+  const contextText = isContextAwareCommand && !handoffInstruction
+    ? composeTerminalInitialText(
         quality.enabled
           ? buildCanvasTerminalInitialText(
               qualityPrompt,
               undefined,
               [],
               { agentName: options.label, cwd: options.cwd },
-              availableSkills,
+              manifestSkills,
               quality.workflowEnabled,
+              preset?.qualityStandard !== false,
             )
           : undefined,
         presetInstruction,
         planningInstruction,
+        preset?.catalogPrompt ? `${PRESET_CATALOG_MARKER}\n${preset.catalogPrompt}` : undefined,
       )
     : undefined
+  // O pedido de abertura sai enviado, mas uma vez só: vai no campo que não é salvo no canvas.
+  const request = preset?.firstRequest
+    ? toSubmittedTerminalText(composeTerminalInitialText(contextText, `${FIRST_REQUEST_MARKER}\n${preset.firstRequest}`) as string)
+    : undefined
+  const initialText = isContextAwareCommand ? (handoffInstruction ?? contextText) : undefined
 
   return {
     label: options.label,
@@ -104,5 +113,6 @@ export function buildTerminalNodeData(
     ...(options.preset?.color ? { frameColor: options.preset.color } : {}),
     ...(initialText && !options.handoffText ? { initialText } : {}),
     ...(options.handoffText ? { handoffText: initialText } : {}),
+    ...(request ? { handoffText: request } : {}),
   }
 }

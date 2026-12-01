@@ -1174,6 +1174,11 @@ declare global {
         onPending: (callback: (pending: unknown) => void) => () => void
         onChanged: (callback: () => void) => () => void
       }
+      /** Ferramentas que os presets podem exigir. */
+      agentTools?: {
+        list: () => Promise<CliInvokeResult & { tools?: { id: string; name: string }[] }>
+        check: (ids: string[]) => Promise<CliInvokeResult & { results?: import('./features/canvas/services/preset-launch').RequirementResult[] }>
+      }
       /** Registro central de MCPs. Valor de segredo só vai em `save`; nenhuma resposta o traz. */
       mcp?: {
         list: () => Promise<

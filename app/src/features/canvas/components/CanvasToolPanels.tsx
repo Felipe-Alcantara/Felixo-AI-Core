@@ -5,6 +5,7 @@
 // Os módulos das ferramentas ficam fora do chunk do canvas: abrir uma
 // ferramenta é a única ação que justifica baixar e executar seu código.
 import { Component, Suspense, useMemo, type ReactNode } from 'react'
+import type { AgentPreset } from '../services/agent-preset'
 import type { Node } from '@xyflow/react'
 import type { CanvasTool } from './tools/CanvasToolsMenu'
 import { CanvasPanel } from './tools/CanvasPanel'
@@ -50,6 +51,7 @@ type CanvasToolPanelsProps = {
   onAddExcalidrawDrawing: () => void
   /** Abre um terminal no canvas (o "Abrir terminal da conta" do painel de Limites). */
   onAddTerminal: (options: NewTerminalOptions) => void
+  onOpenPreset: (preset: AgentPreset) => void
   onProjectsChanged: () => void
   /** Unregisters a folder from the shared projects list — nothing leaves disk. */
   onRemoveFolder: (projectId: string) => Promise<boolean>
@@ -177,6 +179,7 @@ export function CanvasToolPanels({
   onAddDrawing,
   onAddExcalidrawDrawing,
   onAddTerminal,
+  onOpenPreset,
   onProjectsChanged,
   onRemoveFolder,
   onRunFile,
@@ -310,7 +313,7 @@ export function CanvasToolPanels({
       case 'qaLogger':
         return <LazyQaLoggerPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
       case 'agentPresets':
-        return <LazyAgentPresetsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
+        return <LazyAgentPresetsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} onOpenPreset={onOpenPreset} />
       case 'cliPlugins':
         return <LazyCliPluginsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
       case 'agentCanvasWrite':

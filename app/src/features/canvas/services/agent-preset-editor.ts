@@ -62,6 +62,11 @@ export function checkPresetDraft(draft: AgentPreset): DraftCheck {
   if (draft.name.trim().length > PRESET_NAME_MAX) {
     return { ok: false, message: `O nome pode ter até ${PRESET_NAME_MAX} caracteres.` }
   }
+  // A normalização descartaria em silêncio o que está pela metade.
+  const inputs = draft.inputs ?? []
+  if (inputs.some((input) => !input.label.trim())) return { ok: false, message: 'Dê um nome a cada entrada.' }
+  const empty = inputs.find((input) => input.type === 'escolha' && !(input.options ?? []).some((option) => option.trim()))
+  if (empty) return { ok: false, message: `A entrada "${empty.label.trim()}" precisa de pelo menos uma opção.` }
   const preset = normalizePreset({ ...draft, native: false })
   if (!preset) return { ok: false, message: 'O preset está incompleto.' }
   return { ok: true, preset }

@@ -82,6 +82,9 @@ export function describeHandoffReason(reason: HandoffReason): string {
   return `O terminal anterior parou porque ${cause} (detectado pelo app às ${reason.detectedAtLabel}). A continuação foi confirmada pela pessoa. O último pedido pode ter ficado pela metade: confirme o estado real do repositório antes de refazer qualquer ação.`
 }
 
+/** Começo fixo de toda passagem; a entrega de contexto usa isto para não confundi-la com outra coisa. */
+export const HANDOFF_OPENING = 'Você está assumindo a responsabilidade pelo trabalho do '
+
 export function buildTerminalHandoffPrompt(params: {
   sourceLabel?: string
   sourceCommand?: string
@@ -99,7 +102,7 @@ export function buildTerminalHandoffPrompt(params: {
   const cwd = params.cwd?.trim() ? quotePromptPath(params.cwd.trim()) : 'não informado'
 
   return [
-    `Você está assumindo a responsabilidade pelo trabalho do ${source}.`,
+    `${HANDOFF_OPENING}${source}.`,
     `Seu nome neste canvas é "${params.targetLabel}".`,
     `Projeto/diretório de trabalho: ${cwd}.`,
     // Sem motivo confirmado, não afirma por que o outro agente parou: a

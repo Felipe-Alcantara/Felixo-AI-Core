@@ -1,8 +1,9 @@
 import { isSubmittedTerminalText, toSubmittedTerminalText } from '../terminal/terminal-input'
 import type { PromptInsertionSource } from '../../shared/types/prompt-insertion'
 import { quotePromptPath } from './prompt-paths'
-import { PRESET_PROMPT_MARKER } from './agent-preset-prompt'
+import { FIRST_REQUEST_MARKER, PRESET_CATALOG_MARKER, PRESET_PROMPT_MARKER } from './agent-preset-prompt'
 import { PLANNING_PROMPT_MARKER } from './quality-standard-prompt'
+import { HANDOFF_OPENING } from './terminal-handoff'
 import { WORKFLOW_PROMPT_MARKER } from './workflow-prompt'
 
 export type ContextFileKind =
@@ -68,7 +69,9 @@ export function isAgentCliCommand(text: string): boolean {
 }
 
 export function contextFileKindForPrompt(text: string): ContextFileKind {
-  return isSubmittedTerminalText(text) ? 'handoff' : 'initial-context'
+  // Abertura de preset com pedido também sai enviada, mas é contexto inicial: precisa virar um arquivo por parte.
+  const presetOpening = `\n\n${text}`.includes(`\n\n${FIRST_REQUEST_MARKER}\n`) && !text.startsWith(HANDOFF_OPENING)
+  return isSubmittedTerminalText(text) && !presetOpening ? 'handoff' : 'initial-context'
 }
 
 /**
@@ -100,10 +103,17 @@ export function splitInitialContext(text: string): ContextFilePart[] {
     { marker: PRESET_PROMPT_MARKER, kind: 'agent-preset' },
     // Sem este corte, o arquivo de planejamento (sempre depois do preset) cairia dentro do artefato do preset.
     { marker: PLANNING_PROMPT_MARKER, kind: 'initial-context' },
+    { marker: PRESET_CATALOG_MARKER, kind: 'catalog-prompt' },
+    { marker: FIRST_REQUEST_MARKER, kind: 'manual-prompt' },
   ]
+  // O texto do catálogo e o do pedido ficam inteiros: um marcador citado neles não os parte.
+  const catalogStart = text.indexOf(PRESET_CATALOG_MARKER)
+  const requestStart = text.lastIndexOf(FIRST_REQUEST_MARKER)
   const positions = headings
-    .map((heading) => ({ ...heading, index: text.indexOf(heading.marker) }))
+    .map((heading) => ({ ...heading, index: heading.marker === FIRST_REQUEST_MARKER ? requestStart : text.indexOf(heading.marker) }))
     .filter((heading) => heading.index >= 0)
+    .filter((heading) => heading.marker === FIRST_REQUEST_MARKER || catalogStart < 0 || heading.index <= catalogStart)
+    .filter((heading) => requestStart < 0 || heading.index <= requestStart)
     .sort((left, right) => left.index - right.index)
 
   if (positions.length === 0) {

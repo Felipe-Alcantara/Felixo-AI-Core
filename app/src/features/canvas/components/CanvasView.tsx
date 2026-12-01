@@ -206,6 +206,11 @@ import {
   type TerminalNodeDataOptions,
 } from '../services/terminal-node-data'
 import { HandoffDialog } from './HandoffDialog'
+import { PresetLaunchDialog } from './PresetLaunchDialog'
+import { checkAgentRequirements, usePresetLaunch } from '../hooks/usePresetLaunch'
+import { missingRequirementsMessage, unsupportedProfileMessage } from '../services/preset-launch'
+import { stripTerminalSubmission } from '../terminal/terminal-input'
+import type { AgentPreset } from '../services/agent-preset'
 import { TerminalShortcutsLayer } from './TerminalShortcutsLayer'
 import { AccountSwitchDialog } from './AccountSwitchDialog'
 import { AccountChainActionsContext } from '../hooks/account-chain-actions-context'
@@ -2124,14 +2129,23 @@ function CanvasInner({
   // primeiro pedido) sem lugar para responder (feedback de usuário, 13/11/2026).
   // Um quadro depois, porque o menu do Agente devolve o foco ao botão no quadro
   // seguinte ao clique e o tiraria do terminal.
+  const { pending: pendingPreset, resolve: resolvePresetLaunch, resolveMany: resolvePresetLaunches } = usePresetLaunch()
+  // "Abrir agente" na tela de presets: o configurador aplica o preset e abre.
+  const [presetOpenRequest, setPresetOpenRequest] = useState<{ preset: AgentPreset; nonce: number }>()
+  const openPresetAgent = useCallback(
+    (preset: AgentPreset) => setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1 })),
+    [],
+  )
   const addTerminalNode = useCallback(
-    (options: NewTerminalOptions) => {
-      void ensureProjectGuides([options.cwd]).then(() => {
+    (requested: NewTerminalOptions) => {
+      void resolvePresetLaunch(requested).then(async (options) => {
+        if (!options) return
+        await ensureProjectGuides([options.cwd])
         const id = addNode('terminal', buildTerminalNodeData(options))
         window.requestAnimationFrame(() => openTerminal(id))
       })
     },
-    [addNode, buildTerminalNodeData, ensureProjectGuides, openTerminal],
+    [addNode, buildTerminalNodeData, ensureProjectGuides, openTerminal, resolvePresetLaunch],
   )
   useEffect(() => {
     openCloudTerminalRef.current = addTerminalNode
@@ -2141,8 +2155,10 @@ function CanvasInner({
   // conversa. O contexto do canvas é o mesmo que o terminal receberia.
   const addClaudeApiNode = useCallback(
     (options: NewClaudeApiOptions) => {
-      void ensureProjectGuides([options.cwd]).then(() => {
-        const terminalData = buildTerminalNodeData(options.terminalOptions)
+      void resolvePresetLaunch(options.terminalOptions).then(async (terminalOptions) => {
+        if (!terminalOptions) return
+        await ensureProjectGuides([options.cwd])
+        const terminalData = buildTerminalNodeData(terminalOptions)
         const size = getDefaultNodeSize('claude-api', window.innerWidth)
         const position = findFreeNodePosition(nodesRef.current, size, visibleCanvasBounds())
         const id = addNode(
@@ -2155,7 +2171,8 @@ function CanvasInner({
             apiModel: options.model,
             apiEffort: options.effort,
             apiYolo: options.yolo,
-            apiInitialText: terminalData.initialText,
+            // No bloco de conversa o pedido do preset segue junto do contexto, na primeira mensagem.
+            apiInitialText: stripTerminalSubmission(terminalData.handoffText) ?? terminalData.initialText,
             apiContextSent: false,
           },
           position,
@@ -2164,7 +2181,7 @@ function CanvasInner({
         centerNodeInSafeArea(position, size, 0.8, 240)
       })
     },
-    [addNode, buildTerminalNodeData, centerNodeInSafeArea, ensureProjectGuides, setNodes, visibleCanvasBounds],
+    [addNode, buildTerminalNodeData, centerNodeInSafeArea, ensureProjectGuides, resolvePresetLaunch, setNodes, visibleCanvasBounds],
   )
 
   // A conversa vive fora do React (o bloco pode estar desmontado fora da
@@ -2248,6 +2265,13 @@ function CanvasInner({
         return { ok: false, message: 'O terminal de origem não está mais disponível.' }
       }
 
+      // A passagem não pergunta entradas, mas um preset que exige algo ausente também não assume o trabalho.
+      const preset = options.presetSource
+      const blocked = preset
+        ? (unsupportedProfileMessage(preset) ?? (await missingRequirementsMessage(preset.requirements ?? [], checkAgentRequirements)))
+        : null
+      if (blocked) return { ok: false, message: blocked }
+
       const sourceData = source.data
       // O histórico passa pela mesma redação da continuação da cadeia: segredo nunca sai para o bloco novo.
       const handoff = await buildRedactedHandoffText(getAccountChainBridge(), {
@@ -2305,7 +2329,8 @@ function CanvasInner({
   // near-square matrix before everything lands in one `setNodes` + one
   // `persistNode` per node.
   const addTerminalNodes = useCallback(
-    async (optionsList: NewTerminalOptions[]): Promise<string[]> => {
+    async (requested: NewTerminalOptions[]): Promise<string[]> => {
+      const optionsList = await resolvePresetLaunches(requested)
       if (optionsList.length === 0) {
         return []
       }
@@ -2335,7 +2360,7 @@ function CanvasInner({
       newNodes.forEach((node) => persistNode(node))
       return newNodes.map((node) => node.id)
     },
-    [setNodes, persistNode, buildTerminalNodeData, visibleCanvasBounds, ensureProjectGuides],
+    [resolvePresetLaunches, setNodes, persistNode, buildTerminalNodeData, visibleCanvasBounds, ensureProjectGuides],
   )
 
   // Pedido de um coordenador (`felixo canvas abrir-agentes`) aceito na fila de aprovações:
@@ -2443,6 +2468,7 @@ function CanvasInner({
   const addTeamNodes = useCallback(
     async (team: TeamLaunch) => {
       const ids = await addTerminalNodes(team.options)
+      if (ids.length !== team.options.length) return
       const created = buildTeamEdges(
         ids,
         team.links,
@@ -2654,6 +2680,7 @@ function CanvasInner({
         projects={projects}
         onAddTerminal={addTerminalNode}
         onAddTerminals={addTerminalNodes}
+        presetOpenRequest={presetOpenRequest}
         onAddTeam={addTeamNodes}
         onAddCloudSession={addCloudSessionNode}
         onAddClaudeApi={addClaudeApiNode}
@@ -2729,6 +2756,7 @@ function CanvasInner({
       )}
 
       <CanvasToolPanels
+        onOpenPreset={openPresetAgent}
         activeTool={activeTool === 'notifications' ? null : activeTool}
         openRequest={toolOpenRequest}
         toolsMenuOpen={sidebarCollapsed}
@@ -2932,6 +2960,22 @@ function CanvasInner({
         />
       )}
 
+      {pendingPreset && (
+        <PresetLaunchDialog
+          key={pendingPreset.key}
+          launch={pendingPreset}
+          blocks={nodes.flatMap((node) =>
+            node.type && node.type !== 'group'
+              ? [{
+                  id: node.id,
+                  type: node.type,
+                  label: String(node.data.label || node.data.fileLabel || node.data.fileName || node.type),
+                  ...(node.type === 'file' ? { fileName: node.data.fileName as string | undefined, filePath: node.data.filePath as string | undefined } : {}),
+                }]
+              : [],
+          )}
+        />
+      )}
       {handoff && (
         <HandoffDialog
           sourceLabel={

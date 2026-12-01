@@ -6,6 +6,7 @@
  * um deles a partir do outro só para pegar o tipo criaria dependência entre
  * componentes que não têm nada a ver um com o outro.
  */
+import type { AgentPreset } from './agent-preset'
 import type { FrameColor, TerminalChainOrigin } from '../types'
 
 /** O que um preset de agente acrescenta ao terminal que nasce dele. */
@@ -17,6 +18,15 @@ export type NewTerminalPreset = {
   skillIds: string[]
   /** Vira a moldura do terminal. */
   color?: FrameColor
+  /** Entradas preenchidas ao abrir (a principal vai em `firstRequest`). */
+  entries?: { label: string; value: string }[]
+  maxSubagents?: number
+  /** Prompts do catálogo já resolvidos e compostos. */
+  catalogPrompt?: string
+  /** Primeiro pedido, enviado ao agente uma única vez. */
+  firstRequest?: string
+  qualityStandard?: false
+  skillsManifest?: 'preset'
 }
 
 export type NewTerminalOptions = {
@@ -52,6 +62,11 @@ export type NewTerminalOptions = {
   chainOrigin?: TerminalChainOrigin
   /** Preset de agente de onde o terminal nasce (contexto, skills e cor). */
   preset?: NewTerminalPreset
+  /**
+   * Preset com campos v2: o canvas pergunta as entradas e confere as ferramentas
+   * antes de criar o bloco. Só existe entre o clique e a criação; não é salvo.
+   */
+  presetSource?: AgentPreset
 }
 
 /**

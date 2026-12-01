@@ -62,6 +62,12 @@ describe('checkPresetDraft', () => {
     const grande = checkPresetDraft({ ...CODEX, name: 'x'.repeat(61) })
     expect(!grande.ok && grande.message).toMatch(/até 60/)
   })
+  it('não salva entrada pela metade (a normalização a descartaria em silêncio)', () => {
+    const semNome = checkPresetDraft({ ...CODEX, inputs: [{ id: 'a', label: ' ', type: 'texto', required: false }] })
+    expect(semNome).toEqual({ ok: false, message: 'Dê um nome a cada entrada.' })
+    const semOpcao = checkPresetDraft({ ...CODEX, inputs: [{ id: 'a', label: 'Tom', type: 'escolha', options: ['', ' '], required: false }] })
+    expect(!semOpcao.ok && semOpcao.message).toMatch(/Tom.*opção/)
+  })
   it('devolve o preset normalizado e nunca como nativo', () => {
     const result = checkPresetDraft({ ...CODEX, native: true, name: '  Meu  ' })
     expect(result.ok && result.preset.name).toBe('Meu')

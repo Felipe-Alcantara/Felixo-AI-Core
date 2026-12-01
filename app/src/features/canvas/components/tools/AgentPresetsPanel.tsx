@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { Copy, Download, FilePlus2, Pencil, Trash2, Upload, UserCog } from 'lucide-react'
+import { Copy, Download, FilePlus2, Pencil, Play, Trash2, Upload, UserCog } from 'lucide-react'
 import { CanvasPanel } from './CanvasPanel'
 import { useAgentPresets } from '../../hooks/useAgentPresets'
 import {
@@ -35,8 +35,17 @@ import {
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { McpPicker } from '../McpPicker'
 import type { CanvasSkill } from '../../types'
+import type { AutomationDefinition } from '../../../shared/types/automations'
+import { loadCatalogPrompts } from '../../hooks/usePresetLaunch'
+import { findMissingPromptIds } from '../../services/preset-launch'
+import { PresetV2Editor } from './PresetV2Editor'
 
-type Props = { onClose: () => void; toolsMenuOpen?: boolean }
+type Props = {
+  onClose: () => void
+  toolsMenuOpen?: boolean
+  /** Abre um agente com o preset, pelo mesmo caminho do botão "Agente". */
+  onOpenPreset: (preset: AgentPreset) => void
+}
 
 const ROTULO = 'felixo-field-label'
 const CAMPO = 'felixo-control w-full text-sm'
@@ -48,7 +57,7 @@ const NATIVE_AGENTS = AGENTS.filter((agent) => !agent.isLauncher)
  * catálogo, duplicar, excluir e trocar arquivos entre máquinas (exportar e
  * importar `.fxpreset`). Preset nativo não se edita — duplica-se.
  */
-export function AgentPresetsPanel({ onClose, toolsMenuOpen }: Props) {
+export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Props) {
   const { presets, save, duplicate, remove, importFromText, error, clearError } = useAgentPresets()
   const [draft, setDraft] = useState<AgentPreset | null>(null)
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
@@ -59,6 +68,12 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen }: Props) {
     void window.felixo?.canvas?.listAvailableSkills?.().then((result) => {
       if (result?.ok) setSkills(result.skills ?? [])
     })
+  }, [])
+
+  const [prompts, setPrompts] = useState<AutomationDefinition[] | null>(null)
+  useEffect(() => {
+    // Sem o catálogo a tela continua; só não aponta prompt que sumiu.
+    void loadCatalogPrompts().then(setPrompts, () => setPrompts(null))
   }, [])
 
   const catalogIds = useMemo(() => new Set(skills.map((skill) => skill.id)), [skills])
@@ -344,6 +359,8 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen }: Props) {
             <McpPicker selected={draft.mcpIds} onToggle={(id) => setDraft(togglePresetMcp(draft, id))} />
           )}
 
+          <PresetV2Editor draft={draft} onChange={setDraft} prompts={prompts} />
+
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -403,8 +420,22 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen }: Props) {
                   {preset.fast ? ' · ⚡ fast' : ''}
                   {preset.skillIds.length > 0 ? ` · ${preset.skillIds.length} skill(s)` : ''}
                   {preset.mcpIds.length > 0 ? ` · ${preset.mcpIds.length} MCP(s)` : ''}
+                  {preset.promptIds ? ` · ${preset.promptIds.length} prompt(s)` : ''}
+                  {preset.inputs ? ` · ${preset.inputs.length} entrada(s)` : ''}
                 </p>
+                {prompts && findMissingPromptIds(preset, prompts).length > 0 && (
+                  <p className="mt-1 text-[11px] text-amber-400">
+                    Prompt que não existe mais no catálogo (será ignorado ao abrir): {findMissingPromptIds(preset, prompts).join(', ')}
+                  </p>
+                )}
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenPreset(preset)}
+                    className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]"
+                  >
+                    <Play size={11} aria-hidden /> Abrir agente
+                  </button>
                   {!preset.native && (
                     <button
                       type="button"

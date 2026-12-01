@@ -67,6 +67,7 @@ import {
   type AccountListing,
   type AccountSelectionIssue,
 } from '../services/agent-account-selection'
+import { needsLaunchStep, presetAllowsYolo } from '../services/preset-launch'
 
 export type AgentConfigProject = { id: string; name: string; path: string }
 
@@ -892,7 +893,7 @@ export function useAgentConfig(
       setModel(preset.model)
       setEffort(preset.effort)
       setFast(preset.fast)
-      setYolo(preset.yolo)
+      setYolo(preset.yolo && presetAllowsYolo(preset))
       const project = preset.cwd ? projects.find((item) => item.path === preset.cwd) : undefined
       if (project) setProjectId(project.id)
       setContextDraft(preset.contextPrompt)
@@ -1036,7 +1037,7 @@ export function useAgentConfig(
       agentId: agent.id,
       model: model || undefined,
       effort: (effort || undefined) as EffortLevel | undefined,
-      yolo,
+      yolo: yolo && presetAllowsYolo(activePreset),
       fast: fast && fastSupported,
       remoteControl:
         remoteControl && agent.id === 'claude' ? customName || `Felixo · ${place}` : undefined,
@@ -1091,6 +1092,7 @@ export function useAgentConfig(
         (activePreset ? `${activePreset.name} · ${place}` : `${describeLaunch(choices)} · ${place}`),
       planningFile: planningFile.trim() || undefined,
       ...(preset ? { preset } : {}),
+      ...(activePreset && needsLaunchStep(activePreset) ? { presetSource: activePreset } : {}),
       ...(mcpIds.length && receivesMcp(agent.id) ? { mcpIds } : {}),
       ...responsibleField,
     }
