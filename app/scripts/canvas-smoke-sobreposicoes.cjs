@@ -274,6 +274,12 @@ async function prepararCanvas(page) {
       if (!salvo?.ok) throw new Error(salvo?.message || `persistencia falhou: ${no.id}`)
     }
   }, FIXTURE_DOS_RISCOS)
+  // Canvas novo de verdade: a gaveta e as janelas que o app lembra de uma sessão anterior voltariam no recarregamento.
+  await page.evaluate(() => {
+    for (const chave of ['felixo.canvas.mosaico', 'felixo.canvas.janelas-destacadas', 'felixo.canvas.superficies-destacadas']) {
+      localStorage.removeItem(chave)
+    }
+  })
   await page.reload()
   await page.waitForFunction(
     (ids) => ids.every((id) => document.querySelector(`[data-id="${id}"]`)),
