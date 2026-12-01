@@ -1576,6 +1576,18 @@ test(
       assert.equal(await service.refreshLocal('claude', { accountId: 'nao-existe', reading: reading(5, '2026-11-17T12:05:00.000Z') }), null)
       // Sem conta no terminal (login do sistema) e com duas contas: sem dono, como antes.
       assert.equal(await service.refreshLocal('claude', { accountId: null, reading: reading(5, '2026-11-17T12:05:00.000Z') }), null)
+
+      // A única conta tem login próprio: a leitura do login do sistema não é dela.
+      const comPerfil = createAgentUsageService({
+        repository: { ...repository, listAccounts: () => repository.listAccounts().filter((account) => account.id === 'claude-b') },
+        listProfiles: () => [{ id: 'claude-b', providerId: 'claude' }],
+        probe: () => null,
+        now: () => Date.parse('2026-11-17T12:10:00.000Z'),
+        listCatalog: async () => catalog,
+        runCommand: async () => ({ ok: false, stdout: '', stderr: '' }),
+      })
+      assert.equal(await comPerfil.refreshLocal('claude', { accountId: null, reading: reading(7, '2026-11-17T12:06:00.000Z') }), null)
+      assert.equal(repository.getLatestSample('claude-b').metrics[0].used, 30)
     } finally {
       database.close()
       fs.rmSync(databaseDir, { recursive: true, force: true })

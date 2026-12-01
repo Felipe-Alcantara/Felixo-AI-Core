@@ -692,7 +692,7 @@ test('terminal do Claude nasce com a status line do app só nele: --settings ant
     manager.spawn('canvas-claude', { command: 'claude', args: ['--model', 'opus'] })
     manager.spawn('canvas-com-settings', { command: 'claude', args: ['--settings', '/meu.json'] })
     manager.spawn('canvas-codex', { command: 'codex', args: ['--model', 'x'] })
-    manager.spawn('canvas:id-fora-do-padrao', { command: 'claude', args: [] })
+    manager.spawn('canvas/id-fora-do-padrao', { command: 'claude', args: [] })
 
     assert.deepEqual(calls[0].args, ['--settings', '/dados/session-settings.json', '--model', 'opus'])
     assert.equal(calls[0].options.env.FELIXO_PTY_SESSION_ID, 'canvas-claude')
@@ -2447,6 +2447,36 @@ test('o spawn do Codex com conta de pasta longa põe --no-daemon antes do resume
     const argsLonga = calls[0].args.join(' ')
     assert.match(argsLonga, /--no-daemon.*resume 11111111/)
     assert.doesNotMatch(calls[1].args.join(' '), /--no-daemon/)
+  } finally {
+    manager.killAll({ force: true })
+  }
+})
+
+test('um bloco do canvas do Claude nasce com a captura de consumo, com o ID em forma de nome de arquivo', () => {
+  const calls = []
+  const pty = { pid: 1, write() {}, resize() {}, kill() {}, onData() {}, onExit() {} }
+  const manager = new PtyProcessManager({
+    spawnPty: (file, args, options) => (calls.push({ args, env: options.env }), pty),
+    platform: { name: 'linux', getDefaultShell: () => '/bin/bash' },
+    claudeSessionLaunch: () => ({ settingsPath: '/app/session-settings.json' }),
+  })
+  try {
+    manager.spawn('canvas:terminal-a', { command: 'claude', args: [], cwd: process.cwd() })
+    assert.deepEqual(calls[0].args.slice(0, 2), ['--settings', '/app/session-settings.json'])
+    assert.equal(calls[0].env.FELIXO_PTY_SESSION_ID, 'canvas_terminal-a')
+  } finally {
+    manager.killAll({ force: true })
+  }
+})
+
+test('a captura de consumo recebe o provedor pelo comando quando o terminal do login do sistema nasce sem providerId', () => {
+  const pty = { pid: 1, write() {}, resize() {}, kill() {}, onData() {}, onExit() {} }
+  const manager = new PtyProcessManager({ spawnPty: () => pty, platform: { name: 'linux', getDefaultShell: () => '/bin/bash' } })
+  try {
+    manager.spawn('canvas:a', { command: 'claude', args: [], cwd: process.cwd() })
+    manager.spawn('canvas:b', { command: 'codex', args: [], cwd: process.cwd() })
+    manager.spawn('canvas:c', { cwd: process.cwd() })
+    assert.deepEqual(manager.listarSessoesParaUso().map((s) => s.providerId), ['claude', 'codex', null])
   } finally {
     manager.killAll({ force: true })
   }

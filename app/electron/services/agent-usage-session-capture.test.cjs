@@ -236,3 +236,70 @@ test('o script por terminal grava só a lista branca (caminho com espaço), de f
     cleanup()
   }
 })
+
+test('Codex e Gemini: acha o arquivo da conversa do terminal, entrega a janela e nunca apaga o arquivo da CLI', () => {
+  const { dir, cleanup } = createDir()
+  try {
+    const id = '0199aaaa-bbbb-7ccc-8ddd-eeeeffff0000'
+    const codexHome = path.join(dir, 'conta-codex')
+    const home = path.join(dir, 'pessoa')
+    const rollout = path.join(codexHome, 'sessions', '2026', '12', '01', `rollout-2026-12-01T10-00-00-${id}.jsonl`)
+    const gemini = path.join(home, '.gemini', 'tmp', 'p', 'chats', `session-2026-12-01T10-00-${id.slice(0, 8)}.jsonl`)
+    const live = {
+      items: [
+        { sessionId: 'canvas-x', providerId: 'codex', accountId: 'c2', agentSessionId: id, codexHome },
+        { sessionId: 'canvas-g', providerId: 'gemini', accountId: null, agentSessionId: id, homeDir: home },
+        { sessionId: 'canvas-sem', providerId: 'codex', accountId: null },
+        { sessionId: 'canvas-agy', providerId: 'antigravity', agentSessionId: id },
+      ],
+    }
+    let agora = 1000
+    const { capture, windows, batches } = build(dir, live, { now: () => agora })
+    capture.tick()
+    assert.equal(batches.length, 0)
+
+    fs.mkdirSync(path.dirname(rollout), { recursive: true })
+    fs.writeFileSync(
+      rollout,
+      `${JSON.stringify({ timestamp: '2026-12-01T10:00:00.000Z', type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: { total_tokens: 900, input_tokens: 800, output_tokens: 100 } }, rate_limits: { primary: { used_percent: 7, window_minutes: 300 } } } })}\n`,
+    )
+    fs.mkdirSync(path.dirname(gemini), { recursive: true })
+    fs.writeFileSync(gemini, [JSON.stringify({ sessionId: id }), JSON.stringify({ id: 'a', type: 'gemini', tokens: { input: 10, output: 5, total: 15 } })].join('\n'))
+    capture.tick()
+    assert.equal(batches.length, 0, 'a procura que não achou espera antes de repetir')
+    agora += 6000
+    capture.tick()
+
+    assert.deepEqual(batches[0].changed.map((r) => [r.ptySessionId, r.source, r.session.tokens.total]), [
+      ['canvas-x', 'codex-rollout', 900],
+      ['canvas-g', 'gemini-session', 15],
+    ])
+    assert.deepEqual(windows.map((r) => [r.providerId, r.accountId, r.accountWindows[0].used]), [['codex', 'c2', 7]])
+    capture.tick()
+    assert.equal(batches.length, 1)
+
+    live.items = []
+    capture.tick()
+    assert.deepEqual(batches[1].removed.sort(), ['canvas-g', 'canvas-x'])
+    assert.equal(fs.existsSync(rollout) && fs.existsSync(gemini), true)
+  } finally {
+    cleanup()
+  }
+})
+
+test('o ID de um bloco do canvas (com dois-pontos) vira nome de arquivo e a leitura volta para ele', () => {
+  const { dir, cleanup } = createDir()
+  try {
+    const live = { items: [{ sessionId: 'canvas:terminal-a', providerId: 'claude', accountId: null }] }
+    const { capture, batches } = build(dir, live)
+    const sessions = path.join(dir, 'sessions')
+    writeSession(sessions, 'canvas_terminal-a', BODY)
+    capture.tick()
+    assert.deepEqual(batches[0].changed.map((r) => r.ptySessionId), ['canvas:terminal-a'])
+    live.items = []
+    capture.tick()
+    assert.equal(fs.existsSync(path.join(sessions, 'canvas_terminal-a.json')), false)
+  } finally {
+    cleanup()
+  }
+})

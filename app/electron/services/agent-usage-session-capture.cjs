@@ -2,15 +2,17 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
+const os = require('node:os')
 const { parseAgentUsage } = require('./agent-usage-report.cjs')
+const { findCodexRollout, findGeminiSession, readCodexSession, readGeminiSession } = require('./agent-usage-session-sources.cjs')
 
 /**
  * Consumo de cada terminal de agente vivo, lido do que a própria CLI já grava.
  *
- * Hoje só o Claude: o script da status line do app (ligado por `--settings` no lançamento do
- * terminal) grava `sessions/<ptySessionId>.json` a cada resposta. Aqui o processo principal
- * faz um `stat` por segundo por terminal vivo (por `mtime`, como `agent-usage-watcher.cjs`,
- * sem `fs.watch`) e lê o arquivo só quando ele muda. Nada passa por `pty:data`.
+ * Claude: o script da status line do app (ligado por `--settings` no lançamento do terminal)
+ * grava `sessions/<ptySessionId>.json` a cada resposta. Codex e Gemini: o arquivo da própria
+ * conversa, achado pelo ID dela. O processo principal faz um `stat` por segundo por terminal
+ * vivo (por `mtime`, sem `fs.watch`) e lê só quando o arquivo muda. Nada passa por `pty:data`.
  *
  * Cada leitura tem o formato `SessionReading`: o consumo da sessão e a janela da conta dela.
  * A chave é o ID do terminal, não o `session_id` do Claude, que muda no `/clear`. A janela vai
@@ -21,7 +23,26 @@ const { parseAgentUsage } = require('./agent-usage-report.cjs')
  */
 
 const POLL_MS = 1000
+/** Procura de conversa que não achou o arquivo espera isto: varrer pastas a cada segundo pesa. */
+const NOVA_PROCURA_MS = 5000
+const FONTES = {
+  codex: {
+    source: 'codex-rollout',
+    achar: (s, fileSystem) => findCodexRollout(s.codexHome || path.join(s.homeDir || os.homedir(), '.codex'), s.agentSessionId, fileSystem),
+    ler: readCodexSession,
+  },
+  gemini: {
+    source: 'gemini-session',
+    achar: (s, fileSystem) => findGeminiSession(s.homeDir || os.homedir(), s.agentSessionId, fileSystem),
+    ler: readGeminiSession,
+  },
+}
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/
+
+/** O nome de arquivo de um terminal: o ID do bloco do canvas tem ':', que não pode num nome no Windows. */
+function statuslineFileId(ptySessionId) {
+  return String(ptySessionId).replace(/:/g, '_')
+}
 
 /**
  * @typedef {object} SessionReading
@@ -29,7 +50,7 @@ const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/
  * @property {string} providerId
  * @property {string | null} accountId
  * @property {string | null} agentSessionId
- * @property {'claude-statusline'} source
+ * @property {'claude-statusline' | 'codex-rollout' | 'gemini-session'} source
  * @property {string} measuredAt
  * @property {{ tokens: { input: number | null, output: number | null, cacheRead: number | null, cacheWrite: number | null, reasoning: number | null, total: number | null } | null, contextUsedPercent: number | null, contextWindowTokens: number | null, costUsdEquivalent: number | null, model: string | null, effort: string | null, fastMode: boolean }} session
  * @property {Array<object>} accountWindows
@@ -42,15 +63,18 @@ function createAgentUsageSessionCapture({
   onChanged = () => {},
   fileSystem = fs,
   pollMs = POLL_MS,
+  now = Date.now,
 } = {}) {
   /** @type {Map<string, SessionReading>} */
   const readings = new Map()
   /** `mtime:tamanho` do arquivo na última leitura, por terminal. */
   const fingerprints = new Map()
+  /** Arquivo da conversa de cada terminal do Codex e do Gemini. */
+  const procuras = new Map()
   let timer = null
 
   function fileOf(ptySessionId) {
-    return path.join(sessionsDir, `${ptySessionId}.json`)
+    return path.join(sessionsDir, `${statuslineFileId(ptySessionId)}.json`)
   }
 
   function fingerprint(filePath) {
@@ -79,26 +103,77 @@ function createAgentUsageSessionCapture({
     }
     return sessions.filter(
       (session) =>
-        session?.providerId === 'claude' && SESSION_ID_PATTERN.test(String(session.sessionId)),
+        session?.providerId === 'claude' && SESSION_ID_PATTERN.test(statuslineFileId(session.sessionId)),
     )
   }
 
+  function otherSessions() {
+    let sessions = []
+    try {
+      sessions = listSessions() ?? []
+    } catch {
+      sessions = []
+    }
+    return sessions.filter((session) => FONTES[session?.providerId] && session.agentSessionId && session.sessionId)
+  }
+
+  function conversationFile(session) {
+    const id = session.sessionId
+    let procura = procuras.get(id)
+    // Conversa nova no mesmo terminal (`/clear`, retomada) tem outro arquivo.
+    if (procura?.agentSessionId !== session.agentSessionId) {
+      procura = { agentSessionId: session.agentSessionId, arquivo: null, depoisDe: 0 }
+      procuras.set(id, procura)
+      fingerprints.delete(id)
+    }
+    if (!procura.arquivo && now() >= procura.depoisDe) {
+      try {
+        procura.arquivo = FONTES[session.providerId].achar(session, fileSystem)
+      } catch {
+        procura.arquivo = null
+      }
+      procura.depoisDe = now() + NOVA_PROCURA_MS
+    }
+    return procura.arquivo
+  }
+
+  function readConversation(session, arquivo) {
+    const { source, ler } = FONTES[session.providerId]
+    try {
+      const lido = ler(arquivo, readings.get(session.sessionId) ?? null, fileSystem)
+      if (!lido) return null
+      return {
+        ptySessionId: session.sessionId,
+        providerId: session.providerId,
+        accountId: session.accountId ?? null,
+        agentSessionId: session.agentSessionId,
+        source,
+        ...lido,
+      }
+    } catch {
+      return null
+    }
+  }
+
   function tick() {
-    const live = liveClaudeSessions()
+    const claude = liveClaudeSessions()
+    const live = [...claude, ...otherSessions()]
     const liveIds = new Set(live.map((session) => session.sessionId))
     const changed = []
     const removed = []
 
     for (const session of live) {
       const id = session.sessionId
-      const current = fingerprint(fileOf(id))
+      const isClaude = session.providerId === 'claude'
+      const arquivo = isClaude ? fileOf(id) : conversationFile(session)
+      const current = arquivo ? fingerprint(arquivo) : null
 
       if (current === null || fingerprints.get(id) === current) {
         continue
       }
 
       fingerprints.set(id, current)
-      const reading = readSessionFile(fileSystem, fileOf(id), session)
+      const reading = isClaude ? readSessionFile(fileSystem, arquivo, session) : readConversation(session, arquivo)
 
       if (!reading) {
         continue
@@ -117,6 +192,8 @@ function createAgentUsageSessionCapture({
         removed.push(id)
       }
       fingerprints.delete(id)
+      procuras.delete(id)
+      // Só o arquivo da pasta do app; o da conversa é da CLI e nunca é apagado.
       removeFile(id)
     }
 
@@ -138,7 +215,7 @@ function createAgentUsageSessionCapture({
 
   function purgeLeftovers() {
     try {
-      const live = new Set(liveClaudeSessions().map((session) => session.sessionId))
+      const live = new Set(liveClaudeSessions().map((session) => statuslineFileId(session.sessionId)))
       for (const name of fileSystem.readdirSync(sessionsDir)) {
         const id = name.endsWith('.json') ? name.slice(0, -'.json'.length) : null
         // `.tmp` de uma gravação interrompida também sai.
@@ -164,6 +241,7 @@ function createAgentUsageSessionCapture({
     }
     readings.clear()
     fingerprints.clear()
+    procuras.clear()
   }
 
   return {
@@ -246,5 +324,6 @@ function isoOrNull(value) {
 
 module.exports = {
   POLL_MS,
+  statuslineFileId,
   createAgentUsageSessionCapture,
 }

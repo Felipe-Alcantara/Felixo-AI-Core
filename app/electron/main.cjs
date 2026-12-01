@@ -1346,7 +1346,7 @@ app.whenReady().then(async () => {
       }
       return [...roots]
     },
-    getActiveSessions: () => ptyHandlers?.manager?.listarSessoesVivas?.() ?? [],
+    getActiveSessions: () => ptyHandlers?.manager?.listarSessoesParaUso?.() ?? [],
     powerMonitor,
     onSchedulerMetrics: (event) => logQaEvent(event),
   })

@@ -658,9 +658,12 @@ function createAgentUsageService({
     const accounts = repository
       .listAccounts()
       .filter((account) => account.providerId === providerId)
+    // A leitura do login do sistema não disputa as contas com login próprio (como na rodada completa):
+    // com uma única conta cadastrada, ela receberia os números de outro login.
+    const comPerfil = new Set(listProfiles().map((perfil) => perfil.id))
     const target = accountId
       ? accounts.find((account) => account.id === accountId)
-      : pickLocalTarget(accounts, providerId, local.identity)
+      : pickLocalTarget(accounts.filter((account) => !comPerfil.has(account.id)), providerId, local.identity)
 
     if (!target) {
       return null

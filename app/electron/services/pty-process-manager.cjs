@@ -32,6 +32,7 @@ const platform = require('../core/platform/index.cjs')
 const { resolveCommandPath } = require('../core/cli-detector.cjs')
 const { createAccountCliEnv } = require('./cli-process-manager.cjs')
 const { discoverAgentSession, isSafeSessionId, listAgentSessions, selectDiscoveryContext } = require('./agent-session-discovery.cjs')
+const { statuslineFileId } = require('./agent-usage-session-capture.cjs')
 const { normalizeCliVersion } = require('./agent-cli-versions.cjs')
 const { validatePtyAccountSelection, resolveProviderIdForCommand } = require('./pty-account-validation.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('./pty-native-assets.cjs')
@@ -245,7 +246,7 @@ class PtyProcessManager {
       !this.claudeSessionLaunch ||
       !options.command ||
       !isClaudeCommandName(options.command) ||
-      !/^[A-Za-z0-9_-]{1,100}$/.test(sessionId) ||
+      !/^[A-Za-z0-9_-]{1,100}$/.test(statuslineFileId(sessionId)) ||
       args.some((arg) => arg === '--settings' || String(arg).startsWith('--settings='))
     ) {
       return args
@@ -260,7 +261,7 @@ class PtyProcessManager {
       launch = null
     }
     if (!launch?.settingsPath) return args
-    env.FELIXO_PTY_SESSION_ID = sessionId
+    env.FELIXO_PTY_SESSION_ID = statuslineFileId(sessionId)
     // Padrão da aba Config que só tem flag ou variável da CLI (o `.claude.json` não passa pelo
     // `--settings`). O que a pessoa já pediu no próprio comando vale mais que o padrão do app.
     for (const [name, value] of Object.entries(launch.env ?? {})) env[name] ??= value
@@ -797,6 +798,19 @@ class PtyProcessManager {
    *
    * @returns {Array<{ sessionId: string, command: string | null, args: string[], cwd: string, startedAt: number, accountId: string | null, providerId: string | null, accountMode: 'pinned' | 'chain', lastOutputAt: number | null, lineageId: string | null }>}
    */
+  /** As sessões vivas com o que a captura de consumo precisa para achar o arquivo da conversa. Só no processo principal. */
+  listarSessoesParaUso() {
+    return this.listarSessoesVivas().map((session) => {
+      const entry = this.sessions.get(session.sessionId)
+      return {
+        ...session,
+        agentSessionId: entry?.agentSession?.sessionId ?? null,
+        codexHome: entry?.agentSessionContext?.env?.CODEX_HOME,
+        homeDir: entry?.agentSessionContext?.homeDir,
+      }
+    })
+  }
+
   listarSessoesVivas() {
     const sessoes = []
 

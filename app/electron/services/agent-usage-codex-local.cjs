@@ -402,4 +402,5 @@ module.exports = {
   NO_ROLLOUT_MESSAGE,
   readCodexIdentity,
   readCodexLocalUsage,
+  toUsageMetrics,
 }
