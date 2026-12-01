@@ -1727,4 +1727,32 @@ export const agentToolSurfaces: InventoryElement[] = [
     gaps: [],
     overlap: 'Dentro da linha de cada MCP, sem camada própria',
   },
+  {
+    id: 'agent-usage-quem-gasta-a-conta',
+    name: 'Quem está gastando cada conta (Limites e uso)',
+    layer: 'panel',
+    owner: `${TOOLS}/AccountSpenders.tsx`,
+    states: {
+      normal: 'Sob cada conta, os agentes do app com consumo medido, do maior para o menor: nome do bloco, contexto, tokens ou custo equivalente e a idade quando antigo.',
+      empty: 'Nada aparece quando nenhum agente da conta tem consumo medido, e nas contas do login da máquina quando há mais de uma (não dá para saber de qual é o consumo).',
+    },
+    controls: [
+      {
+        locator: 'onClick={() => nodeId && onFocusNode(nodeId)}',
+        kind: 'button',
+        effect: 'Foca no canvas o bloco do agente escolhido.',
+        failure: 'sem falha própria',
+      },
+    ],
+    persistence: ['nada é gravado: o consumo por sessão fica só em memória'],
+    ipc: ['agent-usage:sessions', 'agent-usage:session-changed'],
+    dependsOn: ['agent-usage-live-store'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/AccountSpenders.test.tsx' },
+      { file: 'src/features/shared/agent-usage/agent-usage-live-store.test.ts' },
+      { file: 'electron/services/agent-usage-session-capture.test.cjs' },
+    ],
+    gaps: [],
+    overlap: 'Dentro do painel Limites e uso, sem camada própria',
+  },
 ]

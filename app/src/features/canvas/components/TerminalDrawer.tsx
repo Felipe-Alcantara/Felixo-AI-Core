@@ -29,6 +29,7 @@ import {
 import { CopyButton } from './TerminalCopyButton'
 import { TerminalReadingPanel } from './TerminalReadingPanel'
 import { ptySessionIdForNode } from '../terminal/pty-session-id'
+import { AgentUsageBadge } from './AgentUsageBadge'
 import { TerminalScrollRail } from './TerminalScrollRail'
 import { useClaudeScrollRail } from '../hooks/useClaudeScrollRail'
 import { claudeScrollRailPlacement } from '../terminal/terminal-claude-scroll'
@@ -1450,6 +1451,12 @@ function TerminalPane({
           {solo && soloHeading.close}
         </div>
       </div>
+      {/* Linha própria: no cabeçalho, o selo empurrava o nome do agente para fora. */}
+      {!collapsed && (
+        <div className="felixo-node-context felixo-drawer-usage">
+          <AgentUsageBadge nodeId={sessionId} command={restartOptions?.command} accountId={restartOptions?.accountId} />
+        </div>
+      )}
       {!collapsed && snapshot?.message && (
         <div className="border-b border-[color-mix(in_srgb,var(--color-error)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-error)_14%,transparent)] px-3 py-2 text-xs text-theme-error">
           {snapshot.message}

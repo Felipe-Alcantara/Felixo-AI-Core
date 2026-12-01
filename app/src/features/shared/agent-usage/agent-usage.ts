@@ -15,15 +15,15 @@ export type AgentUsageMetric = {
 }
 
 /**
- * Consumo de um terminal de agente vivo, lido do que a CLI grava (hoje só o Claude). A janela da
- * conta (`accountWindows`) é a da conta do terminal; o resto é só da sessão.
+ * Consumo de um terminal de agente vivo, lido do que a CLI grava (Claude, Codex e Gemini). A janela
+ * da conta (`accountWindows`) é a da conta do terminal; o resto é só da sessão.
  */
 export type AgentUsageSessionReading = {
   ptySessionId: string
   providerId: string
   accountId: string | null
   agentSessionId: string | null
-  source: 'claude-statusline'
+  source: 'claude-statusline' | 'codex-rollout' | 'gemini-session'
   measuredAt: string
   session: {
     tokens: {

@@ -292,6 +292,7 @@ export function CanvasToolPanels({
             toolsMenuOpen={toolsMenuOpen}
             onFocusNode={onFocusNode}
             existingNodeIds={new Set(nodes.map((node) => node.id))}
+            nodeLabels={new Map(nodes.map((node) => [node.id, (node.data as { label?: string }).label]))}
             onAddTerminal={onAddTerminal}
           />
         )

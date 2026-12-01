@@ -4,6 +4,7 @@ import { copiarTexto } from '../../shared/ipc/copy-text'
 import { CanvasPanel } from './tools/CanvasPanel'
 import { AccountSwitchHistory } from './tools/AccountSwitchHistory'
 import { useSessionMetadata } from '../terminal/terminal-session-context'
+import { SessionUsageDetails } from './AgentUsageBadge'
 import { activityLabel, formatSessionAge, formatSessionStart } from '../terminal/session-metadata'
 import type { TerminalNodeData } from '../types'
 import { useAccountChain, useCliAccountLabel } from '../hooks/useAccountChain'
@@ -165,6 +166,7 @@ export function TerminalDetailsPanel({
           </button>
         )}
         {data.args && data.args.length > 0 && <Detail label="Argumentos" value={data.args.join(' ')} mono />}
+        <SessionUsageDetails nodeId={nodeId} command={data.command} args={data.args} />
         {data.command && (
           <AccountModeDetails
             nodeId={nodeId}

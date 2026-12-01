@@ -206,7 +206,35 @@ O processo principal faz um `stat` por segundo por terminal vivo, manda ao rende
 `agent-usage:session-changed` (`window.felixo.agentUsage.onSessionsChanged`; lista inicial em
 `listSessions`) e grava a janela na conta daquele terminal, sem adivinhar identidade. Se a pessoa já
 tem uma status line própria, o script do app a chama e mostra a saída dela. Terminal fechado some da
-memória e o arquivo é apagado. Codex e Gemini ainda não têm esta captura por terminal.
+memória e o arquivo é apagado.
+
+**Consumo por terminal (Codex e Gemini).** O app lê o arquivo que a própria CLI grava para a
+conversa daquele terminal, achado pelo ID dela: no Codex, o último `token_count` do rollout em
+`CODEX_HOME/sessions` (tokens, contexto, modelo, esforço e a janela da conta); no Gemini, a soma dos
+`tokens` das respostas em `.gemini/tmp/…/chats`. Só números, modelo e horário saem do processo
+principal; o texto da conversa não é guardado nem enviado, e os arquivos da CLI nunca são alterados.
+Antigravity e Openia não gravam consumo por sessão.
+
+### No cabeçalho de cada agente
+
+Cada bloco (e a gaveta) mostra, lado a lado e **sem somar**:
+
+- **a janela da conta** em que ele gasta, a mais apertada primeiro (`5h 42% · sem 71%`, ou o saldo
+  no Openia). Vale a medição mais nova entre o painel e os agentes da mesma conta. A partir de 80%
+  aparece `!`, e de 95%, `!!`;
+- **o consumo daquela sessão**: contexto usado, custo equivalente (Claude; é estimativa da CLI a
+  preço de tabela e zera no `/clear`) ou tokens (Codex e Gemini);
+- **≈N% est.**: uma **estimativa** da fatia da janela daquele agente. Cada alta do percentual da
+  conta, desde que o app abriu, é dividida pelos tokens que cada agente do app gastou desde a alta
+  anterior. Uso fora do app (outro terminal, editor, site) entra na mesma alta e é atribuído aos
+  agentes do app: trate como ordem de grandeza.
+
+"Não sei" nunca aparece como 0%: sem medição há `—`, medição com mais de 10 minutos leva a idade, e
+onde não há fonte aparece "cota indisponível" (Gemini, Antigravity) com o motivo no *tooltip*. Em
+bloco estreito somem primeiro a estimativa e o consumo, depois o contexto; a janela da conta fica.
+No Modo Performance o selo muda no máximo a cada 10 s. **Ver detalhes** mostra a seção *Uso desta
+sessão* (tokens por tipo, contexto, modelo, esforço e fast ao vivo, fonte e hora), e **Limites e uso**
+lista, sob cada conta, os agentes do app que estão gastando aquela janela.
 
 **Custo por projeto e por modelo (aba Custo).** O painel soma, das conversas locais do Claude
 (`projects/**/*.jsonl` do login do sistema e da pasta de cada perfil de conta), os tokens de cada

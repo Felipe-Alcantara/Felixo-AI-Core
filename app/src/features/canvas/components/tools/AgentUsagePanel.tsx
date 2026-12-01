@@ -21,6 +21,7 @@ import { AgentUsageResetCreditsView } from '../../../shared/agent-usage/AgentUsa
 import { AgentUsageStatusDetailsView } from '../../../shared/agent-usage/AgentUsageStatusDetails'
 import { useAgentUsageAccountRefresh } from '../../../shared/agent-usage/useAgentUsageAccountRefresh'
 import { useAgentUsageRefreshScheduler } from '../../../shared/agent-usage/useAgentUsageRefreshScheduler'
+import { AccountSpenders } from './AccountSpenders'
 import {
   AGENT_USAGE_STATUS_CLASSES,
   EMPTY_AGENT_USAGE_FILTER,
@@ -62,6 +63,8 @@ type AgentUsagePanelProps = {
   onFocusNode?: (nodeId: string) => void
   /** Blocos que ainda existem, para não oferecer ir a um bloco já fechado. */
   existingNodeIds?: ReadonlySet<string>
+  /** Nome de cada bloco, para a lista de quem está gastando cada conta. */
+  nodeLabels?: ReadonlyMap<string, string | undefined>
   /** Abre um terminal no canvas: o "Abrir terminal da conta" da conta sem sessão. */
   onAddTerminal?: (options: NewTerminalOptions) => void
 }
@@ -98,6 +101,7 @@ export function AgentUsagePanel({
   toolsMenuOpen,
   onFocusNode,
   existingNodeIds,
+  nodeLabels,
   onAddTerminal,
 }: AgentUsagePanelProps) {
   const [requestedTab] = useState(consumeRequestedAgentUsageTab)
@@ -510,6 +514,8 @@ export function AgentUsagePanel({
               onAddTerminal={onAddTerminal}
               statusline={group.id === 'claude' ? statusline : null}
               onToggleStatusline={toggleStatusline}
+              nodeLabels={nodeLabels}
+              onFocusNode={onFocusNode}
             />
           ))}
         </div>
@@ -541,7 +547,11 @@ function ProviderCard({
   onAddTerminal,
   statusline,
   onToggleStatusline,
+  nodeLabels,
+  onFocusNode,
 }: {
+  nodeLabels?: ReadonlyMap<string, string | undefined>
+  onFocusNode?: (nodeId: string) => void
   group: AgentUsageProviderGroup
   onRemoveAccount: (account: AgentUsageAccount) => Promise<void>
   onUseResetCredit: (
@@ -605,7 +615,8 @@ function ProviderCard({
             {group.accounts.map((account) => (
               // Sem `open` controlado: aberto ou fechado, o estado fica no
               // próprio elemento e sobrevive a cada nova coleta.
-              <details key={account.id} className="group rounded-md border border-white/6 bg-black/20">
+              <div key={account.id}>
+              <details className="group rounded-md border border-white/6 bg-black/20">
                 <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] text-zinc-400 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 [&::-webkit-details-marker]:hidden">
                   <ChevronRight
                     size={12}
@@ -626,6 +637,16 @@ function ProviderCard({
                   onAddTerminal={onAddTerminal}
                 />
               </details>
+              {/* Duas contas sem pasta própria dividem o login da máquina: não há como saber de qual é o consumo. */}
+              {(account.ownLogin || group.accounts.filter((item) => !item.ownLogin).length === 1) && (
+                <AccountSpenders
+                  providerId={group.id}
+                  accountId={account.ownLogin ? account.id : null}
+                  nodeLabels={nodeLabels ?? new Map()}
+                  onFocusNode={onFocusNode ?? (() => {})}
+                />
+              )}
+              </div>
             ))}
           </div>
           {group.id === 'codex' && <CodexSessionFieldsNotice />}

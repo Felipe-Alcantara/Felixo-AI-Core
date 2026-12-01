@@ -2913,6 +2913,78 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.625rem;
   letter-spacing: 0;
+  container-type: inline-size;
+}
+
+/* Limite e consumo do agente. Em bloco estreito somem primeiro o consumo e a
+   estimativa, depois o contexto; a janela da conta fica sempre. */
+.felixo-node-usage {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--f-space-1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.felixo-node-context-name + .felixo-node-usage {
+  margin-left: auto;
+}
+
+/* O nome do repositório não pode virar duas letras: o selo da conta encolhe antes. */
+.felixo-node-context:has(.felixo-node-usage) .felixo-node-context-name {
+  min-width: 4.5rem;
+  flex-shrink: 0;
+}
+
+.felixo-node-usage-account {
+  padding: 0 var(--f-space-1);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--f-core-white) 6%, transparent);
+  color: var(--f-core-white-soft);
+}
+
+.felixo-node-usage-account[data-level='atencao'] {
+  color: var(--color-warning);
+}
+
+.felixo-node-usage-account[data-level='critico'] {
+  color: var(--color-warning);
+  font-weight: 700;
+}
+
+.felixo-node-usage [data-state='antigo'],
+.felixo-node-usage [data-state='pendente'],
+.felixo-node-usage [data-state='indisponivel'] {
+  color: var(--f-core-secondary);
+}
+
+/* Na gaveta a linha é só do selo; some quando o terminal não é de um agente. */
+.felixo-drawer-usage {
+  justify-content: flex-end;
+}
+
+.felixo-drawer-usage:empty {
+  display: none;
+}
+
+/* A consulta mede o conteúdo: no tamanho de nascimento são 398 px (24,9rem) e aparece tudo. */
+@container (max-width: 24rem) {
+  .felixo-node-context .felixo-node-usage-share {
+    display: none;
+  }
+}
+
+@container (max-width: 21rem) {
+  .felixo-node-context .felixo-node-usage-value {
+    display: none;
+  }
+}
+
+@container (max-width: 16rem) {
+  .felixo-node-context .felixo-node-usage-context {
+    display: none;
+  }
 }
 
 .felixo-node-context-name,

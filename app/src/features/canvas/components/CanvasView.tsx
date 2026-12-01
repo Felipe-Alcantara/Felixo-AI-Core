@@ -37,6 +37,7 @@ import { copiarTexto } from '../../shared/ipc/copy-text'
 import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
 import { frameClassName } from './frame-colors'
 import { notificationClassName, unreadCategoryByNode } from '../terminal/notification-category'
+import { agentUsageLiveStore } from '../../shared/agent-usage/agent-usage-live-store'
 import { initialAutoFitState, markAutoFitExecuted, planAutoFit, registerViewportMove } from '../services/viewport-auto-fit'
 import { DrawingNode } from './DrawingNode'
 import { ExcalidrawDrawingNode } from './ExcalidrawDrawingNode'
@@ -386,6 +387,8 @@ function CanvasInner({
   const layoutWarning = canvasSurfaceLayoutWarning(viewport, occupancy)
   const freeArea = freeCanvasArea(viewport, occupancy)
   const { performanceMode } = usePerformanceMode()
+  // No Modo Performance o selo de consumo dos blocos muda no máximo a cada 10 s.
+  useEffect(() => agentUsageLiveStore.setPerformanceMode(performanceMode), [performanceMode])
   const prefersReducedMotion = useReducedMotionPreference()
   const reduceMotion = shouldReduceMotion(performanceMode, prefersReducedMotion)
   const {

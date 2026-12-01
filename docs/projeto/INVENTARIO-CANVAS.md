@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 123 (10 blocos, 17 ferramentas, 96 outras superfícies)
-- **Controles:** 488, dos quais 101 com teste específico
+- **Elementos:** 124 (10 blocos, 17 ferramentas, 97 outras superfícies)
+- **Controles:** 489, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -2684,6 +2684,24 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `menuLabel="Conta do Codex"` (select) | clique | Escolhe a conta em que o token fica guardado. | sem falha própria | — |
 | `aria-label={`Entrar pelo Codex em ${server.nome}`}` (button) | clique | mcp:codex-login roda codex mcp login com os mesmos -c da sessão; o app não vê o token. | role="alert" com o motivo. | — |
 | `cancelCodexLogin(server.id)` (button) | clique | mcp:codex-login-cancel encerra o processo do Codex. | sem falha própria | — |
+
+### Quem está gastando cada conta (Limites e uso)
+
+- **ID:** `agent-usage-quem-gasta-a-conta` · **Dono:** `src/features/canvas/components/tools/AccountSpenders.tsx`
+- **Persistência:** nada é gravado: o consumo por sessão fica só em memória
+- **IPC:** `agent-usage:sessions`, `agent-usage:session-changed`
+- **Depende de:** `agent-usage-live-store`
+- **Sobreposição:** Dentro do painel Limites e uso, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/AccountSpenders.test.tsx`, `src/features/shared/agent-usage/agent-usage-live-store.test.ts`, `electron/services/agent-usage-session-capture.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Sob cada conta, os agentes do app com consumo medido, do maior para o menor: nome do bloco, contexto, tokens ou custo equivalente e a idade quando antigo. |
+| empty | Nada aparece quando nenhum agente da conta tem consumo medido, e nas contas do login da máquina quando há mais de uma (não dá para saber de qual é o consumo). |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => nodeId && onFocusNode(nodeId)}` (button) | clique | Foca no canvas o bloco do agente escolhido. | sem falha própria | — |
 
 ## Modais
 

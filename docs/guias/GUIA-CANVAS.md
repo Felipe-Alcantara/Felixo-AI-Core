@@ -24,6 +24,8 @@ somem para não acrescentar ruído. A numeração continua sendo a lista plana d
 canvas; portanto, os cabeçalhos não ocupam posição nem mudam o `#N`. Arrastar
 um bloco pode reordená-lo dentro da própria pasta, mas nunca muda o seu `cwd`.
 
+Na mesma linha, cada agente mostra a [janela da conta e o consumo da sessão](./GUIA-CONTAS-E-LIMITES.md#no-cabeçalho-de-cada-agente), ao vivo.
+
 Para saber a que repositório um terminal pertence **sem abri-lo**, o cabeçalho do bloco mostra o nome da última pasta do `cwd` ao lado do `#N` (o caminho completo fica no *tooltip*). É a informação que não envelhece: o nome do bloco é escolhido na criação e costuma ficar desatualizado quando a mesma sessão segue para outra tarefa.
 
 ## Área útil e foco do canvas

@@ -25,6 +25,7 @@ import {
   useTerminalSessions,
 } from '../terminal/terminal-session-context'
 import type { SessionActivity } from '../terminal/terminal-session-store'
+import { AgentUsageBadge } from './AgentUsageBadge'
 import { terminalScrollbackNotice } from '../terminal/terminal-scrollback'
 import { repositoryLabel } from '../services/repository-grouping'
 import type { TerminalNodeData } from '../types'
@@ -373,6 +374,7 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
             {accountChip.text}
           </span>
         )}
+        <AgentUsageBadge nodeId={id} command={nodeData.command} accountId={nodeData.accountId} />
       </div>
 
       {snapshot?.progress !== undefined && activity !== 'idle' && (
