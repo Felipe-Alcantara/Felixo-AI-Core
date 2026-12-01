@@ -137,6 +137,15 @@ Base funcional entregue:
 
 O guia obrigatório é sincronizado pelo processo principal com `git`, sem shell, e nunca guarda credencial na URL. O Git só pode pedir login quando você clica; a sincronização automática falha com um aviso e os agentes seguem com o último conteúdo. Detalhes no [guia da sincronização](./docs/guias/GUIA-SYSTEM-DESIGN.md).
 
+### Contas do GitHub
+
+Em **Configurações**, a seção de contas do GitHub deixa várias contas conectadas ao mesmo tempo, o que o GitHub Desktop não faz. O login abre o navegador, no estilo do GitHub Desktop, e nenhum token aparece na tela. Uma conta vira a **padrão**, e cada agente nasce na conta escolhida ao abri-lo (ou na padrão). O projeto não lembra conta. O painel de Git e o Fetch All usam sempre a conta padrão.
+
+Quando um agente precisa de outra conta, ele roda `felixo github pedir --conta <login> --motivo "..."`. O app mostra o pedido e só executa o comando depois de você escolher **Aprovar esta ação** (roda só aquele comando) ou **Liberar o agente para usar a conta** (vale para os próximos pedidos daquele agente).
+
+- **Requisito:** o GitHub CLI (`gh`) instalado.
+- **Nunca é tocado:** o `~/.gitconfig` e o login global do `gh`. Cada sessão tem a própria pasta, e o token fica nela.
+
 ## Stack
 
 | Camada | Tecnologia |
