@@ -99,6 +99,7 @@ function criarSessaoDaLeitura(deps) {
     }, nodes)
     exigir(result.ok, passo, 'o canvas da Leitura não foi gravado', result)
     await page.setViewportSize(VIEWPORT)
+    await page.evaluate(() => localStorage.removeItem('felixo.canvas.mosaico'))
     await page.reload()
     await checarMontagem(page)
     await instalarGravador()
@@ -117,6 +118,16 @@ function criarSessaoDaLeitura(deps) {
     await page.locator('[data-canvas-terminal-drawer]').waitFor({ state: 'visible', timeout })
       .catch(() => falhar(passo, `a gaveta de ${terminal.title} não abriu`))
     await pausa(300)
+  }
+
+  /**
+   * O app lembra a gaveta aberta e a reabre no recarregamento. Os passos daqui
+   * partem dela fechada: aberta, o xterm reanexa antes e a espera pela gravação
+   * se satisfaz com a tela anterior.
+   */
+  async function recarregarSemGaveta() {
+    if (await page.locator('[data-canvas-terminal-drawer]').isVisible()) await fecharGaveta()
+    await page.reload()
   }
 
   async function fecharGaveta() {
@@ -274,7 +285,7 @@ function criarSessaoDaLeitura(deps) {
     }, TERMINALS[1].id)
     exigir(outro === undefined, passo, 'a escolha vazou para outro bloco', outro)
 
-    await page.reload()
+    await recarregarSemGaveta()
     await checarMontagem(page)
     await instalarGravador()
     await abrirGaveta(passo, TERMINALS[0])
@@ -403,7 +414,7 @@ function criarSessaoDaLeitura(deps) {
         await page.evaluate((value) => window.localStorage.setItem('felixo-ai-core.theme', value), theme)
         await page.setViewportSize(viewport)
         await page.emulateMedia({ reducedMotion: 'reduce' })
-        await page.reload()
+        await recarregarSemGaveta()
         await checarMontagem(page)
         await esperar(passo, `o tema ${theme}`, (expected) => document.documentElement.dataset.theme === expected, theme)
         await abrirGaveta(passo, terminal)
