@@ -33,6 +33,7 @@ const { createPtyCliHealthGate } = require('./services/pty-cli-health-gate.cjs')
 const { PtyProcessManager, isClaudeCommandName } = require('./services/pty-process-manager.cjs')
 const { createMcpRegistry } = require('./services/mcp/mcp-registry.cjs')
 const { createMcpInjection } = require('./services/mcp/mcp-injection.cjs')
+const { registerAgentToolsIpcHandlers } = require('./core/agent-tools-catalog.cjs')
 const { cliSyncTarget, createCliSync } = require('./services/mcp/cli-sync.cjs')
 const { createMcpImport, listPlaces } = require('./services/mcp/mcp-import.cjs')
 const { createMcpCodexLogin } = require('./services/mcp/mcp-codex-login.cjs')
@@ -1162,6 +1163,8 @@ app.whenReady().then(async () => {
       return { ok: true, env: createAccountCliEnv({ providerId: 'codex', profileEnv: accountId ? cliAccounts.buildEnv(accountId, 'codex') : {} }) }
     },
   })
+  // Ferramentas que os presets de agente podem exigir; os MCPs vêm do mesmo registro.
+  registerAgentToolsIpcHandlers({ registry: mcpRegistry, getEnv: () => createCliEnv() })
   registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin })
   // Sobra de instalação interrompida na última execução.
   void mcpCatalog.limpar().catch((error) => console.warn(`[felixo] limpeza de MCPs: ${error.message}`))

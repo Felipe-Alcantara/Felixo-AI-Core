@@ -459,6 +459,11 @@ contextBridge.exposeInMainWorld('felixo', {
     },
   },
   // Registro central de MCPs. O valor de um segredo só vai; nenhuma resposta o traz.
+  // Ferramentas que um preset exige: a interface manda ids; comando e instalação moram no processo principal.
+  agentTools: {
+    list: () => ipcRenderer.invoke('agent-tools:list'),
+    check: (ids) => ipcRenderer.invoke('agent-tools:check', ids),
+  },
   mcp: {
     list: () => ipcRenderer.invoke('mcp:list'),
     save: (server, secrets) => ipcRenderer.invoke('mcp:save', { server, secrets }),
