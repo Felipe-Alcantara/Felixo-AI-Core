@@ -2614,8 +2614,9 @@ e no build do repositorio:
   por abertura (`recarregou`). A janela principal nasce oculta e só aparece no `ready-to-show`, já maximizada se for
   o caso (`revealWhenPainted`, limite de 3 s): mostrar e maximizar antes do primeiro quadro deixava a tela preta (Windows e macOS).
 - **Picture-in-picture**: auxiliar de id `pip-<...>` (`aux-windows.cjs`, `isPipId`): nasce com 520x320 no canto
-  inferior direito do monitor principal, `alwaysOnTop` no nivel `floating` e visivel em todas as areas de
-  trabalho. Nenhuma auxiliar segue o `hide` da principal. Enquanto houver qualquer auxiliar, a principal
+  inferior direito do monitor principal, `alwaysOnTop` e visivel em todas as areas de trabalho. O nivel do
+  "por cima" e `pop-up-menu` no Windows e `floating` no resto: o `floating` do Electron poe a janela logo atras da
+  barra de tarefas, e com a barra fora do topo a janela perdia o "por cima" e ia para o fundo (medido em 01/12/2026). Nenhuma auxiliar segue o `hide` da principal. Enquanto houver qualquer auxiliar, a principal
   roda com `setBackgroundThrottling(false)`: e ela quem desenha todas, e escondida teria os timers estrangulados.
 - **Mosaico** (`canvas/components/terminal-mosaic.ts`, puro e testado): os paineis da gaveta sao as folhas de uma
   arvore de divisoes (`split` com direcao e proporcao), como no i3/bspwm. O agente novo divide o painel escolhido
@@ -2639,8 +2640,8 @@ e no build do repositorio:
   lugar, entao nao remonta: estado, rolagem e rascunho seguem. Quem esta la dentro pergunta por `useSuperficie()`
   (documento da janela, destacar, voltar). `superficies.ts` lembra quem esta fora e o "por cima"
   (`felixo.canvas.superficies-destacadas`) e reabre na partida; bloco apagado e esquecido.
-- **Comandos da janela** (`aux-window:capabilities|set-on-top|focus|show-main`, preload `auxWindows`): `floating`
-  para o "por cima", desligado por padrao e recusado no Wayland. A auxiliar nao tem o menu do app.
+- **Comandos da janela** (`aux-window:capabilities|set-on-top|focus|show-main`, preload `auxWindows`): o mesmo nivel
+  do PiP para o "por cima", desligado por padrao e recusado no Wayland. A auxiliar nao tem o menu do app.
 - **`<webview>` e documento**: movido de documento ou destruido junto com a janela ele derruba o app (medido ao
   recarregar com a Pagina Web destacada). A superficie remove os `<webview>` antes de mover, no `pagehide` da
   auxiliar e no `beforeunload` da principal; o bloco cria outro no documento certo, e por isso a pagina recarrega.

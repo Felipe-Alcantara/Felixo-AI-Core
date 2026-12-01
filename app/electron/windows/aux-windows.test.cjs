@@ -33,12 +33,12 @@ function janelaFalsa(bounds = { x: 100, y: 100, width: 800, height: 600 }) {
   return janela
 }
 
-function montar({ displays = [MONITOR_A, MONITOR_B], salvo = {} } = {}) {
+function montar({ displays = [MONITOR_A, MONITOR_B], salvo = {}, platformName = 'win32' } = {}) {
   const tela = new EventEmitter()
   Object.assign(tela, { getAllDisplays: () => displays, getPrimaryDisplay: () => displays[0] })
   const guardadas = []
   const repo = { dados: { ...salvo }, get(k) { return this.dados[k] }, set(k, v) { this.dados[k] = v } }
-  const gerenciador = createAuxWindowManager({ settingsRepository: repo, screenApi: tela, applyGuards: (j) => guardadas.push(j) })
+  const gerenciador = createAuxWindowManager({ settingsRepository: repo, screenApi: tela, applyGuards: (j) => guardadas.push(j), platformName })
   const principal = Object.assign(new EventEmitter(), { webContents: new EventEmitter() })
   return { gerenciador, guardadas, principal, repo, tela, setDisplays: (novos) => { displays = novos } }
 }
@@ -224,12 +224,16 @@ test('picture-in-picture: id pip-<...> abre pequena, sempre no topo, no canto in
 })
 
 test('picture-in-picture: a janela criada fica acima das outras em todas as áreas de trabalho', () => {
-  const { gerenciador } = montar()
-  gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-pip-a' })
-  const pip = janelaPipFalsa()
-  gerenciador.onDidCreateWindow(pip, { frameName: 'felixo-aux-pip-a' })
-  assert.deepEqual(pip.noTopo, { valor: true, nivel: 'floating' })
-  assert.equal(pip.todasAreas, true)
+  // No Windows o 'floating' do Electron põe a janela logo atrás da barra de tarefas; com a barra fora do
+  // topo, ela perdia o "por cima" e ia para o fundo de tudo (medido em 01/12/2026).
+  for (const [platformName, nivel] of [['win32', 'pop-up-menu'], ['darwin', 'floating'], ['linux', 'floating']]) {
+    const { gerenciador } = montar({ platformName })
+    gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-pip-a' })
+    const pip = janelaPipFalsa()
+    gerenciador.onDidCreateWindow(pip, { frameName: 'felixo-aux-pip-a' })
+    assert.deepEqual(pip.noTopo, { valor: true, nivel }, platformName)
+    assert.equal(pip.todasAreas, true)
+  }
 })
 
 test('picture-in-picture: segue visível com a principal na bandeja, e a principal não é estrangulada enquanto houver PiP', () => {
@@ -281,7 +285,7 @@ test('manter por cima: liga e desliga a destacada, nunca no Wayland nem na PiP',
   assert.equal(canais.get('aux-window:set-on-top')(null, 's-painel', false), true)
   assert.equal(canais.get('aux-window:set-on-top')(null, 'pip-a', false), false)
   assert.equal(canais.get('aux-window:set-on-top')(null, 'nao-existe', true), false)
-  assert.deepEqual(chamadas, [['s-painel', true, 'floating'], ['s-painel', false, 'floating']])
+  assert.deepEqual(chamadas, [['s-painel', true, 'pop-up-menu'], ['s-painel', false, 'pop-up-menu']])
 
   const outro = new Map()
   ctx.gerenciador.registerIpc({ handle: (canal, fn) => outro.set(canal, fn) }, { platformName: 'linux', env: { WAYLAND_DISPLAY: 'wayland-0' } })

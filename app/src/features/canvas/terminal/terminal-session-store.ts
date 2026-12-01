@@ -1381,7 +1381,12 @@ export class TerminalSessionStore {
    */
   private seguirJanela(terminal: Terminal): void {
     const element = terminal.element
-    if (element?.ownerDocument.defaultView) terminal.open(element.parentElement ?? element)
+    if (!element?.ownerDocument.defaultView) return
+    // O xterm 6 registra o "soltar o botão" no documento da PRIMEIRA abertura: sem trocar, o clique numa TUI
+    // com mouse começava na outra janela e nunca terminava. Campo privado: ver `xterm-documento.test.ts`.
+    const core = (terminal as unknown as { _core?: { _document?: Document } })._core
+    if (core?._document) core._document = element.ownerDocument
+    terminal.open(element.parentElement ?? element)
   }
 
   private bindLinkContextMenu(session: Session): void {
@@ -1586,10 +1591,9 @@ export class TerminalSessionStore {
     }
 
     function redispatch(origin: MouseEvent, type: string, init: MouseEventInit): void {
-      const target = origin.target
-      if (target instanceof EventTarget) {
-        target.dispatchEvent(new MouseEvent(type, init))
-      }
+      // Sem teste de classe: um terminal reiniciado numa janela auxiliar tem nós dela, que a principal não
+      // reconhece como `EventTarget`, e o clique retido era descartado.
+      origin.target?.dispatchEvent(new MouseEvent(type, init))
     }
 
     // Toque ou caneta: antes do `mousemove` que o Chromium sintetiza, move o

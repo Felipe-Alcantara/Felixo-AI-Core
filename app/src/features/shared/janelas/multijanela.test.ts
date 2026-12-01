@@ -114,6 +114,24 @@ describe('TerminalSessionStore: hostOf / moveTo (um dono por xterm vivo)', () =>
     expect(kill).not.toHaveBeenCalled()
   })
 
+  it('o xterm passa a registrar o "soltar o botão" no documento da janela onde está, na ida e na volta', () => {
+    const { store, origem, elemento } = storeComSessao()
+    const aux = document.implementation.createHTMLDocument('aux')
+    Object.defineProperty(aux, 'defaultView', { value: window })
+    const destino = aux.createElement('div')
+    aux.body.appendChild(destino)
+    const core = { _document: document }
+    const terminal = { element: elemento, _core: core, open: vi.fn() }
+    ;(store as unknown as { sessions: Map<string, { terminal: unknown }> }).sessions.get('t1')!.terminal = terminal
+    const seguir = (store as unknown as { seguirJanela: (t: unknown) => void }).seguirJanela.bind(store)
+    destino.appendChild(elemento)
+    seguir(terminal)
+    expect(core._document).toBe(aux)
+    origem.appendChild(elemento)
+    seguir(terminal)
+    expect(core._document).toBe(document)
+  })
+
   it('moveTo leva o mesmo elemento do xterm para o container da outra janela', () => {
     const { store, elemento, kill } = storeComSessao()
     const aux = outraJanela()

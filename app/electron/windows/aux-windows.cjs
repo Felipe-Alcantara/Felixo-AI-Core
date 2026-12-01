@@ -89,7 +89,10 @@ function auxWindowOptions(bounds, { show = true, backgroundColor = '#09090b', pi
  * @param {(browserWindow: object) => void} deps.applyGuards - as mesmas guardas da principal
  * @param {boolean} [deps.show]
  */
-function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, show = true } = {}) {
+function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, show = true, platformName = process.platform } = {}) {
+  // No Windows os níveis de 'floating' a 'status' põem a janela atrás da barra de tarefas; quando a barra não
+  // está por cima, a janela perde o "por cima" e vai para o fundo de tudo. 'pop-up-menu' fica fora dessa regra.
+  const nivelPorCima = platformName === 'win32' ? 'pop-up-menu' : 'floating'
   /** @type {Map<string, object>} */
   const windows = new Map()
   const reserved = new Set()
@@ -153,8 +156,7 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     child.removeMenu?.()
     applyWindowState(child, stateFor(id))
     if (isPipId(id)) {
-      // 'floating' fica acima das janelas comuns sem cobrir menus e diálogos do sistema.
-      child.setAlwaysOnTop?.(true, 'floating')
+      child.setAlwaysOnTop?.(true, nivelPorCima)
       child.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true })
     }
     if (windows.size === 1) ajustarEstrangulamento()
@@ -230,7 +232,7 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
       const child = viva(id)
       // A PiP é sempre por cima, por definição.
       if (!child || isPipId(id) || !suporte.onTop) return false
-      child.setAlwaysOnTop(Boolean(onTop), 'floating')
+      child.setAlwaysOnTop(Boolean(onTop), nivelPorCima)
       return true
     })
     ipcMain.handle('aux-window:focus', (_event, id) => {

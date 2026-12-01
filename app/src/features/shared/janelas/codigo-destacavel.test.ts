@@ -20,7 +20,7 @@ const DESTACAVEL = [
 ]
 
 /** Pontos de partida do app, que não vão junto para a auxiliar. */
-const PROIBIDO = /\bdocument\.(body|activeElement|addEventListener|querySelector)|\bwindow\.(addEventListener|innerWidth|innerHeight|getSelection|requestAnimationFrame|matchMedia|getComputedStyle|devicePixelRatio)|instanceof (Element|HTMLElement|Node)\b/
+const PROIBIDO = /\bdocument\.(body|activeElement|addEventListener|querySelector)|\bwindow\.(addEventListener|innerWidth|innerHeight|getSelection|requestAnimationFrame|matchMedia|getComputedStyle|devicePixelRatio)|instanceof (EventTarget|Node|\w*Element|\w*Event)\b/
 
 const semComentarios = (codigo: string) => codigo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
@@ -31,7 +31,7 @@ describe('código destacável não presume a janela principal', () => {
   })
 
   it('a expressão pega o que precisa pegar', () => {
-    for (const linha of ['document.body.append(x)', "window.addEventListener('resize', f)", 'if (a instanceof Node) b()']) {
+    for (const linha of ['document.body.append(x)', "window.addEventListener('resize', f)", 'if (a instanceof Node) b()', 'if (alvo instanceof EventTarget) b()']) {
       expect(linha).toMatch(PROIBIDO)
     }
     expect('documentoDe(elemento).body; janelaDe(elemento).addEventListener("resize", f)').not.toMatch(PROIBIDO)
