@@ -1174,6 +1174,13 @@ declare global {
         onPending: (callback: (pending: unknown) => void) => () => void
         onChanged: (callback: () => void) => () => void
       }
+      /** Comandos das janelas destacadas (abertas pelo window.open do renderer). */
+      auxWindows?: {
+        capabilities: () => Promise<{ onTop: boolean; motivo: string }>
+        setOnTop: (id: string, onTop: boolean) => Promise<boolean>
+        focus: (id: string) => Promise<boolean>
+        showMain: () => Promise<boolean>
+      }
       /** Ferramentas que os presets podem exigir. */
       agentTools?: {
         list: () => Promise<CliInvokeResult & { tools?: { id: string; name: string }[] }>

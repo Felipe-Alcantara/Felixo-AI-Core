@@ -15,6 +15,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
+import { documentoDe, janelaDe } from '../janelas/multijanela'
 import { FelixoPopoverSurface } from './FelixoPopoverSurface'
 import { claimFelixoSelect } from './felixo-select-coordinator'
 
@@ -110,14 +111,15 @@ export function FelixoSelect({
     if (!trigger) return
     const rect = trigger.getBoundingClientRect()
     const viewportPadding = 10
-    const availableBelow = window.innerHeight - rect.bottom - viewportPadding
+    const janela = janelaDe(trigger)
+    const availableBelow = janela.innerHeight - rect.bottom - viewportPadding
     const availableAbove = rect.top - viewportPadding
     const naturalHeight = surfaceRef.current?.scrollHeight ?? 260
     const preferredHeight = Math.min(320, Math.max(150, naturalHeight))
     const placeBelow = availableBelow >= Math.min(preferredHeight, 220) || availableBelow >= availableAbove
     const maxHeight = Math.max(120, Math.min(320, placeBelow ? availableBelow : availableAbove))
     const width = rect.width
-    const left = Math.min(Math.max(viewportPadding, rect.left), window.innerWidth - width - viewportPadding)
+    const left = Math.min(Math.max(viewportPadding, rect.left), janela.innerWidth - width - viewportPadding)
     const top = placeBelow
       ? rect.bottom + 6
       : Math.max(viewportPadding, rect.top - maxHeight - 6)
@@ -134,11 +136,12 @@ export function FelixoSelect({
     if (!open) return undefined
 
     updatePosition()
-    window.addEventListener('resize', updatePosition)
-    window.addEventListener('scroll', updatePosition, true)
+    const janela = janelaDe(triggerRef.current)
+    janela.addEventListener('resize', updatePosition)
+    janela.addEventListener('scroll', updatePosition, true)
     return () => {
-      window.removeEventListener('resize', updatePosition)
-      window.removeEventListener('scroll', updatePosition, true)
+      janela.removeEventListener('resize', updatePosition)
+      janela.removeEventListener('scroll', updatePosition, true)
     }
   }, [open, query, updatePosition, visibleOptions.length])
 
@@ -162,8 +165,9 @@ export function FelixoSelect({
       setOpen(false)
       setQuery('')
     }
-    document.addEventListener('pointerdown', handlePointerDown, true)
-    return () => document.removeEventListener('pointerdown', handlePointerDown, true)
+    const documento = documentoDe(triggerRef.current)
+    documento.addEventListener('pointerdown', handlePointerDown, true)
+    return () => documento.removeEventListener('pointerdown', handlePointerDown, true)
   }, [open])
 
   // A lista rola sozinha até a opção ativa. Sem isto o destaque do teclado sai
@@ -171,7 +175,7 @@ export function FelixoSelect({
   // o navegador não rola nada por conta própria) e a opção vira inalcançável.
   useEffect(() => {
     if (!open) return
-    document
+    documentoDe(triggerRef.current)
       .getElementById(`${listboxId}-option-${safeActiveIndex}`)
       ?.scrollIntoView({ block: 'nearest' })
   }, [open, safeActiveIndex, listboxId])

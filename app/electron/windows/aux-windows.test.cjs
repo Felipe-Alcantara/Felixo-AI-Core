@@ -182,17 +182,19 @@ test('recarregar ou travar a principal fecha as auxiliares; navegação de quadr
   assert.equal(pip.closed, true)
 })
 
-test('esconder a principal (bandeja) esconde as auxiliares sem fechá-las; mostrar traz de volta', () => {
+test('esconder a principal (bandeja) não esconde as destacadas, e ela não é estrangulada enquanto houver alguma', () => {
   const ctx = montar()
+  const estrangular = []
+  ctx.principal.webContents.setBackgroundThrottling = (valor) => estrangular.push(valor)
   ctx.gerenciador.attachTo(ctx.principal)
   ctx.gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-t1' })
   const filha = janelaFalsa()
   ctx.principal.webContents.emit('did-create-window', filha, { frameName: 'felixo-aux-t1' })
   ctx.principal.emit('hide')
-  assert.equal(filha.hidden, true)
+  assert.equal(filha.hidden, undefined)
   assert.equal(filha.closed, false)
-  ctx.principal.emit('show')
-  assert.equal(filha.hidden, false)
+  filha.close()
+  assert.deepEqual(estrangular, [false, true])
 })
 
 function janelaPipFalsa() {
@@ -245,10 +247,63 @@ test('picture-in-picture: segue visível com a principal na bandeja, e a princip
   assert.deepEqual(estrangular, [false])
 
   ctx.principal.emit('hide')
-  assert.equal(comum.hidden, true)
+  assert.equal(comum.hidden, undefined)
   assert.equal(pip.hidden, undefined)
 
-  // Fechar a última PiP devolve o estrangulamento normal da janela escondida.
+  // Só a última auxiliar fechada devolve o estrangulamento normal.
   pip.close()
+  assert.deepEqual(estrangular, [false])
+  comum.close()
   assert.deepEqual(estrangular, [false, true])
+})
+
+test('manter por cima: liga e desliga a destacada, nunca no Wayland nem na PiP', () => {
+  const ctx = montar()
+  ctx.gerenciador.attachTo(ctx.principal)
+  const chamadas = []
+  const abrir = (id) => {
+    ctx.gerenciador.windowOpenHandler({ url: 'about:blank', frameName: `felixo-aux-${id}` })
+    const filha = janelaFalsa()
+    filha.setAlwaysOnTop = (valor, nivel) => chamadas.push([id, valor, nivel])
+    filha.setVisibleOnAllWorkspaces = () => {}
+    filha.removeMenu = () => { filha.semMenu = true }
+    ctx.principal.webContents.emit('did-create-window', filha, { frameName: `felixo-aux-${id}` })
+    return filha
+  }
+  const filha = abrir('s-painel')
+  assert.equal(filha.semMenu, true)
+  abrir('pip-a')
+  chamadas.length = 0
+  const canais = new Map()
+  ctx.gerenciador.registerIpc({ handle: (canal, fn) => canais.set(canal, fn) }, { platformName: 'win32', env: {} })
+  assert.deepEqual(canais.get('aux-window:capabilities')(), { onTop: true, motivo: '' })
+  assert.equal(canais.get('aux-window:set-on-top')(null, 's-painel', true), true)
+  assert.equal(canais.get('aux-window:set-on-top')(null, 's-painel', false), true)
+  assert.equal(canais.get('aux-window:set-on-top')(null, 'pip-a', false), false)
+  assert.equal(canais.get('aux-window:set-on-top')(null, 'nao-existe', true), false)
+  assert.deepEqual(chamadas, [['s-painel', true, 'floating'], ['s-painel', false, 'floating']])
+
+  const outro = new Map()
+  ctx.gerenciador.registerIpc({ handle: (canal, fn) => outro.set(canal, fn) }, { platformName: 'linux', env: { WAYLAND_DISPLAY: 'wayland-0' } })
+  assert.equal(outro.get('aux-window:capabilities')().onTop, false)
+  assert.match(outro.get('aux-window:capabilities')().motivo, /Wayland/)
+  assert.equal(outro.get('aux-window:set-on-top')(null, 's-painel', true), false)
+  assert.equal(chamadas.length, 2)
+})
+
+test('focar uma destacada restaura e traz para a frente; mostrar a principal também', () => {
+  const ctx = montar()
+  const feito = []
+  Object.assign(ctx.principal, { isMinimized: () => true, restore: () => feito.push('principal:restore'), show: () => feito.push('principal:show'), focus: () => feito.push('principal:focus'), isDestroyed: () => false })
+  ctx.gerenciador.attachTo(ctx.principal)
+  ctx.gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-t1' })
+  const filha = janelaFalsa()
+  Object.assign(filha, { isMinimized: () => false, show: () => feito.push('filha:show'), focus: () => feito.push('filha:focus') })
+  ctx.principal.webContents.emit('did-create-window', filha, { frameName: 'felixo-aux-t1' })
+  const canais = new Map()
+  ctx.gerenciador.registerIpc({ handle: (canal, fn) => canais.set(canal, fn) }, { platformName: 'win32', env: {} })
+  assert.equal(canais.get('aux-window:focus')(null, 't1'), true)
+  assert.equal(canais.get('aux-window:focus')(null, 'x'), false)
+  assert.equal(canais.get('aux-window:show-main')(), true)
+  assert.deepEqual(feito, ['filha:show', 'filha:focus', 'principal:restore', 'principal:show', 'principal:focus'])
 })

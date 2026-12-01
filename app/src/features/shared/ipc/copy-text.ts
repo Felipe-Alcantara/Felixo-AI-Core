@@ -1,3 +1,4 @@
+import { areaDeTransferencia } from '../janelas/multijanela'
 import { resultadoDeIpc, type IpcOutcome } from './ipc-result'
 
 /** O que a cópia precisa do ambiente (a ponte do navegador), para poder ser testada sem DOM. */
@@ -16,9 +17,7 @@ const RECUSADO = 'Não foi possível copiar para a área de transferência.'
 export async function copiarTexto(
   text: string,
   ambiente: AmbienteDeCopia = {
-    writeText: globalThis.navigator?.clipboard
-      ? (valor) => globalThis.navigator.clipboard.writeText(valor)
-      : undefined,
+    writeText: areaDeTransferencia() ? (valor) => areaDeTransferencia()!.writeText(valor) : undefined,
   },
 ): Promise<IpcOutcome<true>> {
   if (!ambiente.writeText) return { ok: false, message: SEM_CLIPBOARD }

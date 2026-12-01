@@ -37,6 +37,7 @@ import {
   sanitizeMarkdownUrl,
 } from './markdown-image-src'
 import { MarkdownLink, type ResolveMarkdownRelativeLink } from './MarkdownLink'
+import { areaDeTransferencia } from '../janelas/multijanela'
 
 type MarkdownContentProps = {
   content: string
@@ -477,7 +478,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
   const [copied, setCopied] = useState(false)
 
   function handleCopy() {
-    navigator.clipboard.writeText(code).then(() => {
+    areaDeTransferencia()!.writeText(code).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     })

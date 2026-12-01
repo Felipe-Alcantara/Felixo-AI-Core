@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TerminalSessionStore } from '../../canvas/terminal/terminal-session-store'
-import { AUX_FRAME_PREFIX, abrirJanelaAuxiliar, clonarEstilos, documentoDe, estaEmJanelaAuxiliar, janelaDe } from './multijanela'
+import { AUX_FRAME_PREFIX, abrirJanelaAuxiliar, acompanharJanela, clonarEstilos, documentoDe, estaEmJanelaAuxiliar, janelaDe } from './multijanela'
 
 function outraJanela(): Document {
   return document.implementation.createHTMLDocument('aux')
@@ -24,6 +24,25 @@ describe('documentoDe / janelaDe', () => {
 
   it('estaEmJanelaAuxiliar é falso para a janela global', () => {
     expect(estaEmJanelaAuxiliar(document.body)).toBe(false)
+  })
+})
+
+describe('acompanharJanela', () => {
+  it('a confirmação sai na janela em foco, e a original volta quando a última fecha', () => {
+    const original = vi.fn(() => false)
+    window.confirm = original
+    const janela = (emFoco: boolean) => ({ closed: false, document: { hasFocus: () => emFoco }, confirm: vi.fn(() => true), navigator: {} }) as unknown as Window
+    const fundo = janela(false)
+    const frente = janela(true)
+    const soltarFundo = acompanharJanela(fundo)
+    expect(window.confirm('a')).toBe(false)
+    const soltarFrente = acompanharJanela(frente)
+    expect(window.confirm('b')).toBe(true)
+    expect(frente.confirm).toHaveBeenCalledWith('b')
+    expect(fundo.confirm).not.toHaveBeenCalled()
+    soltarFrente()
+    soltarFundo()
+    expect(window.confirm).toBe(original)
   })
 })
 

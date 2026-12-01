@@ -773,6 +773,7 @@ app.whenReady().then(async () => {
     show: process.env.FELIXO_DEVTOOLS_HEADLESS !== '1',
     applyGuards: (child) => applyWindowGuards(child, { electronShell: automationShell ?? undefined, onWebviewPopup: linkWebviewPopup }),
   })
+  auxWindows.registerIpc(ipcMain, { platformName: process.platform, env: process.env })
   // O X esconde o app na bandeja e os agentes seguem; o Sair confirma antes de encerrar (Windows e Linux empacotados).
   trayController = createTrayController({
     enabled: trayEnabled({

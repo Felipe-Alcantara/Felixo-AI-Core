@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom'
 import type { CSSProperties, PropsWithChildren, Ref } from 'react'
+import { useSuperficie } from '../janelas/superficie-contexto'
 
 type Props = PropsWithChildren<{
   surfaceRef?: Ref<HTMLDivElement>
@@ -25,6 +26,8 @@ export function FelixoPopoverSurface({
   lang,
   placement = 'bottom',
 }: Props) {
+  // Numa janela destacada o menu abre nela, e não na principal.
+  const documentoDaSuperficie = useSuperficie()?.documento
   if (typeof document === 'undefined') return null
 
   return createPortal(
@@ -48,6 +51,6 @@ export function FelixoPopoverSurface({
     >
       {children}
     </div>,
-    document.body,
+    (documentoDaSuperficie ?? document).body,
   )
 }

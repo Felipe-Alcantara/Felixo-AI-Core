@@ -36,6 +36,44 @@ export function abrirJanelaAuxiliar(id: string): Window | null {
   return window.open('about:blank', `${AUX_FRAME_PREFIX}${id}`)
 }
 
+const janelasAbertas = new Set<Window>()
+const janelaEmFoco = () => [...janelasAbertas].find((janela) => !janela.closed && janela.document.hasFocus())
+
+let confirmarNaPrincipal: Window['confirm'] | null = null
+
+/**
+ * Registra uma auxiliar aberta; devolve a função que a esquece. Enquanto houver
+ * alguma, o "tem certeza?" sai na janela em foco: pela principal ele abriria
+ * atrás, na outra tela, e o app pareceria travado.
+ */
+export function acompanharJanela(janela: Window): () => void {
+  janelasAbertas.add(janela)
+  if (!confirmarNaPrincipal) {
+    const original = window.confirm
+    confirmarNaPrincipal = original
+    window.confirm = (mensagem) => {
+      const alvo = janelaEmFoco()
+      return alvo ? alvo.confirm(mensagem) : original.call(window, mensagem)
+    }
+  }
+  return () => {
+    janelasAbertas.delete(janela)
+    if (janelasAbertas.size > 0 || !confirmarNaPrincipal) return
+    window.confirm = confirmarNaPrincipal
+    confirmarNaPrincipal = null
+  }
+}
+
+/**
+ * A área de transferência da janela em foco: a da principal recusa copiar
+ * ("Document is not focused") quando o clique foi numa auxiliar.
+ */
+export function areaDeTransferencia(): Clipboard | undefined {
+  if (typeof window === 'undefined') return globalThis.navigator?.clipboard
+  const emFoco = janelaEmFoco()
+  return emFoco ? emFoco.navigator.clipboard : globalThis.navigator?.clipboard
+}
+
 /**
  * Copia para a auxiliar os estilos da principal (Tailwind/Vite em dev e no
  * build) e acompanha as mudanças (HMR, tema) com um `MutationObserver`.

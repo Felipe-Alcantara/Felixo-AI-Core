@@ -8,6 +8,7 @@ import {
   type CliEffectivePathEntry,
 } from './cli-diagnosis'
 import type { CliDiagnosisState } from './useCliDiagnosis'
+import { areaDeTransferencia } from '../shared/janelas/multijanela'
 
 const TONE_TEXT: Record<CliDiagnosisTone, string> = {
   ready: 'text-theme-success',
@@ -144,7 +145,7 @@ export function CopySupportTextButton({ text }: { text: string }) {
     let next: 'copied' | 'failed' = 'copied'
 
     try {
-      await navigator.clipboard.writeText(text)
+      await areaDeTransferencia()!.writeText(text)
     } catch {
       next = 'failed'
     }

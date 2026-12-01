@@ -17,7 +17,7 @@ const { applyWindowState, registerWindowStatePersistence, resolveWindowState } =
 const AUX_FRAME_PREFIX = 'felixo-aux-'
 const AUX_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/i
 const AUX_STATE_KEY_PREFIX = 'window.aux.'
-const MAX_AUX_WINDOWS = 8
+const MAX_AUX_WINDOWS = 16
 
 const AUX_DEFAULT_BOUNDS = { width: 900, height: 640 }
 
@@ -41,6 +41,14 @@ function pipDefaultBounds(primaryDisplay) {
     x: Math.round(area.x + area.width - PIP_DEFAULT_SIZE.width - PIP_MARGIN),
     y: Math.round(area.y + area.height - PIP_DEFAULT_SIZE.height - PIP_MARGIN),
   }
+}
+
+/** No Wayland o aplicativo não consegue manter uma janela por cima das outras. */
+function onTopSupport(platformName, env = {}) {
+  const wayland = platformName === 'linux' && Boolean(env.WAYLAND_DISPLAY || env.XDG_SESSION_TYPE === 'wayland')
+  return wayland
+    ? { onTop: false, motivo: 'No Wayland o sistema não deixa o app manter uma janela por cima. Use uma regra de janela do seu ambiente, pelo título.' }
+    : { onTop: true, motivo: '' }
 }
 
 /** O id da auxiliar a partir do nome do quadro do `window.open`, ou null se o nome não é nosso. */
@@ -104,13 +112,12 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     return resolveWindowState(salvo, displays(), primary, isPipId(id) ? PIP_DEFAULT_SIZE : AUX_DEFAULT_BOUNDS)
   }
 
-  // A principal desenha o xterm da PiP (mesmo renderer): escondida na bandeja, ela
-  // teria os timers estrangulados e a PiP atualizaria uma vez por segundo.
+  // A principal desenha todas as auxiliares (mesmo renderer): escondida na bandeja,
+  // ela teria os timers estrangulados e as destacadas atualizariam uma vez por segundo.
   let principal = null
-  const pipsAbertas = () => [...windows.keys()].filter(isPipId).length
   function ajustarEstrangulamento() {
     const webContents = principal?.isDestroyed?.() ? null : principal?.webContents
-    webContents?.setBackgroundThrottling?.(pipsAbertas() === 0)
+    webContents?.setBackgroundThrottling?.(windows.size === 0)
   }
 
   /**
@@ -142,18 +149,20 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     windows.set(id, child)
 
     applyGuards(child)
+    // A destacada não leva o menu do app: a barra dela mora no conteúdo.
+    child.removeMenu?.()
     applyWindowState(child, stateFor(id))
     if (isPipId(id)) {
       // 'floating' fica acima das janelas comuns sem cobrir menus e diálogos do sistema.
       child.setAlwaysOnTop?.(true, 'floating')
       child.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true })
-      ajustarEstrangulamento()
     }
+    if (windows.size === 1) ajustarEstrangulamento()
     const stopPersisting = registerWindowStatePersistence(child, settingsRepository, `${AUX_STATE_KEY_PREFIX}${id}.state`)
     child.once('closed', () => {
       stopPersisting()
       if (windows.get(id) === child) windows.delete(id)
-      if (isPipId(id)) ajustarEstrangulamento()
+      if (windows.size === 0) ajustarEstrangulamento()
     })
   }
 
@@ -188,13 +197,8 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     mainWindow.webContents.on('did-create-window', onDidCreateWindow)
     screenApi?.on?.('display-removed', reconcileDisplays)
     screenApi?.on?.('display-metrics-changed', reconcileDisplays)
-    // Esconder a principal (bandeja) leva as auxiliares junto; só destruí-la as fecha.
-    // A PiP fica de fora: ela existe para seguir visível com o app escondido.
-    const seguir = (acao) => () => {
-      for (const [id, child] of windows) if (!isPipId(id) && !child.isDestroyed?.()) child[acao]()
-    }
-    mainWindow.on('hide', seguir('hide'))
-    mainWindow.on('show', seguir('show'))
+    // Minimizar ou mandar a principal para a bandeja não mexe nas auxiliares: elas
+    // existem para seguir visíveis (decisão de 01/12/2026). Só destruí-la as fecha.
     // Recarregada ou travada, a principal perde o script que desenha as auxiliares:
     // elas fecham junto, e o renderer novo as reabre pela própria lembrança.
     mainWindow.webContents.on('did-start-navigation', (details) => {
@@ -208,8 +212,43 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     })
   }
 
+  const viva = (id) => {
+    const child = windows.get(id)
+    return child && !child.isDestroyed?.() ? child : null
+  }
+  function trazerParaFrente(child) {
+    if (child.isMinimized?.()) child.restore()
+    child.show()
+    child.focus()
+  }
+
+  /** Só a principal tem preload, então só ela chama estes canais. */
+  function registerIpc(ipcMain, { platformName, env } = {}) {
+    const suporte = onTopSupport(platformName, env)
+    ipcMain.handle('aux-window:capabilities', () => suporte)
+    ipcMain.handle('aux-window:set-on-top', (_event, id, onTop) => {
+      const child = viva(id)
+      // A PiP é sempre por cima, por definição.
+      if (!child || isPipId(id) || !suporte.onTop) return false
+      child.setAlwaysOnTop(Boolean(onTop), 'floating')
+      return true
+    })
+    ipcMain.handle('aux-window:focus', (_event, id) => {
+      const child = viva(id)
+      if (!child) return false
+      trazerParaFrente(child)
+      return true
+    })
+    ipcMain.handle('aux-window:show-main', () => {
+      if (!principal || principal.isDestroyed?.()) return false
+      trazerParaFrente(principal)
+      return true
+    })
+  }
+
   return {
     attachTo,
+    registerIpc,
     closeAll,
     isAuxWindow,
     list: () => [...windows.keys()],

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { isFelixoPopoverTarget } from '../components/felixo-popover-target'
+import { documentoDe, janelaDe } from '../janelas/multijanela'
 
 /** O que a instalação precisa do ambiente, para poder ser testada sem DOM real. */
 export type AmbienteDeFechamento = {
@@ -79,8 +80,11 @@ export function useDismissOnOutside(
 
   useEffect(() => {
     if (!open) return
+    const primeiro = Array.isArray(refsRef.current) ? refsRef.current[0] : (refsRef.current as RefObject<HTMLElement | null>)
+    const no = primeiro?.current
     return instalarFechamentoAoClicarFora(
-      { documento: document, janela: window },
+      // O menu pode estar numa janela destacada: os ouvintes são os dela.
+      { documento: documentoDe(no), janela: janelaDe(no) },
       {
         estaDentro: (alvo) => {
           const atual = refsRef.current

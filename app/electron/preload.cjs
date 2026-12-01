@@ -459,6 +459,13 @@ contextBridge.exposeInMainWorld('felixo', {
     },
   },
   // Registro central de MCPs. O valor de um segredo só vai; nenhuma resposta o traz.
+  // Janelas destacadas: quem as abre é o window.open do renderer; daqui só saem os comandos.
+  auxWindows: {
+    capabilities: () => ipcRenderer.invoke('aux-window:capabilities'),
+    setOnTop: (id, onTop) => ipcRenderer.invoke('aux-window:set-on-top', id, onTop),
+    focus: (id) => ipcRenderer.invoke('aux-window:focus', id),
+    showMain: () => ipcRenderer.invoke('aux-window:show-main'),
+  },
   // Ferramentas que um preset exige: a interface manda ids; comando e instalação moram no processo principal.
   agentTools: {
     list: () => ipcRenderer.invoke('agent-tools:list'),
