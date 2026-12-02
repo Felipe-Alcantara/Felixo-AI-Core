@@ -865,6 +865,13 @@ export const notionTasksTool: InventoryElement = {
       failure: 'Sem falha própria.',
     },
     {
+      locator: 'onClick={() => onWriteTasks({ connectionId, dataSourceId })}',
+      kind: 'button',
+      effect: '"Escrever tarefas": abre o formulário do Agente com o preset Escritor de tasks e este database já escolhido na abertura (buildTaskWriterPreset); modelo e esforço ficam para a pessoa.',
+      failure: 'Sem falha própria; CLI ausente ou conexão sem token aparecem no diálogo de abertura do preset.',
+      disabledWhen: 'só aparece com conexão e database, no bloco do canvas.',
+    },
+    {
       locator: 'onClick={startCreatingTask}',
       kind: 'button',
       effect: '"Nova tarefa": abre o formulário vazio de tarefa.',

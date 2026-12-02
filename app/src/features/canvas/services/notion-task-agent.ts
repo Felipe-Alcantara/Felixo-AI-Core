@@ -1,9 +1,12 @@
 import type { NotionTask } from '../../shared/types/notion'
 import { buildAgentArgs, getAgent } from './agent-launch-options'
-import { NATIVE_PRESETS } from './agent-preset'
+import { NATIVE_PRESETS, type AgentPreset } from './agent-preset'
+import type { NotionTasksSelection } from './notion-tasks-selection'
+import { encodeNotionChoice } from './preset-launch'
 import type { NewTerminalOptions } from './new-terminal-options'
 
 const TASKS_NOTION_PRESET_ID = 'native:tasks-notion'
+const TASK_WRITER_PRESET_ID = 'native:escritor-tasks'
 const TITLE_MAX = 48
 const BODY_MAX = 20_000
 
@@ -62,4 +65,19 @@ export function buildTaskContext(task: NotionTask, body?: string): string {
   const content = (body ?? task.text ?? '').trim()
   if (content) lines.push('', '### Corpo da task', content.length > BODY_MAX ? `${content.slice(0, BODY_MAX)}\n[corpo cortado; leia o resto pela CLI]` : content)
   return lines.join('\n')
+}
+
+/**
+ * "Escrever tarefas" no bloco Tarefas Notion: o Escritor de tasks com o database
+ * do bloco já escolhido na entrada `notion`. A pessoa ainda escolhe modelo e
+ * esforço no formulário do Agente e pode trocar o database na abertura.
+ */
+export function buildTaskWriterPreset(selection: NotionTasksSelection): AgentPreset | null {
+  const preset = NATIVE_PRESETS.find((item) => item.id === TASK_WRITER_PRESET_ID)
+  if (!preset) return null
+  const choice = encodeNotionChoice(selection.connectionId, selection.dataSourceId)
+  return {
+    ...preset,
+    inputs: (preset.inputs ?? []).map((input) => (input.type === 'notion' && choice ? { ...input, default: choice } : input)),
+  }
 }

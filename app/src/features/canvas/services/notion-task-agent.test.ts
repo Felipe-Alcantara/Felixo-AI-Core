@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { NotionTask } from '../../shared/types/notion'
-import { buildNotionTaskAgentOptions } from './notion-task-agent'
+import { buildNotionTaskAgentOptions, buildTaskWriterPreset } from './notion-task-agent'
+import { decodeNotionChoice } from './preset-launch'
 
 const task: NotionTask = {
   id: 'abc-123',
@@ -43,5 +44,14 @@ describe('buildNotionTaskAgentOptions', () => {
     const options = buildNotionTaskAgentOptions({ task, body: 'x'.repeat(50_000), connectionId: 'c' })
     expect(options?.preset?.contextPrompt.length).toBeLessThan(25_000)
     expect(options?.preset?.contextPrompt).toContain('corpo cortado')
+  })
+})
+
+describe('buildTaskWriterPreset', () => {
+  it('é o Escritor de tasks com o database do bloco já escolhido', () => {
+    const preset = buildTaskWriterPreset({ connectionId: 'con-1', dataSourceId: 'ds-9' })!
+    expect(preset.id).toBe('native:escritor-tasks')
+    const database = preset.inputs?.find((input) => input.type === 'notion')
+    expect(decodeNotionChoice(database?.default)).toEqual({ connectionId: 'con-1', dataSourceId: 'ds-9' })
   })
 })

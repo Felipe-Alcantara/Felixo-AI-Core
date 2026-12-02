@@ -855,6 +855,28 @@ export const agentToolSurfaces: InventoryElement[] = [
     overlap: 'Modal fixed inset-0 z-60 (max-w-md, rola por dentro); clique no fundo não fecha, para não perder o texto digitado',
   },
   {
+    id: 'preset-launch-notion-database',
+    name: 'Abrir preset: database do Notion',
+    layer: 'modal',
+    owner: 'src/features/canvas/components/NotionDatabaseField.tsx',
+    states: {
+      normal: 'Duas listas, conexão do app (só com token) e database dela, como no bloco Tarefas Notion; a escolha gravada vale se ainda existe, senão a primeira',
+      loading: '"Carregando do Notion…" enquanto as listas não chegam',
+      empty: 'Sem conexão com token: role=alert manda configurar no painel Tarefas Notion; conexão sem database compartilhado avisa em vermelho',
+      error: 'Mensagem do Notion ao listar conexões ou databases',
+    },
+    controls: [
+      { locator: 'aria-label={`${label}: conexão`}', kind: 'select', effect: 'Troca a conexão e limpa o database até a lista nova chegar', failure: 'Lista que falha mostra a mensagem do Notion' },
+      { locator: 'aria-label={`${label}: database`}', kind: 'select', effect: 'Escolhe o database; o agente recebe o database_id e a conexão vira NOTION_TOKEN só no terminal dele', failure: 'Sem database, a entrada fica vazia e a abertura pede de novo', disabledWhen: 'sem lista de databases' },
+    ],
+    persistence: ['nenhuma: a escolha vai só para o agente criado'],
+    ipc: ['notion:connections:list', 'notion:databases:list'],
+    dependsOn: ['preset-launch (encodeNotionChoice, describeNotionDatabase)', 'notion-tasks-selection (keepIfListed)', 'FelixoSelect'],
+    tests: [{ file: 'src/features/canvas/services/preset-launch.test.ts' }],
+    gaps: [],
+    overlap: 'Dentro do diálogo de abertura do preset (max-w-md)',
+  },
+  {
     id: 'tool-agent-presets-opening',
     name: 'Presets de agente: abertura',
     layer: 'panel',

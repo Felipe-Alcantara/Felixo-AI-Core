@@ -4,6 +4,7 @@ import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import type { PendingPresetLaunch } from '../hooks/usePresetLaunch'
 import { getFocusableElements, tabTrapTarget } from '../services/keyboard-focus'
 import { describeCanvasBlock, initialInputValues } from '../services/preset-launch'
+import { NotionDatabaseField, type NotionChoice } from './NotionDatabaseField'
 
 export type PresetLaunchBlock = { id: string; type: string; label: string; fileName?: string; filePath?: string }
 
@@ -25,6 +26,8 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
   const [values, setValues] = useState(() => initialInputValues(preset))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  // Entrada `notion`: o texto para o agente e a conexão que vira credencial do terminal.
+  const [notionChoices, setNotionChoices] = useState<Record<string, NotionChoice>>({})
   const painelRef = useRef<HTMLDivElement>(null)
   const startedRef = useRef(false)
   const id = useId()
@@ -35,7 +38,14 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
       setBusy(true)
       setError(undefined)
       const resolved = { ...current }
+      let notionConnectionId: string | undefined
       for (const input of preset.inputs ?? []) {
+        if (input.type === 'notion') {
+          const choice = notionChoices[input.id]
+          resolved[input.id] = choice?.description ?? ''
+          notionConnectionId ??= choice?.connectionId
+          continue
+        }
         if (input.type !== 'bloco') continue
         const block = blocks.find((item) => item.id === current[input.id])
         if (!block) {
@@ -45,13 +55,13 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
         const path = block.filePath ?? (block.fileName ? (await window.felixo?.canvasFiles?.resolve({ name: block.fileName }))?.path : undefined)
         resolved[input.id] = describeCanvasBlock(block, path)
       }
-      const result = await submit(resolved)
+      const result = await submit(resolved, notionConnectionId)
       if (!result.ok) {
         setError(result.message)
         setBusy(false)
       }
     },
-    [blocks, preset.inputs, submit],
+    [blocks, notionChoices, preset.inputs, submit],
   )
 
   useEffect(() => {
@@ -130,7 +140,17 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
                 <label htmlFor={fieldId} className={ROTULO}>
                   {label}
                 </label>
-                {choices ? (
+                {input.type === 'notion' ? (
+                  <NotionDatabaseField
+                    id={fieldId}
+                    label={input.label}
+                    value={values[input.id] ?? ''}
+                    onChange={(value, choice) => {
+                      change(input.id, value)
+                      setNotionChoices((current) => ({ ...current, [input.id]: choice }))
+                    }}
+                  />
+                ) : choices ? (
                   <FelixoSelect
                     id={fieldId}
                     value={values[input.id] ?? ''}

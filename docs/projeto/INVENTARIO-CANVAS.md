@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 130 (10 blocos, 17 ferramentas, 103 outras superfícies)
-- **Controles:** 523, dos quais 101 com teste específico
+- **Elementos:** 131 (10 blocos, 17 ferramentas, 104 outras superfícies)
+- **Controles:** 526, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -1994,6 +1994,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => onSort(column)}` (button) | clique | Cabeçalho ordenável (Tarefa/Nome, Estado, Prioridade, Prazo e colunas extras): alterna crescente → decrescente → sem ordem e grava em localStorage felixo:notion-task-sort:<conexão>:<database>. | localStorage indisponível: ordena na sessão e não lembra (try/catch em notion-task-sort). | — |
 | `aria-label="Database Notion"` (select) | clique | Troca a database: volta à primeira visualização, mostra o snapshot local (notion:tasks:cached) e revalida com notion:tasks:list; respostas da database anterior são descartadas (notion-refresh-coordinator). (desabilitado: Só aparece com databases listadas.) | Erro da rede em role="alert". A escolha fica no data do bloco (notionDataSourceId); database que sumiu da lista volta para a primeira (notion-tasks-selection). | — |
 | `onClick={() => setShowWorkspaceSettings((value) => !value)}` (button) | clique | "Configurar": abre/fecha a seção de conexão e database (aria-expanded). | Sem falha própria. | — |
+| `onClick={() => onWriteTasks({ connectionId, dataSourceId })}` (button) | clique | "Escrever tarefas": abre o formulário do Agente com o preset Escritor de tasks e este database já escolhido na abertura (buildTaskWriterPreset); modelo e esforço ficam para a pessoa. (desabilitado: só aparece com conexão e database, no bloco do canvas.) | Sem falha própria; CLI ausente ou conexão sem token aparecem no diálogo de abertura do preset. | — |
 | `onClick={startCreatingTask}` (button) | clique | "Nova tarefa": abre o formulário vazio de tarefa. (desabilitado: busy; só aparece com conexão e database.) | Sem falha própria. | — |
 | `onClick={() => setShowConnectionForm((value) => !value)}` (button) | clique | "Adicionar"/"Fechar": mostra o formulário de conexão (nome, perfil, token). | Sem falha própria. | — |
 | `aria-label="Conexão Notion"` (select) | clique | Troca a conexão: recarrega as databases (notion:databases:list) e as tarefas. (desabilitado: Só aparece com conexões cadastradas.) | Erro em role="alert". A escolha fica no data do bloco (notionConnectionId); conexão removida volta para a primeira (notion-tasks-selection). | — |
@@ -2896,6 +2897,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `options={[{ value: '', label: input.type` (select) | clique | Valor das entradas de escolha e de bloco do canvas; o bloco vira referência com o caminho do arquivo ou tipo e id | Bloco que sumiu vira entrada vazia; se for obrigatória, o diálogo pede de novo | — |
 | `Cancelar` (button) | clique | Mesmo efeito do Fechar | sem falha própria | — |
 | `'Tentar de novo' : 'Abrir agente'` (button) | clique | preparePresetLaunch confere perfil, entradas e ferramentas, resolve os prompts do catálogo e devolve o que o canvas usa para criar o bloco (desabilitado: durante a conferência) | A mensagem aparece no diálogo, que continua aberto | — |
+
+### Abrir preset: database do Notion
+
+- **ID:** `preset-launch-notion-database` · **Dono:** `src/features/canvas/components/NotionDatabaseField.tsx`
+- **Persistência:** nenhuma: a escolha vai só para o agente criado
+- **IPC:** `notion:connections:list`, `notion:databases:list`
+- **Depende de:** `preset-launch (encodeNotionChoice, describeNotionDatabase)`, `notion-tasks-selection (keepIfListed)`, `FelixoSelect`
+- **Sobreposição:** Dentro do diálogo de abertura do preset (max-w-md)
+- **Testes:** `src/features/canvas/services/preset-launch.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Duas listas, conexão do app (só com token) e database dela, como no bloco Tarefas Notion; a escolha gravada vale se ainda existe, senão a primeira |
+| loading | "Carregando do Notion…" enquanto as listas não chegam |
+| empty | Sem conexão com token: role=alert manda configurar no painel Tarefas Notion; conexão sem database compartilhado avisa em vermelho |
+| error | Mensagem do Notion ao listar conexões ou databases |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label={`${label}: conexão`}` (select) | clique | Troca a conexão e limpa o database até a lista nova chegar | Lista que falha mostra a mensagem do Notion | — |
+| `aria-label={`${label}: database`}` (select) | clique | Escolhe o database; o agente recebe o database_id e a conexão vira NOTION_TOKEN só no terminal dele (desabilitado: sem lista de databases) | Sem database, a entrada fica vazia e a abertura pede de novo | — |
 
 ### Alças de redimensionar dos modais
 

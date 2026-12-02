@@ -19,6 +19,7 @@ import {
   Layers,
   LayoutGrid,
   ListTodo,
+  NotebookPen,
   Pencil,
   Plus,
   RefreshCw,
@@ -171,11 +172,14 @@ export function NotionTasksPanel({
   savedSelection,
   onSelectionChange,
   onSendToAgent,
+  onWriteTasks,
 }: {
   savedSelection?: NotionTasksSelection
   onSelectionChange?: (patch: NotionTasksSelectionPatch) => void
   /** Abre um agente com a task (vem do bloco no canvas); ausente = sem o botão. */
   onSendToAgent?: (options: NewTerminalOptions) => void
+  /** Abre o formulário do Agente com o Escritor de tasks neste database; ausente = sem o botão. */
+  onWriteTasks?: (selection: NotionTasksSelection) => void
 } = {}) {
   const api = window.felixo?.notion
   const [connections, setConnections] = useState<NotionConnection[]>([])
@@ -1081,6 +1085,16 @@ export function NotionTasksPanel({
               <Settings2 size={14} /> Configurar
               <ChevronDown size={13} className={showWorkspaceSettings ? 'rotate-180 transition-transform' : 'transition-transform'} />
             </button>
+            {connectionId && dataSourceId && onWriteTasks && (
+              <button
+                type="button"
+                className="felixo-btn flex items-center gap-1.5 rounded-md border border-white/10 px-3 py-1.5 text-xs text-zinc-200 hover:bg-white/5"
+                onClick={() => onWriteTasks({ connectionId, dataSourceId })}
+                title="Abre o Escritor de tasks: cole as anotações e ele escreve as tarefas neste database"
+              >
+                <NotebookPen size={14} /> Escrever tarefas
+              </button>
+            )}
             {connectionId && dataSourceId && (
               <button
                 type="button"

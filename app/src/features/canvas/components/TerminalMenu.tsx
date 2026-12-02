@@ -24,7 +24,7 @@ type TerminalMenuProps = {
   /** Monotonic request from the canvas empty state; keeps the menu's own state local. */
   openRequest?: number
   /** Preset que a tela de presets mandou abrir: aplica no formulário e inicia. */
-  presetRequest?: { preset: AgentPreset; nonce: number }
+  presetRequest?: { preset: AgentPreset; nonce: number; launch?: false }
   onAdd: (options: NewTerminalOptions) => void
   /** Starts every queued config at once — see the "Fila" section below. */
   onAddMany: (optionsList: NewTerminalOptions[]) => void
@@ -182,6 +182,12 @@ export function TerminalMenu({
     if (!presetRequest || presetRequest.nonce === openedPresetRef.current) return
     queueMicrotask(() => {
       applyPreset(presetRequest.preset)
+      // `launch: false`: só mostra o formulário com o preset, para a pessoa escolher modelo e esforço.
+      if (presetRequest.launch === false) {
+        openedPresetRef.current = presetRequest.nonce
+        setOpen(true)
+        return
+      }
       setAppliedRequest(presetRequest)
     })
   }, [applyPreset, presetRequest])

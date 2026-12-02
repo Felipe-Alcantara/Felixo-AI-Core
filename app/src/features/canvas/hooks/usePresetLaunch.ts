@@ -9,7 +9,7 @@ export type PendingPresetLaunch = {
   key: number
   options: NewTerminalOptions & { presetSource: NonNullable<NewTerminalOptions['presetSource']> }
   /** Confere e monta; em caso de sucesso o bloco é criado e o diálogo fecha. */
-  submit: (values: Record<string, string>) => Promise<{ ok: true } | { ok: false; message: string }>
+  submit: (values: Record<string, string>, notionConnectionId?: string) => Promise<{ ok: true } | { ok: false; message: string }>
   cancel: () => void
 }
 
@@ -54,12 +54,17 @@ export function usePresetLaunch() {
         key: keyRef.current,
         options,
         cancel: () => finish(null),
-        submit: async (values) => {
+        submit: async (values, notionConnectionId) => {
           try {
-            const launch = await preparePresetLaunch(source, values, {
-              prompts: source.promptIds ? await loadCatalogPrompts() : [],
-              checkRequirements: checkAgentRequirements,
-            })
+            const launch = await preparePresetLaunch(
+              source,
+              values,
+              {
+                prompts: source.promptIds ? await loadCatalogPrompts() : [],
+                checkRequirements: checkAgentRequirements,
+              },
+              notionConnectionId,
+            )
             if (!launch.ok) return launch
             finish(launch.preset)
             return { ok: true }

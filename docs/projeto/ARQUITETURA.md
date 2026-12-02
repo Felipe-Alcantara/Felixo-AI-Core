@@ -468,8 +468,15 @@ modelo sem o tier) vira o padrao em vez de um argumento que a CLI recusaria.
 O arquivo de troca (`felixo-agent-preset`, `version: 1`) omite id, pasta e a
 marca de nativo, e a importacao recusa versao maior que a que conhece.
 
-Nativos (Tasks do Notion, Revisor de PR, Depurador) moram no codigo: atualizam
-com o app e nao se editam — duplica-se. Os da pessoa ficam no SQLite (migration
+Nativos (Tasks do Notion, Escritor de tasks, Revisor de PR, Depurador) moram no
+codigo: atualizam com o app e nao se editam — duplica-se. O Escritor de tasks usa a
+entrada `notion` (conexao e database do app, `NotionDatabaseField`): o agente recebe
+o `database_id` como texto e a conexao vira `NOTION_TOKEN` so no terminal dele
+(`applyPresetLaunch` -> `notionConnectionId`). O botao "Escrever tarefas" do bloco
+Tarefas Notion abre o formulario do Agente com esse preset e o database do bloco
+ja escolhido, sem iniciar (`presetRequest.launch: false`), para a pessoa escolher
+modelo e esforco. As tarefas sao gravadas por `notion-tasks importar-tarefas`
+(valida pelo schema, nao duplica titulo, liga relacoes nos dois sentidos). Os da pessoa ficam no SQLite (migration
 015, `agent-presets-repository.cjs`, soft-delete; nativo e recusado no banco).
 O repositorio guarda o objeto como veio; quem repara valores antigos e o
 renderer, ao ler.

@@ -11,6 +11,7 @@ import {
   type AgentPreset,
 } from './agent-preset'
 import { createRequire } from 'node:module'
+import { defaultAutomations } from '../../shared/data/automations'
 
 // O catálogo de skills embutidas mora no processo principal (cjs); o teste o
 // lê direto para garantir que os presets nativos não apontem para skill que não existe.
@@ -152,6 +153,31 @@ describe('NATIVE_PRESETS', () => {
         expect(BUILTIN_IDS.has(skillId), `${preset.id} → ${skillId}`).toBe(true)
       }
     }
+  })
+})
+
+describe('Escritor de tasks (nativo)', () => {
+  const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
+
+  it('só cita prompts que existem no catálogo padrão', () => {
+    const known = new Set(defaultAutomations.map((automation) => automation.id))
+    for (const preset of NATIVE_PRESETS) {
+      for (const promptId of preset.promptIds ?? []) expect(known.has(promptId), `${preset.id} → ${promptId}`).toBe(true)
+    }
+    expect(escritor.promptIds).toEqual(['default-notion-safe-ops', 'default-notion-crosslink'])
+  })
+
+  it('pede anotações (primeiro pedido), o database do Notion e o limite de subagentes, e exige a CLI', () => {
+    expect(escritor.inputs?.map((input) => [input.id, input.type, input.required, input.main === true])).toEqual([
+      ['anotacoes', 'texto', true, true],
+      ['database', 'notion', true, false],
+      ['subagentes', 'escolha', true, false],
+    ])
+    expect(escritor.requirements).toEqual(['notion-tasks'])
+    // Modelo e esforço ficam para o formulário do Agente.
+    expect([escritor.model, escritor.effort]).toEqual(['', ''])
+    expect(escritor.contextArtifacts).toEqual({ qualityStandard: false, skillsManifest: 'preset' })
+    expect(escritor.contextPrompt).toContain('importar-tarefas')
   })
 })
 

@@ -218,6 +218,8 @@ import { checkAgentRequirements, usePresetLaunch } from '../hooks/usePresetLaunc
 import { missingRequirementsMessage, unsupportedProfileMessage } from '../services/preset-launch'
 import { stripTerminalSubmission } from '../terminal/terminal-input'
 import type { AgentPreset } from '../services/agent-preset'
+import { buildTaskWriterPreset } from '../services/notion-task-agent'
+import type { NotionTasksSelection } from '../services/notion-tasks-selection'
 import { TerminalShortcutsLayer } from './TerminalShortcutsLayer'
 import { AccountSwitchDialog } from './AccountSwitchDialog'
 import { AccountChainActionsContext } from '../hooks/account-chain-actions-context'
@@ -1216,6 +1218,13 @@ function CanvasInner({
   const renderedNodesRef = useRef<ReadonlyArray<{ id: string; type?: string; data: object }>>([])
   // O cartão "Agente na nuvem" abre terminais (teleport, confiar na pasta), mas
   // `addTerminalNode` só existe depois deste ponto: a ponte estável é um ref.
+  // "Abrir agente" na tela de presets: o configurador aplica o preset e abre.
+  // Com `launch: false` (Escrever tarefas) ele só abre o formulário, para a pessoa escolher modelo e esforço.
+  const [presetOpenRequest, setPresetOpenRequest] = useState<{ preset: AgentPreset; nonce: number; launch?: false }>()
+  const writeTasksFromNotion = useCallback((selection: NotionTasksSelection) => {
+    const preset = buildTaskWriterPreset(selection)
+    if (preset) setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1, launch: false }))
+  }, [])
   const openCloudTerminalRef = useRef<(options: NewTerminalOptions) => void>(() => {})
   const openCloudTerminal = useCallback(
     (options: NewTerminalOptions) => openCloudTerminalRef.current(options),
@@ -1621,6 +1630,7 @@ function CanvasInner({
           ...node.data,
           onDataChange: updateNodeData,
           onSendToAgent: openCloudTerminal,
+          onWriteTasks: writeTasksFromNotion,
         }))
       }
 
@@ -1704,6 +1714,7 @@ function CanvasInner({
     notifyTerminalRenamed,
     structuralNodes,
     openCloudTerminal,
+    writeTasksFromNotion,
     openTerminal,
     openTerminalInWindow,
     projects,
@@ -2198,8 +2209,6 @@ function CanvasInner({
   // Um quadro depois, porque o menu do Agente devolve o foco ao botão no quadro
   // seguinte ao clique e o tiraria do terminal.
   const { pending: pendingPreset, resolve: resolvePresetLaunch, resolveMany: resolvePresetLaunches } = usePresetLaunch()
-  // "Abrir agente" na tela de presets: o configurador aplica o preset e abre.
-  const [presetOpenRequest, setPresetOpenRequest] = useState<{ preset: AgentPreset; nonce: number }>()
   const openPresetAgent = useCallback(
     (preset: AgentPreset) => setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1 })),
     [],

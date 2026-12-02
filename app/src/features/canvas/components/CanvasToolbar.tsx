@@ -110,7 +110,7 @@ type CanvasToolbarProps = {
   /** Opens the existing agent configuration surface from the canvas empty state. */
   agentMenuRequest?: number
   /** Preset que a tela de presets mandou abrir. */
-  presetOpenRequest?: { preset: AgentPreset; nonce: number }
+  presetOpenRequest?: { preset: AgentPreset; nonce: number; launch?: false }
   /** Starts several terminal configs at once — a whole agent setup in one click. */
   onAddTerminals: (optionsList: NewTerminalOptions[]) => void
   onAddTeam: (team: TeamLaunch) => void

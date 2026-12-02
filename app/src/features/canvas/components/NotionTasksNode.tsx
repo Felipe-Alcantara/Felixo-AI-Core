@@ -11,7 +11,7 @@ import { ListTodo } from 'lucide-react'
 import { NodeHeader } from './NodeHeader'
 import { BlockErrorBoundary } from './BlockErrorBoundary'
 import { lazyRecarregavel } from './lazy-recarregavel'
-import { readNotionTasksSelection, type NotionTasksSelectionPatch } from '../services/notion-tasks-selection'
+import { readNotionTasksSelection, type NotionTasksSelection, type NotionTasksSelectionPatch } from '../services/notion-tasks-selection'
 import type { NewTerminalOptions } from '../services/new-terminal-options'
 import type { NotionTasksNodeData } from '../types'
 
@@ -20,6 +20,7 @@ type NotionTasksNodeDataWithHandler = NotionTasksNodeData & {
   onDataChange?: (nodeId: string, patch: Partial<NotionTasksNodeData>) => void
   /** Abre um agente já com a task (ponte do CanvasView); ausente = sem o botão. */
   onSendToAgent?: (options: NewTerminalOptions) => void
+  onWriteTasks?: (selection: NotionTasksSelection) => void
 }
 
 const notionTasksPanel = lazyRecarregavel(() =>
@@ -69,7 +70,7 @@ export function NotionTasksNode({ id, data, selected }: NodeProps) {
                   </div>
                 }
               >
-                <Panel savedSelection={savedSelection} onSelectionChange={saveSelection} onSendToAgent={nodeData.onSendToAgent} />
+                <Panel savedSelection={savedSelection} onSelectionChange={saveSelection} onSendToAgent={nodeData.onSendToAgent} onWriteTasks={nodeData.onWriteTasks} />
               </Suspense>
             )
           }}

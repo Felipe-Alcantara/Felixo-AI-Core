@@ -51,7 +51,36 @@ export async function missingRequirementsMessage(
 export function applyPresetLaunch(options: NewTerminalOptions, launch: NewTerminalPreset): NewTerminalOptions {
   const rest = { ...options }
   delete rest.presetSource
-  return { ...rest, preset: { ...launch, ...options.preset } as NewTerminalPreset }
+  // A conexão do Notion escolhida na abertura vira credencial do terminal, não texto do contexto.
+  const { notionConnectionId, ...preset } = launch
+  return {
+    ...rest,
+    ...(notionConnectionId ? { notionConnectionId } : {}),
+    preset: { ...preset, ...options.preset } as NewTerminalPreset,
+  }
+}
+
+const NOTION_SEPARATOR = '::'
+
+/** Valor de uma entrada `notion`: a conexão do app e o database (data source) dela. */
+export function encodeNotionChoice(connectionId: string, dataSourceId: string): string {
+  return connectionId && dataSourceId ? `${connectionId}${NOTION_SEPARATOR}${dataSourceId}` : ''
+}
+
+export function decodeNotionChoice(value: string | undefined): { connectionId: string; dataSourceId: string } {
+  const [connectionId = '', dataSourceId = ''] = (value ?? '').split(NOTION_SEPARATOR)
+  return { connectionId, dataSourceId }
+}
+
+/** O texto que uma entrada `notion` entrega ao agente: o `database_id` é o que a CLI recebe em `--database`. */
+export function describeNotionDatabase(choice: {
+  connectionLabel: string
+  name: string
+  databaseId: string | null
+  dataSourceId: string
+}): string {
+  const database = choice.databaseId ? `database_id ${choice.databaseId}` : `data source ${choice.dataSourceId} (sem database_id; confira com notion-tasks buscar)`
+  return `"${choice.name}" — ${database}. Conexão "${choice.connectionLabel}" do app: a CLI notion-tasks deste terminal já usa a credencial dela.`
 }
 
 /** O texto que uma entrada do tipo "bloco do canvas" entrega ao agente. */
@@ -82,6 +111,8 @@ export async function preparePresetLaunch(
   preset: AgentPreset,
   values: Record<string, string>,
   deps: PresetLaunchDeps,
+  /** Conexão do Notion escolhida numa entrada `notion`; vira credencial do terminal. */
+  notionConnectionId?: string,
 ): Promise<PresetLaunch> {
   const unsupported = unsupportedProfileMessage(preset)
   if (unsupported) return { ok: false, message: unsupported }
@@ -115,6 +146,7 @@ export async function preparePresetLaunch(
       ...(main?.value ? { firstRequest: main.value } : {}),
       ...(preset.contextArtifacts?.qualityStandard === false ? { qualityStandard: false as const } : {}),
       ...(preset.contextArtifacts?.skillsManifest ? { skillsManifest: preset.contextArtifacts.skillsManifest } : {}),
+      ...(notionConnectionId ? { notionConnectionId } : {}),
     },
   }
 }

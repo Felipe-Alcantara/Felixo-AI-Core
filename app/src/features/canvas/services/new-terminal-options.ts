@@ -27,6 +27,8 @@ export type NewTerminalPreset = {
   firstRequest?: string
   qualityStandard?: false
   skillsManifest?: 'preset'
+  /** Só entre a abertura e `applyPresetLaunch`, que o leva para `NewTerminalOptions.notionConnectionId`. */
+  notionConnectionId?: string
 }
 
 export type NewTerminalOptions = {

@@ -22,6 +22,7 @@ const TIPOS: { value: PresetInputType; label: string }[] = [
   { value: 'linha', label: 'Uma linha' },
   { value: 'escolha', label: 'Escolha numa lista' },
   { value: 'bloco', label: 'Bloco do canvas' },
+  { value: 'notion', label: 'Database do Notion' },
 ]
 
 const toggle = (list: string[] | undefined, id: string) => ((list ?? []).includes(id) ? (list ?? []).filter((item) => item !== id) : [...(list ?? []), id])
@@ -95,7 +96,7 @@ export function PresetV2Editor({ draft, onChange, prompts }: Props) {
                 {input.type === 'escolha' && (
                   <textarea rows={3} value={(input.options ?? []).join('\n')} onChange={(event) => setInput(index, { options: event.target.value.split('\n') })} placeholder="Uma opção por linha" aria-label={`Opções da entrada ${index + 1}`} className={`${CAMPO} resize-y`} />
                 )}
-                {input.type !== 'bloco' && (
+                {input.type !== 'bloco' && input.type !== 'notion' && (
                   <input value={input.default ?? ''} onChange={(event) => setInput(index, { default: event.target.value })} placeholder="Valor que já vem preenchido (opcional)" aria-label={`Valor inicial da entrada ${index + 1}`} className={CAMPO} />
                 )}
                 <Check label="Obrigatória" checked={input.required} onChange={() => setInput(index, { required: !input.required })} />

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AutomationDefinition } from '../../shared/types/automations'
 import type { AgentPreset } from './agent-preset'
-import { applyPresetLaunch, describeCanvasBlock, findMissingPromptIds, needsLaunchStep, preparePresetLaunch, presetAllowsYolo } from './preset-launch'
+import { applyPresetLaunch, decodeNotionChoice, describeCanvasBlock, describeNotionDatabase, encodeNotionChoice, findMissingPromptIds, needsLaunchStep, preparePresetLaunch, presetAllowsYolo } from './preset-launch'
 import { buildTerminalNodeData } from './terminal-node-data'
 import { resolveTerminalInitialText } from './quality-standard-prompt'
 import { contextFileKindForPrompt, splitInitialContext } from './context-file-delivery'
@@ -125,5 +125,40 @@ describe('preparar a abertura de um preset', () => {
     expect(dados.initialText).not.toContain('PADRÃO DE QUALIDADE')
     expect(dados.initialText).toContain('Sua identidade no canvas')
     expect(dados.handoffText).toBeUndefined()
+  })
+})
+
+describe('entrada "Database do Notion"', () => {
+  const NOTION: AgentPreset = {
+    ...PRESET,
+    promptIds: undefined,
+    requirements: undefined,
+    inputs: [
+      { id: 'anotacoes', label: 'Anotações', type: 'texto', required: true, main: true },
+      { id: 'database', label: 'Database do Notion', type: 'notion', required: true },
+    ],
+  }
+  const deps = { prompts: [], checkRequirements: async () => [] }
+
+  it('codifica e decodifica conexão e database; escolha pela metade fica vazia', () => {
+    expect(decodeNotionChoice(encodeNotionChoice('con-1', 'ds-9'))).toEqual({ connectionId: 'con-1', dataSourceId: 'ds-9' })
+    expect(encodeNotionChoice('con-1', '')).toBe('')
+    expect(decodeNotionChoice(undefined)).toEqual({ connectionId: '', dataSourceId: '' })
+  })
+
+  it('o agente lê o database_id (o que a CLI recebe) e a conexão vai para o terminal, fora do texto', async () => {
+    const texto = describeNotionDatabase({ connectionLabel: 'Pessoal', name: 'Tarefas', databaseId: 'db-1', dataSourceId: 'ds-1' })
+    expect(texto).toContain('database_id db-1')
+    const launch = await preparePresetLaunch(NOTION, { anotacoes: 'fazer X', database: texto }, deps, 'con-1')
+    if (!launch.ok) throw new Error(launch.message)
+    const options = applyPresetLaunch({ label: 'Escritor', presetSource: NOTION }, launch.preset)
+    expect(options.notionConnectionId).toBe('con-1')
+    expect(options.preset?.entries).toEqual([{ label: 'Database do Notion', value: texto }])
+    expect(JSON.stringify(options.preset)).not.toContain('con-1')
+  })
+
+  it('sem database escolhido não abre', async () => {
+    const launch = await preparePresetLaunch(NOTION, { anotacoes: 'fazer X', database: '' }, deps)
+    expect(launch).toEqual({ ok: false, message: 'Preencha: Database do Notion.' })
   })
 })

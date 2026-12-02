@@ -19,13 +19,16 @@ const OPTIONS_MAX = 20
 /** Ferramenta do catálogo do app (`git`) ou MCP do registro (`mcp:obs`). */
 const REQUIREMENT = /^(?:mcp:)?[a-z0-9][a-z0-9-]{0,39}$/
 
-export const PRESET_INPUT_TYPES = ['texto', 'linha', 'escolha', 'bloco'] as const
+export const PRESET_INPUT_TYPES = ['texto', 'linha', 'escolha', 'bloco', 'notion'] as const
 export type PresetInputType = (typeof PRESET_INPUT_TYPES)[number]
 
 export type PresetInput = {
   id: string
   label: string
-  /** `texto` = várias linhas; `bloco` = referência a um bloco do canvas. */
+  /**
+   * `texto` = várias linhas; `bloco` = referência a um bloco do canvas;
+   * `notion` = conexão e database do Notion do app (a conexão vai ao terminal).
+   */
   type: PresetInputType
   options?: string[]
   default?: string
