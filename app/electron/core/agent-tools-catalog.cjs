@@ -20,7 +20,7 @@ const AGENT_TOOLS = Object.freeze({
     windowsAliases: ['notion-tasks.exe', 'notion-tasks.cmd'],
     // A CLI não tem `--version`; a ajuda prova que ela abre.
     versionFlag: '--help',
-    install: 'Instale pelo repositório https://github.com/Felipe-Alcantara/Automa-es-do-Notion.',
+    install: 'Instale pelo repositório https://github.com/Felipe-Alcantara/Felixo-Notion-MCP.',
   }),
   git: ferramenta({ name: 'Git', command: 'git', windowsAliases: ['git.exe'], install: 'Baixe em https://git-scm.com/downloads.' }),
   gh: ferramenta({ name: 'GitHub CLI (gh)', command: 'gh', windowsAliases: ['gh.exe'], install: 'Baixe em https://cli.github.com.' }),
