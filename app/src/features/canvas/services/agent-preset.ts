@@ -215,7 +215,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
     agentId: 'codex',
     contextPrompt:
       'Você é o agente de tasks do Notion deste canvas. Ao receber uma task: leia o que o link é antes de escrever, confira o schema do database, registre o progresso na página da task e conclua marcando a etapa. Nunca apague o que a ferramenta não sabe repor, e relate o que mudou, onde e o que deixou de fazer.',
-    skillIds: ['builtin-notion-operacoes', 'builtin-notion-anotacoes-para-tarefas', 'builtin-memoria-viva-ia-md'],
+    // Executa tasks; escrever tasks a partir de anotações é papel do Escritor de tasks.
+    skillIds: ['builtin-notion-operacoes', 'builtin-memoria-viva-ia-md'],
   },
   {
     ...NATIVE_BASE,
