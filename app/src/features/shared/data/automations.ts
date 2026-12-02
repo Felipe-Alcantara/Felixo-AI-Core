@@ -190,7 +190,7 @@ export const defaultAutomations: AutomationDefinition[] = [
       '- PROPRIEDADES: preencha todas as que fizerem sentido, usando apenas valores que o schema aceita.\n' +
       '- Crie com uma chamada so: `notion-tasks criar "Titulo" --status "..." --duracao "..." --set "Coluna=valor" --conteudo "## Contexto..."`.\n\n' +
       'ETAPA 4 — Ligue o que se relaciona. Se duas tarefas compartilham causa, repositorio ou dependencia, use `notion-tasks relacionar <a> <b> --coluna "<coluna de relacao>"` e explique o motivo da ligacao no corpo das duas.\n\n' +
-      'ETAPA 5 — Prefira script a mao. Se forem mais de tres tarefas, escreva um script idempotente (que pule o que ja existe pelo titulo) em vez de repetir comandos: um script pode ser rodado de novo sem duplicar, e vira patrimonio reutilizavel.\n\n' +
+      'ETAPA 5 — Lote pela CLI, nao script nem repeticao. Se forem mais de tres tarefas, monte uma pasta de rascunhos (`<chave>.json` com chave, titulo, propriedades e relacoes; `<chave>.md` com o corpo) e rode `notion-tasks importar-tarefas <pasta> --database <database_id> --dry-run`, depois sem `--dry-run` e por fim com `--conferir`: ele valida pelo schema, pula o titulo que ja existe e liga as relacoes nos dois sentidos, entao rodar de novo nao duplica. So se a CLI nao tiver `importar-tarefas` escreva um script idempotente (que pule o que ja existe pelo titulo).\n\n' +
       'REGRAS QUE NAO PODEM SER QUEBRADAS:\n' +
       '- Nunca escreva bloco solto numa pagina que contem database. Se `escrever` recusar, a mensagem ja traz o caminho certo — siga-o, nao force com --mesmo-com-database.\n' +
       '- Propriedades primeiro, corpo depois.\n' +

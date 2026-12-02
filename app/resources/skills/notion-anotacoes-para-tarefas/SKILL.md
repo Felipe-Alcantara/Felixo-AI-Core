@@ -66,11 +66,21 @@ notion-tasks relacionar <a> <b> --coluna "<coluna de relação>"
 E explique **o motivo da ligação** no corpo das duas, com link clicável. A
 propriedade serve à interface; o texto com link serve ao agente que lê a página.
 
-## Etapa 5 — Script, não repetição
+## Etapa 5 — Lote pela CLI, não script nem repetição
 
-Mais de três tarefas? Escreva um script idempotente (pula o que já existe pelo
-título) em vez de repetir comandos. Ele pode ser rodado de novo sem duplicar e
-vira patrimônio reutilizável.
+Mais de três tarefas? Não escreva script: a CLI já grava em lote sem duplicar.
+Monte uma pasta de rascunhos (`<chave>.json` com chave, titulo, propriedades e
+relacoes; `<chave>.md` com o corpo) e rode:
+
+```bash
+notion-tasks importar-tarefas <pasta> --database <database_id> --dry-run
+notion-tasks importar-tarefas <pasta> --database <database_id>
+notion-tasks importar-tarefas <pasta> --database <database_id> --conferir
+```
+
+Ele valida pelo schema, pula o título que já existe e liga as relações nos dois
+sentidos; rodar de novo não cria nada. Só se a CLI não tiver `importar-tarefas`
+escreva um script idempotente (pula o que já existe pelo título).
 
 ## Ao final, relate
 
