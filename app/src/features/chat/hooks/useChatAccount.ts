@@ -8,9 +8,9 @@ import {
   type ChatAccountSelection,
 } from '../services/chat-account'
 
-function readStored(): ChatAccountSelection {
+function readStored(storageKey: string): ChatAccountSelection {
   try {
-    return readChatAccountSelection(window.localStorage.getItem(CHAT_ACCOUNT_STORAGE_KEY))
+    return readChatAccountSelection(window.localStorage.getItem(storageKey))
   } catch {
     return { mode: 'system' }
   }
@@ -21,9 +21,9 @@ function readStored(): ChatAccountSelection {
  * CLI selecionada. `notice` é o aviso do último envio (ex.: nenhuma conta da
  * cadeia apta, foi pelo Login do sistema).
  */
-export function useChatAccount(cliType: string | null | undefined) {
+export function useChatAccount(cliType: string | null | undefined, storageKey = CHAT_ACCOUNT_STORAGE_KEY) {
   const providerId = chatProviderForCliType(cliType)
-  const [selection, setSelectionState] = useState<ChatAccountSelection>(readStored)
+  const [selection, setSelectionState] = useState<ChatAccountSelection>(() => readStored(storageKey))
   // As contas valem só para o provedor que as carregou: trocar de CLI não mostra as da anterior.
   const [loaded, setLoaded] = useState<{ providerId: string | null; accounts: ChatAccountOption[] }>({
     providerId: null,
@@ -75,11 +75,11 @@ export function useChatAccount(cliType: string | null | undefined) {
     setSelectionState(next)
     setNotice(null)
     try {
-      window.localStorage.setItem(CHAT_ACCOUNT_STORAGE_KEY, JSON.stringify(next))
+      window.localStorage.setItem(storageKey, JSON.stringify(next))
     } catch {
       // Sem armazenamento, a escolha vale até fechar o app.
     }
-  }, [])
+  }, [storageKey])
 
   const effective = useMemo(() => effectiveChatAccount(selection, accounts), [selection, accounts])
 

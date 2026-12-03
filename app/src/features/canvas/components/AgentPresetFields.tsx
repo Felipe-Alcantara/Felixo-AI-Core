@@ -4,6 +4,7 @@ import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
 import { Copy, Trash2 } from 'lucide-react'
 import type { AgentConfig } from '../hooks/useAgentConfig'
 import { PRESET_CONTEXT_MAX, PRESET_NAME_MAX } from '../services/agent-preset'
+import { isQuickQuestionPreset } from '../services/preset-launch'
 import { FelixoSelect, type FelixoSelectOption } from '../../shared/components/FelixoSelect'
 
 const ROTULO = 'felixo-field-label'
@@ -27,7 +28,8 @@ export function AgentPresetFields({ config }: Props) {
 
   const options: FelixoSelectOption[] = [
     { value: NENHUM, label: 'Nenhum (configurar à mão)' },
-    ...presets.map((preset) => ({
+    // Módulo de pergunta rápida abre na caixa Perguntar, não como terminal.
+    ...presets.filter((preset) => !isQuickQuestionPreset(preset)).map((preset) => ({
       value: preset.id,
       label: `${preset.icon ? `${preset.icon} ` : ''}${preset.name}${preset.native ? ' · nativo' : ''}`,
       description: preset.description || undefined,

@@ -788,6 +788,15 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('file:opened', handler)
     },
   },
+  quickQuestion: {
+    getPending: () => ipcRenderer.invoke('quick-question:get-pending'),
+    folder: () => ipcRenderer.invoke('quick-question:folder'),
+    onOpen: (callback) => {
+      const handler = () => callback()
+      ipcRenderer.on('quick-question:open', handler)
+      return () => ipcRenderer.removeListener('quick-question:open', handler)
+    },
+  },
   qaLogger: {
     getEntries: () => ipcRenderer.invoke('qa-logger:get'),
     clear: () => ipcRenderer.invoke('qa-logger:clear'),

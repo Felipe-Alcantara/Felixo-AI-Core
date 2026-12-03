@@ -568,6 +568,41 @@ processo principal o resolve (Padrao/default sem consultar o banco) e um nome
 inexistente FALHA em vez de cair no Padrao. `interpretarArgumentos` passou a
 aceitar `--chave=valor`; as flags booleanas continuam como eram.
 
+## Pergunta rápida
+
+A caixa **Perguntar** (`QuickQuestionButton`, na barra de cima) não tem motor
+próprio: usa o `cli:send` do chat, com sessão e `threadId` próprios
+(`quick-question-<id>`), então reaproveita o processo persistente do Claude,
+do `codex app-server` e do `gemini --acp` (`persistent-cli-session.cjs`). O
+`Model` enviado é sempre uma dessas variantes (`quickQuestionModel`). O
+`cli:send` não tem system prompt: o papel do módulo vai no primeiro pedido de
+cada processo, junto com os turnos anteriores quando a conversa é reaberta
+(`buildQuickQuestionPrompt`).
+
+- **Pasta**: `quick-question:folder` cria e devolve `userData/pergunta-rapida`.
+  Sem `cwd`, o `cli:send` cairia na HOME.
+- **Permissões**: o padrão do `cli:send` (acesso total), por decisão do dono
+  em 03/12/2026, no lugar das "permissões mínimas" que a task pedia.
+- **Módulos**: presets com `execution.mode = 'quick-question'`. O nativo
+  `native:pergunta-rapida` segue as Configurações (`felixo:quick-question`); os
+  da pessoa seguem o próprio preset. O terminal recusa esses presets
+  (`unsupportedProfileMessage`) e o formulário do Agente os esconde.
+- **De fora do app**: `--pergunta` (ou `pergunta`, porque o Chromium do Windows
+  empacotado pode comer switches desconhecidos) chega pela instância única
+  (`second-instance`) ou na primeira abertura (`quick-question:get-pending`) e
+  dispara `quick-question:open`. Não há `globalShortcut`: o atalho global é do
+  sistema, o que também cobre o Wayland.
+- **Pré-aquecer** a CLI sem mensagem não existe no motor. A caixa só fica
+  quente a partir da segunda pergunta.
+
+Medições de 03/12/2026 (Windows, pergunta "Responda só: ok"):
+
+| CLI | Frio (`-p`, processo novo) | 1ª no processo persistente | 2ª no mesmo processo |
+| --- | --- | --- | --- |
+| Claude | 10,2 s | 8,4 s | 1,4 s |
+| Codex | não medido: conta sem limite até 23/12 | — | — |
+| Gemini | não medido: CLI sem autenticação nesta máquina | — | — |
+
 ## Ditado por voz
 
 Decisao tomada sem medicao: a task pedia escolher o motor medindo latencia,

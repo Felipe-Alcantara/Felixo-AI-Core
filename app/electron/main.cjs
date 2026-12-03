@@ -212,6 +212,7 @@ const { initAppPaths, resolveDevUserDataOverride } = require('./core/app-paths.c
 const { shouldQuitWhenAllWindowsClosed } = require('./core/app-lifecycle.cjs')
 const { isReleaseSmokeProcess } = require('./core/release-smoke-mode.cjs')
 const { claimSingleInstance, fileFromArgv } = require('./core/single-instance.cjs')
+const { wantsQuickQuestion, ensureQuickQuestionFolder } = require('./core/quick-question.cjs')
 const {
   persistGraphicsMode,
   resolveGraphicsProfile,
@@ -307,6 +308,8 @@ let stopAccountChainSweeper = null
 
 const SUPPORTED_EXTENSIONS = new Set(['.fxai', '.fxchat', '.fxworkflow'])
 let pendingFilePath = null
+// `--pergunta` chegou antes de a janela carregar: o renderer pede com `quick-question:get-pending`.
+let pendingQuickQuestion = wantsQuickQuestion(process.argv)
 // Em apps empacotados no Windows, switches desconhecidos podem ser consumidos
 // pelo bootstrap do Chromium e não chegar a `process.argv`. O runner mantém o
 // argumento para compatibilidade e usa esta flag de ambiente como sinal
@@ -396,6 +399,7 @@ if (!isReleaseSmoke) {
     onSecondInstance: ({ argv, workingDirectory }) => {
       const filePath = fileFromArgv(argv, workingDirectory, SUPPORTED_EXTENSIONS)
       if (filePath) handleFileOpen(filePath)
+      else if (wantsQuickQuestion(argv)) openQuickQuestion()
       else focusMainWindow()
     },
   })
@@ -475,6 +479,16 @@ function handleFileOpen(filePath) {
     focusMainWindow()
   } else {
     pendingFilePath = filePath
+  }
+}
+
+/** Traz a janela e abre a caixa "Perguntar"; antes de a janela existir, fica pendente. */
+function openQuickQuestion() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    focusMainWindow()
+    mainWindow.webContents.send('quick-question:open')
+  } else {
+    pendingQuickQuestion = true
   }
 }
 
@@ -1477,6 +1491,13 @@ app.whenReady().then(async () => {
   // Expõe a versão empacotada (definida pelo CI no release, não no
   // package.json versionado) para a interface conseguir mostrá-la.
   ipcMain.handle('app:get-version', () => resolveRuntimeAppVersion())
+
+  ipcMain.handle('quick-question:get-pending', () => {
+    const pending = pendingQuickQuestion
+    pendingQuickQuestion = false
+    return pending
+  })
+  ipcMain.handle('quick-question:folder', () => ensureQuickQuestionFolder(app.getPath('userData')))
 
   ipcMain.handle('file:get-pending', () => {
     const filePath = pendingFilePath

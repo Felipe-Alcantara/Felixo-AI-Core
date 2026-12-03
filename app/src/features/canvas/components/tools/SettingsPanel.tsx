@@ -19,6 +19,7 @@ import { AutoStartSection } from '../../../shared/autostart/AutoStartSection'
 import { GraphicsRecoverySection } from '../../../shared/graphics/GraphicsRecoverySection'
 import { PerformanceModeSection } from '../../../shared/performance/PerformanceModeSection'
 import { DictationSettingsSection } from './DictationSettingsSection'
+import { QuickQuestionSettingsSection } from './QuickQuestionSettingsSection'
 import { ClaudeTerminalScrollSection } from './ClaudeTerminalScrollSection'
 import { ClaudeConfigDefaultsSection } from './ClaudeConfigDefaultsSection'
 import { WebviewSitePermissionsSection } from './WebviewSitePermissionsSection'
@@ -93,6 +94,10 @@ export function SettingsPanel({
       <div className="my-3 border-t border-white/10" />
 
       <DictationSettingsSection />
+
+      <div className="my-3 border-t border-white/10" />
+
+      <QuickQuestionSettingsSection />
 
       <div className="my-3 border-t border-white/10" />
 

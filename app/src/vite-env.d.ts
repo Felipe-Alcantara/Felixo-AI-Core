@@ -1533,6 +1533,12 @@ declare global {
         getPending: () => Promise<{ filePath: string; ext: string } | null>
         onOpened: (callback: (data: { filePath: string; ext: string }) => void) => () => void
       }
+      /** Pergunta rápida: `--pergunta` na linha de comando e a pasta onde a CLI roda. */
+      quickQuestion?: {
+        getPending: () => Promise<boolean>
+        folder: () => Promise<string>
+        onOpen: (callback: () => void) => () => void
+      }
       git?: {
         getSummary: (params: {
           projectPath: string

@@ -27,6 +27,9 @@ import { NoteNode } from './NoteNode'
 import { AgentQuestionDialog } from './AgentQuestionDialog'
 import { ApprovalPanel } from './ApprovalPanel'
 import { DictationButton } from './DictationButton'
+import { QuickQuestionButton } from './QuickQuestionButton'
+import { useQuickQuestionSettings } from '../hooks/useQuickQuestionSettings'
+import { useAgentPresets } from '../hooks/useAgentPresets'
 import { useDictation } from '../hooks/useDictation'
 import { useDictationShortcut } from '../hooks/useDictationShortcut'
 import { useTerminalShortcuts } from '../hooks/useTerminalShortcuts'
@@ -1562,6 +1565,28 @@ function CanvasInner({
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [dictationShortcut, dictationToggle])
 
+  // Pergunta rápida: atalho dentro do app e `--pergunta` vindo do sistema (instância única).
+  const [quickQuestionOpen, setQuickQuestionOpen] = useState(false)
+  const { settings: quickQuestionSettings } = useQuickQuestionSettings()
+  const { presets: allPresets } = useAgentPresets()
+  useEffect(() => {
+    const platform = window.felixo?.platform ?? 'linux'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!matchesShortcut(event, quickQuestionSettings.shortcut, platform)) return
+      event.preventDefault()
+      event.stopPropagation()
+      setQuickQuestionOpen((current) => !current)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [quickQuestionSettings.shortcut])
+  useEffect(() => {
+    const bridge = window.felixo?.quickQuestion
+    if (!bridge) return undefined
+    void bridge.getPending().then((pending) => pending && setQuickQuestionOpen(true))
+    return bridge.onOpen(() => setQuickQuestionOpen(true))
+  }, [])
+
   // Inject render-time concerns: the header drag handle (so only the header
   // moves the node) and, for notes/groups, the edit handler. Keeping these out
   // of stored state means persisted data stays plain JSON.
@@ -2712,10 +2737,22 @@ function CanvasInner({
       <CanvasTopbar
         onOpenSearch={() => openTool('search')}
         trailing={
-          <DictationButton
-            dictation={dictation}
-            shortcutLabel={formatShortcut(dictationShortcut, window.felixo?.platform ?? 'linux')}
-          />
+          <>
+            <QuickQuestionButton
+              open={quickQuestionOpen}
+              onOpenChange={setQuickQuestionOpen}
+              presets={allPresets}
+              shortcutLabel={formatShortcut(quickQuestionSettings.shortcut, window.felixo?.platform ?? 'linux')}
+              onSaveNote={(text) => addNode('note', { text })}
+              onContinueAsAgent={(preset) =>
+                setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1, launch: false }))
+              }
+            />
+            <DictationButton
+              dictation={dictation}
+              shortcutLabel={formatShortcut(dictationShortcut, window.felixo?.platform ?? 'linux')}
+            />
+          </>
         }
       />
       {/* z-40: acima do painel de ferramenta (z-20, z-30 com foco), que nasce no

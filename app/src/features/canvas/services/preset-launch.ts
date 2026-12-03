@@ -89,11 +89,14 @@ export function describeCanvasBlock(block: { id: string; type: string; label: st
   return `Bloco "${block.label}" do canvas (${where})`
 }
 
+// Pasta isolada e histórico efêmero só a caixa Perguntar cumpre; o terminal não.
 const UNSUPPORTED: [(preset: AgentPreset) => boolean, string][] = [
-  [(p) => p.execution?.mode === 'quick-question', 'o modo pergunta rápida'],
   [(p) => p.execution?.folder === 'isolated', 'a pasta isolada'],
   [(p) => p.execution?.history === 'ephemeral', 'o histórico efêmero'],
 ]
+
+/** Módulo da caixa Perguntar: não abre como terminal. */
+export const isQuickQuestionPreset = (preset: Pick<AgentPreset, 'execution'>) => preset.execution?.mode === 'quick-question'
 
 /** Valor inicial de cada entrada, para o diálogo de abertura. */
 export function initialInputValues(preset: Pick<AgentPreset, 'inputs'>): Record<string, string> {
@@ -102,6 +105,9 @@ export function initialInputValues(preset: Pick<AgentPreset, 'inputs'>): Record<
 
 /** Pedir um perfil que o app não cumpre e abrir assim mesmo daria mais acesso do que o preset pede. */
 export function unsupportedProfileMessage(preset: AgentPreset): string | null {
+  if (isQuickQuestionPreset(preset)) {
+    return 'Este preset é de pergunta rápida: abra pela caixa Perguntar do canvas, não como terminal.'
+  }
   const unsupported = UNSUPPORTED.find(([wants]) => wants(preset))
   return unsupported ? `Este preset pede ${unsupported[1]}, que esta versão ainda não tem.` : null
 }

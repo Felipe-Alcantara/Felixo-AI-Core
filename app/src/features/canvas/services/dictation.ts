@@ -217,7 +217,8 @@ export function shortcutFromEvent(event: KeyEventLike, platform: MicrophonePlatf
   if (mod) parts.push('Mod')
   if (event.altKey) parts.push('Alt')
   if (event.shiftKey) parts.push('Shift')
-  parts.push(event.key.length === 1 ? event.key.toUpperCase() : event.key)
+  // A barra de espaço vira "Space": um espaço no texto quebraria o formato guardado.
+  parts.push(event.key === ' ' ? 'Space' : event.key.length === 1 ? event.key.toUpperCase() : event.key)
   return parts.join('+')
 }
 
@@ -236,10 +237,10 @@ export function formatShortcut(shortcut: string, platform: MicrophonePlatform): 
 }
 
 /** Só um atalho no formato que `shortcutFromEvent` gera vale (vindo do localStorage pode ser lixo). */
-export function readShortcut(value: unknown): string {
+export function readShortcut(value: unknown, fallback = DEFAULT_DICTATION_SHORTCUT): string {
   return typeof value === 'string' && /^(Mod\+)?(Alt\+)?(Shift\+)?[^+\s]+$/.test(value) && /^(Mod|Alt)\+/.test(value)
     ? value
-    : DEFAULT_DICTATION_SHORTCUT
+    : fallback
 }
 
 // ── Cronômetro ─────────────────────────────────────────────────────────────

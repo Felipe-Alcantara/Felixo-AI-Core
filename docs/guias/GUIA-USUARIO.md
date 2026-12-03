@@ -1234,6 +1234,19 @@ Cole com o atalho normal do sistema (`Ctrl+V`, ou `Cmd+V` no macOS) dentro do te
 
 Vale tanto para uma imagem copiada (captura de tela, "copiar imagem" no navegador) quanto para um arquivo de imagem copiado no gerenciador de arquivos. O app lê a área de transferência pelo próprio sistema operacional, então não é preciso instalar `xclip` ou `wl-paste` no Linux, e o atalho é o mesmo em todos os sistemas e para qualquer CLI de agente — que passa a receber sempre um caminho de arquivo, a única forma de imagem que um terminal consegue transportar.
 
+### Pergunta rápida
+
+Para uma dúvida que não precisa de terminal, clique em **Perguntar** na barra de cima ou aperte `Ctrl+Shift+Espaço` (`Cmd+Shift+Espaço` no macOS). Escreva e aperte Enter (`Shift+Enter` quebra linha). A resposta aparece enquanto é escrita; **Parar** interrompe.
+
+- **Antes de usar**, escolha em **Configurações → Pergunta rápida** a CLI (Claude, Codex ou Gemini), o modelo e o esforço. O atalho também se troca ali.
+- **Módulo**: o nativo **Pergunta rápida** responde qualquer assunto, curto e em português. Um preset seu com o modo pergunta rápida aparece na mesma lista e usa a CLI e o modelo dele. Esse preset não abre como terminal.
+- **Conta**: Login do sistema, cadeia automática ou uma conta fixa. Fica guardada separada da do chat.
+- **Acesso**: a CLI roda com **acesso total** (sem pedir permissão), numa pasta de rascunho do app, nunca no seu projeto.
+- **Rapidez**: a CLI fica aberta entre as perguntas da mesma conversa. Medido com o Claude: cerca de 8 s na primeira resposta e 1,4 s nas seguintes. **Nova** fecha a conversa e o processo.
+- **Ações**: **Copiar** leva a conversa em Markdown; **Salvar como nota** cria uma nota no canvas; **Continuar como agente** abre o formulário do Agente com a conversa no contexto, para você escolher a pasta e abrir o terminal.
+- **Recentes**: as últimas 10 conversas aparecem quando a caixa está vazia; clique para reabrir. Ao continuar, a CLI recebe o que já foi dito.
+- **De qualquer app**: o atalho acima só vale com o Felixo em foco. Para chamar de fora, crie um atalho no próprio sistema que rode o app com o argumento `--pergunta`. Ele vem para a frente com a caixa aberta. No Linux com Wayland, esse é o único caminho.
+
 ### Ditado por voz
 
 Aperte `Ctrl+Shift+M` (`Cmd+Shift+M` no macOS), fale e aperte de novo. O texto entra na linha de entrada do terminal aberto e **não é enviado sozinho**: você revisa e aperta Enter. Sem terminal aberto, o texto vai para a área de transferência e um aviso diz isso. Enquanto grava, o botão do microfone na barra de cima mostra um ponto vermelho e o tempo. O **X** ao lado descarta a gravação. Se algo falhar, a mensagem aparece logo abaixo do botão.

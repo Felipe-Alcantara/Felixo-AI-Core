@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 131 (10 blocos, 17 ferramentas, 104 outras superfícies)
-- **Controles:** 526, dos quais 101 com teste específico
+- **Elementos:** 133 (10 blocos, 17 ferramentas, 106 outras superfícies)
+- **Controles:** 541, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -198,6 +198,37 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `Pesquisar no canvas ou executar comando` (button) | clique | onOpenSearch → setActiveTool("search"): abre o painel Buscar (não alterna: com o painel aberto continua aberto). Mesmo efeito de Ctrl/Cmd+K. | Sem falha própria. | — |
+
+### Pergunta rápida (Perguntar)
+
+- **ID:** `chrome-quick-question` · **Dono:** `src/features/canvas/components/QuickQuestionButton.tsx`
+- **Persistência:** localStorage felixo:quick-question (CLI, modelo, esforço, atalho); localStorage felixo:quick-question-recent (até 10 conversas, respostas cortadas em 20 000 caracteres); localStorage felixo:quick-question-account; processo principal: pasta userData/pergunta-rapida (cwd da CLI)
+- **IPC:** `cli:send`, `cli:stop`, `cli:reset-thread`, `quick-question:folder`, `quick-question:get-pending`, `cli-accounts:list`, `agent-presets:list`
+- **Depende de:** `useQuickQuestion`, `useQuickQuestionSettings`, `useChatAccount`, `useAgentPresets`, `addNode (CanvasView)`, `setPresetOpenRequest (CanvasView)`
+- **Sobreposição:** O botão fica na barra superior (z-18, overflow hidden); o painel vai por portal para o body (fixed, z-50, ancorado embaixo do botão, alinhado à direita, max-h 70vh) para a barra não recortá-lo, e cobre o canto superior direito do canvas enquanto aberto.
+- **Testes:** `src/features/canvas/services/quick-question.test.ts`, `electron/core/quick-question.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Botão "Perguntar" na barra superior, à esquerda do ditado. Abre (clique, atalho Mod+Shift+Space das Configurações ou o app chamado com --pergunta) um painel com módulo, conta, a linha "CLI · modelo · esforço · acesso total", a conversa, a pergunta e as ações. |
+| empty | Sem turnos: as Recentes (até 10) aparecem para reabrir; sem módulo, "Nenhum módulo de pergunta rápida disponível." |
+| error | Falha da CLI (evento error ou cli:send sem ok) em vermelho role=alert; aviso de conta (account.notice) abaixo. |
+| pending | Respondendo (status "running"): o gatilho mostra spinner, a resposta chega por streaming ("Pensando…" antes do primeiro pedaço) e "Perguntar" vira "Parar". |
+| success | Resposta completa vira um turno; a conversa entra nas Recentes (felixo:quick-question-recent). "Conversa copiada." e "Nota criada no canvas." confirmam as ações. |
+| disabled | Copiar, Salvar como nota e Continuar como agente ficam aria-disabled sem turnos; Continuar e Nova também durante a resposta. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `data-quick-question-trigger` (button) | clique | Abre ou fecha o painel; aberto, o foco vai para a pergunta. Esc e clique fora fecham. | Sem falha própria. | — |
+| `aria-label="Módulo da pergunta rápida"` (select) | clique | Troca o módulo (o nativo Pergunta rápida ou um preset da pessoa com execution.mode quick-question) e começa conversa nova. | Sem falha própria. | — |
+| `aria-label="Conta da pergunta rápida"` (select) | clique | Login do sistema, cadeia automática ou conta fixa do provedor da CLI; lembrada em felixo:quick-question-account, separada da do chat. (desabilitado: só aparece quando a CLI tem provedor de contas) | Conta indisponível volta como aviso da CLI (account.notice). | — |
+| `onClick={chat.stop}` (button) | clique | Parar: cli:stop da sessão desta conversa. (desabilitado: só aparece respondendo) | Sem falha própria. | — |
+| `onClick={() => void submit()}` (button) | clique ou Enter na pergunta (Shift+Enter quebra linha) | cli:send com threadId próprio (quick-question-<id>), cwd = pasta de rascunho (quick-question:folder) e a conta escolhida; o primeiro pedido de cada processo leva o papel do módulo. | cli:send sem ok ou evento de erro mostram a mensagem e mantêm a pergunta no campo. | — |
+| `<ClipboardCopy` (button) | clique | Copiar: a conversa em Markdown para a área de transferência. (desabilitado: sem turnos) | "Não consegui copiar." | — |
+| `<StickyNote` (button) | clique | Salvar como nota: cria uma nota no canvas com a conversa em Markdown. (desabilitado: sem turnos) | Sem falha própria. | — |
+| `<Terminal size` (button) | clique | Continuar como agente: abre o formulário do Agente (launch false) com o módulo sem o modo pergunta rápida, a CLI e o modelo que responderam e a conversa no contexto; a pasta fica para a pessoa escolher. (desabilitado: sem turnos ou respondendo) | Sem falha própria; o formulário mostra os próprios erros. | — |
+| `title="Começar uma conversa nova"` (button) | clique | Nova: cli:reset-thread encerra o processo desta conversa e limpa a tela. (desabilitado: respondendo) | Sem falha própria. | — |
+| `chat.reopen(item)` (button) | clique | Reabre uma Recente: os turnos voltam à tela e a próxima pergunta abre processo novo levando o que já foi dito. (desabilitado: só aparece sem conversa na tela) | Sem falha própria. | — |
 
 ### Ditado por voz
 
@@ -1910,7 +1941,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `tool-settings` · **Dono:** `src/features/canvas/components/tools/SettingsPanel.tsx`
 - **Persistência:** localStorage felixo-ai-core.theme; processo principal: settings do SQLite canvas.file-link-prompt e canvas.file-bootstrap-prompt; processo principal: settings do SQLite canvas.quality-standard-prompt e canvas.quality-standard-enabled; seções embutidas (Modo Performance, placa de vídeo, inicialização automática, System Design, ditado, rolagem do Claude) persistem por conta própria
 - **IPC:** `canvas:get-file-link-prompt`, `canvas:set-file-link-prompt`, `canvas:get-file-bootstrap-prompt`, `canvas:set-file-bootstrap-prompt`, `canvas:get-quality-standard`, `canvas:set-quality-standard`, `system-design:get-config`
-- **Depende de:** `useAppTheme`, `useReducedMotionPreference`, `subscribeSystemDesignConfig`, `buildDefaultQualityStandardPrompt`, `window.felixo.canvas`, `window.felixo.systemDesign`, `FelixoSelect`, `FelixoToggle`, `PerformanceModeSection`, `GraphicsRecoverySection`, `AutoStartSection`, `SystemDesignSettingsSection`, `DictationSettingsSection`, `ClaudeTerminalScrollSection`, `ClaudeConfigDefaultsSection`
+- **Depende de:** `useAppTheme`, `useReducedMotionPreference`, `subscribeSystemDesignConfig`, `buildDefaultQualityStandardPrompt`, `window.felixo.canvas`, `window.felixo.systemDesign`, `FelixoSelect`, `FelixoToggle`, `PerformanceModeSection`, `GraphicsRecoverySection`, `AutoStartSection`, `SystemDesignSettingsSection`, `DictationSettingsSection`, `QuickQuestionSettingsSection`, `ClaudeTerminalScrollSection`, `ClaudeConfigDefaultsSection`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho padrão; é o painel mais comprido desta parte e rola por dentro
 - **Testes:** `electron/services/canvas-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarTemaEPadraoDeQualidade`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoes`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/quality-standard-prompt.test.ts`, `src/features/canvas/services/quality-standard-source.test.ts`, `src/features/shared/accessibility/reduced-motion-preference.test.ts`, `scripts/hardware-check.cjs` → `openGpuOption`
 
@@ -2517,6 +2548,30 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | O registro só guarda metadados: resultado das tarefas, problemas de conteúdo e aprovações pendentes não aparecem no resumo; o botão Atualizar não é clicado em teste e a aba não foi aberta no app | médio | `41c91f95-497e-81f9-9edf-eb89e07ee070` |
+
+### Pergunta rápida (Configurações)
+
+- **ID:** `settings-pergunta-rapida` · **Dono:** `src/features/canvas/components/tools/QuickQuestionSettingsSection.tsx`
+- **Persistência:** localStorage felixo:quick-question
+- **IPC:** nenhum
+- **Depende de:** `useQuickQuestionSettings`, `getAgent`, `getEffortLevels`, `shortcutFromEvent`
+- **Sobreposição:** Dentro do painel Configurações (z-20/30); sem camada própria
+- **Testes:** `src/features/canvas/services/quick-question.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | CLI (Claude, Codex ou Gemini), modelo e esforço do módulo nativo, o atalho dentro do app (padrão Mod+Shift+Space) e a dica do atalho do sistema com --pergunta (o caminho no Wayland) |
+| error | Atalho sem Ctrl/Cmd ou Alt: a regra em vermelho, e a captura continua |
+| pending | capturing: o botão do atalho mostra "Pressione as teclas… (Esc cancela)" e escuta o teclado da janela em fase de captura |
+| disabled | Esforço some quando a CLI escolhida não tem esforço (Gemini) |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label="CLI da pergunta rápida"` (select) | clique | Grava a CLI em felixo:quick-question e limpa modelo e esforço, que dependem dela | Sem localStorage a escolha só vale até recarregar | — |
+| `aria-label="Modelo da pergunta rápida"` (select) | clique | Grava o modelo (vazio = padrão da CLI) e limpa o esforço | Sem localStorage a escolha só vale até recarregar | — |
+| `aria-label="Esforço da pergunta rápida"` (select) | clique | Grava o esforço (vazio = padrão da CLI); vai como reasoningEffort no cli:send (desabilitado: some sem níveis de esforço para a CLI e o modelo) | Esforço fora da lista conhecida não é enviado | — |
+| `aria-pressed={capturing}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho em felixo:quick-question e avisa quem escuta (felixo:quick-question-settings-changed); o CanvasView passa a abrir a caixa com ele | Combinação sem Ctrl/Cmd ou Alt mostra a regra em vermelho e continua capturando | — |
+| `Restaurar padrão` (button) | clique | Volta o atalho para DEFAULT_QUICK_QUESTION_SHORTCUT (Mod+Shift+Space) (desabilitado: só aparece com atalho diferente do padrão) | sem falha própria | — |
 
 ### Ditado por voz (Configurações)
 

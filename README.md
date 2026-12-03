@@ -131,6 +131,7 @@ Base funcional entregue:
 - Frontend organizado por feature em `app/src/features/`, com o que é comum às telas em `features/shared/`
 - Processo Electron modularizado em `core/`, `services/` e `windows/`
 - Bloco **Agente na nuvem** (opção do menu **Agente**, em **Criar**): cria uma sessão do Claude Code na nuvem (`claude --cloud`) por um cartão no canvas, com confirmação antes de gastar crédito, follow-up e **Trazer para cá** (`--teleport`). A sessão só nasce de um clique confirmado: abrir, restaurar ou importar o canvas nunca criam (ver o [Guia do Usuário](docs/guias/GUIA-USUARIO.md#agente-na-nuvem))
+- **Pergunta rápida** (botão **Perguntar** na barra de cima, `Ctrl+Shift+Espaço` com o app em foco, ou `--pergunta` num atalho do sistema): responde sem abrir terminal, por streaming, com a CLI, o modelo e a conta que você define nas Configurações. A CLI fica aberta entre as perguntas da mesma conversa (Claude: ~8 s na primeira, ~1,4 s nas seguintes), em acesso total numa pasta de rascunho do app. A conversa pode ser copiada, virar nota ou continuar como agente (ver o [Guia do Usuário](docs/guias/GUIA-USUARIO.md#pergunta-rápida))
 - Testes unitários para adapters, orquestrador, catálogo MCP e leitura JSONL
 
 ### Sincronização segura do Felixo System Design
