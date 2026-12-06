@@ -1382,6 +1382,8 @@ export const nodeSurfaces: InventoryElement[] = [
     controls: [
       { locator: 'onClick={onOpenWindow}', kind: 'button', effect: 'Abrir em janela: terminal, nota, arquivo ou Página Web (esta pergunta antes); já aberta, traz a janela para a frente', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
       { locator: 'Abrir em janela', kind: 'role', effect: 'O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem")', failure: 'Sem falha própria além da do botão' },
+      { locator: 'onClick={onMoveToScreen}', kind: 'button', effect: 'Mover para a próxima tela: o bloco vai para o centro da vista da janela seguinte (principal → tela 2 → …); a posição é gravada como a de qualquer arrasto.', failure: 'Sem outra tela aberta o item nem aparece; bloco dentro de grupo não anda sozinho (aviso na barra de status).', disabledWhen: 'só aparece com outra tela do canvas aberta' },
+      { locator: 'Mover para a próxima tela', kind: 'role', effect: 'O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem")', failure: 'Sem falha própria além da do botão', disabledWhen: 'só aparece com outra tela do canvas aberta' },
       {
         locator: 'onClick={() => onSelect(color)}',
         test: smoke('checarCorDaMoldura'),

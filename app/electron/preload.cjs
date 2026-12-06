@@ -472,6 +472,8 @@ contextBridge.exposeInMainWorld('felixo', {
     capabilities: () => ipcRenderer.invoke('aux-window:capabilities'),
     setOnTop: (id, onTop) => ipcRenderer.invoke('aux-window:set-on-top', id, onTop),
     focus: (id) => ipcRenderer.invoke('aux-window:focus', id),
+    place: (id, displayId) => ipcRenderer.invoke('aux-window:place', id, displayId),
+    listScreens: () => ipcRenderer.invoke('screens:list'),
     showMain: () => ipcRenderer.invoke('aux-window:show-main'),
   },
   // Ferramentas que um preset exige: a interface manda ids; comando e instalação moram no processo principal.

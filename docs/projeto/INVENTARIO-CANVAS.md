@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 133 (10 blocos, 17 ferramentas, 106 outras superfícies)
-- **Controles:** 541, dos quais 101 com teste específico
+- **Elementos:** 135 (10 blocos, 17 ferramentas, 108 outras superfícies)
+- **Controles:** 550, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -229,6 +229,51 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | `<Terminal size` (button) | clique | Continuar como agente: abre o formulário do Agente (launch false) com o módulo sem o modo pergunta rápida, a CLI e o modelo que responderam e a conversa no contexto; a pasta fica para a pessoa escolher. (desabilitado: sem turnos ou respondendo) | Sem falha própria; o formulário mostra os próprios erros. | — |
 | `title="Começar uma conversa nova"` (button) | clique | Nova: cli:reset-thread encerra o processo desta conversa e limpa a tela. (desabilitado: respondendo) | Sem falha própria. | — |
 | `chat.reopen(item)` (button) | clique | Reabre uma Recente: os turnos voltam à tela e a próxima pergunta abre processo novo levando o que já foi dito. (desabilitado: só aparece sem conversa na tela) | Sem falha própria. | — |
+
+### Canvas em várias telas (botão Telas)
+
+- **ID:** `chrome-canvas-screens` · **Dono:** `src/features/canvas/components/CanvasScreensButton.tsx`
+- **Persistência:** localStorage felixo.canvas.superficies-destacadas (telas abertas); localStorage felixo.canvas.telas (vista e monitor de cada tela); processo principal: window.aux.<id>.state (posição e tamanho da janela)
+- **IPC:** `screens:list`, `aux-window:place`
+- **Depende de:** `canvas-screens (planScreenTargets, rememberedScreenFor)`, `superficies (destacarSuperficie, devolverSuperficie)`, `CanvasScreens`
+- **Sobreposição:** O botão fica na barra superior (z-18, overflow hidden), ao lado de Perguntar; o painel vai por portal para o body (fixed, z-50, ancorado embaixo do botão, alinhado à direita, max-h 70vh).
+- **Testes:** `src/features/canvas/services/canvas-screens.test.ts`, `electron/windows/screens.test.cjs`, `electron/windows/aux-windows.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Botão "Telas" na barra superior (com "· N" quando há telas extras). Abre um painel com um monitor por linha: nome, tamanho, orientação e escala, e "Abrir aqui" ou "Fechar tela". |
+| loading | "Lendo os monitores…" enquanto o processo principal lista os monitores (screens:list). |
+| empty | Sem monitores na lista o painel só mostra o aviso. |
+| error | "Não consegui listar os monitores." sem resposta do processo principal; "Limite de telas atingido" com 6 janelas. |
+| denied | No Wayland o app não escolhe o monitor: o painel mostra o motivo e a pessoa arrasta a janela uma vez. O modo contínuo aparece como ainda não disponível. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `data-canvas-screens-trigger` (button) | clique | Abre ou fecha o painel; a cada abertura relê os monitores. Esc e clique fora fecham. | Sem falha própria. | — |
+| `onClick={() => abrirEm(target.display)}` (button) | clique | Abre uma janela com o mesmo canvas, maximizada na área útil daquele monitor (aux-window:place). O monitor que já teve uma tela reabre com a vista (x, y, zoom) que ela tinha. | Wayland: a janela abre onde o sistema quiser. Janela recusada: o conteúdo não destaca e a barra de status avisa. | — |
+| `Fechar tela` (button) | clique | Fecha a janela daquela tela; os blocos continuam no canvas, nas mesmas coordenadas, e a vista fica lembrada. (desabilitado: só aparece no monitor que já tem tela aberta) | Sem falha própria. | — |
+
+### Tela extra do canvas (janela por monitor)
+
+- **ID:** `chrome-canvas-screen-window` · **Dono:** `src/features/canvas/components/CanvasScreens.tsx`
+- **Persistência:** localStorage felixo.canvas.telas (x, y e zoom de cada tela); canvas salvo (posição dos blocos movidos)
+- **IPC:** `canvas:save`
+- **Depende de:** `CanvasView (blocos, ligações e tratadores)`, `SuperficieDestacavel`, `canvas-screens (registerViewCenter, saveScreenView)`
+- **Sobreposição:** A barra mora no canto superior esquerdo da janela da tela, abaixo da barra de janela destacada; a Página Web aparece como moldura "aberta na janela principal", porque a parte viva só existe numa janela.
+- **Testes:** `src/features/canvas/services/canvas-screens.test.ts`, `src/features/canvas/services/canvas-screens-shortcut.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Janela própria com um segundo React Flow sobre os mesmos blocos e a própria vista; barra "Vista desta tela" no canto superior esquerdo e a barra de janela destacada (por cima, voltar). |
+| empty | Sem a janela aberta nada é montado: o canvas só nasce depois que o documento da janela existe. |
+| disabled | Com o canvas travado os blocos não arrastam nem conectam, como na principal. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label="Diminuir o zoom desta tela"` (button) | clique | Diminui o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
+| `aria-label="Aumentar o zoom desta tela"` (button) | clique | Aumenta o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
+| `title="Enquadrar todos os blocos nesta tela"` (button) | clique | Enquadra todos os blocos do canvas na vista desta tela. | Sem blocos não há o que enquadrar. | — |
+| `title="Levar a seleção para a próxima tela (Ctrl+Alt+M)"` (button) | clique | Leva os blocos selecionados (fora de grupo) para o centro da vista da janela seguinte; a posição é gravada como a de um arrasto. | Sem outra tela, ou sem seleção, a barra de status avisa. | — |
 
 ### Ditado por voz
 
@@ -3052,6 +3097,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `onClick={onOpenWindow}` (button) | clique | Abrir em janela: terminal, nota, arquivo ou Página Web (esta pergunta antes); já aberta, traz a janela para a frente | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
 | `Abrir em janela` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") | Sem falha própria além da do botão | — |
+| `onClick={onMoveToScreen}` (button) | clique | Mover para a próxima tela: o bloco vai para o centro da vista da janela seguinte (principal → tela 2 → …); a posição é gravada como a de qualquer arrasto. (desabilitado: só aparece com outra tela do canvas aberta) | Sem outra tela aberta o item nem aparece; bloco dentro de grupo não anda sozinho (aviso na barra de status). | — |
+| `Mover para a próxima tela` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") (desabilitado: só aparece com outra tela do canvas aberta) | Sem falha própria além da do botão | — |
 | `onClick={() => onSelect(color)}` (button) | clique | Uma por cor: updateNodeData(nodeId, { frameColor }) → canvas:save; o wrapper do bloco ganha felixo-frame felixo-frame-<cor> e a borda muda; o menu fecha. | Falha de canvas:save só no console (a cor some no próximo início). | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
 | `onClick={() => onSelect(undefined)}` (button) | clique | "Sem cor": grava frameColor indefinido, a classe de moldura sai e o menu fecha. (desabilitado: Sem cor ativa.) | Falha de canvas:save só no console. | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
 | `role="menuitem"` (role) | clique | O mesmo "Sem cor" exposto como item de menu (contado à parte pelo padrão role="menuitem"): mesmo efeito do botão. (desabilitado: Sem cor ativa.) | Sem falha própria além da do botão. | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |

@@ -1247,6 +1247,18 @@ Para uma dúvida que não precisa de terminal, clique em **Perguntar** na barra 
 - **Recentes**: as últimas 10 conversas aparecem quando a caixa está vazia; clique para reabrir. Ao continuar, a CLI recebe o que já foi dito.
 - **De qualquer app**: o atalho acima só vale com o Felixo em foco. Para chamar de fora, crie um atalho no próprio sistema que rode o app com o argumento `--pergunta`. Ele vem para a frente com a caixa aberta. No Linux com Wayland, esse é o único caminho.
 
+### Canvas em várias telas
+
+Com mais de um monitor, o botão **Telas** (barra de cima, ao lado de Perguntar) abre o **mesmo canvas** em outra tela: uma janela por monitor, cada uma com a própria vista (posição e zoom). Os blocos são os mesmos; só o que cada tela enquadra é dela.
+
+- **Abrir**: **Telas** lista os monitores (nome, tamanho, orientação e escala). **Abrir aqui** abre uma janela maximizada naquele monitor; **Fechar tela** a fecha. A janela principal é a tela 1; podem existir até 5 telas extras.
+- **Cada tela navega sozinha**: arraste, dê zoom e use **Enquadrar** na barra no canto da tela. A vista (x, y e zoom) e o monitor ficam lembrados: ao reabrir o app, as telas voltam como estavam.
+- **Levar um bloco para outra tela**: clique direito no bloco → **Mover para a próxima tela**, ou selecione e aperte `Ctrl+Alt+M` (`Cmd+Alt+M` no macOS), ou **Mover seleção** na barra da tela. O bloco vai para o centro da vista da janela seguinte (principal → tela 2 → … → principal). Um terminal que muda de tela continua sendo o mesmo processo, com o mesmo histórico.
+- **Monitor desligado**: a tela dele fecha; nenhum bloco se perde, todos seguem no canvas, nas mesmas coordenadas e visíveis na janela principal. Ao ligar o monitor de novo, **Abrir aqui** devolve a tela com a vista que ela tinha.
+- **Página Web**: a parte viva só existe numa janela por vez. Nas telas extras ela aparece como uma moldura "aberta na janela principal".
+- **Wayland (Linux)**: o app não escolhe o monitor da janela. Abra a tela e arraste a janela para o monitor desejado uma vez; o app lembra. O modo contínuo (o canvas atravessando a borda entre monitores) ainda não existe em nenhum sistema.
+- A seleção de blocos é compartilhada entre as telas, e as perguntas e pedidos de escrita dos agentes continuam na janela principal.
+
 ### Ditado por voz
 
 Aperte `Ctrl+Shift+M` (`Cmd+Shift+M` no macOS), fale e aperte de novo. O texto entra na linha de entrada do terminal aberto e **não é enviado sozinho**: você revisa e aperta Enter. Sem terminal aberto, o texto vai para a área de transferência e um aviso diz isso. Enquanto grava, o botão do microfone na barra de cima mostra um ponto vermelho e o tempo. O **X** ao lado descarta a gravação. Se algo falhar, a mensagem aparece logo abaixo do botão.

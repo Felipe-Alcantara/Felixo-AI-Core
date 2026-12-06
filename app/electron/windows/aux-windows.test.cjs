@@ -10,8 +10,8 @@ const {
   parseAuxFrameName,
 } = require('./aux-windows.cjs')
 
-const MONITOR_A = { workArea: { x: 0, y: 0, width: 1920, height: 1080 } }
-const MONITOR_B = { workArea: { x: 1920, y: 0, width: 1080, height: 1920 } }
+const MONITOR_A = { id: 1, workArea: { x: 0, y: 0, width: 1920, height: 1080 } }
+const MONITOR_B = { id: 2, workArea: { x: 1920, y: 0, width: 1080, height: 1920 } }
 
 function janelaFalsa(bounds = { x: 100, y: 100, width: 800, height: 600 }) {
   const janela = new EventEmitter()
@@ -35,7 +35,12 @@ function janelaFalsa(bounds = { x: 100, y: 100, width: 800, height: 600 }) {
 
 function montar({ displays = [MONITOR_A, MONITOR_B], salvo = {}, platformName = 'win32' } = {}) {
   const tela = new EventEmitter()
-  Object.assign(tela, { getAllDisplays: () => displays, getPrimaryDisplay: () => displays[0] })
+  Object.assign(tela, {
+    getAllDisplays: () => displays,
+    getPrimaryDisplay: () => displays[0],
+    // O monitor onde o centro da janela cai, como o Electron faz.
+    getDisplayMatching: (b) => displays.find((d) => b.x >= d.workArea.x && b.x < d.workArea.x + d.workArea.width) ?? displays[0],
+  })
   const guardadas = []
   const repo = { dados: { ...salvo }, get(k) { return this.dados[k] }, set(k, v) { this.dados[k] = v } }
   const gerenciador = createAuxWindowManager({ settingsRepository: repo, screenApi: tela, applyGuards: (j) => guardadas.push(j), platformName })
@@ -310,4 +315,52 @@ test('focar uma destacada restaura e traz para a frente; mostrar a principal tam
   assert.equal(canais.get('aux-window:focus')(null, 'x'), false)
   assert.equal(canais.get('aux-window:show-main')(), true)
   assert.deepEqual(feito, ['filha:show', 'filha:focus', 'principal:restore', 'principal:show', 'principal:focus'])
+})
+
+test('a tela do canvas fecha quando o monitor dela é desligado; as outras auxiliares ficam', () => {
+  const ctx = montar()
+  ctx.gerenciador.attachTo(ctx.principal)
+  const abrirEm = (id, x) => {
+    ctx.gerenciador.windowOpenHandler({ url: 'about:blank', frameName: `felixo-aux-${id}` })
+    const filha = janelaFalsa({ x, y: 0, width: 800, height: 600 })
+    ctx.principal.webContents.emit('did-create-window', filha, { frameName: `felixo-aux-${id}` })
+    return filha
+  }
+  const tela = abrirEm('s-screen-2-abc', 2000)
+  const ferramenta = abrirEm('s-tool-search-abc', 2000)
+  ctx.setDisplays([MONITOR_A])
+  ctx.tela.emit('display-removed', {}, MONITOR_B)
+  assert.equal(tela.closed, true)
+  assert.equal(ferramenta.closed, false)
+  assert.deepEqual(ctx.gerenciador.list(), ['s-tool-search-abc'])
+})
+
+test('a tela do canvas segue o monitor para onde a pessoa a arrastou', () => {
+  const ctx = montar()
+  ctx.gerenciador.attachTo(ctx.principal)
+  ctx.gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-s-screen-2-abc' })
+  const filha = janelaFalsa({ x: 2000, y: 0, width: 800, height: 600 })
+  ctx.principal.webContents.emit('did-create-window', filha, { frameName: 'felixo-aux-s-screen-2-abc' })
+  filha.setBounds({ x: 100, y: 0, width: 800, height: 600 })
+  filha.emit('moved')
+  ctx.tela.emit('display-removed', {}, MONITOR_B)
+  assert.equal(filha.closed, false)
+})
+
+test('screens:list e aux-window:place respondem pelo registro', async () => {
+  const ctx = montar()
+  const handlers = new Map()
+  ctx.gerenciador.registerIpc({ handle: (canal, fn) => handlers.set(canal, fn) }, { platformName: 'win32', env: {} })
+  const lista = handlers.get('screens:list')()
+  assert.deepEqual(lista.displays.map((d) => d.id), [1, 2])
+  assert.equal(lista.placement, true)
+  ctx.gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-s-screen-2-abc' })
+  const filha = janelaFalsa()
+  ctx.gerenciador.onDidCreateWindow(filha, { frameName: 'felixo-aux-s-screen-2-abc' })
+  assert.equal(handlers.get('aux-window:place')({}, 's-screen-2-abc', 2), true)
+  assert.deepEqual(filha.getBounds(), MONITOR_B.workArea)
+  // Só tela do canvas e monitor que existe.
+  assert.equal(handlers.get('aux-window:place')({}, 's-screen-2-abc', 99), false)
+  ctx.gerenciador.onDidCreateWindow(janelaFalsa(), { frameName: 'felixo-aux-s-tool-x-1' })
+  assert.equal(handlers.get('aux-window:place')({}, 's-tool-x-1', 2), false)
 })

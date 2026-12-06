@@ -28,6 +28,10 @@ import { AgentQuestionDialog } from './AgentQuestionDialog'
 import { ApprovalPanel } from './ApprovalPanel'
 import { DictationButton } from './DictationButton'
 import { QuickQuestionButton } from './QuickQuestionButton'
+import { CanvasScreensButton } from './CanvasScreensButton'
+import { CanvasScreens } from './CanvasScreens'
+import { atalhoDeMoverParaTela } from '../services/canvas-screens-shortcut'
+import { MAIN_VIEW_ID, nextWindowWithView, positionsCenteredOn, registerViewCenter, viewCenter, windowsWithView } from '../services/canvas-screens'
 import { useQuickQuestionSettings } from '../hooks/useQuickQuestionSettings'
 import { useAgentPresets } from '../hooks/useAgentPresets'
 import { useDictation } from '../hooks/useDictation'
@@ -1796,6 +1800,56 @@ function CanvasInner({
 
   const [colorMenu, setColorMenu] = useState<{ nodeId: string; x: number; y: number } | null>(null)
   const closeColorMenu = useCallback(() => setColorMenu(null), [setColorMenu])
+
+  // Canvas em várias telas: os blocos vão para o centro da vista da janela seguinte
+  // (principal → tela 2 → … → principal). O estado é um só; muda a posição, e o
+  // terminal segue sendo o mesmo processo.
+  const moveNodesToNextScreen = useCallback(
+    (from: string, ids: ReadonlySet<string>) => {
+      const next = nextWindowWithView(from)
+      const target = next ? viewCenter(next) : null
+      if (!target) {
+        reportActionFailure('mover-tela', 'Abra outra tela (botão Telas, na barra de cima) para levar blocos até ela.')
+        return
+      }
+      const positions = positionsCenteredOn(nodesRef.current, ids, target)
+      if (positions.size === 0) {
+        reportActionFailure('mover-tela', 'Selecione um bloco (fora de grupo) para levar para a outra tela.')
+        return
+      }
+      setNodes((current) => {
+        const moved = current.map((node) => (positions.has(node.id) ? { ...node, position: positions.get(node.id) ?? node.position } : node))
+        moved.filter((node) => positions.has(node.id)).forEach(persistNode)
+        return moved
+      })
+    },
+    [persistNode, setNodes],
+  )
+  const moveSelectionToNextScreen = useCallback(
+    (from: string) => moveNodesToNextScreen(from, new Set(nodesRef.current.filter((node) => node.selected).map((node) => node.id))),
+    [moveNodesToNextScreen],
+  )
+
+  // A principal é a tela 1: o centro da vista dela é o que as outras telas usam para trazer blocos de volta.
+  useEffect(
+    () =>
+      registerViewCenter(MAIN_VIEW_ID, () => {
+        const rect = flowContainerRef.current?.getBoundingClientRect()
+        const flow = flowInstanceRef.current
+        return rect && flow ? flow.screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }) : null
+      }),
+    [],
+  )
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!atalhoDeMoverParaTela(event)) return
+      event.preventDefault()
+      moveSelectionToNextScreen(MAIN_VIEW_ID)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [moveSelectionToNextScreen])
+
   const colorMenuType = colorMenu ? (nodes.find((node) => node.id === colorMenu.nodeId)?.type ?? '') : ''
   const colorMenuCanOpenWindow = colorMenuType === 'terminal' || BLOCOS_COM_JANELA.has(colorMenuType)
   const openColorMenuBlockInWindow = useCallback(() => {
@@ -2738,6 +2792,7 @@ function CanvasInner({
         onOpenSearch={() => openTool('search')}
         trailing={
           <>
+            <CanvasScreensButton />
             <QuickQuestionButton
               open={quickQuestionOpen}
               onOpenChange={setQuickQuestionOpen}
@@ -3025,6 +3080,25 @@ function CanvasInner({
             </SuperficieDestacavel>
           )}
         </ReactFlow>
+        <CanvasScreens
+          performanceMode={performanceMode}
+          onMoveSelection={moveSelectionToNextScreen}
+          flowProps={{
+            nodes: orderedNodes,
+            edges: edgesWithHandles,
+            nodeTypes,
+            onNodesChange,
+            onEdgesChange,
+            onNodeDragStop,
+            onConnect,
+            onBeforeDelete: handleBeforeDelete,
+            nodesDraggable: !canvasLocked,
+            nodesConnectable: !canvasLocked,
+            elementsSelectable: !canvasLocked,
+            selectionOnDrag: canvasMode === 'select' && !canvasLocked,
+            panOnDrag: canvasMode === 'select' ? [1, 2] : true,
+          }}
+        />
         </ProjectRootsContext.Provider>
         </AccountChainActionsContext.Provider>
         <AgentQuestionDialog />
@@ -3040,6 +3114,15 @@ function CanvasInner({
             }}
             onClose={closeColorMenu}
             onOpenWindow={colorMenuCanOpenWindow ? openColorMenuBlockInWindow : undefined}
+            onMoveToScreen={
+              windowsWithView().length > 1
+                ? () => {
+                    const nodeId = colorMenu.nodeId
+                    closeColorMenu()
+                    moveNodesToNextScreen(MAIN_VIEW_ID, new Set([nodeId]))
+                  }
+                : undefined
+            }
           />
         )}
         <CanvasStatusBar

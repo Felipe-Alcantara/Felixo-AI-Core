@@ -1188,6 +1188,25 @@ declare global {
         capabilities: () => Promise<{ onTop: boolean; motivo: string }>
         setOnTop: (id: string, onTop: boolean) => Promise<boolean>
         focus: (id: string) => Promise<boolean>
+        /** Põe a tela do canvas maximizada na área útil do monitor; false no Wayland ou sem monitor. */
+        place: (id: string, displayId: number) => Promise<boolean>
+        /** Monitores (nome, orientação, escala) e se o app consegue escolher o monitor da janela. */
+        listScreens: () => Promise<{
+          displays: Array<{
+            id: number
+            label: string
+            bounds: { x: number; y: number; width: number; height: number }
+            workArea: { x: number; y: number; width: number; height: number }
+            scaleFactor: number
+            rotation: number
+            internal: boolean
+            primary: boolean
+            orientation: 'vertical' | 'horizontal' | 'quadrado'
+          }>
+          principalDisplayId: number | null
+          placement: boolean
+          motivo: string
+        }>
         showMain: () => Promise<boolean>
       }
       /** Sessões do GitHub por conta; o token nunca chega ao renderer. */

@@ -2,6 +2,7 @@
 
 const { readWindowBackground } = require('../core/window-background.cjs')
 const { applyWindowState, registerWindowStatePersistence, resolveWindowState } = require('./window-state.cjs')
+const { describeDisplays, isScreenAuxId, placeOnDisplay, placementSupport } = require('./screens.cjs')
 
 /**
  * Janelas auxiliares, no modelo do VS Code: a principal chama
@@ -155,6 +156,7 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     // A destacada não leva o menu do app: a barra dela mora no conteúdo.
     child.removeMenu?.()
     applyWindowState(child, stateFor(id))
+    if (isScreenAuxId(id)) acompanharMonitorDaTela(child)
     if (isPipId(id)) {
       child.setAlwaysOnTop?.(true, nivelPorCima)
       child.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true })
@@ -166,6 +168,30 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
       if (windows.get(id) === child) windows.delete(id)
       if (windows.size === 0) ajustarEstrangulamento()
     })
+  }
+
+  /**
+   * Em que monitor cada tela do canvas está. Ao desligar o monitor o sistema já
+   * trouxe a janela para outro, então o lugar atual não diz mais nada: é o monitor
+   * lembrado que decide quem fecha.
+   */
+  const monitorDaTela = new Map()
+  function atualizarMonitorDaTela(child) {
+    const id = screenApi?.getDisplayMatching?.(child.getBounds())?.id
+    if (id !== undefined) monitorDaTela.set(child, id)
+  }
+  function acompanharMonitorDaTela(child) {
+    atualizarMonitorDaTela(child)
+    const aoMover = () => atualizarMonitorDaTela(child)
+    child.on?.('moved', aoMover)
+    child.once?.('closed', () => monitorDaTela.delete(child))
+  }
+
+  /** Monitor desligado: a tela dele fecha e os blocos seguem no canvas, visíveis na principal. */
+  function fecharTelasDoMonitor(_event, monitorRemovido) {
+    for (const [child, monitorId] of [...monitorDaTela]) {
+      if (monitorId === monitorRemovido?.id && !child.isDestroyed?.()) child.close()
+    }
   }
 
   /** Nenhuma auxiliar pode ser tratada como "a janela principal" (getMainWindow). */
@@ -197,6 +223,7 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
   function attachTo(mainWindow) {
     principal = mainWindow
     mainWindow.webContents.on('did-create-window', onDidCreateWindow)
+    screenApi?.on?.('display-removed', fecharTelasDoMonitor)
     screenApi?.on?.('display-removed', reconcileDisplays)
     screenApi?.on?.('display-metrics-changed', reconcileDisplays)
     // Minimizar ou mandar a principal para a bandeja não mexe nas auxiliares: elas
@@ -208,6 +235,7 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     })
     mainWindow.webContents.on('render-process-gone', closeAll)
     mainWindow.once('closed', () => {
+      screenApi?.removeListener?.('display-removed', fecharTelasDoMonitor)
       screenApi?.removeListener?.('display-removed', reconcileDisplays)
       screenApi?.removeListener?.('display-metrics-changed', reconcileDisplays)
       closeAll()
@@ -240,6 +268,23 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
       if (!child) return false
       trazerParaFrente(child)
       return true
+    })
+    ipcMain.handle('screens:list', () => {
+      const primario = screenApi?.getPrimaryDisplay?.()
+      const doApp = principal && !principal.isDestroyed?.() ? screenApi?.getDisplayMatching?.(principal.getBounds())?.id : undefined
+      return {
+        displays: describeDisplays(displays(), primario?.id),
+        principalDisplayId: doApp ?? primario?.id ?? null,
+        ...placementSupport(platformName, env),
+      }
+    })
+    ipcMain.handle('aux-window:place', (_event, id, displayId) => {
+      const child = viva(id)
+      const alvo = displays().find((item) => item.id === displayId)
+      if (!child || !alvo || !isScreenAuxId(id)) return false
+      const posicionada = placeOnDisplay(child, alvo, { platformName, env })
+      if (posicionada) monitorDaTela.set(child, alvo.id)
+      return posicionada
     })
     ipcMain.handle('aux-window:show-main', () => {
       if (!principal || principal.isDestroyed?.()) return false

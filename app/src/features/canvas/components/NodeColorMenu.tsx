@@ -21,6 +21,8 @@ type NodeColorMenuProps = {
   onClose: () => void
   /** Presente só nos blocos que têm janela própria. */
   onOpenWindow?: () => void
+  /** Presente só com outra tela do canvas aberta: manda o bloco para o centro da vista dela. */
+  onMoveToScreen?: () => void
 }
 
 /**
@@ -28,7 +30,7 @@ type NodeColorMenuProps = {
  * todos os tipos de nó — terminal, nota, arquivo, página, Notion, desenho e
  * grupo — em vez de um seletor em cada componente.
  */
-export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow }: NodeColorMenuProps) {
+export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, onMoveToScreen }: NodeColorMenuProps) {
   const active = readFrameColor(current)
 
   const menuRef = useRef<HTMLDivElement>(null)
@@ -120,6 +122,16 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow }
           className="mt-1 w-full rounded-sm border-t border-white/10 px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
           Abrir em janela
+        </button>
+      )}
+      {onMoveToScreen && (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={onMoveToScreen}
+          className="mt-1 w-full rounded-sm border-t border-white/10 px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
+        >
+          Mover para a próxima tela
         </button>
       )}
     </div>
