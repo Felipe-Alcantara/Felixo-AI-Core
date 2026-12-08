@@ -242,6 +242,8 @@ import { useCanvasNotifications } from '../hooks/useCanvasNotifications'
 import { useCanvasPrompts } from '../hooks/useCanvasPrompts'
 import { useImageNodeActions } from '../hooks/useImageNodeActions'
 import { useMatrixArrange } from '../hooks/useMatrixArrange'
+import { useSidebarShortcuts } from '../hooks/useSidebarShortcuts'
+import { SIDEBAR_ARRANGE_MODES, sidebarActionFromEvent } from '../services/sidebar-shortcuts'
 import { useRouteHighlight } from '../hooks/useRouteHighlight'
 import { useSafeViewport, type FlowPositionMapper } from '../hooks/useSafeViewport'
 import { useWebpageOpeners } from '../hooks/useWebpageOpeners'
@@ -2644,6 +2646,27 @@ function CanvasInner({
     persistNode,
     setNodes,
   })
+
+  // Atalhos que a pessoa definiu na seção Atalhos da barra lateral. Fora de
+  // campos e do terminal: lá Ctrl+letra é do shell ou da digitação.
+  const { shortcuts: sidebarShortcuts } = useSidebarShortcuts()
+  useEffect(() => {
+    if (Object.keys(sidebarShortcuts).length === 0) return undefined
+    const platform = window.felixo?.platform ?? 'linux'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || isBusyRef.current) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"], .xterm')) return
+      const action = sidebarActionFromEvent(event, sidebarShortcuts, platform)
+      if (!action) return
+      event.preventDefault()
+      if (action === 'toggle-mode') setCanvasMode((mode) => (mode === 'select' ? 'pan' : 'select'))
+      else if (action === 'fit-view') fitCanvasViewSafely(240)
+      else organizeCanvasBlocks(SIDEBAR_ARRANGE_MODES[action])
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [fitCanvasViewSafely, organizeCanvasBlocks, sidebarShortcuts])
 
   // "Run this file" from the Projects panel: the terminal's process IS the
   // file running (command = interpreter, args = [file]) — unlike agent

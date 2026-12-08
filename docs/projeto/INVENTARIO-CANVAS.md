@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 135 (10 blocos, 17 ferramentas, 108 outras superfícies)
-- **Controles:** 550, dos quais 101 com teste específico
+- **Elementos:** 136 (10 blocos, 17 ferramentas, 109 outras superfícies)
+- **Controles:** 552, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -229,6 +229,26 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | `<Terminal size` (button) | clique | Continuar como agente: abre o formulário do Agente (launch false) com o módulo sem o modo pergunta rápida, a CLI e o modelo que responderam e a conversa no contexto; a pasta fica para a pessoa escolher. (desabilitado: sem turnos ou respondendo) | Sem falha própria; o formulário mostra os próprios erros. | — |
 | `title="Começar uma conversa nova"` (button) | clique | Nova: cli:reset-thread encerra o processo desta conversa e limpa a tela. (desabilitado: respondendo) | Sem falha própria. | — |
 | `chat.reopen(item)` (button) | clique | Reabre uma Recente: os turnos voltam à tela e a próxima pergunta abre processo novo levando o que já foi dito. (desabilitado: só aparece sem conversa na tela) | Sem falha própria. | — |
+
+### Seção Atalhos da barra lateral
+
+- **ID:** `chrome-sidebar-shortcuts` · **Dono:** `src/features/canvas/components/SidebarShortcutsSection.tsx`
+- **Persistência:** localStorage felixo:sidebar-shortcuts (ação → atalho); localStorage felixo.canvas.sidebar.atalhos-open (grupo aberto)
+- **IPC:** nenhum
+- **Depende de:** `sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)`, `dictation (shortcutFromEvent, formatShortcut)`, `useMatrixArrange`
+- **Sobreposição:** Dentro da barra lateral, no fluxo da coluna; sem camada própria.
+- **Testes:** `src/features/canvas/services/sidebar-shortcuts.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Grupo "Atalhos" recolhível (fechado de fábrica) abaixo de Organizar: uma linha por ação (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) com o atalho atual ou "Definir atalho". |
+| empty | Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada. |
+| error | Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação da seção). |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-pressed={capturing === id}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho da ação; no canvas, a combinação executa a ação fora de campos de texto e do terminal. | Sem Ctrl/Cmd ou Alt: recusado com aviso. Conflito: gravado com aviso. | — |
+| `Remover` (button) | clique | Tira o atalho da ação. (desabilitado: só aparece com atalho definido) | Sem falha própria. | — |
 
 ### Canvas em várias telas (botão Telas)
 

@@ -41,6 +41,7 @@ import { CanvasToolsMenu, type CanvasTool } from './tools/CanvasToolsMenu'
 import { GenerateImageButton } from './GenerateImageButton'
 import { FelixoLockup } from '../../shared/brand/FelixoMark'
 import { SidebarSection } from '../../shared/components/SidebarSection'
+import { SidebarShortcutsSection } from './SidebarShortcutsSection'
 import { TerminalMenu } from './TerminalMenu'
 import { AppVersionBadge, CheckUpdateButton, UpdateIndicator } from '../../updates/UpdateNotice'
 import { CliSetupIndicator } from '../../setup/CliSetupNotice'
@@ -414,6 +415,10 @@ export function CanvasToolbar({
                 Enquadrar
               </button>
             </div>
+          </SidebarSection>
+
+          <SidebarSection title="Atalhos" defaultOpen={false} storageKey="felixo.canvas.sidebar.atalhos-open">
+            <SidebarShortcutsSection />
           </SidebarSection>
 
           <SidebarSection title="Ferramentas" defaultOpen={false} anchorId="secao-ferramentas">
