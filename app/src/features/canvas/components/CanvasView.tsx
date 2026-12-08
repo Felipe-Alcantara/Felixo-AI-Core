@@ -1460,6 +1460,17 @@ function CanvasInner({
     [centerNodeInSafeArea, nodes, setNodes],
   )
 
+  // Elementos → só seleciona: clicar na lista não pode mover nem dar zoom no
+  // canvas, senão a vista que a pessoa organizou se perde a cada clique.
+  const selectNode = useCallback(
+    (nodeId: string) => {
+      setNodes((current) =>
+        current.map((item) => ({ ...item, selected: item.id === nodeId })),
+      )
+    },
+    [setNodes],
+  )
+
   // Dock reorder: the node array's order IS the dock's list order and the
   // source of each terminal's "#N" badge, so moving a row moves the node. The
   // resulting position is stamped into every node's `data.orderIndex` and
@@ -3014,7 +3025,7 @@ function CanvasInner({
         <TerminalsPanel
           nodes={nodes}
           activeTerminalId={expandedTerminalId}
-          onFocusNode={focusNode}
+          onSelectNode={selectNode}
           onExpandNode={openTerminal}
           onReorder={reorderNodes}
         />

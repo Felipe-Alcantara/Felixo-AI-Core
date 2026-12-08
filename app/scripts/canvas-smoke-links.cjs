@@ -288,19 +288,45 @@ function criarSessaoDeLinks(deps) {
   }
 
   /**
-   * Centraliza o bloco pela lista "Elementos", que usa a área segura do
-   * canvas: "Enquadrar" deixa blocos embaixo da barra lateral numa janela de
-   * 1280×800. Num terminal, o item também abre a gaveta.
+   * Centraliza o bloco pela Busca, que usa a área segura do canvas
+   * ("Enquadrar" deixa blocos embaixo da barra lateral numa janela de
+   * 1280×800), e depois clica no item da lista "Elementos": ele seleciona o
+   * bloco e, num terminal, abre a gaveta.
    */
   async function focar(titulo) {
+    // A lista Elementos só seleciona (não move a vista): quem centraliza é a
+    // Busca, que leva até o bloco pela área segura do canvas.
+    const busca = page.locator('[data-felixo-canvas-panel="search"]')
+    // O botão do trilho alterna: só clica se a Busca ainda não estiver aberta.
+    if (!(await busca.isVisible())) await page.locator('[data-canvas-tool-trigger="search"]').first().click()
+    const campo = busca.getByPlaceholder('Buscar blocos por título, arquivo, nota ou comando…')
+    await campo.fill(titulo)
+    await busca.locator('li button', { hasText: titulo }).first().click()
+    // A câmera anda em 240 ms.
+    await pausa(450)
+    await busca.locator('button[aria-label^="Fechar painel"]').click()
+    await busca.waitFor({ state: 'detached', timeout }).catch(() => {})
     const item = page.locator(`button[title="${titulo}"]`).first()
     if (!(await item.isVisible())) {
       const abrir = page.getByRole('button', { name: 'Abrir elementos' })
       if (await abrir.isVisible()) await abrir.click()
     }
+    const vista = () => page.evaluate(() => document.querySelector('.react-flow__viewport')?.style.transform ?? '')
+    // A câmera da Busca pode ainda estar no fim da animação sob carga.
+    let antes = await vista()
+    for (let anterior = ''; antes !== anterior; antes = await vista()) {
+      anterior = antes
+      await pausa(120)
+    }
     await item.click()
-    // A câmera anda em 240 ms.
     await pausa(450)
+    // Clicar no Elementos não pode mover nem dar zoom na vista que a pessoa
+    // organizou. No terminal a gaveta abre e muda a largura do quadro, por isso
+    // a conferência fica nos outros blocos.
+    if (titulo !== TERMINAL_TITLE) {
+      const depois = await vista()
+      exigir(depois === antes, 'Elementos não move o canvas', `o clique em "${titulo}" mudou a vista`, { antes, depois })
+    }
   }
 
   /**
@@ -1020,7 +1046,7 @@ function criarSessaoDeLinks(deps) {
     const box = await blocoWeb().locator('webview').boundingBox()
     // Cada link da página ocupa uma faixa da largura toda. O ponto é um da
     // faixa em que o próprio webview está por cima: numa janela pequena (a do
-    // Windows na CI tem 1008×655), a lista Elementos centraliza o bloco com
+    // Windows na CI tem 1008×655), a Busca centraliza o bloco com
     // zoom 1,2 mesmo que ele não caiba, e o centro fica embaixo da barra lateral.
     const faixa = async (fracao) => {
       const ponto = await page.evaluate(({ box, fracao }) => {

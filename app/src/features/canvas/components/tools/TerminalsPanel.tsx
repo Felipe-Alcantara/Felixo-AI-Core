@@ -76,8 +76,8 @@ type TerminalsPanelProps = {
    * on the terminal's card on the canvas, which bypasses this list entirely.
    * Keeps the highlighted row in sync with that case. */
   activeTerminalId: string | null
-  /** Centers/zooms the canvas on a block and selects it. */
-  onFocusNode: (nodeId: string) => void
+  /** Seleciona o bloco sem mover nem dar zoom no canvas: a lista não pode desfazer a vista que a pessoa organizou. */
+  onSelectNode: (nodeId: string) => void
   /** Opens the terminal's side drawer, ready to type. No-op for other block types. */
   onExpandNode: (nodeId: string, options?: { sideBySide?: boolean }) => void
   /** Moves `nodeId` so it lands immediately before/after `targetId` in the
@@ -145,7 +145,7 @@ const DOCK_FOLD_MS = 260
 export function TerminalsPanel({
   nodes,
   activeTerminalId,
-  onFocusNode,
+  onSelectNode,
   onExpandNode,
   onReorder,
 }: TerminalsPanelProps) {
@@ -346,7 +346,7 @@ export function TerminalsPanel({
 
   // Ctrl/Cmd+clique abre o agente ao lado dos que já estão na gaveta.
   const activateNode = (node: Node<CanvasNodeData>, sideBySide = false) => {
-    onFocusNode(node.id)
+    onSelectNode(node.id)
     if (node.type === 'terminal') {
       onExpandNode(node.id, { sideBySide })
     }

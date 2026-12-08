@@ -23,6 +23,9 @@ linhas são separadas por cabeçalhos visuais com o nome da última pasta do
 somem para não acrescentar ruído. A numeração continua sendo a lista plana do
 canvas; portanto, os cabeçalhos não ocupam posição nem mudam o `#N`. Arrastar
 um bloco pode reordená-lo dentro da própria pasta, mas nunca muda o seu `cwd`.
+Clicar numa linha do dock só seleciona o bloco (e abre a gaveta, se for
+terminal): a vista do canvas não se move, para não desfazer a organização. Quem
+leva a vista até um bloco é a busca.
 
 Na mesma linha, cada agente mostra a [janela da conta e o consumo da sessão](./GUIA-CONTAS-E-LIMITES.md#no-cabeçalho-de-cada-agente), ao vivo.
 

@@ -113,7 +113,7 @@ function criarSessaoDePrompts(deps) {
       (rows.textContent ?? '').replace(/ /g, ' ').includes(procurado))
   }
 
-  /** O item de um terminal na lista "Elementos" centraliza o bloco e abre a gaveta. */
+  /** O item de um terminal na lista "Elementos" seleciona o bloco e abre a gaveta (a vista do canvas não muda). */
   async function abrirTerminal(passo) {
     const item = page.locator(`button[title="${TERMINAL_TITLE}"]`).first()
     if (!(await item.isVisible())) {

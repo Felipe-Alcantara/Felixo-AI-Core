@@ -148,16 +148,20 @@ function criarSessaoDoNotion(deps) {
       .catch(() => falhar(passo, 'o painel de tarefas não carregou as abas (os handlers falsos não responderam?)'))
   }
 
-  /** Centraliza o bloco pela lista "Elementos", que usa a área segura do canvas. */
+  /** Centraliza o bloco pela Busca, que usa a área segura do canvas. */
   async function focar() {
-    const item = page.locator(`button[title="${NODE_TITLE}"]`).first()
-    if (!(await item.isVisible())) {
-      const abrir = page.getByRole('button', { name: 'Abrir elementos' })
-      if (await abrir.isVisible()) await abrir.click()
-    }
-    await item.click()
+    // A lista Elementos só seleciona (não move a vista): quem centraliza é a
+    // Busca, que leva até o bloco pela área segura do canvas.
+    const busca = page.locator('[data-felixo-canvas-panel="search"]')
+    // O botão do trilho alterna: só clica se a Busca ainda não estiver aberta.
+    if (!(await busca.isVisible())) await page.locator('[data-canvas-tool-trigger="search"]').first().click()
+    const campo = busca.getByPlaceholder('Buscar blocos por título, arquivo, nota ou comando…')
+    await campo.fill(NODE_TITLE)
+    await busca.locator('li button', { hasText: NODE_TITLE }).first().click()
     // A câmera anda em 240 ms.
     await pausa(450)
+    await busca.locator('button[aria-label^="Fechar painel"]').click()
+    await busca.waitFor({ state: 'detached', timeout }).catch(() => {})
   }
 
   async function umaPorRepositorio() {
