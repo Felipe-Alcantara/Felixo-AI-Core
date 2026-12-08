@@ -1,5 +1,5 @@
 // Painel "Atalhos", aberto pelo ícone de teclado do trilho fixo da esquerda: a
-// pessoa define um atalho para cada ação de Organizar e vê na hora se ele briga
+// pessoa define um atalho para cada ação de Organizar e para abrir Prompts, e vê na hora se ele briga
 // com o sistema ou com outro atalho do app.
 import { useEffect, useState } from 'react'
 import { Keyboard } from 'lucide-react'
@@ -43,7 +43,7 @@ export function ShortcutsPanel({ onClose, toolsMenuOpen }: Props) {
     <CanvasPanel title="Atalhos" panelId="shortcuts" icon={<Keyboard size={15} />} onClose={onClose} toolsMenuOpen={toolsMenuOpen} size="sm">
       <div className="flex flex-col gap-3" data-shortcuts-panel>
         <p className="text-xs leading-relaxed text-zinc-400">
-          Ações de Organizar: clique e pressione a combinação (com Ctrl/⌘ ou Alt). Os atalhos valem fora do terminal e dos campos de texto, e ficam guardados neste computador.
+          Ações de Organizar e o painel Prompts: clique e pressione a combinação (com Ctrl/⌘ ou Alt). Os atalhos valem fora do terminal e dos campos de texto, e ficam guardados neste computador.
         </p>
         {SIDEBAR_SHORTCUT_ACTIONS.map(({ id, label }) => {
           const current = shortcuts[id]

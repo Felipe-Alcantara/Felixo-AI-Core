@@ -214,7 +214,7 @@ export const chromeSurfaces: InventoryElement[] = [
       {
         locator: 'label="Atalhos"',
         kind: 'rail',
-        effect: 'onSelectTool("shortcuts"): abre ou fecha o painel Atalhos (atalhos das ações de Organizar, com aviso de conflito).',
+        effect: 'onSelectTool("shortcuts"): abre ou fecha o painel Atalhos (atalhos das ações de Organizar e de abrir Prompts, com aviso de conflito).',
         failure: 'Sem falha própria; o painel tem o próprio tratamento de erro.',
       },
       {

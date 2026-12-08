@@ -60,7 +60,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | `label="Projetos"` (rail) | clique | onSelectTool("projects"): abre ou fecha o painel Projetos. | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
 | `highlight={notificationCount > 0}` (rail) | clique | onSelectTool("notifications"): abre ou fecha o painel Notificações; ao fechar pelo painel o foco volta a este botão (data-notifications-trigger). Mostra o badge com agentes aguardando + atualização pendente. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
 | `helpButtonLabel(help.novidades)` (rail) | clique | help.toggle: ao abrir dispensa o aviso de novidade (onboardingStore.dismissNotice) e carrega o menu Ajuda pelo chunk preguiçoso (loadOnboardingUi); fechar devolve o foco ao botão. | Falha do chunk ou do menu vira "nada na tela" (OnboardingErrorBoundary devolve null e registra no QA Logger); a próxima abertura tenta de novo. | `scripts/canvas-smoke-onboarding.cjs` → `abrirMenuAjuda` |
-| `label="Atalhos"` (rail) | clique | onSelectTool("shortcuts"): abre ou fecha o painel Atalhos (atalhos das ações de Organizar, com aviso de conflito). | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
+| `label="Atalhos"` (rail) | clique | onSelectTool("shortcuts"): abre ou fecha o painel Atalhos (atalhos das ações de Organizar e de abrir Prompts, com aviso de conflito). | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
 | `label="Configurações"` (rail) | clique | onSelectTool("settings"): abre ou fecha o painel Configurações. | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
 | `Expandir sidebar` (rail) | clique | O mesmo toggleSidebar do menu do canvas, no grupo de baixo, com rótulo "Recolher sidebar"/"Expandir sidebar" e o ícone do painel. | Sem localStorage a escolha vale só nesta sessão. | `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos` |
 
@@ -2018,7 +2018,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) com o atalho atual ou "Definir atalho" |
+| normal | Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) e uma para Abrir Prompts, com o atalho atual ou "Definir atalho" |
 | empty | Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada |
 | error | Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação do painel) |
 

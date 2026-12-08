@@ -16,6 +16,10 @@ describe('readSidebarShortcuts', () => {
     expect(readSidebarShortcuts(raw)).toEqual({ 'fit-view': 'Mod+Shift+E' })
   })
 
+  it('guarda o atalho de abrir o painel Prompts', () => {
+    expect(readSidebarShortcuts(JSON.stringify({ 'open-prompts': 'Alt+Shift+P' }))).toEqual({ 'open-prompts': 'Alt+Shift+P' })
+  })
+
   it('lixo vira vazio', () => {
     expect(readSidebarShortcuts('{quebrado')).toEqual({})
     expect(readSidebarShortcuts(null)).toEqual({})

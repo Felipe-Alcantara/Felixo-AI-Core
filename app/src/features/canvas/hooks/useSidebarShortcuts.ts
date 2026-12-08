@@ -27,7 +27,7 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** Atalhos das ações de Organizar: quem mostra (a seção Atalhos) e quem escuta (o canvas) leem o mesmo. */
+/** Atalhos que a pessoa define: quem mostra (a seção Atalhos) e quem escuta (o canvas) leem o mesmo. */
 export function useSidebarShortcuts() {
   const shortcuts = useSyncExternalStore(subscribe, read, () => EMPTY)
   /** `null` remove o atalho da ação. */

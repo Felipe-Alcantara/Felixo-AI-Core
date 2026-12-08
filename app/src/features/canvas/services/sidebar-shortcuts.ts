@@ -1,13 +1,13 @@
 /**
  * Atalhos que a pessoa define para as ações da seção Organizar da barra lateral
- * (as três organizações, Selecionar/Mover e Enquadrar). Lógica pura: o hook
+ * (as três organizações, Selecionar/Mover e Enquadrar) e para abrir o painel Prompts. Lógica pura: o hook
  * `useSidebarShortcuts` guarda, a seção da barra lateral mostra e o canvas escuta.
  * O formato do atalho é o do ditado (`Mod+Shift+M`), gerado por `shortcutFromEvent`.
  */
 import type { ArrangeMode } from './canvas-matrix-layout'
 import { readShortcut, shortcutFromEvent } from './dictation'
 
-export type SidebarShortcutAction = 'arrange-single' | 'arrange-by-repository' | 'arrange-by-repository-row' | 'toggle-mode' | 'fit-view'
+export type SidebarShortcutAction = 'arrange-single' | 'arrange-by-repository' | 'arrange-by-repository-row' | 'toggle-mode' | 'fit-view' | 'open-prompts'
 
 export const SIDEBAR_SHORTCUT_ACTIONS: readonly { id: SidebarShortcutAction; label: string }[] = [
   { id: 'arrange-single', label: 'Matriz única' },
@@ -15,10 +15,11 @@ export const SIDEBAR_SHORTCUT_ACTIONS: readonly { id: SidebarShortcutAction; lab
   { id: 'arrange-by-repository-row', label: 'Uma linha por pasta' },
   { id: 'toggle-mode', label: 'Selecionar / Mover' },
   { id: 'fit-view', label: 'Enquadrar' },
+  { id: 'open-prompts', label: 'Abrir Prompts' },
 ]
 
 /** As três ações de organizar → modo do `useMatrixArrange`. */
-export const SIDEBAR_ARRANGE_MODES: Record<Exclude<SidebarShortcutAction, 'toggle-mode' | 'fit-view'>, ArrangeMode> = {
+export const SIDEBAR_ARRANGE_MODES: Record<Exclude<SidebarShortcutAction, 'toggle-mode' | 'fit-view' | 'open-prompts'>, ArrangeMode> = {
   'arrange-single': 'single',
   'arrange-by-repository': 'by-repository',
   'arrange-by-repository-row': 'by-repository-row',

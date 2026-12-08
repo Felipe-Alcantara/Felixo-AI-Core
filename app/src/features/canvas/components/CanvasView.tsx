@@ -2673,11 +2673,12 @@ function CanvasInner({
       event.preventDefault()
       if (action === 'toggle-mode') setCanvasMode((mode) => (mode === 'select' ? 'pan' : 'select'))
       else if (action === 'fit-view') fitCanvasViewSafely(240)
+      else if (action === 'open-prompts') openTool('prompts')
       else organizeCanvasBlocks(SIDEBAR_ARRANGE_MODES[action])
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [fitCanvasViewSafely, organizeCanvasBlocks, sidebarShortcuts])
+  }, [fitCanvasViewSafely, openTool, organizeCanvasBlocks, sidebarShortcuts])
 
   // "Run this file" from the Projects panel: the terminal's process IS the
   // file running (command = interpreter, args = [file]) — unlike agent
