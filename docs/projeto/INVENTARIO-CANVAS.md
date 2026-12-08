@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 136 (10 blocos, 17 ferramentas, 109 outras superfícies)
-- **Controles:** 552, dos quais 101 com teste específico
+- **Elementos:** 136 (10 blocos, 18 ferramentas, 108 outras superfícies)
+- **Controles:** 553, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -47,9 +47,9 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Estado | Quando |
 | --- | --- |
-| normal | Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Configurações e recolher/expandir no de baixo. |
+| normal | Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Atalhos, Configurações e recolher/expandir no de baixo. Com a janela baixa (altura mínima de 500 px) o trilho rola em vez de recortar os últimos ícones (overflow-y: auto, sem barra visível). |
 | pending | Sino com notificationCount > 0: badge numérico e contorno pulsante (felixo-activity-rail-button-highlight); Ajuda com novidades: ponto e rótulo com a contagem (helpButtonLabel). |
-| success | Botão da ferramenta aberta com is-active (Notificações, Ajuda e menu do canvas); aria-expanded nos que alternam. |
+| success | Botão da ferramenta aberta com is-active (Notificações, Atalhos, Ajuda e menu do canvas); aria-expanded nos que alternam. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
@@ -60,6 +60,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | `label="Projetos"` (rail) | clique | onSelectTool("projects"): abre ou fecha o painel Projetos. | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
 | `highlight={notificationCount > 0}` (rail) | clique | onSelectTool("notifications"): abre ou fecha o painel Notificações; ao fechar pelo painel o foco volta a este botão (data-notifications-trigger). Mostra o badge com agentes aguardando + atualização pendente. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
 | `helpButtonLabel(help.novidades)` (rail) | clique | help.toggle: ao abrir dispensa o aviso de novidade (onboardingStore.dismissNotice) e carrega o menu Ajuda pelo chunk preguiçoso (loadOnboardingUi); fechar devolve o foco ao botão. | Falha do chunk ou do menu vira "nada na tela" (OnboardingErrorBoundary devolve null e registra no QA Logger); a próxima abertura tenta de novo. | `scripts/canvas-smoke-onboarding.cjs` → `abrirMenuAjuda` |
+| `label="Atalhos"` (rail) | clique | onSelectTool("shortcuts"): abre ou fecha o painel Atalhos (atalhos das ações de Organizar, com aviso de conflito). | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
 | `label="Configurações"` (rail) | clique | onSelectTool("settings"): abre ou fecha o painel Configurações. | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
 | `Expandir sidebar` (rail) | clique | O mesmo toggleSidebar do menu do canvas, no grupo de baixo, com rótulo "Recolher sidebar"/"Expandir sidebar" e o ícone do painel. | Sem localStorage a escolha vale só nesta sessão. | `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos` |
 
@@ -229,26 +230,6 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | `<Terminal size` (button) | clique | Continuar como agente: abre o formulário do Agente (launch false) com o módulo sem o modo pergunta rápida, a CLI e o modelo que responderam e a conversa no contexto; a pasta fica para a pessoa escolher. (desabilitado: sem turnos ou respondendo) | Sem falha própria; o formulário mostra os próprios erros. | — |
 | `title="Começar uma conversa nova"` (button) | clique | Nova: cli:reset-thread encerra o processo desta conversa e limpa a tela. (desabilitado: respondendo) | Sem falha própria. | — |
 | `chat.reopen(item)` (button) | clique | Reabre uma Recente: os turnos voltam à tela e a próxima pergunta abre processo novo levando o que já foi dito. (desabilitado: só aparece sem conversa na tela) | Sem falha própria. | — |
-
-### Seção Atalhos da barra lateral
-
-- **ID:** `chrome-sidebar-shortcuts` · **Dono:** `src/features/canvas/components/SidebarShortcutsSection.tsx`
-- **Persistência:** localStorage felixo:sidebar-shortcuts (ação → atalho); localStorage felixo.canvas.sidebar.atalhos-open (grupo aberto)
-- **IPC:** nenhum
-- **Depende de:** `sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)`, `dictation (shortcutFromEvent, formatShortcut)`, `useMatrixArrange`
-- **Sobreposição:** Dentro da barra lateral, no fluxo da coluna; sem camada própria.
-- **Testes:** `src/features/canvas/services/sidebar-shortcuts.test.ts`
-
-| Estado | Quando |
-| --- | --- |
-| normal | Grupo "Atalhos" recolhível (fechado de fábrica) abaixo de Organizar: uma linha por ação (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) com o atalho atual ou "Definir atalho". |
-| empty | Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada. |
-| error | Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação da seção). |
-
-| Controle | Gatilho | Efeito | Falha conhecida | Teste |
-| --- | --- | --- | --- | --- |
-| `aria-pressed={capturing === id}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho da ação; no canvas, a combinação executa a ação fora de campos de texto e do terminal. | Sem Ctrl/Cmd ou Alt: recusado com aviso. Conflito: gravado com aviso. | — |
-| `Remover` (button) | clique | Tira o atalho da ação. (desabilitado: só aparece com atalho definido) | Sem falha própria. | — |
 
 ### Canvas em várias telas (botão Telas)
 
@@ -2025,6 +2006,26 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `await window.felixo?.canvas?.setQualityStandard` (button) | clique | Salvar do padrão de qualidade: canvas:set-quality-standard com o texto personalizado (vazio = segue o padrão da fonte de System Design) e o liga/desliga, avisa o canvas (onQualityStandardSaved) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e o padrão anterior continua valendo. | — |
 | `label="Incluir o Workflow no contexto inicial"` (toggle) | clique | Liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado): grava na hora canvas:set-quality-standard com workflowEnabled e avisa o canvas (onQualityStandardSaved); o texto vai como arquivo de leitura próprio | com ok: false ou rejeição o interruptor volta e a mensagem aparece. | — |
 | `onClick={() => setCustomText(null)}` (button) | clique | Padrão: descarta a personalização e volta ao texto da fonte atual (buildDefaultQualityStandardPrompt); vale depois de Salvar | sem falha própria | — |
+
+### Atalhos
+
+- **ID:** `tool-shortcuts` · **Dono:** `src/features/canvas/components/tools/ShortcutsPanel.tsx`
+- **Persistência:** localStorage felixo:sidebar-shortcuts (ação → atalho)
+- **IPC:** nenhum
+- **Depende de:** `sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)`, `dictation (shortcutFromEvent, formatShortcut)`, `useMatrixArrange`
+- **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho pequeno (sm)
+- **Testes:** `src/features/canvas/services/sidebar-shortcuts.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) com o atalho atual ou "Definir atalho" |
+| empty | Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada |
+| error | Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação do painel) |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-pressed={capturing === id}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView) | Sem Ctrl/Cmd ou Alt: recusado com aviso. Conflito: gravado com aviso | — |
+| `Remover` (button) | clique | Tira o atalho da ação (desabilitado: só aparece com atalho definido) | sem falha própria | — |
 
 ### Notificações
 

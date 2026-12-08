@@ -23,4 +23,5 @@ export const TOOL_LABELS: Record<CanvasTool, string> = {
   agentPresets: 'Presets de agente',
   cliPlugins: 'Plugins',
   settings: 'Configurações',
+  shortcuts: 'Atalhos',
 }

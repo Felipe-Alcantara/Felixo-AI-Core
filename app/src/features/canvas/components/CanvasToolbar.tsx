@@ -26,6 +26,7 @@ import {
   Globe,
   Group,
   Hand,
+  Keyboard,
   Image as ImageIcon,
   LayoutGrid,
   Maximize,
@@ -41,7 +42,6 @@ import { CanvasToolsMenu, type CanvasTool } from './tools/CanvasToolsMenu'
 import { GenerateImageButton } from './GenerateImageButton'
 import { FelixoLockup } from '../../shared/brand/FelixoMark'
 import { SidebarSection } from '../../shared/components/SidebarSection'
-import { SidebarShortcutsSection } from './SidebarShortcutsSection'
 import { TerminalMenu } from './TerminalMenu'
 import { AppVersionBadge, CheckUpdateButton, UpdateIndicator } from '../../updates/UpdateNotice'
 import { CliSetupIndicator } from '../../setup/CliSetupNotice'
@@ -303,6 +303,17 @@ export function CanvasToolbar({
           </OnboardingErrorBoundary>
         )}
         <div className="mt-auto">
+          {/* Atalhos fica no grupo de baixo, junto de Configurações: a Ajuda
+              continua onde estava. Com a janela baixa o trilho rola em vez de
+              cortar o último botão (overflow-y em .felixo-activity-rail). */}
+          <ActivityRailButton
+            label="Atalhos"
+            active={activeTool === 'shortcuts'}
+            onClick={() => onSelectTool('shortcuts')}
+            dataCanvasToolTrigger="shortcuts"
+          >
+            <Keyboard size={18} />
+          </ActivityRailButton>
           <ActivityRailButton label="Configurações" onClick={() => onSelectTool('settings')}>
             <Settings size={18} />
           </ActivityRailButton>
@@ -415,10 +426,6 @@ export function CanvasToolbar({
                 Enquadrar
               </button>
             </div>
-          </SidebarSection>
-
-          <SidebarSection title="Atalhos" defaultOpen={false} storageKey="felixo.canvas.sidebar.atalhos-open">
-            <SidebarShortcutsSection />
           </SidebarSection>
 
           <SidebarSection title="Ferramentas" defaultOpen={false} anchorId="secao-ferramentas">

@@ -47,6 +47,7 @@ export type CanvasTool =
   | 'agentPresets'
   | 'cliPlugins'
   | 'settings'
+  | 'shortcuts'
 
 type ToolEntry = { tool: CanvasTool; label: string; icon: LucideIcon }
 

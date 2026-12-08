@@ -90,6 +90,11 @@ export const loadSettingsPanel = () =>
     markToolLoaded('settings')
     return { default: SettingsPanel }
   })
+export const loadShortcutsPanel = () =>
+  import('./tools/ShortcutsPanel').then(({ ShortcutsPanel }) => {
+    markToolLoaded('shortcuts')
+    return { default: ShortcutsPanel }
+  })
 export const loadCliPluginsPanel = () =>
   import('./tools/CliPluginsPanel').then(({ CliPluginsPanel }) => {
     markToolLoaded('cliPlugins')

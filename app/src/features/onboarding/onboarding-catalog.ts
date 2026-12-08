@@ -344,6 +344,7 @@ export const CANVAS_TOOL_FEATURES = {
   agentPresets: 'base',
   cliPlugins: 'base',
   settings: 'base',
+  shortcuts: 'base',
 } as const satisfies Record<CanvasTool, 'base' | FeatureId>
 
 export const defaultOnboardingCatalog: OnboardingCatalog = Object.freeze({

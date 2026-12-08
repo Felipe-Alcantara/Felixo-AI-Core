@@ -3,6 +3,7 @@ import {
   loadAgentCanvasWriteRequestsPanel,
   loadAgentPresetsPanel,
   loadCliPluginsPanel,
+  loadShortcutsPanel,
   loadAgentUsagePanel,
   loadFetchAllPanel,
   loadGitPanel,
@@ -31,4 +32,5 @@ export const LazyQaLoggerPanel = lazy(loadQaLoggerPanel)
 export const LazySettingsPanel = lazy(loadSettingsPanel)
 export const LazyAgentPresetsPanel = lazy(loadAgentPresetsPanel)
 export const LazyCliPluginsPanel = lazy(loadCliPluginsPanel)
+export const LazyShortcutsPanel = lazy(loadShortcutsPanel)
 export const LazyAgentCanvasWriteRequestsPanel = lazy(loadAgentCanvasWriteRequestsPanel)

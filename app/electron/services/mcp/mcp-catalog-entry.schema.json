@@ -565,7 +565,8 @@
                 "agentCanvasWrite",
                 "agentPresets",
                 "cliPlugins",
-                "settings"
+                "settings",
+                "shortcuts"
               ]
             },
             "descricao": {

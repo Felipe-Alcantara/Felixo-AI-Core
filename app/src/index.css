@@ -1559,6 +1559,11 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.55rem 0.35rem;
+  /* Com a janela baixa (altura mínima de 500 px) os ícones passam da altura
+     útil: o trilho rola em vez de recortar os últimos. Sem barra visível; o
+     anel do sino (4 px) cabe na folga lateral de 0.35rem. */
+  overflow-y: auto;
+  scrollbar-width: none;
   border-right: 1px solid rgb(var(--f-ink-warm-rgb) / 0.08);
   background: var(--f-core-black-deep);
 }

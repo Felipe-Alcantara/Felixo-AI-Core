@@ -3,7 +3,7 @@ import type { InventoryElement } from '../canvas-inventory-types'
 
 type AgentTool = Extract<
   CanvasTool,
-  'fetchAll' | 'agentUsage' | 'orchestrator' | 'qaLogger' | 'agentCanvasWrite' | 'agentPresets' | 'cliPlugins' | 'settings'
+  'fetchAll' | 'agentUsage' | 'orchestrator' | 'qaLogger' | 'agentCanvasWrite' | 'agentPresets' | 'cliPlugins' | 'settings' | 'shortcuts'
 >
 
 const TOOLS = 'src/features/canvas/components/tools'
@@ -828,6 +828,39 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     gaps: [
     ],
     overlap: `${PAINEL}. Tamanho padrão; é o painel mais comprido desta parte e rola por dentro`,
+  },
+  shortcuts: {
+    id: 'tool-shortcuts',
+    name: 'Atalhos',
+    layer: 'panel',
+    owner: `${TOOLS}/ShortcutsPanel.tsx`,
+    states: {
+      normal: 'Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) com o atalho atual ou "Definir atalho"',
+      empty: 'Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada',
+      error: 'Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação do painel)',
+    },
+    controls: [
+      {
+        locator: 'aria-pressed={capturing === id}',
+        kind: 'button',
+        trigger: 'clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela',
+        effect: 'Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView)',
+        failure: 'Sem Ctrl/Cmd ou Alt: recusado com aviso. Conflito: gravado com aviso',
+      },
+      {
+        locator: 'Remover',
+        kind: 'button',
+        effect: 'Tira o atalho da ação',
+        failure: 'sem falha própria',
+        disabledWhen: 'só aparece com atalho definido',
+      },
+    ],
+    persistence: ['localStorage felixo:sidebar-shortcuts (ação → atalho)'],
+    ipc: [],
+    dependsOn: ['sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)', 'dictation (shortcutFromEvent, formatShortcut)', 'useMatrixArrange'],
+    tests: [{ file: 'src/features/canvas/services/sidebar-shortcuts.test.ts' }],
+    gaps: [],
+    overlap: `${PAINEL}. Tamanho pequeno (sm)`,
   },
 }
 

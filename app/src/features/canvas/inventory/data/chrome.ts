@@ -159,9 +159,9 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: TOOLBAR,
     states: {
-      normal: 'Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Configurações e recolher/expandir no de baixo.',
+      normal: 'Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Atalhos, Configurações e recolher/expandir no de baixo. Com a janela baixa (altura mínima de 500 px) o trilho rola em vez de recortar os últimos ícones (overflow-y: auto, sem barra visível).',
       pending: 'Sino com notificationCount > 0: badge numérico e contorno pulsante (felixo-activity-rail-button-highlight); Ajuda com novidades: ponto e rótulo com a contagem (helpButtonLabel).',
-      success: 'Botão da ferramenta aberta com is-active (Notificações, Ajuda e menu do canvas); aria-expanded nos que alternam.',
+      success: 'Botão da ferramenta aberta com is-active (Notificações, Atalhos, Ajuda e menu do canvas); aria-expanded nos que alternam.',
     },
     controls: [
       {
@@ -210,6 +210,12 @@ export const chromeSurfaces: InventoryElement[] = [
         effect: 'help.toggle: ao abrir dispensa o aviso de novidade (onboardingStore.dismissNotice) e carrega o menu Ajuda pelo chunk preguiçoso (loadOnboardingUi); fechar devolve o foco ao botão.',
         failure: 'Falha do chunk ou do menu vira "nada na tela" (OnboardingErrorBoundary devolve null e registra no QA Logger); a próxima abertura tenta de novo.',
         test: { file: 'scripts/canvas-smoke-onboarding.cjs', check: 'abrirMenuAjuda' },
+      },
+      {
+        locator: 'label="Atalhos"',
+        kind: 'rail',
+        effect: 'onSelectTool("shortcuts"): abre ou fecha o painel Atalhos (atalhos das ações de Organizar, com aviso de conflito).',
+        failure: 'Sem falha própria; o painel tem o próprio tratamento de erro.',
       },
       {
         locator: 'label="Configurações"',
@@ -702,39 +708,6 @@ export const chromeSurfaces: InventoryElement[] = [
     ],
     gaps: [],
     overlap: 'O botão fica na barra superior (z-18, overflow hidden); o painel vai por portal para o body (fixed, z-50, ancorado embaixo do botão, alinhado à direita, max-h 70vh) para a barra não recortá-lo, e cobre o canto superior direito do canvas enquanto aberto.',
-  },
-  {
-    id: 'chrome-sidebar-shortcuts',
-    name: 'Seção Atalhos da barra lateral',
-    layer: 'chrome',
-    owner: 'src/features/canvas/components/SidebarShortcutsSection.tsx',
-    states: {
-      normal: 'Grupo "Atalhos" recolhível (fechado de fábrica) abaixo de Organizar: uma linha por ação (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) com o atalho atual ou "Definir atalho".',
-      empty: 'Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada.',
-      error: 'Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação da seção).',
-    },
-    controls: [
-      {
-        locator: 'aria-pressed={capturing === id}',
-        kind: 'button',
-        trigger: 'clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela',
-        effect: 'Grava o atalho da ação; no canvas, a combinação executa a ação fora de campos de texto e do terminal.',
-        failure: 'Sem Ctrl/Cmd ou Alt: recusado com aviso. Conflito: gravado com aviso.',
-      },
-      {
-        locator: 'Remover',
-        kind: 'button',
-        effect: 'Tira o atalho da ação.',
-        failure: 'Sem falha própria.',
-        disabledWhen: 'só aparece com atalho definido',
-      },
-    ],
-    persistence: ['localStorage felixo:sidebar-shortcuts (ação → atalho)', 'localStorage felixo.canvas.sidebar.atalhos-open (grupo aberto)'],
-    ipc: [],
-    dependsOn: ['sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)', 'dictation (shortcutFromEvent, formatShortcut)', 'useMatrixArrange'],
-    tests: [{ file: 'src/features/canvas/services/sidebar-shortcuts.test.ts' }],
-    gaps: [],
-    overlap: 'Dentro da barra lateral, no fluxo da coluna; sem camada própria.',
   },
   {
     id: 'chrome-canvas-screens',

@@ -14,6 +14,7 @@ import {
   LazyAgentCanvasWriteRequestsPanel,
   LazyAgentPresetsPanel,
   LazyCliPluginsPanel,
+  LazyShortcutsPanel,
   LazyAgentUsagePanel,
   LazyFetchAllPanel,
   LazyGitPanel,
@@ -314,6 +315,8 @@ export function CanvasToolPanels({
         return <LazyQaLoggerPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
       case 'agentPresets':
         return <LazyAgentPresetsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} onOpenPreset={onOpenPreset} />
+      case 'shortcuts':
+        return <LazyShortcutsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
       case 'cliPlugins':
         return <LazyCliPluginsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
       case 'agentCanvasWrite':
