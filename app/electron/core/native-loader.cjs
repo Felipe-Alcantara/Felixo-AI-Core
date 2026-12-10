@@ -6,8 +6,8 @@
  * O app NUNCA depende do addon para subir: se o `.node` não existe (pacote sem
  * ele, plataforma sem build), não carrega (antivírus, libc), tem outra ABI ou o
  * ambiente pede (`FELIXO_DISABLE_NATIVE=1`), o resultado é `{ addon: null, motivo }`
- * e quem chama segue pela reserva em JS. Em R1 ninguém usa o addon: o loader só
- * confere e registra, uma vez, qual caminho está em uso.
+ * e quem chama segue pela reserva em JS. O loader só carrega e confere; quem decide
+ * entre addon e reserva é a fachada `services/secret-vault.cjs` (R2). Registra, uma vez, qual caminho está em uso.
  *
  * Este arquivo não pode `require('electron')`: `scripts/build-native-vault.cjs`
  * reaproveita `nativeAddonFileName` para nomear o `.node`.
@@ -17,7 +17,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 /** Contrato com `ABI_VERSION` em `native/felixo-vault/src/lib.rs`. Sobe junto com ele. */
-const ABI_ESPERADA = 1
+const ABI_ESPERADA = 2
 
 const DIRETORIO_DO_ADDON = path.join(__dirname, '..', '..', 'native', 'felixo-vault')
 
