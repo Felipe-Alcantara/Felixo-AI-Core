@@ -1137,7 +1137,10 @@ function criarSessaoDeLinks(deps) {
     await barra.fill(paginaUrl)
 
     await limparGravadores()
-    await blocoWeb().getByRole('button', { name: 'Abrir esta página no navegador' }).click()
+    // Pelo teclado também: a Busca centraliza o bloco com o Elementos fechado e o
+    // Elementos reaberto tapa a ponta direita do cabeçalho, onde fica o botão.
+    await blocoWeb().getByRole('button', { name: 'Abrir esta página no navegador' }).evaluate((button) => button.focus({ preventScroll: true }))
+    await page.keyboard.press('Enter')
     const registro = await gravado()
     exigir(JSON.stringify(registro.opened) === JSON.stringify([paginaUrl]), passo, 'o botão não mandou a página atual', registro)
   }

@@ -592,10 +592,18 @@ async function checarBarraComGaveta(page) {
         await waitForViewport(page, viewport)
         const label = `gaveta-${mode}-${viewport.width}x${viewport.height}`
         await page.waitForTimeout(240)
+        // Até duas leituras seguidas iguais (teto de 3 s): no macOS da CI, os 240 ms
+        // pegavam a gaveta e a barra lateral no meio da transição.
+        let surfaces = await lerSuperficies(page)
+        for (const limite = Date.now() + 3000; Date.now() < limite;) {
+          await page.waitForTimeout(120)
+          const releitura = await lerSuperficies(page)
+          if (JSON.stringify(releitura) === JSON.stringify(surfaces)) break
+          surfaces = releitura
+        }
         const statusbar = await page.evaluate(medirBarraDeStatus)
         const statusbarProblems = findStatusbarProblems(statusbar)
         const matrixCase = { viewport }
-        const surfaces = await lerSuperficies(page)
         const overlaps = findSurfaceOverlaps(surfaces, matrixCase)
         const focusedDrawerMode = mode === 'maximizada' || viewport.width <= 980
         const missing = findMissingSurfaces(surfaces, matrixCase, {
