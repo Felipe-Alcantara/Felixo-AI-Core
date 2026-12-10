@@ -848,7 +848,7 @@ async function checarCadeiaDeContas(page) {
 async function checarRolagemEDitado(page) {
   await prepararJanela(page)
   await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
-  const painel = '[data-felixo-canvas-panel="settings"]'
+  const painel = '[data-felixo-settings-dialog]'
   await page.locator(painel).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   const chave = 'felixo-ai-core.claude-terminal-scroll.v2'
   const lerRolagem = () => page.evaluate((k) => window.localStorage.getItem(k), chave)
@@ -1155,7 +1155,7 @@ async function checarPresetsEditarExportarImportar(page) {
 async function checarTemaEPadraoDeQualidade(page) {
   await prepararJanela(page)
   await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
-  const painel = '[data-felixo-canvas-panel="settings"]'
+  const painel = '[data-felixo-settings-dialog]'
   await page.locator(painel).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   const chaveDoTema = 'felixo-ai-core.theme'
   const lerTema = () => page.evaluate((k) => window.localStorage.getItem(k), chaveDoTema)
@@ -1329,7 +1329,7 @@ async function checarDiffGrandeDoGit(page) {
 async function checarMotorEChaveDoDitado(page) {
   await prepararJanela(page)
   await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
-  const painel = '[data-felixo-canvas-panel="settings"]'
+  const painel = '[data-felixo-settings-dialog]'
   await page.locator(painel).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   const lerDitado = () => page.evaluate(async () => (await window.felixo.speech.getConfig())?.config ?? null)
   const original = await lerDitado()
@@ -1724,7 +1724,7 @@ async function checarProjetos(page) {
 async function checarConfiguracoes(page) {
   await prepararJanela(page)
   await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
-  const painel = '[data-felixo-canvas-panel="settings"]'
+  const painel = '[data-felixo-settings-dialog]'
   await page.locator(painel).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   // As duas instruções de arquivo (a de ligar e a de diagnóstico) ficam gravadas no main; qual delas o primeiro campo edita não
   // importa para o efeito: o texto salvo precisa estar gravado numa delas, e os dois valores originais voltam ao fim.

@@ -22,6 +22,7 @@ import { CliMark } from '../../shared/brand/CliMark'
 import { cliVendor } from '../../shared/brand/cli-vendor'
 import { SidebarSection } from '../../shared/components/SidebarSection'
 import type { ChatSession, Model, Project } from '../types'
+import { openSettings } from '../../settings/settings-events'
 import { DeleteSessionButton } from './DeleteSessionButton'
 import { SearchPanel } from './SearchPanel'
 
@@ -66,7 +67,6 @@ type AppSidebarProps = {
   onOpenSkills: () => void
   onOpenCode: () => void
   onOpenExport: () => void
-  onOpenFelixoSettings: () => void
   onOpenNotes: () => void
   onOpenOrchestratorSettings: () => void
   onOpenAgentUsage: () => void
@@ -105,7 +105,6 @@ export function AppSidebar({
   onOpenSkills,
   onOpenCode,
   onOpenExport,
-  onOpenFelixoSettings,
   onOpenNotes,
   onOpenOrchestratorSettings,
   onOpenAgentUsage,
@@ -374,7 +373,7 @@ export function AppSidebar({
       <footer className="felixo-sidebar-footer">
         <button
           type="button"
-          onClick={onOpenFelixoSettings}
+          onClick={() => openSettings()}
           className="felixo-btn felixo-sidebar-tool-action"
         >
           <Settings size={14} aria-hidden="true" />

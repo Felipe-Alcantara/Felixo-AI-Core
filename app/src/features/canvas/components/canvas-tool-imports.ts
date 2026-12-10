@@ -85,11 +85,6 @@ export const loadQaLoggerPanel = () =>
     markToolLoaded('qaLogger')
     return { default: QaLoggerPanel }
   })
-export const loadSettingsPanel = () =>
-  import('./tools/SettingsPanel').then(({ SettingsPanel }) => {
-    markToolLoaded('settings')
-    return { default: SettingsPanel }
-  })
 export const loadShortcutsPanel = () =>
   import('./tools/ShortcutsPanel').then(({ ShortcutsPanel }) => {
     markToolLoaded('shortcuts')

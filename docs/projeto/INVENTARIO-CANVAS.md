@@ -29,7 +29,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 137 (10 blocos, 18 ferramentas, 109 outras superfícies)
+- **Elementos:** 137 (10 blocos, 17 ferramentas, 110 outras superfícies)
 - **Controles:** 555, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
@@ -61,7 +61,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | `highlight={notificationCount > 0}` (rail) | clique | onSelectTool("notifications"): abre ou fecha o painel Notificações; ao fechar pelo painel o foco volta a este botão (data-notifications-trigger). Mostra o badge com agentes aguardando + atualização pendente. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
 | `helpButtonLabel(help.novidades)` (rail) | clique | help.toggle: ao abrir dispensa o aviso de novidade (onboardingStore.dismissNotice) e carrega o menu Ajuda pelo chunk preguiçoso (loadOnboardingUi); fechar devolve o foco ao botão. | Falha do chunk ou do menu vira "nada na tela" (OnboardingErrorBoundary devolve null e registra no QA Logger); a próxima abertura tenta de novo. | `scripts/canvas-smoke-onboarding.cjs` → `abrirMenuAjuda` |
 | `label="Atalhos"` (rail) | clique | onSelectTool("shortcuts"): abre ou fecha o painel Atalhos (atalhos das ações de Organizar e de abrir Prompts, com aviso de conflito). | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
-| `label="Configurações"` (rail) | clique | onSelectTool("settings"): abre ou fecha o painel Configurações. | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
+| `label="Configurações"` (rail) | clique | openSettings(): abre o diálogo Configurações por cima do app inteiro (SettingsDialogHost, montado no App); não é mais um painel do canvas e abrir ou fechar não desmonta nada. Ao fechar, o foco volta a este botão. | Sem falha própria; o diálogo carrega o conteúdo sob demanda e mostra "Carregando configurações…" até chegar. | — |
 | `Expandir sidebar` (rail) | clique | O mesmo toggleSidebar do menu do canvas, no grupo de baixo, com rótulo "Recolher sidebar"/"Expandir sidebar" e o ícone do painel. | Sem localStorage a escolha vale só nesta sessão. | `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos` |
 
 ### Coluna da sidebar (marca, alça e rodapé)
@@ -1982,31 +1982,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Exportar` (button) | clique | files:save-text abre o diálogo de salvar com presetFileName e grava serializePreset (sem a pasta padrão) num .fxpreset | Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada; exceção vira a mensagem do erro | — |
 | `Excluir` (button) | clique e confirmação em window.confirm | agent-presets:delete arquiva o preset (archived_at), tira da lista, fecha o formulário se era ele e mostra o aviso verde (desabilitado: não aparece em preset nativo) | Falha do main aparece pelo erro do hook; cancelar o confirm não chama nada | — |
 
-### Configurações
-
-- **ID:** `tool-settings` · **Dono:** `src/features/canvas/components/tools/SettingsPanel.tsx`
-- **Persistência:** localStorage felixo-ai-core.theme; processo principal: settings do SQLite canvas.file-link-prompt e canvas.file-bootstrap-prompt; processo principal: settings do SQLite canvas.quality-standard-prompt e canvas.quality-standard-enabled; seções embutidas (Modo Performance, placa de vídeo, inicialização automática, System Design, ditado, rolagem do Claude) persistem por conta própria
-- **IPC:** `canvas:get-file-link-prompt`, `canvas:set-file-link-prompt`, `canvas:get-file-bootstrap-prompt`, `canvas:set-file-bootstrap-prompt`, `canvas:get-quality-standard`, `canvas:set-quality-standard`, `system-design:get-config`, `app:relaunch`
-- **Depende de:** `useAppTheme`, `useReducedMotionPreference`, `subscribeSystemDesignConfig`, `buildDefaultQualityStandardPrompt`, `window.felixo.canvas`, `window.felixo.systemDesign`, `FelixoSelect`, `FelixoToggle`, `PerformanceModeSection`, `GraphicsRecoverySection`, `AutoStartSection`, `SystemDesignSettingsSection`, `DictationSettingsSection`, `QuickQuestionSettingsSection`, `AgentsFullAccessSection`, `ClaudeTerminalScrollSection`, `ClaudeConfigDefaultsSection`
-- **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho padrão; é o painel mais comprido desta parte e rola por dentro
-- **Testes:** `electron/services/canvas-ipc-handlers.test.cjs`, `electron/services/app-relaunch-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarTemaEPadraoDeQualidade`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoes`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/quality-standard-prompt.test.ts`, `src/features/canvas/services/quality-standard-source.test.ts`, `src/features/shared/accessibility/reduced-motion-preference.test.ts`, `scripts/hardware-check.cjs` → `openGpuOption`
-
-| Estado | Quando |
-| --- | --- |
-| normal | Tema, Modo Performance, recuperação gráfica, inicialização automática, ditado, rolagem do Claude, System Design, padrão de qualidade e as duas instruções de arquivo; com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas |
-| success | "Salvo" por 1,5 s (useSavedFlash) depois de salvar uma instrução ou o padrão de qualidade |
-| disabled | Texto do padrão de qualidade desabilitado com o lembrete desligado |
-
-| Controle | Gatilho | Efeito | Falha conhecida | Teste |
-| --- | --- | --- | --- | --- |
-| `aria-label="Tema"` (select) | clique | useAppTheme.setTheme troca entre Escuro, Claro e Alto contraste (THEME_OPTIONS em shared/theme/theme-options.ts) na hora e grava localStorage felixo-ai-core.theme; o script do <head> do index.html aplica o tema salvo antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura | Sem localStorage o tema vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro | — |
-| `resultadoDeIpc(() => persist(resolved.stored)` (button) | clique | Salvar de cada instrução de arquivo: recusa texto vazio ou sem {{path}}/{{agent}} e grava null quando o texto é igual ao padrão (segue o padrão do app) em canvas:set-file-link-prompt ou canvas:set-file-bootstrap-prompt, avisa o canvas sem recarregar (onPromptSaved/onBootstrapSaved) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e a instrução anterior continua valendo. | — |
-| `void save(defaultValue)` (button) | clique | Padrão: volta o texto da instrução a DEFAULT_FILE_LINK_PROMPT/DEFAULT_FILE_BOOTSTRAP_PROMPT e já grava null (apaga a personalização, sem precisar de Salvar) | Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e a instrução personalizada anterior continua valendo. | — |
-| `label="Sempre lembrar o agente do padrão de qualidade"` (toggle) | clique | Liga/desliga o lembrete no rascunho e habilita/desabilita o texto; só é gravado ao clicar em Salvar | sem falha própria; fechar o painel sem salvar perde a mudança | — |
-| `await window.felixo?.canvas?.setQualityStandard` (button) | clique | Salvar do padrão de qualidade: canvas:set-quality-standard com o texto personalizado (vazio = segue o padrão da fonte de System Design) e o liga/desliga, avisa o canvas (onQualityStandardSaved) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e o padrão anterior continua valendo. | — |
-| `label="Incluir o Workflow no contexto inicial"` (toggle) | clique | Liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado): grava na hora canvas:set-quality-standard com workflowEnabled e avisa o canvas (onQualityStandardSaved); o texto vai como arquivo de leitura próprio | com ok: false ou rejeição o interruptor volta e a mensagem aparece. | — |
-| `onClick={() => setCustomText(null)}` (button) | clique | Padrão: descarta a personalização e volta ao texto da fonte atual (buildDefaultQualityStandardPrompt); vale depois de Salvar | sem falha própria | — |
-
 ### Atalhos
 
 - **ID:** `tool-shortcuts` · **Dono:** `src/features/canvas/components/tools/ShortcutsPanel.tsx`
@@ -2622,7 +2597,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** localStorage felixo:quick-question
 - **IPC:** nenhum
 - **Depende de:** `useQuickQuestionSettings`, `getAgent`, `getEffortLevels`, `shortcutFromEvent`
-- **Sobreposição:** Dentro do painel Configurações (z-20/30); sem camada própria
+- **Sobreposição:** Dentro do diálogo Configurações (z-60); sem camada própria
 - **Testes:** `src/features/canvas/services/quick-question.test.ts`
 
 | Estado | Quando |
@@ -2646,7 +2621,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** localStorage felixo:dictation-shortcut; localStorage felixo:cost-consent (endereço e modelo com "não perguntar de novo" para o custo); processo principal: userData/config/speech-config.json (endereço, modelo, idioma); processo principal: userData/config/speech-key.bin, cifrado com safeStorage
 - **IPC:** `speech:get-config`, `speech:save-config`, `speech:set-key`, `speech:clear-key`, `speech:microphone-status`, `speech:request-microphone`
 - **Depende de:** `useDictationShortcut`, `window.felixo.speech`, `dictation (shortcutFromEvent, describeMicrophoneStatus, isLoopbackEndpoint)`
-- **Sobreposição:** Seção dentro do painel Configurações (z-20/30); a captura do atalho escuta keydown da janela inteira em fase de captura e para no blur, para não roubar teclas de menus do mesmo painel
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60); a captura do atalho escuta keydown da janela inteira em fase de captura e para no blur, para não roubar teclas de menus do mesmo painel
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarMotorEChaveDoDitado`, `scripts/canvas-smoke-paineis.cjs` → `checarRolagemEDitado`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/services/dictation.test.ts`, `electron/services/speech/speech-ipc-handlers.test.cjs`, `electron/services/speech/speech-settings-store.test.cjs`
 
 | Estado | Quando |
@@ -2678,7 +2653,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** localStorage felixo:agents-full-access-default (on/off; sem valor, migra de felixo:last-agent-launch-preferences e grava)
 - **IPC:** nenhum
 - **Depende de:** `loadAgentsFullAccess`, `saveAgentsFullAccess`, `FelixoToggle`
-- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria; provisória, muda de lugar na Fase 2 do plano das Configurações
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria; provisória, muda de lugar na Fase 2 do plano das Configurações
 - **Testes:** `src/features/canvas/services/agents-full-access-preference.test.ts`
 
 | Estado | Quando |
@@ -2695,7 +2670,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** localStorage felixo-ai-core.claude-terminal-scroll.v2 (on/off; o valor da chave sem .v2, de antes de 23/10/2026, é ignorado)
 - **IPC:** nenhum
 - **Depende de:** `loadClaudeTerminalScroll`, `saveClaudeTerminalScroll`, `shouldUseClassicScreen`, `FelixoToggle`
-- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarRolagemEDitado`, `src/features/canvas/services/terminal-scroll-preference.test.ts`
 
 | Estado | Quando |
@@ -2717,7 +2692,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** userData/claude-terminal-defaults/terminal-defaults.json (padrão global e exceções por conta; opção ausente = padrão do Claude); userData/claude-statusline/session-settings*.json (o --settings de cada terminal)
 - **IPC:** `claude-terminal-defaults:get`, `claude-terminal-defaults:set`, `cli-accounts:list`
 - **Depende de:** `claudeTerminalDefaults`, `claude-config-catalog`, `claude-terminal-defaults-view`, `FelixoSelect`
-- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria; os seletores abrem popover próprio do FelixoSelect
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria; os seletores abrem popover próprio do FelixoSelect
 - **Testes:** `electron/services/claude-terminal-defaults.test.cjs`, `electron/services/claude-terminal-defaults-ipc-handlers.test.cjs`, `electron/services/pty-ipc-handlers.test.cjs`, `electron/services/pty-process-manager.test.cjs`, `src/features/canvas/services/claude-terminal-defaults-view.test.ts`
 
 | Estado | Quando |
@@ -2741,7 +2716,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: SQLite webview_site_permissions (perfil, origem, permissão, decisão, data)
 - **IPC:** `webview-permissions:list`, `webview-permissions:revoke`, `webview-permissions:changed`
 - **Depende de:** `useWebviewSitePermissions`, `useWebviewProfiles`, `groupSitePermissions / displayOrigin (webview-site-permissions)`
-- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/services/webview-site-permissions.test.ts`, `electron/services/webview-site-permissions.test.cjs`
 
 | Estado | Quando |
@@ -2760,7 +2735,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre
 - **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`, `mcp-catalog:updates`
 - **Depende de:** `useMcpCatalog`, `mcp-catalog`, `McpRegistrySearch`
-- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/mcp-catalog.test.cjs`, `electron/services/mcp/mcp-health.test.cjs`
 
 | Estado | Quando |
@@ -2808,7 +2783,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: userData/mcp/servers.json (definições) e userData/mcp/secrets.bin (safeStorage)
 - **IPC:** `mcp:list`, `mcp:save`, `mcp:remove`
 - **Depende de:** `useMcpServers`, `mcp-servers`, `FelixoSelect`, `McpImportList`, `McpCodexLogin`
-- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/McpServersSection.test.tsx`, `electron/services/mcp/cli-sync.test.cjs`, `src/features/canvas/services/mcp-servers.test.ts`, `electron/services/mcp/mcp-ipc-handlers.test.cjs`, `electron/services/mcp/mcp-registry.test.cjs`
 
 | Estado | Quando |
@@ -2834,7 +2809,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: userData/config/cli-accounts.json (contas github, sem token), cli-profiles/github/<id>/hosts.yml (token, escrito pelo gh) e settings github.globalSessionId
 - **IPC:** `github-sessions:list`, `github-sessions:login`, `github-sessions:login-code`, `github-sessions:cancel-login`, `github-sessions:set-global`, `github-sessions:update-commit-identity`, `github-sessions:logout`, `github-sessions:install-gh`
 - **Depende de:** `github-sessions`, `github-login`, `GithubSession`
-- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/GithubSessionsSection.test.tsx`, `electron/services/github-login.test.cjs`, `electron/services/github-sessions-ipc-handlers.test.cjs`
 
 | Estado | Quando |
@@ -3014,6 +2989,31 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Todos os botões, a caixa "Yolo no bloco novo" (destino de outro provedor), o reconhecimento da origem ativa e "Cancelar a continuação automática" são clicados em teste; ficam sem teste a faixa "Possível limite… Tratar como limite?" (TerminalNode), "Configurar cadeia" com o painel Limites e uso já aberto (trocar para a aba Cadeia e levar o foco) e o segundo horário da espera. | médio | `42291f95-497e-81b6-b811-f52c43831eb6` |
 | Não bloqueantes de acessibilidade da interface da cadeia. | baixo | `3e991f95-497e-815c-845c-da8829970c0c` |
 | O aviso de continuação automática do Claude no terminal antigo não oferece cancelar. | médio | `3e991f95-497e-812d-b877-e7bb0162a60f` |
+
+### Configurações (diálogo, tópico Todas)
+
+- **ID:** `settings-dialogo` · **Dono:** `src/features/settings/SettingsPanel.tsx`
+- **Persistência:** localStorage felixo-ai-core.theme; processo principal: settings do SQLite canvas.file-link-prompt e canvas.file-bootstrap-prompt; processo principal: settings do SQLite canvas.quality-standard-prompt e canvas.quality-standard-enabled; seções embutidas (Modo Performance, placa de vídeo, inicialização automática, System Design, ditado, rolagem do Claude) persistem por conta própria
+- **IPC:** `canvas:get-file-link-prompt`, `canvas:set-file-link-prompt`, `canvas:get-file-bootstrap-prompt`, `canvas:set-file-bootstrap-prompt`, `canvas:get-quality-standard`, `canvas:set-quality-standard`, `system-design:get-config`, `app:relaunch`
+- **Depende de:** `useAppTheme`, `useReducedMotionPreference`, `subscribeSystemDesignConfig`, `buildDefaultQualityStandardPrompt`, `window.felixo.canvas`, `window.felixo.systemDesign`, `FelixoSelect`, `FelixoToggle`, `PerformanceModeSection`, `GraphicsRecoverySection`, `AutoStartSection`, `SystemDesignSettingsSection`, `DictationSettingsSection`, `QuickQuestionSettingsSection`, `AgentsFullAccessSection`, `ClaudeTerminalScrollSection`, `ClaudeConfigDefaultsSection`
+- **Sobreposição:** Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o tópico "Todas" é a rolagem mais comprida e rola por dentro
+- **Testes:** `electron/services/canvas-ipc-handlers.test.cjs`, `electron/services/app-relaunch-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarTemaEPadraoDeQualidade`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoes`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/quality-standard-prompt.test.ts`, `src/features/canvas/services/quality-standard-source.test.ts`, `src/features/shared/accessibility/reduced-motion-preference.test.ts`, `scripts/hardware-check.cjs` → `openGpuOption`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Tema, Modo Performance, recuperação gráfica, inicialização automática, ditado, rolagem do Claude, System Design, padrão de qualidade e as duas instruções de arquivo; com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas |
+| success | "Salvo" por 1,5 s (useSavedFlash) depois de salvar uma instrução ou o padrão de qualidade |
+| disabled | Texto do padrão de qualidade desabilitado com o lembrete desligado |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label="Tema"` (select) | clique | useAppTheme.setTheme troca entre Escuro, Claro e Alto contraste (THEME_OPTIONS em shared/theme/theme-options.ts) na hora e grava localStorage felixo-ai-core.theme; o script do <head> do index.html aplica o tema salvo antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura | Sem localStorage o tema vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro | — |
+| `resultadoDeIpc(() => persist(resolved.stored)` (button) | clique | Salvar de cada instrução de arquivo: recusa texto vazio ou sem {{path}}/{{agent}} e grava null quando o texto é igual ao padrão (segue o padrão do app) em canvas:set-file-link-prompt ou canvas:set-file-bootstrap-prompt, avisa o canvas sem recarregar (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e a instrução anterior continua valendo. | — |
+| `void save(defaultValue)` (button) | clique | Padrão: volta o texto da instrução a DEFAULT_FILE_LINK_PROMPT/DEFAULT_FILE_BOOTSTRAP_PROMPT e já grava null (apaga a personalização, sem precisar de Salvar) | Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e a instrução personalizada anterior continua valendo. | — |
+| `label="Sempre lembrar o agente do padrão de qualidade"` (toggle) | clique | Liga/desliga o lembrete no rascunho e habilita/desabilita o texto; só é gravado ao clicar em Salvar | sem falha própria; fechar o diálogo sem salvar perde a mudança | — |
+| `await window.felixo?.canvas?.setQualityStandard` (button) | clique | Salvar do padrão de qualidade: canvas:set-quality-standard com o texto personalizado (vazio = segue o padrão da fonte de System Design) e o liga/desliga, avisa o canvas (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e o padrão anterior continua valendo. | — |
+| `label="Incluir o Workflow no contexto inicial"` (toggle) | clique | Liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado): grava na hora canvas:set-quality-standard com workflowEnabled e avisa o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio | com ok: false ou rejeição o interruptor volta e a mensagem aparece. | — |
+| `onClick={() => setCustomText(null)}` (button) | clique | Padrão: descarta a personalização e volta ao texto da fonte atual (buildDefaultQualityStandardPrompt); vale depois de Salvar | sem falha própria | — |
 
 ### Abrir preset de agente
 

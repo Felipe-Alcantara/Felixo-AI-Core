@@ -905,7 +905,6 @@ function CanvasInner({
     isBusyRef.current = isBusy
   }, [isBusy])
   const {
-    applySavedQualityStandard,
     availableSkillsRef,
     bootstrapPromptRef,
     fileLinkPromptRef,
@@ -2990,13 +2989,6 @@ function CanvasInner({
                 availableSkillsRef.current = skills
               }}
               onInsertPrompt={insertPrompt}
-              onPromptSaved={(prompt) => {
-                fileLinkPromptRef.current = prompt
-              }}
-              onBootstrapSaved={(prompt) => {
-                bootstrapPromptRef.current = prompt
-              }}
-              onQualityStandardSaved={applySavedQualityStandard}
               onStartOrchestrationBatch={startOrchestrationBatch}
               onPatchOrchestrationTask={patchOrchestrationTask}
             />

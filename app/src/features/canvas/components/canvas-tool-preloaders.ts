@@ -14,7 +14,6 @@ import {
   loadPromptsPanel,
   loadQaLoggerPanel,
   loadSearchPanel,
-  loadSettingsPanel,
   loadShortcutsPanel,
   loadSkillsPanel,
 } from './canvas-tool-imports'
@@ -36,7 +35,6 @@ const PRELOADERS: Record<CanvasTool, () => Promise<unknown>> = {
   agentUsage: loadAgentUsagePanel,
   orchestrator: loadOrchestratorPanel,
   qaLogger: loadQaLoggerPanel,
-  settings: loadSettingsPanel,
   shortcuts: loadShortcutsPanel,
   agentCanvasWrite: loadAgentCanvasWriteRequestsPanel,
   agentPresets: loadAgentPresetsPanel,

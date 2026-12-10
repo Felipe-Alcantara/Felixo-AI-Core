@@ -8,6 +8,7 @@ import { AgentBrowserRequestCard } from './features/canvas/components/AgentBrows
 import { AgentWebpageActCard } from './features/canvas/components/AgentWebpageActCard'
 import { AgentWebpageInspectCard } from './features/canvas/components/AgentWebpageInspectCard'
 import { LinkChooserHost } from './features/shared/links/LinkChooserHost'
+import { SettingsDialogHost } from './features/settings/SettingsDialogHost'
 
 type Screen = 'canvas' | 'chat'
 
@@ -88,6 +89,8 @@ function App() {
           <AgentWebpageInspectCard />
           {/* Clicar e digitar (`felixo browser click`/`type`): a pessoa abre uma sessão curta por bloco. */}
           <AgentWebpageActCard />
+          {/* Configurações: diálogo por cima das duas telas, aberto por `openSettings`. */}
+          <SettingsDialogHost />
         </div>
       </PerformanceModeProvider>
     </ThemeProvider>
