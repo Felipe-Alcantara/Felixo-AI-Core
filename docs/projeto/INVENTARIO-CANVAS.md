@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 141 (10 blocos, 17 ferramentas, 114 outras superfícies)
-- **Controles:** 565, dos quais 101 com teste específico
+- **Elementos:** 143 (10 blocos, 17 ferramentas, 116 outras superfícies)
+- **Controles:** 571, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -1806,7 +1806,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `tool-agent-usage` · **Dono:** `src/features/canvas/components/tools/AgentUsagePanel.tsx`
 - **Persistência:** processo principal: SQLite agent_usage_accounts e agent_usage_samples (contas extras e amostras de uso; até 200 amostras por conta e sempre a última com métrica, podadas a cada gravação e no boot); ~/.claude/settings.json: statusLine do app ao ligar a coleta, com backup da anterior; script e captura em userData/claude-statusline (captura por terminal em sessions/<id>.json, apagada quando o terminal fecha); nenhuma preferência salva: timer e backoff vivem em memória no processo principal; aba e filtro são estado do componente (o filtro volta vazio ao reabrir)
-- **IPC:** `agent-usage:list`, `agent-usage:refresh`, `agent-usage:refresh-account`, `agent-usage:add-account`, `agent-usage:remove-account`, `agent-usage:consume-reset-credit`, `agent-usage:claude-statusline-status`, `agent-usage:enable-claude-statusline`, `agent-usage:disable-claude-statusline`, `agent-usage:claude-cost-history`, `agent-usage:changed`, `agent-usage:account-changed`, `agent-usage:sessions`, `agent-usage:session-changed`, `agent-usage:scheduler-state`
+- **IPC:** `agent-usage:list`, `agent-usage:refresh`, `agent-usage:refresh-account`, `agent-usage:add-account`, `agent-usage:remove-account`, `agent-usage:consume-reset-credit`, `agent-usage:claude-cost-history`, `agent-usage:changed`, `agent-usage:account-changed`, `agent-usage:sessions`, `agent-usage:session-changed`, `agent-usage:scheduler-state`
 - **Depende de:** `window.felixo.agentUsage`, `CanvasPanel`, `consumeRequestedAgentUsageTab`, `rovingIndex`, `FelixoSelect`, `shouldRefreshAgentUsageOnOpen`, `useAgentUsageRefreshScheduler`, `agent-usage-refresh-scheduler.cjs`, `getAccountStatus`, `AgentUsageResetCreditsView`, `AgentUsageStatusDetailsView`, `ProviderSummaryTable`, `summarizeProviderAccounts`, `describeDisplayedAgentUsage`, `getAgentUsageLoginTerminal`, `filterAgentUsageGroups`, `AgentUsageFilterBar`, `AgentUsageRefreshAccountButton`, `useAgentUsageAccountRefresh`, `AccountChainSection`, `AccountSwitchHistory`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho lg (o mais largo desta parte); o window.confirm do Remover é diálogo nativo, fora da escala de z
 - **Testes:** `electron/services/agent-usage-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarLimitesEUso`, `scripts/canvas-smoke-paineis.cjs` → `checarFiltroDasContas`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/shared/agent-usage/agent-usage.test.ts`, `src/features/shared/agent-usage/useAgentUsageAccountRefresh.test.ts`, `src/features/canvas/components/tools/AgentUsageProviderSummary.test.ts`, `electron/services/agent-usage-ipc-handlers.test.cjs`, `electron/services/agent-usage-service.test.cjs`, `electron/services/agent-usage-availability.test.cjs`, `electron/services/agent-usage-refresh-account.test.cjs`, `electron/services/agent-usage-refresh-scheduler.test.cjs`, `src/features/shared/agent-usage/useAgentUsageRefreshScheduler.test.ts`, `electron/services/claude-statusline-service.test.cjs`, `electron/services/codex-status-query.test.cjs`, `electron/services/codex-status-screen.test.cjs`, `scripts/canvas-smoke-contas.cjs` → `abrirLimitesEUso`
@@ -1822,11 +1822,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `role="tab"` (button) | clique ou setas/Home/End no tablist (rovingIndex) | Troca a aba entre Uso agora, Cadeia, Trocas, Custo, Preços e Resumo (só o tabpanel ativo monta); a aba inicial pode vir pedida por consumeRequestedAgentUsageTab | sem falha própria | `scripts/canvas-smoke-contas.cjs` → `irParaAba` |
+| `role="tab"` (button) | clique ou setas/Home/End no tablist (rovingIndex) | Troca a aba entre Uso agora, Trocas, Custo, Preços e Resumo (só o tabpanel ativo monta); a aba inicial pode vir pedida por consumeRequestedAgentUsageTab | sem falha própria | `scripts/canvas-smoke-contas.cjs` → `irParaAba` |
 | `Atualizar` (button) | clique | agent-usage:refresh: atualização manual consulta por conta e perfil, abre uma sessão PTY descartável de /status para Claude e Codex e também lê o app-server do Codex; regrava as amostras e acende "ao vivo". Em paralelo, o processo principal agenda Codex app-server e Openia statusline com base de 30 s no modo Normal e 5 min no Modo Performance, recebe Claude statusline pelo watcher e ignora Gemini interativo; prioriza sessões ativas e leituras antigas e limita concorrência a quatro (duas em ociosidade prolongada ou na bateria) (desabilitado: loading) | ok: false ou exceção viram statusMessage âmbar; o painel continua com o último valor conhecido, esmaecido e com a etiqueta de idade e motivo; a rodada manual tem teto (REFRESH_DEADLINE_MS, 90 s); consultas agendadas são canceladas ao ocultar a janela ou suspender; o Modo Performance espaça a cadência para 5 min sem cancelar um refresh ativo, e o botão manual continua disponível; falhas usam backoff exponencial, 429 respeita Retry-After com mínimo de 5 min e autenticação ausente espera 15 min | `electron/services/agent-usage-refresh-scheduler.test.cjs` |
 | `Reconectar` (button) | clique | agent-usage:reconnect: abandona a rodada em andamento (aborta as consultas dela, que encerram o PTY do Claude e o app-server do Codex) e refaz do zero; só a resposta do pedido mais recente é aplicada no painel | ok: false ou exceção viram statusMessage âmbar, como no Atualizar; nunca desabilitado — é durante uma coleta presa que ele serve | `electron/services/agent-usage-service.test.cjs` |
 | `Abrir terminal da conta` (button) | clique | Abre no canvas um terminal que roda `claude auth login` ou `codex login` (getAgentUsageLoginTerminal), com launchMode "launcher" para o contexto do canvas não ser digitado dentro do login; conta com pasta de login própria leva o accountId, a "Conta desta máquina" usa o login do sistema; o login é feito pela pessoa, o app não o automatiza (desabilitado: só aparece na conta sem sessão, e só se o painel recebeu onAddTerminal) | a recusa do processo principal (pty:spawn) aparece no próprio terminal; só existe para Claude e Codex com availability.state "auth-required" | `src/features/shared/agent-usage/agent-usage.test.ts` |
-| `Ligar coleta do rate limit` (button) | clique | agent-usage:enable-claude-statusline (ou disable, quando já instalada): grava ou remove a statusLine do app em ~/.claude/settings.json, com backup da anterior, e recarrega o painel; a statusLine cujo comando chama o script do app conta como dele mesmo sem a marca felixoManaged (religar mantém o backup antigo) (desabilitado: busy; só existe no cartão do Claude, com settings legível e sem statusLine alheia) | a mensagem de falha do main aparece no controle, e o estado anterior é mantido (o botão não some atrás de "Não foi possível ler ~/.claude/settings.json"). | — |
+| `Contas, cadeia de troca e coleta ficam nas Configurações` (button) | clique | openSettings('contas-e-limites'): abre as Configurações no tópico Contas e limites, por cima do painel | só dispara um evento do renderer; não há chamada que falhe | — |
 | `Remover a conta` (button) | clique e confirmação em window.confirm | agent-usage:remove-account apaga a conta e o histórico local de uso do painel (o perfil de login dos terminais não muda) e redesenha com o dashboard devolvido | "Não foi possível remover a conta do painel." em faixa âmbar; cancelar o confirm não chama nada | — |
 | `Adicionar outra conta` (button) | clique | Abre e fecha o formulário de conta extra (desabilitado: só aparece quando há algum provider (hasContent)) | sem falha própria | — |
 | `Provider da conta` (select) | clique | Escolhe o provider da conta nova (estado do formulário) | sem falha própria | — |
@@ -2501,7 +2501,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Deixar de varrer esta pasta` (button) | clique | removeScanRoot tira a raiz; o FetchAllPanel regrava a configuração inteira por fetch-all:save-settings (mantendo as ignoradas) e recalcula o escopo por fetch-all:get-scope (desabilitado: disabled) | "Falha ao salvar as pastas da varredura." (ou a mensagem do main) na faixa de erro do painel | — |
 | `Adicionar pasta` (button) | clique | fetch-all:pick-roots abre o seletor nativo de várias pastas; addPickedRoots junta sem repetir, grava por fetch-all:save-settings e recalcula o escopo — com uma raiz a confirmação do escopo amplo deixa de ser pedida (desabilitado: disabled) | Cancelar o seletor não muda nada; erro do seletor ou da gravação aparece na faixa de erro do painel | — |
 
-### Cadeia de contas (aba Cadeia de Limites e uso)
+### Cadeia de contas (Configurações → Contas e limites)
 
 - **ID:** `agent-usage-cadeia` · **Dono:** `src/features/canvas/components/tools/AccountChainSection.tsx`
 - **Persistência:** processo principal: SQLite account_chain_settings e account_chain_members (liga/desliga, estratégia, ordem, cobrança e multiplicador declarados), com revisão otimista; nenhuma: rascunho do multiplicador e texto do aria-live
@@ -2707,6 +2707,49 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `label="Agentes nascem com acesso total"` (toggle) | clique | saveAgentsFullAccess grava on/off; é o valor inicial da caixa de acesso total (yolo) nos blocos de agente novos (useAgentConfig) e da caixa "Yolo no bloco novo" da troca de conta (AccountSwitchDialog); em cada abertura a pessoa ainda pode mudar; blocos já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
+
+### Contas das CLIs (Configurações)
+
+- **ID:** `settings-contas-das-clis` · **Dono:** `src/features/canvas/components/tools/CliAccountsSection.tsx`
+- **Persistência:** registro de contas e cofre de chaves no userData (cli-account-store.cjs)
+- **IPC:** `cli-accounts:list`, `cli-accounts:rename`, `cli-accounts:set-secret`, `cli-accounts:remove`
+- **Depende de:** `removeAccountWithConfirmation`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Contas e limites, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/CliAccountsSection.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Lista das contas de Claude, Codex, Gemini e Openia, com Renomear, Trocar chave (só quem guarda chave) e Remover; as do GitHub ficam no tópico GitHub |
+| loading | "Carregando contas…" |
+| empty | "Nenhuma conta cadastrada." |
+| error | a mensagem do main aparece em role=alert, na lista ou na linha da conta |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Renomear` (button) | clique | abre o campo de nome; Salvar chama cli-accounts:rename, que recusa nome vazio ou repetido no mesmo provedor | o motivo aparece na linha e o texto digitado continua no campo | — |
+| `Trocar chave` (button) | clique | abre um campo de senha; Salvar chama cli-accounts:set-secret | o motivo aparece na linha | — |
+| `Remover` (button) | clique | cli-accounts:remove em dois passos: lista os terminais vivos na conta, pergunta (window.confirm) e só então apaga | o motivo aparece na linha e nada é apagado | — |
+| `Salvar` (button) | clique | grava o nome ou a chave do campo aberto (Enter também) (desabilitado: busy ou campo vazio) | o motivo aparece na linha e o campo continua aberto | — |
+| `Cancelar` (button) | clique | fecha o campo sem gravar (desabilitado: busy) | só estado local; não há chamada que falhe | — |
+
+### Coletar também de terminais fora do app (Configurações)
+
+- **ID:** `settings-coleta-de-limites` · **Dono:** `src/features/canvas/components/tools/ClaudeUsageCollectionSection.tsx`
+- **Persistência:** ~/.claude/settings.json: statusLine do app ao ligar a coleta, com backup da anterior
+- **IPC:** `agent-usage:claude-statusline-status`, `agent-usage:enable-claude-statusline`, `agent-usage:disable-claude-statusline`
+- **Depende de:** `resultadoDeIpc`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Contas e limites, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/ClaudeUsageCollectionSection.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Botão Ligar coleta ou Desligar coleta; atrás de "Mostrar opções avançadas" |
+| error | a mensagem do main aparece em role=alert e o estado anterior é mantido |
+| disabled | sem ~/.claude/settings.json legível, ou com uma statusLine da pessoa, só há a explicação |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Ligar coleta` (button) | clique | agent-usage:enable-claude-statusline (ou disable, quando já instalada): grava ou remove a statusLine do app em ~/.claude/settings.json, com backup da anterior (desabilitado: busy) | a mensagem de falha do main aparece na seção, e o estado anterior é mantido | — |
 
 ### Modo clássico do terminal do Claude Code (Configurações)
 

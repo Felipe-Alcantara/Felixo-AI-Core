@@ -234,7 +234,7 @@ import { ProjectRootsContext } from '../hooks/project-roots-context'
 import { useAccountContinuation } from '../hooks/useAccountContinuation'
 import type { ContinuationReason } from '../services/account-switch-dialog'
 import { formatClockTime, ptySessionIdForNode } from '../services/account-chain-view'
-import { requestAgentUsageTab } from '../services/agent-usage-panel-tab'
+import { openSettings } from '../../settings/settings-events'
 import { OnboardingMount } from '../../onboarding/OnboardingMount'
 import { WATCHES_CANVAS_NODE_TYPES, nodeTypesKeyOf } from '../../onboarding/onboarding-canvas-triggers'
 import { countArrangeableNodes } from '../services/canvas-matrix-layout'
@@ -2483,10 +2483,7 @@ function CanvasInner({
       const { text, screenOnly } = store.getTranscript(sourceId)
       setHandoff({ sourceId, transcript: text, screenOnly, reason })
     },
-    openChainSettings: () => {
-      requestAgentUsageTab('cadeia')
-      openTool('agentUsage')
-    },
+    openChainSettings: () => openSettings('contas-e-limites', 'cadeia-de-contas'),
   })
 
   // Starts several terminals at once (e.g. a whole agent setup) instead of

@@ -37,7 +37,7 @@ const AVISO = 'rounded-md border border-[color-mix(in_srgb,var(--color-warning)_
 const BOTAO_PEQUENO = 'felixo-btn rounded-sm bg-white/6 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:bg-white/12 disabled:opacity-40'
 
 /**
- * Aba "Cadeia" do painel Limites e uso.
+ * A cadeia de contas, no tópico "Contas e limites" das Configurações.
  *
  * Liga e desliga a cadeia, escolhe a estratégia e ordena as contas. A ordem é
  * mudada por botões e por Alt+↑/↓ na linha focada — nada depende de arrastar —
@@ -50,6 +50,7 @@ export function AccountChainSection() {
   const [busy, setBusy] = useState(false)
   // Limiar digitado e ainda não salvo; null mostra o valor gravado no main.
   const [thresholdEditing, setThresholdDraft] = useState<string | null>(null)
+  const [hopsEditing, setHopsDraft] = useState<string | null>(null)
   const listRef = useRef<HTMLOListElement>(null)
   const helpId = useId()
   const state = snapshot.state
@@ -85,6 +86,16 @@ export function AccountChainSection() {
     if (thresholdEditing === null || !Number.isInteger(percent) || percent < 50 || percent > 99) return
     if (percent !== state.settings.proactiveThresholdPercent) {
       void run(() => store.updateSettings({ proactiveThresholdPercent: percent }))
+    }
+  }
+
+  /** Salva ao sair do campo (ou Enter); fora de 1 a 10, volta ao valor gravado. */
+  const commitHops = () => {
+    const maxHops = Number(hopsEditing)
+    setHopsDraft(null)
+    if (hopsEditing === null || !Number.isInteger(maxHops) || maxHops < 1 || maxHops > 10) return
+    if (maxHops !== state.settings.maxHopsPerLineage) {
+      void run(() => store.updateSettings({ maxHops }))
     }
   }
 
@@ -202,6 +213,26 @@ export function AccountChainSection() {
           </label>
         </div>
       </div>
+
+      <label className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+        Um mesmo trabalho troca de conta no máximo
+        <input
+          type="number"
+          min={1}
+          max={10}
+          step={1}
+          value={hopsEditing ?? String(state.settings.maxHopsPerLineage)}
+          onChange={(event) => setHopsDraft(event.target.value)}
+          onBlur={commitHops}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') commitHops()
+          }}
+          disabled={busy || !state.settings.enabled}
+          aria-label="Teto de trocas por linhagem"
+          className="felixo-field w-14 px-1.5 py-0.5 text-[12px] disabled:opacity-50"
+        />
+        vezes
+      </label>
 
       {snapshot.message && (
         <p role="status" className={AVISO}>

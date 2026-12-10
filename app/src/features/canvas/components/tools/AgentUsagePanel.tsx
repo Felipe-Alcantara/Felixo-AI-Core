@@ -1,19 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
 import { ChevronRight, ExternalLink, Gauge, PlugZap, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { CanvasPanel } from './CanvasPanel'
-import { AccountChainSection } from './AccountChainSection'
 import { AccountSwitchHistory } from './AccountSwitchHistory'
 import { ClaudeCostTab } from './ClaudeCostTab'
 import { AiPricingTab } from './AiPricingTab'
 import { AgentDailySummary } from './AgentDailySummary'
 import { CodexSessionFieldsNotice, ProviderSummaryTable } from './AgentUsageProviderSummary'
 import { rovingIndex } from '../../services/keyboard-focus'
-import {
-  consumeRequestedAgentUsageTab,
-  subscribeAgentUsageTabRequests,
-  type AgentUsagePanelTab,
-} from '../../services/agent-usage-panel-tab'
+import { openSettings } from '../../../settings/settings-events'
 import type { NewTerminalOptions } from '../../services/new-terminal-options'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { AgentUsageFilterBar } from '../../../shared/agent-usage/AgentUsageFilterBar'
@@ -52,7 +46,6 @@ import type {
   AgentUsageMetric,
   AgentUsageProviderGroup,
   AgentUsageSample,
-  ClaudeStatuslineState,
 } from '../../../shared/agent-usage/agent-usage'
 
 type AgentUsagePanelProps = {
@@ -69,11 +62,10 @@ type AgentUsagePanelProps = {
   onAddTerminal?: (options: NewTerminalOptions) => void
 }
 
-type UsageTab = AgentUsagePanelTab
+type UsageTab = 'uso' | 'trocas' | 'custo' | 'precos' | 'resumo'
 
 const USAGE_TABS: ReadonlyArray<{ id: UsageTab; label: string }> = [
   { id: 'uso', label: 'Uso agora' },
-  { id: 'cadeia', label: 'Cadeia' },
   { id: 'trocas', label: 'Trocas' },
   { id: 'custo', label: 'Custo' },
   { id: 'precos', label: 'Preços' },
@@ -104,33 +96,13 @@ export function AgentUsagePanel({
   nodeLabels,
   onAddTerminal,
 }: AgentUsagePanelProps) {
-  const [requestedTab] = useState(consumeRequestedAgentUsageTab)
-  const [tab, setTab] = useState<UsageTab>(requestedTab ?? 'uso')
+  const [tab, setTab] = useState<UsageTab>('uso')
   const tabsId = useId()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
-
-  // A aba pedida por "Configurar cadeia" ganha o foco, ao montar ou com o
-  // painel já aberto: o diálogo de troca fecha sem devolver o foco a ninguém.
-  const focusTab = useCallback((next: UsageTab) => {
-    const index = USAGE_TABS.findIndex((item) => item.id === next)
-    window.requestAnimationFrame(() => tabRefs.current[index]?.focus())
-  }, [])
-  useEffect(() => {
-    if (requestedTab) focusTab(requestedTab)
-  }, [focusTab, requestedTab])
-  useEffect(
-    () =>
-      subscribeAgentUsageTabRequests((next) => {
-        setTab(next)
-        focusTab(next)
-      }),
-    [focusTab],
-  )
   const [dashboard, setDashboard] = useState<AgentUsageDashboard>({ ok: true })
   const [loading, setLoading] = useState(true)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [isAddingAccount, setIsAddingAccount] = useState(false)
-  const [statusline, setStatusline] = useState<ClaudeStatuslineState | null>(null)
   const [liveAt, setLiveAt] = useState<Date | null>(null)
   const mounted = useRef(true)
   // Só a resposta do pedido mais recente vale: a rodada abandonada pelo
@@ -211,37 +183,6 @@ export function AgentUsagePanel({
 
     return () => window.clearTimeout(timerId)
   }, [load])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void window.felixo?.agentUsage?.claudeStatuslineStatus().then((state) => {
-      if (!cancelled) {
-        setStatusline(state)
-      }
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const toggleStatusline = useCallback(
-    async (enable: boolean): Promise<string | null> => {
-      const api = window.felixo?.agentUsage
-      // `{ ok: false, message }` e rejeição são a mesma falha. O estado anterior fica: o resultado de erro não traz
-      // `settingsReadable`, e trocá-lo escondia o botão atrás de "Não foi possível ler ~/.claude/settings.json".
-      const outcome = await resultadoDeIpc(
-        () => (enable ? api?.enableClaudeStatusline() : api?.disableClaudeStatusline()),
-        'Não foi possível alterar a coleta do rate limit.',
-      )
-      if (outcome.ok) setStatusline(outcome.value)
-
-      await load(true)
-      return outcome.ok ? null : outcome.message
-    },
-    [load],
-  )
 
   // Aviso do processo principal: a CLI gravou um número novo. Chega sem custo
   // de comando, então é o caminho que acompanha consumo mudando em segundos.
@@ -402,11 +343,13 @@ export function AgentUsagePanel({
         ))}
       </div>
 
-      {tab === 'cadeia' && (
-        <div role="tabpanel" id={`${tabsId}-panel-cadeia`} aria-labelledby={`${tabsId}-tab-cadeia`}>
-          <AccountChainSection />
-        </div>
-      )}
+      <button
+        type="button"
+        onClick={() => openSettings('contas-e-limites')}
+        className="felixo-btn mb-3 text-[11px] text-zinc-400 underline hover:text-zinc-100"
+      >
+        Contas, cadeia de troca e coleta ficam nas Configurações
+      </button>
 
       {tab === 'resumo' && (
         <div role="tabpanel" id={`${tabsId}-panel-resumo`} aria-labelledby={`${tabsId}-tab-resumo`}>
@@ -512,8 +455,6 @@ export function AgentUsagePanel({
               // Rodada completa em andamento: ela já lê todas as contas.
               refreshDisabled={loading}
               onAddTerminal={onAddTerminal}
-              statusline={group.id === 'claude' ? statusline : null}
-              onToggleStatusline={toggleStatusline}
               nodeLabels={nodeLabels}
               onFocusNode={onFocusNode}
             />
@@ -545,8 +486,6 @@ function ProviderCard({
   refreshingIds,
   refreshDisabled,
   onAddTerminal,
-  statusline,
-  onToggleStatusline,
   nodeLabels,
   onFocusNode,
 }: {
@@ -563,8 +502,6 @@ function ProviderCard({
   refreshDisabled: boolean
   onAddTerminal?: (options: NewTerminalOptions) => void
   /** Só o Claude tem coleta por status line; nos demais vem nulo. */
-  statusline: ClaudeStatuslineState | null
-  onToggleStatusline: (enable: boolean) => Promise<string | null>
 }) {
   // Sem memo: o status de cada conta envelhece pelo relógio (o tick de 30 s
   // do painel), não só quando o dashboard muda.
@@ -653,12 +590,6 @@ function ProviderCard({
         </>
       )}
 
-      {statusline && (
-        <ClaudeStatuslineControl
-          state={statusline}
-          onToggle={onToggleStatusline}
-        />
-      )}
     </section>
   )
 }
@@ -669,68 +600,6 @@ function ProviderCard({
  * O botão existe porque a coleta escreve em `~/.claude/settings.json`, que é
  * configuração da pessoa e não do app: isso se pede, não se faz por conta.
  */
-function ClaudeStatuslineControl({
-  state,
-  onToggle,
-}: {
-  state: ClaudeStatuslineState
-  onToggle: (enable: boolean) => Promise<string | null>
-}) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function toggle(enable: boolean) {
-    setBusy(true)
-    setError(null)
-    try {
-      setError(await onToggle(enable))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  if (!state.settingsReadable) {
-    return (
-      <p className="mt-2 text-[10px] leading-snug text-zinc-600">
-        Não foi possível ler ~/.claude/settings.json, então a coleta do rate
-        limit não pode ser ligada daqui.
-      </p>
-    )
-  }
-
-  if (state.conflictingStatusLine) {
-    return (
-      <p className="mt-2 text-[10px] leading-snug text-(--color-warning)">
-        Você já tem uma status line configurada no Claude Code. O app não
-        sobrescreve a sua — remova-a para poder ligar a coleta aqui.
-      </p>
-    )
-  }
-
-  return (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-      {error && (
-        <p role="alert" className="w-full text-[10px] leading-snug text-theme-error">
-          {error}
-        </p>
-      )}
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void toggle(!state.installed)}
-        className="felixo-btn rounded-md bg-zinc-800 px-2 py-1 text-[10px] text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
-      >
-        {state.installed ? 'Desligar coleta' : 'Ligar coleta do rate limit'}
-      </button>
-      <span className="text-[10px] leading-snug text-zinc-600">
-        {state.installed
-          ? 'Fallback: atualiza a captura quando uma sessão responde.'
-          : 'Opcional: registra um fallback no seu ~/.claude/settings.json.'}
-      </span>
-    </div>
-  )
-}
-
 function AccountRow({
   account,
   limitation,

@@ -1351,6 +1351,11 @@ declare global {
           accountId: string,
           options?: CliAccountRemoveOptions,
         ) => Promise<CliAccountRemoveResult>
+        rename: (params: { accountId: string; label: string }) => Promise<{
+          ok: boolean
+          account?: CliAccount
+          message?: string
+        }>
         setSecret: (params: { accountId: string; secret: string }) => Promise<{
           ok: boolean
           message?: string

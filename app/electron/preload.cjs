@@ -557,6 +557,7 @@ contextBridge.exposeInMainWorld('felixo', {
     // vivos na conta para a confirmação nomeá-los.
     remove: (accountId, options) =>
       ipcRenderer.invoke('cli-accounts:remove', accountId, options),
+    rename: (params) => ipcRenderer.invoke('cli-accounts:rename', params),
     setSecret: (params) => ipcRenderer.invoke('cli-accounts:set-secret', params),
   },
   // Plugins e extensões das CLIs na pasta da conta. Alterar exige `confirmed: true`.

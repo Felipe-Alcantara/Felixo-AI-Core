@@ -92,6 +92,14 @@ function registerCliAccountIpcHandlers({ store, logEvent = logQaEvent } = {}) {
     }
   })
 
+  ipcMain.handle('cli-accounts:rename', async (_event, params = {}) => {
+    try {
+      return { ok: true, account: store.rename(params?.accountId, params?.label) }
+    } catch (error) {
+      return toErrorResult(error, 'Não foi possível renomear a conta.')
+    }
+  })
+
   ipcMain.handle('cli-accounts:set-secret', async (_event, params = {}) => {
     try {
       store.setSecret(params?.accountId, params?.secret)

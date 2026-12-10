@@ -1040,3 +1040,41 @@ test('update recusa provedor que não é github e campo fora da lista', () => {
     env.cleanup()
   }
 })
+
+test('renomear troca só o nome, sem mexer na pasta de login', () => {
+  const env = createEnvironment()
+
+  try {
+    const conta = env.store.create({ providerId: 'codex', label: 'pessoal' })
+    const pasta = path.join(env.userData, 'cli-profiles', 'codex', conta.id)
+
+    const renomeada = env.store.rename(conta.id, '  casa  ')
+
+    assert.equal(renomeada.label, 'casa')
+    assert.equal(renomeada.id, conta.id)
+    assert.equal(env.store.list('codex')[0].label, 'casa')
+    assert.equal(fs.existsSync(pasta), true)
+  } finally {
+    env.cleanup()
+  }
+})
+
+test('renomear recusa nome vazio, nome repetido no mesmo provedor, conta inexistente e sessão do GitHub', () => {
+  const env = createEnvironment()
+
+  try {
+    const pessoal = env.store.create({ providerId: 'codex', label: 'pessoal' })
+    env.store.create({ providerId: 'codex', label: 'trabalho' })
+    env.store.create({ providerId: 'claude', label: 'casa' })
+    const github = env.store.create({ providerId: 'github', label: 'octocat' })
+
+    assert.throws(() => env.store.rename(pessoal.id, '   '), /Informe um nome/)
+    assert.throws(() => env.store.rename(pessoal.id, 'TRABALHO'), /já/i)
+    assert.throws(() => env.store.rename('nao-existe', 'x'), /não existe/)
+    assert.throws(() => env.store.rename(github.id, 'x'), /GitHub/)
+    // O mesmo nome em outro provedor não é repetido.
+    assert.equal(env.store.rename(pessoal.id, 'casa').label, 'casa')
+  } finally {
+    env.cleanup()
+  }
+})

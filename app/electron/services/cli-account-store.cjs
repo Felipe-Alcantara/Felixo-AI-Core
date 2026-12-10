@@ -725,6 +725,45 @@ function createCliAccountStore({
     return toPublicAccount(updated, {}, legacyAccountIdsFor(updated.id))
   }
 
+  /** Troca o nome de uma conta de CLI. A pasta de login e o id não mudam. */
+  function rename(accountId, label) {
+    const accounts = readStore()
+    const resolvedId = resolveAccountIdAlias(typeof accountId === 'string' ? accountId.trim() : '', accountAliases)
+    const account = accounts.find((item) => item?.id === resolvedId)
+
+    if (!account) {
+      throw new Error('A conta não existe.')
+    }
+
+    if (account.providerId === 'github') {
+      throw new Error('O nome das sessões do GitHub é trocado no tópico GitHub.')
+    }
+
+    const name = typeof label === 'string' ? label.trim().slice(0, 60) : ''
+
+    if (!name) {
+      throw new Error('Informe um nome para a conta.')
+    }
+
+    const normalized = normalizeAccountLabel(name)
+    const duplicate = accounts.some(
+      (existing) =>
+        existing !== account &&
+        existing?.providerId === account.providerId &&
+        typeof existing.label === 'string' &&
+        normalizeAccountLabel(existing.label) === normalized,
+    )
+
+    if (duplicate) {
+      throw createDuplicateAccountError(name)
+    }
+
+    const updated = { ...account, label: name }
+    writeStore(accounts.map((item) => (item === account ? updated : item)))
+
+    return toPublicAccount(updated, usesSecret(updated) ? readSecrets() : {}, legacyAccountIdsFor(updated.id))
+  }
+
   /** Terminais vivos que nasceram nesta conta. */
   function listAccountSessions(accountId) {
     return listLiveSessions()
@@ -1147,6 +1186,7 @@ function createCliAccountStore({
     },
     list,
     remove,
+    rename,
     resolveAccountId: (accountId) => {
       const accounts = readStore()
       const resolvedId = resolveAccountIdAlias(accountId, accountAliases)

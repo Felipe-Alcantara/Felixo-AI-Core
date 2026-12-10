@@ -129,6 +129,20 @@ function criarSessaoDaCadeia(deps) {
     ).catch(() => {})
   }
 
+  /** A cadeia de contas fica em Configurações → Contas e limites. */
+  async function abrirCadeia(passo) {
+    await page.locator('nav.felixo-activity-rail').getByRole('button', { name: 'Configurações', exact: true }).click()
+    await page.locator('[data-felixo-settings-dialog] nav[aria-label="Tópicos de configurações"]')
+      .getByRole('button', { name: 'Contas e limites', exact: true }).click()
+    await esperar(passo, 'a cadeia carregar nas Configurações', () =>
+      document.querySelector('[role="switch"][aria-label="Cadeia de contas"]') !== null)
+  }
+
+  async function fecharConfiguracoes() {
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => document.querySelector('[data-felixo-settings-dialog]') === null, null, { timeout })
+  }
+
   /** Vai para a aba só com o teclado (setas no tablist). */
   async function irParaAba(passo, nome) {
     const tabs = page.locator('[role="tablist"][aria-label="Seções de limites e uso"] [role="tab"]')
@@ -205,9 +219,8 @@ function criarSessaoDaCadeia(deps) {
   }
 
   async function ligarEOrdenarCadeia() {
-    const passo = 'C2 aba Cadeia'
-    await abrirLimitesEUso(passo)
-    await irParaAba(passo, 'Cadeia')
+    const passo = 'C2 cadeia'
+    await abrirCadeia(passo)
     const toggle = page.getByRole('switch', { name: 'Cadeia de contas' })
     exigir((await toggle.getAttribute('aria-checked')) === 'false', passo, 'a cadeia não começou desligada')
     await toggle.focus()
@@ -241,17 +254,16 @@ function criarSessaoDaCadeia(deps) {
     const foco = await page.evaluate(() => document.activeElement?.getAttribute('data-chain-member') !== null &&
       document.activeElement?.closest('li')?.querySelector('.truncate')?.textContent?.trim())
     exigir(foco === antes[0], passo, 'o foco não acompanhou a conta movida', { foco })
-    await fecharPainel()
+    await fecharConfiguracoes()
 
     await page.reload()
     await checarMontagem(page)
-    await abrirLimitesEUso(passo)
-    await irParaAba(passo, 'Cadeia')
+    await abrirCadeia(passo)
     await esperar(passo, 'a ordem aparecer depois do reload', () =>
       document.querySelectorAll('ol[aria-label="Ordem da cadeia de contas"] > li').length === 2)
     const recarregada = await ordem()
     exigir(JSON.stringify(recarregada) === JSON.stringify(depois), passo, 'a ordem não sobreviveu ao reload', { depois, recarregada })
-    await fecharPainel()
+    await fecharConfiguracoes()
     log(`C2 cadeia começa desligada, liga em Ordem manual pelo teclado, Alt+↓ reordena com aria-live e a ordem sobrevive ao reload: ok (${depois.join(' → ')})`)
     return { primeira: depois[0], segunda: depois[1] }
   }
@@ -532,8 +544,7 @@ function criarSessaoDaCadeia(deps) {
 
   async function checarNomesAcessiveis() {
     const passo = 'C12 nomes acessíveis'
-    await abrirLimitesEUso(passo)
-    await irParaAba(passo, 'Cadeia')
+    await abrirCadeia(passo)
     const semNome = await page.evaluate(() => {
       const nome = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim() ||
         (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent?.trim()) ||
@@ -547,9 +558,9 @@ function criarSessaoDaCadeia(deps) {
         .filter((el) => !nome(el))
         .map((el) => el.outerHTML.slice(0, 120))
     })
-    await fecharPainel()
+    await fecharConfiguracoes()
     exigir(semNome.length === 0, passo, 'controles sem nome acessível', semNome)
-    log('C12 nomes acessíveis (canvas, painel Cadeia, diálogo com role=dialog, aria-modal e radiogroup) e diálogo em 375×667: ok')
+    log('C12 nomes acessíveis (canvas, tópico Contas e limites, diálogo com role=dialog, aria-modal e radiogroup) e diálogo em 375×667: ok')
   }
 
   async function checarCardDoOrquestrador() {

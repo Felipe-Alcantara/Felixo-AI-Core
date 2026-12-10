@@ -183,7 +183,7 @@ async function abrirFerramenta(page, rotulo, painel) {
 
 const DIALOGO_DE_CONFIGURACOES = '[data-felixo-settings-dialog]'
 /** Rótulo do tópico na lateral -> `data-settings-topic` (settings-registry.ts). */
-const TOPICOS_DE_CONFIGURACOES = { Todas: 'todas', Agentes: 'agentes', Aparência: 'aparencia', 'Terminal do Claude': 'terminal-claude' }
+const TOPICOS_DE_CONFIGURACOES = { Todas: 'todas', Agentes: 'agentes', 'Contas e limites': 'contas-e-limites', Aparência: 'aparencia', 'Terminal do Claude': 'terminal-claude' }
 
 /**
  * Vai ao tópico pela lateral do diálogo já aberto (com `avancado`, abre também "Mostrar opções avançadas") e devolve o seletor do
@@ -818,10 +818,8 @@ async function checarCadeiaDeContas(page) {
       if (!r?.ok) falhar('não foi possível criar a conta de fixture', r)
       criadas.push(r.account.id)
     }
-    await abrirFerramenta(page, 'Limites e uso', 'agent-usage')
-    const painel = '[data-felixo-canvas-panel="agent-usage"]'
-    await exigirClique(page, painel, /^Cadeia$/, 'aba Cadeia')
-    await esperar(page, () => document.querySelector('[role="switch"][aria-label="Cadeia de contas"]') !== null, null, 'a aba Cadeia não carregou o interruptor')
+    const painel = await abrirConfiguracoes(page, 'Contas e limites')
+    await esperar(page, () => document.querySelector('[role="switch"][aria-label="Cadeia de contas"]') !== null, null, 'a cadeia não carregou o interruptor')
     if ((await estado()).settings.enabled) await clicarSeletor(page, '[role="switch"][aria-label="Cadeia de contas"]', 'desligar a cadeia (partida)')
     await clicarSeletor(page, '[role="switch"][aria-label="Cadeia de contas"]', 'ligar a cadeia')
     for (let k = 0; k < 40 && !(await estado()).settings.enabled; k += 1) await page.waitForTimeout(100)
@@ -867,11 +865,16 @@ async function checarCadeiaDeContas(page) {
     for (let k = 0; k < 40 && !(await estado()).members.some((m) => m.multiplierDeclared === 3); k += 1) await page.waitForTimeout(100)
     if (!(await estado()).members.some((m) => m.multiplierDeclared === 3)) falhar('o multiplicador declarado não foi gravado', (await estado()).members.map((m) => m.multiplierDeclared))
 
+    await page.keyboard.press('Escape')
+    await page.locator(DIALOGO_DE_CONFIGURACOES).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+
     // Aba Trocas: Atualizar recarrega o registro sem erro (sem terminal vivo a lista pode estar vazia).
-    await exigirClique(page, painel, /^Trocas$/, 'aba Trocas')
-    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim())), painel, 'a aba Trocas não carregou')
-    await exigirClique(page, painel, /^Atualizar$/, 'Atualizar (trocas)')
-    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled) && !/Não foi possível/.test(document.querySelector(sel)?.innerText ?? ''), painel, 'Atualizar (trocas) não terminou sem erro')
+    await abrirFerramenta(page, 'Limites e uso', 'agent-usage')
+    const painelDeUso = '[data-felixo-canvas-panel="agent-usage"]'
+    await exigirClique(page, painelDeUso, /^Trocas$/, 'aba Trocas')
+    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim())), painelDeUso, 'a aba Trocas não carregou')
+    await exigirClique(page, painelDeUso, /^Atualizar$/, 'Atualizar (trocas)')
+    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled) && !/Não foi possível/.test(document.querySelector(sel)?.innerText ?? ''), painelDeUso, 'Atualizar (trocas) não terminou sem erro')
   } finally {
     if (original?.settings) await page.evaluate((c) => window.felixo.accountChain.updateSettings(c), { enabled: original.settings.enabled, strategy: original.settings.strategy }).catch(() => {})
     await page.evaluate(async (ids) => { for (const id of ids) await window.felixo.cliAccounts.remove(id, { confirmed: true }) }, criadas).catch(() => {})
