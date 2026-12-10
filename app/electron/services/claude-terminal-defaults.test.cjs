@@ -216,6 +216,10 @@ test('Claude in Chrome nasce ligado; a conta desliga e limpar o global volta a l
     assert.deepEqual(env.statusline.sessionLaunch({ accountId: null }).args, ['--no-chrome'])
     env.terminalDefaults.set({ key: 'claudeInChromeDefaultEnabled', clear: true })
     assert.deepEqual(env.statusline.sessionLaunch({ accountId: null }).args, ['--chrome'])
+    // A interface precisa do padrão do app para rotular "Ligado (padrão do app)"; as demais opções não o têm.
+    const catalogo = describeOptions()
+    assert.equal(catalogo.find((opcao) => opcao.key === 'claudeInChromeDefaultEnabled').appDefault, true)
+    assert.equal(catalogo.find((opcao) => opcao.key === 'verbose').appDefault, undefined)
   } finally {
     env.limpar()
   }

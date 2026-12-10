@@ -9,6 +9,8 @@ export type ClaudeConfigOption = {
   options: readonly { value: ClaudeConfigValue; label: string }[]
   /** Padrão do próprio Claude (`null`: sem padrão fixo). */
   claudeDefault: ClaudeConfigValue | null
+  /** Valor que o app aplica quando a pessoa não escolheu nada (só nas opções que o app liga/desliga por conta própria). */
+  appDefault?: ClaudeConfigValue
   editable: boolean
   /** Só nas opções que o app não consegue aplicar. */
   note?: string

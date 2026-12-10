@@ -10,6 +10,7 @@ import {
   currentChoice,
   describeOrigin,
   formatClaudeDefault,
+  inheritLabel,
   optionOrigin,
   valueChoice,
 } from '../../services/claude-terminal-defaults-view'
@@ -106,7 +107,7 @@ export function ClaudeConfigDefaultsSection() {
             <div className="min-w-0">
               <div className="text-xs text-zinc-300">{option.label}</div>
               <div className="text-[10px] text-zinc-600">
-                {describeOrigin(optionOrigin(state, scope, option.key))} · Claude: {formatClaudeDefault(option)}
+                {describeOrigin(optionOrigin(state, scope, option))} · Claude: {formatClaudeDefault(option)}
               </div>
               {option.warning && (
                 <div className="max-w-md text-[10px] leading-snug text-(--color-warning)">{option.warning}</div>
@@ -118,7 +119,7 @@ export function ClaudeConfigDefaultsSection() {
                 options={[
                   {
                     value: CHOICE_INHERIT,
-                    label: scope.accountId === null ? 'Padrão do Claude' : 'Seguir o padrão do app',
+                    label: inheritLabel(option, scope),
                   },
                   ...(scope.accountId === null ? [] : [{ value: CHOICE_CLAUDE_DEFAULT, label: 'Padrão do Claude' }]),
                   ...option.options.map((candidate) => ({

@@ -5,7 +5,9 @@ import {
   CHOICE_INHERIT,
   changeForChoice,
   currentChoice,
+  describeOrigin,
   formatClaudeDefault,
+  inheritLabel,
   optionOrigin,
   valueChoice,
 } from './claude-terminal-defaults-view'
@@ -50,10 +52,39 @@ describe('padrão dos terminais do Claude (visão)', () => {
   })
 
   it('diz de onde vem o valor', () => {
-    expect(optionOrigin(state, { accountId: 'conta-b' }, 'theme')).toBe('account')
-    expect(optionOrigin(state, { accountId: 'conta-b' }, 'verbose')).toBe('claude')
-    expect(optionOrigin(state, { accountId: 'conta-c' }, 'theme')).toBe('app')
-    expect(optionOrigin(state, { accountId: null }, 'verbose')).toBe('claude')
+    expect(optionOrigin(state, { accountId: 'conta-b' }, theme)).toBe('account')
+    expect(optionOrigin(state, { accountId: 'conta-b' }, verbose)).toBe('claude')
+    expect(optionOrigin(state, { accountId: 'conta-c' }, theme)).toBe('app')
+    expect(optionOrigin(state, { accountId: null }, verbose)).toBe('claude')
+  })
+
+  it('opção com padrão do app: a origem e o rótulo valem para cada combinação', () => {
+    const chrome: ClaudeConfigOption = { ...verbose, key: 'chrome', label: 'Claude in Chrome', claudeDefault: null, appDefault: true }
+    const app = { accountId: null }
+    const conta = { accountId: 'conta-b' }
+    const vazio = { global: {}, accounts: {} }
+    const desligado = { global: { chrome: false }, accounts: {} }
+    const excecao = { global: {}, accounts: { 'conta-b': { chrome: true } } }
+    const doClaude = { global: {}, accounts: { 'conta-b': { chrome: null } } }
+
+    expect(optionOrigin(vazio, app, chrome)).toBe('app-default')
+    expect(optionOrigin(vazio, conta, chrome)).toBe('app-default')
+    expect(optionOrigin(desligado, app, chrome)).toBe('app')
+    expect(optionOrigin(desligado, conta, chrome)).toBe('app')
+    expect(optionOrigin(excecao, conta, chrome)).toBe('account')
+    expect(optionOrigin(doClaude, conta, chrome)).toBe('claude')
+    // Sem appDefault, a opção sem escolha segue o Claude.
+    expect(optionOrigin(vazio, app, { ...chrome, appDefault: undefined })).toBe('claude')
+
+    expect(describeOrigin('app-default')).toBe('Padrão do app')
+    expect(describeOrigin('app')).toBe('Escolha para o app todo')
+    expect(inheritLabel(chrome, app)).toBe('Ligado (padrão do app)')
+    expect(inheritLabel(chrome, conta)).toBe('Seguir o padrão do app')
+    expect(inheritLabel(verbose, app)).toBe('Padrão do Claude')
+    // "Desligado" é uma escolha gravável no global.
+    expect(changeForChoice(chrome, app, valueChoice(false))).toEqual({ key: 'chrome', value: false })
+    expect(currentChoice(vazio, app, chrome)).toBe(CHOICE_INHERIT)
+    expect(currentChoice(desligado, app, chrome)).toBe(valueChoice(false))
   })
 
   it('converte a escolha na mudança gravada', () => {

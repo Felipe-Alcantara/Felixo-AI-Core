@@ -146,6 +146,7 @@ function describeOptions() {
     type: option.type,
     options: option.options.filter((candidate) => isValueApplicable(option, candidate.value) || !isEditable(option)),
     claudeDefault: option.claudeDefault,
+    ...(option.appDefault === undefined ? {} : { appDefault: option.appDefault }),
     editable: isEditable(option),
     ...(option.warning ? { warning: option.warning } : {}),
     ...(isEditable(option) ? {} : { note: READ_ONLY_NOTE }),

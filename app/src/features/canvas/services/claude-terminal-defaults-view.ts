@@ -11,7 +11,7 @@ export const CHOICE_CLAUDE_DEFAULT = '__claude'
 const VALUE_PREFIX = 'v:'
 
 export type DefaultsScope = { accountId: string | null }
-export type OptionOrigin = 'account' | 'app' | 'claude'
+export type OptionOrigin = 'account' | 'app' | 'app-default' | 'claude'
 
 export function valueChoice(value: ClaudeConfigValue): string {
   return `${VALUE_PREFIX}${String(value)}`
@@ -36,18 +36,28 @@ export function currentChoice(
 export function optionOrigin(
   state: ClaudeTerminalDefaultsState,
   scope: DefaultsScope,
-  key: string,
+  option: ClaudeConfigOption,
 ): OptionOrigin {
-  const exception = scope.accountId === null ? undefined : state.accounts[scope.accountId]?.[key]
+  const exception = scope.accountId === null ? undefined : state.accounts[scope.accountId]?.[option.key]
   if (exception === null) return 'claude'
   if (exception !== undefined) return 'account'
-  return state.global[key] === undefined ? 'claude' : 'app'
+  if (state.global[option.key] !== undefined) return 'app'
+  return option.appDefault === undefined ? 'claude' : 'app-default'
 }
 
 export function describeOrigin(origin: OptionOrigin): string {
   if (origin === 'account') return 'Exceção desta conta'
-  if (origin === 'app') return 'Padrão do app'
+  if (origin === 'app') return 'Escolha para o app todo'
+  if (origin === 'app-default') return 'Padrão do app'
   return 'Padrão do Claude'
+}
+
+/** Rótulo de "sem escolha": o valor que o app aplica sozinho (ex.: "Ligado (padrão do app)") ou o padrão do Claude. */
+export function inheritLabel(option: ClaudeConfigOption, scope: DefaultsScope): string {
+  if (scope.accountId !== null) return 'Seguir o padrão do app'
+  if (option.appDefault === undefined) return 'Padrão do Claude'
+  const label = option.options.find((candidate) => candidate.value === option.appDefault)?.label ?? String(option.appDefault)
+  return `${label} (padrão do app)`
 }
 
 /** Converte a escolha do seletor na mudança que o processo principal grava. */
