@@ -40,6 +40,9 @@ is_release_input() {
     # próprio (`nsis.include`), compilado dentro do instalador do Windows.
     app/scripts/bundle-npm-runtime.cjs|app/scripts/fix-native-pty-permissions.cjs) return 0 ;;
     app/installer/*) return 0 ;;
+    # Addon nativo do cofre: o crate Rust (fontes, Cargo.toml/Cargo.lock) vira o
+    # `.node` que entra no pacote (`build.files`), e o script que o compila roda no Release.
+    app/native/felixo-vault/*|app/scripts/build-native-vault.cjs) return 0 ;;
     # Gates que o release.yml executa sobre o artefato. Os benchmarks de
     # gerenciador e o smoke do canvas no pacote saíram do Release em
     # 19/10/2026; mudar só eles não publica instalador.

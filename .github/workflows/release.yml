@@ -177,6 +177,40 @@ jobs:
       - name: Build renderer
         run: npx vite build
 
+      # Cofre em Rust (R1): o `.node` de cada plataforma precisa existir ANTES do
+      # electron-builder, que o empacota (`build.files`) fora do asar (`asarUnpack`).
+      # Mesmos passos do job Validate do ci.yml. Sem o addon o app sobe pela reserva
+      # em JS, mas aqui isso é falha: o smoke abaixo roda com `--require-native`.
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Restore cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/native/felixo-vault
+
+      - name: Test native vault crate
+        timeout-minutes: 10
+        run: cargo test --locked --manifest-path native/felixo-vault/Cargo.toml
+
+      - name: Build and load native vault addon
+        timeout-minutes: 10
+        run: node scripts/build-native-vault.cjs --verify -- --locked
+
+      # O runner Linux é x64 e o electron-builder gera também o AppImage arm64
+      # (`build.linux.target`): o addon dele nasce de compilação cruzada. O
+      # mesmo passo roda em PR (ci.yml, Validate no ubuntu-latest). O app arm64
+      # carrega o `.node` linux-arm64; o x64, o linux-x64 (o nome carrega a arquitetura).
+      - name: Cross-compile native vault addon (Linux arm64)
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+          rustup target add aarch64-unknown-linux-gnu
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+            node scripts/build-native-vault.cjs --target aarch64-unknown-linux-gnu -- --locked
+
       # No Windows o electron-builder não recompila dependências nativas
       # (`npmRebuild=false`, opção de topo no electron-builder 26; na 27 ela
       # muda para `nativeModules.npmRebuild`). O node-pty 1.1.0 é N-API e traz
@@ -216,10 +250,13 @@ jobs:
       # abaixo, que instala o app e abre um PTY real com o binário empacotado.
       # O `xvfb-run` do Linux já vem na imagem ubuntu-latest (pacote xvfb no
       # README da imagem 24.04; o ci.yml usa `xvfb-run` sem instalar nada).
+      # `--require-native`: o addon do cofre veio no pacote e carregou com a ABI
+      # certa; depois o script o APAGA do pacote e abre o app de novo, que tem de
+      # subir (PTY, contexto, CSP) pela reserva em JS.
       - name: Validate installed release artifact
         shell: bash
         run: |
-          smoke=(node scripts/release-smoke.cjs --release-dir release --report "release/release-smoke-${{ matrix.os }}.json")
+          smoke=(node scripts/release-smoke.cjs --release-dir release --require-native --report "release/release-smoke-${{ matrix.os }}.json")
           if [[ "$RUNNER_OS" == "Linux" ]]; then
             xvfb-run -a --server-args="-screen 0 1280x720x24" "${smoke[@]}"
           else
