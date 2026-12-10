@@ -288,3 +288,95 @@ test('o script com o mesmo nome em outra pasta continua sendo de outra instalaç
     fs.rmSync(env.root, { recursive: true, force: true })
   }
 })
+
+test('escrita concorrente: arquivo que não para de mudar não é sobrescrito nem deixa temporário', () => {
+  const env = createEnvironment({ model: 'sonnet' })
+  const settingsFile = path.join(env.homeDir, '.claude', 'settings.json')
+  let gravacoes = 0
+  // O Claude Code grava no settings.json logo depois do temporário do app, a cada tentativa.
+  const fileSystem = {
+    ...fs,
+    writeFileSync(arquivo, ...resto) {
+      fs.writeFileSync(arquivo, ...resto)
+      if (String(arquivo).endsWith('.felixo-novo')) {
+        gravacoes += 1
+        fs.writeFileSync(settingsFile, JSON.stringify({ model: 'sonnet', theme: `dark-${gravacoes}` }), 'utf8')
+      }
+    },
+  }
+  const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir, fileSystem })
+
+  try {
+    const result = service.install()
+    const final = env.readSettings()
+    assert.equal(result.ok, false)
+    assert.equal(gravacoes, 3)
+    // Nunca sobrescreveu o que o outro gravou, e o arquivo continua JSON válido.
+    assert.equal(final.theme, 'dark-3')
+    assert.equal(final.statusLine, undefined)
+    assert.deepEqual(fs.readdirSync(path.dirname(settingsFile)), ['settings.json'])
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
+
+test('escrita concorrente: mudança única no meio é relida e a gravação reaplica por cima dela', () => {
+  const env = createEnvironment({ model: 'sonnet' })
+  const settingsFile = path.join(env.homeDir, '.claude', 'settings.json')
+  let primeira = true
+  const fileSystem = {
+    ...fs,
+    writeFileSync(arquivo, ...resto) {
+      fs.writeFileSync(arquivo, ...resto)
+      if (primeira && String(arquivo).endsWith('.felixo-novo')) {
+        primeira = false
+        fs.writeFileSync(settingsFile, JSON.stringify({ model: 'sonnet', theme: 'dark' }), 'utf8')
+      }
+    },
+  }
+  const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir, fileSystem })
+
+  try {
+    assert.equal(service.install().ok, true)
+    const final = env.readSettings()
+    assert.equal(final.theme, 'dark')
+    assert.equal(final.statusLine.felixoManaged, true)
+    assert.deepEqual(fs.readdirSync(path.dirname(settingsFile)), ['settings.json'])
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
+
+test('sessionLaunch apaga só os session-settings-<hash> antigos do app, nunca outro arquivo nem o recém-gravado', () => {
+  const env = createEnvironment({})
+  const terminalDefaults = { resolve: () => ({ settings: { model: 'opus' }, args: [], env: {} }) }
+  const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir, terminalDefaults })
+  fs.mkdirSync(env.baseDir, { recursive: true })
+  const velho = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000)
+  const recente = new Date(Date.now() - 24 * 60 * 60 * 1000)
+  const criar = (nome, data) => {
+    const arquivo = path.join(env.baseDir, nome)
+    fs.writeFileSync(arquivo, '{}', 'utf8')
+    fs.utimesSync(arquivo, data, data)
+    return arquivo
+  }
+  const antigo = criar('session-settings-aaaaaaaaaaaa.json', velho)
+  const aindaNovo = criar('session-settings-bbbbbbbbbbbb.json', recente)
+  const outros = [
+    criar('session-settings.json', velho),
+    criar('session-settings-notes.json', velho),
+    criar('session-settings-aaaaaaaaaaaa.json.bak', velho),
+    criar('rate-limits.json', velho),
+  ]
+
+  try {
+    const launch = service.sessionLaunch()
+    assert.match(path.basename(launch.settingsPath), /^session-settings-[0-9a-f]{12}\.json$/)
+    assert.equal(fs.existsSync(launch.settingsPath), true)
+    assert.equal(fs.existsSync(antigo), false)
+    assert.equal(fs.existsSync(aindaNovo), true)
+    for (const arquivo of outros) assert.equal(fs.existsSync(arquivo), true, arquivo)
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})

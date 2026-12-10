@@ -29,6 +29,11 @@ const SESSION_SETTINGS_NAME = 'session-settings.json'
 const SESSIONS_DIR_NAME = 'sessions'
 const BACKUP_KEY = 'felixoPreviousStatusLine'
 const OWNER_KEY = 'felixoManaged'
+const MUDOU = Symbol('settings-mudou')
+// Só estes nomes são do app (hash de 12 hex); a pasta pode ter outros arquivos.
+const SESSION_SETTINGS_HASHED = /^session-settings-[0-9a-f]{12}\.json$/
+// Um terminal vivo já leu o arquivo ao abrir; passada uma semana sem reabrir, é lixo.
+const SESSION_SETTINGS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
 function createClaudeStatuslineService({
   homeDir = os.homedir(),
@@ -43,22 +48,53 @@ function createClaudeStatuslineService({
   const sessionScriptPath = path.join(baseDir, SESSION_SCRIPT_NAME)
   const sessionSettingsPath = path.join(baseDir, SESSION_SETTINGS_NAME)
 
-  function readSettings() {
+  /** O texto vem junto para a gravação conferir se o arquivo mudou desde esta leitura. */
+  function readSettingsComTexto() {
     try {
-      const parsed = JSON.parse(fileSystem.readFileSync(settingsPath, 'utf8'))
-      return parsed && typeof parsed === 'object' ? parsed : {}
+      const texto = fileSystem.readFileSync(settingsPath, 'utf8')
+      const parsed = JSON.parse(texto)
+      return { texto, settings: parsed && typeof parsed === 'object' ? parsed : {} }
     } catch {
       return null
     }
   }
 
-  function writeSettings(settings) {
-    fileSystem.mkdirSync(path.dirname(settingsPath), { recursive: true })
-    fileSystem.writeFileSync(
-      settingsPath,
-      `${JSON.stringify(settings, null, 2)}\n`,
-      'utf8',
-    )
+  function readSettings() {
+    return readSettingsComTexto()?.settings ?? null
+  }
+
+  /**
+   * Temporário + rename, e só se o arquivo não mudou desde a leitura (padrão do mcp/cli-sync): o
+   * Claude Code também grava nele enquanto está aberto, e uma gravação direta interrompida deixaria
+   * a configuração da pessoa truncada. Devolve `false`, sem tocar no arquivo, se ele mudou.
+   */
+  function writeSettings(settings, antes) {
+    // Quem guarda a configuração como link (dotfiles) continua com o link.
+    const alvo = fileSystem.realpathSync(settingsPath)
+    const modo = fileSystem.statSync(alvo).mode
+    const novo = `${alvo}.felixo-novo`
+    let trocado = false
+    try {
+      fileSystem.writeFileSync(novo, `${JSON.stringify(settings, null, 2)}\n`, { encoding: 'utf8', mode: modo })
+      if (fileSystem.readFileSync(settingsPath, 'utf8') !== antes) return false
+      fileSystem.renameSync(novo, alvo)
+      trocado = true
+      return true
+    } finally {
+      if (!trocado && fileSystem.existsSync(novo)) fileSystem.unlinkSync(novo)
+    }
+  }
+
+  /** Se o arquivo mudou no meio, relê e reaplica; desiste sem gravar depois de 3 tentativas. */
+  function comRelitura(operacao) {
+    for (let tentativa = 0; tentativa < 3; tentativa += 1) {
+      const resultado = operacao()
+      if (resultado !== MUDOU) return resultado
+    }
+    return {
+      ok: false,
+      message: 'O ~/.claude/settings.json não parou de mudar; nada foi alterado. Tente de novo.',
+    }
   }
 
   /**
@@ -100,7 +136,12 @@ function createClaudeStatuslineService({
   }
 
   function install() {
-    const settings = readSettings()
+    return comRelitura(instalar)
+  }
+
+  function instalar() {
+    const lido = readSettingsComTexto()
+    const settings = lido?.settings ?? null
 
     if (settings === null) {
       return {
@@ -135,7 +176,7 @@ function createClaudeStatuslineService({
     }
 
     try {
-      writeSettings({
+      const gravou = writeSettings({
         ...settings,
         statusLine: {
           type: 'command',
@@ -148,7 +189,8 @@ function createClaudeStatuslineService({
             ? settings.statusLine[BACKUP_KEY] ?? null
             : settings.statusLine ?? null,
         },
-      })
+      }, lido.texto)
+      if (!gravou) return MUDOU
     } catch {
       return {
         ok: false,
@@ -164,7 +206,12 @@ function createClaudeStatuslineService({
   }
 
   function uninstall() {
-    const settings = readSettings()
+    return comRelitura(desinstalar)
+  }
+
+  function desinstalar() {
+    const lido = readSettingsComTexto()
+    const settings = lido?.settings ?? null
 
     if (settings === null) {
       return {
@@ -187,7 +234,7 @@ function createClaudeStatuslineService({
     }
 
     try {
-      writeSettings(next)
+      if (!writeSettings(next, lido.texto)) return MUDOU
     } catch {
       return {
         ok: false,
@@ -260,9 +307,24 @@ function createClaudeStatuslineService({
         ? path.join(baseDir, `session-settings-${crypto.createHash('sha256').update(content).digest('hex').slice(0, 12)}.json`)
         : sessionSettingsPath
       fileSystem.writeFileSync(launchSettingsPath, content, 'utf8')
+      limparSessionSettingsAntigos(launchSettingsPath)
       return { settingsPath: launchSettingsPath, sessionsDir, args: defaults.args, env: defaults.env }
     } catch {
       return null
+    }
+  }
+
+  /** Apaga só os `session-settings-<hash>.json` do app parados há mais de uma semana; nunca o que acabou de ser gravado. */
+  function limparSessionSettingsAntigos(emUso) {
+    try {
+      const limite = Date.now() - SESSION_SETTINGS_MAX_AGE_MS
+      for (const nome of fileSystem.readdirSync(baseDir)) {
+        const arquivo = path.join(baseDir, nome)
+        if (!SESSION_SETTINGS_HASHED.test(nome) || arquivo === emUso) continue
+        if (fileSystem.statSync(arquivo).mtimeMs < limite) fileSystem.unlinkSync(arquivo)
+      }
+    } catch {
+      // Limpeza é só higiene: não pode atrapalhar a abertura do terminal.
     }
   }
 
