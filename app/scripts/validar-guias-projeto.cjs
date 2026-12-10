@@ -129,11 +129,14 @@ async function fechar() {
   await wait(2000)
 }
 
-/** O botão "Configurações" abre e fecha: só vale quando os cartões de projeto aparecem. */
+/** O botão "Configurações" abre o diálogo (Esc fecha): só vale quando os cartões de projeto aparecem. */
 async function abrirConfiguracoes(page) {
   const cartao = page.getByText('Guias escolhidos para este projeto').first()
   for (let tentativa = 0; tentativa < 3 && !(await cartao.count()); tentativa += 1) {
-    await page.getByRole('button', { name: 'Configurações', exact: true }).first().click()
+    // Com o diálogo já aberto (conteúdo ainda carregando) o fundo bloqueia o clique no trilho: só espera o cartão.
+    if (!(await page.locator('[data-felixo-settings-dialog]').count())) {
+      await page.getByRole('button', { name: 'Configurações', exact: true }).first().click()
+    }
     await cartao.waitFor({ state: 'attached', timeout: 30_000 }).catch(() => {})
   }
   await wait(2500)
