@@ -443,6 +443,41 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Cofre em Rust (R1, plano de Configurações, seção 4.2): o addon napi-rs
+      # (`app/native/felixo-vault`) compila e carrega nos quatro runners da matriz
+      # (Linux x64 e arm64, Windows x64, macOS arm64). O Release repete estes
+      # passos e leva o `.node` para o pacote; aqui eles provam o pipeline em PR.
+      # `rustup` já vem nos runners; o toolchain `stable` fixa o compilador do dia.
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Restore cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/native/felixo-vault
+
+      - name: Test native vault crate
+        timeout-minutes: 10
+        run: cargo test --locked --manifest-path native/felixo-vault/Cargo.toml
+
+      # `--verify` carrega o `.node` pelo mesmo `native-loader` do app e confere
+      # `abiVersion()`; reprova se o addon não abrir.
+      - name: Build and load native vault addon
+        timeout-minutes: 10
+        run: node scripts/build-native-vault.cjs --verify -- --locked
+
+      # O AppImage arm64 do Release é gerado no runner x64: o `.node` linux-arm64
+      # nasce de uma compilação cruzada. Provada aqui, em PR, e não só depois do merge.
+      - name: Cross-compile native vault addon (Linux arm64)
+        if: matrix.checks
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+          rustup target add aarch64-unknown-linux-gnu
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+            node scripts/build-native-vault.cjs --target aarch64-unknown-linux-gnu -- --locked
+
       # O cache contém somente os tsbuildinfo do renderer. O tsc valida os
       # hashes/assinaturas das entradas antes de reutilizá-lo, portanto uma
       # mudança de código nunca transforma um resultado antigo em verde.
