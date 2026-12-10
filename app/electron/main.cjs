@@ -237,6 +237,7 @@ const { detectAllClis, formatDetectionSummary } = require('./core/cli-detector.c
 const { createAgentCliVersions, detectAgentCliVersion } = require('./services/agent-cli-versions.cjs')
 const platform = require('./core/platform/index.cjs')
 const { runPackagedReleaseSmoke } = require('./release-smoke.cjs')
+const { obterCofreNativo } = require('./core/native-loader.cjs')
 const { registerGlobalErrorHandlers, wrapIpcHandleWithLogging } = require('./services/global-error-handlers.cjs')
 const { registerSessionSecurity } = require('./services/session-security.cjs')
 const { createSitePermissionBroker } = require('./services/webview-site-permissions.cjs')
@@ -540,6 +541,10 @@ app.whenReady().then(async () => {
     },
     resolveMedia: (id) => textFileHandlers?.resolveMedia(id) ?? null,
   })
+
+  // Cofre em Rust (R1): só tenta o addon e registra uma vez qual caminho está em uso
+  // (addon ou reserva em JS). Nada usa o addon ainda; o app sobe sem ele.
+  obterCofreNativo()
 
   if (isReleaseSmoke) {
     try {
