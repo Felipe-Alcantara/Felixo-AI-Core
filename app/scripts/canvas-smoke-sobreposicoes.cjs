@@ -64,11 +64,6 @@ const DEFEITOS_CONHECIDOS = [
   { risco: 'git-com-gaveta-do-terminal', tipo: 'git-abaixo-do-piso-de-largura', task: TASK_SOBREPOSICOES },
   { risco: 'git-com-gaveta-do-terminal', tipo: 'git-encolhe-com-a-gaveta', task: TASK_SOBREPOSICOES },
   { risco: 'aviso-de-clis-com-gaveta', tipo: 'aviso-de-clis-cobre-a-gaveta', task: TASK_SOBREPOSICOES },
-  // Medido só no CI Linux (18/11/2026, 768x900 e 1280x800): o painel de ferramenta cobre de 5 a 32 px da pílula de
-  // zoom e a área muda a cada rodada. No Windows (medição local) e no macOS do CI não colide. Falta reproduzir no Linux
-  // para saber se é defeito do app ou da altura máxima do painel sob xvfb: ver a pendência aberta no Notion.
-  { risco: 'painel-sobre-pilula-de-zoom', tipo: 'painel-cobre-a-pilula', task: TASK_SOBREPOSICOES, when: () => process.platform === 'linux' },
-  { risco: 'painel-sobre-pilula-de-zoom', tipo: 'botao-de-zoom-coberto-pelo-painel', task: TASK_SOBREPOSICOES, when: () => process.platform === 'linux' },
 ]
 
 /** Fixture dos cenários: um grupo grande, um arquivo baixo, agentes e uma Página Web. */

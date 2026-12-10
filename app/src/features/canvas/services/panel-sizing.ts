@@ -140,7 +140,8 @@ export function clearPanelWidth(
  * nos dois extremos ao mesmo tempo.
  */
 const PANEL_TOP_OFFSET = 64
-const PANEL_BOTTOM_MARGIN = 48
+// A pílula de zoom fica sobre a barra de status e ocupa 80px a partir do rodapé (30 + 8 + 42), mais uma folga.
+const PANEL_BOTTOM_MARGIN = 88
 
 export function getPanelMaxHeight(viewportHeight: number): number {
   return Math.max(PANEL_MIN_HEIGHT, viewportHeight - PANEL_TOP_OFFSET - PANEL_BOTTOM_MARGIN)

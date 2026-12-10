@@ -109,8 +109,15 @@ describe('largura arrastada', () => {
 describe('altura do painel', () => {
   it('reserva topo e rodapé em vez de encostar nos dois extremos', () => {
     // Antes: 80vh (590) começando a 64px do topo, em 738 de janela.
-    expect(getPanelMaxHeight(738)).toBe(626)
+    expect(getPanelMaxHeight(738)).toBe(586)
     expect(getPanelMaxHeight(738) + 64).toBeLessThan(738)
+  })
+
+  it('no teto, o painel termina acima da pílula de zoom', () => {
+    // A pílula fica sobre a barra de status: 30px dela + 8 de folga + 42 da pílula = 80px do rodapé.
+    for (const viewport of [768, 800, 900, 1080]) {
+      expect(64 + getPanelMaxHeight(viewport)).toBeLessThanOrEqual(viewport - 80)
+    }
   })
 
   it('mantém altura utilizável mesmo numa janela muito baixa', () => {
