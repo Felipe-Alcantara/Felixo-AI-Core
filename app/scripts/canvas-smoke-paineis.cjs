@@ -67,7 +67,10 @@ function restaurarFixture(dir) {
   const inicial = git('rev-list', '--max-parents=0', 'main').trim()
   git('checkout', '-q', '-f', 'main')
   git('reset', '-q', '--hard', inicial)
-  git('push', '-q', '-f', 'origin', 'main')
+  // Só reescreve o remoto que a própria fixture criou ao lado da pasta: com FELIXO_SMOKE_REPO o origin pode ser de verdade.
+  if (path.resolve(git('remote', 'get-url', 'origin').trim()) === path.resolve(`${dir}-remoto.git`)) {
+    git('push', '-q', '-f', 'origin', 'main')
+  }
   git('clean', '-fdq')
   fs.writeFileSync(path.join(dir, 'src', 'a.txt'), 'um\nmudou\n')
   fs.writeFileSync(path.join(dir, 'novo.txt'), 'novo\n')
