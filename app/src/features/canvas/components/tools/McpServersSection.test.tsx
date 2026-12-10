@@ -78,6 +78,9 @@ describe('cadastro de MCPs (tela)', () => {
     await act(async () => {})
     const tela = document.body.textContent ?? ''
     expect(tela).toContain('senhas ficam em texto')
+    // Gravar nas CLIs é escolha por MCP: o aviso não pode dizer que todos vão.
+    expect(tela).toContain('Só os marcados em “Também gravar nas CLIs do sistema”')
+    expect(tela).not.toContain('grava cada MCP')
     expect(tela).toContain('Nas CLIs: Claude e Codex')
     expect(tela).toContain('Gemini: há um seu com o mesmo nome')
   })

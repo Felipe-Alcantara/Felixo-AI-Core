@@ -15,7 +15,6 @@ export function ContasELimites() {
       </TopicSection>
 
       <TopicSection id="cadeia-de-contas">
-        <h3 className="mb-2 text-xs font-medium text-zinc-200">Cadeia de contas</h3>
         <AccountChainSection />
       </TopicSection>
 

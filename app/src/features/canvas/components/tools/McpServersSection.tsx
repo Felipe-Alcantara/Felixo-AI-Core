@@ -54,9 +54,9 @@ export function McpServersSection() {
         dele: no modo sem confirmação, ele as usa sem perguntar.
       </p>
       <p className="mt-1 text-xs leading-relaxed text-amber-300/90">
-        O app também grava cada MCP na configuração do Claude, do Codex e do Gemini do login do sistema,
-        para valer em terminal comum: ali as senhas ficam em texto, e todo agente desse login o enxerga.
-        Remover aqui tira o que o app gravou.
+        Só os marcados em “Também gravar nas CLIs do sistema” vão ainda para a configuração do Claude, do
+        Codex e do Gemini do login do sistema, para valer em terminal comum: ali as senhas ficam em texto, e
+        todo agente desse login os enxerga. Desmarcar ou remover aqui tira o que o app gravou.
       </p>
 
       {servers.length === 0 ? (

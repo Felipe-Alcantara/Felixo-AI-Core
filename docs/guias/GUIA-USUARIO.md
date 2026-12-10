@@ -658,9 +658,11 @@ e ao Gemini quando o terminal abre, em qualquer conta.
 
 #### Gravação nas configurações das CLIs
 
-Para o MCP valer também num terminal comum, o app grava cada um na configuração
-do **login do sistema**: `~/.claude.json`, `~/.codex/config.toml` e
-`~/.gemini/settings.json`.
+Para o MCP valer também num terminal comum, marque nele **Também gravar nas CLIs
+do sistema**: o app grava esse MCP na configuração do **login do sistema**
+(`~/.claude.json`, `~/.codex/config.toml` e `~/.gemini/settings.json`). MCP novo
+nasce desmarcado; os que você já tinha antes dessa opção continuam marcados.
+Desmarcar tira das CLIs o que o app gravou.
 
 - **As senhas ficam em texto** nesses arquivos.
 - Nesse login, o agente enxerga **todos** os MCPs gravados; a escolha por agente
