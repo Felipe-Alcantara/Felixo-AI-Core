@@ -21,6 +21,18 @@ test('build.asarUnpack mantém node-pty fora do app.asar', () => {
   )
 })
 
+/**
+ * O addon do cofre (`native/felixo-vault/*.node`) entra no pacote só como
+ * binário (nada do crate Rust: fontes, `target/`) e fica fora do asar, porque o
+ * `dlopen` precisa de um arquivo real. O `native-loader` o procura em
+ * `app.asar.unpacked`.
+ */
+test('build empacota o addon do cofre fora do asar, sem as fontes do crate', () => {
+  assert.ok(pkg.build.files.includes('native/felixo-vault/*.node'))
+  assert.ok(pkg.build.asarUnpack.includes('native/felixo-vault/*.node'))
+  assert.ok(!pkg.build.files.some((pattern) => /^native\/(\*\*|felixo-vault\/\*\*)/.test(pattern)))
+})
+
 test('build.afterPack restaura execução do helper POSIX do node-pty', () => {
   assert.equal(
     pkg.build?.afterPack,

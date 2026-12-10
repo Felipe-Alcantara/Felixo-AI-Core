@@ -45,3 +45,7 @@ logs/startup/
 .env
 .env.*
 !.env.example
+
+# Addon nativo do cofre (R1): o crate Rust compila para target/ e o script grava o .node ao lado dele. Nada disso é versionado; o Cargo.lock é.
+app/native/felixo-vault/target/
+app/native/felixo-vault/*.node
