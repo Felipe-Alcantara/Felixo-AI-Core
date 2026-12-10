@@ -390,6 +390,17 @@ export const SETTINGS_REGISTRY = [
     componente: 'ClaudeUsageCollectionSection',
     dono: `${TOOLS}/ClaudeUsageCollectionSection.tsx`,
   },
+  {
+    id: 'avisos-de-custo',
+    topico: 'privacidade',
+    rotulo: 'Avisos de custo desligados',
+    descricao: 'O que você mandou não perguntar de novo antes de gastar: imagem, ditado e Claude API.',
+    palavrasDeBusca: ['custo', 'cobrança', 'não perguntar de novo', 'confirmação', 'privacidade', 'dinheiro', 'voltar a perguntar'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'CostConsentsSection',
+    dono: `${TOOLS}/CostConsentsSection.tsx`,
+  },
 ] as const satisfies readonly SettingsEntry[]
 
 /** Os ids declarados acima; `SettingsSection` só aceita um deles. */

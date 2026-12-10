@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 143 (10 blocos, 17 ferramentas, 116 outras superfícies)
-- **Controles:** 571, dos quais 101 com teste específico
+- **Elementos:** 144 (10 blocos, 17 ferramentas, 117 outras superfícies)
+- **Controles:** 572, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -2750,6 +2750,24 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `Ligar coleta` (button) | clique | agent-usage:enable-claude-statusline (ou disable, quando já instalada): grava ou remove a statusLine do app em ~/.claude/settings.json, com backup da anterior (desabilitado: busy) | a mensagem de falha do main aparece na seção, e o estado anterior é mantido | — |
+
+### Avisos de custo desligados (Configurações)
+
+- **ID:** `settings-avisos-de-custo` · **Dono:** `src/features/canvas/components/tools/CostConsentsSection.tsx`
+- **Persistência:** localStorage felixo:cost-consent
+- **IPC:** `cli-accounts:list`
+- **Depende de:** `costConsent`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Privacidade e segurança, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/CostConsentsSection.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Uma linha por escolha "não perguntar de novo" (imagem, ditado e Claude API), com Voltar a perguntar |
+| empty | "Nenhum. O app pergunta antes de todo gasto…" |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Voltar a perguntar` (button) | clique | costConsent.forget: tira a escolha de felixo:cost-consent; o próximo gasto daquele destino pede confirmação | Sem localStorage nada fica lembrado, e o app já pergunta sempre | — |
 
 ### Modo clássico do terminal do Claude Code (Configurações)
 

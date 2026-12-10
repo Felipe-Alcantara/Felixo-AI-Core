@@ -1814,6 +1814,30 @@ export const agentToolSurfaces: InventoryElement[] = [
     overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Contas e limites, sem camada própria',
   },
   {
+    id: 'settings-avisos-de-custo',
+    name: 'Avisos de custo desligados (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/CostConsentsSection.tsx`,
+    states: {
+      normal: 'Uma linha por escolha "não perguntar de novo" (imagem, ditado e Claude API), com Voltar a perguntar',
+      empty: '"Nenhum. O app pergunta antes de todo gasto…"',
+    },
+    controls: [
+      {
+        locator: 'Voltar a perguntar',
+        kind: 'button',
+        effect: 'costConsent.forget: tira a escolha de felixo:cost-consent; o próximo gasto daquele destino pede confirmação',
+        failure: 'Sem localStorage nada fica lembrado, e o app já pergunta sempre',
+      },
+    ],
+    persistence: ['localStorage felixo:cost-consent'],
+    ipc: ['cli-accounts:list'],
+    dependsOn: ['costConsent'],
+    tests: [{ file: 'src/features/canvas/components/tools/CostConsentsSection.test.tsx' }],
+    gaps: [],
+    overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Privacidade e segurança, sem camada própria',
+  },
+  {
     id: 'settings-rolagem-claude',
     name: 'Modo clássico do terminal do Claude Code (Configurações)',
     layer: 'panel',

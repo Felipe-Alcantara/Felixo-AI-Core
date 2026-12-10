@@ -18,6 +18,8 @@ export type CostConsent = {
   has: (key: string) => boolean
   remember: (key: string) => void
   forget: (key: string) => void
+  /** Tudo que está lembrado, do mais antigo ao mais novo. */
+  list: () => string[]
 }
 
 export const imageCostConsentKey = (model: string) => `imagem:${model}`
@@ -43,6 +45,7 @@ export function createCostConsent(storage: () => KeyValueStorage | undefined): C
   }
 
   return {
+    list: read,
     has: (key) => read().includes(key),
     remember(key) {
       write([...read().filter((item) => item !== key), key])

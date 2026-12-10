@@ -15,5 +15,6 @@ export const TOPIC_VIEWS: Partial<Record<SettingsTopicId, LazyExoticComponent<Co
   github: lazy(() => import('./GitHub').then(({ GitHub }) => ({ default: GitHub }))),
   'contas-e-limites': lazy(() => import('./ContasELimites').then(({ ContasELimites }) => ({ default: ContasELimites }))),
   integracoes: lazy(() => import('./Integracoes').then(({ Integracoes }) => ({ default: Integracoes }))),
+  privacidade: lazy(() => import('./Privacidade').then(({ Privacidade }) => ({ default: Privacidade }))),
   navegador: lazy(() => import('./Navegador').then(({ Navegador }) => ({ default: Navegador }))),
 }
