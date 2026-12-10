@@ -67,9 +67,7 @@ type AppSidebarProps = {
   onOpenSkills: () => void
   onOpenCode: () => void
   onOpenExport: () => void
-  onOpenFelixoSettings: () => void
   onOpenNotes: () => void
-  onOpenOrchestratorSettings: () => void
   onOpenAgentUsage: () => void
   onToggleSidebar: () => void
   onSelectSession: (session: ChatSession) => void
@@ -106,9 +104,7 @@ export function AppSidebar({
   onOpenSkills,
   onOpenCode,
   onOpenExport,
-  onOpenFelixoSettings,
   onOpenNotes,
-  onOpenOrchestratorSettings,
   onOpenAgentUsage,
   onToggleSidebar,
   onSelectSession,
@@ -160,7 +156,7 @@ export function AppSidebar({
   const tools: { label: string; icon: ReactNode; onClick: () => void }[] = [
     { label: 'Automações', icon: <Sparkles size={14} aria-hidden="true" />, onClick: onOpenAutomations },
     { label: 'Skills', icon: <BrainCircuit size={14} aria-hidden="true" />, onClick: onOpenSkills },
-    { label: 'Orquestrador', icon: <Network size={14} aria-hidden="true" />, onClick: onOpenOrchestratorSettings },
+    { label: 'Orquestrador', icon: <Network size={14} aria-hidden="true" />, onClick: () => openSettings('orquestrador') },
     { label: 'Limites e uso', icon: <Gauge size={14} aria-hidden="true" />, onClick: onOpenAgentUsage },
     { label: 'Notas', icon: <StickyNote size={14} aria-hidden="true" />, onClick: onOpenNotes },
     { label: 'Exportar', icon: <Download size={14} aria-hidden="true" />, onClick: onOpenExport },
@@ -380,15 +376,6 @@ export function AppSidebar({
         >
           <Settings size={14} aria-hidden="true" />
           Configurações
-        </button>
-        {/* Até a Fase 3 do plano das Configurações: modo, limites e Workflow padrão do orquestrador só existem aqui. */}
-        <button
-          type="button"
-          onClick={onOpenFelixoSettings}
-          className="felixo-btn felixo-sidebar-tool-action"
-        >
-          <BrainCircuit size={14} aria-hidden="true" />
-          Orquestração global
         </button>
       </footer>
 

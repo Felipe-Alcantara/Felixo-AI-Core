@@ -190,7 +190,7 @@ UI, preferências comuns, registro de configurações, esquema e migração (o `
 
 ## 5. Fases
 
-**Situação em 10/12/2026:** Fases 0 e 2 completas; Fase 1 sem o smoke 1.5; da Fase 3, o 3.3 e a saída do tópico "Todas"; do cofre, R1 e R2. Pendências da Fase 2: o estado do cofre no tópico Privacidade (depende do R3) e, em Voz, a reorganização em opções avançadas.
+**Situação em 10/12/2026:** Fases 0 e 2 completas; Fase 1 sem o smoke 1.5; da Fase 3, tudo menos a documentação (3.4); do cofre, R1 e R2. Pendências da Fase 2: o estado do cofre no tópico Privacidade (depende do R3) e, em Voz, a reorganização em opções avançadas.
 
 Quadro de dependências:
 
@@ -247,8 +247,8 @@ Aceite de cada tópico: tudo que a tabela 3.4 manda para ele está lá, com selo
 
 ### Fase 3 — Absorver o Chat e limpar (1 agente)
 
-- [ ] **3.1 Tópico Orquestrador** com as opções de `FelixoSettingsModal.tsx:128-277` e `OrchestratorSettingsModal.tsx`, gravando ao mudar (hoje o canvas só grava com Salvar e o chat grava a cada edição).
-- [ ] **3.2 Remover** `FelixoSettingsModal`, o tópico "Todas" e o `SettingsPanel` antigo.
+- [x] **3.1 Tópico Orquestrador** com as opções de `FelixoSettingsModal.tsx:128-277` e `OrchestratorSettingsModal.tsx`, gravando ao mudar (hoje o canvas só grava com Salvar e o chat grava a cada edição).
+- [x] **3.2 Remover** `FelixoSettingsModal`, o tópico "Todas" e o `SettingsPanel` antigo.
 - [x] **3.3 Textos que citam a tela antiga:** `github-sessions.cjs:11`, `agent-tools-catalog.cjs:54`, `github-session-choice.ts:45,64,69`, `approval-queue.ts:148`, `AgentConfigFields.tsx:525`, `CloudSessionNode.tsx:253` ("Configurações > Uso" não existe). O marcador gravado em `~/.codex/config.toml` (`mcp/cli-configs.cjs:16,132`) continua aceito no formato antigo, para não deixar bloco órfão.
 - [ ] **3.4 Documentação:** `docs/guias/GUIA-USUARIO.md` (seção de Configurações reescrita por tópico), README, inventário.
 

@@ -19,5 +19,6 @@ export const TOPIC_VIEWS: Partial<Record<SettingsTopicId, LazyExoticComponent<Co
   voz: lazy(() => import('./Voz').then(({ Voz }) => ({ default: Voz }))),
   notificacoes: lazy(() => import('./Notificacoes').then(({ Notificacoes }) => ({ default: Notificacoes }))),
   atalhos: lazy(() => import('./Atalhos').then(({ Atalhos }) => ({ default: Atalhos }))),
+  orquestrador: lazy(() => import('./Orquestrador').then(({ Orquestrador }) => ({ default: Orquestrador }))),
   navegador: lazy(() => import('./Navegador').then(({ Navegador }) => ({ default: Navegador }))),
 }

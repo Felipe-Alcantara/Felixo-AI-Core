@@ -347,12 +347,6 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     },
     controls: [
       {
-        locator: 'Modo do orquestrador',
-        kind: 'select',
-        effect: 'Troca draft.mode (Manual, Semiautomático, Automático, Somente leitura, Experimental); só vale depois de Salvar',
-        failure: 'sem falha própria; fechar o painel sem salvar descarta a escolha',
-      },
-      {
         locator: 'onClick={() => void save()}',
         kind: 'button',
         effect: 'saveOrchestratorSettings normaliza o rascunho e grava por settings:save-orchestrator (orchestrator-settings.json); o processo principal aplica agentes por rodada, rodadas, total e minutos em cada execução (cli-request-policy/orchestration-store); mostra "Salvo" por 2 s',
@@ -1874,6 +1868,31 @@ export const agentToolSurfaces: InventoryElement[] = [
     tests: [{ file: 'src/features/canvas/components/tools/NotificationSettingsSection.test.tsx' }],
     gaps: [],
     overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Notificações, sem camada própria',
+  },
+  {
+    id: 'settings-orquestrador',
+    name: 'Campos do orquestrador (Configurações e painel do canvas)',
+    layer: 'panel',
+    owner: `${TOOLS}/OrchestratorSettingsFields.tsx`,
+    states: {
+      normal: 'Modo, workflow padrão, limites por execução, confirmação em ações sensíveis, modelos preferidos e bloqueados, contexto fixo e memórias; nas Configurações grava a cada mudança, no painel espera o Salvar',
+      loading: '"Carregando configurações…"',
+      empty: '"Nenhum modelo configurado para orquestração."',
+    },
+    controls: [
+      {
+        locator: 'Modo do orquestrador',
+        kind: 'select',
+        effect: 'escolhe o modo; nas Configurações grava na hora (publishOrchestratorSettings, que avisa o Chat)',
+        failure: 'sem a ponte do app, grava no localStorage',
+      },
+    ],
+    persistence: ['configuração do orquestrador (orchestrator-settings-storage.ts)'],
+    ipc: [],
+    dependsOn: ['publishOrchestratorSettings', 'FelixoSelect'],
+    tests: [{ file: 'src/features/canvas/components/tools/OrchestratorSettingsFields.test.tsx' }],
+    gaps: [],
+    overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Orquestrador, e dentro do painel Orquestrador do canvas',
   },
   {
     id: 'settings-rolagem-claude',

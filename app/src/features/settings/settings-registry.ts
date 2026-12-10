@@ -15,6 +15,7 @@ export type SettingsTopicId =
   | 'atalhos'
   | 'voz'
   | 'agentes'
+  | 'orquestrador'
   | 'terminal-claude'
   | 'contas-e-limites'
   | 'integracoes'
@@ -30,6 +31,7 @@ export const SETTINGS_TOPIC_LABELS: Record<SettingsTopicId, string> = {
   atalhos: 'Atalhos',
   voz: 'Voz',
   agentes: 'Agentes',
+  orquestrador: 'Orquestrador',
   'terminal-claude': 'Terminal do Claude',
   'contas-e-limites': 'Contas e limites',
   integracoes: 'Integrações',
@@ -433,6 +435,17 @@ export const SETTINGS_REGISTRY = [
     avancada: false,
     componente: 'FixedShortcutsList',
     dono: `${TOOLS}/ShortcutsEditor.tsx`,
+  },
+  {
+    id: 'orquestrador',
+    topico: 'orquestrador',
+    rotulo: 'Orquestrador',
+    descricao: 'Modo, limites por execução, modelos, workflow padrão, contexto fixo e memórias de quem delega tarefas.',
+    palavrasDeBusca: ['orquestração', 'limites', 'sub-agentes', 'memórias', 'contexto', 'custo', 'confirmação', 'modelos', 'workflow padrão', 'delegar'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'OrchestratorSettingsSection',
+    dono: `${TOOLS}/OrchestratorSettingsFields.tsx`,
   },
 ] as const satisfies readonly SettingsEntry[]
 

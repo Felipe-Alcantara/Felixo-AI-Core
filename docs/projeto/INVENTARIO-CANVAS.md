@@ -29,7 +29,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 145 (10 blocos, 17 ferramentas, 118 outras superfícies)
+- **Elementos:** 146 (10 blocos, 17 ferramentas, 119 outras superfícies)
 - **Controles:** 575, dos quais 100 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
@@ -1856,7 +1856,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Modo do orquestrador` (select) | clique | Troca draft.mode (Manual, Semiautomático, Automático, Somente leitura, Experimental); só vale depois de Salvar | sem falha própria; fechar o painel sem salvar descarta a escolha | — |
 | `onClick={() => void save()}` (button) | clique | saveOrchestratorSettings normaliza o rascunho e grava por settings:save-orchestrator (orchestrator-settings.json); o processo principal aplica agentes por rodada, rodadas, total e minutos em cada execução (cli-request-policy/orchestration-store); mostra "Salvo" por 2 s | IPC que falha cai no localStorage legado e mostra "Salvo" do mesmo jeito; 0 ou decimal nos limites inteiros vira o padrão e a tela passa a mostrar o valor gravado; se o localStorage também lançar, a promessa rejeita sem aviso | — |
 
 | Lacuna | Risco | Task |
@@ -2786,6 +2785,25 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Testar som` (button) | clique | toca sounds/notification.mp3 no volume atual (desabilitado: volume 0) | bloqueio do sistema vira mensagem na seção | — |
 | `Avisar pelo sistema com o app fora de foco` (toggle) | clique | updateNotificationPreferences: grava e avisa o canvas; padrão desligado | Sem localStorage a escolha vale só até fechar o app | — |
 | `Avisar o sistema: ` (toggle) | clique | uma caixa por categoria (Precisa de resposta, Falhou, Terminou); só com o aviso ligado | Sem localStorage a escolha vale só até fechar o app | — |
+
+### Campos do orquestrador (Configurações e painel do canvas)
+
+- **ID:** `settings-orquestrador` · **Dono:** `src/features/canvas/components/tools/OrchestratorSettingsFields.tsx`
+- **Persistência:** configuração do orquestrador (orchestrator-settings-storage.ts)
+- **IPC:** nenhum
+- **Depende de:** `publishOrchestratorSettings`, `FelixoSelect`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Orquestrador, e dentro do painel Orquestrador do canvas
+- **Testes:** `src/features/canvas/components/tools/OrchestratorSettingsFields.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Modo, workflow padrão, limites por execução, confirmação em ações sensíveis, modelos preferidos e bloqueados, contexto fixo e memórias; nas Configurações grava a cada mudança, no painel espera o Salvar |
+| loading | "Carregando configurações…" |
+| empty | "Nenhum modelo configurado para orquestração." |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Modo do orquestrador` (select) | clique | escolhe o modo; nas Configurações grava na hora (publishOrchestratorSettings, que avisa o Chat) | sem a ponte do app, grava no localStorage | — |
 
 ### Modo clássico do terminal do Claude Code (Configurações)
 

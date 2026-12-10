@@ -1,20 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Check, Network, Save } from 'lucide-react'
 import type { Node } from '@xyflow/react'
 import { useOrchestrationDashboard } from '../../../shared/orchestrator/useOrchestrationDashboard'
 import { CanvasPanel } from './CanvasPanel'
 import { OrchestrationBatchSection, type OrchestrationBatchSectionProps } from './OrchestrationBatchSection'
-import { FelixoSelect } from '../../../shared/components/FelixoSelect'
+import { OrchestratorSettingsFields } from './OrchestratorSettingsFields'
+import { useOrchestratorModels } from '../../hooks/useOrchestratorModels'
 import {
   defaultOrchestratorSettings,
   loadOrchestratorSettings,
-  saveOrchestratorSettings,
+  onOrchestratorSettingsPublished,
+  publishOrchestratorSettings,
 } from '../../../shared/orchestrator/orchestrator-settings-storage'
-import type {
-  Model,
-  OrchestratorMode,
-  OrchestratorSettings,
-} from '../../../shared/types/models'
+import type { OrchestratorSettings } from '../../../shared/types/models'
 
 type OrchestratorPanelProps = {
   onClose: () => void
@@ -26,39 +24,6 @@ type OrchestratorPanelProps = {
   onStartBatch: OrchestrationBatchSectionProps['onStartBatch']
   onPatchTask: OrchestrationBatchSectionProps['onPatchTask']
 }
-
-const MODE_OPTIONS: Array<{ value: OrchestratorMode; label: string }> = [
-  { value: 'manual', label: 'Manual' },
-  { value: 'semi_auto', label: 'Semiautomático' },
-  { value: 'automatic', label: 'Automático' },
-  { value: 'read_only', label: 'Somente leitura' },
-  { value: 'experimental', label: 'Experimental' },
-]
-
-const LIMIT_FIELDS: Array<{
-  key: keyof Pick<
-    OrchestratorSettings,
-    | 'maxAgentsPerTurn'
-    | 'maxTurns'
-    | 'maxTotalAgents'
-    | 'maxRuntimeMinutes'
-    | 'maxCostEstimate'
-    | 'maxContextTokens'
-  >
-  label: string
-  help: string
-}> = [
-  { key: 'maxAgentsPerTurn', label: 'Agentes por rodada', help: 'quantos sobem de uma vez' },
-  { key: 'maxTurns', label: 'Rodadas', help: 'ciclos de delegação por execução' },
-  { key: 'maxTotalAgents', label: 'Agentes no total', help: 'teto da execução inteira' },
-  { key: 'maxRuntimeMinutes', label: 'Minutos de execução', help: 'tempo máximo da execução' },
-  {
-    key: 'maxCostEstimate',
-    label: 'Teto de custo (US$)',
-    help: '0 = sem teto; no teto o chat pergunta se continua. Só o Claude informa custo',
-  },
-  { key: 'maxContextTokens', label: 'Tokens de contexto', help: '0 = sem teto de contexto' },
-]
 
 /**
  * Limites e política do orquestrador, no canvas.
@@ -80,7 +45,7 @@ export function OrchestratorPanel({
   onPatchTask,
 }: OrchestratorPanelProps) {
   const [draft, setDraft] = useState<OrchestratorSettings>(defaultOrchestratorSettings)
-  const [models, setModels] = useState<Model[]>([])
+  const spawnableModels = useOrchestratorModels()
   const [saved, setSaved] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -94,57 +59,20 @@ export function OrchestratorPanel({
       }
     })
 
-    void window.felixo?.models?.list().then((result) => {
-      if (!cancelled && result?.ok && Array.isArray(result.models)) {
-        setModels(result.models as Model[])
-      }
-    })
-
     return () => {
       cancelled = true
     }
   }, [])
 
-  const spawnableModels = useMemo(
-    () => models.filter((model) => model.cliType !== 'unknown'),
-    [models],
-  )
+  useEffect(() => onOrchestratorSettingsPublished(setDraft), [])
 
   const save = useCallback(async () => {
     // A tela passa a mostrar o que foi gravado: 0 ou decimal em um limite vira
     // o padrão ao salvar, e o campo não pode continuar dizendo o contrário.
-    setDraft(await saveOrchestratorSettings(draft))
+    setDraft(await publishOrchestratorSettings(draft))
     setSaved(true)
     window.setTimeout(() => setSaved(false), 2000)
   }, [draft])
-
-  function updateNumber(key: (typeof LIMIT_FIELDS)[number]['key'], raw: string) {
-    const value = Number(raw)
-    setDraft((current) => ({
-      ...current,
-      [key]: Number.isFinite(value) && value >= 0 ? value : current[key],
-    }))
-  }
-
-  function toggleModel(modelId: string, list: 'preferredModelIds' | 'blockedModelIds') {
-    setDraft((current) => {
-      const other =
-        list === 'preferredModelIds' ? 'blockedModelIds' : 'preferredModelIds'
-      const nextList = current[list].includes(modelId)
-        ? current[list].filter((id) => id !== modelId)
-        : [...current[list], modelId]
-
-      return {
-        ...current,
-        [list]: nextList,
-        // Preferido e bloqueado se excluem: marcar um desmarca o outro em vez
-        // de deixar o modelo nos dois estados ao mesmo tempo.
-        [other]: nextList.includes(modelId)
-          ? current[other].filter((id) => id !== modelId)
-          : current[other],
-      }
-    })
-  }
 
   return (
     <CanvasPanel
@@ -168,138 +96,7 @@ export function OrchestratorPanel({
         <p className="text-xs text-zinc-500">Carregando configurações…</p>
       ) : (
         <div className="space-y-3">
-          <div className="block text-xs text-zinc-400">
-            <span className="mb-1 block text-zinc-300">Modo</span>
-            <FelixoSelect
-              value={draft.mode}
-              options={MODE_OPTIONS}
-              onChange={(value) =>
-                setDraft((current) => ({
-                  ...current,
-                  mode: value as OrchestratorMode,
-                }))
-              }
-              aria-label="Modo do orquestrador"
-            />
-          </div>
-
-          <fieldset>
-            <legend className="mb-1.5 text-xs text-zinc-300">Limites por execução</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {LIMIT_FIELDS.map((field) => (
-                <label key={field.key} className="block text-[11px] text-zinc-500">
-                  <span className="block text-zinc-400">{field.label}</span>
-                  <input
-                    type="number"
-                    min={0}
-                    value={draft[field.key]}
-                    onChange={(event) => updateNumber(field.key, event.target.value)}
-                    className="mt-0.5 w-full rounded-md border border-white/10 bg-zinc-800 px-2 py-1 text-xs text-zinc-100"
-                  />
-                  <span className="mt-0.5 block text-[10px] text-zinc-600">
-                    {field.help}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <label className="flex items-start gap-2 text-[11px] text-zinc-400">
-            <input
-              type="checkbox"
-              checked={draft.requireConfirmationForSensitiveActions}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  requireConfirmationForSensitiveActions: event.target.checked,
-                }))
-              }
-              className="mt-0.5 h-3.5 w-3.5"
-            />
-            <span>
-              Pedir confirmação em ações sensíveis
-              <span className="block text-[10px] text-zinc-500">
-                Codex App Server e Gemini ACP pedem permissão no chat antes de sair da pasta de trabalho ou usar
-                ferramentas; Claude e Codex de uma resposta seguem com acesso total.
-              </span>
-              {!draft.requireConfirmationForSensitiveActions && (
-                <span role="status" className="mt-1 block text-[10px] font-medium text-amber-400">
-                  Acesso total ativo: os agentes sem terminal agem sem pedir confirmação.
-                </span>
-              )}
-            </span>
-          </label>
-
-          <div className="border-t border-white/10 pt-2">
-            <span className="mb-1.5 block text-xs text-zinc-300">Modelos para spawn</span>
-            {spawnableModels.length === 0 ? (
-              <p className="text-[11px] text-zinc-500">
-                Nenhum modelo configurado para orquestração.
-              </p>
-            ) : (
-              <div className="space-y-1.5">
-                {spawnableModels.map((model) => (
-                  <div
-                    key={model.id}
-                    className="rounded-md border border-white/6 bg-black/20 px-2 py-1.5"
-                  >
-                    <div className="truncate text-[11px] text-zinc-200">{model.name}</div>
-                    <div className="truncate font-mono text-[10px] text-zinc-600">
-                      {model.cliType}
-                      {model.providerModel ? ` · ${model.providerModel}` : ''}
-                    </div>
-                    <div className="mt-1 flex gap-3 text-[10px] text-zinc-400">
-                      <label className="flex items-center gap-1">
-                        <input
-                          type="checkbox"
-                          checked={draft.preferredModelIds.includes(model.id)}
-                          onChange={() => toggleModel(model.id, 'preferredModelIds')}
-                          className="h-3 w-3 accent-cyan-300"
-                        />
-                        Preferido
-                      </label>
-                      <label className="flex items-center gap-1">
-                        <input
-                          type="checkbox"
-                          checked={draft.blockedModelIds.includes(model.id)}
-                          onChange={() => toggleModel(model.id, 'blockedModelIds')}
-                          className="h-3 w-3"
-                          style={{ accentColor: 'var(--color-error)' }}
-                        />
-                        Bloqueado
-                      </label>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <label className="block text-[11px] text-zinc-400">
-            <span className="mb-1 block text-zinc-300">Contexto fixo</span>
-            <textarea
-              rows={3}
-              value={draft.customContext}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, customContext: event.target.value }))
-              }
-              placeholder="Instruções enviadas em toda execução do orquestrador."
-              className="w-full resize-y rounded-md border border-white/10 bg-zinc-800 px-2 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600"
-            />
-          </label>
-
-          <label className="block text-[11px] text-zinc-400">
-            <span className="mb-1 block text-zinc-300">Memórias globais</span>
-            <textarea
-              rows={3}
-              value={draft.globalMemories}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, globalMemories: event.target.value }))
-              }
-              placeholder="O que o orquestrador deve lembrar entre execuções."
-              className="w-full resize-y rounded-md border border-white/10 bg-zinc-800 px-2 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600"
-            />
-          </label>
+          <OrchestratorSettingsFields value={draft} models={spawnableModels} onChange={setDraft} />
 
           <button
             type="button"

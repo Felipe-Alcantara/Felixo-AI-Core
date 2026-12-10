@@ -566,3 +566,21 @@ function normalizeNonNegativeNumber(value: unknown, fallback: number) {
     ? value
     : fallback
 }
+
+const PUBLISHED_EVENT = 'felixo:orchestrator-settings-published'
+
+/**
+ * Gravação feita fora do Chat (Configurações, painel do canvas): grava e avisa quem tem as opções em
+ * memória, para ninguém regravar o valor velho por cima. O Chat grava pelo `save`, que não avisa.
+ */
+export async function publishOrchestratorSettings(settings: OrchestratorSettings): Promise<OrchestratorSettings> {
+  const saved = await saveOrchestratorSettings(settings)
+  window.dispatchEvent(new CustomEvent<OrchestratorSettings>(PUBLISHED_EVENT, { detail: saved }))
+  return saved
+}
+
+export function onOrchestratorSettingsPublished(listener: (settings: OrchestratorSettings) => void): () => void {
+  const handler = (event: Event) => listener((event as CustomEvent<OrchestratorSettings>).detail)
+  window.addEventListener(PUBLISHED_EVENT, handler)
+  return () => window.removeEventListener(PUBLISHED_EVENT, handler)
+}

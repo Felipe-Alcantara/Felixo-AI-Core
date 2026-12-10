@@ -62,12 +62,12 @@ import {
   createSkillsContextBlock,
   loadInitialOrchestratorSettings,
   loadOrchestratorSettings,
+  onOrchestratorSettingsPublished,
   saveOrchestratorSettings,
 } from '../../shared/orchestrator/orchestrator-settings-storage'
 import { buildDocsIndexForProject, type DocsIndexEntry } from '../services/project-storage'
 import { useAppTheme } from '../../shared/theme/theme-context'
 import type {
-  AppTheme,
   AutomationDefinition,
   ChatMessage,
   ChatSession,
@@ -95,11 +95,9 @@ import { AutomationsModal } from './AutomationsModal'
 import { AgentUsageLimitsModal } from './AgentUsageLimitsModal'
 import { ChatExportModal } from './ChatExportModal'
 import { CodePanel } from './CodePanel'
-import { FelixoSettingsModal } from './FelixoSettingsModal'
 import { ModelConfigModal } from './ModelConfigModal'
 import { ModelManagerModal } from './ModelManagerModal'
 import { NotesModal } from './NotesModal'
-import { OrchestratorSettingsModal } from './OrchestratorSettingsModal'
 import { ProjectsModal } from './ProjectsModal'
 import { ProviderSwitchRequestList } from './ProviderSwitchRequest'
 import { AppSidebar } from './AppSidebar'
@@ -126,7 +124,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
   const [sessions, setSessions] = useState<ChatSession[]>([])
   // O tema é do app inteiro, não desta tela: quem guarda e aplica é o
   // ThemeProvider, para que a escolha valha também no canvas.
-  const { theme, setTheme } = useAppTheme()
+  const { theme } = useAppTheme()
   const {
     projects,
     activeProjectIds,
@@ -149,11 +147,8 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
   const [isAutomationsOpen, setIsAutomationsOpen] = useState(false)
   const [isCodePanelOpen, setIsCodePanelOpen] = useState(false)
   const [isExportOpen, setIsExportOpen] = useState(false)
-  const [isFelixoSettingsOpen, setIsFelixoSettingsOpen] = useState(false)
   const [isNotesOpen, setIsNotesOpen] = useState(false)
   const [isAgentUsageOpen, setIsAgentUsageOpen] = useState(false)
-  const [isOrchestratorSettingsOpen, setIsOrchestratorSettingsOpen] =
-    useState(false)
   const [isSkillsOpen, setIsSkillsOpen] = useState(false)
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
   const [activeOrchestrationRunId, setActiveOrchestrationRunId] = useState<string | null>(null)
@@ -362,6 +357,9 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
       cancelled = true
     }
   }, [])
+
+  // As Configurações gravam por fora: sem isto o Chat seguiria com o valor velho.
+  useEffect(() => onOrchestratorSettingsPublished(setOrchestratorSettings), [])
 
   useEffect(() => {
     let cancelled = false
@@ -783,10 +781,6 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
   function updateOrchestratorSettings(settings: OrchestratorSettings) {
     orchestratorSettingsUserEditedRef.current = true
     setOrchestratorSettings(settings)
-  }
-
-  function updateTheme(themeValue: AppTheme) {
-    setTheme(themeValue)
   }
 
   function useNoteAsContext(note: ProjectNote) {
@@ -1333,9 +1327,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
         onOpenSkills={() => setIsSkillsOpen(true)}
         onOpenCode={() => setIsCodePanelOpen(true)}
         onOpenExport={() => setIsExportOpen(true)}
-        onOpenFelixoSettings={() => setIsFelixoSettingsOpen(true)}
         onOpenNotes={() => setIsNotesOpen(true)}
-        onOpenOrchestratorSettings={() => setIsOrchestratorSettingsOpen(true)}
         onOpenAgentUsage={() => setIsAgentUsageOpen(true)}
         onToggleSidebar={() => setIsSidebarOpen(false)}
         onSelectSession={loadSession}
@@ -1513,30 +1505,6 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
         activeProjectIds={activeProjectIds}
         onClose={() => setIsCodePanelOpen(false)}
       />
-
-      <FelixoSettingsModal
-        isOpen={isFelixoSettingsOpen}
-        runtimeLabel={runtimeLabel}
-        theme={theme}
-        orchestratorSettings={orchestratorSettings}
-        projectsCount={projects.length}
-        activeProjectsCount={activeProjectIds.size}
-        activeProjectPaths={activeProjectPaths}
-        automationsCount={automations.length}
-        onClose={() => setIsFelixoSettingsOpen(false)}
-        onThemeChange={updateTheme}
-        onSaveOrchestratorSettings={updateOrchestratorSettings}
-      />
-
-      {isOrchestratorSettingsOpen && (
-        <OrchestratorSettingsModal
-          isOpen={isOrchestratorSettingsOpen}
-          models={models}
-          settings={orchestratorSettings}
-          onClose={() => setIsOrchestratorSettingsOpen(false)}
-          onSave={updateOrchestratorSettings}
-        />
-      )}
 
       {isNotesOpen && (
         <NotesModal

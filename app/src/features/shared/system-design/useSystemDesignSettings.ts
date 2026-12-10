@@ -37,7 +37,7 @@ export const UNLOADED_CONFIG: SystemDesignConfig = {
 }
 
 // Module-level flag so the auto-sync runs only once per app session even
-// when the hook is mounted in multiple places (FelixoSettingsModal + ChatWorkspace).
+// when the hook is mounted in multiple places (Configurações + ChatWorkspace).
 let autoSyncTriggered = false
 
 export type SystemDesignSettingsState = {
