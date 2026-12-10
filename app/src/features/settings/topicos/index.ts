@@ -12,4 +12,6 @@ export const TOPIC_VIEWS: Partial<Record<SettingsTopicId, LazyExoticComponent<Co
   'terminal-claude': lazy(() => import('./TerminalClaude').then(({ TerminalClaude }) => ({ default: TerminalClaude }))),
   geral: lazy(() => import('./Geral').then(({ Geral }) => ({ default: Geral }))),
   aparencia: lazy(() => import('./Aparencia').then(({ Aparencia }) => ({ default: Aparencia }))),
+  github: lazy(() => import('./GitHub').then(({ GitHub }) => ({ default: GitHub }))),
+  navegador: lazy(() => import('./Navegador').then(({ Navegador }) => ({ default: Navegador }))),
 }
