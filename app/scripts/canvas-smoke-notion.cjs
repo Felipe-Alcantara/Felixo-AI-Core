@@ -138,6 +138,8 @@ function criarSessaoDoNotion(deps) {
       valor: JSON.stringify(preferencias ?? {}),
     })
     exigir(resultado.ok, passo, 'o canvas do Notion não foi gravado', resultado)
+    // Janela da CI (1008×655): a lista Elementos, aberta por padrão, cobre o bloco e intercepta os cliques. As outras sessões fixam 1280×800.
+    await page.setViewportSize({ width: 1280, height: 800 })
     // O Vite compila sob demanda: a primeira carga de um perfil novo passa dos 30 s do padrão numa máquina carregada.
     await page.reload({ timeout: Math.max(timeout * 4, 60_000) })
     await checarMontagem(page)
