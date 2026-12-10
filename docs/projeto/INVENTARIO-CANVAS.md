@@ -293,7 +293,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | pending | Gravando (state.phase === "recording"): fundo vermelho, ponto pulsando, cronômetro e "Descartar gravação"; para sozinho em 90 s. |
 | success | Aviso depois da entrega (notice), por exemplo "Nenhum terminal aberto: copiei o texto ditado. Cole onde quiser." |
 | disabled | Durante a transcrição o botão principal fica desabilitado. |
-| denied | Sem chave de transcrição ("Cadastre a chave da API de transcrição em Configurações → Ditado por voz."), microfone bloqueado pelo sistema (describeMicrophoneStatus) ou fora do aplicativo. |
+| denied | Sem chave de transcrição ("Cadastre a chave da API de transcrição em Configurações → Voz."), microfone bloqueado pelo sistema (describeMicrophoneStatus) ou fora do aplicativo. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
