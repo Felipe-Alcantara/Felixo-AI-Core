@@ -885,7 +885,7 @@ export const agentToolSurfaces: InventoryElement[] = [
   },
   {
     id: 'settings-opcoes-avancadas',
-    name: 'Mostrar opções avançadas (Configurações, tópicos)',
+    name: 'Mostrar opções avançadas (Configurações, todos os tópicos)',
     layer: 'panel',
     owner: 'src/features/settings/topicos/comum.tsx',
     states: {
@@ -903,7 +903,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     persistence: ['nenhuma (aberto/fechado só no estado do componente; volta fechado ao reabrir o diálogo)'],
     ipc: [],
     dependsOn: ['SettingsSection', 'WhenAppliesBadge'],
-    tests: [{ file: 'src/features/settings/topicos/topicos.test.tsx' }],
+    tests: [{ file: 'src/features/settings/topicos/topicos.test.tsx' }, { file: 'src/features/settings/topicos/Desempenho.test.tsx' }],
     gaps: [],
     overlap: 'Dentro do diálogo Configurações (z-60); sem camada própria',
   },
@@ -913,7 +913,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'modal',
     owner: 'src/features/settings/topicos/Geral.tsx',
     states: {
-      normal: 'Iniciar com o sistema, Ao fechar a janela, Idioma (rotulado "Parcial"), Abrir o tutorial no primeiro uso, Redefinir tutoriais e Atualizações (versão, última verificação, estado), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (details, fechado) esconde Baixar atualizações automaticamente',
+      normal: 'Iniciar com o sistema, Ao fechar a janela, Idioma (rotulado "Parcial"), Abrir o tutorial no primeiro uso, Redefinir tutoriais e Atualizações (versão, última verificação, estado), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente',
       loading: 'Ao fechar a janela mostra "Carregando…" e o tutorial/atualizações ficam sem a chave até o processo principal responder',
       pending: 'Redefinir tutoriais mostra a confirmação na própria tela (role=group); depois de mudar o tutorial automático aparece o "Reiniciar agora" (vale na próxima abertura)',
       error: 'role=alert com a mensagem do processo principal quando uma escolha não grava; a escolha mostrada continua a que vale',

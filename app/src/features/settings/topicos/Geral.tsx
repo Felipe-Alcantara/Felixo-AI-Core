@@ -10,7 +10,7 @@ import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
 import { baixarAtualizacao, definirBaixarAutomaticamente } from '../../updates/update-actions'
 import { useAppVersion } from '../../updates/useAppVersion'
 import { useUpdateStatus } from '../../updates/useUpdateStatus'
-import { AdvancedOptions, SettingRow } from '../SettingsParts'
+import { AdvancedOptions, SettingRow } from './comum'
 import { closeSettings } from '../settings-events'
 
 const BUTTON_CLASS =

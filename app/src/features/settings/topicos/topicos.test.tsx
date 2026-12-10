@@ -216,12 +216,12 @@ describe('tópico Geral', () => {
       const secao = view.querySelector<HTMLElement>(`[data-settings-id="${entry.id}"]`)
       expect(secao, entry.id).not.toBeNull()
       expect(within(secao as HTMLElement).getByText(SETTINGS_WHEN_LABELS[entry.quandoVale]), entry.id).toBeTruthy()
-      expect((secao as HTMLElement).closest('details'), entry.id).toBeNull()
+      expect((secao as HTMLElement).closest('[data-settings-advanced]'), entry.id).toBeNull()
     }
 
-    const avancado = view.querySelector<HTMLDetailsElement>('details')
-    expect(avancado?.open).toBe(false)
-    expect(within(avancado as HTMLElement).getByText('Mostrar opções avançadas')).toBeTruthy()
+    const avancado = view.querySelector<HTMLElement>('[data-settings-advanced]')
+    expect(avancado?.hidden).toBe(true)
+    expect(within(view).getByRole('button', { name: 'Mostrar opções avançadas' }).getAttribute('aria-expanded')).toBe('false')
     expect(avancado?.querySelector('[data-settings-id="atualizacoes-baixar-sozinho"]')).not.toBeNull()
   })
 
@@ -344,6 +344,7 @@ describe('tópico Geral', () => {
     const { felixo } = stubBridge()
     mountSettings()
     const { view } = await abrir('geral')
+    fireEvent.click(within(view).getByRole('button', { name: 'Mostrar opções avançadas' }))
 
     const chave = await waitFor(() => {
       const element = within(view).getByRole('switch', { name: 'Baixar atualizações automaticamente' })
@@ -359,14 +360,14 @@ describe('tópico Geral', () => {
     stubBridge()
     mountSettings()
     const { dialog, view } = await abrir('geral')
-    const avancado = view.querySelector<HTMLDetailsElement>('details') as HTMLDetailsElement
-    expect(avancado.open).toBe(false)
+    const avancado = view.querySelector<HTMLElement>('[data-settings-advanced]') as HTMLElement
+    expect(avancado.hidden).toBe(true)
 
     fireEvent.change(within(dialog).getByRole('searchbox', { name: 'Buscar configurações' }), { target: { value: 'baixar automaticamente' } })
     fireEvent.click(within(dialog).getByRole('button', { name: /^Baixar atualizações automaticamente/ }))
 
     const secao = dialog.querySelector('[data-settings-id="atualizacoes-baixar-sozinho"]')
     await waitFor(() => expect(document.activeElement).toBe(secao))
-    expect(avancado.open).toBe(true)
+    expect(avancado.hidden).toBe(false)
   })
 })

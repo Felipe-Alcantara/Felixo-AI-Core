@@ -3,7 +3,7 @@ import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import { useAppTheme } from '../../shared/theme/theme-context'
 import { THEME_OPTIONS } from '../../shared/theme/theme-options'
 import { isAppTheme } from '../../shared/theme/theme-storage'
-import { SettingRow } from '../SettingsParts'
+import { SettingRow } from './comum'
 
 const RESOLVED_LABELS = { dark: 'escuro', light: 'claro', high_contrast: 'alto contraste' } as const
 
