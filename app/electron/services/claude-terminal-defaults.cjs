@@ -93,7 +93,7 @@ function createClaudeTerminalDefaults({ baseDir, fileSystem = fs } = {}) {
    * cada valor (`origins`: 'account' | 'global'). `fastModeRequested`: o padrão pede o modo fast e falta
    * a confirmação deste terminal.
    */
-  function resolve(accountId = null, { fastModeConfirmed = false } = {}) {
+  function resolve(accountId = null, { fastModeConfirmed = false, fastModeByAgent = false } = {}) {
     const state = read()
     const merged = new Map()
     // Padrão do app: vale enquanto o global não tiver a chave (null no global = "padrão do Claude").
@@ -105,6 +105,8 @@ function createClaudeTerminalDefaults({ baseDir, fileSystem = fs } = {}) {
     for (const [key, value] of Object.entries(state.global)) merged.set(key, { value, origin: 'global' })
     const exceptions = accountId && ACCOUNT_ID_PATTERN.test(accountId) ? state.accounts[accountId] ?? {} : {}
     for (const [key, value] of Object.entries(exceptions)) merged.set(key, { value, origin: 'account' })
+    // O bloco pediu e a pessoa confirmou: vale para este terminal, por cima do padrão e da conta.
+    if (fastModeByAgent && fastModeConfirmed) merged.set('fastMode', { value: true, origin: 'agent' })
 
     const launch = { settings: {}, args: [], env: {}, origins: {}, fastModeRequested: false }
     for (const [key, { value, origin }] of merged) {

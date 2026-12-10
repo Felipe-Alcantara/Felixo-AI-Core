@@ -50,6 +50,9 @@ const CHAIN_TICKET_MESSAGES = Object.freeze({
   UNAVAILABLE: 'A cadeia de contas não está disponível para abrir este bloco.',
 })
 
+/** Marcador que o bloco do Claude põe nos argumentos quando o "Modo fast" está marcado (agent-launch-options.ts). */
+const CLAUDE_FAST_FLAG = '--felixo-claude-fast'
+
 function refuseChainTicket(reason) {
   return {
     ok: false,
@@ -99,22 +102,26 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
     }
   }
 
-  ipcMain.handle('pty:spawn', (_event, params = {}) => {
-    // Modo fast cobra crédito pago: pergunta a cada terminal Claude novo que o padrão do app manda ligar.
+  ipcMain.handle('pty:spawn', (_event, received = {}) => {
+    // "Modo fast" marcado no bloco do Claude chega como marcador nos argumentos: sai aqui e vira um pedido.
+    const askedByAgent = Array.isArray(received.args) && received.args.includes(CLAUDE_FAST_FLAG)
+    const params = askedByAgent ? { ...received, args: received.args.filter((arg) => arg !== CLAUDE_FAST_FLAG) } : received
+    // Modo fast cobra crédito pago: pergunta a cada terminal Claude novo em que o bloco ou o padrão do app o pede.
     // Sem pergunta possível ou sem "sim", o terminal abre sem o fast.
     const reattach = Boolean(params.reuseExisting && manager.has?.(params.sessionId))
     const wantsFast = !reattach && typeof params.command === 'string' && dependencies.fastModeRequested?.({
       command: params.command,
       accountId: typeof params.accountId === 'string' ? params.accountId : null,
+      askedByAgent,
     }) === true
-    if (!wantsFast) return spawnTerminal(params, false)
+    if (!wantsFast) return spawnTerminal(params, false, askedByAgent)
     return Promise.resolve()
       .then(() => dependencies.confirmFastMode?.({ accountId: params.accountId }))
       .then((confirmed) => confirmed === true, () => false)
-      .then((confirmed) => spawnTerminal(params, confirmed))
+      .then((confirmed) => spawnTerminal(params, confirmed, askedByAgent))
   })
 
-  function spawnTerminal(params, fastModeConfirmed) {
+  function spawnTerminal(params, fastModeConfirmed, fastModeByAgent) {
     try {
       const sessionId = requireSessionId(params.sessionId)
       const accountValidation = validatePtyAccountSelection({
@@ -165,7 +172,7 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
           batcher.push(sessionId, `\r\n\x1b[33m[Felixo] ${health.message}\x1b[0m\r\n`)
         }
         try {
-          spawnSession(sessionId, params, accountValidation, accountMode, ticket.lineageId, fastModeConfirmed)
+          spawnSession(sessionId, params, accountValidation, accountMode, ticket.lineageId, fastModeConfirmed, fastModeByAgent)
           if (!reused) {
             sessionLog(() => dependencies.sessionLog.start({
               sessionId,
@@ -287,7 +294,7 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
     }
   }
 
-  function spawnSession(sessionId, params, accountValidation, accountMode, lineageId, fastModeConfirmed = false) {
+  function spawnSession(sessionId, params, accountValidation, accountMode, lineageId, fastModeConfirmed = false, fastModeByAgent = false) {
     manager.spawn(sessionId, {
       command: params.command,
       args: params.args,
@@ -302,6 +309,7 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
       classicScreen: params.classicScreen === true,
       // Vem só da confirmação do usuário no main, nunca dos parâmetros do renderer.
       fastModeConfirmed,
+      fastModeByAgent,
       // Só ids do registro de MCP atravessam; comando, segredo e arquivo
       // saem do processo principal (mcp-injection.cjs).
       mcpIds: Array.isArray(params.mcpIds) ? params.mcpIds.filter((id) => typeof id === 'string') : undefined,

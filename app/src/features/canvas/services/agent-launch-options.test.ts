@@ -63,7 +63,9 @@ describe('modo fast do Codex', () => {
 
   it('ignora fast em modelo fora da lista e em agente sem o modo', () => {
     expect(buildAgentArgs({ agentId: 'codex', model: 'modelo-antigo', fast: true })).toEqual(['--model', 'modelo-antigo'])
-    expect(buildAgentArgs({ agentId: 'claude', model: 'opus', fast: true })).toEqual(['--model', 'opus'])
+    // No Claude o fast vai como marcador: o processo principal tira, pergunta e liga (só no Opus).
+    expect(buildAgentArgs({ agentId: 'claude', model: 'opus', fast: true })).toEqual(['--model', 'opus', '--felixo-claude-fast'])
+    expect(buildAgentArgs({ agentId: 'claude', model: 'sonnet', fast: true })).toEqual(['--model', 'sonnet'])
     expect(buildAgentArgs({ agentId: 'gemini', fast: true })).toEqual([])
   })
 
@@ -78,18 +80,22 @@ describe('modo fast do Codex', () => {
     ])
   })
 
-  it('supportsFastMode: só Codex, com modelo da lista ou padrão', () => {
+  it('supportsFastMode: Codex com modelo da lista ou padrão, e o Claude no Opus ou no padrão', () => {
     expect(supportsFastMode(codex, 'gpt-5.6-terra')).toBe(true)
     expect(supportsFastMode(codex, '')).toBe(true)
     expect(supportsFastMode(codex, 'outro')).toBe(false)
-    expect(supportsFastMode(getAgent('claude'), 'opus')).toBe(false)
+    expect(supportsFastMode(getAgent('claude'), 'opus')).toBe(true)
+    expect(supportsFastMode(getAgent('claude'), '')).toBe(true)
+    expect(supportsFastMode(getAgent('claude'), 'sonnet')).toBe(false)
+    expect(supportsFastMode(getAgent('gemini'), '')).toBe(false)
     expect(supportsFastMode(undefined, '')).toBe(false)
   })
 
   it('o rótulo do terminal mostra o fast (gasta mais limite) e só quando ele vale', () => {
     expect(describeLaunch({ agentId: 'codex', model: 'gpt-5.6-sol', fast: true })).toBe('Codex gpt-5.6-sol ⚡ fast')
     expect(describeLaunch({ agentId: 'codex', model: 'gpt-5.6-sol' })).toBe('Codex gpt-5.6-sol')
-    expect(describeLaunch({ agentId: 'claude', model: 'opus', fast: true })).toBe('Claude opus')
+    expect(describeLaunch({ agentId: 'claude', model: 'opus', fast: true })).toBe('Claude opus ⚡ fast')
+    expect(describeLaunch({ agentId: 'claude', model: 'sonnet', fast: true })).toBe('Claude sonnet')
   })
 
   it('o rótulo do terminal mostra o esforço escolhido, depois do modelo', () => {

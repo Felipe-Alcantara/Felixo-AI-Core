@@ -284,10 +284,10 @@ function createClaudeStatuslineService({
    * Com padrão, o arquivo leva o hash do conteúdo no nome, para dois terminais de contas diferentes
    * não trocarem o arquivo um do outro; as opções do `.claude.json` voltam em `args` e `env`.
    */
-  function sessionLaunch({ accountId = null, fastModeConfirmed = false } = {}) {
+  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
     try {
-      defaults = terminalDefaults?.resolve(accountId, { fastModeConfirmed }) ?? defaults
+      defaults = terminalDefaults?.resolve(accountId, { fastModeConfirmed, fastModeByAgent }) ?? defaults
     } catch {
       // Padrão ilegível não pode derrubar a abertura do terminal: segue sem ele.
     }

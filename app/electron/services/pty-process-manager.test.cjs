@@ -732,8 +732,8 @@ test('padrão da aba Config: o app pede a conta do terminal e põe flag e variá
     manager.spawn('canvas-b', { command: 'claude', args: ['--no-chrome'] })
 
     assert.deepEqual(pedidos, [
-      { accountId: 'conta-a', fastModeConfirmed: false },
-      { accountId: null, fastModeConfirmed: false },
+      { accountId: 'conta-a', fastModeConfirmed: false, fastModeByAgent: false },
+      { accountId: null, fastModeConfirmed: false, fastModeByAgent: false },
     ])
     assert.deepEqual(calls[0].args, ['--settings', '/dados/s.json', '--chrome', '--model', 'opus'])
     assert.equal(calls[0].options.env.CLAUDE_CODE_AUTO_CONNECT_IDE, '0')

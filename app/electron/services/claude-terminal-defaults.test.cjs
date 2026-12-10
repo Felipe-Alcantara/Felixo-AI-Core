@@ -224,3 +224,20 @@ test('Claude in Chrome nasce ligado; a conta desliga e limpar o global volta a l
     env.limpar()
   }
 })
+
+test('modo fast pedido pelo bloco do agente: liga com a confirmação, mesmo com o padrão ou a conta desligados', () => {
+  const env = createEnvironment()
+  try {
+    env.terminalDefaults.set({ key: 'fastMode', accountId: 'conta-b', value: false })
+    const ler = (launch) => JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8'))
+
+    for (const conta of [null, 'conta-b']) {
+      const semConfirmar = ler(env.statusline.sessionLaunch({ accountId: conta, fastModeByAgent: true }))
+      assert.notEqual(semConfirmar.fastMode, true)
+      const confirmado = ler(env.statusline.sessionLaunch({ accountId: conta, fastModeByAgent: true, fastModeConfirmed: true }))
+      assert.equal(confirmado.fastMode, true)
+    }
+  } finally {
+    env.limpar()
+  }
+})

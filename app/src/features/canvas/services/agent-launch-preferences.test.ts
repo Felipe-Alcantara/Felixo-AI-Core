@@ -255,7 +255,8 @@ describe('agent launch preferences', () => {
     expect(salvar({ agentValue: 'codex', model: 'gpt-5.6-sol' }).fast).toBe(true)
     expect(salvar({ agentValue: 'codex' }).fast).toBe(true)
     // Um fast salvo não pode ligar o tier escondido em quem não tem o campo.
-    expect(salvar({ agentValue: 'claude', model: 'opus' }).fast).toBe(false)
+    expect(salvar({ agentValue: 'claude', model: 'opus' }).fast).toBe(true)
+    expect(salvar({ agentValue: 'claude', model: 'sonnet' }).fast).toBe(false)
     expect(salvar({ agentValue: 'gemini' }).fast).toBe(false)
     // Valor de tipo errado é descartado.
     expect(salvar({ agentValue: 'codex', fast: 'yes' }).fast).toBe(false)

@@ -432,7 +432,11 @@ export function AgentConfigFields({
                   />
                   <span className="felixo-checkbox-copy">
                     <span className="felixo-checkbox-label">Modo fast</span>
-                    <span className="felixo-checkbox-meta">Mais rápido, gasta mais do limite</span>
+                    <span className="felixo-checkbox-meta">
+                      {config.agent?.id === 'claude'
+                        ? 'Só no Opus. Cobra crédito pago, fora da assinatura; o app confirma ao abrir'
+                        : 'Mais rápido, gasta mais do limite'}
+                    </span>
                   </span>
                 </label>
               )}

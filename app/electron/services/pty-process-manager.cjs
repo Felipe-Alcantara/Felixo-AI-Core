@@ -259,6 +259,7 @@ class PtyProcessManager {
       launch = this.claudeSessionLaunch({
         accountId: normalizeSessionAccountId(options.accountId),
         fastModeConfirmed: options.fastModeConfirmed === true,
+        fastModeByAgent: options.fastModeByAgent === true,
       })
     } catch {
       launch = null

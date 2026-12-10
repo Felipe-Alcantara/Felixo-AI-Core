@@ -50,6 +50,8 @@ export const AGENTS: AgentDefinition[] = [
     command: 'claude',
     label: 'Claude',
     models: ['opus', 'sonnet', 'haiku'],
+    // O fast do Claude Code só existe no Opus.
+    fastModels: ['opus'],
     // Na ordem do `claude --help` (2.1.285): o xhigh fica entre high e max.
     effortLevels: ['low', 'medium', 'high', 'xhigh', 'max'],
   },
@@ -122,10 +124,13 @@ export function getEffortLevels(
   return effortLevels[model] ?? null
 }
 
+/** O mesmo marcador de `electron/services/pty-ipc-handlers.cjs`. */
+const CLAUDE_FAST_FLAG = '--felixo-claude-fast'
+
 /**
  * True quando o modo fast pode ser oferecido/aplicado para `agent` + `model`.
  * Modelo vazio ("padrão") conta como compatível: todo modelo do Codex que o
- * Felixo lista aceita o tier, então o padrão também.
+ * Felixo lista aceita o tier, e o fast do Claude troca para o Opus.
  */
 export function supportsFastMode(agent: AgentDefinition | undefined, model: string): boolean {
   if (!agent?.fastModels?.length) {
@@ -228,8 +233,9 @@ export function buildAgentArgs(choices: AgentLaunchChoices): string[] | null {
     }
   }
 
-  if (choices.fast && agent.id === 'codex' && supportsFastMode(agent, choices.model ?? '')) {
-    args.push('-c', 'service_tier=priority')
+  if (choices.fast && supportsFastMode(agent, choices.model ?? '')) {
+    // No Claude é um marcador: o processo principal o tira e pergunta antes, porque cobra crédito pago.
+    args.push(...(agent.id === 'claude' ? [CLAUDE_FAST_FLAG] : ['-c', 'service_tier=priority']))
   }
 
   if (choices.remoteControl?.trim() && agent.id === 'claude') {

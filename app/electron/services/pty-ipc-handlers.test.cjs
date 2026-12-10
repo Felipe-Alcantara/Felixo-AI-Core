@@ -830,3 +830,18 @@ test('registro de sessoes: spawn, Enter, kill e saida chegam so como metadados',
     ['end', 's1', 'killed'],
   ])
 })
+
+test('pty:spawn com o fast marcado no bloco: tira o marcador dos argumentos e só liga com "sim"', async () => {
+  let resposta = true
+  const { manager, invoke } = setup({
+    extra: { fastModeRequested: ({ askedByAgent }) => askedByAgent === true, confirmFastMode: async () => resposta },
+  })
+  const abertos = () => manager.calls.filter((call) => call.method === 'spawn').map((call) => call.options)
+
+  await invoke('pty:spawn', { sessionId: 't1', command: 'claude', args: ['--model', 'opus', '--felixo-claude-fast'] })
+  resposta = false
+  await invoke('pty:spawn', { sessionId: 't2', command: 'claude', args: ['--felixo-claude-fast'] })
+
+  assert.deepEqual(abertos().map((o) => o.args), [['--model', 'opus'], []])
+  assert.deepEqual(abertos().map((o) => [o.fastModeByAgent, o.fastModeConfirmed]), [[true, true], [true, false]])
+})

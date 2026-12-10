@@ -1152,15 +1152,15 @@ app.whenReady().then(async () => {
     cliVersions: agentCliVersions,
     // Sem o fake do devtools: ali o comando é de mentira e nada instala.
     // Modo fast do Claude cobra crédito pago: o padrão do app só o liga com "sim" a cada terminal.
-    fastModeRequested: ({ command, accountId }) =>
-      isClaudeCommandName(command) && claudeTerminalDefaults.resolve(accountId).fastModeRequested,
+    fastModeRequested: ({ command, accountId, askedByAgent }) =>
+      isClaudeCommandName(command) && (askedByAgent || claudeTerminalDefaults.resolve(accountId).fastModeRequested),
     confirmFastMode: async () => {
       const options = {
         type: 'warning',
         title: 'Modo fast do Claude',
         message: 'Ligar o modo fast neste terminal?',
         detail:
-          'O modo fast (só no Opus) cobra crédito de uso pago, fora do limite da sua assinatura. Você escolheu ligá-lo como padrão; confirme para este terminal. Sem confirmar, ele abre sem o modo fast.',
+          'O modo fast (só no Opus) cobra crédito de uso pago, fora do limite da sua assinatura. Você pediu para ligá-lo, no agente ou no padrão; confirme para este terminal. Sem confirmar, ele abre sem o modo fast.',
         buttons: ['Abrir sem o modo fast', 'Ligar o modo fast'],
         defaultId: 0,
         cancelId: 0,

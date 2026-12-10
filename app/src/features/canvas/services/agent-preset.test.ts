@@ -59,7 +59,8 @@ describe('normalizePreset', () => {
   })
 
   it('fast só vale onde o agente/modelo suporta', () => {
-    expect(normalizePreset({ ...BASE, agentId: 'claude', model: 'opus', effort: 'high', fast: true })?.fast).toBe(false)
+    expect(normalizePreset({ ...BASE, agentId: 'claude', model: 'opus', effort: 'high', fast: true })?.fast).toBe(true)
+    expect(normalizePreset({ ...BASE, agentId: 'claude', model: 'sonnet', effort: 'high', fast: true })?.fast).toBe(false)
     expect(normalizePreset({ ...BASE, fast: 'yes' })?.fast).toBe(false)
     expect(normalizePreset({ ...BASE, model: '', fast: true })?.fast).toBe(true)
   })
