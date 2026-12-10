@@ -183,7 +183,7 @@ async function abrirFerramenta(page, rotulo, painel) {
 
 const DIALOGO_DE_CONFIGURACOES = '[data-felixo-settings-dialog]'
 /** Rótulo do tópico na lateral -> `data-settings-topic` (settings-registry.ts). */
-const TOPICOS_DE_CONFIGURACOES = { Todas: 'todas', Agentes: 'agentes', 'Contas e limites': 'contas-e-limites', Aparência: 'aparencia', 'Terminal do Claude': 'terminal-claude' }
+const TOPICOS_DE_CONFIGURACOES = { Voz: 'voz', Agentes: 'agentes', 'Contas e limites': 'contas-e-limites', Aparência: 'aparencia', 'Terminal do Claude': 'terminal-claude' }
 
 /**
  * Vai ao tópico pela lateral do diálogo já aberto (com `avancado`, abre também "Mostrar opções avançadas") e devolve o seletor do
@@ -205,7 +205,7 @@ async function irParaTopicoDeConfiguracoes(page, topico, { avancado = false } = 
   return area
 }
 
-/** Abre o diálogo de Configurações pelo trilho (ele nasce em "Todas") e vai ao tópico. */
+/** Abre o diálogo de Configurações pelo trilho e vai ao tópico. */
 async function abrirConfiguracoes(page, topico, opcoes) {
   await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
   await page.locator(DIALOGO_DE_CONFIGURACOES).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
@@ -912,7 +912,7 @@ async function checarRolagemEDitado(page) {
       console.log('[canvas-smoke:paineis] checarRolagemEDitado: configuração do ditado indisponível neste ambiente, campos do ditado não verificados')
       return
     }
-    painel = `${await irParaTopicoDeConfiguracoes(page, 'Todas')} [data-settings-id="ditado"]`
+    painel = `${await irParaTopicoDeConfiguracoes(page, 'Voz')} [data-settings-id="ditado"]`
     await esperar(page, (sel) => document.querySelector(`${sel} #dictation-model`) !== null, painel, 'a seção do ditado não carregou')
     await preencher(page, `${painel} #dictation-model`, 'modelo-do-smoke')
     await preencher(page, `${painel} #dictation-lang`, 'xx')
@@ -1358,7 +1358,7 @@ async function checarDiffGrandeDoGit(page) {
 async function checarMotorEChaveDoDitado(page) {
   await prepararJanela(page)
   // O ditado fica na visão "Todas" (ainda sem tópico próprio); a busca parte da seção dele, não do diálogo inteiro.
-  const painel = `${await abrirConfiguracoes(page, 'Todas')} [data-settings-id="ditado"]`
+  const painel = `${await abrirConfiguracoes(page, 'Voz')} [data-settings-id="ditado"]`
   const lerDitado = () => page.evaluate(async () => (await window.felixo.speech.getConfig())?.config ?? null)
   const original = await lerDitado()
   if (!original) {

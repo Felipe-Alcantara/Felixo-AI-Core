@@ -3,7 +3,6 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
-  ALL_TOPIC,
   SETTINGS_REGISTRY,
   SETTINGS_TOPIC_LABELS,
   SETTINGS_WHEN_LABELS,
@@ -25,7 +24,7 @@ function problemsOf(entries: readonly SettingsEntry[]): string[] {
     if (!entry.id.trim()) at('sem id')
     if (seen.has(entry.id)) at('id repetido')
     seen.add(entry.id)
-    if (!(entry.topico in SETTINGS_TOPIC_LABELS) || (entry.topico as string) === ALL_TOPIC) at(`sem tópico válido (${String(entry.topico)})`)
+    if (!(entry.topico in SETTINGS_TOPIC_LABELS)) at(`sem tópico válido (${String(entry.topico)})`)
     if (!(entry.quandoVale in SETTINGS_WHEN_LABELS)) at(`sem quandoVale válido (${String(entry.quandoVale)})`)
     if (!entry.rotulo.trim() || !entry.descricao.trim()) at('sem rótulo ou descrição')
     if (entry.palavrasDeBusca.length === 0) at('sem palavras de busca')
@@ -60,10 +59,9 @@ describe('registro de configurações', () => {
     expect(found.filter((line) => line.startsWith('d:') && line.includes('não existe'))).toHaveLength(1)
   })
 
-  it('toda entrada tem uma seção (no SettingsPanel ou num tópico) com o componente dela, e nenhuma seção fica sem entrada', () => {
+  it('toda entrada tem uma seção num tópico com o componente dela, e nenhuma seção fica sem entrada', () => {
     // "Todas" (o que ainda não migrou), cada arquivo de `topicos/` e o componente que aninha a seção do Workflow.
     const files = [
-      'src/features/settings/SettingsPanel.tsx',
       'src/features/settings/InstrucoesAgentes.tsx',
       ...readdirSync(join(APP_ROOT, 'src/features/settings/topicos'))
         .filter((name) => name.endsWith('.tsx') && !name.includes('.test.'))
@@ -93,20 +91,6 @@ describe('registro de configurações', () => {
     expect(['rolagem-do-claude', 'padroes-do-claude'].map((id) => entry(id)?.topico)).toEqual(['terminal-claude', 'terminal-claude'])
   })
 
-  it('o SettingsPanel guarda só o que ainda não migrou, e cada componente dele tem entrada', () => {
-    const source = read('src/features/settings/SettingsPanel.tsx')
-    const body = source.slice(source.indexOf('export function SettingsPanel()'))
-    const panel = body.slice(0, body.search(/\r?\n}\r?\n/))
-    const inPanel = [...panel.matchAll(/<SettingsSection id="([^"]+)"/g)].map((match) => match[1])
-    // Seção de tópico que já migrou não pode continuar em "Todas" (nem faltar de lá enquanto o tópico não migrou).
-    expect(inPanel.sort()).toEqual(SETTINGS_REGISTRY.filter((entry) => !(entry.topico in TOPIC_VIEWS)).map((entry) => entry.id).sort())
-
-    // Uma seção nova sem `SettingsSection` ao redor não passaria pelo teste acima: conta os componentes do painel.
-    const tags = [...panel.matchAll(/<([A-Z]\w*)/g)].map((match) => match[1]).filter((tag) => tag !== 'SettingsSection' && tag !== 'ReducedMotionNotice')
-    const expected = SETTINGS_REGISTRY.filter((entry) => inPanel.includes(entry.id)).map((entry) => entry.componente).sort()
-    expect(tags.sort()).toEqual(expected)
-  })
-
   it('as seções em reabrir-app e terminais-novos são as que o plano lista', () => {
     const when = (kind: string) => SETTINGS_REGISTRY.filter((entry) => entry.quandoVale === kind).map((entry) => entry.id)
     // O tutorial abrir sozinho é lido uma vez, ao abrir o app: vale na próxima abertura.
@@ -118,7 +102,7 @@ describe('registro de configurações', () => {
 
   it('a lateral nasce do registro: "Todas" e os tópicos que já têm conteúdo próprio, na ordem do plano', () => {
     const migrated = (Object.keys(SETTINGS_TOPIC_LABELS) as string[]).filter((id) => id in TOPIC_VIEWS)
-    expect(listSettingsTopics()).toEqual([ALL_TOPIC, ...migrated])
+    expect(listSettingsTopics()).toEqual(migrated)
     expect(migrated).toEqual(expect.arrayContaining(['geral', 'aparencia', 'desempenho', 'agentes', 'terminal-claude']))
   })
 

@@ -16,5 +16,7 @@ export const TOPIC_VIEWS: Partial<Record<SettingsTopicId, LazyExoticComponent<Co
   'contas-e-limites': lazy(() => import('./ContasELimites').then(({ ContasELimites }) => ({ default: ContasELimites }))),
   integracoes: lazy(() => import('./Integracoes').then(({ Integracoes }) => ({ default: Integracoes }))),
   privacidade: lazy(() => import('./Privacidade').then(({ Privacidade }) => ({ default: Privacidade }))),
+  voz: lazy(() => import('./Voz').then(({ Voz }) => ({ default: Voz }))),
+  notificacoes: lazy(() => import('./Notificacoes').then(({ Notificacoes }) => ({ default: Notificacoes }))),
   navegador: lazy(() => import('./Navegador').then(({ Navegador }) => ({ default: Navegador }))),
 }

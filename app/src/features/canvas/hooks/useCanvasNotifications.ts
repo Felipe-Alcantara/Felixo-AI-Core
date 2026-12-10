@@ -21,10 +21,10 @@ import {
   saveNotificationHistory,
 } from '../services/notification-history-storage'
 import {
+  onNotificationPreferencesChanged,
   readNotificationPreferences,
   saveNotificationPreferences,
   toggleMuted,
-  withVolume,
   type NotificationSound,
   type SystemNotificationPreferences,
 } from '../services/notification-preferences'
@@ -128,6 +128,15 @@ export function useCanvasNotifications({
       reportActionFailure('som-notificacao', 'O som da notificação foi bloqueado pelo sistema. Clique no app e tente de novo.')
     })
   }, [])
+
+  useEffect(
+    () =>
+      onNotificationPreferencesChanged(({ volume, lastVolume, system }) => {
+        setNotificationSound({ volume, lastVolume })
+        setSystemNotifications(system)
+      }),
+    [],
+  )
 
   useEffect(() => {
     systemNotificationsRef.current = systemNotifications
@@ -300,10 +309,6 @@ export function useCanvasNotifications({
     [],
   )
 
-  const setNotificationVolume = useCallback(
-    (volume: number) => setNotificationSound((current) => withVolume(current, volume)),
-    [],
-  )
   const toggleNotificationMuted = useCallback(() => setNotificationSound(toggleMuted), [])
 
   return {
@@ -314,11 +319,8 @@ export function useCanvasNotifications({
     removeNotification,
     notificationHistory,
     notificationVolume,
-    playNotificationSound,
     setNotificationHistory,
-    setNotificationVolume,
     toggleNotificationMuted,
-    setSystemNotifications,
     systemNotifications,
   }
 }

@@ -1,34 +1,30 @@
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { getFocusableElements, tabTrapTarget } from '../canvas/services/keyboard-focus'
 import {
-  ALL_TOPIC,
   SETTINGS_TOPIC_LABELS,
   SETTINGS_WHEN_LABELS,
   listSettingsTopics,
   searchSettings,
   type SettingsEntry,
-  type SettingsTopicKey,
+  type SettingsTopicId,
 } from './settings-registry'
 import { TOPIC_VIEWS } from './topicos'
-
-// O conteúdo (todas as seções) é pesado: só carrega quando o diálogo abre.
-const SettingsPanel = lazy(() => import('./SettingsPanel').then(({ SettingsPanel: component }) => ({ default: component })))
 
 /**
  * Conteúdo do tópico ativo. Tópico já visitado fica montado e só escondido: trocar de
  * tópico não perde um texto em edição (prompt, padrão de qualidade).
  */
-function TopicView({ topic }: { topic: SettingsTopicKey }) {
-  const [visited, setVisited] = useState<readonly SettingsTopicKey[]>([topic])
+function TopicView({ topic }: { topic: SettingsTopicId }) {
+  const [visited, setVisited] = useState<readonly SettingsTopicId[]>([topic])
   if (!visited.includes(topic)) setVisited([...visited, topic])
   return (
     <>
       {visited.map((id) => {
-        const View = id === ALL_TOPIC ? SettingsPanel : (TOPIC_VIEWS[id] ?? SettingsPanel)
+        const View = TOPIC_VIEWS[id]
         return (
           <div key={id} hidden={id !== topic} data-settings-topic={id}>
-            <View />
+            {View && <View />}
           </div>
         )
       })}
@@ -36,12 +32,12 @@ function TopicView({ topic }: { topic: SettingsTopicKey }) {
   )
 }
 
-function resolveTopic(topico: string | undefined, topics: readonly SettingsTopicKey[]): SettingsTopicKey {
-  return topics.find((id) => id === topico) ?? ALL_TOPIC
+function resolveTopic(topico: string | undefined, topics: readonly SettingsTopicId[]): SettingsTopicId {
+  return topics.find((id) => id === topico) ?? topics[0]
 }
 
 type SettingsDialogProps = {
-  /** Tópico pedido por `openSettings`; desconhecido cai em "Todas". */
+  /** Tópico pedido por `openSettings`; sem pedido ou desconhecido, o primeiro da lateral. */
   topico?: string
   /** Seção a levar à vista ao abrir. */
   configuracao?: string
@@ -62,7 +58,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
   const searchRef = useRef<HTMLInputElement>(null)
   const titleId = useId()
   const topics = useMemo(() => listSettingsTopics(), [])
-  const [activeTopic, setActiveTopic] = useState<SettingsTopicKey>(() => resolveTopic(topico, topics))
+  const [activeTopic, setActiveTopic] = useState<SettingsTopicId>(() => resolveTopic(topico, topics))
   const [query, setQuery] = useState('')
   const [pendingSection, setPendingSection] = useState<string | null>(configuracao ?? null)
   const results = useMemo(() => searchSettings(query), [query])
@@ -142,8 +138,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
 
   const goToSection = (entry: SettingsEntry) => {
     setQuery('')
-    // A seção vive no tópico dela depois de migrar; antes disso, em "Todas".
-    setActiveTopic(TOPIC_VIEWS[entry.topico] ? entry.topico : ALL_TOPIC)
+    setActiveTopic(entry.topico)
     setPendingSection(entry.id)
   }
 

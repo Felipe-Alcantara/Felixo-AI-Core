@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 144 (10 blocos, 17 ferramentas, 117 outras superfícies)
-- **Controles:** 572, dos quais 101 com teste específico
+- **Elementos:** 145 (10 blocos, 17 ferramentas, 118 outras superfícies)
+- **Controles:** 576, dos quais 100 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -2024,9 +2024,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `Marcar todas como lidas` (button) | clique | onMarkAllRead: reconhece cada bloco com notificação não lida (acknowledgeNodeNotifications) e marca todas como lidas (markAllCanvasNotificationsRead). O badge do sino cai para 0 (ou 1, se houver atualização) e o histórico é gravado em felixo:notification-history. (desabilitado: nenhuma notificação não lida (unreadCount === 0)) | Sem falha própria: estado local e localStorage best effort (escrita recusada é ignorada). | — |
 | `Mutar notificações` (button) | clique | Alterna entre mudo (volume 0) e o último volume diferente de zero (toggleNotificationMuted), grava felixo:notification-preferences e liga ou desliga o som que toca quando um agente novo pede ação; aria-pressed indica mudo e o rótulo vira "Ativar som das notificações". | se o Chromium bloquear o áudio, a barra de status avisa "O som da notificação foi bloqueado pelo sistema" (reportActionFailure); sem localStorage a escolha vale só nesta sessão. | — |
-| `Testar som das notificações` (button) | clique | onTestSound: toca o som de notificação no volume atual (playNotificationSound), o mesmo caminho do aviso de um agente novo. (desabilitado: mudo (volume 0)) | se o Chromium bloquear o áudio, a barra de status avisa "O som da notificação foi bloqueado pelo sistema" (reportActionFailure). | — |
-| `Avisar pelo sistema com o app fora de foco` (toggle) | clique | Liga ou desliga o aviso do sistema operacional (padrão desligado): com o app fora de foco, um agente novo que pede ação gera notificação nativa, pisca na barra de tarefas (Windows/Linux) ou salta e numera o Dock (macOS). Junta rajadas de 1 s em um aviso; o clique traz o app e abre o agente. O texto leva só a categoria e o nome do bloco, nunca saída de terminal. Grava felixo:notification-preferences. | Só aparece no app desktop. macOS sem assinatura pode recusar a notificação (o Dock segue funcionando); no Windows em `npm run dev` a notificação pode não aparecer; no Linux depende do servidor de notificações. Sem localStorage vale só nesta sessão. | `src/features/canvas/services/desktop-attention.test.ts` |
-| `Avisar o sistema: ` (toggle) | clique | Uma caixa por categoria (Precisa de resposta, Falhou, Terminou) que escolhe quais avisam o sistema; só aparece com o aviso do sistema ligado. Padrão: Precisa de resposta e Falhou ligadas, Terminou desligada. (desabilitado: some com o aviso do sistema desligado) | Sem falha própria (estado local e localStorage best effort). | — |
+| `Som e avisos nas Configurações` (button) | clique | openSettings('notificacoes'): abre as Configurações no tópico Notificações (volume, testar som e aviso do sistema) | só dispara um evento do renderer; não há chamada que falhe | — |
 | `Limpar busca` (button) | clique | Zera o campo "Buscar notificações" (setQuery); a lista volta ao filtro atual sem busca. (desabilitado: some com o campo de busca vazio) | Sem falha própria (estado local). | — |
 | `Limpar notificações lidas` (button) | clique | onClearRead: remove do histórico todas as notificações lidas (clearReadCanvasNotifications) e grava felixo:notification-history, sem pedir confirmação. (desabilitado: só aparece no filtro Histórico com pelo menos uma lida) | Sem falha própria; não há desfazer. | — |
 | `onExpandNode(node.id)` (button) | clique | Item do agente: focusNode centraliza o bloco na área útil (zoom 1,2) e o seleciona, openTerminal abre a gaveta do terminal e marca as notificações daquele bloco como lidas, e o painel fecha. | Bloco removido não aparece (a lista filtra terminais vivos). Bloco dentro de grupo é centralizado no lugar errado (ver lacuna de foco no elemento da área do canvas). | — |
@@ -2769,6 +2767,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `Voltar a perguntar` (button) | clique | costConsent.forget: tira a escolha de felixo:cost-consent; o próximo gasto daquele destino pede confirmação | Sem localStorage nada fica lembrado, e o app já pergunta sempre | — |
 
+### Som e avisos do sistema (Configurações)
+
+- **ID:** `settings-notificacoes` · **Dono:** `src/features/canvas/components/tools/NotificationSettingsSection.tsx`
+- **Persistência:** localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema)
+- **IPC:** nenhum
+- **Depende de:** `updateNotificationPreferences`, `FelixoToggle`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Notificações, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/NotificationSettingsSection.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Volume (0 = Mudo) com Testar som; interruptor do aviso do sistema e, ligado, um por categoria |
+| error | "O som foi bloqueado pelo sistema…" em role=alert |
+| disabled | Testar som desabilitado no mudo; sem a ponte do desktop, o aviso do sistema vira uma frase |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Testar som` (button) | clique | toca sounds/notification.mp3 no volume atual (desabilitado: volume 0) | bloqueio do sistema vira mensagem na seção | — |
+| `Avisar pelo sistema com o app fora de foco` (toggle) | clique | updateNotificationPreferences: grava e avisa o canvas; padrão desligado | Sem localStorage a escolha vale só até fechar o app | — |
+| `Avisar o sistema: ` (toggle) | clique | uma caixa por categoria (Precisa de resposta, Falhou, Terminou); só com o aviso ligado | Sem localStorage a escolha vale só até fechar o app | — |
+
 ### Modo clássico do terminal do Claude Code (Configurações)
 
 - **ID:** `settings-rolagem-claude` · **Dono:** `src/features/canvas/components/tools/ClaudeTerminalScrollSection.tsx`
@@ -3095,20 +3114,26 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Não bloqueantes de acessibilidade da interface da cadeia. | baixo | `3e991f95-497e-815c-845c-da8829970c0c` |
 | O aviso de continuação automática do Claude no terminal antigo não oferece cancelar. | médio | `3e991f95-497e-812d-b877-e7bb0162a60f` |
 
-### Configurações (diálogo: lateral de tópicos, busca e tópico Todas)
+### Configurações (diálogo: lateral de tópicos e busca)
 
-- **ID:** `settings-dialogo` · **Dono:** `src/features/settings/SettingsPanel.tsx`
-- **Persistência:** tópico Desempenho: Modo Performance (localStorage do PerformanceModeProvider), modo gráfico (graphics-mode.json, lido do disco a cada consulta) e placa de vídeo (gpu-preference.json) persistem por conta própria; seções embutidas (ditado, permissões de sites, MCPs, GitHub) persistem por conta própria
+- **ID:** `settings-dialogo` · **Dono:** `src/features/settings/SettingsDialog.tsx`
+- **Persistência:** não grava nada: cada seção persiste por conta própria
 - **IPC:** `app:relaunch`, `graphics:get-config`, `graphics:set-mode`, `graphics:dismiss-recommendation`
-- **Depende de:** `useReducedMotionPreference`, `TOPIC_VIEWS`, `Desempenho`, `PerformanceModeSection`, `GraphicsRecommendationBanner`, `GraphicsRecoverySection`, `DictationSettingsSection`
-- **Sobreposição:** Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o tópico "Todas" é a rolagem mais comprida e rola por dentro; no tópico Desempenho a Renderização fica escondida, mas montada, atrás de "Mostrar opções avançadas"
+- **Depende de:** `TOPIC_VIEWS`, `searchSettings`, `listSettingsTopics`, `tabTrapTarget`
+- **Sobreposição:** Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o conteúdo do tópico rola por dentro; no tópico Desempenho a Renderização fica escondida, mas montada, atrás de "Mostrar opções avançadas"
 - **Testes:** `electron/services/app-relaunch-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarTemaEPadraoDeQualidade`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoes`, `src/features/settings/SettingsDialog.test.tsx`, `src/features/settings/settings-registry.test.ts`, `src/features/shared/accessibility/reduced-motion-preference.test.ts`, `scripts/hardware-check.cjs` → `openGpuOption`, `src/features/settings/topicos/Desempenho.test.tsx`, `src/features/shared/graphics/GraphicsRecoverySection.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Lateral de tópicos (Geral, Aparência, Desempenho, Agentes e Terminal do Claude já têm conteúdo próprio: settings-geral, settings-aparencia, settings-instrucoes-agentes e o restante em topicos/) e a busca. O tópico Todas guarda só o que ainda não migrou: ditado, permissões de sites, MCPs e GitHub. Desempenho (Modo Performance com a lista do que vale na hora e só em terminais novos; recomendação de modo compatível no topo; em "Mostrar opções avançadas", a Renderização com modo gráfico salvo x desta abertura, placa de vídeo e Reiniciar agora). Com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas |
+| normal | Lateral de tópicos (os de topicos/index.ts; sem pedido, abre no primeiro, Geral), busca no topo e o conteúdo do tópico; tópico visitado fica montado e escondido, para não perder texto em edição |
+| loading | "Carregando configurações…" enquanto o tópico lazy não chega |
+| empty | "Nenhuma configuração encontrada. Tente outra palavra." |
 
-Sem controle próprio: as ações vêm de outros elementos.
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `setActiveTopic(id)` (button) | clique | mostra o tópico escolhido e limpa a busca | só estado local; não há chamada que falhe | — |
+| `Fechar configurações` (button) | clique | fecha o diálogo (Esc também) e devolve o foco a quem abriu | só estado local; não há chamada que falhe | — |
+| `onPick(entry)` (button) | clique | resultado da busca: vai ao tópico, abre a aba ou o bloco avançado que esconde a seção e leva o foco até ela | seção que não aparece em 60 quadros é ignorada sem erro | — |
 
 ### Geral (Configurações)
 

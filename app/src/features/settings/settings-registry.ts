@@ -6,7 +6,7 @@
  */
 import { TOPIC_VIEWS } from './topicos'
 
-/** Tópicos finais da lateral (plano, seção 3.4). Só "Todas" tem conteúdo até a Fase 2. */
+/** Tópicos da lateral (plano, seção 3.4). */
 export type SettingsTopicId =
   | 'geral'
   | 'aparencia'
@@ -22,18 +22,7 @@ export type SettingsTopicId =
   | 'navegador'
   | 'privacidade'
 
-/** A visão que mostra todas as seções juntas; existe até a Fase 3 remover o painel antigo. */
-export const ALL_TOPIC = 'todas'
-export type SettingsTopicKey = typeof ALL_TOPIC | SettingsTopicId
-
-/** Tópicos que já têm conteúdo próprio: "Todas" e os que estão em `topicos/index.ts`. */
-const TOPICS_WITH_CONTENT: ReadonlySet<SettingsTopicKey> = new Set<SettingsTopicKey>([
-  ALL_TOPIC,
-  ...(Object.keys(TOPIC_VIEWS) as SettingsTopicId[]),
-])
-
-export const SETTINGS_TOPIC_LABELS: Record<SettingsTopicKey, string> = {
-  todas: 'Todas',
+export const SETTINGS_TOPIC_LABELS: Record<SettingsTopicId, string> = {
   geral: 'Geral',
   aparencia: 'Aparência',
   desempenho: 'Desempenho',
@@ -401,6 +390,28 @@ export const SETTINGS_REGISTRY = [
     componente: 'CostConsentsSection',
     dono: `${TOOLS}/CostConsentsSection.tsx`,
   },
+  {
+    id: 'som-das-notificacoes',
+    topico: 'notificacoes',
+    rotulo: 'Som das notificações',
+    descricao: 'Volume do aviso sonoro (zero é mudo), com teste.',
+    palavrasDeBusca: ['som', 'volume', 'mudo', 'áudio', 'barulho', 'testar'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'NotificationSoundSettings',
+    dono: `${TOOLS}/NotificationSettingsSection.tsx`,
+  },
+  {
+    id: 'avisos-do-sistema',
+    topico: 'notificacoes',
+    rotulo: 'Avisos pelo sistema',
+    descricao: 'Notificação do sistema e ícone piscando quando o app está fora de foco, por categoria.',
+    palavrasDeBusca: ['notificação', 'barra de tarefas', 'dock', 'piscar', 'segundo plano', 'foco'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'SystemNotificationSettings',
+    dono: `${TOOLS}/NotificationSettingsSection.tsx`,
+  },
 ] as const satisfies readonly SettingsEntry[]
 
 /** Os ids declarados acima; `SettingsSection` só aceita um deles. */
@@ -431,10 +442,8 @@ export function searchSettings(
   return [...matches.filter((m) => m.inLabel), ...matches.filter((m) => !m.inLabel)].map((m) => m.entry)
 }
 
-/** Tópicos da lateral, na ordem do plano: os que têm conteúdo e, fora "Todas", seções no registro. */
-export function listSettingsTopics(registry: readonly SettingsEntry[] = SETTINGS_REGISTRY): SettingsTopicKey[] {
+/** Tópicos da lateral, na ordem do plano: os que têm conteúdo em `topicos/` e seções no registro. */
+export function listSettingsTopics(registry: readonly SettingsEntry[] = SETTINGS_REGISTRY): SettingsTopicId[] {
   const withEntries = new Set<string>(registry.map((entry) => entry.topico))
-  return (Object.keys(SETTINGS_TOPIC_LABELS) as SettingsTopicKey[]).filter(
-    (id) => TOPICS_WITH_CONTENT.has(id) && (id === ALL_TOPIC || withEntries.has(id)),
-  )
+  return (Object.keys(SETTINGS_TOPIC_LABELS) as SettingsTopicId[]).filter((id) => id in TOPIC_VIEWS && withEntries.has(id))
 }

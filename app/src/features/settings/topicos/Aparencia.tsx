@@ -1,4 +1,5 @@
-import { Palette } from 'lucide-react'
+import { CircleAlert, Palette } from 'lucide-react'
+import { useReducedMotionPreference } from '../../shared/accessibility/reduced-motion-preference'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import { useAppTheme } from '../../shared/theme/theme-context'
 import { THEME_OPTIONS } from '../../shared/theme/theme-options'
@@ -39,11 +40,36 @@ export function ThemeField() {
 }
 
 export function Aparencia() {
+  const prefersReducedMotion = useReducedMotionPreference()
+
   return (
     <div className="flex flex-col gap-3">
+      {prefersReducedMotion && <ReducedMotionNotice />}
       <SettingRow id="tema">
         <ThemeField />
       </SettingRow>
+    </div>
+  )
+}
+
+function ReducedMotionNotice() {
+  return (
+    <div
+      role="note"
+      className="rounded-sm border border-white/10 bg-[color-mix(in_srgb,var(--f-core-white)_8%,transparent)] p-2.5 text-xs leading-relaxed text-(--f-core-white)/90"
+    >
+      <div className="flex gap-2">
+        <CircleAlert className="mt-0.5 shrink-0 text-(--f-core-white-soft)" size={15} />
+        <div>
+          <p className="font-medium text-(--f-core-white)">As animações estão desligadas pelo sistema.</p>
+          <p className="mt-1 text-(--f-core-white)/75">
+            Isso não é um defeito: o Felixo respeita a preferência de movimento reduzido do seu sistema.
+          </p>
+          <p className="mt-1 text-(--f-core-white)/75">
+            No Windows, ajuste em Configurações → Acessibilidade → Efeitos visuais → Efeitos de animação.
+          </p>
+        </div>
+      </div>
     </div>
   )
 }

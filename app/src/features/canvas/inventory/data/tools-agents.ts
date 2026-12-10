@@ -762,27 +762,37 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
 export const agentToolSurfaces: InventoryElement[] = [
   {
     id: 'settings-dialogo',
-    name: 'Configurações (diálogo: lateral de tópicos, busca e tópico Todas)',
+    name: 'Configurações (diálogo: lateral de tópicos e busca)',
     layer: 'modal',
-    owner: 'src/features/settings/SettingsPanel.tsx',
+    owner: 'src/features/settings/SettingsDialog.tsx',
     states: {
-      normal: 'Lateral de tópicos (Geral, Aparência, Desempenho, Agentes e Terminal do Claude já têm conteúdo próprio: settings-geral, settings-aparencia, settings-instrucoes-agentes e o restante em topicos/) e a busca. O tópico Todas guarda só o que ainda não migrou: ditado, permissões de sites, MCPs e GitHub. Desempenho (Modo Performance com a lista do que vale na hora e só em terminais novos; recomendação de modo compatível no topo; em "Mostrar opções avançadas", a Renderização com modo gráfico salvo x desta abertura, placa de vídeo e Reiniciar agora). Com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas',
+      normal: 'Lateral de tópicos (os de topicos/index.ts; sem pedido, abre no primeiro, Geral), busca no topo e o conteúdo do tópico; tópico visitado fica montado e escondido, para não perder texto em edição',
+      loading: '"Carregando configurações…" enquanto o tópico lazy não chega',
+      empty: '"Nenhuma configuração encontrada. Tente outra palavra."',
     },
-    controls: [],
-    persistence: [
-      'tópico Desempenho: Modo Performance (localStorage do PerformanceModeProvider), modo gráfico (graphics-mode.json, lido do disco a cada consulta) e placa de vídeo (gpu-preference.json) persistem por conta própria',
-      'seções embutidas (ditado, permissões de sites, MCPs, GitHub) persistem por conta própria',
+    controls: [
+      {
+        locator: 'setActiveTopic(id)',
+        kind: 'button',
+        effect: 'mostra o tópico escolhido e limpa a busca',
+        failure: 'só estado local; não há chamada que falhe',
+      },
+      {
+        locator: 'Fechar configurações',
+        kind: 'button',
+        effect: 'fecha o diálogo (Esc também) e devolve o foco a quem abriu',
+        failure: 'só estado local; não há chamada que falhe',
+      },
+      {
+        locator: 'onPick(entry)',
+        kind: 'button',
+        effect: 'resultado da busca: vai ao tópico, abre a aba ou o bloco avançado que esconde a seção e leva o foco até ela',
+        failure: 'seção que não aparece em 60 quadros é ignorada sem erro',
+      },
     ],
+    persistence: ['não grava nada: cada seção persiste por conta própria'],
     ipc: ['app:relaunch', 'graphics:get-config', 'graphics:set-mode', 'graphics:dismiss-recommendation'],
-    dependsOn: [
-      'useReducedMotionPreference',
-      'TOPIC_VIEWS',
-      'Desempenho',
-      'PerformanceModeSection',
-      'GraphicsRecommendationBanner',
-      'GraphicsRecoverySection',
-      'DictationSettingsSection',
-    ],
+    dependsOn: ['TOPIC_VIEWS', 'searchSettings', 'listSettingsTopics', 'tabTrapTarget'],
     tests: [
       { file: 'electron/services/app-relaunch-ipc-handlers.test.cjs' },
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarTemaEPadraoDeQualidade' },
@@ -795,7 +805,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       { file: 'src/features/shared/graphics/GraphicsRecoverySection.test.tsx' },
     ],
     gaps: [],
-    overlap: 'Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o tópico "Todas" é a rolagem mais comprida e rola por dentro; no tópico Desempenho a Renderização fica escondida, mas montada, atrás de "Mostrar opções avançadas"',
+    overlap: 'Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o conteúdo do tópico rola por dentro; no tópico Desempenho a Renderização fica escondida, mas montada, atrás de "Mostrar opções avançadas"',
   },
   {
     id: 'settings-instrucoes-agentes',
@@ -1836,6 +1846,44 @@ export const agentToolSurfaces: InventoryElement[] = [
     tests: [{ file: 'src/features/canvas/components/tools/CostConsentsSection.test.tsx' }],
     gaps: [],
     overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Privacidade e segurança, sem camada própria',
+  },
+  {
+    id: 'settings-notificacoes',
+    name: 'Som e avisos do sistema (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/NotificationSettingsSection.tsx`,
+    states: {
+      normal: 'Volume (0 = Mudo) com Testar som; interruptor do aviso do sistema e, ligado, um por categoria',
+      error: '"O som foi bloqueado pelo sistema…" em role=alert',
+      disabled: 'Testar som desabilitado no mudo; sem a ponte do desktop, o aviso do sistema vira uma frase',
+    },
+    controls: [
+      {
+        locator: 'Testar som',
+        kind: 'button',
+        effect: 'toca sounds/notification.mp3 no volume atual',
+        failure: 'bloqueio do sistema vira mensagem na seção',
+        disabledWhen: 'volume 0',
+      },
+      {
+        locator: 'Avisar pelo sistema com o app fora de foco',
+        kind: 'toggle',
+        effect: 'updateNotificationPreferences: grava e avisa o canvas; padrão desligado',
+        failure: 'Sem localStorage a escolha vale só até fechar o app',
+      },
+      {
+        locator: 'Avisar o sistema: ',
+        kind: 'toggle',
+        effect: 'uma caixa por categoria (Precisa de resposta, Falhou, Terminou); só com o aviso ligado',
+        failure: 'Sem localStorage a escolha vale só até fechar o app',
+      },
+    ],
+    persistence: ['localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema)'],
+    ipc: [],
+    dependsOn: ['updateNotificationPreferences', 'FelixoToggle'],
+    tests: [{ file: 'src/features/canvas/components/tools/NotificationSettingsSection.test.tsx' }],
+    gaps: [],
+    overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Notificações, sem camada própria',
   },
   {
     id: 'settings-rolagem-claude',

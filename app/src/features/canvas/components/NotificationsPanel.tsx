@@ -13,11 +13,10 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { Node } from '@xyflow/react'
-import { FelixoToggle } from '../../shared/components/FelixoToggle'
+import { openSettings } from '../../settings/settings-events'
 import { formatRelativeTime } from './notification-time'
 import type { SessionSnapshot } from '../terminal/terminal-session-store'
 import type { CanvasNotification } from '../terminal/canvas-notifications'
-import type { SystemNotificationPreferences } from '../services/notification-preferences'
 import {
   NOTIFICATION_CATEGORY_LABELS,
   notificationCategory,
@@ -54,14 +53,8 @@ type NotificationsPanelProps = {
   onMarkAllRead: () => void
   onRemove: (notificationId: string) => void
   onClearRead: () => void
-  onVolumeChange: (volume: number) => void
   /** Muta, ou volta ao último volume diferente de zero. */
   onToggleMuted: () => void
-  /** Toca o som de notificação no volume atual. */
-  onTestSound: () => void
-  /** Aviso pelo sistema operacional; só existe no app desktop (o main fala com o SO). */
-  systemNotifications?: SystemNotificationPreferences
-  onSystemNotificationsChange?: (next: SystemNotificationPreferences) => void
 }
 
 type HistoryFilter = 'unread' | 'all'
@@ -86,11 +79,7 @@ export function NotificationsPanel({
   onMarkAllRead,
   onRemove,
   onClearRead,
-  onVolumeChange,
   onToggleMuted,
-  onTestSound,
-  systemNotifications,
-  onSystemNotificationsChange,
 }: NotificationsPanelProps) {
   const [filter, setFilter] = useState<HistoryFilter>('unread')
   const [query, setQuery] = useState('')
@@ -148,58 +137,15 @@ export function NotificationsPanel({
         >
           {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
         </button>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={Math.round(volume * 100)}
-          onChange={(event) => onVolumeChange(Number(event.target.value) / 100)}
-          aria-label="Volume das notificações"
-          className="h-1.5 flex-1 accent-sky-400"
-        />
-        <span className="w-8 shrink-0 text-right text-[11px] text-zinc-500">
-          {muted ? 'Mudo' : `${Math.round(volume * 100)}%`}
-        </span>
+        <span className="text-[11px] text-zinc-500">{muted ? 'Mudo' : `Som em ${Math.round(volume * 100)}%`}</span>
         <button
           type="button"
-          onClick={onTestSound}
-          disabled={muted}
-          className="felixo-btn shrink-0 rounded-sm px-1.5 py-1 text-[11px] text-zinc-400 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-30"
-          title="Tocar o som de notificação no volume atual"
-          aria-label="Testar som das notificações"
+          onClick={() => openSettings('notificacoes')}
+          className="felixo-btn ml-auto shrink-0 rounded-sm px-1.5 py-1 text-[11px] text-zinc-400 underline hover:text-white"
         >
-          Testar som
+          Som e avisos nas Configurações
         </button>
       </div>
-
-      {systemNotifications && onSystemNotificationsChange && window.felixo?.desktopAttention && (
-        <div className="flex flex-col gap-1.5 rounded-md border border-white/10 bg-black/20 px-2 py-1.5 text-[11px] text-zinc-400">
-          <div className="flex items-center justify-between gap-2 text-xs text-zinc-200">
-            Avisar pelo sistema com o app fora de foco
-            <FelixoToggle
-              checked={systemNotifications.enabled}
-              onChange={(enabled) => onSystemNotificationsChange({ ...systemNotifications, enabled })}
-              label="Avisar pelo sistema com o app fora de foco"
-            />
-          </div>
-          {systemNotifications.enabled &&
-            (['needs-response', 'failed', 'finished'] as const).map((category) => (
-              <div key={category} className="ml-3 flex items-center justify-between gap-2">
-                {NOTIFICATION_CATEGORY_LABELS[category]}
-                <FelixoToggle
-                  checked={systemNotifications.categories[category]}
-                  onChange={(checked) =>
-                    onSystemNotificationsChange({
-                      ...systemNotifications,
-                      categories: { ...systemNotifications.categories, [category]: checked },
-                    })
-                  }
-                  label={`Avisar o sistema: ${NOTIFICATION_CATEGORY_LABELS[category]}`}
-                />
-              </div>
-            ))}
-        </div>
-      )}
 
       <label className="flex items-center gap-2 rounded-md border border-white/10 bg-black/20 px-2 py-1.5 text-zinc-500 focus-within:border-white/10 focus-within:text-(--f-core-white-soft)">
         <Search size={13} aria-hidden />

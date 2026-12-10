@@ -108,3 +108,18 @@ export function saveNotificationPreferences(
     // Preferences are best effort; a restricted storage must not break the app.
   }
 }
+
+const CHANGED_EVENT = 'felixo:notification-preferences-changed'
+
+/** Mudança feita fora do canvas (Configurações): grava e avisa quem mantém o próprio estado. */
+export function updateNotificationPreferences(preferences: NotificationPreferences): void {
+  saveNotificationPreferences(preferences)
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent<NotificationPreferences>(CHANGED_EVENT, { detail: preferences }))
+}
+
+export function onNotificationPreferencesChanged(listener: (preferences: NotificationPreferences) => void): () => void {
+  const handler = (event: Event) => listener((event as CustomEvent<NotificationPreferences>).detail)
+  window.addEventListener(CHANGED_EVENT, handler)
+  return () => window.removeEventListener(CHANGED_EVENT, handler)
+}

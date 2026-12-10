@@ -29,8 +29,6 @@ vi.mock('../InstrucoesAgentes', () => ({
 vi.mock('../../canvas/components/tools/ClaudeTerminalScrollSection', () => ({ ClaudeTerminalScrollSection: () => <h3>Modo clássico</h3> }))
 vi.mock('../../canvas/components/tools/ClaudeConfigDefaultsSection', () => ({ ClaudeConfigDefaultsSection: () => <h3>Padrões do Claude</h3> }))
 
-vi.mock('../SettingsPanel', () => ({ SettingsPanel: () => <p>Todas</p> }))
-
 const reset = vi.hoisted(() => vi.fn())
 vi.mock('../../onboarding/onboarding-store-proxy', () => ({ onboardingStore: { reset } }))
 // O botão de reiniciar tem teste próprio; aqui só importa quando ele aparece.

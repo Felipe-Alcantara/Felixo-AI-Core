@@ -604,11 +604,8 @@ function CanvasInner({
     markNotificationRead,
     notificationHistory,
     notificationVolume,
-    playNotificationSound,
     removeNotification,
     setNotificationHistory,
-    setNotificationVolume,
-    setSystemNotifications,
     systemNotifications,
     toggleNotificationMuted,
   } = useCanvasNotifications({ hydrated, loadFailed, nodes, store })
@@ -2947,11 +2944,7 @@ function CanvasInner({
                 chainItems={accountContinuation.pendingGroups}
                 onViewChainOptions={accountContinuation.openProposal}
                 volume={notificationVolume}
-                onVolumeChange={setNotificationVolume}
                 onToggleMuted={toggleNotificationMuted}
-                onTestSound={playNotificationSound}
-                systemNotifications={systemNotifications}
-                onSystemNotificationsChange={setSystemNotifications}
                 onClose={() => closeTool('notifications')}
                 onFocusNode={focusNode}
                 onExpandNode={openTerminal}

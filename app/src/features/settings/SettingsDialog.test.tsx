@@ -5,23 +5,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsDialogHost } from './SettingsDialogHost'
 import { openSettings } from './settings-events'
 
-// O conteúdo real puxa dezenas de seções que falam com o processo principal: aqui basta o contrato.
-vi.mock('./SettingsPanel', () => ({
-  SettingsPanel: () => (
-    <div>
+// Os tópicos reais falam com o processo principal e têm testes próprios (`topicos/`): aqui basta o contrato do diálogo.
+vi.mock('./topicos', () => ({
+  TOPIC_VIEWS: {
+    aparencia: () => (
       <div data-settings-id="tema" tabIndex={-1}>
         <h3>Tema do app</h3>
         <button type="button">Escolher tema</button>
       </div>
+    ),
+    github: () => (
       <div data-settings-id="github" tabIndex={-1}>
         <h3>Contas do GitHub</h3>
       </div>
-    </div>
-  ),
+    ),
+  },
 }))
-
-// Os tópicos têm testes próprios (`topicos/topicos.test.tsx`): aqui só "Todas" existe, com o conteúdo simulado acima.
-vi.mock('./topicos', () => ({ TOPIC_VIEWS: {} }))
 
 const mounts = vi.fn()
 function Sibling() {
@@ -71,7 +70,7 @@ describe('SettingsDialog', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     expect(within(dialog).getByRole('searchbox', { name: 'Buscar configurações' })).toBe(document.activeElement)
     const topicos = within(dialog).getByRole('navigation', { name: 'Tópicos de configurações' })
-    expect(within(topicos).getByRole('button', { name: 'Todas' }).getAttribute('aria-current')).toBe('page')
+    expect(within(topicos).getByRole('button', { name: 'Aparência' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('abre com a mesma animação dos outros modais (a classe que o Modo Performance e o reduced motion cortam)', async () => {
@@ -144,7 +143,7 @@ describe('SettingsDialog', () => {
 
   it('openSettings(topico, configuracao) leva direto à seção pedida', async () => {
     render(<App />)
-    act(() => openSettings('todas', 'github'))
+    act(() => openSettings('github', 'github'))
     const dialog = await screen.findByRole('dialog', { name: 'Configurações' })
     await waitFor(() => expect(document.activeElement).toBe(dialog.querySelector('[data-settings-id="github"]')))
   })
