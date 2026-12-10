@@ -29,6 +29,12 @@ test('envia multipart para /audio/transcriptions com a chave só no cabeçalho',
   assert.equal([...form.values()].some((v) => typeof v === 'string' && v.includes('sk-abc')), false)
 })
 
+test('idioma vazio (automático) não envia o campo language', async () => {
+  const { fetchImpl, chamadas } = respostaFalsa()
+  await transcribeAudio({ audio: AUDIO, mimeType: 'audio/webm', config: { ...CONFIG, language: '' }, apiKey: 'sk-abc', fetchImpl })
+  assert.equal(chamadas[0].init.body.has('language'), false)
+})
+
 test('sem chave, formato estranho, áudio curto ou grande demais: recusa antes de qualquer rede', async () => {
   const { fetchImpl, chamadas } = respostaFalsa()
   const base = { config: CONFIG, apiKey: 'sk', fetchImpl }

@@ -15,7 +15,7 @@ const DEFAULT_CONFIG = Object.freeze({
 })
 
 const MODEL_MAX = 80
-const LANGUAGE_PATTERN = /^[a-z]{2,3}$/
+const LANGUAGE_PATTERN = /^([a-z]{2})(?:[-_][a-z]{2,4})?$/
 
 /**
  * Só endereço seguro recebe a chave: https, ou http em loopback (servidor
@@ -43,13 +43,31 @@ function isLoopbackBaseUrl(value) {
   return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(normalized).hostname)
 }
 
+/**
+ * Campo ausente usa o padrão; campo informado e inválido LANÇA erro com o
+ * porquê (nada é gravado nem trocado em silêncio por outro valor).
+ */
 function normalizeConfig(value) {
   const raw = value && typeof value === 'object' ? value : {}
-  const baseUrl = normalizeBaseUrl(raw.baseUrl) ?? DEFAULT_CONFIG.baseUrl
+  let baseUrl = DEFAULT_CONFIG.baseUrl
+  if (raw.baseUrl !== undefined && raw.baseUrl !== null) {
+    baseUrl = normalizeBaseUrl(raw.baseUrl)
+    if (!baseUrl) {
+      throw new Error(
+        'Endereço da API recusado: use https (ou http só em localhost/127.0.0.1), sem usuário nem senha no endereço. Endereços http de rede local ou internet mandariam a chave e o áudio sem cifra.',
+      )
+    }
+  }
   const model = typeof raw.model === 'string' && raw.model.trim() ? raw.model.trim().slice(0, MODEL_MAX) : DEFAULT_CONFIG.model
-  // "pt-BR" vira "pt": a API pede o código ISO-639-1.
-  const language = typeof raw.language === 'string' ? raw.language.trim().toLowerCase().slice(0, 2) : ''
-  return { baseUrl, model, language: LANGUAGE_PATTERN.test(language) ? language : DEFAULT_CONFIG.language }
+  let language = DEFAULT_CONFIG.language
+  if (raw.language !== undefined && raw.language !== null) {
+    const typed = typeof raw.language === 'string' ? raw.language.trim().toLowerCase() : null
+    // Vazio = automático (a API detecta o idioma). "pt-BR" vira "pt": a API pede o código ISO-639-1.
+    const match = typed === '' ? [''] : typed === null ? null : LANGUAGE_PATTERN.exec(typed)
+    if (!match) throw new Error('Idioma inválido: use o código de 2 letras (pt, en, es…) ou deixe vazio para detectar automaticamente.')
+    language = match[1] ?? match[0]
+  }
+  return { baseUrl, model, language }
 }
 
 /**

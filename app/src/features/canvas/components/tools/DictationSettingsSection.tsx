@@ -208,9 +208,10 @@ export function DictationSettingsSection() {
         </div>
         <div className="w-20">
           <label htmlFor="dictation-lang" className={ROTULO}>Idioma</label>
-          <input id="dictation-lang" value={config?.language ?? ''} onChange={(event) => setConfig((current) => (current ? { ...current, language: event.target.value } : current))} placeholder="pt" className={CAMPO} />
+          <input id="dictation-lang" value={config?.language ?? ''} onChange={(event) => setConfig((current) => (current ? { ...current, language: event.target.value } : current))} placeholder="pt" title="Código de 2 letras; vazio detecta o idioma automaticamente" className={CAMPO} />
         </div>
       </div>
+      <p className="mb-2 text-[11px] text-zinc-500">Idioma vazio = detectar automaticamente. Valor inválido não é salvo: a tela mostra o motivo.</p>
       <button type="button" onClick={() => void saveConfig()} className="felixo-btn felixo-secondary-action mb-3 rounded-sm px-2 py-1 text-[11px]">
         Salvar endereço, modelo e idioma
       </button>

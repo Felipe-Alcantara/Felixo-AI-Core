@@ -35,15 +35,38 @@ test('só https (ou http em loopback) recebe a chave; o resto cai no padrão', (
   for (const ruim of ['http://api.exemplo.com/v1', 'ftp://x', 'file:///etc', 'javascript:1', 'https://user:pass@x.com', '', null, 3]) {
     assert.equal(normalizeBaseUrl(ruim), null, String(ruim))
   }
-  assert.equal(normalizeConfig({ baseUrl: 'http://api.exemplo.com' }).baseUrl, DEFAULT_CONFIG.baseUrl)
+  assert.throws(() => normalizeConfig({ baseUrl: 'http://api.exemplo.com' }), /Endereço da API recusado/)
 })
 
-test('normalizeConfig: idioma vira o código de 2 letras, modelo vazio volta ao padrão', () => {
+test('endereço http de rede local (192.168.x.x) é recusado com mensagem, sem trocar pelo padrão nem gravar', () => {
+  assert.throws(() => normalizeConfig({ baseUrl: 'http://192.168.0.5:8080/v1' }), /https .*localhost/)
+  assert.throws(() => normalizeConfig({ baseUrl: '' }), /Endereço da API recusado/)
+  comPasta((userData) => {
+    const store = createSpeechSettingsStore({ userData, safeStorage })
+    assert.throws(() => store.saveConfig({ baseUrl: 'http://192.168.0.5:8080/v1', model: 'm', language: 'pt' }), /Endereço da API recusado/)
+    assert.equal(fs.existsSync(path.join(userData, 'config', 'speech-config.json')), false)
+  })
+})
+
+test('normalizeConfig: idioma vazio = automático; inválido é recusado; modelo vazio volta ao padrão', () => {
   assert.equal(normalizeConfig({ language: 'pt-BR' }).language, 'pt')
   assert.equal(normalizeConfig({ language: 'EN' }).language, 'en')
-  assert.equal(normalizeConfig({ language: '12' }).language, 'pt')
+  assert.equal(normalizeConfig({ language: '' }).language, '')
+  assert.equal(normalizeConfig({ language: '   ' }).language, '')
+  assert.equal(normalizeConfig({}).language, DEFAULT_CONFIG.language)
+  for (const ruim of ['12', 'xyz1', 'p', 7]) {
+    assert.throws(() => normalizeConfig({ language: ruim }), /Idioma inválido/, String(ruim))
+  }
   assert.equal(normalizeConfig({ model: '  ' }).model, 'whisper-1')
   assert.equal(normalizeConfig(undefined).baseUrl, DEFAULT_CONFIG.baseUrl)
+})
+
+test('salvar com idioma vazio grava idioma vazio (automático)', () => {
+  comPasta((userData) => {
+    const store = createSpeechSettingsStore({ userData, safeStorage })
+    store.saveConfig({ baseUrl: 'https://api.groq.com/openai/v1', model: 'm', language: '' })
+    assert.equal(store.readConfig().language, '')
+  })
 })
 
 test('a chave é gravada cifrada, nunca em texto puro, e o renderer só vê "configurada"', () => {

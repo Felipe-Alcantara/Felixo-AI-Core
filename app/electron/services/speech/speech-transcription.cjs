@@ -64,7 +64,8 @@ async function transcribeAudio({ audio, mimeType, config, apiKey, fetchImpl = gl
   const form = new FormData()
   form.append('file', new Blob([bytes], { type }), `ditado.${extension}`)
   form.append('model', config.model)
-  form.append('language', config.language)
+  // Idioma vazio = automático: sem o campo, a API detecta sozinha.
+  if (config.language) form.append('language', config.language)
   form.append('response_format', 'json')
 
   const controller = new AbortController()
