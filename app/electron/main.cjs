@@ -731,6 +731,7 @@ app.whenReady().then(async () => {
   const cliAccounts = createCliAccountStore({
     userData: appPaths.userData,
     safeStorage,
+    mirror: copiaNoCofre('cli-accounts'),
     listLiveSessions: () => ptyHandlers?.manager?.listarSessoesVivas?.() ?? [],
     forgetChainAccount: (accountId) =>
       accountChainRepository.forgetAccount(accountId, new Date().toISOString()),

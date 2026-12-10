@@ -179,6 +179,7 @@ function createCliAccountStore({
   listLiveSessions = () => [],
   forgetChainAccount = null,
   mergeAccountReferences = null,
+  mirror = null,
 } = {}) {
   if (!userData) {
     throw new Error('createCliAccountStore requer userData.')
@@ -1022,7 +1023,18 @@ function createCliAccountStore({
   function writeSecrets(secrets) {
     // Mesma escrita atômica do registro: um arquivo cifrado pela metade não
     // decifra, e a próxima chave gravada apagaria a das outras contas.
+    const anteriores = mirror ? segredosAtuais() : {}
     writeFileAtomically(fileSystem, secretsPath, safeStorage.encryptString(JSON.stringify(secrets)))
+    mirror?.(anteriores, secrets)
+  }
+
+  /** O que o arquivo guarda agora, para a cópia no cofre do sistema; ilegível conta como nada a comparar. */
+  function segredosAtuais() {
+    try {
+      return readSecrets()
+    } catch {
+      return {}
+    }
   }
 
   /**
@@ -1169,6 +1181,10 @@ function createCliAccountStore({
 
   migrateStoredDuplicates()
   scrubMirroredSsh()
+
+  // Cópia no cofre do sistema (vault-mirror.cjs): na abertura leva as chaves que já existem.
+  const guardados = mirror ? segredosAtuais() : {}
+  if (Object.keys(guardados).length > 0) mirror({}, guardados)
 
   return {
     buildEnv,

@@ -28,6 +28,7 @@ function createEnvironment({
   fileSystem = fs,
   listLiveSessions,
   forgetChainAccount,
+  mirror,
 } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-contas-'))
   const userData = path.join(root, 'userData')
@@ -55,6 +56,7 @@ function createEnvironment({
       safeStorage: fakeSafeStorage(backend),
       listLiveSessions,
       forgetChainAccount,
+      mirror,
     }),
     cleanup: () => fs.rmSync(root, { recursive: true, force: true }),
   }
@@ -1074,6 +1076,24 @@ test('renomear recusa nome vazio, nome repetido no mesmo provedor, conta inexist
     assert.throws(() => env.store.rename(github.id, 'x'), /GitHub/)
     // O mesmo nome em outro provedor não é repetido.
     assert.equal(env.store.rename(pessoal.id, 'casa').label, 'casa')
+  } finally {
+    env.cleanup()
+  }
+})
+
+test('a chave de uma conta é copiada ao guardar e sai da cópia quando a conta é removida', () => {
+  const copias = []
+  const env = createEnvironment({ mirror: (antes, depois) => copias.push([Object.keys(antes), depois]) })
+
+  try {
+    const conta = env.store.create({ providerId: 'openia', label: 'chave' })
+    env.store.setSecret(conta.id, 'sk-segredo')
+    env.store.remove(conta.id, { confirmed: true })
+
+    assert.deepEqual(copias, [
+      [[], { [conta.id]: 'sk-segredo' }],
+      [[conta.id], {}],
+    ])
   } finally {
     env.cleanup()
   }
