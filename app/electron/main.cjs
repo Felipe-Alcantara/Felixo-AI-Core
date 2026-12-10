@@ -228,6 +228,7 @@ const {
 const { startGpuPreference } = require('./core/gpu-launch.cjs')
 const { createGpuInfoWatcher } = require('./core/gpu-info-watcher.cjs')
 const { createGpuPreferenceSession } = require('./services/gpu-preference-session.cjs')
+const { registerAppRelaunchIpcHandlers } = require('./services/app-relaunch-ipc-handlers.cjs')
 const { describeHardwareProfile } = require('./core/hardware-profile.cjs')
 const { getAutoStartStatus, setAutoStartEnabled } = require('./core/autostart.cjs')
 const { detectAllClis, formatDetectionSummary } = require('./core/cli-detector.cjs')
@@ -1491,6 +1492,18 @@ app.whenReady().then(async () => {
   // Expõe a versão empacotada (definida pelo CI no release, não no
   // package.json versionado) para a interface conseguir mostrá-la.
   ipcMain.handle('app:get-version', () => resolveRuntimeAppVersion())
+
+  // "Reiniciar agora" das configurações que só valem ao reabrir. Os terminais
+  // morrem antes do `quit` para a guarda de fechamento não perguntar de novo.
+  registerAppRelaunchIpcHandlers({
+    ipcMain,
+    app,
+    countLiveSessions: contarSessoesVivas,
+    quit: () => {
+      ptyHandlers?.manager?.killAll?.({ force: true })
+      app.quit()
+    },
+  })
 
   ipcMain.handle('quick-question:get-pending', () => {
     const pending = pendingQuickQuestion

@@ -62,6 +62,8 @@ contextBridge.exposeInMainWorld('felixo', {
   },
   getFilePath: (file) => webUtils?.getPathForFile(file) ?? '',
   getVersion: () => ipcRenderer.invoke('app:get-version'),
+  // Reinicia o app; com terminal vivo o main devolve `needsConfirmation` até receber `confirmed: true`.
+  relaunch: (request) => ipcRenderer.invoke('app:relaunch', { confirmed: request?.confirmed === true }),
   performanceRecovery: {
     status: () => ipcRenderer.invoke('performance-recovery:status'),
     acknowledge: () => ipcRenderer.invoke('performance-recovery:acknowledge'),

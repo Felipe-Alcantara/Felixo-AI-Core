@@ -796,6 +796,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       'canvas:get-quality-standard',
       'canvas:set-quality-standard',
       'system-design:get-config',
+      'app:relaunch',
     ],
     dependsOn: [
       'useAppTheme',
@@ -818,6 +819,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     ],
     tests: [
       { file: 'electron/services/canvas-ipc-handlers.test.cjs' },
+      { file: 'electron/services/app-relaunch-ipc-handlers.test.cjs' },
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarTemaEPadraoDeQualidade' },
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarConfiguracoes' },
       { file: 'src/features/shared/ipc/ipc-failures.test.ts' },
