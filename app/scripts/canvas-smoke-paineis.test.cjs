@@ -38,6 +38,17 @@ test('a fixture de Git: repositório com remoto, uma alteração, um arquivo nov
     assert.deepEqual(git('status', '--short').split('\n').map((l) => l.trim()).sort(), ['?? novo.txt', 'M src/a.txt'])
     assert.equal(git('rev-list', '--count', 'origin/main..main'), '0')
     assert.equal(paineis.ambienteDosPaineis().FELIXO_DEVTOOLS_PROJECT_FOLDER, dir)
+
+    // Tentativa seguinte: depois de o Source Control empurrar o commit com a alteração de a.txt, a fixture volta ao começo.
+    git('add', 'src/a.txt')
+    git('commit', '-qm', 'commit do smoke')
+    git('push', '-q', 'origin', 'main')
+    git('checkout', '-q', 'outra')
+    paineis.restaurarFixture(dir)
+    assert.equal(git('branch', '--show-current'), 'main')
+    assert.deepEqual(git('status', '--short').split(String.fromCharCode(10)).map((l) => l.trim()).sort(), ['?? novo.txt', 'M src/a.txt'])
+    assert.equal(git('rev-list', '--count', 'origin/main'), '1')
+    assert.equal(git('rev-parse', 'main'), git('rev-parse', 'origin/main'))
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
     fs.rmSync(`${dir}-remoto.git`, { recursive: true, force: true })

@@ -62,9 +62,12 @@ function criarRepositorioDeFixture() {
 /** Devolve o repositório ao estado de partida (rodadas repetidas no mesmo app): branch main, uma alteração e um arquivo novo. */
 function restaurarFixture(dir) {
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  // O Source Control empurra o "commit do smoke" (com a alteração de a.txt) ao remoto: partir de `origin/main` deixaria a.txt sem
+  // alteração e sem o arquivo mudado na lista na tentativa seguinte. O estado de partida é o commit raiz, no local e no remoto.
+  const inicial = git('rev-list', '--max-parents=0', 'main').trim()
   git('checkout', '-q', '-f', 'main')
-  git('reset', '-q', 'origin/main')
-  git('checkout', '-q', '--', '.')
+  git('reset', '-q', '--hard', inicial)
+  git('push', '-q', '-f', 'origin', 'main')
   git('clean', '-fdq')
   fs.writeFileSync(path.join(dir, 'src', 'a.txt'), 'um\nmudou\n')
   fs.writeFileSync(path.join(dir, 'novo.txt'), 'novo\n')
@@ -173,6 +176,37 @@ async function abrirFerramenta(page, rotulo, painel) {
   await abrirSecaoFerramentas(page)
   await exigirClique(page, '[aria-label="Ferramentas auxiliares"]', new RegExp(rotulo), rotulo)
   await page.locator(`[data-felixo-canvas-panel="${painel}"]`).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+}
+
+const DIALOGO_DE_CONFIGURACOES = '[data-felixo-settings-dialog]'
+/** Rótulo do tópico na lateral -> `data-settings-topic` (settings-registry.ts). */
+const TOPICOS_DE_CONFIGURACOES = { Todas: 'todas', Agentes: 'agentes', Aparência: 'aparencia', 'Terminal do Claude': 'terminal-claude' }
+
+/**
+ * Vai ao tópico pela lateral do diálogo já aberto (com `avancado`, abre também "Mostrar opções avançadas") e devolve o seletor do
+ * tópico ativo. Tópico visitado continua no DOM, escondido: toda busca de campo precisa partir do seletor devolvido.
+ */
+async function irParaTopicoDeConfiguracoes(page, topico, { avancado = false } = {}) {
+  const id = TOPICOS_DE_CONFIGURACOES[topico]
+  if (!id) falhar('tópico de Configurações desconhecido no smoke', topico)
+  await exigirClique(page, `${DIALOGO_DE_CONFIGURACOES} nav[aria-label="Tópicos de configurações"]`, new RegExp(`^${topico}$`), `tópico ${topico}`)
+  const area = `${DIALOGO_DE_CONFIGURACOES} [data-settings-topic="${id}"]`
+  await esperar(page, (sel) => { const el = document.querySelector(sel); return Boolean(el) && !el.hidden && el.querySelector('[data-settings-id]') !== null }, area, `o tópico ${topico} não carregou`)
+  if (avancado) {
+    const alternador = `${area} [data-settings-advanced-toggle]`
+    await esperar(page, (sel) => document.querySelector(sel) !== null, alternador, `o tópico ${topico} não tem opções avançadas`)
+    // Só abre se estiver fechado: o diálogo pode continuar aberto, com o bloco já aberto, e o clique fecharia.
+    if ((await page.evaluate((sel) => document.querySelector(sel).getAttribute('aria-expanded'), alternador)) !== 'true') await clicarSeletor(page, alternador, `opções avançadas de ${topico}`)
+    await esperar(page, (sel) => document.querySelector(sel)?.hidden === false, `${area} [data-settings-advanced]`, `as opções avançadas de ${topico} não abriram`)
+  }
+  return area
+}
+
+/** Abre o diálogo de Configurações pelo trilho (ele nasce em "Todas") e vai ao tópico. */
+async function abrirConfiguracoes(page, topico, opcoes) {
+  await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
+  await page.locator(DIALOGO_DE_CONFIGURACOES).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  return irParaTopicoDeConfiguracoes(page, topico, opcoes)
 }
 
 /** O repositório de fixture entra como projeto pelo botão "Adicionar pasta" do painel Projetos (a primeira vez). */
@@ -848,9 +882,8 @@ async function checarCadeiaDeContas(page) {
  */
 async function checarRolagemEDitado(page) {
   await prepararJanela(page)
-  await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
-  const painel = '[data-felixo-settings-dialog]'
-  await page.locator(painel).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  // A rolagem do Claude mora no tópico "Terminal do Claude"; o ditado segue em "Todas".
+  let painel = await abrirConfiguracoes(page, 'Terminal do Claude')
   const chave = 'felixo-ai-core.claude-terminal-scroll.v2'
   const lerRolagem = () => page.evaluate((k) => window.localStorage.getItem(k), chave)
   const lerDitado = () => page.evaluate(async () => (await window.felixo.speech.getConfig())?.config ?? null)
@@ -858,7 +891,7 @@ async function checarRolagemEDitado(page) {
   const originalDitado = await lerDitado()
   try {
     // Rolagem do Claude: o interruptor grava a preferência e mostra o aviso; desligar volta.
-    const interruptor = '[role="switch"][aria-label="Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)"]'
+    const interruptor = `${painel} [role="switch"][aria-label="Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)"]`
     await esperar(page, (sel) => document.querySelector(sel) !== null, interruptor, 'o interruptor da rolagem do Claude não apareceu')
     const estavaLigado = (await lerRolagem()) === 'on'
     await clicarSeletor(page, interruptor, 'ligar/desligar a rolagem do Claude')
@@ -873,6 +906,7 @@ async function checarRolagemEDitado(page) {
       console.log('[canvas-smoke:paineis] checarRolagemEDitado: configuração do ditado indisponível neste ambiente, campos do ditado não verificados')
       return
     }
+    painel = `${await irParaTopicoDeConfiguracoes(page, 'Todas')} [data-settings-id="ditado"]`
     await esperar(page, (sel) => document.querySelector(`${sel} #dictation-model`) !== null, painel, 'a seção do ditado não carregou')
     await preencher(page, `${painel} #dictation-model`, 'modelo-do-smoke')
     await preencher(page, `${painel} #dictation-lang`, 'xx')
@@ -1155,9 +1189,6 @@ async function checarPresetsEditarExportarImportar(page) {
  */
 async function checarTemaEPadraoDeQualidade(page) {
   await prepararJanela(page)
-  await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
-  const painel = '[data-felixo-settings-dialog]'
-  await page.locator(painel).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   const chaveDoTema = 'felixo-ai-core.theme'
   const lerTema = () => page.evaluate((k) => window.localStorage.getItem(k), chaveDoTema)
   const lerPadrao = () => page.evaluate(async () => (await window.felixo.canvas.getQualityStandard()) ?? null)
@@ -1165,40 +1196,25 @@ async function checarTemaEPadraoDeQualidade(page) {
   const padraoOriginal = await lerPadrao()
   try {
     // Tema (tópico Aparência): "Claro" grava a preferência e o documento passa a usá-la; "Sistema" também fica gravado.
-    const lateral = 'nav[aria-label="Tópicos de configurações"]'
-    await exigirClique(page, lateral, /^Aparência$/, 'tópico Aparência')
+    await abrirConfiguracoes(page, 'Aparência')
     await escolherNoSeletor(page, 'Tema', /^Claro/)
     for (let k = 0; k < 30 && (await lerTema()) !== 'light'; k += 1) await page.waitForTimeout(100)
     if ((await lerTema()) !== 'light') falhar('o tema Claro não ficou gravado', await lerTema())
     await escolherNoSeletor(page, 'Tema', /^Sistema/)
     for (let k = 0; k < 30 && (await lerTema()) !== 'system'; k += 1) await page.waitForTimeout(100)
     if ((await lerTema()) !== 'system') falhar('o tema Sistema não ficou gravado', await lerTema())
-    await exigirClique(page, lateral, /^Todas$/, 'tópico Todas')
 
-    // Padrão de qualidade: o interruptor e o texto editados são gravados juntos pelo Salvar.
-    const interruptor = '[role="switch"][aria-label="Sempre lembrar o agente do padrão de qualidade"]'
+    // Padrão de qualidade (tópico Agentes): o interruptor e o texto editados são gravados juntos pelo Salvar.
+    const secao = `${await irParaTopicoDeConfiguracoes(page, 'Agentes')} [data-settings-id="padrao-de-qualidade"]`
+    const interruptor = `${secao} [role="switch"][aria-label="Sempre lembrar o agente do padrão de qualidade"]`
     await esperar(page, (sel) => document.querySelector(sel) !== null, interruptor, 'o interruptor do padrão de qualidade não apareceu')
     await page.waitForTimeout(600) // os campos preenchem depois da leitura do main
     const enabledAntes = Boolean(padraoOriginal?.enabled)
     await clicarSeletor(page, interruptor, 'interruptor do padrão de qualidade')
     let padrao
     const texto = 'padrão de qualidade do smoke'
-    const alvo = await page.evaluate(([sel]) => {
-      const trilho = document.querySelector(sel)
-      let no = trilho
-      while (no && !no.querySelector('textarea')) no = no.parentElement
-      const caixa = no?.querySelector('textarea')
-      if (!caixa) return false
-      caixa.setAttribute('data-smoke-qualidade', '1')
-      return true
-    }, [interruptor])
-    if (!alvo) falhar('o campo de texto do padrão de qualidade não foi encontrado')
-    await preencher(page, `${painel} textarea[data-smoke-qualidade="1"]`, texto)
-    await page.evaluate(([sel]) => {
-      let no = document.querySelector(sel)
-      while (no && ![...no.querySelectorAll('button')].some((b) => /^Salvar$/.test((b.textContent ?? '').trim()))) no = no.parentElement
-      ;[...(no?.querySelectorAll('button') ?? [])].find((b) => /^Salvar$/.test((b.textContent ?? '').trim()))?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }))
-    }, [interruptor])
+    await preencher(page, `${secao} textarea`, texto)
+    await exigirClique(page, secao, /^Salvar$/, 'Salvar o padrão de qualidade')
     padrao = await lerPadrao()
     for (let k = 0; k < 30 && !String(padrao?.prompt ?? '').includes(texto); k += 1) {
       await page.waitForTimeout(100)
@@ -1335,9 +1351,8 @@ async function checarDiffGrandeDoGit(page) {
  */
 async function checarMotorEChaveDoDitado(page) {
   await prepararJanela(page)
-  await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
-  const painel = '[data-felixo-settings-dialog]'
-  await page.locator(painel).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  // O ditado fica na visão "Todas" (ainda sem tópico próprio); a busca parte da seção dele, não do diálogo inteiro.
+  const painel = `${await abrirConfiguracoes(page, 'Todas')} [data-settings-id="ditado"]`
   const lerDitado = () => page.evaluate(async () => (await window.felixo.speech.getConfig())?.config ?? null)
   const original = await lerDitado()
   if (!original) {
@@ -1730,11 +1745,10 @@ async function checarProjetos(page) {
  */
 async function checarConfiguracoes(page) {
   await prepararJanela(page)
-  await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
-  const painel = '[data-felixo-settings-dialog]'
-  await page.locator(painel).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  // As duas instruções de arquivo (a de ligar e a de diagnóstico) ficam gravadas no main; qual delas o primeiro campo edita não
-  // importa para o efeito: o texto salvo precisa estar gravado numa delas, e os dois valores originais voltam ao fim.
+  // A instrução de ligar arquivo é uma opção avançada do tópico Agentes: abre o avançado e limita tudo a essa seção.
+  const area = await abrirConfiguracoes(page, 'Agentes', { avancado: true })
+  const painel = `${area} [data-settings-id="instrucao-arquivo"]`
+  // As instruções de arquivo (a de ligar e a de diagnóstico) e o padrão de qualidade voltam ao valor original no fim.
   const lerGravados = () =>
     page.evaluate(async () => ({
       ligar: (await window.felixo.canvas.getFileLinkPrompt())?.prompt ?? null,
@@ -1749,14 +1763,14 @@ async function checarConfiguracoes(page) {
 linha do smoke`
   try {
     await preencher(page, `${painel} textarea`, novo)
-    await page.evaluate((sel) => [...document.querySelectorAll(`${sel} button`)].find((b) => /^Salvar$/.test((b.textContent ?? '').trim()))?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })), painel)
+    await exigirClique(page, painel, /^Salvar$/, 'Salvar a instrução de arquivo')
     await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Salvo$/.test((b.textContent ?? '').trim())), painel, 'o botão não mostrou "Salvo" depois de salvar')
     let depois = await lerGravados()
-    for (let k = 0; k < 30 && ![depois.ligar, depois.diagnostico, depois.qualidade].includes(novo); k += 1) {
+    for (let k = 0; k < 30 && depois.ligar !== novo; k += 1) {
       await page.waitForTimeout(100)
       depois = await lerGravados()
     }
-    if (![depois.ligar, depois.diagnostico, depois.qualidade].includes(novo)) falhar('o texto salvo não ficou gravado no main', { esperado: novo.slice(-30), gravado: Object.fromEntries(Object.entries(depois).map(([k, v]) => [k, v === null ? null : v.slice(-30)])) })
+    if (depois.ligar !== novo) falhar('o texto salvo não ficou gravado no main', { esperado: novo.slice(-30), gravado: Object.fromEntries(Object.entries(depois).map(([k, v]) => [k, v === null ? null : v.slice(-30)])) })
   } finally {
     await page.evaluate(async (v) => {
       await window.felixo.canvas.setFileLinkPrompt(v.ligar ?? '')
@@ -1848,4 +1862,5 @@ module.exports = {
   checarRolagemEDitado,
   checarSourceControl,
   criarRepositorioDeFixture,
+  restaurarFixture,
 }
