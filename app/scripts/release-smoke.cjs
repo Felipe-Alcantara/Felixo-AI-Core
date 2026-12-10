@@ -15,6 +15,7 @@ const path = require('node:path')
 const { spawn, spawnSync } = require('node:child_process')
 const { ensureManagedCliRuntime } = require('../electron/services/managed-cli-runtime.cjs')
 const { findPackagedElectronDir, runInstallerKillSmoke } = require('./installer-kill-smoke.cjs')
+const { nativeAddonFileName } = require('../electron/core/native-loader.cjs')
 
 const CLI_PACKAGE_NAME = 'felixo-release-smoke-cli'
 const CLI_COMMAND_NAME = 'felixo-release-smoke-cli'
@@ -71,6 +72,28 @@ async function main(argv = process.argv.slice(2)) {
     report.rendererCsp = appResult.status.rendererCsp
     report.nativeErrors = appResult.nativeErrors
     report.appVersion = appResult.status.appVersion
+    report.nativeVault = { comAddon: appResult.status.nativeVault ?? null, semAddon: null }
+
+    if (options.requireNative) {
+      // Release: o addon veio no pacote e carregou com a ABI certa...
+      assertNativeVaultLoaded(appResult.status.nativeVault)
+      // ...e o app ainda sobe (PTY, contexto, CSP) com o addon apagado do pacote.
+      removePackagedNativeAddons(prepared.resourcesPath)
+      let semAddon
+      try {
+        semAddon = await runPackagedApp({
+          appRoot: prepared.appRoot,
+          executable: prepared.executable,
+          temporaryRoot,
+          timeoutMs: options.timeoutMs,
+        })
+      } catch (error) {
+        report.nativeVault.semAddon = error?.status?.nativeVault ?? null
+        throw error
+      }
+      report.nativeVault.semAddon = semAddon.status.nativeVault ?? null
+      assertNativeVaultAbsent(semAddon.status.nativeVault)
+    }
 
     report.npmRuntime = await runBundledNpmSmoke({
       appRoot: prepared.appRoot,
@@ -105,6 +128,9 @@ async function main(argv = process.argv.slice(2)) {
     if (error?.status?.pty) report.pty = error.status.pty
     if (error?.status?.contextDelivery) report.contextDelivery = error.status.contextDelivery
     if (error?.status?.rendererCsp) report.rendererCsp = error.status.rendererCsp
+    if (error?.status?.nativeVault && !report.nativeVault) {
+      report.nativeVault = { comAddon: error.status.nativeVault, semAddon: null }
+    }
     if (error?.status?.appVersion) report.appVersion = error.status.appVersion
     // Mesma razão: o veredito por cenário (quem sobrou, em quanto tempo) é o que
     // diz se o kill falhou ou se a árvore nem foi observada.
@@ -134,10 +160,16 @@ function parseArgs(argv) {
     timeoutMs: SMOKE_TIMEOUT_MS,
     simulateQuarantine: false,
     allowSystemInstall: false,
+    requireNative: false,
   }
 
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index]
+
+    if (argument === '--require-native') {
+      options.requireNative = true
+      continue
+    }
 
     if (argument === '--keep-temp') {
       options.keepTemp = true
@@ -195,6 +227,7 @@ function createEmptyReport() {
     pty: null,
     contextDelivery: null,
     rendererCsp: null,
+    nativeVault: null,
     npmRuntime: null,
     installerKill: null,
     nativeErrors: [],
@@ -504,6 +537,38 @@ function findPackagedPtyNode(resourcesPath, {
     if (match) return match
   }
   return null
+}
+
+/** O addon do cofre (`native/felixo-vault/felixo-vault.<so>-<arch>.node`) do SO atual dentro do pacote, fora do asar. */
+function findPackagedNativeAddons(resourcesPath, { platform = process.platform, arch = process.arch } = {}) {
+  return findFilesRecursive(path.join(resourcesPath, 'app.asar.unpacked'), nativeAddonFileName(platform, arch), 4)
+}
+
+function removePackagedNativeAddons(resourcesPath, options) {
+  const found = findPackagedNativeAddons(resourcesPath, options)
+  if (found.length === 0) {
+    throw new Error('O addon nativo do cofre nao esta no pacote (app.asar.unpacked/native/felixo-vault).')
+  }
+  for (const file of found) fs.unlinkSync(file)
+  return found
+}
+
+/** Com o addon no pacote: tem de ter carregado, e com a ABI que o app espera. */
+function assertNativeVaultLoaded(nativeVault) {
+  if (!nativeVault?.carregado || nativeVault.abiVersion !== nativeVault.abiEsperada) {
+    throw new Error(
+      `O addon nativo do cofre nao carregou no app empacotado (motivo: ${nativeVault?.motivo ?? 'sem relatorio'}).`,
+    )
+  }
+}
+
+/** Com o addon apagado: o app subiu pela reserva em JS e disse que ele esta ausente. */
+function assertNativeVaultAbsent(nativeVault) {
+  if (nativeVault?.carregado !== false || nativeVault.motivo !== 'ausente') {
+    throw new Error(
+      `Com o addon apagado do pacote, o app devia usar a reserva em JS (motivo "ausente"); veio: ${nativeVault?.motivo ?? 'sem relatorio'}.`,
+    )
+  }
 }
 
 /** Todas as ocorrências de `filename` até `maxDepth` níveis — o binário nativo pode estar fundo dentro de app.asar.unpacked. */
@@ -1170,10 +1235,14 @@ module.exports = {
   getArtifactKind,
   getPackagedResourcesPath,
   captureWindowsAcl,
+  assertNativeVaultAbsent,
+  assertNativeVaultLoaded,
   findFilesRecursive,
+  findPackagedNativeAddons,
   findPackagedPtyNode,
   parseArgs,
   prepareArtifact,
+  removePackagedNativeAddons,
   resolveReleaseArtifact,
   runBundledNpmSmoke,
   sanitizeDiagnostic,

@@ -21,6 +21,7 @@ const { writeContextFile } = require('./services/context-files-ipc-handlers.cjs'
 const { instalarComandoDoAgente } = require('./services/agent-command-install.cjs')
 const { CONTEXT_FILE_PREFIX, CONTEXT_FILE_SUFFIX } = require('./core/context-file-contract.cjs')
 const { runRendererCspSmoke } = require('./release-smoke-renderer.cjs')
+const { resumirCofreNativo } = require('./core/native-loader.cjs')
 
 const PTY_MARKER = 'FELIXO_RELEASE_PTY_OK'
 const PTY_TIMEOUT_MS = 20_000
@@ -35,6 +36,7 @@ const CONTEXT_SMOKE_TIMEOUT_MS = 20_000
  * @param {string} [options.statusFile] - Cross-process status file.
  * @param {typeof PtyProcessManager} [options.PtyManager] - Test seam.
  * @param {() => Promise<object>} [options.rendererSmoke] - Test seam.
+ * @param {() => object} [options.nativeVault] - Test seam: o resumo do cofre nativo.
  * @returns {Promise<object>}
  */
 async function runPackagedReleaseSmoke({
@@ -42,6 +44,7 @@ async function runPackagedReleaseSmoke({
   statusFile = process.env.FELIXO_RELEASE_SMOKE_STATUS_FILE,
   PtyManager = PtyProcessManager,
   rendererSmoke = runPackagedRendererCspSmoke,
+  nativeVault = resumirCofreNativo,
 } = {}) {
   const status = {
     schemaVersion: 1,
@@ -49,6 +52,10 @@ async function runPackagedReleaseSmoke({
     appVersion: typeof app?.getVersion === 'function' ? app.getVersion() : null,
     readyAt: null,
     userDataWritable: false,
+    // Só relata: o app sobe sem o addon (reserva em JS). Quem exige o addon é o
+    // `scripts/release-smoke.cjs --require-native`, e quem apaga o addon para provar
+    // a reserva é esse mesmo script.
+    nativeVault: null,
     pty: null,
     contextDelivery: null,
     rendererCsp: null,
@@ -68,6 +75,7 @@ async function runPackagedReleaseSmoke({
     status.userDataWritable = true
     // Só o Electron pronto: o modo de validação sai antes do banco, das migrações e da cadeia (main.cjs).
     status.readyAt = Date.now()
+    status.nativeVault = nativeVault()
     writeStatus()
 
     // Primeiro: não depende do PTY e leva cerca de 1 s.

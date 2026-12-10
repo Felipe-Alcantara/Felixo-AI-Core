@@ -9,19 +9,24 @@ const { test } = require('node:test')
 
 const {
   captureWindowsAcl,
+  assertNativeVaultAbsent,
+  assertNativeVaultLoaded,
   assertSystemInstallAllowed,
   createCliLayout,
   isDisposableRunner,
   extractNativeErrors,
   findFilesRecursive,
   findPackagedAppRoot,
+  findPackagedNativeAddons,
   findPackagedPtyNode,
   getArtifactKind,
   getPackagedResourcesPath,
   parseArgs,
+  removePackagedNativeAddons,
   resolveReleaseArtifact,
   simulateQuarantine,
 } = require('./release-smoke.cjs')
+const { nativeAddonFileName } = require('../electron/core/native-loader.cjs')
 const { runPackagedReleaseSmoke } = require('../electron/release-smoke.cjs')
 
 test('parseArgs accepts an explicit release artifact and report', () => {
@@ -41,8 +46,46 @@ test('parseArgs accepts an explicit release artifact and report', () => {
       timeoutMs: 5000,
       simulateQuarantine: false,
       allowSystemInstall: false,
+      requireNative: false,
     },
   )
+})
+
+test('parseArgs aceita --require-native', () => {
+  assert.equal(parseArgs(['--require-native']).requireNative, true)
+})
+
+test('acha e apaga o addon do cofre só em app.asar.unpacked, no nome do SO atual', () => {
+  const resources = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-native-addon-'))
+  try {
+    const diretorio = path.join(resources, 'app.asar.unpacked', 'native', 'felixo-vault')
+    const outroSo = path.join(diretorio, 'felixo-vault.plan9-mips.node')
+    fs.mkdirSync(diretorio, { recursive: true })
+    const daqui = path.join(diretorio, nativeAddonFileName())
+    fs.writeFileSync(daqui, 'a')
+    fs.writeFileSync(outroSo, 'b')
+
+    assert.deepEqual(findPackagedNativeAddons(resources), [daqui])
+    assert.deepEqual(removePackagedNativeAddons(resources), [daqui])
+    assert.equal(fs.existsSync(daqui), false)
+    assert.equal(fs.existsSync(outroSo), true)
+    assert.throws(() => removePackagedNativeAddons(resources), /nao esta no pacote/)
+  } finally {
+    fs.rmSync(resources, { recursive: true, force: true })
+  }
+})
+
+test('o gate do addon exige carregado com a ABI certa, e "ausente" quando ele foi apagado', () => {
+  const ok = { carregado: true, motivo: 'carregado', abiVersion: 1, abiEsperada: 1 }
+  assert.doesNotThrow(() => assertNativeVaultLoaded(ok))
+  assert.throws(() => assertNativeVaultLoaded({ ...ok, carregado: false, motivo: 'ausente' }), /nao carregou.*ausente/)
+  assert.throws(() => assertNativeVaultLoaded({ ...ok, abiVersion: 2 }), /nao carregou/)
+  assert.throws(() => assertNativeVaultLoaded(undefined), /sem relatorio/)
+
+  const ausente = { carregado: false, motivo: 'ausente', abiVersion: null, abiEsperada: 1 }
+  assert.doesNotThrow(() => assertNativeVaultAbsent(ausente))
+  assert.throws(() => assertNativeVaultAbsent(ok), /reserva em JS/)
+  assert.throws(() => assertNativeVaultAbsent({ ...ausente, motivo: 'falha-ao-carregar: x' }), /reserva em JS/)
 })
 
 test('parseArgs aceita --simulate-quarantine', () => {
@@ -327,8 +370,10 @@ test('packaged app smoke uses the real-process status contract', async () => {
       statusFile,
       PtyManager: FakePtyManager,
       rendererSmoke: async () => ({ ok: true, violations: [] }),
+      nativeVault: () => ({ carregado: false, motivo: 'ausente', abiVersion: null, abiEsperada: 1 }),
     })
 
+    assert.equal(status.nativeVault.motivo, 'ausente')
     assert.equal(status.appVersion, '0.1.999')
     assert.equal(status.rendererCsp.ok, true)
     assert.equal(status.userDataWritable, true)
