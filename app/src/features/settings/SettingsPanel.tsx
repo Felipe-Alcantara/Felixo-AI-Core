@@ -34,21 +34,9 @@ import { useAppTheme } from '../shared/theme/theme-context'
 import type { AppTheme } from '../shared/theme/theme-storage'
 import { THEME_OPTIONS } from '../shared/theme/theme-options'
 import { announceSettingsPromptSaved, useSettingsProjectDirectories } from './settings-events'
-import type { SettingsEntryId } from './settings-registry'
+import { SettingsSection } from './SettingsSection'
 
 /** Moldura de cada seção: o `id` é o do registro, e a busca do diálogo leva até ela por `data-settings-id`. */
-function SettingsSection({ id, children }: { id: SettingsEntryId; children: ReactNode }) {
-  return (
-    <div
-      data-settings-id={id}
-      tabIndex={-1}
-      className="scroll-mt-3 rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
-    >
-      {children}
-    </div>
-  )
-}
-
 const DIVIDER = <div className="my-3 border-t border-white/10" />
 
 /**

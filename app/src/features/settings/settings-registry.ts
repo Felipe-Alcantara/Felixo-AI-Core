@@ -4,6 +4,7 @@
  * (`settings-registry.test.ts`). Cada configuração segue gravando onde gravava;
  * seções complexas (MCP, GitHub, padrões do Claude) são uma entrada só.
  */
+import { TOPIC_VIEWS } from './topicos'
 
 /** Tópicos finais da lateral (plano, seção 3.4). Só "Todas" tem conteúdo até a Fase 2. */
 export type SettingsTopicId =
@@ -25,8 +26,11 @@ export type SettingsTopicId =
 export const ALL_TOPIC = 'todas'
 export type SettingsTopicKey = typeof ALL_TOPIC | SettingsTopicId
 
-/** Tópicos que já têm conteúdo próprio. Fase 2: cada tópico migrado entra aqui. */
-const TOPICS_WITH_CONTENT: ReadonlySet<SettingsTopicKey> = new Set<SettingsTopicKey>([ALL_TOPIC])
+/** Tópicos que já têm conteúdo próprio: "Todas" e os que estão em `topicos/index.ts`. */
+const TOPICS_WITH_CONTENT: ReadonlySet<SettingsTopicKey> = new Set<SettingsTopicKey>([
+  ALL_TOPIC,
+  ...(Object.keys(TOPIC_VIEWS) as SettingsTopicId[]),
+])
 
 export const SETTINGS_TOPIC_LABELS: Record<SettingsTopicKey, string> = {
   todas: 'Todas',

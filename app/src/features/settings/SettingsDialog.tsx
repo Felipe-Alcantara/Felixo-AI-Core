@@ -10,9 +10,31 @@ import {
   type SettingsEntry,
   type SettingsTopicKey,
 } from './settings-registry'
+import { TOPIC_VIEWS } from './topicos'
 
 // O conteúdo (todas as seções) é pesado: só carrega quando o diálogo abre.
 const SettingsPanel = lazy(() => import('./SettingsPanel').then(({ SettingsPanel: component }) => ({ default: component })))
+
+/**
+ * Conteúdo do tópico ativo. Tópico já visitado fica montado e só escondido: trocar de
+ * tópico não perde um texto em edição (prompt, padrão de qualidade).
+ */
+function TopicView({ topic }: { topic: SettingsTopicKey }) {
+  const [visited, setVisited] = useState<readonly SettingsTopicKey[]>([topic])
+  if (!visited.includes(topic)) setVisited([...visited, topic])
+  return (
+    <>
+      {visited.map((id) => {
+        const View = id === ALL_TOPIC ? SettingsPanel : (TOPIC_VIEWS[id] ?? SettingsPanel)
+        return (
+          <div key={id} hidden={id !== topic} data-settings-topic={id}>
+            <View />
+          </div>
+        )
+      })}
+    </>
+  )
+}
 
 function resolveTopic(topico: string | undefined, topics: readonly SettingsTopicKey[]): SettingsTopicKey {
   return topics.find((id) => id === topico) ?? ALL_TOPIC
@@ -116,7 +138,8 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
 
   const goToSection = (entry: SettingsEntry) => {
     setQuery('')
-    setActiveTopic(ALL_TOPIC)
+    // A seção vive no tópico dela depois de migrar; antes disso, em "Todas".
+    setActiveTopic(TOPIC_VIEWS[entry.topico] ? entry.topico : ALL_TOPIC)
     setPendingSection(entry.id)
   }
 
@@ -197,7 +220,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
                   </p>
                 }
               >
-                <SettingsPanel />
+                <TopicView topic={activeTopic} />
               </Suspense>
             </div>
           </div>
