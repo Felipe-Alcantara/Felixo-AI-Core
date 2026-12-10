@@ -215,6 +215,7 @@ const { claimSingleInstance, fileFromArgv } = require('./core/single-instance.cj
 const { wantsQuickQuestion, ensureQuickQuestionFolder } = require('./core/quick-question.cjs')
 const {
   persistGraphicsMode,
+  readPersistedGraphicsMode,
   resolveGraphicsProfile,
   shouldUseSoftwareRendering,
 } = require('./core/graphics-mode.cjs')
@@ -462,7 +463,8 @@ function graphicsStatus() {
     platform: graphicsProfile.platform,
     totalMemoryBytes: graphicsProfile.totalMemoryBytes,
     cpuCount: graphicsProfile.cpuCount,
-    persistedMode: graphicsProfile.persistedMode,
+    // Lido do disco a cada consulta: o `graphicsProfile` é de quando o app abriu e não vê o que foi salvo depois.
+    persistedMode: readPersistedGraphicsMode(app.getPath('userData')),
     // Sugestão baseada em sinal real de GPU (detectada num boot anterior,
     // depois de app.whenReady() — não dá pra saber isso antes). Só uma
     // recomendação pendente de aceite; nunca é o modo já aplicado.
