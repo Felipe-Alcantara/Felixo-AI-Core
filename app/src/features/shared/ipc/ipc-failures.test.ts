@@ -117,7 +117,7 @@ describe('painéis: o resultado do IPC decide o "Salvo", a lista e o erro', () =
     ['canvas/components/tools/ModelsPanel.tsx', ["'Não foi possível remover o modelo.'", "'Não foi possível carregar os modelos.'"]],
     ['canvas/components/tools/GitPanel.tsx', ["'Não foi possível listar os arquivos do repositório.'", "'Não foi possível ler o histórico de commits.'", "'Não foi possível listar as branches.'", 'catch (error)']],
     ['canvas/components/tools/FetchAllPanel.tsx', ["'Não foi possível ler as configurações do Fetch All.'", "'Não foi possível voltar a considerar a pasta.'"]],
-    ['canvas/components/tools/AgentUsagePanel.tsx', ["'Não foi possível alterar a coleta do rate limit.'", 'setError(await onToggle(enable))']],
+    ['canvas/components/tools/ClaudeUsageCollectionSection.tsx', ["'Não foi possível alterar a coleta do rate limit.'", 'else setError(outcome.message)']],
     ['canvas/components/tools/SkillsPanel.tsx', ["'Não foi possível salvar as skills.'", 'setSkills(previous)']],
     ['canvas/components/tools/PromptsPanel.tsx', ["'Não foi possível apagar a automação.'", "result = 'failed'"]],
     ['canvas/components/tools/ProjectsPanel.tsx', ['setLoadError(null)\n', '.catch((error) =>', "reportActionFailure('adicionar-projeto'"]],
