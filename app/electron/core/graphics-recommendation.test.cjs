@@ -35,6 +35,14 @@ function fakeFileSystem() {
     rmSync: (filePath) => {
       files.delete(filePath)
     },
+    // persistGraphicsMode grava por temporário + rename (core/atomic-write.cjs).
+    renameSync: (from, to) => {
+      files.set(to, files.get(from))
+      files.delete(from)
+    },
+    unlinkSync: (filePath) => {
+      files.delete(filePath)
+    },
   }
 }
 
