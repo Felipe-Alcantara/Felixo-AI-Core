@@ -402,3 +402,21 @@ e2e('ponta a ponta (fonte): cancelar e expirar a instalação não deixa process
     fs.rmSync(raiz, { recursive: true, force: true })
   }
 })
+
+test('descendantsOf não adota processo mais velho que o pai (o Windows reaproveita o pid de um pai que morreu)', () => {
+  // Caso do Release de 10/12: csrss, winlogon e dwm apareceram como "sobras" do instalador.
+  const tabela = [
+    { pid: 100, ppid: 1, name: 'instalador.exe', created: 500 },
+    { pid: 101, ppid: 100, name: 'filho.exe', created: 600 },
+    { pid: 7, ppid: 100, name: 'csrss.exe', created: 10 },
+    { pid: 8, ppid: 7, name: 'dwm.exe', created: 20 },
+    { pid: 9, ppid: 101, name: 'winlogon.exe', created: 15 },
+  ]
+
+  assert.deepEqual(descendantsOf(100, tabela).map((entry) => entry.pid), [101])
+})
+
+test('parseWindowsProcessTable guarda o instante de criação quando a sonda o traz', () => {
+  const linha = JSON.stringify({ ProcessId: 7, ParentProcessId: 1, Name: 'a.exe', Created: 123 })
+  assert.deepEqual(parseWindowsProcessTable(linha), [{ pid: 7, ppid: 1, name: 'a.exe', created: 123 }])
+})

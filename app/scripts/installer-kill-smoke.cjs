@@ -61,6 +61,7 @@ function parseWindowsProcessTable(text) {
       pid: Number(row?.ProcessId),
       ppid: Number(row?.ParentProcessId),
       name: String(row?.Name ?? ''),
+      ...(Number(row?.Created) > 0 ? { created: Number(row.Created) } : {}),
     }))
     .filter((row) => Number.isInteger(row.pid) && row.pid > 0)
 }
@@ -91,7 +92,7 @@ function listProcesses({ platformName = process.platform, run = spawnSync } = {}
         '-NoProfile',
         '-NonInteractive',
         '-Command',
-        'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name | ConvertTo-Json -Compress',
+        "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,@{n='Created';e={if($_.CreationDate){$_.CreationDate.ToFileTimeUtc()}else{0}}} | ConvertTo-Json -Compress",
       ],
       { encoding: 'utf8', windowsHide: true, maxBuffer: 32 * 1024 * 1024, timeout: 60_000 },
     )
@@ -117,6 +118,8 @@ function listProcesses({ platformName = process.platform, run = spawnSync } = {}
 /**
  * Todos os descendentes de `rootPid` (filhos, netos, ...), em largura. A raiz não
  * entra. Um pid repetido ou um ciclo (pid reaproveitado) não trava a busca.
+ * O Windows guarda o pid do pai mesmo depois de ele morrer, e o número volta a ser
+ * usado: quem nasceu antes do "pai" não é filho dele.
  *
  * @param {number} rootPid
  * @param {ProcessEntry[]} table
@@ -131,14 +134,16 @@ function descendantsOf(rootPid, table) {
     childrenByParent.set(row.ppid, siblings)
   }
 
+  const byPid = new Map(table.map((row) => [row.pid, row]))
   const found = []
   const seen = new Set([rootPid])
   let level = [rootPid]
   for (let depth = 1; level.length > 0; depth += 1) {
     const next = []
     for (const parent of level) {
+      const born = byPid.get(parent)?.created
       for (const child of childrenByParent.get(parent) ?? []) {
-        if (seen.has(child.pid)) continue
+        if (seen.has(child.pid) || (born && child.created && child.created < born)) continue
         seen.add(child.pid)
         found.push({ pid: child.pid, ppid: child.ppid, name: child.name, depth })
         next.push(child.pid)
