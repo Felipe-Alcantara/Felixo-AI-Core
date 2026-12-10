@@ -119,10 +119,10 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
       const section = Array.from(contentRef.current?.querySelectorAll<HTMLElement>('[data-settings-id]') ?? []).find(
         (element) => element.dataset.settingsId === pendingSection,
       )
-      // Seção em "opções avançadas" recolhidas: abre o bloco e tenta de novo no próximo quadro.
-      const collapsed = section?.closest<HTMLElement>('[data-settings-advanced][hidden]')
+      // Seção em "opções avançadas" recolhidas ou numa aba escondida: abre pelo botão que a controla e tenta de novo no próximo quadro.
+      const collapsed = section?.closest<HTMLElement>('[data-settings-advanced][hidden], [role="tabpanel"][hidden]')
       if (collapsed) {
-        collapsed.parentElement?.querySelector<HTMLButtonElement>('[data-settings-advanced-toggle]')?.click()
+        contentRef.current?.querySelector<HTMLButtonElement>(`[aria-controls="${collapsed.id}"]`)?.click()
       } else if (section) {
         section.scrollIntoView({ block: 'start' })
         section.focus({ preventScroll: true })

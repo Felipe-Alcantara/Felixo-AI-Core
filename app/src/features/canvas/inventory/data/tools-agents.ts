@@ -1935,7 +1935,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'sem falha própria',
       },
       {
-        locator: 'onClick={() => requestCanvasTool(felixo.funcao?.abre as CanvasTool)}',
+        locator: 'requestCanvasTool(felixo.funcao?.abre as CanvasTool)',
         kind: 'button',
         effect: 'Item nativo do catálogo: abre a ferramenta do canvas que ele indica, sem instalar nada.',
         failure: 'sem falha própria; função desconhecida não ganha botão e o validador recusa a entrada.',

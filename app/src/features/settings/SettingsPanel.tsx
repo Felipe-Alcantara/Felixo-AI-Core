@@ -1,17 +1,12 @@
 import { CircleAlert } from 'lucide-react'
 import { useReducedMotionPreference } from '../shared/accessibility/reduced-motion-preference'
 import { DictationSettingsSection } from '../canvas/components/tools/DictationSettingsSection'
-import { McpServersSection } from '../canvas/components/tools/McpServersSection'
-import { McpCatalogSection } from '../canvas/components/tools/McpCatalogSection'
 import { SettingsSection } from './SettingsSection'
-
-/** Moldura de cada seção: o `id` é o do registro, e a busca do diálogo leva até ela por `data-settings-id`. */
-const DIVIDER = <div className="my-3 border-t border-white/10" />
 
 /**
  * As configurações que ainda não têm tópico próprio, em uma rolagem: o conteúdo
  * do tópico "Todas" do diálogo de Configurações. Cada seção sai daqui quando o
- * tópico dela ganha conteúdo (`topicos/`); Desempenho, Agentes, Terminal do Claude, Geral, Aparência, GitHub e Navegador já saíram.
+ * tópico dela ganha conteúdo (`topicos/`); Desempenho, Agentes, Terminal do Claude, Geral, Aparência, GitHub, Navegador, Contas e limites e Integrações já saíram.
  */
 export function SettingsPanel() {
   const prefersReducedMotion = useReducedMotionPreference()
@@ -22,15 +17,6 @@ export function SettingsPanel() {
 
       <SettingsSection id="ditado">
         <DictationSettingsSection />
-      </SettingsSection>
-
-      {DIVIDER}
-
-      <SettingsSection id="mcp-catalogo">
-        <McpCatalogSection />
-      </SettingsSection>
-      <SettingsSection id="mcp-servidores">
-        <McpServersSection />
       </SettingsSection>
     </div>
   )

@@ -6,6 +6,7 @@ import { McpRegistrySearch } from './McpRegistrySearch'
 import { TOOL_LABELS } from './canvas-tool-labels'
 import type { CanvasTool } from './CanvasToolsMenu'
 import { isCanvasTool, requestCanvasTool } from '../../services/open-tool-request'
+import { closeSettings } from '../../../settings/settings-events'
 
 const CAMPO = 'felixo-control w-full text-xs'
 const BOTAO = 'felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px] disabled:opacity-50'
@@ -170,7 +171,11 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
       {isCanvasTool(felixo.funcao?.abre) && (
         <button
           type="button"
-          onClick={() => requestCanvasTool(felixo.funcao?.abre as CanvasTool)}
+          onClick={() => {
+            // O painel abre atrás do diálogo de Configurações: fecha antes de pedir.
+            closeSettings()
+            requestCanvasTool(felixo.funcao?.abre as CanvasTool)
+          }}
           className={`${BOTAO} mr-2 mt-1`}
         >
           Abrir {TOOL_LABELS[felixo.funcao?.abre as CanvasTool]}

@@ -2835,7 +2835,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `aria-label={`Ver e instalar ${felixo.nome}`}` (button) | clique | Abre a tela de confiança da entrada; desligado quando a entrada não roda neste sistema. | sem falha própria | — |
-| `onClick={() => requestCanvasTool(felixo.funcao?.abre as CanvasTool)}` (button) | clique | Item nativo do catálogo: abre a ferramenta do canvas que ele indica, sem instalar nada. | sem falha própria; função desconhecida não ganha botão e o validador recusa a entrada. | — |
+| `requestCanvasTool(felixo.funcao?.abre as CanvasTool)` (button) | clique | Item nativo do catálogo: abre a ferramenta do canvas que ele indica, sem instalar nada. | sem falha própria; função desconhecida não ganha botão e o validador recusa a entrada. | — |
 | `aria-label={`Desinstalar ${felixo.nome}`}` (button) | clique | Depois da confirmação, mcp-catalog:uninstall apaga cadastro, segredos e arquivos e mostra o que revogar fora do app. | role="status" com a recusa; arquivos em uso saem na próxima abertura do app. | — |
 | `onClick={() => void install()}` (button) | clique | Só liga depois de "Li os riscos"; mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada. | volta à tela de confiança com role="alert"; a pasta preparada é apagada. | — |
 | `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados. | mostra o motivo; permite corrigir e testar de novo. | — |
