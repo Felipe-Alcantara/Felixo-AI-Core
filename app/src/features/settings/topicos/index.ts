@@ -18,5 +18,6 @@ export const TOPIC_VIEWS: Partial<Record<SettingsTopicId, LazyExoticComponent<Co
   privacidade: lazy(() => import('./Privacidade').then(({ Privacidade }) => ({ default: Privacidade }))),
   voz: lazy(() => import('./Voz').then(({ Voz }) => ({ default: Voz }))),
   notificacoes: lazy(() => import('./Notificacoes').then(({ Notificacoes }) => ({ default: Notificacoes }))),
+  atalhos: lazy(() => import('./Atalhos').then(({ Atalhos }) => ({ default: Atalhos }))),
   navegador: lazy(() => import('./Navegador').then(({ Navegador }) => ({ default: Navegador }))),
 }

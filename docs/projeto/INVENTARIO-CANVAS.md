@@ -30,7 +30,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 145 (10 blocos, 17 ferramentas, 118 outras superfícies)
-- **Controles:** 576, dos quais 100 com teste específico
+- **Controles:** 575, dos quais 100 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -1984,7 +1984,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 ### Atalhos
 
-- **ID:** `tool-shortcuts` · **Dono:** `src/features/canvas/components/tools/ShortcutsPanel.tsx`
+- **ID:** `tool-shortcuts` · **Dono:** `src/features/canvas/components/tools/ShortcutsEditor.tsx`
 - **Persistência:** localStorage felixo:sidebar-shortcuts (ação → atalho)
 - **IPC:** nenhum
 - **Depende de:** `sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)`, `dictation (shortcutFromEvent, formatShortcut)`, `useMatrixArrange`
@@ -1999,8 +1999,9 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-pressed={capturing === id}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView) | Sem Ctrl/Cmd ou Alt: recusado com aviso. Conflito: gravado com aviso | — |
+| `aria-pressed={capturing === row.id}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView) | Sem Ctrl/Cmd ou Alt: recusado com aviso. Conflito: gravado com aviso | — |
 | `Remover` (button) | clique | Tira o atalho da ação (desabilitado: só aparece com atalho definido) | sem falha própria | — |
+| `Restaurar padrão` (button) | clique | volta o atalho do ditado ou da pergunta rápida ao padrão | sem localStorage a escolha vale só até fechar o app | — |
 
 ### Notificações
 
@@ -2654,8 +2655,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Conta da pergunta rápida"` (select) | clique | Grava a conta em felixo:quick-question-account (a mesma escolha que o Perguntar da barra de cima mostra: useChatAccount avisa as duas telas por evento) e a pergunta passa a rodar nela | Sem localStorage a escolha só vale até fechar o app; conta removida ou de outra CLI vale como Login do sistema | — |
 | `aria-label="Modelo da pergunta rápida"` (select) | clique | Grava o modelo (vazio = padrão da CLI) e limpa o esforço | Sem localStorage a escolha só vale até recarregar | — |
 | `aria-label="Esforço da pergunta rápida"` (select) | clique | Grava o esforço (vazio = padrão da CLI); vai como reasoningEffort no cli:send (desabilitado: some sem níveis de esforço para a CLI e o modelo) | Esforço fora da lista conhecida não é enviado | — |
-| `aria-pressed={capturing}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho em felixo:quick-question e avisa quem escuta (felixo:quick-question-settings-changed); o CanvasView passa a abrir a caixa com ele | Combinação sem Ctrl/Cmd ou Alt mostra a regra em vermelho e continua capturando | — |
-| `Restaurar padrão` (button) | clique | Volta o atalho para DEFAULT_QUICK_QUESTION_SHORTCUT (Mod+Shift+Space) (desabilitado: só aparece com atalho diferente do padrão) | sem falha própria | — |
+| `Mudar em Atalhos` (button) | clique | openSettings('atalhos'): vai ao editor único de atalhos, onde esta combinação é trocada | só dispara um evento do renderer; não há chamada que falhe | — |
 
 ### Ditado por voz (Configurações)
 
@@ -2681,8 +2681,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => void clearKey()}` (button) | clique | Remover: speech:clear-key apaga a chave guardada e mostra "Chave removida." (desabilitado: só aparece com chave configurada e motor na nuvem) | o handler do main devolve { ok: false, message } se apagar a chave falhar, e a tela mostra a mensagem em vez de "Chave removida." | — |
 | `Salvar endereço, modelo e idioma` (button) | clique | speech:save-config grava baseUrl, model e language em speech-config.json e a tela recebe a configuração normalizada | Mensagem do main ou "Não foi possível salvar." em vermelho; com config nula (get-config falhou) o clique não faz nada | — |
 | `onClick={forgetCost}` (button) | clique | "Voltar a perguntar": tira o endereço e o modelo de felixo:cost-consent; a próxima gravação pela nuvem pede confirmação do custo de novo (desabilitado: só aparece na nuvem com "não perguntar de novo" lembrado para o endereço e o modelo) | Sem armazenamento, a escolha não fica lembrada e a confirmação volta sempre (o lado seguro) | — |
-| `aria-pressed={capturing}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho em localStorage felixo:dictation-shortcut e avisa quem escuta (felixo:dictation-shortcut-changed) | Combinação sem Ctrl/Cmd ou Alt mostra a regra em vermelho e continua capturando | — |
-| `Restaurar padrão` (button) | clique | Volta o atalho para DEFAULT_DICTATION_SHORTCUT (desabilitado: só aparece com atalho diferente do padrão) | sem falha própria | — |
+| `Mudar em Atalhos` (button) | clique | openSettings('atalhos'): vai ao editor único de atalhos, onde esta combinação é trocada | só dispara um evento do renderer; não há chamada que falhe | — |
 | `Verificar/permitir microfone` (button) | clique | speech:request-microphone pede a permissão pelo main no macOS (askForMediaAccess) e mostra o estado que ficou; no Windows e no Linux só informa | Resposta sem ok é ignorada; recusa aparece como estado denied com a dica do sistema | — |
 
 | Lacuna | Risco | Task |

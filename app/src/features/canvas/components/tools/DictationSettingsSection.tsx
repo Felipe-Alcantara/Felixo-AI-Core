@@ -2,15 +2,14 @@ import { useEffect, useReducer, useState } from 'react'
 import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
 import { Mic } from 'lucide-react'
 import { useDictationShortcut } from '../../hooks/useDictationShortcut'
+import { openSettings } from '../../../settings/settings-events'
 import {
   CLOUD_ENDPOINT_SUGGESTION,
-  DEFAULT_DICTATION_SHORTCUT,
   LOCAL_SERVER_SUGGESTION,
   describeDictationCost,
   describeMicrophoneStatus,
   formatShortcut,
   isLoopbackEndpoint,
-  shortcutFromEvent,
 } from '../../services/dictation'
 import { costConsent, dictationCostConsentKey } from '../../services/usage-cost-consent'
 
@@ -28,12 +27,11 @@ const ROTULO = 'felixo-field-label'
 export function DictationSettingsSection() {
   const platform = window.felixo?.platform ?? 'linux'
   const speech = window.felixo?.speech
-  const { shortcut, setShortcut } = useDictationShortcut()
+  const { shortcut } = useDictationShortcut()
   const [config, setConfig] = useState<Config | null>(null)
   const [keyDraft, setKeyDraft] = useState('')
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [micStatus, setMicStatus] = useState<string | undefined>()
-  const [capturing, setCapturing] = useState(false)
   const [, redraw] = useReducer((count: number) => count + 1, 0)
 
   useEffect(() => {
@@ -48,25 +46,6 @@ export function DictationSettingsSection() {
   }, [speech])
 
   // Captura o próximo atalho digitado; Esc cancela.
-  useEffect(() => {
-    if (!capturing) return undefined
-    const onKeyDown = (event: KeyboardEvent) => {
-      event.preventDefault()
-      event.stopPropagation()
-      if (event.key === 'Escape') return setCapturing(false)
-      const next = shortcutFromEvent(event, platform)
-      if (!next) {
-        setMessage({ tone: 'error', text: 'Use Ctrl/Cmd ou Alt junto de uma tecla (ex.: Ctrl+Shift+M).' })
-        return
-      }
-      setShortcut(next)
-      setCapturing(false)
-      setMessage(null)
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [capturing, platform, setShortcut])
-
   if (!speech) {
     return <p className="text-[11px] text-zinc-500">O ditado por voz só está disponível no aplicativo.</p>
   }
@@ -236,25 +215,15 @@ export function DictationSettingsSection() {
       )}
 
       <p className={ROTULO}>Atalho</p>
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 flex items-center gap-2 text-[11px]">
+        <span className="text-zinc-300">{formatShortcut(shortcut, platform)}</span>
         <button
           type="button"
-          onClick={() => setCapturing((value) => !value)}
-          // A gravação escuta o teclado da janela inteira, em captura: sem isto,
-          // ela continuava ligada depois de a pessoa clicar em outro lugar e
-          // engolia as teclas de quem recebeu o foco (o menu de um link do
-          // System Design, no mesmo painel, perdia setas, Enter e Esc).
-          onBlur={() => setCapturing(false)}
-          className="felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px]"
-          aria-pressed={capturing}
+          onClick={() => openSettings('atalhos', 'atalhos-configuraveis')}
+          className="felixo-btn text-zinc-400 underline hover:text-zinc-200"
         >
-          {capturing ? 'Pressione as teclas… (Esc cancela)' : formatShortcut(shortcut, platform)}
+          Mudar em Atalhos
         </button>
-        {shortcut !== DEFAULT_DICTATION_SHORTCUT && (
-          <button type="button" onClick={() => setShortcut(DEFAULT_DICTATION_SHORTCUT)} className="text-[11px] text-zinc-400 hover:text-zinc-200">
-            Restaurar padrão
-          </button>
-        )}
       </div>
 
       <p className={ROTULO}>Microfone</p>

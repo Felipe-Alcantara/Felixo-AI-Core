@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { MessageCircleQuestion } from 'lucide-react'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { useChatAccount } from '../../../chat/hooks/useChatAccount'
@@ -9,10 +8,10 @@ import {
   chatAccountToValue,
 } from '../../../chat/services/chat-account'
 import { useQuickQuestionSettings } from '../../hooks/useQuickQuestionSettings'
-import { formatShortcut, shortcutFromEvent } from '../../services/dictation'
+import { formatShortcut } from '../../services/dictation'
+import { openSettings } from '../../../settings/settings-events'
 import { getAgent, getEffortLevels } from '../../services/agent-launch-options'
 import {
-  DEFAULT_QUICK_QUESTION_SHORTCUT,
   QUICK_QUESTION_ACCOUNT_KEY,
   QUICK_QUESTION_CLIS,
   QUICK_QUESTION_WAYLAND_HINT,
@@ -28,24 +27,6 @@ export function QuickQuestionSettingsSection() {
   const { settings, update } = useQuickQuestionSettings()
   // A mesma escolha de conta que a caixa Perguntar mostra; as duas telas se mantêm em dia pelo evento do hook.
   const account = useChatAccount(settings.cli, QUICK_QUESTION_ACCOUNT_KEY)
-  const [capturing, setCapturing] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!capturing) return undefined
-    const onKeyDown = (event: KeyboardEvent) => {
-      event.preventDefault()
-      event.stopPropagation()
-      if (event.key === 'Escape') return setCapturing(false)
-      const next = shortcutFromEvent(event, platform)
-      if (!next) return setMessage('Use Ctrl/Cmd ou Alt junto de uma tecla (ex.: Ctrl+Shift+Espaço).')
-      update({ shortcut: next })
-      setCapturing(false)
-      setMessage(null)
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [capturing, platform, update])
 
   return (
     <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
@@ -88,23 +69,16 @@ export function QuickQuestionSettingsSection() {
       )}
 
       <p className={ROTULO}>Atalho (com o app em foco)</p>
-      <div className="mb-2 flex items-center gap-2">
+      <div className="mb-2 flex items-center gap-2 text-[11px]">
+        <span className="text-zinc-300">{formatShortcut(settings.shortcut, platform)}</span>
         <button
           type="button"
-          onClick={() => setCapturing((value) => !value)}
-          onBlur={() => setCapturing(false)}
-          className="felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px]"
-          aria-pressed={capturing}
+          onClick={() => openSettings('atalhos', 'atalhos-configuraveis')}
+          className="felixo-btn text-zinc-400 underline hover:text-zinc-200"
         >
-          {capturing ? 'Pressione as teclas… (Esc cancela)' : formatShortcut(settings.shortcut, platform)}
+          Mudar em Atalhos
         </button>
-        {settings.shortcut !== DEFAULT_QUICK_QUESTION_SHORTCUT && (
-          <button type="button" onClick={() => update({ shortcut: DEFAULT_QUICK_QUESTION_SHORTCUT })} className="text-[11px] text-zinc-400 hover:text-zinc-200">
-            Restaurar padrão
-          </button>
-        )}
       </div>
-      {message && <p role="alert" className="mb-2 text-[11px] text-theme-error">{message}</p>}
       <p className="text-[11px] leading-relaxed text-zinc-500">{QUICK_QUESTION_WAYLAND_HINT}</p>
     </section>
   )

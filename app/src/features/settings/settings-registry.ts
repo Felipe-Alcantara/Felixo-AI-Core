@@ -412,6 +412,28 @@ export const SETTINGS_REGISTRY = [
     componente: 'SystemNotificationSettings',
     dono: `${TOOLS}/NotificationSettingsSection.tsx`,
   },
+  {
+    id: 'atalhos-configuraveis',
+    topico: 'atalhos',
+    rotulo: 'Atalhos do teclado',
+    descricao: 'Organizar, abrir Prompts, ditado e pergunta rápida, com aviso de conflito.',
+    palavrasDeBusca: ['atalho', 'teclado', 'tecla', 'organizar', 'prompts', 'ditado', 'perguntar', 'conflito'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'ShortcutsEditor',
+    dono: `${TOOLS}/ShortcutsEditor.tsx`,
+  },
+  {
+    id: 'atalhos-fixos',
+    topico: 'atalhos',
+    rotulo: 'Atalhos fixos',
+    descricao: 'Os atalhos do app que não mudam, para consulta.',
+    palavrasDeBusca: ['atalho', 'teclado', 'lista', 'busca', 'copiar', 'colar'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'FixedShortcutsList',
+    dono: `${TOOLS}/ShortcutsEditor.tsx`,
+  },
 ] as const satisfies readonly SettingsEntry[]
 
 /** Os ids declarados acima; `SettingsSection` só aceita um deles. */

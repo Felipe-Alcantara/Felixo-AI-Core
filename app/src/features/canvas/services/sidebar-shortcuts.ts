@@ -100,7 +100,7 @@ const SYSTEM_SHORTCUTS: Record<'win32' | 'darwin' | 'linux', Record<string, stri
 }
 
 /** Atalhos fixos do próprio app (os configuráveis entram por `extraApp`). */
-const APP_SHORTCUTS: Record<string, string> = {
+export const APP_SHORTCUTS: Record<string, string> = {
   'Mod+K': 'Busca no canvas',
   'Mod+Shift+O': 'Abrir em janela',
   'Mod+W': 'Voltar ao canvas (janela destacada)',
@@ -133,7 +133,7 @@ export type ShortcutConflict = { kind: 'sistema' | 'app'; message: string }
 export function shortcutConflicts(
   shortcut: string,
   platform: string,
-  { action, shortcuts, extraApp = {} }: { action: SidebarShortcutAction; shortcuts: SidebarShortcuts; extraApp?: Record<string, string> },
+  { action, shortcuts, extraApp = {} }: { action: SidebarShortcutAction | null; shortcuts: SidebarShortcuts; extraApp?: Record<string, string> },
 ): ShortcutConflict[] {
   const conflicts: ShortcutConflict[] = []
   const os = platform === 'darwin' || platform === 'win32' ? platform : 'linux'
