@@ -23,6 +23,8 @@ export type McpServer = {
   ferramentasQueAgemFora: string[]
   versao: string
   emTodoAgente: boolean
+  /** Também gravado na configuração de cada CLI do login do sistema (segredos em texto lá). */
+  gravarNasClis: boolean
 }
 
 /** Estado de um MCP em cada CLI do login do sistema, devolvido pelo processo principal. */
@@ -86,6 +88,7 @@ export type McpForm = {
   cabecalhos: string
   segredos: McpSecretRow[]
   emTodoAgente: boolean
+  gravarNasClis: boolean
   /** Preservados ao editar um MCP que veio do catálogo. */
   original?: McpServer
 }
@@ -102,6 +105,7 @@ export function emptyMcpForm(): McpForm {
     cabecalhos: '',
     segredos: [],
     emTodoAgente: false,
+    gravarNasClis: false,
   }
 }
 
@@ -121,6 +125,7 @@ export function formFromServer(server: McpServer): McpForm {
     cabecalhos: linhas(server.cabecalhos, ': '),
     segredos: server.segredos.map((nome) => ({ nome, valor: '', guardado: server.segredosConfigurados.includes(nome) })),
     emTodoAgente: server.emTodoAgente,
+    gravarNasClis: server.gravarNasClis,
     original: server,
   }
 }
@@ -167,6 +172,7 @@ export function readMcpForm(form: McpForm): McpFormResult {
     transporte: form.transporte,
     segredos: nomes,
     emTodoAgente: form.emTodoAgente,
+    gravarNasClis: form.gravarNasClis,
   }
 
   if (form.transporte === 'stdio') {

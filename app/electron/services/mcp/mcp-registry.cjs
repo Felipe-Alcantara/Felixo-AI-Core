@@ -30,7 +30,10 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
   function readDefinitions() {
     try {
       const parsed = JSON.parse(fileSystem.readFileSync(storePath, 'utf8'))
-      return Array.isArray(parsed?.servidores) ? parsed.servidores : []
+      // Cadastro sem o campo é de antes da opção, quando todo MCP ia para as CLIs: continua indo.
+      return Array.isArray(parsed?.servidores)
+        ? parsed.servidores.map((server) => ({ ...server, gravarNasClis: server.gravarNasClis !== false }))
+        : []
     } catch {
       return []
     }
@@ -141,7 +144,13 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     if (Object.keys(mine).length > 0 || secrets[server.id]) {
       writeSecrets({ ...loadSecretsForWrite(), [server.id]: mine })
     }
-    const others = readDefinitions().filter((existing) => existing.id !== server.id)
+    const definitions = readDefinitions()
+    // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
+    server.gravarNasClis =
+      typeof input.gravarNasClis === 'boolean'
+        ? input.gravarNasClis
+        : (definitions.find((existing) => existing.id === server.id)?.gravarNasClis ?? false)
+    const others = definitions.filter((existing) => existing.id !== server.id)
     writeDefinitions([...others, server].sort((a, b) => a.id.localeCompare(b.id)))
     onChange()
     return toPublic(server, { [server.id]: mine })

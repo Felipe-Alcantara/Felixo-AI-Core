@@ -14,7 +14,7 @@ const SERVIDOR: McpServer = {
   execucao: 'por-agente',
   ferramentasQueAgemFora: ['start_stream'],
   versao: '0.2.0',
-  emTodoAgente: false,
+  emTodoAgente: false, gravarNasClis: false,
 }
 
 describe('cadastro de MCP', () => {

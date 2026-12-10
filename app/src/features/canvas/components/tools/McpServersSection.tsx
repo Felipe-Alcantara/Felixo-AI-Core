@@ -263,6 +263,21 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
         <span>Entregar a todo agente (Claude, Codex e Gemini), sem precisar escolher</span>
       </label>
 
+      <label className="flex items-start gap-2 text-xs text-zinc-300">
+        <input
+          type="checkbox"
+          checked={form.gravarNasClis}
+          onChange={(event) => set({ gravarNasClis: event.target.checked })}
+          className="mt-0.5"
+        />
+        <span>
+          Também gravar nas CLIs do sistema
+          <span className="block text-[11px] text-zinc-500">
+            Para o MCP existir num terminal comum, fora do app. As senhas ficam em texto nos arquivos das CLIs.
+          </span>
+        </span>
+      </label>
+
       <div className="flex items-center gap-2">
         <button type="submit" className={BOTAO}>
           Salvar MCP

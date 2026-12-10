@@ -15,7 +15,7 @@ const ZAP: McpServer = {
   execucao: 'remoto',
   ferramentasQueAgemFora: [],
   versao: '',
-  emTodoAgente: false,
+  emTodoAgente: false, gravarNasClis: false,
 }
 
 const ACHADO = {

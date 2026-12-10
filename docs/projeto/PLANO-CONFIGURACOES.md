@@ -254,9 +254,9 @@ Aceite de cada tópico: tudo que a tabela 3.4 manda para ele está lá, com selo
 
 ### Fase 4 — MCP nas CLIs do sistema (D1, 1 agente)
 
-- [ ] **4.1 Campo `gravarNasClis` por MCP** no registro (`mcp/mcp-registry.cjs`), com migração: MCP existente = ligado; MCP novo = desligado.
-- [ ] **4.2 `cli-sync` só grava os ligados** e remove do arquivo da CLI a entrada que o app escreveu quando a pessoa desliga (já sabe reconhecer a própria entrada pela impressão digital, `cli-sync.cjs:8-11`).
-- [ ] **4.3 Texto honesto** no `McpPicker.tsx:47-49`: com o login do sistema, o Codex e o Gemini leem o que está gravado nas CLIs.
+- [x] **4.1 Campo `gravarNasClis` por MCP** no registro (`mcp/mcp-registry.cjs`), com migração: MCP existente = ligado; MCP novo = desligado.
+- [x] **4.2 `cli-sync` só grava os ligados** e remove do arquivo da CLI a entrada que o app escreveu quando a pessoa desliga (já sabe reconhecer a própria entrada pela impressão digital, `cli-sync.cjs:8-11`).
+- [x] **4.3 Texto honesto** no `McpPicker.tsx:47-49`: com o login do sistema, o Codex e o Gemini leem o que está gravado nas CLIs.
 - Aceite: teste de migração; teste de que desligar remove só a entrada do app e preserva as da pessoa; atualizar o comentário de decisão em `cli-sync.cjs:3-6`.
 
 ### Fase R — Cofre em Rust (branch `feat/cofre-rust`, 1 agente por vez)

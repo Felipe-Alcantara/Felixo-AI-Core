@@ -15,8 +15,8 @@ const safeStorage = {
   decryptString: (value) => Buffer.from(Buffer.isBuffer(value) ? value.toString('utf8') : value, 'base64').toString('utf8'),
 }
 
-const OBS = { id: 'obs', transporte: 'stdio', comando: 'C:\\Programas\\x y\\obs-mcp.exe', args: ['--porta', '4455'], env: { OBS_HOST: 'localhost' }, segredos: ['OBS_PASSWORD'] }
-const ZAP = { id: 'zap', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', segredos: ['X-Token'] }
+const OBS = { id: 'obs', transporte: 'stdio', comando: 'C:\\Programas\\x y\\obs-mcp.exe', args: ['--porta', '4455'], env: { OBS_HOST: 'localhost' }, segredos: ['OBS_PASSWORD'], gravarNasClis: true }
+const ZAP = { id: 'zap', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', segredos: ['X-Token'], gravarNasClis: true }
 
 const CLAUDE = '{\n  "numStartups": 3,\n  "mcpServers": {\n    "meu": { "type": "http", "url": "http://127.0.0.1:1/mcp" }\n  }\n}\n'
 const CODEX = '# minha configuração\nmodel = "x"\n\n[mcp_servers.meu]\nurl = "http://127.0.0.1:1/mcp"\n\n[projects."C:\\\\p"]\ntrust_level = "trusted"\n'
@@ -113,8 +113,8 @@ test('mudança no cadastro regrava a entrada do app', () => {
 
 test('nunca sobrescreve: nome que a pessoa já tem, ou o mesmo destino com outro nome', () => {
   fixture(({ arquivos, registry, sync }) => {
-    registry.save({ id: 'meu', transporte: 'http', url: 'http://127.0.0.1:9/outro' })
-    registry.save({ id: 'copia', transporte: 'http', url: 'http://127.0.0.1:1/mcp' })
+    registry.save({ id: 'meu', transporte: 'http', url: 'http://127.0.0.1:9/outro', gravarNasClis: true })
+    registry.save({ id: 'copia', transporte: 'http', url: 'http://127.0.0.1:1/mcp', gravarNasClis: true })
     const status = sync.sync()
     assert.deepEqual([status.meu.claude, status.meu.codex], ['da-pessoa', 'da-pessoa'])
     assert.deepEqual([status.copia.claude, status.copia.codex], ['ja-existe', 'ja-existe'])
@@ -276,5 +276,46 @@ test('se a troca do arquivo falhar, não sobra cópia com as senhas ao lado dele
     assert.equal(status.zap.codex, 'gravado')
     assert.equal(ler(arquivos.claude), CLAUDE)
     assert.deepEqual(fs.readdirSync(path.dirname(arquivos.claude)).filter((nome) => nome.includes('felixo')), [])
+  })
+})
+
+test('MCP novo não vai para as CLIs sem a pessoa pedir; o que já existia continua indo', () => {
+  fixture(({ arquivos, registry, userData, sync }) => {
+    registry.save({ ...ZAP, gravarNasClis: undefined }, { 'X-Token': 'SEGREDO-ZAP' })
+    assert.equal(registry.list()[0].gravarNasClis, false)
+    sync.sync()
+    assert.equal(json(arquivos.claude).mcpServers.zap, undefined)
+    assert.equal(ler(arquivos.claude).includes('SEGREDO-ZAP'), false)
+
+    // Cadastro gravado antes desta opção existir: sem o campo no arquivo.
+    const cadastro = path.join(userData, 'mcp', 'servidores.json')
+    const arquivo = fs.existsSync(cadastro) ? cadastro : fs.readdirSync(path.join(userData, 'mcp')).map((nome) => path.join(userData, 'mcp', nome)).find((caminho) => caminho.endsWith('.json') && ler(caminho).includes('"servidores"'))
+    const antigo = json(arquivo)
+    delete antigo.servidores[0].gravarNasClis
+    fs.writeFileSync(arquivo, JSON.stringify(antigo))
+    assert.equal(registry.list()[0].gravarNasClis, true)
+  })
+})
+
+test('desligar tira das CLIs só a entrada que o app gravou', () => {
+  fixture(({ arquivos, registry, sync }) => {
+    registry.save(ZAP, { 'X-Token': 'SEGREDO-ZAP' })
+    sync.sync()
+    assert.ok(json(arquivos.claude).mcpServers.zap)
+
+    registry.save({ ...ZAP, gravarNasClis: false })
+    sync.sync()
+    assert.equal(json(arquivos.claude).mcpServers.zap, undefined)
+    assert.ok(json(arquivos.claude).mcpServers.meu, 'a entrada da pessoa fica')
+    assert.equal(codex(arquivos.codex).mcp_servers.zap, undefined)
+    assert.ok(codex(arquivos.codex).mcp_servers.meu)
+  })
+})
+
+test('salvar sem dizer nada sobre as CLIs mantém a escolha anterior', () => {
+  fixture(({ registry }) => {
+    registry.save(ZAP)
+    registry.save({ ...ZAP, gravarNasClis: undefined, url: 'http://127.0.0.1:9/mcp' })
+    assert.equal(registry.list()[0].gravarNasClis, true)
   })
 })

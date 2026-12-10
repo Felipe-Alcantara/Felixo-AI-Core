@@ -1,9 +1,11 @@
 'use strict'
 
 /**
- * "Gravar sempre" (decisão do Felipe, 30/11/2026): todo MCP do registro vai
- * também para a configuração de cada CLI no login do sistema, para existir num
- * terminal comum. Os segredos ficam em texto nesses arquivos.
+ * Cada MCP do registro com "Também gravar nas CLIs do sistema" vai para a
+ * configuração de cada CLI no login do sistema, para existir num terminal comum.
+ * Os segredos ficam em texto nesses arquivos, por isso a escolha é por MCP
+ * (decisão do Felipe, 09/12/2026, no lugar do "gravar sempre" de 30/11): o que
+ * já existia nasce ligado, o novo nasce desligado.
  *
  * O app só mexe no que ele mesmo escreveu: guarda a impressão digital de cada
  * entrada, nunca sobrescreve a de outra origem e, se a pessoa editar ou apagar a
@@ -150,7 +152,8 @@ function createCliSync({ registry, userData, home = os.homedir(), env = {}, plat
     if (registry.vaultUnreadable?.()) return ultimo
     let servidores
     try {
-      servidores = registry.resolve(registry.list().map((server) => server.id))
+      // Quem foi desligado sai da lista: o planejamento tira dos arquivos a entrada que o app tinha escrito.
+      servidores = registry.resolve(registry.list().map((server) => server.id)).filter((server) => server.gravarNasClis)
     } catch {
       return ultimo
     }
