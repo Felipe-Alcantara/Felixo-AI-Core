@@ -25,6 +25,7 @@ import {
   SHELL_AGENT_VALUE,
   type AgentConfigValue,
 } from '../services/agent-launch-preferences'
+import { loadAgentsFullAccess } from '../services/agents-full-access-preference'
 import { useAccountChain } from './useAccountChain'
 import {
   confirmChainLaunch,
@@ -128,7 +129,8 @@ export function useAgentConfig(
   const { snapshot: githubSnapshot, reload: reloadGithubSessions } = useGithubSessions()
   const [model, setModel] = useState(inicial.model)
   const [effort, setEffort] = useState(inicial.effort)
-  const [yolo, setYolo] = useState(inicial.yolo)
+  // Bloco novo nasce com a preferência "Agentes nascem com acesso total" (D4).
+  const [yolo, setYolo] = useState(() => loadAgentsFullAccess())
   const [fast, setFast] = useState(inicial.fast)
   // Só vale para o Claude e nunca é lembrado: expõe o agente na conta claude.ai, então liga-se bloco a bloco.
   const [remoteControl, setRemoteControl] = useState(false)

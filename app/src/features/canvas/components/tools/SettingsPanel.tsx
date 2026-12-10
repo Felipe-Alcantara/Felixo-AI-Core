@@ -21,6 +21,7 @@ import { GraphicsRecoverySection } from '../../../shared/graphics/GraphicsRecove
 import { PerformanceModeSection } from '../../../shared/performance/PerformanceModeSection'
 import { DictationSettingsSection } from './DictationSettingsSection'
 import { QuickQuestionSettingsSection } from './QuickQuestionSettingsSection'
+import { AgentsFullAccessSection } from './AgentsFullAccessSection'
 import { ClaudeTerminalScrollSection } from './ClaudeTerminalScrollSection'
 import { ClaudeConfigDefaultsSection } from './ClaudeConfigDefaultsSection'
 import { WebviewSitePermissionsSection } from './WebviewSitePermissionsSection'
@@ -102,6 +103,7 @@ export function SettingsPanel({
 
       <div className="my-3 border-t border-white/10" />
 
+      <AgentsFullAccessSection />
       <ClaudeTerminalScrollSection />
       <ClaudeConfigDefaultsSection />
 

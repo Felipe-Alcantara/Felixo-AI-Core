@@ -11,6 +11,7 @@ import type { AccountSwitchDialogBinding } from '../hooks/useAccountContinuation
 import type { ClaudeAutoContinueCancelResult } from '../terminal/terminal-session-api'
 import { useClockTick } from '../hooks/useAccountChain'
 import { SCREEN_ONLY_NOTICE } from '../services/terminal-handoff'
+import { loadAgentsFullAccess } from '../services/agents-full-access-preference'
 
 const AVISO =
   'rounded-sm border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] leading-relaxed text-(--color-warning)'
@@ -30,8 +31,8 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
   const nowMs = useClockTick(5_000)
   const [selectedId, setSelectedId] = useState<string | null>(() => initialDialogSelection(proposal))
   const [autoSubmit, setAutoSubmit] = useState(true)
-  // Outro provedor: começa marcado (decisão de 12/11/2026); a pessoa pode desmarcar.
-  const [yolo, setYolo] = useState(true)
+  // Outro provedor: começa pela preferência "Agentes nascem com acesso total" (D4); a pessoa pode mudar aqui.
+  const [yolo, setYolo] = useState(() => loadAgentsFullAccess())
   const [acknowledged, setAcknowledged] = useState(false)
   // "Cancelar a continuação automática": o resultado vem da tela do terminal antigo.
   const [autoContinue, setAutoContinue] = useState<{ busy: boolean; result: ClaudeAutoContinueCancelResult | null }>({

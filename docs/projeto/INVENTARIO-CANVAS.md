@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 136 (10 blocos, 18 ferramentas, 108 outras superfícies)
-- **Controles:** 554, dos quais 101 com teste específico
+- **Elementos:** 137 (10 blocos, 18 ferramentas, 109 outras superfícies)
+- **Controles:** 555, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -1987,7 +1987,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `tool-settings` · **Dono:** `src/features/canvas/components/tools/SettingsPanel.tsx`
 - **Persistência:** localStorage felixo-ai-core.theme; processo principal: settings do SQLite canvas.file-link-prompt e canvas.file-bootstrap-prompt; processo principal: settings do SQLite canvas.quality-standard-prompt e canvas.quality-standard-enabled; seções embutidas (Modo Performance, placa de vídeo, inicialização automática, System Design, ditado, rolagem do Claude) persistem por conta própria
 - **IPC:** `canvas:get-file-link-prompt`, `canvas:set-file-link-prompt`, `canvas:get-file-bootstrap-prompt`, `canvas:set-file-bootstrap-prompt`, `canvas:get-quality-standard`, `canvas:set-quality-standard`, `system-design:get-config`
-- **Depende de:** `useAppTheme`, `useReducedMotionPreference`, `subscribeSystemDesignConfig`, `buildDefaultQualityStandardPrompt`, `window.felixo.canvas`, `window.felixo.systemDesign`, `FelixoSelect`, `FelixoToggle`, `PerformanceModeSection`, `GraphicsRecoverySection`, `AutoStartSection`, `SystemDesignSettingsSection`, `DictationSettingsSection`, `QuickQuestionSettingsSection`, `ClaudeTerminalScrollSection`, `ClaudeConfigDefaultsSection`
+- **Depende de:** `useAppTheme`, `useReducedMotionPreference`, `subscribeSystemDesignConfig`, `buildDefaultQualityStandardPrompt`, `window.felixo.canvas`, `window.felixo.systemDesign`, `FelixoSelect`, `FelixoToggle`, `PerformanceModeSection`, `GraphicsRecoverySection`, `AutoStartSection`, `SystemDesignSettingsSection`, `DictationSettingsSection`, `QuickQuestionSettingsSection`, `AgentsFullAccessSection`, `ClaudeTerminalScrollSection`, `ClaudeConfigDefaultsSection`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho padrão; é o painel mais comprido desta parte e rola por dentro
 - **Testes:** `electron/services/canvas-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarTemaEPadraoDeQualidade`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoes`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/quality-standard-prompt.test.ts`, `src/features/canvas/services/quality-standard-source.test.ts`, `src/features/shared/accessibility/reduced-motion-preference.test.ts`, `scripts/hardware-check.cjs` → `openGpuOption`
 
@@ -2672,6 +2672,23 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | Modelo e idioma digitados, salvos e gravados no main são exercitados (checarRolagemEDitado); motor (local/nuvem) e guardar/remover chave são exercitados (checarMotorEChaveDoDitado; sem cofre do sistema o check aceita o aviso); atalho, microfone e gravação seguem sem teste de interface (o botão do microfone abre o pedido de permissão do sistema no macOS). O caminho com servidor local foi conferido de ponta a ponta no Linux em 05/10/2026 (faster-whisper e microfone virtual, scripts/validar-ditado-linux.cjs), mas só por roteiro manual | baixo | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
 
+### Agentes nascem com acesso total (Configurações)
+
+- **ID:** `settings-agentes-acesso-total` · **Dono:** `src/features/canvas/components/tools/AgentsFullAccessSection.tsx`
+- **Persistência:** localStorage felixo:agents-full-access-default (on/off; sem valor, migra de felixo:last-agent-launch-preferences e grava)
+- **IPC:** nenhum
+- **Depende de:** `loadAgentsFullAccess`, `saveAgentsFullAccess`, `FelixoToggle`
+- **Sobreposição:** Seção dentro do painel Configurações (z-20/30), sem camada própria; provisória, muda de lugar na Fase 2 do plano das Configurações
+- **Testes:** `src/features/canvas/services/agents-full-access-preference.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Interruptor com a explicação; o valor inicial vem da última escolha de yolo que o app lembrava (migração na primeira leitura) |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `label="Agentes nascem com acesso total"` (toggle) | clique | saveAgentsFullAccess grava on/off; é o valor inicial da caixa de acesso total (yolo) nos blocos de agente novos (useAgentConfig) e da caixa "Yolo no bloco novo" da troca de conta (AccountSwitchDialog); em cada abertura a pessoa ainda pode mudar; blocos já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
+
 ### Rolagem no terminal do Claude Code (Configurações)
 
 - **ID:** `settings-rolagem-claude` · **Dono:** `src/features/canvas/components/tools/ClaudeTerminalScrollSection.tsx`
@@ -2990,7 +3007,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Fixar este bloco na conta atual` (button) | clique | onPin: account-chain:set-session-mode (pinned); persist grava accountMode "pinned" no nó; a mensagem vai para a faixa do bloco; fecha e foca o bloco. (desabilitado: busy; só com conta própria na origem (canPin)) | Recusa ou main fora: mensagem na faixa do bloco (setBannerError). | — |
 | `Não era limite` (button) | clique | onNotALimit: account-chain:decline (not-a-limit), limpa a detecção e fecha. (desabilitado: busy; só com failureClass "limit") | A mensagem de erro do decline é descartada. | — |
 | `onClick={binding.onLater} disabled={binding.busy} className={BOTAO_SECUNDARIO}` (button) | clique ou Esc (fora do busy) | Botão de texto "Agora não": mesmo onLater do X, sem nenhum pty:spawn. (desabilitado: busy) | A mensagem de erro do decline é descartada. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
-| `model.confirmLabel` (button) | clique | performContinuation: account-chain:confirm devolve o ticket, cria o bloco novo na conta de destino com o histórico redigido e chainTicket (pty:spawn), marca o antigo com chainSuccessorNodeId e fecha; clique duplo dá um único spawn. Em outro provedor de agente nativo, leva a caixa "Yolo no bloco novo" (começa marcada, decisão de 12/11/2026) para o buildContinuationLaunch; no mesmo provedor os argumentos se repetem e o diálogo só diz o modo do bloco antigo; no Openia, diz que ele pergunta no próprio menu. (desabilitado: busy, proposta encerrada em outro lugar, sem destino, histórico não redigido ou ciência pendente) | Erro do main em role="alert"; SOURCE_ACTIVE passa a exigir a caixa de ciência; proposta alterada vira override. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
+| `model.confirmLabel` (button) | clique | performContinuation: account-chain:confirm devolve o ticket, cria o bloco novo na conta de destino com o histórico redigido e chainTicket (pty:spawn), marca o antigo com chainSuccessorNodeId e fecha; clique duplo dá um único spawn. Em outro provedor de agente nativo, leva a caixa "Yolo no bloco novo" (começa pela preferência "Agentes nascem com acesso total", decisão D4) para o buildContinuationLaunch; no mesmo provedor os argumentos se repetem e o diálogo só diz o modo do bloco antigo; no Openia, diz que ele pergunta no próprio menu. (desabilitado: busy, proposta encerrada em outro lugar, sem destino, histórico não redigido ou ciência pendente) | Erro do main em role="alert"; SOURCE_ACTIVE passa a exigir a caixa de ciência; proposta alterada vira override. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |

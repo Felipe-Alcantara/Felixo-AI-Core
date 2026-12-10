@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountSwitchDialog } from './AccountSwitchDialog'
 import type { AccountSwitchDialogBinding } from '../hooks/useAccountContinuation'
 import { makeCandidate, makeProposal } from '../services/__fixtures__/account-chain-fixtures'
+import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 
 /** Ligação do diálogo com funções espiãs: cada botão tem de chamar a sua, e só a sua. */
 function ligar(overrides: Partial<AccountSwitchDialogBinding> = {}) {
@@ -42,6 +43,9 @@ const botao = (nome: string | RegExp) => screen.getByRole('button', { name: nome
 const confirmar = () => document.querySelector('.felixo-primary-action') as HTMLButtonElement
 
 describe('AccountSwitchDialog (clique)', () => {
+  beforeEach(() => {
+    instalarLocalStorageEmMemoria()
+  })
   afterEach(() => cleanup())
 
   it('abre com a conta recomendada marcada e o foco nela, nunca no botão de confirmar', () => {
@@ -131,7 +135,21 @@ describe('AccountSwitchDialog (clique)', () => {
     expect(b.onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('destino de outro provedor: "Yolo no bloco novo" vem marcado, e desmarcar vai na confirmação', () => {
+  it('com "Agentes nascem com acesso total" desligado, "Yolo no bloco novo" vem desmarcado e a confirmação leva yolo: false', () => {
+    window.localStorage.setItem('felixo:agents-full-access-default', 'off')
+    const b = ligar({
+      proposal: makeProposal({ candidates: [makeCandidate({ accountId: 'conta-b', label: 'Max', providerId: 'claude' })] }),
+    })
+    abrir(b)
+    expect((screen.getByRole('checkbox', { name: /Yolo no bloco novo/ }) as HTMLInputElement).checked).toBe(false)
+
+    fireEvent.click(confirmar())
+
+    expect(b.onConfirm).toHaveBeenCalledWith(expect.objectContaining({ destinationAccountId: 'conta-b', yolo: false }))
+  })
+
+  it('destino de outro provedor: com a preferência ligada, "Yolo no bloco novo" vem marcado, e desmarcar vai na confirmação', () => {
+    window.localStorage.setItem('felixo:agents-full-access-default', 'on')
     const b = ligar({
       proposal: makeProposal({ candidates: [makeCandidate({ accountId: 'conta-b', label: 'Max', providerId: 'claude' })] }),
     })

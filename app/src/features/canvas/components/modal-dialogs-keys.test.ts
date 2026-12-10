@@ -57,7 +57,7 @@ describe('modais sobre o canvas', () => {
     expect(closeButton(busy)).toMatch(/\sdisabled=""/)
   })
 
-  it('outro provedor: a caixa "Yolo no bloco novo" vem marcada; mesmo provedor só diz o modo do bloco antigo', () => {
+  it('outro provedor: a caixa "Yolo no bloco novo" vem desmarcada sem a preferência "acesso total"; mesmo provedor só diz o modo do bloco antigo', () => {
     const outro = renderToStaticMarkup(
       createElement(AccountSwitchDialog, {
         binding: binding({
@@ -66,7 +66,8 @@ describe('modais sobre o canvas', () => {
       }),
     )
     const caixa = outro.split('</label>').find((parte) => parte.includes('Yolo no bloco novo')) ?? ''
-    expect(caixa).toMatch(/<input type="checkbox"[^>]*checked=""/)
+    expect(caixa).toContain('type="checkbox"')
+    expect(caixa).not.toMatch(/<input type="checkbox"[^>]*checked=""/)
 
     const mesmo = renderToStaticMarkup(createElement(AccountSwitchDialog, { binding: binding({ sourceYolo: true }) }))
     expect(mesmo).not.toContain('Yolo no bloco novo')

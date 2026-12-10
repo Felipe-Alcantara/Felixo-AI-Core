@@ -812,6 +812,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       'SystemDesignSettingsSection',
       'DictationSettingsSection',
       'QuickQuestionSettingsSection',
+      'AgentsFullAccessSection',
       'ClaudeTerminalScrollSection',
       'ClaudeConfigDefaultsSection',
     ],
@@ -1529,6 +1530,29 @@ export const agentToolSurfaces: InventoryElement[] = [
       },
     ],
     overlap: 'Seção dentro do painel Configurações (z-20/30); a captura do atalho escuta keydown da janela inteira em fase de captura e para no blur, para não roubar teclas de menus do mesmo painel',
+  },
+  {
+    id: 'settings-agentes-acesso-total',
+    name: 'Agentes nascem com acesso total (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/AgentsFullAccessSection.tsx`,
+    states: {
+      normal: 'Interruptor com a explicação; o valor inicial vem da última escolha de yolo que o app lembrava (migração na primeira leitura)',
+    },
+    controls: [
+      {
+        locator: 'label="Agentes nascem com acesso total"',
+        kind: 'toggle',
+        effect: 'saveAgentsFullAccess grava on/off; é o valor inicial da caixa de acesso total (yolo) nos blocos de agente novos (useAgentConfig) e da caixa "Yolo no bloco novo" da troca de conta (AccountSwitchDialog); em cada abertura a pessoa ainda pode mudar; blocos já abertos não mudam',
+        failure: 'Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito)',
+      },
+    ],
+    persistence: ['localStorage felixo:agents-full-access-default (on/off; sem valor, migra de felixo:last-agent-launch-preferences e grava)'],
+    ipc: [],
+    dependsOn: ['loadAgentsFullAccess', 'saveAgentsFullAccess', 'FelixoToggle'],
+    tests: [{ file: 'src/features/canvas/services/agents-full-access-preference.test.ts' }],
+    gaps: [],
+    overlap: 'Seção dentro do painel Configurações (z-20/30), sem camada própria; provisória, muda de lugar na Fase 2 do plano das Configurações',
   },
   {
     id: 'settings-rolagem-claude',
