@@ -65,13 +65,12 @@ describe('NoticeToast', () => {
 })
 
 describe('answerPerformanceSuggestion', () => {
-  const acoes = () => ({ saveAnswered: vi.fn(), markAnswered: vi.fn(), setPerformanceMode: vi.fn() })
+  const acoes = () => ({ saveAnswered: vi.fn(), setPerformanceMode: vi.fn() })
 
-  it('"Ligar Modo Performance" grava a resposta, esconde a sugestão e liga o modo', () => {
+  it('"Ligar Modo Performance" grava a resposta e liga o modo', () => {
     const a = acoes()
     answerPerformanceSuggestion(true, a)
     expect(a.saveAnswered).toHaveBeenCalledTimes(1)
-    expect(a.markAnswered).toHaveBeenCalledTimes(1)
     expect(a.setPerformanceMode).toHaveBeenCalledWith(true)
   })
 
@@ -79,7 +78,6 @@ describe('answerPerformanceSuggestion', () => {
     const a = acoes()
     answerPerformanceSuggestion(false, a)
     expect(a.saveAnswered).toHaveBeenCalledTimes(1)
-    expect(a.markAnswered).toHaveBeenCalledTimes(1)
     expect(a.setPerformanceMode).not.toHaveBeenCalled()
   })
 })

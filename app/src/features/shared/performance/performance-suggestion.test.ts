@@ -1,11 +1,12 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { NoticeToast } from '../hardware/HardwareNotices'
 import {
   describeLowCpuSuggestion,
   loadSuggestionAnswered,
   saveSuggestionAnswered,
+  subscribeSuggestionAnswered,
   shouldSuggestPerformanceMode,
   type HardwareProfile,
 } from './performance-suggestion'
@@ -65,9 +66,28 @@ describe('sugestão do Modo Performance em máquina com poucas CPUs', () => {
     expect(() => saveSuggestionAnswered(broken)).not.toThrow()
   })
 
+  it('a marca é uma só: responder um aviso silencia o outro, também a marca antiga do aviso por carga', () => {
+    const storage = memoryStorage()
+    const avisoDeHardware = vi.fn()
+    const avisoDoCanvas = vi.fn()
+    const parar = [subscribeSuggestionAnswered(avisoDeHardware), subscribeSuggestionAnswered(avisoDoCanvas)]
+    saveSuggestionAnswered(storage) // quem responde é o aviso do canvas...
+    expect(loadSuggestionAnswered(storage)).toBe(true) // ...e o de hardware lê a mesma marca
+    expect(avisoDeHardware).toHaveBeenCalledTimes(1)
+    expect(avisoDoCanvas).toHaveBeenCalledTimes(1)
+    parar.forEach((p) => p())
+    saveSuggestionAnswered(storage)
+    expect(avisoDeHardware).toHaveBeenCalledTimes(1)
+
+    const antigo = memoryStorage()
+    antigo.setItem('felixo-ai-core.performance-load-suggestion', 'answered')
+    expect(loadSuggestionAnswered(antigo)).toBe(true)
+  })
+
   it('o texto traz o número desta máquina e o ganho medido', () => {
     expect(describeLowCpuSuggestion(LOW_CPU)).toMatch(/4 processadores lógicos.*16% a 23%/)
     expect(describeLowCpuSuggestion({ ...LOW_CPU, logicalCpuCount: 1 })).toContain('1 processador lógico')
+    expect(describeLowCpuSuggestion(LOW_CPU)).toContain('só para os abertos depois')
   })
 
   it('o aviso tem papel de status, as duas respostas e o fechar com rótulo', () => {

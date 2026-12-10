@@ -214,8 +214,10 @@ Após carregar o canvas, 10 sessões de terminal ativas (incluindo inicializaç�
 espera) ou 300 blocos acionam uma sugestão do Modo Performance. Sessões que
 terminaram ou falharam não contam. A pessoa escolhe ligar ou dispensar; o modo
 não é ativado sozinho e pode ser desligado em Configurações. A resposta fica em
-`localStorage` sob `felixo-ai-core.performance-load-suggestion`, separada da
-sugestão por hardware; sem armazenamento, vale durante a sessão da interface.
+`localStorage` sob `felixo-ai-core.performance-suggestion`, a mesma marca da
+sugestão por hardware: responder uma silencia a outra (a chave antiga
+`felixo-ai-core.performance-load-suggestion` continua valendo na leitura); sem
+armazenamento, vale durante a sessão da interface.
 O aviso usa o classificador de `performance-budget.ts` e não mede CPU ou FPS.
 
 #### Limites internos e o número de CPUs (26/09/2026)

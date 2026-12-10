@@ -6,9 +6,9 @@ import { usePerformanceMode } from '../performance/performance-mode-context'
 import {
   describeLowCpuSuggestion,
   answerPerformanceSuggestion,
-  loadSuggestionAnswered,
   saveSuggestionAnswered,
   shouldSuggestPerformanceMode,
+  useSuggestionAnswered,
   type HardwareProfile,
 } from '../performance/performance-suggestion'
 
@@ -108,7 +108,7 @@ export function HardwareNotices() {
   const gpu = useGpuStatus()
   const { performanceMode, setPerformanceMode, recoveryNotice, dismissRecoveryNotice } = usePerformanceMode()
   const [profile, setProfile] = useState<HardwareProfile | null>(null)
-  const [answered, setAnswered] = useState(() => loadSuggestionAnswered())
+  const answered = useSuggestionAnswered()
   // A IPC que dispensa o aviso da placa de vídeo rejeitou: o aviso continua e diz por quê (volta na próxima abertura).
   const [gpuAckFailed, setGpuAckFailed] = useState(false)
 
@@ -158,7 +158,7 @@ export function HardwareNotices() {
 
   if (profile && shouldSuggestPerformanceMode({ profile, performanceMode, answered })) {
     const answer = (enable: boolean) =>
-      answerPerformanceSuggestion(enable, { saveAnswered: saveSuggestionAnswered, markAnswered: () => setAnswered(true), setPerformanceMode })
+      answerPerformanceSuggestion(enable, { saveAnswered: saveSuggestionAnswered, setPerformanceMode })
     return (
       <NoticeToast
         icon={<Gauge size={18} className="text-(--f-core-white-soft)" />}

@@ -665,7 +665,7 @@ export const overlaySurfaces: InventoryElement[] = [
       disabled: 'Modo ligado, canvas não hidratado ou resposta já salva: sem aviso.',
     },
     controls: [],
-    persistence: ['localStorage felixo-ai-core.performance-load-suggestion'],
+    persistence: ['localStorage felixo-ai-core.performance-suggestion (marca compartilhada com o aviso de hardware); a chave antiga felixo-ai-core.performance-load-suggestion continua valendo na leitura'],
     ipc: [],
     dependsOn: ['classifyPerformanceScenario', 'useSessionSnapshots', 'usePerformanceMode', 'NoticeToast'],
     tests: [{ file: 'src/features/canvas/components/CanvasPerformanceSuggestion.test.ts' }],

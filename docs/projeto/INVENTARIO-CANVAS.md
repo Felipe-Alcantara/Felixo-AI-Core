@@ -3420,7 +3420,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Sugestão do Modo Performance por carga
 
 - **ID:** `performance-carga-aviso` · **Dono:** `src/features/canvas/components/CanvasPerformanceSuggestion.tsx`
-- **Persistência:** localStorage felixo-ai-core.performance-load-suggestion
+- **Persistência:** localStorage felixo-ai-core.performance-suggestion (marca compartilhada com o aviso de hardware); a chave antiga felixo-ai-core.performance-load-suggestion continua valendo na leitura
 - **IPC:** nenhum
 - **Depende de:** `classifyPerformanceScenario`, `useSessionSnapshots`, `usePerformanceMode`, `NoticeToast`
 - **Sobreposição:** NoticeToast fixo no canto inferior esquerdo, com data-felixo-tour-avoid.

@@ -1,10 +1,13 @@
+import { useSyncExternalStore } from 'react'
+
 /**
- * Sugestão de ligar o Modo Performance em máquina com poucas CPUs lógicas.
+ * Sugestão de ligar o Modo Performance (poucas CPUs lógicas ou canvas carregado).
  *
  * Só sugere: quem liga é a pessoa, pelo botão da sugestão ou pelas
  * Configurações. A resposta (ligar ou "agora não") fica lembrada, e a
  * sugestão não volta — nem se a pessoa desligar o modo depois, porque aí a
- * escolha foi consciente.
+ * escolha foi consciente. Os dois avisos (hardware e carga do canvas) dividem
+ * a mesma marca: responder um silencia o outro, na hora e nas próximas aberturas.
  */
 
 /** Como o processo principal descreve a máquina (`hardware:get-profile`). */
@@ -17,13 +20,15 @@ export type HardwareProfile = {
 }
 
 const SUGGESTION_STORAGE_KEY = 'felixo-ai-core.performance-suggestion'
+/** Marca antiga do aviso por carga do canvas: ainda vale, só não é mais gravada. */
+const LEGACY_LOAD_SUGGESTION_STORAGE_KEY = 'felixo-ai-core.performance-load-suggestion'
 const ANSWERED = 'answered'
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
 function defaultStorage(): StorageLike | null {
   try {
-    return window.localStorage
+    return globalThis.localStorage ?? null
   } catch {
     return null
   }
@@ -31,11 +36,15 @@ function defaultStorage(): StorageLike | null {
 
 export function loadSuggestionAnswered(storage: StorageLike | null = defaultStorage()): boolean {
   try {
-    return storage?.getItem(SUGGESTION_STORAGE_KEY) === ANSWERED
+    return [SUGGESTION_STORAGE_KEY, LEGACY_LOAD_SUGGESTION_STORAGE_KEY].some((key) => storage?.getItem(key) === ANSWERED)
   } catch {
     return false
   }
 }
+
+// Sem localStorage a resposta vale só nesta sessão, e é este bit que a mantém.
+let answeredThisSession = false
+const listeners = new Set<() => void>()
 
 export function saveSuggestionAnswered(storage: StorageLike | null = defaultStorage()) {
   try {
@@ -43,6 +52,22 @@ export function saveSuggestionAnswered(storage: StorageLike | null = defaultStor
   } catch {
     // Sem localStorage a resposta vale só nesta sessão; não é motivo de erro.
   }
+  answeredThisSession = true
+  listeners.forEach((listener) => listener())
+}
+
+export function subscribeSuggestionAnswered(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+const readSuggestionAnswered = () => answeredThisSession || loadSuggestionAnswered()
+
+/** Já respondida por qualquer um dos avisos; muda na hora quando o outro aviso responde. */
+export function useSuggestionAnswered(): boolean {
+  return useSyncExternalStore(subscribeSuggestionAnswered, readSuggestionAnswered, readSuggestionAnswered)
 }
 
 export function shouldSuggestPerformanceMode({
@@ -65,7 +90,8 @@ export function describeLowCpuSuggestion(profile: HardwareProfile): string {
       : `${profile.logicalCpuCount} ${profile.logicalCpuCount === 1 ? 'processador lógico' : 'processadores lógicos'}`
   return (
     `Este computador tem ${cpus}. Numa máquina assim, o Modo Performance deixou a ` +
-    'interface de 16% a 23% mais fluida nas medições do projeto. Dá para mudar depois em Configurações.'
+    'interface de 16% a 23% mais fluida nas medições do projeto. O histórico menor dos terminais vale só ' +
+    'para os abertos depois. Dá para mudar depois em Configurações.'
   )
 }
 
@@ -75,9 +101,8 @@ export function describeLowCpuSuggestion(profile: HardwareProfile): string {
  */
 export function answerPerformanceSuggestion(
   enable: boolean,
-  actions: { saveAnswered: () => void; markAnswered: () => void; setPerformanceMode: (on: boolean) => void },
+  actions: { saveAnswered: () => void; setPerformanceMode: (on: boolean) => void },
 ) {
   actions.saveAnswered()
-  actions.markAnswered()
   if (enable) actions.setPerformanceMode(true)
 }

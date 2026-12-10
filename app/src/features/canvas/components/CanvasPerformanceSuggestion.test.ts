@@ -48,14 +48,21 @@ describe('sugestão de performance por carga', () => {
     vi.unstubAllGlobals()
   })
 
+  it('a marca antiga deste aviso e a do aviso de hardware silenciam a sugestão', () => {
+    for (const chave of ['felixo-ai-core.performance-load-suggestion', 'felixo-ai-core.performance-suggestion']) {
+      vi.stubGlobal('localStorage', { getItem: (k: string) => (k === chave ? 'answered' : null) })
+      expect(render(300)).toBe('')
+    }
+    vi.unstubAllGlobals()
+  })
+
   it('salva a escolha e só liga o modo pela ação principal', () => {
     const setItem = vi.fn()
     vi.stubGlobal('localStorage', { getItem: () => null, setItem })
     render(300)
     estado.secondary()
-    expect(setItem).toHaveBeenCalledWith('felixo-ai-core.performance-load-suggestion', 'answered')
+    expect(setItem).toHaveBeenCalledWith('felixo-ai-core.performance-suggestion', 'answered')
     expect(estado.setMode).not.toHaveBeenCalled()
-    render(300)
     estado.primary()
     expect(estado.setMode).toHaveBeenCalledWith(true)
     vi.unstubAllGlobals()

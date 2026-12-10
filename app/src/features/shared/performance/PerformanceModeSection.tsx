@@ -23,13 +23,15 @@ export function PerformanceModeSection() {
             Modo Performance
           </div>
           <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-            Desliga o céu animado, a grade pontilhada do canvas, o minimapa e as
-            transições de painéis, menus, docas e controles. Os terminais abertos
-            com ele ligado guardam até 5.000 linhas de histórico visual (em vez de
-            20.000) — o terminal avisa antes de chegar no limite. A atualização
-            automática do painel de limites passa para 5 minutos; o botão
-            Atualizar continua disponível. Nenhum processo, conversa ou bloco
-            é fechado — pensado pra rodar liso em máquinas mais fracas.
+            Na hora: desliga o céu animado, a grade pontilhada do canvas, o Mini
+            Map e as transições de painéis, menus, docas e controles; o selo de
+            consumo dos blocos muda no máximo a cada 10 s e a atualização
+            automática do painel de limites passa para 5 minutos (o botão
+            Atualizar continua disponível). Só em terminais abertos depois de
+            ligar: o histórico visual guarda até 5.000 linhas, em vez de 20.000
+            (o terminal avisa antes de chegar no limite); os que já estavam
+            abertos mantêm o limite que tinham. Nenhum processo, conversa ou
+            bloco é fechado.
           </p>
         </div>
         <FelixoToggle
@@ -40,7 +42,7 @@ export function PerformanceModeSection() {
       </div>
       {performanceMode && (
         <p className="mt-2 text-[11px] leading-relaxed text-emerald-300/80">
-          Ativado — já aplicado, sem precisar reabrir o app.
+          Ativado — já aplicado, sem reabrir o app. O histórico menor vale só para terminais novos.
         </p>
       )}
     </section>
