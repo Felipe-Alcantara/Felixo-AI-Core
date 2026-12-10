@@ -1038,7 +1038,7 @@ app.whenReady().then(async () => {
   // Um só registro de MCP: o cadastro (IPC), o chat e os terminais leem o mesmo.
   // Cada mudança no cadastro vai também para as CLIs do login do sistema.
   let mcpCliSync = null
-  const mcpRegistry = createMcpRegistry({ userData: appPaths.userData, safeStorage, onChange: () => mcpCliSync?.sync() })
+  const mcpRegistry = createMcpRegistry({ userData: appPaths.userData, safeStorage, onChange: () => mcpCliSync?.sync(), mirror: copiaNoCofre('mcp') })
   const destinoNasClis = cliSyncTarget({ env: process.env, isPackaged: app.isPackaged, devtoolsPort, isReleaseSmoke })
   if (destinoNasClis) {
     mcpCliSync = createCliSync({ registry: mcpRegistry, userData: appPaths.userData, ...destinoNasClis })

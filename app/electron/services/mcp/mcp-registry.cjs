@@ -18,7 +18,7 @@ const EXECUCOES = ['por-agente', 'compartilhado', 'remoto']
  * Notion. O renderer so recebe os NOMES dos segredos ja guardados; o valor so
  * sai por `resolve`, no processo principal, na hora de abrir um terminal.
  */
-function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = () => {} } = {}) {
+function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = () => {}, mirror = null } = {}) {
   if (typeof userData !== 'string' || !userData.trim()) {
     throw new Error('createMcpRegistry requer userData.')
   }
@@ -108,7 +108,16 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     if (!safeStorage?.isEncryptionAvailable?.()) {
       throw new Error('O sistema não oferece armazenamento cifrado para os segredos do MCP.')
     }
+    const anteriores = mirror ? comoMapa(readSecrets()) : {}
     writeFileAtomically(fileSystem, secretsPath, safeStorage.encryptString(JSON.stringify(secrets)), { mode: 0o600 })
+    mirror?.(anteriores, comoMapa(secrets))
+  }
+
+  /** `{ servidor: { nome: valor } }` achatado em `servidor/nome`, como o cofre do sistema guarda (vault-mirror.cjs). */
+  function comoMapa(secrets) {
+    return Object.fromEntries(
+      Object.entries(secrets).flatMap(([id, valores]) => Object.entries(valores ?? {}).map(([nome, valor]) => [`${id}/${nome}`, valor])),
+    )
   }
 
   function toPublic(server, secrets) {
@@ -186,6 +195,10 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
         return { ...server, secretValues }
       })
   }
+
+  // Cópia no cofre do sistema: na abertura leva os segredos que já existem.
+  const guardados = mirror ? comoMapa(readSecrets()) : {}
+  if (Object.keys(guardados).length > 0) mirror({}, guardados)
 
   return { list, save, remove, resolve, vaultUnreadable }
 }

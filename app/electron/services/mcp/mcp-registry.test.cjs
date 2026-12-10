@@ -122,3 +122,24 @@ test('cofre ilegível não é vazio: save recusa e os segredos dos outros servid
     assert.deepEqual(registry.resolve(['obs', 'outro']).map((server) => server.secretValues.OBS_PASSWORD), ['s3gredo', 'novo'])
   })
 })
+
+test('os segredos de MCP são copiados como servidor/nome, e saem quando o servidor é removido', () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-copia-'))
+  const copias = []
+  const mirror = (antes, depois) => copias.push([Object.keys(antes), depois])
+  try {
+    const abrir = () => createMcpRegistry({ userData, safeStorage: fakeSafeStorage(), mirror })
+    const registry = abrir()
+    registry.save({ id: 'zap', transporte: 'http', url: 'http://127.0.0.1:1/mcp', segredos: ['X-Token'] }, { 'X-Token': 'segredo' })
+    abrir()
+    registry.remove('zap')
+
+    assert.deepEqual(copias, [
+      [[], { 'zap/X-Token': 'segredo' }],
+      [[], { 'zap/X-Token': 'segredo' }],
+      [['zap/X-Token'], {}],
+    ])
+  } finally {
+    fs.rmSync(userData, { recursive: true, force: true })
+  }
+})
