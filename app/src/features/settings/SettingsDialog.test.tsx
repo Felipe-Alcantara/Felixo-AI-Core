@@ -74,6 +74,12 @@ describe('SettingsDialog', () => {
     expect(within(topicos).getByRole('button', { name: 'Todas' }).getAttribute('aria-current')).toBe('page')
   })
 
+  it('abre com a mesma animação dos outros modais (a classe que o Modo Performance e o reduced motion cortam)', async () => {
+    render(<App />)
+    const { dialog } = await abrir()
+    expect(dialog.classList.contains('felixo-anim-sequential-panel')).toBe(true)
+  })
+
   it('Esc fecha e devolve o foco a quem abriu', async () => {
     render(<App />)
     const { opener } = await abrir()

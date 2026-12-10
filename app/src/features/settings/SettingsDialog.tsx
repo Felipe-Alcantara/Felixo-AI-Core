@@ -160,7 +160,8 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="flex h-[min(86vh,760px)] w-full max-w-[min(960px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-(--color-panel) text-zinc-100 shadow-shell focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
+        // A animação cresce o `max-height` até a variável: ela repete a altura do diálogo.
+        className="felixo-anim-sequential-panel flex h-[min(86vh,760px)] w-full max-w-[min(960px,calc(100vw-2rem))] [--felixo-panel-max-height:min(86vh,760px)] overflow-hidden rounded-2xlborder border-white/10 bg-(--color-panel) text-zinc-100 shadow-shell focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
       >
         <aside className="flex w-52 shrink-0 flex-col gap-3 border-r border-white/8 bg-black/10 p-3">
           <h2 id={titleId} className="px-1 text-sm font-semibold text-zinc-100">
