@@ -90,6 +90,9 @@ contextBridge.exposeInMainWorld('felixo', {
   onboarding: {
     read: () => ipcRenderer.invoke('onboarding:read'),
     write: (request) => ipcRenderer.invoke('onboarding:write', request),
+    // "Abrir o tutorial sozinho": vale a partir da próxima abertura do app.
+    getAutoOpen: () => ipcRenderer.invoke('onboarding:get-auto-open'),
+    setAutoOpen: (enabled) => ipcRenderer.invoke('onboarding:set-auto-open', enabled),
   },
   autostart: {
     getConfig: () => ipcRenderer.invoke('autostart:get-config'),
@@ -709,13 +712,21 @@ contextBridge.exposeInMainWorld('felixo', {
     loadOrchestrator: () => ipcRenderer.invoke('settings:load-orchestrator'),
     saveOrchestrator: (settings) =>
       ipcRenderer.invoke('settings:save-orchestrator', settings),
-    // Fundo da janela no próximo boot (window-background.cjs).
+    // Fundo da janela no próximo boot (window-background.cjs); `getTheme` devolve esse espelho quando o localStorage chega vazio.
     setTheme: (theme) => ipcRenderer.send('settings:set-theme', theme),
+    getTheme: () => ipcRenderer.invoke('settings:get-theme'),
+  },
+  // "Ao fechar a janela": bandeja ou encerrar (core/close-behavior.cjs).
+  closeBehavior: {
+    get: () => ipcRenderer.invoke('app:get-close-behavior'),
+    set: (behavior) => ipcRenderer.invoke('app:set-close-behavior', behavior),
   },
   updates: {
     getStatus: () => ipcRenderer.invoke('updates:get-status'),
     check: () => ipcRenderer.invoke('updates:check'),
     install: () => ipcRenderer.invoke('updates:install'),
+    download: () => ipcRenderer.invoke('updates:download'),
+    setAutoDownload: (enabled) => ipcRenderer.invoke('updates:set-auto-download', enabled),
     onStatus: (callback) => {
       const handler = (_event, data) => callback(data)
       ipcRenderer.on('updates:status', handler)

@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 139 (10 blocos, 17 ferramentas, 112 outras superfícies)
-- **Controles:** 557, dos quais 101 com teste específico
+- **Elementos:** 141 (10 blocos, 17 ferramentas, 114 outras superfícies)
+- **Controles:** 565, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -3034,22 +3034,66 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Não bloqueantes de acessibilidade da interface da cadeia. | baixo | `3e991f95-497e-815c-845c-da8829970c0c` |
 | O aviso de continuação automática do Claude no terminal antigo não oferece cancelar. | médio | `3e991f95-497e-812d-b877-e7bb0162a60f` |
 
-### Configurações (diálogo, tópicos Todas e Desempenho)
+### Configurações (diálogo: lateral de tópicos, busca e tópico Todas)
 
 - **ID:** `settings-dialogo` · **Dono:** `src/features/settings/SettingsPanel.tsx`
-- **Persistência:** localStorage felixo-ai-core.theme; tópico Desempenho: Modo Performance (localStorage do PerformanceModeProvider), modo gráfico (graphics-mode.json, lido do disco a cada consulta) e placa de vídeo (gpu-preference.json) persistem por conta própria; seções embutidas (inicialização automática, ditado, permissões de sites, MCPs, GitHub) persistem por conta própria
+- **Persistência:** tópico Desempenho: Modo Performance (localStorage do PerformanceModeProvider), modo gráfico (graphics-mode.json, lido do disco a cada consulta) e placa de vídeo (gpu-preference.json) persistem por conta própria; seções embutidas (ditado, permissões de sites, MCPs, GitHub) persistem por conta própria
 - **IPC:** `app:relaunch`, `graphics:get-config`, `graphics:set-mode`, `graphics:dismiss-recommendation`
-- **Depende de:** `useAppTheme`, `useReducedMotionPreference`, `FelixoSelect`, `Desempenho`, `PerformanceModeSection`, `GraphicsRecommendationBanner`, `GraphicsRecoverySection`, `AutoStartSection`, `DictationSettingsSection`
+- **Depende de:** `useReducedMotionPreference`, `TOPIC_VIEWS`, `Desempenho`, `PerformanceModeSection`, `GraphicsRecommendationBanner`, `GraphicsRecoverySection`, `DictationSettingsSection`
 - **Sobreposição:** Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o tópico "Todas" é a rolagem mais comprida e rola por dentro; no tópico Desempenho a Renderização fica escondida, mas montada, atrás de "Mostrar opções avançadas"
 - **Testes:** `electron/services/app-relaunch-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarTemaEPadraoDeQualidade`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoes`, `src/features/settings/SettingsDialog.test.tsx`, `src/features/settings/settings-registry.test.ts`, `src/features/shared/accessibility/reduced-motion-preference.test.ts`, `scripts/hardware-check.cjs` → `openGpuOption`, `src/features/settings/topicos/Desempenho.test.tsx`, `src/features/shared/graphics/GraphicsRecoverySection.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
-| normal | O que ainda não migrou para um tópico próprio: Tema, idioma, inicialização automática, ditado, permissões de sites, MCPs e GitHub. Desempenho (Modo Performance com a lista do que vale na hora e só em terminais novos; recomendação de modo compatível no topo; em "Mostrar opções avançadas", a Renderização com modo gráfico salvo x desta abertura, placa de vídeo e Reiniciar agora), Agentes e Terminal do Claude já têm tópico próprio (topicos/Desempenho.tsx, topicos/Agentes.tsx e topicos/TerminalClaude.tsx). Com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas |
+| normal | Lateral de tópicos (Geral, Aparência, Desempenho, Agentes e Terminal do Claude já têm conteúdo próprio: settings-geral, settings-aparencia, settings-instrucoes-agentes e o restante em topicos/) e a busca. O tópico Todas guarda só o que ainda não migrou: ditado, permissões de sites, MCPs e GitHub. Desempenho (Modo Performance com a lista do que vale na hora e só em terminais novos; recomendação de modo compatível no topo; em "Mostrar opções avançadas", a Renderização com modo gráfico salvo x desta abertura, placa de vídeo e Reiniciar agora). Com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas |
+
+Sem controle próprio: as ações vêm de outros elementos.
+
+### Geral (Configurações)
+
+- **ID:** `settings-geral` · **Dono:** `src/features/settings/topicos/Geral.tsx`
+- **Persistência:** processo principal: settings do SQLite app.closeBehavior, app.onboardingAutoOpen e app.autoDownloadUpdates; seções embutidas (Iniciar com o sistema, Idioma) persistem por conta própria (item de login do sistema; localStorage felixo-ai-core.locale)
+- **IPC:** `app:get-close-behavior`, `app:set-close-behavior`, `onboarding:get-auto-open`, `onboarding:set-auto-open`, `updates:get-status`, `updates:check`, `updates:download`, `updates:set-auto-download`, `app:get-version`, `app:relaunch`
+- **Depende de:** `window.felixo.closeBehavior`, `window.felixo.onboarding`, `window.felixo.updates`, `useUpdateStatus`, `useAppVersion`, `onboardingStore`, `closeSettings`, `resultadoDeIpc`, `FelixoSelect`, `FelixoToggle`, `RelaunchButton`, `AutoStartSection`, `LanguageField`
+- **Sobreposição:** Tópico dentro do diálogo Configurações (z-60), sem camada própria; os seletores abrem popover próprio do FelixoSelect; o tutorial abre por cima do canvas só depois de o diálogo fechar
+- **Testes:** `src/features/settings/topicos/topicos.test.tsx`, `electron/core/close-behavior.test.cjs`, `electron/windows/tray-controller.test.cjs`, `electron/services/auto-updater.test.cjs`, `electron/services/onboarding-ipc-handlers.test.cjs`, `src/features/updates/update-presentation.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Iniciar com o sistema, Ao fechar a janela, Idioma (rotulado "Parcial"), Abrir o tutorial no primeiro uso, Redefinir tutoriais e Atualizações (versão, última verificação, estado), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (details, fechado) esconde Baixar atualizações automaticamente |
+| loading | Ao fechar a janela mostra "Carregando…" e o tutorial/atualizações ficam sem a chave até o processo principal responder |
+| error | role=alert com a mensagem do processo principal quando uma escolha não grava; a escolha mostrada continua a que vale |
+| pending | Redefinir tutoriais mostra a confirmação na própria tela (role=group); depois de mudar o tutorial automático aparece o "Reiniciar agora" (vale na próxima abertura) |
+| disabled | Verificar agora desabilitado enquanto verifica ou baixa, no app de desenvolvimento (updater desligado) e sem a ponte; Baixar atualizações automaticamente desabilitado até o primeiro status chegar |
+| denied | Sem bandeja (macOS, desenvolvimento) Ao fechar a janela só explica que o X sempre encerra o app |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label="Tema"` (select) | clique | useAppTheme.setTheme troca entre Escuro, Claro e Alto contraste (THEME_OPTIONS em shared/theme/theme-options.ts) na hora e grava localStorage felixo-ai-core.theme; o script do <head> do index.html aplica o tema salvo antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura | Sem localStorage o tema vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro | — |
+| `aria-label="Ao fechar a janela"` (select) | clique | closeBehavior.set grava no processo principal (SQLite app.closeBehavior) "tray" ou "quit" ao mudar; vale já no próximo X: na bandeja o TrayController esconde a janela e os agentes seguem, em "quit" o X cai na guarda de fechamento (pergunta antes se houver terminal vivo) e o texto dela deixa de falar em bandeja | Valor desconhecido é recusado ({ ok: false }); com falha de IPC ou do banco a mensagem aparece em role=alert e a escolha mostrada não muda | — |
+| `label="Abrir o tutorial no primeiro uso"` (toggle) | clique | onboarding.setAutoOpen grava app.onboardingAutoOpen (SQLite) ao mudar; o onboarding:read passa a devolver autoOpen: false (reason "preferencia") e a store não abre o tutorial nem os avisos de novidade sozinha; vale a partir da próxima abertura do app, então aparece o "Reiniciar agora" | Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave não muda | — |
+| `onClick={() => setConfirming(true)}` (button) | clique | Redefinir tutoriais: abre a confirmação na própria tela, sem window.confirm | sem falha própria | — |
+| `onClick={confirm}` (button) | clique | Redefinir e abrir: closeSettings() fecha o diálogo e, no quadro seguinte, onboardingStore.reset() grava REDEFINIR e abre o tutorial inicial por cima do canvas | Sem persistência (sem ponte do tutorial) o reset vale só na sessão, como na Ajuda | — |
+| `onClick={() => setConfirming(false)}` (button) | clique | Cancelar: fecha a confirmação sem redefinir nada | sem falha própria | — |
+| `onClick={check}` (button) | clique | Verificar agora: updates.check → updates:check → autoUpdater.checkForUpdates; o status volta por updates:status (a linha "Última verificação" só muda quando a checagem chega ao servidor) (desabilitado: Verificando, baixando, updater desligado (app de desenvolvimento) ou sem a ponte) | Falha vira o toast de ação com a mensagem e o status "error" do updater | — |
+| `onClick={() => void download()}` (button) | clique | Baixar agora: updates.download → updates:download → autoUpdater.downloadUpdate; só aparece com uma versão encontrada e "baixar automaticamente" desligado | Sem versão encontrada o processo principal recusa; com erro de rede o status vira "error" e a mensagem aparece em role=alert | — |
+| `label="Baixar atualizações automaticamente"` (toggle) | clique | updates.setAutoDownload grava app.autoDownloadUpdates (SQLite) e muda autoUpdater.autoDownload na hora; desligado, a versão encontrada espera o Baixar agora e o aviso manda para Configurações → Geral (desabilitado: Antes do primeiro status do updater ou sem a ponte) | Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave segue o status do updater | — |
+
+### Aparência (Configurações)
+
+- **ID:** `settings-aparencia` · **Dono:** `src/features/settings/topicos/Aparencia.tsx`
+- **Persistência:** localStorage felixo-ai-core.theme (fonte única: dark, light, high_contrast ou system); processo principal: settings do SQLite app.theme (espelho para o fundo da janela; não é lido como escolha, só recupera um localStorage vazio)
+- **IPC:** `settings:set-theme`, `settings:get-theme`
+- **Depende de:** `useAppTheme`, `ThemeProvider`, `FelixoSelect`, `THEME_OPTIONS`
+- **Sobreposição:** Tópico dentro do diálogo Configurações (z-60), sem camada própria; o menu do FelixoSelect abre em portal z-1000
+- **Testes:** `src/features/shared/theme/theme-storage.test.ts`, `src/features/shared/theme/ThemeProvider.test.tsx`, `src/features/settings/topicos/topicos.test.tsx`, `electron/core/window-background.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Seletor Tema (Sistema, Escuro, Claro, Alto contraste) com o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label="Tema"` (select) | clique | useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura | Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado | — |
 
 ### Abrir preset de agente
 

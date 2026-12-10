@@ -63,31 +63,56 @@ function safeAppVersion(getAppVersion) {
   }
 }
 
+/** "Abrir o tutorial sozinho" (Configurações → Geral): ausente = ligado, como sempre foi. */
+const AUTO_OPEN_KEY = 'app.onboardingAutoOpen'
+
+function readAutoOpenPreference(settingsRepository) {
+  try {
+    return settingsRepository?.get(AUTO_OPEN_KEY) !== false
+  } catch {
+    return true
+  }
+}
+
 /**
  * Registra os canais do tutorial.
  *
  * @param {{
  *   ipcMain: { handle: (channel: string, handler: Function) => void },
  *   database: unknown,
+ *   settingsRepository?: { get: Function, set: Function },
  *   getAppVersion?: () => string,
  *   automation: { autoOpen: boolean, reason: string },
  *   now?: () => number,
  * }} options
  */
-function registerOnboardingIpcHandlers({ ipcMain, database, getAppVersion, automation, now = () => Date.now() }) {
+function registerOnboardingIpcHandlers({ ipcMain, database, settingsRepository, getAppVersion, automation, now = () => Date.now() }) {
   if (!ipcMain?.handle) throw new Error('ipcMain obrigatório para os canais do tutorial.')
   const policy = Object.freeze({ autoOpen: automation?.autoOpen === true, reason: String(automation?.reason ?? 'produto') })
+
+  // A leitura roda uma vez por abertura do app: a escolha da pessoa vale a partir da próxima.
+  ipcMain.handle('onboarding:get-auto-open', () => ({ ok: true, autoOpen: readAutoOpenPreference(settingsRepository) }))
+  ipcMain.handle('onboarding:set-auto-open', (_event, value) => {
+    if (typeof value !== 'boolean') return { ok: false, message: 'Escolha inválida para abrir o tutorial.' }
+    try {
+      settingsRepository.set(AUTO_OPEN_KEY, value)
+    } catch {
+      return { ok: false, message: 'Não foi possível salvar a escolha de abrir o tutorial.' }
+    }
+    return { ok: true, autoOpen: value }
+  })
 
   ipcMain.handle('onboarding:read', () => {
     try {
       const state = readOnboardingState(database)
+      const wanted = readAutoOpenPreference(settingsRepository)
       return {
         ok: true,
         revision: state.revision,
         value: state.value,
         corrupted: state.corrupted,
         appVersion: safeAppVersion(getAppVersion),
-        automation: { ...policy },
+        automation: wanted ? { ...policy } : { autoOpen: false, reason: 'preferencia' },
       }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível ler o estado do tutorial.')

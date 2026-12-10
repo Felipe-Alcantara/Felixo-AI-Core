@@ -1163,10 +1163,16 @@ async function checarTemaEPadraoDeQualidade(page) {
   const temaOriginal = await lerTema()
   const padraoOriginal = await lerPadrao()
   try {
-    // Tema: "Claro" grava a preferência e o documento passa a usá-la.
+    // Tema (tópico Aparência): "Claro" grava a preferência e o documento passa a usá-la; "Sistema" também fica gravado.
+    const lateral = 'nav[aria-label="Tópicos de configurações"]'
+    await exigirClique(page, lateral, /^Aparência$/, 'tópico Aparência')
     await escolherNoSeletor(page, 'Tema', /^Claro/)
     for (let k = 0; k < 30 && (await lerTema()) !== 'light'; k += 1) await page.waitForTimeout(100)
     if ((await lerTema()) !== 'light') falhar('o tema Claro não ficou gravado', await lerTema())
+    await escolherNoSeletor(page, 'Tema', /^Sistema/)
+    for (let k = 0; k < 30 && (await lerTema()) !== 'system'; k += 1) await page.waitForTimeout(100)
+    if ((await lerTema()) !== 'system') falhar('o tema Sistema não ficou gravado', await lerTema())
+    await exigirClique(page, lateral, /^Todas$/, 'tópico Todas')
 
     // Padrão de qualidade: o interruptor e o texto editados são gravados juntos pelo Salvar.
     const interruptor = '[role="switch"][aria-label="Sempre lembrar o agente do padrão de qualidade"]'

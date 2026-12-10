@@ -234,7 +234,7 @@ Cada item toca arquivos próprios e pode ir para um agente diferente.
 
 Cada agente cria `src/features/settings/topicos/<Topico>.tsx`, move as configurações da tabela 3.4, aplica as regras de 3.3 e registra no registro. Arquivos comuns (lista de tópicos, inventário) mudam numa linha por tópico; o inventário é regenerado por último.
 
-- [ ] **2A Geral + Aparência** (inclui tema "Sistema", tutorial, atualizações, "Ao fechar a janela").
+- [x] **2A Geral + Aparência** (inclui tema "Sistema", tutorial, atualizações, "Ao fechar a janela").
 - [ ] **2B Desempenho** (Renderização com modo salvo x efetivo, "Reiniciar agora").
 - [ ] **2C Notificações + Atalhos + Voz** (atalhos unificados com conflito cruzado).
 - [ ] **2D Agentes + Terminal do Claude** (acesso total, pergunta rápida, instruções, System Design, padrões do Claude agrupados, remoção da lista só leitura).

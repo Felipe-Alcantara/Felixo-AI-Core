@@ -10,9 +10,13 @@
     <script>
       // Aplica o tema salvo antes da primeira pintura. Sem isto, quem usa o
       // tema claro vê a tela de boot preta até o React montar. A chave é a de
-      // src/features/shared/theme/theme-storage.ts (um teste confere).
+      // src/features/shared/theme/theme-storage.ts (um teste confere). "Sistema"
+      // vira claro ou escuro pelo tema do sistema, como o ThemeProvider faz depois.
       try {
         var temaSalvo = window.localStorage.getItem('felixo-ai-core.theme')
+        if (temaSalvo === 'system') {
+          temaSalvo = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        }
         if (temaSalvo === 'light' || temaSalvo === 'high_contrast') {
           document.documentElement.dataset.theme = temaSalvo
         }

@@ -5,6 +5,8 @@ export const EN: Partial<Record<MessageKey, string>> = {
   'idioma.rotulo': 'Language',
   'idioma.opcao.pt-BR': 'Português (Brasil)',
   'idioma.opcao.en': 'English',
+  'idioma.parcial': 'Partial',
+  'idioma.aviso': 'The translation still covers only part of the app: the rest stays in Portuguese.',
 
   'autostart.titulo': 'Start with the system',
   'autostart.descricao': 'Opens Felixo automatically when you turn on your computer.',

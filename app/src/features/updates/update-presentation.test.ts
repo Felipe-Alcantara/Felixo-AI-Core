@@ -66,6 +66,18 @@ describe('presentUpdateStatus', () => {
     expect(presentation.canInstall).toBe(false)
   })
 
+  it('com "baixar automaticamente" desligado não diz que o download começou e manda para as Configurações', () => {
+    const presentation = presentUpdateStatus(status('available', { version: '0.1.8', autoDownload: false }))
+
+    expect(presentation.indicatorLabel).toBe('Versão 0.1.8 disponível')
+    expect(presentation.toastDescription).not.toContain('começou')
+    expect(presentation.toastDescription).toContain('Configurações')
+    expect(presentation.progress).toBeNull()
+    // Ligado (ou sem a informação, como num updater antigo) segue como sempre.
+    expect(presentUpdateStatus(status('available', { version: '0.1.8', autoDownload: true })).progress).toBe(0)
+    expect(presentUpdateStatus(status('available', { version: '0.1.8' })).toastDescription).toContain('começou')
+  })
+
   it('mostra o progresso do download', () => {
     const presentation = presentUpdateStatus(
       status('downloading', { version: '0.1.8', progress: 42.7 }),

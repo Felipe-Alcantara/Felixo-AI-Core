@@ -7,6 +7,8 @@ const { test } = require('node:test')
 const { createTrayController, trayEnabled, trayTooltip } = require('./tray-controller.cjs')
 
 function criarAmbiente({ enabled = true, vivas = 2 } = {}) {
+  // "Ao fechar a janela" das Configurações: lida a cada X, então o teste a troca com o app "aberto".
+  const escolha = { aoFechar: 'tray' }
   const ouvintes = new Map()
   const app = {
     quits: 0,
@@ -73,6 +75,7 @@ function criarAmbiente({ enabled = true, vivas = 2 } = {}) {
     iconPath: 'icone.png',
     getMainWindow: () => janela,
     contarSessoesVivas: () => vivas,
+    getCloseBehavior: () => escolha.aoFechar,
   })
   const fechar = () => {
     let impedido = false
@@ -83,7 +86,7 @@ function criarAmbiente({ enabled = true, vivas = 2 } = {}) {
     })
     return { tratado, impedido }
   }
-  return { app, bandejas, janela, controlador, fechar }
+  return { app, bandejas, janela, controlador, fechar, escolha }
 }
 
 test('a bandeja só vale no Windows e no Linux empacotados, nunca no macOS, em dev ou no smoke', () => {
@@ -123,6 +126,33 @@ test('o X esconde a janela na bandeja e não deixa a janela fechar', () => {
   assert.equal(bandejas.length, 1)
   assert.equal(bandejas[0].dica, 'Felixo AI Core — 2 agentes rodando')
   assert.equal(bandejas[0].imagem.caminho, 'icone.png')
+})
+
+test('"Ao fechar a janela: encerrar" faz o X cair na guarda de fechamento, sem esconder nem criar a bandeja', () => {
+  const { bandejas, janela, controlador, fechar, escolha } = criarAmbiente({ vivas: 2 })
+  escolha.aoFechar = 'quit'
+
+  const { tratado, impedido } = fechar()
+
+  assert.equal(tratado, false)
+  assert.equal(impedido, false)
+  assert.equal(janela.escondida, false)
+  assert.equal(bandejas.length, 0)
+  // O texto da guarda deixa de falar em bandeja: o X agora encerra.
+  assert.equal(controlador.escondeAoFechar(), false)
+
+  // Mudou de ideia com o app aberto: o próximo X volta a esconder, sem reiniciar nada.
+  escolha.aoFechar = 'tray'
+  assert.equal(controlador.escondeAoFechar(), true)
+  assert.equal(fechar().tratado, true)
+  assert.equal(janela.escondida, true)
+})
+
+test('sem bandeja (macOS, dev) a escolha não esconde nada', () => {
+  const { controlador, fechar, escolha } = criarAmbiente({ enabled: false })
+  escolha.aoFechar = 'tray'
+  assert.equal(controlador.escondeAoFechar(), false)
+  assert.equal(fechar().tratado, false)
 })
 
 test('esconder de novo reaproveita a mesma bandeja', () => {

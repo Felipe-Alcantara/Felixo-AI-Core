@@ -15,7 +15,7 @@ const CAMINHO = path.join(__dirname, 'auto-updater.cjs')
 function carregar({ empacotado }) {
   const ouvintes = {}
   const handlers = {}
-  const chamadas = { quitAndInstall: [], checkForUpdates: 0 }
+  const chamadas = { quitAndInstall: [], checkForUpdates: 0, downloadUpdate: 0 }
   const autoUpdater = {
     on: (evento, fn) => { ouvintes[evento] = fn },
     checkForUpdates: async () => {
@@ -24,6 +24,10 @@ function carregar({ empacotado }) {
       return { updateInfo: { version: '9.9.9' } }
     },
     quitAndInstall: (...args) => { chamadas.quitAndInstall.push(args) },
+    downloadUpdate: async () => {
+      chamadas.downloadUpdate += 1
+      if (autoUpdater.falharDownload) throw new Error(autoUpdater.falharDownload)
+    },
   }
   const app = { isPackaged: empacotado, once: () => {} }
   const ipcMain = { handle: (canal, fn) => { handlers[canal] = fn } }
@@ -132,6 +136,98 @@ test('"já está atualizado" volta a idle com a versão e a falha da verificaç�
     assert.equal(servico.getStatus().message, 'Falha no auto-update.')
   } finally {
     servico.stop()
+  }
+})
+
+const repositorio = (inicial = {}) => {
+  const valores = new Map(Object.entries(inicial))
+  return { valores, get: (chave) => valores.get(chave) ?? null, set: (chave, valor) => valores.set(chave, valor) }
+}
+
+test('baixar automaticamente vem ligado e a verificação registra quando chegou ao servidor', async () => {
+  const { modulo, ouvintes, autoUpdater } = carregar({ empacotado: true })
+  const servico = modulo.registerAutoUpdateHandlers(() => janela(), { settingsRepository: repositorio() })
+  try {
+    assert.equal(autoUpdater.autoDownload, true)
+    assert.equal(servico.getStatus().autoDownload, true)
+    assert.equal(servico.getStatus().lastCheckedAt, undefined)
+
+    ouvintes['update-not-available']({ version: '1.0.0' })
+    const primeira = servico.getStatus().lastCheckedAt
+    assert.match(primeira, /^\d{4}-\d{2}-\d{2}T/)
+
+    // Uma falha de rede não conta como "verificou": a última checagem continua a de antes.
+    ouvintes.error(new Error('sem rede'))
+    assert.equal(servico.getStatus().state, 'error')
+    assert.equal(servico.getStatus().lastCheckedAt, primeira)
+  } finally {
+    servico.stop()
+  }
+})
+
+test('com "baixar automaticamente" desligado a atualização espera o Baixar agora, que só vale com uma encontrada', async () => {
+  const { modulo, handlers, ouvintes, chamadas, autoUpdater } = carregar({ empacotado: true })
+  const repo = repositorio({ 'app.autoDownloadUpdates': false })
+  const win = janela()
+  const servico = modulo.registerAutoUpdateHandlers(() => win, { settingsRepository: repo })
+  try {
+    assert.equal(autoUpdater.autoDownload, false)
+
+    const cedo = await handlers['updates:download']()
+    assert.equal(cedo.ok, false)
+    assert.equal(chamadas.downloadUpdate, 0)
+
+    ouvintes['update-available']({ version: '9.9.9' })
+    assert.equal(servico.getStatus().state, 'available')
+    assert.equal(servico.getStatus().autoDownload, false)
+    assert.match(servico.getStatus().message, /Baixe quando quiser/)
+
+    const baixa = await handlers['updates:download']()
+    assert.equal(baixa.ok, true)
+    assert.equal(chamadas.downloadUpdate, 1)
+
+    autoUpdater.falharDownload = 'sem rede'
+    const falha = await handlers['updates:download']()
+    assert.equal(falha.ok, false)
+    assert.equal(servico.getStatus().state, 'error')
+  } finally {
+    servico.stop()
+  }
+})
+
+test('mudar "baixar automaticamente" grava, vale na hora e recusa o que não é booleano', async () => {
+  const { modulo, handlers, autoUpdater } = carregar({ empacotado: true })
+  const repo = repositorio()
+  const win = janela()
+  const servico = modulo.registerAutoUpdateHandlers(() => win, { settingsRepository: repo })
+  try {
+    for (const invalido of ['false', 0, null, undefined, {}]) {
+      assert.equal((await handlers['updates:set-auto-download']({}, invalido)).ok, false)
+    }
+    assert.equal(repo.valores.has('app.autoDownloadUpdates'), false)
+    assert.equal(autoUpdater.autoDownload, true)
+
+    const resposta = await handlers['updates:set-auto-download']({}, false)
+    assert.equal(resposta.ok, true)
+    assert.equal(repo.valores.get('app.autoDownloadUpdates'), false)
+    assert.equal(autoUpdater.autoDownload, false)
+    assert.equal(servico.getStatus().autoDownload, false)
+    assert.equal(win.enviados.at(-1)[1].autoDownload, false)
+  } finally {
+    servico.stop()
+  }
+
+  // Gravação que falha não muda o que o updater faz.
+  const falho = carregar({ empacotado: true })
+  const outro = falho.modulo.registerAutoUpdateHandlers(() => janela(), {
+    settingsRepository: { get: () => null, set: () => { throw new Error('disco cheio') } },
+  })
+  try {
+    const resposta = await falho.handlers['updates:set-auto-download']({}, false)
+    assert.equal(resposta.ok, false)
+    assert.equal(falho.autoUpdater.autoDownload, true)
+  } finally {
+    outro.stop()
   }
 })
 

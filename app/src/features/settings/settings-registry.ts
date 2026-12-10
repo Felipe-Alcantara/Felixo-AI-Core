@@ -76,8 +76,8 @@ export type SettingsEntry = {
   dono: string
 }
 
-const PAINEL = 'src/features/settings/SettingsPanel.tsx'
 const INSTRUCOES = 'src/features/settings/InstrucoesAgentes.tsx'
+const TOPICOS = 'src/features/settings/topicos'
 const TOOLS = 'src/features/canvas/components/tools'
 const SHARED = 'src/features/shared'
 
@@ -86,12 +86,12 @@ export const SETTINGS_REGISTRY = [
     id: 'tema',
     topico: 'aparencia',
     rotulo: 'Tema',
-    descricao: 'Escuro, claro ou alto contraste para o app inteiro.',
-    palavrasDeBusca: ['cores', 'escuro', 'claro', 'contraste', 'aparência'],
+    descricao: 'Sistema (segue o do computador), escuro, claro ou alto contraste para o app inteiro.',
+    palavrasDeBusca: ['cores', 'escuro', 'claro', 'contraste', 'aparência', 'sistema', 'automático', 'dark', 'light'],
     quandoVale: 'agora',
     avancada: false,
     componente: 'ThemeField',
-    dono: PAINEL,
+    dono: `${TOPICOS}/Aparencia.tsx`,
   },
   {
     id: 'idioma',
@@ -136,6 +136,61 @@ export const SETTINGS_REGISTRY = [
     avancada: false,
     componente: 'AutoStartSection',
     dono: `${SHARED}/autostart/AutoStartSection.tsx`,
+  },
+  {
+    id: 'ao-fechar-a-janela',
+    topico: 'geral',
+    rotulo: 'Ao fechar a janela',
+    descricao: 'O X da janela esconde o app na bandeja (os agentes seguem rodando) ou encerra o app.',
+    palavrasDeBusca: ['bandeja', 'fechar', 'sair', 'encerrar', 'minimizar', 'segundo plano', 'tray', 'x da janela'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'CloseBehaviorField',
+    dono: `${TOPICOS}/Geral.tsx`,
+  },
+  {
+    id: 'tutorial-primeiro-uso',
+    topico: 'geral',
+    rotulo: 'Abrir o tutorial no primeiro uso',
+    descricao: 'Abre o tutorial e os avisos de novidade sozinhos; desligado, só abrem pela Ajuda.',
+    palavrasDeBusca: ['tutorial', 'onboarding', 'primeira vez', 'novidades', 'ajuda', 'tour'],
+    quandoVale: 'reabrir-app',
+    avancada: false,
+    componente: 'TutorialAutoOpenField',
+    dono: `${TOPICOS}/Geral.tsx`,
+  },
+  {
+    id: 'tutorial-redefinir',
+    topico: 'geral',
+    rotulo: 'Redefinir tutoriais',
+    descricao: 'Esquece o que já foi mostrado e abre o tutorial inicial de novo.',
+    palavrasDeBusca: ['tutorial', 'onboarding', 'resetar', 'recomeçar', 'ajuda', 'tour'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'TutorialResetField',
+    dono: `${TOPICOS}/Geral.tsx`,
+  },
+  {
+    id: 'atualizacoes',
+    topico: 'geral',
+    rotulo: 'Atualizações',
+    descricao: 'Versão instalada, última verificação, Verificar agora e Baixar agora.',
+    palavrasDeBusca: ['versão', 'atualizar', 'update', 'verificar', 'baixar', 'nova versão', 'release'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'UpdatesField',
+    dono: `${TOPICOS}/Geral.tsx`,
+  },
+  {
+    id: 'atualizacoes-baixar-sozinho',
+    topico: 'geral',
+    rotulo: 'Baixar atualizações automaticamente',
+    descricao: 'Baixa a versão nova assim que ela aparece; desligado, espera você clicar em Baixar agora.',
+    palavrasDeBusca: ['download', 'atualização', 'automático', 'auto-update', 'dados', 'rede'],
+    quandoVale: 'agora',
+    avancada: true,
+    componente: 'AutoDownloadField',
+    dono: `${TOPICOS}/Geral.tsx`,
   },
   {
     id: 'ditado',

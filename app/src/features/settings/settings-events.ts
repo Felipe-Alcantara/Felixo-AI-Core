@@ -23,6 +23,21 @@ export function openSettings(topico?: string, configuracao?: SettingsEntryId): v
   window.dispatchEvent(new CustomEvent<OpenSettingsRequest>(OPEN_EVENT, { detail: { topico, configuracao } }))
 }
 
+const CLOSE_EVENT = 'felixo:fechar-configuracoes'
+
+/** Fecha o diálogo (e devolve o foco a quem o abriu): ações que abrem algo por cima do app, como o tutorial, começam por aqui. */
+export function closeSettings(): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(CLOSE_EVENT))
+}
+
+/** Escuta os pedidos de fechamento; devolve a função que para de escutar. */
+export function onCloseSettingsRequest(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {}
+  window.addEventListener(CLOSE_EVENT, listener)
+  return () => window.removeEventListener(CLOSE_EVENT, listener)
+}
+
 /** Escuta os pedidos de abertura; devolve a função que para de escutar. */
 export function onOpenSettingsRequest(listener: (request: OpenSettingsRequest) => void): () => void {
   if (typeof window === 'undefined') return () => {}

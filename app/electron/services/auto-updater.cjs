@@ -3,20 +3,36 @@ const { autoUpdater } = require('electron-updater')
 
 const CHECK_INTERVAL_MS = 10 * 60 * 1000
 const STARTUP_CHECK_DELAY_MS = 10 * 1000
+/** Preferência "Baixar atualizações automaticamente" (Configurações → Geral → Avançado); ausente = ligada, como sempre foi. */
+const AUTO_DOWNLOAD_KEY = 'app.autoDownloadUpdates'
+
+function readAutoDownload(settingsRepository) {
+  try {
+    return settingsRepository?.get(AUTO_DOWNLOAD_KEY) !== false
+  } catch {
+    return true
+  }
+}
 
 function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   let checkTimer = null
-  let status = createStatus(
-    app.isPackaged ? 'idle' : 'disabled',
-    app.isPackaged
-      ? 'Atualizador pronto.'
-      : 'Auto-update fica ativo apenas no app empacotado.',
-  )
+  let autoDownload = readAutoDownload(options.settingsRepository)
+  const active = app.isPackaged && !options.disabled && process.env.FELIXO_DISABLE_AUTO_UPDATE !== '1'
+  let status = {
+    ...createStatus(
+      app.isPackaged ? 'idle' : 'disabled',
+      app.isPackaged
+        ? 'Atualizador pronto.'
+        : 'Auto-update fica ativo apenas no app empacotado.',
+    ),
+    autoDownload,
+  }
 
   function setStatus(nextStatus) {
     status = {
       ...status,
       ...nextStatus,
+      autoDownload,
       updatedAt: new Date().toISOString(),
     }
 
@@ -69,7 +85,35 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
     return { ok: true, status }
   })
 
-  if (!app.isPackaged || options.disabled || process.env.FELIXO_DISABLE_AUTO_UPDATE === '1') {
+  // A pessoa escolhe, em Configurações → Geral → Avançado, se a atualização baixa sozinha; sem isso ela segue o botão "Baixar agora".
+  ipcMain.handle('updates:set-auto-download', (_event, value) => {
+    if (typeof value !== 'boolean') return { ok: false, message: 'Escolha inválida para baixar atualizações.', status }
+    try {
+      options.settingsRepository?.set(AUTO_DOWNLOAD_KEY, value)
+    } catch {
+      return { ok: false, message: 'Não foi possível salvar a escolha de baixar atualizações.', status }
+    }
+    autoDownload = value
+    if (active) autoUpdater.autoDownload = value
+    return { ok: true, status: setStatus({}) }
+  })
+  ipcMain.handle('updates:download', async () => {
+    if (!active || status.state !== 'available') {
+      return { ok: false, message: 'Nenhuma atualização para baixar agora.', status }
+    }
+    try {
+      await autoUpdater.downloadUpdate()
+      return { ok: true, status }
+    } catch (error) {
+      const nextStatus = setStatus({
+        state: 'error',
+        message: getErrorMessage(error, 'Não foi possível baixar a atualização.'),
+      })
+      return { ok: false, message: nextStatus.message, status: nextStatus }
+    }
+  })
+
+  if (!active) {
     return {
       checkForUpdates,
       getStatus: () => status,
@@ -77,7 +121,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
     }
   }
 
-  autoUpdater.autoDownload = true
+  autoUpdater.autoDownload = autoDownload
   autoUpdater.autoInstallOnAppQuit = true
   autoUpdater.allowPrerelease = process.env.FELIXO_UPDATE_PRERELEASE === '1'
 
@@ -95,8 +139,11 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   autoUpdater.on('update-available', (info) => {
     setStatus({
       state: 'available',
-      message: `Atualização ${info.version} encontrada. Baixando...`,
+      message: autoDownload
+        ? `Atualização ${info.version} encontrada. Baixando...`
+        : `Atualização ${info.version} encontrada. Baixe quando quiser, em Configurações → Geral.`,
       version: info.version,
+      lastCheckedAt: new Date().toISOString(),
     })
   })
 
@@ -105,6 +152,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
       state: 'idle',
       message: 'Aplicativo atualizado.',
       version: info.version,
+      lastCheckedAt: new Date().toISOString(),
     })
   })
 

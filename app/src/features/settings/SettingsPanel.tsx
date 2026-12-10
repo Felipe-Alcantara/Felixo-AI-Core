@@ -1,16 +1,10 @@
-import { CircleAlert, Palette } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 import { useReducedMotionPreference } from '../shared/accessibility/reduced-motion-preference'
-import { LanguageField } from '../i18n/LanguageField'
-import { AutoStartSection } from '../shared/autostart/AutoStartSection'
 import { DictationSettingsSection } from '../canvas/components/tools/DictationSettingsSection'
 import { WebviewSitePermissionsSection } from '../canvas/components/tools/WebviewSitePermissionsSection'
 import { McpServersSection } from '../canvas/components/tools/McpServersSection'
 import { McpCatalogSection } from '../canvas/components/tools/McpCatalogSection'
 import { GithubSessionsSection } from '../canvas/components/tools/GithubSessionsSection'
-import { FelixoSelect } from '../shared/components/FelixoSelect'
-import { useAppTheme } from '../shared/theme/theme-context'
-import type { AppTheme } from '../shared/theme/theme-storage'
-import { THEME_OPTIONS } from '../shared/theme/theme-options'
 import { SettingsSection } from './SettingsSection'
 
 /** Moldura de cada seção: o `id` é o do registro, e a busca do diálogo leva até ela por `data-settings-id`. */
@@ -19,7 +13,7 @@ const DIVIDER = <div className="my-3 border-t border-white/10" />
 /**
  * As configurações que ainda não têm tópico próprio, em uma rolagem: o conteúdo
  * do tópico "Todas" do diálogo de Configurações. Cada seção sai daqui quando o
- * tópico dela ganha conteúdo (`topicos/`); Agentes e Terminal do Claude já saíram.
+ * tópico dela ganha conteúdo (`topicos/`); Desempenho, Agentes, Terminal do Claude, Geral e Aparência já saíram.
  */
 export function SettingsPanel() {
   const prefersReducedMotion = useReducedMotionPreference()
@@ -27,24 +21,6 @@ export function SettingsPanel() {
   return (
     <div className="flex flex-col">
       {prefersReducedMotion && <ReducedMotionNotice />}
-
-      <SettingsSection id="tema">
-        <ThemeField />
-      </SettingsSection>
-
-      {DIVIDER}
-
-      <SettingsSection id="idioma">
-        <LanguageField />
-      </SettingsSection>
-
-      {DIVIDER}
-
-      <SettingsSection id="iniciar-com-o-sistema">
-        <AutoStartSection />
-      </SettingsSection>
-
-      {DIVIDER}
 
       <SettingsSection id="ditado">
         <DictationSettingsSection />
@@ -70,29 +46,6 @@ export function SettingsPanel() {
       <SettingsSection id="github">
         <GithubSessionsSection />
       </SettingsSection>
-    </div>
-  )
-}
-
-/**
- * Escolha do tema. Estava só na tela de chat, então quem trabalha no canvas
- * não tinha como sair do escuro nem ligar o alto contraste.
- */
-function ThemeField() {
-  const { theme, setTheme } = useAppTheme()
-
-  return (
-    <div className="block text-xs text-zinc-400">
-      <span className="mb-1 flex items-center gap-1.5 text-zinc-300">
-        <Palette size={13} aria-hidden="true" />
-        Tema
-      </span>
-      <FelixoSelect
-        value={theme}
-        options={THEME_OPTIONS}
-        onChange={(value) => setTheme(value as AppTheme)}
-        aria-label="Tema"
-      />
     </div>
   )
 }

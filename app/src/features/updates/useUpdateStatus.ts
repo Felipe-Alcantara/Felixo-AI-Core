@@ -20,6 +20,8 @@ import {
  * Sem `window.felixo` (navegador, testes) tudo fica desligado.
  */
 export function useUpdateStatus(): {
+  /** O status cru do updater (Configurações → Geral mostra versão, última checagem e o botão de baixar). */
+  status: UpdateStatus | null
   presentation: UpdatePresentation
   dismissed: boolean
   dismiss: () => void
@@ -91,5 +93,5 @@ export function useUpdateStatus(): {
 
   const dismissed = dismissedKey !== null && dismissedKey === noticeKey
 
-  return { presentation, dismissed, dismiss, install, check }
+  return { status, presentation, dismissed, dismiss, install, check }
 }

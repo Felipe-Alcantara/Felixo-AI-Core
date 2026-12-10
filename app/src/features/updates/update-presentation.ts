@@ -25,6 +25,10 @@ export type UpdateStatus = {
   reason?: string
   version?: string
   progress?: number
+  /** A atualização baixa sozinha? Falso: ela espera o "Baixar agora" das Configurações. */
+  autoDownload?: boolean
+  /** Fim da última verificação que chegou ao servidor (ISO); não muda quando a verificação falha. */
+  lastCheckedAt?: string
 }
 
 export type UpdatePresentation = {
@@ -116,6 +120,21 @@ export function presentUpdateStatus(
       }
 
     case 'available':
+      // Com "baixar automaticamente" desligado nada baixa até a pessoa pedir, em Configurações → Geral.
+      if (status.autoDownload === false) {
+        return {
+          showIndicator: true,
+          showToast: true,
+          indicatorLabel: `${version} disponível`,
+          toastTitle: `${version} disponível`,
+          toastDescription: 'O download não começa sozinho: baixe em Configurações → Geral.',
+          canInstall: false,
+          canRetry: false,
+          canCheck: false,
+          progress: null,
+          tone: 'info',
+        }
+      }
       return {
         showIndicator: true,
         showToast: true,

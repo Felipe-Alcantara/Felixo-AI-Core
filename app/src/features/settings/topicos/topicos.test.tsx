@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
+import { ThemeProvider } from '../../shared/theme/ThemeProvider'
+import { THEME_STORAGE_KEY } from '../../shared/theme/theme-storage'
 import { SettingsDialogHost } from '../SettingsDialogHost'
 import { openSettings } from '../settings-events'
 import { SETTINGS_REGISTRY, SETTINGS_WHEN_LABELS } from '../settings-registry'
@@ -28,7 +31,89 @@ vi.mock('../../canvas/components/tools/ClaudeConfigDefaultsSection', () => ({ Cl
 
 vi.mock('../SettingsPanel', () => ({ SettingsPanel: () => <p>Todas</p> }))
 
-afterEach(() => cleanup())
+const reset = vi.hoisted(() => vi.fn())
+vi.mock('../../onboarding/onboarding-store-proxy', () => ({ onboardingStore: { reset } }))
+// O botão de reiniciar tem teste próprio; aqui só importa quando ele aparece.
+vi.mock('../../shared/graphics/RelaunchButton', () => ({ RelaunchButton: () => <button type="button">Reiniciar agora</button> }))
+
+type Updates = NonNullable<NonNullable<typeof window.felixo>['updates']>
+type UpdateStatusValue = Parameters<Parameters<Updates['onStatus']>[0]>[0]
+
+function stubBridge(overrides: { supported?: boolean; autoOpen?: boolean; status?: UpdateStatusValue } = {}) {
+  // Cada campo que usa `useUpdateStatus` assina o próprio fluxo: o teste empurra o status para todos.
+  const subscribers = new Set<(status: UpdateStatusValue) => void>()
+  const pushStatus = { current: (next: UpdateStatusValue) => subscribers.forEach((callback) => callback(next)) }
+  const status: UpdateStatusValue = overrides.status ?? {
+    state: 'idle',
+    message: 'Aplicativo atualizado.',
+    updatedAt: '2026-12-10T10:00:00.000Z',
+    autoDownload: true,
+    lastCheckedAt: '2026-12-10T09:30:00.000Z',
+  }
+  const felixo = {
+    getVersion: vi.fn(async () => '0.1.500-test'),
+    settings: { setTheme: vi.fn(), getTheme: vi.fn(async () => null) },
+    autostart: {
+      getConfig: vi.fn(async () => ({ ok: true, config: { supported: true, enabled: false } })),
+      setEnabled: vi.fn(async (enabled: boolean) => ({ ok: true, supported: true, enabled })),
+    },
+    closeBehavior: {
+      get: vi.fn(async () => ({ ok: true, behavior: 'tray' as const, supported: overrides.supported ?? true })),
+      set: vi.fn(async (behavior: 'tray' | 'quit') => ({ ok: true, behavior, supported: true })),
+    },
+    onboarding: {
+      getAutoOpen: vi.fn(async () => ({ ok: true, autoOpen: overrides.autoOpen ?? true })),
+      setAutoOpen: vi.fn(async (autoOpen: boolean) => ({ ok: true, autoOpen })),
+    },
+    updates: {
+      getStatus: vi.fn(async () => ({ ok: true, status })),
+      check: vi.fn(async () => ({ ok: true })),
+      install: vi.fn(async () => ({ ok: true })),
+      download: vi.fn(async () => ({ ok: true })),
+      setAutoDownload: vi.fn(async () => ({ ok: true })),
+      onStatus: vi.fn((callback: (status: UpdateStatusValue) => void) => {
+        subscribers.add(callback)
+        return () => subscribers.delete(callback)
+      }),
+    },
+  }
+  ;(window as unknown as { felixo: unknown }).felixo = felixo
+  return { felixo, pushStatus }
+}
+
+function mountSettings() {
+  return render(
+    <ThemeProvider>
+      <SettingsDialogHost />
+    </ThemeProvider>,
+  )
+}
+
+async function abrir(topico: 'geral' | 'aparencia', configuracao?: Parameters<typeof openSettings>[1]) {
+  act(() => openSettings(topico, configuracao))
+  const dialog = await screen.findByRole('dialog', { name: 'Configurações' }, { timeout: 10_000 })
+  const view = await waitFor(() => {
+    const element = dialog.querySelector<HTMLElement>(`[data-settings-topic="${topico}"]`)
+    if (!element || !element.querySelector('[data-settings-id]')) throw new Error('tópico ainda carregando')
+    return element
+    // O tópico é um chunk lazy: o primeiro import pode passar de 1 s com a máquina ocupada.
+  }, { timeout: 10_000 })
+  return { dialog, view }
+}
+
+beforeEach(() => {
+  instalarLocalStorageEmMemoria()
+  HTMLElement.prototype.scrollIntoView = vi.fn()
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(() => [{}] as unknown as DOMRectList)
+  window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+  reset.mockClear()
+})
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  delete (window as unknown as { felixo?: unknown }).felixo
+})
 
 const ids = (container: HTMLElement) => Array.from(container.querySelectorAll('[data-settings-id]')).map((node) => node.getAttribute('data-settings-id'))
 const entry = (id: string) => SETTINGS_REGISTRY.find((item) => item.id === id)
@@ -94,5 +179,194 @@ describe('diálogo com os tópicos novos', () => {
       expect(section?.closest('[data-settings-advanced]')?.hasAttribute('hidden')).toBe(false)
       expect(document.activeElement).toBe(section)
     })
+  })
+})
+
+describe('tópico Aparência', () => {
+  it('tem o Tema com a opção "Sistema", que grava ao mudar e mostra o que vale agora', async () => {
+    stubBridge()
+    mountSettings()
+    const { view } = await abrir('aparencia')
+
+    const secao = view.querySelector('[data-settings-id="tema"]')
+    expect(secao).not.toBeNull()
+    expect(within(secao as HTMLElement).getByText(SETTINGS_WHEN_LABELS.agora)).toBeTruthy()
+
+    fireEvent.click(within(view).getByRole('combobox', { name: 'Tema' }))
+    expect(within(screen.getByRole('listbox', { name: 'Tema' })).getAllByRole('option').map((option) => option.textContent)).toEqual(
+      expect.arrayContaining(['Sistema', 'Escuro', 'Claro', 'Alto contraste']),
+    )
+    fireEvent.click(screen.getByRole('option', { name: /Sistema/ }))
+
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('system')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(within(view).getByRole('status').textContent).toMatch(/Seguindo o tema do sistema: agora escuro/)
+  })
+})
+
+describe('tópico Geral', () => {
+  it('tem as seis configurações visíveis, cada uma com o selo "quando vale" do registro, e o avançado escondido', async () => {
+    stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+
+    const visiveis = SETTINGS_REGISTRY.filter((entry) => entry.topico === 'geral' && !entry.avancada)
+    expect(visiveis).toHaveLength(6)
+    for (const entry of visiveis) {
+      const secao = view.querySelector<HTMLElement>(`[data-settings-id="${entry.id}"]`)
+      expect(secao, entry.id).not.toBeNull()
+      expect(within(secao as HTMLElement).getByText(SETTINGS_WHEN_LABELS[entry.quandoVale]), entry.id).toBeTruthy()
+      expect((secao as HTMLElement).closest('details'), entry.id).toBeNull()
+    }
+
+    const avancado = view.querySelector<HTMLDetailsElement>('details')
+    expect(avancado?.open).toBe(false)
+    expect(within(avancado as HTMLElement).getByText('Mostrar opções avançadas')).toBeTruthy()
+    expect(avancado?.querySelector('[data-settings-id="atualizacoes-baixar-sozinho"]')).not.toBeNull()
+  })
+
+  it('Idioma aparece rotulado como parcial', async () => {
+    stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+    const secao = view.querySelector<HTMLElement>('[data-settings-id="idioma"]') as HTMLElement
+    expect(within(secao).getByText('Parcial')).toBeTruthy()
+    expect(within(secao).getByText(/tradução ainda cobre só parte do app/)).toBeTruthy()
+  })
+
+  it('"Ao fechar a janela" lê do processo principal e grava ao mudar, sem recarregar', async () => {
+    const { felixo } = stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+
+    const select = await within(view).findByRole('combobox', { name: 'Ao fechar a janela' })
+    expect(select.textContent).toMatch(/Esconder na bandeja/)
+    fireEvent.click(select)
+    fireEvent.click(screen.getByRole('option', { name: /Encerrar o app/ }))
+
+    await waitFor(() => expect(felixo.closeBehavior.set).toHaveBeenCalledWith('quit'))
+    await waitFor(() => expect(within(view).getByRole('combobox', { name: 'Ao fechar a janela' }).textContent).toMatch(/Encerrar o app/))
+  })
+
+  it('"Ao fechar a janela" não muda a escolha mostrada quando a gravação falha, e diz por quê', async () => {
+    const { felixo } = stubBridge()
+    felixo.closeBehavior.set.mockResolvedValue({ ok: false, message: 'Não foi possível salvar o que fazer ao fechar a janela.' } as never)
+    mountSettings()
+    const { view } = await abrir('geral')
+
+    fireEvent.click(await within(view).findByRole('combobox', { name: 'Ao fechar a janela' }))
+    fireEvent.click(screen.getByRole('option', { name: /Encerrar o app/ }))
+
+    expect((await within(view).findByRole('alert')).textContent).toMatch(/Não foi possível salvar/)
+    expect(within(view).getByRole('combobox', { name: 'Ao fechar a janela' }).textContent).toMatch(/Esconder na bandeja/)
+  })
+
+  it('sem bandeja (macOS, dev) "Ao fechar a janela" explica em vez de oferecer uma escolha que não faz nada', async () => {
+    stubBridge({ supported: false })
+    mountSettings()
+    const { view } = await abrir('geral')
+    await within(view).findByText(/o X sempre encerra o app/)
+    expect(within(view).queryByRole('combobox', { name: 'Ao fechar a janela' })).toBeNull()
+  })
+
+  it('"Abrir o tutorial no primeiro uso" grava ao mudar e só então oferece o "Reiniciar agora"', async () => {
+    const { felixo } = stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+
+    const chave = await within(view).findByRole('switch', { name: 'Abrir o tutorial no primeiro uso' })
+    expect(chave.getAttribute('aria-checked')).toBe('true')
+    expect(within(view).queryByRole('button', { name: 'Reiniciar agora' })).toBeNull()
+
+    fireEvent.click(chave)
+
+    await waitFor(() => expect(felixo.onboarding.setAutoOpen).toHaveBeenCalledWith(false))
+    await waitFor(() => expect(chave.getAttribute('aria-checked')).toBe('false'))
+    expect(within(view).getByRole('button', { name: 'Reiniciar agora' })).toBeTruthy()
+  })
+
+  it('"Redefinir tutoriais" pede confirmação na tela, fecha as Configurações e só então redefine', async () => {
+    stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+
+    fireEvent.click(within(view).getByRole('button', { name: 'Redefinir tutoriais' }))
+    expect(reset).not.toHaveBeenCalled()
+    fireEvent.click(within(view).getByRole('button', { name: 'Cancelar' }))
+    expect(within(view).getByRole('button', { name: 'Redefinir tutoriais' })).toBeTruthy()
+
+    fireEvent.click(within(view).getByRole('button', { name: 'Redefinir tutoriais' }))
+    fireEvent.click(within(view).getByRole('button', { name: 'Redefinir e abrir' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(reset).toHaveBeenCalledTimes(1))
+  })
+
+  it('Atualizações mostra versão e última verificação, e Verificar agora chama o processo principal', async () => {
+    const { felixo } = stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+
+    const secao = view.querySelector<HTMLElement>('[data-settings-id="atualizacoes"]') as HTMLElement
+    await within(secao).findByText('0.1.500-test')
+    expect(within(secao).getByText(/2026|26/)).toBeTruthy()
+    expect(within(secao).queryByRole('button', { name: 'Baixar agora' })).toBeNull()
+
+    const verificar = await waitFor(() => {
+      const button = within(secao).getByRole('button', { name: 'Verificar agora' })
+      expect((button as HTMLButtonElement).disabled).toBe(false)
+      return button
+    })
+    fireEvent.click(verificar)
+    await waitFor(() => expect(felixo.updates.check).toHaveBeenCalledTimes(1))
+  })
+
+  it('Atualizações: "Baixar agora" só aparece com versão encontrada e download automático desligado', async () => {
+    const { felixo, pushStatus } = stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+    const secao = view.querySelector<HTMLElement>('[data-settings-id="atualizacoes"]') as HTMLElement
+    await within(secao).findByText('0.1.500-test')
+
+    act(() =>
+      pushStatus.current({ state: 'available', message: 'Atualização 9.9.9 encontrada.', updatedAt: '2026-12-10T10:00:00.000Z', version: '9.9.9', autoDownload: true }),
+    )
+    expect(within(secao).queryByRole('button', { name: 'Baixar agora' })).toBeNull()
+
+    act(() =>
+      pushStatus.current({ state: 'available', message: 'Atualização 9.9.9 encontrada.', updatedAt: '2026-12-10T10:00:00.000Z', version: '9.9.9', autoDownload: false }),
+    )
+    fireEvent.click(within(secao).getByRole('button', { name: 'Baixar agora' }))
+    await waitFor(() => expect(felixo.updates.download).toHaveBeenCalledTimes(1))
+  })
+
+  it('"Baixar automaticamente" (avançado) reflete o processo principal e grava ao mudar', async () => {
+    const { felixo } = stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+
+    const chave = await waitFor(() => {
+      const element = within(view).getByRole('switch', { name: 'Baixar atualizações automaticamente' })
+      expect((element as HTMLButtonElement).disabled).toBe(false)
+      return element
+    })
+    expect(chave.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(chave)
+    await waitFor(() => expect(felixo.updates.setAutoDownload).toHaveBeenCalledWith(false))
+  })
+
+  it('a busca por uma opção avançada abre o "Mostrar opções avançadas" e leva o foco até ela', async () => {
+    stubBridge()
+    mountSettings()
+    const { dialog, view } = await abrir('geral')
+    const avancado = view.querySelector<HTMLDetailsElement>('details') as HTMLDetailsElement
+    expect(avancado.open).toBe(false)
+
+    fireEvent.change(within(dialog).getByRole('searchbox', { name: 'Buscar configurações' }), { target: { value: 'baixar automaticamente' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Baixar atualizações automaticamente/ }))
+
+    const secao = dialog.querySelector('[data-settings-id="atualizacoes-baixar-sozinho"]')
+    await waitFor(() => expect(document.activeElement).toBe(secao))
+    expect(avancado.open).toBe(true)
   })
 })

@@ -293,6 +293,10 @@ type UpdateStatus = {
   reason?: string
   version?: string
   progress?: number
+  /** A atualização baixa sozinha? Falso: ela espera o "Baixar agora" das Configurações. */
+  autoDownload?: boolean
+  /** Fim da última verificação que chegou ao servidor (ISO); não muda quando a verificação falha. */
+  lastCheckedAt?: string
 }
 
 type CliOrchestrationStatusResult = CliInvokeResult & {
@@ -499,6 +503,14 @@ declare global {
       onboarding?: {
         read(): Promise<OnboardingReadResult>
         write(request: { expectedRevision: number; value: unknown }): Promise<OnboardingWriteResult>
+        /** Preferência "Abrir o tutorial sozinho"; a leitura do estado a aplica a partir da próxima abertura do app. */
+        getAutoOpen?: () => Promise<{ ok: boolean; autoOpen?: boolean }>
+        setAutoOpen?: (enabled: boolean) => Promise<{ ok: boolean; autoOpen?: boolean; message?: string }>
+      }
+      /** "Ao fechar a janela": esconder na bandeja ou encerrar (`electron/core/close-behavior.cjs`). */
+      closeBehavior?: {
+        get: () => Promise<{ ok: boolean; behavior?: 'tray' | 'quit'; supported?: boolean }>
+        set: (behavior: 'tray' | 'quit') => Promise<{ ok: boolean; behavior?: 'tray' | 'quit'; supported?: boolean; message?: string }>
       }
       autostart?: {
         getConfig: () => Promise<{
@@ -1517,6 +1529,8 @@ declare global {
           settings: OrchestratorSettings,
         ) => Promise<CliInvokeResult>
         setTheme?: (theme: string) => void
+        /** O espelho do tema no processo principal (`app.theme`): só para recuperar a escolha quando o localStorage chega vazio. */
+        getTheme?: () => Promise<string | null>
       }
       updates?: {
         getStatus: () => Promise<CliInvokeResult & { status?: UpdateStatus }>
@@ -1524,6 +1538,9 @@ declare global {
           CliInvokeResult & { status?: UpdateStatus; updateInfo?: unknown }
         >
         install: () => Promise<CliInvokeResult & { status?: UpdateStatus }>
+        /** Baixa a atualização encontrada quando "baixar automaticamente" está desligado. */
+        download?: () => Promise<CliInvokeResult & { status?: UpdateStatus }>
+        setAutoDownload?: (enabled: boolean) => Promise<CliInvokeResult & { status?: UpdateStatus }>
         onStatus: (callback: (status: UpdateStatus) => void) => () => void
       }
       /**

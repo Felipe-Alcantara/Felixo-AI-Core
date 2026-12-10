@@ -10,4 +10,6 @@ export const TOPIC_VIEWS: Partial<Record<SettingsTopicId, LazyExoticComponent<Co
   desempenho: lazy(() => import('./Desempenho').then(({ Desempenho }) => ({ default: Desempenho }))),
   agentes: lazy(() => import('./Agentes').then(({ Agentes }) => ({ default: Agentes }))),
   'terminal-claude': lazy(() => import('./TerminalClaude').then(({ TerminalClaude }) => ({ default: TerminalClaude }))),
+  geral: lazy(() => import('./Geral').then(({ Geral }) => ({ default: Geral }))),
+  aparencia: lazy(() => import('./Aparencia').then(({ Aparencia }) => ({ default: Aparencia }))),
 }

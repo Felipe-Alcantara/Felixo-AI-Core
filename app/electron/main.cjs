@@ -20,6 +20,7 @@ const vm = require('node:vm')
 const { createMainWindow } = require('./windows/main-window.cjs')
 const { watchBoot } = require('./windows/boot-probe.cjs')
 const { registerWindowThemeIpc } = require('./core/window-background.cjs')
+const { readCloseBehavior, registerCloseBehaviorIpc } = require('./core/close-behavior.cjs')
 const { createAuxWindowManager } = require('./windows/aux-windows.cjs')
 const { createTrayController, trayEnabled } = require('./windows/tray-controller.cjs')
 const { applyWindowGuards } = require('./windows/window-guards.cjs')
@@ -832,6 +833,7 @@ app.whenReady().then(async () => {
     iconPath: path.join(__dirname, '..', 'public', 'brand', 'logos', 'png', 'felixo-app-icon-dark-64.png'),
     getMainWindow: () => mainWindow,
     contarSessoesVivas,
+    getCloseBehavior: () => readCloseBehavior(settingsRepository),
   })
   mainWindow = createMainWindow({
     contarSessoesVivas,
@@ -1386,19 +1388,21 @@ app.whenReady().then(async () => {
   agentQuestionWatching = registerAgentQuestionIpcHandlers({ getMainWindow, appPaths })
   agentLaunchWatching = registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database: storageDatabase })
   agentScriptWatching = registerAgentScriptIpcHandlers({ getMainWindow, appPaths })
-  registerAutoUpdateHandlers(getMainWindow)
+  registerAutoUpdateHandlers(getMainWindow, { settingsRepository })
   cliAutoInstall = registerCliAutoInstallHandlers(getMainWindow, {
     appPaths,
     appVersion: resolveRuntimeAppVersion(),
   })
   registerOrchestratorSettingsIpcHandlers(appPaths, { database: storageDatabase })
   registerWindowThemeIpc({ ipcMain, settingsRepository, listWindows: () => BrowserWindow.getAllWindows() })
+  registerCloseBehaviorIpc({ ipcMain, settingsRepository, isTrayAvailable: () => Boolean(trayController?.enabled) })
   // Tutorial do canvas: estado no SQLite com compare-and-set. A instância de
   // automação (com porta de depuração) não abre nem grava nada sozinha, salvo
   // FELIXO_DEVTOOLS_ONBOARDING=1 (mesmo molde do hardware:get-profile).
   registerOnboardingIpcHandlers({
     ipcMain,
     database: storageDatabase,
+    settingsRepository,
     getAppVersion: resolveRuntimeAppVersion,
     automation: resolveOnboardingAutomation({ env: process.env, devtoolsPort }),
   })

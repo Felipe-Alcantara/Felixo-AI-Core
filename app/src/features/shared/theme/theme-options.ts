@@ -6,6 +6,7 @@ import type { FelixoSelectOption } from '../components/FelixoSelect'
  * faltava no outro.
  */
 export const THEME_OPTIONS: readonly FelixoSelectOption[] = [
+  { value: 'system', label: 'Sistema' },
   { value: 'dark', label: 'Escuro' },
   { value: 'light', label: 'Claro' },
   { value: 'high_contrast', label: 'Alto contraste' },

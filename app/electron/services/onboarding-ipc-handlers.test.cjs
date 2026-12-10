@@ -40,10 +40,13 @@ function setup(overrides = {}) {
   }
 }
 
-test('registra só os canais onboarding:read e onboarding:write', () => {
+test('registra só os canais do estado e da preferência de abrir sozinho', () => {
   const context = setup()
   try {
-    assert.deepEqual([...context.handlers.keys()].sort(), ['onboarding:read', 'onboarding:write'])
+    assert.deepEqual(
+      [...context.handlers.keys()].sort(),
+      ['onboarding:get-auto-open', 'onboarding:read', 'onboarding:set-auto-open', 'onboarding:write'],
+    )
   } finally {
     context.cleanup()
   }
@@ -152,6 +155,46 @@ test('versão do app ausente, inválida ou que lança vira null; a política é 
     } finally {
       context.cleanup()
     }
+  }
+})
+
+test('"Abrir o tutorial sozinho": ligado por padrão, gravado só como booleano e aplicado pela leitura seguinte', async () => {
+  const valores = new Map()
+  const settingsRepository = { get: (chave) => valores.get(chave) ?? null, set: (chave, valor) => valores.set(chave, valor) }
+  const context = setup({ settingsRepository, automation: { autoOpen: true, reason: 'produto' } })
+  try {
+    const get = () => context.handlers.get('onboarding:get-auto-open')()
+    const set = (valor) => context.handlers.get('onboarding:set-auto-open')(null, valor)
+
+    assert.deepEqual(await get(), { ok: true, autoOpen: true })
+    assert.deepEqual((await context.read()).automation, { autoOpen: true, reason: 'produto' })
+
+    // Valor que não é booleano nunca vira escolha (nem "desligado").
+    assert.equal((await set('false')).ok, false)
+    assert.equal((await set(undefined)).ok, false)
+    assert.deepEqual(await get(), { ok: true, autoOpen: true })
+
+    assert.deepEqual(await set(false), { ok: true, autoOpen: false })
+    assert.deepEqual(await get(), { ok: true, autoOpen: false })
+    assert.deepEqual((await context.read()).automation, { autoOpen: false, reason: 'preferencia' })
+
+    assert.deepEqual(await set(true), { ok: true, autoOpen: true })
+    assert.deepEqual((await context.read()).automation, { autoOpen: true, reason: 'produto' })
+  } finally {
+    context.cleanup()
+  }
+})
+
+test('a preferência de abrir sozinho não liga o que a automação desligou, e uma gravação que falha avisa', async () => {
+  const settingsRepository = { get: () => true, set: () => { throw new Error('disco cheio') } }
+  const context = setup({ settingsRepository })
+  try {
+    assert.deepEqual((await context.read()).automation, { autoOpen: false, reason: 'devtools' })
+    const resposta = await context.handlers.get('onboarding:set-auto-open')(null, false)
+    assert.equal(resposta.ok, false)
+    assert.match(resposta.message, /Não foi possível salvar/)
+  } finally {
+    context.cleanup()
   }
 })
 

@@ -70,7 +70,7 @@ describe('registro de configurações', () => {
         .map((name) => `src/features/settings/topicos/${name}`),
     ]
     const sections = files.flatMap((file) =>
-      [...read(file).matchAll(/<(?:Topic|Settings)Section id="([^"]+)"/g)].map((match) => ({ id: match[1], file })),
+      [...read(file).matchAll(/<(?:Topic|Settings)Section id="([^"]+)"|<SettingRow id="([^"]+)"/g)].map((match) => ({ id: match[1] ?? match[2], file })),
     )
     expect(sections.map((section) => section.id).sort()).toEqual(SETTINGS_REGISTRY.map((entry) => entry.id).sort())
 
@@ -93,18 +93,53 @@ describe('registro de configurações', () => {
     expect(['rolagem-do-claude', 'padroes-do-claude'].map((id) => entry(id)?.topico)).toEqual(['terminal-claude', 'terminal-claude'])
   })
 
+  it('o SettingsPanel guarda só o que ainda não migrou, e cada componente dele tem entrada', () => {
+    const source = read('src/features/settings/SettingsPanel.tsx')
+    const body = source.slice(source.indexOf('export function SettingsPanel()'))
+    const panel = body.slice(0, body.search(/\r?\n}\r?\n/))
+    const inPanel = [...panel.matchAll(/<SettingsSection id="([^"]+)"/g)].map((match) => match[1])
+    // Seção de tópico que já migrou não pode continuar em "Todas" (nem faltar de lá enquanto o tópico não migrou).
+    expect(inPanel.sort()).toEqual(SETTINGS_REGISTRY.filter((entry) => !(entry.topico in TOPIC_VIEWS)).map((entry) => entry.id).sort())
+
+    // Uma seção nova sem `SettingsSection` ao redor não passaria pelo teste acima: conta os componentes do painel.
+    const tags = [...panel.matchAll(/<([A-Z]\w*)/g)].map((match) => match[1]).filter((tag) => tag !== 'SettingsSection' && tag !== 'ReducedMotionNotice')
+    const expected = SETTINGS_REGISTRY.filter((entry) => inPanel.includes(entry.id)).map((entry) => entry.componente).sort()
+    expect(tags.sort()).toEqual(expected)
+  })
+
   it('as seções em reabrir-app e terminais-novos são as que o plano lista', () => {
     const when = (kind: string) => SETTINGS_REGISTRY.filter((entry) => entry.quandoVale === kind).map((entry) => entry.id)
-    expect(when('reabrir-app')).toEqual(['renderizacao'])
+    // O tutorial abrir sozinho é lido uma vez, ao abrir o app: vale na próxima abertura.
+    expect(when('reabrir-app')).toEqual(['renderizacao', 'tutorial-primeiro-uso'])
     expect(when('terminais-novos')).toEqual(
       expect.arrayContaining(['rolagem-do-claude', 'padroes-do-claude', 'mcp-catalogo', 'mcp-servidores', 'github']),
     )
   })
 
-  it('a lateral nasce do registro: "Todas" e os tópicos que já têm conteúdo próprio', () => {
-    const withContent = Object.keys(TOPIC_VIEWS)
-    expect(listSettingsTopics()).toEqual(expect.arrayContaining([ALL_TOPIC, 'agentes', 'terminal-claude']))
-    expect([...listSettingsTopics()].sort()).toEqual([ALL_TOPIC, ...withContent].sort())
+  it('a lateral nasce do registro: "Todas" e os tópicos que já têm conteúdo próprio, na ordem do plano', () => {
+    const migrated = (Object.keys(SETTINGS_TOPIC_LABELS) as string[]).filter((id) => id in TOPIC_VIEWS)
+    expect(listSettingsTopics()).toEqual([ALL_TOPIC, ...migrated])
+    expect(migrated).toEqual(expect.arrayContaining(['geral', 'aparencia', 'desempenho', 'agentes', 'terminal-claude']))
+  })
+
+  it('Geral e Aparência têm as configurações da tabela 3.4', () => {
+    const topic = (id: string) => SETTINGS_REGISTRY.filter((entry) => entry.topico === id).map((entry) => entry.id)
+    expect(topic('aparencia')).toEqual(['tema'])
+    expect(topic('geral').sort()).toEqual(
+      [
+        'iniciar-com-o-sistema',
+        'ao-fechar-a-janela',
+        'idioma',
+        'tutorial-primeiro-uso',
+        'tutorial-redefinir',
+        'atualizacoes',
+        'atualizacoes-baixar-sozinho',
+      ].sort(),
+    )
+    // Baixar automaticamente é Avançado; o resto é visível.
+    expect(SETTINGS_REGISTRY.filter((entry) => entry.topico === 'geral' && entry.avancada).map((entry) => entry.id)).toEqual([
+      'atualizacoes-baixar-sozinho',
+    ])
   })
 })
 

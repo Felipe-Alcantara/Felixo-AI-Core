@@ -20,6 +20,9 @@ vi.mock('./SettingsPanel', () => ({
   ),
 }))
 
+// Os tópicos têm testes próprios (`topicos/topicos.test.tsx`): aqui só "Todas" existe, com o conteúdo simulado acima.
+vi.mock('./topicos', () => ({ TOPIC_VIEWS: {} }))
+
 const mounts = vi.fn()
 function Sibling() {
   useEffect(() => {

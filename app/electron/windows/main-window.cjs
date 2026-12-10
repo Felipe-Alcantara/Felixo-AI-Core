@@ -91,7 +91,7 @@ function createMainWindow({ contarSessoesVivas, settingsRepository, screenApi = 
       perguntar: criarPerguntaNativa(mainWindow),
       interceptar: trayController?.interceptar,
       aoCancelar: trayController?.aoCancelarSaida,
-      comBandeja: Boolean(trayController?.enabled),
+      comBandeja: () => Boolean(trayController?.escondeAoFechar?.()),
     })
   }
 

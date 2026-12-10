@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { onOpenSettingsRequest, type OpenSettingsRequest } from './settings-events'
+import { onCloseSettingsRequest, onOpenSettingsRequest, type OpenSettingsRequest } from './settings-events'
 
 const SettingsDialog = lazy(() => import('./SettingsDialog').then(({ SettingsDialog: component }) => ({ default: component })))
 
@@ -33,6 +33,8 @@ export function SettingsDialogHost() {
     // Depois de o diálogo sair da tela, para o foco não cair no que ficou escondido.
     if (opener?.isConnected) window.requestAnimationFrame(() => opener.focus({ preventScroll: true }))
   }, [])
+
+  useEffect(() => onCloseSettingsRequest(close), [close])
 
   if (!request) return null
   return (

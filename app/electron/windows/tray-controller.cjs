@@ -6,6 +6,8 @@
  * única coisa que encerra um agente é excluí-lo do canvas, ou o "Sair" confirmado.
  * Quem pergunta "encerrar N agentes?" no Sair é a guarda de fechamento
  * (`close-guard.cjs`), que já diz quantos terminais vivos serão perdidos.
+ * A pessoa pode trocar isso em Configurações → Geral ("Ao fechar a janela:
+ * encerrar"): aí o X cai direto na guarda, como numa instalação sem bandeja.
  *
  * Só no Windows e no Linux: no macOS o app já fica no Dock quando a janela fecha.
  * Também fora do modo de desenvolvimento, do release smoke e da automação
@@ -51,6 +53,7 @@ function trayTooltip(appName, sessoesVivas) {
  * @param {string} deps.iconPath
  * @param {() => import('electron').BrowserWindow | null | undefined} deps.getMainWindow
  * @param {() => number} [deps.contarSessoesVivas]
+ * @param {() => 'tray' | 'quit'} [deps.getCloseBehavior] - A escolha "Ao fechar a janela" (`close-behavior.cjs`), lida a cada X.
  * @param {string} [deps.appName]
  */
 function createTrayController({
@@ -62,6 +65,7 @@ function createTrayController({
   iconPath,
   getMainWindow,
   contarSessoesVivas,
+  getCloseBehavior = () => 'tray',
   appName = 'Felixo AI Core',
 }) {
   let tray = null
@@ -114,13 +118,16 @@ function createTrayController({
     })
   }
 
+  // "Ao fechar a janela: encerrar" (Configurações → Geral) desliga o esconder; o X cai na guarda de fechamento.
+  const escondeAoFechar = () => Boolean(enabled) && getCloseBehavior() !== 'quit'
+
   return {
     /**
      * Chamado no `close` da janela principal, antes da guarda de fechamento.
      * Devolve true quando escondeu a janela em vez de fechar: a guarda não pergunta.
      */
     interceptar(evento) {
-      if (!enabled || saindo) return false
+      if (!escondeAoFechar() || saindo) return false
       const win = janela()
       if (!win) return false
       evento.preventDefault()
@@ -134,6 +141,7 @@ function createTrayController({
       saindo = false
     },
     enabled: Boolean(enabled),
+    escondeAoFechar,
     abrir,
     sair,
     existe: () => tray !== null,

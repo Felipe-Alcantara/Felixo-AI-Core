@@ -193,6 +193,29 @@ test('com a bandeja ligada a pergunta fala em Sair e lembra que fechar só a jan
   assert.doesNotMatch(montarPergunta(2).detalhe, /bandeja/)
 })
 
+test('comBandeja pode ser uma função: o texto acompanha a escolha feita com o app aberto', async () => {
+  let bandeja = true
+  const janela = criarJanelaFalsa()
+  const perguntas = []
+  registrarGuardaDeFechamento(janela, {
+    contarSessoesVivas: () => 1,
+    perguntar: async (pergunta) => {
+      perguntas.push(pergunta.titulo)
+      return INDICE_CANCELAR
+    },
+    comBandeja: () => bandeja,
+  })
+
+  janela.disparar()
+  await new Promise((resolve) => setImmediate(resolve))
+  bandeja = false
+  janela.disparar()
+  await new Promise((resolve) => setImmediate(resolve))
+
+  assert.match(perguntas[0], /Sair/)
+  assert.match(perguntas[1], /Fechar/)
+})
+
 test('o interceptador que trata o fechamento impede a pergunta, mesmo com agente vivo', async () => {
   const janela = criarJanelaFalsa()
   let perguntas = 0
