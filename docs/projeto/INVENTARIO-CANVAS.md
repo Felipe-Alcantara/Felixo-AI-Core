@@ -3138,7 +3138,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `app:relaunch`, `graphics:get-config`, `graphics:set-mode`, `graphics:dismiss-recommendation`
 - **Depende de:** `TOPIC_VIEWS`, `searchSettings`, `listSettingsTopics`, `tabTrapTarget`
 - **Sobreposição:** Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o conteúdo do tópico rola por dentro; no tópico Desempenho a Renderização fica escondida, mas montada, atrás de "Mostrar opções avançadas"
-- **Testes:** `electron/services/app-relaunch-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarTemaEPadraoDeQualidade`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoes`, `src/features/settings/SettingsDialog.test.tsx`, `src/features/settings/settings-registry.test.ts`, `src/features/shared/accessibility/reduced-motion-preference.test.ts`, `scripts/hardware-check.cjs` → `openGpuOption`, `src/features/settings/topicos/Desempenho.test.tsx`, `src/features/shared/graphics/GraphicsRecoverySection.test.tsx`
+- **Testes:** `electron/services/app-relaunch-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarTemaEPadraoDeQualidade`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoes`, `src/features/settings/SettingsDialog.test.tsx`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoesNaoRecarregam`, `src/features/settings/settings-registry.test.ts`, `src/features/shared/accessibility/reduced-motion-preference.test.ts`, `scripts/hardware-check.cjs` → `openGpuOption`, `src/features/settings/topicos/Desempenho.test.tsx`, `src/features/shared/graphics/GraphicsRecoverySection.test.tsx`
 
 | Estado | Quando |
 | --- | --- |

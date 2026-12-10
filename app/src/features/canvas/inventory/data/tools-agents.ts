@@ -798,6 +798,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarTemaEPadraoDeQualidade' },
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarConfiguracoes' },
       { file: 'src/features/settings/SettingsDialog.test.tsx' },
+      { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarConfiguracoesNaoRecarregam' },
       { file: 'src/features/settings/settings-registry.test.ts' },
       { file: 'src/features/shared/accessibility/reduced-motion-preference.test.ts' },
       { file: 'scripts/hardware-check.cjs', check: 'openGpuOption' },

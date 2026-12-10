@@ -183,7 +183,7 @@ async function abrirFerramenta(page, rotulo, painel) {
 
 const DIALOGO_DE_CONFIGURACOES = '[data-felixo-settings-dialog]'
 /** Rótulo do tópico na lateral -> `data-settings-topic` (settings-registry.ts). */
-const TOPICOS_DE_CONFIGURACOES = { Voz: 'voz', Agentes: 'agentes', 'Contas e limites': 'contas-e-limites', Aparência: 'aparencia', 'Terminal do Claude': 'terminal-claude' }
+const TOPICOS_DE_CONFIGURACOES = { Desempenho: 'desempenho', Atalhos: 'atalhos', Voz: 'voz', Agentes: 'agentes', 'Contas e limites': 'contas-e-limites', Aparência: 'aparencia', 'Terminal do Claude': 'terminal-claude' }
 
 /**
  * Vai ao tópico pela lateral do diálogo já aberto (com `avancado`, abre também "Mostrar opções avançadas") e devolve o seletor do
@@ -1235,6 +1235,54 @@ async function checarTemaEPadraoDeQualidade(page) {
 }
 
 /**
+ * Mexer nas Configurações não recarrega a janela nem encerra terminal: muda o tema, liga e desliga o Modo Performance,
+ * grava e remove um atalho e fecha o diálogo. O documento tem de ser o mesmo (`performance.timeOrigin` e uma marca em
+ * `window`) e o terminal aberto antes tem de continuar recebendo o que se escreve nele.
+ */
+async function checarConfiguracoesNaoRecarregam(page) {
+  await prepararJanela(page)
+  const chaveDoTema = 'felixo-ai-core.theme'
+  const temaOriginal = await page.evaluate((k) => window.localStorage.getItem(k), chaveDoTema)
+  const sessionId = `smoke-configuracoes-${Date.now()}`
+  const aberto = await page.evaluate((id) => window.felixo.pty.spawn({ sessionId: id, cols: 80, rows: 24 }), sessionId)
+  if (!aberto?.ok) falhar('não foi possível abrir o terminal de fixture', aberto)
+  const origem = await page.evaluate(() => { window.__felixoSemRecarga = true; return performance.timeOrigin })
+  try {
+    await abrirConfiguracoes(page, 'Aparência')
+    await escolherNoSeletor(page, 'Tema', /^Claro/)
+    await escolherNoSeletor(page, 'Tema', /^Escuro/)
+
+    const modo = `${await irParaTopicoDeConfiguracoes(page, 'Desempenho')} [data-settings-id="modo-performance"] [role="switch"]`
+    const ligado = () => page.evaluate((sel) => document.querySelector(sel)?.getAttribute('aria-checked'), modo)
+    await esperar(page, (sel) => document.querySelector(sel) !== null, modo, 'o interruptor do Modo Performance não apareceu')
+    const modoAntes = await ligado()
+    await clicarSeletor(page, modo, 'trocar o Modo Performance')
+    await esperar(page, ([sel, antes]) => document.querySelector(sel)?.getAttribute('aria-checked') !== antes, [modo, modoAntes], 'o Modo Performance não mudou')
+    await clicarSeletor(page, modo, 'voltar o Modo Performance')
+    await esperar(page, ([sel, antes]) => document.querySelector(sel)?.getAttribute('aria-checked') === antes, [modo, modoAntes], 'o Modo Performance não voltou')
+
+    const atalhos = await irParaTopicoDeConfiguracoes(page, 'Atalhos')
+    const remover = `${atalhos} button[aria-label="Remover o atalho de Enquadrar"]`
+    await clicarSeletor(page, `${atalhos} button[aria-label="Atalho de Enquadrar"]`, 'gravar um atalho')
+    await page.keyboard.press('Control+Alt+9')
+    await clicarSeletor(page, remover, 'remover o atalho gravado')
+
+    await page.keyboard.press('Escape')
+    await page.locator(DIALOGO_DE_CONFIGURACOES).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+    // Uma recarga disparada ao fechar ainda não aconteceu neste instante: sem a folga o check passava com ela.
+    await page.waitForTimeout(2000)
+
+    const depois = await page.evaluate(() => ({ origem: performance.timeOrigin, marca: window.__felixoSemRecarga === true }))
+    if (depois.origem !== origem || !depois.marca) falhar('mexer nas Configurações recarregou a janela', { origem, depois })
+    const escrita = await page.evaluate((id) => window.felixo.pty.write({ sessionId: id, data: '\r' }), sessionId)
+    if (!escrita?.delivered) falhar('o terminal aberto antes das Configurações não continuou vivo', escrita)
+  } finally {
+    await page.evaluate((id) => window.felixo.pty.kill({ sessionId: id }), sessionId).catch(() => {})
+    await page.evaluate(([k, v]) => { try { v === null ? window.localStorage.removeItem(k) : window.localStorage.setItem(k, v) } catch { /* sem armazenamento */ } }, [chaveDoTema, temaOriginal]).catch(() => {})
+  }
+}
+
+/**
  * Prompt criado à mão, editado pela linha: o texto digitado é gravado sozinho (autosave), a troca de escopo é gravada e o botão
  * Remover da linha apaga o prompt no main. O prompt é criado pelo painel e removido no fim.
  */
@@ -1816,6 +1864,7 @@ const CHECKS_DOS_PAINEIS = [
   checarOrquestradorModoBloqueioETextos,
   checarPresetsEditarExportarImportar,
   checarTemaEPadraoDeQualidade,
+  checarConfiguracoesNaoRecarregam,
   checarPromptEditadoNaLinha,
   checarEscopoAmploDoFetchAll,
 ]
@@ -1864,6 +1913,7 @@ module.exports = {
   checarPrompts,
   checarSkills,
   checarTemaEPadraoDeQualidade,
+  checarConfiguracoesNaoRecarregam,
   checarQaLogger,
   checarRolagemEDitado,
   checarSourceControl,
