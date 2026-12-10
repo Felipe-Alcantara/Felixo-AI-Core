@@ -43,9 +43,12 @@ function createFakeExternalClis({
   const write = (folder, name, tool) => {
     const file = path.join(folder, process.platform === 'win32' ? `${name}.cmd` : name)
     const node = process.execPath
+    // O cmd.exe lê cada linha no código de página do console: sem o `chcp 65001`, um
+    // caminho com acento (ex.: `P:\Programação\...`) chega ao Node corrompido. Caminho
+    // absoluto porque o teste troca o PATH inteiro pelas pastas falsas.
     const body =
       process.platform === 'win32'
-        ? `@echo off\r\nset FAKE_TOOL=${tool}\r\nset FAKE_STATE=${statePath}\r\nset FAKE_LOG=${logPath}\r\n"${node}" "${MAIN}" %*\r\n`
+        ? `@echo off\r\n"%SystemRoot%\\System32\\chcp.com" 65001 >nul\r\nset FAKE_TOOL=${tool}\r\nset FAKE_STATE=${statePath}\r\nset FAKE_LOG=${logPath}\r\n"${node}" "${MAIN}" %*\r\n`
         : `#!/bin/sh\nFAKE_TOOL=${tool} FAKE_STATE='${statePath}' FAKE_LOG='${logPath}' exec '${node}' '${MAIN}' "$@"\n`
     fs.writeFileSync(file, body, { mode: 0o755 })
     return file
