@@ -142,6 +142,10 @@ function criarSessaoDePrompts(deps) {
     const panel = page.locator(`[data-felixo-canvas-panel="${panelId}"]`)
     if (!(await panel.isVisible())) {
       const secao = page.locator('button[data-felixo-tour-anchor="secao-ferramentas"]')
+      // Janela pequena (CI: 1008×655) com a gaveta fixada: a barra lateral recolhe sozinha, só o trilho, e a pessoa a reabre por ele.
+      const abrirMenu = page.getByRole('button', { name: 'Abrir menu do canvas' })
+      // O rótulo "Abrir menu do canvas" só existe com a barra recolhida (o conteúdo recolhido segue com caixa, então isVisible da seção engana).
+      if (await abrirMenu.isVisible()) await acionar(abrirMenu)
       if ((await secao.getAttribute('aria-expanded')) !== 'true') await acionar(secao)
       await acionar(page.getByRole('group', { name: 'Ferramentas auxiliares' })
         .getByRole('button', { name: nome, exact: true }))
