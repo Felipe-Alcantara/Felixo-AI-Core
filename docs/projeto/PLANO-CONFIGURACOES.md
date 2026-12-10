@@ -190,6 +190,8 @@ UI, preferências comuns, registro de configurações, esquema e migração (o `
 
 ## 5. Fases
 
+**Situação em 10/12/2026:** Fases 0 e 2 completas; Fase 1 sem o smoke 1.5; da Fase 3, o 3.3 e a saída do tópico "Todas"; do cofre, R1 e R2. Pendências da Fase 2: o estado do cofre no tópico Privacidade (depende do R3) e, em Voz, a reorganização em opções avançadas.
+
 Quadro de dependências:
 
 ```
@@ -211,23 +213,23 @@ Sugestão de calendário (1 agente por linha da mesma fase):
 
 Cada item toca arquivos próprios e pode ir para um agente diferente.
 
-- [ ] **0.1 Som das notificações.** Um estado só (`volume`, 0 = mudo), lembrar o último volume ao desmutar, botão Testar som. Arquivos: `src/features/canvas/services/notification-preferences.ts`, `NotificationsPanel.tsx`, `hooks/useCanvasNotifications.ts`. Aceite: teste de migração do formato antigo; desmutar volta ao volume anterior.
-- [ ] **0.2 "Restaurar padrão" de verdade nos prompts.** `PromptField` grava `null` quando o texto é o padrão e "Padrão" apaga o personalizado; valida `{{path}}`/`{{agent}}` antes de salvar; texto vazio não é aceito. Arquivos: `SettingsPanel.tsx:252-330`, `hooks/useCanvasPrompts.ts`. Aceite: teste de que um texto salvo igual ao padrão acompanha a mudança do padrão.
-- [ ] **0.3 Claude in Chrome: rótulo honesto.** Chave com `appDefault` mostra "Ligado (padrão do app)" e permite escolher "Desligado". Arquivos: `src/features/canvas/services/claude-terminal-defaults-view.ts:36-70`, `electron/services/claude-terminal-defaults.cjs:75,99-104`. Aceite: teste da origem exibida para cada combinação.
-- [ ] **0.4 Ditado sem troca silenciosa.** `normalizeConfig` devolve erro em vez de trocar endereço e idioma; idioma vazio = automático. Arquivos: `electron/services/speech/speech-settings-store.cjs:41-47`, `DictationSettingsSection.tsx:74-79`. Aceite: teste com `http://192.168.x.x` e com idioma vazio.
-- [ ] **0.5 Acentos nas mensagens do processo principal.** `electron/services/auto-updater.cjs:12,13,32,50,98,114,122` e `canvas-ipc-handlers.cjs:218-288` ("Nao foi possivel" → "Não foi possível"). Aceite: busca por palavras sem acento nesses arquivos vazia.
-- [ ] **0.6 Modo Performance honesto e aviso único.** Texto diz o que vale só em terminais novos; os dois avisos usam uma marca de "respondido" só; o tópico cita o Mini Map. Arquivos: `shared/performance/*`, `shared/hardware/HardwareNotices.tsx`, `canvas/components/CanvasPerformanceSuggestion.tsx`. Aceite: responder um aviso silencia o outro (teste).
-- [ ] **0.7 Cofres: ilegível não é vazio, gravação atômica.** Notion e MCP recusam gravar se o cofre não abre (como já faz `cli-account-store.cjs:931-971`); `.bin` e JSON de configuração com temporário + rename e modo 0600; teto de 4096 nas chaves. Arquivos: `notion-connection-store.cjs`, `mcp/mcp-registry.cjs`, `speech/speech-settings-store.cjs`, `cli-account-store.cjs:1052`, `core/graphics-mode.cjs`. Aceite: teste que corrompe o `.bin` e confere que os outros tokens sobrevivem a um `save`. Este item vira a reserva JS do cofre Rust.
-- [ ] **0.8 `~/.claude/settings.json` gravado com segurança.** `claude-statusline-service.cjs:55-62` passa a usar temporário + rename e confere se o arquivo mudou desde a leitura (padrão do `mcp/cli-sync.cjs:57-80`); apagar os `session-settings-<hash>.json` antigos. Aceite: teste de escrita concorrente simulada.
-- [ ] **0.9 Preferência "Agentes nascem com acesso total" (D4).** Valor gravado; o bloco e `AccountSwitchDialog.tsx:34` leem dele; valor inicial migrado da última escolha lembrada. O controle entra provisoriamente no painel atual e muda de lugar na Fase 2. Aceite: teste de que a troca de conta respeita a preferência desligada.
-- [ ] **0.10 Importação de MCP reconhece mais segredos.** `PARECE_SEGREDO` cobre `PASS`, `PWD`, `PAT`, `CREDS`, `AUTH`, `PRIVATE` (`electron/services/mcp/mcp-import.cjs:17`). Aceite: teste com cada nome.
+- [x] **0.1 Som das notificações.** Um estado só (`volume`, 0 = mudo), lembrar o último volume ao desmutar, botão Testar som. Arquivos: `src/features/canvas/services/notification-preferences.ts`, `NotificationsPanel.tsx`, `hooks/useCanvasNotifications.ts`. Aceite: teste de migração do formato antigo; desmutar volta ao volume anterior.
+- [x] **0.2 "Restaurar padrão" de verdade nos prompts.** `PromptField` grava `null` quando o texto é o padrão e "Padrão" apaga o personalizado; valida `{{path}}`/`{{agent}}` antes de salvar; texto vazio não é aceito. Arquivos: `SettingsPanel.tsx:252-330`, `hooks/useCanvasPrompts.ts`. Aceite: teste de que um texto salvo igual ao padrão acompanha a mudança do padrão.
+- [x] **0.3 Claude in Chrome: rótulo honesto.** Chave com `appDefault` mostra "Ligado (padrão do app)" e permite escolher "Desligado". Arquivos: `src/features/canvas/services/claude-terminal-defaults-view.ts:36-70`, `electron/services/claude-terminal-defaults.cjs:75,99-104`. Aceite: teste da origem exibida para cada combinação.
+- [x] **0.4 Ditado sem troca silenciosa.** `normalizeConfig` devolve erro em vez de trocar endereço e idioma; idioma vazio = automático. Arquivos: `electron/services/speech/speech-settings-store.cjs:41-47`, `DictationSettingsSection.tsx:74-79`. Aceite: teste com `http://192.168.x.x` e com idioma vazio.
+- [x] **0.5 Acentos nas mensagens do processo principal.** `electron/services/auto-updater.cjs:12,13,32,50,98,114,122` e `canvas-ipc-handlers.cjs:218-288` ("Nao foi possivel" → "Não foi possível"). Aceite: busca por palavras sem acento nesses arquivos vazia.
+- [x] **0.6 Modo Performance honesto e aviso único.** Texto diz o que vale só em terminais novos; os dois avisos usam uma marca de "respondido" só; o tópico cita o Mini Map. Arquivos: `shared/performance/*`, `shared/hardware/HardwareNotices.tsx`, `canvas/components/CanvasPerformanceSuggestion.tsx`. Aceite: responder um aviso silencia o outro (teste).
+- [x] **0.7 Cofres: ilegível não é vazio, gravação atômica.** Notion e MCP recusam gravar se o cofre não abre (como já faz `cli-account-store.cjs:931-971`); `.bin` e JSON de configuração com temporário + rename e modo 0600; teto de 4096 nas chaves. Arquivos: `notion-connection-store.cjs`, `mcp/mcp-registry.cjs`, `speech/speech-settings-store.cjs`, `cli-account-store.cjs:1052`, `core/graphics-mode.cjs`. Aceite: teste que corrompe o `.bin` e confere que os outros tokens sobrevivem a um `save`. Este item vira a reserva JS do cofre Rust.
+- [x] **0.8 `~/.claude/settings.json` gravado com segurança.** `claude-statusline-service.cjs:55-62` passa a usar temporário + rename e confere se o arquivo mudou desde a leitura (padrão do `mcp/cli-sync.cjs:57-80`); apagar os `session-settings-<hash>.json` antigos. Aceite: teste de escrita concorrente simulada.
+- [x] **0.9 Preferência "Agentes nascem com acesso total" (D4).** Valor gravado; o bloco e `AccountSwitchDialog.tsx:34` leem dele; valor inicial migrado da última escolha lembrada. O controle entra provisoriamente no painel atual e muda de lugar na Fase 2. Aceite: teste de que a troca de conta respeita a preferência desligada.
+- [x] **0.10 Importação de MCP reconhece mais segredos.** `PARECE_SEGREDO` cobre `PASS`, `PWD`, `PAT`, `CREDS`, `AUTH`, `PRIVATE` (`electron/services/mcp/mcp-import.cjs:17`). Aceite: teste com cada nome.
 
 ### Fase 1 — Fundação da janela (1 agente, sequencial)
 
 - [x] **1.1 `SettingsDialog` montado no `App.tsx`**, com lateral de tópicos, busca, Esc, foco preso, e `openSettings(topico, configuracao?)` exposto para canvas e chat. Por enquanto, um tópico "Todas" renderiza o `SettingsPanel` atual inteiro, para nada sumir.
 - [x] **1.2 Trilho e Chat abrem o diálogo.** `CanvasToolbar.tsx:317` e `AppSidebar.tsx:374-381`; o painel lateral de Configurações deixa de ser ferramenta do canvas (inventário, `CanvasTool`, catálogo MCP `abre`, onboarding).
 - [x] **1.3 Registro de configurações** (seção 3.2) e o teste de completude.
-- [ ] **1.4 Canal "Reiniciar agora"**: IPC `app:relaunch` que chama `relaunchApp`, com confirmação quando há terminal vivo.
+- [x] **1.4 Canal "Reiniciar agora"**: IPC `app:relaunch` que chama `relaunchApp`, com confirmação quando há terminal vivo.
 - [ ] **1.5 Smoke "abrir e fechar não recarrega"** em `app/scripts/canvas-smoke*.cjs`: abre o diálogo, muda tema, Modo Performance e um atalho, fecha; exige que `performance.timeOrigin` e o id do PTY de um terminal aberto não mudem. Aceite: o smoke falha se alguém colocar um `reload` no caminho.
 
 ### Fase 2 — Tópicos (paralelo depois da Fase 1)
@@ -235,11 +237,11 @@ Cada item toca arquivos próprios e pode ir para um agente diferente.
 Cada agente cria `src/features/settings/topicos/<Topico>.tsx`, move as configurações da tabela 3.4, aplica as regras de 3.3 e registra no registro. Arquivos comuns (lista de tópicos, inventário) mudam numa linha por tópico; o inventário é regenerado por último.
 
 - [x] **2A Geral + Aparência** (inclui tema "Sistema", tutorial, atualizações, "Ao fechar a janela").
-- [ ] **2B Desempenho** (Renderização com modo salvo x efetivo, "Reiniciar agora").
-- [ ] **2C Notificações + Atalhos + Voz** (atalhos unificados com conflito cruzado).
-- [ ] **2D Agentes + Terminal do Claude** (acesso total, pergunta rápida, instruções, System Design, padrões do Claude agrupados, remoção da lista só leitura).
-- [ ] **2E Contas e limites + GitHub + Navegador** (renomear conta exige `cli-accounts:rename` no preload e na loja).
-- [ ] **2F Integrações + Privacidade e segurança** (abas de MCP; lista de consentimentos com desfazer; estado do cofre, lendo `status()` da fachada).
+- [x] **2B Desempenho** (Renderização com modo salvo x efetivo, "Reiniciar agora").
+- [x] **2C Notificações + Atalhos + Voz** (atalhos unificados com conflito cruzado).
+- [x] **2D Agentes + Terminal do Claude** (acesso total, pergunta rápida, instruções, System Design, padrões do Claude agrupados, remoção da lista só leitura).
+- [x] **2E Contas e limites + GitHub + Navegador** (renomear conta exige `cli-accounts:rename` no preload e na loja).
+- [x] **2F Integrações + Privacidade e segurança** (abas de MCP; lista de consentimentos com desfazer; estado do cofre, lendo `status()` da fachada).
 
 Aceite de cada tópico: tudo que a tabela 3.4 manda para ele está lá, com selo de "quando vale"; nenhuma configuração ficou em dois lugares; testes do registro e inventário verdes.
 
@@ -247,7 +249,7 @@ Aceite de cada tópico: tudo que a tabela 3.4 manda para ele está lá, com selo
 
 - [ ] **3.1 Tópico Orquestrador** com as opções de `FelixoSettingsModal.tsx:128-277` e `OrchestratorSettingsModal.tsx`, gravando ao mudar (hoje o canvas só grava com Salvar e o chat grava a cada edição).
 - [ ] **3.2 Remover** `FelixoSettingsModal`, o tópico "Todas" e o `SettingsPanel` antigo.
-- [ ] **3.3 Textos que citam a tela antiga:** `github-sessions.cjs:11`, `agent-tools-catalog.cjs:54`, `github-session-choice.ts:45,64,69`, `approval-queue.ts:148`, `AgentConfigFields.tsx:525`, `CloudSessionNode.tsx:253` ("Configurações > Uso" não existe). O marcador gravado em `~/.codex/config.toml` (`mcp/cli-configs.cjs:16,132`) continua aceito no formato antigo, para não deixar bloco órfão.
+- [x] **3.3 Textos que citam a tela antiga:** `github-sessions.cjs:11`, `agent-tools-catalog.cjs:54`, `github-session-choice.ts:45,64,69`, `approval-queue.ts:148`, `AgentConfigFields.tsx:525`, `CloudSessionNode.tsx:253` ("Configurações > Uso" não existe). O marcador gravado em `~/.codex/config.toml` (`mcp/cli-configs.cjs:16,132`) continua aceito no formato antigo, para não deixar bloco órfão.
 - [ ] **3.4 Documentação:** `docs/guias/GUIA-USUARIO.md` (seção de Configurações reescrita por tópico), README, inventário.
 
 ### Fase 4 — MCP nas CLIs do sistema (D1, 1 agente)
@@ -259,8 +261,8 @@ Aceite de cada tópico: tudo que a tabela 3.4 manda para ele está lá, com selo
 
 ### Fase R — Cofre em Rust (branch `feat/cofre-rust`, 1 agente por vez)
 
-- [ ] **R1 Pipeline.** Crate `app/native/felixo-vault` com `abiVersion()`; build com napi-rs nos jobs de `.github/workflows/ci.yml` e `release.yml` (Linux x64 e arm64, Windows x64, macOS arm64); `asarUnpack`; `release-smoke` carrega o addon no app instalado e confere `abiVersion()`; `native-loader.cjs` com reserva e `FELIXO_DISABLE_NATIVE`. Aceite: CI e release-smoke verdes nas 3 plataformas, e o app sobe com o addon apagado do pacote.
-- [ ] **R2 Cofre.** API da seção 4.2 com `keyring`, `zeroize`, `catch_unwind`; testes em Rust (`cargo test`) e testes JS da fachada com e sem addon.
+- [x] **R1 Pipeline.** Crate `app/native/felixo-vault` com `abiVersion()`; build com napi-rs nos jobs de `.github/workflows/ci.yml` e `release.yml` (Linux x64 e arm64, Windows x64, macOS arm64); `asarUnpack`; `release-smoke` carrega o addon no app instalado e confere `abiVersion()`; `native-loader.cjs` com reserva e `FELIXO_DISABLE_NATIVE`. Aceite: CI e release-smoke verdes nas 3 plataformas, e o app sobe com o addon apagado do pacote.
+- [x] **R2 Cofre.** API da seção 4.2 com `keyring`, `zeroize`, `catch_unwind`; testes em Rust (`cargo test`) e testes JS da fachada com e sem addon.
 - [ ] **R3 Consumidores, um por commit:** ditado, Notion, MCP, contas das CLIs passam a usar `secret-vault.cjs`, com gravação dupla e migração `.bin` → `keyring` conferida.
 - [ ] **R4 Medições [A MEDIR]:** Keychain em macOS sem assinatura ao atualizar; Linux sem Secret Service; tamanho máximo no Windows; tempo de abertura do app com e sem addon. Resultado decide se o macOS usa a reserva por padrão.
 - [ ] **R5 (depois)** Transcrição do ditado dentro do Rust, para a chave nunca virar string JS.
