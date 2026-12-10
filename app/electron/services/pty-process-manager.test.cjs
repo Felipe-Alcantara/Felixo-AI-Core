@@ -687,6 +687,10 @@ test('terminal do Claude nasce com a status line do app só nele: --settings ant
     platform: fakePosixPlatform,
     claudeSessionLaunch: () => ({ settingsPath: '/dados/session-settings.json' }),
   })
+  // O app aberto dentro de um terminal dele mesmo (ex.: `felixo devtools launch`) herda o ID
+  // do terminal de fora: nenhum terminal de dentro pode gravar a status line com esse ID.
+  const herdado = process.env.FELIXO_PTY_SESSION_ID
+  process.env.FELIXO_PTY_SESSION_ID = 'terminal-de-fora'
 
   try {
     manager.spawn('canvas-claude', { command: 'claude', args: ['--model', 'opus'] })
@@ -705,6 +709,8 @@ test('terminal do Claude nasce com a status line do app só nele: --settings ant
     assert.equal(calls[2].options.env.FELIXO_PTY_SESSION_ID, undefined)
     assert.deepEqual(calls[3].args, [])
   } finally {
+    if (herdado === undefined) delete process.env.FELIXO_PTY_SESSION_ID
+    else process.env.FELIXO_PTY_SESSION_ID = herdado
     for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
   }
 })
@@ -2507,7 +2513,8 @@ test('a sessão do GitHub escolhida entra só no ambiente do terminal, nunca nos
     manager.spawn('canvas:sem', { command: 'codex', cwd: process.cwd() })
 
     assert.equal(calls[0].options.env.GH_CONFIG_DIR, '/perfis/github/sessao-1')
-    assert.equal('GH_CONFIG_DIR' in calls[1].options.env, false)
+    // Sem escolha, o terminal fica com o que o sistema já tem (nada, ou o GH_CONFIG_DIR da pessoa).
+    assert.equal(calls[1].options.env.GH_CONFIG_DIR, process.env.GH_CONFIG_DIR)
     assert.ok(!JSON.stringify(calls[0].args).includes('sessao-1'))
     assert.deepEqual(pedidos, [['sessao-1', 'object'], [undefined, 'object']])
   } finally {

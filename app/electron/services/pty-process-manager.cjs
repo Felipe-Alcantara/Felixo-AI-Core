@@ -373,6 +373,8 @@ class PtyProcessManager {
     }
     // shortcut: forjável por outro processo do mesmo usuário; o "liberar" de `felixo github pedir` só vale para quem sabe o id do terminal — aceitar até haver canal autenticado.
     env.FELIXO_TERMINAL_ID = sessionId
+    // Herdado quando o app roda dentro de um terminal dele mesmo: só a status line deste terminal o define.
+    delete env.FELIXO_PTY_SESSION_ID
     const args = Array.isArray(options.args) ? options.args : []
     const launchArgs = this.withClaudeSessionCapture(sessionId, options, args, env)
     const mcp = this.injectMcp(sessionId, options, accountValidation.providerId, env)
