@@ -247,7 +247,8 @@ async function checarSourceControl(page) {
     await preencher(page, `${painel} textarea[aria-label="Mensagem do commit"], ${painel} input[aria-label="Mensagem do commit"]`, 'commit do smoke')
     await exigirClique(page, painel, /^Criar commit/, 'Criar commit')
     await exigirClique(page, painel, /^Histórico/, 'aba Histórico')
-    await esperar(page, (sel) => /commit do smoke/.test(document.querySelector(sel)?.innerText ?? ''), painel, 'o commit novo não apareceu no Histórico')
+    // A saída do commit ("[main abc] commit do smoke") também traz o texto: só a linha da lista prova que o Histórico foi relido.
+    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} .felixo-scm-log-subject`)].some((item) => /commit do smoke/.test(item.textContent ?? '')), painel, 'o commit novo não apareceu no Histórico')
     const historico = await textoDoPainel(page, painel)
     if (!/inicial/.test(historico)) falhar('o Histórico não trouxe o commit anterior', historico.slice(0, 300))
     if (!/não enviado|nao enviado/i.test(historico)) falhar('o commit local não veio marcado como "não enviado"', historico.slice(0, 400))
