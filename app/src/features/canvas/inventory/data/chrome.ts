@@ -14,7 +14,7 @@ export const notificationsTool: InventoryElement = {
     empty: 'Nada a mostrar e sem atualização nem proposta: "Nenhum agente aguardando ação." (Não lidas), "Nenhuma notificação encontrada." (com busca) ou "Nenhuma notificação nos últimos 7 dias." (Histórico).',
     pending: 'Proposta de troca de conta pendente (chainItems): item fixo "A cadeia tem uma proposta de troca" com [Ver opções]; nada troca sem o clique.',
     success: 'Atualização baixada (presentation.canInstall): o item mostra "Reiniciar agora" e "Depois".',
-    disabled: '"Marcar todas como lidas" fica desabilitado com 0 não lidas; o volume fica desabilitado quando está mudo e com volume 0.',
+    disabled: '"Marcar todas como lidas" fica desabilitado com 0 não lidas; "Testar som" fica desabilitado no mudo (volume 0).',
   },
   controls: [
     {
@@ -27,8 +27,15 @@ export const notificationsTool: InventoryElement = {
     {
       locator: 'Mutar notificações',
       kind: 'button',
-      effect: 'Alterna o som (setNotificationSoundEnabled), grava felixo:notification-preferences e liga ou desliga o som que toca quando um agente novo pede ação; aria-pressed indica mudo e o rótulo vira "Ativar som das notificações".',
+      effect: 'Alterna entre mudo (volume 0) e o último volume diferente de zero (toggleNotificationMuted), grava felixo:notification-preferences e liga ou desliga o som que toca quando um agente novo pede ação; aria-pressed indica mudo e o rótulo vira "Ativar som das notificações".',
       failure: 'se o Chromium bloquear o áudio, a barra de status avisa "O som da notificação foi bloqueado pelo sistema" (reportActionFailure); sem localStorage a escolha vale só nesta sessão.',
+    },
+    {
+      locator: 'Testar som das notificações',
+      kind: 'button',
+      effect: 'onTestSound: toca o som de notificação no volume atual (playNotificationSound), o mesmo caminho do aviso de um agente novo.',
+      failure: 'se o Chromium bloquear o áudio, a barra de status avisa "O som da notificação foi bloqueado pelo sistema" (reportActionFailure).',
+      disabledWhen: 'mudo (volume 0)',
     },
     {
       locator: 'Avisar pelo sistema com o app fora de foco',
@@ -113,7 +120,7 @@ export const notificationsTool: InventoryElement = {
   ],
   persistence: [
     'localStorage felixo:notification-history (até 200 itens; poda de 7 dias e de blocos que sumiram)',
-    'localStorage felixo:notification-preferences (som ligado, volume e aviso do sistema)',
+    'localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema)',
     'nenhuma para filtro, busca e "Depois" da atualização (estado de React)',
   ],
   ipc: ['updates:install', 'desktop-attention:notify', 'desktop-attention:set-unread', 'desktop-attention:open'],

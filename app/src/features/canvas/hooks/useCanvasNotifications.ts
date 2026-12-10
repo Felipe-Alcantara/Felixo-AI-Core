@@ -23,6 +23,9 @@ import {
 import {
   readNotificationPreferences,
   saveNotificationPreferences,
+  toggleMuted,
+  withVolume,
+  type NotificationSound,
   type SystemNotificationPreferences,
 } from '../services/notification-preferences'
 import {
@@ -66,12 +69,12 @@ export function useCanvasNotifications({
   const [notificationHistory, setNotificationHistory] = useState<CanvasNotification[]>(
     () => readNotificationHistory(),
   )
-  const [notificationSoundEnabled, setNotificationSoundEnabled] = useState(
-    () => readNotificationPreferences().soundEnabled,
-  )
-  const [notificationVolume, setNotificationVolume] = useState(
-    () => readNotificationPreferences().volume,
-  )
+  const [notificationSound, setNotificationSound] = useState<NotificationSound>(() => {
+    const { volume, lastVolume } = readNotificationPreferences()
+    return { volume, lastVolume }
+  })
+  const notificationVolume = notificationSound.volume
+  const notificationSoundOn = notificationVolume > 0
   const [systemNotifications, setSystemNotifications] = useState<SystemNotificationPreferences>(
     () => readNotificationPreferences().system,
   )
@@ -114,6 +117,16 @@ export function useCanvasNotifications({
       audio.src = ''
       notificationAudioRef.current = null
     }
+  }, [])
+
+  const playNotificationSound = useCallback(() => {
+    const audio = notificationAudioRef.current
+    if (!audio) return
+    audio.currentTime = 0
+    void audio.play().catch(() => {
+      // O Chromium bloqueia o áudio até a pessoa interagir com o app: sem aviso ela liga o som e não sabe por que não toca.
+      reportActionFailure('som-notificacao', 'O som da notificação foi bloqueado pelo sistema. Clique no app e tente de novo.')
+    })
   }, [])
 
   useEffect(() => {
@@ -206,25 +219,18 @@ export function useCanvasNotifications({
       }, DESKTOP_ATTENTION_BATCH_MS)
     }
 
-    const audio = notificationAudioRef.current
-    if (!audio || !notificationSoundEnabled) return
-    audio.currentTime = 0
-    void audio.play().catch(() => {
-      // O Chromium bloqueia o áudio até a pessoa interagir com o app: sem aviso ela liga o som e não sabe por que não toca.
-      reportActionFailure('som-notificacao', 'O som da notificação foi bloqueado pelo sistema. Clique no app e tente de novo.')
-    })
-  }, [actionableNotificationIds, hydrated, notificationSoundEnabled, store])
+    if (notificationSoundOn) playNotificationSound()
+  }, [actionableNotificationIds, hydrated, notificationSoundOn, playNotificationSound, store])
 
   useEffect(() => {
     if (notificationAudioRef.current) {
       notificationAudioRef.current.volume = notificationVolume
     }
     saveNotificationPreferences({
-      soundEnabled: notificationSoundEnabled,
-      volume: notificationVolume,
+      ...notificationSound,
       system: systemNotifications,
     })
-  }, [notificationSoundEnabled, notificationVolume, systemNotifications])
+  }, [notificationSound, notificationVolume, systemNotifications])
 
   useEffect(() => {
     saveNotificationHistory(notificationHistory)
@@ -294,6 +300,12 @@ export function useCanvasNotifications({
     [],
   )
 
+  const setNotificationVolume = useCallback(
+    (volume: number) => setNotificationSound((current) => withVolume(current, volume)),
+    [],
+  )
+  const toggleNotificationMuted = useCallback(() => setNotificationSound(toggleMuted), [])
+
   return {
     acknowledgeNodeNotifications,
     clearReadNotifications,
@@ -301,11 +313,11 @@ export function useCanvasNotifications({
     markNotificationRead,
     removeNotification,
     notificationHistory,
-    notificationSoundEnabled,
     notificationVolume,
+    playNotificationSound,
     setNotificationHistory,
-    setNotificationSoundEnabled,
     setNotificationVolume,
+    toggleNotificationMuted,
     setSystemNotifications,
     systemNotifications,
   }

@@ -8,9 +8,13 @@ export type SystemNotificationPreferences = {
   categories: Record<NotificationCategory, boolean>
 }
 
-export type NotificationPreferences = {
-  soundEnabled: boolean
+/** Som das notificações: um estado só. `volume` 0 é mudo; `lastVolume` (sempre > 0) é o que volta ao desmutar. */
+export type NotificationSound = {
   volume: number
+  lastVolume: number
+}
+
+export type NotificationPreferences = NotificationSound & {
   system: SystemNotificationPreferences
 }
 
@@ -23,8 +27,8 @@ export const DEFAULT_SYSTEM_NOTIFICATION_PREFERENCES: SystemNotificationPreferen
 }
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
-  soundEnabled: true,
   volume: 1,
+  lastVolume: 1,
   system: DEFAULT_SYSTEM_NOTIFICATION_PREFERENCES,
 }
 
@@ -53,6 +57,15 @@ function clampVolume(value: unknown): number {
   return Math.min(1, Math.max(0, num))
 }
 
+export function withVolume(sound: NotificationSound, volume: number): NotificationSound {
+  const next = clampVolume(volume)
+  return { volume: next, lastVolume: next > 0 ? next : sound.lastVolume }
+}
+
+export function toggleMuted(sound: NotificationSound): NotificationSound {
+  return sound.volume > 0 ? { ...sound, volume: 0 } : { ...sound, volume: sound.lastVolume }
+}
+
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
 function getStorage(): StorageLike | undefined {
@@ -70,9 +83,14 @@ export function readNotificationPreferences(
   try {
     const parsed: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
     const record = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {}
+    const stored = 'volume' in record ? clampVolume(record.volume) : DEFAULT_NOTIFICATION_PREFERENCES.volume
+    // Formato antigo: `soundEnabled: false` + `volume` separados. Mudo vira volume 0
+    // e o volume que a pessoa tinha fica como o de retorno.
+    const volume = record.soundEnabled === false ? 0 : stored
+    const lastVolume = clampVolume(record.lastVolume)
     return {
-      soundEnabled: 'soundEnabled' in record ? record.soundEnabled !== false : true,
-      volume: 'volume' in record ? clampVolume(record.volume) : DEFAULT_NOTIFICATION_PREFERENCES.volume,
+      volume,
+      lastVolume: 'lastVolume' in record && lastVolume > 0 ? lastVolume : stored > 0 ? stored : 1,
       system: readSystem(record.system),
     }
   } catch {

@@ -603,14 +603,14 @@ function CanvasInner({
     markAllNotificationsRead,
     markNotificationRead,
     notificationHistory,
-    notificationSoundEnabled,
     notificationVolume,
+    playNotificationSound,
     removeNotification,
     setNotificationHistory,
-    setNotificationSoundEnabled,
     setNotificationVolume,
     setSystemNotifications,
     systemNotifications,
+    toggleNotificationMuted,
   } = useCanvasNotifications({ hydrated, loadFailed, nodes, store })
 
   // Abrir o terminal É ler a notificação dele. Todo caminho de abertura
@@ -2950,10 +2950,10 @@ function CanvasInner({
                 updateItem={updateNotificationItem}
                 chainItems={accountContinuation.pendingGroups}
                 onViewChainOptions={accountContinuation.openProposal}
-                soundEnabled={notificationSoundEnabled}
-                onSoundEnabledChange={setNotificationSoundEnabled}
                 volume={notificationVolume}
                 onVolumeChange={setNotificationVolume}
+                onToggleMuted={toggleNotificationMuted}
+                onTestSound={playNotificationSound}
                 systemNotifications={systemNotifications}
                 onSystemNotificationsChange={setSystemNotifications}
                 onClose={() => closeTool('notifications')}

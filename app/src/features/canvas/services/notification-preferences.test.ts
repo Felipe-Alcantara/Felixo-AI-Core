@@ -3,6 +3,8 @@ import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   readNotificationPreferences,
   saveNotificationPreferences,
+  toggleMuted,
+  withVolume,
 } from './notification-preferences'
 
 function storage(initial?: string) {
@@ -16,30 +18,61 @@ function storage(initial?: string) {
 }
 
 describe('notification preferences', () => {
-  it('keeps sound enabled by default and persists the user choice', () => {
+  it('keeps sound on by default and persists the muted choice as volume 0', () => {
     const target = storage()
     expect(readNotificationPreferences(target)).toEqual(DEFAULT_NOTIFICATION_PREFERENCES)
 
-    saveNotificationPreferences({ ...DEFAULT_NOTIFICATION_PREFERENCES, soundEnabled: false, volume: 1 }, target)
-    expect(readNotificationPreferences(target).soundEnabled).toBe(false)
+    saveNotificationPreferences({ ...DEFAULT_NOTIFICATION_PREFERENCES, volume: 0, lastVolume: 0.6 }, target)
+    expect(readNotificationPreferences(target)).toMatchObject({ volume: 0, lastVolume: 0.6 })
+  })
+
+  it('migrates the old format: muted becomes volume 0 and remembers the old volume', () => {
+    expect(readNotificationPreferences(storage('{"soundEnabled":false,"volume":0.7}'))).toMatchObject({
+      volume: 0,
+      lastVolume: 0.7,
+    })
+    expect(readNotificationPreferences(storage('{"soundEnabled":false,"volume":0}'))).toMatchObject({
+      volume: 0,
+      lastVolume: 1,
+    })
+    expect(readNotificationPreferences(storage('{"soundEnabled":true,"volume":0.3}'))).toMatchObject({
+      volume: 0.3,
+      lastVolume: 0.3,
+    })
+    expect(readNotificationPreferences(storage('{"soundEnabled":true,"volume":0}'))).toMatchObject({
+      volume: 0,
+      lastVolume: 1,
+    })
+  })
+
+  it('unmuting returns to the last non-zero volume', () => {
+    let sound = withVolume({ volume: 1, lastVolume: 1 }, 0.4)
+    sound = toggleMuted(sound)
+    expect(sound.volume).toBe(0)
+    sound = toggleMuted(sound)
+    expect(sound.volume).toBe(0.4)
+    // Arrastar o controle até 0 também muta, sem perder o volume anterior.
+    sound = withVolume(sound, 0)
+    expect(sound).toEqual({ volume: 0, lastVolume: 0.4 })
+    expect(toggleMuted(sound).volume).toBe(0.4)
   })
 
   it('fails safely when stored preferences are invalid', () => {
     expect(readNotificationPreferences(storage('{not-json'))).toEqual(
       DEFAULT_NOTIFICATION_PREFERENCES,
     )
-    expect(readNotificationPreferences(storage('{"soundEnabled":"no"}')).soundEnabled).toBe(true)
+    expect(readNotificationPreferences(storage('{"soundEnabled":"no"}')).volume).toBe(1)
   })
 
   it('persists and clamps the volume', () => {
     const target = storage()
-    saveNotificationPreferences({ ...DEFAULT_NOTIFICATION_PREFERENCES, soundEnabled: true, volume: 0.4 }, target)
+    saveNotificationPreferences({ ...DEFAULT_NOTIFICATION_PREFERENCES, volume: 0.4 }, target)
     expect(readNotificationPreferences(target).volume).toBe(0.4)
 
-    saveNotificationPreferences({ ...DEFAULT_NOTIFICATION_PREFERENCES, soundEnabled: true, volume: 5 }, target)
+    saveNotificationPreferences({ ...DEFAULT_NOTIFICATION_PREFERENCES, volume: 5 }, target)
     expect(readNotificationPreferences(target).volume).toBe(1)
 
-    saveNotificationPreferences({ ...DEFAULT_NOTIFICATION_PREFERENCES, soundEnabled: true, volume: -2 }, target)
+    saveNotificationPreferences({ ...DEFAULT_NOTIFICATION_PREFERENCES, volume: -2 }, target)
     expect(readNotificationPreferences(target).volume).toBe(0)
   })
 

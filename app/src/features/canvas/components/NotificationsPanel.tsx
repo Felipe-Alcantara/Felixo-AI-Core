@@ -43,7 +43,7 @@ type NotificationsPanelProps = {
   chainItems?: readonly PendingProposalGroup[]
   /** Abre o diálogo "Trocar de conta?"; só por clique, nunca sozinho. */
   onViewChainOptions?: (proposalId: string, trigger: HTMLElement | null) => void
-  soundEnabled: boolean
+  /** 0 = mudo. */
   volume: number
   onClose: () => void
   onFocusNode: (nodeId: string) => void
@@ -54,8 +54,11 @@ type NotificationsPanelProps = {
   onMarkAllRead: () => void
   onRemove: (notificationId: string) => void
   onClearRead: () => void
-  onSoundEnabledChange: (enabled: boolean) => void
   onVolumeChange: (volume: number) => void
+  /** Muta, ou volta ao último volume diferente de zero. */
+  onToggleMuted: () => void
+  /** Toca o som de notificação no volume atual. */
+  onTestSound: () => void
   /** Aviso pelo sistema operacional; só existe no app desktop (o main fala com o SO). */
   systemNotifications?: SystemNotificationPreferences
   onSystemNotificationsChange?: (next: SystemNotificationPreferences) => void
@@ -75,7 +78,6 @@ export function NotificationsPanel({
   updateItem,
   chainItems = [],
   onViewChainOptions,
-  soundEnabled,
   volume,
   onFocusNode,
   onExpandNode,
@@ -84,8 +86,9 @@ export function NotificationsPanel({
   onMarkAllRead,
   onRemove,
   onClearRead,
-  onSoundEnabledChange,
   onVolumeChange,
+  onToggleMuted,
+  onTestSound,
   systemNotifications,
   onSystemNotificationsChange,
 }: NotificationsPanelProps) {
@@ -116,6 +119,7 @@ export function NotificationsPanel({
       .includes(normalizedQuery)
   })
 
+  const muted = volume === 0
   const showUpdateItem = updateItem !== null && (filter === 'all' || !normalizedQuery)
 
   return (
@@ -136,32 +140,36 @@ export function NotificationsPanel({
       <div className="flex items-center gap-2 rounded-md border border-white/10 bg-black/20 px-2 py-1.5">
         <button
           type="button"
-          onClick={() => onSoundEnabledChange(!soundEnabled)}
+          onClick={onToggleMuted}
           className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
-          title={soundEnabled ? 'Mutar notificações' : 'Ativar som das notificações'}
-          aria-label={soundEnabled ? 'Mutar notificações' : 'Ativar som das notificações'}
-          aria-pressed={!soundEnabled}
+          title={muted ? 'Ativar som das notificações' : 'Mutar notificações'}
+          aria-label={muted ? 'Ativar som das notificações' : 'Mutar notificações'}
+          aria-pressed={muted}
         >
-          {soundEnabled && volume > 0 ? <Volume2 size={14} /> : <VolumeX size={14} />}
+          {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
         </button>
         <input
           type="range"
           min={0}
           max={100}
           value={Math.round(volume * 100)}
-          onChange={(event) => {
-            const next = Number(event.target.value) / 100
-            onVolumeChange(next)
-            if (next > 0 && !soundEnabled) onSoundEnabledChange(true)
-            if (next === 0 && soundEnabled) onSoundEnabledChange(false)
-          }}
-          disabled={!soundEnabled && volume === 0}
+          onChange={(event) => onVolumeChange(Number(event.target.value) / 100)}
           aria-label="Volume das notificações"
           className="h-1.5 flex-1 accent-sky-400"
         />
         <span className="w-8 shrink-0 text-right text-[11px] text-zinc-500">
-          {soundEnabled ? `${Math.round(volume * 100)}%` : 'Mudo'}
+          {muted ? 'Mudo' : `${Math.round(volume * 100)}%`}
         </span>
+        <button
+          type="button"
+          onClick={onTestSound}
+          disabled={muted}
+          className="felixo-btn shrink-0 rounded-sm px-1.5 py-1 text-[11px] text-zinc-400 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-30"
+          title="Tocar o som de notificação no volume atual"
+          aria-label="Testar som das notificações"
+        >
+          Testar som
+        </button>
       </div>
 
       {systemNotifications && onSystemNotificationsChange && window.felixo?.desktopAttention && (
