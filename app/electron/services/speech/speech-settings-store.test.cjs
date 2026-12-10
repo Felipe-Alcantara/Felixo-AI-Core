@@ -133,3 +133,31 @@ test('a config diz se a chave é exigida: nuvem sim, servidor local não', () =>
     assert.equal(store.getConfig().keyRequired, true)
   })
 })
+
+test('a chave do ditado é copiada ao abrir, ao trocar e ao apagar; o arquivo continua sendo o lido', () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-speech-copia-'))
+  const safeStorage = {
+    isEncryptionAvailable: () => true,
+    encryptString: (value) => Buffer.from(value, 'utf8'),
+    decryptString: (value) => value.toString('utf8'),
+  }
+  const copias = []
+  const mirror = (antes, depois) => copias.push([antes, depois])
+  try {
+    const store = createSpeechSettingsStore({ userData, safeStorage, mirror })
+    assert.deepEqual(copias, [], 'sem chave não há o que copiar')
+    store.setKey('sk-um')
+    store.setKey('sk-dois')
+    assert.equal(store.readKeyForRequest(), 'sk-dois')
+    createSpeechSettingsStore({ userData, safeStorage, mirror })
+    store.clearKey()
+    assert.deepEqual(copias, [
+      [{}, { apiKey: 'sk-um' }],
+      [{ apiKey: 'sk-um' }, { apiKey: 'sk-dois' }],
+      [{}, { apiKey: 'sk-dois' }],
+      [{ apiKey: 'sk-dois' }, {}],
+    ])
+  } finally {
+    fs.rmSync(userData, { recursive: true, force: true })
+  }
+})

@@ -29,7 +29,8 @@ function microphoneStatus(prefs = systemPreferences) {
  */
 function registerSpeechIpcHandlers({ userData, dependencies = {} }) {
   const store =
-    dependencies.store ?? createSpeechSettingsStore({ userData, safeStorage: dependencies.safeStorage ?? safeStorage })
+    dependencies.store ??
+    createSpeechSettingsStore({ userData, safeStorage: dependencies.safeStorage ?? safeStorage, mirror: dependencies.mirror })
   const transcribe = dependencies.transcribe ?? transcribeAudio
   const prefs = dependencies.systemPreferences ?? systemPreferences
   const platform = dependencies.platform ?? process.platform

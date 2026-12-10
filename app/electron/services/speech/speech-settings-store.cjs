@@ -78,7 +78,7 @@ function normalizeConfig(value) {
  * (ex.: Linux sem keyring) a chave NÃO é gravada em texto puro — o erro diz
  * por quê, em vez de guardar em silêncio algo inseguro.
  */
-function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs } = {}) {
+function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mirror = null } = {}) {
   if (typeof userData !== 'string' || !userData.trim()) {
     throw new Error('createSpeechSettingsStore requer userData.')
   }
@@ -111,6 +111,10 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs } = 
     }
   }
 
+  // Cópia no cofre do sistema (vault-mirror.cjs): na abertura leva a chave que já existe.
+  const comoMapa = (chave) => (chave ? { apiKey: chave } : {})
+  if (mirror && readKey()) mirror({}, comoMapa(readKey()))
+
   return {
     getConfig() {
       const config = readConfig()
@@ -132,15 +136,20 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs } = 
           'Este sistema não oferece armazenamento cifrado (no Linux, um keyring como o GNOME Keyring ou o KWallet). Por segurança a chave não é gravada sem cifra.',
         )
       }
+      const anterior = mirror ? readKey() : ''
       writeFileAtomically(fileSystem, secretPath, safeStorage.encryptString(value), { mode: 0o600 })
       chmodPrivate(secretPath)
+      mirror?.(comoMapa(anterior), comoMapa(value))
     },
     clearKey() {
+      const anterior = mirror ? readKey() : ''
       try {
         fileSystem.rmSync(secretPath, { force: true })
       } catch {
         // Nada a limpar.
+        return
       }
+      mirror?.({ apiKey: anterior }, {})
     },
     /** Só o processo principal chama isto, imediatamente antes da requisição. */
     readKeyForRequest: readKey,

@@ -212,6 +212,8 @@ const {
 const { initAppPaths, resolveDevUserDataOverride } = require('./core/app-paths.cjs')
 const { shouldQuitWhenAllWindowsClosed } = require('./core/app-lifecycle.cjs')
 const { isReleaseSmokeProcess } = require('./core/release-smoke-mode.cjs')
+const { createSecretVault } = require('./services/secret-vault.cjs')
+const { createVaultMirror } = require('./services/vault-mirror.cjs')
 const { claimSingleInstance, fileFromArgv } = require('./core/single-instance.cjs')
 const { wantsQuickQuestion, ensureQuickQuestionFolder } = require('./core/quick-question.cjs')
 const {
@@ -323,6 +325,19 @@ const isReleaseSmoke = isReleaseSmokeProcess()
 // O esquema precisa existir antes do `ready`, inclusive no modo de smoke.
 registerAppScheme(protocol)
 const devtoolsPort = Number.parseInt(process.env.FELIXO_DEVTOOLS_PORT ?? '', 10)
+// Cópia dos segredos no Gerenciador de Credenciais (vault-mirror.cjs). Só no app instalado do Windows: macOS e Linux
+// esperam a medição do R4, e desenvolvimento e testes não podem mexer no chaveiro da pessoa (o prefixo é um só).
+let espelhoDoCofre = null
+function copiaNoCofre(area) {
+  if (!app.isPackaged || process.platform !== 'win32' || isReleaseSmoke || devtoolsPort > 0) return undefined
+  return (antes, depois) => {
+    espelhoDoCofre ??= createVaultMirror({
+      vault: createSecretVault({ userData: app.getPath('userData'), safeStorage }),
+      log: (mensagem) => console.warn(`[felixo] ${mensagem}`),
+    })
+    espelhoDoCofre.apply(area, antes, depois)
+  }
+}
 
 // Sonda de invocações IPC, só na instância de automação e antes de qualquer
 // módulo registrar canais: o smoke do tutorial prova com ela que percorrer o
@@ -1334,7 +1349,7 @@ app.whenReady().then(async () => {
   approvalWindowReminder.start()
   registerModelsIpcHandlers({ database: storageDatabase })
   registerAgentPresetsIpcHandlers({ database: storageDatabase })
-  registerSpeechIpcHandlers({ userData: appPaths.userData })
+  registerSpeechIpcHandlers({ userData: appPaths.userData, dependencies: { mirror: copiaNoCofre('speech') } })
   registerAgentModelsIpcHandlers(appPaths)
   // Painel de Git, Fetch All e System Design falam com o GitHub pela conta global.
   const getGlobalGitEnv = () => githubSessions.buildGlobalGitEnv()
