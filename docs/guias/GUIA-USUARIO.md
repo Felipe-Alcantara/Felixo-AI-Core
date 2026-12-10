@@ -214,7 +214,7 @@ confirma. A regra completa está na
 contas**. **Ver** mostra onde ela fica, e a novidade continua em **Ajuda →
 Novidades**.
 
-1. Abra **Ferramentas → Limites e uso** e escolha a aba **Cadeia**.
+1. Abra **Configurações → Contas e limites**, na parte **Cadeia de contas**.
 2. Ligue **Cadeia de contas**. Ela começa na estratégia **Ordem manual**, com
    todas as contas **desabilitadas**: habilite as que podem receber uma troca.
    Nenhuma conta passa a ser usada sem uma ação sua.
@@ -389,7 +389,7 @@ aparecem.
   escolhida deixava de ser quem paga. Se você usava um perfil de conta junto com
   uma chave de API de propósito, abra o terminal no **Login do sistema**, que
   continua igual, ou faça o login por chave dentro da própria CLI naquele perfil.
-  A aba **Cadeia** mostra só os **nomes** dessas variáveis quando estão no
+  A **Cadeia de contas** mostra só os **nomes** dessas variáveis quando estão no
   ambiente do app, nunca os valores.
 - **Claude por chave de API.** No agente **Claude**, **Conta → Nova conta por
   chave de API…** guarda a chave do Console da Anthropic, cifrada. Essa conta
@@ -499,7 +499,7 @@ outra origem.
 
 ### Orquestrador
 
-Abra **Ferramentas → Orquestrador** para ajustar:
+Abra **Configurações → Orquestrador** (ou **Ferramentas → Orquestrador**, no canvas) para ajustar:
 
 - modo de operação;
 - workflow padrão;
@@ -564,15 +564,28 @@ saiu com código 0); se o desencontro acontecer, marque à mão. O progresso fic
 sobrevive a fechar o painel, recarregar o canvas e reiniciar o app. Ainda não abrem sozinhas as
 tasks que esperam quando um agente conclui, e o lote não vem da seleção no bloco Tarefas Notion.
 
-### Felixo
+### Configurações
 
-Abra **Configurações** (a engrenagem no pé da faixa de ícones do canvas) para ajustar:
+Abra pela engrenagem no pé da faixa de ícones do canvas (no Chat, pelo botão **Configurações**).
+A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quando passa a valer
+(na hora, em terminais novos ou ao reabrir o app).
 
-- memórias globais do orquestrador;
-- tema visual;
-- informações locais do app, como quantidade de projetos, automações e runtime.
-
-As configurações de CLIs ficam em **Modelos**. A área **Felixo** não é uma tela de cadastro de chaves de API.
+| Tópico | O que fica lá |
+|---|---|
+| **Geral** | iniciar com o sistema, o que o X da janela faz, idioma (tradução parcial), tutorial e atualizações |
+| **Aparência** | tema, inclusive seguindo o do sistema |
+| **Desempenho** | Modo Performance e, nas opções avançadas, modo gráfico e placa de vídeo |
+| **Notificações** | volume, testar o som e aviso pelo sistema |
+| **Atalhos** | os atalhos que você escolhe, com aviso de conflito, e a lista dos fixos |
+| **Voz** | ditado: motor, chave, microfone e custo |
+| **Agentes** | acesso total, pergunta rápida, padrão de qualidade, Workflow e System Design |
+| **Orquestrador** | modo, limites, modelos, workflow padrão, contexto fixo e memórias |
+| **Terminal do Claude** | modo clássico e os padrões com que os terminais do Claude nascem |
+| **Contas e limites** | renomear, trocar chave e remover contas; cadeia de contas |
+| **Integrações** | servidores MCP (os seus e o catálogo) e atalho para os Plugins |
+| **GitHub** | contas, conta padrão e identidade dos commits |
+| **Navegador** | permissões que os sites receberam |
+| **Privacidade e segurança** | avisos de custo que você desligou, com o desfazer |
 
 ### Modo Performance em computador mais fraco
 
@@ -593,8 +606,8 @@ interrupção repentina ainda pode impedir que alterações pendentes sejam salv
 ### Placa de vídeo (opção avançada)
 
 Em computadores com duas placas de vídeo (por exemplo, uma integrada e uma
-dedicada), **Configurações → Renderização e recuperação → Opções avançadas:
-placa de vídeo** permite escolher:
+dedicada), **Configurações → Desempenho → Mostrar opções avançadas**, em
+**Placa de vídeo**, permite escolher:
 
 - **Automático** — o sistema decide, como sempre foi. É o padrão.
 - **Integrada** — gasta menos bateria.
@@ -640,7 +653,7 @@ Como cada sistema escolhe a placa:
 ### MCPs dos agentes
 
 Um MCP é um conector que deixa o agente usar outro programa ou serviço. O que
-for cadastrado em **Configurações → MCPs dos agentes** chega ao Claude, ao Codex
+for cadastrado em **Configurações → Integrações → Meus MCPs** chega ao Claude, ao Codex
 e ao Gemini quando o terminal abre, em qualquer conta.
 
 #### Gravação nas configurações das CLIs
@@ -670,7 +683,7 @@ aceitos; valor que mora numa variável de ambiente sua precisa ser preenchido de
 
 #### Pelo catálogo (sem terminal)
 
-Em **Configurações → Catálogo de MCPs**, escolha um item e clique em **Ver e
+Em **Configurações → Integrações → Catálogo**, escolha um item e clique em **Ver e
 instalar**. A primeira tela mostra de onde ele vem, o que acessa, os riscos, as
 ferramentas que agem fora do app e o que conferir antes. Depois de marcar **Li os
 riscos**:
@@ -709,7 +722,7 @@ confiança e uma confirmação a mais, e a instalação segue os mesmos passos.
   deles pode não funcionar.
 - Pacote PyPI tem as dependências travadas na hora, sem revisão: pode vir uma
   versão incompatível, e o teste mostra a falha.
-- Para tirar, use **Remover** em MCPs dos agentes; os arquivos saem na próxima
+- Para tirar, use **Remover** em **Configurações → Integrações**; os arquivos saem na próxima
   abertura do app.
 
 #### Cadastro manual
@@ -816,7 +829,7 @@ item, numa moldura com rolagem própria. Fica um guia aberto por vez: abrir outr
 fecha o anterior, e clicar de novo fecha. O conteúdo vem do cache da última
 sincronização, então a leitura funciona sem rede. Pelo teclado, Tab entra no
 texto e as setas ou PageDown rolam. A mesma seção aparece nas Configurações do
-canvas (engrenagem no rodapé do rail) e no modal de Configurações do chat.
+canvas (engrenagem no rodapé do rail), em **Configurações → Agentes**.
 
 ### Projetos, Code, Notas e Exportação
 
@@ -904,7 +917,7 @@ O bloco **Agente na nuvem** (uma das opções do menu **Agente**, na seção **C
 barra lateral) cria uma sessão do Claude Code que roda **na nuvem da Anthropic**, e
 não no seu computador.
 Serve, por exemplo, para gastar o **crédito de sessão na nuvem** que algumas contas
-recebem (ele aparece em *Configurações > Uso* do Claude) e poupar o limite semanal do
+recebem (ele aparece em claude.ai, em *Settings → Usage*) e poupar o limite semanal do
 plano. Esse crédito só vale para sessões na nuvem: não cobre um agente rodando no
 terminal local.
 
@@ -936,7 +949,7 @@ O que vale saber:
 - Pelo teclado: ao abrir a confirmação, o foco vai para ela; **Esc** cancela e devolve o
   foco ao botão **Disparar na nuvem**. Se a criação falhar, o foco vai para o aviso de
   erro. Quem reduz as animações no sistema não vê o ícone girar.
-- O app **não consegue ler o saldo** do crédito; confira em *Configurações > Uso*.
+- O app **não consegue ler o saldo** do crédito; confira no site do Claude (claude.ai, *Settings → Usage*).
 - Se o app fechar enquanto a sessão estava sendo criada, o cartão reabre como
   **interrompido**: a sessão pode ter sido criada, então confira em claude.ai/code
   antes de tentar de novo.
@@ -1238,7 +1251,7 @@ Vale tanto para uma imagem copiada (captura de tela, "copiar imagem" no navegado
 
 Para uma dúvida que não precisa de terminal, clique em **Perguntar** na barra de cima ou aperte `Ctrl+Shift+Espaço` (`Cmd+Shift+Espaço` no macOS). Escreva e aperte Enter (`Shift+Enter` quebra linha). A resposta aparece enquanto é escrita; **Parar** interrompe.
 
-- **Antes de usar**, escolha em **Configurações → Pergunta rápida** a CLI (Claude, Codex ou Gemini), o modelo e o esforço. O atalho também se troca ali.
+- **Antes de usar**, escolha em **Configurações → Agentes** a CLI (Claude, Codex ou Gemini); modelo e esforço ficam nas opções avançadas. O atalho se troca em **Configurações → Atalhos**.
 - **Módulo**: o nativo **Pergunta rápida** responde qualquer assunto, curto e em português. Um preset seu com o modo pergunta rápida aparece na mesma lista e usa a CLI e o modelo dele. Esse preset não abre como terminal.
 - **Conta**: Login do sistema, cadeia automática ou uma conta fixa. Fica guardada separada da do chat.
 - **Acesso**: a CLI roda com **acesso total** (sem pedir permissão), numa pasta de rascunho do app, nunca no seu projeto.
@@ -1263,7 +1276,7 @@ Com mais de um monitor, o botão **Telas** (barra de cima, ao lado de Perguntar)
 
 Aperte `Ctrl+Shift+M` (`Cmd+Shift+M` no macOS), fale e aperte de novo. O texto entra na linha de entrada do terminal aberto e **não é enviado sozinho**: você revisa e aperta Enter. Sem terminal aberto, o texto vai para a área de transferência e um aviso diz isso. Enquanto grava, o botão do microfone na barra de cima mostra um ponto vermelho e o tempo. O **X** ao lado descarta a gravação. Se algo falhar, a mensagem aparece logo abaixo do botão.
 
-Em **Configurações → Ditado por voz** você escolhe o motor:
+Em **Configurações → Voz** você escolhe o motor:
 
 - **Nuvem:** qualquer API compatível com a da OpenAI, com a sua chave. A chave fica cifrada pelo sistema. No Linux, isso exige um keyring, como o GNOME Keyring ou o KWallet. Sem keyring, o app recusa guardar a chave em vez de gravá-la em texto puro. A nuvem cobra por minuto de áudio. Antes da primeira gravação, um balão mostra para onde o áudio vai, o modelo e o preço, e só grava depois de **Gravar**. Na OpenAI, o `whisper-1` custa US$ 0,006 por minuto, pela tabela de 15/11/2026, e uma gravação de no máximo 1 min 30 s sai por menos de 1 centavo de dólar. Em outro provedor, o balão manda conferir o preço no painel dele. **Não perguntar de novo para este endereço e modelo** dispensa o balão. A seção **Custo** das configurações mostra a escolha e tem **Voltar a perguntar**.
 - **Servidor local:** o áudio não sai do computador, não há chave e não há custo por minuto. O app não traz um motor embutido. Você roda o servidor de exemplo `app/scripts/servidor-transcricao-local.py`, que usa o faster-whisper, e aponta o endereço `http://127.0.0.1:8765/v1`. Instale numa venv com `pip install faster-whisper "av<16"` e rode `python servidor-transcricao-local.py --registro transcricoes.jsonl`. O modelo padrão é o **`small`**. No campo **Modelo**, `base` ou `tiny` trocam precisão por velocidade. Na primeira vez, o modelo é baixado (o `small` tem cerca de 480 MB); depois, tudo funciona sem internet.
@@ -1303,7 +1316,7 @@ Um site aberto num bloco **Página Web** não usa nada sensível sem a sua respo
 
 - **A pergunta:** quando o site pede, aparece uma faixa no topo do próprio bloco, por exemplo "meet.exemplo.com quer usar o microfone e usar a câmera.", com **Permitir** e **Negar**. A faixa não tira o foco de onde você está nem trava o app. Se você não responder, o site fica sem a permissão; navegar para outra página ou fechar o bloco conta como negar. Um pedido feito por uma janela que a página abriu (um login, por exemplo) aparece no bloco de onde ela veio.
 - **A memória:** a resposta vale para aquele site naquele perfil do navegador, até você revogar. **Negar** também fica lembrado: o site não pergunta de novo. Outro perfil pergunta por conta própria.
-- **Revogar:** no menu do perfil, no cabeçalho do bloco, em **Permissões dos sites neste perfil** (revoga tudo do site), ou em **Configurações → Permissões dos sites (Página Web)**, uma permissão por vez. Depois de revogar, o site volta a perguntar. Excluir um perfil apaga as respostas dele junto com os logins.
+- **Revogar:** no menu do perfil, no cabeçalho do bloco, em **Permissões dos sites neste perfil** (revoga tudo do site), ou em **Configurações → Navegador**, uma permissão por vez. Depois de revogar, o site volta a perguntar. Excluir um perfil apaga as respostas dele junto com os logins.
 - **O app em si:** o ditado e a área de transferência do próprio Felixo não passam por essa pergunta.
 
 Um site pode mostrar "bloqueado" antes de perguntar (por exemplo, "notificações bloqueadas"): sem resposta sua, o navegador interno informa a permissão como negada, e alguns sites só pedem quando você clica em algo que precisa dela.
@@ -1685,7 +1698,7 @@ Verifique se o instalador veio da página oficial de Releases, se o antivírus n
 
 **A janela abre preta ou a interface não termina de carregar.**
 
-Abra **Configurações > Renderização e recuperação** (a engrenagem no pé da faixa
+Abra **Configurações → Desempenho → Mostrar opções avançadas** (a engrenagem no pé da faixa
 de ícones do canvas). O modo
 **Automático** preserva a aceleração da GPU e ativa o fallback de software
 automaticamente em Windows com pouca memória. Se o driver antigo continuar
