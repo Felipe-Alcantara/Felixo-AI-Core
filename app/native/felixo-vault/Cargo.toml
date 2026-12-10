@@ -1,0 +1,24 @@
+[package]
+name = "felixo-vault"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Addon nativo (napi-rs) do cofre de segredos do Felixo AI Core. R1: só o encanamento (abiVersion)."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# napi 3 (Node-API): o mesmo .node serve ao Node e ao Electron, sem recompilar por versão do Electron.
+napi = { version = "3", default-features = false, features = ["napi4"] }
+napi-derive = "3"
+
+[build-dependencies]
+napi-build = "2"
+
+# NUNCA `panic = "abort"` aqui: o `catch_unwind` da borda (src/lib.rs, `guard`) só
+# converte panic em exceção JS com `unwind`. Com abort, um panic derruba o processo principal.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

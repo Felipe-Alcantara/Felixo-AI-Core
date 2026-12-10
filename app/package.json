@@ -81,11 +81,13 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "native/felixo-vault/*.node",
       "package.json",
       "public/**/*"
     ],
     "asarUnpack": [
-      "**/node_modules/node-pty/**"
+      "**/node_modules/node-pty/**",
+      "native/felixo-vault/*.node"
     ],
     "beforePack": "scripts/bundle-npm-runtime.cjs",
     "afterPack": "scripts/fix-native-pty-permissions.cjs",
