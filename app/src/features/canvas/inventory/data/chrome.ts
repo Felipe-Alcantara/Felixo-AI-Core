@@ -82,7 +82,7 @@ export const notificationsTool: InventoryElement = {
       locator: 'Reiniciar agora',
       kind: 'button',
       effect: 'updates.install → IPC updates:install → autoUpdater.quitAndInstall: o app fecha e instala a versão já baixada.',
-      failure: 'Resposta ignorada (void): se o processo principal recusar ("Nenhuma atualizacao baixada para instalar.") nada aparece. O botão só existe com canInstall (estado downloaded), o que estreita o caso.',
+      failure: 'Resposta ignorada (void): se o processo principal recusar ("Nenhuma atualização baixada para instalar.") nada aparece. O botão só existe com canInstall (estado downloaded), o que estreita o caso.',
       disabledWhen: 'só existe com atualização baixada',
     },
     {

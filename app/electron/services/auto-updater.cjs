@@ -47,7 +47,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
       const nextStatus = setStatus({
         state: 'error',
         reason,
-        message: getErrorMessage(error, 'Nao foi possivel verificar atualizacoes.'),
+        message: getErrorMessage(error, 'Não foi possível verificar atualizações.'),
       })
 
       return { ok: false, message: nextStatus.message, status: nextStatus }
@@ -60,7 +60,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
     if (status.state !== 'downloaded') {
       return {
         ok: false,
-        message: 'Nenhuma atualizacao baixada para instalar.',
+        message: 'Nenhuma atualização baixada para instalar.',
         status,
       }
     }
@@ -88,14 +88,14 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   autoUpdater.on('checking-for-update', () => {
     setStatus({
       state: 'checking',
-      message: 'Verificando atualizacoes.',
+      message: 'Verificando atualizações.',
     })
   })
 
   autoUpdater.on('update-available', (info) => {
     setStatus({
       state: 'available',
-      message: `Atualizacao ${info.version} encontrada. Baixando...`,
+      message: `Atualização ${info.version} encontrada. Baixando...`,
       version: info.version,
     })
   })
@@ -111,7 +111,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   autoUpdater.on('download-progress', (progress) => {
     setStatus({
       state: 'downloading',
-      message: `Baixando atualizacao (${Math.round(progress.percent)}%).`,
+      message: `Baixando atualização (${Math.round(progress.percent)}%).`,
       progress: progress.percent,
     })
   })
@@ -119,7 +119,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   autoUpdater.on('update-downloaded', (info) => {
     setStatus({
       state: 'downloaded',
-      message: `Atualizacao ${info.version} baixada. Ela sera instalada ao fechar o app.`,
+      message: `Atualização ${info.version} baixada. Ela será instalada ao fechar o app.`,
       version: info.version,
       progress: 100,
     })

@@ -35,8 +35,8 @@ const QUALITY_STANDARD_ENABLED_KEY = 'canvas.quality-standard-enabled'
 const WORKFLOW_ENABLED_KEY = 'canvas.workflow-enabled'
 /** Settings key for the canvas skill library (array of {id,name,description,path}). */
 const SKILLS_KEY = 'canvas.skills'
-// Skills de terceiros vem LIGADAS: elas cobrem trabalho que a biblioteca
-// propria nao cobre, e sao so referencia a fonte original (nada e baixado).
+// Skills de terceiros vêm LIGADAS: elas cobrem trabalho que a biblioteca
+// própria não cobre, e são só referência à fonte original (nada é baixado).
 const COMMUNITY_SKILLS_KEY = 'canvas.skills.communityEnabled'
 // Skills do sistema (built-in ou de terceiros) que a pessoa tirou da lista que
 // todo agente recebe continuam fora entre sessoes.
@@ -79,7 +79,7 @@ function registerCanvasIpcHandlers(options = {}) {
     try {
       return { ok: true, nodes: repository.list() }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel carregar o canvas.')
+      return toErrorResult(error, 'Não foi possível carregar o canvas.')
     }
   })
 
@@ -87,7 +87,7 @@ function registerCanvasIpcHandlers(options = {}) {
     try {
       return { ok: true, node: repository.save(node) }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel salvar o no do canvas.')
+      return toErrorResult(error, 'Não foi possível salvar o nó do canvas.')
     }
   })
 
@@ -95,7 +95,7 @@ function registerCanvasIpcHandlers(options = {}) {
     try {
       return { ok: true, deleted: repository.delete(nodeId) }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel excluir o no do canvas.')
+      return toErrorResult(error, 'Não foi possível excluir o nó do canvas.')
     }
   })
 
@@ -109,7 +109,7 @@ function registerCanvasIpcHandlers(options = {}) {
       const result = repository.clear()
       return { ok: true, ...result, filesDeleted }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel limpar o canvas.')
+      return toErrorResult(error, 'Não foi possível limpar o canvas.')
     }
   })
 
@@ -131,7 +131,7 @@ function registerCanvasIpcHandlers(options = {}) {
       })
       return { ok: true, bundle }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel exportar o canvas.')
+      return toErrorResult(error, 'Não foi possível exportar o canvas.')
     }
   })
 
@@ -179,7 +179,7 @@ function registerCanvasIpcHandlers(options = {}) {
           await options.importTerminalOutputs(bundle.terminalOutputs)
           terminalOutputsImported = bundle.terminalOutputs.length
         } catch (error) {
-          console.error('[felixo] nao foi possivel restaurar a saida dos terminais importados:', error)
+          console.error('[felixo] não foi possível restaurar a saida dos terminais importados:', error)
         }
       }
 
@@ -191,7 +191,7 @@ function registerCanvasIpcHandlers(options = {}) {
         terminalOutputsImported,
       }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel importar o canvas.')
+      return toErrorResult(error, 'Não foi possível importar o canvas.')
     }
   })
 
@@ -199,7 +199,7 @@ function registerCanvasIpcHandlers(options = {}) {
     try {
       return { ok: true, edges: repository.listEdges() }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel carregar as conexoes.')
+      return toErrorResult(error, 'Não foi possível carregar as conexões.')
     }
   })
 
@@ -207,7 +207,7 @@ function registerCanvasIpcHandlers(options = {}) {
     try {
       return { ok: true, edge: repository.saveEdge(edge) }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel salvar a conexao.')
+      return toErrorResult(error, 'Não foi possível salvar a conexão.')
     }
   })
 
@@ -215,7 +215,7 @@ function registerCanvasIpcHandlers(options = {}) {
     try {
       return { ok: true, deleted: repository.deleteEdge(edgeId) }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel excluir a conexao.')
+      return toErrorResult(error, 'Não foi possível excluir a conexão.')
     }
   })
 
@@ -224,7 +224,7 @@ function registerCanvasIpcHandlers(options = {}) {
       const value = settings.get(FILE_LINK_PROMPT_KEY)
       return { ok: true, prompt: typeof value === 'string' ? value : null }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel carregar o prompt.')
+      return toErrorResult(error, 'Não foi possível carregar o prompt.')
     }
   })
 
@@ -233,7 +233,7 @@ function registerCanvasIpcHandlers(options = {}) {
       settings.set(FILE_LINK_PROMPT_KEY, String(prompt ?? ''))
       return { ok: true }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel salvar o prompt.')
+      return toErrorResult(error, 'Não foi possível salvar o prompt.')
     }
   })
 
@@ -242,7 +242,7 @@ function registerCanvasIpcHandlers(options = {}) {
       const value = settings.get(FILE_BOOTSTRAP_PROMPT_KEY)
       return { ok: true, prompt: typeof value === 'string' ? value : null }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel carregar o prompt.')
+      return toErrorResult(error, 'Não foi possível carregar o prompt.')
     }
   })
 
@@ -251,7 +251,7 @@ function registerCanvasIpcHandlers(options = {}) {
       settings.set(FILE_BOOTSTRAP_PROMPT_KEY, String(prompt ?? ''))
       return { ok: true }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel salvar o prompt.')
+      return toErrorResult(error, 'Não foi possível salvar o prompt.')
     }
   })
 
@@ -268,7 +268,7 @@ function registerCanvasIpcHandlers(options = {}) {
         workflowEnabled: settings.get(WORKFLOW_ENABLED_KEY) === true,
       }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel carregar a configuracao.')
+      return toErrorResult(error, 'Não foi possível carregar a configuração.')
     }
   })
 
@@ -285,7 +285,7 @@ function registerCanvasIpcHandlers(options = {}) {
       }
       return { ok: true }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel salvar a configuracao.')
+      return toErrorResult(error, 'Não foi possível salvar a configuração.')
     }
   })
 
@@ -313,7 +313,7 @@ function registerCanvasIpcHandlers(options = {}) {
         hiddenSkills: listHiddenSkills(catalogOptions),
       }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel listar as skills.')
+      return toErrorResult(error, 'Não foi possível listar as skills.')
     }
   })
 
@@ -327,7 +327,7 @@ function registerCanvasIpcHandlers(options = {}) {
       }
       return { ok: true }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel salvar a configuracao das skills.')
+      return toErrorResult(error, 'Não foi possível salvar a configuração das skills.')
     }
   })
 
@@ -335,7 +335,7 @@ function registerCanvasIpcHandlers(options = {}) {
     try {
       return { ok: true, skills: sanitizeSkills(settings.get(SKILLS_KEY)) }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel carregar as skills.')
+      return toErrorResult(error, 'Não foi possível carregar as skills.')
     }
   })
 
@@ -345,7 +345,7 @@ function registerCanvasIpcHandlers(options = {}) {
       settings.set(SKILLS_KEY, clean)
       return { ok: true, skills: clean }
     } catch (error) {
-      return toErrorResult(error, 'Nao foi possivel salvar as skills.')
+      return toErrorResult(error, 'Não foi possível salvar as skills.')
     }
   })
 }

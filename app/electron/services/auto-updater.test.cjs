@@ -76,7 +76,7 @@ test('o ciclo verificar → baixar → pronto avisa a interface a cada passo e l
     // Antes de baixar, "Reiniciar agora" não pode reiniciar nada.
     const cedo = await handlers['updates:install']()
     assert.equal(cedo.ok, false)
-    assert.match(cedo.message, /Nenhuma atualizacao baixada/)
+    assert.match(cedo.message, /Nenhuma atualização baixada/)
     assert.equal(chamadas.quitAndInstall.length, 0)
 
     const verificacao = await handlers['updates:check']()
