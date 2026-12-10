@@ -787,12 +787,25 @@ function rendererProcessMetrics(app, window) {
   }
 }
 
-async function executeRenderer(window, method, payload) {
+async function executeRenderer(window, method, payload, timeoutMs = DEFAULT_TIMEOUT_MS) {
   const serialized = JSON.stringify(payload)
-  return window.webContents.executeJavaScript(
-    `(async () => window.felixoTerminalScrollbackBenchmark.${method}(${serialized}))()`,
-    true,
-  )
+  let timer
+  // Sem prazo, um renderer que nunca desenha (o Nightly no Linux desde o Electron 45)
+  // segurava o passo até os 10 min do runner, sem dizer onde parou.
+  const prazo = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`O renderer não respondeu a ${method} em ${timeoutMs} ms.`)), timeoutMs)
+  })
+  try {
+    return await Promise.race([
+      window.webContents.executeJavaScript(
+        `(async () => window.felixoTerminalScrollbackBenchmark.${method}(${serialized}))()`,
+        true,
+      ),
+      prazo,
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 async function waitForRendererHarness(window, timeoutMs) {
@@ -827,7 +840,7 @@ function attachRendererDiagnostics(window) {
 }
 
 async function benchmarkRendererScenario({ app, window, count, scrollback, policy, ...options }) {
-  await executeRenderer(window, 'collectGarbage', {})
+  await executeRenderer(window, 'collectGarbage', {}, options.timeoutMs)
   const memorySamples = []
   const sample = () => memorySamples.push(rendererProcessMetrics(app, window))
   sample()
@@ -846,7 +859,7 @@ async function benchmarkRendererScenario({ app, window, count, scrollback, polic
       activeIntervalMs: options.activeIntervalMs,
       cols: 120,
       rows: 32,
-    })
+    }, options.timeoutMs)
   } finally {
     clearInterval(timer)
     sample()
@@ -920,6 +933,9 @@ async function run(argv = process.argv.slice(2)) {
 
   app.commandLine.appendSwitch('enable-precise-memory-info')
   app.commandLine.appendSwitch('disable-background-timer-throttling')
+  // A janela fica fora da tela: sem estes dois, o Chromium pode tratá-la como encoberta e parar o rAF.
+  app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
+  app.commandLine.appendSwitch('disable-renderer-backgrounding')
   console.log('[benchmark] waiting for Electron')
   await app.whenReady()
   console.log('[benchmark] Electron ready')

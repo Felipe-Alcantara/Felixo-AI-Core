@@ -95,9 +95,11 @@ const MAX_WATCHER_OVERHEAD_PCT = 10
 // Piso absoluto do custo extra por pedaço (28/09/2026): a base sem vigia custa
 // cerca de 0,35–0,56 µs por pedaço, e nessa escala a VM do CI mede ruído (no
 // PR #97, ubuntu-latest deu +14,6% = 0,124 µs). Como no gate de regressão, só
-// reprova quem passa do limiar percentual E deste piso: 0,5 µs × 20 sessões ×
-// 100 pedaços/s = 1 ms/s, 0,1% de um núcleo.
-const MIN_WATCHER_OVERHEAD_US = 0.5
+// reprova quem passa do limiar percentual E deste piso. Subiu de 0,5 para 1,5 µs
+// em 10/12/2026: o windows-latest do Nightly reprovou com ruído de 0,57–0,90 µs
+// (base de 0,29 µs) todo dia desde 16/11. 1,5 µs × 20 sessões × 100 pedaços/s =
+// 3 ms/s, 0,3% de um núcleo.
+const MIN_WATCHER_OVERHEAD_US = 1.5
 const MAX_WATCHER_SCAN_P95_MS = 1
 const MAX_WATCHER_CPU_PCT = 5
 /** Sessões usadas no cálculo de CPU do pior caso, fixo como na política. */
