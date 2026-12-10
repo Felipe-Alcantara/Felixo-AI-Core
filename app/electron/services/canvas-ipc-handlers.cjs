@@ -230,7 +230,8 @@ function registerCanvasIpcHandlers(options = {}) {
 
   ipcMain.handle('canvas:set-file-link-prompt', (_event, prompt) => {
     try {
-      settings.set(FILE_LINK_PROMPT_KEY, String(prompt ?? ''))
+      // null = sem personalização (segue o padrão do app); o renderer lê como padrão.
+      settings.set(FILE_LINK_PROMPT_KEY, prompt === null ? null : String(prompt ?? ''))
       return { ok: true }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível salvar o prompt.')
@@ -248,7 +249,8 @@ function registerCanvasIpcHandlers(options = {}) {
 
   ipcMain.handle('canvas:set-file-bootstrap-prompt', (_event, prompt) => {
     try {
-      settings.set(FILE_BOOTSTRAP_PROMPT_KEY, String(prompt ?? ''))
+      // null = sem personalização (segue o padrão do app); o renderer lê como padrão.
+      settings.set(FILE_BOOTSTRAP_PROMPT_KEY, prompt === null ? null : String(prompt ?? ''))
       return { ok: true }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível salvar o prompt.')

@@ -864,11 +864,11 @@ declare global {
         getFileLinkPrompt: () => Promise<
           CliInvokeResult & { prompt?: string | null }
         >
-        setFileLinkPrompt: (prompt: string) => Promise<CliInvokeResult>
+        setFileLinkPrompt: (prompt: string | null) => Promise<CliInvokeResult>
         getFileBootstrapPrompt: () => Promise<
           CliInvokeResult & { prompt?: string | null }
         >
-        setFileBootstrapPrompt: (prompt: string) => Promise<CliInvokeResult>
+        setFileBootstrapPrompt: (prompt: string | null) => Promise<CliInvokeResult>
         getQualityStandard: () => Promise<
           CliInvokeResult & { prompt?: string | null; enabled?: boolean; workflowEnabled?: boolean }
         >

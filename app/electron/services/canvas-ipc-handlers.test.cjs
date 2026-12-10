@@ -221,6 +221,10 @@ test('canvas IPC grava e devolve as instruções de arquivo e o padrão de quali
     assert.deepEqual(handlers.get('canvas:get-file-link-prompt')(null), { ok: true, prompt: 'ligar o arquivo' })
     assert.deepEqual(handlers.get('canvas:get-file-bootstrap-prompt')(null), { ok: true, prompt: '' })
 
+    // null = "Padrão": apaga a personalização em vez de gravar uma cópia do texto.
+    assert.deepEqual(handlers.get('canvas:set-file-link-prompt')(null, null), { ok: true })
+    assert.deepEqual(handlers.get('canvas:get-file-link-prompt')(null), { ok: true, prompt: null })
+
     // O padrão de qualidade grava só o que veio com o tipo certo: o resto fica como estava.
     assert.deepEqual(handlers.get('canvas:set-quality-standard')(null, { prompt: 'meu padrão', enabled: false }), { ok: true })
     assert.deepEqual(handlers.get('canvas:set-quality-standard')(null, { prompt: 42, enabled: 'sim', workflowEnabled: true }), { ok: true })

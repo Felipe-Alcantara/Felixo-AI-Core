@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fillPathPlaceholder, quotePromptPath } from './prompt-paths'
 import { buildSkillActivationPrompt } from './skill-prompt'
-import { buildFileLinkPrompt, DEFAULT_FILE_BOOTSTRAP_PROMPT, DEFAULT_FILE_LINK_PROMPT } from './file-link-prompt'
+import { buildFileLinkPrompt, DEFAULT_FILE_BOOTSTRAP_PROMPT, DEFAULT_FILE_LINK_PROMPT, resolvePromptToSave } from './file-link-prompt'
 import { buildSkillsManifestPrompt } from './skills-manifest'
 import { buildAgentIdentityPrompt, buildCanvasTerminalInitialText, buildPlanningFileInstruction } from './quality-standard-prompt'
 import { buildTerminalHandoffPrompt } from './terminal-handoff'
@@ -75,5 +75,35 @@ describe('todo caminho absoluto num texto para o agente vai entre aspas', () => 
     expect(handoff).toContain(`Projeto/diretório de trabalho: ${quotePromptPath(PATHS[2])}.`)
     // Sem pasta, o texto diz isso sem aspas em volta de "não informado".
     expect(buildTerminalHandoffPrompt({ targetLabel: 'B', transcript: 'x' })).toContain('trabalho: não informado.')
+  })
+})
+
+describe('resolvePromptToSave', () => {
+  it('texto igual ao padrão grava null, para acompanhar o padrão de versões futuras', () => {
+    const salvo = resolvePromptToSave(DEFAULT_FILE_LINK_PROMPT, DEFAULT_FILE_LINK_PROMPT)
+    expect(salvo).toEqual({ ok: true, stored: null, effective: DEFAULT_FILE_LINK_PROMPT })
+
+    // Uma versão futura troca o padrão: quem gravou null passa a valer o novo texto.
+    const novoPadrao = `${DEFAULT_FILE_LINK_PROMPT}
+Linha nova da versão seguinte.`
+    const lido = salvo.ok ? (salvo.stored ?? novoPadrao) : ''
+    expect(lido).toBe(novoPadrao)
+  })
+
+  it('texto personalizado é gravado como está', () => {
+    const texto = `${DEFAULT_FILE_LINK_PROMPT}
+Extra minha.`
+    expect(resolvePromptToSave(texto, DEFAULT_FILE_LINK_PROMPT)).toEqual({ ok: true, stored: texto, effective: texto })
+  })
+
+  it('recusa texto vazio', () => {
+    expect(resolvePromptToSave('  \n ', DEFAULT_FILE_LINK_PROMPT).ok).toBe(false)
+  })
+
+  it.each(['{{path}}', '{{agent}}'])('recusa texto sem %s quando o padrão usa o marcador', (marcador) => {
+    const sem = DEFAULT_FILE_BOOTSTRAP_PROMPT.replaceAll(marcador, 'x')
+    const resultado = resolvePromptToSave(sem, DEFAULT_FILE_BOOTSTRAP_PROMPT)
+    expect(resultado.ok).toBe(false)
+    if (!resultado.ok) expect(resultado.message).toContain(marcador)
   })
 })

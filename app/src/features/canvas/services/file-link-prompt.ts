@@ -51,6 +51,26 @@ Como trabalhar com ele:
 Comece lendo {{path}} e me diga qual é o próximo passo.`
 
 /**
+ * Decide o que gravar quando a pessoa salva uma instrução: texto igual ao
+ * padrão vira `null` (segue o padrão, inclusive se uma versão futura o mudar),
+ * texto vazio é recusado e os marcadores que o padrão usa têm de continuar lá.
+ */
+export function resolvePromptToSave(
+  value: string,
+  defaultValue: string,
+): { ok: true; stored: string | null; effective: string } | { ok: false; message: string } {
+  if (!value.trim()) return { ok: false, message: 'A instrução não pode ficar vazia. Use "Padrão" para restaurar o texto original.' }
+  const missing = ['{{path}}', '{{agent}}'].filter(
+    (marker) => defaultValue.includes(marker) && !value.includes(marker),
+  )
+  if (missing.length > 0) {
+    return { ok: false, message: `Faltam ${missing.join(' e ')} na instrução. Sem eles o agente não recebe essa informação.` }
+  }
+  if (value.trim() === defaultValue.trim()) return { ok: true, stored: null, effective: defaultValue }
+  return { ok: true, stored: value, effective: value }
+}
+
+/**
  * Fills the prompt template with the resolved file path (and optional agent
  * name), normalizing line endings for the PTY.
  */

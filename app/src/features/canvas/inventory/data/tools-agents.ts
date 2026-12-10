@@ -746,16 +746,16 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         failure: 'Sem localStorage o tema vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro',
       },
       {
-        locator: 'resultadoDeIpc(() => persist(value)',
+        locator: 'resultadoDeIpc(() => persist(resolved.stored)',
         kind: 'button',
-        effect: 'Salvar de cada instrução de arquivo: grava canvas:set-file-link-prompt ou canvas:set-file-bootstrap-prompt, avisa o canvas sem recarregar (onPromptSaved/onBootstrapSaved) e mostra "Salvo"',
+        effect: 'Salvar de cada instrução de arquivo: recusa texto vazio ou sem {{path}}/{{agent}} e grava null quando o texto é igual ao padrão (segue o padrão do app) em canvas:set-file-link-prompt ou canvas:set-file-bootstrap-prompt, avisa o canvas sem recarregar (onPromptSaved/onBootstrapSaved) e mostra "Salvo"',
         failure: 'Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e a instrução anterior continua valendo.',
       },
       {
-        locator: 'onClick={() => setValue(defaultValue)}',
+        locator: 'void save(defaultValue)',
         kind: 'button',
-        effect: 'Padrão: volta o texto da instrução a DEFAULT_FILE_LINK_PROMPT/DEFAULT_FILE_BOOTSTRAP_PROMPT só na tela; vale depois de Salvar',
-        failure: 'sem falha própria',
+        effect: 'Padrão: volta o texto da instrução a DEFAULT_FILE_LINK_PROMPT/DEFAULT_FILE_BOOTSTRAP_PROMPT e já grava null (apaga a personalização, sem precisar de Salvar)',
+        failure: 'Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e a instrução personalizada anterior continua valendo.',
       },
       {
         locator: 'label="Sempre lembrar o agente do padrão de qualidade"',

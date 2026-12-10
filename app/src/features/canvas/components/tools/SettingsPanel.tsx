@@ -6,6 +6,7 @@ import { useReducedMotionPreference } from '../../../shared/accessibility/reduce
 import {
   DEFAULT_FILE_LINK_PROMPT,
   DEFAULT_FILE_BOOTSTRAP_PROMPT,
+  resolvePromptToSave,
 } from '../../services/file-link-prompt'
 import {
   buildDefaultQualityStandardPrompt,
@@ -245,7 +246,7 @@ type PromptFieldProps = {
   help: ReactNode
   defaultValue: string
   load: () => Promise<{ ok: boolean; prompt?: string | null }> | undefined
-  persist: (value: string) => Promise<unknown> | undefined
+  persist: (value: string | null) => Promise<unknown> | undefined
   onSaved?: (value: string) => void
 }
 
@@ -281,14 +282,21 @@ function PromptField({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const save = async () => {
-    const result = await resultadoDeIpc(() => persist(value), 'Não foi possível salvar. A instrução anterior continua valendo.')
+  // `next` existe para o botão "Padrão" gravar o padrão sem esperar o setState.
+  const save = async (next = value) => {
+    const resolved = resolvePromptToSave(next, defaultValue)
+    if (!resolved.ok) {
+      setSaveError(resolved.message)
+      return
+    }
+    // `null` = sem personalização: a instrução acompanha o padrão de cada versão.
+    const result = await resultadoDeIpc(() => persist(resolved.stored), 'Não foi possível salvar. A instrução anterior continua valendo.')
     if (!result.ok) {
       setSaveError(result.message)
       return
     }
     setSaveError(null)
-    onSaved?.(value)
+    onSaved?.(resolved.effective)
     flashSaved()
   }
 
@@ -321,9 +329,12 @@ function PromptField({
         </button>
         <button
           type="button"
-          onClick={() => setValue(defaultValue)}
+          onClick={() => {
+            setValue(defaultValue)
+            void save(defaultValue)
+          }}
           className="felixo-btn flex items-center justify-center gap-2 rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-600"
-          title="Restaurar o texto padrão"
+          title="Restaurar o texto padrão e voltar a seguir o padrão do app"
         >
           <RotateCcw size={14} />
           Padrão
