@@ -4,7 +4,7 @@
 // Mantém o CanvasView focado na orquestração do fluxo, não no switch de painéis.
 // Os módulos das ferramentas ficam fora do chunk do canvas: abrir uma
 // ferramenta é a única ação que justifica baixar e executar seu código.
-import { Component, Suspense, useMemo, type ReactNode } from 'react'
+import { Component, Suspense, type ReactNode } from 'react'
 import type { AgentPreset } from '../services/agent-preset'
 import type { Node } from '@xyflow/react'
 import type { CanvasTool } from './tools/CanvasToolsMenu'
@@ -25,7 +25,6 @@ import {
   LazyPromptsPanel,
   LazyQaLoggerPanel,
   LazySearchPanel,
-  LazySettingsPanel,
   LazySkillsPanel,
 } from './canvas-tool-loaders'
 import type { SkillActivationResult } from './tools/SkillsPanel'
@@ -64,9 +63,6 @@ type CanvasToolPanelsProps = {
   /** A lista de skills que todo agente novo recebe mudou no painel de Skills. */
   onSkillsCatalogChange: (skills: CanvasSkill[]) => void
   onInsertPrompt: (prompt: PromptInsertion | string) => Promise<SkillActivationResult>
-  onPromptSaved: (prompt: string) => void
-  onBootstrapSaved: (prompt: string) => void
-  onQualityStandardSaved: (value: { prompt: string; enabled: boolean; workflowEnabled?: boolean }) => void
   /** Abre um grupo com um terminal por task do lote escrito no painel Orquestrador, dentro dos tetos. */
   onStartOrchestrationBatch: (text: string, cwd: string) => Promise<{ ok: boolean; message: string }>
   /** Grava o progresso de uma task do lote no grupo que a orquestra. */
@@ -188,25 +184,9 @@ export function CanvasToolPanels({
   onActivateSkill,
   onSkillsCatalogChange,
   onInsertPrompt,
-  onPromptSaved,
-  onBootstrapSaved,
-  onQualityStandardSaved,
   onStartOrchestrationBatch,
   onPatchOrchestrationTask,
 }: CanvasToolPanelsProps) {
-  // Pastas dos terminais: a seção do System Design mostra os guias de cada projeto.
-  const terminalDirectories = useMemo(
-    () =>
-      [
-        ...new Set(
-          nodes
-            .filter((node) => node.type === 'terminal' && typeof node.data?.cwd === 'string' && node.data.cwd)
-            .map((node) => node.data.cwd as string),
-        ),
-      ],
-    [nodes],
-  )
-
   if (!activeTool) return null
 
   const closeActiveTool = () => {
@@ -324,17 +304,6 @@ export function CanvasToolPanels({
           <LazyAgentCanvasWriteRequestsPanel
             nodes={nodes}
             onClose={closeActiveTool}
-            toolsMenuOpen={toolsMenuOpen}
-          />
-        )
-      case 'settings':
-        return (
-          <LazySettingsPanel
-            onClose={closeActiveTool}
-            projectDirectories={terminalDirectories}
-            onPromptSaved={onPromptSaved}
-            onBootstrapSaved={onBootstrapSaved}
-            onQualityStandardSaved={onQualityStandardSaved}
             toolsMenuOpen={toolsMenuOpen}
           />
         )

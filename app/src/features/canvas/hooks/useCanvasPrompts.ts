@@ -13,6 +13,7 @@ import {
   type QualityStandardSource,
 } from '../services/quality-standard-prompt'
 import { subscribeSystemDesignConfig } from '../../shared/system-design/system-design-events'
+import { onSettingsPromptSaved, publishSettingsProjectDirectories } from '../../settings/settings-events'
 import { useProjectGuides } from '../../shared/system-design/useProjectGuides'
 import type { CanvasNodeData, CanvasSkill } from '../types'
 
@@ -94,6 +95,17 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
     },
     [refreshQualityStandard],
   )
+  // O diálogo de Configurações (montado no App, fora do canvas) avisa por evento
+  // quando uma instrução é salva: os terminais novos já usam o texto novo, sem recarregar.
+  useEffect(
+    () =>
+      onSettingsPromptSaved((saved) => {
+        if (saved.kind === 'file-link') fileLinkPromptRef.current = saved.prompt
+        else if (saved.kind === 'bootstrap') bootstrapPromptRef.current = saved.prompt
+        else applySavedQualityStandard(saved.value)
+      }),
+    [applySavedQualityStandard],
+  )
   // Guias por PROJETO: cada terminal cita os guias da pasta em que trabalha
   // (arquivo confirmado, escolha no app ou pasta de guias), e os da pessoa
   // quando o projeto não traz nenhum.
@@ -105,6 +117,10 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
     [nodes],
   )
   const projectGuides = useProjectGuides(terminalCwds)
+  // A seção do System Design do diálogo de Configurações (fora do canvas) mostra os guias de cada pasta em uso.
+  useEffect(() => {
+    publishSettingsProjectDirectories([...new Set(terminalCwds)])
+  }, [terminalCwds])
   const getProjectGuides = projectGuides.getProject
   const qualityPromptFor = useCallback(
     (cwd: string | undefined) => {
@@ -158,7 +174,6 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
   )
 
   return {
-    applySavedQualityStandard,
     availableSkillsRef,
     bootstrapPromptRef,
     fileLinkPromptRef,

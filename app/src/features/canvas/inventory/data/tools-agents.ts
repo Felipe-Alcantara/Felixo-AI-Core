@@ -3,7 +3,7 @@ import type { InventoryElement } from '../canvas-inventory-types'
 
 type AgentTool = Extract<
   CanvasTool,
-  'fetchAll' | 'agentUsage' | 'orchestrator' | 'qaLogger' | 'agentCanvasWrite' | 'agentPresets' | 'cliPlugins' | 'settings' | 'shortcuts'
+  'fetchAll' | 'agentUsage' | 'orchestrator' | 'qaLogger' | 'agentCanvasWrite' | 'agentPresets' | 'cliPlugins' | 'shortcuts'
 >
 
 const TOOLS = 'src/features/canvas/components/tools'
@@ -728,11 +728,47 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     overlap: `${PAINEL}. Tamanho md; a lista de skills tem max-h-44 e rola por dentro; o window.confirm do Excluir e o diálogo de salvar são nativos`,
   },
 
-  settings: {
-    id: 'tool-settings',
-    name: 'Configurações',
+  shortcuts: {
+    id: 'tool-shortcuts',
+    name: 'Atalhos',
     layer: 'panel',
-    owner: `${TOOLS}/SettingsPanel.tsx`,
+    owner: `${TOOLS}/ShortcutsPanel.tsx`,
+    states: {
+      normal: 'Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) e uma para Abrir Prompts, com o atalho atual ou "Definir atalho"',
+      empty: 'Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada',
+      error: 'Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação do painel)',
+    },
+    controls: [
+      {
+        locator: 'aria-pressed={capturing === id}',
+        kind: 'button',
+        trigger: 'clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela',
+        effect: 'Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView)',
+        failure: 'Sem Ctrl/Cmd ou Alt: recusado com aviso. Conflito: gravado com aviso',
+      },
+      {
+        locator: 'Remover',
+        kind: 'button',
+        effect: 'Tira o atalho da ação',
+        failure: 'sem falha própria',
+        disabledWhen: 'só aparece com atalho definido',
+      },
+    ],
+    persistence: ['localStorage felixo:sidebar-shortcuts (ação → atalho)'],
+    ipc: [],
+    dependsOn: ['sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)', 'dictation (shortcutFromEvent, formatShortcut)', 'useMatrixArrange'],
+    tests: [{ file: 'src/features/canvas/services/sidebar-shortcuts.test.ts' }],
+    gaps: [],
+    overlap: `${PAINEL}. Tamanho pequeno (sm)`,
+  },
+}
+
+export const agentToolSurfaces: InventoryElement[] = [
+  {
+    id: 'settings-dialogo',
+    name: 'Configurações (diálogo, tópico Todas)',
+    layer: 'modal',
+    owner: 'src/features/settings/SettingsPanel.tsx',
     states: {
       normal: 'Tema, Modo Performance, recuperação gráfica, inicialização automática, ditado, rolagem do Claude, System Design, padrão de qualidade e as duas instruções de arquivo; com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas',
       success: '"Salvo" por 1,5 s (useSavedFlash) depois de salvar uma instrução ou o padrão de qualidade',
@@ -748,7 +784,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       {
         locator: 'resultadoDeIpc(() => persist(resolved.stored)',
         kind: 'button',
-        effect: 'Salvar de cada instrução de arquivo: recusa texto vazio ou sem {{path}}/{{agent}} e grava null quando o texto é igual ao padrão (segue o padrão do app) em canvas:set-file-link-prompt ou canvas:set-file-bootstrap-prompt, avisa o canvas sem recarregar (onPromptSaved/onBootstrapSaved) e mostra "Salvo"',
+        effect: 'Salvar de cada instrução de arquivo: recusa texto vazio ou sem {{path}}/{{agent}} e grava null quando o texto é igual ao padrão (segue o padrão do app) em canvas:set-file-link-prompt ou canvas:set-file-bootstrap-prompt, avisa o canvas sem recarregar (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo"',
         failure: 'Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e a instrução anterior continua valendo.',
       },
       {
@@ -761,18 +797,18 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         locator: 'label="Sempre lembrar o agente do padrão de qualidade"',
         kind: 'toggle',
         effect: 'Liga/desliga o lembrete no rascunho e habilita/desabilita o texto; só é gravado ao clicar em Salvar',
-        failure: 'sem falha própria; fechar o painel sem salvar perde a mudança',
+        failure: 'sem falha própria; fechar o diálogo sem salvar perde a mudança',
       },
       {
         locator: 'await window.felixo?.canvas?.setQualityStandard',
         kind: 'button',
-        effect: 'Salvar do padrão de qualidade: canvas:set-quality-standard com o texto personalizado (vazio = segue o padrão da fonte de System Design) e o liga/desliga, avisa o canvas (onQualityStandardSaved) e mostra "Salvo"',
+        effect: 'Salvar do padrão de qualidade: canvas:set-quality-standard com o texto personalizado (vazio = segue o padrão da fonte de System Design) e o liga/desliga, avisa o canvas (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo"',
         failure: 'Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e o padrão anterior continua valendo.',
       },
       {
         locator: 'label="Incluir o Workflow no contexto inicial"',
         kind: 'toggle',
-        effect: 'Liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado): grava na hora canvas:set-quality-standard com workflowEnabled e avisa o canvas (onQualityStandardSaved); o texto vai como arquivo de leitura próprio',
+        effect: 'Liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado): grava na hora canvas:set-quality-standard com workflowEnabled e avisa o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio',
         failure: 'com ok: false ou rejeição o interruptor volta e a mensagem aparece.',
       },
       {
@@ -828,46 +864,9 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       { file: 'src/features/shared/accessibility/reduced-motion-preference.test.ts' },
       { file: 'scripts/hardware-check.cjs', check: 'openGpuOption' },
     ],
-    gaps: [
-    ],
-    overlap: `${PAINEL}. Tamanho padrão; é o painel mais comprido desta parte e rola por dentro`,
-  },
-  shortcuts: {
-    id: 'tool-shortcuts',
-    name: 'Atalhos',
-    layer: 'panel',
-    owner: `${TOOLS}/ShortcutsPanel.tsx`,
-    states: {
-      normal: 'Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) e uma para Abrir Prompts, com o atalho atual ou "Definir atalho"',
-      empty: 'Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada',
-      error: 'Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação do painel)',
-    },
-    controls: [
-      {
-        locator: 'aria-pressed={capturing === id}',
-        kind: 'button',
-        trigger: 'clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela',
-        effect: 'Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView)',
-        failure: 'Sem Ctrl/Cmd ou Alt: recusado com aviso. Conflito: gravado com aviso',
-      },
-      {
-        locator: 'Remover',
-        kind: 'button',
-        effect: 'Tira o atalho da ação',
-        failure: 'sem falha própria',
-        disabledWhen: 'só aparece com atalho definido',
-      },
-    ],
-    persistence: ['localStorage felixo:sidebar-shortcuts (ação → atalho)'],
-    ipc: [],
-    dependsOn: ['sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)', 'dictation (shortcutFromEvent, formatShortcut)', 'useMatrixArrange'],
-    tests: [{ file: 'src/features/canvas/services/sidebar-shortcuts.test.ts' }],
     gaps: [],
-    overlap: `${PAINEL}. Tamanho pequeno (sm)`,
+    overlap: 'Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o tópico "Todas" é a rolagem mais comprida e rola por dentro',
   },
-}
-
-export const agentToolSurfaces: InventoryElement[] = [
   {
     id: 'preset-launch-dialog',
     name: 'Abrir preset de agente',
@@ -1433,7 +1432,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     dependsOn: ['useQuickQuestionSettings', 'getAgent', 'getEffortLevels', 'shortcutFromEvent'],
     tests: [{ file: 'src/features/canvas/services/quick-question.test.ts' }],
     gaps: [],
-    overlap: 'Dentro do painel Configurações (z-20/30); sem camada própria',
+    overlap: 'Dentro do diálogo Configurações (z-60); sem camada própria',
   },
   {
     id: 'settings-ditado',
@@ -1531,7 +1530,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         task: '3ec91f95-497e-81ca-8319-ee657b0b6492',
       },
     ],
-    overlap: 'Seção dentro do painel Configurações (z-20/30); a captura do atalho escuta keydown da janela inteira em fase de captura e para no blur, para não roubar teclas de menus do mesmo painel',
+    overlap: 'Seção dentro do diálogo Configurações (z-60); a captura do atalho escuta keydown da janela inteira em fase de captura e para no blur, para não roubar teclas de menus do mesmo painel',
   },
   {
     id: 'settings-agentes-acesso-total',
@@ -1554,7 +1553,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     dependsOn: ['loadAgentsFullAccess', 'saveAgentsFullAccess', 'FelixoToggle'],
     tests: [{ file: 'src/features/canvas/services/agents-full-access-preference.test.ts' }],
     gaps: [],
-    overlap: 'Seção dentro do painel Configurações (z-20/30), sem camada própria; provisória, muda de lugar na Fase 2 do plano das Configurações',
+    overlap: 'Seção dentro do diálogo Configurações (z-60), sem camada própria; provisória, muda de lugar na Fase 2 do plano das Configurações',
   },
   {
     id: 'settings-rolagem-claude',
@@ -1585,7 +1584,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         task: '3ec91f95-497e-81ca-8319-ee657b0b6492',
       },
     ],
-    overlap: 'Seção dentro do painel Configurações (z-20/30), sem camada própria',
+    overlap: 'Seção dentro do diálogo Configurações (z-60), sem camada própria',
   },
   {
     id: 'settings-config-claude',
@@ -1628,7 +1627,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         task: '3eb91f95-497e-812e-8dd4-d146f3a07485',
       },
     ],
-    overlap: 'Seção dentro do painel Configurações (z-20/30), sem camada própria; os seletores abrem popover próprio do FelixoSelect',
+    overlap: 'Seção dentro do diálogo Configurações (z-60), sem camada própria; os seletores abrem popover próprio do FelixoSelect',
   },
   {
     id: 'settings-permissoes-dos-sites',
@@ -1656,7 +1655,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       { file: 'electron/services/webview-site-permissions.test.cjs' },
     ],
     gaps: [],
-    overlap: 'Seção dentro do painel Configurações (z-20/30), sem camada própria',
+    overlap: 'Seção dentro do diálogo Configurações (z-60), sem camada própria',
   },
   {
     id: 'settings-catalogo-de-mcps',
@@ -1722,7 +1721,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       { file: 'electron/services/mcp/mcp-health.test.cjs' },
     ],
     gaps: [],
-    overlap: 'Seção dentro do painel Configurações (z-20/30), sem camada própria',
+    overlap: 'Seção dentro do diálogo Configurações (z-60), sem camada própria',
   },
   {
     id: 'settings-busca-no-registro-de-mcps',
@@ -1836,7 +1835,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       { file: 'electron/services/mcp/mcp-registry.test.cjs' },
     ],
     gaps: [],
-    overlap: 'Seção dentro do painel Configurações (z-20/30), sem camada própria',
+    overlap: 'Seção dentro do diálogo Configurações (z-60), sem camada própria',
   },
   {
     id: 'settings-contas-do-github',
@@ -1876,7 +1875,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       { file: 'electron/services/github-sessions-ipc-handlers.test.cjs' },
     ],
     gaps: [],
-    overlap: 'Seção dentro do painel Configurações (z-20/30), sem camada própria',
+    overlap: 'Seção dentro do diálogo Configurações (z-60), sem camada própria',
   },
   {
     id: 'settings-importar-mcps',

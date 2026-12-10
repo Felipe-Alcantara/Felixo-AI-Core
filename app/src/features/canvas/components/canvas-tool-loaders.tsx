@@ -14,7 +14,6 @@ import {
   loadPromptsPanel,
   loadQaLoggerPanel,
   loadSearchPanel,
-  loadSettingsPanel,
   loadSkillsPanel,
 } from './canvas-tool-imports'
 
@@ -29,7 +28,6 @@ export const LazyFetchAllPanel = lazy(loadFetchAllPanel)
 export const LazyAgentUsagePanel = lazy(loadAgentUsagePanel)
 export const LazyOrchestratorPanel = lazy(loadOrchestratorPanel)
 export const LazyQaLoggerPanel = lazy(loadQaLoggerPanel)
-export const LazySettingsPanel = lazy(loadSettingsPanel)
 export const LazyAgentPresetsPanel = lazy(loadAgentPresetsPanel)
 export const LazyCliPluginsPanel = lazy(loadCliPluginsPanel)
 export const LazyShortcutsPanel = lazy(loadShortcutsPanel)

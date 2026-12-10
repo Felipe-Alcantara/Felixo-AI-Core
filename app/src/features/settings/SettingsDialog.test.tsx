@@ -1,0 +1,153 @@
+// @vitest-environment jsdom
+import { useEffect } from 'react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SettingsDialogHost } from './SettingsDialogHost'
+import { openSettings } from './settings-events'
+
+// O conteúdo real puxa dezenas de seções que falam com o processo principal: aqui basta o contrato.
+vi.mock('./SettingsPanel', () => ({
+  SettingsPanel: () => (
+    <div>
+      <div data-settings-id="tema" tabIndex={-1}>
+        <h3>Tema do app</h3>
+        <button type="button">Escolher tema</button>
+      </div>
+      <div data-settings-id="github" tabIndex={-1}>
+        <h3>Contas do GitHub</h3>
+      </div>
+    </div>
+  ),
+}))
+
+const mounts = vi.fn()
+function Sibling() {
+  useEffect(() => {
+    mounts()
+  }, [])
+  return <button type="button">Terminal vivo</button>
+}
+
+function App() {
+  return (
+    <>
+      <button type="button" onClick={() => openSettings()}>
+        Abrir configurações
+      </button>
+      <Sibling />
+      <SettingsDialogHost />
+    </>
+  )
+}
+
+async function abrir() {
+  const opener = screen.getByRole('button', { name: 'Abrir configurações' })
+  opener.focus()
+  fireEvent.click(opener)
+  const dialog = await screen.findByRole('dialog', { name: 'Configurações' })
+  await screen.findByText('Tema do app')
+  return { opener, dialog }
+}
+
+describe('SettingsDialog', () => {
+  beforeEach(() => {
+    mounts.mockClear()
+    // O jsdom não tem layout: sem isto nenhum botão conta como visível para o foco preso.
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(() => [{}] as unknown as DOMRectList)
+    HTMLElement.prototype.scrollIntoView = vi.fn()
+  })
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  it('abre por openSettings como diálogo modal rotulado, com busca e a lateral de tópicos', async () => {
+    render(<App />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const { dialog } = await abrir()
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(within(dialog).getByRole('searchbox', { name: 'Buscar configurações' })).toBe(document.activeElement)
+    const topicos = within(dialog).getByRole('navigation', { name: 'Tópicos de configurações' })
+    expect(within(topicos).getByRole('button', { name: 'Todas' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('Esc fecha e devolve o foco a quem abriu', async () => {
+    render(<App />)
+    const { opener } = await abrir()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(opener))
+  })
+
+  it('o Esc que um menu já tratou (defaultPrevented) não fecha o diálogo', async () => {
+    render(<App />)
+    await abrir()
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    event.preventDefault()
+    act(() => {
+      document.dispatchEvent(event)
+    })
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('o botão Fechar também fecha', async () => {
+    render(<App />)
+    await abrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar configurações' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('prende o Tab no diálogo, nos dois sentidos', async () => {
+    render(<App />)
+    const { dialog } = await abrir()
+    const focaveis = [...dialog.querySelectorAll<HTMLElement>('button, input')].filter((el) => !el.closest('[hidden]'))
+    const primeiro = focaveis[0]
+    const ultimo = focaveis[focaveis.length - 1]
+    ultimo.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(primeiro)
+    primeiro.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(ultimo)
+  })
+
+  it('a busca filtra por rótulo, descrição e palavras, e escolher um resultado leva à seção', async () => {
+    render(<App />)
+    const { dialog } = await abrir()
+    const busca = within(dialog).getByRole('searchbox', { name: 'Buscar configurações' })
+
+    fireEvent.change(busca, { target: { value: 'placa de video' } })
+    const resultados = within(dialog).getByRole('list')
+    expect(within(resultados).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(resultados).getByText('Modo gráfico e placa de vídeo')).toBeTruthy()
+    expect(within(resultados).getByText('Vale ao reabrir o app')).toBeTruthy()
+
+    fireEvent.change(busca, { target: { value: 'zzzxyz' } })
+    expect(within(dialog).getByText('Nenhuma configuração encontrada. Tente outra palavra.')).toBeTruthy()
+
+    fireEvent.change(busca, { target: { value: 'tema' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Tema/ }))
+    const secao = dialog.querySelector<HTMLElement>('[data-settings-id="tema"]')
+    await waitFor(() => expect(document.activeElement).toBe(secao))
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()
+    expect((busca as HTMLInputElement).value).toBe('')
+  })
+
+  it('openSettings(topico, configuracao) leva direto à seção pedida', async () => {
+    render(<App />)
+    act(() => openSettings('todas', 'github'))
+    const dialog = await screen.findByRole('dialog', { name: 'Configurações' })
+    await waitFor(() => expect(document.activeElement).toBe(dialog.querySelector('[data-settings-id="github"]')))
+  })
+
+  it('abrir, usar e fechar não remonta o que está por baixo (terminais, gaveta)', async () => {
+    render(<App />)
+    const terminal = screen.getByRole('button', { name: 'Terminal vivo' })
+    await abrir()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'tema' } })
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Terminal vivo' })).toBe(terminal)
+    expect(mounts).toHaveBeenCalledTimes(1)
+  })
+})

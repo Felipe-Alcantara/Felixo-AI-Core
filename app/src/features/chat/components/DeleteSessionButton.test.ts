@@ -43,7 +43,6 @@ function renderSidebar(sessions: ChatSession[]) {
       onOpenSkills: noop,
       onOpenCode: noop,
       onOpenExport: noop,
-      onOpenFelixoSettings: noop,
       onOpenNotes: noop,
       onOpenOrchestratorSettings: noop,
       onOpenAgentUsage: noop,

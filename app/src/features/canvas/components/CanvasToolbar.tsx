@@ -16,6 +16,7 @@ import {
 } from 'react'
 import type { ResizableSidebarWidth } from '../hooks/useResizableSidebarWidth'
 import { restoreFocusIfLost } from '../services/restore-focus'
+import { openSettings } from '../../settings/settings-events'
 import type { TeamLaunch } from '../services/agent-team-template'
 import {
   Bell,
@@ -314,7 +315,7 @@ export function CanvasToolbar({
           >
             <Keyboard size={18} />
           </ActivityRailButton>
-          <ActivityRailButton label="Configurações" onClick={() => onSelectTool('settings')}>
+          <ActivityRailButton label="Configurações" onClick={() => openSettings()}>
             <Settings size={18} />
           </ActivityRailButton>
           <ActivityRailButton

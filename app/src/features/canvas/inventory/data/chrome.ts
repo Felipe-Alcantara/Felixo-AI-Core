@@ -227,8 +227,8 @@ export const chromeSurfaces: InventoryElement[] = [
       {
         locator: 'label="Configurações"',
         kind: 'rail',
-        effect: 'onSelectTool("settings"): abre ou fecha o painel Configurações.',
-        failure: 'Sem falha própria; o painel tem o próprio tratamento de erro.',
+        effect: 'openSettings(): abre o diálogo Configurações por cima do app inteiro (SettingsDialogHost, montado no App); não é mais um painel do canvas e abrir ou fechar não desmonta nada. Ao fechar, o foco volta a este botão.',
+        failure: 'Sem falha própria; o diálogo carrega o conteúdo sob demanda e mostra "Carregando configurações…" até chegar.',
       },
       {
         locator: 'Expandir sidebar',

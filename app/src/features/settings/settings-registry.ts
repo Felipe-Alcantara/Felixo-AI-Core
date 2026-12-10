@@ -1,0 +1,325 @@
+/**
+ * Registro das configurações do app: só metadados (nunca valores). Serve à busca
+ * do diálogo, ao selo "quando vale" e ao teste de completude
+ * (`settings-registry.test.ts`). Cada configuração segue gravando onde gravava;
+ * seções complexas (MCP, GitHub, padrões do Claude) são uma entrada só.
+ */
+
+/** Tópicos finais da lateral (plano, seção 3.4). Só "Todas" tem conteúdo até a Fase 2. */
+export type SettingsTopicId =
+  | 'geral'
+  | 'aparencia'
+  | 'desempenho'
+  | 'notificacoes'
+  | 'atalhos'
+  | 'voz'
+  | 'agentes'
+  | 'terminal-claude'
+  | 'contas-e-limites'
+  | 'integracoes'
+  | 'github'
+  | 'navegador'
+  | 'privacidade'
+
+/** A visão que mostra todas as seções juntas; existe até a Fase 3 remover o painel antigo. */
+export const ALL_TOPIC = 'todas'
+export type SettingsTopicKey = typeof ALL_TOPIC | SettingsTopicId
+
+/** Tópicos que já têm conteúdo próprio. Fase 2: cada tópico migrado entra aqui. */
+const TOPICS_WITH_CONTENT: ReadonlySet<SettingsTopicKey> = new Set<SettingsTopicKey>([ALL_TOPIC])
+
+export const SETTINGS_TOPIC_LABELS: Record<SettingsTopicKey, string> = {
+  todas: 'Todas',
+  geral: 'Geral',
+  aparencia: 'Aparência',
+  desempenho: 'Desempenho',
+  notificacoes: 'Notificações',
+  atalhos: 'Atalhos',
+  voz: 'Voz',
+  agentes: 'Agentes',
+  'terminal-claude': 'Terminal do Claude',
+  'contas-e-limites': 'Contas e limites',
+  integracoes: 'Integrações',
+  github: 'GitHub',
+  navegador: 'Navegador',
+  privacidade: 'Privacidade e segurança',
+}
+
+/**
+ * Quando a mudança passa a valer: `agora` (sem reabrir nada), `terminais-novos`
+ * (só terminais abertos depois) ou `reabrir-app` (limite do Chromium).
+ */
+export type SettingsWhenApplies = 'agora' | 'terminais-novos' | 'reabrir-app'
+
+export const SETTINGS_WHEN_LABELS: Record<SettingsWhenApplies, string> = {
+  agora: 'Vale agora',
+  'terminais-novos': 'Vale em terminais novos',
+  'reabrir-app': 'Vale ao reabrir o app',
+}
+
+export type SettingsEntry = {
+  id: string
+  topico: SettingsTopicId
+  rotulo: string
+  descricao: string
+  palavrasDeBusca: readonly string[]
+  quandoVale: SettingsWhenApplies
+  /** Escondida atrás de "Mostrar opções avançadas" quando o tópico existir. */
+  avancada: boolean
+  /** Nome do componente React que desenha a seção. */
+  componente: string
+  /** Arquivo (relativo a `app/`) que declara o componente. */
+  dono: string
+}
+
+const PAINEL = 'src/features/settings/SettingsPanel.tsx'
+const TOOLS = 'src/features/canvas/components/tools'
+const SHARED = 'src/features/shared'
+
+export const SETTINGS_REGISTRY = [
+  {
+    id: 'tema',
+    topico: 'aparencia',
+    rotulo: 'Tema',
+    descricao: 'Escuro, claro ou alto contraste para o app inteiro.',
+    palavrasDeBusca: ['cores', 'escuro', 'claro', 'contraste', 'aparência'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'ThemeField',
+    dono: PAINEL,
+  },
+  {
+    id: 'idioma',
+    topico: 'geral',
+    rotulo: 'Idioma',
+    descricao: 'Língua da interface (tradução parcial).',
+    palavrasDeBusca: ['língua', 'português', 'inglês', 'tradução', 'i18n'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'LanguageField',
+    dono: 'src/features/i18n/LanguageField.tsx',
+  },
+  {
+    id: 'modo-performance',
+    topico: 'desempenho',
+    rotulo: 'Modo Performance',
+    descricao: 'Corta céu animado, grade, minimapa e transições para rodar liso em máquinas fracas.',
+    palavrasDeBusca: ['lento', 'travando', 'animações', 'minimapa', 'histórico do terminal', 'leve'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'PerformanceModeSection',
+    dono: `${SHARED}/performance/PerformanceModeSection.tsx`,
+  },
+  {
+    id: 'renderizacao',
+    topico: 'desempenho',
+    rotulo: 'Modo gráfico e placa de vídeo',
+    descricao: 'Escolhe como o app desenha a tela e qual placa de vídeo usa; exige reabrir o app.',
+    palavrasDeBusca: ['gpu', 'placa de vídeo', 'compatível', 'software', 'tela preta', 'aceleração', 'renderização'],
+    quandoVale: 'reabrir-app',
+    avancada: true,
+    componente: 'GraphicsRecoverySection',
+    dono: `${SHARED}/graphics/GraphicsRecoverySection.tsx`,
+  },
+  {
+    id: 'iniciar-com-o-sistema',
+    topico: 'geral',
+    rotulo: 'Iniciar com o sistema',
+    descricao: 'Abre o Felixo sozinho quando você entra no computador.',
+    palavrasDeBusca: ['autostart', 'inicialização', 'login', 'abrir ao ligar', 'boot'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'AutoStartSection',
+    dono: `${SHARED}/autostart/AutoStartSection.tsx`,
+  },
+  {
+    id: 'ditado',
+    topico: 'voz',
+    rotulo: 'Ditado por voz',
+    descricao: 'Motor de transcrição, chave da API, microfone e atalho para ditar no terminal.',
+    palavrasDeBusca: ['voz', 'microfone', 'transcrição', 'whisper', 'atalho', 'falar'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'DictationSettingsSection',
+    dono: `${TOOLS}/DictationSettingsSection.tsx`,
+  },
+  {
+    id: 'pergunta-rapida',
+    topico: 'agentes',
+    rotulo: 'Pergunta rápida',
+    descricao: 'CLI, modelo, esforço e atalho da caixa de pergunta rápida.',
+    palavrasDeBusca: ['perguntar', 'atalho', 'modelo', 'esforço', 'conta'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'QuickQuestionSettingsSection',
+    dono: `${TOOLS}/QuickQuestionSettingsSection.tsx`,
+  },
+  {
+    id: 'agentes-acesso-total',
+    topico: 'agentes',
+    rotulo: 'Agentes nascem com acesso total',
+    descricao: 'Valor inicial da caixa de acesso total (yolo) nos blocos de agente novos e na troca de conta.',
+    palavrasDeBusca: ['yolo', 'permissões', 'confirmações', 'sem confirmação', 'troca de conta'],
+    quandoVale: 'terminais-novos',
+    avancada: false,
+    componente: 'AgentsFullAccessSection',
+    dono: `${TOOLS}/AgentsFullAccessSection.tsx`,
+  },
+  {
+    id: 'rolagem-do-claude',
+    topico: 'terminal-claude',
+    rotulo: 'Rolagem do Claude (modo clássico)',
+    descricao: 'Barra de rolagem e histórico no terminal do Claude, sem mouse na interface dele.',
+    palavrasDeBusca: ['scroll', 'barra de rolagem', 'histórico', 'tui', 'fullscreen', 'mouse'],
+    quandoVale: 'terminais-novos',
+    avancada: false,
+    componente: 'ClaudeTerminalScrollSection',
+    dono: `${TOOLS}/ClaudeTerminalScrollSection.tsx`,
+  },
+  {
+    id: 'padroes-do-claude',
+    topico: 'terminal-claude',
+    rotulo: 'Padrões do Claude',
+    descricao: 'Opções com que todo terminal do Claude nasce (tema, conversa, notificações, IDE).',
+    palavrasDeBusca: ['claude code', 'defaults', 'opções', 'settings.json', 'chrome', 'tema do claude'],
+    quandoVale: 'terminais-novos',
+    avancada: false,
+    componente: 'ClaudeConfigDefaultsSection',
+    dono: `${TOOLS}/ClaudeConfigDefaultsSection.tsx`,
+  },
+  {
+    id: 'permissoes-de-sites',
+    topico: 'navegador',
+    rotulo: 'Permissões dos sites',
+    descricao: 'Câmera, microfone, localização e outras permissões que os sites do bloco Página Web receberam.',
+    palavrasDeBusca: ['webview', 'revogar', 'câmera', 'microfone', 'notificações do site', 'permitir'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'WebviewSitePermissionsSection',
+    dono: `${TOOLS}/WebviewSitePermissionsSection.tsx`,
+  },
+  {
+    id: 'mcp-catalogo',
+    topico: 'integracoes',
+    rotulo: 'Catálogo de MCPs',
+    descricao: 'Servidores MCP prontos para instalar nos agentes.',
+    palavrasDeBusca: ['mcp', 'model context protocol', 'instalar', 'ferramentas dos agentes', 'servidor'],
+    quandoVale: 'terminais-novos',
+    avancada: false,
+    componente: 'McpCatalogSection',
+    dono: `${TOOLS}/McpCatalogSection.tsx`,
+  },
+  {
+    id: 'mcp-servidores',
+    topico: 'integracoes',
+    rotulo: 'Meus MCPs',
+    descricao: 'Servidores MCP configurados: adicionar, importar, testar e remover.',
+    palavrasDeBusca: ['mcp', 'importar', 'segredos', 'token', 'servidor', 'claude.json', 'codex', 'gemini'],
+    quandoVale: 'terminais-novos',
+    avancada: false,
+    componente: 'McpServersSection',
+    dono: `${TOOLS}/McpServersSection.tsx`,
+  },
+  {
+    id: 'github',
+    topico: 'github',
+    rotulo: 'Contas do GitHub',
+    descricao: 'Contas conectadas, conta padrão dos agentes novos, nome e e-mail dos commits.',
+    palavrasDeBusca: ['git', 'login', 'commit', 'gh', 'conta padrão', 'sessões'],
+    quandoVale: 'terminais-novos',
+    avancada: false,
+    componente: 'GithubSessionsSection',
+    dono: `${TOOLS}/GithubSessionsSection.tsx`,
+  },
+  {
+    id: 'system-design',
+    topico: 'agentes',
+    rotulo: 'System Design',
+    descricao: 'Guias de projeto entregues aos agentes: fonte, sincronização e guias por pasta.',
+    palavrasDeBusca: ['guias', 'design system', 'sincronizar', 'repositório', 'padrão de projeto'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'SystemDesignSettingsSection',
+    dono: `${SHARED}/system-design/SystemDesignSettingsSection.tsx`,
+  },
+  {
+    id: 'padrao-de-qualidade',
+    topico: 'agentes',
+    rotulo: 'Padrão de qualidade',
+    descricao: 'Lembrete enviado ao abrir um terminal com agente (Claude, Gemini, Codex).',
+    palavrasDeBusca: ['lembrete', 'instrução', 'prompt', 'qualidade', 'agente'],
+    quandoVale: 'terminais-novos',
+    avancada: false,
+    componente: 'QualityStandardField',
+    dono: PAINEL,
+  },
+  {
+    id: 'workflow',
+    topico: 'agentes',
+    rotulo: 'Workflow no contexto inicial',
+    descricao: 'Entrega aos agentes novos o contrato de execução de onze etapas (WORKFLOW 3.0).',
+    palavrasDeBusca: ['contrato', 'etapas', 'workflow 3.0', 'contexto inicial'],
+    quandoVale: 'terminais-novos',
+    avancada: false,
+    componente: 'WorkflowField',
+    dono: PAINEL,
+  },
+  {
+    id: 'instrucao-arquivo',
+    topico: 'agentes',
+    rotulo: 'Instrução ao ligar arquivo a um terminal',
+    descricao: 'Texto enviado ao conectar um bloco de arquivo a um terminal.',
+    palavrasDeBusca: ['prompt', 'scratchpad', 'bloco de arquivo', 'ligar', 'path', 'agent'],
+    quandoVale: 'agora',
+    avancada: true,
+    componente: 'PromptField',
+    dono: PAINEL,
+  },
+  {
+    id: 'instrucao-bootstrap',
+    topico: 'agentes',
+    rotulo: 'Instrução de bootstrap (repo + arquivo vazio)',
+    descricao: 'Texto enviado quando o terminal está num projeto e o arquivo ligado está vazio.',
+    palavrasDeBusca: ['prompt', 'diagnóstico', 'repositório', 'arquivo vazio', 'path', 'agent'],
+    quandoVale: 'agora',
+    avancada: true,
+    componente: 'PromptField',
+    dono: PAINEL,
+  },
+] as const satisfies readonly SettingsEntry[]
+
+/** Os ids declarados acima; `SettingsSection` só aceita um deles. */
+export type SettingsEntryId = (typeof SETTINGS_REGISTRY)[number]['id']
+
+/** Tira acentos e caixa para comparar o que a pessoa digitou com o texto das seções. */
+function normalizeForSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
+/**
+ * Seções cujo rótulo, descrição ou palavras de busca contêm todas as palavras
+ * digitadas (sem acento, sem caixa). Consulta vazia devolve lista vazia: quem
+ * chama decide mostrar tudo. Rótulo que casa vem antes dos demais.
+ */
+export function searchSettings(
+  query: string,
+  registry: readonly SettingsEntry[] = SETTINGS_REGISTRY,
+): SettingsEntry[] {
+  const terms = normalizeForSearch(query).split(/\s+/).filter(Boolean)
+  if (terms.length === 0) return []
+  const matches = registry.flatMap((entry) => {
+    const label = normalizeForSearch(entry.rotulo)
+    const haystack = `${label} ${normalizeForSearch(entry.descricao)} ${normalizeForSearch(entry.palavrasDeBusca.join(' '))}`
+    if (!terms.every((term) => haystack.includes(term))) return []
+    return [{ entry, inLabel: terms.every((term) => label.includes(term)) }]
+  })
+  return [...matches.filter((m) => m.inLabel), ...matches.filter((m) => !m.inLabel)].map((m) => m.entry)
+}
+
+/** Tópicos da lateral, na ordem do plano: os que têm conteúdo e, fora "Todas", seções no registro. */
+export function listSettingsTopics(registry: readonly SettingsEntry[] = SETTINGS_REGISTRY): SettingsTopicKey[] {
+  const withEntries = new Set<string>(registry.map((entry) => entry.topico))
+  return (Object.keys(SETTINGS_TOPIC_LABELS) as SettingsTopicKey[]).filter(
+    (id) => TOPICS_WITH_CONTENT.has(id) && (id === ALL_TOPIC || withEntries.has(id)),
+  )
+}

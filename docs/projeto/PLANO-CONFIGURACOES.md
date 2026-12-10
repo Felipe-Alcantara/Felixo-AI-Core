@@ -224,9 +224,9 @@ Cada item toca arquivos próprios e pode ir para um agente diferente.
 
 ### Fase 1 — Fundação da janela (1 agente, sequencial)
 
-- [ ] **1.1 `SettingsDialog` montado no `App.tsx`**, com lateral de tópicos, busca, Esc, foco preso, e `openSettings(topico, configuracao?)` exposto para canvas e chat. Por enquanto, um tópico "Todas" renderiza o `SettingsPanel` atual inteiro, para nada sumir.
-- [ ] **1.2 Trilho e Chat abrem o diálogo.** `CanvasToolbar.tsx:317` e `AppSidebar.tsx:374-381`; o painel lateral de Configurações deixa de ser ferramenta do canvas (inventário, `CanvasTool`, catálogo MCP `abre`, onboarding).
-- [ ] **1.3 Registro de configurações** (seção 3.2) e o teste de completude.
+- [x] **1.1 `SettingsDialog` montado no `App.tsx`**, com lateral de tópicos, busca, Esc, foco preso, e `openSettings(topico, configuracao?)` exposto para canvas e chat. Por enquanto, um tópico "Todas" renderiza o `SettingsPanel` atual inteiro, para nada sumir.
+- [x] **1.2 Trilho e Chat abrem o diálogo.** `CanvasToolbar.tsx:317` e `AppSidebar.tsx:374-381`; o painel lateral de Configurações deixa de ser ferramenta do canvas (inventário, `CanvasTool`, catálogo MCP `abre`, onboarding).
+- [x] **1.3 Registro de configurações** (seção 3.2) e o teste de completude.
 - [ ] **1.4 Canal "Reiniciar agora"**: IPC `app:relaunch` que chama `relaunchApp`, com confirmação quando há terminal vivo.
 - [ ] **1.5 Smoke "abrir e fechar não recarrega"** em `app/scripts/canvas-smoke*.cjs`: abre o diálogo, muda tema, Modo Performance e um atalho, fecha; exige que `performance.timeOrigin` e o id do PTY de um terminal aberto não mudem. Aceite: o smoke falha se alguém colocar um `reload` no caminho.
 

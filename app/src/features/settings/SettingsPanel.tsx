@@ -1,169 +1,198 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
-import { CircleAlert, Palette, RotateCcw, Save, Settings } from 'lucide-react'
-import { CanvasPanel } from './CanvasPanel'
-import { useReducedMotionPreference } from '../../../shared/accessibility/reduced-motion-preference'
+import { resultadoDeIpc } from '../shared/ipc/ipc-result'
+import { CircleAlert, Palette, RotateCcw, Save } from 'lucide-react'
+import { useReducedMotionPreference } from '../shared/accessibility/reduced-motion-preference'
 import {
   DEFAULT_FILE_LINK_PROMPT,
   DEFAULT_FILE_BOOTSTRAP_PROMPT,
   resolvePromptToSave,
-} from '../../services/file-link-prompt'
+} from '../canvas/services/file-link-prompt'
 import {
   buildDefaultQualityStandardPrompt,
   isCustomizedQualityStandardPrompt,
   qualityStandardSourceFrom,
   type QualityStandardSource,
-} from '../../services/quality-standard-prompt'
-import { subscribeSystemDesignConfig } from '../../../shared/system-design/system-design-events'
-import { LanguageField } from '../../../i18n/LanguageField'
-import { AutoStartSection } from '../../../shared/autostart/AutoStartSection'
-import { GraphicsRecoverySection } from '../../../shared/graphics/GraphicsRecoverySection'
-import { PerformanceModeSection } from '../../../shared/performance/PerformanceModeSection'
-import { DictationSettingsSection } from './DictationSettingsSection'
-import { QuickQuestionSettingsSection } from './QuickQuestionSettingsSection'
-import { AgentsFullAccessSection } from './AgentsFullAccessSection'
-import { ClaudeTerminalScrollSection } from './ClaudeTerminalScrollSection'
-import { ClaudeConfigDefaultsSection } from './ClaudeConfigDefaultsSection'
-import { WebviewSitePermissionsSection } from './WebviewSitePermissionsSection'
-import { McpServersSection } from './McpServersSection'
-import { McpCatalogSection } from './McpCatalogSection'
-import { GithubSessionsSection } from './GithubSessionsSection'
-import { SystemDesignSettingsSection } from '../../../shared/system-design/SystemDesignSettingsSection'
-import { FelixoSelect } from '../../../shared/components/FelixoSelect'
-import { FelixoToggle } from '../../../shared/components/FelixoToggle'
-import { useAppTheme } from '../../../shared/theme/theme-context'
-import type { AppTheme } from '../../../shared/theme/theme-storage'
-import { THEME_OPTIONS } from '../../../shared/theme/theme-options'
+} from '../canvas/services/quality-standard-prompt'
+import { subscribeSystemDesignConfig } from '../shared/system-design/system-design-events'
+import { LanguageField } from '../i18n/LanguageField'
+import { AutoStartSection } from '../shared/autostart/AutoStartSection'
+import { GraphicsRecoverySection } from '../shared/graphics/GraphicsRecoverySection'
+import { PerformanceModeSection } from '../shared/performance/PerformanceModeSection'
+import { DictationSettingsSection } from '../canvas/components/tools/DictationSettingsSection'
+import { QuickQuestionSettingsSection } from '../canvas/components/tools/QuickQuestionSettingsSection'
+import { AgentsFullAccessSection } from '../canvas/components/tools/AgentsFullAccessSection'
+import { ClaudeTerminalScrollSection } from '../canvas/components/tools/ClaudeTerminalScrollSection'
+import { ClaudeConfigDefaultsSection } from '../canvas/components/tools/ClaudeConfigDefaultsSection'
+import { WebviewSitePermissionsSection } from '../canvas/components/tools/WebviewSitePermissionsSection'
+import { McpServersSection } from '../canvas/components/tools/McpServersSection'
+import { McpCatalogSection } from '../canvas/components/tools/McpCatalogSection'
+import { GithubSessionsSection } from '../canvas/components/tools/GithubSessionsSection'
+import { SystemDesignSettingsSection } from '../shared/system-design/SystemDesignSettingsSection'
+import { FelixoSelect } from '../shared/components/FelixoSelect'
+import { FelixoToggle } from '../shared/components/FelixoToggle'
+import { useAppTheme } from '../shared/theme/theme-context'
+import type { AppTheme } from '../shared/theme/theme-storage'
+import { THEME_OPTIONS } from '../shared/theme/theme-options'
+import { announceSettingsPromptSaved, useSettingsProjectDirectories } from './settings-events'
+import type { SettingsEntryId } from './settings-registry'
 
-type SettingsPanelProps = {
-  onClose: () => void
-  /** Pastas dos terminais do canvas: a seção do System Design mostra os guias de cada projeto. */
-  projectDirectories?: readonly string[]
-  /** Lets the canvas pick up the new shared-scratchpad prompt without a reload. */
-  onPromptSaved?: (prompt: string) => void
-  /** Lets the canvas pick up the new bootstrap prompt without a reload. */
-  onBootstrapSaved?: (prompt: string) => void
-  /** Lets the canvas pick up the quality-standard text/toggle without a reload. */
-  onQualityStandardSaved?: (value: { prompt: string; enabled: boolean; workflowEnabled?: boolean }) => void
-  /** Widens the toolbar column; the panel slides over to clear it. */
-  toolsMenuOpen?: boolean
+/** Moldura de cada seção: o `id` é o do registro, e a busca do diálogo leva até ela por `data-settings-id`. */
+function SettingsSection({ id, children }: { id: SettingsEntryId; children: ReactNode }) {
+  return (
+    <div
+      data-settings-id={id}
+      tabIndex={-1}
+      className="scroll-mt-3 rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
+    >
+      {children}
+    </div>
+  )
 }
 
+const DIVIDER = <div className="my-3 border-t border-white/10" />
+
 /**
- * Canvas settings — the editable instructions injected when a file block links
- * to a terminal: the normal shared-scratchpad prompt, and the bootstrap prompt
- * used when a repo terminal links an empty .md (the agent then diagnoses the
- * repo into the scratchpad). Both support {{path}} and {{agent}}.
+ * Todas as configurações em uma rolagem — o conteúdo do tópico "Todas" do
+ * diálogo de Configurações. As instruções que o canvas entrega aos agentes (o
+ * texto de arquivo ligado a um terminal, o de bootstrap e o padrão de
+ * qualidade) aceitam {{path}} e {{agent}}; ao salvar, o canvas é avisado por
+ * evento (`announceSettingsPromptSaved`) e usa o texto novo sem recarregar.
  */
-export function SettingsPanel({
-  onClose,
-  projectDirectories,
-  onPromptSaved,
-  onBootstrapSaved,
-  onQualityStandardSaved,
-  toolsMenuOpen,
-}: SettingsPanelProps) {
+export function SettingsPanel() {
   const prefersReducedMotion = useReducedMotionPreference()
+  const projectDirectories = useSettingsProjectDirectories()
 
   return (
-    <CanvasPanel
-      title="Configurações"
-      panelId="settings"
-      icon={<Settings size={15} />}
-      onClose={onClose}
-      toolsMenuOpen={toolsMenuOpen}
-    >
+    <div className="flex flex-col">
       {prefersReducedMotion && <ReducedMotionNotice />}
 
-      <ThemeField />
+      <SettingsSection id="tema">
+        <ThemeField />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <LanguageField />
+      <SettingsSection id="idioma">
+        <LanguageField />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <PerformanceModeSection />
+      <SettingsSection id="modo-performance">
+        <PerformanceModeSection />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <GraphicsRecoverySection />
+      <SettingsSection id="renderizacao">
+        <GraphicsRecoverySection />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <AutoStartSection />
+      <SettingsSection id="iniciar-com-o-sistema">
+        <AutoStartSection />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <DictationSettingsSection />
+      <SettingsSection id="ditado">
+        <DictationSettingsSection />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <QuickQuestionSettingsSection />
+      <SettingsSection id="pergunta-rapida">
+        <QuickQuestionSettingsSection />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <AgentsFullAccessSection />
-      <ClaudeTerminalScrollSection />
-      <ClaudeConfigDefaultsSection />
+      <SettingsSection id="agentes-acesso-total">
+        <AgentsFullAccessSection />
+      </SettingsSection>
+      <SettingsSection id="rolagem-do-claude">
+        <ClaudeTerminalScrollSection />
+      </SettingsSection>
+      <SettingsSection id="padroes-do-claude">
+        <ClaudeConfigDefaultsSection />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <WebviewSitePermissionsSection />
+      <SettingsSection id="permissoes-de-sites">
+        <WebviewSitePermissionsSection />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <McpCatalogSection />
-      <McpServersSection />
+      <SettingsSection id="mcp-catalogo">
+        <McpCatalogSection />
+      </SettingsSection>
+      <SettingsSection id="mcp-servidores">
+        <McpServersSection />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <GithubSessionsSection />
+      <SettingsSection id="github">
+        <GithubSessionsSection />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
       {/* Sincroniza os guias do Felixo System Design — antes só existia dentro
           das configurações do chat. */}
-      <SystemDesignSettingsSection projectDirectories={projectDirectories} />
+      <SettingsSection id="system-design">
+        <SystemDesignSettingsSection projectDirectories={projectDirectories} />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <QualityStandardField onSaved={onQualityStandardSaved} />
+      <SettingsSection id="padrao-de-qualidade">
+        <QualityStandardField />
+      </SettingsSection>
 
-      <WorkflowField onSaved={onQualityStandardSaved} />
+      <SettingsSection id="workflow">
+        <WorkflowField />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <PromptField
-        label="Instrução ao ligar arquivo a um terminal"
-        help={
-          <>
-            Enviada ao conectar um bloco de arquivo (com conteúdo) a um terminal.
-          </>
-        }
-        defaultValue={DEFAULT_FILE_LINK_PROMPT}
-        load={() => window.felixo?.canvas?.getFileLinkPrompt()}
-        persist={(value) => window.felixo?.canvas?.setFileLinkPrompt(value)}
-        onSaved={onPromptSaved}
-      />
+      <SettingsSection id="instrucao-arquivo">
+        <PromptField
+          label="Instrução ao ligar arquivo a um terminal"
+          help={
+            <>
+              Enviada ao conectar um bloco de arquivo (com conteúdo) a um terminal.
+            </>
+          }
+          defaultValue={DEFAULT_FILE_LINK_PROMPT}
+          load={() => window.felixo?.canvas?.getFileLinkPrompt()}
+          persist={(value) => window.felixo?.canvas?.setFileLinkPrompt(value)}
+          onSaved={(prompt) => announceSettingsPromptSaved({ kind: 'file-link', prompt })}
+        />
+      </SettingsSection>
 
-      <div className="my-3 border-t border-white/10" />
+      {DIVIDER}
 
-      <PromptField
-        label="Instrução de bootstrap (repo + arquivo vazio)"
-        help={
-          <>
-            Exceção: quando o terminal está em um projeto e o .md está vazio, o
-            agente analisa o repositório e escreve um diagnóstico (problemas,
-            incompleto, auxiliares, melhorias) no scratchpad.
-          </>
-        }
-        defaultValue={DEFAULT_FILE_BOOTSTRAP_PROMPT}
-        load={() => window.felixo?.canvas?.getFileBootstrapPrompt?.()}
-        persist={(value) => window.felixo?.canvas?.setFileBootstrapPrompt?.(value)}
-        onSaved={onBootstrapSaved}
-      />
-    </CanvasPanel>
+      <SettingsSection id="instrucao-bootstrap">
+        <PromptField
+          label="Instrução de bootstrap (repo + arquivo vazio)"
+          help={
+            <>
+              Exceção: quando o terminal está em um projeto e o .md está vazio, o
+              agente analisa o repositório e escreve um diagnóstico (problemas,
+              incompleto, auxiliares, melhorias) no scratchpad.
+            </>
+          }
+          defaultValue={DEFAULT_FILE_BOOTSTRAP_PROMPT}
+          load={() => window.felixo?.canvas?.getFileBootstrapPrompt?.()}
+          persist={(value) => window.felixo?.canvas?.setFileBootstrapPrompt?.(value)}
+          onSaved={(prompt) => announceSettingsPromptSaved({ kind: 'bootstrap', prompt })}
+        />
+      </SettingsSection>
+    </div>
   )
 }
 
@@ -347,11 +376,7 @@ function PromptField({
 }
 
 /** Liga e desliga o Workflow no contexto inicial. Grava ao alternar; nasce desligado. */
-function WorkflowField({
-  onSaved,
-}: {
-  onSaved?: (value: { prompt: string; enabled: boolean; workflowEnabled?: boolean }) => void
-}) {
+function WorkflowField() {
   const [enabled, setEnabled] = useState(false)
 
   useEffect(() => {
@@ -369,10 +394,13 @@ function WorkflowField({
     await window.felixo?.canvas?.setQualityStandard?.({ workflowEnabled: next })
     const current = await window.felixo?.canvas?.getQualityStandard?.()
     if (current?.ok) {
-      onSaved?.({
-        prompt: current.prompt ?? '',
-        enabled: current.enabled !== false,
-        workflowEnabled: next,
+      announceSettingsPromptSaved({
+        kind: 'quality',
+        value: {
+          prompt: current.prompt ?? '',
+          enabled: current.enabled !== false,
+          workflowEnabled: next,
+        },
       })
     }
   }
@@ -396,11 +424,7 @@ function WorkflowField({
   )
 }
 
-function QualityStandardField({
-  onSaved,
-}: {
-  onSaved?: (value: { prompt: string; enabled: boolean }) => void
-}) {
+function QualityStandardField() {
   // `customText === null` significa "sem personalização": o texto mostrado é o
   // padrão da fonte de System Design que vale agora, e o que se grava é vazio.
   // Antes o painel gravava o padrão intocado como se fosse texto da pessoa, e
@@ -454,7 +478,7 @@ function QualityStandardField({
       return
     }
     setSaveError(null)
-    onSaved?.({ prompt: toStore, enabled })
+    announceSettingsPromptSaved({ kind: 'quality', value: { prompt: toStore, enabled } })
     flashSaved()
   }
 

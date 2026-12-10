@@ -343,7 +343,6 @@ export const CANVAS_TOOL_FEATURES = {
   agentCanvasWrite: 'base',
   agentPresets: 'base',
   cliPlugins: 'base',
-  settings: 'base',
   shortcuts: 'base',
 } as const satisfies Record<CanvasTool, 'base' | FeatureId>
 
