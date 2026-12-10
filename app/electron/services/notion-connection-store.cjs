@@ -3,6 +3,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
+const { writeFileAtomically } = require('../core/atomic-write.cjs')
 
 const STORE_FILE = 'notion-connections.json'
 const SECRETS_FILE = 'notion-connection-secrets.bin'
@@ -38,8 +39,8 @@ function createNotionConnectionStore({
   }
 
   function writeMetadata(connections) {
-    fileSystem.mkdirSync(configDir, { recursive: true })
-    fileSystem.writeFileSync(
+    writeFileAtomically(
+      fileSystem,
       storePath,
       `${JSON.stringify({ connections }, null, 2)}\n`,
       { encoding: 'utf8', mode: 0o600 },
@@ -61,14 +62,45 @@ function createNotionConnectionStore({
     }
   }
 
+  /**
+   * Lê o cofre para GRAVAR: arquivo ausente é o mapa vazio; qualquer outra
+   * falha (chaveiro trocado, arquivo corrompido) recusa. Tratar o ilegível como
+   * vazio regravaria só o token novo e apagaria o das outras conexões.
+   */
+  function loadSecretsForWrite() {
+    if (!safeStorage) return {}
+
+    let encrypted
+    try {
+      encrypted = fileSystem.readFileSync(secretsPath)
+    } catch (error) {
+      if (error?.code === 'ENOENT') return {}
+      throw createSecretsUnreadableError()
+    }
+
+    try {
+      const parsed = JSON.parse(safeStorage.decryptString(encrypted))
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
+    } catch {
+      // Cai na recusa abaixo.
+    }
+    throw createSecretsUnreadableError()
+  }
+
+  function createSecretsUnreadableError() {
+    return new Error(
+      `O arquivo de tokens do Notion (${SECRETS_FILE}) está ilegível — por exemplo, depois de trocar o chaveiro do sistema. Nada foi gravado para não apagar os tokens das outras conexões; restaure o arquivo ou o chaveiro e tente de novo.`,
+    )
+  }
+
   function writeSecrets(secrets) {
     const storage = canStoreSecret()
     if (!storage.ok) {
       throw new Error(storage.reason)
     }
 
-    fileSystem.mkdirSync(configDir, { recursive: true })
-    fileSystem.writeFileSync(
+    writeFileAtomically(
+      fileSystem,
       secretsPath,
       safeStorage.encryptString(JSON.stringify(secrets)),
       { mode: 0o600 },
@@ -194,7 +226,7 @@ function createNotionConnectionStore({
       lastTestedAt: existing?.lastTestedAt || null,
     }
 
-    writeSecrets({ ...readSecrets(), [id]: token })
+    writeSecrets({ ...loadSecretsForWrite(), [id]: token })
     writeMetadata(
       existing
         ? connections.map((item) => (item.id === id ? connection : item))
@@ -209,7 +241,7 @@ function createNotionConnectionStore({
     if (!connection) return false
 
     const nextConnections = readMetadata().filter((item) => item.id !== connection.id)
-    const secrets = readSecrets()
+    const secrets = loadSecretsForWrite()
     delete secrets[connection.id]
     if (Object.keys(secrets).length > 0) {
       writeSecrets(secrets)

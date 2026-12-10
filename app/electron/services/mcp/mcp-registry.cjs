@@ -2,6 +2,7 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
+const { writeFileAtomically } = require('../../core/atomic-write.cjs')
 
 const STORE_FILE = 'servers.json'
 const SECRETS_FILE = 'secrets.bin'
@@ -36,8 +37,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
   }
 
   function writeDefinitions(servidores) {
-    fileSystem.mkdirSync(dir, { recursive: true })
-    fileSystem.writeFileSync(storePath, `${JSON.stringify({ servidores }, null, 2)}\n`, {
+    writeFileAtomically(fileSystem, storePath, `${JSON.stringify({ servidores }, null, 2)}\n`, {
       encoding: 'utf8',
       mode: 0o600,
     })
@@ -53,6 +53,35 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     } catch {
       return {}
     }
+  }
+
+  /**
+   * Lê o cofre para GRAVAR: arquivo ausente é o mapa vazio; ilegível recusa.
+   * Tratar o ilegível como vazio regravaria só o segredo novo e apagaria os
+   * dos outros servidores.
+   */
+  function loadSecretsForWrite() {
+    if (!safeStorage) return {}
+    let encrypted
+    try {
+      encrypted = fileSystem.readFileSync(secretsPath)
+    } catch (error) {
+      if (error?.code === 'ENOENT') return {}
+      throw createVaultUnreadableError()
+    }
+    try {
+      const parsed = JSON.parse(safeStorage.decryptString(encrypted))
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
+    } catch {
+      // Cai na recusa abaixo.
+    }
+    throw createVaultUnreadableError()
+  }
+
+  function createVaultUnreadableError() {
+    return new Error(
+      `O arquivo de segredos do MCP (${SECRETS_FILE}) está ilegível — por exemplo, depois de trocar o chaveiro do sistema. Nada foi gravado para não apagar os segredos dos outros servidores; restaure o arquivo ou o chaveiro e tente de novo.`,
+    )
   }
 
   /** Há segredos guardados e o cofre não os abre agora: diferente de não haver segredo. */
@@ -76,8 +105,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     if (!safeStorage?.isEncryptionAvailable?.()) {
       throw new Error('O sistema não oferece armazenamento cifrado para os segredos do MCP.')
     }
-    fileSystem.mkdirSync(dir, { recursive: true })
-    fileSystem.writeFileSync(secretsPath, safeStorage.encryptString(JSON.stringify(secrets)), { mode: 0o600 })
+    writeFileAtomically(fileSystem, secretsPath, safeStorage.encryptString(JSON.stringify(secrets)), { mode: 0o600 })
   }
 
   function toPublic(server, secrets) {
@@ -111,7 +139,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     }
 
     if (Object.keys(mine).length > 0 || secrets[server.id]) {
-      writeSecrets({ ...secrets, [server.id]: mine })
+      writeSecrets({ ...loadSecretsForWrite(), [server.id]: mine })
     }
     const others = readDefinitions().filter((existing) => existing.id !== server.id)
     writeDefinitions([...others, server].sort((a, b) => a.id.localeCompare(b.id)))

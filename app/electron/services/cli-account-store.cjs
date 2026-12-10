@@ -13,6 +13,7 @@ const {
   isClaudeApiKeyAccount,
   supportsProfiles,
 } = require('./cli-account-profiles.cjs')
+const { writeFileAtomically } = require('../core/atomic-write.cjs')
 
 /**
  * As contas que a pessoa cadastrou, e a pasta de login de cada uma.
@@ -142,28 +143,6 @@ function createSecretsUnreadableError() {
   )
   error.code = SECRETS_UNREADABLE_CODE
   return error
-}
-
-/**
- * Grava por arquivo temporário + rename, no mesmo diretório (o rename só é
- * atômico dentro do mesmo volume). Se a gravação falhar, o arquivo anterior
- * fica intacto e o temporário é apagado.
- */
-function writeFileAtomically(fileSystem, filePath, content, encoding) {
-  fileSystem.mkdirSync(path.dirname(filePath), { recursive: true })
-  const temporaryPath = `${filePath}.${process.pid}.tmp`
-
-  try {
-    fileSystem.writeFileSync(temporaryPath, content, encoding)
-    fileSystem.renameSync(temporaryPath, filePath)
-  } catch (error) {
-    try {
-      fileSystem.rmSync(temporaryPath, { force: true })
-    } catch {
-      // Melhor esforço: o erro que importa é o da gravação.
-    }
-    throw error
-  }
 }
 
 /**
@@ -1051,6 +1030,10 @@ function createCliAccountStore({
 
     if (typeof secret !== 'string' || !secret.trim()) {
       throw new Error('Informe a chave da conta.')
+    }
+
+    if (secret.trim().length > 4096) {
+      throw new Error('A chave da conta é longa demais.')
     }
 
     writeSecrets({ ...loadSecretsForWrite(), [account.id]: secret.trim() })

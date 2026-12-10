@@ -2,6 +2,7 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
+const { writeFileAtomically } = require('../../core/atomic-write.cjs')
 
 const CONFIG_FILE = 'speech-config.json'
 const SECRET_FILE = 'speech-key.bin'
@@ -119,21 +120,19 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs } = 
     },
     saveConfig(next) {
       const config = normalizeConfig(next)
-      fileSystem.mkdirSync(dir, { recursive: true })
-      fileSystem.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+      writeFileAtomically(fileSystem, configPath, `${JSON.stringify(config, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
       chmodPrivate(configPath)
       return config
     },
     setKey(key) {
       const value = typeof key === 'string' ? key.trim() : ''
-      if (!value) throw new Error('Informe a chave da API de transcrição.')
+      if (!value || value.length > 4096) throw new Error('Informe a chave da API de transcrição.')
       if (!safeStorage?.isEncryptionAvailable?.()) {
         throw new Error(
           'Este sistema não oferece armazenamento cifrado (no Linux, um keyring como o GNOME Keyring ou o KWallet). Por segurança a chave não é gravada sem cifra.',
         )
       }
-      fileSystem.mkdirSync(dir, { recursive: true })
-      fileSystem.writeFileSync(secretPath, safeStorage.encryptString(value), { mode: 0o600 })
+      writeFileAtomically(fileSystem, secretPath, safeStorage.encryptString(value), { mode: 0o600 })
       chmodPrivate(secretPath)
     },
     clearKey() {

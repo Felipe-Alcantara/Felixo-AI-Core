@@ -3,6 +3,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { writeFileAtomically } = require('./atomic-write.cjs')
 
 const GRAPHICS_MODES = Object.freeze(['auto', 'hardware', 'software'])
 const GRAPHICS_MODE_ENV = 'FELIXO_GRAPHICS_MODE'
@@ -104,11 +105,11 @@ function persistGraphicsMode({ userDataPath, mode, fileSystem = fs } = {}) {
     throw new Error('Pasta de dados do app indisponível.')
   }
 
-  fileSystem.mkdirSync(path.dirname(filePath), { recursive: true })
-  fileSystem.writeFileSync(
+  writeFileAtomically(
+    fileSystem,
     filePath,
     `${JSON.stringify({ mode: normalizedMode }, null, 2)}\n`,
-    'utf8',
+    { encoding: 'utf8', mode: 0o600 },
   )
 
   return normalizedMode

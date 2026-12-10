@@ -134,3 +134,34 @@ function fakeSafeStorage(backend = 'os_crypt', available = true) {
     decryptString: (value) => Buffer.from(Buffer.isBuffer(value) ? value.toString('utf8') : value, 'base64').toString('utf8'),
   }
 }
+
+test('cofre ilegível não é vazio: save recusa e os tokens das outras conexões sobrevivem', () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-notion-store-corrompido-'))
+  try {
+    let contador = 0
+    const store = createNotionConnectionStore({
+      userData,
+      safeStorage: fakeSafeStorage(),
+      idFactory: () => `id-${++contador}`,
+    })
+    const a = store.save({ label: 'A', token: 'token-a' })
+    const b = store.save({ label: 'B', token: 'token-b' })
+    const intacto = fs.readFileSync(store.secretsPath)
+
+    fs.writeFileSync(store.secretsPath, '%%não decifra%%')
+    const corrompido = fs.readFileSync(store.secretsPath)
+    assert.throws(() => store.save({ label: 'C', token: 'token-c' }), /ilegível/)
+    assert.throws(() => store.remove(a.id), /ilegível/)
+    assert.deepEqual(fs.readFileSync(store.secretsPath), corrompido)
+    assert.deepEqual(store.list().map((item) => item.id), [a.id, b.id])
+    assert.equal(fs.readdirSync(path.dirname(store.secretsPath)).some((name) => name.endsWith('.tmp')), false)
+
+    fs.writeFileSync(store.secretsPath, intacto)
+    const c = store.save({ label: 'C', token: 'token-c' })
+    assert.equal(store.getCredential(a.id).token, 'token-a')
+    assert.equal(store.getCredential(b.id).token, 'token-b')
+    assert.equal(store.getCredential(c.id).token, 'token-c')
+  } finally {
+    fs.rmSync(userData, { recursive: true, force: true })
+  }
+})

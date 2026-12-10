@@ -102,3 +102,23 @@ test('basic_text do Electron recente (sem criptografia) tambem pede o chaveiro',
     assert.equal(fs.existsSync(path.join(userData, 'mcp', 'secrets.bin')), false)
   }, fakeSafeStorage('basic_text', false))
 })
+
+test('cofre ilegível não é vazio: save recusa e os segredos dos outros servidores sobrevivem', () => {
+  withRegistry((registry, userData) => {
+    const outro = { ...obs, id: 'outro', nome: 'Outro' }
+    registry.save(obs, { OBS_PASSWORD: 's3gredo' })
+    const arquivo = path.join(userData, 'mcp', 'secrets.bin')
+    const intacto = fs.readFileSync(arquivo)
+
+    fs.writeFileSync(arquivo, '%%não decifra%%')
+    const corrompido = fs.readFileSync(arquivo)
+    assert.throws(() => registry.save(outro, { OBS_PASSWORD: 'novo' }), /ilegível/)
+    assert.deepEqual(fs.readFileSync(arquivo), corrompido)
+    assert.deepEqual(registry.list().map((server) => server.id), ['obs'])
+    assert.equal(fs.readdirSync(path.dirname(arquivo)).some((name) => name.endsWith('.tmp')), false)
+
+    fs.writeFileSync(arquivo, intacto)
+    registry.save(outro, { OBS_PASSWORD: 'novo' })
+    assert.deepEqual(registry.resolve(['obs', 'outro']).map((server) => server.secretValues.OBS_PASSWORD), ['s3gredo', 'novo'])
+  })
+})
