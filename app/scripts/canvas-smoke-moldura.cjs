@@ -331,15 +331,25 @@ async function atalhosDoCanvas(page) {
   if (selecionados < 2) falhar('Shift+clique não somou o segundo bloco à seleção', { selecionados })
 }
 
-/** Trilho: Projetos e Configurações abrem o painel. */
+/** Trilho: Projetos abre o painel do canvas; Configurações abre o diálogo por cima do app (fecha pelo botão e pelo Esc). */
 async function checarTrilhoProjetosEConfiguracoes(page) {
   await prepararCenario(page)
-  for (const [rotulo, painel] of [[/^Projetos$/, 'projects'], [/^Configurações$/, 'settings']]) {
-    await exigirClique(page, 'nav.felixo-activity-rail', rotulo, String(rotulo))
-    await page.locator(`[data-felixo-canvas-panel="${painel}"]`).waitFor({ state: 'visible', timeout: TIMEOUT_MS }).catch(() => falhar(`o painel ${painel} não abriu pelo trilho`))
-    await page.locator(`[data-felixo-canvas-panel="${painel}"] button[aria-label^="Fechar painel"]`).first().dispatchEvent('click')
-    await page.locator(`[data-felixo-canvas-panel="${painel}"]`).waitFor({ state: 'hidden', timeout: TIMEOUT_MS })
-  }
+  await exigirClique(page, 'nav.felixo-activity-rail', /^Projetos$/, 'Projetos (trilho)')
+  const projetos = '[data-felixo-canvas-panel="projects"]'
+  await page.locator(projetos).waitFor({ state: 'visible', timeout: TIMEOUT_MS }).catch(() => falhar('o painel projects não abriu pelo trilho'))
+  await page.locator(`${projetos} button[aria-label^="Fechar painel"]`).first().dispatchEvent('click')
+  await page.locator(projetos).waitFor({ state: 'hidden', timeout: TIMEOUT_MS })
+
+  const dialogo = '[data-felixo-settings-dialog]'
+  await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
+  await page.locator(dialogo).waitFor({ state: 'visible', timeout: TIMEOUT_MS }).catch(() => falhar('o diálogo de Configurações não abriu pelo trilho'))
+  await exigirClique(page, dialogo, /^Fechar configurações$/, 'Fechar configurações')
+  await page.locator(dialogo).waitFor({ state: 'hidden', timeout: TIMEOUT_MS })
+
+  await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho, de novo)')
+  await page.locator(dialogo).waitFor({ state: 'visible', timeout: TIMEOUT_MS }).catch(() => falhar('o diálogo de Configurações não reabriu pelo trilho'))
+  await teclar(page, 'Escape')
+  await page.locator(dialogo).waitFor({ state: 'hidden', timeout: TIMEOUT_MS }).catch(() => falhar('o Esc não fechou o diálogo de Configurações'))
 }
 
 /** Alça de largura da sidebar: setas, Shift+setas, Home e duplo clique. */
