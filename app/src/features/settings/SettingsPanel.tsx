@@ -16,8 +16,6 @@ import {
 import { subscribeSystemDesignConfig } from '../shared/system-design/system-design-events'
 import { LanguageField } from '../i18n/LanguageField'
 import { AutoStartSection } from '../shared/autostart/AutoStartSection'
-import { GraphicsRecoverySection } from '../shared/graphics/GraphicsRecoverySection'
-import { PerformanceModeSection } from '../shared/performance/PerformanceModeSection'
 import { DictationSettingsSection } from '../canvas/components/tools/DictationSettingsSection'
 import { QuickQuestionSettingsSection } from '../canvas/components/tools/QuickQuestionSettingsSection'
 import { AgentsFullAccessSection } from '../canvas/components/tools/AgentsFullAccessSection'
@@ -62,18 +60,6 @@ export function SettingsPanel() {
 
       <SettingsSection id="idioma">
         <LanguageField />
-      </SettingsSection>
-
-      {DIVIDER}
-
-      <SettingsSection id="modo-performance">
-        <PerformanceModeSection />
-      </SettingsSection>
-
-      {DIVIDER}
-
-      <SettingsSection id="renderizacao">
-        <GraphicsRecoverySection />
       </SettingsSection>
 
       {DIVIDER}

@@ -4,7 +4,7 @@ import { FelixoToggle } from '../components/FelixoToggle'
 
 /**
  * Corta, de uma vez, a decoração e as transições que mais pesam em notebook
- * ou PC mais fraco: o céu animado, a grade pontilhada, o minimapa e as
+ * ou PC mais fraco: o céu animado, a grade pontilhada, o Mini Map e as
  * animações de painel/dock/toolbar/controles. Fica logo abaixo do tema para
  * ser o primeiro ajuste que quem sente o app pesado encontra.
  *
@@ -22,16 +22,25 @@ export function PerformanceModeSection() {
             <Gauge size={14} aria-hidden="true" />
             Modo Performance
           </div>
+          <p className="mt-2 text-xs font-medium text-zinc-400">Na hora, sem reabrir nada:</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-zinc-500">
+            <li>o céu animado e a grade pontilhada do canvas somem;</li>
+            <li>o Mini Map some (o mapa do canto do canvas);</li>
+            <li>as transições de painéis, menus, docas e controles são cortadas;</li>
+            <li>
+              o selo de consumo dos blocos muda no máximo a cada 10 s e o painel de limites se atualiza a cada
+              5 minutos (o botão Atualizar continua disponível).
+            </li>
+          </ul>
+          <p className="mt-2 text-xs font-medium text-zinc-400">Só em terminais novos:</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-zinc-500">
+            <li>
+              o histórico visual guarda até 5.000 linhas, em vez de 20.000 (o terminal avisa antes de chegar no
+              limite); os terminais já abertos mantêm o limite que tinham.
+            </li>
+          </ul>
           <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-            Na hora: desliga o céu animado, a grade pontilhada do canvas, o Mini
-            Map e as transições de painéis, menus, docas e controles; o selo de
-            consumo dos blocos muda no máximo a cada 10 s e a atualização
-            automática do painel de limites passa para 5 minutos (o botão
-            Atualizar continua disponível). Só em terminais abertos depois de
-            ligar: o histórico visual guarda até 5.000 linhas, em vez de 20.000
-            (o terminal avisa antes de chegar no limite); os que já estavam
-            abertos mantêm o limite que tinham. Nenhum processo, conversa ou
-            bloco é fechado.
+            Nenhum processo, conversa ou bloco é fechado.
           </p>
         </div>
         <FelixoToggle

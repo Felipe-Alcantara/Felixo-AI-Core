@@ -1,4 +1,4 @@
-import type { ComponentType, LazyExoticComponent } from 'react'
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import type { SettingsTopicId } from '../settings-registry'
 
 /**
@@ -6,4 +6,6 @@ import type { SettingsTopicId } from '../settings-registry'
  * por tópico, `topico: lazy(() => import('./Topico').then(({ Topico }) => ({ default: Topico })))`.
  * Tópico fora deste mapa não aparece na lateral; o que ainda não migrou continua em "Todas".
  */
-export const TOPIC_VIEWS: Partial<Record<SettingsTopicId, LazyExoticComponent<ComponentType>>> = {}
+export const TOPIC_VIEWS: Partial<Record<SettingsTopicId, LazyExoticComponent<ComponentType>>> = {
+  desempenho: lazy(() => import('./Desempenho').then(({ Desempenho }) => ({ default: Desempenho }))),
+}

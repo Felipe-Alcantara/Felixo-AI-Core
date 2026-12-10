@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -11,6 +11,7 @@ import {
   searchSettings,
   type SettingsEntry,
 } from './settings-registry'
+import { TOPIC_VIEWS } from './topicos'
 
 const APP_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const read = (file: string) => readFileSync(join(APP_ROOT, file), 'utf8')
@@ -59,17 +60,21 @@ describe('registro de configurações', () => {
     expect(found.filter((line) => line.startsWith('d:') && line.includes('não existe'))).toHaveLength(1)
   })
 
-  it('o SettingsPanel só tem seções registradas, e toda entrada aparece nele', () => {
+  it('o SettingsPanel e os tópicos só têm seções registradas, e toda entrada está em um lugar só', () => {
     const source = read('src/features/settings/SettingsPanel.tsx')
     const body = source.slice(source.indexOf('export function SettingsPanel()'))
     const panel = body.slice(0, body.search(/\r?\n}\r?\n/))
 
-    const inPanel = [...panel.matchAll(/<SettingsSection id="([^"]+)"/g)].map((match) => match[1]).sort()
-    expect(inPanel).toEqual(SETTINGS_REGISTRY.map((entry) => entry.id).sort())
+    const inPanel = [...panel.matchAll(/<SettingsSection id="([^"]+)"/g)].map((match) => match[1])
+    const inTopics = readdirSync(join(APP_ROOT, 'src/features/settings/topicos'))
+      .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
+      .flatMap((file) => [...read(`src/features/settings/topicos/${file}`).matchAll(/<SettingsSection id="([^"]+)"/g)].map((match) => match[1]))
+    // Seção que mudou para um tópico sai do painel: nenhuma configuração fica em dois lugares.
+    expect([...inPanel, ...inTopics].sort()).toEqual(SETTINGS_REGISTRY.map((entry) => entry.id).sort())
 
-    // Uma seção nova sem `SettingsSection` ao redor não passaria pelo teste acima: conta os componentes.
+    // Uma seção nova sem `SettingsSection` ao redor não passaria pelo teste acima: conta os componentes do painel.
     const tags = [...panel.matchAll(/<([A-Z]\w*)/g)].map((match) => match[1]).filter((tag) => tag !== 'SettingsSection' && tag !== 'ReducedMotionNotice')
-    const expected = SETTINGS_REGISTRY.map((entry) => entry.componente).sort()
+    const expected = SETTINGS_REGISTRY.filter((entry) => inPanel.includes(entry.id)).map((entry) => entry.componente).sort()
     expect(tags.sort()).toEqual(expected)
   })
 
@@ -81,8 +86,8 @@ describe('registro de configurações', () => {
     )
   })
 
-  it('a lateral nasce do registro e, por enquanto, só "Todas" tem conteúdo', () => {
-    expect(listSettingsTopics()).toEqual([ALL_TOPIC])
+  it('a lateral nasce do registro: "Todas" e os tópicos que já têm conteúdo próprio', () => {
+    expect([...listSettingsTopics()].sort()).toEqual([ALL_TOPIC, ...Object.keys(TOPIC_VIEWS)].sort())
   })
 })
 

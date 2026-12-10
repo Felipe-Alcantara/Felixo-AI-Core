@@ -766,11 +766,11 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
 export const agentToolSurfaces: InventoryElement[] = [
   {
     id: 'settings-dialogo',
-    name: 'Configurações (diálogo, tópico Todas)',
+    name: 'Configurações (diálogo, tópicos Todas e Desempenho)',
     layer: 'modal',
     owner: 'src/features/settings/SettingsPanel.tsx',
     states: {
-      normal: 'Tema, Modo Performance, recuperação gráfica, inicialização automática, ditado, rolagem do Claude, System Design, padrão de qualidade e as duas instruções de arquivo; com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas',
+      normal: 'Tópico Desempenho (Modo Performance com a lista do que vale na hora e só em terminais novos; recomendação de modo compatível no topo; em "Mostrar opções avançadas", o bloco de Renderização com modo gráfico salvo x desta abertura, placa de vídeo e Reiniciar agora) e, em Todas: tema, inicialização automática, ditado, rolagem do Claude, System Design, padrão de qualidade e as duas instruções de arquivo; com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas',
       success: '"Salvo" por 1,5 s (useSavedFlash) depois de salvar uma instrução ou o padrão de qualidade',
       disabled: 'Texto do padrão de qualidade desabilitado com o lembrete desligado',
     },
@@ -822,7 +822,8 @@ export const agentToolSurfaces: InventoryElement[] = [
       'localStorage felixo-ai-core.theme',
       'processo principal: settings do SQLite canvas.file-link-prompt e canvas.file-bootstrap-prompt',
       'processo principal: settings do SQLite canvas.quality-standard-prompt e canvas.quality-standard-enabled',
-      'seções embutidas (Modo Performance, placa de vídeo, inicialização automática, System Design, ditado, rolagem do Claude) persistem por conta própria',
+      'tópico Desempenho: Modo Performance (localStorage do PerformanceModeProvider), modo gráfico (graphics-mode.json, lido do disco a cada consulta) e placa de vídeo (gpu-preference.json) persistem por conta própria',
+      'seções embutidas (inicialização automática, System Design, ditado, rolagem do Claude) persistem por conta própria',
     ],
     ipc: [
       'canvas:get-file-link-prompt',
@@ -833,6 +834,9 @@ export const agentToolSurfaces: InventoryElement[] = [
       'canvas:set-quality-standard',
       'system-design:get-config',
       'app:relaunch',
+      'graphics:get-config',
+      'graphics:set-mode',
+      'graphics:dismiss-recommendation',
     ],
     dependsOn: [
       'useAppTheme',
@@ -843,7 +847,9 @@ export const agentToolSurfaces: InventoryElement[] = [
       'window.felixo.systemDesign',
       'FelixoSelect',
       'FelixoToggle',
+      'Desempenho',
       'PerformanceModeSection',
+      'GraphicsRecommendationBanner',
       'GraphicsRecoverySection',
       'AutoStartSection',
       'SystemDesignSettingsSection',
@@ -863,9 +869,11 @@ export const agentToolSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/services/quality-standard-source.test.ts' },
       { file: 'src/features/shared/accessibility/reduced-motion-preference.test.ts' },
       { file: 'scripts/hardware-check.cjs', check: 'openGpuOption' },
+      { file: 'src/features/settings/topicos/Desempenho.test.tsx' },
+      { file: 'src/features/shared/graphics/GraphicsRecoverySection.test.tsx' },
     ],
     gaps: [],
-    overlap: 'Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o tópico "Todas" é a rolagem mais comprida e rola por dentro',
+    overlap: 'Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o tópico "Todas" é a rolagem mais comprida e rola por dentro; no tópico Desempenho a Renderização só aparece com "Mostrar opções avançadas" ligado',
   },
   {
     id: 'preset-launch-dialog',
