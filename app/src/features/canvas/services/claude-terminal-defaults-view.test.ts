@@ -136,10 +136,10 @@ describe('padrões do Claude agrupados e com busca', () => {
     expect(keysOf(groupClaudeOptions(editable))).not.toContain('permissionExplainerEnabled')
   })
 
-  it('Modo fast fica no padrão global (o bloco do agente não o oferece para o Claude) e o Remote Control só no bloco', () => {
+  it('Modo fast e Remote Control ficam no padrão global: sair dele apagaria a escolha de quem já os ligou', () => {
     const keys = describeOptions().map((option) => option.key)
     expect(keys).toContain('fastMode')
-    expect(keys).not.toContain('remoteControlAtStartup')
+    expect(keys).toContain('remoteControlAtStartup')
   })
 
   it('a busca acha pelo rótulo ou pelo grupo, sem acento nem caixa, e esconde os grupos sem resultado', () => {

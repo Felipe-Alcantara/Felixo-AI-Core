@@ -36,7 +36,6 @@ function choice(key, label, defaultValue, options, extra = {}) {
 
 const TIMEOUTS = [['60s', '60 segundos'], ['5m', '5 minutos'], ['10m', '10 minutos'], ['never', 'Nunca']]
 
-// O Remote Control não está aqui de propósito: é escolha de cada agente (bloco do canvas), não padrão global.
 const CLAUDE_CONFIG_OPTIONS = Object.freeze([
   choice('theme', 'Tema do Claude', 'dark', [
     ['auto', 'Automático (segue o terminal)'],
@@ -80,6 +79,8 @@ const CLAUDE_CONFIG_OPTIONS = Object.freeze([
     ['ghostty', 'Ghostty'],
     ['notifications_disabled', 'Sem notificação'],
   ]),
+  // Continua no padrão global (também está no bloco do agente): tirar daqui apagaria em silêncio a escolha de quem o ligou.
+  bool('remoteControlAtStartup', 'Remote Control em todas as sessões', null),
   choice('feedbackDrafts', 'Feedback redigido pelo Claude', 'notify', [
     ['notify', 'Avisar'],
     ['quiet', 'Em silêncio'],

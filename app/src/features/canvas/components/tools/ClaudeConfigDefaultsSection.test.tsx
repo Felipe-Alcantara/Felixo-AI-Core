@@ -40,8 +40,8 @@ describe('ClaudeConfigDefaultsSection', () => {
     expect(screen.queryByText('Só leitura')).toBeNull()
     expect(screen.queryByText('Explicar pedidos de permissão')).toBeNull()
     expect(screen.queryByText('Copiar ao selecionar')).toBeNull()
-    // O Remote Control é do bloco do agente; o modo fast continua aqui (o bloco só o oferece ao Codex).
-    expect(screen.queryByText('Remote Control em todas as sessões')).toBeNull()
+    // Modo fast e Remote Control continuam no padrão global: sair dele apagaria a escolha de quem já os ligou.
+    expect(screen.getByText('Remote Control em todas as sessões')).toBeTruthy()
     expect(screen.getByText('Modo fast (só no Opus)')).toBeTruthy()
   })
 
