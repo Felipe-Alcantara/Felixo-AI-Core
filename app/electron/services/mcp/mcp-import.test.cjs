@@ -91,6 +91,29 @@ test('trazer cadastra com a senha no cofre e não repete o que já está no cada
   })
 })
 
+test('variável de ambiente com PASS, PWD, PAT, CREDS, AUTH ou PRIVATE no nome vai para o cofre; PATH e parentes ficam públicos', () => {
+  const segredos = ['DB_PASS', 'PASSPHRASE', 'MYSQL_PWD', 'PWD', 'GITHUB_PAT', 'PAT', 'AWS_CREDS', 'API_AUTH', 'PRIVATE_KEY', 'PRIVATE_PEM', 'db_pass', 'github-pat']
+  const publicas = ['PATH', 'PYTHONPATH', 'NODE_PATH', 'PATCH_LEVEL', 'BYPASS_CACHE', 'COMPASS_URL']
+  const env = Object.fromEntries([...segredos, ...publicas].map((nome) => [nome, `VALOR-${nome}`]))
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-import-'))
+  try {
+    const home = path.join(base, 'pessoa')
+    fs.mkdirSync(home, { recursive: true })
+    fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: { banco: { type: 'stdio', command: 'banco-mcp', args: [], env } } }))
+    const registry = createMcpRegistry({ userData: path.join(base, 'app'), safeStorage })
+    const importer = createMcpImport({ registry, places: () => listPlaces({ home }) })
+    const resultado = importer.scan()
+    assert.deepEqual([...porNome(resultado).banco.segredos].sort(), [...segredos].sort())
+    assert.equal(JSON.stringify(resultado).includes('VALOR-'), false)
+    importer.importar(porNome(resultado).banco.chave)
+    const [banco] = registry.resolve(['banco'])
+    assert.deepEqual(Object.keys(banco.env).sort(), [...publicas].sort())
+    assert.deepEqual(Object.keys(banco.secretValues).sort(), [...segredos].sort())
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true })
+  }
+})
+
 test('nome já usado por outro servidor no cadastro ganha sufixo', () => {
   fixture(({ registry, importer }) => {
     registry.save({ id: 'whatsapp', transporte: 'http', url: 'http://127.0.0.1:9/outro' })

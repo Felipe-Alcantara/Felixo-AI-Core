@@ -14,7 +14,8 @@ const { CLIS, configPath, destinationOf, digest, readConfig } = require('./cli-c
 const { SECRET_NAME_PATTERN } = require('./mcp-registry.cjs')
 
 const NOMES = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini' }
-const PARECE_SEGREDO = /key|token|secret|passw|senha|auth|cookie|credential/i
+// `pass`, `pwd`, `pat`, `creds` e `private` só valem como palavra do nome (DB_PASS, GITHUB_PAT), para não pegar PATH, PYTHONPATH nem PATCH_LEVEL.
+const PARECE_SEGREDO = /key|token|secret|passw|senha|auth|cookie|credential|(?:^|[^a-z0-9])(?:pass|private|(?:pwd|pat|creds?)(?![a-z0-9]))/i
 const REFERENCIA = /\$\{[^}]+\}|^\$[A-Za-z_]/
 
 /** O login do sistema de cada CLI e a pasta de cada conta criada no app. */
