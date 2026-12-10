@@ -15,6 +15,7 @@ import {
 } from './gpu-preference'
 import { runGpuSave } from './gpu-save-flow'
 import { acknowledgeGpuFallback, saveGpuPreference, useGpuStatus } from './gpu-status-store'
+import { RelaunchButton } from './RelaunchButton'
 
 /** O seletor tem id fixo para o foco voltar a ele depois de salvar (ver `gpu-save-flow.ts`). */
 export const GPU_SELECT_ID = 'felixo-gpu-preference-select'
@@ -137,6 +138,7 @@ export function GpuPreferenceFieldView({
           {message}
         </p>
       )}
+      {!status.notApplied && status.preference !== status.applied && <RelaunchButton />}
     </details>
   )
 }

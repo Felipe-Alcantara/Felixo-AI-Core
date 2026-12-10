@@ -435,6 +435,13 @@ declare global {
       getFilePath?: (file: File) => string
       /** Versão empacotada do app (a do CI, não a do package.json versionado). */
       getVersion?: () => Promise<string>
+      /** Reinicia o app (`app:relaunch`); com terminal vivo exige `confirmed: true` depois de avisar quantos serão encerrados. */
+      relaunch?: (request?: { confirmed?: boolean }) => Promise<{
+        ok: boolean
+        needsConfirmation?: boolean
+        liveTerminals?: number
+        message?: string
+      }>
       performanceRecovery?: {
         status: () => Promise<boolean>
         acknowledge: () => Promise<void>

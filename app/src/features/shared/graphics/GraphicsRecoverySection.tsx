@@ -2,6 +2,7 @@ import { AlertTriangle, Cpu, Save } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { FelixoSelect, type FelixoSelectOption } from '../components/FelixoSelect'
 import { GpuPreferenceField } from './GpuPreferenceField'
+import { RelaunchButton } from './RelaunchButton'
 
 type GraphicsMode = 'auto' | 'hardware' | 'software'
 
@@ -30,6 +31,7 @@ export function GraphicsRecoverySection() {
   const [config, setConfig] = useState<GraphicsConfig | null>(null)
   const [message, setMessage] = useState('')
   const [recommendationBusy, setRecommendationBusy] = useState(false)
+  const [restartPending, setRestartPending] = useState(false)
 
   const loadConfig = async () => {
     const bridge = window.felixo?.graphics
@@ -81,7 +83,11 @@ export function GraphicsRecoverySection() {
       )
       // A escolha (aceitar ou não) já resolveu a recomendação pendente no
       // processo principal — recarrega o config pra tirá-la da tela.
-      if (result.ok) await loadConfig()
+      if (result.ok) {
+        // `config.mode` é o modo desta abertura: salvar outro só vale ao reabrir.
+        setRestartPending((result.mode ?? mode) !== config?.mode)
+        await loadConfig()
+      }
     } catch {
       setMessage('Não foi possível salvar o modo gráfico.')
     }
@@ -103,7 +109,10 @@ export function GraphicsRecoverySection() {
           ? result.message ?? 'Modo compatível salvo.'
           : result.message ?? 'Não foi possível salvar o modo compatível.',
       )
-      if (result.ok) await loadConfig()
+      if (result.ok) {
+        setRestartPending('software' !== config?.mode)
+        await loadConfig()
+      }
     } catch {
       setMessage('Não foi possível salvar o modo compatível.')
     } finally {
@@ -195,6 +204,7 @@ export function GraphicsRecoverySection() {
       {message && (
         <p className="mt-2 text-[11px] leading-relaxed text-(--color-warning)">{message}</p>
       )}
+      {restartPending && <RelaunchButton />}
       <GpuPreferenceField />
       <p className="mt-2 text-[11px] leading-relaxed text-zinc-600">
         Se a interface travar, o botão “Recarregar interface” recupera somente
