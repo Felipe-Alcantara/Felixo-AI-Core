@@ -1366,6 +1366,7 @@ app.whenReady().then(async () => {
   notionHandlers = registerNotionIpcHandlers({
     appPaths,
     database: storageDatabase,
+    mirror: copiaNoCofre('notion'),
   })
   webviewSitePermissions = createSitePermissionBroker({
     repository: createWebviewSitePermissionsRepository(storageDatabase),

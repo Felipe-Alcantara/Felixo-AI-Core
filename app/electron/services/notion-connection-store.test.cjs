@@ -165,3 +165,24 @@ test('cofre ilegível não é vazio: save recusa e os tokens das outras conexõe
     fs.rmSync(userData, { recursive: true, force: true })
   }
 })
+
+test('o token do Notion é copiado ao salvar, ao abrir e ao remover (o arquivo continua sendo o lido)', () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-notion-copia-'))
+  const copias = []
+  const mirror = (antes, depois) => copias.push([antes, depois])
+  try {
+    const abrir = () => createNotionConnectionStore({ userData, safeStorage: fakeSafeStorage(), idFactory: () => 'c1', mirror })
+    const store = abrir()
+    store.save({ label: 'Pessoal', token: 'secret_um' })
+    abrir()
+    store.remove('c1')
+
+    assert.deepEqual(copias, [
+      [{}, { c1: 'secret_um' }],
+      [{}, { c1: 'secret_um' }],
+      [{ c1: 'secret_um' }, {}],
+    ])
+  } finally {
+    fs.rmSync(userData, { recursive: true, force: true })
+  }
+})

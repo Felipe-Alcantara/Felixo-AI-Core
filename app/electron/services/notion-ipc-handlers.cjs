@@ -14,10 +14,12 @@ function registerNotionIpcHandlers({
   createStore = createNotionConnectionStore,
   createCache = createNotionCacheRepository,
   createService = createNotionService,
+  mirror,
 } = {}) {
   const connectionStore = createStore({
     userData: appPaths?.userData,
     safeStorage: electronSafeStorage,
+    mirror,
   })
   const cacheRepository = createCache(database)
   const service = createService({ connectionStore, cacheRepository })

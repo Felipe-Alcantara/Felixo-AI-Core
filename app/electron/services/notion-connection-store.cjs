@@ -20,6 +20,7 @@ function createNotionConnectionStore({
   fileSystem = fs,
   idFactory = randomUUID,
   now = () => new Date().toISOString(),
+  mirror = null,
 } = {}) {
   if (typeof userData !== 'string' || !userData.trim()) {
     throw new Error('createNotionConnectionStore requer userData.')
@@ -99,6 +100,7 @@ function createNotionConnectionStore({
       throw new Error(storage.reason)
     }
 
+    const anteriores = mirror ? readSecrets() : {}
     writeFileAtomically(
       fileSystem,
       secretsPath,
@@ -106,6 +108,7 @@ function createNotionConnectionStore({
       { mode: 0o600 },
     )
     chmodPrivate(secretsPath)
+    mirror?.(anteriores, secrets)
   }
 
   function chmodPrivate(filePath) {
@@ -242,6 +245,7 @@ function createNotionConnectionStore({
 
     const nextConnections = readMetadata().filter((item) => item.id !== connection.id)
     const secrets = loadSecretsForWrite()
+    const antesDeRemover = { ...secrets }
     delete secrets[connection.id]
     if (Object.keys(secrets).length > 0) {
       writeSecrets(secrets)
@@ -251,6 +255,8 @@ function createNotionConnectionStore({
       } catch {
         // Removing an already absent secret file is idempotent.
       }
+      // O último token sai sem passar por `writeSecrets`.
+      mirror?.(antesDeRemover, {})
     }
     // Mutate public metadata last. If re-encrypting the remaining secrets
     // fails because a keyring disappeared, the connection remains usable and
@@ -275,6 +281,10 @@ function createNotionConnectionStore({
     writeMetadata(next)
     return toPublic(updated)
   }
+
+  // Cópia no cofre do sistema (vault-mirror.cjs): na abertura leva os tokens que já existem.
+  const guardados = mirror ? readSecrets() : {}
+  if (Object.keys(guardados).length > 0) mirror({}, guardados)
 
   return {
     canStoreSecret,
