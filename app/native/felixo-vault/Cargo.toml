@@ -3,7 +3,7 @@ name = "felixo-vault"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Addon nativo (napi-rs) do cofre de segredos do Felixo AI Core. R1: só o encanamento (abiVersion)."
+description = "Addon nativo (napi-rs) do cofre de segredos do Felixo AI Core. API: has/get/set/delete/list/status sobre o chaveiro do sistema."
 
 [lib]
 crate-type = ["cdylib"]
@@ -12,6 +12,9 @@ crate-type = ["cdylib"]
 # napi 3 (Node-API): o mesmo .node serve ao Node e ao Electron, sem recompilar por versão do Electron.
 napi = { version = "3", default-features = false, features = ["napi4"] }
 napi-derive = "3"
+# keyring 4 no modo `v1` (padrão): Credential Manager, Keychain e Secret Service (zbus, Rust puro, sem libdbus).
+keyring = "4"
+zeroize = "1"
 
 [build-dependencies]
 napi-build = "2"

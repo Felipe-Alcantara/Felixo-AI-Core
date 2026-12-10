@@ -76,13 +76,13 @@ test('acha e apaga o addon do cofre só em app.asar.unpacked, no nome do SO atua
 })
 
 test('o gate do addon exige carregado com a ABI certa, e "ausente" quando ele foi apagado', () => {
-  const ok = { carregado: true, motivo: 'carregado', abiVersion: 1, abiEsperada: 1 }
+  const ok = { carregado: true, motivo: 'carregado', abiVersion: 2, abiEsperada: 2 }
   assert.doesNotThrow(() => assertNativeVaultLoaded(ok))
   assert.throws(() => assertNativeVaultLoaded({ ...ok, carregado: false, motivo: 'ausente' }), /nao carregou.*ausente/)
-  assert.throws(() => assertNativeVaultLoaded({ ...ok, abiVersion: 2 }), /nao carregou/)
+  assert.throws(() => assertNativeVaultLoaded({ ...ok, abiVersion: 3 }), /nao carregou/)
   assert.throws(() => assertNativeVaultLoaded(undefined), /sem relatorio/)
 
-  const ausente = { carregado: false, motivo: 'ausente', abiVersion: null, abiEsperada: 1 }
+  const ausente = { carregado: false, motivo: 'ausente', abiVersion: null, abiEsperada: 2 }
   assert.doesNotThrow(() => assertNativeVaultAbsent(ausente))
   assert.throws(() => assertNativeVaultAbsent(ok), /reserva em JS/)
   assert.throws(() => assertNativeVaultAbsent({ ...ausente, motivo: 'falha-ao-carregar: x' }), /reserva em JS/)
@@ -370,7 +370,7 @@ test('packaged app smoke uses the real-process status contract', async () => {
       statusFile,
       PtyManager: FakePtyManager,
       rendererSmoke: async () => ({ ok: true, violations: [] }),
-      nativeVault: () => ({ carregado: false, motivo: 'ausente', abiVersion: null, abiEsperada: 1 }),
+      nativeVault: () => ({ carregado: false, motivo: 'ausente', abiVersion: null, abiEsperada: 2 }),
     })
 
     assert.equal(status.nativeVault.motivo, 'ausente')
