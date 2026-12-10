@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 137 (10 blocos, 17 ferramentas, 110 outras superfícies)
-- **Controles:** 555, dos quais 101 com teste específico
+- **Elementos:** 139 (10 blocos, 17 ferramentas, 112 outras superfícies)
+- **Controles:** 557, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -2382,6 +2382,49 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 Sem controle próprio: as ações vêm de outros elementos.
 
+### Instruções aos agentes (Configurações, tópico Agentes)
+
+- **ID:** `settings-instrucoes-agentes` · **Dono:** `src/features/settings/InstrucoesAgentes.tsx`
+- **Persistência:** processo principal: settings do SQLite canvas.file-link-prompt e canvas.file-bootstrap-prompt; processo principal: settings do SQLite canvas.quality-standard-prompt, canvas.quality-standard-enabled e o do Workflow
+- **IPC:** `canvas:get-file-link-prompt`, `canvas:set-file-link-prompt`, `canvas:get-file-bootstrap-prompt`, `canvas:set-file-bootstrap-prompt`, `canvas:get-quality-standard`, `canvas:set-quality-standard`, `system-design:get-config`
+- **Depende de:** `resolvePromptToSave`, `subscribeSystemDesignConfig`, `announceSettingsPromptSaved`, `buildDefaultQualityStandardPrompt`, `window.felixo.canvas`, `window.felixo.systemDesign`, `FelixoToggle`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria
+- **Testes:** `electron/services/canvas-ipc-handlers.test.cjs`, `src/features/settings/InstrucoesAgentes.test.tsx`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/quality-standard-prompt.test.ts`, `src/features/canvas/services/quality-standard-source.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Padrão de qualidade (liga/desliga e texto) com o Workflow como subopção dele, e, nas opções avançadas, as instruções de arquivo ligado a terminal e de bootstrap; os textos têm Salvar e Padrão e, com edição não salva, um aviso role=status "Edição não salva: clique em Salvar para valer." |
+| error | role="alert" em vermelho com a recusa (texto vazio, faltando {{path}}/{{agent}}, { ok: false } ou rejeição do IPC); a chave volta ao valor anterior e o texto digitado fica como está |
+| success | "Salvo" por 1,5 s (useSavedFlash) depois de salvar uma instrução ou o padrão de qualidade; as chaves não têm "Salvo": gravam ao mudar |
+| disabled | Texto do padrão de qualidade e a subopção Workflow desabilitados com o lembrete desligado |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `resultadoDeIpc(() => persist(resolved.stored)` (button) | clique | Salvar de cada instrução de arquivo: recusa texto vazio ou sem {{path}}/{{agent}} e grava null quando o texto é igual ao padrão (segue o padrão do app) em canvas:set-file-link-prompt ou canvas:set-file-bootstrap-prompt, avisa o canvas sem recarregar (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e a instrução anterior continua valendo. | — |
+| `void save(defaultValue)` (button) | clique | Padrão: volta o texto da instrução a DEFAULT_FILE_LINK_PROMPT/DEFAULT_FILE_BOOTSTRAP_PROMPT e já grava null (apaga a personalização, sem precisar de Salvar) | Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e a instrução personalizada anterior continua valendo. | — |
+| `label="Sempre lembrar o agente do padrão de qualidade"` (toggle) | clique | Liga/desliga o lembrete e grava na hora (canvas:set-quality-standard com enabled), avisando o canvas pelo evento felixo:configuracoes-prompt-salvo com o texto já gravado, não o rascunho; habilita/desabilita o texto e a subopção Workflow | Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho | — |
+| `setQualityStandard?.({ prompt: toStore })` (button) | clique | Salvar do padrão de qualidade: canvas:set-quality-standard com o texto personalizado (vazio = segue o padrão da fonte de System Design), avisa o canvas (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e o padrão anterior continua valendo. | — |
+| `void save(null)` (button) | clique | Padrão: descarta a personalização, volta ao texto da fonte atual (buildDefaultQualityStandardPrompt) e já grava vazio, sem precisar de Salvar | Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e o texto personalizado anterior continua valendo | — |
+| `label="Incluir o Workflow no contexto inicial"` (toggle) | clique | Subopção do padrão de qualidade: liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado) e grava na hora, pela mesma regra do liga/desliga pai (canvas:set-quality-standard com workflowEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio (desabilitado: padrão de qualidade desligado) | Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho | — |
+
+### Mostrar opções avançadas (Configurações, tópicos)
+
+- **ID:** `settings-opcoes-avancadas` · **Dono:** `src/features/settings/topicos/comum.tsx`
+- **Persistência:** nenhuma (aberto/fechado só no estado do componente; volta fechado ao reabrir o diálogo)
+- **IPC:** nenhum
+- **Depende de:** `SettingsSection`, `WhenAppliesBadge`
+- **Sobreposição:** Dentro do diálogo Configurações (z-60); sem camada própria
+- **Testes:** `src/features/settings/topicos/topicos.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Botão "Mostrar opções avançadas" (aria-expanded=false) com as entradas avancada: true do tópico escondidas, mas montadas |
+| success | Aberto: o botão vira "Ocultar opções avançadas" e o bloco aparece |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `data-settings-advanced-toggle` (button) | clique | Mostra ou esconde o bloco das opções avançadas do tópico; nada é gravado e um texto em edição não se perde ao recolher. A busca do diálogo abre o bloco sozinha quando leva a uma seção que está dentro dele | sem falha própria | — |
+
 ### Presets de agente: abertura
 
 - **ID:** `tool-agent-presets-opening` · **Dono:** `src/features/canvas/components/tools/PresetV2Editor.tsx`
@@ -2594,15 +2637,15 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Pergunta rápida (Configurações)
 
 - **ID:** `settings-pergunta-rapida` · **Dono:** `src/features/canvas/components/tools/QuickQuestionSettingsSection.tsx`
-- **Persistência:** localStorage felixo:quick-question
+- **Persistência:** localStorage felixo:quick-question; localStorage felixo:quick-question-account
 - **IPC:** nenhum
-- **Depende de:** `useQuickQuestionSettings`, `getAgent`, `getEffortLevels`, `shortcutFromEvent`
-- **Sobreposição:** Dentro do diálogo Configurações (z-60); sem camada própria
+- **Depende de:** `useQuickQuestionSettings`, `useChatAccount`, `getAgent`, `getEffortLevels`, `shortcutFromEvent`
+- **Sobreposição:** Dentro do diálogo Configurações (z-60), tópico Agentes; sem camada própria. Modelo e esforço ficam atrás de "Mostrar opções avançadas"
 - **Testes:** `src/features/canvas/services/quick-question.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | CLI (Claude, Codex ou Gemini), modelo e esforço do módulo nativo, o atalho dentro do app (padrão Mod+Shift+Space) e a dica do atalho do sistema com --pergunta (o caminho no Wayland) |
+| normal | CLI (Claude, Codex ou Gemini), conta da CLI (Login do sistema, Automática pela cadeia ou uma conta fixa), o atalho dentro do app (padrão Mod+Shift+Space) e a dica do atalho do sistema com --pergunta (o caminho no Wayland); modelo e esforço do módulo nativo estão nas opções avançadas do tópico Agentes (QuickQuestionModelFields, no mesmo arquivo) |
 | error | Atalho sem Ctrl/Cmd ou Alt: a regra em vermelho, e a captura continua |
 | pending | capturing: o botão do atalho mostra "Pressione as teclas… (Esc cancela)" e escuta o teclado da janela em fase de captura |
 | disabled | Esforço some quando a CLI escolhida não tem esforço (Gemini) |
@@ -2610,6 +2653,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `aria-label="CLI da pergunta rápida"` (select) | clique | Grava a CLI em felixo:quick-question e limpa modelo e esforço, que dependem dela | Sem localStorage a escolha só vale até recarregar | — |
+| `aria-label="Conta da pergunta rápida"` (select) | clique | Grava a conta em felixo:quick-question-account (a mesma escolha que o Perguntar da barra de cima mostra: useChatAccount avisa as duas telas por evento) e a pergunta passa a rodar nela | Sem localStorage a escolha só vale até fechar o app; conta removida ou de outra CLI vale como Login do sistema | — |
 | `aria-label="Modelo da pergunta rápida"` (select) | clique | Grava o modelo (vazio = padrão da CLI) e limpa o esforço | Sem localStorage a escolha só vale até recarregar | — |
 | `aria-label="Esforço da pergunta rápida"` (select) | clique | Grava o esforço (vazio = padrão da CLI); vai como reasoningEffort no cli:send (desabilitado: some sem níveis de esforço para a CLI e o modelo) | Esforço fora da lista conhecida não é enviado | — |
 | `aria-pressed={capturing}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho em felixo:quick-question e avisa quem escuta (felixo:quick-question-settings-changed); o CanvasView passa a abrir a caixa com ele | Combinação sem Ctrl/Cmd ou Alt mostra a regra em vermelho e continua capturando | — |
@@ -2653,7 +2697,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** localStorage felixo:agents-full-access-default (on/off; sem valor, migra de felixo:last-agent-launch-preferences e grava)
 - **IPC:** nenhum
 - **Depende de:** `loadAgentsFullAccess`, `saveAgentsFullAccess`, `FelixoToggle`
-- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria; provisória, muda de lugar na Fase 2 do plano das Configurações
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria
 - **Testes:** `src/features/canvas/services/agents-full-access-preference.test.ts`
 
 | Estado | Quando |
@@ -2664,13 +2708,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `label="Agentes nascem com acesso total"` (toggle) | clique | saveAgentsFullAccess grava on/off; é o valor inicial da caixa de acesso total (yolo) nos blocos de agente novos (useAgentConfig) e da caixa "Yolo no bloco novo" da troca de conta (AccountSwitchDialog); em cada abertura a pessoa ainda pode mudar; blocos já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
 
-### Rolagem no terminal do Claude Code (Configurações)
+### Modo clássico do terminal do Claude Code (Configurações)
 
 - **ID:** `settings-rolagem-claude` · **Dono:** `src/features/canvas/components/tools/ClaudeTerminalScrollSection.tsx`
 - **Persistência:** localStorage felixo-ai-core.claude-terminal-scroll.v2 (on/off; o valor da chave sem .v2, de antes de 23/10/2026, é ignorado)
 - **IPC:** nenhum
 - **Depende de:** `loadClaudeTerminalScroll`, `saveClaudeTerminalScroll`, `shouldUseClassicScreen`, `FelixoToggle`
-- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Terminal do Claude, sem camada própria
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarRolagemEDitado`, `src/features/canvas/services/terminal-scroll-preference.test.ts`
 
 | Estado | Quando |
@@ -2680,7 +2724,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `label="Rolagem no terminal do Claude Code"` (toggle) | clique | saveClaudeTerminalScroll grava on/off; ligado, os próximos terminais do Claude nascem com CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1 (shouldUseClassicScreen), ganham barra de rolagem e perdem o mouse dentro da interface do Claude (a tela clássica não liga o mouse tracking); desligado, o padrão, o Claude usa a tela cheia, com mouse, e a gaveta mostra o trilho de rolagem do app (terminal-claude-scroll-rail); os já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
+| `label="Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)"` (toggle) | clique | saveClaudeTerminalScroll grava on/off; ligado, os próximos terminais do Claude nascem com CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1 (shouldUseClassicScreen), ganham barra de rolagem e perdem o mouse dentro da interface do Claude (a tela clássica não liga o mouse tracking); desligado, o padrão, o Claude usa a tela cheia, com mouse, e a gaveta mostra o trilho de rolagem do app (terminal-claude-scroll-rail); os já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -2692,12 +2736,12 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** userData/claude-terminal-defaults/terminal-defaults.json (padrão global e exceções por conta; opção ausente = padrão do Claude); userData/claude-statusline/session-settings*.json (o --settings de cada terminal)
 - **IPC:** `claude-terminal-defaults:get`, `claude-terminal-defaults:set`, `cli-accounts:list`
 - **Depende de:** `claudeTerminalDefaults`, `claude-config-catalog`, `claude-terminal-defaults-view`, `FelixoSelect`
-- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria; os seletores abrem popover próprio do FelixoSelect
-- **Testes:** `electron/services/claude-terminal-defaults.test.cjs`, `electron/services/claude-terminal-defaults-ipc-handlers.test.cjs`, `electron/services/pty-ipc-handlers.test.cjs`, `electron/services/pty-process-manager.test.cjs`, `src/features/canvas/services/claude-terminal-defaults-view.test.ts`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Terminal do Claude, sem camada própria; os seletores abrem popover próprio do FelixoSelect
+- **Testes:** `electron/services/claude-terminal-defaults.test.cjs`, `electron/services/claude-terminal-defaults-ipc-handlers.test.cjs`, `electron/services/pty-ipc-handlers.test.cjs`, `electron/services/pty-process-manager.test.cjs`, `src/features/canvas/services/claude-terminal-defaults-view.test.ts`, `src/features/canvas/components/tools/ClaudeConfigDefaultsSection.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Seletor de escopo (padrão do app ou exceção de uma conta do Claude) e uma linha por opção da aba Config do /status, com a origem do valor ("Padrão do app", "Exceção desta conta" ou "Padrão do Claude") e o padrão do próprio Claude; opções do .claude.json sem flag nem variável na CLI aparecem numa lista "Só leitura" com a frase "vale para todo o Claude desta máquina; mude no próprio Claude" |
+| normal | Seletor de escopo (padrão do app ou exceção de uma conta do Claude) e uma linha por opção da aba Config do /status, com a origem do valor ("Padrão do app", "Exceção desta conta" ou "Padrão do Claude") e o padrão do próprio Claude; as linhas vêm agrupadas em Aparência, Conversa, Notificações e IDE (claude-terminal-defaults-view: groupClaudeOptions), com um campo de busca por rótulo ou grupo (sem acento nem caixa) e a mensagem "Nenhuma opção encontrada" quando nada casa; o tema se chama "Tema do Claude"; as opções do .claude.json sem flag nem variável na CLI não aparecem (a antiga lista "Só leitura" foi retirada); o Remote Control não está aqui (é do bloco do agente) e o modo fast continua porque o bloco só o oferece ao Codex |
 | empty | Sem nenhuma escolha salva, todas as linhas mostram "Padrão do Claude" e os terminais abrem como sempre |
 | error | role="alert" com a recusa do processo principal (opção desconhecida, valor que o app não consegue aplicar, falha ao gravar o arquivo do app) |
 
@@ -2993,27 +3037,19 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Configurações (diálogo, tópicos Todas e Desempenho)
 
 - **ID:** `settings-dialogo` · **Dono:** `src/features/settings/SettingsPanel.tsx`
-- **Persistência:** localStorage felixo-ai-core.theme; processo principal: settings do SQLite canvas.file-link-prompt e canvas.file-bootstrap-prompt; processo principal: settings do SQLite canvas.quality-standard-prompt e canvas.quality-standard-enabled; tópico Desempenho: Modo Performance (localStorage do PerformanceModeProvider), modo gráfico (graphics-mode.json, lido do disco a cada consulta) e placa de vídeo (gpu-preference.json) persistem por conta própria; seções embutidas (inicialização automática, System Design, ditado, rolagem do Claude) persistem por conta própria
-- **IPC:** `canvas:get-file-link-prompt`, `canvas:set-file-link-prompt`, `canvas:get-file-bootstrap-prompt`, `canvas:set-file-bootstrap-prompt`, `canvas:get-quality-standard`, `canvas:set-quality-standard`, `system-design:get-config`, `app:relaunch`, `graphics:get-config`, `graphics:set-mode`, `graphics:dismiss-recommendation`
-- **Depende de:** `useAppTheme`, `useReducedMotionPreference`, `subscribeSystemDesignConfig`, `buildDefaultQualityStandardPrompt`, `window.felixo.canvas`, `window.felixo.systemDesign`, `FelixoSelect`, `FelixoToggle`, `Desempenho`, `PerformanceModeSection`, `GraphicsRecommendationBanner`, `GraphicsRecoverySection`, `AutoStartSection`, `SystemDesignSettingsSection`, `DictationSettingsSection`, `QuickQuestionSettingsSection`, `AgentsFullAccessSection`, `ClaudeTerminalScrollSection`, `ClaudeConfigDefaultsSection`
-- **Sobreposição:** Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o tópico "Todas" é a rolagem mais comprida e rola por dentro; no tópico Desempenho a Renderização só aparece com "Mostrar opções avançadas" ligado
-- **Testes:** `electron/services/canvas-ipc-handlers.test.cjs`, `electron/services/app-relaunch-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarTemaEPadraoDeQualidade`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoes`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/quality-standard-prompt.test.ts`, `src/features/canvas/services/quality-standard-source.test.ts`, `src/features/shared/accessibility/reduced-motion-preference.test.ts`, `scripts/hardware-check.cjs` → `openGpuOption`, `src/features/settings/topicos/Desempenho.test.tsx`, `src/features/shared/graphics/GraphicsRecoverySection.test.tsx`
+- **Persistência:** localStorage felixo-ai-core.theme; tópico Desempenho: Modo Performance (localStorage do PerformanceModeProvider), modo gráfico (graphics-mode.json, lido do disco a cada consulta) e placa de vídeo (gpu-preference.json) persistem por conta própria; seções embutidas (inicialização automática, ditado, permissões de sites, MCPs, GitHub) persistem por conta própria
+- **IPC:** `app:relaunch`, `graphics:get-config`, `graphics:set-mode`, `graphics:dismiss-recommendation`
+- **Depende de:** `useAppTheme`, `useReducedMotionPreference`, `FelixoSelect`, `Desempenho`, `PerformanceModeSection`, `GraphicsRecommendationBanner`, `GraphicsRecoverySection`, `AutoStartSection`, `DictationSettingsSection`
+- **Sobreposição:** Diálogo modal (z-60) por cima do app inteiro, montado no App (SettingsDialogHost); o tópico "Todas" é a rolagem mais comprida e rola por dentro; no tópico Desempenho a Renderização fica escondida, mas montada, atrás de "Mostrar opções avançadas"
+- **Testes:** `electron/services/app-relaunch-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarTemaEPadraoDeQualidade`, `scripts/canvas-smoke-paineis.cjs` → `checarConfiguracoes`, `src/features/settings/SettingsDialog.test.tsx`, `src/features/settings/settings-registry.test.ts`, `src/features/shared/accessibility/reduced-motion-preference.test.ts`, `scripts/hardware-check.cjs` → `openGpuOption`, `src/features/settings/topicos/Desempenho.test.tsx`, `src/features/shared/graphics/GraphicsRecoverySection.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Tópico Desempenho (Modo Performance com a lista do que vale na hora e só em terminais novos; recomendação de modo compatível no topo; em "Mostrar opções avançadas", o bloco de Renderização com modo gráfico salvo x desta abertura, placa de vídeo e Reiniciar agora) e, em Todas: tema, inicialização automática, ditado, rolagem do Claude, System Design, padrão de qualidade e as duas instruções de arquivo; com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas |
-| success | "Salvo" por 1,5 s (useSavedFlash) depois de salvar uma instrução ou o padrão de qualidade |
-| disabled | Texto do padrão de qualidade desabilitado com o lembrete desligado |
+| normal | O que ainda não migrou para um tópico próprio: Tema, idioma, inicialização automática, ditado, permissões de sites, MCPs e GitHub. Desempenho (Modo Performance com a lista do que vale na hora e só em terminais novos; recomendação de modo compatível no topo; em "Mostrar opções avançadas", a Renderização com modo gráfico salvo x desta abertura, placa de vídeo e Reiniciar agora), Agentes e Terminal do Claude já têm tópico próprio (topicos/Desempenho.tsx, topicos/Agentes.tsx e topicos/TerminalClaude.tsx). Com movimento reduzido no sistema, um aviso role=status explica que as animações estão desligadas |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `aria-label="Tema"` (select) | clique | useAppTheme.setTheme troca entre Escuro, Claro e Alto contraste (THEME_OPTIONS em shared/theme/theme-options.ts) na hora e grava localStorage felixo-ai-core.theme; o script do <head> do index.html aplica o tema salvo antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura | Sem localStorage o tema vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro | — |
-| `resultadoDeIpc(() => persist(resolved.stored)` (button) | clique | Salvar de cada instrução de arquivo: recusa texto vazio ou sem {{path}}/{{agent}} e grava null quando o texto é igual ao padrão (segue o padrão do app) em canvas:set-file-link-prompt ou canvas:set-file-bootstrap-prompt, avisa o canvas sem recarregar (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e a instrução anterior continua valendo. | — |
-| `void save(defaultValue)` (button) | clique | Padrão: volta o texto da instrução a DEFAULT_FILE_LINK_PROMPT/DEFAULT_FILE_BOOTSTRAP_PROMPT e já grava null (apaga a personalização, sem precisar de Salvar) | Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e a instrução personalizada anterior continua valendo. | — |
-| `label="Sempre lembrar o agente do padrão de qualidade"` (toggle) | clique | Liga/desliga o lembrete no rascunho e habilita/desabilita o texto; só é gravado ao clicar em Salvar | sem falha própria; fechar o diálogo sem salvar perde a mudança | — |
-| `await window.felixo?.canvas?.setQualityStandard` (button) | clique | Salvar do padrão de qualidade: canvas:set-quality-standard com o texto personalizado (vazio = segue o padrão da fonte de System Design) e o liga/desliga, avisa o canvas (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e o padrão anterior continua valendo. | — |
-| `label="Incluir o Workflow no contexto inicial"` (toggle) | clique | Liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado): grava na hora canvas:set-quality-standard com workflowEnabled e avisa o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio | com ok: false ou rejeição o interruptor volta e a mensagem aparece. | — |
-| `onClick={() => setCustomText(null)}` (button) | clique | Padrão: descarta a personalização e volta ao texto da fonte atual (buildDefaultQualityStandardPrompt); vale depois de Salvar | sem falha própria | — |
 
 ### Abrir preset de agente
 

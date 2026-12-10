@@ -857,7 +857,7 @@ async function checarRolagemEDitado(page) {
   const originalDitado = await lerDitado()
   try {
     // Rolagem do Claude: o interruptor grava a preferência e mostra o aviso; desligar volta.
-    const interruptor = '[role="switch"][aria-label="Rolagem no terminal do Claude Code"]'
+    const interruptor = '[role="switch"][aria-label="Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)"]'
     await esperar(page, (sel) => document.querySelector(sel) !== null, interruptor, 'o interruptor da rolagem do Claude não apareceu')
     const estavaLigado = (await lerRolagem()) === 'on'
     await clicarSeletor(page, interruptor, 'ligar/desligar a rolagem do Claude')

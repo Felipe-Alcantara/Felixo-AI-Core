@@ -78,3 +78,52 @@ export function formatClaudeDefault(option: ClaudeConfigOption): string {
   if (option.claudeDefault === null) return 'sem padrão fixo'
   return option.options.find((candidate) => candidate.value === option.claudeDefault)?.label ?? String(option.claudeDefault)
 }
+
+/** Grupos das opções editáveis, na ordem em que aparecem na tela. */
+export const CLAUDE_OPTION_GROUPS = ['Aparência', 'Conversa', 'Notificações', 'IDE'] as const
+export type ClaudeOptionGroup = (typeof CLAUDE_OPTION_GROUPS)[number]
+
+const GROUP_OF_KEY: Record<string, ClaudeOptionGroup> = {
+  theme: 'Aparência',
+  editorMode: 'Aparência',
+  verbose: 'Aparência',
+  autoScrollEnabled: 'Aparência',
+  prefersReducedMotion: 'Aparência',
+  showTurnDuration: 'Aparência',
+  spinnerTipsEnabled: 'Aparência',
+  terminalProgressBarEnabled: 'Aparência',
+  agentPushNotifEnabled: 'Notificações',
+  inputNeededNotifEnabled: 'Notificações',
+  preferredNotifChannel: 'Notificações',
+  claudeInChromeDefaultEnabled: 'IDE',
+  autoConnectIde: 'IDE',
+  autoInstallIdeExtension: 'IDE',
+}
+
+/** Grupo da opção; o que não está na lista é da conversa (compactar, checkpoints, modo fast, tempos…). */
+export function groupOfClaudeOption(key: string): ClaudeOptionGroup {
+  return GROUP_OF_KEY[key] ?? 'Conversa'
+}
+
+function normalizeForFilter(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
+/**
+ * Opções por grupo, só os grupos que têm opção. Com `query`, ficam as opções cujo rótulo ou grupo contêm
+ * todas as palavras digitadas (sem acento e sem caixa).
+ */
+export function groupClaudeOptions(
+  options: readonly ClaudeConfigOption[],
+  query = '',
+): { group: ClaudeOptionGroup; options: ClaudeConfigOption[] }[] {
+  const terms = normalizeForFilter(query).split(/\s+/).filter(Boolean)
+  return CLAUDE_OPTION_GROUPS.map((group) => ({
+    group,
+    options: options.filter((option) => {
+      if (groupOfClaudeOption(option.key) !== group) return false
+      const haystack = normalizeForFilter(`${option.label} ${group}`)
+      return terms.every((term) => haystack.includes(term))
+    }),
+  })).filter((entry) => entry.options.length > 0)
+}

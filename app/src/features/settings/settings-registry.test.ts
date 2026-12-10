@@ -60,22 +60,37 @@ describe('registro de configurações', () => {
     expect(found.filter((line) => line.startsWith('d:') && line.includes('não existe'))).toHaveLength(1)
   })
 
-  it('o SettingsPanel e os tópicos só têm seções registradas, e toda entrada está em um lugar só', () => {
-    const source = read('src/features/settings/SettingsPanel.tsx')
-    const body = source.slice(source.indexOf('export function SettingsPanel()'))
-    const panel = body.slice(0, body.search(/\r?\n}\r?\n/))
+  it('toda entrada tem uma seção (no SettingsPanel ou num tópico) com o componente dela, e nenhuma seção fica sem entrada', () => {
+    // "Todas" (o que ainda não migrou), cada arquivo de `topicos/` e o componente que aninha a seção do Workflow.
+    const files = [
+      'src/features/settings/SettingsPanel.tsx',
+      'src/features/settings/InstrucoesAgentes.tsx',
+      ...readdirSync(join(APP_ROOT, 'src/features/settings/topicos'))
+        .filter((name) => name.endsWith('.tsx') && !name.includes('.test.'))
+        .map((name) => `src/features/settings/topicos/${name}`),
+    ]
+    const sections = files.flatMap((file) =>
+      [...read(file).matchAll(/<(?:Topic|Settings)Section id="([^"]+)"/g)].map((match) => ({ id: match[1], file })),
+    )
+    expect(sections.map((section) => section.id).sort()).toEqual(SETTINGS_REGISTRY.map((entry) => entry.id).sort())
 
-    const inPanel = [...panel.matchAll(/<SettingsSection id="([^"]+)"/g)].map((match) => match[1])
-    const inTopics = readdirSync(join(APP_ROOT, 'src/features/settings/topicos'))
-      .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
-      .flatMap((file) => [...read(`src/features/settings/topicos/${file}`).matchAll(/<SettingsSection id="([^"]+)"/g)].map((match) => match[1]))
-    // Seção que mudou para um tópico sai do painel: nenhuma configuração fica em dois lugares.
-    expect([...inPanel, ...inTopics].sort()).toEqual(SETTINGS_REGISTRY.map((entry) => entry.id).sort())
+    // Uma seção sem o componente do registro no mesmo arquivo não passaria pelo teste acima.
+    const missing = SETTINGS_REGISTRY.flatMap((entry) => {
+      const file = sections.find((section) => section.id === entry.id)?.file ?? ''
+      return read(file).includes(`<${entry.componente}`) ? [] : [`${entry.id}: <${entry.componente}> não está em ${file}`]
+    })
+    expect(missing).toEqual([])
+  })
 
-    // Uma seção nova sem `SettingsSection` ao redor não passaria pelo teste acima: conta os componentes do painel.
-    const tags = [...panel.matchAll(/<([A-Z]\w*)/g)].map((match) => match[1]).filter((tag) => tag !== 'SettingsSection' && tag !== 'ReducedMotionNotice')
-    const expected = SETTINGS_REGISTRY.filter((entry) => inPanel.includes(entry.id)).map((entry) => entry.componente).sort()
-    expect(tags.sort()).toEqual(expected)
+  it('o que o plano manda para Agentes e Terminal do Claude está nesses tópicos, e o avançado fica separado', () => {
+    const entry = (id: string) => SETTINGS_REGISTRY.find((item) => item.id === id)
+    expect(['agentes-acesso-total', 'pergunta-rapida', 'padrao-de-qualidade', 'workflow', 'system-design'].map((id) => entry(id)?.topico)).toEqual(
+      Array(5).fill('agentes'),
+    )
+    expect(['pergunta-rapida-modelo', 'instrucao-arquivo', 'instrucao-bootstrap'].map((id) => [entry(id)?.topico, entry(id)?.avancada])).toEqual(
+      Array(3).fill(['agentes', true]),
+    )
+    expect(['rolagem-do-claude', 'padroes-do-claude'].map((id) => entry(id)?.topico)).toEqual(['terminal-claude', 'terminal-claude'])
   })
 
   it('as seções em reabrir-app e terminais-novos são as que o plano lista', () => {
@@ -87,7 +102,9 @@ describe('registro de configurações', () => {
   })
 
   it('a lateral nasce do registro: "Todas" e os tópicos que já têm conteúdo próprio', () => {
-    expect([...listSettingsTopics()].sort()).toEqual([ALL_TOPIC, ...Object.keys(TOPIC_VIEWS)].sort())
+    const withContent = Object.keys(TOPIC_VIEWS)
+    expect(listSettingsTopics()).toEqual(expect.arrayContaining([ALL_TOPIC, 'agentes', 'terminal-claude']))
+    expect([...listSettingsTopics()].sort()).toEqual([ALL_TOPIC, ...withContent].sort())
   })
 })
 

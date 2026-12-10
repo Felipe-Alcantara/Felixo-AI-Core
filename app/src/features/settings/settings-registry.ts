@@ -77,6 +77,7 @@ export type SettingsEntry = {
 }
 
 const PAINEL = 'src/features/settings/SettingsPanel.tsx'
+const INSTRUCOES = 'src/features/settings/InstrucoesAgentes.tsx'
 const TOOLS = 'src/features/canvas/components/tools'
 const SHARED = 'src/features/shared'
 
@@ -151,11 +152,22 @@ export const SETTINGS_REGISTRY = [
     id: 'pergunta-rapida',
     topico: 'agentes',
     rotulo: 'Pergunta rápida',
-    descricao: 'CLI, modelo, esforço e atalho da caixa de pergunta rápida.',
-    palavrasDeBusca: ['perguntar', 'atalho', 'modelo', 'esforço', 'conta'],
+    descricao: 'CLI, conta e atalho da caixa de pergunta rápida.',
+    palavrasDeBusca: ['perguntar', 'atalho', 'conta', 'cli', 'login do sistema', 'cadeia'],
     quandoVale: 'agora',
     avancada: false,
     componente: 'QuickQuestionSettingsSection',
+    dono: `${TOOLS}/QuickQuestionSettingsSection.tsx`,
+  },
+  {
+    id: 'pergunta-rapida-modelo',
+    topico: 'agentes',
+    rotulo: 'Pergunta rápida: modelo e esforço',
+    descricao: 'Modelo e esforço da CLI da pergunta rápida; vazio usa o padrão da CLI.',
+    palavrasDeBusca: ['perguntar', 'modelo', 'esforço', 'raciocínio', 'opus', 'sonnet'],
+    quandoVale: 'agora',
+    avancada: true,
+    componente: 'QuickQuestionModelFields',
     dono: `${TOOLS}/QuickQuestionSettingsSection.tsx`,
   },
   {
@@ -172,9 +184,9 @@ export const SETTINGS_REGISTRY = [
   {
     id: 'rolagem-do-claude',
     topico: 'terminal-claude',
-    rotulo: 'Rolagem do Claude (modo clássico)',
-    descricao: 'Barra de rolagem e histórico no terminal do Claude, sem mouse na interface dele.',
-    palavrasDeBusca: ['scroll', 'barra de rolagem', 'histórico', 'tui', 'fullscreen', 'mouse'],
+    rotulo: 'Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)',
+    descricao: 'Terminais novos do Claude abrem com barra de rolagem e histórico; a interface dele deixa de responder ao mouse.',
+    palavrasDeBusca: ['rolagem', 'scroll', 'barra de rolagem', 'histórico', 'tui', 'fullscreen', 'mouse', 'tela alternativa'],
     quandoVale: 'terminais-novos',
     avancada: false,
     componente: 'ClaudeTerminalScrollSection',
@@ -184,8 +196,8 @@ export const SETTINGS_REGISTRY = [
     id: 'padroes-do-claude',
     topico: 'terminal-claude',
     rotulo: 'Padrões do Claude',
-    descricao: 'Opções com que todo terminal do Claude nasce (tema, conversa, notificações, IDE).',
-    palavrasDeBusca: ['claude code', 'defaults', 'opções', 'settings.json', 'chrome', 'tema do claude'],
+    descricao: 'Opções com que todo terminal do Claude nasce, em grupos: aparência, conversa, notificações e IDE.',
+    palavrasDeBusca: ['claude code', 'defaults', 'opções', 'settings.json', 'chrome', 'tema do claude', 'modo fast', 'vim', 'compactar', 'ide'],
     quandoVale: 'terminais-novos',
     avancada: false,
     componente: 'ClaudeConfigDefaultsSection',
@@ -239,8 +251,8 @@ export const SETTINGS_REGISTRY = [
     id: 'system-design',
     topico: 'agentes',
     rotulo: 'System Design',
-    descricao: 'Guias de projeto entregues aos agentes: fonte, sincronização e guias por pasta.',
-    palavrasDeBusca: ['guias', 'design system', 'sincronizar', 'repositório', 'padrão de projeto'],
+    descricao: 'Guias de projeto: fonte, sincronização, guias por pasta e a chave que os entrega ao orquestrador do Chat.',
+    palavrasDeBusca: ['guias', 'design system', 'sincronizar', 'repositório', 'padrão de projeto', 'entregar os guias', 'orquestrador'],
     quandoVale: 'agora',
     avancada: false,
     componente: 'SystemDesignSettingsSection',
@@ -255,18 +267,18 @@ export const SETTINGS_REGISTRY = [
     quandoVale: 'terminais-novos',
     avancada: false,
     componente: 'QualityStandardField',
-    dono: PAINEL,
+    dono: INSTRUCOES,
   },
   {
     id: 'workflow',
     topico: 'agentes',
     rotulo: 'Workflow no contexto inicial',
-    descricao: 'Entrega aos agentes novos o contrato de execução de onze etapas (WORKFLOW 3.0).',
+    descricao: 'Subopção do padrão de qualidade: entrega aos agentes novos o contrato de execução de onze etapas (WORKFLOW 3.0).',
     palavrasDeBusca: ['contrato', 'etapas', 'workflow 3.0', 'contexto inicial'],
     quandoVale: 'terminais-novos',
     avancada: false,
     componente: 'WorkflowField',
-    dono: PAINEL,
+    dono: INSTRUCOES,
   },
   {
     id: 'instrucao-arquivo',
@@ -277,7 +289,7 @@ export const SETTINGS_REGISTRY = [
     quandoVale: 'agora',
     avancada: true,
     componente: 'PromptField',
-    dono: PAINEL,
+    dono: INSTRUCOES,
   },
   {
     id: 'instrucao-bootstrap',
@@ -288,7 +300,7 @@ export const SETTINGS_REGISTRY = [
     quandoVale: 'agora',
     avancada: true,
     componente: 'PromptField',
-    dono: PAINEL,
+    dono: INSTRUCOES,
   },
 ] as const satisfies readonly SettingsEntry[]
 

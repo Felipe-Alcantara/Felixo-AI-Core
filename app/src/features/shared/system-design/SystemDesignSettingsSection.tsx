@@ -78,15 +78,19 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
         System Design; você pode trocar ou somar outros guias, e cada projeto pode trazer os seus.
       </p>
 
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <span className="text-xs text-zinc-200">Usar os guias como obrigatórios para os agentes</span>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs text-zinc-200">Entregar os guias ao orquestrador do Chat</span>
         <FelixoToggle
           disabled={!loaded}
           checked={config.enabled}
           onChange={(checked) => void updateConfig({ enabled: checked })}
-          label="Usar os guias como obrigatórios para os agentes"
+          label="Entregar os guias ao orquestrador do Chat"
         />
       </div>
+      <p className="mb-3 mt-1 text-[11px] leading-relaxed text-zinc-500">
+        Ligado, o Chat inclui os guias no contexto que passa aos agentes e o app os sincroniza sozinho ao abrir. Os
+        terminais do canvas citam os guias no padrão de qualidade com a chave ligada ou desligada.
+      </p>
 
       <h4 className="text-[11px] font-semibold uppercase tracking-wide text-zinc-300">Seus guias</h4>
       <ul className="mt-1 space-y-1.5" data-felixo-system-design-status>

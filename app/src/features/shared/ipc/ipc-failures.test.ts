@@ -112,7 +112,7 @@ describe('instalação das CLIs e atualização do app', () => {
 
 describe('painéis: o resultado do IPC decide o "Salvo", a lista e o erro', () => {
   it.each([
-    ['settings/SettingsPanel.tsx', ['resultadoDeIpc(() => persist(resolved.stored)', 'setQualityStandard', 'setSaveError(result.message)']],
+    ['settings/InstrucoesAgentes.tsx', ['resultadoDeIpc(() => persist(resolved.stored)', 'setQualityStandard', 'setSaveError(result.message)', 'setEnabled(previous)']],
     ['canvas/components/tools/NotesPanel.tsx', ["'Não foi possível salvar a nota.'", "'Não foi possível criar a nota.'", "'Não foi possível apagar a nota.'", 'setLoadError(']],
     ['canvas/components/tools/ModelsPanel.tsx', ["'Não foi possível remover o modelo.'", "'Não foi possível carregar os modelos.'"]],
     ['canvas/components/tools/GitPanel.tsx', ["'Não foi possível listar os arquivos do repositório.'", "'Não foi possível ler o histórico de commits.'", "'Não foi possível listar as branches.'", 'catch (error)']],

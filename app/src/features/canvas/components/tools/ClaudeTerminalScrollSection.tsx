@@ -4,7 +4,7 @@ import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import { loadClaudeTerminalScroll, saveClaudeTerminalScroll } from '../../services/terminal-scroll-preference'
 
 /**
- * Barra de rolagem no terminal do Claude Code. Por padrão ele usa a tela
+ * Modo clássico do terminal do Claude Code: barra de rolagem e histórico. Por padrão ele usa a tela
  * alternativa do terminal, que não tem histórico para rolar. Ligado, o Felixo
  * abre os terminais NOVOS do Claude com `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`.
  */
@@ -22,7 +22,7 @@ export function ClaudeTerminalScrollSection() {
         <div>
           <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
             <ScrollText size={14} aria-hidden="true" />
-            Rolagem no terminal do Claude Code
+            Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)
           </div>
           <p className="mt-2 text-xs leading-relaxed text-zinc-500">
             Por padrão o Claude Code usa a tela cheia dele: as opções da interface respondem a
@@ -34,7 +34,7 @@ export function ClaudeTerminalScrollSection() {
             interface dele deixa de responder ao mouse. Terminais já abertos não mudam.
           </p>
         </div>
-        <FelixoToggle checked={enabled} onChange={change} label="Rolagem no terminal do Claude Code" />
+        <FelixoToggle checked={enabled} onChange={change} label="Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)" />
       </div>
       {enabled && (
         <p className="mt-2 text-[11px] leading-relaxed text-emerald-300/80">

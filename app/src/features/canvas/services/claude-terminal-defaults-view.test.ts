@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import type { ClaudeConfigOption } from '../../shared/types/claude-terminal-defaults'
 import {
@@ -7,6 +8,8 @@ import {
   currentChoice,
   describeOrigin,
   formatClaudeDefault,
+  groupClaudeOptions,
+  groupOfClaudeOption,
   inheritLabel,
   optionOrigin,
   valueChoice,
@@ -104,5 +107,46 @@ describe('padrão dos terminais do Claude (visão)', () => {
   it('rotula o padrão do próprio Claude', () => {
     expect(formatClaudeDefault(theme)).toBe('Escuro')
     expect(formatClaudeDefault({ ...verbose, claudeDefault: null })).toBe('sem padrão fixo')
+  })
+})
+
+describe('padrões do Claude agrupados e com busca', () => {
+  // O catálogo do processo principal (CommonJS): o que a tela recebe de `claude-terminal-defaults:get`.
+  const { describeOptions } = createRequire(import.meta.url)('../../../../electron/services/claude-config-catalog.cjs') as {
+    describeOptions: () => ClaudeConfigOption[]
+  }
+  const editable = describeOptions().filter((option) => option.editable)
+  const keysOf = (groups: ReturnType<typeof groupClaudeOptions>) => groups.flatMap((entry) => entry.options.map((option) => option.key))
+
+  it('põe toda opção editável do catálogo num dos quatro grupos, na ordem da tela', () => {
+    const groups = groupClaudeOptions(editable)
+    expect(groups.map((entry) => entry.group)).toEqual(['Aparência', 'Conversa', 'Notificações', 'IDE'])
+    expect(keysOf(groups).sort()).toEqual(editable.map((option) => option.key).sort())
+    expect(groupOfClaudeOption('theme')).toBe('Aparência')
+    expect(groupOfClaudeOption('preferredNotifChannel')).toBe('Notificações')
+    expect(groupOfClaudeOption('autoConnectIde')).toBe('IDE')
+    expect(groupOfClaudeOption('autoCompactEnabled')).toBe('Conversa')
+  })
+
+  it('o tema se chama "Tema do Claude" e as opções sem efeito no app não aparecem para escolha', () => {
+    expect(editable.find((option) => option.key === 'theme')?.label).toBe('Tema do Claude')
+    // As 8 do .claude.json sem flag nem variável na CLI continuam no catálogo, mas a tela só lista as editáveis.
+    const readOnly = describeOptions().filter((option) => !option.editable)
+    expect(readOnly.length).toBeGreaterThan(0)
+    expect(keysOf(groupClaudeOptions(editable))).not.toContain('permissionExplainerEnabled')
+  })
+
+  it('Modo fast fica no padrão global (o bloco do agente não o oferece para o Claude) e o Remote Control só no bloco', () => {
+    const keys = describeOptions().map((option) => option.key)
+    expect(keys).toContain('fastMode')
+    expect(keys).not.toContain('remoteControlAtStartup')
+  })
+
+  it('a busca acha pelo rótulo ou pelo grupo, sem acento nem caixa, e esconde os grupos sem resultado', () => {
+    expect(keysOf(groupClaudeOptions(editable, 'TEMA'))).toEqual(['theme'])
+    expect(groupClaudeOptions(editable, 'notificacoes').map((entry) => entry.group)).toEqual(['Notificações'])
+    expect(keysOf(groupClaudeOptions(editable, 'push notificacoes'))).toEqual(expect.arrayContaining(['agentPushNotifEnabled']))
+    expect(groupClaudeOptions(editable, 'zzzxyz')).toEqual([])
+    expect(keysOf(groupClaudeOptions(editable, '   '))).toHaveLength(editable.length)
   })
 })

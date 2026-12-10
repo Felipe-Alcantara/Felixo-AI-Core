@@ -8,4 +8,6 @@ import type { SettingsTopicId } from '../settings-registry'
  */
 export const TOPIC_VIEWS: Partial<Record<SettingsTopicId, LazyExoticComponent<ComponentType>>> = {
   desempenho: lazy(() => import('./Desempenho').then(({ Desempenho }) => ({ default: Desempenho }))),
+  agentes: lazy(() => import('./Agentes').then(({ Agentes }) => ({ default: Agentes }))),
+  'terminal-claude': lazy(() => import('./TerminalClaude').then(({ TerminalClaude }) => ({ default: TerminalClaude }))),
 }

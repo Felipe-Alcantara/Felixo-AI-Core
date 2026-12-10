@@ -1618,7 +1618,7 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
   - a Leitura vê o que o terminal tem na tela e no histórico, até 2000 linhas.
     Por padrão, o Claude desenha a conversa numa tela sem histórico: o que já
     rolou para fora da tela do Claude não aparece na Leitura. Com a opção
-    **Rolagem no terminal do Claude Code** ligada, os terminais novos do Claude
+    **Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)** ligada, em Configurações → Terminal do Claude, os terminais novos do Claude
     guardam a conversa no histórico, e a Leitura alcança o começo dela. O custo
     dessa opção: no modo clássico o Claude Code não liga o mouse, então as opções
     da interface dele deixam de responder a clique e a roda do mouse. Desligada,

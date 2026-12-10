@@ -8,6 +8,9 @@ import {
   type ChatAccountSelection,
 } from '../services/chat-account'
 
+/** Avisa as outras telas que mostram a mesma escolha (o Perguntar do canvas e as Configurações) para não ficarem defasadas. */
+const CHANGED_EVENT = 'felixo:chat-account-changed'
+
 function readStored(storageKey: string): ChatAccountSelection {
   try {
     return readChatAccountSelection(window.localStorage.getItem(storageKey))
@@ -71,6 +74,15 @@ export function useChatAccount(cliType: string | null | undefined, storageKey = 
     }
   }, [])
 
+  useEffect(() => {
+    const onChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ storageKey: string; selection: ChatAccountSelection }>).detail
+      if (detail?.storageKey === storageKey) setSelectionState(detail.selection)
+    }
+    window.addEventListener(CHANGED_EVENT, onChanged)
+    return () => window.removeEventListener(CHANGED_EVENT, onChanged)
+  }, [storageKey])
+
   const setSelection = useCallback((next: ChatAccountSelection) => {
     setSelectionState(next)
     setNotice(null)
@@ -79,6 +91,7 @@ export function useChatAccount(cliType: string | null | undefined, storageKey = 
     } catch {
       // Sem armazenamento, a escolha vale até fechar o app.
     }
+    window.dispatchEvent(new CustomEvent(CHANGED_EVENT, { detail: { storageKey, selection: next } }))
   }, [storageKey])
 
   const effective = useMemo(() => effectiveChatAccount(selection, accounts), [selection, accounts])

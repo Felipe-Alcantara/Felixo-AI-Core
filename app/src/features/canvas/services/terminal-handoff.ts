@@ -45,7 +45,7 @@ export function prepareHandoffTranscript(
  * Texto único para o diálogo da passagem e o da troca de conta.
  */
 export const SCREEN_ONLY_NOTICE =
-  'O terminal de origem está em tela cheia (tela alternativa), que não guarda a conversa no terminal: só o que está na tela agora vai como contexto, não o histórico inteiro. No Claude Code, ligar "Rolagem no terminal do Claude Code" em Ferramentas faz os terminais novos abrirem com histórico.'
+  'O terminal de origem está em tela cheia (tela alternativa), que não guarda a conversa no terminal: só o que está na tela agora vai como contexto, não o histórico inteiro. No Claude Code, ligar o "Modo clássico" em Configurações → Terminal do Claude faz os terminais novos abrirem com histórico.'
 
 /** A linha do prompt que diz ao agente o que o transcript contém. */
 export function describeTranscriptScope(options: { truncated?: boolean; screenOnly?: boolean }): string {
