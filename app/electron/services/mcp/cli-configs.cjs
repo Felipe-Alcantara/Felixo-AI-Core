@@ -13,7 +13,9 @@ const { isDeepStrictEqual } = require('node:util')
 const toml = require('smol-toml')
 
 const CLIS = ['claude', 'codex', 'gemini']
-const MARCA = '# Gravado pelo Felixo AI Core; remova em Configurações → MCPs dos agentes.'
+const MARCA = '# Gravado pelo Felixo AI Core; remova em Configurações → Integrações.'
+// Textos que o app já gravou: continuam reconhecidos, para não deixar comentário órfão no arquivo da pessoa.
+const MARCAS_ANTIGAS = ['# Gravado pelo Felixo AI Core; remova em Configurações → MCPs dos agentes.']
 
 /** O arquivo de MCPs que um processo com este ambiente lê. */
 function configPath(cli, { env = {}, home = os.homedir(), platformName = process.platform } = {}) {
@@ -129,7 +131,7 @@ function composeToml(texto, id, entry) {
       if (linhas[i].trim() && !linhas[i].trim().startsWith('#')) fim = i + 1
     }
     let de = inicio
-    if (linhas[de - 1]?.trim() === MARCA) de -= 1
+    if ([MARCA, ...MARCAS_ANTIGAS].includes(linhas[de - 1]?.trim())) de -= 1
     if (de > 0 && linhas[de - 1].trim() === '') de -= 1
     linhas.splice(de, fim - de)
   }

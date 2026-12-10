@@ -51,7 +51,7 @@ function olderThan(version, minimum) {
 async function checkOne(id, { detect, registry, env }) {
   if (id.startsWith('mcp:')) {
     const server = registry?.list().find((item) => item.id === id.slice(4))
-    if (!server) return { id, ok: false, name: `MCP ${id.slice(4)}`, message: 'Não está cadastrado em Configurações → MCPs dos agentes.' }
+    if (!server) return { id, ok: false, name: `MCP ${id.slice(4)}`, message: 'Não está cadastrado em Configurações → Integrações.' }
     const missing = server.segredos.filter((name) => !server.segredosConfigurados.includes(name))
     const name = `MCP ${server.nome}`
     return missing.length > 0 ? { id, ok: false, name, message: `Falta preencher a senha ou chave: ${missing.join(', ')}.` } : { id, ok: true, name, message: '' }

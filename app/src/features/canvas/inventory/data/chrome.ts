@@ -775,7 +775,7 @@ export const chromeSurfaces: InventoryElement[] = [
       loading: 'Transcrevendo (state.phase === "transcribing"): spinner e botão desabilitado.',
       success: 'Aviso depois da entrega (notice), por exemplo "Nenhum terminal aberto: copiei o texto ditado. Cole onde quiser."',
       error: 'state.phase === "error": ícone de microfone cortado e mensagem (falha da gravação ou da transcrição, texto sem nada digitável).',
-      denied: 'Sem chave de transcrição ("Cadastre a chave da API de transcrição em Configurações → Ditado por voz."), microfone bloqueado pelo sistema (describeMicrophoneStatus) ou fora do aplicativo.',
+      denied: 'Sem chave de transcrição ("Cadastre a chave da API de transcrição em Configurações → Voz."), microfone bloqueado pelo sistema (describeMicrophoneStatus) ou fora do aplicativo.',
       disabled: 'Durante a transcrição o botão principal fica desabilitado.',
     },
     controls: [

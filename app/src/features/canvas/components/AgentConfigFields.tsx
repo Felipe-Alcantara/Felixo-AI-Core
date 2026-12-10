@@ -522,7 +522,7 @@ function CampoContaGithub({ prefixo, config }: { prefixo: string; config: AgentC
   if (!snapshot) return null
   const issue = describeGithubChoice(config.githubSessionChoice, snapshot).issue
   const nota =
-    issue ?? (config.githubSessionNotice || (snapshot.sessions.length === 0 ? 'Para usar outra conta, entre no GitHub em Configurações.' : ''))
+    issue ?? (config.githubSessionNotice || (snapshot.sessions.length === 0 ? 'Para usar outra conta, entre no GitHub em Configurações → GitHub.' : ''))
   return (
     <>
       <label htmlFor={`${prefixo}-github`} className={ROTULO}>

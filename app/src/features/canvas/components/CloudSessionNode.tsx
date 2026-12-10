@@ -250,7 +250,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
             {status === 'draft' && (
               <p className="text-[11px] text-(--f-core-secondary)">
                 Gasta o crédito de sessão na nuvem da conta escolhida (se houver) ou o limite do plano. O saldo
-                só aparece em Configurações &gt; Uso.
+                só aparece no site do Claude (claude.ai, em Settings → Usage).
               </p>
             )}
 

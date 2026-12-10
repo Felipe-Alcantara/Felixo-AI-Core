@@ -39,7 +39,7 @@ const CLOUD_SESSION_ERROR_MESSAGES = Object.freeze({
     'O Claude ainda não confia nesta pasta. Abra o Claude uma vez nela, confie na pasta e tente de novo.',
   'login-required':
     'A conta escolhida não está logada com assinatura. Entre pelo login do Claude e tente de novo.',
-  'limit-reached': 'A conta atingiu um limite de uso. Veja Configurações > Uso no Claude.',
+  'limit-reached': 'A conta atingiu um limite de uso. Veja o saldo no site do Claude (claude.ai, em Settings → Usage).',
   network: 'Falha de rede ao falar com o Claude. Confira a conexão.',
   timeout:
     'O Claude demorou demais para responder. A sessão pode ter sido criada: confira em claude.ai/code.',

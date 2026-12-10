@@ -86,7 +86,7 @@ export function useDictation({ deliver }: Options) {
     const config = await speech.getConfig()
     // Servidor local não exige chave (`keyRequired: false`); a nuvem exige.
     if (!config.ok || !config.config || (config.config.keyRequired !== false && !config.config.keyConfigured)) {
-      dispatch({ type: 'fail', message: 'Cadastre a chave da API de transcrição em Configurações → Ditado por voz.' })
+      dispatch({ type: 'fail', message: 'Cadastre a chave da API de transcrição em Configurações → Voz.' })
       return
     }
     // A nuvem cobra por minuto de áudio: sem um "sim" (agora ou lembrado) para
