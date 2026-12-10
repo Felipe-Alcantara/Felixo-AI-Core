@@ -263,7 +263,7 @@ Aceite de cada tópico: tudo que a tabela 3.4 manda para ele está lá, com selo
 
 - [x] **R1 Pipeline.** Crate `app/native/felixo-vault` com `abiVersion()`; build com napi-rs nos jobs de `.github/workflows/ci.yml` e `release.yml` (Linux x64 e arm64, Windows x64, macOS arm64); `asarUnpack`; `release-smoke` carrega o addon no app instalado e confere `abiVersion()`; `native-loader.cjs` com reserva e `FELIXO_DISABLE_NATIVE`. Aceite: CI e release-smoke verdes nas 3 plataformas, e o app sobe com o addon apagado do pacote.
 - [x] **R2 Cofre.** API da seção 4.2 com `keyring`, `zeroize`, `catch_unwind`; testes em Rust (`cargo test`) e testes JS da fachada com e sem addon.
-- [ ] **R3 Consumidores, um por commit:** ditado, Notion, MCP, contas das CLIs passam a usar `secret-vault.cjs`, com gravação dupla e migração `.bin` → `keyring` conferida.
+- [x] **R3 Consumidores, um por commit:** ditado, Notion, MCP, contas das CLIs passam a usar `secret-vault.cjs`, com gravação dupla e migração `.bin` → `keyring` conferida. **Como ficou (decisão do dono, 10/12/2026):** a leitura continua no arquivo `.bin`; o cofre só recebe cópia (`vault-mirror.cjs`), só no app instalado do Windows. Ler do cofre, macOS e Linux ficam para depois do R4.
 - [ ] **R4 Medições [A MEDIR]:** Keychain em macOS sem assinatura ao atualizar; Linux sem Secret Service; tamanho máximo no Windows; tempo de abertura do app com e sem addon. Resultado decide se o macOS usa a reserva por padrão.
 - [ ] **R5 (depois)** Transcrição do ditado dentro do Rust, para a chave nunca virar string JS.
 
