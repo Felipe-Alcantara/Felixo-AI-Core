@@ -67,6 +67,7 @@ type AppSidebarProps = {
   onOpenSkills: () => void
   onOpenCode: () => void
   onOpenExport: () => void
+  onOpenFelixoSettings: () => void
   onOpenNotes: () => void
   onOpenOrchestratorSettings: () => void
   onOpenAgentUsage: () => void
@@ -105,6 +106,7 @@ export function AppSidebar({
   onOpenSkills,
   onOpenCode,
   onOpenExport,
+  onOpenFelixoSettings,
   onOpenNotes,
   onOpenOrchestratorSettings,
   onOpenAgentUsage,
@@ -378,6 +380,15 @@ export function AppSidebar({
         >
           <Settings size={14} aria-hidden="true" />
           Configurações
+        </button>
+        {/* Até a Fase 3 do plano das Configurações: modo, limites e Workflow padrão do orquestrador só existem aqui. */}
+        <button
+          type="button"
+          onClick={onOpenFelixoSettings}
+          className="felixo-btn felixo-sidebar-tool-action"
+        >
+          <BrainCircuit size={14} aria-hidden="true" />
+          Orquestração global
         </button>
       </footer>
 
