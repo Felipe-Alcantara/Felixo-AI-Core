@@ -888,7 +888,7 @@ async function checarCadeiaDeContas(page) {
  */
 async function checarRolagemEDitado(page) {
   await prepararJanela(page)
-  // A rolagem do Claude mora no tópico "Terminal do Claude"; o ditado segue em "Todas".
+  // A rolagem do Claude mora no tópico "Terminal do Claude"; o ditado, em "Voz".
   let painel = await abrirConfiguracoes(page, 'Terminal do Claude')
   const chave = 'felixo-ai-core.claude-terminal-scroll.v2'
   const lerRolagem = () => page.evaluate((k) => window.localStorage.getItem(k), chave)
@@ -912,14 +912,16 @@ async function checarRolagemEDitado(page) {
       console.log('[canvas-smoke:paineis] checarRolagemEDitado: configuração do ditado indisponível neste ambiente, campos do ditado não verificados')
       return
     }
-    painel = `${await irParaTopicoDeConfiguracoes(page, 'Voz')} [data-settings-id="ditado"]`
+    // Endereço, modelo e idioma moram em "Mostrar opções avançadas"; o idioma é um seletor.
+    painel = `${await irParaTopicoDeConfiguracoes(page, 'Voz', { avancado: true })} [data-settings-id="ditado"]`
     await esperar(page, (sel) => document.querySelector(`${sel} #dictation-model`) !== null, painel, 'a seção do ditado não carregou')
     await preencher(page, `${painel} #dictation-model`, 'modelo-do-smoke')
-    await preencher(page, `${painel} #dictation-lang`, 'xx')
+    const idioma = originalDitado.language === 'ja' ? { codigo: 'it', opcao: /^Italiano \(it\)$/ } : { codigo: 'ja', opcao: /^Japonês \(ja\)$/ }
+    await escolherNoSeletor(page, 'Idioma do ditado', idioma.opcao)
     await exigirClique(page, painel, /^Salvar endereço, modelo e idioma$/, 'Salvar endereço, modelo e idioma')
     await esperar(page, (sel) => /Configuração salva/.test(document.querySelector(sel)?.innerText ?? ''), painel, 'o ditado não confirmou "Configuração salva"')
     const gravado = await lerDitado()
-    if (gravado?.model !== 'modelo-do-smoke' || gravado?.language !== 'xx') falhar('o modelo e o idioma do ditado não ficaram gravados no main', gravado)
+    if (gravado?.model !== 'modelo-do-smoke' || gravado?.language !== idioma.codigo) falhar('o modelo e o idioma do ditado não ficaram gravados no main', gravado)
   } finally {
     await page.evaluate(([k, v]) => { try { v === null ? window.localStorage.removeItem(k) : window.localStorage.setItem(k, v) } catch { /* sem armazenamento */ } }, [chave, originalRolagem]).catch(() => {})
     if (originalDitado) await page.evaluate((c) => window.felixo.speech.saveConfig({ baseUrl: c.baseUrl, model: c.model, language: c.language }), originalDitado).catch(() => {})
@@ -1405,7 +1407,7 @@ async function checarDiffGrandeDoGit(page) {
  */
 async function checarMotorEChaveDoDitado(page) {
   await prepararJanela(page)
-  // O ditado fica na visão "Todas" (ainda sem tópico próprio); a busca parte da seção dele, não do diálogo inteiro.
+  // Tópico Voz; a busca parte da seção do ditado, não do diálogo inteiro. O motor grava ao trocar.
   const painel = `${await abrirConfiguracoes(page, 'Voz')} [data-settings-id="ditado"]`
   const lerDitado = () => page.evaluate(async () => (await window.felixo.speech.getConfig())?.config ?? null)
   const original = await lerDitado()
@@ -1425,6 +1427,8 @@ async function checarMotorEChaveDoDitado(page) {
     // Motor: servidor local esconde a chave e põe o endereço desta máquina; nuvem devolve o campo.
     if (!(await clicarMotor(true))) falhar('o botão do servidor local não foi encontrado')
     await esperar(page, (sel) => document.querySelector(`${sel} #dictation-key`) === null && /(localhost|127\.0\.0\.1)/.test(document.querySelector(`${sel} #dictation-url`)?.value ?? ''), painel, 'escolher o servidor local não escondeu a chave nem trouxe o endereço desta máquina')
+    // O endereço e o Salvar ficam nas opções avançadas: o rádio grava sozinho.
+    if (!/(localhost|127\.0\.0\.1)/.test((await lerDitado())?.baseUrl ?? '')) falhar('escolher o servidor local não gravou o endereço no main', await lerDitado())
     if (!(await clicarMotor(false))) falhar('o botão da nuvem não foi encontrado')
     await esperar(page, (sel) => document.querySelector(`${sel} #dictation-key`) !== null, painel, 'voltar para a nuvem não trouxe o campo da chave de volta')
 

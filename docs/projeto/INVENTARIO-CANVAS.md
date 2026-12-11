@@ -30,7 +30,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 146 (10 blocos, 17 ferramentas, 119 outras superfícies)
-- **Controles:** 575, dos quais 100 com teste específico
+- **Controles:** 576, dos quais 100 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -2663,14 +2663,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `speech:get-config`, `speech:save-config`, `speech:set-key`, `speech:clear-key`, `speech:microphone-status`, `speech:request-microphone`
 - **Depende de:** `useDictationShortcut`, `window.felixo.speech`, `dictation (shortcutFromEvent, describeMicrophoneStatus, isLoopbackEndpoint)`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60); a captura do atalho escuta keydown da janela inteira em fase de captura e para no blur, para não roubar teclas de menus do mesmo painel
-- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarMotorEChaveDoDitado`, `scripts/canvas-smoke-paineis.cjs` → `checarRolagemEDitado`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/services/dictation.test.ts`, `electron/services/speech/speech-ipc-handlers.test.cjs`, `electron/services/speech/speech-settings-store.test.cjs`
+- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarMotorEChaveDoDitado`, `scripts/canvas-smoke-paineis.cjs` → `checarRolagemEDitado`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/services/dictation.test.ts`, `src/features/canvas/components/tools/DictationSettingsSection.test.tsx`, `electron/services/speech/speech-ipc-handlers.test.cjs`, `electron/services/speech/speech-settings-store.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Motor (nuvem ou servidor local, deduzido do endereço), chave (só na nuvem), endereço, modelo, idioma, custo (só na nuvem: describeDictationCost e se o ditado pede confirmação antes de gravar), atalho e estado do microfone |
-| error | Mensagem vermelha role=status: atalho sem Ctrl/Cmd ou Alt, falha ao salvar a configuração ou ao guardar a chave |
+| normal | Motor (nuvem ou servidor local, deduzido do endereço), chave (só na nuvem), custo (só na nuvem: describeDictationCost e se o ditado pede confirmação antes de gravar), atalho e estado do microfone; endereço, modelo e idioma (seletor com "Automático") atrás de "Mostrar opções avançadas", com um Salvar só |
+| error | Mensagem vermelha role=status: atalho sem Ctrl/Cmd ou Alt, falha ao salvar a configuração, ao trocar o motor ou ao guardar a chave |
 | pending | capturing: o botão do atalho mostra "Pressione as teclas… (Esc cancela)" e escuta o teclado da janela em fase de captura |
-| success | Mensagem verde: "Configuração salva.", "Chave guardada com criptografia do sistema.", "Chave removida." ou o lembrete de salvar depois de trocar o motor |
+| success | Mensagem verde: "Configuração salva.", "Chave guardada com criptografia do sistema.", "Chave removida." ou "Motor salvo." ao trocar o motor |
 | disabled | Sem window.felixo.speech: "O ditado por voz só está disponível no aplicativo."; Guardar desabilitado sem chave digitada |
 | denied | Microfone denied/restricted: describeMicrophoneStatus diz que o acesso está bloqueado e onde liberar no sistema |
 
@@ -2678,6 +2678,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `onClick={() => void saveKey()}` (button) | clique | Guardar: speech:set-key cifra a chave com safeStorage no main (speech-key.bin), limpa o campo e marca keyConfigured (desabilitado: campo de chave vazio; some no motor local) | Mensagem do main ou "Não foi possível guardar a chave." em vermelho | — |
 | `onClick={() => void clearKey()}` (button) | clique | Remover: speech:clear-key apaga a chave guardada e mostra "Chave removida." (desabilitado: só aparece com chave configurada e motor na nuvem) | o handler do main devolve { ok: false, message } se apagar a chave falhar, e a tela mostra a mensagem em vez de "Chave removida." | — |
+| `aria-label="Idioma do ditado"` (select) | clique | Escolhe o idioma da transcrição no rascunho: "Automático" (vazio, a API detecta pela fala), os comuns e o salvo, se for outro; grava só com o Salvar das opções avançadas (desabilitado: configuração ainda não lida (get-config falhou)) | Sem falha própria; idioma recusado pelo main aparece no Salvar | — |
 | `Salvar endereço, modelo e idioma` (button) | clique | speech:save-config grava baseUrl, model e language em speech-config.json e a tela recebe a configuração normalizada | Mensagem do main ou "Não foi possível salvar." em vermelho; com config nula (get-config falhou) o clique não faz nada | — |
 | `onClick={forgetCost}` (button) | clique | "Voltar a perguntar": tira o endereço e o modelo de felixo:cost-consent; a próxima gravação pela nuvem pede confirmação do custo de novo (desabilitado: só aparece na nuvem com "não perguntar de novo" lembrado para o endereço e o modelo) | Sem armazenamento, a escolha não fica lembrada e a confirmação volta sempre (o lado seguro) | — |
 | `Mudar em Atalhos` (button) | clique | openSettings('atalhos'): vai ao editor único de atalhos, onde esta combinação é trocada | só dispara um evento do renderer; não há chamada que falhe | — |
@@ -2685,7 +2686,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Modelo e idioma digitados, salvos e gravados no main são exercitados (checarRolagemEDitado); motor (local/nuvem) e guardar/remover chave são exercitados (checarMotorEChaveDoDitado; sem cofre do sistema o check aceita o aviso); atalho, microfone e gravação seguem sem teste de interface (o botão do microfone abre o pedido de permissão do sistema no macOS). O caminho com servidor local foi conferido de ponta a ponta no Linux em 05/10/2026 (faster-whisper e microfone virtual, scripts/validar-ditado-linux.cjs), mas só por roteiro manual | baixo | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
+| Modelo digitado e idioma escolhido no seletor, salvos e gravados no main, são exercitados (checarRolagemEDitado); motor (local/nuvem, gravado ao trocar) e guardar/remover chave são exercitados (checarMotorEChaveDoDitado; sem cofre do sistema o check aceita o aviso); atalho, microfone e gravação seguem sem teste de interface (o botão do microfone abre o pedido de permissão do sistema no macOS). O caminho com servidor local foi conferido de ponta a ponta no Linux em 05/10/2026 (faster-whisper e microfone virtual, scripts/validar-ditado-linux.cjs), mas só por roteiro manual | baixo | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
 
 ### Agentes nascem com acesso total (Configurações)
 

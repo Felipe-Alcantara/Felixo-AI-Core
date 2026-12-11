@@ -33,4 +33,19 @@ function createVaultMirror({ vault, log = () => {} }) {
   return { apply }
 }
 
-module.exports = { createVaultMirror }
+/**
+ * O que o tópico Privacidade mostra (`vault:status`): se a cópia está ligada, em que cofre e quantas chaves por
+ * área. Nunca nomes nem valores; de um erro, só o código (a mensagem pode trazer caminho da máquina).
+ * `vault` nulo = cópia desligada nesta instalação, e o cofre nem é aberto.
+ */
+function resumoDoCofre(vault) {
+  if (!vault) return { copia: false }
+  try {
+    const { modo, disponivel, areas } = vault.status()
+    return { copia: true, modo, disponivel: disponivel !== false, areas: areas ?? null }
+  } catch (error) {
+    return { copia: true, modo: null, disponivel: false, areas: null, erro: error?.code ?? 'VAULT_INTERNO' }
+  }
+}
+
+module.exports = { createVaultMirror, resumoDoCofre }

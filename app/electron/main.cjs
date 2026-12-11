@@ -213,7 +213,7 @@ const { initAppPaths, resolveDevUserDataOverride } = require('./core/app-paths.c
 const { shouldQuitWhenAllWindowsClosed } = require('./core/app-lifecycle.cjs')
 const { isReleaseSmokeProcess } = require('./core/release-smoke-mode.cjs')
 const { createSecretVault } = require('./services/secret-vault.cjs')
-const { createVaultMirror } = require('./services/vault-mirror.cjs')
+const { createVaultMirror, resumoDoCofre } = require('./services/vault-mirror.cjs')
 const { claimSingleInstance, fileFromArgv } = require('./core/single-instance.cjs')
 const { wantsQuickQuestion, ensureQuickQuestionFolder } = require('./core/quick-question.cjs')
 const {
@@ -327,12 +327,15 @@ registerAppScheme(protocol)
 const devtoolsPort = Number.parseInt(process.env.FELIXO_DEVTOOLS_PORT ?? '', 10)
 // Cópia dos segredos no Gerenciador de Credenciais (vault-mirror.cjs). Só no app instalado do Windows: macOS e Linux
 // esperam a medição do R4, e desenvolvimento e testes não podem mexer no chaveiro da pessoa (o prefixo é um só).
+const copiaLigada = () => app.isPackaged && process.platform === 'win32' && !isReleaseSmoke && !(devtoolsPort > 0)
+let cofreDaCopia = null
 let espelhoDoCofre = null
+const cofreDoSistema = () => (cofreDaCopia ??= createSecretVault({ userData: app.getPath('userData'), safeStorage }))
 function copiaNoCofre(area) {
-  if (!app.isPackaged || process.platform !== 'win32' || isReleaseSmoke || devtoolsPort > 0) return undefined
+  if (!copiaLigada()) return undefined
   return (antes, depois) => {
     espelhoDoCofre ??= createVaultMirror({
-      vault: createSecretVault({ userData: app.getPath('userData'), safeStorage }),
+      vault: cofreDoSistema(),
       log: (mensagem) => console.warn(`[felixo] ${mensagem}`),
     })
     espelhoDoCofre.apply(area, antes, depois)
@@ -925,6 +928,9 @@ app.whenReady().then(async () => {
         process.env.FELIXO_DEVTOOLS_HARDWARE_NOTICES !== '1',
     }),
   )
+
+  // Estado do cofre para o tópico Privacidade: só modo e contagens (vault-mirror.cjs).
+  ipcMain.handle('vault:status', () => resumoDoCofre(copiaLigada() ? cofreDoSistema() : null))
 
   ipcMain.handle('graphics:get-config', async () => ({
     ok: true,

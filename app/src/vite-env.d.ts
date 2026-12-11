@@ -499,6 +499,13 @@ declare global {
         /** CPUs lógicas e se a máquina está na classe em que o Modo Performance foi medido. */
         getProfile: () => Promise<HardwareProfile>
       }
+      /** Cópia dos segredos no cofre do sistema (`electron/services/vault-mirror.cjs`): só modo e contagens. */
+      vault?: {
+        status: () => Promise<
+          | { copia: false }
+          | { copia: true; modo: 'nativo' | 'reserva' | null; disponivel: boolean; areas: Record<string, number | null> | null; erro?: string }
+        >
+      }
       /** Estado do tutorial do canvas no SQLite do main (`electron/services/onboarding-ipc-handlers.cjs`). */
       onboarding?: {
         read(): Promise<OnboardingReadResult>

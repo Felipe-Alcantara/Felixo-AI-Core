@@ -585,7 +585,7 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 | **Integrações** | servidores MCP (os seus e o catálogo) e atalho para os Plugins |
 | **GitHub** | contas, conta padrão e identidade dos commits |
 | **Navegador** | permissões que os sites receberam |
-| **Privacidade e segurança** | avisos de custo que você desligou, com o desfazer |
+| **Privacidade e segurança** | avisos de custo que você desligou, com o desfazer; onde as chaves ficam guardadas e quantas têm cópia no cofre do sistema |
 
 ### Modo Performance em computador mais fraco
 
@@ -1282,6 +1282,8 @@ Em **Configurações → Voz** você escolhe o motor:
 
 - **Nuvem:** qualquer API compatível com a da OpenAI, com a sua chave. A chave fica cifrada pelo sistema. No Linux, isso exige um keyring, como o GNOME Keyring ou o KWallet. Sem keyring, o app recusa guardar a chave em vez de gravá-la em texto puro. A nuvem cobra por minuto de áudio. Antes da primeira gravação, um balão mostra para onde o áudio vai, o modelo e o preço, e só grava depois de **Gravar**. Na OpenAI, o `whisper-1` custa US$ 0,006 por minuto, pela tabela de 15/11/2026, e uma gravação de no máximo 1 min 30 s sai por menos de 1 centavo de dólar. Em outro provedor, o balão manda conferir o preço no painel dele. **Não perguntar de novo para este endereço e modelo** dispensa o balão. A seção **Custo** das configurações mostra a escolha e tem **Voltar a perguntar**.
 - **Servidor local:** o áudio não sai do computador, não há chave e não há custo por minuto. O app não traz um motor embutido. Você roda o servidor de exemplo `app/scripts/servidor-transcricao-local.py`, que usa o faster-whisper, e aponta o endereço `http://127.0.0.1:8765/v1`. Instale numa venv com `pip install faster-whisper "av<16"` e rode `python servidor-transcricao-local.py --registro transcricoes.jsonl`. O modelo padrão é o **`small`**. No campo **Modelo**, `base` ou `tiny` trocam precisão por velocidade. Na primeira vez, o modelo é baixado (o `small` tem cerca de 480 MB); depois, tudo funciona sem internet.
+
+Trocar o motor grava na hora. Endereço, modelo e idioma ficam em **Mostrar opções avançadas**, com um **Salvar** só para os três. O idioma é um seletor: **Automático** deixa a API detectar pela fala.
 
 Quanto custa esperar, num notebook de 2 núcleos e 4 threads (i5-6200U), com voz humana em português em frases de 3 a 10 s:
 

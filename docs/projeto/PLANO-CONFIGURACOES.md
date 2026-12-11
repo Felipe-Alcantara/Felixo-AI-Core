@@ -190,7 +190,7 @@ UI, preferências comuns, registro de configurações, esquema e migração (o `
 
 ## 5. Fases
 
-**Situação em 10/12/2026:** Fases 0 e 2 completas; Fase 1 sem o smoke 1.5; a Fase 3 inteira; do cofre, R1 e R2. Pendências da Fase 2: o estado do cofre no tópico Privacidade (depende do R3) e, em Voz, a reorganização em opções avançadas.
+**Situação em 11/12/2026:** Fases 0 a 4 completas, inclusive o estado do cofre em Privacidade e as opções avançadas de Voz; do cofre, R1 a R3. Falta o R4 (medições no macOS e no Linux), o R5 (deixado para depois) e, da Fase 5, a volta pelo app empacotado.
 
 Quadro de dependências:
 

@@ -85,6 +85,10 @@ contextBridge.exposeInMainWorld('felixo', {
   hardware: {
     getProfile: () => ipcRenderer.invoke('hardware:get-profile'),
   },
+  // Só modo e contagem por área; nenhum segredo cruza para o renderer.
+  vault: {
+    status: () => ipcRenderer.invoke('vault:status'),
+  },
   // Estado do tutorial do canvas: o main é a única autoridade (SQLite com
   // compare-and-set), e a leitura traz a política de automação decidida lá.
   onboarding: {

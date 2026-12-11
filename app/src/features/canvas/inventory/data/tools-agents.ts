@@ -1623,9 +1623,9 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/DictationSettingsSection.tsx`,
     states: {
-      normal: 'Motor (nuvem ou servidor local, deduzido do endereço), chave (só na nuvem), endereço, modelo, idioma, custo (só na nuvem: describeDictationCost e se o ditado pede confirmação antes de gravar), atalho e estado do microfone',
-      error: 'Mensagem vermelha role=status: atalho sem Ctrl/Cmd ou Alt, falha ao salvar a configuração ou ao guardar a chave',
-      success: 'Mensagem verde: "Configuração salva.", "Chave guardada com criptografia do sistema.", "Chave removida." ou o lembrete de salvar depois de trocar o motor',
+      normal: 'Motor (nuvem ou servidor local, deduzido do endereço), chave (só na nuvem), custo (só na nuvem: describeDictationCost e se o ditado pede confirmação antes de gravar), atalho e estado do microfone; endereço, modelo e idioma (seletor com "Automático") atrás de "Mostrar opções avançadas", com um Salvar só',
+      error: 'Mensagem vermelha role=status: atalho sem Ctrl/Cmd ou Alt, falha ao salvar a configuração, ao trocar o motor ou ao guardar a chave',
+      success: 'Mensagem verde: "Configuração salva.", "Chave guardada com criptografia do sistema.", "Chave removida." ou "Motor salvo." ao trocar o motor',
       pending: 'capturing: o botão do atalho mostra "Pressione as teclas… (Esc cancela)" e escuta o teclado da janela em fase de captura',
       denied: 'Microfone denied/restricted: describeMicrophoneStatus diz que o acesso está bloqueado e onde liberar no sistema',
       disabled: 'Sem window.felixo.speech: "O ditado por voz só está disponível no aplicativo."; Guardar desabilitado sem chave digitada',
@@ -1644,6 +1644,13 @@ export const agentToolSurfaces: InventoryElement[] = [
         effect: 'Remover: speech:clear-key apaga a chave guardada e mostra "Chave removida."',
         failure: 'o handler do main devolve { ok: false, message } se apagar a chave falhar, e a tela mostra a mensagem em vez de "Chave removida."',
         disabledWhen: 'só aparece com chave configurada e motor na nuvem',
+      },
+      {
+        locator: 'aria-label="Idioma do ditado"',
+        kind: 'select',
+        effect: 'Escolhe o idioma da transcrição no rascunho: "Automático" (vazio, a API detecta pela fala), os comuns e o salvo, se for outro; grava só com o Salvar das opções avançadas',
+        failure: 'Sem falha própria; idioma recusado pelo main aparece no Salvar',
+        disabledWhen: 'configuração ainda não lida (get-config falhou)',
       },
       {
         locator: 'Salvar endereço, modelo e idioma',
@@ -1695,12 +1702,13 @@ export const agentToolSurfaces: InventoryElement[] = [
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarRolagemEDitado' },
       { file: 'src/features/shared/ipc/ipc-failures-2.test.ts' },
       { file: 'src/features/canvas/services/dictation.test.ts' },
+      { file: 'src/features/canvas/components/tools/DictationSettingsSection.test.tsx' },
       { file: 'electron/services/speech/speech-ipc-handlers.test.cjs' },
       { file: 'electron/services/speech/speech-settings-store.test.cjs' },
     ],
     gaps: [
       {
-        what: 'Modelo e idioma digitados, salvos e gravados no main são exercitados (checarRolagemEDitado); motor (local/nuvem) e guardar/remover chave são exercitados (checarMotorEChaveDoDitado; sem cofre do sistema o check aceita o aviso); atalho, microfone e gravação seguem sem teste de interface (o botão do microfone abre o pedido de permissão do sistema no macOS). O caminho com servidor local foi conferido de ponta a ponta no Linux em 05/10/2026 (faster-whisper e microfone virtual, scripts/validar-ditado-linux.cjs), mas só por roteiro manual',
+        what: 'Modelo digitado e idioma escolhido no seletor, salvos e gravados no main, são exercitados (checarRolagemEDitado); motor (local/nuvem, gravado ao trocar) e guardar/remover chave são exercitados (checarMotorEChaveDoDitado; sem cofre do sistema o check aceita o aviso); atalho, microfone e gravação seguem sem teste de interface (o botão do microfone abre o pedido de permissão do sistema no macOS). O caminho com servidor local foi conferido de ponta a ponta no Linux em 05/10/2026 (faster-whisper e microfone virtual, scripts/validar-ditado-linux.cjs), mas só por roteiro manual',
         risk: 'baixo',
         task: '3ec91f95-497e-81ca-8319-ee657b0b6492',
       },

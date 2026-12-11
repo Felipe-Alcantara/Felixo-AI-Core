@@ -12,11 +12,25 @@ import {
   isLoopbackEndpoint,
 } from '../../services/dictation'
 import { costConsent, dictationCostConsentKey } from '../../services/usage-cost-consent'
+import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
+import { AdvancedOptions } from '../../../settings/topicos/comum'
 
 type Config = { baseUrl: string; model: string; language: string; keyConfigured: boolean; keyRequired: boolean }
 
 const CAMPO = 'felixo-control w-full text-sm'
 const ROTULO = 'felixo-field-label'
+
+// A API aceita qualquer código ISO-639-1; a lista traz os comuns e o salvo, se for outro.
+const IDIOMAS: readonly FelixoSelectOption[] = [
+  { value: '', label: 'Automático (detecta pela fala)' },
+  ...[['pt', 'Português'], ['en', 'Inglês'], ['es', 'Espanhol'], ['fr', 'Francês'], ['de', 'Alemão'], ['it', 'Italiano'], ['ja', 'Japonês'], ['zh', 'Chinês']].map(
+    ([value, nome]) => ({ value, label: `${nome} (${value})` }),
+  ),
+]
+
+function opcoesDeIdioma(salvo: string): readonly FelixoSelectOption[] {
+  return IDIOMAS.some((opcao) => opcao.value === salvo) ? IDIOMAS : [...IDIOMAS, { value: salvo, label: salvo }]
+}
 
 /**
  * Ditado por voz: você fala, o áudio é transcrito por uma API compatível com a
@@ -96,12 +110,16 @@ export function DictationSettingsSection() {
     redraw()
   }
 
-  function chooseEngine(nextLocal: boolean) {
-    if (nextLocal === local) return
-    setConfig((current) =>
-      current ? { ...current, baseUrl: nextLocal ? LOCAL_SERVER_SUGGESTION : CLOUD_ENDPOINT_SUGGESTION } : current,
-    )
-    setMessage({ tone: 'ok', text: 'Ajuste o endereço se precisar e clique em "Salvar endereço, modelo e idioma".' })
+  // Rádio grava ao mudar: o endereço e o Salvar moram nas opções avançadas, e a troca não pode depender deles.
+  async function chooseEngine(nextLocal: boolean) {
+    if (nextLocal === local || !config) return
+    const baseUrl = nextLocal ? LOCAL_SERVER_SUGGESTION : CLOUD_ENDPOINT_SUGGESTION
+    const result = await speech!.saveConfig({ baseUrl, model: config.model, language: config.language })
+    if (!result?.ok || !result.config) {
+      return setMessage({ tone: 'error', text: result?.message ?? 'Não foi possível trocar o motor.' })
+    }
+    setConfig(result.config)
+    setMessage({ tone: 'ok', text: 'Motor salvo. O endereço pode ser ajustado nas opções avançadas.' })
   }
 
   return (
@@ -122,11 +140,11 @@ export function DictationSettingsSection() {
       <fieldset className="mb-3">
         <legend className={ROTULO}>Motor de transcrição</legend>
         <label className="flex items-start gap-2 text-xs">
-          <input type="radio" name="dictation-engine" checked={!local} onChange={() => chooseEngine(false)} className="mt-0.5" />
+          <input type="radio" name="dictation-engine" checked={!local} onChange={() => void chooseEngine(false)} className="mt-0.5" />
           <span>Nuvem (API com chave) — precisa de internet</span>
         </label>
         <label className="mt-1 flex items-start gap-2 text-xs">
-          <input type="radio" name="dictation-engine" checked={local} onChange={() => chooseEngine(true)} className="mt-0.5" />
+          <input type="radio" name="dictation-engine" checked={local} onChange={() => void chooseEngine(true)} className="mt-0.5" />
           <span>
             Servidor local (sem chave) — o áudio não sai desta máquina
             <span className="block text-[11px] text-zinc-500">
@@ -166,34 +184,45 @@ export function DictationSettingsSection() {
       </div>
       )}
 
-      <label htmlFor="dictation-url" className={ROTULO}>Endereço da API</label>
-      <input
-        id="dictation-url"
-        value={config?.baseUrl ?? ''}
-        onChange={(event) => setConfig((current) => (current ? { ...current, baseUrl: event.target.value } : current))}
-        placeholder="https://api.openai.com/v1"
-        className={`${CAMPO} mb-1`}
-      />
-      <p className="mb-3 text-[11px] text-zinc-500">
-        {local
-          ? 'Endereço desta máquina: nenhuma chave é enviada.'
-          : 'Só https (ou http em localhost) recebe a chave e o áudio.'}
-      </p>
-
-      <div className="mb-3 flex gap-2">
-        <div className="min-w-0 flex-1">
-          <label htmlFor="dictation-model" className={ROTULO}>Modelo</label>
-          <input id="dictation-model" value={config?.model ?? ''} onChange={(event) => setConfig((current) => (current ? { ...current, model: event.target.value } : current))} className={CAMPO} />
-        </div>
-        <div className="w-20">
-          <label htmlFor="dictation-lang" className={ROTULO}>Idioma</label>
-          <input id="dictation-lang" value={config?.language ?? ''} onChange={(event) => setConfig((current) => (current ? { ...current, language: event.target.value } : current))} placeholder="pt" title="Código de 2 letras; vazio detecta o idioma automaticamente" className={CAMPO} />
-        </div>
+      <div className="mb-3">
+        <AdvancedOptions>
+          <div>
+            <label htmlFor="dictation-url" className={ROTULO}>Endereço da API</label>
+            <input
+              id="dictation-url"
+              value={config?.baseUrl ?? ''}
+              onChange={(event) => setConfig((current) => (current ? { ...current, baseUrl: event.target.value } : current))}
+              placeholder="https://api.openai.com/v1"
+              className={`${CAMPO} mb-1`}
+            />
+            <p className="text-[11px] text-zinc-500">
+              {local
+                ? 'Endereço desta máquina: nenhuma chave é enviada.'
+                : 'Só https (ou http em localhost) recebe a chave e o áudio.'}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <div className="min-w-0 flex-1">
+              <label htmlFor="dictation-model" className={ROTULO}>Modelo</label>
+              <input id="dictation-model" value={config?.model ?? ''} onChange={(event) => setConfig((current) => (current ? { ...current, model: event.target.value } : current))} className={CAMPO} />
+            </div>
+            <div className="w-44">
+              <label htmlFor="dictation-lang" className={ROTULO}>Idioma</label>
+              <FelixoSelect
+                id="dictation-lang"
+                aria-label="Idioma do ditado"
+                value={config?.language ?? ''}
+                options={opcoesDeIdioma(config?.language ?? '')}
+                onChange={(language) => setConfig((current) => (current ? { ...current, language } : current))}
+                disabled={!config}
+              />
+            </div>
+          </div>
+          <button type="button" onClick={() => void saveConfig()} className="felixo-btn felixo-secondary-action self-start rounded-sm px-2 py-1 text-[11px]">
+            Salvar endereço, modelo e idioma
+          </button>
+        </AdvancedOptions>
       </div>
-      <p className="mb-2 text-[11px] text-zinc-500">Idioma vazio = detectar automaticamente. Valor inválido não é salvo: a tela mostra o motivo.</p>
-      <button type="button" onClick={() => void saveConfig()} className="felixo-btn felixo-secondary-action mb-3 rounded-sm px-2 py-1 text-[11px]">
-        Salvar endereço, modelo e idioma
-      </button>
 
       {!local && config && (
         <>

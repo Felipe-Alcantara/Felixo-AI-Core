@@ -393,6 +393,17 @@ export const SETTINGS_REGISTRY = [
     dono: `${TOOLS}/CostConsentsSection.tsx`,
   },
   {
+    id: 'cofre-do-sistema',
+    topico: 'privacidade',
+    rotulo: 'Cofre do sistema',
+    descricao: 'Onde as chaves das contas, do Notion, do MCP e do ditado ficam guardadas, e quantas têm cópia no cofre do sistema.',
+    palavrasDeBusca: ['cofre', 'senha', 'chave', 'segredo', 'token', 'credenciais', 'gerenciador de credenciais', 'keychain', 'chaveiro', 'segurança'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'CofreDoSistemaSection',
+    dono: `${TOPICOS}/CofreDoSistema.tsx`,
+  },
+  {
     id: 'som-das-notificacoes',
     topico: 'notificacoes',
     rotulo: 'Som das notificações',
