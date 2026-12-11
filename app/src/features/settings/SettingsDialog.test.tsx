@@ -73,10 +73,24 @@ describe('SettingsDialog', () => {
     expect(within(topicos).getByRole('button', { name: 'Aparência' }).getAttribute('aria-current')).toBe('page')
   })
 
-  it('abre com a mesma animação dos outros modais (a classe que o Modo Performance e o reduced motion cortam)', async () => {
+  it('abre com a animação de entrada, no diálogo e no fundo', async () => {
     render(<App />)
     const { dialog } = await abrir()
-    expect(dialog.classList.contains('felixo-anim-sequential-panel')).toBe(true)
+    expect(dialog.classList.contains('felixo-anim-dialog-in')).toBe(true)
+    expect(dialog.parentElement?.classList.contains('felixo-anim-backdrop-in')).toBe(true)
+  })
+
+  it.each([
+    ['Esc', () => fireEvent.keyDown(document, { key: 'Escape' })],
+    ['o botão Fechar', () => fireEvent.click(screen.getByRole('button', { name: 'Fechar configurações' }))],
+  ])('%s toca a animação de saída antes de tirar o diálogo da tela', async (_nome, fechar) => {
+    render(<App />)
+    const { dialog } = await abrir()
+    fechar()
+    expect(dialog.isConnected).toBe(true)
+    expect(dialog.classList.contains('felixo-anim-dialog-out')).toBe(true)
+    expect(dialog.parentElement?.classList.contains('felixo-anim-backdrop-out')).toBe(true)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('Esc fecha e devolve o foco a quem abriu', async () => {
