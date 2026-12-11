@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Workflow } from 'lucide-react'
+import { webviewProfilesStore } from '../../canvas/services/webview-profiles-store'
 import { FelixoToggle } from '../../shared/components/FelixoToggle'
 import { closeSettings } from '../settings-events'
 import { AdvancedOptions } from './comum'
@@ -52,6 +53,16 @@ export function N8nSection() {
     }
   }, [n8n, aplicar])
 
+  // "Ligando" não é estado final: o n8n leva alguns segundos para responder ao /healthz.
+  const ligando = status?.estado === 'ligando'
+  useEffect(() => {
+    if (!ligando) return undefined
+    const timer = window.setInterval(() => {
+      n8n?.status().catch(() => null).then(aplicar)
+    }, 3000)
+    return () => window.clearInterval(timer)
+  }, [ligando, n8n, aplicar])
+
   if (!n8n) return <p className="text-[11px] text-zinc-500">O n8n só está disponível no aplicativo.</p>
 
   async function executar(rotulo: string, acao: () => Promise<N8nActionResult>) {
@@ -72,6 +83,8 @@ export function N8nSection() {
   async function abrirEditor() {
     const r = await n8n!.openEditor().catch(() => ({ ok: false, message: 'Não foi possível abrir o editor.' }))
     if (!r.ok) return setMensagem({ ok: false, texto: r.message ?? 'Não foi possível abrir o editor.' })
+    // O main pode ter criado o perfil "n8n" agora: sem reler a lista, o bloco diria "Perfil removido".
+    void webviewProfilesStore.refresh()
     // A Página Web nasce no canvas, atrás deste diálogo.
     closeSettings()
   }

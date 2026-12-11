@@ -20,8 +20,9 @@ function ligar(status: Partial<N8nStatus>) {
     disconnect: vi.fn(async () => ({ ok: true })),
     openEditor: vi.fn(async () => ({ ok: true })),
   }
-  window.felixo = { n8n } as unknown as typeof window.felixo
-  return n8n
+  const webviewProfiles = { list: vi.fn(async () => ({ ok: true, profiles: [{ id: 'n8n', name: 'n8n' }] })) }
+  window.felixo = { n8n, webviewProfiles } as unknown as typeof window.felixo
+  return Object.assign(n8n, { webviewProfiles })
 }
 
 afterEach(() => {
@@ -54,6 +55,8 @@ describe('Workflows do n8n', () => {
     render(<N8nSection />)
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir editor do n8n' }))
     await waitFor(() => expect(n8n.openEditor).toHaveBeenCalled())
+    // O main pode ter acabado de criar o perfil "n8n": sem reler, o bloco mostraria "Perfil removido".
+    await waitFor(() => expect(n8n.webviewProfiles.list).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('switch', { name: 'Iniciar com o computador' }))
     await waitFor(() => expect(n8n.setAutostart).toHaveBeenCalledWith(false))
     fireEvent.click(screen.getByRole('button', { name: 'Desligar' }))
@@ -78,6 +81,20 @@ describe('Workflows do n8n', () => {
     fireEvent.change(await screen.findByLabelText('Endereço do seu n8n'), { target: { value: 'https://n8n.exemplo.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Conectar' }))
     await waitFor(() => expect(n8n.connectUrl).toHaveBeenCalledWith('https://n8n.exemplo.com'))
+  })
+
+  it('enquanto o n8n está ligando, a tela relê o estado sozinha até ele responder', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const n8n = ligar({ modo: 'local', estado: 'ligando', iniciaComComputador: true })
+      render(<N8nSection />)
+      expect(await screen.findByText(/Ligando/)).toBeTruthy()
+      n8n.status.mockResolvedValue({ ok: true, status: { modo: 'local', estado: 'rodando', url: 'http://127.0.0.1:5678', imagem: IMAGEM, iniciaComComputador: true } })
+      await vi.advanceTimersByTimeAsync(3500)
+      expect(await screen.findByText('Rodando.')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('instância por URL: mostra o endereço e permite desconectar', async () => {
