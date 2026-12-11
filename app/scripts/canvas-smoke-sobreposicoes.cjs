@@ -1027,6 +1027,18 @@ async function abrirGavetaDoTerminal(page) {
 }
 
 /**
+ * A gaveta aberta volta sozinha depois do reload e, em janela de até 980 px, esconde a pílula de zoom (`index.css`):
+ * quem abre a gaveta fecha antes de sair, ou o próximo reload espera por uma pílula que não vai aparecer. Fecha em vez
+ * de recolher porque o recolhimento fica salvo e a próxima abertura pelo bloco nasceria recolhida.
+ */
+async function fecharGavetaDoTerminal(page) {
+  const botao = page.locator('[data-canvas-terminal-drawer] [aria-label="Fechar terminal"]').first()
+  if (!(await botao.count())) return
+  await botao.dispatchEvent('click')
+  await page.waitForSelector('[data-canvas-terminal-drawer]', { state: 'detached', timeout: INTERACTION_TIMEOUT_MS * 2 }).catch(() => {})
+}
+
+/**
  * Riscos: `tools-workspace.ts` (Git, variante workspace) e `overlays.ts` (aviso de instalação das CLIs) com a gaveta do
  * terminal aberta. Mede o painel de Git contra a gaveta (largura do piso de 260 px incluída) e o aviso de CLIs
  * contra a gaveta e o alcance dos botões dele.
@@ -1034,6 +1046,7 @@ async function abrirGavetaDoTerminal(page) {
 async function checarGitEAvisoDeClisComGavetaAberta(page) {
   const resultados = []
   for (const caso of [{ width: 768, height: 900 }, { width: 1280, height: 800 }]) {
+    await fecharGavetaDoTerminal(page)
     await page.reload()
     await page.waitForSelector('.felixo-zoom-pill', { timeout: HYDRATION_TIMEOUT_MS })
     await definirJanela(page, caso)
@@ -1094,6 +1107,7 @@ async function checarGitEAvisoDeClisComGavetaAberta(page) {
     for (const botao of sobre.botoes.filter((item) => !item.alcancavel)) problemas.push({ tipo: 'botao-do-aviso-de-clis-coberto', rotulo: botao.rotulo })
     resultados.push(resultado('aviso-de-clis-com-gaveta', caso, sobre, problemas))
   }
+  await fecharGavetaDoTerminal(page)
   return resultados
 }
 
