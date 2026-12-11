@@ -538,14 +538,23 @@ async function verifyModeSettingsAndActiveDrag(page, nodeIds, timeoutMs) {
   await waitHydrated(page, nodeIds, timeoutMs)
   const settingsButton = page.getByRole('button', { name: 'Configurações', exact: true })
   const modeSwitch = page.getByRole('switch', { name: 'Modo Performance', exact: true })
+  // O diálogo abre em Geral; o Modo Performance mora no tópico Desempenho.
+  const openPerformanceTopic = async () => {
+    if (await modeSwitch.count() > 0) return
+    await settingsButton.click()
+    await page
+      .getByRole('navigation', { name: 'Tópicos de configurações' })
+      .getByRole('button', { name: 'Desempenho', exact: true })
+      .click({ timeout: timeoutMs })
+  }
   await settingsButton.waitFor({ state: 'visible', timeout: timeoutMs })
-  if (await modeSwitch.count() === 0) await settingsButton.click()
+  await openPerformanceTopic()
   await modeSwitch.waitFor({ state: 'visible', timeout: timeoutMs })
 
   const accessibleSwitch =
     (await modeSwitch.getAttribute('role')) === 'switch' &&
     (await modeSwitch.getAttribute('aria-label')) === 'Modo Performance'
-  const summaryVisible = await page.getByText(/Desliga o céu animado[\s\S]*grade pontilhada/).isVisible()
+  const summaryVisible = await page.getByText(/o céu animado e a grade pontilhada do canvas somem/).isVisible()
   if (!accessibleSwitch || !summaryVisible) {
     throw new Error('[ui-render] o toggle ou o resumo do Modo Performance não está acessível.')
   }
@@ -664,7 +673,7 @@ async function verifyModeSettingsAndActiveDrag(page, nodeIds, timeoutMs) {
     throw new Error('[ui-render] o drag ativo não terminou após trocar o Modo Performance.')
   }
 
-  if (await modeSwitch.count() === 0) await settingsButton.click()
+  await openPerformanceTopic()
   await modeSwitch.waitFor({ state: 'visible', timeout: timeoutMs })
   const performanceModeStillChecked = (await modeSwitch.getAttribute('aria-checked')) === 'true'
   if (!performanceModeStillChecked) {

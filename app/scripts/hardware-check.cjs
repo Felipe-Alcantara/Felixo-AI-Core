@@ -334,13 +334,30 @@ async function appGpuStatus(page) {
   return page.evaluate(async () => (await window.felixo.graphics.getConfig()).config.gpu)
 }
 
-/** Abre Configurações e a opção avançada de placa de vídeo, pelo DOM. */
-async function openGpuOption(page) {
+/**
+ * Abre Configurações no tópico Desempenho com "Mostrar opções avançadas" aberto: é lá que moram o
+ * modo gráfico e a placa de vídeo (o diálogo abre em Geral, e tópico não visitado nem é montado).
+ */
+async function openPerformanceTopic(page) {
   await page.evaluate(() => {
     const button = document.querySelector('button[aria-label="Configurações"]')
     if (!button) throw new Error('Botão Configurações não encontrado.')
     button.click()
   })
+  const topicButton = 'nav[aria-label="Tópicos de configurações"] button'
+  await page.waitForFunction((sel) => [...document.querySelectorAll(sel)].some((node) => node.textContent.trim() === 'Desempenho'), topicButton)
+  await page.evaluate((sel) => [...document.querySelectorAll(sel)].find((node) => node.textContent.trim() === 'Desempenho').click(), topicButton)
+  const toggle = '[data-settings-topic="desempenho"] [data-settings-advanced-toggle]'
+  await page.waitForSelector(toggle)
+  await page.evaluate((sel) => {
+    const button = document.querySelector(sel)
+    if (button.getAttribute('aria-expanded') !== 'true') button.click()
+  }, toggle)
+}
+
+/** Abre Configurações e a opção avançada de placa de vídeo, pelo DOM. */
+async function openGpuOption(page) {
+  await openPerformanceTopic(page)
   await page.waitForFunction(() => [...document.querySelectorAll('summary')].some((node) => node.textContent.includes('placa de vídeo')))
   await page.evaluate(() => {
     const summary = [...document.querySelectorAll('summary')].find((node) => node.textContent.includes('placa de vídeo'))
@@ -863,11 +880,7 @@ function readJson(profile, name) {
 }
 
 async function openRenderingSection(page) {
-  await page.evaluate(() => {
-    const button = document.querySelector('button[aria-label="Configurações"]')
-    if (!button) throw new Error('Botão Configurações não encontrado.')
-    button.click()
-  })
+  await openPerformanceTopic(page)
   await page.waitForFunction(() => document.body.innerText.includes('Renderização e recuperação'))
   await page.evaluate(() => {
     const title = [...document.querySelectorAll('div')].find((node) => node.textContent.trim() === 'Renderização e recuperação')
