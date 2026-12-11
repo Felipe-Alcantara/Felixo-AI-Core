@@ -582,7 +582,7 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 | **Orquestrador** | modo, limites, modelos, workflow padrão, contexto fixo e memórias |
 | **Terminal do Claude** | modo clássico e os padrões com que os terminais do Claude nascem |
 | **Contas e limites** | renomear, trocar chave e remover contas; cadeia de contas |
-| **Integrações** | servidores MCP (os seus e o catálogo) e atalho para os Plugins |
+| **Integrações** | servidores MCP (os seus e o catálogo), workflows do n8n e atalho para os Plugins |
 | **GitHub** | contas, conta padrão e identidade dos commits |
 | **Navegador** | permissões que os sites receberam |
 | **Privacidade e segurança** | avisos de custo que você desligou, com o desfazer; onde as chaves ficam guardadas e quantas têm cópia no cofre do sistema |
@@ -764,6 +764,45 @@ No **Gemini** há três particularidades:
   apaga o login de verdade.
 
 Na conversa com o Gemini sem terminal, vão só os MCPs marcados para todo agente.
+
+### Workflows do n8n
+
+O [n8n](https://n8n.io) monta automações em fluxos visuais: gatilho de horário,
+webhook, Drive, redes sociais, WhatsApp. O Felixo não embute o n8n: ele instala
+e cuida da instância **oficial** ao lado do app, ou conecta a um n8n que você já
+tem. Fica em **Configurações → Integrações → Workflows do n8n**.
+
+- **Instalar nesta máquina** exige o [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+  Antes de baixar, a tela mostra a imagem (`docker.io/n8nio/n8n`, versão fixada)
+  e o tamanho (cerca de 374 MB), e só instala depois de **Baixar e instalar**. O
+  n8n fica num contêiner `felixo-n8n`, só esta máquina acessa (`127.0.0.1:5678`)
+  e os workflows ficam no volume `felixo-n8n-data`. A telemetria do n8n vem desligada.
+- **O n8n fica ligado com o Felixo fechado**, para os horários rodarem. Ele volta
+  sozinho quando o Docker inicia: ligue no Docker Desktop **Start Docker Desktop
+  when you sign in to your computer**. Desligar **Iniciar com o computador**
+  impede essa volta.
+- **Abrir editor do n8n** cria um bloco Página Web no perfil `n8n`, onde o login
+  fica guardado.
+- **Desligar sem o Felixo:** pelo Docker Desktop, ou `docker stop felixo-n8n`;
+  para não voltar com o computador, `docker update --restart no felixo-n8n`.
+- **Remover:** **Desinstalar** tira o contêiner e mantém os dados. **Apagar os
+  dados do n8n** (em **Mostrar opções avançadas**) pede uma segunda confirmação.
+- **Já tem um n8n?** (n8n Cloud ou servidor próprio) Informe o endereço em
+  **Endereço do seu n8n**. Precisa ser `https://` (ou `http://` só em
+  `localhost`); o app testa `/healthz` antes de guardar.
+
+Limites:
+
+- **Webhook de fora não chega** à instância local, porque a porta só existe
+  nesta máquina. Para receber webhook de um serviço na internet, use um n8n
+  com endereço público (por URL).
+- Com o computador desligado, um gatilho de horário perde a execução. No n8n,
+  o gatilho pode ser configurado para rodar uma vez, a mais recente perdida,
+  quando o computador volta ("Run the Most Recent Missed Execution").
+- **Licença:** o n8n usa a Sustainable Use License: uso pessoal ou interno da
+  sua equipe. Oferecer workflows do n8n a terceiros exige acordo com a n8n.
+- O Docker Desktop é gratuito para uso pessoal e para empresas com menos de 250
+  pessoas e menos de US$ 10 milhões de receita anual.
 
 ### System Design (guias dos agentes)
 

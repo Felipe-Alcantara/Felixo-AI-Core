@@ -18,6 +18,7 @@ Times de agentes de IA para qualquer área, começando por código e tarefas no 
 - [Rodar em outro PC](#rodar-em-outro-pc)
 - [Guias de uso](#guias-de-uso)
 - [Openia como launcher de OpenRouter](#openia-como-launcher-de-openrouter)
+- [n8n como adição opcional](#n8n-como-adição-opcional)
 - [Como distribuir](#como-distribuir)
 - [Validação](#validação)
 - [Roadmap](#roadmap)
@@ -408,6 +409,27 @@ catálogo. Com um Openia anterior (sem `openia image`), o painel diz isso e
 oferece **Atualizar o Openia**, que instala a versão fixada no catálogo de CLIs
 depois de uma confirmação. O contrato com o Openia está em
 [`docs/projeto/OPENIA-IMAGEM-CONTRATO.md`](docs/projeto/OPENIA-IMAGEM-CONTRATO.md).
+
+## n8n como adição opcional
+
+O Felixo instala e gerencia a instância **oficial** do [n8n](https://n8n.io)
+pelo Docker, ou conecta a um n8n que a pessoa já tem (n8n Cloud ou servidor
+próprio, por URL). Nada do n8n vai no instalador do Felixo; a imagem é baixada
+só depois da confirmação, em **Configurações → Integrações → Workflows do n8n**.
+
+- **Pré-requisito:** Docker Desktop (o Felixo detecta e orienta, não instala).
+- **Instância local:** imagem `docker.io/n8nio/n8n:2.49.9` (versão fixada; o banco
+  do n8n só migra para frente), contêiner `felixo-n8n`, volume `felixo-n8n-data`,
+  porta só em `127.0.0.1:5678`, `--restart unless-stopped` e telemetria desligada.
+  Fica ligada com o app fechado.
+- **Desligar e remover:** pela tela; sem o Felixo, `docker stop felixo-n8n` e
+  `docker update --restart no felixo-n8n`. Desinstalar mantém o volume; apagar os
+  dados pede confirmação.
+- **Editor:** abre num bloco Página Web, no perfil `n8n`.
+- **Licença:** o n8n usa a Sustainable Use License (uso pessoal ou interno).
+
+Código em [`app/electron/services/n8n/`](app/electron/services/n8n/); uso no
+[Guia do Usuário](docs/guias/GUIA-USUARIO.md#workflows-do-n8n).
 
 ## Como distribuir
 

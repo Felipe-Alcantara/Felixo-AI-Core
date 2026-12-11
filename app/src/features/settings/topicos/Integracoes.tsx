@@ -5,13 +5,14 @@ import { rovingIndex } from '../../canvas/services/keyboard-focus'
 import { requestCanvasTool } from '../../canvas/services/open-tool-request'
 import { closeSettings } from '../settings-events'
 import { TopicSection } from './comum'
+import { N8nSection } from './N8n'
 
 const TABS = [
   { key: 'meus', label: 'Meus MCPs' },
   { key: 'catalogo', label: 'Catálogo' },
 ] as const
 
-/** Tópico Integrações: os servidores MCP (os meus e o catálogo) e o atalho para os plugins das CLIs. */
+/** Tópico Integrações: os servidores MCP (os meus e o catálogo), os workflows do n8n e o atalho para os plugins das CLIs. */
 export function Integracoes() {
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('meus')
   const id = useId()
@@ -62,6 +63,10 @@ export function Integracoes() {
           <McpCatalogSection />
         </TopicSection>
       </div>
+
+      <TopicSection id="n8n">
+        <N8nSection />
+      </TopicSection>
 
       <div className="border-t border-white/10 pt-3">
         <p className="text-xs text-zinc-500">Plugins e extensões das CLIs têm um painel próprio no canvas.</p>

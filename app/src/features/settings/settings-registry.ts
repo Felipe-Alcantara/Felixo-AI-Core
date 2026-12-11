@@ -283,6 +283,17 @@ export const SETTINGS_REGISTRY = [
     dono: `${TOOLS}/McpServersSection.tsx`,
   },
   {
+    id: 'n8n',
+    topico: 'integracoes',
+    rotulo: 'Workflows do n8n',
+    descricao: 'Instalar o n8n oficial pelo Docker ou conectar ao seu, ligar, desligar e abrir o editor num bloco Página Web.',
+    palavrasDeBusca: ['n8n', 'workflow', 'automação', 'docker', 'fluxo', 'integração', 'webhook', 'agendar'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'N8nSection',
+    dono: `${TOPICOS}/N8n.tsx`,
+  },
+  {
     id: 'github',
     topico: 'github',
     rotulo: 'Contas do GitHub',

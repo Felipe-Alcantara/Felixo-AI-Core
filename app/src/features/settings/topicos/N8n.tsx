@@ -1,0 +1,232 @@
+import { useCallback, useEffect, useId, useState } from 'react'
+import { Workflow } from 'lucide-react'
+import { FelixoToggle } from '../../shared/components/FelixoToggle'
+import { closeSettings } from '../settings-events'
+import { AdvancedOptions } from './comum'
+import type { N8nActionResult, N8nStatus } from './n8n-types'
+
+const ESTADO: Record<N8nStatus['estado'], string> = {
+  'sem-docker': 'O Docker não está instalado neste computador.',
+  'docker-parado': 'O Docker está instalado, mas não está rodando.',
+  'nao-instalado': 'Não instalado.',
+  parado: 'Desligado.',
+  ligando: 'Ligando… o editor abre quando o n8n responder.',
+  rodando: 'Rodando.',
+  'com-erro': 'O contêiner está com erro.',
+  'sem-resposta': 'O endereço não respondeu agora.',
+}
+
+const BOTAO = 'felixo-btn rounded-md bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50'
+const PERIGO = 'felixo-btn rounded-md px-2 py-1 text-[11px] text-red-300 ring-1 ring-red-400/30 hover:bg-red-500/10 disabled:opacity-50'
+
+/**
+ * Workflows do n8n: a instância oficial do n8n, instalada pelo Docker ou conectada por URL, e o
+ * editor dela num bloco Página Web. O n8n tem licença própria (Sustainable Use): uso pessoal ou interno.
+ */
+export function N8nSection() {
+  const n8n = window.felixo?.n8n
+  const urlId = useId()
+  const [status, setStatus] = useState<N8nStatus | null>(null)
+  const [ocupado, setOcupado] = useState<string | null>(null)
+  const [mensagem, setMensagem] = useState<{ ok: boolean; texto: string } | null>(null)
+  const [confirmar, setConfirmar] = useState<'instalar' | 'apagar' | null>(null)
+  const [url, setUrl] = useState('')
+
+  const aplicar = useCallback((r: Awaited<ReturnType<NonNullable<typeof n8n>['status']>> | null) => {
+    if (r?.ok && r.status) setStatus(r.status)
+    else setMensagem({ ok: false, texto: r?.message ?? 'Não foi possível ler o estado do n8n.' })
+  }, [])
+
+  const recarregar = async () => aplicar((await n8n?.status().catch(() => null)) ?? null)
+
+  useEffect(() => {
+    let cancelado = false
+    n8n
+      ?.status()
+      .catch(() => null)
+      .then((r) => {
+        if (!cancelado) aplicar(r)
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [n8n, aplicar])
+
+  if (!n8n) return <p className="text-[11px] text-zinc-500">O n8n só está disponível no aplicativo.</p>
+
+  async function executar(rotulo: string, acao: () => Promise<N8nActionResult>) {
+    setOcupado(rotulo)
+    setMensagem(null)
+    setConfirmar(null)
+    try {
+      const r = await acao()
+      if (r.message || !r.ok) setMensagem({ ok: r.ok, texto: r.message ?? 'Não deu certo.' })
+    } catch {
+      setMensagem({ ok: false, texto: 'Não foi possível falar com o processo principal.' })
+    } finally {
+      setOcupado(null)
+      await recarregar()
+    }
+  }
+
+  async function abrirEditor() {
+    const r = await n8n!.openEditor().catch(() => ({ ok: false, message: 'Não foi possível abrir o editor.' }))
+    if (!r.ok) return setMensagem({ ok: false, texto: r.message ?? 'Não foi possível abrir o editor.' })
+    // A Página Web nasce no canvas, atrás deste diálogo.
+    closeSettings()
+  }
+
+  const travado = ocupado !== null
+  const local = status?.modo === 'local'
+  const remoto = status?.modo === 'remoto'
+  const ligado = status?.estado === 'rodando' || status?.estado === 'ligando'
+
+  return (
+    <section aria-label="Workflows do n8n" className="rounded-2xl border border-white/8 bg-black/10 p-3">
+      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-100">
+        <Workflow size={14} aria-hidden="true" />
+        Workflows do n8n
+      </h3>
+      <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
+        O n8n oficial roda ao lado do app, nesta máquina pelo Docker ou num n8n que você já tem, e o editor abre num
+        bloco Página Web do canvas. A licença do n8n vale para uso pessoal ou da sua equipe.
+      </p>
+
+      <p role="status" className="mt-2 text-xs text-zinc-200">
+        {status ? (remoto ? `Conectado a ${status.url}. ${ESTADO[status.estado]}` : ESTADO[status.estado]) : 'Lendo…'}
+        {ocupado && <span className="ml-1 text-zinc-400">{ocupado}</span>}
+      </p>
+      {mensagem && (
+        <p className={`mt-1 rounded-sm p-2 text-[11px] ${mensagem.ok ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
+          {mensagem.texto}
+        </p>
+      )}
+
+      {status?.estado === 'sem-docker' && (
+        <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
+          Para instalar por aqui, instale o Docker Desktop (docker.com) e ligue nele "Start Docker Desktop when you sign in",
+          para o n8n voltar sozinho depois de reiniciar o computador. Sem Docker, conecte a um n8n que você já tem.
+        </p>
+      )}
+      {status?.estado === 'docker-parado' && (
+        <button type="button" disabled={travado} onClick={() => void executar('Verificando…', async () => ({ ok: true }))} className={`${BOTAO} mt-2`}>
+          Verificar de novo
+        </button>
+      )}
+
+      {status?.estado === 'nao-instalado' && confirmar !== 'instalar' && (
+        <button type="button" disabled={travado} onClick={() => setConfirmar('instalar')} className={`${BOTAO} mt-2`}>
+          Instalar o n8n
+        </button>
+      )}
+      {confirmar === 'instalar' && status && (
+        <div className="mt-2 rounded-lg border border-white/10 bg-white/2 p-2 text-[11px] leading-relaxed text-zinc-300">
+          <p>
+            Vai baixar a imagem oficial <code>{status.imagem.nome}</code> (cerca de {status.imagem.tamanhoMb} MB) e criar o
+            contêiner felixo-n8n, que só esta máquina acessa (127.0.0.1:5678). Ele continua ligado com o app fechado,
+            enquanto o Docker estiver rodando.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={() => void executar('Baixando e instalando… pode levar alguns minutos.', () => n8n.install({ confirmed: true }))} className={BOTAO}>
+              Baixar e instalar
+            </button>
+            <button type="button" onClick={() => setConfirmar(null)} className={BOTAO}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(local || remoto) && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {(ligado || remoto) && (
+            <button type="button" disabled={travado} onClick={() => void abrirEditor()} className={BOTAO}>
+              Abrir editor do n8n
+            </button>
+          )}
+          {local && status?.estado === 'parado' && (
+            <button type="button" disabled={travado} onClick={() => void executar('Ligando…', () => n8n.start())} className={BOTAO}>
+              Ligar
+            </button>
+          )}
+          {local && ligado && (
+            <button type="button" disabled={travado} onClick={() => void executar('Desligando…', () => n8n.stop())} className={BOTAO}>
+              Desligar
+            </button>
+          )}
+          {remoto && (
+            <button type="button" disabled={travado} onClick={() => void executar('', () => n8n.disconnect())} className={BOTAO}>
+              Desconectar
+            </button>
+          )}
+        </div>
+      )}
+
+      {local && status && (
+        <>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="text-[11px] text-zinc-400">
+              Iniciar com o computador (o n8n volta sozinho quando o Docker inicia)
+            </span>
+            <FelixoToggle
+              checked={status.iniciaComComputador ?? true}
+              onChange={(ligar) => void executar('', () => n8n.setAutostart(ligar))}
+              label="Iniciar com o computador"
+              disabled={travado}
+            />
+          </div>
+          <AdvancedOptions>
+            <p className="text-[11px] text-zinc-500">
+              Versão {status.imagem.versao}. Desinstalar tira o contêiner e mantém workflows e credenciais no volume felixo-n8n-data.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={travado} onClick={() => void executar('Desinstalando…', () => n8n.uninstall())} className={BOTAO}>
+                Desinstalar (mantém os dados)
+              </button>
+              {confirmar !== 'apagar' ? (
+                <button type="button" disabled={travado} onClick={() => setConfirmar('apagar')} className={PERIGO}>
+                  Apagar os dados do n8n
+                </button>
+              ) : (
+                <>
+                  <button type="button" onClick={() => void executar('Apagando…', () => n8n.deleteData({ confirmed: true }))} className={PERIGO}>
+                    Apagar workflows e credenciais
+                  </button>
+                  <button type="button" onClick={() => setConfirmar(null)} className={BOTAO}>
+                    Cancelar
+                  </button>
+                </>
+              )}
+            </div>
+          </AdvancedOptions>
+        </>
+      )}
+
+      {status && !local && !remoto && (
+        <div className="mt-3">
+          <label htmlFor={urlId} className="felixo-field-label">
+            Endereço do seu n8n
+          </label>
+          <div className="flex gap-2">
+            <input
+              id={urlId}
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder="https://seu-n8n.exemplo.com"
+              className="felixo-control min-w-0 flex-1 text-sm"
+            />
+            <button
+              type="button"
+              disabled={travado || !url.trim()}
+              onClick={() => void executar('Conectando…', () => n8n.connectUrl(url.trim()))}
+              className={BOTAO}
+            >
+              Conectar
+            </button>
+          </div>
+          <p className="mt-1 text-[11px] text-zinc-500">n8n Cloud ou servidor próprio, em https. O app testa o endereço antes de guardar.</p>
+        </div>
+      )}
+    </section>
+  )
+}

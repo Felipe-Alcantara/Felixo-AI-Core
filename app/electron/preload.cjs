@@ -85,6 +85,19 @@ contextBridge.exposeInMainWorld('felixo', {
   hardware: {
     getProfile: () => ipcRenderer.invoke('hardware:get-profile'),
   },
+  // Adição do n8n: a tela só pede a ação; comando e argumentos do Docker ficam no main.
+  n8n: {
+    status: () => ipcRenderer.invoke('n8n:status'),
+    install: (request) => ipcRenderer.invoke('n8n:install', { confirmed: request?.confirmed === true }),
+    start: () => ipcRenderer.invoke('n8n:start'),
+    stop: () => ipcRenderer.invoke('n8n:stop'),
+    setAutostart: (ligado) => ipcRenderer.invoke('n8n:set-autostart', ligado === true),
+    uninstall: () => ipcRenderer.invoke('n8n:uninstall'),
+    deleteData: (request) => ipcRenderer.invoke('n8n:delete-data', { confirmed: request?.confirmed === true }),
+    connectUrl: (url) => ipcRenderer.invoke('n8n:connect-url', String(url ?? '')),
+    disconnect: () => ipcRenderer.invoke('n8n:disconnect'),
+    openEditor: () => ipcRenderer.invoke('n8n:open-editor'),
+  },
   // Só modo e contagem por área; nenhum segredo cruza para o renderer.
   vault: {
     status: () => ipcRenderer.invoke('vault:status'),

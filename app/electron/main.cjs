@@ -233,6 +233,7 @@ const { startGpuPreference } = require('./core/gpu-launch.cjs')
 const { createGpuInfoWatcher } = require('./core/gpu-info-watcher.cjs')
 const { createGpuPreferenceSession } = require('./services/gpu-preference-session.cjs')
 const { registerAppRelaunchIpcHandlers } = require('./services/app-relaunch-ipc-handlers.cjs')
+const { registerN8nIpcHandlers } = require('./services/n8n/n8n-ipc-handlers.cjs')
 const { describeHardwareProfile } = require('./core/hardware-profile.cjs')
 const { getAutoStartStatus, setAutoStartEnabled } = require('./core/autostart.cjs')
 const { detectAllClis, formatDetectionSummary } = require('./core/cli-detector.cjs')
@@ -1388,6 +1389,8 @@ app.whenReady().then(async () => {
     // As decisões de permissão do perfil saem junto com os logins dele.
     onProfileDeleted: (profileId) => webviewSitePermissions?.forgetProfile(profileId),
   })
+  // Adição opcional do n8n (Docker ou instância por URL); o editor abre no perfil "n8n".
+  registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles: webviewProfiles.repository, userData: appPaths.userData })
   agentBrowserWatching = registerAgentBrowserIpcHandlers(getMainWindow, appPaths, {
     // A mesma troca da janela: com FELIXO_DEVTOOLS_SHELL_OPEN=falha, o
     // "Abrir no navegador" do cartão de pedido também não abre nada.

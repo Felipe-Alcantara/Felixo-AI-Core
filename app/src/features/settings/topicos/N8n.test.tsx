@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { N8nSection } from './N8n'
+import type { N8nStatus } from './n8n-types'
+
+const IMAGEM = { nome: 'docker.io/n8nio/n8n:2.49.9', versao: '2.49.9', tamanhoMb: 374 }
+
+function ligar(status: Partial<N8nStatus>) {
+  const atual: N8nStatus = { modo: 'nenhum', estado: 'nao-instalado', url: 'http://127.0.0.1:5678', imagem: IMAGEM, ...status }
+  const n8n = {
+    status: vi.fn(async () => ({ ok: true, status: atual })),
+    install: vi.fn(async () => ({ ok: true, message: 'n8n instalado e rodando.' })),
+    start: vi.fn(async () => ({ ok: true })),
+    stop: vi.fn(async () => ({ ok: true })),
+    setAutostart: vi.fn(async () => ({ ok: true })),
+    uninstall: vi.fn(async () => ({ ok: true })),
+    deleteData: vi.fn(async () => ({ ok: true })),
+    connectUrl: vi.fn(async () => ({ ok: true })),
+    disconnect: vi.fn(async () => ({ ok: true })),
+    openEditor: vi.fn(async () => ({ ok: true })),
+  }
+  window.felixo = { n8n } as unknown as typeof window.felixo
+  return n8n
+}
+
+afterEach(() => {
+  cleanup()
+  window.felixo = undefined
+})
+
+describe('Workflows do n8n', () => {
+  it('sem Docker, diz o que falta e não oferece instalar', async () => {
+    ligar({ estado: 'sem-docker' })
+    render(<N8nSection />)
+    expect(await screen.findByText(/Docker Desktop/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Instalar o n8n' })).toBeNull()
+  })
+
+  it('instalar mostra o que vai baixar e só instala depois de confirmar', async () => {
+    const n8n = ligar({ estado: 'nao-instalado' })
+    render(<N8nSection />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Instalar o n8n' }))
+    expect(screen.getByText(/docker\.io\/n8nio\/n8n:2\.49\.9/)).toBeTruthy()
+    expect(screen.getByText(/374 MB/)).toBeTruthy()
+    expect(n8n.install).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Baixar e instalar' }))
+    await waitFor(() => expect(n8n.install).toHaveBeenCalledWith({ confirmed: true }))
+    expect(await screen.findByText('n8n instalado e rodando.')).toBeTruthy()
+  })
+
+  it('rodando: abre o editor, desliga e troca o início com o computador', async () => {
+    const n8n = ligar({ modo: 'local', estado: 'rodando', iniciaComComputador: true })
+    render(<N8nSection />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir editor do n8n' }))
+    await waitFor(() => expect(n8n.openEditor).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('switch', { name: 'Iniciar com o computador' }))
+    await waitFor(() => expect(n8n.setAutostart).toHaveBeenCalledWith(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Desligar' }))
+    await waitFor(() => expect(n8n.stop).toHaveBeenCalled())
+  })
+
+  it('apagar os dados pede uma confirmação própria', async () => {
+    const n8n = ligar({ modo: 'local', estado: 'parado', iniciaComComputador: true })
+    render(<N8nSection />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Ligar' }))
+    await waitFor(() => expect(n8n.start).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar opções avançadas' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar os dados do n8n' }))
+    expect(n8n.deleteData).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar workflows e credenciais' }))
+    await waitFor(() => expect(n8n.deleteData).toHaveBeenCalledWith({ confirmed: true }))
+  })
+
+  it('conecta a um n8n que a pessoa já tem, pela URL', async () => {
+    const n8n = ligar({ estado: 'nao-instalado' })
+    render(<N8nSection />)
+    fireEvent.change(await screen.findByLabelText('Endereço do seu n8n'), { target: { value: 'https://n8n.exemplo.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Conectar' }))
+    await waitFor(() => expect(n8n.connectUrl).toHaveBeenCalledWith('https://n8n.exemplo.com'))
+  })
+
+  it('instância por URL: mostra o endereço e permite desconectar', async () => {
+    const n8n = ligar({ modo: 'remoto', estado: 'rodando', url: 'https://n8n.exemplo.com' })
+    render(<N8nSection />)
+    expect(await screen.findByText(/https:\/\/n8n\.exemplo\.com/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Desconectar' }))
+    await waitFor(() => expect(n8n.disconnect).toHaveBeenCalled())
+  })
+})

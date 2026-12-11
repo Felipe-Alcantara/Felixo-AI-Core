@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 import type { AgentDailySummaryData } from './features/canvas/services/agent-daily-summary'
+import type { N8nActionResult, N8nStatus } from './features/settings/topicos/n8n-types'
 import type {
   AutomationDefinition,
   GitCommit,
@@ -498,6 +499,19 @@ declare global {
       hardware?: {
         /** CPUs lógicas e se a máquina está na classe em que o Modo Performance foi medido. */
         getProfile: () => Promise<HardwareProfile>
+      }
+      /** Adição do n8n (`electron/services/n8n/`): instância oficial pelo Docker ou por URL. */
+      n8n?: {
+        status: () => Promise<{ ok: boolean; status?: N8nStatus; busy?: boolean; message?: string }>
+        install: (request: { confirmed: boolean }) => Promise<N8nActionResult>
+        start: () => Promise<N8nActionResult>
+        stop: () => Promise<N8nActionResult>
+        setAutostart: (ligado: boolean) => Promise<N8nActionResult>
+        uninstall: () => Promise<N8nActionResult>
+        deleteData: (request: { confirmed: boolean }) => Promise<N8nActionResult>
+        connectUrl: (url: string) => Promise<N8nActionResult>
+        disconnect: () => Promise<N8nActionResult>
+        openEditor: () => Promise<N8nActionResult>
       }
       /** Cópia dos segredos no cofre do sistema (`electron/services/vault-mirror.cjs`): só modo e contagens. */
       vault?: {
