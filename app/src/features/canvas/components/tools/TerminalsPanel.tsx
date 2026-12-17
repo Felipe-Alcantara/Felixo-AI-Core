@@ -26,6 +26,7 @@ import {
   Send,
   StickyNote,
   Terminal as TerminalIcon,
+  Workflow,
 } from 'lucide-react'
 import {
   useSessionActivity,
@@ -104,6 +105,7 @@ const TYPE_ICON: Record<CanvasNodeType, typeof TerminalIcon> = {
   group: Group,
   webpage: Globe,
   notionTasks: ListTodo,
+  n8nExecutions: Workflow,
   'cloud-session': Cloud,
   'claude-api': KeyRound,
 }

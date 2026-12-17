@@ -791,6 +791,25 @@ tem. Fica em **Configurações → Integrações → Workflows do n8n**.
   **Endereço do seu n8n**. Precisa ser `https://` (ou `http://` só em
   `localhost`); o app testa `/healthz` antes de guardar.
 
+#### Execuções do n8n no canvas
+
+No menu do canvas, em **Ferramentas → Execuções do n8n**, abre um bloco com as 30
+execuções mais recentes: se deu certo, qual workflow, quando começou, quanto durou
+e, nas que falharam, a primeira linha do erro (sem senhas, tokens nem e-mails).
+
+1. **Crie a chave de API** no editor do n8n, em **Settings → n8n API**.
+2. **Cole a chave** em **Configurações → Integrações → Workflows do n8n** e clique
+   em **Salvar chave**. Ela fica cifrada neste computador e vale só para o endereço
+   em que foi salva.
+3. **Use o bloco:** clique numa linha para abrir a execução no editor; **Repetir**
+   e **Parar** pedem confirmação. Uma falha nova deixa o bloco com borda vermelha
+   até você clicar em **Marcar como vista**.
+
+O bloco só consulta enquanto está na tela e o app está em primeiro plano. Com o
+n8n desligado, ele diz isso e oferece **Ligar**. A chave dá acesso total à sua
+instância (o n8n só limita o alcance no plano Enterprise): o app a usa para ler,
+repetir e parar.
+
 Limites:
 
 - **Webhook de fora não chega** à instância local, porque a porta só existe

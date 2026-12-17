@@ -17,6 +17,7 @@ import {
   Terminal,
   Upload,
   UserCog,
+  Workflow,
 } from 'lucide-react'
 import { preloadCanvasTool } from '../canvas-tool-preloaders'
 
@@ -40,6 +41,7 @@ export type CanvasTool =
   | 'git'
   | 'fetchAll'
   | 'notionTasks'
+  | 'n8nExecutions'
   | 'agentUsage'
   | 'orchestrator'
   | 'qaLogger'
@@ -67,6 +69,7 @@ const TOOL_GROUPS: Array<{ label: string; tools: ToolEntry[] }> = [
     tools: [
       { tool: 'fetchAll', label: 'Fetch All', icon: RefreshCw },
       { tool: 'notionTasks', label: 'Tarefas Notion', icon: ListTodo },
+      { tool: 'n8nExecutions', label: 'Execuções do n8n', icon: Workflow },
       { tool: 'agentUsage', label: 'Limites e uso', icon: Gauge },
       { tool: 'orchestrator', label: 'Orquestrador', icon: Network },
       { tool: 'qaLogger', label: 'QA Logger', icon: Terminal },

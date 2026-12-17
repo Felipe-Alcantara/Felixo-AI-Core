@@ -992,7 +992,7 @@ export const workspaceToolSurfaces: InventoryElement[] = [
         locator: 'onClick={() => onSelect(tool)}',
         kind: 'button',
         effect:
-          'hover/foco pré-carrega o chunk daquela ferramenta (preloadCanvasTool); o clique alterna activeTool no CanvasView (a mesma ferramenta fecha); Tarefas Notion não abre painel: cria/foca o bloco NotionTasksNode',
+          'hover/foco pré-carrega o chunk daquela ferramenta (preloadCanvasTool); o clique alterna activeTool no CanvasView (a mesma ferramenta fecha); Tarefas Notion e Execuções do n8n não abrem painel: criam/focam o bloco (NotionTasksNode, N8nExecutionsNode)',
         failure: 'falha no pré-carregamento é engolida de propósito; a falha real aparece no painel de erro do hospedeiro ao abrir',
         test: { file: SMOKE_PROMPTS, check: 'abrirPainel' },
       },

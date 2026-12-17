@@ -101,6 +101,18 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
   // Tracks where the page actually is, so a remount recreates the webview on
   // the current URL instead of rewinding it to `initialUrl`.
   const currentUrlRef = useRef(initialUrl)
+  // Pedido de navegar um bloco que já existe. O valor inicial não navega: `initialUrl` já é a página.
+  const pedidoAtendidoRef = useRef(nodeData.navigateRequest)
+  useEffect(() => {
+    if (!nodeData.url || !nodeData.navigateRequest || nodeData.navigateRequest === pedidoAtendidoRef.current) return
+    pedidoAtendidoRef.current = nodeData.navigateRequest
+    currentUrlRef.current = nodeData.url
+    try {
+      webviewRef.current?.loadURL(nodeData.url).catch(() => {})
+    } catch {
+      // Guest ainda não pronto: o remount nasce em `currentUrlRef`.
+    }
+  }, [nodeData.navigateRequest, nodeData.url])
   const [canGoBack, setCanGoBack] = useState(false)
   const [canGoForward, setCanGoForward] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)

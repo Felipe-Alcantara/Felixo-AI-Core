@@ -32,6 +32,8 @@ export function N8nSection() {
   const [mensagem, setMensagem] = useState<{ ok: boolean; texto: string } | null>(null)
   const [confirmar, setConfirmar] = useState<'instalar' | 'apagar' | null>(null)
   const [url, setUrl] = useState('')
+  const [chave, setChave] = useState('')
+  const chaveId = useId()
 
   const aplicar = useCallback((r: Awaited<ReturnType<NonNullable<typeof n8n>['status']>> | null) => {
     if (r?.ok && r.status) setStatus(r.status)
@@ -76,6 +78,8 @@ export function N8nSection() {
       setMensagem({ ok: false, texto: 'Não foi possível falar com o processo principal.' })
     } finally {
       setOcupado(null)
+      // O bloco de execuções relê na hora (ligou, desligou ou salvou a chave).
+      window.dispatchEvent(new Event('felixo:n8n-mudou'))
       await recarregar()
     }
   }
@@ -213,6 +217,46 @@ export function N8nSection() {
             </div>
           </AdvancedOptions>
         </>
+      )}
+
+      {status && (local || remoto) && status.estado !== 'nao-instalado' && (
+        <div className="mt-3">
+          <label htmlFor={chaveId} className="felixo-field-label">
+            Chave de API (para o bloco "Execuções do n8n")
+          </label>
+          {status.temChave ? (
+            <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+              <span>Chave salva neste computador.</span>
+              <button type="button" disabled={travado} onClick={() => void executar('', () => n8n.clearApiKey())} className={BOTAO}>
+                Remover chave
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="flex gap-2">
+                <input
+                  id={chaveId}
+                  type="password"
+                  autoComplete="off"
+                  value={chave}
+                  onChange={(event) => setChave(event.target.value)}
+                  className="felixo-control min-w-0 flex-1 text-sm"
+                />
+                <button
+                  type="button"
+                  disabled={travado || !chave.trim()}
+                  onClick={() => void executar('Testando a chave…', () => n8n.setApiKey(chave.trim())).then(() => setChave(''))}
+                  className={BOTAO}
+                >
+                  Salvar chave
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] text-zinc-500">
+                No editor do n8n: Settings → n8n API → Create an API key. Fica cifrada neste computador.
+              </p>
+            </>
+          )}
+        </div>
       )}
 
       {status && !local && !remoto && (

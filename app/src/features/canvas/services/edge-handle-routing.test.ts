@@ -50,6 +50,7 @@ describe('SIDE_HANDLE_NODE_TYPES', () => {
     file: 'FileNode.tsx',
     webpage: 'WebpageNode.tsx',
     notionTasks: 'NotionTasksNode.tsx',
+    n8nExecutions: 'N8nExecutionsNode.tsx',
     drawing: 'DrawingNode.tsx',
     excalidrawDrawing: 'ExcalidrawDrawingNode.tsx',
     'cloud-session': 'CloudSessionNode.tsx',

@@ -7,6 +7,32 @@ export type N8nStatus = {
   iniciaComComputador?: boolean
   imagemInstalada?: string
   detalhe?: string
+  /** Há chave de API salva para esta URL (a chave em si nunca vem para a tela). */
+  temChave?: boolean
 }
 
 export type N8nActionResult = { ok: boolean; message?: string; needsConfirmation?: boolean }
+
+/** Uma execução como o main devolve: só metadados e o erro já censurado. */
+export type N8nExecution = {
+  id: string
+  workflowId: string
+  workflowName: string
+  status: string
+  mode: string
+  startedAt: string | null
+  durationMs: number | null
+  erro: string | null
+}
+
+export type N8nExecutionsResult = {
+  ok: boolean
+  message?: string
+  /** Ausente só quando o pedido falhou antes de ler o estado. */
+  estado?: N8nStatus['estado']
+  modo?: N8nStatus['modo']
+  semChave?: boolean
+  chaveRecusada?: boolean
+  execucoes?: N8nExecution[]
+  workflows?: { id: string; name: string }[]
+}

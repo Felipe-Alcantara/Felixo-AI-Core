@@ -305,6 +305,24 @@ test('bloco de conversa do Claude por chave viaja sem conta, pasta, contexto nem
   })
 })
 
+test('bloco de execuções do n8n viaja sem o filtro nem a marca de falhas desta máquina', () => {
+  const bundle = createCanvasBundle(
+    validSource({
+      nodes: [
+        {
+          id: 'n8nExecutions-1',
+          type: 'n8nExecutions',
+          position: { x: 0, y: 0 },
+          data: { label: 'Execuções do n8n', workflowId: 'abc', falhasVistasAte: '2026-12-12T10:00:00.000Z' },
+        },
+      ],
+      edges: [],
+      files: [],
+    }),
+  )
+  assert.deepEqual(bundle.nodes[0].data, { label: 'Execuções do n8n' })
+})
+
 test('a saída dos terminais só entra no pacote quando vem e volta igual na importação', () => {
   const without = createCanvasBundle(validSource())
   assert.equal('terminalOutputs' in without, false, 'pacote sem a opção fica igual ao de antes')

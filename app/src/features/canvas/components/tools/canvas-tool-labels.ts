@@ -16,6 +16,7 @@ export const TOOL_LABELS: Record<CanvasTool, string> = {
   git: 'Source Control',
   fetchAll: 'Fetch All',
   notionTasks: 'Tarefas Notion',
+  n8nExecutions: 'Execuções do n8n',
   agentUsage: 'Limites e uso',
   orchestrator: 'Orquestrador',
   qaLogger: 'QA Logger',

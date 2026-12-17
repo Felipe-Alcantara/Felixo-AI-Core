@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 import type { AgentDailySummaryData } from './features/canvas/services/agent-daily-summary'
-import type { N8nActionResult, N8nStatus } from './features/settings/topicos/n8n-types'
+import type { N8nActionResult, N8nExecutionsResult, N8nStatus } from './features/settings/topicos/n8n-types'
 import type {
   AutomationDefinition,
   GitCommit,
@@ -110,6 +110,7 @@ type PersistedCanvasNode = {
     | 'file'
     | 'webpage'
     | 'notionTasks'
+    | 'n8nExecutions'
     | 'drawing'
     | 'excalidrawDrawing'
     | 'cloud-session'
@@ -511,7 +512,12 @@ declare global {
         deleteData: (request: { confirmed: boolean }) => Promise<N8nActionResult>
         connectUrl: (url: string) => Promise<N8nActionResult>
         disconnect: () => Promise<N8nActionResult>
-        openEditor: () => Promise<N8nActionResult>
+        openEditor: (request?: { workflowId?: string; executionId?: string }) => Promise<N8nActionResult>
+        executions: (request?: { workflowId?: string }) => Promise<N8nExecutionsResult>
+        retryExecution: (request: { id: string; confirmed: boolean }) => Promise<N8nActionResult>
+        stopExecution: (request: { id: string; confirmed: boolean }) => Promise<N8nActionResult>
+        setApiKey: (key: string) => Promise<N8nActionResult>
+        clearApiKey: () => Promise<N8nActionResult>
       }
       /** Cópia dos segredos no cofre do sistema (`electron/services/vault-mirror.cjs`): só modo e contagens. */
       vault?: {
@@ -936,7 +942,7 @@ declare global {
           hiddenBuiltinIds?: string[]
         }) => Promise<CliInvokeResult>
         onAgentBrowserOpen: (
-          callback: (data: { requestId: string; url: string; profileId?: string }) => void,
+          callback: (data: { requestId?: string; url: string; profileId?: string; reuse?: boolean }) => void,
         ) => () => void
         listBrowserRequests: () => Promise<
           CliInvokeResult & { requests?: CanvasAgentBrowserRequest[] }

@@ -26,6 +26,11 @@ function janelaFalsa() {
   return { enviados, janela: { isDestroyed: () => false, webContents: { send: (canal, dados) => enviados.push([canal, dados]) } } }
 }
 
+const chaveFalsa = (chave = null) => {
+  const estado = { chave, apagadas: 0 }
+  return { estado, ler: () => estado.chave, apagar: () => (estado.apagadas += 1, (estado.chave = null)) }
+}
+
 test('a configuração fica em <userData>/addons/n8n e começa sem instância', () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'n8n-store-'))
   const store = createN8nConfigStore({ userData })
@@ -46,19 +51,19 @@ test('abrir o editor cria o perfil "n8n" uma vez e pede a Página Web nele, na U
   const ipcMain = ipcFalso()
   const perfis = perfisFalsos()
   const { janela, enviados } = janelaFalsa()
-  registerN8nIpcHandlers({ ipcMain, getMainWindow: () => janela, profiles: perfis, service: { editorUrl: () => 'http://127.0.0.1:5678' } })
+  registerN8nIpcHandlers({ keys: chaveFalsa(), ipcMain, getMainWindow: () => janela, profiles: perfis, service: { editorUrl: () => 'http://127.0.0.1:5678' } })
 
   assert.deepEqual(await ipcMain.chamar('n8n:open-editor'), { ok: true })
   await ipcMain.chamar('n8n:open-editor')
   assert.deepEqual(perfis.perfis.map((p) => p.id), [N8N_PROFILE_ID])
-  assert.deepEqual(enviados[0], ['agent-browser:open-webpage', { url: 'http://127.0.0.1:5678', profileId: N8N_PROFILE_ID }])
+  assert.deepEqual(enviados[0], ['agent-browser:open-webpage', { url: 'http://127.0.0.1:5678', profileId: N8N_PROFILE_ID, reuse: true }])
 })
 
 test('um perfil que a pessoa já chamou de "n8n" é reaproveitado', async () => {
   const ipcMain = ipcFalso()
   const perfis = perfisFalsos([{ id: 'meu-n8n-1234', name: 'N8N' }])
   const { janela, enviados } = janelaFalsa()
-  registerN8nIpcHandlers({ ipcMain, getMainWindow: () => janela, profiles: perfis, service: { editorUrl: () => 'https://n8n.exemplo.com' } })
+  registerN8nIpcHandlers({ keys: chaveFalsa(), ipcMain, getMainWindow: () => janela, profiles: perfis, service: { editorUrl: () => 'https://n8n.exemplo.com' } })
   await ipcMain.chamar('n8n:open-editor')
   assert.equal(perfis.perfis.length, 1)
   assert.equal(enviados[0][1].profileId, 'meu-n8n-1234')
@@ -68,7 +73,7 @@ test('uma ação de cada vez: um segundo clique durante a instalação é recusa
   const ipcMain = ipcFalso()
   let liberar
   const service = { install: () => new Promise((resolve) => (liberar = resolve)), start: async () => ({ ok: true }) }
-  registerN8nIpcHandlers({ ipcMain, getMainWindow: () => null, profiles: perfisFalsos(), service })
+  registerN8nIpcHandlers({ keys: chaveFalsa(), ipcMain, getMainWindow: () => null, profiles: perfisFalsos(), service })
   const primeira = ipcMain.chamar('n8n:install', { confirmed: true })
   const segunda = await ipcMain.chamar('n8n:start')
   assert.equal(segunda.ok, false)
@@ -76,4 +81,36 @@ test('uma ação de cada vez: um segundo clique durante a instalação é recusa
   liberar({ ok: true })
   assert.deepEqual(await primeira, { ok: true })
   assert.deepEqual(await ipcMain.chamar('n8n:start'), { ok: true })
+})
+
+test('abrir uma execução monta o endereço dela; id estranho cai na raiz', async () => {
+  const ipcMain = ipcFalso()
+  const { janela, enviados } = janelaFalsa()
+  registerN8nIpcHandlers({ keys: chaveFalsa(), ipcMain, getMainWindow: () => janela, profiles: perfisFalsos(), service: { editorUrl: () => 'http://127.0.0.1:5678' } })
+  await ipcMain.chamar('n8n:open-editor', { workflowId: 'abc123', executionId: '42' })
+  await ipcMain.chamar('n8n:open-editor', { workflowId: '../x', executionId: '42' })
+  assert.equal(enviados[0][1].url, 'http://127.0.0.1:5678/workflow/abc123/executions/42')
+  assert.equal(enviados[1][1].url, 'http://127.0.0.1:5678')
+})
+
+test('o estado diz só se há chave; desconectar e apagar os dados a esquecem', async () => {
+  const ipcMain = ipcFalso()
+  const keys = chaveFalsa('segredo')
+  const service = {
+    status: async () => ({ url: 'http://127.0.0.1:5678', estado: 'rodando' }),
+    disconnect: () => ({ ok: true }),
+    deleteData: async (r) => ({ ok: r.confirmed === true }),
+  }
+  registerN8nIpcHandlers({ keys, ipcMain, getMainWindow: () => null, profiles: perfisFalsos(), service })
+
+  const lido = await ipcMain.chamar('n8n:status')
+  assert.equal(lido.status.temChave, true)
+  assert.doesNotMatch(JSON.stringify(lido), /segredo/)
+
+  await ipcMain.chamar('n8n:delete-data', {})
+  assert.equal(keys.estado.apagadas, 0)
+  await ipcMain.chamar('n8n:disconnect')
+  assert.equal(keys.estado.apagadas, 1)
+  await ipcMain.chamar('n8n:delete-data', { confirmed: true })
+  assert.equal(keys.estado.apagadas, 2)
 })

@@ -414,3 +414,27 @@ test('canvas repository persists claude-api nodes across a restart', () => {
     removeTempDir(databaseDir)
   }
 })
+
+test('canvas repository persists n8nExecutions nodes across a restart', () => {
+  // Migração 028: sem ela o CHECK recusa o bloco e ele some ao reabrir o app.
+  const databaseDir = createTempDir('felixo-canvas-n8n-')
+
+  try {
+    const database = createStorageDatabase({ databaseDir })
+    createCanvasRepository(database).save({
+      id: 'n8nExecutions-1',
+      type: 'n8nExecutions',
+      position: { x: 1, y: 2 },
+      data: { label: 'Execuções do n8n', workflowId: 'abc', falhasVistasAte: '2026-12-12T10:00:00.000Z' },
+    })
+    database.close()
+
+    const reopened = createStorageDatabase({ databaseDir })
+    const [node] = createCanvasRepository(reopened).list()
+    assert.equal(node.type, 'n8nExecutions')
+    assert.equal(node.data.workflowId, 'abc')
+    reopened.close()
+  } finally {
+    removeTempDir(databaseDir)
+  }
+})

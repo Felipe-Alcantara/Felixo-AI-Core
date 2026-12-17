@@ -554,6 +554,24 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     overlap: `${NODE_OVERLAP_BASE} O <webview> composita por cima do DOM do cartão e engole o mousedown nas bordas: um véu (pointer-events-auto) só liga durante o resize. Cliques dentro do guest não chegam ao document, então menus que fecham por mousedown fora (perfil) ficam abertos.`,
   },
 
+  n8nExecutions: {
+    id: 'bloco-execucoes-n8n',
+    name: 'Bloco Execuções do n8n (contêiner)',
+    layer: 'node',
+    owner: `${COMPONENTS}/N8nExecutionsNode.tsx`,
+    states: {
+      normal: 'Cabeçalho "Execuções do n8n" e o N8nExecutionsPanel rolando por dentro (nodrag nowheel nopan). Com falha nova, borda vermelha e a contagem no título.',
+      loading: 'Suspense do painel lazy: "Carregando…".',
+    },
+    controls: [],
+    persistence: ['canvas salvo (canvas_nodes: posição, tamanho, label, workflowId e falhasVistasAte); um por canvas: a ferramenta foca o existente'],
+    ipc: ['canvas:save', 'canvas:delete'],
+    dependsOn: ['useReactFlow', 'React.lazy(N8nExecutionsPanel)', 'openSingletonNode (CanvasView)'],
+    tests: [{ file: 'src/features/canvas/components/tools/N8nExecutionsPanel.test.tsx' }, ...FIXTURE_TESTS, smoke('checarAuditoriaDeAcessibilidade')],
+    gaps: [],
+    overlap: `${NODE_OVERLAP_BASE} Padrão 720×480, mínimo 460×300. O FelixoSelect abre em portal, acima de tudo.`,
+  },
+
   notionTasks: {
     id: 'bloco-tarefas-notion',
     name: 'Bloco Tarefas Notion (contêiner)',
@@ -566,7 +584,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     controls: [],
     persistence: ['canvas salvo (canvas_nodes: posição, tamanho, label "Tarefas Notion"); um por canvas: a ferramenta foca o existente'],
     ipc: ['canvas:save', 'canvas:delete'],
-    dependsOn: ['useReactFlow', 'React.lazy(NotionTasksPanel)', 'openNotionTasksNode (CanvasView)'],
+    dependsOn: ['useReactFlow', 'React.lazy(NotionTasksPanel)', 'openSingletonNode (CanvasView)'],
     tests: [{ file: 'src/features/canvas/components/block-load-failures.test.ts' }, ...FIXTURE_TESTS, smoke('checarAuditoriaDeAcessibilidade')],
     gaps: [
     ],
@@ -827,6 +845,96 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     ],
     overlap: `${NODE_OVERLAP_BASE} Os menus e diálogos internos do Excalidraw ficam presos ao cartão: num bloco de mínimo 360×280 a barra de ferramentas e os popovers podem ser cortados.`,
   },
+}
+
+export const n8nExecutionsTool: InventoryElement = {
+  id: 'ferramenta-execucoes-n8n',
+  name: 'Execuções do n8n (ferramenta e conteúdo do bloco)',
+  layer: 'panel',
+  owner: `${COMPONENTS}/tools/N8nExecutionsPanel.tsx`,
+  states: {
+    normal: 'Até 30 execuções, da mais recente para a mais antiga: estado, workflow, início, duração e erro resumido; atualiza a cada 15 s com o bloco na tela e o app visível.',
+    loading: '"Lendo as execuções…".',
+    empty: '"Nenhuma execução ainda."',
+    error: 'Aviso com a mensagem do main, mantendo a última lista.',
+    pending: 'ocupado desabilita Ligar, Verificar de novo e Confirmar.',
+    success: 'Aviso "Execução repetida." ou "Pedido de parada enviado.".',
+    denied: 'Sem chave ou chave recusada: explica onde criar a chave. n8n fora do ar: diz o estado e para de consultar as execuções.',
+  },
+  controls: [
+    {
+      locator: "openSettings('integracoes', 'n8n')",
+      kind: 'button',
+      effect: "\"Abrir Configurações\": abre Integrações → Workflows do n8n.",
+      failure: "Sem falha própria.",
+    },
+    {
+      locator: "n8n.start()",
+      kind: 'button',
+      effect: "\"Ligar\": liga o contêiner do n8n e relê o bloco.",
+      failure: "Docker fora do ar ou porta ocupada: a mensagem do main aparece no bloco.",
+    },
+    {
+      locator: "Verificar de novo",
+      kind: 'button',
+      effect: "Relê o estado sem esperar o recuo.",
+      failure: "Sem falha própria.",
+    },
+    {
+      locator: "Abrir editor do n8n",
+      kind: 'button',
+      effect: "Abre o editor no bloco Página Web do perfil n8n, para criar a chave.",
+      failure: "Mensagem do main no bloco.",
+    },
+    {
+      locator: "aria-label=\"Filtrar por workflow\"",
+      kind: 'select',
+      effect: "Filtra a lista por workflow; a escolha fica no data do bloco (workflowId).",
+      failure: "Workflow apagado: a lista vem vazia.",
+    },
+    {
+      locator: "Atualizar",
+      kind: 'button',
+      effect: "Consulta as execuções na hora.",
+      failure: "Aviso com a mensagem do main; a última lista continua na tela.",
+    },
+    {
+      locator: "dataDaFalha(novas)",
+      kind: 'button',
+      effect: "\"Marcar como vistas\": grava o início da falha mais recente e tira o destaque.",
+      failure: "Sem falha própria.",
+    },
+    {
+      locator: "title=\"Abrir no editor do n8n\"",
+      kind: 'button',
+      effect: "A linha abre a execução no editor, no bloco Página Web do n8n (reaproveitado).",
+      failure: "Mensagem do main no bloco.",
+    },
+    {
+      locator: "n8n.stopExecution : n8n.retryExecution",
+      kind: 'button',
+      effect: "\"Confirmar\": repete a execução que falhou ou para a que está em curso, pela API.",
+      failure: "Erro fixo do cliente (chave recusada, não encontrada, sem resposta).",
+    },
+    {
+      locator: "onClick={() => setConfirmar(null)}",
+      kind: 'button',
+      effect: "\"Cancelar\": desiste de repetir ou parar.",
+      failure: "Sem falha própria.",
+    },
+    {
+      locator: "onClick={() => setConfirmar(execucao.id)}",
+      kind: 'button',
+      effect: "\"Repetir\"/\"Parar\": pede a confirmação na própria linha.",
+      failure: "Sem falha própria.",
+    },
+  ],
+  persistence: ['data do bloco: workflowId e falhasVistasAte; a chave fica cifrada no main'],
+  ipc: ['n8n:executions', 'n8n:execution-retry', 'n8n:execution-stop', 'n8n:open-editor', 'n8n:start'],
+  dependsOn: ['window.felixo.n8n', 'FelixoSelect', 'openSettings', 'webviewProfilesStore'],
+  tests: [{ file: 'src/features/canvas/components/tools/N8nExecutionsPanel.test.tsx' }],
+  gaps: [],
+  overlap: 'Vive dentro do bloco, rolando com o conteúdo.',
 }
 
 export const notionTasksTool: InventoryElement = {

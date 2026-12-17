@@ -4,7 +4,7 @@ import type { InventoryElement, InventoryLayer, InventoryTestRef } from './canva
 import { INVENTORY_STATES } from './canvas-inventory-types'
 import { chromeSurfaces, notificationsTool } from './data/chrome'
 import { overlaySurfaces } from './data/overlays'
-import { nodeInventory, nodeSurfaces, notionTasksTool } from './data/nodes'
+import { n8nExecutionsTool, nodeInventory, nodeSurfaces, notionTasksTool } from './data/nodes'
 import { terminalSurfaces } from './data/terminal'
 import { agentTools, agentToolSurfaces } from './data/tools-agents'
 import { workspaceTools, workspaceToolSurfaces } from './data/tools-workspace'
@@ -24,6 +24,7 @@ export const TOOL_INVENTORY: Record<CanvasTool, InventoryElement> = {
   ...agentTools,
   notifications: notificationsTool,
   notionTasks: notionTasksTool,
+  n8nExecutions: n8nExecutionsTool,
 }
 
 /** O resto da superfície: moldura, arestas, gaveta, menus, modais e overlays. */

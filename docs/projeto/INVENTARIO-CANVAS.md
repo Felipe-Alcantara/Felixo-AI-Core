@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 146 (10 blocos, 17 ferramentas, 119 outras superfícies)
-- **Controles:** 576, dos quais 100 com teste específico
+- **Elementos:** 148 (11 blocos, 18 ferramentas, 119 outras superfícies)
+- **Controles:** 587, dos quais 100 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -749,12 +749,28 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Recarregar"` (button) | clique | webview.reload(); a navegação troca o texto da barra pela URL real e apaga o aviso de endereço recusado. | Sem try e sempre habilitado: clicado antes do dom-ready (página inicial carregando, guest recriado pela troca de perfil) lança síncrono. | `scripts/canvas-smoke-links.cjs` → `paginaWebBarraEBotao` |
 | `aria-label="Abrir esta página no navegador"` (button) | clique | runLinkChoice("abrir-no-navegador") com a URL atual do guest (ou a última boa): window.open → o processo principal entrega ao navegador do sistema sob a política única de URL. | Recusa ou falha do sistema volta por external-links:open-failed e o LinkChooserHost avisa; URL fora da política não faz nada. | `scripts/canvas-smoke-links.cjs` → `paginaWebBarraEBotao` |
 
+### Bloco Execuções do n8n (contêiner)
+
+- **ID:** `bloco-execucoes-n8n` · **Dono:** `src/features/canvas/components/N8nExecutionsNode.tsx`
+- **Persistência:** canvas salvo (canvas_nodes: posição, tamanho, label, workflowId e falhasVistasAte); um por canvas: a ferramenta foca o existente
+- **IPC:** `canvas:save`, `canvas:delete`
+- **Depende de:** `useReactFlow`, `React.lazy(N8nExecutionsPanel)`, `openSingletonNode (CanvasView)`
+- **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Padrão 720×480, mínimo 460×300. O FelixoSelect abre em portal, acima de tudo.
+- **Testes:** `src/features/canvas/components/tools/N8nExecutionsPanel.test.tsx`, `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarAuditoriaDeAcessibilidade`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Cabeçalho "Execuções do n8n" e o N8nExecutionsPanel rolando por dentro (nodrag nowheel nopan). Com falha nova, borda vermelha e a contagem no título. |
+| loading | Suspense do painel lazy: "Carregando…". |
+
+Sem controle próprio: as ações vêm de outros elementos.
+
 ### Bloco Tarefas Notion (contêiner)
 
 - **ID:** `bloco-tarefas-notion` · **Dono:** `src/features/canvas/components/NotionTasksNode.tsx`
 - **Persistência:** canvas salvo (canvas_nodes: posição, tamanho, label "Tarefas Notion"); um por canvas: a ferramenta foca o existente
 - **IPC:** `canvas:save`, `canvas:delete`
-- **Depende de:** `useReactFlow`, `React.lazy(NotionTasksPanel)`, `openNotionTasksNode (CanvasView)`
+- **Depende de:** `useReactFlow`, `React.lazy(NotionTasksPanel)`, `openSingletonNode (CanvasView)`
 - **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Bloco grande (padrão 1040×680, mínimo 480×320). Os FelixoSelect do painel abrem em portal z 1000, acima de tudo; o seletor de colunas é absolute z-10 dentro do overflow-auto do bloco.
 - **Testes:** `src/features/canvas/components/block-load-failures.test.ts`, `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarAuditoriaDeAcessibilidade`
 
@@ -2114,6 +2130,39 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Isolamento entre conexões e DevTools do app empacotado só por checklist manual. | baixo | `3d791f95-497e-8139-8417-f90dd73f2777` |
 | Seleção que ainda não persiste: conexão, database e visualização do Painel já voltam do data do bloco (notion-tasks-selection), mas a sincronização automática (NotionTasksPanel.tsx:221) vive só em useState e volta a "ligada" ao reabrir o app ou remontar o bloco. | médio | `41b91f95-497e-81c7-88e6-c0660189bb80` |
 
+### Execuções do n8n (ferramenta e conteúdo do bloco)
+
+- **ID:** `ferramenta-execucoes-n8n` · **Dono:** `src/features/canvas/components/tools/N8nExecutionsPanel.tsx`
+- **Persistência:** data do bloco: workflowId e falhasVistasAte; a chave fica cifrada no main
+- **IPC:** `n8n:executions`, `n8n:execution-retry`, `n8n:execution-stop`, `n8n:open-editor`, `n8n:start`
+- **Depende de:** `window.felixo.n8n`, `FelixoSelect`, `openSettings`, `webviewProfilesStore`
+- **Sobreposição:** Vive dentro do bloco, rolando com o conteúdo.
+- **Testes:** `src/features/canvas/components/tools/N8nExecutionsPanel.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Até 30 execuções, da mais recente para a mais antiga: estado, workflow, início, duração e erro resumido; atualiza a cada 15 s com o bloco na tela e o app visível. |
+| loading | "Lendo as execuções…". |
+| empty | "Nenhuma execução ainda." |
+| error | Aviso com a mensagem do main, mantendo a última lista. |
+| pending | ocupado desabilita Ligar, Verificar de novo e Confirmar. |
+| success | Aviso "Execução repetida." ou "Pedido de parada enviado.". |
+| denied | Sem chave ou chave recusada: explica onde criar a chave. n8n fora do ar: diz o estado e para de consultar as execuções. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `openSettings('integracoes', 'n8n')` (button) | clique | "Abrir Configurações": abre Integrações → Workflows do n8n. | Sem falha própria. | — |
+| `n8n.start()` (button) | clique | "Ligar": liga o contêiner do n8n e relê o bloco. | Docker fora do ar ou porta ocupada: a mensagem do main aparece no bloco. | — |
+| `Verificar de novo` (button) | clique | Relê o estado sem esperar o recuo. | Sem falha própria. | — |
+| `Abrir editor do n8n` (button) | clique | Abre o editor no bloco Página Web do perfil n8n, para criar a chave. | Mensagem do main no bloco. | — |
+| `aria-label="Filtrar por workflow"` (select) | clique | Filtra a lista por workflow; a escolha fica no data do bloco (workflowId). | Workflow apagado: a lista vem vazia. | — |
+| `Atualizar` (button) | clique | Consulta as execuções na hora. | Aviso com a mensagem do main; a última lista continua na tela. | — |
+| `dataDaFalha(novas)` (button) | clique | "Marcar como vistas": grava o início da falha mais recente e tira o destaque. | Sem falha própria. | — |
+| `title="Abrir no editor do n8n"` (button) | clique | A linha abre a execução no editor, no bloco Página Web do n8n (reaproveitado). | Mensagem do main no bloco. | — |
+| `n8n.stopExecution : n8n.retryExecution` (button) | clique | "Confirmar": repete a execução que falhou ou para a que está em curso, pela API. | Erro fixo do cliente (chave recusada, não encontrada, sem resposta). | — |
+| `onClick={() => setConfirmar(null)}` (button) | clique | "Cancelar": desiste de repetir ou parar. | Sem falha própria. | — |
+| `onClick={() => setConfirmar(execucao.id)}` (button) | clique | "Repetir"/"Parar": pede a confirmação na própria linha. | Sem falha própria. | — |
+
 ### Painel de repositórios (aba Painel do bloco Tarefas Notion)
 
 - **ID:** `painel-repositorios-notion` · **Dono:** `src/features/canvas/components/tools/NotionRepoBoard.tsx`
@@ -2253,7 +2302,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `onClick={() => onSelect(tool)}` (button) | clique | hover/foco pré-carrega o chunk daquela ferramenta (preloadCanvasTool); o clique alterna activeTool no CanvasView (a mesma ferramenta fecha); Tarefas Notion não abre painel: cria/foca o bloco NotionTasksNode | falha no pré-carregamento é engolida de propósito; a falha real aparece no painel de erro do hospedeiro ao abrir | `scripts/canvas-smoke-prompts.cjs` → `abrirPainel` |
+| `onClick={() => onSelect(tool)}` (button) | clique | hover/foco pré-carrega o chunk daquela ferramenta (preloadCanvasTool); o clique alterna activeTool no CanvasView (a mesma ferramenta fecha); Tarefas Notion e Execuções do n8n não abrem painel: criam/focam o bloco (NotionTasksNode, N8nExecutionsNode) | falha no pré-carregamento é engolida de propósito; a falha real aparece no painel de erro do hospedeiro ao abrir | `scripts/canvas-smoke-prompts.cjs` → `abrirPainel` |
 | `onClick={run}` (button) | clique | Exportar: canvas:export monta o pacote e files:save-text abre o "Salvar como" de um .fxcanvas; Exportar com a saída dos terminais: o mesmo, levando a cauda (até 1 MB por terminal, 8 MB no total) do arquivo em disco de cada bloco, crua, que a importação devolve ao arquivo do bloco; Importar: abre o seletor (input escondido na barra), valida tamanho (60 MB) e conteúdo (canvas:validate-import), pede confirmação e substitui o canvas (canvas:import), fechando qualquer ferramenta (desabilitado: isBusy) | erros viram window.alert com a mensagem ("Não foi possível exportar o canvas.", "Arquivo .fxcanvas inválido." …); cancelar o salvar ou o confirm não faz nada; importação falha regrava os blocos atuais | — |
 
 | Lacuna | Risco | Task |

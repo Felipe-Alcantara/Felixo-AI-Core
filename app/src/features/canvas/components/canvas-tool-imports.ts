@@ -70,6 +70,11 @@ export const loadNotionTasksPanel = () =>
     markToolLoaded('notionTasks')
     return { default: NotionTasksPanel }
   })
+export const loadN8nExecutionsPanel = () =>
+  import('./tools/N8nExecutionsPanel').then(({ N8nExecutionsPanel }) => {
+    markToolLoaded('n8nExecutions')
+    return { default: N8nExecutionsPanel }
+  })
 export const loadAgentUsagePanel = () =>
   import('./tools/AgentUsagePanel').then(({ AgentUsagePanel }) => {
     markToolLoaded('agentUsage')

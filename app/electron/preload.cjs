@@ -96,7 +96,15 @@ contextBridge.exposeInMainWorld('felixo', {
     deleteData: (request) => ipcRenderer.invoke('n8n:delete-data', { confirmed: request?.confirmed === true }),
     connectUrl: (url) => ipcRenderer.invoke('n8n:connect-url', String(url ?? '')),
     disconnect: () => ipcRenderer.invoke('n8n:disconnect'),
-    openEditor: () => ipcRenderer.invoke('n8n:open-editor'),
+    openEditor: (request) => ipcRenderer.invoke('n8n:open-editor', {
+      workflowId: request?.workflowId,
+      executionId: request?.executionId,
+    }),
+    executions: (request) => ipcRenderer.invoke('n8n:executions', { workflowId: request?.workflowId }),
+    retryExecution: (request) => ipcRenderer.invoke('n8n:execution-retry', { id: request?.id, confirmed: request?.confirmed === true }),
+    stopExecution: (request) => ipcRenderer.invoke('n8n:execution-stop', { id: request?.id, confirmed: request?.confirmed === true }),
+    setApiKey: (key) => ipcRenderer.invoke('n8n:set-api-key', String(key ?? '')),
+    clearApiKey: () => ipcRenderer.invoke('n8n:clear-api-key'),
   },
   // Só modo e contagem por área; nenhum segredo cruza para o renderer.
   vault: {

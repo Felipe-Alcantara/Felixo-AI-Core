@@ -426,6 +426,10 @@ só depois da confirmação, em **Configurações → Integrações → Workflow
   `docker update --restart no felixo-n8n`. Desinstalar mantém o volume; apagar os
   dados pede confirmação.
 - **Editor:** abre num bloco Página Web, no perfil `n8n`.
+- **Execuções no canvas:** o bloco **Execuções do n8n** lista as 30 mais recentes
+  (workflow, estado, início, duração e erro censurado), abre cada uma no editor e
+  repete ou para com confirmação. Precisa de uma chave de API do n8n, colada nas
+  Configurações e guardada cifrada no processo principal.
 - **Licença:** o n8n usa a Sustainable Use License (uso pessoal ou interno).
 
 Código em [`app/electron/services/n8n/`](app/electron/services/n8n/); uso no

@@ -51,6 +51,7 @@ import { GroupNode } from './GroupNode'
 import { FileNode } from './FileNode'
 import { WebpageNode } from './WebpageNode'
 import { NotionTasksNode } from './NotionTasksNode'
+import { N8nExecutionsNode } from './N8nExecutionsNode'
 import { CloudSessionNode } from './CloudSessionNode'
 import { ClaudeApiNode } from './ClaudeApiNode'
 import { claudeApiConversations } from '../services/claude-api-conversation-store'
@@ -1676,6 +1677,7 @@ function CanvasInner({
         node.type === 'note' ||
         node.type === 'group' ||
         node.type === 'webpage' ||
+        node.type === 'n8nExecutions' ||
         node.type === 'drawing' ||
         node.type === 'excalidrawDrawing' ||
         node.type === 'claude-api'
@@ -2101,16 +2103,16 @@ function CanvasInner({
   )
 
   /** Abre as tarefas como um bloco real do grafo, não como painel flutuante. */
-  const openNotionTasksNode = useCallback(() => {
-    const existing = nodes.find((node) => node.type === 'notionTasks')
+  const openSingletonNode = useCallback((type: 'notionTasks' | 'n8nExecutions', label: string) => {
+    const existing = nodes.find((node) => node.type === type)
     if (existing) {
       focusNode(existing.id)
       return
     }
 
-    const size = getDefaultNodeSize('notionTasks', window.innerWidth)
+    const size = getDefaultNodeSize(type, window.innerWidth)
     const position = findFreeNodePosition(nodes, size, visibleCanvasBounds())
-    const id = addNode('notionTasks', { label: 'Tarefas Notion' }, position)
+    const id = addNode(type, { label }, position)
     setNodes((current) =>
       current.map((node) => ({ ...node, selected: node.id === id })),
     )
@@ -2146,7 +2148,7 @@ function CanvasInner({
     [addNode, centerNodeInSafeArea, nodes, setNodes, visibleCanvasBounds],
   )
 
-  useWebpageOpeners({ addNode, centerNodeInSafeArea, nodes, setNodes, visibleCanvasBounds })
+  useWebpageOpeners({ addNode, centerNodeInSafeArea, nodes, setNodes, updateNodeData, visibleCanvasBounds })
 
   const addFileNode = useCallback(
     async (name?: string) => {
@@ -2748,6 +2750,7 @@ function CanvasInner({
       file: FileNode,
       webpage: WebpageNode,
       notionTasks: NotionTasksNode,
+      n8nExecutions: N8nExecutionsNode,
       'cloud-session': CloudSessionNode,
       'claude-api': ClaudeApiNode,
     }),
@@ -2859,9 +2862,9 @@ function CanvasInner({
       <CanvasToolbar
         activeTool={activeTool && !detachedTools.includes(activeTool) ? activeTool : null}
         onSelectTool={(tool) => {
-          if (tool === 'notionTasks') {
+          if (tool === 'notionTasks' || tool === 'n8nExecutions') {
             setActiveTool(null)
-            openNotionTasksNode()
+            openSingletonNode(tool, tool === 'notionTasks' ? 'Tarefas Notion' : 'Execuções do n8n')
             return
           }
           if (focusDetachedTool(tool)) return

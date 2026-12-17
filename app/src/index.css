@@ -3104,6 +3104,12 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / calc(0.24 * var(--f-shade)));
 }
 
+/* Execuções do n8n: falha que a pessoa ainda não viu (vence a borda padrão e a de seleção). */
+.react-flow__node .felixo-canvas-card[data-n8n-falhas-novas]:not([data-n8n-falhas-novas='0']) {
+  border-color: var(--color-error) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-error) 60%, transparent) !important;
+}
+
 .felixo-zoom-pill {
   border-radius: var(--f-core-radius-sm);
 }

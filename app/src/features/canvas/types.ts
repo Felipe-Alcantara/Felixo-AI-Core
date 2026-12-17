@@ -18,6 +18,7 @@ export type CanvasNodeType =
   | 'file'
   | 'webpage'
   | 'notionTasks'
+  | 'n8nExecutions'
   | 'drawing'
   | 'excalidrawDrawing'
   | 'cloud-session'
@@ -292,6 +293,8 @@ export type TerminalNodeData = {
  * lives in the webview's own in-memory session and is never serialized.
  */
 export type WebpageNodeData = {
+  /** Muda para mandar o bloco já montado ir a `url`. */
+  navigateRequest?: number
   /** Current/last-navigated URL — restored as-is when the block reopens. */
   url?: string
   /** Human label shown on the node header (searchable). */
@@ -309,6 +312,13 @@ export type WebpageNodeData = {
  * Bloco "Tarefas Notion": a conexão e a database que ele mostra, para reabrir
  * no mesmo lugar. Ausentes (bloco antigo) = a primeira conexão e database.
  */
+/** Filtro e "até onde vi as falhas" do bloco de execuções do n8n; nada de chave nem de URL. */
+export type N8nExecutionsNodeData = {
+  label?: string
+  workflowId?: string
+  falhasVistasAte?: string
+}
+
 export type NotionTasksNodeData = {
   label?: string
   notionConnectionId?: string
@@ -454,6 +464,7 @@ export type CanvasNodeData = TerminalNodeData &
   FileNodeData &
   WebpageNodeData &
   NotionTasksNodeData &
+  N8nExecutionsNodeData &
   DrawingNodeData &
   ExcalidrawDrawingNodeData &
   CloudSessionNodeData &

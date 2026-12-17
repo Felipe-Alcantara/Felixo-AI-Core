@@ -337,6 +337,7 @@ export const CANVAS_TOOL_FEATURES = {
   git: 'base',
   fetchAll: 'base',
   notionTasks: 'base',
+  n8nExecutions: 'base',
   agentUsage: 'base',
   orchestrator: 'base',
   qaLogger: 'base',

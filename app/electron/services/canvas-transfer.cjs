@@ -135,6 +135,12 @@ function normalizeCanvasBundle(value) {
         },
       }
     }
+    if (node.type === 'n8nExecutions') {
+      // O filtro aponta para um workflow da instância desta pessoa; a marca de falhas é daqui.
+      const data = node.data && typeof node.data === 'object' ? node.data : {}
+      const { workflowId: _workflowId, falhasVistasAte: _falhasVistasAte, ...portableData } = data
+      return { ...node, data: portableData }
+    }
     if (node.type === 'webpage') {
       // O banco local guarda a URL completa; o arquivo que sai do computador
       // leva a URL sem tokens (code, access_token, X-Amz-*...). Decisão de 16/11/2026.

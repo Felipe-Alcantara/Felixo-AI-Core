@@ -24,6 +24,7 @@ type WebpageOpenersOptions = {
   ) => Promise<boolean> | undefined
   nodes: CanvasFlowNode[]
   setNodes: Dispatch<SetStateAction<CanvasFlowNode[]>>
+  updateNodeData: (nodeId: string, patch: Record<string, unknown>) => void
   visibleCanvasBounds: () => CanvasBounds | undefined
 }
 
@@ -37,6 +38,7 @@ export function useWebpageOpeners({
   centerNodeInSafeArea,
   nodes,
   setNodes,
+  updateNodeData,
   visibleCanvasBounds,
 }: WebpageOpenersOptions) {
   /**
@@ -67,8 +69,16 @@ export function useWebpageOpeners({
   )
 
   const openWebpageFromAgent = useCallback(
-    (url: string, profileId?: string) => {
+    (url: string, profileId?: string, reuse?: boolean) => {
       const webpageSize = getDefaultNodeSize('webpage', window.innerWidth)
+      // O editor do n8n navega o bloco que já existe: cada `<webview>` é um Chromium a mais.
+      const existente = reuse ? nodes.find((node) => node.type === 'webpage' && node.data.profileId === profileId) : undefined
+      if (existente) {
+        updateNodeData(existente.id, { url, navigateRequest: Date.now() })
+        setNodes((current) => current.map((node) => ({ ...node, selected: node.id === existente.id })))
+        centerNodeInSafeArea(existente.position, webpageSize, 0.9, 220)
+        return
+      }
       const position = findFreeNodePosition(nodes, webpageSize, visibleCanvasBounds())
       // `felixo browser open --embedded --profile=Nome`: o processo principal
       // já resolveu o nome; o Padrão é o bloco sem `profileId`.
@@ -82,13 +92,13 @@ export function useWebpageOpeners({
       )
       centerNodeInSafeArea(position, webpageSize, 0.9, 220)
     },
-    [addNode, centerNodeInSafeArea, nodes, setNodes, visibleCanvasBounds],
+    [addNode, centerNodeInSafeArea, nodes, setNodes, updateNodeData, visibleCanvasBounds],
   )
 
   useEffect(() => {
-    const unsubscribe = window.felixo?.canvas?.onAgentBrowserOpen?.(({ url, profileId }) => {
+    const unsubscribe = window.felixo?.canvas?.onAgentBrowserOpen?.(({ url, profileId, reuse }) => {
       if (typeof url === 'string' && url.trim()) {
-        openWebpageFromAgent(url, typeof profileId === 'string' ? profileId : undefined)
+        openWebpageFromAgent(url, typeof profileId === 'string' ? profileId : undefined, reuse === true)
       }
     })
 

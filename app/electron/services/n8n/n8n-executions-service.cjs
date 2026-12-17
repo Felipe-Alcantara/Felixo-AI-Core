@@ -1,0 +1,133 @@
+'use strict'
+
+/**
+ * @module n8n-executions-service
+ * O que o bloco "Execuções do n8n" pede: a lista recente (metadados e erro censurado), repetir,
+ * parar e guardar a chave de API.
+ *
+ * Com a instância no ar, a lista vai direto na API (sem `docker` a cada consulta). Quando a API não
+ * responde e o estado confirma que o n8n está fora, só o estado é consultado até ele voltar.
+ */
+
+const { resumirErro } = require('./n8n-api-client.cjs')
+
+const LIMITE = 30
+const ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/
+const FALHAS = new Set(['error', 'crashed'])
+const EM_CURSO = new Set(['running', 'waiting', 'new'])
+const CACHE_DE_ERROS = 200
+
+/**
+ * @param {object} deps
+ * @param {{ status: () => Promise<{ estado: string, modo: string }>, editorUrl: () => string }} deps.n8n
+ * @param {ReturnType<typeof import('./n8n-api-client.cjs').createN8nApiClient>} deps.client
+ * @param {{ ler: (url: string) => string | null, salvar: (url: string, chave: string) => object }} deps.chaves
+ */
+function createN8nExecutionsService({ n8n, client, chaves }) {
+  const erros = new Map()
+  let fora = false
+
+  async function estadoFora() {
+    const { estado, modo } = await n8n.status()
+    fora = estado !== 'rodando'
+    return fora ? { ok: true, estado, modo } : null
+  }
+
+  /** O erro de uma execução terminada não muda: lê os dados dela uma vez só. */
+  async function erroDe(base, chave, id) {
+    const marca = `${base} ${id}`
+    if (erros.has(marca)) return erros.get(marca)
+    let resumo = null
+    try {
+      resumo = resumirErro(await client.lerExecucaoComDados(base, chave, id))
+    } catch (error) {
+      // Sem cache: uma queda passageira não pode apagar o motivo para sempre.
+      if (error.tipo !== 'resposta') return null
+    }
+    erros.set(marca, resumo)
+    if (erros.size > CACHE_DE_ERROS) erros.delete(erros.keys().next().value)
+    return resumo
+  }
+
+  async function listar({ workflowId } = {}) {
+    if (fora) {
+      const resposta = await estadoFora()
+      if (resposta) return resposta
+    }
+    const base = n8n.editorUrl()
+    const chave = chaves.ler(base)
+    if (!chave) return (await estadoFora()) ?? { ok: true, estado: 'rodando', semChave: true }
+
+    const filtro = ID_VALIDO.test(workflowId ?? '') ? workflowId : undefined
+    try {
+      const [recentes, emCurso, workflows] = await Promise.all([
+        client.listarExecucoes(base, chave, { limite: LIMITE, workflowId: filtro }),
+        // A listagem padrão pode omitir o que ainda está rodando.
+        client.listarExecucoes(base, chave, { limite: LIMITE, workflowId: filtro, status: 'running' }),
+        client.listarWorkflows(base, chave),
+      ])
+      const nomes = new Map(workflows.map((w) => [w.id, w.name]))
+      const porId = new Map([...emCurso, ...recentes].map((item) => [String(item.id), item]))
+      const execucoes = []
+      const ordenadas = [...porId.values()].sort((a, b) => String(b.startedAt ?? '').localeCompare(String(a.startedAt ?? '')))
+      for (const item of ordenadas.slice(0, LIMITE)) {
+        const id = String(item.id)
+        const inicio = Date.parse(item.startedAt)
+        const fim = Date.parse(item.stoppedAt)
+        const status = String(item.status ?? (item.finished ? 'success' : 'unknown'))
+        execucoes.push({
+          id,
+          workflowId: String(item.workflowId),
+          workflowName: nomes.get(String(item.workflowId)) ?? `Workflow ${item.workflowId}`,
+          status,
+          mode: String(item.mode ?? ''),
+          startedAt: item.startedAt ?? null,
+          durationMs: !EM_CURSO.has(status) && Number.isFinite(inicio) && Number.isFinite(fim) && fim >= inicio ? fim - inicio : null,
+          erro: FALHAS.has(status) ? await erroDe(base, chave, id) : null,
+        })
+      }
+      return { ok: true, estado: 'rodando', execucoes, workflows }
+    } catch (error) {
+      if (error.tipo === 'rede') {
+        const resposta = await estadoFora()
+        if (resposta) return resposta
+      }
+      return { ok: false, estado: 'rodando', chaveRecusada: error.tipo === 'chave', message: error.message }
+    }
+  }
+
+  function acao(metodo, feito) {
+    return async (request) => {
+      if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Confirme a ação.' }
+      const id = String(request.id ?? '')
+      if (!ID_VALIDO.test(id)) return { ok: false, message: 'Execução inválida.' }
+      const base = n8n.editorUrl()
+      const chave = chaves.ler(base)
+      if (!chave) return { ok: false, message: 'Falta a chave de API do n8n.' }
+      try {
+        await client[metodo](base, chave, id)
+        return { ok: true, message: feito }
+      } catch (error) {
+        return { ok: false, message: error.message }
+      }
+    }
+  }
+
+  async function salvarChave(bruta) {
+    const chave = String(bruta ?? '').trim()
+    if (!chave || chave.length > 4096 || /\s/.test(chave)) return { ok: false, message: 'Cole a chave de API inteira, sem espaços.' }
+    const { estado, url } = await n8n.status()
+    if (estado !== 'rodando') return { ok: false, message: 'O n8n precisa estar rodando para a chave ser testada.' }
+    try {
+      await client.listarWorkflows(url, chave)
+    } catch (error) {
+      return { ok: false, message: error.message }
+    }
+    const salvo = chaves.salvar(url, chave)
+    return salvo.ok ? { ok: true, message: 'Chave salva.' } : salvo
+  }
+
+  return { listar, repetir: acao('repetir', 'Execução repetida.'), parar: acao('parar', 'Pedido de parada enviado.'), salvarChave }
+}
+
+module.exports = { createN8nExecutionsService }

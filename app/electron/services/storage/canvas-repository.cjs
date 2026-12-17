@@ -15,6 +15,7 @@ const NODE_TYPES = new Set([
   'file',
   'webpage',
   'notionTasks',
+  'n8nExecutions',
   'drawing',
   'excalidrawDrawing',
   'cloud-session',
