@@ -179,7 +179,14 @@ function resolveEffortLevels(
     }
   }
 
-  return Object.keys(porModelo).length > 0 ? porModelo : agent.effortLevels
+  if (Object.keys(porModelo).length === 0) {
+    return agent.effortLevels
+  }
+  // O "Padrão" (modelo vazio) precisa de esforços: sem os descobertos, valem os da lista fixa.
+  if (!porModelo[''] && Array.isArray(agent.effortLevels)) {
+    porModelo[''] = [...agent.effortLevels]
+  }
+  return porModelo
 }
 
 export type ModelSwitchOffer = {

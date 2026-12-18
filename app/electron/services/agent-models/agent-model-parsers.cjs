@@ -128,6 +128,10 @@ function parseClaudeInitialize(resposta) {
   const padrao = validos.find((item) => item.value === 'default')
   const alvo = padrao && comuns.find((item) => item.resolvedModel && item.resolvedModel === padrao.resolvedModel)
   const defaultLabel = (alvo && nome(alvo)) ?? texto(padrao?.resolvedModel)
+  // O "Padrão" do seletor é o modelo vazio: os esforços dele são os do item default (ou do modelo para o qual resolve).
+  const niveisDe = (item) => (Array.isArray(item?.supportedEffortLevels) ? item.supportedEffortLevels.filter((nivel) => KNOWN_EFFORT_LEVELS.has(nivel)) : [])
+  const niveisDoPadrao = niveisDe(padrao).length > 0 ? niveisDe(padrao) : niveisDe(alvo)
+  if (niveisDoPadrao.length > 0) effortLevels[''] = niveisDoPadrao
 
   return {
     models: [...new Set(comuns.map((item) => item.value))],

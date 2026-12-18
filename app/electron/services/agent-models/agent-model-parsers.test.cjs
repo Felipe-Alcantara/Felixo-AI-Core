@@ -248,7 +248,8 @@ test('Claude initialize: apelidos com a versão real, esforço, fast e o padrão
   assert.deepEqual(r.models, ['opus', 'haiku', 'sonnet'])
   assert.deepEqual(r.labels, { opus: 'Opus 5.5', haiku: 'Haiku 5.5', sonnet: 'Sonnet 5.5' })
   assert.deepEqual(r.resolved, { opus: 'claude-opus-5-5', haiku: 'claude-haiku-5-5' })
-  assert.deepEqual(r.effortLevels, { opus: ['low', 'medium', 'high', 'xhigh', 'max'], sonnet: ['low'] })
+  // '' é o "Padrão" do seletor: os esforços do item default.
+  assert.deepEqual(r.effortLevels, { '': ['low', 'high'], opus: ['low', 'medium', 'high', 'xhigh', 'max'], sonnet: ['low'] })
   assert.deepEqual(r.fastModels, ['opus'])
   assert.equal(r.defaultLabel, 'Opus 5.5')
   assert.doesNotMatch(JSON.stringify(r), /nunca@sai/)
@@ -268,4 +269,21 @@ test('Claude initialize: nome sem versão ("Opus") ganha a versão do resolvedMo
   })
   assert.deepEqual(r.labels, { opus: 'Opus 5.5', 'claude-fable-5-1[1m]': 'Fable 5.1', haiku: 'Haiku 4.5', sonnet: 'Sonnet 5', misterio: 'Mistério' })
   assert.equal(r.defaultLabel, 'Opus 5.5')
+})
+
+test('Claude initialize: o Padrão tem os esforços dele (do item default ou do modelo para o qual resolve)', () => {
+  const comDefault = parseClaudeInitialize({
+    models: [
+      { value: 'default', resolvedModel: 'claude-opus-5-5', supportedEffortLevels: ['low', 'high', 'max'] },
+      { value: 'opus', resolvedModel: 'claude-opus-5-5', displayName: 'Opus 5.5', supportedEffortLevels: ['low', 'medium'] },
+    ],
+  })
+  assert.deepEqual(comDefault.effortLevels[''], ['low', 'high', 'max'])
+  const semDefault = parseClaudeInitialize({
+    models: [
+      { value: 'default', resolvedModel: 'claude-opus-5-5' },
+      { value: 'opus', resolvedModel: 'claude-opus-5-5', displayName: 'Opus 5.5', supportedEffortLevels: ['low', 'medium'] },
+    ],
+  })
+  assert.deepEqual(semDefault.effortLevels[''], ['low', 'medium'])
 })

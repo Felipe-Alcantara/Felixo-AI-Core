@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyAccountEntry, applyDiscoveredCatalog, describeAccountListStatus, describeModelListStatus, isModelAvailable, modelOption, modelSwitchOffer, modelUpgrade } from './agent-model-overlay'
-import type { AgentDefinition } from './agent-launch-options'
+import { getEffortLevels, type AgentDefinition } from './agent-launch-options'
 
 const AGENTES: AgentDefinition[] = [
   {
@@ -222,5 +222,18 @@ describe('describeAccountListStatus', () => {
     expect(describeAccountListStatus('2026-12-18T10:00:00.000Z', agora)).toBe('Lista desta conta, atualizada agora.')
     expect(describeAccountListStatus('2026-12-18T07:00:00.000Z', agora)).toMatch(/^Lista desta conta, atualizada há .+\.$/)
     expect(describeAccountListStatus(undefined, agora)).toBe('Lista desta conta.')
+  })
+})
+
+describe('esforço do Padrão com a lista descoberta', () => {
+  it('lista guardada sem o esforço do Padrão: ele volta à lista fixa do agente', () => {
+    const [claude] = applyDiscoveredCatalog(AGENTES, { claude: { models: ['opus'], effortLevels: { opus: ['low', 'high'] } } })
+    expect(getEffortLevels(claude, '')).toEqual(['low', 'medium', 'high', 'max'])
+    expect(getEffortLevels(claude, 'opus')).toEqual(['low', 'high'])
+  })
+
+  it('com o esforço do Padrão descoberto, vale o descoberto', () => {
+    const [claude] = applyDiscoveredCatalog(AGENTES, { claude: { models: ['opus'], effortLevels: { '': ['low', 'max'], opus: ['low'] } } })
+    expect(getEffortLevels(claude, '')).toEqual(['low', 'max'])
   })
 })
