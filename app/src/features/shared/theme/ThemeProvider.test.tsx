@@ -129,8 +129,11 @@ describe('ThemeProvider', () => {
       </ThemeProvider>,
     )
     await waitFor(() => expect(screen.getByTestId('estado').textContent).toBe('light/light'))
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
-    expect(document.documentElement.dataset.theme).toBe('light')
+    // A gravação e o data-theme saem num efeito depois desse render: sob carga ainda não rodaram.
+    await waitFor(() => {
+      expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+      expect(document.documentElement.dataset.theme).toBe('light')
+    })
   })
 
   it('localStorage e espelho vazios: segue no escuro de sempre e não grava nada em nenhum dos dois', async () => {

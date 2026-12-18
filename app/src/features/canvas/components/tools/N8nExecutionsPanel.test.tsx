@@ -51,7 +51,8 @@ describe('N8nExecutionsPanel', () => {
     const lista = await screen.findByRole('list', { name: 'Execuções recentes' })
     expect(within(lista).getAllByRole('listitem')).toHaveLength(3)
     expect(screen.getByText('HTTP: recusado')).toBeTruthy()
-    expect(onFalhasNovas).toHaveBeenLastCalledWith(1)
+    // O aviso sai num efeito, depois de a lista aparecer: sob carga ele ainda não rodou quando a lista chega.
+    await waitFor(() => expect(onFalhasNovas).toHaveBeenLastCalledWith(1))
 
     fireEvent.click(screen.getByText('Publicar 2'))
     await waitFor(() => expect(n8n.openEditor).toHaveBeenCalledWith({ workflowId: 'w1', executionId: '2' }))
@@ -72,7 +73,7 @@ describe('N8nExecutionsPanel', () => {
 
     const semMarca = montar({ falhasVistasAte: undefined })
     await screen.findByRole('list', { name: 'Execuções recentes' })
-    expect(semMarca.onChange).toHaveBeenCalledWith({ falhasVistasAte: expect.any(String) })
+    await waitFor(() => expect(semMarca.onChange).toHaveBeenCalledWith({ falhasVistasAte: expect.any(String) }))
     expect(semMarca.onFalhasNovas).toHaveBeenLastCalledWith(0)
   })
 

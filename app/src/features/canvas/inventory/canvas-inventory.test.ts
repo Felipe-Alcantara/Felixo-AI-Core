@@ -41,7 +41,9 @@ function toAppPath(path: string): string {
   return relative(APP_ROOT, path).split('\\').join('/')
 }
 
-describe('inventário do canvas', () => {
+// Lê do disco centenas de arquivos-fonte de forma síncrona: com a bateria inteira em 2 workers e
+// pouca memória, a primeira leitura passou dos 5 s padrão (18/12/2026). O prazo não afrouxa o que se confere.
+describe('inventário do canvas', { timeout: 30_000 }, () => {
   it('tem IDs únicos em kebab-case e nenhum elemento pendente', () => {
     const ids = elements.map((element) => element.id)
     expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([])
