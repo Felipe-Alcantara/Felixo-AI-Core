@@ -45,6 +45,30 @@ async function abrirEEnfileirar(vezes: number) {
   }
 }
 
+describe('TerminalMenu: contas criadas fora do painel', () => {
+  beforeEach(() => instalarLocalStorageEmMemoria())
+  afterEach(() => cleanup())
+
+  it('abrir o painel relista as contas: uma conta criada em outro lugar aparece sem recarregar', async () => {
+    montar()
+    const contas: Array<{ id: string; providerId: string; label: string }> = []
+    const list = vi.fn(async () => ({ ok: true, accounts: [...contas] }))
+    ;(window as unknown as { felixo: unknown }).felixo = { cliAccounts: { list } }
+    const gatilho = screen.getAllByRole('button', { name: 'Configurar novo agente' })[0]
+
+    await clicar(gatilho)
+    const chamadasAntes = list.mock.calls.length
+    // Criada pelo diálogo de passar a responsabilidade ou pelas Configurações, não por este painel.
+    contas.push({ id: 'conta-nova', providerId: 'claude', label: 'Conta Nova' })
+    await clicar(gatilho)
+    await clicar(gatilho)
+
+    expect(list.mock.calls.length).toBeGreaterThan(chamadasAntes)
+    await clicar(screen.getByRole('combobox', { name: 'Conta' }))
+    expect(screen.getByRole('option', { name: /Conta Nova/ })).toBeTruthy()
+  })
+})
+
 describe('TerminalMenu: fila de terminais', () => {
   beforeEach(() => instalarLocalStorageEmMemoria())
   afterEach(() => cleanup())

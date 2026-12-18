@@ -81,6 +81,13 @@ export function TerminalMenu({
     setOpen(false)
   }, [])
 
+  // A lista de contas é carregada ao montar; uma conta criada em outro lugar (o diálogo de passar a
+  // responsabilidade, as Configurações) só aparece se o painel relistar ao abrir.
+  const { retryAccountList } = config
+  useEffect(() => {
+    if (open) retryAccountList()
+  }, [open, retryAccountList])
+
   const toggleSettings = () => {
     if (open) {
       closeSettings()
