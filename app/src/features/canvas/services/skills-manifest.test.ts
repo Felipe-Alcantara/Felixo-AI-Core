@@ -88,4 +88,12 @@ describe('skillsForAgent', () => {
     expect(skillsForAgent([docx, livre], 'gemini').map((s) => s.id)).toEqual(['livre'])
     expect(skillsForAgent([docx, livre], undefined).map((s) => s.id)).toEqual(['livre'])
   })
+
+  it('skill amarrada a um MCP só chega ao agente que recebe esse MCP', () => {
+    const n8n = skill({ id: 'n8n-expressions', mcp: ['n8n', 'n8n-edicao'] })
+    expect(skillsForAgent([n8n, livre], 'codex').map((s) => s.id)).toEqual(['livre'])
+    expect(skillsForAgent([n8n, livre], 'codex', ['obs']).map((s) => s.id)).toEqual(['livre'])
+    expect(skillsForAgent([n8n, livre], 'codex', ['n8n']).map((s) => s.id)).toEqual(['n8n-expressions', 'livre'])
+    expect(skillsForAgent([n8n, livre], 'gemini', ['n8n-edicao']).map((s) => s.id)).toEqual(['n8n-expressions', 'livre'])
+  })
 })

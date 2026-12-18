@@ -421,7 +421,11 @@ só depois da confirmação, em **Configurações → Integrações → Workflow
 - **Instância local:** imagem `docker.io/n8nio/n8n:2.49.9` (versão fixada; o banco
   do n8n só migra para frente), contêiner `felixo-n8n`, volume `felixo-n8n-data`,
   porta só em `127.0.0.1:5678`, `--restart unless-stopped` e telemetria desligada.
-  Fica ligada com o app fechado.
+  Fica ligada com o app fechado. Os nós Code rodam num runner à parte
+  (`docker.io/n8nio/runners`, mesma versão, contêiner `felixo-n8n-runners`, rede
+  `felixo-n8n-net`, sem porta no computador), longe das credenciais do n8n; uma
+  instalação de antes disso tem o botão **Separar os nós Code**, que recria o
+  contêiner e mantém o volume.
 - **Desligar e remover:** pela tela; sem o Felixo, `docker stop felixo-n8n` e
   `docker update --restart no felixo-n8n`. Desinstalar mantém o volume; apagar os
   dados pede confirmação.
@@ -430,6 +434,15 @@ só depois da confirmação, em **Configurações → Integrações → Workflow
   (workflow, estado, início, duração e erro censurado), abre cada uma no editor e
   repete ou para com confirmação. Precisa de uma chave de API do n8n, colada nas
   Configurações e guardada cifrada no processo principal.
+- **Agentes do canvas (MCP):** o token do MCP do n8n, colado uma vez, entra no
+  registro de MCP do app (cifrado) com dois cadastros: **n8n (ler e executar)**,
+  sem as ferramentas que criam, mudam ou apagam (lidas do `tools/list` da própria
+  instância), e **n8n (também criar e editar)**, que só existe com os nós Code à
+  parte. Claude, Codex e Gemini recebem o escolhido no agente ou no preset, com a
+  trava aplicada pela CLI (`--disallowedTools`, `disabled_tools`, `excludeTools`).
+  Junto vêm as skills oficiais do n8n (`n8n-io/skills` 1.3.0, commit fixado,
+  conferidas arquivo a arquivo), só para os agentes com o n8n. O plugin oficial não
+  é instalado: ele traria um MCP próprio, sem a trava, e hooks.
 - **Licença:** o n8n usa a Sustainable Use License (uso pessoal ou interno).
 
 Código em [`app/electron/services/n8n/`](app/electron/services/n8n/); uso no

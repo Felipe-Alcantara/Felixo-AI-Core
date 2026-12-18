@@ -4,6 +4,7 @@ import { webviewProfilesStore } from '../../canvas/services/webview-profiles-sto
 import { FelixoToggle } from '../../shared/components/FelixoToggle'
 import { closeSettings } from '../settings-events'
 import { AdvancedOptions } from './comum'
+import { N8nAgentesSection } from './N8nAgentes'
 import type { N8nActionResult, N8nStatus } from './n8n-types'
 
 const ESTADO: Record<N8nStatus['estado'], string> = {
@@ -30,7 +31,7 @@ export function N8nSection() {
   const [status, setStatus] = useState<N8nStatus | null>(null)
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [mensagem, setMensagem] = useState<{ ok: boolean; texto: string } | null>(null)
-  const [confirmar, setConfirmar] = useState<'instalar' | 'apagar' | null>(null)
+  const [confirmar, setConfirmar] = useState<'instalar' | 'apagar' | 'runners' | null>(null)
   const [url, setUrl] = useState('')
   const [chave, setChave] = useState('')
   const chaveId = useId()
@@ -139,9 +140,10 @@ export function N8nSection() {
       {confirmar === 'instalar' && status && (
         <div className="mt-2 rounded-lg border border-white/10 bg-white/2 p-2 text-[11px] leading-relaxed text-zinc-300">
           <p>
-            Vai baixar a imagem oficial <code>{status.imagem.nome}</code> (cerca de {status.imagem.tamanhoMb} MB) e criar o
-            contêiner felixo-n8n, que só esta máquina acessa (127.0.0.1:5678). Ele continua ligado com o app fechado,
-            enquanto o Docker estiver rodando.
+            Vai baixar as imagens oficiais <code>{status.imagem.nome}</code> e a do runner na mesma versão (cerca de{' '}
+            {status.imagem.tamanhoMb} MB ao todo) e criar os contêineres felixo-n8n e felixo-n8n-runners. Só esta máquina
+            acessa o n8n (127.0.0.1:5678), e os nós Code rodam no contêiner do runner, longe das credenciais. Os dois
+            continuam ligados com o app fechado, enquanto o Docker estiver rodando.
           </p>
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => void executar('Baixando e instalando… pode levar alguns minutos.', () => n8n.install({ confirmed: true }))} className={BOTAO}>
@@ -175,6 +177,38 @@ export function N8nSection() {
             <button type="button" disabled={travado} onClick={() => void executar('', () => n8n.disconnect())} className={BOTAO}>
               Desconectar
             </button>
+          )}
+        </div>
+      )}
+
+      {(local || remoto) && status && (
+        <N8nAgentesSection status={status} travado={travado} executar={executar} setMcpToken={n8n.setMcpToken} clearMcpToken={n8n.clearMcpToken} />
+      )}
+
+      {local && status?.runnersExternos === false && (
+        <div className="mt-2 rounded-lg border border-amber-400/20 bg-amber-500/5 p-2 text-[11px] leading-relaxed text-zinc-300">
+          <p>
+            Esta instalação roda os nós Code dentro do próprio n8n, com acesso às credenciais. Para os agentes do canvas
+            criarem e editarem workflows, separe os nós Code num contêiner à parte. O contêiner do n8n é recriado; workflows e
+            credenciais continuam no volume.
+          </p>
+          {confirmar !== 'runners' ? (
+            <button type="button" disabled={travado} onClick={() => setConfirmar('runners')} className={`${BOTAO} mt-2`}>
+              Separar os nós Code
+            </button>
+          ) : (
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => void executar('Recriando o contêiner… pode levar alguns minutos.', () => n8n.enableExternalRunners({ confirmed: true }))}
+                className={BOTAO}
+              >
+                Recriar e separar
+              </button>
+              <button type="button" onClick={() => setConfirmar(null)} className={BOTAO}>
+                Cancelar
+              </button>
+            </div>
           )}
         </div>
       )}

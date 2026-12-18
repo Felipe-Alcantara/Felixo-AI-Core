@@ -28,11 +28,16 @@ const RODAPE = [
 /**
  * Skills que o agente do `command` pode receber. Skill com `agents` é
  * restrita pela licença ao agente do fornecedor; comando desconhecido
- * (shell, launcher) só recebe as sem restrição.
+ * (shell, launcher) só recebe as sem restrição. Skill com `mcp` (as do n8n)
+ * só vai para quem recebe um desses MCPs: sem o servidor, ela só gastaria contexto.
  */
-export function skillsForAgent(skills: readonly CanvasSkill[], command?: string): CanvasSkill[] {
+export function skillsForAgent(skills: readonly CanvasSkill[], command?: string, mcpIds: readonly string[] = []): CanvasSkill[] {
   const agent = command?.split(/[\\/]/).pop()?.toLowerCase().replace(/\.(exe|cmd|bat)$/, '')
-  return skills.filter((skill) => !skill.agents || (agent !== undefined && skill.agents.includes(agent)))
+  return skills.filter(
+    (skill) =>
+      (!skill.agents || (agent !== undefined && skill.agents.includes(agent))) &&
+      (!skill.mcp || skill.mcp.some((id) => mcpIds.includes(id))),
+  )
 }
 
 function descreverOrigem(skill: CanvasSkill): string {

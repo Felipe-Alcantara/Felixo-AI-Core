@@ -143,3 +143,22 @@ test('os segredos de MCP são copiados como servidor/nome, e saem quando o servi
     fs.rmSync(userData, { recursive: true, force: true })
   }
 })
+
+test('ferramentas fora da sessão: guardadas, mantidas numa edição que não as traz e nunca gravadas nas CLIs', () => {
+  withRegistry((registry) => {
+    const n8n = { id: 'n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', segredos: ['Authorization'], ferramentasForaDaSessao: ['publish_workflow', 'archive_workflow'] }
+    const salvo = registry.save({ ...n8n, gravarNasClis: true }, { Authorization: 'Bearer x' })
+    assert.deepEqual(salvo.ferramentasForaDaSessao, ['publish_workflow', 'archive_workflow'])
+    // Com trava, o MCP só vale na sessão: na configuração da CLI ninguém a aplicaria.
+    assert.equal(salvo.gravarNasClis, false)
+
+    // A edição pela tela genérica não conhece o campo: a trava fica.
+    registry.save({ id: 'n8n', transporte: 'http', url: n8n.url, segredos: ['Authorization'], emTodoAgente: true })
+    const [lido] = registry.list()
+    assert.deepEqual(lido.ferramentasForaDaSessao, ['publish_workflow', 'archive_workflow'])
+    assert.equal(lido.emTodoAgente, true)
+    assert.equal(lido.segredosConfigurados.includes('Authorization'), true)
+
+    assert.throws(() => registry.save({ ...n8n, ferramentasForaDaSessao: ['nome com espaço'] }), /ferramenta/i)
+  })
+})

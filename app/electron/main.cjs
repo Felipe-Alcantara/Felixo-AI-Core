@@ -1390,7 +1390,7 @@ app.whenReady().then(async () => {
     onProfileDeleted: (profileId) => webviewSitePermissions?.forgetProfile(profileId),
   })
   // Adição opcional do n8n (Docker ou instância por URL); o editor abre no perfil "n8n".
-  registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles: webviewProfiles.repository, userData: appPaths.userData, safeStorage })
+  registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles: webviewProfiles.repository, userData: appPaths.userData, safeStorage, mcpRegistry, skillsDir: appPaths.skills })
   agentBrowserWatching = registerAgentBrowserIpcHandlers(getMainWindow, appPaths, {
     // A mesma troca da janela: com FELIXO_DEVTOOLS_SHELL_OPEN=falha, o
     // "Abrir no navegador" do cartão de pedido também não abre nada.

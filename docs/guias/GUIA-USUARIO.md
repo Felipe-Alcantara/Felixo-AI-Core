@@ -774,9 +774,14 @@ tem. Fica em **Configurações → Integrações → Workflows do n8n**.
 
 - **Instalar nesta máquina** exige o [Docker Desktop](https://www.docker.com/products/docker-desktop/).
   Antes de baixar, a tela mostra a imagem (`docker.io/n8nio/n8n`, versão fixada)
-  e o tamanho (cerca de 374 MB), e só instala depois de **Baixar e instalar**. O
+  e o tamanho, e só instala depois de **Baixar e instalar**. O
   n8n fica num contêiner `felixo-n8n`, só esta máquina acessa (`127.0.0.1:5678`)
   e os workflows ficam no volume `felixo-n8n-data`. A telemetria do n8n vem desligada.
+  O código dos nós Code roda num segundo contêiner, `felixo-n8n-runners`, separado
+  das credenciais do n8n (são cerca de 567 MB de download ao todo).
+- **Instalou antes da separação dos nós Code?** Aparece o aviso **Separar os nós
+  Code**: ele recria o contêiner do n8n (workflows e credenciais ficam no volume) e
+  é o que libera os agentes do canvas a criar e editar workflows.
 - **O n8n fica ligado com o Felixo fechado**, para os horários rodarem. Ele volta
   sozinho quando o Docker inicia: ligue no Docker Desktop **Start Docker Desktop
   when you sign in to your computer**. Desligar **Iniciar com o computador**
@@ -809,6 +814,30 @@ O bloco só consulta enquanto está na tela e o app está em primeiro plano. Com
 n8n desligado, ele diz isso e oferece **Ligar**. A chave dá acesso total à sua
 instância (o n8n só limita o alcance no plano Enterprise): o app a usa para ler,
 repetir e parar.
+
+#### Agentes do canvas usando o n8n
+
+Os agentes do canvas (Claude Code, Codex e Gemini) podem procurar, executar e, com
+a permissão certa, criar workflows no seu n8n.
+
+1. **Ligue o MCP do n8n** no editor: **Settings → Instance-level MCP → Enable MCP
+   access**.
+2. **Copie o token** em **Connect a client → API key** (o n8n mostra uma vez só) e
+   cole em **Configurações → Integrações → Workflows do n8n → Token do MCP do n8n**.
+   O app testa o token, guarda cifrado e baixa as skills oficiais do n8n.
+3. **Escolha no agente ou no preset**, em **MCPs do agente**:
+   - **n8n (ler e executar)**: procura, lê e executa workflows; não cria, não muda,
+     não publica nem apaga nada;
+   - **n8n (também criar e editar)**: tudo, inclusive publicar. Só aparece com os nós
+     Code rodando à parte.
+4. **Libere os workflows** que os agentes podem ler inteiros e executar: no editor,
+   **Settings do workflow → Available in MCP**. Todo agente conectado enxerga os
+   workflows liberados.
+
+Executar um workflow roda de verdade: ele pode postar, mandar e-mail ou gastar
+créditos. **Remover token**, **Desconectar**, **Desinstalar** ou **Apagar os dados**
+tiram o n8n dos agentes e apagam o token e as skills. O Gemini só liga MCPs numa
+pasta que ele considera confiável.
 
 Limites:
 

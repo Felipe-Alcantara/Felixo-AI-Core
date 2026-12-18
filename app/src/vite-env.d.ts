@@ -505,6 +505,7 @@ declare global {
       n8n?: {
         status: () => Promise<{ ok: boolean; status?: N8nStatus; busy?: boolean; message?: string }>
         install: (request: { confirmed: boolean }) => Promise<N8nActionResult>
+        enableExternalRunners: (request: { confirmed: boolean }) => Promise<N8nActionResult>
         start: () => Promise<N8nActionResult>
         stop: () => Promise<N8nActionResult>
         setAutostart: (ligado: boolean) => Promise<N8nActionResult>
@@ -518,6 +519,8 @@ declare global {
         stopExecution: (request: { id: string; confirmed: boolean }) => Promise<N8nActionResult>
         setApiKey: (key: string) => Promise<N8nActionResult>
         clearApiKey: () => Promise<N8nActionResult>
+        setMcpToken: (token: string) => Promise<N8nActionResult>
+        clearMcpToken: () => Promise<N8nActionResult>
       }
       /** Cópia dos segredos no cofre do sistema (`electron/services/vault-mirror.cjs`): só modo e contagens. */
       vault?: {

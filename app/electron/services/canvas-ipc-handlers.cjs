@@ -7,6 +7,7 @@
  * type/position/size/data so the layout survives across sessions.
  */
 
+const path = require('node:path')
 const { ipcMain } = require('electron')
 const { toErrorResult } = require('./ipc-result.cjs')
 const {
@@ -14,6 +15,7 @@ const {
   listHiddenSkills,
 } = require('./skills/skills-catalog.cjs')
 const { builtinSkillPath } = require('./skills/skills-library.cjs')
+const { listarSkillsDoN8n, N8N_SKILLS_PASTA } = require('./n8n/n8n-skills.cjs')
 const {
   createCanvasRepository,
 } = require('./storage/canvas-repository.cjs')
@@ -299,6 +301,7 @@ function registerCanvasIpcHandlers(options = {}) {
         resolveBuiltinPath: (slug) => builtinSkillPath(skillsDir, slug),
         communityEnabled,
         hiddenBuiltinIds,
+        extraSkills: skillsDir ? listarSkillsDoN8n(path.join(skillsDir, N8N_SKILLS_PASTA)) : [],
       }
       const skills = listAvailableSkills({
         ...catalogOptions,

@@ -36,10 +36,11 @@ function geminiServers(servers) {
       env[variavel] = value
       segredos[name] = `\${${variavel}}`
     }
+    const fora = server.ferramentasForaDaSessao?.length > 0 ? { excludeTools: server.ferramentasForaDaSessao } : {}
     mcpServers[server.id] =
       server.transporte === 'stdio'
-        ? { command: server.comando, args: server.args, env: { ...server.env, ...segredos } }
-        : { url: server.url, type: 'http', headers: { ...server.cabecalhos, ...segredos } }
+        ? { command: server.comando, args: server.args, env: { ...server.env, ...segredos }, ...fora }
+        : { url: server.url, type: 'http', headers: { ...server.cabecalhos, ...segredos }, ...fora }
   }
   return { mcpServers, env }
 }

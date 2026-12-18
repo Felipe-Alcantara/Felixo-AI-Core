@@ -258,3 +258,37 @@ test('Claude lancado com a captura de consumo (--settings) e com os MCPs (--mcp-
     }
   })
 })
+
+const TRAVADO = { id: 'n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', segredos: ['Authorization'], ferramentasForaDaSessao: ['publish_workflow', 'archive_workflow'] }
+
+test('ferramentas fora da sessão: Claude recebe --disallowedTools num argumento só, com o nome que a CLI dá à ferramenta', () => {
+  fixture(({ registry, build }) => {
+    registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })
+    const { args } = build({ ids: ['n8n', 'obs'], providerId: 'claude', sessionId: 's' })
+    const negadas = args.filter((arg) => arg.startsWith('--disallowedTools='))
+    assert.deepEqual(negadas, ['--disallowedTools=mcp__n8n__publish_workflow,mcp__n8n__archive_workflow'])
+    // Sem trava em nenhum servidor, nada a negar.
+    assert.equal(build({ ids: ['obs'], providerId: 'claude', sessionId: 's2' }).args.some((arg) => arg.startsWith('--disallowedTools')), false)
+  })
+})
+
+test('ferramentas fora da sessão: Codex recebe disabled_tools do servidor', () => {
+  fixture(({ registry, build }) => {
+    registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })
+    const { args } = build({ ids: ['n8n'], providerId: 'codex', sessionId: 's' })
+    assert.ok(args.includes('mcp_servers.n8n.disabled_tools=["publish_workflow","archive_workflow"]'))
+  })
+})
+
+test('ferramentas fora da sessão: Gemini recebe excludeTools no settings.json da pasta do app', () => {
+  fixture(({ registry, userData, build }) => {
+    registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })
+    const casa = path.join(userData, 'pessoa')
+    fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+    fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+    const injection = build({ ids: ['n8n'], providerId: 'gemini', sessionId: 'g', env: { GEMINI_CLI_HOME: casa } })
+    const settings = JSON.parse(fs.readFileSync(path.join(injection.env.GEMINI_CLI_HOME, '.gemini', 'settings.json'), 'utf8'))
+    assert.deepEqual(settings.mcpServers.n8n.excludeTools, ['publish_workflow', 'archive_workflow'])
+    injection.dispose()
+  })
+})

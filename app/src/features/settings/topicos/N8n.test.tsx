@@ -11,6 +11,7 @@ function ligar(status: Partial<N8nStatus>) {
   const n8n = {
     status: vi.fn(async () => ({ ok: true, status: atual })),
     install: vi.fn(async () => ({ ok: true, message: 'n8n instalado e rodando.' })),
+    enableExternalRunners: vi.fn(async () => ({ ok: true, message: 'Os nós Code agora rodam à parte.' })),
     start: vi.fn(async () => ({ ok: true })),
     stop: vi.fn(async () => ({ ok: true })),
     setAutostart: vi.fn(async () => ({ ok: true })),
@@ -19,6 +20,8 @@ function ligar(status: Partial<N8nStatus>) {
     connectUrl: vi.fn(async () => ({ ok: true })),
     disconnect: vi.fn(async () => ({ ok: true })),
     openEditor: vi.fn(async () => ({ ok: true })),
+    setMcpToken: vi.fn(async () => ({ ok: true, message: 'Token salvo.' })),
+    clearMcpToken: vi.fn(async () => ({ ok: true })),
   }
   const webviewProfiles = { list: vi.fn(async () => ({ ok: true, profiles: [{ id: 'n8n', name: 'n8n' }] })) }
   window.felixo = { n8n, webviewProfiles } as unknown as typeof window.felixo
@@ -95,6 +98,41 @@ describe('Workflows do n8n', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('instalação antiga, com os nós Code dentro do n8n: explica e só recria depois de confirmar', async () => {
+    const n8n = ligar({ modo: 'local', estado: 'rodando', iniciaComComputador: true, runnersExternos: false })
+    render(<N8nSection />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Separar os nós Code' }))
+    expect(n8n.enableExternalRunners).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Recriar e separar' }))
+    await waitFor(() => expect(n8n.enableExternalRunners).toHaveBeenCalledWith({ confirmed: true }))
+    expect(await screen.findByText('Os nós Code agora rodam à parte.')).toBeTruthy()
+  })
+
+  it('instalação com runner externo não mostra o aviso', async () => {
+    ligar({ modo: 'local', estado: 'rodando', iniciaComComputador: true, runnersExternos: true })
+    render(<N8nSection />)
+    expect(await screen.findByText('Rodando.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Separar os nós Code' })).toBeNull()
+  })
+
+  it('MCP para os agentes: salva o token digitado e depois só oferece remover', async () => {
+    const n8n = ligar({ modo: 'local', estado: 'rodando', iniciaComComputador: true, runnersExternos: true, mcp: { configurado: false, edicao: false } })
+    render(<N8nSection />)
+    fireEvent.change(await screen.findByLabelText('Token do MCP do n8n'), { target: { value: ' token-do-n8n ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar token' }))
+    await waitFor(() => expect(n8n.setMcpToken).toHaveBeenCalledWith('token-do-n8n'))
+    expect(await screen.findByText('Token salvo.')).toBeTruthy()
+    cleanup()
+
+    const salvo = ligar({ modo: 'local', estado: 'rodando', runnersExternos: false, mcp: { configurado: true, edicao: false } })
+    render(<N8nSection />)
+    expect(await screen.findByText('Token guardado neste computador.')).toBeTruthy()
+    expect(screen.queryByLabelText('Token do MCP do n8n')).toBeNull()
+    expect(screen.getByText(/depois de separar os nós Code/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remover token' }))
+    await waitFor(() => expect(salvo.clearMcpToken).toHaveBeenCalled())
   })
 
   it('instância por URL: mostra o endereço e permite desconectar', async () => {

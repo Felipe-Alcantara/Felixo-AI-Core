@@ -7,8 +7,12 @@ export type N8nStatus = {
   iniciaComComputador?: boolean
   imagemInstalada?: string
   detalhe?: string
+  /** Os nós Code rodam num contêiner à parte (só na instância local; condição para os agentes criarem workflows). */
+  runnersExternos?: boolean
   /** Há chave de API salva para esta URL (a chave em si nunca vem para a tela). */
   temChave?: boolean
+  /** MCP do n8n para os agentes: há token guardado, e se o cadastro de edição existe. */
+  mcp?: { configurado: boolean; edicao: boolean } | null
 }
 
 export type N8nActionResult = { ok: boolean; message?: string; needsConfirmation?: boolean }

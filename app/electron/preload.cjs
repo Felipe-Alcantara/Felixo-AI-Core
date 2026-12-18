@@ -89,6 +89,7 @@ contextBridge.exposeInMainWorld('felixo', {
   n8n: {
     status: () => ipcRenderer.invoke('n8n:status'),
     install: (request) => ipcRenderer.invoke('n8n:install', { confirmed: request?.confirmed === true }),
+    enableExternalRunners: (request) => ipcRenderer.invoke('n8n:enable-runners', { confirmed: request?.confirmed === true }),
     start: () => ipcRenderer.invoke('n8n:start'),
     stop: () => ipcRenderer.invoke('n8n:stop'),
     setAutostart: (ligado) => ipcRenderer.invoke('n8n:set-autostart', ligado === true),
@@ -105,6 +106,9 @@ contextBridge.exposeInMainWorld('felixo', {
     stopExecution: (request) => ipcRenderer.invoke('n8n:execution-stop', { id: request?.id, confirmed: request?.confirmed === true }),
     setApiKey: (key) => ipcRenderer.invoke('n8n:set-api-key', String(key ?? '')),
     clearApiKey: () => ipcRenderer.invoke('n8n:clear-api-key'),
+    // O token do MCP só entra: nenhuma resposta o devolve.
+    setMcpToken: (token) => ipcRenderer.invoke('n8n:set-mcp-token', String(token ?? '')),
+    clearMcpToken: () => ipcRenderer.invoke('n8n:clear-mcp-token'),
   },
   // Só modo e contagem por área; nenhum segredo cruza para o renderer.
   vault: {

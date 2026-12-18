@@ -18,6 +18,8 @@ const { createN8nService } = require('./n8n-service.cjs')
 const { createN8nApiClient } = require('./n8n-api-client.cjs')
 const { createN8nKeyStore } = require('./n8n-key-store.cjs')
 const { createN8nExecutionsService } = require('./n8n-executions-service.cjs')
+const { createN8nMcp } = require('./n8n-mcp.cjs')
+const { instalarSkillsDoN8n, removerSkillsDoN8n, N8N_SKILLS_PASTA } = require('./n8n-skills.cjs')
 
 /** Perfil do navegador interno onde o login do editor do n8n fica guardado. */
 const N8N_PROFILE_ID = 'n8n'
@@ -85,8 +87,11 @@ function enderecoNoEditor(base, request) {
  * @param {ReturnType<typeof createN8nService>} [deps.service] - injetável para teste.
  * @param {ReturnType<typeof createN8nKeyStore>} [deps.keys] - injetável para teste.
  * @param {ReturnType<typeof createN8nExecutionsService>} [deps.executions] - injetável para teste.
+ * @param {object} [deps.mcpRegistry] - registro central de MCP: onde o token do MCP do n8n fica.
+ * @param {string} [deps.skillsDir] - pasta de skills do app; as oficiais do n8n vão para uma subpasta dela.
+ * @param {ReturnType<typeof createN8nMcp>} [deps.n8nMcp] - injetável para teste.
  */
-function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, safeStorage, service, keys, executions }) {
+function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, safeStorage, service, keys, executions, mcpRegistry, n8nMcp, skillsDir }) {
   const n8n =
     service ??
     createN8nService({
@@ -98,10 +103,18 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
 
   const chaves = keys ?? createN8nKeyStore({ userData, safeStorage })
   const execucoes = executions ?? createN8nExecutionsService({ n8n, client: createN8nApiClient(), chaves })
-  /** Sem os dados (ou sem a instância remota), a chave guardada não serve mais. */
+  const pastaDasSkills = skillsDir ? path.join(skillsDir, N8N_SKILLS_PASTA) : null
+  const skills = pastaDasSkills
+    ? { instalar: () => instalarSkillsDoN8n({ destino: pastaDasSkills }), remover: () => removerSkillsDoN8n(pastaDasSkills) }
+    : null
+  const mcp = n8nMcp ?? (mcpRegistry ? createN8nMcp({ registry: mcpRegistry, n8n, skills }) : null)
+  /** Sem os dados (ou sem a instância remota), a chave e o token do MCP guardados não servem mais. */
   const esquecendoChave = async (promessa) => {
     const resultado = await promessa
-    if (resultado.ok) chaves.apagar()
+    if (resultado.ok) {
+      chaves.apagar()
+      await mcp?.remover()
+    }
     return resultado
   }
 
@@ -122,16 +135,27 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
   ipcMain.handle('n8n:status', async () => {
     try {
       const status = await n8n.status()
-      return { ok: true, status: { ...status, temChave: chaves.ler(status.url) !== null }, busy: emAndamento }
+      return { ok: true, status: { ...status, temChave: chaves.ler(status.url) !== null, mcp: (await mcp?.status()) ?? null }, busy: emAndamento }
     } catch (error) {
       return { ok: false, message: `Não foi possível ler o estado do n8n: ${String(error?.message ?? error).slice(0, 200)}` }
     }
   })
   ipcMain.handle('n8n:install', exclusivo((request) => n8n.install({ confirmed: request?.confirmed === true })))
+  ipcMain.handle('n8n:enable-runners', exclusivo(async (request) => {
+    const resultado = await n8n.enableExternalRunners({ confirmed: request?.confirmed === true })
+    // Com os nós Code à parte, o cadastro de edição do MCP passa a existir (se já há token).
+    if (resultado.ok) await mcp?.sincronizar()
+    return resultado
+  }))
   ipcMain.handle('n8n:start', exclusivo(() => n8n.start()))
   ipcMain.handle('n8n:stop', exclusivo(() => n8n.stop()))
   ipcMain.handle('n8n:set-autostart', exclusivo((ligado) => n8n.setAutostart(ligado === true)))
-  ipcMain.handle('n8n:uninstall', exclusivo(() => n8n.uninstall()))
+  // Desinstalar mantém os dados, mas o MCP aponta para um n8n que não existe mais: sai com o token.
+  ipcMain.handle('n8n:uninstall', exclusivo(async () => {
+    const resultado = await n8n.uninstall()
+    if (resultado.ok) await mcp?.remover()
+    return resultado
+  }))
   ipcMain.handle('n8n:delete-data', exclusivo((request) => esquecendoChave(n8n.deleteData({ confirmed: request?.confirmed === true }))))
   ipcMain.handle('n8n:connect-url', exclusivo((url) => n8n.connectUrl(url)))
   ipcMain.handle('n8n:disconnect', exclusivo(() => esquecendoChave(n8n.disconnect())))
@@ -147,6 +171,11 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
   ipcMain.handle('n8n:execution-retry', protegido((request) => execucoes.repetir(request)))
   ipcMain.handle('n8n:execution-stop', protegido((request) => execucoes.parar(request)))
   ipcMain.handle('n8n:set-api-key', protegido((chave) => execucoes.salvarChave(chave)))
+  ipcMain.handle('n8n:set-mcp-token', protegido(async (token) => mcp?.salvarToken(token) ?? { ok: false, message: 'O registro de MCP não está disponível.' }))
+  ipcMain.handle('n8n:clear-mcp-token', protegido(async () => {
+    await mcp?.remover()
+    return { ok: true, message: 'Token do MCP removido; os agentes deixam de receber o n8n.' }
+  }))
   ipcMain.handle('n8n:clear-api-key', protegido(async () => {
     chaves.apagar()
     return { ok: true, message: 'Chave removida deste computador.' }

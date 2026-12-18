@@ -276,10 +276,12 @@ const SKILL_DIRECTORIES = [
  * @param {object} options
  * @param {(slug: string) => string} options.resolveBuiltinPath - caminho do SKILL.md.
  * @param {boolean} [options.communityEnabled] - inclui as skills de terceiros.
+ * @param {Array<object>} [options.extraSkills] - de terceiros já instaladas em disco (as oficiais
+ *   do n8n, `n8n-skills.cjs`), com o `mcp` que pressupõem. Seguem o interruptor de terceiros.
  * @returns {Array<{id: string, name: string, description: string, path: string, source: string, origin?: string}>}
  */
 function listSystemSkills(options = {}) {
-  const { resolveBuiltinPath, communityEnabled = true } = options
+  const { resolveBuiltinPath, communityEnabled = true, extraSkills = [] } = options
 
   const builtin = BUILTIN_SKILLS.map((skill) => ({
     id: `builtin-${skill.slug}`,
@@ -301,7 +303,7 @@ function listSystemSkills(options = {}) {
       }))
     : []
 
-  return [...builtin, ...community]
+  return [...builtin, ...community, ...(communityEnabled ? extraSkills : [])]
 }
 
 /**

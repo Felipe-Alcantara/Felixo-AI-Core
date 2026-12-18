@@ -112,11 +112,14 @@ let getAccountChainService = () => null
 let terminalLogStore = null
 let mcpRegistry = null
 
-/** O chat não tem escolha por agente: o Gemini (ACP) leva os MCPs marcados "em todo agente". */
+/**
+ * O chat não tem escolha por agente: o Gemini (ACP) leva os MCPs marcados "em todo agente". O
+ * `session/new` do ACP não tira ferramentas, então um MCP com trava (ferramentas fora da sessão) fica de fora.
+ */
 function chatMcpContext(cliType, registry) {
   if (cliType !== 'gemini-acp' || !registry) return {}
   try {
-    return { mcpServers: acpMcpServers(registry.resolve([])) }
+    return { mcpServers: acpMcpServers(registry.resolve([]).filter((server) => !(server.ferramentasForaDaSessao?.length > 0))) }
   } catch {
     console.warn('[felixo] MCPs indisponíveis para o chat do Gemini.')
     return {}

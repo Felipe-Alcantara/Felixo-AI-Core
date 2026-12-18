@@ -132,6 +132,8 @@ export type CanvasSkill = {
   origin?: string
   /** Agentes que podem receber a skill (ids de AgentId); ausente = todos. Licença do fornecedor. */
   agents?: string[]
+  /** MCPs que a skill pressupõe (ids do registro); só o agente que recebe um deles a vê. Ausente = todos. */
+  mcp?: string[]
 }
 
 /** Outcome of an on-demand repo-diagnosis request from a file block. */

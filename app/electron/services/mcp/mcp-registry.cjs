@@ -8,6 +8,7 @@ const STORE_FILE = 'servers.json'
 const SECRETS_FILE = 'secrets.bin'
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/
 const SECRET_NAME_PATTERN = /^[A-Za-z0-9_-]{1,80}$/
+const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,80}$/
 const EXECUCOES = ['por-agente', 'compartilhado', 'remoto']
 
 /**
@@ -154,11 +155,16 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
       writeSecrets({ ...loadSecretsForWrite(), [server.id]: mine })
     }
     const definitions = readDefinitions()
+    const anterior = definitions.find((existing) => existing.id === server.id)
+    // A tela genérica de MCP não conhece a trava: editar por ela não pode soltá-la.
+    if (!Array.isArray(input.ferramentasForaDaSessao)) server.ferramentasForaDaSessao = anterior?.ferramentasForaDaSessao ?? []
     // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
     server.gravarNasClis =
       typeof input.gravarNasClis === 'boolean'
         ? input.gravarNasClis
-        : (definitions.find((existing) => existing.id === server.id)?.gravarNasClis ?? false)
+        : (anterior?.gravarNasClis ?? false)
+    // A trava só existe na sessão que o app abre; na configuração da CLI ninguém a aplicaria.
+    if (server.ferramentasForaDaSessao.length > 0) server.gravarNasClis = false
     const others = definitions.filter((existing) => existing.id !== server.id)
     writeDefinitions([...others, server].sort((a, b) => a.id.localeCompare(b.id)))
     onChange()
@@ -228,6 +234,8 @@ function normalize(input) {
     segredos,
     execucao: EXECUCOES.includes(input.execucao) ? input.execucao : transporte === 'http' ? 'remoto' : 'por-agente',
     ferramentasQueAgemFora: stringList(input.ferramentasQueAgemFora),
+    // Ferramentas que o agente não recebe (trava por preset: quem pode publicar usa outro cadastro).
+    ferramentasForaDaSessao: toolList(input.ferramentasForaDaSessao),
     versao: typeof input.versao === 'string' ? input.versao.trim().slice(0, 40) : '',
     // Entregue a todo terminal de agente que recebe MCP, inclusive de conta criada depois.
     emTodoAgente: input.emTodoAgente === true,
@@ -248,6 +256,12 @@ function normalize(input) {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('MCP http requer url http ou https.')
   if (url.username || url.password) throw new Error('Não ponha credenciais na url: use um cabeçalho secreto.')
   return { ...server, url: url.href, cabecalhos: stringMap(input.cabecalhos, segredos) }
+}
+
+function toolList(value) {
+  const lista = [...new Set(stringList(value))]
+  if (!lista.every((name) => TOOL_NAME_PATTERN.test(name))) throw new Error('Nome de ferramenta inválido na trava do MCP.')
+  return lista
 }
 
 function stringList(value) {

@@ -114,3 +114,36 @@ test('o estado diz só se há chave; desconectar e apagar os dados a esquecem', 
   await ipcMain.chamar('n8n:delete-data', { confirmed: true })
   assert.equal(keys.estado.apagadas, 2)
 })
+
+test('MCP dos agentes: o estado diz se há token, salvar e remover passam pelo serviço, e tirar o n8n tira o MCP', async () => {
+  const ipcMain = ipcFalso()
+  const chamadas = []
+  const n8nMcp = {
+    status: async () => ({ configurado: true, edicao: false }),
+    salvarToken: async (token) => (chamadas.push(['salvar', token]), { ok: true }),
+    sincronizar: async () => chamadas.push(['sincronizar']),
+    remover: () => chamadas.push(['remover']),
+  }
+  const service = {
+    status: async () => ({ url: 'http://127.0.0.1:5678', estado: 'rodando' }),
+    uninstall: async () => ({ ok: true }),
+    deleteData: async (r) => ({ ok: r.confirmed === true }),
+    disconnect: () => ({ ok: true }),
+    enableExternalRunners: async (r) => ({ ok: r.confirmed === true }),
+  }
+  registerN8nIpcHandlers({ keys: chaveFalsa(), n8nMcp, ipcMain, getMainWindow: () => null, profiles: perfisFalsos(), service })
+
+  assert.deepEqual((await ipcMain.chamar('n8n:status')).status.mcp, { configurado: true, edicao: false })
+  await ipcMain.chamar('n8n:set-mcp-token', 'token-colado')
+  await ipcMain.chamar('n8n:clear-mcp-token')
+  assert.deepEqual(chamadas.splice(0), [['salvar', 'token-colado'], ['remover']])
+
+  await ipcMain.chamar('n8n:delete-data', {})
+  assert.deepEqual(chamadas.splice(0), [])
+  await ipcMain.chamar('n8n:enable-runners', { confirmed: true })
+  assert.deepEqual(chamadas.splice(0), [['sincronizar']])
+  await ipcMain.chamar('n8n:uninstall')
+  await ipcMain.chamar('n8n:delete-data', { confirmed: true })
+  await ipcMain.chamar('n8n:disconnect')
+  assert.deepEqual(chamadas.splice(0), [['remover'], ['remover'], ['remover']])
+})

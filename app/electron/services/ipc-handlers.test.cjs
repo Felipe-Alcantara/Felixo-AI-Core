@@ -48,6 +48,16 @@ test('chat pelo ACP do Gemini leva os MCPs "em todo agente"; as outras CLIs não
   assert.equal(pedidos.length, 1)
 })
 
+test('chat do Gemini não recebe MCP com ferramentas travadas: o ACP não tem como tirá-las', () => {
+  const registry = {
+    resolve: () => [
+      { id: 'zap', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', cabecalhos: {}, secretValues: {} },
+      { id: 'n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', cabecalhos: {}, secretValues: {}, ferramentasForaDaSessao: ['publish_workflow'] },
+    ],
+  }
+  assert.deepEqual(chatMcpContext('gemini-acp', registry).mcpServers.map((server) => server.name), ['zap'])
+})
+
 test('ipc handlers use spawn args when native resume is disabled', () => {
   const adapter = {
     getSpawnArgs(prompt) {

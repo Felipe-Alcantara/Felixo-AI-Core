@@ -1,7 +1,7 @@
 'use strict'
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { createN8nService, N8N_IMAGE, N8N_CONTAINER, N8N_VOLUME } = require('./n8n-service.cjs')
+const { createN8nService, N8N_IMAGE, N8N_CONTAINER, N8N_VOLUME, N8N_RUNNERS_IMAGE, N8N_RUNNERS_CONTAINER, N8N_NETWORK } = require('./n8n-service.cjs')
 
 /**
  * Docker falso: cada chamada fica em `chamadas`; `responder(args)` devolve `{ code, stdout, stderr }`
@@ -16,17 +16,41 @@ function dockerFalso(responder = () => ({ code: 0, stdout: '', stderr: '' })) {
   return { chamadas, runDocker }
 }
 
-/** Docker pronto, com o contêiner num estado dado (`null` = não existe). */
-function dockerPronto({ status = null, restart = 'unless-stopped', image = N8N_IMAGE, extra = () => null } = {}) {
+/**
+ * Docker pronto, com o contêiner num estado dado (`null` = não existe). `runners` é o estado do
+ * contêiner dos runners (`null` = não existe) e `etiqueta` o valor de `felixo.runners` no do n8n.
+ */
+function dockerPronto({ status = null, restart = 'unless-stopped', image = N8N_IMAGE, runners = null, etiqueta = '', extra = () => null } = {}) {
   return dockerFalso((args) => {
     const sob = extra(args)
     if (sob) return sob
     if (args[0] === 'version') return { code: 0, stdout: '29.3.0\n', stderr: '' }
     if (args[0] === 'inspect') {
-      return status ? { code: 0, stdout: `${status}|${restart}|${image}\n`, stderr: '' } : { code: 1, stdout: '', stderr: 'Error: No such object: felixo-n8n' }
+      const alvo = args.at(-1)
+      if (alvo === N8N_RUNNERS_CONTAINER) {
+        return runners ? { code: 0, stdout: `${runners}|${restart}|${N8N_RUNNERS_IMAGE}|\n`, stderr: '' } : { code: 1, stdout: '', stderr: `Error: No such object: ${alvo}` }
+      }
+      return status ? { code: 0, stdout: `${status}|${restart}|${image}|${etiqueta}\n`, stderr: '' } : { code: 1, stdout: '', stderr: 'Error: No such object: felixo-n8n' }
     }
     return { code: 0, stdout: '', stderr: '' }
   })
+}
+
+/** Arquivos de ambiente em memória: o conteúdo de cada um e quais foram apagados. */
+function ambienteFalso() {
+  const arquivos = new Map()
+  const apagados = []
+  let n = 0
+  return {
+    arquivos,
+    apagados,
+    criar: (vars) => {
+      const caminho = `env-${++n}`
+      arquivos.set(caminho, { ...vars })
+      return caminho
+    },
+    apagar: (caminho) => apagados.push(caminho),
+  }
 }
 
 function lojaFalsa(inicial = {}) {
@@ -34,9 +58,22 @@ function lojaFalsa(inicial = {}) {
   return { read: () => ({ ...atual }), write: (config) => { atual = { ...config } }, atual: () => atual }
 }
 
-function servico({ docker = dockerPronto(), saude = async () => false, store = lojaFalsa() } = {}) {
-  return createN8nService({ runDocker: docker.runDocker, fetchHealth: saude, store, timezone: 'America/Sao_Paulo', esperar: async () => {}, prazoDeSaudeMs: 10 })
+const TOKEN = 'a'.repeat(64)
+
+function servico({ docker = dockerPronto(), saude = async () => false, store = lojaFalsa(), ambiente = ambienteFalso() } = {}) {
+  return createN8nService({
+    runDocker: docker.runDocker,
+    fetchHealth: saude,
+    store,
+    timezone: 'America/Sao_Paulo',
+    esperar: async () => {},
+    prazoDeSaudeMs: 10,
+    arquivoDeAmbiente: ambiente,
+    gerarToken: () => TOKEN,
+  })
 }
+
+const valorDe = (run, flag) => run.filter((_, i) => run[i - 1] === flag)
 
 const comando = (chamadas, nome) => chamadas.filter((args) => args[0] === nome)
 
@@ -69,10 +106,10 @@ test('instalar baixa a versão fixada e cria o contêiner só em 127.0.0.1, com 
   let saudeChamadas = 0
   const r = await servico({ docker, store, saude: async () => ++saudeChamadas > 1 }).install({ confirmed: true })
   assert.equal(r.ok, true, r.message)
-  assert.deepEqual(comando(docker.chamadas, 'pull'), [['pull', N8N_IMAGE]])
+  assert.deepEqual(comando(docker.chamadas, 'pull'), [['pull', N8N_IMAGE], ['pull', N8N_RUNNERS_IMAGE]])
   assert.match(N8N_IMAGE, /^docker\.io\/n8nio\/n8n:\d+\.\d+\.\d+$/)
   const [run] = comando(docker.chamadas, 'run')
-  const par = (flag) => run.filter((_, i) => run[i - 1] === flag)
+  const par = (flag) => valorDe(run, flag)
   assert.deepEqual(par('-p'), ['127.0.0.1:5678:5678'])
   assert.deepEqual(par('--restart'), ['unless-stopped'])
   assert.deepEqual(par('--name'), [N8N_CONTAINER])
@@ -82,6 +119,65 @@ test('instalar baixa a versão fixada e cria o contêiner só em 127.0.0.1, com 
   assert.ok(!run.some((arg) => /privileged/.test(arg)))
   assert.equal(run.at(-1), N8N_IMAGE)
   assert.equal(store.atual().modo, 'local')
+})
+
+test('instalar separa os nós Code: runner externo na mesma versão, rede própria e nenhuma porta do broker no computador', async () => {
+  const docker = dockerPronto()
+  const ambiente = ambienteFalso()
+  const r = await servico({ docker, ambiente, saude: async () => false }).install({ confirmed: true })
+  assert.equal(r.ok, true, r.message)
+  assert.equal(N8N_RUNNERS_IMAGE.split(':').at(-1), N8N_IMAGE.split(':').at(-1))
+
+  assert.deepEqual(comando(docker.chamadas, 'network')[0], ['network', 'create', N8N_NETWORK])
+  const [n8n, runners] = comando(docker.chamadas, 'run')
+  assert.deepEqual(valorDe(n8n, '--network'), [N8N_NETWORK])
+  assert.ok(valorDe(n8n, '-e').includes('N8N_RUNNERS_MODE=external'))
+  assert.ok(valorDe(n8n, '-e').includes('N8N_RUNNERS_BROKER_LISTEN_ADDRESS=0.0.0.0'))
+  assert.deepEqual(valorDe(n8n, '--label'), ['felixo.runners=external'])
+
+  assert.deepEqual(valorDe(runners, '--name'), [N8N_RUNNERS_CONTAINER])
+  assert.deepEqual(valorDe(runners, '--network'), [N8N_NETWORK])
+  assert.deepEqual(valorDe(runners, '--restart'), ['unless-stopped'])
+  assert.deepEqual(valorDe(runners, '-p'), [])
+  assert.ok(valorDe(runners, '-e').includes(`N8N_RUNNERS_TASK_BROKER_URI=http://${N8N_CONTAINER}:5679`))
+  assert.equal(runners.at(-1), N8N_RUNNERS_IMAGE)
+
+  // O token compartilhado vai por arquivo de ambiente, igual nos dois, e o arquivo é apagado.
+  const arquivoN8n = valorDe(n8n, '--env-file')[0]
+  assert.equal(valorDe(runners, '--env-file')[0], arquivoN8n)
+  assert.deepEqual(ambiente.arquivos.get(arquivoN8n), { N8N_RUNNERS_AUTH_TOKEN: TOKEN })
+  assert.deepEqual(ambiente.apagados, [arquivoN8n])
+  assert.ok(!docker.chamadas.flat().some((arg) => arg.includes(TOKEN)))
+})
+
+test('estado diz se os nós Code rodam à parte: instalação nova sim, instalação antiga não', async () => {
+  const nova = await servico({ docker: dockerPronto({ status: 'running', etiqueta: 'external', runners: 'running' }), saude: async () => true }).status()
+  assert.equal(nova.runnersExternos, true)
+  const antiga = await servico({ docker: dockerPronto({ status: 'running' }), saude: async () => true }).status()
+  assert.equal(antiga.runnersExternos, false)
+  const semRunner = await servico({ docker: dockerPronto({ status: 'running', etiqueta: 'external' }), saude: async () => true }).status()
+  assert.equal(semRunner.runnersExternos, false)
+})
+
+test('separar os nós Code numa instalação antiga recria o contêiner com o mesmo volume, só com confirmação', async () => {
+  const docker = dockerPronto({ status: 'running', restart: 'no' })
+  const n8n = servico({ docker, saude: async () => true })
+  assert.equal((await n8n.enableExternalRunners({})).ok, false)
+  assert.deepEqual(comando(docker.chamadas, 'rm'), [])
+
+  const r = await n8n.enableExternalRunners({ confirmed: true })
+  assert.equal(r.ok, true, r.message)
+  // Um runner que tenha sobrado sai junto, para o novo nascer com o mesmo token do n8n.
+  assert.deepEqual(comando(docker.chamadas, 'rm'), [['rm', '-f', N8N_CONTAINER, N8N_RUNNERS_CONTAINER]])
+  assert.deepEqual(comando(docker.chamadas, 'volume'), [])
+  const [n8nRun, runnersRun] = comando(docker.chamadas, 'run')
+  assert.deepEqual(valorDe(n8nRun, '-v'), [`${N8N_VOLUME}:/home/node/.n8n`])
+  // Quem tinha desligado "iniciar com o computador" continua assim.
+  assert.deepEqual(valorDe(n8nRun, '--restart'), ['no'])
+  assert.deepEqual(valorDe(runnersRun, '--restart'), ['no'])
+
+  const semInstalar = servico()
+  assert.equal((await semInstalar.enableExternalRunners({ confirmed: true })).ok, false)
 })
 
 test('com outro n8n já respondendo na porta 5678, instalar recusa e sugere conectar por URL', async () => {
@@ -103,25 +199,36 @@ test('estado local: rodando com saúde, ligando sem saúde, parado, e se inicia 
   assert.equal((await servico().status()).estado, 'nao-instalado')
 })
 
-test('ligar, desligar e "iniciar com o computador" usam o contêiner do app', async () => {
-  const docker = dockerPronto({ status: 'exited' })
+test('ligar, desligar e "iniciar com o computador" usam os dois contêineres do app', async () => {
+  const docker = dockerPronto({ status: 'exited', runners: 'exited', etiqueta: 'external' })
   const n8n = servico({ docker })
   await n8n.start()
   await n8n.stop()
   await n8n.setAutostart(false)
   await n8n.setAutostart(true)
-  assert.deepEqual(
-    docker.chamadas.filter((args) => ['start', 'stop', 'update'].includes(args[0])),
-    [['start', N8N_CONTAINER], ['stop', N8N_CONTAINER], ['update', '--restart', 'no', N8N_CONTAINER], ['update', '--restart', 'unless-stopped', N8N_CONTAINER]],
-  )
+  assert.deepEqual(docker.chamadas.filter((args) => ['start', 'stop', 'update'].includes(args[0])), [
+    ['start', N8N_CONTAINER, N8N_RUNNERS_CONTAINER],
+    ['stop', N8N_RUNNERS_CONTAINER, N8N_CONTAINER],
+    ['update', '--restart', 'no', N8N_CONTAINER, N8N_RUNNERS_CONTAINER],
+    ['update', '--restart', 'unless-stopped', N8N_CONTAINER, N8N_RUNNERS_CONTAINER],
+  ])
 })
 
-test('desinstalar tira o contêiner e mantém os dados; apagar os dados exige confirmação', async () => {
+test('instalação antiga, sem runner: ligar e desligar mexem só no contêiner do n8n', async () => {
+  const docker = dockerPronto({ status: 'exited' })
+  const n8n = servico({ docker })
+  await n8n.start()
+  await n8n.stop()
+  assert.deepEqual(docker.chamadas.filter((args) => ['start', 'stop'].includes(args[0])), [['start', N8N_CONTAINER], ['stop', N8N_CONTAINER]])
+})
+
+test('desinstalar tira os contêineres e a rede e mantém os dados; apagar os dados exige confirmação', async () => {
   const docker = dockerPronto({ status: 'running' })
   const store = lojaFalsa({ modo: 'local' })
   const n8n = servico({ docker, store })
   assert.equal((await n8n.uninstall()).ok, true)
-  assert.deepEqual(comando(docker.chamadas, 'rm'), [['rm', '-f', N8N_CONTAINER]])
+  assert.deepEqual(comando(docker.chamadas, 'rm'), [['rm', '-f', N8N_CONTAINER, N8N_RUNNERS_CONTAINER]])
+  assert.deepEqual(comando(docker.chamadas, 'network'), [['network', 'rm', N8N_NETWORK]])
   assert.deepEqual(comando(docker.chamadas, 'volume'), [])
   assert.equal(store.atual().modo, 'nenhum')
 

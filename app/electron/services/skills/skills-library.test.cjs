@@ -161,6 +161,14 @@ test('skill de terceiro aponta para a fonte original, nao para disco', () => {
   assert.ok(terceiro.origin)
 })
 
+test('skills instaladas de terceiros (as do n8n) entram com o MCP que pressupoem, e seguem o interruptor de terceiros', () => {
+  const n8n = { id: 'n8n-n8n-expressions-official', name: 'n8n-expressions-official', description: 'Expressões', path: '/dados/skills/n8n-oficial/skills/n8n-expressions-official/SKILL.md', source: 'community', origin: 'n8n-io/skills 1.3.0', mcp: ['n8n', 'n8n-edicao'] }
+  const lista = listAvailableSkills({ resolveBuiltinPath, extraSkills: [n8n] })
+  assert.deepEqual(lista.find((s) => s.id === n8n.id), n8n)
+  assert.equal(listAvailableSkills({ resolveBuiltinPath, extraSkills: [n8n], communityEnabled: false }).some((s) => s.id === n8n.id), false)
+  assert.equal(listAvailableSkills({ resolveBuiltinPath, extraSkills: [n8n], hiddenBuiltinIds: [n8n.id] }).some((s) => s.id === n8n.id), false)
+})
+
 test('built-in escondida pela pessoa nao volta na lista', () => {
   const escondida = `builtin-${SLUG}`
 

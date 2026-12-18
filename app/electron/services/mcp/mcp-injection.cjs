@@ -37,7 +37,13 @@ function claudeInjection(servers, file) {
         ? { type: 'stdio', command: server.comando, args: server.args, env: { ...server.env, ...secrets } }
         : { type: 'http', url: server.url, headers: { ...server.cabecalhos, ...secrets } }
   }
-  return { args: ['--mcp-config', file], env, files: [{ path: file, content: JSON.stringify({ mcpServers }, null, 2) }] }
+  // Um argumento só (`=`): a lista variádica não engole o que vem depois na linha de comando.
+  const negadas = servers.flatMap((server) => (server.ferramentasForaDaSessao ?? []).map((tool) => `mcp__${server.id}__${tool}`))
+  return {
+    args: ['--mcp-config', file, ...(negadas.length > 0 ? [`--disallowedTools=${negadas.join(',')}`] : [])],
+    env,
+    files: [{ path: file, content: JSON.stringify({ mcpServers }, null, 2) }],
+  }
 }
 
 /**
@@ -76,6 +82,7 @@ function codexInjection(servers) {
       }
       if (secretNames.length > 0) set(server.id, 'env_http_headers', toml(viaEnv))
     }
+    if (server.ferramentasForaDaSessao?.length > 0) set(server.id, 'disabled_tools', toml(server.ferramentasForaDaSessao))
   }
   return { args, env, files: [] }
 }
