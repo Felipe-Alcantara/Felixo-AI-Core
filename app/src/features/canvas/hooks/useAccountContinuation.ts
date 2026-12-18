@@ -5,6 +5,7 @@ import type { CanvasFlowNode } from './useCanvasPersistence'
 import type { TerminalNodeData } from '../types'
 import type { ClaudeAutoContinueCancelResult, TerminalSessionStoreApi } from '../terminal/terminal-session-api'
 import { useAccountChain } from './useAccountChain'
+import { readAccountModelEntry } from './useAgentModelCatalog'
 import type { AccountChainCanvasActions } from './account-chain-actions-context'
 import { changeSessionAccountMode } from '../services/account-chain-client'
 import {
@@ -379,6 +380,7 @@ export function useAccountContinuation({
             markSource: (sourceId, successorId) =>
               updateNodeData(sourceId, { chainSuccessorNodeId: successorId }),
             now: () => new Date(),
+            readDestinationModels: readAccountModelEntry,
           },
         )
         if (outcome.ok) {

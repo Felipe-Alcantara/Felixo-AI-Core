@@ -491,6 +491,38 @@ Você pode:
 - Remover modelos cadastrados.
 - Clicar em um modelo no painel **Modelos** para configurar o modelo do provider e o effort quando o adapter suportar. No Claude Code, os níveis são os do `claude --help` (2.1.285): low, medium, high, xhigh e max; no Codex, dependem do modelo.
 
+#### Qual modelo aparece em cada menu
+
+A lista de modelos é a da **conta escolhida**. Cada conta do Codex ou do Claude
+pode ver modelos diferentes, e o menu de criar agente, a passagem de
+responsabilidade, os presets, a pergunta rápida e o chat usam a mesma lista.
+
+- **Versão real ao lado do apelido.** "opus · Opus 5.5" diz a versão para a qual
+  o apelido `opus` aponta hoje; "Padrão · Opus 5.5" diz o que a CLI abre sem
+  escolha. No Codex aparece o nome do modelo ("GPT-6.3-Astra"), com o
+  identificador embaixo. O cabeçalho do bloco repete a versão: "Claude opus
+  (Opus 5.5) high".
+- **De onde vem.** No Codex, do arquivo que a própria CLI mantém para cada
+  conta, relido a cada abertura do menu. No Claude, de uma consulta à CLI que não
+  envia mensagem ao modelo e leva alguns segundos, uma vez por conta a cada vez
+  que o app abre. A linha sob o seletor diz "Lista desta conta, atualizada há…".
+  O botão de atualizar consulta de novo, e o app também consulta quando atualiza
+  as CLIs.
+- **Modelo novo não some.** Um preset ou a última escolha com um modelo que o app
+  ainda não conhecia continuam com ele ao reabrir.
+- **Modelo que saiu da conta.** Ao abrir um agente (ou um preset) com um modelo
+  que a conta não oferece mais, o app pergunta antes: "X não está mais nesta
+  conta — usar Y?". Y é o sucessor indicado pela CLI, ou o modelo da mesma
+  família, ou o Padrão. **Usar Y** troca o modelo; num preset, só então a troca é
+  gravada. **Manter X** abre assim mesmo. Quando o modelo ainda está na conta, mas
+  a CLI avisou que vai sair de linha, aparece a data e o sucessor sob o seletor.
+- **Troca de conta no meio da sessão.** Se a conta de destino não tem o modelo do
+  bloco antigo, o bloco novo abre com o substituto, e o nome do bloco diz
+  "Y no lugar de X".
+- **Gemini.** A CLI do Gemini não lista os modelos da conta: a lista é fixa, e
+  para rodar ela precisa de chave de API (`GEMINI_API_KEY`) ou de um projeto do
+  Google Cloud.
+
 Para o Openia, a configuração do agente consulta interfaces e modelos em tempo
 real. A validação da chave acontece novamente no momento de abrir o terminal:
 sem conta, consulta o login global; com conta, consulta a chave cifrada daquele

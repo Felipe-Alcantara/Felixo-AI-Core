@@ -53,9 +53,17 @@ describe('normalizePreset', () => {
   })
 
   it('valores que a versão atual não conhece viram o padrão, não um argumento inválido', () => {
-    const result = normalizePreset({ ...BASE, model: 'modelo-removido', effort: 'impossivel' })
+    const result = normalizePreset({ ...BASE, model: '--model x; rm -rf', effort: 'impossivel' })
     expect(result?.model).toBe('')
     expect(result?.effort).toBe('')
+  })
+
+  it('modelo novo da conta (fora da lista fixa) sobrevive a reabrir, com o esforço e o fast escolhidos', () => {
+    // A lista da conta é descoberta: quem decide se ele ainda vale é a conferência antes de abrir.
+    const novo = normalizePreset({ ...BASE, model: 'gpt-6.3-astra', effort: 'ultra', fast: true })
+    expect(novo).toMatchObject({ model: 'gpt-6.3-astra', effort: 'ultra', fast: true })
+    expect(normalizePreset({ ...BASE, agentId: 'claude', model: 'fable', effort: 'xhigh' })).toMatchObject({ model: 'fable', effort: 'xhigh' })
+    expect(normalizePreset({ ...BASE, model: 'gpt-6.3-astra', effort: 'inventado' })?.effort).toBe('')
   })
 
   it('fast só vale onde o agente/modelo suporta', () => {

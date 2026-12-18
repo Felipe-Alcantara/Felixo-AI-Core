@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyDiscoveredCatalog, describeModelListStatus } from './agent-model-overlay'
+import { applyAccountEntry, applyDiscoveredCatalog, describeAccountListStatus, describeModelListStatus, isModelAvailable, modelOption, modelSwitchOffer, modelUpgrade } from './agent-model-overlay'
 import type { AgentDefinition } from './agent-launch-options'
 
 const AGENTES: AgentDefinition[] = [
@@ -137,5 +137,90 @@ describe('describeModelListStatus', () => {
         AGORA,
       ),
     ).toBe('Lista fixa do app (a CLI do Gemini não lista modelos fora do modo interativo).')
+  })
+})
+
+describe('versão real, rótulos e sucessores', () => {
+  const claude = {
+    models: ['opus', 'fable'],
+    labels: { opus: 'Opus 5.5', fable: 'Fable 5.2' },
+    resolved: { opus: 'claude-opus-5-5', fable: 'claude-fable-5-2' },
+    fastModels: ['opus'],
+    defaultLabel: 'Opus 5.5',
+  }
+  const codex = {
+    models: ['gpt-6.3-astra', 'gpt-5.6-sol'],
+    labels: { 'gpt-6.3-astra': 'GPT-6.3-Astra', 'gpt-5.6-sol': 'GPT-5.6-Sol' },
+    fastModels: ['gpt-6.3-astra'],
+    upgrades: { 'gpt-5.6-sol': { model: 'gpt-6.2-sol', retirementAt: '2026-12-23T20:00:00Z' } },
+    defaultLabel: 'GPT-6.3-Astra',
+  }
+
+  it('leva ao agente os rótulos, o padrão, o fast e os sucessores descobertos', () => {
+    const [c, x] = applyDiscoveredCatalog(AGENTES, { claude, codex })
+    expect(c.modelLabels).toEqual(claude.labels)
+    expect(c.defaultModelLabel).toBe('Opus 5.5')
+    expect(c.fastModels).toEqual(['opus'])
+    expect(x.modelUpgrades).toEqual(codex.upgrades)
+    expect(x.fastModels).toEqual(['gpt-6.3-astra'])
+  })
+
+  it('a lista da conta escolhida vence a global só para aquele agente', () => {
+    const global = applyDiscoveredCatalog(AGENTES, { claude })
+    const conta = applyAccountEntry(global, 'codex', { models: ['gpt-6-luna'], labels: { 'gpt-6-luna': 'GPT-6-Luna' } })
+    expect(conta.find((a) => a.id === 'codex')?.models).toEqual(['gpt-6-luna'])
+    expect(conta.find((a) => a.id === 'claude')?.models).toEqual(['opus', 'fable'])
+    expect(applyAccountEntry(global, 'codex', null)).toBe(global)
+  })
+
+  it('o rótulo mostra o apelido com a versão; o Codex mostra o nome e o slug embaixo', () => {
+    const [c, x] = applyDiscoveredCatalog(AGENTES, { claude, codex })
+    expect(modelOption(c, '')).toEqual({ value: '', label: 'Padrão · Opus 5.5', description: 'O recomendado pela CLI; muda sozinho quando ela atualiza' })
+    expect(modelOption(c, 'opus')).toEqual({ value: 'opus', label: 'opus · Opus 5.5', description: 'claude-opus-5-5' })
+    expect(modelOption(x, 'gpt-6.3-astra')).toEqual({ value: 'gpt-6.3-astra', label: 'GPT-6.3-Astra', description: 'gpt-6.3-astra' })
+    expect(modelOption(AGENTES[2], 'gemini-3-pro-preview')).toEqual({ value: 'gemini-3-pro-preview', label: 'gemini-3-pro-preview' })
+  })
+
+  it('diz se o modelo está na conta e qual é o sucessor de quem sai de linha', () => {
+    const [, x] = applyDiscoveredCatalog(AGENTES, { codex })
+    expect(isModelAvailable(x, '')).toBe(true)
+    expect(isModelAvailable(x, 'gpt-6.3-astra')).toBe(true)
+    expect(isModelAvailable(x, 'gpt-6.1-sol')).toBe(false)
+    expect(modelUpgrade(x, 'gpt-5.6-sol')).toEqual({ model: 'gpt-6.2-sol', retirementAt: '2026-12-23T20:00:00Z' })
+    expect(modelUpgrade(x, 'gpt-6.3-astra')).toBeNull()
+  })
+})
+
+describe('modelSwitchOffer: o que perguntar antes de abrir', () => {
+  const codex = {
+    models: ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6-luna'],
+    labels: { 'gpt-6.2-sol': 'GPT-6.2-Sol' },
+    // Herdado da lista anterior: o gpt-5.6-sol já saiu, e o Codex tinha indicado o sucessor.
+    upgrades: { 'gpt-5.6-sol': { model: 'gpt-6.2-sol', retirementAt: '2026-12-23T20:00:00Z' } },
+  }
+
+  it('não pergunta quando o modelo está na conta, é o Padrão ou a lista da conta é desconhecida', () => {
+    expect(modelSwitchOffer(codex, 'gpt-6-luna')).toBeNull()
+    expect(modelSwitchOffer(codex, '')).toBeNull()
+    expect(modelSwitchOffer(null, 'gpt-5.6-sol')).toBeNull()
+  })
+
+  it('sugere o sucessor que a CLI indicou', () => {
+    expect(modelSwitchOffer(codex, 'gpt-5.6-sol')).toEqual({ model: 'gpt-5.6-sol', suggestion: 'gpt-6.2-sol', suggestionLabel: 'GPT-6.2-Sol' })
+  })
+
+  it('sem sucessor indicado, sugere o da mesma família; sem família, o Padrão', () => {
+    expect(modelSwitchOffer(codex, 'gpt-5.6-luna')?.suggestion).toBe('gpt-6-luna')
+    expect(modelSwitchOffer({ models: ['opus', 'fable'], labels: { opus: 'Opus 5.5' } }, 'claude-opus-4-6')).toEqual({ model: 'claude-opus-4-6', suggestion: 'opus', suggestionLabel: 'opus · Opus 5.5' })
+    expect(modelSwitchOffer(codex, 'gpt-5.6-terra')).toEqual({ model: 'gpt-5.6-terra', suggestion: '', suggestionLabel: 'Padrão' })
+  })
+})
+
+describe('describeAccountListStatus', () => {
+  it('diz que a lista é desta conta e quando foi lida', () => {
+    const agora = Date.parse('2026-12-18T10:00:00.000Z')
+    expect(describeAccountListStatus('2026-12-18T10:00:00.000Z', agora)).toBe('Lista desta conta, atualizada agora.')
+    expect(describeAccountListStatus('2026-12-18T07:00:00.000Z', agora)).toMatch(/^Lista desta conta, atualizada há .+\.$/)
+    expect(describeAccountListStatus(undefined, agora)).toBe('Lista desta conta.')
   })
 })

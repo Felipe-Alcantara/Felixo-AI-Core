@@ -1,4 +1,5 @@
 import { fastModeUnavailableNote } from '../services/agent-launch-options'
+import { modelOption } from '../services/agent-model-overlay'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
 import { useId, useRef, useState } from 'react'
 import {
@@ -162,6 +163,16 @@ export function AgentConfigFields({
   }
 
   const fastNote = fastModeUnavailableNote(config.agent)
+  const agente = config.agent
+  // Apelido com a versão real ao lado; o escolhido continua visível mesmo fora da lista desta conta.
+  const modelOptions = agente
+    ? [
+        ...['', ...agente.models].map((m) => modelOption(agente, m)),
+        ...(config.model && !agente.models.includes(config.model)
+          ? [{ value: config.model, label: config.model, description: 'Fora da lista desta conta' }]
+          : []),
+      ]
+    : []
 
   return (
     <>
@@ -360,10 +371,7 @@ export function AgentConfigFields({
                 id={`${prefixo}-model`}
                 value={config.model}
                 onChange={config.changeModel}
-                options={[
-                  { value: '', label: 'Padrão', description: 'Configuração recomendada da CLI' },
-                  ...config.agent.models.map((m) => ({ value: m, label: m })),
-                ]}
+                options={modelOptions}
                 searchable
                 searchPlaceholder="Buscar modelo…"
                 menuLabel="Modelos disponíveis"
@@ -372,6 +380,37 @@ export function AgentConfigFields({
               />
               {config.modelListNote && (
                 <p className="mb-3 text-[11px] leading-relaxed text-zinc-500">{config.modelListNote}</p>
+              )}
+              {config.modelOffer && (
+                <div role="alert" className="mb-3 rounded-md border border-amber-400/30 bg-amber-400/10 p-2 text-[11px] leading-relaxed text-amber-100">
+                  <p>
+                    <strong>{config.modelOffer.model}</strong> não está mais nesta conta — usar{' '}
+                    <strong>{config.modelOffer.suggestionLabel}</strong>?
+                  </p>
+                  <div className="mt-1.5 flex gap-1.5">
+                    <button type="button" onClick={config.acceptModelOffer} className="felixo-btn rounded-sm felixo-primary-action px-2 py-1">
+                      Usar {config.modelOffer.suggestionLabel}
+                    </button>
+                    <button type="button" onClick={config.keepModel} className="felixo-btn rounded-sm bg-zinc-700 px-2 py-1 text-zinc-100 hover:bg-zinc-600">
+                      Manter {config.modelOffer.model}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {!config.modelOffer && config.modelRetirement && (
+                <p className="mb-3 text-[11px] leading-relaxed text-amber-200/80">
+                  {config.model} sai de linha
+                  {config.modelRetirement.retirementAt
+                    ? ` em ${new Date(config.modelRetirement.retirementAt).toLocaleDateString('pt-BR')}`
+                    : ''}
+                  ; a CLI indica {config.modelRetirement.model}.
+                </p>
+              )}
+              {agente?.id === 'gemini' && (
+                <p className="mb-3 text-[11px] leading-relaxed text-zinc-500">
+                  O Gemini CLI não lista os modelos da conta (a lista é fixa) e, para rodar, precisa de chave de API
+                  (GEMINI_API_KEY) ou de um projeto do Google Cloud.
+                </p>
               )}
 
               {config.effortLevels && (

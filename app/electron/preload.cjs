@@ -573,6 +573,9 @@ contextBridge.exposeInMainWorld('felixo', {
   agentModels: {
     get: () => ipcRenderer.invoke('agent-models:get'),
     refresh: () => ipcRenderer.invoke('agent-models:refresh'),
+    // Lista de uma conta: `accountId` vazio é o login do sistema.
+    getAccount: (request) => ipcRenderer.invoke('agent-models:get-account', { providerId: request?.providerId, accountId: request?.accountId }),
+    refreshAccount: (request) => ipcRenderer.invoke('agent-models:refresh-account', { providerId: request?.providerId, accountId: request?.accountId }),
   },
   // Contas por terminal: cada uma tem o próprio login, sem logout entre elas.
   claudeTerminalDefaults: {

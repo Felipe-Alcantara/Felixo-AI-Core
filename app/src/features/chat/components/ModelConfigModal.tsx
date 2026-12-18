@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BrainCircuit, Save, X } from 'lucide-react'
-import type { CliType, Model, ReasoningEffort } from '../types'
+import type { Model, ReasoningEffort } from '../types'
+import type { ChatAccount } from '../hooks/useChatAccount'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import {
-  getAgent,
   getEffortLevels,
   isEffortValidForModel,
-  type AgentId,
+  type AgentDefinition,
 } from '../../canvas/services/agent-launch-options'
+import { useAgentModelCatalog } from '../../canvas/hooks/useAgentModelCatalog'
+import { CHAT_MODEL_AGENT, chatProviderModelOptions } from '../services/chat-provider-models'
 import { modelSupportsFastMode, resolveFastMode } from '../services/model-fast-mode'
 import { DialogResizeHandles } from '../../shared/dialog/DialogResizeHandles'
 import { useResizableDialog } from '../../shared/dialog/useResizableDialog'
@@ -18,59 +20,11 @@ type ModelConfigModalProps = {
   model: Model
   onClose: () => void
   onUpdateModel: (model: Model) => void
+  /** Conta do chat: a lista de modelos é a dela (vale quando é do mesmo provedor do modelo). */
+  chatAccount?: ChatAccount
 }
 
 type SelectOption = { value: string; label: string }
-
-type ProviderModelSpec = {
-  context: string
-  costIn: string
-  costOut: string
-  bestFor: string
-}
-
-const providerModelSpecs: Record<string, ProviderModelSpec> = {
-  sonnet: { context: '200k tokens', costIn: 'US$ 3.00/1M', costOut: 'US$ 15.00/1M', bestFor: 'Código, revisão, escrita' },
-  opus: { context: '200k tokens', costIn: 'US$ 15.00/1M', costOut: 'US$ 75.00/1M', bestFor: 'Tarefas complexas, raciocínio profundo' },
-  haiku: { context: '200k tokens', costIn: 'US$ 0.80/1M', costOut: 'US$ 4.00/1M', bestFor: 'Respostas rápidas, classificação' },
-  'gpt-5.6-sol': { context: '1.05M tokens', costIn: 'US$ 5.00/1M', costOut: 'US$ 30.00/1M', bestFor: 'Código avançado, raciocínio profundo' },
-  'gpt-5.6-terra': { context: '1.05M tokens', costIn: 'US$ 2.00/1M', costOut: 'US$ 12.00/1M', bestFor: 'Código, revisão, uso geral' },
-  'gpt-5.6-luna': { context: '1.05M tokens', costIn: 'US$ 0.20/1M', costOut: 'US$ 1.20/1M', bestFor: 'Subagentes e tarefas de baixo custo' },
-  'gemini-3-flash-preview': { context: '1M tokens', costIn: 'US$ 0.30/1M', costOut: 'US$ 2.50/1M', bestFor: 'Contexto longo, automações' },
-  'gemini-3.1-flash-lite-preview': { context: '1M tokens', costIn: 'US$ 0.10/1M', costOut: 'US$ 0.40/1M', bestFor: 'Classificação, resumo barato' },
-  'gemini-2.5-flash': { context: '1M tokens', costIn: 'US$ 0.30/1M', costOut: 'US$ 2.50/1M', bestFor: 'Contexto longo, resumo' },
-  'gemini-2.5-flash-lite': { context: '1M tokens', costIn: 'US$ 0.10/1M', costOut: 'US$ 0.40/1M', bestFor: 'Tarefas pequenas, muito barato' },
-}
-
-const providerModelOptionsByCliType: Partial<Record<CliType, SelectOption[]>> = {
-  claude: [
-    { value: 'sonnet', label: 'Sonnet 4.6' },
-    { value: 'opus', label: 'Opus 4.6' },
-    { value: 'haiku', label: 'Haiku 4.5' },
-  ],
-  codex: [
-    { value: 'gpt-5.6-sol', label: 'GPT-5.6 Sol' },
-    { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra' },
-    { value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna' },
-  ],
-  'codex-app-server': [
-    { value: 'gpt-5.6-sol', label: 'GPT-5.6 Sol' },
-    { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra' },
-    { value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna' },
-  ],
-  gemini: [
-    { value: 'gemini-3-flash-preview', label: 'Gemini 3 Flash' },
-    { value: 'gemini-3.1-flash-lite-preview', label: 'Gemini 3.1 Flash Lite' },
-    { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-    { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
-  ],
-  'gemini-acp': [
-    { value: 'gemini-3-flash-preview', label: 'Gemini 3 Flash' },
-    { value: 'gemini-3.1-flash-lite-preview', label: 'Gemini 3.1 Flash Lite' },
-    { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-    { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
-  ],
-}
 
 const defaultEffortOptions: SelectOption[] = [{ value: '', label: 'Padrão' }]
 
@@ -83,21 +37,15 @@ const EFFORT_LABELS: Record<string, string> = {
   ultra: 'Ultra',
 }
 
-/** A CLI de agente cujos níveis de effort valem para cada tipo de modelo do chat. */
-const EFFORT_AGENT_BY_CLI_TYPE: Partial<Record<CliType, AgentId>> = {
-  claude: 'claude',
-  codex: 'codex',
-  'codex-app-server': 'codex',
-}
 
 // The effort sets (Claude's list; Codex's per-model set, where Sol/Terra support
 // "ultra" and Luna doesn't) live in agent-launch-options.ts, the single source of
 // truth also used by the canvas terminal launcher — derive the dropdown options
 // from it instead of duplicating the table. A copy here went stale: the Claude
 // list lacked the "xhigh" that `claude --help` 2.1.285 offers.
-function getReasoningEffortOptions(model: Model, providerModel: string): SelectOption[] {
-  const agentId = EFFORT_AGENT_BY_CLI_TYPE[model.cliType]
-  const agent = agentId ? getAgent(agentId) : undefined
+function getReasoningEffortOptions(model: Model, providerModel: string, agents: AgentDefinition[]): SelectOption[] {
+  const agentId = CHAT_MODEL_AGENT[model.cliType]
+  const agent = agentId ? agents.find((item) => item.id === agentId) : undefined
   const levels = (agent && getEffortLevels(agent, providerModel)) ?? []
   if (levels.length === 0) return defaultEffortOptions
   return [
@@ -111,8 +59,17 @@ export function ModelConfigModal({
   model,
   onClose,
   onUpdateModel,
+  chatAccount,
 }: ModelConfigModalProps) {
   const dialog = useResizableDialog('model-config')
+  const agentId = CHAT_MODEL_AGENT[model.cliType]
+  const selection = chatAccount?.providerId === agentId ? chatAccount?.selection : undefined
+  const { agents } = useAgentModelCatalog(
+    agentId && selection?.mode !== 'chain'
+      ? { providerId: agentId, accountId: selection?.mode === 'pinned' ? selection.accountId : '' }
+      : null,
+  )
+  const codexAgent = agents.find((item) => item.id === 'codex')
   const [providerModel, setProviderModel] = useState(model.providerModel ?? '')
   const [reasoningEffort, setReasoningEffort] = useState<'' | ReasoningEffort>(
     model.reasoningEffort ?? '',
@@ -133,16 +90,14 @@ export function ModelConfigModal({
   }
 
   const capabilities = getModelCapabilities(model)
-  const providerOptions = getProviderModelOptions(model)
-  const effortOptions = getReasoningEffortOptions(model, providerModel)
-  const fastSupported = modelSupportsFastMode({ cliType: model.cliType, providerModel })
-  const selectedSpec = providerModel ? providerModelSpecs[providerModel] ?? null : null
+  const providerOptions = chatProviderModelOptions(model.cliType, agents, model.providerModel ?? '')
+  const effortOptions = getReasoningEffortOptions(model, providerModel, agents)
+  const fastSupported = modelSupportsFastMode({ cliType: model.cliType, providerModel }, codexAgent)
 
   function handleProviderModelChange(value: string) {
     setProviderModel(value)
     const isCodex = model.cliType === 'codex' || model.cliType === 'codex-app-server'
-    const codexAgent = isCodex ? getAgent('codex') : undefined
-    if (codexAgent && !isEffortValidForModel(codexAgent, value, reasoningEffort)) {
+    if (isCodex && codexAgent && !isEffortValidForModel(codexAgent, value, reasoningEffort)) {
       setReasoningEffort('')
     }
   }
@@ -154,7 +109,7 @@ export function ModelConfigModal({
       ...model,
       providerModel: providerModel || undefined,
       reasoningEffort: (reasoningEffort as ReasoningEffort) || undefined,
-      fastMode: resolveFastMode({ cliType: model.cliType, providerModel }, fastMode),
+      fastMode: resolveFastMode({ cliType: model.cliType, providerModel }, fastMode, codexAgent),
     })
     onClose()
   }
@@ -230,14 +185,6 @@ export function ModelConfigModal({
               </div>
             )}
 
-            {selectedSpec && (
-              <div className="grid grid-cols-2 gap-2">
-                <SpecCard label="Contexto" value={selectedSpec.context} />
-                <SpecCard label="Entrada" value={selectedSpec.costIn} />
-                <SpecCard label="Saída" value={selectedSpec.costOut} />
-                <SpecCard label="Indicado para" value={selectedSpec.bestFor} />
-              </div>
-            )}
 
             {effortOptions.length > 1 && (
               <div className="block text-xs text-zinc-400">
@@ -282,29 +229,6 @@ export function ModelConfigModal({
   )
 }
 
-function SpecCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-white/6 bg-black/15 px-3 py-2">
-      <span className="block text-[10px] uppercase text-zinc-600">{label}</span>
-      <span className="mt-0.5 block text-[11px] text-zinc-200">{value}</span>
-    </div>
-  )
-}
-
-function getProviderModelOptions(model: Model): SelectOption[] {
-  const options: SelectOption[] = [
-    { value: '', label: 'Padrão' },
-    ...(providerModelOptionsByCliType[model.cliType] ?? []),
-  ]
-
-  const current = model.providerModel ?? ''
-
-  if (current && !options.some((o) => o.value === current)) {
-    options.push({ value: current, label: current })
-  }
-
-  return options
-}
 
 function getModelCapabilities(model: Model) {
   if (model.cliType === 'claude') {

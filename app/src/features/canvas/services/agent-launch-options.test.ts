@@ -13,6 +13,7 @@ import {
   fastModeUnavailableNote,
   withoutCodexYoloFlags,
 } from './agent-launch-options'
+import { applyDiscoveredCatalog } from './agent-model-overlay'
 
 describe('Openia como launcher configurado pela interface', () => {
   it('fica disponível no seletor sem virar um modelo nativo do Felixo', () => {
@@ -251,5 +252,28 @@ describe('Remote Control do Claude', () => {
   it('sem nome ou desligado, o lançamento não muda', () => {
     expect(buildAgentArgs({ agentId: 'claude' })).toEqual([])
     expect(buildAgentArgs({ agentId: 'claude', remoteControl: '  ' })).toEqual([])
+  })
+})
+
+describe('lista descoberta da conta no lançamento', () => {
+  const [claude, codex] = ['claude', 'codex'].map((id) =>
+    applyDiscoveredCatalog(AGENTS, {
+      claude: { models: ['opus', 'fable'], labels: { opus: 'Opus 5.5', fable: 'Fable 5.2' }, fastModels: ['opus', 'fable'], defaultLabel: 'Opus 5.5' },
+      codex: { models: ['gpt-6.3-astra'], labels: { 'gpt-6.3-astra': 'GPT-6.3-Astra' }, effortLevels: { 'gpt-6.3-astra': ['low', 'ultra'] }, fastModels: ['gpt-6.3-astra'] },
+    }).find((a) => a.id === id)!,
+  )
+
+  it('o cabeçalho mostra a versão real do apelido e o que o Padrão abre', () => {
+    expect(describeLaunch({ agentId: 'claude', model: 'opus', effort: 'high' }, claude)).toBe('Claude opus (Opus 5.5) high')
+    expect(describeLaunch({ agentId: 'claude', model: '' }, claude)).toBe('Claude (Opus 5.5)')
+    expect(describeLaunch({ agentId: 'codex', model: 'gpt-6.3-astra' }, codex)).toBe('Codex gpt-6.3-astra')
+    expect(describeLaunch({ agentId: 'claude', model: 'opus' })).toBe('Claude opus')
+  })
+
+  it('modelo novo da conta leva o esforço e o fast que a CLI diz que ele aceita', () => {
+    expect(buildAgentArgs({ agentId: 'codex', model: 'gpt-6.3-astra', effort: 'ultra', fast: true }, codex)).toEqual([
+      '--model', 'gpt-6.3-astra', '-c', 'model_reasoning_effort=ultra', '-c', 'service_tier=priority',
+    ])
+    expect(buildAgentArgs({ agentId: 'codex', model: 'gpt-6.3-astra', fast: true })).toEqual(['--model', 'gpt-6.3-astra'])
   })
 })

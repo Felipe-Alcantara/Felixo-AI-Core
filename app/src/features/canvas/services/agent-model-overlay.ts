@@ -1,5 +1,5 @@
 import { formatRelativeTime } from '../components/notification-time'
-import type { AgentDefinition, EffortLevel } from './agent-launch-options'
+import { modelVersionLabel, type AgentDefinition, type EffortLevel } from './agent-launch-options'
 
 /** Catálogo descoberto, como o processo principal o entrega. */
 export type AgentModelCatalog = Record<
@@ -7,10 +7,17 @@ export type AgentModelCatalog = Record<
   {
     models?: string[]
     labels?: Record<string, string>
+    resolved?: Record<string, string>
     effortLevels?: Record<string, string[]>
+    fastModels?: string[]
+    upgrades?: Record<string, { model: string; retirementAt?: string }>
+    defaultLabel?: string
     discoveredAt?: string
   }
 > & { discoveredAt?: string }
+
+/** A lista de uma conta, como `agent-models:get-account`/`refresh-account` a entregam. */
+export type AgentModelEntry = AgentModelCatalog[string]
 
 /** De onde vem a lista de modelos de um agente depois da última rodada. */
 export type AgentModelStatus = {
@@ -52,6 +59,14 @@ export function describeModelListStatus(
   return `Lista fixa do app${motivo}.`
 }
 
+/** A linha sob o seletor quando a lista é a da conta escolhida. */
+export function describeAccountListStatus(discoveredAt: string | undefined, now: number = Date.now()): string {
+  const data = discoveredAt ? Date.parse(discoveredAt) : Number.NaN
+  if (Number.isNaN(data)) return 'Lista desta conta.'
+  const idade = formatRelativeTime(data, now)
+  return `Lista desta conta, atualizada ${idade === 'agora' ? 'agora' : `há ${idade}`}.`
+}
+
 /**
  * Aplica sobre o catálogo fixo os modelos que as CLIs anunciaram.
  *
@@ -76,21 +91,71 @@ export function applyDiscoveredCatalog(
     return agents
   }
 
-  return agents.map((agent) => {
-    const entrada = discovered[agent.id]
-    // Lista vazia é "não descobri", não "não há modelos".
-    const models = Array.isArray(entrada?.models) && entrada.models.length > 0 ? entrada.models : null
+  return agents.map((agent) => aplicarEntrada(agent, discovered[agent.id]))
+}
 
-    if (!models) {
-      return agent
-    }
+/** O agente com a lista que uma fonte trouxe; sem lista, o agente como estava. */
+function aplicarEntrada(agent: AgentDefinition, entrada: AgentModelEntry | null | undefined): AgentDefinition {
+  // Lista vazia é "não descobri", não "não há modelos".
+  const models = Array.isArray(entrada?.models) && entrada.models.length > 0 ? entrada.models : null
+  if (!models || !entrada) {
+    return agent
+  }
 
+  return {
+    ...agent,
+    models: [...models],
+    effortLevels: resolveEffortLevels(agent, entrada.effortLevels),
+    ...(entrada.labels ? { modelLabels: { ...entrada.labels } } : {}),
+    ...(entrada.resolved ? { resolvedModels: { ...entrada.resolved } } : {}),
+    ...(entrada.defaultLabel ? { defaultModelLabel: entrada.defaultLabel } : {}),
+    ...(entrada.upgrades ? { modelUpgrades: { ...entrada.upgrades } } : {}),
+    // Fast vem da fonte quando ela diz (Codex `service_tiers`, Claude `supportsFastMode`).
+    ...(Array.isArray(entrada.fastModels) ? { fastModels: [...entrada.fastModels] } : {}),
+  }
+}
+
+/** A lista da conta escolhida vence a global, só para o agente daquela conta. */
+export function applyAccountEntry(
+  agents: AgentDefinition[],
+  providerId: string,
+  entrada: AgentModelEntry | null | undefined,
+): AgentDefinition[] {
+  if (!entrada?.models?.length) {
+    return agents
+  }
+  return agents.map((agent) => (agent.id === providerId ? aplicarEntrada(agent, entrada) : agent))
+}
+
+/**
+ * A opção do seletor: o apelido com a versão real ("opus · Opus 5.5"), o nome
+ * do Codex com o slug embaixo, e "Padrão · <o que ele abre hoje>".
+ */
+export function modelOption(agent: AgentDefinition, model: string): { value: string; label: string; description?: string } {
+  if (!model) {
     return {
-      ...agent,
-      models: [...models],
-      effortLevels: resolveEffortLevels(agent, entrada?.effortLevels),
+      value: '',
+      label: agent.defaultModelLabel ? `Padrão · ${agent.defaultModelLabel}` : 'Padrão',
+      description: 'O recomendado pela CLI; muda sozinho quando ela atualiza',
     }
-  })
+  }
+  const nome = agent.modelLabels?.[model]
+  const real = agent.resolvedModels?.[model]
+  const versao = modelVersionLabel(agent, model)
+  // "GPT-6.3-Astra" é o próprio slug escrito bonito: basta o nome, com o slug embaixo.
+  if (nome && !versao && nome !== model) return { value: model, label: nome, description: model }
+  const label = versao ? `${model} · ${versao}` : model
+  return real ? { value: model, label, description: real } : { value: model, label }
+}
+
+/** Vazio ("Padrão") sempre vale; os outros, só se a lista atual do agente os traz. */
+export function isModelAvailable(agent: AgentDefinition, model: string): boolean {
+  return !model || agent.models.includes(model)
+}
+
+/** O sucessor que a CLI indica para um modelo que sai de linha; `null` sem indicação. */
+export function modelUpgrade(agent: AgentDefinition, model: string): { model: string; retirementAt?: string } | null {
+  return (model && agent.modelUpgrades?.[model]) || null
 }
 
 function resolveEffortLevels(
@@ -115,4 +180,49 @@ function resolveEffortLevels(
   }
 
   return Object.keys(porModelo).length > 0 ? porModelo : agent.effortLevels
+}
+
+export type ModelSwitchOffer = {
+  /** O modelo escolhido, que a conta não oferece mais. */
+  model: string
+  /** O que usar no lugar (vazio = Padrão). */
+  suggestion: string
+  suggestionLabel: string
+}
+
+/** Palavras que não dizem a família de um modelo. */
+const SEM_FAMILIA = new Set(['gpt', 'claude', 'gemini', 'preview', 'latest', 'exp'])
+
+/** A família de um id ("gpt-5.6-sol" → "sol", "claude-opus-4-6" → "opus"); `null` sem uma. */
+function familia(model: string): string | null {
+  const palavras = model.toLowerCase().split(/[^a-z0-9]+/).filter((p) => /^[a-z]+$/.test(p) && !SEM_FAMILIA.has(p))
+  return palavras.at(-1) ?? null
+}
+
+/**
+ * O que perguntar antes de abrir quando o modelo escolhido não está na lista
+ * da conta ("X não está mais nesta conta — usar Y?"): o sucessor que a CLI
+ * indicou, senão o da mesma família, senão o Padrão. `null` quando não há o
+ * que perguntar (o modelo está na conta, é o Padrão, ou a lista da conta
+ * ainda não é conhecida — aí quem decide é a CLI).
+ */
+export function modelSwitchOffer(entry: AgentModelEntry | null | undefined, model: string): ModelSwitchOffer | null {
+  const models = entry?.models ?? []
+  if (!model || models.length === 0 || models.includes(model)) return null
+
+  const indicado = entry?.upgrades?.[model]?.model
+  const fam = familia(model)
+  const daFamilia = fam ? (models.find((m) => m === fam) ?? models.find((m) => familia(m) === fam)) : undefined
+  const suggestion = indicado && models.includes(indicado) ? indicado : (daFamilia ?? '')
+
+  const comoAgente: AgentDefinition = {
+    id: 'claude',
+    command: '',
+    label: '',
+    models,
+    effortLevels: null,
+    ...(entry?.labels ? { modelLabels: entry.labels } : {}),
+    ...(entry?.defaultLabel ? { defaultModelLabel: entry.defaultLabel } : {}),
+  }
+  return { model, suggestion, suggestionLabel: modelOption(comoAgente, suggestion).label }
 }

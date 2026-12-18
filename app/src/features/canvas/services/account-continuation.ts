@@ -17,6 +17,7 @@ import type {
 import type { NewTerminalOptions } from './new-terminal-options'
 import { confirmErrorText, formatClockTime, type TimeOptions } from './account-chain-view'
 import { buildContinuationLaunch, countLines, type ContinuationSource } from './account-switch-dialog'
+import type { AgentModelEntry } from './agent-model-overlay'
 import { buildTerminalHandoffPrompt } from './terminal-handoff'
 
 export type RedactedTranscript = { text: string; chars: number; lines: number }
@@ -75,6 +76,8 @@ export type ContinuationEnv = {
   markSource: (sourceId: string, successorId: string) => void
   now: () => Date
   timeOptions?: TimeOptions
+  /** A lista de modelos guardada da conta de destino; sem ela, o modelo do bloco antigo se repete. */
+  readDestinationModels?: (providerId: string, accountId: string) => Promise<AgentModelEntry | null>
 }
 
 export type ContinuationRequest = {
@@ -137,12 +140,14 @@ export async function performContinuation(
   }
 
   const destination = confirmation.destination
+  const destinationEntry = await env.readDestinationModels?.(destination.providerId, destination.accountId).catch(() => null)
   const launch = buildContinuationLaunch({
     source,
     sourceProviderId: proposal.from.providerId,
     destinationProviderId: destination.providerId,
     destinationLabel: destination.label,
     yolo: request.yolo,
+    destinationEntry,
   })
   if (!launch) {
     return { ok: false, code: null, message: 'O agente do provedor de destino não é conhecido por este app.' }

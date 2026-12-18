@@ -168,3 +168,23 @@ test('as CLIs são consultadas em paralelo', async () => {
 
   assert.ok(pico > 1, `esperava execuções concorrentes, pico foi ${pico}`)
 })
+
+test('Claude: o initialize vem primeiro e traz a versão real; o /model fica de reserva', async () => {
+  const comandos = []
+  const viaInit = await discoverAgentModels(
+    createDeps({
+      runCli: async (comando, args) => (comandos.push([comando, ...args]), SAIDA_CLAUDE),
+      consultarClaude: async () => ({ models: ['opus'], labels: { opus: 'Opus 5.5' }, resolved: { opus: 'claude-opus-5-5' }, effortLevels: {}, fastModels: ['opus'], defaultLabel: 'Opus 5.5' }),
+    }),
+  )
+  assert.deepEqual(viaInit.claude.models, ['opus'])
+  assert.deepEqual(viaInit.claude.resolved, { opus: 'claude-opus-5-5' })
+  assert.equal(viaInit.claude.defaultLabel, 'Opus 5.5')
+  assert.deepEqual(comandos, [])
+
+  const reserva = await discoverAgentModels(
+    createDeps({ consultarClaude: async () => { throw new Error('initialize recusado') } }),
+  )
+  assert.deepEqual(reserva.claude.models, ['sonnet', 'opus', 'haiku', 'fable'])
+  assert.equal(reserva.claude.resolved, undefined)
+})

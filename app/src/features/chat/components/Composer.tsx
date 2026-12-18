@@ -44,80 +44,27 @@ import type {
 } from '../types'
 import { modelSupportsFastMode, resolveFastMode } from '../services/model-fast-mode'
 import {
-  getAgent,
   getEffortLevels,
   isEffortValidForModel,
+  type AgentDefinition,
 } from '../../canvas/services/agent-launch-options'
-
-type RuntimeSelectOption = {
-  value: string
-  label: string
-}
+import { useAgentModelCatalog } from '../../canvas/hooks/useAgentModelCatalog'
+import { CHAT_MODEL_AGENT, chatProviderModelOptions } from '../services/chat-provider-models'
 
 type ReasoningEffortOption = {
   value: '' | ReasoningEffort
   label: string
 }
 
-const defaultProviderModelOption: RuntimeSelectOption = {
-  value: '',
-  label: 'Padrão',
-}
-
 const IMAGE_PREVIEW_MAX_WIDTH = 360
 const IMAGE_PREVIEW_MAX_HEIGHT = 240
 const IMAGE_PREVIEW_FALLBACK_MAX_BYTES = 256 * 1024
-
-const providerModelOptionsByCliType: Partial<
-  Record<Model['cliType'], RuntimeSelectOption[]>
-> = {
-  claude: [
-    { value: 'sonnet', label: 'Sonnet 4.6' },
-    { value: 'opus', label: 'Opus 4.6' },
-    { value: 'haiku', label: 'Haiku 4.5' },
-  ],
-  codex: [
-    { value: 'gpt-5.6-sol', label: 'GPT-5.6 Sol' },
-    { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra' },
-    { value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna' },
-  ],
-  'codex-app-server': [
-    { value: 'gpt-5.6-sol', label: 'GPT-5.6 Sol' },
-    { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra' },
-    { value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna' },
-  ],
-  gemini: [
-    { value: 'gemini-3-flash-preview', label: 'Gemini 3 Flash' },
-    { value: 'gemini-3.1-flash-lite-preview', label: 'Gemini 3.1 Flash Lite' },
-    { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-    { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
-  ],
-  'gemini-acp': [
-    { value: 'gemini-3-flash-preview', label: 'Gemini 3 Flash' },
-    { value: 'gemini-3.1-flash-lite-preview', label: 'Gemini 3.1 Flash Lite' },
-    { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-    { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
-  ],
-}
 
 const defaultReasoningEffortOption: ReasoningEffortOption = {
   value: '',
   label: 'Padrão',
 }
 
-const claudeReasoningEffortOptions: ReasoningEffortOption[] = [
-  defaultReasoningEffortOption,
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'max', label: 'Max' },
-]
-
-const reasoningEffortOptionsByCliType: Partial<
-  Record<Model['cliType'], ReasoningEffortOption[]>
-> = {
-  claude: claudeReasoningEffortOptions,
-}
 
 const EFFORT_LABELS: Record<string, string> = {
   low: 'Low',
@@ -128,12 +75,12 @@ const EFFORT_LABELS: Record<string, string> = {
   ultra: 'Ultra',
 }
 
-// Codex's per-model effort set (Sol/Terra support "ultra", Luna doesn't) lives in
-// agent-launch-options.ts, the single source of truth also used by the canvas
-// terminal launcher — derive the dropdown options from it instead of duplicating the table.
-function getCodexReasoningEffortOptions(providerModel: string): ReasoningEffortOption[] {
-  const agent = getAgent('codex')
-  const levels = (agent && getEffortLevels(agent, providerModel)) ?? []
+// Os esforços vêm do mesmo agente (e da mesma lista descoberta) do menu de
+// agentes do canvas: uma tabela própria aqui envelhecia (faltava o "xhigh").
+function getReasoningEffortOptions(model: Model | null, agents: AgentDefinition[]): ReasoningEffortOption[] {
+  const agentId = model ? CHAT_MODEL_AGENT[model.cliType] : undefined
+  const agent = agentId ? agents.find((item) => item.id === agentId) : undefined
+  const levels = (agent && getEffortLevels(agent, model?.providerModel ?? '')) ?? []
   return [
     defaultReasoningEffortOption,
     ...levels.map((level) => ({ value: level, label: EFFORT_LABELS[level] ?? level })),
@@ -181,6 +128,15 @@ export function Composer({
   chatAccount,
 }: ComposerProps) {
   const attachmentInputRef = useRef<HTMLInputElement>(null)
+  // A mesma lista do menu de agentes, da conta escolhida no chat (a cadeia usa a do sistema).
+  const modelAgentId = selectedModel ? CHAT_MODEL_AGENT[selectedModel.cliType] : undefined
+  const selection = chatAccount?.selection
+  const { agents: modelAgents } = useAgentModelCatalog(
+    modelAgentId && selection?.mode !== 'chain'
+      ? { providerId: modelAgentId, accountId: selection?.mode === 'pinned' ? selection.accountId : '' }
+      : null,
+  )
+  const codexAgent = modelAgents.find((item) => item.id === 'codex')
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -212,7 +168,6 @@ export function Composer({
 
     const currentEffort = selectedModel.reasoningEffort ?? ''
     const isCodex = selectedModel.cliType === 'codex' || selectedModel.cliType === 'codex-app-server'
-    const codexAgent = isCodex ? getAgent('codex') : undefined
     const effortStillValid =
       !isCodex || !codexAgent || isEffortValidForModel(codexAgent, providerModel, currentEffort)
 
@@ -221,7 +176,7 @@ export function Composer({
       ...(effortStillValid ? {} : { reasoningEffort: undefined }),
       // Trocar para um modelo sem o tier não pode deixar o fast ligado escondido.
       ...(selectedModel.fastMode &&
-      !resolveFastMode({ cliType: selectedModel.cliType, providerModel }, true)
+      !resolveFastMode({ cliType: selectedModel.cliType, providerModel }, true, codexAgent)
         ? { fastMode: undefined }
         : {}),
     })
@@ -307,14 +262,14 @@ export function Composer({
   }
 
   const isHome = variant === 'home'
-  const providerModelOptions = getProviderModelOptions(selectedModel)
-  const reasoningEffortOptions = getReasoningEffortOptions(selectedModel)
+  const providerModelOptions = chatProviderModelOptions(selectedModel?.cliType, modelAgents, selectedModel?.providerModel ?? '')
+  const reasoningEffortOptions = getReasoningEffortOptions(selectedModel, modelAgents)
   const selectedProviderModel = selectedModel?.providerModel ?? ''
   const selectedReasoningEffort = resolveSelectedReasoningEffort(
     selectedModel,
     reasoningEffortOptions,
   )
-  const fastSupported = modelSupportsFastMode(selectedModel)
+  const fastSupported = modelSupportsFastMode(selectedModel, codexAgent)
   const isReasoningEffortDisabled =
     !selectedModel || isStreaming || reasoningEffortOptions.length <= 1
 
@@ -920,38 +875,6 @@ function formatFileSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-function getProviderModelOptions(model: Model | null) {
-  const options = [
-    defaultProviderModelOption,
-    ...(model ? providerModelOptionsByCliType[model.cliType] ?? [] : []),
-  ]
-  const currentProviderModel = model?.providerModel ?? ''
-
-  if (
-    currentProviderModel &&
-    !options.some((option) => option.value === currentProviderModel)
-  ) {
-    return [
-      ...options,
-      {
-        value: currentProviderModel,
-        label: currentProviderModel,
-      },
-    ]
-  }
-
-  return options
-}
-
-function getReasoningEffortOptions(model: Model | null) {
-  if (!model) {
-    return [defaultReasoningEffortOption]
-  }
-  if (model.cliType === 'codex' || model.cliType === 'codex-app-server') {
-    return getCodexReasoningEffortOptions(model.providerModel ?? '')
-  }
-  return reasoningEffortOptionsByCliType[model.cliType] ?? [defaultReasoningEffortOption]
-}
 
 function resolveSelectedReasoningEffort(
   model: Model | null,

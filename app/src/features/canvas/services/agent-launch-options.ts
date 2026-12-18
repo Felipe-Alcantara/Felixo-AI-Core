@@ -42,6 +42,14 @@ export type AgentDefinition = {
    * a CLI não tem o modo.
    */
   fastModels?: string[]
+  /** Nome de exibição de cada modelo, da CLI (ex.: `opus` → "Opus 5.5", `gpt-6.3-astra` → "GPT-6.3-Astra"). */
+  modelLabels?: Record<string, string>
+  /** Versão real de cada apelido, da CLI (ex.: `opus` → `claude-opus-5-5`). */
+  resolvedModels?: Record<string, string>
+  /** O que "Padrão" abre hoje, pelo nome (ex.: "Opus 5.5"). */
+  defaultModelLabel?: string
+  /** Sucessor de um modelo que sai de linha (Codex: `upgrade` do cache). */
+  modelUpgrades?: Record<string, { model: string; retirementAt?: string }>
 }
 
 export const AGENTS: AgentDefinition[] = [
@@ -124,6 +132,23 @@ export function getEffortLevels(
   return effortLevels[model] ?? null
 }
 
+/**
+ * A versão real que o nome da CLI acrescenta ao id ("Opus 5.5" para `opus`;
+ * com modelo vazio, o que o "Padrão" abre). `null` sem nome descoberto ou
+ * quando o nome é o próprio id escrito bonito ("GPT-6.3-Astra").
+ */
+export function modelVersionLabel(agent: AgentDefinition | undefined, model: string): string | null {
+  const nome = model ? agent?.modelLabels?.[model] : agent?.defaultModelLabel
+  if (!nome) return null
+  const simples = (texto: string) => texto.toLowerCase().replace(/[^a-z0-9]/g, '')
+  return model && simples(nome) === simples(model) ? null : nome
+}
+
+/** O agente da lista descoberta quando é o mesmo da escolha; senão o da lista fixa. */
+function agentFor(choices: AgentLaunchChoices, agentDefinition?: AgentDefinition): AgentDefinition | undefined {
+  return agentDefinition?.id === choices.agentId ? agentDefinition : getAgent(choices.agentId)
+}
+
 /** O mesmo marcador de `electron/services/pty-ipc-handlers.cjs`. */
 const CLAUDE_FAST_FLAG = '--felixo-claude-fast'
 
@@ -146,6 +171,37 @@ export function supportsFastMode(agent: AgentDefinition | undefined, model: stri
  */
 export function fastModeUnavailableNote(agent: AgentDefinition | undefined): string | null {
   return agent?.id === 'gemini' ? 'O Gemini CLI não tem modo fast.' : null
+}
+
+const ALL_EFFORT_LEVELS: ReadonlySet<string> = new Set<EffortLevel>(['low', 'medium', 'high', 'max', 'xhigh', 'ultra'])
+/** Id que pode virar `--model` sem surpresa (o mesmo `MODEL_VALUE` do processo principal). */
+const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:\-[\]]{0,119}$/
+
+/**
+ * Modelo, esforço e fast guardados (preset, últimas escolhas). A lista fixa
+ * valida só os modelos que ela conhece: um modelo fora dela pode ser novo na
+ * conta (a lista é descoberta) e fica, com o esforço e o fast escolhidos. Quem
+ * abre confere contra a lista da conta (`buildAgentArgs` com o agente
+ * descoberto, e a oferta de troca quando ele saiu de linha).
+ */
+export function normalizeSavedModelChoice(
+  agent: AgentDefinition | undefined,
+  requested: { model: string; effort: string; fast: boolean },
+): { model: string; effort: string; fast: boolean } {
+  if (!agent) return { model: '', effort: '', fast: false }
+  const model = MODEL_ID.test(requested.model) ? requested.model : ''
+  if (!model || agent.models.includes(model)) {
+    return {
+      model,
+      effort: isEffortValidForModel(agent, model, requested.effort) ? requested.effort : '',
+      fast: requested.fast && supportsFastMode(agent, model),
+    }
+  }
+  return {
+    model,
+    effort: ALL_EFFORT_LEVELS.has(requested.effort) && agent.effortLevels ? requested.effort : '',
+    fast: requested.fast && Boolean(agent.fastModels?.length),
+  }
 }
 
 /** True when `effort` is a valid choice for `agent` + `model` (empty effort is always valid — it means "default"). */
@@ -204,10 +260,11 @@ export type AgentLaunchChoices = {
 
 /**
  * Builds the real CLI args for a launch choice, per the flag tables above.
- * Returns `null` when the agent is unknown.
+ * Returns `null` when the agent is unknown. `agentDefinition`: o agente com a
+ * lista descoberta da conta (esforço e fast de um modelo novo vêm dela).
  */
-export function buildAgentArgs(choices: AgentLaunchChoices): string[] | null {
-  const agent = getAgent(choices.agentId)
+export function buildAgentArgs(choices: AgentLaunchChoices, agentDefinition?: AgentDefinition): string[] | null {
+  const agent = agentFor(choices, agentDefinition)
   if (!agent) {
     return null
   }
@@ -364,12 +421,20 @@ export function codexRejectedRepeatedYolo(output: string): boolean {
   return CODEX_REPEATED_YOLO_ERROR.test(output.replace(/\s+/g, ''))
 }
 
-/** Short human label for the block, e.g. "Claude opus high" or "Codex sol high ⚡ fast". */
-export function describeLaunch(choices: AgentLaunchChoices): string {
-  const agent = getAgent(choices.agentId)
+/**
+ * Short human label for the block, e.g. "Claude opus (Opus 5.5) high" or
+ * "Codex gpt-5.6-sol high ⚡ fast": com a lista descoberta, a versão real do
+ * apelido (ou do Padrão) entre parênteses.
+ */
+export function describeLaunch(choices: AgentLaunchChoices, agentDefinition?: AgentDefinition): string {
+  const agent = agentFor(choices, agentDefinition)
   const parts = [agent?.label ?? choices.agentId]
   if (choices.model) {
     parts.push(choices.model)
+  }
+  const versao = modelVersionLabel(agent, choices.model ?? '')
+  if (versao) {
+    parts.push(`(${versao})`)
   }
   // O esforço também decide custo e velocidade: aparece depois do modelo.
   if (choices.effort) {

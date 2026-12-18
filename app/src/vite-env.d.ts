@@ -1357,6 +1357,10 @@ declare global {
         delete: (presetId: string) => Promise<CliInvokeResult & { deleted?: boolean }>
       }
       agentModels?: {
+        /** Lista guardada de uma conta (`accountId` vazio = login do sistema), sem consultar nada. */
+        getAccount?: (request: { providerId: string; accountId: string }) => Promise<{ ok: boolean; entry?: AgentModelCatalog[string] | null }>
+        /** Consulta a fonte da conta (Codex: cache da conta; Claude: initialize) e guarda. */
+        refreshAccount?: (request: { providerId: string; accountId: string }) => Promise<{ ok: boolean; entry?: AgentModelCatalog[string] | null; motivo?: string }>
         get: () => Promise<CliInvokeResult & { catalog?: AgentModelCatalog }>
         refresh: () => Promise<
           CliInvokeResult & {

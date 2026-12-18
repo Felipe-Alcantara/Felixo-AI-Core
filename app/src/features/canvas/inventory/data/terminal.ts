@@ -613,8 +613,22 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'aria-label="Modelo"',
         kind: 'select',
-        effect: 'changeModel: grava o modelo e limpa esforço e fast que o modelo novo não aceita; o menu sempre tem busca.',
-        failure: 'Sem falha própria.',
+        effect: 'changeModel: grava o modelo e limpa esforço e fast que o modelo novo não aceita; o menu sempre tem busca. As opções são a lista da conta escolhida (agent-models:get-account/refresh-account; login do sistema = catálogo global), com o apelido e a versão real ("opus · Opus 5.5", "Padrão · Opus 5.5"); o modelo escolhido fora da lista aparece como "Fora da lista desta conta".',
+        failure: 'Sem lista descoberta, cai na fixa. Modelo que a conta não oferece: o preparo para antes de abrir e pergunta (modelOffer).',
+      },
+      {
+        locator: 'onClick={config.acceptModelOffer}',
+        kind: 'button',
+        effect: '"Usar Y": troca o modelo pelo sucessor que a CLI indicou, pelo da mesma família ou pelo Padrão; com um preset (não nativo) ativo, grava a troca no preset agora, depois do sim.',
+        failure: 'Falha ao gravar o preset fica no erro do useAgentPresets; o formulário já está com o modelo novo.',
+        disabledWhen: 'só aparece com modelOffer',
+      },
+      {
+        locator: 'onClick={config.keepModel}',
+        kind: 'button',
+        effect: '"Manter X": abre com o modelo escolhido nesta conta sem perguntar de novo (a CLI decide).',
+        failure: 'Sem falha própria; se a conta não tiver o modelo, a CLI falha na primeira mensagem.',
+        disabledWhen: 'só aparece com modelOffer',
       },
       {
         locator: 'aria-label="Esforço de raciocínio"',
@@ -720,6 +734,8 @@ export const terminalSurfaces: InventoryElement[] = [
       'openia:set-key',
       'agent-models:get',
       'agent-models:refresh',
+      'agent-models:get-account',
+      'agent-models:refresh-account',
       'account-chain:preview-launch',
       'projects:pick-folder',
       'projects:detect-repos',

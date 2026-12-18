@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 import { Copy, Download, FilePlus2, Pencil, Play, Trash2, Upload, UserCog } from 'lucide-react'
 import { CanvasPanel } from './CanvasPanel'
 import { useAgentPresets } from '../../hooks/useAgentPresets'
+import { useAgentModelCatalog } from '../../hooks/useAgentModelCatalog'
+import { modelOption } from '../../services/agent-model-overlay'
 import {
   AGENTS,
   getAgent,
@@ -59,6 +61,7 @@ const NATIVE_AGENTS = AGENTS.filter((agent) => !agent.isLauncher)
  */
 export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Props) {
   const { presets, save, duplicate, remove, importFromText, error, clearError } = useAgentPresets()
+  const { agents: catalogAgents } = useAgentModelCatalog()
   const [draft, setDraft] = useState<AgentPreset | null>(null)
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [skills, setSkills] = useState<CanvasSkill[]>([])
@@ -145,7 +148,9 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
     }
   }
 
-  const agent = draft ? getAgent(draft.agentId) : undefined
+  // A mesma lista (e os rótulos com a versão real) do menu de criar agente, do login do sistema:
+  // o preset abre em qualquer conta, e a conferência antes de abrir é por conta.
+  const agent = draft ? (catalogAgents.find((item) => item.id === draft.agentId) ?? getAgent(draft.agentId)) : undefined
   const fastNote = fastModeUnavailableNote(agent)
   const effortLevels = draft && agent ? getEffortLevels(agent, draft.model) : null
   const missing = draft ? findMissingSkillIds(draft, catalogIds) : []
@@ -250,8 +255,15 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
             <FelixoSelect
               id="preset-model"
               value={draft.model}
-              onChange={(value) => setDraft(changePresetModel(draft, value))}
-              options={[{ value: '', label: 'Padrão da CLI' }, ...(agent?.models ?? []).map((model) => ({ value: model, label: model }))]}
+              onChange={(value) => setDraft(changePresetModel(draft, value, agent))}
+              options={
+                agent
+                  ? [
+                      ...['', ...agent.models].map((model) => modelOption(agent, model)),
+                      ...(draft.model && !agent.models.includes(draft.model) ? [{ value: draft.model, label: draft.model, description: 'Fora da lista atual' }] : []),
+                    ]
+                  : [{ value: '', label: 'Padrão' }]
+              }
               searchable
               searchPlaceholder="Buscar modelo…"
               menuLabel="Modelos"

@@ -19,6 +19,10 @@
  * @param {Record<string, unknown> | null} [anterior] Cache em disco.
  * @param {string} [descobertoEm] ISO da rodada.
  */
+const { herdarSucessores } = require('./agent-model-accounts.cjs')
+
+const CAMPOS = new Set(['labels', 'resolved', 'effortLevels', 'fastModels', 'upgrades', 'defaultLabel'])
+
 function mergeDiscovered(resultados, anterior = null, descobertoEm = new Date().toISOString()) {
   const merged = {}
 
@@ -33,12 +37,16 @@ function mergeDiscovered(resultados, anterior = null, descobertoEm = new Date().
       continue
     }
 
-    merged[resultado.agentId] = {
-      models: [...resultado.models],
-      ...(resultado.labels && Object.keys(resultado.labels).length > 0 ? { labels: resultado.labels } : {}),
-      ...(resultado.effortLevels ? { effortLevels: resultado.effortLevels } : {}),
+    const { agentId: _agente, models, ...extras } = resultado
+    // Nome de exibição, versão real, esforço, fast, sucessor e o rótulo do "Padrão", quando a fonte os traz;
+    // o sucessor de quem saiu da lista vem da entrada anterior.
+    merged[resultado.agentId] = herdarSucessores(merged[resultado.agentId], {
+      models: [...models],
+      ...Object.fromEntries(
+        Object.entries(extras).filter(([campo, valor]) => CAMPOS.has(campo) && valor !== undefined && !(typeof valor === 'object' && !Array.isArray(valor) && Object.keys(valor).length === 0)),
+      ),
       discoveredAt: descobertoEm,
-    }
+    })
   }
 
   return Object.keys(merged).length > 0 ? merged : null

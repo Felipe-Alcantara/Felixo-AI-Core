@@ -49,7 +49,11 @@ function parseClaudeModelOutput(output) {
  * Modelos e níveis de esforço do cache que a CLI do Codex mantém.
  *
  * @param {unknown} cache - conteúdo já parseado de `models_cache.json`.
- * @returns {{ models: Array<{ id: string, label?: string, effortLevels: string[], defaultEffort?: string }> }}
+ * Na ordem do próprio Codex (`priority`: o primeiro é o recomendado), com o
+ * modo fast (`service_tiers` com `priority`) e o sucessor de um modelo que vai
+ * sair de linha (`upgrade`). O campo `identity` do arquivo nunca é lido.
+ *
+ * @returns {{ models: Array<{ id: string, label?: string, effortLevels: string[], defaultEffort?: string, fast: boolean, upgrade?: { model: string, retirementAt?: string } }> }}
  */
 function parseCodexModelsCache(cache) {
   const lista = Array.isArray(cache?.models) ? cache.models : []
@@ -58,7 +62,9 @@ function parseCodexModelsCache(cache) {
     // `hide` marca modelos internos da CLI (variantes -wm, auto-review); o
     // menu de agentes não deve oferecê-los.
     .filter((modelo) => modelo?.slug && modelo.visibility !== 'hide')
-    .map((modelo) => ({
+    .map((modelo, indice) => ({ modelo, ordem: Number.isFinite(modelo.priority) ? modelo.priority : Number.MAX_SAFE_INTEGER, indice }))
+    .sort((a, b) => a.ordem - b.ordem || a.indice - b.indice)
+    .map(({ modelo }) => ({
       id: String(modelo.slug),
       label: typeof modelo.display_name === 'string' ? modelo.display_name : undefined,
       effortLevels: parseCodexEffortLevels(modelo.supported_reasoning_levels),
@@ -66,9 +72,71 @@ function parseCodexModelsCache(cache) {
         typeof modelo.default_reasoning_level === 'string'
           ? modelo.default_reasoning_level
           : undefined,
+      fast: [modelo.service_tiers].flat().some((tier) => tier?.id === 'priority'),
+      ...(typeof modelo.upgrade?.model === 'string'
+        ? {
+            upgrade: {
+              model: modelo.upgrade.model,
+              ...(typeof modelo.upgrade.retirement_at === 'string' ? { retirementAt: modelo.upgrade.retirement_at } : {}),
+            },
+          }
+        : {}),
     }))
 
   return { models }
+}
+
+/** Valor de modelo que pode virar `--model` sem surpresa. */
+const MODEL_VALUE = /^[A-Za-z0-9][A-Za-z0-9._:\-[\]]{0,119}$/
+
+/**
+ * A lista de modelos que o Claude Code devolve no `initialize` do protocolo
+ * stream-json (o mesmo do Agent SDK, `supportedModels()`): cada apelido com a
+ * versão real (`resolvedModel`), o nome de exibição, os esforços e o fast. O
+ * item `default` vira o rótulo do "Padrão". A conta (`account`) nunca é lida.
+ *
+ * @returns {{ models: string[], labels: Record<string,string>, resolved: Record<string,string>, effortLevels: Record<string,string[]>, fastModels: string[], defaultLabel?: string }}
+ */
+function parseClaudeInitialize(resposta) {
+  const lista = Array.isArray(resposta?.models) ? resposta.models : []
+  const validos = lista.filter((item) => typeof item?.value === 'string' && MODEL_VALUE.test(item.value))
+  const comuns = validos.filter((item) => item.value !== 'default')
+  const texto = (valor) => (typeof valor === 'string' && valor.trim() ? valor.trim().slice(0, 80) : null)
+  // Algumas contas respondem só "Opus": a versão sai do id real (claude-opus-5-5 → "Opus 5.5").
+  const nome = (item) => {
+    const exibido = texto(item.displayName)
+    if (exibido && /\d/.test(exibido)) return exibido
+    const partes = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{6,})?$/.exec(String(item.resolvedModel ?? ''))
+    if (!partes) return exibido
+    const familia = partes[1][0].toUpperCase() + partes[1].slice(1)
+    return `${familia} ${partes[2]}${partes[3] ? `.${partes[3]}` : ''}`
+  }
+
+  const labels = {}
+  const resolved = {}
+  const effortLevels = {}
+  const fastModels = []
+  for (const item of comuns) {
+    if (nome(item)) labels[item.value] = nome(item)
+    if (typeof item.resolvedModel === 'string' && MODEL_VALUE.test(item.resolvedModel)) resolved[item.value] = item.resolvedModel
+    const niveis = Array.isArray(item.supportedEffortLevels) ? item.supportedEffortLevels.filter((nivel) => KNOWN_EFFORT_LEVELS.has(nivel)) : []
+    if (niveis.length > 0) effortLevels[item.value] = niveis
+    if (item.supportsFastMode === true) fastModels.push(item.value)
+  }
+
+  // "Default (recommended)" não diz a versão: o rótulo é o do apelido para o qual ele resolve.
+  const padrao = validos.find((item) => item.value === 'default')
+  const alvo = padrao && comuns.find((item) => item.resolvedModel && item.resolvedModel === padrao.resolvedModel)
+  const defaultLabel = (alvo && nome(alvo)) ?? texto(padrao?.resolvedModel)
+
+  return {
+    models: [...new Set(comuns.map((item) => item.value))],
+    labels,
+    resolved,
+    effortLevels,
+    fastModels,
+    ...(defaultLabel ? { defaultLabel } : {}),
+  }
 }
 
 function parseCodexEffortLevels(levels) {
@@ -108,6 +176,8 @@ function parseGeminiModelOutput(output) {
 
 module.exports = {
   KNOWN_EFFORT_LEVELS,
+  MODEL_VALUE,
+  parseClaudeInitialize,
   parseClaudeModelOutput,
   parseCodexModelsCache,
   parseGeminiModelOutput,

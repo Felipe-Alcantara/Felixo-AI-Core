@@ -457,6 +457,61 @@ essa chave; sem o fast nela, alternar o campo reusaria o processo aberto com
 o tier antigo). UI: checkbox no `ModelConfigModal` e botao "⚡ Fast" no
 `Composer`.
 
+## Modelos por conta
+
+Cada conta ve modelos diferentes (medido em 18/12/2026: o login do sistema do
+Codex via 2 modelos, sete contas do app viam 3 e uma via 9). A lista fixa
+`AGENTS` (agent-launch-options.ts) virou o ultimo recurso.
+
+Processo principal (`electron/services/agent-models/`):
+
+- `agent-model-accounts.cjs`: catalogo por `provedor:conta` (login do sistema =
+  `sistema`) em `<cache>/agent-models-contas.json`. Codex: le o
+  `models_cache.json` do `CODEX_HOME` da conta (env da conta via
+  `createAccountCliEnv` + `cliAccounts.buildEnv`, o mesmo do terminal), na ordem
+  do `priority` (o primeiro e o que o "Padrao" abre), com `display_name`, fast
+  pelo `service_tiers` com `priority` e o sucessor de `upgrade`
+  (`model`, `retirement_at`). O campo `identity` do arquivo nunca e lido.
+  Claude: `agent-model-claude-init.cjs`. Falha nunca apaga a lista boa da conta;
+  duas consultas da mesma conta viram uma, e as do Claude vao em fila.
+  `herdarSucessores` guarda o sucessor de quem saiu da lista (o Codex tira o
+  `upgrade` junto com o modelo), para a oferta de troca saber o Y.
+- `agent-model-claude-init.cjs`: abre `claude.exe` com
+  `--input-format stream-json --output-format stream-json --verbose`, manda so o
+  `control_request` `initialize` e encerra; nenhuma mensagem vai ao modelo. A
+  resposta traz por apelido `resolvedModel` (`opus` -> `claude-opus-5-5`),
+  `displayName`, esforcos e `supportsFastMode`; o item `default` vira o rotulo
+  do "Padrao". O campo `account` da resposta nunca e lido. E protocolo do Agent
+  SDK, nao comando documentado da CLI: a descoberta global cai no `/model` em
+  texto se ele falhar. Medido no 2.1.351: ~13 s (plugins e MCPs carregam antes).
+- IPC: `agent-models:get-account` e `agent-models:refresh-account`
+  (`{ providerId, accountId }`), alem dos globais `get`/`refresh`.
+
+Renderer:
+
+- `useAgentModelCatalog({ providerId, accountId })`: a rodada global (login do
+  sistema) roda uma vez por sessao do app e e compartilhada entre os menus
+  (`rodadaDaSessao`); a da conta vence a global so para aquele agente
+  (`applyAccountEntry`). O Codex rele o cache a cada abertura (a CLI renova o
+  arquivo sozinha); o Claude consulta uma vez por conta. Um status
+  `clis:setup-status` com `updates` esquece a rodada e as contas
+  (`marcarAtualizacaoDasClis`). `readAccountModelEntry` le o guardado sem
+  consultar.
+- Rotulo: `modelOption` ("opus · Opus 5.5", "Padrao · Opus 5.5", nome do Codex
+  com o slug embaixo) e `modelVersionLabel` no `describeLaunch` (cabecalho do
+  bloco). O chat (`chatProviderModelOptions`, `Composer`, `ModelConfigModal`),
+  presets e pergunta rapida usam a mesma lista; o Gemini do chat segue com a
+  lista propria.
+- Guardado: `normalizeSavedModelChoice` (presets e ultimas escolhas) aceita um id
+  seguro fora da lista fixa, com o esforco e o fast escritos; quem lanca confere
+  contra a lista da conta (`buildAgentArgs(choices, agenteDescoberto)`).
+- Antes de abrir: `prepareForLaunch` le a lista da conta e, se o modelo nao esta
+  nela, `modelSwitchOffer` propoe o sucessor indicado, o da mesma familia ou o
+  Padrao ("X nao esta mais nesta conta — usar Y?"); num preset nao nativo a
+  troca so e gravada depois do sim. A cadeia escolhe a conta so ao abrir e fica
+  de fora; na continuacao (`buildContinuationLaunch`), o `--model` que a conta
+  de destino nao oferece vira o substituto e o rotulo do bloco diz.
+
 ## Presets de agente (fatia 1)
 
 "Pre-treinado" nao e treinar modelo: e uma receita salva (`AgentPreset` em

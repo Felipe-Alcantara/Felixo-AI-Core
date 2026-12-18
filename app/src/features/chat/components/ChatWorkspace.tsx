@@ -1544,6 +1544,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
           model={models.find((m) => m.id === modelConfigTargetId) ?? models[0]}
           onClose={() => setModelConfigTargetId(null)}
           onUpdateModel={updateModel}
+          chatAccount={chatAccount}
         />
       )}
 

@@ -21,6 +21,7 @@
  */
 
 const { parseClaudeModelOutput, parseCodexModelsCache } = require('./agent-model-parsers.cjs')
+const { entradaDoClaude, entradaDoCodex } = require('./agent-model-accounts.cjs')
 
 /**
  * A Gemini CLI não lista modelos fora do modo interativo: `gemini -p "/model"`
@@ -40,11 +41,12 @@ const DEFAULT_TIMEOUT_MS = 15_000
 async function discoverAgentModels({
   runCli,
   readCodexCache,
+  consultarClaude = null,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   motivos = {},
 } = {}) {
   const [claude, codex] = await Promise.all([
-    discoverFromCli({ agentId: 'claude', command: 'claude', runCli, timeoutMs, parse: parseClaudeModelOutput }),
+    discoverClaude({ runCli, consultarClaude, timeoutMs }),
     discoverCodex({ readCodexCache, timeoutMs }),
   ])
 
@@ -62,6 +64,25 @@ async function discoverAgentModels({
 
 function falha(agentId, error, padrao) {
   return { agentId, data: null, motivo: error instanceof Error && error.message ? error.message : padrao }
+}
+
+/**
+ * Claude: o `initialize` traz a versão real de cada apelido; se ele falhar
+ * (versão antiga, formato novo), a lista do `/model` em texto ainda serve.
+ */
+async function discoverClaude({ runCli, consultarClaude, timeoutMs }) {
+  if (consultarClaude) {
+    try {
+      const entrada = entradaDoClaude(await withTimeout(consultarClaude(), timeoutMs, 'claude não respondeu ao initialize a tempo'), undefined)
+      if (entrada) {
+        const { discoveredAt: _ignorado, ...data } = entrada
+        return { agentId: 'claude', data, motivo: null }
+      }
+    } catch {
+      // Cai no /model.
+    }
+  }
+  return discoverFromCli({ agentId: 'claude', command: 'claude', runCli, timeoutMs, parse: parseClaudeModelOutput })
 }
 
 async function discoverFromCli({ agentId, command, runCli, timeoutMs, parse }) {
@@ -93,28 +114,12 @@ async function discoverCodex({ readCodexCache, timeoutMs }) {
     )
     const { models } = parseCodexModelsCache(JSON.parse(bruto))
 
-    if (models.length === 0) {
+    const entrada = entradaDoCodex(models, undefined)
+    if (!entrada) {
       return { agentId: 'codex', data: null, motivo: 'o cache do codex não lista modelos' }
     }
-
-    const effortLevels = {}
-    for (const modelo of models) {
-      if (modelo.effortLevels.length > 0) {
-        effortLevels[modelo.id] = modelo.effortLevels
-      }
-    }
-
-    return {
-      agentId: 'codex',
-      motivo: null,
-      data: {
-        models: models.map((modelo) => modelo.id),
-        labels: Object.fromEntries(
-          models.filter((modelo) => modelo.label).map((modelo) => [modelo.id, modelo.label]),
-        ),
-        ...(Object.keys(effortLevels).length > 0 ? { effortLevels } : {}),
-      },
-    }
+    const { discoveredAt: _ignorado, ...data } = entrada
+    return { agentId: 'codex', motivo: null, data }
   } catch (error) {
     return falha('codex', error, 'não foi possível ler o cache do codex')
   }

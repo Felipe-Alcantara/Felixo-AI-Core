@@ -244,6 +244,22 @@ describe('buildContinuationLaunch', () => {
     })
   })
 
+  it('mesmo provedor: modelo que a conta de destino não oferece vira o substituto, e o rótulo diz', () => {
+    const source = { command: 'codex', args: ['--model', 'gpt-6.3-astra', '-c', 'model_reasoning_effort=high'], label: 'Codex' }
+    const base = { source, sourceProviderId: 'codex', destinationProviderId: 'codex', destinationLabel: 'Restrita', yolo: false } as const
+    // Conta restrita: só a família luna.
+    expect(buildContinuationLaunch({ ...base, destinationEntry: { models: ['gpt-6-luna'] } })).toEqual({
+      command: 'codex',
+      args: ['-c', 'model_reasoning_effort=high'],
+      label: 'Codex · continuação (Restrita) · Padrão no lugar de gpt-6.3-astra',
+    })
+    expect(buildContinuationLaunch({ ...base, destinationEntry: { models: ['gpt-6.3-astra'] } })?.args).toEqual(source.args)
+    expect(buildContinuationLaunch({ ...base, destinationEntry: null })?.args).toEqual(source.args)
+    expect(
+      buildContinuationLaunch({ ...base, source: { ...source, args: ['--model', 'gpt-5.6-luna'] }, destinationEntry: { models: ['gpt-6-luna'] } }),
+    ).toMatchObject({ args: ['--model', 'gpt-6-luna'], label: 'Codex · continuação (Restrita) · gpt-6-luna no lugar de gpt-5.6-luna' })
+  })
+
   it('outro provedor volta ao modelo padrão e a permissão é a escolhida no diálogo', () => {
     const codexYolo = { command: 'codex', args: ['--model', 'gpt-5', '--dangerously-bypass-approvals-and-sandbox'], label: 'Codex' }
     const base = { sourceProviderId: 'codex', destinationProviderId: 'claude', destinationLabel: 'Max' } as const

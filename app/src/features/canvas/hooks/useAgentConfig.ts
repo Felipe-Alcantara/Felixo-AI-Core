@@ -36,8 +36,9 @@ import {
   type ChainLaunchTicket,
 } from '../services/account-chain-client'
 import type { AccountChainProviderId } from '../../shared/types/account-chain'
-import { useAgentModelCatalog } from './useAgentModelCatalog'
-import { describeModelListStatus } from '../services/agent-model-overlay'
+import { readAccountModelEntry, useAgentModelCatalog } from './useAgentModelCatalog'
+import { describeAccountListStatus, describeModelListStatus, modelSwitchOffer, modelUpgrade, type ModelSwitchOffer } from '../services/agent-model-overlay'
+import { changePresetModel } from '../services/agent-preset-editor'
 import { useAgentPresets } from './useAgentPresets'
 import { useGithubSessions } from './useGithubSessions'
 import {
@@ -141,6 +142,10 @@ export function useAgentConfig(
   // resultado como um preset novo.
   const agentPresets = useAgentPresets()
   const [activePreset, setActivePreset] = useState<AgentPreset | null>(null)
+  // "X não está mais nesta conta — usar Y?": vale só para a conta e o modelo em que foi feita.
+  const [ofertaDeTroca, setOfertaDeTroca] = useState<{ chave: string; offer: ModelSwitchOffer } | null>(null)
+  /** Conta + modelo que a pessoa decidiu manter mesmo fora da lista. */
+  const manterModeloRef = useRef('')
   const [contextDraft, setContextDraft] = useState('')
   // MCPs do registro para este agente; o preset preenche, a pessoa ajusta.
   const [mcpIds, setMcpIds] = useState<string[]>([])
@@ -175,7 +180,10 @@ export function useAgentConfig(
 
   // Modelos que as CLIs oferecem agora; cai na lista fixa se a descoberta não
   // trouxer nada, para o formulário nunca aparecer sem opções.
-  const { agents, refreshing, refresh, agentStatus, refreshError } = useAgentModelCatalog()
+  // Com a conta escolhida, a lista é a daquela conta; a cadeia não é uma conta só e fica com a global.
+  const { agents, refreshing, refresh, agentStatus, refreshError, accountListAt } = useAgentModelCatalog(
+    accountId === CHAIN_ACCOUNT_VALUE ? null : { providerId: agentValue, accountId },
+  )
   const agent: AgentDefinition | undefined =
     agentValue === SHELL_AGENT_VALUE || agentValue === CLOUD_AGENT_VALUE
       ? undefined
@@ -792,6 +800,16 @@ export function useAgentConfig(
     if (accountSelectionIssueRef.current || githubIssueMessage) return false
     const viaCadeia = accountIdRef.current === CHAIN_ACCOUNT_VALUE
     const cadeia = () => (confirmChain ? confirmarCadeia() : cadeiaProntaParaFila())
+    // Modelo que a conta não oferece mais: pergunta antes de abrir, em vez de a CLI falhar na primeira mensagem.
+    // A cadeia escolhe a conta só na hora de abrir; a continuação confere a conta de destino.
+    const chave = `${accountIdRef.current}|${model}`
+    if (agent && !agent.isLauncher && !viaCadeia && model && manterModeloRef.current !== chave) {
+      const offer = modelSwitchOffer(await readAccountModelEntry(agent.id, accountIdRef.current), model)
+      if (offer) {
+        setOfertaDeTroca({ chave, offer })
+        return false
+      }
+    }
     if (!agent?.isLauncher) return viaCadeia ? cadeia() : true
 
     let interfaces = openiaInterfaces
@@ -878,7 +896,7 @@ export function useAgentConfig(
     }
     setOpeniaError('Configure a chave do OpenRouter na interface antes de abrir o Openia.')
     return false
-  }, [agent, cadeiaProntaParaFila, carregarContas, confirmarCadeia, githubIssueMessage, loadOpenia, openiaInterfaces, openiaKeyDraft, openiaModels, projectId, projects, saveOpeniaKey])
+  }, [agent, cadeiaProntaParaFila, carregarContas, confirmarCadeia, githubIssueMessage, loadOpenia, model, openiaInterfaces, openiaKeyDraft, openiaModels, projectId, projects, saveOpeniaKey])
 
   const changeModel = useCallback(
     (valor: string) => {
@@ -895,6 +913,27 @@ export function useAgentConfig(
     },
     [agent, effort],
   )
+
+  const modelOffer = ofertaDeTroca?.chave === `${accountId}|${model}` ? ofertaDeTroca.offer : null
+
+  /** "Usar Y": troca o modelo; num preset, a troca só é gravada agora, depois do sim (preset nativo não muda). */
+  const acceptModelOffer = useCallback(() => {
+    if (!modelOffer) return
+    changeModel(modelOffer.suggestion)
+    if (activePreset && !activePreset.native && activePreset.model === modelOffer.model) {
+      void agentPresets.save(changePresetModel(activePreset, modelOffer.suggestion, agent)).then((saved) => {
+        if (saved) setActivePreset(saved)
+      })
+    }
+    setOfertaDeTroca(null)
+  }, [activePreset, agent, agentPresets, changeModel, modelOffer])
+
+  /** "Manter X": abre com o modelo escolhido nesta conta, sem perguntar de novo. */
+  const keepModel = useCallback(() => {
+    if (!modelOffer) return
+    manterModeloRef.current = `${accountIdRef.current}|${modelOffer.model}`
+    setOfertaDeTroca(null)
+  }, [modelOffer])
 
   /** Carrega a receita de um preset no formulário (`null` = voltar ao manual). */
   const applyPreset = useCallback(
@@ -1127,11 +1166,11 @@ export function useAgentConfig(
       providerId: agent.id,
       ...modoDaConta,
       command: agent.command,
-      args: buildAgentArgs(choices) ?? undefined,
+      args: buildAgentArgs(choices, agent) ?? undefined,
       cwd: project?.path,
       label:
         customName ||
-        (activePreset ? `${activePreset.name} · ${place}` : `${describeLaunch(choices)} · ${place}`),
+        (activePreset ? `${activePreset.name} · ${place}` : `${describeLaunch(choices, agent)} · ${place}`),
       planningFile: planningFile.trim() || undefined,
       ...(preset ? { preset } : {}),
       ...(activePreset && needsLaunchStep(activePreset) ? { presetSource: activePreset } : {}),
@@ -1227,7 +1266,16 @@ export function useAgentConfig(
     setResponsible,
     refreshing,
     refresh,
-    modelListNote: refreshError ?? describeModelListStatus(agentStatus[agentValue]),
+    modelListNote:
+      refreshError ??
+      (accountListAt !== null
+        ? describeAccountListStatus(accountListAt || undefined)
+        : describeModelListStatus(agentStatus[agentValue])),
+    modelOffer,
+    acceptModelOffer,
+    keepModel,
+    /** Sucessor indicado pela CLI para o modelo escolhido, que ainda está na conta mas vai sair de linha. */
+    modelRetirement: agent ? modelUpgrade(agent, model) : null,
     openiaInterfaceKey,
     setOpeniaInterfaceKey,
     openiaInterfaces,

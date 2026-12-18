@@ -2,6 +2,7 @@ import {
   getAgent,
   isEffortValidForModel,
   supportsFastMode,
+  type AgentDefinition,
 } from './agent-launch-options'
 import {
   PRESET_NAME_MAX,
@@ -22,9 +23,12 @@ export function changePresetAgent(draft: AgentPreset, agentId: AgentPresetAgentI
   return { ...draft, agentId, model: '', effort: '', fast: false }
 }
 
-/** Trocar de modelo: o esforço e o fast só ficam se o novo modelo os aceita. */
-export function changePresetModel(draft: AgentPreset, model: string): AgentPreset {
-  const agent = getAgent(draft.agentId)
+/**
+ * Trocar de modelo: o esforço e o fast só ficam se o novo modelo os aceita.
+ * `agentDefinition`: o agente com a lista descoberta (vale a do modelo novo).
+ */
+export function changePresetModel(draft: AgentPreset, model: string, agentDefinition?: AgentDefinition): AgentPreset {
+  const agent = agentDefinition?.id === draft.agentId ? agentDefinition : getAgent(draft.agentId)
   return {
     ...draft,
     model,

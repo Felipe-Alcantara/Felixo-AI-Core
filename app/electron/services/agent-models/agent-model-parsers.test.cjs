@@ -5,6 +5,7 @@ const {
   parseClaudeModelOutput,
   parseCodexModelsCache,
   parseGeminiModelOutput,
+  parseClaudeInitialize,
 } = require('./agent-model-parsers.cjs')
 
 // ---------------------------------------------------------------- Claude
@@ -212,4 +213,59 @@ test('aceita apenas identificadores com cara de modelo Gemini', () => {
   )
 
   assert.deepEqual(parseGeminiModelOutput(saida), ['gemini-3-flash', 'gemini-2.5-pro'])
+})
+
+test('Codex: ordem do próprio Codex (priority), fast pelo service_tiers e o sucessor de quem sai de linha', () => {
+  const cache = {
+    identity: { email: 'nunca@sai.daqui' },
+    models: [
+      { slug: 'gpt-5.6-sol', priority: 9, display_name: 'GPT-5.6-Sol', visibility: 'list', service_tiers: { id: 'priority', name: 'Fast' }, upgrade: { model: 'gpt-6.2-sol', migration_markdown: 'texto', retirement_at: '2026-12-23T20:00:00Z' } },
+      { slug: 'gpt-6.2-sol', priority: 1, display_name: 'GPT-6.2-Sol', visibility: 'list', service_tiers: [{ id: 'priority' }] },
+      { slug: 'gpt-6-luna', priority: 5, display_name: 'GPT-6-Luna', visibility: 'list' },
+      { slug: 'gpt-reserve', priority: 4, visibility: 'hide' },
+    ],
+  }
+  const { models } = parseCodexModelsCache(cache)
+  assert.deepEqual(models.map((m) => m.id), ['gpt-6.2-sol', 'gpt-6-luna', 'gpt-5.6-sol'])
+  assert.deepEqual(models.map((m) => m.fast), [true, false, true])
+  assert.deepEqual(models[2].upgrade, { model: 'gpt-6.2-sol', retirementAt: '2026-12-23T20:00:00Z' })
+  assert.equal(models[0].upgrade, undefined)
+  assert.doesNotMatch(JSON.stringify(models), /nunca@sai/)
+})
+
+test('Claude initialize: apelidos com a versão real, esforço, fast e o padrão recomendado', () => {
+  const resposta = {
+    models: [
+      { value: 'default', resolvedModel: 'claude-opus-5-5', displayName: 'Default (recommended)', supportedEffortLevels: ['low', 'high'], supportsFastMode: true },
+      { value: 'opus', resolvedModel: 'claude-opus-5-5', displayName: 'Opus 5.5', supportedEffortLevels: ['low', 'medium', 'high', 'xhigh', 'max'], supportsFastMode: true },
+      { value: 'haiku', resolvedModel: 'claude-haiku-5-5', displayName: 'Haiku 5.5', supportedEffortLevels: [], supportsFastMode: false },
+      { value: 'mal formado; rm -rf', displayName: 'x' },
+      { value: 'sonnet', displayName: 'Sonnet 5.5', supportedEffortLevels: ['low', 'nivel-novo'] },
+    ],
+    account: { email: 'nunca@sai.daqui' },
+  }
+  const r = parseClaudeInitialize(resposta)
+  assert.deepEqual(r.models, ['opus', 'haiku', 'sonnet'])
+  assert.deepEqual(r.labels, { opus: 'Opus 5.5', haiku: 'Haiku 5.5', sonnet: 'Sonnet 5.5' })
+  assert.deepEqual(r.resolved, { opus: 'claude-opus-5-5', haiku: 'claude-haiku-5-5' })
+  assert.deepEqual(r.effortLevels, { opus: ['low', 'medium', 'high', 'xhigh', 'max'], sonnet: ['low'] })
+  assert.deepEqual(r.fastModels, ['opus'])
+  assert.equal(r.defaultLabel, 'Opus 5.5')
+  assert.doesNotMatch(JSON.stringify(r), /nunca@sai/)
+  assert.deepEqual(parseClaudeInitialize({}).models, [])
+})
+
+test('Claude initialize: nome sem versão ("Opus") ganha a versão do resolvedModel', () => {
+  const r = parseClaudeInitialize({
+    models: [
+      { value: 'default', resolvedModel: 'claude-opus-5-5', displayName: 'Default (recommended)' },
+      { value: 'opus', resolvedModel: 'claude-opus-5-5', displayName: 'Opus' },
+      { value: 'claude-fable-5-1[1m]', resolvedModel: 'claude-fable-5-1', displayName: 'Fable' },
+      { value: 'haiku', resolvedModel: 'claude-haiku-4-5-20251001', displayName: 'Haiku' },
+      { value: 'sonnet', resolvedModel: 'claude-sonnet-5', displayName: 'Sonnet' },
+      { value: 'misterio', resolvedModel: 'modelo-sem-padrao', displayName: 'Mistério' },
+    ],
+  })
+  assert.deepEqual(r.labels, { opus: 'Opus 5.5', 'claude-fable-5-1[1m]': 'Fable 5.1', haiku: 'Haiku 4.5', sonnet: 'Sonnet 5', misterio: 'Mistério' })
+  assert.equal(r.defaultLabel, 'Opus 5.5')
 })

@@ -1358,7 +1358,11 @@ app.whenReady().then(async () => {
   registerModelsIpcHandlers({ database: storageDatabase })
   registerAgentPresetsIpcHandlers({ database: storageDatabase })
   registerSpeechIpcHandlers({ userData: appPaths.userData, dependencies: { mirror: copiaNoCofre('speech') } })
-  registerAgentModelsIpcHandlers(appPaths)
+  registerAgentModelsIpcHandlers(appPaths, {
+    // Cada conta vê os próprios modelos: o mesmo ambiente com que o terminal dela abre.
+    buildAccountEnv: (accountId, providerId) =>
+      createAccountCliEnv({ providerId, profileEnv: accountId ? cliAccounts.buildEnv(accountId, providerId) : {} }),
+  })
   // Painel de Git, Fetch All e System Design falam com o GitHub pela conta global.
   const getGlobalGitEnv = () => githubSessions.buildGlobalGitEnv()
   require('./services/fetch-all/repo-analyzer.cjs').setGitEnvProvider(getGlobalGitEnv)

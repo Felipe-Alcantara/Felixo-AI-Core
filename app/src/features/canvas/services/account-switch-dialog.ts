@@ -28,6 +28,7 @@ import {
   type TimeOptions,
 } from './account-chain-view'
 import { buildAgentArgs, getAgent, type AgentId } from './agent-launch-options'
+import { modelSwitchOffer, type AgentModelEntry } from './agent-model-overlay'
 import type { ClaudeAutoContinueCancelResult } from '../terminal/terminal-session-api'
 
 /**
@@ -403,17 +404,27 @@ export function buildContinuationLaunch(params: {
   destinationLabel: string | null
   /** A caixa "Yolo no bloco novo" do diálogo; só vale para outro provedor. */
   yolo: boolean
+  /** A lista de modelos da conta de destino (`null`/ausente = desconhecida: repete o modelo). */
+  destinationEntry?: AgentModelEntry | null
 }): ContinuationLaunch | null {
   const sourceLabel = params.source.label?.trim() || 'Terminal'
   const accountLabel = params.destinationLabel?.trim() || 'conta sem nome'
   const label = `${sourceLabel} · continuação (${accountLabel})`
 
   if (params.sourceProviderId === params.destinationProviderId && params.source.command) {
+    // Contas do mesmo provedor veem modelos diferentes: repetir um `--model` que o destino não
+    // oferece faria o bloco novo falhar logo na primeira mensagem, no meio de uma troca automática.
+    const args = [...(params.source.args ?? [])]
+    const posicao = args.indexOf('--model')
+    const offer = posicao >= 0 ? modelSwitchOffer(params.destinationEntry, args[posicao + 1] ?? '') : null
+    if (offer) {
+      args.splice(posicao, 2, ...(offer.suggestion ? ['--model', offer.suggestion] : []))
+    }
     return {
       command: params.source.command,
-      ...(params.source.args?.length ? { args: [...params.source.args] } : {}),
+      ...(args.length ? { args } : {}),
       ...(params.source.launchMode ? { launchMode: params.source.launchMode } : {}),
-      label,
+      label: offer ? `${label} · ${offer.suggestion || 'Padrão'} no lugar de ${offer.model}` : label,
     }
   }
 

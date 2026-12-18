@@ -29,14 +29,14 @@ function describeAgents(catalogo, descoberto, motivos) {
   return agentes
 }
 
-function createAgentModelRefresher({ store, discover, runCli, readCodexCache, timeoutMs, log = () => {} }) {
+function createAgentModelRefresher({ store, discover, runCli, readCodexCache, consultarClaude = null, timeoutMs, log = () => {} }) {
   // Uma rodada por vez: quem pede durante uma rodada espera a mesma promessa
   // em vez de abrir outra leva de CLIs (cada diálogo pede uma ao montar).
   let emAndamento = null
 
   async function rodada() {
     const motivos = {}
-    const descoberto = await discover({ runCli, readCodexCache, timeoutMs, motivos })
+    const descoberto = await discover({ runCli, readCodexCache, consultarClaude, timeoutMs, motivos })
 
     const anterior = await store.read()
     const catalogo = mergeDiscovered(

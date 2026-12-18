@@ -30,7 +30,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 148 (11 blocos, 18 ferramentas, 119 outras superfícies)
-- **Controles:** 587, dos quais 100 com teste específico
+- **Controles:** 589, dos quais 100 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
 
@@ -1232,7 +1232,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `agent-config-fields` · **Dono:** `src/features/canvas/components/AgentConfigFields.tsx`
 - **Persistência:** localStorage felixo:last-agent-launch-preferences; processo principal: perfis de conta (cli-accounts) e chave do OpenRouter cifrada; processo principal: cache de modelos das CLIs (agent-models)
-- **IPC:** `cli-accounts:list`, `cli-accounts:create`, `cli-accounts:remove`, `cli-accounts:set-secret`, `openia:list-interfaces`, `openia:list-models`, `openia:key-status`, `openia:set-key`, `agent-models:get`, `agent-models:refresh`, `account-chain:preview-launch`, `projects:pick-folder`, `projects:detect-repos`
+- **IPC:** `cli-accounts:list`, `cli-accounts:create`, `cli-accounts:remove`, `cli-accounts:set-secret`, `openia:list-interfaces`, `openia:list-models`, `openia:key-status`, `openia:set-key`, `agent-models:get`, `agent-models:refresh`, `agent-models:get-account`, `agent-models:refresh-account`, `account-chain:preview-launch`, `projects:pick-folder`, `projects:detect-repos`
 - **Depende de:** `useAgentConfig`, `useAgentModelCatalog`, `useAgentPresets`, `useAccountChain`, `FelixoSelect`, `AgentPresetFields`, `agent-launch-preferences`, `useCanvasProjects`
 - **Sobreposição:** Sem camada própria: vive no flyout do menu Agente (sidebar, z 26) e dentro do HandoffDialog (z 60). Os menus do FelixoSelect abrem em portal z 1000, acima de qualquer modal.
 - **Testes:** `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/services/agent-launch-preferences.test.ts`, `src/features/canvas/services/agent-account-selection.test.ts`, `src/features/canvas/services/account-removal.test.ts`, `src/features/canvas/services/agent-model-overlay.test.ts`, `src/features/canvas/services/agent-launch-options.test.ts`, `src/features/canvas/services/openia-launch-config.test.ts`, `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia`, `src/features/canvas/components/AgentConfigFields.test.tsx`, `src/features/canvas/components/AgentConfigFields.cadeia.test.tsx`
@@ -1251,7 +1251,9 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Agente"` (select) | clique | changeAgent: troca a CLI e zera conta, modelo, esforço, fast e preset de outra CLI; lista as contas do novo provedor (cli-accounts:list) e volta à conta lembrada desse provedor (accountByProvider). | Lista de contas ilegível vira accountSelectionIssue e bloqueia a abertura. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `aria-label="Interface Openia"` (select) | clique | Escolhe a interface do Openia (openiaInterfaceKey) usada no lançamento. (desabilitado: openiaLoading ou sem interfaces) | Sem interfaces: opção desabilitada "Openia não disponível" e openiaError. | — |
 | `aria-label="Modelo Openia"` (select) | clique | Escolhe o modelo do OpenRouter (ou o padrão da interface) aplicado antes da interface abrir; o menu sempre tem busca. (desabilitado: openiaLoading ou sem modelos) | Modelo que sumiu da lista volta ao padrão no preparo. | — |
-| `aria-label="Modelo"` (select) | clique | changeModel: grava o modelo e limpa esforço e fast que o modelo novo não aceita; o menu sempre tem busca. | Sem falha própria. | — |
+| `aria-label="Modelo"` (select) | clique | changeModel: grava o modelo e limpa esforço e fast que o modelo novo não aceita; o menu sempre tem busca. As opções são a lista da conta escolhida (agent-models:get-account/refresh-account; login do sistema = catálogo global), com o apelido e a versão real ("opus · Opus 5.5", "Padrão · Opus 5.5"); o modelo escolhido fora da lista aparece como "Fora da lista desta conta". | Sem lista descoberta, cai na fixa. Modelo que a conta não oferece: o preparo para antes de abrir e pergunta (modelOffer). | — |
+| `onClick={config.acceptModelOffer}` (button) | clique | "Usar Y": troca o modelo pelo sucessor que a CLI indicou, pelo da mesma família ou pelo Padrão; com um preset (não nativo) ativo, grava a troca no preset agora, depois do sim. (desabilitado: só aparece com modelOffer) | Falha ao gravar o preset fica no erro do useAgentPresets; o formulário já está com o modelo novo. | — |
+| `onClick={config.keepModel}` (button) | clique | "Manter X": abre com o modelo escolhido nesta conta sem perguntar de novo (a CLI decide). (desabilitado: só aparece com modelOffer) | Sem falha própria; se a conta não tiver o modelo, a CLI falha na primeira mensagem. | — |
 | `aria-label="Esforço de raciocínio"` (select) | clique | Grava o nível de esforço passado à CLI; o menu tem busca. (desabilitado: some quando o modelo não tem níveis) | Sem falha própria. | — |
 | `aria-label="Projeto"` (select) | clique | Escolhe o projeto (cwd do terminal); "Adicionar pasta…" chama onAddFolder (projects:pick-folder + projects:detect-repos) e seleciona o primeiro projeto criado. | Cancelar o seletor deixa "Local (sem projeto)"; rejeição de onAddFolder sem tratamento. | — |
 | `aria-label="Conta"` (select) | clique | setAccountId (Login do sistema, Automática (cadeia), perfil local) ou "Nova conta…" abre o cadastro inline. A escolha fica lembrada por provedor (accountByProvider em felixo:last-agent-launch-preferences, migrado da conta única antiga). | Conta que não pode abrir marca o campo como inválido e mostra o motivo em role="alert". | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |

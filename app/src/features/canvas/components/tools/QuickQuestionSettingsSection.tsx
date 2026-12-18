@@ -11,6 +11,8 @@ import { useQuickQuestionSettings } from '../../hooks/useQuickQuestionSettings'
 import { formatShortcut } from '../../services/dictation'
 import { openSettings } from '../../../settings/settings-events'
 import { getAgent, getEffortLevels } from '../../services/agent-launch-options'
+import { modelOption } from '../../services/agent-model-overlay'
+import { useAgentModelCatalog } from '../../hooks/useAgentModelCatalog'
 import {
   QUICK_QUESTION_ACCOUNT_KEY,
   QUICK_QUESTION_CLIS,
@@ -87,7 +89,12 @@ export function QuickQuestionSettingsSection() {
 /** Modelo e esforço da pergunta rápida (opções avançadas do tópico Agentes). */
 export function QuickQuestionModelFields() {
   const { settings, update } = useQuickQuestionSettings()
-  const agent = getAgent(settings.cli)
+  // A lista da conta que a pergunta rápida usa (a cadeia fica com a do login do sistema).
+  const { selection } = useChatAccount(settings.cli, QUICK_QUESTION_ACCOUNT_KEY)
+  const { agents } = useAgentModelCatalog(
+    selection.mode === 'chain' ? null : { providerId: settings.cli, accountId: selection.mode === 'pinned' ? selection.accountId : '' },
+  )
+  const agent = agents.find((item) => item.id === settings.cli) ?? getAgent(settings.cli)
   const efforts = agent ? (getEffortLevels(agent, settings.model) ?? []) : []
 
   return (
@@ -107,7 +114,14 @@ export function QuickQuestionModelFields() {
         onChange={(value) => update({ model: value, effort: '' })}
         aria-label="Modelo da pergunta rápida"
         className="mb-2"
-        options={[{ value: PADRAO, label: 'Padrão da CLI' }, ...(agent?.models ?? []).map((model) => ({ value: model, label: model }))]}
+        options={
+          agent
+            ? [
+                ...[PADRAO, ...agent.models].map((model) => modelOption(agent, model)),
+                ...(settings.model && !agent.models.includes(settings.model) ? [{ value: settings.model, label: settings.model, description: 'Fora da lista desta conta' }] : []),
+              ]
+            : [{ value: PADRAO, label: 'Padrão da CLI' }]
+        }
       />
       {efforts.length > 0 && (
         <>

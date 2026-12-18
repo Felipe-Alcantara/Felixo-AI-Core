@@ -1,7 +1,6 @@
 import {
   getAgent,
-  isEffortValidForModel,
-  supportsFastMode,
+  normalizeSavedModelChoice,
   type AgentId,
 } from './agent-launch-options'
 import { normalizeV2Fields, type AgentPresetV2Fields } from './agent-preset-v2'
@@ -97,10 +96,11 @@ export function normalizePreset(value: unknown): AgentPreset | null {
   const agent = getAgent(agentId as AgentId)
   if (!agent || agent.isLauncher) return null
 
-  const requestedModel = text(raw.model, 120)
-  const model = agent.models.includes(requestedModel) ? requestedModel : ''
-  const requestedEffort = text(raw.effort, 20)
-  const effort = isEffortValidForModel(agent, model, requestedEffort) ? requestedEffort : ''
+  const { model, effort, fast } = normalizeSavedModelChoice(agent, {
+    model: text(raw.model, 120),
+    effort: text(raw.effort, 20),
+    fast: raw.fast === true,
+  })
 
   const skillIds = idList(raw.skillIds, SKILL_ID_MAX, PRESET_SKILLS_MAX)
   const mcpIds = idList(raw.mcpIds, MCP_ID_MAX, PRESET_MCPS_MAX)
@@ -114,7 +114,7 @@ export function normalizePreset(value: unknown): AgentPreset | null {
     agentId: agent.id as AgentPresetAgentId,
     model,
     effort,
-    fast: raw.fast === true && supportsFastMode(agent, model),
+    fast,
     yolo: raw.yolo === true,
     contextPrompt:
       typeof raw.contextPrompt === 'string' ? raw.contextPrompt.trim().slice(0, PRESET_CONTEXT_MAX) : '',

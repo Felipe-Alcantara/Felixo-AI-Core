@@ -32,6 +32,17 @@ describe('agent launch preferences', () => {
     expect(preferences.agentValue).toBe('claude')
   })
 
+  it('lembra um modelo novo da conta mesmo fora da lista fixa; texto que não é modelo vira o padrão', () => {
+    const salvo = (model: string) =>
+      readAgentLaunchPreferences(
+        createStorage({
+          'felixo:last-agent-launch-preferences': JSON.stringify({ agentValue: 'codex', model, effort: 'high', fast: true }),
+        }),
+      )
+    expect(salvo('gpt-6.3-astra')).toMatchObject({ model: 'gpt-6.3-astra', effort: 'high', fast: true })
+    expect(salvo('a b c')).toMatchObject({ model: '' })
+  })
+
   it('migrates the previous agent-only preference without losing a usable default', () => {
     const preferences = readAgentLaunchPreferences(
       createStorage({ 'felixo:last-agent': 'codex' }),

@@ -1,7 +1,6 @@
 import {
   getAgent,
-  isEffortValidForModel,
-  supportsFastMode,
+  normalizeSavedModelChoice,
   type AgentId,
 } from './agent-launch-options'
 
@@ -193,22 +192,22 @@ function normalizePreferences(
     ? value.agentValue
     : fallback.agentValue
   const agent = agentValue === SHELL_AGENT_VALUE ? undefined : getAgent(agentValue)
-  const requestedModel = stringValue(value.model)
-  const model = agent?.models.includes(requestedModel) ? requestedModel : ''
-  const requestedEffort = stringValue(value.effort)
+  // Só vale para um agente/modelo que aceita fast; um valor salvo para outro
+  // agente não pode ligar o tier escondido em quem não tem o campo. Modelo novo
+  // da conta, fora da lista fixa, fica (ver `normalizeSavedModelChoice`).
+  // Modelo salvo para um agente que não existe mais não vale para o agente padrão.
+  const { model, effort, fast } = normalizeSavedModelChoice(isAgentValue(value.agentValue) ? agent : undefined, {
+    model: stringValue(value.model),
+    effort: stringValue(value.effort),
+    fast: value.fast === true,
+  })
 
   return {
     agentValue,
     model,
-    effort:
-      agent && isEffortValidForModel(agent, model, requestedEffort)
-        ? requestedEffort
-        : '',
+    effort,
     yolo: typeof value.yolo === 'boolean' ? value.yolo : fallback.yolo,
-    // Só vale para um agente/modelo que aceita fast; um valor salvo para outro
-    // agente não pode ligar o tier escondido em quem não tem o campo.
-    fast:
-      typeof value.fast === 'boolean' && supportsFastMode(agent, model) ? value.fast : false,
+    fast,
     projectId: stringValue(value.projectId),
     planningFile: stringValue(value.planningFile),
     openiaInterface: stringValue(value.openiaInterface) || fallback.openiaInterface,
