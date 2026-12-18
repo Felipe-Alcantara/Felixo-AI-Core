@@ -97,7 +97,10 @@ export function TerminalMenu({
     // Esc ou clique fora: só volta à seta se o foco se perdeu (ver restoreFocusIfLost).
     const restoreFocus = () => restoreFocusIfLost(triggerRef)
     const onOutsideClick = (event: MouseEvent) => {
-      if (containerRef.current?.contains(event.target as Node) || isFelixoPopoverTarget(event.target)) {
+      // O caminho do evento, não `contains(target)`: um botão que some no próprio clique ("Usar Y",
+      // "Manter X", "Esvaziar fila") já saiu da página quando o clique chega aqui.
+      const container = containerRef.current
+      if ((container && event.composedPath().includes(container)) || isFelixoPopoverTarget(event.target)) {
         return
       }
       closeSettings()

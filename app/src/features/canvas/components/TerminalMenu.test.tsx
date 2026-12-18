@@ -103,6 +103,23 @@ describe('TerminalMenu: fila de terminais', () => {
     expect(screen.queryByRole('button', { name: /Iniciar \d+ terminais/ })).toBeNull()
   })
 
+  it('um botão do painel que some ao ser clicado não conta como clique fora: o painel fica aberto', async () => {
+    montar()
+    await abrirEEnfileirar(1)
+
+    // "Usar Y"/"Manter X" da troca de modelo somem no próprio clique. No Chromium (medido no app),
+    // quando o clique chega ao ouvinte do documento o botão já saiu da página; aqui o botão sai
+    // da página na fase do alvo, antes de o evento subir.
+    const botao = screen.getByRole('button', { name: 'Esvaziar fila de terminais' })
+    botao.addEventListener('click', () => botao.remove())
+    await act(async () => {
+      botao.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    await esperar()
+
+    expect(screen.queryByRole('group', { name: 'Configurar novo agente' })).not.toBeNull()
+  })
+
   it('Iniciar N abre todos de uma vez, na ordem, e esvazia a fila', async () => {
     const props = montar()
     await abrirEEnfileirar(3)
