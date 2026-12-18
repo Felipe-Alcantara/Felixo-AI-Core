@@ -65,8 +65,8 @@ function consultarClaudeInitialize({ env, timeoutMs = DEFAULT_TIMEOUT_MS, spawnI
       }
       acao()
     }
+    // Sem `unref`: o prazo é o que garante que a consulta termina, mesmo se nada mais segurar o processo.
     const prazo = setTimeout(() => encerrar(() => reject(new Error('claude não respondeu ao initialize a tempo'))), timeoutMs)
-    prazo.unref?.()
 
     filho.on('error', (error) => encerrar(() => reject(error)))
     filho.on('close', (codigo) => encerrar(() => reject(new Error(`claude encerrou antes de responder (código ${codigo})`))))
