@@ -1,5 +1,6 @@
 import type { AutomationDefinition, AutomationScope } from '../types'
 import { AUTOMATION_SCOPES } from '../../shared/types/automations'
+import type { PromptGeneratorFields } from '../../shared/types/automations'
 
 const AUTOMATIONS_STORAGE_KEY = 'felixo-ai-core.customAutomations'
 const AUTOMATIONS_BACKEND_MIGRATION_KEY =
@@ -109,6 +110,29 @@ export function mergeAutomationsForBackendMigration(
   return [...mergedById.values()]
 }
 
+/**
+ * A lista do banco, levando antes para ele o que ainda só existe no
+ * `localStorage` de uma versão antiga. `null` quando o banco não respondeu.
+ *
+ * O canvas e o chat carregam por aqui: quando só o chat migrava, quem atualizava
+ * e ficava no canvas (a tela inicial) via os próprios prompts sumirem.
+ */
+export async function loadAutomationsMigratingLocal(): Promise<
+  AutomationDefinition[] | null
+> {
+  const backend = await loadAutomationsFromBackend()
+  if (backend === null || hasAutomationsBackendMigrationRun()) {
+    return backend
+  }
+
+  const merged = mergeAutomationsForBackendMigration(backend, loadCustomAutomations())
+  // Só o que falta: regravar o que já está no banco só arrisca estragar.
+  if (await saveAutomationsToBackend(merged.slice(backend.length))) {
+    markAutomationsBackendMigrationRun()
+  }
+  return merged
+}
+
 export async function deleteAutomationFromBackend(
   automationId: string,
 ): Promise<boolean> {
@@ -175,6 +199,10 @@ function normalizeAutomation(value: unknown): AutomationDefinition | null {
       isDefault: automation.isDefault === true ? true : false,
       createdAt: getOptionalString(automation.createdAt),
       updatedAt: getOptionalString(automation.updatedAt),
+      // O repositório valida os campos; sem eles aqui, regravar apagava a origem do gerador.
+      ...(automation.generatorFields
+        ? { generatorFields: automation.generatorFields as PromptGeneratorFields }
+        : {}),
     }
   }
 

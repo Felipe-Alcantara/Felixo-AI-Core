@@ -326,7 +326,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
       success:
         'retorno role=status com data-felixo-delivery-feedback: sent "Digitado no terminal aberto. Revise e aperte Enter para enviar.", sent-inline (fallback sem arquivo de contexto, com aviso no bloco), copied "Sem terminal aberto — copiado para a área de transferência."; some em 2,5 s',
       error:
-        'failed: "O terminal não confirmou o recebimento. Tente novamente." e o botão vira "Tentar de novo" até nova tentativa; gravação falha: "Não foi possível salvar este prompt. Tente novamente." por 2,5 s; rascunho recusado: mensagem do createCustomAutomation abaixo dele',
+        'failed: "O terminal não confirmou o recebimento. Tente novamente." e o botão vira "Tentar de novo" até nova tentativa; gravação falha: "Não foi possível salvar este prompt. Tente novamente." por 2,5 s; lista que não carrega: aviso de que os prompts continuam guardados; rascunho recusado: mensagem do createCustomAutomation abaixo dele',
       disabled:
         'Novo prompt com rascunho aberto; Enviar conjunto sem seleção ou enviando; Inserir enquanto aquele prompt envia; Criar prompt enquanto cria',
     },
@@ -448,6 +448,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
     tests: [
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarPromptEditadoNaLinha' },
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarPrompts' },
+      { file: 'src/features/canvas/components/tools/PromptsPanel.test.tsx' },
       { file: 'src/features/shared/ipc/ipc-failures.test.ts' },
       { file: SMOKE_PROMPTS, check: 'catalogo' },
       { file: SMOKE_PROMPTS, check: 'combinacao' },

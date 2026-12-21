@@ -10,6 +10,7 @@ import { PromptGeneratorForm } from './PromptGeneratorForm'
 import { useI18n } from '../../../i18n/useI18n'
 import { PromptImportPreview } from './PromptImportPreview'
 import { defaultAutomations } from '../../../shared/data/automations'
+import { loadAutomationsMigratingLocal } from '../../../chat/services/automation-storage'
 import {
   buildOverridesById,
   buildPresetIds,
@@ -129,13 +130,23 @@ export function PromptsPanel({
 
   useEffect(() => {
     let cancelled = false
-    void window.felixo?.automations?.list().then((result) => {
-      if (!cancelled && result?.ok && Array.isArray(result.automations)) {
-        setCustom(result.automations)
+    void loadAutomationsMigratingLocal().then((loaded) => {
+      if (cancelled) return
+      if (loaded) {
+        setCustom(loaded)
+        return
       }
+      setTransfer({
+        tone: 'error',
+        text: 'Não foi possível carregar os seus prompts. Eles continuam guardados: feche e abra o painel para tentar de novo.',
+      })
     })
+    // Fechar o app não desmonta o painel: sem isto, a edição ainda no debounce se perdia.
+    const flush = () => saveQueue.flush()
+    window.addEventListener('pagehide', flush)
     return () => {
       cancelled = true
+      window.removeEventListener('pagehide', flush)
       // Fechar o painel ou trocar de ferramenta não pode levar a edição junto.
       saveQueue.flush()
     }
