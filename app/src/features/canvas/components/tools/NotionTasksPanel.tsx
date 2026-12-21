@@ -724,6 +724,19 @@ export function NotionTasksPanel({
     }
   }, [autoSyncEnabled, connectionId, dataSourceId, loadTasks])
 
+  // A escrita devolve a tarefa gravada: troca só a linha, sem reler a database inteira.
+  function applyTask(saved: NotionTask | undefined) {
+    if (!saved) {
+      void loadTasks()
+      return
+    }
+    setTasks((current) =>
+      current.some((item) => item.id === saved.id)
+        ? current.map((item) => (item.id === saved.id ? saved : item))
+        : [saved, ...current],
+    )
+  }
+
   async function saveConnection() {
     if (!api) return
     setBusy(true)
@@ -803,11 +816,10 @@ export function NotionTasksPanel({
     }
     if (result.conflict) {
       // Rejeição segura: a versão remota mudou desde que a edição começou.
-      // Nada foi escrito no Notion; recarrega a lista (o cache já tem a
-      // versão atual) e deixa a pessoa decidir se edita de novo com o dado
-      // fresco em vez de perder a mudança concorrente em silêncio.
+      // Nada foi escrito no Notion; a linha passa a mostrar a versão atual e a
+      // pessoa decide se edita de novo, sem perder a mudança concorrente.
+      applyTask(result.task)
       setError(result.message || 'Esta tarefa foi alterada no Notion. Revise antes de salvar de novo.')
-      await loadTasks()
       return
     }
     setEditingId(null)
@@ -815,7 +827,7 @@ export function NotionTasksPanel({
     setShowTaskComposer(false)
     setDraft(emptyDraft())
     setMessage(wasEditing ? 'Tarefa atualizada no Notion.' : 'Tarefa criada no Notion.')
-    await loadTasks()
+    applyTask(result.task)
   }
 
   async function toggleTask(task: NotionTask) {
@@ -834,12 +846,8 @@ export function NotionTasksPanel({
       setError(result.message || 'Não foi possível alterar o estado da tarefa.')
       return
     }
-    if (result.conflict) {
-      setError(result.message || 'Esta tarefa foi alterada no Notion. Revise antes de tentar de novo.')
-      await loadTasks()
-      return
-    }
-    await loadTasks()
+    applyTask(result.task)
+    if (result.conflict) setError(result.message || 'Esta tarefa foi alterada no Notion. Revise antes de tentar de novo.')
   }
 
   async function archiveTask(task: NotionTask) {
@@ -857,7 +865,7 @@ export function NotionTasksPanel({
     }
     setExpandedTaskId((current) => (current === task.id ? null : current))
     setMessage('Tarefa enviada para a lixeira do Notion.')
-    await loadTasks()
+    setTasks((current) => current.filter((item) => item.id !== task.id))
   }
 
   function editTask(task: NotionTask) {
