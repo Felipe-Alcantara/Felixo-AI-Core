@@ -131,9 +131,9 @@ test('main.cjs: esquema antes do ready, protocolo antes do smoke, imagem pelo te
   assert.ok(em('app.whenReady().then(') < em('registerAppProtocol({'))
   assert.ok(em('registerAppProtocol({') < em('runPackagedReleaseSmoke({ app })'))
   em('textFileHandlers.authorizeImageNear(filePath)')
-  assert.ok(em('migrateFileOriginStorage({') < em('mainWindow = createMainWindow({'))
+  assert.ok(em('migrateFileOriginStorage({') < em('mainWindowLifecycle.start('))
   // Sem isto, as janelas ocultas da migração fechavam o app antes de ele abrir.
-  em('mainWindowCreated: mainWindow !== null')
+  em('mainWindowCreated: mainWindowLifecycle.wasCreated()')
 })
 
 test('o esquema é registrado com origem, contexto seguro e fetch', () => {

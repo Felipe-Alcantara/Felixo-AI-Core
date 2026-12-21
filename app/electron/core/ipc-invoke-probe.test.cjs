@@ -203,5 +203,5 @@ test('contrato do main: a sonda só existe com porta de depuração válida e ch
     /const ipcProbe =\s*Number\.isInteger\(devtoolsPort\) && devtoolsPort > 0 && devtoolsPort <= 65535\s*\?\s*installIpcInvokeProbe\(ipcMain\)\s*:\s*null/,
   )
   assert.match(source, /Object\.freeze\(\{ snapshot: \(\) => ipcProbe\.snapshot\(\) \}\)/)
-  assert.match(source, /\{ app, BrowserWindow, mainWindow, ipcProbe: probeView \}/)
+  assert.match(source, /\{ app, BrowserWindow, mainWindow: getMainWindow\(\), ipcProbe: probeView \}/)
 })

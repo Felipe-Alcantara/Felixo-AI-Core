@@ -187,7 +187,18 @@ test('agent usage IPC liga visibilidade, política de energia e refresh manual a
     ['manual-finish', refreshed, { startedAt: 123 }],
   ])
 
+  // macOS: a principal fechou escondida e outra abriu. Só a nova diz se há janela à vista.
+  const newWindowListeners = new Map()
+  watching.watchWindow({
+    on: (event, handler) => newWindowListeners.set(event, handler),
+    removeListener: (event) => newWindowListeners.delete(event),
+  })
+  assert.equal(windowListeners.size, 0)
+  newWindowListeners.get('show')()
+  assert.deepEqual(calls.at(-1), ['window', true])
+
   watching.stopWatching()
+  assert.equal(newWindowListeners.size, 0)
   assert.equal(listeners.has('agent-usage:scheduler-state'), false)
   assert.equal(windowListeners.size, 0)
   assert.equal(powerListeners.size, 0)

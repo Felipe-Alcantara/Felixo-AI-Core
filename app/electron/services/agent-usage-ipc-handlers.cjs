@@ -96,13 +96,19 @@ function registerAgentUsageIpcHandlers({
   }
   ipcMain.on?.('agent-usage:scheduler-state', onSchedulerState)
 
-  const window = getMainWindow()
   const onWindowHide = () => scheduler.setWindowVisible(false)
   const onWindowShow = () => scheduler.setWindowVisible(true)
-  window?.on?.('hide', onWindowHide)
-  window?.on?.('show', onWindowShow)
-  window?.on?.('minimize', onWindowHide)
-  window?.on?.('restore', onWindowShow)
+  const windowListeners = [['hide', onWindowHide], ['show', onWindowShow], ['minimize', onWindowHide], ['restore', onWindowShow]]
+  let watchedWindow = null
+  /** Segue a visibilidade desta janela, no lugar da anterior (no macOS a principal fecha e outra abre). */
+  function watchWindow(window) {
+    for (const [event, listener] of windowListeners) {
+      watchedWindow?.removeListener?.(event, listener)
+      window?.on?.(event, listener)
+    }
+    watchedWindow = window
+  }
+  watchWindow(getMainWindow())
 
   const powerListeners = []
   const listenPowerEvent = (eventName, listener) => {
@@ -319,16 +325,13 @@ function registerAgentUsageIpcHandlers({
     sessionCapture.stop()
     scheduler.stop()
     ipcMain.removeListener?.('agent-usage:scheduler-state', onSchedulerState)
-    window?.removeListener?.('hide', onWindowHide)
-    window?.removeListener?.('show', onWindowShow)
-    window?.removeListener?.('minimize', onWindowHide)
-    window?.removeListener?.('restore', onWindowShow)
+    watchWindow(null)
     for (const [eventName, listener] of powerListeners) {
       powerMonitor?.removeListener?.(eventName, listener)
     }
   }
 
-  return { stopWatching, scheduler }
+  return { stopWatching, scheduler, watchWindow }
 }
 
 function requireString(value, message) {

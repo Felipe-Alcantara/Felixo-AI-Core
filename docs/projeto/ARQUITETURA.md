@@ -2728,7 +2728,9 @@ e no build do repositorio:
   bandeja (as auxiliares continuam na tela, decisao de 01/12/2026) e NAO encerra os agentes; so excluir o agente do canvas ou o "Sair"
   confirmado os encerra. O "Sair" do menu da bandeja, o Ctrl+Q e a instalacao de atualizacao passam pela
   guarda de fechamento (`close-guard.cjs`), que pergunta "encerrar N agentes?"; cancelar devolve o X ao
-  comportamento de esconder. No macOS o app ja fica no Dock; em desenvolvimento, no release smoke e na
+  comportamento de esconder.
+  No macOS o app ja fica no Dock, e voltar a ele (`activate`, segunda abertura, arquivo) abre outra janela pela
+  mesma receita da primeira (`main-window-lifecycle.cjs`); em desenvolvimento, no release smoke e na
   automacao a bandeja fica desligada (o fechamento precisa encerrar o processo e liberar a porta do Vite);
   so o teste dela liga com `FELIXO_DEVTOOLS_TRAY=1` e porta de depuracao valida.
 - **Sonda de abertura** (`boot-probe.cjs`): 6 s depois de cada carga da janela principal (ou aos 15 s, se ela

@@ -19,6 +19,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const { createMainWindow } = require('./windows/main-window.cjs')
 const { watchBoot } = require('./windows/boot-probe.cjs')
+const { createMainWindowLifecycle } = require('./windows/main-window-lifecycle.cjs')
 const { registerWindowThemeIpc } = require('./core/window-background.cjs')
 const { readCloseBehavior, registerCloseBehaviorIpc } = require('./core/close-behavior.cjs')
 const { createAuxWindowManager } = require('./windows/aux-windows.cjs')
@@ -270,7 +271,7 @@ registerSessionSecurity(app, session, console, {
   onDownload: (item) => {
     void handleDownload({
       item,
-      dialogs: createDownloadDialogs({ dialog, getParentWindow: () => mainWindow, env: process.env, devtoolsPort }),
+      dialogs: createDownloadDialogs({ dialog, getParentWindow: () => mainWindowLifecycle.current(), env: process.env, devtoolsPort }),
       downloadsDir: app.getPath('downloads'),
       tempDir: path.join(app.getPath('temp'), 'felixo-downloads'),
       log: (entry) => logQaEvent({ level: 'info', scope: 'download', message: entry.result, details: entry }),
@@ -280,7 +281,7 @@ registerSessionSecurity(app, session, console, {
 // Popup de um bloco: a pergunta de permissão aparece no bloco que o abriu.
 const linkWebviewPopup = (child, parent) => webviewSitePermissions?.linkPopup(child, parent)
 
-let mainWindow = null
+const mainWindowLifecycle = createMainWindowLifecycle()
 let auxWindows = null
 let trayController = null
 let ptyHandlers = null
@@ -424,7 +425,7 @@ if (!isReleaseSmoke) {
       const filePath = fileFromArgv(argv, workingDirectory, SUPPORTED_EXTENSIONS)
       if (filePath) handleFileOpen(filePath)
       else if (wantsQuickQuestion(argv)) openQuickQuestion()
-      else focusMainWindow()
+      else mainWindowLifecycle.focus()
     },
   })
 }
@@ -461,13 +462,13 @@ const { gpuStart, gpuLaunch } = startGpuPreference({
 })
 const performanceRecovery = isReleaseSmoke ? null : startPerformanceRecovery({ userData: app.getPath('userData') })
 ipcMain.handle('performance-recovery:status', (event) =>
-  event.sender === mainWindow?.webContents && Boolean(performanceRecovery?.needsRecovery()),
+  event.sender === mainWindowLifecycle.current()?.webContents && Boolean(performanceRecovery?.needsRecovery()),
 )
 ipcMain.handle('performance-recovery:acknowledge', (event) => {
-  if (event.sender === mainWindow?.webContents) performanceRecovery?.acknowledge()
+  if (event.sender === mainWindowLifecycle.current()?.webContents) performanceRecovery?.acknowledge()
 })
 app.on('render-process-gone', (_event, contents, details) => {
-  if (contents === mainWindow?.webContents && details?.reason !== 'clean-exit') performanceRecovery?.rendererCrashed()
+  if (contents === mainWindowLifecycle.current()?.webContents && details?.reason !== 'clean-exit') performanceRecovery?.rendererCrashed()
 })
 app.on('will-quit', () => performanceRecovery?.close())
 // Antes do whenReady, para não perder o primeiro `gpu-info-update`: só depois
@@ -499,29 +500,18 @@ function handleFileOpen(filePath) {
   const ext = path.extname(filePath).toLowerCase()
   if (!SUPPORTED_EXTENSIONS.has(ext)) return
 
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('file:opened', { filePath, ext })
-    focusMainWindow()
-  } else {
-    pendingFilePath = filePath
-  }
+  const existing = mainWindowLifecycle.current()
+  if (existing) existing.webContents.send('file:opened', { filePath, ext })
+  else pendingFilePath = filePath
+  mainWindowLifecycle.focus()
 }
 
-/** Traz a janela e abre a caixa "Perguntar"; antes de a janela existir, fica pendente. */
+/** Traz a janela e abre a caixa "Perguntar"; sem janela, fica pendente e a que abrir a busca. */
 function openQuickQuestion() {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    focusMainWindow()
-    mainWindow.webContents.send('quick-question:open')
-  } else {
-    pendingQuickQuestion = true
-  }
-}
-
-function focusMainWindow() {
-  if (!mainWindow || mainWindow.isDestroyed()) return
-  if (mainWindow.isMinimized()) mainWindow.restore()
-  mainWindow.show()
-  mainWindow.focus()
+  const existing = mainWindowLifecycle.current()
+  if (!existing) pendingQuickQuestion = true
+  mainWindowLifecycle.focus()
+  existing?.webContents.send('quick-question:open')
 }
 
 // macOS: file opened via Finder or drag-and-drop
@@ -857,21 +847,32 @@ app.whenReady().then(async () => {
     Menu,
     nativeImage,
     iconPath: path.join(__dirname, '..', 'public', 'brand', 'logos', 'png', 'felixo-app-icon-dark-64.png'),
-    getMainWindow: () => mainWindow,
+    getMainWindow: mainWindowLifecycle.current,
     contarSessoesVivas,
     getCloseBehavior: () => readCloseBehavior(settingsRepository),
   })
-  mainWindow = createMainWindow({
-    contarSessoesVivas,
-    settingsRepository,
-    electronShell: automationShell ?? undefined,
-    onWebviewPopup: linkWebviewPopup,
-    auxWindows,
-    trayController,
+  // No macOS a janela fecha e o app fica no Dock: a que abre depois sai desta
+  // mesma receita, com a guarda de fechamento, a sonda e o arquivo pendente.
+  mainWindowLifecycle.start(() => {
+    const mainWindow = createMainWindow({
+      contarSessoesVivas,
+      settingsRepository,
+      electronShell: automationShell ?? undefined,
+      onWebviewPopup: linkWebviewPopup,
+      auxWindows,
+      trayController,
+    })
+    watchBoot(mainWindow, { log: logQaEvent })
+    agentUsageWatching?.watchWindow(mainWindow)
+    mainWindow.webContents.once('did-finish-load', () => {
+      const filePath = pendingFilePath
+      pendingFilePath = null
+      if (filePath) handleFileOpen(filePath)
+    })
+    return mainWindow
   })
-  watchBoot(mainWindow, { log: logQaEvent })
   // Nunca cai numa auxiliar: os handlers que usam isto assumem a janela do app.
-  const getMainWindow = () => mainWindow ?? BrowserWindow.getAllWindows().find((item) => !auxWindows.isAuxWindow(item))
+  const getMainWindow = mainWindowLifecycle.current
 
   const gpuSession = createGpuPreferenceSession({
     app,
@@ -884,7 +885,7 @@ app.whenReady().then(async () => {
   })
   gpuSession.register()
   // "App pronto + janela carregada + GPU saudável" apaga o marcador do início.
-  gpuSession.watchWindow(mainWindow)
+  gpuSession.watchWindow(getMainWindow())
   const relaunchInProgress = gpuStart.notApplied === 'relaunch-in-progress'
   if (
     gpuStart.revertedFromPreviousStart ||
@@ -1031,7 +1032,7 @@ app.whenReady().then(async () => {
       ipcMain,
       devtoolsPort,
       vm,
-      getScope: () => ({ app, BrowserWindow, mainWindow, ipcProbe: probeView }),
+      getScope: () => ({ app, BrowserWindow, mainWindow: getMainWindow(), ipcProbe: probeView }),
     })
   }
 
@@ -1190,7 +1191,7 @@ app.whenReady().then(async () => {
         cancelId: 0,
         noLink: true,
       }
-      const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null
+      const parent = getMainWindow()
       const { response } = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options)
       return response === 1
     },
@@ -1568,13 +1569,6 @@ app.whenReady().then(async () => {
     return { filePath, ext: path.extname(filePath).toLowerCase() }
   })
 
-  mainWindow.webContents.once('did-finish-load', () => {
-    if (pendingFilePath) {
-      handleFileOpen(pendingFilePath)
-      pendingFilePath = null
-    }
-  })
-
   // A detecção roda `--version` de cada CLI: a instância roteirizada não roda nenhuma.
   // A versão das CLIs de agente sai daqui mesmo, sem um segundo `--version`.
   const startupCliDetection = fakeAuthCommandRunner ? Promise.resolve([]) : detectAllClis(createCliEnv())
@@ -1597,24 +1591,11 @@ app.whenReady().then(async () => {
     })
   })
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      // A janela recriada precisa da MESMA guarda: no macOS este é o caminho
-      // normal de voltar ao app depois de fechar, e uma janela sem guarda
-      // desfaria a proteção na segunda vez.
-      mainWindow = createMainWindow({
-    contarSessoesVivas,
-    settingsRepository,
-    electronShell: automationShell ?? undefined,
-    onWebviewPopup: linkWebviewPopup,
-    auxWindows,
-    trayController,
-  })
-    }
-  })
+  app.on('activate', () => mainWindowLifecycle.ensure())
 })
 
 app.on('before-quit', () => {
+  mainWindowLifecycle.stop()
   // Sessões ainda abertas ao fechar o app ficam marcadas como encerradas com ele.
   try {
     agentSessionLog?.closeOpen('app_closed')
@@ -1799,7 +1780,7 @@ app.on('window-all-closed', () => {
       isDevelopment: Boolean(process.env.VITE_DEV_SERVER_URL),
       isReleaseSmoke,
       // As janelas ocultas da migração de origem fecham antes da principal existir.
-      mainWindowCreated: mainWindow !== null,
+      mainWindowCreated: mainWindowLifecycle.wasCreated(),
     })
   ) {
     app.quit()
