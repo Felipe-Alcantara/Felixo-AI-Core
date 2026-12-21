@@ -385,11 +385,33 @@ function pickDoneCheckboxName(schema = {}, statusName = null) {
   return !statusName && boxes.length === 1 ? boxes[0].name : null
 }
 
+/**
+ * Grupos de uma coluna `status` do Notion (A fazer, Em andamento, Concluído),
+ * com os nomes das opções na ordem de cada grupo. `null` quando o schema não
+ * traz os grupos (coluna `select` ou schema antigo): aí vale o nome da etapa.
+ */
+function statusGroups(definition) {
+  if (definition?.type !== 'status') return null
+  const config = definition.status
+  const groups = Array.isArray(config?.groups) ? config.groups : []
+  if (groups.length === 0) return null
+  const nameById = new Map((Array.isArray(config.options) ? config.options : []).map((option) => [option?.id, option?.name]))
+  const named = groups.map((group) => ({
+    name: String(group?.name || ''),
+    options: (Array.isArray(group?.option_ids) ? group.option_ids : []).map((id) => nameById.get(id)).filter(Boolean),
+  }))
+  // A API chama o último grupo de "Complete"; sem o nome, vale o último, como no Notion.
+  const done = named.find((group) => /complete|conclu/i.test(group.name)) || named.at(-1)
+  return { open: named.filter((group) => group !== done).flatMap((group) => group.options), done: done.options }
+}
+
 function normalizePage(page, schema = {}) {
   if (!page || typeof page !== 'object' || typeof page.id !== 'string') return null
   const properties = page.properties && typeof page.properties === 'object' ? page.properties : {}
   const statusName = pickStatusPropertyName(schema)
   const doneCheckboxName = pickDoneCheckboxName(schema, statusName)
+  // Como no Notion: concluída é a etapa do grupo "Complete" (ex.: Concluída, Adiada, Agendada).
+  const groups = statusName ? statusGroups(schema[statusName]) : null
   const fields = {}
   let title = ''
   let completed = false
@@ -408,7 +430,7 @@ function normalizePage(page, schema = {}) {
     if (!text && type === 'rich_text') text = stringifyValue(value)
     if (statusName === null ? !status && (type === 'status' || type === 'select') : name === statusName) {
       status = stringifyValue(value)
-      if (isCompletedLabel(value)) completed = true
+      if (groups ? groups.done.includes(status) : isCompletedLabel(value)) completed = true
     }
     if (!dueDate && type === 'date') dueDate = stringifyValue(value)
     if (!priority && (type === 'select' || type === 'status') && name !== statusName) {
@@ -570,7 +592,12 @@ function buildPageProperties(schema = {}, input = {}, { create = false } = {}) {
 function buildStatusValue(definition, completed, requestedStatus) {
   const type = definition?.type === 'status' ? 'status' : 'select'
   const options = Array.isArray(definition?.[type]?.options) ? definition[type].options : []
-  const desired = requestedStatus || (completed ? findDoneOption(options) : findOpenOption(options))
+  const groups = statusGroups(definition)
+  // Com grupos: conclui na opção "Concluída" do grupo final (não em "Adiada") e reabre na primeira de "A fazer".
+  const fromGroups = groups && (completed
+    ? groups.done.find((name) => isCompletedLabel(name)) || groups.done[0]
+    : groups.open[0])
+  const desired = requestedStatus || fromGroups || (completed ? findDoneOption(options) : findOpenOption(options))
   return { [type]: desired ? { name: desired } : null }
 }
 

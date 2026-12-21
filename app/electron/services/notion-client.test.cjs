@@ -496,3 +496,38 @@ test('um select "Repositório" sem nome de estado nunca recebe o valor de conclu
   const soRepo = { Nome: { name: 'Nome', type: 'title' }, Repositório: { name: 'Repositório', type: 'select', select: { options: [{ name: 'Felixo' }, { name: 'Concluído' }] } } }
   assert.equal('Repositório' in buildPageProperties(soRepo, { completed: true }), false)
 })
+
+// Etapa real com os grupos do Notion (21/12): o grupo "Complete" tem Concluída, Adiada e Agendada;
+// "Delegar" fica em "In progress". Antes só o nome "Concluída" contava, e 17 tarefas apareciam abertas.
+const etapaComGrupos = {
+  id: 'g', name: 'Etapa', type: 'status',
+  status: {
+    options: [
+      { id: 'o1', name: 'Entrada' }, { id: 'o2', name: 'Urgente' }, { id: 'o3', name: 'Delegar' },
+      { id: 'o4', name: 'Adiada' }, { id: 'o5', name: 'Concluída' }, { id: 'o6', name: 'Agendada' },
+    ],
+    groups: [
+      { name: 'To-do', option_ids: ['o1', 'o2'] },
+      { name: 'In progress', option_ids: ['o3'] },
+      { name: 'Complete', option_ids: ['o4', 'o5', 'o6'] },
+    ],
+  },
+}
+const schemaComGrupos = { ...schemaReal, Etapa: etapaComGrupos }
+
+test('concluída é a etapa do grupo "Complete" do Notion, não só a chamada "Concluída"', () => {
+  const concluida = (etapa) => normalizePage(paginaReal(etapa, false), schemaComGrupos).completed
+  assert.equal(concluida('Adiada'), true)
+  assert.equal(concluida('Agendada'), true)
+  assert.equal(concluida('Concluída'), true)
+  assert.equal(concluida('Delegar'), false)
+  assert.equal(concluida('Urgente'), false)
+})
+
+test('com grupos, concluir grava "Concluída" (não a primeira do grupo) e reabrir grava a primeira de "A fazer"', () => {
+  assert.deepEqual(buildPageProperties(schemaComGrupos, { completed: true }).Etapa, { status: { name: 'Concluída' } })
+  assert.deepEqual(buildPageProperties(schemaComGrupos, { completed: false }).Etapa, { status: { name: 'Entrada' } })
+  // Grupo final sem nenhuma opção com nome de conclusão: usa a primeira dele.
+  const semNome = { ...etapaComGrupos, status: { ...etapaComGrupos.status, groups: [etapaComGrupos.status.groups[0], { name: 'Complete', option_ids: ['o4'] }] } }
+  assert.deepEqual(buildPageProperties({ ...schemaReal, Etapa: semNome }, { completed: true }).Etapa, { status: { name: 'Adiada' } })
+})
