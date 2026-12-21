@@ -1081,11 +1081,12 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
     },
   })
 
-  app.once('before-quit', () => {
+  // Só com a saída confirmada: no `before-quit` a guarda de fechamento ainda pode cancelar.
+  app.once('will-quit', () => {
     logQaEvent({
       level: 'info',
       scope: 'app',
-      message: 'before-quit: killing all CLI processes.',
+      message: 'will-quit: killing all CLI processes.',
     })
     stopExpiredRunsSweeper()
     cliManager.killAll({ force: true })

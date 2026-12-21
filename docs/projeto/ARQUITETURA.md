@@ -848,7 +848,7 @@ manual de links, labels, prompts, retomada e remoção no Canvas real.
   com o offset do primeiro byte no nome, 64 MB por sessão, 1 GB no total e 14 dias
   sem escrita, podado no boot. No `onData` o arquivo só empilha o pedaço; um timer
   único grava o lote de todas as sessões a cada 250 ms, assíncrono e em ordem por
-  sessão, e o `before-quit` grava o último lote síncrono. O `pty:archive-read`
+  sessão, e o `will-quit` grava o último lote síncrono. O `pty:archive-read`
   pagina por offset do fim ao começo (Histórico arquivado da gaveta). A saída é
   crua, sem redação, por decisão de 11/11/2026; o custo por pedaço é medido pela
   variante `atual+arquivo` do `benchmark:pty-output`.
@@ -2726,9 +2726,10 @@ e no build do repositorio:
   um renderer por janela).
 - **Bandeja** (`tray-controller.cjs`, Windows e Linux empacotados): o X da janela principal esconde o app na
   bandeja (as auxiliares continuam na tela, decisao de 01/12/2026) e NAO encerra os agentes; so excluir o agente do canvas ou o "Sair"
-  confirmado os encerra. O "Sair" do menu da bandeja, o Ctrl+Q e a instalacao de atualizacao passam pela
+  confirmado os encerra. O "Sair" do menu da bandeja, o Ctrl+Q e o ⌘+Q passam pela
   guarda de fechamento (`close-guard.cjs`), que pergunta "encerrar N agentes?"; cancelar devolve o X ao
-  comportamento de esconder.
+  comportamento de esconder. Os terminais so morrem no `will-quit`: o `before-quit` vem antes da pergunta. A
+  instalacao de atualizacao nao pergunta no Windows e no Linux (o instalador ja esta rodando).
   No macOS o app ja fica no Dock, e voltar a ele (`activate`, segunda abertura, arquivo) abre outra janela pela
   mesma receita da primeira (`main-window-lifecycle.cjs`); em desenvolvimento, no release smoke e na
   automacao a bandeja fica desligada (o fechamento precisa encerrar o processo e liberar a porta do Vite);

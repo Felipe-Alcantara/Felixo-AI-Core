@@ -1,4 +1,4 @@
-const { BrowserWindow, dialog, screen } = require('electron')
+const { app, BrowserWindow, dialog, screen } = require('electron')
 const { APP_INDEX_URL } = require('../core/app-protocol.cjs')
 const { mainWindowOptions } = require('../core/window-options.cjs')
 const { readWindowBackground } = require('../core/window-background.cjs')
@@ -10,6 +10,13 @@ const {
   resolveWindowState,
   revealWhenPainted,
 } = require('./window-state.cjs')
+
+// O `close` cancelado pela pergunta cancela também o `quit` em curso. No macOS,
+// fechar só a janela deixaria o app no Dock depois de a pessoa confirmar o ⌘+Q.
+let quitting = false
+app.on('before-quit', () => {
+  quitting = true
+})
 
 /**
  * Pergunta de fechamento usando o diálogo nativo.
@@ -90,7 +97,11 @@ function createMainWindow({ contarSessoesVivas, settingsRepository, screenApi = 
       contarSessoesVivas,
       perguntar: criarPerguntaNativa(mainWindow),
       interceptar: trayController?.interceptar,
-      aoCancelar: trayController?.aoCancelarSaida,
+      aoCancelar: () => {
+        quitting = false
+        trayController?.aoCancelarSaida()
+      },
+      fechar: () => (quitting ? app.quit() : mainWindow.close()),
       comBandeja: () => Boolean(trayController?.escondeAoFechar?.()),
     })
   }

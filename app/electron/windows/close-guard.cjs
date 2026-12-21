@@ -78,11 +78,12 @@ const INDICE_FECHAR = 1
  * @param {(evento: { preventDefault: () => void }) => boolean} [deps.interceptar] - Roda antes de tudo; se
  *   devolver true, o fechamento já foi tratado (a bandeja escondeu a janela) e a guarda não pergunta.
  * @param {() => void} [deps.aoCancelar] - A pessoa escolheu Cancelar.
+ * @param {() => void} [deps.fechar] - Retoma o fechamento confirmado; sem ele, só fecha a janela.
  * @param {boolean | (() => boolean)} [deps.comBandeja] - O X esconde o app na bandeja: o texto fala em Sair, não em fechar
  *   a janela. Função quando a escolha pode mudar com o app aberto ("Ao fechar a janela", nas Configurações).
  * @returns {() => void} Desliga a guarda.
  */
-function registrarGuardaDeFechamento(browserWindow, { contarSessoesVivas, perguntar, interceptar, aoCancelar, comBandeja = false }) {
+function registrarGuardaDeFechamento(browserWindow, { contarSessoesVivas, perguntar, interceptar, aoCancelar, fechar = () => browserWindow.close(), comBandeja = false }) {
   // Uma vez confirmado, o segundo `close()` precisa passar reto — senão a
   // guarda pergunta de novo sobre a resposta que a pessoa acabou de dar.
   let confirmado = false
@@ -114,7 +115,7 @@ function registrarGuardaDeFechamento(browserWindow, { contarSessoesVivas, pergun
       .then((escolha) => {
         if (escolha === INDICE_FECHAR) {
           confirmado = true
-          browserWindow.close()
+          fechar()
         } else {
           aoCancelar?.()
         }

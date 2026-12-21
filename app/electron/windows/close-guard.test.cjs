@@ -120,6 +120,23 @@ test('confirmar fecha, e a segunda passagem não pergunta de novo', async () => 
   assert.equal(vezes, 1, 'perguntou mais de uma vez para o mesmo fechamento')
 })
 
+test('confirmar durante a saída do app retoma a saída, não fecha só a janela (macOS ficaria no Dock)', async () => {
+  const janela = criarJanelaFalsa()
+  let saidas = 0
+
+  registrarGuardaDeFechamento(janela, {
+    contarSessoesVivas: () => 1,
+    perguntar: async () => INDICE_FECHAR,
+    fechar: () => { saidas += 1 },
+  })
+  janela.disparar()
+  await new Promise((resolve) => setImmediate(resolve))
+
+  assert.equal(saidas, 1)
+  assert.equal(janela.fechamentos, 0)
+  assert.equal(janela.disparar(), false, 'a saída retomada passa sem perguntar de novo')
+})
+
 test('fechar repetido enquanto o diálogo está aberto não empilha diálogos', async () => {
   const janela = criarJanelaFalsa()
   let vezes = 0

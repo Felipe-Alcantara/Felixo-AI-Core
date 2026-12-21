@@ -1,5 +1,6 @@
 const {
   app,
+  autoUpdater,
   BrowserWindow,
   dialog,
   Menu,
@@ -1594,7 +1595,10 @@ app.whenReady().then(async () => {
   app.on('activate', () => mainWindowLifecycle.ensure())
 })
 
-app.on('before-quit', () => {
+// `will-quit`, não `before-quit`: este vem ANTES do `close` das janelas, e os
+// terminais morriam ali. A guarda de fechamento contava zero, e o ⌘+Q e o Sair
+// da bandeja encerravam os agentes sem perguntar.
+app.on('will-quit', () => {
   mainWindowLifecycle.stop()
   // Sessões ainda abertas ao fechar o app ficam marcadas como encerradas com ele.
   try {
@@ -1770,6 +1774,12 @@ app.on('before-quit', () => {
     }
   }
 })
+
+// No Windows e no Linux o instalador da atualização já está rodando quando o app
+// recebe o pedido de sair: perguntar ali deixaria um à espera do outro.
+if (process.platform !== 'darwin') {
+  autoUpdater.on('before-quit-for-update', () => ptyHandlers?.manager?.killAll?.({ force: true }))
+}
 
 app.on('window-all-closed', () => {
   // O macOS mantém o app empacotado no Dock, mas o modo dev pertence à
