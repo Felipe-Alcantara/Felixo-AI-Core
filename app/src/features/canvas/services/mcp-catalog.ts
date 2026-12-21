@@ -29,7 +29,7 @@ export type McpCatalogEntry = {
     origem: { oficial: boolean; licenca: string; mantenedor: string; registroOficial?: string }
     instalacao: { tipo: string }
     transporte: 'stdio' | 'http'
-    autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string }
+    autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr' | 'conta-github'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string }
     segredos?: { nome: string; rotulo: string; comoObter: string; obrigatorio: boolean }[]
     preRequisitos?: string[]
     sistemas: string[]
@@ -94,6 +94,8 @@ export function describeAccess(entrada: McpCatalogEntry): string {
         ? ` Pede login no navegador${autorizacao.escopos?.length ? ` com estas permissões: ${autorizacao.escopos.join(', ')}` : ''}.`
         : autorizacao.tipo === 'qr'
           ? ` Pede a leitura de um QR no celular (${autorizacao.quemPrecisaDoCelular}).`
-          : ' Não pede login.'
+          : autorizacao.tipo === 'conta-github'
+            ? ' Usa a conta do GitHub que você já conectou no app, sem criar nem colar token; o acesso fica no cofre do sistema.'
+            : ' Não pede login.'
   return onde + login
 }

@@ -6,7 +6,8 @@ import { McpRegistrySearch } from './McpRegistrySearch'
 import { TOOL_LABELS } from './canvas-tool-labels'
 import type { CanvasTool } from './CanvasToolsMenu'
 import { isCanvasTool, requestCanvasTool } from '../../services/open-tool-request'
-import { closeSettings } from '../../../settings/settings-events'
+import { GithubMcpEscrita } from './GithubMcpEscrita'
+import { closeSettings, openSettings } from '../../../settings/settings-events'
 
 const CAMPO = 'felixo-control w-full text-xs'
 const BOTAO = 'felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px] disabled:opacity-50'
@@ -119,6 +120,7 @@ export function McpCatalogSection() {
                           </button>
                         )}
                       </div>
+                      {felixo.id === 'github' && item.instalado && <GithubMcpEscrita />}
                     </li>
                   )
                 })}
@@ -315,14 +317,21 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           <p className="mt-2 text-[11px] text-amber-300/90">
             No modo yolo o agente usa todas as ferramentas sem perguntar.
           </p>
+          {felixo.autorizacao.tipo === 'conta-github' && (
+            <p className="mt-1 text-[11px] text-zinc-400">
+              Por padrão o agente só lê. Essas ferramentas só existem na sessão se você liberar a escrita depois de
+              instalar, e mesclar, enviar arquivos e apagar nunca chegam ao agente.
+            </p>
+          )}
           {(felixo.ferramentasForaDaSessao?.length ?? 0) > 0 && (
             <p className="mt-1 break-words text-[11px] text-amber-300/90">
               Atenção: o agente também recebe {felixo.ferramentasForaDaSessao?.join(', ')}, que revela um segredo.
             </p>
           )}
           <p className="mt-1 text-[11px] text-amber-300/90">
-            Ao concluir, o app grava este MCP também na configuração das CLIs do login do sistema, com a senha em
-            texto.
+            {felixo.autorizacao.tipo === 'conta-github'
+              ? 'O acesso fica no cofre do app e só chega ao agente pelo ambiente do terminal: não é gravado nos arquivos das CLIs nem aparece na linha de comando.'
+              : 'Ao concluir, o app grava este MCP também na configuração das CLIs do login do sistema, com a senha em texto.'}
           </p>
           {felixo.avancado && (
             <p className="mt-2 text-[11px] text-amber-300/90">Item avançado: pede conhecimento técnico.</p>
@@ -383,7 +392,18 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
       {configuring && (
         <>
-          {felixo.segredos?.map((secret) => (
+          {felixo.autorizacao.tipo === 'conta-github' && (
+            <div className="mt-2 rounded-lg border border-white/10 p-2">
+              <p className="text-[11px] text-zinc-300">O app usa a conta do GitHub que você já conectou. Nada para colar.</p>
+              <ol className="mt-1 list-decimal pl-4 text-[11px] text-zinc-400">
+                {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
+              </ol>
+              <button type="button" onClick={() => openSettings('github')} className={`${BOTAO} mt-1`}>
+                Abrir Configurações do GitHub
+              </button>
+            </div>
+          )}
+          {felixo.autorizacao.tipo !== 'conta-github' && felixo.segredos?.map((secret) => (
             <div key={secret.nome} className="mt-2">
               <label className="felixo-field-label" htmlFor={`mcp-${felixo.id}-${secret.nome}`}>
                 {secret.rotulo}
@@ -439,6 +459,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           Instalado. Vale para os agentes abertos a partir de agora.
         </p>
       )}
+      {step === 'pronto' && felixo.id === 'github' && <GithubMcpEscrita />}
       {busy && (
         <p className="mt-2 text-[11px] text-zinc-500" aria-live="polite">
           {step === 'instalando' ? log || 'Instalando…' : step === 'testando' ? 'Testando…' : 'Concluindo…'}

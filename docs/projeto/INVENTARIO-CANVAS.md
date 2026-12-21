@@ -29,10 +29,10 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 148 (11 blocos, 18 ferramentas, 119 outras superfícies)
-- **Controles:** 589, dos quais 100 com teste específico
+- **Elementos:** 149 (11 blocos, 18 ferramentas, 120 outras superfícies)
+- **Controles:** 591, dos quais 100 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 123 (alto 1, médio 72, baixo 50), em 72 tasks
+- **Lacunas:** 124 (alto 1, médio 73, baixo 50), em 73 tasks
 
 ## Moldura do canvas
 
@@ -2943,10 +2943,35 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label={`Ver e instalar ${felixo.nome}`}` (button) | clique | Abre a tela de confiança da entrada; desligado quando a entrada não roda neste sistema. | sem falha própria | — |
 | `requestCanvasTool(felixo.funcao?.abre as CanvasTool)` (button) | clique | Item nativo do catálogo: abre a ferramenta do canvas que ele indica, sem instalar nada. | sem falha própria; função desconhecida não ganha botão e o validador recusa a entrada. | — |
 | `aria-label={`Desinstalar ${felixo.nome}`}` (button) | clique | Depois da confirmação, mcp-catalog:uninstall apaga cadastro, segredos e arquivos e mostra o que revogar fora do app. | role="status" com a recusa; arquivos em uso saem na próxima abertura do app. | — |
+| `onClick={() => openSettings('github')}` (button) | clique | Só no GitHub (autorização conta-github): leva ao tópico GitHub das Configurações, onde a conta é conectada; a instalação não pede nem aceita token colado. | sem falha própria | — |
 | `onClick={() => void install()}` (button) | clique | Só liga depois de "Li os riscos"; mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada. | volta à tela de confiança com role="alert"; a pasta preparada é apagada. | — |
 | `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados. | mostra o motivo; permite corrigir e testar de novo. | — |
 | `onClick={() => void finish()}` (button) | clique | Só depois do teste: mcp-catalog:finish guarda no registro e no cofre; com falha o rótulo vira "Cadastrar mesmo com a falha". | role="alert" e nada é cadastrado. | — |
 | `onClick={onClose}` (button) | clique | Cancela (ou volta, depois de pronto): sem conclusão, mcp-catalog:discard interrompe o instalador e apaga o preparado. | sem falha própria | — |
+
+### Escrita do GitHub MCP (Configurações)
+
+- **ID:** `settings-github-mcp-escrita` · **Dono:** `src/features/canvas/components/tools/GithubMcpEscrita.tsx`
+- **Persistência:** processo principal: registro de MCP (servers.json) e cofre, cadastro github-edicao
+- **IPC:** `github-mcp:status`, `github-mcp:write`
+- **Depende de:** `McpCatalogSection`
+- **Sobreposição:** Bloco dentro do catálogo de MCPs, no diálogo Configurações (z-60), sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/github-mcp.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Só aparece com o GitHub MCP conectado (instalado e com o acesso da conta): interruptor "Também permitir que os agentes criem e comentem issues e pull requests", desligado por padrão, com o texto do que ela libera e do que nunca chega ao agente. |
+| empty | Sem o GitHub MCP conectado o bloco não aparece. |
+| error | role="alert" com a recusa (por exemplo, GitHub ainda não conectado). |
+| pending | Interruptor desabilitado enquanto github-mcp:write responde. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `label={ROTULO}` (toggle) | clique | Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com mesclar, enviar arquivos, criar repositório e apagar fora da sessão. O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset. | role="alert"; o cadastro não muda. | — |
+
+| Lacuna | Risco | Task |
+| --- | --- | --- |
+| Escolher quais repositórios o agente enxerga e pedir confirmação do app antes de mesclar ou enviar arquivos: dependem de um GitHub App "Felixo AI Core" registrado pelo dono e da política de confirmação de ferramentas que agem fora. | médio | `3fa91f95-497e-8180-8cf2-ff91cae92ab5` |
 
 ### Busca no registro oficial de MCPs (Configurações)
 
@@ -3825,6 +3850,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3ed91f95-497e-8114-a246-f72c73ae50c4` — 1 lacuna
 - `3f291f95-497e-81fe-8670-fe2fc871318d` — 1 lacuna
 - `3fa91f95-497e-8168-bbea-d083896f534a` — 1 lacuna
+- `3fa91f95-497e-8180-8cf2-ff91cae92ab5` — 1 lacuna
 - `3fa91f95-497e-81fc-b87c-e65a5bdce2a5` — 1 lacuna
 - `41491f95-497e-81da-a20c-ce16ce0f3b5a` — 1 lacuna
 - `41591f95-497e-8166-84cb-cf8af3736c2b` — 1 lacuna

@@ -9,10 +9,11 @@ import type { McpCatalogEntry, McpCatalogItem } from '../../services/mcp-catalog
 const require = createRequire(import.meta.url)
 const OBS = require('../../../../../resources/mcp-catalogo/obs.json') as McpCatalogEntry
 const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as McpCatalogEntry
+const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
 
-function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = []) {
+function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp']) {
   const items = (): McpCatalogItem[] =>
-    [OBS, ZERNIO].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
+    [OBS, ZERNIO, GITHUB].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
   const api = {
     list: vi.fn(async () => ({ ok: true, items: items() })),
     prepare: vi.fn(async () => ({ ok: true })),
@@ -23,7 +24,7 @@ function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>
     onLog: vi.fn(() => () => {}),
     ...overrides,
   }
-  window.felixo = { mcpCatalog: api } as unknown as typeof window.felixo
+  window.felixo = { mcpCatalog: api, githubMcp } as unknown as typeof window.felixo
   const view = render(<McpCatalogSection />)
   return { api, ...view }
 }
@@ -234,5 +235,46 @@ describe('catálogo de MCPs (tela)', () => {
     expect(window.confirm).toHaveBeenCalled()
     expect(api.uninstall).toHaveBeenCalledWith('obs')
     expect(screen.getByRole('status').textContent).toContain('Faça também, fora do app: Trocar a senha no OBS.')
+  })
+
+  it('GitHub: usa a conta já conectada, sem campo para colar token, e depois oferece a escrita à parte', async () => {
+    const setWrite = vi.fn(async (ligar: boolean) => ({ ok: true, conectado: true, escrita: ligar }))
+    const githubMcp = { status: vi.fn(async () => ({ ok: true, conectado: true, escrita: false })), setWrite }
+    const { api } = montar({}, [], githubMcp)
+    await act(async () => {})
+    await clicar('Ver e instalar GitHub')
+    const antes = screen.getByRole('group', { name: 'Instalação de GitHub' }).textContent ?? ''
+    for (const trecho of ['Feito pelo dono do serviço', 'Por padrão o agente só lê', 'nunca chegam ao agente', 'não é gravado nos arquivos das CLIs']) {
+      expect(antes).toContain(trecho)
+    }
+    expect(antes).not.toContain('com a senha em texto')
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(api.prepare).toHaveBeenCalledWith('github')
+    expect(screen.queryByLabelText(/Acesso à conta do GitHub/)).toBeNull()
+    expect(document.querySelector('input[type="password"]')).toBeNull()
+    expect(screen.getByText(/Nada para colar/)).toBeTruthy()
+
+    await clicar('Testar')
+    expect(api.test).toHaveBeenCalledWith('github', {})
+    await clicar('Concluir')
+    expect(api.finish).toHaveBeenCalledWith('github', {}, false)
+
+    const escrita = await screen.findByRole('switch', { name: /criem e comentem issues e pull requests/ })
+    expect(escrita.getAttribute('aria-checked')).toBe('false')
+    await act(async () => {
+      fireEvent.click(escrita)
+    })
+    expect(setWrite).toHaveBeenCalledWith(true)
+    expect(screen.getByText(/GitHub \(também criar issues e PRs\)/)).toBeTruthy()
+  })
+
+  it('GitHub: sem conexão a escrita nem aparece', async () => {
+    const githubMcp = { status: vi.fn(async () => ({ ok: true, conectado: false, escrita: false })), setWrite: vi.fn() }
+    montar({}, ['github'], githubMcp)
+    await act(async () => {})
+    await act(async () => {})
+    expect(screen.queryByRole('group', { name: 'Escrita no GitHub' })).toBeNull()
   })
 })

@@ -1349,6 +1349,11 @@ declare global {
         draft: (name: string) => Promise<CliInvokeResult & { item?: import('./features/canvas/services/mcp-catalog').McpCatalogItem }>
         updates: () => Promise<CliInvokeResult & { updates?: import('./features/canvas/services/mcp-catalog').McpUpdate[] }>
       }
+      /** GitHub MCP: `escrita` é o cadastro à parte "GitHub (também criar issues e PRs)". */
+      githubMcp?: {
+        status: () => Promise<CliInvokeResult & { conectado?: boolean; escrita?: boolean }>
+        setWrite: (ligar: boolean) => Promise<CliInvokeResult & { conectado?: boolean; escrita?: boolean }>
+      }
       agentPresets?: {
         list: () => Promise<CliInvokeResult & { presets?: Record<string, unknown>[] }>
         save: (

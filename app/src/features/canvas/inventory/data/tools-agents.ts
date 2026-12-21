@@ -2037,6 +2037,12 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'role="status" com a recusa; arquivos em uso saem na próxima abertura do app.',
       },
       {
+        locator: "onClick={() => openSettings('github')}",
+        kind: 'button',
+        effect: 'Só no GitHub (autorização conta-github): leva ao tópico GitHub das Configurações, onde a conta é conectada; a instalação não pede nem aceita token colado.',
+        failure: 'sem falha própria',
+      },
+      {
         locator: 'onClick={() => void install()}',
         kind: 'button',
         effect: 'Só liga depois de "Li os riscos"; mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada.',
@@ -2071,6 +2077,41 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     gaps: [],
     overlap: 'Seção dentro do diálogo Configurações (z-60), sem camada própria',
+  },
+  {
+    id: 'settings-github-mcp-escrita',
+    name: 'Escrita do GitHub MCP (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/GithubMcpEscrita.tsx`,
+    states: {
+      normal: 'Só aparece com o GitHub MCP conectado (instalado e com o acesso da conta): interruptor "Também permitir que os agentes criem e comentem issues e pull requests", desligado por padrão, com o texto do que ela libera e do que nunca chega ao agente.',
+      empty: 'Sem o GitHub MCP conectado o bloco não aparece.',
+      pending: 'Interruptor desabilitado enquanto github-mcp:write responde.',
+      error: 'role="alert" com a recusa (por exemplo, GitHub ainda não conectado).',
+    },
+    controls: [
+      {
+        locator: 'label={ROTULO}',
+        kind: 'toggle',
+        effect: 'Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com mesclar, enviar arquivos, criar repositório e apagar fora da sessão. O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset.',
+        failure: 'role="alert"; o cadastro não muda.',
+      },
+    ],
+    persistence: ['processo principal: registro de MCP (servers.json) e cofre, cadastro github-edicao'],
+    ipc: ['github-mcp:status', 'github-mcp:write'],
+    dependsOn: ['McpCatalogSection'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
+      { file: 'electron/services/mcp/github-mcp.test.cjs' },
+    ],
+    gaps: [
+      {
+        what: 'Escolher quais repositórios o agente enxerga e pedir confirmação do app antes de mesclar ou enviar arquivos: dependem de um GitHub App "Felixo AI Core" registrado pelo dono e da política de confirmação de ferramentas que agem fora.',
+        risk: 'médio',
+        task: '3fa91f95-497e-8180-8cf2-ff91cae92ab5',
+      },
+    ],
+    overlap: 'Bloco dentro do catálogo de MCPs, no diálogo Configurações (z-60), sem camada própria',
   },
   {
     id: 'settings-busca-no-registro-de-mcps',
