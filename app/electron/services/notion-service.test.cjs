@@ -672,3 +672,30 @@ test('a ordem é a mesma no snapshot local e na rede: mais novas primeiro', () =
     const local = service.getCachedTasks({ connectionId: 'connection-1', dataSourceId: 'source-1' })
     assert.deepEqual(local.tasks.map((t) => t.id), esperada)
   }))
+
+test('editar, criar e excluir durante uma carga longa não é desfeito pela resposta antiga', () =>
+  withRealCache(async (cache) => {
+    let soltar
+    const antigas = [linha('editada', '2026-01-01T00:00:00.000Z'), linha('excluida', '2026-01-02T00:00:00.000Z')]
+    const service = createNotionService({
+      connectionStore: fakeStore(),
+      cacheRepository: cache,
+      clientFactory: () => ({
+        resolveDataSource: async () => ({ id: 'source-1', properties: {} }),
+        queryTasks: () => new Promise((resolve) => { soltar = () => resolve({ tasks: antigas, nextCursor: null }) }),
+        updateTask: async () => linha('editada', '2026-01-01T00:00:00.000Z', { completed: true }),
+        createTask: async () => linha('criada', '2026-02-01T00:00:00.000Z'),
+        archiveTask: async () => ({ id: 'excluida' }),
+      }),
+    })
+    const alvo = { connectionId: 'connection-1', dataSourceId: 'source-1' }
+    const carga = service.listTasks(alvo)
+    await new Promise((resolve) => setImmediate(resolve))
+    await service.updateTask({ ...alvo, pageId: 'editada', changes: { completed: true } })
+    await service.createTask({ ...alvo, task: { title: 'criada' } })
+    await service.archiveTask({ ...alvo, pageId: 'excluida' })
+    soltar()
+    const resultado = await carga
+    assert.deepEqual(resultado.tasks.map((t) => [t.id, t.completed]), [['criada', false], ['editada', true]])
+    assert.deepEqual(service.getCachedTasks(alvo).tasks.map((t) => t.id), ['criada', 'editada'])
+  }))

@@ -12,6 +12,16 @@ function createNotionService({
     throw new Error('createNotionService requer loja de conexoes e cache.')
   }
 
+  // Cargas em andamento: cada uma anota o que foi mudado aqui enquanto o Notion
+  // respondia, para a resposta (já velha) não desfazer a edição.
+  const pendingLoads = new Set()
+
+  function noteLocalEdit(connectionId, dataSourceId, taskId, task) {
+    for (const load of pendingLoads) {
+      if (load.target === `${connectionId}:${dataSourceId}`) load.edits.set(taskId, task)
+    }
+  }
+
   function clientFor(connectionId) {
     const credential = connectionStore.getCredential(connectionId)
     if (!credential) throw new Error('A conexão Notion selecionada não existe mais.')
@@ -142,6 +152,8 @@ function createNotionService({
     const sourceId = requireSourceId(dataSourceId || databaseId)
     const cached = cacheRepository.readSnapshot({ connectionId, dataSourceId: sourceId })
     const client = clientFor(connectionId)
+    const load = { target: `${connectionId}:${sourceId}`, edits: new Map() }
+    pendingLoads.add(load)
 
     try {
       const source = await client.resolveDataSource({ databaseId, dataSourceId })
@@ -152,13 +164,14 @@ function createNotionService({
         complete: complete === true,
       })
       const fetchedAt = now()
+      const tasks = applyLocalEdits(result.tasks, load.edits)
       // Uma carga cortada no teto não troca um snapshot maior (a carga completa do Painel).
-      if (!(result.nextCursor && cached.tasks.length > result.tasks.length)) {
+      if (!(result.nextCursor && cached.tasks.length > tasks.length)) {
         cacheRepository.replaceSnapshot({
           connectionId,
           dataSourceId: source.id || sourceId,
           schema: normalizedSchema,
-          tasks: result.tasks,
+          tasks,
           fetchedAt,
         })
       }
@@ -173,7 +186,7 @@ function createNotionService({
       }
 
       return {
-        tasks: newestFirst(filterTasks(result.tasks, { search, status })),
+        tasks: newestFirst(filterTasks(tasks, { search, status })),
         schema: normalizedSchema,
         dataSourceId: source.id || sourceId,
         fetchedAt,
@@ -196,8 +209,10 @@ function createNotionService({
 
       if (cached.tasks.length === 0) throw error
 
+      // Relê: o que foi editado durante a carga que falhou já está no cache.
+      const current = cacheRepository.readSnapshot({ connectionId, dataSourceId: sourceId })
       return {
-        tasks: newestFirst(filterTasks(cached.tasks, { search, status })),
+        tasks: newestFirst(filterTasks(current.tasks, { search, status })),
         schema: cached.schema,
         dataSourceId: sourceId,
         fetchedAt: cached.fetchedAt,
@@ -207,6 +222,8 @@ function createNotionService({
         message: error instanceof Error ? error.message : 'A lista está desatualizada.',
         hasMore: false,
       }
+    } finally {
+      pendingLoads.delete(load)
     }
   }
 
@@ -233,6 +250,7 @@ function createNotionService({
       task: created,
       fetchedAt: now(),
     })
+    noteLocalEdit(connectionId, sourceId, created.id, created)
     return { task: created, schema: schemaResult.schema, dataSourceId: sourceId }
   }
 
@@ -272,6 +290,7 @@ function createNotionService({
           task: remote,
           fetchedAt: now(),
         })
+        noteLocalEdit(connectionId, sourceId, remote.id, remote)
         return {
           conflict: true,
           task: remote,
@@ -294,6 +313,7 @@ function createNotionService({
       task: updated,
       fetchedAt: now(),
     })
+    noteLocalEdit(connectionId, sourceId, updated.id, updated)
     return { task: updated, schema: schemaResult.schema, dataSourceId: sourceId, conflict: false }
   }
 
@@ -306,6 +326,7 @@ function createNotionService({
       dataSourceId: sourceId,
       taskId: archived.id,
     })
+    noteLocalEdit(connectionId, sourceId, archived.id, null)
     return { ...archived, dataSourceId: sourceId }
   }
 
@@ -345,6 +366,20 @@ function newestFirst(tasks) {
   return [...tasks].sort(
     (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(a.id).localeCompare(String(b.id)),
   )
+}
+
+/** `edits`: id → tarefa mudada ou criada durante a carga; `null` = excluída. */
+function applyLocalEdits(tasks, edits) {
+  if (edits.size === 0) return tasks
+  const pending = new Map(edits)
+  const merged = []
+  for (const task of tasks) {
+    const local = pending.get(task.id)
+    pending.delete(task.id)
+    if (local !== null) merged.push(local ?? task)
+  }
+  for (const created of pending.values()) if (created) merged.push(created)
+  return merged
 }
 
 function filterTasks(tasks, { search = '', status = 'all' } = {}) {
