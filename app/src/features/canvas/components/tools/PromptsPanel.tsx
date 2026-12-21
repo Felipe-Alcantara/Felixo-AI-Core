@@ -71,6 +71,13 @@ const SCOPE_OPTIONS: FelixoSelectOption[] = SCOPES.map((scope) => ({
   label: AUTOMATION_SCOPE_LABELS[scope],
 }))
 
+/** Altura inicial do texto no cartão: mostra o prompt curto inteiro, e o longo sem tomar a lista. A pessoa ainda pode arrastar. */
+function promptRows(text: string) {
+  // shortcut: ~70 caracteres por linha na largura padrão do painel; medir de verdade se a fonte do campo mudar.
+  const lines = text.split('\n').reduce((total, line) => total + Math.max(1, Math.ceil(line.length / 70)), 0)
+  return Math.min(6, Math.max(2, lines))
+}
+
 function createAutomationId() {
   return `automation-${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`
 }
@@ -715,7 +722,7 @@ export function PromptsPanel({
             value={draft.prompt}
             onChange={(event) => updateDraft({ prompt: event.target.value })}
             placeholder="Texto do prompt…"
-            rows={2}
+            rows={promptRows(draft.prompt)}
             className="mb-1 w-full resize-y rounded-sm bg-zinc-900/60 p-2 text-xs text-zinc-300 outline-hidden placeholder:text-zinc-600"
           />
           <div className="flex items-center justify-between gap-2">
@@ -730,7 +737,7 @@ export function PromptsPanel({
               type="button"
               onClick={() => void createDraftAutomation()}
               disabled={isCreatingDraft}
-              className="felixo-btn rounded-sm felixo-primary-action px-2 py-1 text-xs font-medium text-white hover:bg-white/16"
+              className="felixo-btn shrink-0 whitespace-nowrap rounded-sm felixo-primary-action px-2 py-1 text-xs font-medium text-white hover:bg-white/16"
             >
               {isCreatingDraft ? 'Criando…' : 'Criar prompt'}
             </button>
@@ -824,7 +831,8 @@ export function PromptsPanel({
                       editCustomAutomation(prompt.id, { name: event.target.value })
                     }
                     placeholder="Nome do prompt"
-                    className="min-w-0 flex-1 bg-transparent text-sm font-medium text-zinc-100 outline-hidden"
+                    title={prompt.name}
+                    className="min-w-0 flex-1 truncate bg-transparent text-sm font-medium text-zinc-100 outline-hidden"
                   />
                 ) : (
                   <span className="min-w-0 flex-1 wrap-break-word text-sm font-medium text-zinc-100">
@@ -919,7 +927,7 @@ export function PromptsPanel({
                       editCustomAutomation(prompt.id, { prompt: event.target.value })
                     }
                     placeholder="Texto do prompt…"
-                    rows={2}
+                    rows={promptRows(prompt.prompt)}
                     className="mb-1 w-full resize-y rounded-sm bg-zinc-900/60 p-2 text-xs text-zinc-300 outline-hidden placeholder:text-zinc-600"
                   />
                   <FelixoSelect
