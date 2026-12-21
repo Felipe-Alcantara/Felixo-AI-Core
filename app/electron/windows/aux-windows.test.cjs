@@ -246,6 +246,18 @@ test('picture-in-picture: id pip-<...> abre pequena, sempre no topo, no canto in
   assert.equal(comum.width, 900)
 })
 
+test('toda auxiliar segue desenhando mesmo quando o Chromium a julga coberta', () => {
+  for (const id of ['t-agente', 'pip-agente', 's-painel']) {
+    const { gerenciador } = montar()
+    const filha = janelaPipFalsa()
+    const estrangular = []
+    filha.webContents = { setBackgroundThrottling: (valor) => estrangular.push(valor) }
+    gerenciador.windowOpenHandler({ url: 'about:blank', frameName: `felixo-aux-${id}` })
+    gerenciador.onDidCreateWindow(filha, { frameName: `felixo-aux-${id}` })
+    assert.deepEqual(estrangular, [false], id)
+  }
+})
+
 test('picture-in-picture: a janela criada fica acima das outras em todas as áreas de trabalho', () => {
   // No Windows o 'floating' do Electron põe a janela logo atrás da barra de tarefas; com a barra fora do
   // topo, ela perdia o "por cima" e ia para o fundo de tudo (medido em 01/12/2026).

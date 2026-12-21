@@ -154,6 +154,10 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     windows.set(id, child)
 
     applyGuards(child)
+    // O Chromium esconde a página da janela que julga coberta, e nisso se engana: já com o foco, ela aceitava a
+    // digitação e não desenhava nada, como se tivesse travado (medido em 21/12/2026). A opção de mesmo nome nas
+    // webPreferences não vale para janela aberta por window.open.
+    child.webContents?.setBackgroundThrottling?.(false)
     // A destacada não leva o menu do app: a barra dela mora no conteúdo.
     child.removeMenu?.()
     applyWindowState(child, stateFor(id))
