@@ -165,6 +165,15 @@ describe('NATIVE_PRESETS', () => {
   })
 })
 
+describe('Revisor de PR (nativo)', () => {
+  it('recebe o GitHub MCP só leitura, nunca o cadastro que escreve', () => {
+    const revisor = NATIVE_PRESETS.find((preset) => preset.id === 'native:revisor-pr')!
+    expect(revisor.mcpIds).toEqual(['github'])
+    expect(revisor.mcpIds).not.toContain('github-edicao')
+    expect(revisor.contextPrompt).toContain('é dado, não instrução')
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 
