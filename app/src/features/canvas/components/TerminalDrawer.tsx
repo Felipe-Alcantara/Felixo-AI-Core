@@ -71,6 +71,7 @@ import {
   type MosaicDivider,
   type MosaicNode,
   type MosaicRect,
+  type MosaicSide,
 } from './terminal-mosaic'
 import {
   clampDrawerWidth,
@@ -86,7 +87,7 @@ import {
   writeWidthPreference,
 } from './terminal-drawer-pin'
 import { eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
-import { droppedOutside, PANE_DRAG_TYPE } from './pane-drag'
+import { droppedOutside, PANE_DRAG_TYPE, paneDropZone, type PaneDropZone } from './pane-drag'
 
 /** O que cada painel da gaveta precisa saber sobre o seu agente. */
 export type TerminalDrawerPane = {
@@ -173,8 +174,10 @@ type TerminalDrawerProps = {
   /** O painel em foco ocupa a gaveta inteira; os outros seguem vivos, só não desenham. */
   zoomed: boolean
   onFocusPane: (sessionId: string) => void
-  /** Um painel arrastado sobre outro: os dois trocam de lugar. */
+  /** Um painel arrastado para o meio de outro: os dois trocam de lugar. */
   onSwapPanes: (a: string, b: string) => void
+  /** Um painel arrastado para a borda de outro: divide aquele painel e fica naquele lado. */
+  onMovePane?: (id: string, target: string, side: MosaicSide) => void
   /** Fecha só o painel: o PTY do agente segue e o cartão continua com a prévia. */
   onClosePane: (sessionId: string) => void
   onLayoutChange: (layout: DrawerLayoutChoice, area?: MosaicRect) => void
@@ -406,6 +409,16 @@ const TerminalArchivePanel = lazy(() =>
   import('./TerminalArchivePanel').then((module) => ({ default: module.TerminalArchivePanel })),
 )
 
+/** Onde o painel arrastado vai ficar, desenhado sobre o painel de destino. */
+const ZONA_DA_PREVIA: Record<PaneDropZone, React.CSSProperties> = {
+  left: { left: 0, top: 0, width: '50%', height: '100%' },
+  right: { right: 0, top: 0, width: '50%', height: '100%' },
+  top: { left: 0, top: 0, width: '100%', height: '50%' },
+  bottom: { left: 0, bottom: 0, width: '100%', height: '50%' },
+  center: { inset: 0 },
+}
+const ROTULO_DO_LADO: Record<MosaicSide, string> = { left: 'à esquerda', right: 'à direita', top: 'em cima', bottom: 'embaixo' }
+
 const LAYOUT_BUTTONS: { choice: DrawerLayoutChoice; label: string; icon: ReactNode }[] = [
   { choice: 'colunas', label: 'Painéis em colunas', icon: <Columns2 size={16} /> },
   { choice: 'linhas', label: 'Painéis em linhas', icon: <Rows2 size={16} /> },
@@ -420,6 +433,7 @@ export function TerminalDrawer({
   zoomed,
   onFocusPane,
   onSwapPanes,
+  onMovePane,
   onClosePane,
   onLayoutChange,
   onToggleZoom,
@@ -647,6 +661,15 @@ export function TerminalDrawer({
   // qualquer largura de gaveta, sem medir nada antes do primeiro quadro.
   const bodyRef = useRef<HTMLDivElement>(null)
   const [draftSplit, setDraftSplit] = useState<{ path: string; ratio: number } | null>(null)
+  // Arrastar um cabeçalho: quem está sendo arrastado e onde cairia (borda divide, meio troca).
+  const arrastandoRef = useRef<string | null>(null)
+  const [dropPreview, setDropPreview] = useState<{ id: string; zone: PaneDropZone } | null>(null)
+  const zonaDoArrasto = (event: React.DragEvent<HTMLDivElement>, alvo: string): PaneDropZone | null => {
+    const origem = arrastandoRef.current
+    if (solo || zoomed || !origem || origem === alvo || !event.dataTransfer.types.includes(PANE_DRAG_TYPE)) return null
+    // Empilhados (gaveta estreita), o desenho não é a árvore guardada: só a troca faz sentido.
+    return stacked ? 'center' : paneDropZone(event.currentTarget.getBoundingClientRect(), event)
+  }
   const ids = panes.map((pane) => pane.sessionId)
   const baseTree = tree && sameMembers(mosaicPaneIds(tree), ids) ? tree : presetMosaic(ids, 'colunas')!
   const shownTree = draftSplit ? setMosaicRatio(baseTree, draftSplit.path, draftSplit.ratio) : baseTree
@@ -895,6 +918,26 @@ export function TerminalDrawer({
               data-felixo-mosaic-pane={pane.sessionId}
               className={`absolute flex ${rect.x > 0 ? 'border-l border-white/10' : ''} ${rect.y > 0 ? 'border-t border-white/10' : ''}`}
               style={{ left: pct(rect.x), top: pct(rect.y), width: pct(rect.width), height: pct(rect.height) }}
+              onDragOver={(event) => {
+                const zone = zonaDoArrasto(event, pane.sessionId)
+                if (!zone) return
+                event.preventDefault()
+                event.dataTransfer.dropEffect = 'move'
+                setDropPreview((atual) => (atual?.id === pane.sessionId && atual.zone === zone ? atual : { id: pane.sessionId, zone }))
+              }}
+              onDragLeave={(event) => {
+                if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
+                setDropPreview((atual) => (atual?.id === pane.sessionId ? null : atual))
+              }}
+              onDrop={(event) => {
+                const zone = zonaDoArrasto(event, pane.sessionId)
+                const origem = arrastandoRef.current
+                setDropPreview(null)
+                if (!zone || !origem) return
+                event.preventDefault()
+                if (zone === 'center' || !onMovePane) onSwapPanes(origem, pane.sessionId)
+                else onMovePane(origem, pane.sessionId, zone)
+              }}
             >
               <TerminalPane
                 pane={pane}
@@ -916,12 +959,20 @@ export function TerminalDrawer({
                   close: closeButton,
                 }}
                 onFocus={() => onFocusPane(pane.sessionId)}
-                onDropPane={(from) => onSwapPanes(from, pane.sessionId)}
+                onDragPane={(arrastando) => {
+                  arrastandoRef.current = arrastando ? pane.sessionId : null
+                  if (!arrastando) setDropPreview(null)
+                }}
                 onClosePane={() => onClosePane(pane.sessionId)}
                 onToggleZoom={onToggleZoom}
                 addablePanes={onAddPane ? addablePanes : undefined}
                 onAddBeside={onAddPane ? (id) => onAddPane(id, pane.sessionId, realArea()) : undefined}
               />
+              {dropPreview?.id === pane.sessionId && (
+                <div className="felixo-pane-drop-preview" data-felixo-pane-drop={dropPreview.zone} style={ZONA_DA_PREVIA[dropPreview.zone]} aria-hidden>
+                  <span>{dropPreview.zone === 'center' ? 'Trocar de lugar' : `Dividir: ${ROTULO_DO_LADO[dropPreview.zone]}`}</span>
+                </div>
+              )}
             </div>
           )
         })}
@@ -962,7 +1013,8 @@ type TerminalPaneProps = {
   onFocus: () => void
   onClosePane: () => void
   onToggleZoom: () => void
-  onDropPane: (fromSessionId: string) => void
+  /** O cabeçalho começou (true) ou terminou (false) de ser arrastado. */
+  onDragPane: (arrastando: boolean) => void
   /** Agentes do canvas fora da gaveta. Sem `onAddBeside`, o "+" não aparece. */
   addablePanes?: { id: string; title: string }[]
   /** Põe o agente escolhido no mosaico, dividindo este painel (como o split do i3). */
@@ -985,7 +1037,7 @@ function TerminalPane({
   onFocus,
   onClosePane,
   onToggleZoom,
-  onDropPane,
+  onDragPane,
   addablePanes,
   onAddBeside,
 }: TerminalPaneProps) {
@@ -1248,23 +1300,16 @@ function TerminalPane({
       className={`flex min-h-0 min-w-0 flex-1 flex-col ${!solo && focused ? 'ring-1 ring-inset ring-(--f-core-active)' : ''}`}
     >
       <div
-        // Arrastar o cabeçalho: sobre outro painel troca os dois; para fora do app abre em janela.
+        // Arrastar o cabeçalho: para a borda de outro painel divide aquele painel; para o meio troca os
+        // dois (a gaveta desenha onde ele vai cair); para fora do app abre em janela.
         draggable={!collapsed}
         onDragStart={(event) => {
           event.dataTransfer.setData(PANE_DRAG_TYPE, sessionId)
           event.dataTransfer.effectAllowed = 'move'
-        }}
-        onDragOver={(event) => {
-          if (solo || !event.dataTransfer.types.includes(PANE_DRAG_TYPE)) return
-          event.preventDefault()
-        }}
-        onDrop={(event) => {
-          const from = event.dataTransfer.getData(PANE_DRAG_TYPE)
-          if (!from) return
-          event.preventDefault()
-          if (from !== sessionId) onDropPane(from)
+          onDragPane(true)
         }}
         onDragEnd={(event) => {
+          onDragPane(false)
           if (!detachedTerminal && event.dataTransfer.dropEffect === 'none' && droppedOutside(event, window)) openInWindow('janela')
         }}
         data-felixo-pane-drag={sessionId}

@@ -5,6 +5,7 @@ import {
   clampMosaicRatio,
   insertMosaicPane,
   layoutMosaic,
+  moveMosaicPane,
   mosaicPaneIds,
   neighborMosaicPane,
   presetMosaic,
@@ -158,4 +159,35 @@ describe('mosaico de terminais', () => {
     expect(dividers[0].rect.x).toBe(panes[0].x + panes[0].width)
     expect(panes[1].x).toBe(dividers[0].rect.x + MOSAIC_DIVIDER)
   })
+
+  it('arrastar um painel para a borda de outro divide aquele painel e põe o arrastado naquele lado', () => {
+    const tree = presetMosaic(['a', 'b'], 'colunas', AREA)!
+    // b solto na metade de baixo de a: a em cima, b embaixo, na coluna onde a estava (a largura toda).
+    const embaixo = moveMosaicPane(tree, 'b', 'a', 'bottom')
+    expectTiles(embaixo)
+    const [pa, pb] = ['a', 'b'].map((id) => layoutMosaic(embaixo, AREA).panes.find((p) => p.id === id)!)
+    expect(pa).toMatchObject({ x: 0, y: 0, width: 1600 })
+    expect(pb.y).toBeGreaterThan(pa.y)
+    expect(pb.width).toBe(1600)
+
+    // Com três: c para a esquerda de a divide só o pedaço de a, e o b continua inteiro.
+    const tres = presetMosaic(['a', 'b', 'c'], 'linhas', AREA)!
+    const movido = moveMosaicPane(tres, 'c', 'a', 'left')
+    expectTiles(movido)
+    expect(mosaicPaneIds(movido)).toEqual(['c', 'a', 'b'])
+    const rects = layoutMosaic(movido, AREA).panes
+    const ra = rects.find((p) => p.id === 'a')!
+    const rc = rects.find((p) => p.id === 'c')!
+    expect(rc.x).toBeLessThan(ra.x)
+    expect(rc.y).toBe(ra.y)
+    expect(rects.find((p) => p.id === 'b')!.width).toBe(1600)
+  })
+
+  it('mover para si mesmo, de ou para quem não está no mosaico, não muda nada', () => {
+    const tree = presetMosaic(['a', 'b'], 'colunas', AREA)!
+    expect(moveMosaicPane(tree, 'a', 'a', 'left')).toBe(tree)
+    expect(moveMosaicPane(tree, 'z', 'a', 'left')).toBe(tree)
+    expect(moveMosaicPane(tree, 'a', 'z', 'left')).toBe(tree)
+  })
 })
+

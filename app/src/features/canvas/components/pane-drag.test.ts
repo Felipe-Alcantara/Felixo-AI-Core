@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { droppedOutside } from './pane-drag'
+import { droppedOutside, paneDropZone } from './pane-drag'
 import { reduceDrawerPanes } from './terminal-drawer-panes'
 
 describe('arrastar um painel da gaveta', () => {
@@ -19,4 +19,17 @@ describe('arrastar um painel da gaveta', () => {
     expect(reduceDrawerPanes(aberta, { type: 'restore', state: salva })).toBe(aberta)
     expect(reduceDrawerPanes(null, { type: 'restore', state: salva })).toBe(salva)
   })
+
+  it('perto de uma borda do painel o arrasto divide para aquele lado; no meio troca os dois', () => {
+    const painel = { left: 100, top: 50, width: 400, height: 300 }
+    expect(paneDropZone(painel, { clientX: 110, clientY: 200 })).toBe('left')
+    expect(paneDropZone(painel, { clientX: 490, clientY: 200 })).toBe('right')
+    expect(paneDropZone(painel, { clientX: 300, clientY: 60 })).toBe('top')
+    expect(paneDropZone(painel, { clientX: 300, clientY: 340 })).toBe('bottom')
+    expect(paneDropZone(painel, { clientX: 300, clientY: 200 })).toBe('center')
+    // No canto vence a borda mais próxima.
+    expect(paneDropZone(painel, { clientX: 104, clientY: 60 })).toBe('left')
+    expect(paneDropZone(painel, { clientX: 130, clientY: 52 })).toBe('top')
+  })
 })
+

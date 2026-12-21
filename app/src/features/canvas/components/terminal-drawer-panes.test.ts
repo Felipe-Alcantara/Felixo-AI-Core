@@ -132,6 +132,20 @@ describe('reduceDrawerPanes', () => {
   })
 })
 
+describe('arrastar para dividir', () => {
+  it('o painel arrastado vai para o lado escolhido do outro e fica em foco', () => {
+    const state = run(open('a'), open('b', true), open('c', true))!
+    const movido = reduceDrawerPanes(state, { type: 'move', id: 'a', target: 'c', side: 'right' })!
+    expect(movido.panes).toEqual(['b', 'c', 'a'])
+    expect(movido.focused).toBe('a')
+    expect(movido.recent.at(-1)).toBe('a')
+    expect(movido.layout).toBe(state.layout)
+    // Sem efeito: alvo desconhecido ou ele mesmo.
+    expect(reduceDrawerPanes(state, { type: 'move', id: 'a', target: 'zzz', side: 'left' })).toBe(state)
+    expect(reduceDrawerPanes(state, { type: 'move', id: 'a', target: 'a', side: 'left' })).toBe(state)
+  })
+})
+
 describe('drawerPaneShortcut', () => {
   const key = (k: string, mods: Partial<Record<'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey', boolean>> = {}) =>
     drawerPaneShortcut({ key: k, altKey: true, shiftKey: true, ctrlKey: false, metaKey: false, ...mods })

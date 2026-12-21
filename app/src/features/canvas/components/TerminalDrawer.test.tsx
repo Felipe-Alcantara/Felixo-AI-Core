@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const estado = vi.hoisted(() => ({
@@ -269,6 +269,7 @@ describe('TerminalDrawer (controles)', () => {
         onClose: vi.fn(),
         onResizeSplit: vi.fn(),
         onAddPane: vi.fn(),
+        onMovePane: vi.fn(),
         ...extra,
       }
       render(
@@ -356,6 +357,75 @@ describe('TerminalDrawer (controles)', () => {
       expect(caixa('c')).toMatchObject({ left: '0%', width: '100%' })
       // Empilhado, não há divisória para arrastar (a árvore guardada continua a mesma).
       expect(screen.queryByRole('separator', { name: /Redimensionar entre/ })).toBeNull()
+    })
+
+    describe('arrastar o cabeçalho para dividir', () => {
+      // O jsdom não mede: cada painel finge ocupar 400×300 a partir de (0, 0).
+      const medir = () =>
+        document.querySelectorAll<HTMLElement>('[data-felixo-mosaic-pane]').forEach((caixa) => {
+          caixa.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300, x: 0, y: 0, toJSON: () => ({}) })
+        })
+      const transferencia = (dados: Record<string, string> = {}) => ({
+        types: ['application/x-felixo-pane'],
+        dropEffect: 'none',
+        effectAllowed: 'all',
+        setData: (tipo: string, valor: string) => void (dados[tipo] = valor),
+        getData: (tipo: string) => dados[tipo] ?? '',
+      })
+      // O jsdom não tem DragEvent: o evento genérico não leva coordenadas, então elas entram à mão.
+      const arrastar = (tipo: 'dragOver' | 'drop' | 'dragEnd', alvo: HTMLElement, dataTransfer: object, clientX = 0, clientY = 0) => {
+        const evento = createEvent[tipo](alvo, { dataTransfer })
+        Object.defineProperties(evento, { clientX: { value: clientX }, clientY: { value: clientY } })
+        fireEvent(alvo, evento)
+      }
+      const cabecalho = (id: string) => document.querySelector(`[data-felixo-pane-drag="${id}"]`) as HTMLElement
+      const caixaDe = (id: string) => document.querySelector(`[data-felixo-mosaic-pane="${id}"]`) as HTMLElement
+
+      it('na borda de outro painel mostra a metade onde ele vai ficar e, ao soltar, divide aquele painel', () => {
+        const props = montarMosaico(['a', 'b'], 'colunas')
+        medir()
+        const dt = transferencia()
+        fireEvent.dragStart(cabecalho('a'), { dataTransfer: dt })
+
+        arrastar('dragOver', caixaDe('b'), dt, 200, 290)
+        const previa = caixaDe('b').querySelector('[data-felixo-pane-drop]') as HTMLElement
+        expect(previa.getAttribute('data-felixo-pane-drop')).toBe('bottom')
+        expect(previa.textContent).toBe('Dividir: embaixo')
+        expect(previa.style).toMatchObject({ bottom: '0px', height: '50%', width: '100%' })
+
+        arrastar('drop', caixaDe('b'), dt, 200, 290)
+        expect(props.onMovePane).toHaveBeenCalledWith('a', 'b', 'bottom')
+        expect(props.onSwapPanes).not.toHaveBeenCalled()
+        expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
+      })
+
+      it('no meio de outro painel troca os dois, como antes', () => {
+        const props = montarMosaico(['a', 'b'], 'colunas')
+        medir()
+        const dt = transferencia()
+        fireEvent.dragStart(cabecalho('a'), { dataTransfer: dt })
+        arrastar('dragOver', caixaDe('b'), dt, 200, 150)
+        expect(caixaDe('b').querySelector('[data-felixo-pane-drop]')?.textContent).toBe('Trocar de lugar')
+
+        arrastar('drop', caixaDe('b'), dt, 200, 150)
+        expect(props.onSwapPanes).toHaveBeenCalledWith('a', 'b')
+        expect(props.onMovePane).not.toHaveBeenCalled()
+      })
+
+      it('sobre o próprio painel não há o que soltar, e soltar o arrasto apaga a prévia', () => {
+        const props = montarMosaico(['a', 'b'], 'colunas')
+        medir()
+        const dt = transferencia()
+        fireEvent.dragStart(cabecalho('a'), { dataTransfer: dt })
+        arrastar('dragOver', caixaDe('a'), dt, 5, 150)
+        expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
+
+        arrastar('dragOver', caixaDe('b'), dt, 5, 150)
+        expect(document.querySelector('[data-felixo-pane-drop]')).not.toBeNull()
+        arrastar('dragEnd', cabecalho('a'), dt, 5, 150)
+        expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
+        expect(props.onMovePane).not.toHaveBeenCalled()
+      })
     })
 
     it('tela cheia cobre a janela; o Esc volta ao tamanho de antes e só o segundo Esc fecha', async () => {

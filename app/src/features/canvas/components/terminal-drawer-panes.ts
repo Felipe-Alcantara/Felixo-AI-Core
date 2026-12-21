@@ -10,6 +10,7 @@
 
 import {
   insertMosaicPane,
+  moveMosaicPane,
   mosaicPaneIds,
   presetMosaic,
   removeMosaicPane,
@@ -18,6 +19,7 @@ import {
   swapMosaicPanes,
   type MosaicNode,
   type MosaicRect,
+  type MosaicSide,
 } from './terminal-mosaic'
 
 /** Teto de painéis vivos: cada um é um xterm desenhando (renderer DOM, sem WebGL). */
@@ -55,6 +57,8 @@ export type DrawerPanesAction =
   | { type: 'resize'; path: string; ratio: number }
   /** Troca dois painéis de lugar. */
   | { type: 'swap'; a: string; b: string }
+  /** Arrastar para dividir: `id` sai de onde estava e divide `target`, no lado pedido. */
+  | { type: 'move'; id: string; target: string; side: MosaicSide }
   /** A gaveta como estava na execução anterior (só com a gaveta fechada). */
   | { type: 'restore'; state: DrawerPanes }
 
@@ -135,6 +139,12 @@ export function reduceDrawerPanes(
       if (!state) return state
       const tree = swapMosaicPanes(state.tree, action.a, action.b)
       return tree === state.tree ? state : withTree(state, tree)
+    }
+    case 'move': {
+      if (!state) return state
+      const tree = moveMosaicPane(state.tree, action.id, action.target, action.side)
+      // Quem foi arrastado fica em foco, como a janela movida num gerenciador de janelas.
+      return tree === state.tree ? state : { ...withTree(state, tree), focused: action.id, recent: touch(state.recent, action.id) }
     }
   }
 }

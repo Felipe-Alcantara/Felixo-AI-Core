@@ -173,6 +173,25 @@ export function swapMosaicPanes(tree: MosaicNode, a: string, b: string): MosaicN
   return walk(tree)
 }
 
+/** O lado de um painel onde outro é solto ao arrastar (arrastar para dividir). */
+export type MosaicSide = 'left' | 'right' | 'top' | 'bottom'
+
+/**
+ * Arrastar para dividir, como nos gerenciadores de janela: `id` sai de onde
+ * estava (o irmão herda o espaço) e divide `target` ao meio, ficando no lado
+ * pedido. O resto do mosaico não muda.
+ */
+export function moveMosaicPane(tree: MosaicNode, id: string, target: string, side: MosaicSide): MosaicNode {
+  const ids = mosaicPaneIds(tree)
+  if (id === target || !ids.includes(id) || !ids.includes(target)) return tree
+  const without = removeMosaicPane(tree, id)!
+  const direction: MosaicDirection = side === 'left' || side === 'right' ? 'row' : 'column'
+  const before = side === 'left' || side === 'top'
+  return mapPane(without, target, (leaf) =>
+    before ? split(direction, 0.5, pane(id), leaf) : split(direction, 0.5, leaf, pane(id)),
+  )
+}
+
 /**
  * Proporção que o arrasto pede para a divisão em `path`, já presa ao intervalo
  * em que os dois lados mantêm o piso (`MOSAIC_MIN_PANE`). Se a área não comporta

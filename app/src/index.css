@@ -2350,6 +2350,28 @@
   border-left: 0;
 }
 
+/* Arrastar um cabeçalho sobre outro painel: a metade onde ele vai ficar (borda) ou o painel
+   inteiro (meio, troca). Só sinaliza; quem recebe o soltar é o painel. */
+.felixo-pane-drop-preview {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border: 1px solid var(--f-core-active);
+  border-radius: 2px;
+  background: rgb(var(--f-ink-rgb) / 0.1);
+  color: var(--f-core-active);
+  font-size: 0.75rem;
+}
+
+.felixo-pane-drop-preview > span {
+  border-radius: 2px;
+  background: var(--f-core-black-surface);
+  padding: 0.125rem 0.5rem;
+}
+
 /* Divisória do mosaico: a faixa arrastável fica centrada na junção de dois painéis
    e só acende ao passar o mouse, arrastar ou focar pelo teclado. */
 .felixo-mosaic-divider {
