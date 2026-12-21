@@ -105,10 +105,14 @@ constantes, pulsos permanentes, gradientes neon ou rede decorativa em excesso.
 
 ## App icon e favicon
 
-O empacotamento Electron usa `logos/png/felixo-cyber-cat-4096.png`. O HTML
-usa `favicons/favicon.ico`, com o export PNG de 32 px e o apple touch icon de
-180 px como complementos. Em escalas pequenas, usar os exports dedicados em
-vez de reduzir o PNG de 1024 px.
+O empacotamento Electron usa `logos/png/felixo-cyber-cat-4096.png`. O
+electron-builder gera dele o `.ico`, o `.icns` e os PNG do Linux, com um tamanho
+próprio de 16 e de 32 px; conferidos em 21/12/2026, são iguais, pixel a pixel, a
+`favicon-16.png` e `favicon-32.png`. O HTML usa o SVG do app icon, com o export
+PNG de 32 px e o apple touch icon de 180 px como complementos. O
+`favicons/favicon.ico` leva os exports de 16 a 256 px e é o ícone da bandeja no
+Windows. Em escalas pequenas, usar os exports dedicados em vez de reduzir um PNG
+maior.
 
 ## Vitrine pública
 

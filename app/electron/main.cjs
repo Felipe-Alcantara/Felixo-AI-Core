@@ -847,7 +847,10 @@ app.whenReady().then(async () => {
     Tray,
     Menu,
     nativeImage,
-    iconPath: path.join(__dirname, '..', 'public', 'brand', 'logos', 'png', 'felixo-app-icon-dark-64.png'),
+    // No Windows a bandeja pede 16 a 32 px: o .ico traz o export de cada tamanho, e o PNG de 64 saía serrilhado ao ser reduzido.
+    iconPath: path.join(__dirname, '..', 'public', 'brand', ...(process.platform === 'win32'
+      ? ['favicons', 'favicon.ico']
+      : ['logos', 'png', 'felixo-app-icon-dark-64.png'])),
     getMainWindow: mainWindowLifecycle.current,
     contarSessoesVivas,
     getCloseBehavior: () => readCloseBehavior(settingsRepository),
