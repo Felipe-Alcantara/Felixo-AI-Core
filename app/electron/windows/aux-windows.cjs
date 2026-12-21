@@ -160,7 +160,9 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     if (isScreenAuxId(id)) acompanharMonitorDaTela(child)
     if (isPipId(id)) {
       child.setAlwaysOnTop?.(true, nivelPorCima)
-      child.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true })
+      // Sem o skip, o macOS transforma o app em acessório para a PiP cobrir apps em tela cheia: o ícone some do
+      // Dock e, sem bandeja lá, não sobra por onde voltar à principal. Ela segue visível em todas as mesas.
+      child.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true, skipTransformProcessType: true })
     }
     if (windows.size === 1) ajustarEstrangulamento()
     const stopPersisting = registerWindowStatePersistence(child, settingsRepository, `${AUX_STATE_KEY_PREFIX}${id}.state`)

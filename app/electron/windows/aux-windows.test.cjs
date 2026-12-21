@@ -225,7 +225,7 @@ function janelaPipFalsa() {
   janela.noTopo = null
   janela.todasAreas = null
   janela.setAlwaysOnTop = (valor, nivel) => { janela.noTopo = { valor, nivel } }
-  janela.setVisibleOnAllWorkspaces = (valor) => { janela.todasAreas = valor }
+  janela.setVisibleOnAllWorkspaces = (valor, opcoes) => { janela.todasAreas = valor; janela.opcoesDasAreas = opcoes }
   return janela
 }
 
@@ -256,6 +256,8 @@ test('picture-in-picture: a janela criada fica acima das outras em todas as áre
     gerenciador.onDidCreateWindow(pip, { frameName: 'felixo-aux-pip-a' })
     assert.deepEqual(pip.noTopo, { valor: true, nivel }, platformName)
     assert.equal(pip.todasAreas, true)
+    // Sem isto o macOS tira o app do Dock enquanto a PiP existe, e lá não há bandeja para voltar.
+    assert.equal(pip.opcoesDasAreas.skipTransformProcessType, true)
   }
 })
 
