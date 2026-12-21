@@ -17,6 +17,16 @@ um alvo na sidebar é instantânea. Um teste de CSS (`onboarding-css.test.ts`)
 reprova qualquer regra `.felixo-onboarding-*` que declare `animation` ou
 `transition` diferente de `none`.
 
+O diálogo de Configurações abre com um pop-in: cresce de 0,92 até 1,012 e assenta em
+1, com fade, em 220ms; fecha em 160ms encolhendo para 0,96. A curva do projeto não
+serve aqui: `cubic-bezier(0.2, 0.8, 0.2, 1)` entrega 77% do caminho em 50ms (três
+quadros), e num painel de 960px isso é um piscar, não um crescimento. Cada trecho usa
+`ease-out`/`ease-in-out`. O fundo só escurece, sem `backdrop-filter`: borrar o canvas
+vivo a cada quadro é a parte mais cara da animação. Reduced motion e Modo Performance
+cortam a entrada, a saída e a transição dos cartões; `settings-dialog-css.test.ts`
+guarda os números, porque o jsdom não anima e um teste só de classe passou o tempo
+todo em que o movimento era invisível.
+
 Hover revela controles; seleção mantém os controles prontos; foco visível
 preserva a navegação por teclado. `prefers-reduced-motion: reduce` remove
 deslocamentos e o traço animado da rota, mantendo contraste e estado.

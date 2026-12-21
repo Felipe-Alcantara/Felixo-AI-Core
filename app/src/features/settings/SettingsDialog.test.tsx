@@ -80,6 +80,12 @@ describe('SettingsDialog', () => {
     expect(dialog.parentElement?.classList.contains('felixo-anim-backdrop-in')).toBe(true)
   })
 
+  it('o fundo que anima não leva desfoque (borrar o canvas vivo a cada quadro é o que mais pesa)', async () => {
+    render(<App />)
+    const { dialog } = await abrir()
+    expect(dialog.parentElement?.className).not.toContain('backdrop-blur')
+  })
+
   it.each([
     ['Esc', () => fireEvent.keyDown(document, { key: 'Escape' })],
     ['o botão Fechar', () => fireEvent.click(screen.getByRole('button', { name: 'Fechar configurações' }))],

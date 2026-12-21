@@ -586,15 +586,20 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Diálogo centralizado (Configurações): surge e some no meio da tela, com o fundo escurecendo junto. */
+/* Diálogo centralizado (Configurações): pop-in. Cresce de 0,92 até passar de leve do tamanho cheio e
+   assenta, com o fundo escurecendo junto. A curva do projeto (`--f-core-ease`, 0.2/0.8/0.2/1) não serve
+   aqui: ela entrega 77% do caminho em 50 ms (3 quadros), e num diálogo de 960 px o que sobra é um
+   piscar, não um crescimento. `ease-out` por trecho espalha o crescimento por uns 150 ms. A saída é o
+   inverso simples: encolhe para 0,96 e some. */
 @keyframes felixo-dialog-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.94); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  0% { opacity: 0; transform: scale(0.92); animation-timing-function: ease-out; }
+  65% { opacity: 1; transform: scale(1.012); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: scale(1); }
 }
 
 @keyframes felixo-dialog-out {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(10px) scale(0.95); }
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.96); }
 }
 
 @keyframes felixo-backdrop-in {
@@ -608,7 +613,7 @@
 }
 
 .felixo-anim-dialog-in {
-  animation: felixo-dialog-in 200ms var(--f-core-ease);
+  animation: felixo-dialog-in 220ms both;
 }
 
 .felixo-anim-dialog-out {

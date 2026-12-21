@@ -150,7 +150,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
     // `nokey`: Delete/Backspace com o foco no diálogo não chegam ao React Flow,
     // que apagaria o bloco selecionado atrás do modal.
     <div
-      className={`nokey fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs ${closing ? 'felixo-anim-backdrop-out' : 'felixo-anim-backdrop-in'}`}
+      className={`nokey fixed inset-0 z-60 flex items-center justify-center bg-black/55 p-4 ${closing ? 'felixo-anim-backdrop-out' : 'felixo-anim-backdrop-in'}`}
       data-felixo-settings-dialog
     >
       <div
