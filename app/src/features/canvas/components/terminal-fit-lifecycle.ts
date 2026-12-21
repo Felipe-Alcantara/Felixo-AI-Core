@@ -55,11 +55,29 @@ export function attachTerminalFitLifecycle(
   const observer = new ResizeObserverImpl(() => store.fit(sessionId))
   observer.observe(container)
 
+  // Outro monitor, outra escala: a linha do xterm muda de altura, mas a caixa segue com o mesmo tamanho em px de
+  // CSS e o observador se cala. A consulta vale para uma escala só, por isso é refeita; o encaixe espera o quadro
+  // para o xterm, que ouve a mesma mudança, já ter medido a letra de novo.
+  const vista = container.ownerDocument?.defaultView
+  let escala: MediaQueryList | undefined
+  let rafDaEscala: number | undefined
+  const acompanharEscala = () => {
+    escala = vista?.matchMedia?.(`(resolution: ${vista.devicePixelRatio}dppx)`)
+    escala?.addEventListener('change', aoMudarEscala, { once: true })
+  }
+  const aoMudarEscala = () => {
+    rafDaEscala = raf(() => store.fit(sessionId))
+    acompanharEscala()
+  }
+  acompanharEscala()
+
   let disposed = false
   return () => {
     if (disposed) return // idempotente: um segundo cleanup não desconecta de novo à toa
     disposed = true
     cancelRaf(rafId)
     observer.disconnect()
+    escala?.removeEventListener('change', aoMudarEscala)
+    if (rafDaEscala !== undefined) cancelRaf(rafDaEscala)
   }
 }

@@ -79,6 +79,47 @@ describe('attachTerminalFitLifecycle', () => {
     expect(fitCalls).toEqual(['sessao-1', 'sessao-1', 'sessao-1'])
   })
 
+  // Medido no app em 21/12/2026: com a escala da janela em 150%, a caixa seguia do mesmo tamanho em px de CSS, o
+  // observador não avisava e as linhas do terminal passavam 11 px do fim da janela, cortando a última.
+  it('refaz o encaixe a cada mudança de escala do monitor da janela, e para ao soltar', () => {
+    const consultas: Array<{ media: string; ouvinte: (() => void) | null }> = []
+    const vista = {
+      devicePixelRatio: 1,
+      matchMedia: (media: string) => {
+        const consulta = { media, ouvinte: null as (() => void) | null }
+        consultas.push(consulta)
+        return {
+          addEventListener: (_nome: string, fn: () => void) => { consulta.ouvinte = fn },
+          removeEventListener: () => { consulta.ouvinte = null },
+        }
+      },
+    }
+    const container = { ownerDocument: { defaultView: vista } } as unknown as HTMLElement
+    const { store, fitCalls } = createFakeStore()
+    const quadros: Array<() => void> = []
+    const cancelados: number[] = []
+    const soltar = attachTerminalFitLifecycle(container, store, 'sessao-1', {
+      requestAnimationFrame: (cb) => quadros.push(() => cb(0)),
+      cancelAnimationFrame: (id) => cancelados.push(id),
+      ResizeObserverImpl: createFakeResizeObserverClass().FakeResizeObserver,
+    })
+
+    for (const escala of [1.5, 1]) {
+      vista.devicePixelRatio = escala
+      fitCalls.length = 0
+      consultas.at(-1)?.ouvinte?.()
+      // Só no quadro: antes dele o xterm ainda pode ter a medida da escala anterior.
+      expect(fitCalls).toEqual([])
+      quadros.at(-1)?.()
+      expect(fitCalls).toEqual(['sessao-1'])
+    }
+    expect(consultas.map((item) => item.media)).toEqual(['(resolution: 1dppx)', '(resolution: 1.5dppx)', '(resolution: 1dppx)'])
+
+    soltar()
+    expect(consultas.at(-1)?.ouvinte).toBeNull()
+    expect(cancelados).toContain(quadros.length)
+  })
+
   it('o ResizeObserver nunca escreve de volta no que observa — fit() só lê o container', () => {
     // `fit(sessionId)` não recebe o container nem qualquer referência a ele:
     // não há como esta chamada alterar a dimensão que o próprio observer
