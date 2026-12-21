@@ -91,6 +91,19 @@ export function hideCompletedTasks(tasks: NotionTask[], showCompleted: boolean):
   return showCompleted ? tasks : tasks.filter((task) => !task.completed)
 }
 
+/** Busca aplicada na tela sobre a database já carregada: digitar não consulta o Notion. */
+export function filterBySearch(tasks: NotionTask[], search: string): NotionTask[] {
+  const needle = search.trim().toLocaleLowerCase()
+  if (!needle) return tasks
+  return tasks.filter((task) =>
+    [task.title, task.status, task.priority, task.text, ...Object.values(task.fields || {})]
+      .map((value) => (Array.isArray(value) ? value.join(' ') : String(value ?? '')))
+      .join(' ')
+      .toLocaleLowerCase()
+      .includes(needle),
+  )
+}
+
 export type RepoChoice = { value: string; label: string; meta?: string }
 
 /**

@@ -47,6 +47,7 @@ import { ROW_PAGE_SIZE, defaultVisibleColumns, formatPropertyValue, hasTaskRoles
 import {
   defaultTableView,
   effectiveRepoFilter,
+  filterBySearch,
   hideCompletedTasks,
   readTaskScope,
   repoChoices,
@@ -76,7 +77,7 @@ import {
   type PanelSyncStatus,
 } from '../../services/notion-sync-status'
 import { createRefreshCoordinator, targetChanged } from '../../services/notion-refresh-coordinator'
-import { TABLE_LOAD_ROW_LIMIT, nextAutoSyncDelayMs, shouldDeferBoardAutoSync } from '../../services/notion-sync-backoff'
+import { TABLE_LOAD_ROW_LIMIT, nextAutoSyncDelayMs, shouldDeferAutoSync } from '../../services/notion-sync-backoff'
 import {
   REPO_BOARD_VIEW,
   buildRepoCards,
@@ -197,10 +198,9 @@ export function NotionTasksPanel({
   const [dataSourceId, setDataSourceId] = useState(savedSelection?.dataSourceId ?? '')
   const [schema, setSchema] = useState<Record<string, NotionSchemaProperty>>({})
   const [tasks, setTasks] = useState<NotionTask[]>([])
-  // Filtro (estado|busca) com que `tasks` foi carregada: o placar do Painel só
-  // vale para a database inteira, nunca para a lista filtrada de outra aba que
-  // ainda está na tela enquanto a recarga chega.
-  const [tasksQuery, setTasksQuery] = useState('')
+  // Database cujas tarefas estão inteiras em `tasks`: o placar do Painel só vale
+  // depois disso, nunca sobre um pedaço nem sobre a database anterior.
+  const [completeKey, setCompleteKey] = useState('')
   const [search, setSearch] = useState('')
   const [viewsVersion, setViewsVersion] = useState(0)
   const [columnsVersion, setColumnsVersion] = useState(0)
@@ -320,8 +320,8 @@ export function NotionTasksPanel({
   const taskScope = useMemo(() => readTaskScope(connectionId, dataSourceId), [connectionId, dataSourceId, taskScopeVersion])
   const views = useMemo<NotionTaskView[]>(() => [...visibleBuiltInViews(taskScope.showCompleted), ...customViews], [customViews, taskScope.showCompleted])
   const isBoard = activeViewId === REPO_BOARD_VIEW.id
-  /** Andamento e tamanho da última carga, para a recarga automática do Painel. */
-  const boardLoadRef = useRef({ loading: false, rows: 0, finishedAt: 0 })
+  /** Andamento e tamanho da última carga, para a recarga automática. */
+  const lastLoadRef = useRef({ loading: false, rows: 0, finishedAt: 0 })
   // A aba gravada pode ter saído da barra (Todas/Concluídas com as concluídas escondidas): cai na fixa visível.
   const activeView = isBoard ? REPO_BOARD_VIEW : views.find((view) => view.id === activeViewId) || defaultTableView(taskScope.showCompleted)
   const [boardSettingsVersion, setBoardSettingsVersion] = useState(0)
@@ -454,20 +454,17 @@ export function NotionTasksPanel({
    * a lista por baixo. Uma sincronização manual (botão, busca, troca de
    * database) continua limpando os dois, como sempre.
    */
-  // No Painel a busca filtra os cartões na tela; a carga é sempre da database inteira.
-  const querySearch = isBoard ? '' : search
-
   const loadTasks = useCallback((options: { silent?: boolean } = {}) => {
     const { silent = false } = options
     const targetConnectionId = connectionId
     const targetDataSourceId = dataSourceId
-    // A carga do Painel é a completa: a da tabela, com o mesmo filtro, não vale para o placar.
-    const query = `${activeView.statusFilter}|${querySearch}${isBoard ? '|completa' : ''}`
+    // Uma carga só, da database inteira: aba, repositório e busca filtram na tela.
+    const key = `${targetConnectionId}::${targetDataSourceId}`
 
     return refreshCoordinatorRef.current.trigger(async (): Promise<PanelSyncStatus | undefined> => {
       if (!api || !targetConnectionId || !targetDataSourceId) {
         setTasks([])
-        setTasksQuery('')
+        setCompleteKey('')
         setSyncStatus('idle')
         return 'idle'
       }
@@ -485,9 +482,9 @@ export function NotionTasksPanel({
       }
       setError(null)
 
-      boardLoadRef.current = { ...boardLoadRef.current, loading: true }
+      lastLoadRef.current = { ...lastLoadRef.current, loading: true }
       const finishLoad = (rows: number) => {
-        boardLoadRef.current = { loading: false, rows, finishedAt: Date.now() }
+        lastLoadRef.current = { loading: false, rows, finishedAt: Date.now() }
       }
 
       // Fase 1 (stale-while-revalidate, lado "stale"): mostra o snapshot local
@@ -498,15 +495,13 @@ export function NotionTasksPanel({
         const cachedResult = await api.getCachedTasks({
           connectionId: targetConnectionId,
           dataSourceId: targetDataSourceId,
-          search: querySearch,
-          status: activeView.statusFilter,
         })
         if (isStale()) return undefined
         hasLocalSnapshot = hasUsableCachedSnapshot(cachedResult)
         if (hasLocalSnapshot) {
           setTasks(cachedResult.tasks || [])
           // Um snapshot do tamanho exato do teto veio cortado: o placar espera a carga completa.
-          if (!(isBoard && cachedResult.tasks?.length === TABLE_LOAD_ROW_LIMIT)) setTasksQuery(query)
+          if (cachedResult.tasks?.length !== TABLE_LOAD_ROW_LIMIT) setCompleteKey(key)
           setSchema(cachedResult.schema || {})
           setFetchedAt(cachedResult.fetchedAt || null)
         }
@@ -522,12 +517,10 @@ export function NotionTasksPanel({
       const result = await api.listTasks({
         connectionId: targetConnectionId,
         dataSourceId: targetDataSourceId,
-        search: querySearch,
-        status: activeView.statusFilter,
-        complete: isBoard,
+        complete: true,
       })
       if (isStale()) return undefined
-      finishLoad(result.ok ? result.tasks?.length ?? 0 : boardLoadRef.current.rows)
+      finishLoad(result.ok ? result.tasks?.length ?? 0 : lastLoadRef.current.rows)
       setBusy(false)
       const finalStatus = decideSyncStatusAfterNetwork(result, hasLocalSnapshot)
       setSyncStatus(finalStatus)
@@ -538,7 +531,7 @@ export function NotionTasksPanel({
         return finalStatus
       }
       setTasks(result.tasks || [])
-      setTasksQuery(query)
+      if (!(result.stale && result.tasks?.length === TABLE_LOAD_ROW_LIMIT)) setCompleteKey(key)
       setSchema(result.schema || {})
       setFetchedAt(result.fetchedAt || null)
       setHasMoreTasks(Boolean(result.hasMore))
@@ -554,11 +547,11 @@ export function NotionTasksPanel({
       }
       return finalStatus
     })
-  }, [api, connectionId, dataSourceId, querySearch, activeView.statusFilter, isBoard])
+  }, [api, connectionId, dataSourceId])
 
   const filteredTasks = useMemo(
-    () => filterTasksByGroup(hideCompletedTasks(filterTasksByView(tasks, activeView), taskScope.showCompleted), schema, groupFilter),
-    [tasks, activeView, taskScope.showCompleted, schema, groupFilter],
+    () => filterBySearch(filterTasksByGroup(hideCompletedTasks(filterTasksByView(tasks, activeView), taskScope.showCompleted), schema, groupFilter), search),
+    [tasks, activeView, taskScope.showCompleted, schema, groupFilter, search],
   )
   const visibleTasks = useMemo(() => sortTasks(filteredTasks, sortState, formatPropertyValue, schema), [filteredTasks, sortState, schema])
 
@@ -572,7 +565,7 @@ export function NotionTasksPanel({
   const detailsSchema = detailsSource.details?.schema
   const tagCandidates = useMemo(() => (detailsSchema ? listTagCandidates(detailsSchema) : []), [detailsSchema])
   const tagProperties = useMemo(() => (detailsSchema ? resolveTagProperties(detailsSchema, boardSettings) : []), [detailsSchema, boardSettings])
-  const boardReady = tasksQuery === `${REPO_BOARD_VIEW.statusFilter}||completa`
+  const boardReady = completeKey === dataScopeKey
   const allBoardCards = useMemo(
     () =>
       isBoard && boardReady
@@ -712,8 +705,8 @@ export function NotionTasksPanel({
     }
     const tick = () => {
       if (cancelled) return
-      const { loading, rows, finishedAt } = boardLoadRef.current
-      if (shouldDeferBoardAutoSync({ isBoard, loading, rows, sinceLastLoadMs: Date.now() - finishedAt })) {
+      const { loading, rows, finishedAt } = lastLoadRef.current
+      if (shouldDeferAutoSync({ loading, rows, sinceLastLoadMs: Date.now() - finishedAt })) {
         scheduleNext()
         return
       }
@@ -729,7 +722,7 @@ export function NotionTasksPanel({
       cancelled = true
       if (timerId !== undefined) window.clearTimeout(timerId)
     }
-  }, [autoSyncEnabled, connectionId, dataSourceId, loadTasks, isBoard])
+  }, [autoSyncEnabled, connectionId, dataSourceId, loadTasks])
 
   async function saveConnection() {
     if (!api) return
@@ -1179,7 +1172,7 @@ export function NotionTasksPanel({
             {error && <p className="rounded-sm bg-[color-mix(in_srgb,var(--color-error)_14%,transparent)] px-2.5 py-2 text-[11px] text-theme-error" role="alert">{error}</p>}
             {hasMoreTasks && (
               <p className="rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] text-(--color-warning)" role="status">
-                Esta tabela tem mais linhas do que o Felixo carrega de uma vez — ordenação, filtro e busca valem só para as que já chegaram. Refine a busca pra reduzir o total.
+                Esta database passa de 20.000 linhas, o máximo que o Felixo carrega: ordenação, filtro, busca e contagens não enxergam o restante.
               </p>
             )}
           </div>
@@ -1207,7 +1200,7 @@ export function NotionTasksPanel({
               <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5 sm:flex-none">
                 <label className="relative min-w-52 flex-1 sm:w-56 sm:flex-none">
                   <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-                  <input className={`${inputClass} h-8 pl-8`} value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !isBoard) void loadTasks() }} placeholder={isBoard ? 'Buscar cartões' : 'Buscar tarefas'} aria-label="Buscar tarefas Notion" />
+                  <input className={`${inputClass} h-8 pl-8`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={isBoard ? 'Buscar cartões' : 'Buscar tarefas'} aria-label="Buscar tarefas Notion" />
                 </label>
                 <button type="button" className="felixo-btn-icon rounded-md border border-white/10 p-1.5 text-zinc-400 hover:bg-white/5 hover:text-zinc-100 disabled:opacity-50" onClick={syncNow} disabled={busy || syncing} aria-label="Sincronizar tarefas" title="Sincronizar tarefas"><RefreshCw size={14} className={busy || syncing ? 'animate-spin' : ''} /></button>
                 <button

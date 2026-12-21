@@ -5,6 +5,7 @@ import {
   DEFAULT_TASK_SCOPE,
   defaultTableView,
   effectiveRepoFilter,
+  filterBySearch,
   hideCompletedTasks,
   readTaskScope,
   repoChoices,
@@ -152,5 +153,11 @@ describe('recorte da tabela do bloco Tarefas Notion', () => {
     const repo = effectiveRepoFilter({ repo: { property: 'Repositório', key: 'midia', label: 'midia' }, showCompleted: false }, 'Repositório')
     const rows = filterTasksByGroup(hideCompletedTasks(TASKS, false), SCHEMA, repo)
     expect(rows.map((item) => item.id)).toEqual(['4'])
+  })
+
+  it('busca por texto sem diferenciar maiúsculas, também nas propriedades', () => {
+    expect(filterBySearch(TASKS, '  ')).toBe(TASKS)
+    expect(filterBySearch(TASKS, 'MIDIA').map((item) => item.id)).toEqual(['4', '5'])
+    expect(filterBySearch(TASKS, 'tarefa 7').map((item) => item.id)).toEqual(['7'])
   })
 })

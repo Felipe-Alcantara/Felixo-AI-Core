@@ -196,8 +196,6 @@ async function main() {
     const chaveRepo = (t) => t.properties['Repositório']?.select ? [t.properties['Repositório'].select.name] : ['Sem Repositório']
     const aviso = await page.evaluate(() => /tem mais linhas do que o Felixo carrega/.test(document.body.textContent))
     registrar('1-numeros', { database: nomeDaBase, tarefasNaApi: tarefas.length, avisoDeTabelaCortada: aviso, ...comparar(cartoes, placar(tarefas, chaveRepo)) })
-    // O app para em 2.000 linhas (20 páginas de 100), na ordem padrão da API: confere a conta sobre as mesmas.
-    registrar('1-numeros-mesmas-2000', comparar(cartoes, placar(tarefas.slice(0, 2000), chaveRepo)))
 
     // Links e etiquetas contra as linhas da database de detalhes.
     const detalhes = fonteDetalhes ? await todasAsLinhas(fonteDetalhes) : []
