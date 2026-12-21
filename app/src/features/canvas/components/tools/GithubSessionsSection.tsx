@@ -184,8 +184,8 @@ export function GithubSessionsSection() {
                   <span className="size-6 shrink-0 rounded-full bg-white/10" aria-hidden="true" />
                 )}
                 <span className="min-w-0 flex-1 text-xs text-zinc-300">
-                  <span className="block truncate">{nome}</span>
-                  <span className={`block truncate ${session.loggedIn ? 'text-zinc-500' : 'text-amber-300/90'}`}>
+                  <span className="block break-words">{nome}</span>
+                  <span className={`block break-words ${session.loggedIn ? 'text-zinc-500' : 'text-amber-300/90'}`}>
                     {session.loggedIn ? session.name : 'Desconectada'}
                   </span>
                 </span>

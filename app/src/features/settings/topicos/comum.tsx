@@ -6,8 +6,8 @@ import type { SettingsEntryId } from '../settings-registry'
 /** Âncora da busca (`SettingsSection`) com o selo "quando vale" da entrada logo acima da seção. */
 export function TopicSection({ id, children }: { id: SettingsEntryId; children: ReactNode }) {
   return (
-    <SettingsSection id={id}>
-      <div className="mb-1 flex justify-end">
+    <SettingsSection id={id} card>
+      <div className="mb-2 flex justify-end">
         <WhenAppliesBadge id={id} />
       </div>
       {children}
@@ -18,7 +18,7 @@ export function TopicSection({ id, children }: { id: SettingsEntryId; children: 
 /** Uma configuração do tópico: âncora da busca com o selo "quando vale" ao lado do controle (em vez de acima, como no `TopicSection`). */
 export function SettingRow({ id, children }: { id: SettingsEntryId; children: ReactNode }) {
   return (
-    <SettingsSection id={id}>
+    <SettingsSection id={id} card>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">{children}</div>
         <WhenAppliesBadge id={id} />

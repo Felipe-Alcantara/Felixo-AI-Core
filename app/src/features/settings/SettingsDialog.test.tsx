@@ -86,6 +86,19 @@ describe('SettingsDialog', () => {
     expect(dialog.parentElement?.className).not.toContain('backdrop-blur')
   })
 
+  it('o cabeçalho diz o tópico e o que há nele, e cada tópico da lateral tem ícone sem mudar o nome do botão', async () => {
+    render(<App />)
+    const { dialog } = await abrir()
+    expect(within(dialog).getByText('O tema do app: escuro, claro, alto contraste ou o do sistema.')).toBeTruthy()
+    const topicos = within(dialog).getByRole('navigation', { name: 'Tópicos de configurações' })
+    const botao = within(topicos).getByRole('button', { name: 'Aparência' })
+    expect(botao.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+    expect(botao.textContent).toBe('Aparência')
+    fireEvent.change(within(dialog).getByRole('searchbox'), { target: { value: 'tema' } })
+    expect(within(dialog).getByText('Resultados para "tema"')).toBeTruthy()
+    expect(within(dialog).queryByText('O tema do app: escuro, claro, alto contraste ou o do sistema.')).toBeNull()
+  })
+
   it.each([
     ['Esc', () => fireEvent.keyDown(document, { key: 'Escape' })],
     ['o botão Fechar', () => fireEvent.click(screen.getByRole('button', { name: 'Fechar configurações' }))],

@@ -45,6 +45,22 @@ describe('pop-in do diálogo de Configurações (CSS)', () => {
     expect(block('.felixo-anim-dialog-out {')).toMatch(/felixo-dialog-out\s+160ms/)
   })
 
+  it('o cartão dos grupos usa a tinta do tema, tem hover e foco, e o alto contraste reforça a borda', () => {
+    const cartao = block('.felixo-settings-card {')
+    expect(cartao).toContain('border: 1px solid rgb(var(--f-ink-rgb)')
+    expect(cartao).toMatch(/border-radius:\s*1[2-6]px/)
+    expect(block('.felixo-settings-card:hover {')).toContain('--f-ink-rgb')
+    expect(block('.felixo-settings-card:focus-within {')).toContain('--f-ink-rgb')
+    expect(block(".felixo-settings-card > .rounded-2xl.border {")).toContain('border: 0')
+    expect(block(":root[data-theme='high_contrast'] .felixo-settings-card {")).toContain('rgba(125, 211, 252')
+  })
+
+  it('o cartão só transiciona cor e perde a transição em reduced motion e no Modo Performance', () => {
+    expect(block('.felixo-settings-card {')).toMatch(/transition:\s*border-color[^;]*,\s*background-color/)
+    expect(block('@media (prefers-reduced-motion: reduce)')).toMatch(/\.felixo-settings-card\s*\{\s*transition:\s*none/)
+    expect(css).toMatch(/:root\[data-performance-mode='on'\] \.felixo-settings-card\s*\{\s*transition:\s*none/)
+  })
+
   it('reduced motion e Modo Performance cortam as quatro classes, nos dois blocos', () => {
     const reduced = block('@media (prefers-reduced-motion: reduce)')
     for (const nome of CLASSES) {

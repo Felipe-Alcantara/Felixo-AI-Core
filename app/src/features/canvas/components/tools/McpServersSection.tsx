@@ -68,8 +68,8 @@ export function McpServersSection() {
             return (
               <li key={server.id} className="flex items-start gap-2 rounded-lg border border-white/8 px-2 py-1.5">
                 <span className="min-w-0 flex-1 text-[11px] text-zinc-300">
-                  <span className="block truncate">{server.nome}</span>
-                  <span className="block truncate text-zinc-500">
+                  <span className="block break-words">{server.nome}</span>
+                  <span className="block break-all text-zinc-500">
                     {server.transporte === 'http' ? server.url : server.comando}
                     {server.emTodoAgente ? ' · em todo agente' : ''}
                   </span>

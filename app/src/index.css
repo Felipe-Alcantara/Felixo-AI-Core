@@ -628,6 +628,48 @@
   animation: felixo-backdrop-out 160ms ease-in forwards;
 }
 
+/* Cartão de um grupo de opções das Configurações (TopicSection e SettingRow, em settings/topicos/comum.tsx).
+   Usa a tinta do tema (`--f-ink-rgb`: branco no escuro, quase-preto no claro) para valer nos três temas;
+   o alto contraste ganha borda azulada mais forte logo abaixo. Fora de @layer, vence as utilities do Tailwind. */
+.felixo-settings-card {
+  border: 1px solid rgb(var(--f-ink-rgb) / 0.13);
+  border-radius: 14px;
+  background: rgb(var(--f-ink-rgb) / 0.04);
+  padding: 14px 16px;
+  box-shadow: inset 0 1px 0 rgb(var(--f-ink-rgb) / 0.05);
+  transition:
+    border-color var(--f-motion-fast) var(--f-core-ease),
+    background-color var(--f-motion-fast) var(--f-core-ease);
+}
+
+.felixo-settings-card:hover {
+  border-color: rgb(var(--f-ink-rgb) / 0.22);
+  background: rgb(var(--f-ink-rgb) / 0.055);
+}
+
+.felixo-settings-card:focus-within {
+  border-color: rgb(var(--f-ink-rgb) / 0.34);
+}
+
+/* Várias seções antigas já desenhavam o próprio cartão (`rounded-2xl border bg-black/10 p-3`): dentro de
+   um cartão do grupo elas viram só conteúdo, para não haver borda dentro de borda. */
+.felixo-settings-card > .rounded-2xl.border {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+
+:root[data-theme='high_contrast'] .felixo-settings-card {
+  border-color: rgba(125, 211, 252, 0.5);
+  background: rgba(125, 211, 252, 0.06);
+}
+
+:root[data-theme='high_contrast'] .felixo-settings-card:hover,
+:root[data-theme='high_contrast'] .felixo-settings-card:focus-within {
+  border-color: var(--color-accent);
+}
+
 /* `--felixo-panel-max-height` is set by whichever surface hosts the panel,
    and falls back to the old flat viewport cap for anything that doesn't set
    it, so the "to" state never re-opens the panel past the screen's edge.
@@ -2384,6 +2426,10 @@
     animation: none;
   }
 
+  .felixo-settings-card {
+    transition: none;
+  }
+
   .felixo-anim-sequential-panel,
   .felixo-anim-sequential-panel.felixo-sidebar-inline-panel,
   .felixo-anim-sequential-panel > *,
@@ -2473,6 +2519,10 @@
 :root[data-performance-mode='on'] .felixo-anim-backdrop-in,
 :root[data-performance-mode='on'] .felixo-anim-backdrop-out {
   animation: none;
+}
+
+:root[data-performance-mode='on'] .felixo-settings-card {
+  transition: none;
 }
 
 :root[data-performance-mode='on'] .felixo-anim-sequential-panel,

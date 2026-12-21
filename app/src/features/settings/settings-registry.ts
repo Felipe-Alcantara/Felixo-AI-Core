@@ -40,6 +40,24 @@ export const SETTINGS_TOPIC_LABELS: Record<SettingsTopicId, string> = {
   privacidade: 'Privacidade e segurança',
 }
 
+/** Uma linha sob o título do tópico: o que se encontra nele (os grupos são os da lista de entradas abaixo). */
+export const SETTINGS_TOPIC_DESCRIPTIONS: Record<SettingsTopicId, string> = {
+  geral: 'Iniciar com o sistema, fechar a janela, idioma, tutorial e atualizações.',
+  aparencia: 'O tema do app: escuro, claro, alto contraste ou o do sistema.',
+  desempenho: 'Modo Performance, modo gráfico e placa de vídeo.',
+  notificacoes: 'O som e os avisos do sistema para quando um agente precisa de você.',
+  atalhos: 'Os atalhos que você pode mudar e os que são fixos.',
+  voz: 'Motor de transcrição, microfone e atalho para ditar no terminal.',
+  agentes: 'Acesso dos agentes, pergunta rápida, padrão de qualidade, System Design e instruções.',
+  orquestrador: 'Modo, limites, modelos e memórias de quem delega tarefas aos agentes.',
+  'terminal-claude': 'Rolagem e padrões do terminal do Claude Code.',
+  'contas-e-limites': 'Contas das CLIs, cadeia de contas e coleta de limites.',
+  integracoes: 'MCPs dos agentes (os seus e os do catálogo) e workflows do n8n.',
+  github: 'As contas do GitHub que os agentes usam.',
+  navegador: 'Câmera, microfone e outras permissões que os sites do bloco Página Web receberam.',
+  privacidade: 'Avisos de custo e o cofre do sistema onde ficam as chaves.',
+}
+
 /**
  * Quando a mudança passa a valer: `agora` (sem reabrir nada), `terminais-novos`
  * (só terminais abertos depois) ou `reabrir-app` (limite do Chromium).

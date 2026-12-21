@@ -74,6 +74,17 @@ Ao escrever código novo, use tokens ou classes da paleta. Se uma cor literal fo
 inevitável, escreva também a versão clara na seção "Tema claro" do fim de
 `index.css`.
 
+## Configurações: grupos em cartões
+
+Em Configurações, cada grupo de opções é um cartão (`.felixo-settings-card`, usado
+por `TopicSection` e `SettingRow`): borda de 1px, cantos de 14px e fundo de uma
+camada de tinta (`rgb(var(--f-ink-rgb) / 0.04)`), com borda mais forte no hover e no
+foco dentro. A tinta troca sozinha nos temas escuro e claro; o alto contraste usa a
+borda azulada do tema. A hierarquia é tópico (título e uma linha de descrição no
+cabeçalho, ícone na lateral), grupo (cartão) e opção (o que está dentro). Seção
+antiga que desenhava o próprio cartão (`rounded-2xl border`) vira só conteúdo dentro
+do cartão do grupo: nada de borda dentro de borda.
+
 ## Uso da marca
 
 - Prefira o símbolo sozinho quando “Felixo AI Core” já estiver escrito.

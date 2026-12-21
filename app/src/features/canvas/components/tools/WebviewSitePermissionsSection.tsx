@@ -49,7 +49,7 @@ export function WebviewSitePermissionsSection() {
                     <span className={item.decision === 'granted' ? 'text-emerald-300/90' : 'text-red-300/90'}>
                       {item.decision === 'granted' ? 'Permitido' : 'Negado'}
                     </span>
-                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    <span className="min-w-0 flex-1 break-words">{item.label}</span>
                     <button
                       type="button"
                       onClick={() => void handleRevoke({ profileId: site.profileId, origin: site.origin, permission: item.permission })}
