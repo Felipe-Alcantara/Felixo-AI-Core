@@ -107,3 +107,54 @@ test('importar, login do Codex e o estado nas CLIs pela interface', async () => 
   assert.deepEqual(enviados, [['mcp:codex-login-url', { id: 'zap', url: 'https://exemplo.test/a' }]])
   assert.deepEqual(chamadas, ['abc', ['zap', 'c1'], ['cancelar', 'zap']])
 })
+
+test('GitHub MCP: o acesso entra no teste e na conclusão sem vir da tela, e a edição acompanha desinstalar', async () => {
+  const canais = new Map()
+  const chamadas = []
+  registerMcpIpcHandlers({
+    ipcMain: { handle: (canal, fn) => canais.set(canal, fn) },
+    registry: { list: () => [] },
+    catalog: {
+      testar: async (id, segredos) => (chamadas.push(['testar', id, segredos]), { ok: true, message: 'ok' }),
+      concluir: async (id, opcoes) => (chamadas.push(['concluir', id, opcoes.segredos]), { id }),
+      desinstalar: async (id) => (chamadas.push(['desinstalar', id]), { ok: true, foraDoApp: [] }),
+    },
+    githubMcp: {
+      completarSegredos: async (id, segredos) => (id === 'github' ? { ...segredos, GITHUB_PERSONAL_ACCESS_TOKEN: 'do-gh' } : segredos),
+      sincronizar: (id) => chamadas.push(['sincronizar', id]),
+      aoDesinstalar: (id) => chamadas.push(['aoDesinstalar', id]),
+      status: () => ({ conectado: true, escrita: false }),
+      permitirEscrita: (ligar) => ({ conectado: true, escrita: ligar }),
+    },
+  })
+  const event = { sender: { isDestroyed: () => false, send: () => {} } }
+  await canais.get('mcp-catalog:test')(event, { id: 'github', secrets: {} })
+  await canais.get('mcp-catalog:finish')(event, { id: 'github', secrets: {} })
+  await canais.get('mcp-catalog:finish')(event, { id: 'obs', secrets: { OBS_PASSWORD: 'x' } })
+  await canais.get('mcp-catalog:uninstall')(event, 'github')
+  assert.deepEqual(chamadas, [
+    ['testar', 'github', { GITHUB_PERSONAL_ACCESS_TOKEN: 'do-gh' }],
+    ['concluir', 'github', { GITHUB_PERSONAL_ACCESS_TOKEN: 'do-gh' }],
+    ['sincronizar', 'github'],
+    ['concluir', 'obs', { OBS_PASSWORD: 'x' }],
+    ['sincronizar', 'obs'],
+    ['desinstalar', 'github'],
+    ['aoDesinstalar', 'github'],
+  ])
+  assert.deepEqual(await canais.get('github-mcp:status')(event), { ok: true, conectado: true, escrita: false })
+  assert.deepEqual(await canais.get('github-mcp:write')(event, { ligar: true }), { ok: true, conectado: true, escrita: true })
+  assert.deepEqual(await canais.get('github-mcp:write')(event, { ligar: 'sim' }), { ok: true, conectado: true, escrita: false }, 'só `true` liga')
+})
+
+test('sem o GitHub MCP o teste e a conclusão seguem como sempre', async () => {
+  const canais = new Map()
+  const chamadas = []
+  registerMcpIpcHandlers({
+    ipcMain: { handle: (canal, fn) => canais.set(canal, fn) },
+    registry: { list: () => [] },
+    catalog: { testar: async (id, segredos) => (chamadas.push(segredos), { ok: true }) },
+  })
+  await canais.get('mcp-catalog:test')({}, { id: 'obs', secrets: { A: '1' } })
+  assert.deepEqual(chamadas, [{ A: '1' }])
+  assert.equal(canais.has('github-mcp:status'), false)
+})

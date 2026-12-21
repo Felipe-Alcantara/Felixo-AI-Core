@@ -151,14 +151,8 @@
             "porSistema": {
               "type": "object",
               "additionalProperties": false,
-              "properties": {
-                "win32": {
-                  "$ref": "#/definitions/instalacaoDoSistema"
-                },
-                "darwin": {
-                  "$ref": "#/definitions/instalacaoDoSistema"
-                },
-                "linux": {
+              "patternProperties": {
+                "^(win32|darwin|linux)(-(x64|arm64))?$": {
                   "$ref": "#/definitions/instalacaoDoSistema"
                 }
               }
@@ -279,7 +273,8 @@
                 "nenhuma",
                 "chave",
                 "oauth",
-                "qr"
+                "qr",
+                "conta-github"
               ]
             },
             "escopos": {

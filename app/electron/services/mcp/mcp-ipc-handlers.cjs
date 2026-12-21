@@ -6,7 +6,7 @@ const { toErrorResult } = require('../ipc-result.cjs')
  * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
  * nenhuma resposta o devolve, só os nomes dos que já estão guardados.
  */
-function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null }) {
+function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null }) {
   const responder = (canal, falha, acao) =>
     ipcMain.handle(canal, async (event, params) => {
       try {
@@ -47,20 +47,32 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
       },
     }),
   )
+  // O acesso do GitHub vem da conta conectada no app: o valor nunca passa pela tela.
+  const comAcesso = async (params) => (githubMcp ? githubMcp.completarSegredos(params?.id, params?.secrets) : params?.secrets)
   responder('mcp-catalog:test', 'Não foi possível testar o MCP.', async (params) => ({
-    health: await catalog.testar(params?.id, params?.secrets),
+    health: await catalog.testar(params?.id, await comAcesso(params)),
   }))
-  responder('mcp-catalog:finish', 'Não foi possível concluir a instalação.', async (params) => ({
-    server: await catalog.concluir(params?.id, { segredos: params?.secrets, emTodoAgente: params?.emTodoAgente === true }),
-  }))
+  responder('mcp-catalog:finish', 'Não foi possível concluir a instalação.', async (params) => {
+    const server = await catalog.concluir(params?.id, { segredos: await comAcesso(params), emTodoAgente: params?.emTodoAgente === true })
+    githubMcp?.sincronizar(params?.id)
+    return { server }
+  })
   responder('mcp-catalog:discard', 'Não foi possível cancelar.', (id) => catalog.descartar(id))
-  responder('mcp-catalog:uninstall', 'Não foi possível desinstalar o MCP.', (id) => catalog.desinstalar(id))
+  responder('mcp-catalog:uninstall', 'Não foi possível desinstalar o MCP.', async (id) => {
+    const resultado = await catalog.desinstalar(id)
+    githubMcp?.aoDesinstalar(id)
+    return resultado
+  })
   responder('mcp-catalog:search', 'Não foi possível buscar no registro oficial.', (params) =>
     catalog.buscar(params?.query, params?.cursor),
   )
   responder('mcp-catalog:draft', 'Não foi possível ler este servidor.', async (name) => ({
     item: await catalog.rascunho(String(name ?? '')),
   }))
+  if (githubMcp) {
+    responder('github-mcp:status', 'Não foi possível ler o estado do GitHub MCP.', () => githubMcp.status())
+    responder('github-mcp:write', 'Não foi possível mudar a escrita do GitHub MCP.', (params) => githubMcp.permitirEscrita(params?.ligar === true))
+  }
   responder('mcp-catalog:updates', 'Não foi possível procurar versões novas.', async () => ({
     updates: await catalog.novidades(),
   }))

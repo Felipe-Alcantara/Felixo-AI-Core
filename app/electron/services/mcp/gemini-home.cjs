@@ -203,4 +203,4 @@ function cleanupGeminiHomes(root, fileSystem = fs) {
   for (const nome of nomes) disposeGeminiHome(path.join(root, nome), fileSystem)
 }
 
-module.exports = { acpMcpServers, buildGeminiHome, cleanupGeminiHomes }
+module.exports = { acpMcpServers, buildGeminiHome, cleanupGeminiHomes, geminiServers }

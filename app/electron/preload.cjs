@@ -563,6 +563,11 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('mcp-catalog:log', handler)
     },
   },
+  // GitHub MCP: se está conectado e se a escrita (issues e PRs) foi liberada ao lado do padrão só leitura.
+  githubMcp: {
+    status: () => ipcRenderer.invoke('github-mcp:status'),
+    setWrite: (ligar) => ipcRenderer.invoke('github-mcp:write', { ligar }),
+  },
   agentPresets: {
     list: () => ipcRenderer.invoke('agent-presets:list'),
     save: (preset) => ipcRenderer.invoke('agent-presets:save', preset),

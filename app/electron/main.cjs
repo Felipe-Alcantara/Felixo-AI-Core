@@ -39,6 +39,7 @@ const { cliSyncTarget, createCliSync } = require('./services/mcp/cli-sync.cjs')
 const { createMcpImport, listPlaces } = require('./services/mcp/mcp-import.cjs')
 const { createMcpCodexLogin } = require('./services/mcp/mcp-codex-login.cjs')
 const { registerMcpIpcHandlers } = require('./services/mcp/mcp-ipc-handlers.cjs')
+const { createGithubMcp } = require('./services/mcp/github-mcp.cjs')
 const { createBundledMcpCatalog } = require('./services/mcp/mcp-catalog-app.cjs')
 const { createNotionAgentEnv } = require('./services/notion-agent-env.cjs')
 const { createCliAccountStore } = require('./services/cli-account-store.cjs')
@@ -1243,7 +1244,14 @@ app.whenReady().then(async () => {
   })
   // Ferramentas que os presets de agente podem exigir; os MCPs vêm do mesmo registro.
   registerAgentToolsIpcHandlers({ registry: mcpRegistry, getEnv: () => createCliEnv() })
-  registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin })
+  // GitHub MCP: o acesso vem da conta do GitHub já conectada no app; o padrão é só leitura (github-mcp.cjs).
+  const githubMcp = createGithubMcp({
+    registry: mcpRegistry,
+    githubSessions,
+    resolveGhPath: () => ghPathCache ?? resolveGhCommandPath('gh', createCliEnv()),
+    getEnv: () => createCliEnv(),
+  })
+  registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin, githubMcp })
   const resolveGhPathAsync = async () => ghPathCache ?? (await detectGhPath())
   githubLogin = createGithubLogin({
     cliAccounts,

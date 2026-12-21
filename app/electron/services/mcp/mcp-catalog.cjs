@@ -37,7 +37,7 @@ function getBundledMcpCatalogDir({ appRoot = path.join(__dirname, '..', '..', '.
  * @param {object} options.installers `pypi`, `npm` e `binario`: instalam em `dir` e devolvem `{ comando, args, env }`.
  * @param {Function} options.health `(servidor, saude, signal)` → resultado de `checkMcpHealth`.
  */
-function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, platformName = process.platform, logger = console }) {
+function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, platformName = process.platform, arch = process.arch, logger = console }) {
   /** Rascunhos vindos da busca no registro, só nesta execução. */
   const drafts = new Map()
   const serversDir = path.join(userData, 'mcp', 'servidores')
@@ -95,7 +95,13 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     const entrada = require_(id)
     if (running.has(id)) throw new Error('Esta instalação já está em andamento.')
     const { instalacao } = entrada.felixo
-    const plano = { ...instalacao, ...instalacao.porSistema?.[platformName] }
+    const porSistema = instalacao.porSistema ?? {}
+    // Chave `sistema-arquitetura` (as releases têm um arquivo por processador) vale mais que a do sistema.
+    const arquiteturas = Object.keys(porSistema).filter((chave) => chave.startsWith(`${platformName}-`))
+    if (arquiteturas.length > 0 && !porSistema[`${platformName}-${arch}`]) {
+      throw new Error(`"${entrada.felixo.nome}" não tem versão para o processador ${arch} deste computador.`)
+    }
+    const plano = { ...instalacao, ...porSistema[platformName], ...porSistema[`${platformName}-${arch}`] }
     // Pasta nova a cada preparo: uma instalação em uso por um agente não é sobrescrita.
     const pasta = path.join(serversDir, id, `${plano.versao ?? entrada.version}-${crypto.randomBytes(3).toString('hex')}`)
     // Um preparo anterior não concluído sai antes de começar este.

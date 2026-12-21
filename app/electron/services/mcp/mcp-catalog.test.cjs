@@ -15,7 +15,7 @@ const safeStorage = {
   decryptString: (value) => Buffer.from(value.toString('utf8'), 'base64').toString('utf8'),
 }
 
-function montar({ instalar, saude = async () => ({ ok: true, message: 'ok' }) } = {}) {
+function montar({ instalar, saude = async () => ({ ok: true, message: 'ok' }), platformName, arch } = {}) {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-catálogo-'))
   const registry = createMcpRegistry({ userData, safeStorage })
   const chamadas = { instalar: [], saude: [] }
@@ -31,7 +31,9 @@ function montar({ instalar, saude = async () => ({ ok: true, message: 'ok' }) } 
     catalogDir: getBundledMcpCatalogDir(),
     userData,
     registry,
-    installers: { pypi },
+    installers: { pypi, binario: async (pedido) => (chamadas.instalar.push(pedido), { comando: path.join(pedido.pasta, 'programa'), args: pedido.plano.args, env: {} }) },
+    ...(platformName ? { platformName } : {}),
+    ...(arch ? { arch } : {}),
     health: async (server, regra) => (chamadas.saude.push({ server, regra }), saude(server, regra)),
   })
   const pastas = () => {
@@ -47,7 +49,7 @@ test('lista as entradas que acompanham o app, ainda não instaladas', () => {
   const { catalog } = montar()
   assert.deepEqual(
     catalog.list().map((item) => [item.entrada.felixo.id, item.instalado, item.compativel]),
-    [['obs', false, true], ['zernio', false, true]],
+    [['github', false, true], ['obs', false, true], ['zernio', false, true]],
   )
 })
 
@@ -71,7 +73,7 @@ test('preparar, testar e concluir: só no fim o MCP entra no registro, com o seg
   assert.equal(salvo.emTodoAgente, true)
   assert.ok(salvo.ferramentasQueAgemFora.includes('start_stream'))
   assert.equal(JSON.stringify(registry.list()).includes('senha-da-live'), false)
-  assert.equal(catalog.list()[0].instalado, true)
+  assert.equal(catalog.list().find((item) => item.entrada.felixo.id === 'obs').instalado, true)
 })
 
 test('sem o segredo obrigatório nada é cadastrado', async () => {
@@ -250,4 +252,21 @@ test('falha de rede é repetida; persistindo, a mensagem sai em português; erro
   const permanente = montarUv([{ ok: false, message: 'Não foi possível preparar o Python 3.12.', output: 'No interpreter found' }])
   await assert.rejects(instalar(permanente.uv, []), /preparar o Python 3.12. No interpreter found/)
   assert.equal(permanente.chamadas.length, 1)
+})
+
+test('entrada com um arquivo por processador instala o do sistema e do processador deste computador', async () => {
+  const entrada = JSON.parse(fs.readFileSync(path.join(getBundledMcpCatalogDir(), 'github.json'), 'utf8')).felixo.instalacao
+  for (const [platformName, arch] of [['win32', 'x64'], ['win32', 'arm64'], ['darwin', 'arm64'], ['linux', 'x64']]) {
+    const { catalog, chamadas } = montar({ platformName, arch })
+    assert.deepEqual(await catalog.preparar('github'), { ok: true })
+    const alvo = entrada.porSistema[`${platformName}-${arch}`]
+    assert.deepEqual([chamadas.instalar[0].plano.pacote, chamadas.instalar[0].plano.sha256], [alvo.pacote, alvo.sha256])
+    assert.equal(chamadas.instalar[0].plano.versao, '2.4.1')
+  }
+})
+
+test('processador sem arquivo na entrada é recusado antes de baixar qualquer coisa', async () => {
+  const { catalog, chamadas } = montar({ platformName: 'win32', arch: 'ia32' })
+  await assert.rejects(catalog.preparar('github'), /não tem versão para o processador ia32/)
+  assert.equal(chamadas.instalar.length, 0)
 })

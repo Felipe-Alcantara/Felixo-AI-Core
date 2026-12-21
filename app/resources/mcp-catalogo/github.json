@@ -1,0 +1,150 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.github/github-mcp-server",
+  "title": "GitHub",
+  "description": "Ler repositórios, issues e pull requests do GitHub; escrever é um segundo passo.",
+  "version": "2.4.1",
+  "repository": {
+    "url": "https://github.com/github/github-mcp-server",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/github/github-mcp-server",
+  "felixo": {
+    "schemaVersao": 1,
+    "id": "github",
+    "nome": "GitHub",
+    "categoria": "programacao/repositorios",
+    "origem": {
+      "oficial": true,
+      "licenca": "MIT",
+      "mantenedor": "GitHub",
+      "registroOficial": "io.github.github/github-mcp-server"
+    },
+    "instalacao": {
+      "tipo": "binario",
+      "pacote": "https://github.com/github/github-mcp-server/releases/download/v2.4.1/github-mcp-server_Windows_x86_64.zip",
+      "versao": "2.4.1",
+      "sha256": "afd67ae06e307298d63335ff9621d2294e50bcdd05acf96f2437686593c87c99",
+      "comando": "github-mcp-server",
+      "args": [
+        "stdio",
+        "--read-only",
+        "--toolsets",
+        "context,repos,issues,pull_requests",
+        "--lockdown-mode",
+        "--exclude-tools",
+        "delete_repository,delete_file"
+      ],
+      "porSistema": {
+        "win32-x64": {
+          "pacote": "https://github.com/github/github-mcp-server/releases/download/v2.4.1/github-mcp-server_Windows_x86_64.zip",
+          "sha256": "afd67ae06e307298d63335ff9621d2294e50bcdd05acf96f2437686593c87c99"
+        },
+        "win32-arm64": {
+          "pacote": "https://github.com/github/github-mcp-server/releases/download/v2.4.1/github-mcp-server_Windows_arm64.zip",
+          "sha256": "9f6a832917c337c781418643ff53ff4782dd2bc99e319c4d32c24d80f2cd5020"
+        },
+        "darwin-x64": {
+          "pacote": "https://github.com/github/github-mcp-server/releases/download/v2.4.1/github-mcp-server_Darwin_x86_64.tar.gz",
+          "sha256": "228ddc256e4f5b7093e194a2926f1980801bc1dc1e87c2f6118b8eaed55335f8"
+        },
+        "darwin-arm64": {
+          "pacote": "https://github.com/github/github-mcp-server/releases/download/v2.4.1/github-mcp-server_Darwin_arm64.tar.gz",
+          "sha256": "1828c3ceeca346ef8c27646b05266bb1a66748660b0c145203d38a7599812f70"
+        },
+        "linux-x64": {
+          "pacote": "https://github.com/github/github-mcp-server/releases/download/v2.4.1/github-mcp-server_Linux_x86_64.tar.gz",
+          "sha256": "0cfa5ad51b4351c33d4f8ffd81a7216a08dc30833af578d25d5df1bb8c662c17"
+        },
+        "linux-arm64": {
+          "pacote": "https://github.com/github/github-mcp-server/releases/download/v2.4.1/github-mcp-server_Linux_arm64.tar.gz",
+          "sha256": "dda9898e823dacf2da849406ca33387cf60636a2d93cff1dd85514620daa88dd"
+        }
+      }
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": {
+      "tipo": "conta-github",
+      "passos": [
+        "Entre no GitHub em Configurações > GitHub: o app mostra um código e abre a página do GitHub.",
+        "Volte aqui e escolha “Usar minha conta do GitHub”. Nada é colado nem criado: o app usa o login que você já fez."
+      ]
+    },
+    "segredos": [
+      {
+        "nome": "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "rotulo": "Acesso à conta do GitHub",
+        "comoObter": "O app pega da conta do GitHub conectada em Configurações > GitHub. Você não cola nada.",
+        "obrigatorio": true
+      }
+    ],
+    "preRequisitos": [
+      "Uma conta do GitHub conectada em Configurações > GitHub",
+      "Internet na primeira instalação (o app baixa o programa oficial do GitHub e confere a assinatura dele)"
+    ],
+    "saude": {
+      "tipo": "ferramenta",
+      "ferramenta": "get_me"
+    },
+    "sistemas": [
+      "win32",
+      "darwin",
+      "linux"
+    ],
+    "agentes": [
+      {
+        "id": "claude"
+      },
+      {
+        "id": "codex"
+      },
+      {
+        "id": "gemini",
+        "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login."
+      }
+    ],
+    "ferramentasQueAgemFora": [
+      "add_comment_to_pending_review",
+      "add_issue_comment",
+      "add_reply_to_pull_request_comment",
+      "assign_copilot_to_issue",
+      "create_branch",
+      "create_or_update_file",
+      "create_pull_request",
+      "create_repository",
+      "delete_file",
+      "delete_repository",
+      "fork_repository",
+      "issue_write",
+      "merge_pull_request",
+      "pull_request_review_write",
+      "push_files",
+      "request_copilot_review",
+      "sub_issue_write",
+      "update_issue_comment",
+      "update_issue_status",
+      "update_pull_request",
+      "update_pull_request_branch"
+    ],
+    "riscos": [
+      "Issues e pull requests de outras pessoas podem trazer instruções escondidas para o agente. O modo de proteção do GitHub (lockdown) fica ligado, mas é um filtro, não uma barreira.",
+      "O agente enxerga todos os repositórios da conta conectada, inclusive os privados. Liberar só alguns repositórios exige um GitHub App do Felixo AI Core, que ainda não existe.",
+      "Com a escrita liberada, o agente abre e comenta issues e pull requests em nome da pessoa. Mesclar, enviar arquivos, criar ou apagar repositório nunca são entregues ao agente."
+    ],
+    "desinstalacao": {
+      "pastas": [
+        "userData/mcp/servidores/github"
+      ],
+      "foraDoApp": [
+        "O acesso é o mesmo da conta do GitHub conectada no app. Para invalidá-lo, saia dessa conta em Configurações > GitHub ou revogue em github.com/settings/applications."
+      ]
+    },
+    "verificadoEm": "2026-12-21",
+    "fontes": [
+      "https://github.com/github/github-mcp-server",
+      "https://github.com/github/github-mcp-server/releases/tag/v2.4.1",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.github"
+    ]
+  }
+}
