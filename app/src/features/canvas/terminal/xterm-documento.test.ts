@@ -16,4 +16,12 @@ describe('xterm: documento dos eventos de mouse', () => {
     expect(pacote).toMatch(/this\._document=\w+\.ownerDocument/)
     expect(pacote).toMatch(/this\._document\.addEventListener\("mouseup"/)
   })
+
+  // `seguirJanela` também solta o quadro que ficou pedido na janela anterior (campos privados do RenderDebouncer).
+  it('o pacote ainda guarda o quadro pendente em _renderDebouncer._animationFrame, pedido pela janela do terminal', () => {
+    expect(pacote).toMatch(/this\._renderDebouncer=new /)
+    expect(pacote).toMatch(/this\._animationFrame\|\|\(this\._animationFrame=this\._coreBrowserService\.window\.requestAnimationFrame\(/)
+    expect(pacote).toMatch(/_innerRefresh\(\)\{if\(this\._animationFrame=void 0/)
+  })
 })
+

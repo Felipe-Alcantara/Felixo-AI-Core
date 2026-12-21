@@ -765,6 +765,13 @@ function normalizeInsertionForDelivery(
  * (attach/detach) between the collapsed preview and the expanded drawer rather
  * than re-created, so scrollback and the live process survive.
  */
+/** O pouco do interior do xterm 6 que `seguirJanela` precisa ajustar ao mudar de janela. */
+type XtermPorDentro = {
+  _document?: Document
+  _coreBrowserService?: { window?: Window }
+  _renderService?: { _renderDebouncer?: { _animationFrame?: number } }
+}
+
 export class TerminalSessionStore {
   private sessions = new Map<string, Session>()
   private listeners = new Map<string, Set<SessionListener>>()
@@ -1382,11 +1389,24 @@ export class TerminalSessionStore {
   private seguirJanela(terminal: Terminal): void {
     const element = terminal.element
     if (!element?.ownerDocument.defaultView) return
-    // O xterm 6 registra o "soltar o botão" no documento da PRIMEIRA abertura: sem trocar, o clique numa TUI
-    // com mouse começava na outra janela e nunca terminava. Campo privado: ver `xterm-documento.test.ts`.
-    const core = (terminal as unknown as { _core?: { _document?: Document } })._core
+    // Campos privados do xterm 6, conferidos contra o pacote em `xterm-documento.test.ts`.
+    const core = (terminal as unknown as { _core?: XtermPorDentro })._core
+    // O xterm registra o "soltar o botão" no documento da PRIMEIRA abertura: sem trocar, o clique numa TUI
+    // com mouse começava na outra janela e nunca terminava.
     if (core?._document) core._document = element.ownerDocument
+    const anterior = core?._coreBrowserService?.window
     terminal.open(element.parentElement ?? element)
+    // O desenho espera o quadro pedido na janela anterior; se ela fechar antes, o id nunca é limpo e a saída
+    // para de aparecer (digitar e clicar não mudam a tela). Cancela lá e pede de novo na janela nova.
+    const debouncer = core?._renderService?._renderDebouncer
+    if (debouncer?._animationFrame === undefined) return
+    try {
+      anterior?.cancelAnimationFrame(debouncer._animationFrame)
+    } catch {
+      // Janela já destruída: não há o que cancelar.
+    }
+    debouncer._animationFrame = undefined
+    terminal.refresh(0, terminal.rows - 1)
   }
 
   private bindLinkContextMenu(session: Session): void {

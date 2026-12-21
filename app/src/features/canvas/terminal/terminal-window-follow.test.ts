@@ -61,4 +61,34 @@ describe('xterm que muda de janela', () => {
 
     expect(element.parentElement).toBe(casa)
   })
+
+  // Simulado no app em 21/12/2026: um quadro pedido na janela que fecha antes de desenhar deixava o
+  // xterm sem desenhar a saída (digitar e clicar não mudavam nada na tela) até o terminal ser recriado.
+  it('quadro pendente na janela que o xterm deixou: cancela lá e pede de novo na nova', () => {
+    const { store, element, naOutra, outraJanela } = montar()
+    const debouncer: { _animationFrame?: number } = { _animationFrame: 7 }
+    const refresh = vi.fn()
+    const terminal = (store as unknown as { sessions: Map<string, { terminal: Record<string, unknown> }> }).sessions.get('s')!.terminal
+    // A janela que o xterm usava para pedir quadros: a principal, onde o terminal estava.
+    Object.assign(terminal, { rows: 24, refresh, _core: { _coreBrowserService: { window }, _renderService: { _renderDebouncer: debouncer } } })
+    const cancelar = vi.spyOn(window, 'cancelAnimationFrame')
+
+    store.moveTo('s', naOutra)
+
+    expect(element.ownerDocument.defaultView).toBe(outraJanela)
+    expect(cancelar).toHaveBeenCalledWith(7)
+    expect(debouncer._animationFrame).toBeUndefined()
+    expect(refresh).toHaveBeenCalledWith(0, 23)
+  })
+
+  it('sem quadro pendente, não pede desenho à toa', () => {
+    const { store, naOutra } = montar()
+    const refresh = vi.fn()
+    const terminal = (store as unknown as { sessions: Map<string, { terminal: Record<string, unknown> }> }).sessions.get('s')!.terminal
+    Object.assign(terminal, { rows: 24, refresh, _core: { _renderService: { _renderDebouncer: {} } } })
+
+    store.moveTo('s', naOutra)
+
+    expect(refresh).not.toHaveBeenCalled()
+  })
 })
