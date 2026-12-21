@@ -428,6 +428,34 @@ describe('TerminalDrawer (controles)', () => {
       })
     })
 
+    // Medido no app em 21/12/2026: maximizada, a gaveta tinha 1016 px na tela (CSS), mas o mosaico decidia
+    // empilhar pela largura antiga (488 px); o aviso "maximize para lado a lado" não se cumpria.
+    it('empilhar segue a largura real do mosaico: maximizar (ou alargar) desfaz o empilhamento', async () => {
+      const avisos: Array<() => void> = []
+      const original = globalThis.ResizeObserver
+      globalThis.ResizeObserver = class {
+        constructor(callback: () => void) {
+          avisos.push(callback)
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as unknown as typeof ResizeObserver
+      try {
+        montarMosaico(['a', 'b', 'c'], 'colunas')
+        expect(screen.getByText('empilhados: maximize para lado a lado')).toBeTruthy()
+
+        const corpo = document.querySelector('[data-felixo-mosaic]') as HTMLElement
+        Object.defineProperty(corpo, 'clientWidth', { configurable: true, value: 1200 })
+        await act(async () => avisos.forEach((aviso) => aviso()))
+
+        expect(screen.queryByText('empilhados: maximize para lado a lado')).toBeNull()
+        expect(caixa('a')).toMatchObject({ left: '0%', width: '33.333%' })
+      } finally {
+        globalThis.ResizeObserver = original
+      }
+    })
+
     it('tela cheia cobre a janela; o Esc volta ao tamanho de antes e só o segundo Esc fecha', async () => {
       const props = montarMosaico(['a', 'b'])
       const regiao = document.querySelector('[data-canvas-terminal-drawer]') as HTMLElement

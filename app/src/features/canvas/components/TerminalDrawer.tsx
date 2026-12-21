@@ -660,6 +660,18 @@ export function TerminalDrawer({
   // O mosaico é desenhado em porcentagem da área: a mesma árvore serve para
   // qualquer largura de gaveta, sem medir nada antes do primeiro quadro.
   const bodyRef = useRef<HTMLDivElement>(null)
+  // A largura real do mosaico. Maximizada, quem estica a gaveta é o CSS: a largura negociada com o painel
+  // da esquerda (`effectiveWidth`) continua a de antes, e decidir o empilhamento por ela ignorava o maximizar.
+  const [larguraMedida, setLarguraMedida] = useState(0)
+  useEffect(() => {
+    const corpo = bodyRef.current
+    if (!corpo) return undefined
+    const medir = () => setLarguraMedida(corpo.clientWidth)
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(corpo)
+    return () => observador.disconnect()
+  }, [])
   const [draftSplit, setDraftSplit] = useState<{ path: string; ratio: number } | null>(null)
   // Arrastar um cabeçalho: quem está sendo arrastado e onde cairia (borda divide, meio troca).
   const arrastandoRef = useRef<string | null>(null)
@@ -676,7 +688,7 @@ export function TerminalDrawer({
   // Estreita demais para o arranjo (algum painel abaixo do piso de largura): empilha,
   // como a gaveta sempre fez. A árvore guardada não muda; maximizar a devolve.
   const narrowest = Math.min(...layoutMosaic(shownTree, MOSAIC_UNIT, 0).panes.map((rect) => rect.width))
-  const mosaicWidth = fullscreen ? window.innerWidth : effectiveWidth
+  const mosaicWidth = larguraMedida > 0 ? larguraMedida : fullscreen ? window.innerWidth : effectiveWidth
   const stacked = !solo && !zoomed && (narrowest / MOSAIC_SIZE) * mosaicWidth < MOSAIC_MIN_PANE.width
   const displayTree: MosaicNode =
     zoomed && !solo
