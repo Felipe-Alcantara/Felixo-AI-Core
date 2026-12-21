@@ -186,7 +186,8 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
   function acompanharMonitorDaTela(child) {
     atualizarMonitorDaTela(child)
     const aoMover = () => atualizarMonitorDaTela(child)
-    child.on?.('moved', aoMover)
+    // O 'moved' (fim do arrasto) não existe no Linux; lá só há o 'move'.
+    child.on?.(platformName === 'linux' ? 'move' : 'moved', aoMover)
     child.once?.('closed', () => monitorDaTela.delete(child))
   }
 

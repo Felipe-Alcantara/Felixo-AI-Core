@@ -355,16 +355,19 @@ test('a tela do canvas fecha quando o monitor dela é desligado; as outras auxil
   assert.deepEqual(ctx.gerenciador.list(), ['s-tool-search-abc'])
 })
 
-test('a tela do canvas segue o monitor para onde a pessoa a arrastou', () => {
-  const ctx = montar()
-  ctx.gerenciador.attachTo(ctx.principal)
-  ctx.gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-s-screen-2-abc' })
-  const filha = janelaFalsa({ x: 2000, y: 0, width: 800, height: 600 })
-  ctx.principal.webContents.emit('did-create-window', filha, { frameName: 'felixo-aux-s-screen-2-abc' })
-  filha.setBounds({ x: 100, y: 0, width: 800, height: 600 })
-  filha.emit('moved')
-  ctx.tela.emit('display-removed', {}, MONITOR_B)
-  assert.equal(filha.closed, false)
+test('a tela do canvas segue o monitor para onde a pessoa a arrastou, em cada sistema', () => {
+  // O Electron não emite 'moved' no Linux: só o 'move' avisa que a janela mudou de monitor.
+  for (const [platformName, evento] of [['win32', 'moved'], ['darwin', 'moved'], ['linux', 'move']]) {
+    const ctx = montar({ platformName })
+    ctx.gerenciador.attachTo(ctx.principal)
+    ctx.gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-s-screen-2-abc' })
+    const filha = janelaFalsa({ x: 2000, y: 0, width: 800, height: 600 })
+    ctx.principal.webContents.emit('did-create-window', filha, { frameName: 'felixo-aux-s-screen-2-abc' })
+    filha.setBounds({ x: 100, y: 0, width: 800, height: 600 })
+    filha.emit(evento)
+    ctx.tela.emit('display-removed', {}, MONITOR_B)
+    assert.equal(filha.closed, false, platformName)
+  }
 })
 
 test('screens:list e aux-window:place respondem pelo registro', async () => {
