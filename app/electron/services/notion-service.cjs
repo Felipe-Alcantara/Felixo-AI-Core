@@ -363,9 +363,9 @@ function normalizeSchema(properties) {
 
 /** Uma ordem só para o snapshot local e para a rede: sem ela as linhas trocavam de lugar na revalidação. */
 function newestFirst(tasks) {
-  return [...tasks].sort(
-    (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(a.id).localeCompare(String(b.id)),
-  )
+  const key = (task) => `${task.createdAt || ''}\u0000${task.id}`
+  // Comparação de texto simples: os horários ISO têm o mesmo formato; localeCompare é lento em milhares de linhas.
+  return [...tasks].sort((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0))
 }
 
 /** `edits`: id → tarefa mudada ou criada durante a carga; `null` = excluída. */
