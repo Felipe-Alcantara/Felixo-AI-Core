@@ -13,6 +13,7 @@ const {
 } = require('./sqlite-database.cjs')
 const { listStorageMigrations } = require('./migration-loader.cjs')
 const { createAccountChainRepository } = require('./account-chain-repository.cjs')
+const { createAutomationsRepository } = require('./automations-repository.cjs')
 
 /**
  * Os testes de repositorio abrem sempre um banco novo, entao provam que o
@@ -185,3 +186,51 @@ test('a migration 021 (fim alternativo da espera) sobre um banco na versao 20 co
     }
   })
 })
+
+// Queixa de 22/08/2026: "prompts personalizados somem ao atualizar o app". A 009 recria a tabela inteira e a 027 mexe nela.
+for (const versao of [2, 8, 9, 26]) {
+  test(`prompts personalizados de um perfil na versao ${versao} do banco chegam a atual com texto, topico e exclusao`, () => {
+    comDiretorioTemporario((diretorio) => {
+      const todas = listStorageMigrations()
+      const antigo = createStorageDatabase({
+        databaseDir: diretorio,
+        migrations: todas.filter((migration) => migration.version <= versao),
+      })
+      const inserir = antigo.connection.prepare(
+        `INSERT INTO automations (id, name, description, prompt, scope, is_default, created_at, updated_at, archived_at)
+         VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+      )
+      const criado = '2026-06-01T12:00:00.000Z'
+      const editado = '2026-06-02T12:00:00.000Z'
+      const topicos = ['chat', 'code', 'docs', 'git', 'planning', ...(versao >= 9 ? ['notion', 'security'] : [])]
+      for (const topico of topicos) {
+        inserir.run(`meu-${topico}`, `Meu ${topico}`, 'descrição', `texto\ncom acento de ${topico}`, topico, criado, editado, null)
+      }
+      // Edição de um prompt do catálogo: mesmo id do preset, e o texto da pessoa vence.
+      inserir.run('default-code-review', 'Revisar do meu jeito', '', 'texto editado do catálogo', 'git', criado, editado, null)
+      inserir.run('apagado', 'Apagado', '', 'não pode voltar', 'chat', criado, editado, editado)
+      antigo.close()
+
+      const atualizado = createStorageDatabase({ databaseDir: diretorio, migrations: todas })
+      try {
+        const porId = new Map(createAutomationsRepository(atualizado).list().map((item) => [item.id, item]))
+        assert.deepEqual([...porId.keys()].sort(), [...topicos.map((topico) => `meu-${topico}`), 'default-code-review'].sort())
+        for (const topico of topicos) {
+          assert.deepEqual(porId.get(`meu-${topico}`), {
+            id: `meu-${topico}`,
+            name: `Meu ${topico}`,
+            description: 'descrição',
+            prompt: `texto\ncom acento de ${topico}`,
+            scope: topico,
+            isDefault: false,
+            createdAt: criado,
+            updatedAt: editado,
+          })
+        }
+        assert.deepEqual([porId.get('default-code-review').prompt, porId.get('default-code-review').scope], ['texto editado do catálogo', 'git'])
+      } finally {
+        atualizado.close()
+      }
+    })
+  })
+}
