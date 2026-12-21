@@ -3088,6 +3088,39 @@
   color: var(--f-core-secondary);
 }
 
+/* Na lista Elementos (288 px) o selo fica sob o título e quebra em duas linhas em vez de esconder o
+   consumo. A fatia estimada fica só no cabeçalho do bloco. */
+[data-element-row] .felixo-node-usage {
+  flex-wrap: wrap;
+  gap: 1px 0.5rem;
+  margin-top: 2px;
+  color: var(--f-core-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.625rem;
+  line-height: 0.875rem;
+}
+
+[data-element-row] .felixo-node-usage > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Com contexto medido, a conta fica numa linha e a sessão na outra. */
+[data-element-row] .felixo-node-usage:has(.felixo-node-usage-context)::before {
+  order: 1;
+  flex-basis: 100%;
+  content: '';
+}
+
+[data-element-row] .felixo-node-usage > span:not(.felixo-node-usage-account) {
+  order: 2;
+}
+
+[data-element-row] .felixo-node-usage-share {
+  display: none;
+}
+
 /* Na gaveta a linha é só do selo; some quando o terminal não é de um agente. */
 .felixo-drawer-usage {
   justify-content: flex-end;

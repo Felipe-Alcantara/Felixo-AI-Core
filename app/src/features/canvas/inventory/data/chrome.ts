@@ -1031,7 +1031,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: 'src/features/canvas/components/tools/TerminalsPanel.tsx',
     states: {
-      normal: 'Expandido (288 px, INSPECTOR_WIDTH) na direita: todos os blocos agrupados por pasta de trabalho e numerados (#N) na ordem do dock; recolhido, vira um puck com a contagem no canto (escolha lembrada).',
+      normal: 'Expandido (288 px, INSPECTOR_WIDTH) na direita: todos os blocos agrupados por pasta de trabalho e numerados (#N) na ordem do dock; a linha de agente traz a janela da conta e o consumo da sessão (AgentUsageBadge) sob o título; recolhido, vira um puck com a contagem no canto (escolha lembrada).',
       empty: 'Sem blocos: "Canvas livre — Crie um agente, arquivo ou grupo para começar a organizar seu fluxo."',
       loading: 'Terminal trabalhando: spinner na linha.',
       pending: 'Modo de envio em massa com rascunhos ("Enviar para todos (N)") ou com a mesma mensagem para os marcados ("Enviar para N selecionados", confirmação acima de 5, resultado por linha).',

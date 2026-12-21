@@ -69,6 +69,7 @@ import {
 } from './terminals-panel-collapse'
 import { ProviderMark } from '../../../shared/brand/ProviderMark'
 import { providerIdentity } from '../../../shared/brand/provider-identity'
+import { AgentUsageBadge } from '../AgentUsageBadge'
 
 type TerminalsPanelProps = {
   nodes: Node<CanvasNodeData>[]
@@ -890,6 +891,7 @@ function ElementRow({
   onGrabPointerUp: () => void
 }) {
   const isTerminal = node.type === 'terminal'
+  const terminalData = node.data as CanvasNodeData & { command?: string; accountId?: string | null }
   // Só a atividade: a linha não re-renderiza a cada prévia nova da sessão.
   const activity = useSessionActivity(node.id)
   const Icon = TYPE_ICON[(node.type as CanvasNodeType) ?? 'note']
@@ -933,7 +935,7 @@ function ElementRow({
           type="button"
           onClick={(event) => onSelect(event.ctrlKey || event.metaKey)}
           title={elementTitle(node)}
-          className={`felixo-btn flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-white/5 ${
+          className={`felixo-btn flex w-full min-w-0 items-start gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-white/5 ${
             active ? 'felixo-inspector-row-active bg-white/10' : ''
           }`}
         >
@@ -942,7 +944,7 @@ function ElementRow({
           </span>
           {isTerminal ? (
             <ProviderMark
-              command={(node.data as CanvasNodeData & { command?: string }).command}
+              command={terminalData.command}
               size={14}
             />
           ) : (
@@ -950,6 +952,9 @@ function ElementRow({
           )}
           <span className="min-w-0 flex-1 whitespace-normal wrap-break-word text-sm text-zinc-100">
             {elementTitle(node)}
+            {isTerminal && (
+              <AgentUsageBadge nodeId={node.id} command={terminalData.command} accountId={terminalData.accountId} />
+            )}
           </span>
           {isTerminal &&
             (activity === 'working' ? (
