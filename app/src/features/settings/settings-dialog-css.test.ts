@@ -51,7 +51,8 @@ describe('pop-in do diálogo de Configurações (CSS)', () => {
     expect(cartao).toMatch(/border-radius:\s*1[2-6]px/)
     expect(block('.felixo-settings-card:hover {')).toContain('--f-ink-rgb')
     expect(block('.felixo-settings-card:focus-within {')).toContain('--f-ink-rgb')
-    expect(block(".felixo-settings-card > .rounded-2xl.border {")).toContain('border: 0')
+    // A caixa antiga vem direto no cartão ou na coluna ao lado do selo (`SettingRow`): as duas perdem a borda.
+    expect(block(".felixo-settings-card > .rounded-2xl.border,\n.felixo-settings-card-body > .rounded-2xl.border {")).toContain('border: 0')
     expect(block(":root[data-theme='high_contrast'] .felixo-settings-card {")).toContain('rgba(125, 211, 252')
   })
 

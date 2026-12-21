@@ -652,8 +652,10 @@
 }
 
 /* Várias seções antigas já desenhavam o próprio cartão (`rounded-2xl border bg-black/10 p-3`): dentro de
-   um cartão do grupo elas viram só conteúdo, para não haver borda dentro de borda. */
-.felixo-settings-card > .rounded-2xl.border {
+   um cartão do grupo elas viram só conteúdo, para não haver borda dentro de borda. A caixa vem direto no
+   cartão (`TopicSection`) ou na coluna ao lado do selo "Vale agora" (`SettingRow`, `-card-body`). */
+.felixo-settings-card > .rounded-2xl.border,
+.felixo-settings-card-body > .rounded-2xl.border {
   border: 0;
   border-radius: 0;
   background: transparent;

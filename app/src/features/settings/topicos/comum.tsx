@@ -20,7 +20,7 @@ export function SettingRow({ id, children }: { id: SettingsEntryId; children: Re
   return (
     <SettingsSection id={id} card>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">{children}</div>
+        <div className="felixo-settings-card-body min-w-0 flex-1">{children}</div>
         <WhenAppliesBadge id={id} />
       </div>
     </SettingsSection>
