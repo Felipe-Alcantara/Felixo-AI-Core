@@ -225,6 +225,12 @@ describe('detachTerminal', () => {
     }
   })
 
+  it('abrir põe o teclado no terminal da janela (antes o foco ficava no corpo vazio até um clique)', () => {
+    const { win, store } = setup()
+    expect(win.focus).toHaveBeenCalled()
+    expect(store.focus).toHaveBeenCalledWith('agente-1')
+  })
+
   it('soltar: o painel saiu, a janela fica; o X depois tira o xterm sem procurar painel', () => {
     const { win, store, onClosed, handle } = setup()
 

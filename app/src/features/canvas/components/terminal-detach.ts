@@ -262,5 +262,8 @@ export function detachTerminal({
   janelas.set(sessionId, handle)
   raizDaBarra?.render(createElement(BarraDoTerminal, { auxId, sessionId, cwd, voltar: voltarDaJanela }))
 
+  // A janela nasce com o foco do sistema; sem isto o teclado caía no corpo vazio até um clique.
+  win.focus()
+  store.focus?.(sessionId)
   return handle
 }
