@@ -10,7 +10,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-const { fetchToFile } = require('../../core/managed-uv.cjs')
+const { extractWithSystemTar, fetchToFile } = require('../../core/managed-uv.cjs')
 const { isTransientNetworkFailure, withNetworkRetry } = require('../../core/install-retry.cjs')
 const { createManagedInstallEnv, readInstalledPackageVersion, runCommand: defaultRunCommand } = require('../managed-cli-installer.cjs')
 const { ensureManagedCliRuntime } = require('../managed-cli-runtime.cjs')
@@ -111,14 +111,33 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
     return { comando: nodeExecutable, args: [script, ...(plano.args ?? [])], env: { ELECTRON_RUN_AS_NODE: '1' } }
   }
 
-  /** Executável avulso: só entra se o SHA-256 da entrada bater. */
+  /**
+   * Executável avulso, ou dentro de um .zip/.tar.gz (as releases do GitHub): só entra se o SHA-256
+   * da entrada bater, e o pacote só é aberto depois disso.
+   */
   async function binario({ plano, pasta, signal }) {
     if (!/^https:\/\//.test(plano.pacote)) throw new Error('O executável precisa vir de um endereço https.')
-    const comando = path.join(pasta, `${path.basename(plano.comando)}${windows ? '.exe' : ''}`.replace(/\.exe\.exe$/, '.exe'))
-    const partial = `${comando}.baixando`
+    const nome = `${path.basename(plano.comando)}${windows ? '.exe' : ''}`.replace(/\.exe\.exe$/, '.exe')
+    const comando = path.join(pasta, nome)
+    const arquivoDoPacote = path.basename(new URL(plano.pacote).pathname)
+    const empacotado = /\.(zip|tar\.gz)$/i.test(arquivoDoPacote)
+    const partial = empacotado ? path.join(pasta, arquivoDoPacote) : `${comando}.baixando`
     const actual = await fetchToFile(plano.pacote, partial, { fetchImpl, signal, what: 'o programa' })
     if (actual !== plano.sha256) throw new Error('O arquivo baixado não confere com a assinatura esperada (SHA-256). Nada foi executado.')
-    fs.renameSync(partial, comando)
+    if (empacotado) {
+      const aberto = path.join(pasta, 'pacote')
+      fs.mkdirSync(aberto, { recursive: true })
+      await extractWithSystemTar({
+        archive: partial, destination: aberto, platformName, env: process.env, runCommand, spawn, signal,
+        failureMessage: 'Não foi possível abrir o pacote baixado.',
+      })
+      if (!fs.existsSync(path.join(aberto, nome))) throw new Error(`O pacote não trouxe o programa "${nome}".`)
+      fs.renameSync(path.join(aberto, nome), comando)
+      fs.rmSync(aberto, { recursive: true, force: true })
+      fs.rmSync(partial, { force: true })
+    } else {
+      fs.renameSync(partial, comando)
+    }
     if (!windows) fs.chmodSync(comando, 0o755)
     return { comando, args: plano.args ?? [], env: {} }
   }

@@ -162,7 +162,7 @@ async function fetchToFile(url, destination, { fetchImpl = fetch, signal, what =
 }
 
 // O Windows 10+ traz o bsdtar, que abre zip; o `tar` do PATH poderia ser o do Git, que não abre.
-async function extractWithSystemTar({ archive, destination, platformName, env, runCommand, spawn, signal }) {
+async function extractWithSystemTar({ archive, destination, platformName, env, runCommand, spawn, signal, failureMessage = 'Não foi possível abrir o pacote do uv.' }) {
   const command =
     platformName === 'win32' ? path.join(env.SystemRoot || env.SYSTEMROOT || 'C:\\Windows', 'System32', 'tar.exe') : 'tar'
   const result = await runCommand({
@@ -175,9 +175,9 @@ async function extractWithSystemTar({ archive, destination, platformName, env, r
     timeoutMs: COMMAND_TIMEOUT_MS,
     platformName,
     successMessage: 'Extraído.',
-    failureMessage: 'Não foi possível abrir o pacote do uv.',
+    failureMessage,
   })
   if (!result.ok) throw new Error(result.message)
 }
 
-module.exports = { createManagedUv, createUvEnv, fetchToFile, UV_VERSION, UV_ARTIFACTS }
+module.exports = { createManagedUv, createUvEnv, extractWithSystemTar, fetchToFile, UV_VERSION, UV_ARTIFACTS }
