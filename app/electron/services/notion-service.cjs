@@ -122,7 +122,7 @@ function createNotionService({
     const hasCache = cached.tasks.length > 0
 
     return {
-      tasks: filterTasks(cached.tasks, { search, status }),
+      tasks: newestFirst(filterTasks(cached.tasks, { search, status })),
       schema: cached.schema,
       dataSourceId: sourceId,
       fetchedAt: cached.fetchedAt,
@@ -173,7 +173,7 @@ function createNotionService({
       }
 
       return {
-        tasks: filterTasks(result.tasks, { search, status }),
+        tasks: newestFirst(filterTasks(result.tasks, { search, status })),
         schema: normalizedSchema,
         dataSourceId: source.id || sourceId,
         fetchedAt,
@@ -197,7 +197,7 @@ function createNotionService({
       if (cached.tasks.length === 0) throw error
 
       return {
-        tasks: filterTasks(cached.tasks, { search, status }),
+        tasks: newestFirst(filterTasks(cached.tasks, { search, status })),
         schema: cached.schema,
         dataSourceId: sourceId,
         fetchedAt: cached.fetchedAt,
@@ -337,6 +337,13 @@ function normalizeSchema(properties) {
         type: definition?.type || 'unknown',
       },
     ]),
+  )
+}
+
+/** Uma ordem só para o snapshot local e para a rede: sem ela as linhas trocavam de lugar na revalidação. */
+function newestFirst(tasks) {
+  return [...tasks].sort(
+    (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(a.id).localeCompare(String(b.id)),
   )
 }
 

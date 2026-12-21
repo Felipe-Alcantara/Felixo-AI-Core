@@ -651,3 +651,24 @@ function fakeCache(initial) {
     clearConnection() {},
   }
 }
+
+const linha = (id, createdAt, extra = {}) => ({ id, title: id, completed: false, status: '', priority: '', text: '', fields: {}, createdAt, ...extra })
+
+test('a ordem é a mesma no snapshot local e na rede: mais novas primeiro', () =>
+  withRealCache(async (cache) => {
+    // O id decresce com a idade: a ordem do cache (por id) é o contrário da esperada.
+    const tarefas = [linha('a-velha', '2026-01-01T00:00:00.000Z'), linha('c-nova', '2026-03-01T00:00:00.000Z'), linha('b-meio', '2026-02-01T00:00:00.000Z')]
+    const service = createNotionService({
+      connectionStore: fakeStore(),
+      cacheRepository: cache,
+      clientFactory: () => ({
+        resolveDataSource: async () => ({ id: 'source-1', properties: {} }),
+        queryTasks: async () => ({ tasks: tarefas, nextCursor: null }),
+      }),
+    })
+    const esperada = ['c-nova', 'b-meio', 'a-velha']
+    const rede = await service.listTasks({ connectionId: 'connection-1', dataSourceId: 'source-1' })
+    assert.deepEqual(rede.tasks.map((t) => t.id), esperada)
+    const local = service.getCachedTasks({ connectionId: 'connection-1', dataSourceId: 'source-1' })
+    assert.deepEqual(local.tasks.map((t) => t.id), esperada)
+  }))
