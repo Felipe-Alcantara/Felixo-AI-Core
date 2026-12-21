@@ -194,7 +194,7 @@ async function main() {
     const cartoes = await lerCartoes(page)
     await page.screenshot({ path: path.join(OUT, '1-painel.png') })
     const chaveRepo = (t) => t.properties['Repositório']?.select ? [t.properties['Repositório'].select.name] : ['Sem Repositório']
-    const aviso = await page.evaluate(() => /tem mais linhas do que o Felixo carrega/.test(document.body.textContent))
+    const aviso = await page.evaluate(() => /o máximo que o Felixo carrega/.test(document.body.textContent))
     registrar('1-numeros', { database: nomeDaBase, tarefasNaApi: tarefas.length, avisoDeTabelaCortada: aviso, ...comparar(cartoes, placar(tarefas, chaveRepo)) })
 
     // Links e etiquetas contra as linhas da database de detalhes.

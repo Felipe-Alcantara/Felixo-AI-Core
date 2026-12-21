@@ -9,11 +9,11 @@
  * database e seis tarefas, três delas sem repositório. Passos:
  *
  * - N1 "Uma por repositório": o botão aparece; recusar o `confirm` não muda
- *   nada; aceitar cria uma aba por repositório e a das tarefas sem ele, com a
- *   mensagem em tela; repetir diz que já existe uma para cada;
+ *   nada; aceitar cria uma visão salva por repositório e a das tarefas sem
+ *   ele, com a mensagem em tela; repetir diz que já existe uma para cada;
  * - N2 editor: o chip "Sem Repositório" vem primeiro, e a aba criada com ele
- *   lista só as tarefas sem repositório (a concluída só entra depois de
- *   "Mostrar tarefas concluídas");
+ *   lista só as tarefas sem repositório (a concluída só entra depois de editar
+ *   a aba para "Todos os estados");
  * - N3 com o Painel agrupando por uma ligação, o botão não aparece.
  *
  * O `canvas-smoke.cjs` sobe esta sessão num perfil isolado novo. O
@@ -83,9 +83,16 @@ function criarSessaoDoNotion(deps) {
   const responderConfirm = (resposta) => page.evaluate((valor) => { window.__notionSmoke.resposta = valor }, resposta)
   const confirmacoes = () => page.evaluate(() => [...window.__notionSmoke.confirms])
 
-  /** Os nomes das abas do painel, na ordem. */
-  const nomesDasAbas = () =>
-    painel().locator(`${ABAS} [role="tab"]`).evaluateAll((abas) => abas.map((aba) => (aba.textContent ?? '').trim()))
+  const visoesSalvas = () => painel().getByRole('combobox', { name: 'Visões salvas' })
+
+  /** Os nomes das visões salvas, na ordem: abre a lista, lê e fecha. */
+  async function nomesDasViews() {
+    if ((await visoesSalvas().count()) === 0) return []
+    await visoesSalvas().click()
+    const nomes = await page.getByRole('option').evaluateAll((opcoes) => opcoes.map((opcao) => (opcao.textContent ?? '').trim()))
+    await page.keyboard.press('Escape')
+    return nomes
+  }
 
   /** As tarefas da fixture que aparecem na tabela agora. */
   const tarefasNaTabela = (todos) =>
@@ -168,26 +175,26 @@ function criarSessaoDoNotion(deps) {
 
   async function umaPorRepositorio() {
     const passo = 'N1 uma por repositório'
-    const antes = await nomesDasAbas()
+    const antes = await nomesDasViews()
     await botaoPorRepo().waitFor({ state: 'visible', timeout })
       .catch(() => falhar(passo, 'o botão "Uma por repositório" não apareceu', antes))
 
     await responderConfirm(false)
     await botaoPorRepo().click()
     await esperar(passo, 'o confirm abrir', () => window.__notionSmoke.confirms.length === 1)
-    exigir(JSON.stringify(await nomesDasAbas()) === JSON.stringify(antes), passo, 'recusar o confirm mudou as abas', await nomesDasAbas())
+    exigir(JSON.stringify(await nomesDasViews()) === JSON.stringify(antes), passo, 'recusar o confirm mudou as visões', await nomesDasViews())
 
     await responderConfirm(true)
     await botaoPorRepo().click()
     await painel().getByText('Criei 3 visualizações').waitFor({ state: 'visible', timeout })
       .catch(async () => falhar(passo, 'a mensagem "Criei 3 visualizações" não apareceu', {
-        abas: await nomesDasAbas(),
+        visoes: await nomesDasViews(),
         confirms: await confirmacoes(),
       }))
-    const depois = await nomesDasAbas()
+    const depois = await nomesDasViews()
     exigir(
       depois.length === antes.length + 3 && [REPO_A, REPO_B, SEM_REPO].every((nome) => depois.includes(nome)),
-      passo, 'faltou uma aba por repositório e a das tarefas sem ele', { antes, depois },
+      passo, 'faltou uma visão por repositório e a das tarefas sem ele', { antes, depois },
     )
     exigir((await confirmacoes()).length === 2, passo, 'o confirm não perguntou uma vez por clique', await confirmacoes())
 
@@ -195,12 +202,12 @@ function criarSessaoDoNotion(deps) {
     await painel().getByText('Já existe uma visualização para cada repositório da lista').waitFor({ state: 'visible', timeout })
       .catch(() => falhar(passo, 'o segundo clique não avisou que já existe uma para cada'))
     exigir(
-      JSON.stringify(await nomesDasAbas()) === JSON.stringify(depois) && (await confirmacoes()).length === 2,
-      passo, 'o segundo clique criou aba ou perguntou de novo', { abas: await nomesDasAbas() },
+      JSON.stringify(await nomesDasViews()) === JSON.stringify(depois) && (await confirmacoes()).length === 2,
+      passo, 'o segundo clique criou aba ou perguntou de novo', { visoes: await nomesDasViews() },
     )
-    // A aba "Sem Repositório" criada pelo botão lista as sem repositório abertas.
-    await painel().getByRole('tab', { name: SEM_REPO, exact: true }).click()
-    await esperarTabela(passo, 'a aba "Sem Repositório"', titulos((tarefa) => !tarefa.fields['Repositório'] && !tarefa.completed))
+    // A visão "Sem Repositório" criada pelo botão lista as sem repositório abertas.
+    await escolherNoSelect('Visões salvas', SEM_REPO)
+    await esperarTabela(passo, 'a visão "Sem Repositório"', titulos((tarefa) => !tarefa.fields['Repositório'] && !tarefa.completed))
   }
 
   async function editorComSemRepositorio() {
@@ -219,16 +226,14 @@ function criarSessaoDoNotion(deps) {
     exigir(await chips.first().getAttribute('aria-pressed') === 'true', passo, 'o chip "Sem Repositório" não ficou marcado')
     await painel().getByRole('textbox', { name: 'Nome da visualização' }).fill('Sem repo (editor)')
     await painel().getByRole('button', { name: 'Criar visualização', exact: true }).click()
-    await painel().getByRole('tab', { name: 'Sem repo (editor)', exact: true }).waitFor({ state: 'visible', timeout })
-      .catch(() => falhar(passo, 'a aba criada pelo editor não apareceu', null))
-    exigir(
-      await painel().getByRole('tab', { name: 'Sem repo (editor)', exact: true }).getAttribute('aria-selected') === 'true',
-      passo, 'a aba criada não ficou selecionada',
-    )
-    // As concluídas ficam escondidas em todas as abas até a pessoa mostrá-las (o ícone do olho).
+    await visoesSalvas().filter({ hasText: 'Sem repo (editor)' }).waitFor({ state: 'visible', timeout })
+      .catch(() => falhar(passo, 'a visão criada pelo editor não ficou selecionada', null))
+    // A visão nova nasce "Só abertas"; o estado é dela, não há botão à parte para as concluídas.
     await esperarTabela(passo, 'a aba "Sem repo (editor)"', titulos((tarefa) => !tarefa.fields['Repositório'] && !tarefa.completed))
-    await painel().getByRole('button', { name: 'Mostrar tarefas concluídas' }).click()
-    await esperarTabela(passo, 'a aba "Sem repo (editor)" com as concluídas à mostra', titulos((tarefa) => !tarefa.fields['Repositório']))
+    await painel().getByRole('button', { name: 'Editar visualização Sem repo (editor)' }).click()
+    await escolherNoSelect('Estado incluído na visualização', 'Todos os estados')
+    await painel().getByRole('button', { name: 'Salvar alterações' }).click()
+    await esperarTabela(passo, 'a aba "Sem repo (editor)" com todos os estados', titulos((tarefa) => !tarefa.fields['Repositório']))
   }
 
   async function relacaoEscondeOBotao() {

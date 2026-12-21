@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   Bot,
   Check,
@@ -13,8 +13,6 @@ import {
   Copy,
   Database,
   ExternalLink,
-  Eye,
-  EyeOff,
   KeyRound,
   Layers,
   LayoutGrid,
@@ -26,7 +24,6 @@ import {
   Save,
   Search,
   Settings2,
-  SlidersHorizontal,
   Trash2,
   X,
 } from 'lucide-react'
@@ -45,14 +42,15 @@ import { hasVisibleColumnsPreference, readVisibleColumns, saveVisibleColumns } f
 import { nextSortState, readSortState, saveSortState, sortTasks, type SortState } from '../../services/notion-task-sort'
 import { ROW_PAGE_SIZE, defaultVisibleColumns, formatPropertyValue, hasTaskRoles, nextRowLimit } from '../../services/notion-table-view'
 import {
-  defaultTableView,
   effectiveRepoFilter,
   filterBySearch,
-  hideCompletedTasks,
+  filterByStage,
+  migrateHiddenCompleted,
   readTaskScope,
   repoChoices,
   saveTaskScope,
-  visibleBuiltInViews,
+  stageChoices,
+  stageColor,
   type NotionTaskScope,
 } from '../../services/notion-task-scope'
 import {
@@ -127,10 +125,24 @@ type TaskContentState = {
 const inputClass =
   'w-full rounded-sm border border-white/10 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 outline-hidden focus:border-white/10'
 const STATUS_SCOPE_OPTIONS: FelixoSelectOption[] = [
-  { value: 'all', label: 'Todos os estados' },
   { value: 'open', label: 'Só abertas' },
   { value: 'done', label: 'Só concluídas' },
+  { value: 'all', label: 'Todos os estados' },
 ]
+/** Ponto com a cor que a etapa tem no Notion. */
+const STAGE_DOT: Record<string, string> = {
+  default: 'bg-zinc-500',
+  gray: 'bg-zinc-400',
+  brown: 'bg-amber-800',
+  orange: 'bg-orange-500',
+  yellow: 'bg-yellow-400',
+  green: 'bg-emerald-500',
+  blue: 'bg-sky-500',
+  purple: 'bg-violet-500',
+  pink: 'bg-pink-500',
+  red: 'bg-red-500',
+}
+const iconButtonClass = 'felixo-btn-icon rounded-md border border-white/10 p-1.5 text-zinc-400 hover:bg-white/5 hover:text-zinc-100 disabled:opacity-50'
 const buttonClass =
   'felixo-btn flex items-center justify-center gap-1.5 rounded-sm bg-zinc-700 px-2 py-1.5 text-xs text-zinc-100 hover:bg-zinc-600 disabled:cursor-not-allowed disabled:opacity-50'
 
@@ -227,8 +239,8 @@ export function NotionTasksPanel({
   const stale = syncStatus === 'stale'
   const syncing = syncStatus === 'syncing'
   const [fetchedAt, setFetchedAt] = useState<string | null>(null)
-  // O backend já para de paginar acima de MAX_QUERY_PAGES × MAX_PAGE_SIZE
-  // (2.000 linhas) e diz isso em `hasMore` — sem exibir, ordenar/filtrar
+  // A carga completa para em MAX_COMPLETE_QUERY_PAGES × MAX_PAGE_SIZE
+  // (20.000 linhas) e diz isso em `hasMore` — sem exibir, ordenar/filtrar
   // parecia "certo" enquanto só mostrava parte da tabela, sem aviso nenhum.
   const [hasMoreTasks, setHasMoreTasks] = useState(false)
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true)
@@ -245,6 +257,12 @@ export function NotionTasksPanel({
   const [copiedTaskId, setCopiedTaskId] = useState<string | null>(null)
   const [draft, setDraft] = useState<TaskDraft>(emptyDraft())
   const [message, setMessage] = useState<string | null>(null)
+  // Aviso de sucesso some sozinho: ele fica no rodapé e não empurra a tabela.
+  useEffect(() => {
+    if (!message) return undefined
+    const timer = window.setTimeout(() => setMessage(null), 6_000)
+    return () => window.clearTimeout(timer)
+  }, [message])
   // O texto do último aviso de "snapshot salvo, rede indisponível": uma sincronização que dá certo o apaga (o aviso nunca era limpo).
   const staleNoticeRef = useRef<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -312,18 +330,22 @@ export function NotionTasksPanel({
     setSortVersion((value) => value + 1)
   }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- viewsVersion força reler o localStorage após persistCustomViews
-  const customViews = useMemo(() => readCustomViews(connectionId, dataSourceId), [connectionId, dataSourceId, viewsVersion])
-  // Repositório escolhido e concluídas à mostra: valem para todas as abas da tabela.
+  const customViews = useMemo(() => {
+    migrateHiddenCompleted(connectionId, dataSourceId)
+    return readCustomViews(connectionId, dataSourceId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- viewsVersion força reler o localStorage após persistCustomViews
+  }, [connectionId, dataSourceId, viewsVersion])
+  // Repositório e etapa escolhidos: valem para todas as abas da tabela.
   const [taskScopeVersion, setTaskScopeVersion] = useState(0)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- taskScopeVersion força reler o localStorage após persistTaskScope
   const taskScope = useMemo(() => readTaskScope(connectionId, dataSourceId), [connectionId, dataSourceId, taskScopeVersion])
-  const views = useMemo<NotionTaskView[]>(() => [...visibleBuiltInViews(taskScope.showCompleted), ...customViews], [customViews, taskScope.showCompleted])
+  const views = useMemo<NotionTaskView[]>(() => [...BUILT_IN_VIEWS, ...customViews], [customViews])
   const isBoard = activeViewId === REPO_BOARD_VIEW.id
+  const activeCustomView = isBoard ? undefined : customViews.find((view) => view.id === activeViewId)
   /** Andamento e tamanho da última carga, para a recarga automática. */
   const lastLoadRef = useRef({ loading: false, rows: 0, finishedAt: 0 })
-  // A aba gravada pode ter saído da barra (Todas/Concluídas com as concluídas escondidas): cai na fixa visível.
-  const activeView = isBoard ? REPO_BOARD_VIEW : views.find((view) => view.id === activeViewId) || defaultTableView(taskScope.showCompleted)
+  // A aba gravada pode ter sido excluída em outro bloco: cai em "Abertas".
+  const activeView = isBoard ? REPO_BOARD_VIEW : views.find((view) => view.id === activeViewId) || BUILT_IN_VIEWS[0]
   const [boardSettingsVersion, setBoardSettingsVersion] = useState(0)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- boardSettingsVersion força reler o localStorage após persistBoardSettings
   const boardSettings = useMemo(() => readRepoBoardSettings(connectionId, dataSourceId), [connectionId, dataSourceId, boardSettingsVersion])
@@ -354,13 +376,6 @@ export function NotionTasksPanel({
   function persistTaskScope(patch: Partial<NotionTaskScope>) {
     saveTaskScope(connectionId, dataSourceId, { ...readTaskScope(connectionId, dataSourceId), ...patch })
     setTaskScopeVersion((value) => value + 1)
-  }
-
-  // Mostrar as concluídas a partir de "Abertas" não mudaria nada na tela: vai para a aba que as inclui.
-  function toggleShowCompleted() {
-    const showCompleted = !taskScope.showCompleted
-    persistTaskScope({ showCompleted })
-    if (showCompleted && activeView.id === defaultTableView(false).id) setActiveViewId(defaultTableView(true).id)
   }
 
   function selectView(viewId: string) {
@@ -549,10 +564,24 @@ export function NotionTasksPanel({
     })
   }, [api, connectionId, dataSourceId])
 
+  // A lista agora é a database inteira: filtrar a cada letra não pode travar a digitação.
+  const deferredSearch = useDeferredValue(search)
+  const inRepo = useMemo(() => filterTasksByGroup(tasks, schema, groupFilter), [tasks, schema, groupFilter])
   const filteredTasks = useMemo(
-    () => filterBySearch(filterTasksByGroup(hideCompletedTasks(filterTasksByView(tasks, activeView), taskScope.showCompleted), schema, groupFilter), search),
-    [tasks, activeView, taskScope.showCompleted, schema, groupFilter, search],
+    () => filterBySearch(filterByStage(filterTasksByView(inRepo, activeView), taskScope.stage), deferredSearch),
+    [inRepo, activeView, taskScope.stage, deferredSearch],
   )
+  // O número de cada aba fixa é o que se vê ao clicar nela, com o mesmo repositório, etapa e busca.
+  const tabCounts = useMemo(() => {
+    const scoped = filterBySearch(filterByStage(inRepo, taskScope.stage), deferredSearch)
+    const done = scoped.filter((task) => task.completed).length
+    return { open: scoped.length - done, done, all: scoped.length } as Record<string, number>
+  }, [inRepo, taskScope.stage, deferredSearch])
+  const stageOptions = useMemo(
+    () => stageChoices(filterBySearch(filterTasksByView(inRepo, activeView), deferredSearch), schema, taskScope.stage),
+    [inRepo, activeView, deferredSearch, schema, taskScope.stage],
+  )
+  const hasFilter = Boolean(groupFilter || taskScope.stage || search.trim())
   const visibleTasks = useMemo(() => sortTasks(filteredTasks, sortState, formatPropertyValue, schema), [filteredTasks, sortState, schema])
 
   // Painel: coluna de agrupamento, ligação de detalhes e etiquetas resolvidas
@@ -595,8 +624,8 @@ export function NotionTasksPanel({
     }
   }, [isBoard])
   const boardCards = useMemo(
-    () => filterRepoCards(markLocalFolders(allBoardCards, localProjects), search),
-    [allBoardCards, localProjects, search],
+    () => filterRepoCards(markLocalFolders(allBoardCards, localProjects), deferredSearch),
+    [allBoardCards, localProjects, deferredSearch],
   )
   const boardGroupOptions = useMemo(
     () => listGroupableProperties(schema).map((name) => ({ value: name, label: name, meta: schema[name]?.type === 'relation' ? 'ligação' : undefined })),
@@ -614,37 +643,37 @@ export function NotionTasksPanel({
     [schema, databases],
   )
 
-  // Seletor de repositório da tabela: um item por cartão das tarefas já carregadas
-  // (sem as concluídas, se escondidas), na ordem do Painel.
-  const repoOptions = useMemo(() => {
-    if (!boardGroupBy) return []
-    const cards = buildRepoCards({
-      tasks: hideCompletedTasks(tasks, taskScope.showCompleted),
-      schema,
-      groupBy: boardGroupBy,
-      detailsVia: '',
-      details: detailsSource.details,
-      tagProperties: [],
-      showEmpty: false,
-      search: '',
-    })
-    return repoChoices(cards, boardGroupBy, groupFilter, taskScope.showCompleted)
-  }, [boardGroupBy, tasks, taskScope.showCompleted, schema, detailsSource.details, groupFilter])
+  // Um cartão (sem detalhes nem etiquetas) por repositório das tarefas dadas, na ordem do Painel.
+  const repoCardsOf = useCallback(
+    (list: NotionTask[]) => buildRepoCards({ tasks: list, schema, groupBy: boardGroupBy, detailsVia: '', details: detailsSource.details, tagProperties: [], showEmpty: false, search: '' }),
+    [schema, boardGroupBy, detailsSource.details],
+  )
+  // Seletor de repositório da tabela: a contagem segue a aba, a etapa e a busca, como os números das abas.
+  const repoOptions = useMemo(
+    () => (boardGroupBy ? repoChoices(repoCardsOf(filterBySearch(filterByStage(filterTasksByView(tasks, activeView), taskScope.stage), deferredSearch)), boardGroupBy, groupFilter, activeView.statusFilter) : []),
+    [boardGroupBy, repoCardsOf, tasks, activeView, taskScope.stage, deferredSearch, groupFilter],
+  )
+  // "Uma por repositório" vale para todos os repositórios com tarefas (abertas, ou todas a partir de
+  // "Todas"), sem os filtros da tela: uma etapa escolhida não pode deixar repositório sem a sua aba.
+  const repoViewStatus: NotionStatusScope = activeView.statusFilter === 'all' ? 'all' : 'open'
+  const repoViewCandidates = useMemo(
+    () => (boardGroupBy ? repoChoices(repoCardsOf(repoViewStatus === 'all' ? tasks : tasks.filter((task) => !task.completed)), boardGroupBy, null, repoViewStatus) : []),
+    [boardGroupBy, repoCardsOf, tasks, repoViewStatus],
+  )
 
   // "Uma por repositório": só dá para filtrar por coluna de escolha (select, multi-select, status);
   // agrupando por uma ligação entre databases o Painel funciona, mas a visualização não teria o que filtrar.
   const canCreateRepoViews = filterableProperties.some((property) => property.name === boardGroupBy)
-    && repoOptions.some((option) => option.value !== '')
+    && repoViewCandidates.some((option) => option.value !== '')
 
   function createRepoViews() {
     const what = repoViewsLabel(boardGroupBy)
     const plan = planRepoViews({
       property: boardGroupBy,
-      repos: repoOptions,
-      // As fixas escondidas (Todas, Concluídas) também contam para não repetir nome com elas.
+      repos: repoViewCandidates,
+      // As abas fixas também contam, para não repetir nome com elas.
       existing: [...BUILT_IN_VIEWS, ...customViews],
-      // Com as concluídas à mostra, a aba nova mostra todas; sem elas, só as abertas, como a aba "Abertas".
-      statusFilter: taskScope.showCompleted ? 'all' : 'open',
+      statusFilter: repoViewStatus,
     })
     setError(null)
     if (plan.create.length === 0) {
@@ -664,6 +693,11 @@ export function NotionTasksPanel({
     setMessage(`${count === 1 ? 'Criei 1 visualização' : `Criei ${count} visualizações`}, ${scope}.${kept}`)
   }
 
+  function clearFilters() {
+    persistTaskScope({ repo: null, stage: '' })
+    setSearch('')
+  }
+
   function selectRepo(key: string) {
     const label = repoOptions.find((option) => option.value === key)?.label || key
     persistTaskScope({ repo: key ? { property: boardGroupBy, key, label } : null })
@@ -672,7 +706,7 @@ export function NotionTasksPanel({
   // Cartão do Painel: abre a tabela já com o repositório escolhido no seletor.
   function openRepoCard(card: RepoCard) {
     persistTaskScope({ repo: { property: boardGroupBy, key: card.key, label: card.label } })
-    selectView(defaultTableView(taskScope.showCompleted).id)
+    selectView(BUILT_IN_VIEWS[0].id)
   }
 
   function syncNow() {
@@ -953,7 +987,7 @@ export function NotionTasksPanel({
   function deleteView(view: NotionTaskView) {
     if (!window.confirm(`Excluir a visualização “${view.name}”? Isso não afeta as tarefas no Notion.`)) return
     persistCustomViews(customViews.filter((current) => current.id !== view.id))
-    if (activeViewId === view.id) setActiveViewId(defaultTableView(taskScope.showCompleted).id)
+    if (activeViewId === view.id) setActiveViewId(BUILT_IN_VIEWS[0].id)
   }
 
   const loadTaskContent = useCallback(async (task: NotionTask) => {
@@ -1072,7 +1106,7 @@ export function NotionTasksPanel({
             </div>
             <p className="mt-1 truncate text-[11px] text-zinc-500">
               {selectedConnection?.label || 'Nenhuma conexão selecionada'}
-              {selectedDatabase ? ` · ${selectedDatabase.id}` : ''}
+              {selectedDatabase ? ` · ${syncing ? 'Revalidando com o Notion…' : stale ? 'Snapshot local desatualizado' : fetchedAt ? `Sincronizado ${formatDate(fetchedAt)}` : 'Ainda não sincronizado'}` : ''}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -1146,7 +1180,6 @@ export function NotionTasksPanel({
               <div className="flex items-center gap-2">
                 <Database size={14} className="text-(--f-core-white-soft)" />
                 <p className="font-medium text-zinc-100">Database compartilhada</p>
-                <button type="button" className="felixo-btn-icon ml-auto rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100 disabled:opacity-50" onClick={() => void loadDatabases()} disabled={busy || !connectionId} aria-label="Atualizar tabelas" title="Atualizar tabelas"><RefreshCw size={14} className={busy ? 'animate-spin' : ''} /></button>
               </div>
               <div className="flex gap-1.5">
                 <input className={`${inputClass} h-8 min-w-0 flex-1`} value={databaseQuery} onChange={(event) => setDatabaseQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void loadDatabases() }} placeholder="Filtrar tabelas compartilhadas" aria-label="Buscar database Notion" />
@@ -1174,9 +1207,8 @@ export function NotionTasksPanel({
         {secureStorage && !secureStorage.ok && !showWorkspaceSettings && (
           <p className="mt-3 rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] text-(--color-warning)">{secureStorage.reason}</p>
         )}
-        {(message || error || hasMoreTasks) && (
+        {(error || hasMoreTasks) && (
           <div className="mt-3 space-y-1.5">
-            {message && <p className="rounded-sm bg-white/4 px-2.5 py-2 text-[11px] text-(--f-core-white)" role="status">{message}</p>}
             {error && <p className="rounded-sm bg-[color-mix(in_srgb,var(--color-error)_14%,transparent)] px-2.5 py-2 text-[11px] text-theme-error" role="alert">{error}</p>}
             {hasMoreTasks && (
               <p className="rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] text-(--color-warning)" role="status">
@@ -1195,130 +1227,113 @@ export function NotionTasksPanel({
           </div>
         ) : (
           <>
-            <div className="mt-4 flex flex-wrap items-end gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-medium text-zinc-100">{activeView.name}</h2>
-                  <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-zinc-400">{isBoard ? boardCards.length : visibleTasks.length}</span>
-                </div>
-                <p className="mt-1 text-[11px] text-zinc-500">
-                  {syncing ? 'Revalidando com o Notion…' : stale ? 'Snapshot local desatualizado' : fetchedAt ? `Sincronizado ${formatDate(fetchedAt)}` : 'Ainda não sincronizado'}
-                </p>
-              </div>
-              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5 sm:flex-none">
-                <label className="relative min-w-52 flex-1 sm:w-56 sm:flex-none">
-                  <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-                  <input className={`${inputClass} h-8 pl-8`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={isBoard ? 'Buscar cartões' : 'Buscar tarefas'} aria-label="Buscar tarefas Notion" />
-                </label>
-                <button type="button" className="felixo-btn-icon rounded-md border border-white/10 p-1.5 text-zinc-400 hover:bg-white/5 hover:text-zinc-100 disabled:opacity-50" onClick={syncNow} disabled={busy || syncing} aria-label="Sincronizar tarefas" title="Sincronizar tarefas"><RefreshCw size={14} className={busy || syncing ? 'animate-spin' : ''} /></button>
-                <button
-                  type="button"
-                  className={`felixo-btn-icon rounded-md border p-1.5 ${autoSyncEnabled ? 'border-white/10 text-(--f-core-white-soft) hover:bg-(--f-core-white)/10' : 'border-white/10 text-zinc-500 hover:bg-white/5 hover:text-zinc-100'}`}
-                  onClick={() => setAutoSyncEnabled((value) => !value)}
-                  aria-pressed={autoSyncEnabled}
-                  aria-label={autoSyncEnabled ? 'Desligar sincronização automática' : 'Ligar sincronização automática (a cada minuto)'}
-                  title={autoSyncEnabled ? 'Sincronização automática ligada (a cada 1 min) — clique para desligar' : 'Sincronização automática desligada — clique para ligar'}
-                >
-                  <Clock size={14} />
-                </button>
-                {!isBoard && (
-                  <button
-                    type="button"
-                    className={`felixo-btn-icon rounded-md border p-1.5 ${taskScope.showCompleted ? 'border-white/10 text-(--f-core-white-soft) hover:bg-(--f-core-white)/10' : 'border-white/10 text-zinc-400 hover:bg-white/5 hover:text-zinc-100'}`}
-                    onClick={toggleShowCompleted}
-                    aria-pressed={taskScope.showCompleted}
-                    aria-label={taskScope.showCompleted ? 'Esconder tarefas concluídas' : 'Mostrar tarefas concluídas'}
-                    title={taskScope.showCompleted ? 'Concluídas à mostra — clique para esconder' : 'Concluídas escondidas — clique para mostrar'}
-                  >
-                    {taskScope.showCompleted ? <Eye size={14} /> : <EyeOff size={14} />}
-                  </button>
-                )}
-                <div ref={columnPickerRef} className={isBoard ? 'hidden' : 'relative'}>
-                  <button
-                    type="button"
-                    className={`felixo-btn-icon rounded-md border p-1.5 ${visibleColumns.length > 0 ? 'border-white/10 text-(--f-core-white-soft) hover:bg-(--f-core-white)/10' : 'border-white/10 text-zinc-400 hover:bg-white/5 hover:text-zinc-100'}`}
-                    onClick={() => setShowColumnPicker((value) => !value)}
-                    aria-expanded={showColumnPicker}
-                    aria-label="Escolher colunas da tabela"
-                    title="Escolher quais propriedades aparecem como coluna, sem precisar expandir a tarefa"
-                  >
-                    <Columns3 size={14} />
-                  </button>
-                  {showColumnPicker && (
-                    <div className="absolute right-0 top-[calc(100%+0.375rem)] z-10 w-64 rounded-lg border border-white/10 bg-zinc-900 p-2 shadow-xl">
-                      <p className="mb-1.5 px-1 text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">Colunas da tabela</p>
-                      {columnableProperties.length === 0 ? (
-                        <p className="px-1 py-1 text-[11px] text-zinc-500">Esta database não tem outras propriedades.</p>
-                      ) : (
-                        <div className="max-h-64 space-y-0.5 overflow-y-auto">
-                          {columnableProperties.map((name) => (
-                            <label key={name} className="flex items-center gap-2 rounded-sm px-1 py-1 text-[11px] text-zinc-300 hover:bg-white/5">
-                              <input type="checkbox" checked={visibleColumns.includes(name)} onChange={() => toggleColumn(name)} />
-                              <span className="truncate" title={name}>{name}</span>
-                            </label>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <button type="button" className="felixo-btn-icon rounded-md border border-white/10 p-1.5 text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={() => setShowWorkspaceSettings(true)} aria-label="Mostrar filtros e configuração" title="Filtros e configuração"><SlidersHorizontal size={14} /></button>
-              </div>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-b border-white/10 pb-2" role="tablist" aria-label="Visualizações de tarefas">
-              <div className={`flex items-center gap-1 rounded-md px-1 ${isBoard ? 'bg-zinc-700' : 'hover:bg-white/5'}`}>
+            <div className="mt-3 flex items-center gap-1.5 border-b border-white/10 pb-2">
+              <div className="flex shrink-0 items-center gap-1" role="tablist" aria-label="Visualizações de tarefas">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={isBoard}
-                  className={`flex items-center gap-1 rounded-sm px-1.5 py-1 text-[11px] ${isBoard ? 'text-zinc-100' : 'text-zinc-500 hover:text-zinc-200'}`}
+                  className={`${tabClass(isBoard)} flex shrink-0 items-center gap-1`}
                   onClick={() => selectView(REPO_BOARD_VIEW.id)}
                   title="Um cartão por repositório (ou por valor de uma coluna), com o placar das tarefas"
                 >
                   <LayoutGrid size={11} aria-hidden="true" /> {REPO_BOARD_VIEW.name}
                 </button>
-              </div>
-              {views.map((view) => {
-                const isActive = !isBoard && view.id === activeView.id
-                const editable = !isBuiltInView(view.id)
-                return (
-                  <div key={view.id} className={`group flex items-center gap-1 rounded-md px-1 ${isActive ? 'bg-zinc-700' : 'hover:bg-white/5'}`}>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      className={`rounded-sm px-1.5 py-1 text-[11px] ${isActive ? 'text-zinc-100' : 'text-zinc-500 hover:text-zinc-200'}`}
-                      onClick={() => selectView(view.id)}
-                      title={editable && view.propertyFilters[0] ? `${view.propertyFilters[0].property}: ${describeFilterValues(view.propertyFilters[0].property, view.propertyFilters[0].values)}` : undefined}
-                    >
-                      {view.name}
+                <span className="h-4 w-px shrink-0 bg-white/10" aria-hidden="true" />
+                {BUILT_IN_VIEWS.map((view) => {
+                  const isActive = !isBoard && view.id === activeView.id
+                  return (
+                    <button key={view.id} type="button" role="tab" aria-selected={isActive} className={`${tabClass(isActive)} shrink-0`} onClick={() => selectView(view.id)}>
+                      {view.name}{' '}
+                      <span className="tabular-nums text-zinc-500">{completeKey === dataScopeKey ? tabCounts[view.id].toLocaleString('pt-BR') : '…'}</span>
                     </button>
-                    {editable && (
-                      <span className="hidden items-center gap-0.5 group-focus-within:flex group-hover:flex">
-                        <button type="button" className="felixo-btn-icon rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-(--f-core-white-soft)" onClick={() => startEditingView(view)} aria-label={`Editar visualização ${view.name}`} title="Editar visualização"><Pencil size={11} /></button>
-                        <button type="button" className="felixo-btn-icon rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-theme-error" onClick={() => deleteView(view)} aria-label={`Excluir visualização ${view.name}`} title="Excluir visualização"><Trash2 size={11} /></button>
-                      </span>
-                    )}
-                  </div>
-                )
-              })}
-              <button type="button" className="felixo-btn flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={startCreatingView} aria-label="Criar nova visualização" title="Criar visualização com filtro avançado"><Plus size={12} /> Nova visualização</button>
-              {canCreateRepoViews && (
-                <button type="button" className="felixo-btn flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={createRepoViews} aria-label={`Criar uma visualização para cada ${repoViewsLabel(boardGroupBy)}`} title={`Cria uma aba para cada ${repoViewsLabel(boardGroupBy)} da lista (e uma para as tarefas sem ${repoViewsLabel(boardGroupBy)}); quem já tem a sua aba não é repetido`}><Layers size={12} /> Uma por {repoViewsLabel(boardGroupBy)}</button>
-              )}
-              {/* Vale para todas as abas da tabela; o Painel já mostra um cartão por repositório. */}
-              {!isBoard && repoOptions.length > 0 && (
-                <div className="ml-auto w-52 max-w-full">
+                  )
+                })}
+              </div>
+              {customViews.length > 0 && (
+                <div className="flex min-w-0 flex-1 items-center gap-1">
+                  <span className="h-4 w-px shrink-0 bg-white/10" aria-hidden="true" />
+                  {/* Dezenas de visões numa lista com busca: em abas elas ocupavam várias linhas. */}
                   <FelixoSelect
-                    value={groupFilter?.key ?? ''}
-                    options={repoOptions}
-                    onChange={selectRepo}
-                    searchable={repoOptions.length > 8}
-                    aria-label="Repositório das tarefas"
+                    className="min-w-0 max-w-64 flex-1"
+                    value={activeCustomView?.id ?? ''}
+                    options={customViews.map((view) => ({ value: view.id, label: view.name }))}
+                    onChange={selectView}
+                    placeholder={`Visões salvas (${customViews.length})`}
+                    searchable={customViews.length > 8}
+                    aria-label="Visões salvas"
                   />
+                  {activeCustomView && (
+                    <>
+                      <span className="shrink-0 text-[11px] tabular-nums text-zinc-500" title={activeCustomView.propertyFilters[0] ? `${activeCustomView.propertyFilters[0].property}: ${describeFilterValues(activeCustomView.propertyFilters[0].property, activeCustomView.propertyFilters[0].values)}` : undefined}>{visibleTasks.length.toLocaleString('pt-BR')}</span>
+                      <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-(--f-core-white-soft)" onClick={() => startEditingView(activeCustomView)} aria-label={`Editar visualização ${activeCustomView.name}`} title="Editar visualização"><Pencil size={11} /></button>
+                      <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-theme-error" onClick={() => deleteView(activeCustomView)} aria-label={`Excluir visualização ${activeCustomView.name}`} title="Excluir visualização"><Trash2 size={11} /></button>
+                    </>
+                  )}
                 </div>
               )}
+              <span className="ml-auto" />
+              <button type="button" className={`${iconButtonClass} shrink-0`} onClick={startCreatingView} aria-label="Criar nova visualização" title="Nova visualização com filtro por propriedade"><Plus size={14} /></button>
+              {canCreateRepoViews && (
+                <button type="button" className={`${iconButtonClass} shrink-0`} onClick={createRepoViews} aria-label={`Criar uma visualização para cada ${repoViewsLabel(boardGroupBy)}`} title={`Uma por ${repoViewsLabel(boardGroupBy)}: cria uma aba para cada um da lista (quem já tem a sua não é repetido)`}><Layers size={14} /></button>
+              )}
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <label className="relative min-w-40 flex-1">
+                <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+                <input className={`${inputClass} h-8 pl-8`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={isBoard ? 'Buscar cartões' : 'Buscar tarefas'} aria-label="Buscar tarefas Notion" />
+              </label>
+              {!isBoard && (stageOptions.length > 1 || taskScope.stage) && (
+                <div className="w-44 max-w-full">
+                  <FelixoSelect value={taskScope.stage} options={stageOptions} onChange={(stage) => persistTaskScope({ stage })} searchable={stageOptions.length > 8} aria-label="Etapa das tarefas" />
+                </div>
+              )}
+              {!isBoard && repoOptions.length > 0 && (
+                <div className="w-52 max-w-full">
+                  <FelixoSelect value={groupFilter?.key ?? ''} options={repoOptions} onChange={selectRepo} searchable={repoOptions.length > 8} aria-label="Repositório das tarefas" />
+                </div>
+              )}
+              <button type="button" className={iconButtonClass} onClick={syncNow} disabled={busy || syncing} aria-label="Sincronizar tarefas" title="Sincronizar tarefas"><RefreshCw size={14} className={busy || syncing ? 'animate-spin' : ''} /></button>
+              <button
+                type="button"
+                className={`${iconButtonClass} ${autoSyncEnabled ? 'text-(--f-core-white-soft)' : ''}`}
+                onClick={() => setAutoSyncEnabled((value) => !value)}
+                aria-pressed={autoSyncEnabled}
+                aria-label={autoSyncEnabled ? 'Desligar sincronização automática' : 'Ligar sincronização automática'}
+                title={autoSyncEnabled ? 'Sincronização automática ligada (1 min; 10 min em database grande) — clique para desligar' : 'Sincronização automática desligada — clique para ligar'}
+              >
+                <Clock size={14} />
+              </button>
+              <div ref={columnPickerRef} className={isBoard ? 'hidden' : 'relative'}>
+                <button
+                  type="button"
+                  className={`${iconButtonClass} ${visibleColumns.length > 0 ? 'text-(--f-core-white-soft)' : ''}`}
+                  onClick={() => setShowColumnPicker((value) => !value)}
+                  aria-expanded={showColumnPicker}
+                  aria-label="Escolher colunas da tabela"
+                  title="Escolher quais propriedades aparecem como coluna, sem precisar expandir a tarefa"
+                >
+                  <Columns3 size={14} />
+                </button>
+                {showColumnPicker && (
+                  <div className="absolute right-0 top-[calc(100%+0.375rem)] z-20 w-64 rounded-lg border border-white/10 bg-zinc-900 p-2 shadow-xl">
+                    <p className="mb-1.5 px-1 text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">Colunas da tabela</p>
+                    {columnableProperties.length === 0 ? (
+                      <p className="px-1 py-1 text-[11px] text-zinc-500">Esta database não tem outras propriedades.</p>
+                    ) : (
+                      <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                        {columnableProperties.map((name) => (
+                          <label key={name} className="flex items-center gap-2 rounded-sm px-1 py-1 text-[11px] text-zinc-300 hover:bg-white/5">
+                            <input type="checkbox" checked={visibleColumns.includes(name)} onChange={() => toggleColumn(name)} />
+                            <span className="truncate" title={name}>{name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             {showViewBuilder && (
@@ -1431,7 +1446,9 @@ export function NotionTasksPanel({
                   </thead>
                   <tbody aria-live="polite">
                     {visibleTasks.length === 0 ? (
-                      <tr><td colSpan={fixedColumnCount + visibleColumns.length} className="px-3 py-12 text-center text-xs text-zinc-500">Nenhuma tarefa encontrada.</td></tr>
+                      (busy || syncing) && tasks.length === 0 ? (
+                        <tr><td colSpan={fixedColumnCount + visibleColumns.length} className="px-3 py-12 text-center text-xs text-zinc-500"><span className="inline-flex items-center gap-2"><RefreshCw size={13} className="animate-spin" aria-hidden="true" /> Carregando as tarefas do Notion…</span><span className="mt-1 block text-[11px] text-zinc-600">Numa database grande a primeira carga leva até um minuto; as próximas abrem na hora.</span></td></tr>
+                      ) : <tr><td colSpan={fixedColumnCount + visibleColumns.length} className="px-3 py-12 text-center text-xs text-zinc-500">Nenhuma tarefa encontrada.{hasFilter && <>{' '}<button type="button" className="text-(--f-core-white-soft) underline hover:text-(--f-core-white)" onClick={clearFilters}>Limpar filtros</button></>}</td></tr>
                     ) : visibleTasks.slice(0, rowLimit).map((task) => {
                       const hasDetails = true
                       const isExpanded = expandedTaskId === task.id
@@ -1455,10 +1472,10 @@ export function NotionTasksPanel({
                               <div className="flex min-w-0 items-center gap-1">
                                 {hasDetails ? <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200" onClick={() => toggleTaskDetails(task)} aria-label={isExpanded ? `Recolher ${task.title}` : `Ver detalhes de ${task.title}`} title={isExpanded ? 'Recolher detalhes' : 'Ver detalhes'}>{isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button> : <span className="w-[19px] shrink-0" />}
                                 <span className={`min-w-0 flex-1 whitespace-normal wrap-break-word font-medium ${task.completed ? 'line-through' : 'text-zinc-100'}`} title={task.title}>{task.title}</span>
-                                {task.url && <a className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-600 opacity-0 hover:bg-white/10 hover:text-(--f-core-white-soft) focus-visible:opacity-100 group-hover:opacity-100" href={task.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${task.title}`} title="Abrir no Notion"><ExternalLink size={13} /></a>}
+                                {task.url && <a className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-600 hover:bg-white/10 hover:text-(--f-core-white-soft)" href={task.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${task.title}`} title="Abrir no Notion"><ExternalLink size={13} /></a>}
                               </div>
                             </td>
-                            {taskMode && <td className="px-3 py-2.5"><span className={`inline-flex max-w-full items-center truncate rounded-full border px-2 py-0.5 text-[11px] ${statusBadgeClass(task)}`}>{task.completed ? 'Concluída' : task.status || 'Sem estado'}</span></td>}
+                            {taskMode && <td className="px-3 py-2.5"><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-zinc-300"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STAGE_DOT[stageColor(schema, task.status)] ?? STAGE_DOT.default}`} aria-hidden="true" /><span className="truncate">{task.status || (task.completed ? 'Concluída' : 'Sem estado')}</span></span></td>}
                             {taskMode && <td className="px-3 py-2.5"><span className="truncate text-[11px] text-zinc-400">{task.priority || '—'}</span></td>}
                             {taskMode && <td className="px-3 py-2.5"><span className="flex items-center gap-1 text-[11px] text-zinc-400">{task.dueDate ? <><CalendarDays size={12} className="text-zinc-600" /> {formatShortDate(task.dueDate)}</> : '—'}</span></td>}
                             {visibleColumns.map((name) => {
@@ -1467,7 +1484,7 @@ export function NotionTasksPanel({
                             })}
                             <td className="px-3 py-2.5"><div className="flex justify-end gap-0.5 opacity-50 transition-opacity group-hover:opacity-100">{onSendToAgent && <button type="button" className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => void sendTaskToAgent(task)} disabled={busyTaskId === task.id} aria-label={`Enviar ${task.title} para um agente`} title="Enviar para agente"><Bot size={13} /></button>}<button type="button" className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => editTask(task)} disabled={busyTaskId === task.id} aria-label={`Editar ${task.title}`} title="Editar"><Pencil size={13} /></button><button type="button" className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-theme-error disabled:opacity-50" onClick={() => void archiveTask(task)} disabled={busyTaskId === task.id} aria-label={`Excluir ${task.title}`} title="Enviar para a lixeira"><Trash2 size={13} /></button></div></td>
                           </tr>
-                          {isExpanded && <tr className="border-b border-white/[0.07] bg-white/2"><td colSpan={fixedColumnCount + visibleColumns.length} className="px-12 pb-3 pt-1"><div className="max-w-4xl space-y-3 text-[11px] leading-5 text-zinc-400">{properties.length > 0 && <section className="rounded-md border border-white/8 bg-black/10 p-2.5" aria-label={`Propriedades de ${task.title}`}><p className="mb-2 text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">Propriedades</p><div className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">{properties.map((property) => <div key={property.name} className="min-w-0"><p className="truncate text-[10px] uppercase tracking-wide text-zinc-600" title={property.name}>{property.name}</p><p className="wrap-break-word text-zinc-300" title={property.value}>{property.value}</p></div>)}</div></section>}{taskContent?.status === 'loading' && <p className="text-zinc-500">Carregando conteúdo da página…</p>}{detailText ? <div className="min-w-0 rounded-md border border-white/8 bg-black/10 p-3"><DeferredMarkdownContent content={detailText} /></div> : taskContent?.status !== 'loading' && <p className="text-zinc-500">Sem conteúdo nesta página.</p>}{taskContent?.status === 'error' && <div className="flex flex-wrap items-center gap-2 text-(--color-warning)"><span>{taskContent.message}</span><button type="button" className="text-(--f-core-white-soft) underline hover:text-(--f-core-white)" onClick={() => void loadTaskContent(task)}>Tentar novamente</button></div>}{onSendToAgent && <button type="button" className="flex w-fit items-center gap-1 text-(--f-core-white-soft) hover:text-(--f-core-white) disabled:opacity-50" onClick={() => void sendTaskToAgent(task)} disabled={busyTaskId === task.id}><Bot size={12} /> Enviar para agente</button>}{task.url && <div className="flex flex-wrap items-center gap-3"><a className="flex w-fit items-center gap-1 text-(--f-core-white-soft) hover:text-(--f-core-white)" href={task.url} target="_blank" rel="noreferrer"><ExternalLink size={12} /> Abrir página no Notion</a><button type="button" className="flex w-fit items-center gap-1 text-zinc-400 hover:text-zinc-200" onClick={() => void copyTaskLink(task)}>{copiedTaskId === task.id ? <><Check size={12} className="text-(--f-core-white-soft)" /> Link copiado</> : <><Copy size={12} /> Copiar link</>}</button></div>}</div></td></tr>}
+                          {isExpanded && <tr className="border-b border-white/[0.07] bg-white/2"><td colSpan={fixedColumnCount + visibleColumns.length} className="px-12 pb-3 pt-1"><div className="max-w-4xl space-y-3 text-[11px] leading-5 text-zinc-400">{properties.length > 0 && <section className="rounded-md border border-white/8 bg-black/10 p-2.5" aria-label={`Propriedades de ${task.title}`}><p className="mb-2 text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">Propriedades</p><div className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">{properties.map((property) => <div key={property.name} className="min-w-0"><p className="truncate text-[10px] uppercase tracking-wide text-zinc-600" title={property.name}>{property.name}</p><p className="wrap-break-word text-zinc-300" title={property.value}>{property.value}</p></div>)}</div></section>}{taskContent?.status === 'loading' && <p className="text-zinc-500">Carregando conteúdo da página…</p>}{detailText ? <div className="min-w-0 rounded-md border border-white/8 bg-black/10 p-3"><DeferredMarkdownContent content={detailText} /></div> : taskContent?.status !== 'loading' && <p className="text-zinc-500">Sem conteúdo nesta página.</p>}{taskContent?.status === 'error' && <div className="flex flex-wrap items-center gap-2 text-(--color-warning)"><span>{taskContent.message}</span><button type="button" className="text-(--f-core-white-soft) underline hover:text-(--f-core-white)" onClick={() => void loadTaskContent(task)}>Tentar novamente</button></div>}{task.url && <div className="flex flex-wrap items-center gap-3"><button type="button" className="flex w-fit items-center gap-1 text-zinc-400 hover:text-zinc-200" onClick={() => void copyTaskLink(task)}>{copiedTaskId === task.id ? <><Check size={12} className="text-(--f-core-white-soft)" /> Link copiado</> : <><Copy size={12} /> Copiar link</>}</button></div>}</div></td></tr>}
                         </Fragment>
                       )
                     })}
@@ -1482,11 +1499,19 @@ export function NotionTasksPanel({
                   </tbody>
                 </table>
               </div>
-              <div className="flex items-center justify-between border-t border-white/[0.07] px-3 py-2 text-[10px] text-zinc-500"><span>{visibleTasks.length} tarefa(s) exibida(s)</span><span>{syncing ? 'Sincronizando…' : stale ? 'Dados locais' : 'Notion conectado'}</span></div>
             </div>
             </>
             )}
           </>
+        )}
+        {message && (
+          <div className="pointer-events-none sticky bottom-0 z-20 mt-3 flex justify-center">
+            <p className="pointer-events-auto flex max-w-full items-center gap-2 rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-[11px] text-(--f-core-white) shadow-xl" role="status">
+              <Check size={12} className="shrink-0 text-(--f-core-white-soft)" aria-hidden="true" />
+              <span className="min-w-0">{message}</span>
+              <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200" onClick={() => setMessage(null)} aria-label="Fechar aviso" title="Fechar"><X size={12} /></button>
+            </p>
+          </div>
         )}
       </div>
   )
@@ -1497,7 +1522,7 @@ function emptyDraft(): TaskDraft {
 }
 
 function emptyViewDraft(): { name: string; statusFilter: NotionStatusScope; property: string; values: string[] } {
-  return { name: '', statusFilter: 'all', property: '', values: [] }
+  return { name: '', statusFilter: 'open', property: '', values: [] }
 }
 
 function formatDate(value: string): string {
@@ -1533,8 +1558,6 @@ function getTaskProperties(
     .filter((property) => property.type !== 'title' && property.value && !hiddenNames.includes(property.name))
 }
 
-function statusBadgeClass(task: NotionTask): string {
-  if (task.completed) return 'border-white/10 bg-(--f-core-white)/10 text-(--f-core-white-soft)'
-  if (!task.status) return 'border-zinc-500/25 bg-zinc-500/10 text-zinc-400'
-  return 'border-white/10 bg-(--f-core-white)/10 text-(--f-core-white-soft)'
+function tabClass(active: boolean): string {
+  return `rounded-md px-2 py-1 text-[11px] ${active ? 'bg-zinc-700 text-zinc-100' : 'text-zinc-500 hover:bg-white/5 hover:text-zinc-200'}`
 }

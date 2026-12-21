@@ -36,9 +36,9 @@ export type FilterableProperty = {
 }
 
 export const BUILT_IN_VIEWS: readonly NotionTaskView[] = [
-  { id: 'all', name: 'Todas', statusFilter: 'all', propertyFilters: [] },
   { id: 'open', name: 'Abertas', statusFilter: 'open', propertyFilters: [] },
   { id: 'done', name: 'Concluídas', statusFilter: 'done', propertyFilters: [] },
+  { id: 'all', name: 'Todas', statusFilter: 'all', propertyFilters: [] },
 ]
 
 export function isBuiltInView(viewId: string): boolean {

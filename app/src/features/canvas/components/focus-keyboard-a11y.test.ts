@@ -17,10 +17,13 @@ describe('foco, teclado e nomes acessíveis do canvas', () => {
     expect(source('./FileNode.tsx')).toContain('opacity-0 hover:bg-black/20 hover:text-theme-error focus-visible:opacity-100')
   })
 
-  it('Editar e Excluir visualização (Notion) aparecem pelo foco, não só pelo hover', () => {
+  it('Editar e Excluir visualização e o link do Notion não dependem do hover (Tarefas Notion)', () => {
     const code = source('./tools/NotionTasksPanel.tsx')
-    expect(code).toContain('hidden items-center gap-0.5 group-focus-within:flex group-hover:flex')
-    expect(code).toContain('focus-visible:opacity-100 group-hover:opacity-100" href={task.url}')
+    // Ficam na tela junto da visão escolhida: antes surgiam só no hover/foco e alargavam a aba.
+    expect(code).toContain('aria-label={`Editar visualização ${activeCustomView.name}`}')
+    expect(code).toContain('aria-label={`Excluir visualização ${activeCustomView.name}`}')
+    expect(code).not.toContain('group-hover:flex')
+    expect(code).not.toMatch(/opacity-0[^"]*" href=\{task\.url\}/)
   })
 
   it('a sidebar expandida não tem dois botões com o mesmo nome (a marca ganhou um nome próprio)', () => {

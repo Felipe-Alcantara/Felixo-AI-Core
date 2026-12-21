@@ -810,7 +810,7 @@ declare global {
           dataSourceId?: string
           search?: string
           status?: 'all' | 'open' | 'done'
-          /** Lê a database inteira, além do teto de 2.000 linhas da tabela. */
+          /** Lê a database inteira (até 20.000 linhas); sem isto a carga para em 2.000. */
           complete?: boolean
         }) => Promise<NotionTasksResult>
         /** Leitura local instantânea (sem rede) — o lado "stale" do SWR. */

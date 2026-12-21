@@ -47,8 +47,8 @@ function task(overrides: Partial<NotionTask> = {}): NotionTask {
 }
 
 describe('notion-task-views', () => {
-  it('exposes Todas/Abertas/Concluídas como views fixas', () => {
-    expect(BUILT_IN_VIEWS.map((view) => view.id)).toEqual(['all', 'open', 'done'])
+  it('expõe Abertas/Concluídas/Todas como views fixas, nessa ordem', () => {
+    expect(BUILT_IN_VIEWS.map((view) => view.id)).toEqual(['open', 'done', 'all'])
     expect(isBuiltInView('all')).toBe(true)
     expect(isBuiltInView('minha-view')).toBe(false)
   })
@@ -56,9 +56,9 @@ describe('notion-task-views', () => {
   it('filtra por estado de conclusão', () => {
     const done = task({ id: 'a', completed: true })
     const open = task({ id: 'b', completed: false })
-    expect(taskMatchesView(done, BUILT_IN_VIEWS[1])).toBe(false) // Abertas
-    expect(taskMatchesView(done, BUILT_IN_VIEWS[2])).toBe(true) // Concluídas
-    expect(taskMatchesView(open, BUILT_IN_VIEWS[1])).toBe(true)
+    expect(taskMatchesView(done, BUILT_IN_VIEWS[0])).toBe(false) // Abertas
+    expect(taskMatchesView(done, BUILT_IN_VIEWS[1])).toBe(true) // Concluídas
+    expect(taskMatchesView(open, BUILT_IN_VIEWS[0])).toBe(true)
   })
 
   it('filtra por propriedade select, como "Repositório"', () => {
@@ -427,7 +427,7 @@ describe('notion-task-views', () => {
       ]
       const abertas = tasks.filter((item) => !item.completed)
       const cards = buildRepoCards({ tasks: abertas, schema, groupBy: 'Repositório', detailsVia: '', details: null, tagProperties: [], showEmpty: false, search: '' })
-      const lista = repoChoices(cards, 'Repositório', null, false)
+      const lista = repoChoices(cards, 'Repositório', null, 'open')
       const plan = planRepoViews({ property: 'Repositório', repos: lista, existing: [], statusFilter: 'open' })
 
       // A lista do seletor traz "todos" (que não vira aba), um item por repositório e "Sem Repositório" no fim.
