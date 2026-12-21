@@ -1150,7 +1150,7 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `obs` e `zernio`. O processo principal lê a
+instalador. Hoje há as entradas `github`, `obs` e `zernio`. O processo principal lê a
 pasta (`mcp-catalog.cjs`), instala por tipo (`mcp-installers.cjs`) e testa a
 saúde (`mcp-health.cjs`); a tela fica em Configurações
 (`McpCatalogSection.tsx`).
@@ -1166,9 +1166,9 @@ oficial já descreve (`version`, `description`, `repository`, `packages`,
 | `id` | sim | Igual ao nome do arquivo; vira o nome do servidor nas CLIs e o prefixo `mcp__<id>__` (sem `_`) |
 | `nome`, `categoria` | sim | Vitrine e busca (`criativo/transmissao`, `social/publicacao`) |
 | `origem` | sim | `oficial`, `licenca`, `mantenedor` e, se houver, `registroOficial` |
-| `instalacao` | sim | `tipo` (`npm`, `pypi`, `binario`, `oci`, `remoto`), pacote, versão fixa, comando; `porSistema` para o que muda por sistema |
+| `instalacao` | sim | `tipo` (`npm`, `pypi`, `binario`, `oci`, `remoto`), pacote, versão fixa, comando; `porSistema` para o que muda por sistema (`win32`) ou por sistema e processador (`win32-x64`; sem a chave do processador, a instalação é recusada) |
 | `transporte`, `execucao` | sim | `stdio` ou `http`; `por-agente`, `compartilhado` ou `remoto` |
-| `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`) ou `qr` (com `passos` e `quemPrecisaDoCelular`) |
+| `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`), `qr` (com `passos` e `quemPrecisaDoCelular`) ou `conta-github` (o acesso vem da conta do GitHub conectada no app; a tela não pede segredo e o processo principal o completa em `github-mcp.cjs`) |
 | `segredos` | se houver segredo | `nome`, `rotulo`, `comoObter`, `obrigatorio`; todo `isSecret` do `server.json` precisa estar aqui |
 | `preRequisitos`, `agentes`, `variantes` | não | O que checar antes, limitações por CLI e a variante mais segura |
 | `saude` | sim | `ferramenta`, `http` ou `dependencia` |
@@ -1190,6 +1190,8 @@ campos com a versão 1 é erro:
 | `conteudo`, `riscos`, `naoOferecidos` | `modulo`: o que entra, os riscos e o que fica de fora |
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
+
+`instalacao.tipo: "binario"` baixa um executável, ou um `.zip`/`.tar.gz` de release (o `github` usa o do `github/github-mcp-server`), confere o `sha256` e só então abre o pacote.
 
 `instalacao.tipo: "wheel"` instala um `.whl` fora do PyPI: endereço https,
 `sha256`, `arvoreTravada` e `python`; o wheel entra com `--no-deps` sobre a

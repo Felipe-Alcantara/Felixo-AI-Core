@@ -58,7 +58,7 @@ O projeto agora segue uma arquitetura híbrida:
 
 - **Terminal Adapters** controlam CLIs autenticadas por assinatura.
 - **Orchestrator Core** decide modo de execução, continuidade e contexto.
-- **MCP Layer** (em construção): os servidores cadastrados em [Configurações → Integrações](./docs/guias/GUIA-USUARIO.md#mcps-dos-agentes) chegam ao Claude, ao Codex e ao Gemini ao abrir o terminal e são gravados também na configuração das CLIs do login do sistema (ali as senhas ficam em texto); no app, os segredos ficam no cofre do sistema. Dá para trazer os MCPs que você já tinha e entrar pelo Codex sem terminal. O [catálogo curado](./docs/guias/GUIA-USUARIO.md#pelo-catálogo-sem-terminal) instala OBS Studio e Zernio sem terminal, com a origem e os riscos à vista ([formato das entradas](./docs/guias/GUIA-DESENVOLVEDOR.md#entrada-do-catálogo-de-mcps)). O catálogo de ferramentas do próprio app (Git, memória, contexto) ainda é só uma lista planejada, que nada consome.
+- **MCP Layer** (em construção): os servidores cadastrados em [Configurações → Integrações](./docs/guias/GUIA-USUARIO.md#mcps-dos-agentes) chegam ao Claude, ao Codex e ao Gemini ao abrir o terminal e são gravados também na configuração das CLIs do login do sistema (ali as senhas ficam em texto); no app, os segredos ficam no cofre do sistema. Dá para trazer os MCPs que você já tinha e entrar pelo Codex sem terminal. O [catálogo curado](./docs/guias/GUIA-USUARIO.md#pelo-catálogo-sem-terminal) instala OBS Studio, Zernio e o [GitHub oficial](./docs/guias/GUIA-USUARIO.md#github-leitura-por-padrão) (só leitura por padrão, usando a conta já conectada) sem terminal, com a origem e os riscos à vista ([formato das entradas](./docs/guias/GUIA-DESENVOLVEDOR.md#entrada-do-catálogo-de-mcps)). O catálogo de ferramentas do próprio app (Git, memória, contexto) ainda é só uma lista planejada, que nada consome.
 
 MCP não substitui as CLIs nem vira uma API universal de modelos. No Felixo AI Core, MCP é a camada de ferramentas; os modelos continuam entrando por adapters de terminal, APIs futuras ou modelos locais.
 
@@ -110,7 +110,7 @@ Base funcional entregue:
 - Registry de Terminal Adapters
 - Orchestrator Core inicial para decidir processo persistente, retomada nativa ou one-shot
 - MCPs cadastrados pela interface, escolhidos por agente ou entregues a todos (Claude, Codex e Gemini), com segredos no cofre; catálogo planejado de ferramentas do Felixo (ainda sem consumidor)
-- Catálogo curado de MCPs com instalação guiada (OBS Studio e Zernio), teste de saúde e desinstalação
+- Catálogo curado de MCPs com instalação guiada (OBS Studio, Zernio e GitHub), teste de saúde e desinstalação
 - Empacotamento Electron Builder e base de auto-update via GitHub Releases
 - Append incremental de resposta com cursor de streaming
 - Botão de parar para interromper processo em andamento

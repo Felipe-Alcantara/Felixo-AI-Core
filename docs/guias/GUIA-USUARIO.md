@@ -742,6 +742,29 @@ próxima abertura.
 Quando há versão mais nova de um item instalado, a vitrine mostra o aviso com o
 link do que mudou. Nada se atualiza sozinho: instale de novo para trocar.
 
+#### GitHub (leitura por padrão)
+
+O catálogo traz o **GitHub** oficial: o agente lê repositórios, issues e pull
+requests sem você criar token. Antes, conecte a sua conta em **Configurações →
+GitHub** (o app mostra um código e abre a página do GitHub). Depois, em
+**Configurações → Integrações → Catálogo → GitHub**, siga **Ver e instalar**: o app
+baixa o programa oficial, confere a assinatura dele e **usa a conta já conectada**,
+sem nada para colar. O acesso fica no cofre do app e só chega ao agente pelo
+ambiente do terminal; não é gravado nos arquivos das CLIs.
+
+- **Só leitura por padrão.** Escolha **GitHub** em **MCPs do agente**. Com a proteção do GitHub
+  (lockdown) ligada, o agente não cria, não muda e não apaga nada.
+- **Escrever é um segundo passo.** Depois de instalar, ligue **Também permitir que
+  os agentes criem e comentem issues e pull requests**. Isso cria um cadastro à
+  parte, **GitHub (também criar issues e PRs)**, que só vale para quem o escolher.
+- **Nunca chegam ao agente**, nem com a escrita ligada: mesclar pull request,
+  enviar arquivos, criar ou apagar repositório. Isso vale mesmo no modo yolo.
+- **Limite:** o agente enxerga **todos** os repositórios da conta conectada,
+  inclusive os privados; escolher só alguns exige um GitHub App do Felixo AI Core,
+  que ainda não existe. O texto de issues e pull requests de outras pessoas pode
+  trazer instruções escondidas para o agente.
+- O preset **Revisor de PR** já recebe o GitHub só leitura.
+
 #### Buscar no registro oficial (não curado)
 
 Abaixo do catálogo há a busca no [registro oficial de MCPs](https://registry.modelcontextprotocol.io).
