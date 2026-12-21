@@ -187,7 +187,8 @@ function normalizeMetrics(metrics) {
       label,
       used: normalizeNumber(metric.used),
       limit: normalizeNumber(metric.limit),
-      remaining: normalizeNumber(metric.remaining),
+      // Saldo em dinheiro pode ser devedor (gastou mais do que comprou); janela e contagem não.
+      remaining: normalizeNumber(metric.remaining, metric.unit === 'US$' ? -Infinity : 0),
       unit: cleanString(metric.unit, 30) || null,
       precision: cleanString(metric.precision, 30) || 'unknown',
       resetAt: normalizeTimestamp(metric.resetAt),
@@ -384,13 +385,13 @@ function normalizeStatusDetailValue(value, depth) {
   return normalizeStatusDetails(value, depth)
 }
 
-function normalizeNumber(value) {
+function normalizeNumber(value, minimum = 0) {
   if (value === null || value === undefined || value === '') {
     return null
   }
 
   const number = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(number) && number >= 0 ? number : null
+  return Number.isFinite(number) && number >= minimum ? number : null
 }
 
 function normalizeIso(value) {

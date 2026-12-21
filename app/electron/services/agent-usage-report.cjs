@@ -328,7 +328,7 @@ function mergeAuthIdentity(providerId, auth, extra) {
  * nesse caso não existe métrica, e nada é inventado.
  */
 function parseOpeniaCredits(output) {
-  const values = [...output.matchAll(/\$\s*(\d+(?:[.,]\d+)?)/g)].map((match) =>
+  const values = [...output.matchAll(/\$\s*(-?\d+(?:[.,]\d+)?)/g)].map((match) =>
     Number(match[1].replace(',', '.')),
   )
 

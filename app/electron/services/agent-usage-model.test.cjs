@@ -271,6 +271,15 @@ test('normalizeMetrics limita a 24 métricas mesmo recebendo uma fonte hostil co
   assert.equal(normalizeMetrics(muitasMetricas).length, 24)
 })
 
+test('normalizeMetrics guarda saldo devedor em US$, e só nele o restante pode ser negativo', () => {
+  const [saldo, janela] = normalizeMetrics([
+    { key: 'credits', label: 'Créditos da conta', used: 5.52, limit: 5, remaining: -0.52, unit: 'US$' },
+    { key: 'janela', label: 'Janela', used: 110, limit: 100, remaining: -10, unit: '%' },
+  ])
+  assert.equal(saldo.remaining, -0.52)
+  assert.equal(janela.remaining, null)
+})
+
 test('normalizeNumber recusa não-finito e negativo em vez de gravar lixo', () => {
   assert.equal(normalizeNumber(Number.POSITIVE_INFINITY), null)
   assert.equal(normalizeNumber(Number.NaN), null)

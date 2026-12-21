@@ -188,6 +188,15 @@ test('agent usage report não inventa saldo quando o openia não tem chave', () 
   )
 })
 
+test('agent usage report lê o saldo negativo do openia (gastou mais do que comprou)', () => {
+  // O `format_line` do Openia 0.2.1 escreve o sinal depois do cifrão.
+  const [metric] = parseAgentUsage('openia', 'OpenRouter  usado $5.5200  ·  resta $-0.52  (de $5.00)').metrics
+
+  assert.equal(metric?.used, 5.52)
+  assert.equal(metric.remaining, -0.52)
+  assert.equal(metric.limit, 5)
+})
+
 test('agent usage report aceita saldo zerado do openia como zero', () => {
   const [metric] = parseAgentUsage(
     'openia',
