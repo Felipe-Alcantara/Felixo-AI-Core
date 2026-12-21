@@ -92,7 +92,7 @@ export const terminalSurfaces: InventoryElement[] = [
         locator: 'aria-label="Abrir o terminal em picture-in-picture"',
         kind: 'button',
         trigger: 'clique no cabeçalho do painel (ícone de picture-in-picture)',
-        effect: 'Abre o terminal numa janela felixo-aux-pip-<sessão>: pequena (520×320, no canto inferior direito na primeira vez), sempre no topo (nível floating, em todas as áreas de trabalho) e visível mesmo com o app na bandeja. Enquanto houver PiP, a principal não é estrangulada em segundo plano (setBackgroundThrottling(false)), porque é ela quem desenha o xterm. Volta igual à janela comum.',
+        effect: 'Abre o terminal numa janela felixo-aux-pip-<sessão>: pequena (520×320, no canto inferior direito na primeira vez), sempre no topo (em todas as áreas de trabalho; no Wayland o sistema não deixa, e o painel mostra o motivo) e visível mesmo com o app na bandeja. Enquanto houver PiP, a principal não é estrangulada em segundo plano (setBackgroundThrottling(false)), porque é ela quem desenha o xterm. Volta igual à janela comum.',
         failure: 'Janela negada pelo sistema: o terminal fica no painel e a barra de status mostra "Não foi possível abrir o picture-in-picture."',
         test: { file: 'src/features/canvas/components/terminal-detach.test.ts' },
       },

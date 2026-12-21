@@ -1038,6 +1038,15 @@ type TerminalPaneProps = {
  * o xterm. Cada painel tem o próprio encaixe de tamanho (um ResizeObserver por
  * contêiner), então dois painéis não brigam pelo `fit()`.
  */
+/** O picture-in-picture não tem barra: no Wayland, quem diz que ele não fica por cima (e o que fazer) é o painel. */
+function MotivoSemPorCima() {
+  const [motivo, setMotivo] = useState('')
+  useEffect(() => {
+    void window.felixo?.auxWindows?.capabilities().then((suporte) => setMotivo(suporte.motivo))
+  }, [])
+  return motivo ? <span className="max-w-sm px-4 text-center text-zinc-300">{motivo}</span> : null
+}
+
 function TerminalPane({
   pane,
   solo,
@@ -1681,6 +1690,7 @@ function TerminalPane({
                 ? 'Este terminal está em picture-in-picture.'
                 : 'Este terminal está em outra janela.'}
             </span>
+            {detachedTerminal.modo === 'pip' && <MotivoSemPorCima />}
             <button
               type="button"
               onClick={bringBackFromWindow}

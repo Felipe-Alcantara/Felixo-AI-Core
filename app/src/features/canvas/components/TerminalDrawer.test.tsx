@@ -161,6 +161,27 @@ describe('TerminalDrawer (controles)', () => {
       expect(screen.getByRole('button', { name: 'Abrir o terminal em picture-in-picture' })).toBeTruthy()
     })
 
+    it('no Wayland, o painel diz que o picture-in-picture não fica por cima; a janela comum já diz na barra dela', async () => {
+      const motivo = 'No Wayland o sistema não deixa o app manter uma janela por cima.'
+      const comFelixo = window as unknown as { felixo?: unknown }
+      const antes = comFelixo.felixo
+      comFelixo.felixo = { auxWindows: { capabilities: async () => ({ onTop: false, motivo }), setOnTop: async () => false } }
+      try {
+        vi.spyOn(window, 'open').mockImplementation(() => janelaFalsa() as unknown as Window)
+        montar()
+
+        await clicar('Abrir o terminal em picture-in-picture')
+        expect(screen.getByText(motivo)).toBeTruthy()
+
+        await clicar('Trazer de volta')
+        await clicar('Abrir o terminal em outra janela')
+        expect(screen.queryByText(motivo)).toBeNull()
+      } finally {
+        fecharJanelaDoTerminal('no-1')
+        comFelixo.felixo = antes
+      }
+    })
+
     it('janela negada pelo sistema: o terminal fica no painel', async () => {
       vi.spyOn(window, 'open').mockReturnValue(null)
       montar()
