@@ -70,6 +70,8 @@ describe('detachTerminal', () => {
     expect(win.document.title).toBe('Claude da casa — Felixo AI Core')
     expect(win.document.body.contains(handle!.container)).toBe(true)
     expect(store.attach).toHaveBeenCalledWith('agente-1', handle!.container)
+    // O FitAddon desconta só a margem do próprio xterm: a do contêiner não pode entrar na altura que ele lê.
+    expect(handle!.container.style.boxSizing).toBe('content-box')
     // O encaixe usa o rAF da janela onde o terminal está, não o da principal.
     expect(win.requestAnimationFrame).toHaveBeenCalled()
   })

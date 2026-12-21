@@ -152,7 +152,8 @@ export function detachTerminal({
 
   const container = doc.createElement('div')
   container.setAttribute('data-felixo-terminal-mount', '')
-  container.style.cssText = `box-sizing:border-box;flex:1;min-height:0;width:100vw;padding:${modo === 'pip' ? '2px' : '4px 4px 8px'}`
+  // `content-box`: o encaixe do xterm lê a altura calculada; com a margem dentro dela, sobrava uma linha cortada.
+  container.style.cssText = `box-sizing:content-box;flex:1;min-height:0;min-width:0;padding:${modo === 'pip' ? '2px' : '4px 4px 8px'}`
   doc.body.appendChild(container)
 
   // O encaixe usa o rAF e o ResizeObserver da janela onde o terminal está.
