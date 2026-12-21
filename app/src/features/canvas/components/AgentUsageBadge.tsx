@@ -9,6 +9,9 @@ const SOURCES: Record<string, string> = {
   'gemini-session': 'arquivo da conversa do Gemini',
 }
 
+/** `claude-opus-5-6[1m]` é o mesmo modelo com a janela de 1 milhão. */
+const semJanela = (model: string) => model.replace(/\[1m\]$/i, '')
+
 type Props = { nodeId: string; command?: string; accountId?: string | null }
 
 /**
@@ -50,7 +53,7 @@ export function AgentUsageBadge({ nodeId, command, accountId }: Props) {
       {share !== null && Math.round(share) >= 1 && (
         <span
           className="felixo-node-usage-share"
-          title="Estimativa: parte da alta da janela da conta, desde que o app abriu, dividida pelos tokens de cada agente do app. Uso fora do app entra na conta e distorce o número."
+          title="Estimativa: parte da alta da janela da conta, desde que o app abriu, dividida pelo gasto de cada agente do app. Uso fora do app entra na conta e distorce o número."
         >
           ≈{Math.round(share)}% est.
         </span>
@@ -77,12 +80,12 @@ export function SessionUsageDetails({ nodeId, command, args }: { nodeId: string;
         `${formatTokens(session.tokens.total ?? 0)} · entrada ${number(session.tokens.input)} · saída ${number(session.tokens.output)} · cache lido ${number(session.tokens.cacheRead)} · raciocínio ${number(session.tokens.reasoning)}`,
       ])
     }
-    if (summary.context) rows.push(['Contexto', `${summary.context} de ${number(session.contextWindowTokens)} tokens`])
+    if (summary.context) rows.push(['Contexto', `${summary.context} · ${number(session.contextTokens)} de ${number(session.contextWindowTokens)} tokens`])
     if (session.costUsdEquivalent !== null) {
       rows.push(['Custo equivalente', `${summary.value} (estimativa da CLI a preço de tabela; zera no /clear)`])
     }
     if (session.model) {
-      const differs = configured && !session.model.includes(configured) ? ` — difere do configurado (${configured})` : ''
+      const differs = configured && !semJanela(session.model).includes(semJanela(configured)) ? ` — difere do configurado (${configured})` : ''
       rows.push(['Modelo agora', `${session.model}${differs}`])
     }
     if (session.effort || session.fastMode) rows.push(['Esforço', [session.effort, session.fastMode ? 'fast ligado' : ''].filter(Boolean).join(' · ')])

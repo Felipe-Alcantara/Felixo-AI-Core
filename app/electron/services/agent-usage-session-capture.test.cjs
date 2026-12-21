@@ -73,9 +73,9 @@ test('lê a sessão do terminal vivo, entrega a janela à conta dele e só avisa
     assert.equal(reading.ptySessionId, 'canvas-a')
     assert.equal(reading.accountId, 'conta-b')
     assert.equal(reading.session.model, 'claude-opus-5-5')
-    assert.deepEqual(reading.session.tokens, {
-      input: 1000, output: 500, cacheRead: null, cacheWrite: null, reasoning: null, total: 1500,
-    })
+    // O total da status line é o contexto de agora, não o gasto da sessão.
+    assert.equal(reading.session.tokens, null)
+    assert.equal(reading.session.contextTokens, 1000)
     assert.equal(reading.session.costUsdEquivalent, 1.25)
     assert.equal(reading.accountWindows[0].key, 'rate_limits.five_hour')
     assert.equal(reading.accountWindows[0].used, 41)
@@ -88,7 +88,7 @@ test('lê a sessão do terminal vivo, entrega a janela à conta dele e só avisa
     writeSession(sessions, 'canvas-a', { ...BODY, inputTokens: 2000 }, 5)
     capture.tick()
     assert.equal(batches.length, 2)
-    assert.equal(capture.list()[0].session.tokens.input, 2000)
+    assert.equal(capture.list()[0].session.contextTokens, 2000)
     assert.equal(windows.length, 2, 'cada resposta confirma a janela da conta; o serviço decide se grava')
   } finally {
     cleanup()
@@ -147,6 +147,27 @@ test('ignora terminal de outro provider, arquivo quebrado ou truncado e leitura 
   }
 })
 
+test('sessão compactada com janela de 1 milhão: o contexto cai e o custo continua somando', () => {
+  const { dir, cleanup } = createDir()
+  try {
+    const live = { items: [{ sessionId: 'canvas-a', providerId: 'claude', accountId: null }] }
+    const { capture } = build(dir, live)
+    const sessions = path.join(dir, 'sessions')
+    const body = { ...BODY, model: 'claude-opus-5-6[1m]', contextWindowTokens: 1000000 }
+    const ler = (extra, idade) => {
+      writeSession(sessions, 'canvas-a', { ...body, ...extra }, idade)
+      capture.tick()
+      const { model, tokens, contextTokens, contextUsedPercent, contextWindowTokens, costUsdEquivalent } = capture.list()[0].session
+      return { model, tokens, contextTokens, contextUsedPercent, contextWindowTokens, costUsdEquivalent }
+    }
+    const fixo = { model: 'claude-opus-5-6[1m]', tokens: null, contextWindowTokens: 1000000 }
+    assert.deepEqual(ler({ inputTokens: 960000, contextUsedPercent: 96, costUsd: 8 }, 0), { ...fixo, contextTokens: 960000, contextUsedPercent: 96, costUsdEquivalent: 8 })
+    assert.deepEqual(ler({ inputTokens: 0, contextUsedPercent: null, costUsd: 9 }, 5), { ...fixo, contextTokens: 0, contextUsedPercent: null, costUsdEquivalent: 9 })
+  } finally {
+    cleanup()
+  }
+})
+
 test('valor que não é número finito ou texto curto vira nulo, sem derrubar a leitura', () => {
   const { dir, cleanup } = createDir()
   try {
@@ -164,7 +185,7 @@ test('valor que não é número finito ou texto curto vira nulo, sem derrubar a 
     capture.tick()
     const reading = batches[0].changed[0]
     assert.equal(reading.session.costUsdEquivalent, null)
-    assert.equal(reading.session.tokens, null)
+    assert.equal(reading.session.contextTokens, null)
     assert.equal(reading.session.model.length, 100)
     assert.deepEqual(reading.accountWindows, [])
   } finally {

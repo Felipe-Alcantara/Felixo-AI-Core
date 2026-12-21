@@ -104,6 +104,7 @@ function readCodexSession(arquivo, anterior = null, fileSystem = fs) {
           reasoning: numero(total.reasoning_output_tokens),
           total: numero(total.total_tokens),
         },
+        contextTokens: noContexto,
         contextUsedPercent: janela && noContexto !== null ? Math.min(100, Math.round((noContexto / janela) * 1000) / 10) : null,
         contextWindowTokens: janela,
         costUsdEquivalent: null,
@@ -158,6 +159,7 @@ function readGeminiSession(arquivo, _anterior = null, fileSystem = fs) {
     measuredAt: Number.isFinite(Date.parse(ultima.timestamp)) ? new Date(ultima.timestamp).toISOString() : fileSystem.statSync(arquivo).mtime.toISOString(),
     session: {
       tokens: { input: somar('input') - cache, output: somar('output'), cacheRead: cache, cacheWrite: null, reasoning: somar('thoughts'), total: somar('total') },
+      contextTokens: null,
       contextUsedPercent: null,
       contextWindowTokens: null,
       costUsdEquivalent: null,

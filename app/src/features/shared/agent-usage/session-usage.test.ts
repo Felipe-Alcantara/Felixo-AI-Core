@@ -111,6 +111,19 @@ describe('estimativa da fatia da janela', () => {
     expect(estimar.observe('c1', 1, [comJanela('a', 1, 300)]).size).toBe(0)
   })
 
+  it('com custo publicado divide pelo custo, e o contador que voltou a zero (/clear) conta o que já gastou de novo', () => {
+    const comCusto = (id: string, costUsdEquivalent: number) => {
+      const base = leitura(id, {}, null)
+      return { ...base, session: { ...base.session, costUsdEquivalent } }
+    }
+    const estimar = createWindowEstimator()
+    estimar.observe('c1', 10, [comCusto('a', 4), comCusto('b', 1)])
+    const depois = estimar.observe('c1', 14, [comCusto('a', 7), comCusto('b', 2)])
+    expect([depois.get('a'), depois.get('b')]).toEqual([3, 1])
+    const limpo = estimar.observe('c1', 18, [comCusto('a', 1), comCusto('b', 5)])
+    expect([limpo.get('a'), limpo.get('b')]).toEqual([4, 4])
+  })
+
   it('alta sem token novo de agente do app não é atribuída a ninguém', () => {
     const estimar = createWindowEstimator()
     estimar.observe('c1', 10, [comJanela('a', 10, 100)])

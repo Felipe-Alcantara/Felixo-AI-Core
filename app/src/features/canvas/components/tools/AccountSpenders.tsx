@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { agentUsageLiveStore as store } from '../../../shared/agent-usage/agent-usage-live-store'
-import { describeSessionPart } from '../../../shared/agent-usage/session-usage'
+import { describeSessionPart, sessionSpend } from '../../../shared/agent-usage/session-usage'
 import { nodeIdFromPtySessionId } from '../../services/account-chain-view'
 
 type Props = {
@@ -17,7 +17,7 @@ export function AccountSpenders({ providerId, accountId, nodeLabels, onFocusNode
   const now = useSyncExternalStore(store.subscribe, store.now)
   const readings = store
     .accountSessions(providerId, accountId)
-    .sort((a, b) => (b.session.tokens?.total ?? 0) - (a.session.tokens?.total ?? 0))
+    .sort((a, b) => sessionSpend(b) - sessionSpend(a))
   if (readings.length === 0) return null
 
   return (

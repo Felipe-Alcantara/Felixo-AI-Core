@@ -118,16 +118,19 @@ export function describeSessionPart(reading: AgentUsageSessionReading | null, pr
   }
 }
 
-/** Peso de uma sessão na divisão: o que foi processado de novo (leitura de cache fica de fora). */
-function spentTokens(reading: AgentUsageSessionReading): number {
-  const tokens = reading.session.tokens
+/**
+ * Quanto a sessão já gastou, para comparar agentes da mesma conta: o custo quando a CLI o publica
+ * (Claude); senão os tokens processados de novo (leitura de cache fica de fora).
+ */
+export function sessionSpend({ session: { costUsdEquivalent, tokens } }: AgentUsageSessionReading): number {
+  if (costUsdEquivalent !== null) return costUsdEquivalent
   return tokens ? (tokens.input ?? 0) + (tokens.output ?? 0) + (tokens.cacheWrite ?? 0) : 0
 }
 
 /**
  * Estimativa da fatia da janela de cada agente: cada alta do percentual da
- * conta, desde que o app abriu, é dividida pelos tokens que cada agente do app
- * gastou desde a alta anterior. Uso fora do app entra na mesma alta.
+ * conta, desde que o app abriu, é dividida pelo que cada agente do app gastou
+ * desde a alta anterior. Uso fora do app entra na mesma alta.
  */
 export function createWindowEstimator() {
   type Account = { percent: number; baseline: Map<string, number>; shares: Map<string, number> }
@@ -135,7 +138,7 @@ export function createWindowEstimator() {
 
   return {
     observe(key: string, percent: number, readings: AgentUsageSessionReading[]): Map<string, number> {
-      const spent = new Map(readings.map((reading) => [reading.ptySessionId, spentTokens(reading)]))
+      const spent = new Map(readings.map((reading) => [reading.ptySessionId, sessionSpend(reading)]))
       let account = accounts.get(key)
       // Primeira medição, ou janela renovada: recomeça sem atribuir nada.
       if (!account || percent < account.percent) {
@@ -143,7 +146,11 @@ export function createWindowEstimator() {
         accounts.set(key, account)
         return new Map()
       }
-      for (const [id, value] of spent) if (!account.baseline.has(id)) account.baseline.set(id, value)
+      for (const [id, value] of spent) {
+        const before = account.baseline.get(id)
+        // O contador que caiu recomeçou do zero (`/clear`): o que ele marca é gasto novo.
+        if (before === undefined || value < before) account.baseline.set(id, before === undefined ? value : 0)
+      }
       const rise = percent - account.percent
       if (rise > 0) {
         const deltas = [...spent].map(([id, value]) => [id, Math.max(0, value - (account.baseline.get(id) ?? value))] as const)

@@ -5,14 +5,14 @@ import { AgentUsageBadge, SessionUsageDetails } from './AgentUsageBadge'
 import type { AgentUsageSessionBatch, AgentUsageSessionReading } from '../../shared/agent-usage/agent-usage'
 
 const janela = (used: number) => [{ key: 'a', label: 'Janela de 5 horas', used, limit: 100, remaining: 100 - used, unit: '%', precision: 'percentage', resetAt: null }]
-const leitura = (id: string, used: number, tokens: number): AgentUsageSessionReading => ({
+const leitura = (id: string, used: number, tokens: number, costUsdEquivalent = 4.12): AgentUsageSessionReading => ({
   ptySessionId: id,
   providerId: 'claude',
   accountId: 'c1',
   agentSessionId: 'x',
   source: 'claude-statusline',
   measuredAt: new Date().toISOString(),
-  session: { tokens: { input: tokens, output: 0, cacheRead: null, cacheWrite: null, reasoning: null, total: tokens }, contextUsedPercent: 31, contextWindowTokens: 200000, costUsdEquivalent: 4.12, model: 'claude-opus', effort: 'high', fastMode: true },
+  session: { tokens: { input: tokens, output: 0, cacheRead: null, cacheWrite: null, reasoning: null, total: tokens }, contextTokens: 62000, contextUsedPercent: 31, contextWindowTokens: 200000, costUsdEquivalent, model: 'claude-opus', effort: 'high', fastMode: true },
   accountWindows: janela(used),
 })
 
@@ -44,9 +44,9 @@ describe('selo de limite e consumo no bloco', () => {
     expect(selo.textContent).toBe('! 5h 84%ctx 31%US$ 4,12 eq.')
     expect(selo.getAttribute('aria-label')).toBe('Conta: 5h 84%, perto do limite. Sessão: ctx 31%, US$ 4,12 eq.')
 
-    const depois = { ...leitura('canvas:a', 96, 5000), measuredAt: new Date(Date.now() + 1000).toISOString() }
+    const depois = { ...leitura('canvas:a', 96, 5000, 5.12), measuredAt: new Date(Date.now() + 1000).toISOString() }
     await act(async () => avisar({ changed: [depois], removed: [] }))
-    expect(selo.textContent).toBe('!! 5h 96%ctx 31%US$ 4,12 eq.≈12% est.')
+    expect(selo.textContent).toBe('!! 5h 96%ctx 31%US$ 5,12 eq.≈12% est.')
     expect(selo.querySelector('[data-level="critico"]')).toBeTruthy()
   })
 
@@ -68,11 +68,18 @@ describe('selo de limite e consumo no bloco', () => {
     expect(container.textContent).not.toContain(' 0%')
   })
 
+  it('o modelo com a janela de 1 milhão não difere do configurado', async () => {
+    const { container } = render(<SessionUsageDetails nodeId="b" command="claude" args={['--model', 'claude-opus[1m]']} />)
+    await flush()
+    expect(container.textContent).toContain('claude-opus')
+    expect(container.textContent).not.toContain('difere')
+  })
+
   it('os detalhes separam tokens, contexto, custo, modelo ao vivo e fonte', async () => {
     const { container } = render(<SessionUsageDetails nodeId="b" command="claude" args={['--model', 'opus-antigo']} />)
     await flush()
     const texto = container.textContent ?? ''
-    for (const trecho of ['Uso desta sessão', 'entrada 1.000', 'ctx 31%', 'estimativa da CLI', 'claude-opus', 'difere do configurado (opus-antigo)', 'high', 'fast ligado', 'status line do Claude']) {
+    for (const trecho of ['Uso desta sessão', 'entrada 1.000', 'ctx 31% · 62.000 de 200.000 tokens', 'estimativa da CLI', 'claude-opus', 'difere do configurado (opus-antigo)', 'high', 'fast ligado', 'status line do Claude']) {
       expect(texto).toContain(trecho)
     }
   })

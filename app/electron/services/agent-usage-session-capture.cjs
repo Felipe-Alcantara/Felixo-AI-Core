@@ -52,7 +52,7 @@ function statuslineFileId(ptySessionId) {
  * @property {string | null} agentSessionId
  * @property {'claude-statusline' | 'codex-rollout' | 'gemini-session'} source
  * @property {string} measuredAt
- * @property {{ tokens: { input: number | null, output: number | null, cacheRead: number | null, cacheWrite: number | null, reasoning: number | null, total: number | null } | null, contextUsedPercent: number | null, contextWindowTokens: number | null, costUsdEquivalent: number | null, model: string | null, effort: string | null, fastMode: boolean }} session
+ * @property {{ tokens: { input: number | null, output: number | null, cacheRead: number | null, cacheWrite: number | null, reasoning: number | null, total: number | null } | null, contextTokens: number | null, contextUsedPercent: number | null, contextWindowTokens: number | null, costUsdEquivalent: number | null, model: string | null, effort: string | null, fastMode: boolean }} session
  * @property {Array<object>} accountWindows
  */
 
@@ -274,9 +274,6 @@ function readSessionFile(fileSystem, filePath, liveSession) {
     return null
   }
 
-  const input = finiteOrNull(raw.inputTokens)
-  const output = finiteOrNull(raw.outputTokens)
-
   return {
     ptySessionId: liveSession.sessionId,
     providerId: 'claude',
@@ -285,18 +282,10 @@ function readSessionFile(fileSystem, filePath, liveSession) {
     source: 'claude-statusline',
     measuredAt,
     session: {
-      tokens:
-        input === null && output === null
-          ? null
-          : {
-              input,
-              output,
-              // A status line só traz o cache da última chamada, não o acumulado.
-              cacheRead: null,
-              cacheWrite: null,
-              reasoning: null,
-              total: (input ?? 0) + (output ?? 0),
-            },
+      // Os totais da status line são o que está no contexto agora (caem no `/compact`), não o
+      // gasto da sessão: quem acumula é o custo.
+      tokens: null,
+      contextTokens: finiteOrNull(raw.inputTokens),
       contextUsedPercent: finiteOrNull(raw.contextUsedPercent),
       contextWindowTokens: finiteOrNull(raw.contextWindowTokens),
       costUsdEquivalent: finiteOrNull(raw.costUsd),

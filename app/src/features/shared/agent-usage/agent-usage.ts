@@ -34,6 +34,8 @@ export type AgentUsageSessionReading = {
       reasoning: number | null
       total: number | null
     } | null
+    /** Tokens no contexto agora. O percentual do Claude é da janela de compactação automática, não da total. */
+    contextTokens?: number | null
     contextUsedPercent: number | null
     contextWindowTokens: number | null
     costUsdEquivalent: number | null
