@@ -132,8 +132,9 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
   function windowOpenHandler(details) {
     const id = parseAuxFrameName(details?.frameName)
     if (!id || details?.url !== 'about:blank') return null
-    if (windows.has(id)) return null
-    if (windows.size + reserved.size >= MAX_AUX_WINDOWS && !reserved.has(id)) return { action: 'deny' }
+    // Uma janela viva com este nome seria reaproveitada pelo próprio window.open, sem chegar aqui. Se chegou e o
+    // id ainda está no registro, a antiga está fechando: barrar a nova mostrava "O app não abriu este link".
+    if (windows.size + reserved.size >= MAX_AUX_WINDOWS && !reserved.has(id) && !windows.has(id)) return { action: 'deny' }
     reserved.add(id)
     return {
       action: 'allow',

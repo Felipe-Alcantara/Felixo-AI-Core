@@ -92,6 +92,24 @@ test('cada auxiliar criada recebe as guardas da principal e entra no registro', 
   assert.deepEqual(gerenciador.list(), [])
 })
 
+test('reabrir logo depois de fechar: a janela que ainda está fechando não barra a nova (medido em 21/12/2026)', () => {
+  // Trazer de volta e abrir o picture-in-picture de novo, ou recarregar com a PiP aberta: o renderer
+  // já esqueceu a janela antiga (por isso o window.open chega aqui), mas o "closed" dela ainda não veio.
+  const { gerenciador } = montar()
+  gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-pip-t1' })
+  const antiga = janelaFalsa()
+  gerenciador.onDidCreateWindow(antiga, { frameName: 'felixo-aux-pip-t1' })
+
+  const pedido = gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-pip-t1' })
+  assert.equal(pedido?.action, 'allow')
+  const nova = janelaFalsa()
+  gerenciador.onDidCreateWindow(nova, { frameName: 'felixo-aux-pip-t1' })
+  // O "closed" atrasado da antiga não tira a nova do registro.
+  antiga.emit('closed')
+  assert.deepEqual(gerenciador.list(), ['pip-t1'])
+  assert.equal(gerenciador.isAuxWindow(nova), true)
+})
+
 test('uma janela com nome fora do formato nunca é registrada nem guardada como auxiliar', () => {
   const { gerenciador, guardadas } = montar()
   gerenciador.onDidCreateWindow(janelaFalsa(), { frameName: 'felixo-aux-../x' })
