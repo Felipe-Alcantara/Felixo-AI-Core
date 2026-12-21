@@ -1,6 +1,16 @@
+import { createElement, Fragment, useState } from 'react'
+import { createRoot } from 'react-dom/client'
 import { abrirJanelaAuxiliar, acompanharJanela, clonarEstilos } from '../../shared/janelas/multijanela'
 import { eAtalhoDeVoltar } from '../../shared/janelas/atalhos-de-janela'
-import { esquecerJanela, esquecerJanelaDepois, lembrarJanela } from './detached-windows-memory'
+import { BarraDestacada } from '../../shared/janelas/BarraDestacada'
+import { AvisoDePergunta } from './AvisoDePergunta'
+import {
+  esquecerJanela,
+  esquecerJanelaDepois,
+  lembrarJanela,
+  marcarPorCimaDoTerminal,
+  porCimaDoTerminal,
+} from './detached-windows-memory'
 import { attachTerminalFitLifecycle, type TerminalFitStore } from './terminal-fit-lifecycle'
 
 /**
@@ -8,15 +18,30 @@ import { attachTerminalFitLifecycle, type TerminalFitStore } from './terminal-fi
  * (nunca `remove()`, que mataria o PTY): PID, histórico e digitação continuam
  * os mesmos. A janela é auxiliar (mesmo renderer), então não há `window.felixo`
  * nela: quem desenha é o renderer da principal.
+ *
+ * A janela vive enquanto o agente vive, não enquanto o painel da gaveta: fechar
+ * a gaveta, dar zoom em outro painel ou trocar o agente do painel só a deixa sem
+ * casa (`soltar`). Ela fecha pelo X, pelo Voltar ou quando a sessão acaba.
  */
 
 export type DetachStore = TerminalFitStore & {
   moveTo: (sessionId: string, container: HTMLElement) => boolean
   release: (sessionId: string) => void
+  focus?: (sessionId: string) => void
+  /** Com os dois, a janela acompanha o Reiniciar e fecha sozinha quando a sessão some. */
+  subscribeAll?: (listener: () => void) => () => void
+  getSnapshot?: (sessionId: string) => { generation?: number } | undefined
 }
 
 /** `janela`: janela comum ao lado do app. `pip`: pequena, sempre no topo, visível com o app na bandeja. */
 export type DetachMode = 'janela' | 'pip'
+
+/** O painel da gaveta que mostra este agente: para onde o terminal volta. */
+export type CasaDoTerminal = {
+  getHome: () => HTMLElement | null
+  /** A janela fechou (X, Voltar ou sessão encerrada): o terminal já voltou ao painel ou ficou solto. */
+  onClosed: () => void
+}
 
 export type DetachedTerminal = {
   modo: DetachMode
@@ -27,21 +52,21 @@ export type DetachedTerminal = {
   bringBack: () => void
   /** Refaz o encaixe na janela (depois de um Reiniciar, que troca o xterm). */
   rebind: () => void
-  /** Fecha a janela sem mover o terminal (o painel foi desmontado). */
+  /** Fecha a janela sem casa para o terminal (a sessão acabou). */
   discard: () => void
+  /** Um painel (de novo) mostra este agente: ele vira a casa do terminal. */
+  adotar: (casa: CasaDoTerminal) => void
+  /** O painel saiu: a janela continua, e o terminal fica nela. */
+  soltar: () => void
 }
 
-export type DetachOptions = {
+export type DetachOptions = CasaDoTerminal & {
   sessionId: string
   title: string
   modo?: DetachMode
   store: DetachStore
-  /** Onde o terminal mora quando não está destacado (o encaixe do painel). */
-  getHome: () => HTMLElement | null
-  /** A janela foi fechada por fora (X da janela): o terminal já voltou ao painel. */
-  onClosed: () => void
-  /** Ctrl+Shift+W ou ⌘+W dentro da janela. */
-  onReturnShortcut?: () => void
+  /** Pasta do agente: o aviso de pergunta da barra casa por ela. */
+  cwd?: string
   open?: (id: string) => Window | null
 }
 
@@ -75,19 +100,48 @@ function marcarAberto(sessionId: string, modo: DetachMode | null): void {
   ouvintes.forEach((ouvinte) => ouvinte())
 }
 
+/** As janelas abertas, por sessão: o painel que volta a mostrar o agente adota a dele. */
+const janelas = new Map<string, DetachedTerminal>()
+export const janelaDoTerminal = (sessionId: string): DetachedTerminal | null => janelas.get(sessionId) ?? null
+/** O bloco foi apagado: a janela fecha, com o xterm fora dela antes. */
+export const fecharJanelaDoTerminal = (sessionId: string): void => janelas.get(sessionId)?.discard()
+
+const SEM_CASA: CasaDoTerminal = { getHome: () => null, onClosed: () => {} }
+
+function BarraDoTerminal({ auxId, sessionId, cwd, voltar }: { auxId: string; sessionId: string; cwd?: string; voltar: () => void }) {
+  const [porCima, setPorCima] = useState(() => porCimaDoTerminal(sessionId))
+  return createElement(
+    Fragment,
+    null,
+    createElement(BarraDestacada, {
+      auxId,
+      porCima,
+      onPorCima: (valor: boolean) => {
+        setPorCima(valor)
+        marcarPorCimaDoTerminal(sessionId, valor)
+      },
+      onVoltar: voltar,
+      atalho: 'Ctrl+Shift+W ou ⌘+W',
+    }),
+    createElement(AvisoDePergunta, { cwd }),
+  )
+}
+
 /** Abre a janela do terminal; devolve null se o processo principal negou. */
 export function detachTerminal({
   sessionId,
   title,
   modo = 'janela',
   store,
+  cwd,
   getHome,
   onClosed,
-  onReturnShortcut,
   open = abrirJanelaAuxiliar,
 }: DetachOptions): DetachedTerminal | null {
-  const win = open(auxIdDoTerminal(sessionId, modo))
+  const auxId = auxIdDoTerminal(sessionId, modo)
+  const win = open(auxId)
   if (!win) return null
+  let casa: CasaDoTerminal = { getHome, onClosed }
 
   const doc = win.document
   doc.title = modo === 'pip' ? `${title} — picture-in-picture` : `${title} — Felixo AI Core`
@@ -114,26 +168,48 @@ export function detachTerminal({
     if (!eAtalhoDeVoltar(event, { terminal: true })) return
     event.preventDefault()
     event.stopPropagation()
-    onReturnShortcut?.()
+    voltarDaJanela()
   }
   doc.addEventListener('keydown', aoTeclar, true)
 
   let finished = false
   // O xterm sai da janela sempre, com ou sem painel esperando por ele.
   const sendHome = () => {
-    const home = getHome()
+    const home = casa.getHome()
     if (home) store.moveTo(sessionId, home)
     else store.release(sessionId)
   }
+  // Reiniciar troca o xterm sob o mesmo id (a janela recebe o novo); sessão encerrada fecha a janela.
+  let geracao = store.getSnapshot?.(sessionId)?.generation
+  const pararDeOuvir =
+    store.subscribeAll && store.getSnapshot
+      ? store.subscribeAll(() => {
+          // Depois da tarefa: o Reiniciar tira e recria a sessão na mesma chamada.
+          queueMicrotask(() => {
+            if (finished) return
+            const snapshot = store.getSnapshot?.(sessionId)
+            if (!snapshot) handle.discard()
+            else if (snapshot.generation !== geracao) {
+              geracao = snapshot.generation
+              handle.rebind()
+            }
+          })
+        })
+      : () => {}
+  const raizDaBarra = barra ? createRoot(barra) : null
   const finish = () => {
     if (finished) return false
     finished = true
     win.removeEventListener('pagehide', onGone)
     doc.removeEventListener('keydown', aoTeclar, true)
+    pararDeOuvir()
     soltarJanela()
     marcarAberto(sessionId, null)
+    if (janelas.get(sessionId) === handle) janelas.delete(sessionId)
     stopFit()
     stopStyles()
+    // Fora da fase de commit: quem fecha pode estar no meio de um efeito do React.
+    queueMicrotask(() => raizDaBarra?.unmount())
     return true
   }
   // `pagehide` ainda vê o documento vivo: dá tempo de tirar o xterm de lá.
@@ -142,13 +218,13 @@ export function detachTerminal({
     sendHome()
     // Pode ser o app saindo: ver `ESPERA_PARA_ESQUECER_MS`.
     esquecerJanelaDepois(sessionId)
-    onClosed()
+    casa.onClosed()
   }
   win.addEventListener('pagehide', onGone)
   lembrarJanela(sessionId, modo)
   marcarAberto(sessionId, modo)
 
-  return {
+  const handle: DetachedTerminal = {
     modo,
     container,
     barra,
@@ -157,6 +233,7 @@ export function detachTerminal({
       sendHome()
       esquecerJanela(sessionId)
       win.close()
+      casa.onClosed()
     },
     rebind() {
       if (finished) return
@@ -168,6 +245,22 @@ export function detachTerminal({
       store.release(sessionId)
       esquecerJanela(sessionId)
       win.close()
+      casa.onClosed()
+    },
+    adotar(nova) {
+      casa = nova
+    },
+    soltar() {
+      casa = SEM_CASA
     },
   }
+  // Pela barra ou pelo atalho, dentro da janela: o terminal volta e a principal vem para a frente.
+  function voltarDaJanela() {
+    handle.bringBack()
+    void window.felixo?.auxWindows?.showMain()
+  }
+  janelas.set(sessionId, handle)
+  raizDaBarra?.render(createElement(BarraDoTerminal, { auxId, sessionId, cwd, voltar: voltarDaJanela }))
+
+  return handle
 }

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+import { act } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ESPERA_PARA_ESQUECER_MS, janelasLembradas, reiniciarReaberturaParaTeste } from './detached-windows-memory'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
-import { auxIdDoTerminal, detachTerminal, type DetachStore } from './terminal-detach'
+import { auxIdDoTerminal, detachTerminal, fecharJanelaDoTerminal, janelaDoTerminal, type DetachStore } from './terminal-detach'
 
 /** Janela auxiliar falsa: um documento de verdade (jsdom), sem Electron. */
 function fakeWindow() {
@@ -17,6 +18,7 @@ function fakeWindow() {
     requestAnimationFrame: vi.fn(() => 1),
     cancelAnimationFrame: vi.fn(),
     ResizeObserver: FakeResizeObserver,
+    focus: vi.fn(),
     close: vi.fn(),
     addEventListener: (name: string, fn: () => void) => {
       if (!listeners.has(name)) listeners.set(name, new Set())
@@ -35,6 +37,7 @@ function fakeStore() {
     fit: vi.fn<DetachStore['fit']>(),
     moveTo: vi.fn<DetachStore['moveTo']>(() => true),
     release: vi.fn<DetachStore['release']>(),
+    focus: vi.fn<NonNullable<DetachStore['focus']>>(),
   }
 }
 
@@ -220,5 +223,96 @@ describe('detachTerminal', () => {
 
       expect(store.release).toHaveBeenCalledWith('a')
     }
+  })
+
+  it('soltar: o painel saiu, a janela fica; o X depois tira o xterm sem procurar painel', () => {
+    const { win, store, onClosed, handle } = setup()
+
+    handle!.soltar()
+    expect(win.close).not.toHaveBeenCalled()
+    expect(janelaDoTerminal('agente-1')).toBe(handle)
+
+    win.emit('pagehide')
+    expect(store.moveTo).not.toHaveBeenCalled()
+    expect(store.release).toHaveBeenCalledWith('agente-1')
+    expect(onClosed).not.toHaveBeenCalled()
+    expect(janelaDoTerminal('agente-1')).toBeNull()
+  })
+
+  it('adotar: o painel que volta a mostrar o agente vira a casa do terminal', () => {
+    const { store, onClosed, handle } = setup()
+    const novaCasa = document.createElement('div')
+    const novoAviso = vi.fn()
+
+    handle!.soltar()
+    handle!.adotar({ getHome: () => novaCasa, onClosed: novoAviso })
+    handle!.bringBack()
+
+    expect(store.moveTo).toHaveBeenCalledWith('agente-1', novaCasa)
+    expect(novoAviso).toHaveBeenCalledTimes(1)
+    expect(onClosed).not.toHaveBeenCalled()
+  })
+
+  it('sem painel, a janela acompanha o Reiniciar e fecha quando a sessão acaba', async () => {
+    const win = fakeWindow()
+    let geracao: number | undefined = 1
+    const avisos = new Set<() => void>()
+    const store = {
+      ...fakeStore(),
+      getSnapshot: () => (geracao === undefined ? undefined : { generation: geracao }),
+      subscribeAll: (fn: () => void) => {
+        avisos.add(fn)
+        return () => avisos.delete(fn)
+      },
+    }
+    const handle = detachTerminal({ sessionId: 's', title: 's', store, getHome: () => null, onClosed: vi.fn(), open: () => win as unknown as Window })
+    handle!.soltar()
+    const avisar = async () => {
+      avisos.forEach((fn) => fn())
+      await Promise.resolve()
+    }
+
+    // O Reiniciar tira e recria a sessão na mesma chamada: o aviso do meio não fecha a janela.
+    geracao = undefined
+    avisos.forEach((fn) => fn())
+    geracao = 2
+    await avisar()
+    expect(win.close).not.toHaveBeenCalled()
+    expect(store.moveTo).toHaveBeenLastCalledWith('s', handle!.container)
+
+    geracao = undefined
+    await avisar()
+    expect(store.release).toHaveBeenCalledWith('s')
+    expect(win.close).toHaveBeenCalledTimes(1)
+    expect(avisos.size).toBe(0)
+  })
+
+  it('fecharJanelaDoTerminal tira o xterm e fecha (bloco apagado)', () => {
+    const { win, store } = setup()
+    fecharJanelaDoTerminal('agente-1')
+    expect(store.release).toHaveBeenCalledWith('agente-1')
+    expect(win.close).toHaveBeenCalledTimes(1)
+    fecharJanelaDoTerminal('agente-1')
+    expect(win.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('a barra da janela é dela: Voltar ao canvas funciona mesmo sem o painel, e traz a principal para a frente', async () => {
+    const showMain = vi.fn(async () => true)
+    ;(window as unknown as { felixo: unknown }).felixo = { auxWindows: { showMain, capabilities: async () => ({ onTop: true, motivo: '' }), setOnTop: async () => true } }
+    const { win, store, handle } = setup()
+    handle!.soltar()
+    await act(async () => {})
+
+    const voltar = [...win.document.querySelectorAll('button')].find((botao) => botao.textContent?.includes('Voltar ao canvas'))
+    expect(voltar).toBeTruthy()
+    expect([...win.document.querySelectorAll('button')].some((botao) => botao.textContent?.includes('Manter por cima'))).toBe(true)
+    await act(async () => {
+      voltar!.click()
+    })
+
+    expect(store.release).toHaveBeenCalledWith('agente-1')
+    expect(win.close).toHaveBeenCalledTimes(1)
+    expect(showMain).toHaveBeenCalled()
+    delete (window as unknown as { felixo?: unknown }).felixo
   })
 })

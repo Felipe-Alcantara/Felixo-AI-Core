@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import {
   ArrowRightLeft,
   ChevronLeft,
@@ -52,18 +51,13 @@ import type { ListedAgentSession } from '../services/agent-session-list'
 import { useCanvasSurfaces } from '../hooks/canvas-surfaces-context'
 import { DRAWER_MIN_WIDTH } from '../services/canvas-surfaces'
 import { attachTerminalFitLifecycle } from './terminal-fit-lifecycle'
-import { detachTerminal, type DetachedTerminal, type DetachMode } from './terminal-detach'
+import { detachTerminal, janelaDoTerminal, type CasaDoTerminal, type DetachedTerminal, type DetachMode } from './terminal-detach'
 import {
   assinarPedidosDeJanela,
   concluirReabertura,
-  marcarPorCimaDoTerminal,
-  porCimaDoTerminal,
   reaberturaPendente,
   versaoDosPedidosDeJanela,
 } from './detached-windows-memory'
-import { BarraDestacada } from '../../shared/janelas/BarraDestacada'
-import { AvisoDePergunta } from './AvisoDePergunta'
-import { auxIdDoTerminal } from './terminal-detach'
 import { reportActionFailure } from '../services/canvas-persistence-status'
 import { drawerPaneShortcut, type DrawerLayoutChoice } from './terminal-drawer-panes'
 import {
@@ -1059,9 +1053,9 @@ function TerminalPane({
     onResumeAction?.(action)
   }
   const mountRef = useRef<HTMLDivElement>(null)
-  const detachedRef = useRef<DetachedTerminal | null>(null)
-  const [detachedTerminal, setDetachedTerminal] = useState<DetachedTerminal | null>(null)
-  const [porCima, setPorCima] = useState(false)
+  // Já na primeira pintura: a janela deste agente pode ter sobrevivido à gaveta, e o encaixe do painel não a esvazia.
+  const [detachedTerminal, setDetachedTerminal] = useState<DetachedTerminal | null>(() => janelaDoTerminal(sessionId))
+  const detachedRef = useRef<DetachedTerminal | null>(detachedTerminal)
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const paneRef = useRef<HTMLDivElement>(null)
@@ -1151,27 +1145,22 @@ function TerminalPane({
     return attachTerminalFitLifecycle(container, store, sessionId)
   }, [store, sessionId, snapshot?.generation, detachedTerminal])
 
-  // Reiniciar troca o xterm sob o mesmo id: a janela própria o recebe de novo.
+  // Este painel é a casa do terminal enquanto existir. Ao sair (gaveta fechada, zoom em outro
+  // painel, outro agente no lugar), a janela continua aberta, sem casa (o Reiniciar ela acompanha sozinha).
+  const [casa] = useState<CasaDoTerminal>(() => ({
+    getHome: () => mountRef.current,
+    onClosed: () => {
+      detachedRef.current = null
+      setDetachedTerminal(null)
+    },
+  }))
   useEffect(() => {
-    detachedTerminal?.rebind()
-  }, [detachedTerminal, snapshot?.generation])
-
-  // O painel saiu (agente fechado, gaveta recolhida): a janela dele não fica órfã.
-  useEffect(() => () => detachedRef.current?.discard(), [])
+    detachedRef.current?.adotar(casa)
+    return () => detachedRef.current?.soltar()
+  }, [casa])
 
   const openInWindow = (modo: DetachMode) => {
-    const handle = detachTerminal({
-      sessionId,
-      title,
-      modo,
-      store,
-      getHome: () => mountRef.current,
-      onClosed: () => {
-        detachedRef.current = null
-        setDetachedTerminal(null)
-      },
-      onReturnShortcut: () => bringBackRef.current(),
-    })
+    const handle = detachTerminal({ sessionId, title, modo, store, cwd: restartOptions?.cwd, ...casa })
     if (!handle) {
       reportActionFailure(
         'terminal-window',
@@ -1180,18 +1169,9 @@ function TerminalPane({
       return
     }
     detachedRef.current = handle
-    setPorCima(porCimaDoTerminal(sessionId))
     setDetachedTerminal(handle)
   }
-  const bringBackFromWindow = () => {
-    detachedRef.current?.bringBack()
-    detachedRef.current = null
-    setDetachedTerminal(null)
-  }
-  const bringBackRef = useRef(bringBackFromWindow)
-  useEffect(() => {
-    bringBackRef.current = bringBackFromWindow
-  })
+  const bringBackFromWindow = () => detachedRef.current?.bringBack()
 
   // Reabre a janela que este terminal tinha na execução anterior, quando ele já
   // existe (um agente esperando a escolha de retomada ainda não tem xterm). O
@@ -1267,23 +1247,6 @@ function TerminalPane({
       onFocusCapture={solo ? undefined : onFocus}
       className={`flex min-h-0 min-w-0 flex-1 flex-col ${!solo && focused ? 'ring-1 ring-inset ring-(--f-core-active)' : ''}`}
     >
-      {detachedTerminal?.barra &&
-        createPortal(
-          <>
-            <BarraDestacada
-              auxId={auxIdDoTerminal(sessionId, detachedTerminal.modo)}
-              porCima={porCima}
-              onPorCima={(valor) => {
-                setPorCima(valor)
-                marcarPorCimaDoTerminal(sessionId, valor)
-              }}
-              onVoltar={bringBackFromWindow}
-              atalho="Ctrl+Shift+W ou ⌘+W"
-            />
-            <AvisoDePergunta cwd={restartOptions?.cwd} />
-          </>,
-          detachedTerminal.barra,
-        )}
       <div
         // Arrastar o cabeçalho: sobre outro painel troca os dois; para fora do app abre em janela.
         draggable={!collapsed}

@@ -38,6 +38,7 @@ vi.mock('./TerminalArchivePanel', () => ({
 
 import { TerminalDrawer, type TerminalDrawerPane } from './TerminalDrawer'
 import { janelasLembradas, lembrarJanela, prepararReabertura, reiniciarReaberturaParaTeste } from './detached-windows-memory'
+import { fecharJanelaDoTerminal } from './terminal-detach'
 import { presetMosaic } from './terminal-mosaic'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 import { instalarShimsDeLayout } from '../../shared/test-support/jsdom-shims'
@@ -91,6 +92,7 @@ describe('TerminalDrawer (controles)', () => {
         requestAnimationFrame: () => 1,
         cancelAnimationFrame: () => {},
         ResizeObserver: Observador,
+        focus: vi.fn(),
         close: vi.fn(),
         addEventListener: (nome: string, fn: () => void) => {
           if (!ouvintes.has(nome)) ouvintes.set(nome, new Set())
@@ -101,7 +103,11 @@ describe('TerminalDrawer (controles)', () => {
       }
     }
 
-    afterEach(() => vi.restoreAllMocks())
+    afterEach(() => {
+      // A janela vive além do painel: o teste seguinte começa sem nenhuma aberta.
+      fecharJanelaDoTerminal('no-1')
+      vi.restoreAllMocks()
+    })
 
     it('destaca o terminal: avisa no painel, e Trazer de volta devolve o xterm e fecha a janela', async () => {
       const janela = janelaFalsa()
@@ -116,10 +122,9 @@ describe('TerminalDrawer (controles)', () => {
 
       await clicar('Trazer de volta')
 
-      // Ida (para a janela) e volta (para o painel, no documento principal), nessa ordem.
-      expect(estado.store.moveTo).toHaveBeenCalledTimes(2)
-      expect(estado.store.moveTo.mock.calls[0][1].ownerDocument).toBe(janela.document)
-      expect(estado.store.moveTo.mock.calls[1][1].ownerDocument).toBe(document)
+      // A ida é o encaixe na janela (attach); a volta leva o xterm ao painel, no documento principal.
+      expect(estado.store.moveTo).toHaveBeenCalledTimes(1)
+      expect(estado.store.moveTo.mock.calls[0][1].ownerDocument).toBe(document)
       expect(janela.close).toHaveBeenCalledTimes(1)
       expect(screen.queryByText('Este terminal está em outra janela.')).toBeNull()
       expect(screen.getByRole('button', { name: 'Abrir o terminal em outra janela' })).toBeTruthy()
@@ -166,21 +171,42 @@ describe('TerminalDrawer (controles)', () => {
       expect(estado.store.moveTo).not.toHaveBeenCalled()
     })
 
-    it('fechar o painel com a janela aberta não deixa a janela órfã', async () => {
+    // Medido no app em 21/12/2026: clicar no canvas (gaveta sem fixar), dar zoom em outro painel ou trocar o
+    // agente do painel fechava o picture-in-picture, que existe justamente para ficar à vista sem a gaveta.
+    it('a janela sobrevive ao painel: gaveta fechada não a fecha, e o painel que volta mostra que ela está aberta', async () => {
       const janela = janelaFalsa()
       vi.spyOn(window, 'open').mockReturnValue(janela as unknown as Window)
       montar()
-      await clicar('Abrir o terminal em outra janela')
+      await clicar('Abrir o terminal em picture-in-picture')
 
       cleanup()
 
-      expect(janela.close).toHaveBeenCalledTimes(1)
-      // Só o `moveTo` de ida (para a janela): desmontou, então não há volta para um painel que já não existe.
+      expect(janela.close).not.toHaveBeenCalled()
+      expect(estado.store.release).not.toHaveBeenCalled()
+      expect(estado.store.moveTo).not.toHaveBeenCalled()
+
+      // A gaveta abre de novo com o mesmo agente: o terminal continua na janela, e o painel sabe.
+      montar()
+      expect(screen.getByText('Este terminal está em picture-in-picture.')).toBeTruthy()
+      await clicar('Trazer o terminal de volta')
       expect(estado.store.moveTo).toHaveBeenCalledTimes(1)
-      expect(estado.store.moveTo.mock.calls[0][1].ownerDocument).toBe(janela.document)
-      // O xterm sai da janela antes de ela fechar.
+      expect(estado.store.moveTo.mock.calls[0][1].ownerDocument).toBe(document)
+      expect(janela.close).toHaveBeenCalledTimes(1)
+    })
+
+    it('sem painel, o X da janela tira o xterm dela (fica solto) em vez de mover para um painel que não existe', async () => {
+      const janela = janelaFalsa()
+      vi.spyOn(window, 'open').mockReturnValue(janela as unknown as Window)
+      montar()
+      await clicar('Abrir o terminal em picture-in-picture')
+      cleanup()
+
+      await act(async () => {
+        janela.emitir('pagehide')
+      })
+
       expect(estado.store.release).toHaveBeenCalledWith('no-1')
-      expect(estado.store.release.mock.invocationCallOrder[0]).toBeLessThan(janela.close.mock.invocationCallOrder[0])
+      expect(estado.store.moveTo).not.toHaveBeenCalled()
     })
 
     describe('reabrir a janela da execução anterior', () => {

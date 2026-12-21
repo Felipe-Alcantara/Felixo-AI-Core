@@ -58,7 +58,7 @@ import { claudeApiConversations } from '../services/claude-api-conversation-stor
 import { createDraft as createCloudSessionDraft } from '../services/cloud-session-state'
 import { TerminalDrawer, type TerminalDrawerPane } from './TerminalDrawer'
 import { desistirDaReabertura, pedirJanela, prepararReabertura } from './detached-windows-memory'
-import { auxIdDoTerminal, terminaisEmJanela } from './terminal-detach'
+import { auxIdDoTerminal, fecharJanelaDoTerminal, terminaisEmJanela } from './terminal-detach'
 import {
   reduceDrawerPanes,
   type DrawerPanes,
@@ -1930,7 +1930,11 @@ function CanvasInner({
       const removedNodeIds = releaseRemovedCanvasNodes(
         changes,
         sessionNodeIds,
-        (nodeId) => store.remove(nodeId),
+        (nodeId) => {
+          // A janela própria do agente fecha antes, com o xterm ainda vivo saindo dela (ver `release`).
+          fecharJanelaDoTerminal(nodeId)
+          store.remove(nodeId)
+        },
         removeNode,
       )
       // Bloco de conversa removido: encerra o processo do Claude dele.
