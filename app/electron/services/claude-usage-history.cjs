@@ -15,6 +15,7 @@ const readline = require('node:readline')
 
 const MAX_FILES = 5000
 const MILLION = 1e6
+const TOKEN_FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite5m', 'cacheWrite1h']
 
 function toCount(value) {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
@@ -58,6 +59,8 @@ function ratesFor(pricing, model) {
   if (!pricing) return null
   let best = null
   for (const prefix of Object.keys(pricing.models)) {
+    // `claude-opus-5` não é o preço do `claude-opus-5-6`: número curto depois do prefixo é outra versão, data não.
+    if (/\d$/.test(prefix) && /^[-.]\d{1,2}(?!\d)/.test(model.slice(prefix.length))) continue
     if (model.startsWith(prefix) && (best === null || prefix.length > best.length)) best = prefix
   }
   return best === null ? null : pricing.models[best]
@@ -113,7 +116,7 @@ function usageTokens(usage) {
 async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
   const files = []
   for (const root of roots) listJsonl(path.join(root, 'projects'), files)
-  const seen = new Set()
+  const seen = new Map()
   const rows = new Map()
   let filesRead = 0
   for (const file of files) {
@@ -140,8 +143,17 @@ async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
         // Conversa retomada copia mensagens antigas para outro arquivo: conta cada resposta uma vez.
         const key = `${message.id ?? ''}:${entry.requestId ?? ''}`
         if (key !== ':') {
-          if (seen.has(key)) continue
-          seen.add(key)
+          const anterior = seen.get(key)
+          if (anterior) {
+            // A CLI grava uma linha por bloco da resposta, e a primeira pode trazer a contagem parcial.
+            const tokens = usageTokens(message.usage)
+            for (const field of TOKEN_FIELDS) {
+              if (tokens[field] <= anterior.tokens[field]) continue
+              anterior.row[field] += tokens[field] - anterior.tokens[field]
+              anterior.tokens[field] = tokens[field]
+            }
+            continue
+          }
         }
         const time = Date.parse(entry.timestamp)
         if (!Number.isFinite(time) || time < sinceMs || message.model.startsWith('<')) continue
@@ -152,8 +164,9 @@ async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
         const id = `${day}\u0000${name}\u0000${message.model}`
         const row = rows.get(id) ?? { day, project: name, model: message.model, messages: 0, input: 0, output: 0, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0 }
         row.messages += 1
-        for (const field of ['input', 'output', 'cacheRead', 'cacheWrite5m', 'cacheWrite1h']) row[field] += tokens[field]
+        for (const field of TOKEN_FIELDS) row[field] += tokens[field]
         rows.set(id, row)
+        if (key !== ':') seen.set(key, { row, tokens })
       }
     } catch {
       // arquivo sumiu ou ilegível no meio da leitura: segue com os demais

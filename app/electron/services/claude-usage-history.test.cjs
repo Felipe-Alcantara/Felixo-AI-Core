@@ -60,6 +60,32 @@ test('soma por dia, projeto e modelo, sem contar duas vezes a conversa retomada'
   }
 })
 
+test('a resposta gravada em várias linhas vale pela contagem final, não pela primeira linha', async () => {
+  const root = makeRoot({
+    'p/a.jsonl': [1, 40, 40].map((output_tokens) => line(message('m1', 'modelo-a', { input_tokens: 3, output_tokens }))),
+  })
+  try {
+    const { rows } = await scanClaudeUsage({ roots: [root] })
+    assert.deepEqual(rows.map((row) => [row.messages, row.input, row.output]), [[1, 3, 40]])
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('versão nova não herda o preço da antiga; data e janela de 1 milhão continuam no mesmo modelo', async () => {
+  const rates = { input: 1, output: 1 }
+  const pricing = parsePricing({ source: 'fixture do teste', asOf: '2026-01-01', currency: 'USD', models: { 'claude-x-5': rates, 'claude-x-5-6': { input: 2, output: 2 } } })
+  const modelos = ['claude-x-5-20260101', 'claude-x-5-6', 'claude-x-5-6[1m]', 'claude-x-5-7']
+  const root = makeRoot({ 'p/a.jsonl': modelos.map((model) => line(message(model, model, { input_tokens: 1000000 }))) })
+  try {
+    const { rows, unpricedModels } = await scanClaudeUsage({ roots: [root], pricing })
+    assert.deepEqual(Object.fromEntries(rows.map((row) => [row.model, row.costUsd])), { 'claude-x-5-20260101': 1, 'claude-x-5-6': 2, 'claude-x-5-6[1m]': 2, 'claude-x-5-7': null })
+    assert.deepEqual(unpricedModels, ['claude-x-5-7'])
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('sem preço configurado, só tokens e custo nulo; sinceMs filtra por data', async () => {
   const root = makeRoot({
     'p/a.jsonl': [line(message('m1', 'modelo-a', { input_tokens: 3, output_tokens: 4 })), line({ ...message('m2', 'modelo-a', { input_tokens: 100 }), timestamp: '2025-01-01T00:00:00.000Z' })],
