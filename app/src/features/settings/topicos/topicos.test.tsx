@@ -228,7 +228,7 @@ describe('tópico Geral', () => {
   })
 
   it('desligar a instalação automática das CLIs grava e diz o que deixa de funcionar', async () => {
-    const felixo = stubBridge()
+    const { felixo } = stubBridge()
     mountSettings()
     const { view } = await abrir('geral')
     const secao = view.querySelector<HTMLElement>('[data-settings-id="clis-instalacao-automatica"]') as HTMLElement
