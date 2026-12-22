@@ -16,7 +16,7 @@ import {
   buildOverridesById,
   buildPresetIds,
   resolveVisiblePrompts,
-  DISCARD_PROMPT_EDITS_MESSAGE,
+  discardPromptEditsMessage,
   upsertPresetOverride,
 } from '../../services/prompt-overrides'
 import { AUTOMATION_SCOPE_LABELS, AUTOMATION_SCOPES } from '../../../shared/types/automations'
@@ -36,7 +36,7 @@ import {
 } from '../../services/prompt-delivery-feedback'
 import {
   createCustomAutomation,
-  CUSTOM_AUTOMATION_TEXT_REQUIRED,
+  customAutomationTextRequired,
 } from '../../services/custom-automation-creation'
 import {
   buildImportedPrompt,
@@ -50,6 +50,7 @@ import {
   type PromptImportRow,
   type PromptOrigin,
 } from '../../services/prompt-markdown'
+import { translate } from '../../../i18n/i18n-store'
 
 type PromptsPanelProps = {
   onClose: () => void
@@ -146,7 +147,7 @@ export function PromptsPanel({
       }
       setTransfer({
         tone: 'error',
-        text: 'Não foi possível carregar os seus prompts. Eles continuam guardados: feche e abra o painel para tentar de novo.',
+        text: translate('prompts.erro.carregar'),
       })
     })
     // Fechar o app não desmonta o painel: sem isto, a edição ainda no debounce se perdia.
@@ -271,12 +272,12 @@ export function PromptsPanel({
         const result = await window.felixo?.files?.saveTextFile({
           defaultPath: promptFileName(list[0]),
           content: toFile(list[0]),
-          filters: [{ name: 'Prompt em Markdown', extensions: [PROMPT_FILE_EXTENSION] }],
+          filters: [{ name: translate('prompts.filtro'), extensions: [PROMPT_FILE_EXTENSION] }],
         })
         if (result?.ok) {
-          setTransfer({ tone: 'ok', text: `Prompt "${list[0].name}" exportado.` })
+          setTransfer({ tone: 'ok', text: translate('prompts.exportado', { nome: list[0].name }) })
         } else if (result && !result.canceled) {
-          setTransfer({ tone: 'error', text: result.message ?? 'Não foi possível salvar o arquivo.' })
+          setTransfer({ tone: 'error', text: result.message ?? translate('diario.erroSalvar') })
         }
         return
       }
@@ -285,14 +286,14 @@ export function PromptsPanel({
         files: list.map((prompt, index) => ({ name: names[index], content: toFile(prompt) })),
       })
       if (result?.ok) {
-        setTransfer({ tone: 'ok', text: `${list.length} prompts exportados para a pasta escolhida.` })
+        setTransfer({ tone: 'ok', text: translate('prompts.exportados', { total: list.length }) })
       } else if (result && !result.canceled) {
-        setTransfer({ tone: 'error', text: result.message ?? 'Não foi possível salvar os arquivos.' })
+        setTransfer({ tone: 'error', text: result.message ?? translate('prompts.erro.salvarArquivos') })
       }
     } catch (error) {
       setTransfer({
         tone: 'error',
-        text: error instanceof Error ? error.message : 'Não foi possível exportar.',
+        text: error instanceof Error ? error.message : translate('preset.erro.exportar'),
       })
     }
   }
@@ -304,16 +305,16 @@ export function PromptsPanel({
     )
     event.target.value = ''
     if (files.length === 0) {
-      setTransfer({ tone: 'error', text: 'Nenhum arquivo .md encontrado na escolha.' })
+      setTransfer({ tone: 'error', text: translate('prompts.erro.semMd') })
       return
     }
     if (files.length > IMPORT_MAX_FILES) {
-      setTransfer({ tone: 'error', text: `São ${files.length} arquivos; importe até ${IMPORT_MAX_FILES} por vez.` })
+      setTransfer({ tone: 'error', text: translate('prompts.erro.muitos', { total: files.length, maximo: IMPORT_MAX_FILES }) })
       return
     }
     const usable = files.filter((file) => file.size <= IMPORT_FILE_MAX_BYTES)
     if (usable.length === 0) {
-      setTransfer({ tone: 'error', text: 'Os arquivos são grandes demais para serem prompts (limite de 1 MB).' })
+      setTransfer({ tone: 'error', text: translate('prompts.erro.grandes') })
       return
     }
     try {
@@ -324,13 +325,13 @@ export function PromptsPanel({
       const skipped = files.length - usable.length
       setTransfer(
         skipped > 0
-          ? { tone: 'error', text: `${skipped} arquivo(s) acima de 1 MB ficaram de fora.` }
+          ? { tone: 'error', text: translate('prompts.erro.acima', { total: skipped }) }
           : null,
       )
       setImportRows(rows)
       setImportActions(rows.map(defaultImportAction))
     } catch {
-      setTransfer({ tone: 'error', text: 'Não foi possível ler os arquivos escolhidos.' })
+      setTransfer({ tone: 'error', text: translate('prompts.erro.lerArquivos') })
     }
   }
 
@@ -371,8 +372,8 @@ export function PromptsPanel({
       tone: failed > 0 ? 'error' : 'ok',
       text:
         failed > 0
-          ? `${saved.length} importados; ${failed} não puderam ser salvos.`
-          : `${saved.length} ${saved.length === 1 ? 'prompt importado' : 'prompts importados'}.`,
+          ? translate('prompts.importados.comFalha', { total: saved.length, falhas: failed })
+          : translate(saved.length === 1 ? 'prompts.importados.um' : 'prompts.importados.varios', { total: saved.length }),
     })
   }
 
@@ -391,7 +392,7 @@ export function PromptsPanel({
 
     setFeedbackId(automation.id)
     setFeedbackIsError(true)
-    setFeedbackText('Não foi possível salvar este prompt. Tente novamente.')
+    setFeedbackText(translate('prompts.erro.salvar'))
     window.setTimeout(
       () => setFeedbackId((id) => (id === automation.id ? null : id)),
       2500,
@@ -432,11 +433,11 @@ export function PromptsPanel({
     async (preset: AutomationDefinition, patch: Partial<AutomationDefinition>): Promise<string | null> => {
       const next = upsertPresetOverride(custom, preset, patch)
       const edited = next.find((automation) => automation.id === preset.id)
-      if (!edited) return 'Não foi possível salvar este prompt. Tente novamente.'
+      if (!edited) return translate('prompts.erro.salvar')
       saveQueue.cancel(preset.id)
       const saved = await resultadoDeIpc(
         () => window.felixo?.automations?.save({ ...edited, updatedAt: new Date().toISOString() }),
-        'Não foi possível salvar este prompt. Tente novamente.',
+        translate('prompts.erro.salvar'),
       )
       if (!saved.ok) return saved.message
       setCustom(next)
@@ -454,7 +455,7 @@ export function PromptsPanel({
     setIsCreatingDraft(false)
     setDraft({
       id: createAutomationId(),
-      name: 'Novo prompt',
+      name: translate('prompts.novo'),
       description: '',
       prompt: '',
       scope: 'chat',
@@ -545,7 +546,7 @@ export function PromptsPanel({
 
   const removeCustomAutomation = useCallback(async (automationId: string) => {
     saveQueue.cancel(automationId)
-    const removed = await resultadoDeIpc(() => window.felixo?.automations?.delete(automationId), 'Não foi possível apagar a automação.')
+    const removed = await resultadoDeIpc(() => window.felixo?.automations?.delete(automationId), translate('prompts.erro.apagar'))
     if (!removed.ok) {
       // Continua na lista: não foi apagada (e voltaria ao reabrir o painel).
       reportActionFailure('apagar-automacao', removed.message)
@@ -560,7 +561,7 @@ export function PromptsPanel({
         title={detailPrompt.name}
         icon={<Sparkles size={15} />}
         onClose={onClose}
-        confirmClose={() => !detailDirtyRef.current || window.confirm(DISCARD_PROMPT_EDITS_MESSAGE)}
+        confirmClose={() => !detailDirtyRef.current || window.confirm(discardPromptEditsMessage())}
         panelId="prompt-detail"
         size="xl"
         toolsMenuOpen={toolsMenuOpen}
@@ -598,11 +599,11 @@ export function PromptsPanel({
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <label className="flex min-w-56 flex-1 items-center gap-2 rounded-sm bg-zinc-800/70 px-2 py-1.5 text-xs text-zinc-400">
           <ListFilter size={14} />
-          <span className="sr-only">Filtrar prompts</span>
+          <span className="sr-only">{t('prompts.filtrar')}</span>
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filtrar por tema, nome ou texto…"
+            placeholder={t('prompts.filtrarDica')}
             className="min-w-0 flex-1 bg-transparent text-zinc-200 outline-hidden placeholder:text-zinc-600"
           />
         </label>
@@ -613,7 +614,7 @@ export function PromptsPanel({
           className="felixo-btn flex items-center gap-1 rounded-sm felixo-primary-action px-2 py-1.5 text-xs font-medium text-white hover:bg-white/16"
         >
           <Plus size={13} />
-          Novo prompt
+          {t('prompts.novo')}
         </button>
         <button
           type="button"
@@ -627,38 +628,38 @@ export function PromptsPanel({
           type="button"
           onClick={() => void exportPrompts()}
           className="felixo-btn flex items-center gap-1 rounded-sm px-2 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
-          title="Salva como .md os prompts marcados; sem nenhum marcado, o catálogo inteiro"
+          title={t('prompts.exportarDica')}
         >
           <Download size={13} />
-          {selectedPrompts.length > 0 ? `Exportar ${selectedPrompts.length}` : 'Exportar todos'}
+          {selectedPrompts.length > 0 ? t('prompts.exportarN', { total: selectedPrompts.length }) : t('prompts.exportarTodos')}
         </button>
         <label
           className="felixo-btn flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
-          title="Escolher arquivos .md exportados (ou escritos à mão) para trazer ao catálogo"
+          title={t('prompts.importarMdDica')}
         >
           <Upload size={13} />
-          Importar .md
+          {t('prompts.importarMd')}
           <input
             type="file"
             accept=".md,.markdown"
             multiple
             className="sr-only"
-            aria-label="Importar prompts de arquivos .md"
+            aria-label={t('prompts.importarMdRotulo')}
             onChange={(event) => void readImportFiles(event)}
           />
         </label>
         <label
           className="felixo-btn flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
-          title="Escolher uma pasta e ler todos os .md dela"
+          title={t('prompts.importarPastaDica')}
         >
           <FolderUp size={13} />
-          Importar pasta
+          {t('prompts.importarPasta')}
           <input
             type="file"
             // @ts-expect-error webkitdirectory é do Chromium e não está nos tipos do React.
             webkitdirectory=""
             className="sr-only"
-            aria-label="Importar prompts de uma pasta"
+            aria-label={t('prompts.importarPastaRotulo')}
             onChange={(event) => void readImportFiles(event)}
           />
         </label>
@@ -707,14 +708,14 @@ export function PromptsPanel({
             <input
               value={draft.name}
               onChange={(event) => updateDraft({ name: event.target.value })}
-              placeholder="Nome do prompt"
+              placeholder={t('prompts.nome')}
               className="min-w-0 flex-1 bg-transparent text-sm font-medium text-zinc-100 outline-hidden"
             />
             <button
               type="button"
               onClick={() => setDraft(null)}
               className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-              aria-label="Cancelar novo prompt"
+              aria-label={t('prompts.cancelarNovo')}
             >
               ×
             </button>
@@ -722,13 +723,13 @@ export function PromptsPanel({
           <input
             value={draft.description}
             onChange={(event) => updateDraft({ description: event.target.value })}
-            placeholder="Descrição curta…"
+            placeholder={t('prompts.descricaoCurta')}
             className="mb-1 w-full bg-transparent text-xs text-zinc-500 outline-hidden placeholder:text-zinc-600"
           />
           <textarea
             value={draft.prompt}
             onChange={(event) => updateDraft({ prompt: event.target.value })}
-            placeholder="Texto do prompt…"
+            placeholder={t('prompts.texto')}
             rows={promptRows(draft.prompt)}
             className="mb-1 w-full resize-y rounded-sm bg-zinc-900/60 p-2 text-xs text-zinc-300 outline-hidden placeholder:text-zinc-600"
           />
@@ -737,7 +738,7 @@ export function PromptsPanel({
               value={draft.scope}
               options={SCOPE_OPTIONS}
               onChange={(value) => updateDraft({ scope: value as AutomationScope })}
-              aria-label="Escopo do prompt"
+              aria-label={t('prompts.escopoRotulo')}
               className="min-w-44"
             />
             <button
@@ -746,7 +747,7 @@ export function PromptsPanel({
               disabled={isCreatingDraft}
               className="felixo-btn shrink-0 whitespace-nowrap rounded-sm felixo-primary-action px-2 py-1 text-xs font-medium text-white hover:bg-white/16"
             >
-              {isCreatingDraft ? 'Criando…' : 'Criar prompt'}
+              {isCreatingDraft ? t('prompts.criando') : t('prompts.criar')}
             </button>
           </div>
           {feedbackId === 'draft' ? (
@@ -756,20 +757,19 @@ export function PromptsPanel({
             </p>
           ) : !draft.prompt.trim() ? (
             <p className="mt-1 text-[11px] text-zinc-400">
-              {CUSTOM_AUTOMATION_TEXT_REQUIRED}
+              {customAutomationTextRequired()}
             </p>
           ) : null}
         </section>
       )}
 
       <div className="mb-3 rounded-sm border border-white/10 bg-[color-mix(in_srgb,var(--f-core-white)_6%,transparent)] p-2.5 text-xs leading-relaxed text-(--f-core-white)/80">
-        Marque um ou vários prompts para montar uma única tarefa. Os textos são
-        enviados na ordem do catálogo, com o nome de cada prompt preservado.
+        {t('prompts.conjuntoAjuda')}
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-(--f-core-white)/60">
             {selectedPrompts.length === 0
-              ? 'Nenhum prompt selecionado.'
-              : `${selectedPrompts.length} selecionado${selectedPrompts.length === 1 ? '' : 's'}.`}
+              ? t('prompts.nenhumSelecionado')
+              : t(selectedPrompts.length === 1 ? 'prompts.selecionado.um' : 'prompts.selecionado.varios', { total: selectedPrompts.length })}
           </span>
           <button
             type="button"
@@ -785,12 +785,12 @@ export function PromptsPanel({
               <SendHorizontal size={13} />
             )}
             {pendingId === 'combined'
-              ? 'Enviando…'
+              ? t('escrita.enviando')
               : feedbackId === 'combined' && !feedbackIsError
-                ? 'Feito'
+                ? t('prompts.feito')
                 : feedbackId === 'combined' && feedbackIsError
-                  ? 'Tentar de novo'
-                  : 'Enviar conjunto'}
+                  ? t('prompts.tentar')
+                  : t('prompts.enviarConjunto')}
           </button>
         </div>
         {feedbackId === 'combined' && (
@@ -830,7 +830,7 @@ export function PromptsPanel({
                   checked={selectedIds.has(prompt.id)}
                   onChange={() => togglePrompt(prompt.id)}
                   className="h-3.5 w-3.5 shrink-0 accent-sky-500"
-                  aria-label={`Selecionar ${prompt.name}`}
+                  aria-label={t('prompts.selecionar', { nome: prompt.name })}
                 />
                 {isFreeCustom ? (
                   <input
@@ -838,7 +838,7 @@ export function PromptsPanel({
                     onChange={(event) =>
                       editCustomAutomation(prompt.id, { name: event.target.value })
                     }
-                    placeholder="Nome do prompt"
+                    placeholder={t('prompts.nome')}
                     title={prompt.name}
                     className={`${failed ? 'min-w-20' : 'min-w-0'} flex-1 truncate bg-transparent text-sm font-medium text-zinc-100 outline-hidden`}
                   />
@@ -847,7 +847,7 @@ export function PromptsPanel({
                     {prompt.name}
                     {isOverridden && (
                       <span className="ml-1.5 rounded-full border border-white/10 px-1.5 py-0.5 text-[10px] font-normal text-zinc-500">
-                        editado
+                        {t('prompts.editado')}
                       </span>
                     )}
                   </span>
@@ -857,10 +857,10 @@ export function PromptsPanel({
                     type="button"
                     onClick={() => setDetailId(prompt.id)}
                     className="felixo-btn flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs text-zinc-300 hover:bg-white/10"
-                    title="Ver e editar o texto completo do prompt"
+                    title={t('prompts.verDica')}
                   >
                     <Eye size={13} />
-                    Ver
+                    {t('prompts.ver')}
                   </button>
                 )}
                 <button
@@ -871,29 +871,29 @@ export function PromptsPanel({
                   className="felixo-btn flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs text-zinc-300 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
                   title={
                     failed
-                      ? 'O terminal não confirmou o recebimento — clique para tentar de novo'
-                      : 'Inserir no terminal aberto (ou copiar, se nenhum estiver aberto)'
+                      ? t('prompts.naoConfirmou')
+                      : t('prompts.inserirDica')
                   }
                 >
                   {isPending ? (
                     <>
                       <SendHorizontal size={13} className="animate-pulse" />
-                      Enviando…
+                      {t('escrita.enviando')}
                     </>
                   ) : inserted ? (
                     <>
                       <Check size={13} className="text-(--f-core-white-soft)" />
-                      Feito
+                      {t('prompts.feito')}
                     </>
                   ) : failed ? (
                     <>
                       <CircleAlert size={13} className="text-theme-error" />
-                      Tentar de novo
+                      {t('prompts.tentar')}
                     </>
                   ) : (
                     <>
                       <SendHorizontal size={13} />
-                      Inserir
+                      {t('prompts.inserir')}
                     </>
                   )}
                 </button>
@@ -912,7 +912,7 @@ export function PromptsPanel({
                     type="button"
                     onClick={() => void removeCustomAutomation(prompt.id)}
                     className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-theme-error"
-                    aria-label="Remover prompt"
+                    aria-label={t('prompts.remover')}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -926,7 +926,7 @@ export function PromptsPanel({
                     onChange={(event) =>
                       editCustomAutomation(prompt.id, { description: event.target.value })
                     }
-                    placeholder="Descrição curta…"
+                    placeholder={t('prompts.descricaoCurta')}
                     className="mb-1 w-full bg-transparent text-xs text-zinc-500 outline-hidden placeholder:text-zinc-600"
                   />
                   <textarea
@@ -934,7 +934,7 @@ export function PromptsPanel({
                     onChange={(event) =>
                       editCustomAutomation(prompt.id, { prompt: event.target.value })
                     }
-                    placeholder="Texto do prompt…"
+                    placeholder={t('prompts.texto')}
                     rows={promptRows(prompt.prompt)}
                     className="mb-1 w-full resize-y rounded-sm bg-zinc-900/60 p-2 text-xs text-zinc-300 outline-hidden placeholder:text-zinc-600"
                   />
@@ -946,7 +946,7 @@ export function PromptsPanel({
                         scope: value as AutomationScope,
                       })
                     }
-                    aria-label="Escopo do prompt"
+                    aria-label={t('prompts.escopoRotulo')}
                     className="min-w-44"
                   />
                 </>

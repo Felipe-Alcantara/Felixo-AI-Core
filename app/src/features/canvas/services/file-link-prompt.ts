@@ -1,5 +1,6 @@
 import { toSubmittedTerminalText } from '../terminal/terminal-input'
 import { fillPathPlaceholder } from './prompt-paths'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * The instruction injected into a terminal when a file block is linked to it.
@@ -59,12 +60,12 @@ export function resolvePromptToSave(
   value: string,
   defaultValue: string,
 ): { ok: true; stored: string | null; effective: string } | { ok: false; message: string } {
-  if (!value.trim()) return { ok: false, message: 'A instrução não pode ficar vazia. Use "Padrão" para restaurar o texto original.' }
+  if (!value.trim()) return { ok: false, message: translate('prompts.instrucao.vazia') }
   const missing = ['{{path}}', '{{agent}}'].filter(
     (marker) => defaultValue.includes(marker) && !value.includes(marker),
   )
   if (missing.length > 0) {
-    return { ok: false, message: `Faltam ${missing.join(' e ')} na instrução. Sem eles o agente não recebe essa informação.` }
+    return { ok: false, message: translate('prompts.instrucao.faltam', { marcadores: missing.join(translate('mcp.e')) }) }
   }
   if (value.trim() === defaultValue.trim()) return { ok: true, stored: null, effective: defaultValue }
   return { ok: true, stored: value, effective: value }

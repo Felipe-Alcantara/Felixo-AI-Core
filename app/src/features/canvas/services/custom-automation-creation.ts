@@ -1,10 +1,8 @@
+import { translate } from '../../i18n/i18n-store'
 import type { AutomationDefinition } from '../../shared/types/automations'
 
-export const CUSTOM_AUTOMATION_TEXT_REQUIRED =
-  'Preencha o texto do prompt para criá-lo.'
-
-export const CUSTOM_AUTOMATION_CREATION_FAILED =
-  'Não foi possível criar este prompt. Tente novamente.'
+export const customAutomationTextRequired = () => translate('prompts.erro.semTexto')
+export const customAutomationCreationFailed = () => translate('prompts.erro.criar')
 
 type AutomationSaveResult = {
   ok: boolean
@@ -32,7 +30,7 @@ export async function createCustomAutomation(
 ): Promise<CustomAutomationCreationResult> {
   const prompt = draft.prompt.trim()
   if (!prompt) {
-    return { status: 'missing-prompt', message: CUSTOM_AUTOMATION_TEXT_REQUIRED }
+    return { status: 'missing-prompt', message: customAutomationTextRequired() }
   }
 
   const automation: AutomationDefinition = {
@@ -52,5 +50,5 @@ export async function createCustomAutomation(
     // The caller uses the same actionable feedback for rejected IPC calls.
   }
 
-  return { status: 'failed', message: CUSTOM_AUTOMATION_CREATION_FAILED }
+  return { status: 'failed', message: customAutomationCreationFailed() }
 }

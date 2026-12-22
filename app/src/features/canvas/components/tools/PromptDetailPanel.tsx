@@ -6,7 +6,9 @@ import {
 } from '../../../shared/types/automations'
 import type { AutomationDefinition, AutomationScope } from '../../../shared/types/automations'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
-import { DISCARD_PROMPT_EDITS_MESSAGE } from '../../services/prompt-overrides'
+import { discardPromptEditsMessage } from '../../services/prompt-overrides'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 
 type PromptDetailPanelProps = {
   prompt: AutomationDefinition
@@ -61,6 +63,7 @@ export function PromptDetailPanel({
   justSaved = false,
   onDirtyChange,
 }: PromptDetailPanelProps) {
+  const { t } = useI18n()
   const [name, setName] = useState(prompt.name)
   const [description, setDescription] = useState(prompt.description)
   const [scope, setScope] = useState(prompt.scope)
@@ -94,14 +97,14 @@ export function PromptDetailPanel({
       const failure = await onSave({ name, description, scope, prompt: text })
       if (failure) setSaveError(failure)
     } catch {
-      setSaveError('Não foi possível salvar este prompt. Tente novamente.')
+      setSaveError(translate('prompts.erro.salvar'))
     } finally {
       setSaving(false)
     }
   }
 
   const back = () => {
-    if (isDirty && !window.confirm(DISCARD_PROMPT_EDITS_MESSAGE)) {
+    if (isDirty && !window.confirm(discardPromptEditsMessage())) {
       return
     }
     onBack()
@@ -115,12 +118,12 @@ export function PromptDetailPanel({
         className="felixo-btn -mt-1 flex items-center gap-1 self-start rounded-sm px-1 py-0.5 text-xs text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
       >
         <ArrowLeft size={13} />
-        Voltar à lista
+        {t('prompts.voltar')}
       </button>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
         <label className="block text-xs text-zinc-500">
-          Nome
+          {t('preset.nome')}
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -129,28 +132,28 @@ export function PromptDetailPanel({
         </label>
 
         <label className="block text-xs text-zinc-500">
-          Descrição
+          {t('preset.descricao')}
           <input
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder="Descrição curta…"
+            placeholder={t('prompts.descricaoCurta')}
             className="mt-1 w-full rounded-sm bg-zinc-800/60 px-2 py-1.5 text-xs text-zinc-300 outline-hidden placeholder:text-zinc-600 focus:ring-1 focus:ring-white/25"
           />
         </label>
 
         <div className="block text-xs text-zinc-500">
-          Escopo
+          {t('prompts.escopo')}
           <FelixoSelect
             value={scope}
             options={SCOPE_OPTIONS}
             onChange={(value) => setScope(value as AutomationScope)}
-            aria-label="Escopo"
+            aria-label={t('prompts.escopo')}
             className="mt-1"
           />
         </div>
 
         <label className="flex min-h-0 flex-1 flex-col text-xs text-zinc-500">
-          Prompt completo
+          {t('prompts.completo')}
           <textarea
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -161,8 +164,8 @@ export function PromptDetailPanel({
 
         <p className="text-xs leading-relaxed text-zinc-600">
           {isDirty
-            ? 'Você tem edições não salvas. Clique em "Salvar" para guardar uma versão personalizada por cima do preset, ou "Cancelar" para descartar.'
-            : 'Editar e salvar este prompt cria uma versão personalizada por cima do preset padrão. O preset original continua disponível — use "Restaurar padrão" para descartar suas edições salvas.'}
+            ? t('prompts.detalhe.naoSalvo')
+            : t('prompts.detalhe.explica')}
         </p>
       </div>
 
@@ -173,7 +176,7 @@ export function PromptDetailPanel({
             onClick={cancelDraft}
             className="felixo-btn rounded-sm px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
           >
-            Cancelar
+            {t('conta.cancelar')}
           </button>
           <button
             type="button"
@@ -182,7 +185,7 @@ export function PromptDetailPanel({
             className="felixo-btn flex items-center gap-1 rounded-sm felixo-primary-action px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50"
           >
             <Check size={13} />
-            {saving ? 'Salvando…' : 'Salvar'}
+            {saving ? t('github.salvando') : t('conta.salvar')}
           </button>
         </div>
       )}
@@ -204,10 +207,10 @@ export function PromptDetailPanel({
           onClick={onReset}
           disabled={!canResetToPreset}
           className="felixo-btn flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-zinc-400 hover:bg-white/10 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-          title="Descartar edições salvas e voltar ao texto padrão do preset"
+          title={t('prompts.restaurarDica')}
         >
           <RotateCcw size={13} />
-          Restaurar padrão
+          {t('prompts.restaurar')}
         </button>
         <button
           type="button"
@@ -215,20 +218,20 @@ export function PromptDetailPanel({
           disabled={isDirty || inserting}
           title={
             isDirty
-              ? 'Salve ou cancele as edições pendentes antes de inserir'
-              : 'Inserir no terminal aberto (ou copiar, se nenhum estiver aberto)'
+              ? t('prompts.pendentes')
+              : t('prompts.inserirDica')
           }
           className="felixo-btn flex items-center gap-1 rounded-sm felixo-primary-action px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white/16!"
         >
           {justSaved ? (
             <>
               <Check size={13} />
-              Salvo
+              {t('prompts.salvo')}
             </>
           ) : (
             <>
               <SendHorizontal size={13} />
-              {inserting ? 'Enviando…' : 'Inserir'}
+              {inserting ? t('escrita.enviando') : t('prompts.inserir')}
             </>
           )}
         </button>

@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { AutomationDefinition } from '../../shared/types/automations'
 
 /**
@@ -63,4 +64,4 @@ export function upsertPresetOverride(
 }
 
 /** Pergunta de quando se sai do detalhe de um prompt com edições não salvas. */
-export const DISCARD_PROMPT_EDITS_MESSAGE = 'Descartar as edições não salvas deste prompt?'
+export const discardPromptEditsMessage = () => translate('prompts.descartar')

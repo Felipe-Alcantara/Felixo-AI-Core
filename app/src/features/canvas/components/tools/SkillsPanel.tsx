@@ -21,6 +21,8 @@ import {
   restoreSkillId,
   type SkillsCatalogState,
 } from './skills-panel-catalog'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 import type { CanvasSkill } from '../../types'
 
 /**
@@ -74,8 +76,8 @@ function focusTargetAfterRemoval(
 function CommunityBadge({ origin, agents }: { origin?: string; agents?: string[] }) {
   return (
     <span className="shrink-0 rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-1 text-[10px] text-(--color-warning)">
-      {origin ?? 'terceiros'}
-      {agents?.includes('claude') && agents.length === 1 ? ' · só Claude' : ''}
+      {origin ?? translate('skills.terceiros')}
+      {agents?.includes('claude') && agents.length === 1 ? translate('skills.soClaude') : ''}
     </span>
   )
 }
@@ -91,6 +93,7 @@ export function SkillsPanel({
   onClose,
   toolsMenuOpen,
 }: SkillsPanelProps) {
+  const { t } = useI18n()
   const [skills, setSkills] = useState<CanvasSkill[]>([])
   // Catálogo completo (biblioteca do app + terceiros + as da pessoa). É esta
   // lista que o agente recebe ao nascer, então o painel mostra o mesmo que ele
@@ -139,7 +142,7 @@ export function SkillsPanel({
     const result = await window.felixo?.canvas?.setSkillsSettings?.(params)
     setErroSistema(
       result && !result.ok
-        ? result.message || 'Não foi possível salvar a configuração das skills.'
+        ? result.message || translate('skills.erro.config')
         : null,
     )
     // Recarrega mesmo quando falhou: o painel volta a mostrar o que está gravado.
@@ -171,7 +174,7 @@ export function SkillsPanel({
   const persist = async (next: CanvasSkill[]) => {
     const previous = skills
     setSkills(next)
-    const saved = await resultadoDeIpc(() => window.felixo?.canvas?.setSkills?.(next), 'Não foi possível salvar as skills.')
+    const saved = await resultadoDeIpc(() => window.felixo?.canvas?.setSkills?.(next), translate('skills.erro.salvar'))
     if (!saved.ok) {
       // A lista nova só fica na tela se foi gravada: do contrário a skill "sumia" e voltava ao reabrir o painel.
       setSkills(previous)
@@ -246,7 +249,7 @@ export function SkillsPanel({
         className="felixo-btn mb-3 flex items-center gap-1 rounded-sm bg-white/10 px-2 py-1 text-sm text-(--f-core-white) hover:bg-white/16"
       >
         <Plus size={14} />
-        Nova skill
+        {t('skills.nova')}
       </button>
 
       {editingId && (
@@ -255,13 +258,13 @@ export function SkillsPanel({
             autoFocus
             value={draft.name}
             onChange={(event) => setDraft((d) => ({ ...d, name: event.target.value }))}
-            placeholder="Nome"
+            placeholder={t('preset.nome')}
             className="rounded-sm border border-white/10 bg-black/30 px-2 py-1 text-sm text-zinc-100 outline-hidden focus:border-white/10"
           />
           <input
             value={draft.path}
             onChange={(event) => setDraft((d) => ({ ...d, path: event.target.value }))}
-            placeholder="Caminho do arquivo da skill"
+            placeholder={t('skills.caminho')}
             className="rounded-sm border border-white/10 bg-black/30 px-2 py-1 font-mono text-xs text-zinc-100 outline-hidden focus:border-white/10"
           />
           <textarea
@@ -269,7 +272,7 @@ export function SkillsPanel({
             onChange={(event) =>
               setDraft((d) => ({ ...d, description: event.target.value }))
             }
-            placeholder="Descrição (opcional)"
+            placeholder={t('skills.descricao')}
             rows={2}
             className="resize-none rounded-sm border border-white/10 bg-black/30 px-2 py-1 text-xs text-zinc-100 outline-hidden focus:border-white/10"
           />
@@ -280,7 +283,7 @@ export function SkillsPanel({
               disabled={!draft.name.trim() || !draft.path.trim()}
               className="felixo-btn rounded-sm bg-white/10 px-2 py-1 text-xs text-(--f-core-white) hover:bg-white/16 disabled:opacity-50"
             >
-              Salvar
+              {t('conta.salvar')}
             </button>
             <button
               type="button"
@@ -290,7 +293,7 @@ export function SkillsPanel({
               }}
               className="felixo-btn rounded-sm px-2 py-1 text-xs text-zinc-400 hover:bg-white/10"
             >
-              Cancelar
+              {t('conta.cancelar')}
             </button>
           </div>
         </div>
@@ -299,7 +302,7 @@ export function SkillsPanel({
       <section className="mb-3 rounded-sm border border-white/10 bg-black/20 p-2">
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-zinc-300">
-            Skills do sistema ({sistema.length})
+            {t('skills.sistema', { total: sistema.length })}
           </span>
           <label className="flex cursor-pointer items-center gap-1 text-[11px] text-zinc-400">
             <input
@@ -308,13 +311,11 @@ export function SkillsPanel({
               onChange={() => void alternarTerceiros()}
               className="accent-sky-500"
             />
-            Usar skills de terceiros
+            {t('skills.usarTerceiros')}
           </label>
         </div>
         <p className="text-[11px] leading-snug text-zinc-500">
-          Todo agente novo recebe esta lista (nome, para que serve e onde está) e
-          lê o arquivo só quando a tarefa combinar. As de terceiros apontam para a
-          fonte original — nada é baixado. O ícone de olho tira uma skill da lista.
+          {t('skills.ajuda')}
         </p>
         {/* O respiro interno (compensado na margem) deixa o anel de foco dos
             botões inteiro: a rolagem da lista cortava o contorno. */}
@@ -330,17 +331,17 @@ export function SkillsPanel({
                 data-felixo-skill-activate
                 onClick={() => void activate(item)}
                 className="felixo-btn ml-auto shrink-0 rounded-sm px-1 text-[10px] text-(--f-core-white-soft) hover:bg-white/10"
-                title="Ativar agora no terminal aberto"
+                title={t('skills.ativarAgora')}
               >
-                Ativar
+                {t('skills.ativar')}
               </button>
               <button
                 type="button"
                 data-skill-action="ocultar"
                 onClick={(event) => void ocultarSkill(item, event.currentTarget)}
                 className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
-                title="Não enviar aos agentes"
-                aria-label={`Não enviar a skill ${item.name} aos agentes`}
+                title={t('skills.naoEnviar')}
+                aria-label={t('skills.naoEnviarNome', { nome: item.name })}
               >
                 <EyeOff size={12} aria-hidden />
               </button>
@@ -376,7 +377,7 @@ export function SkillsPanel({
             className="felixo-btn flex items-center gap-1.5 rounded-sm text-[11px] text-zinc-400 hover:text-zinc-200"
           >
             <EyeOff size={12} aria-hidden />
-            Ocultas ({catalogo.hiddenSkills.length})
+            {t('skills.ocultas', { total: catalogo.hiddenSkills.length })}
             <ChevronDown
               size={12}
               aria-hidden
@@ -407,8 +408,8 @@ export function SkillsPanel({
                       data-skill-action="restaurar"
                       onClick={(event) => void restaurarSkill(item, event.currentTarget)}
                       className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
-                      title="Voltar a enviar aos agentes"
-                      aria-label={`Voltar a enviar a skill ${item.name} aos agentes`}
+                      title={t('skills.voltar')}
+                      aria-label={t('skills.voltarNome', { nome: item.name })}
                     >
                       <X size={12} aria-hidden />
                     </button>
@@ -416,8 +417,7 @@ export function SkillsPanel({
                 ))
               ) : (
                 <li className="px-2 py-1.5 text-[11px] text-zinc-500">
-                  Nenhuma skill oculta. Use o ícone de olho ao lado de uma skill para
-                  que os próximos agentes não a recebam.
+                  {t('skills.nenhumaOculta')}
                 </li>
               )}
             </ul>
@@ -427,8 +427,7 @@ export function SkillsPanel({
 
       {skills.length === 0 && !editingId && (
         <p className="text-sm text-zinc-500">
-          Nenhuma skill sua ainda — as do sistema acima já estão disponíveis para
-          todo agente. Crie uma apontando o caminho de um arquivo.
+          {t('skills.nenhumaSua')}
         </p>
       )}
 
@@ -443,16 +442,16 @@ export function SkillsPanel({
                 type="button"
                 onClick={() => void activate(skill)}
                 className="felixo-btn flex items-center gap-1 rounded-sm bg-white/10 px-1.5 py-0.5 text-xs text-(--f-core-white) hover:bg-white/16"
-                title="Ativar: enviar ao terminal aberto (ou copiar)"
+                title={t('skills.ativarDica')}
               >
                 <Zap size={12} />
-                Ativar
+                {t('skills.ativar')}
               </button>
               <button
                 type="button"
                 onClick={() => startEdit(skill)}
                 className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-                title="Editar"
+                title={t('mcp.editar')}
               >
                 <Pencil size={13} />
               </button>
@@ -460,7 +459,7 @@ export function SkillsPanel({
                 type="button"
                 onClick={() => void removeSkill(skill.id)}
                 className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-theme-error"
-                title="Remover"
+                title={t('mcp.remover')}
               >
                 <Trash2 size={13} />
               </button>
