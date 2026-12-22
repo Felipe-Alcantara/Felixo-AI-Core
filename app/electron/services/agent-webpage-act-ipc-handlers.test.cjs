@@ -39,7 +39,7 @@ function montar(extras = {}) {
   const clicar = () => repositorio.registrar('pagina-agir', { idDoElemento: 'w1', tipo: 'clicar', x: 10, y: 20 })
   const digitar = (texto = 'segredo-123') =>
     repositorio.registrar('pagina-agir', { idDoElemento: 'w1', tipo: 'digitar', texto })
-  return { controller, repositorio, clicar, digitar, chamadas, relogio }
+  return { controller, repositorio, clicar, digitar, chamadas, relogio, appPaths }
 }
 const aprovar = (p, extra = {}) => ({ id: p.id, aprovar: true, idDoElemento: 'w1', tipo: p.tipo, webContentsId: 7, ...extra })
 
@@ -83,6 +83,27 @@ test('encerrar na hora acaba a sessão e o pedido seguinte volta ao cartão', as
   assert.equal(controller.encerrarSessao('w1').encerrada, true)
   clicar()
   assert.equal(controller.listRequests().length, 1)
+})
+
+test('pedido sem resposta que venceu perde o texto do disco, com o app aberto ou na abertura seguinte', async () => {
+  const { controller, repositorio, digitar, relogio } = montar()
+  const aberto = digitar()
+  relogio.t += 60 * 60 * 1000
+  await controller.aoMudarAFila()
+  assert.equal(repositorio.ler(aberto.id).resultado.expirou, true)
+  assert.doesNotMatch(JSON.stringify(repositorio.ler(aberto.id)), /segredo-123/)
+  controller.pararDeObservarPedidos()
+
+  const depois = montar()
+  const fechado = depois.digitar()
+  depois.relogio.t += 60 * 60 * 1000
+  registerAgentWebpageActIpcHandlers({
+    getMainWindow: () => JANELA,
+    appPaths: depois.appPaths,
+    dependencies: { ipcMain: { handle() {} }, observeRequests: () => null, agora: () => depois.relogio.t },
+  })
+  assert.doesNotMatch(JSON.stringify(depois.repositorio.ler(fechado.id)), /segredo-123/)
+  depois.controller.pararDeObservarPedidos()
 })
 
 test('recusar não abre sessão nem age', async () => {
