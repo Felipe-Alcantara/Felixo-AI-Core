@@ -837,9 +837,10 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'aria-label="Adicionar à fila de terminais"',
         kind: 'button',
-        effect: 'queueCurrent: prepareForLaunch({ confirmChain: false }) e savePreferences, depois empilha buildOptions na fila local do menu e limpa o nome. Com "Automática (cadeia)", o item guarda a proposta da prévia (vale 30 min) sem confirmar, a fila mostra "Automática (cadeia): Vai abrir na conta …" e uma prévia nova é pedida para o próximo item (a do item fica com ele, não é descartada).',
+        effect: 'queueCurrent: prepareForLaunch({ confirmChain: false }) e savePreferences, depois empilha buildOptions na fila local do menu e limpa o nome. Com "Automática (cadeia)", o item guarda a proposta da prévia (vale 30 min) sem confirmar, a fila mostra "Automática (cadeia): A cadeia vai usar: …" e uma prévia nova é pedida para o próximo item (a do item fica com ele, não é descartada).',
         failure: 'Configuração inválida não enfileira (erro nos campos). Com "Automática (cadeia)" ainda sem conta mostrada, não enfileira ("A cadeia ainda está escolhendo a conta.").',
         disabledWhen: 'launching ou accountSelectionIssue',
+        test: { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       },
       {
         locator: 'Abrir como time (4 agentes)',
@@ -861,13 +862,15 @@ export const terminalSurfaces: InventoryElement[] = [
         kind: 'button',
         effect: 'Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview).',
         failure: 'Sem falha própria.',
+        test: { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       },
       {
-        locator: 'Iniciar {queue.length} terminais',
+        locator: "Iniciar {queue.length} {queue.length === 1 ? 'terminal' : 'terminais'}",
         kind: 'button',
         effect: 'startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout.',
         failure: 'Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco.',
         disabledWhen: 'launching; some com a fila vazia',
+        test: { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       },
     ],
     persistence: [
@@ -885,7 +888,7 @@ export const terminalSurfaces: InventoryElement[] = [
     ],
     gaps: [
       {
-        what: 'A fila (adicionar, renomear, remover, esvaziar, iniciar N) é exercitada; o descarte das propostas da cadeia dos itens que saem da fila (Remover, Esvaziar) e o Iniciar com itens "Automática (cadeia)" não têm teste.',
+        what: 'A fila (adicionar, renomear, remover, esvaziar, iniciar N) é exercitada; o descarte das propostas da cadeia ao Esvaziar a fila não tem teste.',
         risk: 'baixo',
         task: '42291f95-497e-81b6-b811-f52c43831eb6',
       },

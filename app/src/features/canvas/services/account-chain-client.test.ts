@@ -264,6 +264,8 @@ describe('Automática (cadeia): prévia e confirmação', () => {
       makeProposal({ kind: 'launch' }),
     )
     expect(result).toMatchObject({ ok: false, preview: { status: 'ready', summary: expect.stringContaining('Reserva') } })
+    // Configurador e fila não têm lista de contas na tela: a frase não pode mandar conferir uma.
+    expect(result).toMatchObject({ message: 'A conta que a cadeia escolhe mudou. Confira a conta mostrada e clique de novo.' })
   })
 
   it('sem destino recomendado não chama o main', async () => {

@@ -96,7 +96,7 @@ describe('TerminalMenu: fila de terminais', () => {
 
     const campo = screen.getByTitle('Renomear antes de iniciar') as HTMLInputElement
     fireEvent.change(campo, { target: { value: 'Revisor de PR' } })
-    await clicar(screen.getByRole('button', { name: /^Iniciar 1 terminais$/ }))
+    await clicar(screen.getByRole('button', { name: /^Iniciar 1 terminal$/ }))
 
     expect(props.onAddMany).toHaveBeenCalledTimes(1)
     expect(props.onAddMany.mock.calls[0][0][0].label).toBe('Revisor de PR')

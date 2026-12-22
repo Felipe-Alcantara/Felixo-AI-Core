@@ -442,7 +442,11 @@ export async function confirmChainLaunch(
         },
       }
     }
-    const message = confirmErrorText(result.code, result.message)
+    // Aqui (configurador e fila) não há lista de contas na tela, só a frase da conta: o texto do diálogo não serve.
+    const message =
+      result.code === 'SUPERSEDED'
+        ? 'A conta que a cadeia escolhe mudou. Confira a conta mostrada e clique de novo.'
+        : confirmErrorText(result.code, result.message)
     if ('proposal' in result && result.proposal) {
       const summary = chainLaunchSummary(result.proposal)
       return {

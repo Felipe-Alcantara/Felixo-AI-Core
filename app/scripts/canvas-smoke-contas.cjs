@@ -780,7 +780,7 @@ function criarSessaoDaCadeia(deps) {
     async function iniciar(total, abrem) {
       await abrirConfiguracaoDoAgente()
       const antes = await contadores()
-      await grupo.getByRole('button', { name: `Iniciar ${total} terminais` }).click()
+      await grupo.getByRole('button', { name: `Iniciar ${total} ${total === 1 ? 'terminal' : 'terminais'}` }).click()
       await exigirSpawns(passo, `iniciar a fila de ${total}`, antes.spawn + abrem)
     }
 
