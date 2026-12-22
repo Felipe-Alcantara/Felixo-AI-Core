@@ -61,7 +61,7 @@ bom continua na tela e uma linha cinza diz por quê, com a idade da tentativa. S
 ferramenta não informa o limite, como o Gemini, isso é dito uma vez, no fim.
 
 **Ver detalhes** abre o resto: em que logins a conta está, limites de um modelo só,
-resets guardados do Codex, os dados do `/status` e a fonte do número. Nomes, chaves,
+resets guardados do Codex, os dados completos da consulta e a fonte do número. Nomes, chaves,
 remoção e a troca automática ficam em **Configurações > Contas e limites**; a tela de
 limites só mostra números.
 
@@ -116,7 +116,7 @@ nada disso. A razão da falha (sem rede, CLI não encontrada, tempo esgotado) ve
 sinais do próprio comando; o que não for reconhecido vira falha genérica, nunca "sem
 rede" por chute, e a saída crua da CLI não vai para a tela.
 
-### O que há nos dados do /status
+### O que há nos dados completos da consulta
 
 No Claude Code são as janelas com o reset e o texto que o `/usage` publicou, redigido
 antes de ser gravado. No Codex, o **app-server** (`codex app-server --stdio`, só

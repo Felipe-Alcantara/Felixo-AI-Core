@@ -112,7 +112,7 @@ export function AgentUsageStatusDetailsView({
   return (
     <details className="felixo-settings-item py-2">
       <summary className="cursor-pointer text-xs font-medium text-zinc-300">
-        Dados completos do /status
+        Dados completos da consulta
       </summary>
       <div className="mt-2 border-t border-white/6 pt-2">
         <DetailValue value={visibleDetails} />

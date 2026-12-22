@@ -2429,7 +2429,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${USO}/UsageAccountDetails.tsx`,
     states: {
-      normal: 'Recolhido em "Ver detalhes": os logins da conta (e, com dois no app, que o número é um só), os limites de um modelo só e os créditos avulsos, os resets guardados do Codex, os dados do /status fechados e a fonte com a hora da medição.',
+      normal: 'Recolhido em "Ver detalhes": os logins da conta (e, com dois no app, que o número é um só), os limites de um modelo só e os créditos avulsos, os resets guardados do Codex, os dados completos da consulta fechados e a fonte com a hora da medição.',
       empty: 'cada bloco só aparece quando tem o que dizer; conta sem login neste computador explica por que o número não muda mais',
     },
     controls: [
