@@ -278,16 +278,17 @@ automação isolada. Quem usa o app desliga em **Configurações → Geral**
 (`app.cliAutoInstall`, em `core/cli-setup-preference.cjs`), que segura os timers da
 rodada pelo `setTimeoutFn` do serviço e o reparo do `pty-cli-health-gate`.
 
-#### O Codex no Windows sem Node instalado
+#### O Codex e o Gemini no Windows sem Node instalado
 
 Sem Node na máquina, o `codex.cmd` do npm chama o `node` do PATH, que cai no
 `runtime-bin\node.cmd` do app (o Electron rodando como Node). O Electron é um
 executável de subsistema GUI e não entrega console ao filho: o `codex.exe` recebe um
 stdin que não é terminal e o bloco do agente fecha com `Error: stdin is not a
-terminal`. Nenhum atalho de `node` conserta isso (medido: `process.stdin.isTTY` fica
-`undefined` mesmo com os handles repassados), então `managed-codex-native-shim.cjs`
-tira o Node do caminho: grava `clis\native-bin\codex.cmd`, que abre o `codex.exe`
-direto. `native-bin` entra no PATH **antes** de `clis` (`getManagedCliPathCandidates`),
+terminal`. Repassar os handles no atalho não muda nada (medido: `process.stdin.isTTY`
+fica `undefined`), e o `codex.exe`, sendo nativo, herda o descritor 0 do pai. Por isso
+`managed-codex-native-shim.cjs` tira o Node do caminho: grava
+`clis\native-bin\codex.cmd`, que abre o `codex.exe` direto. `native-bin` entra no PATH
+**antes** de `clis` (`getManagedCliPathCandidates`),
 e o agente do canvas e um `codex` digitado no Shell passam por ele (o PowerShell
 resolve por pasta, não por extensão).
 
@@ -295,10 +296,19 @@ O atalho só existe enquanto precisa: `cli-auto-install.cjs` o reconcilia no reg
 (antes de qualquer terminal nascer) e depois de uma instalação, e o remove quando um
 `node.exe` de verdade aparece no PATH. Os caminhos saem de `%~dp0` e o arquivo é só
 ASCII, porque o `cmd.exe` lê o `.cmd` na página de código OEM e um perfil acentuado
-(`C:\Users\João`) corromperia um caminho literal. O Gemini, que é JavaScript puro e
-não tem binário nativo, segue sem console nessa situação: ele precisa de um Node de
-verdade (ver a entrada de 09/11/2026 no `IA.md`). A prova com ConPTY real é
+(`C:\Users\João`) corromperia um caminho literal. A prova com ConPTY real é
 `managed-codex-native-shim.integration.test.cjs` (`npm run test:native`).
+
+O Gemini é JavaScript puro, sem binário nativo, e o conserto dele é outro: no Windows o
+`node.cmd` do app roda com `-r runtime-bin\console-stdin.cjs` (cópia de
+`managed-cli-console-stdin.cjs`). Quando a saída é o console e a entrada é um
+dispositivo de caractere que o Node não reconhece como terminal, o preload faz o
+`process.stdin` ler `CONIN$` e relê o tamanho da janela a cada 300 ms, porque o aviso de
+redimensionamento também não chega. O Gemini relança o próprio processo repassando
+`process.execArgv`, então o filho também recebe o `-r`. Pipe e arquivo na entrada ficam
+como estão. Limites: vale só para o JavaScript (um filho nativo continua sem console) e
+`< NUL` com a saída no console passa a ler o teclado. A prova com ConPTY e o Electron
+de verdade está em `managed-cli-runtime.integration.test.cjs` (`npm run test:native`).
 
 Os contratos principais ficam cobertos por `node:test`:
 

@@ -9,12 +9,16 @@
  * apontam para o Node embutido no binário do Electron e ficam numa pasta do
  * app, adicionada ao fim do PATH das CLIs — quem já tem Node instalado
  * continua usando o seu.
+ *
+ * No Windows o `node.cmd` ainda carrega `managed-cli-console-stdin.cjs`, que
+ * devolve o console ao `process.stdin` das CLIs.
  */
 
 const fs = require('node:fs')
 const path = require('node:path')
 
 const SHIM_HEADER = 'Gerado pelo Felixo AI Core. Nao edite: e reescrito a cada abertura.'
+const CONSOLE_STDIN_SOURCE = path.join(__dirname, 'managed-cli-console-stdin.cjs')
 
 /**
  * @param {object} options
@@ -41,12 +45,20 @@ function ensureManagedCliRuntime({
   const platformPath = isWindows ? path.win32 : path.posix
   const nodeShim = platformPath.join(layout.runtimeBin, isWindows ? 'node.cmd' : 'node')
 
+  const nodeCommand = [nodeExecutable]
+  if (isWindows) {
+    // Antes do `node.cmd`, que não abre sem o arquivo.
+    const preload = platformPath.join(layout.runtimeBin, 'console-stdin.cjs')
+    writeShim(fileSystem, preload, fs.readFileSync(CONSOLE_STDIN_SOURCE, 'utf8'), isWindows)
+    nodeCommand.push('-r', preload)
+  }
+
   writeShim(
     fileSystem,
     nodeShim,
     isWindows
-      ? createWindowsShim([nodeExecutable])
-      : createPosixShim([nodeExecutable]),
+      ? createWindowsShim(nodeCommand)
+      : createPosixShim(nodeCommand),
     isWindows,
   )
 

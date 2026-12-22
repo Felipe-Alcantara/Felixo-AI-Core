@@ -1,6 +1,7 @@
 require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 const { describe, it } = require('node:test')
 const assert = require('node:assert/strict')
+const path = require('node:path')
 
 const { ensureManagedCliRuntime } = require('./managed-cli-runtime.cjs')
 
@@ -77,8 +78,33 @@ describe('managed-cli-runtime', () => {
     assert.ok(shims.node.endsWith('node.cmd'))
     // As aspas sao o que faz o atalho sobreviver a "C:\Program Files".
     assert.match(fileSystem.files.get(shims.node), /set "FELIXO_EXE0=C:\\Program Files\\Felixo\\felixo\.exe"/)
-    assert.match(fileSystem.files.get(shims.node), /"%FELIXO_EXE0%" %\*/)
+    assert.match(fileSystem.files.get(shims.node), /"%FELIXO_EXE0%" "%FELIXO_EXE1%" "%FELIXO_EXE2%" %\*/)
     assert.equal(fileSystem.modes.size, 0)
+  })
+
+  // O Electron como Node não entrega console pelo descritor 0 no Windows: o
+  // preload devolve o `process.stdin` à CLI. O efeito é provado na integração.
+  it('loads the console stdin preload only in the Windows node shim', () => {
+    const fileSystem = createFakeFileSystem()
+
+    const shims = ensureManagedCliRuntime({
+      layout,
+      nodeExecutable: 'C:\\Felixo\\felixo.exe',
+      npmCliPath: 'C:\\Felixo\\npm-cli.js',
+      platformName: 'win32',
+      fileSystem,
+    })
+    const preload = path.win32.join(layout.runtimeBin, 'console-stdin.cjs')
+    const node = fileSystem.files.get(shims.node)
+
+    assert.match(fileSystem.files.get(preload), /CONIN\$/)
+    assert.ok(node.includes('set "FELIXO_EXE1=-r"'))
+    assert.ok(node.includes(`set "FELIXO_EXE2=${preload}"`))
+    assert.equal(fileSystem.files.get(shims.npm).includes('console-stdin'), false)
+
+    const posix = createFakeFileSystem()
+    ensureManagedCliRuntime({ layout, nodeExecutable: '/opt/app/felixo', platformName: 'linux', fileSystem: posix })
+    assert.equal([...posix.files.values()].join('').includes('console-stdin'), false)
   })
 
   // O `.cmd` é lido na página OEM: o caminho acentuado é decodificado sob
@@ -94,10 +120,10 @@ describe('managed-cli-runtime', () => {
       fileSystem,
     })
 
-    for (const [shim, partes] of [[shims.node, 1], [shims.npm, 2]]) {
+    for (const [shim, partes] of [[shims.node, 3], [shims.npm, 2]]) {
       const lines = fileSystem.files.get(shim).split('\r\n')
       const chcp = lines.indexOf('chcp 65001 >nul')
-      const atribuicoes = lines.map((line, index) => (line.startsWith('set "FELIXO_EXE') && line.includes('João') ? index : -1)).filter((index) => index >= 0)
+      const atribuicoes = lines.map((line, index) => (line.startsWith('set "FELIXO_EXE') ? index : -1)).filter((index) => index >= 0)
       const volta = lines.indexOf('if defined FELIXO_CP chcp %FELIXO_CP% >nul')
       const command = lines.findIndex((line) => line.endsWith(' %*'))
 
