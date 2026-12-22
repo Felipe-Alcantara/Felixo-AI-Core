@@ -780,11 +780,11 @@ app.whenReady().then(async () => {
         },
         queryResetCredits: queryCodexRateLimits,
         consumeResetCreditQuery: consumeCodexRateLimitReset,
+        readIdentity: readLocalIdentity,
       }
   const agentUsageService = createAgentUsageService({
     database: storageDatabase,
     repository: agentUsageRepository,
-    readIdentity: readLocalIdentity,
     ...usageCliOptions,
     // Task Limites (mais reportado no Mac): "às vezes falha, sem motivo
     // aparente" não tinha nenhum log — sem isso, a próxima falha real
@@ -805,8 +805,13 @@ app.whenReady().then(async () => {
         id: conta.id,
         providerId: conta.providerId,
         label: conta.label,
-        probeOptions: cliAccounts.buildProbeOptions(conta.id),
-        profileEnv: cliAccounts.buildEnv(conta.id),
+        // Sob demanda: cada um relê o registro em disco, e quase sempre o serviço só quer saber os ids.
+        get probeOptions() {
+          return cliAccounts.buildProbeOptions(conta.id)
+        },
+        get profileEnv() {
+          return cliAccounts.buildEnv(conta.id)
+        },
       })),
   })
 
@@ -1089,7 +1094,15 @@ app.whenReady().then(async () => {
     ...(devtoolsFakeOpenia ? { installOfficial: devtoolsFakeOpenia.installOfficial } : {}),
   })
   registerOpeniaIpcHandlers()
-  registerCliAccountIpcHandlers({ store: cliAccounts, onChanged: () => agentUsageService.announceAccountsChanged() })
+  registerCliAccountIpcHandlers({
+    store: cliAccounts,
+    onChanged: (accountWithNewKey) => {
+      agentUsageService.announceAccountsChanged()
+      // Chave recém-guardada: "sem chave" sai da tela sem esperar o próximo Atualizar. A conta do Claude por
+      // chave não tem quota para ler, e o serviço a recusa.
+      if (accountWithNewKey) agentUsageService.refreshAccount(accountWithNewKey).catch(() => {})
+    },
+  })
   // Plugins e extensões das CLIs, na pasta de login da conta escolhida.
   registerCliPluginsIpcHandlers({
     service: createCliPluginsService({

@@ -188,6 +188,23 @@ test('o login do sistema que troca de conta segue a conta nova: sem erro e sem o
   }
 })
 
+test('o login do sistema junta com o perfil da mesma conta já ao abrir, antes de qualquer consulta', COM_SQLITE, async () => {
+  const { service, repository, consultas, limpar } = criarMundo({
+    logins: { sistema: { email: 'ana@exemplo.com', uso: 30 }, a: { email: 'ana@exemplo.com', uso: 30, nome: 'Trabalho' } },
+  })
+  try {
+    repository.createAccount({ id: 'sistema', providerId: 'codex', label: 'Conta desta máquina' })
+    repository.createAccount({ id: 'a', providerId: 'codex', label: 'Trabalho' })
+    gravarAmostra(repository, { accountId: 'a', email: 'ana@exemplo.com', uso: 30 })
+    const painel = await service.list()
+    assert.deepEqual(nomes(painel), ['Trabalho'])
+    assert.equal(painel.accounts[0].logins.length, 2)
+    assert.deepEqual(consultas, [])
+  } finally {
+    limpar()
+  }
+})
+
 test('contas digitadas à mão: a que tem login entrega as medições, a vazia sai e a de outra conta fica sem botão', COM_SQLITE, async () => {
   const { service, repository, limpar } = criarMundo({ logins: { a: { email: 'ana@exemplo.com', uso: 10 } } })
   const manual = (id, email) => {
@@ -293,6 +310,46 @@ test('a amostra do painel leva à cadeia que a conta do Claude tem uma chave de 
   try {
     await service.refresh()
     assert.equal(repository.getLatestSample('a').metadata.apiKeySource, true)
+  } finally {
+    limpar()
+  }
+})
+
+test('quem acabou de entrar não continua "sem login": o arquivo da CLI já mostra a conta', COM_SQLITE, async () => {
+  const logins = { a: { nome: 'Nova' } }
+  const { service, limpar } = criarMundo({ logins })
+  try {
+    const semLogin = contaDoPainel(await service.refresh(), 'a')
+    assert.equal(semLogin.availability.state, 'auth-required')
+    assert.equal(semLogin.logins[0].loggedOut, true)
+
+    logins.a = { email: 'ana@exemplo.com', uso: 12 }
+    const entrou = contaDoPainel(await service.list(), 'a')
+    assert.equal(entrou.availability.state, 'available')
+    assert.equal(entrou.logins[0].loggedOut, false)
+    assert.equal(entrou.latestSample, null)
+    assert.equal(usoDe(contaDoPainel(await service.refreshAccount('a', { scheduled: true }), 'a')), 12)
+  } finally {
+    limpar()
+  }
+})
+
+test('o número que o terminal da conta grava desfaz o "sem login" e a falha da consulta anterior', COM_SQLITE, async () => {
+  const { service, repository, limpar } = criarMundo({
+    providerId: 'claude',
+    comArquivoLocal: false,
+    logins: { a: {} },
+    runCommand: async () => ({ ok: false, stdout: JSON.stringify({ loggedIn: false }), stderr: '' }),
+  })
+  try {
+    await service.refresh()
+    assert.equal(repository.getLatestSample('a').metadata.failureReason, 'auth-required')
+    const metrics = [{ key: 'five_hour', label: 'Janela de 5 horas', used: 8, limit: 100, remaining: 92, unit: '%' }]
+    await service.refreshLocal('claude', { accountId: 'a', reading: { ok: true, collectedAt: new Date(AGORA).toISOString(), metrics, identity: null } })
+    const conta = contaDoPainel(await service.list(), 'a')
+    assert.equal(conta.logins[0].loggedOut, false)
+    assert.equal(conta.latestSample.metadata.failureReason, undefined)
+    assert.equal(usoDe(conta), 8)
   } finally {
     limpar()
   }

@@ -188,7 +188,7 @@ function groupUsageLogins({
 
   for (const row of rows) {
     // A medição é da conta que estava no login naquela hora: a de antes de uma troca não vale para a atual.
-    const latest = belongsTo(repository.getLatestSample(row.id), row)
+    const latest = stillHolds(belongsTo(repository.getLatestSample(row.id), row), readings.get(row.id))
     const lastGood = repository.getLastAvailableSample(row.id, row.identityKey)
     const login = {
       row,
@@ -230,7 +230,7 @@ function realAccountKey(row, reading, sample) {
   if (!row.identityKey || !getAgentUsageSource(row.providerId)?.accountIdentity) return row.id
   const workspace = reading?.workspace
     ? `espaço:${reading.workspace}`
-    : `plano:${sample?.metadata?.organization ?? ''}|${sample?.metadata?.plan ?? ''}`
+    : `plano:${sample?.metadata?.organization ?? ''}|${reading?.plan ?? sample?.metadata?.plan ?? ''}`
   return `${row.providerId}|${row.identityKey}|${workspace}`
 }
 
@@ -247,6 +247,11 @@ function pickShownLogin(logins, primary) {
 function belongsTo(sample, row) {
   const observed = sample?.observedIdentityKey
   return sample && observed && row.identityKey && observed !== row.identityKey ? null : sample
+}
+
+/** "Sem login" deixa de valer assim que o arquivo da CLI mostra alguém na pasta: a pessoa acabou de entrar. */
+function stillHolds(sample, reading) {
+  return sample?.metadata?.authStatus === 'logged_out' && reading?.identity ? null : sample
 }
 
 function isLoggedOut(login) {

@@ -108,3 +108,29 @@ test('conta removida com a limpeza da cadeia falhando vira aviso no log, sem des
   assert.equal(avisos[0].scope, 'cli-accounts:remove')
   assert.doesNotMatch(JSON.stringify(avisos), /conta-1/)
 })
+
+test('criar, renomear, remover e guardar a chave avisam quem mostra as contas; uma falha não avisa', async () => {
+  handlers.clear()
+  const avisos = []
+  let falhar = false
+  const store = {
+    create: () => ({ id: 'nova' }),
+    rename: () => {
+      if (falhar) throw new Error('nome repetido')
+      return { id: 'nova' }
+    },
+    remove: (_id, { confirmed }) => (confirmed ? { removed: true, sessions: [] } : { requiresConfirmation: true, sessions: [] }),
+    setSecret: () => {},
+  }
+  registerCliAccountIpcHandlers({ store, onChanged: (accountId) => avisos.push(accountId ?? 'lista') })
+
+  await handlers.get('cli-accounts:create')(null, { providerId: 'codex', label: 'Nova' })
+  await handlers.get('cli-accounts:rename')(null, { accountId: 'nova', label: 'Outra' })
+  await handlers.get('cli-accounts:set-secret')(null, { accountId: 'nova', secret: 'x' })
+  await handlers.get('cli-accounts:remove')(null, 'nova')
+  assert.deepEqual(avisos, ['lista', 'lista', 'nova'], 'remover sem confirmação só pergunta')
+  await handlers.get('cli-accounts:remove')(null, 'nova', { confirmed: true })
+  falhar = true
+  assert.equal((await handlers.get('cli-accounts:rename')(null, { accountId: 'nova', label: 'Outra' })).ok, false)
+  assert.deepEqual(avisos, ['lista', 'lista', 'nova', 'lista'])
+})

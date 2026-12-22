@@ -547,6 +547,10 @@ function hasLogin(account, loginId) {
 
 function getNextAttemptAt(account, backoff, intervalMs) {
   const state = backoff.get(account.id)
+  // Estava sem login e a pessoa entrou (o serviço descarta o "sem login" antigo): não espera os 15 minutos.
+  if (state?.awaitingLogin && !account.latestSample) {
+    return 0
+  }
   if (state) {
     if (state.failures === 0 && Number.isFinite(state.completedAt)) {
       return state.completedAt + intervalMs
@@ -589,6 +593,7 @@ function recordFailure(account, completedAt, backoff) {
   const failures = (previous?.failures ?? 0) + 1
   backoff.set(account.id, {
     failures,
+    awaitingLogin: account.latestSample?.metadata?.failureReason === 'auth-required',
     nextAttemptAt: completedAt + getBackoffDelay(account, failures),
   })
 }

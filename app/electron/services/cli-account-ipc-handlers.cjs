@@ -29,7 +29,8 @@ function readRemoveOptions(options) {
  * Superfície IPC das contas por terminal.
  *
  * Pequena de propósito: listar, criar, remover e guardar a chave do Openia.
- * `onChanged` avisa quem mostra as contas (o painel de limites) depois de cada mudança.
+ * `onChanged` avisa quem mostra as contas (o painel de limites) depois de cada mudança; com o id, quando
+ * a conta acabou de ganhar uma chave e já dá para consultá-la.
  * Nada de credencial atravessa daqui para o renderer — a chave só entra, e o
  * caminho da pasta de perfil nunca sai, porque a interface não tem o que fazer
  * com ele e expor caminho de credencial só cria oportunidade de vazamento.
@@ -109,6 +110,7 @@ function registerCliAccountIpcHandlers({ store, logEvent = logQaEvent, onChanged
   ipcMain.handle('cli-accounts:set-secret', async (_event, params = {}) => {
     try {
       store.setSecret(params?.accountId, params?.secret)
+      onChanged(params.accountId)
       return { ok: true }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível guardar a chave da conta.')

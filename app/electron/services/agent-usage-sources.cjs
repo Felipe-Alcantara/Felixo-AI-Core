@@ -27,8 +27,8 @@ const AGENT_USAGE_SOURCES = Object.freeze([
     // o app-server autenticado (`account/rateLimits/read`); o rollout local
     // continua como fallback de identidade/último valor conhecido.
     localProbe: 'codex-rollout',
-    // O scheduler consulta só o app-server; a tela do /status fica para o
-    // refresh manual, porque custa ~11 s por conta em medições reais.
+    // O scheduler e a rodada de todas as contas consultam só o app-server; a tela
+    // do /status fica para o "Atualizar" de uma conta, porque custa ~11 s.
     scheduledRefresh: 'app-server',
     // Resets bancados ("banked resets"): crédito único que zera a janela
     // antes do tempo, concedido pela OpenAI. Não existe em nenhum arquivo
@@ -39,10 +39,10 @@ const AGENT_USAGE_SOURCES = Object.freeze([
     resetCreditsQuery: 'codex-app-server',
     usage: {
       kind: 'live-query',
-      label: 'Codex app-server (limites) + tela do /status no refresh manual',
+      label: 'Codex app-server',
       docsUrl: 'https://developers.openai.com/codex/cli',
       limitation:
-        'A quota vem do app-server autenticado; a consulta agendada usa só os limites e não abre PTY. O refresh manual também lê a tela do /status como complemento. Se o app-server não responder, a rodada fica explicitamente indisponível e o último valor conhecido permanece separado.',
+        'A quota vem do app-server autenticado do Codex. Se ele não responder, vale o último valor conhecido, com a idade dele.',
     },
   },
   {

@@ -340,6 +340,38 @@ test('conta com dois logins é consultada uma vez, e a sessão do segundo login 
   assert.deepEqual(selecionar([{ providerId: 'codex', accountId: null }]), [['codex-pessoal', true]], 'terminal no login do sistema')
 })
 
+test('conta sem login espera 15 min, mas é lida na rodada seguinte se a pessoa entrar', async () => {
+  const clock = fakeClock()
+  const semLogin = account({ id: 'codex-nova', ownLogin: true, status: 'unavailable', measuredAt: clock.now() - 60 * 60_000, failureReason: 'auth-required' })
+  let atual = dashboard({ accounts: [semLogin] })
+  const calls = []
+  const scheduler = createAgentUsageRefreshScheduler({
+    service: {
+      list: async () => atual,
+      refreshAccount: async (accountId) => {
+        calls.push(accountId)
+        return atual
+      },
+    },
+    now: clock.now,
+    setTimeoutFn: clock.setTimeout,
+    clearTimeoutFn: clock.clearTimeout,
+  })
+  const rodada = async () => {
+    clock.advance(REFRESH_INTERVAL_MS)
+    await flushAsyncWork()
+  }
+
+  scheduler.setConsumerState('painel', { visible: true, performanceMode: false })
+  await rodada()
+  await rodada()
+  assert.deepEqual(calls, ['codex-nova'])
+  atual = dashboard({ accounts: [{ ...semLogin, latestSample: null, availability: { state: 'available' } }] })
+  await rodada()
+  assert.deepEqual(calls, ['codex-nova', 'codex-nova'])
+  scheduler.stop()
+})
+
 test('conta ausente na resposta ganha backoff em vez de ser consultada a cada rodada', async () => {
   const clock = fakeClock()
   const calls = []

@@ -138,6 +138,7 @@ function createAgentUsageService({
   let catalogRead = null
   // Leitura local de identidade do último `sync`: evita reler os arquivos a cada consulta do painel.
   let identityReadings = new Map()
+  const measurementsNow = new Map()
   // O que a pessoa pediu para atualizar e ainda não terminou; as telas mostram o mesmo andamento.
   const progress = { done: 0, total: 0, pending: new Set() }
   const listeners = new Set()
@@ -698,6 +699,14 @@ function createAgentUsageService({
       return { ok: true, kind: 'confirmed', accountId: target.id }
     }
 
+    // O número prova que há sessão: a falha ou a falta de login da consulta anterior não valem mais.
+    const {
+      failureReason: _failure,
+      rateLimited: _limited,
+      retryAfterMs: _retry,
+      ...known
+    } = previous?.metadata ?? {}
+
     repository.saveSample({
       id: randomUUID(),
       accountId: target.id,
@@ -714,7 +723,8 @@ function createAgentUsageService({
       metadata: {
         // Autenticação e plano vêm da última rodada completa: esta leitura não
         // consultou a CLI e não tem como saber que eles mudaram.
-        ...(previous?.metadata ?? {}),
+        ...known,
+        ...(known.authStatus === 'logged_out' ? { authStatus: 'logged_in' } : {}),
         measuredAt: local.collectedAt ?? undefined,
       },
     })
@@ -748,7 +758,20 @@ function createAgentUsageService({
    * mesma conta trouxe, e uma consulta que falhou depois não a apaga.
    */
   function getLatestMeasurement(loginId) {
-    return findAccount(loginId)?.lastKnownSample ?? repository.getLatestSample(loginId)
+    const row = repository.getAccount(loginId)
+    if (!row) return repository.getLatestSample(loginId)
+    // A cadeia pergunta por todas as contas de uma vez, na mesma volta: agrupa uma vez por provider e
+    // esquece em seguida, para nunca responder com medição velha.
+    if (measurementsNow.size === 0) queueMicrotask(() => measurementsNow.clear())
+    if (!measurementsNow.has(row.providerId)) {
+      const rows = repository.listAccounts().filter((item) => item.providerId === row.providerId)
+      const { accounts } = describeAccounts(rows, lastCatalog?.catalog ?? null)
+      measurementsNow.set(
+        row.providerId,
+        new Map(accounts.flatMap((account) => account.logins.map((login) => [login.id, account.lastKnownSample]))),
+      )
+    }
+    return measurementsNow.get(row.providerId).get(loginId) ?? repository.getLatestSample(loginId)
   }
 
   function getExternalOperationMetrics() {
