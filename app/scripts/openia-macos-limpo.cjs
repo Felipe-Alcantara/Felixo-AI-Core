@@ -89,6 +89,27 @@ function ehPep668(texto) {
   return /externally-managed-environment/i.test(String(texto ?? ''))
 }
 
+/**
+ * Encerra o pip no meio da instalação e devolve quantos processos derrubou. Só
+ * conta quem ainda estava vivo depois da espera: num Python com PEP 668 (o do
+ * Homebrew) a primeira tentativa sai sozinha em menos de um segundo, e quem
+ * baixa o pacote é a repetição com --break-system-packages.
+ */
+async function interromperPip({ listarPids, matar, terminou, esperarMs = esperar, limiteMs = 120_000 }) {
+  const limite = Date.now() + limiteMs
+  while (Date.now() < limite && !(await terminou())) {
+    const pids = listarPids()
+    if (pids.length === 0) {
+      await esperarMs(200)
+      continue
+    }
+    await esperarMs(1_500)
+    const derrubados = pids.filter(matar)
+    if (derrubados.length > 0) return derrubados.length
+  }
+  return 0
+}
+
 // ---------------------------------------------------------------------------
 // Execução
 // ---------------------------------------------------------------------------
@@ -282,21 +303,14 @@ async function main(argv = process.argv.slice(2)) {
           .catch((error) => { window.__felixoInstalacao = { ok: false, message: String(error) } })
       })
       // Interromper no meio: o pip é encerrado, como fechar o app durante a instalação.
-      let interrompidos = []
-      const limite = Date.now() + 120_000
-      while (Date.now() < limite && interrompidos.length === 0) {
-        const pids = rodar('pgrep', ['-f', 'pip.* install .*Openia']).saida.split('\n').map((l) => l.trim()).filter(Boolean)
-        if (pids.length > 0) {
-          await esperar(1_500)
-          for (const pid of pids) {
-            rodar('pkill', ['-9', '-P', pid])
-            rodar('kill', ['-9', pid])
-          }
-          interrompidos = pids
-        } else {
-          await esperar(200)
-        }
-      }
+      const interrompidos = await interromperPip({
+        listarPids: () => rodar('pgrep', ['-f', 'pip.* install .*Openia']).saida.split('\n').map((l) => l.trim()).filter(Boolean),
+        matar: (pid) => {
+          rodar('pkill', ['-9', '-P', pid])
+          return rodar('kill', ['-9', pid]).codigo === 0
+        },
+        terminou: () => page.evaluate(() => window.__felixoInstalacao !== undefined),
+      })
       await page.waitForFunction(() => window.__felixoInstalacao !== undefined, null, { timeout: TEMPO_INSTALACAO_MS })
       const interrompida = await page.evaluate(() => window.__felixoInstalacao)
       const depoisDaInterrupcao = pipMostra('openia')
@@ -308,7 +322,7 @@ async function main(argv = process.argv.slice(2)) {
         recusa: { ok: Boolean(recusa?.ok), exigiuConfirmacao: Boolean(recusa?.requiresConfirmation), pipDepois: depoisDaRecusa },
         interrupcao: {
           // Pode ser 0 se o pip terminou antes do primeiro sinal: o roteiro não força a corrida.
-          processosEncerrados: interrompidos.length,
+          processosEncerrados: interrompidos,
           resultado: { ok: Boolean(interrompida?.ok), mensagem: redigirSegredo(interrompida?.message ?? '', chave).slice(0, 300) },
           pipDepois: depoisDaInterrupcao,
         },
@@ -507,6 +521,7 @@ function finalizar(relatorio, falhas, opcoes, chave) {
 module.exports = {
   dentroDeLibraryPython,
   ehPep668,
+  interromperPip,
   nomesDosPacotes,
   pacotesNovos,
   parsearFreeze,

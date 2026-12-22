@@ -7,6 +7,7 @@ const { test } = require('node:test')
 const {
   dentroDeLibraryPython,
   ehPep668,
+  interromperPip,
   nomesDosPacotes,
   pacotesNovos,
   parsearFreeze,
@@ -31,6 +32,17 @@ test('só ~/Library/Python/<x.y>/bin conta como a pasta de scripts do pip --user
   assert.equal(dentroDeLibraryPython('/Users/runner/.local/bin/openia', home), false)
   assert.equal(dentroDeLibraryPython('/Users/outro/Library/Python/3.13/bin/openia', home), false)
   assert.equal(dentroDeLibraryPython(null, home), false)
+})
+
+test('interromper o pip só conta quem ainda estava vivo: a tentativa que o PEP 668 derruba sozinha não vale', async () => {
+  const rodadas = [['10'], [], ['11']]
+  const vivos = new Set(['11'])
+  const deps = { listarPids: () => rodadas.shift() ?? [], matar: (pid) => vivos.has(pid), esperarMs: async () => {} }
+
+  assert.equal(await interromperPip({ ...deps, terminou: async () => false }), 1)
+  assert.equal(rodadas.length, 0)
+  // A instalação acabou antes do sinal: não fica esperando um pip que não vem.
+  assert.equal(await interromperPip({ ...deps, terminou: async () => true }), 0)
 })
 
 test('reconhece a recusa do pip por PEP 668 (Homebrew)', () => {
