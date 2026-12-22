@@ -17,6 +17,7 @@ const {
   createAgentUsageSessionCapture,
 } = require('./agent-usage-session-capture.cjs')
 const { scanClaudeUsage, loadPricing, parsePricing } = require('./claude-usage-history.cjs')
+const { scanCodexUsage } = require('./codex-usage-history.cjs')
 const { createAiPricingCatalog, toCostPricing } = require('./ai-pricing.cjs')
 
 /**
@@ -48,6 +49,7 @@ function registerAgentUsageIpcHandlers({
   powerMonitor = null,
   onSchedulerMetrics = () => {},
   getClaudeRoots = () => [],
+  getCodexRoots = () => [],
   listExternalSessions = async () => [],
   claudePricingFile = path.join(getAppPaths().userData, 'claude-pricing.json'),
   aiPricing = createAiPricingCatalog({ rateCacheFile: path.join(getAppPaths().userData, 'ai-pricing-rate.json') }),
@@ -307,8 +309,9 @@ function registerAgentUsageIpcHandlers({
   // Sessões do Claude abertas fora do app. Sem como conferir de quem são, a lista fica vazia.
   ipcMain.handle('agent-usage:external-sessions', () => listExternalSessions().catch(() => []))
 
-  // Custo equivalente por dia, projeto e modelo, lido das conversas locais. Preço: o arquivo do
-  // usuário, se existir, manda; senão a tabela de preços (online ou a embutida).
+  // Custo equivalente do Claude e do Codex por dia, projeto e modelo, lido das conversas locais (cada
+  // linha diz a origem). Preço: o arquivo do usuário, se existir, manda; senão a tabela de preços
+  // (online ou a embutida).
   ipcMain.handle('agent-usage:claude-cost-history', async (_event, params = {}) => {
     try {
       const days = Number.isFinite(params?.days) ? Math.min(Math.max(Math.trunc(params.days), 1), 400) : 30
@@ -318,10 +321,20 @@ function registerAgentUsageIpcHandlers({
         const { table, origin } = await aiPricing.get()
         pricing = table ? parsePricing(toCostPricing(table, origin)) : null
       }
-      const history = await scanClaudeUsage({ roots: getClaudeRoots(), pricing, sinceMs })
-      return { ok: true, ...history }
+      const [claude, codex] = await Promise.all([
+        scanClaudeUsage({ roots: getClaudeRoots(), pricing, sinceMs }),
+        scanCodexUsage({ roots: getCodexRoots(), pricing, sinceMs }),
+      ])
+      return {
+        ok: true,
+        rows: [...claude.rows, ...codex.rows],
+        unpricedModels: [...new Set([...claude.unpricedModels, ...codex.unpricedModels])].sort(),
+        pricing: claude.pricing,
+        filesRead: claude.filesRead + codex.filesRead,
+        truncated: claude.truncated || codex.truncated,
+      }
     } catch (error) {
-      return usageErrorResult(error, 'Não foi possível ler o histórico de custo do Claude.')
+      return usageErrorResult(error, 'Não foi possível ler o histórico de custo.')
     }
   })
 
