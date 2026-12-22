@@ -60,15 +60,21 @@ function collaborationScope(agent: Node, partner: Node): string {
   return 'Esta ligação declara que os contextos de trabalho de vocês são relacionados no canvas.'
 }
 
+/** Título e orientação do aviso de ligação; o time de agentes usa os mesmos no contexto de largada. */
+export const COLLABORATION_TITLE = 'COLABORAÇÃO ENTRE AGENTES NO CANVAS'
+export const COLLABORATION_GUIDANCE = [
+  'Tratem as tarefas como partes do mesmo contexto de trabalho.',
+  'Coordenem a divisão de responsabilidades, decisões, mudanças nos mesmos arquivos e bloqueios.',
+]
+
 /** Builds the reciprocal instruction an agent receives after a terminal-to-terminal link. */
 export function buildAgentCollaborationPrompt(agent: Node, partner: Node): string {
   return toSubmittedTerminalText(
     [
-      'COLABORAÇÃO ENTRE AGENTES NO CANVAS',
+      COLLABORATION_TITLE,
       `Você foi conectado ao agente "${agentLabel(partner)}" no canvas.`,
       collaborationScope(agent, partner),
-      'Tratem as tarefas como partes do mesmo contexto de trabalho.',
-      'Coordenem a divisão de responsabilidades, decisões, mudanças nos mesmos arquivos e bloqueios.',
+      ...COLLABORATION_GUIDANCE,
       'A conexão não transfere automaticamente conversa ou saída entre terminais. Use arquivos .md e notas compartilhados no canvas para registrar contexto e sinais entre agentes.',
     ].join('\n'),
   )
