@@ -65,6 +65,7 @@ function createAccountChainRuntime({
       return {
         accountId: account.id,
         providerId: account.providerId,
+        authKind: account.authKind,
         profileEnv: cliAccounts.buildEnv(account.id, account.providerId),
         probeOptions: cliAccounts.buildProbeOptions(account.id),
       }

@@ -78,10 +78,13 @@ test('os fatos da conta dizem só status, rótulo e amostra; Openia sem chave fi
     listAccounts: () => [
       { id: 'x', providerId: 'openia', label: 'Créditos', secretConfigured: false },
       { id: 'y', providerId: 'codex', label: 'Pessoal' },
+      { id: 'g', providerId: 'gemini', label: 'Chave', secretConfigured: false },
     ],
     getLatestSample: (accountId) => (accountId === 'y' ? { status: 'current' } : null),
   })
   assert.equal(describe('x').accountStatus, 'missing_key')
+  // Conta do Gemini por chave sem a chave: a CLI usaria a chave guardada no cofre do sistema.
+  assert.equal(describe('g').accountStatus, 'missing_key')
   assert.deepEqual(describe('y'), { accountId: 'y', providerId: 'codex', label: 'Pessoal', accountStatus: 'ok', measurement: { status: 'current' } })
   assert.equal(describe('z'), null)
 })

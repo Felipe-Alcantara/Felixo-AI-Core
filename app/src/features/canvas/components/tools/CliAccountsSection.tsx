@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Users } from 'lucide-react'
 import { SettingsHeader } from '../../../settings/SettingsSection'
 import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
-import { isClaudeApiKeyAccount, type CliAccount } from '../../../shared/types/cli-accounts'
+import type { CliAccount } from '../../../shared/types/cli-accounts'
 import { getSharedAccountChainStore } from '../../services/account-chain-client'
 import { removeAccountWithConfirmation } from '../../services/account-removal'
 
@@ -69,7 +69,7 @@ function AccountItem({ account, onChanged }: { account: CliAccount; onChanged: (
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const guardaChave = account.providerId === 'openia' || isClaudeApiKeyAccount(account)
+  const guardaChave = account.providerId === 'openia' || Boolean(account.authKind)
 
   const edit = (mode: 'name' | 'key') => {
     setError(null)

@@ -601,7 +601,7 @@ export function useAgentConfig(
       if (!providerId) {
         return { ok: false, message: 'Escolha um agente antes de criar a conta.' }
       }
-      if (authKind === 'api-key' && !secret?.trim()) {
+      if (authKind && !secret?.trim()) {
         return { ok: false, message: 'Cole a chave de API da conta.' }
       }
 

@@ -126,7 +126,7 @@ A primeira razão que bloqueia decide, nesta ordem. Toda razão tem texto na UI.
 1. Cadeia desligada ou membro desabilitado.
 2. Conta removida.
 3. Provedor sem checagem de login (hoje, nenhum).
-4. Openia sem chave.
+4. Openia, ou Gemini por chave, sem chave.
 5. Em espera, ou com espera vencida sem checagem posterior.
    A espera de uso extra ("out of extra usage · resets …") vencida só sai com a
    resposta da pessoa (**Sim, pode usar**): conferir o login não basta, porque o
@@ -273,10 +273,28 @@ Em todo spawn com perfil (e na checagem de login dessa conta), saem:
 
 | Provedor | Variáveis removidas |
 |---|---|
-| Claude | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR` |
+| Claude | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR`, `CLAUDE_CODE_OAUTH_REFRESH_TOKEN`, `CLAUDE_CODE_SESSION_ACCESS_TOKEN`, `CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR`, `ANTHROPIC_IDENTITY_TOKEN`, `ANTHROPIC_IDENTITY_TOKEN_FILE`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`, `CLAUDE_CODE_USE_ANTHROPIC_AWS`, `ANTHROPIC_FOUNDRY_API_KEY`, `ANTHROPIC_FOUNDRY_AUTH_TOKEN`, `ANTHROPIC_AWS_API_KEY` |
 | Codex | `OPENAI_API_KEY`, `CODEX_API_KEY`, `CODEX_ACCESS_TOKEN` |
-| Gemini | `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_GENAI_USE_VERTEXAI` |
+| Gemini | `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_GENAI_USE_GCA`, `GOOGLE_CLOUD_ACCESS_TOKEN`, `GEMINI_CLI_USE_COMPUTE_ADC` |
 | Openia | nenhuma (o perfil já define a própria chave) |
+
+**Exceção: Gemini por chave (decisão do dono, 18/11/2026).** A conta do Gemini
+por chave abre terminal, e o ambiente dele recebe a chave **daquela conta**,
+depois da remoção acima:
+
+| Tipo da conta | Variáveis que o perfil acrescenta |
+|---|---|
+| Chave da API do Gemini | `GEMINI_API_KEY` |
+| Chave do Vertex AI (modo expresso) | `GOOGLE_API_KEY`, `GOOGLE_GENAI_USE_VERTEXAI=true` |
+
+- A chave fica cifrada pelo `safeStorage`, como a do Openia e a do Claude por
+  chave; nunca na pasta do perfil. Sem a chave guardada, a conta não abre nem
+  entra na cadeia.
+- O `settings.json` do perfil já nasce com o tipo de login escolhido, para a CLI
+  não pedir a chave na tela dela: digitada ali, ela iria para o cofre do sistema,
+  que o Login do sistema também lê.
+- Nada muda nas outras contas: Claude, Codex e Gemini sem chave não recebem a
+  chave. Na cadeia, a conta do Gemini por chave conta como cobrança por uso.
 
 O Login do sistema não muda. O painel mostra só os **nomes** das variáveis de
 credencial presentes no ambiente do app, nunca os valores.

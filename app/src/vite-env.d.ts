@@ -55,6 +55,7 @@ import type {
 } from './features/canvas/types'
 import type {
   CliAccount,
+  CliAccountAuthKind,
   CliAccountRemoveOptions,
   CliAccountRemoveResult,
 } from './features/shared/types/cli-accounts'
@@ -1448,7 +1449,7 @@ declare global {
           secretStorage?: { ok: boolean; reason: string | null }
           message?: string
         }>
-        create: (params: { providerId: string; label: string; authKind?: 'api-key' }) => Promise<{
+        create: (params: { providerId: string; label: string; authKind?: CliAccountAuthKind }) => Promise<{
           ok: boolean
           account?: CliAccount
           message?: string
