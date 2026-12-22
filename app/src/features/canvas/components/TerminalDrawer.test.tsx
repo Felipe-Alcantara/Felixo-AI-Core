@@ -749,6 +749,12 @@ describe('TerminalDrawer (controles)', () => {
       }
     })
 
+    it('a gaveta fica fora das teclas do canvas: Delete num botão dela não apaga o bloco selecionado', () => {
+      montarMosaico(['a', 'b'])
+      // `nokey` é o que o React Flow respeita, como nos diálogos (modal-dialogs-keys.test.ts).
+      expect(screen.getAllByRole('button', { name: 'Fechar painel' })[0].closest('.nokey')).not.toBeNull()
+    })
+
     it('tela cheia cobre a janela; o Esc volta ao tamanho de antes e só o segundo Esc fecha', async () => {
       const props = montarMosaico(['a', 'b'])
       const regiao = document.querySelector('[data-canvas-terminal-drawer]') as HTMLElement

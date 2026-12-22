@@ -106,7 +106,9 @@ export function comMesa(Bloco: ComponentType<NodeProps>) {
       }
       caixa.style.cssText = ''
       // nodrag/nopan/nowheel: o React Flow não arrasta nem dá zoom a partir da mesa.
-      caixa.className = 'felixo-mesa-bloco nodrag nopan nowheel'
+      // nokey: o conteúdo sobe os eventos até o nó, e o clique aqui o seleciona; sem isto,
+      // Delete e as setas num botão do painel apagavam e moviam o cartão no canvas.
+      caixa.className = 'felixo-mesa-bloco nodrag nopan nowheel nokey'
       caixa.dataset.felixoMesaBloco = id
       const desligar = lugar.conectar(caixa)
       let desfazer: () => void
