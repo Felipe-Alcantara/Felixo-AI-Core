@@ -159,6 +159,16 @@ function devtools(args, { tolerar = false } = {}) {
 
 const dormir = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+async function esperar(descricao, leitura, ok, prazoMs) {
+  const limite = Date.now() + prazoMs
+  let ultimo
+  while (Date.now() < limite) {
+    try { ultimo = leitura(); if (ok(ultimo)) return ultimo } catch (erro) { ultimo = String(erro.message) }
+    await dormir(2000)
+  }
+  throw new Error(`Desfecho não chegou em ${prazoMs / 1000}s: ${descricao}. Último valor: ${JSON.stringify(ultimo).slice(0, 300)}`)
+}
+
 // `eval` imprime a string crua quando a expressão devolve string.
 const lerNos = () => JSON.parse(devtools(['eval', 'window.felixo.canvas.list().then((r) => JSON.stringify(r.nodes))']) || '[]')
 const dadosDe = (nos, id) => nos.find((n) => n.id === id)?.data
