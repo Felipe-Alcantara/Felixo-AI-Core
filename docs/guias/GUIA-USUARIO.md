@@ -1557,6 +1557,32 @@ mostrando o custo antes".
 - O login dá acesso à conta inteira. Para tirar, revogue o conector na sua conta
   Higgsfield.
 
+#### Storybook do próprio projeto (componentes)
+
+Se o projeto usa o [Storybook](https://storybook.js.org/) com o addon
+`@storybook/addon-mcp`, não há nada para instalar: o agente Claude, Codex ou
+Gemini aberto na pasta dele (ou numa subpasta) recebe o servidor `storybook` em
+`http://localhost:6006/mcp`. Agentes de outras pastas não recebem, e nenhuma
+configuração das CLIs é alterada. O preset **Componentes com Storybook** já pede
+para reaproveitar componentes e testar as stories.
+
+No bloco do agente aparece um selo quando falta algo; o clique pergunta antes de
+abrir um terminal:
+
+- **Storybook fechado:** roda `npm run storybook`. Se o agente não enxergar o
+  Storybook depois, reinicie-o.
+- **Storybook: porta ocupada:** outro projeto ou programa está na porta. Quando o
+  Storybook perguntar por outra, aceite no terminal e reinicie o agente.
+- **Ligar Storybook:** o projeto não tem o addon; roda
+  `npx storybook add @storybook/addon-mcp`, que muda o `package.json`.
+
+A porta vem do `-p` do script `storybook` ou do aviso que ele mostra num terminal
+do app, e só vale de 6000 a 6999, para um projeto baixado de outra pessoa não
+apontar o agente para outro serviço do seu computador. Storybook aberto fora do
+app, em porta diferente da do script, não é achado. O recurso é uma prévia do
+Storybook e as ferramentas podem mudar de versão para versão. Na conversa sem
+terminal ele não vai.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às

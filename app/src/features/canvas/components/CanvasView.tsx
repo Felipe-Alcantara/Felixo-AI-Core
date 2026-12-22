@@ -1298,6 +1298,9 @@ function CanvasInner({
     (options: NewTerminalOptions) => openCloudTerminalRef.current(options),
     [],
   )
+  // E para o selo do Storybook no bloco do agente: `runFileInTerminal` também vem depois.
+  const runInTerminalRef = useRef<(options: RunFileOptions) => void>(() => {})
+  const runInTerminal = useCallback((options: RunFileOptions) => runInTerminalRef.current(options), [])
   const performanceModeRef = useRef(performanceMode)
   useEffect(() => {
     performanceModeRef.current = performanceMode
@@ -1770,6 +1773,7 @@ function CanvasInner({
             onExpand: openTerminal,
             onOpenWindow: openTerminalInWindow,
             onDetails: setDetailsTerminalId,
+            onRunInTerminal: runInTerminal,
             onSessionStarted: (nodeId: string, startedAt: number) =>
               updateNodeData(nodeId, { sessionStartedAt: startedAt }),
             onAgentSession: handleAgentSession,
@@ -1812,6 +1816,7 @@ function CanvasInner({
     notifyTerminalRenamed,
     structuralNodes,
     openCloudTerminal,
+    runInTerminal,
     writeTasksFromNotion,
     openNotionBatch,
     pedidoAoAgente,
@@ -2873,6 +2878,9 @@ function CanvasInner({
     },
     [addNode],
   )
+  useEffect(() => {
+    runInTerminalRef.current = runFileInTerminal
+  }, [runFileInTerminal])
 
   // Drop a node onto a group to make it a child. Dragging never detaches:
   // children are locked inside (extent 'parent') and this handler skips them;

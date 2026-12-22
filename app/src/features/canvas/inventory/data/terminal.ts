@@ -342,6 +342,31 @@ export const terminalSurfaces: InventoryElement[] = [
     overlap: 'Na linha de contexto do bloco, sem camada própria',
   },
   {
+    id: 'terminal-selo-storybook',
+    name: 'Selo do Storybook no bloco do agente',
+    layer: 'node',
+    owner: 'src/features/canvas/components/StorybookBadge.tsx',
+    states: {
+      normal: '"Storybook fechado" (projeto com o addon), "! Storybook: porta ocupada" (outro projeto ou programa na porta) ou "Ligar Storybook" (projeto sem o addon). Conferido a cada 10 segundos.',
+      empty: 'Sem selo em terminal comum, fora de projeto com Storybook ou com o Storybook dele no ar.',
+    },
+    controls: [
+      {
+        locator: 'data-terminal-storybook={situacao.estado}',
+        kind: 'button',
+        effect: 'Pergunta antes e abre um terminal comum com "npm run storybook" ou "npx storybook add @storybook/addon-mcp" na pasta do projeto.',
+        failure: 'O erro do comando fica no terminal aberto.',
+        test: { file: 'src/features/canvas/components/StorybookBadge.test.tsx' },
+      },
+    ],
+    persistence: ['nenhuma'],
+    ipc: ['mcp:storybook'],
+    dependsOn: ['run-file-command'],
+    tests: [{ file: 'src/features/canvas/components/StorybookBadge.test.tsx' }],
+    gaps: [],
+    overlap: 'Na linha de contexto do bloco, sem camada própria',
+  },
+  {
     id: 'terminal-header-menu',
     name: 'Menu do cabeçalho do terminal',
     layer: 'terminal',

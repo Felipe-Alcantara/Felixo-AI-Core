@@ -50,6 +50,7 @@ const { createMcpImport, listPlaces } = require('./services/mcp/mcp-import.cjs')
 const { createMcpCodexLogin } = require('./services/mcp/mcp-codex-login.cjs')
 const { createMcpCodexStatus } = require('./services/mcp/mcp-codex-status.cjs')
 const { createMcpSaude } = require('./services/mcp/saude.cjs')
+const { situacaoDoStorybook } = require('./services/mcp/storybook-mcp.cjs')
 const { registerMcpIpcHandlers } = require('./services/mcp/mcp-ipc-handlers.cjs')
 const { readGmailComEnvio, registerGoogleIpc } = require('./services/claude-google-connectors.cjs')
 const { createGithubMcp } = require('./services/mcp/github-mcp.cjs')
@@ -1395,6 +1396,8 @@ app.whenReady().then(async () => {
       return canceled ? null : filePaths[0]
     },
   })
+  const situacaoStorybook = (cwd) =>
+    situacaoDoStorybook(cwd, { saidas: (pasta) => ptyHandlers?.manager?.saidasDoStorybook?.(pasta) ?? [] })
   registerMcpIpcHandlers({
     registry: mcpRegistry,
     catalog: mcpCatalog,
@@ -1405,6 +1408,7 @@ app.whenReady().then(async () => {
     obsMcp,
     blenderMcp,
     youtubeMcp,
+    storybook: situacaoStorybook,
     saude: mcpSaude,
     codexStatus: mcpCodexStatus,
     context7Cota: createContext7Cota({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) }),

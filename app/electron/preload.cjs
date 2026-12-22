@@ -613,6 +613,8 @@ contextBridge.exposeInMainWorld('felixo', {
     restartServer: (id) => ipcRenderer.invoke('mcp:health-restart', id),
     serverLog: (id) => ipcRenderer.invoke('mcp:health-log', id),
     codexHealth: () => ipcRenderer.invoke('mcp:health-codex'),
+    // MCP do Storybook do próprio projeto: existe, está aberto?
+    storybook: (cwd) => ipcRenderer.invoke('mcp:storybook', cwd),
     onHealthChanged: (callback) => {
       const handler = (_event, servidores) => callback(servidores)
       ipcRenderer.on('mcp:health-changed', handler)

@@ -1451,6 +1451,8 @@ declare global {
         restartServer: (id: string) => Promise<CliInvokeResult & { servidores?: import('./features/canvas/services/mcp-saude').McpSaude[] }>
         serverLog: (id: string) => Promise<CliInvokeResult & { log?: string }>
         codexHealth: () => Promise<CliInvokeResult & { contas?: import('./features/canvas/services/mcp-saude').McpContaCodex[] }>
+        /** Storybook do projeto da pasta; `null` quando ela não tem Storybook. */
+        storybook: (cwd: string) => Promise<CliInvokeResult & { storybook?: { pasta: string; porta: number; estado: 'pronto' | 'fechado' | 'porta-ocupada' | 'sem-addon' } | null }>
         onHealthChanged: (callback: (servidores: import('./features/canvas/services/mcp-saude').McpSaude[]) => void) => () => void
       }
       /** "Meus domínios" .br: consulta no máximo diária e avisos de vencimento. */

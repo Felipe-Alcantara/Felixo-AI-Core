@@ -3763,6 +3763,8 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
   color: var(--color-error);
 }
 
+.felixo-node-account[data-terminal-storybook='fechado'],
+.felixo-node-account[data-terminal-storybook='porta-ocupada'],
 .felixo-node-account[data-terminal-mcp='atencao'] {
   color: var(--color-warning);
 }

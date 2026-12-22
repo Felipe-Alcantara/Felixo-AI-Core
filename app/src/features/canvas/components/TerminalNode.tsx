@@ -35,6 +35,8 @@ import { waitingLabel } from '../terminal/session-metadata'
 import type { ProgramBlockKind } from '../terminal/program-status'
 import { AgentUsageBadge } from './AgentUsageBadge'
 import { McpSaudeBadge } from './McpSaudeBadge'
+import { StorybookBadge } from './StorybookBadge'
+import type { RunFileOptions } from '../services/run-file-command'
 import { terminalScrollbackNotice } from '../terminal/terminal-scrollback'
 import { repositoryLabel } from '../services/repository-grouping'
 import type { TerminalNodeData } from '../types'
@@ -76,6 +78,8 @@ type TerminalNodeDataWithHandlers = TerminalNodeData & {
   /** Abre o terminal numa janela própria, ou traz para a frente a que já existe. */
   onOpenWindow?: (nodeId: string) => void
   onDetails?: (nodeId: string) => void
+  /** Abre um terminal comum rodando um comando (o mesmo do "rodar arquivo" do painel Projetos). */
+  onRunInTerminal?: (options: RunFileOptions) => void
   onSessionStarted?: (nodeId: string, startedAt: number) => void
   onAgentSession?: (nodeId: string, reference: AgentSessionReference) => void
   /** A CLI recusou a retomada deste spawn (conversa inexistente ou login). */
@@ -471,6 +475,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           </span>
         )}
         <McpSaudeBadge command={nodeData.command} mcpIds={nodeData.mcpIds} accountId={nodeData.accountId} />
+        <StorybookBadge command={nodeData.command} cwd={nodeData.cwd} onRun={nodeData.onRunInTerminal} />
         <AgentUsageBadge nodeId={id} command={nodeData.command} accountId={nodeData.accountId} />
       </div>
 
