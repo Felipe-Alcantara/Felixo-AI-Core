@@ -24,7 +24,7 @@ function comDefeito(estragar) {
 }
 
 test('toda entrada que acompanha o app passa no validador', () => {
-  assert.deepEqual(arquivos.sort(), ['fetch.json', 'filesystem.json', 'github.json', 'google-flow.json', 'obs.json', 'zernio.json'])
+  assert.deepEqual(arquivos.sort(), ['elevenlabs.json', 'fetch.json', 'filesystem.json', 'github.json', 'google-flow.json', 'obs.json', 'zernio.json'])
   for (const nome of arquivos) {
     assert.deepEqual(validarEntrada(ler(nome), { id: nome.slice(0, -'.json'.length), pasta: PASTA }), [], nome)
   }
@@ -180,6 +180,7 @@ test('versão 2: avançado, aceite de termos e job longo entram no servidor; whe
   })
   assert.equal(completo, '')
   assert.match(comDefeito((_, felixo) => (felixo.avancado = true)), /o valor deve ser 2/)
+  assert.match(comDefeito((_, felixo) => (felixo.ferramentasBloqueadas = ['apagar'])), /o valor deve ser 2/)
   assert.match(
     comDefeito((_, felixo) => ((felixo.schemaVersao = 2), (felixo.jobLongo = { descricao: 'x', estimativaAntes: true, cancelavel: false }))),
     /o valor deve ser true/,

@@ -9,6 +9,7 @@ const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs
 const { createMcpRegistry } = require('./mcp-registry.cjs')
 const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
+const { claudeInjection, codexInjection } = require('./mcp-injection.cjs')
 
 const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
@@ -50,7 +51,7 @@ test('lista as entradas que acompanham o app, ainda não instaladas', () => {
   const { catalog } = montar()
   assert.deepEqual(
     catalog.list().map((item) => [item.entrada.felixo.id, item.instalado, item.compativel]),
-    [['fetch', false, true], ['filesystem', false, true], ['github', false, true], ['google-flow', false, true], ['obs', false, true], ['zernio', false, true]],
+    [['elevenlabs', false, true], ['fetch', false, true], ['filesystem', false, true], ['github', false, true], ['google-flow', false, true], ['obs', false, true], ['zernio', false, true]],
   )
 })
 
@@ -154,6 +155,26 @@ test('entrada remota não instala nada e usa a url do server.json', async () => 
   assert.deepEqual(salvo.segredos, [])
   assert.deepEqual(chamadas.instalar, [])
   assert.deepEqual(pastas(), [])
+})
+
+test('ElevenLabs: o que apaga, publica voz para gente ou clona voz não entra na sessão nem nas CLIs', async () => {
+  const { catalog, registry } = montar()
+  assert.deepEqual(await catalog.preparar('elevenlabs'), { ok: true })
+  const salvo = await catalog.concluir('elevenlabs')
+  assert.equal(salvo.url, 'https://api.elevenlabs.io/v1/mcp')
+  assert.deepEqual(salvo.segredos, [])
+  const fora = ['agents_delete', 'agents_delete_tool', 'agents_delete_phone_number', 'agents_bulk_delete_knowledge_base', 'agents_create_deployment', 'agents_merge_branch', 'voices_clone_in_browser']
+  assert.deepEqual(salvo.ferramentasForaDaSessao, fora)
+  // Na configuração global da CLI ninguém aplicaria a trava.
+  assert.equal((await registry.save({ ...salvo, gravarNasClis: true })).gravarNasClis, false)
+
+  const servidores = registry.resolve(['elevenlabs'])
+  const claude = claudeInjection(servidores, 'sessao.json').args.join(' ')
+  const codex = codexInjection(servidores).args.join(' ')
+  for (const nome of fora) {
+    assert.match(claude, new RegExp(`mcp__elevenlabs__${nome}(,|$)`), `claude: ${nome}`)
+    assert.ok(codex.includes(`"${nome}"`), `codex: ${nome}`)
+  }
 })
 
 test('a limpeza da abertura apaga sobra de instalação e preserva a que está em uso', async () => {

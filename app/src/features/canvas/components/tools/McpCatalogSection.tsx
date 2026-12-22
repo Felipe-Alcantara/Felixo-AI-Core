@@ -357,10 +357,17 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               Atenção: o agente também recebe {felixo.ferramentasForaDaSessao?.join(', ')}, que revela um segredo.
             </p>
           )}
+          {felixo.ferramentasBloqueadas && (
+            <p className="mt-1 break-words text-xs text-zinc-400">
+              O agente não recebe: {felixo.ferramentasBloqueadas.join(', ')}.
+            </p>
+          )}
           <p className="mt-1 text-xs text-(--color-warning)">
             {felixo.autorizacao.tipo === 'conta-github'
               ? 'O acesso fica no cofre do app e só chega ao agente pelo ambiente do terminal: não é gravado nos arquivos das CLIs nem aparece na linha de comando.'
-              : 'Ao concluir, o app grava este MCP também na configuração das CLIs do login do sistema, com a senha em texto.'}
+              : felixo.ferramentasBloqueadas
+                ? 'Este MCP não é gravado nos arquivos das CLIs do sistema: só os agentes abertos pelo app o recebem, já sem essas ferramentas.'
+                : 'Ao concluir, o app grava este MCP também na configuração das CLIs do login do sistema, com a senha em texto.'}
           </p>
           {felixo.avancado && (
             <p className="mt-2 text-xs text-(--color-warning)">Item avançado: pede conhecimento técnico.</p>
@@ -461,7 +468,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                 {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
                 <li>No Claude, digite /mcp no terminal do agente, escolha “{felixo.id}” e Authenticate.</li>
               </ol>
-              <p className="mt-1 text-xs text-zinc-500">No Codex, o app ainda não faz esse login.</p>
+              <p className="mt-1 text-xs text-zinc-500">No Codex, depois de concluir, use “Entrar pelo Codex” em Meus MCPs.</p>
             </>
           )}
           <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">

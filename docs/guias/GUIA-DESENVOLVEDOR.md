@@ -1264,11 +1264,11 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `github`, `obs` e `zernio`, a `filesystem`, que leva
+instalador. Hoje há as entradas `elevenlabs`, `github`, `obs` e `zernio`, a `filesystem`, que leva
 a uma função do app (`tipo: "nativo"`), e duas que só explicam por que o app não
 oferece o serviço (`tipo: "recusado"`): `fetch` e `google-flow`.
-O `motivo` da `google-flow` diz que Higgsfield e ElevenLabs ainda não estão no
-catálogo: ajuste quando entrarem.
+O `motivo` da `google-flow` diz que o Higgsfield ainda não está no catálogo:
+ajuste quando entrar.
 O processo principal lê a pasta (`mcp-catalog.cjs`), instala por tipo
 (`mcp-installers.cjs`) e testa a saúde (`mcp-health.cjs`); a tela fica em
 Configurações (`McpCatalogSection.tsx`).
@@ -1306,6 +1306,7 @@ campos com a versão 1 é erro:
 | `funcao` | Obrigatório em `nativo`: a função do app (`abre`, `descricao`) |
 | `motivo` | Obrigatório em `recusado`: por que o app não oferece |
 | `conteudo`, `riscos`, `naoOferecidos` | `modulo`: o que entra, os riscos e o que fica de fora |
+| `ferramentasBloqueadas` | Ferramentas que o agente nunca recebe (a `elevenlabs` tira apagar, publicar para pessoas e clonar voz). Viram `ferramentasForaDaSessao` no cadastro: saem da sessão nas três CLIs, mesmo no yolo, e o MCP não é gravado na configuração global delas |
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
 
