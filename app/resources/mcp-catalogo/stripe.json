@@ -1,0 +1,85 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.stripe/mcp",
+  "title": "Stripe",
+  "description": "Consultar vendas, cobranças, assinaturas e saldo da sua conta Stripe.",
+  "version": "0.2.4",
+  "repository": { "url": "https://github.com/stripe/ai", "source": "github" },
+  "websiteUrl": "https://docs.stripe.com/mcp",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.stripe.com" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "stripe",
+    "nome": "Stripe",
+    "categoria": "negocios/pagamentos",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial (o repositório stripe/ai é MIT)",
+      "mantenedor": "Stripe",
+      "registroOficial": "com.stripe/mcp"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": ["mcp"],
+      "passos": [
+        "O login é no navegador e não pede chave. Ele acontece depois de concluir aqui, pelo próprio agente.",
+        "Na tela da Stripe, marque só uma área restrita (sandbox). Deixe as contas de produção desmarcadas.",
+        "No Gemini, digite /mcp auth stripe no terminal do agente.",
+        "Depois pergunte ao agente em qual conta e ambiente ele está. Se for produção, revogue a sessão no Dashboard e entre de novo.",
+        "O login vale 14 dias; depois a Stripe pede para entrar de novo."
+      ]
+    },
+    "preRequisitos": ["Uma conta na Stripe com uma área restrita (sandbox), onde nada é dinheiro de verdade."],
+    "saude": { "tipo": "ferramenta", "ferramenta": "get_stripe_account_info" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável." }
+    ],
+    "ferramentasQueAgemFora": [
+      "stripe_api_write",
+      "atlas_company_formation",
+      "manage_stripe_accounts",
+      "send_money",
+      "transfer_money",
+      "convert_currency",
+      "setup_recipient",
+      "send_stripe_feedback"
+    ],
+    "ferramentasBloqueadas": [
+      "stripe_api_write",
+      "atlas_company_formation",
+      "manage_stripe_accounts",
+      "send_money",
+      "transfer_money",
+      "convert_currency",
+      "setup_recipient",
+      "send_stripe_feedback"
+    ],
+    "riscos": [
+      "A Stripe guarda dinheiro e dados de clientes. Comece numa área restrita (sandbox).",
+      "O que você marcar no login da Stripe é o que o agente lê: uma conta de produção mostra vendas e clientes reais.",
+      "Por aqui o agente só lê: cobrança, reembolso, link de pagamento e abertura de empresa não chegam a ele.",
+      "Texto de e-mail, mensagem ou página que o agente lê pode tentar dar ordens a ele.",
+      "O bloqueio vale só para esta conexão: o conector do claude.ai, o plugin stripe e um MCP stripe que você mesmo cadastrou seguem com as permissões deles.",
+      "A lista de ferramentas muda na Stripe: uma ferramenta nova que escreva só é bloqueada depois que o app for atualizado."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": [
+        "Revogar a sessão no Dashboard da Stripe, em Configurações do usuário > OAuth sessions, em cada ambiente que você autorizou."
+      ]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://docs.stripe.com/mcp",
+      "https://docs.stripe.com/keys",
+      "https://github.com/stripe/ai",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.stripe"
+    ]
+  }
+}

@@ -467,7 +467,13 @@
           "$ref": "#/definitions/textos"
         },
         "ferramentasBloqueadas": {
-          "$ref": "#/definitions/textos"
+          "description": "O app não entrega ao agente, nem no modo yolo, e não grava o MCP nas CLIs do sistema. ferramentasForaDaSessao, ao contrário, só avisa na tela.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,80}$"
+          }
         },
         "riscos": {
           "type": "array",

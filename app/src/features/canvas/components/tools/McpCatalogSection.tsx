@@ -237,6 +237,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const [accepted, setAccepted] = useState(false)
   const [acceptedUncurated, setAcceptedUncurated] = useState(false)
   const uncurated = felixo.naoCurado === true
+  const bloqueadas = felixo.ferramentasBloqueadas ?? []
+  const agemFora = felixo.ferramentasQueAgemFora.filter((tool) => !bloqueadas.includes(tool))
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const page = [entrada.repository?.url, entrada.websiteUrl].find((url) => url?.startsWith('https://'))
   const [secrets, setSecrets] = useState<Record<string, string>>({})
@@ -335,16 +337,21 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               <li key={risk}>{risk}</li>
             ))}
           </ul>
-          {felixo.ferramentasQueAgemFora.length > 0 && (
+          {agemFora.length > 0 && (
             <details className="mt-2 text-xs text-zinc-400">
               <summary className="cursor-pointer">
-                {felixo.ferramentasQueAgemFora.length} ferramentas agem fora do app (publicam, gastam, apagam…)
+                {agemFora.length} ferramentas agem fora do app (publicam, gastam, apagam…)
               </summary>
-              <p className="mt-1 break-words">{felixo.ferramentasQueAgemFora.join(', ')}</p>
+              <p className="mt-1 break-words">{agemFora.join(', ')}</p>
             </details>
           )}
+          {bloqueadas.length > 0 && (
+            <p className="mt-2 break-words text-xs text-zinc-300">
+              O app não entrega ao agente, nem no modo yolo: {bloqueadas.join(', ')}.
+            </p>
+          )}
           <p className="mt-2 text-xs text-(--color-warning)">
-            No modo yolo o agente usa todas as ferramentas sem perguntar.
+            No modo yolo o agente usa {bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (
             <p className="mt-1 text-xs text-zinc-400">
@@ -357,16 +364,11 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               Atenção: o agente também recebe {felixo.ferramentasForaDaSessao?.join(', ')}, que revela um segredo.
             </p>
           )}
-          {felixo.ferramentasBloqueadas && (
-            <p className="mt-1 break-words text-xs text-zinc-400">
-              O agente não recebe: {felixo.ferramentasBloqueadas.join(', ')}.
-            </p>
-          )}
           <p className="mt-1 text-xs text-(--color-warning)">
             {felixo.autorizacao.tipo === 'conta-github'
               ? 'O acesso fica no cofre do app e só chega ao agente pelo ambiente do terminal: não é gravado nos arquivos das CLIs nem aparece na linha de comando.'
-              : felixo.ferramentasBloqueadas
-                ? 'Este MCP não é gravado nos arquivos das CLIs do sistema: só os agentes abertos pelo app o recebem, já sem essas ferramentas.'
+              : bloqueadas.length > 0
+                ? 'Este MCP só chega aos agentes abertos pelo app: nada é gravado nos arquivos das CLIs.'
                 : 'Ao concluir, o app grava este MCP também na configuração das CLIs do login do sistema, com a senha em texto.'}
           </p>
           {felixo.avancado && (
@@ -468,7 +470,11 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                 {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
                 <li>No Claude, digite /mcp no terminal do agente, escolha “{felixo.id}” e Authenticate.</li>
               </ol>
-              <p className="mt-1 text-xs text-zinc-500">No Codex, depois de concluir, use “Entrar pelo Codex” em Meus MCPs.</p>
+              <p className="mt-1 text-xs text-zinc-500">
+                {felixo.transporte === 'http'
+                  ? 'No Codex, depois de concluir, use “Entrar pelo Codex” na linha deste MCP, na aba Meus MCPs.'
+                  : 'No Codex, o app ainda não faz esse login.'}
+              </p>
             </>
           )}
           <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">

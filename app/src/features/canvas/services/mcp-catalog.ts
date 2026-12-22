@@ -37,7 +37,7 @@ export type McpCatalogEntry = {
     ferramentasQueAgemFora: string[]
     /** Revelam segredo; liberadas por decisão de 30/11/2026, só avisadas na tela. */
     ferramentasForaDaSessao?: string[]
-    /** Nunca chegam ao agente aberto pelo app, nem no modo yolo. */
+    /** Não chegam ao agente, nem no modo yolo. */
     ferramentasBloqueadas?: string[]
     riscos: string[]
     desinstalacao: { foraDoApp: string[] }

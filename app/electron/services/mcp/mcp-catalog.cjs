@@ -273,7 +273,7 @@ function toServer(entrada, plano, launch) {
     execucao: felixo.execucao,
     segredos: (felixo.segredos ?? []).map((segredo) => segredo.nome),
     ferramentasQueAgemFora: felixo.ferramentasQueAgemFora,
-    // O registro tira da sessão nas três CLIs e não deixa gravar na configuração global delas.
+    // O registro aplica a trava nas três CLIs e não grava o MCP travado nos arquivos delas.
     ...(felixo.ferramentasBloqueadas ? { ferramentasForaDaSessao: felixo.ferramentasBloqueadas } : {}),
     versao: entrada.version,
     saude: felixo.saude,
