@@ -57,7 +57,7 @@ test('o modo check valida que todos os cenários entregaram a carga', () => {
       linesBySession: [4, 3],
       timedOut: true,
     }],
-  }, { platform: 'linux' }), ['native count=20: timeout', 'native count=20: saída incompleta'])
+  }), ['native count=20: timeout', 'native count=20: saída incompleta'])
 })
 
 test('o modo check detecta perda de identidade e regressão da política adaptativa', () => {
@@ -403,21 +403,14 @@ test('a desmontagem desiste no teto e devolve quem continua vivo', async () => {
   assert.deepEqual(vivos, [222])
 })
 
-test('quarentena: no Windows a saída incompleta da fase nativa count=20 vira aviso, não falha', () => {
+test('saída perdida na fase nativa reprova o --check em qualquer contagem, inclusive a de 20 PTYs', () => {
   const nativo = (count) => ({ phase: 'native-pty', count, timedOut: true, linesPerTerminal: 2000, linesBySession: [2000, 1178] })
-  const relatorio = { results: [nativo(20)] }
-  assert.deepEqual(benchmark.validateReport(relatorio, { platform: 'win32' }), [])
-  assert.deepEqual(benchmark.quarantineWarnings(relatorio, { platform: 'win32' }), [
-    'native count=20: timeout',
-    'native count=20: saída incompleta',
-  ])
-})
-
-test('quarentena não vale fora do Windows nem para as outras contagens', () => {
-  const nativo = (count) => ({ phase: 'native-pty', count, timedOut: false, linesPerTerminal: 2000, linesBySession: [2000, 1500] })
-  assert.deepEqual(benchmark.validateReport({ results: [nativo(20)] }, { platform: 'linux' }), ['native count=20: saída incompleta'])
-  assert.deepEqual(benchmark.validateReport({ results: [nativo(10)] }, { platform: 'win32' }), ['native count=10: saída incompleta'])
-  assert.deepEqual(benchmark.quarantineWarnings({ results: [nativo(10)] }, { platform: 'win32' }), [])
+  for (const count of [10, 20]) {
+    assert.deepEqual(benchmark.validateReport({ results: [nativo(count)] }), [
+      `native count=${count}: timeout`,
+      `native count=${count}: saída incompleta`,
+    ])
+  }
 })
 
 test('a soma de memória dos PTYs usa todos os pids de uma vez e ignora os que já saíram', async () => {
