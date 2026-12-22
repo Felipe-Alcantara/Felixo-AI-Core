@@ -694,6 +694,48 @@ async function checarBarraComGaveta(page) {
 }
 
 /**
+ * Com a gaveta aberta e a janela abaixo de 1256 px, "Expandir sidebar" tem de abrir a sidebar sem fechar a gaveta,
+ * e na faixa de canvas que sobra o puck Elementos não pode tapar o Enquadrar nem o Travar (acompanhado no gestor de
+ * tarefas interno). O clique é de mouse (o `dispatchEvent` pula o "clicar fora") e sem animação, para a gaveta que
+ * fecha sumir na hora. Quem roda depois recarrega a página, o que desfaz a escolha de manter a sidebar aberta.
+ */
+async function checarSidebarComGaveta(page) {
+  const original = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
+  const drawer = page.locator('[data-canvas-terminal-drawer]')
+  await page.locator('[data-terminal-expand-trigger="fixture-terminal"]').first().click()
+  await drawer.waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  try {
+    await page.setViewportSize({ width: 1100, height: 800 })
+    await waitForViewport(page, { width: 1100, height: 800 })
+    await page.locator('nav.felixo-activity-rail').getByRole('button', { name: 'Expandir sidebar' }).click()
+    let estado
+    const passou = await esperarAte(async () => {
+      estado = await page.evaluate(() => ({
+        gaveta: Boolean(document.querySelector('[data-canvas-terminal-drawer]')),
+        sidebarRecolhida: document.querySelector('.felixo-workbench-sidebar').classList.contains('is-collapsed'),
+        gravado: localStorage.getItem('felixo:canvas-sidebar-collapsed'),
+        cobertos: ['Enquadrar todos os blocos', 'Travar o canvas'].filter((nome) => {
+          const botao = document.querySelector(`.felixo-zoom-pill [aria-label="${nome}"]`)
+          if (!botao) return true
+          const box = botao.getBoundingClientRect()
+          return !botao.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+        }),
+      }))
+      return estado.gaveta && !estado.sidebarRecolhida && estado.gravado !== '1' && estado.cobertos.length === 0
+    }, { timeoutMs: INTERACTION_TIMEOUT_MS })
+    if (!passou) throw new Error(`[canvas-smoke] Expandir sidebar com a gaveta aberta: ${JSON.stringify(estado)}`)
+    console.log('[canvas-gaveta] Expandir sidebar em 1100 px: gaveta aberta e zoom livre')
+    await page.getByRole('button', { name: 'Fechar terminal' }).click()
+    await drawer.waitFor({ state: 'detached', timeout: INTERACTION_TIMEOUT_MS })
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize(original)
+    await waitForViewport(page, original)
+  }
+}
+
+/**
  * Abrir a gaveta do terminal não pode rolar o shell do app de lado (
  * acompanhado no gestor de tarefas interno). O foco que entra na gaveta enquanto ela
  * ainda tem largura quase zero, com o conteúdo transbordando para a direita,
@@ -2405,6 +2447,7 @@ const SESSIONS = [
       await checarFocoAoFecharPresetsDeAgente(page)
       await checarAtalhosDefinidos(page)
       await checarInteracoes(page)
+      await checarSidebarComGaveta(page)
       await checarReloadSemDuplicacao(page)
       await checarControlesDosBlocos(page)
       await checarPainelNosDoisEixos(page)
