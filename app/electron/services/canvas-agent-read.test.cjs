@@ -190,7 +190,8 @@ test('lerElemento: imagem não tenta interpretar bytes binários como texto', as
   assert.equal(resultado.ok, true)
   assert.equal(resultado.content, '')
   assert.equal(chamou, false)
-  assert.match(resultado.message, /preview/)
+  // O caminho é o que deixa o agente enxergar a imagem (ex.: a captura do Celular Android).
+  assert.match(resultado.message, /leitura de imagens: \/tmp\/generated\.png$/)
 })
 
 test('lerElemento: arquivo sem caminho configurado devolve ok:false sem tentar ler', async () => {

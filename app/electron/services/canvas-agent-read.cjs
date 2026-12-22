@@ -137,13 +137,16 @@ async function lerElemento({ id, nodes, terminalSessions, lerTerminalDoPty = nul
 
   if (node.type === 'file') {
     if (data.fileKind === 'image' || data.image?.kind === 'generated-image' || data.image?.kind === 'local-image') {
+      const imagem = resolverCaminhoDoArquivo(data, canvasFilesDir)
       return {
         ok: true,
         id,
         type: node.type,
         label,
         content: '',
-        message: 'Este bloco aponta para uma imagem; use o preview e as ações do canvas em vez de ler bytes como texto.',
+        message: imagem
+          ? `Este bloco é uma imagem. Abra o arquivo com a sua ferramenta de leitura de imagens: ${imagem}`
+          : 'Este bloco aponta para uma imagem sem arquivo.',
       }
     }
     const caminho = resolverCaminhoDoArquivo(data, canvasFilesDir)
