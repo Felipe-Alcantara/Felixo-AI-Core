@@ -1,0 +1,130 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.porkbun/mcp",
+  "title": "Porkbun (domínios e DNS)",
+  "description": "Diagnosticar e mudar o DNS dos seus domínios no Porkbun e publicar site.",
+  "version": "0.65.32",
+  "repository": { "url": "https://github.com/oborseth/Porkbun-MCP", "source": "github" },
+  "websiteUrl": "https://porkbun.com/mcp",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.porkbun.com/mcp/no-purchases" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "porkbun",
+    "nome": "Porkbun (domínios e DNS)",
+    "categoria": "negocios/dominios",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço do Porkbun (o repositório oborseth/Porkbun-MCP é MIT)",
+      "mantenedor": "Porkbun LLC",
+      "registroOficial": "com.porkbun/mcp"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": ["api", "offline_access"],
+      "passos": [
+        "O login é no navegador e não pede chave. Ele acontece depois de concluir aqui, pelo próprio agente.",
+        "Na tela do Porkbun, escolha “Manage, but no purchases” (gerenciar sem compras), ou “Read-only” se só quer diagnosticar. Não escolha “Full access”.",
+        "No Claude, digite /mcp no terminal do agente e escolha porkbun. No Gemini, /mcp auth porkbun.",
+        "No Codex, use “Entrar pelo Codex” em Meus MCPs.",
+        "Depois ligue o acesso de API, em porkbun.com/account/api, nos domínios que o agente pode gerenciar."
+      ]
+    },
+    "preRequisitos": [
+      "Uma conta no Porkbun com pelo menos um domínio.",
+      "Acesso de API ligado em cada domínio que o agente vai gerenciar (porkbun.com/account/api). Sem isso, o Porkbun recusa o domínio."
+    ],
+    "saude": { "tipo": "ferramenta", "ferramenta": "ping" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável." }
+    ],
+    "ferramentasQueAgemFora": [
+      "create_dns_record",
+      "update_dns_record",
+      "delete_dns_record",
+      "import_dns_records",
+      "restore_dns_zone",
+      "update_nameservers",
+      "create_dnssec_record",
+      "delete_dnssec_record",
+      "create_url_forward",
+      "delete_url_forward",
+      "create_glue_record",
+      "update_glue_record",
+      "delete_glue_record",
+      "update_contacts",
+      "prepare_transfer",
+      "start_transfer",
+      "deploy_site",
+      "make_hosting_dir",
+      "delete_hosting_file",
+      "delete_hosting",
+      "delete_wp_credentials",
+      "update_webhook",
+      "test_webhook",
+      "resend_webhook",
+      "delete_webhook",
+      "connect_domains_to_cloudflare",
+      "retry_cloudflare_domain",
+      "rollback_cloudflare_domain",
+      "disconnect_cloudflare",
+      "set_cloudflare_proxy",
+      "set_cloudflare_zone_settings",
+      "create_cloudflare_record",
+      "edit_cloudflare_record",
+      "delete_cloudflare_record"
+    ],
+    "ferramentasBloqueadas": [
+      "register_domain",
+      "renew_domain",
+      "transfer_domain",
+      "buy_closeout",
+      "create_hosting",
+      "create_mailbox",
+      "renew_mailbox",
+      "top_up_account_credit",
+      "configure_auto_topup",
+      "top_up_with_usdc",
+      "get_usdc_topup_status",
+      "top_up_with_card_mpp",
+      "cancel_transfer",
+      "update_auto_renew",
+      "update_hosting_auto_renew",
+      "get_ssl_bundle",
+      "create_wp_credentials",
+      "create_webhook",
+      "rotate_webhook_secret",
+      "setup_mailbox",
+      "retrieve_api_key",
+      "request_api_key",
+      "create_sandbox_key",
+      "update_transfer_auth_code",
+      "set_email_password"
+    ],
+    "riscos": [
+      "Um DNS errado tira o site e o e-mail do ar, e a correção demora a valer por causa do cache.",
+      "O endereço sem compras só esconde ferramentas: quem limita a conexão é a permissão escolhida no login e o acesso de API de cada domínio.",
+      "O agente pode apagar registros, trocar nameservers, apagar a hospedagem e publicar arquivos no seu domínio. Leia o que ele diz antes de aprovar.",
+      "O Porkbun não vende domínios .br: para eles, use o preset “Meu domínio .br”."
+    ],
+    "naoOferecidos": [
+      "https://mcp.porkbun.com/mcp (o endereço que a documentação do Porkbun ensina): também compra domínio, hospedagem e crédito com dinheiro de verdade."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Desligar a conexão “(connected app)” em porkbun.com/account/api."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://porkbun.com/mcp",
+      "https://github.com/oborseth/Porkbun-MCP",
+      "https://mcp.porkbun.com/.well-known/oauth-protected-resource/mcp/no-purchases",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.porkbun"
+    ]
+  }
+}

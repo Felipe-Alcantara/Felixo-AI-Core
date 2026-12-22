@@ -21,6 +21,7 @@ const BLENDER_OFICIAL = require('../../../../../resources/mcp-catalogo/blender-o
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
 const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
 const PLAYWRIGHT = require('../../../../../resources/mcp-catalogo/playwright.json') as McpCatalogEntry
+const PORKBUN = require('../../../../../resources/mcp-catalogo/porkbun.json') as McpCatalogEntry
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
 
@@ -335,6 +336,26 @@ describe('catálogo de MCPs (tela)', () => {
     const tela = screen.getByRole('group', { name: 'Instalação de Shopify: minha loja' }).textContent ?? ''
     expect(tela).toContain('O Gemini ainda não consegue entrar neste conector e não o recebe.')
     expect(tela).toContain('nem no modo yolo: graphql_mutation')
+  })
+
+  it('Porkbun: avisa que permissão dar no login e, instalado, guia a liberar o acesso de API dos domínios', async () => {
+    montar({
+      list: vi.fn(async () => ({ ok: true, items: [{ entrada: PORKBUN, instalado: false, compativel: true }] })),
+      test: vi.fn(async () => ({ ok: true, health: { ok: false, precisaLogin: true, message: 'O servidor pede login.' } })),
+    })
+    await act(async () => {})
+    await clicar(`Ver e instalar ${PORKBUN.felixo.nome}`)
+    const antes = screen.getByRole('group', { name: `Instalação de ${PORKBUN.felixo.nome}` }).textContent ?? ''
+    expect(antes).toContain('O app não entrega ao agente, nem no modo yolo: register_domain')
+    expect(screen.queryByRole('link', { name: 'Abrir o acesso de API no Porkbun' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(screen.getByText(/Manage, but no purchases/)).toBeTruthy()
+    expect(document.querySelector('input[type="password"]')).toBeNull()
+    await clicar('Testar')
+    await clicar('Concluir')
+    expect(screen.getByRole('link', { name: 'Abrir o acesso de API no Porkbun' }).getAttribute('href')).toBe('https://porkbun.com/account/api')
   })
 
   it('avisa a versão nova com o link do que mudou, sem atualizar nada', async () => {

@@ -1317,12 +1317,17 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `blender`, `blender-oficial`, `context7`, `elevenlabs`, `excel`, `github`, `godaddy`, `microsoft-365`, `obs`, `office`, `shopify-dev`, `shopify-loja`, `stripe` e
+instalador. Hoje há as entradas `blender`, `blender-oficial`, `context7`, `elevenlabs`, `excel`, `github`, `godaddy`, `microsoft-365`, `obs`, `office`, `porkbun`, `shopify-dev`, `shopify-loja`, `stripe` e
 `zernio`; a `filesystem` e a `registro-br`, que levam a uma função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
 (`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
 ferramenta: o cartão dela mostra "Meus domínios" (serviços em
 `app/electron/services/domains/`).
+A `porkbun` fica no endereço `/mcp/no-purchases`; as ferramentas dela vêm do
+pacote `@porkbunllc/mcp-server` 0.65.32 (`dist/profiles.js` diz o que cada
+endereço esconde). Ao subir a versão, confira ferramenta nova que mude DNS também
+em `claude-ask-risky-rules.cjs`. As quatro skills dela são de terceiros, na fonte,
+e só aparecem para quem recebe o MCP (`mcp` em `skills-catalog.cjs`).
 O `motivo` da `google-flow` diz que o Higgsfield ainda não está no catálogo:
 ajuste quando entrar.
 O processo principal lê a pasta (`mcp-catalog.cjs`), instala por tipo

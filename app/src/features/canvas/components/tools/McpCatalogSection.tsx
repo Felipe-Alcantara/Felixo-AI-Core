@@ -139,6 +139,7 @@ export function McpCatalogSection() {
                       {felixo.id === 'github' && item.instalado && <GithubMcpEscrita />}
                       {felixo.id === 'obs' && item.instalado && <ObsConexao />}
                       {felixo.id.startsWith('blender') && item.instalado && <BlenderConexao id={felixo.id} />}
+                      {felixo.id === 'porkbun' && item.instalado && <PorkbunLiberarDominios />}
                     </li>
                   )
                 })}
@@ -176,6 +177,22 @@ export function McpCatalogSection() {
 const SEM_INSTALACAO = { nativo: 'função do app', recusado: 'não oferecido', modulo: 'sem MCP' }
 
 /** Entradas que não instalam servidor: função do app, recusa explicada ou módulo sem MCP. */
+/** O passo que o login não resolve: o Porkbun recusa o domínio sem o acesso de API ligado. */
+function PorkbunLiberarDominios() {
+  return (
+    <div className="mt-2 text-xs text-zinc-400">
+      <p className="font-semibold text-zinc-200">Liberar seus domínios</p>
+      <p className="mt-1">
+        No login, escolha “Manage, but no purchases” (ou “Read-only”). Depois ligue o acesso de API nos domínios que o agente pode gerenciar.
+      </p>
+      <a href="https://porkbun.com/account/api" target="_blank" rel="noreferrer" className={`${BOTAO} mt-2`}>
+        Abrir o acesso de API no Porkbun
+      </a>
+      <p className="mt-2">Para saber quais faltam, abra o preset “Meu domínio não funciona (Porkbun)” e pergunte.</p>
+    </div>
+  )
+}
+
 function McpInfoCard({ item }: { item: McpCatalogItem }) {
   const { felixo, description } = item.entrada
   const tipo = felixo.tipo as keyof typeof SEM_INSTALACAO
@@ -631,6 +648,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
       )}
       {step === 'pronto' && felixo.id === 'github' && <GithubMcpEscrita />}
       {step === 'pronto' && felixo.id === 'context7' && <Context7Uso />}
+      {step === 'pronto' && felixo.id === 'porkbun' && <PorkbunLiberarDominios />}
       {step === 'pronto' && felixo.id === 'godaddy' && (
         <p className="mt-2 text-xs text-zinc-400">
           Abra o preset “Nome e domínio para o meu negócio” e peça ideias de nome ou se um domínio está livre.

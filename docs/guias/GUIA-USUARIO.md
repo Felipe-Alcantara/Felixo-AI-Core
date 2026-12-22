@@ -1335,6 +1335,29 @@ livre; o preset **Nome e domínio para o meu negócio** conduz a conversa. Ele
 registrador que preferir. Nomes **Premium** costumam custar bem mais, os nomes
 pesquisados vão para a GoDaddy e há um limite de buscas por rede.
 
+#### Porkbun (DNS e site dos seus domínios)
+
+Para quem tem domínio no [Porkbun](https://porkbun.com/) (ele não vende `.br`). O
+catálogo conecta o MCP oficial pelo endereço **sem compras**: o agente diagnostica
+e muda o DNS e publica site estático, mas não recebe ferramenta de compra nem de
+segredo. O login é no navegador, feito pelo próprio agente, sem chave.
+
+- **Permissão no login:** escolha **Manage, but no purchases** (gerenciar sem
+  compras) ou **Read-only** (só diagnosticar). Não escolha **Full access**: o
+  endereço sem compras só esconde ferramentas, e quem limita a conexão é a
+  permissão.
+- **Liberar um domínio:** em
+  [porkbun.com/account/api](https://porkbun.com/account/api), ligue o acesso de
+  API nos domínios que o agente pode gerenciar. O preset **Meu domínio não
+  funciona (Porkbun)** diz quais ainda faltam.
+- **Mudar DNS:** o preset **Apontar meu domínio (Porkbun)** mostra cada registro e
+  espera o seu sim. No Claude, ele pergunta mesmo com acesso total; no Codex e no
+  Gemini, vale a aprovação da própria CLI, então não use Yolo.
+- **Desconectar:** desinstale no catálogo e, na mesma página do Porkbun, desligue a
+  conexão **(connected app)**.
+
+O login e o uso com uma conta de verdade ainda não foram testados (22/12/2026).
+
 #### Fetch (ler páginas): não oferecido
 
 O catálogo mostra o **Fetch** só para explicar por que ele não entra: o seu agente

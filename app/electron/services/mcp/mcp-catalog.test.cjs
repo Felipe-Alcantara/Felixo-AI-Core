@@ -12,6 +12,7 @@ const { createMcpInstallers } = require('./mcp-installers.cjs')
 const { claudeInjection, codexInjection, createMcpInjection } = require('./mcp-injection.cjs')
 const { geminiServers } = require('./gemini-home.cjs')
 const { createCliSync } = require('./cli-sync.cjs')
+const { RISKY_ASK_RULES } = require('../claude-ask-risky-rules.cjs')
 
 const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
@@ -413,6 +414,38 @@ test('Stripe: nenhum dos três agentes recebe ferramenta que escreve, e o cadast
     assert.ok(excludeTools.includes(tool), `Gemini ${tool}`)
   }
   assert.equal(ferramentasForaDaSessao.includes('stripe_api_read'), false)
+})
+
+test('Porkbun: só o endereço sem compras, nada de compra nem segredo na sessão e toda mudança de DNS pergunta', async () => {
+  const { catalog, registry, chamadas } = montar()
+  await catalog.preparar('porkbun')
+  await catalog.testar('porkbun')
+  await catalog.concluir('porkbun')
+  const [server] = registry.resolve(['porkbun'])
+  // A variante completa (`/mcp`), a que a documentação deles ensina, compra com dinheiro de verdade.
+  assert.equal(server.url, 'https://mcp.porkbun.com/mcp/no-purchases')
+  assert.deepEqual([server.segredos, server.gravarNasClis], [[], false])
+  assert.equal(chamadas.saude[0].regra.ferramenta, 'ping')
+
+  // Nomes das tabelas do servidor 0.65.32.
+  const nuncaNaSessao = ['register_domain', 'renew_domain', 'transfer_domain', 'buy_closeout', 'create_hosting', 'top_up_with_card_mpp', 'configure_auto_topup', 'retrieve_api_key', 'get_ssl_bundle', 'create_wp_credentials', 'create_webhook']
+  const claude = claudeInjection([server], 'sessao.json').args.join(' ')
+  const codex = codexInjection([server]).args.join(' ')
+  const { excludeTools } = geminiServers([server]).mcpServers.porkbun
+  for (const tool of nuncaNaSessao) {
+    assert.match(claude, new RegExp(`mcp__porkbun__${tool}(,|$)`), `Claude ${tool}`)
+    assert.ok(codex.includes(`"${tool}"`), `Codex ${tool}`)
+    assert.ok(excludeTools.includes(tool), `Gemini ${tool}`)
+  }
+
+  const pergunta = (tool) => RISKY_ASK_RULES.some((regra) => regra.startsWith('mcp__') && new RegExp(`^${regra.replaceAll('*', '.*')}$`).test(`mcp__porkbun__${tool}`))
+  const mudaDns = ['create_dns_record', 'update_dns_record', 'delete_dns_record', 'import_dns_records', 'restore_dns_zone', 'update_nameservers', 'create_dnssec_record', 'connect_domains_to_cloudflare', 'edit_cloudflare_record', 'create_url_forward', 'deploy_site']
+  for (const tool of mudaDns) assert.ok(pergunta(tool), `sem pergunta: ${tool}`)
+  const leitura = ['ping', 'list_domains', 'list_dns_records', 'get_nameservers', 'preflight_domain', 'diff_dns_restore_point', 'list_dnssec_records', 'get_cloudflare_records', 'get_transfer_status', 'preview_cloudflare_move']
+  for (const tool of leitura) {
+    assert.equal(pergunta(tool), false, `perguntaria na leitura: ${tool}`)
+    assert.equal(server.ferramentasForaDaSessao.includes(tool), false, `leitura bloqueada: ${tool}`)
+  }
 })
 
 test('GoDaddy: instala sem login, chega às três CLIs e sai sem tocar no login do sistema', async () => {
