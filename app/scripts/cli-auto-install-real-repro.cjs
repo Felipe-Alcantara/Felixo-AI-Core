@@ -1079,7 +1079,7 @@ async function main(argv = process.argv.slice(2)) {
       ciclo,
       avaliacao: evaluateCycle(ciclo),
       controlRegression: args.controlRegression,
-      duracaoTotalMs: Math.round(performance.now() - inicio),
+      duracaoTotalMs: Math.round(performance.now() - inicio) + (anterior?.duracaoTotalMs ?? 0),
       empacotado,
       controlNpm: args.controlNpm,
     })
@@ -1107,6 +1107,7 @@ async function main(argv = process.argv.slice(2)) {
       cli: args.cli,
       versaoDoApp: empacotado?.versaoDoApp ?? null,
       consultas,
+      duracaoTotalMs: relatorio.duracaoTotalMs,
       rodadas: relatorio.rodadas.filter((rodada) => rodada.executada),
     }
     fs.writeFileSync(args.estado, `${JSON.stringify(estado, null, 2)}\n`)
