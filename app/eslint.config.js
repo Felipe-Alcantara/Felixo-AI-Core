@@ -23,6 +23,13 @@ export default defineConfig([
     },
   },
   {
+    // O TypeScript não confere estes arquivos: sem a regra, uma função apagada por engano só aparece ao rodar.
+    // `browser` porque os smokes passam funções que rodam na página.
+    files: ['**/*.{cjs,mjs}'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+    rules: { 'no-undef': 'error' },
+  },
+  {
     // No Node 25, `fs.rmSync` volta sem erro e não apaga em caminho com acento.
     // Os testes ficam de fora: limpam dentro do temporário que o runner remove.
     files: ['scripts/**/*.cjs'],
