@@ -52,9 +52,12 @@ const CONFIRMATION_PHRASE =
  * aparecer como ocioso/aprovação pendente enquanto ainda trabalhava. O que
  * não muda entre verbos é a estrutura decorativa ao lado — tempo decorrido e
  * contagem de tokens entre parênteses —, então é nela que a checagem se apoia.
+ *
+ * O Gemini escreve "(esc to cancel, 12s)" ao lado de um spinner; o parêntese e a
+ * vírgula separam o contador do "Esc to cancel" dos diálogos, que esperam a pessoa.
  */
 const BUSY_INDICATOR =
-  /esc to interrupt|\(\s*(?:\d+\s*m\s*)?\d+\s*s\s*[·•]\s*[\d.,]+\s*k?\s*tokens?\b/i
+  /esc to interrupt|\(\s*esc to cancel,|\(\s*(?:\d+\s*m\s*)?\d+\s*s\s*[·•]\s*[\d.,]+\s*k?\s*tokens?\b/i
 
 /**
  * Primeira execução do Hermes sem provedor: um Enter sobre o texto de contexto
