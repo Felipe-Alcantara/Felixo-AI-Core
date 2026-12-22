@@ -1132,6 +1132,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       'CanvasView (addOrchestrationGroup, openWaitingTasks, patchOrchestrationTask)',
     ],
     tests: [
+      { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarLoteDoOrquestrador' },
       { file: 'src/features/canvas/services/orchestration-batch.test.ts' },
       { file: 'src/features/canvas/services/orchestrated-agents.test.ts' },
       { file: 'src/features/canvas/hooks/useOrchestrationQueue.test.tsx' },
