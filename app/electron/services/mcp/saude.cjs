@@ -83,7 +83,7 @@ function createMcpSaude({
 
   async function sondar(server, completa) {
     // A vigia manda só o `initialize`; a leitura do catálogo roda quando a pessoa testa.
-    const saude = completa && server.saude?.tipo === 'ferramenta' ? server.saude : { tipo: 'ferramenta' }
+    const saude = completa && ['ferramenta', 'notion'].includes(server.saude?.tipo) ? server.saude : { tipo: 'ferramenta' }
     const prazo = completa ? {} : { timeoutMs: PRAZO_SONDA_MS }
     const resposta = await check({ server, saude, spawn, fetchImpl, env: getEnv(), platformName, killTree, ...prazo })
     if (!resposta.ok) {

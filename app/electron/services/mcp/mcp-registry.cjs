@@ -332,6 +332,7 @@ function ehEnderecoLocal(value) {
 // O que a saúde confere além do `initialize`: uma leitura (`ferramenta`) ou um
 // endereço que também precisa responder (`dependencia`).
 function saudeDe(saude) {
+  if (saude?.tipo === 'notion') return { saude: { tipo: 'notion' } }
   const texto = typeof saude?.ajuda === 'string' ? saude.ajuda.trim().slice(0, 300) : ''
   const ajuda = texto ? { ajuda: texto } : {}
   if (saude?.tipo === 'ferramenta' && TOOL_NAME_PATTERN.test(saude.ferramenta ?? '')) {

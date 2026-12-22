@@ -11,12 +11,13 @@ const { comConfirmacao } = require('./github-mcp.cjs')
 const { CHROME_DEVTOOLS, secretVariable } = require('./mcp-registry.cjs')
 const { detectarStorybook, servidorDoStorybook } = require('./storybook-mcp.cjs')
 const { ID: ID_DA_TELA } = require('./tela-mcp.cjs')
+const { ehNotion, nomesNaConfig, notionDoClaude } = require('./notion-mcp.cjs')
 
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
 // Controle da tela só vai para agente que pergunta antes de agir.
 const SEM_YOLO = new Set([`catalogo:${ID_DA_TELA}`])
-/** Entradas do catálogo que também chegam à CLI por plugin ou extensão com o mesmo nome. */
-const TAMBEM_PLUGIN = new Set(['context7', 'vercel'])
+/** Entradas do catálogo que também chegam à CLI por plugin ou extensão: id da entrada → nome do plugin. */
+const TAMBEM_PLUGIN = new Map([['context7', 'context7'], ['vercel', 'vercel'], ['notion', 'notion'], ['notion-oauth', 'notion']])
 
 /** Entradas do catálogo que a conta do claude.ai também entrega ao Claude, como conector. */
 const CONECTORES = { vercel: 'claude.ai Vercel' }
@@ -31,6 +32,17 @@ function temConector(providerId, nome, { env = {}, cwd, fileSystem = fs } = {}) 
   const conector = CONECTORES[nome]
   return providerId === 'claude' && Boolean(conector) && conectorDoClaude(conector, env, cwd, fileSystem)
 }
+
+const JA_TEM_NOTION = {
+  conector: 'Notion: já conectado pelo claude.ai nesta conta, e o app não ligou um segundo. Para usar o do app, desligue "claude.ai Notion" em /mcp e abra o agente de novo.',
+  proprio: 'Notion: o Claude desta conta já tem um servidor "notion" na configuração, e o app não ligou um segundo.',
+}
+
+/** Sem tela ninguém confirma: tudo o que escreve sai da sessão. */
+const soLeitura = (server) => ({
+  ...server,
+  ferramentasForaDaSessao: [...new Set([...(server.ferramentasForaDaSessao ?? []), ...(server.ferramentasQueAgemFora ?? [])])],
+})
 
 /**
  * A CLI com este ambiente já traz o servidor por plugin (Claude, Codex) ou extensão (Gemini)?
@@ -138,7 +150,8 @@ function travaClaude(server, pasta) {
   // O mesmo servidor por plugin ou conector do claude.ai tem outro nome, e a trava vale igual.
   const nomes = [server.id]
   if (server.origem === `catalogo:${server.id}`) {
-    if (TAMBEM_PLUGIN.has(server.id)) nomes.push(`plugin_${server.id}_${server.id}`)
+    const plugin = TAMBEM_PLUGIN.get(server.id)
+    if (plugin) nomes.push(`plugin_${plugin}_${plugin}`)
     if (CONECTORES[server.id]) nomes.push(CONECTORES[server.id].replace(/[^A-Za-z0-9_-]/g, '_'))
   }
   const prefixo = `^mcp__(?:${nomes.join('|')})__`
@@ -259,10 +272,19 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     pedidos = pedidos.filter((server) => !semSuporte.includes(server))
     const recusa = semSuporte.map((server) => `Este agente ainda não consegue entrar no conector "${server.nome}", então ele não foi entregue.`)
     // Recusa dita no terminal: sem isso a pessoa só veria a ferramenta faltando.
-    const recusados = semConfirmacao(pedido) ? pedidos.filter((server) => SEM_YOLO.has(server.origem)) : []
+    const yolo = semConfirmacao(pedido)
+    const recusados = yolo ? pedidos.filter((server) => SEM_YOLO.has(server.origem)) : []
     pedidos = pedidos.filter((server) => !recusados.includes(server))
     if (recusados.length) {
       recusa.push(`Não entregue porque este agente está no modo yolo: ${recusados.map((server) => server.nome).join(', ')}. Abra o agente sem yolo.`)
+    }
+    // Um Notion só por agente: o que a conta do Claude já traz vale mais que o do app.
+    if (providerId === 'claude' && pedidos.some(ehNotion)) {
+      const jaTem = notionDoClaude({ env: terminalEnv, cwd, fileSystem })
+      if (jaTem) {
+        pedidos = pedidos.filter((server) => !ehNotion(server))
+        recusa.push(JA_TEM_NOTION[jaTem])
+      }
     }
     // Codex e Gemini já leem o que o app gravou na configuração; o Claude troca a entrada pela da sessão.
     if (pedidos.length > 0 && providerId !== 'claude') {
@@ -273,7 +295,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     const porFora = new Map()
     for (const server of pedidos.filter((item) => item.origem === `catalogo:${item.id}`)) {
       if (temConector(providerId, server.id, { env: terminalEnv, cwd, fileSystem })) porFora.set(server.id, 'conector do claude.ai')
-      else if (TAMBEM_PLUGIN.has(server.id) && temPlugin(providerId, server.id, { env: terminalEnv, cwd, fileSystem })) porFora.set(server.id, 'plugin')
+      else if (TAMBEM_PLUGIN.has(server.id) && temPlugin(providerId, TAMBEM_PLUGIN.get(server.id), { env: terminalEnv, cwd, fileSystem })) porFora.set(server.id, 'plugin')
     }
     // No Claude, quem tem lista de ferramentas segue com a trava, que alcança a outra cópia.
     const soTrava = (server) => providerId === 'claude' && porFora.has(server.id) && server.ferramentasLiberadas?.length > 0
@@ -281,6 +303,10 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     pedidos = pedidos
       .filter((server) => !peloPlugin.includes(server.id))
       .map((server) => (soTrava(server) ? { ...server, soTrava: porFora.get(server.id) } : server))
+    if (yolo && pedidos.some(ehNotion)) {
+      pedidos = pedidos.map((server) => (ehNotion(server) ? soLeitura(server) : server))
+      recusa.push('Notion só para leitura neste terminal (modo yolo): criar, editar e comentar ficam de fora.')
+    }
     // Só aqui, na sessão: o cadastro gravado segue sem as ferramentas que esperam confirmação.
     pedidos = pedidos.map((server) => comConfirmacao(server, { userData }))
     // Sem confirmação a CLI não pergunta nada, e o Codex ainda aceita sozinho a pergunta do próprio
@@ -325,7 +351,8 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     }
 
     const daPessoa = providerId === 'codex' ? codexConfigNames(terminalEnv, cwd, fileSystem) : new Set()
-    const ignorados = [...peloPlugin, ...pedidos.filter((server) => daPessoa.has(server.id)).map((server) => server.id)]
+    const repetido = (server) => nomesNaConfig(server).some((nome) => daPessoa.has(nome))
+    const ignorados = [...peloPlugin, ...pedidos.filter(repetido).map((server) => server.id)]
     // Vale também para o conector que fica no lugar da cópia do app.
     const confirmar = providerId === 'claude' ? regrasDeConfirmacao(pedidos) : []
     const peloConector =
@@ -340,7 +367,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
           }
         : {}),
     }
-    const servers = pedidos.filter((server) => !daPessoa.has(server.id) && !peloConector.includes(server))
+    const servers = pedidos.filter((server) => !repetido(server) && !peloConector.includes(server))
     if (servers.length === 0) return comRecusa({ args: [], env: {}, ignorados, dispose: () => {}, ...extra })
 
     const file = path.join(sessionsDir, `${safeName}.claude.json`)

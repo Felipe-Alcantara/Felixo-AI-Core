@@ -1,0 +1,92 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.notion/mcp",
+  "title": "Notion (login no navegador)",
+  "description": "O Notion oficial pela internet: login no navegador, sem chave e nada a instalar.",
+  "version": "1.2.0",
+  "websiteUrl": "https://developers.notion.com/guides/mcp/overview",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.notion.com/mcp" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "notion-oauth",
+    "nome": "Notion (login no navegador)",
+    "categoria": "escritorio/notas",
+    "origem": { "oficial": true, "licenca": "Serviço comercial", "mantenedor": "Notion", "registroOficial": "com.notion/mcp" },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": ["default (tudo o que a sua conta alcança)"],
+      "passos": [
+        "O login é no navegador e não pede chave. Ele acontece depois de concluir aqui, pelo próprio agente, em cada conta.",
+        "No Gemini, digite /mcp auth notion-oauth no terminal do agente.",
+        "Se o agente parar de entrar, a conexão foi revogada: refaça o login. As conexões ficam em Notion → Configurações → Conexões."
+      ]
+    },
+    "preRequisitos": ["Uma conta no Notion. Use esta opção se você não tiver chave de integração."],
+    "saude": { "tipo": "ferramenta", "ferramenta": "notion-get-self" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [{ "id": "claude" }, { "id": "codex" }, { "id": "gemini", "observacao": "A Notion não lista o Gemini; o login é pelo /mcp auth." }],
+    "ferramentasQueAgemFora": [
+      "notion-calendar-cancel-events",
+      "notion-calendar-create-events",
+      "notion-calendar-update-events",
+      "notion-convert-page-to-skill",
+      "notion-create-attachment",
+      "notion-create-comment",
+      "notion-create-database",
+      "notion-create-file-upload",
+      "notion-create-folder",
+      "notion-create-pages",
+      "notion-create-suggested-edit",
+      "notion-create-view",
+      "notion-delete-comment",
+      "notion-delete-databases",
+      "notion-delete-pages",
+      "notion-duplicate-page",
+      "notion-move-pages",
+      "notion-resolve-suggested-edit",
+      "notion-restore-pages",
+      "notion-restore-version",
+      "notion-send-message-to-session",
+      "notion-set-comment-reaction",
+      "notion-set-discussion-resolved",
+      "notion-spawn-session",
+      "notion-stop-session",
+      "notion-update-comment",
+      "notion-update-data-source",
+      "notion-update-enabled-skills",
+      "notion-update-folder",
+      "notion-update-page",
+      "notion-update-view",
+      "notion-upload-skill"
+    ],
+    "ferramentasBloqueadas": [
+      "notion-calendar-cancel-events",
+      "notion-delete-comment",
+      "notion-delete-databases",
+      "notion-delete-pages",
+      "notion-move-pages",
+      "notion-send-message-to-session",
+      "notion-spawn-session"
+    ],
+    "riscos": [
+      "O agente vê tudo o que a sua conta vê no Notion, inclusive calendário e fontes conectadas.",
+      "O texto das páginas chega ao modelo: uma página de outra pessoa pode tentar dar ordens ao agente.",
+      "Editar uma página também pode trocar ou tirar o conteúdo dela.",
+      "A lista de ferramentas muda no servidor: uma nova que apague só é bloqueada depois que o app for atualizado.",
+      "O bloqueio vale só para esta conexão: o conector do claude.ai segue com as permissões dele."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Desconectar em Notion → Configurações → Conexões."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://developers.notion.com/guides/mcp/get-started-with-mcp",
+      "https://developers.notion.com/guides/mcp/tools-faqs",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.notion"
+    ]
+  }
+}

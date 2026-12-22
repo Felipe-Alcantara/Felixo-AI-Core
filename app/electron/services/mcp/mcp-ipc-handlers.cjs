@@ -1,12 +1,13 @@
 'use strict'
 
 const { toErrorResult } = require('../ipc-result.cjs')
+const { completarSegredos } = require('./notion-mcp.cjs')
 
 /**
  * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
  * nenhuma resposta o devolve, só os nomes dos que já estão guardados.
  */
-function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, blenderMcp = null, saude = null, codexStatus = null, pickFolder = async () => null, context7Cota = null, youtubeMcp = null, storybook = null }) {
+function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, blenderMcp = null, saude = null, codexStatus = null, pickFolder = async () => null, context7Cota = null, youtubeMcp = null, storybook = null, getNotionStore = () => null }) {
   const responder = (canal, falha, acao) =>
     ipcMain.handle(canal, async (event, params) => {
       try {
@@ -72,10 +73,11 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
     }),
   )
   responder('mcp-catalog:cancel-login', 'Não foi possível cancelar o login.', (id) => catalog.cancelarLogin(id))
-  // O acesso do GitHub vem da conta conectada no app, e a senha do OBS do arquivo dele (com a
-  // permissão da pessoa): nenhum dos dois passa pela tela.
+  // O acesso do GitHub vem da conta conectada no app, a chave do Notion da conexão do bloco Tarefas
+  // e a senha do OBS do arquivo dele (com a permissão da pessoa): nenhum passa pela tela.
   const comAcesso = async (params) => {
-    const segredos = githubMcp ? await githubMcp.completarSegredos(params?.id, params?.secrets) : params?.secrets
+    const doGithub = githubMcp ? await githubMcp.completarSegredos(params?.id, params?.secrets) : params?.secrets
+    const segredos = completarSegredos(params, doGithub, getNotionStore())
     return obsMcp ? obsMcp.completar(params?.id, segredos, params?.usarSenhaDoObs === true) : { segredos }
   }
   responder('mcp-catalog:pick-folder', 'Não foi possível escolher a pasta.', async (id) => ({

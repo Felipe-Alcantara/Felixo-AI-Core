@@ -16,6 +16,7 @@ const { validarEntrada } = require('./mcp-catalog-validator.cjs')
 const { detectarNavegador } = require('./mcp-installers.cjs')
 const { temConector, temPlugin, TAMBEM_PLUGIN } = require('./mcp-injection.cjs')
 const { ID: ID_DA_TELA, instalarIntermediario } = require('./tela-mcp.cjs')
+const { ID_COM_CHAVE, NOTION_IDS, instalarChave, notionDoClaude } = require('./notion-mcp.cjs')
 
 const ORIGEM = 'catalogo:'
 const AGENTES = ['claude', 'codex', 'gemini']
@@ -83,7 +84,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
       const { id } = entrada.felixo
       // Só o login do sistema: nas contas do app a conferência acontece ao abrir o terminal (mcp-injection).
       const peloPlugin = TAMBEM_PLUGIN.has(id)
-        ? [['claude', 'Claude'], ['codex', 'Codex'], ['gemini', 'Gemini']].filter(([cli]) => temPlugin(cli, id, { env })).map(([, nome]) => nome)
+        ? [['claude', 'Claude'], ['codex', 'Codex'], ['gemini', 'Gemini']].filter(([cli]) => temPlugin(cli, TAMBEM_PLUGIN.get(id), { env })).map(([, nome]) => nome)
         : []
       return {
         entrada,
@@ -93,6 +94,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         ...(entrada.felixo.navegador ? { navegador: navegador(entrada.felixo.navegador === 'chrome' ? 'chrome' : undefined) } : {}),
         ...(peloPlugin.length > 0 && { peloPlugin }),
         ...(temConector('claude', id, { env }) && { peloClaudeAi: true }),
+        ...(NOTION_IDS.includes(id) && notionDoClaude({ env }) === 'conector' && { peloConector: true }),
       }
     })
   }
@@ -116,6 +118,10 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     const existing = registry.list().find((server) => server.id === id)
     if (existing && existing.origem !== origemDe(entrada)) {
       throw new Error(`Já existe um MCP cadastrado à mão com o identificador "${id}". Renomeie ou remova antes.`)
+    }
+    const outroNotion = NOTION_IDS.includes(id) && registry.list().find((server) => server.id !== id && NOTION_IDS.includes(server.id))
+    if (outroNotion) {
+      throw new Error(`Já existe o MCP "${outroNotion.nome}". Desinstale-o antes: um agente com dois Notions se confunde.`)
     }
     return entrada
   }
@@ -154,6 +160,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         if (entrada.felixo.navegador === true) launch = await comNavegador(launch, { id, pasta, signal: controller.signal, onLog })
         // Um agente por vez e só as ferramentas de tela: quem o agente abre é o intermediário.
         if (id === ID_DA_TELA && !entrada.felixo.naoCurado) launch = instalarIntermediario(launch, pasta)
+        if (id === ID_COM_CHAVE && !entrada.felixo.naoCurado) launch = instalarChave(launch, pasta)
       }
       if (controller.signal.aborted) throw new Error('A instalação foi cancelada.')
       // Pasta de dados com o mesmo nome da instalação: trocar de conta ou desistir não mexe no login em uso.

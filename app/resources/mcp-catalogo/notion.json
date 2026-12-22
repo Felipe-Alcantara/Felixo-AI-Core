@@ -1,0 +1,66 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.makenotion/notion-mcp-server",
+  "title": "Notion (com chave)",
+  "description": "Buscar, ler e editar o Notion com uma chave de integração, sem login novo.",
+  "version": "2.5.2",
+  "repository": { "url": "https://github.com/makenotion/notion-mcp-server", "source": "github" },
+  "packages": [
+    { "registryType": "npm", "identifier": "@notionhq/notion-mcp-server", "version": "2.5.2", "transport": { "type": "stdio" } }
+  ],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "notion",
+    "nome": "Notion (chave de integração)",
+    "categoria": "escritorio/notas",
+    "origem": { "oficial": true, "licenca": "MIT", "mantenedor": "Notion" },
+    "instalacao": {
+      "tipo": "npm",
+      "pacote": "@notionhq/notion-mcp-server",
+      "versao": "2.5.2",
+      "comando": "notion-mcp-server"
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "chave" },
+    "segredos": [
+      {
+        "nome": "NOTION_MCP_TOKEN",
+        "rotulo": "Chave de integração do Notion",
+        "obrigatorio": true,
+        "comoObter": "Em notion.so/profile/integrations, crie uma integração interna, marque só “Ler conteúdo” e copie o segredo. Depois, em cada página que o agente deve ver: ⋯ → Conexões → adicione a integração."
+      }
+    ],
+    "preRequisitos": ["Uma conta no Notion em que você possa criar integrações, ou uma conexão já salva no bloco Tarefas Notion."],
+    "saude": { "tipo": "notion" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "ferramentasQueAgemFora": [
+      "API-patch-block-children",
+      "API-update-a-block",
+      "API-delete-a-block",
+      "API-patch-page",
+      "API-post-page",
+      "API-create-a-comment",
+      "API-update-a-data-source",
+      "API-create-a-data-source",
+      "API-move-page",
+      "API-update-page-markdown"
+    ],
+    "ferramentasBloqueadas": ["API-delete-a-block", "API-move-page"],
+    "riscos": [
+      "O agente vê todas as páginas que você compartilhar com a integração.",
+      "O texto das páginas chega ao modelo: uma página de outra pessoa pode tentar dar ordens ao agente.",
+      "Com uma chave que escreve, editar uma página também pode mandá-la para a lixeira ou trocar o conteúdo. Para agentes, prefira uma chave só de leitura.",
+      "A Notion avisa que pode descontinuar este servidor local."
+    ],
+    "desinstalacao": {
+      "pastas": ["mcp/servidores/notion"],
+      "foraDoApp": ["Se criou uma integração só para os agentes, revogue em notion.so/profile/integrations. A conexão do bloco Tarefas Notion continua como está."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/makenotion/notion-mcp-server",
+      "https://www.npmjs.com/package/@notionhq/notion-mcp-server/v/2.5.2"
+    ]
+  }
+}

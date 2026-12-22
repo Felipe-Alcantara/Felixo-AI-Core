@@ -1409,6 +1409,7 @@ app.whenReady().then(async () => {
     blenderMcp,
     youtubeMcp,
     storybook: situacaoStorybook,
+    getNotionStore: () => notionHandlers?.connectionStore,
     saude: mcpSaude,
     codexStatus: mcpCodexStatus,
     context7Cota: createContext7Cota({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) }),

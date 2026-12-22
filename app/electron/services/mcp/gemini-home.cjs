@@ -14,6 +14,7 @@ const os = require('node:os')
 const path = require('node:path')
 
 const { CHROME_DEVTOOLS, secretVariable } = require('./mcp-registry.cjs')
+const { nomesNaConfig } = require('./notion-mcp.cjs')
 
 const ORIGEM = 'felixo-origem.json'
 const SETTINGS = 'settings.json'
@@ -98,7 +99,9 @@ function buildGeminiHome({ servers, env = {}, root, name, platformName = process
   }
 
   const daPessoa = atual.mcpServers ?? {}
-  const ignorados = servers.filter((server) => Object.hasOwn(daPessoa, server.id)).map((server) => server.id)
+  const ignorados = servers
+    .filter((server) => nomesNaConfig(server).some((nome) => Object.hasOwn(daPessoa, nome)))
+    .map((server) => server.id)
   const novos = servers.filter((server) => !ignorados.includes(server.id))
   if (novos.length === 0) return { ignorados }
 

@@ -13,6 +13,7 @@ const http = require('node:http')
 
 const { killProcessTree } = require('../../core/process-tree.cjs')
 const { REDACTED } = require('../secret-redaction.cjs')
+const { lerBusca, lerQuemSou } = require('./notion-mcp.cjs')
 
 const HEALTH_TIMEOUT_MS = 30_000
 const PROTOCOL = '2025-06-18'
@@ -82,6 +83,12 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
         }),
       )
     }
+    if (saude.tipo === 'notion') {
+      const perguntar = (ferramenta, argumentos, ler) =>
+        stdioSession({ server, depois: toolCall(ferramenta, argumentos), ferramenta, ler, spawn, signal: combined, platformName, env, killTree, limpar })
+      const quem = await perguntar('API-get-self', {}, lerQuemSou)
+      return quem.ok ? await perguntar('API-post-search', { page_size: 100 }, (texto) => lerBusca(texto, quem.workspace)) : quem
+    }
     const call = server.transporte === 'stdio' ? stdioSession : httpSession
     const depois = saude.tipo === 'lista' ? TOOL_LIST : saude.ferramenta ? toolCall(saude.ferramenta, saude.argumentos) : null
     const resultado = await call({ server, depois, ferramenta: saude.ferramenta, cotaMensal: saude.cotaMensal, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
@@ -98,11 +105,15 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
   }
 }
 
-function judge(answer, ferramenta, limpar, esperado) {
+function judge(answer, ferramenta, limpar, esperado, ler) {
   if (answer.error) return { ok: false, message: limpar(answer.error.message ?? 'O MCP recusou o pedido.') }
   if (answer.result?.isError) {
     const text = answer.result.content?.find((item) => item.type === 'text')?.text
     return { ok: false, message: limpar(text ?? `A ferramenta ${ferramenta} falhou.`) }
+  }
+  if (ler) {
+    const lido = ler(answer.result?.content?.find((item) => item.type === 'text')?.text)
+    return { ...lido, message: limpar(lido.message) }
   }
   if (esperado) {
     const leu = answer.result?.content?.some((item) => item.text?.includes(esperado))
@@ -123,7 +134,7 @@ function julgarCaptura(answer, ferramenta, limpar) {
     : { ok: false, message: 'O navegador respondeu, mas não devolveu a captura da página de teste.' }
 }
 
-function stdioSession({ server, depois, ferramenta, esperado, captura, spawn, signal, platformName, env, killTree, limpar }) {
+function stdioSession({ server, depois, ferramenta, esperado, captura, ler, spawn, signal, platformName, env, killTree, limpar }) {
   return new Promise((resolve, reject) => {
     const child = spawn(server.comando, server.args, {
       env: { ...env, ...server.env, ...server.secretValues },
@@ -165,7 +176,7 @@ function stdioSession({ server, depois, ferramenta, esperado, captura, spawn, si
         } else if (answer?.id === 2 && captura && judge(answer, ferramenta, limpar).ok) {
           send({ ...toolCall(captura), id: 3 })
         } else if (answer?.id === 1 || answer?.id === 2) {
-          void finish(resolve, judge(answer, ferramenta, limpar, esperado))
+          void finish(resolve, judge(answer, ferramenta, limpar, esperado, ler))
         } else if (answer?.id === 3) {
           void finish(resolve, julgarCaptura(answer, captura, limpar))
         }
