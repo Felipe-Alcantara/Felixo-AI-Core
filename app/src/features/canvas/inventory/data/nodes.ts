@@ -58,6 +58,13 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         failure: 'Sem falha própria (estado local do canvas).',
       },
       {
+        locator: 'aria-label="Abrir ao lado"',
+        kind: 'button',
+        effect: 'onExpand com sideBySide → openTerminal: o agente entra na gaveta dividindo o painel em foco, sem trocar quem já está lá (até 8 painéis; no teto, sai o painel sem foco usado há mais tempo). Com a gaveta fechada, abre só ele; se já está na gaveta, recebe o foco. É o mesmo que o Ctrl/Cmd+clique no Expandir.',
+        failure: 'Sem falha própria: o PTY segue no store com ou sem a gaveta.',
+        test: { file: 'src/features/canvas/components/TerminalNode.test.tsx' },
+      },
+      {
         locator: 'aria-label="Expandir terminal"',
         kind: 'button',
         effect: 'onExpand → openTerminal: abre a gaveta TerminalDrawer com o xterm vivo deste bloco e foca o terminal (troca o painel em foco); com Ctrl/Cmd+clique abre ao lado dos agentes já na gaveta (até 4 painéis); ao fechar a gaveta o foco volta a este botão (data-terminal-expand-trigger).',
