@@ -877,6 +877,7 @@ function PerformanceFlow({
           performanceMode={performanceMode === 'performance'}
           reduceMotion={performanceMode === 'performance'}
           onMoveSelection={() => {}}
+          renderNodeMenu={() => null}
           flowProps={{ nodes: draggedNodes, edges: fixture.edges, nodeTypes, nodesConnectable: false }}
         />
       )}

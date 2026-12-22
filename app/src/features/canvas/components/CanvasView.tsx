@@ -31,7 +31,7 @@ import { removeAgentSchedule } from '../services/agent-schedule'
 import { DictationButton } from './DictationButton'
 import { QuickQuestionButton } from './QuickQuestionButton'
 import { CanvasScreensButton } from './CanvasScreensButton'
-import { CanvasScreens } from './CanvasScreens'
+import { CanvasScreens, type NodeMenuAt } from './CanvasScreens'
 import { atalhoDeMoverParaTela } from '../services/canvas-screens-shortcut'
 import { MAIN_VIEW_ID, nextWindowWithView, positionsCenteredOn, registerViewCenter, viewCenter, windowsWithView } from '../services/canvas-screens'
 import { useQuickQuestionSettings } from '../hooks/useQuickQuestionSettings'
@@ -1919,15 +1919,6 @@ function CanvasInner({
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [moveSelectionToNextScreen])
 
-  const colorMenuType = colorMenu ? (nodes.find((node) => node.id === colorMenu.nodeId)?.type ?? '') : ''
-  const colorMenuCanOpenWindow = colorMenuType === 'terminal' || BLOCOS_COM_JANELA.has(colorMenuType)
-  const openColorMenuBlockInWindow = useCallback(() => {
-    if (!colorMenu) return
-    closeColorMenu()
-    if (colorMenuType === 'terminal') openTerminalInWindow(colorMenu.nodeId)
-    else openBlockInWindow(colorMenu.nodeId, colorMenuType)
-  }, [closeColorMenu, colorMenu, colorMenuType, openTerminalInWindow])
-
   // Route each edge through the handles on the facing sides of its two nodes,
   // computed from their current positions. Handles aren't persisted, so without
   // this every edge (button- or drag-created) falls back to the top handle.
@@ -2976,6 +2967,32 @@ function CanvasInner({
     [nodes],
   )
 
+  // O menu do bloco (clique direito), o mesmo na principal e nas telas extras: `from` é a janela do clique.
+  const renderNodeMenu = (menu: NodeMenuAt, from: string, close: () => void) => {
+    const node = nodes.find((item) => item.id === menu.nodeId)
+    const type = node?.type ?? ''
+    const run = (action: () => void) => {
+      close()
+      action()
+    }
+    return (
+      <NodeColorMenu
+        x={menu.x}
+        y={menu.y}
+        current={node?.data?.frameColor}
+        onSelect={(color) => run(() => updateNodeData(menu.nodeId, { frameColor: color }))}
+        onClose={close}
+        onOpenWindow={
+          type === 'terminal' || BLOCOS_COM_JANELA.has(type)
+            ? () => run(() => (type === 'terminal' ? openTerminalInWindow(menu.nodeId) : openBlockInWindow(menu.nodeId, type)))
+            : undefined
+        }
+        onMoveToScreen={windowsWithView().length > 1 ? () => run(() => moveNodesToNextScreen(from, new Set([menu.nodeId]))) : undefined}
+        onUngroup={!canvasLocked && node?.parentId ? () => run(() => ungroupNode(menu.nodeId)) : undefined}
+      />
+    )
+  }
+
   return (
     <div
       className={`relative flex h-full w-full ${sidebarResize.resizing ? 'is-sidebar-resizing' : ''}`}
@@ -3302,6 +3319,7 @@ function CanvasInner({
           )}
         </ReactFlow>
         <CanvasScreens
+          renderNodeMenu={renderNodeMenu}
           performanceMode={performanceMode}
           reduceMotion={reduceMotion}
           onMoveSelection={moveNodesToNextScreen}
@@ -3327,37 +3345,7 @@ function CanvasInner({
         <ApprovalPanel onOpenAgents={openOrchestratedAgents} nodes={nodes} onOpenTerminal={showBlockedTerminal}>
           <AgentReviewsPanel />
         </ApprovalPanel>
-        {colorMenu && (
-          <NodeColorMenu
-            x={colorMenu.x}
-            y={colorMenu.y}
-            current={nodes.find((node) => node.id === colorMenu.nodeId)?.data?.frameColor}
-            onSelect={(color) => {
-              updateNodeData(colorMenu.nodeId, { frameColor: color })
-              closeColorMenu()
-            }}
-            onClose={closeColorMenu}
-            onOpenWindow={colorMenuCanOpenWindow ? openColorMenuBlockInWindow : undefined}
-            onMoveToScreen={
-              windowsWithView().length > 1
-                ? () => {
-                    const nodeId = colorMenu.nodeId
-                    closeColorMenu()
-                    moveNodesToNextScreen(MAIN_VIEW_ID, new Set([nodeId]))
-                  }
-                : undefined
-            }
-            onUngroup={
-              !canvasLocked && nodes.find((node) => node.id === colorMenu.nodeId)?.parentId
-                ? () => {
-                    const nodeId = colorMenu.nodeId
-                    closeColorMenu()
-                    ungroupNode(nodeId)
-                  }
-                : undefined
-            }
-          />
-        )}
+        {colorMenu && renderNodeMenu(colorMenu, MAIN_VIEW_ID, closeColorMenu)}
         <CanvasStatusBar
           nodeCount={nodes.length}
           edgeCount={edges.length}

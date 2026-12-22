@@ -9,6 +9,7 @@ import {
 import type { FrameColor } from '../types'
 import { proximoItemDoMenu } from '../services/menu-keyboard'
 import { useDismissOnOutside } from '../../shared/focus/useDismissOnOutside'
+import { documentoDe, janelaDe } from '../../shared/janelas/multijanela'
 import { DICA_DE_DESTACAR } from '../../shared/janelas/atalhos-de-janela'
 import { formatShortcutKeys } from '../services/canvas-shortcuts'
 
@@ -45,25 +46,28 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
   // O menu abre no ponteiro e não pertence ao fluxo do DOM: o foco entra nele (na cor atual, ou na primeira) e volta
   // para onde estava ao fechar, em vez de cair no body, onde Delete/Backspace são teclas do canvas.
   useEffect(() => {
-    const anterior = document.activeElement as HTMLElement | null
     const menu = menuRef.current
+    // O menu também abre nas telas extras: foco e roda são os da janela onde ele está.
+    const documento = documentoDe(menu)
+    const anterior = documento.activeElement as HTMLElement | null
     const itens = [...(menu?.querySelectorAll<HTMLElement>(ITENS) ?? [])]
     ;(itens.find((item) => item.getAttribute('aria-checked') === 'true') ?? itens[0])?.focus()
     return () => {
-      const ativo = document.activeElement
-      const foiParar = !ativo || ativo === document.body || menu?.contains(ativo)
+      const ativo = documento.activeElement
+      const foiParar = !ativo || ativo === documento.body || menu?.contains(ativo)
       if (anterior && anterior.isConnected && foiParar) anterior.focus()
     }
   }, [])
 
   // Rolar ou dar zoom no canvas move os blocos e deixaria o menu no lugar antigo: fecha (a roda sobre o próprio menu não).
   useEffect(() => {
+    const janela = janelaDe(menuRef.current)
     const aoRolar = (event: WheelEvent) => {
-      const alvo = event.target
-      if (!(alvo instanceof Node) || !menuRef.current?.contains(alvo)) onClose()
+      // Sem `instanceof`: cada janela tem as suas classes.
+      if (!menuRef.current?.contains(event.target as Node | null)) onClose()
     }
-    window.addEventListener('wheel', aoRolar, { capture: true, passive: true })
-    return () => window.removeEventListener('wheel', aoRolar, true)
+    janela.addEventListener('wheel', aoRolar, { capture: true, passive: true })
+    return () => janela.removeEventListener('wheel', aoRolar, true)
   }, [onClose])
 
   const aoTeclar = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -73,7 +77,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
       return
     }
     const itens = [...event.currentTarget.querySelectorAll<HTMLElement>(ITENS)]
-    const proximo = proximoItemDoMenu(event.key, itens.indexOf(document.activeElement as HTMLElement), itens.length)
+    const proximo = proximoItemDoMenu(event.key, itens.indexOf(event.currentTarget.ownerDocument.activeElement as HTMLElement), itens.length)
     if (proximo === null) return
     event.preventDefault()
     itens[proximo]?.focus()

@@ -1,7 +1,7 @@
 // As telas extras do canvas: cada uma é uma janela própria, num monitor, com um
 // segundo <ReactFlow> sobre os MESMOS blocos, com a SUA vista (x, y e zoom) e a
 // SUA seleção. O estado dos blocos é um só (o da principal).
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Background, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewport, type Edge, type EdgeChange, type Node, type NodeChange, type NodeProps, type NodeTypes, type ReactFlowProps } from '@xyflow/react'
 import { Maximize, Minus, MoveRight, Plus } from 'lucide-react'
 import { abrirJanelaAuxiliar } from '../../shared/janelas/multijanela'
@@ -28,8 +28,13 @@ export type ScreenFlowProps = Pick<
   | 'panOnDrag'
 >
 
+/** Onde o clique direito caiu num bloco, nas coordenadas da janela dele. */
+export type NodeMenuAt = { nodeId: string; x: number; y: number }
+
 type Props = {
   flowProps: ScreenFlowProps
+  /** O menu do bloco, o mesmo da principal, desenhado na janela onde o clique aconteceu (`from`). */
+  renderNodeMenu: (menu: NodeMenuAt, from: string, close: () => void) => ReactNode
   /** Leva os blocos `ids`, selecionados na janela `from`, para o centro da vista da janela seguinte. */
   onMoveSelection: (from: string, ids: ReadonlySet<string>) => void
   /** Modo Performance: sem a grade de pontos. */
@@ -125,7 +130,7 @@ function BarraDaTela({ onMoveSelection, reduceMotion }: { onMoveSelection: () =>
   )
 }
 
-function VistaDaTela({ number, flowProps, onMoveSelection, performanceMode, reduceMotion, documento }: Props & { number: number; documento: Document }) {
+function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, performanceMode, reduceMotion, documento }: Props & { number: number; documento: Document }) {
   const surfaceId = screenSurfaceId(number)
   const { screenToFlowPosition, deleteElements, getNodes, getEdges } = useReactFlow()
   const janela = documento.defaultView
@@ -136,6 +141,8 @@ function VistaDaTela({ number, flowProps, onMoveSelection, performanceMode, redu
   const { itens: nodes, mudar: aoMudarNos, selecao: blocosDaTela } = useSelecaoDaTela(comEspelhos, flowProps.onNodesChange)
   const { itens: edges, mudar: aoMudarLigacoes } = useSelecaoDaTela(flowProps.edges, flowProps.onEdgesChange)
   const moverSelecao = useCallback(() => onMoveSelection(surfaceId, blocosDaTela), [blocosDaTela, onMoveSelection, surfaceId])
+  const [menu, setMenu] = useState<NodeMenuAt | null>(null)
+  const fecharMenu = useCallback(() => setMenu(null), [])
   const nodeTypes = useMemo<NodeTypes>(() => ({ ...flowProps.nodeTypes, [TIPO_ESPELHO]: EspelhoDePagina }), [flowProps.nodeTypes])
 
   useEffect(
@@ -174,6 +181,10 @@ function VistaDaTela({ number, flowProps, onMoveSelection, performanceMode, redu
         onNodesChange={aoMudarNos}
         onEdgesChange={aoMudarLigacoes}
         nodeTypes={nodeTypes}
+        onNodeContextMenu={(event, node) => {
+          event.preventDefault()
+          setMenu({ nodeId: node.id, x: event.clientX, y: event.clientY })
+        }}
         defaultViewport={lembrada}
         fitView={lembrada === undefined}
         fitViewOptions={{ padding: 0.1 }}
@@ -188,6 +199,7 @@ function VistaDaTela({ number, flowProps, onMoveSelection, performanceMode, redu
         {!performanceMode && <Background gap={32} size={1} color="var(--f-canvas-dot)" />}
         <BarraDaTela onMoveSelection={moverSelecao} reduceMotion={reduceMotion} />
       </ReactFlow>
+      {menu && renderNodeMenu(menu, surfaceId, fecharMenu)}
     </div>
   )
 }

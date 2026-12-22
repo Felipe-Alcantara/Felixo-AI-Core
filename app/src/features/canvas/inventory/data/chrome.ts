@@ -823,7 +823,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: 'src/features/canvas/components/CanvasScreens.tsx',
     states: {
-      normal: 'Janela própria com um segundo React Flow sobre os mesmos blocos, a própria vista e a própria seleção (Delete/Backspace aqui apaga só o selecionado nesta tela); barra "Vista desta tela" no canto superior esquerdo e a barra de janela destacada (por cima, voltar).',
+      normal: 'Janela própria com um segundo React Flow sobre os mesmos blocos, a própria vista e a própria seleção (Delete/Backspace aqui apaga só o selecionado nesta tela); barra "Vista desta tela" no canto superior esquerdo e a barra de janela destacada (por cima, voltar). O clique direito num bloco abre aqui, no ponto do clique, o mesmo menu da principal (menu-cor-da-moldura).',
       empty: 'Sem a janela aberta nada é montado: o canvas só nasce depois que o documento da janela existe.',
       disabled: 'Com o canvas travado os blocos não arrastam nem conectam, como na principal.',
     },
@@ -835,7 +835,7 @@ export const chromeSurfaces: InventoryElement[] = [
     ],
     persistence: ['localStorage felixo.canvas.telas (x, y e zoom de cada tela)', 'canvas salvo (posição dos blocos movidos)'],
     ipc: ['canvas:save'],
-    dependsOn: ['CanvasView (blocos, ligações e tratadores)', 'SuperficieDestacavel', 'canvas-screens (registerViewCenter, saveScreenView)'],
+    dependsOn: ['CanvasView (blocos, ligações, tratadores e renderNodeMenu)', 'NodeColorMenu', 'SuperficieDestacavel', 'canvas-screens (registerViewCenter, saveScreenView)'],
     tests: [{ file: 'src/features/canvas/components/CanvasScreens.test.tsx' }, { file: 'src/features/canvas/services/canvas-screens.test.ts' }, { file: 'src/features/canvas/services/canvas-screens-shortcut.test.ts' }],
     gaps: [],
     overlap: 'A barra mora no canto superior esquerdo da janela da tela, abaixo da barra de janela destacada; a Página Web aparece como moldura "aberta na janela principal", porque a parte viva só existe numa janela.',
