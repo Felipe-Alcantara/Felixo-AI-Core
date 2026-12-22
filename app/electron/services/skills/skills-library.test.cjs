@@ -282,3 +282,8 @@ test('skills de documentos da Anthropic so vao para o Claude e toda skill de ter
   }
   assert.equal(skills.find((s) => s.id === 'community-anthropic-mcp-builder').agents, undefined)
 })
+
+test('as skills do Porkbun vão para os três agentes, mas só com o MCP dele', () => {
+  const porkbun = listAvailableSkills({ resolveBuiltinPath }).filter((s) => s.id.startsWith('community-porkbun-'))
+  assert.deepEqual(porkbun.map((s) => [s.agents, s.mcp]), Array(4).fill([undefined, ['porkbun']]))
+})

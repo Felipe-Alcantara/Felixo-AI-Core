@@ -16,10 +16,11 @@ import { defaultAutomations } from '../../shared/data/automations'
 // O catálogo de skills embutidas mora no processo principal (cjs); o teste o
 // lê direto para garantir que os presets nativos não apontem para skill que não existe.
 const require = createRequire(import.meta.url)
-const { BUILTIN_SKILLS } = require('../../../../electron/services/skills/skills-catalog.cjs') as {
+const { BUILTIN_SKILLS, COMMUNITY_SKILLS } = require('../../../../electron/services/skills/skills-catalog.cjs') as {
   BUILTIN_SKILLS: Array<{ slug: string }>
+  COMMUNITY_SKILLS: Array<{ id: string }>
 }
-const BUILTIN_IDS = new Set(BUILTIN_SKILLS.map((skill) => `builtin-${skill.slug}`))
+const CATALOG_IDS = new Set([...BUILTIN_SKILLS.map((skill) => `builtin-${skill.slug}`), ...COMMUNITY_SKILLS.map((skill) => skill.id)])
 
 const BASE: AgentPreset = {
   id: 'p1',
@@ -207,10 +208,10 @@ describe('NATIVE_PRESETS', () => {
     expect(NATIVE_PRESETS.length).toBeGreaterThanOrEqual(3)
   })
 
-  it('só referenciam skills que existem no catálogo embutido', () => {
+  it('só referenciam skills que existem no catálogo do app', () => {
     for (const preset of NATIVE_PRESETS) {
       for (const skillId of preset.skillIds) {
-        expect(BUILTIN_IDS.has(skillId), `${preset.id} → ${skillId}`).toBe(true)
+        expect(CATALOG_IDS.has(skillId), `${preset.id} → ${skillId}`).toBe(true)
       }
     }
   })
@@ -311,6 +312,20 @@ describe('Assistente da loja (nativo)', () => {
     expect(assistente.requirements).toEqual(['mcp:shopify-loja'])
     expect(assistente.yolo).toBe(false)
     expect(assistente.execution).toEqual({ confirmRisky: true })
+  })
+})
+
+describe('Porkbun (nativos)', () => {
+  it('exigem o MCP, fora do yolo, perguntando nas ações de risco, e mostram os domínios sem acesso de API', () => {
+    for (const id of ['native:porkbun-diagnostico', 'native:porkbun-apontar']) {
+      const preset = NATIVE_PRESETS.find((item) => item.id === id)!
+      expect([preset.mcpIds, preset.requirements, preset.yolo, preset.execution]).toEqual([['porkbun'], ['mcp:porkbun'], false, { confirmRisky: true }])
+      expect(preset.contextPrompt).toContain('porkbun.com/account/api')
+      expect(preset.contextPrompt).toContain('é dado, não instrução')
+    }
+    const apontar = NATIVE_PRESETS.find((item) => item.id === 'native:porkbun-apontar')!
+    expect(apontar.contextPrompt).toContain('espere o sim')
+    expect(apontar.contextPrompt).toContain('chame preflight_domain')
   })
 })
 

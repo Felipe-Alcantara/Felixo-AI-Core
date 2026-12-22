@@ -268,6 +268,50 @@ const COMMUNITY_SKILLS = [
     origin: 'anthropics/skills',
     licenca: "Apache-2.0",
   },
+  {
+    id: 'community-porkbun-change-dns-safely',
+    name: 'Mudar DNS com cuidado (Porkbun)',
+    description:
+      'Ler o DNS antes, dizer o que vai criar, mudar ou apagar, esperar o OK e saber desfazer. Para apontar domínio para um site ou configurar e-mail.',
+    url: 'https://github.com/oborseth/Porkbun-MCP/tree/main/plugin/skills/change-dns-safely',
+    origin: 'oborseth/Porkbun-MCP',
+    licenca: 'MIT',
+    // Sem o MCP, a skill só gastaria contexto.
+    mcp: ['porkbun'],
+  },
+  {
+    id: 'community-porkbun-diagnose-domain',
+    name: 'Diagnosticar domínio que não funciona (Porkbun)',
+    description:
+      'Site fora do ar, e-mail que não chega, DNS que não propaga ou erro de HTTPS em um domínio do Porkbun.',
+    url: 'https://github.com/oborseth/Porkbun-MCP/tree/main/plugin/skills/diagnose-domain',
+    origin: 'oborseth/Porkbun-MCP',
+    licenca: 'MIT',
+    // Sem o MCP, a skill só gastaria contexto.
+    mcp: ['porkbun'],
+  },
+  {
+    id: 'community-porkbun-move-dns-to-porkbun',
+    name: 'Mover o DNS para o Porkbun (Porkbun)',
+    description:
+      'Trocar os nameservers de um domínio para o Porkbun sem tirar o site nem o e-mail do ar: copiar, conferir e só então trocar.',
+    url: 'https://github.com/oborseth/Porkbun-MCP/tree/main/plugin/skills/move-dns-to-porkbun',
+    origin: 'oborseth/Porkbun-MCP',
+    licenca: 'MIT',
+    // Sem o MCP, a skill só gastaria contexto.
+    mcp: ['porkbun'],
+  },
+  {
+    id: 'community-porkbun-publish-website',
+    name: 'Publicar site na hospedagem do Porkbun (Porkbun)',
+    description:
+      'Publicar um site estático que o agente montou na hospedagem de um domínio do Porkbun.',
+    url: 'https://github.com/oborseth/Porkbun-MCP/tree/main/plugin/skills/publish-website',
+    origin: 'oborseth/Porkbun-MCP',
+    licenca: 'MIT',
+    // Sem o MCP, a skill só gastaria contexto.
+    mcp: ['porkbun'],
+  },
 ]
 
 /** Diretorios publicos para quem quiser procurar mais skills. */
@@ -312,6 +356,7 @@ function listSystemSkills(options = {}) {
         source: 'community',
         origin: skill.origin,
         ...(skill.agents ? { agents: skill.agents } : {}),
+        ...(skill.mcp ? { mcp: skill.mcp } : {}),
       }))
     : []
 
