@@ -143,7 +143,7 @@ describe('faixa de retomada do cartão', () => {
   })
 
   it('o estado do bloco segurado diz que ele espera a pessoa', () => {
-    expect(TERMINAL_RESUME_PENDING_LABEL).toBe('aguardando escolha')
+    expect(TERMINAL_RESUME_PENDING_LABEL()).toBe('aguardando escolha')
   })
 })
 

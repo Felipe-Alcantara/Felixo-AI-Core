@@ -15,7 +15,8 @@ const { runSupervisedProcess } = require('../../core/supervised-process.cjs')
 const { createAccountCliEnv } = require('../cli-process-manager.cjs')
 const { REDACTED, redactSecrets } = require('../secret-redaction.cjs')
 const { claudeInjection, temConector, temPlugin, TAMBEM_PLUGIN } = require('./mcp-injection.cjs')
-const { ehNotion, notionDoClaude } = require('./notion-mcp.cjs')
+const { ehNotion, notionDoClaude } = require('./notion-mcp.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const PRAZO_MS = 60_000
 
@@ -34,13 +35,13 @@ function porOutroCaminho(server, env, fileSystem) {
 function estadoDoClaude(saida, segredos = []) {
   const campo = (nome) => new RegExp(`^\\s*${nome}:\\s*(.+?)\\s*$`, 'm').exec(saida)?.[1] ?? ''
   const status = campo('Status')
-  if (/needs authentication/i.test(status)) return { estado: 'precisa-login', motivo: 'Precisa de login nesta conta: no Claude, digite /mcp.' }
+  if (/needs authentication/i.test(status)) return { estado: 'precisa-login', motivo: appText('Precisa de login nesta conta: no Claude, digite /mcp.', 'Sign-in needed on this account: in Claude, type /mcp.') }
   if (/failed|error/i.test(status)) {
     const causa = segredos.reduce((texto, valor) => texto.split(valor).join(REDACTED), campo('Issue'))
-    return { estado: 'falhou', motivo: redactSecrets(causa).slice(0, 300) || 'O Claude não conectou.' }
+    return { estado: 'falhou', motivo: redactSecrets(causa).slice(0, 300) || appText('O Claude não conectou.', "Claude didn't connect.") }
   }
   if (/\bconnected\b/i.test(status)) return { estado: 'pronto', motivo: '' }
-  return { estado: 'desconhecido', motivo: 'O Claude não disse como este MCP está.' }
+  return { estado: 'desconhecido', motivo: appText('O Claude não disse como este MCP está.', "Claude didn't say how this MCP is doing.") }
 }
 
 /**
@@ -63,13 +64,13 @@ function createMcpClaudeStatus({ registry, contas, resolveAccountEnv, pasta, run
     })
     for (const server of servidores) {
       if (porOutroCaminho(server, env, fileSystem)) {
-        base.servidores[server.id] = { estado: 'desconhecido', motivo: 'Chega pelo conector ou plugin do Claude desta conta: confira no /mcp.' }
+        base.servidores[server.id] = { estado: 'desconhecido', motivo: appText('Chega pelo conector ou plugin do Claude desta conta: confira no /mcp.', "Comes from this account's Claude connector or plugin: check it in /mcp.") }
         continue
       }
       const saida = await run({ command: 'claude', args: ['--settings', aprovacao, 'mcp', 'get', server.id], cwd: pasta, env, timeoutMs: PRAZO_MS })
-      if (saida.error) return { ...base, erro: 'Não foi possível abrir o Claude.' }
+      if (saida.error) return { ...base, erro: appText('Não foi possível abrir o Claude.', "Couldn't open Claude.") }
       base.servidores[server.id] = saida.timedOut
-        ? { estado: 'falhou', motivo: 'O Claude não respondeu a tempo.' }
+        ? { estado: 'falhou', motivo: appText('O Claude não respondeu a tempo.', "Claude didn't respond in time.") }
         : estadoDoClaude(saida.stdout, Object.values(server.secretValues).filter(Boolean))
     }
     return base

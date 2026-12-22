@@ -5,6 +5,7 @@ const { ipcMain } = require('electron')
 
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { criarRepositorioDeRevisoes } = require('./agent-review-store.cjs')
+const { appText } = require('../core/app-locale.cjs')
 
 /** Avisa a interface que o produtor enviou ou o checador decidiu uma revisão. */
 const REVIEWS_CHANNEL = 'canvas:agent-reviews'
@@ -63,7 +64,7 @@ function guard(run) {
   try {
     return { ok: true, ...run() }
   } catch {
-    return { ok: false, message: 'Não foi possível ler as revisões dos agentes.' }
+    return { ok: false, message: appText('Não foi possível ler as revisões dos agentes.', 'Couldn\'t read the agents\' reviews.') }
   }
 }
 

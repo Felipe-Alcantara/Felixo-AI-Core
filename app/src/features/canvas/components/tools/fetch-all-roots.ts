@@ -1,3 +1,4 @@
+import { translate } from '../../../i18n/i18n-store'
 /**
  * Edição das pastas-raiz do Fetch All.
  *
@@ -37,7 +38,7 @@ export function addPickedRoots(
   if (!picked?.ok) {
     return {
       roots: null,
-      error: picked?.message ?? 'Não foi possível abrir o seletor de pastas.',
+      error: picked?.message ?? translate('fetch.falhaSeletor'),
     }
   }
 

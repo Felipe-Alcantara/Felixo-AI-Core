@@ -28,6 +28,7 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { appText } = require('../../core/app-locale.cjs')
 
 /**
  * Estável em 22/12/2026 (Docker Hub `stable`, digest sha256:ede5a597…); a linha 3.x só sai em Docker.
@@ -89,12 +90,12 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
 function explicarFalha(resultado, acao) {
   const bruto = `${resultado?.stderr ?? ''}${resultado?.stdout ?? ''}`.trim()
   if (/port is already allocated|address already in use/i.test(bruto)) {
-    return `Não foi possível ${acao}: a porta ${N8N_PORT} já está em uso por outro programa. Se for outro n8n seu, conecte a ele por URL.`
+    return appText(`Não foi possível ${acao}: a porta ${N8N_PORT} já está em uso por outro programa. Se for outro n8n seu, conecte a ele por URL.`, `Couldn't ${acao}: port ${N8N_PORT} is already used by another program. If it's another n8n of yours, connect to it by URL.`)
   }
-  if (/no space left/i.test(bruto)) return `Não foi possível ${acao}: falta espaço em disco para o Docker.`
-  if (/connect|daemon|pipe/i.test(bruto)) return `Não foi possível ${acao}: o Docker não está respondendo. Abra o Docker Desktop e tente de novo.`
+  if (/no space left/i.test(bruto)) return appText(`Não foi possível ${acao}: falta espaço em disco para o Docker.`, `Couldn't ${acao}: there isn't enough disk space for Docker.`)
+  if (/connect|daemon|pipe/i.test(bruto)) return appText(`Não foi possível ${acao}: o Docker não está respondendo. Abra o Docker Desktop e tente de novo.`, `Couldn't ${acao}: Docker isn't responding. Open Docker Desktop and try again.`)
   const resumo = bruto.split(/\r?\n/).filter(Boolean).at(-1)?.slice(0, 200)
-  return `Não foi possível ${acao}.${resumo ? ` O Docker disse: ${resumo}` : ''}`
+  return appText(`Não foi possível ${acao}.${resumo ? ` O Docker disse: ${resumo}` : ''}`, `Couldn't ${acao}.${resumo ? ` Docker said: ${resumo}` : ''}`)
 }
 
 /**
@@ -178,7 +179,7 @@ function createN8nService({
     const [imagemDoN8n, imagemDoRunner] = imagensDe(versao).map(({ nome }) => nome)
     const rede = await docker(['network', 'create', N8N_NETWORK])
     if (rede.code !== 0 && !/already exists/i.test(`${rede.stderr}${rede.stdout}`)) {
-      return { ok: false, message: explicarFalha(rede, 'criar a rede do n8n') }
+      return { ok: false, message: explicarFalha(rede, appText('criar a rede do n8n', 'create the n8n network')) }
     }
     const envFile = arquivoDeAmbiente.criar({ N8N_RUNNERS_AUTH_TOKEN: gerarToken() })
     try {
@@ -199,7 +200,7 @@ function createN8nService({
         '-e', `TZ=${timezone}`,
         imagemDoN8n,
       ])
-      if (n8n.code !== 0) return { ok: false, message: explicarFalha(n8n, 'criar o contêiner do n8n') }
+      if (n8n.code !== 0) return { ok: false, message: explicarFalha(n8n, appText('criar o contêiner do n8n', 'create the n8n container')) }
       const runner = await docker([
         'run', '-d',
         '--name', N8N_RUNNERS_CONTAINER,
@@ -210,7 +211,7 @@ function createN8nService({
         '-e', 'N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT=15',
         imagemDoRunner,
       ])
-      if (runner.code !== 0) return { ok: false, message: explicarFalha(runner, 'criar o contêiner dos runners') }
+      if (runner.code !== 0) return { ok: false, message: explicarFalha(runner, appText('criar o contêiner dos runners', 'create the runners container')) }
       return { ok: true }
     } finally {
       arquivoDeAmbiente.apagar(envFile)
@@ -288,18 +289,18 @@ function createN8nService({
 
   async function exigirDockerPronto() {
     const { docker: situacao } = await detectarDocker()
-    if (situacao === 'ausente') return 'O Docker não está instalado. Instale o Docker Desktop (docker.com) e volte aqui.'
-    if (situacao === 'parado') return 'O Docker não está rodando. Abra o Docker Desktop e tente de novo.'
+    if (situacao === 'ausente') return appText('O Docker não está instalado. Instale o Docker Desktop (docker.com) e volte aqui.', 'Docker isn\'t installed. Install Docker Desktop (docker.com) and come back here.')
+    if (situacao === 'parado') return appText('O Docker não está rodando. Abra o Docker Desktop e tente de novo.', 'Docker isn\'t running. Open Docker Desktop and try again.')
     return null
   }
 
   async function install(request, aoProgredir) {
-    if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Confirme o download antes de instalar.', imagem }
+    if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: appText('Confirme o download antes de instalar.', 'Confirm the download before installing.'), imagem }
     const semDocker = await exigirDockerPronto()
     if (semDocker) return { ok: false, message: semDocker }
-    if (await lerConteiner()) return { ok: false, message: 'O n8n do AI Core já está instalado. Use Ligar.' }
+    if (await lerConteiner()) return { ok: false, message: appText('O n8n do AI Core já está instalado. Use Ligar.', 'AI Core\'s n8n is already installed. Use Turn on.') }
     if (await saudavel(LOCAL_URL)) {
-      return { ok: false, message: `Já existe um n8n respondendo em ${LOCAL_URL}. Para usar esse, conecte a ele por URL.` }
+      return { ok: false, message: appText(`Já existe um n8n respondendo em ${LOCAL_URL}. Para usar esse, conecte a ele por URL.`, `An n8n is already responding at ${LOCAL_URL}. To use that one, connect to it by URL.`) }
     }
 
     const baixado = await baixar(aoProgredir)
@@ -309,14 +310,14 @@ function createN8nService({
     if ((await docker(['volume', 'inspect', N8N_VOLUME])).code === 0) {
       const copia = await copiarDados('anterior')
       if (!copia.ok) return copia
-      aviso = ` Os dados que já existiam foram copiados antes para o volume ${copia.volume}.`
+      aviso = appText(` Os dados que já existiam foram copiados antes para o volume ${copia.volume}.`, ` The data that already existed was first copied to the volume ${copia.volume}.`)
     }
     const criado = await criarConteineres('unless-stopped')
     if (!criado.ok) return { ...criado, message: `${criado.message}${aviso}` }
 
     store.write({ modo: 'local' })
     const pronto = await esperarSaude(PRONTO)
-    return { ok: true, message: `${pronto ? 'n8n instalado e rodando.' : 'n8n instalado; ainda está iniciando.'}${aviso}` }
+    return { ok: true, message: `${pronto ? 'n8n instalado e rodando.' : appText('n8n instalado; ainda está iniciando.', 'n8n installed; it\'s still starting.')}${aviso}` }
   }
 
   /**
@@ -332,14 +333,14 @@ function createN8nService({
     )
     if (r.code === 0) return { ok: true, volume }
     await docker(['volume', 'rm', volume])
-    return { ok: false, message: explicarFalha(r, 'fazer a cópia de segurança dos dados do n8n') }
+    return { ok: false, message: explicarFalha(r, appText('fazer a cópia de segurança dos dados do n8n', 'back up the n8n data')) }
   }
 
   /** Troca os contêineres, mantendo o volume e a escolha de iniciar com o computador. */
   async function recriar(atual, versao) {
     const removido = await docker(['rm', '-f', N8N_CONTAINER, N8N_RUNNERS_CONTAINER])
     if (removido.code !== 0 && !/no such container/i.test(`${removido.stderr}${removido.stdout}`)) {
-      return { ok: false, message: explicarFalha(removido, 'recriar o contêiner do n8n') }
+      return { ok: false, message: explicarFalha(removido, appText('recriar o contêiner do n8n', 'recreate the n8n container')) }
     }
     return criarConteineres(atual.restart === 'no' ? 'no' : 'unless-stopped', versao)
   }
@@ -350,19 +351,19 @@ function createN8nService({
    * só pelo `update`, que copia os dados antes.
    */
   async function enableExternalRunners(request, aoProgredir) {
-    if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Confirme antes de recriar o contêiner.' }
+    if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: appText('Confirme antes de recriar o contêiner.', 'Confirm before recreating the container.') }
     const semDocker = await exigirDockerPronto()
     if (semDocker) return { ok: false, message: semDocker }
     const atual = await lerConteiner()
-    if (!atual) return { ok: false, message: 'O n8n do AI Core não está instalado.' }
+    if (!atual) return { ok: false, message: appText('O n8n do AI Core não está instalado.', 'AI Core\'s n8n isn\'t installed.') }
     const versao = versaoDaImagem(atual.imagem)
-    if (!versao) return { ok: false, message: `O app não reconhece a imagem deste contêiner (${atual.imagem}); ele não foi mexido.` }
+    if (!versao) return { ok: false, message: appText(`O app não reconhece a imagem deste contêiner (${atual.imagem}); ele não foi mexido.`, `The app doesn't recognize this container's image (${atual.imagem}); it wasn't touched.`) }
     const baixado = await baixar(aoProgredir, versao)
     if (!baixado.ok) return baixado
     const criado = await recriar(atual, versao)
     if (!criado.ok) return criado
     const pronto = await esperarSaude()
-    return { ok: true, message: pronto ? 'Os nós Code agora rodam à parte.' : 'Os nós Code agora rodam à parte; o n8n ainda está iniciando.' }
+    return { ok: true, message: pronto ? appText('Os nós Code agora rodam à parte.', 'Code nodes now run separately.') : appText('Os nós Code agora rodam à parte; o n8n ainda está iniciando.', 'Code nodes now run separately; n8n is still starting.') }
   }
 
   /**
@@ -370,29 +371,29 @@ function createN8nService({
    * os contêineres. O banco só migra para frente; voltar é restaurar a cópia (Guia do Usuário).
    */
   async function update(request, aoProgredir) {
-    if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Confirme antes de atualizar o n8n.' }
+    if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: appText('Confirme antes de atualizar o n8n.', 'Confirm before updating n8n.') }
     const semDocker = await exigirDockerPronto()
     if (semDocker) return { ok: false, message: semDocker }
     const atual = await lerConteiner()
     const de = versaoDaImagem(atual?.imagem)
-    if (!de || !anteriorA(de, N8N_VERSION)) return { ok: false, message: 'Não há versão mais nova para esta instalação.' }
+    if (!de || !anteriorA(de, N8N_VERSION)) return { ok: false, message: appText('Não há versão mais nova para esta instalação.', 'There\'s no newer version for this installation.') }
     const baixado = await baixar(aoProgredir)
     if (!baixado.ok) return baixado
 
     const nomes = await conteineres()
     const parado = await docker(['stop', ...[...nomes].reverse()])
-    if (parado.code !== 0) return { ok: false, message: explicarFalha(parado, 'desligar o n8n para copiar os dados') }
+    if (parado.code !== 0) return { ok: false, message: explicarFalha(parado, appText('desligar o n8n para copiar os dados', 'turn off n8n to copy the data')) }
     const copia = await copiarDados(de)
     if (!copia.ok) {
       if (atual.status === 'running') await docker(['start', ...nomes])
       return copia
     }
-    const guardado = `Os dados da ${de} estão copiados no volume ${copia.volume}.`
+    const guardado = appText(`Os dados da ${de} estão copiados no volume ${copia.volume}.`, `The data from ${de} is copied in the volume ${copia.volume}.`)
     const criado = await recriar(atual, N8N_VERSION)
     if (!criado.ok) return { ok: false, message: `${criado.message} ${guardado}` }
     return (await esperarSaude(PRONTO))
-      ? { ok: true, message: `n8n atualizado para a ${N8N_VERSION}. ${guardado}` }
-      : { ok: false, message: `O n8n ${N8N_VERSION} ainda não respondeu. ${guardado} Se ele não subir, o Guia do Usuário explica como voltar.` }
+      ? { ok: true, message: appText(`n8n atualizado para a ${N8N_VERSION}. ${guardado}`, `n8n updated to ${N8N_VERSION}. ${guardado}`) }
+      : { ok: false, message: appText(`O n8n ${N8N_VERSION} ainda não respondeu. ${guardado} Se ele não subir, o Guia do Usuário explica como voltar.`, `n8n ${N8N_VERSION} hasn't responded yet. ${guardado} If it doesn't come up, the User Guide explains how to go back.`) }
   }
 
   async function acao(args, verbo) {
@@ -405,14 +406,14 @@ function createN8nService({
   async function start() {
     const r = await acao(['start', ...(await conteineres())], 'ligar o n8n')
     if (!r.ok) return r
-    return { ok: true, message: (await esperarSaude()) ? 'n8n ligado.' : 'n8n ligado; ainda está iniciando.' }
+    return { ok: true, message: (await esperarSaude()) ? 'n8n ligado.' : appText('n8n ligado; ainda está iniciando.', 'n8n on; it\'s still starting.') }
   }
 
   // O runner sai primeiro: sem o n8n ele ficaria tentando se reconectar.
   const stop = async () => acao(['stop', ...(await conteineres()).reverse()], 'desligar o n8n')
 
   const setAutostart = async (ligado) =>
-    acao(['update', '--restart', ligado ? 'unless-stopped' : 'no', ...(await conteineres())], 'mudar o início com o computador')
+    acao(['update', '--restart', ligado ? 'unless-stopped' : 'no', ...(await conteineres())], appText('mudar o início com o computador', 'change the start with the computer'))
 
   /** Contêineres e rede; `rm -f` de um que não existe só avisa, e a rede pode já ter saído. */
   async function removerConteineres() {
@@ -428,35 +429,35 @@ function createN8nService({
     const r = await removerConteineres()
     if (r.code !== 0) return { ok: false, message: explicarFalha(r, 'desinstalar o n8n') }
     store.write({ modo: 'nenhum' })
-    return { ok: true, message: `n8n desinstalado. Os workflows e credenciais continuam no volume ${N8N_VOLUME}.` }
+    return { ok: true, message: appText(`n8n desinstalado. Os workflows e credenciais continuam no volume ${N8N_VOLUME}.`, `n8n uninstalled. The workflows and credentials remain in the volume ${N8N_VOLUME}.`) }
   }
 
   async function deleteData(request) {
-    if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Apagar os dados exige confirmação.' }
+    if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: appText('Apagar os dados exige confirmação.', 'Deleting the data requires confirmation.') }
     const semDocker = await exigirDockerPronto()
     if (semDocker) return { ok: false, message: semDocker }
     // "Apagar os dados" leva junto as cópias das atualizações: elas guardam as mesmas credenciais.
     const copias = await docker(['volume', 'ls', '--quiet', '--filter', `name=${N8N_BACKUP_PREFIXO}`])
-    if (copias.code !== 0) return { ok: false, message: explicarFalha(copias, 'apagar os dados do n8n') }
+    if (copias.code !== 0) return { ok: false, message: explicarFalha(copias, appText('apagar os dados do n8n', 'delete the n8n data')) }
     const volumes = [N8N_VOLUME, ...String(copias.stdout ?? '').split('\n').map((nome) => nome.trim()).filter((nome) => nome.startsWith(N8N_BACKUP_PREFIXO))]
     // O volume em uso não sai: tira os contêineres antes (sem erro se já não existem).
     await removerConteineres()
     for (const volume of volumes) {
       const r = await docker(['volume', 'rm', volume])
-      if (r.code !== 0 && !/no such volume/i.test(`${r.stderr}${r.stdout}`)) return { ok: false, message: explicarFalha(r, 'apagar os dados do n8n') }
+      if (r.code !== 0 && !/no such volume/i.test(`${r.stderr}${r.stdout}`)) return { ok: false, message: explicarFalha(r, appText('apagar os dados do n8n', 'delete the n8n data')) }
     }
     store.write({ modo: 'nenhum' })
-    return { ok: true, message: 'Dados do n8n apagados.' }
+    return { ok: true, message: appText('Dados do n8n apagados.', 'n8n data deleted.') }
   }
 
   async function connectUrl(bruta) {
     const url = normalizarUrl(bruta)
     if (!url) {
-      return { ok: false, message: 'Use um endereço https:// (ou http:// só em localhost), sem usuário e senha no endereço.' }
+      return { ok: false, message: appText('Use um endereço https:// (ou http:// só em localhost), sem usuário e senha no endereço.', 'Use an https:// address (or http:// only on localhost), with no username or password in the address.') }
     }
-    if (!(await saudavel(url))) return { ok: false, message: `${url} não respondeu como um n8n (${url}/healthz).` }
+    if (!(await saudavel(url))) return { ok: false, message: appText(`${url} não respondeu como um n8n (${url}/healthz).`, `${url} didn't respond as an n8n (${url}/healthz).`) }
     store.write({ modo: 'remoto', url })
-    return { ok: true, message: 'Conectado ao n8n.' }
+    return { ok: true, message: appText('Conectado ao n8n.', 'Connected to n8n.') }
   }
 
   function disconnect() {

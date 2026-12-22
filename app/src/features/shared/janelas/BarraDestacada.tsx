@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CornerDownLeft, Pin } from 'lucide-react'
+import { useI18n } from '../../i18n/useI18n'
 
 type Props = {
   /** Id da janela auxiliar, para o "Manter por cima". */
@@ -15,6 +16,7 @@ const BOTAO = 'felixo-btn flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs
 /** Barra mínima de toda janela destacada: voltar ao canvas e manter por cima. */
 export function BarraDestacada({ auxId, porCima, onPorCima, onVoltar, atalho = 'Ctrl/⌘+W' }: Props) {
   const [suporte, setSuporte] = useState({ onTop: true, motivo: '' })
+  const { t } = useI18n()
 
   useEffect(() => {
     void window.felixo?.auxWindows?.capabilities().then(setSuporte)
@@ -26,12 +28,12 @@ export function BarraDestacada({ auxId, porCima, onPorCima, onVoltar, atalho = '
   }, [auxId, porCima])
 
   return (
-    <div role="toolbar" aria-label="Janela destacada" className="nokey flex shrink-0 flex-wrap items-center gap-1 border-b border-white/10 bg-zinc-900 px-2 py-1">
-      <button type="button" onClick={onVoltar} className={BOTAO} title={`Voltar ao canvas (${atalho})`}>
-        <CornerDownLeft size={13} aria-hidden /> Voltar ao canvas
+    <div role="toolbar" aria-label={t('janela.destacada')} className="nokey flex shrink-0 flex-wrap items-center gap-1 border-b border-white/10 bg-zinc-900 px-2 py-1">
+      <button type="button" onClick={onVoltar} className={BOTAO} title={t('janela.voltarCom', { atalho })}>
+        <CornerDownLeft size={13} aria-hidden /> {t('janela.voltar')}
       </button>
-      <button type="button" aria-pressed={porCima && suporte.onTop} disabled={!suporte.onTop} onClick={() => onPorCima(!porCima)} className={`${BOTAO} ${porCima && suporte.onTop ? 'bg-sky-600/30' : ''}`} title={suporte.motivo || 'Deixa esta janela acima das outras'}>
-        <Pin size={13} aria-hidden /> Manter por cima
+      <button type="button" aria-pressed={porCima && suporte.onTop} disabled={!suporte.onTop} onClick={() => onPorCima(!porCima)} className={`${BOTAO} ${porCima && suporte.onTop ? 'bg-sky-600/30' : ''}`} title={suporte.motivo || t('janela.porCimaAjuda')}>
+        <Pin size={13} aria-hidden /> {t('janela.porCima')}
       </button>
       {!suporte.onTop && <span className="text-[11px] text-zinc-400">{suporte.motivo}</span>}
     </div>

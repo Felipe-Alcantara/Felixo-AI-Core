@@ -11,6 +11,7 @@ import {
 } from '../../terminal/terminal-search'
 import { useTerminalSessions } from '../../terminal/terminal-session-context'
 import type { CanvasNodeData } from '../../types'
+import { useI18n } from '../../../i18n/useI18n'
 
 const MIN_QUERY_LENGTH = 3
 const DEBOUNCE_MS = 250
@@ -27,6 +28,7 @@ type TerminalOutputHitsProps = {
 
 /** "Na saída dos terminais": o termo procurado no que o xterm de cada agente guarda. Nada vai para disco nem log. */
 export function TerminalOutputHits({ query, nodes, onOpenTerminal }: TerminalOutputHitsProps) {
+  const { t } = useI18n()
   const store = useTerminalSessions()
   const order = countTerminalOrder(nodes)
   // Só o termo e a lista de terminais refazem a busca: mover um bloco não.
@@ -63,13 +65,13 @@ export function TerminalOutputHits({ query, nodes, onOpenTerminal }: TerminalOut
   const terminals = found?.key === key ? found.terminals : undefined
 
   return (
-    <section aria-label="Na saída dos terminais" className="mt-3 border-t border-white/10 pt-2">
-      <h3 className="mb-1 text-xs font-medium text-zinc-400">Na saída dos terminais</h3>
-      {!terminals && <p role="status" className="text-sm text-zinc-500">Procurando…</p>}
-      {terminals?.length === 0 && <p className="text-sm text-zinc-500">Nada na saída dos terminais.</p>}
+    <section aria-label={t('saida.titulo')} className="mt-3 border-t border-white/10 pt-2">
+      <h3 className="mb-1 text-xs font-medium text-zinc-400">{t('saida.titulo')}</h3>
+      {!terminals && <p role="status" className="text-sm text-zinc-500">{t('saida.procurando')}</p>}
+      {terminals?.length === 0 && <p className="text-sm text-zinc-500">{t('saida.nada')}</p>}
       {terminals?.map(({ nodeId, total, capped, matches }) => {
         const data = nodes.find((node) => node.id === nodeId)?.data
-        const agent = [`#${order.get(nodeId)}`, data?.label || data?.command || 'Terminal', repositoryLabel(data?.cwd)]
+        const agent = [`#${order.get(nodeId)}`, data?.label || data?.command || t('saida.terminal'), repositoryLabel(data?.cwd)]
           .filter(Boolean)
           .join(' · ')
         return (
@@ -78,7 +80,7 @@ export function TerminalOutputHits({ query, nodes, onOpenTerminal }: TerminalOut
               <span className="min-w-0 truncate">{agent}</span>
               <span className="shrink-0 text-xs text-zinc-500">
                 {total}
-                {capped ? '+' : ''} {total === 1 ? 'ocorrência' : 'ocorrências'}
+                {capped ? '+' : ''} {total === 1 ? t('saida.ocorrencia') : t('saida.ocorrencias')}
               </span>
             </p>
             <ul>
@@ -88,7 +90,7 @@ export function TerminalOutputHits({ query, nodes, onOpenTerminal }: TerminalOut
                   <li key={`${match.row}:${match.col}`}>
                     <button
                       type="button"
-                      aria-label={`Abrir ${agent}: ${snippet}`}
+                      aria-label={t('saida.abrir', { agent, snippet })}
                       onClick={() => {
                         requestTerminalSearch(nodeId, { query, near: { row: match.row, col: match.col } })
                         onOpenTerminal(nodeId)

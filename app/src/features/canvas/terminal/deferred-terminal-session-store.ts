@@ -11,6 +11,7 @@ import type {
 } from './terminal-session-api'
 import type { SessionMetadata } from './session-metadata'
 import type { TerminalSearch } from './terminal-search'
+import { translate } from '../../i18n/i18n-store'
 
 const EMPTY_TRANSCRIPT: TerminalTranscript = { text: '' }
 const EMPTY_SNAPSHOTS: Record<string, SessionSnapshot> = {}
@@ -113,7 +114,7 @@ export class DeferredTerminalSessionStore implements TerminalSessionStoreApi {
     const failure: SessionSnapshot = {
       activity: 'error',
       previewLines: [],
-      message: 'Não foi possível carregar o terminal. Use Reiniciar para tentar de novo.',
+      message: translate('agentes.terminal.falhaRuntime'),
     }
     this.loadFailure = failure
     for (const pending of this.pendingAllListeners) if (pending.active) pending.listener()

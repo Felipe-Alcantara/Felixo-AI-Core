@@ -67,6 +67,33 @@
     "fontes": [
       "https://github.com/ahujasid/mcp-for-blender",
       "https://pypi.org/project/mcp-for-blender/2.4.0/"
-    ]
+    ],
+    "en": {
+      "description": "Create and change scenes, objects and materials in the open Blender.",
+      "nome": "Blender (community)",
+      "preRequisitos": [
+        "Blender installed and opened once",
+        "After installing here: “Install the add-on in Blender” and open Blender",
+        "Internet on the first installation (the app downloads the Python it needs)"
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "The agent writes Python and Blender runs it with your permissions. Safe mode, always on, blocks system commands and network, but it is not isolation: through Blender's own functions the agent can still read your files, and import and write files.",
+        "The add-on listens on this computer without a password: another program of yours can send commands to Blender while it is open.",
+        "Generating models, images or videos, and downloading models, may use third-party services, with their own key or the project's paid plan.",
+        "Community project. The app pins the version and turns off usage data sending."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "In Blender, under Edit → Preferences → Add-ons, untick and remove “MCP for Blender”."
+        ]
+      }
+    }
   }
 }

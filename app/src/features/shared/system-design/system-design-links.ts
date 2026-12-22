@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { ResolveMarkdownRelativeLink } from '../components/MarkdownLink'
 
 /**
@@ -52,7 +53,7 @@ export function systemDesignDocumentLinkResolver(
     if (!documentPath) return null
 
     return {
-      description: `Abrir o guia ${documentPath} neste índice`,
+      description: translate('guias.abrirNoIndice', { caminho: documentPath }),
       open: () => openDocument(documentPath),
     }
   }

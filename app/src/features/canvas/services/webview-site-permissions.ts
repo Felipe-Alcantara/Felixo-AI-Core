@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * Permissões dos sites nos blocos Página Web, do lado do renderer: os pedidos
  * pendentes (a faixa do bloco) e as decisões lembradas (as listas de revogar no
@@ -45,15 +46,15 @@ export function displayOrigin(origin: string): string {
 
 function joinLabels(labels: readonly string[]): string {
   if (labels.length <= 1) return labels[0] ?? ''
-  return `${labels.slice(0, -1).join(', ')} e ${labels.at(-1)}`
+  return `${labels.slice(0, -1).join(', ')}${translate('blocos.site.e')}${labels.at(-1)}`
 }
 
 /** Texto da faixa: "meet.exemplo.com quer usar o microfone e usar a câmera." */
 export function describeSitePermissionRequest(request: SitePermissionRequest): string {
   const who = request.fromPopup
-    ? `Uma janela aberta por esta página (${displayOrigin(request.origin)})`
+    ? translate('blocos.site.janela', { site: displayOrigin(request.origin) })
     : displayOrigin(request.origin)
-  return `${who} quer ${joinLabels(request.permissions.map((item) => item.label))}.`
+  return translate('blocos.site.quer', { quem: who, o: joinLabels(request.permissions.map((item) => item.label)) })
 }
 
 /** Decisões agrupadas por perfil e site, na ordem em que chegaram. */
@@ -129,11 +130,11 @@ export function createWebviewSitePermissionsStore(getBridge: () => Bridge | unde
     },
     async respond(id: string, allow: boolean): Promise<string | null> {
       const result = await getBridge()?.respond({ id, allow })
-      return result?.ok ? null : (result?.message ?? 'Não foi possível responder o pedido.')
+      return result?.ok ? null : (result?.message ?? translate('blocos.site.falhaResponder'))
     },
     async revoke(params: { profileId: string; origin: string; permission?: string }): Promise<string | null> {
       const result = await getBridge()?.revoke(params)
-      return result?.ok ? null : (result?.message ?? 'Não foi possível revogar a permissão.')
+      return result?.ok ? null : (result?.message ?? translate('blocos.site.falhaRevogar'))
     },
   }
 }

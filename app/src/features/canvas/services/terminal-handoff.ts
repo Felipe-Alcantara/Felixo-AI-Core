@@ -1,5 +1,6 @@
 import type { AccountFailureClass } from '../../shared/types/account-chain'
 import { quotePromptPath } from './prompt-paths'
+import { translate } from '../../i18n/i18n-store'
 
 /** Maximum size used only by the inline safety fallback. */
 export const MAX_HANDOFF_TRANSCRIPT_CHARS = 160_000
@@ -44,16 +45,16 @@ export function prepareHandoffTranscript(
  * de agora, então o que vai como contexto é a tela e não "o histórico inteiro".
  * Texto único para o diálogo da passagem e o da troca de conta.
  */
-export const SCREEN_ONLY_NOTICE =
-  'O terminal de origem está em tela cheia (tela alternativa), que não guarda a conversa no terminal, e o app não conseguiu ler o arquivo da conversa: só o que está na tela agora vai como contexto, não o histórico inteiro. No Claude Code, ligar o "Modo clássico" em Configurações → Terminal do Claude faz os terminais novos abrirem com histórico.'
+export const SCREEN_ONLY_NOTICE = () =>
+  translate('agentes.passagem.soTela')
 
 /** O que a pessoa lê quando a conversa veio do arquivo da sessão (os dois diálogos). */
-export const SESSION_FILE_NOTICE =
-  'Vai a conversa inteira, lida do arquivo da sessão do Claude: as mensagens e um resumo de cada ferramenta usada, sem os resultados delas.'
+export const SESSION_FILE_NOTICE = () =>
+  translate('agentes.passagem.arquivoInteiro')
 
 /** O mesmo aviso quando o arquivo era grande demais e o meio ficou de fora. */
-export const SESSION_FILE_CUT_NOTICE =
-  'Vai a conversa lida do arquivo da sessão do Claude, sem o trecho do meio: ela é grande demais. O começo e a parte recente vão na íntegra.'
+export const SESSION_FILE_CUT_NOTICE = () =>
+  translate('agentes.passagem.arquivoCortado')
 
 /** A linha do prompt que diz ao agente o que o transcript contém. */
 export function describeTranscriptScope(options: {

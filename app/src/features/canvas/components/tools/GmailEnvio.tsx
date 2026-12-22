@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 
-const ROTULO = 'Permitir que os agentes enviem e-mail, sempre perguntando antes'
-const FALHA = 'Não foi possível salvar a opção do Gmail.'
+const falha = () => translate('gmail.falhaSalvar')
 
 /**
  * Cartão "Gmail" do catálogo: o link para ligar o conector no claude.ai e a escolha entre só
  * leitura e rascunho (padrão) ou envio confirmado (ver `electron/services/claude-google-connectors.cjs`).
  */
 export function GmailEnvio() {
+  const { t } = useI18n()
   const [comEnvio, setComEnvio] = useState<boolean | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -33,36 +35,35 @@ export function GmailEnvio() {
     try {
       const resultado = await window.felixo?.gmail?.setComEnvio(ligar)
       if (resultado?.ok) setComEnvio(resultado.comEnvio === true)
-      else setErro(resultado?.message ?? FALHA)
-    } catch (falha) {
-      setErro(mensagemDeFalha(falha, FALHA))
+      else setErro(resultado?.message ?? falha())
+    } catch (erroIpc) {
+      setErro(mensagemDeFalha(erroIpc, falha()))
     } finally {
       setOcupado(false)
     }
   }
 
   return (
-    <div className="mt-2" role="group" aria-label="Gmail nos agentes">
+    <div className="mt-2" role="group" aria-label={t('gmail.titulo')}>
       <a
         href="https://claude.ai/settings/connectors"
         target="_blank"
         rel="noreferrer"
         className="text-xs text-zinc-300 underline decoration-dotted"
       >
-        Conectar o Gmail no site do Claude
+        {t('gmail.conectar')}
       </a>
       {comEnvio !== null && (
         <>
           <div className="mt-2 flex items-center justify-between gap-3 text-xs font-medium text-zinc-100">
-            <span>{ROTULO}</span>
-            <FelixoToggle checked={comEnvio} disabled={ocupado} onChange={(ligar) => void mudar(ligar)} label={ROTULO} />
+            <span>{t('gmail.permitir')}</span>
+            <FelixoToggle checked={comEnvio} disabled={ocupado} onChange={(ligar) => void mudar(ligar)} label={t('gmail.permitir')} />
           </div>
           <p className="mt-1 text-xs leading-relaxed text-zinc-400">
             {comEnvio
-              ? 'Ligado: antes de enviar, responder ou encaminhar, o terminal do Claude pergunta.'
-              : 'Desligado: os agentes Claude abertos pelo app não enviam, respondem nem encaminham.'}{' '}
-            Rascunhar, rotular e apagar sempre perguntam. Vale para os próximos terminais; sem tela (no chat), o Gmail fica só
-            para ler.
+              ? t('gmail.ligado')
+              : t('gmail.desligado')}{' '}
+            {t('gmail.ajuda')}
           </p>
         </>
       )}

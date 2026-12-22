@@ -1,14 +1,28 @@
 import type { AriaLabelConfig } from '@xyflow/react'
+import { getLocale, translate } from '../../i18n/i18n-store'
+import type { AppLocale } from '../../i18n/i18n-store'
 
-const DIRECOES: Record<string, string> = { up: 'para cima', down: 'para baixo', left: 'para a esquerda', right: 'para a direita' }
+const DIRECOES = { up: 'blocos.leitor.cima', down: 'blocos.leitor.baixo', left: 'blocos.leitor.esquerda', right: 'blocos.leitor.direita' } as const
 
-/** O que o leitor de tela ouve do React Flow, que vem em inglês de fábrica. */
-export const TEXTOS_DO_REACT_FLOW: Partial<AriaLabelConfig> = {
-  'node.a11yDescription.default': 'Enter ou espaço seleciona o bloco. Delete remove e Esc cancela.',
-  'node.a11yDescription.keyboardDisabled':
-    'Enter ou espaço seleciona o bloco. Depois, as setas movem o bloco, Delete remove e Esc cancela.',
-  'node.a11yDescription.ariaLiveMessage': ({ direction, x, y }) =>
-    `Bloco movido ${DIRECOES[direction] ?? direction}. Posição nova: x ${x}, y ${y}`,
-  'edge.a11yDescription.default': 'Enter ou espaço seleciona a conexão. Delete remove e Esc cancela.',
-  'handle.ariaLabel': 'Ponto de conexão',
+const porIdioma = new Map<AppLocale, Partial<AriaLabelConfig>>()
+
+/**
+ * O que o leitor de tela ouve do React Flow, que vem em inglês de fábrica. Um objeto por idioma: o React
+ * Flow só relê quando a prop muda de identidade, e criar um a cada render regravaria a store dele.
+ */
+export function textosDoReactFlow(): Partial<AriaLabelConfig> {
+  const locale = getLocale()
+  let textos = porIdioma.get(locale)
+  if (!textos) {
+    textos = {
+      'node.a11yDescription.default': translate('blocos.leitor.bloco'),
+      'node.a11yDescription.keyboardDisabled': translate('blocos.leitor.blocoMover'),
+      'node.a11yDescription.ariaLiveMessage': ({ direction, x, y }) =>
+        translate('blocos.leitor.movido', { direcao: direction in DIRECOES ? translate(DIRECOES[direction as keyof typeof DIRECOES]) : direction, x, y }),
+      'edge.a11yDescription.default': translate('blocos.leitor.conexao'),
+      'handle.ariaLabel': translate('blocos.leitor.ponto'),
+    }
+    porIdioma.set(locale, textos)
+  }
+  return textos
 }

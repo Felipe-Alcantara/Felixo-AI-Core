@@ -117,12 +117,12 @@ describe('TerminalDrawer (controles)', () => {
   it('Reiniciar fica indisponível, com o motivo, enquanto a versão da CLI não chega', async () => {
     const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true)
     const onRestart = vi.fn()
-    montar(painel({ onRestart, restartUnavailable: TERMINAL_RESTART_WAITING_CLI_VERSION }))
+    montar(painel({ onRestart, restartUnavailable: TERMINAL_RESTART_WAITING_CLI_VERSION() }))
 
     await clicar(MENU)
     const item = opcao('Reiniciar terminal')!
     expect(item.getAttribute('aria-disabled')).toBe('true')
-    expect(item.textContent).toContain(TERMINAL_RESTART_WAITING_CLI_VERSION)
+    expect(item.textContent).toContain(TERMINAL_RESTART_WAITING_CLI_VERSION())
     await act(async () => {
       fireEvent.click(item)
     })
@@ -180,7 +180,7 @@ describe('TerminalDrawer (controles)', () => {
   it('o Reiniciar do aviso respeita a opção indisponível', async () => {
     const onRestart = vi.fn()
     estado.snapshot = { activity: 'exited', generation: 1 }
-    montar(painel({ onRestart, restartUnavailable: TERMINAL_RESTART_WAITING_CLI_VERSION }))
+    montar(painel({ onRestart, restartUnavailable: TERMINAL_RESTART_WAITING_CLI_VERSION() }))
 
     expect(screen.getByRole('button', { name: 'Reiniciar' }).getAttribute('aria-disabled')).toBe('true')
     await clicar('Reiniciar')

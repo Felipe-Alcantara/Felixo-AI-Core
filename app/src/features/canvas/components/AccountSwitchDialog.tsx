@@ -12,6 +12,7 @@ import type { ClaudeAutoContinueCancelResult } from '../terminal/terminal-sessio
 import { useClockTick } from '../hooks/useAccountChain'
 import { SCREEN_ONLY_NOTICE, SESSION_FILE_CUT_NOTICE, SESSION_FILE_NOTICE } from '../services/terminal-handoff'
 import { loadAgentsFullAccess } from '../services/agents-full-access-preference'
+import { useI18n } from '../../i18n/useI18n'
 
 const AVISO =
   'rounded-sm border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] leading-relaxed text-(--color-warning)'
@@ -27,6 +28,7 @@ const BOTAO_SECUNDARIO =
  * diálogo avisa e fica sem destino até ela escolher outra (decisão 1).
  */
 export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogBinding }) {
+  const { t } = useI18n()
   const { proposal } = binding
   const nowMs = useClockTick(5_000)
   const [selectedId, setSelectedId] = useState<string | null>(() => initialDialogSelection(proposal))
@@ -171,14 +173,14 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
             onClick={binding.onLater}
             disabled={binding.busy}
             className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100 disabled:opacity-50"
-            aria-label="Agora não"
+            aria-label={t('agentes.troca.agoraNao')}
           >
             <X size={15} />
           </button>
         </div>
 
-        <section aria-label="Conta de origem" className="mb-3 rounded-sm border border-white/10 bg-black/20 p-2.5 text-[12px]">
-          <p className="text-[10px] uppercase tracking-wide text-zinc-400">De</p>
+        <section aria-label={t('agentes.troca.contaOrigem')} className="mb-3 rounded-sm border border-white/10 bg-black/20 p-2.5 text-[12px]">
+          <p className="text-[10px] uppercase tracking-wide text-zinc-400">{t('agentes.troca.de')}</p>
           <p className="mt-0.5 text-zinc-100">{model.from.name}</p>
           <p className="text-[11px] text-zinc-400">
             {model.from.billing}
@@ -213,34 +215,34 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
                 onClick={() => binding.onCheckLogin(proposal.excluded.map((item) => item.accountId))}
                 className={BOTAO_SECUNDARIO}
               >
-                Conferir login de novo
+                {t('agentes.troca.conferirLogin')}
               </button>
               <button type="button" onClick={binding.onOpenChainSettings} className={BOTAO_SECUNDARIO}>
-                Configurar cadeia
+                {t('agentes.troca.configurarCadeia')}
               </button>
               <button type="button" onClick={binding.onClose} className={BOTAO_SECUNDARIO}>
-                Fechar
+                {t('agentes.troca.fechar')}
               </button>
             </div>
           </div>
         ) : (
           <fieldset className="mb-3">
             <legend className="mb-1 flex w-full items-center justify-between text-[10px] uppercase tracking-wide text-zinc-400">
-              <span>Para</span>
+              <span>{t('agentes.troca.para')}</span>
               {proposal.strategy === 'most_capacity' && (
                 <button
                   type="button"
                   onClick={binding.onMeasureNow}
                   className="felixo-btn rounded-sm px-1.5 py-0.5 text-[10px] normal-case tracking-normal text-sky-300 hover:bg-white/6"
                 >
-                  Medir agora
+                  {t('agentes.troca.medirAgora')}
                 </button>
               )}
             </legend>
             <div
               ref={radiogroupRef}
               role="radiogroup"
-              aria-label="Conta de destino"
+              aria-label={t('agentes.troca.contaDestino')}
               tabIndex={-1}
               className="space-y-1.5 rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
             >
@@ -266,16 +268,16 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
                     <span className="flex flex-wrap items-baseline gap-x-2">
                       <span className="text-zinc-100">{option.name}</span>
                       {option.recommended && (
-                        <span className="rounded-sm bg-sky-400/15 px-1 text-[10px] text-sky-200">Recomendada</span>
+                        <span className="rounded-sm bg-sky-400/15 px-1 text-[10px] text-sky-200">{t('agentes.troca.recomendada')}</span>
                       )}
                     </span>
                     <span className="block text-[11px] text-zinc-400">
                       {option.billing}
-                      {option.plan ? ` · plano ${option.plan}` : ''} · {option.explanation}
+                      {option.plan ? ` · ${t('agentes.troca.plano', { plano: option.plan })}` : ''} · {option.explanation}
                     </span>
-                    <span className="block text-[11px] text-zinc-400">Capacidade: {option.capacity}</span>
+                    <span className="block text-[11px] text-zinc-400">{t('agentes.troca.capacidade', { capacidade: option.capacity })}</span>
                     <span className="block text-[11px] text-zinc-400" aria-busy={option.checkingLogin}>
-                      Login: {option.login} · identidade {option.identity}
+                      {t('agentes.troca.login', { login: option.login, identidade: option.identity })}
                     </span>
                   </span>
                 </label>
@@ -283,7 +285,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
             </div>
             {model.excluded.length > 0 && (
               <details className="mt-2 text-[11px] text-zinc-400">
-                <summary className="cursor-pointer text-zinc-300">Fora agora ({model.excluded.length})</summary>
+                <summary className="cursor-pointer text-zinc-300">{t('agentes.troca.foraAgora', { total: model.excluded.length })}</summary>
                 <ul className="mt-1 space-y-0.5 pl-3">
                   {model.excluded.map((item) => (
                     <li key={item.name}>
@@ -304,7 +306,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
 
         {transcript === null && (
           <p role="status" aria-busy="true" className="mb-3 text-[11px] text-zinc-400">
-            Lendo o histórico e mascarando segredos…
+            {t('agentes.troca.lendo')}
           </p>
         )}
         {transcript && !transcript.ok && (
@@ -317,12 +319,12 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
         {!model.empty && model.providerSwitchNotice && <p className={`mb-2 ${AVISO}`}>{model.providerSwitchNotice}</p>}
         {!model.empty && (binding.screenOnly || binding.fromSessionFile) && (
           <p role="note" className="mb-2 text-[11px] text-zinc-400">
-            {binding.screenOnly ? SCREEN_ONLY_NOTICE : binding.truncated ? SESSION_FILE_CUT_NOTICE : SESSION_FILE_NOTICE}
+            {binding.screenOnly ? SCREEN_ONLY_NOTICE() : binding.truncated ? SESSION_FILE_CUT_NOTICE() : SESSION_FILE_NOTICE()}
           </p>
         )}
         {model.multipleSessionsNotice && <p className="mb-2 text-[11px] text-zinc-400">{model.multipleSessionsNotice}</p>}
 
-        <section aria-label="Terminal antigo" className="mb-3 rounded-sm border border-white/10 bg-black/20 p-2.5 text-[11px] text-zinc-400">
+        <section aria-label={t('agentes.troca.terminalAntigo')} className="mb-3 rounded-sm border border-white/10 bg-black/20 p-2.5 text-[11px] text-zinc-400">
           <p>{model.oldTerminal.untouched}</p>
           <p className={model.oldTerminal.sourceActive ? 'text-(--color-warning)' : undefined}>
             {model.oldTerminal.activity}
@@ -338,7 +340,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
                 onClick={cancelAutoContinue}
                 className="felixo-btn mt-1 mr-2 rounded-sm px-1.5 py-0.5 text-[11px] text-sky-300 hover:bg-white/6 aria-disabled:opacity-50"
               >
-                {autoContinue.busy ? 'Cancelando…' : 'Cancelar a continuação automática'}
+                {autoContinue.busy ? t('agentes.troca.cancelando') : t('agentes.troca.cancelarAuto')}
               </button>
               <p role="status" className="mt-1">
                 {autoContinue.result ? autoContinueCancelMessage(autoContinue.result) : ''}
@@ -350,7 +352,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
             onClick={binding.onGoToSource}
             className="felixo-btn mt-1 rounded-sm px-1.5 py-0.5 text-[11px] text-sky-300 hover:bg-white/6"
           >
-            Ir para o terminal antigo
+            {t('agentes.troca.irAntigo')}
           </button>
         </section>
 
@@ -363,7 +365,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
               onKeyDown={blockEnter}
               className="mt-0.5 accent-sky-400"
             />
-            O terminal antigo ainda está produzindo saída. Entendo; abrir mesmo assim.
+            {t('agentes.troca.aindaProduzindo')}
           </label>
         )}
 
@@ -377,9 +379,9 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
               className="mt-0.5 accent-sky-400"
             />
             <span>
-              Yolo no bloco novo
+              {t('agentes.troca.yolo')}
               <span className="block text-[11px] text-zinc-400">
-                Acesso total, sem confirmações. Desmarcado, o bloco novo pede as confirmações do provedor.
+                {t('agentes.troca.yoloDesc')}
               </span>
             </span>
           </label>
@@ -397,13 +399,13 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
               onKeyDown={blockEnter}
               className="mt-0.5 accent-sky-400"
             />
-            Pedir para o agente continuar assim que abrir
+            {t('agentes.troca.pedirContinuar')}
           </label>
         )}
 
         {binding.closedElsewhere && (
           <p role="alert" className="mb-3 text-xs text-theme-error">
-            Esta proposta já foi decidida em outro lugar ou expirou. Nada será aberto.
+            {t('agentes.troca.decidida')}
           </p>
         )}
         {binding.error && (
@@ -416,16 +418,16 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
           <div className="flex flex-wrap justify-end gap-2">
             {binding.canPin && (
               <button type="button" onClick={binding.onPin} disabled={binding.busy} className={BOTAO_SECUNDARIO}>
-                Fixar este bloco na conta atual
+                {t('agentes.troca.fixarAtual')}
               </button>
             )}
             {proposal.failureClass === 'limit' && (
               <button type="button" onClick={binding.onNotALimit} disabled={binding.busy} className={BOTAO_SECUNDARIO}>
-                Não era limite
+                {t('agentes.troca.naoEraLimite')}
               </button>
             )}
             <button type="button" onClick={binding.onLater} disabled={binding.busy} className={BOTAO_SECUNDARIO}>
-              Agora não
+              {t('agentes.troca.agoraNao')}
             </button>
             <button
               type="button"
@@ -433,7 +435,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
               disabled={!canConfirm}
               className="felixo-btn felixo-primary-action rounded-sm px-3 py-1.5 text-sm disabled:opacity-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
             >
-              {binding.busy ? 'Abrindo…' : model.confirmLabel}
+              {binding.busy ? t('agentes.troca.abrindo') : model.confirmLabel}
             </button>
           </div>
         )}

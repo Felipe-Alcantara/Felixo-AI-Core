@@ -194,7 +194,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     },
     controls: [
       {
-        locator: 'aria-label={`Cor ${color}`}',
+        locator: "aria-label={t('blocos.desenho.cor'",
         test: smoke('checarCorDaNota'),
         kind: 'button',
         effect: 'Cada bolinha (amber, emerald, sky, rose, zinc) grava data.color via onDataChange → updateNodeData → canvas:save; o tema do cartão, do cabeçalho e do texto muda na hora.',
@@ -241,7 +241,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     },
     controls: [
       {
-        locator: "'Remover grupo'",
+        locator: "'blocos.grupo.remover'",
         test: smoke('checarRenomearERemoverGrupo'),
         kind: 'button',
         effect: 'deleteElements do grupo, que antes passa pelo onBeforeDelete do canvas (canvas-removal-guard): com a trava ligada o botão fica desabilitado; grupo com filhos pede confirmação dizendo quantos blocos saem junto. Confirmado, o React Flow leva junto todos os filhos (parentId) e as arestas deles; onNodesChange encerra o PTY dos terminais filhos (store.remove), apaga arquivos temporários (files:remove-generated-image) e chama canvas:delete de cada um.',
@@ -290,7 +290,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Só aparece em bloco de áudio/vídeo.',
       },
       {
-        locator: 'aria-label="Copiar caminho"',
+        locator: "aria-label={t('blocos.arquivo.copiarCaminho')}",
         test: smoke('checarControlesDoArquivo'),
         kind: 'button',
         effect: 'Copia o caminho absoluto do arquivo (canvas-file:resolve ou filePath) com navigator.clipboard e mostra ✓ por 1,5 s.',
@@ -329,7 +329,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Enquanto solicita; só existe no modo Plano.',
       },
       {
-        locator: 'title="Escolher novamente o arquivo de imagem"',
+        locator: "title={t('blocos.arquivo.escolherDeNovo')}",
         test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Reparar referência": abre o seletor de imagem (files:pick-image) e grava filePath, fileLabel, fileKind e image (local-image, não temporária) no bloco; o preview recarrega.',
@@ -337,7 +337,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Enquanto repara; só aparece quando não há preview.',
       },
       {
-        locator: 'aria-label="Diminuir zoom"',
+        locator: "aria-label={t('blocos.zoom.reduzirImagem')}",
         test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: 'Zoom do preview −25% (mínimo 50%), estado local; atalho "-" com o preview focado.',
@@ -345,7 +345,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Sem preview ou em 50%.',
       },
       {
-        locator: 'aria-label="Aumentar zoom"',
+        locator: "aria-label={t('blocos.zoom.aumentar')}",
         test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: 'Zoom do preview +25% (máximo 300%), estado local; atalhos "+"/"=".',
@@ -353,7 +353,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Sem preview ou em 300%.',
       },
       {
-        locator: 'aria-label="Redefinir zoom"',
+        locator: "aria-label={t('blocos.arquivo.redefinirZoom')}",
         test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: 'Volta o zoom do preview a 100%; atalho "0".',
@@ -361,7 +361,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Sem preview ou já em 100%.',
       },
       {
-        locator: 'title="Abrir a imagem no aplicativo padrão do sistema"',
+        locator: "title={t('blocos.arquivo.abrirImagemPadrao')}",
         test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Abrir no sistema": files:open-image com o caminho absoluto; feedback "Imagem aberta no sistema." ou a mensagem do processo principal.',
@@ -369,7 +369,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Sem caminho.',
       },
       {
-        locator: 'title="Salvar uma cópia da imagem"',
+        locator: "title={t('blocos.arquivo.salvarCopiaDica')}",
         test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Salvar cópia": files:save-image-copy abre o diálogo de salvar; feedback "Cópia salva." ou a mensagem de erro; cancelar não mostra nada.',
@@ -377,7 +377,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Sem caminho.',
       },
       {
-        locator: 'title="Criar uma cópia interna deste artefato"',
+        locator: "title={t('blocos.arquivo.duplicarDica')}",
         test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Duplicar": files:duplicate-image copia o arquivo e cria um bloco de imagem novo 32 px à direita deste; feedback "Imagem duplicada no canvas.".',
@@ -385,7 +385,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Sem caminho ou duplicando.',
       },
       {
-        locator: 'title="Remover o arquivo temporário e este bloco"',
+        locator: "title={t('blocos.arquivo.removerTempDica')}",
         test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Remover temporário": files:remove-generated-image apaga o arquivo do disco e, se der certo, tira o bloco, as arestas dele (canvas:delete-edge) e o registro (canvas:delete). Sem confirmação; com o canvas travado recusa (lockedRef, fora do onBeforeDelete).',
@@ -393,7 +393,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Sem caminho; só aparece em imagem temporária e em áudio ou vídeo gerado por agente (o erro fica abaixo do player).',
       },
       {
-        locator: 'aria-label={`Desligar ${agent.label}`}',
+        locator: 'blocos.arquivo.desligarNome',
         test: smoke('checarControlesDoArquivo'),
         kind: 'button',
         effect: 'Um por agente ligado: unlinkAgentFromFile remove todas as arestas entre o arquivo e o terminal (estado e canvas:delete-edge); o agente some de "Agentes ligados". O agente não é avisado.',
@@ -401,7 +401,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Some sem onUnlinkAgent; fica invisível (opacity-0) até o hover, inclusive com foco de teclado.',
       },
       {
-        locator: 'title="Ligar este arquivo a um agente do canvas"',
+        locator: "title={t('blocos.arquivo.ligarDica')}",
         test: smoke('checarControlesDoArquivo'),
         kind: 'button',
         effect: '"Ligar agente": abre/fecha o menu com os terminais ainda não ligados; clique fora fecha.',
@@ -491,7 +491,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     },
     controls: [
       {
-        locator: 'aria-label="Fechar o aviso de janelas"',
+        locator: "aria-label={t('blocos.pagina.fecharAvisoJanelas')}",
         kind: 'button',
         effect: 'Fecha a faixa do limite de popups (webview-popups:blocked). A janela extra já foi negada pelo main; fechar uma das janelas da página libera a vaga.',
         failure: 'Sem falha própria; navegar o bloco também fecha o aviso.',
@@ -515,7 +515,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         failure: 'Sem sessão (já acabou) não faz nada; a faixa some pelo aviso de sessões.',
       },
       {
-        locator: 'aria-label="Voltar"',
+        locator: "aria-label={t('blocos.voltar')}",
         test: smoke('checarVoltarEAvancarNaPaginaWeb'),
         kind: 'button',
         effect: 'webview.goBack(); did-navigate atualiza a barra, o histórico e grava a URL persistível (data.url).',
@@ -523,7 +523,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Sem histórico para trás.',
       },
       {
-        locator: 'aria-label="Avançar"',
+        locator: "aria-label={t('blocos.pagina.avancar')}",
         test: smoke('checarVoltarEAvancarNaPaginaWeb'),
         kind: 'button',
         effect: 'webview.goForward(); mesma atualização da barra e da URL gravada.',
@@ -531,14 +531,14 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Sem histórico para frente.',
       },
       {
-        locator: 'aria-label="Recarregar"',
+        locator: "aria-label={t('blocos.pagina.recarregar')}",
         kind: 'button',
         effect: 'webview.reload(); a navegação troca o texto da barra pela URL real e apaga o aviso de endereço recusado.',
         failure: 'Sem try e sempre habilitado: clicado antes do dom-ready (página inicial carregando, guest recriado pela troca de perfil) lança síncrono.',
         test: { file: SMOKE_LINKS, check: 'paginaWebBarraEBotao' },
       },
       {
-        locator: 'aria-label="Abrir esta página no navegador"',
+        locator: "aria-label={t('blocos.pagina.abrirNavegador')}",
         kind: 'button',
         effect: 'runLinkChoice("abrir-no-navegador") com a URL atual do guest (ou a última boa): window.open → o processo principal entrega ao navegador do sistema sob a política única de URL.',
         failure: 'Recusa ou falha do sistema volta por external-links:open-failed e o LinkChooserHost avisa; URL fora da política não faz nada.',
@@ -808,21 +808,21 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     },
     controls: [
       {
-        locator: 'aria-label={`Cor ${swatch}`}',
+        locator: "aria-label={t('blocos.desenho.cor'",
         test: smoke('checarDesenhoLeve'),
         kind: 'button',
         effect: 'Uma bolinha por cor (5): troca a cor do próximo traço. Estado local, volta ao branco ao remontar.',
         failure: 'Sem falha própria.',
       },
       {
-        locator: 'aria-label={`Espessura ${width}px`}',
+        locator: 'blocos.desenho.espessura',
         test: smoke('checarDesenhoLeve'),
         kind: 'button',
         effect: 'Uma por espessura (2, 4, 8 px): troca a espessura do próximo traço. Estado local.',
         failure: 'Sem falha própria.',
       },
       {
-        locator: 'aria-label="Desfazer último traço"',
+        locator: "aria-label={t('blocos.desenho.desfazerTraco')}",
         test: smoke('checarDesenhoLeve'),
         kind: 'button',
         effect: 'Remove o último traço e grava data.strokes (onDataChange → canvas:save).',
@@ -830,7 +830,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         disabledWhen: 'Sem traços.',
       },
       {
-        locator: 'aria-label="Limpar desenho"',
+        locator: "aria-label={t('blocos.desenho.limpar')}",
         test: smoke('checarDesenhoLeve'),
         kind: 'button',
         effect: 'Apaga todos os traços e grava strokes vazio. Sem confirmação e sem como desfazer.',
@@ -879,17 +879,17 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       error: 'Texto com erro: a linha e o conserto no editor, e o último desenho certo com a faixa "Erro na linha N". Mais de 200 mil letras, 300 caixas ou 600 ligações, ou 20 s de cálculo: aviso com o limite. Arquivo ilegível: o motivo em role="alert", a última cópia desenhada e o editor só leitura.',
     },
     controls: [
-      { locator: "title={editando ? 'Fechar o texto' : 'Abrir o texto'}", kind: 'button', effect: 'Abre ou fecha o texto ao lado do desenho (estado local, não persiste).', failure: 'Sem falha própria.' },
-      { locator: 'aria-label="Ligar a um arquivo"', kind: 'button', effect: 'text-file:pick: o arquivo escolhido vira a fonte do desenho (data.filePath) e passa a ser observado.', failure: 'Falha do seletor aparece numa faixa do bloco; cancelar não muda nada. Arquivo fora dos projetos registrados precisa ser escolhido de novo ao reabrir o app.' },
-      { locator: 'title="Pedir o desenho a um agente"', kind: 'button', effect: 'Abre o menu com os terminais do canvas e Copiar o pedido; fecha com Esc ou clique fora.', failure: 'Sem agente aberto, o menu diz isso e deixa só a cópia.' },
-      { locator: 'aria-label="Soltar do arquivo"', kind: 'button', effect: 'Desliga o bloco do arquivo e fica com o texto atual em data.text.', failure: 'Sem falha própria; a gravação do bloco é a do canvas.', disabledWhen: 'Só existe com um arquivo ligado.' },
+      { locator: "'blocos.diagrama.fecharTexto'", kind: 'button', effect: 'Abre ou fecha o texto ao lado do desenho (estado local, não persiste).', failure: 'Sem falha própria.' },
+      { locator: "aria-label={t('blocos.diagrama.ligar')}", kind: 'button', effect: 'text-file:pick: o arquivo escolhido vira a fonte do desenho (data.filePath) e passa a ser observado.', failure: 'Falha do seletor aparece numa faixa do bloco; cancelar não muda nada. Arquivo fora dos projetos registrados precisa ser escolhido de novo ao reabrir o app.' },
+      { locator: "title={t('blocos.diagrama.pedirDica')}", kind: 'button', effect: 'Abre o menu com os terminais do canvas e Copiar o pedido; fecha com Esc ou clique fora.', failure: 'Sem agente aberto, o menu diz isso e deixa só a cópia.' },
+      { locator: "aria-label={t('blocos.diagrama.soltar')}", kind: 'button', effect: 'Desliga o bloco do arquivo e fica com o texto atual em data.text.', failure: 'Sem falha própria; a gravação do bloco é a do canvas.', disabledWhen: 'Só existe com um arquivo ligado.' },
       { locator: 'onClick={() => void pedir(agente)}', kind: 'button', effect: 'Cria o arquivo do bloco se ele não tiver um (canvas-file:write) e envia ao terminal, com Enter, o pedido com o caminho e o guia do formato.', failure: 'Arquivo que não pôde ser criado ou texto que não chegou ao PTY aparecem numa faixa do bloco.' },
       { locator: 'onClick={() => void pedir()}', kind: 'button', effect: 'Cria o arquivo do bloco se preciso e copia o mesmo pedido para a área de transferência.', failure: 'Cópia recusada aparece numa faixa do bloco, sem dizer que copiou.' },
-      { locator: '`Erro na linha ${errosDoTexto[0].linha}. `', kind: 'button', effect: 'Abre o texto, com a linha do erro marcada.', failure: 'Sem falha própria.' },
+      { locator: 'blocos.diagrama.erroLinha', kind: 'button', effect: 'Abre o texto, com a linha do erro marcada.', failure: 'Sem falha própria.' },
       { locator: 'onClick={() => setMenuAberto(true)}', kind: 'button', effect: 'Bloco vazio: o mesmo menu Pedir a um agente do cabeçalho.', failure: 'A mesma do cabeçalho.' },
-      { locator: '<FolderOpen size={13} aria-hidden /> Abrir arquivo', kind: 'button', effect: 'Bloco vazio: o mesmo que Ligar a um arquivo.', failure: 'A mesma do cabeçalho.' },
-      { locator: '<Code2 size={13} aria-hidden /> Escrever', kind: 'button', effect: 'Bloco vazio: começa com um exemplo pequeno e abre o texto.', failure: 'Sem falha própria; a gravação do bloco é a do canvas.' },
-      { locator: '<Code2 size={13} aria-hidden /> Abrir o texto', kind: 'button', effect: 'Texto que já abriu com erro, sem desenho: mostra o texto e a lista de erros.', failure: 'Sem falha própria.' },
+      { locator: "<FolderOpen size={13} aria-hidden /> {t('blocos.diagrama.abrirArquivo')}", kind: 'button', effect: 'Bloco vazio: o mesmo que Ligar a um arquivo.', failure: 'A mesma do cabeçalho.' },
+      { locator: "<Code2 size={13} aria-hidden /> {t('blocos.diagrama.escrever')}", kind: 'button', effect: 'Bloco vazio: começa com um exemplo pequeno e abre o texto.', failure: 'Sem falha própria; a gravação do bloco é a do canvas.' },
+      { locator: "<Code2 size={13} aria-hidden /> {t('blocos.diagrama.abrirTexto')}", kind: 'button', effect: 'Texto que já abriu com erro, sem desenho: mostra o texto e a lista de erros.', failure: 'Sem falha própria.' },
     ],
     persistence: [
       'canvas salvo (canvas_nodes.data_json: text, filePath, fileLabel, fileName, label, frameColor); a exportação leva o texto e deixa o arquivo ligado para trás',
@@ -1322,7 +1322,7 @@ export const notionTasksTool: InventoryElement = {
       disabledWhen: 'Só aparece em tarefa com URL.',
     },
     {
-      locator: 'Mostrar mais {ROW_PAGE_SIZE}',
+      locator: "t('notion.linhas.mais', { total: ROW_PAGE_SIZE })",
       kind: 'button',
       effect: 'Monta mais 200 linhas no DOM (nextRowLimit); reinicia ao trocar de database.',
       failure: 'Sem falha própria.',
@@ -1475,8 +1475,8 @@ export const nodeSurfaces: InventoryElement[] = [
       normal: 'No cartão do bloco destacado: "Este bloco está em outra janela", "Ver a janela" e "Trazer de volta"; o conteúdo vivo está na janela própria, com a barra "Voltar ao canvas" e "Manter por cima"; no Windows, arrastar a janela destacada mostra um alvo no alto da principal (AlvoDeEncaixe) e soltar ali devolve o conteúdo, como o X',
     },
     controls: [
-      { locator: 'Ver a janela', kind: 'button', effect: 'Traz a janela do bloco para a frente (aux-window:focus)', failure: 'sem falha própria' },
-      { locator: 'Trazer de volta', kind: 'button', effect: 'Devolve o conteúdo ao cartão e fecha a janela; a Página Web pergunta antes, porque recarrega', failure: 'sem falha própria' },
+      { locator: "t('blocos.destacado.verJanela')", kind: 'button', effect: 'Traz a janela do bloco para a frente (aux-window:focus)', failure: 'sem falha própria' },
+      { locator: "t('blocos.destacado.trazer')", kind: 'button', effect: 'Devolve o conteúdo ao cartão e fecha a janela; a Página Web pergunta antes, porque recarrega', failure: 'sem falha própria' },
     ],
     persistence: ['localStorage felixo.canvas.superficies-destacadas', 'processo principal: settings window.aux.<id>.state'],
     ipc: ['aux-window:focus', 'aux-window:set-on-top', 'aux-window:capabilities', 'aux-window:show-main', 'aux-window:dock-hint'],
@@ -1495,7 +1495,7 @@ export const nodeSurfaces: InventoryElement[] = [
       empty: 'Sem espaço no canvas e sem janela, o mapa não é desenhado',
     },
     controls: [
-      { locator: 'aria-label="Abrir Mini Map em janela"', kind: 'button', effect: 'Leva o Mini Map para uma janela própria', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
+      { locator: "aria-label={t('blocos.minimapa.abrir')}", kind: 'button', effect: 'Leva o Mini Map para uma janela própria', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
     ],
     persistence: ['localStorage felixo.canvas.superficies-destacadas'],
     ipc: ['aux-window:set-on-top'],
@@ -1514,7 +1514,7 @@ export const nodeSurfaces: InventoryElement[] = [
       empty: 'Sem pergunta pendente daquela pasta, nada é desenhado',
     },
     controls: [
-      { locator: 'Responder na janela principal', kind: 'button', effect: 'Mostra e foca a janela principal, onde está o diálogo da pergunta', failure: 'sem falha própria' },
+      { locator: "t('blocos.pergunta.responder')", kind: 'button', effect: 'Mostra e foca a janela principal, onde está o diálogo da pergunta', failure: 'sem falha própria' },
     ],
     persistence: ['nenhuma'],
     ipc: ['aux-window:show-main'],
@@ -1535,9 +1535,9 @@ export const nodeSurfaces: InventoryElement[] = [
       disabled: 'Canvas travado: o grip não arrasta (nodesDraggable falso) e o X fica desabilitado, com "Destrave o canvas para remover".',
     },
     controls: [
-      { locator: 'aria-label="Abrir bloco em janela"', kind: 'button', effect: 'Leva o miolo do bloco (nota, arquivo ou Página Web) para uma janela própria; só aparece nesses blocos', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
+      { locator: "aria-label={t('blocos.cabecalho.abrirJanela')}", kind: 'button', effect: 'Leva o miolo do bloco (nota, arquivo ou Página Web) para uma janela própria; só aparece nesses blocos', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
       {
-        locator: "'Remover nó'",
+        locator: "'blocos.cabecalho.removerNo'",
         test: smoke('checarNomeERemoverNoCabecalho'),
         kind: 'button',
         effect: 'onRemove do bloco: deleteElements → onNodesChange tira o bloco e as arestas dele, chama canvas:delete e canvas:delete-edge e apaga o arquivo temporário do disco; o PTY do terminal é encerrado nesse onNodesChange, depois do onBeforeDelete: com a trava ligada nada sai, e terminal com processo vivo ou arquivo temporário pede confirmação.',
@@ -1608,11 +1608,11 @@ export const nodeSurfaces: InventoryElement[] = [
     },
     controls: [
       { locator: 'onClick={onOpenWindow}', kind: 'button', effect: 'Abrir em janela: terminal, nota, arquivo ou Página Web (esta pergunta antes); já aberta, traz a janela para a frente. A dica mostra Ctrl/⌘+Shift+O', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
-      { locator: 'Abrir em janela', kind: 'role', effect: 'O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem")', failure: 'Sem falha própria além da do botão' },
+      { locator: "t('blocos.menuBloco.abrirJanela')", kind: 'role', effect: 'O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem")', failure: 'Sem falha própria além da do botão' },
       { locator: 'onClick={onMoveToScreen}', kind: 'button', effect: 'Mover para a próxima tela: o bloco vai para o centro da vista da janela seguinte (principal → tela 2 → …); a posição é gravada como a de qualquer arrasto. A dica mostra Ctrl+Alt+M (⌘⌥M no macOS), que leva a seleção.', failure: 'Sem outra tela aberta o item nem aparece; bloco dentro de grupo não anda sozinho (aviso na barra de status).', disabledWhen: 'só aparece com outra tela do canvas aberta' },
-      { locator: 'Mover para a próxima tela', kind: 'role', effect: 'O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem")', failure: 'Sem falha própria além da do botão', disabledWhen: 'só aparece com outra tela do canvas aberta' },
+      { locator: "t('blocos.menuBloco.moverTela')", kind: 'role', effect: 'O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem")', failure: 'Sem falha própria além da do botão', disabledWhen: 'só aparece com outra tela do canvas aberta' },
       { locator: 'onClick={onUngroup}', test: smoke('checarTirarDoGrupo'), kind: 'button', effect: 'Tirar do grupo: o bloco perde parentId e extent e fica no mesmo ponto da tela (detachFromGroup converte a posição relativa em absoluta) → canvas:save; o terminal segue no mesmo processo.', failure: 'Falha de canvas:save aparece na barra de status (o bloco volta ao grupo no próximo início).', disabledWhen: 'só aparece em bloco de dentro de um grupo, com o canvas destravado' },
-      { locator: 'Tirar do grupo', test: smoke('checarTirarDoGrupo'), kind: 'role', effect: 'O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem")', failure: 'Sem falha própria além da do botão', disabledWhen: 'só aparece em bloco de dentro de um grupo, com o canvas destravado' },
+      { locator: "t('blocos.menuBloco.tirarGrupo')", test: smoke('checarTirarDoGrupo'), kind: 'role', effect: 'O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem")', failure: 'Sem falha própria além da do botão', disabledWhen: 'só aparece em bloco de dentro de um grupo, com o canvas destravado' },
       {
         locator: 'onClick={() => onSelect(color)}',
         test: smoke('checarCorDaMoldura'),
@@ -1679,7 +1679,7 @@ export const nodeSurfaces: InventoryElement[] = [
         failure: 'Falha de canvas:save só no console; o guest recriado ainda não tem dom-ready e Voltar/Recarregar podem lançar (ver bloco Página Web).',
       },
       {
-        locator: 'aria-label={`Excluir o perfil ${item.name}`}',
+        locator: 'blocos.perfil.excluirNome',
         test: smoke('checarPerfilDoNavegador'),
         kind: 'button',
         effect: 'Um por perfil próprio: confirm e webview-profiles:delete (o processo principal apaga cookies e logins da partição e tira o perfil); some da lista em todos os blocos.',
@@ -1687,7 +1687,7 @@ export const nodeSurfaces: InventoryElement[] = [
         disabledWhen: 'Não existe no Padrão.',
       },
       {
-        locator: 'aria-label="Criar perfil"',
+        locator: "aria-label={t('blocos.perfil.criar')}",
         test: smoke('checarPerfilDoNavegador'),
         kind: 'button',
         effect: 'Valida o nome (validateWebviewProfileName), grava em webview-profiles:save, aplica o perfil novo ao bloco e fecha o menu (Enter no campo faz o mesmo).',
@@ -1695,7 +1695,7 @@ export const nodeSurfaces: InventoryElement[] = [
         disabledWhen: 'Nome vazio.',
       },
       {
-        locator: 'aria-label={`Revogar as permissões de ${displayOrigin(site.origin)}`}',
+        locator: "'blocos.perfil.revogar'",
         test: smoke('checarRevogarPermissaoDoSite'),
         kind: 'button',
         effect: 'Um por site com permissão respondida neste perfil ("Permissões dos sites neste perfil", com o que cada um pode e não pode): webview-permissions:revoke do site inteiro; o site volta a perguntar.',
@@ -1778,9 +1778,9 @@ export const nodeSurfaces: InventoryElement[] = [
     },
     controls: [
       { locator: 'aria-pressed={foco === no.id}', kind: 'button', effect: 'Destaca as ligações da caixa (estado local).', failure: 'Sem falha própria.' },
-      { locator: 'aria-label="Diminuir o desenho"', kind: 'button', effect: 'Divide o zoom do desenho por 1,5, até o desenho inteiro. A partir daqui o zoom é o escolhido e não segue mais o tamanho do bloco.', failure: 'Sem falha própria.', disabledWhen: 'Desenho inteiro.' },
-      { locator: 'aria-label="Aumentar o desenho"', kind: 'button', effect: 'Multiplica o zoom por 1,5 (até 6×) mantendo o centro; a partir daqui a roda e o arrasto andam no desenho, não no canvas.', failure: 'Sem falha própria.', disabledWhen: 'Zoom máximo.' },
-      { locator: 'aria-label="Mostrar o desenho inteiro"', kind: 'button', effect: 'Volta ao desenho inteiro no bloco.', failure: 'Sem falha própria.', disabledWhen: 'Desenho inteiro.' },
+      { locator: "aria-label={t('blocos.diagrama.diminuirRotulo')}", kind: 'button', effect: 'Divide o zoom do desenho por 1,5, até o desenho inteiro. A partir daqui o zoom é o escolhido e não segue mais o tamanho do bloco.', failure: 'Sem falha própria.', disabledWhen: 'Desenho inteiro.' },
+      { locator: "aria-label={t('blocos.diagrama.aumentarRotulo')}", kind: 'button', effect: 'Multiplica o zoom por 1,5 (até 6×) mantendo o centro; a partir daqui a roda e o arrasto andam no desenho, não no canvas.', failure: 'Sem falha própria.', disabledWhen: 'Zoom máximo.' },
+      { locator: "aria-label={t('blocos.diagrama.inteiro')}", kind: 'button', effect: 'Volta ao desenho inteiro no bloco.', failure: 'Sem falha própria.', disabledWhen: 'Desenho inteiro.' },
     ],
     persistence: ['nenhuma: zoom e destaque são locais'],
     ipc: [],
@@ -1800,7 +1800,7 @@ export const nodeSurfaces: InventoryElement[] = [
       disabled: 'Só leitura quando o arquivo ligado não pôde ser lido.',
     },
     controls: [
-      { locator: "title={erro.linha ? 'Ir para a linha' : undefined}", kind: 'button', effect: 'Leva o cursor à linha do erro e a seleciona.', failure: 'Erro do texto inteiro (linha 0) não move o cursor.' },
+      { locator: "title={erro.linha ? t('blocos.diagrama.irLinha') : undefined}", kind: 'button', effect: 'Leva o cursor à linha do erro e a seleciona.', failure: 'Erro do texto inteiro (linha 0) não move o cursor.' },
     ],
     persistence: ['nenhuma própria: o DiagramNode grava data.text e o arquivo ligado'],
     ipc: [],

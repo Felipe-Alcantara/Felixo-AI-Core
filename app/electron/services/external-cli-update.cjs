@@ -15,6 +15,7 @@
  * recebe fim de arquivo e falha em vez de travar).
  */
 
+const { appText } = require('../core/app-locale.cjs')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -131,7 +132,7 @@ function readClaudeUpdateLock({
   fileSystem = fs,
 } = {}) {
   for (const key of ['DISABLE_UPDATES', 'DISABLE_AUTOUPDATER']) {
-    if (isTruthyFlag(env[key])) return `${key} esta ligado no ambiente`
+    if (isTruthyFlag(env[key])) return appText(`${key} está ligado no ambiente`, `${key} is set in the environment`)
   }
   const configDir = env.CLAUDE_CONFIG_DIR || path.join(homeDir, '.claude')
   for (const file of ['settings.json', 'settings.local.json']) {
@@ -142,10 +143,10 @@ function readClaudeUpdateLock({
       continue
     }
     for (const key of ['DISABLE_UPDATES', 'DISABLE_AUTOUPDATER']) {
-      if (isTruthyFlag(settings?.env?.[key])) return `${key} esta ligado em ${file}`
+      if (isTruthyFlag(settings?.env?.[key])) return appText(`${key} está ligado em ${file}`, `${key} is set in ${file}`)
     }
     if (typeof settings?.minimumVersion === 'string' && settings.minimumVersion.trim()) {
-      return `minimumVersion (${settings.minimumVersion.trim()}) esta definido em ${file}`
+      return appText(`minimumVersion (${settings.minimumVersion.trim()}) está definido em ${file}`, `minimumVersion (${settings.minimumVersion.trim()}) is set in ${file}`)
     }
   }
   return null
@@ -167,7 +168,7 @@ async function readExecutableVersion(file, { spawn = crossSpawn, env, platformNa
     timeoutMs: LATEST_LOOKUP_TIMEOUT_MS,
     platformName,
     successMessage: 'Versao lida.',
-    failureMessage: 'Nao foi possivel ler a versao.',
+    failureMessage: 'Não foi possível ler a versão.',
   })
   return result.ok ? (String(result.output ?? '').match(VERSION_PATTERN)?.[0] ?? null) : null
 }
@@ -274,19 +275,21 @@ async function updateExternalInstall({
     }
     return outcome(version, {
       message: result.ok
-        ? `${ORIGIN_LABELS[install.origin]} terminou, mas a CLI continua em ${version ?? 'versao desconhecida'}.`
+        ? `${ORIGIN_LABELS[install.origin]} terminou, mas a CLI continua em ${version ?? 'versão desconhecida'}.`
         : result.message,
     })
   }
 
   let note
+  let noteEn
   if (install.origin === 'native') {
     if (to.includes('-')) {
       await run(install.path, ['install', to], 'O instalador nativo')
       const version = await readVersion()
       if (version === to) return outcome(version, { ok: true })
       if (busy) return outcome(version, { message: 'O instalador nativo encontrou arquivos travados.' })
-      note = `o canal nativo nao tem a ${to}; seguiu o canal da instalacao`
+      note = `o canal nativo não tem a ${to}; seguiu o canal da instalação`
+      noteEn = `the native channel does not have ${to}; followed the installation channel`
     }
     await run(install.path, ['update'], 'O claude update')
   } else {
@@ -298,13 +301,18 @@ async function updateExternalInstall({
   if (version && advanced(version)) {
     return outcome(version, {
       ok: true,
-      ...(version !== to ? { note: note ?? `o canal ${install.origin === 'native' ? 'nativo' : 'do Homebrew'} esta na ${version}, abaixo da ${to}` } : {}),
+      ...(version !== to
+        ? {
+            note: note ?? `o canal ${install.origin === 'native' ? 'nativo' : 'do Homebrew'} está na ${version}, abaixo da ${to}`,
+            noteEn: noteEn ?? `the ${install.origin === 'native' ? 'native' : 'Homebrew'} channel is at ${version}, below ${to}`,
+          }
+        : {}),
     })
   }
   return outcome(version, {
     message: busy
       ? `O ${ORIGIN_LABELS[install.origin]} encontrou arquivos travados.`
-      : `${ORIGIN_LABELS[install.origin]} nao trouxe versao nova: a CLI continua em ${version ?? 'versao desconhecida'}.`,
+      : `${ORIGIN_LABELS[install.origin]} não trouxe versão nova: a CLI continua em ${version ?? 'versão desconhecida'}.`,
   })
 }
 

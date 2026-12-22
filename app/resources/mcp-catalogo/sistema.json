@@ -31,6 +31,22 @@
       "mantenedor": "Felixo AI Core"
     },
     "verificadoEm": "2026-12-22",
-    "fontes": ["https://github.com/CursorTouch/Windows-MCP", "https://github.com/wonderwhy-er/DesktopCommanderMCP"]
+    "fontes": ["https://github.com/CursorTouch/Windows-MCP", "https://github.com/wonderwhy-er/DesktopCommanderMCP"],
+    "en": {
+      "description": "Adjust Windows, macOS or Linux without an MCP with full access to the computer.",
+      "nome": "System settings (Windows, macOS, Linux)",
+      "riscos": [
+        "Changes only what is on the app's list; the rest cannot be done here yet.",
+        "Other presets still have terminal access: the closed list applies to this one."
+      ],
+      "naoOferecidos": [
+        "Full Windows-MCP (PowerShell, registry, files and processes with no undo, outside the CLIs' permission rules and with telemetry on)",
+        "Desktop Commander (repeats the CLIs' terminal and files, and its locks are not a sandbox)",
+        "AhmedLaminou's windows-mcp-server (96 tools with registry and PowerShell, a single maintainer)"
+      ],
+      "funcao": {
+        "descricao": "Installs nothing: use the “PC tweaks” preset. The agent proposes, you confirm and can undo in Settings, General, System changes. Today: light or dark theme (Windows and GNOME), what opens with Windows and network diagnosis (all)."
+      }
+    }
   }
 }

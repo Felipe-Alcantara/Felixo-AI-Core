@@ -29,6 +29,18 @@
       "https://claude.ai/settings/connectors",
       "https://developers.google.com/workspace/guides/configure-mcp-servers",
       "https://developers.google.com/workspace/preview"
-    ]
+    ],
+    "en": {
+      "description": "Search, summarize and draft Gmail emails with Claude agents.",
+      "nome": "Gmail",
+      "riscos": [
+        "The agent reads emails from any sender, and a message may carry instructions to trick it.",
+        "Sending goes out in your name.",
+        "A company account may block third-party apps."
+      ],
+      "funcao": {
+        "descricao": "No need to install: it uses the Gmail connector of your Claude account (claude.ai subscription). Connect Gmail on the site and open a Claude agent with that account, such as the “Gmail triage” preset. The app does not connect Gmail in Codex and Gemini yet."
+      }
+    }
   }
 }

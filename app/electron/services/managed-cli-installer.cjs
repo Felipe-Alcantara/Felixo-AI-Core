@@ -20,6 +20,7 @@ const { killProcessTree } = require('../core/process-tree.cjs')
 const { runSupervisedProcess } = require('../core/supervised-process.cjs')
 const { getPlatformBinaryRelease } = require('../core/managed-cli-manifest.cjs')
 const { compareCliVersions, coreVersion } = require('./cli-auto-install-plan.cjs')
+const { appText } = require('../core/app-locale.cjs')
 
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000
 const LATEST_LOOKUP_TIMEOUT_MS = 30 * 1000
@@ -452,7 +453,7 @@ async function verifyManagedPackageIntegrity({
     platformName,
     killTree,
     successMessage: `Hash de ${npmPackage} consultado.`,
-    failureMessage: `Nao foi possivel consultar o hash de ${npmPackage}.`,
+    failureMessage: appText(`Nao foi possivel consultar o hash de ${npmPackage}.`, `Could not query the hash of ${npmPackage}.`),
   })
 
   if (!result.ok) {
@@ -557,7 +558,7 @@ async function installManagedPackage({
     platformName,
     killTree,
     successMessage: `${npmPackage} instalado.`,
-    failureMessage: `Nao foi possivel instalar ${npmPackage}.`,
+    failureMessage: appText(`Nao foi possivel instalar ${npmPackage}.`, `Could not install ${npmPackage}.`),
   })
 
   // Dupla-checagem: o npm pode sair com 0 tendo resolvido outra versão que a pedida.
@@ -628,7 +629,7 @@ async function runCommand({
     },
   })
 
-  const cancelled = { ok: false, cancelled: true, message: `${failureMessage} A instalacao foi cancelada.` }
+  const cancelled = { ok: false, cancelled: true, message: `${failureMessage} ${appText('A instalacao foi cancelada.', 'The installation was cancelled.')}` }
   if (outcome.skipped) return { ...cancelled, output: '' }
 
   let result
@@ -639,7 +640,7 @@ async function runCommand({
       message: `${failureMessage} ${outcome.error.message ?? ''}`.trim(),
     }
   } else if (outcome.timedOut) {
-    result = { ok: false, timedOut: true, message: `${failureMessage} A instalacao passou do tempo limite.` }
+    result = { ok: false, timedOut: true, message: `${failureMessage} ${appText('A instalacao passou do tempo limite.', 'The installation timed out.')}` }
   } else if (outcome.cancelled) {
     result = cancelled
   } else if (outcome.code === 0) {

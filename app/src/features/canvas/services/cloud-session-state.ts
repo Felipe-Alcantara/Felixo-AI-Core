@@ -4,6 +4,7 @@ import {
   type CloudSessionLaunchResult,
 } from '../../shared/types/cloud-session'
 import type { CloudSessionFollowUp, CloudSessionNodeData, CloudSessionStatus } from '../types'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Estado do cartão "Agente na nuvem", sem I/O: cada função recebe os dados do
@@ -23,13 +24,13 @@ export const CLOUD_FOLLOW_UP_MAX = 2000
 export const CLOUD_FOLLOW_UP_LIMIT = 20
 const CLOUD_TITLE_MAX = 200
 const CLOUD_MESSAGE_MAX = 2000
-const CLOUD_TITLE_FALLBACK = 'Sessão na nuvem'
+const CLOUD_TITLE_FALLBACK = () => translate('agentes.nuvem.sessao')
 const SESSION_ID_PATTERN = /^session_[A-Za-z0-9]+$/
 const SESSION_URL_PATTERN = /^https:\/\/claude\.ai\/code\/(session_[A-Za-z0-9]+)(?:\?[^\s#]*)?$/
 
-const INTERRUPTED_MESSAGE =
-  'O app foi fechado durante o disparo. A sessão pode ter sido criada: confira em claude.ai/code.'
-const UNKNOWN_MESSAGE = 'O Claude devolveu uma resposta que o app não reconheceu.'
+const INTERRUPTED_MESSAGE = () =>
+  translate('agentes.nuvem.fechadoNoDisparo')
+const UNKNOWN_MESSAGE = () => translate('agentes.nuvem.respostaEstranha')
 
 /** Erros que provam que nenhuma sessão foi criada: tentar de novo não duplica nada. */
 const SAFE_TO_RETRY: ReadonlySet<CloudSessionErrorCode> = new Set([
@@ -136,7 +137,7 @@ export function startNewSession(data: CloudSessionNodeData): CloudSessionNodeDat
  */
 export function taskProblem(task: string): string | null {
   return /^\s*-/.test(task)
-    ? 'A tarefa não pode começar com “-”: o Claude leria como uma opção. Comece com uma letra ou número.'
+    ? translate('agentes.nuvem.hifen')
     : null
 }
 
@@ -180,7 +181,7 @@ function readSession(value: unknown): CloudSessionNodeData['cloudSession'] {
   return {
     id,
     url,
-    title: typeof title === 'string' && title.trim() ? title.slice(0, CLOUD_TITLE_MAX) : CLOUD_TITLE_FALLBACK,
+    title: typeof title === 'string' && title.trim() ? title.slice(0, CLOUD_TITLE_MAX) : CLOUD_TITLE_FALLBACK(),
     createdAt,
   }
 }
@@ -202,13 +203,13 @@ function readFollowUps(value: unknown): CloudSessionFollowUp[] {
 }
 
 function readError(value: unknown): NonNullable<CloudSessionNodeData['cloudError']> {
-  if (!isRecord(value)) return { code: 'unknown', message: UNKNOWN_MESSAGE }
+  if (!isRecord(value)) return { code: 'unknown', message: UNKNOWN_MESSAGE() }
   return {
     code: readErrorCode(value.code),
     message:
       typeof value.message === 'string' && value.message.trim()
         ? value.message.slice(0, CLOUD_MESSAGE_MAX)
-        : UNKNOWN_MESSAGE,
+        : UNKNOWN_MESSAGE(),
   }
 }
 
@@ -236,7 +237,7 @@ export function normalizeLoaded(raw: unknown): CloudSessionNodeData {
       ...base,
       cloudStatus: 'failed',
       cloudFollowUps: [],
-      cloudError: { code: 'interrupted', message: INTERRUPTED_MESSAGE },
+      cloudError: { code: 'interrupted', message: INTERRUPTED_MESSAGE() },
     }
   }
   if (rawStatus === 'failed') {

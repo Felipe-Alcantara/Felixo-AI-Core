@@ -5,6 +5,8 @@ import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
 import type { CliAccount } from '../../../shared/types/cli-accounts'
 import { getSharedAccountChainStore } from '../../services/account-chain-client'
 import { removeAccountWithConfirmation } from '../../services/account-removal'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 
 /** As sessões do GitHub têm o tópico delas. */
 const PROVIDER_LABELS: Record<string, string> = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini', openia: 'Openia' }
@@ -16,13 +18,14 @@ const BOTAO = 'felixo-btn felixo-settings-btn'
  * "Agente", que já abre o terminal de login da conta nova.
  */
 export function CliAccountsSection() {
+  const { t } = useI18n()
   const [accounts, setAccounts] = useState<CliAccount[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     // A cadeia, logo abaixo, só recebe aviso do que muda nela: conta criada ou removida e saldo medido depois não chegavam lá.
     void getSharedAccountChainStore().refresh()
-    const outcome = await resultadoDeIpc(() => window.felixo?.cliAccounts?.list(), 'Não foi possível listar as contas.')
+    const outcome = await resultadoDeIpc(() => window.felixo?.cliAccounts?.list(), translate('conta.contas.erroListar'))
     if (!outcome.ok) {
       setError(outcome.message)
       return
@@ -38,9 +41,9 @@ export function CliAccountsSection() {
   }, [load])
 
   return (
-    <section aria-label="Contas das CLIs">
-      <SettingsHeader icon={Users} title="Contas das CLIs">
-        Contas cadastradas no app. Para criar uma, abra o menu “Agente” e escolha “Nova conta”.
+    <section aria-label={t('conta.contas.titulo')}>
+      <SettingsHeader icon={Users} title={t('conta.contas.titulo')}>
+        {t('conta.contas.ajuda')}
       </SettingsHeader>
       {error && (
         <p role="alert" data-tone="error" className="felixo-settings-notice mt-3">
@@ -49,10 +52,10 @@ export function CliAccountsSection() {
       )}
       {!accounts && !error && (
         <p role="status" className="mt-2 text-xs text-zinc-500">
-          Carregando contas…
+          {t('conta.contas.carregando')}
         </p>
       )}
-      {accounts?.length === 0 && <p className="felixo-settings-notice mt-3 text-center">Nenhuma conta cadastrada.</p>}
+      {accounts?.length === 0 && <p className="felixo-settings-notice mt-3 text-center">{t('conta.contas.nenhuma')}</p>}
       {accounts && accounts.length > 0 && (
         <ul className="mt-3 space-y-1.5">
           {accounts.map((account) => (
@@ -65,6 +68,7 @@ export function CliAccountsSection() {
 }
 
 function AccountItem({ account, onChanged }: { account: CliAccount; onChanged: () => Promise<void> }) {
+  const { t } = useI18n()
   const [editing, setEditing] = useState<'name' | 'key' | null>(null)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -85,7 +89,7 @@ function AccountItem({ account, onChanged }: { account: CliAccount; onChanged: (
         editing === 'name'
           ? window.felixo?.cliAccounts?.rename({ accountId: account.id, label: draft })
           : window.felixo?.cliAccounts?.setSecret({ accountId: account.id, secret: draft }),
-      editing === 'name' ? 'Não foi possível renomear a conta.' : 'Não foi possível guardar a chave da conta.',
+      editing === 'name' ? translate('conta.contas.erroRenomear') : translate('conta.contas.erroChave'),
     )
     setBusy(false)
     if (!outcome.ok) {
@@ -112,7 +116,7 @@ function AccountItem({ account, onChanged }: { account: CliAccount; onChanged: (
       if (result.status === 'failed') setError(result.message)
       if (result.status === 'removed') await onChanged()
     } catch {
-      setError('Não foi possível remover a conta.')
+      setError(translate('conta.remover.falha'))
     } finally {
       setBusy(false)
     }
@@ -125,20 +129,20 @@ function AccountItem({ account, onChanged }: { account: CliAccount; onChanged: (
           <span className="font-medium break-all">{account.label}</span>
           <span className="ml-2 text-xs text-zinc-500">
             {PROVIDER_LABELS[account.providerId]}
-            {guardaChave && (account.secretConfigured ? ' · chave guardada' : ' · sem chave')}
+            {guardaChave && (account.secretConfigured ? t('conta.contas.chaveGuardada') : t('conta.contas.semChave'))}
           </span>
         </p>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className={BOTAO} disabled={busy} onClick={() => edit('name')}>
-            Renomear
+            {t('conta.contas.renomear')}
           </button>
           {guardaChave && (
             <button type="button" className={BOTAO} disabled={busy} onClick={() => edit('key')}>
-              Trocar chave
+              {t('conta.contas.trocarChave')}
             </button>
           )}
           <button type="button" className={`${BOTAO} felixo-settings-btn-danger`} disabled={busy} onClick={() => void remove()}>
-            Remover
+            {t('conta.contas.remover')}
           </button>
         </div>
       </div>
@@ -154,14 +158,14 @@ function AccountItem({ account, onChanged }: { account: CliAccount; onChanged: (
             maxLength={editing === 'key' ? 4096 : 60}
             autoComplete="off"
             spellCheck={false}
-            aria-label={editing === 'key' ? `Nova chave da conta ${account.label}` : `Novo nome da conta ${account.label}`}
+            aria-label={editing === 'key' ? t('conta.contas.novaChave', { conta: account.label }) : t('conta.contas.novoNome', { conta: account.label })}
             className="felixo-control min-w-0 flex-1 text-xs"
           />
           <button type="submit" className={`${BOTAO} felixo-settings-btn-primary`} disabled={busy || !draft.trim()}>
-            Salvar
+            {t('conta.salvar')}
           </button>
           <button type="button" className={BOTAO} disabled={busy} onClick={() => setEditing(null)}>
-            Cancelar
+            {t('conta.cancelar')}
           </button>
         </form>
       )}

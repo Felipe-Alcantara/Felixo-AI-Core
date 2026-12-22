@@ -19,6 +19,7 @@ import {
 import type { ClaudeApiNodeData } from '../types'
 import { DeferredMarkdownContent } from '../../shared/components/DeferredMarkdownContent'
 import { NodeHeader } from './NodeHeader'
+import { useI18n } from '../../i18n/useI18n'
 
 type ClaudeApiNodeDataWithHandlers = ClaudeApiNodeData & {
   onDataChange?: (nodeId: string, patch: Partial<ClaudeApiNodeData>) => void
@@ -31,11 +32,12 @@ const BUTTON =
 // sem isso, todas as mensagens em Markdown eram redesenhadas junto e o bloco
 // travava em conversas longas. O item só muda de identidade quando muda.
 const ItemView = memo(function ItemView({ item }: { item: ClaudeApiItem }) {
+  const { t } = useI18n()
   if (item.role === 'user') {
     if (item.context) {
       return (
         <details className="rounded border border-(--f-node-border) px-2 py-1 text-[11px] text-(--f-core-secondary)">
-          <summary className="cursor-pointer">Contexto do canvas entregue ao Claude</summary>
+          <summary className="cursor-pointer">{t('agentes.api.contexto')}</summary>
           <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap">{item.text}</pre>
         </details>
       )
@@ -49,7 +51,7 @@ const ItemView = memo(function ItemView({ item }: { item: ClaudeApiItem }) {
               <img
                 key={index}
                 src={src}
-                alt={`Imagem ${index + 1} de ${count} enviada ao Claude`}
+                alt={t('agentes.api.imagemEnviada', { numero: index + 1, total: count })}
                 className="h-16 max-w-28 rounded-sm object-cover"
                 draggable={false}
               />
@@ -58,7 +60,7 @@ const ItemView = memo(function ItemView({ item }: { item: ClaudeApiItem }) {
         )}
         {!item.images && count > 0 && (
           <span className={`block text-[11px] text-(--f-core-secondary) ${item.text ? 'mb-1' : ''}`}>
-            {count === 1 ? '1 imagem' : `${count} imagens`} nesta mensagem
+            {count === 1 ? t('agentes.api.imagens.um') : t('agentes.api.imagens.varios', { total: count })}
           </span>
         )}
         {item.text}
@@ -80,13 +82,13 @@ const ItemView = memo(function ItemView({ item }: { item: ClaudeApiItem }) {
           <Wrench size={11} aria-hidden />
           <span className="font-medium">{item.name}</span>
           <span className="truncate font-mono text-(--f-core-secondary)">{item.summary}</span>
-          {item.denied && <span className="ml-auto">negado</span>}
+          {item.denied && <span className="ml-auto">{t('agentes.api.negado')}</span>}
           {!item.denied && item.result === undefined && (
-            <Loader2 size={11} className="ml-auto motion-safe:animate-spin" aria-label="em andamento" />
+            <Loader2 size={11} className="ml-auto motion-safe:animate-spin" aria-label={t('agentes.api.andamento')} />
           )}
         </summary>
         {item.result !== undefined && (
-          <pre className="mt-1 max-h-48 overflow-auto font-mono whitespace-pre-wrap">{item.result || '(sem saída)'}</pre>
+          <pre className="mt-1 max-h-48 overflow-auto font-mono whitespace-pre-wrap">{item.result || t('agentes.api.semSaida')}</pre>
         )}
       </details>
     )
@@ -121,6 +123,7 @@ const Composer = memo(function Composer({
   onSubmit: { current: (text: string, images: ClaudeApiAttachment[]) => void }
   onInterrupt: { current: () => void }
 }) {
+  const { t } = useI18n()
   const [draft, setDraft] = useState(initialDraft)
   const [attachments, setAttachments] = useState<ClaudeApiAttachment[]>([])
   const [preparing, setPreparing] = useState(0)
@@ -152,7 +155,7 @@ const Composer = memo(function Composer({
       // Cada arquivo que falhou diz o próprio motivo (não abriu, grande demais).
       const failures = results.flatMap((result) =>
         result.status === 'rejected'
-          ? [result.reason instanceof Error ? result.reason.message : 'Não foi possível ler a imagem.']
+          ? [result.reason instanceof Error ? result.reason.message : t('agentes.api.falhaImagem')]
           : [],
       )
       if (prepared.length > 0) setAttachments((current) => [...current, ...prepared])
@@ -178,12 +181,12 @@ const Composer = memo(function Composer({
       }}
     >
       {(attachments.length > 0 || preparing > 0) && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Imagens que vão com a mensagem">
+        <ul className="flex flex-wrap gap-1.5" aria-label={t('agentes.api.imagensMensagem')}>
           {attachments.map((attachment, index) => (
             <li key={attachment.id} className="relative">
               <img
                 src={attachment.thumb}
-                alt={`Imagem ${index + 1}: ${attachment.name} (${attachment.width}×${attachment.height})`}
+                alt={t('agentes.api.imagemAnexo', { numero: index + 1, nome: attachment.name, largura: attachment.width, altura: attachment.height })}
                 title={`${attachment.name} · ${attachment.width}×${attachment.height}`}
                 className="h-12 w-12 rounded-sm border border-(--f-node-border) object-cover"
                 draggable={false}
@@ -191,7 +194,7 @@ const Composer = memo(function Composer({
               <button
                 type="button"
                 className="felixo-btn-icon absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-(--f-core-black-deep) text-(--f-core-white-soft) ring-1 ring-(--f-node-border)"
-                aria-label={`Remover imagem ${index + 1}`}
+                aria-label={t('agentes.api.removerImagem', { numero: index + 1 })}
                 onClick={() => {
                   setAttachments((current) => current.filter((item) => item.id !== attachment.id))
                   setImageError(null)
@@ -203,7 +206,7 @@ const Composer = memo(function Composer({
           ))}
           {preparing > 0 && (
             <li role="status" className="flex h-12 items-center gap-1 px-1 text-[11px] text-(--f-core-secondary)">
-              <Loader2 size={12} className="motion-safe:animate-spin" aria-hidden /> Lendo imagem…
+              <Loader2 size={12} className="motion-safe:animate-spin" aria-hidden /> {t('agentes.api.lendoImagem')}
             </li>
           )}
         </ul>
@@ -215,7 +218,7 @@ const Composer = memo(function Composer({
       )}
       <div className="flex items-end gap-2">
       <textarea
-        aria-label="Mensagem para o Claude"
+        aria-label={t('agentes.api.mensagem')}
         value={draft}
         rows={2}
         onChange={(event) => setDraft(event.target.value)}
@@ -233,7 +236,7 @@ const Composer = memo(function Composer({
           }
         }}
         placeholder={
-          busy ? 'Aguarde a resposta…' : 'Mensagem (Enter envia, Shift+Enter quebra linha; Ctrl+V cola imagem)'
+          busy ? t('agentes.api.aguarde') : t('agentes.api.placeholder')
         }
         className="felixo-control min-h-0 flex-1 resize-none text-xs"
       />
@@ -242,9 +245,9 @@ const Composer = memo(function Composer({
           type="button"
           className={`${BUTTON} felixo-secondary-action`}
           onClick={() => onInterrupt.current()}
-          title="Interromper"
+          title={t('agentes.api.interromper')}
         >
-          <Square size={12} aria-hidden /> Parar
+          <Square size={12} aria-hidden /> {t('agentes.api.parar')}
         </button>
       ) : (
         <button
@@ -252,9 +255,9 @@ const Composer = memo(function Composer({
           className={`${BUTTON} felixo-primary-action`}
           disabled={!canSend}
           onClick={submit}
-          title={!hasAccount ? 'Este bloco não tem conta: crie outro pelo menu Agentes.' : 'Enviar'}
+          title={!hasAccount ? t('agentes.api.semConta') : t('agentes.enviar')}
         >
-          <Send size={12} aria-hidden /> Enviar
+          <Send size={12} aria-hidden /> {t('agentes.enviar')}
         </button>
       )}
       </div>
@@ -271,6 +274,7 @@ const Composer = memo(function Composer({
  * porque o canvas desmonta blocos fora da tela enquanto o processo segue.
  */
 function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
+  const { t } = useI18n()
   const { deleteElements } = useReactFlow()
   const nodeData = data as ClaudeApiNodeDataWithHandlers
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -353,13 +357,13 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
     if (command && images.length > 0) {
       claudeApiConversations.notice(
         id,
-        `${images.length === 1 ? 'A imagem não foi' : 'As imagens não foram'} junto: /model e /resume não levam imagem.`,
+        t(images.length === 1 ? 'agentes.api.semImagem.um' : 'agentes.api.semImagem.varios'),
       )
     }
     if (command?.kind === 'resume-list' || command?.kind === 'resume-pick') {
       const account = { accountId: nodeData.apiAccountId ?? '', cwd: nodeData.apiCwd ?? '' }
       if (!account.accountId || !account.cwd) {
-        claudeApiConversations.notice(id, 'Este bloco não tem conta ou projeto para procurar conversas.', 'error')
+        claudeApiConversations.notice(id, t('agentes.api.semProjeto'), 'error')
         return
       }
       void (command.kind === 'resume-list'
@@ -370,19 +374,19 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
     if (command?.kind === 'model-show') {
       claudeApiConversations.notice(
         id,
-        `Modelo atual: ${nodeData.apiModel || 'padrão da conta'}. Para trocar: /model ${CLAUDE_API_MODEL_ALIASES.join(' | ')} | <nome completo, ex.: claude-sonnet-5-5> | default.`,
+        t('agentes.api.modeloAtual', { modelo: nodeData.apiModel || t('agentes.api.padraoDaConta'), apelidos: CLAUDE_API_MODEL_ALIASES.join(' | ') }),
       )
       return
     }
     if (command?.kind === 'model-invalid') {
-      claudeApiConversations.notice(id, `"${command.value}" não é um nome de modelo válido.`, 'error')
+      claudeApiConversations.notice(id, t('agentes.api.modeloInvalido', { valor: command.value }), 'error')
       return
     }
     if (command?.kind === 'model-set') {
       change({ apiModel: command.model ?? undefined })
       claudeApiConversations.notice(
         id,
-        `Modelo trocado para ${command.model ?? 'o padrão da conta'}. Vale a partir da próxima mensagem; a conversa continua.`,
+        t('agentes.api.modeloTrocado', { modelo: command.model ?? t('agentes.api.oPadraoDaConta') }),
       )
       return
     }
@@ -410,18 +414,18 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
       <NodeHeader
         icon={<KeyRound size={13} aria-hidden />}
         editableValue={nodeData.label ?? ''}
-        placeholder="Claude (chave de API)"
+        placeholder={t('agentes.api.tituloChave')}
         onTitleChange={(label) => change({ label })}
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
       />
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-(--f-node-border) px-3 py-1 text-[10px] text-(--f-core-secondary)">
-        <span title="Conta">{nodeData.apiAccountLabel ?? 'Conta por chave de API'}</span>
+        <span title={t('agentes.api.conta')}>{nodeData.apiAccountLabel ?? t('agentes.api.contaPorChave')}</span>
         {projectName && <span title={nodeData.apiCwd}>· {projectName}</span>}
         {nodeData.apiModel && <span>· {nodeData.apiModel}</span>}
-        {nodeData.apiEffort && <span>· esforço {nodeData.apiEffort}</span>}
-        <span>· {nodeData.apiYolo ? 'Yolo' : 'pede permissão'}</span>
-        <span className="ml-auto" title="Gasto desta conversa, informado pelo Claude Code a cada resposta">
+        {nodeData.apiEffort && <span>· {t('agentes.api.esforco', { nivel: nodeData.apiEffort })}</span>}
+        <span>· {nodeData.apiYolo ? 'Yolo' : t('agentes.api.pedePermissao')}</span>
+        <span className="ml-auto" title={t('agentes.api.gasto')}>
           {formatUsd(conversation.totalCostUsd)}
         </span>
       </div>
@@ -445,13 +449,12 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
         <div ref={contentRef} className="flex min-w-0 flex-col gap-2 p-3">
         {conversation.items.length === 0 && !conversation.streamingText && (
           <p className="text-[11px] text-(--f-core-secondary)">
-            Claude Code pela chave de API, sem a tela do terminal. Ele lê e edita os arquivos do projeto e roda
-            comandos{nodeData.apiYolo ? ' sem pedir permissão (Yolo)' : '; cada ação pede sua permissão aqui'}.
+            {t(nodeData.apiYolo ? 'agentes.api.introYolo' : 'agentes.api.introPermissao')}
           </p>
         )}
         {nodeData.apiInitialText && !nodeData.apiContextSent && (
           <details className="rounded border border-(--f-node-border) px-2 py-1 text-[11px] text-(--f-core-secondary)">
-            <summary className="cursor-pointer">Contexto do canvas entregue ao Claude (instrução de sistema)</summary>
+            <summary className="cursor-pointer">{t('agentes.api.contextoInstrucao')}</summary>
             <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap">{nodeData.apiInitialText}</pre>
           </details>
         )}
@@ -466,18 +469,18 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
         )}
         {busy && !conversation.streamingText && conversation.permissions.length === 0 && (
           <div role="status" className="flex items-center gap-1 text-[11px] text-(--f-core-secondary)">
-            <Loader2 size={12} className="motion-safe:animate-spin" aria-hidden /> Trabalhando…
+            <Loader2 size={12} className="motion-safe:animate-spin" aria-hidden /> {t('agentes.api.trabalhando')}
           </div>
         )}
         {conversation.permissions.map((permission) => (
           <div
             key={permission.requestId}
             role="group"
-            aria-label={`Permissão para ${permission.toolName}`}
+            aria-label={t('agentes.api.permissaoPara', { ferramenta: permission.toolName })}
             className="rounded border border-amber-500/60 p-2"
           >
             <p className="mb-1 flex items-center gap-1 font-medium">
-              <ShieldAlert size={12} aria-hidden /> O Claude quer usar {permission.toolName}
+              <ShieldAlert size={12} aria-hidden /> {t('agentes.api.querUsar', { ferramenta: permission.toolName })}
             </p>
             {(permission.summary || permission.description) && (
               <pre className="mb-2 max-h-32 overflow-auto font-mono text-[11px] whitespace-pre-wrap">
@@ -490,14 +493,14 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
                 className={`${BUTTON} felixo-primary-action`}
                 onClick={() => void claudeApiConversations.answerPermission(id, permission.requestId, true)}
               >
-                Permitir
+                {t('agentes.api.permitir')}
               </button>
               <button
                 type="button"
                 className={`${BUTTON} felixo-secondary-action`}
                 onClick={() => void claudeApiConversations.answerPermission(id, permission.requestId, false)}
               >
-                Negar
+                {t('agentes.api.negar')}
               </button>
             </div>
           </div>
@@ -508,12 +511,11 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
       {showCostNotice && (
         <div role="alert" className="nodrag flex flex-col gap-1.5 border-t border-amber-500/60 p-2 text-[11px]">
           <p>
-            Esta conta usa chave de API e é cobrada por token a cada mensagem. O gasto da conversa aparece no topo
-            do bloco, atualizado a cada resposta. Não há teto: acompanhe o valor.
+            {t('agentes.api.custo')}
           </p>
           <label className="flex items-center gap-1.5">
             <input type="checkbox" checked={rememberCost} onChange={(event) => setRememberCost(event.target.checked)} />
-            Não perguntar de novo para esta conta
+            {t('agentes.api.naoPerguntar')}
           </label>
           <button
             type="button"
@@ -523,7 +525,7 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
               setNoticeVersion((value) => value + 1)
             }}
           >
-            Entendi, continuar
+            {t('agentes.api.entendi')}
           </button>
         </div>
       )}

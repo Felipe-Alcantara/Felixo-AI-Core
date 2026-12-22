@@ -1,3 +1,5 @@
+import { translate, getLocale } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 /** Valor no preço oficial quando ele é em yuan; o resto da tabela já vem convertido para dólar. */
 export type OriginalPrice = {
   currency: 'CNY'
@@ -132,7 +134,7 @@ const number = (value: number, digits: number) =>
 
 /** "US$ 4,00"; "sem preço" quando não há valor. */
 export function formatUsd(usd: number | null, digits = 2): string {
-  return usd === null ? 'sem preço' : `US$ ${number(usd, digits)}`
+  return usd === null ? translate('uso.semPreco') : `US$ ${number(usd, digits)}`
 }
 
 /** "R$ 23,13"; `null` sem valor ou sem cotação. */
@@ -142,7 +144,7 @@ export function formatBrl(usd: number | null, rate: Pick<ExchangeRate, 'brlPerUs
 
 /** "¥ 6,00"; "sem preço" quando não há valor. */
 export function formatCny(cny: number | null | undefined, digits = 2): string {
-  return cny === null || cny === undefined ? 'sem preço' : `¥ ${number(cny, digits)}`
+  return cny === null || cny === undefined ? translate('uso.semPreco') : `¥ ${number(cny, digits)}`
 }
 
 /** "US$ 4,00 (R$ 23,13)"; "sem preço" quando não há valor. */
@@ -151,16 +153,16 @@ export function formatUsdBrl(usd: number | null, rate: Pick<ExchangeRate, 'brlPe
   return brl ? `${formatUsd(usd, digits)} (${brl})` : formatUsd(usd, digits)
 }
 
-const RATE_ORIGIN_LABELS: Record<ExchangeRate['origin'], string> = {
-  'ao vivo': 'cotação ao vivo',
-  cache: 'última cotação ao vivo salva',
-  reserva: 'cotação de reserva da tabela',
+const RATE_ORIGIN_LABELS: Record<ExchangeRate['origin'], MessageKey> = {
+  'ao vivo': 'uso.cotacao.aoVivo',
+  cache: 'uso.cotacao.cache',
+  reserva: 'uso.cotacao.reserva',
 }
 
 /** "US$ 1 = R$ 5,7821 e ¥ 6,6661 (cotação ao vivo, Frankfurter, 2026-11-17)". */
 export function describeRate(rate: ExchangeRate): string {
-  const value = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 4 })
-  return `US$ 1 = R$ ${value(rate.brlPerUsd)} e ¥ ${value(rate.cnyPerUsd)} (${RATE_ORIGIN_LABELS[rate.origin]}, ${rate.source}, ${rate.date})`
+  const value = (n: number) => n.toLocaleString(getLocale(), { maximumFractionDigits: 4 })
+  return translate('uso.cotacao', { brl: value(rate.brlPerUsd), cny: value(rate.cnyPerUsd), origem: translate(RATE_ORIGIN_LABELS[rate.origin]), fonte: rate.source, data: rate.date })
 }
 
 /** Para cada modelo, os nomes das assinaturas que dão acesso a ele. */

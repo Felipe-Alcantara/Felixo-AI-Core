@@ -1,6 +1,7 @@
 // "Perguntar", na barra de cima do canvas: pergunta rápida a uma CLI sem abrir
 // terminal. A resposta chega por streaming; a conversa pode virar nota, ser
 // copiada ou continuar como agente de terminal. Atalho: Ctrl+Shift+Espaço.
+import { useI18n } from '../../i18n/useI18n'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ClipboardCopy, LoaderCircle, MessageCircleQuestion, Plus, Square, StickyNote, Terminal } from 'lucide-react'
@@ -36,6 +37,7 @@ type Props = {
 const ACTION = 'felixo-btn inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-zinc-200 ring-1 ring-white/15 hover:bg-white/6 aria-disabled:cursor-not-allowed aria-disabled:opacity-40'
 
 export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel, onSaveNote, onContinueAsAgent }: Props) {
+  const { t } = useI18n()
   const panelId = useId()
   const containerRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -109,9 +111,9 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text)
-      setFeedback('Conversa copiada.')
+      setFeedback(t('blocos.pergunta.copiada'))
     } catch {
-      setFeedback('Não consegui copiar.')
+      setFeedback(t('blocos.pergunta.falhaCopiar'))
     }
   }
 
@@ -123,12 +125,12 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
         onClick={() => (open ? close() : onOpenChange(true))}
         aria-expanded={open}
         aria-controls={panelId}
-        title={`Pergunta rápida a uma CLI, sem terminal (${shortcutLabel})`}
+        title={t('blocos.pergunta.dica', { atalho: shortcutLabel })}
         className="felixo-btn-icon flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs text-(--f-core-white-soft) hover:bg-white/10"
         data-quick-question-trigger
       >
         {running ? <LoaderCircle size={14} className="motion-safe:animate-spin" aria-hidden /> : <MessageCircleQuestion size={14} aria-hidden />}
-        Perguntar
+        {t('blocos.pergunta.perguntar')}
       </button>
 
       {open && anchor && createPortal(
@@ -136,12 +138,12 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
           ref={panelRef}
           id={panelId}
           role="dialog"
-          aria-label="Pergunta rápida"
+          aria-label={t('blocos.pergunta.rapida')}
           style={{ top: anchor.top, right: anchor.right }}
           className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[28rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"
         >
           {!module ? (
-            <p className="text-xs text-zinc-400">Nenhum módulo de pergunta rápida disponível.</p>
+            <p className="text-xs text-zinc-400">{t('blocos.pergunta.semModulo')}</p>
           ) : (
             <>
               <div className="flex gap-1.5">
@@ -151,8 +153,8 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
                     setModuleId(value)
                     chat.reset()
                   }}
-                  aria-label="Módulo da pergunta rápida"
-                  menuLabel="Módulos de pergunta rápida"
+                  aria-label={t('blocos.pergunta.modulo')}
+                  menuLabel={t('blocos.pergunta.modulos')}
                   className="min-w-0 flex-1"
                   options={modules.map((item) => ({
                     value: item.id,
@@ -164,19 +166,19 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
                   <FelixoSelect
                     value={chatAccountToValue(account.selection)}
                     onChange={(value) => account.setSelection(chatAccountFromValue(value))}
-                    aria-label="Conta da pergunta rápida"
-                    menuLabel="Conta em que a pergunta roda"
+                    aria-label={t('blocos.pergunta.conta')}
+                    menuLabel={t('blocos.pergunta.contaRoda')}
                     className="min-w-0 flex-1"
                     options={[
-                      { value: CHAT_SYSTEM_VALUE, label: 'Login do sistema', description: 'Sessão atual do computador' },
-                      ...(account.chainAvailable ? [{ value: CHAT_CHAIN_VALUE, label: 'Automática (cadeia)' }] : []),
-                      ...account.accounts.map((item) => ({ value: item.id, label: item.label, description: 'Conta fixa' })),
+                      { value: CHAT_SYSTEM_VALUE, label: t('blocos.pergunta.loginSistema'), description: t('blocos.pergunta.sessaoAtual') },
+                      ...(account.chainAvailable ? [{ value: CHAT_CHAIN_VALUE, label: t('blocos.pergunta.cadeia') }] : []),
+                      ...account.accounts.map((item) => ({ value: item.id, label: item.label, description: t('blocos.pergunta.contaFixa') })),
                     ]}
                   />
                 )}
               </div>
               <p className="text-[11px] text-zinc-500">
-                {run?.cli}{run?.model ? ` · ${run.model}` : ''}{run?.effort ? ` · ${run.effort}` : ''} · acesso total, numa pasta de rascunho do app
+                {run?.cli}{run?.model ? ` · ${run.model}` : ''}{run?.effort ? ` · ${run.effort}` : ''} · {t('blocos.pergunta.acesso')}
               </p>
 
               {(hasTurns || chat.streaming) && (
@@ -190,7 +192,7 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
                   {chat.streaming && (
                     <div>
                       <p className="text-xs font-medium text-zinc-400">{chat.streaming.question}</p>
-                      <p className="whitespace-pre-wrap text-zinc-100">{chat.streaming.text || 'Pensando…'}</p>
+                      <p className="whitespace-pre-wrap text-zinc-100">{chat.streaming.text || t('blocos.pergunta.pensando')}</p>
                     </div>
                   )}
                 </div>
@@ -205,30 +207,30 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder={hasTurns ? 'Continue a conversa…' : 'Pergunte qualquer coisa'}
-                aria-label="Pergunta"
+                placeholder={hasTurns ? t('blocos.pergunta.continue') : t('blocos.pergunta.qualquer')}
+                aria-label={t('blocos.pergunta.pergunta')}
                 className="felixo-field w-full resize-y px-2 py-1.5 text-sm outline-hidden"
               />
               <div className="flex flex-wrap items-center gap-1.5">
                 {running ? (
                   <button type="button" onClick={chat.stop} className={ACTION}>
-                    <Square size={11} aria-hidden /> Parar
+                    <Square size={11} aria-hidden /> {t('blocos.pergunta.parar')}
                   </button>
                 ) : (
                   <button type="button" onClick={() => void submit()} className="felixo-btn felixo-primary-action px-3 py-1 text-xs">
-                    Perguntar
+                    {t('blocos.pergunta.perguntar')}
                   </button>
                 )}
                 <button type="button" onClick={hasTurns ? () => void copy() : undefined} aria-disabled={!hasTurns || undefined} className={ACTION}>
-                  <ClipboardCopy size={11} aria-hidden /> Copiar
+                  <ClipboardCopy size={11} aria-hidden /> {t('blocos.pergunta.copiar')}
                 </button>
                 <button
                   type="button"
-                  onClick={hasTurns ? () => { onSaveNote(text); setFeedback('Nota criada no canvas.') } : undefined}
+                  onClick={hasTurns ? () => { onSaveNote(text); setFeedback(t('blocos.pergunta.notaCriada')) } : undefined}
                   aria-disabled={!hasTurns || undefined}
                   className={ACTION}
                 >
-                  <StickyNote size={11} aria-hidden /> Salvar como nota
+                  <StickyNote size={11} aria-hidden /> {t('blocos.pergunta.salvarNota')}
                 </button>
                 <button
                   type="button"
@@ -236,17 +238,17 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
                   aria-disabled={!hasTurns || running || undefined}
                   className={ACTION}
                 >
-                  <Terminal size={11} aria-hidden /> Continuar como agente
+                  <Terminal size={11} aria-hidden /> {t('blocos.pergunta.continuarAgente')}
                 </button>
-                <button type="button" onClick={running ? undefined : chat.reset} aria-disabled={running || undefined} title="Começar uma conversa nova" className={`${ACTION} ml-auto`}>
-                  <Plus size={11} aria-hidden /> Nova
+                <button type="button" onClick={running ? undefined : chat.reset} aria-disabled={running || undefined} title={t('blocos.pergunta.novaDica')} className={`${ACTION} ml-auto`}>
+                  <Plus size={11} aria-hidden /> {t('blocos.pergunta.nova')}
                 </button>
               </div>
               {feedback && <p role="status" className="text-[11px] text-zinc-400">{feedback}</p>}
 
               {chat.recent.length > 0 && !hasTurns && !chat.streaming && (
                 <div>
-                  <p className="felixo-field-label">Recentes</p>
+                  <p className="felixo-field-label">{t('blocos.pergunta.recentes')}</p>
                   <ul className="max-h-32 space-y-0.5 overflow-y-auto">
                     {chat.recent.map((item) => (
                       <li key={item.id}>
@@ -260,7 +262,7 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
                           className="w-full truncate rounded-sm px-1.5 py-0.5 text-left text-xs text-zinc-300 hover:bg-white/6"
                           title={item.turns[0]?.question}
                         >
-                          {item.turns[0]?.question ?? '(vazia)'} <span className="text-zinc-500">· {item.moduleName}</span>
+                          {item.turns[0]?.question ?? t('blocos.pergunta.vazia')} <span className="text-zinc-500">· {item.moduleName}</span>
                         </button>
                       </li>
                     ))}

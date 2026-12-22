@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type {
   AgentAccessLevel,
   Model,
@@ -56,9 +57,9 @@ function getCliTypeDefaults(cliType: Model['cliType']) {
 
 /** O seletor "Acesso", igual no compositor do Chat e nos campos do orquestrador. */
 export const ACCESS_LEVEL_OPTIONS: Array<{ value: AgentAccessLevel; label: string }> = [
-  { value: 'total', label: 'Acesso total' },
-  { value: 'project', label: 'Editar no projeto' },
-  { value: 'read', label: 'Só leitura' },
+  { value: 'total', get label() { return translate('acesso.total') } },
+  { value: 'project', get label() { return translate('acesso.projeto') } },
+  { value: 'read', get label() { return translate('acesso.leitura') } },
 ]
 
 export const defaultOrchestratorSettings: OrchestratorSettings = {

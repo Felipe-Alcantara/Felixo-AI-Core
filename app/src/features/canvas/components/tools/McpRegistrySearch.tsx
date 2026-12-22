@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
 import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 import type { McpCatalogItem, McpSearchResult } from '../../services/mcp-catalog'
 
 const BOTAO = 'felixo-btn felixo-settings-btn'
-const FALHA = 'Não foi possível buscar no registro oficial.'
+const falha = () => translate('mcp.registro.falha')
 
 type Props = {
   onOpen: (item: McpCatalogItem) => void
@@ -16,6 +18,7 @@ type Props = {
  * confiança, com uma confirmação a mais.
  */
 export function McpRegistrySearch({ onOpen, onOpenCurated }: Props) {
+  const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<McpSearchResult[] | null>(null)
   const [next, setNext] = useState<string | null>(null)
@@ -33,9 +36,9 @@ export function McpRegistrySearch({ onOpen, onOpenCurated }: Props) {
       const result = await action()
       if (request !== requestRef.current) return
       if (result?.ok) done(result)
-      else setError(result?.message ?? FALHA)
+      else setError(result?.message ?? falha())
     } catch (failure) {
-      if (request === requestRef.current) setError(mensagemDeFalha(failure, FALHA))
+      if (request === requestRef.current) setError(mensagemDeFalha(failure, falha()))
     } finally {
       if (request === requestRef.current) setBusy(false)
     }
@@ -65,9 +68,9 @@ export function McpRegistrySearch({ onOpen, onOpenCurated }: Props) {
 
   return (
     <div className="mt-4 border-t border-white/10 pt-3">
-      <p className="text-xs font-medium text-zinc-300">Buscar no registro oficial (não curado)</p>
+      <p className="text-xs font-medium text-zinc-300">{t('mcp.registro.titulo')}</p>
       <p className="mt-1 text-xs leading-relaxed text-(--color-warning)">
-        Qualquer pessoa publica lá e ninguém confere o conteúdo. Prefira o catálogo acima.
+        {t('mcp.registro.aviso')}
       </p>
       <form
         className="mt-2 flex gap-2"
@@ -79,42 +82,42 @@ export function McpRegistrySearch({ onOpen, onOpenCurated }: Props) {
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label="Nome do servidor no registro oficial"
-          placeholder="parte do nome (ex.: github)"
+          aria-label={t('mcp.registro.nomeServidor')}
+          placeholder={t('mcp.registro.dica')}
           spellCheck={false}
           className="felixo-control min-w-0 flex-1 text-xs"
         />
         <button type="submit" disabled={busy || !query.trim()} className={BOTAO}>
-          Buscar
+          {t('mcp.registro.buscar')}
         </button>
       </form>
       {busy && (
         <p className="mt-1 text-xs text-zinc-500" aria-live="polite">
-          Consultando o registro…
+          {t('mcp.registro.consultando')}
         </p>
       )}
       {results && results.length === 0 && !busy && (
-        <p className="mt-1 text-xs text-zinc-500">Nada com esse nome. O registro só compara o nome do servidor.</p>
+        <p className="mt-1 text-xs text-zinc-500">{t('mcp.registro.nada')}</p>
       )}
       {results && results.length > 0 && (
-        <ul className="mt-1 space-y-1" aria-label="Resultados do registro oficial">
+        <ul className="mt-1 space-y-1" aria-label={t('mcp.registro.resultados')}>
           {results.map((result) => (
             <li key={`${result.name}@${result.version}`} className="felixo-settings-item">
               <p className="break-words text-xs text-zinc-200">{result.title}</p>
               <p className="break-all text-xs text-zinc-500">
                 {result.name} · {result.version}
                 {result.publicadoEm ? ` · ${result.publicadoEm.split('-').reverse().join('/')}` : ''}
-                {result.obsoleto ? ' · marcado como obsoleto' : ''}
+                {result.obsoleto ? t('mcp.registro.obsoleto') : ''}
               </p>
               <p className="text-xs text-zinc-500">{result.description}</p>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => (result.curadoComo ? onOpenCurated(result.curadoComo) : open(result))}
-                aria-label={result.curadoComo ? `Abrir a versão curada de ${result.title}` : `Ver ${result.name} (não curado)`}
+                aria-label={result.curadoComo ? t('mcp.registro.abrirCuradaDe', { nome: result.title }) : t('mcp.registro.verNome', { nome: result.name })}
                 className={`${BOTAO} mt-1`}
               >
-                {result.curadoComo ? 'Abrir a versão curada' : 'Ver (não curado)'}
+                {result.curadoComo ? t('mcp.registro.abrirCurada') : t('mcp.registro.ver')}
               </button>
             </li>
           ))}
@@ -122,7 +125,7 @@ export function McpRegistrySearch({ onOpen, onOpenCurated }: Props) {
       )}
       {next && (
         <button type="button" disabled={busy} onClick={() => search(next)} className={`${BOTAO} mt-1`}>
-          Mais resultados
+          {t('mcp.registro.mais')}
         </button>
       )}
       {error && (

@@ -13,6 +13,7 @@ import {
   type AgentShortcutId,
 } from '../services/canvas-shortcuts'
 import { SIDEBAR_SHORTCUT_ACTIONS } from '../services/sidebar-shortcuts'
+import { useI18n } from '../../i18n/useI18n'
 
 type Badge = { id: string; number: number; left: number; top: number }
 
@@ -51,12 +52,13 @@ export function TerminalShortcutsLayer({
 }
 
 function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: string; dictationShortcut: string; onClose: () => void }) {
+  const { t } = useI18n()
   const painelRef = useRef<HTMLDivElement>(null)
   const tituloId = useId()
   const { shortcuts } = useSidebarShortcuts()
   const { shortcuts: agentShortcuts } = useAgentShortcuts()
   const { settings: quickQuestion } = useQuickQuestionSettings()
-  const chosen = 'Em qualquer lugar; a tecla muda em Configurações'
+  const chosen = t('agentes.atalhos.escolhido')
   const rows = [
     ...CANVAS_SHORTCUTS.map((entry) => ({
       ...entry,
@@ -66,12 +68,12 @@ function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: st
           : shortcutLabel(entry, platform),
     })),
     // Os que a pessoa escolhe: ditado e pergunta sempre têm tecla; os do canvas, só depois de definidos.
-    { id: 'dictation', keys: formatShortcutKeys(dictationShortcut, platform), description: 'Ditar por voz', context: chosen },
-    { id: 'quick-question', keys: formatShortcutKeys(quickQuestion.shortcut, platform), description: 'Perguntar (pergunta rápida)', context: chosen },
+    { id: 'dictation', keys: formatShortcutKeys(dictationShortcut, platform), description: t('agentes.atalhos.ditar'), context: chosen },
+    { id: 'quick-question', keys: formatShortcutKeys(quickQuestion.shortcut, platform), description: t('agentes.atalhos.perguntar'), context: chosen },
     ...SIDEBAR_SHORTCUT_ACTIONS.flatMap(({ id, label }) => {
       const shortcut = shortcuts[id]
       return shortcut
-        ? [{ id, keys: formatShortcutKeys(shortcut, platform), description: label, context: 'Definido por você; fora de campos de texto e do terminal' }]
+        ? [{ id, keys: formatShortcutKeys(shortcut, platform), description: label, context: t('agentes.atalhos.definido') }]
         : []
     }),
   ]
@@ -127,13 +129,13 @@ function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: st
       >
         <div className="mb-3 flex items-start justify-between gap-2">
           <h2 id={tituloId} className="text-sm font-semibold text-zinc-100">
-            Atalhos do teclado
+            {t('agentes.atalhos.titulo')}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-            aria-label="Fechar"
+            aria-label={t('agentes.troca.fechar')}
           >
             <X size={15} />
           </button>

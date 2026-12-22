@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 
 type Estado = { conectado: boolean; escrita: boolean }
 
-const ROTULO = 'Também permitir que os agentes criem e comentem issues e pull requests'
+const ROTULO = 'mcp.github.rotulo'
 
 /**
  * Segundo passo do GitHub MCP: o padrão é só leitura; liberar a escrita cria um cadastro à parte,
@@ -12,6 +14,7 @@ const ROTULO = 'Também permitir que os agentes criem e comentem issues e pull r
  * arquivos esperam um "Permitir" no app e apagar não faz parte dele (ver `electron/services/mcp/github-mcp.cjs`).
  */
 export function GithubMcpEscrita() {
+  const { t } = useI18n()
   const [estado, setEstado] = useState<Estado | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -39,10 +42,10 @@ export function GithubMcpEscrita() {
         // A lista de MCPs cadastrados ganha ou perde o "GitHub (também criar issues e PRs)".
         window.dispatchEvent(new Event('felixo:mcp-servers-changed'))
       } else {
-        setErro(resultado?.message ?? 'Não foi possível mudar a escrita do GitHub.')
+        setErro(resultado?.message ?? translate('mcp.github.erro'))
       }
     } catch (falha) {
-      setErro(mensagemDeFalha(falha, 'Não foi possível mudar a escrita do GitHub.'))
+      setErro(mensagemDeFalha(falha, translate('mcp.github.erro')))
     } finally {
       setOcupado(false)
     }
@@ -50,17 +53,16 @@ export function GithubMcpEscrita() {
 
   if (!estado?.conectado) return null
   return (
-    <div className="felixo-settings-item mt-3" role="group" aria-label="Escrita no GitHub">
+    <div className="felixo-settings-item mt-3" role="group" aria-label={t('mcp.github.escrita')}>
       <div className="flex items-center justify-between gap-3 text-xs font-medium text-zinc-100">
-        <span>{ROTULO}</span>
-        <FelixoToggle checked={estado.escrita} disabled={ocupado} onChange={(ligar) => void mudar(ligar)} label={ROTULO} />
+        <span>{t(ROTULO)}</span>
+        <FelixoToggle checked={estado.escrita} disabled={ocupado} onChange={(ligar) => void mudar(ligar)} label={t(ROTULO)} />
       </div>
       <p className="mt-1 text-xs leading-relaxed text-zinc-400">
         {estado.escrita
-          ? 'Escolha “GitHub (também criar issues e PRs)” ao abrir o agente ou no preset. O “GitHub” comum continua só leitura.'
-          : 'Desligado: os agentes só leem repositórios, issues e pull requests.'}{' '}
-        Mesclar pull requests e enviar arquivos só acontecem depois do seu “Permitir” no app. Apagar não é entregue ao
-        agente, em nenhum dos dois.
+          ? t('mcp.github.ligado')
+          : t('mcp.github.desligado')}{' '}
+        {t('mcp.github.mesclar')}
       </p>
       {erro && (
         <p role="alert" data-tone="error" className="felixo-settings-notice mt-2 break-words">

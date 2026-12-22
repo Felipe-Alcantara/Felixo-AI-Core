@@ -7,25 +7,30 @@ import {
   type ClaudeCostDimension,
   type ClaudeCostGroup,
   type ClaudeCostHistoryResult,
-} from '../../../shared/agent-usage/claude-cost'
+} from '../../../shared/agent-usage/claude-cost'
+import { getLocale } from '../../../i18n/i18n-store'
+import type { MessageKey } from '../../../i18n/messages.pt-BR'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 const PERIODS = [7, 30, 90] as const
-const DIMENSIONS: ReadonlyArray<{ id: ClaudeCostDimension; label: string }> = [
-  { id: 'project', label: 'Por projeto' },
-  { id: 'model', label: 'Por modelo' },
-  { id: 'day', label: 'Por dia' },
+const DIMENSIONS: ReadonlyArray<{ id: ClaudeCostDimension; label: MessageKey }> = [
+  { id: 'project', label: 'custo.porProjeto' },
+  { id: 'model', label: 'custo.porModelo' },
+  { id: 'day', label: 'custo.porDia' },
 ]
 
 function GroupTable({ groups }: { groups: ClaudeCostGroup[] }) {
-  if (groups.length === 0) return <p className="text-xs text-zinc-500">Nenhuma conversa do Claude ou do Codex no período.</p>
+  const { t } = useI18n()
+  if (groups.length === 0) return <p className="text-xs text-zinc-500">{t('custo.nenhuma')}</p>
   return (
     <table className="w-full text-left text-xs text-zinc-300">
       <thead className="text-zinc-500">
         <tr>
-          <th scope="col" className="py-1 pr-2 font-normal">Item</th>
-          <th scope="col" className="py-1 pr-2 text-right font-normal">Respostas</th>
-          <th scope="col" className="py-1 pr-2 text-right font-normal">Tokens</th>
-          <th scope="col" className="py-1 text-right font-normal">Custo equivalente</th>
+          <th scope="col" className="py-1 pr-2 font-normal">{t('custo.item')}</th>
+          <th scope="col" className="py-1 pr-2 text-right font-normal">{t('custo.respostas')}</th>
+          <th scope="col" className="py-1 pr-2 text-right font-normal">{t('custo.tokens')}</th>
+          <th scope="col" className="py-1 text-right font-normal">{t('custo.equivalente')}</th>
         </tr>
       </thead>
       <tbody>
@@ -34,11 +39,11 @@ function GroupTable({ groups }: { groups: ClaudeCostGroup[] }) {
             <th scope="row" className="py-1 pr-2 font-normal">
               {group.key} <span className="text-zinc-500">· {COST_ORIGIN_LABELS[group.origin]}</span>
             </th>
-            <td className="py-1 pr-2 text-right tabular-nums">{group.messages.toLocaleString('pt-BR')}</td>
-            <td className="py-1 pr-2 text-right tabular-nums">{group.tokens.toLocaleString('pt-BR')}</td>
+            <td className="py-1 pr-2 text-right tabular-nums">{group.messages.toLocaleString(getLocale())}</td>
+            <td className="py-1 pr-2 text-right tabular-nums">{group.tokens.toLocaleString(getLocale())}</td>
             <td className="py-1 text-right tabular-nums">
               {formatCostUsd(group.costUsd)}
-              {group.partial && group.costUsd !== null ? ' (parcial)' : ''}
+              {group.partial && group.costUsd !== null ? translate('custo.parcial') : ''}
             </td>
           </tr>
         ))}
@@ -53,6 +58,7 @@ function GroupTable({ groups }: { groups: ClaudeCostGroup[] }) {
  * O preço vem da tabela de preços (online ou embutida) ou de um claude-pricing.json do usuário.
  */
 export function ClaudeCostTab() {
+  const { t } = useI18n()
   const [days, setDays] = useState<number>(30)
   const [by, setBy] = useState<ClaudeCostDimension>('project')
   const [result, setResult] = useState<ClaudeCostHistoryResult | null>(null)
@@ -61,14 +67,14 @@ export function ClaudeCostTab() {
   const load = useCallback(async () => {
     const bridge = window.felixo?.agentUsage
     if (!bridge?.claudeCostHistory) {
-      setResult({ ok: false, message: 'Disponível só no app instalado.' })
+      setResult({ ok: false, message: translate('custo.soApp') })
       return
     }
     setLoading(true)
     try {
       setResult(await bridge.claudeCostHistory({ days }))
     } catch {
-      setResult({ ok: false, message: 'Não foi possível falar com o processo principal.' })
+      setResult({ ok: false, message: translate('custo.falhaPrincipal') })
     } finally {
       setLoading(false)
     }
@@ -94,7 +100,7 @@ export function ClaudeCostTab() {
             onClick={() => setDays(period)}
             className={`felixo-btn rounded-sm px-2 py-1 ${days === period ? 'bg-white/10 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'}`}
           >
-            {period} dias
+            {period}{t('custo.dias')}
           </button>
         ))}
         <span className="mx-1 h-3 w-px bg-white/10" aria-hidden="true" />
@@ -106,7 +112,7 @@ export function ClaudeCostTab() {
             onClick={() => setBy(item.id)}
             className={`felixo-btn rounded-sm px-2 py-1 ${by === item.id ? 'bg-white/10 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'}`}
           >
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
         <button
@@ -116,7 +122,7 @@ export function ClaudeCostTab() {
           className="felixo-btn ml-auto flex items-center gap-1.5 rounded-md bg-zinc-800 px-2 py-1 text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
         >
           <RefreshCw size={12} className={loading ? 'animate-spin' : undefined} />
-          Atualizar
+          {t('custo.atualizar')}
         </button>
       </div>
 
@@ -126,19 +132,19 @@ export function ClaudeCostTab() {
         <>
           <p className="text-xs text-zinc-400">
             {result.pricing
-              ? `Total no período: ${formatCostUsd(total)} · preços: ${result.pricing.source}, em ${result.pricing.asOf}.`
-              : 'Sem tabela de preços: só os tokens aparecem.'}
+              ? t('custo.total', { v1: formatCostUsd(total), source: result.pricing.source, asOf: result.pricing.asOf })
+              : t('custo.semTabela')}
           </p>
           {days > 30 && (
-            <p className="text-xs text-zinc-500">O Claude Code apaga conversas com mais de 30 dias, por padrão: o que foi apagado não entra na soma.</p>
+            <p className="text-xs text-zinc-500">{t('custo.apaga')}</p>
           )}
           {result.pricing && result.unpricedModels.length > 0 && (
             <p className="text-xs text-amber-300">
-              Sem preço na tabela: {result.unpricedModels.join(', ')}. O total não inclui esses modelos.
+              {t('custo.semPreco')}{result.unpricedModels.join(', ')}{t('custo.naoInclui')}
             </p>
           )}
           {result.truncated && (
-            <p className="text-xs text-amber-300">Muitos arquivos de conversa: a leitura parou no limite e os totais podem estar incompletos.</p>
+            <p className="text-xs text-amber-300">{t('custo.limite')}</p>
           )}
           <GroupTable groups={groups} />
         </>

@@ -10,12 +10,17 @@
  */
 
 const path = require('node:path')
+const { appText } = require('../../core/app-locale.cjs')
 const { createHelperPipe } = require('./window-dock-helper.cjs')
 
 // O osascript não lê de dentro do asar (`asarUnpack` no package.json).
 const SCRIPT = path.join(__dirname, 'window-dock-darwin.jxa').replace('app.asar', 'app.asar.unpacked')
 
-const MENSAGENS = { closed: 'A janela já foi fechada.' }
+const MENSAGENS = {
+  get closed() {
+    return appText('A janela já foi fechada.', 'The window has already been closed.')
+  },
+}
 
 const sourceNumber = (win) => Number(win.getMediaSourceId().split(':')[1])
 

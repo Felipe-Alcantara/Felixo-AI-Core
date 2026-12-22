@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { ChatMessage, ChatSession, ContextAttachment } from '../types'
 
 export async function loadChatSessionsFromBackend(): Promise<ChatSession[] | null> {
@@ -78,7 +79,6 @@ export type ChatSessionDeletion =
   | { status: 'local-only' }
   | { status: 'failed'; message: string }
 
-const DELETE_CHAT_FALLBACK_MESSAGE = 'Não foi possível excluir a conversa.'
 
 export async function deleteChatSessionFromBackend(
   chatId: string,
@@ -91,14 +91,14 @@ export async function deleteChatSessionFromBackend(
     const result = await window.felixo.chats.delete(chatId)
 
     if (!result.ok) {
-      return { status: 'failed', message: result.message || DELETE_CHAT_FALLBACK_MESSAGE }
+      return { status: 'failed', message: result.message || translate('chat.falhaExcluirConversa') }
     }
 
     return { status: 'archived' }
   } catch (error) {
     return {
       status: 'failed',
-      message: error instanceof Error && error.message ? error.message : DELETE_CHAT_FALLBACK_MESSAGE,
+      message: error instanceof Error && error.message ? error.message : translate('chat.falhaExcluirConversa'),
     }
   }
 }

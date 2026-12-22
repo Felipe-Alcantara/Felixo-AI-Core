@@ -1,5 +1,6 @@
+import { useI18n } from '../../i18n/useI18n'
 import { CheckCircle2, CircleAlert, GitFork, Layers3, MousePointer2, Trash2 } from 'lucide-react'
-import { LOCKED_REMOVE_MESSAGE } from '../services/canvas-removal-guard'
+import { lockedRemoveMessage } from '../services/canvas-removal-guard'
 
 type CanvasStatusBarProps = {
   nodeCount: number
@@ -34,22 +35,23 @@ export function CanvasStatusBar({
   removeDisabled,
   persistenceFailures = [],
 }: CanvasStatusBarProps) {
+  const { t } = useI18n()
   return (
     <footer className="felixo-canvas-statusbar" aria-live="polite">
       <div className="felixo-statusbar-group">
         <span className="felixo-statusbar-workspace" data-corte="1">
-          Meu canvas
+          {t('blocos.toolbar.meuCanvas')}
         </span>
         <span className="felixo-statusbar-separator" aria-hidden data-corte="1" />
         <span className="felixo-statusbar-item felixo-statusbar-count">
           <Layers3 size={13} aria-hidden />
           {nodeCount}{' '}
-          <span data-corte="2">{nodeCount === 1 ? 'bloco' : 'blocos'}</span>
+          <span data-corte="2">{t(nodeCount === 1 ? 'blocos.barra.bloco' : 'blocos.barra.blocos')}</span>
         </span>
         <span className="felixo-statusbar-item felixo-statusbar-count">
           <GitFork size={13} aria-hidden />
           {edgeCount}{' '}
-          <span data-corte="2">{edgeCount === 1 ? 'conexão' : 'conexões'}</span>
+          <span data-corte="2">{t(edgeCount === 1 ? 'blocos.barra.conexao' : 'blocos.barra.conexoes')}</span>
         </span>
         {selectionLabel && (
           <>
@@ -63,16 +65,16 @@ export function CanvasStatusBar({
               className="felixo-btn felixo-statusbar-action"
               onClick={onRemoveSelection}
               disabled={removeDisabled}
-              aria-label={`Remover ${selectionLabel}`}
+              aria-label={t('blocos.barra.removerItem', { item: selectionLabel })}
               aria-keyshortcuts="Delete Backspace"
               title={
                 removeDisabled
-                  ? LOCKED_REMOVE_MESSAGE
-                  : 'Remover a seleção (Delete ou Backspace)'
+                  ? lockedRemoveMessage()
+                  : t('blocos.barra.removerSelecao')
               }
             >
               <Trash2 size={12} aria-hidden />
-              <span data-corte="4">Remover</span>{' '}
+              <span data-corte="4">{t('blocos.barra.remover')}</span>{' '}
               <kbd className="felixo-statusbar-kbd" data-corte="1">
                 Delete
               </kbd>
@@ -92,13 +94,13 @@ export function CanvasStatusBar({
             <span>
               {persistenceFailures.length === 1
                 ? persistenceFailures[0]
-                : `${persistenceFailures.length} falhas ao gravar o canvas`}
+                : t('blocos.barra.falhas', { n: persistenceFailures.length })}
             </span>
           </span>
         )}
         <span className={`felixo-statusbar-save ${hydrated ? 'is-ready' : ''}`}>
           <CheckCircle2 size={13} aria-hidden />
-          <span data-corte="1">{hydrated ? 'Canvas pronto' : 'Carregando canvas…'}</span>
+          <span data-corte="1">{hydrated ? t('blocos.barra.pronto') : t('blocos.barra.carregando')}</span>
         </span>
       </div>
     </footer>

@@ -31,6 +31,7 @@ const {
   createGeminiFullAccessArgs,
   createModelOptionArgs,
 } = require('./model-options.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const PROTOCOL_VERSION = 1
 
@@ -110,7 +111,7 @@ function parseLine(line) {
       type: 'error',
       // Sem `authenticate`, quem nunca entrou chega aqui: diga onde entrar.
       message: payload.error.code === -32000
-        ? `O Gemini pede login. Abra um terminal do Gemini no app, entre na conta (ou cadastre a chave de API) e mande de novo. Resposta da CLI: ${message}`
+        ? appText(`O Gemini pede login. Abra um terminal do Gemini no app, entre na conta (ou cadastre a chave de API) e mande de novo. Resposta da CLI: ${message}`, `Gemini asks you to sign in. Open a Gemini terminal in the app, sign in to the account (or add the API key) and send again. CLI response: ${message}`)
         : message,
       // No ACP do Gemini, o `code` é o status HTTP do pedido (429, 401…) ou -32000 (login).
       ...(Number.isInteger(payload.error.code) ? { failureCode: payload.error.code } : {}),

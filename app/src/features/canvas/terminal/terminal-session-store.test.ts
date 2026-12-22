@@ -1725,7 +1725,7 @@ describe('TerminalSessionStore: relançamento automático do Codex depois do aut
 
     expect(harness.spawnArgs).toEqual(PLAIN_CODEX_ARGS)
     const warning = harness.store.getSnapshot(SESSION_ID)?.contextWarning ?? ''
-    expect(warning).toContain(CODEX_RELAUNCH_NEW_CONVERSATION_NOTICE)
+    expect(warning).toContain(CODEX_RELAUNCH_NEW_CONVERSATION_NOTICE())
     expect(warning).toContain('não tem pasta de trabalho')
     expect(warning).not.toContain('codex-session-123')
     // Conversa nova, mas nada é digitado nela: nem `/resume`, nem contexto.

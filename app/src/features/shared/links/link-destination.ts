@@ -8,6 +8,8 @@
  * portão de verdade segue no processo principal, que classifica de novo antes
  * de qualquer `shell.openExternal`.
  */
+import { translate, getLocale } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 import {
   EXTERNAL_OPENER_SCHEMES,
   EXTERNAL_WEB_SCHEMES,
@@ -46,7 +48,8 @@ type ApprovedDestination = {
 /** Destinatários que um campo da query de um `mailto:` acrescenta. */
 export type MailtoRecipients = {
   /** O nome do campo como um programa de e-mail em português o mostra. */
-  label: 'Também para' | 'Cc' | 'Cco'
+  /** "Cc", "Cco" ou o "Também para" no idioma ligado. */
+  label: string
   /** Os endereços, decodificados, com os invisíveis à mostra e encurtados. */
   addresses: string
 }
@@ -140,7 +143,7 @@ function describeMailtoRecipients(search: string): MailtoRecipients[] {
   return MAILTO_RECIPIENT_FIELDS.flatMap(([field, label]) => {
     const values = byField.get(field)
     return values
-      ? [{ label, addresses: shortenAddress(revealHiddenUrlCharacters(values.join(', '))) }]
+      ? [{ label: field === 'to' ? translate('link.tambemPara') : label, addresses: shortenAddress(revealHiddenUrlCharacters(values.join(', '))) }]
       : []
   })
 }
@@ -169,17 +172,17 @@ export function shortenAddress(text: string, max = MAX_SHOWN_ADDRESS_CHARS): str
   return `${chars.slice(0, head).join('')}…${chars.slice(chars.length - tail).join('')}`
 }
 
-const REFUSAL_REASONS: Record<Exclude<ExternalUrlBlockReason, 'esquema'>, string> = {
-  vazia: 'o endereço está vazio',
-  longa: `o endereço passa de ${MAX_EXTERNAL_URL_CHARS.toLocaleString('pt-BR')} caracteres`,
-  controle: 'o endereço tem caracteres de controle, que mudam o que se lê',
-  invisivel: 'o endereço tem caracteres invisíveis, que podem disfarçar o destino',
-  espaco: 'o endereço tem espaço no meio',
-  'sem-esquema': 'falta o começo do endereço (como https://)',
-  malformada: 'o endereço está malformado',
-  'sem-destino': 'o endereço não diz para onde vai',
-  parametro: 'o link de e-mail traz um campo que o app não repassa, como anexo',
-  credenciais: 'o endereço traz usuário ou senha, que podem disfarçar o destino',
+const REFUSAL_REASONS: Record<Exclude<ExternalUrlBlockReason, 'esquema'>, MessageKey> = {
+  vazia: 'link.vazio',
+  longa: 'link.longo',
+  controle: 'link.controle',
+  invisivel: 'link.invisivel',
+  espaco: 'link.espaco',
+  'sem-esquema': 'link.semEsquema',
+  malformada: 'link.malformado',
+  'sem-destino': 'link.semDestino',
+  parametro: 'link.parametro',
+  credenciais: 'link.credenciais',
 }
 
 /** Completa "Link recusado: …" com o motivo da política, em português comum. */
@@ -188,11 +191,11 @@ export function describeRefusal(
   scheme: string | undefined,
   allowed: readonly string[],
 ): string {
-  if (reason !== 'esquema') return REFUSAL_REASONS[reason]
+  if (reason !== 'esquema') return translate(REFUSAL_REASONS[reason], { total: MAX_EXTERNAL_URL_CHARS.toLocaleString(getLocale()) })
   const accepted = listSchemes(allowed)
   return scheme
-    ? `endereços ${scheme.slice(0, 32)} não abrem pelo app, só ${accepted}`
-    : `o app só abre ${accepted}`
+    ? translate('link.esquema', { esquema: scheme.slice(0, 32), aceitos: accepted })
+    : translate('link.soAbre', { aceitos: accepted })
 }
 
 /** `['http:', 'https:', 'mailto:']` → `http, https e mailto`. */
@@ -228,17 +231,17 @@ export function linkChoiceEntries(
   destination: LinkDestination,
   options: { canOpenWebpage: boolean; webpageProfileName?: string },
 ): LinkChoiceEntry[] {
-  if (!destination.ok) return [{ choice: 'copiar-link', label: 'Copiar link' }]
+  if (!destination.ok) return [{ choice: 'copiar-link', label: translate('link.copiarLink') }]
 
   if (destination.kind === 'email') {
     return [
-      { choice: 'abrir-no-navegador', label: 'Abrir no app de e-mail' },
-      { choice: 'copiar-link', label: 'Copiar endereço' },
+      { choice: 'abrir-no-navegador', label: translate('link.abrirEmail') },
+      { choice: 'copiar-link', label: translate('link.copiarEndereco') },
     ]
   }
 
   return [
-    { choice: 'abrir-no-navegador', label: 'Abrir no navegador' },
+    { choice: 'abrir-no-navegador', label: translate('link.abrirNavegador') },
     ...(options.canOpenWebpage
       ? [
           {
@@ -246,12 +249,12 @@ export function linkChoiceEntries(
             // Origem num perfil que não é o Padrão: a página nova herda a
             // sessão dele, e a pessoa precisa saber antes de escolher.
             label: options.webpageProfileName
-              ? `Abrir como Página Web (perfil ${options.webpageProfileName})`
-              : 'Abrir como Página Web',
+              ? translate('link.paginaWebPerfil', { perfil: options.webpageProfileName })
+              : translate('link.paginaWeb'),
           },
         ]
       : []),
-    { choice: 'copiar-link', label: 'Copiar link' },
+    { choice: 'copiar-link', label: translate('link.copiarLink') },
   ]
 }
 

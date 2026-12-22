@@ -131,6 +131,48 @@
     "fontes": [
       "https://github.com/morluto/rea",
       "https://www.npmjs.com/package/rea-agents/v/6.5.0"
-    ]
+    ],
+    "en": {
+      "description": "Analyze apps and programs you have the right to analyze.",
+      "nome": "REA (reverse engineering)",
+      "preRequisitos": [
+        "With nothing else installed, it analyzes JavaScript, Electron apps (app.asar), .NET, Windows program resources and saved network captures (HAR).",
+        "Native programs need an engine the app does not install: Ghidra 12.1.x with Java (JDK) 21 or newer, free (on Windows it is experimental and read only), or Hopper and IDA, paid.",
+        "For Ghidra, REA looks for the GHIDRA_INSTALL_DIR and JAVA_HOME variables on this computer.",
+        "Capturing a running program does not exist on Windows and, in any case, stays off."
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "Reverse engineering has legal rules and the responsibility is yours.",
+        "What is inside the analyzed program may carry instructions to trick the agent.",
+        "Decompiled code goes to the AI service and cannot be copied into another product.",
+        "There are look-alike copies around: the app only installs the official package, at a fixed and checked version.",
+        "It reads any file your user can reach.",
+        "It is heavy: 175 tools, which take up space in the whole conversation. Turn it on only in the agent that will use it."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Nothing required. The .rea folder in your home folder only exists if you used REA outside the app (rea setup): the app neither creates nor deletes it. Ghidra, Hopper and Java stay installed."
+        ]
+      },
+      "aceiteDeTermos": {
+        "regras": [
+          "Reverse engineering is finding out how a program works without its source code. REA refuses to help break DRM, license checks or anti-cheat, or to copy code or material from proprietary programs.",
+          "A program's license usually forbids reverse engineering. Read it first.",
+          "Brazilian Law 9.609/1998, art. 12: violating software copyright carries 6 months to 2 years of detention or a fine; reproducing for commercial purposes carries 1 to 4 years of imprisonment and a fine. Art. 6 lists what does not infringe the holder, and decompiling is not there.",
+          "Brazilian Law 9.610/1998, art. 107: whoever removes or circumvents copy protection is liable for losses and damages.",
+          "Brazilian Penal Code, art. 154-A: breaking into someone else's device, without authorization, to obtain, change or delete data is a crime.",
+          "Do not redistribute decompiled code. Do not analyze third-party systems without written authorization. Suspicious programs only in a virtual machine.",
+          "This is not legal advice, and accepting does not transfer the responsibility: it is yours."
+        ],
+        "texto": "I have read the rules: the software is mine or I am licensed to analyze it, I read the license, and the use is for study, security or interoperability."
+      }
+    }
   }
 }

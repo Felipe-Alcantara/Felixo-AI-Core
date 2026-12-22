@@ -11,6 +11,7 @@
  * stdio, que custam um processo ou uma ida à internet, só quando a pessoa testa.
  */
 
+const { appText } = require('../../core/app-locale.cjs')
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -29,9 +30,9 @@ const SUBIDA_MS = 60_000
 const ESPERAS_MS = [10_000, 30_000, 60_000, 300_000]
 const LOG_MAXIMO = 5 * 1024 * 1024
 const LINHAS_NA_TELA = 200
-const PEDE_LOGIN = 'No Codex, use "Entrar pelo Codex"; nos outros, o próprio agente pede no navegador.'
+const PEDE_LOGIN = () => appText('No Codex, use "Entrar pelo Codex"; nos outros, o próprio agente pede no navegador.', 'In Codex, use "Sign in with Codex"; in the others, the agent itself asks in the browser.')
 // O app não guarda o login do agente: entrando ou não, o endereço responde 401 para ele.
-const PEDE_LOGIN_SEM_CODEX = 'O endereço está no ar e pede login. Ele é feito dentro do agente: no Claude, digite /mcp.'
+const PEDE_LOGIN_SEM_CODEX = () => appText('O endereço está no ar e pede login. Ele é feito dentro do agente: no Claude, digite /mcp.', 'The address is up and asks for sign-in. It is done inside the agent: in Claude, type /mcp.')
 
 const supervisionavel = (server) =>
   server.execucao === 'compartilhado' && Boolean(server.comando) && server.transporte === 'http' && ehEnderecoLocal(server.url)
@@ -87,11 +88,11 @@ function createMcpSaude({
     const prazo = completa ? {} : { timeoutMs: PRAZO_SONDA_MS }
     const resposta = await check({ server, saude, spawn, fetchImpl, env: getEnv(), platformName, killTree, ...prazo })
     if (!resposta.ok) {
-      if (resposta.precisaLogin) return { estado: 'precisa-login', motivo: server.agentesSemSuporte?.includes('codex') ? PEDE_LOGIN_SEM_CODEX : PEDE_LOGIN }
+      if (resposta.precisaLogin) return { estado: 'precisa-login', motivo: server.agentesSemSuporte?.includes('codex') ? PEDE_LOGIN_SEM_CODEX() : PEDE_LOGIN() }
       const mudo = resposta.semResposta && server.url
       return {
         estado: 'falhou',
-        motivo: mudo ? `O servidor não responde em ${new URL(server.url).host}.` : resposta.message,
+        motivo: mudo ? appText(`O servidor não responde em ${new URL(server.url).host}.`, `The server does not answer at ${new URL(server.url).host}.`) : resposta.message,
         semResposta: resposta.semResposta,
       }
     }
@@ -99,9 +100,9 @@ function createMcpSaude({
     const dependencia = await check({ server, saude: server.saude, fetchImpl, timeoutMs: PRAZO_SONDA_MS })
     if (dependencia.ok) return { estado: 'pronto' }
     // O app não manda senha à dependência: pedir uma não prova que ela está fora (nem que está bem).
-    if (dependencia.precisaLogin) return { estado: 'pronto', motivo: 'O que ele precisa pede senha: o app não conferiu a sessão.' }
+    if (dependencia.precisaLogin) return { estado: 'pronto', motivo: appText('O que ele precisa pede senha: o app não conferiu a sessão.', 'What it needs asks for a password: the app did not check the session.') }
     const detalhe = server.saude.ajuda ?? dependencia.message
-    return { estado: 'falhou', motivo: `O servidor responde, mas o que ele precisa não está pronto. ${detalhe}` }
+    return { estado: 'falhou', motivo: appText(`O servidor responde, mas o que ele precisa não está pronto. ${detalhe}`, `The server answers, but what it needs is not ready. ${detalhe}`) }
   }
 
   async function aplicar(server, { estado, motivo, semResposta }) {
@@ -114,7 +115,7 @@ function createMcpSaude({
       return definir(id, estado, motivo)
     }
     const vivo = processo && !processo.encerrado
-    if (vivo && !processo.respondeu && now() - processo.desde < SUBIDA_MS) return definir(id, 'iniciando', 'Abrindo o servidor…')
+    if (vivo && !processo.respondeu && now() - processo.desde < SUBIDA_MS) return definir(id, 'iniciando', appText('Abrindo o servidor…', 'Opening the server…'))
     // Se o processo que o app abriu morreu, a causa dele vale mais que o silêncio do endereço.
     definir(id, estado, processo?.falha ? `${motivo} ${processo.falha}` : motivo)
     falhas.set(id, (falhas.get(id) ?? 0) + 1)
@@ -133,11 +134,11 @@ function createMcpSaude({
       if (!server) return
       // Abrir outra cópia de um servidor de instância única pode derrubar a sessão dele.
       if (server.transporte === 'stdio' && server.execucao === 'compartilhado') {
-        return definir(id, 'desconhecido', 'Só aceita uma instância: o app não abre outra para testar.')
+        return definir(id, 'desconhecido', appText('Só aceita uma instância: o app não abre outra para testar.', 'It only accepts one instance: the app does not open another one to test.'))
       }
       await aplicar(server, await sondar(server, completa))
     })()
-      .catch((error) => definir(id, 'falhou', redactSecrets(`Não foi possível testar: ${error.message}`)))
+      .catch((error) => definir(id, 'falhou', redactSecrets(appText(`Não foi possível testar: ${error.message}`, `Could not test: ${error.message}`))))
       .finally(() => emCurso.delete(id))
     emCurso.set(id, tarefa)
     return tarefa
@@ -186,7 +187,7 @@ function createMcpSaude({
     }
     processos.set(server.id, processo)
     falhas.delete(server.id)
-    definir(server.id, 'iniciando', anterior ? 'Reiniciando o servidor…' : 'Abrindo o servidor…')
+    definir(server.id, 'iniciando', anterior ? appText('Reiniciando o servidor…', 'Restarting the server…') : appText('Abrindo o servidor…', 'Opening the server…'))
     await derrubar(anterior)
     // Fechado o app, ou trocado o cadastro, enquanto o anterior morria.
     if (processos.get(server.id) !== processo) return
@@ -206,13 +207,13 @@ function createMcpSaude({
         detached: platformName !== 'win32',
       })
     } catch (error) {
-      return falhou(`Não foi possível iniciar o servidor: ${error.message}`)
+      return falhou(appText(`Não foi possível iniciar o servidor: ${error.message}`, `Could not start the server: ${error.message}`))
     }
     log.ouvir(processo.filho.stdout)
     log.ouvir(processo.filho.stderr)
-    processo.filho.on('error', (error) => falhou(`Não foi possível iniciar o servidor: ${error.message}`))
+    processo.filho.on('error', (error) => falhou(appText(`Não foi possível iniciar o servidor: ${error.message}`, `Could not start the server: ${error.message}`)))
     processo.filho.on('close', (code) => {
-      if (!processo.encerrado) falhou(`O servidor encerrou (código ${code}).`)
+      if (!processo.encerrado) falhou(appText(`O servidor encerrou (código ${code}).`, `The server exited (code ${code}).`))
     })
   }
 
@@ -266,7 +267,7 @@ function createMcpSaude({
 
   async function reiniciar(id) {
     const server = definicao(id)
-    if (!server || !supervisionavel(server)) throw new Error('Este MCP não é mantido no ar pelo app.')
+    if (!server || !supervisionavel(server)) throw new Error(appText('Este MCP não é mantido no ar pelo app.', 'The app does not keep this MCP running.'))
     // Pedido da pessoa: a espera crescente recomeça.
     const atual = processos.get(id)
     if (atual) atual.reinicios = -1

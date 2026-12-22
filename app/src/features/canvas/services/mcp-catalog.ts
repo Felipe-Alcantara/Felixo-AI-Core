@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 /**
  * Tipos do catálogo curado de MCPs como a interface os recebe. O contrato
  * completo é o JSON Schema em `electron/services/mcp/mcp-catalog-entry.schema.json`;
@@ -111,22 +113,22 @@ export type McpSearchResult = {
 /** Há versão mais nova que a instalada; atualizar continua sendo ato da pessoa. */
 export type McpUpdate = { id: string; atual: string; nova: string; link: string }
 
-const CATEGORIAS: Record<string, string> = {
-  criativo: 'Criação',
-  social: 'Redes sociais',
-  programacao: 'Programação',
-  documentos: 'Documentos',
-  escritorio: 'Escritório',
-  comunicacao: 'Comunicação',
-  negocios: 'Negócios',
-  dados: 'Dados',
-  sistema: 'Sistema',
+const CATEGORIAS: Record<string, MessageKey> = {
+  criativo: 'mcp.categoria.criativo',
+  social: 'mcp.categoria.social',
+  programacao: 'mcp.categoria.programacao',
+  documentos: 'mcp.categoria.documentos',
+  escritorio: 'mcp.categoria.escritorio',
+  comunicacao: 'mcp.categoria.comunicacao',
+  negocios: 'mcp.categoria.negocios',
+  dados: 'mcp.categoria.dados',
+  sistema: 'mcp.categoria.sistema',
 }
 
 /** `criativo/transmissao` → área da vitrine; área desconhecida aparece como veio. */
 export function categoryLabel(categoria: string): string {
   const area = categoria.split('/')[0]
-  return CATEGORIAS[area] ?? area.charAt(0).toUpperCase() + area.slice(1)
+  return CATEGORIAS[area] ? translate(CATEGORIAS[area]) : area.charAt(0).toUpperCase() + area.slice(1)
 }
 
 /** O que a pessoa entrega ao instalar, em português simples. */
@@ -134,23 +136,23 @@ export function describeAccess(entrada: McpCatalogEntry): string {
   const { transporte, autorizacao } = entrada.felixo
   const onde =
     transporte === 'stdio'
-      ? `Um programa instalado e executado neste computador, ${
-          entrada.felixo.pasta ? 'que só abre arquivos da pasta que você escolher.' : 'com acesso ao que o seu usuário alcança.'
-        }`
-      : 'Um serviço na internet: o que o agente enviar vai para ele.'
+      ? translate('mcp.acesso.programa', {
+          alcance: translate(entrada.felixo.pasta ? 'mcp.acesso.soPasta' : 'mcp.acesso.usuario'),
+        })
+      : translate('mcp.acesso.servico')
   const login =
     autorizacao.tipo === 'chave'
-      ? ' Usa uma senha ou chave, guardada no cofre do sistema.'
+      ? translate('mcp.acesso.chave')
       : autorizacao.tipo === 'oauth'
-        ? ` Pede login no navegador${autorizacao.escopos?.length ? ` com estas permissões: ${autorizacao.escopos.join(', ')}` : ''}.`
+        ? translate('mcp.acesso.navegador', { permissoes: autorizacao.escopos?.length ? translate('mcp.acesso.comPermissoes', { lista: autorizacao.escopos.join(', ') }) : '' })
         : autorizacao.tipo === 'qr'
-          ? ` Pede a leitura de um QR no celular (${autorizacao.quemPrecisaDoCelular}).`
+          ? translate('mcp.acesso.qr', { quem: String(autorizacao.quemPrecisaDoCelular) })
           : autorizacao.tipo === 'conta-github'
-            ? ' Usa a conta do GitHub que você já conectou no app, sem criar nem colar token; o acesso fica no cofre do sistema.'
+            ? translate('mcp.acesso.github')
           : autorizacao.tipo === 'conta-google'
-            ? ` Pede login no Google pelo navegador, com um projeto que você mesmo cria; o login fica no cofre do sistema. Permissões: ${autorizacao.escopos?.join(', ')}.`
+            ? translate('mcp.acesso.google', { lista: String(autorizacao.escopos?.join(', ')) })
             : autorizacao.tipo === 'codigo'
-              ? ` Pede login com um código no site do serviço${autorizacao.escopos?.length ? `, com estas permissões: ${autorizacao.escopos.join(', ')}` : ''}.`
-              : ' Não pede login.'
+              ? translate('mcp.acesso.codigo', { permissoes: autorizacao.escopos?.length ? translate('mcp.acesso.virgulaPermissoes', { lista: autorizacao.escopos.join(', ') }) : '' })
+              : translate('mcp.acesso.semLogin')
   return onde + login
 }

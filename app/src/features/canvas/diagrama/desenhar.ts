@@ -1,4 +1,5 @@
 // Só tipos e a mensagem: os leitores e o ELK ficam no worker, fora do pacote principal.
+import { frase } from './mensagem'
 import { falha, type Resposta } from './resposta'
 
 export const LIMITE_DE_LETRAS = 200_000
@@ -18,14 +19,14 @@ let fila: Promise<unknown> = Promise.resolve()
 export function desenhar(texto: string, arquivo: string | undefined, sinal: AbortSignal): Promise<Resposta | null> {
   if (texto.length > LIMITE_DE_LETRAS)
     return Promise.resolve(
-      falha(`Texto grande demais: ${texto.length.toLocaleString('pt-BR')} letras. O limite é ${LIMITE_DE_LETRAS.toLocaleString('pt-BR')}.`),
+      falha(frase('blocos.diagrama.grandeDemais', { n: texto.length, limite: LIMITE_DE_LETRAS })),
     )
   const vez = fila.then(() => (sinal.aborted ? null : executar(texto, arquivo)))
   fila = vez
   return vez
 }
 
-const semWorker = (): Resposta => ({ ...falha('Não consegui desenhar agora. Mude o texto para tentar de novo.'), desenho: null, passageira: true })
+const semWorker = (): Resposta => ({ ...falha(frase('blocos.diagrama.naoDesenhou')), desenho: null, passageira: true })
 
 function executar(texto: string, arquivo?: string): Promise<Resposta> {
   clearTimeout(descanso)
@@ -38,7 +39,7 @@ function executar(texto: string, arquivo?: string): Promise<Resposta> {
       resolver(resposta)
     }
     const prazo = setTimeout(
-      () => terminar(falha('Este desenho demorou demais para ser posicionado. Divida em dois ou tire ligações.'), true),
+      () => terminar(falha(frase('blocos.diagrama.demorou')), true),
       PRAZO_MS,
     )
     try {

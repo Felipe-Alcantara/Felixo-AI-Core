@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CHAIN_CONFLICT_MESSAGE,
-  CHAIN_UNAVAILABLE_MESSAGE,
+  chainConflictMessage,
+  chainUnavailableMessage,
   applyProposalEvent,
   changeSessionAccountMode,
   confirmChainLaunch,
@@ -32,10 +32,10 @@ describe('createAccountChainStore', () => {
   it('sem a ponte fica indisponível e recusa mutações sem quebrar', async () => {
     const store = createAccountChainStore(null)
     const release = store.retain()
-    expect(store.getSnapshot()).toMatchObject({ status: 'unavailable', message: CHAIN_UNAVAILABLE_MESSAGE })
+    expect(store.getSnapshot()).toMatchObject({ status: 'unavailable', message: chainUnavailableMessage() })
     expect(await store.updateSettings({ enabled: true })).toEqual({
       ok: false,
-      message: CHAIN_UNAVAILABLE_MESSAGE,
+      message: chainUnavailableMessage(),
     })
     release()
   })
@@ -89,8 +89,8 @@ describe('createAccountChainStore', () => {
     store.retain()
     await flush()
     const result = await store.updateMembers([makeMember({ enabled: false })])
-    expect(result).toEqual({ ok: false, message: CHAIN_CONFLICT_MESSAGE, conflict: true })
-    expect(store.getSnapshot()).toMatchObject({ message: CHAIN_CONFLICT_MESSAGE })
+    expect(result).toEqual({ ok: false, message: chainConflictMessage(), conflict: true })
+    expect(store.getSnapshot()).toMatchObject({ message: chainConflictMessage() })
     expect(store.getSnapshot().state?.revision).toBe(7)
     expect(bridge.calls.find((call) => call.method === 'updateMembers')?.params).toEqual({
       members: [{ accountId: 'conta-a', enabled: false, billingDeclared: null, multiplierDeclared: null }],
@@ -201,7 +201,7 @@ describe('changeSessionAccountMode', () => {
     expect(await changeSessionAccountMode(null, 'canvas:b', 'pinned')).toEqual({ persist: true, message: null })
     expect(await changeSessionAccountMode(null, 'canvas:b', 'chain')).toEqual({
       persist: false,
-      message: CHAIN_UNAVAILABLE_MESSAGE,
+      message: chainUnavailableMessage(),
     })
   })
 
@@ -257,7 +257,7 @@ describe('Automática (cadeia): prévia e confirmação', () => {
       status: 'refused',
       message: 'Nenhuma conta apta agora; o bloco não vai abrir no Login do sistema. Pessoal (Codex): em espera',
     })
-    expect(await previewChainLaunch(null, 'codex')).toEqual({ status: 'refused', message: CHAIN_UNAVAILABLE_MESSAGE })
+    expect(await previewChainLaunch(null, 'codex')).toEqual({ status: 'refused', message: chainUnavailableMessage() })
   })
 
   it('confirma o destino mostrado e devolve o ticket', async () => {

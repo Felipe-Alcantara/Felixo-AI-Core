@@ -12,6 +12,7 @@
  */
 
 const { resumirErro } = require('./n8n-api-client.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const LIMITE = 30
 const ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/
@@ -136,12 +137,12 @@ function createN8nExecutionsService({ n8n, client, chaves }) {
 
   function acao(metodo, feito) {
     return async (request) => {
-      if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Confirme a ação.' }
+      if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: appText('Confirme a ação.', 'Confirm the action.') }
       const id = String(request.id ?? '')
-      if (!ID_VALIDO.test(id)) return { ok: false, message: 'Execução inválida.' }
+      if (!ID_VALIDO.test(id)) return { ok: false, message: appText('Execução inválida.', 'Invalid execution.') }
       const base = n8n.editorUrl()
       const chave = chaves.ler(base)
-      if (!chave) return { ok: false, message: 'Falta a chave de API do n8n.' }
+      if (!chave) return { ok: false, message: appText('Falta a chave de API do n8n.', 'The n8n API key is missing.') }
       try {
         await client[metodo](base, chave, id)
         return { ok: true, message: feito }
@@ -153,19 +154,19 @@ function createN8nExecutionsService({ n8n, client, chaves }) {
 
   async function salvarChave(bruta) {
     const chave = String(bruta ?? '').trim()
-    if (!chave || chave.length > 4096 || /\s/.test(chave)) return { ok: false, message: 'Cole a chave de API inteira, sem espaços.' }
+    if (!chave || chave.length > 4096 || /\s/.test(chave)) return { ok: false, message: appText('Cole a chave de API inteira, sem espaços.', 'Paste the whole API key, with no spaces.') }
     const { estado, url } = await n8n.status()
-    if (estado !== 'rodando') return { ok: false, message: 'O n8n precisa estar rodando para a chave ser testada.' }
+    if (estado !== 'rodando') return { ok: false, message: appText('O n8n precisa estar rodando para a chave ser testada.', 'n8n needs to be running to test the key.') }
     try {
       await client.listarWorkflows(url, chave)
     } catch (error) {
       return { ok: false, message: error.message }
     }
     const salvo = await chaves.salvar(url, chave)
-    return salvo.ok ? { ok: true, message: 'Chave salva.' } : salvo
+    return salvo.ok ? { ok: true, message: appText('Chave salva.', 'Key saved.') } : salvo
   }
 
-  return { listar, falhas, repetir: acao('repetir', 'Execução repetida.'), parar: acao('parar', 'Pedido de parada enviado.'), salvarChave }
+  return { listar, falhas, repetir: acao('repetir', appText('Execução repetida.', 'Execution retried.')), parar: acao('parar', appText('Pedido de parada enviado.', 'Stop request sent.')), salvarChave }
 }
 
 /**

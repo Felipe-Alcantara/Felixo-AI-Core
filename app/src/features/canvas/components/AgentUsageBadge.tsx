@@ -2,11 +2,14 @@ import { providerIdentity, configuredAgentModel } from '../../shared/brand/provi
 import { formatAgentUsageAge } from '../../shared/agent-usage/agent-usage'
 import { describeAccountPart, describeSessionPart, describeZapierActions, formatTokens } from '../../shared/agent-usage/session-usage'
 import { useAgentUsage } from '../hooks/useAgentUsage'
+import { useI18n } from '../../i18n/useI18n'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
+import { getLocale } from '../../i18n/i18n-store'
 
-const SOURCES: Record<string, string> = {
-  'claude-statusline': 'status line do Claude',
-  'codex-rollout': 'arquivo da conversa do Codex',
-  'gemini-session': 'arquivo da conversa do Gemini',
+const SOURCES: Record<string, MessageKey> = {
+  'claude-statusline': 'agentes.uso.fonte.claude',
+  'codex-rollout': 'agentes.uso.fonte.codex',
+  'gemini-session': 'agentes.uso.fonte.gemini',
 }
 
 /** `claude-opus-5-6[1m]` é o mesmo modelo com a janela de 1 milhão. */
@@ -20,6 +23,7 @@ type Props = { nodeId: string; command?: string; accountId?: string | null }
  * janela da conta fica.
  */
 export function AgentUsageBadge({ nodeId, command, accountId }: Props) {
+  const { t } = useI18n()
   const providerId = providerIdentity(command).id
   const { window: account, reading, share, now } = useAgentUsage(providerId, accountId, nodeId)
   if (providerId === 'terminal') return null
@@ -32,8 +36,8 @@ export function AgentUsageBadge({ nodeId, command, accountId }: Props) {
   const sessionText = [sessao.context, sessao.value, sessao.age].filter(Boolean).join(', ')
   const sessionSentence = sessionText === '—' ? sessao.title : sessionText
   const label = [
-    `Conta: ${conta.text}${level === 'critico' ? ', no limite' : level === 'atencao' ? ', perto do limite' : ''}.`,
-    `Sessão: ${sessionSentence}${sessionSentence.endsWith('.') ? '' : '.'}`,
+    `${t('agentes.uso.conta', { conta: conta.text })}${level === 'critico' ? t('agentes.uso.noLimite') : level === 'atencao' ? t('agentes.uso.pertoLimite') : ''}.`,
+    `${t('agentes.uso.sessao', { texto: sessionSentence })}${sessionSentence.endsWith('.') ? '' : '.'}`,
     ...(zapier ? [`${zapier.text}.`] : []),
   ].join(' ')
 
@@ -60,7 +64,7 @@ export function AgentUsageBadge({ nodeId, command, accountId }: Props) {
       {share !== null && Math.round(share) >= 1 && (
         <span
           className="felixo-node-usage-share"
-          title="Estimativa: parte da alta da janela da conta, desde que o app abriu, dividida pelo gasto de cada agente do app. Uso fora do app entra na conta e distorce o número."
+          title={t('agentes.uso.estimativa')}
         >
           ≈{Math.round(share)}% est.
         </span>
@@ -71,12 +75,13 @@ export function AgentUsageBadge({ nodeId, command, accountId }: Props) {
 
 /** A seção "Uso desta sessão" dos detalhes do terminal. */
 export function SessionUsageDetails({ nodeId, command, args }: { nodeId: string; command?: string; args?: string[] }) {
+  const { t } = useI18n()
   const providerId = providerIdentity(command).id
   const { reading, share, now } = useAgentUsage(providerId, null, nodeId)
   if (providerId === 'terminal') return null
 
   const summary = describeSessionPart(reading, providerId, now)
-  const number = (value: number | null | undefined) => (value === null || value === undefined ? '—' : value.toLocaleString('pt-BR'))
+  const number = (value: number | null | undefined) => (value === null || value === undefined ? '—' : value.toLocaleString(getLocale()))
   const configured = configuredAgentModel(command, args)
   const rows: [string, string][] = []
   if (reading) {
@@ -84,27 +89,27 @@ export function SessionUsageDetails({ nodeId, command, args }: { nodeId: string;
     if (session.tokens) {
       rows.push([
         'Tokens',
-        `${formatTokens(session.tokens.total ?? 0)} · entrada ${number(session.tokens.input)} · saída ${number(session.tokens.output)} · cache lido ${number(session.tokens.cacheRead)} · raciocínio ${number(session.tokens.reasoning)}`,
+        t('agentes.uso.tokens', { total: formatTokens(session.tokens.total ?? 0), entrada: number(session.tokens.input), saida: number(session.tokens.output), cache: number(session.tokens.cacheRead), raciocinio: number(session.tokens.reasoning) }),
       ])
     }
-    if (summary.context) rows.push(['Contexto', `${summary.context} · ${number(session.contextTokens)} de ${number(session.contextWindowTokens)} tokens`])
+    if (summary.context) rows.push([t('agentes.uso.contexto'), t('agentes.uso.contextoValor', { resumo: summary.context, usados: number(session.contextTokens), janela: number(session.contextWindowTokens) })])
     if (session.costUsdEquivalent !== null) {
-      rows.push(['Custo equivalente', `${summary.value} (estimativa da CLI a preço de tabela; zera no /clear)`])
+      rows.push([t('agentes.uso.custo'), t('agentes.uso.custoValor', { valor: summary.value })])
     }
     if (session.model) {
-      const differs = configured && !semJanela(session.model).includes(semJanela(configured)) ? ` — difere do configurado (${configured})` : ''
-      rows.push(['Modelo agora', `${session.model}${differs}`])
+      const differs = configured && !semJanela(session.model).includes(semJanela(configured)) ? ` — ${t('agentes.uso.difere', { modelo: configured })}` : ''
+      rows.push([t('agentes.uso.modeloAgora'), `${session.model}${differs}`])
     }
-    if (session.effort || session.fastMode) rows.push(['Esforço', [session.effort, session.fastMode ? 'fast ligado' : ''].filter(Boolean).join(' · ')])
+    if (session.effort || session.fastMode) rows.push([t('agentes.uso.esforco'), [session.effort, session.fastMode ? t('agentes.uso.fast') : ''].filter(Boolean).join(' · ')])
     const zapier = describeZapierActions(reading)
     if (zapier) rows.push(['Zapier', zapier.title])
-    if (share !== null) rows.push(['Fatia da janela', `≈${Math.round(share)}% (estimativa desde que o app abriu)`])
-    rows.push(['Fonte', `${SOURCES[reading.source] ?? reading.source}, ${formatAgentUsageAge(reading.measuredAt, now)}`])
+    if (share !== null) rows.push([t('agentes.uso.fatia'), t('agentes.uso.fatiaValor', { valor: Math.round(share) })])
+    rows.push([t('agentes.uso.fonteRotulo'), `${SOURCES[reading.source] ? t(SOURCES[reading.source]) : reading.source}, ${formatAgentUsageAge(reading.measuredAt, now)}`])
   }
 
   return (
-    <section aria-label="Uso desta sessão" className="space-y-1 border-t border-white/10 pt-2">
-      <div className="text-[10px] uppercase tracking-wide text-zinc-500">Uso desta sessão</div>
+    <section aria-label={t('agentes.uso.destaSessao')} className="space-y-1 border-t border-white/10 pt-2">
+      <div className="text-[10px] uppercase tracking-wide text-zinc-500">{t('agentes.uso.destaSessao')}</div>
       {rows.length === 0 ? (
         <p className="text-[11px] text-zinc-500">{summary.title}</p>
       ) : (

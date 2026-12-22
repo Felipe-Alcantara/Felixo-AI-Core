@@ -72,6 +72,28 @@
     "fontes": [
       "https://github.com/ChromeDevTools/chrome-devtools-mcp",
       "https://www.npmjs.com/package/chrome-devtools-mcp/v/1.17.0"
-    ]
+    ],
+    "en": {
+      "description": "The agent opens your site in a temporary Chrome and tells you why it is slow or failing.",
+      "nome": "Chrome DevTools (debug and measure sites)",
+      "preRequisitos": [
+        "Stable Google Chrome installed. Edge and other browsers are not supported by the vendor."
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Does not get this server: the app turns on the browser Gemini already ships (browser_agent), in a temporary profile. It does not strip network headers."
+        }
+      ],
+      "riscos": [
+        "The agent sees everything that goes through the Chrome it opens: pages, console and network requests.",
+        "It can click, fill forms, upload files and run JavaScript on the page. Check before approving.",
+        "An open page may contain instructions to trick the agent.",
+        "Chrome starts empty, without your sign-in, and the profile is deleted on close.",
+        "The app turns off the usage statistics sent to Google and the CrUX address lookup, which the server does by default, and removes cookies and passwords from the network headers the agent reads.",
+        "In Gemini the app turns on the browser it already ships, instead of this server; there the network headers are not removed."
+      ]
+    }
   }
 }

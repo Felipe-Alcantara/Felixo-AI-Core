@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Download, Loader2, Stethoscope, X } from 'lucide-react'
 import { NoticeStackItem } from '../shared/notices/NoticeStack'
+import { useI18n } from '../i18n/useI18n'
 import { useCliSetupStatus } from './useCliSetupStatus'
 import { useCliDiagnosis } from './useCliDiagnosis'
 import { CliDiagnosisFooter, CliDiagnosisList } from './CliDiagnosisView'
@@ -23,6 +24,7 @@ const TONE_TEXT: Record<CliSetupPresentation['tone'], string> = {
  */
 export function CliSetupIndicator() {
   const { presentation, retry } = useCliSetupStatus()
+  const { t } = useI18n()
 
   if (!presentation.showIndicator) {
     return null
@@ -61,7 +63,7 @@ export function CliSetupIndicator() {
       type="button"
       onClick={retry}
       className={`${shared} transition hover:bg-white/10`}
-      title={`${presentation.toastDescription}\n\nClique para tentar instalar de novo.`}
+      title={`${presentation.toastDescription}\n\n${t('setup.aviso.tentarTitulo')}`}
     >
       {content}
     </button>
@@ -73,6 +75,7 @@ export function CliSetupIndicator() {
  * quando o resultado chega, porque aí a notícia é outra.
  */
 export function CliSetupToast() {
+  const { t } = useI18n()
   const { presentation, noticeKey, dismissed, dismiss, retry, retryError } = useCliSetupStatus()
 
   if (!presentation.showToast || dismissed) {
@@ -136,7 +139,7 @@ export function CliSetupToast() {
             type="button"
             onClick={dismiss}
             className="-mr-1 -mt-1 rounded-md p-1 text-slate-500 transition hover:bg-white/10 hover:text-slate-300"
-            aria-label="Dispensar aviso da instalação das CLIs"
+            aria-label={t('setup.aviso.dispensar')}
           >
             <X size={14} />
           </button>
@@ -162,6 +165,7 @@ function CliSetupFailureActions({
   onDismiss: () => void
 }) {
   const diagnosis = useCliDiagnosis()
+  const { t } = useI18n()
   const { running, report } = diagnosis.state
 
   return (
@@ -186,7 +190,7 @@ function CliSetupFailureActions({
             ) : (
               <Stethoscope size={13} aria-hidden="true" />
             )}
-            {running ? 'Diagnosticando…' : report ? 'Diagnosticar de novo' : 'Ver diagnóstico'}
+            {t(running ? 'setup.aviso.diagnosticando' : report ? 'setup.aviso.deNovo' : 'setup.aviso.verDiagnostico')}
           </button>
         )}
         <button
@@ -194,14 +198,14 @@ function CliSetupFailureActions({
           onClick={onRetry}
           className="felixo-notice-action rounded-md bg-(--f-core-white)/90 px-3 py-1.5 text-xs font-medium text-slate-950 transition hover:bg-(--f-core-active)"
         >
-          Tentar de novo
+          {t('setup.aviso.tentarDeNovo')}
         </button>
         <button
           type="button"
           onClick={onDismiss}
           className="rounded-md px-3 py-1.5 text-xs text-slate-300 transition hover:bg-white/10"
         >
-          Depois
+          {t('setup.aviso.depois')}
         </button>
       </div>
     </>

@@ -7,6 +7,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { runGit, normalizeGitProjectPath, assertSafeBranchName } = require('./git-service.cjs')
+const { appText } = require('../core/app-locale.cjs')
 
 const CAMINHO_DE_AVISO = 200
 /** MAX_PATH clássico: o node-pty não abre terminal numa pasta a partir daí. */
@@ -22,7 +23,7 @@ async function git(cwd, args, options) {
   try {
     return await runGit(cwd, args, options)
   } catch (error) {
-    throw new Error(String(error?.stderr ?? '').trim() || error?.message || 'Falha no git.')
+    throw new Error(String(error?.stderr ?? '').trim() || error?.message || appText('Falha no git.', 'Git failed.'))
   }
 }
 
@@ -70,14 +71,14 @@ function destinoLivre(repoRoot, nome, branches) {
     const branch = `felixo/${apelido}`
     if (!branches.includes(branch) && !fs.existsSync(caminho)) return { caminho, branch }
   }
-  throw new Error(`Já existem worktrees demais chamadas "${base}". Escolha outro nome.`)
+  throw new Error(appText(`Já existem worktrees demais chamadas "${base}". Escolha outro nome.`, `There are already too many worktrees named "${base}". Choose another name.`))
 }
 
 function avisoDeCaminho(caminho, plataforma) {
   if (plataforma !== 'win32' || caminho.length <= CAMINHO_DE_AVISO) return ''
   return caminho.length >= WIN32_MAX_PATH
-    ? `A worktree ficaria com ${caminho.length} caracteres de caminho, e o Windows não abre terminal a partir de ${WIN32_MAX_PATH}. Mova o repositório para uma pasta mais curta.`
-    : `A worktree fica com ${caminho.length} caracteres de caminho, perto do limite do Windows (${WIN32_MAX_PATH}). Arquivos fundos podem falhar.`
+    ? appText(`A worktree ficaria com ${caminho.length} caracteres de caminho, e o Windows não abre terminal a partir de ${WIN32_MAX_PATH}. Mova o repositório para uma pasta mais curta.`, `The worktree would have a path of ${caminho.length} characters, and Windows can't open a terminal from ${WIN32_MAX_PATH}. Move the repository to a shorter folder.`)
+    : appText(`A worktree fica com ${caminho.length} caracteres de caminho, perto do limite do Windows (${WIN32_MAX_PATH}). Arquivos fundos podem falhar.`, `The worktree path has ${caminho.length} characters, close to the Windows limit (${WIN32_MAX_PATH}). Deep files may fail.`)
 }
 
 async function inspectWorktree({ projectPath, name } = {}, { platform = process.platform } = {}) {
@@ -147,8 +148,8 @@ async function criar({ projectPath, name, base } = {}, { platform = process.plat
   if (!baseBranch) {
     throw new Error(
       base === 'default'
-        ? 'Não achei a branch padrão (main ou master) neste repositório.'
-        : 'O repositório está sem branch (HEAD destacado). Escolha a branch padrão como base.',
+        ? appText('Não achei a branch padrão (main ou master) neste repositório.', 'I couldn\'t find the default branch (main or master) in this repository.')
+        : appText('O repositório está sem branch (HEAD destacado). Escolha a branch padrão como base.', 'The repository has no branch (detached HEAD). Choose the default branch as the base.'),
     )
   }
   if (platform === 'win32' && info.path.length >= WIN32_MAX_PATH) throw new Error(info.warning)
@@ -161,13 +162,13 @@ async function criar({ projectPath, name, base } = {}, { platform = process.plat
   try {
     const resultado = await copiarIncluidos(cwd, info.path)
     copied = resultado.copiados
-    if (resultado.falhas.length) warnings.push(`Não copiei: ${resultado.falhas.join(', ')}.`)
+    if (resultado.falhas.length) warnings.push(appText(`Não copiei: ${resultado.falhas.join(', ')}.`, `Not copied: ${resultado.falhas.join(', ')}.`))
   } catch (error) {
     // A worktree já existe: falha na cópia é aviso, não motivo para deixar uma pasta órfã.
-    warnings.push(`Não consegui copiar os arquivos do .worktreeinclude: ${error.message}`)
+    warnings.push(appText(`Não consegui copiar os arquivos do .worktreeinclude: ${error.message}`, `Couldn't copy the .worktreeinclude files: ${error.message}`))
   }
   if (fs.existsSync(path.join(info.path, '.gitmodules'))) {
-    warnings.push('Há submódulos: rode "git submodule update --init" na worktree.')
+    warnings.push(appText('Há submódulos: rode "git submodule update --init" na worktree.', 'There are submodules: run "git submodule update --init" in the worktree.'))
   }
 
   return { repoRoot: info.repoRoot, path: info.path, branch: info.branch, baseBranch, copied, warnings }
@@ -184,7 +185,7 @@ function conferir(worktree) {
     !branch.startsWith('felixo/') ||
     !mesmaPasta(path.dirname(pasta), pastaDasWorktrees(path.resolve(repoRoot)))
   ) {
-    throw new Error('Worktree inválida.')
+    throw new Error(appText('Worktree inválida.', 'Invalid worktree.'))
   }
   assertSafeBranchName(branch)
   assertSafeBranchName(baseBranch)
@@ -235,13 +236,13 @@ async function mergeWorktree(worktree) {
   const { repoRoot, branch, baseBranch } = conferir(worktree)
   const destino = (await listarWorktrees(repoRoot)).find((entrada) => entrada.branch === baseBranch)
   if (!destino) {
-    throw new Error(`Nenhuma pasta do repositório está na branch "${baseBranch}". Troque para ela e junte de novo.`)
+    throw new Error(appText(`Nenhuma pasta do repositório está na branch "${baseBranch}". Troque para ela e junte de novo.`, `No folder of the repository is on branch "${baseBranch}". Switch to it and merge again.`))
   }
   const commits = await contar(repoRoot, [`${baseBranch}..${branch}`])
-  if (commits === 0) throw new Error('Nada para juntar: a branch não tem commit novo.')
+  if (commits === 0) throw new Error(appText('Nada para juntar: a branch não tem commit novo.', 'Nothing to merge: the branch has no new commit.'))
   if ((await contar(repoRoot, [`${branch}..${baseBranch}`])) > 0) {
     throw new Error(
-      `"${baseBranch}" andou e não dá para só avançar. Junte no terminal, olhando o conflito: git merge ${branch}`,
+      appText(`"${baseBranch}" andou e não dá para só avançar. Junte no terminal, olhando o conflito: git merge ${branch}`, `"${baseBranch}" moved and can't just fast-forward. Merge in the terminal, looking at the conflict: git merge ${branch}`),
     )
   }
   await git(normalizeGitProjectPath(destino.path), ['merge', '--ff-only', branch], { timeout: TEMPO_LONGO_MS })
@@ -257,7 +258,7 @@ async function removeWorktree(worktree, { force = false, liveCwds = [] } = {}) {
   const { repoRoot, pasta, branch, baseBranch } = conferir(worktree)
   const registrada = (await listarWorktrees(repoRoot)).some((entrada) => mesmaPasta(entrada.path, pasta))
   const existe = fs.existsSync(pasta)
-  if (existe && !registrada) throw new Error('Essa pasta não é uma worktree deste repositório; nada foi apagado.')
+  if (existe && !registrada) throw new Error(appText('Essa pasta não é uma worktree deste repositório; nada foi apagado.', 'This folder isn\'t a worktree of this repository; nothing was deleted.'))
   const temBranch = linhas(await git(repoRoot, ['branch', '--list', '--format=%(refname:short)'])).includes(branch)
 
   if (!force) {
@@ -267,15 +268,15 @@ async function removeWorktree(worktree, { force = false, liveCwds = [] } = {}) {
       : 0
     if (changes || unsent !== 0) {
       const perde = [
-        changes && `${changes} alteração(ões) por commitar`,
-        unsent === null ? 'commits que não consegui conferir' : unsent && `${unsent} commit(s) que só existem nela`,
+        changes && appText(`${changes} alteração(ões) por commitar`, `${changes} uncommitted change(s)`),
+        unsent === null ? appText('commits que não consegui conferir', 'commits I couldn\'t check') : unsent && appText(`${unsent} commit(s) que só existem nela`, `${unsent} commit(s) that exist only in it`),
       ].filter(Boolean)
-      return { removed: false, reason: 'dirty', message: `A worktree tem ${perde.join(' e ')}.` }
+      return { removed: false, reason: 'dirty', message: appText(`A worktree tem ${perde.join(appText(' e ', ' and '))}.`, `The worktree has ${perde.join(appText(' e ', ' and '))}.`) }
     }
   }
 
   if (liveCwds.some((cwd) => cwd && dentroDe(path.resolve(cwd), pasta))) {
-    return { removed: false, reason: 'live', message: 'Há um terminal aberto nesta worktree. Encerre-o antes de descartar.' }
+    return { removed: false, reason: 'live', message: appText('Há um terminal aberto nesta worktree. Encerre-o antes de descartar.', 'There\'s a terminal open in this worktree. Close it before discarding.') }
   }
 
   if (registrada) {

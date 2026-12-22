@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BrainCircuit, Save, X } from 'lucide-react'
@@ -26,7 +28,6 @@ type ModelConfigModalProps = {
 
 type SelectOption = { value: string; label: string }
 
-const defaultEffortOptions: SelectOption[] = [{ value: '', label: 'Padrão' }]
 
 const EFFORT_LABELS: Record<string, string> = {
   low: 'Low',
@@ -47,9 +48,9 @@ function getReasoningEffortOptions(model: Model, providerModel: string, agents: 
   const agentId = CHAT_MODEL_AGENT[model.cliType]
   const agent = agentId ? agents.find((item) => item.id === agentId) : undefined
   const levels = (agent && getEffortLevels(agent, providerModel)) ?? []
-  if (levels.length === 0) return defaultEffortOptions
+  if (levels.length === 0) return [{ value: '', label: translate('config.padrao') }]
   return [
-    { value: '', label: 'Padrão' },
+    { value: '', label: translate('config.padrao') },
     ...levels.map((level) => ({ value: level, label: EFFORT_LABELS[level] ?? level })),
   ]
 }
@@ -61,6 +62,7 @@ export function ModelConfigModal({
   onUpdateModel,
   chatAccount,
 }: ModelConfigModalProps) {
+  const { t } = useI18n()
   const dialog = useResizableDialog('model-config')
   const agentId = CHAT_MODEL_AGENT[model.cliType]
   const selection = chatAccount?.providerId === agentId ? chatAccount?.selection : undefined
@@ -130,18 +132,18 @@ export function ModelConfigModal({
               {model.name}
             </h2>
             <p className="mt-1 text-xs text-zinc-500">
-              Detalhes e execução do modelo.
+              {t('chat.modelo.detalhes')}
             </p>
           </div>
 
           <button
             type="button"
-            title="Fechar"
+            title={t('comum.fechar')}
             onClick={onClose}
             className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
           >
             <X size={16} aria-hidden="true" />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{t('comum.fechar')}</span>
           </button>
         </header>
 
@@ -169,17 +171,17 @@ export function ModelConfigModal({
           <section className="space-y-3 rounded-2xl border border-white/8 bg-black/10 p-3">
             <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
               <BrainCircuit size={14} aria-hidden="true" />
-              Execução
+              {t('chat.modelo.execucao')}
             </div>
 
             {providerOptions.length > 1 && (
               <div className="block text-xs text-zinc-400">
-                Modelo do provedor
+                {t('chat.modeloProvedor')}
                 <FelixoSelect
                   value={providerModel}
                   options={providerOptions.map((option) => ({ value: option.value, label: option.label }))}
                   onChange={handleProviderModelChange}
-                  aria-label="Modelo do provedor"
+                  aria-label={t('chat.modeloProvedor')}
                   className="mt-1"
                 />
               </div>
@@ -208,8 +210,8 @@ export function ModelConfigModal({
                   className="felixo-checkbox"
                 />
                 <span className="felixo-checkbox-copy">
-                  <span className="felixo-checkbox-label">Modo fast</span>
-                  <span className="felixo-checkbox-meta">Mais rápido, gasta mais do limite</span>
+                  <span className="felixo-checkbox-label">{t('chat.modelo.fast')}</span>
+                  <span className="felixo-checkbox-meta">{t('chat.modelo.fastAjuda')}</span>
                 </span>
               </label>
             )}
@@ -220,7 +222,7 @@ export function ModelConfigModal({
             className="felixo-btn flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-zinc-100 text-sm font-medium text-zinc-950 hover:bg-white focus:outline-hidden! focus:ring-2 focus:ring-zinc-100 focus:ring-offset-2 focus:ring-offset-(--color-panel)"
           >
             <Save size={16} aria-hidden="true" />
-            Salvar
+            {t('config.salvar')}
           </button>
         </form>
         <DialogResizeHandles dialog={dialog} />
@@ -233,30 +235,30 @@ export function ModelConfigModal({
 function getModelCapabilities(model: Model) {
   if (model.cliType === 'claude') {
     return [
-      'Processo persistente real por thread quando a CLI suporta stream-json.',
-      'Configura modelo do provedor e effort no prompt/adapter.',
-      'Usa retomada de sessão quando providerSessionId está disponível.',
+      translate('chat.cap.processo'),
+      translate('chat.cap.effort'),
+      translate('chat.cap.retomada'),
     ]
   }
 
   if (model.cliType === 'codex' || model.cliType === 'codex-app-server') {
     return [
-      'Executa com JSON estruturado e eventos de terminal humanizados.',
-      'Configura modelo OpenAI e effort quando suportado pelo adapter.',
-      'Prepara continuidade por thread e retomada nativa quando há sessão.',
+      translate('chat.cap.json'),
+      translate('chat.cap.openai'),
+      translate('chat.cap.continuidade'),
     ]
   }
 
   if (model.cliType === 'gemini' || model.cliType === 'gemini-acp') {
     return [
-      'Executa Gemini CLI com saída estruturada e parsing de eventos.',
-      'Configura modelo do provedor quando o adapter aceita override.',
-      'Prepara retomada nativa ou ACP conforme o tipo cadastrado.',
+      translate('chat.cap.gemini'),
+      translate('chat.cap.override'),
+      translate('chat.cap.acp'),
     ]
   }
 
   return [
-    'Tipo de CLI ainda não reconhecido.',
-    'Configure comando, nome e origem para o app detectar o adapter correto.',
+    translate('chat.cap.desconhecido'),
+    translate('chat.cap.configure'),
   ]
 }

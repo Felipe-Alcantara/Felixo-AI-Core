@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { memo, useEffect, useRef, useState } from 'react'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import {
@@ -29,6 +30,7 @@ type NoteNodeDataWithHandler = NoteNodeData & {
  * via the header, the body stays editable.
  */
 function NoteNodeComponent({ id, data, selected }: NodeProps) {
+  const { t } = useI18n()
   const nodeData = (data ?? {}) as NoteNodeDataWithHandler
   const [text, setText] = useState(nodeData.text ?? '')
   const [preview, setPreview] = useState(false)
@@ -61,11 +63,11 @@ function NoteNodeComponent({ id, data, selected }: NodeProps) {
         minHeight={NODE_MIN_SIZE.note.height}
       />
       <Handle type="target" position={Position.Left} />
-      <BlocoDestacavel id={id} titulo={nodeData.label || 'Nota'} classeNaJanela={theme.container}>
+      <BlocoDestacavel id={id} titulo={nodeData.label || t('blocos.nota.nota')} classeNaJanela={theme.container}>
       <NodeHeader
         icon={<StickyNote size={15} aria-hidden />}
         editableValue={nodeData.label ?? ''}
-        placeholder="Nota"
+        placeholder={t('blocos.nota.nota')}
         onTitleChange={(label) => nodeData.onDataChange?.(id, { label })}
         className={theme.header}
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
@@ -83,8 +85,8 @@ function NoteNodeComponent({ id, data, selected }: NodeProps) {
             type="button"
             onClick={() => setPreview((current) => !current)}
             className="felixo-btn-icon ml-1 rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
-            aria-label={preview ? 'Editar nota' : 'Visualizar nota'}
-            title={preview ? 'Editar' : 'Visualizar'}
+            aria-label={t(preview ? 'blocos.nota.editarNota' : 'blocos.nota.verNota')}
+            title={t(preview ? 'blocos.arquivo.editar' : 'blocos.nota.visualizar')}
           >
             {preview ? <Pencil size={13} /> : <Eye size={13} />}
           </button>
@@ -97,7 +99,7 @@ function NoteNodeComponent({ id, data, selected }: NodeProps) {
             {text.trim() ? (
               <DeferredMarkdownContent content={text} />
             ) : (
-              <span className="text-zinc-500">Nota vazia.</span>
+              <span className="text-zinc-500">{t('blocos.nota.vazia')}</span>
             )}
           </div>
         </div>
@@ -110,8 +112,8 @@ function NoteNodeComponent({ id, data, selected }: NodeProps) {
             setText(next)
             nodeData.onDataChange?.(id, { text: next })
           }}
-          aria-label="Conteúdo da nota"
-          placeholder="Markdown: # titulo, - [ ] tarefa, **negrito**…"
+          aria-label={t('blocos.nota.conteudo')}
+          placeholder={t('blocos.nota.exemplo')}
           className={`nodrag nowheel nopan min-h-0 w-full flex-1 resize-none bg-transparent p-3 font-mono text-sm outline-hidden ${theme.text}`}
         />
       )}
@@ -130,13 +132,14 @@ function ColorSwatch({
   active: boolean
   onSelect: () => void
 }) {
+  const { t } = useI18n()
   const theme = resolveNoteTheme(color)
 
   return (
     <button
       type="button"
       onClick={onSelect}
-      aria-label={`Cor ${color}`}
+      aria-label={t('blocos.desenho.cor', { cor: color })}
       aria-pressed={active}
       className={`felixo-note-swatch felixo-btn-icon h-3.5 w-3.5 rounded-full ring-1 ring-black/20 ${theme.swatch} ${
         active ? 'ring-2 ring-black/60' : ''

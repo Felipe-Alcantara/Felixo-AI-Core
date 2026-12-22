@@ -4,6 +4,7 @@ const { readWindowBackground } = require('../core/window-background.cjs')
 const { mainWindowOptions } = require('../core/window-options.cjs')
 const { applyWindowState, registerWindowStatePersistence, resolveWindowState } = require('./window-state.cjs')
 const { describeDisplays, isScreenAuxId, placeOnDisplay, placementSupport, screenFullScreen } = require('./screens.cjs')
+const { appText } = require('../core/app-locale.cjs')
 
 /**
  * Janelas auxiliares, no modelo do VS Code: a principal chama
@@ -28,7 +29,7 @@ const AUX_DEFAULT_BOUNDS = { width: 900, height: 640 }
  * propósito (mover uma destacada por cima do app não pode encaixá-la) e afastado do alto da tela (Aero Snap).
  */
 const ALVO_DE_ENCAIXE = { width: 360, height: 96, top: 40 }
-const TITULO_SOBRE_O_ALVO = 'Solte para encaixar de volta no app'
+const tituloSobreOAlvo = () => appText('Solte para encaixar de volta no app', 'Release to dock back into the app')
 
 function alvoDeEncaixe(content) {
   const width = Math.min(ALVO_DE_ENCAIXE.width, content.width)
@@ -63,7 +64,7 @@ function pipDefaultBounds(primaryDisplay) {
 function onTopSupport(platformName, env = {}) {
   const wayland = platformName === 'linux' && Boolean(env.WAYLAND_DISPLAY || env.XDG_SESSION_TYPE === 'wayland')
   return wayland
-    ? { onTop: false, motivo: 'No Wayland o sistema não deixa o app manter uma janela por cima. Use uma regra de janela do seu ambiente, pelo título.' }
+    ? { onTop: false, motivo: appText('No Wayland o sistema não deixa o app manter uma janela por cima. Use uma regra de janela do seu ambiente, pelo título.', 'On Wayland the system doesn\'t let the app keep a window on top. Use a window rule of your environment, by title.') }
     : { onTop: true, motivo: '' }
 }
 
@@ -264,7 +265,7 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
       if (sobre === arrasto.sobre) return
       arrasto.sobre = sobre
       child.setOpacity(sobre ? 0.6 : 1)
-      child.setTitle(sobre ? TITULO_SOBRE_O_ALVO : arrasto.titulo)
+      child.setTitle(sobre ? tituloSobreOAlvo() : arrasto.titulo)
       const zoom = principal.webContents.getZoomFactor?.() || 1
       avisar({ left: (alvo.x - content.x) / zoom, top: (alvo.y - content.y) / zoom, width: alvo.width / zoom, height: alvo.height / zoom, sobre })
     })

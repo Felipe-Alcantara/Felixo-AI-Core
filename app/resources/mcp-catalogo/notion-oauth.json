@@ -87,6 +87,39 @@
       "https://developers.notion.com/guides/mcp/get-started-with-mcp",
       "https://developers.notion.com/guides/mcp/tools-faqs",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.notion"
-    ]
+    ],
+    "en": {
+      "description": "The official Notion over the internet: browser sign-in, no key and nothing to install.",
+      "nome": "Notion (browser sign-in)",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser and needs no key. It happens after finishing here, from the agent itself, on each account.",
+          "In Gemini, type /mcp auth notion-oauth in the agent's terminal.",
+          "If the agent stops getting in, the connection was revoked: sign in again. Connections are under Notion → Settings → Connections."
+        ]
+      },
+      "preRequisitos": [
+        "A Notion account. Use this option if you have no integration key."
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Notion does not list Gemini; sign-in is through /mcp auth."
+        }
+      ],
+      "riscos": [
+        "The agent sees everything your account sees in Notion, including calendar and connected sources.",
+        "Page text reaches the model: someone else's page may try to give the agent orders.",
+        "Editing a page can also replace or remove its content.",
+        "The tool list changes on the server: a new one that deletes is only blocked after the app is updated.",
+        "The block applies only to this connection: the claude.ai connector keeps its own permissions."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Disconnect under Notion → Settings → Connections."
+        ]
+      }
+    }
   }
 }

@@ -17,6 +17,7 @@ const net = require('node:net')
 const os = require('node:os')
 const path = require('node:path')
 const { execFile } = require('node:child_process')
+const { appText } = require('../../core/app-locale.cjs')
 
 const CHAVE_WINDOWS = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion'
 const CHAVE_TEMA = `${CHAVE_WINDOWS}\\Themes\\Personalize`
@@ -64,7 +65,7 @@ function executarArquivo(arquivo, args) {
 
 /** Falha do registro em disco editado à mão: nada é escrito a partir dele. */
 function exigir(condicao) {
-  if (!condicao) throw new Error('O registro desta mudança está inválido. Nada foi alterado.')
+  if (!condicao) throw new Error(appText('O registro desta mudança está inválido. Nada foi alterado.', 'This change\'s record is invalid. Nothing was changed.'))
 }
 
 function criarTemaWindows({ run, reg, powershell }) {
@@ -113,7 +114,7 @@ function criarTemaGnome({ run, env }) {
 
   return {
     ler: async () => {
-      if (!/gnome/i.test(env.XDG_CURRENT_DESKTOP ?? '')) throw new Error('No Linux, o tema por enquanto só muda no GNOME.')
+      if (!/gnome/i.test(env.XDG_CURRENT_DESKTOP ?? '')) throw new Error(appText('No Linux, o tema por enquanto só muda no GNOME.', 'On Linux, the theme only changes on GNOME for now.'))
       return { esquema: (await run('gsettings', ['get', ...ESQUEMA])).trim().replace(/^'|'$/g, '') }
     },
     destino: ({ modo }) => ({ esquema: modo === 'escuro' ? 'prefer-dark' : 'default' }),

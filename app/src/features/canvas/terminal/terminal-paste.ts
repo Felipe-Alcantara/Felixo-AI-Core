@@ -1,5 +1,6 @@
 import { containsControlChars } from '../services/dictation'
 import type { SendTextResult } from './terminal-session-api'
+import { translate } from '../../i18n/i18n-store'
 
 /** O que a colagem precisa da sessão: o xterm e o PTY ficam com quem é dono deles. */
 export type PasteTarget = {
@@ -23,7 +24,7 @@ export async function pasteIntoTerminal(
 ): Promise<SendTextResult> {
   // Só a quebra de linha passa: um Esc fecharia a colagem e o resto viraria tecla.
   if (containsControlChars(text.replace(/\n/g, ''))) {
-    return { delivered: false, reason: 'rejected', message: 'O texto tem caracteres de controle e não foi digitado.' }
+    return { delivered: false, reason: 'rejected', message: translate('agentes.terminal.controle') }
   }
   if (target.isDisposed()) return { delivered: false, reason: 'no-session' }
   const bracketed = target.bracketedPaste()
@@ -31,7 +32,7 @@ export async function pasteIntoTerminal(
     return {
       delivered: false,
       reason: 'rejected',
-      message: 'O terminal de destino não aceita colagem: cada linha viraria um Enter. Mande uma linha só.',
+      message: translate('agentes.terminal.semColagem'),
     }
   }
   // Como o xterm cola: a quebra vira CR, que entre as marcas é texto e não Enter.

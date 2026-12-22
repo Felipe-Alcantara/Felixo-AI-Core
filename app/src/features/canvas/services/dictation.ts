@@ -5,6 +5,7 @@
  * revisão visual.
  */
 
+import { translate } from '../../i18n/i18n-store'
 import { formatUsd } from './claude-api-conversation'
 
 // ── Texto ditado → terminal ────────────────────────────────────────────────
@@ -76,9 +77,9 @@ export type MicrophonePlatform = 'darwin' | 'win32' | 'linux' | string
 
 /** Onde a pessoa reabilita o microfone, por sistema. */
 function permissionHint(platform: MicrophonePlatform): string {
-  if (platform === 'darwin') return 'Abra Ajustes do Sistema → Privacidade e Segurança → Microfone e ative o Felixo AI Core.'
-  if (platform === 'win32') return 'Abra Configurações → Privacidade e segurança → Microfone e permita que apps de desktop usem o microfone.'
-  return 'Confira a permissão de microfone do seu sistema (portal/PipeWire/PulseAudio) para o Felixo AI Core.'
+  if (platform === 'darwin') return translate('blocos.ditado.permMac')
+  if (platform === 'win32') return translate('blocos.ditado.permWin')
+  return translate('blocos.ditado.permLinux')
 }
 
 /** Mensagem clara para uma falha ao abrir o microfone. */
@@ -90,21 +91,21 @@ export function describeMicrophoneError(error: unknown, platform: MicrophonePlat
         ? String((error as { name?: unknown }).name ?? '')
         : ''
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
-    return `O acesso ao microfone foi negado. ${permissionHint(platform)}`
+    return translate('blocos.ditado.negado', { dica: permissionHint(platform) })
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-    return 'Nenhum microfone foi encontrado. Conecte um microfone (ou headset) e tente de novo.'
+    return translate('blocos.ditado.semMicrofone')
   }
   if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') {
-    return 'Não consegui usar o microfone: ele pode estar em uso por outro app ou desconectado.'
+    return translate('blocos.ditado.emUso')
   }
-  return 'Não foi possível iniciar a gravação do microfone.'
+  return translate('blocos.ditado.falhaIniciar')
 }
 
 /** Mensagem quando o SISTEMA já informa que o acesso está bloqueado (macOS/Windows). */
 export function describeMicrophoneStatus(status: string | undefined, platform: MicrophonePlatform): string | null {
   if (status === 'denied' || status === 'restricted') {
-    return `O acesso ao microfone está bloqueado neste sistema. ${permissionHint(platform)}`
+    return translate('blocos.ditado.bloqueado', { dica: permissionHint(platform) })
   }
   return null
 }
@@ -194,10 +195,10 @@ export function describeDictationCost({ baseUrl, model }: { baseUrl: string; mod
   const limit = formatDuration(MAX_RECORDING_MS)
   const price = host === 'api.openai.com' ? OPENAI_TRANSCRIPTION_USD_PER_MINUTE[model] : undefined
   if (price === undefined) {
-    return `O ditado envia o áudio para ${host} (modelo ${model}), que pode cobrar por minuto de áudio: confira o preço no painel do provedor. Cada gravação vai até ${limit}.`
+    return translate('blocos.ditado.custoDesconhecido', { host, model, limit })
   }
   const maxCost = (price * MAX_RECORDING_MS) / 60_000
-  return `O ditado envia o áudio para ${host} (modelo ${model}), que cobra ${formatUsd(price)} por minuto (tabela da OpenAI de ${OPENAI_PRICING_CHECKED_AT}). Cada gravação vai até ${limit}: no máximo ${formatUsd(maxCost)}.`
+  return translate('blocos.ditado.custo', { host, model, preco: formatUsd(price), data: OPENAI_PRICING_CHECKED_AT, limit, maximo: formatUsd(maxCost) })
 }
 
 // ── Atalho ─────────────────────────────────────────────────────────────────

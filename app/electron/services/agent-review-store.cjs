@@ -19,6 +19,7 @@
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
+const { appText } = require('../core/app-locale.cjs')
 
 /** Recusas seguidas do mesmo arquivo antes de parar e chamar a pessoa. */
 const LIMITE_DE_RECUSAS = 3
@@ -137,9 +138,9 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
   function paraDecidir(id, quem) {
     const { ok, revisao, message } = resolverId(id)
     if (!ok) return { ok, message }
-    if (!revisao) return { ok: false, message: 'Revisão não encontrada.' }
+    if (!revisao) return { ok: false, message: appText('Revisão não encontrada.', 'Review not found.') }
     if (revisao.estado !== 'pendente') {
-      return { ok: false, message: `Esta revisão já está ${revisao.estado}.` }
+      return { ok: false, message: appText(`Esta revisão já está ${revisao.estado}.`, `This review is already ${revisao.estado}.`) }
     }
     if (quem && revisao.produtor === quem) {
       return {
@@ -183,7 +184,7 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
   /** A pessoa destrava um arquivo escalado: o próximo envio volta à rodada 1. */
   function liberarNovaRodada(id) {
     const revisao = ler(id)
-    if (revisao?.estado !== 'escalada') return { ok: false, message: 'Esta revisão não está mais parada esperando você.' }
+    if (revisao?.estado !== 'escalada') return { ok: false, message: appText('Esta revisão não está mais parada esperando você.', 'This review is no longer waiting for you.') }
     revisao.estado = 'reaberta'
     revisao.historico.push({ em: agora().toISOString(), evento: 'reaberta' })
     salvar(revisao)

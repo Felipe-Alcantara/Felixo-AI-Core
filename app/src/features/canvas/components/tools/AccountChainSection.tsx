@@ -21,17 +21,13 @@ import {
   summarizeChain,
 } from '../../services/account-chain-view'
 import { focusWasLost } from '../../services/keyboard-focus'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 
-const STRATEGY_SELECT_OPTIONS: FelixoSelectOption[] = STRATEGY_OPTIONS.map((option) => ({
-  value: option.value,
-  label: option.label,
-  description: option.description,
-}))
-
-const BILLING_OPTIONS: FelixoSelectOption[] = [
-  { value: '', label: 'Não declarada', description: 'Vale a cobrança que a CLI informar' },
-  { value: 'assinatura', label: 'Assinatura', description: 'Plano mensal da conta' },
-  { value: 'uso', label: 'Cobrança por uso', description: 'Cada uso gasta crédito' },
+const billingOptions = (): FelixoSelectOption[] => [
+  { value: '', label: translate('conta.cobrancaOpcao.nenhuma'), description: translate('conta.cobrancaOpcao.nenhumaDica') },
+  { value: 'assinatura', label: translate('conta.cobrancaOpcao.assinatura'), description: translate('conta.cobrancaOpcao.assinaturaDica') },
+  { value: 'uso', label: translate('conta.cobrancaOpcao.uso'), description: translate('conta.cobrancaOpcao.usoDica') },
 ]
 
 const AVISO = 'felixo-settings-notice'
@@ -46,6 +42,7 @@ const BOTAO_PEQUENO = 'felixo-btn felixo-settings-btn'
  * capacidade é o processo principal; esta tela só mostra e repassa.
  */
 export function AccountChainSection() {
+  const { t } = useI18n()
   const { snapshot, store } = useAccountChain()
   const [announcement, setAnnouncement] = useState('')
   const [busy, setBusy] = useState(false)
@@ -60,9 +57,9 @@ export function AccountChainSection() {
   if (snapshot.status === 'unavailable' || snapshot.status === 'error' || !state) {
     return (
       <>
-        <SettingsHeader icon={Repeat} title="Cadeia de contas" />
+        <SettingsHeader icon={Repeat} title={t('conta.cadeia.titulo')} />
         <p role={snapshot.status === 'error' ? 'alert' : 'status'} className="felixo-settings-notice mt-3 text-center">
-          {snapshot.status === 'loading' ? 'Carregando a cadeia de contas…' : snapshot.message}
+          {snapshot.status === 'loading' ? t('conta.cadeia.carregando') : snapshot.message}
         </p>
       </>
     )
@@ -139,17 +136,17 @@ export function AccountChainSection() {
     <div className="space-y-3 text-xs text-zinc-300">
       <SettingsHeader
         icon={Repeat}
-        title="Cadeia de contas"
+        title={t('conta.cadeia.titulo')}
         action={
           <FelixoToggle
             checked={state.settings.enabled}
             onChange={(enabled) => void run(() => store.updateSettings({ enabled }))}
-            label="Cadeia de contas"
+            label={t('conta.cadeia.titulo')}
             disabled={busy}
           />
         }
       >
-        <p id={helpId}>Ligada, a cadeia só propõe a troca quando uma conta bate no limite; toda troca pede a sua confirmação.</p>
+        <p id={helpId}>{t('conta.cadeia.explica')}</p>
         <p role="status" className="mt-1 font-medium text-zinc-200">
           {summarizeChain(state)}
         </p>
@@ -157,12 +154,12 @@ export function AccountChainSection() {
 
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="account-chain-strategy" className="text-xs font-medium text-zinc-300">
-          Estratégia
+          {t('conta.cadeia.estrategia')}
         </label>
         <FelixoSelect
           id="account-chain-strategy"
           value={state.settings.strategy}
-          options={STRATEGY_SELECT_OPTIONS}
+          options={STRATEGY_OPTIONS.map(({ value, label, description }) => ({ value, label, description }))}
           onChange={(value) =>
             void run(() =>
               store.updateSettings({
@@ -171,7 +168,7 @@ export function AccountChainSection() {
             )
           }
           disabled={busy || !state.settings.enabled}
-          aria-label="Estratégia da cadeia"
+          aria-label={t('conta.cadeia.estrategiaRotulo')}
           className="min-w-52 flex-1"
         />
       </div>
@@ -183,17 +180,16 @@ export function AccountChainSection() {
         <FelixoToggle
           checked={state.settings.proactiveEnabled}
           onChange={(proactiveEnabled) => void run(() => store.updateSettings({ proactiveEnabled }))}
-          label="Trocar antes do limite"
+          label={t('conta.cadeia.trocarAntes')}
           disabled={busy || !state.settings.enabled}
         />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-zinc-100">Trocar antes do limite</p>
+          <p className="text-xs font-medium text-zinc-100">{t('conta.cadeia.trocarAntes')}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">
-            Com a medição atual da conta acima do limiar, a cadeia propõe a troca antes de a CLI parar.
-            Uma vez por janela; a conta acima do limiar fica por último como destino.
+            {t('conta.cadeia.trocarAntesAjuda')}
           </p>
           <label className="mt-1.5 flex items-center gap-2 text-xs text-zinc-400">
-            Limiar de uso
+            {t('conta.cadeia.limiar')}
             <input
               type="number"
               min={50}
@@ -206,7 +202,7 @@ export function AccountChainSection() {
                 if (event.key === 'Enter') commitThreshold()
               }}
               disabled={busy || !state.settings.enabled || !state.settings.proactiveEnabled}
-              aria-label="Limiar de uso em porcentagem"
+              aria-label={t('conta.cadeia.limiarRotulo')}
               className="felixo-control w-20 text-xs"
             />
             %
@@ -215,7 +211,7 @@ export function AccountChainSection() {
       </div>
 
       <label className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-        Um mesmo trabalho troca de conta no máximo
+        {t('conta.cadeia.maximo')}
         <input
           type="number"
           min={1}
@@ -228,10 +224,10 @@ export function AccountChainSection() {
             if (event.key === 'Enter') commitHops()
           }}
           disabled={busy || !state.settings.enabled}
-          aria-label="Teto de trocas por linhagem"
+          aria-label={t('conta.cadeia.teto')}
           className="felixo-control w-16 text-xs"
         />
-        vezes
+        {t('conta.cadeia.vezes')}
       </label>
 
       {snapshot.message && (
@@ -242,19 +238,18 @@ export function AccountChainSection() {
 
       {state.envCredentialNames.length > 0 && (
         <p data-tone="warn" className={AVISO}>
-          O ambiente do app tem credencial de API ({state.envCredentialNames.join(', ')}). Terminais
-          com conta própria não a herdam; o Login do sistema herda.
+          {t('conta.cadeia.credencial', { nomes: state.envCredentialNames.join(', ') })}
         </p>
       )}
 
       {state.members.length === 0 ? (
         <p className="felixo-settings-notice text-center">
-          Nenhuma conta com login próprio. Crie contas no campo Conta ao abrir um agente.
+          {t('conta.cadeia.semContas')}
         </p>
       ) : (
         <ol
           ref={listRef}
-          aria-label="Ordem da cadeia de contas"
+          aria-label={t('conta.cadeia.ordem')}
           aria-describedby={helpId}
           className="space-y-2"
         >
@@ -305,10 +300,11 @@ function ChainMemberRow({
   onCheckLogin: () => void
   onRelease: (reason: 'not-a-limit' | 'recharged' | 'manual') => void
 }) {
+  const { t } = useI18n()
   const [multiplierDraft, setMultiplierDraft] = useState<string | null>(null)
   const [multiplierError, setMultiplierError] = useState(false)
   const baseId = useId()
-  const label = member.label.trim() || 'Conta sem nome'
+  const label = member.label.trim() || t('conta.semNome')
   const provider = providerLabel(member.providerId)
 
   const onRowKeyDown = (event: KeyboardEvent<HTMLLIElement>) => {
@@ -341,7 +337,7 @@ function ChainMemberRow({
       data-chain-member={member.accountId}
       tabIndex={0}
       onKeyDown={onRowKeyDown}
-      aria-label={`${index + 1}ª: ${label}, ${provider}. Alt e setas mudam a posição.`}
+      aria-label={t('conta.cadeia.linha', { posicao: index + 1, nome: label, provedor: provider })}
       className="felixo-settings-item focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
     >
       <div className="flex items-center gap-2">
@@ -353,14 +349,14 @@ function ChainMemberRow({
         </span>
         <span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-100">{label}</span>
         <span data-tone={member.eligible ? 'ok' : 'warn'} className="felixo-settings-pill">
-          {member.eligible ? 'apta' : 'fora agora'}
+          {member.eligible ? t('conta.cadeia.apta') : t('conta.cadeia.fora')}
         </span>
         <button
           type="button"
           onClick={() => onMove(-1)}
           disabled={busy || index === 0}
-          aria-label={`Mover ${label} para cima`}
-          title={`Mover ${label} para cima`}
+          aria-label={t('conta.cadeia.subir', { nome: label })}
+          title={t('conta.cadeia.subir', { nome: label })}
           className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100 disabled:opacity-30"
         >
           <ArrowUp size={12} />
@@ -369,8 +365,8 @@ function ChainMemberRow({
           type="button"
           onClick={() => onMove(1)}
           disabled={busy || index === total - 1}
-          aria-label={`Mover ${label} para baixo`}
-          title={`Mover ${label} para baixo`}
+          aria-label={t('conta.cadeia.descer', { nome: label })}
+          title={t('conta.cadeia.descer', { nome: label })}
           className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100 disabled:opacity-30"
         >
           <ArrowDown size={12} />
@@ -379,12 +375,12 @@ function ChainMemberRow({
 
       {!member.eligible && member.reason && (
         <p className="mt-1 pl-7 text-xs text-zinc-500">
-          Motivo: {ineligibilityText(member.reason, member.reasonText)}
+          {t('conta.cadeia.motivo')} {ineligibilityText(member.reason, member.reasonText)}
         </p>
       )}
 
       <dl className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 pl-7 text-xs">
-        <dt className="text-zinc-500">Na cadeia</dt>
+        <dt className="text-zinc-500">{t('conta.cadeia.naCadeia')}</dt>
         <dd>
           <label className="flex items-center gap-1.5">
             <input
@@ -394,20 +390,20 @@ function ChainMemberRow({
               onChange={(event) => onPatch({ enabled: event.target.checked })}
               className="accent-sky-400"
             />
-            <span>{member.locked ? 'Travada: o app não confere o login deste provedor' : 'Habilitada na cadeia'}</span>
+            <span>{member.locked ? t('conta.cadeia.travada') : t('conta.cadeia.habilitada')}</span>
           </label>
         </dd>
 
-        <dt className="text-zinc-500">Cobrança</dt>
+        <dt className="text-zinc-500">{t('conta.cadeia.cobranca')}</dt>
         <dd className="flex flex-wrap items-center gap-2">
           <FelixoSelect
             value={member.billingDeclared ?? ''}
-            options={BILLING_OPTIONS}
+            options={billingOptions()}
             onChange={(value) =>
               onPatch({ billingDeclared: (value || null) as AccountBillingClass | null })
             }
             disabled={busy}
-            aria-label={`Cobrança declarada de ${label}`}
+            aria-label={t('conta.cadeia.cobrancaDe', { nome: label })}
             className="min-w-40"
           />
           <span className="text-zinc-500">
@@ -416,7 +412,7 @@ function ChainMemberRow({
         </dd>
 
         <dt className="text-zinc-500">
-          <label htmlFor={`${baseId}-mult`}>Multiplicador</label>
+          <label htmlFor={`${baseId}-mult`}>{t('conta.cadeia.multiplicador')}</label>
         </dt>
         <dd className="flex flex-wrap items-center gap-2">
           {member.multiplierSource === 'cli' ? (
@@ -432,7 +428,7 @@ function ChainMemberRow({
                 id={`${baseId}-mult`}
                 inputMode="decimal"
                 value={multiplierDraft ?? (member.multiplierDeclared?.toString() ?? '')}
-                placeholder="1 a 100"
+                placeholder={t('conta.cadeia.faixa')}
                 disabled={busy}
                 aria-invalid={multiplierError}
                 aria-describedby={`${baseId}-mult-help`}
@@ -451,7 +447,7 @@ function ChainMemberRow({
               />
               <span id={`${baseId}-mult-help`} className={multiplierError ? 'text-theme-error' : 'text-zinc-500'}>
                 {multiplierError
-                  ? 'Use um número de 1 a 100, ou deixe vazio.'
+                  ? t('conta.cadeia.numero')
                   : formatMultiplier({
                       multiplier: member.multiplier,
                       source: member.multiplierSource,
@@ -463,12 +459,12 @@ function ChainMemberRow({
           )}
           {member.providerId === 'claude' && member.login?.plan?.toLowerCase().includes('max') && member.multiplierSource !== 'cli' && (
             <span className="basis-full text-zinc-500">
-              Plano Claude Max: a CLI não informa se é 5x ou 20x. Declare aqui.
+              {t('conta.cadeia.planoMax')}
             </span>
           )}
         </dd>
 
-        <dt className="text-zinc-500">Login</dt>
+        <dt className="text-zinc-500">{t('conta.cadeia.login')}</dt>
         <dd className="flex flex-wrap items-center gap-2">
           <span>{formatLogin(member.login, nowMs, member.providerId)}</span>
           {!member.locked && (
@@ -476,23 +472,23 @@ function ChainMemberRow({
               type="button"
               onClick={onCheckLogin}
               disabled={busy}
-              aria-label={`Conferir agora o login de ${label}`}
+              aria-label={t('conta.cadeia.conferirAgoraDe', { nome: label })}
               className={BOTAO_PEQUENO}
             >
               <RefreshCw size={10} aria-hidden="true" />
-              Conferir agora
+              {t('conta.cadeia.conferirAgora')}
             </button>
           )}
           {member.apiKeySourcePresent && (
             <span className="basis-full text-(--color-warning)">
-              Há chave de API no ambiente do perfil desta conta.
+              {t('conta.cadeia.chaveApi')}
             </span>
           )}
         </dd>
 
         {cooldownText && (
           <>
-            <dt className="text-zinc-500">Espera</dt>
+            <dt className="text-zinc-500">{t('conta.cadeia.espera')}</dt>
             <dd className="flex flex-wrap items-center gap-2">
               <span>{cooldownText}</span>
               {cooldownAction(member.cooldown) === 'check-login' && !member.locked && (
@@ -500,11 +496,11 @@ function ChainMemberRow({
                   type="button"
                   onClick={onCheckLogin}
                   disabled={busy}
-                  aria-label={`Conferir o login de ${label} para sair da espera`}
+                  aria-label={t('conta.cadeia.conferirSair', { nome: label })}
                   className={BOTAO_PEQUENO}
                 >
                   <RefreshCw size={10} aria-hidden="true" />
-                  Conferir login
+                  {t('conta.cadeia.conferirLogin')}
                 </button>
               )}
               {cooldownAction(member.cooldown) === 'allow-extra-usage' && (
@@ -512,10 +508,10 @@ function ChainMemberRow({
                   type="button"
                   onClick={() => onRelease('manual')}
                   disabled={busy}
-                  aria-label={`Sim, pode usar o uso extra da conta ${label}`}
+                  aria-label={t('conta.cadeia.usoExtraDe', { nome: label })}
                   className={BOTAO_PEQUENO}
                 >
-                  Sim, pode usar
+                  {t('conta.acao.allowExtraUsage')}
                 </button>
               )}
               {cooldownAction(member.cooldown) === 'not-a-limit' && (
@@ -525,7 +521,7 @@ function ChainMemberRow({
                   disabled={busy}
                   className={BOTAO_PEQUENO}
                 >
-                  Não era limite
+                  {t('conta.acao.notALimit')}
                 </button>
               )}
               {cooldownAction(member.cooldown) === 'recharged' && (
@@ -535,14 +531,14 @@ function ChainMemberRow({
                   disabled={busy}
                   className={BOTAO_PEQUENO}
                 >
-                  Já recarreguei
+                  {t('conta.cadeia.recarreguei')}
                 </button>
               )}
             </dd>
           </>
         )}
 
-        <dt className="text-zinc-500">Capacidade</dt>
+        <dt className="text-zinc-500">{t('conta.cadeia.capacidade')}</dt>
         <dd>{formatCapacity(member.capacity, member.multiplier)}</dd>
       </dl>
     </li>

@@ -796,7 +796,7 @@ test('quem desligou a atualização do Claude não é atualizado e a mensagem av
   const claude = getManagedCliManifestEntry('claude')
   const profile = createProfile({ managedClis: ['claude'], managedVersions: { claude: claude.version } })
   const fora = foraDoNpmFalso({
-    instalacoes: [{ ...HOMEBREW, locked: 'DISABLE_UPDATES esta ligado em settings.json' }],
+    instalacoes: [{ ...HOMEBREW, locked: 'DISABLE_UPDATES está ligado em settings.json' }],
     resultado: () => {
       throw new Error('nao deveria atualizar')
     },
@@ -810,7 +810,7 @@ test('quem desligou a atualização do Claude não é atualizado e a mensagem av
     assertPlanned(status)
     assert.deepEqual(fora.chamadas, [])
     assert.deepEqual(status.updates, [])
-    assert.match(status.message, /desligada na configuracao do Claude \(DISABLE_UPDATES esta ligado em settings\.json\); o app nao mexeu/)
+    assert.match(status.message, /desligada na configuração do Claude \(DISABLE_UPDATES está ligado em settings\.json\); o app não mexeu/)
     assert.equal(readAttempts(profile)['externo:homebrew:claude'], undefined)
   } finally {
     profile.cleanup()
@@ -822,7 +822,7 @@ test('o gerenciador que não trouxe versão nova registra a falha e não tenta d
   const profile = createProfile({ managedClis: ['claude'], managedVersions: { claude: claude.version } })
   const fora = foraDoNpmFalso({
     instalacoes: [HOMEBREW],
-    resultado: () => ({ ok: false, busy: false, message: 'Homebrew nao trouxe versao nova.', output: '', version: '2.1.200' }),
+    resultado: () => ({ ok: false, busy: false, message: 'Homebrew não trouxe versão nova.', output: '', version: '2.1.200' }),
   })
 
   try {
@@ -1003,7 +1003,7 @@ test('uma falha ao consultar o registry agenda nova verificacao mesmo sem instal
     const status = await service.run('startup')
     service.stop()
 
-    assert.match(status.message, /Registry indisponivel; nova verificacao em 5 min\./)
+    assert.match(status.message, /Registry indisponível; nova verificação em 5 min\./)
     assert.ok(timers.some((timer) => timer.delayMs === 5 * 60 * 1000), 'a nova verificacao nao foi agendada')
   } finally {
     profile.cleanup()

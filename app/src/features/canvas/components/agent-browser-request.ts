@@ -1,4 +1,5 @@
 import type { CanvasAgentBrowserRequest } from '../types'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Quanto os botões esperam para valer depois que o cartão passa a mostrar
@@ -38,16 +39,16 @@ export function pickBrowserRequest(
  */
 export function describeBrowserRequestOrigin(request: CanvasAgentBrowserRequest): string {
   return typeof request.origem === 'string' && request.origem
-    ? `Pedido de um agente em ${request.origem}`
-    : 'Pedido de um agente'
+    ? translate('agentes.cartoes.pedidoEm', { origem: request.origem })
+    : translate('agentes.cartoes.pedido')
 }
 
 /** O destino que o agente sugeriu. É só sugestão: os dois botões estão sempre lá. */
 export function describeBrowserRequestSuggestion(request: CanvasAgentBrowserRequest): string {
-  if (request.modo !== 'embutido') return 'O agente sugeriu o navegador.'
+  if (request.modo !== 'embutido') return translate('agentes.cartoes.sugeriuNavegador')
   return typeof request.perfil === 'string' && request.perfil
-    ? `O agente sugeriu a Página Web, no perfil ${request.perfil}.`
-    : 'O agente sugeriu a Página Web.'
+    ? translate('agentes.cartoes.sugeriuPerfil', { perfil: request.perfil })
+    : translate('agentes.cartoes.sugeriuPagina')
 }
 
 /**
@@ -77,5 +78,5 @@ export function browserDecisionError(
   result: { ok: boolean; message?: string; resolved?: unknown } | null | undefined,
 ): string | null {
   if (result?.ok && result.resolved && !result.message) return null
-  return result?.message || 'Não foi possível atender o pedido.'
+  return result?.message || translate('agentes.acao.falhaAtender')
 }

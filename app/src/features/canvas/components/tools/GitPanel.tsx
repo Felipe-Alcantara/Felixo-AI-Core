@@ -22,6 +22,8 @@ import { GitExplorer } from './GitExplorer'
 import { GitHistory } from './GitHistory'
 import { parseStatusEntries, type GitStatusEntry } from './git-status'
 import { ancestorPaths, buildRepoTree, dirsWithChanges } from './repo-tree'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 type CanvasProject = { id: string; name: string; path: string }
 
@@ -48,6 +50,7 @@ type ActionResult = { ok?: boolean; message?: string; output?: string } | undefi
  * pessoa olhando.
  */
 export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
+  const { t } = useI18n()
   const [projects, setProjects] = useState<CanvasProject[]>([])
   const [projectPath, setProjectPath] = useState('')
   const [summary, setSummary] = useState<GitProjectSummary | null>(null)
@@ -103,7 +106,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
       return result.summary
     }
     setSummary(null)
-    setError(result?.message ?? 'Falha ao consultar o repositório Git.')
+    setError(result?.message ?? translate('git.falhaConsultar'))
     return null
   }, [])
 
@@ -116,7 +119,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
     }
     setTreeLoading(true)
     try {
-      const outcome = await resultadoDeIpc(() => window.felixo?.git?.listFiles({ projectPath: path }), 'Não foi possível listar os arquivos do repositório.')
+      const outcome = await resultadoDeIpc(() => window.felixo?.git?.listFiles({ projectPath: path }), translate('git.falhaArquivos'))
       const result = outcome.ok ? outcome.value : undefined
       // Falha de listar NÃO é "nenhum arquivo corresponde ao filtro": o painel diz que não leu o repositório.
       if (!outcome.ok) setError(outcome.message)
@@ -135,7 +138,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
       setBranches([])
       return
     }
-    const outcome = await resultadoDeIpc(() => window.felixo?.git?.listBranches({ projectPath: path }), 'Não foi possível listar as branches.')
+    const outcome = await resultadoDeIpc(() => window.felixo?.git?.listBranches({ projectPath: path }), translate('git.falhaBranches'))
     if (!outcome.ok) setError(outcome.message)
     const result = outcome.ok ? outcome.value : undefined
     setBranches(result?.ok && result.branches ? result.branches : [])
@@ -148,7 +151,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
     }
     setHistoryLoading(true)
     try {
-      const outcome = await resultadoDeIpc(() => window.felixo?.git?.getLog({ projectPath: path }), 'Não foi possível ler o histórico de commits.')
+      const outcome = await resultadoDeIpc(() => window.felixo?.git?.getLog({ projectPath: path }), translate('git.falhaHistorico'))
       // O histórico que falhou NÃO é "Nenhum commit ainda": o erro aparece no painel.
       if (!outcome.ok) setError(outcome.message)
       const result = outcome.ok ? outcome.value : undefined
@@ -216,7 +219,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
         const tree = buildRepoTree(repoFiles, parseStatusEntries(next?.statusLines ?? []))
         setExpanded(new Set(dirsWithChanges(tree)))
       } catch (error) {
-        setError(mensagemDeFalha(error, 'Não foi possível abrir o repositório.'))
+        setError(mensagemDeFalha(error, translate('git.falhaAbrir')))
       }
     },
     [loadBranches, loadLog, loadTree, refresh],
@@ -341,7 +344,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
     const text = message.trim()
     const committed = await runAction(
       () => window.felixo?.git?.commit({ projectPath, message: text }),
-      'Falha ao criar o commit.',
+      translate('git.falhaCommit'),
       // Um commit muda o que existe no repositório, não só o que está sujo:
       // arquivo novo deixa de ser novo e arquivo apagado some da árvore.
       { reloadTree: true, reloadLog: true, keepSelection: false },
@@ -353,8 +356,8 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
   const discard = useCallback(
     (entry: GitStatusEntry) => {
       const question = entry.untracked
-        ? `Apagar o arquivo novo "${entry.path}"? Ele ainda não está no git e não tem como voltar.`
-        : `Descartar as alterações de "${entry.path}" e voltar ao último commit? Isso não tem como desfazer.`
+        ? translate('git.apagarNovo', { path: entry.path })
+        : translate('git.descartar', { path: entry.path })
       if (!window.confirm(question)) return
       void runAction(
         () =>
@@ -363,7 +366,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
             filePath: entry.path,
             untracked: entry.untracked,
           }),
-        'Falha ao descartar as alterações.',
+        translate('git.falhaDescartar'),
         { reloadTree: true, keepSelection: selected?.path !== entry.path },
       )
     },
@@ -375,7 +378,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
       if (!branch || branch === summary?.branch) return
       void runAction(
         () => window.felixo?.git?.switchBranch({ projectPath, branch }),
-        'Falha ao trocar de branch.',
+        translate('git.falhaTrocarBranch'),
         { reloadTree: true, reloadLog: true, keepSelection: false },
       )
     },
@@ -421,7 +424,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
               type="button"
               onClick={() => setExplorerOpen((current) => !current)}
               className="felixo-btn-icon felixo-scm-head-icon"
-              title={explorerOpen ? 'Esconder o explorador' : 'Mostrar o explorador'}
+              title={explorerOpen ? t('git.esconderExplorador') : t('git.mostrarExplorador')}
               aria-pressed={explorerOpen}
             >
               {explorerOpen ? <PanelLeftClose size={14} /> : <PanelLeftOpen size={14} />}
@@ -431,14 +434,14 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
             value={projectPath}
             options={projectOptions}
             onChange={(path) => void selectProject(path)}
-            placeholder="Escolha um repositório…"
-            aria-label="Repositório"
+            placeholder={t('git.escolhaRepo')}
+            aria-label={t('git.repositorio')}
             className="felixo-scm-project"
           />
           {summary && (
             <div
               className="felixo-scm-branch-field"
-              title="Branch atual — escolha outra para trocar"
+              title={t('git.branchAtual')}
             >
               <GitBranch size={13} aria-hidden />
               <FelixoSelect
@@ -447,14 +450,14 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                 onChange={switchBranch}
                 disabled={busy}
                 searchable={branchOptions.length > 8}
-                placeholder="sem branch"
+                placeholder={t('git.semBranch')}
                 aria-label="Branch"
                 className="felixo-scm-branch"
               />
               {summary.upstream ? (
                 <span
                   className="felixo-scm-sync"
-                  title={`${summary.upstream}: ${ahead} para enviar, ${behind} para puxar`}
+                  title={t('git.aheadBehind', { upstream: summary.upstream, ahead, behind })}
                 >
                   <ArrowUpFromLine size={11} aria-hidden />
                   {ahead}
@@ -464,9 +467,9 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
               ) : (
                 <span
                   className="felixo-scm-sync is-muted"
-                  title="Esta branch ainda não tem upstream"
+                  title={t('git.semUpstream')}
                 >
-                  sem remoto
+                  {t('git.semRemoto')}
                 </span>
               )}
             </div>
@@ -479,7 +482,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                 onClick={() =>
                   void runAction(
                     () => window.felixo?.git?.pull({ projectPath }),
-                    'Falha ao atualizar (pull).',
+                    t('git.falhaPull'),
                     { reloadTree: true, reloadLog: true },
                   )
                 }
@@ -487,8 +490,8 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                 className="felixo-btn felixo-scm-head-action"
                 title={
                   summary.upstream
-                    ? 'Puxar do remoto (só avanço rápido)'
-                    : 'Sem upstream: não há de onde puxar'
+                    ? t('git.puxarDica')
+                    : t('git.semUpstreamPull')
                 }
                 aria-label={`Pull${behind > 0 ? ` (${behind})` : ''}`}
               >
@@ -501,7 +504,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                 onClick={() =>
                   void runAction(
                     () => window.felixo?.git?.push({ projectPath }),
-                    'Falha ao enviar (push).',
+                    t('git.falhaPush'),
                     { reloadLog: true },
                   )
                 }
@@ -509,8 +512,8 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                 className="felixo-btn felixo-scm-head-action"
                 title={
                   summary.upstream
-                    ? 'Enviar commits para o remoto'
-                    : 'Enviar e definir o upstream em origin'
+                    ? t('git.enviarDica')
+                    : t('git.enviarUpstream')
                 }
                 aria-label={`Push${ahead > 0 ? ` (${ahead})` : ''}`}
               >
@@ -523,8 +526,8 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                 onClick={() => void refreshAll()}
                 disabled={busy}
                 className="felixo-btn-icon felixo-scm-head-icon"
-                title="Atualizar"
-                aria-label="Atualizar"
+                title={t('git.atualizar')}
+                aria-label={t('git.atualizar')}
               >
                 <RefreshCw size={14} className={busy ? 'felixo-spin' : undefined} />
               </button>
@@ -534,7 +537,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
 
         {projects.length === 0 && (
           <p className="felixo-scm-empty">
-            Nenhum projeto cadastrado. Adicione um na ferramenta Projetos.
+            {t('git.nenhumProjeto')}
           </p>
         )}
 
@@ -561,7 +564,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
             )}
 
             <div className="felixo-scm-side">
-              <div className="felixo-scm-tabs" role="tablist" aria-label="Coluna do meio">
+              <div className="felixo-scm-tabs" role="tablist" aria-label={t('git.colunaMeio')}>
                 <button
                   type="button"
                   role="tab"
@@ -569,7 +572,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                   onClick={() => setView('changes')}
                   className={`felixo-btn felixo-scm-tab ${view === 'changes' ? 'is-active' : ''}`}
                 >
-                  Alterações
+                  {t('git.alteracoes')}
                   {entries.length > 0 && <span className="felixo-scm-count">{entries.length}</span>}
                 </button>
                 <button
@@ -579,11 +582,11 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                   onClick={() => setView('history')}
                   className={`felixo-btn felixo-scm-tab ${view === 'history' ? 'is-active' : ''}`}
                 >
-                  Histórico
+                  {t('git.historico')}
                   {ahead > 0 && (
                     <span
                       className="felixo-scm-count is-warning"
-                      title={`${ahead} commit(s) ainda não enviados`}
+                      title={t('git.naoEnviados', { ahead })}
                     >
                       {ahead}
                     </span>
@@ -605,10 +608,10 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                   <textarea
                     value={message}
                     onChange={(event) => setMessage(event.target.value)}
-                    placeholder="Mensagem do commit…"
+                    placeholder={t('git.mensagemCommitDica')}
                     rows={2}
                     className="felixo-scm-message"
-                    aria-label="Mensagem do commit"
+                    aria-label={t('git.mensagemCommit')}
                   />
                   <button
                     type="button"
@@ -617,8 +620,8 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                     className="felixo-btn felixo-scm-commit"
                     title={
                       staged.length === 0
-                        ? 'Nada no stage: adicione ao menos um arquivo'
-                        : 'Criar commit com o que está no stage'
+                        ? t('git.nadaNoStage')
+                        : t('git.criarCommitDica')
                     }
                   >
                     <GitCommitIcon size={14} aria-hidden />
@@ -630,9 +633,9 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                     entries={staged}
                     selected={selected}
                     stagedSide
-                    actionLabel="Tirar do stage"
+                    actionLabel={t('git.tirarStage')}
                     actionIcon={<Minus size={13} aria-hidden />}
-                    bulkLabel="Tirar tudo do stage"
+                    bulkLabel={t('git.tirarTudoStage')}
                     disabled={busy}
                     onOpen={(entry) => openFile(entry, true)}
                     onFileAction={(entry) =>
@@ -642,25 +645,25 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                             projectPath,
                             filePath: entry.path,
                           }),
-                        'Falha ao tirar do stage.',
+                        t('git.falhaTirarStage'),
                       )
                     }
                     onBulk={() =>
                       void runAction(
                         () => window.felixo?.git?.unstageAll({ projectPath }),
-                        'Falha ao tirar do stage.',
+                        t('git.falhaTirarStage'),
                       )
                     }
                   />
 
                   <GitChangesList
-                    title="Alterações"
+                    title={t('git.alteracoes')}
                     entries={unstaged}
                     selected={selected}
                     stagedSide={false}
-                    actionLabel="Adicionar ao stage"
+                    actionLabel={t('git.adicionarStage')}
                     actionIcon={<Plus size={13} aria-hidden />}
-                    bulkLabel="Adicionar tudo ao stage"
+                    bulkLabel={t('git.adicionarTudoStage')}
                     disabled={busy}
                     onOpen={(entry) => openFile(entry, false)}
                     onFileAction={(entry) =>
@@ -670,13 +673,13 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                             projectPath,
                             filePath: entry.path,
                           }),
-                        'Falha ao adicionar ao stage.',
+                        t('git.falhaAdicionarStage'),
                       )
                     }
                     onBulk={() =>
                       void runAction(
                         () => window.felixo?.git?.stageAll({ projectPath }),
-                        'Falha ao adicionar ao stage.',
+                        t('git.falhaAdicionarStage'),
                       )
                     }
                     onDiscard={discard}
@@ -685,7 +688,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                   {entries.length === 0 && (
                     <p className="felixo-scm-clean">
                       <Check size={13} aria-hidden />
-                      Sem alterações pendentes.
+                      {t('git.semPendencias')}
                     </p>
                   )}
                 </>

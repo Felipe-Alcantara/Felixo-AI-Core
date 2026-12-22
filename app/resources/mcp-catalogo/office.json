@@ -106,6 +106,37 @@
     "fontes": [
       "https://github.com/ilia-sokolov/OfficeAgent.NET",
       "https://github.com/ilia-sokolov/OfficeAgent.NET/releases/tag/v1.4.1"
-    ]
+    ],
+    "en": {
+      "description": "Create and edit .docx and .pptx files on the computer, without Office.",
+      "nome": "Word and PowerPoint",
+      "preRequisitos": [
+        ".docx and .pptx files. The old .doc and .ppt formats do not open: save in the new format first",
+        "Close the document in Word or PowerPoint before asking for changes to it",
+        "Internet at installation (about 50 MB download)"
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "The agent can rewrite or delete content in the documents of the chosen folder.",
+        "PowerPoint has no tracked changes: a change to a presentation applies straight to the file.",
+        "Documents received from third parties may contain hidden instructions for the agent.",
+        "What the agent reads goes to the AI service, and the folder limits this MCP, not the agent's other tools.",
+        "Small, new project (from 2026), with one maintainer."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "The hidden .officeagent folder the server creates in the chosen folder (list of the documents the agent opened)"
+        ]
+      },
+      "pasta": {
+        "pergunta": "Which folder holds the documents the agents may use?"
+      }
+    }
   }
 }

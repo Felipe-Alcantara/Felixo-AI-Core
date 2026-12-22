@@ -18,6 +18,7 @@ import {
 import { focusWasLost, getFocusableElements, tabTrapTarget } from '../services/keyboard-focus'
 import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
 import type { CanvasAgentQuestion } from '../types'
+import { useI18n } from '../../i18n/useI18n'
 
 /** A região do canvas: para onde o foco vai se quem o tinha antes da pergunta saiu da página (no chat não há). */
 const CANVAS_REGION_SELECTOR = '[data-felixo-region="canvas"]'
@@ -44,6 +45,7 @@ type KeyEventLike = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKe
  * baixo), e ao fechar o foco volta a quem o tinha. Esc fecha só a pergunta.
  */
 export function AgentQuestionDialog() {
+  const { t } = useI18n()
   const [requests, setRequests] = useState<CanvasAgentQuestion[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -80,7 +82,7 @@ export function AgentQuestionDialog() {
       try {
         const result = await resultadoDeIpc(
           () => window.felixo?.canvas?.answerQuestion?.({ id: question.id, indice }),
-          'Não foi possível responder.',
+          t('agentes.pergunta.falhaResponder'),
         )
         if (mountedRef.current && !result.ok) setError(result.message)
       } finally {
@@ -88,7 +90,7 @@ export function AgentQuestionDialog() {
         void load()
       }
     },
-    [busy, load, question],
+    [busy, load, question, t],
   )
 
   const isOpen = question !== null
@@ -263,7 +265,7 @@ export function AgentQuestionDialog() {
           onClick={() => void answer(null)}
           className="mt-3 text-xs opacity-60 hover:opacity-100 aria-disabled:opacity-40"
         >
-          Dispensar (Esc)
+          {t('agentes.pergunta.dispensar')}
         </button>
       </div>
     </div>

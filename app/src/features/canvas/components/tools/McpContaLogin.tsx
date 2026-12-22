@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 import type { McpCatalogEntry, McpLoginCode } from '../../services/mcp-catalog'
 
 const BOTAO = 'felixo-btn felixo-settings-btn'
-const FALHA = 'Não foi possível entrar na conta.'
+const falhaPadrao = () => translate('mcp.login.falha')
 
 /**
  * Login por código na instalação (Microsoft 365): a pessoa digita o código no site do serviço e o
@@ -11,6 +13,7 @@ const FALHA = 'Não foi possível entrar na conta.'
  * `onConta` recebe a conta conectada, ou `null` enquanto não há uma.
  */
 export function McpContaLogin({ entrada, disabled, onConta }: { entrada: McpCatalogEntry; disabled: boolean; onConta: (conta: string | null) => void }) {
+  const { t } = useI18n()
   const { id, autorizacao, variantes = [] } = entrada.felixo
   const [tipo, setTipo] = useState(variantes[0]?.id ?? '')
   const [codigo, setCodigo] = useState<McpLoginCode | null>(null)
@@ -44,10 +47,10 @@ export function McpContaLogin({ entrada, disabled, onConta }: { entrada: McpCata
         setConta(resultado.conta)
         onConta(resultado.conta)
       } else {
-        setErro(resultado?.message ?? FALHA)
+        setErro(resultado?.message ?? falhaPadrao())
       }
     } catch (falha) {
-      if (vivo.current) setErro(mensagemDeFalha(falha, FALHA))
+      if (vivo.current) setErro(mensagemDeFalha(falha, falhaPadrao()))
     } finally {
       if (vivo.current) setEntrando(false)
     }
@@ -55,12 +58,12 @@ export function McpContaLogin({ entrada, disabled, onConta }: { entrada: McpCata
 
   return (
     <div className="felixo-settings-notice mt-4">
-      <p className="font-medium text-zinc-100">Entre com a sua conta. A senha só é digitada no site do serviço.</p>
+      <p className="font-medium text-zinc-100">{t('mcp.login.entreConta')}</p>
       <ol className="mt-1 list-decimal pl-4 text-xs text-zinc-400">
         {autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
       </ol>
       <fieldset className="mt-2" disabled={disabled || entrando}>
-        <legend className="text-xs font-semibold text-zinc-200">Tipo de conta</legend>
+        <legend className="text-xs font-semibold text-zinc-200">{t('mcp.login.tipoConta')}</legend>
         {variantes.map((variante) => (
           <label key={variante.id} className="mt-1 flex items-start gap-2 text-xs text-zinc-300">
             <input
@@ -84,31 +87,31 @@ export function McpContaLogin({ entrada, disabled, onConta }: { entrada: McpCata
         <>
           <p role="status" className="mt-2 break-words text-xs text-zinc-100">
             {!codigo ? (
-              'Pedindo o código à Microsoft…'
+              t('mcp.login.pedindoCodigo')
             ) : codigo.url && codigo.codigo ? (
               <>
-                Abra{' '}
+                {t('mcp.login.abra')}{' '}
                 <a href={codigo.url} target="_blank" rel="noreferrer" className="underline decoration-dotted">
                   {codigo.url}
                 </a>{' '}
-                e digite <strong className="select-all font-mono text-sm">{codigo.codigo}</strong>. O app espera aqui.
+                {t('mcp.login.eDigite')} <strong className="select-all font-mono text-sm">{codigo.codigo}</strong>. {t('mcp.login.espera')}
               </>
             ) : (
               codigo.mensagem
             )}
           </p>
           <button type="button" onClick={() => void window.felixo?.mcpCatalog?.cancelLogin(id)} className={`${BOTAO} mt-2`}>
-            Cancelar login
+            {t('mcp.login.cancelar')}
           </button>
         </>
       ) : (
         <button type="button" onClick={() => void entrar()} disabled={disabled || !tipo} className={`${BOTAO} mt-2`}>
-          Entrar na conta
+          {t('mcp.login.entrar')}
         </button>
       )}
       {conta && (
         <p role="status" className="mt-2 break-all text-xs text-(--color-success)">
-          Conectado como {conta}.
+          {t('mcp.login.conectado', { conta })}
         </p>
       )}
       {erro && (

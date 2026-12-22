@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import textoFixo from './eslint-texto-fixo.js'
 
 export default defineConfig([
   // Artefatos gerados pelo build/empacotamento não são código do projeto.
@@ -21,6 +22,12 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx', 'src/**/benchmarks/**', 'src/features/i18n/**'],
+    plugins: { felixo: textoFixo },
+    rules: { 'felixo/sem-texto-fixo': 'error' },
   },
   {
     // O TypeScript não confere estes arquivos: sem a regra, uma função apagada por engano só aparece ao rodar.

@@ -6,6 +6,8 @@ import type {
   OrchestrationTaskState,
 } from '../types'
 import type { SessionActivity } from '../terminal/terminal-session-api'
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 
 /** O mesmo teto por pedido de `felixo canvas abrir-agentes` (ver `normalizarPedido`). */
 export const MAX_BATCH_TASKS = 20
@@ -193,14 +195,14 @@ export function listOrchestrationBatches(
       const data = (node.data ?? {}) as GroupNodeData
       const orchestration = data.orchestration
       if (!orchestration || !Array.isArray(orchestration.tasks)) return []
-      return [{ groupId: node.id, label: data.label || 'Orquestração', orchestration }]
+      return [{ groupId: node.id, label: data.label || translate('lote.orquestracao'), orchestration }]
     })
     .sort((left, right) => right.orchestration.createdAt.localeCompare(left.orchestration.createdAt))
 }
 
-export const TASK_STATE_LABEL: Record<OrchestrationTaskState, string> = {
-  waiting: 'Esperando',
-  running: 'Rodando',
-  done: 'Concluída',
-  failed: 'Falhou',
+export const TASK_STATE_LABEL: Record<OrchestrationTaskState, MessageKey> = {
+  waiting: 'lote.estadoEsperando',
+  running: 'lote.estadoRodando',
+  done: 'lote.estadoConcluida',
+  failed: 'lote.estadoFalhou',
 }

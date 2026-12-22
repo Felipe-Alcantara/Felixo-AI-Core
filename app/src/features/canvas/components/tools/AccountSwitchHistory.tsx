@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { AccountSwitchHistoryEntry } from '../../../shared/types/account-chain'
-import { getAccountChainBridge, CHAIN_UNAVAILABLE_MESSAGE } from '../../services/account-chain-client'
+import { getAccountChainBridge, chainUnavailableMessage } from '../../services/account-chain-client'
 import { toHistoryRow } from '../../services/account-chain-view'
 import { useClockTick } from '../../hooks/useAccountChain'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 
 /** Quantas trocas a aba mostra (o canal aceita até 50). */
 const HISTORY_LIMIT = 50
@@ -11,7 +13,7 @@ const HISTORY_LIMIT = 50
 /**
  * Aba "Trocas": as últimas trocas de conta, com data e hora absolutas e
  * relativas, origem → destino, motivo e estado. É o registro que prova que
- * toda troca teve motivo e horário; "Ir para o bloco" só foca, nunca abre nada.
+ * toda troca teve motivo e horário; t('conta.acao.irBloco') só foca, nunca abre nada.
  *
  * `sessionFilter` restringe às trocas de um bloco (painel de detalhes).
  */
@@ -26,6 +28,7 @@ export function AccountSwitchHistory({
   sessionFilter?: string
   compact?: boolean
 }) {
+  const { t } = useI18n()
   const [entries, setEntries] = useState<AccountSwitchHistoryEntry[] | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -41,7 +44,7 @@ export function AccountSwitchHistory({
   const load = useCallback(async () => {
     const bridge = getAccountChainBridge()
     if (!bridge) {
-      setMessage(CHAIN_UNAVAILABLE_MESSAGE)
+      setMessage(chainUnavailableMessage())
       setEntries([])
       return
     }
@@ -50,13 +53,13 @@ export function AccountSwitchHistory({
       const result = await bridge.history({ limit: HISTORY_LIMIT })
       if (!mounted.current) return
       if (!result.ok) {
-        setMessage(result.message ?? 'Não foi possível ler o registro de trocas.')
+        setMessage(result.message ?? translate('conta.trocas.erroLer'))
         return
       }
       setMessage(null)
       setEntries(result.entries)
     } catch {
-      if (mounted.current) setMessage('Não foi possível falar com o processo principal.')
+      if (mounted.current) setMessage(translate('conta.semProcesso'))
     } finally {
       if (mounted.current) setLoading(false)
     }
@@ -80,7 +83,7 @@ export function AccountSwitchHistory({
       {!compact && (
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 text-[11px] text-zinc-500">
-            Últimas {HISTORY_LIMIT} trocas e avisos, com motivo e horário.
+            {t('conta.trocas.ultimas', { total: HISTORY_LIMIT })}
           </p>
           <button
             type="button"
@@ -89,7 +92,7 @@ export function AccountSwitchHistory({
             className="felixo-btn flex items-center gap-1.5 rounded-md bg-zinc-800 px-2 py-1 text-xs text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
           >
             <RefreshCw size={12} className={loading ? 'animate-spin motion-reduce:animate-none' : undefined} />
-            Atualizar
+            {t('conta.atualizar')}
           </button>
         </div>
       )}
@@ -101,13 +104,13 @@ export function AccountSwitchHistory({
       )}
 
       {entries === null ? (
-        <p className="text-[11px] text-zinc-500">Carregando o registro…</p>
+        <p className="text-[11px] text-zinc-500">{t('conta.trocas.carregando')}</p>
       ) : visible.length === 0 ? (
         <p className="rounded-md border border-white/10 bg-white/2 px-3 py-3 text-center text-[11px] text-zinc-500">
-          {sessionFilter ? 'Nenhuma troca registrada para este bloco.' : 'Nenhuma troca registrada.'}
+          {sessionFilter ? t('conta.trocas.nenhumaBloco') : t('conta.trocas.nenhuma')}
         </p>
       ) : (
-        <ul aria-label="Registro de trocas de conta" className="space-y-1.5">
+        <ul aria-label={t('conta.trocas.registro')} className="space-y-1.5">
           {visible.map((entry) => {
             const row = toHistoryRow(entry, nowMs)
             const canFocus =
@@ -138,7 +141,7 @@ export function AccountSwitchHistory({
                     onClick={() => onFocusNode?.(row.nodeId as string)}
                     className="felixo-btn mt-1 rounded-sm px-1.5 py-0.5 text-[11px] text-sky-300 hover:bg-white/6"
                   >
-                    Ir para o bloco
+                    {t('conta.acao.irBloco')}
                   </button>
                 )}
               </li>

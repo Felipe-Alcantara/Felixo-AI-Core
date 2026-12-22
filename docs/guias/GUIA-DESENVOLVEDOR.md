@@ -658,6 +658,21 @@ JSON como indisponíveis com `availabilityReason: "not-selected"`. Como o
 `npm-runtime` é a linha de base do gate, `--check` sem ele na lista é recusado
 antes de qualquer instalação.
 
+## Textos da interface
+
+O app fala português e inglês. Nenhum texto de tela mora no componente:
+
+- **Telas:** `t('area.assunto')`, do `useI18n()`, ou `translate()` fora do React. As frases ficam em
+  `app/src/features/i18n/areas/<área>.ts`, com o português e o inglês juntos; sem o inglês, o TypeScript reprova.
+- **Processo principal:** `appText('português', 'English')`, de `electron/core/app-locale.cjs`.
+- **Catálogo de MCPs:** o inglês mora no próprio JSON, em `felixo.en`.
+- **Chame na hora de mostrar.** Um `translate()` numa constante do arquivo congela o idioma da abertura.
+- **Ficam em português:** o que vai para o agente ou para o terminal, o que é gravado, o que o código compara e os logs.
+
+O lint reprova texto fixo novo (`felixo/sem-texto-fixo`, em `app/eslint-texto-fixo.js`). Marca ou termo igual nos dois
+idiomas entra na lista da regra. Teste que procura uma frase no código-fonte usa `codigoComTextos`
+(`features/shared/test-support/`), que põe o português no lugar de `t('chave')`.
+
 ## Testes
 
 Os testes são divididos entre backend Electron, renderer e launcher Python:
@@ -983,7 +998,7 @@ Dicas que valem para qualquer verificação com `felixo devtools`:
 
 `npm run test:canvas-smoke` (`app/scripts/canvas-smoke.cjs`) abre o app de
 verdade numa sessão `felixo devtools` isolada e confere a tela por CDP. Ele é
-um check de PR quando o app muda: roda no job `Canvas smoke (ubuntu-latest)`,
+um check de PR quando o app muda: roda nos dois jobs `Canvas smoke (ubuntu-latest, N de 2)`,
 em paralelo aos testes. No Windows e no macOS ele roda uma vez por dia, no
 workflow `Nightly`. Nenhuma credencial entra, e nenhuma CLI real fora o Claude
 Code da sessão K, que fala só com uma API falsa em 127.0.0.1: o renderer
@@ -1229,7 +1244,7 @@ arquivos alterados (do PR, ou do push na `main`) e decide com
 | --- | --- |
 | só documentação (`*.md` fora de `app/`, `docs/`) | em PR, só `Validate` e `launcher`; no push da `main`, nada |
 | `docs/projeto/INVENTARIO-CANVAS.md` | os testes do app (o arquivo é gerado e conferido por snapshot) |
-| `app/` | `Validate` nos quatro runners e `Canvas smoke (ubuntu-latest)` |
+| `app/` | `Validate` nos quatro runners e os dois `Canvas smoke (ubuntu-latest, N de 2)` |
 | `app/package.json` ou o lockfile | o que roda para `app/` e o `dependency-policy` |
 | launcher (`start_app.py`, `felixo_launcher/`, `tests/`) | `launcher` |
 | `requirements.txt`/`.in` | `launcher` e `python-dependency-audit` |

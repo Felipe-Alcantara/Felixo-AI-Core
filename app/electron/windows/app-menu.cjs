@@ -24,6 +24,7 @@
  * caminho de teclado (ver `itemDeZoom`).
  */
 
+const { appText } = require('../core/app-locale.cjs')
 const { applyZoomAction } = require('../services/window-zoom-shortcuts.cjs')
 
 /**
@@ -87,19 +88,19 @@ function construirTemplateDoMenu({ plataforma = process.platform, nomeDoApp = 'F
    * o atalho, e por isso ele não é usado aqui.
    */
   const fecharJanela = {
-    label: 'Fechar janela',
+    label: appText('Fechar janela', 'Close window'),
     click: (_item, janela) => janela?.close(),
   }
 
   const menuDeJanela = {
-    label: 'Janela',
+    label: appText('Janela', 'Window'),
     submenu: [
-      { role: 'minimize', label: 'Minimizar' },
+      { role: 'minimize', label: appText('Minimizar', 'Minimize') },
       ...(ehMac
         ? [
             { role: 'zoom', label: 'Zoom' },
             { type: 'separator' },
-            { role: 'front', label: 'Trazer tudo para a frente' },
+            { role: 'front', label: appText('Trazer tudo para a frente', 'Bring all to front') },
             { type: 'separator' },
           ]
         : [{ type: 'separator' }]),
@@ -108,32 +109,32 @@ function construirTemplateDoMenu({ plataforma = process.platform, nomeDoApp = 'F
   }
 
   const menuDeEdicao = {
-    label: 'Editar',
+    label: appText('Editar', 'Edit'),
     submenu: [
-      { role: 'undo', label: 'Desfazer' },
-      { role: 'redo', label: 'Refazer' },
+      { role: 'undo', label: appText('Desfazer', 'Undo') },
+      { role: 'redo', label: appText('Refazer', 'Redo') },
       { type: 'separator' },
-      { role: 'cut', label: 'Recortar' },
-      { role: 'copy', label: 'Copiar' },
-      { role: 'paste', label: 'Colar' },
-      ...(ehMac ? [{ role: 'pasteAndMatchStyle', label: 'Colar e igualar estilo' }] : []),
-      { role: 'delete', label: 'Excluir' },
-      { role: 'selectAll', label: 'Selecionar tudo' },
+      { role: 'cut', label: appText('Recortar', 'Cut') },
+      { role: 'copy', label: appText('Copiar', 'Copy') },
+      { role: 'paste', label: appText('Colar', 'Paste') },
+      ...(ehMac ? [{ role: 'pasteAndMatchStyle', label: appText('Colar e igualar estilo', 'Paste and match style') }] : []),
+      { role: 'delete', label: appText('Excluir', 'Delete') },
+      { role: 'selectAll', label: appText('Selecionar tudo', 'Select all') },
     ],
   }
 
   const menuDeVisualizacao = {
-    label: 'Exibir',
+    label: appText('Exibir', 'View'),
     submenu: [
-      { role: 'reload', label: 'Recarregar' },
-      { role: 'forceReload', label: 'Recarregar ignorando cache' },
-      { role: 'toggleDevTools', label: 'Ferramentas de desenvolvedor' },
+      { role: 'reload', label: appText('Recarregar', 'Reload') },
+      { role: 'forceReload', label: appText('Recarregar ignorando cache', 'Force reload') },
+      { role: 'toggleDevTools', label: appText('Ferramentas de desenvolvedor', 'Developer tools') },
       { type: 'separator' },
-      itemDeZoom('Aumentar zoom', 'in', 'CmdOrCtrl+Plus'),
-      itemDeZoom('Diminuir zoom', 'out', 'CmdOrCtrl+-'),
-      itemDeZoom('Tamanho real', 'reset', 'CmdOrCtrl+0'),
+      itemDeZoom(appText('Aumentar zoom', 'Zoom in'), 'in', 'CmdOrCtrl+Plus'),
+      itemDeZoom(appText('Diminuir zoom', 'Zoom out'), 'out', 'CmdOrCtrl+-'),
+      itemDeZoom(appText('Tamanho real', 'Actual size'), 'reset', 'CmdOrCtrl+0'),
       { type: 'separator' },
-      { role: 'togglefullscreen', label: 'Tela cheia' },
+      { role: 'togglefullscreen', label: appText('Tela cheia', 'Full screen') },
     ],
   }
 
@@ -142,15 +143,15 @@ function construirTemplateDoMenu({ plataforma = process.platform, nomeDoApp = 'F
   const menuDoApp = {
     label: nomeDoApp,
     submenu: [
-      { role: 'about', label: `Sobre o ${nomeDoApp}` },
+      { role: 'about', label: appText(`Sobre o ${nomeDoApp}`, `About ${nomeDoApp}`) },
       { type: 'separator' },
-      { role: 'services', label: 'Serviços' },
+      { role: 'services', label: appText('Serviços', 'Services') },
       { type: 'separator' },
-      { role: 'hide', label: `Ocultar ${nomeDoApp}` },
-      { role: 'hideOthers', label: 'Ocultar outros' },
-      { role: 'unhide', label: 'Mostrar tudo' },
+      { role: 'hide', label: appText(`Ocultar ${nomeDoApp}`, `Hide ${nomeDoApp}`) },
+      { role: 'hideOthers', label: appText('Ocultar outros', 'Hide others') },
+      { role: 'unhide', label: appText('Mostrar tudo', 'Show all') },
       { type: 'separator' },
-      { role: 'quit', label: `Sair do ${nomeDoApp}` },
+      { role: 'quit', label: appText(`Sair do ${nomeDoApp}`, `Quit ${nomeDoApp}`) },
     ],
   }
 

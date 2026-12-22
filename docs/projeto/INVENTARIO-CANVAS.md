@@ -30,7 +30,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 184 (12 blocos, 19 ferramentas, 153 outras superfícies)
-- **Controles:** 725, dos quais 166 com teste específico
+- **Controles:** 728, dos quais 168 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 94 (alto 2, médio 52, baixo 40), em 65 tasks
 
@@ -54,15 +54,15 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `felixo-btn-icon felixo-activity-rail-button relative` (button) | clique | Base de todos os ícones do trilho (ActivityRailButton): aria-label e title iguais ao rótulo, aria-expanded só nos que alternam, data-notifications-trigger, data-felixo-help-trigger, data-canvas-tool-trigger e data-felixo-tour-anchor conforme as props; o clique executa o onClick de cada uso. | Sem falha própria; o resultado é o de cada uso abaixo. | — |
-| `Abrir menu do canvas` (rail) | clique | toggleSidebar → changeSidebarCollapsed: abre ou recolhe a coluna da sidebar, grava felixo:canvas-sidebar-collapsed ("1"/"0") e muda o toolbarWidth do provider (painéis, topbar, statusbar e pílula de zoom acompanham). | Sem localStorage a escolha vale só nesta sessão (catch documentado). | `scripts/canvas-smoke-onboarding.cjs` → `alternarSidebar` |
+| `t('blocos.toolbar.abrirMenu')` (rail) | clique | toggleSidebar → changeSidebarCollapsed: abre ou recolhe a coluna da sidebar, grava felixo:canvas-sidebar-collapsed ("1"/"0") e muda o toolbarWidth do provider (painéis, topbar, statusbar e pílula de zoom acompanham). | Sem localStorage a escolha vale só nesta sessão (catch documentado). | `scripts/canvas-smoke-onboarding.cjs` → `alternarSidebar` |
 | `label="Chat"` (rail) | clique | onOpenChat → App troca a tela para o chat (setScreen("chat")); o CanvasView inteiro desmonta. | Ao desmontar, os saves com debounce pendentes são gravados na hora (e no pagehide); o store de terminais ainda fica órfão (ver lacunas). | `scripts/canvas-smoke-contas.cjs` → `checarCardDoOrquestrador` |
-| `label="Buscar"` (rail) | clique | onSelectTool("search"): abre o painel Buscar com o foco no campo, ou fecha se já estava aberto (setActiveTool alterna). | Sem falha própria; o painel tem o próprio tratamento de erro. | `scripts/canvas-smoke.cjs` → `checarFocoAoAbrirFerramenta` |
-| `label="Projetos"` (rail) | clique | onSelectTool("projects"): abre ou fecha o painel Projetos. | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
+| `label={t('blocos.toolbar.buscar')}` (rail) | clique | onSelectTool("search"): abre o painel Buscar com o foco no campo, ou fecha se já estava aberto (setActiveTool alterna). | Sem falha própria; o painel tem o próprio tratamento de erro. | `scripts/canvas-smoke.cjs` → `checarFocoAoAbrirFerramenta` |
+| `label={t('blocos.toolbar.projetos')}` (rail) | clique | onSelectTool("projects"): abre ou fecha o painel Projetos. | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
 | `highlight={notificationCount > 0}` (rail) | clique | onSelectTool("notifications"): abre ou fecha o painel Notificações; ao fechar pelo painel o foco volta a este botão (data-notifications-trigger). Mostra o badge com agentes aguardando + atualização pendente. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
 | `helpButtonLabel(help.novidades)` (rail) | clique | help.toggle: ao abrir dispensa o aviso de novidade (onboardingStore.dismissNotice) e carrega o menu Ajuda pelo chunk preguiçoso (loadOnboardingUi); fechar devolve o foco ao botão. | Falha do chunk ou do menu vira "nada na tela" (OnboardingErrorBoundary devolve null e registra no QA Logger); a próxima abertura tenta de novo. | `scripts/canvas-smoke-onboarding.cjs` → `abrirMenuAjuda` |
-| `label="Atalhos"` (rail) | clique | onSelectTool("shortcuts"): abre ou fecha o painel Atalhos (atalhos das ações de Organizar e de abrir Prompts, com aviso de conflito). | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
-| `label="Configurações"` (rail) | clique | openSettings(): abre o diálogo Configurações por cima do app inteiro (SettingsDialogHost, montado no App); não é mais um painel do canvas e abrir ou fechar não desmonta nada. Ao fechar, o foco volta a este botão. | Sem falha própria; o diálogo carrega o conteúdo sob demanda e mostra "Carregando configurações…" até chegar. | — |
-| `Expandir sidebar` (rail) | clique | O mesmo toggleSidebar do menu do canvas, no grupo de baixo, com rótulo "Recolher sidebar"/"Expandir sidebar" e o ícone do painel. | Sem localStorage a escolha vale só nesta sessão. | `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos` |
+| `label={t('blocos.toolbar.atalhos')}` (rail) | clique | onSelectTool("shortcuts"): abre ou fecha o painel Atalhos (atalhos das ações de Organizar e de abrir Prompts, com aviso de conflito). | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
+| `label={t('blocos.toolbar.configuracoes')}` (rail) | clique | openSettings(): abre o diálogo Configurações por cima do app inteiro (SettingsDialogHost, montado no App); não é mais um painel do canvas e abrir ou fechar não desmonta nada. Ao fechar, o foco volta a este botão. | Sem falha própria; o diálogo carrega o conteúdo sob demanda e mostra "Carregando configurações…" até chegar. | — |
+| `t('blocos.toolbar.expandir')` (rail) | clique | O mesmo toggleSidebar do menu do canvas, no grupo de baixo, com rótulo "Recolher sidebar"/"Expandir sidebar" e o ícone do painel. | Sem localStorage a escolha vale só nesta sessão. | `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos` |
 
 ### Coluna da sidebar (marca, alça e rodapé)
 
@@ -101,12 +101,12 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Abrir uma imagem autorizada no bloco do canvas` (button) | clique | onOpenImage → pickAndOpenImageFile: seletor nativo (files:pick-image); a imagem escolhida vira um bloco de arquivo de imagem (fileKind "image"), selecionado e centralizado na área útil, e é salvo (canvas:save). | imagem não suportada, maior que 25 MB ou IPC caído aparece na barra de status (reportActionFailure "abrir-imagem"); cancelar o seletor não faz nada. | — |
+| `t('blocos.toolbar.abrirImagemDica')` (button) | clique | onOpenImage → pickAndOpenImageFile: seletor nativo (files:pick-image); a imagem escolhida vira um bloco de arquivo de imagem (fileKind "image"), selecionado e centralizado na área útil, e é salvo (canvas:save). | imagem não suportada, maior que 25 MB ou IPC caído aparece na barra de status (reportActionFailure "abrir-imagem"); cancelar o seletor não faz nada. | — |
 | `data-felixo-tour-anchor={tourAnchor}` (button) | clique | Gatilho de NamedCreateButton (usado por "Novo bloco" e "Grupo"): abre ou fecha o popover com o campo de nome (aria-expanded); Esc ou clique fora fecha e devolve o foco ao gatilho. | Sem falha própria. Clique fora puxa o foco de volta ao botão mesmo quando a pessoa clicou em outro lugar (ver lacuna). | — |
 | `onCreate(name.trim() \|\| undefined)` (button) | clique | Criar (ou Enter no campo): "Novo bloco" chama addFileNode (cria nome-<timestamp>.md por canvas-file:write e um bloco de arquivo); "Grupo" chama addNode("group") com o nome ou "Grupo". O bloco nasce numa posição livre da área visível, entra no fim do dock (orderIndex) e é salvo por canvas:save. | Se a criação do .md (canvas-file:write) falhar, o bloco não nasce e a barra de status mostra a falha; falha do canvas:save aparece na barra de status e no console. | — |
 | `{secondaryLabel}` (button) | clique | "Abrir arquivo existente…" (só em Novo bloco): fecha o popover e chama pickAndOpenTextFile (text-file:pick); o arquivo escolhido vira um bloco de arquivo apontando para ele. (desabilitado: só existe no popover de "Novo bloco") | falha do seletor ou IPC caído aparece na barra de status (reportActionFailure "abrir-arquivo"). | — |
-| `buttonLabel="Página Web"` (button) | clique | Gatilho de UrlCreateButton: abre ou fecha o popover com endereço, nome e perfil; Esc ou clique fora fecha e devolve o foco. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
-| `menuLabel="Perfil do navegador"` (select) | clique | Escolhe o perfil do navegador interno do bloco novo ("Perfil: Padrão" = sem perfil); vai como profileId no data do bloco. (desabilitado: some quando useWebviewProfiles não devolve perfis) | Sem falha própria; sem perfis cadastrados o seletor nem aparece. | — |
+| `buttonLabel={t('blocos.toolbar.paginaWeb')}` (button) | clique | Gatilho de UrlCreateButton: abre ou fecha o popover com endereço, nome e perfil; Esc ou clique fora fecha e devolve o foco. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
+| `menuLabel={t('blocos.toolbar.perfilNavegador')}` (select) | clique | Escolhe o perfil do navegador interno do bloco novo ("Perfil: Padrão" = sem perfil); vai como profileId no data do bloco. (desabilitado: some quando useWebviewProfiles não devolve perfis) | Sem falha própria; sem perfis cadastrados o seletor nem aparece. | — |
 | `onCreate(result.url, name.trim() \|\| undefined, profileId \|\| undefined)` (button) | clique | Criar (ou Enter) da Página Web: explainUrlInput valida; aceito, addNode("webpage", { url, label?, profileId? }) cria e salva o bloco, limpa os campos e fecha. | Endereço recusado mostra o motivo (role="alert") e devolve o foco ao campo; o popover continua aberto. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
 
 | Lacuna | Risco | Task |
@@ -131,7 +131,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Arquivos .md de blocos que foram removidos` (button) | clique | "Reabrir arquivo do canvas…": abre ou fecha a lista (aria-expanded); cada abertura relê a pasta por canvas-file:list e tira os arquivos que têm bloco. | Falha da listagem aparece no lugar da lista, com o popover aberto. | — |
+| `t('blocos.reabrir.dica')` (button) | clique | "Reabrir arquivo do canvas…": abre ou fecha a lista (aria-expanded); cada abertura relê a pasta por canvas-file:list e tira os arquivos que têm bloco. | Falha da listagem aparece no lugar da lista, com o popover aberto. | — |
 | `onReopen(file.fileName, file.blockLabel)` (button) | clique | Cria um bloco de arquivo apontando para o .md escolhido (addNode("file")), fecha o popover e devolve o foco ao gatilho; o bloco lê o texto que já estava no disco. | Se o arquivo sumiu entre a listagem e o clique, o bloco nasce vazio (leitura de .md ausente devolve texto vazio). | — |
 
 ### Seção Organizar da sidebar
@@ -151,13 +151,13 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Modo seleção — Q para mover a tela` (button) | clique | onToggleMode alterna canvasMode entre "select" (arrastar no fundo desenha caixa de seleção) e "pan" (arrastar move a tela, cursor de mão); o rótulo vira "Selecionar"/"Mover". Mesmo efeito da tecla Q com foco no canvas. A dica cita Q e, no modo seleção, Shift+clique. | Sem falha própria; o modo não persiste entre sessões. | — |
+| `blocos.toolbar.modoSelecaoDica` (button) | clique | onToggleMode alterna canvasMode entre "select" (arrastar no fundo desenha caixa de seleção) e "pan" (arrastar move a tela, cursor de mão); o rótulo vira "Selecionar"/"Mover". Mesmo efeito da tecla Q com foco no canvas. A dica cita Q e, no modo seleção, Shift+clique. | Sem falha própria; o modo não persiste entre sessões. | — |
 | `onClick={onFitView}` (button) | clique | Enquadrar: fitCanvasViewSafely(240) calcula o viewport que cabe todos os blocos na área útil (desconta topbar, statusbar, sidebar, painel e inspector) e anima até ele (sem animação no Modo Performance ou com reduced-motion). | Sem instância do React Flow não faz nada; sem área útil cai no fitView padrão e desloca para a área útil depois. | — |
-| `Adicione pelo menos dois blocos para organizá-los` (button) | clique | Corpo de Organizar: organize("single") arruma os blocos numa matriz na ordem do dock (arrangeNodesAsMatrix), salva as posições que mudaram (canvas:save) e enquadra a matriz (fitBoundsSafely). (desabilitado: menos de dois blocos organizáveis) | Nada muda quando os blocos já estão nas posições da matriz. | — |
+| `t('blocos.toolbar.organizarMinimo')` (button) | clique | Corpo de Organizar: organize("single") arruma os blocos numa matriz na ordem do dock (arrangeNodesAsMatrix), salva as posições que mudaram (canvas:save) e enquadra a matriz (fitBoundsSafely). (desabilitado: menos de dois blocos organizáveis) | Nada muda quando os blocos já estão nas posições da matriz. | — |
 | `aria-controls="canvas-organize-modes"` (button) | clique | Setinha "Modos de organização": abre ou fecha o grupo inline com os três modos e foca o primeiro; Esc ou clique fora fecha e devolve o foco ao corpo. (desabilitado: menos de dois blocos organizáveis) | Sem falha própria. | — |
-| `Matriz única` (button) | clique | organize("single"): o mesmo do corpo do botão; fecha o grupo e devolve o foco. | Nada muda quando já está organizado. | — |
-| `Uma matriz por repositório` (button) | clique | organize("by-repository"): uma faixa por pasta de trabalho, blocos sem pasta por último; salva e enquadra. | Nada muda quando já está organizado. | — |
-| `Uma linha por pasta` (button) | clique | organize("by-repository-row"): uma linha lado a lado por pasta de trabalho; salva e enquadra. | Nada muda quando já está organizado. | — |
+| `t('blocos.toolbar.matrizUnica')` (button) | clique | organize("single"): o mesmo do corpo do botão; fecha o grupo e devolve o foco. | Nada muda quando já está organizado. | — |
+| `t('blocos.toolbar.porRepositorio')` (button) | clique | organize("by-repository"): uma faixa por pasta de trabalho, blocos sem pasta por último; salva e enquadra. | Nada muda quando já está organizado. | — |
+| `t('blocos.toolbar.porPasta')` (button) | clique | organize("by-repository-row"): uma linha lado a lado por pasta de trabalho; salva e enquadra. | Nada muda quando já está organizado. | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -184,17 +184,17 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Gerar uma imagem por IA com o Openia (OpenRouter) e colocá-la no canvas` (button) | clique | toggle: abre o popover e pede o catálogo (loadModels → openia:image-models, uma vez; o serviço guarda 10 min); fechar (também Esc e clique fora) esquece o desfecho mostrado (acknowledge) e devolve o foco; uma geração em andamento continua. | Catálogo que falha vira estado de erro no popover; sem a ponte, "A integração do Openia não está disponível nesta versão do Felixo." | — |
-| `menuLabel="Modelos que geram imagem"` (select) | clique | Escolhe o modelo (setModel) e grava felixo:openia-image-model; com mais de 8 modelos o menu tem busca. (desabilitado: catálogo sem opções (carregando, erro ou vazio)) | Modelo lembrado que saiu do catálogo é descartado ao carregar (a pessoa escolhe outro). | — |
-| `Consultar o catálogo de modelos de imagem de novo` (button) | clique | "Tentar de novo": loadModels({ force: true }) consulta openia:image-models de novo. (desabilitado: só aparece com o catálogo em erro) | Nova falha mantém o estado de erro com a mensagem do serviço. | — |
+| `t('blocos.imagem.gerarDica')` (button) | clique | toggle: abre o popover e pede o catálogo (loadModels → openia:image-models, uma vez; o serviço guarda 10 min); fechar (também Esc e clique fora) esquece o desfecho mostrado (acknowledge) e devolve o foco; uma geração em andamento continua. | Catálogo que falha vira estado de erro no popover; sem a ponte, "A integração do Openia não está disponível nesta versão do Felixo." | — |
+| `menuLabel={t('blocos.imagem.modelos')}` (select) | clique | Escolhe o modelo (setModel) e grava felixo:openia-image-model; com mais de 8 modelos o menu tem busca. (desabilitado: catálogo sem opções (carregando, erro ou vazio)) | Modelo lembrado que saiu do catálogo é descartado ao carregar (a pessoa escolhe outro). | — |
+| `t('blocos.imagem.recarregarCatalogo')` (button) | clique | "Tentar de novo": loadModels({ force: true }) consulta openia:image-models de novo. (desabilitado: só aparece com o catálogo em erro) | Nova falha mantém o estado de erro com a mensagem do serviço. | — |
 | `onClick={pending ? undefined : () => submit()}` (button) | clique | Gerar (ou Ctrl/Cmd+Enter): valida descrição e modelo; sem "não perguntar de novo" lembrado para o modelo (felixo:cost-consent), mostra a confirmação do custo e não pede nada ao Openia; com ele, grava o pedido em sessionStorage felixo:openia-image-pending e chama openia:generate-image; o processo principal grava a imagem e emite canvas:image-generated, que vira bloco de imagem selecionado e centralizado. (desabilitado: aria-disabled durante a geração) | Descrição vazia ou longa e modelo ausente viram role="alert" com foco no campo; pedido já em andamento: "Já há uma imagem sendo gerada. Aguarde ou cancele."; falha do serviço vira o estado de erro com a mensagem. | — |
 | `Confirmar e gerar` (button) | clique | generate({ confirmed: true, remember }): gera com o custo confirmado; com "Não perguntar de novo para este modelo" marcado, grava o modelo em felixo:cost-consent e as próximas gerações dele não perguntam. (desabilitado: só aparece na confirmação do custo) | As mesmas do Gerar; o preço que não veio aparece como "O OpenRouter não informou o preço deste modelo agora." e a confirmação continua valendo. | — |
 | `onClick={() => setConfirmingCost(false)}` (button) | clique | Voltar: fecha a confirmação sem gerar e devolve Gerar/Cancelar. (desabilitado: só aparece na confirmação do custo) | Nenhuma. | — |
 | `onClick={image.forgetCostChoice}` (button) | clique | "Voltar a perguntar": tira o modelo de felixo:cost-consent; o próximo Gerar dele pede confirmação de novo. (desabilitado: só aparece com "não perguntar de novo" lembrado para o modelo) | Sem armazenamento, a escolha não fica lembrada e a confirmação volta sempre (o lado seguro). | — |
-| `Interromper a geração em andamento` (button) | clique | Cancelar: marca cancelling e chama openia:cancel-image; o desfecho "A geração de imagem foi cancelada." chega pela resposta do pedido. (desabilitado: aria-disabled sem geração em andamento ou já cancelando) | falha de openia:cancel-image volta o botão de "Cancelando…" e avisa na barra de status que a imagem pode sair mesmo assim. | — |
-| `Atualizar o Openia` (button) | clique | Só com a geração em erro openia_outdated (ou depois de uma atualização que falhou): mostra o aviso de que a instalação executa código do GitHub do Openia e os botões de confirmação. (desabilitado: só aparece com a geração em openia_outdated ou com a atualização em "failed") | Nenhuma: só troca o estado local do popover. | — |
-| `Confirmar atualização` (button) | clique | updateOpenia → cli:install-official { id: "openia", confirmed: true } (pip --user no commit fixado no catálogo, com a repetição do PEP 668); "Atualizando o Openia…" e depois "Openia atualizado. Clique em Gerar de novo." (desabilitado: só aparece depois de "Atualizar o Openia") | Falha volta como alerta com a mensagem do processo principal (ou "Não foi possível atualizar o Openia.") e "Atualizar o Openia" de novo; fora do app desktop: "A atualização automática só existe no app desktop." | — |
-| `Agora não` (button) | clique | Desiste da atualização: volta ao estado inicial e some (a oferta reaparece enquanto a geração estiver em openia_outdated). (desabilitado: só aparece depois de "Atualizar o Openia") | Nenhuma. | — |
+| `t('blocos.imagem.interromper')` (button) | clique | Cancelar: marca cancelling e chama openia:cancel-image; o desfecho "A geração de imagem foi cancelada." chega pela resposta do pedido. (desabilitado: aria-disabled sem geração em andamento ou já cancelando) | falha de openia:cancel-image volta o botão de "Cancelando…" e avisa na barra de status que a imagem pode sair mesmo assim. | — |
+| `t('blocos.imagem.atualizarOpenia')` (button) | clique | Só com a geração em erro openia_outdated (ou depois de uma atualização que falhou): mostra o aviso de que a instalação executa código do GitHub do Openia e os botões de confirmação. (desabilitado: só aparece com a geração em openia_outdated ou com a atualização em "failed") | Nenhuma: só troca o estado local do popover. | — |
+| `t('blocos.imagem.confirmarAtualizacao')` (button) | clique | updateOpenia → cli:install-official { id: "openia", confirmed: true } (pip --user no commit fixado no catálogo, com a repetição do PEP 668); "Atualizando o Openia…" e depois "Openia atualizado. Clique em Gerar de novo." (desabilitado: só aparece depois de "Atualizar o Openia") | Falha volta como alerta com a mensagem do processo principal (ou "Não foi possível atualizar o Openia.") e "Atualizar o Openia" de novo; fora do app desktop: "A atualização automática só existe no app desktop." | — |
+| `t('blocos.agoraNao')` (button) | clique | Desiste da atualização: volta ao estado inicial e some (a oferta reaparece enquanto a geração estiver em openia_outdated). (desabilitado: só aparece depois de "Atualizar o Openia") | Nenhuma. | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -215,7 +215,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Buscar blocos no canvas` (button) | clique | onOpenSearch → setActiveTool("search"): abre o painel Buscar (não alterna: com o painel aberto ou recolhido, expande e devolve o foco ao campo). Mesmo efeito de Ctrl/Cmd+K. Só busca blocos: não executa comandos. | Sem falha própria. | — |
+| `blocos.topo.buscarDica` (button) | clique | onOpenSearch → setActiveTool("search"): abre o painel Buscar (não alterna: com o painel aberto ou recolhido, expande e devolve o foco ao campo). Mesmo efeito de Ctrl/Cmd+K. Só busca blocos: não executa comandos. | Sem falha própria. | — |
 
 ### Pergunta rápida (Perguntar)
 
@@ -238,14 +238,14 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `data-quick-question-trigger` (button) | clique | Abre ou fecha o painel; aberto, o foco vai para a pergunta. Esc e clique fora fecham. | Sem falha própria. | — |
-| `aria-label="Módulo da pergunta rápida"` (select) | clique | Troca o módulo (o nativo Pergunta rápida ou um preset da pessoa com execution.mode quick-question) e começa conversa nova. | Sem falha própria. | — |
-| `aria-label="Conta da pergunta rápida"` (select) | clique | Login do sistema, cadeia automática ou conta fixa do provedor da CLI; lembrada em felixo:quick-question-account, separada da do chat. (desabilitado: só aparece quando a CLI tem provedor de contas) | Conta indisponível volta como aviso da CLI (account.notice). | — |
+| `aria-label={t('blocos.pergunta.modulo')}` (select) | clique | Troca o módulo (o nativo Pergunta rápida ou um preset da pessoa com execution.mode quick-question) e começa conversa nova. | Sem falha própria. | — |
+| `aria-label={t('blocos.pergunta.conta')}` (select) | clique | Login do sistema, cadeia automática ou conta fixa do provedor da CLI; lembrada em felixo:quick-question-account, separada da do chat. (desabilitado: só aparece quando a CLI tem provedor de contas) | Conta indisponível volta como aviso da CLI (account.notice). | — |
 | `onClick={chat.stop}` (button) | clique | Parar: cli:stop da sessão desta conversa. (desabilitado: só aparece respondendo) | Sem falha própria. | — |
 | `onClick={() => void submit()}` (button) | clique ou Enter na pergunta (Shift+Enter quebra linha) | cli:send com threadId próprio (quick-question-<id>), cwd = pasta de rascunho (quick-question:folder) e a conta escolhida; o primeiro pedido de cada processo leva o papel do módulo. | cli:send sem ok ou evento de erro mostram a mensagem e mantêm a pergunta no campo. | — |
 | `<ClipboardCopy` (button) | clique | Copiar: a conversa em Markdown para a área de transferência. (desabilitado: sem turnos) | "Não consegui copiar." | — |
 | `<StickyNote` (button) | clique | Salvar como nota: cria uma nota no canvas com a conversa em Markdown. (desabilitado: sem turnos) | Sem falha própria. | — |
 | `<Terminal size` (button) | clique | Continuar como agente: abre o formulário do Agente (launch false) com o módulo sem o modo pergunta rápida, a CLI e o modelo que responderam e a conversa no contexto; a pasta fica para a pessoa escolher. (desabilitado: sem turnos ou respondendo) | Sem falha própria; o formulário mostra os próprios erros. | — |
-| `title="Começar uma conversa nova"` (button) | clique | Nova: cli:reset-thread encerra o processo desta conversa e limpa a tela. (desabilitado: respondendo) | Sem falha própria. | — |
+| `title={t('blocos.pergunta.novaDica')}` (button) | clique | Nova: cli:reset-thread encerra o processo desta conversa e limpa a tela. (desabilitado: respondendo) | Sem falha própria. | — |
 | `chat.reopen(item)` (button) | clique | Reabre uma Recente: os turnos voltam à tela e a próxima pergunta abre processo novo levando o que já foi dito. (desabilitado: só aparece sem conversa na tela) | Sem falha própria. | — |
 
 ### Canvas em várias telas (botão Telas)
@@ -269,7 +269,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | --- | --- | --- | --- | --- |
 | `data-canvas-screens-trigger` (button) | clique | Abre ou fecha o painel; a cada abertura relê os monitores. Esc e clique fora fecham. | Sem falha própria. | — |
 | `onClick={() => abrirEm(target.display)}` (button) | clique | Abre uma janela com o mesmo canvas, maximizada na área útil daquele monitor (aux-window:place). O monitor que já teve uma tela reabre com a vista (x, y, zoom) que ela tinha. | Wayland: a janela abre onde o sistema quiser. Janela recusada: o conteúdo não destaca e a barra de status avisa. | — |
-| `Fechar tela` (button) | clique | Fecha a janela daquela tela; os blocos continuam no canvas, nas mesmas coordenadas, e a vista fica lembrada. (desabilitado: só aparece no monitor que já tem tela aberta) | Sem falha própria. | — |
+| `t('blocos.telas.fechar')` (button) | clique | Fecha a janela daquela tela; os blocos continuam no canvas, nas mesmas coordenadas, e a vista fica lembrada. (desabilitado: só aparece no monitor que já tem tela aberta) | Sem falha própria. | — |
 | `onChange={setContinuousEnabled}` (toggle) | clique | Liga o modo contínuo: as janelas do canvas viram um plano só, preso à posição de cada uma na área de trabalho (screens:layout). Pan e zoom numa vale em todas, um bloco arrastado para fora de uma aparece na vizinha, a borda deixa de rolar a vista e "Enquadrar todos" usa a união das telas. (desabilitado: Wayland) | Sem outra tela aberta não muda nada. Com a barra de uma janela entre dois monitores (um sobre o outro), "Enquadrar todos" usa o maior deles. | — |
 
 ### Tela extra do canvas (janela por monitor)
@@ -289,11 +289,11 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label="Diminuir o zoom desta tela"` (button) | clique | Diminui o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
-| `aria-label="Aumentar o zoom desta tela"` (button) | clique | Aumenta o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
-| `title="Enquadrar todos os blocos"` (button) | clique | Enquadra todos os blocos do canvas na vista desta tela; no modo contínuo, na união de todas as telas. | Sem blocos não há o que enquadrar. | — |
-| `title="Levar a seleção para a próxima tela (Ctrl+Alt+M)"` (button) | clique | Leva os blocos selecionados nesta tela (fora de grupo) para o centro da vista da janela seguinte; a posição é gravada como a de um arrasto. | Sem outra tela, ou sem seleção, a barra de status avisa. | — |
-| `title="Vale só para esta tela"` (button) | clique | Tela cheia só desta janela, sem mexer nas outras (aux-window:full-screen): no macOS a tela cheia simples, sem criar Space; no Linux a do sistema; no Windows o botão é Maximizar/Restaurar, sem tela cheia exclusiva. O rótulo vira "Sair da tela cheia" (ou "Restaurar") e acompanha a janela quando ela muda de tamanho. | Janela já fechada: o botão não muda de estado. | — |
+| `aria-label={t('blocos.telas.diminuirDesta')}` (button) | clique | Diminui o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
+| `aria-label={t('blocos.telas.aumentarDesta')}` (button) | clique | Aumenta o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
+| `title={t('blocos.telas.enquadrarTodos')}` (button) | clique | Enquadra todos os blocos do canvas na vista desta tela; no modo contínuo, na união de todas as telas. | Sem blocos não há o que enquadrar. | — |
+| `title={t('blocos.telas.levar')}` (button) | clique | Leva os blocos selecionados nesta tela (fora de grupo) para o centro da vista da janela seguinte; a posição é gravada como a de um arrasto. | Sem outra tela, ou sem seleção, a barra de status avisa. | — |
+| `title={t('blocos.telas.soEsta')}` (button) | clique | Tela cheia só desta janela, sem mexer nas outras (aux-window:full-screen): no macOS a tela cheia simples, sem criar Space; no Linux a do sistema; no Windows o botão é Maximizar/Restaurar, sem tela cheia exclusiva. O rótulo vira "Sair da tela cheia" (ou "Restaurar") e acompanha a janela quando ela muda de tamanho. | Janela já fechada: o botão não muda de estado. | — |
 
 ### Ditado por voz
 
@@ -317,9 +317,9 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `data-dictation-state={state.phase}` (button) | clique | toggle: parado ou com erro, confere a configuração (speech:get-config) e o microfone (speech:microphone-status, speech:request-microphone) e começa a gravar; gravando, para, transcreve no processo principal (speech:transcribe) e entrega o texto sem Enter: digita na gaveta aberta (pty:write via typeText) ou, sem gaveta, copia para a área de transferência. (desabilitado: transcrevendo) | Cada recusa vira state.phase "error" com a mensagem; a entrega que falha no terminal diz "O texto foi copiado." sem copiar (ver lacuna). | — |
-| `Descartar gravação` (button) | clique | cancel: para o gravador sem transcrever (recorder.cancel) e volta ao estado parado. (desabilitado: só aparece gravando) | Sem falha própria. | — |
+| `t('blocos.ditado.descartar')` (button) | clique | cancel: para o gravador sem transcrever (recorder.cancel) e volta ao estado parado. (desabilitado: só aparece gravando) | Sem falha própria. | — |
 | `onClick={dismiss}` (button) | clique | Fechar do aviso: dispatch "dismiss" e limpa o notice; o balão some. (desabilitado: só aparece com erro ou aviso) | Sem falha própria. | — |
-| `Cancelar` (button) | clique | Cancelar, no balão de custo (também Esc, clique fora ou sair da janela): dispatch "dismiss" e volta ao repouso sem abrir o microfone nem mandar nada. (desabilitado: só aparece no balão de custo) | Sem falha própria. | — |
+| `t('blocos.cancelar')` (button) | clique | Cancelar, no balão de custo (também Esc, clique fora ou sair da janela): dispatch "dismiss" e volta ao repouso sem abrir o microfone nem mandar nada. (desabilitado: só aparece no balão de custo) | Sem falha própria. | — |
 | `confirmCost(rememberCost)` (button) | clique | Gravar, no balão de custo: com "Não perguntar de novo para este endereço e modelo" marcado, grava o destino em felixo:cost-consent; depois segue o begin (microfone e gravação) sem perguntar de novo. (desabilitado: só aparece no balão de custo) | As mesmas recusas do toggle (microfone bloqueado vira "error"); clique repetido não abre o microfone duas vezes (pendingCostKeyRef). | — |
 
 | Lacuna | Risco | Task |
@@ -365,10 +365,10 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Reduzir zoom` (button) | clique | zoomOut do React Flow em 180 ms (0 no Modo Performance ou com reduced-motion); o número da pílula cai (até o mínimo 5%). | Sem falha própria; no mínimo não muda. | `scripts/canvas-smoke.cjs` → `checarZoomVisual` |
-| `Aumentar zoom` (button) | clique | zoomIn do React Flow em 180 ms (0 no Modo Performance ou com reduced-motion); o número da pílula sobe. | Sem falha própria; no máximo não muda. | — |
-| `Enquadrar todos os blocos` (button) | clique | fitCanvasViewSafely(240), o mesmo Enquadrar da sidebar: enquadra todos os blocos dentro da área útil (sem sidebar, painéis e inspector); sem animação no Modo Performance ou com reduced-motion. | Sem instância do React Flow não faz nada (herdado de fitCanvasViewSafely). | `scripts/canvas-smoke.cjs` → `checarZoomVisual` |
-| `Travar o canvas` (button) | clique | onLockedChange(!locked) → setCanvasLocked: desliga nodesDraggable, nodesConnectable, elementsSelectable e a seleção por arrasto; o Remover da statusbar fica desabilitado. | A trava não persiste. Com ela ligada o onBeforeDelete do canvas recusa toda remoção (Delete/Backspace, Remover da barra, X do bloco e do grupo). | — |
+| `t('blocos.zoom.reduzir')` (button) | clique | zoomOut do React Flow em 180 ms (0 no Modo Performance ou com reduced-motion); o número da pílula cai (até o mínimo 5%). | Sem falha própria; no mínimo não muda. | `scripts/canvas-smoke.cjs` → `checarZoomVisual` |
+| `t('blocos.zoom.aumentar')` (button) | clique | zoomIn do React Flow em 180 ms (0 no Modo Performance ou com reduced-motion); o número da pílula sobe. | Sem falha própria; no máximo não muda. | — |
+| `t('blocos.zoom.enquadrar')` (button) | clique | fitCanvasViewSafely(240), o mesmo Enquadrar da sidebar: enquadra todos os blocos dentro da área útil (sem sidebar, painéis e inspector); sem animação no Modo Performance ou com reduced-motion. | Sem instância do React Flow não faz nada (herdado de fitCanvasViewSafely). | `scripts/canvas-smoke.cjs` → `checarZoomVisual` |
+| `t('blocos.zoom.travar')` (button) | clique | onLockedChange(!locked) → setCanvasLocked: desliga nodesDraggable, nodesConnectable, elementsSelectable e a seleção por arrasto; o Remover da statusbar fica desabilitado. | A trava não persiste. Com ela ligada o onBeforeDelete do canvas recusa toda remoção (Delete/Backspace, Remover da barra, X do bloco e do grupo). | — |
 
 ### Área do canvas (React Flow)
 
@@ -669,7 +669,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label={`Cor ${color}`}` (button) | clique | Cada bolinha (amber, emerald, sky, rose, zinc) grava data.color via onDataChange → updateNodeData → canvas:save; o tema do cartão, do cabeçalho e do texto muda na hora. | Falha de canvas:save só vai ao console ("[canvas] Falha ao salvar o nó"): a cor some no próximo início. | `scripts/canvas-smoke.cjs` → `checarCorDaNota` |
+| `aria-label={t('blocos.desenho.cor'` (button) | clique | Cada bolinha (amber, emerald, sky, rose, zinc) grava data.color via onDataChange → updateNodeData → canvas:save; o tema do cartão, do cabeçalho e do texto muda na hora. | Falha de canvas:save só vai ao console ("[canvas] Falha ao salvar o nó"): a cor some no próximo início. | `scripts/canvas-smoke.cjs` → `checarCorDaNota` |
 | `onClick={() => setPreview((current) => !current)}` (button) | clique | Alterna edição ↔ visualização (aria-label "Visualizar nota" / "Editar nota"); na visualização o markdown é renderizado e os links abrem o menu de destino de link. | Sem falha própria (estado local, não persiste: a nota reabre em edição). | `scripts/canvas-smoke-links.cjs` → `mostrarNotaRenderizada` |
 
 ### Bloco Grupo (moldura)
@@ -688,7 +688,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `'Remover grupo'` (button) | clique | deleteElements do grupo, que antes passa pelo onBeforeDelete do canvas (canvas-removal-guard): com a trava ligada o botão fica desabilitado; grupo com filhos pede confirmação dizendo quantos blocos saem junto. Confirmado, o React Flow leva junto todos os filhos (parentId) e as arestas deles; onNodesChange encerra o PTY dos terminais filhos (store.remove), apaga arquivos temporários (files:remove-generated-image) e chama canvas:delete de cada um. (desabilitado: canvas travado (title "Destrave o canvas para remover").) | Grupo vazio sai sem confirmação; não há desfazer. Falha de canvas:delete aparece na barra de status (o bloco pode reaparecer no próximo início). | `scripts/canvas-smoke.cjs` → `checarRenomearERemoverGrupo` |
+| `'blocos.grupo.remover'` (button) | clique | deleteElements do grupo, que antes passa pelo onBeforeDelete do canvas (canvas-removal-guard): com a trava ligada o botão fica desabilitado; grupo com filhos pede confirmação dizendo quantos blocos saem junto. Confirmado, o React Flow leva junto todos os filhos (parentId) e as arestas deles; onNodesChange encerra o PTY dos terminais filhos (store.remove), apaga arquivos temporários (files:remove-generated-image) e chama canvas:delete de cada um. (desabilitado: canvas travado (title "Destrave o canvas para remover").) | Grupo vazio sai sem confirmação; não há desfazer. Falha de canvas:delete aparece na barra de status (o bloco pode reaparecer no próximo início). | `scripts/canvas-smoke.cjs` → `checarRenomearERemoverGrupo` |
 
 ### Bloco Arquivo (.md do app, arquivo externo ou imagem)
 
@@ -713,21 +713,21 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `onClick={() => void openMediaInSystem()}` (button) | clique | "Abrir no sistema" do áudio/vídeo: text-file:open-in-system com o caminho do bloco; feedback "Arquivo aberto no sistema." ou a mensagem do processo principal. (desabilitado: Só aparece em bloco de áudio/vídeo.) | Caminho sem autorização, tipo que não é mídia ou sistema sem aplicativo para o formato: a mensagem aparece ao lado do botão. | `src/features/canvas/components/FileNode.midia.test.tsx` |
-| `aria-label="Copiar caminho"` (button) | clique | Copia o caminho absoluto do arquivo (canvas-file:resolve ou filePath) com navigator.clipboard e mostra ✓ por 1,5 s. | sem caminho não faz nada; sem navigator.clipboard ou com recusa não mostra ✓: a mensagem aparece no bloco. | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
+| `aria-label={t('blocos.arquivo.copiarCaminho')}` (button) | clique | Copia o caminho absoluto do arquivo (canvas-file:resolve ou filePath) com navigator.clipboard e mostra ✓ por 1,5 s. | sem caminho não faz nada; sem navigator.clipboard ou com recusa não mostra ✓: a mensagem aparece no bloco. | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
 | `onClick={() => setEditing((value) => !value)}` (button) | clique | Alterna edição ↔ visualização ("Editar" / "Visualizar como markdown" / "Visualizar texto"); editando, cada tecla chama useFileNodeDocument.save, que grava no disco (canvas-file:write ou text-file:write) 300 ms depois e na saída do bloco, conferindo o resultado. (desabilitado: Some em bloco de imagem.) | Gravação recusada (ok:false ou exceção): faixa vermelha role="alert" no bloco e aviso na barra de status até a próxima gravação dar certo; falha ao ler o .md do app também aparece na faixa. | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
 | `onClick={() => setMode('scratchpad')}` (button) | clique | Grava data.mode = "scratchpad" (onDataChange → canvas:save), limpa o feedback de diagnóstico e esconde "Gerar diagnóstico". (desabilitado: Some em arquivo externo e em imagem.) | Falha de canvas:save só vai ao console. | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
 | `onClick={() => setMode('plan')}` (button) | clique | Grava data.mode = "plan" e mostra o botão "Gerar diagnóstico". (desabilitado: Some em arquivo externo e em imagem.) | Falha de canvas:save só vai ao console. | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
 | `onClick={() => void generateDiagnosis()}` (button) | clique | requestRepoDiagnosis: acha o primeiro terminal ligado, resolve o caminho do .md (canvas-file:resolve) e digita no agente o prompt de diagnóstico com Enter (pty:write); mostra o feedback do status (ok, no-terminal, no-file, resolve-failed). (desabilitado: Enquanto solicita; só existe no modo Plano.) | try/finally sem catch: rejeição do resolve vira unhandledrejection e nenhum feedback aparece. "ok" sai sem esperar a entrega ao PTY. | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
-| `title="Escolher novamente o arquivo de imagem"` (button) | clique | "Reparar referência": abre o seletor de imagem (files:pick-image) e grava filePath, fileLabel, fileKind e image (local-image, não temporária) no bloco; o preview recarrega. (desabilitado: Enquanto repara; só aparece quando não há preview.) | Cancelar ou falha: "A imagem não foi reparada." (repairImageNode devolve false; o IPC tem .catch). | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
-| `aria-label="Diminuir zoom"` (button) | clique | Zoom do preview −25% (mínimo 50%), estado local; atalho "-" com o preview focado. (desabilitado: Sem preview ou em 50%.) | Sem falha própria. | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
-| `aria-label="Aumentar zoom"` (button) | clique | Zoom do preview +25% (máximo 300%), estado local; atalhos "+"/"=". (desabilitado: Sem preview ou em 300%.) | Sem falha própria. | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
-| `aria-label="Redefinir zoom"` (button) | clique | Volta o zoom do preview a 100%; atalho "0". (desabilitado: Sem preview ou já em 100%.) | Sem falha própria. | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
-| `title="Abrir a imagem no aplicativo padrão do sistema"` (button) | clique | "Abrir no sistema": files:open-image com o caminho absoluto; feedback "Imagem aberta no sistema." ou a mensagem do processo principal. (desabilitado: Sem caminho.) | Sem a API não faz nada; rejeição do IPC não é tratada (unhandledrejection, sem feedback). | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
-| `title="Salvar uma cópia da imagem"` (button) | clique | "Salvar cópia": files:save-image-copy abre o diálogo de salvar; feedback "Cópia salva." ou a mensagem de erro; cancelar não mostra nada. (desabilitado: Sem caminho.) | Sem a API não faz nada; rejeição do IPC não é tratada. | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
-| `title="Criar uma cópia interna deste artefato"` (button) | clique | "Duplicar": files:duplicate-image copia o arquivo e cria um bloco de imagem novo 32 px à direita deste; feedback "Imagem duplicada no canvas.". (desabilitado: Sem caminho ou duplicando.) | "Não foi possível duplicar a imagem." (duplicateImageNode tem .catch e devolve false). | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
-| `title="Remover o arquivo temporário e este bloco"` (button) | clique | "Remover temporário": files:remove-generated-image apaga o arquivo do disco e, se der certo, tira o bloco, as arestas dele (canvas:delete-edge) e o registro (canvas:delete). Sem confirmação; com o canvas travado recusa (lockedRef, fora do onBeforeDelete). (desabilitado: Sem caminho; só aparece em imagem temporária e em áudio ou vídeo gerado por agente (o erro fica abaixo do player).) | "Não foi possível remover o arquivo temporário." quando o processo principal recusa; rejeição fora do .catch interno não tem tratamento. | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
-| `aria-label={`Desligar ${agent.label}`}` (button) | clique | Um por agente ligado: unlinkAgentFromFile remove todas as arestas entre o arquivo e o terminal (estado e canvas:delete-edge); o agente some de "Agentes ligados". O agente não é avisado. (desabilitado: Some sem onUnlinkAgent; fica invisível (opacity-0) até o hover, inclusive com foco de teclado.) | Falha de canvas:delete-edge aparece na barra de status (a aresta pode voltar no próximo início). | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
-| `title="Ligar este arquivo a um agente do canvas"` (button) | clique | "Ligar agente": abre/fecha o menu com os terminais ainda não ligados; clique fora fecha. (desabilitado: Some sem onLinkAgent e em imagem.) | Sem falha própria. O menu abre para cima dentro do cartão overflow-hidden e pode ser cortado num bloco baixo. | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
+| `title={t('blocos.arquivo.escolherDeNovo')}` (button) | clique | "Reparar referência": abre o seletor de imagem (files:pick-image) e grava filePath, fileLabel, fileKind e image (local-image, não temporária) no bloco; o preview recarrega. (desabilitado: Enquanto repara; só aparece quando não há preview.) | Cancelar ou falha: "A imagem não foi reparada." (repairImageNode devolve false; o IPC tem .catch). | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
+| `aria-label={t('blocos.zoom.reduzirImagem')}` (button) | clique | Zoom do preview −25% (mínimo 50%), estado local; atalho "-" com o preview focado. (desabilitado: Sem preview ou em 50%.) | Sem falha própria. | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
+| `aria-label={t('blocos.zoom.aumentar')}` (button) | clique | Zoom do preview +25% (máximo 300%), estado local; atalhos "+"/"=". (desabilitado: Sem preview ou em 300%.) | Sem falha própria. | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
+| `aria-label={t('blocos.arquivo.redefinirZoom')}` (button) | clique | Volta o zoom do preview a 100%; atalho "0". (desabilitado: Sem preview ou já em 100%.) | Sem falha própria. | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
+| `title={t('blocos.arquivo.abrirImagemPadrao')}` (button) | clique | "Abrir no sistema": files:open-image com o caminho absoluto; feedback "Imagem aberta no sistema." ou a mensagem do processo principal. (desabilitado: Sem caminho.) | Sem a API não faz nada; rejeição do IPC não é tratada (unhandledrejection, sem feedback). | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
+| `title={t('blocos.arquivo.salvarCopiaDica')}` (button) | clique | "Salvar cópia": files:save-image-copy abre o diálogo de salvar; feedback "Cópia salva." ou a mensagem de erro; cancelar não mostra nada. (desabilitado: Sem caminho.) | Sem a API não faz nada; rejeição do IPC não é tratada. | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
+| `title={t('blocos.arquivo.duplicarDica')}` (button) | clique | "Duplicar": files:duplicate-image copia o arquivo e cria um bloco de imagem novo 32 px à direita deste; feedback "Imagem duplicada no canvas.". (desabilitado: Sem caminho ou duplicando.) | "Não foi possível duplicar a imagem." (duplicateImageNode tem .catch e devolve false). | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
+| `title={t('blocos.arquivo.removerTempDica')}` (button) | clique | "Remover temporário": files:remove-generated-image apaga o arquivo do disco e, se der certo, tira o bloco, as arestas dele (canvas:delete-edge) e o registro (canvas:delete). Sem confirmação; com o canvas travado recusa (lockedRef, fora do onBeforeDelete). (desabilitado: Sem caminho; só aparece em imagem temporária e em áudio ou vídeo gerado por agente (o erro fica abaixo do player).) | "Não foi possível remover o arquivo temporário." quando o processo principal recusa; rejeição fora do .catch interno não tem tratamento. | `scripts/canvas-smoke-imagem.cjs` → `checarControlesDoBlocoDeImagem` |
+| `blocos.arquivo.desligarNome` (button) | clique | Um por agente ligado: unlinkAgentFromFile remove todas as arestas entre o arquivo e o terminal (estado e canvas:delete-edge); o agente some de "Agentes ligados". O agente não é avisado. (desabilitado: Some sem onUnlinkAgent; fica invisível (opacity-0) até o hover, inclusive com foco de teclado.) | Falha de canvas:delete-edge aparece na barra de status (a aresta pode voltar no próximo início). | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
+| `title={t('blocos.arquivo.ligarDica')}` (button) | clique | "Ligar agente": abre/fecha o menu com os terminais ainda não ligados; clique fora fecha. (desabilitado: Some sem onLinkAgent e em imagem.) | Sem falha própria. O menu abre para cima dentro do cartão overflow-hidden e pode ser cortado num bloco baixo. | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
 | `onClick={() => onLink(agent.id)}` (button) | clique | Um por terminal disponível: linkAgentToFile cria a aresta (canvas:save-edge) se faltar e digita no agente o aviso do arquivo com Enter (announceFileNodeToTerminalNode → pty:write); fecha o menu. | Falha de canvas:save-edge aparece na barra de status; arquivo externo (sem fileName) ou resolve falho não avisam o agente e nada diz isso. | `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo` |
 
 ### Bloco Página Web (webview)
@@ -750,14 +750,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label="Fechar o aviso de janelas"` (button) | clique | Fecha a faixa do limite de popups (webview-popups:blocked). A janela extra já foi negada pelo main; fechar uma das janelas da página libera a vaga. | Sem falha própria; navegar o bloco também fecha o aviso. | — |
+| `aria-label={t('blocos.pagina.fecharAvisoJanelas')}` (button) | clique | Fecha a faixa do limite de popups (webview-popups:blocked). A janela extra já foi negada pelo main; fechar uma das janelas da página libera a vaga. | Sem falha própria; navegar o bloco também fecha o aviso. | — |
 | `onClick={() => void respondPermission(permissionRequest.id, true)}` (button) | clique | Permitir: webview-permissions:respond com allow=true; o main grava "granted" para cada permissão do pedido (perfil + origem), responde ao site e resolve os outros pedidos do mesmo site e perfil. | Pedido que já sumiu (a página navegou ou o bloco fechou) devolve "Pedido de permissão não encontrado." e a faixa some pelo aviso de pendentes. | — |
 | `onClick={() => void respondPermission(permissionRequest.id, false)}` (button) | clique | Negar: webview-permissions:respond com allow=false; o main grava "denied" (lembrado até revogar) e responde ao site; sem resposta nenhuma o site também fica sem a permissão. | Mesmo caso do Permitir: pedido que sumiu não grava nada. | — |
 | `onClick={actSession.end}` (button) | clique | Encerrar agora: agent-webpage-act:end-session apaga a sessão curta do bloco no main; o agente volta a precisar do cartão para clicar e digitar. | Sem sessão (já acabou) não faz nada; a faixa some pelo aviso de sessões. | — |
-| `aria-label="Voltar"` (button) | clique | webview.goBack(); did-navigate atualiza a barra, o histórico e grava a URL persistível (data.url). (desabilitado: Sem histórico para trás.) | Sem try: antes do dom-ready do guest (ex.: logo após trocar de perfil, com canGoBack ainda do guest antigo) o Electron lança síncrono. | `scripts/canvas-smoke.cjs` → `checarVoltarEAvancarNaPaginaWeb` |
-| `aria-label="Avançar"` (button) | clique | webview.goForward(); mesma atualização da barra e da URL gravada. (desabilitado: Sem histórico para frente.) | Mesmo risco do Voltar: lança antes do dom-ready. | `scripts/canvas-smoke.cjs` → `checarVoltarEAvancarNaPaginaWeb` |
-| `aria-label="Recarregar"` (button) | clique | webview.reload(); a navegação troca o texto da barra pela URL real e apaga o aviso de endereço recusado. | Sem try e sempre habilitado: clicado antes do dom-ready (página inicial carregando, guest recriado pela troca de perfil) lança síncrono. | `scripts/canvas-smoke-links.cjs` → `paginaWebBarraEBotao` |
-| `aria-label="Abrir esta página no navegador"` (button) | clique | runLinkChoice("abrir-no-navegador") com a URL atual do guest (ou a última boa): window.open → o processo principal entrega ao navegador do sistema sob a política única de URL. | Recusa ou falha do sistema volta por external-links:open-failed e o LinkChooserHost avisa; URL fora da política não faz nada. | `scripts/canvas-smoke-links.cjs` → `paginaWebBarraEBotao` |
+| `aria-label={t('blocos.voltar')}` (button) | clique | webview.goBack(); did-navigate atualiza a barra, o histórico e grava a URL persistível (data.url). (desabilitado: Sem histórico para trás.) | Sem try: antes do dom-ready do guest (ex.: logo após trocar de perfil, com canGoBack ainda do guest antigo) o Electron lança síncrono. | `scripts/canvas-smoke.cjs` → `checarVoltarEAvancarNaPaginaWeb` |
+| `aria-label={t('blocos.pagina.avancar')}` (button) | clique | webview.goForward(); mesma atualização da barra e da URL gravada. (desabilitado: Sem histórico para frente.) | Mesmo risco do Voltar: lança antes do dom-ready. | `scripts/canvas-smoke.cjs` → `checarVoltarEAvancarNaPaginaWeb` |
+| `aria-label={t('blocos.pagina.recarregar')}` (button) | clique | webview.reload(); a navegação troca o texto da barra pela URL real e apaga o aviso de endereço recusado. | Sem try e sempre habilitado: clicado antes do dom-ready (página inicial carregando, guest recriado pela troca de perfil) lança síncrono. | `scripts/canvas-smoke-links.cjs` → `paginaWebBarraEBotao` |
+| `aria-label={t('blocos.pagina.abrirNavegador')}` (button) | clique | runLinkChoice("abrir-no-navegador") com a URL atual do guest (ou a última boa): window.open → o processo principal entrega ao navegador do sistema sob a política única de URL. | Recusa ou falha do sistema volta por external-links:open-failed e o LinkChooserHost avisa; URL fora da política não faz nada. | `scripts/canvas-smoke-links.cjs` → `paginaWebBarraEBotao` |
 
 ### Bloco Execuções do n8n (contêiner)
 
@@ -867,10 +867,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label={`Cor ${swatch}`}` (button) | clique | Uma bolinha por cor (5): troca a cor do próximo traço. Estado local, volta ao branco ao remontar. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarDesenhoLeve` |
-| `aria-label={`Espessura ${width}px`}` (button) | clique | Uma por espessura (2, 4, 8 px): troca a espessura do próximo traço. Estado local. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarDesenhoLeve` |
-| `aria-label="Desfazer último traço"` (button) | clique | Remove o último traço e grava data.strokes (onDataChange → canvas:save). (desabilitado: Sem traços.) | falha de canvas:save só no console. | `scripts/canvas-smoke.cjs` → `checarDesenhoLeve` |
-| `aria-label="Limpar desenho"` (button) | clique | Apaga todos os traços e grava strokes vazio. Sem confirmação e sem como desfazer. (desabilitado: Sem traços.) | falha de canvas:save só no console. | `scripts/canvas-smoke.cjs` → `checarDesenhoLeve` |
+| `aria-label={t('blocos.desenho.cor'` (button) | clique | Uma bolinha por cor (5): troca a cor do próximo traço. Estado local, volta ao branco ao remontar. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarDesenhoLeve` |
+| `blocos.desenho.espessura` (button) | clique | Uma por espessura (2, 4, 8 px): troca a espessura do próximo traço. Estado local. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarDesenhoLeve` |
+| `aria-label={t('blocos.desenho.desfazerTraco')}` (button) | clique | Remove o último traço e grava data.strokes (onDataChange → canvas:save). (desabilitado: Sem traços.) | falha de canvas:save só no console. | `scripts/canvas-smoke.cjs` → `checarDesenhoLeve` |
+| `aria-label={t('blocos.desenho.limpar')}` (button) | clique | Apaga todos os traços e grava strokes vazio. Sem confirmação e sem como desfazer. (desabilitado: Sem traços.) | falha de canvas:save só no console. | `scripts/canvas-smoke.cjs` → `checarDesenhoLeve` |
 
 ### Bloco Desenho Excalidraw
 
@@ -908,17 +908,17 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `title={editando ? 'Fechar o texto' : 'Abrir o texto'}` (button) | clique | Abre ou fecha o texto ao lado do desenho (estado local, não persiste). | Sem falha própria. | — |
-| `aria-label="Ligar a um arquivo"` (button) | clique | text-file:pick: o arquivo escolhido vira a fonte do desenho (data.filePath) e passa a ser observado. | Falha do seletor aparece numa faixa do bloco; cancelar não muda nada. Arquivo fora dos projetos registrados precisa ser escolhido de novo ao reabrir o app. | — |
-| `title="Pedir o desenho a um agente"` (button) | clique | Abre o menu com os terminais do canvas e Copiar o pedido; fecha com Esc ou clique fora. | Sem agente aberto, o menu diz isso e deixa só a cópia. | — |
-| `aria-label="Soltar do arquivo"` (button) | clique | Desliga o bloco do arquivo e fica com o texto atual em data.text. (desabilitado: Só existe com um arquivo ligado.) | Sem falha própria; a gravação do bloco é a do canvas. | — |
+| `'blocos.diagrama.fecharTexto'` (button) | clique | Abre ou fecha o texto ao lado do desenho (estado local, não persiste). | Sem falha própria. | — |
+| `aria-label={t('blocos.diagrama.ligar')}` (button) | clique | text-file:pick: o arquivo escolhido vira a fonte do desenho (data.filePath) e passa a ser observado. | Falha do seletor aparece numa faixa do bloco; cancelar não muda nada. Arquivo fora dos projetos registrados precisa ser escolhido de novo ao reabrir o app. | — |
+| `title={t('blocos.diagrama.pedirDica')}` (button) | clique | Abre o menu com os terminais do canvas e Copiar o pedido; fecha com Esc ou clique fora. | Sem agente aberto, o menu diz isso e deixa só a cópia. | — |
+| `aria-label={t('blocos.diagrama.soltar')}` (button) | clique | Desliga o bloco do arquivo e fica com o texto atual em data.text. (desabilitado: Só existe com um arquivo ligado.) | Sem falha própria; a gravação do bloco é a do canvas. | — |
 | `onClick={() => void pedir(agente)}` (button) | clique | Cria o arquivo do bloco se ele não tiver um (canvas-file:write) e envia ao terminal, com Enter, o pedido com o caminho e o guia do formato. | Arquivo que não pôde ser criado ou texto que não chegou ao PTY aparecem numa faixa do bloco. | — |
 | `onClick={() => void pedir()}` (button) | clique | Cria o arquivo do bloco se preciso e copia o mesmo pedido para a área de transferência. | Cópia recusada aparece numa faixa do bloco, sem dizer que copiou. | — |
-| ``Erro na linha ${errosDoTexto[0].linha}. `` (button) | clique | Abre o texto, com a linha do erro marcada. | Sem falha própria. | — |
+| `blocos.diagrama.erroLinha` (button) | clique | Abre o texto, com a linha do erro marcada. | Sem falha própria. | — |
 | `onClick={() => setMenuAberto(true)}` (button) | clique | Bloco vazio: o mesmo menu Pedir a um agente do cabeçalho. | A mesma do cabeçalho. | — |
-| `<FolderOpen size={13} aria-hidden /> Abrir arquivo` (button) | clique | Bloco vazio: o mesmo que Ligar a um arquivo. | A mesma do cabeçalho. | — |
-| `<Code2 size={13} aria-hidden /> Escrever` (button) | clique | Bloco vazio: começa com um exemplo pequeno e abre o texto. | Sem falha própria; a gravação do bloco é a do canvas. | — |
-| `<Code2 size={13} aria-hidden /> Abrir o texto` (button) | clique | Texto que já abriu com erro, sem desenho: mostra o texto e a lista de erros. | Sem falha própria. | — |
+| `<FolderOpen size={13} aria-hidden /> {t('blocos.diagrama.abrirArquivo')}` (button) | clique | Bloco vazio: o mesmo que Ligar a um arquivo. | A mesma do cabeçalho. | — |
+| `<Code2 size={13} aria-hidden /> {t('blocos.diagrama.escrever')}` (button) | clique | Bloco vazio: começa com um exemplo pequeno e abre o texto. | Sem falha própria; a gravação do bloco é a do canvas. | — |
+| `<Code2 size={13} aria-hidden /> {t('blocos.diagrama.abrirTexto')}` (button) | clique | Texto que já abriu com erro, sem desenho: mostra o texto e a lista de erros. | Sem falha própria. | — |
 
 ### Bloco que está em outra janela
 
@@ -935,8 +935,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Ver a janela` (button) | clique | Traz a janela do bloco para a frente (aux-window:focus) | sem falha própria | — |
-| `Trazer de volta` (button) | clique | Devolve o conteúdo ao cartão e fecha a janela; a Página Web pergunta antes, porque recarrega | sem falha própria | — |
+| `t('blocos.destacado.verJanela')` (button) | clique | Traz a janela do bloco para a frente (aux-window:focus) | sem falha própria | — |
+| `t('blocos.destacado.trazer')` (button) | clique | Devolve o conteúdo ao cartão e fecha a janela; a Página Web pergunta antes, porque recarrega | sem falha própria | — |
 
 ### Cabeçalho do bloco (arrasto, nome e remover)
 
@@ -955,8 +955,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label="Abrir bloco em janela"` (button) | clique | Leva o miolo do bloco (nota, arquivo ou Página Web) para uma janela própria; só aparece nesses blocos | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
-| `'Remover nó'` (button) | clique | onRemove do bloco: deleteElements → onNodesChange tira o bloco e as arestas dele, chama canvas:delete e canvas:delete-edge e apaga o arquivo temporário do disco; o PTY do terminal é encerrado nesse onNodesChange, depois do onBeforeDelete: com a trava ligada nada sai, e terminal com processo vivo ou arquivo temporário pede confirmação. (desabilitado: canvas travado (title "Destrave o canvas para remover"); some quando o bloco não passa onRemove.) | Bloco comum sai sem confirmação e não há desfazer; falha de canvas:delete ou canvas:delete-edge aparece na barra de status (o bloco pode voltar no próximo início). | `scripts/canvas-smoke.cjs` → `checarNomeERemoverNoCabecalho` |
+| `aria-label={t('blocos.cabecalho.abrirJanela')}` (button) | clique | Leva o miolo do bloco (nota, arquivo ou Página Web) para uma janela própria; só aparece nesses blocos | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
+| `'blocos.cabecalho.removerNo'` (button) | clique | onRemove do bloco: deleteElements → onNodesChange tira o bloco e as arestas dele, chama canvas:delete e canvas:delete-edge e apaga o arquivo temporário do disco; o PTY do terminal é encerrado nesse onNodesChange, depois do onBeforeDelete: com a trava ligada nada sai, e terminal com processo vivo ou arquivo temporário pede confirmação. (desabilitado: canvas travado (title "Destrave o canvas para remover"); some quando o bloco não passa onRemove.) | Bloco comum sai sem confirmação e não há desfazer; falha de canvas:delete ou canvas:delete-edge aparece na barra de status (o bloco pode voltar no próximo início). | `scripts/canvas-smoke.cjs` → `checarNomeERemoverNoCabecalho` |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -1018,9 +1018,9 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `aria-pressed={foco === no.id}` (button) | clique | Destaca as ligações da caixa (estado local). | Sem falha própria. | — |
-| `aria-label="Diminuir o desenho"` (button) | clique | Divide o zoom do desenho por 1,5, até o desenho inteiro. A partir daqui o zoom é o escolhido e não segue mais o tamanho do bloco. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
-| `aria-label="Aumentar o desenho"` (button) | clique | Multiplica o zoom por 1,5 (até 6×) mantendo o centro; a partir daqui a roda e o arrasto andam no desenho, não no canvas. (desabilitado: Zoom máximo.) | Sem falha própria. | — |
-| `aria-label="Mostrar o desenho inteiro"` (button) | clique | Volta ao desenho inteiro no bloco. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
+| `aria-label={t('blocos.diagrama.diminuirRotulo')}` (button) | clique | Divide o zoom do desenho por 1,5, até o desenho inteiro. A partir daqui o zoom é o escolhido e não segue mais o tamanho do bloco. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
+| `aria-label={t('blocos.diagrama.aumentarRotulo')}` (button) | clique | Multiplica o zoom por 1,5 (até 6×) mantendo o centro; a partir daqui a roda e o arrasto andam no desenho, não no canvas. (desabilitado: Zoom máximo.) | Sem falha própria. | — |
+| `aria-label={t('blocos.diagrama.inteiro')}` (button) | clique | Volta ao desenho inteiro no bloco. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
 
 ### Texto do bloco Diagrama
 
@@ -1039,7 +1039,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `title={erro.linha ? 'Ir para a linha' : undefined}` (button) | clique | Leva o cursor à linha do erro e a seleciona. | Erro do texto inteiro (linha 0) não move o cursor. | — |
+| `title={erro.linha ? t('blocos.diagrama.irLinha') : undefined}` (button) | clique | Leva o cursor à linha do erro e a seleciona. | Erro do texto inteiro (linha 0) não move o cursor. | — |
 
 ### Aviso de falha de carregamento do bloco (Tarefas Notion e Excalidraw)
 
@@ -1070,7 +1070,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | "MCP 3/4" sob o título do bloco: dos MCPs do cadastro que o agente recebe, quantos estão prontos. No Codex vale o estado da conta do bloco, depois da consulta. |
+| normal | "MCP 3/4" sob o título do bloco: dos MCPs do cadastro que o agente recebe, quantos estão prontos. No Claude e no Codex vale o estado da conta do bloco, depois da consulta. |
 | empty | Sem selo em terminal comum, sem MCP entregue ou sem nenhum testado. |
 | error | "! MCP 3/4" em vermelho com algum em falha, ou em amarelo pedindo login. |
 
@@ -1138,7 +1138,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label="Gerenciar scripts de usuário"` (button) | clique | Abre Configurações no tópico Navegador, na seção Scripts de usuário. | sem falha própria | — |
+| `aria-label={t('blocos.scripts.gerenciarRotulo')}` (button) | clique | Abre Configurações no tópico Navegador, na seção Scripts de usuário. | sem falha própria | — |
 
 ## Arestas e grupos
 
@@ -1267,7 +1267,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Estado | Quando |
 | --- | --- |
 | normal | Folha do mosaico que não é terminal: um bloco do canvas (nota, arquivo, Página Web, tarefas do Notion e os demais, menos grupo) ou um painel vazio. O bloco continua montado no canvas e só o conteúdo muda de lugar (BlocoNaMesa.tsx): não perde estado, e o cartão diz "Na mesa". A Página Web não se move no DOM; sobe para a camada do topo, ancorada no painel. O "+" de dividir, que o painel do agente também usa, mora neste arquivo. |
-| empty | Painel vazio: "Painel vazio" no meio, com o "+" que põe um bloco ali e, em tela cheia, "Encaixar janela" no Windows (ver mesa-janela-encaixada) ou "Mostrar janela ao vivo" onde não dá para encaixar (ver mesa-janela-ao-vivo). Bloco excluído deixa o painel no lugar, vazio. |
+| empty | Painel vazio: "Painel vazio" no meio, com o "+" que põe um bloco ali e, em tela cheia, "Encaixar janela" no Windows e no macOS (ver mesa-janela-encaixada) ou "Mostrar janela ao vivo" onde não dá para encaixar (ver mesa-janela-ao-vivo). Bloco excluído deixa o painel no lugar, vazio. |
 | disabled | Página Web escondida enquanto há menu, diálogo ou aviso por cima dela: o painel diz o motivo. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -1293,15 +1293,17 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Só no Windows e com a mesa em tela cheia. No painel vazio, "Encaixar janela" abre a lista das janelas redimensionáveis de outros programas, agrupadas por programa. Encaixada, o cabeçalho leva o título da janela e "Soltar janela"; a janela continua sendo do programa dela e o processo principal a mantém sobre o corpo do painel (services/window-dock/), logo acima do Felixo. "Maior que o painel" no cabeçalho quando o programa não aceita aquele tamanho. Menu, diálogo, arrasto de painel, saída da tela cheia, zoom em outro painel, Felixo minimizado ou na bandeja minimizam a janela, que volta sozinha; aviso de baixo vai para um canto livre ou, sem canto, sai pelo sistema. |
-| loading | "Procurando janelas…" enquanto o ajudante do Windows lista. |
+| normal | No Windows e no macOS, com a mesa em tela cheia. No painel vazio, "Encaixar janela" abre a lista das janelas redimensionáveis de outros programas, agrupadas por programa. Encaixada, o cabeçalho leva o título da janela e "Soltar janela"; a janela continua sendo do programa dela e o processo principal a mantém sobre o corpo do painel (services/window-dock/), logo acima do Felixo. "Maior que o painel" no cabeçalho quando o programa não aceita aquele tamanho. Menu, diálogo, arrasto de painel, saída da tela cheia, zoom em outro painel, Felixo minimizado ou na bandeja minimizam a janela, que volta sozinha; aviso de baixo vai para um canto livre ou, sem canto, sai pelo sistema. |
+| loading | "Procurando janelas…" enquanto o ajudante de janelas lista. |
 | empty | "Nenhuma janela redimensionável aberta." |
-| error | Janela recusada (fechada ou de administrador): o motivo fica no painel vazio. Falha ao listar: "Não foi possível listar as janelas abertas.". Programa fechado: o painel volta vazio. Atalho de voltar ocupado: o painel diz qual e manda trocar em Configurações. |
-| disabled | Na gaveta lateral, só a frase "Em tela cheia dá para encaixar aqui a janela de outro programa.". Fora do Windows não há encaixe (ver mesa-janela-ao-vivo). |
+| error | Janela recusada (fechada ou de administrador): o motivo fica no painel vazio. Falha ao listar: "Não foi possível listar as janelas abertas.". Programa fechado: o painel volta vazio. Atalho de voltar ocupado: o painel diz qual e manda trocar em Configurações. No macOS com o Felixo na tela cheia do sistema, a lista diz para sair dela. |
+| disabled | Na gaveta lateral, só a frase "Em tela cheia dá para encaixar aqui a janela de outro programa.". No macOS sem a permissão de Acessibilidade, "Encaixar janela" explica e pede, e "Mostrar janela ao vivo" aparece ao lado; se ela já esteve liberada, o painel diz que foi desligada e como reativar. No Linux não há encaixe (ver mesa-janela-ao-vivo). |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `id="encaixar"` (menu) | clique em "Encaixar janela" no meio do painel vazio; só em tela cheia | Abre a lista das janelas abertas (window-dock:list). O Felixo, as que não redimensionam e as já encaixadas ficam de fora. | Sem o ajudante do Windows, o menu diz que não deu para listar. Esc e clique fora fecham. | `src/features/canvas/components/JanelaNaMesa.test.tsx` |
+| `id="encaixar"` (menu) | clique em "Encaixar janela" no meio do painel vazio; só em tela cheia | Abre a lista das janelas abertas (window-dock:list). O Felixo, as que não redimensionam e as já encaixadas ficam de fora. | Sem o ajudante de janelas, o menu diz que não deu para listar. Esc e clique fora fecham. | `src/features/canvas/components/JanelaNaMesa.test.tsx` |
+| `window.felixo?.windowDock?.requestPermission()` (button) | clique em "Encaixar janela" no macOS sem a permissão de Acessibilidade | Pede a permissão (o diálogo do sistema aparece uma vez por execução) e explica para que ela serve; liberada, o botão vira o menu de janelas. | Negada: a explicação e "Abrir Ajustes do Sistema" ficam no painel; nada é pedido sozinho. | `src/features/canvas/components/JanelaNaMesa.test.tsx` |
+| `window.felixo?.windowDock?.openPermission()` (button) | clique em "Abrir Ajustes do Sistema", junto da explicação da permissão | Abre Privacidade e Segurança › Acessibilidade; ao voltar para o Felixo, o painel confere a permissão de novo. | Sem falha própria: o texto diz o caminho. | `src/features/canvas/components/JanelaNaMesa.test.tsx` |
 | `key={janela.id}` (menu) | clique ou Enter numa janela da lista | Encaixa a janela neste painel (window-dock:sync) e registra o atalho de voltar (Mod+Alt+Shift+M, trocável em Configurações). (desabilitado: aria-disabled com "Aberta como administrador" quando o Windows não deixa mexer nela) | Janela fechada no meio do caminho: o painel continua vazio e diz o motivo. | `src/features/canvas/components/JanelaNaMesa.test.tsx` |
 | `onClick={agendarEnvio}` (button) | clique no corpo do painel encaixado; serve quando a janela foi minimizada pela barra de título dela | Manda o estado de novo (window-dock:sync): a janela volta para o painel. | Sem falha própria. | `src/features/canvas/components/JanelaNaMesa.test.tsx` |
 
@@ -1316,7 +1318,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Onde o encaixe responde "não disponível" (hoje Linux e macOS), com a mesa em tela cheia. No painel vazio, "Mostrar janela ao vivo" abre a lista das outras janelas; no Wayland é um botão, e quem pergunta qual janela é o sistema. A imagem preenche o painel mantendo a proporção, sem som, a até 15 quadros por segundo; o cabeçalho leva o título e "Parar imagem ao vivo". A captura só começa por clique e para ao fechar ou recolher o painel, pôr um bloco, sair da tela cheia, zoom em outro painel ou Felixo escondido. Nada é gravado. |
+| normal | Onde o encaixe responde "não disponível" (Linux, e macOS sem a permissão de Acessibilidade), com a mesa em tela cheia. No painel vazio, "Mostrar janela ao vivo" abre a lista das outras janelas; no Wayland é um botão, e quem pergunta qual janela é o sistema. A imagem preenche o painel mantendo a proporção, sem som, a até 15 quadros por segundo; o cabeçalho leva o título e "Parar imagem ao vivo". A captura só começa por clique e para ao fechar ou recolher o painel, pôr um bloco, sair da tela cheia, zoom em outro painel ou Felixo escondido. Nada é gravado. |
 | loading | "Procurando janelas…" enquanto o sistema lista. |
 | empty | "Nenhuma outra janela aberta." |
 | error | Captura que não começa (seletor cancelado, janela fechada): o motivo fica no painel vazio. No macOS sem Gravação de Tela, a lista diz onde liberar. Janela fechada: o painel volta vazio. Onde não dá para trazer a janela para a frente, o painel diz como chegar nela. |
@@ -1526,8 +1528,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Adicionar à fila de terminais"` (button) | clique | queueCurrent: prepareForLaunch({ confirmChain: false }) e savePreferences, depois empilha buildOptions na fila local do menu e limpa o nome. Com "Automática (cadeia)", o item guarda a proposta da prévia (vale 30 min) sem confirmar, a fila mostra "Automática (cadeia): A cadeia vai usar: …" e uma prévia nova é pedida para o próximo item (a do item fica com ele, não é descartada). (desabilitado: launching ou accountSelectionIssue) | Configuração inválida não enfileira (erro nos campos). Com "Automática (cadeia)" ainda sem conta mostrada, não enfileira ("A cadeia ainda está escolhendo a conta."). | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `Abrir como time (4 agentes)` (button) | clique | openTeam: prepareForLaunch, buildOptions e savePreferences, depois onAddTeam(buildTeamLaunch) cria 4 terminais (Coordenador, Produtor 1, Produtor 2, Checador) com a CLI, o modelo, a pasta e a conta escolhidos e um contexto por papel, e liga por arestas gravadas o coordenador aos produtores e os produtores ao checador. Cria também o bloco de arquivo "Plano do time" (.md em canvas-files, com o esqueleto do plano) ligado aos quatro. O contexto de cada agente nomeia com quem está ligado e cita o caminho do plano; entra sem Enter, então nada roda sozinho. Se o plano não puder ser gravado, o time abre sem o bloco e a falha aparece na barra de status. Os contextos de Produtor e Checador ensinam o pareamento por felixo revisao (enviar, aprovar, recusar): o resultado fica retido até a aprovação; a recusa grava o motivo em recusas.md; 3 recusas seguidas do mesmo arquivo param o laço e chamam a pessoa. Fecha o flyout. (desabilitado: launching, accountSelectionIssue ou conta "Automática (cadeia)" (o ticket é de uso único)) | Configuração inválida mantém o flyout com o erro. Não aparece com agente na nuvem ou conta por chave de API. | `src/features/canvas/services/agent-team-template.test.ts` |
 | `aria-label="Esvaziar fila de terminais"` (button) | clique | Esvazia a fila de uma vez, sem confirmação; as propostas dos itens "Automática (cadeia)" são descartadas no main (account-chain:discard-preview). (desabilitado: some com a fila vazia) | Sem falha própria. | — |
-| `Remover "${item.options.label}" da fila` (button) | clique | Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview). | Sem falha própria. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
-| `Iniciar {queue.length} {queue.length === 1 ? 'terminal' : 'terminais'}` (button) | clique | startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout. (desabilitado: launching; some com a fila vazia) | Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
+| `t('agentes.menu.removerFila'` (button) | clique | Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview). | Sem falha própria. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
+| `t(queue.length === 1 ? 'agentes.menu.iniciar.um' : 'agentes.menu.iniciar.varios'` (button) | clique | startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout. (desabilitado: launching; some com a fila vazia) | Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 
 ### Isolar numa worktree (menu Agente)
 
@@ -2409,7 +2411,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | error | role="alert" com a mensagem do processo principal (guard devolve ok:false), "A ponte do Notion não está disponível nesta versão do app."; rede fora: "Snapshot local desatualizado" / "Dados locais"; erro do conteúdo da página com "Tentar novamente". |
 | pending | busyTaskId desabilita os botões da linha durante concluir/arquivar; syncing desabilita "Sincronizar tarefas". |
 | success | Aviso no rodapé do bloco (role="status", some em 6 s, não empurra a tabela): "Conexão Notion guardada…", "Conexão validada para …", "Tarefa criada no Notion.", "Tarefa atualizada no Notion.", "Tarefa enviada para a lixeira do Notion.", "Link copiado". |
-| disabled | busy desabilita Nova tarefa, Testar, Remover, Buscar e Guardar; Testar sem token; Guardar conexão com armazenamento seguro indisponível. |
+| disabled | busy desabilita Nova tarefa, Testar, Editar, Remover, Buscar e Guardar; Testar sem token; Guardar conexão com armazenamento seguro indisponível. |
 | denied | Conflito de versão (expectedUpdatedAt): "Esta tarefa foi alterada no Notion. Revise antes de salvar de novo." e a lista recarrega; armazenamento seguro indisponível (secureStorage.reason). |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -2421,12 +2423,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => void openSelectedBatch()}` (button) | clique | "Abrir lote": lê o corpo de cada task marcada (notion:tasks:content, uma por vez) e abre um lote do Orquestrador, com um terminal por task como no "Enviar para agente" (preset Tasks do Notion, conexão do app, pasta do repositório da task e conta lembrada do Codex), pelos mesmos tetos e com o progresso na seção "Lote de tasks". (desabilitado: só aparece com linha marcada, no bloco do canvas; desabilitado enquanto abre.) | CLI notion-tasks ausente ou antiga oferece instalar como no "Enviar para agente"; recusa, instalação que falha, teto esgotado ou Somente leitura mostram o motivo em role="alert" e mantêm a seleção; exceção do IPC vira "Não foi possível abrir o lote." | — |
 | `onClick={() => setBatchState({ key: dataSourceId, ids: [] })}` (button) | clique | "Limpar seleção": desmarca as linhas escolhidas para o lote. (desabilitado: enquanto o lote está abrindo.) | Sem falha própria. | — |
 | `onClick={startCreatingTask}` (button) | clique | "Nova tarefa": abre o formulário vazio de tarefa. (desabilitado: busy; só aparece com conexão e database.) | Sem falha própria. | — |
-| `onClick={() => setShowConnectionForm((value) => !value)}` (button) | clique | "Adicionar"/"Fechar": mostra o formulário de conexão (nome, perfil, token). | Sem falha própria. | — |
-| `aria-label="Conexão Notion"` (select) | clique | Troca a conexão: recarrega as databases (notion:databases:list) e as tarefas. (desabilitado: Só aparece com conexões cadastradas.) | Erro em role="alert". A escolha fica no data do bloco (notionConnectionId); conexão removida volta para a primeira (notion-tasks-selection). | — |
+| `onClick={() => (showConnectionForm ? setShowConnectionForm(false) : openConnectionForm())}` (button) | clique | "Adicionar"/"Fechar": abre o formulário vazio de uma conexão nova (nome, perfil, token), sem mexer nas já gravadas. | Sem falha própria. | — |
+| `aria-label="Conexão Notion"` (select) | clique | Troca a conexão: tira na hora as databases, as tarefas e o aviso da anterior, recarrega as databases (notion:databases:list) e as tarefas; resposta atrasada da anterior é descartada. O formulário de edição fecha. (desabilitado: Só aparece com conexões cadastradas.) | Erro em role="alert". A escolha fica no data do bloco (notionConnectionId); conexão removida volta para a primeira (notion-tasks-selection). | — |
 | `aria-label="Testar conexão"` (button) | clique | notion:connections:test; "Conexão validada para <identidade>." e a lista de conexões recarrega. (desabilitado: busy ou conexão sem token.) | role="alert" com "A conexão não respondeu." ou a mensagem do processo principal. | — |
+| `aria-label="Editar conexão"` (button) | clique | Abre o formulário com o nome e o perfil da conexão escolhida; "Guardar conexão" atualiza essa conexão (token vazio mantém o atual). (desabilitado: busy.) | Sem falha própria. | — |
 | `aria-label="Remover conexão"` (button) | clique | Pede confirm e chama notion:connections:remove (token cifrado apagado); limpa databases e tarefas e avisa que o cache local fica sem credencial. (desabilitado: busy.) | role="alert" "Não foi possível remover a conexão."; cancelar o confirm não faz nada. | — |
 | `<RefreshCw size={13} /> Buscar` (button) | clique | "Buscar": mesma listagem de databases com o texto do filtro (Enter no campo faz o mesmo). (desabilitado: busy.) | role="alert" com a mensagem do processo principal. | — |
-| `<Save size={13} /> Guardar conexão` (button) | clique | notion:connections:save (token vazio mantém o atual); limpa o campo do token, fecha o formulário, recarrega as conexões e seleciona a gravada. (desabilitado: busy ou armazenamento seguro indisponível (secureStorage.ok === false).) | role="alert" "Não foi possível guardar a conexão.". | — |
+| `<Save size={13} /> Guardar conexão` (button) | clique | notion:connections:save: cria a conexão nova ou atualiza a que se está editando (token vazio mantém o atual); limpa o campo do token, fecha o formulário, recarrega as conexões e seleciona a gravada. (desabilitado: busy ou armazenamento seguro indisponível (secureStorage.ok === false).) | role="alert" "Não foi possível guardar a conexão.". | — |
 | `<Settings2 size={13} /> Configurar agora` (button) | clique | No estado vazio, abre a seção de configuração. | Sem falha própria. | — |
 | `aria-label="Sincronizar tarefas"` (button) | clique | loadTasks manual: fecha o detalhe aberto, mostra o snapshot local e revalida a database inteira com notion:tasks:list (fila única com o auto-sync). (desabilitado: busy ou sincronizando.) | role="alert" com a mensagem; com rede fora exibe o snapshot e "Exibindo o último snapshot salvo; a rede está indisponível.". | — |
 | `aria-pressed={autoSyncEnabled}` (button) | clique | Liga/desliga a sincronização automática silenciosa (1 min; 10 min acima de 2.000 linhas; backoff até 15 min). | Sem falha própria; a escolha fica no data do bloco (notionAutoSync) e bloco sem o campo abre ligado. | — |
@@ -2459,7 +2462,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label={`Excluir ${task.title}`}` (button) | clique | Um por linha: pede confirm e manda a tarefa para a lixeira do Notion (notion:tasks:archive); tira a linha. (desabilitado: Enquanto a linha está ocupada.) | role="alert" "Não foi possível arquivar a tarefa."; cancelar o confirm não faz nada. | — |
 | `onClick={() => void loadTaskContent(task)}>Tentar novamente` (button) | clique | No detalhe com erro: refaz notion:tasks:content. (desabilitado: Só aparece com erro no conteúdo.) | Mantém o erro com a nova mensagem. | — |
 | `onClick={() => void copyTaskLink(task)}` (button) | clique | "Copiar link": copia a URL da página com navigator.clipboard e mostra "Link copiado" por 1,5 s. (desabilitado: Só aparece em tarefa com URL.) | role="alert" "Não foi possível copiar o link automaticamente. Copie manualmente: <url>". | — |
-| `Mostrar mais {ROW_PAGE_SIZE}` (button) | clique | Monta mais 200 linhas no DOM (nextRowLimit); reinicia ao trocar de database. (desabilitado: Só aparece com mais linhas que o limite montado.) | Sem falha própria. | — |
+| `t('notion.linhas.mais', { total: ROW_PAGE_SIZE })` (button) | clique | Monta mais 200 linhas no DOM (nextRowLimit); reinicia ao trocar de database. (desabilitado: Só aparece com mais linhas que o limite montado.) | Sem falha própria. | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -2805,11 +2808,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `resultadoDeIpc(() => persist(resolved.stored)` (button) | clique | Salvar de cada instrução de arquivo: recusa texto vazio ou sem {{path}}/{{agent}} e grava null quando o texto é igual ao padrão (segue o padrão do app) em canvas:set-file-link-prompt ou canvas:set-file-bootstrap-prompt, avisa o canvas sem recarregar (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e a instrução anterior continua valendo. | — |
 | `void save(defaultValue)` (button) | clique | Padrão: volta o texto da instrução a DEFAULT_FILE_LINK_PROMPT/DEFAULT_FILE_BOOTSTRAP_PROMPT e já grava null (apaga a personalização, sem precisar de Salvar) | Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e a instrução personalizada anterior continua valendo. | — |
-| `label="Sempre lembrar o agente do padrão de qualidade"` (toggle) | clique | Liga/desliga o lembrete e grava na hora (canvas:set-quality-standard com enabled), avisando o canvas pelo evento felixo:configuracoes-prompt-salvo com o texto já gravado, não o rascunho; habilita/desabilita o texto e a subopção Workflow | Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho | — |
+| `label={t('config.qualidade.titulo')}` (toggle) | clique | Liga/desliga o lembrete e grava na hora (canvas:set-quality-standard com enabled), avisando o canvas pelo evento felixo:configuracoes-prompt-salvo com o texto já gravado, não o rascunho; habilita/desabilita o texto e a subopção Workflow | Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho | — |
 | `setQualityStandard?.({ prompt: toStore })` (button) | clique | Salvar do padrão de qualidade: canvas:set-quality-standard com o texto personalizado (vazio = segue o padrão da fonte de System Design), avisa o canvas (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e o padrão anterior continua valendo. | — |
 | `void save(null)` (button) | clique | Padrão: descarta a personalização, volta ao texto da fonte atual (buildDefaultQualityStandardPrompt) e já grava vazio, sem precisar de Salvar | Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e o texto personalizado anterior continua valendo | — |
-| `label="Incluir o Workflow no contexto inicial"` (toggle) | clique | Subopção do padrão de qualidade: liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado) e grava na hora, pela mesma regra do liga/desliga pai (canvas:set-quality-standard com workflowEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio (desabilitado: padrão de qualidade desligado) | Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho | — |
-| `label="Incluir o complemento do Notion"` (toggle) | clique | Liga/desliga o complemento do Notion do WORKFLOW 3.0 nos agentes novos (nasce desligado) e grava na hora (canvas:set-quality-standard com workflowNotionEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio (desabilitado: padrão de qualidade ou Workflow desligado) | Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho | — |
+| `label={t('config.workflow.titulo')}` (toggle) | clique | Subopção do padrão de qualidade: liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado) e grava na hora, pela mesma regra do liga/desliga pai (canvas:set-quality-standard com workflowEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio (desabilitado: padrão de qualidade desligado) | Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho | — |
+| `label={t('config.notion.titulo')}` (toggle) | clique | Liga/desliga o complemento do Notion do WORKFLOW 3.0 nos agentes novos (nasce desligado) e grava na hora (canvas:set-quality-standard com workflowNotionEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio (desabilitado: padrão de qualidade ou Workflow desligado) | Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho | — |
 
 ### Mostrar opções avançadas (Configurações, todos os tópicos)
 
@@ -3013,7 +3016,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `dias` (button) | clique | Muda o período lido (aria-pressed) e relê as conversas | sem falha própria; o erro da leitura aparece como mensagem | — |
-| `Por projeto` (button) | clique | Troca o agrupamento da tabela (aria-pressed), sem nova leitura | sem falha própria | — |
+| `label: 'custo.porProjeto'` (button) | clique | Troca o agrupamento da tabela (aria-pressed), sem nova leitura | sem falha própria | — |
 | `Atualizar` (button) | clique | agent-usage:claude-cost-history com o período e redesenha a tabela (desabilitado: leitura em andamento) | Recusa ou exceção viram mensagem role=alert | — |
 
 ### Preços de modelos e assinaturas (aba Preços)
@@ -3349,7 +3352,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `label={`Ligar o script ${script.nome}`}` (toggle) | clique | userscripts:set-active: liga ou desliga o script; vale nas páginas que carregarem depois. | Script que sumiu (removido pela CLI) devolve "Script não encontrado." no alerta. | — |
-| `aria-label={`${aberto ? 'Ocultar' : 'Ver'} o código de ${script.nome}`}` (button) | clique | Mostra ou esconde o código instalado, abaixo do item (um por vez). | sem falha própria | — |
+| `t(aberto ? 'scripts.ocultarDe' : 'scripts.verDe', { nome: script.nome })` (button) | clique | Mostra ou esconde o código instalado, abaixo do item (um por vez). | sem falha própria | — |
 | `aria-label={`Remover o script ${script.nome}`}` (button) | clique | Depois do window.confirm, userscripts:remove apaga o script e os valores que ele guardou. | Script que já sumiu devolve "Script não encontrado." no alerta. | — |
 
 ### Catálogo de MCPs (Configurações)
@@ -3535,7 +3538,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `label={ROTULO}` (toggle) | clique | Desligado (padrão): os terminais Claude abertos pelo app recebem as regras que tiram enviar, responder e encaminhar do conector Gmail. Ligado: essas ferramentas passam a perguntar antes. Rascunhar, rotular e apagar perguntam nos dois; sem tela, nada que escreva é entregue. | role="alert"; a opção não muda. | — |
+| `label={t('gmail.permitir')}` (toggle) | clique | Desligado (padrão): os terminais Claude abertos pelo app recebem as regras que tiram enviar, responder e encaminhar do conector Gmail. Ligado: essas ferramentas passam a perguntar antes. Rascunhar, rotular e apagar perguntam nos dois; sem tela, nada que escreva é entregue. | role="alert"; a opção não muda. | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -3559,7 +3562,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `label={ROTULO}` (toggle) | clique | Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com apagar e criar repositório fora da sessão. Mesclar e enviar arquivos só existem atrás de uma confirmação no app, pedida a cada chamada (a mesma pergunta do felixo perguntar). O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset. | role="alert"; o cadastro não muda. | — |
+| `label={t(ROTULO)}` (toggle) | clique | Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com apagar e criar repositório fora da sessão. Mesclar e enviar arquivos só existem atrás de uma confirmação no app, pedida a cada chamada (a mesma pergunta do felixo perguntar). O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset. | role="alert"; o cadastro não muda. | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -3612,7 +3615,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `settings-mcps-dos-agentes` · **Dono:** `src/features/canvas/components/tools/McpServersSection.tsx`
 - **Persistência:** processo principal: userData/mcp/servers.json (definições) e userData/mcp/secrets.bin (safeStorage)
-- **IPC:** `mcp:list`, `mcp:save`, `mcp:remove`, `mcp:health-codex`
+- **IPC:** `mcp:list`, `mcp:save`, `mcp:remove`, `mcp:health-accounts`
 - **Depende de:** `useMcpServers`, `mcp-servers`, `FelixoSelect`, `McpImportList`, `McpCodexLogin`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/McpServersSection.test.tsx`, `electron/services/mcp/cli-sync.test.cjs`, `src/features/canvas/services/mcp-servers.test.ts`, `electron/services/mcp/mcp-ipc-handlers.test.cjs`, `electron/services/mcp/mcp-registry.test.cjs`
@@ -3628,7 +3631,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label={`Editar o MCP ${server.nome}`}` (button) | clique | Abre o formulário preenchido; os valores secretos não voltam, o campo vazio mantém o guardado. | sem falha própria | — |
 | `aria-label={`Remover o MCP ${server.nome}`}` (button) | clique | Depois da confirmação, mcp:remove apaga a definição e os segredos do cofre; terminais já abertos não mudam. | role="alert" com a mensagem do processo principal. | — |
 | `Cadastrar MCP` (button) | clique | Abre o formulário vazio. | sem falha própria | — |
-| `Ver o estado em cada conta do Codex` (button) | clique | mcp:health-codex abre o app-server de cada conta do Codex, uma por vez, e cada linha passa a dizer como o MCP está em cada uma (pronto, precisa de login, com falha). (desabilitado: enquanto consulta; só aparece com algum MCP cadastrado) | role="alert" com a mensagem; a conta que não respondeu aparece como "sem resposta". | — |
+| `Ver o estado em cada conta (Claude e Codex)` (button) | clique | mcp:health-accounts pergunta a cada conta do Claude (claude mcp get, um MCP de endereço por vez) e do Codex (app-server), e cada linha passa a dizer como o MCP está em cada uma (pronto, precisa de login, com falha). (desabilitado: enquanto consulta; só aparece com algum MCP cadastrado) | role="alert" com a mensagem; a conta que não respondeu aparece como "sem resposta". | — |
 | `aria-label="Como o agente fala com o MCP"` (select) | clique | Alterna entre programa neste computador (comando, argumentos, variáveis) e endereço http (endereço, cabeçalhos). | sem falha própria | — |
 | `aria-label={`Tirar o segredo ${indice + 1}`}` (button) | clique | Tira o segredo da lista; ao salvar, o valor sai do cofre. | sem falha própria | — |
 | `<Plus size={11} aria-hidden="true" /> Segredo` (button) | clique | Acrescenta uma linha de segredo: o nome da variável ou do cabeçalho e o valor mascarado, que só vai ao processo principal. | nomes repetidos ou fora do formato são recusados ao salvar; chaveiro indisponível aparece em role="alert" e nada é gravado. | — |
@@ -3725,7 +3728,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Em cada MCP do cadastro, "Estado: …" com o motivo: pronto, abrindo, com falha, precisa de login ou não testado. Endereço local é sondado a cada 10 s; o resto só no Testar. Depois da consulta ao Codex, a linha "No Codex: <conta>: <estado>". |
+| normal | Em cada MCP do cadastro, "Estado: …" com o motivo: pronto, abrindo, com falha, precisa de login ou não testado. Endereço local é sondado a cada 10 s; o resto só no Testar. Depois da consulta às contas, as linhas "No Claude: <conta>: <estado>" (só MCP de endereço) e "No Codex: <conta>: <estado>". |
 | error | role="alert" com a mensagem do processo principal. |
 | pending | Testar e Reiniciar ficam desabilitados até a resposta. |
 
@@ -3816,8 +3819,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Cancelar` (button) | clique ou Esc | Fecha sem mudar nada | sem falha própria | — |
-| `Limpar canvas` (button) | clique | clearAll: limpa o canvas e, com a caixa marcada, pede pty:archive-clear depois de encerrar os terminais, apagando o Histórico arquivado de todos eles, inclusive o de blocos já removidos | Canvas que não pôde ser limpo não apaga o histórico; histórico que não pôde ser apagado vira window.alert | — |
+| `t('blocos.cancelar')` (button) | clique ou Esc | Fecha sem mudar nada | sem falha própria | — |
+| `t('blocos.limparDialogo.confirmar')` (button) | clique | clearAll: limpa o canvas e, com a caixa marcada, pede pty:archive-clear depois de encerrar os terminais, apagando o Histórico arquivado de todos eles, inclusive o de blocos já removidos | Canvas que não pôde ser limpo não apaga o histórico; histórico que não pôde ser apagado vira window.alert | — |
 
 ### Pergunta de agente (felixo perguntar)
 
@@ -3918,7 +3921,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `setActiveTopic(id)` (button) | clique | mostra o tópico escolhido e limpa a busca | só estado local; não há chamada que falhe | — |
-| `Fechar configurações` (button) | clique | fecha o diálogo (Esc também) e devolve o foco a quem abriu | só estado local; não há chamada que falhe | — |
+| `t('config.fechar')` (button) | clique | fecha o diálogo (Esc também) e devolve o foco a quem abriu | só estado local; não há chamada que falhe | — |
 | `onPick(entry)` (button) | clique | resultado da busca: vai ao tópico, abre a aba ou o bloco avançado que esconde a seção e leva o foco até ela | seção que não aparece em 60 quadros é ignorada sem erro | — |
 
 ### Geral (Configurações)
@@ -3932,7 +3935,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Iniciar com o sistema, Ao fechar a janela, Idioma (rotulado "Parcial"), Abrir o tutorial no primeiro uso, Redefinir tutoriais, Atualizações (versão, última verificação, estado) e Instalar e atualizar as CLIs sozinho (desligada, um aviso diz o que deixa de funcionar), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente |
+| normal | Iniciar com o sistema, Ao fechar a janela, Idioma, Abrir o tutorial no primeiro uso, Redefinir tutoriais, Atualizações (versão, última verificação, estado) e Instalar e atualizar as CLIs sozinho (desligada, um aviso diz o que deixa de funcionar), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente |
 | loading | Ao fechar a janela mostra "Carregando…" e o tutorial/atualizações ficam sem a chave até o processo principal responder |
 | error | role=alert com a mensagem do processo principal quando uma escolha não grava; a escolha mostrada continua a que vale |
 | pending | Redefinir tutoriais mostra a confirmação na própria tela (role=group); depois de mudar o tutorial automático aparece o "Reiniciar agora" (vale na próxima abertura) |
@@ -3941,15 +3944,15 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label="Ao fechar a janela"` (select) | clique | closeBehavior.set grava no processo principal (SQLite app.closeBehavior) "tray" ou "quit" ao mudar; vale já no próximo X: na bandeja o TrayController esconde a janela e os agentes seguem, em "quit" o X cai na guarda de fechamento (pergunta antes se houver terminal vivo) e o texto dela deixa de falar em bandeja | Valor desconhecido é recusado ({ ok: false }); com falha de IPC ou do banco a mensagem aparece em role=alert e a escolha mostrada não muda | — |
-| `label="Abrir o tutorial no primeiro uso"` (toggle) | clique | onboarding.setAutoOpen grava app.onboardingAutoOpen (SQLite) ao mudar; o onboarding:read passa a devolver autoOpen: false (reason "preferencia") e a store não abre o tutorial nem os avisos de novidade sozinha; vale a partir da próxima abertura do app, então aparece o "Reiniciar agora" | Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave não muda | — |
+| `aria-label={t('config.fechar.titulo')}` (select) | clique | closeBehavior.set grava no processo principal (SQLite app.closeBehavior) "tray" ou "quit" ao mudar; vale já no próximo X: na bandeja o TrayController esconde a janela e os agentes seguem, em "quit" o X cai na guarda de fechamento (pergunta antes se houver terminal vivo) e o texto dela deixa de falar em bandeja | Valor desconhecido é recusado ({ ok: false }); com falha de IPC ou do banco a mensagem aparece em role=alert e a escolha mostrada não muda | — |
+| `label={t('config.tutorial.titulo')}` (toggle) | clique | onboarding.setAutoOpen grava app.onboardingAutoOpen (SQLite) ao mudar; o onboarding:read passa a devolver autoOpen: false (reason "preferencia") e a store não abre o tutorial nem os avisos de novidade sozinha; vale a partir da próxima abertura do app, então aparece o "Reiniciar agora" | Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave não muda | — |
 | `onClick={() => setConfirming(true)}` (button) | clique | Redefinir tutoriais: abre a confirmação na própria tela, sem window.confirm | sem falha própria | — |
 | `onClick={confirm}` (button) | clique | Redefinir e abrir: closeSettings() fecha o diálogo e, no quadro seguinte, onboardingStore.reset() grava REDEFINIR e abre o tutorial inicial por cima do canvas | Sem persistência (sem ponte do tutorial) o reset vale só na sessão, como na Ajuda | — |
 | `onClick={cancel}` (button) | clique | Cancelar: fecha a confirmação sem redefinir nada | sem falha própria | — |
 | `onClick={check}` (button) | clique | Verificar agora: updates.check → updates:check → autoUpdater.checkForUpdates; o status volta por updates:status (a linha "Última verificação" só muda quando a checagem chega ao servidor) (desabilitado: Verificando, baixando, updater desligado (app de desenvolvimento) ou sem a ponte) | Falha vira o toast de ação com a mensagem e o status "error" do updater | — |
 | `onClick={() => void download()}` (button) | clique | Baixar agora: updates.download → updates:download → autoUpdater.downloadUpdate; só aparece com uma versão encontrada e "baixar automaticamente" desligado | Sem versão encontrada o processo principal recusa; com erro de rede o status vira "error" e a mensagem aparece em role=alert | — |
-| `label="Baixar atualizações automaticamente"` (toggle) | clique | updates.setAutoDownload grava app.autoDownloadUpdates (SQLite) e muda autoUpdater.autoDownload na hora; desligado, a versão encontrada espera o Baixar agora e o aviso manda para Configurações → Geral (desabilitado: Antes do primeiro status do updater ou sem a ponte) | Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave segue o status do updater | — |
-| `label="Instalar e atualizar as CLIs sozinho"` (toggle) | clique | cliSetup.setAutoInstall grava app.cliAutoInstall (SQLite); desligada, a rodada de abertura, a nova tentativa e o reparo antes de abrir um terminal não acontecem (o que já está rodando termina; Tentar de novo e Instalar continuam); ligada, uma rodada começa na hora | Não booleano é recusado; com falha de IPC ou do banco a mensagem aparece em role=alert e a chave não muda; sem conseguir ler (ou sem a ponte) a chave não é desenhada | — |
+| `label={t('config.atualizacoes.automatico')}` (toggle) | clique | updates.setAutoDownload grava app.autoDownloadUpdates (SQLite) e muda autoUpdater.autoDownload na hora; desligado, a versão encontrada espera o Baixar agora e o aviso manda para Configurações → Geral (desabilitado: Antes do primeiro status do updater ou sem a ponte) | Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave segue o status do updater | — |
+| `label={t('config.clis.titulo')}` (toggle) | clique | cliSetup.setAutoInstall grava app.cliAutoInstall (SQLite); desligada, a rodada de abertura, a nova tentativa e o reparo antes de abrir um terminal não acontecem (o que já está rodando termina; Tentar de novo e Instalar continuam); ligada, uma rodada começa na hora | Não booleano é recusado; com falha de IPC ou do banco a mensagem aparece em role=alert e a chave não muda; sem conseguir ler (ou sem a ponte) a chave não é desenhada | — |
 
 ### Aparência (Configurações)
 
@@ -3988,10 +3991,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label="Fechar abertura do preset"` (button) | clique ou Esc | Desiste: nenhum bloco é criado, mesmo com a conferência em andamento | sem falha própria | — |
+| `aria-label={t('blocos.presetAbrir.fechar')}` (button) | clique ou Esc | Desiste: nenhum bloco é criado, mesmo com a conferência em andamento | sem falha própria | — |
 | `options={[{ value: '', label: input.type` (select) | clique | Valor das entradas de escolha e de bloco do canvas; o bloco vira referência com o caminho do arquivo ou tipo e id | Bloco que sumiu vira entrada vazia; se for obrigatória, o diálogo pede de novo | — |
-| `Cancelar` (button) | clique | Mesmo efeito do Fechar | sem falha própria | — |
-| `'Tentar de novo' : 'Abrir agente'` (button) | clique | preparePresetLaunch confere perfil, entradas e ferramentas, resolve os prompts do catálogo e devolve o que o canvas usa para criar o bloco (desabilitado: durante a conferência) | A mensagem aparece no diálogo, que continua aberto | — |
+| `t('blocos.cancelar')` (button) | clique | Mesmo efeito do Fechar | sem falha própria | — |
+| `'blocos.tentarDeNovo'` (button) | clique | preparePresetLaunch confere perfil, entradas e ferramentas, resolve os prompts do catálogo e devolve o que o canvas usa para criar o bloco (desabilitado: durante a conferência) | A mensagem aparece no diálogo, que continua aberto | — |
 
 ### Abrir preset: database do Notion
 
@@ -4011,8 +4014,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label={`${label}: conexão`}` (select) | clique | Troca a conexão e limpa o database até a lista nova chegar | Lista que falha mostra a mensagem do Notion | — |
-| `aria-label={`${label}: database`}` (select) | clique | Escolhe o database; o agente recebe o database_id e a conexão vira NOTION_TOKEN só no terminal dele (desabilitado: sem lista de databases) | Sem database, a entrada fica vazia e a abertura pede de novo | — |
+| `blocos.notion.rotuloConexao` (select) | clique | Troca a conexão e limpa o database até a lista nova chegar | Lista que falha mostra a mensagem do Notion | — |
+| `blocos.notion.rotuloDatabase` (select) | clique | Escolhe o database; o agente recebe o database_id e a conexão vira NOTION_TOKEN só no terminal dele (desabilitado: sem lista de databases) | Sem database, a entrada fica vazia e a abertura pede de novo | — |
 
 ### Alças de redimensionar dos modais
 
@@ -4050,7 +4053,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label="Abrir Mini Map em janela"` (button) | clique | Leva o Mini Map para uma janela própria | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
+| `aria-label={t('blocos.minimapa.abrir')}` (button) | clique | Leva o Mini Map para uma janela própria | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
 
 ### Aviso de pergunta na janela do terminal
 
@@ -4068,7 +4071,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Responder na janela principal` (button) | clique | Mostra e foca a janela principal, onde está o diálogo da pergunta | sem falha própria | — |
+| `t('blocos.pergunta.responder')` (button) | clique | Mostra e foca a janela principal, onde está o diálogo da pergunta | sem falha própria | — |
 
 ### Menu de cor da moldura (clique direito no bloco)
 
@@ -4087,11 +4090,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `onClick={onOpenWindow}` (button) | clique | Abrir em janela: terminal, nota, arquivo ou Página Web (esta pergunta antes); já aberta, traz a janela para a frente. A dica mostra Ctrl/⌘+Shift+O | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
-| `Abrir em janela` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") | Sem falha própria além da do botão | — |
+| `t('blocos.menuBloco.abrirJanela')` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") | Sem falha própria além da do botão | — |
 | `onClick={onMoveToScreen}` (button) | clique | Mover para a próxima tela: o bloco vai para o centro da vista da janela seguinte (principal → tela 2 → …); a posição é gravada como a de qualquer arrasto. A dica mostra Ctrl+Alt+M (⌘⌥M no macOS), que leva a seleção. (desabilitado: só aparece com outra tela do canvas aberta) | Sem outra tela aberta o item nem aparece; bloco dentro de grupo não anda sozinho (aviso na barra de status). | — |
-| `Mover para a próxima tela` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") (desabilitado: só aparece com outra tela do canvas aberta) | Sem falha própria além da do botão | — |
+| `t('blocos.menuBloco.moverTela')` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") (desabilitado: só aparece com outra tela do canvas aberta) | Sem falha própria além da do botão | — |
 | `onClick={onUngroup}` (button) | clique | Tirar do grupo: o bloco perde parentId e extent e fica no mesmo ponto da tela (detachFromGroup converte a posição relativa em absoluta) → canvas:save; o terminal segue no mesmo processo. (desabilitado: só aparece em bloco de dentro de um grupo, com o canvas destravado) | Falha de canvas:save aparece na barra de status (o bloco volta ao grupo no próximo início). | `scripts/canvas-smoke.cjs` → `checarTirarDoGrupo` |
-| `Tirar do grupo` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") (desabilitado: só aparece em bloco de dentro de um grupo, com o canvas destravado) | Sem falha própria além da do botão | `scripts/canvas-smoke.cjs` → `checarTirarDoGrupo` |
+| `t('blocos.menuBloco.tirarGrupo')` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") (desabilitado: só aparece em bloco de dentro de um grupo, com o canvas destravado) | Sem falha própria além da do botão | `scripts/canvas-smoke.cjs` → `checarTirarDoGrupo` |
 | `onClick={() => onSelect(color)}` (button) | clique | Uma por cor: updateNodeData(nodeId, { frameColor }) → canvas:save; o wrapper do bloco ganha felixo-frame felixo-frame-<cor> e a borda muda; o menu fecha. | Falha de canvas:save só no console (a cor some no próximo início). | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
 | `onClick={() => onSelect(undefined)}` (button) | clique | "Sem cor": grava frameColor indefinido, a classe de moldura sai e o menu fecha. (desabilitado: Sem cor ativa.) | Falha de canvas:save só no console. | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
 | `role="menuitem"` (role) | clique | O mesmo "Sem cor" exposto como item de menu (contado à parte pelo padrão role="menuitem"): mesmo efeito do botão. (desabilitado: Sem cor ativa.) | Sem falha própria além da do botão. | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
@@ -4122,9 +4125,9 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `aria-haspopup="menu"` (button) | clique | Abre/fecha o menu em portal (body da janela onde o bloco está), posicionado sob o botão e contido na largura da janela; fecham Esc, clique fora (bloco do canvas incluído), sair da janela (blur) e mover o canvas (zoom, pan, enquadrar). | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
 | `onChange(item.id)` (button) | clique | Um por perfil (role="menuitemradio"): grava data.profileId no bloco (canvas:save); a partição muda e o webview é recriado na mesma página com os logins do outro perfil; o menu fecha. | Falha de canvas:save só no console; o guest recriado ainda não tem dom-ready e Voltar/Recarregar podem lançar (ver bloco Página Web). | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
-| `aria-label={`Excluir o perfil ${item.name}`}` (button) | clique | Um por perfil próprio: confirm e webview-profiles:delete (o processo principal apaga cookies e logins da partição e tira o perfil); some da lista em todos os blocos. (desabilitado: Não existe no Padrão.) | role="alert" com a mensagem; cancelar o confirm não faz nada; blocos que usavam o perfil passam a "Perfil removido". | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
-| `aria-label="Criar perfil"` (button) | clique | Valida o nome (validateWebviewProfileName), grava em webview-profiles:save, aplica o perfil novo ao bloco e fecha o menu (Enter no campo faz o mesmo). (desabilitado: Nome vazio.) | role="alert" com o motivo da recusa ou "Não foi possível criar o perfil.". | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
-| `aria-label={`Revogar as permissões de ${displayOrigin(site.origin)}`}` (button) | clique | Um por site com permissão respondida neste perfil ("Permissões dos sites neste perfil", com o que cada um pode e não pode): webview-permissions:revoke do site inteiro; o site volta a perguntar. (desabilitado: A seção só aparece com alguma permissão respondida no perfil.) | role="alert" com a mensagem da recusa; a lista se atualiza pelo aviso webview-permissions:changed. | `scripts/canvas-smoke.cjs` → `checarRevogarPermissaoDoSite` |
+| `blocos.perfil.excluirNome` (button) | clique | Um por perfil próprio: confirm e webview-profiles:delete (o processo principal apaga cookies e logins da partição e tira o perfil); some da lista em todos os blocos. (desabilitado: Não existe no Padrão.) | role="alert" com a mensagem; cancelar o confirm não faz nada; blocos que usavam o perfil passam a "Perfil removido". | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
+| `aria-label={t('blocos.perfil.criar')}` (button) | clique | Valida o nome (validateWebviewProfileName), grava em webview-profiles:save, aplica o perfil novo ao bloco e fecha o menu (Enter no campo faz o mesmo). (desabilitado: Nome vazio.) | role="alert" com o motivo da recusa ou "Não foi possível criar o perfil.". | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
+| `'blocos.perfil.revogar'` (button) | clique | Um por site com permissão respondida neste perfil ("Permissões dos sites neste perfil", com o que cada um pode e não pode): webview-permissions:revoke do site inteiro; o site volta a perguntar. (desabilitado: A seção só aparece com alguma permissão respondida no perfil.) | role="alert" com a mensagem da recusa; a lista se atualiza pelo aviso webview-permissions:changed. | `scripts/canvas-smoke.cjs` → `checarRevogarPermissaoDoSite` |
 
 ### Painel de revisões produtor × checador
 
@@ -4394,7 +4397,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label="Fechar aviso"` (button) | clique, ou Esc com o foco no aviso | setFailure(null): o aviso some e, se o foco estava nele ou no body, volta a quem o tinha quando o aviso apareceu. | Sem falha própria (estado local). | `scripts/canvas-smoke-links.cjs` → `markdownEscolhas` |
+| `aria-label={translate('link.fecharAviso')}` (button) | clique, ou Esc com o foco no aviso | setFailure(null): o aviso some e, se o foco estava nele ou no body, volta a quem o tinha quando o aviso apareceu. | Sem falha própria (estado local). | `scripts/canvas-smoke-links.cjs` → `markdownEscolhas` |
 | `onClick={copy}` (button) | clique | clipboard.writeText(notice.copyText): "Link copiado" acima do aviso, o aviso fecha e o foco volta a quem o tinha. | clipboard recusado mostra o motivo e o aviso continua aberto, sem dizer que copiou. | `scripts/canvas-smoke-links.cjs` → `markdownEscolhas` |
 
 ### Sugestão do Modo Performance por carga
@@ -4451,7 +4454,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Ir até {agent.label}` (button) | clique | onFocusNode → focusNode: centraliza o canvas no bloco do agente sem conversa e seleciona só ele; o aviso continua. (desabilitado: só existe quando há agente interrompido sem conversa associada) | bloco já removido: nada acontece. | `src/features/canvas/components/WorkflowRecoveryNotice.test.tsx` |
+| `blocos.retomada.irAte` (button) | clique | onFocusNode → focusNode: centraliza o canvas no bloco do agente sem conversa e seleciona só ele; o aviso continua. (desabilitado: só existe quando há agente interrompido sem conversa associada) | bloco já removido: nada acontece. | `src/features/canvas/components/WorkflowRecoveryNotice.test.tsx` |
 
 ### Avisos de hardware (volta da placa de vídeo e sugestão do Modo Performance)
 

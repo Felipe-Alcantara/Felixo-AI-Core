@@ -1,3 +1,5 @@
+import { useI18n } from '../../i18n/useI18n'
+import { translate } from '../../i18n/i18n-store'
 import { useEffect, useState } from 'react'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import type { NotionConnection, NotionDatabase } from '../../shared/types/notion'
@@ -20,6 +22,7 @@ type Props = {
  * agente sem credencial.
  */
 export function NotionDatabaseField({ id, label, value, onChange }: Props) {
+  const { t } = useI18n()
   const [connections, setConnections] = useState<NotionConnection[]>()
   // A lista guarda de qual conexão veio: trocar de conexão não pode casar com o database da anterior.
   const [loaded, setLoaded] = useState<{ connectionId: string; databases: NotionDatabase[] }>()
@@ -32,7 +35,7 @@ export function NotionDatabaseField({ id, label, value, onChange }: Props) {
       const result = await window.felixo?.notion?.listConnections()
       if (!alive) return
       if (!result?.ok) {
-        setError(result?.message || 'Não foi possível carregar as conexões do Notion.')
+        setError(result?.message || translate('blocos.notion.falhaConexoes'))
         setConnections([])
         return
       }
@@ -51,7 +54,7 @@ export function NotionDatabaseField({ id, label, value, onChange }: Props) {
       const result = await window.felixo?.notion?.listDatabases({ connectionId: chosenConnection })
       if (!alive) return
       if (!result?.ok) {
-        setError(result?.message || 'Não foi possível listar os databases dessa conexão.')
+        setError(result?.message || translate('blocos.notion.falhaDatabases'))
         setLoaded({ connectionId: chosenConnection, databases: [] })
         return
       }
@@ -82,7 +85,7 @@ export function NotionDatabaseField({ id, label, value, onChange }: Props) {
   if (connections && connections.length === 0) {
     return (
       <p id={id} role="alert" className="text-xs text-theme-error">
-        {error ?? 'Nenhuma conexão do Notion com token. Configure uma no painel Tarefas Notion e abra de novo.'}
+        {error ?? t('blocos.notion.semConexao')}
       </p>
     )
   }
@@ -94,20 +97,20 @@ export function NotionDatabaseField({ id, label, value, onChange }: Props) {
         // Escolher de novo o mesmo não muda o efeito abaixo: avisar aqui apagaria a escolha para sempre.
         onChange={(next) => next !== chosenConnection && onChange(encodeNotionChoice(next, ''), null)}
         options={(connections ?? []).map((connection) => ({ value: connection.id, label: connection.label }))}
-        menuLabel={`${label}: conexão`}
-        aria-label={`${label}: conexão`}
+        menuLabel={t('blocos.notion.rotuloConexao', { nome: label })}
+        aria-label={t('blocos.notion.rotuloConexao', { nome: label })}
         disabled={!connections}
       />
       <FelixoSelect
         value={chosenDatabase}
         onChange={(next) => next !== chosenDatabase && onChange(encodeNotionChoice(chosenConnection, next), null)}
         options={(databases ?? []).map((database) => ({ value: database.id, label: database.name }))}
-        menuLabel={`${label}: database`}
-        aria-label={`${label}: database`}
+        menuLabel={t('blocos.notion.rotuloDatabase', { nome: label })}
+        aria-label={t('blocos.notion.rotuloDatabase', { nome: label })}
         disabled={!databases || databases.length === 0}
       />
-      {!connections || (chosenConnection && !databases) ? <p className="text-[11px] text-zinc-400">Carregando do Notion…</p> : null}
-      {databases && databases.length === 0 && <p className="text-xs text-theme-error">{error ?? 'Essa conexão não tem database compartilhado com a integração.'}</p>}
+      {!connections || (chosenConnection && !databases) ? <p className="text-[11px] text-zinc-400">{t('blocos.notion.carregando')}</p> : null}
+      {databases && databases.length === 0 && <p className="text-xs text-theme-error">{error ?? t('blocos.notion.semDatabase')}</p>}
     </div>
   )
 }

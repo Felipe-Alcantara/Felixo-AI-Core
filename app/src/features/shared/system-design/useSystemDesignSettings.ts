@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { readSystemDesignDocument } from './system-design-document'
@@ -163,7 +164,7 @@ export function useSystemDesignSettings() {
           ...current,
           config: fresh?.ok && fresh.config ? fresh.config : current.config,
           syncing: false,
-          error: result.message ?? 'Falha no sync.',
+          error: result.message ?? translate('guias.falhaSync'),
         }))
         if (fresh?.ok && fresh.config) announceSystemDesignConfig(fresh.config)
       }
@@ -187,7 +188,7 @@ export function useSystemDesignSettings() {
         // gravar nada — a pessoa precisa ver o motivo, não um botão que não fez nada.
         setState((current) => ({
           ...current,
-          error: result.message ?? 'Não foi possível salvar a configuração.',
+          error: result.message ?? translate('guias.falhaConfig'),
         }))
         return
       }
@@ -218,9 +219,9 @@ export function useSystemDesignSettings() {
   const replaceGuides = useCallback(
     async (guides: SystemDesignGuideInput[]) => {
       const result = await window.felixo?.systemDesign?.saveConfig?.({ guides })
-      if (!result) return { ok: false, message: 'Indisponível fora do app desktop.' }
+      if (!result) return { ok: false, message: translate('guias.foraDoDesktop') }
       if (!result.ok || !result.config) {
-        setState((current) => ({ ...current, error: result.message ?? 'Não foi possível salvar os guias.' }))
+        setState((current) => ({ ...current, error: result.message ?? translate('guias.falhaGuias') }))
         return { ok: false, message: result.message }
       }
       previousEnabledRef.current = result.config.enabled

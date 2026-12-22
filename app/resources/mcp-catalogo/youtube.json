@@ -192,6 +192,51 @@
       "https://github.com/eat-pray-ai/yutu/releases/tag/v0.11.2",
       "https://developers.google.com/youtube/v3/determine_quota_cost",
       "https://developers.google.com/youtube/terms/developer-policies"
-    ]
+    ],
+    "en": {
+      "description": "Videos, comments, statistics and live streams of your channel.",
+      "nome": "YouTube (your channel)",
+      "autorizacao": {
+        "passos": [
+          "After installing, click “Sign in with Google”: the app guides you through creating your project in Google Cloud.",
+          "The quota and control stay in your project, and nothing goes through an app server."
+        ]
+      },
+      "segredos": [
+        {
+          "rotulo": "Your Google project's OAuth client",
+          "comoObter": "Import client_secret.json under “Sign in with Google”."
+        },
+        {
+          "rotulo": "Google sign-in",
+          "comoObter": "The app creates it when you sign in through the browser."
+        }
+      ],
+      "preRequisitos": [
+        "A Google account with a YouTube channel.",
+        "A Google Cloud project of yours with the YouTube Data API v3 on (the app shows the steps)."
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "yutu's own confirmation was not measured in Gemini: if it cannot ask, the action is refused."
+        }
+      ],
+      "riscos": [
+        "The agent acts in public and in your name: a wrong upload, reply or end of a live stream shows immediately.",
+        "The sign-in gives the program full management of the channel; Google has no read-only option.",
+        "The quota belongs to your project: 10,000 units per day, and 100 video uploads and 100 searches per day.",
+        "With the project in testing mode, the sign-in expires every 7 days.",
+        "An agent opened with this MCP gets the sign-in in the terminal environment: a command of its own can read it.",
+        "Community project, not by Google."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke access at myaccount.google.com/permissions.",
+          "If you like, delete the project in Google Cloud."
+        ]
+      }
+    }
   }
 }

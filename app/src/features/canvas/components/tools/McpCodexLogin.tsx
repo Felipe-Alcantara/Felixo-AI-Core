@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { LogIn } from 'lucide-react'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 import type { McpServer } from '../../services/mcp-servers'
 
 const BOTAO = 'felixo-btn felixo-settings-btn'
@@ -12,6 +14,7 @@ const SISTEMA = ''
  * guarda o token na conta escolhida; o app não o vê.
  */
 export function McpCodexLogin({ server }: { server: McpServer }) {
+  const { t } = useI18n()
   const [accounts, setAccounts] = useState<{ id: string; label: string }[]>([])
   const [accountId, setAccountId] = useState(SISTEMA)
   const [running, setRunning] = useState(false)
@@ -42,9 +45,9 @@ export function McpCodexLogin({ server }: { server: McpServer }) {
     setNotice(null)
     try {
       const result = await window.felixo?.mcp?.codexLogin(server.id, accountId || null)
-      setNotice({ ok: result?.ok === true, text: result?.message ?? 'Não foi possível fazer o login.' })
+      setNotice({ ok: result?.ok === true, text: result?.message ?? translate('mcp.codex.erroLogin') })
     } catch (failure) {
-      setNotice({ ok: false, text: mensagemDeFalha(failure, 'Não foi possível fazer o login.') })
+      setNotice({ ok: false, text: mensagemDeFalha(failure, translate('mcp.codex.erroLogin')) })
     } finally {
       setRunning(false)
       setUrl(null)
@@ -57,25 +60,25 @@ export function McpCodexLogin({ server }: { server: McpServer }) {
         <FelixoSelect
           value={accountId}
           onChange={setAccountId}
-          options={[{ value: SISTEMA, label: 'Login do sistema' }, ...accounts.map((account) => ({ value: account.id, label: account.label }))]}
-          menuLabel="Conta do Codex"
-          aria-label={`Conta do Codex para o login em ${server.nome}`}
+          options={[{ value: SISTEMA, label: t('mcp.codex.loginSistema') }, ...accounts.map((account) => ({ value: account.id, label: account.label }))]}
+          menuLabel={t('mcp.codex.conta')}
+          aria-label={t('mcp.codex.contaPara', { nome: server.nome })}
         />
       )}
       {running ? (
         <button type="button" onClick={() => void window.felixo?.mcp?.cancelCodexLogin(server.id)} className={BOTAO}>
-          Cancelar o login
+          {t('mcp.codex.cancelar')}
         </button>
       ) : (
-        <button type="button" onClick={() => void login()} aria-label={`Entrar pelo Codex em ${server.nome}`} className={BOTAO}>
-          <LogIn size={11} aria-hidden="true" /> Entrar pelo Codex
+        <button type="button" onClick={() => void login()} aria-label={t('mcp.codex.entrarEm', { nome: server.nome })} className={BOTAO}>
+          <LogIn size={11} aria-hidden="true" /> {t('mcp.codex.entrar')}
         </button>
       )}
       {url && (
         <p className="w-full text-xs text-zinc-400">
-          Esperando o navegador. Se ele não abrir,{' '}
+          {t('mcp.codex.esperando')}{' '}
           <a href={url} target="_blank" rel="noreferrer" className="underline decoration-dotted hover:text-zinc-200">
-            abra este endereço
+            {t('mcp.codex.abraEndereco')}
           </a>
           .
         </p>

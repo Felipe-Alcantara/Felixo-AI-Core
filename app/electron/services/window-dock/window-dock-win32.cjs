@@ -10,15 +10,19 @@
 
 const path = require('node:path')
 const { createHelperPipe } = require('./window-dock-helper.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 // O PowerShell não lê de dentro do asar (`asarUnpack` no package.json).
 const SCRIPT = path.join(__dirname, 'window-dock-win32.ps1').replace('app.asar', 'app.asar.unpacked')
 
 const MENSAGENS = {
-  closed: 'A janela já foi fechada.',
-  elevated: 'Aberta como administrador: o Windows não deixa um programa comum mexer nela.',
+  get closed() {
+    return appText('A janela já foi fechada.', 'The window has already been closed.')
+  },
+  get elevated() {
+    return appText('Aberta como administrador: o Windows não deixa um programa comum mexer nela.', "Opened as administrator: Windows doesn't let a regular program touch it.")
+  },
 }
-const ELEVADA = MENSAGENS.elevated
 
 function createWindowsDockAdapter({ spawn, env = process.env, ownPid = process.pid, hostHandle }) {
   const pipe = createHelperPipe({
@@ -42,7 +46,7 @@ function createWindowsDockAdapter({ spawn, env = process.env, ownPid = process.p
         title: w.title,
         app: w.app,
         resizable: w.resizable,
-        ...(w.elevated ? { unavailable: ELEVADA } : {}),
+        ...(w.elevated ? { unavailable: MENSAGENS.elevated } : {}),
       }))
     },
     dock: (id) => send('dock', { id }),

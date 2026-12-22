@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useSyncExternalStore } from 'react'
 
 /**
@@ -84,6 +85,6 @@ export function describeGuestAddress(url: string): string {
     const parsed = new URL(url)
     return `${parsed.origin}${parsed.pathname}`
   } catch {
-    return url ? 'Endereço indisponível' : 'Página em branco'
+    return url ? translate('blocos.pagina.indisponivel') : translate('blocos.pagina.emBranco')
   }
 }

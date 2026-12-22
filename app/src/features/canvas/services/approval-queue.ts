@@ -11,8 +11,8 @@ import {
   formatProviderSwitchTimeoutNote,
   formatProviderSwitchTitle,
   ORCHESTRATOR_AGENT_ID,
-  SESSION_APPROVAL_LABEL,
-  SESSION_APPROVAL_NOTICE,
+  sessionApprovalLabel,
+  sessionApprovalNotice,
 } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest, ProviderSwitchRespondResult } from '../../chat/types'
 import type { SessionActivity, SessionSnapshot } from '../terminal/terminal-session-api'
@@ -27,6 +27,7 @@ import type {
   CanvasRoutineRequest,
   CanvasSystemRequest,
 } from '../types'
+import { getLocale, translate } from '../../i18n/i18n-store'
 
 export type ApprovalAction = {
   /** `accept`/`refuse`/`session` (decisão), `option:<índice>`/`dismiss` (pergunta) ou `open` (terminal). */
@@ -63,8 +64,8 @@ function toMs(iso: string | undefined) {
 }
 
 function describeDecisionOrigin(request: ProviderSwitchRequest) {
-  const names: Record<string, string> = { conversa: 'Conversa', [ORCHESTRATOR_AGENT_ID]: 'Orquestrador' }
-  const who = names[request.agentId] ?? `Sub-agente ${request.agentId}`
+  const names: Record<string, string> = { conversa: translate('agentes.aprov.conversa'), [ORCHESTRATOR_AGENT_ID]: translate('agentes.aprov.orquestrador') }
+  const who = names[request.agentId] ?? translate('agentes.aprov.subAgente', { agentId: request.agentId })
   return `${who} (${formatProviderLabel(request.toCliType)})`
 }
 
@@ -83,7 +84,7 @@ function fromDecision(request: ProviderSwitchRequest): ApprovalItem {
       { id: 'accept', label: labels.accept, tone: 'accept' },
       { id: 'refuse', label: labels.refuse, tone: 'refuse' },
       ...(request.allowsSession
-        ? [{ id: 'session', label: SESSION_APPROVAL_LABEL, tone: 'neutral' as const, hint: SESSION_APPROVAL_NOTICE }]
+        ? [{ id: 'session', label: sessionApprovalLabel(), tone: 'neutral' as const, hint: sessionApprovalNotice() }]
         : []),
     ],
   }
@@ -96,9 +97,9 @@ function fromQuestion(question: CanvasAgentQuestion): ApprovalItem {
     requestId: question.id,
     title: question.pergunta,
     details: [],
-    origin: question.origem ? `Pergunta de um agente em ${question.origem}` : 'Pergunta de um agente',
+    origin: question.origem ? translate('agentes.aprov.perguntaEm', { origem: question.origem }) : translate('agentes.aprov.pergunta'),
     requestedAt: toMs(question.pedidoEm),
-    timeoutNote: 'sem resposta, o agente continua esperando.',
+    timeoutNote: translate('agentes.aprov.esperaResposta'),
     actions: [
       ...question.opcoes.map((opcao, indice): ApprovalAction => ({
         id: `option:${indice}`,
@@ -106,7 +107,7 @@ function fromQuestion(question: CanvasAgentQuestion): ApprovalItem {
         tone: 'neutral',
         hint: opcao.descricao,
       })),
-      { id: 'dismiss', label: 'Dispensar', tone: 'refuse' },
+      { id: 'dismiss', label: translate('agentes.aviso.dispensar'), tone: 'refuse' },
     ],
   }
 }
@@ -115,7 +116,7 @@ const SCRIPT_LINHAS_VISIVEIS = 24
 
 /** O alcance dito com todas as letras: quem aceita precisa saber onde o script vai rodar. */
 function describeScriptScope(match: string[]): string {
-  return match.some((padrao) => /^(\*|https?):\/\/\*\/\*$/.test(padrao)) ? 'TODAS as páginas web' : match.join(', ')
+  return match.some((padrao) => /^(\*|https?):\/\/\*\/\*$/.test(padrao)) ? translate('agentes.aprov.todasPaginas') : match.join(', ')
 }
 
 /** Rotina ou ajuste do sistema: o main já escreveu o texto e o rótulo do botão. */
@@ -126,12 +127,12 @@ function fromAppRequest(source: 'routine' | 'system', request: CanvasRoutineRequ
     requestId: request.id,
     title: request.titulo,
     details: request.detalhes,
-    origin: request.origem ? `Agente em ${request.origem}` : 'Agente',
+    origin: request.origem ? translate('agentes.aprov.agenteEm', { origem: request.origem }) : translate('agentes.acao.agente'),
     requestedAt: toMs(request.pedidoEm),
-    timeoutNote: 'nada muda no computador.',
+    timeoutNote: translate('agentes.aprov.nadaMuda'),
     actions: [
       { id: 'accept', label: request.aceitar, tone: 'accept' },
-      { id: 'refuse', label: 'Recusar', tone: 'refuse' },
+      { id: 'refuse', label: translate('agentes.cartoes.recusar'), tone: 'refuse' },
     ],
   }
 }
@@ -142,23 +143,23 @@ function fromScript(request: CanvasAgentScriptRequest): ApprovalItem {
     key: `script:${request.id}`,
     source: 'script',
     requestId: request.id,
-    title: `Um agente quer instalar o script "${request.nome}" nas páginas web`,
+    title: translate('agentes.aprov.instalarScript', { nome: request.nome }),
     details: [
-      `Roda em: ${describeScriptScope(request.match)}`,
+      translate('agentes.aprov.rodaEm', { describeScriptScope: describeScriptScope(request.match) }),
       request.mundo === 'pagina'
-        ? 'Roda DENTRO da página (pode ler e mudar tudo o que ela faz, inclusive o que estiver logado).'
-        : 'Roda isolado da página (mexe no que se vê, não nas variáveis dela).',
-      ...(request.noInicio ? ['Roda no início da carga, antes do código da própria página.'] : []),
-      `Código (${linhas.length} linha(s)):`,
+        ? translate('agentes.aprov.rodaDentro')
+        : translate('agentes.aprov.rodaIsolado'),
+      ...(request.noInicio ? [translate('agentes.aprov.rodaInicio')] : []),
+      translate('agentes.aprov.codigo', { length: linhas.length }),
       ...linhas.slice(0, SCRIPT_LINHAS_VISIVEIS),
-      ...(linhas.length > SCRIPT_LINHAS_VISIVEIS ? [`… mais ${linhas.length - SCRIPT_LINHAS_VISIVEIS} linha(s)`] : []),
+      ...(linhas.length > SCRIPT_LINHAS_VISIVEIS ? [translate('agentes.aprov.maisLinhas', { SCRIPT_LINHAS_VISIVEIS: linhas.length - SCRIPT_LINHAS_VISIVEIS })] : []),
     ],
-    origin: request.origem ? `Agente em ${request.origem}` : 'Agente',
+    origin: request.origem ? translate('agentes.aprov.agenteEm', { origem: request.origem }) : translate('agentes.acao.agente'),
     requestedAt: toMs(request.pedidoEm),
-    timeoutNote: 'sem resposta, nada é instalado e o agente continua esperando.',
+    timeoutNote: translate('agentes.aprov.nadaInstala'),
     actions: [
-      { id: 'accept', label: 'Instalar o script', tone: 'accept', hint: 'Fica instalado até você removê-lo e roda em toda página que casar com o alcance acima.' },
-      { id: 'refuse', label: 'Recusar', tone: 'refuse' },
+      { id: 'accept', label: translate('agentes.aprov.instalar'), tone: 'accept', hint: translate('agentes.aprov.ficaInstalado') },
+      { id: 'refuse', label: translate('agentes.cartoes.recusar'), tone: 'refuse' },
     ],
   }
 }
@@ -177,57 +178,57 @@ function fromGithub(request: CanvasGithubRequest): ApprovalItem {
     key: `github:${request.id}`,
     source: 'github',
     requestId: request.id,
-    title: `Pedido para usar a conta do GitHub «${conta}»`,
+    title: translate('agentes.aprov.contaGithub', { conta }),
     details: [
-      ...(request.contaLogin ? [] : ['Essa conta não existe nas Configurações → GitHub: o pedido vai falhar se for aprovado.']),
-      `Pasta: ${request.cwd}`,
-      `Motivo: ${request.motivo || '(sem motivo)'}`,
-      ...(request.terminalId ? ['Liberar vale só para esta conta e só até o terminal do agente fechar.'] : []),
+      ...(request.contaLogin ? [] : [translate('agentes.aprov.contaInexistente')]),
+      translate('agentes.aprov.pasta', { cwd: request.cwd }),
+      translate('agentes.aprov.motivoLinha', { motivo: request.motivo || translate('agentes.aprov.semMotivo') }),
+      ...(request.terminalId ? [translate('agentes.aprov.liberarVale')] : []),
     ],
     code: describeGithubCommand(request),
-    origin: request.origem ? `Agente em ${request.origem}` : 'Agente',
+    origin: request.origem ? translate('agentes.aprov.agenteEm', { origem: request.origem }) : translate('agentes.acao.agente'),
     requestedAt: toMs(request.pedidoEm),
-    timeoutNote: 'sem resposta, nada roda e o agente continua esperando.',
+    timeoutNote: translate('agentes.aprov.nadaRoda'),
     actions: [
-      { id: 'accept', label: 'Aprovar esta ação', tone: 'accept', hint: 'Roda só este comando com a conta pedida; o terminal do agente não recebe a conta, só o resultado.' },
+      { id: 'accept', label: translate('agentes.aprov.aprovarAcao'), tone: 'accept', hint: translate('agentes.aprov.soEsteComando') },
       ...(request.terminalId
-        ? [{ id: 'grant', label: 'Liberar o agente para usar a conta', tone: 'neutral' as const, hint: 'Este e os próximos pedidos deste agente para esta conta rodam sem perguntar, até o terminal dele fechar.' }]
+        ? [{ id: 'grant', label: translate('agentes.aprov.liberarAgente'), tone: 'neutral' as const, hint: translate('agentes.aprov.liberarDica') }]
         : []),
-      { id: 'refuse', label: 'Recusar', tone: 'refuse' },
+      { id: 'refuse', label: translate('agentes.cartoes.recusar'), tone: 'refuse' },
     ],
   }
 }
 
 function fromLaunch(request: CanvasAgentLaunchRequest, reportsCost: boolean): ApprovalItem {
   const count = request.tarefas.length
-  const plural = count === 1 ? 'agente' : 'agentes'
+  const plural = count === 1 ? translate('agentes.aprov.agenteSingular') : translate('agentes.aprov.umAgente')
   const { gastoUsd = 0, tetoUsd = 0 } = request.custo ?? {}
   const acimaDoTeto = tetoUsd > 0 && gastoUsd >= tetoUsd
   const custo: string[] = []
   if (tetoUsd > 0) {
-    const gasto = `os agentes abertos informaram ${formatUsd(gastoUsd)} de ${formatUsd(tetoUsd)}.`
-    if (acimaDoTeto) custo.push(`Teto de custo atingido: ${gasto}`)
-    else if (reportsCost) custo.push(`Teto de custo: ${gasto}`)
-    if (!reportsCost) custo.push('Sem teto de custo para estes agentes: só o Claude Code informa o custo.')
+    const gasto = translate('agentes.aprov.informaram', { gastoUsd: formatUsd(gastoUsd), tetoUsd: formatUsd(tetoUsd) })
+    if (acimaDoTeto) custo.push(translate('agentes.aprov.tetoAtingido', { gasto }))
+    else if (reportsCost) custo.push(translate('agentes.aprov.teto', { gasto }))
+    if (!reportsCost) custo.push(translate('agentes.aprov.semTeto'))
   }
   return {
     key: `launch:${request.id}`,
     source: 'launch',
     requestId: request.id,
     launch: { tasks: request.tarefas, cwd: request.origem, ...(acimaDoTeto ? { acimaDoTeto } : {}) },
-    title: `Um coordenador pede ${count} ${plural}, um por task`,
+    title: translate('agentes.aprov.coordPede', { count, plural }),
     details: [...custo, ...request.tarefas.map((tarefa, indice) => `${indice + 1}. ${tarefa.titulo}`)],
-    origin: request.origem ? `Coordenador em ${request.origem}` : 'Coordenador',
+    origin: request.origem ? translate('agentes.aprov.coordEm', { origem: request.origem }) : translate('agentes.aprov.coord'),
     requestedAt: toMs(request.pedidoEm),
-    timeoutNote: 'sem resposta, nada abre e o coordenador continua esperando.',
+    timeoutNote: translate('agentes.aprov.nadaAbre'),
     actions: [
       {
         id: 'accept',
-        label: `Abrir ${count} ${plural}${acimaDoTeto ? ' acima do teto' : ''}`,
+        label: translate('agentes.aprov.abrirN', { count, plural, acimaDoTeto: acimaDoTeto ? translate('agentes.aprov.acimaTeto') : '' }),
         tone: 'accept',
-        hint: 'Respeita "Agentes por rodada" e "Agentes no total" do orquestrador.',
+        hint: translate('agentes.aprov.respeita'),
       },
-      { id: 'refuse', label: 'Recusar', tone: 'refuse' },
+      { id: 'refuse', label: translate('agentes.cartoes.recusar'), tone: 'refuse' },
     ],
   }
 }
@@ -262,17 +263,17 @@ function fromTerminal(terminal: ApprovalBlockedTerminal & { label: string }): Ap
     key: `terminal:${terminal.nodeId}`,
     source: 'terminal',
     requestId: terminal.nodeId,
-    title: 'Permissão pedida no terminal',
-    details: [...(terminal.message ? [terminal.message] : []), 'A resposta é dada na tela do próprio terminal.'],
-    origin: `Agente ${terminal.label}`,
+    title: translate('agentes.aprov.permissao'),
+    details: [...(terminal.message ? [terminal.message] : []), translate('agentes.aprov.respostaNoTerminal')],
+    origin: translate('agentes.aprov.agenteNome', { label: terminal.label }),
     requestedAt: terminal.since,
-    timeoutNote: 'o agente continua parado no terminal.',
-    actions: [{ id: 'open', label: 'Ir ao terminal', tone: 'neutral' }],
+    timeoutNote: translate('agentes.aprov.continuaParado'),
+    actions: [{ id: 'open', label: translate('agentes.aprov.irTerminal'), tone: 'neutral' }],
   }
 }
 
 function fromSchedule(notice: AgentScheduleNotice & { label?: string }): ApprovalItem {
-  const slot = new Date(notice.slotAt).toLocaleString('pt-BR', {
+  const slot = new Date(notice.slotAt).toLocaleString(getLocale(), {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -283,15 +284,15 @@ function fromSchedule(notice: AgentScheduleNotice & { label?: string }): Approva
     source: 'schedule',
     requestId: notice.id,
     nodeId: notice.nodeId,
-    title: 'Rodar o pedido agendado?',
-    details: [notice.missed ? `Horário: ${slot} (passou com o app fechado).` : `Horário: ${slot}.`],
+    title: translate('agentes.aprov.rodarAgendado'),
+    details: [notice.missed ? translate('agentes.aprov.horarioPerdido', { slot }) : translate('agentes.aprov.horario', { slot })],
     code: notice.prompt,
-    origin: notice.label ? `Agendamento do agente ${notice.label}` : 'Agendamento de um agente que saiu do canvas',
+    origin: notice.label ? translate('agentes.aprov.agendamentoDe', { label: notice.label }) : translate('agentes.aprov.agendamentoSaiu'),
     requestedAt: notice.slotAt,
-    timeoutNote: 'nada roda.',
+    timeoutNote: translate('agentes.aprov.nadaRodaCurto'),
     actions: [
-      { id: 'accept', label: 'Rodar', tone: 'accept', hint: 'Envia este texto, com Enter, ao terminal do agente.' },
-      { id: 'refuse', label: 'Dispensar', tone: 'neutral' },
+      { id: 'accept', label: translate('agentes.aviso.rodar'), tone: 'accept', hint: translate('agentes.aprov.enviaTexto') },
+      { id: 'refuse', label: translate('agentes.aviso.dispensar'), tone: 'neutral' },
     ],
   }
 }
@@ -299,11 +300,11 @@ function fromSchedule(notice: AgentScheduleNotice & { label?: string }): Approva
 /** Por que o prompt agendado não pode ir agora; `null` quando pode. */
 export function scheduleBlocker(activity: SessionActivity | undefined): string | null {
   if (!activity || activity === 'exited' || activity === 'error') {
-    return 'O terminal deste agente não está rodando. Abra o terminal e clique em Rodar de novo.'
+    return translate('agentes.aprov.naoRodando')
   }
-  if (activity === 'starting') return 'O agente ainda está subindo. Clique em Rodar de novo em instantes.'
+  if (activity === 'starting') return translate('agentes.aprov.subindo')
   if (activity === 'waiting_approval') {
-    return 'O agente espera uma resposta no terminal. Responda lá antes de rodar, senão o texto vira a resposta.'
+    return translate('agentes.aprov.esperaNoTerminal')
   }
   return null
 }
@@ -384,7 +385,7 @@ export async function runApprovalAction(
   reason = '',
 ): Promise<ApprovalActionResult> {
   if (!item.actions.some((action) => action.id === actionId)) {
-    return { ok: false, message: 'Essa ação não existe para este pedido.' }
+    return { ok: false, message: translate('agentes.aprov.acaoInexistente') }
   }
 
   if (item.source === 'decision') {
@@ -411,32 +412,32 @@ export async function runApprovalAction(
   if (item.source === 'schedule') {
     if (actionId === 'refuse') {
       const result = await transport.dismissSchedule(item.requestId)
-      return result.ok ? { ok: true } : { ok: false, message: result.message ?? 'Não foi possível dispensar o aviso.' }
+      return result.ok ? { ok: true } : { ok: false, message: result.message ?? translate('agentes.aprov.falhaDispensar') }
     }
     // Confirmar consome o aviso no main: só depois de saber que o terminal pode receber.
     const blocker = scheduleBlocker(transport.terminalActivity(item.nodeId ?? ''))
     if (blocker) return { ok: false, message: blocker }
     const result = await transport.confirmSchedule(item.requestId)
-    if (!result.ok || !result.run) return { ok: false, message: result.message ?? 'Este aviso não vale mais.' }
+    if (!result.ok || !result.run) return { ok: false, message: result.message ?? translate('agentes.aprov.avisoNaoVale') }
     const sent = await transport.sendPrompt(result.run.nodeId, result.run.prompt)
-    return sent ? { ok: true } : { ok: false, message: 'O texto agendado não chegou ao terminal.' }
+    return sent ? { ok: true } : { ok: false, message: translate('agentes.aprov.textoNaoChegou') }
   }
 
   if (item.source === 'script') {
     const result = await transport.decideScript({ id: item.requestId, aceitar: actionId === 'accept' })
-    return result.ok ? { ok: true } : { ok: false, message: result.message ?? 'Não foi possível decidir o pedido.' }
+    return result.ok ? { ok: true } : { ok: false, message: result.message ?? translate('agentes.navegador.falhaDecidir') }
   }
 
   if (item.source === 'routine' || item.source === 'system') {
     const decide = item.source === 'routine' ? transport.decideRoutine : transport.decideSystem
     const result = await decide({ id: item.requestId, aceitar: actionId === 'accept' })
-    return result.ok ? { ok: true } : { ok: false, message: result.message ?? 'Não foi possível decidir o pedido.' }
+    return result.ok ? { ok: true } : { ok: false, message: result.message ?? translate('agentes.navegador.falhaDecidir') }
   }
 
   if (item.source === 'github') {
     const decisao = actionId === 'accept' ? 'aprovar' : actionId === 'grant' ? 'liberar' : 'recusar'
     const result = await transport.decideGithub({ id: item.requestId, decisao })
-    return result.ok ? { ok: true } : { ok: false, message: result.message ?? 'Não foi possível decidir o pedido.' }
+    return result.ok ? { ok: true } : { ok: false, message: result.message ?? translate('agentes.navegador.falhaDecidir') }
   }
 
   if (item.source === 'launch') {
@@ -446,16 +447,16 @@ export async function runApprovalAction(
       // O botão dizia "acima do teto": é a resposta da pessoa à pergunta do teto de custo.
       ...(actionId === 'accept' && item.launch?.acimaDoTeto ? { acimaDoTeto: true } : {}),
     })
-    if (!result.ok) return { ok: false, message: result.message ?? 'Não foi possível decidir o pedido.' }
+    if (!result.ok) return { ok: false, message: result.message ?? translate('agentes.navegador.falhaDecidir') }
     const tasks = result.abrir ?? []
     if (actionId === 'accept' && tasks.length === 0) {
       // Teto, modo ou pedido vencido: o main recusou e o motivo explica.
-      return { ok: false, message: result.message ?? 'Nenhum agente pôde ser aberto.' }
+      return { ok: false, message: result.message ?? translate('agentes.aprov.nenhumAberto') }
     }
     return { ok: true, ...(tasks.length > 0 ? { opened: { tasks, cwd: item.launch?.cwd ?? '' } } : {}) }
   }
 
   const indice = actionId === 'dismiss' ? null : Number(actionId.slice('option:'.length))
   const result = await transport.answerQuestion({ id: item.requestId, indice })
-  return result.ok ? { ok: true } : { ok: false, message: result.message ?? 'Não foi possível responder.' }
+  return result.ok ? { ok: true } : { ok: false, message: result.message ?? translate('agentes.pergunta.falhaResponder') }
 }

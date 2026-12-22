@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
@@ -23,7 +24,7 @@ function sendRespond(params: { decisionId: string; accept: boolean; forSession?:
     ? respond(params)
     : Promise.resolve<ProviderSwitchRespondResult>({
         ok: false,
-        message: 'A resposta de troca de provedor não está disponível nesta janela.',
+        message: translate('chat.troca.indisponivel'),
       })
 }
 

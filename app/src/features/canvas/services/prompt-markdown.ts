@@ -5,6 +5,7 @@ import {
   type PromptGeneratorFields,
 } from '../../shared/types/automations'
 import { compactGeneratorFields } from './prompt-generator'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Prompt do catálogo <-> arquivo `.md`: cabeçalho YAML (id, name, scope,
@@ -123,7 +124,7 @@ export function parsePromptMarkdown(
     const end = text.indexOf('\n---', 3)
     const closeLineEnd = end === -1 ? -1 : text.indexOf('\n', end + 1)
     const closes = end !== -1 && (closeLineEnd === -1 ? text.length : closeLineEnd) === end + 4
-    if (!closes) return { ok: false, message: 'O cabeçalho do arquivo não foi fechado com "---".' }
+    if (!closes) return { ok: false, message: translate('prompts.md.semFecho') }
     for (const line of text.slice(4, end + 1).split('\n')) {
       // `[\s\S]` e não `.`: o JSON deixa passar U+2028/2029, e o `.` para neles.
       const match = /^([A-Za-z]+):([\s\S]*)$/.exec(line)
@@ -133,13 +134,13 @@ export function parsePromptMarkdown(
   }
 
   const prompt = body.trim()
-  if (!prompt) return { ok: false, message: 'O arquivo não tem o texto do prompt.' }
+  if (!prompt) return { ok: false, message: translate('prompts.md.semTexto') }
 
   const scope = fields.get('scope') || 'chat'
   if (!(AUTOMATION_SCOPES as string[]).includes(scope)) {
     return {
       ok: false,
-      message: `Tópico "${scope}" não existe. Use um destes: ${AUTOMATION_SCOPES.join(', ')}.`,
+      message: translate('prompts.md.topico', { topico: scope, lista: AUTOMATION_SCOPES.join(', ') }),
     }
   }
 
@@ -149,7 +150,7 @@ export function parsePromptMarkdown(
     ok: true,
     prompt: {
       id: fields.get('id')?.trim() || undefined,
-      name: fields.get('name')?.trim() || fileStem || 'Prompt importado',
+      name: fields.get('name')?.trim() || fileStem || translate('prompts.md.importado'),
       description: fields.get('description') ?? '',
       prompt,
       scope: scope as AutomationScope,
@@ -185,7 +186,7 @@ export function planPromptImport(
       return {
         fileName: name,
         status: 'invalid',
-        message: 'Outro arquivo desta importação tem o mesmo id.',
+        message: translate('prompts.md.mesmoId'),
       }
     }
     if (parsed.id) seenIds.add(parsed.id)
@@ -228,7 +229,7 @@ export function buildImportedPrompt(
     parsed.generatorFields ?? (action === 'overwrite' ? row.existing?.generatorFields : undefined)
   return {
     id: keepId && parsed.id ? parsed.id : createId(),
-    name: action === 'both' ? `${parsed.name} (importado)` : parsed.name,
+    name: action === 'both' ? translate('prompts.md.nomeImportado', { nome: parsed.name }) : parsed.name,
     description: parsed.description,
     prompt: parsed.prompt,
     scope: parsed.scope,

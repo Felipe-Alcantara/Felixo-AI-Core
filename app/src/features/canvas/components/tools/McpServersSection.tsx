@@ -10,6 +10,8 @@ import { McpCodexLogin } from './McpCodexLogin'
 import { Context7Uso } from './Context7Uso'
 import { McpImportList } from './McpImportList'
 import { McpServerSaude } from './McpServerSaude'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 
 const CAMPO = 'felixo-control w-full text-xs'
 const BOTAO = 'felixo-btn felixo-settings-btn'
@@ -23,6 +25,7 @@ export function McpServersSection() {
   const [form, setForm] = useState<McpForm | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [consultando, setConsultando] = useState(false)
+  const { t } = useI18n()
 
   async function consultarContas() {
     setConsultando(true)
@@ -30,9 +33,9 @@ export function McpServersSection() {
     try {
       const result = await window.felixo?.mcp?.accountHealth()
       if (result?.ok) publicarSaudeDoMcp({ contas: result.contas ?? [] })
-      else setProblem(result?.message ?? 'Não foi possível consultar as contas.')
+      else setProblem(result?.message ?? translate('mcp.contas.erroConsultar'))
     } catch (failure) {
-      setProblem(mensagemDeFalha(failure, 'Não foi possível consultar as contas.'))
+      setProblem(mensagemDeFalha(failure, translate('mcp.contas.erroConsultar')))
     } finally {
       setConsultando(false)
     }
@@ -50,7 +53,7 @@ export function McpServersSection() {
       return
     }
     if (!current.original && servers.some((server) => server.id === result.server.id)) {
-      setProblem(`Já existe um MCP com o identificador "${result.server.id}".`)
+      setProblem(translate('mcp.servidores.jaExiste', { id: result.server.id }))
       return
     }
     setProblem(null)
@@ -58,7 +61,7 @@ export function McpServersSection() {
   }
 
   function handleRemove(server: McpServer) {
-    if (!window.confirm(`Remover o MCP "${server.nome}"? Os segredos dele são apagados do cofre, e o app tira das CLIs o que gravou.`)) return
+    if (!window.confirm(translate('mcp.servidores.confirmarRemocao', { nome: server.nome }))) return
     void remove(server.id)
   }
 
@@ -66,29 +69,25 @@ export function McpServersSection() {
     <section>
       <SettingsHeader
         icon={Plug}
-        title="MCPs dos agentes"
+        title={t('mcp.servidores.titulo')}
         action={
           !form && (
             <button type="button" onClick={() => setForm(emptyMcpForm())} className={`${BOTAO} felixo-settings-btn-primary`}>
-              <Plus size={13} aria-hidden="true" /> Cadastrar MCP
+              <Plus size={13} aria-hidden="true" /> {t('mcp.servidores.cadastrar')}
             </button>
           )
         }
       >
-        Um MCP cadastrado aqui chega ao Claude, ao Codex e ao Gemini quando o terminal abre, em qualquer conta (o Gemini só
-        o liga em pasta que ele considera confiável). O agente recebe todas as ferramentas dele e, no modo sem confirmação,
-        as usa sem perguntar.
+        {t('mcp.servidores.explica')}
       </SettingsHeader>
       <p data-tone="warn" className="felixo-settings-notice mt-3">
-        Só os marcados em “Também gravar nas CLIs do sistema” vão para a configuração do Claude, do Codex e do Gemini do login
-        do sistema: ali as senhas ficam em texto, e todo agente desse login os enxerga. Desmarcar ou remover aqui tira o que
-        o app gravou.
+        {t('mcp.servidores.avisoClis')}
       </p>
 
       {servers.length === 0 ? (
-        <p className="felixo-settings-notice mt-3 text-center">Nenhum MCP cadastrado.</p>
+        <p className="felixo-settings-notice mt-3 text-center">{t('mcp.servidores.vazio')}</p>
       ) : (
-        <ul className="mt-3 space-y-1.5" aria-label="MCPs cadastrados">
+        <ul className="mt-3 space-y-1.5" aria-label={t('mcp.servidores.lista')}>
           {servers.map((server) => {
             const context7 = server.origem === 'catalogo:context7'
             // A chave do Context7 é opcional: sem ela não há o que cobrar, a linha do uso explica.
@@ -99,10 +98,10 @@ export function McpServersSection() {
                   <span className="block font-medium break-words text-zinc-100">{server.nome}</span>
                   <span className="block break-all text-zinc-500">
                     {server.transporte === 'http' ? server.url : server.comando}
-                    {server.emTodoAgente ? ' · em todo agente' : ''}
+                    {server.emTodoAgente ? t('mcp.servidores.emTodo') : ''}
                   </span>
                   {faltando.length > 0 && (
-                    <span className="block text-(--color-warning)">Sem valor: {faltando.join(', ')}</span>
+                    <span className="block text-(--color-warning)">{t('mcp.servidores.semValor')} {faltando.join(', ')}</span>
                   )}
                   {describeCliStatus(nasClis[server.id]) && (
                     <span className="block text-zinc-500">{describeCliStatus(nasClis[server.id])}</span>
@@ -117,8 +116,8 @@ export function McpServersSection() {
                     setForm(formFromServer(server))
                     setProblem(null)
                   }}
-                  aria-label={`Editar o MCP ${server.nome}`}
-                  title="Editar"
+                  aria-label={t('mcp.servidores.editar', { nome: server.nome })}
+                  title={t('mcp.editar')}
                   className="rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
                 >
                   <Pencil size={12} aria-hidden="true" />
@@ -126,8 +125,8 @@ export function McpServersSection() {
                 <button
                   type="button"
                   onClick={() => handleRemove(server)}
-                  aria-label={`Remover o MCP ${server.nome}`}
-                  title="Remover"
+                  aria-label={t('mcp.servidores.remover', { nome: server.nome })}
+                  title={t('mcp.remover')}
                   className="rounded-sm p-1 text-(--color-error) hover:bg-red-500/10"
                 >
                   <Trash2 size={12} aria-hidden="true" />
@@ -141,7 +140,7 @@ export function McpServersSection() {
       {servers.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button type="button" disabled={consultando} onClick={() => void consultarContas()} className={BOTAO}>
-            {consultando ? 'Consultando as contas…' : 'Ver o estado em cada conta (Claude e Codex)'}
+            {consultando ? t('mcp.contas.consultando') : t('mcp.contas.verEstado')}
           </button>
         </div>
       )}
@@ -167,6 +166,7 @@ type FormProps = {
 }
 
 function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
+  const { t } = useI18n()
   const id = useId()
   const set = (campos: Partial<McpForm>) => onChange({ ...form, ...campos })
   const campo = (chave: 'nome' | 'comando' | 'args' | 'env' | 'url' | 'cabecalhos' | 'dependencia', rotulo: string, dica: string, linhas = 1) => (
@@ -200,58 +200,58 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
   return (
     <form
       className="felixo-settings-item felixo-anim-settings-in mt-3 space-y-3"
-      aria-label={form.original ? `Editar ${form.original.nome}` : 'Cadastrar MCP'}
+      aria-label={form.original ? t('mcp.form.editarNome', { nome: form.original.nome }) : t('mcp.servidores.cadastrar')}
       onSubmit={(event) => {
         event.preventDefault()
         onSave()
       }}
     >
-      {campo('nome', 'Nome', 'OBS Studio')}
+      {campo('nome', t('mcp.form.nome'), 'OBS Studio')}
       <p className="text-xs text-zinc-500">
-        Identificador nos agentes: {form.original?.id ?? (mcpIdFromName(form.nome) || '—')}
+        {t('mcp.form.identificador')} {form.original?.id ?? (mcpIdFromName(form.nome) || '—')}
       </p>
       <div>
         <span id={`${id}-tipo`} className="felixo-field-label">
-          Como o agente fala com ele
+          {t('mcp.form.comoFala')}
         </span>
         <FelixoSelect
           value={form.transporte}
           onChange={(value) => set({ transporte: value === 'http' ? 'http' : 'stdio' })}
           options={[
-            { value: 'stdio', label: 'Programa neste computador' },
-            { value: 'http', label: 'Endereço (http)' },
+            { value: 'stdio', label: t('mcp.form.programa') },
+            { value: 'http', label: t('mcp.form.enderecoHttp') },
           ]}
-          menuLabel="Tipo de MCP"
-          aria-label="Como o agente fala com o MCP"
+          menuLabel={t('mcp.form.tipo')}
+          aria-label={t('mcp.form.comoFalaRotulo')}
         />
       </div>
       {form.transporte === 'stdio' ? (
         <>
-          {campo('comando', 'Comando', 'caminho do programa ou nome no PATH')}
-          {campo('args', 'Argumentos (um por linha)', '--porta\n4455', 3)}
-          {campo('env', 'Variáveis (NOME=valor, uma por linha)', 'OBS_HOST=127.0.0.1', 2)}
+          {campo('comando', t('mcp.form.comando'), t('mcp.form.comandoDica'))}
+          {campo('args', t('mcp.form.args'), '--porta\n4455', 3)}
+          {campo('env', t('mcp.form.env'), 'OBS_HOST=127.0.0.1', 2)}
         </>
       ) : (
         <>
-          {campo('url', 'Endereço', 'https://exemplo.com/mcp')}
-          {campo('cabecalhos', 'Cabeçalhos (Nome: valor, um por linha)', 'X-Origem: felixo', 2)}
-          {campo('comando', 'Comando para o app manter no ar (opcional, só endereço local)', 'vazio: o servidor já está no ar')}
+          {campo('url', t('mcp.form.endereco'), 'https://exemplo.com/mcp')}
+          {campo('cabecalhos', t('mcp.form.cabecalhos'), 'X-Origem: felixo', 2)}
+          {campo('comando', t('mcp.form.comandoNoAr'), t('mcp.form.comandoNoArDica'))}
           {form.comando.trim() && (
             <>
-              {campo('args', 'Argumentos (um por linha)', '--porta\n8000', 3)}
-              {campo('env', 'Variáveis (NOME=valor, uma por linha)', 'PORTA=8000', 2)}
+              {campo('args', t('mcp.form.args'), '--porta\n8000', 3)}
+              {campo('env', t('mcp.form.env'), 'PORTA=8000', 2)}
               <p className="text-xs text-zinc-500">
-                O app abre um só processo para todos os agentes, reinicia quando o endereço para de responder e o encerra ao fechar.
+                {t('mcp.form.umProcesso')}
               </p>
             </>
           )}
-          {campo('dependencia', 'Endereço que também precisa responder (opcional)', 'http://127.0.0.1:9000/health')}
+          {campo('dependencia', t('mcp.form.dependencia'), 'http://127.0.0.1:9000/health')}
         </>
       )}
 
       <fieldset className="space-y-1">
         <legend className="felixo-field-label">
-          Segredos ({form.transporte === 'stdio' ? 'variáveis' : 'cabeçalhos'} guardados no cofre)
+          {t(form.transporte === 'stdio' ? 'mcp.form.segredosVariaveis' : 'mcp.form.segredosCabecalhos')}
         </legend>
         {form.segredos.map((linha, indice) => {
           const trocar = (campos: Partial<typeof linha>) =>
@@ -261,8 +261,8 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
               <input
                 value={linha.nome}
                 onChange={(event) => trocar({ nome: event.target.value, guardado: false })}
-                placeholder="NOME"
-                aria-label={`Nome do segredo ${indice + 1}`}
+                placeholder={t('mcp.form.nomeMaiusculo')}
+                aria-label={t('mcp.form.nomeSegredo', { numero: indice + 1 })}
                 spellCheck={false}
                 className={`${CAMPO} min-w-0 flex-1`}
               />
@@ -271,15 +271,15 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
                 autoComplete="off"
                 value={linha.valor}
                 onChange={(event) => trocar({ valor: event.target.value })}
-                placeholder={linha.guardado ? 'guardado (vazio mantém)' : 'valor'}
-                aria-label={`Valor do segredo ${indice + 1}`}
+                placeholder={linha.guardado ? t('mcp.form.guardado') : t('mcp.form.valor')}
+                aria-label={t('mcp.form.valorSegredo', { numero: indice + 1 })}
                 className={`${CAMPO} min-w-0 flex-1`}
               />
               <button
                 type="button"
                 onClick={() => set({ segredos: form.segredos.filter((_, i) => i !== indice) })}
-                aria-label={`Tirar o segredo ${indice + 1}`}
-                title="Tirar"
+                aria-label={t('mcp.form.tirarSegredo', { numero: indice + 1 })}
+                title={t('mcp.form.tirar')}
                 className="rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
               >
                 <Trash2 size={11} aria-hidden="true" />
@@ -292,7 +292,7 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
           onClick={() => set({ segredos: [...form.segredos, { nome: '', valor: '', guardado: false }] })}
           className={BOTAO}
         >
-          <Plus size={11} aria-hidden="true" /> Segredo
+          <Plus size={11} aria-hidden="true" /> {t('mcp.form.segredo')}
         </button>
       </fieldset>
 
@@ -305,8 +305,8 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
           className="mt-0.5"
         />
         <span>
-          Entregar a todo agente (Claude, Codex e Gemini), sem precisar escolher
-          {form.original?.aceite ? '. Este só vai ao agente que o pede.' : ''}
+          {t('mcp.form.todoAgente')}
+          {form.original?.aceite ? t('mcp.form.soQuemPede') : ''}
         </span>
       </label>
 
@@ -318,19 +318,19 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
           className="mt-0.5"
         />
         <span>
-          Também gravar nas CLIs do sistema
+          {t('mcp.form.gravarClis')}
           <span className="block text-xs text-zinc-500">
-            Para o MCP existir num terminal comum, fora do app. As senhas ficam em texto nos arquivos das CLIs.
+            {t('mcp.form.gravarClisAjuda')}
           </span>
         </span>
       </label>
 
       <div className="flex items-center gap-2">
         <button type="submit" className={`${BOTAO} felixo-settings-btn-primary`}>
-          Salvar MCP
+          {t('mcp.form.salvar')}
         </button>
         <button type="button" onClick={onCancel} className={BOTAO}>
-          Cancelar
+          {t('mcp.cancelar')}
         </button>
       </div>
     </form>

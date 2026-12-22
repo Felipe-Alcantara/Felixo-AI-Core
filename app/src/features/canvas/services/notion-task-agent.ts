@@ -5,6 +5,7 @@ import { NATIVE_PRESETS, type AgentPreset } from './agent-preset'
 import type { NotionTasksSelection } from './notion-tasks-selection'
 import { encodeNotionChoice } from './preset-launch'
 import type { NewTerminalOptions } from './new-terminal-options'
+import { translate } from '../../i18n/i18n-store'
 
 const TASKS_NOTION_PRESET_ID = 'native:tasks-notion'
 const TASK_WRITER_PRESET_ID = 'native:escritor-tasks'
@@ -61,7 +62,7 @@ export function buildNotionContextAgentOptions({
     providerId: agent.id,
     ...(accountId ? { accountId } : {}),
     cwd,
-    label: `Task · ${title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}`,
+    label: `Task · ${!rawTitle.trim() ? translate('lote.semTitulo') : title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}`,
     notionConnectionId: connectionId,
     preset: {
       id: preset.id,

@@ -14,6 +14,7 @@ const http = require('node:http')
 const { killProcessTree } = require('../../core/process-tree.cjs')
 const { REDACTED } = require('../secret-redaction.cjs')
 const { lerBusca, lerQuemSou } = require('./notion-mcp.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 // Num PC sem memória livre, só subir o Python do MCP do OBS levou 25 s.
 const HEALTH_TIMEOUT_MS = 60_000
@@ -25,10 +26,10 @@ const INITIALIZE = {
   params: { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'felixo-ai-core', version: '1' } },
 }
 const INITIALIZED = { jsonrpc: '2.0', method: 'notifications/initialized' }
-const PEDE_LOGIN = { ok: false, precisaLogin: true, message: 'O servidor pede login. Ele é feito pelo próprio agente, no navegador.' }
+const pedeLogin = () => ({ ok: false, precisaLogin: true, message: appText('O servidor pede login. Ele é feito pelo próprio agente, no navegador.', 'The server asks for sign-in. The agent itself does it, in the browser.') })
 const toolCall = (name, args = {}) => ({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } })
 const TOOL_LIST = { jsonrpc: '2.0', id: 2, method: 'tools/list' }
-const LIMITE = 'Muitas buscas seguidas; tente em alguns minutos.'
+const limite = () => appText('Muitas buscas seguidas; tente em alguns minutos.', 'Too many searches in a row; try again in a few minutes.')
 
 const TITULO_DE_TESTE = 'Teste do Felixo AI Core'
 
@@ -68,9 +69,9 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
       const url = saude.url ?? server.url
       const response = await fetchImpl(url, { signal: combined })
       await response.body?.cancel()
-      if (response.ok) return { ok: true, message: 'O endereço respondeu.' }
+      if (response.ok) return { ok: true, message: appText('O endereço respondeu.', 'The address responded.') }
       const pedeSenha = response.status === 401 || response.status === 403
-      return { ok: false, ...(pedeSenha ? { precisaLogin: true } : {}), message: `O endereço ${url} respondeu ${response.status}.` }
+      return { ok: false, ...(pedeSenha ? { precisaLogin: true } : {}), message: appText(`O endereço ${url} respondeu ${response.status}.`, `The address ${url} responded ${response.status}.`) }
     }
     if (saude.tipo === 'pagina') {
       // Os argumentos a mais valem só no teste (sem janela); o agente usa os do cadastro.
@@ -98,16 +99,16 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
     }
     if (resultado.ok || resultado.precisaLogin || !saude.ajuda) return resultado
     // A recusa costuma vir em inglês e escrita para o agente: a entrada diz o que a pessoa faz.
-    return { ...resultado, message: limpar(`${saude.ajuda} (${resultado.message.split('\n')[0]})`) }
+    return { ...resultado, message: limpar(`${appText(saude.ajuda, saude.ajudaEn ?? saude.ajuda)} (${resultado.message.split('\n')[0]})`) }
   } catch (error) {
-    if (signal?.aborted) return { ok: false, cancelled: true, message: 'O teste foi cancelado.' }
-    if (deadline.aborted) return { ok: false, semResposta: true, message: 'O MCP não respondeu a tempo.' }
-    return { ok: false, semResposta: true, message: limpar(`Não foi possível falar com o MCP: ${error.cause?.message ?? error.message}`) }
+    if (signal?.aborted) return { ok: false, cancelled: true, message: appText('O teste foi cancelado.', 'The test was cancelled.') }
+    if (deadline.aborted) return { ok: false, semResposta: true, message: appText('O MCP não respondeu a tempo.', 'The MCP didn\'t respond in time.') }
+    return { ok: false, semResposta: true, message: limpar(appText(`Não foi possível falar com o MCP: ${error.cause?.message ?? error.message}`, `Couldn't talk to the MCP: ${error.cause?.message ?? error.message}`)) }
   }
 }
 
 function judge(answer, ferramenta, limpar, esperado, ler) {
-  if (answer.error) return { ok: false, message: limpar(answer.error.message ?? 'O MCP recusou o pedido.') }
+  if (answer.error) return { ok: false, message: limpar(answer.error.message ?? appText('O MCP recusou o pedido.', 'The MCP refused the request.')) }
   if (answer.result?.isError) {
     const text = answer.result.content?.find((item) => item.type === 'text')?.text
     return { ok: false, message: limpar(text ?? `A ferramenta ${ferramenta} falhou.`) }
@@ -119,10 +120,10 @@ function judge(answer, ferramenta, limpar, esperado, ler) {
   if (esperado) {
     const leu = answer.result?.content?.some((item) => item.text?.includes(esperado))
     return leu
-      ? { ok: true, message: 'O navegador abriu a página de teste e leu o título.' }
-      : { ok: false, message: 'O navegador respondeu, mas não leu o título da página de teste.' }
+      ? { ok: true, message: appText('O navegador abriu a página de teste e leu o título.', 'The browser opened the test page and read the title.') }
+      : { ok: false, message: appText('O navegador respondeu, mas não leu o título da página de teste.', 'The browser responded, but didn\'t read the test page title.') }
   }
-  return { ok: true, message: ferramenta ? `A ferramenta ${ferramenta} respondeu.` : 'O MCP respondeu.' }
+  return { ok: true, message: ferramenta ? `A ferramenta ${ferramenta} respondeu.` : appText('O MCP respondeu.', 'The MCP responded.') }
 }
 
 /** A captura da página de teste vira a imagem que a tela mostra. */
@@ -131,8 +132,8 @@ function julgarCaptura(answer, ferramenta, limpar) {
   if (!falhou.ok) return falhou
   const imagem = answer.result?.content?.find((item) => item.type === 'image' && /^image\/(png|jpeg|webp)$/.test(item.mimeType))
   return imagem
-    ? { ok: true, message: 'O navegador abriu a página de teste e tirou a captura abaixo.', imagem: `data:${imagem.mimeType};base64,${imagem.data}` }
-    : { ok: false, message: 'O navegador respondeu, mas não devolveu a captura da página de teste.' }
+    ? { ok: true, message: appText('O navegador abriu a página de teste e tirou a captura abaixo.', 'The browser opened the test page and took the capture below.'), imagem: `data:${imagem.mimeType};base64,${imagem.data}` }
+    : { ok: false, message: appText('O navegador respondeu, mas não devolveu a captura da página de teste.', 'The browser responded, but didn\'t return the test page capture.') }
 }
 
 function stdioSession({ server, depois, ferramenta, esperado, captura, ler, spawn, signal, platformName, env, killTree, limpar }) {
@@ -163,7 +164,7 @@ function stdioSession({ server, depois, ferramenta, esperado, captura, ler, spaw
     child.on('error', (error) => void finish(reject, error))
     child.on('close', (code) => {
       const detail = errors.trim().split('\n').slice(-1)[0]
-      void finish(resolve, { ok: false, message: limpar(`O MCP encerrou antes de responder (código ${code}). ${detail ?? ''}`.trim()) })
+      void finish(resolve, { ok: false, message: limpar(appText(`O MCP encerrou antes de responder (código ${code}). ${detail ?? ''}`, `The MCP exited before responding (code ${code}). ${detail ?? ''}`).trim()) })
     })
     child.stdout.on('data', (chunk) => {
       buffer += chunk
@@ -231,20 +232,20 @@ async function httpSession({ server, depois, ferramenta, cotaMensal, fetchImpl, 
     const marcaDeCota = ({ cota, retryAfter }) => (cota ? { cota, retryAfter } : {})
     const first = await post(INITIALIZE)
     if (first.status === 401 || first.status === 403) {
-      return { ...PEDE_LOGIN, ...marcaDeCota(first) }
+      return { ...pedeLogin(), ...marcaDeCota(first) }
     }
     if (!first.answer) {
-      return { ok: false, message: first.status === 429 ? LIMITE : `O servidor respondeu ${first.status} sem uma resposta MCP.`, ...marcaDeCota(first) }
+      return { ok: false, message: first.status === 429 ? limite() : appText(`O servidor respondeu ${first.status} sem uma resposta MCP.`, `The server responded ${first.status} without an MCP response.`), ...marcaDeCota(first) }
     }
     if (first.answer.error || !depois) return judge(first.answer, null, limpar)
     await post(INITIALIZED)
     const second = await post(depois)
     // Há conector que aceita o initialize sem login e só o pede na primeira ferramenta. Em serviço
     // com cota por mês e login opcional (Context7), o 401 não quer dizer isso: mostra o status.
-    if (second.status === 401 && !cotaMensal) return { ...PEDE_LOGIN, ...marcaDeCota(second) }
+    if (second.status === 401 && !cotaMensal) return { ...pedeLogin(), ...marcaDeCota(second) }
     if (!second.answer) {
-      const pedido = ferramenta ? `chamar ${ferramenta}` : 'listar as ferramentas'
-      return { ok: false, message: second.status === 429 ? LIMITE : `O servidor respondeu ${second.status} ao ${pedido}.`, ...marcaDeCota(second) }
+      const pedido = ferramenta ? `chamar ${ferramenta}` : appText('listar as ferramentas', 'list the tools')
+      return { ok: false, message: second.status === 429 ? limite() : appText(`O servidor respondeu ${second.status} ao ${pedido}.`, `The server responded ${second.status} to ${pedido}.`), ...marcaDeCota(second) }
     }
     return judge(second.answer, ferramenta, limpar)
   }
@@ -257,7 +258,7 @@ function semCota(nome, painel, retryAfter, agora = new Date()) {
     segundos > 0
       ? new Date(agora.getTime() + segundos * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
       : new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth() + 1, 1)).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
-  return { ok: false, message: `Cota do ${nome} esgotada. Volta em ${volta}. Ver o uso: ${painel}` }
+  return { ok: false, message: appText(`Cota do ${nome} esgotada. Volta em ${volta}. Ver o uso: ${painel}`, `${nome} quota used up. Back on ${volta}. View usage: ${painel}`) }
 }
 
 // Streamable HTTP responde em JSON ou num fluxo SSE que pode ficar aberto.

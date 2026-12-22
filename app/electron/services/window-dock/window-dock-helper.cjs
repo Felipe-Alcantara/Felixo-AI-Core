@@ -7,7 +7,8 @@
  * parado, rejeita o que esperava resposta e avisa `lost`.
  */
 
-const childProcess = require('node:child_process')
+const childProcess = require('node:child_process')
+const { appText } = require('../../core/app-locale.cjs')
 
 function createHelperPipe({ spawn = childProcess.spawn, command, args, messages = {} }) {
   let helper = null
@@ -37,7 +38,7 @@ function createHelperPipe({ spawn = childProcess.spawn, command, args, messages 
     const stopped = () => {
       if (helper !== child) return
       helper = null
-      const reason = new Error(errors.trim() || 'O ajudante de janelas parou.')
+      const reason = new Error(errors.trim() || appText('O ajudante de janelas parou.', 'The window helper stopped.'))
       for (const request of pending.values()) request.reject(reason)
       pending.clear()
       emit({ type: 'lost' })

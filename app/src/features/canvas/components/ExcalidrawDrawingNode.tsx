@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { memo, Suspense, useCallback, useEffect, useMemo, useRef } from 'react'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import {
@@ -51,6 +52,7 @@ function parseScene(raw: string | undefined): ExcalidrawScene | null {
  * escolhe abrir este node, nunca pra quem usa só o node leve ('drawing').
  */
 function ExcalidrawDrawingNodeComponent({ id, data, selected }: NodeProps) {
+  const { t } = useI18n()
   const nodeData = (data ?? {}) as ExcalidrawDrawingNodeDataWithHandler
   const onDataChange = nodeData.onDataChange
   const savedScene = useMemo(() => parseScene(nodeData.scene), [nodeData.scene])
@@ -128,14 +130,14 @@ function ExcalidrawDrawingNodeComponent({ id, data, selected }: NodeProps) {
       <Handle type="target" position={Position.Left} />
       <NodeHeader
         editableValue={nodeData.label ?? ''}
-        placeholder="Desenho (Excalidraw)"
+        placeholder={t('blocos.desenho.excalidraw')}
         onTitleChange={(label) => onDataChange?.(id, { label })}
         className="bg-zinc-800 text-zinc-100"
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
       />
 
       <div className="min-h-0 flex-1">
-        <BlockErrorBoundary rotulo="o Excalidraw" aoTentarDeNovo={excalidrawCanvas.renovar}>
+        <BlockErrorBoundary rotulo={t('blocos.erroBloco.excalidraw')} aoTentarDeNovo={excalidrawCanvas.renovar}>
           {() => {
             const Canvas = excalidrawCanvas.atual()
             return (
@@ -143,7 +145,7 @@ function ExcalidrawDrawingNodeComponent({ id, data, selected }: NodeProps) {
                 fallback={
                   <div className="flex h-full w-full items-center justify-center gap-2 bg-zinc-900 text-sm text-zinc-400">
                     <Loader2 size={16} className="animate-spin" />
-                    Carregando Excalidraw…
+                    {t('blocos.desenho.carregando')}
                   </div>
                 }
               >

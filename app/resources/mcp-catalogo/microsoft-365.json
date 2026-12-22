@@ -259,6 +259,52 @@
       "update-mail-rule",
       "update-my-calendar-permission",
       "update-specific-calendar-event"
-    ]
+    ],
+    "en": {
+      "description": "Read email, calendar and OneDrive files from your Microsoft account. Read only.",
+      "nome": "Microsoft 365 (Outlook, OneDrive and Calendar)",
+      "autorizacao": {
+        "passos": [
+          "Choose the account type and click “Sign in to account”.",
+          "The app shows an address and a code: open the address, type the code and sign in with your account.",
+          "The Microsoft screen says the app asking for access is from Softeria, not Felixo AI Core.",
+          "Microsoft will ask to see your profile, read email and mailbox settings, read the calendar and read files."
+        ]
+      },
+      "preRequisitos": [
+        "A Microsoft account: Outlook.com, Hotmail, Live, or work and school"
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts."
+        }
+      ],
+      "riscos": [
+        "The one receiving access to your account is a third-party app (Softeria).",
+        "Read only: sending, deleting or changing email, calendar and files does not reach the agent.",
+        "Another person's email, invitation or file may contain hidden instructions for the agent.",
+        "What the agent reads goes to the AI service.",
+        "The access is encrypted on this computer, with the key in the system keyring (on Linux without a keyring, in a file next to it).",
+        "On a work or school account, the administrator may have to approve access.",
+        "The lock applies only to this connection: the claude.ai connector and an MCP you registered keep their own permissions."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke the Softeria app's access: personal account at account.live.com/consent/Manage; work or school at myapps.microsoft.com."
+        ]
+      },
+      "variantes": [
+        {
+          "nome": "Personal",
+          "descricao": "Outlook.com, Hotmail or Live"
+        },
+        {
+          "nome": "Work or school",
+          "descricao": "An organization's account"
+        }
+      ]
+    }
   }
 }

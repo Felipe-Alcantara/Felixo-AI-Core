@@ -1,12 +1,13 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import { ArrowRightLeft } from 'lucide-react'
 
 import type { ProviderSwitchCardState } from '../hooks/useProviderSwitchRequests'
 import {
-  ACCOUNT_SWITCH_COST_NOTICE,
-  PROVIDER_SWITCH_COST_NOTICE,
-  SESSION_APPROVAL_LABEL,
-  SESSION_APPROVAL_NOTICE,
+  accountSwitchCostNotice,
+  providerSwitchCostNotice,
+  sessionApprovalLabel,
+  sessionApprovalNotice,
   formatProviderSwitchActions,
   formatProviderSwitchDetails,
   formatProviderSwitchTimeoutNote,
@@ -47,6 +48,7 @@ export function ProviderSwitchRequest({
   onRespond,
   onDismiss,
 }: ProviderSwitchRequestProps) {
+  const { t } = useI18n()
   const titleId = `provider-switch-${request.decisionId}-title`
   const descriptionId = `provider-switch-${request.decisionId}-description`
   const rule = formatProviderSwitchRule(request.rule)
@@ -75,24 +77,24 @@ export function ProviderSwitchRequest({
         {details.map((line) => (
           <p key={line}>{line}</p>
         ))}
-        {request.reason && request.kind !== 'permission' && <p>Motivo: {request.reason}</p>}
-        {rule && <p className="text-zinc-400">Regra: {rule}</p>}
+        {request.reason && request.kind !== 'permission' && <p>{t('chat.troca.motivo')} {request.reason}</p>}
+        {rule && <p className="text-zinc-400">{t('chat.troca.regra')} {rule}</p>}
         {isSwitch && (
-          <p className="text-zinc-400">{accountSwitch ? ACCOUNT_SWITCH_COST_NOTICE : PROVIDER_SWITCH_COST_NOTICE}</p>
+          <p className="text-zinc-400">{accountSwitch ? accountSwitchCostNotice() : providerSwitchCostNotice()}</p>
         )}
         {deadline && !expired && (
           // O "em N min" muda a cada 30 s: anunciado junto com o card novo, nunca de novo sozinho.
           <p aria-live="off" className="text-zinc-400">
-            Responda <time dateTime={request.expiresAt}>{deadline}</time>;{' '}
+            {t('chat.troca.responda')} <time dateTime={request.expiresAt}>{deadline}</time>;{' '}
             {formatProviderSwitchTimeoutNote(request)}
           </p>
         )}
         {expired && (
           <p className="text-zinc-400">
-            Prazo vencido: sem resposta a tempo conta como recusa e nada é trocado.
+            {t('chat.troca.vencido')}
           </p>
         )}
-        {request.allowsSession && !state.stale && <p className="text-zinc-400">{SESSION_APPROVAL_NOTICE}</p>}
+        {request.allowsSession && !state.stale && <p className="text-zinc-400">{sessionApprovalNotice()}</p>}
       </div>
       {state.error && (
         <p role="alert" className="mt-2 rounded-sm bg-red-500/10 p-2 text-red-400">
@@ -106,7 +108,7 @@ export function ProviderSwitchRequest({
             onClick={() => onDismiss(request.decisionId)}
             className={`felixo-btn rounded-sm border border-white/10 px-3 py-1.5 hover:border-white/30 ${BUTTON_FOCUS}`}
           >
-            Fechar
+            {t('comum.fechar')}
           </button>
         ) : (
           <>
@@ -134,7 +136,7 @@ export function ProviderSwitchRequest({
                 onClick={() => onRespond(request.decisionId, true, true)}
                 className={`felixo-btn rounded-sm border border-white/10 px-3 py-1.5 hover:border-white/30 disabled:opacity-50 ${BUTTON_FOCUS}`}
               >
-                {SESSION_APPROVAL_LABEL}
+                {sessionApprovalLabel()}
               </button>
             )}
           </>
@@ -158,6 +160,7 @@ export function ProviderSwitchRequestList({
   onRespond,
   onDismiss,
 }: ProviderSwitchRequestListProps) {
+  const { t } = useI18n()
   const [now, setNow] = useState(() => Date.now())
   const hasRequests = requests.length > 0
 
@@ -173,7 +176,7 @@ export function ProviderSwitchRequestList({
   return (
     <div
       role="region"
-      aria-label="Trocas de provedor esperando sua confirmação"
+      aria-label={t('chat.troca.lista')}
       aria-live="polite"
       aria-relevant="additions"
       // Vazia ela fica invisível, não `hidden`: fora da árvore de acessibilidade, o primeiro card não seria anunciado.

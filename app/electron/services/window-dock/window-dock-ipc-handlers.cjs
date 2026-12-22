@@ -11,18 +11,19 @@ const { createWindowDockService } = require('./window-dock-service.cjs')
 const { createWindowsDockAdapter } = require('./window-dock-win32.cjs')
 const { createMacDockAdapter } = require('./window-dock-darwin.cjs')
 const { createWindowLive } = require('./window-live.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const EVENT_CHANNEL = 'window-dock:event'
-const REASON = 'Por enquanto, encaixar janelas só funciona no Windows e no macOS.'
+const reason = () => appText('Por enquanto, encaixar janelas só funciona no Windows e no macOS.', 'For now, docking windows only works on Windows and macOS.')
 const AJUSTES_DO_MAC = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'
 
 /** Nos sistemas sem adaptador a tela só precisa saber que não há o que oferecer. */
 function unavailableAdapter() {
   const done = () => Promise.resolve()
   return {
-    availability: () => Promise.resolve({ available: false, reason: REASON }),
+    availability: () => Promise.resolve({ available: false, reason: reason() }),
     list: () => Promise.resolve([]),
-    dock: () => Promise.reject(new Error(REASON)),
+    dock: () => Promise.reject(new Error(reason())),
     place: done,
     minimize: done,
     release: done,
@@ -159,12 +160,12 @@ function registerWindowDockIpcHandlers({
   ipcMain.handle('window-dock:live-raise', (_event, id) => live.raise(id))
   ipcMain.handle('window-dock:list', async () => {
     if (platform === 'darwin' && current()?.isFullScreen()) {
-      return { ok: false, message: 'O Felixo está em tela cheia do macOS, onde a janela de outro programa não entra: saia dela (Control+Command+F).' }
+      return { ok: false, message: appText('O Felixo está em tela cheia do macOS, onde a janela de outro programa não entra: saia dela (Control+Command+F).', "Felixo is in macOS full screen, where another program's window can't go: leave it (Control+Command+F).") }
     }
     try {
       return { ok: true, windows: await service.list() }
     } catch {
-      return { ok: false, message: 'Não foi possível listar as janelas abertas.' }
+      return { ok: false, message: appText('Não foi possível listar as janelas abertas.', "Couldn't list the open windows.") }
     }
   })
   ipcMain.handle('window-dock:sync', (_event, state) => {

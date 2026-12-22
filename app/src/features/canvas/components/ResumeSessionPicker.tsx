@@ -6,6 +6,7 @@ import {
   type ListedAgentSession,
 } from '../services/agent-session-list'
 import type { TerminalResumeChooser } from '../services/terminal-resume-banner'
+import { useI18n } from '../../i18n/useI18n'
 
 const VISIBLE_PER_GROUP = 8
 
@@ -24,6 +25,7 @@ type Props = {
  * então pede confirmação antes.
  */
 export function ResumeSessionPicker({ lookup, compact = false, onChoose, onClose }: Props) {
+  const { t } = useI18n()
   const [list, setList] = useState<AgentSessionList | null | undefined>(undefined)
   // Quem abriu a lista: sem devolver o foco, "Fechar lista" o larga na página.
   const [opener] = useState(() => document.activeElement as HTMLElement | null)
@@ -42,7 +44,7 @@ export function ResumeSessionPicker({ lookup, compact = false, onChoose, onClose
   const choose = (session: ListedAgentSession) => {
     if (
       session.cwd !== lookup.cwd &&
-      !window.confirm(`Esta conversa é da pasta ${session.cwd}. O bloco passa a abrir nessa pasta. Continuar?`)
+      !window.confirm(t('agentes.conversas.outraPasta', { pasta: session.cwd ?? '' }))
     ) {
       return
     }
@@ -73,13 +75,13 @@ export function ResumeSessionPicker({ lookup, compact = false, onChoose, onClose
 
   return (
     <div data-terminal-resume-picker className={`mt-1 flex flex-col gap-1 ${size} text-zinc-200`}>
-      {list === undefined && <p>Procurando conversas…</p>}
-      {list === null && <p>Não foi possível listar as conversas agora.</p>}
+      {list === undefined && <p>{t('agentes.conversas.procurando')}</p>}
+      {list === null && <p>{t('agentes.conversas.falha')}</p>}
       {list && list.folder.length === 0 && list.account.length === 0 && (
-        <p>Nenhuma outra conversa encontrada nesta conta.</p>
+        <p>{t('agentes.conversas.nenhuma')}</p>
       )}
-      {list && group('Nesta pasta', list.folder, false)}
-      {list && group('Em outras pastas da conta', list.account, true)}
+      {list && group(t('agentes.conversas.nesta'), list.folder, false)}
+      {list && group(t('agentes.conversas.outras'), list.account, true)}
       <div>
         <button
           type="button"
@@ -89,7 +91,7 @@ export function ResumeSessionPicker({ lookup, compact = false, onChoose, onClose
           }}
           className="felixo-btn rounded-sm bg-black/25 px-1.5 py-0.5 text-zinc-100 hover:bg-black/40"
         >
-          Fechar lista
+          {t('agentes.conversas.fechar')}
         </button>
       </div>
     </div>

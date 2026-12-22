@@ -124,6 +124,7 @@ function setLinuxAutostartEnabled({ enabled, execPath, homeDir, environment, fil
           ok: false,
           supported: true,
           enabled: false,
+          code: 'autostart.semCaminho',
           message: 'Caminho do executável indisponível — não dá pra gravar o autostart.',
         }
       }
@@ -138,7 +139,9 @@ function setLinuxAutostartEnabled({ enabled, execPath, homeDir, environment, fil
       ok: false,
       supported: true,
       enabled: false,
-      message: error instanceof Error ? error.message : 'Não foi possível salvar o arquivo .desktop.',
+      ...(error instanceof Error
+        ? { message: error.message }
+        : { code: 'autostart.falhaDesktop', message: 'Não foi possível salvar o arquivo .desktop.' }),
     }
   }
 }
@@ -166,7 +169,7 @@ function getAutoStartStatus({
 } = {}) {
   const status = readAutoStartStatus({ platformName, getLoginItemSettings, homeDir, environment, fileSystem })
   return execPath && isInsideTemporaryDirectory(execPath, { temporaryDirs, realpath, platformName })
-    ? { ...status, warning: TEMPORARY_LOCATION_MESSAGE }
+    ? { ...status, warning: TEMPORARY_LOCATION_MESSAGE, warningCode: 'autostart.temporario' }
     : status
 }
 
@@ -211,7 +214,7 @@ function setAutoStartEnabled({
   // Desligar sempre pode: é o jeito de limpar um item de login que já aponta
   // para uma cópia temporária.
   if (enabled && isInsideTemporaryDirectory(execPath, { temporaryDirs, realpath, platformName })) {
-    return { ok: false, supported: true, enabled: false, message: TEMPORARY_LOCATION_MESSAGE }
+    return { ok: false, supported: true, enabled: false, code: 'autostart.temporario', message: TEMPORARY_LOCATION_MESSAGE }
   }
   if (platformName === 'linux') {
     return setLinuxAutostartEnabled({ enabled, execPath, homeDir, environment, fileSystem })
@@ -221,11 +224,12 @@ function setAutoStartEnabled({
       ok: false,
       supported: false,
       enabled: false,
+      code: 'autostart.semSuporte',
       message: 'Esta plataforma não tem suporte a "iniciar com o sistema".',
     }
   }
   if (typeof setLoginItemSettings !== 'function') {
-    return { ok: false, supported: true, enabled: false, message: 'API de autostart indisponível nesta build.' }
+    return { ok: false, supported: true, enabled: false, code: 'autostart.semApi', message: 'API de autostart indisponível nesta build.' }
   }
 
   try {
@@ -236,7 +240,9 @@ function setAutoStartEnabled({
       ok: false,
       supported: true,
       enabled: false,
-      message: error instanceof Error ? error.message : 'Não foi possível salvar a preferência de autostart.',
+      ...(error instanceof Error
+        ? { message: error.message }
+        : { code: 'autostart.falhaSalvar', message: 'Não foi possível salvar a preferência de autostart.' }),
     }
   }
 }

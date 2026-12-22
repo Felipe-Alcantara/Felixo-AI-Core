@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import type { SystemDesignGuideInput } from './types'
 
 /**
@@ -10,13 +12,14 @@ import type { SystemDesignGuideInput } from './types'
  */
 export function GuideInputForm({
   disabled,
-  submitLabel = 'Adicionar guia',
+  submitLabel,
   onSubmit,
 }: {
   disabled?: boolean
   submitLabel?: string
   onSubmit: (guide: SystemDesignGuideInput) => Promise<{ ok: boolean; message?: string }>
 }) {
+  useI18n()
   const [repoUrl, setRepoUrl] = useState('')
   const [branch, setBranch] = useState('main')
   const [message, setMessage] = useState<string | null>(null)
@@ -33,7 +36,7 @@ export function GuideInputForm({
       setRepoUrl('')
       setBranch('main')
     } else {
-      setMessage(result.message ?? 'Não foi possível adicionar o guia.')
+      setMessage(result.message ?? translate('guias.falhaAdicionar'))
     }
   }
 
@@ -43,8 +46,8 @@ export function GuideInputForm({
         type="url"
         value={repoUrl}
         onChange={(event) => setRepoUrl(event.target.value)}
-        placeholder="https://github.com/conta/repositorio-do-guia"
-        aria-label="URL do repositório do guia"
+        placeholder={translate('guias.urlExemplo')}
+        aria-label={translate('guias.url')}
         disabled={disabled || busy}
         className="min-w-0 basis-full felixo-control text-xs"
       />
@@ -52,7 +55,7 @@ export function GuideInputForm({
         type="text"
         value={branch}
         onChange={(event) => setBranch(event.target.value)}
-        aria-label="Branch do guia"
+        aria-label={translate('guias.branch')}
         disabled={disabled || busy}
         className="w-20 felixo-control font-mono text-xs"
       />
@@ -62,7 +65,7 @@ export function GuideInputForm({
         className="felixo-btn felixo-settings-btn"
       >
         <Plus size={11} aria-hidden="true" />
-        {submitLabel}
+        {submitLabel ?? translate('guias.adicionar')}
       </button>
       {message ? <p className="w-full text-xs text-theme-error" role="alert">{message}</p> : null}
     </form>

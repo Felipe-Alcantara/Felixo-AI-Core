@@ -1,5 +1,6 @@
 /** Pre-built prompt ("automation") shared by the chat and the canvas. */
 
+import { translate } from '../../i18n/i18n-store'
 import automationScopes from '../../../../electron/services/storage/automation-scopes.json'
 
 export type {
@@ -34,12 +35,18 @@ export const AUTOMATION_SCOPES = automationScopes.scopes as AutomationScope[]
 /** Human labels for the scopes, in the app's language. */
 export const AUTOMATION_SCOPE_LABELS: Record<AutomationScope, string> = {
   chat: 'Chat',
-  code: 'Código',
+  get code() {
+    return translate('escopo.codigo')
+  },
   docs: 'Docs',
   git: 'Git',
   notion: 'Notion',
-  planning: 'Planejamento',
-  security: 'Segurança',
+  get planning() {
+    return translate('escopo.planejamento')
+  },
+  get security() {
+    return translate('escopo.seguranca')
+  },
 }
 
 /** Campos que o gerador de prompts transformou em texto; guardados para reabrir e ajustar. */

@@ -38,8 +38,9 @@ describe('mensagens do tutorial: formatação', () => {
 })
 
 describe('mensagens do tutorial: locale', () => {
-  it('en-US, fr e lang vazio caem em pt-BR; pt vira pt-BR; en-XA é reconhecido', () => {
-    expect(resolveOnboardingLocale('en-US')).toBe('pt-BR')
+  it('en e en-US usam o inglês; fr e lang vazio caem em pt-BR; pt vira pt-BR; en-XA é reconhecido', () => {
+    expect(resolveOnboardingLocale('en')).toBe('en')
+    expect(resolveOnboardingLocale('en-US')).toBe('en')
     expect(resolveOnboardingLocale('fr')).toBe('pt-BR')
     expect(resolveOnboardingLocale('')).toBe('pt-BR')
     expect(resolveOnboardingLocale(null)).toBe('pt-BR')
@@ -112,7 +113,9 @@ describe('mensagens do tutorial: orçamento de texto (T3.b)', () => {
       ...tours.flatMap((tour) => tour.steps.map((step) => step.title)),
     ]
     for (const key of titles) {
-      expect(formatOnboardingMessage('pt-BR', key).length, key).toBeLessThanOrEqual(TITLE_BUDGET)
+      for (const locale of ['pt-BR', 'en']) {
+        expect(formatOnboardingMessage(locale, key).length, key).toBeLessThanOrEqual(TITLE_BUDGET)
+      }
     }
   })
 
@@ -120,7 +123,9 @@ describe('mensagens do tutorial: orçamento de texto (T3.b)', () => {
     for (const tour of tours) {
       for (const step of tour.steps) {
         for (const target of step.targets) {
-          expect(formatOnboardingMessage('pt-BR', target.body).length, target.body).toBeLessThanOrEqual(BODY_BUDGET)
+          for (const locale of ['pt-BR', 'en']) {
+            expect(formatOnboardingMessage(locale, target.body).length, target.body).toBeLessThanOrEqual(BODY_BUDGET)
+          }
         }
       }
     }

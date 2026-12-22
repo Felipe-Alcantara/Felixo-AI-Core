@@ -29,6 +29,18 @@
       "https://developers.google.com/workspace/guides/configure-mcp-servers",
       "https://developers.google.com/workspace/calendar/api/v3/reference/mcp",
       "https://claude.ai/settings/connectors"
-    ]
+    ],
+    "en": {
+      "description": "Check your calendar and suggest times with Claude agents.",
+      "nome": "Google Calendar",
+      "riscos": [
+        "An invitation from someone else may carry instructions to trick the agent.",
+        "Creating an event with guests sends invitations, and deleting may cancel other people's meetings.",
+        "A company account may block third-party apps."
+      ],
+      "funcao": {
+        "descricao": "No need to install or create a Google project: it uses the Google Calendar connector of your Claude account (claude.ai subscription). Creating, changing, deleting and answering invitations always ask in the terminal; in the chat, the Calendar is read only. The app does not connect the Calendar in Codex and Gemini yet."
+      }
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { Suspense } from 'react'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import {
@@ -41,6 +42,7 @@ const notionTasksPanel = lazyRecarregavel(() =>
  * automática ficam no `data` do bloco, para cada bloco reabrir como estava.
  */
 export function NotionTasksNode({ id, data, selected }: NodeProps) {
+  const { t } = useI18n()
   const { deleteElements } = useReactFlow()
   const nodeData = data as NotionTasksNodeDataWithHandler
   const savedSelection = readNotionTasksSelection(nodeData)
@@ -55,20 +57,20 @@ export function NotionTasksNode({ id, data, selected }: NodeProps) {
       />
       <Handle type="target" position={Position.Left} />
       <NodeHeader
-        title="Tarefas Notion"
+        title={t('blocos.notion.tarefas')}
         icon={<ListTodo size={13} />}
         className="bg-white/4 text-(--f-core-white)"
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
       />
       <div className="nodrag nowheel nopan min-h-0 flex-1 overflow-auto bg-zinc-900 p-3">
-        <BlockErrorBoundary rotulo="as tarefas do Notion" aoTentarDeNovo={notionTasksPanel.renovar}>
+        <BlockErrorBoundary rotulo={t('blocos.erroBloco.tarefasNotion')} aoTentarDeNovo={notionTasksPanel.renovar}>
           {() => {
             const Panel = notionTasksPanel.atual()
             return (
               <Suspense
                 fallback={
                   <div className="flex min-h-40 items-center justify-center text-xs text-zinc-500">
-                    Carregando tarefas do Notion…
+                    {t('blocos.notion.carregandoTarefas')}
                   </div>
                 }
               >

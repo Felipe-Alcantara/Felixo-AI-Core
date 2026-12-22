@@ -65,6 +65,10 @@
         "fontes"
       ],
       "properties": {
+        "en": {
+          "description": "Inglês dos textos de tela, no mesmo desenho deles (mcp-catalog-idioma.cjs; o teste cobra cada um).",
+          "type": "object"
+        },
         "schemaVersao": {
           "enum": [
             1,

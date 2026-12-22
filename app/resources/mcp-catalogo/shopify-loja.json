@@ -81,6 +81,35 @@
       "https://help.shopify.com/en/manual/ai-powered-tools/connecting-ai-tools/shopify-connector-for-claude",
       "https://setup.shopify.com/.well-known/oauth-protected-resource",
       "https://setup.shopify.com/.well-known/oauth-authorization-server/auth"
-    ]
+    ],
+    "en": {
+      "description": "Check products, inventory, orders, customers and reports of your Shopify store.",
+      "nome": "Shopify: my store",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser and needs no key. It happens after finishing here, from the agent itself.",
+          "On the Shopify screen, pick the store. To try without risk, use a development store, which does not really sell.",
+          "Shopify asks for permission to view and change. What keeps the agent read only is the app, which does not give it the tools that change the store.",
+          "To test, ask the agent: “list 5 products from my store”."
+        ]
+      },
+      "preRequisitos": [
+        "A Shopify store and access to it as owner or staff.",
+        "A Claude or Codex agent."
+      ],
+      "riscos": [
+        "The store has orders and customer data (LGPD): what the agent reads is sent to the AI model.",
+        "The sign-in gives permission to view and change the store, and Claude or Codex keeps that access. The app only blocks changes on the connection it delivers.",
+        "Here the agent only reads: changing products, prices, inventory or theme, uploading files and creating stores do not reach it.",
+        "A product description, order note or customer message may try to give the agent orders.",
+        "The block does not apply to the claude.ai connector, the AI Toolkit or a Shopify MCP you registered yourself.",
+        "The tool list changes at Shopify: a new tool that changes things is only blocked after an app update and reinstalling this item."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Remove the agent's access in the store admin, under Settings > Apps."
+        ]
+      }
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStoreApi } from '@xyflow/react'
@@ -29,6 +30,7 @@ type Props = {
  * canvas se move (zoom, pan, enquadrar), o menu fecha.
  */
 export function WebviewProfileMenu({ profileId, onChange }: Props) {
+  const { t } = useI18n()
   const { profiles, ready, create, remove } = useWebviewProfiles()
   const { decisions, revoke } = useWebviewSitePermissions()
   const currentProfileId = isCustomProfileId(profileId) ? profileId : 'default'
@@ -79,7 +81,7 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
   async function handleRemove(id: string, name: string) {
     if (
       !window.confirm(
-        `Excluir o perfil "${name}"? Os logins e cookies dele serão apagados. Blocos que ainda usam esse perfil ficam sem sessão até você escolher outro.`,
+        t('blocos.perfil.confirmarExcluir', { nome: name }),
       )
     ) {
       return
@@ -103,7 +105,7 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
-        title={`Perfil do navegador: ${current.name}`}
+        title={t('blocos.perfil.atual', { nome: current.name })}
         className="felixo-btn nodrag nokey flex max-w-28 items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] text-(--f-core-white-soft) hover:bg-white/10"
       >
         {dot ? (
@@ -120,7 +122,7 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
           <div
             ref={menuRef}
             role="menu"
-            aria-label="Perfil do navegador"
+            aria-label={t('blocos.toolbar.perfilNavegador')}
             className="felixo-flyout fixed z-70 w-52 rounded-lg border border-white/10 bg-(--f-surface-panel) p-1.5 text-xs text-(--f-core-white-soft) shadow-2xl"
             style={{ left: position.left, top: position.top }}
           >
@@ -150,8 +152,8 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
                     <button
                       type="button"
                       onClick={() => void handleRemove(item.id as string, item.name)}
-                      aria-label={`Excluir o perfil ${item.name}`}
-                      title="Excluir perfil (apaga os logins dele)"
+                      aria-label={t('blocos.perfil.excluirNome', { nome: item.name })}
+                      title={t('blocos.perfil.excluirDica')}
                       className="rounded-sm p-1 text-red-300 hover:bg-red-500/10"
                     >
                       <Trash2 size={11} aria-hidden />
@@ -163,8 +165,8 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
 
             {sitesOfProfile.length > 0 && (
               <div className="mt-1.5 border-t border-white/10 pt-1.5">
-                <p className="px-1 text-[10px] text-zinc-500">Permissões dos sites neste perfil</p>
-                <ul aria-label="Permissões dos sites neste perfil" className="mt-0.5 max-h-40 overflow-y-auto">
+                <p className="px-1 text-[10px] text-zinc-500">{t('blocos.perfil.permissoes')}</p>
+                <ul aria-label={t('blocos.perfil.permissoes')} className="mt-0.5 max-h-40 overflow-y-auto">
                   {sitesOfProfile.map((site) => (
                     <li key={site.origin} className="px-1 py-0.5">
                       <div className="flex items-center gap-1">
@@ -174,15 +176,15 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
                           onClick={() =>
                             void revoke({ profileId: currentProfileId, origin: site.origin }).then((message) => setError(message))
                           }
-                          aria-label={`Revogar as permissões de ${displayOrigin(site.origin)}`}
-                          title="Revogar (o site pergunta de novo; se não, recarregue a página)"
+                          aria-label={t('blocos.perfil.revogarDe', { site: displayOrigin(site.origin) })}
+                          title={t('blocos.perfil.revogarDica')}
                           className="rounded-sm px-1 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
                         >
-                          Revogar
+                          {t('blocos.perfil.revogar')}
                         </button>
                       </div>
                       <p className="text-[10px] leading-snug text-zinc-500">
-                        {site.items.map((item) => `${item.decision === 'granted' ? 'pode' : 'não pode'} ${item.label}`).join('; ')}
+                        {site.items.map((item) => `${t(item.decision === 'granted' ? 'blocos.perfil.pode' : 'blocos.perfil.naoPode')} ${item.label}`).join('; ')}
                       </p>
                     </li>
                   ))}
@@ -203,15 +205,15 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
                     void handleCreate()
                   }
                 }}
-                placeholder="Novo perfil…"
-                aria-label="Nome do novo perfil"
+                placeholder={t('blocos.perfil.novo')}
+                aria-label={t('blocos.perfil.nomeNovo')}
                 className="felixo-field min-w-0 flex-1 px-1.5 py-1 text-xs outline-hidden"
               />
               <button
                 type="button"
                 onClick={() => void handleCreate()}
                 disabled={!newName.trim()}
-                aria-label="Criar perfil"
+                aria-label={t('blocos.perfil.criar')}
                 className="rounded-sm p-1 hover:bg-white/10 disabled:opacity-40"
               >
                 <Plus size={12} aria-hidden />

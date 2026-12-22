@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutGrid, PanelLeft } from 'lucide-react'
 import { initialModels, ideaStarters } from '../data/models'
@@ -456,7 +457,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
       appendImmediateError(
         content,
         selectedModel,
-        'Este modelo não tem um tipo de CLI reconhecido.',
+        translate('chat.semTipoCli'),
       )
       setInput('')
       return
@@ -466,7 +467,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
       appendImmediateError(
         content,
         selectedModel,
-        'Bridge Electron indisponível para executar CLIs.',
+        translate('chat.semBridge'),
       )
       setInput('')
       return
@@ -599,7 +600,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
           markTerminalSessionStatus(threadId, 'error')
           completeAssistantMessage(
             sessionId,
-            result.message ?? 'Falha ao iniciar a CLI.',
+            result.message ?? translate('chat.falhaIniciarCli'),
             'error',
           )
         }
@@ -608,7 +609,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
         markTerminalSessionStatus(threadId, 'error')
         completeAssistantMessage(
           sessionId,
-          error instanceof Error ? error.message : 'Falha ao iniciar a CLI.',
+          error instanceof Error ? error.message : translate('chat.falhaIniciarCli'),
           'error',
         )
       })
@@ -725,7 +726,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
   async function deleteSession(session: ChatSession) {
     if (
       !window.confirm(
-        `Excluir a conversa "${session.title}"?\n\nEla sai da lista, mas fica arquivada neste computador e a busca ainda a encontra.`,
+        translate('chat.excluirConversa.pergunta', { titulo: session.title }),
       )
     ) {
       return
@@ -826,7 +827,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
       terminalSessions: terminalSessionsForExport,
     })
     if (!result.ok && !result.canceled) {
-      window.alert(result.message ?? 'Nao foi possivel exportar o chat.')
+      window.alert(result.message ?? translate('chat.falhaExportar'))
       return
     }
     if (result.canceled) {
@@ -997,11 +998,11 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
         }
 
         markTerminalSessionStatus(threadId ?? resolveThreadId(sessionId), 'stopped')
-        completeAssistantMessage(sessionId, 'Execução interrompida.', 'stopped')
+        completeAssistantMessage(sessionId, translate('chat.interrompida'), 'stopped')
       })
       .catch(() => {
         markTerminalSessionStatus(threadId ?? resolveThreadId(sessionId), 'error')
-        completeAssistantMessage(sessionId, 'Falha ao interromper a CLI.', 'error')
+        completeAssistantMessage(sessionId, translate('chat.falhaInterromper'), 'error')
       })
   }
 
@@ -1014,7 +1015,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
     if (event.type === 'spawn_agent') {
       setActiveOrchestrationRunId(event.runId ?? null)
       setOrchestrationStatusText(
-        `Sub-agente ${event.agentId} iniciado (${event.cliType}).`,
+        translate('chat.subagente', { id: event.agentId, cli: event.cliType }),
       )
       return
     }
@@ -1064,7 +1065,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
       )
       completeAssistantMessage(
         event.sessionId,
-        event.stopped ? 'Execução interrompida.' : '',
+        event.stopped ? translate('chat.interrompida') : '',
         event.stopped ? 'stopped' : 'done',
       )
       clearOrchestrationStatus()
@@ -1239,7 +1240,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
       createUserMessage(prompt),
       {
         ...createAssistantMessage(model, sessionId),
-        content: `Erro: ${message}`,
+        content: translate('chat.erroCom', { mensagem: message }),
         isStreaming: false,
       },
     ])
@@ -1299,11 +1300,11 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
       return (
         currentContent ||
         nextContent ||
-        'Execução concluída sem resposta textual.'
+        translate('chat.semResposta')
       )
     }
 
-    const prefix = status === 'error' ? 'Erro: ' : ''
+    const prefix = status === 'error' ? translate('chat.prefixoErro') : ''
     const formattedContent = `${prefix}${nextContent}`
 
     if (!currentContent) {
@@ -1367,7 +1368,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
           >
             <button
               type="button"
-              title="Abrir sidebar"
+              title={translate('chat.abrirSidebar')}
               onClick={() => setIsSidebarOpen(true)}
               className="felixo-btn-icon rounded-sm p-0.5 hover:text-zinc-300"
             >
@@ -1379,7 +1380,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
               <button
                 type="button"
                 onClick={onBack}
-                title="Voltar para o canvas"
+                title={translate('chat.voltarCanvas')}
                 className="felixo-btn flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-[11px] hover:text-zinc-300"
               >
                 <LayoutGrid size={12} />
@@ -1440,7 +1441,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
                     className="felixo-chat-hero-logo"
                   />
                   <span className="felixo-chat-hero-eyebrow">Felixo AI Core</span>
-                  <h1>O que vamos construir hoje?</h1>
+                  <h1>{translate('chat.oQueConstruir')}</h1>
                 </div>
 
                 <ProviderSwitchRequestList

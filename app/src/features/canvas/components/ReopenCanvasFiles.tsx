@@ -1,5 +1,6 @@
 // Caminho de volta para o .md de um bloco removido: remover o bloco mantém o
 // arquivo na pasta do app, e sem esta lista não há como chegar a ele de novo.
+import { useI18n } from '../../i18n/useI18n'
 import { useState } from 'react'
 import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
 
@@ -27,6 +28,7 @@ export function ReopenCanvasFiles({
   namesInUse: () => readonly unknown[]
   onReopen: (fileName: string, label: string) => void
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [listed, setListed] = useState<Listed | null>(null)
 
@@ -36,7 +38,7 @@ export function ReopenCanvasFiles({
     setListed(null)
     const result = await resultadoDeIpc(
       () => window.felixo?.canvasFiles?.list(),
-      'Não foi possível listar os arquivos do canvas.',
+      t('blocos.reabrir.falha'),
     )
     if (!result.ok) {
       setListed({ message: result.message })
@@ -57,22 +59,22 @@ export function ReopenCanvasFiles({
         type="button"
         onClick={() => void toggle()}
         aria-expanded={open}
-        title="Arquivos .md de blocos que foram removidos"
+        title={t('blocos.reabrir.dica')}
         className="felixo-btn mt-2 w-full rounded-sm px-3 py-1.5 text-sm text-(--f-core-secondary) hover:bg-white/6 hover:text-(--f-core-white)"
       >
-        Reabrir arquivo do canvas…
+        {t('blocos.reabrir.botao')}
       </button>
       {open && !listed && (
-        <p role="status" className="px-1 pt-1 text-xs text-zinc-400">Procurando arquivos…</p>
+        <p role="status" className="px-1 pt-1 text-xs text-zinc-400">{t('blocos.reabrir.procurando')}</p>
       )}
       {open && listed && 'message' in listed && (
         <p role="alert" className="px-1 pt-1 text-xs text-red-300">{listed.message}</p>
       )}
       {open && listed && 'files' in listed && listed.files.length === 0 && (
-        <p role="status" className="px-1 pt-1 text-xs text-zinc-400">Nenhum arquivo sem bloco.</p>
+        <p role="status" className="px-1 pt-1 text-xs text-zinc-400">{t('blocos.reabrir.vazio')}</p>
       )}
       {open && listed && 'files' in listed && listed.files.length > 0 && (
-        <ul aria-label="Arquivos sem bloco" className="mt-1 max-h-48 overflow-y-auto">
+        <ul aria-label={t('blocos.reabrir.lista')} className="mt-1 max-h-48 overflow-y-auto">
           {listed.files.map((file) => (
             <li key={file.fileName}>
               <button

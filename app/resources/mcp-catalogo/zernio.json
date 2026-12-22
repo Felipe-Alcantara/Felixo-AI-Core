@@ -103,6 +103,48 @@
       "https://zernio.com/pricing",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.zernio",
       "https://mcp.zernio.com/.well-known/oauth-protected-resource/v2/mcp"
-    ]
+    ],
+    "en": {
+      "description": "Schedule, publish and analyze social networks on several platforms.",
+      "nome": "Zernio",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser and needs no key. It happens after finishing here, from the agent itself.",
+          "In Claude, open an agent with Zernio, type /mcp, choose zernio and sign in. In Codex, use Sign in with Codex on the Zernio row in My MCPs. In Gemini, type /mcp auth zernio.",
+          "Check the permissions requested before authorizing: the access covers the whole Zernio account.",
+          "To start, use the ready-made agent “Social media: week calendar” or ask: “list my connected networks and tell me the disconnected ones”."
+        ]
+      },
+      "preRequisitos": [
+        "Zernio account with at least one social network connected.",
+        "The first 2 connected networks are free; from the 3rd to the 10th, each costs US$ 6 per month (checked on 2026-12-22). Decide before connecting the 3rd.",
+        "If you manage clients, use a separate Zernio account for the agent."
+      ],
+      "agentes": [
+        {
+          "observacao": "Sign-in with a real account not yet measured."
+        },
+        {
+          "observacao": "Sign-in with a real account not yet measured."
+        },
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "Publishes in public: what goes out is seen before it is deleted.",
+        "Scheduling and publishing now use the same tool (create_post): check the network, account, text, media and date in the agent's question.",
+        "The agent sees every profile of the account, including clients', and the messages received.",
+        "Each connected network beyond the 2nd is charged monthly.",
+        "Ads, deleting profiles, scheduling queue and the rest of the API are left out: the tool that reaches them (call_operation) does not reach the agent.",
+        "The block and confirmation apply only to this entry: the zernio plugin, the claude.ai connector and a Zernio MCP you registered yourself keep their own permissions.",
+        "The tool list changes on the server with no notice from the app."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke the agent's access in the dashboard at zernio.com."
+        ]
+      }
+    }
   }
 }

@@ -3,6 +3,7 @@ import { defaultAutomations } from '../../shared/data/automations'
 import type { NewTerminalOptions, NewTerminalPreset } from '../services/new-terminal-options'
 import { applyPresetLaunch, preparePresetLaunch, type PresetLaunchDeps } from '../services/preset-launch'
 import { resolveVisiblePrompts } from '../services/prompt-overrides'
+import { translate } from '../../i18n/i18n-store'
 
 export type PendingPresetLaunch = {
   /** Muda a cada abertura, para o diálogo não herdar o texto da anterior. */
@@ -21,7 +22,7 @@ export const checkAgentRequirements: PresetLaunchDeps['checkRequirements'] = asy
 export async function loadCatalogPrompts() {
   const result = await window.felixo?.automations?.list()
   // Sem a lista própria não dá para saber se a pessoa editou um prompt: melhor não abrir do que abrir com o texto errado.
-  if (!result?.ok || !Array.isArray(result.automations)) throw new Error('Não foi possível ler o catálogo de prompts.')
+  if (!result?.ok || !Array.isArray(result.automations)) throw new Error(translate('preset.erro.catalogoPrompts'))
   return resolveVisiblePrompts(defaultAutomations, result.automations)
 }
 
@@ -69,7 +70,7 @@ export function usePresetLaunch() {
             finish(launch.preset)
             return { ok: true }
           } catch (error) {
-            return { ok: false, message: error instanceof Error ? error.message : 'Não foi possível preparar o preset.' }
+            return { ok: false, message: error instanceof Error ? error.message : translate('preset.erro.preparar') }
           }
         },
       })

@@ -29,13 +29,15 @@
 const {
   createCodexConfigOptionArgs,
   createCodexExecOptionArgs,
-} = require('./model-options.cjs')
+} = require('./model-options.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 let nextRequestId = 1
 // O pedido de aprovação de arquivo só traz o `itemId`: os caminhos vêm antes, no `item/started`.
 const openFileChanges = new Map()
 const MAX_FILES_ON_CARD = 10
-const FILE_CHANGE_VERBS = { add: 'Criar', delete: 'Apagar', update: 'Alterar' }
+const fileChangeVerb = (type) =>
+  type === 'add' ? appText('Criar', 'Create') : type === 'delete' ? appText('Apagar', 'Delete') : appText('Alterar', 'Change')
 
 function getPersistentSpawnArgs(context = {}) {
   return {
@@ -287,9 +289,9 @@ function describeFileChanges(changes) {
   if (!Array.isArray(changes)) return []
   const lines = changes.slice(0, MAX_FILES_ON_CARD).map((change) => {
     const movedTo = change?.kind?.move_path
-    return `${FILE_CHANGE_VERBS[change?.kind?.type] ?? 'Alterar'}: ${change?.path}${movedTo ? ` (mover para ${movedTo})` : ''}`
+    return `${fileChangeVerb(change?.kind?.type)}: ${change?.path}${movedTo ? appText(` (mover para ${movedTo})`, ` (move to ${movedTo})`) : ''}`
   })
-  if (changes.length > MAX_FILES_ON_CARD) lines.push(`E mais ${changes.length - MAX_FILES_ON_CARD} arquivo(s).`)
+  if (changes.length > MAX_FILES_ON_CARD) lines.push(appText(`E mais ${changes.length - MAX_FILES_ON_CARD} arquivo(s).`, `And ${changes.length - MAX_FILES_ON_CARD} more file(s).`))
   return lines
 }
 

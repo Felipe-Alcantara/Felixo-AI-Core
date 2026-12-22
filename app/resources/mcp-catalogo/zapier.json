@@ -104,6 +104,44 @@
       "https://docs.zapier.com/mcp/overview/usage",
       "https://zapier.com/pricing",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.zapier/mcp"
-    ]
+    ],
+    "en": {
+      "description": "Run actions in thousands of apps (email, spreadsheets, calendar, social) through your Zapier account.",
+      "nome": "Zapier",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser and needs no key or token. It happens after finishing here, from the agent itself.",
+          "At https://mcp.zapier.com, connect the apps the agent will use and check the actions turned on. The agent does not turn on new actions by itself.",
+          "In Gemini, type /mcp auth zapier in the agent's terminal.",
+          "To start, ask the agent which Zapier actions it has. Asking spends no task."
+        ]
+      },
+      "preRequisitos": [
+        "A Zapier account. The free plan has 100 tasks per month."
+      ],
+      "agentes": [
+        {
+          "observacao": "Sign-in with a real account not yet measured."
+        },
+        {
+          "observacao": "Sign-in with a real account not yet measured."
+        },
+        {
+          "observacao": "Sign-in with a real account not yet measured."
+        }
+      ],
+      "riscos": [
+        "Cost: from 2027-01-05, each successful action spends 1 task of your Zapier plan (free until then). The free plan has 100 tasks per month.",
+        "The agent acts in your name in other apps: sends email, publishes, creates and deletes.",
+        "Text from an email, form or message the agent reads may try to give it orders.",
+        "The block and confirmation apply only to this entry: the claude.ai connector, the zapier plugin and an MCP you registered yourself keep their own permissions.",
+        "Each sign-in creates a server in your Zapier account: delete the extra ones at mcp.zapier.com."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Delete the server and revoke access at mcp.zapier.com."
+        ]
+      }
+    }
   }
 }

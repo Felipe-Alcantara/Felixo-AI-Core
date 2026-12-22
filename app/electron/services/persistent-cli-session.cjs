@@ -3,6 +3,7 @@
 // sessões vive dentro do factory; integrações com o restante do main process
 // (envio de eventos, disponibilidade de modelos, kill de processos) chegam
 // por injeção de dependência.
+const { appText } = require('../core/app-locale.cjs')
 const {
   choosePersistentPrompt,
   normalizePersistentInput,
@@ -104,7 +105,7 @@ function createPersistentCliSessionManager({
     let persistentSession = existingSession
 
     if (persistentSession?.activeRun) {
-      return { ok: false, message: 'A CLI ainda está processando esta conversa.' }
+      return { ok: false, message: appText('A CLI ainda está processando esta conversa.', 'The CLI is still processing this conversation.') }
     }
 
     try {
@@ -224,7 +225,7 @@ function createPersistentCliSessionManager({
       if (!cliManager.write(threadId, persistentInput.input)) {
         failPersistentRun(persistentSession, `${command} não aceitou entrada via stdin.`)
         closePersistentSession(threadId)
-        return { ok: false, message: 'Falha ao enviar prompt para a CLI persistente.' }
+        return { ok: false, message: appText('Falha ao enviar prompt para a CLI persistente.', 'Could not send the prompt to the persistent CLI.') }
       }
 
       threadSession.hasStarted = true

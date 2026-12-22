@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { FrameColor } from '../types'
 
 /** Paleta curta de tokens (não hex livre): cada cor precisa ler bem sobre o canvas escuro. */
@@ -11,12 +12,24 @@ export const FRAME_COLORS: readonly FrameColor[] = [
 ]
 
 export const FRAME_COLOR_LABELS: Record<FrameColor, string> = {
-  sky: 'Azul',
-  emerald: 'Verde',
-  amber: 'Âmbar',
-  rose: 'Rosa',
-  violet: 'Violeta',
-  zinc: 'Cinza',
+  get sky() {
+    return translate('blocos.cores.azul')
+  },
+  get emerald() {
+    return translate('blocos.cores.verde')
+  },
+  get amber() {
+    return translate('blocos.cores.ambar')
+  },
+  get rose() {
+    return translate('blocos.cores.rosa')
+  },
+  get violet() {
+    return translate('blocos.cores.violeta')
+  },
+  get zinc() {
+    return translate('blocos.cores.cinza')
+  },
 }
 
 /** Cor de exibição do seletor; a moldura no canvas usa as mesmas via CSS (`.felixo-frame-*`). */

@@ -55,8 +55,8 @@ describe('TerminalNode: Reiniciar', () => {
     fireEvent.click(botao)
 
     expect(botao.getAttribute('aria-disabled')).toBe('true')
-    expect(botao.getAttribute('title')).toBe(TERMINAL_RESTART_WAITING_CLI_VERSION)
-    expect(botao.getAttribute('aria-description')).toBe(TERMINAL_RESTART_WAITING_CLI_VERSION)
+    expect(botao.getAttribute('title')).toBe(TERMINAL_RESTART_WAITING_CLI_VERSION())
+    expect(botao.getAttribute('aria-description')).toBe(TERMINAL_RESTART_WAITING_CLI_VERSION())
     expect(confirmar).not.toHaveBeenCalled()
     expect(onRestart).not.toHaveBeenCalled()
   })

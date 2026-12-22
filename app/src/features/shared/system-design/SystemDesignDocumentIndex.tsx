@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from '
 import { flushSync } from 'react-dom'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 
+import { useI18n } from '../../i18n/useI18n'
 import { DeferredMarkdownContent } from '../components/DeferredMarkdownContent'
 import {
   LOADING_DOCUMENT,
@@ -32,6 +33,7 @@ export function SystemDesignDocumentIndex({
   documents,
   readDocument,
 }: SystemDesignDocumentIndexProps) {
+  const { t } = useI18n()
   const [openPath, setOpenPath] = useState<string | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
   // Pela lista de caminhos, não pelo array: cada sincronização entrega um
@@ -58,8 +60,7 @@ export function SystemDesignDocumentIndex({
   return (
     <details className="mt-3 text-xs text-zinc-300">
       <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">
-        Ver índice ({documents.length} documento
-        {documents.length === 1 ? '' : 's'})
+        {t(documents.length === 1 ? 'guias.indice.um' : 'guias.indice.varios', { total: documents.length })}
       </summary>
       <ul ref={listRef} className="mt-1 space-y-0.5">
         {documents.map((doc) => (
@@ -187,6 +188,7 @@ export function SystemDesignDocumentContent({
   state,
   onRetry,
 }: SystemDesignDocumentContentProps) {
+  const { t } = useI18n()
   const resolveRelativeLink = useMemo(
     () => systemDesignDocumentLinkResolver(documentPath, documentPaths, onOpenDocument),
     [documentPath, documentPaths, onOpenDocument],
@@ -196,14 +198,14 @@ export function SystemDesignDocumentContent({
     <div
       id={id}
       role="region"
-      aria-label={`Conteúdo de ${documentPath}`}
+      aria-label={t('guias.conteudoDe', { caminho: documentPath })}
       // Focável para quem usa teclado conseguir rolar o guia com as setas.
       tabIndex={0}
       className="mb-2 ml-4 mt-1 max-h-72 min-w-0 overflow-auto overscroll-contain rounded-md border border-white/8 bg-black/20 p-3 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
     >
       {state.status === 'loading' ? (
         <p className="text-zinc-500" role="status">
-          Carregando documento…
+          {t('guias.carregandoDocumento')}
         </p>
       ) : null}
       {state.status === 'ready' ? (
@@ -213,7 +215,7 @@ export function SystemDesignDocumentContent({
         />
       ) : null}
       {state.status === 'empty' ? (
-        <p className="text-zinc-500">Este documento está vazio no cache local.</p>
+        <p className="text-zinc-500">{t('guias.documentoVazio')}</p>
       ) : null}
       {state.status === 'error' ? (
         <div className="flex flex-wrap items-center gap-2 text-(--color-warning)" role="alert">
@@ -223,7 +225,7 @@ export function SystemDesignDocumentContent({
             onClick={onRetry}
             className="felixo-btn text-(--f-core-white-soft) underline hover:text-(--f-core-white)"
           >
-            Tentar novamente
+            {t('guias.tentarNovamente')}
           </button>
         </div>
       ) : null}
