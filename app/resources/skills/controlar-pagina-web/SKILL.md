@@ -57,8 +57,11 @@ felixo browser script disable|enable|remove <id-do-script>
   (`esquema://host/caminho`, `*` curinga, `https://*.site.com/*` inclui subdomínios), quando o DOM
   fica pronto, e também nas páginas que já estão abertas ao instalar. Sem `@grant`: o script roda no
   **mundo da página** (pode usar as variáveis dela); `--mundo=isolado` o limita a mexer no que se vê.
-- Disponíveis dentro do script: `GM_addStyle(css)` e `GM_log(...)`. Erros e `GM_log` aparecem em
-  `felixo browser logs`. Não há `GM_xmlhttpRequest`, `GM_getValue` nem `@require`.
+- Disponíveis dentro do script: `GM_addStyle(css)` e `GM_log(...)`. Com `--mundo=isolado` há também
+  `GM_getValue(chave, padrão)` e `GM_setValue(chave, valor)` (valor em JSON, até 100.000 caracteres por
+  script; no mundo da página eles lançam erro). A linha `// @run-at document-start` no código faz o script
+  rodar antes do código da página. Erros e `GM_log` aparecem em `felixo browser logs`. Não há
+  `GM_xmlhttpRequest` nem `@require`.
 - **Nunca instala sozinho.** A pessoa vê o código, o mundo e o alcance ("TODAS as páginas web" quando for
   `*://*/*`). Peça o menor alcance que resolve; `*://*/*` raramente se justifica. Se ela recusar, não
   repita sem ela pedir. Máximo 50 scripts, 100.000 caracteres cada.
