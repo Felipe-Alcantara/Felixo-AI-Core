@@ -1071,6 +1071,10 @@ function formatarInspecaoDePagina(resultado) {
       `Página: ${resultado.url}`,
       `Imagem: ${resultado.imagem.largura}x${resultado.imagem.altura} px`,
       `Viewport: ${resultado.viewport.largura}x${resultado.viewport.altura} (devicePixelRatio ${resultado.viewport.devicePixelRatio})`,
+      // Tela com escala: a imagem vem maior que a página, e o click usa pixels CSS.
+      ...(resultado.viewport.devicePixelRatio && resultado.viewport.devicePixelRatio !== 1
+        ? [`Para clicar, divida o ponto medido na imagem por ${resultado.viewport.devicePixelRatio}.`]
+        : []),
     ].join('\n')
   }
   const { viewport } = resultado

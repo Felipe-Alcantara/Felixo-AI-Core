@@ -850,6 +850,7 @@ test('browser capture/read: registram o pedido, bloqueiam até a pessoa e imprim
   assert.equal(captura.codigo, 0)
   assert.match(captura.saida, /Captura: \/c\/1\.png/)
   assert.match(captura.saida, /devicePixelRatio 2/)
+  assert.match(captura.saida, /divida o ponto medido na imagem por 2\./)
 
   const dom = await executar(['navegador', 'ler', 'w1'], {
     ...deps,
