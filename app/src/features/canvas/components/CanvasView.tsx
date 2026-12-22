@@ -1542,7 +1542,7 @@ function CanvasInner({
 
   // Elementos → seleciona. A vista só vai até o bloco com "Centralizar ao
   // clicar" ligado; sem ele, o clique não desfaz a vista que a pessoa organizou.
-  const focusNodeAfterLayout = useFocusAfterLayout(flowContainerRef, focusNode)
+  const focusNodeAfterLayout = useFocusAfterLayout(flowContainerRef, focusNode, drawerPanes !== null && occupancy.drawer === 0)
   const selectNode = useCallback(
     (nodeId: string, { center }: { center: boolean }) => {
       setNodes((current) =>
