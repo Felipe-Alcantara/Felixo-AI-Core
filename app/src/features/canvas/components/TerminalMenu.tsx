@@ -403,7 +403,7 @@ export function TerminalMenu({
               title={
                 config.accountId === CHAIN_ACCOUNT_VALUE
                   ? 'A conta automática (cadeia) não vale para o time: escolha uma conta fixa'
-                  : 'Abre 4 agentes já ligados: coordenador, dois produtores e checador'
+                  : 'Abre 4 agentes já ligados, com um plano compartilhado: coordenador, dois produtores e checador'
               }
               className="felixo-btn mt-1.5 w-full rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-600 disabled:opacity-50"
             >
