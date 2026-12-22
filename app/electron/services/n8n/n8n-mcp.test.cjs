@@ -92,6 +92,23 @@ test('sem os nós Code à parte, só o cadastro travado existe; separar depois c
     assert.deepEqual(edicao.secretValues, { Authorization: `Bearer ${TOKEN}` })
   }))
 
+test('depois de atualizar o n8n, a ferramenta nova que muda algo entra na lista travada e nada sai dela', () => {
+  const leitura = { ok: true, tools: [{ name: 'publish_workflow' }] }
+  return cenario({ leitura }, async ({ registry, n8nMcp }) => {
+    assert.equal((await n8nMcp.salvarToken(TOKEN)).ok, true)
+    const travadas = () => registry.resolve([N8N_MCP_ID])[0].ferramentasForaDaSessao
+
+    leitura.tools = [{ name: 'ferramenta_nova_da_linha_3' }]
+    await n8nMcp.sincronizar()
+    assert.deepEqual(travadas(), ['publish_workflow', 'ferramenta_nova_da_linha_3'])
+
+    // Instância sem responder (ainda migrando): vale a anterior mais a reserva.
+    leitura.ok = false
+    await n8nMcp.sincronizar()
+    assert.ok(['publish_workflow', 'ferramenta_nova_da_linha_3', 'update_workflow'].every((nome) => travadas().includes(nome)))
+  })
+})
+
 test('instância por URL: o endpoint é o dela e a edição fica disponível (os runners são de quem a mantém)', () =>
   cenario({ modo: 'remoto', runnersExternos: undefined }, async ({ registry, n8nMcp }) => {
     assert.equal((await n8nMcp.salvarToken(TOKEN)).ok, true)

@@ -19,8 +19,9 @@ function dockerFalso(responder = () => ({ code: 0, stdout: '', stderr: '' })) {
 /**
  * Docker pronto, com o contêiner num estado dado (`null` = não existe). `runners` é o estado do
  * contêiner dos runners (`null` = não existe) e `etiqueta` o valor de `felixo.runners` no do n8n.
+ * `dados` diz se o volume de uma instalação anterior existe.
  */
-function dockerPronto({ status = null, restart = 'unless-stopped', image = N8N_IMAGE, runners = null, etiqueta = '', extra = () => null } = {}) {
+function dockerPronto({ status = null, restart = 'unless-stopped', image = N8N_IMAGE, runners = null, etiqueta = '', dados = false, extra = () => null } = {}) {
   return dockerFalso((args) => {
     const sob = extra(args)
     if (sob) return sob
@@ -32,6 +33,7 @@ function dockerPronto({ status = null, restart = 'unless-stopped', image = N8N_I
       }
       return status ? { code: 0, stdout: `${status}|${restart}|${image}|${etiqueta}\n`, stderr: '' } : { code: 1, stdout: '', stderr: 'Error: No such object: felixo-n8n' }
     }
+    if (args[0] === 'volume' && args[1] === 'inspect' && !dados) return { code: 1, stdout: '', stderr: 'Error: no such volume' }
     return { code: 0, stdout: '', stderr: '' }
   })
 }
@@ -129,13 +131,13 @@ test('o progresso soma as duas imagens em MB, sem repetir, e o `docker pull` nã
     if (imagem === N8N_IMAGE) {
       aoBaixar({ baixado: 100_000_000, total: 100_000_000 })
       aoBaixar({ baixado: 100_100_000, total: 200_000_000 })
-      aoBaixar({ baixado: 250_000_000, total: 374_000_000 })
+      aoBaixar({ baixado: 250_000_000, total: 300_000_000 })
     }
     return true
   }
   const r = await servico({ docker, puxarImagem }).install({ confirmed: true }, (p) => vistos.push(p))
   assert.equal(r.ok, true, r.message)
-  assert.deepEqual(vistos, [100, 250, 374, 567].map((baixadoMb) => ({ baixadoMb, totalMb: 567 })))
+  assert.deepEqual(vistos, [100, 250, 312, 506].map((baixadoMb) => ({ baixadoMb, totalMb: 506 })))
   assert.deepEqual(comando(docker.chamadas, 'pull'), [])
 })
 
@@ -211,6 +213,82 @@ test('separar os nós Code numa instalação antiga recria o contêiner com o me
   assert.equal((await semInstalar.enableExternalRunners({ confirmed: true })).ok, false)
 })
 
+const ANTIGA = 'docker.io/n8nio/n8n:2.49.9'
+const COPIA_DA_ANTIGA = /^felixo-n8n-data-backup-2\.49\.9-\d{14}$/
+
+test('separar os nós Code não troca a versão de quem está numa antiga', async () => {
+  const docker = dockerPronto({ status: 'running', image: ANTIGA })
+  const r = await servico({ docker, saude: async () => true }).enableExternalRunners({ confirmed: true })
+  assert.equal(r.ok, true, r.message)
+  assert.deepEqual(comando(docker.chamadas, 'run').map((run) => run.at(-1)), [ANTIGA, 'docker.io/n8nio/runners:2.49.9'])
+
+  const estranha = dockerPronto({ status: 'running', image: 'minha/imagem:dev' })
+  assert.equal((await servico({ docker: estranha }).enableExternalRunners({ confirmed: true })).ok, false)
+  assert.deepEqual(comando(estranha.chamadas, 'rm'), [])
+})
+
+test('só quem está numa versão anterior à do app recebe a oferta de atualizar', async () => {
+  const antiga = await servico({ docker: dockerPronto({ status: 'exited', image: ANTIGA }) }).status()
+  assert.deepEqual([antiga.versaoInstalada, antiga.podeAtualizar], ['2.49.9', true])
+  for (const image of [N8N_IMAGE, 'docker.io/n8nio/n8n:3.10.0', 'minha/imagem:dev']) {
+    const docker = dockerPronto({ status: 'exited', image })
+    const n8n = servico({ docker })
+    assert.equal((await n8n.status()).podeAtualizar, false, image)
+    assert.equal((await n8n.update({ confirmed: true })).ok, false, image)
+    assert.deepEqual([...comando(docker.chamadas, 'stop'), ...comando(docker.chamadas, 'rm')], [], image)
+  }
+})
+
+test('atualizar desliga o n8n, copia o volume e só então recria na versão do app, só com confirmação', async () => {
+  const docker = dockerPronto({ status: 'running', image: ANTIGA, runners: 'running' })
+  const consultas = []
+  const n8n = servico({ docker, saude: async (url) => (consultas.push(url), true) })
+  assert.equal((await n8n.update({})).needsConfirmation, true)
+  assert.deepEqual(docker.chamadas, [])
+
+  const r = await n8n.update({ confirmed: true })
+  assert.equal(r.ok, true, r.message)
+  const passos = docker.chamadas.filter((args) => ['pull', 'stop', 'run', 'rm'].includes(args[0]))
+  assert.deepEqual(passos.map((args) => args[0]), ['pull', 'pull', 'stop', 'run', 'rm', 'run', 'run'])
+  assert.deepEqual(passos[2], ['stop', N8N_RUNNERS_CONTAINER, N8N_CONTAINER])
+
+  const [copia, n8nRun, runnersRun] = comando(docker.chamadas, 'run')
+  const [de, para] = valorDe(copia, '-v')
+  assert.equal(de, `${N8N_VOLUME}:/de:ro`)
+  assert.match(para.replace(':/para', ''), COPIA_DA_ANTIGA)
+  assert.equal(n8nRun.at(-1), N8N_IMAGE)
+  assert.deepEqual(valorDe(n8nRun, '-v'), [`${N8N_VOLUME}:/home/node/.n8n`])
+  assert.equal(runnersRun.at(-1), N8N_RUNNERS_IMAGE)
+  // Só vale como atualizado com o banco já migrado.
+  assert.deepEqual(consultas, ['http://127.0.0.1:5678/healthz/readiness'])
+  // A mensagem anota a versão anterior e onde ficou a cópia.
+  assert.ok(r.message.includes('2.49.9') && r.message.includes(para.replace(':/para', '')), r.message)
+})
+
+test('cópia que falha não troca nada: religa o que estava ligado e descarta a cópia pela metade', async () => {
+  const docker = dockerPronto({
+    status: 'running',
+    image: ANTIGA,
+    extra: (args) => (args[0] === 'run' ? { code: 1, stdout: '', stderr: 'no space left on device' } : null),
+  })
+  const r = await servico({ docker }).update({ confirmed: true })
+  assert.equal(r.ok, false)
+  assert.match(r.message, /disco/)
+  assert.deepEqual(comando(docker.chamadas, 'rm'), [])
+  assert.deepEqual(comando(docker.chamadas, 'start'), [['start', N8N_CONTAINER]])
+  assert.match(comando(docker.chamadas, 'volume')[0][2], COPIA_DA_ANTIGA)
+})
+
+test('instalar por cima de dados que sobraram copia o volume antes de o n8n mexer nele', async () => {
+  const docker = dockerPronto({ dados: true })
+  const r = await servico({ docker }).install({ confirmed: true })
+  assert.equal(r.ok, true, r.message)
+  const [copia, n8nRun] = comando(docker.chamadas, 'run')
+  assert.equal(valorDe(copia, '-v')[0], `${N8N_VOLUME}:/de:ro`)
+  assert.equal(n8nRun.at(-1), N8N_IMAGE)
+  assert.match(r.message, /felixo-n8n-data-backup-anterior-\d{14}/)
+})
+
 test('com outro n8n já respondendo na porta 5678, instalar recusa e sugere conectar por URL', async () => {
   const docker = dockerPronto()
   const r = await servico({ docker, saude: async () => true }).install({ confirmed: true })
@@ -266,7 +344,7 @@ test('desinstalar tira os contêineres e a rede e mantém os dados; apagar os da
   assert.equal((await n8n.deleteData({})).ok, false)
   assert.deepEqual(comando(docker.chamadas, 'volume'), [])
   assert.equal((await n8n.deleteData({ confirmed: true })).ok, true)
-  assert.deepEqual(comando(docker.chamadas, 'volume'), [['volume', 'rm', N8N_VOLUME]])
+  assert.deepEqual(comando(docker.chamadas, 'volume').filter((args) => args[1] === 'rm'), [['volume', 'rm', N8N_VOLUME]])
 })
 
 test('falha do docker vira mensagem em português, sem esconder o motivo', async () => {

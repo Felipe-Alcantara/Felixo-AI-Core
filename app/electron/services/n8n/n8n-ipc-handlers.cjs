@@ -168,6 +168,13 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
     if (resultado.ok) await mcp?.sincronizar()
     return resultado
   }))
+  ipcMain.handle('n8n:update', exclusivo(async (request) => {
+    const resultado = await comProgresso((aoProgredir) =>
+      n8n.update({ confirmed: request?.confirmed === true }, aoProgredir))
+    // Mesmo quando o n8n demora a responder os contêineres já podem ser os novos: a trava do MCP é relida.
+    if (!resultado.needsConfirmation) await mcp?.sincronizar()
+    return resultado
+  }))
   ipcMain.handle('n8n:start', exclusivo(() => n8n.start()))
   ipcMain.handle('n8n:stop', exclusivo(() => n8n.stop()))
   ipcMain.handle('n8n:set-autostart', exclusivo((ligado) => n8n.setAutostart(ligado === true)))

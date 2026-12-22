@@ -12,6 +12,7 @@ function ligar(status: Partial<N8nStatus>) {
     status: vi.fn(async () => ({ ok: true, status: atual })),
     install: vi.fn(async () => ({ ok: true, message: 'n8n instalado e rodando.' })),
     enableExternalRunners: vi.fn(async () => ({ ok: true, message: 'Os nós Code agora rodam à parte.' })),
+    update: vi.fn(async () => ({ ok: true, message: 'n8n atualizado.' })),
     start: vi.fn(async () => ({ ok: true })),
     stop: vi.fn(async () => ({ ok: true })),
     setAutostart: vi.fn(async () => ({ ok: true })),
@@ -136,6 +137,17 @@ describe('Workflows do n8n', () => {
     render(<N8nSection />)
     expect(await screen.findByText('Rodando.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Separar os nós Code' })).toBeNull()
+  })
+
+  it('versão anterior à do app: avisa o que muda e só atualiza depois de confirmar', async () => {
+    const n8n = ligar({ modo: 'local', estado: 'parado', versaoInstalada: '2.48.0', podeAtualizar: true })
+    render(<N8nSection />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Atualizar o n8n' }))
+    expect(screen.getByText(/nós antigos .* deixam de funcionar/)).toBeTruthy()
+    expect(n8n.update).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar os dados e atualizar' }))
+    await waitFor(() => expect(n8n.update).toHaveBeenCalledWith({ confirmed: true }))
+    expect(await screen.findByText('n8n atualizado.')).toBeTruthy()
   })
 
   it('MCP para os agentes: salva o token digitado e depois só oferece remover', async () => {

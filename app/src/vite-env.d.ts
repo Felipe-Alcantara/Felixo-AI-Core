@@ -530,6 +530,8 @@ declare global {
         status: () => Promise<{ ok: boolean; status?: N8nStatus; busy?: boolean; message?: string }>
         install: (request: { confirmed: boolean }) => Promise<N8nActionResult>
         enableExternalRunners: (request: { confirmed: boolean }) => Promise<N8nActionResult>
+        /** Copia o volume de dados e recria os contêineres na versão do app. */
+        update: (request: { confirmed: boolean }) => Promise<N8nActionResult>
         /** Download das imagens em andamento; `null` quando acaba. Devolve o cancelamento da inscrição. */
         onProgress: (callback: (progresso: N8nProgress | null) => void) => () => void
         start: () => Promise<N8nActionResult>

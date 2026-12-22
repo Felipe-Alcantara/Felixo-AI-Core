@@ -170,12 +170,18 @@ function createN8nMcp({ registry, n8n, lerFerramentas = criarLeitorDeFerramentas
     return { ok: true, message: instaladas.ok ? salvo : `${salvo} As skills oficiais não foram baixadas agora (${instaladas.message}); salve o token de novo para tentar.` }
   }
 
-  /** Depois de separar os nós Code (ou de trocar de instância): refaz os cadastros com o token guardado. */
+  /**
+   * Depois de separar os nós Code ou de atualizar o n8n: refaz os cadastros com o token guardado. A
+   * lista travada é relida (versão nova traz ferramenta nova) e só cresce: sem resposta da instância,
+   * fica a anterior mais a reserva.
+   */
   async function sincronizar() {
     const atual = registry.resolve([N8N_MCP_ID]).find((server) => server.id === N8N_MCP_ID && server.origem === ORIGEM)
     const autorizacao = atual?.secretValues?.Authorization
     if (!autorizacao) return
-    await gravar(atual.url, autorizacao, edicaoLiberavel(await n8n.status()), atual.ferramentasForaDaSessao?.length ? atual.ferramentasForaDaSessao : FERRAMENTAS_DE_EDICAO)
+    const teste = await lerFerramentas({ url: atual.url, autorizacao })
+    const fora = new Set([...(atual.ferramentasForaDaSessao ?? []), ...bloqueadas(teste.ok ? (teste.tools ?? []) : [])])
+    await gravar(atual.url, autorizacao, edicaoLiberavel(await n8n.status()), [...fora])
   }
 
   /** Tira os dois cadastros do app (e o token do cofre) e as skills; o de mesmo nome feito à mão fica. */

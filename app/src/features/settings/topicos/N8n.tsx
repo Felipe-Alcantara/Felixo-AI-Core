@@ -32,7 +32,7 @@ export function N8nSection() {
   const [status, setStatus] = useState<N8nStatus | null>(null)
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [mensagem, setMensagem] = useState<{ ok: boolean; texto: string } | null>(null)
-  const [confirmar, setConfirmar] = useState<'instalar' | 'apagar' | 'runners' | null>(null)
+  const [confirmar, setConfirmar] = useState<'instalar' | 'apagar' | 'runners' | 'atualizar' | null>(null)
   const [url, setUrl] = useState('')
   const [chave, setChave] = useState('')
   const chaveId = useId()
@@ -177,7 +177,8 @@ export function N8nSection() {
             Vai baixar as imagens oficiais <code>{status.imagem.nome}</code> e a do runner na mesma versão (cerca de{' '}
             {status.imagem.tamanhoMb} MB ao todo) e criar os contêineres felixo-n8n e felixo-n8n-runners. Só esta máquina
             acessa o n8n (127.0.0.1:5678), e os nós Code rodam no contêiner do runner, longe das credenciais. Os dois
-            continuam ligados com o app fechado, enquanto o Docker estiver rodando.
+            continuam ligados com o app fechado, enquanto o Docker estiver rodando. Se sobraram dados de uma instalação
+            anterior, o app copia o volume antes de o n8n mexer nele.
           </p>
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => void executar('Baixando e instalando… pode levar alguns minutos.', () => n8n.install({ confirmed: true }))} className={`${BOTAO} felixo-settings-btn-primary`}>
@@ -247,6 +248,41 @@ export function N8nSection() {
         </div>
       )}
 
+      {local && status?.podeAtualizar && (
+        <div data-tone="warn" className="felixo-settings-notice mt-3">
+          <p>
+            Há uma versão nova do n8n: {status.imagem.versao} (a instalada é a {status.versaoInstalada}). Antes de atualizar,
+            abra o editor em Settings → Migration Report e resolva o que ele apontar.
+          </p>
+          {confirmar !== 'atualizar' ? (
+            <button type="button" disabled={travado} onClick={() => setConfirmar('atualizar')} className={`${BOTAO} mt-2`}>
+              Atualizar o n8n
+            </button>
+          ) : (
+            <>
+              <p className="mt-2">
+                O app baixa cerca de {status.imagem.tamanhoMb} MB, desliga o n8n, copia workflows, credenciais e a chave para
+                um volume de segurança e religa na versão nova. Na linha 3, nós antigos (Function, Cron, Interval e outros)
+                deixam de funcionar, pacotes da comunidade não verificados param de carregar e cada tarefa do nó Code tem 60
+                segundos.
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void executar('Copiando os dados e atualizando… pode levar alguns minutos.', () => n8n.update({ confirmed: true }))}
+                  className={BOTAO}
+                >
+                  Copiar os dados e atualizar
+                </button>
+                <button type="button" onClick={() => setConfirmar(null)} className={BOTAO}>
+                  Cancelar
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       {local && status && (
         <>
           <div className="felixo-settings-item my-3 flex items-center justify-between gap-3">
@@ -262,7 +298,8 @@ export function N8nSection() {
           </div>
           <AdvancedOptions>
             <p className="text-xs text-zinc-500">
-              Versão {status.imagem.versao}. Desinstalar tira o contêiner e mantém workflows e credenciais no volume felixo-n8n-data.
+              Versão {status.versaoInstalada ?? status.imagem.versao}. Desinstalar tira o contêiner e mantém workflows e
+              credenciais no volume felixo-n8n-data. Apagar os dados leva junto as cópias feitas nas atualizações.
             </p>
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={travado} onClick={() => void executar('Desinstalando…', () => n8n.uninstall())} className={BOTAO}>

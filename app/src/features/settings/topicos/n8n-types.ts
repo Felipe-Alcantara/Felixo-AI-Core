@@ -6,6 +6,10 @@ export type N8nStatus = {
   imagem: { nome: string; versao: string; tamanhoMb: number }
   iniciaComComputador?: boolean
   imagemInstalada?: string
+  /** Versão do contêiner; `null` numa imagem que o app não pôs ali. */
+  versaoInstalada?: string | null
+  /** A instalação é de uma versão anterior à do app: a tela oferece atualizar. */
+  podeAtualizar?: boolean
   detalhe?: string
   /** Os nós Code rodam num contêiner à parte (só na instância local; condição para os agentes criarem workflows). */
   runnersExternos?: boolean
