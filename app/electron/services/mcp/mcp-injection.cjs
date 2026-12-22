@@ -3,11 +3,46 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const smolToml = require('smol-toml')
 
 const { buildGeminiHome, cleanupGeminiHomes } = require('./gemini-home.cjs')
 const { secretVariable } = require('./mcp-registry.cjs')
 
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
+
+/** Entradas do catálogo que também chegam à CLI por plugin ou extensão com o mesmo nome. */
+const TAMBEM_PLUGIN = new Set(['context7'])
+
+/**
+ * A CLI com este ambiente já traz o servidor por plugin (Claude, Codex) ou extensão (Gemini)?
+ * Ligar o do app junto daria ao agente duas cópias das mesmas ferramentas.
+ */
+function temPlugin(providerId, nome, { env = {}, cwd, fileSystem = fs } = {}) {
+  const casa = env.USERPROFILE || env.HOME || os.homedir()
+  const ler = (arquivo, parse) => {
+    try {
+      return parse(fileSystem.readFileSync(arquivo, 'utf8'))
+    } catch {
+      return null
+    }
+  }
+  const doNome = (id) => id.startsWith(`${nome}@`)
+  if (providerId === 'gemini') {
+    // shortcut: extensão instalada conta mesmo desativada; ler extension-enablement.json se alguém precisar.
+    return ler(path.join(env.GEMINI_CLI_HOME || casa, '.gemini', 'extensions', nome, 'gemini-extension.json'), String) !== null
+  }
+  if (providerId === 'codex') {
+    const config = ler(path.join(env.CODEX_HOME || path.join(casa, '.codex'), 'config.toml'), smolToml.parse)
+    return Object.entries(config?.plugins ?? {}).some(([id, plugin]) => doNome(id) && plugin?.enabled !== false)
+  }
+  // Do mais geral ao mais específico: o do projeto vence o da conta, como no Claude.
+  const arquivos = [
+    path.join(env.CLAUDE_CONFIG_DIR || path.join(casa, '.claude'), 'settings.json'),
+    ...(cwd ? ['settings.json', 'settings.local.json'].map((name) => path.join(cwd, '.claude', name)) : []),
+  ]
+  const ligados = Object.assign({}, ...arquivos.map((arquivo) => ler(arquivo, JSON.parse)?.enabledPlugins))
+  return Object.entries(ligados).some(([id, ligado]) => doNome(id) && ligado === true)
+}
 
 /**
  * Monta o que um terminal precisa para enxergar os MCPs do registro sem
@@ -125,17 +160,23 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
       const gravados = owned(providerId, terminalEnv)
       pedidos = pedidos.filter((server) => !gravados.has(server.id))
     }
-    if (pedidos.length === 0) return null
+    const peloPlugin = pedidos
+      .filter((server) => server.origem === `catalogo:${server.id}` && TAMBEM_PLUGIN.has(server.id))
+      .filter((server) => temPlugin(providerId, server.id, { env: terminalEnv, cwd, fileSystem }))
+      .map((server) => server.id)
+    pedidos = pedidos.filter((server) => !peloPlugin.includes(server.id))
+    const semNada = { args: [], env: {}, ignorados: peloPlugin, dispose: () => {} }
+    if (pedidos.length === 0) return peloPlugin.length > 0 ? semNada : null
 
     const safeName = String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
     if (providerId === 'gemini') {
       const pronto = buildGeminiHome({ servers: pedidos, env: terminalEnv, root: geminiHomes, name: safeName, fileSystem })
-      return { args: [], env: {}, ignorados: [], dispose: () => {}, ...pronto }
+      return { ...semNada, ...pronto, ignorados: [...peloPlugin, ...(pronto?.ignorados ?? [])] }
     }
 
     const daPessoa = providerId === 'codex' ? codexConfigNames(terminalEnv, cwd, fileSystem) : new Set()
     const servers = pedidos.filter((server) => !daPessoa.has(server.id))
-    const ignorados = pedidos.filter((server) => daPessoa.has(server.id)).map((server) => server.id)
+    const ignorados = [...peloPlugin, ...pedidos.filter((server) => daPessoa.has(server.id)).map((server) => server.id)]
 
     const file = path.join(sessionsDir, `${safeName}.claude.json`)
     const { args, env, files } = providerId === 'claude' ? claudeInjection(servers, file) : codexInjection(servers)
@@ -188,4 +229,4 @@ function codexConfigNames(env, cwd, fileSystem) {
   return nomes
 }
 
-module.exports = { createMcpInjection, claudeInjection, codexConfigNames, codexInjection }
+module.exports = { createMcpInjection, claudeInjection, codexConfigNames, codexInjection, temPlugin, TAMBEM_PLUGIN }

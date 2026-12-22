@@ -319,7 +319,7 @@ class PtyProcessManager {
       this.reportLayer(
         options,
         'MCP',
-        `Não entregue ao ${provider === 'gemini' ? 'Gemini' : 'Codex'} porque a configuração dele já tem um servidor com o mesmo nome: ${injection.ignorados.join(', ')}. Vale o que está na configuração.`,
+        `Não entregue ao ${{ claude: 'Claude', codex: 'Codex', gemini: 'Gemini' }[provider]} porque a configuração dele já tem um servidor ou plugin com o mesmo nome: ${injection.ignorados.join(', ')}. Vale o que já está lá.`,
         'mcp-nome-repetido',
       )
     }

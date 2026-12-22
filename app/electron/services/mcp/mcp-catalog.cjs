@@ -14,6 +14,7 @@ const path = require('node:path')
 
 const { validarEntrada } = require('./mcp-catalog-validator.cjs')
 const { detectarNavegador } = require('./mcp-installers.cjs')
+const { temPlugin, TAMBEM_PLUGIN } = require('./mcp-injection.cjs')
 
 const ORIGEM = 'catalogo:'
 // Instalado a partir do registro oficial, sem curadoria.
@@ -39,7 +40,7 @@ function getBundledMcpCatalogDir({ appRoot = path.join(__dirname, '..', '..', '.
  *   `chromium` baixa o navegador de um MCP de navegador quando não há Edge nem Chrome e devolve o `env` a mais.
  * @param {Function} options.health `(servidor, saude, signal)` → resultado de `checkMcpHealth`.
  */
-function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, platformName = process.platform, arch = process.arch, navegador = () => detectarNavegador({ platformName }), logger = console }) {
+function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, platformName = process.platform, arch = process.arch, env = process.env, navegador = () => detectarNavegador({ platformName }), logger = console }) {
   /** Rascunhos vindos da busca no registro, só nesta execução. */
   const drafts = new Map()
   const serversDir = path.join(userData, 'mcp', 'servidores')
@@ -73,13 +74,21 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
 
   function list() {
     const installed = installedIds()
-    return entries().map((entrada) => ({
-      entrada,
-      instalado: installed.has(entrada.felixo.id),
-      compativel: entrada.felixo.sistemas?.includes(platformName) ?? true,
-      // A tela diz antes de instalar qual navegador será usado, ou que um será baixado.
-      ...(entrada.felixo.navegador ? { navegador: navegador() } : {}),
-    }))
+    return entries().map((entrada) => {
+      const { id } = entrada.felixo
+      // Só o login do sistema: nas contas do app a conferência acontece ao abrir o terminal (mcp-injection).
+      const peloPlugin = TAMBEM_PLUGIN.has(id)
+        ? [['claude', 'Claude'], ['codex', 'Codex'], ['gemini', 'Gemini']].filter(([cli]) => temPlugin(cli, id, { env })).map(([, nome]) => nome)
+        : []
+      return {
+        entrada,
+        instalado: installed.has(id),
+        compativel: entrada.felixo.sistemas?.includes(platformName) ?? true,
+        // A tela diz antes de instalar qual navegador será usado, ou que um será baixado.
+        ...(entrada.felixo.navegador ? { navegador: navegador() } : {}),
+        ...(peloPlugin.length > 0 && { peloPlugin }),
+      }
+    })
   }
 
   /** MCP de navegador: qual navegador e onde ele salva arquivos dependem deste computador. */

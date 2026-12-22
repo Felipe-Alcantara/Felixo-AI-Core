@@ -8,6 +8,7 @@ const path = require('node:path')
 const { createMcpRegistry } = require('./mcp-registry.cjs')
 const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInjection, codexInjection } = require('./mcp-injection.cjs')
+const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs')
 const { PtyProcessManager } = require('../pty-process-manager.cjs')
 
 const safeStorage = assincrono({
@@ -54,6 +55,74 @@ test('ao criar a injecao, arquivo de sessao deixado por um app que caiu e apagad
     fs.writeFileSync(velho, '{}')
     createMcpInjection({ registry, userData })
     assert.equal(fs.existsSync(velho), false)
+  })
+})
+
+// A entrada de verdade que acompanha o app, cadastrada pelo mesmo caminho da tela.
+async function comContext7(run) {
+  await fixture(async ({ registry, userData }) => {
+    const casa = path.join(userData, 'casa')
+    const env = { USERPROFILE: casa, HOME: casa }
+    const catalog = createMcpCatalog({ catalogDir: getBundledMcpCatalogDir(), userData, registry, installers: {}, health: async () => ({ ok: true }), env })
+    await catalog.preparar('context7')
+    await run({ catalog, env, casa, build: createMcpInjection({ registry, userData }) })
+  })
+}
+
+test('Context7: os três agentes recebem o endereço, e a chave só vai pelo ambiente do terminal', async () => {
+  await comContext7(async ({ catalog, env, casa, build }) => {
+    await catalog.concluir('context7', { segredos: { Authorization: 'ctx7sk-SEGREDO' } })
+    const variavel = 'FELIXO_MCP_CONTEXT7_AUTHORIZATION'
+    const url = 'https://mcp.context7.com/mcp'
+    const referencia = { Authorization: `\${${variavel}}` }
+    const gemini = () => path.join(build({ ids: ['context7'], providerId: 'gemini', sessionId: 'g', env }).env.GEMINI_CLI_HOME, '.gemini', 'settings.json')
+
+    const claude = build({ ids: ['context7'], providerId: 'claude', sessionId: 'c', env })
+    const doClaude = fs.readFileSync(claude.args[1], 'utf8')
+    assert.deepEqual(JSON.parse(doClaude).mcpServers.context7, { type: 'http', url, headers: referencia })
+    const codex = build({ ids: ['context7'], providerId: 'codex', sessionId: 'x', env })
+    assert.ok(codex.args.includes(`mcp_servers.context7.url="${url}"`))
+    assert.ok(codex.args.includes(`mcp_servers.context7.env_http_headers={Authorization="${variavel}"}`))
+    fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+    fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+    const doGemini = fs.readFileSync(gemini(), 'utf8')
+    assert.deepEqual(JSON.parse(doGemini).mcpServers.context7, { url, type: 'http', headers: referencia })
+
+    for (const texto of [doClaude, doGemini, claude.args.join(' '), codex.args.join(' ')]) assert.equal(texto.includes('SEGREDO'), false)
+    assert.equal(claude.env[variavel], 'ctx7sk-SEGREDO')
+    assert.equal(codex.env[variavel], 'ctx7sk-SEGREDO')
+  })
+})
+
+test('Context7: sem chave não vai cabeçalho; com o plugin ou a extensão já ligados, o app não liga um segundo', async () => {
+  await comContext7(async ({ catalog, env, casa, build }) => {
+    await catalog.concluir('context7')
+    const pedir = (providerId, cwd) => build({ ids: ['context7'], providerId, sessionId: providerId, env, cwd })
+    const semChave = pedir('claude')
+    assert.deepEqual(JSON.parse(fs.readFileSync(semChave.args[1], 'utf8')).mcpServers.context7, { type: 'http', url: 'https://mcp.context7.com/mcp', headers: {} })
+    assert.deepEqual(semChave.env, {})
+
+    const escrever = (arquivo, texto) => {
+      fs.mkdirSync(path.dirname(arquivo), { recursive: true })
+      fs.writeFileSync(arquivo, texto)
+    }
+    const cwd = path.join(casa, 'projeto')
+    escrever(path.join(casa, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: { 'context7@claude-plugins-official': true } }))
+    escrever(path.join(casa, '.codex', 'config.toml'), '[plugins."context7@context7-marketplace"]\nenabled = true\n')
+    escrever(path.join(casa, '.gemini', 'extensions', 'context7', 'gemini-extension.json'), '{}')
+    for (const providerId of ['claude', 'codex', 'gemini']) {
+      const pronto = pedir(providerId)
+      assert.deepEqual([pronto.args, pronto.env, pronto.ignorados], [[], {}, ['context7']], providerId)
+    }
+
+    const naVitrine = catalog.list().find((item) => item.entrada.felixo.id === 'context7')
+    assert.deepEqual(naVitrine.peloPlugin, ['Claude', 'Codex', 'Gemini'])
+
+    // Desligado no projeto ou na conta, o app volta a entregar o dele.
+    escrever(path.join(cwd, '.claude', 'settings.local.json'), JSON.stringify({ enabledPlugins: { 'context7@claude-plugins-official': false } }))
+    assert.deepEqual(pedir('claude', cwd).ignorados, [])
+    escrever(path.join(casa, '.codex', 'config.toml'), '[plugins."context7@context7-marketplace"]\nenabled = false\n')
+    assert.deepEqual(pedir('codex').ignorados, [])
   })
 })
 
