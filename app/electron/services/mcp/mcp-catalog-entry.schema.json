@@ -572,6 +572,7 @@
                 "agentCanvasWrite",
                 "agentPresets",
                 "cliPlugins",
+                "androidDevice",
                 "shortcuts"
               ]
             },
