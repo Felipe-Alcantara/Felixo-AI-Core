@@ -307,7 +307,9 @@ O atalho só existe enquanto precisa: `cli-auto-install.cjs` o reconcilia no reg
 `node.exe` de verdade aparece no PATH. Os caminhos saem de `%~dp0` e o arquivo é só
 ASCII, porque o `cmd.exe` lê o `.cmd` na página de código OEM e um perfil acentuado
 (`C:\Users\João`) corromperia um caminho literal. A prova com ConPTY real é
-`managed-codex-native-shim.integration.test.cjs` (`npm run test:native`).
+`managed-codex-native-shim.integration.test.cjs` (`npm run test:native`). No app
+instalado, quem prova é o job `instalado` do ciclo de instalação das CLIs
+([CICLO-INSTALACAO-CLIS.md](../validation/CICLO-INSTALACAO-CLIS.md#o-codex-num-windows-sem-node)).
 
 O Gemini é JavaScript puro, sem binário nativo, e o conserto dele é outro: no Windows o
 `node.cmd` do app roda com `-r runtime-bin\console-stdin.cjs` (cópia de

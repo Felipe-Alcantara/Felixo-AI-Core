@@ -56,6 +56,24 @@ Se o Release for mais velho que o runner e não tiver um módulo que ele usa (`i
 exemplo), o filho sai com o código **4** (`erro-do-runner`) e nomeia o módulo, em vez de cair com o
 código 1 do `require` quebrado, que seria lido como regressão.
 
+## O Codex num Windows sem Node
+
+O `windows-latest` traz Node, então o `codex.cmd` do npm funciona nele e as quatro rodadas não veem o
+`Error: stdin is not a terminal` de quem instala o app sem Node. O job `instalado` tem por isso um passo
+a mais, `app/scripts/codex-sem-node.cjs`, que sobe o app recém-instalado (perfil isolado, `devtools
+launch --packaged`) com o `PATH` sem Node e com `ProgramFiles` numa pasta vazia, porque o app acrescenta
+`Program Files\nodejs` sozinho. O app instala as CLIs como na primeira abertura, e o passo abre o Codex
+pelo mesmo `pty.spawn` do bloco do canvas, num PTY real:
+
+1. **Com o atalho nativo** (`clis\native-bin\codex.cmd`), a interface do Codex precisa aparecer.
+2. **Sem ele** (o passo o apaga), o mesmo Codex precisa falhar com `stdin is not a terminal`. É o
+   controle negativo, em toda execução: se o Codex abrir mesmo assim, o passo reprova, porque deixou de
+   olhar para o defeito.
+
+O `CODEX_HOME` é isolado e aponta um provedor local que não existe, então a interface abre sem conta e
+nada é enviado. Código de saída: 0 provado, 1 reprovado, 2 quando a instalação das CLIs não terminou (não
+há o que provar). Como o resto do job, ele prova a **versão já publicada**.
+
 ## Quando o workflow roda
 
 - **Push na `main`**, só quando muda código que o ciclo executa (a lista está em `on.push.paths`, sem
