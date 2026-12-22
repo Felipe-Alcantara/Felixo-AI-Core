@@ -8,6 +8,7 @@ import { Excalidraw } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
 import type { AppState, ExcalidrawImperativeAPI, ExcalidrawProps } from '@excalidraw/excalidraw/types'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
+import { useI18n } from '../../i18n/useI18n'
 import { isExcalidrawEmbedLink, isolatedEmbedSrc } from '../services/excalidraw-embeds'
 import { IsolatedEmbedFrame } from './IsolatedEmbedFrame'
 import { corrigirEscalaDoExcalidraw } from './excalidraw-escala'
@@ -36,6 +37,7 @@ const renderEmbeddable: NonNullable<ExcalidrawProps['renderEmbeddable']> = (elem
  * formato serializável que persistimos, e injeta a cena inicial salva.
  */
 export default function ExcalidrawCanvas({ initialScene, onSceneChange }: ExcalidrawCanvasProps) {
+  const { locale } = useI18n()
   // O `<Excalidraw>` é um `React.memo` que compara as props por identidade (menos
   // `initialData`, lido só na montagem): uma função nova a cada render do bloco
   // atualizava o editor inteiro e disparava um `onChange` sem edição.
@@ -63,6 +65,9 @@ export default function ExcalidrawCanvas({ initialScene, onSceneChange }: Excali
     <div ref={areaRef} className="nodrag nowheel nopan h-full w-full">
       <Excalidraw
         excalidrawAPI={guardarApi}
+        // Ele grava o idioma dele no `lang` do documento, de onde o tutorial e o botão Ajuda leem o do app: sem isto,
+        // abrir um desenho com o app em português deixava os dois em inglês.
+        langCode={locale}
         // Os 14 domínios do Excalidraw voltam (17/11/2026); o `frame-src` da CSP
         // do build (scripts/renderer-csp.cjs) tem os mesmos hosts. Função que
         // responde sempre boolean: `undefined` cairia na lista embutida.

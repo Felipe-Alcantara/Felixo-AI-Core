@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setLocale } from '../../i18n/i18n-store'
 import ExcalidrawCanvas from './ExcalidrawCanvas'
 
 /** Props de cada render do `<Excalidraw>`; o editor real não monta aqui. */
@@ -16,6 +17,7 @@ vi.mock('@excalidraw/excalidraw', () => ({
 describe('ExcalidrawCanvas', () => {
   afterEach(() => {
     cleanup()
+    setLocale('pt-BR')
     renders.length = 0
   })
 
@@ -34,6 +36,15 @@ describe('ExcalidrawCanvas', () => {
     for (const prop of Object.keys(antes).filter((nome) => nome !== 'initialData')) {
       expect(depois[prop], prop).toBe(antes[prop])
     }
+  })
+
+  // O editor grava o idioma dele no `lang` do documento, e o tutorial lê de lá.
+  it('o editor abre no idioma do app e acompanha a troca', () => {
+    render(<ExcalidrawCanvas initialScene={null} onSceneChange={vi.fn()} />)
+    expect(renders.at(-1)?.langCode).toBe('pt-BR')
+
+    act(() => setLocale('en'))
+    expect(renders.at(-1)?.langCode).toBe('en')
   })
 
   it('o onChange do editor entrega ao bloco os elementos e só a cor de fundo', () => {
