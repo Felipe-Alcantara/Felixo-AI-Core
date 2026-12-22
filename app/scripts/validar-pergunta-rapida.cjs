@@ -138,6 +138,9 @@ async function principal() {
 
   // O app nasce FECHADO e já com o pedido na linha de comando.
   const app = abrir(['--pergunta'])
+  let saidaDoApp = null
+  app.on('exit', (codigo, sinal) => { saidaDoApp = { codigo, sinal, ms: Date.now() - nasceu } })
+  const nasceu = Date.now()
   const { chromium } = require('playwright-core')
   let navegador
   try {
@@ -164,6 +167,7 @@ async function principal() {
     }
 
     const passo = async (id, nome, acao) => {
+      if (saidaDoApp) return void passos.push({ id, nome, ok: false, detalhe: `o app encerrou: ${JSON.stringify(saidaDoApp)}` })
       const inicio = Date.now()
       try {
         const detalhe = await acao()
@@ -196,11 +200,14 @@ async function principal() {
     }
 
     const geometria = async () => {
+      await dormir(800) // a animação de abertura: medir no meio dela dá um painel de 16 px
       const painel = await caixa.boundingBox()
       const barra = await page.locator('[data-felixo-region="topbar"]').boundingBox()
       const [largura, altura] = await page.evaluate(() => [window.innerWidth, window.innerHeight])
-      const medida = { painel: Object.fromEntries(Object.entries(painel).map(([k, v]) => [k, Math.round(v)])), barraFim: Math.round(barra.y + barra.height), janela: [largura, altura] }
-      conferir(painel.x >= 0 && painel.x + painel.width <= largura && painel.y + painel.height <= altura && painel.y >= barra.y + barra.height - 1, `painel fora da janela ou sobre a barra: ${JSON.stringify(medida)}`)
+      const botao = await gatilho.boundingBox()
+      const medida = { painel: Object.fromEntries(Object.entries(painel).map(([k, v]) => [k, Math.round(v)])), botaoFim: Math.round(botao.y + botao.height), barraFim: Math.round(barra.y + barra.height), janela: [largura, altura] }
+      // Abaixo do botão (o vão dele até o fim da barra é de poucos px) e inteiro na janela.
+      conferir(painel.x >= 0 && painel.x + painel.width <= largura && painel.y + painel.height <= altura && painel.y >= botao.y + botao.height && painel.height > 100, `painel fora da janela ou sobre o botão: ${JSON.stringify(medida)}`)
       return medida
     }
 
@@ -213,7 +220,7 @@ async function principal() {
       await fecharCaixa()
       await page.getByRole('button', { name: 'Configurações', exact: true }).click()
       const config = page.getByRole('dialog', { name: /Configurações/ })
-      await config.getByRole('tab', { name: /Agentes/ }).click()
+      await config.getByRole('button', { name: 'Agentes', exact: true }).click()
       await config.getByRole('button', { name: /opções avançadas/i }).click()
       await config.getByRole('combobox', { name: 'Modelo da pergunta rápida' }).click()
       await page.getByRole('option', { name: /haiku/i }).first().click()
@@ -322,15 +329,15 @@ async function principal() {
     await passo('13', 'Continuar como agente abre o formulário com CLI, modelo e conversa', async () => {
       await abrirCaixa()
       await caixa.getByRole('button', { name: 'Continuar como agente' }).click()
-      const contexto = page.getByRole('textbox', { name: 'Contexto inicial', includeHidden: true }).first()
+      const painel = page.getByRole('group', { name: 'Configurar novo agente' })
+      await painel.waitFor({ timeout: 10_000 })
+      await dormir(1_000)
+      conferir(await painel.isVisible(), 'o formulário abriu e se fechou sozinho')
+      const contexto = painel.getByRole('textbox', { name: 'Contexto inicial', includeHidden: true })
       await contexto.waitFor({ state: 'attached' })
       const valor = await contexto.inputValue()
       conferir(valor.includes('**Pergunta:** PRIMEIRA'), `contexto sem a conversa: ${valor.slice(0, 120)}`)
-      const formulario = await contexto.evaluate((el) => {
-        let no = el
-        while (no.parentElement && !/Abrir|Criar/.test(no.innerText)) no = no.parentElement
-        return no.innerText.replace(/\s+/g, ' ').slice(0, 600)
-      })
+      const formulario = (await painel.innerText()).replace(/\s+/g, ' ').slice(0, 600)
       conferir(/claude/i.test(formulario) && /haiku/i.test(formulario), `formulário sem CLI/modelo: ${formulario}`)
       return { formulario }
     })
@@ -380,9 +387,22 @@ async function principal() {
       await fecharCaixa()
       await page.setViewportSize({ width: 720, height: 500 })
       await abrirCaixa()
-      return geometria()
+      const medida = await geometria()
+      // Janela estreita: a barra lateral nasce recolhida, e o formulário não pode abrir escondido nela.
+      await caixa.getByRole('button', { name: /PRIMEIRA/ }).or(caixa.locator('p.whitespace-pre-wrap')).first().waitFor()
+      if (await caixa.getByRole('button', { name: /PRIMEIRA/ }).count()) await caixa.getByRole('button', { name: /PRIMEIRA/ }).first().click()
+      await caixa.getByRole('button', { name: 'Continuar como agente' }).click()
+      const painel = page.getByRole('group', { name: 'Configurar novo agente' })
+      await painel.waitFor({ timeout: 10_000 })
+      await dormir(1_000)
+      conferir(await page.locator('.felixo-workbench-sidebar').evaluate((el) => !el.classList.contains('is-collapsed')), 'o formulário abriu com a barra lateral recolhida')
+      return medida
     })
   } finally {
+    if (saidaDoApp) console.log(`o app encerrou sozinho: ${JSON.stringify(saidaDoApp)}`)
+    // O log do app é o que explica um passo que falhou.
+    const logs = path.join(userData, 'logs')
+    if (fs.existsSync(logs)) fs.cpSync(logs, path.join(saida, 'logs'), { recursive: true })
     await navegador?.close().catch(() => {})
     app.kill()
     api.closeAllConnections()
