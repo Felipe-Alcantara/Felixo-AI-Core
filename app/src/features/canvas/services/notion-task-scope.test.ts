@@ -86,7 +86,7 @@ describe('recorte da tabela do bloco Tarefas Notion', () => {
     expect(storage.data.size).toBe(0)
   })
 
-  it('as três abas fixas estão sempre na barra, com Abertas primeiro', () => {
+  it('as três abas fixas estão sempre na barra, com Para fazer primeiro', () => {
     expect(BUILT_IN_VIEWS.map((view) => view.id)).toEqual(['open', 'done', 'all'])
   })
 

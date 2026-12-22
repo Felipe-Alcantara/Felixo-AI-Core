@@ -37,7 +37,7 @@ describe('lote a partir da seleção no bloco Tarefas Notion', () => {
     const onOpenBatch = vi.fn(async () => ({ ok: true, message: '2 agentes abertos.' }))
     render(<NotionTasksPanel savedSelection={{ connectionId: 'conn-1', dataSourceId: 'db-1' }} savedAutoSync={false} onOpenBatch={onOpenBatch} />)
 
-    fireEvent.click(await screen.findByRole('tab', { name: /^Abertas/ }))
+    fireEvent.click(await screen.findByRole('tab', { name: /^Para fazer/ }))
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Selecionar Task 3 para o lote' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Task 1 para o lote' }))
     expect(screen.getByRole('group', { name: 'Lote selecionado' }).textContent).toContain('2 tasks selecionadas')

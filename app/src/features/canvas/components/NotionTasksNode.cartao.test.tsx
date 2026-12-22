@@ -68,7 +68,7 @@ describe('tabela aberta por um cartão do Painel', () => {
     fireEvent.change(screen.getByLabelText('Buscar tarefas Notion'), { target: { value: 'minha loja' } })
     fireEvent.click(cartao)
 
-    expect((await screen.findByRole('tab', { name: /^Abertas/ }, ESPERA)).textContent).toBe('Abertas 1.800')
+    expect((await screen.findByRole('tab', { name: /^Para fazer/ }, ESPERA)).textContent).toBe('Para fazer 1.800')
     expect(screen.getByRole('tab', { name: /^Todas/ }).textContent).toBe('Todas 2.400')
     expect((screen.getByLabelText('Buscar tarefas Notion') as HTMLInputElement).value).toBe('')
     expect(listTasks).toHaveBeenCalledWith({ connectionId: 'c1', dataSourceId: 'd1', complete: true })

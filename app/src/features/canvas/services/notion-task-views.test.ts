@@ -5,6 +5,7 @@ import { repoChoices } from './notion-task-scope'
 import {
   BUILT_IN_VIEWS,
   NO_VALUE_FILTER,
+  countByStatus,
   describeFilterValues,
   filterTasksByView,
   filterValueChoices,
@@ -47,7 +48,21 @@ function task(overrides: Partial<NotionTask> = {}): NotionTask {
 }
 
 describe('notion-task-views', () => {
-  it('expõe Abertas/Concluídas/Todas como views fixas, nessa ordem', () => {
+  it('o placar das abas conta só as tarefas da visão, seja qual for o estado dela', () => {
+    const fields = { Repositório: 'loja' }
+    const tasks = [
+      task({ id: 'a', fields }),
+      task({ id: 'b', fields, completed: true }),
+      task({ id: 'c', fields, completed: true }),
+      task({ id: 'd', fields: { Repositório: 'site' } }),
+    ]
+    const loja: NotionTaskView = { id: 'v', name: 'Loja', statusFilter: 'open', propertyFilters: [{ property: 'Repositório', values: ['loja'] }] }
+    expect(countByStatus(tasks, loja)).toEqual({ open: 1, done: 2, all: 3 })
+    expect(countByStatus(tasks, { ...loja, statusFilter: 'done' })).toEqual({ open: 1, done: 2, all: 3 })
+    expect(countByStatus(tasks, BUILT_IN_VIEWS[0])).toEqual({ open: 2, done: 2, all: 4 })
+  })
+
+  it('expõe Para fazer/Concluídas/Todas como views fixas, nessa ordem', () => {
     expect(BUILT_IN_VIEWS.map((view) => view.id)).toEqual(['open', 'done', 'all'])
     expect(isBuiltInView('all')).toBe(true)
     expect(isBuiltInView('minha-view')).toBe(false)
@@ -56,7 +71,7 @@ describe('notion-task-views', () => {
   it('filtra por estado de conclusão', () => {
     const done = task({ id: 'a', completed: true })
     const open = task({ id: 'b', completed: false })
-    expect(taskMatchesView(done, BUILT_IN_VIEWS[0])).toBe(false) // Abertas
+    expect(taskMatchesView(done, BUILT_IN_VIEWS[0])).toBe(false) // Para fazer
     expect(taskMatchesView(done, BUILT_IN_VIEWS[1])).toBe(true) // Concluídas
     expect(taskMatchesView(open, BUILT_IN_VIEWS[0])).toBe(true)
   })
@@ -334,13 +349,13 @@ describe('notion-task-views', () => {
       ]
       const plan = planFor({
         repos: [
-          { value: 'Abertas', label: 'Abertas' },
+          { value: 'Para fazer', label: 'Para fazer' },
           { value: 'blog', label: 'blog' },
         ],
         existing,
       })
 
-      expect(plan.create.map((view) => view.name)).toEqual(['Abertas (Repositório)', 'blog (Repositório)'])
+      expect(plan.create.map((view) => view.name)).toEqual(['Para fazer (Repositório)', 'blog (Repositório)'])
     })
 
     it('dois repositórios de mesmo nome não ficam com abas de mesmo nome', () => {

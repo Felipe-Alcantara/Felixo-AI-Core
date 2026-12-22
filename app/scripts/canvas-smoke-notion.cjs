@@ -228,7 +228,7 @@ function criarSessaoDoNotion(deps) {
     await painel().getByRole('button', { name: 'Criar visualização', exact: true }).click()
     await visoesSalvas().filter({ hasText: 'Sem repo (editor)' }).waitFor({ state: 'visible', timeout })
       .catch(() => falhar(passo, 'a visão criada pelo editor não ficou selecionada', null))
-    // A visão nova nasce "Só abertas"; o estado é dela, não há botão à parte para as concluídas.
+    // A visão nova nasce "Só para fazer"; o estado é dela, não há botão à parte para as concluídas.
     await esperarTabela(passo, 'a aba "Sem repo (editor)"', titulos((tarefa) => !tarefa.fields['Repositório'] && !tarefa.completed))
     await painel().getByRole('button', { name: 'Editar visualização Sem repo (editor)' }).click()
     await escolherNoSelect('Estado incluído na visualização', 'Todos os estados')

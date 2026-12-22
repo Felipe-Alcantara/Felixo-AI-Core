@@ -198,7 +198,7 @@ function CardBody({ card }: { card: RepoCard }) {
             <span className="block h-full rounded-full bg-(--f-core-white-soft)" style={{ width: `${card.percent}%` }} />
           </span>
           <span className="text-[11px] text-zinc-400">
-            {card.percent}% · {card.open === 0 ? 'tudo feito' : `${numberFormat.format(card.open)} aberta(s)`}
+            {card.percent}% · {card.open === 0 ? 'tudo feito' : `${numberFormat.format(card.open)} para fazer`}
             <span className="text-zinc-600"> · {numberFormat.format(card.total)} no total</span>
           </span>
         </>
