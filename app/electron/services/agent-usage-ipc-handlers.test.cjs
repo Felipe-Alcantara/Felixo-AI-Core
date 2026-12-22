@@ -267,6 +267,7 @@ test('a status line avisa a tela de uma conta só, e uma confirmação só com o
 
 test('a captura por terminal entrega a janela à conta do terminal e manda o lote de sessões ao renderer', async () => {
   const sent = []
+  const lidas = []
   let capturaOpcoes
   const chamadas = []
   const service = {
@@ -287,6 +288,11 @@ test('a captura por terminal entrega a janela à conta do terminal e manda o lot
     service,
     getMainWindow: () => window,
     createWatcher: () => ({ start() {}, stop() {} }),
+    // O registro de sessões recebe cada leitura; se ele falhar, o renderer ainda é avisado.
+    onSessionReading: (reading) => {
+      lidas.push(reading)
+      throw new Error('banco ocupado')
+    },
     createSessionCapture: (opcoes) => {
       capturaOpcoes = opcoes
       return { start() {}, stop() {}, list: () => [{ ptySessionId: 'canvas-a' }] }
@@ -319,6 +325,7 @@ test('a captura por terminal entrega a janela à conta do terminal e manda o lot
 
     capturaOpcoes.onChanged({ changed: [{ ptySessionId: 'canvas-a' }], removed: [] })
     assert.equal(sent.at(-1)[0], 'agent-usage:session-changed')
+    assert.deepEqual(lidas, [{ ptySessionId: 'canvas-a' }])
     assert.deepEqual(await handlers.get('agent-usage:sessions')({}), [{ ptySessionId: 'canvas-a' }])
   } finally {
     watching.stopWatching?.()

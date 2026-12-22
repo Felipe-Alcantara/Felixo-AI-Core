@@ -42,6 +42,7 @@ function registerAgentUsageIpcHandlers({
   createSessionCapture = createAgentUsageSessionCapture,
   createScheduler = createAgentUsageRefreshScheduler,
   getActiveSessions = () => [],
+  onSessionReading = () => {},
   powerMonitor = null,
   onSchedulerMetrics = () => {},
   getClaudeRoots = () => [],
@@ -284,6 +285,14 @@ function registerAgentUsageIpcHandlers({
       )
     },
     onChanged: (batch) => {
+      // Antes da janela: o registro de sessões grava mesmo sem tela.
+      for (const reading of batch.changed) {
+        try {
+          onSessionReading(reading)
+        } catch (error) {
+          console.error('[felixo] falha ao gravar o registro de sessões:', error instanceof Error ? error.message : error)
+        }
+      }
       const window = getMainWindow()
       if (!window || window.isDestroyed?.()) return
       window.webContents?.send('agent-usage:session-changed', batch)

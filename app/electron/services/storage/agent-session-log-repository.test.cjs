@@ -230,3 +230,82 @@ test(
     }
   },
 )
+
+test(
+  'modelo e esforco passam a ser os que a CLI usou, e a troca marca a sessao como alterada',
+  { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
+  () => {
+    const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-log-'))
+    const database = createStorageDatabase({ databaseDir })
+    let clock = Date.parse('2026-11-17T10:00:00.000Z')
+    const repo = createAgentSessionLogRepository(database, { now: () => new Date(clock) })
+    const read = (ptySessionId, model, effort = null, at = clock) =>
+      repo.observeReading({ ptySessionId, measuredAt: new Date(at).toISOString(), session: { model, effort } })
+    const settings = (index) => {
+      const s = repo.listSessions()[index]
+      return [s.model, s.effort, s.settings_from_launch]
+    }
+    const open = (sessionId, args = []) => {
+      clock += 1_000
+      repo.start({ sessionId, command: 'claude', args, providerId: 'claude' })
+      return repo.listSessions().length - 1
+    }
+
+    try {
+      // Apelido do launch vira o id real sem contar como troca; o `/model` conta, e não volta atrás.
+      const a = open('a', ['--model', 'opus', '--effort', 'high'])
+      read('a', 'claude-opus-5-5[1m]', 'high')
+      assert.deepEqual(settings(a), ['claude-opus-5-5[1m]', 'high', 1])
+      read('a', 'claude-sonnet-5', 'high')
+      assert.deepEqual(settings(a), ['claude-sonnet-5', 'high', 0])
+      read('a', 'claude-opus-5-5', 'high')
+      assert.deepEqual(settings(a), ['claude-opus-5-5', 'high', 0])
+
+      // Sem escolha no launch, a primeira leitura só completa; a mudança de esforço marca.
+      const b = open('b')
+      read('b', 'claude-haiku-4-5-20251001')
+      read('b', 'claude-haiku-4-5')
+      assert.deepEqual(settings(b), ['claude-haiku-4-5', null, 1])
+      read('b', 'claude-opus-5-5', 'high')
+      assert.deepEqual(settings(b), ['claude-opus-5-5', 'high', 0])
+      const c = open('c', ['--model', 'gpt-5.6-sol', '-c', 'model_reasoning_effort=high'])
+      read('c', 'gpt-5.6-sol', 'xhigh')
+      assert.deepEqual(settings(c), ['gpt-5.6-sol', 'xhigh', 0])
+
+      // Modelo trocado por um que não informa esforço: o do anterior não fica.
+      const d = open('d', ['--model', 'opus', '--effort', 'high'])
+      read('d', 'claude-haiku-4-5')
+      assert.deepEqual(settings(d), ['claude-haiku-4-5', null, 0])
+
+      // Conversa retomada: a resposta de antes deste terminal não vale.
+      const e = open('e', ['--model', 'sonnet'])
+      read('e', 'claude-opus-5-5', 'high', clock - 60_000)
+      assert.deepEqual(settings(e), ['sonnet', null, 1])
+
+      // `default` não pede modelo; `opusplan` alterna Opus e Sonnet sozinho.
+      const f = open('f', ['--model', 'default'])
+      read('f', 'claude-opus-5-5')
+      assert.deepEqual(settings(f), ['claude-opus-5-5', null, 1])
+      const g = open('g', ['--model', 'opusplan'])
+      read('g', 'claude-opus-5-5')
+      read('g', 'claude-sonnet-5')
+      assert.deepEqual(settings(g), ['opusplan', null, 1])
+      read('g', 'claude-haiku-4-5')
+      assert.deepEqual(settings(g), ['claude-haiku-4-5', null, 0])
+
+      // Sessão encerrada não muda mais.
+      repo.end('a')
+      read('a', 'claude-haiku-4-5')
+      assert.equal(settings(a)[0], 'claude-opus-5-5')
+
+      const [header, first] = repo.exportPeriod({ format: 'csv' }).split('\r\n')
+      const column = header.split(',').indexOf('settings_from_launch')
+      assert.equal(first.split(',')[column], '0')
+      const [person] = repo.dailySummary().people
+      assert.equal(person.agents.reduce((sum, agent) => sum + agent.changed, 0), 5)
+    } finally {
+      database.close?.()
+      fs.rmSync(databaseDir, { recursive: true, force: true })
+    }
+  },
+)

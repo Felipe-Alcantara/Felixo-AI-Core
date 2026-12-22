@@ -16,7 +16,7 @@ const BUCKETS = {
   year: '%Y',
 }
 const CSV_COLUMNS = [
-  'id', 'agent', 'model', 'effort', 'fast', 'account_id', 'project', 'user_id', 'responsible',
+  'id', 'agent', 'model', 'effort', 'fast', 'settings_from_launch', 'account_id', 'project', 'user_id', 'responsible',
   'started_at', 'ended_at', 'ended_reason', 'wall_ms', 'active_ms', 'interactions',
   'interactions_manual', 'interactions_catalog', 'interactions_context',
 ]
@@ -37,6 +37,21 @@ function parseLaunchArgs(args) {
     effort: after('--effort') ?? (codexEffort ? codexEffort.split('=')[1].replace(/["']/g, '') : null),
     fast: list.includes('service_tier=priority'),
   }
+}
+
+// Apelidos que não pedem um modelo específico: o que a CLI abrir não é troca.
+const OPEN_ALIASES = new Set(['default', 'best'])
+
+/**
+ * O modelo que a CLI informou é o mesmo do registro? O launch pode ter um apelido (`opus`) e a CLI
+ * responde com o id (`claude-opus-5-5`). O sufixo de janela (`[1m]`) e a data no fim não são outro
+ * modelo.
+ */
+function isSameModel(recorded, used) {
+  const base = (id) => id.toLowerCase().replace(/\[[^\]]*\]$/, '').replace(/-\d{8}$/, '')
+  const want = base(recorded)
+  if (want === base(used) || OPEN_ALIASES.has(want)) return true
+  return /^[a-z]+$/.test(want) && base(used).split(/[^a-z0-9]+/).includes(want)
 }
 
 /** Rótulo vindo de fora: texto curto sem quebra de linha; vazio vira nulo. */
@@ -91,8 +106,9 @@ function summarizeSessions(sessions) {
     if (s.ended_reason === 'app_closed') person.interrupted += 1
     if (s.interactions === 0) person.idle += 1
     const key = `${s.agent ?? '?'}|${s.model ?? ''}`
-    const agent = person.agents.get(key) ?? { agent: s.agent, model: s.model, sessions: 0, interactions: 0, active_ms: 0 }
+    const agent = person.agents.get(key) ?? { agent: s.agent, model: s.model, sessions: 0, changed: 0, interactions: 0, active_ms: 0 }
     agent.sessions += 1
+    if (s.settings_from_launch === 0) agent.changed += 1
     agent.interactions += s.interactions
     agent.active_ms += s.active_ms
     person.agents.set(key, agent)
@@ -178,6 +194,32 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
       if (!id || typeof ref !== 'string' || !ref) return
       connection.prepare('UPDATE agent_sessions SET cli_session_ref = ? WHERE id = ?').run(ref, id)
     },
+    /**
+     * Troca o pedido no launch pelo que a CLI informa ter usado (`SessionReading` da captura de
+     * consumo). O primeiro valor informado só completa o registro; se for outro (o `/model` no meio
+     * da conversa), a sessão fica marcada como alterada, mesmo que depois volte ao do launch.
+     */
+    observeReading({ ptySessionId, measuredAt, session } = {}) {
+      const id = open.get(ptySessionId)
+      if (!id) return
+      const row = connection.prepare('SELECT model, effort, started_at FROM agent_sessions WHERE id = ?').get(id)
+      // Conversa retomada: o arquivo ainda traz a última resposta de antes deste terminal.
+      if (!row || !(Date.parse(measuredAt) >= Date.parse(row.started_at))) return
+      let model = session?.model || row.model
+      // `opusplan` alterna Opus e Sonnet sozinho: essa alternância não é troca.
+      if (row.model === 'opusplan' && /opus|sonnet/.test(model)) model = row.model
+      const newModel = row.model !== null && !isSameModel(row.model, model)
+      // Modelo novo que não informa esforço: o do anterior não vale mais.
+      const effort = session?.effort || (newModel ? null : row.effort)
+      const newEffort = Boolean(session?.effort) && row.effort !== null && session.effort !== row.effort
+      if (model === row.model && effort === row.effort) return
+      connection
+        .prepare(
+          `UPDATE agent_sessions SET model = ?, effort = ?, settings_from_launch = MIN(settings_from_launch, ?)
+           WHERE id = ?`,
+        )
+        .run(model, effort, newModel || newEffort ? 0 : 1, id)
+    },
     end(sessionId, reason = 'exit') {
       const id = open.get(sessionId)
       if (!id) return
@@ -225,6 +267,7 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
         const end = row.ended_at ? Date.parse(row.ended_at) : now().getTime()
         return {
           id: row.id, agent: row.agent, model: row.model, effort: row.effort, fast: row.fast,
+          settings_from_launch: row.settings_from_launch,
           account_id: row.account_id, project: row.project, user_id: row.user_id, responsible: row.responsible ?? null,
           started_at: row.started_at, ended_at: row.ended_at, ended_reason: row.ended_reason,
           wall_ms: Math.max(0, end - Date.parse(row.started_at)), active_ms: active, interactions: times.length,

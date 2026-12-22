@@ -390,6 +390,14 @@ colaboração). Fora os digitados, fica também a identificação do que foi env
 texto. A exportação do registro traz a contagem de cada tipo por sessão. O que
 foi registrado antes desta marcação aparece como digitado.
 
+**Modelo e esforço.** A sessão começa com o que foi escolhido ao abrir o bloco e
+passa a mostrar o que a CLI informa ter usado (no Claude, Codex e Gemini; o
+Gemini só informa o modelo). Se você trocar no meio da conversa, por exemplo com
+`/model`, vale o último, e a sessão fica marcada como alterada: o **Resumo**
+conta essas sessões e a exportação traz `settings_from_launch` igual a 0. Uma
+troca feita antes da primeira medição, em um bloco aberto no modelo padrão, não
+tem com o que ser comparada e não é marcada.
+
 **O que o app nunca faz sozinho.**
 
 - Trocar de conta sem a sua confirmação.

@@ -16,7 +16,8 @@ export type AgentDailySummaryData = {
     interrupted: number
     /** Sem nenhuma interação. */
     idle: number
-    agents: Array<{ agent: string | null; model: string | null; sessions: number; interactions: number; active_ms: number }>
+    /** Por agente e modelo que a CLI usou; `changed` conta as sessões com troca no meio. */
+    agents: Array<{ agent: string | null; model: string | null; sessions: number; changed: number; interactions: number; active_ms: number }>
   }>
 }
 

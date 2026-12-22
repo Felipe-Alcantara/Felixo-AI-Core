@@ -104,6 +104,7 @@ export function AgentDailySummary() {
                     <li key={`${agent.agent}|${agent.model}`}>
                       {agent.agent ?? 'agente'}
                       {agent.model ? ` · ${agent.model}` : ''}: {agent.sessions} sessão(ões), {agent.interactions} interação(ões)
+                      {agent.changed > 0 && `, ${agent.changed} com modelo ou esforço trocado`}
                     </li>
                   ))}
                 </ul>
