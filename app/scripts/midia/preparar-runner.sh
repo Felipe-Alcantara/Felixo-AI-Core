@@ -4,8 +4,8 @@
 sudo apt-get update -qq
 sudo apt-get install -y -qq ffmpeg xvfb fonts-inter fonts-jetbrains-mono fonts-noto-color-emoji locales >/dev/null
 sudo locale-gen pt_BR.UTF-8 >/dev/null
-sudo mkdir -p /home/demo && sudo chown "$(id -u):$(id -g)" /home/demo
-export HOME=/home/demo LANG=pt_BR.UTF-8 LC_ALL=pt_BR.UTF-8 LANGUAGE=pt_BR TZ=America/Sao_Paulo XDG_CONFIG_HOME=/home/demo/.config
+sudo mkdir -p "/home/demo" && sudo chown "$(id -u):$(id -g)" "/home/demo"
+export HOME="/home/demo" LANG=pt_BR.UTF-8 LC_ALL=pt_BR.UTF-8 LANGUAGE=pt_BR TZ=America/Sao_Paulo XDG_CONFIG_HOME=/home/demo/.config
 mkdir -p "$XDG_CONFIG_HOME/fontconfig"
 # O terminal do app pede ui-monospace, SFMono, Menlo...: num Linux sem elas, cai na JetBrains Mono.
 cat > "$XDG_CONFIG_HOME/fontconfig/fonts.conf" <<'XML'
