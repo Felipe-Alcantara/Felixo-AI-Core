@@ -22,6 +22,7 @@ import {
   type SkillsCatalogState,
 } from './skills-panel-catalog'
 import { translate } from '../../../i18n/i18n-store'
+import { skillDisplay } from '../../services/skill-display'
 import { useI18n } from '../../../i18n/useI18n'
 import type { CanvasSkill } from '../../types'
 
@@ -436,7 +437,7 @@ export function SkillsPanel({
           <li key={skill.id} data-felixo-skill-id={skill.id} className="rounded-sm bg-zinc-800/60 p-2">
             <div className="mb-1 flex items-center gap-1">
               <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-100">
-                {skill.name}
+                {skillDisplay(skill).name}
               </span>
               <button
                 type="button"
@@ -468,7 +469,7 @@ export function SkillsPanel({
               {skill.path}
             </p>
             {skill.description && (
-              <p className="mt-0.5 text-xs text-zinc-500">{skill.description}</p>
+              <p className="mt-0.5 text-xs text-zinc-500">{skillDisplay(skill).description}</p>
             )}
             {feedbackId === skill.id && (
               <p

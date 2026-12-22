@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLocale } from '../../../i18n/i18n-store'
 import type { ClaudeConfigOption } from '../../../shared/types/claude-terminal-defaults'
 import { ClaudeConfigDefaultsSection } from './ClaudeConfigDefaultsSection'
 
@@ -18,6 +19,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  setLocale('pt-BR')
   delete (window as unknown as { felixo?: unknown }).felixo
 })
 
@@ -62,5 +64,22 @@ describe('ClaudeConfigDefaultsSection', () => {
     fireEvent.change(search, { target: { value: 'zzzxyz' } })
     expect(screen.getByRole('status').textContent).toContain('Nenhuma opção encontrada')
     expect(document.querySelectorAll('[data-claude-option-group]')).toHaveLength(0)
+  })
+})
+
+describe('ClaudeConfigDefaultsSection em inglês', () => {
+  it('não mostra português e a busca casa o texto do idioma ligado', async () => {
+    setLocale('en')
+    const { container } = render(<ClaudeConfigDefaultsSection />)
+    await screen.findByText('Claude theme')
+
+    const attributes = Array.from(container.querySelectorAll('[aria-label],[title],[placeholder]')).flatMap((element) =>
+      ['aria-label', 'title', 'placeholder'].map((name) => element.getAttribute(name) ?? ''),
+    )
+    expect([container.textContent, ...attributes].join(' ')).not.toMatch(/[À-ÿ]|\b(Padrão|Ligado|Desligado|Conversa|Modo|Mostrar|Buscar|sem|para|do|da)\b/)
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'appearance' } })
+    const groups = Array.from(document.querySelectorAll('[data-claude-option-group]'))
+    expect(groups.map((group) => group.getAttribute('data-claude-option-group'))).toEqual(['Aparência'])
   })
 })

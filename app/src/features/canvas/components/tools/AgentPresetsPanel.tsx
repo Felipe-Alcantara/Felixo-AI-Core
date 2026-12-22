@@ -50,6 +50,7 @@ import { isModuleFile, parseModuleFile, serializeModule, type AgentModule } from
 import { useAppVersion } from '../../../updates/useAppVersion'
 import { defaultAutomations } from '../../../shared/data/automations'
 import { translate } from '../../../i18n/i18n-store'
+import { skillDisplay } from '../../services/skill-display'
 import { useI18n } from '../../../i18n/useI18n'
 
 type Props = {
@@ -480,9 +481,9 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
                     className="mt-0.5"
                   />
                   <span>
-                    {skill.name}
+                    {skillDisplay(skill).name}
                     {skill.description && (
-                      <span className="block text-[11px] text-zinc-500">{skill.description}</span>
+                      <span className="block text-[11px] text-zinc-500">{skillDisplay(skill).description}</span>
                     )}
                   </span>
                 </label>

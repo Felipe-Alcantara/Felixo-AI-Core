@@ -5,6 +5,7 @@ import { moduleMcpServers, moduleUrls, type AgentModule } from '../../services/a
 import { getAgent, type AgentId } from '../../services/agent-launch-options'
 import { defaultAutomations } from '../../../shared/data/automations'
 import { translate } from '../../../i18n/i18n-store'
+import { skillDisplay } from '../../services/skill-display'
 import { useI18n } from '../../../i18n/useI18n'
 import type { CanvasSkill } from '../../types'
 
@@ -127,7 +128,7 @@ export function ModuleInstallReview({
         title="Skills"
         items={skillIds.map((id) => {
           const skill = skills.find((item) => item.id === id)
-          return /^https?:/.test(skill?.path ?? '') ? t('modulos.deTerceiros', { nome: String(skill?.name), caminho: String(skill?.path) }) : (skill?.name ?? id)
+          return /^https?:/.test(skill?.path ?? '') ? t('modulos.deTerceiros', { nome: skillDisplay(skill!).name, caminho: String(skill?.path) }) : (skill ? skillDisplay(skill).name : id)
         })}
       />
       <Block
