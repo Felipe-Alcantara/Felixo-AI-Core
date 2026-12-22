@@ -1322,6 +1322,36 @@ transcrição".
 - Só os agentes abertos pelo app recebem este MCP: ele não é gravado na
   configuração das CLIs do sistema.
 
+#### Canva (artes, posts e apresentações)
+
+A entrada **Canva** liga o agente ao servidor oficial da empresa: buscar, criar,
+editar e exportar os designs da sua conta. Funciona com o Canva, inclusive no
+plano grátis. Não há chave para copiar: depois de concluir, entre pelo navegador
+(no **Claude**, `/mcp` e **Authenticate**; no **Codex**, **Entrar pelo Codex** em
+**Meus MCPs**; no **Gemini**, `/mcp auth canva`). Para começar, abra o preset
+**Designer de posts** e peça, por exemplo: "crie 3 artes para o Instagram
+anunciando a live de sexta e me mande os links".
+
+- **No plano grátis** não há modelos da marca nem preenchimento automático, e
+  redimensionar só tem um teste limitado.
+- **O agente devolve links.** A visualização do Canva não aparece no terminal. O
+  preset anota os links numa nota do canvas, que pede a sua confirmação.
+- **Gerar design ou imagem pode gastar os créditos de IA do plano.** O app não
+  mostra o saldo nem limita o gasto.
+- **Comentar, publicar modelo da marca, salvar edição e juntar ou apagar páginas
+  sempre pedem o seu sim no Claude**, até no modo yolo. No Codex e no Gemini o
+  agente não recebe essas ferramentas.
+- **Em conta de equipe**, o administrador pode desligar o conector. Se aparecer
+  "acesso negado", ele liga em **Painel do administrador → Controles e
+  permissões → Integrações de terceiros**.
+- **Se o seu Claude já usa o conector Canva do claude.ai**, o app não entrega
+  outra cópia a ele, e a confirmação vale para o conector também.
+- O Canva aceita até 300 pedidos por minuto por pessoa e proíbe automação em
+  massa e treino de modelo com o conteúdo. O app não conta os pedidos: quem
+  recusa o excesso é o próprio Canva.
+- Só os agentes abertos pelo app recebem este MCP: ele não é gravado na
+  configuração das CLIs do sistema.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às

@@ -1,0 +1,123 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.canva.mcp/mcp",
+  "title": "Canva",
+  "description": "Funciona com o Canva: cria, busca, edita e exporta designs da sua conta.",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.canva.com/help/mcp-agent-setup/",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.canva.com/mcp" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "canva",
+    "nome": "Canva",
+    "categoria": "criativo/design",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial",
+      "mantenedor": "Canva",
+      "registroOficial": "com.canva.mcp/mcp"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": [
+        "profile:read",
+        "design:meta:read",
+        "design:content:read",
+        "design:content:write",
+        "folder:read",
+        "folder:write",
+        "asset:read",
+        "asset:write",
+        "comment:read",
+        "comment:write",
+        "brandkit:read",
+        "brandtemplate:meta:read",
+        "brandtemplate:content:read",
+        "brandtemplate:content:write",
+        "help:answers:read",
+        "help:answers:write"
+      ],
+      "passos": [
+        "Ter uma conta Canva (a grátis serve). Não há chave para copiar: o login é no navegador, depois de concluir aqui, pelo próprio agente.",
+        "No Gemini, digite /mcp auth canva no terminal do agente.",
+        "Se aparecer “acesso negado” numa conta de equipe, o administrador pode ter desligado o conector: ele liga em Painel do administrador → Controles e permissões → Integrações de terceiros.",
+        "Se o seu Claude já usa o conector Canva do claude.ai, não precisa entrar de novo nele: o app mantém o conector."
+      ]
+    },
+    "preRequisitos": [
+      "Conta Canva. No plano grátis dá para criar, editar, buscar, exportar e comentar.",
+      "No plano grátis não há modelos da marca nem preenchimento automático (autofill), e redimensionar só tem um teste limitado: pedem plano pago. Design com elemento premium pode não exportar.",
+      "Em conta de equipe, o administrador precisa deixar o conector ligado."
+    ],
+    "saude": { "tipo": "ferramenta", "ferramenta": "search-designs" },
+    "prazoFerramentaSeg": 90,
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
+      { "id": "codex", "observacao": "Login ainda não medido. Não comenta, não publica modelo e não salva edição." },
+      { "id": "gemini", "observacao": "Login ainda não medido. Não comenta, não publica modelo e não salva edição." }
+    ],
+    "ferramentasQueAgemFora": [
+      "publish-brand-template",
+      "comment-on-design",
+      "reply-to-comment",
+      "start-editing-transaction",
+      "perform-editing-operations",
+      "commit-editing-transaction",
+      "edit-design-v2",
+      "merge-designs",
+      "resize-design",
+      "move-item-to-folder",
+      "create-folder",
+      "upload-asset-from-url",
+      "create-upload-url",
+      "import-design-from-url",
+      "import-claude-motion-from-url",
+      "create-design",
+      "generate-design",
+      "create-design-from-candidate",
+      "generate-image",
+      "remove-background",
+      "separate-image-layers",
+      "upscale-image",
+      "create-video",
+      "copy-design",
+      "autofill-design",
+      "create-design-from-brand-template",
+      "create-brand-template-draft"
+    ],
+    "confirmacao": {
+      "ferramentas": [
+        "comment-on-design",
+        "reply-to-comment",
+        "publish-brand-template",
+        "commit-editing-transaction",
+        "edit-design-v2",
+        "merge-designs"
+      ],
+      "aviso": "Isto aparece para outras pessoas ou muda algo que já existe no seu Canva. Comentário e resposta ficam visíveis a quem tem acesso ao design; publicar modelo da marca vale para a equipe toda; salvar edição muda o design; juntar ou reorganizar páginas pode apagar página, sem volta."
+    },
+    "conectorClaude": "claude.ai Canva",
+    "riscos": [
+      "Gerar design ou imagem pode gastar os créditos de IA do seu plano, e o app não mostra o saldo: confira no Canva.",
+      "O agente pode mudar designs que já existem na sua conta.",
+      "Regras do Canva: nada de automação em massa nem de treinar modelo com o conteúdo. O Canva pode cortar o acesso.",
+      "O Canva aceita até 300 pedidos por minuto por pessoa, somando todos os agentes. O app não controla esse número.",
+      "Se o seu Claude já usa o conector Canva do claude.ai, o app não entrega outra cópia a ele."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Revogar o acesso do conector nas configurações da sua conta Canva."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://www.canva.com/help/mcp-agent-setup/",
+      "https://www.canva.dev/docs/mcp/tools/",
+      "https://www.canva.dev/docs/apps/mcp/usage-policy/",
+      "https://mcp.canva.com/.well-known/oauth-protected-resource/mcp"
+    ]
+  }
+}

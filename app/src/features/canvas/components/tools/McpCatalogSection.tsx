@@ -427,7 +427,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           )}
           <p className="mt-2 text-xs text-(--color-warning)">
             {felixo.confirmacao
-              ? `${felixo.confirmacao.ferramentas.join(', ')} sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue ao Codex nem ao Gemini. No modo yolo o agente usa as outras ferramentas sem perguntar.`
+              ? `${felixo.confirmacao.ferramentas.join(', ')} ${felixo.confirmacao.ferramentas.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. No modo yolo o agente usa as outras ferramentas sem perguntar.`
               : `No modo yolo o agente usa ${bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (

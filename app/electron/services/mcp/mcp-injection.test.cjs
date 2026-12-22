@@ -262,6 +262,17 @@ test('o que pede confirmação: no Claude vai com a regra; no Codex e no Gemini 
   })
 })
 
+test('o prazo de ferramenta do MCP vai para o Codex, e só quando existe', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    const env = { CODEX_HOME: path.join(userData, 'pessoa') }
+    await registry.save({ id: 'canva', nome: 'Canva', transporte: 'http', url: 'https://mcp.canva.com/mcp', prazoFerramentaSeg: 90 })
+    await registry.save({ id: 'outro', nome: 'Outro', transporte: 'http', url: 'https://example.com/mcp', prazoFerramentaSeg: -1 })
+    const { args } = build({ ids: ['canva', 'outro'], providerId: 'codex', sessionId: 's', env })
+    assert.ok(args.includes('mcp_servers.canva.tool_timeout_sec=90'))
+    assert.equal(args.join(' ').includes('mcp_servers.outro.tool_timeout_sec'), false)
+  })
+})
+
 test('Claude que já tem o conector do claude.ai não recebe outra cópia, até o conector ser desligado na pasta', async () => {
   await fixture(async ({ registry, userData, build }) => {
     await registry.save(DESCRIPT)

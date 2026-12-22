@@ -388,6 +388,24 @@ test('Descript: endereço genérico, sem chave, e a confirmação não se perde 
   assert.deepEqual([editado.confirmacao, editado.conectorClaude, editado.gravarNasClis], [confirmacao, conectorClaude, false])
 })
 
+test('Canva: login no navegador, sem chave, com prazo de ferramenta maior e o sim para o que os outros veem ou o que muda um design', async () => {
+  const { catalog, registry, pastas } = montar()
+  assert.deepEqual(await catalog.preparar('canva'), { ok: true })
+  const salvo = await catalog.concluir('canva')
+  assert.equal(salvo.url, 'https://mcp.canva.com/mcp')
+  assert.deepEqual([salvo.segredos, pastas()], [[], []])
+  for (const tool of ['comment-on-design', 'publish-brand-template', 'commit-editing-transaction', 'edit-design-v2']) {
+    assert.ok(salvo.confirmacao.ferramentas.includes(tool), tool)
+  }
+  assert.equal(salvo.conectorClaude, 'claude.ai Canva')
+  // O generate-design demora: os 60 s padrão do Codex ficam no limite.
+  assert.equal(salvo.prazoFerramentaSeg, 90)
+  // A tela genérica não conhece o prazo: editar por ela não o perde nem manda o MCP para as CLIs do sistema.
+  const { prazoFerramentaSeg, ...daTela } = salvo
+  const editado = await registry.save({ ...daTela, gravarNasClis: true })
+  assert.deepEqual([editado.prazoFerramentaSeg, editado.gravarNasClis], [prazoFerramentaSeg, false])
+})
+
 test('ElevenLabs: o que apaga, publica voz para gente ou clona voz não entra na sessão nem nas CLIs', async () => {
   const { catalog, registry } = montar()
   assert.deepEqual(await catalog.preparar('elevenlabs'), { ok: true })

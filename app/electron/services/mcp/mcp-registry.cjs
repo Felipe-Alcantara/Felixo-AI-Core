@@ -166,6 +166,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     if (input.confirmacao === undefined && anterior?.confirmacao) server.confirmacao = anterior.confirmacao
     if (input.conectorClaude === undefined && anterior?.conectorClaude) server.conectorClaude = anterior.conectorClaude
     if (!Array.isArray(input.agentesSemSuporte) && anterior?.agentesSemSuporte) server.agentesSemSuporte = anterior.agentesSemSuporte
+    if (input.prazoFerramentaSeg === undefined && anterior?.prazoFerramentaSeg) server.prazoFerramentaSeg = anterior.prazoFerramentaSeg
     // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
     server.gravarNasClis =
       typeof input.gravarNasClis === 'boolean'
@@ -262,6 +263,10 @@ function normalize(input) {
     ...(input.confirmacao ? { confirmacao: confirmacaoValida(input.confirmacao) } : {}),
     // Conector da conta do claude.ai que já cobre este MCP: o Claude que o tem não recebe outra cópia.
     ...(typeof input.conectorClaude === 'string' && input.conectorClaude ? { conectorClaude: input.conectorClaude.slice(0, 80) } : {}),
+    // Segundos que uma ferramenta pode levar; só o Codex precisa (o padrão dele é 60 s).
+    ...(Number.isInteger(input.prazoFerramentaSeg) && input.prazoFerramentaSeg > 0 && input.prazoFerramentaSeg <= 3600
+      ? { prazoFerramentaSeg: input.prazoFerramentaSeg }
+      : {}),
     versao: typeof input.versao === 'string' ? input.versao.trim().slice(0, 40) : '',
     // Entregue a todo terminal de agente que recebe MCP, inclusive de conta criada depois.
     emTodoAgente: input.emTodoAgente === true,

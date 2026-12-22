@@ -202,7 +202,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
       ...(confirmar.length > 0 ? { confirmar } : {}),
       ...(peloConector.length > 0
         ? {
-            aviso: `${peloConector.map((server) => server.nome).join(', ')}: este Claude já usa o conector do claude.ai, então o app não entregou outra cópia. A do app tem mais ferramentas: para usá-la, desligue o conector em /mcp e abra o agente de novo.`,
+            aviso: `${peloConector.map((server) => server.nome).join(', ')}: este Claude já usa o conector do claude.ai, então o app não entregou outra cópia. Para usar a do app, desligue o conector em /mcp e abra o agente de novo.`,
           }
         : {}),
     }
