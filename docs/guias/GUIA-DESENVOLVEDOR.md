@@ -971,7 +971,9 @@ Instabilidades conhecidas da CI, para a triagem:
 - `canvas-smoke-failure-<sessão>-<os>-tentativa-<n>.png`: a tela de cada
   tentativa que falhou;
 - `electron-devtools-<os>.log`: stdout e stderr do Electron, sem segredo e sem
-  pasta pessoal.
+  pasta pessoal;
+- `vite-devtools-<os>.log`: a saída do Vite, com a mesma limpeza (só quando o
+  smoke roda na fonte).
 
 O artefato `canvas-visual-regression-<os>` traz o relatório geométrico e as
 capturas da matriz. A página da run mostra a tabela das sessões, com as
