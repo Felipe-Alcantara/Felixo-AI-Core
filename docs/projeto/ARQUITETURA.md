@@ -2475,6 +2475,14 @@ hash contra o registry **antes** de instalar (implementado em 06/09/2026,
 commit `16dc4bc`); o SRI do cache do npm é uma segunda camada, sobre o
 artefato realmente baixado/servido, não uma duplicata da primeira.
 
+## Remetente dos canais IPC
+
+`electron/services/ipc-sender-guard.cjs` é instalado no `main.cjs` antes do primeiro canal e envolve
+`ipcMain.handle` e `ipcMain.on`: só o quadro principal da janela principal é atendido. Pedido de outra
+janela, de um `webContents` do bloco Página Web ou de um subquadro é recusado antes de o handler rodar
+(o `handle` rejeita e fica no QA Logger; o `on` é ignorado, com aviso). Canal novo não precisa conferir nada.
+Uma janela nova que precise de IPC próprio tem de ser liberada ali, de propósito.
+
 ## Persistência e comunicação
 
 | Área | Responsabilidade |

@@ -150,7 +150,7 @@ O que fica no bloco ou no agente, fora da janela: modelo, esforço, acesso total
 | S3 | Média | Cofre ilegível tratado como vazio e regravado: um chaveiro trocado apaga os tokens das outras conexões do Notion e dos MCPs | `notion-connection-store.cjs:50-62,197`; `mcp/mcp-registry.cjs:48-56,96-120` | 0 |
 | S4 | Média | Cofres e configurações gravados sem temporário + rename; queda no meio corrompe | `notion-connection-store.cjs:71-75`, `mcp-registry.cjs:80`, `speech-settings-store.cjs:105,118`, `graphics-mode.cjs:108`, `claude-statusline-service.cjs:55-62` (este é o `~/.claude/settings.json` da pessoa) | 0 e R |
 | S5 | Média | "Acesso total" marcado por padrão na troca de conta | `AccountSwitchDialog.tsx:34` | 0 (D4) |
-| S6 | Média | Nenhum handler IPC confere o remetente; um XSS no renderer grava segredo e abre terminal | cerca de 230 handlers; mitigado por `contextIsolation`, `sandbox`, CSP | task própria (seção 7) |
+| S6 | Média | Nenhum handler IPC conferia o remetente. Resolvido: todo canal só atende a janela principal. Um XSS na própria janela principal continua com acesso aos canais (a CSP é a barreira) | `electron/services/ipc-sender-guard.cjs` | feito |
 | S7 | Baixa | `cli-account-secrets.bin` sem modo 0600; sem teto de tamanho nas chaves | `cli-account-store.cjs:1052`, `speech-settings-store.cjs:110` | R |
 | S8 | Baixa | Importação de MCP não reconhece `PASS`, `PWD`, `PAT`, `CREDS` como segredo e os guarda em texto no registro | `electron/services/mcp/mcp-import.cjs:17,58-62` | 0 |
 

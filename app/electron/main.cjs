@@ -249,6 +249,7 @@ const { runPackagedReleaseSmoke } = require('./release-smoke.cjs')
 const { obterCofreNativo } = require('./core/native-loader.cjs')
 const { registerGlobalErrorHandlers, wrapIpcHandleWithLogging } = require('./services/global-error-handlers.cjs')
 const { registerSessionSecurity } = require('./services/session-security.cjs')
+const { guardIpcSender } = require('./services/ipc-sender-guard.cjs')
 const { createSitePermissionBroker } = require('./services/webview-site-permissions.cjs')
 const { createDownloadDialogs, handleDownload } = require('./services/download-guard.cjs')
 const { createWebviewSitePermissionsRepository } = require('./services/storage/webview-site-permissions-repository.cjs')
@@ -286,6 +287,8 @@ registerSessionSecurity(app, session, console, {
 const linkWebviewPopup = (child, parent) => webviewSitePermissions?.linkPopup(child, parent)
 
 const mainWindowLifecycle = createMainWindowLifecycle()
+// Antes do primeiro canal: todo IPC registrado daqui em diante só atende a janela principal.
+guardIpcSender(ipcMain, mainWindowLifecycle.current, logQaEvent)
 let auxWindows = null
 let trayController = null
 let ptyHandlers = null
@@ -469,12 +472,13 @@ const { gpuStart, gpuLaunch } = startGpuPreference({
   isDevelopment: Boolean(process.env.VITE_DEV_SERVER_URL),
 })
 const performanceRecovery = isReleaseSmoke ? null : startPerformanceRecovery({ userData: app.getPath('userData') })
-ipcMain.handle('performance-recovery:status', (event) =>
-  event.sender === mainWindowLifecycle.current()?.webContents && Boolean(performanceRecovery?.needsRecovery()),
-)
-ipcMain.handle('performance-recovery:acknowledge', (event) => {
-  if (event.sender === mainWindowLifecycle.current()?.webContents) performanceRecovery?.acknowledge()
-})
+// No smoke do pacote não há recuperação nem canais: a janela dele não é a principal.
+if (performanceRecovery) {
+  ipcMain.handle('performance-recovery:status', () => Boolean(performanceRecovery.needsRecovery()))
+  ipcMain.handle('performance-recovery:acknowledge', () => {
+    performanceRecovery.acknowledge()
+  })
+}
 app.on('render-process-gone', (_event, contents, details) => {
   if (contents === mainWindowLifecycle.current()?.webContents && details?.reason !== 'clean-exit') performanceRecovery?.rendererCrashed()
 })
