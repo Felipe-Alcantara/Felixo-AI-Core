@@ -405,6 +405,9 @@ const BARE_VERSION = /^v?(\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)$/
 /**
  * Parse version string from CLI output.
  *
+ * Sem número, devolve `null`: a versão vai para o texto de suporte, o relatório
+ * de QA, o log e a tela, e saída crua de CLI pode trazer URL e token.
+ *
  * @param {string} output
  * @returns {string | null}
  */
@@ -420,9 +423,11 @@ function parseVersionFromOutput(output) {
     if (bare) return bare.match(BARE_VERSION)[1]
   }
 
-  // Match common version patterns like "v1.2.3", "1.2.3", "version 1.2.3"
-  const match = output.match(/v?(\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)/)
-  return match ? match[1] : output.split('\n')[0].trim().slice(0, 50)
+  // Match common version patterns like "v1.2.3", "1.2.3", "version 1.2.3".
+  // URL sai antes: número dentro dela (até o de um token) não é a versão.
+  const semUrl = output.replace(/\b[a-z][a-z0-9+.-]{0,30}:\/\/\S+/gi, ' ')
+  const match = semUrl.match(/v?(\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)/)
+  return match ? match[1] : null
 }
 
 /**

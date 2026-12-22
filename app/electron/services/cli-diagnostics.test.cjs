@@ -572,6 +572,22 @@ describe('PATH efetivo no diagnóstico', () => {
 })
 
 describe('diagnoseClis / formatDiagnosisForSupport', () => {
+  it('saída sem número de versão não leva URL nem token ao texto de suporte', async () => {
+    // O segundo token tem cara de versão: número dentro de URL não conta.
+    for (const token of ['CANARIO', 'ab1.2-CANARIO']) {
+      const detection = await detectOnWindows({
+        resolved: { claude: 'C:\\bin\\claude.exe' },
+        execute: async () => ({ stdout: `Atualize em https://example.invalid/d?token=${token}\n`, stderr: '' }),
+      })
+      const diagnosis = buildCliDiagnosis({ cli: CATALOG_CLAUDE, detection, context: { platformName: 'win32' } })
+      const text = formatDiagnosisForSupport([diagnosis])
+
+      assert.equal(detection.detected, true)
+      assert.doesNotMatch(text, /https|example\.invalid|token|CANARIO/, token)
+      assert.doesNotMatch(text, /versão:/, token)
+    }
+  })
+
   it('só lê: não instala nada e usa apenas o detector e o disco', async () => {
     const detected = []
     const layout = { packagesBin: 'C:\\Users\\Bia\\AppData\\Roaming\\Felixo\\packages\\bin' }

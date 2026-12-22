@@ -40,8 +40,7 @@ const MISSING_VERSION_TTL_MS = 60 * 1000
 /**
  * Mesma regra de `CLI_VERSION_PATTERN` em agent-resume-capability.ts: o
  * renderer recusa a referência inteira com uma versão fora dela, então aqui
- * só passa o que ele aceita. `parseVersionFromOutput` devolve a primeira linha
- * crua quando não acha número, e isso nunca é versão.
+ * só passa o que ele aceita.
  */
 const CLI_VERSION_PATTERN = /^\d{1,6}\.\d{1,6}(?:\.\d{1,6})?(?:-[0-9A-Za-z._]{1,40})?$/
 

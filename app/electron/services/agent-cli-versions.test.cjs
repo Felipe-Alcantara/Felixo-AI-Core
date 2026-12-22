@@ -30,7 +30,6 @@ test('a versão medida de cada fixture passa pelo formato que o renderer aceita'
 })
 
 test('texto que não é versão nunca vira versão', () => {
-  // `parseVersionFromOutput` devolve a primeira linha crua quando não acha número.
   for (const raw of [parseVersionFromOutput('command not found'), 'v1.2.3', '1', '', null, undefined, 42]) {
     assert.equal(normalizeCliVersion(raw), null, String(raw))
   }

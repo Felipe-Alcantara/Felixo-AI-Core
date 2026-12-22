@@ -87,10 +87,8 @@ describe('cli-detector', () => {
       assert.strictEqual(parseVersionFromOutput('codex-cli 0.5.1\nupdate available'), '0.5.1')
     })
 
-    it('returns first line for unrecognized format', () => {
-      const result = parseVersionFromOutput('some unknown output')
-      assert.ok(typeof result === 'string')
-      assert.ok(result.length > 0)
+    it('saída sem número não vira versão: o texto cru da CLI não sai daqui', () => {
+      assert.strictEqual(parseVersionFromOutput('some unknown output'), null)
     })
   })
 
