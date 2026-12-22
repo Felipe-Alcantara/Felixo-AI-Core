@@ -16,7 +16,8 @@
  * - pedido de agente (`abrir-pagina`) com o cartão de confirmação, no canvas e
  *   na tela do chat;
  * - pergunta de agente (`perguntar`) que chega com o menu aberto: o menu fecha
- *   e o foco e o Esc ficam com a pergunta.
+ *   e o foco e o Esc ficam com a pergunta;
+ * - `felixo browser capture`/`read` de verdade sobre o bloco Página Web.
  *
  * Nada sai da máquina: `window.open` e a área de transferência são trocados
  * por gravadores dentro da página, e o botão do cartão que abriria o
@@ -29,6 +30,8 @@
  * `FELIXO_DEVTOOLS_FAKE_CLI_PTY=1` (nenhuma CLI real roda).
  */
 
+const { execFile } = require('node:child_process')
+const fs = require('node:fs')
 const http = require('node:http')
 const path = require('node:path')
 
@@ -68,10 +71,12 @@ const PAGE_MAILTO = 'mailto:contato@example.com?cc=copia@example.com'
 function paginaLocal() {
   return `<!doctype html><meta charset="utf-8"><title>${WEBPAGE_TITLE}</title>
 <style>html,body{margin:0;height:100%}a{position:fixed;left:0;right:0;display:grid;place-items:center;font:20px sans-serif}
-#web{top:0;height:33%}#script{top:33%;height:34%}#email{top:67%;bottom:0}</style>
+#web{top:0;height:33%;background:#f00}#script{top:33%;height:34%}#email{top:67%;bottom:0;background:#00f}
+input{position:fixed;right:0;bottom:0;width:60px}</style>
 <a id="web" href="${INSIDE_PAGE_URL}">link de dentro da página</a>
 <a id="script" href="javascript:void(0)">link de script</a>
-<a id="email" href="${PAGE_MAILTO}">e-mail com cópia</a>`
+<a id="email" href="${PAGE_MAILTO}">e-mail com cópia</a>
+<input type="password" name="senha" value="valor-que-nao-sai">`
 }
 
 /** Sobe o servidor da página local numa porta livre de 127.0.0.1. */
@@ -1360,6 +1365,87 @@ function criarSessaoDeLinks(deps) {
     exigir((await gravado()).opened.length === 0, passo, 'o cartão abriu o navegador sem clique', await gravado())
   }
 
+  // --- passos: o agente olha a Página Web -------------------------------------
+
+  /** O `felixo` de verdade contra o perfil isolado desta sessão; só responde depois da decisão no cartão. */
+  function felixo(argumentos) {
+    const cli = path.join(__dirname, '..', 'electron', 'cli', 'felixo.cjs')
+    const env = { ...process.env, FELIXO_USER_DATA_DIR: estadoDaSessao().userData }
+    return new Promise((resolve) => {
+      execFile(process.execPath, [cli, ...argumentos], { env, timeout }, (erro, stdout) =>
+        resolve({ codigo: erro ? erro.code : 0, stdout }))
+    })
+  }
+
+  /**
+   * `capturePage()` e a leitura em mundo isolado num guest de verdade, que os
+   * testes com fakes não alcançam, e o cartão acompanhando a página que navega.
+   */
+  async function agenteOlhaAPagina(paginaUrl) {
+    const passo = 'L17 Página Web: o agente captura e lê'
+    pedidosDoPerfil() // recusa o perfil real
+    await focar(WEBPAGE_TITLE)
+    await esperar(passo, 'a página local carregar no webview', async (id) => {
+      const webview = document.querySelector(`.react-flow__node[data-id="${id}"] webview`)
+      try {
+        return (await webview.executeJavaScript("document.readyState === 'complete' && document.querySelectorAll('a[href]').length >= 3")) === true
+      } catch {
+        return false
+      }
+    }, WEBPAGE_ID)
+    const cartaoDeOlhar = page.locator('[data-felixo-agent-webpage-inspect]')
+
+    async function pedir(verbo, botao, antesDeDecidir) {
+      const resposta = felixo(['browser', verbo, WEBPAGE_ID, '--json'])
+      await cartaoDeOlhar.waitFor({ state: 'visible', timeout }).catch(() => falhar(passo, `o cartão do "${verbo}" não apareceu`))
+      await antesDeDecidir?.()
+      await cartaoDeOlhar.getByRole('button', { name: botao }).click({ timeout })
+      const { codigo, stdout } = await resposta
+      await cartaoDeOlhar.waitFor({ state: 'detached', timeout })
+      try {
+        return { codigo, ...JSON.parse(stdout) }
+      } catch {
+        return falhar(passo, `o "${verbo}" não devolveu JSON`, { codigo, stdout })
+      }
+    }
+
+    const captura = await pedir('capture', 'Permitir')
+    exigir(captura.codigo === 0 && captura.arquivo, passo, 'a captura falhou', captura)
+    const leitura = await pedir('read', 'Permitir')
+    exigir(leitura.codigo === 0, passo, 'a leitura falhou', leitura)
+    const link = leitura.elementos.find((item) => item.href === INSIDE_PAGE_URL)
+    exigir(link, passo, 'o link de cima não veio na leitura', leitura.elementos)
+    const senha = leitura.elementos.find((item) => item.sensivel)
+    exigir(senha?.nome === '' && !JSON.stringify(leitura).includes('valor-que-nao-sai'), passo, 'o campo de senha vazou', senha)
+
+    // O retângulo lido, levado à escala da imagem, cai no vermelho do link.
+    const imagem = await page.evaluate(async ({ b64, x, y, larguraCss }) => {
+      const bytes = Uint8Array.from(atob(b64), (letra) => letra.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+      const desenho = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
+      desenho.drawImage(bitmap, 0, 0)
+      const escala = bitmap.width / larguraCss
+      return { largura: bitmap.width, altura: bitmap.height, cor: [...desenho.getImageData(Math.round(x * escala), Math.round(y * escala), 1, 1).data] }
+    }, {
+      b64: fs.readFileSync(captura.arquivo).toString('base64'),
+      x: link.retangulo.x + 4,
+      y: link.retangulo.y + 4,
+      larguraCss: captura.viewport.largura,
+    })
+    exigir(imagem.largura === captura.imagem.largura && imagem.altura === captura.imagem.altura, passo, 'o PNG não tem o tamanho informado', { imagem, captura })
+    exigir(imagem.cor[0] > 200 && imagem.cor[1] < 60 && imagem.cor[2] < 60, passo, 'o retângulo lido não bate com a captura', { imagem, link })
+
+    const outra = `${paginaUrl}outra`
+    const recusa = await pedir('read', 'Recusar', async () => {
+      await page.evaluate(({ id, url }) => {
+        void document.querySelector(`.react-flow__node[data-id="${id}"] webview`).executeJavaScript(`location.href = ${JSON.stringify(url)}`)
+      }, { id: WEBPAGE_ID, url: outra })
+      await esperar(passo, 'o cartão mostrar o endereço novo', (url) =>
+        document.querySelector('[data-felixo-agent-webpage-inspect]')?.textContent?.includes(url) === true, outra)
+    })
+    exigir(recusa.codigo === 3 && recusa.ok === false, passo, 'recusar não devolveu código 3', recusa)
+  }
+
   // --- passos: "Centralizar ao clicar" da lista Elementos --------------------
 
   /** Distância (px de tela) entre o centro do bloco e o da área livre, que exclui sidebar, Elementos e gaveta. */
@@ -1428,7 +1514,8 @@ function criarSessaoDeLinks(deps) {
       await pedidoDeAgente()
       await pedidoDeAgenteNoChat()
       await elementosCentraliza()
-      log('L0–L16 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, pergunta com o menu aberto, toque), Página Web, pedido de agente (canvas e chat) e centralizar pela lista')
+      await agenteOlhaAPagina(pagina.url)
+      log('L0–L17 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, pergunta com o menu aberto, toque), Página Web, pedido de agente (canvas e chat) centralizar pela lista e captura/leitura pelo agente')
     } finally {
       await pagina.fechar()
     }
