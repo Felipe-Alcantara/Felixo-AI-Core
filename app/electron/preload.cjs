@@ -507,6 +507,18 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('webview-popups:blocked', handler)
     },
   },
+  // Scripts de usuário instalados: as Configurações listam e o bloco Página Web diz quais rodaram.
+  userscripts: {
+    list: () => ipcRenderer.invoke('userscripts:list'),
+    setActive: (params) => ipcRenderer.invoke('userscripts:set-active', params),
+    remove: (params) => ipcRenderer.invoke('userscripts:remove', params),
+    ranIn: (params) => ipcRenderer.invoke('userscripts:ran-in', params),
+    onRan: (callback) => {
+      const handler = (_event, payload) => callback(payload)
+      ipcRenderer.on('userscripts:ran', handler)
+      return () => ipcRenderer.removeListener('userscripts:ran', handler)
+    },
+  },
   // Permissões dos sites nos blocos Página Web: a faixa responde, as listas revogam.
   webviewPermissions: {
     pending: () => ipcRenderer.invoke('webview-permissions:pending'),

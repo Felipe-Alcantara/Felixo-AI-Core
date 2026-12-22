@@ -21,6 +21,7 @@ import { useSuperficie } from '../../shared/janelas/superficie-contexto'
 import { AVISO_DE_PAGINA_EM_JANELA } from '../services/open-block-in-window'
 import { BlocoDestacavel } from './BlocoDestacavel'
 import { NodeHeader } from './NodeHeader'
+import { WebpageScriptsStrip } from './WebpageScriptsStrip'
 import { explainUrlInput, persistableNavigationUrl } from '../services/url-utils'
 import { openLinkChooser } from '../../shared/links/link-chooser-store'
 import { runLinkChoice } from '../../shared/links/link-destination'
@@ -562,6 +563,8 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
           </button>
         </div>
       )}
+
+      <WebpageScriptsStrip webContentsId={guestId} />
 
       {addressError && (
         <div

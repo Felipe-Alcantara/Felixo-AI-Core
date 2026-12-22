@@ -656,10 +656,29 @@ export type CanvasAgentScriptRequest = {
   match: string[]
   mundo: 'pagina' | 'isolado'
   codigo: string
+  /** `// @run-at document-start`: roda antes do código da página. */
+  noInicio?: boolean
   estado: 'pendente' | 'aceito' | 'recusado'
   pedidoEm: string
   origem: string
 }
+
+/** Script de usuário já instalado, como as Configurações o recebem. */
+export type UserScript = {
+  id: string
+  nome: string
+  match: string[]
+  /** O `match` em texto para a pessoa ("TODAS as páginas web" quando for total). */
+  alcance: string
+  mundo: 'pagina' | 'isolado'
+  codigo: string
+  noInicio?: boolean
+  ativo: boolean
+  instaladoEm: string
+}
+
+/** Script que rodou (ou não conseguiu) no documento atual de um bloco Página Web. */
+export type UserScriptRun = { id: string; nome: string; falhou: boolean }
 
 /**
  * Comando `git`/`gh` que um agente pede para rodar com OUTRA sessão do GitHub
