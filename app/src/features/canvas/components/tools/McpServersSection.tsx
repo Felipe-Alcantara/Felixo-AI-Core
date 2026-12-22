@@ -241,7 +241,7 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
               </p>
             </>
           )}
-          {campo('dependencia', 'Endereço que também precisa responder (opcional)', 'http://127.0.0.1:8080/api/health')}
+          {campo('dependencia', 'Endereço que também precisa responder (opcional)', 'http://127.0.0.1:9000/health')}
         </>
       )}
 

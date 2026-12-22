@@ -93,6 +93,8 @@ function createMcpSaude({
     if (server.saude?.tipo !== 'dependencia') return { estado: 'pronto' }
     const dependencia = await check({ server, saude: server.saude, fetchImpl, timeoutMs: PRAZO_SONDA_MS })
     if (dependencia.ok) return { estado: 'pronto' }
+    // O app não manda senha à dependência: pedir uma não prova que ela está fora (nem que está bem).
+    if (dependencia.precisaLogin) return { estado: 'pronto', motivo: 'O que ele precisa pede senha: o app não conferiu a sessão.' }
     const detalhe = server.saude.ajuda ?? dependencia.message
     return { estado: 'falhou', motivo: `O servidor responde, mas o que ele precisa não está pronto. ${detalhe}` }
   }

@@ -133,12 +133,13 @@ test('programa que morre ao abrir: o estado continua dizendo a causa', async (t)
 
 test('login e dependência: cada camada tem o seu estado, e nenhuma reinicia quem responde', async (t) => {
   let status = 200
+  let statusDaPonte = 503
   const mcp = await escutar((pedido, resposta) => {
     resposta.writeHead(status, { 'content-type': 'application/json' })
     resposta.end(JSON.stringify({ jsonrpc: '2.0', id: 1, result: {} }))
   })
   const ponte = await escutar((pedido, resposta) => {
-    resposta.writeHead(503)
+    resposta.writeHead(statusDaPonte)
     resposta.end()
   })
   t.after(() => {
@@ -159,6 +160,12 @@ test('login e dependência: cada camada tem o seu estado, e nenhuma reinicia que
   await saude.verificar('zap')
   assert.equal(saude.lista()[0].estado, 'falhou')
   assert.equal(saude.lista()[0].motivo, 'O servidor responde, mas o que ele precisa não está pronto. Abra o QR.')
+
+  // Dependência que pede senha não vira vermelho à toa: o app só diz que não conferiu.
+  statusDaPonte = 401
+  await saude.verificar('zap')
+  assert.equal(saude.lista()[0].estado, 'pronto')
+  assert.match(saude.lista()[0].motivo, /não conferiu a sessão/)
 
   status = 401
   await saude.verificar('zap')
