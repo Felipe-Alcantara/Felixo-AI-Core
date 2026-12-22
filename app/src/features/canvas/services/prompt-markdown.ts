@@ -2,11 +2,14 @@ import {
   AUTOMATION_SCOPES,
   type AutomationDefinition,
   type AutomationScope,
+  type PromptGeneratorFields,
 } from '../../shared/types/automations'
+import { compactGeneratorFields } from './prompt-generator'
 
 /**
  * Prompt do catálogo <-> arquivo `.md`: cabeçalho YAML (id, name, scope,
- * description, updatedAt, origem) e o texto do prompt como corpo, intacto.
+ * description, updatedAt, origem e, se veio do gerador, `gerador` com os campos
+ * em JSON numa linha) e o texto do prompt como corpo, intacto.
  * Só formato: nada aqui toca disco ou UI, para a ida e volta ter teste.
  *
  * O `id` é o que liga o arquivo ao prompt de origem: importar com o mesmo id
@@ -25,6 +28,7 @@ export type ParsedPromptFile = {
   description: string
   prompt: string
   scope: AutomationScope
+  generatorFields?: PromptGeneratorFields
 }
 
 export type PromptFileParseResult =
@@ -43,6 +47,7 @@ export function serializePromptMarkdown(
     `updatedAt: ${JSON.stringify(prompt.updatedAt ?? '')}`,
     `origem: ${origin}`,
   ]
+  if (prompt.generatorFields) header.push(`gerador: ${JSON.stringify(prompt.generatorFields)}`)
   return `---\n${header.join('\n')}\n---\n\n${prompt.prompt}\n`
 }
 
@@ -90,6 +95,18 @@ function readHeaderValue(raw: string): string {
   return value
 }
 
+/** Campos do bloco `gerador:`; ausente ou inválido vira `undefined`, sem impedir a importação. */
+function readGeneratorFields(raw = ''): PromptGeneratorFields | undefined {
+  try {
+    const value: unknown = JSON.parse(raw)
+    if (!value || typeof value !== 'object') return undefined
+    const texts = Object.entries(value).filter(([, text]) => typeof text === 'string')
+    return compactGeneratorFields({ objetivo: '', ...Object.fromEntries(texts) })
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Lê um `.md` exportado (ou escrito à mão). Sem cabeçalho, o arquivo inteiro é o
  * texto do prompt e o nome vem do arquivo. `fallbackName` é o nome do arquivo.
@@ -108,7 +125,8 @@ export function parsePromptMarkdown(
     const closes = end !== -1 && (closeLineEnd === -1 ? text.length : closeLineEnd) === end + 4
     if (!closes) return { ok: false, message: 'O cabeçalho do arquivo não foi fechado com "---".' }
     for (const line of text.slice(4, end + 1).split('\n')) {
-      const match = /^([A-Za-z]+):(.*)$/.exec(line)
+      // `[\s\S]` e não `.`: o JSON deixa passar U+2028/2029, e o `.` para neles.
+      const match = /^([A-Za-z]+):([\s\S]*)$/.exec(line)
       if (match) fields.set(match[1], readHeaderValue(match[2]))
     }
     body = closeLineEnd === -1 ? '' : text.slice(closeLineEnd + 1)
@@ -126,6 +144,7 @@ export function parsePromptMarkdown(
   }
 
   const fileStem = fallbackName.replace(/\.[^./\\]+$/, '').trim()
+  const generatorFields = readGeneratorFields(fields.get('gerador'))
   return {
     ok: true,
     prompt: {
@@ -134,6 +153,7 @@ export function parsePromptMarkdown(
       description: fields.get('description') ?? '',
       prompt,
       scope: scope as AutomationScope,
+      ...(generatorFields ? { generatorFields } : {}),
     },
   }
 }
@@ -175,7 +195,11 @@ export function planPromptImport(
       existing.name === parsed.name &&
       existing.scope === parsed.scope &&
       (existing.description ?? '') === parsed.description &&
-      existing.prompt.trim() === parsed.prompt
+      existing.prompt.trim() === parsed.prompt &&
+      // Arquivo sem o bloco não muda os campos, então só o bloco presente é comparado.
+      (!parsed.generatorFields ||
+        JSON.stringify(parsed.generatorFields) ===
+          JSON.stringify(existing.generatorFields && compactGeneratorFields(existing.generatorFields)))
     return { fileName: name, status: same ? 'unchanged' : 'changed', parsed, existing }
   })
 }
@@ -199,6 +223,9 @@ export function buildImportedPrompt(
   const parsed = row.parsed
   if (!parsed || action === 'skip') return undefined
   const keepId = action === 'overwrite' || (action === 'create' && parsed.id)
+  // Sobrescrever com um `.md` sem o bloco não apaga os campos, como na edição do texto no painel.
+  const generatorFields =
+    parsed.generatorFields ?? (action === 'overwrite' ? row.existing?.generatorFields : undefined)
   return {
     id: keepId && parsed.id ? parsed.id : createId(),
     name: action === 'both' ? `${parsed.name} (importado)` : parsed.name,
@@ -207,5 +234,6 @@ export function buildImportedPrompt(
     scope: parsed.scope,
     createdAt: action === 'overwrite' ? row.existing?.createdAt ?? now : now,
     updatedAt: now,
+    ...(generatorFields ? { generatorFields } : {}),
   }
 }

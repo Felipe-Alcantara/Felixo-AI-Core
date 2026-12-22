@@ -120,6 +120,45 @@ describe('prompt-markdown', () => {
     expect(buildImportedPrompt(comId, 'create', () => 'automation-gerado', 'agora')?.id).toBe('automation-x')
   })
 
+  it('leva os campos do gerador na ida e volta, até a gravação no outro perfil', () => {
+    const generatorFields = {
+      objetivo: 'Revisar a "ação"\ncom ```bash\n---\n``` dentro',
+      contexto: 'Colado de um editor:\u2028segunda linha\u2029fim',
+      formatoSaida: 'lista: curta',
+      restricoes: 'não faça push',
+      criterioAceite: 'ç, ã, 🚀',
+    }
+    const text = serializePromptMarkdown(make({ generatorFields }), 'personalizado')
+    const [row] = planPromptImport([{ name: 'a.md', content: text }], [])
+    expect(buildImportedPrompt(row, 'create', () => 'x', 'agora')?.generatorFields).toEqual(generatorFields)
+    expect(row.parsed?.prompt).toBe(LONG.trim())
+  })
+
+  it('ignora sem erro o bloco do gerador ausente ou inválido', () => {
+    expect(serializePromptMarkdown(make(), 'personalizado')).not.toContain('gerador:')
+    for (const value of ['', 'texto', '{', 'null', '[1]', '"x"', '{"contexto":"sem objetivo"}', '{"objetivo":5}']) {
+      const result = parsePromptMarkdown(`---\ngerador: ${value}\n---\n\ntexto`, 'x.md')
+      expect(result, value).toMatchObject({ ok: true, prompt: { prompt: 'texto' } })
+      expect(result.ok && result.prompt.generatorFields, value).toBeUndefined()
+    }
+    const partial = parsePromptMarkdown('---\ngerador: {"objetivo":"a","contexto":7,"outra":"b"}\n---\n\nt', 'x.md')
+    expect(partial.ok && partial.prompt.generatorFields).toEqual({ objetivo: 'a' })
+  })
+
+  it('campos do gerador contam como mudança e sobrescrever sem o bloco não os apaga', () => {
+    const generatorFields = { objetivo: 'Revisar o PR' }
+    const comCampos = serializePromptMarkdown(make({ generatorFields }), 'personalizado')
+    const semCampos = serializePromptMarkdown(make(), 'personalizado')
+    const statusOf = (content: string, existing: AutomationDefinition) =>
+      planPromptImport([{ name: 'a.md', content }], [existing])[0]
+    expect(statusOf(comCampos, make()).status).toBe('changed')
+    expect(statusOf(comCampos, make({ generatorFields })).status).toBe('unchanged')
+    const row = statusOf(semCampos, make({ generatorFields }))
+    expect(row.status).toBe('unchanged')
+    expect(buildImportedPrompt(row, 'overwrite', () => 'x', 'agora')?.generatorFields).toEqual(generatorFields)
+    expect(buildImportedPrompt(row, 'both', () => 'x', 'agora')?.generatorFields).toBeUndefined()
+  })
+
   it('gera nomes de arquivo seguros e únicos', () => {
     expect(promptFileName({ id: 'a', name: 'Ação: revisão/PR?' })).toBe('Acao-revisao-PR.md')
     expect(promptFileName({ id: 'automation-1', name: '???' })).toBe('automation-1.md')

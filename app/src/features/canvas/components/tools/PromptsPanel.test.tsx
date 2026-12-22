@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AutomationDefinition } from '../../../shared/types/automations'
+import { serializePromptMarkdown } from '../../services/prompt-markdown'
 import { PromptsPanel } from './PromptsPanel'
 
 const LOCAL = 'felixo-ai-core.customAutomations'
@@ -95,5 +96,23 @@ describe('PromptsPanel: prompts personalizados', () => {
     abrir()
 
     expect((await screen.findByText(/Não foi possível carregar os seus prompts/)).textContent).toContain('continuam guardados')
+  })
+
+  it('o .md de um prompt do gerador, importado em outro perfil, mantém "Editar no gerador" com os campos', async () => {
+    const generatorFields = { objetivo: 'Revisar o PR', contexto: 'Contexto de origem' }
+    const arquivo = serializePromptMarkdown(prompt('do-gerador', { generatorFields }), 'personalizado')
+    const { linhas } = montarBanco([])
+    abrir()
+
+    fireEvent.change(screen.getByLabelText('Importar prompts de arquivos .md'), {
+      // O File do jsdom não tem text().
+      target: { files: [{ name: 'do-gerador.md', size: arquivo.length, text: async () => arquivo }] },
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Importar 1' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar no gerador' }))
+
+    expect(screen.getByDisplayValue('Revisar o PR')).toBeTruthy()
+    expect(screen.getByDisplayValue('Contexto de origem')).toBeTruthy()
+    expect(linhas.get('do-gerador')?.generatorFields).toEqual(generatorFields)
   })
 })

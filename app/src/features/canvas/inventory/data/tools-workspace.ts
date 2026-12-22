@@ -395,7 +395,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
         locator: 'onClick={() => void exportPrompts()}',
         kind: 'button',
         effect:
-          'salva como .md (cabeçalho YAML com id, name, scope, description, updatedAt, origem + o texto intacto) os prompts marcados, ou o catálogo inteiro se nenhum estiver marcado: um prompt abre "Salvar como" (files:save-text); vários pedem uma pasta (files:save-text-folder) e nunca sobrescrevem arquivo existente',
+          'salva como .md (cabeçalho YAML com id, name, scope, description, updatedAt, origem e, nos prompts do gerador, gerador com os campos de origem + o texto intacto) os prompts marcados, ou o catálogo inteiro se nenhum estiver marcado: um prompt abre "Salvar como" (files:save-text); vários pedem uma pasta (files:save-text-folder) e nunca sobrescrevem arquivo existente',
         failure:
           'recusa ou erro do processo principal: a mensagem aparece em vermelho (role=status) acima da lista; cancelar o diálogo não mostra nada',
       },
