@@ -972,12 +972,34 @@ function criarSessaoDeLinks(deps) {
     exigir((await gravado()).opened.length === 0, passo, 'algum gesto abriu o navegador sem escolha', await gravado())
   }
 
+  /** O menu do toque; se não abrir, a falha diz onde o dedo caiu e o que a tela mostrava. */
+  async function esperarMenuDoToque(passo, descricao, ponto) {
+    try {
+      return await esperarMenu(passo, descricao)
+    } catch (error) {
+      const tela = await page.evaluate(({ x, y }) => {
+        const linhas = [...([...document.querySelectorAll('.xterm-rows')].at(-1)?.children ?? [])]
+        const noPonto = linhas.find((linha) => {
+          const { top, bottom } = linha.getBoundingClientRect()
+          return y >= top && y < bottom
+        })
+        const alvo = document.elementFromPoint(x, y)
+        return {
+          alvo: alvo ? `${alvo.tagName}.${alvo.className}` : null,
+          linhaNoPonto: noPonto?.textContent.trim() ?? null,
+          fimDaTela: linhas.map((linha) => linha.textContent.trim()).filter(Boolean).slice(-5),
+        }
+      }, ponto).catch(() => null)
+      throw new Error(`${error.message} ${JSON.stringify({ ponto, ...tela })}`)
+    }
+  }
+
   async function terminalToque(xterm) {
     const passo = 'L9 terminal: toque'
     await digitar(xterm, TERMINAL_URL)
     let ponto = await esperarNoTerminal(passo, TERMINAL_URL, { ultima: true })
     await tocar(ponto.x, ponto.y, { visitado: true })
-    let menu = await esperarMenu(passo, 'toque no link do terminal')
+    let menu = await esperarMenuDoToque(passo, 'toque no link do terminal', ponto)
     exigir(menu.summary.includes(TERMINAL_URL), passo, 'o toque abriu o menu de outro link', menu)
     await page.keyboard.press('Escape')
     await esperarMenuFechado(passo, 'Esc depois do toque')
@@ -991,7 +1013,7 @@ function criarSessaoDeLinks(deps) {
     await digitar(xterm, TERMINAL_URL)
     ponto = await esperarNoTerminal(passo, TERMINAL_URL, { ultima: true })
     await tocar(ponto.x, ponto.y, { visitado: true })
-    menu = await esperarMenu(passo, 'toque no link com o mouse tracking ligado')
+    menu = await esperarMenuDoToque(passo, 'toque no link com o mouse tracking ligado', ponto)
     exigir(menu.summary.includes(TERMINAL_URL), passo, 'com o mouse tracking, o toque abriu o menu de outro link', menu)
     await page.keyboard.press('Escape')
     await esperarMenuFechado(passo, 'Esc com o mouse tracking')
