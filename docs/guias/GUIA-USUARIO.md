@@ -1767,7 +1767,8 @@ Com mais de um monitor, o botão **Telas** (barra de cima, ao lado de Perguntar)
 - **Monitor desligado**: a tela dele fecha; nenhum bloco se perde, todos seguem no canvas, nas mesmas coordenadas e visíveis na janela principal. Ao ligar o monitor de novo, **Abrir aqui** devolve a tela com a vista que ela tinha.
 - **Página Web**: a parte viva só existe numa janela por vez. Nas telas extras ela aparece como uma moldura "aberta na janela principal".
 - **Wayland (Linux)**: o app não escolhe o monitor da janela. Abra a tela e arraste a janela para o monitor desejado uma vez; o app lembra. O modo contínuo (o canvas atravessando a borda entre monitores) ainda não existe em nenhum sistema.
-- A seleção de blocos é compartilhada entre as telas, e as perguntas e pedidos de escrita dos agentes continuam na janela principal.
+- **Cada tela tem a sua seleção**: selecionar um bloco numa tela não o seleciona nas outras, e `Delete`/`Backspace` apaga só o que está selecionado na janela em que você está.
+- As perguntas e pedidos de escrita dos agentes continuam na janela principal.
 
 ### Ditado por voz
 

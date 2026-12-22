@@ -3301,7 +3301,7 @@ function CanvasInner({
         <CanvasScreens
           performanceMode={performanceMode}
           reduceMotion={reduceMotion}
-          onMoveSelection={moveSelectionToNextScreen}
+          onMoveSelection={moveNodesToNextScreen}
           flowProps={{
             nodes: orderedNodes,
             edges: edgesWithHandles,
