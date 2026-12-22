@@ -64,6 +64,10 @@ export function MediaFilePreview({ kind, path }: MediaFilePreviewProps) {
             ref={mediaRef as React.RefObject<HTMLVideoElement>}
             src={current.url}
             {...common}
+            // Codec de imagem sem suporte (ProRes, HEVC, Theora) não dispara `onError`: toca o som, com largura 0.
+            onLoadedMetadata={(event) => {
+              if (event.currentTarget.videoWidth === 0) setPlaybackError('Só o som toca aqui. Para ver a imagem, abra o arquivo no sistema.')
+            }}
             className="nodrag nowheel nopan min-h-0 w-full flex-1 rounded-sm bg-black object-contain"
           />
         ) : (
