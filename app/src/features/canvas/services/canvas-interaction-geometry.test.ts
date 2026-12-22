@@ -1,7 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import {
-  CANVAS_STATUSBAR_HEIGHT,
-  CANVAS_TOPBAR_HEIGHT,
   fitZoomForSafeArea,
   flowCenterForSafeArea,
   getCanvasSafeArea,
@@ -24,12 +23,20 @@ describe('área útil de interação do Canvas', () => {
 
     expect(safe).toEqual({
       left: 288,
-      top: CANVAS_TOPBAR_HEIGHT,
+      top: 64,
       right: 992,
-      bottom: 738 - CANVAS_STATUSBAR_HEIGHT,
+      bottom: 738 - 40,
       width: 704,
-      height: 660,
+      height: 634,
     })
+  })
+
+  it('o topo e o rodapé descontados são os do estilo do app', () => {
+    document.documentElement.dataset.visual = 'classico'
+    const safe = getCanvasSafeArea(viewport, { toolbar: 288, panel: 0, drawer: 0, inspector: 288 })
+    delete document.documentElement.dataset.visual
+
+    expect([safe.top, safe.bottom]).toEqual([48, 738 - 30])
   })
 
   it('não desconta a gaveta duas vezes quando ela é irmã do flow container', () => {
@@ -41,7 +48,7 @@ describe('área útil de interação do Canvas', () => {
 
     expect(safe.left).toBe(604)
     expect(safe.right).toBe(552)
-    expect(safe.bottom).toBe(708)
+    expect(safe.bottom).toBe(698)
     expect(safe.width).toBe(0)
   })
 
@@ -61,7 +68,7 @@ describe('área útil de interação do Canvas', () => {
 
     // O painel, com os 16px de respiro dele, desloca o centro útil 158px para a direita e 9px para baixo.
     expect(target.x).toBeCloseTo(500 - 158 / 1.2)
-    expect(target.y).toBe(392.5)
+    expect(target.y).toBe(390)
   })
 
   it('produz o offset em pixels para corrigir Ver tudo depois do fit', () => {
@@ -72,7 +79,7 @@ describe('área útil de interação do Canvas', () => {
       inspector: 288,
     })
 
-    expect(safeViewportOffset(viewport, safe)).toEqual({ x: 0, y: 9 })
+    expect(safeViewportOffset(viewport, safe)).toEqual({ x: 0, y: 12 })
   })
 
   it('enquadra bounds largos dentro da faixa livre, inclusive nas laterais', () => {

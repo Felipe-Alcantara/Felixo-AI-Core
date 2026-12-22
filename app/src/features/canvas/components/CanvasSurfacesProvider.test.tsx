@@ -52,7 +52,7 @@ describe('sidebar quando a gaveta aperta a janela', () => {
 
     act(() => result.current.reportDrawerWidth(440))
     expect(result.current.sidebarAutoCollapsed).toBe(true)
-    expect(result.current.occupancy.toolbar).toBe(52)
+    expect(result.current.occupancy.toolbar).toBe(62)
 
     act(() => result.current.keepSurfaceOpen('sidebar', true))
     expect(result.current.sidebarAutoCollapsed).toBe(false)

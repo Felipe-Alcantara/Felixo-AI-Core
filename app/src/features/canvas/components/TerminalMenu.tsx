@@ -316,7 +316,7 @@ export function TerminalMenu({
         destaca, e a metade "Agente" lança a CLI.
       */}
       <div
-        className="felixo-btn felixo-sidebar-agent-trigger flex w-full overflow-hidden rounded-md"
+        className="felixo-btn felixo-split-button felixo-sidebar-agent-trigger flex w-full overflow-hidden rounded-md"
         data-felixo-tour-anchor="criar-agente"
       >
         <button

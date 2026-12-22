@@ -41,6 +41,7 @@ import { waitingLabel } from '../../terminal/session-metadata'
 import { toSubmittedTerminalText } from '../../terminal/terminal-input'
 import type { SessionActivity } from '../../terminal/terminal-session-store'
 import type { CanvasNodeData, CanvasNodeType } from '../../types'
+import { readFrameColor } from '../frame-colors'
 import { useCanvasSurfaces } from '../../hooks/canvas-surfaces-context'
 import { DICA_DE_DESTACAR } from '../../../shared/janelas/atalhos-de-janela'
 import { useSuperficie } from '../../../shared/janelas/superficie-contexto'
@@ -582,7 +583,7 @@ function TerminalsPanelComponent({
     // spot on screen: bottom-2.5 + the bar's 1.875rem = the former bottom-10.
     <div
       data-terminals-dock
-      className={destacado ? 'nokey flex min-h-0 flex-1 flex-col' : 'pointer-events-none absolute bottom-(--felixo-statusbar-height) right-0 top-12 z-20'}
+      className={destacado ? 'nokey flex min-h-0 flex-1 flex-col' : 'pointer-events-none absolute bottom-[calc(var(--felixo-statusbar-height)+0.375rem)] right-0 top-(--felixo-topbar-height) z-20 classico:bottom-(--felixo-statusbar-height)'}
     >
       {/* Collapsed, the dock shrinks away into this puck in the corner. Both
           states share the same bottom-right anchor, so the scale animation
@@ -596,7 +597,7 @@ function TerminalsPanelComponent({
         aria-hidden={!effectiveCollapsed}
         tabIndex={effectiveCollapsed ? 0 : -1}
         data-felixo-tour-anchor="inspector-puck"
-        className={`felixo-btn felixo-anim-corner-puck absolute bottom-2.5 right-3 flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-100 shadow-2xl hover:bg-zinc-800 ${
+        className={`felixo-btn felixo-anim-corner-puck absolute bottom-2.5 right-3 flex items-center gap-2 rounded-full border border-white/12 bg-(--f-surface-floating) px-3 py-2 text-sm text-zinc-100 shadow-xl hover:bg-zinc-800 classico:border-white/10 classico:bg-zinc-900 classico:font-medium classico:shadow-2xl classico:hover:bg-zinc-800 ${
           effectiveCollapsed ? 'felixo-anim-corner-puck-shown' : 'felixo-anim-corner-puck-hidden'
         }`}
       >
@@ -609,7 +610,7 @@ function TerminalsPanelComponent({
         inert={effectiveCollapsed}
         className={destacado
           ? 'flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-zinc-900 text-zinc-100'
-          : `felixo-elements-inspector felixo-anim-corner-dock flex h-full w-72 max-w-[calc(100vw-3.25rem)] flex-col overflow-hidden border border-white/10 bg-zinc-900 shadow-2xl ${
+          : `felixo-elements-inspector felixo-anim-corner-dock flex max-w-[calc(100vw-3.25rem)] flex-col overflow-hidden classico:h-full classico:w-72 classico:border classico:border-white/10 classico:bg-zinc-900 classico:shadow-2xl ${
               effectiveCollapsed ? 'felixo-anim-corner-dock-collapsed' : 'felixo-anim-corner-dock-expanded'
             }`}
         aria-hidden={effectiveCollapsed}
@@ -862,7 +863,7 @@ function RepositoryHeading({
     <li data-repository-heading role="presentation" className="px-1 pb-0.5 pt-2 first:pt-0">
       <div
         title={path || 'Blocos sem pasta de trabalho'}
-        className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500"
+        className="flex items-center gap-2 text-[11px] font-medium text-zinc-500 classico:text-[10px] classico:font-semibold classico:tracking-[0.08em] classico:uppercase"
       >
         <span className="h-px min-w-2 flex-1 bg-white/10" aria-hidden />
         <span role="heading" aria-level={3} className="max-w-60 truncate">
@@ -935,6 +936,9 @@ function ElementRow({
   return (
     <li
       data-element-row
+      // Imagem divide a cor com desenho, como no menu Criar.
+      data-tipo={(node.data as CanvasNodeData).fileKind === 'image' || (node.data as CanvasNodeData).image ? 'drawing' : node.type}
+      data-moldura={readFrameColor((node.data as CanvasNodeData).frameColor)}
       style={{ transform: translateY ? `translateY(${translateY}px)` : undefined }}
       className={`rounded-sm ${
         dragging
@@ -963,7 +967,7 @@ function ElementRow({
           onPointerCancel={onGrabPointerUp}
           title="Arraste para reordenar (ou Alt+↑/↓)"
           aria-hidden
-          className="mt-1.5 shrink-0 cursor-grab touch-none pl-1 text-zinc-600 hover:text-zinc-300 active:cursor-grabbing"
+          className="mt-4 shrink-0 cursor-grab touch-none classico:mt-1.5 classico:pl-1 text-zinc-600 hover:text-zinc-300 active:cursor-grabbing"
         >
           <GripVertical size={12} />
         </span>
@@ -972,21 +976,16 @@ function ElementRow({
           onClick={(event) => onSelect(event.ctrlKey || event.metaKey)}
           title={elementTitle(node)}
           className={`felixo-btn flex w-full min-w-0 items-start gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-white/5 ${
-            active ? 'felixo-inspector-row-active bg-white/10' : ''
+            active ? 'felixo-inspector-row-active classico:bg-white/10' : ''
           }`}
         >
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-black/30 text-[10px] font-semibold tabular-nums text-(--f-core-white-soft)">
+          <span className="flex h-8 shrink-0 items-center justify-center text-[11px] tabular-nums classico:h-5 classico:w-5 classico:rounded-sm classico:bg-black/30 classico:text-[10px] classico:font-semibold classico:text-(--f-core-white-soft)">
             {index}
           </span>
-          {isTerminal ? (
-            <ProviderMark
-              command={terminalData.command}
-              size={14}
-            />
-          ) : (
-            <Icon size={13} className="mt-0.5 shrink-0 text-zinc-400" />
-          )}
-          <span className="min-w-0 flex-1 whitespace-normal wrap-break-word text-sm text-zinc-100">
+          <span className="felixo-selo">
+            {isTerminal ? <ProviderMark command={terminalData.command} size={17} /> : <Icon size={17} />}
+          </span>
+          <span className="min-w-0 flex-1 whitespace-normal wrap-break-word py-1.5 text-sm leading-5 font-semibold text-zinc-100 classico:py-0 classico:leading-[calc(1.25/0.875)] classico:[font-weight:inherit]">
             {elementTitle(node)}
             {isTerminal && (
               <AgentUsageBadge nodeId={node.id} command={terminalData.command} accountId={terminalData.accountId} />
@@ -1001,10 +1000,10 @@ function ElementRow({
           </span>
           {isTerminal &&
             (activity === 'working' ? (
-              <Loader2 size={11} className="mt-0.5 shrink-0 animate-spin text-(--f-core-white-soft)" />
+              <Loader2 size={17} className="mt-2 shrink-0 animate-spin text-(--marca) classico:mt-0.5 classico:size-[11px] classico:text-(--f-core-white-soft)" />
             ) : (
               <span
-                className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${ACTIVITY_DOT_CLASS[activity]}`}
+                className={`mt-3 h-2 w-2 shrink-0 rounded-full classico:mt-1.5 classico:h-1.5 classico:w-1.5 ${ACTIVITY_DOT_CLASS[activity]}`}
                 title={activity}
               />
             ))}

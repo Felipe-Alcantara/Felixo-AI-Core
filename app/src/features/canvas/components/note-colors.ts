@@ -36,34 +36,34 @@ export const DEFAULT_NOTE_COLOR: NoteColor = 'amber'
  */
 export const NOTE_THEMES: Record<NoteColor, NoteTheme> = {
   amber: {
-    container: 'border-black/10 [--note-paper:#ede9e0] text-[#151515]',
+    container: 'border-black/10 [--note-paper:var(--papel-amber)] text-[#151515]',
     header: 'bg-black/6 text-[#262626]',
     text: 'text-[#151515] placeholder:text-black/60',
-    swatch: 'bg-[#ede9e0]',
+    swatch: 'bg-(--papel-amber)',
   },
   emerald: {
-    container: 'border-black/10 [--note-paper:#e6ebe7] text-[#151515]',
+    container: 'border-black/10 [--note-paper:var(--papel-emerald)] text-[#151515]',
     header: 'bg-black/6 text-[#262626]',
     text: 'text-[#151515] placeholder:text-black/60',
-    swatch: 'bg-[#e6ebe7]',
+    swatch: 'bg-(--papel-emerald)',
   },
   sky: {
-    container: 'border-black/10 [--note-paper:#e4e9ee] text-[#151515]',
+    container: 'border-black/10 [--note-paper:var(--papel-sky)] text-[#151515]',
     header: 'bg-black/6 text-[#262626]',
     text: 'text-[#151515] placeholder:text-black/60',
-    swatch: 'bg-[#e4e9ee]',
+    swatch: 'bg-(--papel-sky)',
   },
   rose: {
-    container: 'border-black/10 [--note-paper:#efe6e7] text-[#151515]',
+    container: 'border-black/10 [--note-paper:var(--papel-rose)] text-[#151515]',
     header: 'bg-black/6 text-[#262626]',
     text: 'text-[#151515] placeholder:text-black/60',
-    swatch: 'bg-[#efe6e7]',
+    swatch: 'bg-(--papel-rose)',
   },
   zinc: {
-    container: 'border-black/10 [--note-paper:#ededea] text-[#151515]',
+    container: 'border-black/10 [--note-paper:var(--papel-zinc)] text-[#151515]',
     header: 'bg-black/6 text-[#262626]',
     text: 'text-[#151515] placeholder:text-black/60',
-    swatch: 'bg-[#ededea]',
+    swatch: 'bg-(--papel-zinc)',
   },
 }
 

@@ -120,7 +120,7 @@ export function CanvasScreensButton() {
           role="dialog"
           aria-label="Canvas em várias telas"
           style={{ top: anchor.top, right: anchor.right }}
-          className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[26rem] max-w-[90vw] flex-col gap-2 rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
+          className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[26rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"
         >
           <p className="px-1 text-xs text-zinc-400">
             Cada tela mostra o mesmo canvas e navega por conta própria. Para levar um bloco para outra tela, use o clique direito nele ou Ctrl+Alt+M.

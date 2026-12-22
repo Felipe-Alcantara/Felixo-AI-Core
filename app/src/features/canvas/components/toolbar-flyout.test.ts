@@ -7,6 +7,6 @@ describe('toolbarColumnOffset', () => {
   })
 
   it('reserves only the activity rail when collapsed', () => {
-    expect(toolbarColumnOffset(true)).toBe(52)
+    expect(toolbarColumnOffset(true)).toBe(62)
   })
 })

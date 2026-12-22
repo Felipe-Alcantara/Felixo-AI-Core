@@ -20,6 +20,9 @@
         if (temaSalvo === 'light' || temaSalvo === 'high_contrast') {
           document.documentElement.dataset.theme = temaSalvo
         }
+        // O estilo (src/features/shared/theme/estilo-visual.ts). Valor que não existe mais cai no padrão pelo CSS.
+        var estiloSalvo = window.localStorage.getItem('felixo-ai-core.estilo')
+        if (estiloSalvo) document.documentElement.dataset.visual = estiloSalvo
       } catch (erro) {
         // Sem localStorage o boot segue no escuro, como sempre foi.
       }

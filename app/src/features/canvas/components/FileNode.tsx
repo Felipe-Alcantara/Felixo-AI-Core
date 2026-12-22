@@ -350,7 +350,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
   }
 
   return (
-    <div className="felixo-canvas-card felixo-canvas-card-file flex h-full w-full flex-col overflow-hidden rounded-lg border border-white/10 bg-(--f-core-graphite) text-zinc-200 shadow-xl">
+    <div data-tipo={isImage ? 'drawing' : undefined} className="felixo-canvas-card felixo-canvas-card-file flex h-full w-full flex-col overflow-hidden rounded-lg border border-white/10 bg-(--f-core-graphite) text-zinc-200 shadow-xl">
       <NodeResizer
         isVisible={selected}
         minWidth={NODE_MIN_SIZE.file.width}
@@ -426,11 +426,12 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
         </div>
       ) : (
         <div className="nodrag flex items-center gap-1 border-b border-white/10 bg-white/4 px-2 py-1 text-[11px]">
-          <span className="inline-flex overflow-hidden rounded-sm ring-1 ring-white/10">
+          <span className="felixo-segmented inline-flex overflow-hidden rounded-sm ring-1 ring-white/10">
             <button
               type="button"
               onClick={() => setMode('scratchpad')}
               className={`felixo-btn px-1.5 py-0.5 ${mode === 'scratchpad' ? 'bg-white/10 text-(--f-core-white)' : 'text-(--f-core-white-soft) hover:bg-white/5'}`}
+              aria-pressed={mode === 'scratchpad'}
               title="Modo scratchpad: log vivo e leve"
             >
               Scratchpad
@@ -439,6 +440,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
               type="button"
               onClick={() => setMode('plan')}
               className={`felixo-btn px-1.5 py-0.5 ${mode === 'plan' ? 'bg-white/10 text-(--f-core-white)' : 'text-(--f-core-white-soft) hover:bg-white/5'}`}
+              aria-pressed={mode === 'plan'}
               title="Modo plano: gerar diagnóstico do repositório"
             >
               Plano

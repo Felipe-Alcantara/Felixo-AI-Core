@@ -1,0 +1,1108 @@
+/* Colorido (o padrão: vale também sem `data-visual` ou com um valor que não existe) e Preto e branco:
+   painéis soltos sobre o canvas e uma cor por tipo de bloco. O Preto e branco só troca as variáveis. */
+
+@keyframes felixo-surge {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@layer base {
+  :where(:root:not([data-visual='discreto'], [data-visual='classico'])) {
+    &:root,
+    &:root[data-theme='light'] .felixo-paleta-escura {
+      /* Canvas do React Flow: pontos do fundo e minimapa (CanvasView.tsx). */
+      --f-canvas-dot: rgba(226, 214, 255, 0.17);
+      --f-minimap-bg: var(--f-surface-sidebar);
+      --f-minimap-mask: rgba(9, 9, 11, 0.55);
+
+      /* Ilha: painel fixo (lateral, Elementos, topo, gaveta) solto sobre o canvas, com esta folga em volta. */
+      --f-radius-ilha: 18px;
+      --f-folga: 0.625rem;
+
+      /* Cor: a mesma família do Felixo Diagramas. `--marca` é o destaque (botão principal, foco, item ativo);
+       cada tipo de bloco tem a sua, igual no bloco, no menu Criar e na lista Elementos (`--cor`, mais abaixo).
+       As três forças dizem quanto da cor entra no fundo, na borda e no selo. */
+      --marca: #c084fc;
+      --sobre-marca: #1c0730;
+      --selecao: #ffffff;
+      --tipo-agente: #c084fc;
+      --tipo-nota: #fbbf24;
+      --tipo-arquivo: #60a5fa;
+      --tipo-pagina: #4ade80;
+      --tipo-grupo: #a5b4fc;
+      --tipo-desenho: #f472b6;
+      --tipo-diagrama: #2dd4bf;
+      --forca-fundo: 15%;
+      --forca-borda: 46%;
+      --forca-selo: 19%;
+      --cor: rgb(var(--f-ink-rgb));
+      --f-margem-do-mapa: 2.875rem;
+      --f-minimap-node-stroke: transparent;
+      --mapa-agente: color-mix(in srgb, var(--tipo-agente) 75%, transparent);
+      --mapa-nota: color-mix(in srgb, var(--tipo-nota) 75%, transparent);
+      --mapa-arquivo: color-mix(in srgb, var(--tipo-arquivo) 75%, transparent);
+      --mapa-pagina: color-mix(in srgb, var(--tipo-pagina) 75%, transparent);
+      --mapa-desenho: color-mix(in srgb, var(--tipo-desenho) 75%, transparent);
+      --mapa-diagrama: color-mix(in srgb, var(--tipo-diagrama) 75%, transparent);
+      --mapa-grupo: color-mix(in srgb, var(--tipo-grupo) 20%, transparent);
+      --papel-amber: #ffe8a3;
+      --papel-emerald: #c8f0d4;
+      --papel-sky: #cfe3ff;
+      --papel-rose: #ffd3dd;
+      --papel-zinc: #ececf1;
+      --fundo-canvas: radial-gradient(58rem 40rem at 6% -10%, rgb(126 34 206 / 0.4), transparent 68%),
+        radial-gradient(52rem 38rem at 100% 108%, rgb(37 99 235 / 0.26), transparent 70%),
+        radial-gradient(40rem 28rem at 64% 38%, rgb(192 132 252 / 0.07), transparent 70%), #09090b;
+      --f-shadow-card: 0 6px 20px rgb(0 0 0 / calc(0.35 * var(--f-shade)));
+      --f-edge-idle: rgb(var(--f-ink-rgb) / 0.42);
+      --f-edge-focus: var(--marca);
+      --control-bg: #1c1c20;
+      --control-bg-hover: #232328;
+      --control-bg-focus: #232328;
+      --control-border: rgba(255, 255, 255, 0.12);
+      --control-border-focus: var(--marca);
+      --popover-bg: #1c1c20;
+      --f-surface-sidebar: #111113;
+      --f-surface-header: #111113;
+      --f-surface-panel: #131316;
+      --f-surface-card: #17171b;
+      --f-surface-control: #1c1c20;
+      --f-surface-floating: #1c1c20;
+
+      /* Foco, item ativo, progresso: o destaque da marca. */
+      --color-accent: var(--marca);
+    }
+
+    /* Versão B da mesma tela, em preto e branco: troca só estas variáveis. `data-visual` no <html> escolhe. */
+    &:root[data-visual='preto-e-branco'],
+    &:root[data-visual='preto-e-branco'][data-theme='light'] .felixo-paleta-escura {
+      --marca: #ffffff;
+      --sobre-marca: #0b0b0c;
+      --tipo-agente: #ffffff;
+      --tipo-nota: #ffffff;
+      --tipo-arquivo: #ffffff;
+      --tipo-pagina: #ffffff;
+      --tipo-grupo: #ffffff;
+      --tipo-desenho: #ffffff;
+      --tipo-diagrama: #ffffff;
+      --forca-fundo: 13%;
+      --forca-borda: 26%;
+      --forca-selo: 14%;
+      --papel-amber: #ede9e0;
+      --papel-emerald: #e6ebe7;
+      --papel-sky: #e4e9ee;
+      --papel-rose: #efe6e7;
+      --papel-zinc: #ededea;
+      --f-canvas-dot: rgba(255, 255, 255, 0.15);
+      --fundo-canvas: radial-gradient(58rem 40rem at 6% -10%, rgb(255 255 255 / 0.15), transparent 68%),
+        radial-gradient(52rem 38rem at 100% 108%, rgb(255 255 255 / 0.09), transparent 70%), #08080a;
+    }
+
+    &:root[data-theme='high_contrast'] {
+      --marca: #67e8f9;
+      --sobre-marca: #042028;
+      --forca-borda: 85%;
+      --fundo-canvas: #000;
+    }
+
+    &:root[data-theme='light'] {
+      --f-ink-rgb: 40 26 74;
+      --f-ink-warm-rgb: 40 26 74;
+      --f-canvas-dot: #cfc9de;
+      --marca: #7e22ce;
+      --sobre-marca: #ffffff;
+      --selecao: #7e22ce;
+      --tipo-agente: #7e22ce;
+      --tipo-nota: #a15c07;
+      --tipo-arquivo: #1d5fc9;
+      --tipo-pagina: #15703a;
+      --tipo-grupo: #5b4bb5;
+      --tipo-desenho: #b3246e;
+      --tipo-diagrama: #0f766e;
+      --forca-fundo: 9%;
+      --forca-borda: 40%;
+      --forca-selo: 17%;
+      --fundo-canvas: radial-gradient(58rem 40rem at 6% -10%, rgb(126 34 206 / 0.13), transparent 68%),
+        radial-gradient(52rem 38rem at 100% 108%, rgb(29 95 201 / 0.1), transparent 70%), #f6f5f9;
+      --f-minimap-bg: #ffffff;
+      --f-minimap-mask: rgb(var(--f-ink-rgb) / 0.07);
+      --f-core-black-deep: #f6f5f9;
+      --f-core-black-surface: #fbfafd;
+      --f-core-graphite: #f1eff6;
+      --f-core-structural: #e4e0ee;
+      --f-core-secondary: #5b576a;
+      --f-core-muted: #6a6578;
+      --f-core-white-soft: #1b1922;
+      --f-core-white: #15131b;
+      --f-core-active: #15131b;
+      --control-bg-hover: #f8f6fc;
+      --control-border: #dfdce8;
+      --control-border-focus: var(--marca);
+      --control-text: #1b1922;
+      --popover-border: #dfdce8;
+      --popover-shadow: 0 16px 50px rgba(50, 35, 90, 0.16);
+      --f-surface-canvas: #f6f5f9;
+      --f-surface-sidebar: #ffffff;
+      --f-surface-header: #ffffff;
+      --f-surface-panel: #ffffff;
+      --f-button: #ffffff;
+      --f-surface-control: #f1eff6;
+    }
+
+    &:root[data-visual='preto-e-branco'][data-theme='light'] {
+      --marca: #17171a;
+      --sobre-marca: #ffffff;
+      --selecao: #17171a;
+      --tipo-agente: #17171a;
+      --tipo-nota: #17171a;
+      --tipo-arquivo: #17171a;
+      --tipo-pagina: #17171a;
+      --tipo-grupo: #17171a;
+      --tipo-desenho: #17171a;
+      --tipo-diagrama: #17171a;
+      --forca-fundo: 5%;
+      --forca-borda: 22%;
+      --forca-selo: 9%;
+      --f-ink-rgb: 20 20 22;
+      --f-canvas-dot: #cfcfcb;
+      --fundo-canvas: radial-gradient(58rem 40rem at 6% -10%, #ffffff, transparent 68%),
+        radial-gradient(52rem 38rem at 100% 108%, rgb(20 20 22 / 0.07), transparent 70%), #efefec;
+    }
+  }
+}
+
+:where(:root:not([data-visual='discreto'], [data-visual='classico'])) {
+  .react-flow__minimap {
+    background: var(--f-surface-sidebar);
+    border-radius: var(--f-radius-ilha);
+  }
+
+  .felixo-canvas-minimap {
+    margin-right: calc(18rem + var(--f-folga)) !important;
+    opacity: 0.9;
+  }
+
+  .felixo-settings-card {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--marca) 7%, transparent), transparent 55%), rgb(var(--f-ink-rgb) / 0.035);
+    padding: 16px 18px;
+  }
+}
+
+@layer components {
+  :where(:root:not([data-visual='discreto'], [data-visual='classico'])) {
+    .felixo-settings-icon {
+      background: color-mix(in srgb, var(--marca) var(--forca-selo), transparent);
+      color: var(--marca);
+    }
+
+    .felixo-settings-btn-primary,
+    .felixo-settings-btn-primary:hover:not(:disabled) {
+      background: var(--marca);
+      color: var(--sobre-marca);
+    }
+
+    .felixo-settings-btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--marca) 86%, var(--f-core-white));
+    }
+  }
+}
+
+:where(:root:not([data-visual='discreto'], [data-visual='classico'])) {
+  .felixo-segmented > button:is([aria-pressed='true'],
+  [aria-selected='true']) {
+    background: var(--marca);
+    color: var(--sobre-marca);
+  }
+
+  /* Botão com moldura, para a ação que não é a principal do painel. */
+  .felixo-framed,
+  .felixo-primary-action.felixo-framed {
+    flex-shrink: 0;
+    border: 1px solid var(--f-line);
+    background: var(--f-button);
+    color: var(--f-core-white-soft);
+  }
+
+  .felixo-framed:hover,
+  .felixo-primary-action.felixo-framed:hover:not(:disabled) {
+    border-color: var(--f-line-strong);
+    background: var(--f-fill-hover);
+  }
+
+  [data-felixo-settings-dialog] header p:first-child {
+    font-size: 1.5rem;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+
+  [data-felixo-settings-dialog] h3 {
+    font-size: 0.9375rem;
+  }
+
+  [data-felixo-settings-dialog] nav button[aria-current='page'] {
+    background: color-mix(in srgb, var(--marca) 17%, transparent);
+  }
+
+  [data-felixo-settings-dialog] nav button[aria-current='page']::before {
+    background: var(--marca);
+  }
+
+  [data-felixo-settings-dialog] nav button[aria-current='page'] > svg {
+    color: var(--marca);
+  }
+
+  /* A cor de cada tipo de bloco, no canvas (classe do nó) e fora dele (`data-tipo`). A cor de moldura que a pessoa
+   escolhe vem depois e manda. */
+  :is(.react-flow__node-terminal, .react-flow__node-cloud-session, .react-flow__node-claude-api),
+  :is([data-tipo='terminal'],
+  [data-tipo='cloud-session'],
+  [data-tipo='claude-api']) {
+    --cor: var(--tipo-agente);
+  }
+
+  .react-flow__node-note,
+  [data-tipo='note'] {
+    --cor: var(--tipo-nota);
+  }
+
+  :is(.react-flow__node-file, .react-flow__node-notionTasks),
+  :is([data-tipo='file'],
+  [data-tipo='notionTasks']) {
+    --cor: var(--tipo-arquivo);
+  }
+
+  :is(.react-flow__node-webpage, .react-flow__node-n8nExecutions),
+  :is([data-tipo='webpage'],
+  [data-tipo='n8nExecutions']) {
+    --cor: var(--tipo-pagina);
+  }
+
+  .react-flow__node-group,
+  [data-tipo='group'] {
+    --cor: var(--tipo-grupo);
+  }
+
+  :is(.react-flow__node-drawing, .react-flow__node-excalidrawDrawing),
+  :is([data-tipo='drawing'],
+  [data-tipo='excalidrawDrawing']) {
+    --cor: var(--tipo-desenho);
+  }
+
+  .react-flow__node-diagram,
+  [data-tipo='diagram'] {
+    --cor: var(--tipo-diagrama);
+  }
+
+  .react-flow__node.felixo-frame-sky,
+  [data-moldura='sky'] {
+    --cor: #5aa9e6;
+  }
+
+  .react-flow__node.felixo-frame-emerald,
+  [data-moldura='emerald'] {
+    --cor: #4cbf8b;
+  }
+
+  .react-flow__node.felixo-frame-amber,
+  [data-moldura='amber'] {
+    --cor: #e0a93b;
+  }
+
+  .react-flow__node.felixo-frame-rose,
+  [data-moldura='rose'] {
+    --cor: #e26d8a;
+  }
+
+  .react-flow__node.felixo-frame-violet,
+  [data-moldura='violet'] {
+    --cor: #9b7be0;
+  }
+
+  .react-flow__node.felixo-frame-zinc,
+  [data-moldura='zinc'] {
+    --cor: #8a8a86;
+  }
+
+  /* Resposta curta ao ponteiro e à abertura: só `transform` e `opacity`. Os cortes ficam juntos, logo abaixo. */
+  .felixo-selo,
+  .felixo-sidebar-action > svg:first-child,
+  .felixo-split-button > button:first-child > svg {
+    transition: transform var(--f-motion-fast) var(--f-core-ease);
+  }
+
+  :is([data-element-row] button, .felixo-canvas-panel-item):hover .felixo-selo,
+  .felixo-sidebar-action:hover > svg:first-child,
+  .felixo-split-button > button:first-child:hover > svg {
+    transform: scale(1.1);
+  }
+
+  .felixo-flyout,
+  .felixo-header-menu {
+    animation: felixo-surge var(--f-motion-fast) var(--f-core-ease);
+    transform-origin: top;
+  }
+
+  &:root[data-performance-mode='on'] :is(.felixo-selo, .felixo-sidebar-action > svg:first-child, .felixo-split-button > button:first-child > svg) {
+    transition: none;
+    transform: none !important;
+  }
+
+  &:root[data-performance-mode='on'] :is(.felixo-flyout, .felixo-header-menu) {
+    animation: none;
+  }
+
+  .felixo-switch {
+    box-shadow: rgb(0 0 0 / calc(0.62 * var(--f-shade))) 0 0 5px inset,
+      rgb(0 0 0 / calc(0.21 * var(--f-shade))) 0 0 0 24px inset,
+      var(--marca) 0 0 0 0 inset,
+      rgba(224, 224, 224, 0.45) 0 1px 0 0;
+  }
+
+  .felixo-switch[aria-checked='true'] {
+    box-shadow: rgb(0 0 0 / calc(0.62 * var(--f-shade))) 0 0 5px inset,
+      var(--marca) 0 0 0 2px inset,
+      var(--marca) 0 0 0 24px inset,
+      rgba(224, 224, 224, 0.45) 0 1px 0 0;
+  }
+
+  .felixo-switch[aria-checked='true'] .felixo-switch-thumb {
+    background-color: var(--sobre-marca);
+  }
+
+  /* --------------------------------------------------------------------------
+   Canvas workbench chrome
+
+   The canvas deliberately stays visually quieter than the app shell. The
+   sidebar, inspector and topbar establish the hierarchy; the grid and nodes
+   only surface when they help someone work.
+   -------------------------------------------------------------------------- */
+  [data-felixo-canvas-ready] {
+    background: var(--fundo-canvas);
+  }
+
+  .react-flow__edge-path {
+    stroke-width: var(--f-core-stroke-route);
+  }
+
+  .felixo-canvas-statusbar {
+    padding: 0 var(--f-folga) var(--f-folga);
+  }
+
+  .felixo-statusbar-group {
+    height: 1.875rem;
+    border-radius: 999px;
+    padding: 0 0.75rem;
+  }
+
+  /* 46rem: no Linux o conteúdo inteiro pede ~41,5rem, mais 3rem do recuo das duas pílulas. */
+  @container felixo-statusbar (width < 46rem) {
+    [data-corte='1'] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  @container felixo-statusbar (width < 31rem) {
+    [data-corte='2'] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  @container felixo-statusbar (width < 17rem) {
+    .felixo-statusbar-group:has(.felixo-statusbar-action) .felixo-statusbar-count {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  @container felixo-statusbar (width < 10rem) {
+    [data-corte='4'],
+    .felixo-statusbar-count {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  .felixo-workbench-sidebar {
+    top: 0;
+    bottom: var(--f-folga);
+    left: var(--f-folga);
+    width: calc(var(--felixo-sidebar-width) - var(--f-folga));
+  }
+
+  @media (max-width: 980px) {
+    [data-felixo-canvas-ready]:has([data-canvas-terminal-drawer][data-felixo-terminal-drawer-collapsed="false"]) .felixo-terminal-drawer:not(.felixo-terminal-drawer--fullscreen) {
+      border-width: 0 var(--f-folga) var(--f-folga);
+      border-radius: calc(var(--f-radius-ilha) + var(--f-folga)) / var(--f-radius-ilha) var(--f-radius-ilha) calc(var(--f-radius-ilha) + var(--f-folga)) calc(var(--f-radius-ilha) + var(--f-folga));
+    }
+  }
+
+  .felixo-notice-stack {
+    --felixo-notice-bottom: calc(var(--felixo-statusbar-height) + 0.375rem);
+  }
+
+  /* Inspector recolhido: o Mini Map (até 150px, a 46px do fundo) vai para o canto, e a pilha sobe acima dele. */
+  body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.felixo-canvas-minimap) > .felixo-notice-stack {
+    --felixo-notice-bottom: 12.875rem;
+  }
+
+  .felixo-activity-rail {
+    background: rgb(var(--f-ink-rgb) / 0.035);
+  }
+
+  .felixo-activity-rail-button.is-active {
+    background: color-mix(in srgb, var(--marca) 20%, transparent);
+    color: var(--marca);
+  }
+
+  .felixo-sidebar-content {
+    /* Largura da sidebar menos o trilho de atividades (3.25rem). Deriva da
+     variável, e não de `flex: 1`, de propósito: ao recolher, a variável não
+     muda, então a coluna mantém a forma e é só recortada pelo overflow —
+     sem o texto refluir no meio da animação. */
+    width: calc(var(--felixo-sidebar-width) - 3.25rem - var(--f-folga) - 2px);
+    min-width: calc(var(--felixo-sidebar-width) - 3.25rem - var(--f-folga) - 2px);
+  }
+
+  .felixo-sidebar-header {
+    padding: 1rem 1rem 0.5rem;
+  }
+
+  .felixo-sidebar-header strong {
+    font-size: 1.375rem;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+
+  .felixo-sidebar-header span {
+    color: var(--f-core-muted);
+    font-size: 0.75rem;
+  }
+
+  .felixo-sidebar-section-heading {
+    color: var(--f-core-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .felixo-sidebar-action {
+    min-height: 2.75rem;
+    gap: 0.75rem;
+    border-radius: 13px;
+    padding: 0.25rem 0.625rem 0.25rem 0.375rem;
+    font-size: 0.9375rem;
+  }
+
+  .felixo-sidebar-action > svg:first-child,
+  .felixo-split-button > button:first-child > svg {
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--cor) var(--forca-selo), transparent);
+    padding: 8px;
+    color: var(--cor);
+  }
+
+  .felixo-sidebar-action > svg:last-child:not(:first-child) {
+    color: var(--f-core-muted);
+  }
+
+  .felixo-split-button {
+    border-radius: 13px;
+  }
+
+  .felixo-split-button > button {
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .felixo-split-button > button:first-child {
+    gap: 0.75rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.375rem;
+  }
+
+  /* O botão principal da tela: abrir um agente. */
+  .felixo-sidebar-agent-trigger.felixo-split-button {
+    --cor: var(--sobre-marca);
+    margin-bottom: 0.25rem;
+    border-color: transparent;
+    background: var(--marca);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--marca) 30%, transparent);
+  }
+
+  .felixo-sidebar-agent-trigger.felixo-split-button > button {
+    border-color: color-mix(in srgb, var(--sobre-marca) 22%, transparent);
+    color: var(--sobre-marca);
+  }
+
+  .felixo-sidebar-agent-trigger.felixo-split-button > button:is(:hover,
+  [aria-expanded='true']):not(:disabled) {
+    background: color-mix(in srgb, var(--sobre-marca) 12%, transparent);
+    color: var(--sobre-marca);
+  }
+
+  .felixo-sidebar-agent-trigger.felixo-split-button > button:focus-visible {
+    outline-color: var(--sobre-marca);
+    outline-offset: -4px;
+  }
+
+  .felixo-sidebar-button-grid .felixo-sidebar-action {
+    min-height: 2.375rem;
+    font-size: 0.8125rem;
+  }
+
+  .felixo-sidebar-button-grid .felixo-sidebar-action > svg:first-child {
+    color: var(--f-core-secondary);
+  }
+
+  .felixo-sidebar-tool-action {
+    min-height: 2.25rem;
+    gap: 0.75rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 11px;
+    font-size: 0.875rem;
+  }
+
+  .felixo-sidebar-tool-quiet {
+    min-height: 1.5rem;
+    padding-top: 0.12rem;
+    padding-bottom: 0.12rem;
+  }
+
+  .felixo-sidebar-tool-quiet {
+    font-size: 0.72rem;
+  }
+
+  .felixo-sidebar-footer {
+    padding: 0.45rem 0.6rem 0.6rem 1rem;
+  }
+
+  /* Right inspector: it belongs to the window frame, never floats over the
+   canvas like a temporary card. The previous dock interactions (selection,
+   keyboard navigation, drag reorder and mass send) remain exactly the same. */
+  .felixo-elements-inspector {
+    width: calc(18rem - var(--f-folga));
+    height: auto;
+    max-height: 100%;
+    margin-right: var(--f-folga);
+    transform-origin: right top;
+  }
+
+  .felixo-elements-inspector > div:first-child {
+    gap: 0.125rem;
+    border-bottom: 0;
+    padding: 0.875rem 0.625rem 0.375rem 1rem;
+  }
+
+  .felixo-elements-inspector > div:first-child > button:first-child {
+    font-size: 1.125rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  .felixo-elements-inspector [data-element-row] > div > button {
+    min-height: 2.875rem;
+    gap: 0.625rem;
+    border-radius: 13px;
+    padding-block: 0.4375rem;
+  }
+
+  .felixo-canvas-card {
+    border-color: color-mix(in srgb, var(--cor) var(--forca-borda), var(--f-line));
+    border-radius: 16px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--cor) var(--forca-fundo), var(--f-surface-card)), var(--f-surface-card) 62%);
+  }
+
+  .felixo-canvas-card:hover {
+    border-color: color-mix(in srgb, var(--cor) 72%, var(--f-line));
+  }
+
+  .felixo-node-header {
+    min-height: 3.125rem;
+    gap: 0.625rem;
+    padding: 0.5rem 0.625rem 0.5rem 0.75rem;
+    font-size: 1rem;
+    letter-spacing: -0.015em;
+  }
+
+  .felixo-canvas-card:is(.felixo-canvas-card-file, .felixo-canvas-card-web, .felixo-canvas-card-drawing) > .nodrag:is(.border-b, .border-t),
+  .felixo-canvas-card:is(.felixo-canvas-card-file, .felixo-canvas-card-web) .nodrag:is(.border-b, .border-t) {
+    border-width: 0;
+    background-color: transparent;
+    padding-inline: 0.75rem;
+  }
+
+  .felixo-canvas-card-file .nodrag.border-t {
+    margin: 0 0.5rem 0.5rem;
+    border-radius: 10px;
+    background-color: rgb(var(--f-ink-rgb) / 0.05);
+    padding-block: 0.5rem;
+  }
+
+  .felixo-canvas-card-web input {
+    background-color: rgb(var(--f-ink-rgb) / 0.07);
+    padding-inline: 0.75rem;
+  }
+
+  .felixo-canvas-card-note {
+    border-color: transparent;
+    background: var(--note-paper);
+    background-image: linear-gradient(160deg, rgb(255 255 255 / 0.55), transparent 55%);
+  }
+
+  .felixo-canvas-card-note .felixo-node-header {
+    --cor: color-mix(in srgb, var(--note-paper) 38%, #17120a);
+  }
+
+  .felixo-canvas-group {
+    border: 1.5px solid color-mix(in srgb, var(--cor) 38%, transparent);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--cor) 7%, transparent);
+  }
+
+  .felixo-canvas-group .canvas-node-drag {
+    gap: 0.625rem;
+    padding: 0.75rem 0.875rem 0.375rem;
+    color: var(--f-core-white);
+  }
+
+  .felixo-canvas-group .canvas-node-drag input {
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+
+  .react-flow__node.selected .felixo-canvas-group,
+  .react-flow__node:focus-visible .felixo-canvas-group {
+    border-color: var(--selecao);
+    box-shadow: 0 0 0 2px var(--selecao), 0 0 0 8px color-mix(in srgb, var(--marca) 38%, transparent);
+  }
+
+  [data-felixo-canvas-panel] {
+    border-radius: var(--f-radius-ilha);
+  }
+
+  [data-felixo-canvas-panel] > div:first-child {
+    min-height: 3.5rem;
+    border-bottom-width: 0;
+  }
+
+  [data-felixo-canvas-panel] > div:first-child h2 {
+    font-size: 1.125rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  .felixo-terminal-drawer {
+    /* Ilha sem mexer na conta de largura: a folga é uma borda transparente, e o fundo começa dentro dela. */
+    border: solid transparent;
+    border-width: var(--f-folga) var(--f-folga) var(--f-folga) 0;
+    border-radius: var(--f-radius-ilha) calc(var(--f-radius-ilha) + var(--f-folga)) calc(var(--f-radius-ilha) + var(--f-folga)) var(--f-radius-ilha) / calc(var(--f-radius-ilha) + var(--f-folga));
+    background: var(--f-surface-header) padding-box;
+    overflow: hidden;
+  }
+
+  /* Maximizada, a gaveta encosta na barra lateral e começa abaixo do topo: ganha a folga da esquerda e perde a de cima. */
+  .felixo-terminal-drawer[data-felixo-terminal-drawer-maximized='true']:not(.felixo-terminal-drawer--fullscreen) {
+    border-width: 0 var(--f-folga) var(--f-folga);
+    border-radius: calc(var(--f-radius-ilha) + var(--f-folga)) / var(--f-radius-ilha) var(--f-radius-ilha) calc(var(--f-radius-ilha) + var(--f-folga)) calc(var(--f-radius-ilha) + var(--f-folga));
+  }
+
+  .felixo-terminal-drawer::after {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    border: 1px solid var(--f-line);
+    border-radius: var(--f-radius-ilha);
+    content: '';
+    pointer-events: none;
+  }
+
+  .felixo-terminal-drawer-header {
+    min-height: 3.5rem;
+    border-bottom-width: 0;
+  }
+
+  .felixo-terminal-drawer-header h2 {
+    font-size: 1.125rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  /* A tela do terminal dentro da ilha: recuada e com canto, como a prévia no bloco. */
+  .felixo-terminal-tela {
+    overflow: hidden;
+    margin: 0 0.5rem 0.5rem;
+    border-radius: 12px;
+  }
+
+  .felixo-pane-status {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--marca) 16%, transparent);
+    padding: 0.1875rem 0.625rem;
+    color: var(--f-core-white-soft);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .felixo-pane-status:is([data-tom='parado'],
+  [data-tom='aviso'],
+  [data-tom='erro']) {
+    background: rgb(var(--f-ink-rgb) / 0.08);
+  }
+
+  .felixo-pane-status[data-tom='trabalhando'] {
+    background: var(--marca);
+    color: var(--sobre-marca);
+    font-weight: 600;
+  }
+
+  .felixo-pane-status[data-tom='trabalhando']::before {
+    background: currentColor !important;
+  }
+
+  .felixo-pane-status::before {
+    background: var(--marca);
+  }
+
+  .felixo-terminal-drawer.felixo-terminal-drawer--fullscreen {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .felixo-terminal-drawer--fullscreen::after {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .felixo-selo,
+    .felixo-sidebar-action > svg:first-child,
+    .felixo-split-button > button:first-child > svg {
+      transition: none;
+      transform: none !important;
+    }
+
+    .felixo-flyout,
+    .felixo-header-menu {
+      animation: none;
+    }
+
+    .felixo-anim-drawer-in,
+    .felixo-anim-drawer-out,
+    .felixo-anim-panel-in,
+    .felixo-anim-panel-out,
+    .felixo-anim-menu-in,
+    .felixo-anim-dialog-in,
+    .felixo-anim-dialog-out,
+    .felixo-anim-backdrop-in,
+    .felixo-anim-backdrop-out {
+      animation: none;
+    }
+
+    .felixo-anim-sequential-panel,
+    .felixo-anim-sequential-panel.felixo-sidebar-inline-panel,
+    .felixo-anim-sequential-panel > *,
+    .felixo-anim-stagger-list > *,
+    .felixo-anim-panel-in > * {
+      animation: none;
+    }
+  }
+
+  /* Modo Performance corta a mesma coreografia do bloco de
+   prefers-reduced-motion acima, mesmo com o sistema operacional sem essa
+   preferência — ver PerformanceModeProvider. Mantenha os dois em sincronia. */
+  &:root[data-performance-mode='on'] .felixo-anim-drawer-in,
+  &:root[data-performance-mode='on'] .felixo-anim-drawer-out,
+  &:root[data-performance-mode='on'] .felixo-anim-panel-in,
+  &:root[data-performance-mode='on'] .felixo-anim-panel-out,
+  &:root[data-performance-mode='on'] .felixo-anim-menu-in,
+  &:root[data-performance-mode='on'] .felixo-anim-dialog-in,
+  &:root[data-performance-mode='on'] .felixo-anim-dialog-out,
+  &:root[data-performance-mode='on'] .felixo-anim-backdrop-in,
+  &:root[data-performance-mode='on'] .felixo-anim-backdrop-out {
+    animation: none;
+  }
+
+  &:root[data-performance-mode='on'] .felixo-anim-sequential-panel,
+  &:root[data-performance-mode='on'] .felixo-anim-sequential-panel.felixo-sidebar-inline-panel,
+  &:root[data-performance-mode='on'] .felixo-anim-sequential-panel > *,
+  &:root[data-performance-mode='on'] .felixo-anim-stagger-list > *,
+  &:root[data-performance-mode='on'] .felixo-anim-panel-in > * {
+    animation: none;
+  }
+
+  .felixo-primary-action,
+  .felixo-notice-action {
+    background: var(--marca);
+    color: var(--sobre-marca);
+  }
+
+  .felixo-primary-action:hover:not(:disabled),
+  .felixo-notice-action:hover {
+    background: color-mix(in srgb, var(--marca) 86%, var(--f-core-white));
+  }
+
+  .felixo-zoom-pill-panel {
+    margin: 0 0 calc(var(--felixo-statusbar-height) + 0.375rem) calc(var(--felixo-sidebar-width) + var(--f-folga)) !important;
+  }
+
+  .felixo-zoom-pill {
+    padding: 0.3125rem;
+  }
+
+  .felixo-sidebar-section {
+    padding: var(--f-space-2) 0 1.25rem;
+  }
+
+  .felixo-sidebar-section-content {
+    gap: 0.125rem;
+  }
+
+  .felixo-node-grip {
+    /* Só aparece com o ponteiro: o cabeçalho inteiro arrasta. As margens a tiram da conta, e o ícone alinha à borda. */
+    margin-inline: -0.625rem -0.75rem;
+    opacity: 0;
+  }
+
+  .felixo-node-identity,
+  .felixo-selo {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--cor) var(--forca-selo), transparent);
+    color: var(--cor);
+  }
+
+  .felixo-node-identity :is(svg, img),
+  .felixo-node-identity .felixo-provider-mark {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  .felixo-node-context {
+    min-height: 1.25rem;
+    padding: 0 0.875rem 0.4375rem;
+    color: var(--f-core-muted);
+    font-size: 0.6875rem;
+  }
+
+  .felixo-drawer-usage {
+    min-height: 0;
+    margin-top: -0.375rem;
+    padding-bottom: 0;
+  }
+
+  .felixo-node-context-name {
+    color: var(--f-core-secondary);
+  }
+
+  .felixo-node-preview {
+    margin: 0 0.5rem 0.5rem;
+    border-radius: 10px;
+    background: var(--f-terminal-screen) !important;
+    padding: 0.625rem !important;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+
+  .felixo-node-preview:hover {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor) 60%, transparent);
+  }
+
+  /* Tela embutida no cartão (página, desenho): a mesma folga e o mesmo canto da prévia do terminal. */
+  .felixo-bloco-tela {
+    overflow: hidden;
+    margin: 0 0.5rem 0.5rem;
+    border-radius: 10px;
+  }
+
+  /* Estado do agente: uma pílula que se lê de longe. Trabalhando é cheia, na cor de destaque. */
+  .felixo-node-activity {
+    align-self: flex-start;
+    border-radius: 999px;
+    background: rgb(var(--f-ink-rgb) / 0.1);
+    padding: 0.1875rem 0.625rem;
+    font-family: var(--f-core-font-display);
+    font-size: 0.8125rem !important;
+    font-weight: 600 !important;
+  }
+
+  [data-activity='working'] .felixo-node-activity {
+    background: var(--marca);
+    color: var(--sobre-marca);
+  }
+
+  [data-activity='waiting_approval'] .felixo-node-activity {
+    background: color-mix(in srgb, var(--felixo-notify-needs-response) 24%, transparent);
+  }
+
+  .felixo-canvas-card[data-activity='working'] {
+    border-color: var(--cor);
+    background: linear-gradient(90deg, var(--cor), color-mix(in srgb, var(--cor) 45%, white)) top / 100% 4px no-repeat,
+      linear-gradient(160deg, color-mix(in srgb, var(--cor) 30%, var(--f-surface-card)), color-mix(in srgb, var(--cor) 7%, var(--f-surface-card)) 70%);
+    box-shadow: 0 0 0 1px var(--cor), 0 0 0 6px color-mix(in srgb, var(--cor) 20%, transparent), var(--f-shadow-card);
+  }
+
+  .felixo-node-header input,
+  .felixo-canvas-group input {
+    background: transparent;
+  }
+}
+
+@layer base {
+  :where(:root:not([data-visual='discreto'], [data-visual='classico'])) {
+    &:root {
+      /* Contam a folga em volta das ilhas: `medidasDoEstilo` (estilo-visual.ts) diz o mesmo em px. */
+      --felixo-topbar-height: 4rem;
+      --felixo-statusbar-height: 2.5rem;
+    }
+  }
+}
+
+:where(:root:not([data-visual='discreto'], [data-visual='classico'])) {
+  /* Ilhas: painéis arredondados soltos sobre o canvas, com `--f-folga` em volta. */
+  .felixo-workbench-sidebar,
+  .felixo-elements-inspector,
+  .felixo-topbar-brand,
+  .felixo-command-trigger,
+  .felixo-topbar-trailing,
+  .felixo-zoom-pill,
+  .react-flow .react-flow__minimap,
+  .felixo-statusbar-group {
+    border: 1px solid var(--f-line);
+    border-radius: var(--f-radius-ilha);
+    background: var(--f-surface-sidebar);
+    box-shadow: 0 8px 26px rgb(0 0 0 / calc(0.36 * var(--f-shade)));
+  }
+
+  .felixo-canvas-topbar {
+    column-gap: var(--f-folga);
+    align-items: start;
+    padding: var(--f-folga);
+    border: 0;
+    background: none;
+  }
+
+  .felixo-topbar-brand {
+    min-width: calc(var(--felixo-sidebar-width) - var(--f-folga));
+    height: 2.75rem;
+    justify-self: start;
+    align-items: center;
+    padding: 0 1rem 0 0.5rem;
+  }
+
+  .felixo-command-trigger {
+    height: 2.75rem;
+    padding: 0 0.75rem 0 1rem;
+    background: var(--f-surface-sidebar);
+    font-size: 0.875rem;
+  }
+
+  .felixo-command-trigger:hover,
+  .felixo-command-trigger:focus-visible {
+    border-color: color-mix(in srgb, var(--marca) 60%, transparent);
+    background: var(--f-surface-floating);
+  }
+
+  .felixo-topbar-trailing {
+    height: 2.75rem;
+    gap: 0.125rem;
+    padding: 0 0.3125rem;
+  }
+
+  .felixo-topbar-trailing > button,
+  .felixo-topbar-trailing > div > button {
+    min-width: 2.125rem;
+    height: 2.125rem;
+    border-radius: 12px;
+    padding: 0 0.75rem;
+  }
+
+  .felixo-topbar-trailing > button:hover,
+  .felixo-topbar-trailing > div > button:is(:hover,
+  [aria-expanded='true']) {
+    background: color-mix(in srgb, var(--marca) 16%, transparent);
+    color: var(--f-core-active);
+  }
+
+  /* A faixa superior é a única dona do topo. As colunas e seus conteúdos
+   continuam montados pelos mesmos componentes, só começam embaixo dela. */
+  .felixo-workbench-sidebar {
+    top: var(--felixo-topbar-height);
+  }
+
+  @media (max-width: 980px) {
+    .felixo-topbar-brand {
+      min-width: 0;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .felixo-topbar-brand {
+      padding: 0 0.375rem;
+    }
+  }
+
+  .felixo-sidebar-tool-action.is-active,
+  .felixo-elements-inspector .felixo-inspector-row-active {
+    background: color-mix(in srgb, var(--marca) 17%, transparent);
+  }
+
+  /* A seleção é só borda e sombra do cartão. O `drop-shadow` que ficava no nó abria uma camada por bloco. */
+  .react-flow__node.selected .felixo-canvas-card {
+    border-color: var(--selecao) !important;
+    box-shadow: 0 0 0 2px var(--selecao), 0 0 0 8px color-mix(in srgb, var(--marca) 38%, transparent), var(--f-shadow-card) !important;
+  }
+
+  .react-flow__node.selected .felixo-canvas-group .canvas-node-drag {
+    color: var(--f-core-active);
+  }
+
+  .react-flow__node.selected .felixo-node-actions,
+  .react-flow__node.selected .felixo-node-context-name {
+    color: var(--f-core-active);
+  }
+
+  &:root[data-theme='light'] .felixo-switch-thumb {
+    background-color: #ffffff;
+  }
+}
+
+:where(:root:not([data-visual='discreto'], [data-visual='classico'])) {
+  .felixo-topbar-ambient {
+    display: none;
+  }
+}
+
+:where(:root:not([data-visual='discreto'], [data-visual='classico'])) {
+  /* A letra maior destes estilos não cabe ao lado das cores nem no tamanho com que o desenho nasce (360px). */
+  @container felixo-bloco-com-cores (width < 24rem) {
+    .react-flow__node-drawing .felixo-node-header {
+      flex-wrap: wrap;
+      row-gap: 0;
+      padding-block: 0.375rem;
+    }
+
+    .react-flow__node-drawing .felixo-node-header > input {
+      flex-basis: calc(100% - 5rem);
+    }
+
+    .react-flow__node-drawing .felixo-node-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+}

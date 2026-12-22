@@ -153,7 +153,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
         aria-labelledby={titleId}
         aria-describedby={summaryId}
         tabIndex={-1}
-        className="felixo-anim-sequential-panel max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-lg bg-zinc-800 p-4 text-zinc-200 shadow-2xl ring-1 ring-white/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
+        className="felixo-anim-sequential-panel max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain felixo-flyout rounded-lg bg-zinc-800 p-5 classico:p-4 text-zinc-200 shadow-2xl ring-1 ring-white/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
       >
         <div className="mb-3 flex items-start justify-between gap-2">
           <div className="min-w-0">

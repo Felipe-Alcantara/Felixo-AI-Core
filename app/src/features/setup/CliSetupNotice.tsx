@@ -92,7 +92,7 @@ export function CliSetupToast() {
         aria-live="polite"
         // Obstáculo do tutorial do canvas: o card do tour desvia deste aviso.
         data-felixo-tour-avoid
-        className="rounded-xl border border-white/10 bg-slate-900/95 p-4 shadow-xl backdrop-blur-sm"
+        className="felixo-flyout rounded-xl border border-white/10 bg-slate-900/95 p-4 shadow-xl backdrop-blur-sm"
       >
         <div className="flex items-start gap-3">
           <Icon
@@ -192,7 +192,7 @@ function CliSetupFailureActions({
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-md bg-(--f-core-white)/90 px-3 py-1.5 text-xs font-medium text-slate-950 transition hover:bg-(--f-core-active)"
+          className="felixo-notice-action rounded-md bg-(--f-core-white)/90 px-3 py-1.5 text-xs font-medium text-slate-950 transition hover:bg-(--f-core-active)"
         >
           Tentar de novo
         </button>

@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { cssDoEstilo } from '../../shared/test-support/css-do-estilo'
 
-const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
+const css = cssDoEstilo('colorido')
 
 function ruleBody(selector: string): string | null {
   const start = css.search(new RegExp(String.raw`(^|\n)` + selector.replace(/\./g, String.raw`\.`) + String.raw`\s*\{`))
