@@ -358,6 +358,16 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           </p>
           <p className={TITULO}>O que ele acessa</p>
           <p className="text-xs text-zinc-400">{describeAccess(entrada)}</p>
+          {item.navegador !== undefined && (
+            <>
+              <p className={TITULO}>Navegador</p>
+              <p className="text-xs text-zinc-400">
+                {item.navegador
+                  ? `Usa o ${item.navegador === 'msedge' ? 'Microsoft Edge' : 'Google Chrome'} deste computador, numa janela separada e sem o seu perfil. Nada a baixar.`
+                  : 'Este computador não tem Edge nem Chrome: ao instalar, o app baixa o Chromium do Playwright (cerca de 350 MB).'}
+              </p>
+            </>
+          )}
           <p className={TITULO}>Riscos</p>
           <ul data-tone="warn" className="felixo-settings-notice mt-1.5 list-disc space-y-1" style={{ paddingLeft: 28 }}>
             {felixo.riscos.map((risk) => (

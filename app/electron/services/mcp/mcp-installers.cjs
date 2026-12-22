@@ -17,6 +17,27 @@ const { ensureManagedCliRuntime } = require('../managed-cli-runtime.cjs')
 
 const INSTALL_TIMEOUT_MS = 10 * 60_000
 
+// Os lugares em que o Playwright procura os canais `msedge` e `chrome`, na ordem de preferência.
+// O Edge só conta no Windows, onde já vem com o sistema.
+const NAVEGADORES = [
+  ['msedge', { win32: 'Microsoft\\Edge\\Application\\msedge.exe' }],
+  ['chrome', {
+    win32: 'Google\\Chrome\\Application\\chrome.exe',
+    darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    linux: '/opt/google/chrome/chrome',
+  }],
+]
+
+/** Navegador que o computador já tem (`msedge`, `chrome`) ou `null`. */
+function detectarNavegador({ platformName = process.platform, env = process.env, existe = fs.existsSync } = {}) {
+  const windows = platformName === 'win32'
+  const pastas = windows ? [env.LOCALAPPDATA, env.PROGRAMFILES, env['PROGRAMFILES(X86)']].filter(Boolean) : ['']
+  const achado = NAVEGADORES.find(([, caminhos]) =>
+    pastas.some((pasta) => caminhos[platformName] && existe(windows ? path.win32.join(pasta, caminhos[platformName]) : caminhos[platformName])),
+  )
+  return achado?.[0] ?? null
+}
+
 function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, fetchImpl, runCommand = defaultRunCommand, platformName = process.platform, sleep }) {
   const windows = platformName === 'win32'
 
@@ -158,7 +179,32 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
     return { comando, args: plano.args ?? [], env: {} }
   }
 
-  return { pypi, npm, binario, wheel }
+  /**
+   * Computador sem Edge nem Chrome: o Chromium do Playwright, baixado pelo próprio pacote instalado
+   * para dentro da pasta desta instalação (sai junto na desinstalação).
+   */
+  async function chromium({ launch, pasta, signal, onLog }) {
+    const env = { PLAYWRIGHT_BROWSERS_PATH: path.join(pasta, 'navegadores') }
+    await comRede(
+      () => runCommand({
+        command: launch.comando,
+        args: [launch.args[0], 'install-browser', 'chromium', '--no-shell'],
+        env: { ...process.env, ...launch.env, ...env },
+        cwd: pasta,
+        signal,
+        onLog,
+        spawn,
+        timeoutMs: INSTALL_TIMEOUT_MS,
+        platformName,
+        successMessage: 'Navegador baixado.',
+        failureMessage: 'Não foi possível baixar o Chromium.',
+      }),
+      { signal, onLog },
+    )
+    return env
+  }
+
+  return { pypi, npm, binario, wheel, chromium }
 }
 
-module.exports = { createMcpInstallers }
+module.exports = { createMcpInstallers, detectarNavegador }

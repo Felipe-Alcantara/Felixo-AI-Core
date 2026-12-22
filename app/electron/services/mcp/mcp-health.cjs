@@ -7,6 +7,8 @@
  * conecta com o programa dele fechado e só falha na primeira ferramenta.
  */
 
+const http = require('node:http')
+
 const { killProcessTree } = require('../../core/process-tree.cjs')
 const { REDACTED } = require('../secret-redaction.cjs')
 
@@ -19,12 +21,29 @@ const INITIALIZE = {
   params: { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'felixo-ai-core', version: '1' } },
 }
 const INITIALIZED = { jsonrpc: '2.0', method: 'notifications/initialized' }
-const toolCall = (name) => ({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: {} } })
+const toolCall = (name, args = {}) => ({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } })
+
+const TITULO_DE_TESTE = 'Teste do Felixo AI Core'
+
+/** Página local, só em 127.0.0.1 e só durante o teste: prova que o navegador abre e lê sem usar a internet. */
+async function comPaginaDeTeste(usar) {
+  const servidor = http.createServer((_pedido, resposta) => {
+    resposta.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    resposta.end(`<!doctype html><title>${TITULO_DE_TESTE}</title><p>Se o agente lê isto, o navegador funciona.</p>`)
+  })
+  await new Promise((ok, erro) => servidor.once('error', erro).listen(0, '127.0.0.1', ok))
+  try {
+    return await usar(`http://127.0.0.1:${servidor.address().port}/`)
+  } finally {
+    servidor.closeAllConnections()
+    servidor.close()
+  }
+}
 
 /**
  * @param {object} options
  * @param {object} options.server definição no formato do registro, com `secretValues`.
- * @param {{ tipo: string, ferramenta?: string, url?: string }} options.saude
+ * @param {{ tipo: string, ferramenta?: string, url?: string, args?: string[] }} options.saude
  * @returns {Promise<{ ok: boolean, message: string, precisaLogin?: boolean, cancelled?: boolean, semResposta?: boolean }>}
  */
 async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal, timeoutMs = HEALTH_TIMEOUT_MS, platformName = process.platform, env = process.env, killTree = killProcessTree }) {
@@ -43,6 +62,16 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
       const pedeSenha = response.status === 401 || response.status === 403
       return { ok: false, ...(pedeSenha ? { precisaLogin: true } : {}), message: `O endereço ${url} respondeu ${response.status}.` }
     }
+    if (saude.tipo === 'pagina') {
+      // Os argumentos a mais valem só no teste (sem janela); o agente usa os do cadastro.
+      return await comPaginaDeTeste((url) =>
+        stdioSession({
+          server: { ...server, args: [...server.args, ...(saude.args ?? [])] },
+          ferramenta: saude.ferramenta, argumentos: { url }, esperado: TITULO_DE_TESTE,
+          spawn, signal: combined, platformName, env, killTree, limpar,
+        }),
+      )
+    }
     const call = server.transporte === 'stdio' ? stdioSession : httpSession
     return await call({ server, ferramenta: saude.ferramenta, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
   } catch (error) {
@@ -52,16 +81,22 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
   }
 }
 
-function judge(answer, ferramenta, limpar) {
+function judge(answer, ferramenta, limpar, esperado) {
   if (answer.error) return { ok: false, message: limpar(answer.error.message ?? 'O MCP recusou o pedido.') }
   if (answer.result?.isError) {
     const text = answer.result.content?.find((item) => item.type === 'text')?.text
     return { ok: false, message: limpar(text ?? `A ferramenta ${ferramenta} falhou.`) }
   }
+  if (esperado) {
+    const leu = answer.result?.content?.some((item) => item.text?.includes(esperado))
+    return leu
+      ? { ok: true, message: 'O navegador abriu a página de teste e leu o título.' }
+      : { ok: false, message: 'O navegador respondeu, mas não leu o título da página de teste.' }
+  }
   return { ok: true, message: ferramenta ? `A ferramenta ${ferramenta} respondeu.` : 'O MCP respondeu.' }
 }
 
-function stdioSession({ server, ferramenta, spawn, signal, platformName, env, killTree, limpar }) {
+function stdioSession({ server, ferramenta, argumentos, esperado, spawn, signal, platformName, env, killTree, limpar }) {
   return new Promise((resolve, reject) => {
     const child = spawn(server.comando, server.args, {
       env: { ...env, ...server.env, ...server.secretValues },
@@ -99,9 +134,9 @@ function stdioSession({ server, ferramenta, spawn, signal, platformName, env, ki
         const answer = parse(line)
         if (answer?.id === 1 && !answer.error && ferramenta) {
           send(INITIALIZED)
-          send(toolCall(ferramenta))
+          send(toolCall(ferramenta, argumentos))
         } else if (answer?.id === 1 || answer?.id === 2) {
-          void finish(resolve, judge(answer, ferramenta, limpar))
+          void finish(resolve, judge(answer, ferramenta, limpar, esperado))
         }
       }
     })

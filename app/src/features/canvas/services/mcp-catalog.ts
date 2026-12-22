@@ -49,7 +49,13 @@ export type McpCatalogEntry = {
   }
 }
 
-export type McpCatalogItem = { entrada: McpCatalogEntry; instalado: boolean; compativel: boolean }
+export type McpCatalogItem = {
+  entrada: McpCatalogEntry
+  instalado: boolean
+  compativel: boolean
+  /** Só em MCP de navegador: o que este computador já tem; `null` = o app vai baixar o Chromium. */
+  navegador?: 'msedge' | 'chrome' | null
+}
 
 export type McpHealth = { ok: boolean; message: string; precisaLogin?: boolean; cancelled?: boolean }
 

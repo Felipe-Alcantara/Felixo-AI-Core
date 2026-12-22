@@ -1335,7 +1335,7 @@ oficial já descreve (`version`, `description`, `repository`, `packages`,
 | `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`), `qr` (com `passos` e `quemPrecisaDoCelular`) ou `conta-github` (o acesso vem da conta do GitHub conectada no app; a tela não pede segredo e o processo principal o completa em `github-mcp.cjs`) |
 | `segredos` | se houver segredo | `nome`, `rotulo`, `comoObter`, `obrigatorio`; todo `isSecret` do `server.json` precisa estar aqui |
 | `preRequisitos`, `agentes`, `variantes` | não | O que checar antes, limitações por CLI e a variante mais segura |
-| `saude` | sim | `ferramenta`, `http` ou `dependencia` |
+| `saude` | sim | `ferramenta`, `http`, `dependencia` ou `pagina` (chama a `ferramenta` com `{ url }` de uma página local e confere se o título voltou; `args` entram só no teste) |
 | `sistemas` | sim | `win32`, `darwin`, `linux` |
 | `ferramentasQueAgemFora` | sim (pode ser vazia) | O que publica, envia, gasta ou apaga |
 | `ferramentasForaDaSessao` | não | Ferramentas que revelam segredo (ex.: a que devolve a chave da live). Nada as bloqueia (decisão de 30/11/2026); a tela de confiança avisa |
@@ -1356,6 +1356,7 @@ campos com a versão 1 é erro:
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
 | `pasta` | O MCP só liga preso a uma pasta: `pergunta`, `argumento` (ex.: `--allow-dir`) e, se houver, `somenteLeitura`. Só com `stdio` |
+| `navegador` | `true` em MCP de navegador (`npm`): ao instalar, o app acrescenta `--browser` (Edge no Windows, Chrome, ou o Chromium baixado por `install-browser` na pasta da instalação) e `--output-dir` nos dados do app |
 
 O que o contrato genérico não faz para o OBS está em `obs-mcp.cjs`: com a
 permissão da pessoa, lê a senha e a porta no `config.json` do obs-websocket (só

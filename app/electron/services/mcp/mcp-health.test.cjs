@@ -22,7 +22,13 @@ process.stdin.on('data', (d) => {
     const m = JSON.parse(linha)
     if (modo === 'mudo') continue
     if (m.id === 1) { process.stdout.write('aviso fora do protocolo\\n'); dizer({ jsonrpc: '2.0', id: 1, result: {} }) }
-    if (m.id === 2) {
+    if (m.id === 2 && modo.startsWith('pagina')) {
+      // Faz o papel do navegador: abre o endereço pedido e devolve o título, como o Playwright.
+      fetch(m.params.arguments.url).then((r) => r.text()).then((html) => {
+        const titulo = modo === 'pagina' && process.argv.includes('--headless') ? html.match(/<title>([^<]*)/)[1] : 'em branco'
+        dizer({ jsonrpc: '2.0', id: 2, result: { content: [{ type: 'text', text: '- Page Title: ' + titulo }] } })
+      })
+    } else if (m.id === 2) {
       const falha = modo === 'falha'
       dizer({ jsonrpc: '2.0', id: 2, result: { isError: falha, content: [{ type: 'text', text: falha ? 'Authentication failed for ' + process.env.SENHA : m.params.name }] } })
     }
@@ -48,6 +54,12 @@ test('stdio: a falha da ferramenta aparece sem repetir o segredo', async () => {
   const resultado = await stdio('falha')
   assert.equal(resultado.ok, false)
   assert.equal(resultado.message, 'Authentication failed for [oculto]')
+})
+
+test('página: abre uma página local, com os argumentos só do teste, e confere o título lido', async () => {
+  const saude = { tipo: 'pagina', ferramenta: 'browser_navigate', args: ['--headless'] }
+  assert.deepEqual(await stdio('pagina', { saude }), { ok: true, message: 'O navegador abriu a página de teste e leu o título.' })
+  assert.match((await stdio('pagina-em-branco', { saude })).message, /não leu o título/)
 })
 
 test('stdio: processo que morre diz a causa; mudo estoura o prazo; cancelar interrompe', async () => {
