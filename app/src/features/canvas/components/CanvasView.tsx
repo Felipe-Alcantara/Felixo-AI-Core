@@ -121,14 +121,7 @@ import {
   markCanvasNotificationsReadForNode,
   pruneCanvasNotifications,
 } from '../terminal/canvas-notifications'
-import { terminalTextForInsertion, toSubmittedTerminalText } from '../terminal/terminal-input'
-import { buildSkillActivationPrompt } from '../services/skill-prompt'
-import {
-  createManualPromptInsertion,
-  createSkillPromptInsertion,
-  createPromptInsertion,
-  type PromptInsertion,
-} from '../../shared/types/prompt-insertion'
+import { toSubmittedTerminalText } from '../terminal/terminal-input'
 import { isKnownAgentCommand } from '../services/agent-launch-options'
 import {
   isAgentSessionReference,
@@ -150,8 +143,6 @@ import {
 import { createTerminalRunRegistry } from '../services/terminal-run-registry'
 import type { RunFileOptions } from '../services/run-file-command'
 import type { CanvasTool } from './tools/CanvasToolsMenu'
-import type { SkillActivationResult } from './tools/SkillsPanel'
-import { toActivationResult } from '../services/prompt-delivery-feedback'
 import { useCanvasPersistence } from '../hooks/useCanvasPersistence'
 import {
   clearPersistenceFailure,
@@ -196,6 +187,8 @@ import { announceAgentCollaboration } from '../services/agent-collaboration-link
 import { buildTeamEdges, type TeamLaunch } from '../services/agent-team-template'
 import { readAgentLaunchPreferences } from '../services/agent-launch-preferences'
 import { useOrchestrationQueue } from '../hooks/useOrchestrationQueue'
+import { useInsercaoNoTerminal } from '../hooks/useInsercaoNoTerminal'
+import { usePedidoAoAgente } from '../hooks/usePedidoAoAgente'
 import { buildOrchestratedAgentOptions } from '../services/orchestrated-agents'
 import {
   MAX_BATCH_TASKS,
@@ -269,7 +262,6 @@ import type {
   OrchestrationTask,
   CanvasNodeData,
   CanvasNodeType,
-  CanvasSkill,
   DiagnosisRequestStatus,
   TerminalNodeData,
 } from '../types'
@@ -1590,58 +1582,9 @@ function CanvasInner({
     [setNodes, persistNode],
   )
 
-  /** Pedido do bloco Diagrama: enviado com Enter ao terminal que a pessoa escolheu. */
-  const sendPromptToAgent = useCallback(
-    (terminalId: string, text: string) =>
-      store
-        .sendText(terminalId, toSubmittedTerminalText(text), { kind: 'manual-prompt' })
-        .then((result) => result.delivered, () => false),
-    [store],
-  )
+  const pedidoAoAgente = usePedidoAoAgente(store)
 
-  // Activate a skill: type its "use the file at <path>" instruction into the
-  // expanded terminal if one is open (sem Enter: a pessoa revisa e envia);
-  // otherwise copy it for manual pasting.
-  const activateSkill = useCallback(
-    async (skill: CanvasSkill): Promise<SkillActivationResult> => {
-      const prompt = buildSkillActivationPrompt(skill)
-      const insertion = createSkillPromptInsertion(skill, prompt, { autoSubmit: false })
-      if (expandedTerminalId) {
-        const result = await store.sendText(expandedTerminalId, prompt, {
-          kind: 'skill-prompt',
-          insertion,
-        })
-        return toActivationResult(result)
-      }
-      // Sem copiar de verdade (sem clipboard ou recusado) a ativação FALHOU: dizer "copiado" perderia a skill.
-      return (await copiarTexto(insertion.content)).ok ? 'copied' : 'failed'
-    },
-    [expandedTerminalId, store],
-  )
-
-  // Insert a pre-built automation prompt into the expanded terminal if one is
-  // open; otherwise copy it for manual pasting, same fallback as skills. O Enter
-  // só vai quando a inserção pede (`autoSubmit`); o catálogo só digita.
-  const insertPrompt = useCallback(
-    async (promptInput: PromptInsertion | string): Promise<SkillActivationResult> => {
-      const insertion = typeof promptInput === 'string'
-        ? createManualPromptInsertion(promptInput, { autoSubmit: false })
-        : createPromptInsertion({
-            ...promptInput,
-            content: promptInput.content,
-            autoSubmit: promptInput.autoSubmit,
-          })
-      if (expandedTerminalId) {
-        const result = await store.sendText(expandedTerminalId, terminalTextForInsertion(insertion), {
-          kind: 'catalog-prompt',
-          insertion,
-        })
-        return toActivationResult(result)
-      }
-      return (await copiarTexto(insertion.content)).ok ? 'copied' : 'failed'
-    },
-    [expandedTerminalId, store],
-  )
+  const { activateSkill, insertPrompt } = useInsercaoNoTerminal(store, expandedTerminalId)
 
   // Ditado por voz: o texto vai para a linha de entrada do terminal aberto
   // (expandido), SEM Enter. Sem terminal aberto, copia — mesmo recurso que os
@@ -1781,12 +1724,7 @@ function CanvasInner({
       }
 
       if (node.type === 'diagram') {
-        return reuseData(node.id, [node.data, terminalsSignature], () => ({
-          ...node.data,
-          onDataChange: updateNodeData,
-          agents: terminals.map((terminal) => ({ id: terminal.id, label: agentLabelOf(terminal) })),
-          onSendToAgent: sendPromptToAgent,
-        }))
+        return reuseData(node.id, [node.data, terminalsSignature], () => ({ ...node.data, onDataChange: updateNodeData, ...pedidoAoAgente(terminals) }))
       }
 
       if (
@@ -1872,7 +1810,7 @@ function CanvasInner({
     openCloudTerminal,
     writeTasksFromNotion,
     openNotionBatch,
-    sendPromptToAgent,
+    pedidoAoAgente,
     openTerminal,
     openTerminalInWindow,
     projects,
