@@ -1,3 +1,4 @@
+import { getLocale, translate } from '../../i18n/i18n-store'
 import type {
   CliAccountAffectedSession,
   CliAccountRemoveOptions,
@@ -16,10 +17,10 @@ export type AccountRemovalOutcome =
   | { status: 'cancelled' }
   | { status: 'failed'; message: string }
 
-const GENERIC_FAILURE = 'Não foi possível remover a conta.'
+const genericFailure = () => translate('conta.remover.falha')
 
 function defaultFormatTime(startedAt: number): string {
-  return new Date(startedAt).toLocaleTimeString('pt-BR', {
+  return new Date(startedAt).toLocaleTimeString(getLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   })
@@ -33,9 +34,9 @@ export function formatAffectedTerminal(
   const directory = session.cwd.trim()
   const name = directory
     ? directory.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || directory
-    : 'diretório não informado'
+    : translate('conta.remover.semDiretorio')
 
-  return session.startedAt === null ? name : `${name} · aberto às ${formatTime(session.startedAt)}`
+  return session.startedAt === null ? name : translate('conta.remover.abertoAs', { nome: name, hora: formatTime(session.startedAt) })
 }
 
 /**
@@ -48,23 +49,23 @@ export function describeAccountRemoval(
   sessions: readonly CliAccountAffectedSession[],
   formatTime?: (startedAt: number) => string,
 ): string {
-  const lines = [`Remover a conta "${accountLabel}"? A pasta de login dela será apagada.`]
+  const lines = [translate('conta.remover.confirmar', { conta: accountLabel })]
 
   if (sessions.length === 0) {
-    lines.push('Nenhum terminal está aberto nesta conta agora.')
+    lines.push(translate('conta.remover.semTerminais'))
     return lines.join('\n')
   }
 
   lines.push(
     sessions.length === 1
-      ? '1 terminal está aberto nesta conta:'
-      : `${sessions.length} terminais estão abertos nesta conta:`,
+      ? translate('conta.remover.um')
+      : translate('conta.remover.varios', { total: sessions.length }),
   )
   lines.push(...sessions.map((session) => `• ${formatAffectedTerminal(session, formatTime)}`))
   lines.push(
     sessions.length === 1
-      ? 'Ele continua aberto — o app não encerra processo —, mas perde o login e a CLI pode parar no meio do trabalho.'
-      : 'Eles continuam abertos — o app não encerra processo —, mas perdem o login e a CLI pode parar no meio do trabalho.',
+      ? translate('conta.remover.continuaUm')
+      : translate('conta.remover.continuaVarios'),
   )
 
   return lines.join('\n')
@@ -90,11 +91,11 @@ export async function removeAccountWithConfirmation({
   const preview = await remove()
 
   if (preview?.ok && preview.removed === false) {
-    return { status: 'failed', message: 'A conta não existe mais.' }
+    return { status: 'failed', message: translate('conta.remover.naoExiste') }
   }
 
   if (!preview?.requiresConfirmation) {
-    return { status: 'failed', message: preview?.message ?? GENERIC_FAILURE }
+    return { status: 'failed', message: preview?.message ?? genericFailure() }
   }
 
   const sessions = preview.sessions ?? []
@@ -116,9 +117,9 @@ export async function removeAccountWithConfirmation({
     return {
       status: 'failed',
       message:
-        'Outro terminal abriu nesta conta enquanto você confirmava. Nada foi apagado; remova de novo para ver a lista atualizada.',
+        translate('conta.remover.outroAbriu'),
     }
   }
 
-  return { status: 'failed', message: result?.message ?? GENERIC_FAILURE }
+  return { status: 'failed', message: result?.message ?? genericFailure() }
 }

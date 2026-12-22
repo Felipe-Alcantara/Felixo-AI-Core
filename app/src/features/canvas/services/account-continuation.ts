@@ -19,6 +19,7 @@ import { confirmErrorText, formatClockTime, type TimeOptions } from './account-c
 import { buildContinuationLaunch, countLines, type ContinuationSource } from './account-switch-dialog'
 import type { AgentModelEntry } from './agent-model-overlay'
 import { buildTerminalHandoffPrompt } from './terminal-handoff'
+import { translate } from '../../i18n/i18n-store'
 
 export type RedactedTranscript = { text: string; chars: number; lines: number }
 
@@ -27,7 +28,7 @@ export type TranscriptPreparation =
   | { ok: false; message: string }
 
 const REDACTION_FAILED =
-  'Não foi possível mascarar os segredos do histórico; nada será enviado ao bloco novo.'
+  translate('conta.continuacao.semMascara')
 
 /** Redige o histórico no main (`redactSecrets`). Sem a ponte, não envia nada. */
 export async function prepareRedactedTranscript(
@@ -116,10 +117,10 @@ export async function performContinuation(
 
   const source = env.getSource(request.sourceNodeId)
   if (!source) {
-    return { ok: false, code: null, message: 'O terminal de origem não está mais disponível.' }
+    return { ok: false, code: null, message: translate('conta.continuacao.semOrigem') }
   }
   if (!env.bridge) {
-    return { ok: false, code: null, message: 'A cadeia de contas não está disponível nesta versão do app.' }
+    return { ok: false, code: null, message: translate('conta.continuacao.semCadeia') }
   }
 
   let confirmation
@@ -131,7 +132,7 @@ export async function performContinuation(
       ...(request.acknowledgeSourceActive ? { acknowledgeSourceActive: true } : {}),
     })
   } catch {
-    return { ok: false, code: null, message: 'Não foi possível falar com o processo principal. Nada foi aberto.' }
+    return { ok: false, code: null, message: translate('conta.continuacao.semProcesso') }
   }
   if (!confirmation.ok) {
     return {
@@ -153,7 +154,7 @@ export async function performContinuation(
     destinationEntry,
   })
   if (!launch) {
-    return { ok: false, code: null, message: 'O agente do provedor de destino não é conhecido por este app.' }
+    return { ok: false, code: null, message: translate('conta.continuacao.agenteDesconhecido') }
   }
 
   const handoffText = buildTerminalHandoffPrompt({
@@ -195,7 +196,7 @@ export async function performContinuation(
     handoffAutoSubmit: request.autoSubmit,
   })
   if (!nodeId) {
-    return { ok: false, code: null, message: 'O terminal de origem não está mais disponível.' }
+    return { ok: false, code: null, message: translate('conta.continuacao.semOrigem') }
   }
   env.markSource(request.sourceNodeId, nodeId)
   return { ok: true, nodeId, reused: false }

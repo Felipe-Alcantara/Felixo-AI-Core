@@ -13,6 +13,8 @@ import {
   sendBlocker,
 } from './canvas-write-agent-requests'
 import { useSessionSnapshot, useTerminalSessions } from '../../terminal/terminal-session-context'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 import type { CanvasAgentInputRequest } from '../../types'
 
 type AgentCanvasWriteRequestsPanelProps = {
@@ -37,6 +39,7 @@ export function AgentCanvasWriteRequestsPanel({
   toolsMenuOpen,
   nodes,
 }: AgentCanvasWriteRequestsPanelProps) {
+  const { t } = useI18n()
   const [requests, setRequests] = useState<CanvasAgentInputRequest[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -83,14 +86,14 @@ export function AgentCanvasWriteRequestsPanel({
         // O main libera o envio uma vez só; o que se digita é o texto que a pessoa leu no cartão.
         // Sem checar se o painel segue aberto: o que foi aceito precisa chegar.
         if (request.acao === 'canvas-enviar' && aceito && result?.ok && result.resultado?.ok) {
-          const entrega = await deliverAgentSend(store, request, result.remetente ?? 'do canvas')
+          const entrega = await deliverAgentSend(store, request, result.remetente ?? translate('escrita.doCanvas'))
           const message = entrega.delivered
             ? undefined
-            : (entrega.message ?? 'O texto não chegou ao terminal de destino.')
+            : (entrega.message ?? translate('escrita.naoChegou'))
           await window.felixo?.canvas?.reportSendDelivery({ id: request.id, entregue: entrega.delivered, message })
           if (!mountedRef.current) return
           if (message) setError(message)
-          else setLastApplied('Texto enviado.')
+          else setLastApplied(translate('escrita.textoEnviado'))
           return
         }
         if (!mountedRef.current) return
@@ -99,7 +102,7 @@ export function AgentCanvasWriteRequestsPanel({
           setError(uiUpdate.error)
           return
         }
-        if (uiUpdate.applied) setLastApplied('Escrita aplicada.')
+        if (uiUpdate.applied) setLastApplied(translate('escrita.aplicada'))
       } finally {
         if (mountedRef.current) setBusy(false)
         void loadRequests()
@@ -110,7 +113,7 @@ export function AgentCanvasWriteRequestsPanel({
 
   return (
     <CanvasPanel
-      title="Pedidos de escrita"
+      title={t('escrita.titulo')}
       icon={<PenLine size={15} />}
       onClose={onClose}
       panelId="agent-canvas-write-requests"
@@ -138,7 +141,7 @@ export function AgentCanvasWriteRequestsPanel({
                   : describeWriteRequest(pendingRequest, nodes)}
               </p>
               <p className="mt-1 text-[11px] text-(--color-warning)">
-                Pedido às {formatWriteRequestTime(pendingRequest)}
+                {t('escrita.pedidoAs', { hora: formatWriteRequestTime(pendingRequest) })}
               </p>
             </div>
           </div>
@@ -146,12 +149,12 @@ export function AgentCanvasWriteRequestsPanel({
           {/* O envio aparece inteiro: ninguém confirma o que não leu. */}
           <pre
             tabIndex={0}
-            aria-label={envio ? 'Texto a enviar' : 'Conteúdo a escrever'}
+            aria-label={envio ? t('escrita.textoAEnviar') : t('escrita.conteudo')}
             className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-black/20 p-2 text-[11px] text-zinc-200"
           >
             {pendingRequest.acao === 'canvas-enviar'
               ? pendingRequest.texto
-              : previewWriteContent(pendingRequest) || '(vazio — a nota ficaria em branco)'}
+              : previewWriteContent(pendingRequest) || t('escrita.vazio')}
           </pre>
 
           {bloqueio && <p className="mt-2 text-[11px] text-(--color-warning)">{bloqueio}</p>}
@@ -163,7 +166,7 @@ export function AgentCanvasWriteRequestsPanel({
               disabled={busy || bloqueio !== null}
               className="felixo-btn flex-1 rounded-sm bg-(--color-warning) px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-[color-mix(in_srgb,var(--color-warning)_24%,transparent)] disabled:opacity-50"
             >
-              {envio ? (busy ? 'Enviando…' : 'Aceitar e enviar') : busy ? 'Aplicando…' : 'Aceitar e escrever'}
+              {envio ? (busy ? t('escrita.enviando') : t('escrita.aceitarEnviar')) : busy ? t('escrita.aplicando') : t('escrita.aceitarEscrever')}
             </button>
             <button
               type="button"
@@ -171,16 +174,15 @@ export function AgentCanvasWriteRequestsPanel({
               disabled={busy}
               className="felixo-btn rounded-sm bg-zinc-800 px-3 py-1.5 text-sm text-zinc-300 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
             >
-              Recusar
+              {t('escrita.recusar')}
             </button>
           </div>
         </div>
       ) : (
         <p className="text-xs text-zinc-500">
-          Nenhum pedido de escrita esperando. Um agente pede com{' '}
-          <code className="rounded-sm bg-zinc-800 px-1 py-0.5">felixo canvas escrever</code> (nota) ou{' '}
-          <code className="rounded-sm bg-zinc-800 px-1 py-0.5">felixo canvas enviar</code> (terminal);
-          nada é escrito sem confirmação aqui.
+          {t('escrita.nenhum')}{' '}
+          <code className="rounded-sm bg-zinc-800 px-1 py-0.5">felixo canvas escrever</code> {t('escrita.nota')}{' '}
+          <code className="rounded-sm bg-zinc-800 px-1 py-0.5">felixo canvas enviar</code> {t('escrita.terminal')}
         </p>
       )}
     </CanvasPanel>
