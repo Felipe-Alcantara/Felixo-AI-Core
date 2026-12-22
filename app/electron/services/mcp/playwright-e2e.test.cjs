@@ -96,10 +96,11 @@ test('Playwright de verdade: instala pelo catálogo, dois agentes juntos, clica,
       const aberta = await agente.usar('browser_navigate', { url })
       assert.equal(aberta.erro, false, aberta.texto)
       assert.match(aberta.texto, /Page Title: Pagina do ensaio/)
-      // O texto da página vem na própria resposta: o agente não precisa abrir arquivo para ler.
-      assert.match(aberta.texto, /Nada enviado/)
-      const botao = aberta.texto.match(/button "Enviar pedido" \[ref=(\w+)\]/)?.[1]
-      assert.ok(botao, aberta.texto)
+      // A navegação devolve só o link para um arquivo (0.0.88); o texto vem na resposta do snapshot.
+      const lida = await agente.usar('browser_snapshot')
+      assert.match(lida.texto, /Nada enviado/)
+      const botao = lida.texto.match(/button "Enviar pedido" \[ref=(\w+)\]/)?.[1]
+      assert.ok(botao, lida.texto)
       const clique = await agente.usar('browser_click', { target: botao })
       assert.equal(clique.erro, false, clique.texto)
       assert.match((await agente.usar('browser_snapshot')).texto, /Pedido enviado/)
