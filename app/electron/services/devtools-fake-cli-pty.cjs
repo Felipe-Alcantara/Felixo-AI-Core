@@ -16,10 +16,13 @@
  * Comportamento:
  * - imprime um banner e o prompt (com o marcador da CLI pedida: `❯` no Claude
  *   Code, `›` nas outras), e ecoa o que recebe, como um terminal;
- * - uma linha enviada (Enter) que seja **exatamente** um dos gatilhos faz a
+ * - como nas CLIs de tela cheia, só o CR (Enter) envia; o LF (Shift+Enter,
+ *   Ctrl+J, texto de várias linhas) é linha nova, sem prompt. CR LF na mesma
+ *   escrita é um Enter só;
+ * - uma mensagem enviada que seja **exatamente** um dos gatilhos faz a
  *   "CLI" imprimir a frase real do Codex ou do Claude, tirada do vocabulário versionado
  *   (`__fixtures__/cli-failure-vocabulary.json`), em 3 pedaços e com CSI de
- *   cursor no meio, como o TUI redesenha. A linha precisa ser só o gatilho:
+ *   cursor no meio, como o TUI redesenha. A mensagem precisa ser só o gatilho:
  *   o contexto de passagem colado num bloco novo pode repetir o texto do bloco
  *   antigo, e isso não pode disparar outra falha;
  * - os gatilhos do smoke de links imprimem hyperlinks OSC 8 (um texto na tela,
@@ -307,7 +310,6 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
   let cols = positiveDimension(options.cols, 80)
   let rows = positiveDimension(options.rows, 24)
   let line = ''
-  let lastWasCarriageReturn = false
   let exited = false
 
   const output = createOutputQueue({
@@ -361,21 +363,21 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
         // Setas, colagem entre colchetes e afins: nada disso é texto do prompt.
         const match = INPUT_ESCAPE_PATTERN.exec(data.slice(index))
         index += match[0].length
-        lastWasCarriageReturn = false
         continue
       }
       index += 1
 
-      if (char === '\n' && lastWasCarriageReturn) {
-        lastWasCarriageReturn = false
-        continue
-      }
-      lastWasCarriageReturn = char === '\r'
-
-      if (char === '\r' || char === '\n') {
+      if (char === '\r') {
         submitLine()
+      } else if (char === '\n') {
+        // O LF do par CR LF já foi contado no Enter.
+        if (data[index - 2] !== '\r') {
+          line += '\n'
+          output.push('\r\n')
+        }
       } else if (char === '\u007f' || char === '\b') {
-        if (line) {
+        // O eco não volta à linha de cima: o Backspace para na quebra.
+        if (line && !line.endsWith('\n')) {
           line = Array.from(line).slice(0, -1).join('')
           output.push('\b \b')
         }

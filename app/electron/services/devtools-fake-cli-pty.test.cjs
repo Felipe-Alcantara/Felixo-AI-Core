@@ -157,6 +157,31 @@ test('ecoa o que recebe, apaga com Backspace, ignora escapes do teclado e respon
   assert.equal(output(), `xyz\r\u001b[J${PROMPT}`, 'Ctrl+C limpa a linha digitada')
 })
 
+test('só o CR envia: LF (Shift+Enter, texto de várias linhas) é linha nova, sem prompt', () => {
+  const { pty, timers, output, reset } = spawnScripted()
+  timers.runAll()
+  reset()
+
+  pty.write('a\nb')
+  timers.runAll()
+  assert.equal(output(), 'a\r\nb', 'a LF b não envia')
+
+  reset()
+  pty.write('\r')
+  timers.runAll()
+  assert.equal(output(), `\r\n${PROMPT}`, 'o CR envia')
+
+  reset()
+  pty.write('a\r')
+  pty.write('\n\u007f')
+  timers.runAll()
+  assert.equal(
+    output(),
+    `a\r\n${PROMPT}\r\n`,
+    'LF escrito depois do Enter é linha nova, e o Backspace não apaga a quebra',
+  )
+})
+
 const TRIGGER_CASES = [
   { trigger: '__felixo_smoke_limite__', failureClass: 'limit', scope: 'account' },
   { trigger: '__felixo_smoke_rede__', failureClass: 'network', scope: 'account' },
@@ -218,12 +243,13 @@ for (const { trigger, provider, failureClass, scope } of TRIGGER_CASES) {
   })
 }
 
-test('só a linha que é exatamente o gatilho dispara: texto em volta, sem Enter ou colado num contexto não dispara', () => {
+test('só a mensagem que é exatamente o gatilho dispara: texto em volta, sem Enter ou colado num contexto não dispara', () => {
   const { pty, timers, output } = spawnScripted()
   timers.runAll()
 
   pty.write('diga __felixo_smoke_limite__\r')
   pty.write('Contexto da passagem:\n› __felixo_smoke_limite__\nfim\r')
+  pty.write('Contexto da passagem:\n__felixo_smoke_limite__\nfim\r')
   pty.write('__felixo_smoke_rede__')
   timers.runAll()
   pty.write('\u0003')
