@@ -607,7 +607,8 @@ npm run test:frontend
 
 `npm test` descobre os `*.test.cjs` unitários de `electron/` e `scripts/` com um
 runner Node portável; as integrações `*.integration.test.cjs` são executadas
-por `npm run test:native`.
+por `npm run test:native`, que passa a lista delas ao mesmo runner, uma de cada
+vez. Integração nova entra nessa lista, no `package.json`.
 
 Antes dos testes, o `pretest` (`scripts/preparar-node-pty.cjs`) só recompila o
 `node-pty` se o binário nativo não carregar. Num worktree cujo `app/node_modules` é
@@ -617,13 +618,13 @@ publicado para todos que usam a pasta. Se o binário não carregar ali, o `npm t
 para e pede `npm run rebuild:node` no checkout dono do `node_modules`; não rode esse
 comando nem `npm rebuild` dentro do worktree ligado.
 
-Nenhum teste fica preso em silêncio no `npm test`. Cada arquivo tem 5 minutos
+Em nenhum dos dois comandos um teste fica preso em silêncio. Cada arquivo tem 5 minutos
 (`scripts/test-support/prazo-por-arquivo.cjs`): estourado o prazo, a saída diz
 `[test] prazo de 300 s estourado em <arquivo>` e os testes em andamento (ou que
 algo ficou ligado depois deles), o processo do arquivo e os descendentes são
 encerrados e a suíte falha. A suíte inteira tem 12 minutos. Para mudar numa
 execução: `FELIXO_TEST_FILE_TIMEOUT_MS` e `FELIXO_TEST_TOTAL_TIMEOUT_MS`. Não vale
-para o `test:native` nem para um `node --test` chamado direto.
+para um `node --test` chamado direto.
 
 Antes de checar algo assíncrono, espere a condição com
 `scripts/test-support/esperar-ate.cjs`, não um tempo fixo: numa máquina carregada o
@@ -632,7 +633,7 @@ aconteceu.
 
 O runner roda a suíte com `TEMP`/`TMP`/`TMPDIR` apontando para uma pasta própria
 (`felixo-testes-<pid>-…`, em `scripts/test-support/temporario-dos-testes.cjs`) e a
-apaga no fim, para o `npm test` não deixar `felixo-*` no temporário do sistema.
+apaga no fim, para a suíte não deixar `felixo-*` no temporário do sistema.
 Ao terminar, ele imprime quantas entradas sobraram lá dentro e as maiores origens:
 com os arquivos isolados, o esperado é não sobrar nada. Uma execução interrompida
 deixa a pasta, e a próxima apaga as de pids que já não existem. Rodar um arquivo

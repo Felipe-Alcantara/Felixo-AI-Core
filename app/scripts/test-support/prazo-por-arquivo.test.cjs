@@ -13,11 +13,12 @@ const os = require('node:os')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 const { test } = require('node:test')
+const { esperarAte } = require('./esperar-ate.cjs')
 
 const EXECUTOR = path.resolve(__dirname, '..', 'run-node-unit-tests.cjs')
 const LIMITE_MS = 4_000
 
-function rodar(arquivos, env = {}) {
+function rodar(arquivos, env = {}, argumentos = []) {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-prazo-'))
   fs.mkdirSync(path.join(raiz, 'electron'))
   fs.mkdirSync(path.join(raiz, 'scripts'))
@@ -29,10 +30,12 @@ function rodar(arquivos, env = {}) {
   delete ambiente.NODE_TEST_CONTEXT
   delete ambiente.NODE_OPTIONS
   const inicio = Date.now()
-  const resultado = spawnSync(process.execPath, [EXECUTOR], { cwd: raiz, env: ambiente, encoding: 'utf8', timeout: 60_000 })
+  const resultado = spawnSync(process.execPath, [EXECUTOR, ...argumentos], { cwd: raiz, env: ambiente, encoding: 'utf8', timeout: 60_000 })
   const duracao = Date.now() - inicio
+  const pidDoNeto = path.join(raiz, 'neto.pid')
+  const neto = fs.existsSync(pidDoNeto) ? Number(fs.readFileSync(pidDoNeto, 'utf8')) : 0
   fs.rmSync(raiz, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
-  return { ...resultado, duracao, saida: `${resultado.stdout}${resultado.stderr}` }
+  return { ...resultado, duracao, neto, saida: `${resultado.stdout}${resultado.stderr}` }
 }
 
 test('teste preso, laço síncrono e recurso esquecido falham dizendo o arquivo e o teste', () => {
@@ -54,6 +57,40 @@ test('teste preso, laço síncrono e recurso esquecido falham dizendo o arquivo 
   assert.match(r.saida, /continua verde/)
   assert.doesNotMatch(r.saida, /estourado em [^\n]*normal\.test\.cjs/)
   assert.ok(r.duracao < 45_000, `demorou ${r.duracao} ms`)
+})
+
+function vivo(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+test('na lista do test:native, o preso falha, a árvore dele morre e o runner segue', async (t) => {
+  // Como numa PTY: o shell é filho do arquivo de teste e o comando dentro dele, neto.
+  const shell = [
+    "const neto = require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(()=>{},60000)'], { stdio: 'ignore' })",
+    "require('node:fs').writeFileSync('neto.pid', String(neto.pid))",
+    'setTimeout(()=>{},60000)',
+  ].join(';')
+  const r = rodar(
+    {
+      'pty.integration.test.cjs': `test('PTY que não responde', () => { require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(shell)}], { stdio: 'ignore' }); return new Promise(() => {}) })`,
+      'seguinte.integration.test.cjs': "test('roda depois do preso', () => {})",
+    },
+    {},
+    ['--test-concurrency=1', 'electron/pty.integration.test.cjs', 'electron/seguinte.integration.test.cjs'],
+  )
+  t.after(() => r.neto && vivo(r.neto) && process.kill(r.neto, 'SIGKILL'))
+
+  assert.equal(r.error, undefined, `o executor não terminou sozinho:\n${r.saida}`)
+  assert.equal(r.status, 1, r.saida)
+  assert.match(r.saida, /prazo de 4 s estourado em [^\n]*pty\.integration\.test\.cjs\. Testes em andamento: PTY que não responde/)
+  assert.match(r.saida, /roda depois do preso/)
+  assert.ok(r.neto > 0, `o neto não chegou a nascer:\n${r.saida}`)
+  await esperarAte(() => !vivo(r.neto), `o neto ${r.neto} morrer com o arquivo preso`)
 })
 
 test('suíte sem teste preso continua verde', () => {

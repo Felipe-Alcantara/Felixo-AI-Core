@@ -1,12 +1,15 @@
 'use strict'
 
 /**
- * Executa os testes Node que não dependem de um runner com uma PTY nativa.
+ * Executa os testes Node. Sem argumentos, descobre os que não dependem de um
+ * runner com uma PTY nativa.
  *
  * As integrações de node-pty ficam no comando `test:native`, pois precisam
- * rodar separadamente em Linux, macOS e Windows/ConPTY. Manter a descoberta
- * aqui em Node, em vez de `find`/glob do shell, preserva o mesmo contrato no
- * Windows e nos sistemas POSIX.
+ * rodar separadamente em Linux, macOS e Windows/ConPTY. Ele passa por aqui com a
+ * própria lista de arquivos (e as opções do `node --test`) para ter o mesmo prazo
+ * por arquivo e a mesma pasta temporária. Manter a descoberta aqui em Node, em
+ * vez de `find`/glob do shell, preserva o mesmo contrato no Windows e nos
+ * sistemas POSIX.
  */
 
 const fs = require('node:fs')
@@ -24,7 +27,8 @@ const RAIZES = ['electron', 'scripts']
 // Tetos contra teste que nunca termina. O do arquivo é ~5x o mais lento medido
 // (63 s numa máquina carregada, 27/11/2026; no CI o maior teste leva 11 s). O da
 // suíte fica abaixo do passo `Test` do CI (15 min) e só vale se o próprio runner
-// parar, porque cada arquivo já tem o seu.
+// parar, porque cada arquivo já tem o seu. No passo nativo (10 min), um arquivo
+// preso ainda cabe: os nove somam 35 s no Windows do CI (22/12/2026).
 const PRAZO_ARQUIVO_MS = Number(process.env[VARIAVEL]) || 5 * 60_000
 const PRAZO_SUITE_MS = Number(process.env.FELIXO_TEST_TOTAL_TIMEOUT_MS) || 12 * 60_000
 
@@ -65,7 +69,12 @@ function nodeOptionsComPreCarga(atual) {
   return [atual, ...preCargas].filter(Boolean).join(' ')
 }
 
-const testes = RAIZES.flatMap((raiz) => listarTestes(path.resolve(raiz))).sort()
+const argumentos = process.argv.slice(2)
+const opcoes = argumentos.filter((argumento) => argumento.startsWith('--'))
+const pedidos = argumentos.filter((argumento) => !argumento.startsWith('--'))
+const testes = pedidos.length
+  ? pedidos.map((arquivo) => path.resolve(arquivo))
+  : RAIZES.flatMap((raiz) => listarTestes(path.resolve(raiz))).sort()
 
 if (testes.length === 0) {
   console.error('[test] nenhum teste Node unitário foi encontrado')
@@ -76,7 +85,7 @@ if (testes.length === 0) {
   const temporario = criarTemporario()
   const resultado = spawnSync(
     process.execPath,
-    ['--test', ...testes.map((arquivo) => path.relative(process.cwd(), arquivo))],
+    ['--test', ...opcoes, ...testes.map((arquivo) => path.relative(process.cwd(), arquivo))],
     {
       stdio: 'inherit',
       timeout: PRAZO_SUITE_MS,

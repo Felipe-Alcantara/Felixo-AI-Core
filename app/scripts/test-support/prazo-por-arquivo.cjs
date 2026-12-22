@@ -1,7 +1,8 @@
 'use strict'
 
 /**
- * Prazo de cada arquivo de teste do `npm test` (pré-carga em cada processo).
+ * Prazo de cada arquivo de teste do `npm test` e do `npm run test:native`
+ * (pré-carga em cada processo).
  *
  * Por quê: um teste que espera algo que nunca acontece, com qualquer coisa ainda
  * ligada, deixa o `node --test` esperando para sempre, sem dizer nada. Medido em
@@ -39,7 +40,8 @@ setTimeout(() => {
     (testes.length ? 'Testes em andamento: ' + testes.join(' | ') : 'Nenhum teste em andamento: algo ficou ligado depois deles (timer, servidor ou processo filho).') + '\\n')
   try {
     if (process.platform === 'win32') execFileSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' })
-    else for (const filho of descendentes(pid)) process.kill(filho, 'SIGKILL')
+    // Um try por processo: a lista traz o próprio ps, já morto, antes dos netos.
+    else for (const filho of descendentes(pid)) try { process.kill(filho, 'SIGKILL') } catch {}
   } catch {}
   process.kill(pid, 'SIGKILL')
 }, limiteMs)
