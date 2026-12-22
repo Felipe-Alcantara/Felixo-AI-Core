@@ -15,7 +15,8 @@ function Rascunho({ id }: NodeProps) {
   return (
     <div>
       {id === 'pagina' && <span data-pagina />}
-      <button type="button">Botão do bloco</button>
+      {/* Como o seletor do Notion: trata o Esc e marca que tratou. */}
+      <button type="button" onKeyDown={(event) => event.key === 'Escape' && event.preventDefault()}>Botão do bloco</button>
       <textarea aria-label={id} value={texto} onChange={(event) => setTexto(event.target.value)} />
     </div>
   )
@@ -109,7 +110,7 @@ describe('bloco na mesa', () => {
     const botao = [...painel.querySelectorAll('button')].find((item) => item.textContent === 'Botão do bloco')!
     onNodesChange.mockClear()
 
-    // O evento sobe pelo portal até o nó do React Flow, e o Delete é ouvido no documento.
+    // O evento sobe na árvore do React até o nó, e o Delete é ouvido no documento.
     for (const key of ['ArrowRight', 'Delete', 'Backspace']) {
       await act(async () => {
         fireEvent.keyDown(botao, { key, code: key })
@@ -118,6 +119,34 @@ describe('bloco na mesa', () => {
     }
     expect(onBeforeDelete).not.toHaveBeenCalled()
     expect(onNodesChange.mock.calls.flatMap(([mudancas]) => mudancas).filter((mudanca) => mudanca.type === 'position')).toEqual([])
+  })
+
+  it('o Esc que o bloco já tratou não chega à gaveta; o outro chega', () => {
+    const props = acoes()
+    const { rerender } = render(<Tela id="nota" type="note" painel={false} props={props} />)
+    act(() => marcarNaMesa(['nota']))
+    rerender(<Tela id="nota" type="note" painel props={props} />)
+    const botao = [...document.querySelectorAll('button')].find((item) => item.textContent === 'Botão do bloco')!
+
+    fireEvent.keyDown(botao, { key: 'Escape' })
+    expect(props.onEscape).not.toHaveBeenCalled()
+    fireEvent.keyDown(campo().parentElement!, { key: 'Escape' })
+    expect(props.onEscape).toHaveBeenCalledTimes(1)
+  })
+
+  it('o embrulho não liga ouvintes por bloco (um portal ligava mais de cem em cada um)', () => {
+    const { rerender } = render(<ReactFlowProvider><div /></ReactFlowProvider>)
+    const ligar = vi.spyOn(HTMLDivElement.prototype, 'addEventListener')
+    rerender(
+      <ReactFlowProvider>
+        <div>
+          <Bloco {...({ id: 'nota', type: 'note', data: {} } as unknown as NodeProps)} />
+        </div>
+      </ReactFlowProvider>,
+    )
+    expect(campo()).toBeTruthy()
+    expect(ligar.mock.calls.length).toBeLessThan(10)
+    ligar.mockRestore()
   })
 
   it('a Página Web não muda de lugar no DOM: sobe para a camada do topo, ancorada no painel', () => {

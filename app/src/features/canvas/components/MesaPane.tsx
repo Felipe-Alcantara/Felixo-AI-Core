@@ -166,21 +166,23 @@ export function MesaPane({
       conectar: (conteudo) => {
         const focar = () => actions.current.onFocus()
         const antes = (event: KeyboardEvent) => actions.current.onShortcut(event)
+        // No documento, depois dos manipuladores do bloco (que o React roda na raiz): quem já tratou o Esc o marcou.
+        const documento = conteudo.ownerDocument
         const depois = (event: KeyboardEvent) => {
           // Esc num campo é do campo; fora dele, faz o que faz no resto da gaveta.
-          if (event.key !== 'Escape' || event.defaultPrevented || (event.target as Element).closest?.(EDITAVEL)) return
+          if (event.key !== 'Escape' || event.defaultPrevented || !conteudo.contains(event.target as Node) || (event.target as Element).closest?.(EDITAVEL)) return
           event.preventDefault()
           actions.current.onEscape()
         }
         conteudo.addEventListener('focusin', focar)
         conteudo.addEventListener('pointerdown', focar, true)
         conteudo.addEventListener('keydown', antes, true)
-        conteudo.addEventListener('keydown', depois)
+        documento.addEventListener('keydown', depois)
         return () => {
           conteudo.removeEventListener('focusin', focar)
           conteudo.removeEventListener('pointerdown', focar, true)
           conteudo.removeEventListener('keydown', antes, true)
-          conteudo.removeEventListener('keydown', depois)
+          documento.removeEventListener('keydown', depois)
         }
       },
     })

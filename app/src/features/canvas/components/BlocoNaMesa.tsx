@@ -5,8 +5,7 @@
  * recarregaria): ela fica onde está e sobe para a camada do topo, ancorada no
  * painel.
  */
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
-import { createPortal } from 'react-dom'
+import { memo, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react'
 import { useUpdateNodeInternals, type NodeProps, type NodeTypes } from '@xyflow/react'
 import { FLOATING_LAYER_ATTRIBUTE, FLOATING_LAYER_SELECTOR } from '../../shared/focus/floating-layer'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
@@ -78,22 +77,12 @@ export function comMesa(Bloco: ComponentType<NodeProps>) {
     const naMesa = useEstaNaMesa(id)
     const lugar = useLugarNaMesa(id)
     const atualizarLigacoes = useUpdateNodeInternals()
-    const [caixa] = useState(() => {
-      const elemento = document.createElement('div')
-      elemento.style.display = 'contents'
-      return elemento
-    })
-    const casaRef = useRef<HTMLDivElement | null>(null)
-    const guardarCasa = useCallback(
-      (elemento: HTMLDivElement | null) => {
-        casaRef.current = elemento
-        if (elemento && !caixa.isConnected) elemento.appendChild(caixa)
-      },
-      [caixa],
-    )
+    const casaRef = useRef<HTMLDivElement>(null)
+    const caixaRef = useRef<HTMLDivElement>(null)
 
     useLayoutEffect(() => {
-      if (!naMesa) return undefined
+      const caixa = caixaRef.current
+      if (!naMesa || !caixa) return undefined
       const voltarAoCartao = () => {
         caixa.className = ''
         delete caixa.dataset.felixoMesaBloco
@@ -130,7 +119,7 @@ export function comMesa(Bloco: ComponentType<NodeProps>) {
         desfazer()
         voltarAoCartao()
       }
-    }, [naMesa, lugar, telaExtra, type, id, caixa])
+    }, [naMesa, lugar, telaExtra, type, id])
 
     // Se o cartão foi medido sem o conteúdo, as ligações perderam os pontos: mede de novo na volta.
     useEffect(() => {
@@ -140,7 +129,12 @@ export function comMesa(Bloco: ComponentType<NodeProps>) {
 
     return (
       <>
-        <div ref={guardarCasa} style={{ display: 'contents' }} />
+        {/* A casa fica; a caixa vai ao painel e volta. Sem portal: o React liga mais de cem ouvintes em cada um. */}
+        <div ref={casaRef} style={{ display: 'contents' }}>
+          <div ref={caixaRef} style={{ display: 'contents' }}>
+            <Bloco {...props} />
+          </div>
+        </div>
         {naMesa && (
           <div
             data-felixo-na-mesa
@@ -149,7 +143,6 @@ export function comMesa(Bloco: ComponentType<NodeProps>) {
             Na mesa
           </div>
         )}
-        {createPortal(<Bloco {...props} />, caixa)}
       </>
     )
   }

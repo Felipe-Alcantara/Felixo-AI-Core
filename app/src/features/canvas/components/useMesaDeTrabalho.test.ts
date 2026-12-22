@@ -60,7 +60,7 @@ describe('mesa de trabalho no canvas', () => {
     const { result } = renderHook(() => useMesaDeTrabalho(['n'], [bloco('n', 'note')], vi.fn()))
     const conteudo = document.body.appendChild(document.createElement('div'))
     conteudo.dataset.felixoMesaBloco = 'n'
-    // O React Flow pede a seleção ainda dentro do clique, que sobe pelo portal até o nó.
+    // O React Flow pede a seleção ainda dentro do clique, que sobe até o nó.
     let sobrou: unknown
     conteudo.addEventListener('click', () => {
       sobrou = result.current.semSelecaoDaMesa([{ type: 'select', id: 'n', selected: true }, { type: 'select', id: 'o', selected: false }])

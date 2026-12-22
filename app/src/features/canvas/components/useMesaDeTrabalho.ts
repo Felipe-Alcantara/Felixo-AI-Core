@@ -110,7 +110,7 @@ export function useMesaDeTrabalho(
     }),
     [],
   )
-  // O clique no conteúdo da mesa sobe pelo portal até o nó e selecionaria o cartão no canvas: com o foco caindo no
+  // O clique no conteúdo da mesa sobe na árvore do React até o nó e selecionaria o cartão no canvas: com o foco caindo no
   // corpo da página (um botão que some), o Delete seguinte apagava o bloco. A mesa não mexe na seleção do canvas.
   const semSelecaoDaMesa = useCallback((changes: NodeChange[]) => {
     const daMesa = (window.event?.target as Element | null | undefined)?.closest?.('[data-felixo-mesa-bloco]')
