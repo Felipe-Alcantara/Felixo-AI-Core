@@ -52,7 +52,7 @@ test('stdio: a falha da ferramenta aparece sem repetir o segredo', async () => {
 
 test('stdio: processo que morre diz a causa; mudo estoura o prazo; cancelar interrompe', async () => {
   assert.match((await stdio('morre')).message, /código 3.*No module named fastmcp/)
-  assert.deepEqual(await stdio('mudo', { timeoutMs: 1500 }), { ok: false, message: 'O MCP não respondeu a tempo.' })
+  assert.deepEqual(await stdio('mudo', { timeoutMs: 1500 }), { ok: false, semResposta: true, message: 'O MCP não respondeu a tempo.' })
   const controle = new AbortController()
   setTimeout(() => controle.abort(), 500)
   assert.equal((await stdio('mudo', { signal: controle.signal })).cancelled, true)
@@ -78,12 +78,12 @@ async function comServidorHttp(tratar, rodar) {
 const remoto = (url, secretValues = {}) =>
   checkMcpHealth({ server: { transporte: 'http', url, cabecalhos: {}, secretValues }, saude: { tipo: 'ferramenta', ferramenta: 'saude' }, timeoutMs: 5000 })
 
-test('http: manda o segredo no cabeçalho, mantém a sessão e lê resposta em SSE aberto', async () => {
+test('http: manda o segredo no cabeçalho, mantém a sessão, lê resposta em SSE aberto e encerra a sessão', async () => {
   const pedidos = []
   const resultado = await comServidorHttp(
     (req, res, mensagem) => {
-      pedidos.push([mensagem.method, req.headers['x-token'], req.headers['mcp-session-id']])
-      if (mensagem.id === undefined) return res.writeHead(202).end()
+      pedidos.push([mensagem?.method ?? req.method, req.headers['x-token'], req.headers['mcp-session-id']])
+      if (mensagem?.id === undefined) return res.writeHead(202).end()
       res.writeHead(200, { 'content-type': 'text/event-stream', 'mcp-session-id': 'sessao-1' })
       res.write(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: mensagem.id, result: {} })}\n\n`)
     },
@@ -94,6 +94,8 @@ test('http: manda o segredo no cabeçalho, mantém a sessão e lê resposta em S
     ['initialize', 'segredo', undefined],
     ['notifications/initialized', 'segredo', 'sessao-1'],
     ['tools/call', 'segredo', 'sessao-1'],
+    // Sem o DELETE, a vigia deixaria uma sessão aberta a cada volta.
+    ['DELETE', 'segredo', 'sessao-1'],
   ])
 })
 

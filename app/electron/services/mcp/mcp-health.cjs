@@ -25,7 +25,7 @@ const toolCall = (name) => ({ jsonrpc: '2.0', id: 2, method: 'tools/call', param
  * @param {object} options
  * @param {object} options.server definição no formato do registro, com `secretValues`.
  * @param {{ tipo: string, ferramenta?: string, url?: string }} options.saude
- * @returns {Promise<{ ok: boolean, message: string, precisaLogin?: boolean, cancelled?: boolean }>}
+ * @returns {Promise<{ ok: boolean, message: string, precisaLogin?: boolean, cancelled?: boolean, semResposta?: boolean }>}
  */
 async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal, timeoutMs = HEALTH_TIMEOUT_MS, platformName = process.platform, env = process.env, killTree = killProcessTree }) {
   const deadline = AbortSignal.timeout(timeoutMs)
@@ -47,8 +47,8 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
     return await call({ server, ferramenta: saude.ferramenta, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
   } catch (error) {
     if (signal?.aborted) return { ok: false, cancelled: true, message: 'O teste foi cancelado.' }
-    if (deadline.aborted) return { ok: false, message: 'O MCP não respondeu a tempo.' }
-    return { ok: false, message: limpar(`Não foi possível falar com o MCP: ${error.cause?.message ?? error.message}`) }
+    if (deadline.aborted) return { ok: false, semResposta: true, message: 'O MCP não respondeu a tempo.' }
+    return { ok: false, semResposta: true, message: limpar(`Não foi possível falar com o MCP: ${error.cause?.message ?? error.message}`) }
   }
 }
 
@@ -132,16 +132,30 @@ async function httpSession({ server, ferramenta, fetchImpl, signal, limpar }) {
     return { status: response.status, answer: await readAnswer(response, message.id) }
   }
 
-  const first = await post(INITIALIZE)
-  if (first.status === 401 || first.status === 403) {
-    return { ok: false, precisaLogin: true, message: 'O servidor pede login. Ele é feito pelo próprio agente, no navegador.' }
+  try {
+    return await conversa()
+  } finally {
+    // A saúde pergunta a cada poucos segundos: sessão aberta se acumularia no servidor.
+    if (session) {
+      await fetchImpl(server.url, { method: 'DELETE', headers: { ...base, 'mcp-session-id': session }, signal }).then(
+        (response) => response.body?.cancel(),
+        () => {},
+      )
+    }
   }
-  if (!first.answer) return { ok: false, message: `O servidor respondeu ${first.status} sem uma resposta MCP.` }
-  if (first.answer.error || !ferramenta) return judge(first.answer, null, limpar)
-  await post(INITIALIZED)
-  const second = await post(toolCall(ferramenta))
-  if (!second.answer) return { ok: false, message: `O servidor respondeu ${second.status} ao chamar ${ferramenta}.` }
-  return judge(second.answer, ferramenta, limpar)
+
+  async function conversa() {
+    const first = await post(INITIALIZE)
+    if (first.status === 401 || first.status === 403) {
+      return { ok: false, precisaLogin: true, message: 'O servidor pede login. Ele é feito pelo próprio agente, no navegador.' }
+    }
+    if (!first.answer) return { ok: false, message: `O servidor respondeu ${first.status} sem uma resposta MCP.` }
+    if (first.answer.error || !ferramenta) return judge(first.answer, null, limpar)
+    await post(INITIALIZED)
+    const second = await post(toolCall(ferramenta))
+    if (!second.answer) return { ok: false, message: `O servidor respondeu ${second.status} ao chamar ${ferramenta}.` }
+    return judge(second.answer, ferramenta, limpar)
+  }
 }
 
 // Streamable HTTP responde em JSON ou num fluxo SSE que pode ficar aberto.

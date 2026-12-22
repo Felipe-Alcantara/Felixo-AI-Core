@@ -553,6 +553,17 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.on('mcp:codex-login-url', handler)
       return () => ipcRenderer.removeListener('mcp:codex-login-url', handler)
     },
+    // Estado de cada MCP do cadastro; o processo principal é quem sonda e reinicia.
+    health: () => ipcRenderer.invoke('mcp:health'),
+    checkHealth: (id) => ipcRenderer.invoke('mcp:health-check', id),
+    restartServer: (id) => ipcRenderer.invoke('mcp:health-restart', id),
+    serverLog: (id) => ipcRenderer.invoke('mcp:health-log', id),
+    codexHealth: () => ipcRenderer.invoke('mcp:health-codex'),
+    onHealthChanged: (callback) => {
+      const handler = (_event, servidores) => callback(servidores)
+      ipcRenderer.on('mcp:health-changed', handler)
+      return () => ipcRenderer.removeListener('mcp:health-changed', handler)
+    },
   },
   // Sessões do GitHub por conta: o token fica na pasta da sessão e nunca chega aqui.
   githubSessions: {
