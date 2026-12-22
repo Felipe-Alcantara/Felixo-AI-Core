@@ -130,6 +130,8 @@ async function principal() {
     page.on('pageerror', (e) => errosNoConsole.push(String(e.message).slice(0, 300)))
     await page.locator('[data-felixo-app-shell]').waitFor({ timeout: 60_000 })
     page.setDefaultTimeout(15_000)
+    // As máquinas da CI abrem a janela em tamanhos diferentes, e a estreita recolhe a barra lateral.
+    await page.setViewportSize({ width: 1280, height: 800 })
     await page.mouse.move(0, 0)
   }
 
@@ -235,8 +237,8 @@ async function principal() {
     }
     relato.naoAlcancados = await page.evaluate((seletor) => {
       const painel = document.querySelector(seletor)
-      return [...painel.querySelectorAll('a[href],button,input:not([type="hidden"]),select,textarea,[tabindex]')]
-        .filter((el) => el.tabIndex >= 0 && !el.disabled && el.dataset.prova === undefined && !el.closest('[hidden],[inert],[aria-hidden="true"]') &&
+      return [...painel.querySelectorAll('a[href],button,summary,input:not([type="hidden"]),select,textarea,[tabindex]')]
+        .filter((el) => el.tabIndex >= 0 && !el.disabled && el.dataset.prova === undefined && !el.closest('[hidden],[inert],[aria-hidden="true"],details:not([open]) > :not(summary)') &&
           el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' &&
           !(el.type === 'radio' && painel.querySelector(`input[type="radio"][name="${CSS.escape(el.name)}"][data-prova]`)))
         .map((el) => `${el.tagName} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 60)}"`)
@@ -273,6 +275,8 @@ async function principal() {
   async function perguntarAoTerminal(rotulo) {
     const linha = WINDOWS ? `"${rotulo} PID=$PID M=$m"` : `echo "${rotulo} PID=$$ M=$m"`
     const xterm = page.locator('.xterm-helper-textarea').last()
+    // Mexer na barra lateral fecha a gaveta: o item da lista Elementos a reabre.
+    if (!(await xterm.count())) await page.locator('button[title="Shell · local"]').first().click()
     const esperado = new RegExp(`${rotulo} PID=(\\d+) M=VIVO`)
     for (let tentativa = 0; tentativa < 4; tentativa += 1) {
       await xterm.focus()
@@ -293,6 +297,8 @@ async function principal() {
   }
 
   const abrirFormularioDeAgente = async () => {
+    const expandir = page.getByRole('button', { name: 'Expandir sidebar' })
+    if (await expandir.isVisible()) await expandir.click()
     const grupo = page.getByRole('group', { name: 'Configurar novo agente' })
     if (!(await grupo.count())) await page.getByRole('button', { name: 'Configurar novo agente' }).click()
     await grupo.waitFor()
@@ -433,6 +439,7 @@ async function principal() {
     })
 
     await passo('09', 'ao reabrir o app: modo gráfico salvo, aviso e "Reiniciar agora", nada muda nesta abertura', async () => {
+      const antes = await modoGrafico()
       await irAoTopico('Desempenho')
       await abrirAvancadas()
       await tabAte('o seletor Modo gráfico', (f) => f.noDialogo && f.papel === 'combobox' && f.nome === 'Modo gráfico')
@@ -443,7 +450,9 @@ async function principal() {
       }))
       await page.keyboard.press('Enter')
       const config = await esperar('o modo salvo', async () => { const c = await modoGrafico(); return c.persistedMode === 'software' && c }, 10_000)
-      conferir(config.mode === 'auto' && !config.softwareRenderingActive, `o modo desta abertura mudou sem reiniciar: ${config.mode}`)
+      // Sem placa de vídeo (CI) a rasterização já pode ser por software: o que não pode é mudar.
+      conferir(config.mode === antes.mode && config.softwareRenderingActive === antes.softwareRenderingActive,
+        `o modo desta abertura mudou sem reiniciar: ${config.mode}, software ${config.softwareRenderingActive}`)
       await page.getByRole('button', { name: 'Reiniciar agora' }).waitFor()
       await foto('modo-grafico-salvo')
       await conferirMesmoDocumento()
