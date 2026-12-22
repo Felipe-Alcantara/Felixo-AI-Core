@@ -190,7 +190,9 @@ export function TerminalMenu({
   })
   useEffect(() => {
     if (!presetRequest || presetRequest.nonce === openedPresetRef.current) return
-    queueMicrotask(() => {
+    // Noutro turno do navegador, não num microtask: o painel abria ainda dentro do clique que o pediu
+    // ("Continuar como agente"), e o "clique fora" dele o fechava na mesma hora.
+    const timer = setTimeout(() => {
       applyPreset(presetRequest.preset)
       // `launch: false`: só mostra o formulário com o preset, para a pessoa escolher modelo e esforço.
       if (presetRequest.launch === false) {
@@ -199,7 +201,8 @@ export function TerminalMenu({
         return
       }
       setAppliedRequest(presetRequest)
-    })
+    }, 0)
+    return () => clearTimeout(timer)
   }, [applyPreset, presetRequest])
 
   // Os quatro agentes usam a configuração atual (CLI, modelo, pasta, conta).

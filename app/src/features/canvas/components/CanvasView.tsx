@@ -1298,10 +1298,15 @@ function CanvasInner({
   // "Abrir agente" na tela de presets: o configurador aplica o preset e abre.
   // Com `launch: false` (Escrever tarefas) ele só abre o formulário, para a pessoa escolher modelo e esforço.
   const [presetOpenRequest, setPresetOpenRequest] = useState<{ preset: AgentPreset; nonce: number; launch?: false }>()
+  // Só mostra o formulário: com a barra lateral recolhida (janela estreita) ele abriria escondido.
+  const openPresetForm = useCallback((preset: AgentPreset) => {
+    if (sidebarCollapsed) onSidebarCollapsedChange(false)
+    setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1, launch: false }))
+  }, [sidebarCollapsed, onSidebarCollapsedChange])
   const writeTasksFromNotion = useCallback((selection: NotionTasksSelection) => {
     const preset = buildTaskWriterPreset(selection)
-    if (preset) setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1, launch: false }))
-  }, [])
+    if (preset) openPresetForm(preset)
+  }, [openPresetForm])
   // Mesma ponte para o lote do bloco Tarefas Notion: `startTaskBatch` também vem depois.
   const startTaskBatchRef = useRef<(tasks: CanvasAgentLaunchTask[], cwd: string) => Promise<{ ok: boolean; message: string }>>(
     async () => ({ ok: false, message: 'O canvas ainda está carregando. Tente de novo.' }),
@@ -3085,9 +3090,7 @@ function CanvasInner({
               presets={allPresets}
               shortcutLabel={formatShortcut(quickQuestionSettings.shortcut, window.felixo?.platform ?? 'linux')}
               onSaveNote={(text) => addNode('note', { text })}
-              onContinueAsAgent={(preset) =>
-                setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1, launch: false }))
-              }
+              onContinueAsAgent={openPresetForm}
             />
             <DictationButton
               dictation={dictation}
