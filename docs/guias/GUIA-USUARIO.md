@@ -1087,6 +1087,29 @@ O catálogo mostra o **Filesystem** para levar quem procura por ele às
 instalar. A busca no registro oficial também aponta o servidor oficial para essa
 entrada.
 
+#### Domínios .br (Registro.br): função do app
+
+Sem instalar nada, sem conta e sem chave, o app responde o que se pergunta sobre
+um domínio .br: **quando vence**, **onde está o DNS** e se alguém já registrou.
+A fonte é o serviço público de consulta (RDAP) do Registro.br; não há MCP oficial,
+e o app não usa MCP de terceiros para isso.
+
+- **Pelo agente:** pergunte "quando vence o meunome.com.br e onde está o DNS
+  dele?". Claude, Codex e Gemini usam o comando `felixo dominio meunome.com.br`
+  (há o preset **Meu domínio .br** para "meu site ou e-mail não abre"). A própria
+  CLI pode pedir a sua permissão para rodar o comando.
+- **Meus domínios:** no cartão do catálogo, acompanhe os seus (até 20). O app
+  consulta cada um no máximo uma vez por dia e avisa no sino **Notificações** 60,
+  30 e 7 dias antes de vencer, e depois de vencido. **Já vi** esconde o aviso até
+  o marco seguinte. O aviso só aparece com o app aberto.
+- **Registrar, renovar e mudar DNS** continuam no [painel do
+  Registro.br](https://registro.br), com o seu login: o agente abre a página e
+  explica o passo, sem pedir nem digitar senha.
+
+Limites: não diz preço; "ninguém registrou" não garante que o nome está livre
+(pode ser reservado ou estar em liberação); os dados de contato do titular não são
+mostrados nem guardados.
+
 #### Fetch (ler páginas): não oferecido
 
 O catálogo mostra o **Fetch** só para explicar por que ele não entra: o seu agente

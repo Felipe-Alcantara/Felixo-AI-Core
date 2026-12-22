@@ -517,6 +517,17 @@ empacotado. O lote tambem nasce da selecao no bloco Tarefas Notion (`onOpenBatch
 "Enviar para agente" (CLI e modelo do preset, nao os do launcher). `canvas-transfer` tira os dois
 campos das tasks do Notion na exportacao.
 
+## Dominios .br (felixo dominio)
+
+Funcao nativa, so de leitura, sobre o RDAP publico do Registro.br, em vez de um
+MCP de terceiros (nao ha MCP oficial nem API de escrita para o titular).
+`services/domains/registro-br-rdap.cjs` valida o nome, consulta com tempo-limite
+e cache curto e devolve uma lista fechada de campos: `entities` (dado pessoal) e
+`notices` (IP de quem consultou) nao saem dali. A CLI consulta no proprio
+processo, sem fila de pedidos. "Meus dominios" (`meus-dominios.cjs`,
+`userData/config/meus-dominios.json`) consulta cada dominio no maximo uma vez por
+dia, por exigencia da politica de uso, e o sino avisa a 60, 30 e 7 dias.
+
 ## Perguntas com opcoes de um agente (felixo perguntar)
 
 Decisao registrada (task "perguntas interativas com opcoes para o Codex").
