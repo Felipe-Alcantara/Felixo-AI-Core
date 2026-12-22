@@ -1062,6 +1062,36 @@ async function checarEncaixeNoGrupo(page) {
   await esperarBlocoSalvo(page, 'fixture-note', (salvo) => salvo?.parentId === 'fixture-group', 'o grupo pai depois do reload')
 }
 
+/**
+ * Menu do bloco > "Tirar do grupo": o filho sai sem andar na tela e continua solto depois do reload.
+ * No fim um arrasto curto o encaixa de volta: o cenário seguinte precisa do filho.
+ */
+async function checarTirarDoGrupo(page) {
+  const bloco = page.locator('[data-id="fixture-note"]')
+  const grip = bloco.locator('.felixo-node-grip').first()
+  const antes = await bloco.boundingBox()
+  await grip.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Tirar do grupo' }).click()
+  await esperarBlocoSalvo(page, 'fixture-note', (salvo) => salvo !== null && !salvo.parentId, 'a saída do grupo')
+  const depois = await bloco.boundingBox()
+  if (!antes || !depois || Math.abs(depois.x - antes.x) > 1 || Math.abs(depois.y - antes.y) > 1) {
+    throw new Error(`[canvas-smoke] tirar do grupo moveu o bloco: ${JSON.stringify({ antes, depois })}`)
+  }
+  await recarregarCanvas(page)
+  await esperarBlocoSalvo(page, 'fixture-note', (salvo) => salvo !== null && !salvo.parentId, 'o bloco solto depois do reload')
+  // O hover espera a vista assentar depois do reload; medir antes disso arrasta o vazio.
+  await grip.hover()
+  const caixaGrip = await grip.boundingBox()
+  if (!caixaGrip) throw new Error('[canvas-smoke] nota sem grip para voltar ao grupo')
+  const x = caixaGrip.x + caixaGrip.width / 2
+  const y = caixaGrip.y + caixaGrip.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 12, y + 12, { steps: 4 })
+  await page.mouse.up()
+  await esperarBlocoSalvo(page, 'fixture-note', (salvo) => salvo?.parentId === 'fixture-group', 'a volta ao grupo')
+}
+
 /** Grupo: renomeia; com filho, cancelar a confirmação mantém tudo e confirmar leva o filho junto. */
 async function checarRenomearERemoverGrupo(page) {
   const grupo = page.locator('[data-id="fixture-group"]')
@@ -1219,6 +1249,7 @@ async function checarControlesDosBlocos(page) {
   await checarCorDaMoldura(page)
   await checarRemoverAresta(page)
   await checarEncaixeNoGrupo(page)
+  await checarTirarDoGrupo(page)
   await checarRenomearERemoverGrupo(page)
   const paginas = await subirPaginasLocais()
   try {

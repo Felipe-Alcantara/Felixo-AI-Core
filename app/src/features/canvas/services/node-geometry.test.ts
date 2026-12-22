@@ -7,6 +7,7 @@ import {
   findFreeNodePosition,
   findFreeNodePositionNearNode,
   findFreeNodePositions,
+  detachFromGroup,
   getAbsoluteNodePosition,
   getDefaultNodeSize,
 } from './node-geometry'
@@ -179,5 +180,23 @@ describe('getAbsoluteNodePosition', () => {
     const a = { id: 'a', type: 'group', parentId: 'b', position: { x: 1, y: 1 }, data: {} } as Node
     const b = { id: 'b', type: 'group', parentId: 'a', position: { x: 1, y: 1 }, data: {} } as Node
     expect(Number.isFinite(getAbsoluteNodePosition(a, [a, b]).x)).toBe(true)
+  })
+})
+
+describe('detachFromGroup', () => {
+  const grupo = { id: 'g', type: 'group', position: { x: 500, y: 300 }, data: {} } as Node
+  const filho = { id: 'f', type: 'note', parentId: 'g', extent: 'parent', position: { x: 20, y: 30 }, data: {} } as Node
+
+  it('converte a posição relativa em absoluta e solta o bloco', () => {
+    const solto = detachFromGroup(filho, [grupo, filho])
+    expect(solto.position).toEqual({ x: 520, y: 330 })
+    expect(solto.parentId).toBeUndefined()
+    expect(solto.extent).toBeUndefined()
+    expect(solto.id).toBe('f')
+    expect(solto.data).toBe(filho.data)
+  })
+
+  it('bloco que já está solto volta igual', () => {
+    expect(detachFromGroup(grupo, [grupo, filho])).toBe(grupo)
   })
 })

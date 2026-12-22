@@ -25,6 +25,8 @@ type NodeColorMenuProps = {
   onOpenWindow?: () => void
   /** Presente só com outra tela do canvas aberta: manda o bloco para o centro da vista dela. */
   onMoveToScreen?: () => void
+  /** Presente só em bloco de dentro de um grupo, com o canvas destravado. */
+  onUngroup?: () => void
 }
 
 /**
@@ -32,7 +34,7 @@ type NodeColorMenuProps = {
  * todos os tipos de nó — terminal, nota, arquivo, página, Notion, desenho e
  * grupo — em vez de um seletor em cada componente.
  */
-export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, onMoveToScreen }: NodeColorMenuProps) {
+export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, onMoveToScreen, onUngroup }: NodeColorMenuProps) {
   const active = readFrameColor(current)
 
   const menuRef = useRef<HTMLDivElement>(null)
@@ -137,6 +139,16 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
           className="mt-1 w-full rounded-sm border-t border-white/10 px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
           Mover para a próxima tela
+        </button>
+      )}
+      {onUngroup && (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={onUngroup}
+          className="mt-1 w-full rounded-sm border-t border-white/10 px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
+        >
+          Tirar do grupo
         </button>
       )}
     </div>

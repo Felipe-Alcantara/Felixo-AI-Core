@@ -168,6 +168,7 @@ import {
   getDefaultNodeSize,
   findFreeNodePosition,
   findFreeNodePositions,
+  detachFromGroup,
   getAbsoluteNodePosition,
   getNodeSize,
   isInside,
@@ -2844,9 +2845,9 @@ function CanvasInner({
     [addNode],
   )
 
-  // Drop a node onto a group to make it a child. There is no way to detach:
-  // children are locked inside (extent 'parent') and this handler skips them,
-  // so a child only leaves the group by being removed. Uses absolute
+  // Drop a node onto a group to make it a child. Dragging never detaches:
+  // children are locked inside (extent 'parent') and this handler skips them;
+  // they leave through "Tirar do grupo" in the block's context menu. Uses absolute
   // positions, so only top-level nodes (already absolute) are reparented —
   // keeping the hit-test simple and predictable.
   const onNodeDragStop = useCallback(
@@ -2879,6 +2880,21 @@ function CanvasInner({
             : node,
         )
         const changed = next.find((node) => node.id === dragged.id)
+        if (changed) {
+          persistNode(changed)
+        }
+        return next
+      })
+    },
+    [setNodes, persistNode],
+  )
+
+  // O bloco sai do grupo e fica onde está: mesmo id, então o terminal segue no mesmo processo.
+  const ungroupNode = useCallback(
+    (nodeId: string) => {
+      setNodes((current) => {
+        const next = current.map((node) => (node.id === nodeId ? detachFromGroup(node, current) : node))
+        const changed = next.find((node) => node.id === nodeId)
         if (changed) {
           persistNode(changed)
         }
@@ -3297,6 +3313,15 @@ function CanvasInner({
                     const nodeId = colorMenu.nodeId
                     closeColorMenu()
                     moveNodesToNextScreen(MAIN_VIEW_ID, new Set([nodeId]))
+                  }
+                : undefined
+            }
+            onUngroup={
+              !canvasLocked && nodes.find((node) => node.id === colorMenu.nodeId)?.parentId
+                ? () => {
+                    const nodeId = colorMenu.nodeId
+                    closeColorMenu()
+                    ungroupNode(nodeId)
                   }
                 : undefined
             }

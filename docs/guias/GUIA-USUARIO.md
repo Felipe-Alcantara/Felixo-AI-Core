@@ -1116,6 +1116,11 @@ Por segurança, o app só abre arquivos que estejam dentro de um projeto registr
 - O nome alimenta a **Pesquisa** do canvas e, em terminais com agente, é informado ao próprio agente na inicialização: ele sabe seu nome, o diretório/projeto em que está e que trabalha num ambiente multi-agente (deve se identificar nos arquivos compartilhados e não assumir que está sozinho no repositório).
 - Renomear um terminal **depois** que o agente já iniciou envia uma única atualização de nome ao agente quando a edição é confirmada.
 
+### Grupos
+
+- Solte um bloco com a ponta superior esquerda dentro de um grupo para colocá-lo nele. A partir daí ele anda junto com o grupo e não sai arrastando.
+- Para tirar, clique com o botão direito no cabeçalho do bloco e escolha **Tirar do grupo**. Ele fica no mesmo lugar da tela, solto; um terminal continua rodando. Arraste-o para fora: se você soltá-lo ainda em cima do grupo, ele entra de novo. Com o canvas travado, a opção não aparece.
+
 ### Abrir agentes e seguir planos
 
 - O botão grande **Agente** abre imediatamente outro terminal com as últimas configurações reutilizáveis: CLI, modelo, esforço, permissões, projeto e arquivo de planejamento. O nome do terminal continua pontual para evitar criar vários blocos com o mesmo nome sem intenção.

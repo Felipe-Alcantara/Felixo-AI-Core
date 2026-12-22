@@ -300,6 +300,12 @@ function uniqueSortedCoordinates(values: number[]): number[] {
   )
 }
 
+/** Tira o bloco do grupo sem movê-lo na tela: a posição volta a ser a do canvas. */
+export function detachFromGroup(node: Node, nodes: readonly Node[]): Node {
+  if (!node.parentId) return node
+  return { ...node, parentId: undefined, extent: undefined, position: getAbsoluteNodePosition(node, nodes) }
+}
+
 /** True when the dragged node's top-left sits within the group's bounds. */
 export function isInside(node: Node, group: Node): boolean {
   const gx = group.position.x
