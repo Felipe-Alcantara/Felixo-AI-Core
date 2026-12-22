@@ -255,8 +255,8 @@ export function MesaPane({
           </div>
         )}
         <div className={`felixo-header-actions ${solo && collapsed ? 'flex-col' : ''}`}>
-          {/* No painel vazio o "+" fica no meio dele. */}
-          {!collapsed && !empty && onAddBeside && (
+          {/* No painel vazio o "+" fica no meio dele, a menos que uma janela o cubra. */}
+          {!collapsed && (!empty || janela || aoVivo.imagem) && onAddBeside && (
             <AddBesideMenu items={addablePanes ?? []} onPick={onAddBeside} onPickEmpty={onAddEmpty} full={full} />
           )}
           {solo && soloHeading.size}

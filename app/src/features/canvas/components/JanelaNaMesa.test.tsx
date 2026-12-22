@@ -27,7 +27,7 @@ const windowDock = {
   },
 }
 
-function Painel({ telaCheia = true }: { telaCheia?: boolean }) {
+function Painel({ telaCheia = true, onAddBeside }: { telaCheia?: boolean; onAddBeside?: () => void }) {
   const nada = () => {}
   return (
     <MesaPane
@@ -47,6 +47,7 @@ function Painel({ telaCheia = true }: { telaCheia?: boolean }) {
       onToggleZoom={nada}
       onDragPane={nada}
       onShortcut={nada}
+      onAddBeside={onAddBeside}
       onEscape={nada}
     />
   )
@@ -101,6 +102,14 @@ describe('janela de outro programa no painel vazio', () => {
     await assentar()
     expect(ultimoEnvio()?.windows).toEqual([])
     expect(screen.getByText('Painel vazio', { selector: 'p' })).toBeTruthy()
+  })
+
+  it('com a janela por cima do "+" do meio, o cabeçalho ganha o de dividir', async () => {
+    const dividir = () => document.querySelector('[data-felixo-header-menu="dividir"]')
+    render(<Painel onAddBeside={vi.fn()} />)
+    expect(dividir()).toBeNull()
+    await encaixarOEditor()
+    expect(dividir()).toBeTruthy()
   })
 
   it('fora da tela cheia a encaixada minimiza e volta com ela', async () => {
