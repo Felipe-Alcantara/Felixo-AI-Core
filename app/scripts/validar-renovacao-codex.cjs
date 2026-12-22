@@ -55,9 +55,10 @@ function jwtFalso(geracao, validadeSegundos) {
 
 /**
  * Endpoint de token com rotação (o reuso é recusado) e backend que só aceita o access token atual.
- * `recusaDepois` segura a recusa até o vencedor já ter recebido e gravado o token novo.
+ * `recusaDepois` segura a recusa até o vencedor já ter recebido e gravado o token novo; `contas`
+ * responde à lista de workspaces, que o `account/read` exige.
  */
-function criarServidorFalso({ latenciaMs = 0, recusaDepois = false, validadeInicial = -3600 } = {}) {
+function criarServidorFalso({ latenciaMs = 0, recusaDepois = false, validadeInicial = -3600, contas = false } = {}) {
   const tokens = [jwtFalso(0, validadeInicial)]
   const eventos = []
   const inicio = Date.now()
@@ -90,6 +91,9 @@ function criarServidorFalso({ latenciaMs = 0, recusaDepois = false, validadeInic
       anotar('backend', { caminho: pedido.url.split('?')[0], atual })
       if (!atual) {
         responder(resposta, 401, { error: { code: 'token_expired', message: 'token expired' } })
+      } else if (contas && pedido.url.split('?')[0].endsWith('/accounts/check')) {
+        const workspace = { id: 'conta-falsa', workspace_backend_origin: 'https://chatgpt.com', account_routing_override: 'NO_CONSTRAINT' }
+        responder(resposta, 200, { accounts: [workspace], account_ordering: ['conta-falsa'], default_account_id: 'conta-falsa' })
       } else if (pedido.url.split('?')[0].endsWith('/responses')) {
         resposta.writeHead(200, { 'content-type': 'text/event-stream' })
         const item = { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'ok' }] }
@@ -296,18 +300,20 @@ async function main(argv) {
   }
 
   // A régua da medição real, conferida contra uma renovação de duração conhecida.
-  const regua = await prepararCenario({ latenciaMs: 1_500, validadeInicial: 3600 })
+  const regua = await prepararCenario({ latenciaMs: 1_500, validadeInicial: 3600, contas: true })
   const medidas = await medirRenovacao({ env: regua.env, args: regua.args })
   regua.fechar()
   console.log('Medição com renovação falsa de 1500 ms:')
   console.table(medidas)
 
-  if (opcao('--saida')) fs.writeFileSync(opcao('--saida'), JSON.stringify({ versao, plataforma: process.platform, resultados, medidas }, null, 2))
+  if (opcao('--saida')) fs.writeFileSync(opcao('--saida'), JSON.stringify({ versao, plataforma: process.platform, resultados, medidas, eventosDaRegua: regua.eventos }, null, 2))
 
   // Reprova quando a premissa da vez cai: com a renovação rápida, a segunda sessão não pode colidir nem falhar.
   const quebrou = resultados.filter((r) => r.espacoMs > 0 && r.latenciaMs <= 1_500 && (r.recusados > 0 || r.sessoesOk !== 2))
   console.log(quebrou.length ? `A vez NÃO protegeu ${quebrou.length} cenário(s) rápido(s).` : 'A vez protege a renovação rápida.')
-  return quebrou.length ? 1 : 0
+  const reguaCerta = medidas.every((m) => m.renovou && !m.falha && Math.abs(m.renovacaoMs - 1_500) < 800)
+  if (!reguaCerta) console.log('A medição NÃO acertou os 1500 ms falsos: não confie nela numa conta.')
+  return quebrou.length || !reguaCerta ? 1 : 0
 }
 
 if (require.main === module) {
