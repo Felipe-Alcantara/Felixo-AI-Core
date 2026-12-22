@@ -371,16 +371,14 @@ export function isClaudeTrustPrompt(text: string): boolean {
  * tela depois de cancelar ou de o Claude voltar a trabalhar, e não conta: um
  * Esc ali interromperia o trabalho. Medido no Claude Code 2.1.323 (13/11/2026)
  * e no 2.1.355 (22/12/2026, com "esc" minúsculo); se o rodapé mudar, a resposta
- * é "não armada" e nada é enviado.
+ * é "não armada" e nada é enviado. Num bloco estreito o rodapé quebra em duas
+ * linhas, até no meio de uma palavra: a busca é sem os espaços.
  */
 export function isClaudeAutoContinueArmed(viewport: string): boolean {
-  return viewport
-    .replace(ANSI_ESCAPE, '')
-    .split('\n')
-    .some((line) => /\bContinuing automatically\b/.test(line) && /\b[Ee]sc to cancel\b/.test(line))
+  return /Continuingautomatically[^●∷❯]{0,40}[Ee]sctocancel/.test(viewport.replace(ANSI_ESCAPE, '').replace(/\s+/g, ''))
 }
 
 /** O Claude confirmou o cancelamento: "Automatic continue cancelled · /rate-limit-options to re-arm". */
 export function isClaudeAutoContinueCancelled(viewport: string): boolean {
-  return /automatic continue cancel/i.test(viewport.replace(ANSI_ESCAPE, ''))
+  return /automaticcontinuecancel/i.test(viewport.replace(ANSI_ESCAPE, '').replace(/\s+/g, ''))
 }
