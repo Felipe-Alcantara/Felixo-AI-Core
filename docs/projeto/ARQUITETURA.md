@@ -3378,12 +3378,21 @@ Para configurar o computador sem MCP de acesso total, o app tem uma lista fechad
 `ler`, `destino`, `texto` e `escrever`; aplicar é `escrever(destino)` e desfazer é `escrever(antes)`, o mesmo
 caminho. Comandos saem por `execFile` com argumentos fixos (`reg.exe` pelo caminho completo do System32); os
 dois scripts de PowerShell são constantes, sem nada vindo de fora (avisar a troca de tema e listar o que abre
-com o Windows em UTF-8, porque o `reg.exe` estraga nome com acento). `service.cjs` grava
+com o Windows em UTF-8, porque o `reg.exe` estraga nome com acento). No macOS o tema e os Itens de Início
+passam pelo System Events (`osascript`, com nome e caminho como argumentos do script; o pacote declara
+`NSAppleEventsUsageDescription` e o entitlement `automation.apple-events`); no Linux o tema é `gsettings`
+(GNOME) e os itens são os `.desktop` de `~/.config/autostart`, onde desligar grava `Hidden=true`. `service.cjs` grava
 `userData/sistema/registro.jsonl` (antes, depois, quem pediu, resultado) ANTES de mexer, confere lendo de volta
 e volta atrás se falhar. `felixo sistema listar|ler|historico` consulta direto; `propor` e `desfazer` só
 registram `sistema-aplicar`/`sistema-desfazer` na fila `agent-requests` (nunca resolvidas sozinhas) e esperam
 o clique no painel de aprovações (`system-recipes-ipc-handlers.cjs`). Receita nova não pode pedir
 administrador nem mexer em segurança, contas ou instalação: o canal de hoje é o do preset leigo.
+
+O preset "Ajustes do PC" (`execution.systemRecipesOnly`) limita o Claude ao canal: o `--settings` do terminal
+leva `defaultMode: dontAsk` e `allow` só para `felixo sistema`, a leitura do contexto (`context read`, pelo
+caminho do comando do app) e `--help` (`claude-statusline-service.cjs`). Sem conseguir gravar as regras, o
+Claude não abre. A marca fica no bloco, então reiniciar, retomar e trocar de conta a mantêm. Codex e Gemini
+não têm lista por comando equivalente ligada aqui: neles vale a instrução do preset e a confirmação do app.
 
 ## Canvas em várias telas
 

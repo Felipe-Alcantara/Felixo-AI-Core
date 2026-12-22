@@ -860,12 +860,16 @@ Peça a um agente, em palavras simples: "abre o OBS quando eu ligar o computador
 
 ### Ajustes do sistema
 
-Para mudar o computador sem terminal, use o preset **Ajustes do PC** e peça em palavras simples: "deixa o PC no modo escuro", "o que abre junto com o Windows?" ou "por que a internet está lenta?". O agente só **propõe**: o painel de aprovações mostra o que muda (por exemplo, "Tema: claro → escuro") com **Aplicar** e **Recusar**, e nada muda antes do seu clique, nem com o agente em acesso total.
+Para mudar o computador sem terminal, use o preset **Ajustes do PC** e peça em palavras simples: "deixa o PC no modo escuro", "o que abre junto com o computador?" ou "por que a internet está lenta?". O agente só **propõe**: o painel de aprovações mostra o que muda (por exemplo, "Tema: claro → escuro") com **Aplicar** e **Recusar**, e nada muda antes do seu clique, nem com o agente em acesso total.
 
-- **O que dá para fazer hoje:** tema claro ou escuro (Windows e Linux com GNOME), ligar e desligar o que abre junto com o Windows (só os programas do seu usuário; a pasta Inicializar e o que vale para todos os usuários ficam de fora) e um diagnóstico de rede que só consulta, no Windows, macOS e Linux.
+- **O que dá para fazer hoje:** tema claro ou escuro (Windows, macOS e Linux com GNOME), ligar e desligar o que abre junto com o computador e um diagnóstico de rede que só consulta.
+  - No Windows entram os programas do seu usuário que o Gerenciador de Tarefas lista pelo registro; a pasta Inicializar e o que vale para todos os usuários ficam de fora.
+  - No macOS são os Itens de Início dos Ajustes. Desligar tira o item da lista e o **Desfazer** o põe de volta.
+  - No Linux são os atalhos da sua pasta `~/.config/autostart`; os serviços do próprio ambiente gráfico não aparecem.
+- **No macOS**, na primeira vez o sistema pergunta se o Felixo AI Core pode controlar o "System Events". Sem permitir, tema e itens de início não mudam; dá para liberar depois em Ajustes do Sistema > Privacidade e Segurança > Automação.
 - **Configurações, Geral, Ajustes do sistema** mostra cada mudança, quando foi e quem pediu, com **Desfazer**, que funciona também depois de fechar e reabrir o app. Só aparecem as mudanças feitas pelo app.
 - Nada disso pede senha de administrador nem mexe em firewall, antivírus, contas ou instalação de programas.
-- O preset orienta o agente a usar só a lista do app, mas não é uma trava do sistema: com o agente em modo que pede permissão, recuse comandos de terminal que ele tente rodar por conta própria.
+- **Com o Claude** (o padrão do preset), o agente só consegue rodar `felixo sistema`: outros comandos e edições de arquivo são negados sem perguntar. **Com o Codex ou o Gemini** vale apenas a instrução do preset: recuse comandos de terminal que ele tente rodar por conta própria. Se a sua configuração do Claude já libera comandos para todos os projetos, essas liberações continuam valendo.
 
 ### Trocar a cara do app
 
