@@ -2212,5 +2212,6 @@ module.exports = {
   checarRolagemEDitado,
   checarSourceControl,
   criarRepositorioDeFixture,
+  garantirProjetoDeFixture,
   restaurarFixture,
 }

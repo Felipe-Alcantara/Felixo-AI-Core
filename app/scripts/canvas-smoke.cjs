@@ -2604,11 +2604,13 @@ const SESSIONS = [
   },
   {
     // Os riscos de sobreposição do inventário do canvas (task 3ec91f95): cenários e defeitos conhecidos em
-    // canvas-smoke-sobreposicoes.cjs. Perfil novo, sem variável extra.
+    // canvas-smoke-sobreposicoes.cjs. Perfil novo; o cenário do Git adiciona o repositório de fixture como projeto.
     letter: 'H',
     failureName: 'canvas-smoke-failure-sobreposicoes',
     summary: 'sobreposições do inventário (menus, painéis, diálogos e alças), sugestão do Modo Performance (hardware e carga), tela de recuperação e alças com mouse e setas',
-    env: {},
+    get env() {
+      return ambienteDosPaineis()
+    },
     run: (page) => checarSobreposicoesDoInventario(page),
   },
   {

@@ -1589,11 +1589,19 @@ async function terminarAnimacoes(page, seletores) {
 
 /**
  * Riscos: `tools-workspace.ts` (Git, variante workspace) e `overlays.ts` (aviso de instalação das CLIs) com a gaveta do
- * terminal aberta. Mede o painel de Git contra a gaveta (largura do piso de 260 px incluída; estreitar para dividir o
- * espaço é o esperado) e o aviso de CLIs contra a gaveta e o alcance dos botões dele.
+ * terminal aberta. Mede o painel de Git, com o repositório de fixture carregado, contra a gaveta (largura do piso de
+ * 260 px incluída; estreitar para dividir o espaço é o esperado), os controles dele que passam dos lados e a rolagem
+ * na horizontal, e o aviso de CLIs contra a gaveta e o alcance dos botões dele. A sessão precisa de
+ * `FELIXO_DEVTOOLS_PROJECT_FOLDER`.
  */
 async function checarGitEAvisoDeClisComGavetaAberta(page) {
   const resultados = []
+  // Aqui dentro, e não no topo: o módulo dos painéis importa este.
+  const { criarRepositorioDeFixture, exigirClique, garantirProjetoDeFixture } = require('./canvas-smoke-paineis.cjs')
+  const repositorio = require('node:path').basename(criarRepositorioDeFixture())
+  await definirJanela(page, { width: 1280, height: 800 })
+  await garantirSidebarAberta(page)
+  await garantirProjetoDeFixture(page)
   for (const caso of [{ width: 768, height: 900 }, { width: 1280, height: 800 }]) {
     await fecharGavetaDoTerminal(page)
     await page.reload()
@@ -1620,13 +1628,34 @@ async function checarGitEAvisoDeClisComGavetaAberta(page) {
     if (!abriu) {
       resultados.push(naoMedido('git-com-gaveta-do-terminal', caso, 'o painel de Git não abriu com a gaveta aberta'))
     } else {
+      // Sem repositório escolhido o painel é quase vazio e mediria pouco: explorador, ações e commit só existem com um.
+      await exigirClique(page, painelGit, /^Repositório$/, 'seletor de repositório')
+      await exigirClique(page, 'body', new RegExp(repositorio), 'opção do repositório')
+      await page.waitForFunction((sel) => /novo\.txt/.test(document.querySelector(sel)?.innerText ?? ''), painelGit, { timeout: INTERACTION_TIMEOUT_MS * 2, polling: POLLING_MS })
       await terminarAnimacoes(page, [painelGit, '[data-canvas-terminal-drawer]'])
       const medidas = await lerCaixas(page, { painel: painelGit, gaveta: '[data-canvas-terminal-drawer]', topbar: '[data-felixo-region="topbar"]' })
+      const controles = await page.locator(painelGit).first().evaluate((painel) => {
+        const borda = painel.getBoundingClientRect()
+        const todos = [...painel.querySelectorAll('button, input, textarea')].filter((el) => el.getBoundingClientRect().width > 0)
+        const cortados = todos
+          .filter((el) => {
+            const r = el.getBoundingClientRect()
+            return r.right > borda.right + 1 || r.left < borda.left - 1
+          })
+          .map((el) => (el.getAttribute('aria-label') || el.textContent || el.title || el.tagName).trim().slice(0, 40))
+        // Rolagem na horizontal é conteúdo que não coube na largura que sobrou ao painel.
+        const rolam = [painel, ...painel.querySelectorAll('*')]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX))
+          .map((el) => `${el.getAttribute('class')?.split(' ')[0]} ${el.scrollWidth}/${el.clientWidth}`)
+        return { total: todos.length, cortados, rolam }
+      })
       const problemas = [...cortesDaJanela(medidas.painel, caso)]
+      if (controles.cortados.length) problemas.push({ tipo: 'git-controles-passam-do-painel', rotulos: controles.cortados })
+      if (controles.rolam.length) problemas.push({ tipo: 'git-rola-na-horizontal', elementos: controles.rolam })
       const cobre = sobreposicao(medidas.painel, medidas.gaveta)
       if (cobre) problemas.push({ tipo: 'git-e-gaveta-se-cobrem', area: cobre })
       if (medidas.painel && medidas.painel.width < 260 - SUBPIXEL) problemas.push({ tipo: 'git-abaixo-do-piso-de-largura', largura: Math.round(medidas.painel.width) })
-      resultados.push(resultado('git-com-gaveta-do-terminal', caso, { ...medidas, larguraSemGaveta }, problemas))
+      resultados.push(resultado('git-com-gaveta-do-terminal', caso, { ...medidas, larguraSemGaveta, controles }, problemas))
     }
     await mainEval(
       page,
