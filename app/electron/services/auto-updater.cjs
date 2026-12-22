@@ -14,17 +14,26 @@ function readAutoDownload(settingsRepository) {
   }
 }
 
+/**
+ * Por que o atualizador não pode rodar neste processo, ou vazio. A instância de automação (`felixo devtools` ou perfil
+ * isolado) baixa o instalador para a mesma pasta do app em uso, e ao fechar o instalaria por cima dele.
+ */
+function blockedReason(env = process.env) {
+  if (!app.isPackaged) return 'Auto-update fica ativo apenas no app empacotado.'
+  const port = Number.parseInt(env.FELIXO_DEVTOOLS_PORT ?? '', 10)
+  if ((port > 0 && port <= 65535) || env.FELIXO_USER_DATA_DIR?.trim()) {
+    return 'Atualização desligada nesta instância de teste.'
+  }
+  return ''
+}
+
 function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   let checkTimer = null
   let autoDownload = readAutoDownload(options.settingsRepository)
-  const active = app.isPackaged && !options.disabled && process.env.FELIXO_DISABLE_AUTO_UPDATE !== '1'
+  const blocked = blockedReason()
+  const active = !blocked && !options.disabled && process.env.FELIXO_DISABLE_AUTO_UPDATE !== '1'
   let status = {
-    ...createStatus(
-      app.isPackaged ? 'idle' : 'disabled',
-      app.isPackaged
-        ? 'Atualizador pronto.'
-        : 'Auto-update fica ativo apenas no app empacotado.',
-    ),
+    ...createStatus(blocked ? 'disabled' : 'idle', blocked || 'Atualizador pronto.'),
     autoDownload,
   }
 
@@ -41,11 +50,11 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   }
 
   async function checkForUpdates(reason = 'manual') {
-    if (!app.isPackaged) {
+    if (blocked) {
       const nextStatus = setStatus({
         state: 'disabled',
         reason,
-        message: 'Auto-update fica ativo apenas no app empacotado.',
+        message: blocked,
       })
 
       return { ok: false, message: nextStatus.message, status: nextStatus }

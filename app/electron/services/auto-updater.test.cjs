@@ -8,6 +8,10 @@ const path = require('node:path')
 
 const CAMINHO = path.join(__dirname, 'auto-updater.cjs')
 
+// Rodado de dentro de uma instância de automação, o teste herdaria o isolamento e desligaria o atualizador sozinho.
+delete process.env.FELIXO_DEVTOOLS_PORT
+delete process.env.FELIXO_USER_DATA_DIR
+
 /**
  * Carrega o serviço com `electron` e `electron-updater` falsos: o ciclo verificar → baixar → instalar roda inteiro, sem
  * rede e sem app empacotado. Cada chamada devolve um módulo novo e as pontas que o teste dirige.
@@ -228,6 +232,50 @@ test('mudar "baixar automaticamente" grava, vale na hora e recusa o que não é 
     assert.equal(falho.autoUpdater.autoDownload, true)
   } finally {
     outro.stop()
+  }
+})
+
+test('instância de automação não verifica, não baixa nem instala atualização, nem pelo botão', async () => {
+  for (const [chave, valor] of [['FELIXO_DEVTOOLS_PORT', '9333'], ['FELIXO_USER_DATA_DIR', 'perfil-de-teste']]) {
+    process.env[chave] = valor
+    let servico
+    try {
+      const { modulo, ouvintes, handlers, chamadas, autoUpdater } = carregar({ empacotado: true })
+      servico = modulo.registerAutoUpdateHandlers(() => janela())
+      assert.equal(servico.getStatus().state, 'disabled', chave)
+      assert.match(servico.getStatus().message, /instância de teste/)
+
+      const verificacao = await handlers['updates:check']()
+      assert.equal(verificacao.ok, false)
+      assert.equal(verificacao.status.state, 'disabled')
+      assert.equal((await handlers['updates:download']()).ok, false)
+      assert.equal((await handlers['updates:install']()).ok, false)
+
+      // O electron-updater só agenda a instalação na saída depois de uma verificação que baixou.
+      assert.equal(chamadas.checkForUpdates, 0)
+      assert.equal(chamadas.downloadUpdate, 0)
+      assert.deepEqual(chamadas.quitAndInstall, [])
+      assert.deepEqual(Object.keys(ouvintes), [])
+      assert.equal(autoUpdater.autoInstallOnAppQuit, undefined)
+    } finally {
+      servico?.stop()
+      delete process.env[chave]
+    }
+  }
+})
+
+test('porta de devtools inválida ou perfil em branco não desligam o atualizador do app normal', () => {
+  for (const [chave, valor] of [['FELIXO_DEVTOOLS_PORT', ''], ['FELIXO_DEVTOOLS_PORT', '0'], ['FELIXO_DEVTOOLS_PORT', '70000'], ['FELIXO_USER_DATA_DIR', '  ']]) {
+    process.env[chave] = valor
+    let servico
+    try {
+      const { modulo } = carregar({ empacotado: true })
+      servico = modulo.registerAutoUpdateHandlers(() => janela())
+      assert.equal(servico.getStatus().state, 'idle', `${chave}=${valor}`)
+    } finally {
+      servico?.stop()
+      delete process.env[chave]
+    }
   }
 })
 

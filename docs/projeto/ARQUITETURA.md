@@ -146,6 +146,12 @@ de captura e avaliação do processo principal só existe nessa instância, nunc
 app normal. `--real-profile` é uma exceção explícita e recusa iniciar quando os
 arquivos de singleton indicam que o perfil já está em uso.
 
+O atualizador não roda nessa instância, nem com `--packaged`: com porta de
+devtools válida ou `FELIXO_USER_DATA_DIR`, `services/auto-updater.cjs` responde
+`disabled` e não verifica, não baixa e não instala, nem pelo botão. O instalador
+baixado fica numa pasta que o app em uso divide, e o encerramento da instância
+de teste o instalaria por cima dele.
+
 Nessa instância o main também instala uma sonda de invocações IPC
 (`core/ipc-invoke-probe.cjs`) antes de qualquer canal ser registrado. Ela conta
 as invocações por canal sem mudar retorno nem erro e chega ao
