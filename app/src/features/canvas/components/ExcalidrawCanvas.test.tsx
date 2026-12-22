@@ -1,16 +1,49 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react'
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ExcalidrawCanvas from './ExcalidrawCanvas'
 
 /** Props de cada render do `<Excalidraw>`; o editor real não monta aqui. */
 const renders: Array<Record<string, unknown>> = []
+/** O que o editor de mentira usa das props do real. */
+type Editor = {
+  initialData: { elements: readonly unknown[]; appState: { viewBackgroundColor: string } }
+  onChange: (elements: unknown[], appState: unknown) => void
+  excalidrawAPI?: (api: unknown) => void
+}
+/** O que a pessoa faz em cada editor montado: desenhar um elemento. */
+const editores: Array<(id: string) => void> = []
 
+// Como o real, o editor lê `initialData` na montagem e depois guarda os elementos por conta própria.
+// A biblioteca não carrega no Node: a fusão daqui repete a regra dela (por elemento, a versão mais nova).
 vi.mock('@excalidraw/excalidraw', () => ({
-  Excalidraw: (props: Record<string, unknown>) => {
+  CaptureUpdateAction: { NEVER: 'never' },
+  reconcileElements: (local: Array<{ id: string; version: number }>, remoto: Array<{ id: string; version: number }>) => {
+    const porId = new Map(local.map((item) => [item.id, item]))
+    for (const item of remoto) if (!porId.has(item.id) || porId.get(item.id)!.version < item.version) porId.set(item.id, item)
+    return [...porId.values()]
+  },
+  Excalidraw: (props: Record<string, unknown> & Editor) => {
     renders.push(props)
+    useState(() => {
+      let elements: unknown[] = [...props.initialData.elements]
+      const appState = { viewBackgroundColor: props.initialData.appState.viewBackgroundColor }
+      const avisar = () => props.onChange(elements, appState)
+      props.excalidrawAPI?.({
+        getSceneElementsIncludingDeleted: () => elements,
+        getAppState: () => appState,
+        updateScene: (cena: { elements: unknown[] }) => {
+          elements = cena.elements
+          avisar()
+        },
+      })
+      editores.push((id) => {
+        elements = [...elements, { id, version: 1, versionNonce: 1, index: `a${elements.length}`, isDeleted: false }]
+        avisar()
+      })
+    })
     return null
   },
 }))
@@ -19,6 +52,27 @@ describe('ExcalidrawCanvas', () => {
   afterEach(() => {
     cleanup()
     renders.length = 0
+    editores.length = 0
+  })
+
+  // O bloco aparece na principal e numa tela extra: são dois editores sobre a mesma cena.
+  it('o que foi desenhado numa vista entra na outra, e o traço seguinte não o apaga', () => {
+    let gravada = JSON.stringify({ elements: [], appState: { viewBackgroundColor: '#ffffff' } })
+    const gravar = (cena: unknown) => void (gravada = JSON.stringify(cena))
+    const vistas = () => (
+      <>
+        <ExcalidrawCanvas scene={JSON.parse(gravada)} onSceneChange={gravar} />
+        <ExcalidrawCanvas scene={JSON.parse(gravada)} onSceneChange={gravar} />
+      </>
+    )
+    const tela = render(vistas())
+    const [naPrincipal, naTelaExtra] = editores
+
+    naTelaExtra('feito-na-tela-extra')
+    tela.rerender(vistas())
+    naPrincipal('feito-na-principal')
+
+    expect(JSON.parse(gravada).elements.map((item: { id: string }) => item.id)).toEqual(['feito-na-tela-extra', 'feito-na-principal'])
   })
 
   // O `<Excalidraw>` é um `React.memo` que ignora `initialData` e compara as
@@ -26,9 +80,9 @@ describe('ExcalidrawCanvas', () => {
   // dispara um `onChange` sem edição.
   it('um novo render do bloco não muda nenhuma prop que o editor compara', () => {
     const onSceneChange = vi.fn()
-    const tela = render(<ExcalidrawCanvas initialScene={null} onSceneChange={onSceneChange} />)
+    const tela = render(<ExcalidrawCanvas scene={null} onSceneChange={onSceneChange} />)
     // A cena muda de identidade depois de cada gravação.
-    tela.rerender(<ExcalidrawCanvas initialScene={{ elements: [], appState: { viewBackgroundColor: '#000000' } }} onSceneChange={onSceneChange} />)
+    tela.rerender(<ExcalidrawCanvas scene={{ elements: [], appState: { viewBackgroundColor: '#000000' } }} onSceneChange={onSceneChange} />)
 
     expect(renders).toHaveLength(2)
     const [antes, depois] = renders
@@ -40,7 +94,7 @@ describe('ExcalidrawCanvas', () => {
 
   // `null` devolve o link ao Excalidraw, que para X, Reddit e Gist montaria um `srcdoc` com script.
   it('X vira cartão com o link, Reddit e Gist ganham frame próprio, o resto fica com o Excalidraw', () => {
-    render(<ExcalidrawCanvas initialScene={null} onSceneChange={vi.fn()} />)
+    render(<ExcalidrawCanvas scene={null} onSceneChange={vi.fn()} />)
     const renderEmbeddable = renders[0].renderEmbeddable as (element: { link: string }, appState: { theme: string }) => ReactElement | null
     const html = (link: string) => renderToStaticMarkup(renderEmbeddable({ link }, { theme: 'light' }))
 
@@ -54,7 +108,7 @@ describe('ExcalidrawCanvas', () => {
 
   it('o onChange do editor entrega ao bloco os elementos e só a cor de fundo', () => {
     const onSceneChange = vi.fn()
-    render(<ExcalidrawCanvas initialScene={null} onSceneChange={onSceneChange} />)
+    render(<ExcalidrawCanvas scene={null} onSceneChange={onSceneChange} />)
     const elements = [{ id: 'a' }]
 
     ;(renders[0].onChange as (...args: unknown[]) => void)(elements, { viewBackgroundColor: '#ffeb99', zoom: 2 })

@@ -2,10 +2,9 @@
 // só é importado por quem chama `loadExcalidrawCanvas()`, dentro do
 // `React.lazy()` de `ExcalidrawDrawingNode.tsx` — nunca no chunk principal do
 // canvas, nem no de um node 'drawing' leve.
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
-import { Excalidraw } from '@excalidraw/excalidraw'
-import '@excalidraw/excalidraw/index.css'
+import { CaptureUpdateAction, Excalidraw, reconcileElements } from '@excalidraw/excalidraw'
 import type { AppState, ExcalidrawImperativeAPI, ExcalidrawProps } from '@excalidraw/excalidraw/types'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { isExcalidrawEmbedLink, isolatedEmbedSrc, opensOnlyInBrowser } from '../services/excalidraw-embeds'
@@ -19,7 +18,8 @@ export type ExcalidrawScene = {
 }
 
 type ExcalidrawCanvasProps = {
-  initialScene: ExcalidrawScene | null
+  /** A cena gravada do bloco: abre o editor e, quando outra vista grava, entra nele. */
+  scene: ExcalidrawScene | null
   onSceneChange: (scene: ExcalidrawScene) => void
 }
 
@@ -36,7 +36,29 @@ const renderEmbeddable: NonNullable<ExcalidrawProps['renderEmbeddable']> = (elem
  * Wrapper fino em volta do `<Excalidraw>` real: só traduz `onChange` pro
  * formato serializável que persistimos, e injeta a cena inicial salva.
  */
-export default function ExcalidrawCanvas({ initialScene, onSceneChange }: ExcalidrawCanvasProps) {
+export default function ExcalidrawCanvas({ scene, onSceneChange }: ExcalidrawCanvasProps) {
+  const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
+  const guardarApi = useCallback((api: ExcalidrawImperativeAPI) => {
+    apiRef.current = api
+  }, [])
+
+  // O editor só lê `initialData` na montagem. Sem isto, o desenho feito noutra vista do bloco (uma tela
+  // extra do canvas) não aparecia aqui, e o próximo traço daqui regravava a cena sem ele.
+  const montada = useRef(scene)
+  useEffect(() => {
+    const api = apiRef.current
+    if (!api || !scene || scene === montada.current) return
+    const local = api.getSceneElementsIncludingDeleted()
+    const appState = api.getAppState()
+    // A fusão da colaboração do próprio Excalidraw: por elemento, vale a versão mais nova.
+    const elements = reconcileElements(local, scene.elements as readonly RemoteExcalidrawElement[], appState)
+    const { viewBackgroundColor } = scene.appState
+    // O eco da própria gravação não mexe em nada.
+    if (viewBackgroundColor === appState.viewBackgroundColor && JSON.stringify(elements) === JSON.stringify(local)) return
+    // Fora do desfazer daqui: Ctrl+Z não apaga o que foi feito na outra vista.
+    api.updateScene({ elements, appState: { viewBackgroundColor }, captureUpdate: CaptureUpdateAction.NEVER })
+  }, [scene])
+
   // O `<Excalidraw>` é um `React.memo` que compara as props por identidade (menos
   // `initialData`, lido só na montagem): uma função nova a cada render do bloco
   // atualizava o editor inteiro e disparava um `onChange` sem edição.
@@ -50,10 +72,6 @@ export default function ExcalidrawCanvas({ initialScene, onSceneChange }: Excali
     [onSceneChange],
   )
 
-  const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
-  const guardarApi = useCallback((api: ExcalidrawImperativeAPI) => {
-    apiRef.current = api
-  }, [])
   // O canvas afastado encolhe o bloco por `transform`, e o editor precisa ser avisado.
   const areaRef = useCallback(
     (area: HTMLDivElement | null) => (area ? corrigirEscalaDoExcalidraw(area, () => flushSync(() => apiRef.current?.refresh())) : undefined),
@@ -70,9 +88,9 @@ export default function ExcalidrawCanvas({ initialScene, onSceneChange }: Excali
         validateEmbeddable={isExcalidrawEmbedLink}
         renderEmbeddable={renderEmbeddable}
         initialData={{
-          elements: initialScene?.elements ?? [],
+          elements: scene?.elements ?? [],
           appState: {
-            viewBackgroundColor: initialScene?.appState.viewBackgroundColor ?? '#ffffff',
+            viewBackgroundColor: scene?.appState.viewBackgroundColor ?? '#ffffff',
           },
         }}
         onChange={handleChange}
