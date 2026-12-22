@@ -41,6 +41,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { execFile } = require('node:child_process')
+const { removeTreeSync } = require('./build-output.cjs')
 const spawn = require('cross-spawn') // o mesmo do app: resolve o shim `.cmd`/`.ps1` das CLIs no Windows
 const { monitorEventLoopDelay, performance } = require('node:perf_hooks')
 
@@ -377,7 +378,7 @@ async function run(options) {
   }
 
   database.close()
-  fs.rmSync(dir, { recursive: true, force: true })
+  removeTreeSync(dir)
   return result
 }
 

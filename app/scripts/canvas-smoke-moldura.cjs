@@ -223,6 +223,7 @@ async function checarCriarBlocos(page) {
   const os = require('node:os')
   const fs = require('node:fs')
   const path = require('node:path')
+  const { removeTreeSync } = require('./build-output.cjs')
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-moldura-'))
   const png = path.join(dir, 'pixel.png')
   fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'))
@@ -246,7 +247,7 @@ async function checarCriarBlocos(page) {
     await esperar(page, (n) => Number(/(\d+)\D*bloco/.exec(document.querySelector('.felixo-canvas-statusbar')?.textContent ?? '')?.[1]) > n, antesArquivo, '"Abrir arquivo existente…" não criou o bloco')
   } finally {
     await mainEval(page, `(() => { const ipc = mainWindow.webContents.ipc; for (const c of ['files:pick-image', 'text-file:pick']) ipc.removeHandler(c); return true })()`).catch(() => {})
-    fs.rmSync(dir, { recursive: true, force: true })
+    removeTreeSync(dir)
   }
   if ((await contarNos(page)).todos <= base.todos) falhar('nenhum bloco novo no fim de Criar')
 }

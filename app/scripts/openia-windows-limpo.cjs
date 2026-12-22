@@ -30,6 +30,7 @@ const path = require('node:path')
 const crypto = require('node:crypto')
 const { spawnSync, execFileSync } = require('node:child_process')
 const { isDisposableRunner } = require('./release-smoke.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const APP_DIR = path.resolve(__dirname, '..')
 const FELIXO_CLI = path.join(APP_DIR, 'electron', 'cli', 'felixo.cjs')
@@ -497,7 +498,7 @@ async function main(argv = process.argv.slice(2)) {
     const segunda = rodar('cmd.exe', ['/d', '/c', path.join(pastaLegado, 'openia.cmd'), '--version'], { timeout: 120_000 })
     execucaoDireta.segundaChamada = { codigo: segunda.codigo, ms: Date.now() - inicioSegunda, versaoLida: extrairVersao(`${segunda.saida}${segunda.erro}`) }
     // Desfaz: o launcher legado não pode contaminar as etapas seguintes.
-    fs.rmSync(pastaLegado, { recursive: true, force: true })
+    removeTreeSync(pastaLegado)
     return {
       instaladorLegado: { codigo: instalador.codigo },
       execucaoDireta,
@@ -688,7 +689,7 @@ async function main(argv = process.argv.slice(2)) {
 
       // Desfaz: a chave sai do Openia antes de fechar o app.
       try {
-        fs.rmSync(path.join(pacoteOpenia, 'keys.json'), { force: true })
+        removeTreeSync(path.join(pacoteOpenia, 'keys.json'))
       } catch {
         // O relatório abaixo diz se a chave continuou configurada.
       }
@@ -768,7 +769,7 @@ async function main(argv = process.argv.slice(2)) {
             terminalVersao: extrairVersao(textoLimpo),
           }
         })
-        fs.rmSync(variante.pasta, { recursive: true, force: true })
+        removeTreeSync(variante.pasta)
       }
     } finally {
       fs.renameSync(real, caminhoOpenia)
@@ -823,7 +824,7 @@ function validarUsuarioComEspaco(opcoes) {
   const instalador = path.join(compartilhada, path.basename(opcoes.installer))
   fs.copyFileSync(opcoes.installer, instalador)
   const saidaJson = path.join(compartilhada, 'usuario-com-espaco.json')
-  fs.rmSync(saidaJson, { force: true })
+  removeTreeSync(saidaJson)
 
   fs.writeFileSync(path.join(compartilhada, 'detectar.cjs'), [
     "'use strict'",

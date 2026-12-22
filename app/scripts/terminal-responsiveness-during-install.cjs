@@ -24,6 +24,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { performance } = require('node:perf_hooks')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const { PtyProcessManager } = require('../electron/services/pty-process-manager.cjs')
 const {
@@ -243,14 +244,14 @@ async function runBenchmark(options) {
             installsSucceeded: installOutcome.every((result) => !result.error && !result.timedOut && result.code === 0),
           })
         } finally {
-          fs.rmSync(root, { recursive: true, force: true })
+          removeTreeSync(root)
         }
       }
 
       results.push({ manager: manager.id, available: true, perAgentCount })
     }
   } finally {
-    fs.rmSync(temporaryRoot, { recursive: true, force: true })
+    removeTreeSync(temporaryRoot)
   }
 
   return {

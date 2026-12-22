@@ -27,6 +27,7 @@ const { DatabaseSync } = require('node:sqlite')
 const { getAppPaths } = require('../electron/core/app-paths.cjs')
 const { createStorageDatabase, STORAGE_DATABASE_FILE } = require('../electron/services/storage/sqlite-database.cjs')
 const { listStorageMigrations } = require('../electron/services/storage/migration-loader.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const SIDECAR_SUFFIXES = ['-wal', '-shm']
 
@@ -133,7 +134,7 @@ function ensaiarMigracoes({ databasePath, migrations = listStorageMigrations() }
       copyDir,
     }
   } finally {
-    fs.rmSync(copyDir, { recursive: true, force: true })
+    removeTreeSync(copyDir)
   }
 }
 

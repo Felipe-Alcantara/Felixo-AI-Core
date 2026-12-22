@@ -42,6 +42,7 @@ const path = require('node:path')
 const net = require('node:net')
 const { spawn, execFileSync } = require('node:child_process')
 const { performance } = require('node:perf_hooks')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const DEFAULT_ROUNDS = 3
 const MAX_ROUNDS = 10
@@ -455,7 +456,7 @@ function stopApp({ child, userData }) {
   }
   if (userData) {
     try {
-      fs.rmSync(userData, { recursive: true, force: true })
+      removeTreeSync(userData)
     } catch (error) {
       // Mesmo caso da bancada de bundle: o perfil pode seguir preso até o
       // processo terminar de sair. Pasta temporária não é falha de medição.

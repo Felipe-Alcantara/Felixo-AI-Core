@@ -102,7 +102,7 @@ test('limpeza do userData temporário não lança: EPERM do Windows vira aviso',
   const avisos = []
   const eperm = Object.assign(new Error('EPERM, Permission denied'), { code: 'EPERM' })
   assert.doesNotThrow(() => removeBenchmarkUserData('C:\\Temp\\felixo-bundle-benchmark-x', {
-    fileSystem: { rmSync: () => { throw eperm } },
+    fileSystem: { lstatSync: () => { throw eperm } },
     log: (linha) => avisos.push(linha),
   }))
   assert.equal(avisos.length, 1)

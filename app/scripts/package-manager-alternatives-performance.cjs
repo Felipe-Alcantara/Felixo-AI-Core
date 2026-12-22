@@ -24,6 +24,7 @@ const tar = require('tar')
 const { ensureManagedCliRuntime } = require('../electron/services/managed-cli-runtime.cjs')
 const npmBenchmark = require('./npm-runtime-performance.cjs')
 const { NOT_SELECTED, parseManagerSelection } = require('./package-manager-selection.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const APP_ROOT = path.join(__dirname, '..')
 const DEFAULT_ITERATIONS = 2
@@ -207,7 +208,7 @@ async function measureCompressedBytes(root, temporaryRoot, label) {
   try {
     return fs.statSync(archivePath).size
   } finally {
-    fs.rmSync(archivePath, { force: true })
+    removeTreeSync(archivePath)
   }
 }
 
@@ -1161,7 +1162,7 @@ async function main(argv = process.argv.slice(2)) {
       fs.mkdirSync(path.dirname(options.out), { recursive: true })
       fs.writeFileSync(options.out, JSON.stringify(report, null, 2) + '\n', 'utf8')
     }
-    fs.rmSync(temporaryRoot, { recursive: true, force: true })
+    removeTreeSync(temporaryRoot)
   }
 
   const summary = Object.values(report.candidates)

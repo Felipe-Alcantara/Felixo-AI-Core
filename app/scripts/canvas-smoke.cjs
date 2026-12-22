@@ -35,6 +35,7 @@ const { execFileSync } = require('node:child_process')
 const { connect, readState } = require('../electron/cli/felixo-devtools.cjs')
 const { diagnosticarMontagem, descreverEstadoDoShell, descreverDesfecho } = require('./canvas-smoke-diagnostics.cjs')
 const { esperarAte, waitForViewport: esperarViewport } = require('./canvas-smoke-wait.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
 const {
   DEFAULT_JITTER_THRESHOLD,
   measureStableGeometry,
@@ -2333,7 +2334,7 @@ process.on('unhandledRejection', (error) => {
 })
 
 async function main(evidence) {
-  fs.rmSync(visualOutputPath(''), { recursive: true, force: true })
+  removeTreeSync(visualOutputPath(''))
   const attempts = evidence.tentativasPorSessao
   for (const session of SESSIONS) {
     if (!rodar(session.letter)) continue
@@ -2367,7 +2368,7 @@ async function main(evidence) {
 process.env.FELIXO_DEVTOOLS_DEBUG_LOG ||= path.join(APP_DIR, 'build', `electron-devtools-${process.platform}.log`)
 process.env.FELIXO_DEVTOOLS_VITE_LOG ||= path.join(APP_DIR, 'build', `vite-devtools-${process.platform}.log`)
 fs.mkdirSync(path.dirname(process.env.FELIXO_DEVTOOLS_DEBUG_LOG), { recursive: true })
-fs.rmSync(EVIDENCE_DIR, { recursive: true, force: true })
+removeTreeSync(EVIDENCE_DIR)
 
 const evidence = criarRelatorio({
   versao: require('../package.json').version,

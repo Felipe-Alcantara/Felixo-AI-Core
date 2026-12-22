@@ -18,6 +18,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { removeTreeSync } = require('../build-output.cjs')
 
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), `felixo-testes-${process.pid}-`))
 process.env.TEMP = pasta
@@ -26,7 +27,7 @@ process.env.TMPDIR = pasta
 
 process.on('exit', () => {
   try {
-    fs.rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    removeTreeSync(pasta)
   } catch {
     // Um filho ainda vivo segura a pasta: o runner a remove quando o pid morrer.
   }

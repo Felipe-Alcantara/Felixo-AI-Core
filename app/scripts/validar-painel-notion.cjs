@@ -281,7 +281,7 @@ async function main() {
     await fechar().catch(() => {})
     await wait(3000)
     // O perfil guarda o token cifrado: não pode sobrar.
-    fs.rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })
+    await fs.promises.rm(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })
     registrar('9-fim', { errosDeConsole: [...new Set(errosDeConsole)], perfilApagado: !fs.existsSync(userData) })
     evidencia.fim = new Date().toISOString()
     fs.writeFileSync(path.join(OUT, 'evidencia.json'), mascarar(JSON.stringify(evidencia, null, 2)))

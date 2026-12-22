@@ -19,6 +19,7 @@ const os = require('node:os')
 const { performance } = require('node:perf_hooks')
 const { gzipSync } = require('node:zlib')
 const { reportFailureAndExit } = require('./electron-exit.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const DEFAULT_ITERATIONS = 5
 const MAX_ITERATIONS = 10
@@ -338,11 +339,11 @@ async function measureIteration(BrowserWindow, indexPath, timeoutMs, expectsLazy
  * `release-smoke.cjs`, falha ao limpar pasta temporária não é falha de medição.
  *
  * @param {string} directory
- * @param {{ fileSystem?: Pick<typeof fs, 'rmSync'>, log?: (line: string) => void }} [options]
+ * @param {{ fileSystem?: typeof fs, log?: (line: string) => void }} [options]
  */
 function removeBenchmarkUserData(directory, { fileSystem = fs, log = console.warn } = {}) {
   try {
-    fileSystem.rmSync(directory, { recursive: true, force: true })
+    removeTreeSync(directory, fileSystem)
   } catch (error) {
     const reason = error && typeof error === 'object' && 'code' in error ? error.code : String(error)
     log(`[bundle] pasta temporária não removida (${reason}): ${directory}`)

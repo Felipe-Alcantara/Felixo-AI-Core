@@ -75,6 +75,7 @@ const os = require('node:os')
 const path = require('node:path')
 const net = require('node:net')
 const { execFileSync, spawn } = require('node:child_process')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const ALL_SCENARIOS = [
   'auto',
@@ -494,7 +495,7 @@ async function preferenceScenario(options, preference) {
     else expectVendor(result, options.expectIntegrada, preference)
     return result
   } finally {
-    fs.rmSync(profile, { recursive: true, force: true })
+    removeTreeSync(profile)
   }
 }
 
@@ -527,7 +528,7 @@ async function pendingScenario(options) {
     expectVendor(result, options.expectIntegrada, 'pendente')
     return result
   } finally {
-    fs.rmSync(profile, { recursive: true, force: true })
+    removeTreeSync(profile)
   }
 }
 
@@ -553,7 +554,7 @@ async function disabledGpuScenario(options) {
     if (!result.avisos.voltouParaAutomatico) result.falhas.push('a tela não avisou')
     return result
   } finally {
-    fs.rmSync(profile, { recursive: true, force: true })
+    removeTreeSync(profile)
   }
 }
 
@@ -637,7 +638,7 @@ async function primeRunScenario(options) {
     expectVendor(result, options.expectIntegrada, 'integrada-prime-run')
     return result
   } finally {
-    fs.rmSync(profile, { recursive: true, force: true })
+    removeTreeSync(profile)
   }
 }
 
@@ -674,7 +675,7 @@ async function lostRelaunchScenario(options) {
     if (result.ambientesDosProcessos.includes('FELIXO_GPU_ENV_SANITIZED=1')) result.falhas.push('relançou de novo')
     return result
   } finally {
-    fs.rmSync(profile, { recursive: true, force: true })
+    removeTreeSync(profile)
   }
 }
 
@@ -712,7 +713,7 @@ async function relaunchInProgressScenario(options) {
     if (result.ambientesDosProcessos.includes('FELIXO_GPU_ENV_SANITIZED=1')) result.falhas.push('relançou de novo')
     return result
   } finally {
-    fs.rmSync(profile, { recursive: true, force: true })
+    removeTreeSync(profile)
   }
 }
 
@@ -749,7 +750,7 @@ async function savedChoiceCompatibleScenario(options) {
     if (result.arquivo?.preference !== 'auto') result.falhas.push('não deu para voltar para Automático')
     return result
   } finally {
-    fs.rmSync(profile, { recursive: true, force: true })
+    removeTreeSync(profile)
   }
 }
 
@@ -806,15 +807,15 @@ async function cpuSuggestionScenario(options) {
     if (liga.modoPerformance !== 'on' || liga.sugestaoVisivel) result.falhas.push('"Ligar" não ligou o modo ou a sugestão ficou')
     return result
   } finally {
-    fs.rmSync(dismissProfile, { recursive: true, force: true })
-    fs.rmSync(enableProfile, { recursive: true, force: true })
+    removeTreeSync(dismissProfile)
+    removeTreeSync(enableProfile)
   }
 }
 
 /** Apaga o perfil temporário; uma pasta ainda presa só avisa, para não esconder o erro do cenário. */
-function removeProfile(profile) {
+async function removeProfile(profile) {
   try {
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })
+    await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })
   } catch (error) {
     console.warn(`[hardware-check] não deu para apagar ${profile}: ${error.message}`)
   }
@@ -966,7 +967,7 @@ async function weakPcScenario(options) {
     if (looksBlack(normal.tela)) result.falhas.push(`a janela ficou preta com GPU normal: ${JSON.stringify(normal.tela)}`)
     return result
   } finally {
-    removeProfile(profile)
+    await removeProfile(profile)
   }
 }
 
@@ -1042,7 +1043,7 @@ async function gpuCrashScenario(options) {
     }
     return result
   } finally {
-    removeProfile(profile)
+    await removeProfile(profile)
   }
 }
 

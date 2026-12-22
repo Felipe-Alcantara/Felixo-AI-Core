@@ -27,6 +27,7 @@ const os = require('node:os')
 const path = require('node:path')
 const { execFileSync, spawn } = require('node:child_process')
 const { performance } = require('node:perf_hooks')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const toolchain = require('./typescript-toolchain.cjs')
 
@@ -305,7 +306,7 @@ async function main(argv = process.argv.slice(2)) {
       report.modes[mode] = { samples, summary: summarize(samples) }
     }
   } finally {
-    fs.rmSync(temporaryDirectory, { recursive: true, force: true })
+    removeTreeSync(temporaryDirectory)
   }
 
   if (options.out) {

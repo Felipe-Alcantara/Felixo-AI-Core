@@ -69,6 +69,7 @@ const v8 = require('node:v8')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const DEFAULT_SESSIONS = 20
 const DEFAULT_CHUNKS = 2_000
@@ -555,7 +556,7 @@ async function runArchivePair({ sessions, chunks }) {
     }
   } finally {
     await archive.closeAll()
-    fs.rmSync(directory, { recursive: true, force: true })
+    removeTreeSync(directory)
   }
 }
 

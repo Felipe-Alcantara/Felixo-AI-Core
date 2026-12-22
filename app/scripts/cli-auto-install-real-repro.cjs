@@ -50,6 +50,7 @@ const Module = require('node:module')
 const os = require('node:os')
 const path = require('node:path')
 const { performance } = require('node:perf_hooks')
+const { removeTreeSync } = require('./build-output.cjs')
 
 /**
  * De onde vem o código de produção que o ciclo executa. Por padrão é a pasta `electron/` do
@@ -476,7 +477,7 @@ function loadCliAutoInstall(onlyCliId) {
 function deleteManagedBinary(layout, cli, fileSystem) {
   const candidatos = new Set([cli.command, ...(cli.windowsAliases ?? []), `${cli.command}.cmd`, `${cli.command}.exe`])
   for (const candidato of candidatos) {
-    fileSystem.rmSync(path.join(layout.packagesBin, candidato), { force: true })
+    removeTreeSync(path.join(layout.packagesBin, candidato), fileSystem)
   }
 }
 
@@ -1002,8 +1003,8 @@ async function main(argv = process.argv.slice(2)) {
       controlNpm: args.controlNpm,
     })
   } finally {
-    fs.rmSync(userData, { recursive: true, force: true })
-    fs.rmSync(fakeHome, { recursive: true, force: true })
+    removeTreeSync(userData)
+    removeTreeSync(fakeHome)
   }
 
   if (args.report) fs.writeFileSync(args.report, `${JSON.stringify(relatorio, null, 2)}\n`)

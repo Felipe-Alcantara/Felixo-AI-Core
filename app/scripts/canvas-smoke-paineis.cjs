@@ -14,6 +14,7 @@ const os = require('node:os')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const { prepararCanvas, garantirSidebarAberta, abrirSecaoFerramentas } = require('./canvas-smoke-sobreposicoes.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
 
 // O CI (Linux sob xvfb, macOS) é mais lento que a máquina local: o mesmo prazo largo em todo lugar.
 const TIMEOUT_MS = 20_000
@@ -603,7 +604,7 @@ async function checarFetchAll(page) {
     if ((gravada?.ignoredPaths ?? []).length !== 0) falhar('a pasta continua ignorada no main', gravada)
   } finally {
     await page.evaluate((c) => window.felixo.fetchAll.saveSettings(c), original).catch(() => {})
-    fs.rmSync(base, { recursive: true, force: true })
+    removeTreeSync(base)
   }
 }
 
@@ -629,7 +630,7 @@ async function lerJsonQuandoPronto(page, arquivo) {
 async function checarExportarEImportarCanvas(page) {
   await prepararJanela(page)
   const arquivo = arquivoDeExportacao()
-  fs.rmSync(arquivo, { force: true })
+  removeTreeSync(arquivo)
   const antes = await totalDeBlocos(page)
   await abrirSecaoFerramentas(page)
   await exigirClique(page, '[aria-label="Ferramentas auxiliares"]', /^Exportar canvas$/, 'Exportar canvas')
@@ -667,7 +668,7 @@ async function checarExportarEImportarCanvas(page) {
   }
 
   // Exportar com a saída dos terminais: grava um pacote válido no mesmo caminho.
-  fs.rmSync(arquivo, { force: true })
+  removeTreeSync(arquivo)
   await abrirSecaoFerramentas(page)
   await exigirClique(page, '[aria-label="Ferramentas auxiliares"]', /^Exportar com a saída dos terminais$/, 'Exportar com a saída dos terminais')
   for (let k = 0; k < 80 && !fs.existsSync(arquivo); k += 1) await page.waitForTimeout(100)
@@ -1068,7 +1069,7 @@ async function checarFetchAllPedidosPushECommit(page) {
     if (((await lerConfiguracao())?.scanRoots ?? []).length !== 0) falhar('remover as raízes não gravou a lista vazia', await lerConfiguracao())
   } finally {
     await page.evaluate((c) => window.felixo.fetchAll.saveSettings(c), original).catch(() => {})
-    fs.rmSync(base, { recursive: true, force: true })
+    removeTreeSync(base)
   }
 }
 
@@ -1167,7 +1168,7 @@ async function checarPresetsEditarExportarImportar(page) {
     if (aposEdicao.length !== 1 || aposEdicao[0].name !== editado) falhar('Editar não trocou o nome do preset gravado', aposEdicao.map((p) => p.name))
 
     // Exportar: o arquivo sai no caminho combinado, com o preset editado dentro.
-    fs.rmSync(arquivo, { force: true })
+    removeTreeSync(arquivo)
     await esperar(page, ([sel, n]) => (document.querySelector(sel)?.innerText ?? '').includes(n), [painel, editado], 'o preset editado não apareceu na lista')
     if (!(await acaoDaLinha(editado, 'Exportar'))) falhar('a linha do preset não tem o botão Exportar')
     for (let k = 0; k < 80 && !fs.existsSync(arquivo); k += 1) await page.waitForTimeout(100)
@@ -1763,7 +1764,7 @@ async function checarProjetos(page) {
     await exigirClique(page, navegador, /^Rodar rodar\.js$/, 'Rodar rodar.js')
     await esperar(page, (n) => Number(/(\d+)\D*bloco/.exec(document.querySelector('.felixo-canvas-statusbar')?.textContent ?? '')?.[1]) === n + 1, antesDoTerminal, 'Rodar não criou o terminal no canvas')
   } finally {
-    fs.rmSync(arquivoParaRodar, { force: true })
+    removeTreeSync(arquivoParaRodar)
   }
   await exigirClique(page, 'nav.felixo-activity-rail', /^Projetos$/, 'Projetos (voltar à lista)')
   await exigirClique(page, painel, /^Abrir a pasta e rodar arquivos dela/, 'abrir o projeto (navegar)')

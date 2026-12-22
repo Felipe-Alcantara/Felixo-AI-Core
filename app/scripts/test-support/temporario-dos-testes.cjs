@@ -24,6 +24,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { removeTreeSync } = require('../build-output.cjs')
 
 const PREFIXO = 'felixo-testes-'
 const PADRAO_PASTA = /^felixo-testes-(\d+)-[A-Za-z0-9]{6}$/
@@ -40,7 +41,7 @@ function processoVivo(pid) {
 }
 
 function remover(caminho) {
-  fs.rmSync(caminho, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  removeTreeSync(caminho)
 }
 
 /** Apaga as pastas de execuções que já terminaram sem limpar. Nunca falha a suíte. */

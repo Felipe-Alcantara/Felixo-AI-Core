@@ -773,7 +773,7 @@ async function main(argv = process.argv.slice(2)) {
     report.error = String(error?.message ?? error)
     if (error?.installerKill) report.installerKill = error.installerKill
   } finally {
-    if (temporaryRoot && !options.keepTemp) fs.rmSync(temporaryRoot, { recursive: true, force: true, maxRetries: 5 })
+    if (temporaryRoot && !options.keepTemp) await fs.promises.rm(temporaryRoot, { recursive: true, force: true, maxRetries: 5 })
   }
 
   if (options.report) {

@@ -16,6 +16,7 @@ const { spawn, spawnSync } = require('node:child_process')
 const { ensureManagedCliRuntime } = require('../electron/services/managed-cli-runtime.cjs')
 const { findPackagedElectronDir, runInstallerKillSmoke } = require('./installer-kill-smoke.cjs')
 const { nativeAddonFileName } = require('../electron/core/native-loader.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const CLI_PACKAGE_NAME = 'felixo-release-smoke-cli'
 const CLI_COMMAND_NAME = 'felixo-release-smoke-cli'
@@ -1217,7 +1218,7 @@ function writeReport(reportPath, report) {
 
 function removeTemporaryDirectory(directory) {
   try {
-    fs.rmSync(directory, { recursive: true, force: true })
+    removeTreeSync(directory)
   } catch {
     // CI runners are disposable; failure to remove a temp directory is not a
     // release validation failure.

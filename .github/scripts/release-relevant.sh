@@ -49,6 +49,9 @@ is_release_input() {
     app/scripts/release-smoke.cjs|app/scripts/package-inventory.cjs) return 0 ;;
     # Cenário de matar a árvore do instalador, carregado pelo release-smoke.cjs.
     app/scripts/installer-kill-smoke.cjs) return 0 ;;
+    # Remoção que confere, carregada pelos smokes acima, pelo Vite e pelo
+    # `bundle-npm-runtime.cjs`.
+    app/scripts/build-output.cjs) return 0 ;;
     # Gate do Windows: atualização silenciosa com o app aberto.
     app/scripts/windows/reproduzir-nsis-app-aberto.ps1) return 0 ;;
     # Normalização de fim de linha: muda os bytes que o checkout do runner

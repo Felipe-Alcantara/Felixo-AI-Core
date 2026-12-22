@@ -20,6 +20,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const { prepareArtifact, resolveReleaseArtifact, sanitizeDiagnostic } = require('./release-smoke.cjs')
 
@@ -72,7 +73,7 @@ function main(argv = process.argv.slice(2)) {
     // Melhor esforço: no Windows um processo do app que demora a sair segura
     // arquivos, e a pasta temporária do runner some com ele de qualquer jeito.
     try {
-      fs.rmSync(temporaryRoot, { recursive: true, force: true, maxRetries: 3, retryDelay: 500 })
+      removeTreeSync(temporaryRoot)
     } catch (error) {
       console.warn(`[canvas-smoke:pacote] pasta temporária não removida: ${error.code ?? error.message}`)
     }

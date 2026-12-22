@@ -69,6 +69,7 @@ esperar true "script NSIS próprio (nsis.include)" $'app/installer/instalador.ns
 esperar true "gate do Windows: atualização silenciosa com o app aberto" $'app/scripts/windows/reproduzir-nsis-app-aberto.ps1\n'
 esperar true "smoke do artefato (gate do release)" $'app/scripts/release-smoke.cjs\n'
 esperar true "cenário de matar a árvore do instalador (carregado pelo smoke do release)" $'app/scripts/installer-kill-smoke.cjs\n'
+esperar true "remoção que confere (carregada pelo build e pelo smoke do release)" $'app/scripts/build-output.cjs\n'
 esperar false "teste do cenário de matar a árvore do instalador" $'app/scripts/installer-kill-smoke.test.cjs\n'
 esperar false "bancada de gerenciadores (só no Nightly desde 19/10/2026)" $'app/scripts/npm-runtime-performance.cjs\n'
 esperar true "fonte do addon nativo do cofre (vira o .node empacotado)" $'app/native/felixo-vault/src/lib.rs\n'

@@ -19,6 +19,7 @@ const { promisify } = require('node:util')
 const spawn = require('cross-spawn')
 const { performance } = require('node:perf_hooks')
 const { NOT_SELECTED, parseManagerSelection } = require('./package-manager-selection.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const execFileAsync = promisify(execFile)
 
@@ -956,7 +957,7 @@ async function main(argv = process.argv.slice(2)) {
     throw error
   } finally {
     writeReport(options.out, report)
-    try { fs.rmSync(temporaryRoot, { recursive: true, force: true }) } catch {}
+    try { removeTreeSync(temporaryRoot) } catch {}
   }
   process.stdout.write(`[package-managers] ${Object.values(report.managers).filter((manager) => manager.available).length} gerenciador(es) medido(s); indisponíveis foram registrados\n`)
   return report

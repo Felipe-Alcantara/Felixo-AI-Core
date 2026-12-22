@@ -288,7 +288,7 @@ async function main() {
     const erros = [...new Set(errosDeConsole)]
     registrar('9-fim', { errosDeConsole: erros })
     conferir('sem erro no console do renderer', erros.length === 0)
-    try { fs.rmSync(raiz, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }) } catch (error) { registrar('9-fim', { sobrou: raiz, motivo: error.message }) }
+    try { await fs.promises.rm(raiz, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }) } catch (error) { registrar('9-fim', { sobrou: raiz, motivo: error.message }) }
     evidencia.fim = new Date().toISOString()
     fs.writeFileSync(path.join(OUT, 'evidencia.json'), JSON.stringify(evidencia, null, 2))
     console.log(evidencia.falhas.length ? `REPROVADO: ${evidencia.falhas.join('; ')}` : 'TUDO APROVADO')

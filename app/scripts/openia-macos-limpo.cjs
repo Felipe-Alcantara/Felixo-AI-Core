@@ -36,6 +36,7 @@ const os = require('node:os')
 const path = require('node:path')
 const crypto = require('node:crypto')
 const { spawnSync, execFileSync } = require('node:child_process')
+const { removeTreeSync } = require('./build-output.cjs')
 const {
   caminhoParaRelatorio,
   contemSegredo,
@@ -191,7 +192,7 @@ function instalarDmg(dmg, destino) {
     return { app, executavel: path.join(pastaBin, binario) }
   } finally {
     rodar('hdiutil', ['detach', montagem, '-force'])
-    fs.rmSync(montagem, { recursive: true, force: true })
+    removeTreeSync(montagem)
   }
 }
 
@@ -432,7 +433,7 @@ async function main(argv = process.argv.slice(2)) {
       const forasDoEsperado = varredura.comSegredo.filter((arquivo) => path.basename(arquivo) !== 'keys.json' || !pacoteOpenia || !arquivo.startsWith(pacoteOpenia))
 
       // Desfaz: a chave sai do Openia antes de fechar o app.
-      if (pacoteOpenia) fs.rmSync(path.join(pacoteOpenia, 'keys.json'), { force: true })
+      if (pacoteOpenia) removeTreeSync(path.join(pacoteOpenia, 'keys.json'))
       const statusDepois = await page.evaluate(() => window.felixo.openia.keyStatus())
 
       return {
@@ -459,7 +460,7 @@ async function main(argv = process.argv.slice(2)) {
 
   // 4 — Desfazer: app removido e pip --user de volta à linha de base.
   await etapa('4-desfazer', async () => {
-    fs.rmSync(pastaApp, { recursive: true, force: true })
+    removeTreeSync(pastaApp)
     const novos = pacotesNovos(baseline, pacotesDoUsuario())
     const nomes = nomesDosPacotes(novos)
     let usouBreakSystemPackages = false

@@ -20,6 +20,7 @@ const { performance } = require('node:perf_hooks')
 const { spawn } = require('node:child_process')
 const tar = require('tar')
 const { ensureManagedCliRuntime } = require('../electron/services/managed-cli-runtime.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
 const {
   NPM_RUNTIME_POLICIES,
   copyNpmRuntime,
@@ -147,7 +148,7 @@ async function measureCompressedBytes(root, temporaryRoot) {
   try {
     return fs.statSync(archivePath).size
   } finally {
-    fs.rmSync(archivePath, { force: true })
+    removeTreeSync(archivePath)
   }
 }
 
@@ -388,7 +389,7 @@ async function runInstallScenario({
       exitCode: 0,
     }
   } finally {
-    fs.rmSync(sampleRoot, { recursive: true, force: true })
+    removeTreeSync(sampleRoot)
   }
 }
 
@@ -738,7 +739,7 @@ function writeReport(outputPath, report) {
 
 function removeTemporaryDirectory(directory) {
   try {
-    fs.rmSync(directory, { recursive: true, force: true })
+    removeTreeSync(directory)
   } catch {
     // A bancada não deve transformar lixo temporário em falso negativo.
   }

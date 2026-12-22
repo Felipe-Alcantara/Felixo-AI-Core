@@ -641,7 +641,7 @@ async function main(argv = process.argv.slice(2)) {
     report.terminadoEm = new Date().toISOString()
     fs.mkdirSync(path.dirname(reportPath), { recursive: true })
     try {
-      fs.rmSync(raiz, { recursive: true, force: true, maxRetries: 3 })
+      await fs.promises.rm(raiz, { recursive: true, force: true, maxRetries: 3 })
     } catch (error) {
       // Um arquivo preso (antivírus, o app ainda fechando) não muda o veredito.
       report.erroAoLimpar = sanitizeDiagnostic(error)

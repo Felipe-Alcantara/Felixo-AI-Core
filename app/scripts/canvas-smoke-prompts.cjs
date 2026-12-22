@@ -30,6 +30,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { definirViewport } = require('./canvas-smoke-wait.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
 
 const TERMINAL_ID = 'prompts-terminal'
 const TERMINAL_TITLE = 'Terminal de prompts'
@@ -274,7 +275,7 @@ function criarSessaoDePrompts(deps) {
     const userData = estadoDaSessao()?.userData
     exigir(Boolean(userData), passo, 'a sessão não informou a pasta do perfil')
     const deliveries = path.join(userData, 'context-deliveries')
-    fs.rmSync(deliveries, { recursive: true, force: true })
+    removeTreeSync(deliveries)
     fs.writeFileSync(deliveries, 'o smoke trocou a pasta por um arquivo para forçar o fallback')
     try {
       const panel = await abrirPainel(passo, 'Prompts', 'prompts')
@@ -287,7 +288,7 @@ function criarSessaoDePrompts(deps) {
         Boolean(document.querySelector(`${card} [data-felixo-context-warning]`)), CARD)
       await esperarNoHistorico(passo, 'o terminal receber o texto com o aviso', 'AVISO DO FELIXO AI CORE')
     } finally {
-      fs.rmSync(deliveries, { force: true })
+      removeTreeSync(deliveries)
       fs.mkdirSync(deliveries, { recursive: true })
     }
   }
