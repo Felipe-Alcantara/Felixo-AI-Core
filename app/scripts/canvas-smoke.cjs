@@ -1451,6 +1451,7 @@ async function checarMesaComNotaEPaginaWeb(page, base) {
   await exigir(paginaNoPainel, 'a Página Web não acompanhou a tela cheia', medirPagina)
   if (!(await paginaIntacta())) falhar('a Página Web recarregou na tela cheia')
   await capturar('tela-cheia')
+  if (process.platform === 'win32') await checarJanelaEncaixada(page, { exigir, falhar })
 
   // Trabalhar no bloco não o marca no canvas, e o Delete num botão do painel não o apaga.
   await page.locator('[data-felixo-mesa-slot="fixture-note"] textarea').click()
@@ -1491,6 +1492,80 @@ async function checarMesaComNotaEPaginaWeb(page, base) {
   await page.getByRole('button', { name: 'Sair da tela cheia' }).click()
   await page.getByRole('button', { name: 'Fechar terminal' }).click()
   await page.waitForFunction(() => !document.querySelector('[data-canvas-terminal-drawer]'), null, teto)
+}
+
+/**
+ * Só no Windows: encaixa no painel vazio uma janela de outro processo e confere, na própria janela, o
+ * retângulo (dentro de 1 px), a ordem, o atalho de voltar, o minimizar e o retorno ao lugar ao soltar.
+ */
+async function checarJanelaEncaixada(page, { exigir, falhar }) {
+  const { createWindowLab, sameRect } = require('../electron/__fixtures__/window-dock-lab.cjs')
+  const lab = createWindowLab()
+  try {
+    const alvo = await lab.call('create', { title: 'felixo-smoke-alvo', x: 40, y: 40, width: 500, height: 400 })
+    const estado = () => lab.call('state', { hwnd: alvo })
+    const original = await estado()
+    const app = await lab.call('origin', { title: await page.title() })
+    const painel = page.locator('[data-felixo-janela-encaixada]')
+    // O corpo do painel em pixels do monitor, medido por fora do app (origem da janela + CSS × escala).
+    const esperado = async () => {
+      const caixa = await painel.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return { x: r.left * devicePixelRatio, y: r.top * devicePixelRatio, width: r.width * devicePixelRatio, height: r.height * devicePixelRatio }
+      })
+      return { x: Math.round(app.x + caixa.x), y: Math.round(app.y + caixa.y), width: Math.round(caixa.width), height: Math.round(caixa.height) }
+    }
+    const medida = async () => ({ janela: await estado(), painel: await esperado() })
+    const noPainel = async () => {
+      const { janela, painel: lugar } = await medida()
+      return !janela.iconic && sameRect(janela, lugar)
+    }
+    const minimizada = async () => (await estado()).iconic
+
+    await page.getByRole('button', { name: 'Encaixar janela' }).click()
+    await page.getByRole('menuitem', { name: 'felixo-smoke-alvo' }).click()
+    await exigir(noPainel, 'a janela não coincidiu com o painel', medida)
+    await exigir(() => lab.call('above', { hwnd: alvo, other: app.hwnd }), 'a janela ficou atrás do Felixo')
+    const foto = visualOutputPath('mesa-janela-encaixada-tela.png')
+    fs.mkdirSync(path.dirname(foto), { recursive: true })
+    await lab.call('screenshot', { path: foto })
+
+    // Menu por cima do painel: a janela sai da frente e volta.
+    await page.locator('[data-felixo-mesa-pane]:has([data-felixo-janela-encaixada]) [data-felixo-header-menu="painel"]').click()
+    await exigir(minimizada, 'o menu sobre o painel não minimizou a janela')
+    await page.keyboard.press('Escape')
+    await exigir(noPainel, 'a janela não voltou depois do menu', medida)
+
+    await page.getByRole('button', { name: 'Sair da tela cheia' }).click()
+    await exigir(minimizada, 'sair da tela cheia não minimizou a janela')
+    await page.locator('[data-felixo-header-menu="gaveta"]').click()
+    await page.getByRole('menuitemcheckbox', { name: 'Tela cheia' }).click()
+    await exigir(noPainel, 'a janela não voltou com a tela cheia', medida)
+
+    // Ctrl+Alt+Shift+M de dentro da janela encaixada devolve o foco ao Felixo.
+    const voltar = { keys: [0x11, 0x12, 0x10, 0x4d] }
+    await lab.call('activate', { hwnd: alvo })
+    await exigir(async () => (await lab.call('foreground')) === alvo, 'não foi possível focar a janela de teste')
+    await lab.call('chord', voltar)
+    await exigir(async () => (await lab.call('foreground')) === app.hwnd, 'o atalho de voltar não trouxe o Felixo')
+
+    await page.getByRole('button', { name: 'Soltar janela' }).click()
+    await exigir(
+      async () => {
+        const janela = await estado()
+        return !janela.iconic && sameRect(janela, original)
+      },
+      'soltar não devolveu o retângulo original',
+      async () => ({ janela: await estado(), original }),
+    )
+    // Sem janela encaixada o atalho deixa de existir: o foco fica onde está.
+    await lab.call('activate', { hwnd: alvo })
+    await lab.call('chord', voltar)
+    await page.waitForTimeout(1_000)
+    if ((await lab.call('foreground')) !== alvo) falhar('o atalho de voltar seguiu registrado sem janela encaixada')
+  } finally {
+    lab.close()
+  }
 }
 
 /** Menu de perfil: cria e usa um perfil, volta ao Padrão, troca de volta e exclui (com confirmação). */

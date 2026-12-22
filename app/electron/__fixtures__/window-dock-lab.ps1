@@ -1,0 +1,102 @@
+# Janelas de teste do encaixe (window-dock-lab.cjs): cria janelas de verdade e mede
+# o que o ajudante fez com elas. Um pedido JSON por linha; so mexe no que ele criou.
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Lab {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out RECT value, int size);
+  public static int[] Frame(IntPtr h) {
+    RECT r;
+    DwmGetWindowAttribute(h, 9, out r, 16);
+    return new int[] { r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top };
+  }
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string cls, string title);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT point);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, IntPtr extra);
+  public static void Chord(byte[] keys) {
+    foreach (byte k in keys) keybd_event(k, 0, 0, IntPtr.Zero);
+    for (int i = keys.Length - 1; i >= 0; i--) keybd_event(keys[i], 0, 2, IntPtr.Zero);
+  }
+  public static bool Above(IntPtr a, IntPtr b) {
+    for (IntPtr w = GetWindow(b, 3); w != IntPtr.Zero; w = GetWindow(w, 3)) if (w == a) return true;
+    return false;
+  }
+}
+'@
+[void][Lab]::SetThreadDpiAwarenessContext([IntPtr](-4))
+
+$forms = @{}
+$reader = New-Object System.IO.StreamReader([Console]::OpenStandardInput(), (New-Object System.Text.UTF8Encoding $false))
+$pending = $reader.ReadLineAsync()
+while ($true) {
+  [System.Windows.Forms.Application]::DoEvents()
+  if (-not $pending.Wait(20)) { continue }
+  $line = $pending.Result
+  if ($null -eq $line) { break }
+  $pending = $reader.ReadLineAsync()
+  $r = $line | ConvertFrom-Json
+  $h = [IntPtr][int64]$r.hwnd
+  $result = $null
+  switch ($r.cmd) {
+    'create' {
+      $form = New-Object System.Windows.Forms.Form
+      $form.Text = $r.title
+      $form.StartPosition = 'Manual'
+      $form.SetBounds($r.x, $r.y, $r.width, $r.height)
+      $form.Show()
+      $result = [string]$form.Handle
+      $forms[$result] = $form
+    }
+    'state' {
+      $f = [Lab]::Frame($h)
+      $result = @{ x = $f[0]; y = $f[1]; width = $f[2]; height = $f[3]; iconic = [Lab]::IsIconic($h); zoomed = [Lab]::IsZoomed($h) }
+    }
+    'above' { $result = [Lab]::Above($h, [IntPtr][int64]$r.other) }
+    'maximize' { $forms[$r.hwnd].WindowState = 'Maximized' }
+    'front' {
+      [void][Lab]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x13)
+      [void][Lab]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 0x13)
+    }
+    'move' { [void][Lab]::SetWindowPos($h, [IntPtr]::Zero, $r.x, $r.y, $r.width, $r.height, 0x14) }
+    'close' { $forms[$r.hwnd].Close() }
+    'origin' {
+      $window = [Lab]::FindWindowW($null, $r.title)
+      $point = New-Object Lab+POINT
+      [void][Lab]::ClientToScreen($window, [ref]$point)
+      $result = @{ hwnd = [string]$window; x = $point.X; y = $point.Y }
+    }
+    'foreground' { $result = [string][Lab]::GetForegroundWindow() }
+    'activate' {
+      # Um Alt solto libera o SetForegroundWindow para quem nao esta em primeiro plano.
+      [Lab]::Chord([byte[]](0x12))
+      [void][Lab]::SetForegroundWindow($h)
+    }
+    'chord' { [Lab]::Chord([byte[]]$r.keys) }
+    'screenshot' {
+      Add-Type -AssemblyName System.Drawing
+      $area = [System.Windows.Forms.SystemInformation]::VirtualScreen
+      $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+      $drawing = [System.Drawing.Graphics]::FromImage($image)
+      $drawing.CopyFromScreen($area.X, $area.Y, 0, 0, $image.Size)
+      $image.Save($r.path)
+      $drawing.Dispose(); $image.Dispose()
+    }
+    'hang' { }
+  }
+  [Console]::Out.WriteLine((ConvertTo-Json -InputObject @{ id = $r.id; result = $result } -Compress -Depth 4))
+  [Console]::Out.Flush()
+  # Responde e para de bombear mensagens: as janelas daqui ficam "nao respondendo".
+  if ($r.cmd -eq 'hang') { Start-Sleep -Milliseconds $r.ms }
+}
