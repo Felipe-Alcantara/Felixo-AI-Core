@@ -2389,6 +2389,41 @@ export const agentToolSurfaces: InventoryElement[] = [
     overlap: 'Dentro do item do OBS no catálogo de MCPs, sem camada própria',
   },
   {
+    id: 'settings-blender-conexao',
+    name: 'Add-on e conexão do Blender MCP (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/BlenderConexao.tsx`,
+    states: {
+      normal: 'Só nos MCPs do Blender instalados pelo catálogo: os botões "Instalar o add-on no Blender" e "Testar conexão".',
+      empty: 'Sem um MCP do Blender instalado o bloco não aparece.',
+      pending: 'Os dois botões desligados enquanto o pedido roda; instalar o add-on mostra "Instalando no Blender…".',
+      error: 'role="status" em tom de aviso com a causa: Blender não encontrado, versão antiga, add-on recusado ou sem resposta.',
+    },
+    controls: [
+      {
+        locator: "onClick={() => void pedir('addon')}",
+        kind: 'button',
+        effect: 'blender-mcp:addon acha o Blender, instala e liga o add-on rodando o próprio Blender em segundo plano.',
+        failure: 'mostra a causa em português.',
+      },
+      {
+        locator: "onClick={() => void pedir('teste')}",
+        kind: 'button',
+        effect: 'blender-mcp:check pergunta a versão ao add-on em 127.0.0.1 e a mostra.',
+        failure: 'diz para instalar o add-on e abrir o Blender.',
+      },
+    ],
+    persistence: ['preferências e pasta de add-ons do Blender (fora do app)'],
+    ipc: ['blender-mcp:addon', 'blender-mcp:check'],
+    dependsOn: ['McpCatalogSection'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
+      { file: 'electron/services/mcp/blender-mcp.test.cjs' },
+    ],
+    gaps: [],
+    overlap: 'Dentro do item do Blender no catálogo de MCPs, sem camada própria',
+  },
+  {
     id: 'settings-mcp-conta-login',
     name: 'Login por código de um MCP (Configurações)',
     layer: 'panel',

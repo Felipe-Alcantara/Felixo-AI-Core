@@ -16,15 +16,16 @@ const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as M
 const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as McpCatalogEntry
 const CONTEXT7 = require('../../../../../resources/mcp-catalogo/context7.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
+const BLENDER_OFICIAL = require('../../../../../resources/mcp-catalogo/blender-oficial.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
 const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
 const PLAYWRIGHT = require('../../../../../resources/mcp-catalogo/playwright.json') as McpCatalogEntry
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
 
-function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp']) {
+function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
   const items = (): McpCatalogItem[] =>
-    [OBS, ZERNIO, GITHUB, STRIPE].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
+    [OBS, ZERNIO, GITHUB, STRIPE, ...extras].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
   const api = {
     list: vi.fn(async () => ({ ok: true, items: items() })),
     prepare: vi.fn(async () => ({ ok: true })),
@@ -156,6 +157,24 @@ describe('catálogo de MCPs (tela)', () => {
     await clicar('Concluir')
     expect(api.test).toHaveBeenLastCalledWith('excel', {}, { usarSenhaDoObs: false, somenteLeitura: true })
     expect(api.finish).toHaveBeenCalledWith('excel', {}, { usarSenhaDoObs: false, somenteLeitura: true, emTodoAgente: false })
+  })
+
+  it('Blender: diz o que o agente não recebe; instalado, põe o add-on no Blender e testa a conexão', async () => {
+    montar({}, ['blender-oficial'], undefined, [BLENDER_OFICIAL])
+    const installAddon = vi.fn(async () => ({ ok: true, aviso: 'Add-on instalado no Blender 5.1.' }))
+    const check = vi.fn(async () => ({ ok: true, health: { ok: true, message: 'Conectado ao Blender 5.1.0.' } }))
+    window.felixo!.blenderMcp = { installAddon, check }
+    await act(async () => {})
+
+    await clicar('Instalar o add-on no Blender')
+    expect(installAddon).toHaveBeenCalledWith('blender-oficial')
+    expect(screen.getByRole('status').textContent).toContain('Add-on instalado no Blender 5.1.')
+    await clicar('Testar conexão')
+    expect(check).toHaveBeenCalledWith('blender-oficial')
+    expect(screen.getByRole('status').textContent).toContain('Conectado ao Blender 5.1.0.')
+
+    await clicar('Ver e instalar Blender (oficial, só consulta)')
+    expect(screen.getByText(/O app não entrega ao agente, nem no modo yolo: execute_blender_code, execute_blender_code_for_cli\./)).toBeTruthy()
   })
 
   it('Microsoft 365: mostra o código, só testa com a conta conectada e permite cancelar o login', async () => {

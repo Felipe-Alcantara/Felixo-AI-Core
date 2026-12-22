@@ -58,6 +58,7 @@ const { createObsMcp } = require('./services/mcp/obs-mcp.cjs')
 const { criarConsulta } = require('./services/domains/registro-br-rdap.cjs')
 const { createMeusDominios } = require('./services/domains/meus-dominios.cjs')
 const { registerDominiosIpcHandlers } = require('./services/domains/dominios-ipc-handlers.cjs')
+const { createBlenderMcp } = require('./services/mcp/blender-mcp.cjs')
 const { createNotionAgentEnv } = require('./services/notion-agent-env.cjs')
 const { createCliAccountStore } = require('./services/cli-account-store.cjs')
 const { createAccountChainRepository } = require('./services/storage/account-chain-repository.cjs')
@@ -1379,6 +1380,7 @@ app.whenReady().then(async () => {
       return valid.ok ? { ok: true, env: accountId ? cliAccounts.buildEnv(accountId, 'codex') : {} } : valid
     },
   })
+  const blenderMcp = createBlenderMcp({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) })
   registerMcpIpcHandlers({
     registry: mcpRegistry,
     catalog: mcpCatalog,
@@ -1387,6 +1389,7 @@ app.whenReady().then(async () => {
     codexLogin: mcpCodexLogin,
     githubMcp,
     obsMcp,
+    blenderMcp,
     saude: mcpSaude,
     codexStatus: mcpCodexStatus,
     context7Cota: createContext7Cota({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) }),

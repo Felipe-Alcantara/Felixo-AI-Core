@@ -12,6 +12,7 @@ import { GithubMcpEscrita } from './GithubMcpEscrita'
 import { ObsConexao } from './ObsConexao'
 import { MeusDominios } from './MeusDominios'
 import { Context7Uso } from './Context7Uso'
+import { BlenderConexao } from './BlenderConexao'
 import { closeSettings, openSettings } from '../../../settings/settings-events'
 
 const CAMPO = 'felixo-control w-full text-xs'
@@ -137,6 +138,7 @@ export function McpCatalogSection() {
                       </div>
                       {felixo.id === 'github' && item.instalado && <GithubMcpEscrita />}
                       {felixo.id === 'obs' && item.instalado && <ObsConexao />}
+                      {felixo.id.startsWith('blender') && item.instalado && <BlenderConexao id={felixo.id} />}
                     </li>
                   )
                 })}
@@ -625,6 +627,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           Abra o preset “Nome e domínio para o meu negócio” e peça ideias de nome ou se um domínio está livre.
         </p>
       )}
+      {step === 'pronto' && !uncurated && felixo.id.startsWith('blender') && <BlenderConexao id={felixo.id} />}
       {busy && (
         <p className="mt-3 flex items-center gap-2 text-xs text-zinc-400" aria-live="polite">
           <LoaderCircle size={13} aria-hidden="true" className="shrink-0 animate-spin" />

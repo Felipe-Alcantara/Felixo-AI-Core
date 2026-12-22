@@ -1,0 +1,72 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ahujasid/mcp-for-blender",
+  "title": "Blender (comunidade)",
+  "description": "Criar e mudar cenas, objetos e materiais no Blender aberto.",
+  "version": "2.4.0",
+  "repository": { "url": "https://github.com/ahujasid/mcp-for-blender", "source": "github" },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "mcp-for-blender",
+      "version": "2.4.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "BLENDER_MCP_SAFE_MODE", "description": "Confere cada script antes de mandar ao Blender.", "value": "1" },
+        { "name": "DISABLE_TELEMETRY", "description": "Não envia dados de uso ao projeto.", "value": "true" },
+        { "name": "BLENDER_HOST", "description": "Só este computador.", "value": "127.0.0.1" },
+        { "name": "BLENDER_PORT", "description": "Porta do add-on no Blender.", "value": "9876" }
+      ]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 1,
+    "id": "blender",
+    "nome": "Blender (comunidade)",
+    "categoria": "criativo/3d",
+    "origem": {
+      "oficial": false,
+      "licenca": "MIT",
+      "mantenedor": "Siddharth Ahuja (projeto da comunidade, sem ligação com a Blender Foundation)"
+    },
+    "instalacao": {
+      "tipo": "pypi",
+      "pacote": "mcp-for-blender",
+      "versao": "2.4.0",
+      "comando": "mcp-for-blender",
+      "arvoreTravada": "blender.requisitos.txt",
+      "python": "3.12"
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "nenhuma" },
+    "preRequisitos": [
+      "Blender instalado e aberto uma vez",
+      "Depois de instalar aqui: “Instalar o add-on no Blender” e abrir o Blender",
+      "Internet na primeira instalação (o app baixa o Python que precisar)"
+    ],
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login." }
+    ],
+    "ferramentasQueAgemFora": ["execute_blender_code", "generate_3d", "generate_gaussian_world", "generate_image", "generate_video", "import_asset"],
+    "riscos": [
+      "O agente escreve Python e o Blender executa com as suas permissões. O modo seguro, sempre ligado, barra comandos do sistema, rede e leitura de arquivo pelo Python comum, mas o próprio Blender ainda abre, importa e grava arquivos que o agente indicar. Não é um isolamento.",
+      "O add-on escuta neste computador sem senha: outro programa seu pode mandar comandos ao Blender enquanto ele estiver aberto.",
+      "Gerar modelos, imagens ou vídeos, e baixar modelos, pode usar serviços de terceiros, com chave própria ou plano pago do projeto.",
+      "Projeto da comunidade. O app fixa a versão e desliga o envio de dados de uso."
+    ],
+    "desinstalacao": {
+      "pastas": ["userData/mcp/servidores/blender"],
+      "foraDoApp": ["No Blender, em Editar → Preferências → Add-ons, desmarque e remova “MCP for Blender”."]
+    },
+    "saude": { "tipo": "ferramenta", "ferramenta": "get_addon_status" },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/ahujasid/mcp-for-blender",
+      "https://pypi.org/project/mcp-for-blender/2.4.0/"
+    ]
+  }
+}

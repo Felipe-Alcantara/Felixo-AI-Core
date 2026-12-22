@@ -1317,7 +1317,7 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `context7`, `elevenlabs`, `excel`, `github`, `godaddy`, `microsoft-365`, `obs`, `office`, `stripe` e
+instalador. Hoje há as entradas `blender`, `blender-oficial`, `context7`, `elevenlabs`, `excel`, `github`, `godaddy`, `microsoft-365`, `obs`, `office`, `stripe` e
 `zernio`; a `filesystem` e a `registro-br`, que levam a uma função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
 (`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
@@ -1373,6 +1373,18 @@ permissão da pessoa, lê a senha e a porta no `config.json` do obs-websocket (s
 leitura; o app nunca o grava) e troca o resultado do teste por uma conversa direta
 com o obs-websocket v5 (`GetVersion` e `GetSceneList`): versão e número de cenas,
 ou a causa em português. `obs-mcp.test.cjs` usa um obs-websocket falso.
+
+O do Blender está em `blender-mcp.cjs`: acha o programa, instala e liga o add-on
+rodando o próprio Blender com um script fixo (sem shell) e pergunta a versão ao
+socket do add-on em `127.0.0.1`. A comunidade usa a porta 9876 e o oficial a 9877,
+então os dois add-ons convivem. `felixo.ferramentasBloqueadas` vira
+`ferramentasForaDaSessao` no registro: o agente não recebe essas ferramentas e o MCP
+não vai para a configuração das CLIs. `blender-mcp.test.cjs` usa um Blender falso e
+um socket falso.
+
+`instalacao.tipo: "mcpb"` é o pacote `.mcpb` com o código Python (o servidor oficial
+do Blender): endereço https, `sha256`, `arvoreTravada` e `python`; o zip é aberto
+pelo Python do ambiente e `comando` é o módulo rodado com `python -P -m`.
 
 O `github-edicao` gravado no registro exclui mesclar e enviar arquivos, no servidor e na sessão. Só ao abrir o
 terminal, `comConfirmacao` (`github-mcp.cjs`) os devolve, com o programa atrás de `github-mcp-confirm.cjs`: uma ponte

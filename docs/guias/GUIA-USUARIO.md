@@ -1224,6 +1224,39 @@ versão certa. É um serviço na internet: nada é instalado no computador.
   `context7`, o app não liga um segundo.
 - O preset **Atualizar dependências** já pede o Context7.
 
+#### Blender (cenas, objetos e materiais)
+
+O catálogo traz dois servidores, para o Blender que já está no computador (o app
+não instala o Blender):
+
+- **Blender (comunidade)**: cria e muda a cena. O agente escreve Python e o
+  Blender executa, com o modo seguro sempre ligado e o envio de dados desligado.
+- **Blender (oficial, só consulta)**: o servidor da Blender Lab, para entender e
+  documentar o arquivo aberto. Pede o Blender 5.1 ou mais novo. O app tira do
+  agente as ferramentas que executam scripts, porque esse servidor não tem
+  proteção e o app ainda não sabe pedir confirmação script a script.
+
+Sem abrir terminal:
+
+1. **Configurações → Integrações → Catálogo → Blender → Ver e instalar**, depois
+   **Testar** e **Concluir**.
+2. Com o Blender fechado, clique em **Instalar o add-on no Blender**. O app acha o
+   Blender, copia o add-on e o liga. No oficial, também liga **Allow Online Access**
+   nas preferências do Blender, sem o que o add-on não inicia.
+3. Abra o Blender (o add-on liga sozinho) e clique em **Testar conexão**: a resposta
+   é, por exemplo, `Conectado ao Blender 5.1.0`.
+4. Abra o preset **Assistente 3D** (usa a versão da comunidade) e peça "crie um cubo
+   vermelho no centro da cena".
+
+- **O modo seguro não é um isolamento.** Ele barra comandos do sistema, rede e
+  leitura de arquivo pelo Python comum, mas o agente ainda pode pedir ao próprio
+  Blender que abra, importe ou grave um arquivo. Não abra nele o que não confiaria
+  ao agente.
+- **O add-on escuta neste computador sem senha.** Enquanto o Blender estiver aberto,
+  outro programa seu pode mandar comandos a ele.
+- Dois agentes podem usar o mesmo Blender: os pedidos entram numa fila.
+- O Blender da Microsoft Store e o da Steam em outro disco não são achados.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às

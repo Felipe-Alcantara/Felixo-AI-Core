@@ -512,6 +512,56 @@ test('wheel só instala com o SHA-256 certo, sobre a árvore travada e sem resol
   assert.match(comandos[2], /--no-deps .*coisa-1\.0-py3-none-any\.whl$/)
 })
 
+test('mcpb: confere o SHA-256, instala a árvore travada, abre o zip pelo Python do ambiente e roda como módulo', async () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-mcpb-'))
+  const conteudo = Buffer.from('mcpb falso')
+  const sha256 = require('node:crypto').createHash('sha256').update(conteudo).digest('hex')
+  const comandos = []
+  const python = path.join(pasta, 'ambiente', 'bin', 'python')
+  const { mcpb } = createMcpInstallers({
+    userData: pasta,
+    platformName: 'linux',
+    fetchImpl: async () => new Response(conteudo),
+    uv: { run: async (args) => (comandos.push(args.join(' ')), { ok: true }) },
+    runCommand: async ({ command, args }) => {
+      comandos.push([command, ...args].join(' '))
+      fs.mkdirSync(path.join(args.at(-1), 'blmcp'), { recursive: true })
+      fs.writeFileSync(path.join(args.at(-1), 'blmcp', '__main__.py'), 'x')
+      return { ok: true, output: '' }
+    },
+  })
+  const plano = { pacote: 'https://exemplo.org/coisa-1.0.mcpb', comando: 'blmcp', python: '3.12', arvoreTravada: 'lock.txt', sha256: '0'.repeat(64) }
+  await assert.rejects(mcpb({ plano, pasta, catalogDir: pasta }), /SHA-256/)
+  assert.deepEqual(comandos, [])
+  const instalado = await mcpb({ plano: { ...plano, sha256 }, pasta, catalogDir: pasta })
+  assert.deepEqual(instalado, { comando: python, args: ['-P', '-m', 'blmcp'], env: { PYTHONPATH: path.join(pasta, 'codigo') } })
+  assert.match(comandos[1], /--require-hashes.*lock\.txt/)
+  assert.match(comandos[2], /python -I -m zipfile -e .*coisa-1\.0\.mcpb .*codigo$/)
+})
+
+test('Blender: a comunidade nasce com o modo seguro e sem telemetria; o oficial, sem as ferramentas que executam script', async () => {
+  const { userData, registry, chamadas } = montar()
+  const catalog = createMcpCatalog({
+    catalogDir: getBundledMcpCatalogDir(),
+    userData,
+    registry,
+    installers: Object.fromEntries(['pypi', 'mcpb'].map((tipo) => [tipo, async (pedido) => (chamadas.instalar.push(pedido), { comando: path.join(pedido.pasta, 'programa'), args: [], env: {} })])),
+    health: async () => ({ ok: true }),
+  })
+  for (const id of ['blender', 'blender-oficial']) {
+    assert.deepEqual(await catalog.preparar(id), { ok: true })
+    await catalog.concluir(id, {})
+  }
+  // O nome `blender-mcp` no PyPI é o pacote antigo da comunidade: nenhuma variante o instala.
+  assert.deepEqual(chamadas.instalar.map(({ plano }) => plano.pacote.split('/').at(-1)), ['mcp-for-blender', 'blender-1.0.3.mcpb'])
+  const [comunidade, oficial] = registry.resolve(['blender', 'blender-oficial'])
+  assert.deepEqual(comunidade.env, { BLENDER_MCP_SAFE_MODE: '1', DISABLE_TELEMETRY: 'true', BLENDER_HOST: '127.0.0.1', BLENDER_PORT: '9876' })
+  assert.deepEqual(comunidade.ferramentasForaDaSessao, [])
+  assert.deepEqual(oficial.env, { BLENDER_MCP_HOST: '127.0.0.1', BLENDER_MCP_PORT: '9877' })
+  assert.deepEqual(oficial.ferramentasForaDaSessao, ['execute_blender_code', 'execute_blender_code_for_cli'])
+  assert.equal(oficial.gravarNasClis, false)
+})
+
 test('falha de rede é repetida; persistindo, a mensagem sai em português; erro permanente não repete', async () => {
   const dns = { ok: false, message: 'Não foi possível instalar obs-mcp 0.2.0.', output: 'cause: dns error\ncause: error resolving DNS' }
   const montarUv = (respostas) => {

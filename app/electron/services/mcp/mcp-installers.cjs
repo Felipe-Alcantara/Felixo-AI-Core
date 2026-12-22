@@ -191,8 +191,8 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
     return { comando, args: plano.args ?? [], env: {} }
   }
 
-  /** Wheel fora do PyPI: conferido por SHA-256, instalado sobre a árvore travada e sem resolver mais nada. */
-  async function wheel({ plano, pasta, catalogDir, signal, onLog }) {
+  /** Pacote fora do PyPI: conferido por SHA-256 antes de qualquer passo, com as dependências da árvore travada num ambiente próprio. */
+  async function baixarComAmbiente({ plano, pasta, catalogDir, signal, onLog }) {
     const arquivo = path.join(pasta, path.basename(new URL(plano.pacote).pathname))
     const actual = await fetchToFile(plano.pacote, arquivo, { fetchImpl, signal, what: 'o pacote' })
     if (actual !== plano.sha256) throw new Error('O arquivo baixado não confere com a assinatura esperada (SHA-256). Nada foi executado.')
@@ -201,8 +201,16 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
       comRede(() => uv.run(args, { signal, onLog, timeoutMs: INSTALL_TIMEOUT_MS, failureMessage: `Não foi possível instalar ${plano.comando}.` }), { signal, onLog })
     await step(['venv', ambiente, '--python', plano.python])
     await step(['pip', 'install', '--python', ambiente, '--require-hashes', '--only-binary', ':all:', '-r', path.join(catalogDir, plano.arvoreTravada)])
+    const programa = (nome) => (windows ? path.join(ambiente, 'Scripts', `${nome}.exe`) : path.join(ambiente, 'bin', nome))
+    return { arquivo, ambiente, step, programa }
+  }
+
+  /** Wheel fora do PyPI, instalado sobre a árvore travada e sem resolver mais nada. */
+  async function wheel(pedido) {
+    const { plano } = pedido
+    const { arquivo, ambiente, step, programa } = await baixarComAmbiente(pedido)
     await step(['pip', 'install', '--python', ambiente, '--no-deps', arquivo])
-    const comando = windows ? path.join(ambiente, 'Scripts', `${plano.comando}.exe`) : path.join(ambiente, 'bin', plano.comando)
+    const comando = programa(plano.comando)
     if (!fs.existsSync(comando)) throw new Error(`O pacote não trouxe o programa "${plano.comando}".`)
     return { comando, args: plano.args ?? [], env: {} }
   }
@@ -232,7 +240,30 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
     return env
   }
 
-  return { pypi, npm, binario, wheel, chromium }
+  /**
+   * .mcpb com o código Python dentro (o servidor oficial do Blender): é um zip, aberto pelo Python
+   * do ambiente e rodado como módulo. `comando` é o nome do módulo.
+   */
+  async function mcpb(pedido) {
+    const { plano, pasta, signal, onLog } = pedido
+    const { arquivo, programa } = await baixarComAmbiente(pedido)
+    const python = programa('python')
+    const codigo = path.join(pasta, 'codigo')
+    await comRede(
+      () => runCommand({
+        command: python, args: ['-I', '-m', 'zipfile', '-e', arquivo, codigo], env: process.env, cwd: pasta,
+        signal, onLog, spawn, timeoutMs: INSTALL_TIMEOUT_MS, platformName,
+        successMessage: 'Aberto.', failureMessage: 'Não foi possível abrir o pacote baixado.',
+      }),
+      { signal, onLog },
+    )
+    if (!fs.existsSync(path.join(codigo, plano.comando, '__main__.py'))) throw new Error(`O pacote não trouxe o programa "${plano.comando}".`)
+    fs.unlinkSync(arquivo)
+    // -P: a pasta do projeto do agente não entra no caminho de importação do servidor.
+    return { comando: python, args: ['-P', '-m', plano.comando, ...(plano.args ?? [])], env: { PYTHONPATH: codigo } }
+  }
+
+  return { pypi, npm, binario, wheel, mcpb, chromium }
 }
 
 module.exports = { createMcpInstallers, detectarNavegador }

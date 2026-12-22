@@ -677,6 +677,11 @@ contextBridge.exposeInMainWorld('felixo', {
   obsMcp: {
     check: (lerSenha) => ipcRenderer.invoke('obs-mcp:check', { lerSenha }),
   },
+  // Blender (as duas variantes): instala o add-on no Blender do computador e diz se ele responde.
+  blenderMcp: {
+    installAddon: (id) => ipcRenderer.invoke('blender-mcp:addon', id),
+    check: (id) => ipcRenderer.invoke('blender-mcp:check', id),
+  },
   agentPresets: {
     list: () => ipcRenderer.invoke('agent-presets:list'),
     save: (preset) => ipcRenderer.invoke('agent-presets:save', preset),

@@ -1499,6 +1499,11 @@ declare global {
       obsMcp?: {
         check: (lerSenha: boolean) => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
       }
+      /** Add-on do Blender (`blender` e `blender-oficial`): instalar no Blender do computador e testar. */
+      blenderMcp?: {
+        installAddon: (id: string) => Promise<CliInvokeResult & { aviso?: string }>
+        check: (id: string) => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
+      }
       agentPresets?: {
         list: () => Promise<CliInvokeResult & { presets?: Record<string, unknown>[] }>
         save: (

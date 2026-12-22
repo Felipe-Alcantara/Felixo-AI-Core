@@ -118,7 +118,8 @@
                 "binario",
                 "oci",
                 "remoto",
-                "wheel"
+                "wheel",
+                "mcpb"
               ]
             },
             "pacote": {
@@ -249,6 +250,34 @@
                   "pacote": {
                     "type": "string",
                     "pattern": "^https://[^\\s]+\\.whl$"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "tipo"
+                ],
+                "properties": {
+                  "tipo": {
+                    "const": "mcpb"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "pacote",
+                  "versao",
+                  "comando",
+                  "sha256",
+                  "arvoreTravada",
+                  "python"
+                ],
+                "properties": {
+                  "pacote": {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+\\.mcpb$"
                   }
                 }
               }

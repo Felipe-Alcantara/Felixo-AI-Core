@@ -1,0 +1,76 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "org.blender/lab-mcp",
+  "title": "Blender (oficial, só consulta)",
+  "description": "Entender e documentar o arquivo aberto no Blender 5.1+, sem executar scripts.",
+  "version": "1.0.3",
+  "websiteUrl": "https://www.blender.org/lab/mcp-server/",
+  "repository": { "url": "https://projects.blender.org/lab/blender_mcp", "source": "forgejo" },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://projects.blender.org/lab/blender_mcp/releases/download/v1.0.3/blender-1.0.3.mcpb",
+      "version": "1.0.3",
+      "fileSha256": "d6fe04dd17767f7c7fb452142f1f0e6787db575db49f3976a166142683b5b97e",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "BLENDER_MCP_HOST", "description": "Só este computador.", "value": "127.0.0.1" },
+        { "name": "BLENDER_MCP_PORT", "description": "Porta do add-on oficial (a comunidade usa a 9876).", "value": "9877" }
+      ]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 1,
+    "id": "blender-oficial",
+    "nome": "Blender (oficial, só consulta)",
+    "categoria": "criativo/3d",
+    "origem": {
+      "oficial": true,
+      "licenca": "GPL-3.0-or-later",
+      "mantenedor": "Blender Lab (Blender Foundation)"
+    },
+    "instalacao": {
+      "tipo": "mcpb",
+      "pacote": "https://projects.blender.org/lab/blender_mcp/releases/download/v1.0.3/blender-1.0.3.mcpb",
+      "versao": "1.0.3",
+      "sha256": "d6fe04dd17767f7c7fb452142f1f0e6787db575db49f3976a166142683b5b97e",
+      "comando": "blmcp",
+      "arvoreTravada": "blender-oficial.requisitos.txt",
+      "python": "3.12"
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "nenhuma" },
+    "preRequisitos": [
+      "Blender 5.1 ou mais novo, instalado e aberto uma vez",
+      "Depois de instalar aqui: “Instalar o add-on no Blender” e abrir o Blender",
+      "Internet na primeira instalação (o app baixa o Python que precisar)"
+    ],
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login." }
+    ],
+    "ferramentasQueAgemFora": ["render_viewport_to_path", "render_thumbnail_to_path"],
+    "ferramentasBloqueadas": ["execute_blender_code", "execute_blender_code_for_cli"],
+    "riscos": [
+      "O add-on oficial não tem proteção e escuta neste computador sem senha. Por isso o app tira do agente as ferramentas que executam scripts, mas outro programa seu ainda pode mandar comandos ao Blender.",
+      "Instalar o add-on liga “Allow Online Access” nas preferências do Blender: sem isso ele não inicia.",
+      "Duas ferramentas gravam imagens renderizadas em um caminho escolhido pelo agente."
+    ],
+    "desinstalacao": {
+      "pastas": ["userData/mcp/servidores/blender-oficial"],
+      "foraDoApp": [
+        "No Blender, em Editar → Preferências → Get Extensions, desinstale “MCP”.",
+        "Se quiser, desligue “Allow Online Access” em Preferências → System."
+      ]
+    },
+    "saude": { "tipo": "ferramenta", "ferramenta": "get_blendfile_summary_path_info" },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://www.blender.org/lab/mcp-server/",
+      "https://projects.blender.org/lab/blender_mcp/releases/tag/v1.0.3"
+    ]
+  }
+}
