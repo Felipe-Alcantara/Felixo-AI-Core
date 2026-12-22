@@ -27,6 +27,7 @@ const path = require('node:path')
 const { test } = require('node:test')
 
 const FIXTURE = path.join(__dirname, '..', '__fixtures__', 'pty-kill-and-exit.cjs')
+const FIXTURE_EM_LOTE = path.join(__dirname, '..', '__fixtures__', 'pty-kill-em-lote.cjs')
 
 // O timer do node-pty é de 5 s a partir do kill(); com a correção o processo sai
 // em cerca de 1 s. 4,5 s separa os dois com folga para um runner lento.
@@ -61,4 +62,24 @@ test('encerrar uma PTY nativa não imprime AttachConsole nem segura o processo d
     `o processo levou ${relatorio.saiuEmMs - relatorio.killEmMs} ms para sair depois do kill() ` +
       `(limite ${LIMITE_DEPOIS_DO_KILL_MS} ms; o timer do node-pty é de 5 s)`,
   )
+})
+
+// Só o Windows: é o `kill()` de lá que volta antes de o shell morrer, e é a
+// morte simultânea dos shells que derruba o node-pty 1.1.0 (ver o contorno).
+test('fechar várias PTYs de uma vez encerra cada shell antes do próximo kill', { skip: process.platform !== 'win32' }, async () => {
+  const { erro, stdout, stderr } = await new Promise((resolve) => {
+    execFile(
+      process.execPath,
+      [FIXTURE_EM_LOTE, '5', '2'],
+      { env: process.env, timeout: TEMPO_LIMITE_DO_FILHO_MS, encoding: 'utf8', windowsHide: true },
+      (erro, stdout, stderr) => resolve({ erro, stdout, stderr }),
+    )
+  })
+
+  assert.equal(erro, null, `o filho caiu ou travou: ${erro?.message}\n${stderr}`)
+  const lotes = stdout.trim().split(/\r?\n/).map((linha) => JSON.parse(linha))
+  assert.deepEqual(lotes, [
+    { lote: 1, vivos: 0 },
+    { lote: 2, vivos: 0 },
+  ])
 })
