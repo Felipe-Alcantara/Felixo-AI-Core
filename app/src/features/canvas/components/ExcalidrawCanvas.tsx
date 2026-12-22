@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom'
 import { CaptureUpdateAction, Excalidraw, reconcileElements } from '@excalidraw/excalidraw'
 import type { AppState, ExcalidrawImperativeAPI, ExcalidrawProps } from '@excalidraw/excalidraw/types'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
+import { janelaDe } from '../../shared/janelas/multijanela'
 import { isExcalidrawEmbedLink, isolatedEmbedSrc, opensOnlyInBrowser } from '../services/excalidraw-embeds'
 import { EmbedBrowserCard, IsolatedEmbedFrame } from './IsolatedEmbedFrame'
 import { corrigirEscalaDoExcalidraw } from './excalidraw-escala'
@@ -59,6 +60,21 @@ export default function ExcalidrawCanvas({ scene, onSceneChange }: ExcalidrawCan
     api.updateScene({ elements, appState: { viewBackgroundColor }, captureUpdate: CaptureUpdateAction.NEVER })
   }, [scene])
 
+  // O Excalidraw acompanha o arrasto e o soltar no `window` global, que é o da principal. Numa tela extra
+  // o traço nascia com 0×0 e só esticava quando o mouse voltava para a principal. O alvo do repasse é o
+  // `body` da principal: o editor ignora o movimento cujo alvo não é um `HTMLElement` dela.
+  const raiz = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const janela = janelaDe(raiz.current)
+    if (janela === window) return
+    const repassar = (event: PointerEvent) => document.body.dispatchEvent(new PointerEvent(event.type, event))
+    const tipos = ['pointermove', 'pointerup', 'pointercancel'] as const
+    for (const tipo of tipos) janela.addEventListener(tipo, repassar)
+    return () => {
+      for (const tipo of tipos) janela.removeEventListener(tipo, repassar)
+    }
+  }, [])
+
   // O `<Excalidraw>` é um `React.memo` que compara as props por identidade (menos
   // `initialData`, lido só na montagem): uma função nova a cada render do bloco
   // atualizava o editor inteiro e disparava um `onChange` sem edição.
@@ -74,7 +90,10 @@ export default function ExcalidrawCanvas({ scene, onSceneChange }: ExcalidrawCan
 
   // O canvas afastado encolhe o bloco por `transform`, e o editor precisa ser avisado.
   const areaRef = useCallback(
-    (area: HTMLDivElement | null) => (area ? corrigirEscalaDoExcalidraw(area, () => flushSync(() => apiRef.current?.refresh())) : undefined),
+    (area: HTMLDivElement | null) => {
+      raiz.current = area
+      return area ? corrigirEscalaDoExcalidraw(area, () => flushSync(() => apiRef.current?.refresh())) : undefined
+    },
     [],
   )
 

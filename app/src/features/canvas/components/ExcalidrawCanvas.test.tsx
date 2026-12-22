@@ -75,6 +75,30 @@ describe('ExcalidrawCanvas', () => {
     expect(JSON.parse(gravada).elements.map((item: { id: string }) => item.id)).toEqual(['feito-na-tela-extra', 'feito-na-principal'])
   })
 
+  // Numa tela extra o bloco está noutra janela, e o editor ouve o arrasto no `window` da principal.
+  it('o arrasto e o soltar de outra janela chegam ao editor, e param de chegar quando o bloco sai', () => {
+    const moldura = document.body.appendChild(document.createElement('iframe'))
+    const outra = moldura.contentWindow!
+    const recebidos: string[] = []
+    // O Excalidraw ignora o movimento cujo alvo não é um elemento da janela principal.
+    const ouvir = (event: Event) => recebidos.push(`${event.type} ${(event as PointerEvent).clientX} ${event.target instanceof HTMLElement}`)
+    window.addEventListener('pointermove', ouvir)
+    window.addEventListener('pointerup', ouvir)
+
+    const tela = render(<ExcalidrawCanvas scene={null} onSceneChange={vi.fn()} />, {
+      container: moldura.contentDocument!.body.appendChild(moldura.contentDocument!.createElement('div')),
+    })
+    outra.dispatchEvent(new PointerEvent('pointermove', { clientX: 10, bubbles: true }))
+    outra.dispatchEvent(new PointerEvent('pointerup', { clientX: 20, bubbles: true }))
+    tela.unmount()
+    outra.dispatchEvent(new PointerEvent('pointerup', { clientX: 30, bubbles: true }))
+
+    expect(recebidos).toEqual(['pointermove 10 true', 'pointerup 20 true'])
+    window.removeEventListener('pointermove', ouvir)
+    window.removeEventListener('pointerup', ouvir)
+    moldura.remove()
+  })
+
   // O `<Excalidraw>` é um `React.memo` que ignora `initialData` e compara as
   // outras props por identidade: uma função nova atualiza o editor inteiro e
   // dispara um `onChange` sem edição.
