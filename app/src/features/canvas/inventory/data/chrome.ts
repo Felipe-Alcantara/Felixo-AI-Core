@@ -1056,6 +1056,13 @@ export const chromeSurfaces: InventoryElement[] = [
         test: { file: 'scripts/canvas-smoke-onboarding.cjs', check: 'recolherInspector' },
       },
       {
+        locator: 'aria-label="Centralizar ao clicar"',
+        kind: 'button',
+        effect: 'Interruptor (aria-pressed) do que o clique numa linha faz com a vista: ligado, o bloco vai para o centro da área livre; desligado (padrão), só é selecionado. Vale no clique seguinte e grava felixo-ai-core.elements-center-on-click.',
+        failure: 'Sem localStorage a escolha vale só nesta sessão.',
+        test: { file: 'scripts/canvas-smoke-links.cjs', check: 'elementosCentraliza' },
+      },
+      {
         locator: 'Alternar modo de enviar mensagens em massa',
         kind: 'button',
         effect: 'Liga ou desliga o modo de envio em massa (campo de mensagem sob cada terminal); ligar com o inspector recolhido também o expande.',
@@ -1102,8 +1109,8 @@ export const chromeSurfaces: InventoryElement[] = [
       {
         locator: 'onSelect(event.ctrlKey || event.metaKey)',
         kind: 'button',
-        effect: 'Linha do bloco: marca a linha ativa, selectNode seleciona o bloco sem mover nem dar zoom no canvas (a vista organizada fica como está) e, se for terminal, openTerminal abre a gaveta (Ctrl/Cmd+clique abre ao lado dos agentes já abertos) e marca as notificações dele como lidas. Shift+↑/↓ faz o mesmo de qualquer lugar; Alt+↑/↓ e o grip reordenam dentro da pasta (orderIndex salvo). Para levar a vista até o bloco, use a Busca.',
-        failure: 'Bloco fora da vista fica selecionado sem aparecer na tela; a Busca (Ctrl/Cmd+K) é quem centraliza.',
+        effect: 'Linha do bloco: marca a linha ativa, selectNode seleciona o bloco sem mover nem dar zoom no canvas (a vista organizada fica como está; com "Centralizar ao clicar" ligado, useFocusAfterLayout espera a gaveta abrir e chama focusNode) e, se for terminal, openTerminal abre a gaveta (Ctrl/Cmd+clique abre ao lado dos agentes já abertos) e marca as notificações dele como lidas. Shift+↑/↓ faz o mesmo de qualquer lugar; Alt+↑/↓ e o grip reordenam dentro da pasta (orderIndex salvo). Desligado, quem leva a vista até o bloco é a Busca.',
+        failure: 'Com "Centralizar ao clicar" desligado, bloco fora da vista fica selecionado sem aparecer na tela; a Busca (Ctrl/Cmd+K) centraliza.',
         test: { file: 'scripts/canvas-smoke-links.cjs', check: 'focar' },
       },
       {
@@ -1116,6 +1123,7 @@ export const chromeSurfaces: InventoryElement[] = [
     ],
     persistence: [
       'localStorage felixo:elements-dock-collapsed (recolhido)',
+      'localStorage felixo-ai-core.elements-center-on-click (Centralizar ao clicar)',
       'canvas salvo (ordem do dock em data.orderIndex, via reorderNodes → canvas:save)',
       'nenhuma para modo de envio em massa e rascunhos',
     ],
@@ -1129,6 +1137,9 @@ export const chromeSurfaces: InventoryElement[] = [
       { file: 'scripts/canvas-smoke-links.cjs', check: 'focar' },
       { file: 'scripts/canvas-smoke-prompts.cjs', check: 'abrirTerminal' },
       { file: 'scripts/canvas-smoke.cjs', check: 'checarOclusaoDoFixture' },
+      { file: 'src/features/canvas/components/tools/TerminalsPanel.test.tsx' },
+      { file: 'src/features/canvas/hooks/useFocusAfterLayout.test.ts' },
+      { file: 'src/features/canvas/services/center-on-click-preference.test.ts' },
       { file: 'src/features/canvas/components/tools/terminals-panel-collapse.test.ts' },
       { file: 'src/features/canvas/components/tools/terminals-panel-drafts.test.ts' },
       { file: 'src/features/canvas/components/tools/terminals-panel-groups.test.ts' },

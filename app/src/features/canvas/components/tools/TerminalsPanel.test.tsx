@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { instalarLocalStorageEmMemoria } from '../../../shared/test-support/jsdom-storage'
 import { TerminalSessionContext } from '../../terminal/terminal-session-context'
 import type { TerminalSessionStoreApi } from '../../terminal/terminal-session-api'
@@ -44,5 +44,64 @@ describe('selo de consumo na lista Elementos', () => {
     await act(async () => new Promise((ok) => setTimeout(ok, 0)))
     const selos = [...container.querySelectorAll('[data-element-row]')].map((linha) => linha.querySelector('.felixo-node-usage')?.textContent)
     expect(selos).toEqual(['! 5h 84%ctx 31%US$ 4,12 eq.', undefined, undefined])
+  })
+})
+
+describe('"Centralizar ao clicar" na lista Elementos', () => {
+  beforeEach(() => instalarLocalStorageEmMemoria())
+  afterEach(cleanup)
+
+  // Um de cada: a escolha vale para todo tipo de elemento, não só para agentes.
+  const tipos = ['terminal', 'note', 'drawing', 'excalidrawDrawing', 'file', 'group', 'webpage', 'notionTasks', 'n8nExecutions', 'cloud-session', 'claude-api']
+  const todos = tipos.map((tipo) => bloco(tipo, tipo, { label: `Bloco ${tipo}` })) as unknown as typeof nodes
+
+  function montar() {
+    const onSelectNode = vi.fn()
+    const onExpandNode = vi.fn()
+    render(
+      <TerminalSessionContext.Provider value={store}>
+        <TerminalsPanel nodes={todos} activeTerminalId={null} onSelectNode={onSelectNode} onExpandNode={onExpandNode} onReorder={() => {}} />
+      </TerminalSessionContext.Provider>,
+    )
+    return { onSelectNode, onExpandNode }
+  }
+  const botao = () => screen.getByRole('button', { name: 'Centralizar ao clicar' })
+  const clicarEmTodos = () => tipos.forEach((tipo) => fireEvent.click(screen.getByTitle(`Bloco ${tipo}`)))
+  const esperado = (center: boolean) => tipos.map((tipo) => [tipo, { center }])
+
+  it('nasce desligado: o clique só seleciona, e a dica diz isso', () => {
+    const { onSelectNode, onExpandNode } = montar()
+    expect(botao().getAttribute('aria-pressed')).toBe('false')
+    expect(botao().title).toContain('desligado')
+    clicarEmTodos()
+    expect(onSelectNode.mock.calls).toEqual(esperado(false))
+    expect(onExpandNode.mock.calls).toEqual([['terminal', { sideBySide: false }]])
+  })
+
+  it('ligar e desligar vale no clique seguinte, inclusive no Shift+↓', () => {
+    const { onSelectNode } = montar()
+    fireEvent.click(botao())
+    expect(botao().getAttribute('aria-pressed')).toBe('true')
+    expect(botao().title).toContain('ligado.')
+    expect(botao().title).not.toContain('desligado')
+    clicarEmTodos()
+    expect(onSelectNode.mock.calls).toEqual(esperado(true))
+    fireEvent.keyDown(window, { key: 'ArrowDown', shiftKey: true })
+    expect(onSelectNode.mock.lastCall?.[1]).toEqual({ center: true })
+
+    fireEvent.click(botao())
+    onSelectNode.mockClear()
+    clicarEmTodos()
+    expect(onSelectNode.mock.calls).toEqual(esperado(false))
+  })
+
+  it('a escolha continua valendo quando o app abre de novo', () => {
+    montar()
+    fireEvent.click(botao())
+    cleanup()
+    const { onSelectNode } = montar()
+    expect(botao().getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByTitle('Bloco note'))
+    expect(onSelectNode).toHaveBeenCalledWith('note', { center: true })
   })
 })

@@ -1235,6 +1235,51 @@ function criarSessaoDeLinks(deps) {
     exigir((await gravado()).opened.length === 0, passo, 'o cartão abriu o navegador sem clique', await gravado())
   }
 
+  // --- passos: "Centralizar ao clicar" da lista Elementos --------------------
+
+  /** Distância (px de tela) entre o centro do bloco e o da área livre, que exclui sidebar, Elementos e gaveta. */
+  const desvioDoCentro = (id) =>
+    page.evaluate((alvo) => {
+      const caixa = (seletor) => document.querySelector(seletor)?.getBoundingClientRect()
+      const bloco = caixa(`.react-flow__node[data-id="${alvo}"]`)
+      if (!bloco) return null
+      const root = caixa('.react-flow')
+      const livre = {
+        left: caixa('.felixo-workbench-sidebar').right,
+        right: document.querySelector('.felixo-elements-inspector.felixo-anim-corner-dock-expanded') ? caixa('.felixo-elements-inspector').left : root.right,
+        top: caixa('.felixo-canvas-topbar').bottom,
+        bottom: caixa('.felixo-canvas-statusbar').top,
+      }
+      // Sem área útil (menos de 120 px), o app centraliza na janela inteira do canvas.
+      const area = livre.right - livre.left < 120 ? root : livre
+      return {
+        x: Math.round((bloco.left + bloco.right) / 2 - (area.left + area.right) / 2),
+        y: Math.round((bloco.top + bloco.bottom) / 2 - (area.top + area.bottom) / 2),
+        bloco: { left: bloco.left, right: bloco.right },
+        area: { left: area.left, right: area.right },
+      }
+    }, id)
+
+  async function elementosCentraliza() {
+    const passo = 'L14 Elementos: centralizar ao clicar'
+    await focar(NOTE_TITLE)
+    const botao = page.getByRole('button', { name: 'Centralizar ao clicar' })
+    exigir((await botao.getAttribute('aria-pressed')) === 'false', passo, 'o interruptor não nasceu desligado')
+    await botao.click()
+    exigir((await botao.getAttribute('aria-pressed')) === 'true', passo, 'o interruptor não ligou')
+    // O terminal por último: ele abre a gaveta, e o bloco vai para a área que sobra.
+    for (const [id, titulo] of [[WEBPAGE_ID, WEBPAGE_TITLE], [NOTE_ID, NOTE_TITLE], [TERMINAL_ID, TERMINAL_TITLE]]) {
+      await page.locator(`button[title="${titulo}"]`).first().click()
+      // A gaveta entra em 180 ms e a câmera anda em 240 ms.
+      await pausa(900)
+      const desvio = await desvioDoCentro(id)
+      exigir(desvio && Math.abs(desvio.x) <= 4 && Math.abs(desvio.y) <= 4, passo, `"${titulo}" não ficou no centro da área livre`, desvio)
+    }
+    await page.getByRole('button', { name: 'Fechar terminal' }).click()
+    await botao.click()
+    await focar(NOTE_TITLE)
+  }
+
   async function executar() {
     const pagina = await subirPaginaLocal()
     DOCS_URL = `${pagina.url}docs`
@@ -1254,7 +1299,8 @@ function criarSessaoDeLinks(deps) {
       await paginaWebMenuDeLink(pagina.url)
       await paginaWebBarraEBotao(pagina.url)
       await pedidoDeAgente()
-      log('L0–L13 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, toque), Página Web e pedido de agente')
+      await elementosCentraliza()
+      log('L0–L14 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, toque), Página Web, pedido de agente e centralizar pela lista')
     } finally {
       await pagina.fechar()
     }

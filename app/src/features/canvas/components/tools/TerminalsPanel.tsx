@@ -20,6 +20,8 @@ import {
   KeyRound,
   Loader2,
   ListTodo,
+  Locate,
+  LocateFixed,
   MessagesSquare,
   Pencil,
   PenTool,
@@ -39,6 +41,7 @@ import { useCanvasSurfaces } from '../../hooks/canvas-surfaces-context'
 import { DICA_DE_DESTACAR } from '../../../shared/janelas/atalhos-de-janela'
 import { useSuperficie } from '../../../shared/janelas/superficie-contexto'
 import { INSPECTOR_WIDTH } from '../../services/canvas-surfaces'
+import { loadCenterOnClick, saveCenterOnClick } from '../../services/center-on-click-preference'
 import { NARROW_VIEWPORT_WIDTH } from '../../services/sidebar-narrow'
 import { nextActiveIndex, shouldHandleGlobalShiftArrow } from './terminals-panel-navigation'
 import { pendingDraftNodeIds, type TerminalDrafts } from './terminals-panel-drafts'
@@ -78,8 +81,8 @@ type TerminalsPanelProps = {
    * on the terminal's card on the canvas, which bypasses this list entirely.
    * Keeps the highlighted row in sync with that case. */
   activeTerminalId: string | null
-  /** Seleciona o bloco sem mover nem dar zoom no canvas: a lista não pode desfazer a vista que a pessoa organizou. */
-  onSelectNode: (nodeId: string) => void
+  /** Seleciona o bloco. Só com `center` ("Centralizar ao clicar" ligado) a vista do canvas vai até ele. */
+  onSelectNode: (nodeId: string, options: { center: boolean }) => void
   /** Opens the terminal's side drawer, ready to type. No-op for other block types. */
   onExpandNode: (nodeId: string, options?: { sideBySide?: boolean }) => void
   /** Moves `nodeId` so it lands immediately before/after `targetId` in the
@@ -130,9 +133,10 @@ function elementTitle(node: Node<CanvasNodeData>) {
  * empty it stays visible as a calm inspector state, keeping the workspace
  * frame stable instead of making the canvas jump sideways.
  *
- * Clicking a row centers it on the canvas and, for terminals, opens the side
- * drawer ready to type (other block types already show their content inline
- * on the canvas card, so focusing is enough). Shift+Arrow Up/Down navigate
+ * Clicking a row selects the block (and, with "Centralizar ao clicar" on,
+ * centers it on the canvas) and, for terminals, opens the side drawer ready to
+ * type (other block types already show their content inline on the canvas
+ * card, so selecting is enough). Shift+Arrow Up/Down navigate
  * the list from anywhere on screen, regardless of which window/element has
  * focus, and immediately focus + expand the newly selected block.
  *
@@ -173,6 +177,7 @@ export function TerminalsPanel({
   // live here (not inside each row) so the header's "Enviar todas" button can
   // flush every non-empty draft in one click.
   const [composeMode, setComposeMode] = useState(false)
+  const [centerOnClick, setCenterOnClick] = useState(loadCenterOnClick)
   // Collapsed the dock is just its title bar, so the canvas' bottom-right
   // corner stays usable. The choice is remembered across sessions.
   const [collapsed, setCollapsed] = useState(() => readDockCollapsed(browserStorage()))
@@ -240,6 +245,11 @@ export function TerminalsPanel({
       return
     }
     setCollapsedPreference(!collapsed)
+  }
+
+  const toggleCenterOnClick = () => {
+    setCenterOnClick(!centerOnClick)
+    saveCenterOnClick(!centerOnClick)
   }
 
   const setDraft = (nodeId: string, text: string) => {
@@ -349,7 +359,7 @@ export function TerminalsPanel({
 
   // Ctrl/Cmd+clique abre o agente ao lado dos que já estão na gaveta.
   const activateNode = (node: Node<CanvasNodeData>, sideBySide = false) => {
-    onSelectNode(node.id)
+    onSelectNode(node.id, { center: centerOnClick })
     if (node.type === 'terminal') {
       onExpandNode(node.id, { sideBySide })
     }
@@ -620,6 +630,22 @@ export function TerminalsPanel({
             {elements.length}
           </span>
           <ChevronDown size={14} className="shrink-0 text-zinc-400" />
+        </button>
+        <button
+          type="button"
+          onClick={toggleCenterOnClick}
+          title={
+            centerOnClick
+              ? 'Centralizar ao clicar: ligado. Clicar num elemento leva a vista até ele.'
+              : 'Centralizar ao clicar: desligado. Clicar num elemento só o seleciona, sem mover a vista.'
+          }
+          aria-label="Centralizar ao clicar"
+          aria-pressed={centerOnClick}
+          className={`felixo-btn-icon rounded-sm p-1 hover:bg-white/10 ${
+            centerOnClick ? 'bg-white/10 text-(--f-core-active)' : 'text-zinc-400'
+          }`}
+        >
+          {centerOnClick ? <LocateFixed size={14} /> : <Locate size={14} />}
         </button>
         <button
           type="button"

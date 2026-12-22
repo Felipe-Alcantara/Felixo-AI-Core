@@ -246,6 +246,7 @@ import { useMatrixArrange } from '../hooks/useMatrixArrange'
 import { useSidebarShortcuts } from '../hooks/useSidebarShortcuts'
 import { SIDEBAR_ARRANGE_MODES, sidebarActionFromEvent } from '../services/sidebar-shortcuts'
 import { useRouteHighlight } from '../hooks/useRouteHighlight'
+import { useFocusAfterLayout } from '../hooks/useFocusAfterLayout'
 import { useSafeViewport, type FlowPositionMapper } from '../hooks/useSafeViewport'
 import { useWebpageOpeners } from '../hooks/useWebpageOpeners'
 import type {
@@ -1457,15 +1458,17 @@ function CanvasInner({
     [centerNodeInSafeArea, nodes, setNodes],
   )
 
-  // Elementos → só seleciona: clicar na lista não pode mover nem dar zoom no
-  // canvas, senão a vista que a pessoa organizou se perde a cada clique.
+  // Elementos → seleciona. A vista só vai até o bloco com "Centralizar ao
+  // clicar" ligado; sem ele, o clique não desfaz a vista que a pessoa organizou.
+  const focusNodeAfterLayout = useFocusAfterLayout(flowContainerRef, focusNode)
   const selectNode = useCallback(
-    (nodeId: string) => {
+    (nodeId: string, { center }: { center: boolean }) => {
       setNodes((current) =>
         current.map((item) => ({ ...item, selected: item.id === nodeId })),
       )
+      if (center) focusNodeAfterLayout(nodeId)
     },
-    [setNodes],
+    [focusNodeAfterLayout, setNodes],
   )
 
   // Dock reorder: the node array's order IS the dock's list order and the
