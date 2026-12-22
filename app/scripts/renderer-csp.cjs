@@ -43,15 +43,14 @@ const { createHash } = require('node:crypto')
  * domínio da lista dele (14). `reddit.com` vira o frame de embed.reddit.com;
  * os links youtube.com/youtu.be viram www.youtube.com/embed, vimeo.com vira
  * player.vimeo.com e figma.com vira www.figma.com/embed. `twitter.com` e
- * `x.com` não têm frame (cartão "abrir no navegador"). `app.excalidraw.com` e
- * `www.val.town` são para onde o link.excalidraw.com/l/ e o val.town redirecionam.
+ * `x.com` não têm frame (cartão "abrir no navegador"). `www.val.town` é para
+ * onde o val.town redireciona.
  */
 const EXCALIDRAW_EMBED_FRAME_HOSTS = Object.freeze([
   'https://www.youtube.com',
   'https://player.vimeo.com',
   'https://www.figma.com',
   'https://link.excalidraw.com',
-  'https://app.excalidraw.com',
   'https://gist.github.com',
   'https://embed.reddit.com',
   'https://*.simplepdf.eu',

@@ -68,6 +68,8 @@ describe('embeds com script de terceiro rodam isolados da origem do app', () => 
     expect(opensOnlyInBrowser('https://x.com/u/status/123')).toBe(true)
     expect(opensOnlyInBrowser('https://twitter.com/u/status/123')).toBe(true)
     expect(opensOnlyInBrowser('https://x.com/u')).toBe(false)
+    expect(opensOnlyInBrowser('https://link.excalidraw.com/l/a/b')).toBe(true)
+    expect(opensOnlyInBrowser('https://link.excalidraw.com/readonly/a')).toBe(false)
     expect(isolatedEmbedSrc('https://www.reddit.com/r/sub/comments/abc/slug', 'light')).toBe(
       'https://embed.reddit.com/r/sub/comments/abc/slug/?embed=true&theme=light',
     )

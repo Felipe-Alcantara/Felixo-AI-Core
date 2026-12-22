@@ -16,11 +16,11 @@ export function IsolatedEmbedFrame({ src }: { src: string }) {
   )
 }
 
-/** Lugar do post que o X não deixa desenhar aqui; o link sai pelo navegador (guarda da janela). */
+/** Lugar do embed que fica em branco aqui (`opensOnlyInBrowser`); o link sai pelo navegador (guarda da janela). */
 export function EmbedBrowserCard({ link }: { link: string }) {
   return (
     <div className="excalidraw__embeddable flex h-full w-full flex-col items-center justify-center gap-2 bg-zinc-800 p-4 text-center text-sm text-zinc-100">
-      <p>O X não mostra o post dentro do desenho.</p>
+      <p>Este link não abre dentro do desenho.</p>
       <a href={link} target="_blank" rel="noreferrer" className="underline focus-visible:outline-2">
         Abrir no navegador
       </a>

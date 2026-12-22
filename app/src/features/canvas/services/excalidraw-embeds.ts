@@ -13,7 +13,8 @@
  * três não passam pelo frame padrão: Reddit e Gist vão para a página de embed
  * do próprio site (`isolatedEmbedSrc`, outra origem, num
  * `ISOLATED_EMBED_SANDBOX` sem `allow-same-origin` nem `allow-top-navigation`)
- * e X vira cartão "abrir no navegador" (`opensOnlyInBrowser`).
+ * e X vira cartão "abrir no navegador" (`opensOnlyInBrowser`, que também leva
+ * o `link.excalidraw.com/l/`).
  */
 
 /** Os 14 domínios da lista do Excalidraw 0.18 (iguais a `EXCALIDRAW_EMBED_LINK_HOSTS` da CSP). */
@@ -46,6 +47,7 @@ const TWEET = /(?:https?:\/\/)?(?:(?:w){3}\.)?(?:twitter|x)\.com\/[^/]+\/status\
 const REDDIT =
   /^(?:http(?:s)?:\/\/)?(?:www\.)?reddit\.com\/r\/([a-zA-Z0-9_]+)\/comments\/([a-zA-Z0-9_]+)\/([a-zA-Z0-9_]+)\/?(?:\?[^#\s]*)?(?:#[^\s]*)?$/
 const GIST = /^https:\/\/gist\.github\.com\/([\w_-]+)\/([\w_-]+)/
+const EXCALIDRAW_EDITOR = /^https:\/\/link\.excalidraw\.com\/l\//
 // O Excalidraw 0.18.1 troca o primeiro "/v" do link: sem www., "https://val.town/v/…" vira "https://embedal.town/…".
 const VALTOWN = /^https:\/\/(?:www\.)?val\.town\/(?:v|embed)\/([\w$]+\.[\w$]+)/
 
@@ -64,13 +66,14 @@ export function isExcalidrawEmbedLink(link: string | null | undefined): boolean 
 }
 
 /**
- * X/Twitter não se desenha no frame isolado (medido em 22/12/2026 no app: a
- * página busca o post com `Origin: null` e o CORS do X só aceita a origem
- * dele). Vira cartão; quem chama precisa perguntar aqui antes, senão o
- * Excalidraw monta o `srcdoc` com o script do X.
+ * Links que ficam em branco sem a origem própria (medido em 22/12/2026 no app):
+ * o X busca o post com `Origin: null` e o CORS dele só aceita a origem dele, e
+ * `link.excalidraw.com/l/` redireciona para o editor, que quebra sem storage.
+ * Viram cartão; quem chama precisa perguntar aqui antes, senão o Excalidraw
+ * monta o `srcdoc` com o script do X.
  */
 export function opensOnlyInBrowser(link: string | null | undefined): boolean {
-  return Boolean(link && TWEET.test(link))
+  return Boolean(link && (TWEET.test(link) || EXCALIDRAW_EDITOR.test(link)))
 }
 
 /**
