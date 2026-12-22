@@ -97,7 +97,9 @@ function getAppPaths(options = {}) {
         environment,
       })
 
-  const logs = safeGetPath(electronApp, 'logs', platformPath.join(userData, 'logs'))
+  // Perfil isolado leva os logs junto: no macOS o `logs` do Electron é ~/Library/Logs, fora dele.
+  const profileLogs = platformPath.join(userData, 'logs')
+  const logs = overriddenUserData ? profileLogs : safeGetPath(electronApp, 'logs', profileLogs)
   const cache = safeGetPath(
     electronApp,
     'sessionData',

@@ -842,8 +842,10 @@ felixo devtools quit
 ```
 
 Ele usa CDP em uma instância Electron destacada, com `userData` temporário e
-janela invisível por padrão. `--real-profile` é excepcional e recusa iniciar se
-o perfil aparentar já estar em uso. O CLI expõe `buttons`, `text`, `click`,
+janela invisível por padrão. Os logs ficam nesse perfil (`<perfil>/logs`), também
+no macOS, sem tocar no `~/Library/Logs` do app em uso. `--real-profile` é
+excepcional e recusa iniciar se o perfil aparentar já estar em uso. O CLI expõe
+`buttons`, `text`, `click`,
 `type`, `press`, `eval` e `main` em chamadas curtas; `screenshot` usa a captura
 nativa do Electron para funcionar também quando a janela oculta não pinta pelo
 GPU no Windows. Em CI Linux sem display, Xvfb continua sendo o fallback do

@@ -2905,8 +2905,11 @@ exibe quantos chunks permanecem visíveis e quando há dados anteriores fora da
 janela.
 
 O processo principal recebe o mesmo evento antes de encaminhá-lo ao renderer e
-o grava em JSONL em `app.getPath('userData')/logs/terminal-output`. O arquivo é
-somente da execução atual do app: `clear` troca a geração e ignora eventos
+o grava em JSONL em `logs/terminal-output`, na pasta de logs de `core/app-paths.cjs`:
+dentro do `userData` no Windows e no Linux, em `~/Library/Logs/<app>` no macOS e,
+com `FELIXO_USER_DATA_DIR`, sempre dentro desse perfil (vale para `logs/qa`
+também). O arquivo é somente da execução atual do app: `clear` troca a geração
+e ignora eventos
 tardios das sessões limpas; a inicialização remove arquivos de sessão antigos;
 o encerramento remove o arquivo corrente. A exportação de análise consulta o
 arquivo completo, portanto a janela React não causa perda de conteúdo. Se a
