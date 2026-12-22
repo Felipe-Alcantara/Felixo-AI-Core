@@ -2,6 +2,37 @@
 
 Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco cobre uma atualização publicada: o mais recente fica no topo e é o texto da release dessa versão. As notas técnicas de cada versão estão nas [Releases](https://github.com/Felipe-Alcantara/Felixo-AI-Core/releases), e o histórico completo está no `git log`.
 
+## Atualização de 22 de dezembro de 2026 (reúne o que entrou desde 25/11)
+
+### Novidades
+
+- **Janelas:** o terminal, os painéis, os blocos e o canvas inteiro podem ir para outra janela ou outro monitor sem reiniciar o agente. Há também um modo picture-in-picture, sempre no topo. No Windows e no Linux, fechar a janela esconde o app na bandeja e os agentes seguem rodando.
+- **Terminais lado a lado:** arraste o cabeçalho até a borda de outro painel para dividir a tela, use tela cheia e pule entre agentes com Alt+1 a Alt+9.
+- **Configurações:** viraram um diálogo sobre o app, com busca e tópicos (Aparência, Agentes, Contas e limites, Integrações, Privacidade, Voz, Atalhos e outros).
+- **MCP:** um catálogo instala e testa servidores sem terminal, com OBS, Zernio e GitHub, e você escolhe quais cada agente recebe.
+- **n8n:** instale e ligue o n8n pelo app, veja as execuções recentes num bloco e deixe os agentes listarem, criarem e rodarem workflows.
+- **Contas e modelos:** a lista de modelos é a da conta escolhida, com a versão real ao lado do apelido, e o app avisa quando um modelo vai sair de linha.
+- **Limites e uso:** uma tela só diz qual conta usar agora, quanto falta e quem está gastando.
+- **GitHub:** várias contas ao mesmo tempo, escolhidas por agente.
+- **Presets:** levam prompts, campos para preencher na abertura e as ferramentas que exigem.
+- **Pergunta rápida:** a caixa Perguntar consulta uma IA sem abrir terminal.
+- **Tarefas Notion:** o Painel ganhou o botão "Abrir pasta" nos repositórios que têm pasta local.
+- **Cofre:** chaves e tokens ganharam uma cópia no cofre do sistema operacional.
+- **Também:** áudio e vídeo tocam no bloco de arquivo, um gerador monta prompts a partir do objetivo e do contexto, e a mesma mensagem pode ir para vários agentes de uma vez.
+
+### Correções
+
+- Uma nota editada logo antes de fechar o app não se perde mais.
+- Se o terminal for encerrado no meio de um texto grande, o app não diz mais que o texto foi enviado. O aviso de "enviado sem o arquivo de contexto" também não aparece quando o terminal recusou o texto.
+- Chaves, tokens e senhas são escondidos do mesmo jeito em todo o app, inclusive nos erros do Git e no que os agentes leem do canvas.
+- Os menus "Ligar agente" e de cor da moldura não saem mais do bloco nem da janela.
+- O Ctrl+K se apresenta como busca de blocos e, apertado de novo, volta o cursor ao campo.
+- Um prompt do catálogo que você editou aparece uma vez só no Chat, com o botão "Restaurar padrão".
+- As CLIs instaladas pelo app são consertadas na abertura quando ficam incompletas, e a versão anterior volta se a atualização falhar.
+- As últimas colunas do terminal não saem mais cortadas, e a barra de rolagem aparece sozinha no Claude Code e no Codex.
+
+Ficaram de fora os ajustes internos de testes, de integração contínua e de release. Estão no `git log`.
+
 ## Atualização de 25 de novembro de 2026 (reúne o que entrou desde 18/11)
 
 ### Novidades
