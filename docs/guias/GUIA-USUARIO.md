@@ -1398,7 +1398,8 @@ terminal nem de Node.
   automatizar redes sociais e lojas pode violar os termos do site.
 
 As capturas de tela e os arquivos salvos ficam nos dados do app, em
-`mcp/saidas/playwright`, e continuam lá se você desinstalar.
+`mcp/saidas/playwright`, e continuam lá se você desinstalar. Ali também fica o
+texto de cada página que o agente abriu (arquivos `.yml`).
 
 #### Context7: documentação atual das bibliotecas
 
