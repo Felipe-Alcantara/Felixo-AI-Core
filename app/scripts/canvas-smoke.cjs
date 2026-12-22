@@ -1230,6 +1230,138 @@ async function checarRevogarPermissaoDoSite(page, base) {
   await exigirDecisoes('', 'depois de sair sem responder')
 }
 
+/**
+ * Mesa de trabalho no app de verdade: Página Web, nota e painel vazio ao lado do agente. A página não
+ * recarrega ao entrar nem ao sair, a nota leva o texto, os painéis cobrem a área e o menu fica por cima.
+ */
+async function checarMesaComNotaEPaginaWeb(page, base) {
+  const teto = { timeout: INTERACTION_TIMEOUT_MS }
+  const falhar = (mensagem, dados) => {
+    throw new Error(`[canvas-smoke] mesa: ${mensagem}${dados === undefined ? '' : ` ${JSON.stringify(dados)}`}`)
+  }
+  const exigir = async (condicao, mensagem, medir) => {
+    if (!(await esperarAte(condicao, { timeoutMs: INTERACTION_TIMEOUT_MS }))) falhar(mensagem, medir ? await medir() : undefined)
+  }
+  const abrirMais = (painel) => page.locator(`[data-felixo-pane-drag="${painel}"] [data-felixo-header-menu="dividir"]`).click()
+  const escolher = (titulo) => page.locator(`[data-felixo-add-beside-option][title="Abrir ${titulo} ao lado deste painel"]`).click()
+  // A página está como antes? O mesmo <webview> e a mesma janela lá dentro: recarregar apagaria a marca.
+  const paginaIntacta = () =>
+    page.evaluate(async () => {
+      const webview = document.querySelector('[data-id="fixture-webpage"] webview') ?? document.querySelector('[data-felixo-mesa-bloco="fixture-webpage"] webview')
+      return webview === window.__felixoWebviewDaMesa && (await webview.executeJavaScript('window.__felixoNaMesa')) === 7
+    })
+  // Onde a página é desenhada em relação ao painel, e quem recebe o clique no meio dele.
+  const medirPagina = () =>
+    page.evaluate(() => {
+      const lugar = document.querySelector('[data-felixo-mesa-slot="fixture-webpage"]')?.getBoundingClientRect()
+      const caixa = document.querySelector('[data-felixo-mesa-bloco="fixture-webpage"]')
+      if (!lugar || !caixa) return null
+      const box = caixa.getBoundingClientRect()
+      return {
+        sobra: Math.max(Math.abs(box.left - lugar.left), Math.abs(box.top - lugar.top), Math.abs(box.width - lugar.width), Math.abs(box.height - lugar.height)),
+        naFrente: document.elementFromPoint(lugar.left + lugar.width / 2, lugar.bottom - 20)?.tagName === 'WEBVIEW',
+        largura: Math.round(lugar.width),
+        altura: Math.round(lugar.height),
+      }
+    })
+  const paginaNoPainel = async () => {
+    const medida = await medirPagina()
+    return Boolean(medida && medida.sobra <= 1 && medida.naFrente && medida.largura > 100 && medida.altura > 100)
+  }
+  const capturar = async (nome) => {
+    const arquivo = visualOutputPath(`mesa-${nome}.png`)
+    fs.mkdirSync(path.dirname(arquivo), { recursive: true })
+    await page.screenshot({ path: arquivo })
+  }
+
+  // As conferências anteriores removem blocos do fixture: repõe todos e leva a página a um endereço que abre.
+  await prepararFixture(page)
+  const barra = page.locator('[data-id="fixture-webpage"]').getByRole('textbox', { name: 'Endereço da página' })
+  await barra.fill(`${base}/mesa`)
+  await barra.press('Enter')
+  await exigir(
+    () => page.evaluate((url) => document.querySelector('[data-id="fixture-webpage"] webview')?.getURL() === url, `${base}/mesa`),
+    'a página da mesa não abriu',
+  )
+  await page.evaluate(async () => {
+    const webview = document.querySelector('[data-id="fixture-webpage"] webview')
+    window.__felixoWebviewDaMesa = webview
+    await webview.executeJavaScript('window.__felixoNaMesa = 7')
+  })
+  // Com o canvas afastado o cartão mostra só "Abrir <agente>".
+  await page.locator('[data-id="fixture-terminal"]').getByRole('button', { name: /^(Abrir Agente fixture|Expandir terminal)$/ }).first().dispatchEvent('click')
+  await page.locator('[data-canvas-terminal-drawer]').waitFor({ state: 'visible', ...teto })
+
+  await abrirMais('fixture-terminal')
+  await escolher('Web fixture')
+  await exigir(paginaNoPainel, 'a Página Web não cobriu o painel', medirPagina)
+  if (!(await paginaIntacta())) falhar('a Página Web recarregou ao entrar na mesa')
+  await page.locator('[data-id="fixture-webpage"] [data-felixo-na-mesa]').waitFor({ state: 'attached', ...teto })
+
+  await abrirMais('fixture-webpage')
+  // O menu precisa ficar por cima da página: ela some enquanto ele está aberto.
+  await exigir(
+    () =>
+      page.evaluate(() => {
+        const box = document.querySelector('.felixo-header-menu')?.getBoundingClientRect()
+        return Boolean(box && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest('.felixo-header-menu'))
+      }),
+    'o menu ficou atrás da Página Web',
+  )
+  await capturar('menu-sobre-a-pagina')
+  await escolher('Nota fixture')
+  await exigir(paginaNoPainel, 'a Página Web não voltou depois do menu', medirPagina)
+
+  const nota = page.locator('[data-felixo-mesa-slot="fixture-note"] textarea')
+  await nota.fill('texto escrito na mesa')
+  await esperarBlocoSalvo(page, 'fixture-note', (salvo) => salvo?.data?.text === 'texto escrito na mesa', 'o texto digitado na mesa')
+  // Para cima: na gaveta estreita os painéis empilham, e não há vizinho dos lados.
+  await nota.press('Alt+Shift+ArrowUp')
+  await exigir(
+    async () => (await page.locator('[data-felixo-pane-focused="true"]').getAttribute('data-felixo-mesa-pane')) !== 'fixture-note',
+    'Alt+Shift+seta de dentro da nota não mudou o painel em foco',
+  )
+
+  await abrirMais('fixture-note')
+  await page.locator('[data-felixo-add-empty-option]').click()
+  const cobertura = () =>
+    page.evaluate(() => {
+      const area = document.querySelector('[data-felixo-mosaic]').getBoundingClientRect()
+      const paineis = [...document.querySelectorAll('[data-felixo-mosaic-pane]')].map((item) => item.getBoundingClientRect())
+      return { paineis: paineis.length, coberto: paineis.reduce((soma, r) => soma + r.width * r.height, 0) / (area.width * area.height) }
+    })
+  await exigir(async () => {
+    const { paineis, coberto } = await cobertura()
+    return paineis === 4 && Math.abs(coberto - 1) < 0.01
+  }, 'os quatro painéis não cobriram a área', cobertura)
+  await capturar('na-gaveta')
+
+  await page.locator('[data-felixo-header-menu="gaveta"]').click()
+  await page.getByRole('menuitemcheckbox', { name: 'Tela cheia' }).click()
+  await exigir(paginaNoPainel, 'a Página Web não acompanhou a tela cheia', medirPagina)
+  if (!(await paginaIntacta())) falhar('a Página Web recarregou na tela cheia')
+  await capturar('tela-cheia')
+
+  // Fechar os painéis devolve cada conteúdo ao cartão, como estava.
+  for (const painel of ['fixture-webpage', 'fixture-note']) {
+    await page.locator(`[data-felixo-pane-drag="${painel}"] [aria-label="Fechar painel"]`).click()
+  }
+  await exigir(
+    () =>
+      page.evaluate(
+        () =>
+          !document.querySelector('[data-id="fixture-webpage"] [data-felixo-na-mesa]') &&
+          !document.querySelector('[data-id="fixture-note"] [data-felixo-na-mesa]') &&
+          document.querySelector('[data-id="fixture-note"] textarea')?.value === 'texto escrito na mesa',
+      ),
+    'o conteúdo não voltou ao cartão',
+  )
+  if (!(await paginaIntacta())) falhar('a Página Web recarregou ao sair da mesa')
+  await page.getByRole('button', { name: 'Sair da tela cheia' }).click()
+  await page.getByRole('button', { name: 'Fechar terminal' }).click()
+  await page.waitForFunction(() => !document.querySelector('[data-canvas-terminal-drawer]'), null, teto)
+}
+
 /** Menu de perfil: cria e usa um perfil, volta ao Padrão, troca de volta e exclui (com confirmação). */
 async function checarPerfilDoNavegador(page) {
   const pagina = page.locator('[data-id="fixture-webpage"]')
@@ -1327,6 +1459,7 @@ async function checarControlesDosBlocos(page) {
     await checarVoltarEAvancarNaPaginaWeb(page, paginas.base)
     await checarRevogarPermissaoDoSite(page, paginas.base)
     await checarPerfilDoNavegador(page)
+    await checarMesaComNotaEPaginaWeb(page, paginas.base)
   } finally {
     paginas.fechar()
   }
