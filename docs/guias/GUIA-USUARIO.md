@@ -1004,7 +1004,34 @@ ambiente do terminal; não é gravado nos arquivos das CLIs.
   trazer instruções escondidas para o agente.
 - O preset **Revisor de PR** já recebe o GitHub só leitura.
 
-#### ElevenLabsStripe (só leitura, comece na área restrita)
+#### ElevenLabsStripeOBS Studio (cuidar da live)
+
+O catálogo traz o **OBS Studio** (projeto da comunidade): o agente vê cenas e
+fontes, troca de cena, cuida do áudio e controla a gravação e a transmissão.
+Precisa do OBS Studio 28 ou mais novo, sem abrir terminal:
+
+1. No OBS, abra **Ferramentas → Configurações do servidor WebSocket**, marque
+   **Ativar servidor WebSocket** e clique em **OK**. Deixe o OBS aberto.
+2. No app, **Configurações → Integrações → Catálogo → OBS Studio → Ver e instalar**.
+3. Depois de instalar, marque **Usar a senha que o OBS criou**: o app lê a
+   configuração do OBS deste computador e guarda a senha no cofre; ela não aparece
+   na tela. Sem marcar, cole a senha de **Mostrar informações de conexão**.
+4. **Testar** responde, por exemplo, `Conectado ao OBS 32.2.2, 6 cenas`, ou diz a
+   causa: OBS fechado, servidor WebSocket desligado ou senha recusada.
+5. **Concluir**. Abra o preset **Diretor de live** e peça "liste minhas cenas".
+
+No OBS já instalado, o item do catálogo tem **Testar conexão** e **Ler a senha do
+OBS de novo** (para quando a senha mudar no OBS). O app só lê a configuração do
+OBS; não muda nada nela.
+
+- **O agente mexe na live de verdade.** Fora do modo yolo a CLI costuma pedir
+  confirmação antes de usar uma ferramenta; no yolo ele age sem perguntar,
+  inclusive para iniciar ou encerrar a transmissão. O Diretor de live nasce sem yolo.
+- Uma das ferramentas devolve a chave da transmissão.
+- O servidor WebSocket do OBS aceita conexões da rede local: quem tem a senha
+  controla o OBS.
+
+#### Filesystem: (só leitura, comece na área restrita)
 
 O catálogo traz o **Stripe** oficial (`https://mcp.stripe.com`): o agente consulta
 vendas, assinaturas e saldo, com login no navegador e sem colar chave. Antes,

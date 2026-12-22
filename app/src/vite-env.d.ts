@@ -1418,11 +1418,13 @@ declare global {
         test: (
           id: string,
           secrets: Record<string, string>,
+          usarSenhaDoObs?: boolean,
         ) => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
         finish: (
           id: string,
           secrets: Record<string, string>,
           emTodoAgente: boolean,
+          usarSenhaDoObs?: boolean,
         ) => Promise<CliInvokeResult & { server?: import('./features/canvas/services/mcp-servers').McpServer }>
         discard: (id: string) => Promise<CliInvokeResult>
         uninstall: (id: string) => Promise<CliInvokeResult & { foraDoApp?: string[]; aviso?: string }>
@@ -1438,6 +1440,10 @@ declare global {
       githubMcp?: {
         status: () => Promise<CliInvokeResult & { conectado?: boolean; escrita?: boolean }>
         setWrite: (ligar: boolean) => Promise<CliInvokeResult & { conectado?: boolean; escrita?: boolean }>
+      }
+      /** OBS MCP instalado: testa a conexão; `lerSenha` busca antes a senha atual no arquivo do OBS. */
+      obsMcp?: {
+        check: (lerSenha: boolean) => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
       }
       agentPresets?: {
         list: () => Promise<CliInvokeResult & { presets?: Record<string, unknown>[] }>
