@@ -3321,7 +3321,7 @@ e no build do repositorio:
 | Ponto | Resultado |
 | --- | --- |
 | (a) PID, historico e digitacao | mesmo PID na principal, na auxiliar e na volta; 400 linhas inteiras; nenhum `pty:kill`; 12 ciclos pelos tres caminhos de fechamento |
-| (b) DPR entre monitores de escalas diferentes | **nao medido**: um monitor so (task propria) |
+| (b) DPR entre monitores de escalas diferentes | medido em 22/12/2026 num Windows com dois monitores (o segundo, virtual) a 100% e 150%, arrastando com o mouse: `devicePixelRatio` 1, 1,5 e 1 de novo; na janela, 37, 36 e 37 linhas; a picture-in-picture fica em 18; na volta à gaveta nada cortado; texto desenhado na escala de cada tela. Monitor físico não testado |
 | (c) estilos clonados, dev e build | mesma fonte, tamanho, cor e fundo do terminal nas duas janelas |
 | (d) principal minimizada | timers (11,8/s) e quadros da auxiliar (71/s) iguais; saida do terminal 28 ms (841 ms antes de o xterm seguir a janela) |
 | (e) `<webview>` na auxiliar | anexa e carrega; `will-attach-webview` chega no `webContents` da auxiliar, com `sandbox`, sem Node e sem preload pedido pelo renderer; `file:` vira `about:blank` |
