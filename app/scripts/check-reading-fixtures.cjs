@@ -9,9 +9,11 @@
  * Uso: node scripts/check-reading-fixtures.cjs
  *
  * Sai com 1 quando alguma gravação é de outra versão que a instalada. Aí,
- * regrave (`scripts/record-terminal-fixture.cjs`, com a própria conta), rode
- * `npx vitest run src/features/canvas/terminal/reading -u` e confira o diff dos
- * snapshots; se o desvio for aceito, registre-o no `IA.md`.
+ * regrave (`scripts/record-terminal-fixture.cjs --synthetic`, sem conta nem
+ * uso), rode `npx vitest run src/features/canvas/terminal/reading -u`, confira o
+ * diff dos snapshots e atualize `reading-tested-versions.ts`, que é o que o
+ * aviso de atualização das CLIs compara; se o desvio for aceito, registre-o no
+ * `IA.md`.
  */
 
 const fs = require('node:fs')
@@ -21,7 +23,9 @@ const { execSync } = require('node:child_process')
 const FIXTURES_DIR = path.join(__dirname, '..', 'src', 'features', 'canvas', 'terminal', '__fixtures__', 'terminal-output')
 const PROVIDERS = [
   { provider: 'claude', command: 'claude' },
-  { provider: 'codex', command: 'codex' },
+  // Não são da Leitura: o `/status` alimenta o painel Limites (os limites só existem com conta real) e a abertura é
+  // o caso de regressão do Codex 0.163, preso àquela versão.
+  { provider: 'codex', command: 'codex', ignore: ['codex-status', 'codex-status-conta', 'codex-status-conta-pendente', 'codex-abertura-confianca'] },
   // `gemini-erro` é a recusa real da 0.62.0 (o Google não aceita mais a conta pessoal ali): não dá para regravar.
   // As outras gravações do Gemini são sintéticas (servidor falso) e se regravam com `--synthetic`.
   { provider: 'gemini', command: 'gemini', ignore: ['gemini-erro'] },

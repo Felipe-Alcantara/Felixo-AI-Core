@@ -145,7 +145,7 @@ O que cada CLI publica hoje:
 | Claude Code | `claude -p /usage` ao vivo por conta/perfil | janelas de 5 h (quando a CLI informa) e semanal, resets e o texto do `/usage` |
 | Openia | `openia statusline` ao vivo (créditos da conta no OpenRouter) | usado, restante e total em US$ |
 | Gemini | — | sem endpoint não interativo seguro: a quota só existe no `/stats model` interativo. A tela diz isso uma vez, e nada é consultado nem gravado. Desde 18/06/2026 a Gemini CLI deixou de atender contas individuais (gratuita, AI Pro e Ultra) e a Antigravity CLI a substituiu, segundo o anúncio da Google. O app não abre terminal escondido para extrair esse dado |
-| Antigravity | `agy models` (só o login) | a CLI 1.5.8 não publica quota por comando não interativo: o painel confere o login, que leva de 3 a 5 s e não gasta cota, e a amostra fica indisponível com o motivo |
+| Antigravity | `agy usage --json` ao vivo (CLI 1.5.22 ou mais nova); `agy models` confere o login | janelas de 5 h (nos planos que têm) e semanal por grupo de modelos, com o horário da renovação. A do Gemini é a da conta; as dos outros modelos aparecem nos detalhes. Nenhum dos dois comandos abre conversa. O app lê a versão antes e, numa CLI anterior, nem chama o `agy usage` (ele poderia virar mensagem ao modelo): a amostra fica indisponível com o aviso para rodar `agy update`. Chave de API do Gemini não tem quota de conta. A atualização automática vai no máximo a cada 5 min |
 
 **Consumo por terminal (Claude).** Todo terminal do canvas que abre o Claude Code nasce com
 `--settings <userData>/claude-statusline/session-settings.json` e com o ID do terminal em
@@ -181,7 +181,7 @@ Cada bloco (e a gaveta) mostra, lado a lado e **sem somar**:
   agentes do app: trate como ordem de grandeza.
 
 "Não sei" nunca aparece como 0%: sem medição há `—`, medição com mais de 10 minutos leva a idade, e
-onde não há fonte aparece "cota indisponível" (Gemini, Antigravity, OpenCode, Hermes) com o motivo no *tooltip*. Em
+onde não há fonte aparece "cota indisponível" (Gemini, OpenCode, Hermes) com o motivo no *tooltip*. Em
 bloco estreito somem primeiro a estimativa e o consumo, depois o contexto; a janela da conta fica.
 No Modo Performance o selo muda no máximo a cada 10 s. **Ver detalhes** mostra a seção *Uso desta
 sessão* (tokens por tipo, contexto, modelo, esforço e fast ao vivo, fonte e hora), e **Limites e uso**

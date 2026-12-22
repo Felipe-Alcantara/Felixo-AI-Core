@@ -45,8 +45,7 @@ import {
   PERFORMANCE_MODE_BENCHMARK_MODES,
   type PerformanceModeBenchmarkMode,
 } from '../../shared/performance/performance-mode-benchmark'
-import { AUX_FRAME_PREFIX } from '../../shared/janelas/multijanela'
-import { auxIdDaSuperficie, destacarSuperficie, devolverSuperficie } from '../../shared/janelas/superficies'
+import { destacarSuperficie, devolverSuperficie } from '../../shared/janelas/superficies'
 import { CanvasScreens } from '../components/CanvasScreens'
 import { screenSurfaceId } from '../services/canvas-screens'
 
@@ -623,7 +622,8 @@ async function runBenchmark(
   }
 }
 
-const SCREEN_SURFACE = screenSurfaceId(1)
+// A tela 1 é a janela principal: as extras começam na 2.
+const SCREEN_SURFACE = screenSurfaceId(2)
 const DRAGGED_NODE_ID = 'terminal-0'
 const DRAG_FRAMES = 90
 
@@ -701,12 +701,24 @@ async function runScreensBenchmark(
           for (const views of iteration % 2 === 0 ? ([1, 2] as const) : ([2, 1] as const)) {
             setStatus(`${performanceMode} · ${size} nós · ${views} vista(s)`)
             await clear()
-            if (views === 2) destacarSuperficie(SCREEN_SURFACE)
+            // Pedir a janela pelo nome criaria uma vazia se o app ainda não a tivesse aberto.
+            const abertas: (Window | null)[] = []
+            const abrir = window.open
+            if (views === 2) {
+              window.open = (...args) => {
+                abertas.push(abrir.apply(window, args))
+                return abertas.at(-1)!
+              }
+              destacarSuperficie(SCREEN_SURFACE)
+            }
             setSurface({ key: `screens-${size}-${iteration}-${views}`, mode: 'indexado', performanceMode, fixture, views, dragStep: 0 })
-            await new Promise((resolve) => setTimeout(resolve, 500))
-            // Pelo nome do quadro, `window.open` devolve a janela que a tela já abriu.
-            const second = views === 2 ? window.open('', `${AUX_FRAME_PREFIX}${auxIdDaSuperficie(SCREEN_SURFACE)}`) : null
             const deadline = performance.now() + options.timeoutMs
+            while (views === 2 && !abertas.at(-1)) {
+              if (performance.now() > deadline) throw new Error('a segunda vista não abriu: a linha de 2 vistas mediria só uma')
+              await animationFrame()
+            }
+            window.open = abrir
+            const second = abertas.at(-1) ?? null
             while (countNodes(document) < size || (second && countNodes(second.document) < size)) {
               if (performance.now() > deadline) {
                 throw new Error(`as vistas não desenharam os ${size} blocos (principal ${countNodes(document)}, segunda ${second ? countNodes(second.document) : '—'})`)

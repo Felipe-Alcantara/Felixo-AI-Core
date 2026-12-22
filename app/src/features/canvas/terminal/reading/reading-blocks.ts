@@ -324,14 +324,16 @@ function parseHeading(lines: ReadingLine[], index: number): BlockParse | null {
 function continuesWord(previous: ReadingLine, line: ReadingLine): boolean {
   const { cols } = previous
   const after = line.text.trimStart()
-  if (cols === undefined || previous.text === '' || /\s$/.test(previous.text) || after === '') return false
+  // O ConPTY do Windows preenche a linha com espaços: o que conta é onde o texto termina.
+  const before = previous.text.trimEnd()
+  if (cols === undefined || before === '' || after === '') return false
   // Folga de 3 colunas: as CLIs deixam uma margem à direita (o Claude quebra em cols - 2).
   const room = cols - 3
-  if (/[\p{L}\p{N}]-$/u.test(previous.text) && /^[\p{L}\p{N}]/u.test(after)) {
-    return previous.text.length + /^[^\s-]*-?/.exec(after)![0].length > room
+  if (/[\p{L}\p{N}]-$/u.test(before) && /^[\p{L}\p{N}]/u.test(after)) {
+    return before.length + /^[^\s-]*-?/.exec(after)![0].length > room
   }
-  const word = /\S+$/.exec(previous.text)![0].length + /^\S+/.exec(after)![0].length
-  return previous.text.length >= room && word > room
+  const word = /\S+$/.exec(before)![0].length + /^\S+/.exec(after)![0].length
+  return before.length >= room && word > room
 }
 
 /** A linha como continuação do texto: junto da anterior se a palavra foi partida, senão linha nova. */

@@ -1,0 +1,71 @@
+name: Fim da saída do PTY com pausa (Linux e macOS)
+
+# Prova, com processos reais e o PtyProcessManager do app, que o fim de uma saída
+# grande não se perde quando o processo termina com o PTY pausado pelo controle de
+# fluxo (`app/electron/services/node-pty-unix-exit.cjs`; no Linux e no macOS o
+# node-pty destrói o socket 200 ms depois do fim). `repro:pty-saida` repete cada
+# cenário com o spawn do app e com o node-pty cru, que no Linux precisa perder para
+# a prova valer. Rode ao mexer no controle de fluxo, no fim de sessão do PTY ou ao
+# atualizar o node-pty. Não roda em push na `main` nem em PR; o teste de integração
+# de um caso só está no `test:native`.
+on:
+  workflow_dispatch:
+    inputs:
+      execucoes:
+        description: 'Repetições de cada cenário'
+        required: false
+        default: '50'
+  push:
+    branches:
+      - 'validar/pty-saida-**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pty-saida-final-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  repetir:
+    name: Fim da saída (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Saída grande que termina com o PTY pausado (repro:pty-saida)
+        timeout-minutes: 30
+        env:
+          EXECUCOES: ${{ inputs.execucoes || '50' }}
+        run: |
+          npm run repro:pty-saida -- --runs "$EXECUCOES" \
+            --summary "$GITHUB_STEP_SUMMARY" --report "$RUNNER_TEMP/pty-saida-final.json"
+
+      - name: Publicar o relatório
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: pty-saida-final-${{ matrix.os }}
+          path: ${{ runner.temp }}/pty-saida-final.json
+          retention-days: 30
+          if-no-files-found: warn

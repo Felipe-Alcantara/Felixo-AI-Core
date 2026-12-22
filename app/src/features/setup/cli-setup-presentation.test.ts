@@ -5,6 +5,7 @@ import {
   presentCliSetupStatus,
   type CliSetupStatus,
 } from './cli-setup-presentation'
+import { READING_TESTED_VERSIONS } from '../canvas/terminal/reading/reading-tested-versions'
 
 function createStatus(status: Partial<CliSetupStatus>): CliSetupStatus {
   return {
@@ -116,9 +117,26 @@ describe('aviso discreto de atualização das CLIs', () => {
     expect(presentation.toastTitle).toBe('CLIs de IA atualizadas')
     expect(presentation.indicatorLabel).toBe('CLIs atualizadas')
     expect(presentation.toastDescription).toBe(
-      'Codex CLI 0.150.1 → 0.163.0-alpha.11 · Claude Code CLI do sistema 2.1.287 → 2.1.300',
+      'Codex CLI 0.150.1 → 0.163.0-alpha.11 · Claude Code CLI do sistema 2.1.287 → 2.1.300. ' +
+        'A aba Leitura ainda não foi conferida nesta versão de Codex CLI; se algo sair torto, use a aba Terminal.',
     )
     expect(presentation.canRetry).toBe(false)
+  })
+
+  it('a versão em que a Leitura foi conferida, ou uma CLI sem Leitura, não ganha o aviso', () => {
+    const presentation = presentCliSetupStatus(
+      createStatus({
+        state: 'done',
+        updates: [
+          { id: 'claude', name: 'Claude Code CLI', scope: 'app', from: '2.1.300', to: READING_TESTED_VERSIONS.claude },
+          // Correção da mesma versão: elas saem quase todo dia, e o aviso viraria ruído.
+          { id: 'codex', name: 'Codex CLI', scope: 'app', from: '0.180.0', to: '0.180.7' },
+          { id: 'openia', name: 'Openia', scope: 'app', from: '0.1.0', to: '0.2.0' },
+        ],
+      }),
+    )
+
+    expect(presentation.toastDescription).not.toContain('Leitura')
   })
 
   it('uma CLI que não existia aparece como instalada, sem seta', () => {

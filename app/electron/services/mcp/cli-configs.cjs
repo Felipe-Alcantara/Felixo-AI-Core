@@ -12,6 +12,8 @@ const path = require('node:path')
 const { isDeepStrictEqual } = require('node:util')
 const toml = require('smol-toml')
 
+const { comandoParaOGemini } = require('./gemini-home.cjs')
+
 const CLIS = ['claude', 'codex', 'gemini']
 const MARCA = '# Gravado pelo Felixo AI Core; remova em Configurações → Integrações.'
 // Textos que o app já gravou: continuam reconhecidos, para não deixar comentário órfão no arquivo da pessoa.
@@ -45,11 +47,11 @@ function campo(cli) {
 }
 
 /** A entrada de um servidor do registro (com `secretValues`) no formato da CLI; os segredos vão em texto. */
-function toCliEntry(cli, server) {
+function toCliEntry(cli, server, pastaDeAtalhos) {
   if (server.transporte === 'stdio') {
     const env = { ...server.env, ...server.secretValues }
     if (cli === 'claude') return { type: 'stdio', command: server.comando, args: server.args, env }
-    if (cli === 'gemini') return { command: server.comando, args: server.args, env }
+    if (cli === 'gemini') return comandoParaOGemini({ command: server.comando, args: server.args, env }, pastaDeAtalhos)
     return {
       command: server.comando,
       ...(server.args.length > 0 ? { args: server.args } : {}),

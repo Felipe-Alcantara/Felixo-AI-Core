@@ -1138,7 +1138,7 @@ export function NotionTasksPanel({
       setBatchState({ key: dataSourceId, ids: [] })
       setMessage(
         `${result.message} Acompanhe no painel Orquestrador, em "Lote de tasks".` +
-          (cli?.activeProfile ? ` Atenção: o perfil "${cli.activeProfile}" da CLI vence a conexão do app; confira que é o mesmo workspace.` : ''),
+          (cli?.activeProfile ? ` Atenção: nesta versão da CLI, o perfil "${cli.activeProfile}" vence a conexão do app; atualize a notion-tasks ou confira que é o mesmo workspace.` : ''),
       )
     } catch {
       setError('Não foi possível abrir o lote.')
@@ -1163,7 +1163,7 @@ export function NotionTasksPanel({
       onSendToAgent(options)
       setMessage(
         cli?.activeProfile
-          ? `Agente aberto com a task. Atenção: o perfil "${cli.activeProfile}" da CLI vence a conexão do app; confira que é o mesmo workspace.`
+          ? `Agente aberto com a task. Atenção: nesta versão da CLI, o perfil "${cli.activeProfile}" vence a conexão do app; atualize a notion-tasks ou confira que é o mesmo workspace.`
           : 'Agente aberto com a task e a conexão do app.',
       )
     } finally {

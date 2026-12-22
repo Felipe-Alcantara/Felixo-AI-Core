@@ -547,6 +547,35 @@ describe('TerminalDrawer (controles)', () => {
       expect(screen.queryByRole('separator', { name: /Redimensionar entre/ })).toBeNull()
     })
 
+    it('arrastar a divisória até o fim para no piso, sem empilhar o mosaico no meio do arrasto', () => {
+      // 1184 px (gaveta maximizada): o piso exato, arredondado no desenho, dava 239,997 px e empilhava tudo.
+      const largura = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1184)
+      try {
+        const props = montarMosaico(['a', 'b', 'c'], 'colunas')
+        const corpo = document.querySelector('[data-felixo-mosaic]') as HTMLElement
+        corpo.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1184, height: 600, right: 1184, bottom: 600, x: 0, y: 0, toJSON: () => ({}) })
+        const divisoria = () => screen.getByRole('separator', { name: 'Redimensionar entre Agente a e Agente b' })
+        const ponteiro = (tipo: 'pointerDown' | 'pointerMove' | 'pointerUp', clientX: number) => {
+          const evento = createEvent[tipo](divisoria())
+          Object.defineProperties(evento, { button: { value: 0 }, clientX: { value: clientX }, clientY: { value: 300 } })
+          fireEvent(divisoria(), evento)
+        }
+
+        for (const clientX of [0, 1184]) {
+          ponteiro('pointerDown', 592)
+          ponteiro('pointerMove', clientX)
+          expect(screen.queryByText('empilhados: maximize para lado a lado')).toBeNull()
+          ponteiro('pointerUp', clientX)
+          const proporcao = props.onResizeSplit.mock.lastCall![1] as number
+          // O lado de dois painéis (b e c) guarda dois pisos.
+          expect(proporcao * 1184).toBeGreaterThanOrEqual(239)
+          expect(((1 - proporcao) * 1184) / 2).toBeGreaterThanOrEqual(239)
+        }
+      } finally {
+        largura.mockRestore()
+      }
+    })
+
     describe('arrastar o cabeçalho para dividir', () => {
       // O jsdom não mede: cada painel finge ocupar 400×300 a partir de (0, 0).
       const medir = () =>
@@ -584,6 +613,25 @@ describe('TerminalDrawer (controles)', () => {
         arrastar('drop', caixaDe('b'), dt, 200, 290)
         expect(props.onMovePane).toHaveBeenCalledWith('a', 'b', 'bottom')
         expect(props.onSwapPanes).not.toHaveBeenCalled()
+        expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
+      })
+
+      it('na borda da gaveta inteira mostra a faixa de fora a fora e, ao soltar, move para lá', () => {
+        const props = montarMosaico(['a', 'b'], 'colunas')
+        medir()
+        const corpo = document.querySelector('[data-felixo-mosaic]') as HTMLElement
+        corpo.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300, x: 0, y: 0, toJSON: () => ({}) })
+        const dt = transferencia()
+        fireEvent.dragStart(cabecalho('a'), { dataTransfer: dt })
+
+        arrastar('dragOver', caixaDe('b'), dt, 200, 295)
+        const previas = document.querySelectorAll<HTMLElement>('[data-felixo-pane-drop]')
+        expect(previas).toHaveLength(1)
+        expect(previas[0].textContent).toBe('Gaveta inteira: embaixo')
+        expect(previas[0].style).toMatchObject({ left: '0%', top: '50%', width: '100%', height: '50%' })
+
+        arrastar('drop', caixaDe('b'), dt, 200, 295)
+        expect(props.onMovePane).toHaveBeenCalledWith('a', null, 'bottom')
         expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
       })
 

@@ -25,6 +25,8 @@ function registerFileAttachmentIpcHandlers(appPaths, options = {}) {
   const generatedImageDir =
     options.generatedImageDir ||
     path.join(appPaths.userData, 'generated-images')
+  // Pasta vigiada dos áudios e vídeos gerados (generated-media-watcher.cjs).
+  const generatedMediaDir = path.join(appPaths.userData, 'generated-media')
   const authorizedImagePaths = options.authorizedImagePaths || new Set()
 
   ipcMain.handle('files:pick-context', async (_event, params) =>
@@ -78,7 +80,7 @@ function registerFileAttachmentIpcHandlers(appPaths, options = {}) {
     }),
   )
   ipcMain.handle('files:remove-generated-image', async (_event, params) =>
-    removeGeneratedImage(params, generatedImageDir),
+    removeGeneratedImage(params, generatedImageDir, generatedMediaDir),
   )
   ipcMain.handle('files:save-clipboard-image', async () =>
     saveClipboardImage(attachmentDir, options),
@@ -610,11 +612,12 @@ async function duplicateImage(params, options = {}) {
   }
 }
 
-async function removeGeneratedImage(params, generatedImageDir) {
+/** Apaga um arquivo temporário gerado (imagem, áudio ou vídeo); só de dentro das pastas do app. */
+async function removeGeneratedImage(params, ...generatedDirs) {
   try {
-    const root = await fs.realpath(generatedImageDir)
     const filePath = await fs.realpath(params?.path)
-    if (!isPathInside(root, filePath) || filePath === root) {
+    const roots = await Promise.all(generatedDirs.map((dir) => fs.realpath(dir).catch(() => null)))
+    if (!roots.some((root) => root && root !== filePath && isPathInside(root, filePath))) {
       return { ok: false, message: 'Imagem temporaria nao autorizada.' }
     }
     await fs.rm(filePath, { force: true })

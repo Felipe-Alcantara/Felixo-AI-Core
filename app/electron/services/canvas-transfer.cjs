@@ -169,7 +169,7 @@ function normalizeCanvasBundle(value) {
       // import instead of exporting an absolute path or granting a new read.
       const data = node.data && typeof node.data === 'object' ? node.data : {}
       if (node.data.fileKind === 'image' || typeof data.filePath === 'string') {
-        const { filePath: _filePath, ...portableData } = data
+        const { filePath: _filePath, temporary: _temporary, ...portableData } = data
         return { ...node, data: portableData }
       }
     }
@@ -191,7 +191,8 @@ function normalizeCanvasBundle(value) {
     if (node.type !== 'file') {
       continue
     }
-    if (node.data?.fileKind === 'image') {
+    // Imagem e bloco que aponta para um arquivo de fora (só rótulo; o caminho não viaja) não têm .md.
+    if (node.data?.fileKind === 'image' || (node.data?.fileName === undefined && node.data?.fileLabel)) {
       continue
     }
     const name = typeof node.data.fileName === 'string' ? node.data.fileName.trim() : ''

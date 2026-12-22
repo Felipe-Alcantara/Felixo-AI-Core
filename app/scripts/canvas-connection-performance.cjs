@@ -402,9 +402,17 @@ async function run(argv = process.argv.slice(2)) {
   // A segunda vista (`--screens`) também nasce fora da tela e sem pegar o foco.
   browserWindow.webContents.setWindowOpenHandler(() => ({
     action: 'allow',
-    overrideBrowserWindowOptions: { x: -10000, y: -10000, width: 1600, height: 1000, focusable: false, skipTaskbar: true },
+    overrideBrowserWindowOptions: {
+      x: -10000, y: -10000, width: 1600, height: 1000, focusable: false, skipTaskbar: true,
+      // Igual à principal: com sandbox diferente o Electron separa as duas e `window.open` devolve null.
+      webPreferences: { sandbox: false, partition: 'canvas-benchmark', backgroundThrottling: false },
+    },
   }))
-  browserWindow.webContents.on('did-create-window', (child) => child.webContents.setBackgroundThrottling(false))
+  browserWindow.webContents.on('did-create-window', (child) => {
+    child.webContents.setBackgroundThrottling(false)
+    // Sem isto a janela pode nascer sem receber quadros, e o React Flow dela nunca mede a área nem desenha.
+    child.showInactive()
+  })
   attachDiagnostics(browserWindow)
 
   try {

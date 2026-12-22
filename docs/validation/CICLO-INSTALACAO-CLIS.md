@@ -81,6 +81,17 @@ O **Codex** tem no Windows o caso conhecido da dependência nativa opcional
 investigar, não motivo para tirar o Codex da matriz. O alvo dele costuma ser um `alpha`, porque a
 política de atualização do app é a versão mais nova entre todos os canais.
 
+### Onde o vermelho da execução agendada aparece
+
+- Na aba Actions, no workflow *Ciclo de instalação das CLIs* (filtro `event:schedule`).
+- No e-mail ou no sino do GitHub de **quem criou o workflow ou mexeu por último no `cron`** (hoje, a
+  conta dona do repositório), e só se as notificações de Actions estiverem ligadas em *Settings >
+  Notifications* dessa conta ([regra do GitHub](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)).
+  O workflow não abre issue nem manda outro aviso.
+
+O `cron` é só o horário mínimo: nas nove segundas de 26/10 a 21/12/2026 todas as execuções agendadas
+ficaram verdes, mas o GitHub as começou de quase 7h a mais de 21h depois do marcado. Conferir no dia seguinte.
+
 ## Veredito e código de saída
 
 Em CI, "falhou" tem dois donos muito diferentes: o ciclo do Felixo regrediu, ou o registry do npm e a

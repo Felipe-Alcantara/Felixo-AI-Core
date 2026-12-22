@@ -93,6 +93,17 @@ export type CanvasImageMetadata = {
   temporary?: boolean
 }
 
+/** Áudio ou vídeo que um agente salvou na pasta vigiada; chega pelo mesmo canal da imagem gerada. */
+export type CanvasMediaArtifact = {
+  kind: 'generated-media'
+  path: string
+  name: string
+  mimeType: string
+  size: number
+  /** Id do bloco do terminal que o gerou. */
+  agentNodeId: string
+}
+
 /** Main-process result used to create a persistent image file node. */
 export type CanvasImageArtifact = CanvasImageMetadata & {
   path: string
@@ -120,6 +131,8 @@ export type FileNodeData = {
   fileKind?: 'image'
   /** MIME/path metadata returned by the main process for image artifacts. */
   image?: CanvasImageMetadata
+  /** Áudio ou vídeo gerado por um agente: remover o bloco apaga o arquivo (imagem usa `image.temporary`). */
+  temporary?: boolean
 }
 
 /**

@@ -15,6 +15,7 @@
 
 const path = require('node:path')
 const { redactUrlSecrets } = require('./url-secret-redaction.cjs')
+const { mediaMimeTypeFromFileName } = require('./media-mime-types.cjs')
 
 /** Tipos com leitura suportada nesta fatia. Os demais respondem `ok:false` com uma mensagem clara, não um erro. */
 const TIPOS_SUPORTADOS = new Set(['terminal', 'note', 'file', 'diagram'])
@@ -150,6 +151,9 @@ async function lerElemento({ id, nodes, terminalSessions, lerTerminalDoPty = nul
       }
     }
     const caminho = resolverCaminhoDoArquivo(data, canvasFilesDir)
+    if (caminho && mediaMimeTypeFromFileName(caminho)) {
+      return { ok: true, id, type: node.type, label, content: '', message: `Este bloco é um áudio ou vídeo: ${caminho}` }
+    }
     if (!caminho) {
       return { ok: false, id, type: node.type, label, message: 'Este bloco de arquivo ainda não aponta pra nenhum caminho.' }
     }

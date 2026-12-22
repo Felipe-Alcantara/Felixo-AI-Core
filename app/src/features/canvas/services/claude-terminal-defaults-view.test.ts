@@ -90,6 +90,12 @@ describe('padrão dos terminais do Claude (visão)', () => {
     expect(currentChoice(desligado, app, chrome)).toBe(valueChoice(false))
   })
 
+  it('o padrão do Claude sai em português mesmo quando o app não oferece esse valor', () => {
+    // "Instalar a extensão do IDE": o app só sabe desligar, então a lista chega sem "Ligado".
+    const soDesliga: ClaudeConfigOption = { ...verbose, claudeDefault: true, options: [{ value: false, label: 'Desligado' }] }
+    expect(formatClaudeDefault(soDesliga)).toBe('Ligado')
+  })
+
   it('converte a escolha na mudança gravada', () => {
     expect(changeForChoice(theme, { accountId: null }, valueChoice('dark'))).toEqual({ key: 'theme', value: 'dark' })
     expect(changeForChoice(verbose, { accountId: null }, valueChoice(false))).toEqual({ key: 'verbose', value: false })

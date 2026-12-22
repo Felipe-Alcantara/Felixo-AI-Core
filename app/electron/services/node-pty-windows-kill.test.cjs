@@ -112,6 +112,24 @@ test('falls back to the session pid when the agent has no innerPid', async () =>
   assert.deepEqual(await session._agent._getConsoleProcessList(), [555])
 })
 
+test('with the conpty.dll the output reader is closed once the shell exits, or the process never ends', () => {
+  for (const useConptyDll of [true, false]) {
+    const { session } = createFakeSession()
+    const calls = []
+    const dataListeners = []
+    session._agent._useConptyDll = useConptyDll
+    session._agent._$onProcessExit = (code) => calls.push(['node-pty exit', code])
+    session._agent._conoutSocketWorker = { dispose: () => calls.push(['dispose']) }
+    session._agent._outSocket = { on: (event, listener) => event === 'data' && dataListeners.push(listener) }
+    answerConsoleListLocally(session, { platformName: 'win32' })
+
+    session._agent._$onProcessExit(1)
+    dataListeners.forEach((listener) => listener('rest of the output'))
+
+    assert.deepEqual(calls, useConptyDll ? [['node-pty exit', 1], ['dispose'], ['dispose']] : [['node-pty exit', 1]])
+  }
+})
+
 test('never answers with an invalid pid', async () => {
   for (const invalid of [undefined, null, 0, -1, 1.5, 'abc']) {
     const { session } = createFakeSession()
@@ -223,6 +241,11 @@ test('the installed node-pty still has the helper this module replaces', () => {
   assert.match(agentSource, /get: function \(\) \{ return this\._innerPid; \}/)
   assert.match(agentSource, /this\._useConpty = /, 'the wait in kill() only applies to ConPTY sessions')
   assert.match(agentSource, /WindowsPtyAgent\.prototype\.kill = function \(\) \{/)
+  // The conpty.dll sessions: node-pty leaves the output reader open and this module closes it.
+  assert.match(agentSource, /this\._useConptyDll = /)
+  assert.match(agentSource, /this\._conoutSocketWorker = /)
+  assert.match(agentSource, /this\._outSocket = /)
+  assert.match(agentSource, /_this\._\$onProcessExit\(c\)/, 'the native callback must still go through the instance')
 
   const terminalSource = fs.readFileSync(require.resolve('node-pty/lib/windowsTerminal.js'), 'utf8')
   assert.match(terminalSource, /_this\._agent = new windowsPtyAgent_1\.WindowsPtyAgent\(/)

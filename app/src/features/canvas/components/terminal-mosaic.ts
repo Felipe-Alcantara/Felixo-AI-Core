@@ -28,6 +28,8 @@ export type MosaicDivider = {
   /** A área que a divisão reparte: é contra ela que o arrasto vira proporção. */
   area: MosaicRect
   ratio: number
+  /** Os dois ramos que a divisão separa: o piso deles limita o arrasto. */
+  sides: [MosaicNode, MosaicNode]
   /** O primeiro agente de cada lado: dá nome à divisória ("entre X e Y"). */
   before: string
   after: string
@@ -102,6 +104,7 @@ export function layoutMosaic(
       rect: parts.gap,
       area: rect,
       ratio: node.ratio,
+      sides: [node.first, node.second],
       before: mosaicPaneIds(node.first)[0],
       after: mosaicPaneIds(node.second)[0],
     })
@@ -176,34 +179,66 @@ export function swapMosaicPanes(tree: MosaicNode, a: string, b: string): MosaicN
 /** O lado de um painel onde outro é solto ao arrastar (arrastar para dividir). */
 export type MosaicSide = 'left' | 'right' | 'top' | 'bottom'
 
+/** Quantos painéis o ramo enfileira na direção: é por eles que uma divisão por igual se reparte. */
+function lined(node: MosaicNode, direction: MosaicDirection): number {
+  if (node.kind === 'pane') return 1
+  const first = lined(node.first, direction)
+  const second = lined(node.second, direction)
+  return node.direction === direction ? first + second : Math.max(first, second)
+}
+
 /**
  * Arrastar para dividir, como nos gerenciadores de janela: `id` sai de onde
  * estava (o irmão herda o espaço) e divide `target` ao meio, ficando no lado
- * pedido. O resto do mosaico não muda.
+ * pedido. Sem `target` (solto na borda da gaveta inteira), ganha uma coluna ou
+ * linha de fora a fora, com a parte de um painel. O resto do mosaico não muda.
  */
-export function moveMosaicPane(tree: MosaicNode, id: string, target: string, side: MosaicSide): MosaicNode {
+export function moveMosaicPane(tree: MosaicNode, id: string, target: string | null, side: MosaicSide): MosaicNode {
   const ids = mosaicPaneIds(tree)
-  if (id === target || !ids.includes(id) || !ids.includes(target)) return tree
-  const without = removeMosaicPane(tree, id)!
+  if (id === target || !ids.includes(id) || (target !== null && !ids.includes(target))) return tree
+  const without = removeMosaicPane(tree, id)
+  if (!without) return tree
   const direction: MosaicDirection = side === 'left' || side === 'right' ? 'row' : 'column'
   const before = side === 'left' || side === 'top'
-  return mapPane(without, target, (leaf) =>
-    before ? split(direction, 0.5, pane(id), leaf) : split(direction, 0.5, leaf, pane(id)),
-  )
+  const beside = (rest: MosaicNode, share: number) =>
+    before ? split(direction, share, pane(id), rest) : split(direction, 1 - share, rest, pane(id))
+  if (target === null) return beside(without, 1 / (lined(without, direction) + 1))
+  return mapPane(without, target, (leaf) => beside(leaf, 0.5))
+}
+
+/**
+ * O menor comprimento, na direção dada, em que nenhum painel do ramo fica abaixo do piso. Arrastar a divisória
+ * de fora não muda as proporções de dentro, então cada uma delas pesa no mínimo do ramo.
+ */
+function minLength(node: MosaicNode, direction: MosaicDirection, divider: number): number {
+  if (node.kind === 'pane') return direction === 'row' ? MOSAIC_MIN_PANE.width : MOSAIC_MIN_PANE.height
+  const first = minLength(node.first, direction, divider)
+  const second = minLength(node.second, direction, divider)
+  if (node.direction !== direction) return Math.max(first, second)
+  return Math.max(first / node.ratio, second / (1 - node.ratio)) + divider
 }
 
 /**
  * Proporção que o arrasto pede para a divisão em `path`, já presa ao intervalo
- * em que os dois lados mantêm o piso (`MOSAIC_MIN_PANE`). Se a área não comporta
- * o piso dos dois lados, divide ao meio.
+ * em que os painéis dos dois lados mantêm o piso (`MOSAIC_MIN_PANE`). Se a área
+ * não comporta nem um piso por lado, divide ao meio.
  */
-export function clampMosaicRatio(divider: Pick<MosaicDivider, 'direction' | 'area'>, ratio: number, size = MOSAIC_DIVIDER): number {
+export function clampMosaicRatio(
+  divider: Pick<MosaicDivider, 'direction' | 'area' | 'sides'>,
+  ratio: number,
+  size = MOSAIC_DIVIDER,
+): number {
   const length = (divider.direction === 'row' ? divider.area.width : divider.area.height) - size
-  const floor = divider.direction === 'row' ? MOSAIC_MIN_PANE.width : MOSAIC_MIN_PANE.height
   if (length <= 0) return 0.5
-  const min = Math.max(MIN_RATIO, floor / length)
-  const max = Math.min(MAX_RATIO, 1 - floor / length)
-  if (min > max) return 0.5
+  let [first, second] = divider.sides.map((side) => minLength(side, divider.direction, size))
+  // A área já não comporta o piso de todos (janela baixa, muitas linhas): vale um piso por lado,
+  // para a divisória não travar. O 1 é a folga do arredondamento.
+  if (first + second > length + 1) {
+    first = second = divider.direction === 'row' ? MOSAIC_MIN_PANE.width : MOSAIC_MIN_PANE.height
+  }
+  const min = Math.max(MIN_RATIO, first / length)
+  const max = Math.min(MAX_RATIO, 1 - second / length)
+  if (min > max) return first / (first + second)
   return Math.min(max, Math.max(min, ratio))
 }
 

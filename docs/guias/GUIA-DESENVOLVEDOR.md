@@ -759,6 +759,13 @@ na lista de sessões sem trava, e dois shells terminando juntos derrubam o proce
 trava. Para contar as quedas em fechamentos em lote, com e sem o contorno:
 `npm run repro:pty-kill -- --sessoes 20 --lotes 100`.
 
+A lista também inclui `pty-saida-final.integration.test.cjs`: um processo que termina com o
+PTY pausado pelo controle de fluxo tem de entregar até a última linha (no Linux e no macOS o
+`node-pty` fechava o socket 200 ms depois do fim; a correção está em
+`app/electron/services/node-pty-unix-exit.cjs`). Para repetir com alguns MB, contra o
+`node-pty` cru: `npm run repro:pty-saida -- --runs 50` (workflow `pty-saida-final.yml`, em
+`ubuntu-latest` e `macos-latest`).
+
 Convenção de arquivos: `*.test.cjs` no mesmo diretório do módulo.
 
 ### O que cada teste de CLI toca de verdade

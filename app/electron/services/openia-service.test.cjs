@@ -104,6 +104,24 @@ test('lista modelos e encaminha refresh sem aceitar payload arbitrário', async 
   assert.equal(JSON.stringify(result).includes('ignorar'), false)
 })
 
+test('o catálogo inteiro de modelos, numa linha de dezenas de KB, chega sem corte', async () => {
+  // O `models --json` real traz centenas de modelos; guardar só o fim da saída
+  // deixava um JSON inválido e o seletor de modelos sempre vazio.
+  const falso = "process.stdout.write(JSON.stringify({ models: Array.from({ length: 600 }, (_, i) => ({ id: 'empresa/modelo-' + i, name: 'Modelo ' + i })) }))"
+  const service = createOpeniaService({
+    runCommand: (args, options) => runOpeniaCommand(args, {
+      ...options,
+      resolveSpawn: () => ({ executable: process.execPath, env: process.env, prefixArgs: ['-e', falso] }),
+    }),
+  })
+
+  const result = await service.listModels()
+
+  assert.equal(result.ok, true, result.message)
+  assert.equal(result.models.length, 600)
+  assert.equal(result.models[0].id, 'empresa/modelo-0')
+})
+
 test('envia a chave apenas por stdin e nunca devolve a saída do processo', async () => {
   const chave = 'sk-or-v1-chave-descartavel-de-teste'
   let chamada

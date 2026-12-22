@@ -322,6 +322,18 @@ concessao mantida em memoria durante a sessao.
 mesma regra da raiz exata e entrega ao sistema so diretorios, porque abrir um
 arquivo o executaria.
 
+## Audio e video gerados por agentes (pasta vigiada)
+
+Cada terminal do canvas recebe em `FELIXO_MEDIA_DIR` a pasta
+`<userData>/generated-media/<id do bloco>/`. `generated-media-watcher.cjs` vigia
+a pasta `generated-media`; um arquivo de audio ou video novo, depois de parar de
+mudar, sai pelo mesmo canal da imagem gerada (`canvas:image-generated`, que o
+preload guarda enquanto o canvas esta fechado) e vira um bloco de arquivo
+temporario ao lado do terminal. O que ja estava na pasta quando o app abriu nao
+e avisado de novo. O reprodutor le essa pasta sem projeto registrado
+(`appMediaDir`); leitura e escrita como texto continuam negadas. Remover o bloco
+apaga o arquivo (`files:remove-generated-image`, so dentro das pastas geradas).
+
 ## Agente le outros elementos do canvas
 
 `agent-canvas-read-ipc-handlers.cjs` reaproveita a mesma fila de
@@ -339,7 +351,7 @@ renderer). `lerElemento` suporta `terminal` (ultimas linhas do
 `terminalLogStore`, cujo `sessionId` e o mesmo id do no no canvas), `note`
 (o Markdown do bloco) e `file` (conteudo lido do caminho resolvido a partir
 de `fileName`/`filePath`; bloco de imagem devolve so o caminho, para o agente
-abrir com a ferramenta de imagens dele); outros tipos devolvem uma mensagem explicita de
+abrir com a ferramenta de imagens dele; audio e video tambem); outros tipos devolvem uma mensagem explicita de
 "ainda nao tem leitura nesta fatia" em vez de falhar sem explicacao. Todo
 conteudo passa por `redactSensitiveText` (os padroes de
 `secret-redaction.cjs`) antes de sair.
@@ -1082,6 +1094,15 @@ React de desenvolvimento não pesar no número.
 - `CanvasView` compõe o quadro e persiste nós e conexões.
 - Terminais de agentes usam PTY real (`node-pty`), com `xterm.js` no renderer;
   continuam executando em background quando o bloco é recolhido.
+- No Windows, só o terminal do Claude abre com a `conpty.dll` e o `OpenConsole.exe`
+  que vêm no node-pty (`app.asar.unpacked`, via `asarUnpack`), para o aviso de
+  estado da CLI (OSC 7501) chegar. Os demais usam a ConPTY do sistema. Quem decide
+  é só o `spawn` de `pty-process-manager.cjs`; se a DLL faltar ou não carregar, o
+  terminal abre como os outros e o log de diagnóstico registra
+  `conpty-dll-fallback`. Com a DLL o node-pty 1.1.0 não fecha o leitor da saída
+  quando o shell termina e o processo ficava preso para sempre (a trava que
+  reverteu a DLL em 09/2026); quem fecha é `node-pty-windows-kill.cjs`. Medir com
+  `npm run repro:pty-kill -- --dll` (e `--sozinha`).
 - `TerminalSessionStore` mantém a sessão fora da árvore React para que mover o
   terminal entre o bloco e a gaveta não reinicie o processo.
 - `CanvasView.tsx` e `terminal-session-store.ts` têm teto de linhas, cobrado por
@@ -1118,8 +1139,10 @@ React de desenvolvimento não pesar no número.
   marca d'água (`terminal-flow-control.ts`): o renderer pede `pty:flow` para
   pausar o socket do node-pty acima de 2 M caracteres ainda não processados pelo
   xterm e retomar abaixo de 500 K; o reanexo retoma sozinho. As marcas são altas
-  porque, pausado, o socket segura o `exit` no Windows e, no Linux e no macOS, é
-  destruído 200 ms depois do fim do processo. O `terminal.write` que lança
+  porque pausar freia o agente. Pausado, o socket segura o `exit` no Windows; no
+  Linux e no macOS o node-pty o destrói 200 ms depois do fim do processo, então,
+  se ele estiver pausado, o principal volta a ler antes de fechar
+  (`node-pty-unix-exit.cjs`). O `terminal.write` que lança
   ("write data discarded") vira aviso no snapshot em vez de perder o fim.
 - Arquivos `.md` do canvas vivem na área de dados do usuário e podem ser
   ligados a vários agentes. Eles são a memória compartilhada recomendada.
@@ -1388,15 +1411,17 @@ de célula (título em negrito, código com cor de sintaxe, tabela com traços),
 Módulos, em `src/features/canvas/terminal/reading/`:
 
 - `reading-lines.ts`: lê o buffer (`IBuffer`) em linhas lógicas com segmentos
-  de estilo; junta as linhas que o xterm quebrou por largura. O leitor é
+  de estilo; junta as linhas que o xterm quebrou por largura, menos as falsas
+  continuações que o ConPTY do Windows marca (depois de linha em branco, de
+  régua ou de linha preenchida com espaços seguida de linha recuada). O leitor é
   incremental (o histórico acima de `baseY` não muda; o cache cai quando o
   buffer troca, encolhe, muda de largura ou desloca) e guarda no máximo 2.000
   linhas (`droppedLines` diz quantas ficaram só no terminal).
 - `reading-profiles.ts`: como cada CLI marca as falas e o status. Só ganha
-  perfil a CLI gravada em `__fixtures__/terminal-output` (Claude Code 2.1.286,
-  nas telas clássica e cheia, e Codex 0.156.1) ou, no Gemini CLI 0.69, com um
-  servidor falso (`synthetic: true`, `scripts/fake-gemini-backend.cjs`); o resto
-  (Antigravity, OpenCode, Hermes, Openia, shell) usa o perfil `texto`.
+  perfil a CLI gravada em `__fixtures__/terminal-output` (Claude Code, nas telas
+  clássica e cheia, Codex e Gemini CLI, nas versões de
+  `reading-tested-versions.ts`); o resto (Antigravity, OpenCode, Hermes, Openia,
+  shell) usa o perfil `texto`.
 - `reading-blocks.ts`: divide a tela em falas (pessoa, agente, aviso; o que vem
   antes da primeira marca e a caixa de digitação ficam de fora) e a fala do
   agente em blocos. `sameReadingContent` confere se os blocos têm o mesmo texto
@@ -1423,10 +1448,13 @@ igual ao da tela em todo ponto do stream; leitor incremental igual ao novo;
 fuzz de bytes quaisquer; propriedades do escape; sessão F do smoke, com o PTY
 roteirizado tocando as gravações (`__felixo_smoke_gravacao_<nome>__`). As
 gravações saem de `scripts/record-terminal-fixture.cjs`, que roda a CLI real
-num PTY com a conta de quem grava, anonimiza e se recusa a salvar segredo,
-plano da conta ou regra de configuração. O Claude é gravado sem as
-configurações do usuário (`--setting-sources project,local`): ao abrir, ele
-imprime avisos sobre as regras de permissão delas.
+num PTY, anonimiza e se recusa a salvar segredo, plano da conta ou regra de
+configuração. Com `--synthetic` (Claude, Codex e Gemini) a CLI usa uma chave
+falsa contra um `scripts/fake-*-backend.cjs`, numa pasta própria: sem conta nem
+uso, só o texto do modelo é inventado, e a fixture sai com `synthetic: true`. O
+`/status` do Codex, com os limites, só se grava com conta real. O Claude é
+gravado sem as configurações do usuário (`--setting-sources project,local`): ao
+abrir, ele imprime avisos sobre as regras de permissão delas.
 
 O que o Claude anuncia por OSC 7501 (trabalhando, permissão, pergunta, repouso)
 está em `claude-estado.json`, gravado com `--synthetic`: a CLI real, com chave
@@ -1441,11 +1469,12 @@ anúncio como `done`, porque um `npm run dev` o prenderia em "trabalhando" para
 sempre. Agente ou workflow em segundo plano continua como trabalho. Medido em
 22/12/2026 no Claude Code 2.1.355, contra um backend local.
 
-No Windows esse estado ainda não chega no app. O ConPTY do sistema responde
-sozinho o `CSI c` que fecha a sondagem e descarta todo OSC escrito na entrada,
-então o Claude Code registra `programStatus=no` e o selo segue pelo título e pela
-tela. Medido em 22/12/2026 (Windows 11 26300); o `conpty.dll` que o node-pty traz
-entrega os dois na ordem, e é com ele que o cenário `estado` grava.
+No Windows a ConPTY do sistema não serve para isso: ela responde sozinha o `CSI c`
+que fecha a sondagem e descarta todo OSC escrito na entrada, e o Claude Code
+registra `programStatus=no` (medido em 22/12/2026, Windows 11 26300). Por isso os
+terminais do Claude abrem com a `conpty.dll` do node-pty (`useConptyDll`, ver
+[Canvas e terminais](#canvas-e-terminais)), a mesma com que o cenário `estado`
+grava.
 
 Medido num i5-6200U (2 núcleos), com a máquina em carga alta: num histórico de
 2.000 linhas, a releitura incremental e a montagem custam ~14 ms por redesenho
@@ -2870,6 +2899,15 @@ hash contra o registry **antes** de instalar (implementado em 06/09/2026,
 commit `16dc4bc`); o SRI do cache do npm é uma segunda camada, sobre o
 artefato realmente baixado/servido, não uma duplicata da primeira.
 
+## Comando filho com prazo, cancelamento e árvore
+
+`electron/core/supervised-process.cjs` é o ciclo de vida de um comando que termina
+sozinho: nasce (líder de grupo no POSIX), guarda o fim da saída, vence o prazo,
+aceita `signal`, mata a árvore e resolve uma vez. Quem mata a árvore é quem resolve.
+`runBufferedCommand` (pip, script e consultas às CLIs) e a geração de imagem pelo
+Openia só traduzem o resultado. Comando novo usa esse módulo, não um `spawn` próprio.
+O `runCommand` do instalador do npm ainda tem a cópia dele.
+
 ## Instalação de CLI em andamento: Cancelar e fechar o app
 
 `electron/core/active-installs.cjs` guarda um `AbortController` por instalação em
@@ -3294,8 +3332,11 @@ e no build do repositorio:
   arvore de divisoes (`split` com direcao e proporcao), como no i3/bspwm. O agente novo divide o painel escolhido
   pelo lado mais comprido; fechar devolve o espaco ao irmao; a grade usa ceil(sqrt(n)) colunas e a ultima linha
   estica. `TerminalDrawer` desenha a arvore em porcentagem (`layoutMosaic` num quadrado de 100 000 unidades) e as
-  divisorias como `role="separator"` arrastaveis (rascunho local, gravado ao soltar). `terminal-drawer-panes.ts`
-  guarda `tree` e deriva `panes` dela; teto de 8. "Tela cheia" faz a gaveta fixa cobrindo a janela.
+  divisorias como `role="separator"` arrastaveis (rascunho local, gravado ao soltar). O arrasto para onde o
+  primeiro painel chegaria ao piso (240x120), contando as divisoes de dentro de cada lado (`clampMosaicRatio`).
+  O cabecalho arrastado ate a borda de outro painel divide aquele painel; nos 16 px junto a borda da gaveta
+  (`outerDropSide`) ele ganha uma coluna ou linha de fora a fora (`moveMosaicPane` sem destino).
+  `terminal-drawer-panes.ts` guarda `tree` e deriva `panes` dela; teto de 8. "Tela cheia" faz a gaveta fixa cobrindo a janela.
 - **O xterm segue a janela**: mover o elemento nao basta. `TerminalSessionStore` chama `open()` de novo a cada
   mudanca de hospedeiro (num terminal aberto, so troca a janela de que saem o quadro de animacao, o DPR e os
   observadores) e `release(id)` devolve o xterm a principal ANTES de uma janela fechar. Sem a primeira, com a

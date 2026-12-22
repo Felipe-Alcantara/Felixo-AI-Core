@@ -177,7 +177,8 @@ import {
 } from '../services/file-terminal-links'
 import { createCanvasConnectionIndex } from '../services/canvas-connection-index'
 import { releaseRemovedCanvasNodes } from '../services/canvas-node-removal'
-import { judgeCanvasRemoval } from '../services/canvas-removal-guard'
+import { isTemporaryFile, judgeCanvasRemoval } from '../services/canvas-removal-guard'
+import { generatedMediaNode } from '../services/generated-media-node'
 import { CanvasProfilerBoundary } from '../services/canvas-performance-profiler.tsx'
 import { announceAgentCollaboration } from '../services/agent-collaboration-links'
 import { openAgentTeam } from '../services/agent-team-open'
@@ -2016,11 +2017,8 @@ function CanvasInner({
         for (const change of changes) {
           if (change.type !== 'remove') continue
           const removed = nodesRef.current.find((node) => node.id === change.id)
-          const data = removed?.data as {
-            filePath?: string
-            image?: { temporary?: boolean }
-          } | undefined
-          if (data?.filePath && data.image?.temporary === true) {
+          const data = removed?.data as { filePath?: string } | undefined
+          if (data?.filePath && isTemporaryFile(data)) {
             void removeGeneratedImage({ path: data.filePath })
           }
         }
@@ -2277,13 +2275,22 @@ function CanvasInner({
   }, [addImageNodeFromArtifact])
 
   useEffect(() => {
+    // Só depois de carregar: o que chegou antes (ou com o canvas fechado) espera no preload.
+    if (!hydrated) return
     const unsubscribe = window.felixo?.canvas?.onImageGenerated?.((artifact) => {
-      if (artifact?.path) {
+      if (!artifact?.path) return
+      if (artifact.kind !== 'generated-media') {
         addImageNodeFromArtifact(artifact)
+        return
       }
+      // Chega enquanto a pessoa faz outra coisa: não muda a seleção nem a câmera.
+      const media = generatedMediaNode(nodesRef.current, artifact, getDefaultNodeSize('file', window.innerWidth))
+      const id = addNode('file', media.data, media.position)
+      // Vários guardados chegam juntos: o próximo não pode cair em cima deste.
+      nodesRef.current = [...nodesRef.current, { id, type: 'file', ...media }]
     })
     return () => unsubscribe?.()
-  }, [addImageNodeFromArtifact])
+  }, [addImageNodeFromArtifact, addNode, hydrated])
 
   const pickAndOpenImageFile = useCallback(async () => {
     const picked = await resultadoDeIpc(() => window.felixo?.files?.pickImage?.(), 'Não foi possível abrir a imagem.')

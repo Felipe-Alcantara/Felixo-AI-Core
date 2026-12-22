@@ -1,5 +1,4 @@
 const os = require('node:os')
-const spawnChildProcess = require('cross-spawn')
 const platform = require('../core/platform/index.cjs')
 const { createCliEnv } = require('./cli-process-manager.cjs')
 const { detectCli } = require('../core/cli-detector.cjs')
@@ -8,8 +7,8 @@ const {
   getOfficialAiCli,
   listOfficialAiClis,
 } = require('../core/official-cli-catalog.cjs')
-const { killProcessTree } = require('../core/process-tree.cjs')
 const { resolvePythonRuntime } = require('../core/python-runtime.cjs')
+const { runSupervisedProcess } = require('../core/supervised-process.cjs')
 const {
   launchCommandInTerminal,
 } = require('../core/terminal-launcher.cjs')
@@ -511,17 +510,8 @@ function getPlatformCommand(descriptor, platformName = platform.name) {
  * sempre voltam.
  *
  * Interromper (prazo vencido ou `signal` abortado) encerra a árvore inteira de
- * processos, não só o filho direto: o `py` lança o `python`, o pip lança o
- * compilador do pacote, um `.cmd` lança o `node`. Matar só o primeiro deixava
- * o resto rodando escondido (medido em 22/10/2026 com `py.exe` e Python 3.14:
- * o neto sobrevivia ao prazo). No POSIX isso exige nascer `detached`, para o
- * processo liderar um grupo próprio que `killProcessTree` alcança por inteiro;
- * no Windows o `taskkill /T` desce a árvore e dispensa isso.
- *
- * Quem mata a árvore é quem resolve: o `close` do filho morto chega enquanto a
- * graça do SIGKILL ainda corre, e resolver por ele devolveria "código null"
- * sem `timedOut`/`cancelled` antes de a árvore morrer (mesmo defeito que o
- * instalador do npm teve no macOS e no Ubuntu, ver `managed-cli-installer`).
+ * processos antes de resolver: quem cuida disso é `core/supervised-process`;
+ * aqui só se traduz o resultado.
  *
  * @param {object} options
  * @param {string} options.command
@@ -531,11 +521,11 @@ function getPlatformCommand(descriptor, platformName = platform.name) {
  * @param {number} [options.timeoutMs]
  * @param {AbortSignal} [options.signal] - Cancelamento pedido de fora.
  * @param {string} [options.platformName]
- * @param {typeof spawnChildProcess} [options.spawn] - Injetável nos testes.
- * @param {typeof killProcessTree} [options.killTree] - Injetável nos testes.
+ * @param {typeof import('cross-spawn')} [options.spawn] - Injetável nos testes.
+ * @param {typeof import('../core/process-tree.cjs').killProcessTree} [options.killTree] - Injetável nos testes.
  * @returns {Promise<{ ok: boolean, message: string, stdout: string, stderr: string, errorCode?: string, timedOut?: true, cancelled?: true }>}
  */
-function runBufferedCommand({
+async function runBufferedCommand({
   command,
   args = [],
   cwd = os.homedir(),
@@ -545,113 +535,24 @@ function runBufferedCommand({
   outputLimit = OUTPUT_LIMIT,
   signal,
   platformName = platform.name,
-  spawn = spawnChildProcess,
-  killTree = killProcessTree,
+  spawn,
+  killTree,
 }) {
-  if (signal?.aborted) {
-    return Promise.resolve({
-      ok: false,
-      message: `${command} foi cancelado antes de começar.`,
-      stdout: '',
-      stderr: '',
-      cancelled: true,
-    })
-  }
-
-  return new Promise((resolve) => {
-    const childProcess = spawn(command, args, {
-      cwd,
-      env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-      detached: platformName !== 'win32',
-    })
-    let stdout = ''
-    let stderr = ''
-    let didSettle = false
-    let killing = false
-
-    const settle = (result) => {
-      if (didSettle) {
-        return
-      }
-
-      didSettle = true
-      clearTimeout(timer)
-      signal?.removeEventListener('abort', onAbort)
-      resolve({ stdout, stderr, ...result })
-    }
-
-    const stopTree = async (result) => {
-      if (didSettle || killing) {
-        return
-      }
-
-      killing = true
-      try {
-        await killTree({ pid: childProcess.pid, platformName })
-      } catch {
-        // Melhor esforço: um kill que falha não pode deixar a chamada pendurada.
-      }
-      settle(result)
-    }
-
-    const timer = setTimeout(() => {
-      void stopTree({
-        ok: false,
-        message: `${command} excedeu o tempo limite de execucao.`,
-        timedOut: true,
-      })
-    }, timeoutMs)
-
-    const onAbort = () => {
-      void stopTree({
-        ok: false,
-        message: `${command} foi cancelado.`,
-        cancelled: true,
-      })
-    }
-    signal?.addEventListener('abort', onAbort, { once: true })
-
-    childProcess.stdout.setEncoding('utf8')
-    childProcess.stdout.on('data', (chunk) => {
-      stdout = appendLimited(stdout, chunk, outputLimit)
-    })
-
-    childProcess.stderr.setEncoding('utf8')
-    childProcess.stderr.on('data', (chunk) => {
-      stderr = appendLimited(stderr, chunk, outputLimit)
-    })
-
-    childProcess.on('error', (error) => {
-      const errorCode = typeof error?.code === 'string' ? error.code : undefined
-      settle({
-        ok: false,
-        message: error instanceof Error ? error.message : String(error),
-        ...(errorCode ? { errorCode } : {}),
-      })
-    })
-
-    childProcess.on('close', (code, closeSignal) => {
-      if (killing) {
-        return
-      }
-
-      if (code === 0) {
-        settle({ ok: true, message: 'Comando concluido.' })
-        return
-      }
-
-      settle({
-        ok: false,
-        message: createInstallErrorMessage(command, code, closeSignal, stderr),
-      })
-    })
+  const run = await runSupervisedProcess({
+    command, args, cwd, env, timeoutMs, outputLimit, signal, platformName, spawn, killTree,
   })
-}
+  const { stdout, stderr, errorCode } = run
+  const failed = (message, extra) => ({ stdout, stderr, ok: false, message, ...extra })
 
-function appendLimited(current, chunk, limit = OUTPUT_LIMIT) {
-  return `${current}${chunk}`.slice(-limit)
+  if (run.skipped) return failed(`${command} foi cancelado antes de começar.`, { cancelled: true })
+  if (run.error) {
+    const message = run.error instanceof Error ? run.error.message : String(run.error)
+    return failed(message, errorCode ? { errorCode } : {})
+  }
+  if (run.timedOut) return failed(`${command} excedeu o tempo limite de execucao.`, { timedOut: true })
+  if (run.cancelled) return failed(`${command} foi cancelado.`, { cancelled: true })
+  if (run.code === 0) return { stdout, stderr, ok: true, message: 'Comando concluido.' }
+  return failed(createInstallErrorMessage(command, run.code, run.signal, stderr))
 }
 
 function createInstallErrorMessage(command, code, signal, stderr) {

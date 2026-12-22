@@ -36,6 +36,9 @@
  * Uso:
  *   node scripts/repro-pty-kill.cjs [--runs 5] [--summary resumo.md] [--report relatorio.json]
  *   node scripts/repro-pty-kill.cjs --sessoes 20 [--lotes 100] [--summary …] [--report …]
+ *
+ * `--dll` abre com a `conpty.dll` do node-pty (o terminal do Claude) e `--sozinha` só fecha depois
+ * de o programa ter saído. `FELIXO_PTY_KILL_TETO_MS` encurta o teto que declara a trava.
  */
 
 const { execFile } = require('node:child_process')
@@ -47,7 +50,7 @@ const FIXTURE_EM_LOTE = path.join(__dirname, '..', 'electron', '__fixtures__', '
 const PADRAO_DO_RUIDO = /AttachConsole|conpty_console_list_agent/i
 // O timer do node-pty é de 5 s a partir do kill(); com a correção o processo sai em ~1 s.
 const LIMITE_DEPOIS_DO_KILL_MS = 4_500
-const TEMPO_LIMITE_DO_FILHO_MS = 30_000
+const TEMPO_LIMITE_DO_FILHO_MS = Number(process.env.FELIXO_PTY_KILL_TETO_MS) || 30_000
 const EXECUCOES_PADRAO = 5
 const LOTES_PADRAO = 100
 const TEMPO_LIMITE_POR_LOTE_MS = 5_000
@@ -218,12 +221,15 @@ function formatarResumoDosLotes({ plataforma, sessoes, comCorrecao, controle, ju
 }
 
 function lerArgumentos(argv) {
-  const opcoes = { execucoes: EXECUCOES_PADRAO, sessoes: 0, lotes: LOTES_PADRAO, resumo: '', relatorio: '' }
+  const opcoes = { execucoes: EXECUCOES_PADRAO, sessoes: 0, lotes: LOTES_PADRAO, resumo: '', relatorio: '', ambiente: {} }
   for (let indice = 0; indice < argv.length; indice += 1) {
     const argumento = argv[indice]
     if (argumento === '--runs') opcoes.execucoes = Number.parseInt(argv[(indice += 1)], 10)
     else if (argumento === '--sessoes') opcoes.sessoes = Number(argv[(indice += 1)])
     else if (argumento === '--lotes') opcoes.lotes = Number(argv[(indice += 1)])
+    // Abre com a conpty.dll (terminal do Claude) e/ou fecha depois de o programa sair sozinho.
+    else if (argumento === '--dll') opcoes.ambiente.FELIXO_PTY_KILL_DLL = '1'
+    else if (argumento === '--sozinha') opcoes.ambiente.FELIXO_PTY_KILL_SOZINHA = '1'
     else if (argumento === '--summary') opcoes.resumo = argv[(indice += 1)]
     else if (argumento === '--report') opcoes.relatorio = argv[(indice += 1)]
     else throw new Error(`argumento desconhecido: ${argumento}`)
@@ -243,6 +249,7 @@ function lerArgumentos(argv) {
 async function main(argv = process.argv.slice(2), { executar = executarFixture, plataforma = process.platform } = {}) {
   const opcoes = lerArgumentos(argv)
   const { sessoes, lotes } = opcoes
+  Object.assign(process.env, opcoes.ambiente)
   const medir = sessoes
     ? (semCorrecao) => medirLotes({ sessoes, lotes, semCorrecao, executar })
     : async (semCorrecao) => resumir(await repetir(opcoes.execucoes, semCorrecao, executar))

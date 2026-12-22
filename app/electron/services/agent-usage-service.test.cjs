@@ -128,9 +128,10 @@ test(
       assert.equal(result.ok, true)
       // Codex e Claude já tinham conta; Openia foi descoberto agora e entrou
       // na rodada com dois comandos (auth e `statusline`), e a Antigravity com
-      // um (`agy models`, o login). Gemini não consulta nada porque não tem
-      // comando de auth no painel.
-      assert.equal(calls.length, 5)
+      // dois (`agy models`, o login, e `agy --version`, que aqui não traz uma
+      // versão: o `agy usage` não roda). Gemini não consulta nada porque não
+      // tem comando de auth no painel.
+      assert.equal(calls.length, 6)
       const externalMetrics = service.getExternalOperationMetrics()
       assert.equal(externalMetrics.processesStarted, calls.length + 1)
       assert.equal(externalMetrics.providerRequestsStarted, 2)
@@ -1566,6 +1567,52 @@ test(
     } finally {
       database.close()
       fs.rmSync(databaseDir, { recursive: true, force: true })
+    }
+  },
+)
+
+test(
+  'Antigravity: a quota vem do `agy usage` só na CLI que o tem, e só os números chegam ao banco',
+  { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
+  async () => {
+    const usage = JSON.stringify({
+      email: 'pessoa@example.com',
+      status: 'SUCCESS',
+      response: 'TEXTO-LIVRE-DA-CLI',
+      command: { name: 'usage', data: { description: 'TEXTO-LIVRE-DA-CLI', groups: [{ name: 'Gemini Models', buckets: [{ id: 'gemini-weekly', window: 'weekly', remaining_fraction: 0.8 }] }] } },
+    })
+
+    // Antes da 1.5.22 "usage" poderia virar mensagem ao modelo: o comando nem é chamado.
+    for (const [version, comandos, status, restam] of [
+      ['1.5.21', ['models', '--version'], 'unavailable', []],
+      ['1.5.22', ['models', '--version', 'usage --json'], 'current', [80]],
+    ]) {
+      const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-agent-usage-agy-'))
+      const database = createStorageDatabase({ databaseDir })
+      const calls = []
+      const service = createAgentUsageService({
+        repository: createAgentUsageRepository(database),
+        probe: () => null,
+        listCatalog: async () => [{ id: 'antigravity', name: 'Antigravity CLI', command: 'agy', detected: true, version }],
+        runCommand: async ({ args }) => {
+          calls.push(args.join(' '))
+          if (args[0] === '--version') return { ok: true, stdout: `${version}\n`, stderr: '' }
+          if (args[0] === 'usage') return { ok: true, stdout: usage, stderr: '' }
+          return { ok: true, stdout: 'gemini-3.8-flash-high\tGemini 3.8 Flash (High)', stderr: '' }
+        },
+      })
+      try {
+        const [account] = (await service.refresh()).accounts
+        assert.deepEqual(calls, comandos)
+        assert.equal(account.latestSample.status, status)
+        assert.deepEqual(account.latestSample.metrics.map((metric) => metric.remaining), restam)
+        if (status === 'unavailable') assert.match(account.latestSample.errorMessage, /1\.5\.22.*agy update/)
+        const gravado = JSON.stringify(database.connection.prepare('SELECT * FROM agent_usage_samples').all())
+        assert.doesNotMatch(gravado, /pessoa@example|TEXTO-LIVRE-DA-CLI/)
+      } finally {
+        database.close()
+        fs.rmSync(databaseDir, { recursive: true, force: true })
+      }
     }
   },
 )

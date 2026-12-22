@@ -125,7 +125,23 @@ describe('mosaico de terminais', () => {
     const [, bPreso] = layoutMosaic(setMosaicRatio(tree, '', presa), AREA).panes
     expect(bPreso.width).toBeGreaterThanOrEqual(MOSAIC_MIN_PANE.width)
     // Área menor que dois pisos: fica no meio em vez de inverter.
-    expect(clampMosaicRatio({ direction: 'row', area: { x: 0, y: 0, width: 300, height: 400 } }, 0.9)).toBe(0.5)
+    expect(clampMosaicRatio({ ...divisoria, area: { x: 0, y: 0, width: 300, height: 400 } }, 0.9)).toBe(0.5)
+  })
+
+  it('arrastar a divisória de fora não espreme quem está dividido por dentro', () => {
+    // Três em fila são uma divisão dentro de outra: um lado da raiz precisa de dois pisos, não de um.
+    for (const [preset, lado, piso] of [
+      ['colunas', 'width', MOSAIC_MIN_PANE.width],
+      ['linhas', 'height', MOSAIC_MIN_PANE.height],
+    ] as const) {
+      const area = { x: 0, y: 0, width: 900, height: 500 }
+      const tree = presetMosaic(['a', 'b', 'c'], preset)!
+      const [raiz] = layoutMosaic(tree, area).dividers
+      for (const pedido of [0.001, 0.999]) {
+        const presa = setMosaicRatio(tree, '', clampMosaicRatio(raiz, pedido))
+        for (const rect of layoutMosaic(presa, area).panes) expect(rect[lado]).toBeGreaterThanOrEqual(piso)
+      }
+    }
   })
 
   it('as divisórias aninhadas têm caminho próprio e mudam só a sua divisão', () => {
@@ -181,6 +197,22 @@ describe('mosaico de terminais', () => {
     expect(rc.x).toBeLessThan(ra.x)
     expect(rc.y).toBe(ra.y)
     expect(rects.find((p) => p.id === 'b')!.width).toBe(1600)
+  })
+
+  it('soltar na borda da gaveta inteira dá ao painel uma coluna ou linha de fora a fora', () => {
+    const tree = presetMosaic(['a', 'b', 'c'], 'colunas', AREA)!
+    const embaixo = moveMosaicPane(tree, 'c', null, 'bottom')
+    expectTiles(embaixo)
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => layoutMosaic(embaixo, AREA).panes.find((p) => p.id === id)!)
+    expect(c).toMatchObject({ x: 0, width: AREA.width })
+    expect(c.y).toBeGreaterThan(a.y)
+    expect(b.y).toBe(a.y)
+
+    // Ao longo da fileira, leva a parte de um painel: três em linhas continuam três terços.
+    const linhas = presetMosaic(['a', 'b', 'c'], 'linhas', AREA)!
+    const emCima = moveMosaicPane(linhas, 'a', null, 'top')
+    expect(mosaicPaneIds(emCima)).toEqual(['a', 'b', 'c'])
+    expect(emCima).toMatchObject({ kind: 'split', direction: 'column', ratio: 1 / 3 })
   })
 
   it('mover para si mesmo, de ou para quem não está no mosaico, não muda nada', () => {

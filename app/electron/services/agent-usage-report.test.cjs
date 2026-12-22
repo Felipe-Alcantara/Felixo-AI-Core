@@ -208,6 +208,51 @@ test('agent usage report aceita saldo zerado do openia como zero', () => {
   assert.equal(metric.limit, 0)
 })
 
+// Envelope do `agy usage --json` (Antigravity CLI 1.5.22+). Valores e conta são inventados.
+test('Antigravity: o `agy usage` vira uma janela por balde, e balde sem número nunca vira 0%', () => {
+  const saida = (extra = {}) =>
+    JSON.stringify({
+      status: 'SUCCESS',
+      command: {
+        name: 'usage',
+        data: {
+          groups: [
+            {
+              name: 'Gemini Models',
+              buckets: [
+                { id: 'gemini-5h', window: '5h', remaining_fraction: 0.375, reset_time: '2026-10-30T12:00:00Z' },
+                { id: 'gemini-weekly', window: 'weekly', remaining_fraction: 0, reset_time: '2026-11-04T12:00:00Z' },
+              ],
+            },
+            {
+              name: 'Claude & GPT Models',
+              buckets: [
+                { id: '3p-weekly', window: 'weekly', remaining_fraction: 1 },
+                { id: '3p-5h', window: '5h', remaining_amount: 120 },
+                { id: '3p-daily', window: 'daily', remaining_fraction: 0.5, disabled: true },
+              ],
+            },
+          ],
+        },
+      },
+      ...extra,
+    })
+
+  assert.deepEqual(
+    parseAgentUsage('antigravity', saida()).metrics.map(({ key, label, used, remaining, resetAt, scope }) => [key, label, used, remaining, resetAt, scope]),
+    [
+      ['gemini-5h', 'Janela de 5 horas · Gemini', 62.5, 37.5, '2026-10-30T12:00:00.000Z', undefined],
+      // Zero informado pela CLI é número de verdade: acabou.
+      ['gemini-weekly', 'Janela de 7 dias · Gemini', 100, 0, '2026-11-04T12:00:00.000Z', undefined],
+      // Grupo de outros modelos não decide se a conta está livre.
+      ['3p-weekly', 'Janela de 7 dias · Claude & GPT', 0, 100, null, 'model'],
+    ],
+  )
+  assert.deepEqual(parseAgentUsage('antigravity', saida({ status: 'ERROR' })).metrics, [])
+  assert.deepEqual(parseAgentUsage('antigravity', '{"status":"SUCCESS","command":{"name":"usage"}}').metrics, [])
+  assert.deepEqual(parseAgentUsage('antigravity', 'Please sign in to view your quota').metrics, [])
+})
+
 // Saídas medidas com a Antigravity CLI 1.5.8 no Windows (13/11/2026), sem e com login.
 test('Antigravity: a lista do `agy models` prova o login; "Please sign in" é falta de login', () => {
   const logada = parseAgentAuth(

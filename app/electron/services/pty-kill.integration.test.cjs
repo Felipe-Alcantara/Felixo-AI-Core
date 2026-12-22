@@ -34,12 +34,12 @@ const FIXTURE_EM_LOTE = path.join(__dirname, '..', '__fixtures__', 'pty-kill-em-
 const LIMITE_DEPOIS_DO_KILL_MS = 4_500
 const TEMPO_LIMITE_DO_FILHO_MS = 30_000
 
-function executarFixture() {
+function executarFixture(ambiente = {}) {
   return new Promise((resolve) => {
     execFile(
       process.execPath,
       [FIXTURE],
-      { env: process.env, timeout: TEMPO_LIMITE_DO_FILHO_MS, encoding: 'utf8', windowsHide: true },
+      { env: { ...process.env, ...ambiente }, timeout: TEMPO_LIMITE_DO_FILHO_MS, encoding: 'utf8', windowsHide: true },
       (erro, stdout, stderr) => resolve({ erro, stdout, stderr }),
     )
   })
@@ -62,6 +62,19 @@ test('encerrar uma PTY nativa não imprime AttachConsole nem segura o processo d
     `o processo levou ${relatorio.saiuEmMs - relatorio.killEmMs} ms para sair depois do kill() ` +
       `(limite ${LIMITE_DEPOIS_DO_KILL_MS} ms; o timer do node-pty é de 5 s)`,
   )
+})
+
+// Os terminais do Claude: sem fechar o leitor de saída, o processo não saía nunca (a trava de 09/2026).
+test('com a conpty.dll o processo sai sozinho, fechando a PTY viva ou já encerrada', { skip: process.platform !== 'win32' }, async () => {
+  for (const sozinha of ['', '1']) {
+    const { erro, stdout, stderr } = await executarFixture({ FELIXO_PTY_KILL_DLL: '1', FELIXO_PTY_KILL_SOZINHA: sozinha })
+
+    assert.equal(erro, null, `o filho travou ou caiu (sozinha=${sozinha}): ${erro?.message}\n${stderr}`)
+    const relatorio = JSON.parse(stdout.trim().split(/\r?\n/).pop())
+    assert.equal(typeof relatorio.usouEmMs, 'number', 'o eco da PTY nunca chegou')
+    assert.equal(typeof relatorio.onExitEmMs, 'number', 'o evento de saída da PTY nunca chegou')
+    assert.ok(relatorio.saiuEmMs - relatorio.killEmMs < LIMITE_DEPOIS_DO_KILL_MS, JSON.stringify(relatorio))
+  }
 })
 
 // Só o Windows: é o `kill()` de lá que volta antes de o shell morrer, e é a

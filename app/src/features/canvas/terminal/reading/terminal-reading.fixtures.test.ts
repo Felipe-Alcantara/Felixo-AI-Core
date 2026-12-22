@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { FIXTURE_NAMES, loadFixture, replayFixture } from '../__fixtures__/terminal-output/replay-fixture'
 import { comparableText, expectInertHtml, readFixture, renderMarkdown, renderedText } from './reading-test-helpers'
+import { READING_TESTED_VERSIONS } from './reading-tested-versions'
 
 // Cada teste reproduz a gravação inteira no xterm. A maior (`codex-cancelamento`,
 // 130 KB) leva cerca de 6 s numa máquina comum do Windows, e o prazo padrão de
@@ -10,11 +11,10 @@ const REPLAY_TIMEOUT_MS = 30_000
 
 /**
  * A Leitura de cada gravação (`scripts/record-terminal-fixture.cjs`): Claude
- * Code e Codex em resposta, cancelamento, erro e retomada; o Gemini no erro de
- * login (a recusa real da conta pessoal) e, sem conta, em resposta,
- * cancelamento, erro de modelo e retomada gravados com um servidor falso
- * (`synthetic: true`); o Openia em lista, ajuda e erro. Os snapshots guardam o
- * Markdown e o HTML de cada fala.
+ * Code, Codex e Gemini em resposta, cancelamento, erro e retomada, sem conta, com
+ * a CLI real contra um servidor falso (`synthetic: true`); o Gemini no erro de
+ * login (a recusa real da conta pessoal); o Openia em lista, ajuda e erro. Os
+ * snapshots guardam o Markdown e o HTML de cada fala.
  */
 describe('Leitura das gravações reais', { timeout: REPLAY_TIMEOUT_MS }, () => {
   it.each(FIXTURE_NAMES)('%s: snapshot do Markdown e do HTML', async (name) => {
@@ -80,9 +80,10 @@ describe('Leitura das gravações reais', { timeout: REPLAY_TIMEOUT_MS }, () => 
     const claude = await readFixture('claude-cancelamento')
     const codex = await readFixture('codex-cancelamento')
 
-    expect(renderMarkdown(claude.turns.at(-1)!.markdown)).toContain('Interrupted')
-    // A resposta foi cortada no quinto item, que fica pela metade.
-    expect(claude.turns.at(-1)!.markdown).toMatch(/^5\. \S/m)
+    // O Claude só desenha um bloco inteiro: fica o primeiro (cinco itens), depois o aviso.
+    expect(claude.turns.map((turn) => turn.role)).toEqual(['pessoa', 'agente', 'aviso'])
+    expect(claude.turns.at(-1)!.text).toContain('Interrupted')
+    expect(claude.turns[1].markdown).toMatch(/^5\. \S/m)
     expect(codex.turns.map((turn) => turn.role)).toEqual(['pessoa', 'agente', 'aviso'])
     expect(codex.turns.at(-1)!.text).toContain('Conversation interrupted')
   })
@@ -91,6 +92,7 @@ describe('Leitura das gravações reais', { timeout: REPLAY_TIMEOUT_MS }, () => 
     const claude = await readFixture('claude-erro')
     const codex = await readFixture('codex-erro')
 
+    expect(claude.turns.at(-1)).toMatchObject({ role: 'aviso', raw: false })
     expect(claude.turns.at(-1)!.markdown).not.toContain('```')
     expect(renderedText(renderMarkdown(claude.turns.at(-1)!.markdown))).toContain("There's an issue with the selected model")
     expect(codex.turns.at(-1)).toMatchObject({ role: 'aviso', raw: false })
@@ -153,13 +155,17 @@ describe('Leitura das gravações reais', { timeout: REPLAY_TIMEOUT_MS }, () => 
     })
 
     it('só as gravações sem conta real estão marcadas como sintéticas', () => {
-      for (const name of ['gemini-resposta', 'gemini-cancelamento', 'gemini-erro-modelo', 'gemini-retomada'] as const) {
-        expect(loadFixture(name).synthetic, name).toBe(true)
-      }
-      for (const name of FIXTURE_NAMES.filter((item) => !item.startsWith('gemini-') || item === 'gemini-erro')) {
-        expect(loadFixture(name).synthetic, name).toBeUndefined()
+      for (const name of FIXTURE_NAMES) {
+        const real = name === 'gemini-erro' || name.startsWith('openia-')
+        expect(loadFixture(name).synthetic, name).toBe(real ? undefined : true)
       }
     })
+  })
+
+  it.each(['claude', 'codex', 'gemini'])('%s: a versão que o aviso de atualização compara é a das gravações', (provider) => {
+    for (const name of FIXTURE_NAMES.filter((item) => item.startsWith(`${provider}-`) && item !== 'gemini-erro')) {
+      expect(loadFixture(name).version, name).toBe(READING_TESTED_VERSIONS[provider])
+    }
   })
 
   it.each(FIXTURE_NAMES)('%s: a gravação está anonimizada, no texto cru e nas duas telas desenhadas', async (name) => {

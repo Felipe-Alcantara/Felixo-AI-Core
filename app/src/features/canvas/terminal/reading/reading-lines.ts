@@ -67,6 +67,17 @@ export type ReadingLine = {
   cols?: number
 }
 
+/**
+ * O ConPTY do Windows marca como continuação linhas que não são: depois de uma linha em branco (a fala da pessoa do
+ * Codex sumia dentro dela), depois de uma régua (a caixa de digitação do Claude grudava nela e entrava na conversa) e
+ * a linha recuada que a própria CLI quebrou, depois de uma preenchida com espaços.
+ */
+function falseWrap(previous: string, text: string): boolean {
+  if (previous.trim() === '') return true
+  if (/^\s*[─━═]+\s*$/.test(previous)) return !/^\s*[─━═]/.test(text)
+  return /\s$/.test(previous) && /^\s{2}/.test(text)
+}
+
 /** Quantas linhas lógicas a Leitura guarda; as mais antigas ficam só no terminal. */
 export const MAX_READING_LINES = 2000
 
@@ -180,6 +191,7 @@ export function createTerminalLineReader(maxLines = MAX_READING_LINES): Terminal
       const scratch = buffer.getNullCell()
       const lines: ReadingLine[] = []
       let current: ReadingLine | null = null
+      let previousText = ''
 
       for (let y = firstRow; y < buffer.length; y += 1) {
         let row = y < buffer.baseY ? cache.get(y) : undefined
@@ -191,7 +203,9 @@ export function createTerminalLineReader(maxLines = MAX_READING_LINES): Terminal
           if (y < buffer.baseY && buffer.type === 'normal') cache.set(y, row)
         }
 
-        if (row.wrapped && current) {
+        const continues = row.wrapped && current && !falseWrap(previousText, row.text)
+        previousText = row.text
+        if (continues && current) {
           appendRow(current, row.segments)
           continue
         }

@@ -1,4 +1,4 @@
-Status: plano aprovado nas decisões do dono em 09/12/2026; nenhuma fase começou.
+Status: aprovado nas decisões do dono em 09/12/2026; Fases 0 a 4 feitas. O que falta está na "Situação" da seção 5.
 
 # Configurações em janela própria: plano por fases
 
@@ -191,6 +191,8 @@ UI, preferências comuns, registro de configurações, esquema e migração (o `
 ## 5. Fases
 
 **Situação em 11/12/2026:** Fases 0 a 4 completas, inclusive o estado do cofre em Privacidade e as opções avançadas de Voz; do cofre, R1 a R3. Falta o R4 (medições no macOS e no Linux), o R5 (deixado para depois) e, da Fase 5, a volta pelo app empacotado.
+
+**Conferido em 22/12/2026 no app isolado, rodando da fonte (não no empacotado):** os 14 tópicos nos temas escuro e claro, sem rolagem lateral, texto cortado, controle sem nome nem erro no console; mudar tema, acesso total e modo gráfico não recarregou a janela nem encerrou o terminal aberto; Tab e Shift+Tab não saíram do diálogo. Falta repetir no pacote e ver o modo gráfico salvo valer depois do "Reiniciar agora". O tamanho máximo no Windows, do R4, foi medido no R2 (2560 bytes).
 
 Quadro de dependências:
 

@@ -295,6 +295,11 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       artefato de contexto). No máximo 10 envios por hora entre dois blocos, e
       respostas em sequência são cortadas. Várias linhas: use --arquivo.
 
+  Áudio e vídeo que você gerar: salve ou copie o arquivo para a pasta da
+      variável FELIXO_MEDIA_DIR (só nos terminais do canvas). Um bloco que toca
+      aparece ao lado do seu. O bloco é temporário: removê-lo apaga o arquivo
+      dessa pasta, então deixe lá uma cópia, não o original.
+
   felixo perguntar "<pergunta>" "<opção 1>" "<opção 2>" [... até 4] [--json]
       Faz uma pergunta com 2 a 4 opções e BLOQUEIA até a pessoa clicar numa
       delas no diálogo do app; imprime o texto da opção escolhida (código 0).

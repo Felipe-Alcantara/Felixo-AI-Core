@@ -538,6 +538,49 @@ test('Windows does not restart an explicit CLI when it prints a file-not-found m
   assert.equal(fakePty.kills.length, 0)
 })
 
+test('só o terminal do Claude no Windows abre com a conpty.dll do node-pty', () => {
+  const casos = [
+    [win32Platform, 'claude', true],
+    [win32Platform, 'C:\\ferramentas\\claude.cmd', true],
+    [win32Platform, 'codex', undefined],
+    [win32Platform, undefined, undefined],
+    [fakePosixPlatform, 'claude', undefined],
+  ]
+
+  for (const [adapter, command, esperado] of casos) {
+    const { spawnPty, calls } = createFakePty()
+    const manager = new PtyProcessManager({ spawnPty, platform: adapter })
+    manager.spawn('canvas-dll', { command })
+    assert.equal(calls[0].options.useConptyDll, esperado, `${adapter.name}: ${command}`)
+    manager.kill('canvas-dll', { force: true })
+  }
+})
+
+test('conpty.dll que falta ou não carrega: o Claude abre como antes e o diagnóstico registra, sem caminho', () => {
+  const { spawnPty, calls } = createFakePty()
+  const registrados = []
+  const manager = new PtyProcessManager({
+    platform: win32Platform,
+    logger: { warn: () => {} },
+    logDiagnostic: (entry) => registrados.push(entry),
+    spawnPty: (file, args, options) => {
+      if (options.useConptyDll) {
+        throw new Error('Cannot find conpty.dll at C:\\Users\\Pessoa Exemplo\\app\\conpty\\conpty.dll, error code: 2')
+      }
+      return spawnPty(file, args, options)
+    },
+  })
+
+  manager.spawn('canvas-sem-dll', { command: 'claude' })
+
+  assert.equal(calls.length, 1)
+  assert.equal('useConptyDll' in calls[0].options, false)
+  assert.equal(registrados.length, 1)
+  assert.equal(registrados[0].details.reason, 'conpty-dll-fallback')
+  assert.equal(registrados[0].details.detail, 'Cannot find conpty.dll at conpty.dll, error code: 2')
+  manager.kill('canvas-sem-dll', { force: true })
+})
+
 test('finds the Codex Windows shim in the npm user directory', () => {
   const env = {
     Path: 'C:\\Windows\\System32',
@@ -2546,6 +2589,20 @@ test('controle de fluxo: pausa e retoma o PTY uma vez por mudança, e o reanexo 
   assert.equal(manager.setFlowPaused('canvas:nao-existe', true), false)
 })
 
+test('controle de fluxo: fechado à força enquanto pausado, o resto da saída não chega ao renderer', () => {
+  const { fakePty, spawnPty } = createFakePty()
+  fakePty.pause = () => {}
+  const received = []
+  const manager = new PtyProcessManager({ spawnPty })
+  manager.spawn('canvas:fechado', { command: 'claude', onData: (data) => received.push(data) })
+  manager.setFlowPaused('canvas:fechado', true)
+
+  manager.kill('canvas:fechado', { force: true })
+  fakePty.dataListeners.forEach((listener) => listener('sobra'))
+
+  assert.deepEqual(received, [])
+})
+
 test('controle de fluxo: PTY sem pause (falso, ou já encerrado) ignora o pedido sem lançar', () => {
   const { fakePty, spawnPty } = createFakePty()
   const manager = new PtyProcessManager({ spawnPty })
@@ -2718,6 +2775,24 @@ test('o papel do terminal é o nome do bloco, sem controle, e não é herdado de
   } finally {
     if (herdado === undefined) delete process.env.FELIXO_TERMINAL_ROLE
     else process.env.FELIXO_TERMINAL_ROLE = herdado
+    manager.killAll({ force: true })
+  }
+})
+
+test('FELIXO_MEDIA_DIR é a pasta de mídia do bloco, e não é herdada de outro', () => {
+  const { calls, spawnPty } = createFakePty()
+  const buildMediaDir = (sessionId) => (sessionId === 'canvas:a' ? '/midia/a' : '')
+  const manager = new PtyProcessManager({ spawnPty, platform: fakePosixPlatform, buildMediaDir })
+  const herdado = process.env.FELIXO_MEDIA_DIR
+  process.env.FELIXO_MEDIA_DIR = '/midia/outra'
+  try {
+    manager.spawn('canvas:a', {})
+    manager.spawn('login-1', {})
+    assert.equal(calls[0].options.env.FELIXO_MEDIA_DIR, '/midia/a')
+    assert.equal('FELIXO_MEDIA_DIR' in calls[1].options.env, false)
+  } finally {
+    if (herdado === undefined) delete process.env.FELIXO_MEDIA_DIR
+    else process.env.FELIXO_MEDIA_DIR = herdado
     manager.killAll({ force: true })
   }
 })

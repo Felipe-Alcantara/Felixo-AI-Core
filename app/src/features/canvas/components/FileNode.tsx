@@ -501,7 +501,19 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
           feedback={imageActionFeedback}
         />
       ) : mediaKind ? (
-        <MediaFilePreview kind={mediaKind} path={filePath} />
+        <>
+          <MediaFilePreview kind={mediaKind} path={filePath} />
+          {nodeData.temporary && (
+            <div className="nodrag flex flex-wrap items-center gap-2 px-3 pb-2">
+              <RemoveTemporaryButton disabled={!filePath} onClick={() => void removeTemporaryImage()} />
+              {imageActionFeedback && (
+                <span role="alert" className="text-[10px] text-theme-error">
+                  {imageActionFeedback}
+                </span>
+              )}
+            </div>
+          )}
+        </>
       ) : editing ? (
         <textarea
           ref={editorRef}
@@ -726,18 +738,7 @@ function ImageArtifactPreview({
           <CopyPlus size={12} aria-hidden="true" />
           {duplicating ? 'Duplicando…' : 'Duplicar'}
         </button>
-        {metadata?.temporary && (
-          <button
-            type="button"
-            className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-[color-mix(in_srgb,var(--color-error)_14%,transparent)] px-1.5 py-1 text-[10px] text-theme-error hover:bg-[color-mix(in_srgb,var(--color-error)_24%,transparent)] disabled:opacity-40"
-            onClick={onRemoveTemporary}
-            disabled={!path}
-            title="Remover o arquivo temporário e este bloco"
-          >
-            <Trash2 size={12} aria-hidden="true" />
-            Remover temporário
-          </button>
-        )}
+        {metadata?.temporary && <RemoveTemporaryButton disabled={!path} onClick={onRemoveTemporary} />}
       </div>
 
       {feedback && (
@@ -746,6 +747,21 @@ function ImageArtifactPreview({
         </div>
       )}
     </div>
+  )
+}
+
+function RemoveTemporaryButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-[color-mix(in_srgb,var(--color-error)_14%,transparent)] px-1.5 py-1 text-[10px] text-theme-error hover:bg-[color-mix(in_srgb,var(--color-error)_24%,transparent)] disabled:opacity-40"
+      onClick={onClick}
+      disabled={disabled}
+      title="Remover o arquivo temporário e este bloco"
+    >
+      <Trash2 size={12} aria-hidden="true" />
+      Remover temporário
+    </button>
   )
 }
 

@@ -17,6 +17,7 @@
  *   node scripts/record-terminal-fixture.cjs --reanonymize src/.../codex-status.json
  *   node scripts/record-terminal-fixture.cjs --provider gemini --synthetic --scenario resposta
  *   node scripts/record-terminal-fixture.cjs --provider claude --synthetic --scenario estado
+ *   node scripts/record-terminal-fixture.cjs --provider codex --synthetic --scenario resposta
  *
  * - `--explore` só abre a CLI, espera a tela parar e imprime o que ela mostra.
  *   Serve para ver diálogos novos (confiança na pasta, login) antes de
@@ -31,13 +32,13 @@
  * - A fixture sai anonimizada (pasta pessoal, usuário, máquina, e-mails,
  *   IDs e o plano da conta trocados por marcadores) e o script se recusa a
  *   gravar se ainda achar algo com cara de chave ou token.
- * - `--synthetic` (Gemini e Claude) grava sem conta: a CLI real roda com uma
- *   chave falsa contra um servidor local (`fake-gemini-backend.cjs` ou
- *   `fake-anthropic-backend.cjs`), numa pasta pessoal própria. A tela é a da
- *   CLI; só o texto do modelo é inventado, e a fixture sai com
- *   `synthetic: true`. No Gemini (o Google recusa a conta pessoal no Gemini
- *   CLI) os cenários são resposta, cancelamento, erro-modelo e retomada; no
- *   Claude, `estado` (o que ele anuncia por OSC 7501) não gasta uso da conta.
+ * - `--synthetic` (Claude, Codex e Gemini) grava sem conta: a CLI real roda com
+ *   uma chave falsa contra um servidor local (`fake-anthropic-backend.cjs`,
+ *   `fake-openai-backend.cjs` ou `fake-gemini-backend.cjs`), numa pasta pessoal
+ *   própria. A tela é a da CLI; só o texto do modelo é inventado, e a fixture
+ *   sai com `synthetic: true`. É como se regravam as cenas da Leitura
+ *   (resposta, telacheia, cancelamento, erro, retomada) sem gastar uso. O
+ *   `/status` com limites da conta (Codex) só existe com conta real.
  * - A sondagem `OSC 7501 ; ?` é respondida como o app responde.
  * - `--reanonymize <fixture>` reaplica as regras atuais a uma fixture já
  *   gravada, sem abrir a CLI — para quando uma regra nova de anonimização
@@ -89,8 +90,8 @@ function parseArgs(argv) {
     else throw new Error(`Argumento desconhecido: ${arg}`)
   }
   if (!args.provider && !args.reanonymize) throw new Error('Informe --provider (claude, codex, gemini, antigravity ou openia).')
-  if (args.synthetic && !['claude', 'gemini'].includes(args.provider)) {
-    throw new Error('--synthetic é só do Claude e do Gemini (os servidores falsos são os das APIs deles).')
+  if (args.synthetic && !['claude', 'codex', 'gemini'].includes(args.provider)) {
+    throw new Error('--synthetic é só do Claude, do Codex e do Gemini (os servidores falsos são os das APIs deles).')
   }
   return args
 }
@@ -101,7 +102,7 @@ function createEnv(provider, workdir, fakeBackendUrl) {
   for (const [key, value] of Object.entries(process.env)) {
     if (/^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_PID|CLAUDE_EFFORT|FELIXO_)/.test(key)) continue
     // Sintética: nada de conta nem de chave da pessoa chega à CLI.
-    if (fakeBackendUrl && /^(GEMINI|GOOGLE|ANTHROPIC|CLAUDE|AWS_|AI_MEMORY)/i.test(key)) continue
+    if (fakeBackendUrl && /^(GEMINI|GOOGLE|ANTHROPIC|CLAUDE|OPENAI|CODEX|AWS_|AI_MEMORY)/i.test(key)) continue
     env[key] = value
   }
   env.TERM = 'xterm-256color'
@@ -112,6 +113,8 @@ function createEnv(provider, workdir, fakeBackendUrl) {
     env.ANTHROPIC_AUTH_TOKEN = 'chave-falsa-da-gravacao'
     env.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = '1'
     env.DISABLE_AUTOUPDATER = '1'
+  } else if (fakeBackendUrl && provider === 'codex') {
+    env.CODEX_HOME = prepareSyntheticCodexHome(workdir, fakeBackendUrl)
   } else if (fakeBackendUrl) {
     env.GEMINI_CLI_HOME = prepareSyntheticGeminiHome(workdir)
     env.GEMINI_CLI_TRUST_WORKSPACE = 'true'
@@ -155,6 +158,28 @@ function prepareSyntheticClaudeHome(workdir) {
   // A CLI guarda a pasta com barras normais, no Windows inclusive.
   const projects = { [workdir.replaceAll('\\', '/')]: { hasTrustDialogAccepted: true } }
   fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ hasCompletedOnboarding: true, theme: 'dark', projects }))
+  return home
+}
+
+/**
+ * Pasta do Codex sem conta: um provedor de modelo próprio não pede login, e a
+ * pasta de gravação já entra confiada. É fixa, para a retomada achar a conversa.
+ */
+function prepareSyntheticCodexHome(workdir, fakeBackendUrl) {
+  const home = path.join(workdir, '..', 'codex-sintetico-home')
+  fs.mkdirSync(home, { recursive: true })
+  fs.writeFileSync(path.join(home, 'config.toml'), [
+    'model_provider = "gravacao"',
+    '[model_providers.gravacao]',
+    'name = "gravacao"',
+    `base_url = "${fakeBackendUrl}/v1"`,
+    'wire_api = "responses"',
+    '[analytics]',
+    'enabled = false',
+    `[projects.'${workdir}']`,
+    'trust_level = "trusted"',
+    '',
+  ].join('\n'))
   return home
 }
 
@@ -260,7 +285,9 @@ function scenarioFor(provider, scenario) {
   ]
   const ask = (prompt) => [
     ...ready,
-    { label: 'digita o pedido', send: prompt },
+    // O Codex no Windows toma o texto que chega de uma vez por colagem em andamento e o Enter vira quebra de linha;
+    // com os marcadores de colagem (como o app cola), o Enter envia.
+    { label: 'digita o pedido', send: provider === 'codex' ? `\u001b[200~${prompt}\u001b[201~` : prompt },
     { label: 'pausa antes do Enter', waitMs: 800 },
     { label: 'envia', send: '\r' },
   ]
@@ -430,9 +457,9 @@ function anonymize(text, workdir) {
   ]) {
     result = result.split(from).join(to)
   }
-  // O Gemini encurta o caminho longo no rodapé do Windows (disco, "Users", reticências no lugar do usuário e o
+  // O Gemini encurta o caminho longo no rodapé do Windows (disco, primeira pasta, reticências no meio e o
   // resto): o usuário já vem omitido, mas a pasta de gravação continua sendo da máquina.
-  result = result.replace(/[A-Za-z]:\x5cUsers\x5c\.\.\.\x5c[^\s\x1b]*fixture-recordings\x5c[\w-]+/g, '/tmp/felixo-fixture')
+  result = result.replace(/[A-Za-z]:\x5c[\w-]+\x5c\.\.\.\x5c[^\s\x1b]*fixture-recordings\x5c[\w-]+/g, '/tmp/felixo-fixture')
   result = result
     // O Claude separa as palavras com espaço ou com um salto de cursor (`CSI 48 G`).
     .replace(/(Claude(?:\s|\u001b\[[0-9;?]*[A-Za-z])+)(Pro|Max|Team|Enterprise)\b/g, '$1Plano')
@@ -532,9 +559,12 @@ async function run() {
   fs.mkdirSync(workdir, { recursive: true })
   let fakeBackend = null
   if (args.synthetic) {
-    fakeBackend = args.provider === 'claude'
-      ? await require('./fake-anthropic-backend.cjs').startFakeAnthropic({ cwd: workdir })
-      : await require('./fake-gemini-backend.cjs').startFakeGemini()
+    const start = {
+      claude: () => require('./fake-anthropic-backend.cjs').startFakeAnthropic({ cwd: workdir }),
+      codex: () => require('./fake-openai-backend.cjs').startFakeOpenAI(),
+      gemini: () => require('./fake-gemini-backend.cjs').startFakeGemini(),
+    }
+    fakeBackend = await start[args.provider]()
   }
   const plan = args.explore
     ? { command: COMMANDS[args.provider], args: BASE_ARGS[args.provider] ?? [], steps: [{ label: 'explora', idleMs: 5000, maxMs: 60_000 }] }
@@ -557,7 +587,10 @@ async function run() {
     rows: args.rows,
     cwd: workdir,
     env: createEnv(args.provider, workdir, fakeBackend?.url),
-    ...(plan.useConptyDll ? { useConptyDll: true } : {}),
+    // O ConPTY do sistema redesenha a tela e quebra a linha pela largura gravada, e a gravação só toca num terminal
+    // igual (o smoke usa um maior); o `conpty.dll` repassa os bytes da CLI. No Codex ele só vale sem digitar: com ele,
+    // o Enter depois do pedido não envia (medido em 22/12/2026), então os outros cenários ficam no do sistema.
+    ...(plan.useConptyDll || (args.synthetic && (args.provider === 'claude' || (args.provider === 'codex' && args.scenario === 'retomada'))) ? { useConptyDll: true } : {}),
   })
   child.onData((data) => {
     if (recording) chunks.push({ t: Date.now() - started, data })
@@ -637,7 +670,7 @@ async function run() {
     platform: process.platform,
     recordedAt: new Date().toISOString().slice(0, 10),
     anonymized: true,
-    // Servidor falso, não conta real: ver `fake-gemini-backend.cjs` e `fake-anthropic-backend.cjs`.
+    // Servidor falso, não conta real: ver os `fake-*-backend.cjs`.
     ...(args.synthetic ? { synthetic: true } : {}),
     marks,
     chunks: anonymized,

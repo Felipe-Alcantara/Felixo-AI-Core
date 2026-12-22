@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { droppedOutside, paneDropZone } from './pane-drag'
+import { droppedOutside, outerDropSide, paneDropZone } from './pane-drag'
 import { reduceDrawerPanes } from './terminal-drawer-panes'
 
 describe('arrastar um painel da gaveta', () => {
@@ -11,6 +11,17 @@ describe('arrastar um painel da gaveta', () => {
     }
     expect(droppedOutside({ clientX: 0, clientY: 0 }, tela)).toBe(false)
     expect(droppedOutside({ clientX: 1000, clientY: 700 }, tela)).toBe(false)
+  })
+
+  it('só a faixa junto à borda da gaveta inteira conta como borda de fora', () => {
+    const gaveta = { left: 100, top: 50, width: 900, height: 600 }
+    expect(outerDropSide(gaveta, { clientX: 105, clientY: 300 })).toBe('left')
+    expect(outerDropSide(gaveta, { clientX: 995, clientY: 300 })).toBe('right')
+    expect(outerDropSide(gaveta, { clientX: 500, clientY: 55 })).toBe('top')
+    expect(outerDropSide(gaveta, { clientX: 500, clientY: 645 })).toBe('bottom')
+    expect(outerDropSide(gaveta, { clientX: 130, clientY: 300 })).toBeNull()
+    // Sem medida (ainda não desenhada) não há borda.
+    expect(outerDropSide({ left: 0, top: 0, width: 0, height: 0 }, { clientX: 0, clientY: 0 })).toBeNull()
   })
 
   it('restaurar não passa por cima de uma gaveta já aberta', () => {

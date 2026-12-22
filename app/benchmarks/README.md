@@ -330,6 +330,40 @@ terminal enxergou). A casa e o `PATH` do app medido são isolados, para a rodada
 de instalação nunca tocar nas CLIs de quem roda. O resultado é o número de
 sessões incompletas por 100 rodadas, por condição.
 
+## Fim da saída do PTY com pausa (Linux e macOS)
+
+`npm run repro:pty-saida` passa processos reais que escrevem alguns MB e terminam
+pelo `PtyProcessManager` do app, com o controle de fluxo do app e um renderer que
+escoa devagar ou trava, contando linhas e conferindo o `FIM`; compara com o
+`node-pty` cru. Em 22/12/2026, em runners do GitHub Actions (não são máquina de
+usuário), com a tela travada desde o início, 50 execuções por cenário, o app
+perdia o fim
+([antes](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51080370680),
+[depois](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51080746002)):
+
+| Sobra além da marca alta | Linux antes | Linux depois | macOS antes | macOS depois |
+| --- | ---: | ---: | ---: | ---: |
+| ~0,5 KB (até 9 linhas) | 50 de 50 | 0 | 11 de 50 | 0 |
+| ~4 KB (até 66 linhas) | 50 de 50 | 0 | 0 | 0 |
+| ~16 KB (até 263 linhas) | 50 de 50 | 0 | 0 | 0 |
+| ~64 KB | 0 | 0 | 0 | 0 |
+
+O que se perde é o que cabe no buffer do terminal no sistema: entre 16 e 64 KB no
+Linux, menos de 4 KB no macOS. Acima disso o processo fica bloqueado até a
+retomada. Sem travar a tela (xterm escoando ~3 M caracteres/s), o Linux perdeu em
+1 de 50 numa
+[rodada anterior](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51079240866)
+(227 linhas).
+
+**Eco com 20 terminais no app** (19 imprimindo ~20 linhas/s e um `cat`, 3 rodadas
+de 100 teclas, do `pty:write` à chegada no renderer, sem o desenho do xterm;
+[rodada](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51080017209)):
+
+| Sistema | Mensagens `pty:data`/s | Eco p50 | Eco p95 | Maior |
+| --- | ---: | ---: | ---: | ---: |
+| `ubuntu-latest` (x64) | 100–106 | 0,3–0,5 ms | 0,9–2,6 ms | 5,6 ms |
+| `macos-latest` (arm64) | 55–65 | 0,8–1,3 ms | 6,8–32 ms | 77 ms |
+
 ## Degradação do Canvas no Linux
 
 A investigação de 03/09/2026 separou duas perguntas que costumavam aparecer
@@ -795,6 +829,66 @@ Refresh 670 → 632 ms; virtualização de volta depois de fechar a gaveta
   limite (+20,0%, +18,6 ms); 3 contra 3, nos dois sentidos, nenhuma.
 - **Baseline local:** as três rodadas do "depois" estão em
   `docs/performance/baseline-canvas-many-agents-win32-{1,2,3}.json`.
+
+### Resultado em 22/12/2026 (runners do GitHub Actions, Linux e macOS)
+
+**Runner não é máquina de usuário:** máquina virtual compartilhada, sem GPU. Os
+números servem para saber se o app cumpre as metas nesses sistemas e para
+comparar runner com runner, não com os do Windows acima. macOS: `macos-latest`,
+arm64, 3 CPUs, 7 GiB, tela 1024×768 (janela 1024×645). Linux: `ubuntu-latest`,
+x64, 4 CPUs, 15,6 GiB, Xvfb. Três execuções por cenário, 15 s por fase; cada
+célula é a mediana (mínimo–máximo). Rodado por workflow descartável
+([9 e 20 agentes](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51093018287),
+[1.000 blocos no macOS](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51095294122)).
+
+macOS (tempos de fase em ms):
+
+| Métrica | 9 agentes, 310 blocos | 20 agentes, 321 blocos | 20 agentes, 1.021 blocos |
+| --- | --- | --- | --- |
+| Abertura | 3,74 s (2,70–5,18) | 3,06 s (3,06–6,43) | 3,23 s (2,57–5,23) |
+| Carga | 1,89 s (1,65–1,95) | 2,42 s (1,77–3,88) | 3,76 s (2,15–3,98) |
+| Refresh | 1,23 s (1,17–1,27) | 1,18 s (1,11–2,12) | 2,65 s (2,13–3,32) |
+| Frame p95, gaveta fechada | 83 (82–83) | 94 (86–114) | 119 (100–291) |
+| Frame p95, gaveta aberta | 32 (32–33) | 36 (33–49) | 30 (19–33) |
+| Frame p95, arrasto | 34 (32–121) | 50 (35–151) | 67 (50–150) |
+| Frame p95, gaveta dividida | 33 (21–33) | 33 (32–33) | 32 (19–33) |
+| Long task p95, gaveta fechada | 147 (128–193) | 157 (148–198) | 126 (115–350) |
+| Long task p95, gaveta aberta | 129 (129–131) | 115 (69–188) | 111 (60–111) |
+| Long task p95, arrasto | 98 (88–325) | 140 (105–204) | 132 (99–139) |
+| Long task p95, gaveta dividida | 102 (65–102) | 119 (68–119) | 98 (88–103) |
+| Entrada → quadro p95, gaveta fechada | 118 (116–158) | 132 (119–144) | 203 (154–432) |
+| Entrada → quadro p95, gaveta aberta | 58 (56–65) | 69 (51–161) | 69 (51–82) |
+| Tecla → eco p95 | 92 (61–101) | 88 (71–129) | 58 (35–59) |
+| RSS p95 do renderer (MiB) | 578 (566–647) | 673 (597–679) | 931 (923–985) |
+| RSS p95 do app (MiB) | 1.027 (1.022–1.111) | 1.179 (1.035–1.182) | 1.474 (1.435–1.537) |
+| fps ocioso | 60 (31–61) | 55 (1–58) | 60 (59–61) |
+
+Linux (só o que vale: ver abaixo):
+
+| Métrica | 9 agentes, 310 blocos | 20 agentes, 321 blocos | 20 agentes, 1.021 blocos |
+| --- | --- | --- | --- |
+| Abertura | 1,35 s (1,33–4,06) | 1,34 s (1,33–2,16) | 1,17 s (1,12–2,71) |
+| Carga | 1,52 s (1,37–1,55) | 1,58 s (1,50–1,60) | 2,11 s (1,81–2,15) |
+| Refresh | 1,48 s (1,46–1,48) | 1,48 s (1,46–1,50) | 1,78 s (1,74–1,80) |
+| RSS p95 do renderer (MiB) | 377 (365–381) | 419 (397–433) | 533 (529–577) |
+| RSS p95 do app (MiB) | 1.018 (1.016–1.037) | 1.076 (1.046–1.080) | 1.185 (1.182–1.227) |
+| fps ocioso | 2 (2–2) | 2 (1–2) | 2 (2–2) |
+
+- **Metas no macOS:** a mediana cumpre frame, long task e refresh nos três
+  cenários. Fora da meta em execuções isoladas: 9 agentes, arrasto (long task
+  325 ms numa, frame 121 ms noutra); 1.021 blocos, gaveta fechada (frame 291 ms
+  numa).
+- **Linux sem medida de quadro:** o app entrega 1 a 3 quadros por segundo no
+  runner (`idleFps` abaixo de 30), então frame, long task, entrada → quadro e
+  eco não contam, e as falhas de long task do `--check` (~1,02 s) são desse
+  estrangulamento. Um Electron sem o app, no mesmo Xvfb, entrega 60; não mudam o
+  número o processo principal (responde em poucos milissegundos), desligar animações ou as
+  opções de GPU. A causa não foi achada.
+- **Entrada → quadro:** no macOS só passou de 200 ms na gaveta fechada com 1.000
+  blocos, e no Linux não foi medida: não há proposta de meta para ela.
+- **Tela pequena:** até 22/12 a bancada parava nesses runners, porque o terminal
+  da vez ficava sob o painel Buscar ou a barra lateral e era desmontado. Agora o
+  zoom vem antes do painel e o canvas é arrastado até o terminal quando preciso.
 
 ## Benchmark do typecheck
 

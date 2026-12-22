@@ -292,7 +292,6 @@ const money = (value: number) => `US$ ${value.toLocaleString(getLocale(), { mini
 
 function describeToolWithoutLimit(provider: AgentUsageProvider): string {
   if (provider.id === 'gemini') return t('limites.nota.gemini')
-  if (provider.id === 'antigravity') return t('limites.nota.antigravity')
   return `${toolName(provider.id, provider)}: ${provider.usageSource.limitation}`
 }
 

@@ -76,7 +76,11 @@ export function changeForChoice(
 
 export function formatClaudeDefault(option: ClaudeConfigOption): string {
   if (option.claudeDefault === null) return 'sem padrão fixo'
-  return option.options.find((candidate) => candidate.value === option.claudeDefault)?.label ?? String(option.claudeDefault)
+  const label = option.options.find((candidate) => candidate.value === option.claudeDefault)?.label
+  // O catálogo tira da lista o valor que o app não sabe forçar, e o padrão do Claude pode ser ele.
+  if (label) return label
+  if (typeof option.claudeDefault === 'boolean') return option.claudeDefault ? 'Ligado' : 'Desligado'
+  return option.claudeDefault
 }
 
 /** Grupos das opções editáveis, na ordem em que aparecem na tela. */

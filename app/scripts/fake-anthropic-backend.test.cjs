@@ -21,6 +21,15 @@ test('pedido de apoio (sem ferramentas) e resultado de ferramenta só recebem te
   assert.equal(replyFor(after, '/w').text, 'Pronto.')
 })
 
+test('as cenas da Leitura: Markdown, resposta longa devagar e modelo que não existe', () => {
+  assert.match(replyFor(asking('um título de nível 2 "Resumo"'), '/w').text, /^## Resumo/)
+  assert.equal(replyFor(asking('escreva 40 curiosidades'), '/w').slow, true)
+  const comAviso = asking('um título de nível 2 "Resumo"')
+  comAviso.messages.push({ role: 'system', content: [{ type: 'text', text: 'modo automático' }] })
+  assert.match(replyFor(comAviso, '/w').text, /^## Resumo/)
+  assert.equal(replyFor({ ...asking('Diga oi.'), model: 'modelo-que-nao-existe' }, '/w').status, 404)
+})
+
 test('o servidor responde em SSE e devolve 400 no erro', async () => {
   const fake = await startFakeAnthropic({ cwd: '/w' })
   const post = (body) => fetch(`${fake.url}/v1/messages?beta=true`, { method: 'POST', body: JSON.stringify(body) })

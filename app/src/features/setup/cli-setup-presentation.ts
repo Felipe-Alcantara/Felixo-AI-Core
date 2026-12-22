@@ -8,6 +8,8 @@
  * seria pior deixar a pessoa descobrir isso sozinha ao tentar usar um agente.
  */
 
+import { READING_TESTED_VERSIONS } from '../canvas/terminal/reading/reading-tested-versions'
+
 export type CliSetupState =
   | 'disabled'
   | 'idle'
@@ -133,7 +135,7 @@ export function presentCliSetupStatus(
             showToast: true,
             indicatorLabel: 'CLIs atualizadas',
             toastTitle: 'CLIs de IA atualizadas',
-            toastDescription: describeCliUpdates(status.updates),
+            toastDescription: describeCliUpdates(status.updates) + readingNotice(status.updates),
             canRetry: false,
             progress: 100,
             tone: 'success',
@@ -189,6 +191,21 @@ export function describeCliUpdates(updates: CliSetupUpdate[]): string {
       return update.note ? `${line} (${update.note})` : line
     })
     .join(' · ')
+}
+
+/**
+ * Uma CLI nova pode desenhar a resposta de outro jeito, e nenhum teste avisa: as
+ * regras da Leitura vêm de gravações de uma versão. Só quem tem Leitura entra, e
+ * só quando muda a versão principal: correções saem quase todo dia.
+ */
+const mainVersion = (version: string) => version.split('.').slice(0, 2).join('.')
+
+function readingNotice(updates: CliSetupUpdate[]): string {
+  const names = [...new Set(updates
+    .filter((update) => update.id in READING_TESTED_VERSIONS && mainVersion(update.to) !== mainVersion(READING_TESTED_VERSIONS[update.id]))
+    .map((update) => update.name))]
+  if (names.length === 0) return ''
+  return `. A aba Leitura ainda não foi conferida nesta versão de ${names.join(' e ')}; se algo sair torto, use a aba Terminal.`
 }
 
 /**

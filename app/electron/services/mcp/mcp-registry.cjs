@@ -233,7 +233,8 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     if (Object.keys(guardados).length > 0) await mirror({}, guardados)
   }).catch(() => {})
 
-  return { list, save, remove, resolve, vaultUnreadable, pronto }
+  /** Onde ficam os atalhos que o app grava para as CLIs (ver `comandoParaOGemini`). */
+  return { list, save, remove, resolve, vaultUnreadable, pronto, pastaDeAtalhos: path.join(dir, 'bin') }
 }
 
 /** Pacote npm do catálogo (`mcp-installers.cjs`): roda no exe do app, que muda de caminho quando a instalação muda de pasta. */

@@ -8,8 +8,13 @@
  * time: the helper dies printing "Error: AttachConsole failed", and `kill()`
  * only gets an answer from node-pty's own 5 s timer. That timer keeps the event
  * loop busy for 5 s after every kill and then calls `process.kill(shellPid)`
- * on a PID that may have been reused by then. node-pty 1.1.0 and the 1.2 betas
- * share the code, so upgrading does not fix it.
+ * on a PID that may have been reused by then.
+ *
+ * That is node-pty 1.1.0, the latest stable. The helper of the 1.2 betas catches
+ * the error: measured on 1.2.0-beta.15 and beta.19 (22/12/2026), no stderr and
+ * no 5 s wait, though the list is still asked for after the console is gone
+ * (https://github.com/microsoft/node-pty/issues/952). Delete this module once a
+ * stable 1.2 is installed and the `repro:pty-kill` control stops reproducing.
  *
  * Closing the pseudo console already ends every process attached to it, so the
  * list never added anything. This module answers the helper's question locally:
@@ -22,7 +27,15 @@
  * did. node-pty 1.2.0-beta.13 added the lock; drop the wait after upgrading.
  * shortcut: shells that end on their own at the same instant are not covered,
  * only the upgrade covers them.
+ *
+ * With `useConptyDll` (the Claude terminals) node-pty never closes the output
+ * reader when the shell ends: it only disposes its worker thread on a later chunk
+ * of output, which a dead shell never sends, so the worker kept the process alive
+ * forever (the hang that got the DLL reverted in 09/2026). The session now closes
+ * it as the path without the DLL does: once the shell exits, after a quiet second.
  */
+
+const { readPausedOutputBeforeClose } = require('./node-pty-unix-exit.cjs')
 
 const WINDOWS = 'win32'
 const SHELL_END_LIMIT_MS = 500
@@ -86,6 +99,17 @@ function answerConsoleListLocally(
     return !exited && Number.isInteger(shellPid) && shellPid > 0 ? shellPid : 0
   }
 
+  // The native watcher calls this on the instance when the shell ends, killed or on its own.
+  if (agent._useConptyDll && agent._conoutSocketWorker && typeof agent._$onProcessExit === 'function') {
+    const onProcessExit = agent._$onProcessExit.bind(agent)
+    agent._$onProcessExit = (exitCode) => {
+      onProcessExit(exitCode)
+      const close = () => agent._conoutSocketWorker.dispose()
+      close()
+      agent._outSocket?.on('data', close) // more output restarts the quiet second
+    }
+  }
+
   // Read one tick later: by then `kill()` has ended the shell, whose pid must not be killed again.
   agent._getConsoleProcessList = () => Promise.resolve().then(() => (livePid() ? [livePid()] : []))
 
@@ -103,8 +127,8 @@ function answerConsoleListLocally(
 }
 
 /**
- * node-pty's `spawn` with the Windows kill path fixed on every session it
- * returns. `nodePty.spawn` is read on each call, so a test that swaps it keeps
+ * node-pty's `spawn` with the Windows kill path and the Unix paused exit fixed
+ * on every session it returns. `nodePty.spawn` is read on each call, so a test that swaps it keeps
  * working.
  *
  * @param {{ spawn: Function }} nodePty The loaded `node-pty` module.
@@ -115,6 +139,7 @@ function createNodePtySpawn(nodePty, { platformName = process.platform } = {}) {
   return (file, args, options) => {
     const session = nodePty.spawn(file, args, options)
     answerConsoleListLocally(session, { platformName })
+    readPausedOutputBeforeClose(session, { platformName })
     return session
   }
 }

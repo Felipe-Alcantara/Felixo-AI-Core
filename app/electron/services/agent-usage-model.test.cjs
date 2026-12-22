@@ -342,6 +342,7 @@ test('classifyUsageCapability: cada fonte real de agent-usage-sources.cjs cai nu
   assert.equal(capabilidades.get('codex'), 'available')
   assert.equal(capabilidades.get('claude'), 'available')
   assert.equal(capabilidades.get('openia'), 'available')
+  assert.equal(capabilidades.get('antigravity'), 'available')
   // Gemini só publica quota dentro do /stats interativo: sem auth, sem
   // consulta ao vivo, sem arquivo local — é o caso que a task "Limites —
   // incluir Openia e Gemini" pede para não aparecer como zero/100%.

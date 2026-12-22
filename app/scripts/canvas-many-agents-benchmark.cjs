@@ -453,8 +453,11 @@ async function openSearchPanel(page) {
 
 /** Abre a gaveta do agente e põe o foco no xterm dela, onde as teclas da medição de eco vão cair. */
 async function openDrawer(page, agentId) {
-  // Pelo DOM: o bloco pode estar fora da área visível do canvas.
-  await page.locator(`[data-terminal-expand-trigger="${agentId}"]`).first().dispatchEvent('click')
+  const trigger = page.locator(`[data-terminal-expand-trigger="${agentId}"]`).first()
+  // Fora da área visível o bloco é desmontado (tela pequena dos runners): traz o canvas até ele.
+  if (!(await trigger.count())) await panTo(page, agentId)
+  // Pelo DOM: montado, o bloco ainda pode estar sob um painel.
+  await trigger.dispatchEvent('click')
   const drawer = page.locator('[data-canvas-terminal-drawer]')
   await drawer.waitFor({ state: 'visible' })
   await drawer.locator('.xterm-helper-textarea').first().focus()
@@ -537,6 +540,24 @@ async function canvasPoint(page) {
   return point
 }
 
+/**
+ * Arrasta o canvas com o botão do meio, sem mudar o zoom, até o terminal da bancada ficar no centro.
+ * A posição vem do fixture: virtualizado, o bloco não está no DOM.
+ */
+async function panTo(page, terminalId) {
+  const { position, width, height } = buildFixture(MAX_AGENTS, 0).nodes.find((node) => node.id === terminalId)
+  const center = await canvasPoint(page)
+  const at = await page.evaluate(({ x, y }) => {
+    const area = document.querySelector('.react-flow').getBoundingClientRect()
+    const view = new DOMMatrix(getComputedStyle(document.querySelector('.react-flow__viewport')).transform)
+    return { x: area.left + view.e + x * view.a, y: area.top + view.f + y * view.d }
+  }, { x: position.x + width / 2, y: position.y + height / 2 })
+  await page.mouse.move(center.x, center.y)
+  await page.mouse.down({ button: 'middle' })
+  await page.mouse.move(2 * center.x - at.x, 2 * center.y - at.y, { steps: DRAG_STEPS })
+  await page.mouse.up({ button: 'middle' })
+}
+
 /** Zoom atual do React Flow, lido do `transform` da viewport. */
 async function readZoom(page) {
   return page.evaluate(() => {
@@ -552,16 +573,24 @@ async function readZoom(page) {
  */
 async function zoomIn(page, anchorId) {
   const before = await readZoom(page)
-  const anchor = await page.evaluate((id) => {
+  const findAnchor = () => page.evaluate((id) => {
     const flow = document.querySelector('.react-flow')
     const rect = document.querySelector(`.react-flow__node[data-id="${id}"]`)?.getBoundingClientRect()
     if (!rect) return null
     const x = rect.left + rect.width / 2
     const y = rect.bottom + 4
     const hit = document.elementFromPoint(x, y)
-    return hit && flow.contains(hit) && !hit.closest('.nowheel, [data-felixo-canvas-panel]') ? { x, y } : null
+    const free = hit && flow.contains(hit) && !hit.closest('.nowheel, [data-felixo-canvas-panel]')
+    return { x, y, free: Boolean(free) }
   }, anchorId)
-  const point = anchor ?? (await canvasPoint(page))
+  let anchor = await findAnchor()
+  if (anchor && !anchor.free) {
+    // Tela pequena: o terminal de digitação enquadrado fica sob a barra lateral e, sem âncora, o zoom no
+    // centro o desmonta.
+    await panTo(page, anchorId)
+    anchor = await findAnchor()
+  }
+  const point = anchor?.free ? anchor : await canvasPoint(page)
   await page.mouse.move(point.x, point.y)
   for (let step = 0; step < ZOOM_IN_STEPS; step += 1) {
     await page.mouse.wheel(0, -240)
@@ -692,8 +721,10 @@ async function run(options) {
     await page.evaluate(([key, value]) => window.localStorage.setItem(key, value), [PERFORMANCE_MODE_STORAGE_KEY, options.performanceMode ? 'on' : 'off'])
     await page.reload()
     const loadMs = await waitLoaded(page, nodeIds, options.launchTimeoutMs)
-    await openSearchPanel(page)
+    // O zoom antes do painel: aberto, o Buscar cobre o ponto sob o terminal de digitação em tela
+    // pequena (runners de Linux e macOS), o zoom cai no centro e o terminal é desmontado.
     const zoom = await zoomIn(page, typingId)
+    await openSearchPanel(page)
     checkpoints.push(await checkpoint(page, cdp, 'carregado'))
 
     // Gaveta fechada, gaveta aberta (com tecla → eco no xterm dela) e arrasto com a gaveta fechada de novo.

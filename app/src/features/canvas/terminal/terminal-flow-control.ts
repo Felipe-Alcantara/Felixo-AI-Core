@@ -10,9 +10,9 @@
  * As marcas são altas de propósito: só uma enxurrada (um `cat` enorme) chega
  * a 2 M caracteres pendentes. Com a janela minimizada o Chromium desacelera os
  * timers e o xterm escoa devagar; uma marca baixa frearia os agentes em
- * segundo plano no ritmo normal deles. E pausar pouco importa no Linux e no
- * macOS: lá o node-pty destrói o socket 200 ms depois do fim do processo se ele
- * ainda estiver pausado, e o resto do buffer do sistema se perderia.
+ * segundo plano no ritmo normal deles. No Linux e no macOS o node-pty fecha o
+ * socket 200 ms depois do fim do processo mesmo pausado; o principal volta a ler
+ * antes disso (`electron/services/node-pty-unix-exit.cjs`).
  */
 export const FLOW_HIGH_WATERMARK_CHARS = 2_000_000
 export const FLOW_LOW_WATERMARK_CHARS = 500_000

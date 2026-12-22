@@ -30,6 +30,13 @@ describe('palavra partida pela CLI', () => {
     expect(readText(blocks)).toContain('modelo-que-nao-existe')
   })
 
+  it('a mesma quebra numa linha preenchida com espaços pelo ConPTY: junta sem espaço', () => {
+    const head = `${'a'.repeat(cols - 15)} modelo-que-  `
+    const blocks = buildReadingBlocks([line([head], cols), line(["nao-existe' não existe."], cols)])
+
+    expect(readText(blocks)).toContain('modelo-que-nao-existe')
+  })
+
   it('hífen numa linha curta: a quebra é do autor, volta o espaço', () => {
     const blocks = buildReadingBlocks([line(['um guarda-'], cols), line(['chuva cabe aqui.'], cols)])
 

@@ -30,10 +30,9 @@ const fsSync = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
-const spawnChildProcess = require('cross-spawn')
 const { ipcMain } = require('electron')
 const { resolveOpeniaSpawn, runOpeniaCommand } = require('./openia-service.cjs')
-const { killProcessTree } = require('../core/process-tree.cjs')
+const { runSupervisedProcess } = require('../core/supervised-process.cjs')
 const { MAX_ATTACHMENT_BYTES, isPathInside } = require('./file-attachments-ipc-handlers.cjs')
 
 const IMAGE_MODELS_URL = 'https://openrouter.ai/api/v1/images/models'
@@ -671,7 +670,7 @@ function sanitizeArgsForShell(args) {
  * sair a tempo, mata o grupo/árvore de processos; só resolve quando o processo
  * realmente saiu, para cancelar nunca deixar órfão.
  */
-function runOpeniaImageProcess({
+async function runOpeniaImageProcess({
   args,
   signal,
   cancelFile,
@@ -681,60 +680,33 @@ function runOpeniaImageProcess({
 }) {
   const { executable, env, needsShell, prefixArgs = [] } = resolveSpawn()
   const finalArgs = [...prefixArgs, ...(needsShell ? sanitizeArgsForShell(args) : args)]
-  return new Promise((resolve) => {
-    let child
+  const askToCancel = () => {
+    if (!cancelFile) return
     try {
-      child = spawnChildProcess(executable, finalArgs, {
-        cwd: os.homedir(),
-        env,
-        stdio: ['ignore', 'pipe', 'ignore'],
-        windowsHide: true,
-        // Grupo próprio no POSIX: cancelar mata o filho E os netos.
-        detached: process.platform !== 'win32',
-        ...(needsShell ? { shell: true } : {}),
-      })
+      fsSync.writeFileSync(cancelFile, '')
     } catch {
-      resolve({ started: false })
-      return
+      // Sem o arquivo, o aviso educado não chega: vale a interrupção depois da espera.
     }
-
-    let stdout = ''
-    let settled = false
-    let graceTimer = null
-    const done = (result) => {
-      if (settled) return
-      settled = true
-      if (graceTimer) clearTimeout(graceTimer)
-      signal?.removeEventListener('abort', onAbort)
-      resolve(result)
-    }
-
-    child.stdout?.setEncoding('utf8')
-    child.stdout?.on('data', (chunk) => {
-      stdout = `${stdout}${chunk}`.slice(0, STDOUT_LIMIT)
+  }
+  let run
+  try {
+    run = await runSupervisedProcess({
+      command: executable,
+      args: finalArgs,
+      cwd: os.homedir(),
+      env,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      shell: needsShell,
+      signal,
+      outputLimit: STDOUT_LIMIT,
+      cooperative: { ask: askToCancel, graceMs: cooperativeGraceMs },
+      killGraceMs,
     })
-
-    const onAbort = () => {
-      if (cancelFile) {
-        try {
-          fsSync.writeFileSync(cancelFile, '')
-        } catch {
-          // Sem o arquivo, o aviso educado não chega: vale a interrupção abaixo.
-        }
-      }
-      // Fire-and-forget: `done()` é disparado pelo `child.once('close', ...)` quando o
-      // processo realmente morrer, não por esta chamada — o próprio módulo compartilhado
-      // já aguarda internamente a escalada SIGTERM→SIGKILL (ou o taskkill no Windows).
-      graceTimer = setTimeout(() => {
-        void killProcessTree({ pid: child.pid, graceMs: killGraceMs })
-      }, cooperativeGraceMs)
-    }
-    if (signal?.aborted) onAbort()
-    else signal?.addEventListener('abort', onAbort, { once: true })
-
-    child.once('error', () => done({ started: false }))
-    child.once('close', (code) => done({ started: true, ok: code === 0, exitCode: code, stdout }))
-  })
+  } catch {
+    return { started: false }
+  }
+  if (run.skipped || run.error) return { started: false }
+  return { started: true, ok: run.code === 0, exitCode: run.code, stdout: run.stdout }
 }
 
 /**

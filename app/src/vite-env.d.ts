@@ -50,6 +50,7 @@ import type {
   CanvasGithubRequest,
   CanvasAgentLaunchTask,
   CanvasImageArtifact,
+  CanvasMediaArtifact,
   CanvasNodeData,
   CanvasAgentInputRequest,
   FetchAllActionResult,
@@ -928,7 +929,7 @@ declare global {
           databaseId?: string
           dataSourceId?: string
         }) => Promise<CliInvokeResult & { id?: string; archived?: boolean; dataSourceId?: string }>
-        /** Diagnóstico da CLI `notion-tasks` (sem token): instalada? antiga? perfil ativo vence o token do app. */
+        /** Diagnóstico da CLI `notion-tasks` (sem token): instalada? antiga? com perfil ativo que ainda venceria o token do app? */
         cliStatus: () => Promise<CliInvokeResult & { cli?: NotionCliStatus }>
         /** Instala ou atualiza a CLI pelo pipx; só chamar depois de a pessoa confirmar. */
         installCli: () => Promise<CliInvokeResult & { cli?: NotionCliStatus }>
@@ -1147,8 +1148,9 @@ declare global {
         onNodeUpdated: (
           callback: (data: { id: string; data: CanvasNodeData }) => void,
         ) => () => void
+        /** Imagem gerada, ou áudio/vídeo novo na pasta vigiada de um agente. */
         onImageGenerated: (
-          callback: (artifact: CanvasImageArtifact) => void,
+          callback: (artifact: CanvasImageArtifact | CanvasMediaArtifact) => void,
         ) => () => void
       }
       canvasFiles?: {
