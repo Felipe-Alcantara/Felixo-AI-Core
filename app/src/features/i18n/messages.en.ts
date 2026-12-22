@@ -75,6 +75,11 @@ export const EN: Partial<Record<MessageKey, string>> = {
   'aparencia.movimento': 'Less motion',
   'aparencia.movimentoAjuda': 'Performance Mode removes the animated sky and the transitions. The app also follows the system option to reduce motion.',
   'aparencia.abrirDesempenho': 'Open Performance',
+  'aparencia.zoom': 'Interface zoom',
+  'aparencia.zoomAjuda': 'Makes the whole app bigger or smaller, from 58% to 173%, and is remembered. Shortcuts: Ctrl or Cmd with +, − and 0.',
+  'aparencia.zoomDiminuir': 'Zoom out',
+  'aparencia.zoomAumentar': 'Zoom in',
+  'aparencia.zoomRestaurar': 'Back to 100%',
 
   'limites.atualizar': 'Refresh',
   'limites.recomecar': 'Start over',

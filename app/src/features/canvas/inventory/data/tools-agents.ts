@@ -1044,7 +1044,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'modal',
     owner: 'src/features/settings/topicos/Aparencia.tsx',
     states: {
-      normal: 'Um cartão por tema (Sistema, Escuro, Claro, Alto contraste), com miniatura e rádio, e o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora. Escolher um tema: useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura. Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado',
+      normal: 'Um cartão por tema (Sistema, Escuro, Claro, Alto contraste), com miniatura e rádio, e o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora. Escolher um tema: useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura. Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado. Zoom da interface: diminuir, porcentagem atual (role=status), aumentar e voltar a 100%, com o mesmo passo e os mesmos limites do atalho; o processo principal aplica e grava, e a porcentagem acompanha também o atalho e o menu Exibir',
     },
     controls: [
       {
@@ -1053,18 +1053,38 @@ export const agentToolSurfaces: InventoryElement[] = [
         effect: 'Leva ao Modo Performance, no tópico Desempenho.',
         failure: 'sem falha própria',
       },
+      {
+        locator: "aria-label={t('aparencia.zoomDiminuir')}",
+        kind: 'button',
+        effect: 'Diminui o zoom da janela em um passo e grava.',
+        failure: 'No limite de baixo (58%) o valor não muda',
+      },
+      {
+        locator: "aria-label={t('aparencia.zoomAumentar')}",
+        kind: 'button',
+        effect: 'Aumenta o zoom da janela em um passo e grava.',
+        failure: 'No limite de cima (173%) o valor não muda',
+      },
+      {
+        locator: "onClick={() => apply('reset')}",
+        kind: 'button',
+        effect: 'Volta o zoom a 100% e grava.',
+        failure: 'sem falha própria',
+      },
     ],
     persistence: [
       'localStorage felixo-ai-core.theme (fonte única: dark, light, high_contrast ou system)',
       'processo principal: settings do SQLite app.theme (espelho para o fundo da janela; não é lido como escolha, só recupera um localStorage vazio)',
+      'processo principal: settings do SQLite window.zoomLevel (zoom da janela, reaplicado a cada carga; sem gravar, vale só até fechar o app)',
     ],
-    ipc: ['settings:set-theme', 'settings:get-theme'],
+    ipc: ['settings:set-theme', 'settings:get-theme', 'window-zoom:apply'],
     dependsOn: ['useAppTheme', 'ThemeProvider', 'FelixoSelect', 'THEME_OPTIONS'],
     tests: [
       { file: 'src/features/shared/theme/theme-storage.test.ts' },
       { file: 'src/features/shared/theme/ThemeProvider.test.tsx' },
       { file: 'src/features/settings/topicos/topicos.test.tsx' },
       { file: 'electron/core/window-background.test.cjs' },
+      { file: 'electron/services/window-zoom-shortcuts.test.cjs' },
     ],
     gaps: [],
     overlap: 'Tópico dentro do diálogo Configurações (z-60), sem camada própria; o menu do FelixoSelect abre em portal z-1000',

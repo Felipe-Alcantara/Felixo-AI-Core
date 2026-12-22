@@ -86,8 +86,8 @@ describe('zoom da janela pela ponte do preload', () => {
     const preload = readFileSync(new URL('../../../../electron/preload.cjs', import.meta.url), 'utf8')
     const types = readFileSync(new URL('../../../vite-env.d.ts', import.meta.url), 'utf8')
 
-    expect(preload).toMatch(/windowZoom: \{\s*getFactor: \(\) => webFrame\.getZoomFactor\(\),\s*\}/)
+    expect(preload).toMatch(/windowZoom: \{\s*getFactor: \(\) => webFrame\.getZoomFactor\(\),/)
     expect(preload).toMatch(/const \{[^}]*\bwebFrame\b[^}]*\} = require\('electron'\)/)
-    expect(types).toMatch(/windowZoom\?: \{\s*getFactor: \(\) => number\s*\}/)
+    expect(types).toMatch(/windowZoom\?: \{\s*getFactor: \(\) => number\b/)
   })
 })

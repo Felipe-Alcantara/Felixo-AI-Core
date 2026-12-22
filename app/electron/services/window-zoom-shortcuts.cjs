@@ -1,8 +1,21 @@
 const MIN_ZOOM_LEVEL = -3
 const MAX_ZOOM_LEVEL = 3
 const ZOOM_STEP = 0.5
+const ZOOM_SETTING_KEY = 'window.zoomLevel'
+
+// Ligado pelo main (`registerWindowZoom`): teclado, menu e Configurações gravam pelo mesmo caminho.
+let zoomSettings = null
+
+function registerWindowZoom({ ipcMain, settingsRepository }) {
+  zoomSettings = settingsRepository
+  ipcMain.on('window-zoom:apply', (event, action) => {
+    if (action === 'in' || action === 'out' || action === 'reset') applyZoomAction(event.sender, action)
+  })
+}
 
 function registerWindowZoomShortcuts(browserWindow) {
+  // Depois de cada carga: o Chromium guarda o zoom por origem, então só o valor gravado aqui é garantido.
+  browserWindow.webContents.on('dom-ready', () => restoreZoomLevel(browserWindow.webContents))
   browserWindow.webContents.on('before-input-event', (event, input) => {
     const action = getZoomAction(input)
 
@@ -16,18 +29,26 @@ function registerWindowZoomShortcuts(browserWindow) {
 }
 
 function applyZoomAction(webContents, action) {
-  if (action === 'reset') {
-    webContents.setZoomLevel(0)
-    return
-  }
-
-  const currentZoomLevel = webContents.getZoomLevel()
   const direction = action === 'in' ? 1 : -1
-  const nextZoomLevel = clampZoomLevel(
-    currentZoomLevel + direction * ZOOM_STEP,
-  )
+  const nextZoomLevel =
+    action === 'reset' ? 0 : clampZoomLevel(webContents.getZoomLevel() + direction * ZOOM_STEP)
 
   webContents.setZoomLevel(nextZoomLevel)
+
+  try {
+    zoomSettings?.set(ZOOM_SETTING_KEY, nextZoomLevel)
+  } catch {
+    // Sem gravar, o zoom vale só até fechar o app.
+  }
+}
+
+function restoreZoomLevel(webContents) {
+  try {
+    const saved = zoomSettings?.get(ZOOM_SETTING_KEY)
+    if (Number.isFinite(saved)) webContents.setZoomLevel(clampZoomLevel(saved))
+  } catch {
+    // Valor ilegível ou banco já fechado: fica o zoom que a janela tem.
+  }
 }
 
 function getZoomAction(input) {
@@ -71,5 +92,6 @@ module.exports = {
   applyZoomAction,
   clampZoomLevel,
   getZoomAction,
+  registerWindowZoom,
   registerWindowZoomShortcuts,
 }
