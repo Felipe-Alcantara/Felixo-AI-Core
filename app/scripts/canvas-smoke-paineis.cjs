@@ -1424,6 +1424,9 @@ async function checarPromptsEmMarkdown(page) {
     await importar(gravarMd('workflow.md', exportado))
     await previaDiz('já existe, igual', 'o arquivo sem mudança não apareceu como igual')
     await previaDiz('Nada a importar', 'o arquivo sem mudança ofereceu gravar')
+    // Texto presente não basta: o seletor de ação já espremeu o nome até uma letra por linha.
+    const larguraDoNome = await page.evaluate((sel) => document.querySelector(`${sel} li span`).getBoundingClientRect().width, previa)
+    if (larguraDoNome < 120) falhar('a prévia espremeu o nome do prompt', { largura: larguraDoNome })
     await exigirClique(page, previa, /^Cancelar$/, 'Cancelar a prévia')
     await semPrevia()
 
