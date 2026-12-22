@@ -453,6 +453,32 @@ export function NotionTasksPanel({
     return () => window.clearTimeout(timer)
   }, [loadConnections])
 
+  // Sempre reflete a conexão/tabela SELECIONADA agora, pra uma resposta que
+  // chega depois de uma troca de tabela poder se reconhecer como obsoleta.
+  const activeTargetRef = useRef({ connectionId, dataSourceId })
+  useEffect(() => {
+    activeTargetRef.current = { connectionId, dataSourceId }
+  }, [connectionId, dataSourceId])
+
+  // O que veio de uma conexão sai da tela junto com a troca: se a nova falhar (token recusado,
+  // sem rede), nada da outra conta pode continuar à vista nem receber uma escrita.
+  const [shownConnectionId, setShownConnectionId] = useState(connectionId)
+  if (connectionId !== shownConnectionId) {
+    setShownConnectionId(connectionId)
+    setDatabases([])
+    setTasks([])
+    setCompleteKey('')
+    setSchema({})
+    setFetchedAt(null)
+    setHasMoreTasks(false)
+    setSyncStatus('idle')
+    setTaskContentById({})
+    setExpandedTaskId(null)
+    setEditingId(null)
+    setShowTaskComposer(false)
+    setError(null)
+  }
+
   const loadDatabases = useCallback(async () => {
     if (!api || !connectionId) {
       setDatabases([])
@@ -462,6 +488,7 @@ export function NotionTasksPanel({
     setBusy(true)
     setError(null)
     const result = await api.listDatabases({ connectionId, query: databaseQuery })
+    if (activeTargetRef.current.connectionId !== connectionId) return
     setBusy(false)
     if (!result.ok) {
       setError(result.message || 'Não foi possível listar as tabelas compartilhadas.')
@@ -502,13 +529,6 @@ export function NotionTasksPanel({
   // O tipo devolvido (PanelSyncStatus) é o que o auto-sync usa pra decidir
   // o backoff — undefined quando a resposta foi descartada por obsoleta.
   const refreshCoordinatorRef = useRef(createRefreshCoordinator<PanelSyncStatus | undefined>())
-  // Sempre reflete a conexão/tabela SELECIONADA agora, pra uma resposta que
-  // chega depois de uma troca de tabela poder se reconhecer como obsoleta.
-  const activeTargetRef = useRef({ connectionId, dataSourceId })
-  useEffect(() => {
-    activeTargetRef.current = { connectionId, dataSourceId }
-  }, [connectionId, dataSourceId])
-
   /**
    * `silent` é usado pela sincronização automática em segundo plano: mantém o
    * detalhe expandido e o conteúdo já carregado de uma tarefa (não reseta a
@@ -821,6 +841,8 @@ export function NotionTasksPanel({
 
   // A escrita devolve a tarefa gravada: troca só a linha, sem reler a database inteira.
   function applyTask(saved: NotionTask | undefined) {
+    // A escrita começou em outra conexão: a tarefa dela não entra na lista desta.
+    if (activeTargetRef.current.connectionId !== connectionId) return
     if (!saved) {
       void loadTasks()
       return
@@ -841,9 +863,10 @@ export function NotionTasksPanel({
     setShowConnectionForm(true)
   }
 
-  /** A escolha na lista fecha o formulário de edição, que era da anterior. */
+  /** A escolha na lista leva embora o aviso e o formulário de edição, que eram da anterior. */
   function selectConnection(next: string) {
     if (editingConnectionId) setShowConnectionForm(false)
+    setMessage(null)
     setConnectionId(next)
   }
 
@@ -875,6 +898,7 @@ export function NotionTasksPanel({
     setError(null)
     const result = await api.testConnection(connectionId)
     setBusy(false)
+    if (activeTargetRef.current.connectionId !== connectionId) return
     if (!result.ok) {
       setError(result.message || 'A conexão não respondeu.')
       return

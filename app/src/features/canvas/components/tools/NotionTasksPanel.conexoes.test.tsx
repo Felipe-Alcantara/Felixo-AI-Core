@@ -31,6 +31,7 @@ function montar(listDatabases: (input: { connectionId: string }) => Promise<unkn
     listTasks: vi.fn(async ({ connectionId }: { connectionId: string }) =>
       connectionId === 'a' ? carga([tarefa('1', 'Tarefa da conta A')]) : { ok: false, message: 'Token recusado pelo Notion.' }),
     saveConnection: vi.fn<(input: unknown) => Promise<unknown>>(async () => ({ ok: true, connection: { id: 'c', label: 'Conta C', hasToken: true } })),
+    updateTask: vi.fn<(input: unknown) => Promise<unknown>>(async () => ({ ok: true })),
   }
   Object.assign(window, { felixo: { notion } })
   render(<NotionTasksPanel savedSelection={{ connectionId: 'a', dataSourceId: 'db-a' }} savedAutoSync={false} />)
@@ -41,6 +42,11 @@ async function abrirAba() {
   fireEvent.click(await screen.findByRole('tab', { name: /^Para fazer/ }, ESPERA))
   await screen.findByText('Tarefa da conta A', undefined, ESPERA)
   fireEvent.click(screen.getByRole('button', { name: /Configurar/ }))
+}
+
+async function escolherConexao(nome: RegExp) {
+  fireEvent.click(screen.getByRole('combobox', { name: 'Conexão Notion' }))
+  fireEvent.click(await screen.findByRole('option', { name: nome }))
 }
 
 const preencher = (rotulo: string, valor: string) => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } })
@@ -69,5 +75,56 @@ describe('conexões Notion no painel', () => {
 
     await waitFor(() => expect(notion.saveConnection).toHaveBeenCalledOnce())
     expect(notion.saveConnection.mock.calls[0][0]).toMatchObject({ id: 'a', label: 'Conta A', token: undefined })
+  })
+
+  it('trocar para uma conexão que falha tira da tela o que era da anterior', { timeout: 15_000 }, async () => {
+    montar(async ({ connectionId }) => (connectionId === 'a' ? bancoA : { ok: false, message: 'Token recusado pelo Notion.' }))
+    await abrirAba()
+    expect(document.body.textContent).toContain('Banco da conta A')
+
+    await escolherConexao(/Conta B/)
+
+    await screen.findByText('Token recusado pelo Notion.', undefined, ESPERA)
+    expect(document.body.textContent).not.toContain('Tarefa da conta A')
+    expect(document.body.textContent).not.toContain('Banco da conta A')
+  })
+
+  it('a escrita que termina depois da troca não leva a tarefa para a outra conexão', { timeout: 15_000 }, async () => {
+    let soltar: (value: unknown) => void = () => {}
+    const notion = montar(async ({ connectionId }) => (connectionId === 'a' ? bancoA : { ok: true, databases: [{ id: 'db-b', name: 'Banco da conta B' }] }))
+    notion.listTasks.mockImplementation(async ({ connectionId }) =>
+      carga([connectionId === 'a' ? tarefa('1', 'Tarefa da conta A') : tarefa('2', 'Tarefa da conta B')]))
+    notion.updateTask.mockImplementation(() => new Promise((resolve) => { soltar = resolve }))
+    await abrirAba()
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir Tarefa da conta A' }))
+
+    await escolherConexao(/Conta B/)
+    // Só depois da carga da database de B: antes disso a lista ainda seria substituída.
+    await waitFor(() => expect(notion.listTasks).toHaveBeenCalledWith(expect.objectContaining({ connectionId: 'b', dataSourceId: 'db-b' })), ESPERA)
+    await screen.findByText('Tarefa da conta B', undefined, ESPERA)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    soltar({ ok: true, task: tarefa('1', 'Tarefa da conta A') })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(document.body.textContent).not.toContain('Tarefa da conta A')
+  })
+
+  it('a lista de databases da conexão anterior que chega atrasada é descartada', { timeout: 15_000 }, async () => {
+    let soltar: (value: unknown) => void = () => {}
+    let pedidosDeA = 0
+    const notion = montar(({ connectionId }) => {
+      if (connectionId !== 'a') return Promise.resolve({ ok: true, databases: [] })
+      pedidosDeA += 1
+      return pedidosDeA === 1 ? Promise.resolve(bancoA) : new Promise((resolve) => { soltar = resolve })
+    })
+    await abrirAba()
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
+
+    await escolherConexao(/Conta B/)
+    await waitFor(() => expect(notion.listDatabases).toHaveBeenCalledWith({ connectionId: 'b', query: '' }), ESPERA)
+    soltar(bancoA)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(document.body.textContent).not.toContain('Banco da conta A')
   })
 })

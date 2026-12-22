@@ -1073,7 +1073,7 @@ export const notionTasksTool: InventoryElement = {
     {
       locator: 'aria-label="Conexão Notion"',
       kind: 'select',
-      effect: 'Troca a conexão: recarrega as databases (notion:databases:list) e as tarefas. O formulário de edição fecha.',
+      effect: 'Troca a conexão: tira na hora as databases, as tarefas e o aviso da anterior, recarrega as databases (notion:databases:list) e as tarefas; resposta atrasada da anterior é descartada. O formulário de edição fecha.',
       failure: 'Erro em role="alert". A escolha fica no data do bloco (notionConnectionId); conexão removida volta para a primeira (notion-tasks-selection).',
       disabledWhen: 'Só aparece com conexões cadastradas.',
     },
