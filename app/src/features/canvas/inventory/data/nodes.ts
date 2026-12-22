@@ -1703,6 +1703,7 @@ export const nodeSurfaces: InventoryElement[] = [
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarPopoverDoExcalidrawEmBlocoPequeno' },
       unit('scripts/renderer-csp.test.cjs'),
       unit('scripts/excalidraw-embeds.test.cjs'),
+      unit('src/features/canvas/components/ExcalidrawCanvas.test.tsx'),
       unit('src/features/canvas/services/excalidraw-embeds.test.ts'),
       unit('scripts/excalidraw-fonts.test.cjs'),
     ],

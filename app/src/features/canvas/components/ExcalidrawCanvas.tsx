@@ -2,9 +2,10 @@
 // só é importado por quem chama `loadExcalidrawCanvas()`, dentro do
 // `React.lazy()` de `ExcalidrawDrawingNode.tsx` — nunca no chunk principal do
 // canvas, nem no de um node 'drawing' leve.
+import { useCallback } from 'react'
 import { Excalidraw } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
-import type { AppState } from '@excalidraw/excalidraw/types'
+import type { AppState, ExcalidrawProps } from '@excalidraw/excalidraw/types'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { isExcalidrawEmbedLink, isolatedEmbedSrc } from '../services/excalidraw-embeds'
 import { IsolatedEmbedFrame } from './IsolatedEmbedFrame'
@@ -20,11 +21,32 @@ type ExcalidrawCanvasProps = {
   onSceneChange: (scene: ExcalidrawScene) => void
 }
 
+// X, Reddit e Gist trariam script de terceiro num `srcdoc` com a origem do app:
+// vão para o frame isolado (excalidraw-embeds.ts). Fora do componente para não
+// ganhar identidade nova a cada render (ver `handleChange`).
+const renderEmbeddable: NonNullable<ExcalidrawProps['renderEmbeddable']> = (element, appState) => {
+  const src = isolatedEmbedSrc(element.link, appState.theme)
+  return src ? <IsolatedEmbedFrame src={src} /> : null
+}
+
 /**
  * Wrapper fino em volta do `<Excalidraw>` real: só traduz `onChange` pro
  * formato serializável que persistimos, e injeta a cena inicial salva.
  */
 export default function ExcalidrawCanvas({ initialScene, onSceneChange }: ExcalidrawCanvasProps) {
+  // O `<Excalidraw>` é um `React.memo` que compara as props por identidade (menos
+  // `initialData`, lido só na montagem): uma função nova a cada render do bloco
+  // atualizava o editor inteiro e disparava um `onChange` sem edição.
+  const handleChange = useCallback(
+    (elements: readonly OrderedExcalidrawElement[], appState: AppState) => {
+      onSceneChange({
+        elements,
+        appState: { viewBackgroundColor: appState.viewBackgroundColor },
+      })
+    },
+    [onSceneChange],
+  )
+
   return (
     <div className="nodrag nowheel nopan h-full w-full">
       <Excalidraw
@@ -32,24 +54,14 @@ export default function ExcalidrawCanvas({ initialScene, onSceneChange }: Excali
         // do build (scripts/renderer-csp.cjs) tem os mesmos hosts. Função que
         // responde sempre boolean: `undefined` cairia na lista embutida.
         validateEmbeddable={isExcalidrawEmbedLink}
-        // X, Reddit e Gist trariam script de terceiro num `srcdoc` com a
-        // origem do app: vão para o frame isolado (excalidraw-embeds.ts).
-        renderEmbeddable={(element, appState) => {
-          const src = isolatedEmbedSrc(element.link, appState.theme)
-          return src ? <IsolatedEmbedFrame src={src} /> : null
-        }}
+        renderEmbeddable={renderEmbeddable}
         initialData={{
           elements: initialScene?.elements ?? [],
           appState: {
             viewBackgroundColor: initialScene?.appState.viewBackgroundColor ?? '#ffffff',
           },
         }}
-        onChange={(elements: readonly OrderedExcalidrawElement[], appState: AppState) => {
-          onSceneChange({
-            elements,
-            appState: { viewBackgroundColor: appState.viewBackgroundColor },
-          })
-        }}
+        onChange={handleChange}
       />
     </div>
   )
