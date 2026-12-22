@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DeferredTerminalSessionStore } from './deferred-terminal-session-store'
+// Carrega o runtime antes dos testes: a frio e sob carga a transformação passa dos 5 s de prazo de um teste,
+// e o waitFor de 10 s abaixo nunca chegava lá. O store continua carregando por import(), de forma assíncrona.
+import './terminal-session-store'
 
 const waitForMicrotasks = async () => {
   await new Promise<void>((resolve) => queueMicrotask(resolve))
   await new Promise<void>((resolve) => queueMicrotask(resolve))
 }
 
-/** O runtime do terminal carrega por import dinâmico: a frio ou sob carga passa do 1 s padrão do waitFor. */
+/** O store carrega o runtime por import dinâmico: sob carga, pode passar do 1 s padrão do waitFor. */
 const CARGA_DO_RUNTIME = { timeout: 10_000 }
 
 describe('DeferredTerminalSessionStore', () => {
