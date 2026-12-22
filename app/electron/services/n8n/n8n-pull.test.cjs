@@ -4,7 +4,6 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const http = require('node:http')
-const os = require('node:os')
 const path = require('node:path')
 const { createN8nPull, socketDoEndpoint } = require('./n8n-pull.cjs')
 
@@ -17,7 +16,8 @@ let daemons = 0
 /** Daemon falso num socket local de verdade (named pipe no Windows, socket unix nos outros). */
 async function daemonFalso(t, pedacos, status = 200) {
   const windows = process.platform === 'win32'
-  const pasta = windows ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'n8n-'))
+  // Em `/tmp`, e não no temporário isolado: o macOS só aceita soquete com até 104 caracteres de caminho.
+  const pasta = windows ? null : fs.mkdtempSync('/tmp/n8n-')
   const socket = windows ? `\\\\.\\pipe\\felixo-n8n-teste-${process.pid}-${++daemons}` : path.join(pasta, 'd.sock')
   const pedidos = []
   const server = http.createServer((req, res) => {
