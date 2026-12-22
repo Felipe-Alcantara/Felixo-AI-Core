@@ -20,6 +20,7 @@ const SONDAS_OK = {
   excalidraw: 'ok',
   workerExcalidraw: 'ok',
   fonteExcalidraw: 'ok',
+  diagrama: 'ok',
 }
 
 /**
