@@ -21,7 +21,9 @@
  * de sobreposição do inventário do canvas (sessão H, avisos de hardware ligados)
  * ficam em `canvas-smoke-sobreposicoes.cjs`. As janelas destacadas (terminal e
  * Página Web em janela própria, com recarga) ficam em `canvas-smoke-janelas.cjs`
- * (sessão L, com a CLI roteirizada; só com FELIXO_SMOKE_SESSOES=L).
+ * (sessão L, com a CLI roteirizada; só com FELIXO_SMOKE_SESSOES=L). A gaveta
+ * dividida (2 e 4 agentes: foco, zoom e fechar painel) fica em
+ * `canvas-smoke-gaveta.cjs` (sessão N, idem).
  *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
  * mexendo numa delas; sem a variável, rodam todas (é o que a CI faz).
@@ -61,6 +63,7 @@ const { criarSessaoDeLinks } = require('./canvas-smoke-links.cjs')
 const { criarSessaoDePrompts } = require('./canvas-smoke-prompts.cjs')
 const { RECORDINGS_DIR, criarSessaoDaLeitura } = require('./canvas-smoke-leitura.cjs')
 const { criarSessaoDoNotion } = require('./canvas-smoke-notion.cjs')
+const { criarSessaoDaGaveta } = require('./canvas-smoke-gaveta.cjs')
 const { criarSessaoDeJanelas } = require('./canvas-smoke-janelas.cjs')
 const { checarRetomadaDepoisDaQueda } = require('./canvas-smoke-retomada.cjs')
 const { checarSobreposicoesDoInventario } = require('./canvas-smoke-sobreposicoes.cjs')
@@ -117,7 +120,7 @@ const PROMPTS_SESSION_ENV = CONTAS_SESSION_ENV
 // Sessão F: a mesma CLI roteirizada, tocando as gravações reais de CLI.
 const LEITURA_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_TERMINAL_RECORDINGS: RECORDINGS_DIR }
 const SESSOES = new Set(
-  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,M').split(',').map((sessao) => sessao.trim().toUpperCase()),
+  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,M,N').split(',').map((sessao) => sessao.trim().toUpperCase()),
 )
 const rodar = (sessao) => SESSOES.has(sessao)
 const DEVTOOLS_LAUNCH_TIMEOUT_MS = 60_000
@@ -2336,6 +2339,14 @@ const SESSIONS = [
     summary: 'retomada depois de uma queda: aviso na ordem das ligações, Retomar 4 por vez, Agora não e volta do chat sem aviso',
     env: CONTAS_SESSION_ENV,
     run: (page, reabrir) => checarRetomadaDepoisDaQueda({ page, reabrir, estadoDaSessao: readState, checarMontagem, timeoutMs: 30_000 }),
+  },
+  {
+    // A gaveta dividida, em canvas-smoke-gaveta.cjs, com a CLI roteirizada: o eco diz qual PTY recebeu a digitação.
+    letter: 'N',
+    failureName: 'canvas-smoke-failure-gaveta',
+    summary: 'gaveta dividida (N1–N7): 2 e 4 agentes por Ctrl+clique, foco, zoom e fechar painel',
+    env: CONTAS_SESSION_ENV,
+    run: (page) => criarSessaoDaGaveta({ page, checarMontagem, timeoutMs: 30_000 }).executar(),
   },
 ]
 

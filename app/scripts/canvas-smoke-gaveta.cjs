@@ -1,0 +1,283 @@
+'use strict'
+
+/**
+ * Sessão N do smoke do canvas: a gaveta dividida no app de verdade, com 2 e 4
+ * agentes abertos por Ctrl/Cmd+clique. O redutor tem testes; a tela não tinha.
+ *
+ * Quem prova o foco é o eco: cada PTY roteirizado devolve só o que foi escrito
+ * nele, então um texto digitado só pode aparecer na saída do PTY em foco. Vale
+ * com o foco por clique, por atalho, no painel recém-aberto e com zoom. Fechar
+ * um painel não encerra o agente: nenhum `pty:exit`, e o que ele imprimiu fora
+ * da gaveta está na tela quando volta.
+ *
+ * O `canvas-smoke.cjs` sobe esta sessão num perfil isolado novo, com a CLI
+ * roteirizada no processo principal (`FELIXO_DEVTOOLS_FAKE_CLI_PTY=1`).
+ */
+
+const { definirViewport, esperarAte } = require('./canvas-smoke-wait.cjs')
+
+const [A, B, C, D] = ['gaveta-a', 'gaveta-b', 'gaveta-c', 'gaveta-d']
+const AGENTES = [A, B, C, D]
+const DRAWER = '[data-canvas-terminal-drawer]'
+// A tela do Xvfb do CI, igual nos três sistemas.
+const VIEWPORT = { width: 1280, height: 800 }
+
+const pty = (id) => `canvas:${id}`
+const painel = (id) => `${DRAWER} [data-felixo-terminal-pane="${id}"]`
+
+function falhar(passo, mensagem, detalhe) {
+  const extra = detalhe === undefined ? '' : ` ${JSON.stringify(detalhe)}`
+  throw new Error(`[canvas-smoke:gaveta] ${passo}: ${mensagem}${extra}`)
+}
+
+/**
+ * @param {{
+ *   page: import('playwright').Page,
+ *   checarMontagem: (page: import('playwright').Page) => Promise<void>,
+ *   timeoutMs: number,
+ *   log?: (message: string) => void,
+ * }} deps
+ */
+function criarSessaoDaGaveta(deps) {
+  const { page, checarMontagem, timeoutMs } = deps
+  const log = deps.log ?? ((message) => console.log(`[canvas-smoke:gaveta] ${message}`))
+  /** Texto digitado → agente que tinha de recebê-lo. Nenhum outro PTY pode tê-lo. */
+  const marcas = new Map()
+
+  async function esperar(passo, descricao, check, estado) {
+    if (await esperarAte(check, { timeoutMs })) return
+    falhar(passo, `${descricao} não aconteceu em ${timeoutMs} ms`, await estado?.().catch(() => null))
+  }
+
+  const eco = () => page.evaluate(() => window.__felixoEco)
+  const encerrados = () => page.evaluate(() => window.__felixoEncerrados)
+  const telaDe = (id) => page.evaluate((seletor) =>
+    (document.querySelector(`${seletor} .xterm-rows`)?.textContent ?? '').replace(/\u00a0/g, ' '), painel(id))
+  const emFoco = () => page.evaluate((drawer) => ({
+    marcado: [...document.querySelectorAll(`${drawer} [data-felixo-pane-focused="true"]`)].map((item) => item.dataset.felixoTerminalPane),
+    teclado: document.activeElement?.closest('[data-felixo-terminal-pane]')?.dataset.felixoTerminalPane ?? null,
+  }), DRAWER)
+  /** O mosaico como está desenhado: um retângulo por painel. */
+  const arranjo = () => page.evaluate((drawer) =>
+    [...document.querySelectorAll(`${drawer} [data-felixo-mosaic-pane]`)]
+      .map((item) => {
+        const { x, y, width, height } = item.getBoundingClientRect()
+        return { id: item.dataset.felixoMosaicPane, x: Math.round(x), y: Math.round(y), w: Math.round(width), h: Math.round(height) }
+      })
+      .sort((a, b) => a.id.localeCompare(b.id)), DRAWER)
+
+  async function prepararCanvas(passo) {
+    await definirViewport(page, VIEWPORT, { timeoutMs })
+    const result = await page.evaluate(async (ids) => {
+      const cleared = await window.felixo.canvas.clear()
+      if (!cleared?.ok) return { ok: false, message: cleared?.message }
+      for (const [indice, id] of ids.entries()) {
+        const saved = await window.felixo.canvas.save({
+          id,
+          type: 'terminal',
+          position: { x: (indice % 2) * 460, y: Math.floor(indice / 2) * 320 },
+          width: 420,
+          height: 280,
+          data: { label: `Agente ${id}`, command: 'claude', args: [], cwd: '', launchMode: 'agent' },
+        })
+        if (!saved?.ok) return { ok: false, message: saved?.message }
+      }
+      return { ok: true }
+    }, AGENTES)
+    if (!result.ok) falhar(passo, 'o canvas não foi gravado', result)
+    await page.reload()
+    await checarMontagem(page)
+    await page.evaluate(() => {
+      window.__felixoEco = {}
+      window.__felixoEncerrados = []
+      window.felixo.pty.onData(({ sessionId, data }) => {
+        window.__felixoEco[sessionId] = (window.__felixoEco[sessionId] ?? '') + data
+      })
+      window.felixo.pty.onExit(({ sessionId }) => window.__felixoEncerrados.push(sessionId))
+    })
+    await enquadrar()
+    const atividades = () => page.evaluate((ids) => ids.map((id) =>
+      document.querySelector(`.react-flow__node[data-id="${id}"] [data-activity]`)?.getAttribute('data-activity') ?? null), AGENTES)
+    // O que se digita antes de a CLI abrir se perde.
+    await esperar(passo, 'os quatro agentes ficarem ociosos', async () =>
+      (await atividades()).every((atividade) => atividade === 'idle'), atividades)
+  }
+
+  // `dispatchEvent` não gera mousedown fora da gaveta, que fecharia a de um painel só.
+  const enquadrar = () => page.getByRole('button', { name: 'Enquadrar todos os blocos' }).dispatchEvent('click')
+
+  /** Clique de verdade no botão do bloco; `ControlOrMeta` é o Ctrl/Cmd+clique. */
+  async function clicarNoBloco(passo, id, modifiers = []) {
+    const seletor = `.react-flow__node[data-id="${id}"] [data-terminal-expand-trigger="${id}"]`
+    // A gaveta estreita o canvas: reenquadra até o botão estar à vista, sem nada por cima.
+    await esperar(passo, `o botão do bloco ${id} ficar à vista`, async () => {
+      await enquadrar()
+      return page.evaluate((alvo) => {
+        const botao = document.querySelector(alvo)
+        if (!botao) return false
+        const { x, y, width, height } = botao.getBoundingClientRect()
+        return botao.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+      }, seletor)
+    })
+    await page.locator(seletor).first().click({ modifiers, timeout: timeoutMs })
+  }
+
+  async function exigirFoco(passo, id) {
+    await esperar(passo, `o foco (destaque e teclado) no painel ${id}`, async () => {
+      const foco = await emFoco()
+      return foco.marcado.join() === id && foco.teclado === id
+    }, emFoco)
+  }
+
+  /** Espera o painel desenhar o terminal com o prompt da CLI. */
+  async function exigirTerminal(passo, id, texto = '❯') {
+    await esperar(passo, `o painel ${id} mostrar "${texto}"`, async () => (await telaDe(id)).includes(texto), () => telaDe(id))
+  }
+
+  async function conferirIsolamento(passo) {
+    const saidas = await eco()
+    for (const [texto, dono] of marcas) {
+      const onde = Object.keys(saidas).filter((sessao) => saidas[sessao].includes(texto))
+      if (onde.join() !== pty(dono)) falhar(passo, `"${texto}" devia chegar só ao PTY de ${dono}`, onde)
+    }
+  }
+
+  /** Digita onde o teclado estiver e exige que só o PTY de `id` tenha recebido. */
+  async function digitar(passo, id, texto) {
+    await exigirFoco(passo, id)
+    await page.keyboard.type(texto)
+    await page.keyboard.press('Enter')
+    marcas.set(texto, id)
+    await esperar(passo, `o PTY de ${id} ecoar "${texto}"`, async () => (await eco())[pty(id)]?.includes(texto), eco)
+    await exigirTerminal(passo, id, texto)
+    await conferirIsolamento(passo)
+  }
+
+  async function clicarEDigitar(passo, id, texto) {
+    await page.locator(`${painel(id)} .xterm`).click({ timeout: timeoutMs })
+    await digitar(passo, id, texto)
+  }
+
+  /** O mosaico com `ids`, sem sobreposição e sem painel espremido, parado. */
+  async function exigirMosaico(passo, ids) {
+    let anterior = ''
+    let atual = []
+    await esperar(passo, `o mosaico assentar com ${ids.join(', ')}`, async () => {
+      atual = await arranjo()
+      const lido = JSON.stringify(atual)
+      const parado = lido === anterior
+      anterior = lido
+      return parado && atual.map((item) => item.id).join() === [...ids].sort().join()
+    }, arranjo)
+    // Piso do mosaico (240×120), com folga para o arredondamento.
+    if (atual.some((item) => item.w < 230 || item.h < 110)) falhar(passo, 'painel abaixo do tamanho mínimo', atual)
+    const sobrepostos = atual.filter((um, indice) => atual.slice(indice + 1).some((outro) =>
+      um.x < outro.x + outro.w - 1 && outro.x < um.x + um.w - 1 && um.y < outro.y + outro.h - 1 && outro.y < um.y + um.h - 1))
+    if (sobrepostos.length > 0) falhar(passo, 'painéis sobrepostos', atual)
+    return atual
+  }
+
+  /** Com zoom só o painel `id` desenha, ocupando o mosaico inteiro. */
+  async function exigirZoom(passo, id) {
+    await esperar(passo, `o zoom no painel ${id}`, async () => {
+      const [unico, ...outros] = await arranjo()
+      const area = await page.locator(`${DRAWER} [data-felixo-mosaic]`).boundingBox()
+      return outros.length === 0 && unico?.id === id &&
+        Math.abs(unico.w - area.width) <= 2 && Math.abs(unico.h - area.height) <= 2
+    }, arranjo)
+  }
+
+  async function exigirMesmoArranjo(passo, antes) {
+    await esperar(passo, 'a volta ao mesmo arranjo', async () =>
+      JSON.stringify(await arranjo()) === JSON.stringify(antes), async () => ({ antes, agora: await arranjo() }))
+  }
+
+  /** Fecha o painel de `id` e exige o agente vivo: responde sem estar na gaveta. */
+  async function fecharPainel(passo, id, texto) {
+    await page.locator(`${painel(id)} button[aria-label="Fechar painel"]`).click({ timeout: timeoutMs })
+    await esperar(passo, `o painel ${id} sair`, async () => (await page.locator(painel(id)).count()) === 0)
+    await page.evaluate(({ sessionId, data }) => window.felixo.pty.write({ sessionId, data }), { sessionId: pty(id), data: `${texto}\r` })
+    marcas.set(texto, id)
+    await esperar(passo, `o agente ${id} responder com o painel fechado`, async () => (await eco())[pty(id)]?.includes(texto), eco)
+    const saidas = await encerrados()
+    if (saidas.length > 0) falhar(passo, 'fechar o painel encerrou um agente', saidas)
+  }
+
+  async function doisPaineis() {
+    let passo = 'N1 dois agentes por Ctrl+clique'
+    await clicarNoBloco(passo, A)
+    await exigirTerminal(passo, A)
+    await clicarNoBloco(passo, B, ['ControlOrMeta'])
+    const lado = await exigirMosaico(passo, [A, B])
+    await exigirTerminal(passo, B)
+    await digitar(passo, B, 'recem-aberto-b')
+    await clicarEDigitar(passo, A, 'clique-a')
+    await clicarEDigitar(passo, B, 'clique-b')
+
+    passo = 'N2 foco pelo atalho'
+    const [a, b] = lado
+    await page.keyboard.press(`Alt+Shift+${b.x > a.x ? 'ArrowLeft' : 'ArrowUp'}`)
+    await digitar(passo, A, 'atalho-a')
+
+    passo = 'N3 zoom e volta'
+    await page.keyboard.press('Alt+Shift+KeyZ')
+    await exigirZoom(passo, A)
+    await digitar(passo, A, 'zoom-a')
+    await page.locator(`${painel(A)} button[aria-label="Voltar do zoom do painel"]`).click({ timeout: timeoutMs })
+    await exigirMesmoArranjo(passo, lado)
+
+    passo = 'N4 fechar painel'
+    await fecharPainel(passo, B, 'fechado-b')
+    await clicarNoBloco(passo, B, ['ControlOrMeta'])
+    await exigirMosaico(passo, [A, B])
+    await exigirTerminal(passo, B, 'fechado-b')
+    await digitar(passo, B, 'reaberto-b')
+    log('2 painéis: foco por clique, atalho e abertura, zoom e fechar painel')
+  }
+
+  async function quatroPaineis() {
+    let passo = 'N5 quatro agentes por Ctrl+clique'
+    await clicarNoBloco(passo, C, ['ControlOrMeta'])
+    await exigirTerminal(passo, C)
+    await digitar(passo, C, 'recem-aberto-c')
+    await clicarNoBloco(passo, D, ['ControlOrMeta'])
+    await exigirTerminal(passo, D)
+    await digitar(passo, D, 'recem-aberto-d')
+    await exigirMosaico(passo, AGENTES)
+
+    // Nesta tela a gaveta não comporta duas colunas (240 px cada) e empilha: a grade só aparece maximizada.
+    await page.getByRole('button', { name: 'Maximizar terminal' }).click({ timeout: timeoutMs })
+    await page.getByRole('button', { name: 'Mais opções da gaveta' }).click({ timeout: timeoutMs })
+    await page.locator('[data-felixo-drawer-layout="grade"]').click({ timeout: timeoutMs })
+    const grade = await exigirMosaico(passo, AGENTES)
+    const colunas = new Set(grade.map((item) => item.x)).size
+    const linhas = new Set(grade.map((item) => item.y)).size
+    if (colunas !== 2 || linhas !== 2) falhar(passo, 'a grade de quatro não ficou 2×2', grade)
+    for (const [indice, id] of AGENTES.entries()) await clicarEDigitar(passo, id, `grade-${indice + 1}`)
+
+    passo = 'N6 zoom pelo menu e volta'
+    await page.locator(`${painel(C)} .xterm`).click({ timeout: timeoutMs })
+    await page.locator(`${painel(C)} [data-felixo-header-menu="painel"]`).click({ timeout: timeoutMs })
+    await page.getByRole('menuitem', { name: /Zoom do painel/ }).click({ timeout: timeoutMs })
+    await exigirZoom(passo, C)
+    await clicarEDigitar(passo, C, 'zoom-c')
+    await page.keyboard.press('Alt+Shift+KeyZ')
+    await exigirMesmoArranjo(passo, grade)
+
+    passo = 'N7 fechar um dos quatro'
+    await fecharPainel(passo, D, 'fechado-d')
+    await exigirMosaico(passo, [A, B, C])
+    await clicarEDigitar(passo, A, 'depois-a')
+    log('4 painéis: grade 2×2, foco em cada um, zoom e fechar painel')
+  }
+
+  return {
+    async executar() {
+      await prepararCanvas('N0 preparar')
+      await doisPaineis()
+      await quatroPaineis()
+    },
+  }
+}
+
+module.exports = { criarSessaoDaGaveta }

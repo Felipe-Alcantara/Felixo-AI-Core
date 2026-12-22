@@ -4,6 +4,7 @@ const SMOKE = 'scripts/canvas-smoke.cjs'
 const SMOKE_CONTAS = 'scripts/canvas-smoke-contas.cjs'
 const SMOKE_PROMPTS = 'scripts/canvas-smoke-prompts.cjs'
 const SMOKE_LINKS = 'scripts/canvas-smoke-links.cjs'
+const SMOKE_GAVETA = 'scripts/canvas-smoke-gaveta.cjs'
 const SMOKE_TUTORIAL = 'scripts/canvas-smoke-onboarding.cjs'
 
 /**
@@ -294,6 +295,7 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: SMOKE_PROMPTS, check: 'criarSessaoDePrompts' },
       { file: SMOKE_LINKS, check: 'criarSessaoDeLinks' },
       { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
+      { file: SMOKE_GAVETA, check: 'criarSessaoDaGaveta' },
       { file: 'src/features/canvas/components/TerminalDrawer.test.tsx' },
     ],
     gaps: [
