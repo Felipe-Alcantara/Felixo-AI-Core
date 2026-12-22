@@ -1,0 +1,97 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.atlassian/atlassian-mcp-server",
+  "title": "Jira e Confluence (Atlassian)",
+  "description": "Ler e buscar no Jira e no Confluence, criar itens e comentar.",
+  "version": "2.0.0",
+  "repository": { "url": "https://github.com/atlassian/atlassian-mcp-server", "source": "github" },
+  "websiteUrl": "https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.atlassian.com/v2/mcp" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "atlassian",
+    "nome": "Jira e Confluence (Atlassian)",
+    "categoria": "negocios/projetos",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial da Atlassian",
+      "mantenedor": "Atlassian",
+      "registroOficial": "com.atlassian/atlassian-mcp-server"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": [
+        "ler e buscar no Jira e no Confluence",
+        "criar e alterar itens, comentários e páginas",
+        "outras permissões da Atlassian que a tela de autorização listar"
+      ],
+      "passos": [
+        "O login é no navegador e não pede chave. Na tela da Atlassian, escolha o seu site (o endereço terminado em atlassian.net) e autorize.",
+        "Se aparecer “You don't have permission to connect from this IP address”, a lista de IPs da sua empresa barrou a conexão. Se a tela disser que o domínio ou o app não está liberado, falta o administrador liberar. Nos dois casos, peça a ele que ajuste o servidor MCP em admin.atlassian.com.",
+        "Se o login der certo e o agente receber o erro 403 em um projeto ou espaço, falta permissão sua nele: peça acesso a quem cuida do projeto.",
+        "Para começar, use o agente pronto “Gerente de projetos” (Claude) ou peça: “liste os meus itens abertos no Jira”."
+      ]
+    },
+    "preRequisitos": [
+      "Você usa Jira ou Confluence na nuvem (o endereço termina em atlassian.net). As versões instaladas na empresa (Server e Data Center) não funcionam aqui: elas pedem o programa comunitário mcp-atlassian, com chave de API, que o app não instala.",
+      "Se a empresa restringe quais programas ou IPs podem conectar, o administrador precisa liberar."
+    ],
+    "saude": { "tipo": "conexao" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude", "observacao": "Login com um site real ainda não medido." },
+      { "id": "codex", "observacao": "Login com um site real ainda não medido." },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login." }
+    ],
+    "ferramentasQueAgemFora": [
+      "createJiraIssue",
+      "addOrEditJiraIssueComment",
+      "editJiraIssue",
+      "transitionJiraIssue",
+      "createConfluenceContent",
+      "updateConfluenceContent",
+      "executeWrite",
+      "executeDestructive",
+      "enableConfluencePublicLink",
+      "addConfluenceContentPermissions",
+      "removeConfluenceContentPermissions",
+      "replaceConfluenceContentPermissions",
+      "setConfluenceContentRestrictionState",
+      "addTeamworkGraphContext"
+    ],
+    "ferramentasBloqueadas": [
+      "executeWrite",
+      "executeDestructive",
+      "enableConfluencePublicLink",
+      "addConfluenceContentPermissions",
+      "removeConfluenceContentPermissions",
+      "replaceConfluenceContentPermissions",
+      "setConfluenceContentRestrictionState",
+      "addTeamworkGraphContext"
+    ],
+    "riscos": [
+      "O agente lê o que você lê no Jira e no Confluence, e isso vai para o modelo de IA.",
+      "Texto de item, comentário ou página escrito por outra pessoa pode tentar dar ordens ao agente.",
+      "Criar, comentar, editar e mudar o status aparece para o time. O preset “Gerente de projetos” pergunta antes de editar e de mudar o status; sem ele ou sem a opção “Parar nas ações de risco”, no modo yolo ninguém pergunta.",
+      "Apagar, link público, permissões, mover, arquivar e as outras escritas menos usadas não chegam ao agente, inclusive comentar em página do Confluence: faça no site.",
+      "O bloqueio vale só para este cadastro: o plugin da Atlassian, o conector do claude.ai e um MCP da Atlassian que você mesmo cadastrou seguem com as permissões deles.",
+      "Toda chamada fica no registro de auditoria da empresa, e algumas buscas podem gastar créditos do Rovo."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Revogar o acesso na página de apps conectados da sua conta: id.atlassian.com/manage-profile/apps."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/atlassian/atlassian-mcp-server",
+      "https://support.atlassian.com/atlassian-rovo-mcp-server/docs/supported-tools/",
+      "https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/",
+      "https://support.atlassian.com/security-and-access-policies/docs/available-atlassian-rovo-mcp-server-domains/",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.atlassian",
+      "https://mcp.atlassian.com/.well-known/oauth-protected-resource/v2/mcp"
+    ]
+  }
+}

@@ -1317,7 +1317,7 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`,
+instalador. Hoje há as entradas `atlassian`, `blender`, `blender-oficial`, `canva`,
 `chrome-devtools`, `context7`, `controle-da-tela`, `descript`, `elevenlabs`, `excel`, `figma`,
 `firecrawl`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `notion`, `notion-oauth`, `obs`, `office`,
 `playwright`, `porkbun`, `railway`, `shopify-dev`, `shopify-loja`, `slack`, `stripe`,
@@ -1502,8 +1502,9 @@ e confira os nomes das ferramentas.
 Login opcional: `autorizacao.tipo: "nenhuma"` com `passos` mostra **Entrar na sua
 conta (opcional)**, e o segredo entra com `obrigatorio: false` (o `context7`).
 
-Servidor que a CLI também recebe por plugin ou extensão de mesmo nome entra em
-`TAMBEM_PLUGIN` (`mcp-injection.cjs`): a conta que já o tem não recebe o do app.
+Servidor que a CLI também recebe por plugin ou extensão entra em
+`TAMBEM_PLUGIN` (`mcp-injection.cjs`), com o nome de cada CLI quando difere do id:
+a conta que já o tem não recebe o do app.
 Conector do claude.ai com o mesmo servidor entra em `CONECTORES` (a `vercel`),
 reconhecido por `claudeAiMcpEverConnected` no `.claude.json` da conta. Com lista
 de ferramentas, o Claude leva a trava mesmo assim, e o hook casa os três nomes

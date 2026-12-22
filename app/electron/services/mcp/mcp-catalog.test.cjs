@@ -792,6 +792,45 @@ test('Zernio: nenhum agente recebe a porta para o resto da API, o Claude pergunt
   assert.deepEqual(metodos, ['initialize'])
 })
 
+test('Atlassian: nenhum agente recebe as portas de escrever e apagar, e o plugin de cada CLI não ganha um segundo', async () => {
+  const { catalog, registry, userData } = montar()
+  await catalog.preparar('atlassian')
+  await catalog.concluir('atlassian')
+  const [server] = registry.resolve(['atlassian'])
+  assert.deepEqual([server.url, server.gravarNasClis, server.segredos], ['https://mcp.atlassian.com/v2/mcp', false, []])
+
+  const claude = claudeInjection([server], 'sessao.json').args.join(' ')
+  const codex = codexInjection([server]).args.join(' ')
+  const { excludeTools } = geminiServers([server]).mcpServers.atlassian
+  // `executeWrite` é por onde o link público e as permissões passam: barrar só pelo nome não fecharia.
+  for (const tool of ['executeWrite', 'executeDestructive', 'enableConfluencePublicLink', 'replaceConfluenceContentPermissions']) {
+    assert.ok(claude.includes(`mcp__atlassian__${tool}`), `Claude ${tool}`)
+    assert.match(codex, new RegExp(`disabled_tools=.*"${tool}"`), `Codex ${tool}`)
+    assert.ok(excludeTools.includes(tool), `Gemini ${tool}`)
+  }
+  // Ler, buscar, criar e comentar continuam entregues.
+  for (const tool of ['searchJiraIssuesUsingJql', 'getConfluenceContent', 'createJiraIssue', 'addOrEditJiraIssueComment', 'executeRead']) {
+    assert.equal(excludeTools.includes(tool), false, tool)
+  }
+
+  const casa = path.join(userData, 'casa')
+  const escrever = (arquivo, texto) => {
+    fs.mkdirSync(path.dirname(path.join(casa, arquivo)), { recursive: true })
+    fs.writeFileSync(path.join(casa, arquivo), texto)
+  }
+  const build = createMcpInjection({ registry, userData })
+  const pedir = (providerId) => build({ ids: ['atlassian'], providerId, sessionId: 's', env: { USERPROFILE: casa } })
+  for (const providerId of ['claude', 'codex', 'gemini']) assert.deepEqual(pedir(providerId).ignorados, [], providerId)
+  // Cada CLI dá um nome ao mesmo servidor no plugin dela.
+  escrever('.claude/settings.json', '{"enabledPlugins":{"atlassian@claude-plugins-official":true}}')
+  escrever('.codex/config.toml', '[plugins."atlassian-rovo@openai-curated"]\nenabled = true\n')
+  escrever('.gemini/extensions/atlassian-rovo-mcp-server/gemini-extension.json', '{}')
+  for (const providerId of ['claude', 'codex', 'gemini']) {
+    const injecao = pedir(providerId)
+    assert.deepEqual([injecao.ignorados, injecao.args], [['atlassian'], []], providerId)
+  }
+})
+
 test('Zapier: nenhum agente liga ação nova, o Claude pergunta antes de tudo e o teste não chama ferramenta', async () => {
   const { catalog, registry } = montar()
   await catalog.preparar('zapier')

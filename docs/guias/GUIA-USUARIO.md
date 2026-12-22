@@ -1822,6 +1822,46 @@ exemplo com "ligue o servidor WebSocket do OBS e me diga a porta".
   uma instrução, não uma trava.
 - No macOS, use o controle de tela do próprio Claude (`/mcp` → `computer-use`).
 
+#### Jira e Confluence (Atlassian Cloud)
+
+Usa o servidor oficial da Atlassian (`https://mcp.atlassian.com/v2/mcp`), com
+login no navegador, sem chave e sem instalar nada. Vale para Jira e Confluence
+**na nuvem** (endereço terminado em `atlassian.net`); as versões Server e Data
+Center não funcionam aqui.
+
+1. Em **Configurações → Integrações → Catálogo → Jira e Confluence (Atlassian)**,
+   siga **Ver e instalar** até **Concluir**. O teste avisa que o servidor pede
+   login: é o esperado.
+2. Entre pelo agente: no **Claude**, `/mcp` → **atlassian** → **Authenticate**;
+   no **Codex**, **Entrar pelo Codex** na linha dele em **Meus MCPs**; no
+   **Gemini**, `/mcp auth atlassian`. Na tela da Atlassian, escolha o seu site.
+3. Use o preset **Gerente de projetos** (Claude) para resumir o sprint e criar
+   itens a partir de uma ata, ou peça “liste os meus itens abertos no Jira”.
+
+Se o login falhar:
+
+- **“You don't have permission to connect from this IP address”:** a lista de IPs
+  da empresa barrou. Peça ao administrador para liberar a sua rede.
+- **Domínio ou app não liberado:** o administrador precisa liberar, em
+  `admin.atlassian.com`, no servidor MCP da Atlassian.
+- **Erro 403 depois de entrar:** falta permissão sua no projeto ou no espaço.
+
+- **O que o agente faz:** lê, busca, cria itens e páginas, comenta em itens do
+  Jira, edita e muda status.
+- **O que ele não recebe**, em nenhuma CLI e nem no yolo: apagar, link público,
+  permissões, mover, arquivar e as outras escritas menos usadas (inclusive
+  comentar em página do Confluence). O app barra as portas genéricas
+  `executeWrite` e `executeDestructive`; faça essas ações no site. Não há opção no
+  app para liberá-las.
+- **Confirmação:** o preset **Gerente de projetos** (ou a opção **Parar nas ações
+  de risco**) faz o Claude perguntar antes de editar ou mudar status.
+  Sem isso, no yolo ele não pergunta.
+- O bloqueio vale só para este cadastro, não para o plugin da Atlassian, o
+  conector do claude.ai ou um MCP que você mesmo cadastrou. Onde a CLI já tem o
+  plugin, o app não liga um segundo.
+- Para revogar, remova o acesso em `id.atlassian.com/manage-profile/apps` e
+  desinstale pelo catálogo.
+
 #### HubSpot (CRM): conectar pelo claude.ai (só no Claude)
 
 O app **não instala** o HubSpot: a conexão é feita no claude.ai, sem chave e sem

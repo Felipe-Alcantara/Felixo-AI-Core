@@ -84,7 +84,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
       const { id } = entrada.felixo
       // Só o login do sistema: nas contas do app a conferência acontece ao abrir o terminal (mcp-injection).
       const peloPlugin = TAMBEM_PLUGIN.has(id)
-        ? [['claude', 'Claude'], ['codex', 'Codex'], ['gemini', 'Gemini']].filter(([cli]) => temPlugin(cli, TAMBEM_PLUGIN.get(id), { env })).map(([, nome]) => nome)
+        ? [['claude', 'Claude'], ['codex', 'Codex'], ['gemini', 'Gemini']].filter(([cli]) => temPlugin(cli, id, { env })).map(([, nome]) => nome)
         : []
       return {
         entrada,

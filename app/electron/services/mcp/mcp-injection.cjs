@@ -16,8 +16,18 @@ const { ehNotion, nomesNaConfig, notionDoClaude } = require('./notion-mcp.cjs')
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
 // Controle da tela só vai para agente que pergunta antes de agir.
 const SEM_YOLO = new Set([`catalogo:${ID_DA_TELA}`])
-/** Entradas do catálogo que também chegam à CLI por plugin ou extensão: id da entrada → nome do plugin. */
-const TAMBEM_PLUGIN = new Map([['context7', 'context7'], ['vercel', 'vercel'], ['notion', 'notion'], ['notion-oauth', 'notion']])
+
+/**
+ * Entradas do catálogo que também chegam à CLI por plugin ou extensão. O nome é o id da entrada,
+ * salvo na CLI em que o fornecedor escolheu outro.
+ */
+const TAMBEM_PLUGIN = new Map([
+  ['context7', {}],
+  ['vercel', {}],
+  ['notion', {}],
+  ['notion-oauth', { claude: 'notion', codex: 'notion', gemini: 'notion' }],
+  ['atlassian', { codex: 'atlassian-rovo', gemini: 'atlassian-rovo-mcp-server' }],
+])
 
 /** Entradas do catálogo que a conta do claude.ai também entrega ao Claude, como conector. */
 const CONECTORES = { vercel: 'claude.ai Vercel' }
@@ -48,7 +58,8 @@ const soLeitura = (server) => ({
  * A CLI com este ambiente já traz o servidor por plugin (Claude, Codex) ou extensão (Gemini)?
  * Ligar o do app junto daria ao agente duas cópias das mesmas ferramentas.
  */
-function temPlugin(providerId, nome, { env = {}, cwd, fileSystem = fs } = {}) {
+function temPlugin(providerId, id, { env = {}, cwd, fileSystem = fs } = {}) {
+  const nome = TAMBEM_PLUGIN.get(id)?.[providerId] ?? id
   const casa = env.USERPROFILE || env.HOME || os.homedir()
   const ler = (arquivo, parse) => {
     try {
@@ -150,8 +161,10 @@ function travaClaude(server, pasta) {
   // O mesmo servidor por plugin ou conector do claude.ai tem outro nome, e a trava vale igual.
   const nomes = [server.id]
   if (server.origem === `catalogo:${server.id}`) {
-    const plugin = TAMBEM_PLUGIN.get(server.id)
-    if (plugin) nomes.push(`plugin_${plugin}_${plugin}`)
+    if (TAMBEM_PLUGIN.has(server.id)) {
+      const plugin = TAMBEM_PLUGIN.get(server.id).claude ?? server.id
+      nomes.push(`plugin_${plugin}_${plugin}`)
+    }
     if (CONECTORES[server.id]) nomes.push(CONECTORES[server.id].replace(/[^A-Za-z0-9_-]/g, '_'))
   }
   const prefixo = `^mcp__(?:${nomes.join('|')})__`
@@ -295,7 +308,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     const porFora = new Map()
     for (const server of pedidos.filter((item) => item.origem === `catalogo:${item.id}`)) {
       if (temConector(providerId, server.id, { env: terminalEnv, cwd, fileSystem })) porFora.set(server.id, 'conector do claude.ai')
-      else if (TAMBEM_PLUGIN.has(server.id) && temPlugin(providerId, TAMBEM_PLUGIN.get(server.id), { env: terminalEnv, cwd, fileSystem })) porFora.set(server.id, 'plugin')
+      else if (TAMBEM_PLUGIN.has(server.id) && temPlugin(providerId, server.id, { env: terminalEnv, cwd, fileSystem })) porFora.set(server.id, 'plugin')
     }
     // No Claude, quem tem lista de ferramentas segue com a trava, que alcança a outra cópia.
     const soTrava = (server) => providerId === 'claude' && porFora.has(server.id) && server.ferramentasLiberadas?.length > 0
