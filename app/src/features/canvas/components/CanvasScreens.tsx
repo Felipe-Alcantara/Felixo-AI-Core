@@ -1,7 +1,7 @@
 // As telas extras do canvas: cada uma é uma janela própria, num monitor, com um
 // segundo <ReactFlow> sobre os MESMOS blocos, com a SUA vista (x, y e zoom) e a
 // SUA seleção. O estado dos blocos é um só (o da principal).
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Background, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewport, type Edge, type EdgeChange, type Node, type NodeChange, type NodeProps, type NodeTypes, type ReactFlowProps } from '@xyflow/react'
 import { Expand, Maximize, Minus, MoveRight, Plus, Shrink } from 'lucide-react'
 import { abrirJanelaAuxiliar } from '../../shared/janelas/multijanela'
@@ -158,7 +158,10 @@ function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, perfo
   // Lida uma vez: o React Flow só usa a vista inicial na montagem; depois ela é dele.
   const lembrada = useMemo(() => readScreenView(number), [number])
 
-  const comEspelhos = useMemo(() => flowProps.nodes?.map((node) => (node.type === 'webpage' ? { ...node, type: TIPO_ESPELHO } : node)), [flowProps.nodes])
+  // Quem arrasta na outra tela não espera esta desenhar: ela segue uns quadros atrás. Com o foco aqui, vale o valor na hora.
+  const adiados = useDeferredValue(flowProps.nodes)
+  const blocos = documento.hasFocus() ? flowProps.nodes : adiados
+  const comEspelhos = useMemo(() => blocos?.map((node) => (node.type === 'webpage' ? { ...node, type: TIPO_ESPELHO } : node)), [blocos])
   const { itens: nodes, mudar: aoMudarNos, selecao: blocosDaTela } = useSelecaoDaTela(comEspelhos, flowProps.onNodesChange)
   const { itens: edges, mudar: aoMudarLigacoes } = useSelecaoDaTela(flowProps.edges, flowProps.onEdgesChange)
   const moverSelecao = useCallback(() => onMoveSelection(surfaceId, blocosDaTela), [blocosDaTela, onMoveSelection, surfaceId])

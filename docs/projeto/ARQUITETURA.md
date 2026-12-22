@@ -1089,6 +1089,22 @@ O custo da tela extra sai da mesma bancada, com o build de produção (`npx vite
 mostra quadros por segundo e o tempo de cada passo (commit, estilo, layout e pintura). Sem Vite, para o
 React de desenvolvimento não pesar no número.
 
+Medido em 22/12/2026 (Windows 11, 16 núcleos, Electron 45.3.3), arrastando um bloco, com as duas telas
+desenhando todos os blocos:
+
+| Blocos | 1 tela | 2 telas | Passo p95, 1 → 2 telas |
+|---:|---:|---:|---:|
+| 100 | 74 q/s | 31 q/s | 16 → 33 ms |
+| 500 | 24 q/s | 8 q/s | 38 → 96 ms |
+| 1000 | 12 q/s | 5 q/s | 92 → 220 ms |
+
+A tela extra custa porque é o mesmo renderer desenhando tudo duas vezes. Por isso a que não está com o foco
+recebe os blocos por `useDeferredValue` (`VistaDaTela`): quem arrasta não espera a outra tela, que segue uns
+quadros atrás. Em medições alternadas, com o PC mais ocupado, a fluidez com 2 telas e 500 blocos foi de 36–39%
+para 46–47% da de 1 tela, e a da segunda tela de 7 para 16 q/s; com 100 blocos não mudou. O Modo Performance
+não altera a proporção. Um número de 2 telas só vale se a tabela mostrar quadros na segunda: a bancada reprova
+quando ela não aparece.
+
 ## Canvas e terminais
 
 - `CanvasView` compõe o quadro e persiste nós e conexões.
@@ -3262,9 +3278,7 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
 - **Partes vivas**: o `<webview>` não pode estar em duas janelas, então a Página Web aparece nas telas extras como uma moldura
   (`webpage-espelho`). O card do terminal é só estado e aparece nas duas; o xterm vivo continua sob a regra de dono único.
 - **Não feito (tasks abertas)**: o modo contínuo (vistas deslocadas pela posição real e pelo `scaleFactor` dos monitores, com
-  "Enquadrar todos" pela união das telas),
-  a tabela da medição de uma e duas vistas (a bancada já mede com `--screens`; falta rodar e registrar o número e a
-  decisão) e a validação com dois monitores reais.
+  "Enquadrar todos" pela união das telas) e a validação com dois monitores reais.
 
 ## Janelas auxiliares (multijanela, mesmo renderer)
 
