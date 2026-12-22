@@ -177,8 +177,8 @@ test('MCP npm do catálogo acompanha o app que mudou de pasta; o cadastrado à m
   })
 })
 
-test('compartilhado com comando: o app guarda como subir, só em endereço local, e a dependência fica', () => {
-  withRegistry((registry) => {
+test('compartilhado com comando: o app guarda como subir, só em endereço local, e a dependência fica', async () => {
+  await withRegistry(async (registry) => {
     const zap = {
       id: 'zap',
       transporte: 'http',
@@ -188,12 +188,12 @@ test('compartilhado com comando: o app guarda como subir, só em endereço local
       args: ['servidor_http.py'],
       saude: { tipo: 'dependencia', url: 'http://127.0.0.1:8080/api/health', ajuda: 'Abra o QR.' },
     }
-    const salvo = registry.save(zap)
+    const salvo = await registry.save(zap)
     assert.equal(salvo.comando, 'python')
     assert.deepEqual(salvo.args, ['servidor_http.py'])
     assert.deepEqual(registry.list()[0].saude, zap.saude)
-    assert.throws(() => registry.save({ ...zap, url: 'https://exemplo.com/mcp' }), /endereço local/)
+    await assert.rejects(async () => registry.save({ ...zap, url: 'https://exemplo.com/mcp' }), /endereço local/)
     // Sem "compartilhado", um endereço não ganha comando: o app não roda nada por ele.
-    assert.equal(registry.save({ ...zap, execucao: 'remoto' }).comando, undefined)
+    assert.equal((await registry.save({ ...zap, execucao: 'remoto' })).comando, undefined)
   })
 })

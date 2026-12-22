@@ -131,6 +131,25 @@ test('programa que morre ao abrir: o estado continua dizendo a causa', async (t)
   assert.match(saude.lista()[0].motivo, /O servidor encerrou \(código 3\)/)
 })
 
+test('servidor local que o app não abriu é perguntado no máximo uma vez por minuto', async () => {
+  const registry = cadastro(definicao({ url: 'http://127.0.0.1:8000/mcp', execucao: 'por-agente' }))
+  let agora = 0
+  let perguntas = 0
+  const saude = createMcpSaude({
+    registry,
+    logsDir: os.tmpdir(),
+    spawn: () => assert.fail('não era para subir'),
+    now: () => agora,
+    check: async () => ((perguntas += 1), { ok: true }),
+  })
+  for (agora of [0, 10_000, 50_000]) await saude.tick()
+  assert.equal(perguntas, 1)
+  agora = 60_000
+  await saude.tick()
+  assert.equal(perguntas, 2)
+  assert.equal(saude.lista()[0].estado, 'pronto')
+})
+
 test('login e dependência: cada camada tem o seu estado, e nenhuma reinicia quem responde', async (t) => {
   let status = 200
   let statusDaPonte = 503
