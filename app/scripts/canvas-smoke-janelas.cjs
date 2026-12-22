@@ -95,7 +95,11 @@ function criarSessaoDeJanelas(deps) {
       requestAnimationFrame(contar)
       setTimeout(() => resolve({ visibilidade: document.visibilityState, quadrosEm1s }), 1100)
     }))
-    falhar(passo, 'o terminal não tem o eco com o histórico inteiro', { marcas, ...desenho, fimDaTela: tela.slice(-600) })
+    // Linha a linha: o texto corrido esconde onde a tela quebrou.
+    const linhas = await alvo.evaluate(() => [...document.querySelectorAll('.xterm-rows > div')]
+      .map((linha) => linha.textContent.replace(/\u00a0/g, ' ').trimEnd()))
+    while (linhas.length && !linhas.at(-1)) linhas.pop()
+    falhar(passo, 'o terminal não tem o eco com o histórico inteiro', { marcas, ...desenho, linhas: linhas.slice(-20) })
   }
 
   async function digitar(passo, alvo, texto) {
