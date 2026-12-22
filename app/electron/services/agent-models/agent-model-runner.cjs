@@ -16,6 +16,7 @@
  */
 
 const { execFile } = require('node:child_process')
+const { appText } = require('../../core/app-locale.cjs')
 const { resolveCommandPath } = require('../../core/cli-detector.cjs')
 const platformAdapters = require('../../core/platform/index.cjs')
 const { resolveNativeClaude } = require('../cloud-session/cloud-session-executable.cjs')
@@ -33,7 +34,7 @@ function createWindowsLaunch(command, args, env, deps) {
 
   const resolved = deps.resolveCommandPath(command, env, { platform: 'win32' })
   if (!resolved) {
-    throw Object.assign(new Error(`${command} não encontrado no PATH.`), { code: 'ENOENT' })
+    throw Object.assign(new Error(appText(`${command} não encontrado no PATH.`, `${command} not found on PATH.`)), { code: 'ENOENT' })
   }
 
   const adapter = deps.adapter

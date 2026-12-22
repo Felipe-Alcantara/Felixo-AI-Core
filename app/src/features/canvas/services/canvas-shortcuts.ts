@@ -76,7 +76,7 @@ export function focusCombos(focus: string): string[] {
 /** A tecla de um atalho trocável como a lista e a folha mostram (ainda com `Mod`). */
 export function agentShortcutKeys(id: AgentShortcutId, shortcuts: AgentShortcuts): string {
   if (id === 'jump') return `${shortcuts.jump}…9`
-  return id === 'drawer-focus' ? shortcuts[id].replace(/ArrowLeft$/, 'setas') : shortcuts[id]
+  return id === 'drawer-focus' ? shortcuts[id].replace(/ArrowLeft$/, translate('blocos.atalhos.setas')) : shortcuts[id]
 }
 
 /**
@@ -209,7 +209,7 @@ export const CANVAS_SHORTCUTS: readonly ShortcutEntry[] = [
   { id: 'show-numbers', keys: 'Alt+Q', get name() { return translate('blocos.atalhos.show-numbers.nome') }, get description() { return translate('blocos.atalhos.show-numbers.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },
   { id: 'help', keys: '?', get description() { return translate('blocos.atalhos.help.descricao') }, get context() { return translate('blocos.atalhos.onde.3') } },
   { id: 'dock-step', keys: 'Shift+↑ / Shift+↓', get description() { return translate('blocos.atalhos.dock-step.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },
-  { id: 'drawer-focus', keys: 'Alt+Shift+setas', get name() { return translate('blocos.atalhos.drawer-focus.nome') }, get description() { return translate('blocos.atalhos.drawer-focus.descricao') }, get context() { return translate('blocos.atalhos.onde.4') } },
+  { id: 'drawer-focus', get keys() { return `Alt+Shift+${translate('blocos.atalhos.setas')}` }, get name() { return translate('blocos.atalhos.drawer-focus.nome') }, get description() { return translate('blocos.atalhos.drawer-focus.descricao') }, get context() { return translate('blocos.atalhos.onde.4') } },
   { id: 'drawer-zoom', keys: 'Alt+Shift+Z', get name() { return translate('blocos.atalhos.drawer-zoom.nome') }, get description() { return translate('blocos.atalhos.drawer-zoom.descricao') }, get context() { return translate('blocos.atalhos.onde.4') } },
   { id: 'mesa-voltar', keys: 'Mod+Alt+Shift+M', get name() { return translate('blocos.atalhos.mesa-voltar.nome') }, get description() { return translate('blocos.atalhos.mesa-voltar.descricao') }, get context() { return translate('blocos.atalhos.onde.17') } },
   { id: 'dock-open', keys: 'Shift+Enter', get description() { return translate('blocos.atalhos.dock-open.descricao') }, get context() { return translate('blocos.atalhos.onde.5') } },
