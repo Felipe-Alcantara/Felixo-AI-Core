@@ -230,6 +230,12 @@ describe('mosaico de terminais', () => {
     expect(primeiro).toMatchObject({ id: 'b', x: 0, width: 437, height: 874 })
   })
 
+  it('soltar de novo na borda que o painel já atravessa não muda a largura escolhida', () => {
+    const tree = setMosaicRatio(presetMosaic(['a', 'b'], 'colunas', AREA)!, '', 0.7)
+    expect(moveMosaicPane(tree, 'a', null, 'left', AREA)).toBe(tree)
+    expect(moveMosaicPane(tree, 'b', null, 'right', AREA)).toBe(tree)
+  })
+
   it('mover para si mesmo, de ou para quem não está no mosaico, não muda nada', () => {
     const tree = presetMosaic(['a', 'b'], 'colunas', AREA)!
     expect(moveMosaicPane(tree, 'a', 'a', 'left')).toBe(tree)

@@ -635,6 +635,24 @@ describe('TerminalDrawer (controles)', () => {
         expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
       })
 
+      it('na borda da gaveta o próprio painel também vale: descer reto dá a ele a linha inteira', () => {
+        const props = montarMosaico(['a', 'b'], 'colunas')
+        medir()
+        const corpo = document.querySelector('[data-felixo-mosaic]') as HTMLElement
+        corpo.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300, x: 0, y: 0, toJSON: () => ({}) })
+        const dt = transferencia()
+        fireEvent.dragStart(cabecalho('a'), { dataTransfer: dt })
+
+        // No próprio cabeçalho é onde o arrasto começa: um tremor ali não rearranja.
+        arrastar('dragOver', cabecalho('a'), dt, 200, 5)
+        expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
+
+        arrastar('dragOver', caixaDe('a'), dt, 200, 295)
+        expect(document.querySelector('[data-felixo-pane-drop]')?.textContent).toBe('Gaveta inteira: embaixo')
+        arrastar('drop', caixaDe('a'), dt, 200, 295)
+        expect(props.onMovePane).toHaveBeenCalledWith('a', null, 'bottom', expect.anything())
+      })
+
       it('no meio de outro painel troca os dois, como antes', () => {
         const props = montarMosaico(['a', 'b'], 'colunas')
         medir()

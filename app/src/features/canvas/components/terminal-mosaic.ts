@@ -207,6 +207,11 @@ export function moveMosaicPane(
   if (!without) return tree
   const direction: MosaicDirection = side === 'left' || side === 'right' ? 'row' : 'column'
   const before = side === 'left' || side === 'top'
+  // Já atravessa a gaveta daquele lado: soltar ali de novo não troca o tamanho que a pessoa escolheu.
+  if (target === null && tree.kind === 'split' && tree.direction === direction) {
+    const atual = before ? tree.first : tree.second
+    if (atual.kind === 'pane' && atual.id === id) return tree
+  }
   const beside = (rest: MosaicNode, share: number) =>
     before ? split(direction, share, pane(id), rest) : split(direction, 1 - share, rest, pane(id))
   const moved =

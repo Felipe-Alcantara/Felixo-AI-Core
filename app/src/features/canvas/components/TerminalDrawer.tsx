@@ -675,12 +675,16 @@ export function TerminalDrawer({
   const [dropPreview, setDropPreview] = useState<Destino | null>(null)
   const zonaDoArrasto = (event: React.DragEvent<HTMLDivElement>, alvo: string): Destino | null => {
     const origem = arrastandoRef.current
-    if (solo || zoomed || !origem || origem === alvo || !event.dataTransfer.types.includes(PANE_DRAG_TYPE)) return null
+    if (solo || zoomed || !origem || !event.dataTransfer.types.includes(PANE_DRAG_TYPE)) return null
     // Empilhados (gaveta estreita), o desenho não é a árvore guardada: só a troca faz sentido.
-    if (stacked) return { id: alvo, zone: 'center' }
+    if (stacked) return origem === alvo ? null : { id: alvo, zone: 'center' }
     const corpo = bodyRef.current?.getBoundingClientRect()
     const borda = corpo ? outerDropSide(corpo, event) : null
-    if (corpo && borda) return { id: alvo, zone: borda, deFora: origem, area: { width: corpo.width, height: corpo.height } }
+    // A borda da gaveta vale também sobre o próprio painel (descer o de baixo reto até ela). No cabeçalho dele não:
+    // é onde o arrasto começa, e um tremor ali rearranjaria a gaveta.
+    const noProprioCabecalho = origem === alvo && (event.target as Element).closest('[data-felixo-pane-drag]') !== null
+    if (corpo && borda && !noProprioCabecalho) return { id: alvo, zone: borda, deFora: origem, area: { width: corpo.width, height: corpo.height } }
+    if (origem === alvo) return null
     return { id: alvo, zone: paneDropZone(event.currentTarget.getBoundingClientRect(), event) }
   }
   const ids = panes.map((pane) => pane.sessionId)
