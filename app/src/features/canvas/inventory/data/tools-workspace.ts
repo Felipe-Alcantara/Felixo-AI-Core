@@ -203,9 +203,9 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
     owner: `${TOOLS}/NotesPanel.tsx`,
     states: {
       normal:
-        'três listas dos blocos do canvas (nota, desenho, Excalidraw) com botão de criar, e as notas salvas compartilhadas com o chat, editáveis no lugar',
+        'quatro listas dos blocos do canvas (nota, desenho, Excalidraw, diagrama) com botão de criar, e as notas salvas compartilhadas com o chat, editáveis no lugar',
       empty:
-        'cada lista tem seu aviso: "Nenhum bloco de nota no canvas.", "Nenhum bloco de desenho no canvas.", "Nenhum bloco Excalidraw no canvas.", "Nenhuma nota salva ainda." — este também quando notes:list falha (erro mascarado)',
+        'cada lista tem seu aviso: "Nenhum bloco de nota no canvas.", "Nenhum bloco de desenho no canvas.", "Nenhum bloco Excalidraw no canvas.", "Nenhum bloco de diagrama no canvas.", "Nenhuma nota salva ainda." — este também quando notes:list falha (erro mascarado)',
       pending:
         'edição de título ou conteúdo de nota salva espera 500 ms (SAVE_DEBOUNCE_MS) antes do notes:save; fechar o painel ou o app (pagehide) grava o pendente na hora',
     },
@@ -249,6 +249,18 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
         failure: 'bloco removido entre o render e o clique: nada acontece',
       },
       {
+        locator: 'onClick={onAddDiagram}',
+        kind: 'button',
+        effect: 'cria um bloco Diagrama vazio no canvas (addNode diagram)',
+        failure: 'sem falha própria no painel; a gravação do bloco é a do canvas',
+      },
+      {
+        locator: '<Network size={14}',
+        kind: 'button',
+        effect: 'focusNode: centraliza o bloco Diagrama e seleciona só ele',
+        failure: 'bloco removido entre o render e o clique: nada acontece',
+      },
+      {
         locator: 'onClick={() => void addSavedNote()}',
         kind: 'button',
         effect: 'grava "Nova nota" com notes:save e só então a acrescenta à lista de notas salvas',
@@ -266,7 +278,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
     ],
     persistence: [
       'processo principal: notas salvas (notes:save / notes:delete), as mesmas do chat',
-      'canvas salvo: blocos nota, desenho e Excalidraw criados pelos botões Novo',
+      'canvas salvo: blocos nota, desenho, Excalidraw e diagrama criados pelos botões Novo',
       'localStorage felixo:canvas-panel-width:notes e felixo:canvas-panel-height:notes',
     ],
     ipc: ['notes:list', 'notes:save', 'notes:delete'],
