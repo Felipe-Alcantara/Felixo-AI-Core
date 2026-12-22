@@ -6,7 +6,7 @@ const lerFonte = (arquivo: string) => readFileSync(join(__dirname, arquivo), 'ut
 
 describe('aviso de pouco espaço', () => {
   it('fica acima do painel de ferramenta, que nasce no mesmo canto', () => {
-    const aviso = lerFonte('CanvasView.tsx').match(/data-canvas-layout-warning\s+className="[^"]*\babsolute top-16 z-(\d+)\b/)
+    const aviso = lerFonte('CanvasView.tsx').match(/data-canvas-layout-warning\s+className="[^"]*\babsolute top-\S+ z-(\d+)\b/)
     const painel = [...lerFonte('tools/CanvasPanel.tsx').matchAll(/\bz-(\d+)\b/g)].map((m) => Number(m[1]))
     expect(aviso).not.toBeNull()
     expect(Number(aviso?.[1])).toBeGreaterThan(Math.max(...painel))
