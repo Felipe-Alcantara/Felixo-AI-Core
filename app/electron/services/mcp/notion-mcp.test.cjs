@@ -54,7 +54,7 @@ function montar() {
 
 test('a conexão do bloco Tarefas vira o MCP sem a chave passar pela tela, e só com a escrita permitida', async () => {
   const { userData, registry, testados, chamar } = montar()
-  assert.equal((await chamar('mcp-catalog:prepare', 'notion')).ok, true)
+  assert.equal((await chamar('mcp-catalog:prepare', { id: 'notion' })).ok, true)
 
   const pedido = { id: 'notion', secrets: {}, conexaoNotion: 'c1' }
   const semPermissao = await chamar('mcp-catalog:test', pedido)
@@ -72,14 +72,14 @@ test('a conexão do bloco Tarefas vira o MCP sem a chave passar pela tela, e só
   assert.equal(registry.resolve(['notion'])[0].secretValues.NOTION_MCP_TOKEN, CHAVE)
 
   // Um Notion só: a outra variante é recusada enquanto esta existe.
-  const segundo = await chamar('mcp-catalog:prepare', 'notion-oauth')
+  const segundo = await chamar('mcp-catalog:prepare', { id: 'notion-oauth' })
   assert.equal(segundo.ok, false)
   assert.match(segundo.message, /dois Notions/)
 })
 
 test('nas três CLIs a chave não vai em argumento nem em arquivo, apagar fica fora e em yolo o Notion só lê', async () => {
   const { userData, registry, chamar } = montar()
-  await chamar('mcp-catalog:prepare', 'notion')
+  await chamar('mcp-catalog:prepare', { id: 'notion' })
   await chamar('mcp-catalog:finish', { id: 'notion', conexaoNotion: 'c1', podeEscrever: true })
   const build = createMcpInjection({ registry, userData })
   const env = { USERPROFILE: userData, HOME: userData }
@@ -108,7 +108,7 @@ test('nas três CLIs a chave não vai em argumento nem em arquivo, apagar fica f
 
 test('Claude com o conector do claude.ai não recebe um segundo Notion, até a pessoa desligar o conector', async () => {
   const { userData, registry, catalog, chamar } = montar()
-  await chamar('mcp-catalog:prepare', 'notion')
+  await chamar('mcp-catalog:prepare', { id: 'notion' })
   await chamar('mcp-catalog:finish', { id: 'notion', conexaoNotion: 'c1', podeEscrever: true })
   gravar(path.join(userData, '.claude.json'), { claudeAiMcpEverConnected: ['claude.ai Notion'] })
   const build = createMcpInjection({ registry, userData })
