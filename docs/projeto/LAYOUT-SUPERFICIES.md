@@ -99,7 +99,7 @@ fora porque é bloqueante.
 | `ModelManagerModal` | 480 px, 85vh |
 | `ChatExportModal` | 340–460 px |
 | `ProjectsModal` | `max-w-lg` |
-| `AgentUsageLimitsModal` | 1040 px, 92vh |
+| `AgentUsageLimitsModal` | 860 px, 92vh |
 | `NotesModal` | 900 px, 82vh (altura fixa) |
 | `AutomationsModal` | 860 px, 86vh |
 | `OrchestratorSettingsModal` | 640 px, 82vh |

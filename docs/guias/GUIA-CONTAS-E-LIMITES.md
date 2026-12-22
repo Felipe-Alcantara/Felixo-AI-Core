@@ -26,165 +26,109 @@ O diagnóstico é uma fotografia. Fechar o gerenciador o descarta, e **Atualizar
 
 ## Limites e uso por conta
 
-O painel **Limites e uso** (menu **Ferramentas** do canvas) reúne as contas
-detectadas de cada CLI instalada, agrupadas por provedor. Cada provedor abre com
-um **resumo**: para cada conta, o identificador numa linha própria e, logo
-abaixo dele, o plano, quanto sobra em cada janela de uso da conta e o status da
-leitura — dá para comparar as contas do mesmo provedor de uma vez. Logo abaixo,
-o **/status completo** de cada conta fica recolhido e abre com um clique: as
-barras com o horário do reset, a fonte, os resets bancados e todos os dados que
-a CLI publica. O identificador da conta aparece inteiro, mesmo com o painel
-estreito, para dar para dizer qual linha é qual; quem separa as contas
-por dentro é um fingerprint SHA-256, não esse texto. Nenhum token, cookie,
-chave ou senha é lido para o painel ou gravado por ele.
+A tela **Limites e uso** é uma só, com os mesmos números nos dois lugares em que
+abre: no canvas (menu **Ferramentas**) e no Chat. Ela responde, de cima para baixo:
 
-Cada número mostra de onde veio e **quando foi medido**, que nem sempre é quando
-o app leu — uma fonte que só é atualizada durante a sessão continua exibindo o
-último valor conhecido, marcado como antigo em vez de apresentado como atual.
-Onde a CLI não oferece cota consultável sem interação, o painel diz isso por
-extenso, em vez de mostrar zero. Na atualização manual, as fontes ao vivo são
-consultadas por conta/perfil: o Codex lê o app-server autenticado e a tela do
-`/status` (ver abaixo), o Claude roda `claude -p /usage` (respondido pela
-própria CLI, sem pedido ao modelo), e o Openia chama seu `statusline`. Por isso o painel não copia o
-limite do login do sistema para outra linha. Ao
-abrir, o painel mostra o que já tem e só consulta de novo se a última coleta
-completa tiver 5 minutos ou mais (ou se ainda não houve coleta desde que o app
-abriu). Abaixo disso, a coleta recente vale para aquela abertura, e o selo
-**ao vivo** mostra a hora dela: abrir e fechar o painel várias vezes não refaz
-a consulta de todas as contas. O botão **Atualizar** sempre repete a consulta
-completa. Enquanto o painel estiver visível, um scheduler único no processo
-principal inicia rodadas a cada ~30 segundos no modo Normal e a cada 5 minutos
-no Modo Performance. Ele consulta até quatro contas ao mesmo tempo, priorizando
-sessões abertas e leituras mais antigas. Nessa cadência, o Codex consulta só os
-limites pelo app-server e o Openia executa `statusline`; o Claude recebe atualizações da status line local
-pelo watcher, sem consulta agendada, e o Gemini fica fora por depender de uma sessão
-interativa. Assim, a atualização automática evita as fontes lentas ou sem quota
-consultável fora da sessão. Em ociosidade prolongada (5 minutos) ou usando
-bateria, a frequência cai para no máximo uma consulta por conta a cada 5 ou 2
-minutos, respectivamente, e a concorrência cai para duas. A cadência de 5 minutos
-do Modo Performance permanece igual em atividade, ociosidade e bateria. O
-scheduler pausa ao ocultar a janela ou suspender o sistema, mas não interrompe
-uma consulta apenas por ligar o Modo Performance. O botão **Atualizar** continua
-disponível nesse modo. Uma falha
-aumenta o intervalo daquela conta até 15 minutos; para HTTP 429, respeita
-`Retry-After` com mínimo de 5 minutos, e conta sem autenticação tenta de novo
-após 15 minutos. O botão **Atualizar** não espera o backoff.
+1. **Melhor conta agora.** A que tem mais limite sobrando, e a melhor de cada
+   outra ferramenta. Só vale número medido há menos de uma hora: sem isso, a tela
+   diz que falta conferir em vez de escolher por um número velho. O saldo pago por
+   uso (Openia) só é sugerido quando não sobra assinatura. Com todas as contas
+   acabadas, ela diz qual volta primeiro.
+2. **Gastando agora.** Os agentes do app que estão gastando, cada um com a conta
+   dele. No canvas, um clique leva ao bloco.
+3. **Precisa de você.** As contas sem login, com o botão **Entrar**, que abre no
+   canvas um terminal com `claude auth login` ou `codex login` naquela conta. O
+   login é feito por você; o app não o automatiza. A conta do Openia sem chave
+   leva a **Gerenciar contas**.
+4. **As contas de cada ferramenta**, da mais livre para a que acabou.
 
-Ao ocultar ou suspender o app durante uma consulta agendada, a consulta é
-cancelada e sua resposta não substitui a última amostra salva. Se o **Atualizar**
-manual começar enquanto há uma consulta agendada, ela é cancelada antes da
-rodada completa. Como muitas contas podem demorar mais que 30 segundos para
-serem todas consultadas, cada uma é atualizada na próxima rodada em que estiver
-elegível; o intervalo é a cadência do scheduler, não uma promessa de que todas
-as contas terminem dentro de 30 segundos.
+Em cada conta, uma barra por janela mostra **quanto sobra**, como uma bateria, e
+quando ela renova: "renova às 18h20", "volta amanhã às 9h". A situação vem escrita,
+não só na cor:
 
-Em uma atualização manual completa, as contas consultam no máximo quatro por
-vez e as demais esperam a vez. Se a rodada passar de 90 segundos, ou se você usar
-**Reconectar**, as CLIs em andamento são encerradas e as contas que ainda não
-tinham sido consultadas ficam com a última leitura e a mensagem do cancelamento.
+| Situação | O que quer dizer |
+|---|---|
+| **Livre** | dá para usar |
+| **Perto do limite** | sobra menos de 20% na janela mais apertada |
+| **Acabou** · volta às 18h20 | uma janela zerou; vale até a hora de ela renovar |
+| **Medido há 20 dias** | o número tem mais de uma hora: aparece apagado e não entra na escolha da melhor conta |
+| **Sem número ainda** | a conta nunca foi medida, ou a consulta falhou e não há número anterior |
+| **Sem login aqui** | conta de uma versão antiga, que não está em login nenhum deste computador; dá para tirar da lista |
 
-Quando a rodada não traz número, o painel diz por quê, com uma frase fixa por
-razão (a saída crua da CLI não vai para a tela): **a conta não está logada** (a
-CLI respondeu que não há sessão: é ausência de dado, então o selo é
-**Indisponível**, não **Erro**), **sem rede ou rede bloqueada**, **CLI não
-encontrada**, **a consulta passou do tempo limite** ou uma falha genérica, que
-mantém a mensagem da própria rodada. Sessão ausente, CLI ausente e tempo
-esgotado vêm de sinais do próprio comando; a rede é reconhecida por assinaturas
-de texto (`ENOTFOUND`, `ECONNREFUSED`, `error sending request`…), então o que não
-casar cai em falha genérica, nunca em "sem rede" por chute. Essa razão fica na
-amostra e o serviço a soma à capability da fonte numa **disponibilidade** por conta
-(`availability`), que o painel lê em vez de adivinhar por `metrics.length` ou
-pela limitação.
+A janela que renovou depois da medição mostra "já renovou" no lugar da porcentagem:
+os 0% de ontem não dizem nada sobre hoje. Quando uma consulta falha, o último número
+bom continua na tela e uma linha cinza diz por quê, com a idade da tentativa. Se a
+ferramenta não informa o limite, como o Gemini, isso é dito uma vez, no fim.
 
-Com a rodada atual sem número e uma leitura anterior guardada, o card e o resumo
-mostram essa leitura **esmaecida**, com a etiqueta **Último valor conhecido,
-lido há 5 min** (**medido**, quando a CLI informa o momento da medição) e o
-motivo da falha: o número antigo não parece uma leitura nova. Na conta sem
-sessão do Claude Code e do Codex o painel oferece **Abrir terminal da conta**,
-que abre um terminal rodando `claude auth login` ou `codex login` (a conta com
-pasta de login própria usa a pasta dela; a "Conta desta máquina" usa o login do
-sistema). O login em si é feito por você, no terminal: o app não o automatiza.
-Gemini e Openia não têm o botão.
+**Ver detalhes** abre o resto: em que logins a conta está, limites de um modelo só,
+resets guardados do Codex, os dados do `/status` e a fonte do número. Nomes, chaves,
+remoção e a troca automática ficam em **Configurações > Contas e limites**; a tela de
+limites só mostra números.
 
-### Atualizar uma conta só e filtrar as contas
+Com seis contas ou mais aparece uma **busca** por nome, e-mail, plano ou ferramenta,
+sem diferenciar acento nem maiúscula. Ela não muda a sugestão de melhor conta.
 
-Ao lado do identificador de cada conta há um botão **Atualizar a conta**, que
-refaz a consulta só dela, em vez de uma por conta como o **Atualizar** do topo.
-O que ele lê depende da conta, e o texto de ajuda do botão diz qual é o caso:
+### Conta e login não são a mesma coisa
 
-- **conta com login próprio** (cadastrada em *Conta por terminal*): consulta só a
-  pasta de login dela. É uma CLI aberta em vez de uma por conta, e as outras
-  linhas ficam exatamente como estavam;
-- **"Conta desta máquina" e contas cadastradas à mão**: não têm pasta própria,
-  então todas dividem **uma** consulta por provedor, a do login do sistema. O
-  botão relê essa sessão, e o número aparece na conta a que a sessão pertence:
-  se você clicar numa conta cadastrada que não é a que está logada na máquina, ela
-  mostra "a CLI informou outra conta" e o número vai para a conta certa. É o mesmo
-  resultado que o **Atualizar** do topo daria, só sem consultar as demais.
+Um **login** é uma pasta de perfil do app ou o login do sistema de uma CLI. A
+**conta** é quem está logada ali, e quem diz isso é a própria CLI. Por isso:
 
-A atualização de uma conta não muda a hora da **última coleta completa** (a que o
-painel usa para decidir se consulta de novo ao abrir). Dois cliques na mesma
-consulta viram uma só, e os botões ficam desabilitados enquanto uma rodada
-completa está em andamento, porque ela já lê todas as contas. Se uma rodada completa
-(ou o **Reconectar**) começa durante a atualização de uma conta, essa atualização é
-cancelada e descartada: gravar o resultado dela por cima de uma leitura mais nova
-seria pior que não gravar. O mesmo teto de 90 segundos vale. O botão existe no
-painel do canvas e no modal **Uso e limites dos agentes** do chat.
+- a mesma conta em duas pastas, ou numa pasta e no login do sistema, aparece **uma
+  vez**, com os logins em **Ver detalhes**. Se um deles perde a sessão, o número vem
+  do outro, e o que saiu ganha o próprio **Entrar de novo**;
+- um login que troca de conta (`codex login` com outro e-mail) passa a mostrar a
+  conta nova. Antes isso dava "A CLI informou outra conta" a cada rodada;
+- só junta com certeza: a mesma identidade e o mesmo espaço de trabalho (no Codex, o
+  ID da conta; sem ele, plano e organização iguais). O mesmo e-mail com a conta
+  pessoal e a da empresa continua separado, porque os limites são separados. No Openia
+  nada é juntado: ele informa o nome da chave, não a conta;
+- renomear ou remover uma conta nas Configurações vale na hora aqui.
 
-Com **6 contas ou mais** aparece uma barra de filtro acima da lista (abaixo disso o
-painel cabe em uma ou duas telas e a barra só ocuparia espaço). O número vem de uma
-medição: cada conta ocupa cerca de 109 px e o painel já rola com 3 contas numa
-janela de 696 px; com 6 são ~2,3 telas de rolagem. A barra tem:
+No banco, cada linha de `agent_usage_accounts` é um login, com o id do perfil, e a
+cadeia de contas continua usando esse id. A migração 029 só tirou a regra que proibia
+dois logins da mesma conta e deu a cada um a identidade da última medição dele:
+nenhuma medição nem membro da cadeia muda. O que separa as contas é um fingerprint
+SHA-256; nenhum token, cookie, chave ou senha é lido para a tela ou gravado por ela.
 
-- uma **busca** por nome, e-mail (como o painel o exibe, mascarado) ou plano, sem
-  diferenciar acento nem maiúscula; vários termos exigem todos;
-- o atalho **Precisa de atenção (N)**, que mostra só as contas com erro, leitura
-  desatualizada, sem sessão ou ainda sem número. A conta cuja fonte nunca entrega
-  número (o Gemini, só no `/stats model` interativo) não conta: não há o que fazer
-  por ela, e ficaria para sempre na lista;
-- o contador **X de Y contas** e **Limpar filtro**, quando há filtro ligado.
+### Quando os números mudam
 
-O provedor que fica sem nenhuma conta no filtro some da tela, em vez de dizer
-"nenhuma conta vinculada". O filtro é só de exibição: o **Atualizar** e o
-**Reconectar** continuam consultando todas as contas, e o filtro volta vazio ao
-reabrir o painel. A barra fica na tela enquanto houver filtro ligado, mesmo que
-o número de contas caia abaixo de 6, para o filtro nunca esconder uma conta em
-silêncio.
+A tela abre com o que já está salvo, sem esperar consulta nem detecção das CLIs, e
+consulta de novo se a última rodada completa tiver 5 minutos ou mais. Durante a rodada
+ela mostra "Atualizando 3 de 11…", e cada conta muda assim que responde: uma lenta não
+segura as outras. São no máximo quatro consultas ao mesmo tempo, com teto de 90
+segundos na rodada. **Recomeçar**, que só existe durante a rodada, encerra as consultas
+em andamento e começa outra.
 
-No Claude Code, cada linha também traz **Dados completos do /status**: as janelas
-com o reset e o texto que o `/usage` publicou (inclusive a semana por modelo e o que
-pesou no uso nas últimas 24 horas e 7 dias), redigido antes de ser armazenado. A
-janela de 5 h aparece só quando a CLI a informa. E-mail, organização, modelo e versão
-não vêm mais: eles saíam da tela interativa do `/status`, que o app deixou de abrir
-porque ela pergunta se a pasta é confiável antes de aceitar o comando.
+- **Atualizar** lê todos os logins, só os limites e os dados da conta.
+- **Atualizar a conta** (o ícone em cada uma) lê só ela, e no Codex também a tela do
+  `/status`, que leva cerca de 11 segundos.
+- **Sozinha**, com a tela visível: a cada 30 segundos no modo Normal e a cada 5
+  minutos no Modo Performance, começando pelas contas em uso e pelas medições mais
+  antigas. O Codex é lido pelo app-server e o Openia pelo `statusline`; o Claude
+  chega pela status line local, sem consulta. Em ociosidade de 5 minutos ou na bateria
+  a frequência e a concorrência caem, e com a janela oculta ou o sistema suspenso ela
+  para.
 
-No Codex, o `/status` completo de cada conta vem de duas leituras feitas ao
-mesmo tempo, com o login daquela conta:
+Uma falha aumenta o intervalo automático daquela conta até 15 minutos; em HTTP 429
+vale o `Retry-After`, com mínimo de 5 minutos. A conta sem login espera 15 minutos,
+mas no Codex é lida na rodada seguinte assim que você entra. **Atualizar** não espera
+nada disso. A razão da falha (sem rede, CLI não encontrada, tempo esgotado) vem de
+sinais do próprio comando; o que não for reconhecido vira falha genérica, nunca "sem
+rede" por chute, e a saída crua da CLI não vai para a tela.
 
-- **app-server** (`codex app-server --stdio`, só leituras): as janelas de 5 h e
-  semanal, a reserva semanal de um modelo (marcada **só este modelo** — zerada,
-  ela para aquele modelo, não a conta, e a cadeia de contas não a usa), o
-  limite de gasto individual de workspace quando existe, créditos avulsos,
-  resets bancados, tipo de login e plano, a configuração de modelos (modelo,
-  esforço, resumo, verbosidade, provedor, nível de serviço, aprovação,
-  sandbox, janela de contexto, compactação e busca na web — "padrão da CLI"
-  quando não definida), os modelos disponíveis, o histórico de tokens da conta
-  e os avisos de bloqueio de uso (que também aparecem no resumo);
-- **tela do `/status`**: o texto exato que a CLI imprime — a linha do modelo
-  com esforço e resumos, o provedor, a conta e o rótulo de cada limite — e o
-  link da página de uso. A leitura abre o Codex escondido numa pasta temporária
-  marcada como confiável só naquela execução (`-c projects=...`), espera os
-  servidores MCP subirem e só digita com o campo de mensagem vazio, nunca
-  responde a um diálogo com Enter e não envia mensagem nenhuma: o `config.toml`,
-  o histórico e as sessões do Codex ficam como estavam. A leitura reconhece o
-  `/status` com moldura (até o Codex 0.158) e sem moldura (0.159 em diante). Se
-  a tela não for lida, os números continuam valendo e os detalhes dizem por quê.
+### O que há nos dados do /status
 
-Ficam de fora **de propósito** os campos do `/status` que descrevem a conversa
-aberta em um terminal, não a conta: pasta, permissões da pasta, Agents.md,
-nome e modo da conversa, ID da sessão e janela de contexto usada. O cartão do
-Codex avisa isso. E-mail, IDs de conta/workspace, caminhos e instruções do
-`config.toml` também nunca chegam ao painel.
+No Claude Code são as janelas com o reset e o texto que o `/usage` publicou, redigido
+antes de ser gravado. No Codex, o **app-server** (`codex app-server --stdio`, só
+leituras) traz as janelas, a reserva semanal de um modelo (marcada como limite de um
+modelo só: zerada, para aquele modelo, não a conta), créditos, resets guardados, plano,
+configuração, modelos e histórico de tokens. A **tela do `/status`** traz o texto exato
+da CLI; ela abre o Codex escondido numa pasta temporária, nunca responde a um diálogo e
+não envia mensagem. As rodadas rápidas mantêm o que a leitura completa já trouxe.
+
+Ficam de fora de propósito os campos que são de cada conversa, não da conta: pasta,
+permissões da pasta, Agents.md, nome, modo e ID da conversa e contexto usado. E-mail,
+IDs de workspace, caminhos e instruções do `config.toml` também nunca chegam à tela.
 
 O que cada CLI publica hoje:
 
@@ -193,7 +137,7 @@ O que cada CLI publica hoje:
 | Codex | app-server ao vivo (limites, conta, configuração, modelos e histórico de tokens) e a tela do `/status`, por conta/perfil; rollout local só como fallback | janelas de 5 h e semanal, reserva semanal por modelo, resets, créditos, plano, configuração, modelos, histórico de tokens, avisos de bloqueio e o texto do `/status` |
 | Claude Code | `claude -p /usage` ao vivo por conta/perfil | janelas de 5 h (quando a CLI informa) e semanal, resets e o texto do `/usage` |
 | Openia | `openia statusline` ao vivo (créditos da conta no OpenRouter) | usado, restante e total em US$ |
-| Gemini | — | sem endpoint não interativo seguro: a quota só existe no `/stats model` interativo e fica explicitamente indisponível, nunca 0% nem barra. Desde 18/06/2026 a Gemini CLI deixou de atender contas individuais (gratuita, AI Pro e Ultra) e a Antigravity CLI a substituiu, segundo o anúncio da Google. O app não abre terminal escondido para extrair esse dado |
+| Gemini | — | sem endpoint não interativo seguro: a quota só existe no `/stats model` interativo. A tela diz isso uma vez, e nada é consultado nem gravado. Desde 18/06/2026 a Gemini CLI deixou de atender contas individuais (gratuita, AI Pro e Ultra) e a Antigravity CLI a substituiu, segundo o anúncio da Google. O app não abre terminal escondido para extrair esse dado |
 | Antigravity | `agy models` (só o login) | a CLI 1.5.8 não publica quota por comando não interativo: o painel confere o login, que leva de 3 a 5 s e não gasta cota, e a amostra fica indisponível com o motivo |
 
 **Consumo por terminal (Claude).** Todo terminal do canvas que abre o Claude Code nasce com
@@ -234,7 +178,8 @@ onde não há fonte aparece "cota indisponível" (Gemini, Antigravity) com o mot
 bloco estreito somem primeiro a estimativa e o consumo, depois o contexto; a janela da conta fica.
 No Modo Performance o selo muda no máximo a cada 10 s. **Ver detalhes** mostra a seção *Uso desta
 sessão* (tokens por tipo, contexto, modelo, esforço e fast ao vivo, fonte e hora), e **Limites e uso**
-lista, sob cada conta, os agentes do app que estão gastando aquela janela.
+lista em **Gastando agora** os agentes do app e a conta que cada um gasta. O selo do cabeçalho fala em
+quanto foi **usado**; a tela de limites, em quanto **sobra**.
 
 **Custo por projeto e por modelo (aba Custo).** O painel soma, das conversas locais do Claude
 (`projects/**/*.jsonl` do login do sistema e da pasta de cada perfil de conta), os tokens de cada
@@ -272,7 +217,7 @@ do item e o do topo) e integre na `main`: todos os apps passam a ver na próxima
 leem só a versão 1) recusam a tabela online nova e ficam com a embutida deles. IPC: `agent-usage:ai-pricing`.
 
 A coleta de status line do Claude Code continua **opcional e explícita** e serve
-como fallback local: pelo botão do painel, o app registra um script no arquivo
+como fallback local: em **Configurações > Contas e limites**, nas opções avançadas, o app registra um script no arquivo
 de configuração do Claude Code, preserva uma status line que já exista (recusa
 sobrescrever), continua imprimindo uma linha útil, e desligar a coleta devolve
 a configuração ao estado anterior. A consulta principal do painel não depende
@@ -343,16 +288,11 @@ credencial órfã seria pior que refazer o login. A pasta já ausente (`ENOENT`)
 tratada como removida; se o sistema devolver qualquer outra falha, a conta e a
 credencial são preservadas, um diagnóstico seguro aparece na interface e a
 remoção pode ser tentada novamente. Terminais já abertos podem perder esse
-login. Conta com login próprio só se remove aqui: em **Limites e uso** ela não
-tem o botão **Remover**, que existe apenas nas contas cadastradas à mão e
-arquiva somente o histórico local de uso (decisão do Felipe, 17/11/2026: o
-painel recria a conta a partir do perfil, então um Remover ali prometeria o que
-o app desfaz).
+login. A conta removida sai também da tela **Limites e uso**.
 
-Cada conta cadastrada também vira uma linha própria no painel **Limites e uso**,
-com a quota lida da pasta dela — é assim que duas contas do mesmo provedor
-aparecem com números separados. Enquanto a conta não tiver sido usada, a linha
-diz isso em vez de mostrar zero.
+Cada conta cadastrada aparece em **Limites e uso** com a quota lida da pasta dela:
+duas contas do mesmo provedor têm números separados, e duas pastas da mesma conta, um
+número só. Conta ainda sem login aparece em **Precisa de você**.
 
 ### Claude por chave de API (bloco de conversa)
 
@@ -442,8 +382,8 @@ Quando a conta de um terminal bate o limite de uso, perde o login ou fica sem
 crédito, a **cadeia de contas** propõe continuar o trabalho em outra conta
 cadastrada, inclusive de outro provedor. Ela vem **desligada** e nunca troca
 sozinha: toda troca mostra de qual conta sai, para qual vai e por quê, e só
-acontece depois da sua confirmação. Para ligar, abra **Ferramentas → Limites e
-uso → Cadeia** e habilite as contas que podem receber uma troca.
+acontece depois da sua confirmação. Para ligar, abra **Configurações → Contas e
+limites** e habilite as contas que podem receber uma troca.
 
 - **Quatro estratégias:** Ordem manual, Rodízio, Mais quota primeiro e
   Assinatura antes de uso. "Mais quota" compara a capacidade absoluta

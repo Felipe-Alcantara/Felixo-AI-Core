@@ -2116,7 +2116,8 @@ Cada conta pode ter um perfil isolado por terminal. O perfil escolhido é
 persistido no nó e nas preferências reutilizáveis; credenciais continuam sob o
 controle da CLI/provider. O painel **Limites e uso** consulta as fontes que cada
 provider realmente publica, separa contas por fingerprint seguro e nunca
-transforma ausência de informação em zero.
+transforma ausência de informação em zero. Cada linha do banco é um login; quem
+junta os logins da mesma conta real é `agent-usage-accounts.cjs`, na leitura.
 
 O Openia tem duas fontes de chave deliberadamente distintas: sem `accountId`, o
 login do sistema é consultado por `openia key status` e atualizado por
