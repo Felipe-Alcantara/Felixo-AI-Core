@@ -1894,7 +1894,8 @@ Portões do processo principal:
 - `navigation-guard.cjs`:
   - a janela principal nega `will-navigate`/`will-redirect` para fora do
     próprio documento, porque o preload exporia a API do app a qualquer página
-    carregada ali;
+    carregada ali. O `will-redirect` só vale para o frame principal: o destino
+    de um subframe (embeds do Excalidraw) é do `frame-src`;
   - todo `<webview>` anexado perde preload e Node e só nasce em página web
     (`will-attach-webview`), não importa o que o atributo `webpreferences`
     peça.
