@@ -42,6 +42,8 @@ const MCP_ACTIONS = [
   'create_glue', 'update_glue', 'update_contacts', 'prepare_transfer', 'start_transfer',
   'create_cloudflare', 'edit_cloudflare', 'set_cloudflare', 'connect_domains', 'retry_cloudflare',
   'rollback_cloudflare', 'disconnect_cloudflare',
+  // Jira e Confluence: mudar o trabalho dos outros e abrir página na internet.
+  'editJiraIssue', 'transitionJiraIssue', 'updateConfluenceContent', 'enableConfluencePublicLink',
   // Gastar.
   'buy', 'purchase', 'refund', 'create_payment', 'create_invoice', 'generate', 'upscale',
   // Firecrawl: rastrear, acompanhar e navegar na nuvem gastam créditos (`*crawl*` pegaria o nome do servidor).
@@ -61,8 +63,8 @@ const RISKY_ASK_RULES = Object.freeze([
   ...MCP_ACTIONS.map((action) => `mcp__*__*${action}*`),
   // `*deploy*` pegaria também as consultas (list_deployments).
   'mcp__*__deploy*', 'mcp__*__*deploy', 'mcp__*__create*deploy*',
-  // Porta genérica de alguns servidores: chama qualquer ferramenta por nome.
-  'mcp__*__call_tool', 'mcp__*__call_operation',
+  // Porta genérica de alguns servidores: chama qualquer ferramenta por nome (as duas últimas, Atlassian).
+  'mcp__*__call_tool', 'mcp__*__call_operation', 'mcp__*__executeWrite', 'mcp__*__executeDestructive',
 ])
 
 module.exports = { RISKY_ASK_RULES }

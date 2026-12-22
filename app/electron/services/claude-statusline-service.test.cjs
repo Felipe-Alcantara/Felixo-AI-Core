@@ -419,6 +419,13 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
       // Zernio v2 pelo plugin ou conector da pessoa: publicar e a porta para o resto da API.
       'mcp__*__*create_post*',
       'mcp__*__call_operation',
+      // Atlassian do app (edição) e pelo plugin ou conector da pessoa (portas de escrever e apagar).
+      'mcp__*__*editJiraIssue*',
+      'mcp__*__*transitionJiraIssue*',
+      'mcp__*__*updateConfluenceContent*',
+      'mcp__*__*enableConfluencePublicLink*',
+      'mcp__*__executeWrite',
+      'mcp__*__executeDestructive',
       // HubSpot pelo conector do claude.ai: gravar no CRM e mandar texto ao HubSpot.
       'mcp__*__*manage_*',
       'mcp__*__*submit_feedback*',
