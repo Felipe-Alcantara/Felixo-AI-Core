@@ -13,7 +13,7 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { execFile } = require('node:child_process')
+const { execFile, spawn } = require('node:child_process')
 
 const {
   ID_ROTINA,
@@ -28,6 +28,7 @@ const {
   normalizeRoutine,
 } = require('../core/routines.cjs')
 const { isInsideTemporaryDirectory } = require('../core/autostart.cjs')
+const { buildAppImageRelaunchEnv, describeRunningAppImage } = require('../core/app-relaunch.cjs')
 
 const COMANDO_TIMEOUT_MS = 10 * 60 * 1000
 
@@ -41,6 +42,18 @@ function executarComando(arquivo, args) {
 }
 
 const tentar = (promessa) => promessa.then(() => true, () => false)
+
+/** Solta o programa: a rotina termina e ele continua. */
+function lancarPrograma(arquivo, args, env) {
+  return new Promise((resolve, reject) => {
+    const filho = spawn(arquivo, args, { detached: true, stdio: 'ignore', env })
+    filho.once('error', reject)
+    filho.once('spawn', () => {
+      filho.unref()
+      resolve()
+    })
+  })
+}
 
 /** Caminho que a tarefa do sistema chama: no AppImage o `execPath` é uma montagem que some. */
 function executavelDaRotina({ platform = process.platform, env = process.env, execPath = process.execPath } = {}) {
@@ -60,6 +73,7 @@ function createRoutineService({
   tmpDir = os.tmpdir(),
   uid = process.getuid?.(),
   run = executarComando,
+  lancar = lancarPrograma,
   isTemporary = isInsideTemporaryDirectory,
   now = () => Date.now(),
   newId = () => `r-${crypto.randomBytes(4).toString('hex')}`,
@@ -176,6 +190,24 @@ function createRoutineService({
     return ''
   }
 
+  /**
+   * No Linux o `openPath` é o `xdg-open`, que mostra o arquivo em vez de rodar o
+   * programa e ainda responde que deu certo: atalho `.desktop` e executável são
+   * lançados direto. O resto (um documento) continua com o `openPath`.
+   */
+  async function abrirPrograma(programa) {
+    const desktop = programa.endsWith('.desktop')
+    if (platform !== 'linux' || (!desktop && !(fs.statSync(programa).mode & 0o111))) {
+      const erro = await openPath(programa)
+      if (erro) throw new Error(erro)
+      return
+    }
+    // Sem as pastas da montagem do AppImage, que quebrariam o outro programa.
+    const montagem = describeRunningAppImage({ environment: env, execPath: process.execPath, platformName: platform, isPackaged })
+    const ambiente = montagem ? buildAppImageRelaunchEnv(env, { ...montagem, extracted: false }) : env
+    await (desktop ? lancar('gio', ['launch', programa], ambiente) : lancar(programa, [], ambiente))
+  }
+
   async function registrarNoSistema(rotina) {
     try {
       await instalar(rotina)
@@ -281,8 +313,7 @@ function createRoutineService({
         await ajustes.aplicar(rotina.receita, rotina.params, { origem: `rotina ${rotina.nome}` })
       } else {
         if (!fs.existsSync(rotina.programa)) throw new Error(`O programa não está mais em ${rotina.programa}.`)
-        const erro = await openPath(rotina.programa)
-        if (erro) throw new Error(erro)
+        await abrirPrograma(rotina.programa)
       }
       resultado = { ok: true }
     } catch (error) {

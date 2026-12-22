@@ -159,6 +159,23 @@ test('rotina de ajuste: só o que está nas receitas, sem mexer em nada antes da
   assert.equal(ajustes.historico()[0].origem, 'rotina Noite')
 })
 
+test('rotina no Linux: executável e .desktop são lançados, não abertos como documento', { skip: process.platform === 'win32' && 'sem bit de execução no Windows' }, async (t) => {
+  const lancados = []
+  const { servico, programa, abertos, limpar } = montar('linux', { lancar: async (arquivo, args) => void lancados.push([arquivo, ...args]) })
+  t.after(limpar)
+  const executavel = path.join(path.dirname(programa), 'obs')
+  const atalho = `${executavel}.desktop`
+  fs.writeFileSync(executavel, '#!/bin/sh\n', { mode: 0o755 })
+  fs.writeFileSync(atalho, '')
+
+  for (const alvo of [executavel, atalho, programa]) {
+    const { id } = await servico.create(SEMANAL, { programa: alvo })
+    assert.equal((await servico.run(id)).ok, true)
+  }
+  assert.deepEqual(lancados, [[executavel], ['gio', 'launch', atalho]])
+  assert.deepEqual(abertos, [programa])
+})
+
 test('rotina: executa só o que está na lista e conclui a de uma vez só', async (t) => {
   const { servico, programa, abertos, tarefas, limpar } = montar('win32')
   t.after(limpar)
