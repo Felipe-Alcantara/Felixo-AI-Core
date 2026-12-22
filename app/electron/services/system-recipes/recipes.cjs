@@ -38,7 +38,9 @@ const LISTAR_INICIALIZACAO = [
   '$lista = @(foreach ($nome in @($run.Property)) {',
   "  if (-not $nome -or $nome -eq '(default)') { continue }",
   '  $bytes = if ($aprovados) { $aprovados.GetValue($nome) }',
-  "  $hex = if ($bytes) { -join ($bytes | ForEach-Object { $_.ToString('x2') }) }",
+  // Fora do `if`: o PowerShell 5.1 escreve `{}` no JSON para o resultado de um `if` que não rodou.
+  '  $hex = $null',
+  "  if ($bytes) { $hex = -join ($bytes | ForEach-Object { $_.ToString('x2') }) }",
   '  @{ nome = $nome; aprovado = $hex }',
   '})',
   'ConvertTo-Json -Compress -InputObject $lista',
