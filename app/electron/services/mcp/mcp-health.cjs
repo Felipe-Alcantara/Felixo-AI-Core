@@ -84,7 +84,7 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
     }
     const call = server.transporte === 'stdio' ? stdioSession : httpSession
     const depois = saude.tipo === 'lista' ? TOOL_LIST : saude.ferramenta ? toolCall(saude.ferramenta, saude.argumentos) : null
-    const resultado = await call({ server, depois, ferramenta: saude.ferramenta, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
+    const resultado = await call({ server, depois, ferramenta: saude.ferramenta, cotaMensal: saude.cotaMensal, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
     if (saude.cotaMensal && !resultado.ok && (resultado.cota || COTA.test(resultado.message))) {
       return semCota(server.nome, saude.cotaMensal, resultado.retryAfter)
     }
@@ -175,7 +175,7 @@ function stdioSession({ server, depois, ferramenta, esperado, captura, spawn, si
   })
 }
 
-async function httpSession({ server, depois, ferramenta, fetchImpl, signal, limpar }) {
+async function httpSession({ server, depois, ferramenta, cotaMensal, fetchImpl, signal, limpar }) {
   const base = {
     'content-type': 'application/json',
     accept: 'application/json, text/event-stream',
@@ -227,8 +227,9 @@ async function httpSession({ server, depois, ferramenta, fetchImpl, signal, limp
     if (first.answer.error || !depois) return judge(first.answer, null, limpar)
     await post(INITIALIZED)
     const second = await post(depois)
-    // Há conector que aceita o initialize sem login e só o pede na primeira ferramenta.
-    if (second.status === 401) return { ...PEDE_LOGIN, ...marcaDeCota(second) }
+    // Há conector que aceita o initialize sem login e só o pede na primeira ferramenta. Em serviço
+    // com cota por mês e login opcional (Context7), o 401 não quer dizer isso: mostra o status.
+    if (second.status === 401 && !cotaMensal) return { ...PEDE_LOGIN, ...marcaDeCota(second) }
     if (!second.answer) {
       const pedido = ferramenta ? `chamar ${ferramenta}` : 'listar as ferramentas'
       return { ok: false, message: second.status === 429 ? LIMITE : `O servidor respondeu ${second.status} ao ${pedido}.`, ...marcaDeCota(second) }
