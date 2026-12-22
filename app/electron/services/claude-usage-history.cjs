@@ -161,64 +161,115 @@ function usageTokens(usage) {
 }
 
 /**
+ * Guarda os pedidos já lidos de cada conversa. Valem enquanto a data de modificação e o tamanho do
+ * arquivo não mudam; período, preço e repetição entre arquivos se resolvem na soma, sem reler o disco.
+ *
+ * shortcut: só em memória, então a primeira abertura depois de abrir o app lê tudo de novo; gravar em
+ * disco se essa espera incomodar.
+ *
+ * @param {(file: string, records: object[]) => Promise<void>} read
+ */
+function createReadCache(read) {
+  const cache = new Map()
+  return {
+    /** Esquece as conversas que saíram do disco. */
+    keepOnly(files) {
+      const present = new Set(files)
+      for (const file of cache.keys()) if (!present.has(file)) cache.delete(file)
+    },
+    async records(file, { mtimeMs, size }) {
+      const hit = cache.get(file)
+      if (hit?.mtimeMs === mtimeMs && hit.size === size) return hit.records
+      const records = []
+      try {
+        await read(file, records)
+        cache.set(file, { mtimeMs, size, records })
+      } catch {
+        // arquivo sumiu, ilegível ou comprimido pela metade: conta o que deu para ler e relê na próxima
+      }
+      return records
+    },
+  }
+}
+
+/** Um registro por resposta da conversa. */
+async function readClaudeFile(file, records) {
+  const byKey = new Map()
+  let project = null
+  const lines = readline.createInterface({ input: fs.createReadStream(file, { encoding: 'utf8' }), crlfDelay: Infinity })
+  try {
+    for await (const line of lines) {
+      if (!line.includes('"usage"') && !line.includes('"cwd"')) continue
+      let entry
+      try {
+        entry = JSON.parse(line)
+      } catch {
+        continue
+      }
+      if (project === null && typeof entry.cwd === 'string' && entry.cwd) project = path.basename(entry.cwd.replace(/[\/]+$/, ''))
+      const message = entry.message
+      if (entry.type !== 'assistant' || !message?.usage || typeof message.model !== 'string') continue
+      const tokens = usageTokens(message.usage)
+      const key = message.id || entry.requestId ? `${message.id ?? ''}:${entry.requestId ?? ''}` : null
+      const same = byKey.get(key)
+      if (same) {
+        // A CLI grava uma linha por bloco da resposta, e a primeira pode trazer a contagem parcial.
+        for (const field of TOKEN_FIELDS) same.tokens[field] = Math.max(same.tokens[field], tokens[field])
+        continue
+      }
+      const time = Date.parse(entry.timestamp)
+      if (!Number.isFinite(time) || message.model.startsWith('<')) continue
+      const record = { key, time, project: project ?? path.basename(path.dirname(file)), model: message.model, tokens }
+      records.push(record)
+      if (key !== null) byKey.set(key, record)
+    }
+  } finally {
+    lines.close()
+  }
+}
+
+const claudeCache = createReadCache(readClaudeFile)
+
+/**
  * @param {{ roots: string[], pricing?: ReturnType<typeof parsePricing>, sinceMs?: number }} params
  *   `roots`: pastas de configuração do Claude (`~/.claude` e a de cada perfil de conta).
  */
 async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
   const files = []
   for (const root of roots) listFiles(path.join(root, 'projects'), files, (name) => name.endsWith('.jsonl'))
+  claudeCache.keepOnly(files)
   const seen = new Map()
   const rows = createUsageRows(pricing, 'claude')
   let filesRead = 0
   for (const file of files) {
+    let stat
     try {
-      if (sinceMs && fs.statSync(file).mtimeMs < sinceMs) continue
+      stat = fs.statSync(file)
     } catch {
       continue
     }
+    if (sinceMs && stat.mtimeMs < sinceMs) continue
     filesRead += 1
-    let project = null
-    const lines = readline.createInterface({ input: fs.createReadStream(file, { encoding: 'utf8' }), crlfDelay: Infinity })
-    try {
-      for await (const line of lines) {
-        if (!line.includes('"usage"') && !line.includes('"cwd"')) continue
-        let entry
-        try {
-          entry = JSON.parse(line)
-        } catch {
-          continue
+    for (const record of await claudeCache.records(file, stat)) {
+      const { key, time, tokens } = record
+      // Conversa retomada copia mensagens antigas para outro arquivo: conta cada resposta uma vez.
+      const anterior = key === null ? undefined : seen.get(key)
+      if (anterior) {
+        for (const field of TOKEN_FIELDS) {
+          const extra = tokens[field] - anterior.tokens[field]
+          if (extra <= 0) continue
+          anterior.row[field] += extra
+          // Cópia: `anterior.tokens` é o objeto guardado no cache, que a próxima soma relê.
+          anterior.tokens = { ...anterior.tokens, [field]: tokens[field] }
         }
-        if (project === null && typeof entry.cwd === 'string' && entry.cwd) project = path.basename(entry.cwd.replace(/[\/]+$/, ''))
-        const message = entry.message
-        if (entry.type !== 'assistant' || !message?.usage || typeof message.model !== 'string') continue
-        // Conversa retomada copia mensagens antigas para outro arquivo: conta cada resposta uma vez.
-        const key = `${message.id ?? ''}:${entry.requestId ?? ''}`
-        if (key !== ':') {
-          const anterior = seen.get(key)
-          if (anterior) {
-            // A CLI grava uma linha por bloco da resposta, e a primeira pode trazer a contagem parcial.
-            const tokens = usageTokens(message.usage)
-            for (const field of TOKEN_FIELDS) {
-              if (tokens[field] <= anterior.tokens[field]) continue
-              anterior.row[field] += tokens[field] - anterior.tokens[field]
-              anterior.tokens[field] = tokens[field]
-            }
-            continue
-          }
-        }
-        const time = Date.parse(entry.timestamp)
-        if (!Number.isFinite(time) || time < sinceMs || message.model.startsWith('<')) continue
-        const tokens = usageTokens(message.usage)
-        const row = rows.add({ time, project: project ?? path.basename(path.dirname(file)), model: message.model, tokens })
-        if (key !== ':') seen.set(key, { row, tokens })
+        continue
       }
-    } catch {
-      // arquivo sumiu ou ilegível no meio da leitura: segue com os demais
-    } finally {
-      lines.close()
+      if (time < sinceMs) continue
+      const row = rows.add(record)
+      if (key !== null) seen.set(key, { row, tokens })
     }
   }
   return rows.result({ filesRead, truncated: files.length >= MAX_FILES })
 }
 
-module.exports = { scanClaudeUsage, loadPricing, parsePricing, createUsageRows, listFiles, toCount, MAX_FILES }
+module.exports = { scanClaudeUsage, loadPricing, parsePricing, createUsageRows, createReadCache, listFiles, toCount, MAX_FILES }
