@@ -1,0 +1,63 @@
+name: Métricas da divulgação
+
+# Coleta semanal de `scripts/coletar-metricas-divulgacao.cjs`. A API de tráfego do
+# GitHub só guarda 14 dias, então a série não pode depender de alguém lembrar.
+#
+# A série fica na branch `metricas`, só de dados, criada na primeira rodada: a
+# `main` exige os checks do CI e recusa o push do GITHUB_TOKEN.
+#
+# O tráfego pede "Administration: read", que o GITHUB_TOKEN não tem. Precisa de um
+# token fine-grained só deste repositório, com essa permissão, no secret
+# `METRICAS_TOKEN`. Sem ele o resto é salvo e a rodada fica vermelha.
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: metricas-divulgacao
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    name: Coletar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+
+      - name: Abrir a branch da série
+        run: |
+          if git fetch --depth 1 origin metricas; then
+            git worktree add serie FETCH_HEAD
+          else
+            git worktree add --orphan -b metricas serie
+          fi
+
+      - name: Coletar
+        env:
+          GH_TOKEN: ${{ secrets.METRICAS_TOKEN || github.token }}
+        run: node scripts/coletar-metricas-divulgacao.cjs --saida serie/docs/divulgacao/metricas
+
+      - name: Guardar na série
+        # Também quando o tráfego é recusado: os downloads da semana não se perdem.
+        if: ${{ !cancelled() }}
+        working-directory: serie
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "chore(divulgacao): coleta de métricas de $(date -u +%F)"
+          git push origin HEAD:metricas
