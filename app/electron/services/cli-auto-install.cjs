@@ -39,6 +39,7 @@ const {
 } = require('./managed-cli-health.cjs')
 const {
   allDetected,
+  compareCliVersions,
   getAutoInstallableClis,
   isAutoInstallEnabled,
   externalStateKey,
@@ -293,6 +294,15 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         fileSystem,
       }),
     )
+    // Sem registry, o alvo é o do manifesto do release. Se a cópia do app é mais nova
+    // que ele, o alvo vira a própria versão instalada (só repara, nunca rebaixa), sem o
+    // hash do manifesto, que é de outra versão.
+    const appTargets = latestPackages.map((item) => {
+      const installed = managedVersions[catalog.findIndex((cli) => cli.id === item.id)]
+      return item.source === 'manifest-fallback' && compareCliVersions(installed, item.version) > 0
+        ? { ...item, version: installed, integrity: undefined }
+        : item
+    })
     const { pending, progress } = planAutoInstall({
       catalog,
       detections,
@@ -300,7 +310,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       managedIncomplete: catalog.map((cli) => inspectManaged(cli).incomplete),
       managedVersions,
       latestVersions: catalog.map(
-        (cli) => latestPackages.find((item) => item.id === cli.id)?.version ?? null,
+        (cli) => appTargets.find((item) => item.id === cli.id)?.version ?? null,
       ),
       publishingVersions,
       previousState: readState(stateFilePath),
@@ -321,8 +331,9 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       })
 
       // O alvo vem do latest resolvido no registry. Se a consulta falhar, ele
-      // vem do manifesto de fallback e ainda passa pela conferência de hash.
-      const latestPackage = latestPackages.find((item) => item.id === cli.id)
+      // vem do manifesto de fallback e ainda passa pela conferência de hash
+      // (menos no reparo da versão instalada, ver `appTargets`).
+      const latestPackage = appTargets.find((item) => item.id === cli.id)
       const npmPackage = latestPackage?.version
         ? `${latestPackage.npmPackage}@${latestPackage.version}`
         : latestPackage?.npmPackage ?? cli.install.npmPackage
@@ -412,7 +423,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         message: safeMessage,
         at: new Date().toISOString(),
       }
-      if (result.ok && latestPackage?.version) {
+      // Reparo na mesma versão não é novidade para o aviso de atualização.
+      if (result.ok && latestPackage?.version && latestPackage.version !== previousVersion) {
         updates.push({
           id: cli.id,
           name: cli.name,

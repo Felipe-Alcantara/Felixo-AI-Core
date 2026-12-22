@@ -941,6 +941,40 @@ test('instala o alvo confirmado no registry com a lista de versões revalidada, 
   assert.ok(doManifesto[0].cacheDir)
 })
 
+test('com o registry fora do ar, repara a cópia incompleta sem voltar para a versão do manifesto', async () => {
+  const rodar = async (instalada, { ok = true } = {}) => {
+    const profile = createProfile({ managedVersions: { codex: instalada } })
+    const pedidos = []
+    try {
+      const { service } = createRunner(profile, {
+        detect: detectedOnly(['claude', 'gemini']),
+        verifyInstallation: () => ({ ok: true }),
+        resolveLatestPackage: async () => ({ ok: false, message: 'registry indisponivel', output: '' }),
+        installPackage: async ({ npmPackage, expectedIntegrity }) => {
+          pedidos.push({ npmPackage, comHash: Boolean(expectedIntegrity) })
+          return { ok, message: ok ? 'instalado' : 'falhou', output: '' }
+        },
+      })
+      const status = await service.run('startup')
+      // A nova tentativa de minutos depois não repete o mesmo alvo que falhou.
+      if (!ok) await service.run('retry')
+      service.stop()
+      return { pedidos, updates: status.updates }
+    } finally {
+      profile.cleanup()
+    }
+  }
+
+  // Mais nova que a do manifesto: repara ela mesma, sem o hash que é de outra versão.
+  const reparo = await rodar('999.0.0-alpha.6')
+  assert.deepEqual(reparo.pedidos, [{ npmPackage: '@openai/codex@999.0.0-alpha.6', comHash: false }])
+  assert.deepEqual(reparo.updates, [], 'reparar não é mudar de versão')
+  assert.equal((await rodar('999.0.0-alpha.6', { ok: false })).pedidos.length, 1)
+  // Mais antiga: segue para a do manifesto, conferida pelo hash.
+  const antiga = await rodar('0.1.0')
+  assert.deepEqual(antiga.pedidos, [{ npmPackage: getPinnedInstallTarget('codex'), comHash: true }])
+})
+
 // Falha de rede na instalação: antes só existia retry para "instalou mas a verificação falhou".
 // Uma queda de conexão na abertura do app marcava a CLI como "já tentou nesta versão" e ela
 // só voltava a instalar numa atualização do app ou no "Tentar de novo" manual.
