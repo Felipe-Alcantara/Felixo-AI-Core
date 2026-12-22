@@ -120,6 +120,8 @@ const RECORD_KEYS = new Set([
   'trigger',
   'context',
 ])
+const CONTEXT_KEYS = new Set(['appVersion', 'nodeCount', 'locale', 'anchorFallbacks'])
+const VERSION_KEYS = new Set(['first', 'last'])
 const STATUSES: ReadonlySet<string> = new Set<TourStatus>(['disponivel', 'ativo', 'dispensado', 'concluido'])
 const TRIGGERS: ReadonlySet<string> = new Set<TourTrigger>(['primeiro-uso', 'ajuda', 'novidade', 'retomada'])
 const ORIGINS: ReadonlySet<string> = new Set<OnboardingOrigin>(['primeiro-uso', 'uso-anterior', 'recuperado'])
@@ -146,6 +148,11 @@ function safeEntries(value: Record<string, unknown>): Array<[string, unknown]> {
   return Object.keys(value)
     .filter((key) => !FORBIDDEN_KEYS.has(key))
     .map((key) => [key, value[key]])
+}
+
+/** Campos que um build mais novo acrescentou: o downgrade regrava o que leu em vez de apagar. */
+function unknownFields(value: Record<string, unknown>, known: ReadonlySet<string>): Record<string, unknown> {
+  return Object.fromEntries(safeEntries(value).filter(([key]) => !known.has(key)))
 }
 
 function isIso(value: unknown): value is string {
@@ -258,6 +265,7 @@ function readContext(value: unknown, repairs: Repairs): TourContext {
   const locale = typeof value.locale === 'string' && value.locale && value.locale.length <= 35 ? value.locale : null
   if (locale === null && value.locale !== undefined) repairs.count++
   return {
+    ...unknownFields(value, CONTEXT_KEYS),
     appVersion: readShortText(value.appVersion, MAX_TEXT, repairs),
     nodeCount,
     locale: locale ?? 'pt-BR',
@@ -275,10 +283,7 @@ function readTourRecord(value: Record<string, unknown>, repairs: Repairs): TourR
   if (!statusValid) repairs.count++
   const trigger = typeof value.trigger === 'string' && TRIGGERS.has(value.trigger) ? (value.trigger as TourTrigger) : null
   if (trigger === null && value.trigger !== null && value.trigger !== undefined) repairs.count++
-  const extras: Record<string, unknown> = {}
-  for (const [key, item] of safeEntries(value)) {
-    if (!RECORD_KEYS.has(key)) extras[key] = item
-  }
+  const extras = unknownFields(value, RECORD_KEYS)
   return {
     // Um `concluido` válido nunca é rebaixado, mesmo com os outros campos quebrados.
     status: statusValid ? (value.status as TourStatus) : 'disponivel',
@@ -323,10 +328,7 @@ function readStateV1(value: Record<string, unknown>, catalog: OnboardingCatalog,
     repairs.count++
   }
 
-  const extras: Record<string, unknown> = {}
-  for (const [key, item] of safeEntries(value)) {
-    if (!TOP_LEVEL_KEYS.has(key)) extras[key] = item
-  }
+  const extras = unknownFields(value, TOP_LEVEL_KEYS)
 
   return {
     schemaVersion: ONBOARDING_SCHEMA_VERSION,
@@ -334,6 +336,7 @@ function readStateV1(value: Record<string, unknown>, catalog: OnboardingCatalog,
     updatedAt,
     origin,
     appVersion: {
+      ...unknownFields(version, VERSION_KEYS),
       first: readShortText(version.first, MAX_TEXT, repairs),
       last: readShortText(version.last, MAX_TEXT, repairs),
     },
@@ -412,12 +415,7 @@ function serializeTourRecord(record: TourRecord): Record<string, unknown> {
     completedAt: record.completedAt,
     announcedAt: record.announcedAt,
     trigger: record.trigger,
-    context: {
-      appVersion: record.context.appVersion,
-      nodeCount: record.context.nodeCount,
-      locale: record.context.locale,
-      anchorFallbacks: [...record.context.anchorFallbacks],
-    },
+    context: { ...record.context, anchorFallbacks: [...record.context.anchorFallbacks] },
   }
 }
 
@@ -432,7 +430,7 @@ export function serializeOnboardingState(state: OnboardingState): Record<string,
     createdAt: state.createdAt,
     updatedAt: state.updatedAt,
     origin: state.origin,
-    appVersion: { first: state.appVersion.first, last: state.appVersion.last },
+    appVersion: { ...state.appVersion },
     catalogRevision: state.catalogRevision,
     knownFeatures: [...state.knownFeatures],
     resetAt: state.resetAt,
@@ -462,6 +460,7 @@ export type OnboardingEvent =
   | { tipo: 'LINHA_DE_BASE' }
   | { tipo: 'ANUNCIAR'; featureId: string }
   | { tipo: 'ABRIR'; tourId: string; origem: Exclude<TourTrigger, 'retomada'>; stepId?: string | null }
+  | { tipo: 'PASSO'; tourId: string; stepId: string | null }
   | { tipo: 'PULAR'; tourId: string; via: 'botao' | 'esc'; stepId: string | null; anchorFallbacks?: readonly string[] }
   | { tipo: 'CONCLUIR'; tourId: string; stepId: string | null; anchorFallbacks?: readonly string[] }
   | { tipo: 'REDEFINIR' }
@@ -538,7 +537,7 @@ function stamp(state: OnboardingState, patch: Partial<OnboardingState>, ctx: Eve
     ...state,
     ...patch,
     updatedAt: toIso(ctx.now),
-    appVersion: { first: state.appVersion.first ?? ctx.appVersion, last: ctx.appVersion ?? state.appVersion.last },
+    appVersion: { ...state.appVersion, first: state.appVersion.first ?? ctx.appVersion, last: ctx.appVersion ?? state.appVersion.last },
     catalogRevision: Math.max(state.catalogRevision, catalog.revision),
   }
 }
@@ -639,6 +638,14 @@ export function applyOnboardingEvent(
         },
       }
       return stamp(base, { tours: withTour(base, tour.id, next) }, ctx)
+    }
+
+    case 'PASSO': {
+      // Só o passo: quem fecha o app no meio do tour retoma de onde parou, não de onde abriu.
+      const record = state ? own(state.tours, event.tourId) : undefined
+      const step = cleanStepId(event.stepId)
+      if (!state || !record || !step || record.step === step || !findTour(catalog, event.tourId)) return state
+      return stamp(state, { tours: withTour(state, event.tourId, { ...record, step }) }, ctx)
     }
 
     case 'PULAR': {

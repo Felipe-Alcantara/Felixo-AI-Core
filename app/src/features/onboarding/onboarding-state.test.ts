@@ -208,17 +208,24 @@ describe('serializeOnboardingState', () => {
       createdAt: ISO,
       updatedAt: ISO,
       origin: 'primeiro-uso',
-      appVersion: { first: '0.1.0', last: '0.1.0' },
+      appVersion: { first: '0.1.0', last: '0.1.0', canal: 'beta' },
       catalogRevision: 1,
       knownFeatures: ['feature.ajuda'],
       resetAt: null,
       preferenciaFutura: { tema: 'x' },
       tours: {
         'tour-de-build-novo': { status: 'pausado', qualquer: [1, 2] },
-        inicial: { status: 'concluido', campoNovo: 'y', completedAt: ISO },
+        inicial: { status: 'concluido', campoNovo: 'y', completedAt: ISO, context: { telaFutura: 2 } },
       },
     }
-    const serialized = serializeOnboardingState(valid(normalizeOnboardingState(raw)))
+    const lido = valid(normalizeOnboardingState(raw))
+    const serialized = serializeOnboardingState(lido)
+    // Também depois de uma ação, que reescreve a versão do app e o contexto.
+    const depois = serializeOnboardingState(apply(lido, [{ tipo: 'ABRIR', tourId: 'inicial', origem: 'ajuda' }])!)
+    for (const gravado of [serialized, depois]) {
+      expect(gravado.appVersion).toMatchObject({ canal: 'beta' })
+      expect((gravado.tours as Record<string, { context: object }>).inicial.context).toMatchObject({ telaFutura: 2 })
+    }
     expect(serialized.preferenciaFutura).toEqual({ tema: 'x' })
     const tours = serialized.tours as Record<string, Record<string, unknown>>
     expect(tours['tour-de-build-novo']).toEqual({ status: 'pausado', qualquer: [1, 2] })

@@ -2477,8 +2477,12 @@ módulo imports de criação de nó, PTY, terminal, chat, rede e ponte fora de
 `onboarding-state-repository.cjs` faz o compare-and-set dentro de um
 `BEGIN IMMEDIATE` (um SELECT e um UPSERT); uma linha corrompida vira
 `corrupted: true` com revisão 0 e pode ser regravada. Não há espelho no
-localStorage. Só a retomada do passo fica em `sessionStorage`
-(`felixo:onboarding:sessao`, por janela).
+localStorage. A retomada depois de um reload usa o `sessionStorage`
+(`felixo:onboarding:sessao`, por janela), descartado quando o estado diz que o
+tour foi pulado ou concluído depois da última abertura (outra janela). Próximo e
+Voltar também gravam o passo no estado, para a Ajuda oferecê-lo depois de
+reiniciar. Campos que um build mais novo acrescentou ao v1 são regravados como
+vieram.
 
 **Canais IPC** (`onboarding-ipc-handlers.cjs`, expostos em
 `window.felixo.onboarding`):
@@ -2504,7 +2508,9 @@ sem ponte (`dev:web`, bancada de bundle) nada é gravado. A decisão fica expost
 toasts (z 50) e abaixo dos diálogos que bloqueiam agente (z 60). Nenhum ancestral
 do host pode criar containing block ou stacking context (o smoke confere). O
 posicionamento desvia de `[data-felixo-tour-avoid]` (toast das CLIs,
-`NoticeToast` dos HardwareNotices e aviso de link) e nunca usa `scrollIntoView`. O teste de alvo
+`NoticeToast` dos HardwareNotices e aviso de link) e nunca usa `scrollIntoView`. Ancorado num
+botão do trilho, o card (ou o aviso) começa depois da coluna aberta da sidebar,
+para não tampar Criar nem Página Web. O teste de alvo
 (`elementFromPoint`) olha através do próprio card e do aviso, para a escolha do
 alvo não depender de onde o card está. O recálculo acontece em resize, mudança de
 tamanho dos alvos e do card, estrutura da sidebar, atributos dos alvos, fim de

@@ -3253,10 +3253,10 @@ contorno e explica para que ele serve.
   por dentro; os botões e o controle destacado ficam sempre visíveis.
 - Recarregar a janela no meio do tutorial retoma no mesmo passo, sem puxar o foco.
   Ir ao chat e voltar também. Fechar o app e abrir de novo não reabre nada: o
-  tutorial aparece como "Interrompido" na Ajuda.
+  tutorial aparece como "Interrompido" na Ajuda, no passo em que você parou.
 - Quem já usava o app antes desta versão não recebe o tutorial automático; ele fica
   disponível na Ajuda. No lugar dele aparece uma vez um aviso pequeno ao lado da
-  Ajuda ("Novidade: Ajuda"), com **Ver** e **Agora não**. O aviso não tira o foco de
+  barra lateral, na altura da Ajuda ("Novidade: Ajuda"), com **Ver** e **Agora não**. O aviso não tira o foco de
   onde você está digitando e não some sozinho: fica até você responder, abrir a
   Ajuda ou apertar `Esc` com o foco nele.
 
