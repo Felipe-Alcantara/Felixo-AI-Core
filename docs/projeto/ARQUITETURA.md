@@ -1194,6 +1194,33 @@ quando ela não aparece.
   arquivo em disco do bloco, nunca ao terminal.
 - A URL de um bloco Página Web sai redigida por `url-secret-redaction.cjs` (`redactUrlSecrets`), a mesma usada no rótulo que `canvas-agent-read.cjs` dá aos agentes. Saem usuário/senha, os parâmetros com nome sensível (os do `secret-redaction.cjs`, mais `code`, `key`, `otp`, `session`…), os prefixos `X-Amz-*`/`X-Goog-*` e os valores que o mesmo módulo reconhece como token. A query inofensiva e as âncoras ficam. O SQLite local guarda a URL completa (decisão de 16/11/2026).
 
+### Serviço de terminais (pty-host): base pronta, ainda desligada
+
+Meta: matar ou atualizar o app sem matar os agentes. Existem o serviço
+(`pty-host-server.cjs`), o cliente (`pty-host-client.cjs`) e o que os dois
+combinam (`pty-host-wire.cjs`); **o app ainda não usa nenhum deles**, e os PTYs
+seguem no processo principal.
+
+- O serviço é fino: processo, tamanho, metadados e a cauda de 200.000
+  caracteres. `spawnPty` do cliente tem a forma do `IPty` do node-pty (a costura
+  é `PtyProcessManager.resolveSpawnPty`); `list` e `attach` servem ao reanexo.
+  Sai sozinho 10 s depois de ficar sem processo vivo e sem cliente.
+- Canal local (named pipe ou socket Unix em pasta 0700), nunca TCP. Os dois
+  lados provam que conhecem o token da pasta de dados antes de qualquer pedido.
+- Medido em runners em 22/12/2026 (Windows e Ubuntu, app publicado): no Windows
+  o filho `detached` sobrevive a `taskkill /F` do principal e morre com
+  `taskkill /F /T` (a árvore); instalar por cima encerra o serviço que roda da
+  pasta de instalação, e só uma cópia do runtime fora dela (cerca de 260 MB)
+  atravessa a atualização. No Linux, a unidade de autostart do systemd tem
+  `ExitType=cgroup` (o filho sobrevive ao principal e morre no `stop` da
+  unidade); um serviço com `ExitType=main` mata o filho junto.
+- Falta: ligar o `PtyProcessManager` e adotar as sessões na abertura; o canvas
+  reconhecer o bloco com processo vivo (sem faixa de retomada); bandeja, "Sair"
+  e atualização decidirem entre encerrar e desconectar; artefatos de contexto
+  morrerem com a sessão; e, para atravessar a atualização, copiar o runtime e o
+  node-pty para fora da instalação. Uma falha ao abrir chega como saída do
+  terminal, sem o erro síncrono que o `spawn` de hoje trata.
+
 ### Retomada de conversa: plano com motivo
 
 Um bloco de agente restaurado (o app reabriu com ele) ou reiniciado com uma
