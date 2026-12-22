@@ -9,6 +9,7 @@ const { createOfficialRegistry, criarRascunho } = require('./mcp-official-regist
 const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { validarEntrada } = require('./mcp-catalog-validator.cjs')
 
 const META = 'io.modelcontextprotocol.registry/official'
@@ -139,11 +140,11 @@ test('avisa versão nova do npm, do PyPI e do registro; fonte fora do ar não es
   assert.equal(novidades[0].link, 'https://www.npmjs.com/package/@x/y?activeTab=versions')
 })
 
-const safeStorage = {
+const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
   encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
   decryptString: (value) => Buffer.from(value.toString('utf8'), 'base64').toString('utf8'),
-}
+})
 
 test('instalar um resultado do registro marca a origem, aparece como instalado e não toma o lugar de outro', async () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-registro-'))

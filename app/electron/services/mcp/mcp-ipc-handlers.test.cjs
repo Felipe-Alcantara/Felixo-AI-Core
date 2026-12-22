@@ -6,14 +6,15 @@ const os = require('node:os')
 const path = require('node:path')
 
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInjection } = require('./mcp-injection.cjs')
 const { registerMcpIpcHandlers } = require('./mcp-ipc-handlers.cjs')
 
-const safeStorage = {
+const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
   encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
   decryptString: (value) => Buffer.from(value.toString('utf8'), 'base64').toString('utf8'),
-}
+})
 
 function montar() {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-ipc-'))

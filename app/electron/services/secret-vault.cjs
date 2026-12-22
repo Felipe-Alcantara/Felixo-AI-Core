@@ -9,9 +9,10 @@
  * - a reserva em JS: o `safeStorage` do Electron em arquivos `.bin` (um por área, JSON
  *   cifrado, gravação atômica, modo 0600), como os cofres do app já gravam hoje.
  *
- * API: `has(area, nome)`, `get(area, nome)` (`null` se ausente), `set(area, nome, valor)`,
- * `delete(area, nome)`, `list(area)` (só nomes, em ordem), `status()` (backend e contagem
- * por área, NUNCA valores). Áreas: `cli-accounts`, `notion`, `mcp`, `speech`.
+ * API (tudo devolve promessa): `has(area, nome)`, `get(area, nome)` (`null` se ausente),
+ * `set(area, nome, valor)`, `delete(area, nome)`, `list(area)` (só nomes, em ordem),
+ * `status()` (backend e contagem por área, NUNCA valores). Áreas: `cli-accounts`, `notion`,
+ * `mcp`, `speech`.
  *
  * Erros (`VaultError`, `error.code`), os mesmos nos dois motores. "Ilegível" nunca é vazio:
  * - `VAULT_AREA_INVALIDA`, `VAULT_NOME_INVALIDO`, `VAULT_VALOR_INVALIDO`, `VAULT_VALOR_GRANDE`
@@ -35,7 +36,7 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
-const { writeFileAtomically } = require('../core/atomic-write.cjs')
+const { cifraDisponivel, createEncryptedFile } = require('../core/encrypted-file.cjs')
 
 /** Contrato com `AREAS` e `LIMITE_VALOR_BYTES` em `native/felixo-vault/src/cofre.rs`. */
 const AREAS = Object.freeze(['cli-accounts', 'notion', 'mcp', 'speech'])
@@ -115,6 +116,11 @@ function createReserva({ userData, safeStorage, fileSystem = fs, arquivos = {} }
   if (typeof userData !== 'string' || !userData.trim()) throw new Error('createSecretVault requer userData.')
 
   const caminho = (area) => arquivos[area] ?? path.join(userData, 'vault', `${area}.bin`)
+  const cofres = new Map()
+  function cofre(area) {
+    if (!cofres.has(area)) cofres.set(area, createEncryptedFile({ safeStorage, fileSystem, filePath: caminho(area) }))
+    return cofres.get(area)
+  }
 
   function backendSelecionado() {
     try {
@@ -125,22 +131,16 @@ function createReserva({ userData, safeStorage, fileSystem = fs, arquivos = {} }
   }
 
   /** `null` se o `safeStorage` cifra de verdade; senão o motivo (nunca grava ou lê sem cifra). */
-  function motivoIndisponivel() {
+  async function motivoIndisponivel() {
     if (!safeStorage) return 'O sistema não oferece armazenamento cifrado (safeStorage ausente).'
-    let disponivel = false
-    try {
-      disponivel = safeStorage.isEncryptionAvailable?.() === true
-    } catch {
-      disponivel = false
-    }
-    if (!disponivel) return 'O sistema não oferece armazenamento cifrado.'
+    if (!(await cifraDisponivel(safeStorage))) return 'O sistema não oferece armazenamento cifrado.'
     // No Linux, `basic_text` só ofusca, não cifra: o chaveiro está fora do ar.
     if (backendSelecionado() === 'basic_text') return 'O chaveiro do sistema está indisponível (backend basic_text).'
     return null
   }
 
-  function exigirCifra() {
-    const motivo = motivoIndisponivel()
+  async function exigirCifra() {
+    const motivo = await motivoIndisponivel()
     if (motivo) throw new VaultError(CODES.INDISPONIVEL, motivo)
   }
 
@@ -153,18 +153,17 @@ function createReserva({ userData, safeStorage, fileSystem = fs, arquivos = {} }
   }
 
   /** O mapa da área. Ausente = `{}`. Existe e não abre = `VAULT_ILEGIVEL` (nunca `{}`). */
-  function lerMapa(area) {
-    let conteudo
+  async function lerMapa(area) {
     try {
-      conteudo = fileSystem.readFileSync(caminho(area))
+      fileSystem.readFileSync(caminho(area))
     } catch (erro) {
       if (erro?.code === 'ENOENT') return {}
       throw ilegivel(area, erro)
     }
-    exigirCifra()
+    await exigirCifra()
     let mapa
     try {
-      mapa = JSON.parse(safeStorage.decryptString(conteudo))
+      mapa = JSON.parse(await cofre(area).carregar())
     } catch (erro) {
       throw ilegivel(area, erro)
     }
@@ -180,10 +179,10 @@ function createReserva({ userData, safeStorage, fileSystem = fs, arquivos = {} }
     return mapa
   }
 
-  function gravarMapa(area, mapa) {
-    exigirCifra()
+  async function gravarMapa(area, mapa) {
+    await exigirCifra()
     try {
-      writeFileAtomically(fileSystem, caminho(area), safeStorage.encryptString(JSON.stringify(mapa)), { mode: 0o600 })
+      await cofre(area).gravar(JSON.stringify(mapa), { mode: 0o600 })
     } catch (erro) {
       throw new VaultError(CODES.INDISPONIVEL, 'Não foi possível gravar o arquivo de segredos.', { cause: erro })
     }
@@ -192,44 +191,48 @@ function createReserva({ userData, safeStorage, fileSystem = fs, arquivos = {} }
   const temNome = (mapa, nome) => Object.hasOwn(mapa, nome)
 
   return {
-    has(area, nome) {
-      return temNome(lerMapa(area), nome)
+    async has(area, nome) {
+      return temNome(await lerMapa(area), nome)
     },
-    get(area, nome) {
-      const mapa = lerMapa(area)
+    async get(area, nome) {
+      const mapa = await lerMapa(area)
       return temNome(mapa, nome) ? mapa[nome] : null
     },
     set(area, nome, valor) {
-      // Lê antes de gravar: ilegível aborta sem sobrescrever os outros segredos da área.
-      const mapa = lerMapa(area)
-      gravarMapa(area, { ...mapa, [nome]: valor })
+      return cofre(area).emFila(async () => {
+        // Lê antes de gravar: ilegível aborta sem sobrescrever os outros segredos da área.
+        const mapa = await lerMapa(area)
+        await gravarMapa(area, { ...mapa, [nome]: valor })
+      })
     },
     delete(area, nome) {
-      const mapa = lerMapa(area)
-      if (!temNome(mapa, nome)) return
-      const { [nome]: _removido, ...resto } = mapa
-      if (Object.keys(resto).length === 0) {
-        try {
-          fileSystem.unlinkSync(caminho(area))
-        } catch (erro) {
-          if (erro?.code !== 'ENOENT') {
-            throw new VaultError(CODES.INDISPONIVEL, 'Não foi possível apagar o arquivo de segredos.', { cause: erro })
+      return cofre(area).emFila(async () => {
+        const mapa = await lerMapa(area)
+        if (!temNome(mapa, nome)) return
+        const { [nome]: _removido, ...resto } = mapa
+        if (Object.keys(resto).length === 0) {
+          try {
+            fileSystem.unlinkSync(caminho(area))
+          } catch (erro) {
+            if (erro?.code !== 'ENOENT') {
+              throw new VaultError(CODES.INDISPONIVEL, 'Não foi possível apagar o arquivo de segredos.', { cause: erro })
+            }
           }
+          return
         }
-        return
-      }
-      gravarMapa(area, resto)
+        await gravarMapa(area, resto)
+      })
     },
-    list(area) {
-      return Object.keys(lerMapa(area)).sort(compararNomes)
+    async list(area) {
+      return Object.keys(await lerMapa(area)).sort(compararNomes)
     },
-    status() {
-      const motivo = motivoIndisponivel()
+    async status() {
+      const motivo = await motivoIndisponivel()
       const backend = backendSelecionado()
       const areas = {}
       for (const area of AREAS) {
         try {
-          areas[area] = motivo ? null : Object.keys(lerMapa(area)).length
+          areas[area] = motivo ? null : Object.keys(await lerMapa(area)).length
         } catch {
           areas[area] = null
         }
@@ -282,14 +285,14 @@ function createSecretVault({ userData, safeStorage, fileSystem = fs, arquivos, c
       return usaAddon() ? 'nativo' : 'reserva'
     },
 
-    has(area, nome) {
+    async has(area, nome) {
       validarArea(area)
       validarNome(nome)
       if (!usaAddon()) return reserva.has(area, nome)
       return doAddon('has', area, nome) || reserva.has(area, nome)
     },
 
-    get(area, nome) {
+    async get(area, nome) {
       validarArea(area)
       validarNome(nome)
       if (!usaAddon()) return reserva.get(area, nome)
@@ -297,7 +300,7 @@ function createSecretVault({ userData, safeStorage, fileSystem = fs, arquivos, c
       return doAddon('get', area, nome) ?? reserva.get(area, nome)
     },
 
-    set(area, nome, valor) {
+    async set(area, nome, valor) {
       validarArea(area)
       validarNome(nome)
       validarValor(valor)
@@ -309,21 +312,21 @@ function createSecretVault({ userData, safeStorage, fileSystem = fs, arquivos, c
         // Passa do limite do chaveiro (Windows: 2560 bytes): fica na reserva. Grava antes de
         // tirar do addon, para o valor nunca ficar sem casa; e tira do addon para uma cópia
         // velha de lá não ganhar do valor novo no `get`.
-        reserva.set(area, nome, valor)
+        await reserva.set(area, nome, valor)
         doAddon('delete', area, nome)
         return undefined
       }
       // Valor que coube no chaveiro: apaga uma cópia grande antiga da reserva (melhor esforço;
       // o addon manda no `get`, então uma sobra só atrapalharia depois de um `delete`, que limpa os dois).
       try {
-        reserva.delete(area, nome)
+        await reserva.delete(area, nome)
       } catch {
         // Reserva ilegível ou indisponível não pode desfazer um `set` que o chaveiro aceitou.
       }
       return undefined
     },
 
-    delete(area, nome) {
+    async delete(area, nome) {
       validarArea(area)
       validarNome(nome)
       if (!usaAddon()) return reserva.delete(area, nome)
@@ -331,16 +334,16 @@ function createSecretVault({ userData, safeStorage, fileSystem = fs, arquivos, c
       return reserva.delete(area, nome)
     },
 
-    list(area) {
+    async list(area) {
       validarArea(area)
       if (!usaAddon()) return reserva.list(area)
-      const nomes = new Set([...doAddon('list', area), ...reserva.list(area)])
+      const nomes = new Set([...doAddon('list', area), ...(await reserva.list(area))])
       return [...nomes].sort(compararNomes)
     },
 
-    status() {
+    async status() {
       const { addon, motivo } = motor()
-      if (!addon) return { ...reserva.status(), modo: 'reserva', motivoDaReserva: motivo }
+      if (!addon) return { ...(await reserva.status()), modo: 'reserva', motivoDaReserva: motivo }
       const status = doAddon('status')
       return { ...status, modo: 'nativo', motivoDaReserva: null }
     },

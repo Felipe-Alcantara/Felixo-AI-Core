@@ -161,7 +161,7 @@ function createN8nExecutionsService({ n8n, client, chaves }) {
     } catch (error) {
       return { ok: false, message: error.message }
     }
-    const salvo = chaves.salvar(url, chave)
+    const salvo = await chaves.salvar(url, chave)
     return salvo.ok ? { ok: true, message: 'Chave salva.' } : salvo
   }
 

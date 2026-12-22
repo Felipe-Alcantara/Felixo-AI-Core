@@ -58,7 +58,7 @@ function registerCliAccountIpcHandlers({
         ok: true,
         accounts: store.list(typeof providerId === 'string' ? providerId : undefined),
         // A interface precisa saber se pode oferecer o seletor para cada CLI.
-        secretStorage: store.canStoreSecret(),
+        secretStorage: await store.canStoreSecret(),
       }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível listar as contas.')
@@ -86,7 +86,7 @@ function registerCliAccountIpcHandlers({
   // interface perguntar nomeando cada um; nada é apagado.
   ipcMain.handle('cli-accounts:remove', async (_event, accountId, options) => {
     try {
-      const result = store.remove(accountId, readRemoveOptions(options))
+      const result = await store.remove(accountId, readRemoveOptions(options))
 
       if (result.requiresConfirmation) {
         return {
@@ -125,7 +125,7 @@ function registerCliAccountIpcHandlers({
 
   ipcMain.handle('cli-accounts:set-secret', async (_event, params = {}) => {
     try {
-      store.setSecret(params?.accountId, params?.secret)
+      await store.setSecret(params?.accountId, params?.secret)
       onChanged(params.accountId)
       return { ok: true }
     } catch (error) {

@@ -46,9 +46,9 @@ function createGithubLogin({
 } = {}) {
   let emCurso = null
 
-  function descartar(accountId) {
+  async function descartar(accountId) {
     try {
-      cliAccounts.remove(accountId, { confirmed: true })
+      await cliAccounts.remove(accountId, { confirmed: true })
     } catch {
       // A conta pela metade some no próximo ciclo de limpeza; o erro original é o que importa.
     }
@@ -101,7 +101,7 @@ function createGithubLogin({
       })
 
       if (!resultado.ok) {
-        descartar(accountId)
+        await descartar(accountId)
         if (resultado.cancelled) return { ok: false, cancelled: true, message: 'Login cancelado.' }
         if (resultado.timedOut) return { ok: false, message: 'O login não terminou em 5 minutos.' }
         const motivo = `${resultado.stderr ?? ''}\n${resultado.stdout ?? ''}`.trim().split('\n').pop() || resultado.message
@@ -116,13 +116,13 @@ function createGithubLogin({
         usuario = null
       }
       if (!usuario?.login || usuario.id == null) {
-        descartar(accountId)
+        await descartar(accountId)
         return { ok: false, message: 'Não foi possível ler a conta do GitHub depois do login.' }
       }
 
       const githubId = String(usuario.id)
       if (cliAccounts.list('github').some((conta) => conta.id !== accountId && String(conta.githubId) === githubId)) {
-        descartar(accountId)
+        await descartar(accountId)
         return { ok: false, message: 'Esta conta já está conectada.' }
       }
 
@@ -138,7 +138,7 @@ function createGithubLogin({
       if (!githubSessions.getGlobalSessionId()) githubSessions.setGlobalSessionId(accountId)
       return { ok: true, session: githubSessions.list().find((sessao) => sessao.id === accountId) }
     } catch (error) {
-      if (accountId) descartar(accountId)
+      if (accountId) await descartar(accountId)
       return { ok: false, message: error instanceof Error ? error.message : 'Não foi possível entrar no GitHub.' }
     } finally {
       emCurso = null
@@ -167,7 +167,7 @@ function createGithubLogin({
       }
     }
 
-    const resultado = cliAccounts.remove(id, { confirmed: confirmed === true, acknowledgedSessionIds })
+    const resultado = await cliAccounts.remove(id, { confirmed: confirmed === true, acknowledgedSessionIds })
     if (resultado.requiresConfirmation) {
       return {
         ok: false,

@@ -3,6 +3,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { writeFileAtomically } = require('../../core/atomic-write.cjs')
+const { cifraDisponivel, createEncryptedFile } = require('../../core/encrypted-file.cjs')
 
 const STORE_FILE = 'servers.json'
 const SECRETS_FILE = 'secrets.bin'
@@ -27,6 +28,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
   const dir = path.join(userData, 'mcp')
   const storePath = path.join(dir, STORE_FILE)
   const secretsPath = path.join(dir, SECRETS_FILE)
+  const cofre = createEncryptedFile({ safeStorage, fileSystem, filePath: secretsPath })
 
   function readDefinitions() {
     try {
@@ -56,7 +58,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
   function readSecrets() {
     if (!safeStorage) return {}
     try {
-      const parsed = JSON.parse(safeStorage.decryptString(fileSystem.readFileSync(secretsPath)))
+      const parsed = JSON.parse(cofre.ler())
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
     } catch {
       return {}
@@ -68,19 +70,13 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
    * Tratar o ilegível como vazio regravaria só o segredo novo e apagaria os
    * dos outros servidores.
    */
-  function loadSecretsForWrite() {
+  async function loadSecretsForWrite() {
     if (!safeStorage) return {}
-    let encrypted
     try {
-      encrypted = fileSystem.readFileSync(secretsPath)
+      const parsed = JSON.parse(await cofre.carregar())
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
     } catch (error) {
       if (error?.code === 'ENOENT') return {}
-      throw createVaultUnreadableError()
-    }
-    try {
-      const parsed = JSON.parse(safeStorage.decryptString(encrypted))
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
-    } catch {
       // Cai na recusa abaixo.
     }
     throw createVaultUnreadableError()
@@ -96,26 +92,25 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
   function vaultUnreadable() {
     if (!safeStorage || !fileSystem.existsSync(secretsPath)) return false
     try {
-      JSON.parse(safeStorage.decryptString(fileSystem.readFileSync(secretsPath)))
+      JSON.parse(cofre.ler())
       return false
     } catch {
       return true
     }
   }
 
-  function writeSecrets(secrets) {
-    // `basic_text` é o nome atual do armazenamento sem chaveiro (e nele
-    // `isEncryptionAvailable()` já é falso): o backend vem antes.
+  async function writeSecrets(secrets) {
+    // `basic_text` é o nome atual do armazenamento sem chaveiro: o backend vem antes.
     const backend = safeStorage?.getSelectedStorageBackend?.()
     if (backend === 'basic' || backend === 'basic_text') {
       throw new Error('O chaveiro do sistema está indisponível (backend basic). Desbloqueie-o para guardar segredos de MCP.')
     }
-    if (!safeStorage?.isEncryptionAvailable?.()) {
+    if (!(await cifraDisponivel(safeStorage))) {
       throw new Error('O sistema não oferece armazenamento cifrado para os segredos do MCP.')
     }
     const anteriores = mirror ? comoMapa(readSecrets()) : {}
-    writeFileAtomically(fileSystem, secretsPath, safeStorage.encryptString(JSON.stringify(secrets)), { mode: 0o600 })
-    mirror?.(anteriores, comoMapa(secrets))
+    await cofre.gravar(JSON.stringify(secrets), { mode: 0o600 })
+    await mirror?.(anteriores, comoMapa(secrets))
   }
 
   /** `{ servidor: { nome: valor } }` achatado em `servidor/nome`, como o cofre do sistema guarda (vault-mirror.cjs). */
@@ -139,7 +134,13 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
    * mantem o valor guardado; string vazia remove.
    */
   function save(input = {}, valoresSegredos = {}) {
+    return cofre.emFila(() => salvar(input, valoresSegredos))
+  }
+
+  async function salvar(input, valoresSegredos) {
     const server = normalize(input)
+    // Sem o cofre em memória, os segredos guardados deste servidor pareceriam não existir.
+    await cofre.carregar().catch(() => {})
     const secrets = readSecrets()
     const mine = { ...(secrets[server.id] ?? {}) }
 
@@ -156,7 +157,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     }
 
     if (Object.keys(mine).length > 0 || secrets[server.id]) {
-      writeSecrets({ ...loadSecretsForWrite(), [server.id]: mine })
+      await writeSecrets({ ...(await loadSecretsForWrite()), [server.id]: mine })
     }
     const definitions = readDefinitions()
     const anterior = definitions.find((existing) => existing.id === server.id)
@@ -176,12 +177,17 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
   }
 
   function remove(id) {
+    return cofre.emFila(() => remover(id))
+  }
+
+  async function remover(id) {
     const servidores = readDefinitions()
     if (!servidores.some((server) => server.id === id)) return false
+    await cofre.carregar().catch(() => {})
     const secrets = readSecrets()
     if (secrets[id]) {
       delete secrets[id]
-      writeSecrets(secrets)
+      await writeSecrets(secrets)
     }
     writeDefinitions(servidores.filter((server) => server.id !== id))
     onChange()
@@ -206,11 +212,15 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
       })
   }
 
-  // Cópia no cofre do sistema: na abertura leva os segredos que já existem.
-  const guardados = mirror ? comoMapa(readSecrets()) : {}
-  if (Object.keys(guardados).length > 0) mirror({}, guardados)
+  // Decifra o que já existe e, com a cópia ligada (vault-mirror.cjs), leva ao cofre do sistema.
+  const pronto = cofre.emFila(async () => {
+    if (!safeStorage) return
+    await cofre.carregar()
+    const guardados = mirror ? comoMapa(readSecrets()) : {}
+    if (Object.keys(guardados).length > 0) await mirror({}, guardados)
+  }).catch(() => {})
 
-  return { list, save, remove, resolve, vaultUnreadable }
+  return { list, save, remove, resolve, vaultUnreadable, pronto }
 }
 
 /** Pacote npm do catálogo (`mcp-installers.cjs`): roda no exe do app, que muda de caminho quando a instalação muda de pasta. */

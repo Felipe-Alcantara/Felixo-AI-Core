@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 const { writeFileAtomically } = require('../core/atomic-write.cjs')
+const { cifraDisponivel, createEncryptedFile } = require('../core/encrypted-file.cjs')
 
 const STORE_FILE = 'notion-connections.json'
 const SECRETS_FILE = 'notion-connection-secrets.bin'
@@ -29,6 +30,7 @@ function createNotionConnectionStore({
   const configDir = path.join(userData, 'config')
   const storePath = path.join(configDir, STORE_FILE)
   const secretsPath = path.join(configDir, SECRETS_FILE)
+  const cofre = createEncryptedFile({ safeStorage, fileSystem, filePath: secretsPath })
 
   function readMetadata() {
     try {
@@ -53,8 +55,7 @@ function createNotionConnectionStore({
     if (!safeStorage) return {}
 
     try {
-      const encrypted = fileSystem.readFileSync(secretsPath)
-      const parsed = JSON.parse(safeStorage.decryptString(encrypted))
+      const parsed = JSON.parse(cofre.ler())
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
         ? parsed
         : {}
@@ -68,21 +69,14 @@ function createNotionConnectionStore({
    * falha (chaveiro trocado, arquivo corrompido) recusa. Tratar o ilegível como
    * vazio regravaria só o token novo e apagaria o das outras conexões.
    */
-  function loadSecretsForWrite() {
+  async function loadSecretsForWrite() {
     if (!safeStorage) return {}
 
-    let encrypted
     try {
-      encrypted = fileSystem.readFileSync(secretsPath)
+      const parsed = JSON.parse(await cofre.carregar())
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
     } catch (error) {
       if (error?.code === 'ENOENT') return {}
-      throw createSecretsUnreadableError()
-    }
-
-    try {
-      const parsed = JSON.parse(safeStorage.decryptString(encrypted))
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
-    } catch {
       // Cai na recusa abaixo.
     }
     throw createSecretsUnreadableError()
@@ -94,21 +88,16 @@ function createNotionConnectionStore({
     )
   }
 
-  function writeSecrets(secrets) {
-    const storage = canStoreSecret()
+  async function writeSecrets(secrets) {
+    const storage = await canStoreSecret()
     if (!storage.ok) {
       throw new Error(storage.reason)
     }
 
     const anteriores = mirror ? readSecrets() : {}
-    writeFileAtomically(
-      fileSystem,
-      secretsPath,
-      safeStorage.encryptString(JSON.stringify(secrets)),
-      { mode: 0o600 },
-    )
+    await cofre.gravar(JSON.stringify(secrets), { mode: 0o600 })
     chmodPrivate(secretsPath)
-    mirror?.(anteriores, secrets)
+    await mirror?.(anteriores, secrets)
   }
 
   function chmodPrivate(filePath) {
@@ -119,9 +108,8 @@ function createNotionConnectionStore({
     }
   }
 
-  function canStoreSecret() {
-    // O Electron recente chama o armazenamento sem chaveiro de `basic_text` (e
-    // então `isEncryptionAvailable()` já é falso); o `basic` antigo ainda vale.
+  async function canStoreSecret() {
+    // O Electron recente chama o armazenamento sem chaveiro de `basic_text`; o `basic` antigo ainda vale.
     // O backend vem antes: sem chaveiro, a mensagem útil é a do chaveiro.
     try {
       const backend = safeStorage?.getSelectedStorageBackend?.()
@@ -133,10 +121,10 @@ function createNotionConnectionStore({
         }
       }
     } catch {
-      // `isEncryptionAvailable` is the only capability available on older Electron builds.
+      // Plataforma sem esse método: `cifraDisponivel` responde.
     }
 
-    if (!safeStorage?.isEncryptionAvailable?.()) {
+    if (!(await cifraDisponivel(safeStorage))) {
       return {
         ok: false,
         reason: 'O sistema não oferece armazenamento cifrado para a conexão Notion.',
@@ -200,6 +188,11 @@ function createNotionConnectionStore({
   }
 
   function save(input = {}) {
+    return cofre.emFila(() => salvar(input))
+  }
+
+  async function salvar(input) {
+    await cofre.carregar().catch(() => {})
     const connections = readMetadata()
     const existingId = typeof input.id === 'string' ? input.id.trim() : ''
     const existing = existingId
@@ -216,7 +209,7 @@ function createNotionConnectionStore({
 
     // Check this before mutating metadata. A failed encryption must not leave
     // a connection that can never be used.
-    const storage = canStoreSecret()
+    const storage = await canStoreSecret()
     if (!storage.ok) throw new Error(storage.reason)
 
     const timestamp = now()
@@ -229,26 +222,31 @@ function createNotionConnectionStore({
       lastTestedAt: existing?.lastTestedAt || null,
     }
 
-    writeSecrets({ ...loadSecretsForWrite(), [id]: token })
+    await writeSecrets({ ...(await loadSecretsForWrite()), [id]: token })
+    // Relido: `markTested` pode ter gravado enquanto o token era cifrado.
+    const atuais = readMetadata()
     writeMetadata(
       existing
-        ? connections.map((item) => (item.id === id ? connection : item))
-        : [...connections, connection],
+        ? atuais.map((item) => (item.id === id ? connection : item))
+        : [...atuais, connection],
     )
 
     return toPublic(connection, { [id]: token })
   }
 
   function remove(connectionId) {
+    return cofre.emFila(() => remover(connectionId))
+  }
+
+  async function remover(connectionId) {
     const connection = find(connectionId)
     if (!connection) return false
 
-    const nextConnections = readMetadata().filter((item) => item.id !== connection.id)
-    const secrets = loadSecretsForWrite()
+    const secrets = await loadSecretsForWrite()
     const antesDeRemover = { ...secrets }
     delete secrets[connection.id]
     if (Object.keys(secrets).length > 0) {
-      writeSecrets(secrets)
+      await writeSecrets(secrets)
     } else {
       try {
         fileSystem.rmSync(secretsPath, { force: true })
@@ -256,12 +254,12 @@ function createNotionConnectionStore({
         // Removing an already absent secret file is idempotent.
       }
       // O último token sai sem passar por `writeSecrets`.
-      mirror?.(antesDeRemover, {})
+      await mirror?.(antesDeRemover, {})
     }
     // Mutate public metadata last. If re-encrypting the remaining secrets
     // fails because a keyring disappeared, the connection remains usable and
     // the token is not orphaned behind a deleted metadata row.
-    writeMetadata(nextConnections)
+    writeMetadata(readMetadata().filter((item) => item.id !== connection.id))
     return true
   }
 
@@ -282,9 +280,13 @@ function createNotionConnectionStore({
     return toPublic(updated)
   }
 
-  // Cópia no cofre do sistema (vault-mirror.cjs): na abertura leva os tokens que já existem.
-  const guardados = mirror ? readSecrets() : {}
-  if (Object.keys(guardados).length > 0) mirror({}, guardados)
+  // Decifra o que já existe e, com a cópia ligada (vault-mirror.cjs), leva os tokens ao cofre do sistema.
+  const pronto = cofre.emFila(async () => {
+    if (!safeStorage) return
+    await cofre.carregar()
+    const guardados = mirror ? readSecrets() : {}
+    if (Object.keys(guardados).length > 0) await mirror({}, guardados)
+  }).catch(() => {})
 
   return {
     canStoreSecret,
@@ -292,6 +294,7 @@ function createNotionConnectionStore({
     getCredential,
     list,
     markTested,
+    pronto,
     remove,
     save,
     secretsPath,

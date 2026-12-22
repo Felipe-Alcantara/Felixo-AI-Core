@@ -6,20 +6,21 @@ const os = require('node:os')
 const path = require('node:path')
 
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 
 function fakeSafeStorage(backend = 'os_crypt', available = true) {
-  return {
+  return assincrono({
     isEncryptionAvailable: () => available,
     getSelectedStorageBackend: () => backend,
     encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
     decryptString: (value) => Buffer.from(Buffer.isBuffer(value) ? value.toString('utf8') : value, 'base64').toString('utf8'),
-  }
+  })
 }
 
-function withRegistry(run, safeStorage = fakeSafeStorage()) {
+async function withRegistry(run, safeStorage = fakeSafeStorage()) {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-registry-'))
   try {
-    run(createMcpRegistry({ userData, safeStorage }), userData)
+    await run(createMcpRegistry({ userData, safeStorage }), userData)
   } finally {
     fs.rmSync(userData, { recursive: true, force: true })
   }
@@ -35,9 +36,9 @@ const obs = {
   segredos: ['OBS_PASSWORD'],
 }
 
-test('o segredo fica so no cofre: a definicao e a lista publica nao o carregam', () => {
-  withRegistry((registry, userData) => {
-    const saved = registry.save(obs, { OBS_PASSWORD: 's3gredo' })
+test('o segredo fica so no cofre: a definicao e a lista publica nao o carregam', async () => {
+  await withRegistry(async (registry, userData) => {
+    const saved = await registry.save(obs, { OBS_PASSWORD: 's3gredo' })
     assert.deepEqual(saved.segredosConfigurados, ['OBS_PASSWORD'])
     assert.equal(saved.env.OBS_PASSWORD, undefined)
     for (const file of ['servers.json', 'secrets.bin']) {
@@ -49,23 +50,23 @@ test('o segredo fica so no cofre: a definicao e a lista publica nao o carregam',
   })
 })
 
-test('salvar de novo sem o valor mantem o segredo; string vazia remove; remover apaga tudo', () => {
-  withRegistry((registry) => {
-    registry.save(obs, { OBS_PASSWORD: 's3gredo' })
-    registry.save({ ...obs, nome: 'OBS Studio' })
+test('salvar de novo sem o valor mantem o segredo; string vazia remove; remover apaga tudo', async () => {
+  await withRegistry(async (registry) => {
+    await registry.save(obs, { OBS_PASSWORD: 's3gredo' })
+    await registry.save({ ...obs, nome: 'OBS Studio' })
     assert.equal(registry.resolve(['obs'])[0].secretValues.OBS_PASSWORD, 's3gredo')
-    assert.deepEqual(registry.save(obs, { OBS_PASSWORD: '' }).segredosConfigurados, [])
-    registry.save(obs, { OBS_PASSWORD: 'outro' })
-    assert.equal(registry.remove('obs'), true)
+    assert.deepEqual((await registry.save(obs, { OBS_PASSWORD: '' })).segredosConfigurados, [])
+    await registry.save(obs, { OBS_PASSWORD: 'outro' })
+    assert.equal(await registry.remove('obs'), true)
     assert.deepEqual(registry.list(), [])
     assert.deepEqual(registry.resolve(['obs']), [])
-    assert.equal(registry.remove('obs'), false)
+    assert.equal(await registry.remove('obs'), false)
   })
 })
 
-test('resolve ignora id desconhecido e o cabecalho secreto do http sai da definicao', () => {
-  withRegistry((registry) => {
-    registry.save(
+test('resolve ignora id desconhecido e o cabecalho secreto do http sai da definicao', async () => {
+  await withRegistry(async (registry) => {
+    await registry.save(
       { id: 'zap', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', cabecalhos: { Authorization: 'Bearer x' }, segredos: ['Authorization'] },
       { Authorization: 'Bearer real' },
     )
@@ -77,62 +78,62 @@ test('resolve ignora id desconhecido e o cabecalho secreto do http sai da defini
   })
 })
 
-test('entrada invalida e recusada', () => {
-  withRegistry((registry) => {
-    assert.throws(() => registry.save({ ...obs, id: 'Obs Studio' }), /Id de MCP inválido/)
-    assert.throws(() => registry.save({ ...obs, transporte: 'sse' }), /Transporte/)
-    assert.throws(() => registry.save({ ...obs, comando: '' }), /comando/)
-    assert.throws(() => registry.save({ id: 'x', transporte: 'http', url: 'ftp://a' }), /http ou https/)
-    assert.throws(() => registry.save({ id: 'x', transporte: 'http', url: 'http://u:p@a/' }), /credenciais/)
-    assert.throws(() => registry.save(obs, { OUTRO: 'v' }), /lista de segredos/)
+test('entrada invalida e recusada', async () => {
+  await withRegistry(async (registry) => {
+    await assert.rejects(() => registry.save({ ...obs, id: 'Obs Studio' }), /Id de MCP inválido/)
+    await assert.rejects(() => registry.save({ ...obs, transporte: 'sse' }), /Transporte/)
+    await assert.rejects(() => registry.save({ ...obs, comando: '' }), /comando/)
+    await assert.rejects(() => registry.save({ id: 'x', transporte: 'http', url: 'ftp://a' }), /http ou https/)
+    await assert.rejects(() => registry.save({ id: 'x', transporte: 'http', url: 'http://u:p@a/' }), /credenciais/)
+    await assert.rejects(() => registry.save(obs, { OUTRO: 'v' }), /lista de segredos/)
   })
 })
 
-test('sem chaveiro seguro o segredo nao e gravado em texto', () => {
-  withRegistry((registry, userData) => {
-    assert.throws(() => registry.save(obs, { OBS_PASSWORD: 's3gredo' }), /chaveiro/)
+test('sem chaveiro seguro o segredo nao e gravado em texto', async () => {
+  await withRegistry(async (registry, userData) => {
+    await assert.rejects(() => registry.save(obs, { OBS_PASSWORD: 's3gredo' }), /chaveiro/)
     assert.deepEqual(registry.list(), [])
     assert.equal(fs.existsSync(path.join(userData, 'mcp', 'secrets.bin')), false)
   }, fakeSafeStorage('basic'))
 })
 
-test('basic_text do Electron recente (sem criptografia) tambem pede o chaveiro', () => {
-  withRegistry((registry, userData) => {
-    assert.throws(() => registry.save(obs, { OBS_PASSWORD: 's3gredo' }), /chaveiro/)
+test('basic_text do Electron recente (sem criptografia) tambem pede o chaveiro', async () => {
+  await withRegistry(async (registry, userData) => {
+    await assert.rejects(() => registry.save(obs, { OBS_PASSWORD: 's3gredo' }), /chaveiro/)
     assert.equal(fs.existsSync(path.join(userData, 'mcp', 'secrets.bin')), false)
   }, fakeSafeStorage('basic_text', false))
 })
 
-test('cofre ilegível não é vazio: save recusa e os segredos dos outros servidores sobrevivem', () => {
-  withRegistry((registry, userData) => {
+test('cofre ilegível não é vazio: save recusa e os segredos dos outros servidores sobrevivem', async () => {
+  await withRegistry(async (registry, userData) => {
     const outro = { ...obs, id: 'outro', nome: 'Outro' }
-    registry.save(obs, { OBS_PASSWORD: 's3gredo' })
+    await registry.save(obs, { OBS_PASSWORD: 's3gredo' })
     const arquivo = path.join(userData, 'mcp', 'secrets.bin')
     const intacto = fs.readFileSync(arquivo)
 
     fs.writeFileSync(arquivo, '%%não decifra%%')
     const corrompido = fs.readFileSync(arquivo)
-    assert.throws(() => registry.save(outro, { OBS_PASSWORD: 'novo' }), /ilegível/)
+    await assert.rejects(() => registry.save(outro, { OBS_PASSWORD: 'novo' }), /ilegível/)
     assert.deepEqual(fs.readFileSync(arquivo), corrompido)
     assert.deepEqual(registry.list().map((server) => server.id), ['obs'])
     assert.equal(fs.readdirSync(path.dirname(arquivo)).some((name) => name.endsWith('.tmp')), false)
 
     fs.writeFileSync(arquivo, intacto)
-    registry.save(outro, { OBS_PASSWORD: 'novo' })
+    await registry.save(outro, { OBS_PASSWORD: 'novo' })
     assert.deepEqual(registry.resolve(['obs', 'outro']).map((server) => server.secretValues.OBS_PASSWORD), ['s3gredo', 'novo'])
   })
 })
 
-test('os segredos de MCP são copiados como servidor/nome, e saem quando o servidor é removido', () => {
+test('os segredos de MCP são copiados como servidor/nome, e saem quando o servidor é removido', async () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-copia-'))
   const copias = []
   const mirror = (antes, depois) => copias.push([Object.keys(antes), depois])
   try {
     const abrir = () => createMcpRegistry({ userData, safeStorage: fakeSafeStorage(), mirror })
     const registry = abrir()
-    registry.save({ id: 'zap', transporte: 'http', url: 'http://127.0.0.1:1/mcp', segredos: ['X-Token'] }, { 'X-Token': 'segredo' })
-    abrir()
-    registry.remove('zap')
+    await registry.save({ id: 'zap', transporte: 'http', url: 'http://127.0.0.1:1/mcp', segredos: ['X-Token'] }, { 'X-Token': 'segredo' })
+    await abrir().pronto
+    await registry.remove('zap')
 
     assert.deepEqual(copias, [
       [[], { 'zap/X-Token': 'segredo' }],
@@ -144,30 +145,30 @@ test('os segredos de MCP são copiados como servidor/nome, e saem quando o servi
   }
 })
 
-test('ferramentas fora da sessão: guardadas, mantidas numa edição que não as traz e nunca gravadas nas CLIs', () => {
-  withRegistry((registry) => {
+test('ferramentas fora da sessão: guardadas, mantidas numa edição que não as traz e nunca gravadas nas CLIs', async () => {
+  await withRegistry(async (registry) => {
     const n8n = { id: 'n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', segredos: ['Authorization'], ferramentasForaDaSessao: ['publish_workflow', 'archive_workflow'] }
-    const salvo = registry.save({ ...n8n, gravarNasClis: true }, { Authorization: 'Bearer x' })
+    const salvo = await registry.save({ ...n8n, gravarNasClis: true }, { Authorization: 'Bearer x' })
     assert.deepEqual(salvo.ferramentasForaDaSessao, ['publish_workflow', 'archive_workflow'])
     // Com trava, o MCP só vale na sessão: na configuração da CLI ninguém a aplicaria.
     assert.equal(salvo.gravarNasClis, false)
 
     // A edição pela tela genérica não conhece o campo: a trava fica.
-    registry.save({ id: 'n8n', transporte: 'http', url: n8n.url, segredos: ['Authorization'], emTodoAgente: true })
+    await registry.save({ id: 'n8n', transporte: 'http', url: n8n.url, segredos: ['Authorization'], emTodoAgente: true })
     const [lido] = registry.list()
     assert.deepEqual(lido.ferramentasForaDaSessao, ['publish_workflow', 'archive_workflow'])
     assert.equal(lido.emTodoAgente, true)
     assert.equal(lido.segredosConfigurados.includes('Authorization'), true)
 
-    assert.throws(() => registry.save({ ...n8n, ferramentasForaDaSessao: ['nome com espaço'] }), /ferramenta/i)
+    await assert.rejects(() => registry.save({ ...n8n, ferramentasForaDaSessao: ['nome com espaço'] }), /ferramenta/i)
   })
 })
 
-test('MCP npm do catálogo acompanha o app que mudou de pasta; o cadastrado à mão fica como está', () => {
-  withRegistry((registry, userData) => {
+test('MCP npm do catálogo acompanha o app que mudou de pasta; o cadastrado à mão fica como está', async () => {
+  await withRegistry(async (registry, userData) => {
     const env = { ELECTRON_RUN_AS_NODE: '1' }
-    registry.save({ id: 'do-catalogo', origem: 'catalogo:do-catalogo', transporte: 'stdio', comando: 'C:\\antiga\\Felixo AI Core.exe', args: ['x.js'], env })
-    registry.save({ id: 'a-mao', transporte: 'stdio', comando: 'C:\\outro\\Code.exe', args: ['y.js'], env })
+    await registry.save({ id: 'do-catalogo', origem: 'catalogo:do-catalogo', transporte: 'stdio', comando: 'C:\\antiga\\Felixo AI Core.exe', args: ['x.js'], env })
+    await registry.save({ id: 'a-mao', transporte: 'stdio', comando: 'C:\\outro\\Code.exe', args: ['y.js'], env })
     const depois = createMcpRegistry({ userData, safeStorage: fakeSafeStorage(), nodeExecutable: 'C:\\nova\\Felixo AI Core.exe' })
     assert.deepEqual(
       Object.fromEntries(depois.resolve(['do-catalogo', 'a-mao']).map((server) => [server.id, server.comando])),

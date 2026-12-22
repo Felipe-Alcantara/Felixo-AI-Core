@@ -8,16 +8,17 @@ const os = require('node:os')
 const path = require('node:path')
 const { createCliAccountStore } = require('./cli-account-store.cjs')
 const { applyProfileEnv } = require('./cli-account-profiles.cjs')
+const { assincrono } = require('../__fixtures__/safe-storage.cjs')
 
 /** `safeStorage` de mentira, com o backend configurável pelo teste. */
 function fakeSafeStorage(backend = 'kwallet') {
-  return {
+  return assincrono({
     isEncryptionAvailable: () => backend !== 'indisponivel' && backend !== 'basic_text',
     getSelectedStorageBackend: () => backend,
     // Cifra de brinquedo: o teste só precisa distinguir "guardado" de "texto".
     encryptString: (texto) => Buffer.from(`cifrado:${texto}`, 'utf8'),
     decryptString: (buffer) => buffer.toString('utf8').replace(/^cifrado:/, ''),
-  }
+  })
 }
 
 /** Remoção confirmada, sem terminal vivo na conta. */
@@ -200,7 +201,7 @@ test('a limpeza do .ssh antigo remove o link e preserva o destino', () => {
   }
 })
 
-test('remover a conta apaga a pasta de login junto', () => {
+test('remover a conta apaga a pasta de login junto', async () => {
   // Deixar pasta órfã com token válido é pior que perder o login.
   const env = createEnvironment()
 
@@ -209,7 +210,7 @@ test('remover a conta apaga a pasta de login junto', () => {
     const dir = path.join(env.userData, 'cli-profiles', 'claude', conta.id)
     fs.writeFileSync(path.join(dir, '.credentials.json'), '{"token":"x"}', 'utf8')
 
-    assert.equal(env.store.remove(conta.id, CONFIRMADO).removed, true)
+    assert.equal((await env.store.remove(conta.id, CONFIRMADO)).removed, true)
     assert.equal(fs.existsSync(dir), false)
     assert.deepEqual(env.store.list('claude'), [])
   } finally {
@@ -217,7 +218,7 @@ test('remover a conta apaga a pasta de login junto', () => {
   }
 })
 
-test('falha ao apagar o perfil preserva conta e chave para nova tentativa', () => {
+test('falha ao apagar o perfil preserva conta e chave para nova tentativa', async () => {
   let falhar = true
   const fileSystem = {
     ...fs,
@@ -235,10 +236,10 @@ test('falha ao apagar o perfil preserva conta e chave para nova tentativa', () =
 
   try {
     const conta = env.store.create({ providerId: 'openia', label: 'pessoal' })
-    env.store.setSecret(conta.id, 'sk-chave-preservada')
+    await env.store.setSecret(conta.id, 'sk-chave-preservada')
     const dir = path.join(env.userData, 'cli-profiles', 'openia', conta.id)
 
-    assert.throws(
+    await assert.rejects(
       () => env.store.remove(conta.id, CONFIRMADO),
       (error) => {
         assert.equal(error.code, 'CLI_ACCOUNT_PROFILE_REMOVE_FAILED')
@@ -261,7 +262,7 @@ test('falha ao apagar o perfil preserva conta e chave para nova tentativa', () =
     )
 
     falhar = false
-    assert.equal(env.store.remove(conta.id, CONFIRMADO).removed, true)
+    assert.equal((await env.store.remove(conta.id, CONFIRMADO)).removed, true)
     assert.equal(fs.existsSync(dir), false)
     assert.deepEqual(env.store.list('openia'), [])
   } finally {
@@ -269,7 +270,7 @@ test('falha ao apagar o perfil preserva conta e chave para nova tentativa', () =
   }
 })
 
-test('pasta ausente com ENOENT continua permitindo a remoção', () => {
+test('pasta ausente com ENOENT continua permitindo a remoção', async () => {
   const fileSystem = {
     ...fs,
     rmSync(...args) {
@@ -284,19 +285,19 @@ test('pasta ausente com ENOENT continua permitindo a remoção', () => {
   try {
     const conta = env.store.create({ providerId: 'codex', label: 'pessoal' })
 
-    assert.equal(env.store.remove(conta.id, CONFIRMADO).removed, true)
+    assert.equal((await env.store.remove(conta.id, CONFIRMADO)).removed, true)
     assert.deepEqual(env.store.list('codex'), [])
   } finally {
     env.cleanup()
   }
 })
 
-test('a chave do Openia é guardada cifrada e chega ao ambiente', () => {
+test('a chave do Openia é guardada cifrada e chega ao ambiente', async () => {
   const env = createEnvironment()
 
   try {
     const conta = env.store.create({ providerId: 'openia', label: 'pessoal' })
-    env.store.setSecret(conta.id, 'sk-or-chave-de-teste')
+    await env.store.setSecret(conta.id, 'sk-or-chave-de-teste')
 
     assert.equal(
       env.store.buildEnv(conta.id).OPENROUTER_API_KEY,
@@ -315,13 +316,13 @@ test('a chave do Openia é guardada cifrada e chega ao ambiente', () => {
   }
 })
 
-test('lista somente o estado da chave do Openia, nunca a chave', () => {
+test('lista somente o estado da chave do Openia, nunca a chave', async () => {
   const env = createEnvironment()
 
   try {
     const comChave = env.store.create({ providerId: 'openia', label: 'com chave' })
     const semChave = env.store.create({ providerId: 'openia', label: 'sem chave' })
-    env.store.setSecret(comChave.id, 'sk-or-segredo-da-conta')
+    await env.store.setSecret(comChave.id, 'sk-or-segredo-da-conta')
 
     const contas = env.store.list('openia')
     assert.equal(contas.find((conta) => conta.id === comChave.id)?.secretConfigured, true)
@@ -332,7 +333,7 @@ test('lista somente o estado da chave do Openia, nunca a chave', () => {
   }
 })
 
-test('a barreira aceita Openia com chave e recusa conta sem chave', () => {
+test('a barreira aceita Openia com chave e recusa conta sem chave', async () => {
   const env = createEnvironment()
 
   try {
@@ -344,7 +345,7 @@ test('a barreira aceita Openia com chave e recusa conta sem chave', () => {
       message: 'A conta do Openia não tem uma chave configurada.',
     })
 
-    env.store.setSecret(comChave.id, 'sk-or-chave-de-teste')
+    await env.store.setSecret(comChave.id, 'sk-or-chave-de-teste')
     assert.deepEqual(env.store.validateAccount(comChave.id, 'openia'), {
       ok: true,
       account: comChave,
@@ -354,18 +355,18 @@ test('a barreira aceita Openia com chave e recusa conta sem chave', () => {
   }
 })
 
-test('sem chaveiro real, gravar a chave é recusado em vez de salvar em texto', () => {
-  for (const backend of ['basic', 'basic_text']) semChaveiroRecusa(backend)
+test('sem chaveiro real, gravar a chave é recusado em vez de salvar em texto', async () => {
+  for (const backend of ['basic', 'basic_text']) await semChaveiroRecusa(backend)
 })
 
-function semChaveiroRecusa(backend) {
+async function semChaveiroRecusa(backend) {
   const env = createEnvironment({ backend })
 
   try {
     const conta = env.store.create({ providerId: 'openia', label: 'pessoal' })
 
-    assert.equal(env.store.canStoreSecret().ok, false)
-    assert.throws(
+    assert.equal((await env.store.canStoreSecret()).ok, false)
+    await assert.rejects(
       () => env.store.setSecret(conta.id, 'sk-or-chave'),
       /chaveiro/,
     )
@@ -378,20 +379,44 @@ function semChaveiroRecusa(backend) {
   }
 }
 
-test('remover a conta do Openia esquece a chave dela', () => {
+test('remover a conta do Openia esquece a chave dela', async () => {
   const env = createEnvironment()
 
   try {
     const conta = env.store.create({ providerId: 'openia', label: 'pessoal' })
     const outra = env.store.create({ providerId: 'openia', label: 'trabalho' })
-    env.store.setSecret(conta.id, 'sk-uma')
-    env.store.setSecret(outra.id, 'sk-outra')
+    await env.store.setSecret(conta.id, 'sk-uma')
+    await env.store.setSecret(outra.id, 'sk-outra')
 
-    env.store.remove(conta.id, CONFIRMADO)
+    await env.store.remove(conta.id, CONFIRMADO)
 
     assert.deepEqual(env.store.buildEnv(conta.id), {})
     // A chave da outra conta continua valendo.
     assert.equal(env.store.buildEnv(outra.id).OPENROUTER_API_KEY, 'sk-outra')
+  } finally {
+    env.cleanup()
+  }
+})
+
+test('chaves gravadas ao mesmo tempo ficam todas, e a conta criada durante uma remoção não some', async () => {
+  // A cópia no cofre roda no meio da remoção, entre a leitura e a gravação do registro.
+  let noMeio = null
+  const env = createEnvironment({ mirror: () => noMeio?.() })
+
+  try {
+    const contas = ['a', 'b', 'c'].map((label) => env.store.create({ providerId: 'openia', label }))
+    await Promise.all(contas.map((conta) => env.store.setSecret(conta.id, `sk-${conta.label}`)))
+    assert.deepEqual(env.store.list('openia').map((conta) => conta.secretConfigured), [true, true, true])
+
+    let nova
+    noMeio = () => {
+      noMeio = null
+      nova = env.store.create({ providerId: 'openia', label: 'nova' })
+    }
+    assert.equal((await env.store.remove(contas[0].id, CONFIRMADO)).removed, true)
+
+    assert.deepEqual(env.store.list('openia').map((conta) => conta.id), [contas[1].id, contas[2].id, nova.id])
+    assert.equal(env.store.buildEnv(contas[2].id).OPENROUTER_API_KEY, 'sk-c')
   } finally {
     env.cleanup()
   }
@@ -499,13 +524,13 @@ test('na atualização, deduplica contas legadas, preserva o perfil e mantém id
   }
 })
 
-test('a migração de duplicata Openia transfere a chave e aceita o id antigo', () => {
+test('a migração de duplicata Openia transfere a chave e aceita o id antigo', async () => {
   const env = createEnvironment()
 
   try {
     const canonical = env.store.create({ providerId: 'openia', label: 'Router' })
     const duplicate = env.store.create({ providerId: 'openia', label: 'Outra conta' })
-    env.store.setSecret(duplicate.id, 'sk-chave-preservada')
+    await env.store.setSecret(duplicate.id, 'sk-chave-preservada')
 
     const stored = JSON.parse(fs.readFileSync(env.store.storePath, 'utf8'))
     stored.accounts.find((account) => account.id === duplicate.id).label = ' router '
@@ -516,16 +541,16 @@ test('a migração de duplicata Openia transfere a chave e aceita o id antigo', 
       homeDir: env.homeDir,
       safeStorage: fakeSafeStorage(),
     })
+    await migrated.pronto
 
     assert.deepEqual(migrated.list('openia'), [
       { ...canonical, legacyAccountIds: [duplicate.id], secretConfigured: true },
     ])
     assert.equal(migrated.buildEnv(duplicate.id).OPENROUTER_API_KEY, 'sk-chave-preservada')
 
+    await migrated.pronto
     const secrets = JSON.parse(
-      fakeSafeStorage().decryptString(
-        fs.readFileSync(path.join(env.userData, 'config', 'cli-account-secrets.bin')),
-      ),
+      fs.readFileSync(path.join(env.userData, 'config', 'cli-account-secrets.bin'), 'utf8').replace(/^cifrado:/, ''),
     )
     assert.deepEqual(secrets, { [canonical.id]: 'sk-chave-preservada' })
   } finally {
@@ -619,7 +644,7 @@ test('falha no meio da gravação preserva o registro anterior (escrita atômica
   }
 })
 
-test('registro corrompido não é sobrescrito: criar e remover recusam, a barreira explica e o login do sistema segue', () => {
+test('registro corrompido não é sobrescrito: criar e remover recusam, a barreira explica e o login do sistema segue', async () => {
   const env = createEnvironment()
 
   try {
@@ -635,7 +660,7 @@ test('registro corrompido não é sobrescrito: criar e remover recusam, a barrei
       return true
     }
     assert.throws(() => env.store.create({ providerId: 'codex', label: 'trabalho' }), ilegivel)
-    assert.throws(() => env.store.remove(conta.id, CONFIRMADO), ilegivel)
+    await assert.rejects(() => env.store.remove(conta.id, CONFIRMADO), ilegivel)
     assert.throws(() => env.store.list(), ilegivel, 'lista vazia faria a interface cair no login do sistema')
     assert.throws(() => env.store.buildEnv(conta.id, 'codex'), ilegivel)
 
@@ -686,7 +711,7 @@ function sessaoViva(sessionId, accountId, extra = {}) {
   }
 }
 
-test('remover sem confirmação não apaga nada e lista só os terminais vivos da conta, sem argumento nem ambiente', () => {
+test('remover sem confirmação não apaga nada e lista só os terminais vivos da conta, sem argumento nem ambiente', async () => {
   let sessoes = []
   const esquecidas = []
   const env = createEnvironment({
@@ -705,7 +730,7 @@ test('remover sem confirmação não apaga nada e lista só os terminais vivos d
       sessaoViva('canvas:terminal-d', conta.id, { cwd: undefined, startedAt: undefined }),
     ]
 
-    const semConfirmar = env.store.remove(conta.id)
+    const semConfirmar = await env.store.remove(conta.id)
     assert.deepEqual(semConfirmar, {
       removed: false,
       requiresConfirmation: true,
@@ -719,10 +744,10 @@ test('remover sem confirmação não apaga nada e lista só os terminais vivos d
     // `confirmed` precisa ser `true` estrito: string e número não confirmam.
     for (const confirmed of ['true', 1, undefined]) {
       assert.equal(
-        env.store.remove(conta.id, {
+        (await env.store.remove(conta.id, {
           confirmed,
           acknowledgedSessionIds: ['canvas:terminal-a', 'canvas:terminal-d'],
-        }).requiresConfirmation,
+        })).requiresConfirmation,
         true,
       )
     }
@@ -735,7 +760,7 @@ test('remover sem confirmação não apaga nada e lista só os terminais vivos d
   }
 })
 
-test('confirmação que não viu um terminal aberto depois da pergunta é recusada; a que cobre todos remove e limpa a cadeia', () => {
+test('confirmação que não viu um terminal aberto depois da pergunta é recusada; a que cobre todos remove e limpa a cadeia', async () => {
   let sessoes = []
   const esquecidas = []
   const env = createEnvironment({
@@ -747,11 +772,11 @@ test('confirmação que não viu um terminal aberto depois da pergunta é recusa
     const conta = env.store.create({ providerId: 'codex', label: 'pessoal' })
     const dir = path.join(env.userData, 'cli-profiles', 'codex', conta.id)
     sessoes = [sessaoViva('canvas:terminal-a', conta.id)]
-    const vistos = env.store.remove(conta.id).sessions.map((sessao) => sessao.sessionId)
+    const vistos = (await env.store.remove(conta.id)).sessions.map((sessao) => sessao.sessionId)
 
     // Outro terminal abre na conta enquanto a pergunta está na tela.
     sessoes = [...sessoes, sessaoViva('canvas:terminal-novo', conta.id)]
-    const atrasada = env.store.remove(conta.id, { confirmed: true, acknowledgedSessionIds: vistos })
+    const atrasada = await env.store.remove(conta.id, { confirmed: true, acknowledgedSessionIds: vistos })
     assert.equal(atrasada.removed, false)
     assert.equal(atrasada.requiresConfirmation, true)
     assert.deepEqual(
@@ -760,7 +785,7 @@ test('confirmação que não viu um terminal aberto depois da pergunta é recusa
     )
     assert.equal(fs.existsSync(dir), true)
 
-    const confirmada = env.store.remove(conta.id, {
+    const confirmada = await env.store.remove(conta.id, {
       confirmed: true,
       acknowledgedSessionIds: ['canvas:terminal-a', 'canvas:terminal-novo'],
     })
@@ -774,7 +799,7 @@ test('confirmação que não viu um terminal aberto depois da pergunta é recusa
   }
 })
 
-test('sem saber quem está na conta, nada é removido', () => {
+test('sem saber quem está na conta, nada é removido', async () => {
   const env = createEnvironment({
     listLiveSessions: () => {
       throw new Error('gerenciador indisponível')
@@ -784,14 +809,14 @@ test('sem saber quem está na conta, nada é removido', () => {
   try {
     const conta = env.store.create({ providerId: 'claude', label: 'pessoal' })
 
-    assert.throws(() => env.store.remove(conta.id, CONFIRMADO), /gerenciador indisponível/)
+    await assert.rejects(() => env.store.remove(conta.id, CONFIRMADO), /gerenciador indisponível/)
     assert.deepEqual(env.store.list('claude').map((item) => item.id), [conta.id])
   } finally {
     env.cleanup()
   }
 })
 
-test('falha ao limpar a cadeia não desfaz a remoção e volta sinalizada', () => {
+test('falha ao limpar a cadeia não desfaz a remoção e volta sinalizada', async () => {
   const env = createEnvironment({
     forgetChainAccount: () => {
       throw new Error('SQLITE_BUSY')
@@ -801,7 +826,7 @@ test('falha ao limpar a cadeia não desfaz a remoção e volta sinalizada', () =
   try {
     const conta = env.store.create({ providerId: 'codex', label: 'pessoal' })
 
-    assert.deepEqual(env.store.remove(conta.id, CONFIRMADO), {
+    assert.deepEqual(await env.store.remove(conta.id, CONFIRMADO), {
       removed: true,
       sessions: [],
       chainCleaned: false,
@@ -812,7 +837,7 @@ test('falha ao limpar a cadeia não desfaz a remoção e volta sinalizada', () =
   }
 })
 
-test('remover a conta tira membro, espera e checagem da cadeia no SQLite e mantém o registro de trocas', () => {
+test('remover a conta tira membro, espera e checagem da cadeia no SQLite e mantém o registro de trocas', async () => {
   const { createStorageDatabase } = require('./storage/sqlite-database.cjs')
   const { createAccountChainRepository } = require('./storage/account-chain-repository.cjs')
   const agora = '2026-09-28T12:00:00.000Z'
@@ -874,7 +899,7 @@ test('remover a conta tira membro, espera e checagem da cadeia no SQLite e mant�
       expiresAt: '2026-09-28T12:30:00.000Z',
     })
 
-    assert.equal(env.store.remove(conta.id, CONFIRMADO).chainCleaned, true)
+    assert.equal((await env.store.remove(conta.id, CONFIRMADO)).chainCleaned, true)
 
     assert.deepEqual(repo.listMembers().map((item) => item.accountId), [outra.id])
     assert.equal(repo.getCooldown(conta.id), null)
@@ -889,7 +914,7 @@ test('remover a conta tira membro, espera e checagem da cadeia no SQLite e mant�
   }
 })
 
-test('arquivo de chaves ilegível não é regravado: gravar, esquecer e remover conta do Openia recusam', () => {
+test('arquivo de chaves ilegível não é regravado: gravar, esquecer e remover conta do Openia recusam', async () => {
   // Antes: readSecrets devolvia {} em silêncio, e setSecret(C) regravava o
   // arquivo só com C — as chaves de A e B sumiam.
   const env = createEnvironment()
@@ -899,32 +924,32 @@ test('arquivo de chaves ilegível não é regravado: gravar, esquecer e remover 
     const b = env.store.create({ providerId: 'openia', label: 'b' })
     const c = env.store.create({ providerId: 'openia', label: 'c' })
     const codex = env.store.create({ providerId: 'codex', label: 'codex' })
-    env.store.setSecret(a.id, 'chave-a')
-    env.store.setSecret(b.id, 'chave-b')
+    await env.store.setSecret(a.id, 'chave-a')
+    await env.store.setSecret(b.id, 'chave-b')
 
     const secretsPath = path.join(env.userData, 'config', 'cli-account-secrets.bin')
     const ilegivel = Buffer.from('cifrado-por-outro-chaveiro\u0000\u0001', 'utf8')
     fs.writeFileSync(secretsPath, ilegivel)
 
-    assert.throws(() => env.store.setSecret(c.id, 'chave-c'), (error) => {
+    await assert.rejects(() => env.store.setSecret(c.id, 'chave-c'), (error) => {
       assert.equal(error.code, 'CLI_ACCOUNT_SECRETS_UNREADABLE')
       assert.match(error.message, /ilegível/)
       return true
     })
-    assert.throws(() => env.store.forgetSecret(a.id), { code: 'CLI_ACCOUNT_SECRETS_UNREADABLE' })
-    assert.throws(() => env.store.remove(b.id, { confirmed: true }), { code: 'CLI_ACCOUNT_SECRETS_UNREADABLE' })
+    await assert.rejects(() => env.store.forgetSecret(a.id), { code: 'CLI_ACCOUNT_SECRETS_UNREADABLE' })
+    await assert.rejects(() => env.store.remove(b.id, { confirmed: true }), { code: 'CLI_ACCOUNT_SECRETS_UNREADABLE' })
     assert.deepEqual(fs.readFileSync(secretsPath), ilegivel, 'o arquivo de chaves foi regravado')
     assert.ok(env.store.list().some((conta) => conta.id === b.id), 'a conta do Openia sumiu sem apagar a chave')
 
     // Uma conta sem chave (Codex) continua removível, e a lista segue legível.
-    assert.equal(env.store.remove(codex.id, { confirmed: true }).removed, true)
+    assert.equal((await env.store.remove(codex.id, { confirmed: true })).removed, true)
     assert.equal(env.store.list().find((conta) => conta.id === a.id)?.secretConfigured, false)
   } finally {
     env.cleanup()
   }
 })
 
-test('conta do Claude por chave de API guarda a chave cifrada e põe ANTHROPIC_API_KEY no ambiente', () => {
+test('conta do Claude por chave de API guarda a chave cifrada e põe ANTHROPIC_API_KEY no ambiente', async () => {
   const env = createEnvironment()
   try {
     const conta = env.store.create({ providerId: 'claude', label: 'API', authKind: 'api-key' })
@@ -935,7 +960,7 @@ test('conta do Claude por chave de API guarda a chave cifrada e põe ANTHROPIC_A
     assert.equal(semChave.ok, false)
     assert.match(semChave.message, /chave de API/)
 
-    env.store.setSecret(conta.id, 'sk-ant-chave-de-teste')
+    await env.store.setSecret(conta.id, 'sk-ant-chave-de-teste')
     assert.equal(env.store.validateAccount(conta.id, 'claude').ok, true)
     assert.equal(env.store.isApiKeyAccount(conta.id), true)
 
@@ -955,13 +980,13 @@ test('conta do Claude por chave de API guarda a chave cifrada e põe ANTHROPIC_A
   }
 })
 
-test('conta do Claude com login não recebe chave nem ANTHROPIC_API_KEY', () => {
+test('conta do Claude com login não recebe chave nem ANTHROPIC_API_KEY', async () => {
   const env = createEnvironment()
   try {
     const conta = env.store.create({ providerId: 'claude', label: 'Max' })
     assert.equal(conta.authKind, undefined)
     assert.equal(env.store.isApiKeyAccount(conta.id), false)
-    assert.throws(() => env.store.setSecret(conta.id, 'sk-ant-x'), /não guarda chave/)
+    await assert.rejects(() => env.store.setSecret(conta.id, 'sk-ant-x'), /não guarda chave/)
     assert.deepEqual(Object.keys(env.store.buildEnv(conta.id, 'claude')), ['CLAUDE_CONFIG_DIR'])
     const [publica] = env.store.list('claude')
     assert.equal('secretConfigured' in publica, false)
@@ -1050,14 +1075,14 @@ test('tipo de conta por chave é só o do próprio provedor', () => {
   }
 })
 
-test('remover a conta do Claude por chave esquece a chave dela', () => {
+test('remover a conta do Claude por chave esquece a chave dela', async () => {
   const env = createEnvironment()
   try {
     const conta = env.store.create({ providerId: 'claude', label: 'API', authKind: 'api-key' })
     const outra = env.store.create({ providerId: 'openia', label: 'OR' })
-    env.store.setSecret(conta.id, 'sk-ant-uma')
-    env.store.setSecret(outra.id, 'sk-or-outra')
-    env.store.remove(conta.id, CONFIRMADO)
+    await env.store.setSecret(conta.id, 'sk-ant-uma')
+    await env.store.setSecret(outra.id, 'sk-or-outra')
+    await env.store.remove(conta.id, CONFIRMADO)
     assert.equal(env.store.buildEnv(outra.id, 'openia').OPENROUTER_API_KEY, 'sk-or-outra')
     const arquivo = fs.readFileSync(path.join(env.userData, 'config', 'cli-account-secrets.bin'), 'utf8')
     assert.equal(arquivo.includes('sk-ant-uma'), false)
@@ -1145,14 +1170,14 @@ test('renomear recusa nome vazio, nome repetido no mesmo provedor, conta inexist
   }
 })
 
-test('a chave de uma conta é copiada ao guardar e sai da cópia quando a conta é removida', () => {
+test('a chave de uma conta é copiada ao guardar e sai da cópia quando a conta é removida', async () => {
   const copias = []
   const env = createEnvironment({ mirror: (antes, depois) => copias.push([Object.keys(antes), depois]) })
 
   try {
     const conta = env.store.create({ providerId: 'openia', label: 'chave' })
-    env.store.setSecret(conta.id, 'sk-segredo')
-    env.store.remove(conta.id, { confirmed: true })
+    await env.store.setSecret(conta.id, 'sk-segredo')
+    await env.store.remove(conta.id, { confirmed: true })
 
     assert.deepEqual(copias, [
       [[], { [conta.id]: 'sk-segredo' }],

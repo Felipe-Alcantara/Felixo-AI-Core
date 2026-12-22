@@ -8,14 +8,15 @@ const os = require('node:os')
 const path = require('node:path')
 
 const { createMcpRegistry } = require('../mcp/mcp-registry.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createN8nMcp, criarLeitorDeFerramentas, N8N_MCP_ID, N8N_MCP_EDICAO_ID, FERRAMENTAS_DE_EDICAO } = require('./n8n-mcp.cjs')
 
-const safeStorage = {
+const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
   getSelectedStorageBackend: () => 'os_crypt',
   encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
   decryptString: (value) => Buffer.from(Buffer.isBuffer(value) ? value.toString('utf8') : value, 'base64').toString('utf8'),
-}
+})
 
 const TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0ZSJ9.assinatura-do-token'
 
@@ -128,7 +129,7 @@ test('token recusado, n8n desligado ou token malformado: nada é guardado', asyn
 
 test('um MCP "n8n" cadastrado à mão não é sobrescrito', () =>
   cenario({}, async ({ registry, n8nMcp }) => {
-    registry.save({ id: 'n8n', transporte: 'http', url: 'https://outro.exemplo.com/mcp', segredos: [] })
+    await registry.save({ id: 'n8n', transporte: 'http', url: 'https://outro.exemplo.com/mcp', segredos: [] })
     const r = await n8nMcp.salvarToken(TOKEN)
     assert.equal(r.ok, false)
     assert.match(r.message, /cadastrado à mão/)
@@ -142,7 +143,7 @@ test('remover tira os dois cadastros e o token do cofre, e guarda a escolha "em 
   cenario({}, async ({ registry, n8nMcp }) => {
     await n8nMcp.salvarToken(TOKEN)
     // Como a tela genérica de MCP salva: com a origem do cadastro original (mcp-servers.ts) e sem a trava.
-    registry.save({ id: N8N_MCP_ID, origem: 'adicao:n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', segredos: ['Authorization'], emTodoAgente: true })
+    await registry.save({ id: N8N_MCP_ID, origem: 'adicao:n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', segredos: ['Authorization'], emTodoAgente: true })
     await n8nMcp.salvarToken(`${TOKEN}-novo`)
     const n8n = registry.resolve([N8N_MCP_ID]).find((server) => server.id === N8N_MCP_ID)
     assert.equal(n8n.emTodoAgente, true)

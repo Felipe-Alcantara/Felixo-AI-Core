@@ -31,19 +31,19 @@ function createNotionService({
     return clientFactory({ token: credential.token })
   }
 
-  function listConnections() {
+  async function listConnections() {
     return {
       connections: connectionStore.list(),
-      secureStorage: connectionStore.canStoreSecret(),
+      secureStorage: await connectionStore.canStoreSecret(),
     }
   }
 
-  function saveConnection(input) {
-    return { connection: connectionStore.save(input) }
+  async function saveConnection(input) {
+    return { connection: await connectionStore.save(input) }
   }
 
-  function removeConnection(connectionId) {
-    const removed = connectionStore.remove(connectionId)
+  async function removeConnection(connectionId) {
+    const removed = await connectionStore.remove(connectionId)
     if (removed && typeof connectionId === 'string' && connectionId.trim()) {
       try {
         cacheRepository.clearConnection({ connectionId })
