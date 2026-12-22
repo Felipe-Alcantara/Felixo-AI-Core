@@ -9,6 +9,7 @@ const {
   app,
   autoUpdater,
   BrowserWindow,
+  desktopCapturer,
   dialog,
   Menu,
   ipcMain,
@@ -20,6 +21,7 @@ const {
   screen,
   session,
   shell,
+  systemPreferences,
   Tray,
 } = require('electron')
 const path = require('node:path')
@@ -1538,6 +1540,10 @@ app.whenReady().then(async () => {
     screen,
     globalShortcut: require('electron').globalShortcut,
     getMainWindow,
+    session,
+    desktopCapturer,
+    systemPreferences,
+    getAllWindows: () => BrowserWindow.getAllWindows(),
   })
   canvasFilesHandlers = registerCanvasFilesIpcHandlers(getMainWindow, appPaths)
   contextFilesHandlers = registerContextFilesIpcHandlers(appPaths, {

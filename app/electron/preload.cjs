@@ -510,11 +510,14 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('desktop-attention:open', handler)
     },
   },
-  // Janelas de outros programas encaixadas na mesa: a tela manda quem está onde, o principal mexe.
+  // Janelas de outros programas na mesa: a tela manda quem está onde, o principal mexe; `live*` é a imagem ao vivo.
   windowDock: {
     availability: () => ipcRenderer.invoke('window-dock:availability'),
     list: () => ipcRenderer.invoke('window-dock:list'),
     sync: (state) => ipcRenderer.invoke('window-dock:sync', state),
+    liveSources: () => ipcRenderer.invoke('window-dock:live-sources'),
+    liveChoose: (id) => ipcRenderer.invoke('window-dock:live-choose', id),
+    liveRaise: (id) => ipcRenderer.invoke('window-dock:live-raise', id),
     onEvent: (callback) => {
       const handler = (_event, payload) => callback(payload)
       ipcRenderer.on('window-dock:event', handler)

@@ -4,11 +4,12 @@
  * @module window-dock-ipc-handlers
  * Canais `window-dock:*` e a ligação do encaixe com a janela principal: onde o
  * painel cai no monitor, o que acontece quando o Felixo se move, minimiza ou
- * fecha, e o atalho de voltar.
+ * fecha, e o atalho de voltar. E os canais da imagem ao vivo (`window-live.cjs`).
  */
 
 const { createWindowDockService } = require('./window-dock-service.cjs')
 const { createWindowsDockAdapter } = require('./window-dock-win32.cjs')
+const { createWindowLive } = require('./window-live.cjs')
 
 const EVENT_CHANNEL = 'window-dock:event'
 const REASON = 'Por enquanto, encaixar janelas só funciona no Windows.'
@@ -51,7 +52,19 @@ function nativeHandle(win) {
   return String(handle.length >= 8 ? handle.readBigUInt64LE() : handle.readUInt32LE())
 }
 
-function registerWindowDockIpcHandlers({ ipcMain, app, screen, globalShortcut, getMainWindow, platform = process.platform, adapter }) {
+function registerWindowDockIpcHandlers({
+  ipcMain,
+  app,
+  screen,
+  globalShortcut,
+  getMainWindow,
+  platform = process.platform,
+  adapter,
+  session,
+  desktopCapturer,
+  systemPreferences,
+  getAllWindows,
+}) {
   const current = () => {
     const win = getMainWindow()
     return win && !win.isDestroyed() ? win : null
@@ -106,7 +119,14 @@ function registerWindowDockIpcHandlers({ ipcMain, app, screen, globalShortcut, g
   screen.on?.('display-metrics-changed', reposition)
   app.on('will-quit', () => service.dispose())
 
-  ipcMain.handle('window-dock:availability', () => service.availability())
+  const live = createWindowLive({ desktopCapturer, systemPreferences, getMainWindow, getAllWindows, platform })
+  // Só a sessão do app: as dos sites do navegador interno ficam sem captura de tela.
+  session?.defaultSession.setDisplayMediaRequestHandler((request, callback) => void live.grant(request, callback))
+
+  ipcMain.handle('window-dock:availability', async () => ({ ...(await service.availability()), picker: live.usesSystemPicker }))
+  ipcMain.handle('window-dock:live-sources', () => live.sources())
+  ipcMain.handle('window-dock:live-choose', (_event, id) => live.choose(id))
+  ipcMain.handle('window-dock:live-raise', (_event, id) => live.raise(id))
   ipcMain.handle('window-dock:list', async () => {
     try {
       return { ok: true, windows: await service.list() }

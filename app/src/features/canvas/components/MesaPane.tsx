@@ -3,12 +3,13 @@
  * por `BlocoNaMesa`) ou um painel vazio. E o "+" que os três tipos usam.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Ellipsis, SquarePlus, Unplug, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Ellipsis, MonitorOff, SquarePlus, Unplug, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { formatShortcutKeys } from '../services/canvas-shortcuts'
 import { PANE_DRAG_TYPE } from './pane-drag'
-import { EncaixarJanela, JanelaEncaixada } from './JanelaNaMesa'
+import { EncaixarJanela, JanelaAoVivo, JanelaEncaixada } from './JanelaNaMesa'
 import { soltar, useEncaixe } from './janelas-encaixadas'
+import { useImagemAoVivo } from './useImagemAoVivo'
 import { registrarLugarNaMesa } from './bloco-na-mesa'
 import { HeaderMenu, HeaderMenuGroup, HeaderMenuItem } from './TerminalHeaderMenu'
 import { MAX_DRAWER_PANES } from './terminal-drawer-panes'
@@ -196,7 +197,9 @@ export function MesaPane({
   // Janela de outro programa encaixada neste painel vazio: ela dá o nome ao cabeçalho.
   const encaixe = useEncaixe(id)
   const janela = empty ? encaixe?.janela : undefined
-  const nome = janela?.title ?? title
+  // Onde não dá para encaixar: a imagem ao vivo, que para quando este painel sai de vista.
+  const aoVivo = useImagemAoVivo(Boolean(empty) && telaCheia && !collapsed)
+  const nome = janela?.title ?? aoVivo.imagem?.titulo ?? title
 
   // O painel em foco leva o teclado, como o terminal: senão as teclas seguiam no terminal anterior.
   useEffect(() => {
@@ -212,7 +215,7 @@ export function MesaPane({
     <div
       ref={paneRef}
       role={solo ? undefined : 'group'}
-      aria-label={solo ? undefined : janela ? `Janela ${nome}` : empty ? title : `${kind ?? 'Bloco'} ${title}`}
+      aria-label={solo ? undefined : janela ? `Janela ${nome}` : aoVivo.imagem ? `Janela ${nome}, ao vivo` : empty ? title : `${kind ?? 'Bloco'} ${title}`}
       tabIndex={-1}
       data-felixo-mesa-pane={id}
       data-felixo-pane-focused={focused ? 'true' : 'false'}
@@ -304,6 +307,17 @@ export function MesaPane({
               <Unplug size={16} />
             </button>
           )}
+          {aoVivo.imagem && (
+            <button
+              type="button"
+              onClick={aoVivo.parar}
+              className="felixo-btn-icon felixo-header-btn"
+              aria-label="Parar imagem ao vivo"
+              title="Parar de mostrar esta janela: o painel fica vazio"
+            >
+              <MonitorOff size={16} />
+            </button>
+          )}
           {!solo && (
             <button
               type="button"
@@ -322,11 +336,13 @@ export function MesaPane({
       <div className={`relative flex min-h-0 flex-1 flex-col p-px ${collapsed ? 'invisible w-0' : ''}`}>
         {janela ? (
           !collapsed && <JanelaEncaixada paneId={id} telaCheia={telaCheia} encaixe={encaixe!} />
+        ) : aoVivo.imagem ? (
+          <JanelaAoVivo imagem={aoVivo.imagem} />
         ) : empty ? (
           <div data-felixo-empty-pane className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-3 text-center text-xs text-zinc-400">
             <p>Painel vazio</p>
             {onFill && <AddBesideMenu fill items={addablePanes ?? []} onPick={onFill} />}
-            {!collapsed && <EncaixarJanela paneId={id} telaCheia={telaCheia} erro={encaixe?.erro} />}
+            {!collapsed && <EncaixarJanela paneId={id} telaCheia={telaCheia} erro={encaixe?.erro} aoVivo={aoVivo} />}
           </div>
         ) : (
           // Recolhida, o lugar some e o bloco espera no canvas.

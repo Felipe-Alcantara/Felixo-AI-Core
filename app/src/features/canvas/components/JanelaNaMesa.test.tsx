@@ -127,14 +127,13 @@ describe('janela de outro programa no painel vazio', () => {
     expect(ultimoEnvio()?.windows).toEqual([])
   })
 
-  it('na gaveta lateral explica; fora do Windows não oferece nada', async () => {
+  it('na gaveta lateral só explica, com o texto do que o sistema oferece em tela cheia', () => {
     const tela = render(<Painel telaCheia={false} />)
     expect(screen.getByText(/Em tela cheia dá para encaixar/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Encaixar janela' })).toBeNull()
     window.felixo = { platform: 'linux', windowDock } as unknown as Window['felixo']
-    tela.rerender(<Painel />)
-    await assentar()
-    expect(screen.queryByText(/encaixar/i)).toBeNull()
+    tela.rerender(<Painel telaCheia={false} />)
+    expect(screen.getByText(/Em tela cheia dá para ver aqui, ao vivo,/)).toBeTruthy()
   })
 
   it('o aviso vai para um canto livre e, sem canto, sai pelo sistema uma vez', () => {

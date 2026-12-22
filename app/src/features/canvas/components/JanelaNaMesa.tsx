@@ -1,10 +1,11 @@
 /**
  * A janela de outro programa dentro de um painel vazio: o "Encaixar janela" com
  * a lista do que está aberto e, depois de encaixada, o lugar que a janela cobre.
+ * Onde o encaixe não é possível, "Mostrar janela ao vivo": a imagem, só para ver.
  * O que mexe na janela é o processo principal (`services/window-dock/`).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AppWindow } from 'lucide-react'
+import { AppWindow, MonitorPlay } from 'lucide-react'
 import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { formatShortcutKeys } from '../services/canvas-shortcuts'
 import { CAMADAS_SEM_AVISOS, temCamadaPorCima } from './camadas-por-cima'
@@ -19,29 +20,46 @@ import {
   type JanelaDoSistema,
 } from './janelas-encaixadas'
 import { HeaderMenu, HeaderMenuGroup, HeaderMenuItem } from './TerminalHeaderMenu'
+import type { ImagemAoVivo, useImagemAoVivo } from './useImagemAoVivo'
 
 const CONFERIR_LUGAR_MS = 100
 
-function ListaDeJanelas({ paneId }: { paneId: string }) {
-  const [lista, setLista] = useState<{ janelas?: JanelaDoSistema[]; erro?: string } | null>(null)
+type Janela = { id: string; title: string; app?: string; unavailable?: string }
+
+const paraEncaixar = () => window.felixo?.windowDock?.list()
+const paraVerAoVivo = () => window.felixo?.windowDock?.liveSources()
+
+function ListaDeJanelas({
+  buscar,
+  acao,
+  vazia,
+  onEscolher,
+}: {
+  buscar: () => Promise<{ ok: boolean; windows?: Janela[]; message?: string }> | undefined
+  /** Começo da dica de cada item. */
+  acao: string
+  vazia: string
+  onEscolher: (janela: Janela) => void
+}) {
+  const [lista, setLista] = useState<{ janelas?: Janela[]; erro?: string } | null>(null)
   const caixaRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let vivo = true
-    void window.felixo?.windowDock?.list().then((resposta) => {
+    void buscar()?.then((resposta) => {
       if (vivo) setLista(resposta.ok ? { janelas: resposta.windows ?? [] } : { erro: resposta.message })
     })
     return () => {
       vivo = false
     }
-  }, [])
+  }, [buscar])
   // A lista chega depois do menu abrir: o teclado vai para o primeiro item quando ela aparece.
   useEffect(() => {
     caixaRef.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus()
   }, [lista])
 
   const janelas = lista?.janelas ?? []
-  const programas = [...new Set(janelas.map((janela) => janela.app))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const programas = [...new Set(janelas.map((janela) => janela.app ?? ''))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   return (
     <div ref={caixaRef}>
       {!lista && (
@@ -51,20 +69,20 @@ function ListaDeJanelas({ paneId }: { paneId: string }) {
       )}
       {lista && janelas.length === 0 && (
         <p role="status" className="px-3 py-2 text-zinc-400">
-          {lista.erro ?? 'Nenhuma janela redimensionável aberta.'}
+          {lista.erro ?? vazia}
         </p>
       )}
       {programas.map((programa) => (
         <HeaderMenuGroup key={programa} label={programa || 'Outros programas'}>
           {janelas
-            .filter((janela) => janela.app === programa)
+            .filter((janela) => (janela.app ?? '') === programa)
             .map((janela) => (
               <HeaderMenuItem
                 key={janela.id}
                 label={janela.title}
                 unavailable={janela.unavailable}
-                title={janela.unavailable ?? `Encaixar neste painel: ${janela.title}`}
-                onSelect={() => encaixar(paneId, janela)}
+                title={janela.unavailable ?? `${acao}: ${janela.title}`}
+                onSelect={() => onEscolher(janela)}
               />
             ))}
         </HeaderMenuGroup>
@@ -73,43 +91,112 @@ function ListaDeJanelas({ paneId }: { paneId: string }) {
   )
 }
 
-/** No painel vazio. Só aparece onde há o que encaixar; fora da tela cheia, explica. */
-export function EncaixarJanela({ paneId, telaCheia, erro }: { paneId: string; telaCheia: boolean; erro?: string }) {
-  const [disponivel, setDisponivel] = useState(false)
-  const podeHaver = Boolean(window.felixo?.windowDock) && window.felixo?.platform === 'win32'
+/** No painel vazio: encaixar onde dá, a imagem ao vivo onde não dá; fora da tela cheia, explica. */
+export function EncaixarJanela({
+  paneId,
+  telaCheia,
+  erro,
+  aoVivo,
+}: {
+  paneId: string
+  telaCheia: boolean
+  erro?: string
+  aoVivo: ReturnType<typeof useImagemAoVivo>
+}) {
+  const [sistema, setSistema] = useState<{ available: boolean; picker?: boolean }>()
+  const temPonte = Boolean(window.felixo?.windowDock)
   useEffect(() => {
-    if (!podeHaver || !telaCheia) return
+    if (!temPonte || !telaCheia) return
     let vivo = true
-    // Também acorda o ajudante do Windows, para a lista não demorar no clique.
-    void window.felixo?.windowDock?.availability().then(({ available }) => vivo && setDisponivel(available))
+    // No Windows também acorda o ajudante, para a lista não demorar no clique.
+    void window.felixo?.windowDock?.availability().then((resposta) => vivo && setSistema(resposta))
     return () => {
       vivo = false
     }
-  }, [podeHaver, telaCheia])
+  }, [temPonte, telaCheia])
 
-  if (!podeHaver) return null
-  if (!telaCheia) return <p>Em tela cheia dá para encaixar aqui a janela de outro programa.</p>
-  if (!disponivel) return null
+  if (!temPonte) return null
+  if (!telaCheia) {
+    return <p>Em tela cheia dá para {window.felixo?.platform === 'win32' ? 'encaixar aqui' : 'ver aqui, ao vivo,'} a janela de outro programa.</p>
+  }
+  if (!sistema) return null
+  const falha = sistema.available ? erro : aoVivo.aviso
   return (
     <>
-      <div className="flex items-center gap-1">
-        <span aria-hidden>Encaixar janela</span>
-        <HeaderMenu
-          id="encaixar"
-          label="Encaixar janela"
-          menuLabel="Janelas abertas de outros programas"
-          title="Encaixar neste painel a janela de outro programa"
-          icon={<AppWindow size={16} />}
+      {sistema.available ? (
+        <div className="flex items-center gap-1">
+          <span aria-hidden>Encaixar janela</span>
+          <HeaderMenu
+            id="encaixar"
+            label="Encaixar janela"
+            menuLabel="Janelas abertas de outros programas"
+            title="Encaixar neste painel a janela de outro programa"
+            icon={<AppWindow size={16} />}
+          >
+            <ListaDeJanelas
+              buscar={paraEncaixar}
+              acao="Encaixar neste painel"
+              vazia="Nenhuma janela redimensionável aberta."
+              onEscolher={(janela) => encaixar(paneId, janela as JanelaDoSistema)}
+            />
+          </HeaderMenu>
+        </div>
+      ) : sistema.picker ? (
+        <button
+          type="button"
+          className="felixo-btn shrink-0 rounded-sm border border-white/10 px-1.5 py-0.5 hover:bg-white/10"
+          title="O sistema pergunta qual janela mostrar"
+          onClick={() => void aoVivo.mostrar()}
         >
-          <ListaDeJanelas paneId={paneId} />
-        </HeaderMenu>
-      </div>
-      {erro && (
+          Mostrar janela ao vivo
+        </button>
+      ) : (
+        <div className="flex items-center gap-1">
+          <span aria-hidden>Mostrar janela ao vivo</span>
+          <HeaderMenu
+            id="ao-vivo"
+            label="Mostrar janela ao vivo"
+            menuLabel="Janelas abertas de outros programas"
+            title="Ver neste painel, ao vivo, a janela de outro programa"
+            icon={<MonitorPlay size={16} />}
+          >
+            <ListaDeJanelas buscar={paraVerAoVivo} acao="Mostrar neste painel" vazia="Nenhuma outra janela aberta." onEscolher={(janela) => void aoVivo.mostrar(janela)} />
+          </HeaderMenu>
+        </div>
+      )}
+      {falha && (
         <p role="alert" className="text-amber-300">
-          {erro}
+          {falha}
         </p>
       )}
     </>
+  )
+}
+
+/** O corpo do painel com a imagem ao vivo: só para ver; o clique leva à janela de verdade. */
+export function JanelaAoVivo({ imagem }: { imagem: ImagemAoVivo }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [aviso, setAviso] = useState<string>()
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.srcObject = imagem.stream
+  }, [imagem.stream])
+
+  return (
+    <div data-felixo-janela-ao-vivo className="flex min-h-0 flex-1 flex-col gap-1 p-1 text-center text-xs text-zinc-400">
+      <button
+        type="button"
+        className="felixo-btn-flat relative min-h-0 flex-1 rounded-sm"
+        aria-label={`Trazer a janela ${imagem.titulo} para a frente`}
+        title="Trazer esta janela para a frente"
+        onClick={async () => {
+          const resposta = await window.felixo?.windowDock?.liveRaise(imagem.id ?? '')
+          setAviso(resposta?.ok ? undefined : resposta?.message)
+        }}
+      >
+        <video ref={videoRef} autoPlay muted playsInline aria-hidden className="absolute inset-0 h-full w-full object-contain" />
+      </button>
+      {aviso && <p role="status">{aviso}</p>}
+    </div>
   )
 }
 

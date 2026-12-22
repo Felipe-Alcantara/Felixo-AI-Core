@@ -3498,6 +3498,14 @@ e no build do repositorio:
   com o app, as janelas continuam normais e na barra de tarefas. Nada e gravado (o identificador nao sobrevive) e
   titulos de janela nao vao para log. Prova com janelas de verdade: `window-dock-win32.integration.test.cjs` e o
   passo "janela encaixada" do smoke do mosaico (`electron/__fixtures__/window-dock-lab.*`).
+- **Imagem ao vivo onde nao ha encaixe** (`window-live.cjs`, `useImagemAoVivo.ts`): quando `availability` responde
+  `available: false`, o painel vazio (so em tela cheia) oferece a janela pela captura do Electron. A tela escolhe a
+  janela (`window-dock:live-choose`) e chama `getDisplayMedia`; o `setDisplayMediaRequestHandler` da sessao padrao so
+  entrega a captura para o quadro principal do app, uma vez por escolha, e as sessoes dos sites ficam sem captura. No
+  Wayland nao ha lista (`picker: true`): o pedido abre o seletor do sistema, uma vez a cada captura. Video sem som, ate
+  15 quadros por segundo; as faixas sao paradas ao fechar ou recolher o painel, por um bloco, sair da tela cheia, zoom
+  em outro painel ou Felixo escondido, e nada volta sozinho. O clique chama `window-dock:live-raise`: X11 com `wmctrl`
+  ou `xdotool`, macOS abrindo o `.app` dono da janela (sem Acessibilidade); no Wayland o painel explica. Nada e gravado.
 - **O xterm segue a janela**: mover o elemento nao basta. `TerminalSessionStore` chama `open()` de novo a cada
   mudanca de hospedeiro (num terminal aberto, so troca a janela de que saem o quadro de animacao, o DPR e os
   observadores) e `release(id)` devolve o xterm a principal ANTES de uma janela fechar. Sem a primeira, com a

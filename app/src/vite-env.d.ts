@@ -1272,8 +1272,12 @@ declare global {
       /** Aviso do sistema operacional (notificação, barra de tarefas, Dock) com o app fora de foco. */
       /** Janelas de outros programas encaixadas na mesa (`services/window-dock/`). */
       windowDock?: {
-        availability: () => Promise<{ available: boolean; reason?: string }>
+        /** `picker`: quem escolhe a janela da imagem ao vivo é o seletor do sistema (Wayland). */
+        availability: () => Promise<{ available: boolean; reason?: string; picker?: boolean }>
         list: () => Promise<{ ok: boolean; windows?: { id: string; title: string; app: string; unavailable?: string }[]; message?: string }>
+        liveSources: () => Promise<{ ok: boolean; windows?: { id: string; title: string }[]; message?: string }>
+        liveChoose: (id?: string) => Promise<void>
+        liveRaise: (id: string) => Promise<{ ok: boolean; message?: string }>
         sync: (state: { windows: { id: string; rect: { x: number; y: number; width: number; height: number } | null }[]; shortcut: string }) => Promise<{ shortcutOk: boolean }>
         onEvent: (
           callback: (event: { type: 'closed'; id: string } | { type: 'size'; id: string; tooBig: boolean } | { type: 'failed'; id: string; message: string }) => void,
