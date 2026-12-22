@@ -46,6 +46,8 @@ export type OrchestrationTask = {
   note?: string
   /** Detalhe que vai ao agente; guardado enquanto a task espera, para a fila poder abri-la depois. */
   contexto?: string
+  /** Task do bloco Tarefas Notion: só o id da conexão do app, nunca o token. */
+  notionConnectionId?: string
   /** A fila abriu esta task porque sobrou vaga. */
   openedByQueue?: boolean
 }
@@ -650,6 +652,8 @@ export type CanvasGithubRequest = {
 export type CanvasAgentLaunchTask = {
   titulo: string
   contexto?: string
+  /** Só o lote montado no bloco Tarefas Notion preenche; o pedido de um coordenador nunca. */
+  notionConnectionId?: string
   /** Id que o main reservou para o bloco: é por ele que o custo do terminal entra na soma do teto. */
   nodeId?: string
 }

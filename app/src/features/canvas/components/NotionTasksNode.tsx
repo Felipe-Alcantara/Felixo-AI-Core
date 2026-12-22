@@ -13,7 +13,7 @@ import { BlockErrorBoundary } from './BlockErrorBoundary'
 import { lazyRecarregavel } from './lazy-recarregavel'
 import { readNotionAutoSync, readNotionTasksSelection, type NotionTasksSelection, type NotionTasksSelectionPatch } from '../services/notion-tasks-selection'
 import type { NewTerminalOptions } from '../services/new-terminal-options'
-import type { NotionTasksNodeData } from '../types'
+import type { CanvasAgentLaunchTask, NotionTasksNodeData } from '../types'
 
 /** `onDataChange` vem do CanvasView, como no bloco de página web. */
 type NotionTasksNodeDataWithHandler = NotionTasksNodeData & {
@@ -21,6 +21,7 @@ type NotionTasksNodeDataWithHandler = NotionTasksNodeData & {
   /** Abre um agente já com a task (ponte do CanvasView); ausente = sem o botão. */
   onSendToAgent?: (options: NewTerminalOptions) => void
   onWriteTasks?: (selection: NotionTasksSelection) => void
+  onOpenBatch?: (tasks: CanvasAgentLaunchTask[]) => Promise<{ ok: boolean; message: string }>
   canvasProjects?: readonly unknown[]
 }
 
@@ -71,7 +72,7 @@ export function NotionTasksNode({ id, data, selected }: NodeProps) {
                   </div>
                 }
               >
-                <Panel savedSelection={savedSelection} onSelectionChange={saveSelection} savedAutoSync={readNotionAutoSync(nodeData)} onAutoSyncChange={(enabled) => nodeData.onDataChange?.(id, { notionAutoSync: enabled })} onSendToAgent={nodeData.onSendToAgent} onWriteTasks={nodeData.onWriteTasks} canvasProjects={nodeData.canvasProjects} />
+                <Panel savedSelection={savedSelection} onSelectionChange={saveSelection} savedAutoSync={readNotionAutoSync(nodeData)} onAutoSyncChange={(enabled) => nodeData.onDataChange?.(id, { notionAutoSync: enabled })} onSendToAgent={nodeData.onSendToAgent} onWriteTasks={nodeData.onWriteTasks} onOpenBatch={nodeData.onOpenBatch} canvasProjects={nodeData.canvasProjects} />
               </Suspense>
             )
           }}

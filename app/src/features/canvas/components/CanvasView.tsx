@@ -1282,6 +1282,11 @@ function CanvasInner({
     const preset = buildTaskWriterPreset(selection)
     if (preset) setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1, launch: false }))
   }, [])
+  // Mesma ponte para o lote do bloco Tarefas Notion: `startTaskBatch` também vem depois.
+  const startTaskBatchRef = useRef<(tasks: CanvasAgentLaunchTask[], cwd: string) => Promise<{ ok: boolean; message: string }>>(
+    async () => ({ ok: false, message: 'O canvas ainda está carregando. Tente de novo.' }),
+  )
+  const openNotionBatch = useCallback((tasks: CanvasAgentLaunchTask[]) => startTaskBatchRef.current(tasks, ''), [])
   const openCloudTerminalRef = useRef<(options: NewTerminalOptions) => void>(() => {})
   const openCloudTerminal = useCallback(
     (options: NewTerminalOptions) => openCloudTerminalRef.current(options),
@@ -1737,6 +1742,7 @@ function CanvasInner({
           onDataChange: updateNodeData,
           onSendToAgent: openCloudTerminal,
           onWriteTasks: writeTasksFromNotion,
+          onOpenBatch: openNotionBatch,
         }))
       }
 
@@ -1822,6 +1828,7 @@ function CanvasInner({
     structuralNodes,
     openCloudTerminal,
     writeTasksFromNotion,
+    openNotionBatch,
     openTerminal,
     openTerminalInWindow,
     projects,
@@ -2672,11 +2679,10 @@ function CanvasInner({
     [addOrchestrationGroup],
   )
 
-  // Lote que a própria pessoa escreveu no painel Orquestrador: o main aplica os tetos à quantidade.
-  const startOrchestrationBatch = useCallback(
-    async (text: string, cwd: string): Promise<{ ok: boolean; message: string }> => {
-      const { tasks, ignored } = parseBatchText(text)
-      if (tasks.length === 0) return { ok: false, message: 'Escreva ao menos uma task (uma por linha).' }
+  // Lote que a própria pessoa montou (texto no painel Orquestrador ou seleção no bloco Tarefas
+  // Notion): o main aplica os tetos à quantidade.
+  const startTaskBatch = useCallback(
+    async (tasks: CanvasAgentLaunchTask[], cwd: string): Promise<{ ok: boolean; message: string }> => {
       const plan = await window.felixo?.canvas?.planAgentLaunch?.({ count: tasks.length })
       if (!plan?.ok) return { ok: false, message: plan?.message ?? 'Não foi possível planejar a abertura dos agentes.' }
       const open = plan.abrir ?? 0
@@ -2689,13 +2695,26 @@ function CanvasInner({
         message: [
           `${open} ${open === 1 ? 'agente aberto' : 'agentes abertos'}.`,
           waiting > 0 ? `${waiting} ${waiting === 1 ? 'task ficou esperando' : 'tasks ficaram esperando'}: ${plan.message}` : '',
-          ignored > 0 ? `${ignored} passaram do máximo de ${MAX_BATCH_TASKS} e foram ignoradas.` : '',
         ]
           .filter(Boolean)
           .join(' '),
       }
     },
     [addOrchestrationGroup],
+  )
+  useEffect(() => {
+    startTaskBatchRef.current = startTaskBatch
+  }, [startTaskBatch])
+
+  const startOrchestrationBatch = useCallback(
+    async (text: string, cwd: string): Promise<{ ok: boolean; message: string }> => {
+      const { tasks, ignored } = parseBatchText(text)
+      if (tasks.length === 0) return { ok: false, message: 'Escreva ao menos uma task (uma por linha).' }
+      const result = await startTaskBatch(tasks, cwd)
+      if (!result.ok || ignored === 0) return result
+      return { ok: true, message: `${result.message} ${ignored} passaram do máximo de ${MAX_BATCH_TASKS} e foram ignoradas.` }
+    },
+    [startTaskBatch],
   )
 
   // Fila do lote: abre no mesmo grupo o que os tetos deixarem das tasks que esperam, já com o pedido enviado.

@@ -30,8 +30,10 @@ import {
 import { DeferredMarkdownContent } from '../../../shared/components/DeferredMarkdownContent'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
 import { useDismissOnOutside } from '../../../shared/focus/useDismissOnOutside'
-import { buildNotionTaskAgentOptions } from '../../services/notion-task-agent'
+import { buildNotionTaskAgentOptions, buildTaskContext } from '../../services/notion-task-agent'
+import { MAX_BATCH_TASKS } from '../../services/orchestration-batch'
 import type { NewTerminalOptions } from '../../services/new-terminal-options'
+import type { CanvasAgentLaunchTask } from '../../types'
 import type {
   NotionConnection,
   NotionDatabase,
@@ -189,6 +191,7 @@ export function NotionTasksPanel({
   onAutoSyncChange,
   onSendToAgent,
   onWriteTasks,
+  onOpenBatch,
   canvasProjects,
 }: {
   savedSelection?: NotionTasksSelection
@@ -199,6 +202,8 @@ export function NotionTasksPanel({
   onSendToAgent?: (options: NewTerminalOptions) => void
   /** Abre o formulário do Agente com o Escritor de tasks neste database; ausente = sem o botão. */
   onWriteTasks?: (selection: NotionTasksSelection) => void
+  /** Abre as linhas marcadas como um lote do Orquestrador; sem ele as caixas não aparecem. */
+  onOpenBatch?: (tasks: CanvasAgentLaunchTask[]) => Promise<{ ok: boolean; message: string }>
   /** Lista de projetos do canvas: cada recarga dela (pasta cadastrada ou removida) faz o Painel reler. */
   canvasProjects?: readonly unknown[]
 } = {}) {
@@ -280,6 +285,20 @@ export function NotionTasksPanel({
   // Linhas montadas no DOM: uma página por vez (2.000 linhas × N colunas pesam); reinicia ao trocar de database.
   const [rowLimitState, setRowLimitState] = useState<{ key: string; limit: number }>({ key: '', limit: ROW_PAGE_SIZE })
   const rowLimit = rowLimitState.key === dataSourceId ? rowLimitState.limit : ROW_PAGE_SIZE
+  // Linhas marcadas para o lote, na ordem em que foram marcadas; trocar de database zera.
+  const [batchState, setBatchState] = useState<{ key: string; ids: string[] }>({ key: '', ids: [] })
+  const [batchBusy, setBatchBusy] = useState(false)
+  const batchTasks = useMemo(() => {
+    if (batchState.key !== dataSourceId) return []
+    const byId = new Map(tasks.map((task) => [task.id, task]))
+    return batchState.ids.flatMap((id) => byId.get(id) ?? [])
+  }, [batchState, dataSourceId, tasks])
+  const batchIds = new Set(batchTasks.map((task) => task.id))
+  const toggleBatchTask = (taskId: string) =>
+    setBatchState({
+      key: dataSourceId,
+      ids: batchIds.has(taskId) ? [...batchIds].filter((id) => id !== taskId) : [...batchIds, taskId],
+    })
 
   const statusOptions = useMemo(() => {
     const values = new Set<string>()
@@ -1048,6 +1067,44 @@ export function NotionTasksPanel({
    * Confere a CLI (sem token), lê o corpo atual e abre o agente do preset
    * "Tasks do Notion" com a conexão do app: o token nunca passa por aqui.
    */
+  async function openSelectedBatch() {
+    if (!api || !onOpenBatch || !connectionId || batchBusy) return
+    setError(null)
+    setBatchBusy(true)
+    try {
+      const status = await api.cliStatus()
+      const cli = status.ok ? status.cli : undefined
+      if (cli?.installed === false) {
+        setError(`A CLI notion-tasks não está instalada neste computador. Instale com "${cli.installHint}" e envie de novo.`)
+        return
+      }
+      const batch: CanvasAgentLaunchTask[] = []
+      // Uma leitura por vez: o Notion limita os pedidos por segundo.
+      for (const task of batchTasks) {
+        const content = await api.getTaskContent({ connectionId, pageId: task.id })
+        batch.push({
+          titulo: task.title.trim() || 'sem título',
+          contexto: buildTaskContext(task, content.ok ? content.content : undefined),
+          notionConnectionId: connectionId,
+        })
+      }
+      const result = await onOpenBatch(batch)
+      if (!result.ok) {
+        setError(result.message)
+        return
+      }
+      setBatchState({ key: dataSourceId, ids: [] })
+      setMessage(
+        `${result.message} Acompanhe no painel Orquestrador, em "Lote de tasks".` +
+          (cli?.activeProfile ? ` Atenção: o perfil "${cli.activeProfile}" da CLI vence a conexão do app; confira que é o mesmo workspace.` : ''),
+      )
+    } catch {
+      setError('Não foi possível abrir o lote.')
+    } finally {
+      setBatchBusy(false)
+    }
+  }
+
   async function sendTaskToAgent(task: NotionTask) {
     if (!api || !onSendToAgent || !connectionId) return
     setError(null)
@@ -1449,6 +1506,16 @@ export function NotionTasksPanel({
               />
             ) : (
             <>
+            {onOpenBatch && batchTasks.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-white/3 px-3 py-2 text-xs text-zinc-300" role="group" aria-label="Lote selecionado">
+                <span className="min-w-0 flex-1">
+                  {batchTasks.length === 1 ? '1 task selecionada' : `${batchTasks.length} tasks selecionadas`}
+                  {batchTasks.length >= MAX_BATCH_TASKS ? ` (máximo de ${MAX_BATCH_TASKS} por lote)` : ''}
+                </span>
+                <button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100 disabled:opacity-50" onClick={() => setBatchState({ key: dataSourceId, ids: [] })} disabled={batchBusy}>Limpar seleção</button>
+                <button type="button" className="felixo-btn felixo-primary-action flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" onClick={() => void openSelectedBatch()} disabled={batchBusy}><Bot size={13} aria-hidden="true" /> {batchBusy ? 'Abrindo…' : 'Abrir lote'}</button>
+              </div>
+            )}
             <div className="mt-3 overflow-hidden rounded-lg border border-white/10 bg-zinc-950/35">
               <div className="overflow-x-auto">
                 <table className="min-w-[760px] w-full table-fixed border-collapse text-xs" aria-label="Tarefas do Notion">
@@ -1491,6 +1558,7 @@ export function NotionTasksPanel({
                             </td>}
                             <td className={`sticky ${taskMode ? 'left-12' : 'left-0'} z-10 bg-zinc-950 px-3 py-2.5 group-hover:bg-zinc-900`}>
                               <div className="flex min-w-0 items-center gap-1">
+                                {onOpenBatch && <input type="checkbox" className="shrink-0" checked={batchIds.has(task.id)} onChange={() => toggleBatchTask(task.id)} disabled={batchBusy || (!batchIds.has(task.id) && batchIds.size >= MAX_BATCH_TASKS)} aria-label={`Selecionar ${task.title} para o lote`} title="Selecionar para o lote" />}
                                 {hasDetails ? <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200" onClick={() => toggleTaskDetails(task)} aria-label={isExpanded ? `Recolher ${task.title}` : `Ver detalhes de ${task.title}`} title={isExpanded ? 'Recolher detalhes' : 'Ver detalhes'}>{isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button> : <span className="w-[19px] shrink-0" />}
                                 <span className={`min-w-0 flex-1 whitespace-normal wrap-break-word font-medium ${task.completed ? 'line-through' : 'text-zinc-100'}`} title={task.title}>{task.title}</span>
                                 {task.url && <a className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-600 hover:bg-white/10 hover:text-(--f-core-white-soft)" href={task.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${task.title}`} title="Abrir no Notion"><ExternalLink size={13} /></a>}

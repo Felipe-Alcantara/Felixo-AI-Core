@@ -1068,7 +1068,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/OrchestrationBatchSection.tsx`,
     states: {
-      normal: 'Seção "Lote de tasks" no alto do painel Orquestrador: campo de tasks (uma por linha, "título :: contexto" opcional), campo de pasta do projeto, "Abrir agentes" e, abaixo, um bloco por lote (do mais novo ao mais antigo) com o nome do grupo, o resumo ("N de M concluídas · rodando · falharam · esperando") e uma linha por task com o estado (Esperando, Rodando, Concluída, Falhou) e, na que a fila abriu, "abriu por vaga"; lote com task esperando ganha o interruptor "Abrir e começar as que esperam quando houver vaga"',
+      normal: 'Seção "Lote de tasks" no alto do painel Orquestrador: campo de tasks (uma por linha, "título :: contexto" opcional), campo de pasta do projeto, "Abrir agentes" e, abaixo, um bloco por lote (do mais novo ao mais antigo) com o nome do grupo, o resumo ("N de M concluídas · rodando · falharam · esperando") e uma linha por task com o estado (Esperando, Rodando, Concluída, Falhou) (o lote aberto no bloco Tarefas Notion aparece aqui também) e, na que a fila abriu, "abriu por vaga"; lote com task esperando ganha o interruptor "Abrir e começar as que esperam quando houver vaga"',
       empty: 'Sem lote ainda: só o formulário e a dica; sem task escrita, "Abrir agentes" fica aria-disabled',
       pending: '"Abrindo…" no botão enquanto o main planeja a abertura e o canvas cria o grupo; um segundo clique é ignorado',
       success: '"N agentes abertos." (e "M tasks ficaram esperando: <teto atingido>" quando o teto cortou o lote) em role="status"',
@@ -1100,7 +1100,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'Pedir as que esperam de novo',
         kind: 'button',
-        effect: 'Preenche o campo de tasks com título e contexto das que esperam, para a pessoa enviar de novo; não abre nada sozinho',
+        effect: 'Preenche o campo de tasks com título e contexto das que esperam, para a pessoa enviar de novo; não abre nada sozinho. As vindas do bloco Tarefas Notion ficam de fora (só a fila as abre) e, se forem as únicas, o botão não aparece',
         failure: 'Sem falha própria (estado local); substitui o que estava escrito no campo',
       },
       {

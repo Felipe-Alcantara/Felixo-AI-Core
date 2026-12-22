@@ -25,6 +25,21 @@ describe('buildOrchestratedAgentOptions', () => {
     expect(options[0].args?.join(' ')).toContain('gpt-5.5')
   })
 
+  it('task do bloco Tarefas Notion sai como no "Enviar para agente", sem trocar a das outras', () => {
+    const tasks = [{ titulo: 'Do Notion', contexto: 'corpo da task', notionConnectionId: 'conn-1' }, { titulo: 'Escrita à mão' }]
+    const [notion, typed] = buildOrchestratedAgentOptions(tasks, { ...defaults, agentValue: 'claude', accountId: 'conta-1' })
+    expect(notion).toMatchObject({ command: 'codex', notionConnectionId: 'conn-1', preset: { id: 'native:tasks-notion' } })
+    expect(notion.label).toBe('Orquestração 1/2 · Do Notion')
+    expect(notion.preset?.contextPrompt).toContain('corpo da task')
+    expect(notion.preset?.firstRequest).toBeUndefined()
+    expect(notion.accountId).toBeUndefined()
+    expect(typed).toMatchObject({ command: 'claude', accountId: 'conta-1' })
+    expect(typed.notionConnectionId).toBeUndefined()
+    // Aberta pela fila, o pedido já vai enviado, como nas demais.
+    const [queued] = buildOrchestratedAgentOptions(tasks, defaults, undefined, true)
+    expect(queued.preset?.firstRequest).toContain('Execute agora')
+  })
+
   it('numera o lote no rótulo e corta título comprido', () => {
     const [first, , last] = buildOrchestratedAgentOptions(
       [{ titulo: 'x'.repeat(100) }, { titulo: 'b' }, { titulo: 'c' }],

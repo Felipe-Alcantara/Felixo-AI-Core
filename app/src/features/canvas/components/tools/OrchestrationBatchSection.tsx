@@ -112,6 +112,8 @@ export function OrchestrationBatchSection({
       {batches.map((batch) => {
         const summary = summarizeOrchestration(batch.orchestration.tasks)
         const waiting = batch.orchestration.tasks.filter((task) => task.state === 'waiting')
+        // As do bloco Tarefas Notion não cabem no campo (contexto de várias linhas e conexão): só a fila as abre.
+        const retypable = waiting.filter((task) => !task.notionConnectionId)
         return (
           <div key={batch.groupId} data-felixo-orchestration-group={batch.groupId} className="space-y-1 border-t border-white/10 pt-2">
             <div className="flex items-center gap-2">
@@ -164,19 +166,21 @@ export function OrchestrationBatchSection({
                     </p>
                   )
                 )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setText(
-                      waiting
-                        .map((task) => (task.contexto ? `${task.titulo}${CONTEXT_SEPARATOR}${task.contexto}` : task.titulo))
-                        .join('\n'),
-                    )
-                  }
-                  className="felixo-btn rounded-sm px-1.5 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-                >
-                  Pedir as que esperam de novo
-                </button>
+                {retypable.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setText(
+                        retypable
+                          .map((task) => (task.contexto ? `${task.titulo}${CONTEXT_SEPARATOR}${task.contexto}` : task.titulo))
+                          .join('\n'),
+                      )
+                    }
+                    className="felixo-btn rounded-sm px-1.5 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+                  >
+                    Pedir as que esperam de novo
+                  </button>
+                )}
               </>
             )}
           </div>

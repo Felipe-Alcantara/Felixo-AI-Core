@@ -135,6 +135,16 @@ function normalizeCanvasBundle(value) {
         },
       }
     }
+    if (node.type === 'group' && Array.isArray(node.data?.orchestration?.tasks)) {
+      // A task vinda do bloco Tarefas Notion guarda o corpo da página e a conexão
+      // enquanto espera a vez: os dois são desta pessoa e desta máquina.
+      const tasks = node.data.orchestration.tasks.map((task) => {
+        if (!task?.notionConnectionId) return task
+        const { notionConnectionId: _connection, contexto: _contexto, ...portableTask } = task
+        return portableTask
+      })
+      return { ...node, data: { ...node.data, orchestration: { ...node.data.orchestration, tasks } } }
+    }
     if (node.type === 'n8nExecutions') {
       // O filtro aponta para um workflow da instância desta pessoa; a marca de falhas é daqui.
       const data = node.data && typeof node.data === 'object' ? node.data : {}

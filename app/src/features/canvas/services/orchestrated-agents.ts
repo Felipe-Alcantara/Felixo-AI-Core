@@ -2,10 +2,12 @@ import type { CanvasAgentLaunchTask } from '../types'
 import { buildAgentArgs, getAgent, isEffortValidForModel, type AgentId, type EffortLevel } from './agent-launch-options'
 import { CHAIN_ACCOUNT_VALUE, SHELL_AGENT_VALUE, type AgentLaunchPreferences } from './agent-launch-preferences'
 import type { NewTerminalOptions } from './new-terminal-options'
+import { buildNotionContextAgentOptions } from './notion-task-agent'
 
 const TITLE_MAX = 40
 const FALLBACK_AGENT: AgentId = 'claude'
 
+const FIRST_REQUEST = 'Execute agora a task descrita no seu contexto.'
 const ORCHESTRATED_RULES =
   'Você é um sub-agente aberto por um coordenador, com uma task só. Execute SOMENTE a task abaixo e não abra outros agentes. Ao terminar, diga o que foi feito, o que foi medido e o que ficou pendente; se faltar decisão, pergunte à pessoa em vez de supor.'
 
@@ -18,6 +20,10 @@ const ORCHESTRATED_RULES =
  *
  * `start` envia o pedido sozinho (a fila abre sem ninguém olhando); sem ele o
  * contexto fica digitado esperando o Enter da pessoa.
+ *
+ * Task escolhida no bloco Tarefas Notion (`notionConnectionId`) sai pelo mesmo
+ * caminho do "Enviar para agente": CLI e modelo do preset "Tasks do Notion",
+ * não os do launcher.
  *
  * Módulo puro: quem cria os blocos é o canvas.
  */
@@ -48,6 +54,13 @@ export function buildOrchestratedAgentOptions(
 
   return tasks.map((task, index) => {
     const title = task.titulo.trim() || 'sem título'
+    const label = `Orquestração ${index + 1}/${tasks.length} · ${title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}`
+    const notion = task.notionConnectionId
+      ? buildNotionContextAgentOptions({ title, context: task.contexto ?? '', connectionId: task.notionConnectionId, cwd: cwd || undefined })
+      : null
+    if (notion?.preset) {
+      return { ...notion, label, preset: { ...notion.preset, ...(start ? { firstRequest: FIRST_REQUEST } : {}) } }
+    }
     return {
       command: agent.command,
       args,
@@ -56,7 +69,7 @@ export function buildOrchestratedAgentOptions(
       ...(accountId ? { accountId } : {}),
       // Os sub-agentes ficam na mesma sessão do GitHub do último lançamento.
       ...(preferences.githubSessionChoice ? { githubSessionChoice: preferences.githubSessionChoice } : {}),
-      label: `Orquestração ${index + 1}/${tasks.length} · ${title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}`,
+      label,
       preset: {
         name: 'Sub-agente do orquestrador',
         contextPrompt: [ORCHESTRATED_RULES, '## Task', `- Título: ${title}`, task.contexto ? `\n${task.contexto}` : '']
@@ -64,7 +77,7 @@ export function buildOrchestratedAgentOptions(
           .join('\n'),
         skillIds: [],
         color: 'violet',
-        ...(start ? { firstRequest: 'Execute agora a task descrita no seu contexto.' } : {}),
+        ...(start ? { firstRequest: FIRST_REQUEST } : {}),
       },
     }
   })

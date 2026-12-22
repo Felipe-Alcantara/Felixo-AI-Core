@@ -465,8 +465,12 @@ ocupacao e chama `openWaitingTasks`; vaga e `maxAgentsPerTurn` menos os terminai
 (falha segura a vaga), e o processo principal responde `esgotado` quando o total, o teto de custo
 ou "Somente leitura" nao deixam mais, o que desliga a fila com o motivo. So o que a fila abre sai
 com o pedido enviado (`preset.firstRequest`). Limites conhecidos: CLI que nao informa custo (Codex,
-Gemini) fica sem teto de custo; o lote nao vem do bloco Tarefas Notion; sem E2E no app
-empacotado.
+Gemini) fica sem teto de custo; sem E2E no app
+empacotado. O lote tambem nasce da selecao no bloco Tarefas Notion (`onOpenBatch`, mesmo
+`startTaskBatch` do texto): a task leva `notionConnectionId` (so o id) e o contexto ja montado, e
+`buildOrchestratedAgentOptions` a abre por `buildNotionContextAgentOptions`, o mesmo caminho do
+"Enviar para agente" (CLI e modelo do preset, nao os do launcher). `canvas-transfer` tira os dois
+campos das tasks do Notion na exportacao.
 
 ## Perguntas com opcoes de um agente (felixo perguntar)
 

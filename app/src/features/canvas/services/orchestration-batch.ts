@@ -89,6 +89,7 @@ export function createOrchestration(params: {
             titulo: task.titulo,
             state: 'waiting',
             ...(task.contexto ? { contexto: task.contexto } : {}),
+            ...(task.notionConnectionId ? { notionConnectionId: task.notionConnectionId } : {}),
             ...(params.waitingNote ? { note: params.waitingNote } : {}),
           }
     }),

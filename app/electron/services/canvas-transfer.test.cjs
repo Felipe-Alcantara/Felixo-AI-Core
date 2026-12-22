@@ -305,6 +305,31 @@ test('bloco de conversa do Claude por chave viaja sem conta, pasta, contexto nem
   })
 })
 
+test('lote do orquestrador viaja sem a conexão nem o corpo das tasks do Notion', () => {
+  const typed = { id: 'b', titulo: 'escrita à mão', state: 'waiting', contexto: 'detalhe' }
+  const bundle = createCanvasBundle(
+    validSource({
+      nodes: [
+        {
+          id: 'group-1',
+          type: 'group',
+          position: { x: 0, y: 0 },
+          data: {
+            label: 'Orquestração · 2 tasks',
+            orchestration: {
+              createdAt: '2026-12-22T00:00:00.000Z',
+              tasks: [{ id: 'a', titulo: 'do Notion', state: 'waiting', contexto: 'corpo privado', notionConnectionId: 'conn-1' }, typed],
+            },
+          },
+        },
+      ],
+      edges: [],
+      files: [],
+    }),
+  )
+  assert.deepEqual(bundle.nodes[0].data.orchestration.tasks, [{ id: 'a', titulo: 'do Notion', state: 'waiting' }, typed])
+})
+
 test('bloco de execuções do n8n viaja sem o filtro nem a marca de falhas desta máquina', () => {
   const bundle = createCanvasBundle(
     validSource({

@@ -28,11 +28,26 @@ export function buildNotionTaskAgentOptions({
   connectionId: string
   cwd?: string
 }): NewTerminalOptions | null {
+  return buildNotionContextAgentOptions({ title: task.title, context: buildTaskContext(task, body), connectionId, cwd })
+}
+
+/** O mesmo terminal a partir do contexto já montado: é o que o lote grava enquanto a task espera. */
+export function buildNotionContextAgentOptions({
+  title: rawTitle,
+  context,
+  connectionId,
+  cwd,
+}: {
+  title: string
+  context: string
+  connectionId: string
+  cwd?: string
+}): NewTerminalOptions | null {
   const preset = NATIVE_PRESETS.find((item) => item.id === TASKS_NOTION_PRESET_ID)
   const agent = preset ? getAgent(preset.agentId) : undefined
   if (!preset || !agent) return null
 
-  const title = task.title.trim() || 'sem título'
+  const title = rawTitle.trim() || 'sem título'
   return {
     command: agent.command,
     args: buildAgentArgs({ agentId: agent.id, model: preset.model, effort: undefined, yolo: preset.yolo, fast: preset.fast }) ?? undefined,
@@ -43,7 +58,7 @@ export function buildNotionTaskAgentOptions({
     preset: {
       id: preset.id,
       name: preset.name,
-      contextPrompt: `${preset.contextPrompt}\n\n${buildTaskContext(task, body)}`,
+      contextPrompt: `${preset.contextPrompt}\n\n${context}`,
       skillIds: preset.skillIds,
       ...(preset.color ? { color: preset.color } : {}),
     },

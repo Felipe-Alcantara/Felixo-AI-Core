@@ -943,7 +943,7 @@ export const notionTasksTool: InventoryElement = {
   layer: 'panel',
   owner: `${COMPONENTS}/tools/NotionTasksPanel.tsx`,
   states: {
-    normal: 'Tabela da database inteira com a visualização ativa, ordenação por coluna, colunas extras e, no cabeçalho, "Sincronizado <data>"; sincronização automática a cada 1 min (10 min acima de 2.000 linhas; backoff até 15 min a cada falha). Uma linha sem quebra com as abas Painel, Abertas, Concluídas e Todas (com a contagem) e a lista "Visões salvas" e uma linha de filtros (busca, etapa, repositório). Repositório, etapa e busca filtram na tela, sem novo pedido ao Notion. A etapa tem a cor do Notion. A aba Painel troca a tabela pela grade de cartões (NotionRepoBoard); clicar num cartão volta à tabela com aquele repositório escolhido no seletor.',
+    normal: 'Tabela da database inteira com a visualização ativa, ordenação por coluna, colunas extras e, no cabeçalho, "Sincronizado <data>"; sincronização automática a cada 1 min (10 min acima de 2.000 linhas; backoff até 15 min a cada falha). Uma linha sem quebra com as abas Painel, Abertas, Concluídas e Todas (com a contagem) e a lista "Visões salvas" e uma linha de filtros (busca, etapa, repositório). Repositório, etapa e busca filtram na tela, sem novo pedido ao Notion. A etapa tem a cor do Notion. A aba Painel troca a tabela pela grade de cartões (NotionRepoBoard); clicar num cartão volta à tabela com aquele repositório escolhido no seletor. No bloco do canvas, cada linha tem uma caixa "Selecionar … para o lote" (até 20 marcadas, zeradas ao trocar de database); com alguma marcada, a faixa "N tasks selecionadas" com "Limpar seleção" e "Abrir lote" aparece acima da tabela.',
     loading: 'Primeira visita a uma database sem snapshot local: a tabela mostra "Carregando as tarefas do Notion…" até notion:tasks:list; "Revalidando com o Notion…" durante a sincronização; "Carregando conteúdo da página…" no detalhe.',
     empty: 'Sem conexão ou database: "Sua lista do Notion aparece aqui" + "Configurar agora"; "Nenhuma tarefa encontrada."; "Adicione uma conexão para começar…"; "Esta database não tem outras propriedades.".',
     error: 'role="alert" com a mensagem do processo principal (guard devolve ok:false), "A ponte do Notion não está disponível nesta versão do app."; rede fora: "Snapshot local desatualizado" / "Dados locais"; erro do conteúdo da página com "Tentar novamente".',
@@ -978,6 +978,20 @@ export const notionTasksTool: InventoryElement = {
       effect: '"Escrever tarefas": abre o formulário do Agente com o preset Escritor de tasks e este database já escolhido na abertura (buildTaskWriterPreset); modelo e esforço ficam para a pessoa.',
       failure: 'Sem falha própria; CLI ausente ou conexão sem token aparecem no diálogo de abertura do preset.',
       disabledWhen: 'só aparece com conexão e database, no bloco do canvas.',
+    },
+    {
+      locator: 'onClick={() => void openSelectedBatch()}',
+      kind: 'button',
+      effect: '"Abrir lote": lê o corpo de cada task marcada (notion:tasks:content, uma por vez) e abre um lote do Orquestrador, com um terminal por task como no "Enviar para agente" (preset Tasks do Notion e conexão do app), pelos mesmos tetos e com o progresso na seção "Lote de tasks".',
+      failure: 'CLI notion-tasks ausente, teto esgotado ou Somente leitura mostram o motivo em role="alert" e mantêm a seleção; exceção do IPC vira "Não foi possível abrir o lote."',
+      disabledWhen: 'só aparece com linha marcada, no bloco do canvas; desabilitado enquanto abre.',
+    },
+    {
+      locator: 'onClick={() => setBatchState({ key: dataSourceId, ids: [] })}',
+      kind: 'button',
+      effect: '"Limpar seleção": desmarca as linhas escolhidas para o lote.',
+      failure: 'Sem falha própria.',
+      disabledWhen: 'enquanto o lote está abrindo.',
     },
     {
       locator: 'onClick={startCreatingTask}',
@@ -1280,6 +1294,7 @@ export const notionTasksTool: InventoryElement = {
   ],
   tests: [
     { file: 'src/features/shared/ipc/ipc-failures-2.test.ts' },
+    unit(`${COMPONENTS}/tools/NotionTasksPanel.batch.test.tsx`),
     unit(`${SERVICES}/notion-refresh-coordinator.test.ts`),
     unit(`${SERVICES}/notion-sync-backoff.test.ts`),
     unit(`${SERVICES}/notion-sync-status.test.ts`),

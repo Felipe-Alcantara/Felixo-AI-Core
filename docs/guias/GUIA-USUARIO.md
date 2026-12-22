@@ -738,8 +738,16 @@ dois botões: **Ir ao terminal** e **Marcar concluída** (ou **Reabrir**). Os es
 **Esperando**, **Rodando**, **Concluída** e **Falhou**. Um agente de CLI não sai quando termina,
 então "Concluída" significa que o agente voltou a esperar depois de trabalhar num pedido enviado
 (ou saiu com código 0); se o desencontro acontecer, marque à mão. O progresso fica gravado no
-grupo: sobrevive a fechar o painel, recarregar o canvas e reiniciar o app. O lote ainda não vem da
-seleção no bloco Tarefas Notion.
+grupo: sobrevive a fechar o painel, recarregar o canvas e reiniciar o app.
+
+**Lote a partir do bloco Tarefas Notion.** Na tabela do bloco (abas **Abertas**, **Concluídas**,
+**Todas** ou uma visão salva; o **Painel** de cartões não tem as caixas), marque as tasks (até 20) e
+clique em **Abrir lote**. Cada terminal abre como no **Enviar para agente**: o agente do preset
+**Tasks do Notion** (não a CLI do último lançamento), com a conexão do Notion do app e o corpo da
+task no contexto. Os tetos, o grupo, a fila e o progresso são os mesmos da seção **Lote de tasks**.
+As que ficam esperando abrem pelo interruptor **Abrir e começar as que esperam**: elas não entram
+no **Pedir as que esperam de novo**, que só devolve texto. O corpo e a conexão delas ficam só neste
+computador: não vão no canvas exportado.
 
 ### Configurações
 
