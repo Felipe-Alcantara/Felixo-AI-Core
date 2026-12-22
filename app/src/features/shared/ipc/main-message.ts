@@ -33,3 +33,23 @@ export function mainCode(raw: { code?: unknown; params?: unknown }): MainCode {
     ? { code: raw.code, params: raw.params as MessageParams }
     : { code: raw.code }
 }
+
+type ClaudeOptionText = {
+  key: string
+  label: string
+  options: readonly { value: unknown; label: string }[]
+  warning?: string
+  note?: string
+}
+
+/** Opção do catálogo de configuração do Claude (`claude-config-catalog.cjs`): a chave da opção é o código. */
+export function translateClaudeOption<T extends ClaudeOptionText>(option: T): T {
+  return {
+    ...option,
+    label: translateMain(option.label, { code: `claude.opcao.${option.key}` }),
+    // Nome de produto (Vim, Kitty, Terminal) não tem chave e fica como veio.
+    options: option.options.map((item) => ({ ...item, label: translateMain(item.label, { code: `claude.valor.${item.label}` }) })),
+    ...(option.warning ? { warning: translateMain(option.warning, { code: `claude.aviso.${option.key}` }) } : {}),
+    ...(option.note ? { note: translateMain(option.note, { code: 'claude.somenteLeitura' }) } : {}),
+  }
+}
