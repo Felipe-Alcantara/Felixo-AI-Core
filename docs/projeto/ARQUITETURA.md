@@ -675,10 +675,12 @@ duplica, exclui e troca arquivos `.fxpreset`. As regras de edicao ficam em
 de modelo so mantem esforco e fast que o novo modelo aceita. Exportar usa o
 mesmo `files.saveTextFile` do `.fxcanvas`; importar le o arquivo no renderer,
 valida formato e versao (`parsePresetFile`), da outro id e, se o nome ja
-existe, numera como copia — nunca sobrescreve um preset. A pasta padrao e do
-preset mas nao vai no arquivo. O arquivo e dado nao confiavel: na leitura, o
-Yolo, a sessao do GitHub e a pasta sao descartados, e a tela avisa quando o
-arquivo pedia Yolo (ligar de novo so em Editar). Skill citada que o catalogo nao tem mais e
+existe, numera como copia — nunca sobrescreve um preset. A pasta padrao e as
+pastas liberadas (`pastas`) sao do preset mas nao vao no arquivo, que leva so o
+modo de cada pasta (`pedePastas`); quem importa e levado a Editar para escolher
+as suas. O arquivo e dado nao confiavel: na leitura, o Yolo, a sessao do GitHub
+e as pastas sao descartados, e a tela avisa quando o arquivo pedia Yolo (ligar
+de novo so em Editar). Skill citada que o catalogo nao tem mais e
 avisada na edicao e ignorada ao abrir o agente. Como o formulario de spawn e a
 tela usam instancias separadas de `useAgentPresets`, a lista muda por um
 evento de janela (`felixo:agent-presets-changed`).

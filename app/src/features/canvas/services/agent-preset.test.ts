@@ -120,6 +120,42 @@ describe('serializePreset / parsePresetFile (formato versionado)', () => {
     expect(serializePreset(preset!)).not.toContain('sessao-1')
   })
 
+  it('as pastas ficam no preset salvo, mas a exportação leva só o modo de cada uma', () => {
+    const preset = normalizePreset({
+      ...BASE,
+      pastas: [
+        { path: 'C:\\Users\\ana\\Fotos do Produto', mode: 'leitura' },
+        { path: '/home/ana/Videos prontos', mode: 'escrita' },
+      ],
+    })
+    expect(preset?.pastas).toHaveLength(2)
+
+    const text = serializePreset(preset!)
+    expect(text).not.toMatch(/Fotos do Produto|Videos prontos|ana/)
+    expect(JSON.parse(text).preset.pedePastas).toEqual(['leitura', 'escrita'])
+
+    const parsed = parsePresetFile(text, 'novo-id')
+    expect(parsed).toMatchObject({ ok: true, pedePastas: ['leitura', 'escrita'] })
+    expect(parsed.ok && parsed.preset).not.toHaveProperty('pastas')
+  })
+
+  it('arquivo de outra pessoa não traz pasta liberada, e o banco não guarda pasta recusada', () => {
+    const deFora = JSON.stringify({
+      format: AGENT_PRESET_FORMAT,
+      version: AGENT_PRESET_VERSION,
+      preset: { ...BASE, pastas: [{ path: 'C:\\Users\\ana', mode: 'escrita' }], pedePastas: ['tudo', 'escrita'] },
+    })
+    const parsed = parsePresetFile(deFora, 'x')
+    expect(parsed).toMatchObject({ ok: true, pedePastas: ['escrita'] })
+    expect(parsed.ok && parsed.preset).not.toHaveProperty('pastas')
+
+    const salvo = normalizePreset({
+      ...BASE,
+      pastas: [{ path: '\\\\servidor\\x' }, { path: 'C:\\' }, { path: '/srv/a', mode: 'x' }, { path: '/srv/a' }, null],
+    })
+    expect(salvo?.pastas).toEqual([{ path: '/srv/a', mode: 'leitura' }])
+  })
+
   it('recusa com mensagem clara: JSON inválido, arquivo de outro tipo, versão futura, versão inválida', () => {
     const erro = (content: string) => {
       const result = parsePresetFile(content, 'x')

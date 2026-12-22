@@ -4,12 +4,13 @@ import {
   type AgentId,
 } from './agent-launch-options'
 import { normalizeV2Fields, type AgentPresetV2Fields } from './agent-preset-v2'
+import { AGENT_FOLDERS_MAX, folderRejection, type AgentFolder, type AgentFolderMode } from './agent-folders'
 import { readFrameColor } from '../components/frame-colors'
 import type { FrameColor } from '../types'
 
 /**
  * Preset de agente: uma configuração salva (CLI, modelo, esforço, fast, yolo,
- * contexto inicial, skills e pasta). "Pré-treinado" aqui NÃO é treinar modelo —
+ * contexto inicial, skills e pastas). "Pré-treinado" aqui NÃO é treinar modelo —
  * é receita reaproveitável para subir um agente já no ponto.
  *
  * Este módulo é só o formato: validar, normalizar e (de)serializar. Nada aqui
@@ -63,6 +64,8 @@ export type AgentPreset = AgentPresetV2Fields & {
   cwd: string
   /** Sessão do GitHub do agente (`'system'` ou id local); ausente = a global. Específica da máquina, não vai na exportação. */
   githubSessionChoice?: string
+  /** Pastas liberadas ao agente. Específicas da máquina: a exportação leva só o modo de cada uma. */
+  pastas?: AgentFolder[]
   /** Preset que acompanha o app: não se edita — duplica-se. */
   native?: boolean
 }
@@ -75,6 +78,20 @@ function text(value: unknown, max: number): string {
 function idList(value: unknown, itemMax: number, max: number): string[] {
   if (!Array.isArray(value)) return []
   return [...new Set(value.map((item) => text(item, itemMax)).filter(Boolean))].slice(0, max)
+}
+
+const folderMode = (value: unknown): value is AgentFolderMode => value === 'leitura' || value === 'escrita'
+
+/** Só pasta que o seletor aceitaria; modo desconhecido vira "só ler". */
+function folderList(value: unknown): AgentFolder[] {
+  const byPath = new Map<string, AgentFolder>()
+  for (const item of Array.isArray(value) ? value : []) {
+    const path = text((item as Partial<AgentFolder> | null)?.path, 1000)
+    if (!path || folderRejection(path) !== null || byPath.has(path)) continue
+    const { mode } = item as AgentFolder
+    byPath.set(path, { path, mode: folderMode(mode) ? mode : 'leitura' })
+  }
+  return [...byPath.values()].slice(0, AGENT_FOLDERS_MAX)
 }
 
 /**
@@ -104,6 +121,7 @@ export function normalizePreset(value: unknown): AgentPreset | null {
 
   const skillIds = idList(raw.skillIds, SKILL_ID_MAX, PRESET_SKILLS_MAX)
   const mcpIds = idList(raw.mcpIds, MCP_ID_MAX, PRESET_MCPS_MAX)
+  const pastas = folderList(raw.pastas)
 
   return {
     id,
@@ -122,6 +140,7 @@ export function normalizePreset(value: unknown): AgentPreset | null {
     mcpIds,
     cwd: text(raw.cwd, 1000),
     ...(text(raw.githubSessionChoice, 120) ? { githubSessionChoice: text(raw.githubSessionChoice, 120) } : {}),
+    ...(pastas.length ? { pastas } : {}),
     ...normalizeV2Fields(raw),
     ...(raw.native === true ? { native: true } : {}),
   }
@@ -131,34 +150,35 @@ type PresetFile = {
   format: typeof AGENT_PRESET_FORMAT
   version: number
   exportedAt: string
-  preset: Omit<AgentPreset, 'id' | 'native' | 'cwd' | 'githubSessionChoice'>
+  preset: Omit<AgentPreset, 'id' | 'native' | 'cwd' | 'githubSessionChoice' | 'pastas'> & { pedePastas?: AgentFolderMode[] }
 }
 
 /**
  * Texto de troca entre máquinas. Fica de fora o que só faz sentido aqui: o
- * id (o importador gera outro), a pasta (caminho da máquina de origem) e a
- * marca de nativo.
+ * id (o importador gera outro), a pasta e as pastas liberadas (caminhos da
+ * máquina de origem; vai só `pedePastas`, o modo de cada uma) e a marca de nativo.
  */
 export function serializePreset(preset: AgentPreset, exportedAt: Date = new Date()): string {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id, native, cwd, githubSessionChoice, ...portable } = preset
+  const { id, native, cwd, githubSessionChoice, pastas, ...portable } = preset
   const file: PresetFile = {
     format: AGENT_PRESET_FORMAT,
     version: AGENT_PRESET_VERSION,
     exportedAt: exportedAt.toISOString(),
-    preset: portable,
+    preset: { ...portable, ...(pastas?.length ? { pedePastas: pastas.map((folder) => folder.mode) } : {}) },
   }
   return `${JSON.stringify(file, null, 2)}\n`
 }
 
 export type ParsePresetResult =
-  | { ok: true; preset: AgentPreset; yoloDesligado: boolean }
+  | { ok: true; preset: AgentPreset; yoloDesligado: boolean; pedePastas: AgentFolderMode[] }
   | { ok: false; message: string }
 
 /**
  * Lê um arquivo de preset exportado; o preset importado ganha o id recebido. O
- * arquivo é dado de outra pessoa: pasta, sessão do GitHub e Yolo não vêm dele
- * (`yoloDesligado` diz que o arquivo pedia acesso total).
+ * arquivo é dado de outra pessoa: pastas, sessão do GitHub e Yolo não vêm dele
+ * (`yoloDesligado` diz que o arquivo pedia acesso total; `pedePastas`, quantas
+ * pastas a pessoa precisa escolher aqui e com que acesso).
  */
 export function parsePresetFile(content: string, newId: string): ParsePresetResult {
   let data: unknown
@@ -184,11 +204,13 @@ export function parsePresetFile(content: string, newId: string): ParsePresetResu
   }
 
   const raw = (data as { preset?: Record<string, unknown> }).preset
-  const preset = normalizePreset({ ...raw, id: newId, cwd: '', yolo: false, githubSessionChoice: undefined })
+  const preset = normalizePreset({ ...raw, id: newId, cwd: '', yolo: false, githubSessionChoice: undefined, pastas: undefined })
   if (!preset) {
     return { ok: false, message: 'O preset do arquivo está incompleto ou usa uma CLI desconhecida.' }
   }
-  return { ok: true, preset, yoloDesligado: raw?.yolo === true }
+  const pedidas: unknown = raw?.pedePastas
+  const pedePastas = Array.isArray(pedidas) ? pedidas.filter(folderMode).slice(0, AGENT_FOLDERS_MAX) : []
+  return { ok: true, preset, yoloDesligado: raw?.yolo === true, pedePastas }
 }
 
 /** Nome livre para uma cópia: "X (cópia)", "X (cópia 2)"… */

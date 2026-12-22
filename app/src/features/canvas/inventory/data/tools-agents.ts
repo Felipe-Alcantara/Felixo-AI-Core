@@ -591,7 +591,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         locator: '<Upload size={12} aria-hidden /> Importar',
         kind: 'button',
         trigger: 'abre o seletor de arquivo do input escondido (.fxpreset/json)',
-        effect: 'Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub e pasta do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md',
+        effect: 'Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub, pasta e pastas liberadas do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se o preset usa pastas (pedePastas), abre a edição dele e o aviso pede que a pessoa escolha as pastas; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md',
         failure: '"O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho',
       },
       {
@@ -610,7 +610,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       {
         locator: 'Exportar',
         kind: 'button',
-        effect: 'files:save-text abre o diálogo de salvar com presetFileName e grava serializePreset (sem a pasta padrão) num .fxpreset; o aviso verde lista os prompts próprios ou de fábrica editados que o preset cita e que não vão no arquivo (findLocalPrompts)',
+        effect: 'files:save-text abre o diálogo de salvar com presetFileName e grava serializePreset (sem a pasta padrão nem os caminhos das pastas liberadas) num .fxpreset; o aviso verde lista os prompts próprios ou de fábrica editados que o preset cita e que não vão no arquivo (findLocalPrompts)',
         failure: 'Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada; exceção vira a mensagem do erro',
       },
       {
@@ -633,6 +633,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       'agent-preset-editor (checkPresetDraft, changePresetAgent, togglePresetSkill)',
       'agent-launch-options (getEffortLevels, supportsFastMode)',
       'preset-launch (findLocalPrompts, findMissingPromptIds)',
+      'AgentFoldersField (pastas do preset; fora dos presets de pergunta rápida)',
       'serializePreset',
       'FelixoSelect',
       'CanvasPanel',
