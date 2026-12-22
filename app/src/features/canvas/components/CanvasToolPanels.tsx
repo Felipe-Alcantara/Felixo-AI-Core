@@ -90,7 +90,7 @@ function ToolPanelLoading({
   const { t } = useI18n()
   return (
     <CanvasPanel
-      title={TOOL_LABELS[activeTool]}
+      title={t(TOOL_LABELS[activeTool])}
       panelId={`loading-${activeTool}`}
       onClose={onClose}
       toolsMenuOpen={toolsMenuOpen}
@@ -100,7 +100,7 @@ function ToolPanelLoading({
         role="status"
         aria-live="polite"
       >
-        {t('blocos.paineis.carregando', { nome: TOOL_LABELS[activeTool] })}
+        {t('blocos.paineis.carregando', { nome: t(TOOL_LABELS[activeTool]) })}
       </div>
     </CanvasPanel>
   )
@@ -114,7 +114,7 @@ function ToolPanelError({
   const { t } = useI18n()
   return (
     <CanvasPanel
-      title={TOOL_LABELS[activeTool]}
+      title={t(TOOL_LABELS[activeTool])}
       panelId={`error-${activeTool}`}
       onClose={onClose}
       toolsMenuOpen={toolsMenuOpen}

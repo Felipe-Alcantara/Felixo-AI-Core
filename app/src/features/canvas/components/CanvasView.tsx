@@ -236,7 +236,7 @@ import { BLOCOS_COM_JANELA, openBlockInWindow } from '../services/open-block-in-
 import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
 import { useSuperficiesDestacadas } from '../../shared/janelas/superficie-contexto'
 import { auxIdDaSuperficie, devolverSuperficie, esquecerSuperficiesSem, superficiesDestacadas } from '../../shared/janelas/superficies'
-import { TOOL_LABELS } from './tools/canvas-tool-labels'
+import { useToolLabels } from './tools/canvas-tool-labels'
 import { checkAgentRequirements, usePresetLaunch } from '../hooks/usePresetLaunch'
 import { missingRequirementsMessage, unsupportedProfileMessage } from '../services/preset-launch'
 import type { AgentPreset } from '../services/agent-preset'
@@ -632,6 +632,7 @@ function CanvasInner({
   const hasDetachedNodes = detachedSurfaces.some((item) => item.id.startsWith('node:'))
   const miniMapDetached = detachedSurfaces.some((item) => item.id === 'minimap')
   const mountedTools = [...new Set([...detachedTools, ...(activeTool ? [activeTool] : [])])].sort()
+  const toolLabels = useToolLabels()
   const closeTool = useCallback((tool: CanvasTool) => {
     devolverSuperficie(`tool:${tool}`)
     setActiveTool((current) => (current === tool ? null : current))
@@ -679,7 +680,6 @@ function CanvasInner({
     systemNotifications,
     toggleNotificationMuted,
   } = useCanvasNotifications({ hydrated, loadFailed, nodes, store })
-
   // Abrir o terminal É ler a notificação dele. Todo caminho de abertura
   // (clique no bloco do canvas, dock de terminais, item do painel) passa por
   // aqui, então visitar o agente limpa a marca na hora em vez de deixar uma
@@ -3180,7 +3180,7 @@ function CanvasInner({
         <SuperficieDestacavel
           key={tool}
           id={`tool:${tool}`}
-          titulo={`${TOOL_LABELS[tool]} — Felixo AI Core`}
+          titulo={`${toolLabels[tool]} — Felixo AI Core`}
           aoVoltar={() => {
             setDetailsTerminalId(null)
             setActiveTool(tool)

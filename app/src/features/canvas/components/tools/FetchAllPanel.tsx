@@ -165,8 +165,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
   }, [loadRequests])
 
   const pendingRequest = useMemo(() => pickPendingRequest(requests), [requests])
-  // Sem useMemo: os títulos das seções saem no idioma atual.
-  const sections = buildPlanSections(plan)
+  const sections = useMemo(() => buildPlanSections(plan), [plan])
   const autoCommitCount = useMemo(() => countAutoCommitCandidates(plan), [plan])
   const canExecute = planHasSafeActions(plan, autoCommit)
   const progressLabel = describeProgress(progress)
@@ -583,7 +582,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
       {sections.map((section) => (
         <section key={section.key} className="mb-3">
           <h3 className={`mb-1 text-xs font-medium ${TONE_CLASSES[section.tone]}`}>
-            {section.label} ({section.repos.length})
+            {t(section.label)} ({section.repos.length})
           </h3>
           <ul className="max-h-40 overflow-auto rounded-sm bg-zinc-800/40">
             {section.repos.map((repo) => (

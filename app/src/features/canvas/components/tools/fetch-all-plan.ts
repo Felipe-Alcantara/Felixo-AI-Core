@@ -8,21 +8,22 @@ import type {
   FetchAllRepoStatus,
 } from '../../types'
 import { translate } from '../../../i18n/i18n-store'
+import type { MessageKey } from '../../../i18n/messages.pt-BR'
 
 /** Uma seção do plano, na ordem em que a pessoa precisa revisar. */
 export type PlanSection = {
   key: 'toPull' | 'toPush' | 'problems' | 'upToDate'
-  label: string
+  label: MessageKey
   /** Cor do rótulo: ação segura, pendência manual ou nada a fazer. */
   tone: 'action' | 'warning' | 'neutral'
   repos: FetchAllRepoStatus[]
 }
 
 const SECTION_ORDER: Array<Omit<PlanSection, 'repos'>> = [
-  { key: 'toPull', get label() { return translate('fetch.paraPull') }, tone: 'action' },
-  { key: 'toPush', get label() { return translate('fetch.paraPush') }, tone: 'action' },
-  { key: 'problems', get label() { return translate('fetch.comPendencia') }, tone: 'warning' },
-  { key: 'upToDate', get label() { return translate('fetch.atualizadosTitulo') }, tone: 'neutral' },
+  { key: 'toPull', label: 'fetch.paraPull', tone: 'action' },
+  { key: 'toPush', label: 'fetch.paraPush', tone: 'action' },
+  { key: 'problems', label: 'fetch.comPendencia', tone: 'warning' },
+  { key: 'upToDate', label: 'fetch.atualizadosTitulo', tone: 'neutral' },
 ]
 
 /**

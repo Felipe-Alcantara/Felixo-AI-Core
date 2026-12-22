@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { TOOL_LABELS } from '../canvas/components/tools/canvas-tool-labels'
+import { TOOL_LABELS, toolLabels } from '../canvas/components/tools/canvas-tool-labels'
 import type { CanvasTool } from '../canvas/components/tools/CanvasToolsMenu'
 import {
   ALWAYS_VISIBLE_ANCHORS,
@@ -100,7 +100,7 @@ describe('catálogo do tutorial: textos', () => {
     for (const step of citing) {
       for (const tool of step.citaFerramentas ?? []) {
         expect(Object.hasOwn(TOOL_LABELS, tool)).toBe(true)
-        for (const target of step.targets) expect(text(target.body)).toContain(TOOL_LABELS[tool])
+        for (const target of step.targets) expect(text(target.body)).toContain(toolLabels()[tool])
       }
     }
   })

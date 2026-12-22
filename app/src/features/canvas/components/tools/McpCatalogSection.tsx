@@ -250,7 +250,7 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
           }}
           className={`${BOTAO} mr-2 mt-1`}
         >
-          {t('mcp.abrirFerramenta', { nome: TOOL_LABELS[felixo.funcao?.abre as CanvasTool] })}
+          {t('mcp.abrirFerramenta', { nome: t(TOOL_LABELS[felixo.funcao?.abre as CanvasTool]) })}
         </button>
       )}
       {felixo.conteudo && <p className="text-xs text-zinc-400">{t('mcp.inclui')} {felixo.conteudo.join(', ')}.</p>}

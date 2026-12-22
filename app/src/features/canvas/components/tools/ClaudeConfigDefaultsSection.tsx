@@ -4,8 +4,10 @@ import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { SettingsHeader } from '../../../settings/SettingsSection'
 import type { CliAccount } from '../../../shared/types/cli-accounts'
 import type { ClaudeConfigOption, ClaudeTerminalDefaultsState } from '../../../shared/types/claude-terminal-defaults'
+import { translateClaudeOption } from '../../../shared/ipc/main-message'
 import {
   CHOICE_CLAUDE_DEFAULT,
+  CLAUDE_GROUP_LABELS,
   CHOICE_INHERIT,
   changeForChoice,
   currentChoice,
@@ -79,7 +81,8 @@ export function ClaudeConfigDefaultsSection() {
   )
 
   // Só as opções que o app consegue aplicar: as do .claude.json sem flag nem variável na CLI não têm efeito aqui.
-  const groups = useMemo(() => groupClaudeOptions(options.filter((option) => option.editable), query), [options, query])
+  // Sem useMemo: os rótulos saem no idioma atual e a troca de idioma precisa recalcular.
+  const groups = groupClaudeOptions(options.filter((option) => option.editable).map(translateClaudeOption), query)
 
   return (
     <section>
@@ -123,7 +126,7 @@ export function ClaudeConfigDefaultsSection() {
       )}
       {groups.map(({ group, options: groupOptions }) => (
         <div key={group} data-claude-option-group={group} className="mt-5">
-          <h4 className="text-xs font-semibold text-zinc-200">{group}</h4>
+          <h4 className="text-xs font-semibold text-zinc-200">{t(CLAUDE_GROUP_LABELS[group])}</h4>
           <ul className="mt-2 space-y-1.5">
             {groupOptions.map((option) => (
               <li key={option.key} className="felixo-settings-item flex flex-wrap items-center justify-between gap-2 py-2">

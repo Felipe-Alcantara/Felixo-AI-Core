@@ -53,7 +53,7 @@ export function OrchestrationBatchSection({
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
-  const batches = useMemo(() => listOrchestrationBatches(nodes), [nodes])
+  const batches = listOrchestrationBatches(nodes)
   const existingNodeIds = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes])
 
   async function start() {
@@ -211,7 +211,7 @@ function TaskRow({
         data-felixo-orchestration-state={task.state}
         className={`shrink-0 rounded-full border px-1.5 py-px text-[10px] ${STATE_CLASS[task.state]}`}
       >
-        {TASK_STATE_LABEL[task.state]}
+        {t(TASK_STATE_LABEL[task.state])}
       </span>
       <span className="min-w-0 flex-1 truncate text-zinc-200" title={task.note ? `${task.titulo} — ${task.note}` : task.titulo}>
         {task.titulo}

@@ -1,10 +1,11 @@
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 import type {
   ClaudeConfigOption,
   ClaudeConfigValue,
   ClaudeTerminalDefaultsChange,
   ClaudeTerminalDefaultsState,
 } from '../../shared/types/claude-terminal-defaults'
-import { translate } from '../../i18n/i18n-store'
 
 /** Escolha de uma opção: segue o nível de cima, usa o padrão do Claude ou um valor. */
 export const CHOICE_INHERIT = '__inherit'
@@ -114,6 +115,14 @@ function normalizeForFilter(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
+/** Nome do grupo na tela; o grupo em si é o identificador. */
+export const CLAUDE_GROUP_LABELS: Record<ClaudeOptionGroup, MessageKey> = {
+  Aparência: 'claudeConfig.grupoAparencia',
+  Conversa: 'claudeConfig.grupoConversa',
+  Notificações: 'claudeConfig.grupoNotificacoes',
+  IDE: 'claudeConfig.grupoIde',
+}
+
 /**
  * Opções por grupo, só os grupos que têm opção. Com `query`, ficam as opções cujo rótulo ou grupo contêm
  * todas as palavras digitadas (sem acento e sem caixa).
@@ -127,7 +136,7 @@ export function groupClaudeOptions(
     group,
     options: options.filter((option) => {
       if (groupOfClaudeOption(option.key) !== group) return false
-      const haystack = normalizeForFilter(`${option.label} ${group}`)
+      const haystack = normalizeForFilter(`${option.label} ${translate(CLAUDE_GROUP_LABELS[group])}`)
       return terms.every((term) => haystack.includes(term))
     }),
   })).filter((entry) => entry.options.length > 0)

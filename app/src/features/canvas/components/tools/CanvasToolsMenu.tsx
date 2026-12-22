@@ -22,7 +22,8 @@ import {
 } from 'lucide-react'
 import { preloadCanvasTool } from '../canvas-tool-preloaders'
 import { useI18n } from '../../../i18n/useI18n'
-import { translate } from '../../../i18n/i18n-store'
+import type { MessageKey } from '../../../i18n/messages.pt-BR'
+import { TOOL_LABELS } from './canvas-tool-labels'
 
 // 'terminals' is not here on purpose — the terminals dock is always visible
 // (see TerminalsPanel.tsx, rendered directly by CanvasView), not a panel you
@@ -54,33 +55,33 @@ export type CanvasTool =
   | 'androidDevice'
   | 'shortcuts'
 
-type ToolEntry = { tool: CanvasTool; label: string; icon: LucideIcon }
+type ToolEntry = { tool: CanvasTool; icon: LucideIcon }
 
-const TOOL_GROUPS: Array<{ label: string; tools: ToolEntry[] }> = [
+const TOOL_GROUPS: Array<{ label: MessageKey; tools: ToolEntry[] }> = [
   {
-    label: 'Workspace',
+    label: 'ferramentas.workspace',
     tools: [
-      { tool: 'projects', get label() { return translate('ferramentas.projetos') }, icon: FolderGit2 },
-      { tool: 'notes', get label() { return translate('ferramentas.notas') }, icon: Notebook },
-      { tool: 'models', get label() { return translate('ferramentas.modelos') }, icon: LayoutList },
-      { tool: 'prompts', label: 'Prompts', icon: Sparkles },
-      { tool: 'skills', label: 'Skills', icon: BrainCircuit },
-      { tool: 'git', label: 'Source Control', icon: GitBranch },
+      { tool: 'projects', icon: FolderGit2 },
+      { tool: 'notes', icon: Notebook },
+      { tool: 'models', icon: LayoutList },
+      { tool: 'prompts', icon: Sparkles },
+      { tool: 'skills', icon: BrainCircuit },
+      { tool: 'git', icon: GitBranch },
     ],
   },
   {
-    get label() { return translate('ferramentas.operacao') },
+    label: 'ferramentas.operacao',
     tools: [
-      { tool: 'fetchAll', label: 'Fetch All', icon: RefreshCw },
-      { tool: 'notionTasks', get label() { return translate('ferramentas.tarefasNotion') }, icon: ListTodo },
-      { tool: 'n8nExecutions', get label() { return translate('ferramentas.n8n') }, icon: Workflow },
-      { tool: 'agentUsage', get label() { return translate('ferramentas.limites') }, icon: Gauge },
-      { tool: 'orchestrator', get label() { return translate('orquestrador.titulo') }, icon: Network },
-      { tool: 'qaLogger', label: 'QA Logger', icon: Terminal },
-      { tool: 'agentCanvasWrite', get label() { return translate('ferramentas.pedidos') }, icon: PenLine },
-      { tool: 'agentPresets', get label() { return translate('ferramentas.presets') }, icon: UserCog },
-      { tool: 'cliPlugins', label: 'Plugins', icon: Puzzle },
-      { tool: 'androidDevice', get label() { return translate('android.titulo') }, icon: Smartphone },
+      { tool: 'fetchAll', icon: RefreshCw },
+      { tool: 'notionTasks', icon: ListTodo },
+      { tool: 'n8nExecutions', icon: Workflow },
+      { tool: 'agentUsage', icon: Gauge },
+      { tool: 'orchestrator', icon: Network },
+      { tool: 'qaLogger', icon: Terminal },
+      { tool: 'agentCanvasWrite', icon: PenLine },
+      { tool: 'agentPresets', icon: UserCog },
+      { tool: 'cliPlugins', icon: Puzzle },
+      { tool: 'androidDevice', icon: Smartphone },
     ],
   },
 ]
@@ -119,8 +120,8 @@ export function CanvasToolsMenu({
     >
       {TOOL_GROUPS.map((group) => (
         <div key={group.label} className="felixo-sidebar-tool-group">
-          <span className="felixo-sidebar-tool-group-label">{group.label}</span>
-          {group.tools.map(({ tool, label, icon: Icon }) => (
+          <span className="felixo-sidebar-tool-group-label">{t(group.label)}</span>
+          {group.tools.map(({ tool, icon: Icon }) => (
             <button
               key={tool}
               type="button"
@@ -130,7 +131,7 @@ export function CanvasToolsMenu({
               className={`felixo-btn felixo-sidebar-tool-action ${activeTool === tool ? 'is-active' : ''}`}
             >
               <Icon size={14} />
-              {label}
+              {t(TOOL_LABELS[tool])}
             </button>
           ))}
         </div>
