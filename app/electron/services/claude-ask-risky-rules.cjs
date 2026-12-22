@@ -50,6 +50,8 @@ const MCP_ACTIONS = [
   'stripe_api_write', 'transfer_money', 'convert_currency',
   // Zapier: a escrita genérica e o agente dando a si mesmo uma ação nova.
   'execute_zapier_write_action', 'enable_zapier_action',
+  // HubSpot (conector do claude.ai): todo `manage_*` grava no CRM, e o feedback manda texto para fora.
+  'manage_', 'submit_feedback',
   // Shopify: o que escreve na loja sem ter "delete" ou "publish" no nome.
   'graphql_mutation', 'theme_bash', 'theme_commit', 'import_mock_shop', 'create_store', 'create-digital-product',
 ]

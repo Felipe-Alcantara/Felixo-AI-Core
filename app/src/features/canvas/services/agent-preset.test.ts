@@ -498,6 +498,15 @@ describe('Banco do projeto (nativo)', () => {
   })
 })
 
+describe('Registrar reunião no CRM (nativo)', () => {
+  it('abre no Claude sem MCP do app, sem yolo, perguntando antes e só gravando depois do OK', () => {
+    const crm = NATIVE_PRESETS.find((preset) => preset.id === 'native:reuniao-crm')!
+    expect([crm.agentId, crm.mcpIds, crm.requirements, crm.yolo]).toEqual(['claude', [], undefined, false])
+    expect(crm.execution).toEqual({ confirmRisky: true })
+    expect(crm.contextPrompt).toMatch(/search_crm_objects.*manage_crm_objects/s)
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 

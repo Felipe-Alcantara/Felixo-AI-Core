@@ -419,6 +419,9 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
       // Zernio v2 pelo plugin ou conector da pessoa: publicar e a porta para o resto da API.
       'mcp__*__*create_post*',
       'mcp__*__call_operation',
+      // HubSpot pelo conector do claude.ai: gravar no CRM e mandar texto ao HubSpot.
+      'mcp__*__*manage_*',
+      'mcp__*__*submit_feedback*',
     ]) {
       assert.ok(permissions.ask.includes(regra), regra)
     }
