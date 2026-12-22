@@ -653,8 +653,7 @@ npm run benchmark:many-agents -- --agents=20 --nodes=300 --check
   transmite mediria essa fila (2,5 s), não o app.
 - **Zoom:** depois de carregar, a bancada aproxima o zoom em 6 passos de roda
   logo abaixo do terminal de digitação (0,05 → 0,368 no Windows): enquadrados,
-  todos os blocos ficam à vista e a virtualização que a gaveta aberta desliga
-  (`keepCanvasNodesMounted`) não apareceria.
+  todos os blocos ficam à vista e a virtualização não apareceria na medição.
 - **Mede:** abertura até o canvas hidratado (`startupMs`), carga do fixture
   (`loadMs`), refresh com os agentes vivos (`resumeMs`), quanto a
   virtualização leva para voltar depois de fechar a gaveta
@@ -725,7 +724,9 @@ Refresh 670 → 632 ms; virtualização de volta depois de fechar a gaveta
 
 - **A gaveta aberta monta tudo:** de 53 blocos montados para os 321, 300 deles
   fora da área (`keepCanvasNodesMounted`), e o frame p95 sobe um quadro
-  (33,3 → 49,8 ms). Fechada, a virtualização volta em ~0,57 s.
+  (33,3 → 49,8 ms). Fechada, a virtualização volta em ~0,57 s. Desde 22/12/2026
+  a gaveta aberta não desliga mais a virtualização (`node-mount-latch.ts`); a
+  bancada ainda não foi repetida depois da mudança.
 - **Fora da área, nada redesenha:** com 20 agentes transmitindo, zero mutação
   de DOM nos blocos fora da área em todas as fases e rodadas, contra 5–10/s nos
   blocos à vista (o controle). É a prova no app real do que a fatia 1 de 28/09

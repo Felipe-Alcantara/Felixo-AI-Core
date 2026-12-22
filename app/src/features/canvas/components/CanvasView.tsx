@@ -78,6 +78,7 @@ import {
   type ReuseCacheEntry,
 } from '../services/node-data-cache'
 import {
+  drawerNeedsEveryNode,
   INITIAL_NODE_MOUNT_LATCH,
   reduceNodeMountLatch,
   rectsIntersect,
@@ -111,7 +112,7 @@ import { moveById } from './tools/terminals-panel-reorder'
 import { CanvasPanel } from './tools/CanvasPanel'
 import { NotificationsPanel } from './NotificationsPanel'
 import { TerminalSessionProvider } from '../terminal/TerminalSessionProvider'
-import { useTerminalSessions } from '../terminal/terminal-session-context'
+import { useSessionSnapshotsSelector, useTerminalSessions } from '../terminal/terminal-session-context'
 import type { TerminalTranscript } from '../terminal/terminal-session-api'
 import {
   countUnreadCanvasNotifications,
@@ -499,19 +500,22 @@ function CanvasInner({
   }, [])
   const [terminalOpenRequest, setTerminalOpenRequest] = useState(0)
   const terminalFocusReturnRef = useRef<HTMLElement | null>(null)
-  // While a drawer is open — and until focus has returned to the card's trigger
-  // and left it again — keep node triggers mounted so closing the drawer can
-  // return focus even if safe-area recentering panned the card outside the
-  // virtualization window. The latch used to stay on for the rest of the
-  // session after the first drawer; see `node-mount-latch.ts`.
+  // Virtualization stays on while the drawer is open. Every node is mounted only
+  // when something depends on it: a pane without a session, a webpage block, or
+  // focus going back to a card outside the window; see `node-mount-latch.ts`.
   const [nodeMountLatch, dispatchNodeMountLatch] = useReducer(
     reduceNodeMountLatch,
     INITIAL_NODE_MOUNT_LATCH,
   )
-  // `expandedTerminalId` também conta como "gaveta aberta": qualquer caminho
-  // que abra a gaveta sem passar por `openTerminal` continua protegido.
-  const keepCanvasNodesMounted =
-    expandedTerminalId !== null || shouldKeepCanvasNodesMounted(nodeMountLatch)
+  const drawerPaneIds = drawerPanes?.panes
+  const drawerNeedsAllNodes = useSessionSnapshotsSelector(
+    useCallback(
+      (sessions: Record<string, unknown>) => drawerNeedsEveryNode(drawerPaneIds ?? [], sessions, nodes),
+      [drawerPaneIds, nodes],
+    ),
+    Object.is,
+  )
+  const keepCanvasNodesMounted = drawerNeedsAllNodes || shouldKeepCanvasNodesMounted(nodeMountLatch)
   const drawerCloseGenerationRef = useRef(0)
   const [detailsTerminalId, setDetailsTerminalId] = useState<string | null>(null)
   // Passagem de responsabilidade em andamento: o histórico é capturado no
@@ -717,10 +721,17 @@ function CanvasInner({
     const focusWasInside =
       active instanceof HTMLElement &&
       Boolean(active.closest('[data-canvas-terminal-drawer]'))
+    // Só monta tudo se o foco precisa voltar a um cartão que a virtualização
+    // desmontou, ou se já estava tudo montado (ver o comentário abaixo).
+    const cardUnmounted =
+      focusWasInside &&
+      !Array.from(document.querySelectorAll<HTMLElement>('[data-terminal-expand-trigger]')).some(
+        (element) => element.dataset.terminalExpandTrigger === closingId,
+      )
     commitDrawerPanes('clear')
     drawerCloseGenerationRef.current += 1
     const generation = drawerCloseGenerationRef.current
-    dispatchNodeMountLatch({ type: 'drawer-closed', generation })
+    dispatchNodeMountLatch({ type: 'drawer-closed', generation, settle: keepCanvasNodesMounted || cardUnmounted })
     // Only turn virtualization back on once the drawer-less layout has
     // settled: in the same batch React Flow would still compute the visible
     // nodes with the old container width, unmounting and remounting the cards
@@ -794,7 +805,7 @@ function CanvasInner({
       settleAfterLayout()
     }
     window.requestAnimationFrame(() => restoreFocus(0))
-  }, [commitDrawerPanes, expandedTerminalId])
+  }, [commitDrawerPanes, expandedTerminalId, keepCanvasNodesMounted])
 
   const closeHandoff = useCallback(() => {
     setHandoff(null)
@@ -945,8 +956,7 @@ function CanvasInner({
       // nem cartão na faixa da gaveta para preservar — solta na hora.
       drawerCloseGenerationRef.current += 1
       const generation = drawerCloseGenerationRef.current
-      dispatchNodeMountLatch({ type: 'drawer-closed', generation })
-      dispatchNodeMountLatch({ type: 'settled', generation })
+      dispatchNodeMountLatch({ type: 'drawer-closed', generation, settle: false })
       setActiveTool(null)
     },
   })

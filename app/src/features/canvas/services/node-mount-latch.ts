@@ -3,22 +3,20 @@
  * virtualização do React Flow (`onlyRenderVisibleElements`).
  *
  * A virtualização desmonta os blocos fora da janela visível — é o que mantém
- * um canvas com centenas de blocos leve. Ela só precisa sair do caminho em
- * volta da gaveta do terminal: com a gaveta aberta, o recentramento pode tirar
- * o cartão da janela, e ao fechar o foco precisa voltar para o botão
- * "expandir" desse cartão (acessibilidade, conferida pelo canvas-smoke). Se o
- * cartão estivesse desmontado, não haveria onde devolver o foco.
+ * um canvas com centenas de blocos leve. Ela só sai do caminho quando algo em
+ * volta da gaveta do terminal depende de um bloco montado:
  *
- * Antes, a trava ia para `true` na primeira abertura da gaveta e nunca mais
- * voltava: dali até recarregar a janela, todo bloco ficava montado, inclusive
- * os fora da tela. Aqui ela vale só enquanto é necessária:
- *
- * - gaveta aberta;
- * - gaveta recém-fechada, enquanto o layout novo assenta e o foco é devolvido
- *   (`settling`). Soltar no mesmo lote do fechamento fazia o React Flow calcular
- *   os blocos visíveis com a largura antiga do container e desmontar/remontar
- *   os cartões da faixa que a gaveta ocupava — um webview ali recarregaria;
+ * - um painel da gaveta ainda sem sessão (é o cartão que cria o PTY) ou um
+ *   bloco de página web no canvas (`drawerNeedsEveryNode`);
+ * - gaveta recém-fechada que precisa do cartão fora da janela para devolver o
+ *   foco (acessibilidade, conferida pelo canvas-smoke), ou que fechou com tudo
+ *   montado (`settling`). Soltar no mesmo lote do fechamento fazia o React Flow
+ *   calcular os blocos visíveis com a largura antiga do container e
+ *   desmontar/remontar os cartões da faixa que a gaveta ocupava;
  * - foco devolvido ainda num bloco fora da área visível (`holdingRestoredFocus`).
+ *
+ * A gaveta aberta, sozinha, não segura nada: montar 300 blocos fora da janela
+ * custava um quadro a mais por todo o tempo em que ela ficava aberta.
  */
 export type NodeMountLatchState = {
   drawerOpen: boolean
@@ -32,7 +30,8 @@ export type NodeMountLatchState = {
 
 export type NodeMountLatchEvent =
   | { type: 'drawer-opened' }
-  | { type: 'drawer-closed'; generation: number }
+  /** `settle`: monta tudo até o layout assentar (o cartão do foco está desmontado, ou já estava tudo montado). */
+  | { type: 'drawer-closed'; generation: number; settle: boolean }
   | { type: 'focus-restored-to-node'; generation: number }
   | { type: 'settled'; generation: number }
   | { type: 'restored-focus-left'; generation: number }
@@ -54,7 +53,7 @@ export function reduceNodeMountLatch(
     case 'drawer-closed':
       return {
         drawerOpen: false,
-        settling: true,
+        settling: event.settle,
         holdingRestoredFocus: false,
         generation: event.generation,
       }
@@ -79,7 +78,20 @@ export function reduceNodeMountLatch(
 }
 
 export function shouldKeepCanvasNodesMounted(state: NodeMountLatchState): boolean {
-  return state.drawerOpen || state.settling || state.holdingRestoredFocus
+  return state.settling || state.holdingRestoredFocus
+}
+
+/** O que ainda exige todos os blocos montados com a gaveta aberta. */
+export function drawerNeedsEveryNode(
+  paneIds: readonly string[],
+  sessions: Readonly<Record<string, unknown>>,
+  nodes: ReadonlyArray<{ type?: string }>,
+): boolean {
+  if (paneIds.length === 0) return false
+  // O cartão é quem chama `store.ensure`: sem sessão, ele precisa montar mesmo fora da janela.
+  if (paneIds.some((id) => !sessions[id])) return true
+  // shortcut: desmontar recarrega o webview, e o React Flow não prende um bloco só; virar exceção por bloco se pesar.
+  return nodes.some((node) => node.type === 'webpage')
 }
 
 export type LatchRect = { left: number; top: number; right: number; bottom: number }

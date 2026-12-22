@@ -1306,9 +1306,10 @@ novo. Criação, foco, abertura de página/tarefa e `fitView`/organização apli
 essa mesma geometria; o deslocamento do viewport mantém o resultado visível
 quando o chrome muda de tamanho.
 
-Os blocos ficam todos montados (sem o culling do React Flow) enquanto a gaveta
-está aberta e até o foco devolvido ao gatilho sair dele (`node-mount-latch.ts`):
-isso evita que o culling remova o gatilho antes do fechamento devolver o foco.
+A gaveta aberta não desliga o culling do React Flow. Todos os blocos só voltam a
+ser montados (`node-mount-latch.ts`) quando algo depende disso: um painel sem
+sessão (é o cartão que cria o PTY), um bloco de página web no canvas (desmontar
+recarrega o webview) ou o foco voltando a um cartão fora da janela, até sair dele.
 O cenário `checarTravaDeMontagemSolta` do `canvas-smoke` abre e fecha a gaveta,
 tira o foco, aproxima o zoom até um bloco do fixture sair da janela, confere que
 ele sai do DOM e volta o zoom pelo mesmo número de passos. A auditoria E2E verifica landmarks, nomes

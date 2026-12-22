@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  drawerNeedsEveryNode,
   INITIAL_NODE_MOUNT_LATCH,
   rectsIntersect,
   reduceNodeMountLatch,
@@ -17,21 +18,37 @@ describe('trava de blocos montados em volta da gaveta do terminal', () => {
     expect(shouldKeepCanvasNodesMounted(INITIAL_NODE_MOUNT_LATCH)).toBe(false)
   })
 
-  it('mantém tudo montado com a gaveta aberta', () => {
-    expect(shouldKeepCanvasNodesMounted(run([{ type: 'drawer-opened' }]))).toBe(true)
+  it('a gaveta aberta, sozinha, não desliga a virtualização', () => {
+    expect(shouldKeepCanvasNodesMounted(run([{ type: 'drawer-opened' }]))).toBe(false)
+  })
+
+  it('com a gaveta aberta, só monta tudo para criar uma sessão que falta ou preservar um webview', () => {
+    const blocos = [{ type: 'terminal' }, { type: 'note' }]
+    const sessoes = { a: {}, b: {} }
+    expect(drawerNeedsEveryNode(['a', 'b'], sessoes, blocos)).toBe(false)
+    // O cartão é quem cria o PTY: fora da janela, ele precisa montar.
+    expect(drawerNeedsEveryNode(['a', 'sem-sessao'], sessoes, blocos)).toBe(true)
+    // Bloco de página web desmontado recarrega a página.
+    expect(drawerNeedsEveryNode(['a'], sessoes, [...blocos, { type: 'webpage' }])).toBe(true)
+    expect(drawerNeedsEveryNode([], sessoes, [{ type: 'webpage' }])).toBe(false)
+  })
+
+  it('fechar sem precisar do cartão não monta nada', () => {
+    const state = run([{ type: 'drawer-opened' }, { type: 'drawer-closed', generation: 1, settle: false }])
+    expect(shouldKeepCanvasNodesMounted(state)).toBe(false)
   })
 
   it('logo depois de fechar ainda segura: o layout novo precisa assentar antes de religar', () => {
     // Soltar no mesmo lote do fechamento fazia o React Flow medir os visíveis
     // com a largura antiga e desmontar/remontar os cartões da faixa da gaveta.
-    const fechando = run([{ type: 'drawer-opened' }, { type: 'drawer-closed', generation: 1 }])
+    const fechando = run([{ type: 'drawer-opened' }, { type: 'drawer-closed', generation: 1, settle: true }])
     expect(shouldKeepCanvasNodesMounted(fechando)).toBe(true)
   })
 
   it('assentado sem foco para devolver, religa a virtualização — a trava não é mais permanente', () => {
     const state = run([
       { type: 'drawer-opened' },
-      { type: 'drawer-closed', generation: 1 },
+      { type: 'drawer-closed', generation: 1, settle: true },
       { type: 'settled', generation: 1 },
     ])
     expect(shouldKeepCanvasNodesMounted(state)).toBe(false)
@@ -40,7 +57,7 @@ describe('trava de blocos montados em volta da gaveta do terminal', () => {
   it('segura enquanto o foco devolvido está num bloco fora da área visível e solta quando sai', () => {
     const noGatilho = run([
       { type: 'drawer-opened' },
-      { type: 'drawer-closed', generation: 1 },
+      { type: 'drawer-closed', generation: 1, settle: true },
       { type: 'focus-restored-to-node', generation: 1 },
     ])
     expect(shouldKeepCanvasNodesMounted(noGatilho)).toBe(true)
@@ -52,10 +69,10 @@ describe('trava de blocos montados em volta da gaveta do terminal', () => {
   it('evento atrasado de um fechamento antigo não solta a trava de um fechamento novo', () => {
     const state = run([
       { type: 'drawer-opened' },
-      { type: 'drawer-closed', generation: 1 },
+      { type: 'drawer-closed', generation: 1, settle: true },
       { type: 'focus-restored-to-node', generation: 1 },
       { type: 'drawer-opened' },
-      { type: 'drawer-closed', generation: 2 },
+      { type: 'drawer-closed', generation: 2, settle: true },
       { type: 'focus-restored-to-node', generation: 2 },
       // O ouvinte de foco do primeiro fechamento dispara depois.
       { type: 'restored-focus-left', generation: 1 },
@@ -67,15 +84,15 @@ describe('trava de blocos montados em volta da gaveta do terminal', () => {
     )).toBe(false)
   })
 
-  it('reabrir a gaveta enquanto o fechamento assentava volta a segurar, e eventos velhos não soltam', () => {
-    const state = run([
+  it('reabrir a gaveta enquanto o fechamento assentava solta a trava, e eventos velhos não mexem nela', () => {
+    const reaberta = run([
       { type: 'drawer-opened' },
-      { type: 'drawer-closed', generation: 1 },
+      { type: 'drawer-closed', generation: 1, settle: true },
       { type: 'drawer-opened' },
-      { type: 'settled', generation: 1 },
     ])
-    expect(state.drawerOpen).toBe(true)
-    expect(shouldKeepCanvasNodesMounted(state)).toBe(true)
+    expect(reaberta.drawerOpen).toBe(true)
+    expect(shouldKeepCanvasNodesMounted(reaberta)).toBe(false)
+    expect(reduceNodeMountLatch(reaberta, { type: 'focus-restored-to-node', generation: 1 })).toBe(reaberta)
   })
 })
 

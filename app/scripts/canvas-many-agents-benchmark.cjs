@@ -55,7 +55,7 @@ const DRAG_STEPS = 12
 const DRAWER_CLOSE_TIMEOUT_MS = 15_000
 const TYPING_TERMINAL_ID = 'bench-digitacao'
 // Passos de roda (-240) a partir do enquadramento inicial: com tudo enquadrado nada fica fora da área,
-// e a virtualização que a gaveta aberta desliga não apareceria na medição.
+// e a virtualização não apareceria na medição.
 const ZOOM_IN_STEPS = 6
 
 /**
@@ -310,8 +310,8 @@ async function measureIdleFps(page) {
  * - intervalos entre quadros, long tasks e entrada → quadro (roda e ponteiro);
  * - tecla → eco: do `keydown` de uma das `echoKeys` ao quadro seguinte à
  *   chegada do eco dela pelo `pty:data` da sessão em foco;
- * - nós do React Flow montados, e quantos estão fora da área do canvas (a
- *   gaveta aberta desliga a virtualização), amostrados a cada segundo;
+ * - nós do React Flow montados, e quantos estão fora da área do canvas (o
+ *   que a gaveta aberta mantém montado aparece aqui), amostrados a cada segundo;
  * - mutações de DOM dentro desses nós fora da área: os renders que chegam à tela.
  */
 async function startCollectors(page, echoSessionId = null) {
