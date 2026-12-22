@@ -5,8 +5,6 @@ const assert = require('node:assert/strict')
 const { test } = require('node:test')
 
 const {
-  PERGUNTA_DO_CHAT,
-  RESPOSTA_DO_CHAT,
   dentroDeLibraryPython,
   ehPep668,
   interromperPip,
@@ -45,10 +43,6 @@ test('interromper o pip só conta quem ainda estava vivo: a tentativa que o PEP 
   assert.equal(rodadas.length, 0)
   // A instalação acabou antes do sinal: não fica esperando um pip que não vem.
   assert.equal(await interromperPip({ ...deps, terminou: async () => true }), 0)
-})
-
-test('a resposta que o chat espera não está na pergunta: o eco do terminal não conta como resposta', () => {
-  assert.equal(PERGUNTA_DO_CHAT.includes(RESPOSTA_DO_CHAT), false)
 })
 
 test('reconhece a recusa do pip por PEP 668 (Homebrew)', () => {

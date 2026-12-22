@@ -38,6 +38,8 @@ const crypto = require('node:crypto')
 const { spawnSync, execFileSync } = require('node:child_process')
 const { removeTreeSync } = require('./build-output.cjs')
 const {
+  PERGUNTA_DO_CHAT,
+  RESPOSTA_DO_CHAT,
   caminhoParaRelatorio,
   contemSegredo,
   custoDaChave,
@@ -56,12 +58,6 @@ const TEMPO_APP_MS = 120_000
 const TEMPO_INSTALACAO_MS = 10 * 60_000
 /** Teto de gasto que esta validação se impõe (a chave de teste pode não ter limite próprio). */
 const TETO_CUSTO_USD = 0.05
-/**
- * O terminal ecoa o que se digita: a resposta esperada não pode estar escrita na
- * pergunta, senão o eco passa por resposta do modelo.
- */
-const PERGUNTA_DO_CHAT = 'Responda apenas com a palavra pong em letras maiúsculas, sem mais nada.'
-const RESPOSTA_DO_CHAT = 'PONG'
 const AMBIENTE_DO_APP = Object.freeze({ FELIXO_AUTO_INSTALL_CLIS: '0', FELIXO_DISABLE_AUTO_UPDATE: '1' })
 
 // ---------------------------------------------------------------------------
@@ -527,8 +523,6 @@ function finalizar(relatorio, falhas, opcoes, chave) {
 }
 
 module.exports = {
-  PERGUNTA_DO_CHAT,
-  RESPOSTA_DO_CHAT,
   dentroDeLibraryPython,
   ehPep668,
   interromperPip,

@@ -43,6 +43,12 @@ const TEMPO_APP_MS = 120_000
 const TEMPO_INSTALACAO_MS = 10 * 60_000
 /** Teto de gasto que esta validação se impõe (a chave de teste não tem limite próprio). */
 const TETO_CUSTO_USD = 0.05
+/**
+ * O terminal ecoa o que se digita: a resposta esperada não pode estar escrita na
+ * pergunta, senão o eco passa por resposta do modelo.
+ */
+const PERGUNTA_DO_CHAT = 'Responda apenas com a palavra pong em letras maiúsculas, sem mais nada.'
+const RESPOSTA_DO_CHAT = 'PONG'
 
 /** Desliga o que só o app empacotado faz ao abrir — o mesmo de `packaged-canvas-smoke.cjs`. */
 const AMBIENTE_DO_APP = Object.freeze({
@@ -330,6 +336,12 @@ function pipMostra(pacote) {
   return { instalado: r.codigo === 0, versao: /^Version:\s*(.+)$/m.exec(r.saida)?.[1]?.trim() ?? null }
 }
 
+/** O que a validação promete: a lista sem clicar em "Atualizar" e, com chave de teste, a resposta do modelo. */
+function cumpreSeletorEChat({ opcoesDeModelo, chat }, chaveReal) {
+  // "Padrão da interface" é sempre uma opção: a lista do OpenRouter é o que passar disso.
+  return opcoesDeModelo > 1 && (!chaveReal || chat.respondeuPong === true)
+}
+
 async function custoDaChave(chave) {
   if (!chave || chave.startsWith('sk-or-v1-sentinela')) return null
   try {
@@ -596,6 +608,9 @@ async function main(argv = process.argv.slice(2)) {
         { timeout: 60_000 },
       )
       const statusDaChave = await page.evaluate(() => window.felixo.openia.keyStatus())
+      // Se o seletor vier vazio, isto separa a falha do Openia da falha da tela.
+      const modelosPeloApp = await page.evaluate(() => window.felixo.openia.listModels()
+        .then((r) => ({ ok: r.ok, total: r.models?.length ?? 0, mensagem: r.message ?? null })))
 
       await escolher('Interface Openia', /\bllm\b/i)
       let modeloEscolhido = null
@@ -629,7 +644,7 @@ async function main(argv = process.argv.slice(2)) {
       await page.waitForFunction(() => document.querySelectorAll('.react-flow__node').length > 0, null, { timeout: TEMPO_APP_MS })
       await page.waitForFunction(() => window.__felixoSaida.length > 0, null, { timeout: TEMPO_APP_MS })
 
-      // Chat real, de melhor esforço: o critério da task é o não-vazamento.
+      // Chat real: só com a chave de teste.
       let chat = { tentado: false }
       if (chaveReal && modeloEscolhido !== null) {
         chat = { tentado: true, respondeuPong: false }
@@ -640,12 +655,21 @@ async function main(argv = process.argv.slice(2)) {
           const xterm = page.locator('.xterm-helper-textarea').last()
           await xterm.waitFor({ state: 'attached', timeout: 30_000 })
           await xterm.focus()
-          await page.keyboard.type('Responda apenas com a palavra pong, sem mais nada.')
+          await page.keyboard.type(PERGUNTA_DO_CHAT)
           await page.keyboard.press('Enter')
-          await page.waitForFunction(() => /\bpong\b/i.test(window.__felixoSaida.slice(-4_000)), null, { timeout: 120_000 })
+          // O `llm` sem pergunta nos argumentos lê a entrada até o fim dela: no Windows, Ctrl+Z e Enter.
+          await page.keyboard.press('Control+z')
+          await page.keyboard.press('Enter')
+          await page.waitForFunction(
+            (resposta) => window.__felixoSaida.slice(-4_000).replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '').includes(resposta),
+            RESPOSTA_DO_CHAT,
+            { timeout: 120_000 },
+          )
           chat.respondeuPong = true
         } catch (error) {
           chat.erro = redigirSegredo(error.message, chave).slice(0, 300)
+          const saida = await page.evaluate(() => window.__felixoSaida.slice(-4_000)).catch(() => '')
+          chat.finalDaSaida = redigirSegredo(higienizarSaida(saida), chave).slice(-600)
         }
       }
 
@@ -699,6 +723,7 @@ async function main(argv = process.argv.slice(2)) {
         chaveConfigurada: Boolean(statusDaChave?.configured ?? statusDaChave?.ok),
         modeloEscolhido,
         opcoesDeModelo,
+        modelosPeloApp,
         chat,
         nodesExportados: exportacao.bundle.nodes.length,
         nodesOpenia: nodesOpenia.length,
@@ -712,7 +737,8 @@ async function main(argv = process.argv.slice(2)) {
           foraDoEsperado: forasDoEsperado.map((arquivo) => caminhoParaRelatorio(arquivo)),
         },
         chaveRemovidaNoFim: !(statusDepois?.configured === true),
-        ok: nodesOpenia.length > 0 && !vazouNaExportacao && !contemSegredo(textoDaTela, chave) && forasDoEsperado.length === 0,
+        ok: nodesOpenia.length > 0 && !vazouNaExportacao && !contemSegredo(textoDaTela, chave) && forasDoEsperado.length === 0 &&
+          cumpreSeletorEChat({ opcoesDeModelo, chat }, chaveReal),
       }
     })
   })
@@ -808,6 +834,7 @@ async function main(argv = process.argv.slice(2)) {
   if (relatorio.custo.antes?.uso != null && relatorio.custo.depois?.uso != null) {
     relatorio.custo.gastoUsd = Math.round((relatorio.custo.depois.uso - relatorio.custo.antes.uso) * 1e6) / 1e6
     relatorio.custo.dentroDoTeto = relatorio.custo.gastoUsd <= TETO_CUSTO_USD
+    if (!relatorio.custo.dentroDoTeto) falhas.push('custo-acima-do-teto')
   }
   return finalizar(relatorio, falhas, opcoes, chave)
 }
@@ -930,8 +957,11 @@ function finalizar(relatorio, falhas, opcoes, chave) {
 }
 
 module.exports = {
+  PERGUNTA_DO_CHAT,
+  RESPOSTA_DO_CHAT,
   caminhoParaRelatorio,
   contemSegredo,
+  cumpreSeletorEChat,
   custoDaChave,
   extrairVersao,
   higienizarSaida,

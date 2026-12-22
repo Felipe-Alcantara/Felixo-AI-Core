@@ -8,8 +8,11 @@ const path = require('node:path')
 const { test } = require('node:test')
 
 const {
+  PERGUNTA_DO_CHAT,
+  RESPOSTA_DO_CHAT,
   caminhoParaRelatorio,
   contemSegredo,
+  cumpreSeletorEChat,
   extrairVersao,
   redigirSegredo,
   varrerSegredo,
@@ -52,6 +55,21 @@ test('a varredura acha a chave em texto, em UTF-16 e dentro de binário, e ignor
   } finally {
     fs.rmSync(raiz, { recursive: true, force: true })
   }
+})
+
+test('a resposta que o chat espera não está na pergunta: o eco do terminal não conta como resposta', () => {
+  assert.equal(PERGUNTA_DO_CHAT.includes(RESPOSTA_DO_CHAT), false)
+})
+
+test('lista vazia ou chat sem resposta reprovam a rodada', () => {
+  const sem = { tentado: false }
+  // `null`: o seletor ficou desabilitado; 1: só o "Padrão da interface".
+  assert.equal(cumpreSeletorEChat({ opcoesDeModelo: null, chat: sem }, false), false)
+  assert.equal(cumpreSeletorEChat({ opcoesDeModelo: 1, chat: sem }, false), false)
+  assert.equal(cumpreSeletorEChat({ opcoesDeModelo: 490, chat: sem }, false), true)
+  assert.equal(cumpreSeletorEChat({ opcoesDeModelo: 490, chat: sem }, true), false)
+  assert.equal(cumpreSeletorEChat({ opcoesDeModelo: 490, chat: { tentado: true, respondeuPong: false } }, true), false)
+  assert.equal(cumpreSeletorEChat({ opcoesDeModelo: 490, chat: { tentado: true, respondeuPong: true } }, true), true)
 })
 
 test('extrai a versão x.y.z da saída de uma CLI', () => {
