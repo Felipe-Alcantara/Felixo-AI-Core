@@ -558,20 +558,39 @@ test('guia local de uma pasta fora dos projetos não é lido', async (t) => {
   assert.equal(listed.ok, false)
 })
 
-test('link simbólico no lugar do arquivo ou da pasta .felixo não é seguido', { skip: process.platform === 'win32' }, async (t) => {
-  const { projectsRoot, paths } = setupHandlers(t)
+/** Um arquivo de guias válido fora de qualquer projeto: o alvo que um link tentaria alcançar. */
+function makeForeignGuide(paths) {
   const foreign = path.join(paths.root, 'alheio')
   fs.mkdirSync(foreign, { recursive: true })
   fs.writeFileSync(path.join(foreign, 'system-design.json'), JSON.stringify({ guias: [{ url: DOKTOR_URL }] }))
+  return foreign
+}
 
-  const linkedDir = makeProject(projectsRoot, 'link-pasta')
-  fs.symlinkSync(foreign, path.join(linkedDir, '.felixo'))
-  assert.equal((await handlers.get('system-design:resolve-project')(null, linkedDir)).project.file.status, 'ausente')
+test('link simbólico ou junção no lugar da pasta .felixo não é seguido', async (t) => {
+  const { projectsRoot, paths } = setupHandlers(t)
+  const root = makeProject(projectsRoot, 'link-pasta')
+  // Junção não pede privilégio no Windows; nos outros sistemas o tipo é ignorado e sai um link simbólico.
+  fs.symlinkSync(makeForeignGuide(paths), path.join(root, '.felixo'), 'junction')
+  // Sem isto, um link quebrado também daria "ausente" e o caso passaria à toa.
+  assert.ok(fs.existsSync(path.join(root, '.felixo', 'system-design.json')))
 
-  const linkedFile = makeProject(projectsRoot, 'link-arquivo')
-  fs.mkdirSync(path.join(linkedFile, '.felixo'))
-  fs.symlinkSync(path.join(foreign, 'system-design.json'), path.join(linkedFile, '.felixo', 'system-design.json'))
-  const project = (await handlers.get('system-design:resolve-project')(null, linkedFile)).project
+  const { project } = await handlers.get('system-design:resolve-project')(null, root)
+  assert.equal(project.file.status, 'ausente')
+})
+
+test('link simbólico no lugar do arquivo de guias não é seguido', async (t) => {
+  const { projectsRoot, paths } = setupHandlers(t)
+  const target = path.join(makeForeignGuide(paths), 'system-design.json')
+  const root = makeProject(projectsRoot, 'link-arquivo')
+  fs.mkdirSync(path.join(root, '.felixo'))
+  try {
+    fs.symlinkSync(target, path.join(root, '.felixo', 'system-design.json'))
+  } catch (error) {
+    if (process.platform !== 'win32' || error.code !== 'EPERM') throw error
+    return t.skip('o Windows recusou o link simbólico de arquivo (EPERM): exige Modo de Desenvolvedor ou administrador')
+  }
+
+  const { project } = await handlers.get('system-design:resolve-project')(null, root)
   assert.equal(project.file.status, 'invalido')
   assert.match(project.file.problems[0], /link simbólico/)
 })
