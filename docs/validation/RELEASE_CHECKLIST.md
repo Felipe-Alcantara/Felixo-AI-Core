@@ -170,6 +170,25 @@ executado:
 - [ ] **Tradução real**: só existe pt-BR. O pseudo-idioma `en-XA` prova que texto
       mais longo cabe, não que uma tradução está certa.
 
+**Executado em 22/12/2026** (máquinas do GitHub com 4 CPUs lógicas, 16 GB e sem placa
+de vídeo; Windows Server 2025 e Ubuntu):
+
+- **PASS**, app publicado v0.1.699 instalado, janela visível, escala trocada no próprio
+  Windows: 1920×1080 a 100%, 125% e 150%, e 1366×768 a 125% (o máximo que o Windows
+  oferece nessa resolução). No primeiro boot, tutorial e sugestão do Modo Performance
+  aparecem juntos sem se cobrir e respondem a clique; os 10 passos e o menu Ajuda não
+  têm botão cortado.
+- **FAIL corrigido** com o "Tamanho do texto" do Windows a 150% (o app amplia tudo
+  junto): a janela ficava mais alta que a área útil em 1366×768 e em 1920×1080 a 150%.
+  Conferido depois no código corrigido (`fitMinimumSize`, `window-state.cjs`).
+- Limite conhecido: em 1366×768 a 125% **e** texto a 150% (720×335 úteis), os avisos
+  rolam dentro da própria pilha e o card pode cobrir um deles.
+- **PASS** no custo do tutorial aberto (`benchmark:ui-render -- --render=software`, no
+  Ubuntu, com e sem `--onboarding`, duas vezes): Modo Performance desligado, 47 a 53 fps
+  nos dois; ligado, 60 fps nos dois.
+- **Não executado**: `--gpu=integrada` (exige Linux com GPU integrada) e zoom físico do
+  monitor.
+
 ## 10. Antes de publicar
 
 - [ ] `git status` revisado; nada de artefato solto entrando no commit
