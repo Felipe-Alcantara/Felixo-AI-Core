@@ -822,17 +822,13 @@ export const overlaySurfaces: InventoryElement[] = [
       'NoticeToast (placement left)',
     ],
     tests: [
+      // Sessão J, com os canais do System Design falsos no processo principal: os três botões e o estado do guia.
+      { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarAvisoDeLoginDoSystemDesign' },
       { file: 'src/features/shared/system-design/system-design-sync.test.ts' },
       { file: 'electron/services/system-design-ipc-handlers.test.cjs' },
       { file: 'electron/core/git-failure.test.cjs' },
     ],
-    gaps: [
-      {
-        what: 'Nenhum smoke abre o aviso nem clica "Fazer login e sincronizar": a única passada pela tela foi a validação manual de 09/10/2026 (app isolado, servidor local que exige senha). Fora de alcance do smoke nesta rodada: o aviso sai do sync real do System Design, e o smoke não tem como trocar esse sync por um falso sem mudar o processo principal.',
-        risk: 'baixo',
-        task: '41c91f95-497e-8128-855f-dd80e25e4d7a',
-      },
-    ],
+    gaps: [],
     overlap:
       'NoticeToast na pilha única de avisos (NoticeStackItem → .felixo-notice-stack, no body): à direita embaixo, empilhado com os outros avisos, sem cobrir nenhum. Montado no App: vale no canvas e no chat.',
   },

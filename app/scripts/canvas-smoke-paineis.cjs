@@ -2026,6 +2026,85 @@ linha do smoke`
   }
 }
 
+const GUIAS_QUE_PEDEM_LOGIN = ['Guia A do smoke', 'Guia B do smoke', 'Guia C do smoke']
+const CANAIS_DO_LOGIN_DO_SYSTEM_DESIGN = ['system-design:get-config', 'system-design:list-documents', 'system-design:sync']
+const AVISO_DE_LOGIN = '.felixo-notice-stack [role="status"]:has(button[aria-label="Dispensar aviso de login do System Design"])'
+
+/**
+ * Expressão para o processo principal (`devtools:main-eval`, que só existe na automação): troca os canais do System Design por falsos,
+ * em que três guias pedem login até chegar um sync com `interactive: true`. `base` é a configuração real, para o formato vir do app;
+ * os pedidos de sync ficam em `mainWindow.felixoSmokeSyncs`.
+ */
+function scriptDoLoginDoSystemDesign(base) {
+  const guias = GUIAS_QUE_PEDEM_LOGIN.map((label, i) => ({ key: `smoke-guia-${i}`, kind: 'git', repoUrl: `https://example.invalid/guia-${i}.git`, branch: 'main', label, origin: 'custom' }))
+  return `(() => {
+  const ipc = mainWindow.webContents.ipc
+  const base = ${JSON.stringify(base)}
+  const guias = ${JSON.stringify(guias)}
+  const chamadas = []
+  mainWindow.felixoSmokeSyncs = chamadas
+  let logado = false
+  const config = () => ({ ...base, enabled: true, guides: guias.map((guia) => ({ ...guia, syncState: logado ? 'synced' : 'offline-fallback', sha: logado ? 'c0ffee0000' : null, syncedAt: null, lastError: logado ? null : 'O repositório pede login (smoke).' })) })
+  for (const canal of ${JSON.stringify(CANAIS_DO_LOGIN_DO_SYSTEM_DESIGN)}) ipc.removeHandler(canal)
+  ipc.handle('system-design:get-config', async () => ({ ok: true, config: config() }))
+  ipc.handle('system-design:list-documents', async () => ({ ok: true, documents: [] }))
+  ipc.handle('system-design:sync', async (_event, pedido) => {
+    chamadas.push({ interactive: pedido?.interactive === true, projectRoot: pedido?.projectRoot ?? null })
+    logado = logado || pedido?.interactive === true
+    const results = guias.map(({ key, label }) => (logado ? { key, label, ok: true } : { key, label, ok: false, reason: 'login' }))
+    return { ok: logado, ...(logado ? {} : { reason: 'login', message: 'O repositório pede login (smoke).' }), config: config(), results }
+  })
+})()`
+}
+
+/**
+ * Aviso de guia do System Design que pede login: um aviso por vez, "Agora não" e × passam ao próximo sem sincronizar, e só
+ * "Fazer login e sincronizar" sincroniza com `interactive: true`, com o resultado no estado do guia em Configurações. O sync real
+ * pediria um repositório privado, por isso os canais são falsos (como a sessão G faz com o Notion).
+ */
+async function checarAvisoDeLoginDoSystemDesign(page) {
+  // A recarga zera o "já sincronizou" e o "já avisou" da sessão: a sincronização automática roda de novo, agora nos falsos.
+  await prepararJanela(page)
+  const base = await page.evaluate(async () => (await window.felixo.systemDesign.getConfig()).config)
+  await page.evaluate((fonte) => window.felixo.devtools.mainEval(fonte), scriptDoLoginDoSystemDesign(base))
+  const lerPedidos = async () => JSON.parse(await page.evaluate(() => window.felixo.devtools.mainEval('JSON.stringify(mainWindow.felixoSmokeSyncs)')))
+  const esperarAviso = (guia) =>
+    esperar(page, ([sel, nome]) => { const avisos = document.querySelectorAll(sel); return avisos.length === 1 && avisos[0].textContent.includes(`O guia "${nome}" não foi atualizado`) }, [AVISO_DE_LOGIN, guia], `o aviso de login do ${guia} não apareceu sozinho`)
+  const esperarGuias = (area, texto) =>
+    esperar(page, ([sel, t, total]) => { const linhas = [...document.querySelectorAll(`${sel} [data-felixo-system-design-status] > li`)]; return linhas.length === total && linhas.every((li) => li.textContent.includes(t)) }, [area, texto, GUIAS_QUE_PEDEM_LOGIN.length], `os guias em Configurações não mostraram "${texto}"`)
+  try {
+    const area = await abrirConfiguracoes(page, 'Agentes')
+    await esperarGuias(area, 'Sem acesso à fonte')
+    await esperarAviso(GUIAS_QUE_PEDEM_LOGIN[0])
+    await page.keyboard.press('Escape')
+    await page.locator(DIALOGO_DE_CONFIGURACOES).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+
+    // Sem o diálogo por cima, os três botões do aviso precisam ser o que o ponteiro encontra.
+    const cobertos = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} button`)].filter((botao) => { const r = botao.getBoundingClientRect(); return !botao.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }).map((botao) => botao.getAttribute('aria-label') ?? botao.textContent), AVISO_DE_LOGIN)
+    if (cobertos.length) falhar('botões do aviso de login cobertos', cobertos)
+    await exigirClique(page, AVISO_DE_LOGIN, /^Agora não$/, 'Agora não (aviso de login)')
+    await esperarAviso(GUIAS_QUE_PEDEM_LOGIN[1])
+    await exigirClique(page, AVISO_DE_LOGIN, /^Dispensar aviso de login do System Design$/, 'Dispensar (aviso de login)')
+    await esperarAviso(GUIAS_QUE_PEDEM_LOGIN[2])
+    const antes = await lerPedidos()
+    if (antes.length !== 1 || antes[0].interactive) falhar('só a sincronização automática, sem pedir login, podia ter rodado até aqui', antes)
+
+    // Com o diálogo aberto de novo, o resultado do clique tem de chegar à tela que já está montada.
+    const reaberta = await abrirConfiguracoes(page, 'Agentes')
+    await esperarGuias(reaberta, 'Sem acesso à fonte')
+    await exigirClique(page, AVISO_DE_LOGIN, /^Fazer login e sincronizar$/, 'Fazer login e sincronizar')
+    await esperarGuias(reaberta, 'Sincronizado @ c0ffee0')
+    await esperar(page, (sel) => !document.querySelector(sel), AVISO_DE_LOGIN, 'o aviso de login continuou depois do clique')
+    const pedidos = await lerPedidos()
+    if (pedidos.length !== 2 || !pedidos[1].interactive || pedidos[1].projectRoot !== null) falhar('o clique não sincronizou uma vez, podendo pedir login', pedidos)
+    await page.keyboard.press('Escape')
+    await page.locator(DIALOGO_DE_CONFIGURACOES).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  } finally {
+    // Tira os falsos: os canais reais do processo principal voltam a valer.
+    await page.evaluate((fonte) => window.felixo.devtools.mainEval(fonte), `for (const canal of ${JSON.stringify(CANAIS_DO_LOGIN_DO_SYSTEM_DESIGN)}) mainWindow.webContents.ipc.removeHandler(canal)`)
+  }
+}
+
 /** Os checks na ordem da sessão J: cada um recomeça da fixture (`prepararJanela`), então a ordem só importa para o Git (depois de Projetos). */
 const CHECKS_DOS_PAINEIS = [
   checarMolduraDosPaineis,
@@ -2058,6 +2137,7 @@ const CHECKS_DOS_PAINEIS = [
   checarLoteDoOrquestrador,
   checarPresetsEditarExportarImportar,
   checarTemaEPadraoDeQualidade,
+  checarAvisoDeLoginDoSystemDesign,
   checarConfiguracoesNaoRecarregam,
   checarPromptEditadoNaLinha,
   checarEscopoAmploDoFetchAll,
@@ -2082,6 +2162,8 @@ module.exports = {
   executarChecksDosPaineis,
   checarBuscaDeBlocos,
   checarConfiguracoes,
+  checarAvisoDeLoginDoSystemDesign,
+  scriptDoLoginDoSystemDesign,
   checarCadeiaDeContas,
   checarCarregamentoDosPaineis,
   checarDetalheDoPrompt,

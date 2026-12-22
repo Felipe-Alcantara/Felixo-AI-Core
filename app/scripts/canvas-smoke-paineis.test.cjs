@@ -7,6 +7,8 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
+const vm = require('node:vm')
+const { createMainEvaluator } = require('../electron/core/devtools-main-eval.cjs')
 const paineis = require('./canvas-smoke-paineis.cjs')
 
 test('todo check exportado entra na lista que a sessão J executa, sem repetição', () => {
@@ -22,8 +24,29 @@ test('a sessão J roda por padrão, aponta o seletor de pasta para a fixture e e
   assert.match(smoke, /letter: 'J',[\s\S]{0,900}get env\(\) \{\s*return ambienteDosPaineis\(\)\s*\}[\s\S]{0,200}run: \(page\) => executarChecksDosPaineis\(page\)/)
 })
 
+test('os canais falsos do System Design pedem login até um sync interativo, pela membrana do main-eval', async () => {
+  const handlers = new Map()
+  const mainWindow = { webContents: { ipc: { removeHandler: (canal) => handlers.delete(canal), handle: (canal, fn) => handlers.set(canal, fn) } } }
+  const avaliar = createMainEvaluator({ vm, getScope: () => ({ mainWindow }) })
+  avaliar(paineis.scriptDoLoginDoSystemDesign({ enabled: false }))
+
+  const automatico = await handlers.get('system-design:sync')({}, { interactive: false })
+  assert.equal(automatico.ok, false)
+  assert.deepEqual([...automatico.results].map((r) => r.reason), ['login', 'login', 'login'])
+  assert.equal((await handlers.get('system-design:get-config')()).config.guides[0].syncState, 'offline-fallback')
+
+  const clique = await handlers.get('system-design:sync')({}, { interactive: true })
+  assert.equal(clique.ok, true)
+  assert.equal(clique.config.enabled, true)
+  assert.equal(clique.config.guides[0].syncState, 'synced')
+  assert.deepEqual(JSON.parse(avaliar('JSON.stringify(mainWindow.felixoSmokeSyncs)')), [
+    { interactive: false, projectRoot: null },
+    { interactive: true, projectRoot: null },
+  ])
+})
+
 test('o inventário cita cada check dos painéis (nenhum teste órfão)', () => {
-  const dados = ['tools-agents.ts', 'tools-workspace.ts'].map((n) => fs.readFileSync(path.join(__dirname, '..', 'src/features/canvas/inventory/data', n), 'utf8')).join('\n')
+  const dados = ['overlays.ts', 'tools-agents.ts', 'tools-workspace.ts'].map((n) => fs.readFileSync(path.join(__dirname, '..', 'src/features/canvas/inventory/data', n), 'utf8')).join('\n')
   for (const check of paineis.CHECKS_DOS_PAINEIS) {
     assert.ok(dados.includes(`check: '${check.name}'`), `o inventário não cita ${check.name}`)
   }
