@@ -17,7 +17,7 @@ import { providerIdentity } from '../../shared/brand/provider-identity'
  * Medido em 21/12/2026 num PTY real, com o Claude Code 2.1.354 e o Codex
  * 0.180.0-alpha.19: cada evento da roda anda uma linha, PageUp e PageDown andam
  * meia página, Ctrl+Home vai ao começo e Ctrl+End ao fim, com ou sem rascunho na
- * linha de entrada.
+ * linha de entrada. A noturna repete a medição do Claude (`scripts/claude-terminal-modes.cjs`).
  */
 export const AGENT_SCROLL_INPUT = {
   start: '\u001b[1;5H',

@@ -1213,6 +1213,14 @@ agente e confere as frases de limite, login e retomada; vermelho, instale a
 versão nova, revise a detecção e regrave a fixture com
 `node scripts/extract-cli-failure-vocabulary.cjs --write` (em `app/`).
 
+A noturna também confere o Claude Code publicado no dia
+(`app/scripts/claude-terminal-modes.cjs`, só no Windows): a tela alternativa e o
+mouse que ele liga, o que o Modo clássico desliga, as teclas e a roda da barra de
+rolagem e o aviso que ela lê. É aviso, não bloqueio: o job fica vermelho, com a
+versão do Claude e o que mudou, e a execução segue verde. Para rodar à mão com o
+Claude já instalado, `node scripts/claude-terminal-modes.cjs` em `app/`: não usa
+conta nem rede.
+
 No push em `main`, o CI reaproveita o do PR: se a árvore Git do commit for
 idêntica à do head do PR que o originou e a run `pull_request` desse head
 estiver verde, os demais jobs são pulados e a run fica verde. Push direto, PR
