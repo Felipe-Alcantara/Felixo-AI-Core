@@ -50,14 +50,13 @@ const COMMAND_TIMEOUT_MS = 30_000
 const LOGIN_TIMEOUT_MS = 15_000
 /**
  * Quantas contas o Atualizar consulta ao mesmo tempo. A consulta ao vivo de uma
- * conta logada sobe uma CLI inteira (`claude -p /usage`, app-server do Codex): um
- * `claude` recém-aberto ocupava 184 MB e os das sessões longas 351 a 477 MB
- * (interativos, medido em 26/10/2026; a consulta com login ainda não foi medida).
- * Com todas as contas em paralelo, 10 contas logadas pediam de 1,8 a 4,8 GB de
- * uma vez. Quatro deixam o pior caso em ~0,7 a 1,9 GB e mantêm o caso comum (o
- * login de cada CLI mais algumas contas com perfil) correndo junto, como antes.
- * Uma rodada de 4 contas a mais ocupa um lote a mais: ver o orçamento de
- * latência em `docs/projeto/POLITICA-PERFORMANCE.md`.
+ * conta logada sobe uma CLI inteira: medido em 22/12/2026, de 186 a 232 MB
+ * (`claude -p /usage`) e ~145 MB (app-server do Codex). Com todas as contas em
+ * paralelo, 50 pediam perto de 10 GB de uma vez. Quatro deixam o pior caso em
+ * ~0,9 GB e mantêm o caso comum (o login de cada CLI mais algumas contas com
+ * perfil) correndo junto, como antes. Uma rodada de 4 contas a mais ocupa um
+ * lote a mais: ver o orçamento de latência em
+ * `docs/projeto/POLITICA-PERFORMANCE.md`.
  */
 const REFRESH_MAX_CONCURRENCY = 4
 /**
@@ -65,8 +64,9 @@ const REFRESH_MAX_CONCURRENCY = 4
  * mas a consulta ao vivo é uma função injetada que só RECEBE `timeoutMs` —
  * se ela nunca resolver, nada a encerrava, e o `refreshPromise` compartilhado
  * prendia o botão Atualizar até o app ser reiniciado (task "reconectar o
- * monitor quando o Claude dessincroniza", 05/10/2026). Folga sobre o
- * COMMAND_TIMEOUT_MS: as contas rodam em paralelo, cada uma com login e consulta.
+ * monitor quando o Claude dessincroniza", 05/10/2026). Cabe nele uma conta no
+ * pior caso: login (LOGIN_TIMEOUT_MS) mais a consulta ao vivo do Claude
+ * (`liveTimeoutMs` da fonte).
  */
 const REFRESH_DEADLINE_MS = 90_000
 /** Depois do teto, quanto esperar a rodada assentar antes de soltar o botão. */
@@ -972,7 +972,7 @@ async function collectProviderSnapshot({
           liveQueryFunction({
             env: profileEnv,
             cwd: os.tmpdir(),
-            timeoutMs: COMMAND_TIMEOUT_MS,
+            timeoutMs: source.liveTimeoutMs ?? COMMAND_TIMEOUT_MS,
             signal,
             scheduled,
             readScreen: complete,
