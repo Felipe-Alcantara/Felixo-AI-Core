@@ -195,7 +195,8 @@ function criarSessaoDaCadeia(deps) {
     const grupo = page.locator('[role="group"][aria-label="Configurar novo agente"]')
     await grupo.getByRole('combobox', { name: nomeDoSelect, exact: true }).click()
     // Ancorado no começo: o nome acessível leva a descrição, e "a conta apta" (da cadeia) casava com "Conta A".
-    await page.getByRole('option', { name: new RegExp(`^${opcao.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).first().click()
+    const nome = opcao instanceof RegExp ? opcao : new RegExp(`^${opcao.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+    await page.getByRole('option', { name: nome }).first().click()
   }
 
   async function abrirConfiguracaoDoAgente() {
