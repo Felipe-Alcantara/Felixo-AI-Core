@@ -301,7 +301,7 @@ class PtyProcessManager {
         fastModeByAgent: options.fastModeByAgent === true,
         confirmRisky: options.confirmRisky === true,
         ...(confirmar.length > 0 ? { confirmar } : {}),
-        ...(perguntar.length > 0 ? { perguntar } : {}),
+        ...(perguntar.length > 0 ? { perguntar, terminalId: statuslineFileId(sessionId) } : {}),
       })
     } catch {
       launch = null

@@ -441,7 +441,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           )}
           <p className="mt-2 text-xs text-(--color-warning)">
             {felixo.confirmarSempre
-              ? 'No Claude, o app faz o agente perguntar antes de cada ferramenta, mesmo no modo yolo. No Codex e no Gemini em yolo ele não pergunta.'
+              ? 'No Claude, o app faz o agente perguntar antes de cada ferramenta, mesmo no modo yolo. No Codex e no Gemini em yolo ele não pergunta: abra sem yolo.'
               : felixo.confirmacao
               ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. No modo yolo o agente usa as outras ferramentas sem perguntar.`
               : `No modo yolo o agente usa ${bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}

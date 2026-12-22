@@ -294,7 +294,7 @@ function createClaudeStatuslineService({
    * `perguntar` acrescenta as dos MCPs que sempre confirmam; com o Zapier entre eles, liga também
    * o gancho que conta as ações dele.
    */
-  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, confirmar = [], perguntar = [] } = {}) {
+  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, confirmar = [], perguntar = [], terminalId = null } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
     try {
       defaults = terminalDefaults?.resolve(accountId, { fastModeConfirmed, fastModeByAgent }) ?? defaults
@@ -322,6 +322,14 @@ function createClaudeStatuslineService({
         const contador = path.join(baseDir, 'felixo-zapier-contador.cjs')
         fileSystem.writeFileSync(contador, createZapierCounterScript(sessionsDir), 'utf8')
         hooks.PostToolUse = [{ matcher: 'mcp__zapier__.*', hooks: [{ type: 'command', command: `node ${JSON.stringify(contador)}` }] }]
+      }
+      // O Reiniciar reaproveita o id do terminal: a contagem é do processo que está nascendo.
+      if (perguntar.includes('mcp__zapier__*') && terminalId) {
+        try {
+          fileSystem.unlinkSync(path.join(sessionsDir, `${terminalId}.zapier`))
+        } catch {
+          // Ainda não havia contagem.
+        }
       }
       const content = JSON.stringify({
         ...defaults.settings,

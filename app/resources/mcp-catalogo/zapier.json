@@ -90,7 +90,6 @@
     "riscos": [
       "Custo: a partir de 05/01/2027, cada ação que der certo gasta 1 tarefa do seu plano do Zapier (até lá é grátis). O plano grátis tem 100 tarefas por mês.",
       "O agente age em seu nome nos outros apps: manda e-mail, publica, cria e apaga.",
-      "No Claude, toda ferramenta do Zapier pede confirmação, mesmo no modo yolo. No Codex e no Gemini em yolo as ações rodam sem perguntar: abra sem yolo.",
       "Texto de e-mail, formulário ou mensagem que o agente lê pode tentar dar ordens a ele.",
       "O bloqueio e a confirmação valem só para este cadastro: o conector do claude.ai, o plugin zapier e um MCP que você mesmo cadastrou seguem com as permissões deles.",
       "Cada login cria um servidor na sua conta do Zapier: apague em mcp.zapier.com os que sobrarem."

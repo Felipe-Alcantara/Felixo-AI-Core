@@ -403,6 +403,9 @@ test('Zapier: as regras ask valem sem confirmRisky e o gancho conta só ação q
       execSync(hook.command, { input: JSON.stringify({ tool_name: `mcp__zapier__${tool}` }), env: { ...process.env, FELIXO_PTY_SESSION_ID: 'canvas_1' } })
     }
     assert.equal(fs.statSync(path.join(launch.sessionsDir, 'canvas_1.zapier')).size, 2)
+    // Reiniciar o mesmo bloco zera a contagem.
+    service.sessionLaunch({ perguntar: ['mcp__zapier__*'], terminalId: 'canvas_1' })
+    assert.equal(fs.existsSync(path.join(launch.sessionsDir, 'canvas_1.zapier')), false)
   } finally {
     fs.rmSync(env.root, { recursive: true, force: true })
   }
