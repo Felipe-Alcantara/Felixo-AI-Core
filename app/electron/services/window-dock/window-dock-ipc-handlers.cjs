@@ -99,7 +99,11 @@ function registerWindowDockIpcHandlers({
     if (win === watched) return
     watched = win
     const show = () => service.setHostVisible(true)
-    const hide = () => service.setHostVisible(false)
+    const hide = () => {
+      service.setHostVisible(false)
+      // A imagem ao vivo para: no Linux a página segue "visível" com a janela minimizada.
+      win.webContents.send(EVENT_CHANNEL, { type: 'host-hidden' })
+    }
     const release = () => service.releaseAll()
     win.on('move', reposition)
     win.on('resize', reposition)
@@ -125,7 +129,11 @@ function registerWindowDockIpcHandlers({
 
   ipcMain.handle('window-dock:availability', async () => ({ ...(await service.availability()), picker: live.usesSystemPicker }))
   ipcMain.handle('window-dock:live-sources', () => live.sources())
-  ipcMain.handle('window-dock:live-choose', (_event, id) => live.choose(id))
+  ipcMain.handle('window-dock:live-choose', (_event, id) => {
+    const win = current()
+    if (win) watch(win)
+    live.choose(id)
+  })
   ipcMain.handle('window-dock:live-raise', (_event, id) => live.raise(id))
   ipcMain.handle('window-dock:list', async () => {
     try {

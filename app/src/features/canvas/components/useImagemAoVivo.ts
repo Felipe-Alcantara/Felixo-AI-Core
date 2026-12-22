@@ -35,7 +35,10 @@ export function useImagemAoVivo(ativo: boolean) {
     // Janela fechada, ou "parar de compartilhar" do sistema: o painel volta vazio.
     trilha?.addEventListener('ended', acabou)
     document.addEventListener('visibilitychange', visibilidade)
+    // Minimizado ou na bandeja, dito pelo processo principal: o Linux não muda a visibilidade da página.
+    const deixarDeOuvir = window.felixo?.windowDock?.onEvent((event) => event.type === 'host-hidden' && setEstado(PAROU))
     return () => {
+      deixarDeOuvir?.()
       trilha?.removeEventListener('ended', acabou)
       document.removeEventListener('visibilitychange', visibilidade)
       imagem.stream.getTracks().forEach((faixa) => faixa.stop())

@@ -51,6 +51,8 @@ function ouvirOPrincipal(): void {
   if (ligado) return
   ligado = true
   window.felixo?.windowDock?.onEvent((event) => {
+    // Só a imagem ao vivo usa: a encaixada é minimizada pelo processo principal.
+    if (event.type === 'host-hidden') return
     for (const [paneId, encaixe] of encaixes) {
       if (encaixe.janela?.id !== event.id) continue
       if (event.type === 'size') encaixes.set(paneId, { ...encaixe, naoCabe: event.tooBig })

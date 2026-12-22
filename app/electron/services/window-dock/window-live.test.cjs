@@ -1,7 +1,9 @@
 'use strict'
 
 const assert = require('node:assert/strict')
+const { EventEmitter } = require('node:events')
 const { test } = require('node:test')
+const { registerWindowDockIpcHandlers } = require('./window-dock-ipc-handlers.cjs')
 const { createWindowLive } = require('./window-live.cjs')
 
 const QUADRO = { frameTreeNodeId: 7 }
@@ -113,4 +115,30 @@ test('no macOS o clique abre o app dono da janela, e só se for um .app', async 
   const solto = montar({ platform: 'darwin', saidas: { osascript: '/usr/local/bin', open: '' } })
   assert.equal((await solto.live.raise('window:255:0')).ok, false)
   assert.equal(solto.comandos.length, 1)
+})
+
+test('escolher uma janela liga os avisos da principal, e minimizar ou esconder manda parar a imagem', () => {
+  const handlers = new Map()
+  const enviados = []
+  const win = Object.assign(new EventEmitter(), {
+    webContents: Object.assign(new EventEmitter(), { send: (canal, evento) => enviados.push([canal, evento.type]) }),
+    isDestroyed: () => false,
+    isVisible: () => true,
+    isMinimized: () => false,
+  })
+  registerWindowDockIpcHandlers({
+    ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) },
+    app: new EventEmitter(),
+    screen: new EventEmitter(),
+    globalShortcut: { register: () => true, unregister: () => {} },
+    getMainWindow: () => win,
+    platform: 'linux',
+  })
+  handlers.get('window-dock:live-choose')({}, 'window:255:0')
+  win.emit('minimize')
+  win.emit('hide')
+  assert.deepEqual(enviados, [
+    ['window-dock:event', 'host-hidden'],
+    ['window-dock:event', 'host-hidden'],
+  ])
 })

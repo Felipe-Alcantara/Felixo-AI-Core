@@ -16,12 +16,16 @@ const availability = vi.fn(async (): Promise<{ available: boolean; picker?: bool
 const liveChoose = vi.fn(async () => {})
 const liveRaise = vi.fn(async () => ({ ok: false, message: 'Use o Alt+Tab.' }))
 const getDisplayMedia = vi.fn()
+let avisarTela: (event: { type: 'host-hidden' }) => void = () => {}
 const windowDock = {
   availability,
   liveChoose,
   liveRaise,
   liveSources: async () => ({ ok: true, windows: [{ id: 'window:255:0', title: 'projeto.ts' }] }),
-  onEvent: () => () => {},
+  onEvent: (callback: typeof avisarTela) => {
+    avisarTela = callback
+    return () => {}
+  },
 }
 
 function Painel({ telaCheia = true, collapsed = false }: { telaCheia?: boolean; collapsed?: boolean }) {
@@ -98,8 +102,9 @@ describe('imagem ao vivo no painel vazio', () => {
 
   it.each([
     ['o botão Parar', () => fireEvent.click(screen.getByRole('button', { name: 'Parar imagem ao vivo' }))],
+    ['o Felixo minimizado ou na bandeja', () => avisarTela({ type: 'host-hidden' })],
     [
-      'o Felixo minimizado',
+      'a página escondida',
       () => {
         visibilidade = 'hidden'
         fireEvent(document, new Event('visibilitychange'))

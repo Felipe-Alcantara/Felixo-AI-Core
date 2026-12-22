@@ -1280,7 +1280,7 @@ declare global {
         liveRaise: (id: string) => Promise<{ ok: boolean; message?: string }>
         sync: (state: { windows: { id: string; rect: { x: number; y: number; width: number; height: number } | null }[]; shortcut: string }) => Promise<{ shortcutOk: boolean }>
         onEvent: (
-          callback: (event: { type: 'closed'; id: string } | { type: 'size'; id: string; tooBig: boolean } | { type: 'failed'; id: string; message: string }) => void,
+          callback: (event: { type: 'closed'; id: string } | { type: 'size'; id: string; tooBig: boolean } | { type: 'failed'; id: string; message: string } | { type: 'host-hidden' }) => void,
         ) => () => void
       }
       desktopAttention?: {
