@@ -11,6 +11,7 @@ const {
   describeCloudSessionEvent,
 } = require('./cloud-session-service.cjs')
 const { parseWindowsCommandLine } = require('./test-support/parse-windows-command-line.cjs')
+const { getInheritedCredentialNames } = require('../cli-account-profiles.cjs')
 
 // Um disparo que nunca recebe saída ficaria esperando para sempre; com o
 // teto curto, uma regressão (ex.: sem a trava do nó) falha em segundos.
@@ -510,6 +511,8 @@ test('o follow-up no Windows continua como lista para o execFile, que cita corre
 
 const MAC = { name: 'darwin', getDefaultShell: () => '/bin/zsh', escapeArg: (value) => `'${value}'` }
 const TAREFA_PERIGOSA = 'Linha 1\nLinha "2" $(rm -rf ~) `x`'
+// O `-l` relê o .zshrc: a linha tira de novo o que o ambiente da sessão já não tinha.
+const SEM_CHAVES = `unset ${getInheritedCredentialNames('claude').join(' ')}; `
 
 test('no macOS o PTY roda o shell de login e o texto da tarefa só aparece nas variáveis', async () => {
   const { service, spawns, ptys } = setup({
@@ -522,7 +525,7 @@ test('no macOS o PTY roda o shell de login e o texto da tarefa só aparece nas v
   await pending
 
   assert.equal(spawns[0].file, '/bin/zsh')
-  assert.deepEqual(spawns[0].args, ['-l', '-i', '-c', 'exec \'claude\' "${FELIXO_ARG_0}" "${FELIXO_ARG_1}"'])
+  assert.deepEqual(spawns[0].args, ['-l', '-i', '-c', `${SEM_CHAVES}exec 'claude' "\${FELIXO_ARG_0}" "\${FELIXO_ARG_1}"`])
   assert.doesNotMatch(spawns[0].args.join(' '), /Linha 1|rm -rf/)
   assert.equal(spawns[0].options.env.FELIXO_ARG_0, '--cloud')
   assert.equal(spawns[0].options.env.FELIXO_ARG_1, TAREFA_PERIGOSA)
@@ -543,7 +546,7 @@ test('no macOS o follow-up usa o shell de login sem modo interativo (não há TT
   assert.deepEqual(execs[0].args, [
     '-l',
     '-c',
-    'exec \'claude\' "${FELIXO_ARG_0}" "${FELIXO_ARG_1}" "${FELIXO_ARG_2}" "${FELIXO_ARG_3}"',
+    `${SEM_CHAVES}exec 'claude' "\${FELIXO_ARG_0}" "\${FELIXO_ARG_1}" "\${FELIXO_ARG_2}" "\${FELIXO_ARG_3}"`,
   ])
   assert.deepEqual(
     [0, 1, 2, 3].map((index) => execs[0].options.env[`FELIXO_ARG_${index}`]),

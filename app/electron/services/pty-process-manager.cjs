@@ -31,6 +31,7 @@ const fs = require('node:fs')
 const platform = require('../core/platform/index.cjs')
 const { resolveCommandPath } = require('../core/cli-detector.cjs')
 const { createAccountCliEnv } = require('./cli-process-manager.cjs')
+const { listCredentialsToUnset } = require('./cli-account-profiles.cjs')
 const { discoverAgentSession, isSafeSessionId, listAgentSessions, selectDiscoveryContext } = require('./agent-session-discovery.cjs')
 const { statuslineFileId } = require('./agent-usage-session-capture.cjs')
 const { normalizeCliVersion } = require('./agent-cli-versions.cjs')
@@ -484,6 +485,7 @@ class PtyProcessManager {
           env,
           this.platform,
           keepShellOpen,
+          { unset: listCredentialsToUnset({ providerId: accountValidation.providerId, profileEnv: accountEnv }) },
         )
       : { command, args: getDefaultPtyShellArgs(command, this.platform) }
     const cols = normalizeDimension(options.cols, DEFAULT_COLS)
@@ -1724,7 +1726,8 @@ function resolvePtyCommand(command, isExplicitCommand, env, adapter, resolveCode
 function createPtyLaunchSpec(command, args, env, adapter = platform, keepShellOpen = false, launchOptions = {}) {
   if (adapter.name === 'darwin') {
     const shell = adapter.getDefaultShell(env)
-    const commandLine = [command, ...args]
+    const { before, wrapper } = unsetAfterRcFiles(shell, launchOptions.unset)
+    const commandLine = wrapper + [command, ...args]
       .map((value) => adapter.escapeArg(String(value)))
       .join(' ')
 
@@ -1735,8 +1738,8 @@ function createPtyLaunchSpec(command, args, env, adapter = platform, keepShellOp
     return {
       command: shell,
       args: keepShellOpen
-        ? ['-l', '-i', '-c', `${commandLine}; exec ${adapter.escapeArg(shell)} -i`]
-        : ['-l', '-i', '-c', `exec ${commandLine}`],
+        ? ['-l', '-i', '-c', `${before}${commandLine}; exec ${adapter.escapeArg(shell)} -i`]
+        : ['-l', '-i', '-c', `${before}exec ${commandLine}`],
     }
   }
 
@@ -1802,6 +1805,21 @@ function createPtyLaunchSpec(command, args, env, adapter = platform, keepShellOp
   }
 
   return { command, args }
+}
+
+/**
+ * O que pôr na linha do shell de login do macOS para as variáveis não voltarem: o `-l -i` relê o
+ * .zprofile/.zshrc depois que o app as tirou do ambiente.
+ *
+ * @param {string} shell
+ * @param {string[]} [names] - Nomes fixos da política de contas, nunca texto de fora.
+ * @returns {{ before: string, wrapper: string }} `before` abre a linha; `wrapper` vai antes do comando.
+ */
+function unsetAfterRcFiles(shell, names = []) {
+  if (names.length === 0) return { before: '', wrapper: '' }
+  // O fish não tem `unset`, e o `set -e` dele apagaria para sempre uma variável universal da pessoa.
+  if (/(^|\/)fish$/.test(shell)) return { before: '', wrapper: `env ${names.map((name) => `-u ${name}`).join(' ')} ` }
+  return { before: `unset ${names.join(' ')}; `, wrapper: '' }
 }
 
 /**
@@ -2184,6 +2202,7 @@ module.exports = {
   isOpenCodeCommand,
   openCodeArgs,
   createPtyLaunchSpec,
+  unsetAfterRcFiles,
   getDefaultPtyShellArgs,
   isWindowsLongPathFailure,
   resolvePtyCommand,

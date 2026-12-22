@@ -305,6 +305,11 @@ painel, a checagem da cadeia, a consulta ao vivo do Claude e o `/status` e o
 app-server do Codex. O que é conferido é o que será lançado, inclusive o PATH,
 que vem da home real mesmo quando o perfil troca o HOME (Gemini).
 
+No macOS a CLI sobe pelo shell de login, que relê o `.zprofile`/`.zshrc` depois
+dessa limpeza. Numa conta com perfil, a linha do shell tira de novo as variáveis
+da tabela acima (`unset`; no fish, `env -u`), no terminal, na tela do `/status`
+e na sessão na nuvem, para uma chave exportada ali não voltar a ser quem paga.
+
 ## Orquestrador do chat
 
 - Pede confirmação **só quando a família de provedor muda** (Anthropic, OpenAI,

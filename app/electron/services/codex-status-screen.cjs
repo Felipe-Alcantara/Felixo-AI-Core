@@ -6,6 +6,7 @@ const path = require('node:path')
 const { Terminal } = require('@xterm/headless')
 const platform = require('../core/platform/index.cjs')
 const { createAccountCliEnv } = require('./cli-process-manager.cjs')
+const { listCredentialsToUnset } = require('./cli-account-profiles.cjs')
 const { redactSecrets } = require('./official-cli-account-status.cjs')
 const {
   createPtyLaunchSpec,
@@ -158,6 +159,8 @@ function createCodexStatusScreenQuery({
         buildCodexStatusArgs(sessionPaths),
         queryEnv,
         platformAdapter,
+        false,
+        { unset: listCredentialsToUnset({ providerId: 'codex', profileEnv: accountEnv }) },
       )
       // O rodapé da CLI mostra a pasta da sessão: o nome único da pasta
       // temporária confirma que o campo visível é o desta sessão, e não uma

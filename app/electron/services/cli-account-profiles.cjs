@@ -296,6 +296,19 @@ function getInheritedCredentialNames(providerId) {
 }
 
 /**
+ * Credenciais que um shell não pode devolver a uma conta com perfil (o `-l -i` do macOS relê o
+ * .zshrc depois da limpeza do ambiente): as herdadas do provedor, menos as que o próprio perfil
+ * define. Sem perfil é o login do sistema: nenhuma.
+ *
+ * @param {{ providerId: string, profileEnv?: Record<string, string> }} profile
+ * @returns {string[]}
+ */
+function listCredentialsToUnset({ providerId, profileEnv = {} }) {
+  if (Object.keys(profileEnv ?? {}).length === 0) return []
+  return getInheritedCredentialNames(providerId).filter((name) => !(name in profileEnv))
+}
+
+/**
  * Quais credenciais herdáveis estão definidas no ambiente do app, só pelo
  * NOME (nunca o valor). A cadeia de contas mostra esse fato para a pessoa
  * saber que um terminal no Login do sistema cobraria pela chave.
@@ -391,6 +404,7 @@ module.exports = {
   applyProfileEnv,
   isClaudeRemoteControlAvailable,
   buildAccountProcessEnv,
+  listCredentialsToUnset,
   buildProfileEnv,
   getInheritedCredentialNames,
   getIsolation,

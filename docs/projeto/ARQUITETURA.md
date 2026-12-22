@@ -2801,6 +2801,9 @@ vale `pinned`), `chainOrigin` e `chainSuccessorNodeId`, persistidos. O
   do perfil. O filtro fica nessa junção, e não no `buildEnv` da loja, porque o
   `node-pty` serializa um valor `undefined` como o texto `"undefined"`. No
   Windows o nome não diferencia maiúsculas. O Login do sistema não muda.
+- No macOS o `-l -i` do shell relê os arquivos da pessoa e exportaria a chave de
+  novo: `createPtyLaunchSpec` recebe os nomes (`listCredentialsToUnset`) e os
+  retira dentro da linha do shell (`unsetAfterRcFiles`).
 - A descoberta de conversa recebe só as pastas de histórico do ambiente da conta
   (`selectDiscoveryContext`: `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GEMINI_HOME` e a
   HOME do perfil). O Claude procura em `${CLAUDE_CONFIG_DIR || ~/.claude}/projects`.

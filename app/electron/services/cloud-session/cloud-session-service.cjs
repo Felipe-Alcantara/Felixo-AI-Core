@@ -21,8 +21,8 @@ const fs = require('node:fs')
 const { execFile: nodeExecFile } = require('node:child_process')
 const defaultPlatform = require('../../core/platform/index.cjs')
 const { createCliEnv } = require('../cli-process-manager.cjs')
-const { applyProfileEnv } = require('../cli-account-profiles.cjs')
-const { createPtyLaunchSpec } = require('../pty-process-manager.cjs')
+const { applyProfileEnv, getInheritedCredentialNames } = require('../cli-account-profiles.cjs')
+const { createPtyLaunchSpec, unsetAfterRcFiles } = require('../pty-process-manager.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('../pty-native-assets.cjs')
 const { createNodePtySpawn } = require('../node-pty-windows-kill.cjs')
 const { buildPosixExecLine, buildWindowsCommandLine } = require('./cloud-session-command-line.cjs')
@@ -184,9 +184,12 @@ function createCloudSessionService({
     }
     if (platform.name === 'darwin') {
       const variables = Object.fromEntries(args.map((value, index) => [`FELIXO_ARG_${index}`, String(value)]))
-      const line = buildPosixExecLine(platform.escapeArg(claude.command), args.length)
+      const shell = platform.getDefaultShell(env)
+      // O que `buildEnv` tirou (e o perfil não define) não volta pelo .zshrc que o `-l` relê.
+      const { before, wrapper } = unsetAfterRcFiles(shell, getInheritedCredentialNames('claude').filter((name) => !(name in env)))
+      const line = before + buildPosixExecLine(wrapper + platform.escapeArg(claude.command), args.length)
       return {
-        command: platform.getDefaultShell(env),
+        command: shell,
         args: pty ? ['-l', '-i', '-c', line] : ['-l', '-c', line],
         env: { ...env, ...variables },
       }

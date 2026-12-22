@@ -17,6 +17,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { spawnSync } = require('node:child_process')
 
 const { createAccountCliEnv, createCliEnv } = require('./cli-process-manager.cjs')
 const { buildAccountProcessEnv } = require('./cli-account-profiles.cjs')
@@ -26,6 +27,7 @@ const { collectProviderSnapshot } = require('./agent-usage-service.cjs')
 const { createClaudeUsageQuery } = require('./claude-usage-query.cjs')
 const { createCodexStatusScreenQuery } = require('./codex-status-screen.cjs')
 const { runCodexAppServerSession } = require('./codex-app-server-client.cjs')
+const { getAdapter } = require('../core/platform/index.cjs')
 
 const SENTINELAS = {
   OPENAI_API_KEY: 'sk-sentinela-openai',
@@ -163,6 +165,75 @@ test('conta com perfil: painel, uso ao vivo, /status e app-server nascem com o a
     runCodexAppServerSession({ spawnProcess, accountEnv: store.buildEnv(codex.id, 'codex'), timeoutMs: 50, requests: [] }),
   )
   assertSameEnv(appServer, codexTerminal, 'app-server do Codex')
+})
+
+test('macOS: a chave que o .zshrc exporta não volta à conta com perfil, no terminal nem na tela do /status', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-ambiente-rc-'))
+  const home = path.join(root, 'home')
+  const bin = path.join(root, 'bin')
+  fs.mkdirSync(home)
+  fs.mkdirSync(bin)
+  // CLI de mentira: só mostra o ambiente com que foi chamada.
+  fs.writeFileSync(path.join(bin, 'codex'), '#!/bin/sh\nenv\n', { mode: 0o755 })
+  const rc = `export PATH="${bin}:$PATH"\nexport OPENAI_API_KEY=sk-do-rc\n`
+  for (const name of ['.zshrc', '.bash_profile']) fs.writeFileSync(path.join(home, name), rc)
+  fs.mkdirSync(path.join(home, '.config', 'fish'), { recursive: true })
+  fs.writeFileSync(path.join(home, '.config', 'fish', 'config.fish'), `set -gx PATH "${bin}" $PATH\nset -gx OPENAI_API_KEY sk-do-rc\n`)
+  const restore = withProcessEnv({ ...SENTINELAS, HOME: home, ZDOTDIR: undefined, XDG_CONFIG_HOME: undefined })
+  t.after(() => {
+    restore()
+    fs.rmSync(root, { recursive: true, force: true })
+  })
+  const store = createCliAccountStore({ userData: path.join(root, 'userData'), homeDir: home })
+  const account = store.create({ providerId: 'codex', label: 'trabalho' })
+  const mac = getAdapter('darwin')
+
+  /** Linhas de shell do terminal e da tela do /status, com o ambiente de cada uma. */
+  async function macLaunches(shell, accountId) {
+    process.env.SHELL = shell
+    const launches = []
+    const spawnPty = (file, args, options) => {
+      launches.push({ file, args, env: options.env })
+      return fakePty()
+    }
+    const manager = new PtyProcessManager({
+      platform: mac,
+      spawnPty,
+      validateAccount: (id, providerId) => store.validateAccount(id, providerId),
+      buildAccountEnv: (id, providerId) => (id ? store.buildEnv(id, providerId) : {}),
+    })
+    manager.spawn('terminal', { command: 'codex', ...(accountId ? { accountId } : {}) })
+    manager.killAll({ force: true })
+    await createCodexStatusScreenQuery({ spawnPty, platform: mac })({
+      env: accountId ? store.buildEnv(accountId, 'codex') : {},
+      timeoutMs: 50,
+    })
+    assert.equal(launches.length, 2)
+    return launches
+  }
+
+  const previousShell = process.env.SHELL
+  t.after(() => (previousShell === undefined ? delete process.env.SHELL : (process.env.SHELL = previousShell)))
+
+  for (const { args } of await macLaunches('/bin/zsh', account.id)) {
+    assert.match(args.at(-1), /^unset OPENAI_API_KEY CODEX_API_KEY CODEX_ACCESS_TOKEN; exec /)
+  }
+  // O `set -e` do fish apagaria uma variável universal da pessoa: a retirada é só neste processo.
+  for (const { args } of await macLaunches('/usr/local/bin/fish', account.id)) {
+    assert.match(args.at(-1), /^exec env -u OPENAI_API_KEY -u CODEX_API_KEY -u CODEX_ACCESS_TOKEN /)
+  }
+  for (const { args } of await macLaunches('/bin/zsh', null)) assert.match(args.at(-1), /^exec /)
+
+  // A prova num shell de verdade: onde existir um, o rc roda e a chave não chega à CLI.
+  const shells = ['/bin/zsh', '/bin/bash', '/usr/bin/fish', '/opt/homebrew/bin/fish', '/usr/local/bin/fish']
+  for (const shell of process.platform === 'win32' ? [] : shells.filter((file) => fs.existsSync(file))) {
+    for (const [accountId, expected] of [[account.id, false], [null, true]]) {
+      const [terminal] = await macLaunches(shell, accountId)
+      const { stdout } = spawnSync(terminal.file, terminal.args, { env: terminal.env, encoding: 'utf8', timeout: 20_000 })
+      assert.match(stdout, /^HOME=/m, `${shell}: a CLI de mentira não rodou`)
+      assert.equal(/^OPENAI_API_KEY=sk-do-rc$/m.test(stdout), expected, `${shell}, ${accountId ? 'conta com perfil' : 'Login do sistema'}`)
+    }
+  }
 })
 
 test('perfil que troca o HOME (Gemini): o PATH vem da home real, como no terminal, e não da home do perfil', (t) => {
