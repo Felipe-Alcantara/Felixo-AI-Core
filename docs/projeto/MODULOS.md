@@ -6,7 +6,7 @@ Base medida: `main` em `34ffba5c`, em 25/11/2026.
 Legenda, usada em todo o texto:
 
 - **[CÓDIGO]**: existe no repositório. O caminho e a linha foram lidos nesta revisão.
-- **[PLANEJADO]**: aparece só em tarefas do Notion ou no catálogo com `status: 'planned'`. Nenhum código o executa.
+- **[PLANEJADO]**: aparece só em tarefas do Notion. Nenhum código o executa.
 - **[PROPOSTA]**: desenho novo deste documento, sem evidência no código.
 
 ## 1. O que é um módulo
@@ -45,7 +45,6 @@ Caminhos relativos a `app/`, exceto onde indicado.
 | Skills da pessoa | `electron/services/skills/skills-catalog.cjs:298` (`listAvailableSkills`, origem `user`) | [CÓDIGO] | painel de Skills |
 | Registro de MCP ("instalar uma vez") | `electron/services/mcp/mcp-registry.cjs` (segredos cifrados por `safeStorage`); `mcp-injection.cjs` (entrega no spawn: argumentos no Claude e no Codex; no Gemini, pasta própria de `gemini-home.cjs`, e `session/new` no ACP); ligados em `electron/main.cjs:1074-1075` | [CÓDIGO], sem tela | um módulo pode exigir servidores pelo `id`. Não há canal IPC nem tela para instalar |
 | MCPs nas CLIs, importação e login | `mcp/cli-sync.cjs` e `cli-configs.cjs` (grava no login do sistema só o que é do app; só no app instalado ou com `FELIXO_MCP_CLI_HOME`); `mcp-import.cjs` (lê CLIs e contas); `mcp-codex-login.cjs` (`codex mcp login`) | segredos em texto nos arquivos das CLIs | decisões de 30/11/2026 |
-| Catálogo de ferramentas MCP do Felixo (15) | `electron/services/mcp/felixo-tool-catalog.cjs:1-114` | [PLANEJADO]: as 15 têm `status: 'planned'` | o que um agente poderá tocar. Ainda não é permissão real |
 | CLI `felixo` do agente | `electron/cli/felixo.cjs:111-168` (grupos `browser`, `context`, `canvas`, `perguntar`, `revisao`, `fetch-all`, `devtools`) | [CÓDIGO] | o agente pede para ler e escrever no canvas; cada pedido (`felixo.cjs:425`, `:455`, `:471`) aparece para a pessoa aprovar em `AgentCanvasWriteRequestsPanel.tsx` |
 | Canvas portátil `felixo-canvas` v1 | `electron/services/canvas-transfer.cjs:12-13` (formato), `:23` (cria), `:35` (lê) | [CÓDIGO] | base do template de canvas |
 | Geração de imagem (Openia e OpenRouter) | `electron/services/openia-image-service.cjs:39` (catálogo público de modelos), `:77` (mensagem de saldo), `:175` (serviço); botão `src/features/canvas/components/GenerateImageButton.tsx` | [CÓDIGO], paga | criativo. `README.md:373-374` diz que a conta precisa de saldo mínimo de US$ 1,00 (medido em 09/10/2026) |
