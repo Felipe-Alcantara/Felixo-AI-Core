@@ -2470,7 +2470,7 @@ const SESSIONS = [
     // canvas-smoke-sobreposicoes.cjs. Perfil novo, sem variável extra.
     letter: 'H',
     failureName: 'canvas-smoke-failure-sobreposicoes',
-    summary: 'sobreposições do inventário (menus, painéis, diálogos e alças), sugestão do Modo Performance, tela de recuperação e alças com mouse e setas',
+    summary: 'sobreposições do inventário (menus, painéis, diálogos e alças), sugestão do Modo Performance (hardware e carga), tela de recuperação e alças com mouse e setas',
     env: {},
     run: (page) => checarSobreposicoesDoInventario(page),
   },
