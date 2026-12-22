@@ -38,7 +38,8 @@ async function instalado() {
 }
 
 function abrir(server) {
-  const child = spawn(server.comando, [...server.args, '--headless'], { env: { ...process.env, ...server.env }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
+  // Sem roteamento por página, como no teste do catálogo: as ferramentas valem para a aba aberta.
+  const child = spawn(server.comando, [...server.args, '--headless', '--no-page-id-routing'], { env: { ...process.env, ...server.env }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
   const esperando = new Map()
   let buffer = ''
   let proximo = 0

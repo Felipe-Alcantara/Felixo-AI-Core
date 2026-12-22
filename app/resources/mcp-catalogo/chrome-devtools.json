@@ -45,7 +45,7 @@
       { "id": "codex" },
       { "id": "gemini", "observacao": "Não recebe este servidor: o app liga o navegador que o Gemini já traz (browser_agent), num perfil temporário. Ele não apaga os cabeçalhos de rede." }
     ],
-    "saude": { "tipo": "pagina", "ferramenta": "new_page", "captura": "take_screenshot", "args": ["--headless"] },
+    "saude": { "tipo": "pagina", "ferramenta": "new_page", "captura": "take_screenshot", "args": ["--headless", "--no-page-id-routing"] },
     "sistemas": ["win32", "darwin", "linux"],
     "ferramentasQueAgemFora": [
       "click",
@@ -55,6 +55,7 @@
       "fill_form",
       "handle_dialog",
       "press_key",
+      "set_logpoints",
       "type_text",
       "upload_file"
     ],

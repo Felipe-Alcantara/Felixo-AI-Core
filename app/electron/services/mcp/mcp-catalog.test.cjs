@@ -130,6 +130,8 @@ test('Chrome DevTools: exige o Chrome e nasce isolado, sem telemetria, sem o Chr
   assert.equal(salvo.env.CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS, '1')
   assert.equal(salvo.gravarNasClis, false)
   assert.equal(baixados.length, 0)
+  // Desde a 1.17 o `take_screenshot` exige `pageId`; o teste da instalação chama sem, então desliga o roteamento.
+  assert.ok(catalog.list().find((item) => item.entrada.felixo.id === 'chrome-devtools').entrada.felixo.saude.args.includes('--no-page-id-routing'))
 
   const servidores = registry.resolve(['chrome-devtools'])
   const codex = codexInjection(servidores, { platformName: 'win32' }).args
