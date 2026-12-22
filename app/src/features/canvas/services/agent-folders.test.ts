@@ -26,6 +26,13 @@ describe('pastas liberadas do agente', () => {
     ])
   })
 
+  it('colchete no nome não solta o "só ler" do Claude', () => {
+    expect(buildClaudeFolderArgs([{ path: raw`C:\x\Fotos [antigas] (1), v2`, mode: 'leitura' }])).toEqual([
+      raw`--add-dir=C:\x\Fotos [antigas] (1), v2`,
+      '--disallowedTools=Edit(//c/x/Fotos ?antigas? (1), v2/**)',
+    ])
+  })
+
   it('padrão não amplia nada e outras CLIs ignoram', () => {
     expect(buildAgentArgs({ agentId: 'claude' })).toEqual([])
     expect(buildAgentArgs({ agentId: 'codex', folders: [{ path: raw`C:\x\y`, mode: 'escrita' }] })).toEqual([])

@@ -29,9 +29,13 @@ export function folderRejection(rawPath: string): string | null {
   return null
 }
 
-/** `//c/Users/x` é a grafia absoluta das regras de permissão do Claude. */
+/**
+ * `//c/Users/x` é a grafia absoluta das regras de permissão do Claude. A regra é um padrão:
+ * com colchete no nome ela não casava com a própria pasta (medido no Claude 2.1.355), então
+ * cada um vira `?` (um caractere qualquer), que só pode bloquear a mais.
+ */
 function claudeRulePath(rawPath: string): string {
-  const path = normalize(rawPath)
+  const path = normalize(rawPath).replace(/[[\]]/g, '?')
   const drive = /^([a-z]):\/(.*)$/i.exec(path)
   return drive ? `//${drive[1].toLowerCase()}/${drive[2]}` : `/${path}`
 }
