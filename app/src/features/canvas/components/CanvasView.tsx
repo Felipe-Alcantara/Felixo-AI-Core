@@ -964,6 +964,7 @@ function CanvasInner({
   }, [isBusy])
   const {
     availableSkillsRef,
+    reloadAvailableSkills,
     everyAgentMcpIdsRef,
     bootstrapPromptRef,
     fileLinkPromptRef,
@@ -2370,8 +2371,13 @@ function CanvasInner({
   )
 
   // Criar espera a camada do projeto da pasta (com prazo curto): o lembrete
-  // nasce gravado no bloco, então precisa já citar os guias certos.
-  const ensureProjectGuides = projectGuides.ensure
+  // nasce gravado no bloco, então precisa já citar os guias certos. Relê também
+  // as skills, para não repetir as que a conta do Claude já tem.
+  const { ensure: ensureGuides } = projectGuides
+  const ensureProjectGuides = useCallback(
+    (cwds: readonly (string | undefined)[]) => Promise.all([ensureGuides(cwds), reloadAvailableSkills()]),
+    [ensureGuides, reloadAvailableSkills],
+  )
   // Quem cria um agente vai falar com ele: o terminal abre na gaveta, com o foco.
   // Recolhido, o cartão mostrava a CLI esperando (a confiança na pasta, ou o
   // primeiro pedido) sem lugar para responder (feedback de usuário, 13/11/2026).

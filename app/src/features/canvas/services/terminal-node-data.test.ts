@@ -140,6 +140,17 @@ describe('skills restritas por licença', () => {
   ]
   const com = { ...ligado, availableSkills: skills }
 
+  it('não repete pelo catálogo a skill que a conta claude.ai do terminal já tem', () => {
+    const daConta = { ...ligado, availableSkills: [{ ...skills[0], nativeInAccounts: ['', 'conta-a'] }, skills[1]] }
+    const texto = (accountId?: string) =>
+      buildTerminalNodeData({ label: 'A', command: 'claude', accountId }, daConta).initialText ?? ''
+
+    expect(texto()).not.toContain('DOCX (Anthropic)')
+    expect(texto()).toContain('Livre')
+    expect(texto('conta-a')).not.toContain('DOCX (Anthropic)')
+    expect(texto('conta-b')).toContain('DOCX (Anthropic)')
+  })
+
   it('Codex e Gemini não recebem a skill de documentos; Claude recebe', () => {
     for (const command of ['codex', 'gemini']) {
       const texto = buildTerminalNodeData({ label: 'A', command }, com).initialText ?? ''

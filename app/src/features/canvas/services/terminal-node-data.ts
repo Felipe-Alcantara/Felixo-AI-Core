@@ -37,7 +37,10 @@ export function buildTerminalNodeData(
   { quality, qualityPrompt, availableSkills: allSkills, everyAgentMcpIds }: TerminalNodeDataContext,
 ) {
   // Skill de documentos da Anthropic só vai para agente Claude (licença).
-  const availableSkills = skillsForAgent(allSkills, options.command, options.mcpIds, everyAgentMcpIds)
+  // A skill que a conta claude.ai deste terminal já tem não volta pelo catálogo.
+  const availableSkills = skillsForAgent(allSkills, options.command, options.mcpIds, everyAgentMcpIds).filter(
+    (skill) => !skill.nativeInAccounts?.includes(options.accountId ?? ''),
+  )
   // Agent terminals get the standing quality-standard instruction (if on)
   // plus their canvas identity (name, cwd, multi-agent setting); a plain
   // shell does not (there's no agent to read it).

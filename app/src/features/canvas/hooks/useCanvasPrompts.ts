@@ -43,17 +43,17 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
   // pessoa). Só a LISTA entra no prompt inicial do agente; o conteúdo de cada
   // skill ele lê do arquivo quando a tarefa combinar.
   const availableSkillsRef = useRef<CanvasSkill[]>([])
-  useEffect(() => {
-    let cancelled = false
-    void window.felixo?.canvas?.listAvailableSkills?.().then((result) => {
-      if (!cancelled && result?.ok && Array.isArray(result.skills)) {
-        availableSkillsRef.current = result.skills
-      }
-    })
-    return () => {
-      cancelled = true
+  // Relida também antes de criar um agente: a conta do Claude sincroniza as
+  // skills dela (ou troca de login) com o app aberto. Falha mantém a lista anterior.
+  const reloadAvailableSkills = useCallback(async () => {
+    const result = await window.felixo?.canvas?.listAvailableSkills?.().catch(() => undefined)
+    if (result?.ok && Array.isArray(result.skills)) {
+      availableSkillsRef.current = result.skills
     }
   }, [])
+  useEffect(() => {
+    void reloadAvailableSkills()
+  }, [reloadAvailableSkills])
   // MCPs "em todo agente": decidem quais skills de MCP entram na lista acima.
   const { servers: mcpServers } = useMcpServers()
   const everyAgentMcpIdsRef = useRef<string[]>([])
@@ -187,6 +187,7 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
 
   return {
     availableSkillsRef,
+    reloadAvailableSkills,
     everyAgentMcpIdsRef,
     bootstrapPromptRef,
     fileLinkPromptRef,
