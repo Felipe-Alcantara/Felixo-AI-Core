@@ -26,6 +26,8 @@ export type SessionSnapshot = {
   /** Origem do estado, motivo do bloqueio, progresso e assunto que a CLI anuncia (ver o store). */
   statusSource?: 'osc7501' | 'titulo' | 'tela'
   blockKind?: 'permission' | 'question' | 'auth'
+  blockMessage?: string
+  blockedAt?: number
   progress?: number
   subject?: string
   silentIdle?: boolean

@@ -580,7 +580,15 @@ pílula **N aprovações pendentes**. Clique para ver todos juntos, do mais anti
 e responda ali mesmo; o pedido some da lista quando o agente recebe a resposta. Às **12h e
 às 18h** (fuso do computador), se houver pedido esperando, o painel abre sozinho para lembrar.
 Com o app fechado a janela passa em branco: ao abrir, a fila continua lá. O painel ainda
-não leva o motivo da recusa e não lista permissões pedidas dentro do terminal.
+não leva o motivo da recusa.
+
+No mesmo painel entram a **Permissão pedida no terminal** e o **aviso do agendador**. A
+primeira aparece quando o Claude Code (2.1.295 ou mais novo) anuncia que parou num pedido de
+permissão: **Ir ao terminal** leva até o agente, e a resposta continua sendo dada na tela
+dele. No Codex e no Gemini esse pedido não entra no painel (o selo do cartão avisa). O
+segundo aparece quando vence o horário de um agente agendado: **Rodar** envia o texto
+mostrado ao terminal dele, com Enter, e **Dispensar** descarta o aviso. Com o terminal
+fechado ou esperando uma resposta, **Rodar** não envia nada, diz o motivo e o aviso fica.
 
 **Agente coordenador abrindo outros agentes.** Para o coordenador saber usar o comando, ligue no
 terminal dele a skill **Abrir um agente por task (coordenador)**. Um agente que coordena o trabalho

@@ -3356,6 +3356,27 @@ describe('TerminalSessionStore: estado que a CLI anuncia (OSC 7501 e título)', 
     expect(snap()).toMatchObject({ activity: 'idle', silentIdle: true })
   })
 
+  it('o bloqueio guarda o que foi pedido e desde quando, sem reiniciar no relato repetido', async () => {
+    harness = createHarness('', 'claude')
+    await vi.advanceTimersByTimeAsync(0)
+    const snap = () => harness!.store.getSnapshot(SESSION_ID)
+
+    harness.feed(report(`state=blocked:kind=permission:msg=${btoa('Rodar git push?')}`))
+    await vi.advanceTimersByTimeAsync(10)
+    const since = snap()?.blockedAt
+    expect(since).toBeTypeOf('number')
+    expect(snap()?.blockMessage).toBe('Rodar git push?')
+
+    await vi.advanceTimersByTimeAsync(5_000)
+    harness.feed(report('state=blocked:kind=permission'))
+    await vi.advanceTimersByTimeAsync(10)
+    expect(snap()?.blockedAt).toBe(since)
+
+    harness.feed(report('state=working'))
+    await vi.advanceTimersByTimeAsync(10)
+    expect(snap()).toMatchObject({ blockedAt: undefined, blockMessage: undefined })
+  })
+
   it('o idle anunciado não pede aviso; o done pede', async () => {
     harness = createHarness('', 'claude')
     await vi.advanceTimersByTimeAsync(0)

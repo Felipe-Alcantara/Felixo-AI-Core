@@ -165,6 +165,9 @@ export type SessionSnapshot = {
   statusSource?: StatusSource
   /** Por que a CLI pede a pessoa (OSC 7501, `state=blocked`). */
   blockKind?: ProgramBlockKind
+  /** O que ela pede (`msg` do mesmo relato, texto puro) e desde quando espera. */
+  blockMessage?: string
+  blockedAt?: number
   /** 0 a 100, quando o programa informa (OSC 7501). */
   progress?: number
   /** Assunto atual da conversa, do título que a CLI manda; texto puro. */
@@ -587,7 +590,7 @@ type Session = {
   /** Abertura do Codex 0.158+, que desenha um compositor provisório; ver `isCodexStillStarting`. */
   codexStartup: CodexStartupState
   /** Último relato do registro raiz do OSC 7501; `undefined` enquanto a CLI não fala o protocolo. */
-  programStatus?: { state: ProgramState; kind?: ProgramBlockKind; progress?: number; title?: string }
+  programStatus?: { state: ProgramState; kind?: ProgramBlockKind; progress?: number; title?: string; msg?: string }
   /** O `pty.spawn` já respondeu: antes disso não se sabe se a saída é replay de um PTY vivo. */
   spawnSettled: boolean
   /**
@@ -3277,7 +3280,14 @@ export class TerminalSessionStore {
     if (current === 'exited' || current === 'error') return
     if (!report) {
       // `clear`: a heurística volta a mandar.
-      this.update(session, { statusSource: 'tela', blockKind: undefined, progress: undefined, silentIdle: false })
+      this.update(session, {
+        statusSource: 'tela',
+        blockKind: undefined,
+        blockMessage: undefined,
+        blockedAt: undefined,
+        progress: undefined,
+        silentIdle: false,
+      })
       this.markWorking(session)
       return
     }
@@ -3285,11 +3295,16 @@ export class TerminalSessionStore {
     // o `error` da atividade significa "não subiu", então fica em repouso e avisa.
     const activity: SessionActivity =
       report.state === 'working' ? 'working' : report.state === 'blocked' ? 'waiting_approval' : 'idle'
+    const blocked = report.state === 'blocked'
+    // Relato repetido não reinicia a espera: é ela que ordena o painel de aprovações.
+    const blockedAt = current === 'waiting_approval' ? (session.snapshot.blockedAt ?? Date.now()) : Date.now()
     this.clearIdleTimer(session)
     this.update(session, {
       activity,
       statusSource: 'osc7501',
-      blockKind: report.state === 'blocked' ? report.kind : undefined,
+      blockKind: blocked ? report.kind : undefined,
+      blockMessage: blocked ? report.msg : undefined,
+      blockedAt: blocked ? blockedAt : undefined,
       progress: report.progress,
       silentIdle: report.state === 'idle',
       subject: report.title ?? session.snapshot.subject,

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Node } from '@xyflow/react'
 import { ClipboardCheck } from 'lucide-react'
 
 import { useApprovalQueue } from '../hooks/useApprovalQueue'
 import type { ApprovalItem } from '../services/approval-queue'
-import type { CanvasAgentLaunchTask } from '../types'
+import type { CanvasAgentLaunchTask, CanvasNodeData } from '../types'
 
 const TONE_CLASS = {
   accept: 'border-emerald-400/40 bg-emerald-400/10 hover:bg-emerald-400/20',
@@ -99,18 +100,26 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
 
 /**
  * Painel das aprovações pendentes de todos os agentes (decisões do
- * orquestrador e das CLIs e perguntas de agente), numa fila só. Aparece só
+ * orquestrador e das CLIs, perguntas e pedidos de agente, permissões pedidas no
+ * terminal e avisos do agendador), numa fila só. Aparece só
  * quando há algo pendente; nas janelas fixas de 12h e 18h abre sozinho para
  * lembrar. Aprovar e recusar usam os mesmos IPCs do chat e do diálogo de
- * pergunta: o main continua sendo quem decide.
+ * pergunta: o main continua sendo quem decide. A permissão do terminal é
+ * respondida na própria CLI; daqui só se vai até ele.
  */
 export function ApprovalPanel({
   onOpenAgents,
+  nodes,
+  onOpenTerminal,
 }: {
   /** Abre um terminal por task quando a pessoa aceita um pedido de agentes de um coordenador. */
   onOpenAgents?: (tasks: CanvasAgentLaunchTask[], cwd: string) => Promise<void>
+  /** Blocos do canvas: dão nome aos terminais da fila. */
+  nodes?: Node<CanvasNodeData>[]
+  /** Leva a pessoa ao terminal que pede permissão. */
+  onOpenTerminal?: (nodeId: string) => void
 } = {}) {
-  const { items, act } = useApprovalQueue({ onOpenAgents })
+  const { items, act } = useApprovalQueue({ onOpenAgents, nodes, onOpenTerminal })
   const [open, setOpen] = useState(false)
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState<{ key: string; message: string } | null>(null)
@@ -132,6 +141,8 @@ export function ApprovalPanel({
       try {
         const result = await act(item, actionId)
         if (!result.ok) setError({ key: item.key, message: result.message ?? 'Não foi possível responder.' })
+        // Quem vai responder no terminal não precisa da lista por cima dele.
+        else if (item.source === 'terminal') setOpen(false)
       } finally {
         setBusyKey(null)
       }

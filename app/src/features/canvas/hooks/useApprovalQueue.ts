@@ -1,23 +1,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { Node } from '@xyflow/react'
 
 import { useProviderSwitchRequests } from '../../chat/hooks/useProviderSwitchRequests'
 import type { ProviderSwitchRespondResult } from '../../chat/types'
 import {
   buildApprovalQueue,
   runApprovalAction,
+  sameBlockedTerminals,
+  selectPermissionBlocked,
   type ApprovalActionResult,
   type ApprovalItem,
   type ApprovalTransport,
 } from '../services/approval-queue'
+import { reportActionFailure } from '../services/canvas-persistence-status'
+import { toSubmittedTerminalText } from '../terminal/terminal-input'
+import { useSessionSnapshotsSelector, useTerminalSessions } from '../terminal/terminal-session-context'
 import type {
   CanvasAgentLaunchRequest,
   CanvasAgentLaunchTask,
   CanvasAgentQuestion,
   CanvasAgentScriptRequest,
   CanvasGithubRequest,
+  CanvasNodeData,
+  CanvasScheduleNotice,
 } from '../types'
 
-const transport: ApprovalTransport = {
+const NO_SCHEDULER = { ok: false, message: 'O agendador não está disponível nesta janela.' }
+
+/** O que só precisa do preload; o que depende do terminal entra dentro do hook. */
+const transport: Omit<ApprovalTransport, 'showTerminal' | 'terminalActivity' | 'sendPrompt'> = {
   respondDecision: (params) =>
     window.felixo?.cli?.respondProviderSwitch?.(params) ??
     Promise.resolve<ProviderSwitchRespondResult>({
@@ -44,25 +55,37 @@ const transport: ApprovalTransport = {
       ok: false,
       message: 'O pedido de agentes não está disponível nesta janela.',
     },
+  confirmSchedule: async (noticeId) => (await window.felixo?.agentSchedule?.confirm(noticeId)) ?? NO_SCHEDULER,
+  dismissSchedule: async (noticeId) => (await window.felixo?.agentSchedule?.dismiss(noticeId)) ?? NO_SCHEDULER,
 }
 
 /**
  * Fila única do que espera a pessoa: decisões do orquestrador e das CLIs
- * (troca de provedor, teto de custo, permissão) e perguntas de agente. Só
- * consome as mesmas fontes do chat e do diálogo de pergunta; quem decide é o
- * processo principal.
+ * (troca de provedor, teto de custo, permissão), perguntas de agente, pedidos
+ * dos agentes, permissões anunciadas pelo terminal e avisos do agendador. Só
+ * consome as fontes que já existem; quem decide é o processo principal (ou a
+ * própria CLI, na tela do terminal).
  */
 export function useApprovalQueue({
   onOpenAgents,
+  nodes = [],
+  onOpenTerminal,
 }: {
   /** Abre os terminais de um pedido de agentes aceito (o canvas é quem cria os blocos). */
   onOpenAgents?: (tasks: CanvasAgentLaunchTask[], cwd: string) => Promise<void>
+  /** Blocos do canvas: dão nome aos terminais da fila. */
+  nodes?: Node<CanvasNodeData>[]
+  /** Leva a pessoa ao terminal que pede permissão. */
+  onOpenTerminal?: (nodeId: string) => void
 } = {}) {
   const switches = useProviderSwitchRequests()
   const [questions, setQuestions] = useState<CanvasAgentQuestion[]>([])
   const [launches, setLaunches] = useState<CanvasAgentLaunchRequest[]>([])
   const [scripts, setScripts] = useState<CanvasAgentScriptRequest[]>([])
   const [githubRequests, setGithubRequests] = useState<CanvasGithubRequest[]>([])
+  const [schedules, setSchedules] = useState<CanvasScheduleNotice[]>([])
+  const store = useTerminalSessions()
+  const blocked = useSessionSnapshotsSelector(selectPermissionBlocked, sameBlockedTerminals)
   const mountedRef = useRef(true)
 
   const loadQuestions = useCallback(async () => {
@@ -85,12 +108,19 @@ export function useApprovalQueue({
     if (mountedRef.current && result?.ok) setGithubRequests(result.requests ?? [])
   }, [])
 
+  const loadSchedules = useCallback(async () => {
+    const result = await window.felixo?.agentSchedule?.pending()
+    if (mountedRef.current && result?.ok) setSchedules(result.notices ?? [])
+  }, [])
+
   useEffect(() => {
     mountedRef.current = true
     void loadQuestions().catch(() => {})
     void loadLaunches().catch(() => {})
     void loadScripts().catch(() => {})
     void loadGithub().catch(() => {})
+    void loadSchedules().catch(() => {})
+    const unsubscribeSchedules = window.felixo?.agentSchedule?.onDue?.(() => void loadSchedules().catch(() => {}))
     const unsubscribeGithub = window.felixo?.canvas?.onGithubRequests?.((data) => setGithubRequests(data.requests ?? []))
     const unsubscribeScripts = window.felixo?.canvas?.onAgentScripts?.((data) => setScripts(data.requests ?? []))
     const unsubscribe = window.felixo?.canvas?.onQuestions?.((data) => setQuestions(data.requests ?? []))
@@ -101,18 +131,47 @@ export function useApprovalQueue({
       unsubscribeLaunches?.()
       unsubscribeScripts?.()
       unsubscribeGithub?.()
+      unsubscribeSchedules?.()
     }
-  }, [loadQuestions, loadLaunches, loadScripts, loadGithub])
+  }, [loadQuestions, loadLaunches, loadScripts, loadGithub, loadSchedules])
 
-  const items = useMemo(
-    () => buildApprovalQueue({ decisions: switches.requests, questions, launches, scripts, github: githubRequests }),
-    [switches.requests, questions, launches, scripts, githubRequests],
-  )
+  const items = useMemo(() => {
+    const labels = new Map(
+      nodes
+        .filter((node) => node.type === 'terminal')
+        .map((node) => [node.id, node.data.label || node.data.command || node.id]),
+    )
+    return buildApprovalQueue({
+      decisions: switches.requests,
+      questions,
+      launches,
+      scripts,
+      github: githubRequests,
+      // Sessão sem bloco no canvas não tem para onde levar a pessoa.
+      terminals: blocked.flatMap((terminal) => {
+        const label = labels.get(terminal.nodeId)
+        return label ? [{ ...terminal, label }] : []
+      }),
+      schedules: schedules.map((notice) => ({ ...notice, label: labels.get(notice.nodeId) })),
+    })
+  }, [switches.requests, questions, launches, scripts, githubRequests, nodes, blocked, schedules])
 
   const { dismiss } = switches
   const act = useCallback(
     async (item: ApprovalItem, actionId: string) => {
-      const result = await runApprovalAction(item, actionId, transport).catch((): ApprovalActionResult => ({
+      const result = await runApprovalAction(item, actionId, {
+        ...transport,
+        showTerminal: (nodeId) => onOpenTerminal?.(nodeId),
+        terminalActivity: (nodeId) => store.getSnapshot(nodeId)?.activity,
+        sendPrompt: async (nodeId, prompt) => {
+          const sent = await store
+            .sendText(nodeId, toSubmittedTerminalText(prompt), { kind: 'manual-prompt' })
+            .then((delivery) => delivery.delivered, () => false)
+          // O aviso já foi consumido e o item some: resta a barra de status para avisar.
+          if (!sent) reportActionFailure(`agendamento:${nodeId}`, 'O texto agendado não chegou ao terminal do agente.')
+          return sent
+        },
+      }).catch((): ApprovalActionResult => ({
         ok: false,
         message: 'Não foi possível responder.',
       }))
@@ -120,6 +179,7 @@ export function useApprovalQueue({
       else if (item.source === 'launch') void loadLaunches().catch(() => {})
       else if (item.source === 'script') void loadScripts().catch(() => {})
       else if (item.source === 'github') void loadGithub().catch(() => {})
+      else if (item.source === 'schedule') void loadSchedules().catch(() => {})
       else if (result.stale) dismiss(item.requestId)
       if (result.opened && onOpenAgents) {
         // O main já resolveu o pedido: se os terminais não nascerem, a pessoa precisa saber.
@@ -131,7 +191,7 @@ export function useApprovalQueue({
       }
       return result
     },
-    [dismiss, loadQuestions, loadLaunches, loadScripts, loadGithub, onOpenAgents],
+    [dismiss, loadQuestions, loadLaunches, loadScripts, loadGithub, loadSchedules, onOpenAgents, onOpenTerminal, store],
   )
 
   return { items, act }

@@ -37,6 +37,7 @@ import type {
   CanvasAgentWebpageActSession,
   CanvasAgentWebpageInspectRequest,
   CanvasAgentQuestion,
+  CanvasScheduleNotice,
   CanvasAgentLaunchRequest,
   CanvasAgentScriptRequest,
   CanvasGithubRequest,
@@ -1172,6 +1173,13 @@ declare global {
         notify: (payload: { title: string; body: string; nodeId?: string }) => Promise<{ shown: boolean }>
         setUnread: (count: number) => Promise<{ count: number }>
         onOpen: (callback: (payload: { nodeId: string }) => void) => () => void
+      }
+      /** Agendador de agentes: o main só avisa; depois de `confirm`, o renderer manda o prompt ao terminal. */
+      agentSchedule?: {
+        pending: () => Promise<CliInvokeResult & { notices?: CanvasScheduleNotice[] }>
+        confirm: (noticeId: string) => Promise<CliInvokeResult & { run?: { nodeId: string; prompt: string } | null }>
+        dismiss: (noticeId: string) => Promise<CliInvokeResult & { dismissed?: boolean }>
+        onDue: (callback: (notice: CanvasScheduleNotice) => void) => () => void
       }
       /** Janelas fixas de aprovação (12h e 18h): o main avisa quando uma abre. */
       approvalWindows?: {

@@ -1476,6 +1476,18 @@ function CanvasInner({
     [focusNodeAfterLayout, setNodes],
   )
 
+  // Painel de aprovações → leva ao terminal que pede permissão e devolve o
+  // teclado a ele: a gaveta que já estava nele não refoca sozinha, e o botão
+  // clicado some junto com a lista (o Delete cairia no bloco selecionado).
+  const showBlockedTerminal = useCallback(
+    (nodeId: string) => {
+      openTerminal(nodeId)
+      focusNodeAfterLayout(nodeId)
+      window.requestAnimationFrame(() => store.focus(nodeId))
+    },
+    [focusNodeAfterLayout, openTerminal, store],
+  )
+
   // Dock reorder: the node array's order IS the dock's list order and the
   // source of each terminal's "#N" badge, so moving a row moves the node. The
   // resulting position is stamped into every node's `data.orderIndex` and
@@ -3142,7 +3154,7 @@ function CanvasInner({
         </ProjectRootsContext.Provider>
         </AccountChainActionsContext.Provider>
         <AgentQuestionDialog />
-        <ApprovalPanel onOpenAgents={openOrchestratedAgents} />
+        <ApprovalPanel onOpenAgents={openOrchestratedAgents} nodes={nodes} onOpenTerminal={showBlockedTerminal} />
         {colorMenu && (
           <NodeColorMenu
             x={colorMenu.x}

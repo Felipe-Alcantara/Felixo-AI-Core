@@ -1,7 +1,8 @@
 // Fila única de aprovações pendentes dos agentes. Funções puras: junta o que
-// já existe (pedidos de decisão do orquestrador/CLIs e perguntas de agente) num
-// só modelo de visão. Quem decide continua sendo o processo principal; aqui só
-// se ordena, se descreve e se encaminha a resposta ao mesmo IPC de sempre.
+// já existe (pedidos de decisão do orquestrador/CLIs, perguntas de agente,
+// permissões anunciadas pelo terminal e avisos do agendador) num só modelo de
+// visão. Quem decide continua sendo o processo principal (ou o próprio
+// terminal); aqui só se ordena, se descreve e se encaminha a resposta.
 import {
   describeProviderSwitchError,
   formatProviderLabel,
@@ -11,16 +12,18 @@ import {
   formatProviderSwitchTitle,
 } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest, ProviderSwitchRespondResult } from '../../chat/types'
+import type { SessionActivity, SessionSnapshot } from '../terminal/terminal-session-api'
 import type {
   CanvasAgentLaunchRequest,
   CanvasAgentLaunchTask,
   CanvasAgentQuestion,
   CanvasAgentScriptRequest,
   CanvasGithubRequest,
+  CanvasScheduleNotice,
 } from '../types'
 
 export type ApprovalAction = {
-  /** `accept`/`refuse` (decisão) ou `option:<índice>`/`dismiss` (pergunta). */
+  /** `accept`/`refuse` (decisão), `option:<índice>`/`dismiss` (pergunta) ou `open` (terminal). */
   id: string
   label: string
   tone: 'accept' | 'refuse' | 'neutral'
@@ -30,9 +33,11 @@ export type ApprovalAction = {
 
 export type ApprovalItem = {
   key: string
-  source: 'decision' | 'question' | 'launch' | 'script' | 'github'
-  /** Id do pedido no processo principal (decisionId ou id do arquivo de pedido). */
+  source: 'decision' | 'question' | 'launch' | 'script' | 'github' | 'terminal' | 'schedule'
+  /** Id do pedido no processo principal (decisionId ou id do arquivo de pedido); em `terminal`, o bloco. */
   requestId: string
+  /** Só em `schedule`: o bloco que recebe o prompt. */
+  nodeId?: string
   /** Só em `launch`: as tasks do pedido e a pasta do coordenador (onde os agentes abrem). */
   launch?: { tasks: CanvasAgentLaunchTask[]; cwd: string }
   title: string
@@ -184,6 +189,82 @@ function fromLaunch(request: CanvasAgentLaunchRequest): ApprovalItem {
   }
 }
 
+/** Terminal parado num pedido de permissão que a própria CLI anunciou (OSC 7501). */
+export type ApprovalBlockedTerminal = { nodeId: string; since: number; message?: string }
+
+/**
+ * Só o que a CLI anuncia como permissão (`blockKind` só vem do OSC 7501): a
+ * leitura da tela não sabe separar permissão de outra pergunta.
+ */
+export function selectPermissionBlocked(snapshots: Record<string, SessionSnapshot>): ApprovalBlockedTerminal[] {
+  return Object.entries(snapshots).flatMap(([nodeId, snapshot]) =>
+    snapshot.activity === 'waiting_approval' && snapshot.blockKind === 'permission'
+      ? [{ nodeId, since: snapshot.blockedAt ?? 0, message: snapshot.blockMessage }]
+      : [],
+  )
+}
+
+export function sameBlockedTerminals(previous: ApprovalBlockedTerminal[], next: ApprovalBlockedTerminal[]) {
+  return (
+    previous.length === next.length &&
+    previous.every((item, index) => {
+      const other = next[index]
+      return item.nodeId === other.nodeId && item.since === other.since && item.message === other.message
+    })
+  )
+}
+
+function fromTerminal(terminal: ApprovalBlockedTerminal & { label: string }): ApprovalItem {
+  return {
+    key: `terminal:${terminal.nodeId}`,
+    source: 'terminal',
+    requestId: terminal.nodeId,
+    title: 'Permissão pedida no terminal',
+    details: [...(terminal.message ? [terminal.message] : []), 'A resposta é dada na tela do próprio terminal.'],
+    origin: `Agente ${terminal.label}`,
+    requestedAt: terminal.since,
+    timeoutNote: 'o agente continua parado no terminal.',
+    actions: [{ id: 'open', label: 'Ir ao terminal', tone: 'neutral' }],
+  }
+}
+
+function fromSchedule(notice: CanvasScheduleNotice & { label?: string }): ApprovalItem {
+  const slot = new Date(notice.slotAt).toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return {
+    key: `schedule:${notice.id}`,
+    source: 'schedule',
+    requestId: notice.id,
+    nodeId: notice.nodeId,
+    title: 'Rodar o pedido agendado?',
+    details: [notice.missed ? `Horário: ${slot} (passou com o app fechado).` : `Horário: ${slot}.`],
+    code: notice.prompt,
+    origin: notice.label ? `Agendamento do agente ${notice.label}` : 'Agendamento de um agente que saiu do canvas',
+    requestedAt: notice.slotAt,
+    timeoutNote: 'nada roda.',
+    actions: [
+      { id: 'accept', label: 'Rodar', tone: 'accept', hint: 'Envia este texto, com Enter, ao terminal do agente.' },
+      { id: 'refuse', label: 'Dispensar', tone: 'neutral' },
+    ],
+  }
+}
+
+/** Por que o prompt agendado não pode ir agora; `null` quando pode. */
+export function scheduleBlocker(activity: SessionActivity | undefined): string | null {
+  if (!activity || activity === 'exited' || activity === 'error') {
+    return 'O terminal deste agente não está rodando. Abra o terminal e clique em Rodar de novo.'
+  }
+  if (activity === 'starting') return 'O agente ainda está subindo. Clique em Rodar de novo em instantes.'
+  if (activity === 'waiting_approval') {
+    return 'O agente espera uma resposta no terminal. Responda lá antes de rodar, senão o texto vira a resposta.'
+  }
+  return null
+}
+
 /** Tudo o que espera a pessoa, do pedido mais antigo ao mais novo. */
 export function buildApprovalQueue(input: {
   decisions?: ProviderSwitchRequest[] | null
@@ -191,6 +272,8 @@ export function buildApprovalQueue(input: {
   launches?: CanvasAgentLaunchRequest[] | null
   scripts?: CanvasAgentScriptRequest[] | null
   github?: CanvasGithubRequest[] | null
+  terminals?: Array<ApprovalBlockedTerminal & { label: string }> | null
+  schedules?: Array<CanvasScheduleNotice & { label?: string }> | null
 }): ApprovalItem[] {
   const items = [
     ...(input.decisions ?? []).map(fromDecision),
@@ -198,6 +281,8 @@ export function buildApprovalQueue(input: {
     ...(input.launches ?? []).filter((launch) => launch.estado === 'pendente').map(fromLaunch),
     ...(input.scripts ?? []).filter((script) => script.estado === 'pendente').map(fromScript),
     ...(input.github ?? []).filter((pedido) => pedido.estado === 'pendente').map(fromGithub),
+    ...(input.terminals ?? []).map(fromTerminal),
+    ...(input.schedules ?? []).map(fromSchedule),
   ]
   return items.sort((left, right) => left.requestedAt - right.requestedAt)
 }
@@ -212,6 +297,16 @@ export type ApprovalTransport = {
     message?: string
     abrir?: CanvasAgentLaunchTask[]
   }>
+  showTerminal: (nodeId: string) => void
+  terminalActivity: (nodeId: string) => SessionActivity | undefined
+  confirmSchedule: (noticeId: string) => Promise<{
+    ok: boolean
+    message?: string
+    run?: { nodeId: string; prompt: string } | null
+  }>
+  dismissSchedule: (noticeId: string) => Promise<{ ok: boolean; message?: string }>
+  /** `false` quando o texto não chegou ao terminal. */
+  sendPrompt: (nodeId: string, prompt: string) => Promise<boolean>
 }
 
 export type ApprovalActionResult = {
@@ -238,6 +333,25 @@ export async function runApprovalAction(
     // O main já não tem o pedido: só resta tirá-lo da fila.
     const stale = result.code === 'DECISION_NOT_PENDING' || result.code === 'RUN_FINISHED'
     return { ok: false, message: describeProviderSwitchError(result), stale }
+  }
+
+  if (item.source === 'terminal') {
+    transport.showTerminal(item.requestId)
+    return { ok: true }
+  }
+
+  if (item.source === 'schedule') {
+    if (actionId === 'refuse') {
+      const result = await transport.dismissSchedule(item.requestId)
+      return result.ok ? { ok: true } : { ok: false, message: result.message ?? 'Não foi possível dispensar o aviso.' }
+    }
+    // Confirmar consome o aviso no main: só depois de saber que o terminal pode receber.
+    const blocker = scheduleBlocker(transport.terminalActivity(item.nodeId ?? ''))
+    if (blocker) return { ok: false, message: blocker }
+    const result = await transport.confirmSchedule(item.requestId)
+    if (!result.ok || !result.run) return { ok: false, message: result.message ?? 'Este aviso não vale mais.' }
+    const sent = await transport.sendPrompt(result.run.nodeId, result.run.prompt)
+    return sent ? { ok: true } : { ok: false, message: 'O texto agendado não chegou ao terminal.' }
   }
 
   if (item.source === 'script') {

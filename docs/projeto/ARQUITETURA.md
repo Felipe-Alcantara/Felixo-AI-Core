@@ -356,7 +356,7 @@ esperando um clique — so registra e devolve na hora, apontando pra
 ## Painel de aprovacoes pendentes (ApprovalPanel)
 
 Fila unica do que espera a pessoa, montada no CanvasView ao lado do
-`AgentQuestionDialog`. Nao cria fonte nova: `useApprovalQueue` reaproveita
+`AgentQuestionDialog`. Nao decide nada sozinho: `useApprovalQueue` reaproveita
 `useProviderSwitchRequests` (decisoes do orquestrador e das CLIs: permissao,
 teto de custo, troca de provedor e de conta; `cli:provider-switch:*`) e as
 perguntas de agente (`canvas:list-questions`), e `buildApprovalQueue` ordena do
@@ -365,9 +365,19 @@ dialogo de pergunta (`runApprovalAction`): o main continua sendo quem decide, o
 renderer so manda `accept` ou o INDICE da opcao. As janelas fixas (12h e 18h, fuso
 do sistema) vem de `approval-window-reminder.cjs`, que reaproveita `nextRunAt` do
 agendador de agentes e so emite `approvals:window`; o painel abre sozinho se ha
-pedido pendente. Limites: sem motivo de recusa, sem permissao pedida dentro do
-terminal PTY (depende do OSC 7501) e sem os avisos do agendador. O prazo de 10 min
-continua sendo o de cada fonte (`persistent-cli-session.cjs`).
+pedido pendente.
+
+Duas fontes nao passam por pedido ao main. A permissao pedida dentro do terminal
+PTY vem do store de sessoes (`selectPermissionBlocked`: `state=blocked:kind=permission`
+do OSC 7501); o botao so leva ao terminal, e a resposta e dada na propria CLI. O
+aviso do agendador vem de `agent-schedule:pending`/`due`: "Rodar" confirma e o
+renderer envia o prompt fixo ao terminal com Enter, mas antes confere que o
+terminal pode receber (`scheduleBlocker`), porque o `confirm` consome o aviso e um
+terminal esperando permissao leria o texto como resposta.
+
+Limites: sem motivo de recusa; permissao de Codex e Gemini (lida pela tela, que nao
+separa permissao de outra pergunta) fica so no selo e na notificacao. O prazo de
+10 min continua sendo o de cada fonte (`persistent-cli-session.cjs`).
 
 ### Pedido de agentes de um coordenador (felixo canvas abrir-agentes)
 

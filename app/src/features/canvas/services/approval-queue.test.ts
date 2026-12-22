@@ -6,7 +6,14 @@ import { ApprovalPanelView } from '../components/ApprovalPanel'
 import { applyProviderSwitchEvent } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest } from '../../chat/types'
 import type { CanvasAgentLaunchRequest, CanvasAgentQuestion, CanvasAgentScriptRequest, CanvasGithubRequest } from '../types'
-import { buildApprovalQueue, runApprovalAction, type ApprovalTransport } from './approval-queue'
+import {
+  buildApprovalQueue,
+  runApprovalAction,
+  sameBlockedTerminals,
+  scheduleBlocker,
+  selectPermissionBlocked,
+  type ApprovalTransport,
+} from './approval-queue'
 
 function decision(overrides: Partial<ProviderSwitchRequest>): ProviderSwitchRequest {
   return {
@@ -48,6 +55,11 @@ const transport = (): ApprovalTransport => ({
   decideLaunch: vi.fn().mockResolvedValue({ ok: true, abrir: [] }),
   decideScript: vi.fn().mockResolvedValue({ ok: true }),
   decideGithub: vi.fn().mockResolvedValue({ ok: true }),
+  showTerminal: vi.fn(),
+  terminalActivity: vi.fn().mockReturnValue('idle'),
+  confirmSchedule: vi.fn().mockResolvedValue({ ok: true, run: { nodeId: 'n2', prompt: 'Resuma o dia' } }),
+  dismissSchedule: vi.fn().mockResolvedValue({ ok: true }),
+  sendPrompt: vi.fn().mockResolvedValue(true),
 })
 
 function script(overrides: Partial<CanvasAgentScriptRequest> = {}): CanvasAgentScriptRequest {
@@ -294,5 +306,94 @@ describe('fila de aprovações pendentes', () => {
 
     vi.mocked(t.decideScript).mockResolvedValue({ ok: false, message: 'Limite de 50 scripts instalados: remova algum antes.' })
     expect(await runApprovalAction(pedido, 'accept', t)).toEqual({ ok: false, message: 'Limite de 50 scripts instalados: remova algum antes.' })
+  })
+})
+
+describe('permissão no terminal e aviso do agendador', () => {
+  const terminal = { nodeId: 'n1', label: 'Revisor', since: Date.parse('2026-11-18T14:00:30.000Z'), message: 'Rodar git push?' }
+  const notice = {
+    id: 'n2:1',
+    nodeId: 'n2',
+    label: 'Diário',
+    prompt: 'Resuma o dia',
+    slotAt: Date.parse('2026-11-18T14:01:00.000Z'),
+    missed: true,
+  }
+  const items = () =>
+    buildApprovalQueue({ decisions: [decision({})], terminals: [terminal], schedules: [notice] })
+
+  it('entram na mesma fila, em ordem de tempo, com os botões de cada um', () => {
+    const [permissaoDeChat, noTerminal, agendado] = items()
+
+    expect(permissaoDeChat.source).toBe('decision')
+    expect(noTerminal).toMatchObject({ key: 'terminal:n1', origin: 'Agente Revisor', title: 'Permissão pedida no terminal' })
+    expect(noTerminal.details[0]).toBe('Rodar git push?')
+    expect(noTerminal.actions.map((action) => action.label)).toEqual(['Ir ao terminal'])
+    expect(agendado).toMatchObject({ key: 'schedule:n2:1', origin: 'Agendamento do agente Diário', code: 'Resuma o dia' })
+    expect(agendado.details[0]).toContain('passou com o app fechado')
+    expect(agendado.actions.map((action) => action.label)).toEqual(['Rodar', 'Dispensar'])
+  })
+
+  it('só a permissão anunciada pela CLI vira item', () => {
+    const base = { previewLines: [] }
+    const blocked = selectPermissionBlocked({
+      a: { ...base, activity: 'waiting_approval', blockKind: 'permission', blockedAt: 5 },
+      pergunta: { ...base, activity: 'waiting_approval', blockKind: 'question', blockedAt: 5 },
+      tela: { ...base, activity: 'waiting_approval' },
+      morto: { ...base, activity: 'exited', blockKind: 'permission', blockedAt: 5 },
+    })
+
+    expect(blocked).toEqual([{ nodeId: 'a', since: 5, message: undefined }])
+    expect(sameBlockedTerminals(blocked, [{ ...blocked[0] }])).toBe(true)
+    expect(sameBlockedTerminals(blocked, [{ ...blocked[0], since: 6 }])).toBe(false)
+    expect(sameBlockedTerminals(blocked, [])).toBe(false)
+  })
+
+  it('"Ir ao terminal" só leva até ele', async () => {
+    const t = transport()
+
+    expect(await runApprovalAction(items()[1], 'open', t)).toEqual({ ok: true })
+    expect(t.showTerminal).toHaveBeenCalledWith('n1')
+    expect(t.sendPrompt).not.toHaveBeenCalled()
+  })
+
+  it('Rodar confirma e envia o prompt; Dispensar não envia nada', async () => {
+    const t = transport()
+    const agendado = items()[2]
+
+    expect(await runApprovalAction(agendado, 'accept', t)).toEqual({ ok: true })
+    expect(t.terminalActivity).toHaveBeenCalledWith('n2')
+    expect(t.confirmSchedule).toHaveBeenCalledWith('n2:1')
+    expect(t.sendPrompt).toHaveBeenCalledWith('n2', 'Resuma o dia')
+
+    vi.mocked(t.sendPrompt).mockClear()
+    expect(await runApprovalAction(agendado, 'refuse', t)).toEqual({ ok: true })
+    expect(t.dismissSchedule).toHaveBeenCalledWith('n2:1')
+    expect(t.sendPrompt).not.toHaveBeenCalled()
+  })
+
+  it('não consome o aviso quando o terminal não pode receber o texto', async () => {
+    const t = transport()
+    for (const activity of [undefined, 'exited', 'error', 'starting', 'waiting_approval'] as const) {
+      vi.mocked(t.terminalActivity).mockReturnValue(activity)
+      const result = await runApprovalAction(items()[2], 'accept', t)
+      expect(result).toEqual({ ok: false, message: scheduleBlocker(activity) })
+    }
+    expect(t.confirmSchedule).not.toHaveBeenCalled()
+    expect(t.sendPrompt).not.toHaveBeenCalled()
+    expect(scheduleBlocker('working')).toBeNull()
+  })
+
+  it('aviso que o main não tem mais, ou texto que não chegou, são ditos à pessoa', async () => {
+    const t = transport()
+    vi.mocked(t.confirmSchedule).mockResolvedValueOnce({ ok: true, run: null })
+    expect(await runApprovalAction(items()[2], 'accept', t)).toEqual({ ok: false, message: 'Este aviso não vale mais.' })
+    expect(t.sendPrompt).not.toHaveBeenCalled()
+
+    vi.mocked(t.sendPrompt).mockResolvedValueOnce(false)
+    expect(await runApprovalAction(items()[2], 'accept', t)).toEqual({
+      ok: false,
+      message: 'O texto agendado não chegou ao terminal.',
+    })
   })
 })
