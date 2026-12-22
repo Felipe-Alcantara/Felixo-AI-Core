@@ -665,6 +665,11 @@ reprova quem esquecer. Não aponte o `TEMP` do runner para um caminho com espaç
 shims `.cmd` dos testes de instalação não rodam (o nome curto do Windows, com `~1` no
 lugar do nome da pasta do usuário, serve).
 
+Teste que roda o git de verdade carrega, logo depois desse `require`,
+`scripts/test-support/git-de-teste.cjs`: o git deixa de ler a configuração do sistema e a da
+pessoa (CRLF, filtros, contas) e não dispara manutenção em segundo plano no repositório que o
+teste ainda usa. Hoje os de `fetch-all/` (`repo-analyzer` e `sync-planner`) o usam.
+
 Smoke ou benchmark fora da suíte não troca o `TEMP`, para não mudar o ambiente do app que
 abre: cada pasta que ele cria passa por `apagarAoSair`
 (`scripts/test-support/apagar-ao-sair.cjs`) ou é apagada num `finally`. A bancada de bundle
