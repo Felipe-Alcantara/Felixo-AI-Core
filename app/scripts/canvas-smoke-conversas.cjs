@@ -217,7 +217,8 @@ async function checarListaDeConversas({ page, checarMontagem, capturar, timeoutM
     await linha.focus()
     await page.keyboard.press('Enter')
     await conferirRetomada(cartaoId, escolhida, `cartao-${tema}`)
-    log(`cartao-${tema}: foco depois da escolha em ${JSON.stringify(await focado())}`)
+    exigir(await page.evaluate(() => document.activeElement?.getAttribute('data-terminal-expand-trigger')) === cartaoId,
+      'cartão: depois da escolha o foco não ficou na prévia do bloco', await focado())
     await conferirDetalhes(cartaoId, `cartao-${tema}`)
 
     // --- gaveta: conversa da própria pasta, sem confirmação ------------------
@@ -240,7 +241,7 @@ async function checarListaDeConversas({ page, checarMontagem, capturar, timeoutM
     await conferirRetomada(gavetaId, aqui[1], `gaveta-${tema}`)
     page.off('dialog', anotar)
     exigir(perguntou === '', 'gaveta: a conversa da própria pasta pediu confirmação', perguntou)
-    log(`gaveta-${tema}: foco depois da escolha em ${JSON.stringify(await focado())}`)
+    await esperar(`gaveta-${tema}: o foco chegar ao terminal`, async () => (await focado()).tag === 'TEXTAREA', focado)
     await capturar(`gaveta-${tema}-retomada`)
     await page.getByRole('button', { name: 'Fechar terminal' }).click()
   }
