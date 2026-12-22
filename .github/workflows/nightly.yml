@@ -16,6 +16,9 @@ name: Nightly
 #    ligado e desligado), só a sessão A do smoke, nos três SOs.
 # 4. Benchmarks e a matriz de 50 repetições do contexto inicial (job `medicoes`).
 # 5. O smoke completo do canvas no Windows e no macOS (job `canvas-smoke`).
+# 6. Frases de falha das CLIs de agente (job `vocabulario-das-clis`). As CLIs
+#    publicam sem nenhum commit nosso, e a detecção de limite, login e retomada
+#    depende do texto delas.
 #
 # Nada aqui é check obrigatório de PR nem dispara Release.
 on:
@@ -250,6 +253,33 @@ jobs:
           name: dependency-policy-python
           path: app/build/dependency-policy/pip-*
           if-no-files-found: error
+
+  # Instala a última versão de cada CLI e lê os pacotes, sem executá-las e sem conta.
+  # Vermelho = uma frase da fixture `cli-failure-vocabulary.json` mudou (ou o pacote
+  # mudou de lugar): revisar a detecção e regravar com `--write`. Sem `npm ci`: o
+  # extrator só usa o Node e o próprio repositório.
+  vocabulario-das-clis:
+    name: Frases de falha das CLIs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+
+      - name: Instalar as CLIs (npm install -g)
+        run: npm install -g @openai/codex @anthropic-ai/claude-code @google/gemini-cli
+
+      - name: Conferir as frases nos pacotes instalados
+        run: node scripts/extract-cli-failure-vocabulary.cjs --ci --npm-root="$(npm root -g)"
 
   canvas-visual-matrix:
     name: Matriz visual completa do canvas (${{ matrix.os }})
