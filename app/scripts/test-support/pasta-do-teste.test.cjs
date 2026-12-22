@@ -1,3 +1,5 @@
+require('./pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
+
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -20,6 +22,20 @@ function baseDeTeste(t) {
   t.after(() => fs.rmSync(base, { recursive: true, force: true }))
   return base
 }
+
+test('todo teste Node que usa o temporário começa isolando-o', () => {
+  const app = path.resolve(__dirname, '..', '..')
+  const comAjudante = /^(?:'use strict'\s+)?(?:const \{[^}]*\} = )?require\('[^']*\/pasta-do-teste\.cjs'\)/
+  const faltam = ['electron', 'scripts']
+    .flatMap((raiz) => fs.readdirSync(path.join(app, raiz), { recursive: true }).map((nome) => path.join(raiz, nome)))
+    .filter((arquivo) => arquivo.endsWith('.test.cjs'))
+    .filter((arquivo) => {
+      const texto = fs.readFileSync(path.join(app, arquivo), 'utf8')
+      return /tmpdir\(|mkdtemp/.test(texto) && !comAjudante.test(texto)
+    })
+
+  assert.deepEqual(faltam, [], 'comece estes arquivos com o require de test-support/pasta-do-teste.cjs')
+})
 
 test('o processo enxerga uma pasta própria dentro do temporário e ela some ao sair', (t) => {
   const base = baseDeTeste(t)

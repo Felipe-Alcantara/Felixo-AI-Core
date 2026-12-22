@@ -645,7 +645,8 @@ deixa a pasta, e a próxima apaga as de pids que já não existem. Rodar um arqu
 direto (`node --test arquivo.test.cjs`) também fica isolado: cada `*.test.cjs` que mexe
 em temporário começa com `require('…/test-support/pasta-do-teste.cjs')`, que troca
 `TEMP`/`TMP`/`TMPDIR` do processo por uma pasta própria e a apaga ao sair. Teste novo
-que cria pasta temporária deve começar com essa linha. O teste do `/status` do Codex
+que cria pasta temporária deve começar com essa linha, e o `pasta-do-teste.test.cjs`
+reprova quem esquecer. O teste do `/status` do Codex
 (`electron/services/codex-status-screen.test.cjs`) falha quando o `TEMP` passa de
 cerca de 115 caracteres, então não aponte o `TEMP` do runner para um caminho comprido.
 Também não use caminho com espaço: os shims `.cmd` dos testes de instalação não rodam
