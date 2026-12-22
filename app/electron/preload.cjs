@@ -628,6 +628,8 @@ contextBridge.exposeInMainWorld('felixo', {
     remove: (params) => ipcRenderer.invoke('cli-plugins:remove', params),
     setEnabled: (params) => ipcRenderer.invoke('cli-plugins:set-enabled', params),
     update: (params) => ipcRenderer.invoke('cli-plugins:update', params),
+    addMarketplace: (params) => ipcRenderer.invoke('cli-plugins:add-marketplace', params),
+    removeMarketplace: (params) => ipcRenderer.invoke('cli-plugins:remove-marketplace', params),
   },
   // Cadeia de contas: o main decide tudo (elegibilidade, ordem, espera,
   // proposta, ticket); a interface só lê, confirma e recusa.

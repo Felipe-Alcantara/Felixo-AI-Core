@@ -43,8 +43,10 @@ export type CliPluginTarget = { providerId: CliPluginProvider; accountId?: strin
 
 export type CliPluginChange = CliPluginTarget & {
   pluginId?: string
-  /** Gemini: endereço https do repositório da extensão. */
+  /** Gemini: endereço https da extensão; marketplace: `dono/repo` ou URL https. */
   source?: string
+  /** Nome do marketplace a remover. */
+  marketplace?: string
   enabled?: boolean
   /** Só `true` executa; a interface o envia depois da confirmação da pessoa. */
   confirmed: boolean
@@ -58,4 +60,6 @@ export type CliPluginsBridge = {
   remove: (params: CliPluginChange) => Promise<CliPluginChangeResult>
   setEnabled: (params: CliPluginChange) => Promise<CliPluginChangeResult>
   update: (params: CliPluginChange) => Promise<CliPluginChangeResult>
+  addMarketplace: (params: CliPluginChange) => Promise<CliPluginChangeResult>
+  removeMarketplace: (params: CliPluginChange) => Promise<CliPluginChangeResult>
 }
