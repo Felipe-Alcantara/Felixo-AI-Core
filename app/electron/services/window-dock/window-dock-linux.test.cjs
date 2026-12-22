@@ -15,6 +15,7 @@ const { createSwayDriver } = require('./linux/drivers/sway.cjs')
 const { extensionDirectory, installExtension, isInstalled, removeExtension } = require('./linux/gnome-extension.cjs')
 const { detectSession } = require('./linux/session.cjs')
 const { createLinuxDockAdapter } = require('./window-dock-linux.cjs')
+const { registerWindowDockIpcHandlers } = require('./window-dock-ipc-handlers.cjs')
 /** `swaymsg -t get_tree` gravado no sway 1.11: a mesma janela em mosaico, flutuante e no scratchpad. */
 const SWAY = require('../../__fixtures__/window-dock-sway-tree.json')
 
@@ -209,6 +210,39 @@ test('GNOME: instalar copia a extensão, diz quem pode chamar e a liga; remover 
   await removeExtension({ env, gsettings })
   assert.equal(enabled, "['outra@exemplo']")
   assert.equal(isInstalled(env), false)
+})
+
+test('a extensão do GNOME só é instalada ou removida depois de confirmada no processo principal', async () => {
+  const done = []
+  const handlers = new Map()
+  let response = 1
+  const asked = []
+  const quiet = async () => {}
+  const adapter = {
+    onEvent: () => {},
+    releaseAll: quiet,
+    dispose: () => {},
+    gnomeExtension: { install: async () => done.push('install'), remove: async () => done.push('remove') },
+  }
+  registerWindowDockIpcHandlers({
+    ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) },
+    app: { on: () => {} },
+    screen: {},
+    globalShortcut: { register: () => true, unregister: () => {} },
+    getMainWindow: () => ({ isDestroyed: () => false }),
+    adapter,
+    dialog: { showMessageBox: async (_win, options) => (asked.push(options.message), { response }) },
+  })
+  const change = (action) => handlers.get('window-dock:gnome-extension')({}, action)
+
+  assert.deepEqual(await change('install'), { ok: false })
+  assert.deepEqual(done, [], 'recusado não instala')
+  response = 0
+  assert.deepEqual(await change('install'), { ok: true })
+  assert.deepEqual(await change('remove'), { ok: true })
+  assert.deepEqual(await change('constructor'), { ok: false })
+  assert.deepEqual(done, ['install', 'remove'])
+  assert.equal(asked.length, 3)
 })
 
 test('KDE: o script do KWin recebe um pedido por vez, e só o KWin é atendido', async (t) => {

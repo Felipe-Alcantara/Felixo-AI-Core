@@ -133,7 +133,8 @@ function createLinuxDock({ driver, emit = () => {}, tickMs = TICK_MS }) {
   }
 
   const commands = {
-    availability: () => driver.availability(),
+    availability: () =>
+      driver.availability().catch(() => ({ available: false, reason: 'Não foi possível falar com o gerenciador de janelas deste ambiente.' })),
     async list({ pid }) {
       const windows = await driver.windows()
       return windows
@@ -143,7 +144,10 @@ function createLinuxDock({ driver, emit = () => {}, tickMs = TICK_MS }) {
     async dock({ id, host: next }) {
       if (items.has(id)) return
       host = next ?? host
-      const windows = await driver.windows()
+      // O erro cru de um comando do sistema não serve de recado no painel.
+      const windows = await driver.windows().catch(() => {
+        throw new Error('compositor')
+      })
       const original = windows.find((win) => win.id === id)
       if (!original) throw new Error('closed')
       if (driver.relative && !(host && findHost(windows, host))) throw new Error('host')

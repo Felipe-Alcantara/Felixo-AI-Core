@@ -26,6 +26,9 @@ const MENSAGENS = {
   get host() {
     return appText('O compositor não informou onde está a janela do Felixo: sem isso não dá para encaixar.', "The compositor didn't say where Felixo's window is: without that, docking isn't possible.")
   },
+  get compositor() {
+    return appText('O gerenciador de janelas não respondeu: não deu para encaixar.', "The window manager didn't respond: docking wasn't possible.")
+  },
 }
 
 function createLinuxDockAdapter({ spawn = childProcess.spawn, env = process.env, execPath = process.execPath, ownPid = process.pid, hostWindow, hostHandle }) {
