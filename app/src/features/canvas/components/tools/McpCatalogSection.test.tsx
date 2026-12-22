@@ -13,6 +13,7 @@ const OBS = require('../../../../../resources/mcp-catalogo/obs.json') as McpCata
 const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
+const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp']) {
   const items = (): McpCatalogItem[] =>
@@ -131,6 +132,22 @@ describe('catálogo de MCPs (tela)', () => {
     await clicar('Testar')
     await clicar('Concluir')
     expect(api.finish).toHaveBeenCalledWith('zernio', {}, false)
+  })
+
+  it('ElevenLabs: avisa o custo e o que fica de fora, sem chave, e ensina o login no Claude e no Codex', async () => {
+    montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: ELEVENLABS, instalado: false, compativel: true }] })) })
+    await act(async () => {})
+    await clicar('Ver e instalar ElevenLabs')
+    const tela = screen.getByRole('group', { name: 'Instalação de ElevenLabs' }).textContent ?? ''
+    for (const trecho of ['gasta créditos', 'não tem teto', 'não recebe: agents_delete', 'No Gemini', 'não é gravado nos arquivos das CLIs']) {
+      expect(tela).toContain(trecho)
+    }
+    expect(tela).not.toContain('com a senha em texto')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(screen.getByText(/digite \/mcp no terminal/)).toBeTruthy()
+    expect(screen.getByText(/Entrar pelo Codex/)).toBeTruthy()
+    expect(document.querySelector('input[type="password"]')).toBeNull()
   })
 
   it('avisa a versão nova com o link do que mudou, sem atualizar nada', async () => {

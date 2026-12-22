@@ -1,0 +1,107 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.elevenlabs/mcp",
+  "title": "ElevenLabs",
+  "description": "Narração, música, efeitos, imagem e vídeo pagos por crédito, e agentes de voz.",
+  "version": "1.0.0",
+  "repository": { "url": "https://github.com/elevenlabs/plugin", "source": "github" },
+  "websiteUrl": "https://elevenlabs.io/mcp",
+  "remotes": [{ "type": "streamable-http", "url": "https://api.elevenlabs.io/v1/mcp" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "elevenlabs",
+    "nome": "ElevenLabs",
+    "categoria": "criativo/audio",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial (o plugin oficial é MIT)",
+      "mantenedor": "ElevenLabs",
+      "registroOficial": "io.elevenlabs/mcp"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": [
+        "convai_read",
+        "convai_write",
+        "text_to_speech",
+        "speech_history_read",
+        "flows",
+        "image_video_generation",
+        "voice_generation",
+        "ads_read",
+        "ads_write",
+        "user_read",
+        "pronunciation_dictionaries_read",
+        "pronunciation_dictionaries_write",
+        "webhooks_write",
+        "workspace_members_read",
+        "workspace_members_invite",
+        "workspace_members_update",
+        "group_members_manage"
+      ],
+      "passos": [
+        "Ter uma conta ElevenLabs. Não há chave para copiar: o login é no navegador.",
+        "Na tela da ElevenLabs, escolher o workspace. O modo só leitura serve para acompanhar agentes de voz, não para gerar."
+      ]
+    },
+    "preRequisitos": ["Conta ElevenLabs. O plano grátis dá 10.000 créditos por mês; um minuto de narração gasta cerca de 1.000."],
+    "saude": { "tipo": "ferramenta", "ferramenta": "creative_list_voices" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
+      { "id": "codex", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
+      { "id": "gemini", "observacao": "Não suportado: o Gemini CLI 0.76 exige clientId ou registro dinâmico de cliente, e a ElevenLabs não oferece nenhum dos dois ao app." }
+    ],
+    "ferramentasQueAgemFora": [
+      "creative_generate_speech",
+      "creative_generate_image",
+      "creative_generate_video",
+      "creative_edit_image",
+      "creative_transcribe_audio",
+      "creative_create_flow",
+      "creative_attach_reference_file",
+      "creative_upload_flow_reference",
+      "agents_create",
+      "agents_update",
+      "agents_duplicate",
+      "agents_create_branch",
+      "agents_create_kb_folder",
+      "agents_create_kb_text",
+      "agents_create_kb_url",
+      "agents_create_test"
+    ],
+    "ferramentasBloqueadas": [
+      "agents_delete",
+      "agents_delete_tool",
+      "agents_delete_phone_number",
+      "agents_bulk_delete_knowledge_base",
+      "agents_create_deployment",
+      "agents_merge_branch",
+      "voices_clone_in_browser"
+    ],
+    "riscos": [
+      "Cada geração gasta créditos da sua conta, e o app não tem teto de gasto: confira o custo estimado antes de aprovar.",
+      "Sem pedido em contrário, a ElevenLabs gera 4 variações de uma vez. O preset Narrador pede uma só.",
+      "Voz de outra pessoa, só com a autorização explícita dela.",
+      "Criar ou alterar um agente de voz pode valer na hora, para pessoas de verdade.",
+      "Áudios enviados para transcrever ficam na sua conta ElevenLabs.",
+      "O login pode pedir permissões além de áudio, como anúncios, webhooks e membros do workspace.",
+      "No Gemini não funciona: o login dele pede um registro que a ElevenLabs não oferece."
+    ],
+    "naoOferecidos": ["elevenlabs-mcp (PyPI): arquivado em 20/08/2026 e pedia a chave em texto no arquivo de configuração"],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Revogar a conexão nas configurações da sua conta ElevenLabs."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://elevenlabs.io/docs/agents-platform/operate/hosted-mcp",
+      "https://github.com/elevenlabs/plugin",
+      "https://api.elevenlabs.io/.well-known/oauth-protected-resource/v1/mcp",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.elevenlabs"
+    ]
+  }
+}

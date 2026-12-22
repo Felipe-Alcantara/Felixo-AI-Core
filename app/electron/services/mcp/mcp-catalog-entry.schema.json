@@ -466,6 +466,9 @@
         "ferramentasForaDaSessao": {
           "$ref": "#/definitions/textos"
         },
+        "ferramentasBloqueadas": {
+          "$ref": "#/definitions/textos"
+        },
         "riscos": {
           "type": "array",
           "minItems": 1,
@@ -749,6 +752,11 @@
               {
                 "required": [
                   "jobLongo"
+                ]
+              },
+              {
+                "required": [
+                  "ferramentasBloqueadas"
                 ]
               }
             ]
