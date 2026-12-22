@@ -137,6 +137,11 @@ function renderWrappedUrlLikeClaude(cols) {
 
 /** Imprime linhas de saída por alguns segundos: a tela rola sob o menu aberto. */
 const SMOKE_STREAM_TRIGGER = '__felixo_smoke_stream__'
+/**
+ * As mesmas linhas, fora da tela cheia e separadas em parágrafos. Sobre a gravação de uma CLI de tela
+ * alternativa (Codex 0.180), as de cima caem na caixa de digitação e a Leitura as junta numa fala só.
+ */
+const SMOKE_PARAGRAPHS_TRIGGER = '__felixo_smoke_paragrafos__'
 const SMOKE_STREAM_LINES = 60
 const SMOKE_STREAM_LINE_DELAY_MS = 50
 
@@ -334,9 +339,11 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
       output.push(SMOKE_MOUSE_TRACKING_OUTPUTS[trigger], chunkDelayMs)
     } else if (trigger === SMOKE_WRAPPED_URL_TRIGGER) {
       output.push(renderWrappedUrlLikeClaude(cols), chunkDelayMs)
-    } else if (trigger === SMOKE_STREAM_TRIGGER) {
+    } else if (trigger === SMOKE_STREAM_TRIGGER || trigger === SMOKE_PARAGRAPHS_TRIGGER) {
+      const paragraphs = trigger === SMOKE_PARAGRAPHS_TRIGGER
+      if (paragraphs) output.push(`${CSI}?1049l\r\n\r\n`, chunkDelayMs)
       for (let index = 1; index <= SMOKE_STREAM_LINES; index += 1) {
-        output.push(`linha ${index} de ${SMOKE_STREAM_LINES} da saída em streaming\r\n`, SMOKE_STREAM_LINE_DELAY_MS)
+        output.push(`linha ${index} de ${SMOKE_STREAM_LINES} da saída em streaming\r\n${paragraphs ? '\r\n' : ''}`, SMOKE_STREAM_LINE_DELAY_MS)
       }
     } else if (SMOKE_RECORDING_TRIGGER.test(trigger)) {
       const recording = readTerminalRecording(SMOKE_RECORDING_TRIGGER.exec(trigger)[1], recordingsDir)
@@ -548,6 +555,7 @@ module.exports = {
   SMOKE_LINK_OUTPUTS,
   SMOKE_MOUSE_TRACKING_OUTPUTS,
   SMOKE_RECORDING_TRIGGER,
+  SMOKE_PARAGRAPHS_TRIGGER,
   SMOKE_STREAM_LINES,
   SMOKE_STREAM_TRIGGER,
   SMOKE_TRIGGER_OUTPUTS,

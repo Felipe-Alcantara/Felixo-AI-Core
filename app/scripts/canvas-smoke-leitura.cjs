@@ -355,9 +355,9 @@ function criarSessaoDaLeitura(deps) {
     exigir(leitura.quotes.some((quote) => quote.includes('Uma citação curta.')), passo, 'a citação do Codex não virou blockquote', leitura.quotes)
     exigir(!/Ask Codex|GPT-6|Tip:/.test(leitura.text), passo, 'a caixa de digitação ou o rodapé do Codex entraram', leitura.text.slice(-300))
 
-    // Saída em streaming (60 linhas) até a Leitura rolar.
+    // Saída em streaming (60 parágrafos) até a Leitura rolar.
     const stream = () => page.evaluate((sessionId) =>
-      window.felixo.pty.write({ sessionId, data: '__felixo_smoke_stream__\r' }), `canvas:${terminal.id}`)
+      window.felixo.pty.write({ sessionId, data: '__felixo_smoke_paragrafos__\r' }), `canvas:${terminal.id}`)
     const rolagem = () => page.locator(READING).evaluate((element) => ({
       top: element.scrollTop,
       max: element.scrollHeight - element.clientHeight,

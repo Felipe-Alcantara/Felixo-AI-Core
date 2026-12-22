@@ -12,6 +12,7 @@ const {
   PROMPT,
   SMOKE_LINK_OUTPUTS,
   SMOKE_MOUSE_TRACKING_OUTPUTS,
+  SMOKE_PARAGRAPHS_TRIGGER,
   SMOKE_STREAM_LINES,
   SMOKE_STREAM_TRIGGER,
   SMOKE_TRIGGER_OUTPUTS,
@@ -336,6 +337,14 @@ test('gatilho de streaming: as linhas saem uma a uma, espaçadas, e o prompt só
   assert.equal(lines.length, SMOKE_STREAM_LINES)
   assert.ok(lines.at(-1).at > lines[0].at, 'a saída precisa se espalhar no tempo, não chegar de uma vez')
   assert.equal(events.at(-1).data, PROMPT)
+
+  events.length = 0
+  pty.write(`${SMOKE_PARAGRAPHS_TRIGGER}\r`)
+  timers.runAll()
+  const paragraphs = events.filter((event) => event.data.includes('da saída em streaming'))
+  assert.equal(paragraphs.length, SMOKE_STREAM_LINES)
+  assert.ok(paragraphs.every((event) => event.data.endsWith('\r\n\r\n')))
+  assert.ok(events.some((event) => event.data.includes('\u001b[?1049l')), 'precisa sair da tela alternativa da gravação')
 })
 
 test('gatilhos de mouse tracking: ligam e desligam o relato de cliques em SGR, como as CLIs de tela cheia', () => {
