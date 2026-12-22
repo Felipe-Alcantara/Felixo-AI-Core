@@ -64,6 +64,7 @@ import type {
 } from '../services/new-terminal-options'
 import type { AnchorId } from '../../onboarding/onboarding-catalog'
 import { formatShortcutKeys } from '../services/canvas-shortcuts'
+import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { helpButtonLabel, helpMenuControls } from '../../onboarding/onboarding-help-label'
 import { OnboardingErrorBoundary } from '../../onboarding/OnboardingErrorBoundary'
 import { loadOnboardingUi, onboardingStore, useOnboardingNovelties } from '../../onboarding/onboarding-store-proxy'
@@ -206,6 +207,7 @@ export function CanvasToolbar({
   const appVersion = useAppVersion()
   const help = useHelpMenu()
   const platform = window.felixo?.platform ?? 'linux'
+  const { shortcuts: agentShortcuts } = useAgentShortcuts()
 
   const toggleSidebar = () => onSidebarCollapsedChange(!sidebarCollapsed)
 
@@ -278,7 +280,7 @@ export function CanvasToolbar({
         </ActivityRailButton>
         <ActivityRailButton
           label={notificationCount > 0 ? `Notificações (${notificationCount})` : 'Notificações'}
-          hint={`${formatShortcutKeys('Alt+N', platform)} vai ao próximo agente que precisa de você`}
+          hint={`${formatShortcutKeys(agentShortcuts['next-pending'], platform)} vai ao próximo agente que precisa de você`}
           active={activeTool === 'notifications'}
           onClick={() => onSelectTool('notifications')}
           highlight={notificationCount > 0}

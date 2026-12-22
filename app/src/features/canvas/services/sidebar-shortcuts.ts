@@ -5,7 +5,7 @@
  * O formato do atalho é o do ditado (`Mod+Shift+M`), gerado por `shortcutFromEvent`.
  */
 import type { ArrangeMode } from './canvas-matrix-layout'
-import { CANVAS_SHORTCUTS } from './canvas-shortcuts'
+import { CANVAS_SHORTCUTS, DEFAULT_AGENT_SHORTCUTS } from './canvas-shortcuts'
 import { readShortcut, shortcutFromEvent } from './dictation'
 
 export type SidebarShortcutAction = 'arrange-single' | 'arrange-by-repository' | 'arrange-by-repository-row' | 'toggle-mode' | 'fit-view' | 'open-prompts'
@@ -102,7 +102,8 @@ const SYSTEM_SHORTCUTS: Record<'win32' | 'darwin' | 'linux', Record<string, stri
 
 /** Atalhos fixos do app por combinação (os configuráveis entram por `extraApp`). Tecla sem Mod/Alt fica de fora: a pessoa não consegue escolhê-la. */
 const APP_SHORTCUTS: Record<string, string> = Object.fromEntries(
-  CANVAS_SHORTCUTS.flatMap((entry) =>
+  // Os de agente a pessoa troca: a tecla em uso vem em `extraApp`, não a de fábrica.
+  CANVAS_SHORTCUTS.filter((entry) => !(entry.id in DEFAULT_AGENT_SHORTCUTS)).flatMap((entry) =>
     (entry.combos ?? entry.keys.split(' / '))
       .filter((combo) => /^(Mod|Alt)\+/.test(combo))
       .map((combo) => [combo, entry.name ?? entry.description] as const),

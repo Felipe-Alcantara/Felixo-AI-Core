@@ -194,7 +194,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: TOOLBAR,
     states: {
-      normal: 'Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Atalhos, Configurações e recolher/expandir no de baixo. A dica de Buscar traz Ctrl+K e a de Notificações ensina Alt+N. Com a janela baixa (altura mínima de 500 px) o trilho rola em vez de recortar os últimos ícones (overflow-y: auto, sem barra visível).',
+      normal: 'Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Atalhos, Configurações e recolher/expandir no de baixo. A dica de Buscar traz Ctrl+K e a de Notificações ensina a tecla do próximo agente (Alt+N de fábrica). Com a janela baixa (altura mínima de 500 px) o trilho rola em vez de recortar os últimos ícones (overflow-y: auto, sem barra visível).',
       pending: 'Sino com notificationCount > 0: badge numérico e contorno pulsante (felixo-activity-rail-button-highlight); Ajuda com novidades: ponto e rótulo com a contagem (helpButtonLabel).',
       success: 'Botão da ferramenta aberta com is-active (Notificações, Atalhos, Ajuda e menu do canvas); aria-expanded nos que alternam.',
     },
@@ -1341,7 +1341,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: 'src/features/canvas/components/TerminalShortcutsLayer.tsx',
     states: {
-      normal: 'Sem nada na tela. Alt+1..9 abre o agente #N, Alt+N abre o próximo que precisa de você (falhou, depois espera resposta, depois terminou; o mais antigo primeiro) e ? abre a folha "Atalhos do teclado" (também pelo item de mesmo nome no menu Ajuda), com as teclas do SO: todos os atalhos fixos do app (CANVAS_SHORTCUTS, a mesma lista dos "Atalhos fixos" e do aviso de conflito) e, no fim, o ditado, a pergunta rápida e os atalhos do canvas que a pessoa definiu.',
+      normal: 'Sem nada na tela. Com as teclas de fábrica (a pessoa troca as três de agente em Configurações → Atalhos, e a troca vale na hora), Alt+1..9 abre o agente #N, Alt+N abre o próximo que precisa de você (falhou, depois espera resposta, depois terminou; o mais antigo primeiro) e ? abre a folha "Atalhos do teclado" (também pelo item de mesmo nome no menu Ajuda), com as teclas do SO: todos os atalhos do app (CANVAS_SHORTCUTS; os "Atalhos fixos" e o aviso de conflito leem a mesma lista), com as teclas de agente em uso, e, no fim, o ditado, a pergunta rápida e os atalhos do canvas que a pessoa definiu.',
       pending: 'Alt+Q mostra por 2 s o número grande sobre cada cartão de terminal visível (data-terminal-numbers, aria-hidden); um dígito (dois, a partir de 10 agentes) nesse intervalo abre o agente, Esc dispensa.',
       empty: 'Alt+N sem notificação não lida mostra "Ninguém esperando você" (role="status") por 2,5 s.',
       disabled: 'Durante limpar/importar (isBusy) os atalhos esperam; com um diálogo modal aberto só o ? age (alterna a folha).',
@@ -1357,7 +1357,7 @@ export const chromeSurfaces: InventoryElement[] = [
     ],
     persistence: ['nenhuma'],
     ipc: [],
-    dependsOn: ['useTerminalShortcuts', 'canvas-shortcuts (shortcutActionFromEvent, nextPendingNode, resolveNumberBuffer)', 'openTerminal', 'useCanvasNotifications', 'useSidebarShortcuts', 'useQuickQuestionSettings'],
+    dependsOn: ['useTerminalShortcuts', 'canvas-shortcuts (shortcutActionFromEvent, nextPendingNode, resolveNumberBuffer)', 'openTerminal', 'useCanvasNotifications', 'useAgentShortcuts', 'useSidebarShortcuts', 'useQuickQuestionSettings'],
     tests: [{ file: 'src/features/canvas/services/canvas-shortcuts.test.ts' }, { file: 'src/features/canvas/components/TerminalShortcutsLayer.test.tsx' }],
     gaps: [],
     overlap: 'Selos de número: z-50 fixo sobre a janela, sem eventos de ponteiro. Aviso: z-50, 3rem acima da base, centralizado. Folha: z-60 modal, acima da gaveta e dos painéis.',
