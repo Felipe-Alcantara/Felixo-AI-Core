@@ -156,6 +156,7 @@ const {
 const {
   registerAgentQuestionIpcHandlers,
 } = require('./services/agent-question-ipc-handlers.cjs')
+const { registerAgentReviewIpcHandlers } = require('./services/agent-review-ipc-handlers.cjs')
 const {
   registerAgentLaunchIpcHandlers,
 } = require('./services/agent-launch-ipc-handlers.cjs')
@@ -320,6 +321,7 @@ let githubRequestWatching = null
 let agentCanvasReadWatching = null
 let agentCanvasWriteWatching = null
 let agentQuestionWatching = null
+let agentReviewWatching = null
 let agentLaunchWatching = null
 let agentScriptWatching = null
 let stopAccountChainSweeper = null
@@ -1466,6 +1468,7 @@ app.whenReady().then(async () => {
     appPaths,
   })
   agentQuestionWatching = registerAgentQuestionIpcHandlers({ getMainWindow, appPaths })
+  agentReviewWatching = registerAgentReviewIpcHandlers({ getMainWindow, appPaths })
   agentLaunchWatching = registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database: storageDatabase })
   agentScriptWatching = registerAgentScriptIpcHandlers({ getMainWindow, appPaths })
   registerAutoUpdateHandlers(getMainWindow, { settingsRepository })
@@ -1727,6 +1730,15 @@ app.on('will-quit', () => {
       // Best effort during app shutdown.
     }
     agentQuestionWatching = null
+  }
+
+  if (agentReviewWatching) {
+    try {
+      agentReviewWatching.pararDeObservarPedidos()
+    } catch {
+      // Best effort during app shutdown.
+    }
+    agentReviewWatching = null
   }
 
   if (agentLaunchWatching) {

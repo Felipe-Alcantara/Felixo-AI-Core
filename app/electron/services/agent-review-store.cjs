@@ -10,7 +10,8 @@
  * existir dentro de `aprovar`. O produtor recebe o caminho liberado apenas
  * quando o checador aprova; a recusa grava o motivo no histórico e no
  * `recusas.md` do time (que sobrevive a reinício). O terminal que enviou não
- * decide a própria revisão.
+ * decide a própria revisão. Depois do limite de recusas, só a pessoa libera
+ * uma nova rodada (`liberarNovaRodada`, pelo painel do canvas).
  *
  * Só node:fs: o comando `felixo` roda em Node puro, sem Electron.
  */
@@ -23,6 +24,8 @@ const path = require('node:path')
 const LIMITE_DE_RECUSAS = 3
 const TAMANHO_MAXIMO_BYTES = 1024 * 1024
 const ID_VALIDO = /^rev-[a-z0-9]+$/
+// shortcut: nada apaga revisões; depois disto o que não espera a pessoa só sai do painel, sem botão de dispensar.
+const VALIDADE_NO_PAINEL_MS = 7 * 86_400_000
 
 /**
  * @param {{ pasta: string, agora?: () => Date }} opcoes
@@ -104,7 +107,7 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
     if (anterior?.estado === 'escalada' && !reiniciar) {
       return {
         ok: false,
-        message: `Este arquivo foi recusado ${LIMITE_DE_RECUSAS} vezes seguidas. Pare e avise a pessoa; só ela libera uma nova rodada.`,
+        message: `Este arquivo foi recusado ${LIMITE_DE_RECUSAS} vezes seguidas. Pare e avise a pessoa; só ela libera uma nova rodada, no painel de revisões do canvas.`,
       }
     }
 
@@ -177,13 +180,32 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
     return { ok: true, revisao }
   }
 
+  /** A pessoa destrava um arquivo escalado: o próximo envio volta à rodada 1. */
+  function liberarNovaRodada(id) {
+    const revisao = ler(id)
+    if (revisao?.estado !== 'escalada') return { ok: false, message: 'Esta revisão não está mais parada esperando você.' }
+    revisao.estado = 'reaberta'
+    revisao.historico.push({ em: agora().toISOString(), evento: 'reaberta' })
+    salvar(revisao)
+    return { ok: true, revisao }
+  }
+
+  /** O que a pessoa precisa ver: a última revisão de cada arquivo que ainda não foi aprovada. */
+  function emAberto() {
+    const ultimas = new Map(listar().map((revisao) => [revisao.arquivo, revisao]))
+    const corte = agora().getTime() - VALIDADE_NO_PAINEL_MS
+    return [...ultimas.values()].filter((revisao) =>
+      revisao.estado !== 'aprovada' &&
+      (revisao.estado === 'escalada' || Date.parse(revisao.historico.at(-1).em) >= corte))
+  }
+
   function lerEntrega(id) {
     const revisao = ler(id)
     if (!revisao) return null
     return fs.readFileSync(path.join(pastaDe(revisao.id), 'entrega.md'), 'utf8')
   }
 
-  return { enviar, aprovar, recusar, ler, lerEntrega, listar, pendentes }
+  return { enviar, aprovar, recusar, liberarNovaRodada, emAberto, ler, lerEntrega, listar, pendentes }
 }
 
 module.exports = { LIMITE_DE_RECUSAS, criarRepositorioDeRevisoes }

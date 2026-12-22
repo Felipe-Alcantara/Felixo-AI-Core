@@ -349,6 +349,14 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.on('canvas:agent-questions', handler)
       return () => ipcRenderer.removeListener('canvas:agent-questions', handler)
     },
+    // Revisões produtor × checador em aberto; só a pessoa libera a escalada.
+    listReviews: () => ipcRenderer.invoke('canvas:list-reviews'),
+    releaseReview: (params) => ipcRenderer.invoke('canvas:release-review', params),
+    onReviews: (callback) => {
+      const handler = (_event, data) => callback(data)
+      ipcRenderer.on('canvas:agent-reviews', handler)
+      return () => ipcRenderer.removeListener('canvas:agent-reviews', handler)
+    },
     // Pedidos de um coordenador para abrir um agente por task: esperam a pessoa aceitar.
     listAgentLaunches: () => ipcRenderer.invoke('canvas:list-agent-launches'),
     decideAgentLaunch: (params) => ipcRenderer.invoke('canvas:decide-agent-launch', params),

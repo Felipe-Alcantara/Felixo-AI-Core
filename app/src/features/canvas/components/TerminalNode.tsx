@@ -63,6 +63,7 @@ import {
   ptySessionIdForNode,
 } from '../services/account-chain-view'
 import { TerminalChainAnnouncer } from './TerminalChainAnnouncer'
+import { CheckerReviewNotice } from './AgentReviewsPanel'
 import { DICA_DE_DESTACAR, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
 import { assinarTerminaisEmJanela, terminaisEmJanela } from './terminal-detach'
 
@@ -593,6 +594,8 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
           )}
         </div>
       )}
+
+      {/checador/i.test(nodeData.label ?? '') && <CheckerReviewNotice />}
 
       <button
         type="button"

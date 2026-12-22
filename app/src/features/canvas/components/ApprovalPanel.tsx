@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Node } from '@xyflow/react'
 import { ClipboardCheck } from 'lucide-react'
 
@@ -19,99 +19,104 @@ export type ApprovalPanelViewProps = {
   error: { key: string; message: string } | null
   onToggle: () => void
   onAct: (item: ApprovalItem, actionId: string, reason?: string) => void
+  /** O que mais espera a pessoa, empilhado acima na mesma camada (ex.: revisões dos agentes). */
+  children?: ReactNode
 }
 
 /** Parte visual do painel (sem IPC): a lista do que espera a pessoa e os botões de cada pedido. */
-export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct }: ApprovalPanelViewProps) {
+export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct, children }: ApprovalPanelViewProps) {
   // Por pedido: recolher a lista ou outro pedido chegar não apaga o que foi escrito.
   const [reasons, setReasons] = useState<Record<string, string>>({})
-  if (items.length === 0) return null
+  if (items.length === 0 && !children) return null
 
   return (
     // Camada flutuante: clicar aqui não é "clicar fora" da gaveta do terminal.
     <div
       data-felixo-floating-layer
-      className="pointer-events-none fixed inset-x-0 bottom-12 z-40 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-12 z-40 flex flex-col items-center gap-2 px-4"
     >
-      <section
-        aria-label="Aprovações pendentes"
-        className="pointer-events-auto w-full max-w-md rounded-xl border border-white/10 bg-(--f-surface-panel) text-(--f-core-white-soft) shadow-2xl"
-      >
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={onToggle}
-          className="felixo-btn flex w-full items-center gap-2 px-3 py-2 text-left text-sm"
+      {children}
+      {items.length > 0 && (
+        <section
+          aria-label="Aprovações pendentes"
+          className="pointer-events-auto w-full max-w-md rounded-xl border border-white/10 bg-(--f-surface-panel) text-(--f-core-white-soft) shadow-2xl"
         >
-          <ClipboardCheck size={15} aria-hidden />
-          <span className="font-medium">
-            {items.length === 1 ? '1 aprovação pendente' : `${items.length} aprovações pendentes`}
-          </span>
-          <span className="ml-auto text-[11px] opacity-60">lembrete às 12h e 18h</span>
-        </button>
-        {open && (
-          <ul className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto border-t border-white/10 p-3">
-            {items.map((item) => (
-              <li key={item.key} className="flex flex-col gap-2">
-                <p className="text-[11px] opacity-70">{item.origin}</p>
-                <p className="whitespace-pre-wrap text-sm font-medium">{item.title}</p>
-                {item.code && (
-                  <code className="block max-h-32 select-all overflow-y-auto whitespace-pre-wrap break-all rounded-sm bg-black/30 p-2 font-mono text-xs">
-                    {item.code}
-                  </code>
-                )}
-                {item.details.map((line, index) => (
-                  <p key={`${index}-${line}`} className="whitespace-pre-wrap text-xs opacity-70">
-                    {line}
-                  </p>
-                ))}
-                {item.source === 'decision' && (
-                  <label className="flex flex-col gap-1 text-[11px]">
-                    <span className="opacity-70">Motivo, se recusar (opcional; o agente recebe)</span>
-                    <input
-                      type="text"
-                      // Mesmo teto de `REFUSAL_REASON_MAX_CHARS` no processo principal.
-                      maxLength={300}
-                      value={reasons[item.key] ?? ''}
-                      onChange={(event) => {
-                        const { value } = event.target
-                        setReasons((current) => ({ ...current, [item.key]: value }))
-                      }}
-                      className="felixo-field w-full px-2 py-1 text-xs outline-hidden"
-                    />
-                  </label>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {item.actions.map((action) => (
-                    // `aria-disabled`, não `disabled`: o botão focado que some do foco manda o Delete ao canvas.
-                    <button
-                      key={action.id}
-                      type="button"
-                      title={action.hint}
-                      aria-disabled={busyKey !== null}
-                      onClick={() => onAct(item, action.id, reasons[item.key])}
-                      className={`felixo-btn rounded-sm border px-3 py-1.5 text-left text-xs aria-disabled:opacity-50 ${TONE_CLASS[action.tone]}`}
-                    >
-                      {action.label}
-                    </button>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={onToggle}
+            className="felixo-btn flex w-full items-center gap-2 px-3 py-2 text-left text-sm"
+          >
+            <ClipboardCheck size={15} aria-hidden />
+            <span className="font-medium">
+              {items.length === 1 ? '1 aprovação pendente' : `${items.length} aprovações pendentes`}
+            </span>
+            <span className="ml-auto text-[11px] opacity-60">lembrete às 12h e 18h</span>
+          </button>
+          {open && (
+            <ul className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto border-t border-white/10 p-3">
+              {items.map((item) => (
+                <li key={item.key} className="flex flex-col gap-2">
+                  <p className="text-[11px] opacity-70">{item.origin}</p>
+                  <p className="whitespace-pre-wrap text-sm font-medium">{item.title}</p>
+                  {item.code && (
+                    <code className="block max-h-32 select-all overflow-y-auto whitespace-pre-wrap break-all rounded-sm bg-black/30 p-2 font-mono text-xs">
+                      {item.code}
+                    </code>
+                  )}
+                  {item.details.map((line, index) => (
+                    <p key={`${index}-${line}`} className="whitespace-pre-wrap text-xs opacity-70">
+                      {line}
+                    </p>
                   ))}
-                </div>
-                {busyKey === item.key && (
-                  <p role="status" className="text-xs opacity-70">
-                    Aguarde…
-                  </p>
-                )}
-                {error?.key === item.key && (
-                  <p role="alert" className="rounded-sm bg-red-500/10 p-2 text-xs text-red-400">
-                    {error.message}
-                  </p>
-                )}
-                <p className="text-[11px] opacity-50">Se ninguém responder, {item.timeoutNote}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  {item.source === 'decision' && (
+                    <label className="flex flex-col gap-1 text-[11px]">
+                      <span className="opacity-70">Motivo, se recusar (opcional; o agente recebe)</span>
+                      <input
+                        type="text"
+                        // Mesmo teto de `REFUSAL_REASON_MAX_CHARS` no processo principal.
+                        maxLength={300}
+                        value={reasons[item.key] ?? ''}
+                        onChange={(event) => {
+                          const { value } = event.target
+                          setReasons((current) => ({ ...current, [item.key]: value }))
+                        }}
+                        className="felixo-field w-full px-2 py-1 text-xs outline-hidden"
+                      />
+                    </label>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {item.actions.map((action) => (
+                      // `aria-disabled`, não `disabled`: o botão focado que some do foco manda o Delete ao canvas.
+                      <button
+                        key={action.id}
+                        type="button"
+                        title={action.hint}
+                        aria-disabled={busyKey !== null}
+                        onClick={() => onAct(item, action.id, reasons[item.key])}
+                        className={`felixo-btn rounded-sm border px-3 py-1.5 text-left text-xs aria-disabled:opacity-50 ${TONE_CLASS[action.tone]}`}
+                      >
+                        {action.label}
+                      </button>
+                    ))}
+                  </div>
+                  {busyKey === item.key && (
+                    <p role="status" className="text-xs opacity-70">
+                      Aguarde…
+                    </p>
+                  )}
+                  {error?.key === item.key && (
+                    <p role="alert" className="rounded-sm bg-red-500/10 p-2 text-xs text-red-400">
+                      {error.message}
+                    </p>
+                  )}
+                  <p className="text-[11px] opacity-50">Se ninguém responder, {item.timeoutNote}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   )
 }
@@ -129,7 +134,9 @@ export function ApprovalPanel({
   onOpenAgents,
   nodes,
   onOpenTerminal,
+  children,
 }: {
+  children?: ReactNode
   /** Abre um terminal por task quando a pessoa aceita um pedido de agentes de um coordenador. */
   onOpenAgents?: (tasks: CanvasAgentLaunchTask[], cwd: string) => Promise<void>
   /** Blocos do canvas: dão nome aos terminais da fila. */
@@ -176,6 +183,8 @@ export function ApprovalPanel({
       error={error}
       onToggle={() => setOpen((current) => !current)}
       onAct={(item, actionId, reason) => void onAct(item, actionId, reason)}
-    />
+    >
+      {children}
+    </ApprovalPanelView>
   )
 }

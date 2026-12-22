@@ -24,6 +24,7 @@ import '@xyflow/react/dist/style.css'
 import { Bell } from 'lucide-react'
 import { TerminalNode } from './TerminalNode'
 import { NoteNode } from './NoteNode'
+import { AgentReviewsPanel } from './AgentReviewsPanel'
 import { AgentScheduleNotice } from './AgentScheduleNotice'
 import { ApprovalPanel } from './ApprovalPanel'
 import { removeAgentSchedule } from '../services/agent-schedule'
@@ -3349,7 +3350,9 @@ function CanvasInner({
         </CanvasLockContext.Provider>
         </ProjectRootsContext.Provider>
         </AccountChainActionsContext.Provider>
-        <ApprovalPanel onOpenAgents={openOrchestratedAgents} nodes={nodes} onOpenTerminal={showBlockedTerminal} />
+        <ApprovalPanel onOpenAgents={openOrchestratedAgents} nodes={nodes} onOpenTerminal={showBlockedTerminal}>
+          <AgentReviewsPanel />
+        </ApprovalPanel>
         {colorMenu && (
           <NodeColorMenu
             x={colorMenu.x}

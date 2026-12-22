@@ -21,7 +21,8 @@ Produtor:
   felixo revisao enviar <arquivo.md> [--esperar <segundos>]
       Envia o resultado ao checador e espera a decisão (padrão ${ESPERA_PADRAO_S} s).
       Aprovado: imprime o caminho liberado. Recusado: imprime o motivo; corrija e envie de novo.
-      Depois de ${LIMITE_DE_RECUSAS} recusas seguidas do mesmo arquivo, pare e avise a pessoa.
+      Depois de ${LIMITE_DE_RECUSAS} recusas seguidas do mesmo arquivo, pare e avise a pessoa:
+      ela libera uma nova rodada no painel de revisões do canvas.
 Checador (outro terminal: quem enviou não aprova nem recusa a própria revisão):
   felixo revisao pendentes            lista o que espera revisão
   felixo revisao ler [id]             mostra o resultado retido
@@ -104,7 +105,7 @@ async function executarRevisao(argumentos, dependencias = {}) {
         return { saida: `APROVADO. Resultado liberado em: ${atual.liberado}`, codigo: 0 }
       }
       const fim = atual.estado === 'escalada'
-        ? `Foram ${LIMITE_DE_RECUSAS} recusas seguidas: pare e avise a pessoa.`
+        ? `Foram ${LIMITE_DE_RECUSAS} recusas seguidas: pare e avise a pessoa. Ela libera uma nova rodada no painel de revisões do canvas.`
         : 'Corrija e envie de novo com felixo revisao enviar.'
       return { saida: `RECUSADO (rodada ${atual.rodada}/${LIMITE_DE_RECUSAS}): ${atual.motivo}\nO resultado NÃO foi liberado. ${fim}`, codigo: 3 }
     }

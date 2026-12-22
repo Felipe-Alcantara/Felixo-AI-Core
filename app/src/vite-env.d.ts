@@ -38,6 +38,7 @@ import type {
   CanvasAgentWebpageActSession,
   CanvasAgentWebpageInspectRequest,
   CanvasAgentQuestion,
+  CanvasAgentReview,
   CanvasAgentLaunchRequest,
   CanvasAgentScriptRequest,
   CanvasGithubRequest,
@@ -1056,6 +1057,11 @@ declare global {
         onQuestions: (
           callback: (data: { requests: CanvasAgentQuestion[] }) => void,
         ) => () => void
+        listReviews: () => Promise<CliInvokeResult & { reviews?: CanvasAgentReview[] }>
+        releaseReview: (params: {
+          id: string
+        }) => Promise<CliInvokeResult & { reviews?: CanvasAgentReview[] }>
+        onReviews: (callback: (data: { reviews: CanvasAgentReview[] }) => void) => () => void
         listAgentLaunches: () => Promise<CliInvokeResult & { requests?: CanvasAgentLaunchRequest[] }>
         decideAgentLaunch: (params: {
           id: string

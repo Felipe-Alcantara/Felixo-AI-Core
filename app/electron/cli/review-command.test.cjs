@@ -98,6 +98,36 @@ test('sem decisão dentro da espera, o resultado continua retido', async () => {
   assert.match(resultado.saida, /continua retido/)
 })
 
+test('a pessoa libera nova rodada de um arquivo escalado, e o painel mostra só o que está em aberto', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-revisao-'))
+  const arquivo = path.join(base, 'resultado.md')
+  const antigo = path.join(base, 'antigo.md')
+  fs.writeFileSync(arquivo, '# resultado')
+  fs.writeFileSync(antigo, '# antigo')
+  let dia = 0
+  const revisoes = criarRepositorioDeRevisoes({ pasta: path.join(base, 'revisoes'), agora: () => new Date(dia * 86_400_000) })
+
+  // Recusa velha sai do painel; a escalada fica até alguém decidir.
+  revisoes.recusar(revisoes.enviar({ arquivo: antigo }).revisao.id, 'velho')
+  let escalada
+  for (let rodada = 1; rodada <= 3; rodada += 1) {
+    escalada = revisoes.recusar(revisoes.enviar({ arquivo }).revisao.id, 'ruim').revisao
+  }
+  dia = 30
+  assert.deepEqual(revisoes.emAberto().map((r) => [r.id, r.estado]), [[escalada.id, 'escalada']])
+  assert.equal(revisoes.enviar({ arquivo }).ok, false)
+
+  assert.equal(revisoes.liberarNovaRodada(escalada.id).ok, true)
+  assert.equal(revisoes.liberarNovaRodada(escalada.id).ok, false)
+  assert.deepEqual(revisoes.emAberto().map((r) => r.estado), ['reaberta'])
+  const nova = revisoes.enviar({ arquivo })
+  assert.equal(nova.revisao.rodada, 1)
+  assert.deepEqual(revisoes.emAberto().map((r) => r.id), [nova.revisao.id])
+
+  revisoes.aprovar(nova.revisao.id)
+  assert.deepEqual(revisoes.emAberto(), [])
+})
+
 test('rejeita arquivo que não é .md e id fora do formato', async () => {
   const { pasta, produtor, revisoes } = cenario()
   const txt = path.join(path.dirname(pasta), 'a.txt')

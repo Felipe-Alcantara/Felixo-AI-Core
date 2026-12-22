@@ -602,6 +602,20 @@ export type CanvasWriteAgentRequest = {
  * A pessoa responde clicando; a resposta devolvida ao agente é sempre uma das
  * opções que o próprio pedido carrega.
  */
+/** Revisão produtor × checador em aberto (`felixo revisao`). */
+export type CanvasAgentReview = {
+  id: string
+  /** Nome do arquivo enviado; `arquivo` é o caminho completo. */
+  nome: string
+  arquivo: string
+  /** Nome do bloco que produziu, quando veio de um terminal do app. */
+  papel: string | null
+  /** `escalada` espera a pessoa; `reaberta` é a que ela já liberou. */
+  estado: 'pendente' | 'recusada' | 'escalada' | 'reaberta'
+  rodada: number
+  motivo: string | null
+}
+
 export type CanvasAgentQuestion = {
   id: string
   acao: 'perguntar'
