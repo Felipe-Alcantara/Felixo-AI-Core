@@ -2054,7 +2054,7 @@ body:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer
 }
 
 /* O nome é texto solto entre o ícone e a seta. Num flex ele quebrava em duas linhas centradas com a barra estreita, e
-   reticências não funcionam ali: só num bloco de linha. A altura da linha contém o ícone, para os dois centros baterem.
+   reticências não funcionam ali: só num bloco de linha. A linha é mais alta que o ícone, e ele se centra nela, não na fonte.
    Na grade de dois por linha segue o flex, porque lá o botão que não cabe desce inteiro. */
 .felixo-sidebar-action:not(.felixo-sidebar-button-grid *) {
   position: relative;
@@ -2069,14 +2069,16 @@ body:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer
 
 .felixo-sidebar-action:not(.felixo-sidebar-button-grid *) > svg:first-child {
   position: relative;
-  top: -0.1em;
+  top: calc(var(--linha) / 2);
   display: inline-block;
   margin-right: var(--vao);
-  vertical-align: middle;
+  translate: 0 -50%;
+  vertical-align: top;
 }
 
 .felixo-sidebar-action:not(.felixo-sidebar-button-grid *):has(> svg:last-child:not(:first-child)) {
-  padding-right: calc(var(--fim) + 14px + var(--vao));
+  /* Só 1 px antes da seta: na largura mínima é o que deixa "Novo bloco" e "Página Web" inteiros. */
+  padding-right: calc(var(--fim) + 14px + 1px);
 }
 
 .felixo-sidebar-action:not(.felixo-sidebar-button-grid *) > svg:last-child:not(:first-child) {
