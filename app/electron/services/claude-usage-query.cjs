@@ -149,8 +149,8 @@ function fetchErrorMessage(fetchError) {
 
 /**
  * Por que veio sem limites. É o que o painel mostra e o que o log de QA guarda.
- * Uma busca do uso que falha não vira erro na CLI: ela sai com sucesso, e sem
- * cache ou sem a linha no log só faltam as janelas (medido na 2.1.356).
+ * Aqui chega o que veio sem a linha de falha no log: um 500, por exemplo, não
+ * vira erro na CLI, que sai com sucesso só sem as janelas (medido na 2.1.356).
  */
 function missingLimitsMessage(reply, result) {
   if (result.ok === true && !reply.is_error) {

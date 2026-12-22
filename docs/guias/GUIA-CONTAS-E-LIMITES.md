@@ -131,10 +131,12 @@ depuração dela, então a consulta pede esse log (`--debug-file`, numa pasta te
 própria, apagada em seguida) e lê a linha `Failed to load usage data` (medida na 2.1.356
 sem rede, com 401 e com 429; um 500 não a escreve). Com a linha, a leitura conta como
 falha e o painel fica com o último valor medido, datado; se o motivo for de rede
-(`ECONNREFUSED`, `ENOTFOUND`, `ECONNRESET`…), a conta aparece como sem rede. O app tenta
-de novo sozinho; se continuar, entre de novo na conta.
-No Codex o app-server já diz o motivo (`error sending request for url …`, medido no
-0.180.0-alpha.29).
+(`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `ECONNRESET` e, com o firewall do Windows
+bloqueando a CLI, `connect EACCES`), a conta aparece como sem rede. O app tenta de novo
+sozinho; se continuar, entre de novo na conta. Por cerca de um minuto depois de uma busca
+boa, a CLI responde do que guardou sem perguntar ao servidor, e isso vale como medição.
+No Codex o app-server já diz o motivo (`error sending request for url …`, medido no 0.179.0
+e no 0.180.0-alpha.29, com a rede cortada no Linux e bloqueada no Windows).
 
 ### O que há nos dados completos da consulta
 

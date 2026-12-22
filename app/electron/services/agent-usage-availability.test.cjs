@@ -52,6 +52,9 @@ test('classifyFailureReason: cada sinal de falha vira uma razão, e o que não s
     [{ text: 'getaddrinfo ENOTFOUND chatgpt.com' }, 'network-disabled'],
     [{ text: 'error sending request for url (https://chatgpt.com/backend-api/wham/usage)' }, 'network-disabled'],
     [{ text: 'connect ECONNREFUSED 127.0.0.1:443' }, 'network-disabled'],
+    // Firewall do Windows bloqueando a CLI (medido na 2.1.356). EACCES de arquivo não é rede.
+    [{ text: 'connect EACCES 160.79.104.10:443' }, 'network-disabled'],
+    [{ text: "EACCES: permission denied, open 'auth.json'" }, 'query-failed'],
     // Assinatura explícita de rede ganha da inferência por tempo esgotado.
     [{ timedOut: true, text: 'connect ETIMEDOUT 1.2.3.4:443' }, 'network-disabled'],
     [{ text: 'resposta em formato inválido' }, 'query-failed'],
