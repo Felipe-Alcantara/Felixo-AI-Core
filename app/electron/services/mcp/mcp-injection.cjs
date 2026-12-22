@@ -250,9 +250,8 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
       recusa.push(`Sem pedir confirmação, ${travados.map((server) => server.nome ?? server.id).join(', ')} entra só para consulta: o que publica, responde ou mexe na live ficou de fora deste agente.`)
     }
     // Sem hook não há trava no Claude: melhor ficar sem o MCP do que entregá-lo inteiro.
-    const semTrava = providerId === 'claude' && hooksDesligados(terminalEnv, cwd, fileSystem)
-      ? pedidos.filter((server) => server.ferramentasLiberadas?.length > 0).map((server) => server.id)
-      : []
+    const limitados = providerId === 'claude' ? pedidos.filter((server) => server.ferramentasLiberadas?.length > 0).map((server) => server.id) : []
+    const semTrava = limitados.length > 0 && hooksDesligados(terminalEnv, cwd, fileSystem) ? limitados : []
     pedidos = pedidos.filter((server) => !semTrava.includes(server.id))
     if (semTrava.length > 0) {
       recusa.push(`Não entregue ao Claude: a configuração dele desliga os hooks (disableAllHooks), e sem eles não dá para deixar só para consulta: ${semTrava.join(', ')}.`)

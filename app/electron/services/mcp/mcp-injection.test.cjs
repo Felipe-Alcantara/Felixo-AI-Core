@@ -457,7 +457,8 @@ const SO_LEITURA = { id: 'site', transporte: 'http', url: 'https://mcp.exemplo.c
 test('só estas ferramentas: o Claude nega as outras por um hook da sessão, e o dispose não tira a trava dos outros terminais', async () => {
   await fixture(async ({ registry, userData, build }) => {
     await registry.save(SO_LEITURA, {})
-    const { args, dispose } = build({ ids: ['site'], providerId: 'claude', sessionId: 's1' })
+    // Conta vazia: o teste não lê o settings.json de quem roda.
+    const { args, dispose } = build({ ids: ['site'], providerId: 'claude', sessionId: 's1', env: { CLAUDE_CONFIG_DIR: path.join(userData, 'conta') } })
     const pasta = path.join(userData, 'mcp', 'travas', 'site')
     assert.ok(args.includes(`--plugin-dir=${pasta}`))
     const arquivo = path.join(pasta, 'hooks', 'hooks.json')
