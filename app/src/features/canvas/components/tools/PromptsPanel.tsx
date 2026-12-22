@@ -823,7 +823,8 @@ export function PromptsPanel({
 
           return (
             <li key={prompt.id} data-felixo-prompt-id={prompt.id} className="rounded-sm bg-zinc-800/60 p-2">
-              <div className="mb-1 flex items-center gap-2">
+              {/* "Tentar de novo" é largo: na falha os botões descem de linha em vez de espremer o nome */}
+              <div className={`mb-1 flex items-center gap-2${failed ? ' flex-wrap' : ''}`}>
                 <input
                   type="checkbox"
                   checked={selectedIds.has(prompt.id)}
@@ -839,10 +840,10 @@ export function PromptsPanel({
                     }
                     placeholder="Nome do prompt"
                     title={prompt.name}
-                    className="min-w-0 flex-1 truncate bg-transparent text-sm font-medium text-zinc-100 outline-hidden"
+                    className={`${failed ? 'min-w-20' : 'min-w-0'} flex-1 truncate bg-transparent text-sm font-medium text-zinc-100 outline-hidden`}
                   />
                 ) : (
-                  <span className="min-w-0 flex-1 wrap-break-word text-sm font-medium text-zinc-100">
+                  <span className={`${failed ? 'min-w-20' : 'min-w-0'} flex-1 wrap-break-word text-sm font-medium text-zinc-100`}>
                     {prompt.name}
                     {isOverridden && (
                       <span className="ml-1.5 rounded-full border border-white/10 px-1.5 py-0.5 text-[10px] font-normal text-zinc-500">
