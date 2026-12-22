@@ -112,6 +112,23 @@ test('o elevenlabs-mcp local, aposentado, aparece com o aviso e não é trazido'
   })
 })
 
+test('o server-github antigo do npm, descontinuado, aparece com o aviso e aponta o catálogo', async () => {
+  await fixture(async ({ home, importer }) => {
+    fs.writeFileSync(
+      path.join(home, '.claude.json'),
+      JSON.stringify({
+        mcpServers: {
+          antigo: { command: 'cmd', args: ['/c', 'npx', '-y', '@modelcontextprotocol/server-github@2025.4.8'] },
+          outro: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-gitlab'] },
+        },
+      }),
+    )
+    const achados = porNome(importer.scan())
+    assert.match(achados.antigo.impedimento, /descontinuado.*catálogo/)
+    assert.equal(achados.outro.impedimento, null)
+  })
+})
+
 test('variável de ambiente com PASS, PWD, PAT, CREDS, AUTH ou PRIVATE no nome vai para o cofre; PATH e parentes ficam públicos', async () => {
   const segredos = ['DB_PASS', 'PASSPHRASE', 'MYSQL_PWD', 'PWD', 'GITHUB_PAT', 'PAT', 'AWS_CREDS', 'API_AUTH', 'PRIVATE_KEY', 'PRIVATE_PEM', 'db_pass', 'github-pat']
   const publicas = ['PATH', 'PYTHONPATH', 'NODE_PATH', 'PATCH_LEVEL', 'BYPASS_CACHE', 'COMPASS_URL']
