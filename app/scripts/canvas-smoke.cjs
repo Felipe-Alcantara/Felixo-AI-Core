@@ -1095,24 +1095,42 @@ async function checarDesenhoLeve(page) {
   }
 }
 
-/** Excalidraw: desenha um retângulo, espera a cena gravar e confere que ela volta depois do reload. */
+/**
+ * Excalidraw: desenha um retângulo, espera a cena gravar e confere que ela volta depois do reload.
+ * Depois sai na hora, antes dos 600 ms de espera do bloco (recarregar e ir para o Chat): o traço fica.
+ */
 async function checarDesenhoExcalidraw(page) {
   const bloco = page.locator('[data-id="fixture-excalidraw"]')
   const tela = bloco.locator('canvas.interactive').first()
-  await tela.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
-  const caixa = await tela.boundingBox()
-  if (!caixa) throw new Error('[canvas-smoke] a tela do Excalidraw não tem caixa')
-  await tela.click({ position: { x: caixa.width * 0.9, y: caixa.height * 0.9 } })
-  await page.keyboard.press('r')
-  await page.mouse.move(caixa.x + caixa.width * 0.3, caixa.y + caixa.height * 0.3)
-  await page.mouse.down()
-  await page.mouse.move(caixa.x + caixa.width * 0.45, caixa.y + caixa.height * 0.45, { steps: 10 })
-  await page.mouse.up()
-  const temRetangulo = (bloco) => elementosDaCena(bloco).some((elemento) => elemento.type === 'rectangle' && !elemento.isDeleted)
-  await esperarBlocoSalvo(page, 'fixture-excalidraw', temRetangulo, 'o retângulo desenhado')
+  const desenhar = async (fracaoX, fracaoY) => {
+    await tela.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
+    const caixa = await tela.boundingBox()
+    if (!caixa) throw new Error('[canvas-smoke] a tela do Excalidraw não tem caixa')
+    await tela.click({ position: { x: caixa.width * 0.9, y: caixa.height * 0.9 } })
+    await page.keyboard.press('r')
+    await page.mouse.move(caixa.x + caixa.width * fracaoX, caixa.y + caixa.height * fracaoY)
+    await page.mouse.down()
+    await page.mouse.move(caixa.x + caixa.width * (fracaoX + 0.15), caixa.y + caixa.height * (fracaoY + 0.15), { steps: 10 })
+    await page.mouse.up()
+  }
+  const esperarRetangulos = (quantos, descricao) =>
+    esperarBlocoSalvo(page, 'fixture-excalidraw', (salvo) => elementosDaCena(salvo).filter((elemento) => elemento.type === 'rectangle' && !elemento.isDeleted).length === quantos, descricao)
+
+  await desenhar(0.3, 0.3)
+  await esperarRetangulos(1, 'o retângulo desenhado')
   await recarregarCanvas(page)
-  await esperarBlocoSalvo(page, 'fixture-excalidraw', temRetangulo, 'o retângulo depois de reabrir')
-  await page.locator('[data-id="fixture-excalidraw"] canvas.interactive').first().waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
+  await esperarRetangulos(1, 'o retângulo depois de reabrir')
+
+  await desenhar(0.55, 0.3)
+  await recarregarCanvas(page)
+  await esperarRetangulos(2, 'o retângulo desenhado logo antes de recarregar')
+
+  await desenhar(0.4, 0.55)
+  await page.getByRole('button', { name: 'Chat', exact: true }).click()
+  await page.locator('button[title="Voltar para o canvas"]').click()
+  await checarMontagem(page)
+  await esperarRetangulos(3, 'o retângulo desenhado logo antes de ir para o Chat')
+  await tela.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
 }
 
 /** Nome editável e X do cabeçalho: renomeia, depois remove o bloco pelo X. */
