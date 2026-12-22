@@ -20,7 +20,7 @@
     }
   ],
   "felixo": {
-    "schemaVersao": 1,
+    "schemaVersao": 2,
     "id": "blender-oficial",
     "nome": "Blender (oficial, só consulta)",
     "categoria": "criativo/3d",
