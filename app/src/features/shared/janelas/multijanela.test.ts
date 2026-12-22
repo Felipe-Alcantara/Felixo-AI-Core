@@ -86,6 +86,27 @@ describe('clonarEstilos', () => {
       estilo.remove()
     }
   })
+
+  it('leva o tema e o Modo Performance do <html>, na abertura e quando mudam', async () => {
+    const aux = outraJanela()
+    const raiz = document.documentElement
+    raiz.dataset.theme = 'light'
+    raiz.dataset.performanceMode = 'on'
+    try {
+      const parar = clonarEstilos(document, aux)
+      expect(aux.documentElement.dataset).toMatchObject({ theme: 'light', performanceMode: 'on' })
+
+      raiz.dataset.theme = 'high_contrast'
+      delete raiz.dataset.performanceMode
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(aux.documentElement.dataset.theme).toBe('high_contrast')
+      expect(aux.documentElement.hasAttribute('data-performance-mode')).toBe(false)
+      parar()
+    } finally {
+      delete raiz.dataset.theme
+      delete raiz.dataset.performanceMode
+    }
+  })
 })
 
 describe('TerminalSessionStore: hostOf / moveTo (um dono por xterm vivo)', () => {

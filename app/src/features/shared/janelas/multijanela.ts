@@ -74,6 +74,8 @@ export function areaDeTransferencia(): Clipboard | undefined {
   return emFoco ? emFoco.navigator.clipboard : globalThis.navigator?.clipboard
 }
 
+const ATRIBUTOS_DA_RAIZ = ['data-theme', 'data-performance-mode']
+
 /**
  * Copia para a auxiliar os estilos da principal (Tailwind/Vite em dev e no
  * build) e acompanha as mudanças (HMR, tema) com um `MutationObserver`.
@@ -105,14 +107,23 @@ export function clonarEstilos(origem: Document, destino: Document): () => void {
     }
   }
 
+  // O CSS de tema e de Modo Performance lê o <html>, e a auxiliar tem o seu.
+  const espelharRaiz = () => {
+    destino.documentElement.className = origem.documentElement.className
+    for (const atributo of ATRIBUTOS_DA_RAIZ) {
+      const valor = origem.documentElement.getAttribute(atributo)
+      if (valor === null) destino.documentElement.removeAttribute(atributo)
+      else destino.documentElement.setAttribute(atributo, valor)
+    }
+  }
+
   sincronizar()
-  // Classe do tema (`dark`) e fundo: a auxiliar espelha o <html> da principal.
-  destino.documentElement.className = origem.documentElement.className
+  espelharRaiz()
   const observador = new MutationObserver(() => {
     sincronizar()
-    destino.documentElement.className = origem.documentElement.className
+    espelharRaiz()
   })
   observador.observe(origem.head, { childList: true, subtree: true, characterData: true })
-  observador.observe(origem.documentElement, { attributes: true, attributeFilter: ['class'] })
+  observador.observe(origem.documentElement, { attributes: true, attributeFilter: ['class', ...ATRIBUTOS_DA_RAIZ] })
   return () => observador.disconnect()
 }
