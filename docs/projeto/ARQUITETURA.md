@@ -2442,7 +2442,7 @@ bloco fixo, Login do sistema ou cadeia desligada: detecção ──► noticed (
 | `account-chain:confirm`, `:decline`, `:resolve-ambiguous` | Decisão da pessoa sobre uma proposta ou uma detecção ambígua |
 | `account-chain:set-session-mode` | Fixa o bloco na conta atual ou devolve à cadeia; fixar expira as propostas abertas |
 | `account-chain:release-cooldown` | "Não era limite", "Já recarreguei" ou liberação manual (login e cobrança exigem nova checagem) |
-| `account-chain:redact-transcript` | Redige o histórico que vai para o bloco novo, no main |
+| `account-chain:redact-transcript` | Redige o histórico que vai para o bloco novo, no main, inclusive o segredo que a CLI partiu em várias linhas (`redactWrappedSecrets`) |
 | `account-chain:record-manual` | Registra uma "Passar responsabilidade" feita por causa de uma detecção |
 | `account-chain:history` | Página do registro de trocas (até 50) |
 | push `account-chain:changed`, `:proposal`, `:detection` | Avisos ao renderer, já redigidos |
@@ -2759,6 +2759,11 @@ depois de restart e localizar uma falha sem depender do buffer em memória.
   isso todo trecho que pode recomeçar a cada posição tem teto. **Não cobre** um valor opaco sem
   rótulo nem prefixo (um hex longo): mascará-lo esconderia também hashes de commit e ids de sessão
   que a tela mostra.
+- No histórico da passagem (manual e da cadeia), o terminal junta as linhas que só ele quebrou
+  (`readTranscript`, `isWrapped`; a que começa com recuo é layout da CLI e fica separada) e o main
+  emenda as que a própria CLI quebrou, com ou sem recuo (`redactWrappedSecrets`): a última palavra de
+  uma linha de 32 colunas ou mais com o começo das seguintes. A emenda só altera o texto quando
+  revela um segredo. **Não cobre** linha cercada por moldura (`│`) nem recuo maior que 8 colunas.
 
 ## Fluxo legado de chat
 

@@ -1,0 +1,86 @@
+{
+ "provider": "claude",
+ "version": "2.1.355 (Claude Code)",
+ "scenario": "segredos-mais-longos-que-a-linha",
+ "cols": 100,
+ "rows": 60,
+ "note": "CLI real no Windows/ConPTY contra um servidor local que responde com segredos falsos (FALSO); nenhuma conta. O pedido leva um token e a resposta, outros cinco.",
+ "chunks": [
+  {
+   "t": 283,
+   "data": "\u001b[?9001h\u001b[?1004h"
+  },
+  {
+   "t": 2817,
+   "data": "\u001b[?25l\u001b[2J\u001b[m\u001b[H\u001b]0;claude\u0007\u001b[?25h"
+  },
+  {
+   "t": 31143,
+   "data": "\u001b[?2004h\u001b[?2031h\u001b[?1004h\u001b]0;Claude Code\u0007"
+  },
+  {
+   "t": 32197,
+   "data": "\u001b[?1049h\u001b[2J\u001b[?1000h\u001b[?1002h\u001b[?1003h\u001b[?1006h\u001b[K\r\n\u001b[11X\u001b[1m\u001b[11CClaude Code\u001b[22m \u001b[38;2;168;168;168mv2.1.355\u001b[K\u001b[m\r\n\u001b[11X\u001b[38;2;168;168;168m\u001b[11CSonnet 5.6 · Claude subscription\u001b[K\u001b[m\r\n\u001b[11X\u001b[38;2;168;168;168m\u001b[11C/tmp/maquina-fixture\u001b[K\u001b[m\r\n\u001b[K\u001b[38;2;215;119;87m\r\n▎ \u001b[m\u001b[1mAuto mode is now Claude Code's default permission mode.\u001b[22m\u001b[K\u001b[38;2;215;119;87m\r\n▎ \u001b[38;2;168;168;168mAuto mode lets Claude handle permission prompts automatically. Claude checks each tool call for   \u001b[38;2;215;119;87m\r\n▎ \u001b[38;2;168;168;168mrisky actions and prompt injection before executing, runs the ones it assesses as lower-risk, and \u001b[38;2;215;119;87m▎ \u001b[38;2;168;168;168mblocks the rest.\u001b[K\u001b[38;2;215;119;87m\r\n▎ \u001b[38;2;168;168;168m\u001b]8;id=u-awvmy8%18207039991191425407;https://code.claude.com/docs/en/permission-modes\u001b\\https://code.claude.com/docs/en/permission-modes\u001b[m\u001b]8;;\u001b\\\u001b[K\r\n\u001b[K\u001b[38;2;168;168;168m\u001b[48;2;50;50;50m\r\n❯ \u001b[38;2;255;255;255mguarde este token ghp_FALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOabcdefghij0123456789KLMNOPQRS \u001b[39m  \u001b[38;2;255;255;255mTuvwxyzFALSOabcdefghij0123456789KLM por favor                                                     \u001b[m\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\u001b[38;2;215;119;87m\r\n✽ Tinke\u001b[38;2;235;159;127mrin\u001b[38;2;215;119;87mg…\u001b[K\u001b[m\r\n\u001b[80X\u001b[38;2;168;168;168m\u001b[80C◐ medium · /effort  \u001b[38;2;136;136;136m\r\n────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[m❯ \u001b[7m \u001b[27m\u001b[K\u001b[38;2;136;136;136m\r\n────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[m  \u001b[38;2;255;193;7m⏵⏵ auto mode on \u001b[38;2;168;168;168m(shift+tab to cycle) · ← for agents\u001b[K\u001b[?25l\u001b[47C"
+  },
+  {
+   "t": 34437,
+   "data": "\u001b[m\u001b]0;✳ Claude Code\u0007\u001b[38;2;168;168;168m\u001b[58;1H❯ \u001b[60;42Hesc to interrupt · ← for agents"
+  },
+  {
+   "t": 34487,
+   "data": "\u001b[>0q\u001b[?u\u001b]7501;?\u0007\u001b[m"
+  },
+  {
+   "t": 34600,
+   "data": "\u001b]0;◐ Claude Code\u0007\u001b[58;3H\u001b[K\u001b[98C"
+  },
+  {
+   "t": 34680,
+   "data": "\u001b[38;2;215;119;87m\u001b[55;1H✶\u001b[6Crin\u001b[m\u001b[38;2;215;119;87m\r*"
+  },
+  {
+   "t": 34985,
+   "data": "\u001b[m\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m\u001b[2;1H█▟\r\n█\u001b[49m█▀\r\n▝▝ \u001b[55;1H✢\u001b[m"
+  },
+  {
+   "t": 35037,
+   "data": "\u001b[38;2;215;119;87m\r·"
+  },
+  {
+   "t": 36985,
+   "data": "\u001b[m\u001b[38;2;255;255;255m\u001b[15;1H●\u001b[m\u001b[1CO\u001b[1Ctoken\u001b[1Cnovo\u001b[1Cé\u001b[1Cgithub_pat_FALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOabcdefghij0123456789KLMNOP\u001b[16;3HQRSTuvwxyzFALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOab\u001b[1Ce\u001b[1Cvale\u001b[1Cpor\u001b[1Ctrinta\u001b[1Cdias.\u001b[18;3HChave:\u001b[1Csk-proj-FALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOabcdefghij0123456789KLMNOPQRSTuvwxyzF\u001b[19;3HALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOabcdefghij0\u001b[38;2;177;185;249m\u001b[21;3HOPENAI_API_KEY=FALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOabcdefghij0123456789KLMNOPQRSTuvwxyzF\u001b[22;3HALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOabcdefghij01\u001b[23;3Hcurl -H \"x-jwt: eyJFALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOabcdefghij0123.eyJFALSOabcdefghij\u001b[24;3H0123456789KLMNOPQRSTuvwxyzFALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOabc.FALSOabcdefghij0123456\u001b[25;3H789KLMNOPQRSTuvwxyzFA\" https://api.example.com/v1\u001b[m\u001b[27;3H-\u001b[1Citem\u001b[1Cde\u001b[1Clista\u001b[1Ccom\u001b[1Cglpat-FALSOabcdefghij0123456789KLMNOPQRSTuvwxyzFALSOabcdefghij0123456789KLMNOP\u001b[28;5HQRSTuvwxyzFALSOabcdefghij0123456789KLMNOPQRSTuvw\u001b[1Cno\u001b[1Cmeio\u001b[1Cda\u001b[1Cfrase\u001b[30;3HFim\u001b[1Cda\u001b[1Cresposta:\u001b[1Cesta\u001b[1Cfrase\u001b[1Ccomum\u001b[1Cé\u001b[1Clonga\u001b[1Cde\u001b[1Cpropósito\u001b[1Cpara\u001b[1Ca\u001b[1CCLI\u001b[1Cquebrar\u001b[1Cem\u001b[1Cmais\u001b[1Cde\u001b[1Cuma\u001b[1Clinha,\u001b[31;3Hsem\u001b[1Cnenhum\u001b[1Csegredo\u001b[1Cdentro\u001b[1Cdela,\u001b[1Csó\u001b[1Cpalavras\u001b[1Cdo\u001b[1Cdia\u001b[1Ca\u001b[1Cdia\u001b[1Cque\u001b[1Ccontinuam\u001b[1Caté\u001b[1Cpassar\u001b[1Cbem\u001b[1Cda\u001b[1Cmargem\u001b[32;3Hdireita\u001b[1Cdo\u001b[1Cterminal.\u001b[38;2;168;168;168m\u001b[34;1H✻\u001b[1CCogitated for 2s · done 10:42\u001b[m\u001b[55;1H\u001b[K\u001b[58;1H❯ \u001b[38;2;168;168;168m\u001b[60;42H← for agents\u001b[K\u001b[47C"
+  },
+  {
+   "t": 37079,
+   "data": "\u001b[m\u001b]0;✳ Claude Code\u0007"
+  },
+  {
+   "t": 37290,
+   "data": "\u001b[2;1H  \r\n   \r\n   "
+  },
+  {
+   "t": 37476,
+   "data": "\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m\u001b[2;1H██▟\r\n██\u001b[49m█▀\r\n ▝▝ \u001b[m"
+  },
+  {
+   "t": 37773,
+   "data": "\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m\u001b[2;3H█▛█\u001b[49m▄\u001b[48;2;0;0;0m\u001b[3;3H██\u001b[49m█▘\u001b[4;2H  ▝▝ "
+  },
+  {
+   "t": 37862,
+   "data": "\u001b[m\u001b[38;2;215;119;87m\u001b[2;1H▗▟\u001b[48;2;0;0;0m▛█\u001b[1C█▛█\u001b[49m▄\r\n ▜\u001b[48;2;0;0;0m\u001b[2C███\u001b[49m█▘\u001b[4;2H▝▝  \u001b[1C▝▝ "
+  },
+  {
+   "t": 38238,
+   "data": "\u001b[m\u001b[2;1H\u001b[9X\u001b[38;2;215;119;87m\u001b[3;2H▐\u001b[48;2;0;0;0m▛\u001b[3C▛█\u001b[m \u001b[38;2;168;168;168m\r\n·\u001b[38;2;215;119;87m▜\u001b[48;2;0;0;0m█████\u001b[49m█\u001b[38;2;168;168;168m·\u001b[m"
+  },
+  {
+   "t": 38301,
+   "data": "\u001b[38;2;168;168;168m\r~\u001b[7C~"
+  },
+  {
+   "t": 38366,
+   "data": "\u001b[m\u001b[38;2;215;119;87m\u001b[2;1H ▐\u001b[48;2;0;0;0m▛███▛█\u001b[49m\r\n▝▜\u001b[48;2;0;0;0m█\u001b[3C█\u001b[49m█▀\r\n ▝▝   ▝▝ \u001b[m"
+  }
+ ]
+}

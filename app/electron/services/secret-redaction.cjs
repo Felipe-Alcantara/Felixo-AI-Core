@@ -101,6 +101,72 @@ function redactSecrets(text) {
   return redacted
 }
 
+// Só uma palavra que não cabe na linha é cortada pela CLI: abaixo disto não há o que emendar.
+const MIN_WRAPPED_LENGTH = 32
+// Teto de linhas emendadas de uma vez (um JWT de 2 KB em 40 colunas).
+const MAX_WRAPPED_LINES = 64
+// Continuação de uma linha: recuo curto e a primeira palavra.
+const CONTINUATION_PATTERN = /^( {0,8})(\S+)/
+
+/**
+ * `redactSecrets` para texto de terminal em que a própria CLI quebrou a linha no
+ * meio de um segredo (quebra de verdade, às vezes com recuo): emenda a última
+ * palavra da linha com o começo das seguintes. O texto só é emendado quando a
+ * emenda revela um segredo que linha a linha passava; sem isso, nada muda.
+ *
+ * @param {unknown} text
+ * @returns {string}
+ */
+function redactWrappedSecrets(text) {
+  const original = String(text ?? '').split('\n')
+  const lines = [...original]
+
+  for (let first = 0; first < lines.length - 1; first += 1) {
+    // O tamanho é o original: a linha que já cedeu o começo continua tendo chegado à margem.
+    const width = original[first].length
+    if (lines[first] === null || width < MIN_WRAPPED_LENGTH || /\s$/.test(lines[first])) continue
+
+    const heads = []
+    for (let next = first + 1; next < lines.length && heads.length < MAX_WRAPPED_LINES; next += 1) {
+      const match = CONTINUATION_PATTERN.exec(lines[next])
+      if (!match) break
+      const [whole, indent, word] = match
+      heads.push({ index: next, word, rest: indent + lines[next].slice(whole.length).trimStart() })
+      // A palavra só segue para outra linha se ocupou esta até a mesma margem (folga de 2 colunas).
+      if (whole.length !== lines[next].length || Math.abs(whole.length - width) > 2) break
+    }
+    if (!heads.length) continue
+
+    // Desta linha e, num bloco de várias, também da seguinte: ali o segredo pode começar
+    // colado à palavra de cima, e o padrão não aceita isso como começo.
+    if (!joinIfSecret(lines, first, heads) && heads.length > 1) {
+      joinIfSecret(lines, heads[0].index, heads.slice(1))
+    }
+    // O bloco já foi visto inteiro: o próximo começo é a última linha dele (custo linear).
+    first = heads.at(-1).index - 1
+  }
+
+  return redactSecrets(lines.filter((line) => line !== null).join('\n'))
+}
+
+// Emenda `lines[first]` com as palavras de continuação, se isso revelar um segredo.
+function joinIfSecret(lines, first, heads) {
+  const line = lines[first]
+  const continuation = heads.map((head) => head.word).join('')
+  // `lastIndexOf`, não `/\S*$/`: numa linha hostil de 1 MB o regex é quadrático.
+  if (line.length - line.lastIndexOf(' ') - 1 + continuation.length < MIN_WRAPPED_LENGTH) return false
+
+  const joined = redactSecrets(line + continuation)
+  const alone = redactSecrets(line)
+  if (joined === alone + continuation) return false
+  if (joined === alone + heads.map((head) => redactSecrets(head.word)).join('')) return false
+
+  lines[first] = joined
+  // `null` marca a linha que foi inteira para a de cima.
+  for (const head of heads) lines[head.index] = head.rest.trim() ? head.rest : null
+  return true
+}
+
 /**
  * Diz se um texto deve ser descartado inteiro em vez de mascarado.
  *
@@ -128,4 +194,5 @@ module.exports = {
   isSensitiveKeyName,
   looksLikeSecret,
   redactSecrets,
+  redactWrappedSecrets,
 }

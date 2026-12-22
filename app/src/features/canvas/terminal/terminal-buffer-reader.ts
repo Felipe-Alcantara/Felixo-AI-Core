@@ -67,16 +67,22 @@ export function readBuffer(terminal: Terminal): string {
  * linha chega inteiro à redação (partido, a cauda passava), e o agente
  * seguinte lê a linha como a CLI a imprimiu. A linha que continua na seguinte
  * guarda os espaços do fim: a quebra pode cair num espaço entre palavras.
+ *
+ * Linha "quebrada" que começa com recuo não é do terminal: é o layout da CLI, que
+ * enche a largura de espaços (o Claude Code faz no eco do pedido). Juntar poria
+ * esses espaços no meio do token; separada, a redação no main a emenda.
  */
 export function readTranscript(terminal: Terminal): string {
   const buffer = terminal.buffer.active
   const lines: string[] = []
+  const isContinuation = (row: number) => {
+    const line = buffer.getLine(row)
+    return line?.isWrapped === true && !line.translateToString(true).startsWith('  ')
+  }
 
   for (let row = 0; row < buffer.length; row += 1) {
-    const line = buffer.getLine(row)
-    const continues = buffer.getLine(row + 1)?.isWrapped === true
-    const text = line?.translateToString(!continues) ?? ''
-    if (line?.isWrapped && lines.length > 0) lines[lines.length - 1] += text
+    const text = buffer.getLine(row)?.translateToString(!isContinuation(row + 1)) ?? ''
+    if (isContinuation(row) && lines.length > 0) lines[lines.length - 1] += text
     else lines.push(text)
   }
 

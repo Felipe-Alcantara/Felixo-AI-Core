@@ -17,7 +17,7 @@
  * - `account-chain:detection` leva a detecção com o desfecho.
  *
  * Nada de caminho de perfil, env ou segredo sai por aqui: a visão só lê fatos
- * já redigidos, e o `redact-transcript` passa o texto por `redactSecrets`.
+ * já redigidos, e o `redact-transcript` passa o texto por `redactWrappedSecrets`.
  */
 
 const crypto = require('node:crypto')
@@ -37,7 +37,7 @@ const {
   MIN_PLAN_MULTIPLIER,
   SWITCH_HISTORY_PAGE_MAX,
 } = require('./accounts/account-chain-constants.cjs')
-const { redactSecrets } = require('./official-cli-account-status.cjs')
+const { redactWrappedSecrets } = require('./secret-redaction.cjs')
 
 /** Mesmo teto do contexto de passagem (`context-files-ipc-handlers.cjs`). */
 const MAX_TRANSCRIPT_BYTES = 32 * 1024 * 1024
@@ -334,7 +334,7 @@ function registerAccountChainIpcHandlers({
   handle('account-chain:redact-transcript', (_service, params) => {
     if (!isPlainObject(params) || typeof params.text !== 'string') return invalid()
     if (Buffer.byteLength(params.text, 'utf8') > MAX_TRANSCRIPT_BYTES) return invalid()
-    const text = redactSecrets(params.text)
+    const text = redactWrappedSecrets(params.text)
     return { ok: true, text, chars: text.length }
   })
 

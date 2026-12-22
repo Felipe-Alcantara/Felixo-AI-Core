@@ -152,14 +152,14 @@ describe('performContinuation', () => {
 })
 
 describe('buildRedactedHandoffText ("Passar responsabilidade" manual)', () => {
-  // O mesmo `redactSecrets` que o main roda no `account-chain:redact-transcript`.
+  // A mesma redação que o main roda no `account-chain:redact-transcript`.
   const require = createRequire(import.meta.url)
-  const { redactSecrets } = require('../../../../electron/services/official-cli-account-status.cjs') as {
-    redactSecrets: (text: string) => string
+  const { redactWrappedSecrets } = require('../../../../electron/services/secret-redaction.cjs') as {
+    redactWrappedSecrets: (text: string) => string
   }
   const ponteDoMain = createFakeBridge({
     redactTranscript: (params) => {
-      const text = redactSecrets((params as { text: string }).text)
+      const text = redactWrappedSecrets((params as { text: string }).text)
       return { ok: true, text, chars: text.length }
     },
   })
