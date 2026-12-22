@@ -2485,8 +2485,8 @@ sem ponte (`dev:web`, bancada de bundle) nada é gravado. A decisão fica expost
 **Convivência.** O card é `position: fixed` em z 55, o anel em z 54: acima dos
 toasts (z 50) e abaixo dos diálogos que bloqueiam agente (z 60). Nenhum ancestral
 do host pode criar containing block ou stacking context (o smoke confere). O
-posicionamento desvia de `[data-felixo-tour-avoid]` (toast das CLIs e
-`NoticeToast` dos HardwareNotices) e nunca usa `scrollIntoView`. O teste de alvo
+posicionamento desvia de `[data-felixo-tour-avoid]` (toast das CLIs,
+`NoticeToast` dos HardwareNotices e aviso de link) e nunca usa `scrollIntoView`. O teste de alvo
 (`elementFromPoint`) olha através do próprio card e do aviso, para a escolha do
 alvo não depender de onde o card está. O recálculo acontece em resize, mudança de
 tamanho dos alvos e do card, estrutura da sidebar, atributos dos alvos, fim de
@@ -2497,7 +2497,9 @@ outros contêineres rolantes), sempre com no máximo
 um quadro por vez e só com o tour ou o aviso na tela. Enquanto o tour aponta uma
 alternativa ao alvo preferido (o menu do canvas com a sidebar recolhida, por
 exemplo), a posição também é conferida a cada 500 ms: o que cobriu ou deslocou o
-alvo pode sumir sem disparar evento nenhum.
+alvo pode sumir sem disparar evento nenhum. No mesmo compasso o tour compara os
+retângulos dos avisos e reposiciona quando um nasce, muda ou sai, porque a pilha
+de avisos fica no `body`, fora do que os observadores veem.
 
 **Rolagem da sidebar.** Para mostrar um alvo abaixo da dobra, o tour rola só o
 `.felixo-sidebar-scroll`, de forma instantânea, e só até a pessoa rolar: da
