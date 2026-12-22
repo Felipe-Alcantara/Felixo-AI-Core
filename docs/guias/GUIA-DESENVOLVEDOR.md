@@ -550,8 +550,10 @@ pacote local de 21/10/2026 levava 1282 assets, com 7 `index-*.js`. O
 `bundle-npm-runtime` usa a mesma remoção (`removeTreeSync`), que confere se
 apagou. Sem ela, o `cpSync` por cima de um arquivo que já existe falha no Node 25
 com caminho acentuado (`The operation completed successfully`), por isso o bundle
-apaga a cópia anterior antes de copiar. Em script novo de build ou de
-empacotamento, não use `fs.rmSync` em caminho do repositório.
+apaga a cópia anterior antes de copiar. Nenhum script de `app/scripts` usa
+`fs.rmSync`, e o lint barra o uso novo (os `*.test.cjs` ficam de fora): use
+`removeTreeSync`, ou `await fs.promises.rm` quando a pasta pode ficar presa por
+alguns segundos (o perfil de um app que acabou de fechar).
 
 **Versão de Node.** O `.nvmrc` fixa o Node 24.22.3, o mesmo que vem dentro do
 Electron 45.3.3, e o CI e o release usam `setup-node` 24.x. No `.nvmrc`, escreva a

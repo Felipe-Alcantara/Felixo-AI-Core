@@ -22,4 +22,16 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // No Node 25, `fs.rmSync` volta sem erro e não apaga em caminho com acento.
+    // Os testes ficam de fora: limpam dentro do temporário que o runner remove.
+    files: ['scripts/**/*.cjs'],
+    ignores: ['scripts/**/*.test.cjs'],
+    rules: {
+      'no-restricted-properties': ['error', {
+        property: 'rmSync',
+        message: 'Use removeTreeSync (scripts/build-output.cjs) ou fs.promises.rm.',
+      }],
+    },
+  },
 ])
