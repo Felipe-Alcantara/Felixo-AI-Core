@@ -44,7 +44,8 @@ describe('foco, teclado e nomes acessíveis do canvas', () => {
     const code = source('./NodeColorMenu.tsx')
     expect(code).toContain('onKeyDown={aoTeclar}')
     expect(code).toMatch(/\.focus\(\)/)
-    expect(code).toContain("window.addEventListener('wheel'")
+    // Os ouvintes são os da janela do menu: ele também abre nas telas extras.
+    expect(code).toContain("janela.addEventListener('wheel'")
     expect(code).toContain('anterior.focus()')
   })
 })
