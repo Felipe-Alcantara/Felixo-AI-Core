@@ -470,6 +470,11 @@ geral) abre em `--permission-mode default --permission-prompt-tool stdio` e mand
 `-32601`. Formatos medidos no Claude Code 2.1.355 e no codex-cli 0.180.0-alpha.24 (testes
 `contrato` dos adaptadores).
 
+O Gemini ACP nao manda `authenticate`: o `session/new` entra com o login escolhido na CLI (chave de
+API, Vertex ou Google). `node scripts/validar-chat-clis.cjs <saida>` roda o chat com o Codex App
+Server, o Gemini ACP e o Claude reais contra um modelo falso (cartao, Negar e Permitir, teto de custo
+e custo por resposta), sem conta.
+
 Acesso dos modos sem terminal: acesso total e o padrao, menos no Codex App Server e no Gemini ACP,
 que perguntam porque a caixa geral de confirmacao nasce marcada na tela (a do Claude nasce
 desmarcada). `createSpawnPermissionContext` leva a escolha a

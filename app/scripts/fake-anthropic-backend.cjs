@@ -83,12 +83,13 @@ function sseEvents(reply, model, id) {
       ...deltas.map((delta) => ({ type: 'content_block_delta', index, delta })),
       { type: 'content_block_stop', index },
     ]),
-    { type: 'message_delta', delta: { stop_reason: reply.tool ? 'tool_use' : 'end_turn', stop_sequence: null }, usage: { output_tokens: 20 } },
+    { type: 'message_delta', delta: { stop_reason: reply.tool ? 'tool_use' : 'end_turn', stop_sequence: null }, usage: { output_tokens: reply.outputTokens ?? 20 } },
     { type: 'message_stop' },
   ].map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
 }
 
-function startFakeAnthropic({ cwd }) {
+// `reply`: outro roteiro de respostas no lugar de `replyFor` (ferramenta, texto, `outputTokens` para o custo).
+function startFakeAnthropic({ cwd, reply: answer = replyFor }) {
   const requests = []
   let answered = 0
   const json = (res, status, value) => {
@@ -109,7 +110,7 @@ function startFakeAnthropic({ cwd }) {
       } catch {
         return json(res, 400, { type: 'error', error: { type: 'invalid_request_error', message: 'JSON inválido.' } })
       }
-      const reply = replyFor(request, cwd)
+      const reply = answer(request, cwd)
       if (reply.error) return json(res, reply.status ?? 400, { type: 'error', error: { type: reply.type ?? 'invalid_request_error', message: reply.error } })
       const events = sseEvents(reply, request.model, (answered += 1))
       if (!request.stream) {

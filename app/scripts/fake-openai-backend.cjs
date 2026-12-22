@@ -41,7 +41,8 @@ function sseEvents(text, id) {
   ].map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
 }
 
-function startFakeOpenAI() {
+// `reply`: outro roteiro no lugar de `replyFor`; com `events`, a resposta sai pronta (chamada de ferramenta).
+function startFakeOpenAI({ reply: answer = replyFor } = {}) {
   const requests = []
   let answered = 0
   const json = (res, status, value) => {
@@ -60,9 +61,9 @@ function startFakeOpenAI() {
       } catch {
         return json(res, 400, { error: { type: 'invalid_request_error', message: 'JSON inválido.' } })
       }
-      const reply = replyFor(request)
+      const reply = answer(request)
       if (reply.error) return json(res, 400, { type: 'error', status: 400, error: { type: 'invalid_request_error', message: reply.error } })
-      const events = sseEvents(reply.text, (answered += 1))
+      const events = reply.events ?? sseEvents(reply.text, (answered += 1))
       res.writeHead(200, { 'content-type': 'text/event-stream' })
       let index = 0
       const timer = setInterval(() => {
