@@ -125,9 +125,25 @@ function criarSessaoDePrompts(deps) {
   }
 
   /**
-   * A CLI roteirizada ecoa um caractere por timer, e o timer do Windows chega a 15 ms: o eco dos prompts anteriores
-   * leva dezenas de segundos numa máquina comum. Sem esperar por ele, o prazo do passo seguinte conta a fila.
+   * O texto longo sai da CLI roteirizada de uma vez, e o começo dele já está no histórico quando o eco termina: sobe a
+   * rolagem, como a pessoa faria, até achar o que procura, e volta ao fim.
    */
+  async function esperarNoHistorico(passo, descricao, procurado) {
+    await esperarEcoTerminar(passo)
+    const tela = page.locator('.xterm-screen').last()
+    await tela.hover()
+    for (let volta = 0; volta < 60; volta += 1) {
+      if (await page.evaluate(terminalContem, procurado)) {
+        await page.mouse.wheel(0, 100_000)
+        return
+      }
+      await page.mouse.wheel(0, -240)
+      await pausa(60)
+    }
+    falhar(passo, `${descricao}: o texto não está na tela nem no histórico do terminal`)
+  }
+
+  /** Espera a CLI roteirizada terminar de ecoar os prompts anteriores, para o prazo do passo seguinte não contar a fila. */
   async function esperarEcoTerminar(passo) {
     const lerTerminal = () => page.evaluate(() => [...document.querySelectorAll('.xterm-rows')].map((rows) => rows.textContent).join('\n'))
     const limite = Date.now() + 180_000
@@ -152,7 +168,7 @@ function criarSessaoDePrompts(deps) {
     await pausa(450)
     await page.locator('.xterm-helper-textarea').last().waitFor({ state: 'attached', timeout })
       .catch(() => falhar(passo, 'a gaveta do terminal não abriu'))
-    await esperar(passo, 'o prompt da CLI roteirizada', terminalContem, 'Nenhum processo externo')
+    await esperar(passo, 'o prompt da CLI roteirizada', terminalContem, '›')
     // Como a pessoa faz para usar os painéis com o terminal aberto: sem fixar,
     // o clique na barra lateral fecha a gaveta, e o prompt iria para a área de
     // transferência em vez do terminal.
@@ -263,7 +279,7 @@ function criarSessaoDePrompts(deps) {
       await esperarCartao(passo, segundo.nome)
       await esperar(passo, 'o aviso de fallback no cartão', (card) =>
         Boolean(document.querySelector(`${card} [data-felixo-context-warning]`)), CARD)
-      await esperar(passo, 'o terminal receber o texto com o aviso', terminalContem, 'AVISO DO FELIXO AI CORE')
+      await esperarNoHistorico(passo, 'o terminal receber o texto com o aviso', 'AVISO DO FELIXO AI CORE')
     } finally {
       fs.rmSync(deliveries, { force: true })
       fs.mkdirSync(deliveries, { recursive: true })
