@@ -68,7 +68,7 @@ import {
   type DrawerPanes,
   type DrawerPanesAction,
 } from './terminal-drawer-panes'
-import type { MosaicRect } from './terminal-mosaic'
+import { isEmptyPane, newEmptyPaneId, type MosaicRect } from './terminal-mosaic'
 import { readingProfileFor } from '../terminal/reading/reading-profiles'
 import { TerminalDetailsPanel } from './TerminalDetailsPanel'
 import { NODE_DRAG_HANDLE_CLASS } from './NodeHeader'
@@ -222,6 +222,8 @@ import { PresetLaunchDialog } from './PresetLaunchDialog'
 import { ClearCanvasDialog } from './ClearCanvasDialog'
 import { MiniMapaDestacavel } from './MiniMapaDestacavel'
 import { restoreDrawerPanes, saveDrawerPanes } from './drawer-panes-memory'
+import { comMesaNosBlocos } from './BlocoNaMesa'
+import { blocosForaDaMesa, painelDeBloco, useMesaDeTrabalho } from './useMesaDeTrabalho'
 import { BLOCOS_COM_JANELA, openBlockInWindow } from '../services/open-block-in-window'
 import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
 import { useSuperficiesDestacadas } from '../../shared/janelas/superficie-contexto'
@@ -483,7 +485,12 @@ function CanvasInner({
   // aberto" do resto do canvas (Prompts, Skills, ditado, dock, notificações).
   const [drawerPanes, setDrawerPanes] = useState<DrawerPanes | null>(null)
   const drawerPanesRef = useRef<DrawerPanes | null>(null)
-  const expandedTerminalId = drawerPanes?.focused ?? null
+  // Um bloco ou um vazio em foco não é terminal: Prompts, Skills e ditado não têm destino.
+  const focusedPaneId = drawerPanes?.focused
+  const expandedTerminalId = useMemo(
+    () => (focusedPaneId && nodes.some((node) => node.id === focusedPaneId && node.type === 'terminal') ? focusedPaneId : null),
+    [focusedPaneId, nodes],
+  )
   const expandedTerminalIdRef = useRef<string | null>(null)
   const commitDrawerPanes = useCallback((action: DrawerPanesAction | 'clear') => {
     // Painel fechado antes de a janela lembrada reabrir: a pessoa desistiu dela.
@@ -508,12 +515,14 @@ function CanvasInner({
   const drawerPaneIds = drawerPanes?.panes
   const drawerNeedsAllNodes = useSessionSnapshotsSelector(
     useCallback(
-      (sessions: Record<string, unknown>) => drawerNeedsEveryNode(drawerPaneIds ?? [], sessions, nodes),
+      (sessions: Record<string, unknown>) =>
+        drawerNeedsEveryNode((drawerPaneIds ?? []).filter((id) => !isEmptyPane(id)), sessions, nodes),
       [drawerPaneIds, nodes],
     ),
     Object.is,
   )
   const keepCanvasNodesMounted = drawerNeedsAllNodes || shouldKeepCanvasNodesMounted(nodeMountLatch)
+  const { paginaPassouPelaMesa } = useMesaDeTrabalho(drawerPaneIds, structuralNodes, commitDrawerPanes)
   const drawerCloseGenerationRef = useRef(0)
   const [detailsTerminalId, setDetailsTerminalId] = useState<string | null>(null)
   // Passagem de responsabilidade em andamento: o histórico é capturado no
@@ -665,7 +674,7 @@ function CanvasInner({
   // aqui, então visitar o agente limpa a marca na hora em vez de deixar uma
   // notificação fantasma que só o painel sabia apagar.
   const openTerminal = useCallback(
-    (nodeId: string, options?: { sideBySide?: boolean; beside?: string; area?: MosaicRect }) => {
+    (nodeId: string, options?: { sideBySide?: boolean; beside?: string; area?: MosaicRect; replace?: string }) => {
       const active = document.activeElement
       const trigger = Array.from(
         document.querySelectorAll<HTMLElement>('[data-terminal-expand-trigger]'),
@@ -678,7 +687,8 @@ function CanvasInner({
         terminalFocusReturnRef.current = trigger
       } else if (
         active instanceof HTMLElement &&
-        !active.closest('[data-canvas-terminal-drawer]') &&
+        // O item do "+" some junto com o menu: não serve para devolver o foco depois.
+        !active.closest('[data-canvas-terminal-drawer], .felixo-header-menu') &&
         active !== document.body
       ) {
         terminalFocusReturnRef.current = active
@@ -690,6 +700,7 @@ function CanvasInner({
         sideBySide: options?.sideBySide,
         beside: options?.beside,
         area: options?.area,
+        replace: options?.replace,
       })
       setTerminalOpenRequest((current) => current + 1)
       acknowledgeNodeNotifications(nodeId)
@@ -1032,7 +1043,7 @@ function CanvasInner({
     // O mosaico volta uma vez por execução; as janelas lembradas destacam por cima dele.
     if (!drawerRestoredRef.current) {
       drawerRestoredRef.current = true
-      const saved = restoreDrawerPanes(terminais)
+      const saved = restoreDrawerPanes(new Set(nodesRef.current.filter((node) => node.type !== 'group').map((node) => node.id)))
       if (saved) {
         dispatchNodeMountLatch({ type: 'drawer-opened' })
         commitDrawerPanes({ type: 'restore', state: saved })
@@ -2950,7 +2961,7 @@ function CanvasInner({
   )
 
   const nodeTypes = useMemo<NodeTypes>(
-    () => ({
+    () => comMesaNosBlocos({
       terminal: TerminalNode,
       note: NoteNode,
       drawing: DrawingNode,
@@ -2972,7 +2983,10 @@ function CanvasInner({
   // com o `initialText` cru do bloco, e o cartão não — os dois Reiniciar
   // agora passam por `relaunchTerminal`.
   const drawerPaneProps: TerminalDrawerPane[] = (drawerPanes?.panes ?? []).map((paneId) => {
-    const data = renderedNodes.find((node) => node.id === paneId)?.data as TerminalNodeData | undefined
+    const node = renderedNodes.find((item) => item.id === paneId)
+    const bloco = painelDeBloco(paneId, node)
+    if (bloco) return bloco
+    const data = node?.data as TerminalNodeData | undefined
     return {
       sessionId: paneId,
       title: data?.label ?? 'Terminal',
@@ -2993,12 +3007,7 @@ function CanvasInner({
       readingProfile: readingProfileFor(data?.providerId, data?.command),
     }
   })
-  // O "+" de cada painel: os agentes (terminais) do canvas que ainda não estão na gaveta.
-  const addableDrawerPanes = drawerPanes
-    ? renderedNodes
-        .filter((node) => node.type === 'terminal' && !drawerPanes.panes.includes(node.id))
-        .map((node) => ({ id: node.id, title: (node.data as TerminalNodeData | undefined)?.label ?? 'Terminal' }))
-    : []
+  const addableDrawerPanes = drawerPanes ? blocosForaDaMesa(renderedNodes, drawerPanes.panes, detachedSurfaces) : []
   const arrangeableCount = countArrangeableNodes(nodes)
   // Tipos de bloco presentes, só quando o catálogo do tutorial tem gatilho de
   // canvas (o v1 não tem): sem isso, arrastar um bloco nem monta a chave.
@@ -3304,7 +3313,7 @@ function CanvasInner({
           // Skip rendering blocks outside the viewport — with several terminal
           // blocks (xterm) mounted, this is the biggest win on modest hardware.
           /* shortcut: com um bloco em janela própria nada é virtualizado (sair da tela o desmontaria e esvaziaria a janela); trocar por exceção por bloco se pesar. */
-          onlyRenderVisibleElements={!keepCanvasNodesMounted && !hasDetachedNodes}
+          onlyRenderVisibleElements={!keepCanvasNodesMounted && !hasDetachedNodes && !paginaPassouPelaMesa}
           proOptions={{ hideAttribution: true }}
           deleteKeyCode={['Delete', 'Backspace']}
           // Portão das remoções feitas pelo React Flow (tecla, Remover da barra,
@@ -3412,6 +3421,8 @@ function CanvasInner({
           onResizeSplit={(path, ratio) => commitDrawerPanes({ type: 'resize', path, ratio })}
           addablePanes={addableDrawerPanes}
           onAddPane={(id, beside, area) => openTerminal(id, { sideBySide: true, beside, area })}
+          onAddEmptyPane={(beside, area) => openTerminal(newEmptyPaneId(), { sideBySide: true, beside, area })}
+          onFillPane={(emptyId, id) => openTerminal(id, { replace: emptyId })}
           openRequest={terminalOpenRequest}
           onClose={closeExpandedTerminal}
           onOutsideClickClose={() => {

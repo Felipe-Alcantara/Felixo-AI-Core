@@ -74,6 +74,35 @@ describe('reduceDrawerPanes', () => {
     expect(depois).toMatchObject({ x: antes!.x, y: antes!.y, width: antes!.width, height: antes!.height })
   })
 
+  it('de 1 a 8 painéis, com vazios no meio, a área fica toda coberta e sem sobreposição', () => {
+    let state = run(open('a'))!
+    for (let n = 1; n <= MAX_DRAWER_PANES; n += 1) {
+      if (n > 1) state = reduceDrawerPanes(state, { type: 'open', id: n % 2 ? `vazio:${n}` : `nota-${n}`, sideBySide: true, area: AREA })!
+      const { panes, dividers } = layoutMosaic(state.tree, AREA)
+      expect(panes).toHaveLength(n)
+      const covered = [...panes, ...dividers.map((divider) => divider.rect)].reduce((sum, r) => sum + r.width * r.height, 0)
+      expect(covered).toBe(AREA.width * AREA.height)
+    }
+  })
+
+  it('o + do painel vazio ocupa o lugar dele; no teto, o vazio sai antes de qualquer conteúdo', () => {
+    const base = run(open('a'), open('vazio:1', true), open('b', true))!
+    const filled = reduceDrawerPanes(base, { type: 'open', id: 'nota', replace: 'vazio:1' })!
+    expect(filled.panes).toEqual(base.panes.map((id) => (id === 'vazio:1' ? 'nota' : id)))
+    expect(filled.focused).toBe('nota')
+    let full = base
+    for (let n = 0; full.panes.length < MAX_DRAWER_PANES; n += 1) full = reduceDrawerPanes(full, open(`x${n}`, true))!
+    const next = reduceDrawerPanes(full, open('novo', true))!
+    expect(next.panes).not.toContain('vazio:1')
+    expect(next.panes).toContain('a')
+  })
+
+  it('conteúdo que some deixa o painel no lugar, vazio, mesmo sendo o único', () => {
+    const state = run(open('a'), open('b', true), { type: 'empty', id: 'b', emptyId: 'vazio:9' })!
+    expect(state).toMatchObject({ panes: ['a', 'vazio:9'], focused: 'vazio:9', recent: ['a', 'vazio:9'] })
+    expect(run(open('a'), { type: 'empty', id: 'a', emptyId: 'vazio:1' })?.panes).toEqual(['vazio:1'])
+  })
+
   it('fechar o painel em foco passa o foco ao usado mais recentemente', () => {
     const state = run(open('a'), open('b', true), open('c', true), { type: 'close-pane', id: 'c' })
     expect(state).toMatchObject({ panes: ['a', 'b'], focused: 'b' })

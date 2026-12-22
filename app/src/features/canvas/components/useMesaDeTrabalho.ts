@@ -1,0 +1,93 @@
+/**
+ * O lado do canvas na mesa de trabalho: o que cada painel de bloco mostra, o que
+ * o "+" oferece e o que acontece quando o conteúdo de um painel some.
+ */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { Node } from '@xyflow/react'
+import { marcarNaMesa } from './bloco-na-mesa'
+import type { AddablePane } from './MesaPane'
+import type { TerminalDrawerPane } from './TerminalDrawer'
+import type { DrawerPanesAction } from './terminal-drawer-panes'
+import { isEmptyPane, newEmptyPaneId } from './terminal-mosaic'
+
+const NOME_DO_BLOCO: Record<string, string> = {
+  file: 'Arquivo',
+  note: 'Nota',
+  webpage: 'Página Web',
+  notionTasks: 'Tarefas Notion',
+  n8nExecutions: 'Execuções do n8n',
+  drawing: 'Desenho',
+  excalidrawDrawing: 'Desenho (Excalidraw)',
+  diagram: 'Diagrama',
+  'cloud-session': 'Agente na nuvem',
+  'claude-api': 'Claude (chave de API)',
+}
+
+/** O nome do bloco na mesa: o que a pessoa deu, o do arquivo, o começo do texto ou o tipo. */
+function nomeDoBloco({ type, data }: Node): string {
+  const texto = typeof data.text === 'string' ? data.text.trim().split('\n')[0].slice(0, 40) : ''
+  return String(data.label || data.fileName || texto || NOME_DO_BLOCO[type ?? ''] || 'Bloco')
+}
+
+/** O painel de `paneId` quando não é um terminal; `null` para o terminal, que a gaveta monta como sempre. */
+export function painelDeBloco(paneId: string, node: Node | undefined): TerminalDrawerPane | null {
+  // Sem bloco (vazio, ou recém-excluído, antes de o efeito trocar o id): nada de montar um terminal aqui.
+  if (!node) return { sessionId: paneId, title: 'Painel vazio', tipo: 'vazio' }
+  if (node.type === 'terminal') return null
+  return {
+    sessionId: paneId,
+    title: nomeDoBloco(node),
+    tipo: 'bloco',
+    kind: NOME_DO_BLOCO[node.type ?? ''],
+    webPage: node.type === 'webpage',
+  }
+}
+
+/** O que o "+" oferece. Grupo não é conteúdo, e o bloco em janela própria já está em outro lugar. */
+export function blocosForaDaMesa(
+  nodes: readonly Node[],
+  paneIds: readonly string[],
+  emJanela: readonly { id: string }[],
+): AddablePane[] {
+  return nodes
+    .filter(
+      (node) =>
+        node.type !== 'group' &&
+        !node.hidden &&
+        !paneIds.includes(node.id) &&
+        !emJanela.some((item) => item.id === `node:${node.id}`),
+    )
+    .map((node) =>
+      node.type === 'terminal'
+        ? { id: node.id, title: String(node.data.label ?? 'Terminal') }
+        : { id: node.id, title: nomeDoBloco(node), kind: NOME_DO_BLOCO[node.type ?? ''] ?? 'Bloco' },
+    )
+}
+
+export function useMesaDeTrabalho(
+  paneIds: readonly string[] | undefined,
+  nodes: readonly Node[],
+  commit: (action: DrawerPanesAction) => void,
+) {
+  const paneIdsRef = useRef(paneIds)
+  // O cartão de quem tem painel passa a dizer "Na mesa", e o conteúdo vai para lá.
+  useLayoutEffect(() => {
+    paneIdsRef.current = paneIds
+    marcarNaMesa((paneIds ?? []).filter((id) => !isEmptyPane(id)))
+  }, [paneIds])
+  useEffect(() => () => marcarNaMesa([]), [])
+  // O bloco excluído deixa o painel no lugar, vazio. Só a mudança dos blocos conta, não a dos painéis.
+  useEffect(() => {
+    const vivos = new Set(nodes.map((node) => node.id))
+    for (const id of paneIdsRef.current ?? []) {
+      if (!isEmptyPane(id) && !vivos.has(id)) commit({ type: 'empty', id, emptyId: newEmptyPaneId() })
+    }
+  }, [nodes, commit])
+  // shortcut: depois que uma Página Web passa pela mesa, o canvas para de desmontar blocos fora da vista até
+  // recarregar (desmontar recarregaria a página de quem saiu da mesa); virar exceção por bloco se pesar.
+  const [paginaPassouPelaMesa, setPaginaPassouPelaMesa] = useState(false)
+  if (!paginaPassouPelaMesa && paneIds?.some((id) => nodes.some((node) => node.id === id && node.type === 'webpage'))) {
+    setPaginaPassouPelaMesa(true)
+  }
+  return { paginaPassouPelaMesa }
+}

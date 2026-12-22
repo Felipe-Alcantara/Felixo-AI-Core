@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { isCloudSessionUrl } from '../services/cloud-session-state'
 import { NodeHeader } from './NodeHeader'
+import { useEstaNaMesa } from './bloco-na-mesa'
 import { agentNumberHint } from '../services/canvas-shortcuts'
 import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { usePerformanceMode } from '../../shared/performance/performance-mode-context'
@@ -377,6 +378,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
   }
 
   const modoDaJanela = useSyncExternalStore(assinarTerminaisEmJanela, terminaisEmJanela).get(id)
+  const naMesa = useEstaNaMesa(id)
 
   return (
     <div
@@ -464,6 +466,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           </span>
         )}
         <span className="felixo-node-context-name">{repository || provider.label}</span>
+        {naMesa && <span className="shrink-0 rounded-sm bg-white/10 px-1">na mesa</span>}
         {/* Nesta linha, não nas ações do cabeçalho: no tamanho mínimo do bloco um botão a mais cortaria o X. */}
         {nodeData.cwd && isKnownAgentCommand(nodeData.command) && (
           <OpenInVsCodeButton

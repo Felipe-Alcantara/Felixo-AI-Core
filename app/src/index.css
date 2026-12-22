@@ -2943,6 +2943,59 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
   padding: 0.125rem 0.5rem;
 }
 
+/* Bloco do canvas num painel da mesa (`BlocoNaMesa.tsx`): o cartão enche o painel, sem as alças do canvas. */
+.felixo-mesa-bloco {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: auto;
+}
+
+.felixo-mesa-bloco > * {
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.felixo-mesa-bloco .canvas-node-drag {
+  cursor: default;
+}
+
+.felixo-mesa-bloco .react-flow__handle,
+.felixo-mesa-bloco .react-flow__resize-control,
+.felixo-mesa-bloco .felixo-node-grip,
+.felixo-mesa-bloco [data-felixo-remover-bloco] {
+  display: none;
+}
+
+/* Página Web: fica no cartão e sobe para a camada do topo, ancorada no lugar do painel. */
+.felixo-mesa-bloco[popover] {
+  position: fixed;
+  inset: auto;
+  top: anchor(top);
+  left: anchor(left);
+  width: anchor-size(width);
+  height: anchor-size(height);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: inherit;
+  background: var(--f-core-graphite);
+}
+
+body:has([data-felixo-mesa-arrastando='painel']) .felixo-mesa-bloco[popover] {
+  visibility: hidden !important;
+}
+
+body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
+  pointer-events: none;
+}
+
 /* Divisória do mosaico: a faixa arrastável fica centrada na junção de dois painéis
    e só acende ao passar o mouse, arrastar ou focar pelo teclado. */
 .felixo-mosaic-divider {

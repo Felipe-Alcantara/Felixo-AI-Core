@@ -56,6 +56,14 @@ const split = (direction: MosaicDirection, ratio: number, first: MosaicNode, sec
   second,
 })
 
+/**
+ * A folha diz o que mostra pelo id: o painel com conteúdo usa o id do bloco do
+ * canvas; o vazio usa este prefixo. A geometria não olha para isso.
+ */
+const EMPTY_PANE_PREFIX = 'vazio:'
+export const isEmptyPane = (id: string) => id.startsWith(EMPTY_PANE_PREFIX)
+export const newEmptyPaneId = () => `${EMPTY_PANE_PREFIX}${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`
+
 /** Ids na ordem de leitura (esquerda para a direita, de cima para baixo). */
 export function mosaicPaneIds(tree: MosaicNode | null): string[] {
   if (!tree) return []

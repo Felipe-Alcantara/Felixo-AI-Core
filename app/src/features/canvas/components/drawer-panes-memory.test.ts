@@ -25,6 +25,12 @@ describe('mosaico lembrado entre execuções', () => {
     expect(restoreDrawerPanes(new Set(['z']))).toBeNull()
   })
 
+  it('painel vazio volta vazio; só vazios não reabre a gaveta', () => {
+    saveDrawerPanes(abrir('a', 'vazio:1'))
+    expect(restoreDrawerPanes(new Set(['a']))?.panes).toEqual(['a', 'vazio:1'])
+    expect(restoreDrawerPanes(new Set())).toBeNull()
+  })
+
   it('gaveta fechada esquece; conteúdo estragado é ignorado', () => {
     saveDrawerPanes(abrir('a'))
     saveDrawerPanes(null)

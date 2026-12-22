@@ -88,6 +88,8 @@ export function NodeHeader({
           className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-60 hover:bg-black/20 hover:opacity-100 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:opacity-30"
           onClick={onRemove}
           disabled={locked}
+          // Na mesa ele some: ao lado do X do painel, pareceria "tirar da mesa" e apagaria o bloco.
+          data-felixo-remover-bloco
           aria-label={locked ? 'Remover nó (canvas travado)' : 'Remover nó'}
           title={locked ? LOCKED_REMOVE_MESSAGE : 'Remover bloco'}
         >

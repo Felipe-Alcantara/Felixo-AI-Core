@@ -10,6 +10,7 @@
 
 import {
   insertMosaicPane,
+  isEmptyPane,
   moveMosaicPane,
   mosaicPaneIds,
   presetMosaic,
@@ -37,7 +38,7 @@ export type DrawerLayout = 'colunas' | 'linhas' | 'grade'
 export type DrawerLayoutChoice = 'auto' | DrawerLayout
 
 export type DrawerPanes = {
-  /** Ids dos blocos, na ordem de leitura do mosaico. De 1 a `MAX_DRAWER_PANES`. */
+  /** Ids das folhas (bloco do canvas ou painel vazio), na ordem de leitura. De 1 a `MAX_DRAWER_PANES`. */
   panes: string[]
   /** O mosaico: árvore de divisões cujas folhas são `panes`. */
   tree: MosaicNode
@@ -54,8 +55,11 @@ export type DrawerPanesAction =
   /**
    * `sideBySide`: entra no mosaico dividindo `beside` (sem ele, o painel em
    * foco). `area` é o tamanho da gaveta: dela sai o lado mais comprido.
+   * `replace`: ocupa o lugar daquele painel (o "+" de um painel vazio).
    */
-  | { type: 'open'; id: string; sideBySide?: boolean; beside?: string; area?: MosaicRect }
+  | { type: 'open'; id: string; sideBySide?: boolean; beside?: string; area?: MosaicRect; replace?: string }
+  /** O conteúdo do painel `id` sumiu (bloco excluído): ele fica, vazio, como `emptyId`. */
+  | { type: 'empty'; id: string; emptyId: string }
   | { type: 'close-pane'; id: string }
   | { type: 'focus'; id: string }
   | { type: 'set-layout'; layout: DrawerLayoutChoice; area?: MosaicRect }
@@ -97,7 +101,10 @@ export function reduceDrawerPanes(
       }
       let tree: MosaicNode
       let recent = state.recent
-      if (!action.sideBySide) {
+      if (action.replace && state.panes.includes(action.replace)) {
+        tree = replaceMosaicPane(state.tree, action.replace, action.id)
+        recent = recent.filter((id) => id !== action.replace)
+      } else if (!action.sideBySide) {
         // Clique comum: o agente entra no lugar do painel em foco (com um painel
         // só, é a troca de sempre), no mesmo pedaço do mosaico.
         tree = replaceMosaicPane(state.tree, state.focused, action.id)
@@ -106,8 +113,9 @@ export function reduceDrawerPanes(
         const beside = action.beside && state.panes.includes(action.beside) ? action.beside : state.focused
         tree = insertMosaicPane(state.tree, action.id, { target: beside, area: action.area })
       } else {
-        // No teto, sai o painel sem foco usado há mais tempo (o novo fica no lugar dele).
-        const victim = state.recent.find((id) => id !== state.focused && state.panes.includes(id))
+        // No teto, sai um painel vazio; sem nenhum, o sem foco usado há mais tempo (o novo fica no lugar).
+        const victim =
+          state.panes.find(isEmptyPane) ?? state.recent.find((id) => id !== state.focused && state.panes.includes(id))
         const replaced = victim ?? state.panes.find((id) => id !== state.focused)!
         tree = replaceMosaicPane(state.tree, replaced, action.id)
         recent = recent.filter((id) => id !== replaced)
@@ -122,6 +130,15 @@ export function reduceDrawerPanes(
       const focused = state.focused === action.id ? recent[recent.length - 1] : state.focused
       const next = withTree(state, tree)
       return { ...next, recent, focused, zoomed: next.panes.length > 1 && state.zoomed }
+    }
+    case 'empty': {
+      if (!state || !state.panes.includes(action.id)) return state
+      const swap = (id: string) => (id === action.id ? action.emptyId : id)
+      return {
+        ...withTree(state, replaceMosaicPane(state.tree, action.id, action.emptyId)),
+        focused: swap(state.focused),
+        recent: state.recent.map(swap),
+      }
     }
     case 'focus':
       if (!state || !state.panes.includes(action.id) || state.focused === action.id) return state

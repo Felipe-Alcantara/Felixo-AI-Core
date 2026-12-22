@@ -3,7 +3,7 @@
  * igual na próxima execução. Fechar a gaveta apaga a lembrança.
  */
 import { MAX_DRAWER_PANES, type DrawerLayoutChoice, type DrawerPanes } from './terminal-drawer-panes'
-import { mosaicPaneIds, removeMosaicPane, type MosaicNode } from './terminal-mosaic'
+import { isEmptyPane, mosaicPaneIds, removeMosaicPane, type MosaicNode } from './terminal-mosaic'
 
 const CHAVE = 'felixo.canvas.mosaico'
 const ARRANJOS: DrawerLayoutChoice[] = ['auto', 'colunas', 'linhas', 'grade']
@@ -29,7 +29,7 @@ function readTree(value: unknown, depth = 0): MosaicNode | null {
   return first && second ? { kind: 'split', direction: node.direction, ratio: node.ratio, first, second } : null
 }
 
-/** `existing`: os terminais que ainda estão no canvas. */
+/** `existing`: os blocos que ainda estão no canvas. Painel vazio volta vazio. */
 export function restoreDrawerPanes(existing: ReadonlySet<string>): DrawerPanes | null {
   let saved: Partial<DrawerPanes> | null
   try {
@@ -42,9 +42,10 @@ export function restoreDrawerPanes(existing: ReadonlySet<string>): DrawerPanes |
   const ids = mosaicPaneIds(tree)
   if (new Set(ids).size !== ids.length || ids.length > MAX_DRAWER_PANES) return null
   for (const id of ids) {
-    if (!existing.has(id) && tree) tree = removeMosaicPane(tree, id)
+    if (!existing.has(id) && !isEmptyPane(id) && tree) tree = removeMosaicPane(tree, id)
   }
-  if (!tree) return null
+  // Só vazios não é um arranjo que valha reabrir a gaveta sozinha.
+  if (!tree || mosaicPaneIds(tree).every(isEmptyPane)) return null
   const panes = mosaicPaneIds(tree)
   const focused = typeof saved.focused === 'string' && panes.includes(saved.focused) ? saved.focused : panes[0]
   const recent = Array.isArray(saved.recent) ? saved.recent.filter((id) => panes.includes(id)) : []

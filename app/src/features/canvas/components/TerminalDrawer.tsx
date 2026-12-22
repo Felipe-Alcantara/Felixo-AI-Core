@@ -10,7 +10,6 @@ import {
   Fullscreen,
   PanelRightClose,
   PictureInPicture2,
-  SquarePlus,
   Eye,
   Grid2x2,
   History,
@@ -65,7 +64,8 @@ import { reportActionFailure } from '../services/canvas-persistence-status'
 import { focusWasLost } from '../services/keyboard-focus'
 import { restoreFocusIfLost } from '../services/restore-focus'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
-import { drawerPaneShortcut, type DrawerLayoutChoice } from './terminal-drawer-panes'
+import { drawerPaneShortcut, MAX_DRAWER_PANES, type DrawerLayoutChoice } from './terminal-drawer-panes'
+import { AddBesideMenu, MesaPane, type AddablePane, type SoloHeading } from './MesaPane'
 import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { agentShortcutKeys, formatShortcutKeys } from '../services/canvas-shortcuts'
 import {
@@ -98,10 +98,15 @@ import {
 import { ATALHO_DE_DESTACAR, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
 import { droppedOutside, outerDropSide, PANE_DRAG_TYPE, paneDropZone, type PaneDropZone } from './pane-drag'
 
-/** O que cada painel da gaveta precisa saber sobre o seu agente. */
+/** O que cada painel da gaveta precisa saber sobre o seu agente (ou bloco). */
 export type TerminalDrawerPane = {
   sessionId: string
   title: string
+  /** Ausente nos agentes. `bloco`: outro bloco do canvas; `vazio`: painel sem conteúdo. */
+  tipo?: 'bloco' | 'vazio'
+  /** Tipo do bloco, em palavras ("Nota"). */
+  kind?: string
+  webPage?: boolean
   /**
    * Launch options to relaunch with when the session has exited (see restart
    * button). With `onRestart` the canvas decides the relaunch and these only
@@ -178,10 +183,14 @@ type TerminalDrawerProps = {
   layout: DrawerLayoutChoice
   /** Arrastar (ou ajustar pelo teclado) a divisória `path` do mosaico. */
   onResizeSplit?: (path: string, ratio: number) => void
-  /** Agentes do canvas que ainda não estão na gaveta: o "+" de cada painel os oferece. */
-  addablePanes?: { id: string; title: string }[]
-  /** Põe o agente `id` no mosaico, dividindo o painel `beside`. `area` é o tamanho real da gaveta. */
+  /** Blocos do canvas que ainda não estão na gaveta: o "+" de cada painel os oferece. */
+  addablePanes?: AddablePane[]
+  /** Põe o bloco `id` no mosaico, dividindo o painel `beside`. `area` é o tamanho real da gaveta. */
   onAddPane?: (id: string, beside: string, area: MosaicRect) => void
+  /** Divide o painel `beside` com um painel vazio. */
+  onAddEmptyPane?: (beside: string, area: MosaicRect) => void
+  /** Põe o bloco `id` no lugar do painel vazio `emptyId`. */
+  onFillPane?: (emptyId: string, id: string) => void
   /** O painel em foco ocupa a gaveta inteira; os outros seguem vivos, só não desenham. */
   zoomed: boolean
   onFocusPane: (sessionId: string) => void
@@ -211,41 +220,6 @@ const MOSAIC_SIZE = 100_000
 const MOSAIC_UNIT: MosaicRect = { x: 0, y: 0, width: MOSAIC_SIZE, height: MOSAIC_SIZE }
 const pct = (value: number) => `${(value / MOSAIC_SIZE) * 100}%`
 const sameMembers = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
-
-/**
- * Botão de dividir: os agentes do canvas que ainda não estão na gaveta. O
- * escolhido divide o painel de onde o menu saiu.
- */
-function AddBesideMenu({ items, onPick }: { items: { id: string; title: string }[]; onPick: (id: string) => void }) {
-  const sorted = [...items].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
-  return (
-    <HeaderMenu
-      id="dividir"
-      label="Abrir outro agente ao lado deste"
-      menuLabel="Agentes para abrir ao lado"
-      title="Dividir este painel: abrir outro agente ao lado (mosaico)"
-      icon={<SquarePlus size={16} />}
-    >
-      {sorted.length === 0 ? (
-        <p className="px-2 py-1.5 text-xs leading-relaxed text-zinc-400">
-          Todos os agentes do canvas já estão aqui. Crie outro pelo botão Agente.
-        </p>
-      ) : (
-        <HeaderMenuGroup label="Abrir ao lado">
-          {sorted.map((item) => (
-            <HeaderMenuItem
-              key={item.id}
-              data-felixo-add-beside-option
-              label={item.title}
-              title={`Abrir ${item.title} ao lado deste painel`}
-              onSelect={() => onPick(item.id)}
-            />
-          ))}
-        </HeaderMenuGroup>
-      )}
-    </HeaderMenu>
-  )
-}
 
 /** O estado do agente no cabeçalho: o nome por extenso e o tom do ponto. */
 const ESTADO_DO_AGENTE: Record<SessionActivity, { nome: string; tom: 'ativo' | 'parado' | 'aviso' | 'erro' }> = {
@@ -425,6 +399,8 @@ export function TerminalDrawer({
   onResizeSplit,
   addablePanes = [],
   onAddPane,
+  onAddEmptyPane,
+  onFillPane,
   openRequest = 0,
   onClose,
   onOutsideClickClose,
@@ -673,6 +649,7 @@ export function TerminalDrawer({
   // `deFora`: o painel arrastado, quando o ponteiro está na borda da gaveta inteira; `area`, o tamanho da gaveta ali.
   type Destino = { id: string; zone: PaneDropZone; deFora?: string; area?: { width: number; height: number } }
   const [dropPreview, setDropPreview] = useState<Destino | null>(null)
+  const [dragging, setDragging] = useState(false)
   const zonaDoArrasto = (event: React.DragEvent<HTMLDivElement>, alvo: string): Destino | null => {
     const origem = arrastandoRef.current
     if (solo || zoomed || !origem || !event.dataTransfer.types.includes(PANE_DRAG_TYPE)) return null
@@ -713,6 +690,7 @@ export function TerminalDrawer({
   const showDividers = !solo && !zoomed && !stacked && !collapsed
   const visiblePanes = zoomed && !solo ? panes.filter((pane) => pane.sessionId === focusedPane.sessionId) : panes
   const titleOf = (id: string) => panes.find((pane) => pane.sessionId === id)?.title ?? 'agente'
+  const onlyAgents = panes.every((pane) => !pane.tipo)
   // O tamanho real da gaveta (o lado mais comprido decide se o agente novo entra ao lado ou embaixo).
   const realArea = (): MosaicRect => ({
     x: 0,
@@ -721,7 +699,7 @@ export function TerminalDrawer({
     height: bodyRef.current?.clientHeight || window.innerHeight,
   })
 
-  const onShortcut = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const onShortcut = (event: Parameters<typeof drawerPaneShortcut>[0] & { preventDefault: () => void; stopPropagation: () => void }) => {
     if (solo || collapsed) return
     const shortcut = drawerPaneShortcut(event, shortcuts, platform)
     if (!shortcut) return
@@ -735,6 +713,12 @@ export function TerminalDrawer({
     // O vizinho sai da geometria do mosaico, como o focus left/right/up/down do i3.
     const navTree = stacked ? displayTree : baseTree
     onFocusPane(neighborMosaicPane(navTree, MOSAIC_UNIT, focusedPane.sessionId, shortcut.direction))
+  }
+
+  // Em tela cheia, o Esc só volta ao tamanho de antes; fechar é o segundo Esc.
+  const handleEscape = () => {
+    if (fullscreen) setFullscreen(false)
+    else close()
   }
 
   // Controles da gaveta em si. Com um painel só, moram no cabeçalho dele (a
@@ -815,6 +799,20 @@ export function TerminalDrawer({
     </button>
   )
 
+  const soloHeading: SoloHeading = {
+    id: titleId,
+    expand: expandButton,
+    size: sizeButton,
+    windowItems: drawerWindowItems,
+    viewItems: fullscreenItem,
+    close: closeButton,
+  }
+  const dragPane = (id: string, arrastando: boolean) => {
+    arrastandoRef.current = arrastando ? id : null
+    setDragging(arrastando)
+    if (!arrastando) setDropPreview(null)
+  }
+
   return (
     <div
       ref={containerRef}
@@ -824,6 +822,8 @@ export function TerminalDrawer({
       data-felixo-terminal-drawer-collapsed={collapsed ? 'true' : 'false'}
       data-felixo-terminal-drawer-maximized={maximized ? 'true' : 'false'}
       data-felixo-drawer-panes={panes.length}
+      // A Página Web da mesa fica na camada do topo: some ao arrastar um painel e não rouba o ponteiro das bordas.
+      data-felixo-mesa-arrastando={dragging ? 'painel' : draftSplit || resizing ? 'borda' : undefined}
       onKeyDownCapture={onShortcut}
       onKeyDown={(event) => {
         if (
@@ -831,9 +831,7 @@ export function TerminalDrawer({
           !(event.target as HTMLElement).closest?.('[data-felixo-terminal-mount]')
         ) {
           event.preventDefault()
-          // Em tela cheia, o Esc só volta ao tamanho de antes; fechar é o segundo Esc.
-          if (fullscreen) setFullscreen(false)
-          else close()
+          handleEscape()
         }
       }}
       className={`felixo-terminal-drawer relative z-20 flex h-full flex-col border-l border-white/10 bg-(--f-core-black-surface) focus-within:z-30 ${
@@ -889,12 +887,12 @@ export function TerminalDrawer({
               style={{ writingMode: 'vertical-rl' }}
               title={focusedPane.title}
             >
-              {panes.length} agentes · {focusedPane.title}
+              {panes.length} {onlyAgents ? 'agentes' : 'painéis'} · {focusedPane.title}
             </h2>
           ) : (
             <div className="felixo-header-title">
               <h2 id={titleId} className="shrink-0 font-medium">
-                {panes.length} agentes
+                {panes.length} {onlyAgents ? 'agentes' : 'painéis'}
               </h2>
               {stacked && (
                 <span
@@ -983,34 +981,53 @@ export function TerminalDrawer({
                 else onMovePane(origem, destino.deFora ? null : pane.sessionId, destino.zone, realArea())
               }}
             >
-              <TerminalPane
-                pane={pane}
-                solo={solo}
-                focused={pane.sessionId === focusedPane.sessionId}
-                collapsed={collapsed}
-                effectiveWidth={effectiveWidth}
-                zoomed={zoomed}
-                soloHeading={{
-                  id: titleId,
-                  expand: expandButton,
-                  size: sizeButton,
-                  windowItems: drawerWindowItems,
-                  viewItems: fullscreenItem,
-                  close: closeButton,
-                }}
-                onFocus={() => onFocusPane(pane.sessionId)}
-                onDragPane={(arrastando) => {
-                  arrastandoRef.current = arrastando ? pane.sessionId : null
-                  if (!arrastando) setDropPreview(null)
-                }}
-                onClosePane={() => onClosePane(pane.sessionId)}
-                onToggleZoom={onToggleZoom}
-                onExpandDrawer={() => {
-                  if (collapsed) toggleCollapsed()
-                }}
-                addablePanes={onAddPane ? addablePanes : undefined}
-                onAddBeside={onAddPane ? (id) => onAddPane(id, pane.sessionId, realArea()) : undefined}
-              />
+              {pane.tipo ? (
+                <MesaPane
+                  id={pane.sessionId}
+                  title={pane.title}
+                  empty={pane.tipo === 'vazio'}
+                  kind={pane.kind}
+                  webPage={pane.webPage}
+                  solo={solo}
+                  focused={pane.sessionId === focusedPane.sessionId}
+                  collapsed={collapsed}
+                  zoomed={zoomed}
+                  dragging={dragging}
+                  soloHeading={soloHeading}
+                  onFocus={() => onFocusPane(pane.sessionId)}
+                  onDragPane={(arrastando) => dragPane(pane.sessionId, arrastando)}
+                  onClosePane={() => onClosePane(pane.sessionId)}
+                  onToggleZoom={onToggleZoom}
+                  onShortcut={onShortcut}
+                  onEscape={handleEscape}
+                  addablePanes={addablePanes}
+                  full={panes.length >= MAX_DRAWER_PANES}
+                  onAddBeside={onAddPane ? (id) => onAddPane(id, pane.sessionId, realArea()) : undefined}
+                  onAddEmpty={onAddEmptyPane ? () => onAddEmptyPane(pane.sessionId, realArea()) : undefined}
+                  onFill={onFillPane ? (id) => onFillPane(pane.sessionId, id) : undefined}
+                />
+              ) : (
+                <TerminalPane
+                  pane={pane}
+                  solo={solo}
+                  focused={pane.sessionId === focusedPane.sessionId}
+                  collapsed={collapsed}
+                  effectiveWidth={effectiveWidth}
+                  zoomed={zoomed}
+                  soloHeading={soloHeading}
+                  onFocus={() => onFocusPane(pane.sessionId)}
+                  onDragPane={(arrastando) => dragPane(pane.sessionId, arrastando)}
+                  onClosePane={() => onClosePane(pane.sessionId)}
+                  onToggleZoom={onToggleZoom}
+                  onExpandDrawer={() => {
+                    if (collapsed) toggleCollapsed()
+                  }}
+                  addablePanes={onAddPane ? addablePanes : undefined}
+                  full={panes.length >= MAX_DRAWER_PANES}
+                  onAddBeside={onAddPane ? (id) => onAddPane(id, pane.sessionId, realArea()) : undefined}
+                  onAddEmpty={onAddEmptyPane ? () => onAddEmptyPane(pane.sessionId, realArea()) : undefined}
+                />
+              )}
               {dropPreview?.id === pane.sessionId && !dropPreview.deFora && (
                 <div className="felixo-pane-drop-preview" data-felixo-pane-drop={dropPreview.zone} style={ZONA_DA_PREVIA[dropPreview.zone]} aria-hidden>
                   <span>{dropPreview.zone === 'center' ? 'Trocar de lugar' : `Dividir: ${ROTULO_DO_LADO[dropPreview.zone]}`}</span>
@@ -1056,15 +1073,7 @@ type TerminalPaneProps = {
   effectiveWidth: number
   zoomed: boolean
   /** Os controles da gaveta, que o único painel leva no próprio cabeçalho. */
-  soloHeading: {
-    id: string
-    expand: ReactNode
-    size: ReactNode
-    /** Itens da gaveta que entram nos grupos Janela e Visualização do menu do painel. */
-    windowItems: ReactNode
-    viewItems: ReactNode
-    close: ReactNode
-  }
+  soloHeading: SoloHeading
   onFocus: () => void
   onClosePane: () => void
   onToggleZoom: () => void
@@ -1072,10 +1081,12 @@ type TerminalPaneProps = {
   onExpandDrawer: () => void
   /** O cabeçalho começou (true) ou terminou (false) de ser arrastado. */
   onDragPane: (arrastando: boolean) => void
-  /** Agentes do canvas fora da gaveta. Sem `onAddBeside`, o "+" não aparece. */
-  addablePanes?: { id: string; title: string }[]
-  /** Põe o agente escolhido no mosaico, dividindo este painel (como o split do i3). */
+  /** Blocos do canvas fora da gaveta. Sem `onAddBeside`, o "+" não aparece. */
+  addablePanes?: AddablePane[]
+  full: boolean
+  /** Põe o escolhido no mosaico, dividindo este painel (como o split do i3). */
   onAddBeside?: (id: string) => void
+  onAddEmpty?: () => void
 }
 
 /**
@@ -1106,7 +1117,9 @@ function TerminalPane({
   onDragPane,
   onExpandDrawer,
   addablePanes,
+  full,
   onAddBeside,
+  onAddEmpty,
 }: TerminalPaneProps) {
   const {
     sessionId,
@@ -1487,7 +1500,9 @@ function TerminalPane({
             // The rail keeps a status dot so a collapsed agent still shows life.
             <span className="felixo-pane-status" data-tom={estado.tom} title={estado.nome} />
           )}
-          {!collapsed && onAddBeside && <AddBesideMenu items={addablePanes ?? []} onPick={onAddBeside} />}
+          {!collapsed && onAddBeside && (
+            <AddBesideMenu items={addablePanes ?? []} onPick={onAddBeside} onPickEmpty={onAddEmpty} full={full} />
+          )}
           {!collapsed && detachedTerminal && (
             <button
               type="button"

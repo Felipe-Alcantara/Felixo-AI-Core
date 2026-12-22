@@ -469,7 +469,7 @@ describe('TerminalDrawer (controles)', () => {
 
     it('o + do painel lista os agentes fora da gaveta e o escolhido divide aquele painel', async () => {
       const props = montarMosaico(['a', 'b'])
-      const mais = screen.getAllByRole('button', { name: 'Abrir outro agente ao lado deste' })
+      const mais = screen.getAllByRole('button', { name: 'Abrir outro bloco ao lado deste' })
       expect(mais).toHaveLength(2)
 
       await act(async () => {
@@ -488,11 +488,11 @@ describe('TerminalDrawer (controles)', () => {
 
     it('o menu do + fecha com Esc e devolve o foco ao botão', async () => {
       montarMosaico(['a', 'b'])
-      const mais = screen.getAllByRole('button', { name: 'Abrir outro agente ao lado deste' })[0]
+      const mais = screen.getAllByRole('button', { name: 'Abrir outro bloco ao lado deste' })[0]
       await act(async () => {
         fireEvent.click(mais)
       })
-      const menu = screen.getByRole('menu', { name: 'Agentes para abrir ao lado' })
+      const menu = screen.getByRole('menu', { name: 'Blocos para abrir ao lado' })
       await act(async () => {
         fireEvent.keyDown(menu, { key: 'Escape' })
       })
@@ -503,12 +503,51 @@ describe('TerminalDrawer (controles)', () => {
     it('cada painel mostra três controles e a barra, três: a divisão e a janela ficam no menu dela', async () => {
       const props = montarMosaico(['a', 'b'])
       const botoes = (raiz: string) => [...document.querySelectorAll(`${raiz} button`)].map((botao) => botao.getAttribute('aria-label'))
-      expect(botoes('[data-felixo-pane-drag="a"]')).toEqual(['Abrir outro agente ao lado deste', MENU, 'Fechar painel'])
+      expect(botoes('[data-felixo-pane-drag="a"]')).toEqual(['Abrir outro bloco ao lado deste', MENU, 'Fechar painel'])
       expect(botoes('[data-felixo-drawer-toolbar]')).toEqual(['Maximizar terminal', 'Mais opções da gaveta', 'Fechar terminal'])
 
       expect(await lerOpcao('Painéis em colunas', (item) => item?.getAttribute('aria-checked'), 'Mais opções da gaveta')).toBe('true')
       await escolher('Painéis em grade 2×2', 'Mais opções da gaveta')
       expect(props.onLayoutChange).toHaveBeenCalledWith('grade', expect.objectContaining({ x: 0, y: 0 }))
+    })
+
+    it('nota e painel vazio dividem o mosaico com os agentes; o + oferece blocos e "Painel vazio"', async () => {
+      const props = { ...acoes(), onAddPane: vi.fn(), onAddEmptyPane: vi.fn(), onFillPane: vi.fn() }
+      render(
+        <TerminalDrawer
+          panes={[
+            painel({ sessionId: 'a', title: 'Agente a' }),
+            painel({ sessionId: 'nota', title: 'Ideias', tipo: 'bloco', kind: 'Nota' }),
+            painel({ sessionId: 'vazio:1', title: 'Painel vazio', tipo: 'vazio' }),
+          ]}
+          tree={presetMosaic(['a', 'nota', 'vazio:1'], 'colunas')!}
+          focusedId="a"
+          layout="colunas"
+          zoomed={false}
+          addablePanes={[{ id: 'z', title: 'Agente z' }, { id: 'p', title: 'Docs', kind: 'Página Web' }]}
+          {...props}
+        />,
+      )
+      expect(screen.getByRole('heading', { name: '3 painéis' })).toBeTruthy()
+      expect(screen.getByRole('group', { name: 'Nota Ideias' })).toBeTruthy()
+
+      await act(async () => {
+        fireEvent.click(document.querySelector('[data-felixo-pane-drag="nota"] [aria-label="Abrir outro bloco ao lado deste"]')!)
+      })
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Agente z', 'Docs', 'Painel vazio'])
+      await act(async () => {
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Painel vazio' }))
+      })
+      expect(props.onAddEmptyPane).toHaveBeenCalledWith('nota', expect.objectContaining({ x: 0, y: 0 }))
+
+      await clicar('Pôr um bloco neste painel')
+      await act(async () => {
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Docs' }))
+      })
+      expect(props.onFillPane).toHaveBeenCalledWith('vazio:1', 'p')
+
+      await clicarNoPainel('vazio:1', 'Fechar painel')
+      expect(props.onClosePane).toHaveBeenCalledWith('vazio:1')
     })
 
     it('o zoom sai do menu do painel e, ligado, a volta fica à vista', async () => {
@@ -736,7 +775,7 @@ describe('TerminalDrawer (controles)', () => {
 
       const cabecalho = document.querySelector('[data-felixo-pane-drag="no-1"]') as HTMLElement
       expect([...cabecalho.querySelectorAll('button')].map((botao) => botao.getAttribute('aria-label'))).toEqual([
-        'Abrir outro agente ao lado deste',
+        'Abrir outro bloco ao lado deste',
         'Maximizar terminal',
         MENU,
         'Fechar terminal',
