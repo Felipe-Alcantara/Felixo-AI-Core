@@ -75,10 +75,12 @@ on:
     paths:
       - .github/workflows/ciclo-instalacao-clis.yml
       - app/scripts/cli-auto-install-real-repro.cjs
+      - app/scripts/codex-sem-node.cjs
       - app/electron/services/cli-auto-install*.cjs
       - app/electron/services/cli-diagnostics.cjs
       - app/electron/services/cli-process-manager.cjs
       - app/electron/services/managed-cli-*.cjs
+      - app/electron/services/managed-codex-native-shim.cjs
       - app/electron/core/cli-detector.cjs
       - app/electron/core/install-retry.cjs
       - app/electron/core/managed-cli-*.cjs
@@ -159,7 +161,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
 
       # Sem scripts: o ciclo só precisa do `node_modules/npm` (o mesmo mecanismo do
-      # app empacotado) e do `cross-spawn`. Baixar o binário do Electron e compilar o
+      # app empacotado), do `cross-spawn` e do `playwright-core` do devtools. Baixar o binário do Electron e compilar o
       # node-pty seria tempo gasto à toa.
       - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
@@ -238,6 +240,17 @@ jobs:
           echo "tentativas=$tentativa" >> "$GITHUB_OUTPUT"
           exit "$codigo"
 
+      # O defeito que o runner esconde: o `windows-latest` tem Node, e o Codex só quebra sem ele. O passo
+      # instala as CLIs pelo app já instalado acima, abre o Codex num PTY real e repete sem o atalho
+      # nativo, que PRECISA falhar (controle negativo em toda execução).
+      - name: Abrir o Codex no app instalado, num Windows sem Node
+        if: (success() || failure()) && matrix.origem == 'instalado' && steps.instalador.outcome == 'success'
+        shell: bash
+        timeout-minutes: 20
+        env:
+          EXE_INSTALADO: ${{ steps.instalador.outputs.exe }}
+        run: node scripts/codex-sem-node.cjs "$EXE_INSTALADO" "$RUNNER_TEMP/ciclo-$CLI-$ORIGEM"
+
       # Resumo e anotação rodam também quando o ciclo falhou: é onde mora a
       # diferença entre "o Felixo regrediu" e "o registry tropeçou".
       - name: Resumo da run
@@ -273,5 +286,6 @@ jobs:
             ${{ runner.temp }}/ciclo-${{ matrix.cli }}-${{ matrix.origem }}/log.txt
             ${{ runner.temp }}/ciclo-${{ matrix.cli }}-${{ matrix.origem }}/relatorio.json
             ${{ runner.temp }}/ciclo-${{ matrix.cli }}-${{ matrix.origem }}/resumo.md
+            ${{ runner.temp }}/ciclo-${{ matrix.cli }}-${{ matrix.origem }}/codex-sem-node.json
           retention-days: 30
           if-no-files-found: warn
