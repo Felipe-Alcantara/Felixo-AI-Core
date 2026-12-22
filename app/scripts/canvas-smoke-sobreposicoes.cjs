@@ -908,7 +908,8 @@ async function checarSugestaoDoModoPerformance(page) {
  * volta à mesma tela; sem ele, volta ao canvas.
  */
 async function checarTelaDeRecuperacao(page) {
-  const recarregarInterface = page.getByRole('button', { name: 'Recarregar interface' })
+  // O `index.html` tem um botão com o mesmo nome na tela de carregamento: vale o da tela de erro.
+  const recarregarInterface = page.getByRole('main').getByRole('button', { name: 'Recarregar interface' })
   const clicarERecarregar = async () => {
     await page.evaluate(() => { window.__antesDaRecarga = true })
     await recarregarInterface.dispatchEvent('click')
@@ -920,6 +921,7 @@ async function checarTelaDeRecuperacao(page) {
     await page.reload()
     await recarregarInterface.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
     if (await page.locator('.felixo-zoom-pill').count()) throw new Error('[canvas-sobreposicoes] tela de recuperação: o canvas continua desenhado')
+    if (await page.locator('#boot-fallback').isVisible()) throw new Error('[canvas-sobreposicoes] tela de recuperação: a tela "Carregando a interface…" ficou na frente')
     await clicarERecarregar()
     await recarregarInterface.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
     await devolverPerfilDeHardware(page)
