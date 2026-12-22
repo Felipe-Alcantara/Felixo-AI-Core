@@ -34,7 +34,7 @@ describe('workMarkPatch', () => {
 describe('interruptedAgentIds', () => {
   const mark = { state: 'working', at: 1 }
   const session = { version: 1, provider: 'claude', sessionId: 'session-12345', cwd: '/repo', capturedAt: 1 }
-  it('pede ponto de salvamento e conversa associada', () => {
+  it('só retoma quem tem ponto e conversa; sem conversa (ou com referência inválida) fica à parte', () => {
     expect(
       interruptedAgentIds([
         { id: 'a', type: 'terminal', data: { workMark: mark, agentSession: session } },
@@ -44,7 +44,7 @@ describe('interruptedAgentIds', () => {
         { id: 'd', type: 'file', data: { workMark: mark, agentSession: session } },
         { id: 'e', type: 'terminal', data: { workMark: { state: 'x' }, agentSession: session } },
       ]),
-    ).toEqual(['a'])
+    ).toEqual({ resumable: ['a'], unlinked: ['b', 'f'] })
   })
 })
 

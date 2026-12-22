@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { Edge, Node } from '@xyflow/react'
 
 import { isKnownAgentCommand } from '../services/agent-launch-options'
+import { isAgentSessionReference } from '../services/agent-session'
 import {
   RECOVERY_PROMPT,
   advanceResumeRun,
@@ -29,7 +30,8 @@ function labelOf(node: Node | undefined, id: string): string {
  * salvamento de cada agente no bloco (`workMark`) e, na primeira abertura com
  * o canvas pronto, separa os agentes que estavam trabalhando quando o app
  * fechou. Nada é enviado sem a pessoa pedir: `resume` manda cada um continuar,
- * em ordem de entrega e poucos por vez (ver `workflow-recovery.ts`).
+ * em ordem de entrega e poucos por vez (ver `workflow-recovery.ts`). Quem não
+ * tem conversa associada (`unlinked`) é só listado.
  */
 export function useWorkflowRecovery(input: {
   ready: boolean
@@ -42,11 +44,14 @@ export function useWorkflowRecovery(input: {
   const { ready, holdable, nodesRef, edgesRef, updateNodeData } = input
   const store = useTerminalSessions()
   const [interrupted, setInterrupted] = useState<InterruptedAgent[]>([])
+  const [unlinked, setUnlinked] = useState<InterruptedAgent[]>([])
   const [run, setRun] = useState<ResumeRun | null>(null)
   const capturedRef = useRef(false)
   // Agentes cujo ponto o rastreio não pode tocar: o `idle` do respawn apagaria
   // a evidência antes de a pessoa decidir.
   const pendingRef = useRef(new Set<string>())
+  // Os sem conversa: ao ganhar uma, a pessoa assumiu o agente e o ponto volta ao rastreio.
+  const unlinkedRef = useRef(new Set<string>())
   const runRef = useRef<ResumeRun | null>(null)
 
   useEffect(() => {
@@ -55,19 +60,26 @@ export function useWorkflowRecovery(input: {
       capturedRef.current = true
       const nodes = nodesRef.current
       // Só quem veio do disco: voltar do chat reabre o canvas com os PTYs vivos, sem queda.
-      const ids = orderByDelivery(interruptedAgentIds(nodes).filter((id) => holdable.has(id)), edgesRef.current)
-      pendingRef.current = new Set(ids)
-      if (ids.length > 0) {
-        setInterrupted(ids.map((id) => ({ id, label: labelOf(nodes.find((n) => n.id === id), id) })))
-      }
+      const found = interruptedAgentIds(nodes)
+      const ids = orderByDelivery(found.resumable.filter((id) => holdable.has(id)), edgesRef.current)
+      const lost = found.unlinked.filter((id) => holdable.has(id))
+      pendingRef.current = new Set([...ids, ...lost])
+      unlinkedRef.current = new Set(lost)
+      const describe = (id: string) => ({ id, label: labelOf(nodes.find((n) => n.id === id), id) })
+      if (ids.length > 0) setInterrupted(ids.map(describe))
+      if (lost.length > 0) setUnlinked(lost.map(describe))
     }
     return store.subscribeAll(() => {
       const snapshots = store.getSnapshots()
       const now = Date.now()
       for (const node of nodesRef.current) {
-        if (node.type !== 'terminal' || pendingRef.current.has(node.id)) continue
-        const data = node.data as { command?: string; workMark?: unknown }
-        if (!isKnownAgentCommand(data.command)) continue
+        if (node.type !== 'terminal') continue
+        const data = node.data as { command?: string; workMark?: unknown; agentSession?: unknown }
+        if (unlinkedRef.current.has(node.id) && isAgentSessionReference(data.agentSession)) {
+          unlinkedRef.current.delete(node.id)
+          pendingRef.current.delete(node.id)
+        }
+        if (pendingRef.current.has(node.id) || !isKnownAgentCommand(data.command)) continue
         const activity = snapshots[node.id]?.activity
         const patch = activity ? workMarkPatch(activity, data.workMark, now) : null
         if (patch) updateNodeData(node.id, patch)
@@ -124,12 +136,14 @@ export function useWorkflowRecovery(input: {
   }, [interrupted])
 
   const dismiss = useCallback(() => {
-    for (const { id } of interrupted) {
-      pendingRef.current.delete(id)
-      updateNodeData(id, { workMark: undefined })
+    // Quem já voltou ao rastreio tem um ponto novo, que não é deste aviso.
+    for (const { id } of [...interrupted, ...unlinked]) {
+      if (pendingRef.current.delete(id)) updateNodeData(id, { workMark: undefined })
     }
+    unlinkedRef.current.clear()
     setInterrupted([])
-  }, [interrupted, updateNodeData])
+    setUnlinked([])
+  }, [interrupted, unlinked, updateNodeData])
 
-  return { interrupted, run, resume, dismiss }
+  return { interrupted, unlinked, run, resume, dismiss }
 }

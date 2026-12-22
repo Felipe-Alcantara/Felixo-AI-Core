@@ -49,18 +49,20 @@ type RecoveryNode = { id: string; type?: string; data?: unknown }
 type RecoveryEdge = { source: string; target: string }
 
 /**
- * Os agentes interrompidos que dá para retomar: com ponto de salvamento e com a
- * conversa associada (sem ela, a CLI só abriria a lista e o texto iria para o
- * lugar errado).
+ * Os agentes com ponto de salvamento. Só os com a conversa associada
+ * (`resumable`) recebem o pedido: sem ela, a CLI só abriria a lista e o texto
+ * iria para o lugar errado. Os outros (`unlinked`) são apenas avisados.
  */
-export function interruptedAgentIds(nodes: readonly RecoveryNode[]): string[] {
-  return nodes
-    .filter((node) => {
-      if (node.type !== 'terminal') return false
-      const data = (node.data ?? {}) as { workMark?: unknown; agentSession?: unknown }
-      return isWorkMark(data.workMark) && isAgentSessionReference(data.agentSession)
-    })
-    .map((node) => node.id)
+export function interruptedAgentIds(nodes: readonly RecoveryNode[]): { resumable: string[]; unlinked: string[] } {
+  const resumable: string[] = []
+  const unlinked: string[] = []
+  for (const node of nodes) {
+    if (node.type !== 'terminal') continue
+    const data = (node.data ?? {}) as { workMark?: unknown; agentSession?: unknown }
+    if (!isWorkMark(data.workMark)) continue
+    ;(isAgentSessionReference(data.agentSession) ? resumable : unlinked).push(node.id)
+  }
+  return { resumable, unlinked }
 }
 
 /**

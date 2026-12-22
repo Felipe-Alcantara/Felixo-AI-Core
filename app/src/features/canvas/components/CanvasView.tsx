@@ -2963,7 +2963,7 @@ function CanvasInner({
       {isBusy && <div className="absolute inset-0 z-50 cursor-wait" aria-hidden="true" />}
       {pinHint && <DrawerPinHint onDismiss={() => setPinHint(false)} />}
       <CanvasPerformanceSuggestion nodeCount={nodes.length} hydrated={hydrated} />
-      <WorkflowRecoveryNotice ready={hydrated && edgesHydrated && restoredAgentTerminals.captured} holdable={restoredAgentTerminals.holdable} nodesRef={nodesRef} edgesRef={edgesRef} updateNodeData={updateNodeData} />
+      <WorkflowRecoveryNotice ready={hydrated && edgesHydrated && restoredAgentTerminals.captured} holdable={restoredAgentTerminals.holdable} nodesRef={nodesRef} edgesRef={edgesRef} updateNodeData={updateNodeData} onFocusNode={focusNode} />
       <CanvasTopbar
         onOpenSearch={() => openTool('search')}
         trailing={

@@ -16,6 +16,8 @@ type NoticeToastProps = {
   icon: ReactNode
   title: string
   description: string
+  /** Conteúdo a mais, entre a descrição e os botões. */
+  children?: ReactNode
   /** Ação principal; o aviso sem ela só tem o "dispensar". */
   primaryLabel?: string
   onPrimary?: () => void
@@ -38,6 +40,7 @@ export function NoticeToast({
   icon,
   title,
   description,
+  children,
   primaryLabel,
   onPrimary,
   secondaryLabel,
@@ -66,6 +69,7 @@ export function NoticeToast({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-slate-100">{title}</p>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">{description}</p>
+            {children}
             <div className="mt-3 flex flex-wrap gap-2">
               {primaryLabel && onPrimary && (
                 <button

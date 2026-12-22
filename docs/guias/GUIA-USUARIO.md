@@ -1339,9 +1339,11 @@ esperando você. Para o workflow andar de novo, o bloco de cada agente guarda um
 **ponto de salvamento**: a última vez que o Felixo o viu trabalhando ou
 esperando uma decisão. Terminar o turno apaga o ponto; fechar o app não.
 
-Ao reabrir, se algum agente com conversa associada estava no meio do trabalho,
-aparece no canto inferior esquerdo o aviso **Workflow interrompido**, com os
-nomes deles.
+Ao reabrir, se algum agente estava no meio do trabalho, aparece no canto
+inferior esquerdo o aviso **Workflow interrompido**, com os nomes deles. Quem
+não tem conversa associada entra numa linha à parte: **Retomar workflow** não o
+envolve (o app não saberia para onde mandar o pedido), e o botão **Ir até**
+leva ao bloco para você continuar por lá.
 
 - **Retomar workflow** manda a cada agente um pedido para reler o plano
   compartilhado, conferir no disco e no git o que já está pronto e continuar
@@ -1350,7 +1352,8 @@ nomes deles.
   trabalhando ao mesmo tempo. Um agente que não ficar pronto em 90 segundos, ou
   cuja entrega falhar, fica de fora e o aviso volta só com ele.
 - **Agora não** apaga os pontos de salvamento: as conversas continuam retomadas,
-  mas ninguém recebe o pedido.
+  mas ninguém recebe o pedido. Quando só há agentes sem conversa, o botão se
+  chama **Dispensar** e faz o mesmo.
 
 Nada é enviado sem o seu clique. Voltar do chat para o canvas, com os
 terminais ainda de pé, não é queda e não mostra o aviso. O ponto de
