@@ -7,11 +7,11 @@ Plano de divulgação do Felixo AI Core, com a regra de cada canal, o texto em P
 | Pergunta | Resposta | O que muda no plano |
 | --- | --- | --- |
 | Ordem | **Brasil e internacional juntos** | A Fase 1 e a Fase 2 andam na mesma janela (ver calendário). O Show HN só vale uma vez por projeto, então sai por último, com a landing no ar. |
-| Vídeo | **Só a landing page** (sem vídeo, rosto ou voz) | Todo post aponta para a landing. Formatos que pedem vídeo (live, Reels, Shorts, galeria do Product Hunt) saem; ficam prints e GIFs gravados da tela, sem narração. |
-| Modelo | **Grátis e open source; pago para os servidores assíncronos e o backup** | O texto diz: "o app é grátis e open source; serviços opcionais na nuvem serão pagos". O que estiver à venda **não** entra no post do TabNews nem do Show HN. |
-| Redes ativas | **Não consultei o Zernio** | A lista de contas fica **a confirmar** com o Felipe antes de qualquer agendamento. |
+| Vídeo | **Só a landing page** | Todo post aponta para a landing. Valem prints e gravações curtas da tela (GIF ou vídeo mudo em loop), sem rosto, voz ou narração. Formatos que pedem vídeo (live, Reels, Shorts, galeria do Product Hunt) saem. |
+| Modelo | **Grátis e open source; pago para os servidores assíncronos e o backup** | Nenhum texto de lançamento nem a landing cita serviço pago ou preço até o serviço existir. |
+| Redes ativas | **Não consultei o Zernio** | Conferir as contas no Zernio na semana do primeiro post, antes de agendar. |
 
-Premissas que eu assumi (corrigir se estiverem erradas): "só a landing" também dispensa o vídeo de demonstração, mas mantém prints e GIFs; e o serviço pago ainda não existe, então nenhum texto promete preço.
+As respostas são de 06/12/2026. Os detalhes de vídeo, serviço pago e redes (terceira coluna) foram fechados em 22/12/2026, pela opção mais simples e reversível; o Felipe pode rever.
 
 ## Linha de base (06/12/2026)
 
@@ -62,7 +62,7 @@ UTM: `?utm_source=<canal>&utm_medium=<tipo>&utm_campaign=lancamento` apontando p
 ### Redes do Felipe (LinkedIn, Instagram)
 
 - **Regra:** conta própria, sem regra de terceiros.
-- **Formato:** carrossel de prints e um GIF curto; sem vídeo.
+- **Formato:** carrossel de prints e uma gravação curta da tela, muda; sem rosto, voz ou narração.
 - **UTM:** `?utm_source=linkedin&utm_medium=social&utm_campaign=lancamento` (e `instagram`)
 - **Texto (PT):** Lancei o Felixo AI Core: um canvas open source onde vários agentes de IA trabalham ao mesmo tempo, cada um no seu terminal. Grátis, para Windows, macOS e Linux. [link]
 - **Texto (EN):** I just released Felixo AI Core: an open-source canvas where several AI agents work side by side, each in its own real terminal. Free for Windows, macOS and Linux. [link]
@@ -86,7 +86,7 @@ UTM: `?utm_source=<canal>&utm_medium=<tipo>&utm_campaign=lancamento` apontando p
 - **Link do post:** o GitHub ou o download direto, **não** a landing.
 - **UTM:** `?utm_source=hn&utm_medium=show&utm_campaign=lancamento` (no link do download, se houver).
 - **Título (EN):** `Show HN: Felixo AI Core – an open-source canvas for running AI coding agents side by side`
-- **Primeiro comentário (EN):** I built this because I kept juggling several agent CLIs in separate terminals. It runs real PTYs on Windows, macOS and Linux, supports multiple accounts per CLI, and it's free and open source. Cloud features (async servers, backup) are optional and paid; the app works fully without them and needs no signup. Happy to answer anything.
+- **Primeiro comentário (EN):** I built this because I kept juggling several agent CLIs in separate terminals. It runs real PTYs on Windows, macOS and Linux, supports multiple accounts per CLI, and it's free and open source. The app itself needs no signup. Happy to answer anything.
 - **Cuidado:** estar presente por pelo menos 4 horas; o instalador precisa abrir sem bloqueio.
 
 ### Product Hunt
