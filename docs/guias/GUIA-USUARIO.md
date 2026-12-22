@@ -2998,13 +2998,13 @@ Para uma dúvida que não precisa de terminal, clique em **Perguntar** na barra 
 Com mais de um monitor, o botão **Telas** (barra de cima, ao lado de Perguntar) abre o **mesmo canvas** em outra tela: uma janela por monitor, cada uma com a própria vista (posição e zoom). Os blocos são os mesmos; só o que cada tela enquadra é dela.
 
 - **Abrir**: **Telas** lista os monitores (nome, tamanho, orientação e escala). **Abrir aqui** abre uma janela maximizada naquele monitor; **Fechar tela** a fecha. A janela principal é a tela 1; podem existir até 5 telas extras.
-- **Cada tela navega sozinha**: arraste, dê zoom e use **Enquadrar** na barra no canto da tela. A vista (x, y e zoom) e o monitor ficam lembrados: ao reabrir o app, as telas voltam como estavam.
+- **Cada tela navega sozinha**: arraste, dê zoom e use **Enquadrar** na barra no canto da tela. A vista (x, y e zoom) e o monitor ficam lembrados: ao reabrir o app, as telas voltam como estavam (no Wayland, só a vista).
 - **Levar um bloco para outra tela**: clique direito no bloco → **Mover para a próxima tela**, ou selecione e aperte `Ctrl+Alt+M` (`Cmd+Alt+M` no macOS), ou **Mover seleção** na barra da tela. O bloco vai para o centro da vista da janela seguinte (principal → tela 2 → … → principal). Um terminal que muda de tela continua sendo o mesmo processo, com o mesmo histórico.
 - **Menu do bloco em qualquer tela**: o clique direito num bloco abre ali mesmo o menu da principal (cor, **Abrir em janela**, **Mover para a próxima tela**, **Tirar do grupo**).
 - **Tela cheia por tela**: o botão **Tela cheia** na barra de cada tela vale só para ela, e as outras continuam como estão. No macOS é a tela cheia simples, sem criar um Space (por isso o botão verde da tela apenas maximiza); no Wayland, o sistema decide o monitor. No Windows o botão é **Maximizar** / **Restaurar**: a barra de tarefas continua visível.
 - **Monitor desligado**: a tela dele fecha; nenhum bloco se perde, todos seguem no canvas, nas mesmas coordenadas e visíveis na janela principal. Ao ligar o monitor de novo, **Abrir aqui** devolve a tela com a vista que ela tinha.
 - **Página Web**: a parte viva só existe numa janela por vez. Nas telas extras ela aparece como uma moldura "aberta na janela principal".
-- **Wayland (Linux)**: o app não escolhe o monitor da janela. Abra a tela e arraste a janela para o monitor desejado uma vez; o app lembra. O modo contínuo (o canvas atravessando a borda entre monitores) ainda não existe em nenhum sistema.
+- **Wayland (Linux)**: o app não escolhe o monitor da janela. Abra a tela e arraste a janela para o monitor desejado; ao reabrir o app, a vista volta, mas o sistema pode pôr a janela em outro monitor, e você a arrasta de novo. O modo contínuo (o canvas atravessando a borda entre monitores) ainda não existe em nenhum sistema.
 - **Cada tela tem a sua seleção**: selecionar um bloco numa tela não o seleciona nas outras, e `Delete`/`Backspace` apaga só o que está selecionado na janela em que você está.
 - As perguntas e pedidos de escrita dos agentes continuam na janela principal.
 

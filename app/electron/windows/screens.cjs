@@ -35,7 +35,7 @@ function describeDisplays(displays, primaryId) {
 function placementSupport(platformName, env = {}) {
   const wayland = platformName === 'linux' && Boolean(env.WAYLAND_DISPLAY || env.XDG_SESSION_TYPE === 'wayland')
   return wayland
-    ? { placement: false, motivo: 'No Wayland o sistema não deixa o app escolher o monitor da janela. Arraste a janela para a tela desejada uma vez; o app lembra.' }
+    ? { placement: false, motivo: 'No Wayland o sistema não deixa o app escolher o monitor da janela. Arraste a janela para a tela desejada: a vista dela fica lembrada, o monitor não.' }
     : { placement: true, motivo: '' }
 }
 
