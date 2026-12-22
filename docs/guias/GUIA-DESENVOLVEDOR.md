@@ -797,6 +797,11 @@ na hora e pede `npx --no install-electron` em `app/`. A saída do Electron é se
 gravada em `<temp>/felixo-ai-core-devtools/<hash do caminho de app/>/electron.log`,
 só do último launch; `FELIXO_DEVTOOLS_DEBUG_LOG` troca o arquivo e passa a acumular.
 
+O Vite tem 180 s para responder (`FELIXO_DEVTOOLS_VITE_TIMEOUT_MS` troca), porque com a
+máquina carregada ele já levou mais de 120 s. Se morrer antes disso, o `launch` falha na
+hora. Qualquer `launch` que falha encerra o Vite que ele mesmo subiu, para não sobrar
+servidor órfão.
+
 Dicas que valem para qualquer verificação com `felixo devtools`:
 
 - **CLIs falsas.** `FELIXO_CLI_PATHS=<pasta> felixo devtools launch` põe uma pasta

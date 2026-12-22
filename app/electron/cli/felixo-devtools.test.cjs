@@ -629,3 +629,92 @@ test('waitForCdp espera a resposta lenta de um app sob carga, sem cortar cada pe
   })
   assert.equal(pedidos, 1)
 })
+
+/** Launch que sobe um Vite novo (porta livre, PID 777), sem processo de verdade. */
+function launchComViteNovo(env, extra = {}) {
+  return executarDevtools(['launch', '--port', '9333'], launchDeps(env, {
+    platform: 'linux',
+    probeVite: async () => ({ status: 'down' }),
+    assertPortAvailable: async () => {},
+    spawnVite: () => ({ pid: 777, once() {} }),
+    waitForVite: async () => {},
+    spawn: () => ({ pid: 4321, unref() {}, once() {} }),
+    waitForCdp: async () => {},
+    ...extra,
+  }))
+}
+
+test('Vite que estoura o prazo é encerrado pela CLI, sem subir o Electron (#141)', async () => {
+  const env = setup()
+  const result = await launchComViteNovo(env, {
+    waitForVite: async () => { throw new Error('Timeout esperando o Vite do Felixo') },
+    spawn: () => assert.fail('o Electron não pode subir sem o Vite'),
+  })
+  assert.equal(result.codigo, 1)
+  assert.match(result.erro, /Timeout esperando o Vite/)
+  assert.deepEqual(env.killed.map((item) => item.pid), [777])
+  assert.equal(readState(env), null)
+})
+
+test('falha depois do Vite no ar (o Electron nem chega a subir) também encerra o Vite (#141)', async () => {
+  const env = setup()
+  const result = await launchComViteNovo(env, { spawn: () => { throw new Error('spawn EFTYPE') } })
+  assert.equal(result.codigo, 1)
+  assert.match(result.erro, /spawn EFTYPE/)
+  assert.deepEqual(env.killed.map((item) => item.pid), [777])
+})
+
+test('Vite que morre antes de escutar falha na hora, sem gastar o prazo (#141)', async () => {
+  const env = setup()
+  const vite = Object.assign(new (require('node:events').EventEmitter)(), { pid: 777 })
+  const inicio = Date.now()
+  const result = await launchComViteNovo(env, {
+    spawnVite: () => { setTimeout(() => vite.emit('exit', 1, null), 20); return vite },
+    waitForVite: undefined, // a espera de verdade
+  })
+  assert.equal(result.codigo, 1)
+  assert.match(result.erro, /O Vite encerrou antes de escutar na porta \d+ \(código 1, sinal nenhum\)/)
+  assert.ok(Date.now() - inicio < 10_000)
+})
+
+test('o launch espera um cold start de 125 s do Vite; FELIXO_DEVTOOLS_VITE_TIMEOUT_MS troca o prazo (#141)', async (t) => {
+  const { waitForFelixoVite } = require('../../scripts/dev-runner.cjs')
+  for (const [variavel, sobe] of [['', true], ['60000', false]]) {
+    const env = setup()
+    let agora = 0
+    t.mock.method(Date, 'now', () => agora)
+    const result = await launchComViteNovo(env, {
+      env: { FELIXO_DEVTOOLS_VITE_TIMEOUT_MS: variavel },
+      probeVite: async () => ({ status: agora >= 125_000 ? 'felixo' : 'down' }),
+      // Relógio de mentira: cada intervalo de sondagem vale 5 s.
+      waitForVite: (options) => waitForFelixoVite({ ...options, sleep: async () => { agora += 5_000 } }),
+      // Antes do spawn o Vite ainda não existe: a varredura de portas vê a primeira livre.
+    })
+    t.mock.restoreAll()
+    assert.equal(result.codigo, sobe ? 0 : 1, result.erro)
+  }
+})
+
+test('raiz do Vite lenta sob carga é esperada, não tratada como outro programa (#141)', async () => {
+  const env = setup()
+  let server
+  let pedidosDaRaiz = 0
+  const result = await launchComViteNovo(env, {
+    probeVite: undefined, // a sonda de verdade, contra um servidor local
+    assertPortAvailable: undefined,
+    waitForVite: undefined,
+    spawnVite: (port) => {
+      server = require('node:http').createServer((request, response) => {
+        if (request.url === '/__felixo_dev_marker') return response.end('felixo-ai-core')
+        pedidosDaRaiz += 1
+        if (pedidosDaRaiz === 1) return request.socket.destroy()
+        response.end(env.root)
+      }).listen(port, '127.0.0.1')
+      return { pid: 777, once() {} }
+    },
+  })
+  server?.closeAllConnections()
+  server?.close()
+  assert.equal(result.codigo, 0, result.erro)
+  assert.equal(pedidosDaRaiz, 2)
+})

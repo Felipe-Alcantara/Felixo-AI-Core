@@ -34,6 +34,8 @@ function stateDir(deps = {}) { return path.join(STATE_ROOT, worktreeHash(deps.ap
 /** Porta de partida do Vite da worktree (fora da 5173 do `npm run dev`); se ocupada, ensureVite tenta as seguintes. */
 function viteBasePort(appDir = APP_DIR) { return VITE_PORT_BASE + (parseInt(worktreeHash(appDir).slice(0, 8), 16) % VITE_PORT_SPAN) }
 const DEFAULT_TIMEOUT = 15_000
+// Prazo do Vite: com a máquina carregada ele já levou 122 s para escutar (o `npm run dev` segue com 60 s).
+const VITE_TIMEOUT = 180_000
 // Teto de cada pedido ao CDP: só serve para largar um socket mudo. Com 1 s, um app sob carga nunca respondia a tempo.
 const CDP_REQUEST_TIMEOUT = 10_000
 
@@ -53,8 +55,9 @@ Por padrão a sessão usa um userData temporário e uma janela invisível, e sob
 deliberadamente excepcional e é recusado se o perfil aparentar estar em uso.
 
 --timeout MS troca só o prazo de espera pela porta CDP abrir (padrão 15000ms), depois que
-o Vite já respondeu — não mexe no prazo do Vite em si (esse é fixo, 60s). Útil quando o
-boot do Electron sob Xvfb é mais lento que o padrão, como em runners de CI Linux.
+o Vite já respondeu. Útil quando o boot do Electron sob Xvfb é mais lento que o padrão,
+como em runners de CI Linux. O prazo do Vite é outro: 180s, ou FELIXO_DEVTOOLS_VITE_TIMEOUT_MS.
+Um launch que falha encerra o Vite que ele mesmo subiu.
 
 Sem o binário do Electron o launch falha na hora: o devtools não baixa nem reinstala nada
 (\`npx --no install-electron\` em app/). A saída do Electron vai sempre para \`electron.log\`, na
@@ -202,7 +205,7 @@ async function probeViteDaWorktree(port, appDir) {
   try {
     const { body } = await fetchMarker({ port, path: ROOT_PATH })
     return path.resolve(body.trim()).toLowerCase() === path.resolve(appDir).toLowerCase() ? probe : { status: 'foreign' }
-  } catch { return { status: 'foreign' } }
+  } catch { return { status: 'down' } } // raiz sem resposta sob carga: tentar de novo, não é outro programa
 }
 /**
  * Acha o Vite desta worktree: reaproveita o que já serve esta pasta app/ ou sobe um numa porta livre,
@@ -223,7 +226,22 @@ async function ensureVite(deps = {}) {
     const child = deps.spawnVite
       ? deps.spawnVite(port)
       : createDetached(process.execPath, [path.join(APP_DIR, 'node_modules', 'vite', 'bin', 'vite.js'), '--host', '127.0.0.1'], { cwd: APP_DIR, env, debugLog: env.FELIXO_DEVTOOLS_VITE_LOG || '' }, deps)
-    await (deps.waitForVite ?? waitForFelixoVite)({ probe: () => probeAt(port), port })
+    let exited = ''
+    child.once?.('exit', (code, signal) => { exited = `código ${code ?? 'nenhum'}, sinal ${signal ?? 'nenhum'}` })
+    try {
+      await (deps.waitForVite ?? waitForFelixoVite)({
+        port,
+        timeoutMs: Number(env.FELIXO_DEVTOOLS_VITE_TIMEOUT_MS) || VITE_TIMEOUT,
+        probe: () => {
+          if (exited) throw new Error(`O Vite encerrou antes de escutar na porta ${port} (${exited}). FELIXO_DEVTOOLS_VITE_LOG=<arquivo> guarda a saída dele.`)
+          return probeAt(port)
+        },
+      })
+    } catch (error) {
+      // O Vite é destacado: sem isto ele continua vivo depois que a CLI sai.
+      killTree(child.pid, deps)
+      throw error
+    }
     return { pid: child.pid ?? null, reused: false, port }
   }
   throw new Error(`Nenhuma porta livre para o Vite desta worktree (${VITE_PORT_TRIES} tentadas a partir de ${viteBasePort(appDir)}).`)
@@ -297,14 +315,17 @@ async function launch(options, deps = {}) {
   // monta recebe o ajuste; o app instalado da pessoa nunca é tocado. Windows não usa locale.
   const semUtf8 = (deps.platform ?? process.platform) !== 'win32' && !/utf-?8/i.test(env.LC_ALL || env.LC_CTYPE || env.LANG || '')
   if (semUtf8) { env.LC_ALL = 'C.UTF-8'; env.LANG = 'C.UTF-8' }
+  // O Vite já está no ar: daqui em diante toda falha derruba o que este launch subiu.
+  let child
+  const descartar = async () => {
+    if (child) killTree(child.pid, deps)
+    if (vitePid) killTree(vitePid, deps)
+    if (!options.realProfile) await removeIsolatedProfile(userData, deps)
+    removeState(deps)
+  }
   // A saída do Electron é capturada desde o início: sem isso um launch que falha não deixa
   // pista. O arquivo padrão guarda só o último launch; o escolhido por variável acumula.
   let debugLog = env.FELIXO_DEVTOOLS_DEBUG_LOG
-  if (!debugLog) {
-    debugLog = path.join(stateDir(deps), 'electron.log')
-    fs.mkdirSync(path.dirname(debugLog), { recursive: true })
-    fs.writeFileSync(debugLog, '')
-  }
   // Linux: o Chromium checa o sandbox SUID ao iniciar o processo do navegador, ANTES
   // do main.cjs — sem `chrome-sandbox` root/4755 (contêiner, CI, AppImage) ele aborta com
   // "SUID sandbox helper binary was found, but is not configured correctly" e o CDP nunca
@@ -313,9 +334,20 @@ async function launch(options, deps = {}) {
   // automação: o app normal da pessoa nunca recebe isto.
   const platform = deps.platform ?? process.platform
   const sandboxArgs = platform === 'linux' ? ['--no-sandbox'] : []
-  const child = createDetached(binary, packaged ? sandboxArgs : ['.', ...sandboxArgs], { cwd: deps.appDir ?? APP_DIR, env, windowsHide: !options.visible, debugLog }, deps)
-  const state = { pid: child.pid, port, userData, realProfile: options.realProfile, packaged: packaged || null, vitePid, vitePort: vite.port, worktree: path.resolve(deps.appDir ?? APP_DIR), createdAt: new Date().toISOString() }
-  writeState(state, deps)
+  let state
+  try {
+    if (!debugLog) {
+      debugLog = path.join(stateDir(deps), 'electron.log')
+      fs.mkdirSync(path.dirname(debugLog), { recursive: true })
+      fs.writeFileSync(debugLog, '')
+    }
+    child = createDetached(binary, packaged ? sandboxArgs : ['.', ...sandboxArgs], { cwd: deps.appDir ?? APP_DIR, env, windowsHide: !options.visible, debugLog }, deps)
+    state = { pid: child.pid, port, userData, realProfile: options.realProfile, packaged: packaged || null, vitePid, vitePort: vite.port, worktree: path.resolve(deps.appDir ?? APP_DIR), createdAt: new Date().toISOString() }
+    writeState(state, deps)
+  } catch (error) {
+    await descartar()
+    throw error
+  }
   // Distingue "o Electron morreu ao subir" de "ficou vivo e mudo": sem isso os dois
   // viravam o mesmo 'fetch failed' no fim do timeout (task de CDP sob Xvfb, 20/09).
   let exited = null
@@ -329,20 +361,12 @@ async function launch(options, deps = {}) {
       tail ? `Saída do Electron (${debugLog}):\n${tail}` : `Log do Electron vazio (${debugLog}).`,
     ].filter(Boolean)
     if (detalhes.length) error.message = `${error.message}\n${detalhes.join('\n')}`
-    killTree(child.pid, deps)
-    if (vitePid) killTree(vitePid, deps)
-    if (!options.realProfile) {
-      await removeIsolatedProfile(userData, deps)
-    }
-    removeState(deps)
+    await descartar()
     throw error
   }
   const bridge = await (deps.checkBridge ?? checkBridge)(state, deps)
   if (bridge === false) {
-    killTree(child.pid, deps)
-    if (vitePid) killTree(vitePid, deps)
-    if (!options.realProfile) await removeIsolatedProfile(userData, deps)
-    removeState(deps)
+    await descartar()
     throw new Error(`O app abriu, mas a ponte do preload (window.felixo) não carregou. Causa conhecida: locale sem UTF-8 (LANG/LC_ALL=${env.LC_ALL || env.LANG || 'vazio'}) com caminho de app acentuado (${deps.appDir ?? APP_DIR}). Rode com LANG=C.UTF-8.`)
   }
   if (semUtf8) state.aviso = 'Locale sem UTF-8 no ambiente: o devtools forçou LANG/LC_ALL=C.UTF-8 para o Electron.'
