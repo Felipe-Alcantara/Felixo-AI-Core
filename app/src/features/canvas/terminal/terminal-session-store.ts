@@ -6,6 +6,7 @@ import { findSpanningUrlLinks } from './terminal-spanning-url-links'
 import { TERMINAL_URL_REGEX } from './terminal-url-regex'
 import {
   describeTerminalLinkHover,
+  isAllowedTerminalExternalLink,
   isTerminalLinkDragGesture,
   isTerminalLinkGesture,
 } from './terminal-external-link'
@@ -1554,6 +1555,9 @@ export class TerminalSessionStore {
     // existe, o gesto está indefinido e ninguém — nem a CLI, nem a seleção —
     // recebeu nada.
     let pendingDown: MouseEvent | null = null
+    // O link da web em que o gesto retido começou: esse clique não vai à CLI.
+    let pendingLink: string | undefined
+    const openChooser = (url: string, anchor: LinkChooserAnchor): void => this.openLinkChooserFor(session, url, anchor)
 
     // O documento/janela onde o gesto começou: o xterm pode estar numa janela
     // auxiliar, e o `document` global é o da principal.
@@ -1584,7 +1588,7 @@ export class TerminalSessionStore {
       redispatch(origin, 'mousemove', buildReplayEventInit(event as MouseEvent))
     }
 
-    // Soltou sem sair do lugar: é clique, e a CLI precisa dele inteiro. O par
+    // Soltou sem sair do lugar: é clique, e fora de um link a CLI precisa dele inteiro. O par
     // é devolvido na ordem original, sem modificador nenhum; o `mouseup` real
     // é engolido no lugar dele para o processo não receber duas soltas.
     function onDocumentUp(event: Event): void {
@@ -1597,6 +1601,13 @@ export class TerminalSessionStore {
       forget()
       event.preventDefault()
       event.stopImmediatePropagation()
+      if (pendingLink) {
+        // Com o mouse ligado, Claude Code e Codex abrem o link sozinhos ao receber o clique (o Codex, até o
+        // simples). Quem decide é o menu do app; o clique simples só foca o terminal.
+        session.terminal.focus()
+        if (isTerminalLinkGesture(origin, isMac)) openChooser(pendingLink, { x: up.clientX, y: up.clientY })
+        return
+      }
       redispatch(origin, 'mousedown', buildReplayEventInit(origin))
       redispatch(origin, 'mouseup', buildReplayEventInit(up))
     }
@@ -1656,6 +1667,16 @@ export class TerminalSessionStore {
 
         const mouseTrackingActive = session.terminal.modes.mouseTrackingMode !== 'none'
 
+        const link = session.hoveredLink
+        const webLink =
+          mouseTrackingActive && mouseEvent.button === 0 && link && isAllowedTerminalExternalLink(link) ? link : undefined
+        // No macOS o Ctrl+clique não é retido (é o secundário, e o menu vem do `contextmenu`), mas
+        // sobre um link também não pode chegar à CLI.
+        if (webLink && isMac && mouseEvent.ctrlKey) {
+          event.stopImmediatePropagation()
+          return
+        }
+
         if (
           !shouldDeferMouseDown(mouseEvent, mouseTrackingActive, isMac) ||
           xtermAlreadyForcesSelection(mouseEvent, isMac)
@@ -1667,6 +1688,7 @@ export class TerminalSessionStore {
         event.stopImmediatePropagation()
 
         pendingDown = mouseEvent
+        pendingLink = webLink
         // No documento, e em captura: o gesto continua valendo se o ponteiro
         // sair do terminal, e a decisão precisa acontecer antes de qualquer
         // outro interessado no mesmo evento.

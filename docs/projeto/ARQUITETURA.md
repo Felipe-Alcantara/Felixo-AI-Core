@@ -2046,10 +2046,15 @@ No terminal, os dois caminhos de link (WebLinksAddon e OSC 8) usam o mesmo
 seleção, mouse das CLIs de tela cheia). Ctrl/Cmd+arrastar é seleção, não
 pedido. As regras de gesto e plataforma:
 
+- **CLI com o mouse ligado.** Sobre um link da web, o botão principal não é
+  repassado à CLI, nem no clique simples: o Claude Code e o Codex abrem o link
+  sozinhos ao recebê-lo, sem o menu (visto no app publicado, com as CLIs reais;
+  no Codex bastava o clique simples). O `mouseup` retido pede o menu direto,
+  porque o xterm não chega a ver o gesto. Fora de um link, a CLI recebe tudo.
 - **Toque.** Vale como gesto porque um dedo não tem Ctrl: o Chromium marca o
   evento de mouse que vem de toque em `sourceCapabilities.firesTouchEvents`.
-  Com o mouse tracking ligado (Claude Code, Codex), o replay do mousedown
-  retido copia essa marca.
+  Com o mouse tracking ligado (Claude Code, Codex), o gesto retido leva essa
+  marca até o menu; fora de um link, o replay a copia.
 - **Ctrl no macOS.** Só Cmd é modificador de link. O Ctrl+clique é o clique
   secundário do sistema: chega como `contextmenu` já no mousedown, e contá-lo
   de novo no mouseup pedia o menu duas vezes. Por isso, com o mouse tracking,
