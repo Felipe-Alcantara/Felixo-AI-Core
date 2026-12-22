@@ -735,7 +735,7 @@ O arquivo de troca (`felixo-agent-preset`, `version: 1`) omite id, pasta e a
 marca de nativo, e a importacao recusa versao maior que a que conhece.
 
 Nativos (Tasks do Notion, Escritor de tasks, Diretor de live, Assistente 3D,
-Revisor de PR, Depurador, Par de programacao no VS Code) moram no codigo: atualizam com o app e nao se editam — duplica-se. O Escritor de tasks usa a
+Revisor de PR, Auditor do pacote, Depurador, Par de programacao no VS Code) moram no codigo: atualizam com o app e nao se editam — duplica-se. O Escritor de tasks usa a
 entrada `notion` (conexao e database do app, `NotionDatabaseField`): o agente recebe
 o `database_id` como texto e a conexao vira `NOTION_TOKEN` so no terminal dele
 (`applyPresetLaunch` -> `notionConnectionId`). O botao "Escrever tarefas" do bloco
