@@ -2967,9 +2967,10 @@ artefato realmente baixado/servido, não uma duplicata da primeira.
 `electron/core/supervised-process.cjs` é o ciclo de vida de um comando que termina
 sozinho: nasce (líder de grupo no POSIX), guarda o fim da saída, vence o prazo,
 aceita `signal`, mata a árvore e resolve uma vez. Quem mata a árvore é quem resolve.
-`runBufferedCommand` (pip, script e consultas às CLIs) e a geração de imagem pelo
-Openia só traduzem o resultado. Comando novo usa esse módulo, não um `spawn` próprio.
-O `runCommand` do instalador do npm ainda tem a cópia dele.
+`runBufferedCommand` (pip, script e consultas às CLIs), `runOpeniaCommand` (registro,
+modelos e chave do Openia) e a geração de imagem só traduzem o resultado. Comando novo
+usa esse módulo, não um `spawn` próprio. O `runCommand` do instalador do npm ainda tem
+a cópia dele.
 
 ## Instalação de CLI em andamento: Cancelar e fechar o app
 
