@@ -76,6 +76,7 @@ import { activeWorktree } from '../services/worktree'
 import { CheckerReviewNotice } from './AgentReviewsPanel'
 import { DICA_DE_DESTACAR, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
 import { assinarTerminaisEmJanela, terminaisEmJanela } from './terminal-detach'
+import { useI18n } from '../../i18n/useI18n'
 
 type TerminalNodeDataWithHandlers = TerminalNodeData & {
   /** `sideBySide` (Ctrl/Cmd+clique): abre ao lado dos agentes já na gaveta. */
@@ -121,6 +122,7 @@ const RESUME_BANNER_FULL_MIN_HEIGHT = 240
  * running in the background via the session store regardless.
  */
 function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
+  const { t } = useI18n()
   const nodeData = (data ?? {}) as TerminalNodeDataWithHandlers
   const store = useTerminalSessions()
   const { performanceMode } = usePerformanceMode()
@@ -310,7 +312,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
   // O main só abre claude.ai/code/session_*, a mesma conferência do Agente na nuvem.
   const openRemoteControl = async (url: string) => {
     const result = await window.felixo?.cloudSession?.open({ url }).catch(() => null)
-    setRemoteControlError(result?.ok ? null : (result?.message ?? 'Não foi possível abrir o navegador.'))
+    setRemoteControlError(result?.ok ? null : (result?.message ?? t('agentes.cartao.falhaNavegador')))
   }
   // A faixa visível agora, com as ações do estado do processo: falha com o
   // agente de pé ganha "Dispensar aviso" (ver `visibleTerminalResumeBanner`).
@@ -345,7 +347,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
 
   const confirmRestartOfLiveProcess = () =>
     !hasLiveProcess ||
-    window.confirm('O processo deste terminal ainda está rodando. Reiniciar mesmo assim?')
+    window.confirm(t('agentes.gaveta.reiniciarVivo'))
 
   const restartUnavailable = nodeData.resumeVersionPending ? TERMINAL_RESTART_WAITING_CLI_VERSION : undefined
 
@@ -415,10 +417,10 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           type="button"
           className={`felixo-btn-icon nodrag rounded-sm p-0.5 ${restartUnavailable ? 'cursor-not-allowed opacity-40' : 'opacity-70 hover:bg-black/20 hover:opacity-100'}`}
           onClick={restart}
-          aria-label="Reiniciar terminal"
+          aria-label={t('agentes.gaveta.reiniciarTerminal')}
           aria-disabled={restartUnavailable ? true : undefined}
           aria-description={restartUnavailable}
-          title={restartUnavailable ?? 'Reiniciar terminal'}
+          title={restartUnavailable ?? t('agentes.gaveta.reiniciarTerminal')}
         >
           <RotateCcw size={13} />
         </button>
@@ -426,8 +428,8 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           type="button"
           className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
           onClick={() => nodeData.onDetails?.(id)}
-          aria-label="Ver detalhes do terminal"
-          title="Ver detalhes"
+          aria-label={t('agentes.cartao.detalhes')}
+          title={t('agentes.cartao.verDetalhes')}
         >
           <Info size={13} />
         </button>
@@ -435,8 +437,8 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           type="button"
           className={`felixo-btn-icon nodrag rounded-sm p-0.5 hover:bg-black/20 hover:opacity-100 ${modoDaJanela ? 'text-(--f-core-active)' : 'opacity-70'}`}
           onClick={() => nodeData.onOpenWindow?.(id)}
-          aria-label={modoDaJanela ? 'Trazer a janela do terminal para a frente' : 'Abrir terminal em janela'}
-          title={modoDaJanela ? 'Trazer a janela para a frente' : DICA_DE_DESTACAR}
+          aria-label={modoDaJanela ? t('agentes.cartao.janelaFrente') : t('agentes.cartao.emJanela')}
+          title={modoDaJanela ? t('agentes.cartao.janelaFrenteDica') : DICA_DE_DESTACAR}
           data-felixo-abrir-em-janela
         >
           <AppWindow size={13} />
@@ -445,8 +447,8 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           type="button"
           className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
           onClick={() => nodeData.onExpand?.(id, { sideBySide: true })}
-          aria-label="Abrir ao lado"
-          title="Abrir ao lado dos agentes que já estão na gaveta"
+          aria-label={t('agentes.cartao.aoLado')}
+          title={t('agentes.cartao.aoLadoDica')}
         >
           <Columns2 size={13} />
         </button>
@@ -455,8 +457,8 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
           onClick={(event) => nodeData.onExpand?.(id, { sideBySide: event.ctrlKey || event.metaKey })}
           data-terminal-expand-trigger={id}
-          aria-label="Expandir terminal"
-          title="Expandir (Ctrl/Cmd+clique abre ao lado dos outros)"
+          aria-label={t('agentes.gaveta.expandir')}
+          title={t('agentes.cartao.expandirDica')}
         >
           <Maximize2 size={13} />
         </button>
@@ -469,12 +471,12 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           </span>
         )}
         <span className="felixo-node-context-name">{repository || provider.label}</span>
-        {naMesa && <span className="shrink-0 rounded-sm bg-white/10 px-1">na mesa</span>}
+        {naMesa && <span className="shrink-0 rounded-sm bg-white/10 px-1">{t('agentes.cartao.naMesa')}</span>}
         {/* Nesta linha, não nas ações do cabeçalho: no tamanho mínimo do bloco um botão a mais cortaria o X. */}
         {nodeData.cwd && isKnownAgentCommand(nodeData.command) && (
           <OpenInVsCodeButton
             path={nodeData.cwd}
-            label="Abrir a pasta no VS Code"
+            label={t('agentes.cartao.vscode')}
             size={11}
             className="felixo-btn-icon nodrag shrink-0 rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
           />
@@ -484,15 +486,15 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
             {snapshot.subject}
           </span>
         )}
-        {configuredModel && <span className="felixo-node-model" title={`Modelo configurado na criação: ${configuredModel}`}>{configuredModel}</span>}
+        {configuredModel && <span className="felixo-node-model" title={t('agentes.cartao.modeloConfigurado', { modelo: configuredModel })}>{configuredModel}</span>}
         {accountChip && (
           <span className="felixo-node-account" title={accountChip.title}>
             {accountChip.text}
           </span>
         )}
         {modoDaJanela && (
-          <span className="felixo-node-account" data-terminal-em-janela title="O terminal está numa janela própria">
-            {modoDaJanela === 'pip' ? 'em PiP' : 'em janela'}
+          <span className="felixo-node-account" data-terminal-em-janela title={t('agentes.cartao.janelaPropria')}>
+            {modoDaJanela === 'pip' ? t('agentes.cartao.emPip') : t('agentes.cartao.emJanelaSelo')}
           </span>
         )}
         <McpSaudeBadge command={nodeData.command} mcpIds={nodeData.mcpIds} accountId={nodeData.accountId} />
@@ -504,18 +506,18 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
       {remoteControlOn && (
         <div className="nodrag flex shrink-0 flex-wrap items-center gap-1.5 px-2 pt-1 text-[10px] text-zinc-400" data-terminal-remote-control>
           <Smartphone size={11} aria-hidden="true" />
-          <span title="A sessão pode ser acompanhada pelo app Claude do celular e em claude.ai/code">
-            Remote Control ligado
+          <span title={t('agentes.cartao.remotoDica')}>
+            {t('agentes.cartao.remotoLigado')}
           </span>
           {isCloudSessionUrl(remoteControlUrl) && (
             <button
               type="button"
               className="felixo-btn nodrag ml-auto rounded-sm bg-white/6 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:bg-white/12"
               onClick={() => void openRemoteControl(remoteControlUrl)}
-              aria-label="Abrir no navegador a sessão do Remote Control"
+              aria-label={t('agentes.cartao.remotoAbrir')}
               title={remoteControlUrl}
             >
-              Abrir no navegador
+              {t('agentes.cartao.abrirNavegador')}
             </button>
           )}
           {remoteControlError && (
@@ -582,10 +584,10 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
               <button
                 type="button"
                 onClick={(event) => nodeData.onExpand?.(id, { sideBySide: event.ctrlKey || event.metaKey })}
-                title="Abrir a gaveta com as opções da retomada"
+                title={t('agentes.cartao.opcoesRetomada')}
                 className="felixo-btn my-px shrink-0 rounded-sm bg-black/25 px-1.5 py-0.5 text-[10px] text-zinc-100 hover:bg-black/40"
               >
-                Ver opções
+                {t('agentes.cartao.verOpcoes')}
               </button>
             </div>
           )}
@@ -680,9 +682,9 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
         type="button"
         onClick={(event) => nodeData.onExpand?.(id, { sideBySide: event.ctrlKey || event.metaKey })}
         data-terminal-expand-trigger={id}
-        title="Ctrl/Cmd+clique abre ao lado dos outros agentes"
+        title={t('agentes.cartao.dicaPrevia')}
         className={`felixo-node-preview felixo-paleta-escura nodrag nowheel nopan flex min-h-0 flex-1 flex-col text-left ${resumeBannerCollapsed ? 'gap-0.5 px-2 py-0.5' : 'gap-1 p-2'}`}
-        aria-label={`Abrir ${nodeData.label || provider.label}`}
+        aria-label={t('agentes.cartao.abrirNome', { nome: nodeData.label || provider.label })}
       >
         {/* No bloco baixo a linha da faixa já diz que ele espera a escolha: o selo tomaria a altura da prévia. */}
         {!(resumeBannerCollapsed && awaitingResumeChoice) && (
@@ -737,10 +739,10 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
             ))
           ) : awaitingResumeChoice ? (
             <span className="text-zinc-500">
-              {resumeBannerCollapsed ? 'Nada foi iniciado.' : 'Nada foi iniciado: escolha acima como abrir a conversa.'}
+              {resumeBannerCollapsed ? t('agentes.cartao.nadaIniciado') : t('agentes.cartao.nadaIniciadoEscolha')}
             </span>
           ) : (
-            <span className="text-zinc-600">{resumeStartText ?? 'Sem saída ainda…'}</span>
+            <span className="text-zinc-600">{resumeStartText ?? t('agentes.cartao.semSaida')}</span>
           )}
         </div>
       </button>
@@ -793,6 +795,7 @@ function ActivityBadge({
   /** Retomada pendente e nenhum processo: o bloco espera a escolha da pessoa. */
   awaitingResumeChoice?: boolean
 }) {
+  const { t } = useI18n()
   if (awaitingResumeChoice) {
     return (
       <span className="felixo-node-activity flex items-center gap-1 text-[11px] font-medium text-(--color-warning)">
@@ -803,18 +806,18 @@ function ActivityBadge({
   }
 
   const config: Record<SessionActivity, { label: string; className: string }> = {
-    starting: { label: 'iniciando…', className: 'text-(--color-warning)' },
-    working: { label: 'trabalhando', className: 'text-(--f-core-white-soft)' },
+    starting: { label: t('agentes.estado.iniciando'), className: 'text-(--color-warning)' },
+    working: { label: t('agentes.estado.trabalhando'), className: 'text-(--f-core-white-soft)' },
     waiting_approval: {
       label: waitingLabel(blockKind),
       className: 'text-(--color-warning)',
     },
-    idle: { label: 'aguardando', className: 'text-(--f-core-white-soft)' },
+    idle: { label: t('agentes.estado.aguardando'), className: 'text-(--f-core-white-soft)' },
     exited: {
-      label: `encerrado${exitCode != null ? ` (${exitCode})` : ''}`,
+      label: `${t('agentes.estado.encerrado')}${exitCode != null ? ` (${exitCode})` : ''}`,
       className: 'text-zinc-500',
     },
-    error: { label: 'erro', className: 'text-theme-error' },
+    error: { label: t('agentes.estado.erro'), className: 'text-theme-error' },
   }
   const { label, className } = config[activity]
 

@@ -16,6 +16,7 @@ import { restoreFocusIfLost } from '../services/restore-focus'
 import { reportActionFailure } from '../services/canvas-persistence-status'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
 import { buildTeamLaunch, type TeamLaunch } from '../services/agent-team-template'
+import { useI18n } from '../../i18n/useI18n'
 
 export type { NewTerminalOptions } from '../services/new-terminal-options'
 
@@ -58,6 +59,7 @@ export function TerminalMenu({
   onAddClaudeApi,
   onAddFolder,
 }: TerminalMenuProps) {
+  const { t } = useI18n()
   const fieldIdPrefix = useId()
   const [open, setOpen] = useState(false)
   const config = useAgentConfig(projects)
@@ -172,7 +174,7 @@ export function TerminalMenu({
       window.requestAnimationFrame(() => triggerRef.current?.focus())
     } catch (error) {
       // IPC rejeitado no preparo (contas, chaves): sem isto virava rejeição não tratada e o clique não dizia nada.
-      reportActionFailure('abrir-agente', mensagemDeFalha(error, 'Não foi possível preparar o agente.'))
+      reportActionFailure('abrir-agente', mensagemDeFalha(error, t('agentes.menu.falhaPreparar')))
     } finally {
       setLaunching(false)
     }
@@ -220,7 +222,7 @@ export function TerminalMenu({
       window.requestAnimationFrame(() => triggerRef.current?.focus())
     } catch (error) {
       // IPC rejeitado no preparo (contas, chaves): sem isto virava rejeição não tratada e o clique não dizia nada.
-      reportActionFailure('abrir-agente', mensagemDeFalha(error, 'Não foi possível preparar o agente.'))
+      reportActionFailure('abrir-agente', mensagemDeFalha(error, t('agentes.menu.falhaPreparar')))
     } finally {
       setLaunching(false)
     }
@@ -252,7 +254,7 @@ export function TerminalMenu({
       config.setName('')
     } catch (error) {
       // IPC rejeitado no preparo (contas, chaves): sem isto virava rejeição não tratada e o clique não dizia nada.
-      reportActionFailure('abrir-agente', mensagemDeFalha(error, 'Não foi possível preparar o agente.'))
+      reportActionFailure('abrir-agente', mensagemDeFalha(error, t('agentes.menu.falhaPreparar')))
     } finally {
       setLaunching(false)
     }
@@ -278,7 +280,7 @@ export function TerminalMenu({
       }
     } catch (error) {
       // IPC rejeitado no preparo (contas, chaves): sem isto virava rejeição não tratada e o clique não dizia nada.
-      reportActionFailure('abrir-agente', mensagemDeFalha(error, 'Não foi possível preparar o agente.'))
+      reportActionFailure('abrir-agente', mensagemDeFalha(error, t('agentes.menu.falhaPreparar')))
     } finally {
       setLaunching(false)
     }
@@ -330,13 +332,13 @@ export function TerminalMenu({
           className="felixo-btn-flat flex flex-1 items-center gap-2 bg-transparent px-3 py-2 text-sm text-(--f-core-white-soft) hover:bg-white/6 disabled:opacity-50"
         >
           <TerminalSquare size={16} />
-          Agente
+          {t('agentes.agente')}
         </button>
         <button
           type="button"
           onClick={toggleSettings}
           className="felixo-btn-flat border-l border-white/10 bg-zinc-800 px-1.5 text-zinc-300 hover:bg-zinc-700"
-          aria-label="Configurar novo agente"
+          aria-label={t('agentes.menu.configurar')}
           aria-controls={`${fieldIdPrefix}-settings`}
           aria-expanded={open}
         >
@@ -348,7 +350,7 @@ export function TerminalMenu({
         <div
           id={`${fieldIdPrefix}-settings`}
           role="group"
-          aria-label="Configurar novo agente"
+          aria-label={t('agentes.menu.configurar')}
           onPointerDown={(event) => event.stopPropagation()}
           onMouseDown={(event) => event.stopPropagation()}
           className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-3 shadow-xl ring-1 ring-white/10"
@@ -378,7 +380,7 @@ export function TerminalMenu({
               }`}
             >
               {isCloud && <Cloud size={14} aria-hidden="true" />}
-              {isCloud ? 'Abrir agente na nuvem' : config.isClaudeApi ? 'Abrir conversa' : 'Abrir agente'}
+              {isCloud ? t('agentes.menu.abrirNuvem') : config.isClaudeApi ? t('agentes.menu.abrirConversa') : t('agentes.menu.abrirAgente')}
             </button>
             {/* A fila inicia vários terminais de uma vez; a nuvem sempre passa
                 pela confirmação do próprio cartão, então não entra nela. */}
@@ -387,8 +389,8 @@ export function TerminalMenu({
                 type="button"
                 onClick={() => void queueCurrent()}
                 disabled={launching || Boolean(config.accountSelectionIssue)}
-                title="Adicionar esta configuração à fila, para iniciar vários terminais de uma vez"
-                aria-label="Adicionar à fila de terminais"
+                title={t('agentes.menu.filaDica')}
+                aria-label={t('agentes.menu.filaRotulo')}
                 className="felixo-btn-icon flex items-center justify-center rounded-sm bg-zinc-700 px-2 text-zinc-100 hover:bg-zinc-600"
               >
                 <Plus size={14} />
@@ -407,27 +409,27 @@ export function TerminalMenu({
               }
               title={
                 config.accountId === CHAIN_ACCOUNT_VALUE
-                  ? 'A conta automática (cadeia) não vale para o time: escolha uma conta fixa'
-                  : 'Abre 4 agentes já ligados, com um plano compartilhado: coordenador, dois produtores e checador (sem worktree)'
+                  ? t('agentes.menu.timeSemCadeia')
+                  : t('agentes.menu.timeDica')
               }
               className="felixo-btn mt-1.5 w-full rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-600 disabled:opacity-50"
             >
-              Abrir como time (4 agentes)
+              {t('agentes.menu.time')}
             </button>
           )}
 
           {queue.length > 0 && (
             <div className="mt-3 border-t border-white/10 pt-3">
               <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-zinc-400">
-                <span>Fila ({queue.length})</span>
+                <span>{t('agentes.menu.fila', { total: queue.length })}</span>
                 <button
                   type="button"
                   onClick={() => {
                     discardQueued(queue)
                     setQueue([])
                   }}
-                  title="Esvaziar fila"
-                  aria-label="Esvaziar fila de terminais"
+                  title={t('agentes.menu.esvaziar')}
+                  aria-label={t('agentes.menu.esvaziarRotulo')}
                   className="felixo-btn-icon text-zinc-500 hover:text-zinc-300"
                 >
                   <Trash2 size={12} />
@@ -443,14 +445,14 @@ export function TerminalMenu({
                       <input
                         value={item.options.label}
                         onChange={(event) => renameQueued(index, event.target.value)}
-                        title="Renomear antes de iniciar"
-                        aria-label={`Renomear "${item.options.label}" antes de iniciar`}
+                        title={t('agentes.menu.renomear')}
+                        aria-label={t('agentes.menu.renomearNome', { nome: item.options.label ?? '' })}
                         className="min-w-0 flex-1 rounded-sm bg-transparent px-1 py-0.5 text-xs text-zinc-200 outline-hidden ring-1 ring-transparent hover:ring-white/10 focus:bg-zinc-950 focus:ring-white/40"
                       />
                       <button
                         type="button"
                         onClick={() => removeQueued(index)}
-                        aria-label={`Remover "${item.options.label}" da fila`}
+                        aria-label={t('agentes.menu.removerFila', { nome: item.options.label ?? '' })}
                         className="felixo-btn-icon shrink-0 text-zinc-500 hover:text-zinc-300"
                       >
                         <X size={12} />
@@ -458,12 +460,12 @@ export function TerminalMenu({
                     </div>
                     {item.chain && (
                       <p className="px-1 text-[11px] text-zinc-400">
-                        Automática (cadeia): {item.chain.summary}
+                        {t('agentes.menu.cadeiaResumo', { resumo: item.chain.summary })}
                       </p>
                     )}
                     {item.chain?.message && (
                       <p role="alert" className="px-1 text-[11px] text-amber-300">
-                        Não abriu: {item.chain.message}
+                        {t('agentes.menu.naoAbriu', { motivo: item.chain.message })}
                       </p>
                     )}
                   </li>
@@ -475,12 +477,12 @@ export function TerminalMenu({
                 disabled={launching}
                 title={
                   queue.some((item) => item.chain)
-                    ? 'Iniciar confirma a conta mostrada em cada item "Automática (cadeia)"'
+                    ? t('agentes.menu.iniciarConfirma')
                     : undefined
                 }
                 className="felixo-btn w-full rounded-sm felixo-primary-action px-3 py-1.5 text-sm disabled:opacity-50"
               >
-                Iniciar {queue.length} {queue.length === 1 ? 'terminal' : 'terminais'}
+                {t(queue.length === 1 ? 'agentes.menu.iniciar.um' : 'agentes.menu.iniciar.varios', { total: queue.length })}
               </button>
             </div>
           )}
