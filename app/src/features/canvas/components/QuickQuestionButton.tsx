@@ -48,7 +48,7 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
   const [moduleId, setModuleId] = useState('')
   const module = modules.find((item) => item.id === moduleId) ?? modules[0] ?? null
   const run = module ? resolveQuickQuestionRun(module, settings) : null
-  const account = useChatAccount(run?.cli, QUICK_QUESTION_ACCOUNT_KEY)
+  const account = useChatAccount(run?.cli, QUICK_QUESTION_ACCOUNT_KEY, open)
   const chat = useQuickQuestion({ module, settings, account: account.selection })
   const [question, setQuestion] = useState('')
   const [feedback, setFeedback] = useState<string | null>(null)
