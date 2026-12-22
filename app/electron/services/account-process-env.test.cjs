@@ -69,8 +69,10 @@ function terminalEnv(store, account) {
   } finally {
     manager.killAll({ force: true })
   }
-  // A identidade do terminal (felixo github pedir) é só do PTY; o resto do ambiente deve bater.
-  const { FELIXO_TERMINAL_ID: _terminalId, ...env } = calls[0]
+  // A identidade do terminal (felixo github pedir) e a ponte com o editor (só do Claude) são só do PTY;
+  // o resto do ambiente deve bater.
+  const { FELIXO_TERMINAL_ID: _terminalId, CLAUDE_CODE_AUTO_CONNECT_IDE: ponte, ...env } = calls[0]
+  assert.equal(ponte, account.providerId === 'claude' ? 'false' : undefined)
   return env
 }
 
