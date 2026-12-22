@@ -204,6 +204,9 @@ test('versão 2: avançado, aceite de termos e job longo entram no servidor; whe
   assert.equal(completo, '')
   assert.match(comDefeito((_, felixo) => (felixo.avancado = true)), /o valor deve ser 2/)
   assert.match(comDefeito((_, felixo) => (felixo.ferramentasBloqueadas = ['apagar'])), /o valor deve ser 2/)
+  assert.match(comDefeito((_, felixo) => (felixo.confirmacao = { ferramentas: ['publicar'], aviso: 'x' })), /o valor deve ser 2/)
+  assert.match(comDefeito((_, felixo) => (felixo.conectorClaude = 'claude.ai X')), /o valor deve ser 2/)
+  assert.match(comDefeito((_, felixo) => Object.assign(felixo, { schemaVersao: 2, confirmacao: { ferramentas: [], aviso: 'x' } })), /não pode ficar vazio/)
   assert.match(
     comDefeito((_, felixo) => ((felixo.schemaVersao = 2), (felixo.jobLongo = { descricao: 'x', estimativaAntes: true, cancelavel: false }))),
     /o valor deve ser true/,

@@ -21,6 +21,7 @@ const BLENDER_OFICIAL = require('../../../../../resources/mcp-catalogo/blender-o
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
 const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
 const PLAYWRIGHT = require('../../../../../resources/mcp-catalogo/playwright.json') as McpCatalogEntry
+const DESCRIPT = require('../../../../../resources/mcp-catalogo/descript.json') as McpCatalogEntry
 const PORKBUN = require('../../../../../resources/mcp-catalogo/porkbun.json') as McpCatalogEntry
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
@@ -356,6 +357,21 @@ describe('catálogo de MCPs (tela)', () => {
     await clicar('Testar')
     await clicar('Concluir')
     expect(screen.getByRole('link', { name: 'Abrir o acesso de API no Porkbun' }).getAttribute('href')).toBe('https://porkbun.com/account/api')
+  })
+
+  it('Descript: avisa o custo, que publicar sempre pede o sim, e ensina a escolher a Drive no login', async () => {
+    montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: DESCRIPT, instalado: false, compativel: true }] })) })
+    await act(async () => {})
+    await clicar('Ver e instalar Descript')
+    const tela = screen.getByRole('group', { name: 'Instalação de Descript' }).textContent ?? ''
+    for (const trecho of ['gasta minutos', 'gasta créditos', 'publish_project sempre pede a sua confirmação no Claude', 'não é entregue ao Codex nem ao Gemini', 'não é gravado nos arquivos das CLIs', 'não gera imagem nem vídeo']) {
+      expect(tela).toContain(trecho)
+    }
+    expect(tela).not.toContain('usa todas as ferramentas sem perguntar')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(screen.getByText(/escolher a Drive/)).toBeTruthy()
+    expect(document.querySelector('input[type="password"]')).toBeNull()
   })
 
   it('avisa a versão nova com o link do que mudou, sem atualizar nada', async () => {

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.descript/mcp",
+  "title": "Descript",
+  "description": "Editar vídeo e áudio por texto: importar, tirar vícios de linguagem, legendar e transcrever.",
+  "version": "1.0.0",
+  "websiteUrl": "https://help.descript.com/api-and-mcp/mcp",
+  "remotes": [{ "type": "streamable-http", "url": "https://api.descript.com/v2/mcp" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "descript",
+    "nome": "Descript",
+    "categoria": "criativo/video-audio",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial",
+      "mantenedor": "Descript"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": ["openid", "profile", "offline_access", "mcp:call_tool", "mcp:full_access"],
+      "passos": [
+        "Ter uma conta Descript. Não há chave para copiar: o login é no navegador.",
+        "No login, escolher a Drive. O agente só enxerga essa Drive; para trocar, saia do Descript no navegador e conecte de novo.",
+        "Se o seu Claude já usa o conector Descript do claude.ai, não precisa entrar de novo nele: o app mantém o conector."
+      ]
+    },
+    "preRequisitos": ["Conta Descript. O plano grátis dá 1 hora de mídia por mês e 100 créditos de IA uma vez só."],
+    "saude": { "tipo": "ferramenta", "ferramenta": "get_drive_info" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
+      { "id": "codex", "observacao": "Login ainda não medido. Não recebe publish_project." },
+      { "id": "gemini", "observacao": "Login ainda não medido. Não recebe publish_project." }
+    ],
+    "ferramentasQueAgemFora": [
+      "publish_project",
+      "prompt_project_agent",
+      "import_media",
+      "import_drive_media",
+      "export_timeline",
+      "cancel_job",
+      "create_social_clips",
+      "transcribe_audio_video",
+      "import-claude-motion-from-url",
+      "send_feedback"
+    ],
+    "confirmacao": {
+      "ferramentas": ["publish_project"],
+      "padroes": { "access_level": "private" },
+      "aviso": "Publicar cria um link no Descript. Quem vê, pelo access_level: private = só você; drive = sua equipe; unlisted = quem tiver o link; public = qualquer pessoa. Sem pedir outro, o app usa private. Se isto já foi publicado, o link já enviado passa a mostrar o conteúdo novo."
+    },
+    "conectorClaude": "claude.ai Descript",
+    "riscos": [
+      "Importar mídia gasta minutos do plano: uma gravação longa pode acabar com a hora grátis do mês.",
+      "Editar com o Underlord, o editor de IA do Descript, gasta créditos de IA.",
+      "Publicar cria um link; publicar de novo troca o conteúdo do link que você já enviou.",
+      "Arquivos do seu computador são enviados para o Descript.",
+      "O app não mostra o saldo de minutos e créditos: confira no Descript.",
+      "Se o seu Claude já usa o conector Descript do claude.ai, o app não entrega outra cópia a ele. O conector não gera imagem nem vídeo."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Revogar a conexão nas configurações da sua conta Descript."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://help.descript.com/api-and-mcp/mcp",
+      "https://help.descript.com/api-and-mcp/mcp-custom",
+      "https://help.descript.com/api-and-mcp/mcp-claude",
+      "https://api.descript.com/.well-known/oauth-protected-resource/v2/mcp",
+      "https://www.descript.com/pricing"
+    ]
+  }
+}

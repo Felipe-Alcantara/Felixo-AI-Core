@@ -426,7 +426,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             </p>
           )}
           <p className="mt-2 text-xs text-(--color-warning)">
-            No modo yolo o agente usa {bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.
+            {felixo.confirmacao
+              ? `${felixo.confirmacao.ferramentas.join(', ')} sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue ao Codex nem ao Gemini. No modo yolo o agente usa as outras ferramentas sem perguntar.`
+              : `No modo yolo o agente usa ${bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (
             <p className="mt-1 text-xs text-zinc-400">
@@ -445,7 +447,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               ? 'O acesso fica no cofre do app e só chega ao agente pelo ambiente do terminal: não é gravado nos arquivos das CLIs nem aparece na linha de comando.'
               : bloqueadas.length > 0
                 ? 'Este MCP só chega aos agentes abertos pelo app: nada é gravado nos arquivos das CLIs.'
-              : 'Senha ou chave fica no cofre do app e chega ao agente pelo ambiente do terminal. Só se você marcar “Também gravar nas CLIs do sistema”, em Meus MCPs, ela vai em texto para a configuração das CLIs.'}
+                : felixo.confirmacao
+                ? 'Este MCP não é gravado nos arquivos das CLIs do sistema, onde ninguém pediria a confirmação: só os agentes abertos pelo app o recebem.'
+                : 'Senha ou chave fica no cofre do app e chega ao agente pelo ambiente do terminal. Só se você marcar “Também gravar nas CLIs do sistema”, em Meus MCPs, ela vai em texto para a configuração das CLIs.'}
           </p>
           {felixo.avancado && (
             <p className="mt-2 text-xs text-(--color-warning)">Item avançado: pede conhecimento técnico.</p>

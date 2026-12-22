@@ -373,6 +373,21 @@ test('entrada remota não instala nada e usa a url do server.json', async () => 
   assert.deepEqual(pastas(), [])
 })
 
+test('Descript: endereço genérico, sem chave, e a confirmação não se perde nem vai para as CLIs do sistema', async () => {
+  const { catalog, registry, pastas } = montar()
+  assert.deepEqual(await catalog.preparar('descript'), { ok: true })
+  const salvo = await catalog.concluir('descript')
+  assert.equal(salvo.url, 'https://api.descript.com/v2/mcp')
+  assert.deepEqual([salvo.segredos, pastas()], [[], []])
+  assert.deepEqual(salvo.confirmacao.ferramentas, ['publish_project'])
+  assert.deepEqual(salvo.confirmacao.padroes, { access_level: 'private' })
+  assert.equal(salvo.conectorClaude, 'claude.ai Descript')
+  // A tela genérica não conhece os campos novos: editar por ela não solta a confirmação.
+  const { confirmacao, conectorClaude, ...daTela } = salvo
+  const editado = await registry.save({ ...daTela, gravarNasClis: true })
+  assert.deepEqual([editado.confirmacao, editado.conectorClaude, editado.gravarNasClis], [confirmacao, conectorClaude, false])
+})
+
 test('ElevenLabs: o que apaga, publica voz para gente ou clona voz não entra na sessão nem nas CLIs', async () => {
   const { catalog, registry } = montar()
   assert.deepEqual(await catalog.preparar('elevenlabs'), { ok: true })

@@ -1296,6 +1296,32 @@ confere código, sem login e **sem acesso a nenhuma loja**. O app desliga o envi
 de dados de uso à Shopify (`OPT_OUT_INSTRUMENTATION=true`) só para este
 cadastro; o que o agente pesquisa na documentação continua indo para a Shopify.
 
+#### Descript (editar vídeo e áudio por texto)
+
+A entrada **Descript** liga o agente ao servidor oficial da empresa: importar
+mídia, tirar vícios de linguagem, legendar, transcrever e publicar. Não há chave
+para copiar: depois de concluir, entre pelo navegador (no **Claude**, `/mcp` e
+**Authenticate**; no **Codex**, **Entrar pelo Codex** em **Meus MCPs**) e escolha
+a **Drive**. O agente só enxerga essa Drive; para trocar, saia do Descript no
+navegador e conecte de novo. Para começar, abra o preset **Editor de podcast** e
+peça, por exemplo: "importe o episódio 12, tire os 'ééé' e me devolva a
+transcrição".
+
+- **Importar gasta minutos do plano e editar com o Underlord gasta créditos de
+  IA.** O plano grátis dá 1 hora de mídia por mês. O preset avisa antes; o app não
+  mostra o saldo nem limita o gasto.
+- **Publicar pelo agente sempre pede o seu sim no Claude**, até no modo yolo, com
+  o aviso de quem vai ver o link. Sem outro pedido, o link sai `private`.
+  Publicar de novo a mesma composição troca o conteúdo do link já enviado.
+- **No Codex e no Gemini o agente não publica:** as duas CLIs não têm uma
+  confirmação que valha no acesso total. Publique pelo Descript.
+- **Se o seu Claude já usa o conector Descript do claude.ai**, o app não entrega
+  outra cópia a ele, e a confirmação de publicação vale para o conector também. O
+  conector não gera imagem nem vídeo: para usar a cópia do app, desligue o
+  conector em `/mcp` e abra o agente de novo.
+- Só os agentes abertos pelo app recebem este MCP: ele não é gravado na
+  configuração das CLIs do sistema.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às
