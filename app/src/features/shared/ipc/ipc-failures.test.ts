@@ -133,8 +133,9 @@ describe('painéis: o resultado do IPC decide o "Salvo", a lista e o erro', () =
 
   it('o CanvasView só diz "copiado" se copiou, e avisa o ditado e a ligação de arquivo', () => {
     const code = source('canvas/components/CanvasView.tsx')
-    expect(code).toContain("(await copiarTexto(insertion.content)).ok ? 'copied' : 'failed'")
-    expect(code).not.toMatch(/navigator\.clipboard\?\.writeText/)
+    const insercao = source('canvas/hooks/useInsercaoNoTerminal.ts')
+    expect(insercao).toContain("(await copiarTexto(insertion.content)).ok ? 'copied' : 'failed'")
+    expect(insercao + code).not.toMatch(/navigator\.clipboard\?\.writeText/)
     expect(code).toContain('ANNOUNCE_FAILURE_MESSAGE[status]')
     expect(code).toContain('não consegui copiar')
   })
