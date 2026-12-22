@@ -585,7 +585,7 @@ Se nenhuma razão bloqueia, a conta está **apta**. Toda razão tem texto em pt-
   - É preguiçosa: roda na ordem da estratégia e para no primeiro apto.
   - São **no máximo 3 checagens por proposta**, com **no máximo 2 CLIs ao mesmo tempo**.
   - Há dedupe por conta, com um mapa de promessas em voo.
-  - O timeout é de 30 s (`COMMAND_TIMEOUT_MS`, `agent-usage-service.cjs:30`).
+  - O timeout é de 15 s (`LOGIN_TIMEOUT_MS`, `agent-usage-service.cjs`); a fonte que declara o próprio prazo (Antigravity, Gemini) mantém o dela. Era 30 s até 22/12/2026.
   - **Nunca** roda em timer de fundo. Há também o botão "Conferir login agora", que sempre roda a CLI (`force`): a amostra do painel com login de até 15 min só vale na busca da proposta (12/11/2026).
 - **Identidade.** O `identityKey` resultante é comparado com o `identityKey` da conta em `agent_usage_accounts`. Igual vale `matched`, ausente na conta vale `unbound`, diferente vale `different`. Igual ao de outro membro vale `duplicate`.
 - **Limite declarado [INFERIDO].** `codex login status` e `claude auth status` provam que a credencial local existe, não que o servidor a aceita. O diálogo diz "login conferido pela CLI há N min (checagem local)". Uma falha de auth no bloco novo volta ao registro como `post_switch_failure` (§4.1).
