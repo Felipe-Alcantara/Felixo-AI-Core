@@ -41,6 +41,20 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Rede da Página Web:** o agente pode pedir o log de rede completo, com a sua permissão e com senhas, cookies e tokens escondidos.
 - **CLI do Notion:** quando ela falta ou está antiga, "Enviar para agente" oferece instalar pelo pipx e continua o envio.
 - **System Design:** um projeto sem guias próprios pergunta se deve seguir o Felixo (back-end), o Doktor (front-end) ou os dois.
+- **OpenCode e Hermes:** dois agentes novos no canvas, para quem já os tem instalados. Se faltar, o bloco mostra o comando oficial de instalação.
+- **Celular Android:** nova ferramenta do canvas que espelha a tela do celular (scrcpy) e transforma uma captura em bloco de imagem que os agentes conseguem abrir.
+- **Catálogo de MCPs:** entraram a Stripe (só leitura, com login no navegador), a ElevenLabs (com o preset Narrador) e a conexão do OBS Studio sem copiar a senha (com o agente "Diretor de live").
+- **Saúde dos MCPs:** o bloco do agente mostra quantos conectores estão prontos, o cadastro diz por que um falhou, e o app pode manter no ar um servidor compartilhado.
+- **Domínios .br:** pergunte ao agente quando o seu domínio vence e onde está o DNS, e acompanhe em "Meus domínios", com aviso no sino 60, 30 e 7 dias antes.
+- **Contas do Gemini por chave:** cadastre uma chave da API do Gemini ou do Vertex AI no campo Conta. Ela fica cifrada e vai só para o terminal daquela conta.
+- **Custo:** a aba soma também o Codex, por projeto, modelo e dia, e abre mais rápido da segunda vez em diante.
+- **Scripts da Página Web:** veja, leia, ligue, desligue e remova em Configurações → Navegador. O bloco mostra quais rodaram na página.
+- **Plugins:** adicione e remova marketplaces do Claude Code e do Codex, só na conta escolhida.
+- **Várias telas:** cada tela do canvas tem a sua própria seleção, o menu do clique direito e o botão de tela cheia. As telas extras e as janelas destacadas seguem o tema e o Modo Performance.
+- **Atalhos:** as teclas de pular entre agentes, mudar de painel e ampliar o painel podem ser trocadas em Configurações → Atalhos. O cartão do agente ganhou "Abrir ao lado".
+- **CLIs:** dá para cancelar uma instalação em andamento e para desligar a instalação automática em Configurações → Geral.
+- **Time de agentes:** "Abrir como time" cria um plano compartilhado, ligado aos quatro agentes. Os presets guardam também as pastas liberadas.
+- **Reabrir arquivo do canvas:** textos de blocos removidos voltam por "Novo bloco → Reabrir arquivo do canvas…".
 - **Também:** áudio e vídeo tocam no bloco de arquivo, um gerador monta prompts a partir do objetivo e do contexto, e a mesma mensagem pode ir para vários agentes de uma vez.
 
 ### Correções
@@ -90,6 +104,14 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - Limites: quando o tempo não dá para todas as contas, a rodada seguinte começa pelas que estão há mais tempo sem consulta. A leitura do Codex funciona também com a pasta temporária de caminho muito comprido.
 - A aba Custo cobra o preço certo do Claude Haiku 5.5 em pedidos grandes e avisa que conversas já apagadas pelo Claude Code não entram na soma.
 - Com três avisos abertos numa janela estreita, o de cima não sai mais da tela.
+- Se a interface quebrar logo ao abrir, a tela "A interface não conseguiu carregar" aparece, em vez de "Carregando a interface…" para sempre.
+- Windows: corrigida uma queda do app que podia acontecer ao fechar vários terminais de uma vez. Sem o Node instalado, o Gemini abre num terminal de verdade.
+- O último traço do desenho Excalidraw não se perde mais ao ir para o Chat, recarregar ou fechar o app. Exportar um desenho leva só os caracteres usados da fonte.
+- O bloco avisa quando o agente não consegue ler o contexto entregue pelo app, e o Gemini continua como "Trabalhando" enquanto pensa sem escrever.
+- A atualização das CLIs não falha mais por um aviso do npm, não volta uma CLI para versão antiga quando o servidor está fora, e não fica presa em "Instalando". Fechar o app interrompe a instalação em andamento.
+- Limites: um login de CLI travado desiste em 15 segundos.
+- Um agente Claude não recebe mais em dobro as skills de Word, PowerPoint, Excel e PDF que a conta dele já tem.
+- O teto de gasto do workspace no Codex 0.180 é reconhecido como cobrança.
 
 Ficaram de fora os ajustes internos de testes, de integração contínua e de release. Estão no `git log`.
 
