@@ -291,11 +291,11 @@ async function checarSourceControl(page) {
     await preencher(page, `${painel} textarea[aria-label="Mensagem do commit"], ${painel} input[aria-label="Mensagem do commit"]`, 'commit do smoke')
     await exigirClique(page, painel, /^Criar commit/, 'Criar commit')
     await exigirClique(page, painel, /^Histórico/, 'aba Histórico')
-    // A saída do commit ("[main abc] commit do smoke") também traz o texto: só a linha da lista prova que o Histórico foi relido.
-    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} .felixo-scm-log-subject`)].some((item) => /commit do smoke/.test(item.textContent ?? '')), painel, 'o commit novo não apareceu no Histórico')
+    // A saída do commit também traz o texto, então vale só a linha da lista. E o painel relê o log e o `ahead` em paralelo:
+    // a linha pode aparecer antes da marca, por isso se espera as duas juntas.
+    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} .felixo-scm-log-item`)].some((item) => /commit do smoke[\s\S]*não enviado/.test(item.textContent ?? '')), painel, 'o commit novo não apareceu no Histórico com a marca "não enviado"')
     const historico = await textoDoPainel(page, painel)
     if (!/inicial/.test(historico)) falhar('o Histórico não trouxe o commit anterior', historico.slice(0, 300))
-    if (!/não enviado|nao enviado/i.test(historico)) falhar('o commit local não veio marcado como "não enviado"', historico.slice(0, 400))
 
     // Push envia; a marca some.
     await exigirClique(page, painel, /^Push/, 'Push')
