@@ -673,6 +673,10 @@ contextBridge.exposeInMainWorld('felixo', {
     getComEnvio: () => ipcRenderer.invoke('gmail:get-com-envio'),
     setComEnvio: (comEnvio) => ipcRenderer.invoke('gmail:set-com-envio', comEnvio),
   },
+  // Drive e Agenda do claude.ai: em quais contas do Claude já estão conectados.
+  google: {
+    contasConectadas: () => ipcRenderer.invoke('google:contas-conectadas'),
+  },
   // GitHub MCP: se está conectado e se a escrita (issues e PRs) foi liberada ao lado do padrão só leitura.
   githubMcp: {
     status: () => ipcRenderer.invoke('github-mcp:status'),

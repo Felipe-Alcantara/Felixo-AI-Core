@@ -29,6 +29,8 @@ const FIGMA = require('../../../../../resources/mcp-catalogo/figma.json') as Mcp
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
 const GMAIL = require('../../../../../resources/mcp-catalogo/gmail.json') as McpCatalogEntry
+const DRIVE = require('../../../../../resources/mcp-catalogo/google-drive.json') as McpCatalogEntry
+const AGENDA = require('../../../../../resources/mcp-catalogo/google-agenda.json') as McpCatalogEntry
 const CHROME_DEVTOOLS = require('../../../../../resources/mcp-catalogo/chrome-devtools.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
@@ -618,6 +620,20 @@ describe('catálogo de MCPs (tela)', () => {
     })
     expect(gmail.setComEnvio).toHaveBeenCalledWith(true)
     expect(envio.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('Drive e Agenda: dizem em que conta já estão conectados, sem instalar nada, e levam ao claude.ai', async () => {
+    const google = { contasConectadas: vi.fn(async () => ({ ok: true, contas: { drive: ['Login do sistema', 'Trabalho'], agenda: [] } })) }
+    montar({ list: vi.fn(async () => ({ ok: true, items: [DRIVE, AGENDA].map((entrada) => ({ entrada, instalado: false, compativel: true })) })) })
+    window.felixo = { ...window.felixo, google } as unknown as typeof window.felixo
+    await act(async () => {})
+
+    expect(screen.queryByRole('button', { name: /Ver e instalar/ })).toBeNull()
+    expect(screen.getByText('Drive já conectado no Claude: Login do sistema, Trabalho.')).toBeTruthy()
+    expect(screen.getByText('A Agenda ainda não aparece conectada em nenhuma conta do Claude.')).toBeTruthy()
+    for (const nome of ['Conectar o Drive no site do Claude', 'Conectar a Agenda no site do Claude']) {
+      expect(screen.getByRole('link', { name: nome }).getAttribute('href')).toBe('https://claude.ai/settings/connectors')
+    }
   })
 
   it('desinstalar confirma e diz o que fazer fora do app', async () => {

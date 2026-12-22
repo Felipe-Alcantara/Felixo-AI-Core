@@ -10,7 +10,7 @@ const {
   createGeminiFullAccessArgs,
   describeSpawnAccess,
 } = require('./model-options.cjs')
-const { GMAIL_SEM_CONFIRMACAO } = require('../claude-gmail-rules.cjs')
+const { GOOGLE_SEM_CONFIRMACAO } = require('../claude-google-connectors.cjs')
 
 const contexto = (model) => ({ model })
 
@@ -69,9 +69,9 @@ test('acesso reduzido: cada CLI recebe o sandbox ou o modo do nível escolhido',
   const leitura = { ...pede, accessLevel: 'read', claudePermissionMode: 'plan' }
   const codex = (sandbox, approval) => ['--config', `sandbox_mode="${sandbox}"`, '--config', `approval_policy="${approval}"`]
 
-  assert.deepEqual(createClaudeOptionArgs(projeto), [GMAIL_SEM_CONFIRMACAO, '--permission-mode', 'acceptEdits'])
+  assert.deepEqual(createClaudeOptionArgs(projeto), [GOOGLE_SEM_CONFIRMACAO, '--permission-mode', 'acceptEdits'])
   assert.deepEqual(createClaudeOptionArgs(leitura), [
-    '--tools', 'Read,Glob,Grep', '--strict-mcp-config', GMAIL_SEM_CONFIRMACAO, '--permission-mode', 'plan',
+    '--tools', 'Read,Glob,Grep', '--strict-mcp-config', GOOGLE_SEM_CONFIRMACAO, '--permission-mode', 'plan',
   ])
   assert.deepEqual(createCodexExecOptionArgs(projeto), codex('workspace-write', 'never'))
   assert.deepEqual(createCodexExecOptionArgs(leitura), codex('read-only', 'never'))
@@ -87,7 +87,7 @@ test('turno automático do orquestrador nasce sem acesso total e sem ferramentas
   const context = { coordinatorOnly: true, claudePermissionMode: 'bypassPermissions', model: {} }
 
   assert.deepEqual(createClaudeOptionArgs(context), [
-    '--tools', '', '--strict-mcp-config', GMAIL_SEM_CONFIRMACAO, '--permission-mode', 'default',
+    '--tools', '', '--strict-mcp-config', GOOGLE_SEM_CONFIRMACAO, '--permission-mode', 'default',
   ])
   for (const args of [createCodexExecOptionArgs(context), createCodexConfigOptionArgs(context)]) {
     assert.deepEqual(args, [

@@ -2344,7 +2344,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     persistence: ['processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/dados/<id>/<instalação> (login cifrado da Microsoft), userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre'],
     ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:pick-folder', 'mcp-catalog:login', 'mcp-catalog:cancel-login', 'mcp-catalog:code', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log', 'mcp-catalog:updates'],
-    dependsOn: ['useMcpCatalog', 'mcp-catalog', 'McpRegistrySearch', 'MeusDominios', 'GmailEnvio'],
+    dependsOn: ['useMcpCatalog', 'mcp-catalog', 'McpRegistrySearch', 'MeusDominios', 'GmailEnvio', 'ClaudeConector'],
     tests: [
       { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
       { file: 'electron/services/mcp/mcp-catalog.test.cjs' },
@@ -2459,6 +2459,34 @@ export const agentToolSurfaces: InventoryElement[] = [
     overlap: 'Dentro da instalação no catálogo de MCPs, sem camada própria',
   },
   {
+    id: 'settings-claude-conector',
+    name: 'Google Drive e Agenda nos agentes (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/ClaudeConector.tsx`,
+    states: {
+      normal: 'Nos cartões "Google Drive" e "Google Agenda" do catálogo: em quais contas do Claude o conector já está ligado e o link para ligar no claude.ai.',
+      empty: 'Sem conta ligada, diz que o conector ainda não aparece em nenhuma.',
+      pending: 'Até a leitura das contas chegar, só o link aparece.',
+      error: 'Leitura que falha deixa só o link, sem afirmar que falta conectar.',
+    },
+    controls: [],
+    persistence: ['sem estado próprio: lê o .claude.json e o cache de login de cada conta do Claude'],
+    ipc: ['google:contas-conectadas'],
+    dependsOn: ['McpCatalogSection'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
+      { file: 'electron/services/claude-google-connectors.test.cjs' },
+    ],
+    gaps: [
+      {
+        what: 'Drive e Agenda no Codex e no Gemini: o app não conecta; falta o login com cliente OAuth próprio nos servidores oficiais do Google.',
+        risk: 'médio',
+        task: '3fa91f95-497e-8126-bc7f-f3ccee646ffa',
+      },
+    ],
+    overlap: 'Bloco dentro do catálogo de MCPs, no diálogo Configurações (z-60), sem camada própria',
+  },
+  {
     id: 'settings-gmail-envio',
     name: 'Gmail nos agentes (Configurações)',
     layer: 'panel',
@@ -2482,7 +2510,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     dependsOn: ['McpCatalogSection'],
     tests: [
       { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
-      { file: 'electron/services/claude-gmail-rules.test.cjs' },
+      { file: 'electron/services/claude-google-connectors.test.cjs' },
     ],
     gaps: [
       {

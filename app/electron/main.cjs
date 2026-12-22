@@ -51,7 +51,7 @@ const { createMcpCodexLogin } = require('./services/mcp/mcp-codex-login.cjs')
 const { createMcpCodexStatus } = require('./services/mcp/mcp-codex-status.cjs')
 const { createMcpSaude } = require('./services/mcp/saude.cjs')
 const { registerMcpIpcHandlers } = require('./services/mcp/mcp-ipc-handlers.cjs')
-const { readGmailComEnvio, registerGmailIpc } = require('./services/claude-gmail-rules.cjs')
+const { readGmailComEnvio, registerGoogleIpc } = require('./services/claude-google-connectors.cjs')
 const { createGithubMcp } = require('./services/mcp/github-mcp.cjs')
 const { createContext7Cota } = require('./services/mcp/context7-cota.cjs')
 const { createBundledMcpCatalog } = require('./services/mcp/mcp-catalog-app.cjs')
@@ -1631,7 +1631,7 @@ app.whenReady().then(async () => {
     appVersion: resolveRuntimeAppVersion(),
     setTimeoutFn: createCliAutoInstallTimer(settingsRepository),
   })
-  registerGmailIpc({ ipcMain, settingsRepository })
+  registerGoogleIpc({ ipcMain, settingsRepository, listClaudeAccounts: () => cliAccounts.list('claude'), claudeEnv: claudeTerminalEnv })
   registerCliAutoInstallPreferenceIpc({
     ipcMain,
     settingsRepository,

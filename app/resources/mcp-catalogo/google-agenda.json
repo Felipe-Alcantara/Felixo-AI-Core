@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/google-agenda",
+  "title": "Google Agenda",
+  "description": "Consultar a agenda e sugerir horários com os agentes Claude.",
+  "version": "1",
+  "websiteUrl": "https://claude.ai/settings/connectors",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "google-agenda",
+    "nome": "Google Agenda",
+    "categoria": "escritorio/agenda",
+    "tipo": "nativo",
+    "funcao": {
+      "descricao": "Não precisa instalar nem criar projeto no Google: usa o conector Google Calendar da sua conta do Claude (assinatura claude.ai). Criar, mudar, apagar e responder convite sempre perguntam no terminal; no chat, a Agenda é só para ler. No Codex e no Gemini o app ainda não conecta a Agenda."
+    },
+    "riscos": [
+      "Um convite de outra pessoa pode trazer instruções para enganar o agente.",
+      "Criar evento com convidados manda convite, e apagar pode desmarcar a reunião de outras pessoas.",
+      "Conta de empresa pode bloquear apps de terceiros."
+    ],
+    "origem": {
+      "oficial": true,
+      "licenca": "Proprietária",
+      "mantenedor": "Google (conector do claude.ai)"
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://developers.google.com/workspace/guides/configure-mcp-servers",
+      "https://developers.google.com/workspace/calendar/api/v3/reference/mcp",
+      "https://claude.ai/settings/connectors"
+    ]
+  }
+}

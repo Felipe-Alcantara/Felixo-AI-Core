@@ -1,4 +1,4 @@
-const { GMAIL_SEM_CONFIRMACAO } = require('../claude-gmail-rules.cjs')
+const { GOOGLE_SEM_CONFIRMACAO } = require('../claude-google-connectors.cjs')
 
 const CODEX_REASONING_EFFORTS = new Set(['low', 'medium', 'high', 'xhigh'])
 // Mesma lista de `agent-launch-options.ts` (conferida no `claude --help` 2.1.285).
@@ -119,7 +119,7 @@ function createClaudeOptionArgs(context = {}) {
     ? ['--tools', '', '--strict-mcp-config']
     : context.accessLevel === 'read' ? [...CLAUDE_READ_ONLY_ARGS] : []
   // Sem tela, ninguém confirma um envio pelo Gmail do claude.ai.
-  args.push(GMAIL_SEM_CONFIRMACAO)
+  args.push(GOOGLE_SEM_CONFIRMACAO)
   const reasoningEffort = getReasoningEffort(context, CLAUDE_REASONING_EFFORTS)
   const permissionMode = getClaudePermissionMode(context)
 

@@ -12,6 +12,7 @@ import { GithubMcpEscrita } from './GithubMcpEscrita'
 import { ObsConexao } from './ObsConexao'
 import { MeusDominios } from './MeusDominios'
 import { GmailEnvio } from './GmailEnvio'
+import { ClaudeConector } from './ClaudeConector'
 import { Context7Uso } from './Context7Uso'
 import { BlenderConexao } from './BlenderConexao'
 import { closeSettings, openSettings } from '../../../settings/settings-events'
@@ -208,6 +209,7 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
       {felixo.funcao && <p className="text-xs text-zinc-400">{felixo.funcao.descricao}</p>}
       {felixo.id === 'registro-br' && <MeusDominios />}
       {felixo.id === 'gmail' && <GmailEnvio />}
+      {(felixo.id === 'google-drive' || felixo.id === 'google-agenda') && <ClaudeConector id={felixo.id} />}
       {isCanvasTool(felixo.funcao?.abre) && (
         <button
           type="button"

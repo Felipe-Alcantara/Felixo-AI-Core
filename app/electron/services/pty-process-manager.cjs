@@ -37,7 +37,7 @@ const { normalizeCliVersion } = require('./agent-cli-versions.cjs')
 const { applyGithubSessionEnv } = require('./github-session-env.cjs')
 const { validatePtyAccountSelection, resolveProviderIdForCommand } = require('./pty-account-validation.cjs')
 const { checkAgentFolderArgs } = require('./agent-folder-args.cjs')
-const { GMAIL_SEM_CONFIRMACAO } = require('./claude-gmail-rules.cjs')
+const { GOOGLE_SEM_CONFIRMACAO } = require('./claude-google-connectors.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('./pty-native-assets.cjs')
 const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
 const { codexProfileKey } = require('./codex-launch-gate.cjs')
@@ -279,7 +279,7 @@ class PtyProcessManager {
         this.reportLayer(options, 'MCP', `As ferramentas que pedem confirmação ficaram desligadas neste terminal, porque ${why}.`, 'mcp-sem-confirmacao')
       }
       // Sem o arquivo, as regras do Gmail não chegam: o Claude fica sem o que pediria confirmação.
-      return this.claudeSessionLaunch && isClaudeCommandName(options.command) ? [GMAIL_SEM_CONFIRMACAO, ...args] : args
+      return this.claudeSessionLaunch && isClaudeCommandName(options.command) ? [GOOGLE_SEM_CONFIRMACAO, ...args] : args
     }
     if (options.command && !isClaudeCommandName(options.command)) {
       return withoutCapture('só o Claude Code aceita essas regras')

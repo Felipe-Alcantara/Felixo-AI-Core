@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/google-drive",
+  "title": "Google Drive",
+  "description": "Achar e ler arquivos do Drive com os agentes Claude.",
+  "version": "1",
+  "websiteUrl": "https://claude.ai/settings/connectors",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "google-drive",
+    "nome": "Google Drive",
+    "categoria": "escritorio/arquivos",
+    "tipo": "nativo",
+    "funcao": {
+      "descricao": "Não precisa instalar nem criar projeto no Google: usa o conector Google Drive da sua conta do Claude (assinatura claude.ai). Criar, alterar, compartilhar e mandar para a lixeira sempre perguntam no terminal; no chat, o Drive é só para ler. No Codex e no Gemini o app ainda não conecta o Drive."
+    },
+    "riscos": [
+      "Um arquivo feito por outra pessoa pode trazer instruções para enganar o agente.",
+      "Compartilhar um arquivo o mostra a outras pessoas.",
+      "Conta de empresa pode bloquear apps de terceiros."
+    ],
+    "origem": {
+      "oficial": true,
+      "licenca": "Proprietária",
+      "mantenedor": "Google (conector do claude.ai)"
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://developers.google.com/workspace/guides/configure-mcp-servers",
+      "https://developers.google.com/workspace/drive/api/reference/mcp",
+      "https://claude.ai/settings/connectors"
+    ]
+  }
+}

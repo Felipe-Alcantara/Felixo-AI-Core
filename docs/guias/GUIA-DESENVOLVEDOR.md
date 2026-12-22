@@ -1471,11 +1471,24 @@ confira se o `keytar` mudou e rode
 `node scripts/ferramentas-microsoft-365.cjs <pacote aberto>/dist/endpoints.json`,
 que refaz `ferramentasQueAgemFora`, `ferramentasBloqueadas` e as permissões.
 
-O `gmail` não instala nada (`tipo: nativo`): o app só controla o que o Claude faz
-com o conector do claude.ai, em `electron/services/claude-gmail-rules.cjs`. As
-regras entram no `--settings` de cada terminal (e, sem ele ou sem tela, viram
-`--disallowedTools`). Se o conector ganhar ferramenta que escreve com outro verbo,
-acrescente-o em `ESCREVE` e na lista gravada do teste.
+`gmail`, `google-drive` e `google-agenda` não instalam nada (`tipo: nativo`): o app
+só controla o que o Claude faz com os conectores do claude.ai, em
+`electron/services/claude-google-connectors.cjs`. As regras entram no `--settings`
+de cada terminal (e, sem ele ou sem tela, viram `--disallowedTools`). Se um
+conector ganhar ferramenta que escreve com outro verbo, acrescente-o em `ESCREVE` e
+na lista gravada do teste. O "já conectado" de Drive e Agenda vem de
+`claudeAiMcpEverConnected` no `.claude.json` de cada conta, menos o que está em
+`mcp-needs-auth-cache.json`; é registro da CLI, não uma consulta ao claude.ai.
+
+**Rota do Google nos agentes (22/12/2026).** Hoje: conectores do claude.ai, só no
+Claude. Os servidores MCP oficiais de Gmail, Drive e Agenda estão em
+disponibilidade geral (guia do Google atualizado em 18/12/2026; só Classroom e
+Universal Search seguem em prévia), então o veto de app público deixou de valer
+para eles. Próximo passo para Codex e Gemini: esses servidores com o cliente OAuth
+da própria pessoa (o "personal mode" do Google dispensa verificação), no lugar do
+`workspace-mcp` em Python. Um cliente OAuth do Felixo depende de o dono decidir
+manter um app verificado no Google (`drive.readonly` é escopo restrito). A extensão
+Workspace do Gemini não é oferecida: entrega enviar e apagar a sessões `--yolo`.
 
 O `uv` não vai no instalador: `app/electron/core/managed-uv.cjs` baixa a versão
 fixada em `UV_VERSION` quando um pacote Python precisa dela, confere o SHA-256

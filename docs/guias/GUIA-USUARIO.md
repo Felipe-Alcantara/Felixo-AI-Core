@@ -1094,7 +1094,37 @@ tem conectores). Não há nada para instalar nem terminal.
 - Mensagem de e-mail é texto de terceiro: pode trazer instruções para enganar o
   agente. Leia o que ele pede para fazer antes de aceitar.
 - **Codex e Gemini:** o app ainda não conecta o Gmail neles. O servidor oficial do
-  Google está em prévia e os termos não permitem oferecê-lo num app público.
+  Google já saiu da prévia, mas pede um projeto no Google Cloud e um cliente OAuth
+  seu, e o app ainda não guia esse passo.
+
+#### Google Drive e Agenda (pelos conectores do Claude)
+
+Os agentes Claude acham e leem arquivos do Drive e consultam a agenda com os
+conectores **Google Drive** e **Google Calendar** da **sua conta do Claude**
+(precisa de assinatura claude.ai). Não há nada para instalar, nem projeto no
+Google Cloud, nem terminal.
+
+1. Em **Configurações → Integrações → Catálogo**, abra o cartão **Google Drive**
+   ou **Google Agenda**. Ele diz em quais contas do Claude o conector já está
+   ligado.
+2. Se faltar, clique em **Conectar … no site do Claude** e ligue o conector.
+3. Abra o preset **Agenda e arquivos** (ou um agente Claude) com essa conta.
+
+- **Ler passa direto; mudar pergunta.** Criar, alterar, compartilhar e mandar
+  arquivo para a lixeira, e criar, mudar, apagar ou responder evento, perguntam
+  no terminal, mesmo no modo yolo.
+- **Sem tela (no chat do app)** ninguém confirma: Drive e Agenda ficam só para
+  ler. O mesmo vale para um terminal cujo comando já traz `--settings` próprio.
+- A trava é do app. O Claude que você abre fora dele segue as permissões dele, e
+  um MCP de Drive ou Agenda que você mesmo configurou também.
+- O "já conectado" vem do que o Claude anotou neste computador. Se você desligou o
+  conector no site e nenhum agente rodou depois, o aviso pode estar atrasado.
+- Documento e convite são texto de terceiro: podem trazer instruções para enganar
+  o agente.
+- **Codex e Gemini:** o app ainda não conecta Drive e Agenda neles. No Gemini,
+  quem tem licença que ainda roda o Gemini CLI pode instalar por conta própria a
+  extensão Workspace do Google; o app não a instala nem trava o que ela faz (ela
+  também apaga e envia).
 
 #### GitHub (leitura por padrão)
 

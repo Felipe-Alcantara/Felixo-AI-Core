@@ -7,7 +7,7 @@ const FALHA = 'Não foi possível salvar a opção do Gmail.'
 
 /**
  * Cartão "Gmail" do catálogo: o link para ligar o conector no claude.ai e a escolha entre só
- * leitura e rascunho (padrão) ou envio confirmado (ver `electron/services/claude-gmail-rules.cjs`).
+ * leitura e rascunho (padrão) ou envio confirmado (ver `electron/services/claude-google-connectors.cjs`).
  */
 export function GmailEnvio() {
   const [comEnvio, setComEnvio] = useState<boolean | null>(null)

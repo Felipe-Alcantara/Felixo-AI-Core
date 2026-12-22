@@ -10,7 +10,7 @@ const path = require('node:path')
 const {
   createClaudeStatuslineService,
 } = require('./claude-statusline-service.cjs')
-const { gmailPermissions } = require('./claude-gmail-rules.cjs')
+const { googlePermissions } = require('./claude-google-connectors.cjs')
 
 function createEnvironment(settings) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-statusline-'))
@@ -358,11 +358,11 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
     const comum = service.sessionLaunch()
     assert.equal(path.basename(comum.settingsPath), 'session-settings.json')
     // Sem pedir nada, só o Gmail do claude.ai entra: enviar fica negado e escrever pergunta.
-    assert.deepEqual(ler(comum).permissions, gmailPermissions(false))
+    assert.deepEqual(ler(comum).permissions, googlePermissions(false))
     const comEnvio = service.sessionLaunch({ gmailComEnvio: true })
     // Arquivo próprio e fora da limpeza semanal: o terminal aberto há semanas não perde a pergunta.
     assert.match(path.basename(comEnvio.settingsPath), /^session-settings-risco-[0-9a-f]{12}\.json$/)
-    assert.deepEqual(ler(comEnvio).permissions, gmailPermissions(true))
+    assert.deepEqual(ler(comEnvio).permissions, googlePermissions(true))
 
     const protegido = service.sessionLaunch({ confirmRisky: true })
     // Fora do padrão da limpeza semanal: o terminal aberto há semanas não perde as regras.

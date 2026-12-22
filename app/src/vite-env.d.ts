@@ -1495,6 +1495,10 @@ declare global {
         getComEnvio: () => Promise<CliInvokeResult & { comEnvio?: boolean }>
         setComEnvio: (comEnvio: boolean) => Promise<CliInvokeResult & { comEnvio?: boolean }>
       }
+      /** Drive e Agenda do claude.ai: nomes das contas do Claude em que cada um já está conectado. */
+      google?: {
+        contasConectadas: () => Promise<CliInvokeResult & { contas?: { drive: string[]; agenda: string[] } }>
+      }
       /** GitHub MCP: `escrita` é o cadastro à parte "GitHub (também criar issues e PRs)". */
       githubMcp?: {
         status: () => Promise<CliInvokeResult & { conectado?: boolean; escrita?: boolean }>

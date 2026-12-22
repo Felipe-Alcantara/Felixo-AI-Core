@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { RISKY_ASK_RULES } = require('./claude-ask-risky-rules.cjs')
-const { gmailPermissions } = require('./claude-gmail-rules.cjs')
+const { googlePermissions } = require('./claude-google-connectors.cjs')
 const {
   createClaudeStatuslineScript,
   createZapierCounterScript,
@@ -295,7 +295,7 @@ function createClaudeStatuslineService({
    * `perguntar` acrescenta as dos MCPs que sempre confirmam; com o Zapier entre eles, liga também
    * o gancho que conta as ações dele.
    * As regras do Gmail do claude.ai entram sempre; `gmailComEnvio` troca o bloqueio de enviar por
-   * pergunta (`claude-gmail-rules.cjs`).
+   * pergunta (`claude-google-connectors.cjs`).
    */
   function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, gmailComEnvio = false, confirmar = [], perguntar = [], terminalId = null } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
@@ -311,7 +311,7 @@ function createClaudeStatuslineService({
         createClaudeStatuslineScript(capturePath, { sessionsDir }),
         'utf8',
       )
-      const gmail = gmailPermissions(gmailComEnvio)
+      const gmail = googlePermissions(gmailComEnvio)
       const comConfirmacao = confirmar.flatMap((regra) => regra.ferramentas)
       const ask = [...(confirmRisky ? RISKY_ASK_RULES : []), ...comConfirmacao, ...perguntar, ...gmail.ask]
       const hooks = {}
