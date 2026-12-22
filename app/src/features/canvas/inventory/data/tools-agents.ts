@@ -2471,8 +2471,8 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${USO}/UsageSpenders.tsx`,
     states: {
-      normal: 'Um bloco só, perto do topo: cada agente do app com consumo medido, a conta que ele gasta, o contexto e os tokens ou o custo equivalente (com a idade, quando antigo). Agrupado por conta e, dentro dela, do que mais gastou para o que menos.',
-      empty: 'o bloco não aparece quando nenhum agente tem consumo medido',
+      normal: 'Um bloco só, perto do topo: cada agente do app com consumo medido, a conta que ele gasta, o contexto e os tokens ou o custo equivalente (com a idade, quando antigo). Agrupado por conta e, dentro dela, do que mais gastou para o que menos. Por último, as sessões do Claude abertas fora do app, com a marca "Externa" e a conta, sem consumo nem clique; somem quando encerram (conferidas a cada 30 s).',
+      empty: 'o bloco não aparece quando nenhum agente tem consumo medido nem há sessão do Claude aberta fora do app',
     },
     controls: [
       {
@@ -2485,7 +2485,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       },
     ],
     persistence: ['nada é gravado: o consumo por sessão fica só em memória'],
-    ipc: ['agent-usage:sessions', 'agent-usage:session-changed'],
+    ipc: ['agent-usage:sessions', 'agent-usage:session-changed', 'agent-usage:external-sessions'],
     dependsOn: ['agentUsageLiveStore', 'findUsageAccount', 'nodeIdFromPtySessionId'],
     tests: [
       { file: 'src/features/shared/agent-usage/UsageLimits.test.tsx' },

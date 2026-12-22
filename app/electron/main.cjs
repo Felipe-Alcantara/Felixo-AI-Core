@@ -195,6 +195,7 @@ const {
 const {
   createClaudeStatuslineService,
 } = require('./services/claude-statusline-service.cjs')
+const { listExternalClaudeSessions } = require('./services/claude-external-sessions.cjs')
 const { createClaudeTerminalDefaults } = require('./services/claude-terminal-defaults.cjs')
 const {
   registerClaudeTerminalDefaultsIpcHandlers,
@@ -1494,25 +1495,27 @@ app.whenReady().then(async () => {
     getAppVersion: resolveRuntimeAppVersion,
     automation: resolveOnboardingAutomation({ env: process.env, devtoolsPort }),
   })
+  // Conversas e sessões do Claude ficam no login do sistema e na pasta de cada perfil de conta.
+  const claudeRoots = () => {
+    const roots = new Map([[path.join(require('node:os').homedir(), '.claude'), null]])
+    for (const conta of cliAccounts.list()) {
+      if (conta.providerId !== 'claude') continue
+      try {
+        const dir = cliAccounts.buildEnv(conta.id, 'claude').CLAUDE_CONFIG_DIR
+        if (dir && !roots.has(dir)) roots.set(dir, conta.id)
+      } catch {
+        // conta removida no meio da leitura
+      }
+    }
+    return [...roots].map(([dir, accountId]) => ({ dir, accountId }))
+  }
   agentUsageWatching = registerAgentUsageIpcHandlers({
     service: agentUsageService,
     statuslineDir: claudeStatuslineDir,
     statusline: claudeStatusline,
     getMainWindow,
-    // Conversas do Claude ficam no login do sistema e na pasta de cada perfil de conta.
-    getClaudeRoots: () => {
-      const roots = new Set([path.join(require('node:os').homedir(), '.claude')])
-      for (const conta of cliAccounts.list()) {
-        if (conta.providerId !== 'claude') continue
-        try {
-          const dir = cliAccounts.buildEnv(conta.id, 'claude').CLAUDE_CONFIG_DIR
-          if (dir) roots.add(dir)
-        } catch {
-          // conta removida no meio da leitura
-        }
-      }
-      return [...roots]
-    },
+    getClaudeRoots: () => claudeRoots().map((root) => root.dir),
+    listExternalSessions: () => listExternalClaudeSessions({ roots: claudeRoots() }),
     getActiveSessions: () => ptyHandlers?.manager?.listarSessoesParaUso?.() ?? [],
     onSessionReading: (reading) => agentSessionLog.observeReading(reading),
     onSessionReadings: (leituras) => agentLaunchWatching?.registrarCustos(leituras),

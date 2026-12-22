@@ -35,7 +35,12 @@ abre: no canvas (menu **Ferramentas**) e no Chat. Ela responde, de cima para bai
    uso (Openia) só é sugerido quando não sobra assinatura. Com todas as contas
    acabadas, ela diz qual volta primeiro.
 2. **Gastando agora.** Os agentes do app que estão gastando, cada um com a conta
-   dele. No canvas, um clique leva ao bloco.
+   dele. No canvas, um clique leva ao bloco. Por último vêm as sessões do Claude
+   abertas fora do app (num terminal seu, num editor), marcadas como **Externa**:
+   gastam a mesma janela, mas o consumo delas não é medido aqui. A lista é
+   conferida a cada 30 s e a sessão sai quando encerra. Ela vem do registro local
+   do Claude Code (`sessions/*.json`), que não é documentado: se uma versão nova
+   mudar o formato, as externas deixam de aparecer.
 3. **Precisa de você.** As contas sem login, com o botão **Entrar**, que abre no
    canvas um terminal com `claude auth login` ou `codex login` naquela conta. O
    login é feito por você; o app não o automatiza. A conta do Openia sem chave

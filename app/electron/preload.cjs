@@ -684,6 +684,7 @@ contextBridge.exposeInMainWorld('felixo', {
     // Consumo de cada terminal de agente vivo (Claude): lista inicial e lotes de mudança
     // `{ changed: SessionReading[], removed: string[] }`.
     listSessions: () => ipcRenderer.invoke('agent-usage:sessions'),
+    listExternalSessions: () => ipcRenderer.invoke('agent-usage:external-sessions'),
     onSessionsChanged: (callback) => {
       const handler = (_event, batch) => callback(batch)
       ipcRenderer.on('agent-usage:session-changed', handler)

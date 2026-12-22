@@ -75,6 +75,7 @@ import type {
 import type {
   AgentUsageAccount,
   AgentUsageSessionBatch,
+  ExternalClaudeSession,
   AgentUsageSessionReading,
   AgentUsageDashboard,
   AgentUsageProgress,
@@ -1502,6 +1503,7 @@ declare global {
           callback: (progress: AgentUsageProgress) => void,
         ) => () => void
         listSessions: () => Promise<AgentUsageSessionReading[]>
+        listExternalSessions: () => Promise<ExternalClaudeSession[]>
         onSessionsChanged: (
           callback: (batch: AgentUsageSessionBatch) => void,
         ) => () => void

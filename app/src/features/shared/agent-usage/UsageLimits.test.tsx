@@ -71,10 +71,10 @@ const leitura = (id: string, accountId: string | null, total: number) =>
 let andamento: (progress: AgentUsageProgress) => void
 let ponte: Record<string, ReturnType<typeof vi.fn>>
 
-type Opcoes = { sessoes?: AgentUsageSessionReading[]; nodeLabels?: ReadonlyMap<string, string> }
+type Opcoes = { sessoes?: AgentUsageSessionReading[]; nodeLabels?: ReadonlyMap<string, string>; externas?: () => unknown[] }
 
 /** A store é uma por janela: cada teste carrega a sua, com a própria ponte. */
-async function montar(dashboard: AgentUsageDashboard, { sessoes = [], nodeLabels }: Opcoes = {}) {
+async function montar(dashboard: AgentUsageDashboard, { sessoes = [], nodeLabels, externas = () => [] }: Opcoes = {}) {
   vi.resetModules()
   ponte = {
     list: vi.fn(async () => dashboard),
@@ -83,6 +83,7 @@ async function montar(dashboard: AgentUsageDashboard, { sessoes = [], nodeLabels
     refreshAccount: vi.fn(async () => dashboard),
     removeAccount: vi.fn(async () => dashboard),
     listSessions: vi.fn(async () => sessoes),
+    listExternalSessions: vi.fn(async () => externas()),
     onSessionsChanged: vi.fn(() => () => {}),
     onAccountChanged: vi.fn(() => () => {}),
     onChanged: vi.fn(() => () => {}),
@@ -111,6 +112,7 @@ describe('tela de limites', () => {
   afterEach(() => {
     cleanup()
     window.felixo = undefined
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
@@ -130,6 +132,26 @@ describe('tela de limites', () => {
     ])
     fireEvent.click(gastando[0])
     expect(acoes.onFocusNode).toHaveBeenCalledWith('muito')
+  })
+
+  it('sessão do Claude aberta fora do app aparece marcada como externa, sem clique, e some ao encerrar', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    let abertas: unknown[] = [{ pid: 42, accountId: 'trabalho', name: 'projeto-a1', idle: true }]
+    const claude = { ...codex, id: 'claude', name: 'Claude Code', command: 'claude' }
+    await montar({ ...painel([conta('trabalho', 30, { providerId: 'claude' })]), providers: [claude] } as AgentUsageDashboard, { externas: () => abertas })
+
+    const gastando = within(screen.getByRole('region', { name: 'Gastando agora' }))
+    const linha = gastando.getByRole('listitem')
+    expect(linha.textContent).toContain('projeto-a1 · trabalho')
+    expect(within(linha).getByText('Externa')).toBeTruthy()
+    expect(within(linha).getByText('parada')).toBeTruthy()
+    expect(gastando.queryByRole('button')).toBeNull()
+
+    abertas = []
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+    expect(screen.queryByRole('region', { name: 'Gastando agora' })).toBeNull()
   })
 
   it('conta sem login traz o botão que resolve, no login certo', async () => {

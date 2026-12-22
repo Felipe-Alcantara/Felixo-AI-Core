@@ -336,6 +336,29 @@ test('a captura por terminal entrega a janela à conta do terminal e manda o lot
   }
 })
 
+test('external-sessions devolve a lista e fica vazia quando não dá para conferir', async () => {
+  let falhar = false
+  const watching = registerAgentUsageIpcHandlers({
+    service: {},
+    createWatcher: () => ({ start() {}, stop() {} }),
+    createSessionCapture: semCaptura,
+    createScheduler: () => ({ stop() {}, setWindowVisible() {} }),
+    listExternalSessions: async () => {
+      if (falhar) throw new Error('sem powershell')
+      return [{ pid: 1 }]
+    },
+  })
+
+  try {
+    const listar = handlers.get('agent-usage:external-sessions')
+    assert.deepEqual(await listar({}), [{ pid: 1 }])
+    falhar = true
+    assert.deepEqual(await listar({}), [])
+  } finally {
+    watching.stopWatching?.()
+  }
+})
+
 test('claude-cost-history lê as pastas informadas, limita o período e devolve erro sem vazar', async () => {
   const fs = require('node:fs')
   const os = require('node:os')

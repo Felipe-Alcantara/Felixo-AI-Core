@@ -46,6 +46,15 @@ export type AgentUsageSessionReading = {
   accountWindows: AgentUsageMetric[]
 }
 
+/** Sessão do Claude aberta fora do app: gasta a conta, mas o app não mede o consumo dela. */
+export type ExternalClaudeSession = {
+  pid: number
+  /** `null` no login do sistema. */
+  accountId: string | null
+  name: string
+  idle: boolean
+}
+
 export type AgentUsageSessionBatch = {
   changed: AgentUsageSessionReading[]
   removed: string[]

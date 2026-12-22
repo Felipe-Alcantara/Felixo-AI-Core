@@ -48,6 +48,7 @@ function registerAgentUsageIpcHandlers({
   powerMonitor = null,
   onSchedulerMetrics = () => {},
   getClaudeRoots = () => [],
+  listExternalSessions = async () => [],
   claudePricingFile = path.join(getAppPaths().userData, 'claude-pricing.json'),
   aiPricing = createAiPricingCatalog({ rateCacheFile: path.join(getAppPaths().userData, 'ai-pricing-rate.json') }),
 } = {}) {
@@ -303,6 +304,8 @@ function registerAgentUsageIpcHandlers({
   })
 
   ipcMain.handle('agent-usage:sessions', () => sessionCapture.list())
+  // Sessões do Claude abertas fora do app. Sem como conferir de quem são, a lista fica vazia.
+  ipcMain.handle('agent-usage:external-sessions', () => listExternalSessions().catch(() => []))
 
   // Custo equivalente por dia, projeto e modelo, lido das conversas locais. Preço: o arquivo do
   // usuário, se existir, manda; senão a tabela de preços (online ou a embutida).
