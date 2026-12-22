@@ -487,16 +487,28 @@ async function executar(argumentos, dependencias = {}) {
     // pessoa aceitar no painel de aprovações, e o app aplica os tetos do
     // orquestrador. Devolve na hora, com o id para acompanhar, como a escrita.
     if (VERBOS_CANVAS_ABRIR_AGENTES.includes(verbo)) {
-      if (restantes.length === 0) {
+      // No Windows o `felixo` é um .cmd, que corta o comando na primeira quebra
+      // de linha de um argumento: task com contexto vai por arquivo.
+      const { arquivo } = opcoes
+      // `--arquivo tasks.json`, com espaço, viraria uma task chamada "tasks.json".
+      if (arquivo === true || (arquivo !== undefined && restantes.length > 0)) {
         return {
           saida: '',
-          erro: 'Informe as tasks: felixo canvas abrir-agentes "<task 1>" "<task 2>" ... (a primeira linha de cada uma é o título).',
+          erro: 'Use --arquivo=<tasks.json> (com "=") ou as tasks como argumentos, não os dois.',
+          codigo: 2,
+        }
+      }
+      if (arquivo === undefined && restantes.length === 0) {
+        return {
+          saida: '',
+          erro: 'Informe as tasks: felixo canvas abrir-agentes --arquivo=<tasks.json>, ou "<task 1>" "<task 2>" ... (a primeira linha de cada uma é o título).',
           codigo: 2,
         }
       }
 
       try {
-        const pedido = criarPedidos().registrar('abrir-agentes', { tarefas: restantes, origem: diretorioAtual() })
+        const tarefas = arquivo === undefined ? restantes : lerTasksDoArquivo(nodePath.resolve(diretorioAtual(), arquivo))
+        const pedido = criarPedidos().registrar('abrir-agentes', { tarefas, origem: diretorioAtual() })
 
         if (opcoes.json === true) {
           return { saida: JSON.stringify({ ok: true, pedido }, null, 2), codigo: 0 }
@@ -950,6 +962,27 @@ function descreverPedido(pedido, agora = Date.now()) {
   ]
     .filter(Boolean)
     .join('\n')
+}
+
+/** Tasks de `abrir-agentes --arquivo`: uma lista JSON. `normalizarPedido` valida cada item. */
+function lerTasksDoArquivo(caminho) {
+  let texto
+  try {
+    texto = nodeFs.readFileSync(caminho, 'utf8')
+  } catch {
+    throw new Error(`Não consegui ler o arquivo: ${caminho}`)
+  }
+  let tasks = null
+  try {
+    // `trim` também tira o BOM que o PowerShell 5.1 grava.
+    tasks = JSON.parse(texto.trim())
+  } catch {
+    // Cai na mesma mensagem de formato.
+  }
+  if (!Array.isArray(tasks)) {
+    throw new Error('O arquivo de tasks precisa ser uma lista JSON: [{"titulo": "...", "contexto": "..."}].')
+  }
+  return tasks
 }
 
 /**

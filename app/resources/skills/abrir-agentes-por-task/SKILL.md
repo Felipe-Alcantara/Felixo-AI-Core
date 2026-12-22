@@ -9,19 +9,34 @@ Quando você coordena várias tasks, não execute nenhuma delas. Peça um agente
 task com o comando `felixo`: o pedido aparece no painel de aprovações do canvas,
 a pessoa aceita, e o app abre um terminal por task, já com a task como contexto.
 
+Escreva as tasks num arquivo JSON, numa pasta temporária (não no repositório), e
+mande o caminho dele:
+
 ```bash
-felixo canvas abrir-agentes "Task A: revisar o README" "Task B: testar o login
-contexto da B em mais linhas" "Task C: medir o bundle"
+felixo canvas abrir-agentes --arquivo=<pasta temporária>/tasks.json
 ```
 
-- Cada argumento é uma task. A **primeira linha é o título** (até 120
-  caracteres); as linhas seguintes são o **contexto** daquele agente (até
-  20.000 caracteres). Escreva o contexto de modo que o agente execute a task
-  sem precisar de você: objetivo, arquivos, critério de aceite.
+```json
+[
+  { "titulo": "Revisar o README", "contexto": "Objetivo: conferir os comandos do README.\nArquivo: README.md.\nAceite: cada comando roda como está escrito." },
+  { "titulo": "Testar o login", "contexto": "Só ler e testar; não publicar nada." },
+  { "titulo": "Medir o bundle" }
+]
+```
+
+- `titulo` tem até 120 caracteres. `contexto` (até 20.000) é tudo o que aquele
+  agente recebe além do título: escreva de modo que ele execute a task sem
+  precisar de você (objetivo, arquivos, critério de aceite). Quebra de linha
+  dentro do JSON é `\n`.
 - **Até 20 tasks por pedido.** Com `--json`, o comando devolve o pedido
   registrado.
-- O comando **só registra e devolve na hora**, com o id do pedido. Nada abre
-  sozinho: a pessoa aceita ou recusa no painel de aprovações.
+- Task só com título também pode ir como argumento
+  (`felixo canvas abrir-agentes "Task A" "Task B"`). Não ponha quebra de linha
+  dentro de um argumento: no Windows o comando é cortado ali, e o resto das
+  tasks se perde sem erro.
+- O comando **só registra e devolve na hora**, com o id do pedido e
+  `Tasks: N`: confira que N é o número que você mandou. Nada abre sozinho: a
+  pessoa aceita ou recusa no painel de aprovações.
 
 ## Acompanhar o desfecho
 
@@ -32,12 +47,17 @@ felixo canvas ver-pedido <id>
 O estado diz o que aconteceu:
 
 - `pendente`: a pessoa ainda não decidiu. **Não repita o pedido** enquanto ele
-  estiver pendente; avise a pessoa em texto e espere.
-- `aceito`: quantos agentes abriram (`N agente(s) aberto(s)`). Se vier
-  `recusada: <task> — <motivo>`, o app cortou o excedente pelos tetos do
-  painel Orquestrador ("Agentes por rodada" e "Agentes no total"). **Peça de
-  novo só as recusadas**, na rodada seguinte, depois que os agentes abertos
-  avançarem; não tente passar o limite dividindo o pedido.
+  estiver pendente; avise a pessoa em texto e espere. Com o "Teto de custo"
+  atingido o pedido também fica assim: só a pessoa passa dele, no painel.
+- `aceito`: quantos agentes abriram (`N agente(s) aberto(s)`). Cada linha
+  `recusada: <task> — <motivo>` é uma task que o app deixou de fora por um teto
+  do painel Orquestrador:
+  - **"Agentes por rodada"**: depois que os agentes abertos avançarem, **peça de
+    novo só as recusadas** (um arquivo novo só com elas e o mesmo contexto). Não
+    tente passar o limite dividindo o pedido.
+  - **"Agentes no total"** (conta os abertos dentro dos "Minutos de execução"):
+    pedir agora não adianta. Diga à pessoa quais ficaram de fora e por quê, e
+    peça quando ela aumentar o teto ou o prazo passar.
 - `recusado pela pessoa`: ela não quer esses agentes. Não repita o pedido sem
   ela pedir; pergunte o que fazer.
 - `recusado pelo app`: o motivo vem no texto (por exemplo, o orquestrador está

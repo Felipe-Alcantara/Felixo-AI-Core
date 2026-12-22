@@ -259,14 +259,17 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       respondeu a tempo; 2 = uso errado. Só git e gh; sem shell.
       Exemplo: felixo github pedir --conta felipe-trabalho --motivo "push no repo do cliente" -- git push origin main
 
+  felixo canvas abrir-agentes --arquivo=<tasks.json> [--json]
   felixo canvas abrir-agentes "<task 1>" "<task 2>" ... [--json]
-      Coordenador: pede um agente por task (a primeira linha de cada task é o
-      título; o resto é o contexto). Máximo de 20 tasks por pedido. NUNCA abre
-      sozinho: fica pendente até a pessoa aceitar no painel de aprovações do
-      canvas, e o app respeita "Agentes por rodada" e "Agentes no total" do
-      orquestrador; o excedente é recusado e o desfecho diz quais, para você
-      pedir de novo na rodada seguinte. O comando só registra e devolve na
-      hora. Você coordena: não execute nenhuma dessas tasks.
+      Coordenador: pede um agente por task. Task com contexto vai no arquivo,
+      uma lista JSON [{"titulo": "...", "contexto": "..."}]: no Windows, quebra
+      de linha dentro de um argumento corta o comando. Máximo de 20 tasks por
+      pedido. NUNCA abre sozinho: fica pendente até a pessoa aceitar no painel
+      de aprovações do canvas, e o app respeita os tetos do orquestrador
+      ("Agentes por rodada", "Agentes no total" e "Teto de custo"); o excedente
+      é recusado e o desfecho diz quais, para você pedir de novo depois. O
+      comando só registra e devolve na hora. Você coordena: não execute nenhuma
+      dessas tasks.
 
   felixo canvas ver-pedido <id> [--json]
       Confere o desfecho de um pedido de canvas (leitura, escrita ou agentes).

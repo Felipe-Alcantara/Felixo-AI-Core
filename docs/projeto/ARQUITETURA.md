@@ -431,7 +431,13 @@ aqui por `planLaunch` com as configuracoes salvas (`maxAgentsPerTurn`, `maxTotal
 (`buildOrchestratedAgentOptions` + `addTerminalNodes`, com as preferencias do launcher Agente e a
 pasta do coordenador). O orquestrador nunca executa: so propoe, e a pessoa aceita. A skill
 `abrir-agentes-por-task` (catalogo builtin) ensina o coordenador a pedir, ler o desfecho com
-`ver-pedido` e repedir so as recusadas; ela precisa estar ligada no terminal dele.
+`ver-pedido` e repedir so as recusadas; ela precisa estar ligada no terminal dele. O Coordenador
+do template de time (`agent-team-template.ts`) nao a recebe por padrao: o time ja nasce com os
+quatro agentes e o papel dele e dividir o trabalho entre os dois produtores, nao abrir (e gastar
+com) mais agentes.
+
+Task com contexto vai por `--arquivo=<tasks.json>` (`lerTasksDoArquivo` em `felixo.cjs`): no Windows
+o `felixo` e um `.cmd`, e uma quebra de linha dentro de um argumento corta o comando ali, sem erro.
 
 Total e custo por execucao: o main reserva o id de cada bloco (`nodeId` nas tasks devolvidas, `ids`
 no plano) e grava `{ id: 'canvas:<bloco>', em, usd, lido }` na chave `orchestrator.launches` da

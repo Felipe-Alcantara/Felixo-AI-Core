@@ -774,6 +774,45 @@ test('canvas abrir-agentes: lote acima do máximo é recusado com a mensagem do 
   assert.match(resultado.erro, /Lote grande demais/)
 })
 
+// No Windows o `felixo` é um .cmd, que corta o comando na primeira quebra de linha de um argumento.
+test('canvas abrir-agentes --arquivo: o exemplo da skill registra todas as tasks, com contexto de várias linhas', async () => {
+  const origem = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-tasks-'))
+  const { pasta, deps } = dependencias({ deps: { diretorioAtual: () => origem } })
+  const skill = fs.readFileSync(path.join(__dirname, '../../resources/skills/abrir-agentes-por-task/SKILL.md'), 'utf8')
+  const exemplo = skill.match(/```json\r?\n([\s\S]*?)```/)[1]
+  // Com BOM, como o PowerShell 5.1 grava.
+  fs.writeFileSync(path.join(origem, 'tasks.json'), String.fromCharCode(0xfeff) + exemplo)
+
+  const resultado = await executar(['canvas', 'abrir-agentes', '--arquivo=tasks.json'], deps)
+
+  assert.equal(resultado.codigo, 0, resultado.erro)
+  assert.match(resultado.saida, /Tasks: 3/)
+  const [pedido] = criarRepositorioDePedidos({ pasta }).listarPendentes({ acao: 'abrir-agentes' })
+  assert.deepEqual(pedido.tarefas, JSON.parse(exemplo))
+  assert.match(pedido.tarefas[0].contexto, /\n/)
+})
+
+test('canvas abrir-agentes --arquivo: uso ou arquivo errado é erro e nada é registrado', async () => {
+  const origem = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-tasks-'))
+  const { pasta, deps } = dependencias({ deps: { diretorioAtual: () => origem } })
+  fs.writeFileSync(path.join(origem, 'objeto.json'), '{"titulo":"x"}')
+  fs.writeFileSync(path.join(origem, 'quebrado.json'), '[{')
+
+  for (const [argumentos, mensagem] of [
+    // Com espaço, o caminho viraria uma task.
+    [['--arquivo', 'objeto.json'], /com "="/],
+    [['--arquivo=objeto.json', 'Task solta'], /não os dois/],
+    [['--arquivo=nao-existe.json'], /Não consegui ler o arquivo/],
+    [['--arquivo=quebrado.json'], /lista JSON/],
+    [['--arquivo=objeto.json'], /lista JSON/],
+  ]) {
+    const resultado = await executar(['canvas', 'abrir-agentes', ...argumentos], deps)
+    assert.equal(resultado.codigo, 2, argumentos.join(' '))
+    assert.match(resultado.erro, mensagem)
+  }
+  assert.deepEqual(criarRepositorioDePedidos({ pasta }).listarPendentes({ acao: 'abrir-agentes' }), [])
+})
+
 test('canvas ver-pedido de agentes diz quantos abriram e quais o app recusou pelos tetos', async () => {
   const { pasta, deps } = dependencias()
   await executar(['canvas', 'abrir-agentes', 'Task A', 'Task B', 'Task C', 'Task D'], deps)

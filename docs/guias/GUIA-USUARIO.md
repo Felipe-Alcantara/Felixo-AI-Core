@@ -681,8 +681,10 @@ fechado ou esperando uma resposta, **Rodar** não envia nada, diz o motivo e o a
 
 **Agente coordenador abrindo outros agentes.** Para o coordenador saber usar o comando, ligue no
 terminal dele a skill **Abrir um agente por task (coordenador)**. Um agente que coordena o trabalho
-pode pedir um agente por task com `felixo canvas abrir-agentes "<task 1>" "<task 2>" ...` (até 20 por pedido; a
-primeira linha de cada task é o título e o resto é o contexto). O pedido aparece no painel de
+pode pedir um agente por task com `felixo canvas abrir-agentes --arquivo=<tasks.json>` (até 20 por
+pedido; o arquivo é uma lista `[{"titulo": "...", "contexto": "..."}]`). Tasks só com título também
+podem ir como argumentos (`felixo canvas abrir-agentes "<task 1>" "<task 2>"`); no Windows, contexto
+de várias linhas precisa do arquivo, porque o comando é cortado na quebra de linha. O pedido aparece no painel de
 aprovações como **Um coordenador pede N agentes**, com a lista das tasks; nada abre sozinho. Ao
 clicar em **Abrir N agentes**, o app cria um terminal por task, na pasta do coordenador, com a
 CLI, o modelo, o esforço e a conta do último lançamento do launcher **Agente** e com a task como
