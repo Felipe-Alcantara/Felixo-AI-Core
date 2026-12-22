@@ -565,13 +565,14 @@
 
   @container felixo-bloco-baixo (height < 17.5rem) {
     .felixo-agentes-ligados {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
     }
 
     .felixo-agentes-ligados > div {
       margin-block: 0;
+      white-space: nowrap;
     }
 
     .felixo-agentes-ligados > p {
@@ -580,13 +581,9 @@
 
     .felixo-agentes-ligados > ul {
       order: 1;
-      width: 100%;
+      grid-column: 1 / -1;
       max-height: 3rem;
       overflow-y: auto;
-    }
-
-    .felixo-agentes-ligados > div + :is(p, ul) + div {
-      margin-left: auto;
     }
 
     /* O botão foi para a direita: o menu dele abre para dentro do bloco. */
