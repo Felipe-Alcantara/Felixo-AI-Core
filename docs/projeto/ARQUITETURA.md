@@ -890,6 +890,10 @@ cada processo, junto com os turnos anteriores (`buildQuickQuestionPrompt`).
 Processo novo, para a caixa: conversa reaberta (com a mesma id, sem duplicar
 nas recentes), troca de modelo, esforço ou conta, e depois de um erro.
 
+- **Fora da orquestração**: o pedido vai com `direct: true`. Sem isso a trava
+  de delegação do chat (`orchestration-ipc-bridge.cjs`) matava a CLI depois de
+  4 s de texto e engolia o `done` de perguntas com mais de 30 letras ou verbo de
+  ação: a caixa ficava em "Parar" para sempre.
 - **Pasta**: `quick-question:folder` cria e devolve `userData/pergunta-rapida`.
   Sem `cwd`, o `cli:send` cairia na HOME.
 - **Permissões**: o padrão do `cli:send` (acesso total), por decisão do dono

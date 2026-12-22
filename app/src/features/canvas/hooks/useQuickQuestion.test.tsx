@@ -61,6 +61,8 @@ describe('useQuickQuestion', () => {
     await perguntar('Minha cor é azul', 'Anotado')
     await perguntar('E o dobro de 2?', '4')
     expect(ultimo().prompt).toBe('E o dobro de 2?')
+    // Fora da trava de delegação do chat, que engolia o fim da resposta.
+    expect(ultimo()).toMatchObject({ direct: true })
 
     rerender({ account: { mode: 'pinned', accountId: 'conta-1' }, model: '' })
     await perguntar('Qual é a minha cor?', 'Azul')

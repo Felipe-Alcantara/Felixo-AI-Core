@@ -145,6 +145,7 @@ export function useQuickQuestion({
           prompt: buildQuickQuestionPrompt(module, pergunta, fresh ? turns : null),
           promptHint: pergunta,
           model,
+          direct: true,
           ...(cwd ? { cwd } : {}),
           account,
         })

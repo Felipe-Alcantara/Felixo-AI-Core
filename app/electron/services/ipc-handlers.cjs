@@ -433,6 +433,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
         orchestrationContext.orchestratorCliType ?? cliType,
       orchestratorModel: orchestrationContext.orchestratorModel ?? model,
       originalPrompt: orchestrationContext.originalPrompt ?? promptHint ?? prompt,
+      direct: params?.direct === true,
       promptHint: orchestrationContext.promptHint ?? promptHint,
       availableModels,
       orchestratorSettings,

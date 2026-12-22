@@ -614,6 +614,8 @@ declare global {
           orchestratorSettings?: OrchestratorSettings
           /** Conta do chat; o processo principal resolve a de cada pedido. Ausente = Login do sistema. */
           account?: ChatAccountSelection
+          /** Resposta direta, fora da orquestração do chat (caixa Perguntar). */
+          direct?: boolean
         }) => Promise<
           CliInvokeResult & {
             account?: { accountId: string | null; label: string; mode: 'system' | 'pinned' | 'chain' }
