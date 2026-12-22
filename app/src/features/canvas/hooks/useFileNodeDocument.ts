@@ -21,6 +21,8 @@ const SAVE_DEBOUNCE_MS = 300
 
 export type FileNodeDocument = {
   content: string
+  /** `content` já é do arquivo atual, e não vazio de espera nem sobra do arquivo anterior. */
+  loaded: boolean
   /** Caminho absoluto, para copiar e entregar a um agente. */
   absolutePath: string
   /** Mensagem quando o arquivo não pôde ser lido (sumiu, grande demais, sem permissão). */
@@ -40,6 +42,7 @@ type Binding = {
 
 export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDocument {
   const [content, setContent] = useState('')
+  const [loadedSource, setLoadedSource] = useState('')
   /**
    * Só o arquivo da pasta do app precisa ser resolvido, e isso chega por IPC.
    * Um arquivo externo já *é* o caminho absoluto: guardá-lo em estado seria
@@ -88,6 +91,7 @@ export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDo
 
     const applyContent = (next: string) => {
       if (cancelled) return
+      setLoadedSource(filePath || fileName || '')
       // Eco da nossa própria gravação: o texto na tela já é este.
       if (lastWrittenRef.current !== null && next === lastWrittenRef.current) {
         return
@@ -164,6 +168,9 @@ export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDo
     }
   }, [fileName, filePath])
 
+  // Trocou ou soltou o arquivo: o conteúdo guardado deixa de valer até a próxima leitura.
+  useEffect(() => () => setLoadedSource(''), [source])
+
   // Uma edição não gravada não pode morrer com o bloco: fechar, apagar ou
   // trocar o arquivo do bloco precisa levar a última tecla ao disco.
   useEffect(() => flushPendingSave, [flushPendingSave, fileName, filePath])
@@ -210,6 +217,7 @@ export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDo
 
   return {
     content,
+    loaded: source !== '' && loadedSource === source,
     absolutePath: filePath || resolvedCanvasPath,
     // Um erro de outro arquivo não fala sobre este.
     error: error && error.source === source ? error.message : '',

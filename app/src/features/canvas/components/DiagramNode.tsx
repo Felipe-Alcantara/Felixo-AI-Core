@@ -51,15 +51,16 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
 
   const ligado = Boolean(filePath || fileName)
   const documento = useFileNodeDocument({ filePath, fileName })
-  // Conteúdo vazio é arquivo ainda carregando, sumido ou no meio de uma gravação: vale a última cópia.
-  const texto = (ligado && documento.content) || text
+  // Arquivo ainda não lido, vazio, sumido ou no meio de uma gravação: vale a última cópia.
+  const doArquivo = documento.loaded ? documento.content : ''
+  const texto = doArquivo || text
   const { desenho, erros, texto: textoDesenhado } = useDiagrama(id, texto, filePath)
 
   // A cópia só acompanha o que cabe num diagrama: um arquivo enorme escolhido por engano não vai para o canvas salvo.
-  const copiar = ligado && documento.content !== '' && documento.content !== text && documento.content.length <= LIMITE_DE_LETRAS
+  const copiar = doArquivo !== '' && doArquivo !== text && doArquivo.length <= LIMITE_DE_LETRAS
   useEffect(() => {
-    if (copiar) onDataChange?.(id, { text: documento.content })
-  }, [copiar, documento.content, id, onDataChange])
+    if (copiar) onDataChange?.(id, { text: doArquivo })
+  }, [copiar, doArquivo, id, onDataChange])
 
   useEffect(() => {
     if (!aviso) return undefined
@@ -98,7 +99,7 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
 
   /** O arquivo em que o agente grava: o já ligado, ou um novo na pasta do app, como o do bloco de Arquivo. */
   const arquivoDoAgente = async () => {
-    if (documento.absolutePath) return documento.absolutePath
+    if (ligado && documento.absolutePath) return documento.absolutePath
     // Um arquivo por bloco: soltar e pedir de novo reaproveita o mesmo.
     const name = `diagrama-${id.replace(/[^\w-]/g, '')}.md`
     const criado = await resultadoDeIpc(() => window.felixo?.canvasFiles?.write({ name, content: texto }), 'Não foi possível criar o arquivo do diagrama.')
