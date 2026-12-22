@@ -12,9 +12,11 @@
  * `codex.exe` então recusa subir a interface com `Error: stdin is not a
  * terminal` e o bloco do agente fecha com código 1.
  *
- * Não existe atalho de `node` que conserte isso, então este módulo tira o Node
- * do caminho: grava `native-bin\codex.cmd`, que abre o `codex.exe` direto. A
- * pasta entra no PATH antes da do npm (ver `getManagedCliPathCandidates`), e
+ * O preload do `node.cmd` (`managed-cli-console-stdin.cjs`) troca o
+ * `process.stdin` do JavaScript, mas um filho nativo herda o descritor 0. Então
+ * este módulo tira o Node do caminho: grava `native-bin\codex.cmd`, que abre o
+ * `codex.exe` direto. A pasta entra no PATH antes da do npm (ver
+ * `getManagedCliPathCandidates`), e
  * tanto o agente do canvas quanto um `codex` digitado no Shell passam por ela.
  *
  * O atalho só existe enquanto precisa: com um Node de verdade no PATH o
