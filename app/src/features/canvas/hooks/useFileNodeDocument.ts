@@ -19,6 +19,24 @@ import { writeFileNodeContent } from '../services/file-node-write'
 /** Espera entre a última tecla e a gravação. */
 const SAVE_DEBOUNCE_MS = 300
 
+/** Vistas olhando cada arquivo: o observador do disco é um só, e sai com a última. */
+const vistas = new Map<string, number>()
+
+/** O mesmo bloco é desenhado de novo em cada tela extra do canvas. Devolve a saída desta vista. */
+function observar(chave: string, ligar: () => unknown, desligar: () => unknown): () => void {
+  vistas.set(chave, (vistas.get(chave) ?? 0) + 1)
+  void ligar()
+  return () => {
+    const resta = (vistas.get(chave) ?? 1) - 1
+    if (resta > 0) {
+      vistas.set(chave, resta)
+      return
+    }
+    vistas.delete(chave)
+    void desligar()
+  }
+}
+
 export type FileNodeDocument = {
   content: string
   /** `content` já é do arquivo atual, e não vazio de espera nem sobra do arquivo anterior. */
@@ -117,7 +135,7 @@ export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDo
       }
 
       load()
-      void textFiles.watch({ path: filePath })
+      const parar = observar(`path:${filePath}`, () => textFiles.watch({ path: filePath }), () => textFiles.unwatch({ path: filePath }))
       const off = textFiles.onChanged((event) => {
         if (event.path === filePath) load()
       })
@@ -125,7 +143,7 @@ export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDo
       return () => {
         cancelled = true
         off()
-        void textFiles.unwatch({ path: filePath })
+        parar()
       }
     }
 
@@ -151,7 +169,7 @@ export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDo
       void canvasFiles.resolve({ name: fileName }).then((result) => {
         if (!cancelled && result?.ok && result.path) setResolvedCanvasPath(result.path)
       })
-      void canvasFiles.watch({ name: fileName })
+      const parar = observar(`name:${fileName}`, () => canvasFiles.watch({ name: fileName }), () => canvasFiles.unwatch({ name: fileName }))
       const off = canvasFiles.onChanged((event) => {
         if (event.name === fileName) load()
       })
@@ -159,7 +177,7 @@ export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDo
       return () => {
         cancelled = true
         off()
-        void canvasFiles.unwatch({ name: fileName })
+        parar()
       }
     }
 
