@@ -1,6 +1,8 @@
 require('./test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const os = require('node:os')
+const path = require('node:path')
 
 const pkg = require('../package.json')
 
@@ -39,6 +41,28 @@ test('build.afterPack restaura execução do helper POSIX do node-pty', () => {
     'scripts/fix-native-pty-permissions.cjs',
     'build.afterPack deve preparar a permissão do spawn-helper do node-pty',
   )
+})
+
+/**
+ * Com um PNG só, o electron-builder instala só aquele tamanho no Linux: o `.deb`
+ * saía apenas com `hicolor/4096x4096`, pasta que o `index.theme` do hicolor não
+ * declara, e o lançador mostrava o ícone genérico.
+ */
+test('build.linux leva um PNG de cada tamanho que o lançador procura', async () => {
+  const { convertIcon, getPngSize } = require('app-builder-lib/out/util/iconConverter')
+  const appDir = path.join(__dirname, '..')
+  // A mesma ordem de fontes do LinuxTargetHelper.
+  const { icons } = await convertIcon({
+    sources: [pkg.build.linux.icon, pkg.build.mac.icon ?? pkg.build.icon].filter(Boolean),
+    fallbackSources: [],
+    roots: [appDir],
+    format: 'set',
+    outDir: path.join(os.tmpdir(), 'icones-linux'),
+  })
+  assert.deepEqual(icons.map((icone) => icone.size), [16, 32, 48, 64, 128, 256, 512])
+  for (const { file, size } of icons) {
+    assert.deepEqual(await getPngSize(file), { width: size, height: size }, path.basename(file))
+  }
 })
 
 /**
