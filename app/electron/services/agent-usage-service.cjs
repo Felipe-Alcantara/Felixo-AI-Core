@@ -948,6 +948,7 @@ async function collectProviderSnapshot({
   const liveQueryEnabled =
     source.liveQuery === 'usage-command' || Boolean(liveQueryFunction)
   let liveResult = null
+  let liveDurationMs = null
   if (
     liveQueryEnabled &&
     result?.ok === true &&
@@ -967,6 +968,7 @@ async function collectProviderSnapshot({
         liveResult = { ok: false, message: `${source.name}: ${abortMessage()}` }
       }
     } else if (liveQueryFunction) {
+      const startedAt = Number(now())
       try {
         liveResult = await untilAborted(
           liveQueryFunction({
@@ -988,6 +990,7 @@ async function collectProviderSnapshot({
           ...rateLimit,
         }
       }
+      liveDurationMs = Math.max(0, Number(now()) - startedAt)
     }
   }
 
@@ -1094,6 +1097,7 @@ async function collectProviderSnapshot({
     // rodada e `measuredAt` é o que envelhece o valor — sem isso um rate limit
     // de três horas atrás apareceria como se fosse de agora.
     complete,
+    liveDurationMs,
     measuredAt: liveQueryEnabled
       ? liveResult?.measuredAt ?? liveResult?.collectedAt ?? null
       : commandMetrics.length === 0
@@ -1427,6 +1431,7 @@ function createLoginSample({ snapshot, accountId, previous, providerVersion }) {
       apiKeySource: auth.apiKeySource ? true : undefined,
       limitation: source.usage.limitation,
       measuredAt: snapshot.measuredAt ?? undefined,
+      liveDurationMs: snapshot.liveDurationMs ?? undefined,
       providerVersion: providerVersion ?? undefined,
       failureReason: snapshot.failureReason ?? undefined,
       rateLimited: snapshot.rateLimited === true ? true : undefined,
