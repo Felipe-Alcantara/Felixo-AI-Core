@@ -652,6 +652,21 @@ JSON como indisponíveis com `availabilityReason: "not-selected"`. Como o
 `npm-runtime` é a linha de base do gate, `--check` sem ele na lista é recusado
 antes de qualquer instalação.
 
+## Textos da interface
+
+O app fala português e inglês. Nenhum texto de tela mora no componente:
+
+- **Telas:** `t('area.assunto')`, do `useI18n()`, ou `translate()` fora do React. As frases ficam em
+  `app/src/features/i18n/areas/<área>.ts`, com o português e o inglês juntos; sem o inglês, o TypeScript reprova.
+- **Processo principal:** `appText('português', 'English')`, de `electron/core/app-locale.cjs`.
+- **Catálogo de MCPs:** o inglês mora no próprio JSON, em `felixo.en`.
+- **Chame na hora de mostrar.** Um `translate()` numa constante do arquivo congela o idioma da abertura.
+- **Ficam em português:** o que vai para o agente ou para o terminal, o que é gravado, o que o código compara e os logs.
+
+O lint reprova texto fixo novo (`felixo/sem-texto-fixo`, em `app/eslint-texto-fixo.js`). Marca ou termo igual nos dois
+idiomas entra na lista da regra. Teste que procura uma frase no código-fonte usa `codigoComTextos`
+(`features/shared/test-support/`), que põe o português no lugar de `t('chave')`.
+
 ## Testes
 
 Os testes são divididos entre backend Electron, renderer e launcher Python:
