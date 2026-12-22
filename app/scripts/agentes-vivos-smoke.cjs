@@ -74,6 +74,8 @@ function prepareAgent() {
   fs.writeFileSync(path.join(bin, 'agente.cjs'), `
 const fs = require('node:fs')
 if (process.argv.includes('--version')) { console.log('2.1.0 (Claude Code)'); process.exit(0) }
+// O app também abre o \`claude\` em terminais dele (consulta de uso): só o do bloco conta.
+if (process.env.FELIXO_TERMINAL_ID !== 'canvas:vivo') process.exit(0)
 const log = ${JSON.stringify(LOG)}
 const say = (text) => { process.stdout.write(text + '\\r\\n'); fs.appendFileSync(log, text + '\\n') }
 fs.writeFileSync(log + '.ambiente', JSON.stringify({ chaves: Object.keys(process.env).sort(), execPath: process.execPath }))
