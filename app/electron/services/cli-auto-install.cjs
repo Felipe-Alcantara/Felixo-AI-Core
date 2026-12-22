@@ -24,6 +24,7 @@ const { detectCli } = require('../core/cli-detector.cjs')
 const { listOfficialAiClis } = require('../core/official-cli-catalog.cjs')
 const { getManagedCliLayout, getNpmRegistryCacheDir } = require('../core/managed-cli-paths.cjs')
 const { isTransientNetworkFailure, withNetworkRetry } = require('../core/install-retry.cjs')
+const platform = require('../core/platform/index.cjs')
 const { getManagedCliManifestEntry } = require('../core/managed-cli-manifest.cjs')
 const { getNodeExecutable, resolveNpmCliPath } = require('../core/node-runtime.cjs')
 const { createCliEnv, describeCliPath } = require('./cli-process-manager.cjs')
@@ -743,10 +744,14 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
    */
   async function updateExternalInstalls({ catalog, latestPackages, publishingVersions, attempts, reason, signal }) {
     if (signal.aborted) return []
+    // Aberto pelo Finder ou pelo Dock, o PATH do app não tem o Homebrew nem ~/.local/bin. As pastas
+    // da detecção entram depois das da pessoa, para não mudar qual comando vale.
+    const pathKey = platform.getPathEnvKey(process.env)
+    const env = { ...process.env, [pathKey]: [process.env[pathKey], createCliEnv()[pathKey]].filter(Boolean).join(path.delimiter) }
     const externalInstalls = []
     for (const cli of catalog) {
       try {
-        externalInstalls.push(await externalCli.discover({ cli, platformName, fileSystem }))
+        externalInstalls.push(await externalCli.discover({ cli, env, platformName, fileSystem }))
       } catch {
         externalInstalls.push([])
       }
@@ -790,6 +795,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           () =>
             externalCli.update({
               install,
+              env,
               npmPackage: entry.npmPackage,
               to: item.to,
               from: item.from,

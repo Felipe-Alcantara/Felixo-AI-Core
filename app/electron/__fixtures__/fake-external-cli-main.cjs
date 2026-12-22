@@ -9,7 +9,7 @@ const state = JSON.parse(fs.readFileSync(process.env.FAKE_STATE, 'utf8'))
 const save = (patch) => fs.writeFileSync(process.env.FAKE_STATE, JSON.stringify({ ...state, ...patch }))
 fs.appendFileSync(process.env.FAKE_LOG, `${tool} ${args.join(' ')}\n`)
 
-const [first, second, third] = args
+const [first, second] = args
 if (tool === 'claude' && state.broken.includes(state.version)) {
   process.exit(1)
 } else if (tool === 'claude') {
@@ -22,7 +22,10 @@ if (tool === 'claude' && state.broken.includes(state.version)) {
   }
 } else if (tool === 'brew' && first === 'upgrade') {
   save({ version: state.channelVersion })
+} else if (tool === 'pnpm' && state.oldPnpm && args.some((arg) => arg.startsWith('--allow-build'))) {
+  console.error(" ERROR  Unknown option: 'allow-build'")
+  process.exit(1)
 } else if ((tool === 'pnpm' && first === 'add') || (tool === 'volta' && first === 'install')) {
-  const spec = tool === 'pnpm' ? third : second
+  const spec = args.at(-1)
   save({ version: spec.slice(spec.lastIndexOf('@') + 1) })
 }

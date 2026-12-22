@@ -65,7 +65,10 @@ function classifyExecutable(filePath, { command, platformName, homeDir, env, rea
   }
 
   const pnpmHome = env.PNPM_HOME ? toSlashes(env.PNPM_HOME, platformName) : null
-  if (dir.endsWith('/pnpm') || (pnpmHome && dir === pnpmHome)) return { origin: 'pnpm' }
+  // Do pnpm 11 em diante os executáveis globais ficam em `bin`, dentro da pasta do pnpm.
+  if (dir.endsWith('/pnpm') || dir.endsWith('/pnpm/bin') || (pnpmHome && (dir === pnpmHome || dir === `${pnpmHome}/bin`))) {
+    return { origin: 'pnpm' }
+  }
 
   // O Homebrew grava `Caskroom`/`Cellar` com maiúscula; só no Windows o caminho chega em minúsculas.
   if (command === 'claude' && dir === `${home}/.local/bin` && !/\/(?:caskroom|cellar)\//i.test(real)) {
@@ -257,11 +260,14 @@ async function updateExternalInstall({
   const advanced = (version) => isTargetNewer(from, version)
 
   if (install.origin === 'pnpm' || install.origin === 'volta') {
-    const installVersion = (target) => {
+    const installVersion = async (target) => {
       const spec = `${npmPackage}@${target}`
-      return install.origin === 'pnpm'
+      if (install.origin === 'volta') return run('volta', ['install', spec], `O Volta (${spec})`)
+      // O pnpm 10 só roda o script que monta o executável com o pacote liberado; o 9 não conhece a opção.
+      const result = await run('pnpm', ['add', '--global', `--allow-build=${npmPackage}`, spec], `O pnpm (${spec})`)
+      return /Unknown option: 'allow-build'/.test(result.output ?? '')
         ? run('pnpm', ['add', '--global', spec], `O pnpm (${spec})`)
-        : run('volta', ['install', spec], `O Volta (${spec})`)
+        : result
     }
     const result = await installVersion(to)
     const version = await readVersion()

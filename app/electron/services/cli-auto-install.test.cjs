@@ -792,6 +792,43 @@ test('atualiza o Claude do Homebrew e do Volta e avisa com a origem e o canal', 
   }
 })
 
+test('fora do npm, a busca e o comando enxergam o PATH da detecção, depois do da pessoa', async () => {
+  const claude = getManagedCliManifestEntry('claude')
+  const profile = createProfile({ managedClis: ['claude'], managedVersions: { claude: claude.version } })
+  const anterior = process.env.FELIXO_CLI_PATHS
+  process.env.FELIXO_CLI_PATHS = profile.userData
+  const recebidos = []
+
+  try {
+    const { service } = createRunner(profile, {
+      detect: detectedOnly(['codex', 'claude', 'gemini']),
+      externalCli: {
+        discover: async ({ cli, env }) => {
+          recebidos.push(env)
+          return cli.id === 'claude' ? [HOMEBREW] : []
+        },
+        update: async ({ env, to }) => {
+          recebidos.push(env)
+          return { ok: true, busy: false, message: '', output: '', version: to }
+        },
+      },
+    })
+    await service.run('startup')
+    service.stop()
+
+    assert.equal(recebidos.length, 4)
+    for (const env of recebidos) {
+      const pastas = (env.PATH ?? env.Path).split(path.delimiter)
+      assert.ok(pastas.includes(profile.userData))
+      assert.equal(pastas[0], (process.env.PATH ?? process.env.Path).split(path.delimiter)[0])
+    }
+  } finally {
+    if (anterior === undefined) delete process.env.FELIXO_CLI_PATHS
+    else process.env.FELIXO_CLI_PATHS = anterior
+    profile.cleanup()
+  }
+})
+
 test('quem desligou a atualização do Claude não é atualizado e a mensagem avisa', async () => {
   const claude = getManagedCliManifestEntry('claude')
   const profile = createProfile({ managedClis: ['claude'], managedVersions: { claude: claude.version } })

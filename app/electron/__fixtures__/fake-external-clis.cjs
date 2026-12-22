@@ -22,6 +22,7 @@ const MAIN = path.join(__dirname, 'fake-external-cli-main.cjs')
  * @param {string[]} [options.installable] - Versões que `claude install <v>` aceita.
  * @param {string[]} [options.broken] - Versões que instalam mas não abrem.
  * @param {string[]} [options.tools] - Gerenciadores falsos a criar junto (`brew`, `pnpm`, `volta`).
+ * @param {boolean} [options.oldPnpm] - pnpm 9: recusa `--allow-build`.
  * @param {string} [options.claudeDir] - Pasta do `claude` falso (padrão: `dir/bin`).
  * @returns {{ claudePath: string, binDir: string, toolsDir: string, calls: () => string[], setVersion: (v: string) => void, readVersion: () => string }}
  */
@@ -32,6 +33,7 @@ function createFakeExternalClis({
   installable = [],
   broken = [],
   tools = [],
+  oldPnpm = false,
   claudeDir = path.join(dir, 'bin'),
 }) {
   const statePath = path.join(dir, 'state.json')
@@ -39,7 +41,7 @@ function createFakeExternalClis({
   const toolsDir = path.join(dir, 'tools')
   fs.mkdirSync(claudeDir, { recursive: true })
   fs.mkdirSync(toolsDir, { recursive: true })
-  fs.writeFileSync(statePath, JSON.stringify({ version, channelVersion, installable, broken }))
+  fs.writeFileSync(statePath, JSON.stringify({ version, channelVersion, installable, broken, oldPnpm }))
   fs.writeFileSync(logPath, '')
 
   const write = (folder, name, tool) => {

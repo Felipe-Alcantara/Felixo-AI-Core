@@ -238,7 +238,7 @@ do caminho do executável no PATH (nada é executado para descobrir), a versão 
 `<executável> --version` e a conferência depois também. Comandos, sem shell e sem
 pergunta: `claude update` (em pré-lançamento, antes `claude install <versão>`, com
 queda para o `update` e `note` no aviso), `brew upgrade --cask <cask>`,
-`pnpm add --global <pacote>@<versão>` e `volta install <pacote>@<versão>`.
+`pnpm add --global --allow-build=<pacote> <pacote>@<versão>` (sem a opção no pnpm 9) e `volta install <pacote>@<versão>`.
 `DISABLE_UPDATES`, `DISABLE_AUTOUPDATER` e `minimumVersion` (ambiente e
 `settings*.json`) travam o Claude: o plano devolve `skipped` com `locked` e o status
 avisa. Falha fica em `externo:<origem>:<id>` no estado e não repete no mesmo alvo.
