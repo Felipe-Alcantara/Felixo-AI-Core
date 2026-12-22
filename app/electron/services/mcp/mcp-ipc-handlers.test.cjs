@@ -81,7 +81,7 @@ test('o catálogo pela interface leva o id e os segredos ao serviço e o andamen
   assert.deepEqual(enviados, [['mcp-catalog:log', { id: 'obs', text: 'baixando' }]])
   await canais.get('mcp-catalog:test')(event, { id: 'obs', secrets: { A: '1' } })
   await canais.get('mcp-catalog:finish')(event, { id: 'obs', secrets: { A: '1' }, emTodoAgente: 'sim' })
-  assert.deepEqual(chamadas, [['obs', { A: '1' }], ['obs', { segredos: { A: '1' }, emTodoAgente: false }]])
+  assert.deepEqual(chamadas, [['obs', { A: '1' }, undefined], ['obs', { segredos: { A: '1' }, ambiente: undefined, emTodoAgente: false }]])
   assert.deepEqual(await canais.get('mcp-catalog:uninstall')(event, 'x'), { ok: false, message: 'Este MCP não foi instalado pelo catálogo.' })
 })
 
@@ -145,6 +145,33 @@ test('GitHub MCP: o acesso entra no teste e na conclusão sem vir da tela, e a e
   assert.deepEqual(await canais.get('github-mcp:status')(event), { ok: true, conectado: true, escrita: false })
   assert.deepEqual(await canais.get('github-mcp:write')(event, { ligar: true }), { ok: true, conectado: true, escrita: true })
   assert.deepEqual(await canais.get('github-mcp:write')(event, { ligar: 'sim' }), { ok: true, conectado: true, escrita: false }, 'só `true` liga')
+})
+
+test('OBS MCP: a senha e a porta entram no processo principal e o teste volta explicado', async () => {
+  const canais = new Map()
+  const chamadas = []
+  registerMcpIpcHandlers({
+    ipcMain: { handle: (canal, fn) => canais.set(canal, fn) },
+    registry: { list: () => [] },
+    catalog: {
+      testar: async (id, segredos, ambiente) => (chamadas.push(['testar', segredos, ambiente]), { ok: false, message: 'cru' }),
+      concluir: async (id, opcoes) => (chamadas.push(['concluir', opcoes.segredos, opcoes.ambiente]), { id }),
+    },
+    obsMcp: {
+      completar: (id, segredos, permitido) => ({ segredos: { OBS_PASSWORD: permitido ? 'do-obs' : 'digitada' }, ambiente: { OBS_PORT: '4460' }, permitido }),
+      explicar: async (id, health, acesso) => ({ ok: false, message: `explicado (${health.message}, ${acesso.permitido})` }),
+      conexao: async (lerSenha) => ({ ok: true, message: `conexão ${lerSenha}` }),
+    },
+  })
+  const teste = await canais.get('mcp-catalog:test')({}, { id: 'obs', secrets: {}, usarSenhaDoObs: true })
+  assert.deepEqual(teste, { ok: true, health: { ok: false, message: 'explicado (cru, true)' } })
+  const fim = await canais.get('mcp-catalog:finish')({}, { id: 'obs', secrets: {}, usarSenhaDoObs: 'sim' })
+  assert.deepEqual(chamadas, [
+    ['testar', { OBS_PASSWORD: 'do-obs' }, { OBS_PORT: '4460' }],
+    ['concluir', { OBS_PASSWORD: 'digitada' }, { OBS_PORT: '4460' }],
+  ], 'só `true` é permissão')
+  assert.equal(JSON.stringify([teste, fim]).includes('do-obs'), false)
+  assert.deepEqual(await canais.get('obs-mcp:check')({}, { lerSenha: 'sim' }), { ok: true, health: { ok: true, message: 'conexão false' } })
 })
 
 test('sem o GitHub MCP o teste e a conclusão seguem como sempre', async () => {

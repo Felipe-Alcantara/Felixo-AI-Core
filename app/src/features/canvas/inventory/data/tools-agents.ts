@@ -2140,7 +2140,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/McpCatalogSection.tsx`,
     states: {
-      normal: 'Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, riscos, ferramentas que agem fora e pré-requisitos, depois segredos ou passos de login, teste e conclusão.',
+      normal: 'Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, riscos, ferramentas que agem fora e pré-requisitos, depois segredos ou passos de login, teste e conclusão. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha.',
       empty: '"O catálogo está vazio."',
       pending: '"Instalando…" com a última linha do instalador, "Testando…" ou "Concluindo…".',
       error: 'role="alert" com a recusa do processo principal; teste reprovado aparece como "O teste falhou".',
@@ -2211,6 +2211,41 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     gaps: [],
     overlap: 'Seção dentro do diálogo Configurações (z-60), sem camada própria',
+  },
+  {
+    id: 'settings-obs-conexao',
+    name: 'Conexão do OBS MCP (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/ObsConexao.tsx`,
+    states: {
+      normal: 'Só no OBS Studio instalado pelo catálogo: os botões "Testar conexão" e "Ler a senha do OBS de novo".',
+      empty: 'Sem o OBS instalado o bloco não aparece.',
+      pending: 'Os dois botões desligados enquanto obs-mcp:check responde (no máximo 5 s).',
+      error: 'role="status" em tom de aviso com a causa: OBS fechado, servidor WebSocket desligado ou senha recusada.',
+    },
+    controls: [
+      {
+        locator: 'onClick={() => void conferir(false)}',
+        kind: 'button',
+        effect: 'obs-mcp:check fala com o obs-websocket usando a senha do cofre e diz a versão e o número de cenas.',
+        failure: 'mostra a causa em português.',
+      },
+      {
+        locator: 'onClick={() => void conferir(true)}',
+        kind: 'button',
+        effect: 'Lê a senha e a porta atuais no config.json do obs-websocket, guarda no cofre e testa.',
+        failure: 'mostra a causa; sem senha legível nada é gravado.',
+      },
+    ],
+    persistence: ['processo principal: registro de MCP (servers.json) e cofre, cadastro obs'],
+    ipc: ['obs-mcp:check'],
+    dependsOn: ['McpCatalogSection'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
+      { file: 'electron/services/mcp/obs-mcp.test.cjs' },
+    ],
+    gaps: [],
+    overlap: 'Dentro do item do OBS no catálogo de MCPs, sem camada própria',
   },
   {
     id: 'settings-github-mcp-escrita',

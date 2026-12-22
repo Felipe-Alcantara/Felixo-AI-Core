@@ -8,6 +8,7 @@ import { TOOL_LABELS } from './canvas-tool-labels'
 import type { CanvasTool } from './CanvasToolsMenu'
 import { isCanvasTool, requestCanvasTool } from '../../services/open-tool-request'
 import { GithubMcpEscrita } from './GithubMcpEscrita'
+import { ObsConexao } from './ObsConexao'
 import { closeSettings, openSettings } from '../../../settings/settings-events'
 
 const CAMPO = 'felixo-control w-full text-xs'
@@ -127,6 +128,7 @@ export function McpCatalogSection() {
                         )}
                       </div>
                       {felixo.id === 'github' && item.instalado && <GithubMcpEscrita />}
+                      {felixo.id === 'obs' && item.instalado && <ObsConexao />}
                     </li>
                   )
                 })}
@@ -242,6 +244,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const page = [entrada.repository?.url, entrada.websiteUrl].find((url) => url?.startsWith('https://'))
   const [secrets, setSecrets] = useState<Record<string, string>>({})
+  // Permissão para o app ler a senha no arquivo do OBS. Só na entrada curada, e só se a pessoa marcar.
+  const podeLerDoObs = felixo.id === 'obs' && !uncurated
+  const [usarSenhaDoObs, setUsarSenhaDoObs] = useState(false)
   const [health, setHealth] = useState<McpHealth | null>(null)
   const [everyAgent, setEveryAgent] = useState(false)
   const [log, setLog] = useState('')
@@ -284,7 +289,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
   async function test() {
     setStep('testando')
-    const result = await call(() => window.felixo?.mcpCatalog?.test(felixo.id, secrets), 'Não foi possível testar.')
+    const result = await call(() => window.felixo?.mcpCatalog?.test(felixo.id, secrets, usarSenhaDoObs), 'Não foi possível testar.')
     if (!aliveRef.current) return
     setHealth(result?.health ?? null)
     setStep(result ? 'testado' : 'configurar')
@@ -293,7 +298,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   async function finish() {
     setStep('concluindo')
     const result = await call(
-      () => window.felixo?.mcpCatalog?.finish(felixo.id, secrets, everyAgent),
+      () => window.felixo?.mcpCatalog?.finish(felixo.id, secrets, everyAgent, usarSenhaDoObs),
       'Não foi possível concluir.',
     )
     if (result) finishedRef.current = true
@@ -369,7 +374,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               ? 'O acesso fica no cofre do app e só chega ao agente pelo ambiente do terminal: não é gravado nos arquivos das CLIs nem aparece na linha de comando.'
               : bloqueadas.length > 0
                 ? 'Este MCP só chega aos agentes abertos pelo app: nada é gravado nos arquivos das CLIs.'
-                : 'Ao concluir, o app grava este MCP também na configuração das CLIs do login do sistema, com a senha em texto.'}
+                : 'A senha ou chave fica no cofre do app. Ela só vai, em texto, para os arquivos das CLIs se você marcar “Também gravar nas CLIs do sistema”.'}
           </p>
           {felixo.avancado && (
             <p className="mt-2 text-xs text-(--color-warning)">Item avançado: pede conhecimento técnico.</p>
@@ -441,7 +446,32 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               </button>
             </div>
           )}
-          {felixo.autorizacao.tipo !== 'conta-github' && felixo.segredos?.map((secret) => (
+          {podeLerDoObs && (
+            <div className="felixo-settings-notice mt-4">
+              <p className="text-xs text-zinc-400">
+                Antes de testar, abra o OBS e confira em Ferramentas → Configurações do servidor WebSocket se “Ativar
+                servidor WebSocket” está marcado.
+              </p>
+              <label className="mt-2 flex items-start gap-2 text-xs text-zinc-100">
+                <input
+                  type="checkbox"
+                  checked={usarSenhaDoObs}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setUsarSenhaDoObs(event.target.checked)
+                    setHealth(null)
+                    setStep('configurar')
+                  }}
+                  className="mt-0.5"
+                />
+                <span>
+                  Usar a senha que o OBS criou. O app lê a configuração do OBS neste computador e guarda a senha no cofre;
+                  ela não aparece na tela.
+                </span>
+              </label>
+            </div>
+          )}
+          {felixo.autorizacao.tipo !== 'conta-github' && !usarSenhaDoObs && felixo.segredos?.map((secret) => (
             <div key={secret.nome} className="mt-2">
               <label className="felixo-field-label" htmlFor={`mcp-${felixo.id}-${secret.nome}`}>
                 {secret.rotulo}
