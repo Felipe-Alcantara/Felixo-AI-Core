@@ -373,7 +373,12 @@ function createAgentUsageService({
   async function refreshInternal(round) {
     // O catálogo é relido a cada coleta, mas não segura o começo dela quando já existe um.
     const catalogReading = readCatalogNow()
-    const consultas = queriesOf(syncLogins(lastCatalog?.catalog ?? (await catalogReading)))
+    const rows = syncLogins(lastCatalog?.catalog ?? (await catalogReading))
+    const profileIds = new Set(listProfiles().map((profile) => profile.id))
+    // O login do sistema na frente; as demais, da consulta mais antiga para a mais nova.
+    const consultas = orderByOldestQuery(queriesOf(rows), ({ targetAccountId }) =>
+      profileIds.has(targetAccountId) ? lastQueriedAt(targetAccountId) : -1,
+    )
     const loginIds = consultas.map((consulta) => consulta.targetAccountId)
     round.loginIds = loginIds
     startProgress(loginIds, { restart: true })
@@ -396,6 +401,12 @@ function createAgentUsageService({
 
     if (round.id === generation) lastRefreshAt = nowIso(now)
     return dashboardOf(await catalogReading)
+  }
+
+  /** Quando este login foi consultado pela última vez (0 = nunca). O que o teto de tempo cortou não conta. */
+  function lastQueriedAt(loginId) {
+    const sample = repository.listSamples(loginId, { limit: 10 }).find((item) => !item.metadata.cutByDeadline)
+    return Date.parse(sample?.collectedAt ?? '') || 0
   }
 
   /** As consultas dos logins: a pasta de cada perfil e o login do sistema de cada CLI. */
@@ -704,6 +715,7 @@ function createAgentUsageService({
       failureReason: _failure,
       rateLimited: _limited,
       retryAfterMs: _retry,
+      cutByDeadline: _cut,
       ...known
     } = previous?.metadata ?? {}
 
@@ -1082,6 +1094,8 @@ async function collectProviderSnapshot({
     metrics,
     queryFailed,
     queryErrorMessage: liveQueryFailed ? liveMessage : null,
+    // Só o teto cancela uma rodada que grava: a próxima começa por quem ficou sem resposta.
+    cutByDeadline: queryFailed && signal.aborted,
     rateLimited,
     retryAfterMs,
     failureReason:
@@ -1392,6 +1406,7 @@ function createLoginSample({ snapshot, accountId, previous, providerVersion }) {
       providerVersion: providerVersion ?? undefined,
       failureReason: snapshot.failureReason ?? undefined,
       rateLimited: snapshot.rateLimited === true ? true : undefined,
+      cutByDeadline: snapshot.cutByDeadline === true ? true : undefined,
       retryAfterMs:
         Number.isSafeInteger(snapshot.retryAfterMs) && snapshot.retryAfterMs > 0
           ? snapshot.retryAfterMs
@@ -1550,7 +1565,19 @@ function createAbortedSnapshot({ providerId, targetAccountId, now, message }) {
     queryErrorMessage: message,
     // O Reconectar descarta a rodada antes de gravar: o que chega aqui é o teto de 90 s.
     failureReason: 'timeout',
+    cutByDeadline: true,
   }
+}
+
+/**
+ * Fila da rodada completa: quem foi consultado há mais tempo primeiro. Com a ordem fixa, o teto de
+ * tempo cortava sempre as mesmas contas. `queriedAt` devolve ms; o empate mantém a ordem recebida.
+ */
+function orderByOldestQuery(consultas, queriedAt) {
+  return consultas
+    .map((consulta) => ({ consulta, at: queriedAt(consulta) }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ consulta }) => consulta)
 }
 
 function createFallbackSource(providerId) {
@@ -1608,4 +1635,5 @@ module.exports = {
   createAgentUsageService,
   checkAccountAuth,
   collectProviderSnapshot,
+  orderByOldestQuery,
 }

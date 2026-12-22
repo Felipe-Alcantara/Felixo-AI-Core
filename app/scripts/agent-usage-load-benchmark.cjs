@@ -34,7 +34,10 @@
  *   6. (spawn) nenhum filho vivo 2 s depois da rodada, inclusive depois do cancelamento.
  *
  * Uso: `npm run benchmark:agent-usage -- --mode=sim --accounts=50 [--limit=4]
- *   [--latency=30] [--fail=25] [--hang=0] [--deadline=90000] [--check] [--json] [--out=arquivo]`
+ *   [--latency=30] [--fail=25] [--hang=0] [--deadline=90000] [--rounds=1] [--check] [--json] [--out=arquivo]`
+ *
+ * `--rounds=N` repete o Atualizar e conta quem o teto deixou sem resposta em cada rodada; latência,
+ * laço de eventos e memória continuam sendo só os da primeira.
  */
 
 const fs = require('node:fs')
@@ -78,6 +81,7 @@ function parseArgs(argv) {
     fail: 25,
     hang: 0,
     deadline: null,
+    rounds: 1,
     check: false,
     json: false,
     out: null,
@@ -94,7 +98,7 @@ function parseArgs(argv) {
         if (!['sim', 'spawn', 'real'].includes(value)) throw new Error('--mode precisa ser sim, spawn ou real.')
         options.mode = value
       } else if (name === 'out') options.out = path.resolve(value)
-      else if (['accounts', 'limit', 'latency', 'fail', 'hang', 'deadline'].includes(name)) {
+      else if (['accounts', 'limit', 'latency', 'fail', 'hang', 'deadline', 'rounds'].includes(name)) {
         const number = Number(value)
         if (!Number.isInteger(number) || number < 0) throw new Error(`--${name} precisa ser um inteiro não negativo.`)
         options[name] = number
@@ -338,6 +342,13 @@ async function run(options) {
   clearInterval(rssTimer)
   const rssAfter = process.memoryUsage().rss
 
+  const cutNow = () => new Set(profiles.filter((profile) => repository.getLatestSample(profile.id)?.errorMessage?.includes('a rodada foi encerrada')).map((profile) => profile.id))
+  const cuts = [cutNow()]
+  while (cuts.length < options.rounds) {
+    await service.refresh()
+    cuts.push(cutNow())
+  }
+
   await sleep(2_000) // folga para os filhos terminarem antes de contar os que sobraram
   if (tree) await tree.stop()
 
@@ -366,6 +377,11 @@ async function run(options) {
     rssGrowthMb: Math.round((Math.max(rssPeak, rssAfter) - rssBefore) / 1_048_576),
     statuses: byStatus,
     expectedFailing: samples.filter(({ plan: account }) => account.mode !== 'ok').length,
+    rounds: cuts.length === 1 ? null : {
+      cut: cuts.map((ids) => ids.size),
+      cutAgain: cuts.slice(1).map((ids, index) => [...ids].filter((id) => cuts[index].has(id)).length),
+      cutInAll: profiles.filter((profile) => cuts.every((ids) => ids.has(profile.id))).length,
+    },
     children: options.mode === 'sim' ? null : {
       spawned: children.spawned.length,
       peakAlive: children.peak,
@@ -415,6 +431,9 @@ function printHuman(result, failures) {
     `  memória (principal)  +${result.rssGrowthMb} MB`,
     `  amostras             ${JSON.stringify(result.statuses)}  (falhas de propósito: ${result.expectedFailing})`,
   ]
+  if (result.rounds) {
+    lines.push(`  rodadas              cortadas pelo teto ${result.rounds.cut.join(', ')} | cortadas de novo na seguinte ${result.rounds.cutAgain.join(', ')} | cortadas em todas ${result.rounds.cutInAll}`)
+  }
   if (result.children) {
     lines.push(`  filhos               lançados ${result.children.spawned} | pico vivos ${result.children.peakAlive} | pico na árvore ${result.children.peakTreeProcesses} processos, ${result.children.peakTreeMb} MB | sobraram ${result.children.leftoverAlive}`)
   }

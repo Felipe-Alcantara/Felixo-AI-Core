@@ -298,7 +298,9 @@ consulta + 15 ms por consulta + 500 ms; atraso do laço p99 ≤ 100 ms; memória
 - *Até cerca de 55 contas logadas por rodada.* A rodada leva ~`ceil(contas / 4)` vezes o tempo
   de uma conta. Supondo ~6 s por conta (estimativa: a consulta ao vivo não foi medida), acima de
   ~55 contas o teto de 90 s corta o fim da fila, e essas contas mostram a última leitura com a
-  mensagem do teto. A fila tem sempre a mesma ordem, então são sempre as mesmas (task aberta).
+  mensagem do teto. A rodada seguinte começa pelo login do sistema e depois pela conta há mais
+  tempo sem consulta, então não são sempre as mesmas que ficam de fora (conferir com
+  `--deadline=1500 --rounds=3`).
 - *Não medido:* a máquina de referência de 2 núcleos/4 threads, o macOS, e a consulta ao vivo
   de uma conta logada de verdade.
 

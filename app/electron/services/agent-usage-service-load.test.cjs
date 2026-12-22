@@ -22,6 +22,7 @@ const { createAgentUsageRepository } = require('./storage/agent-usage-repository
 const {
   REFRESH_MAX_CONCURRENCY,
   createAgentUsageService,
+  orderByOldestQuery,
 } = require('./agent-usage-service.cjs')
 
 const COM_SQLITE = { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' }
@@ -225,6 +226,64 @@ test(
       assert.equal(falharam, 12)
       // Só as falhas ao vivo viram evidência no observador; as de login não rodam a consulta ao vivo.
       assert.equal(falhasObservadas.length, 6)
+    } finally {
+      limpar()
+    }
+  },
+)
+
+test('a fila da rodada vai da consulta mais antiga para a mais nova, sem mexer no empate', () => {
+  const quando = { sistema: -1, ontem: 100, 'nunca-a': 0, hoje: 200, 'nunca-b': 0 }
+  const consultas = ['hoje', 'nunca-a', 'ontem', 'sistema', 'nunca-b'].map((targetAccountId) => ({ targetAccountId }))
+  assert.deepEqual(
+    orderByOldestQuery(consultas, (consulta) => quando[consulta.targetAccountId]).map((consulta) => consulta.targetAccountId),
+    ['sistema', 'nunca-a', 'nunca-b', 'ontem', 'hoje'],
+  )
+})
+
+test(
+  'rodadas cortadas pelo teto começam por quem ficou de fora: ninguém passa três rodadas sem consulta',
+  COM_SQLITE,
+  async () => {
+    const perfis = criarPerfis(12)
+    let consultadas = []
+    const { service, repository, limpar } = criarServico({
+      perfis,
+      maxConcurrent: 1,
+      refreshDeadlineMs: 500,
+      // Cinco contas respondem por rodada; a sexta prende a única via até o teto.
+      runCommand: ({ env, signal }) => {
+        if (consultadas.length < 5) {
+          consultadas.push(indiceDoPerfil(env))
+          return loginOk(env)
+        }
+        return new Promise((resolve) => signal.addEventListener('abort', () => resolve({ ok: false, cancelled: true, stdout: '', stderr: '' }), { once: true }))
+      },
+      queryLiveUsage: {
+        'claude-status': ({ env }) => usoDaConta(env),
+        'codex-rate-limits': ({ env }) => usoDaConta(env),
+      },
+    })
+
+    try {
+      const rodadas = []
+      for (let numero = 0; numero < 3; numero += 1) {
+        consultadas = []
+        await service.refresh()
+        rodadas.push(consultadas)
+      }
+      assert.deepEqual(rodadas[1].filter((indice) => rodadas[0].includes(indice)), [], `a segunda rodada começa por quem ficou de fora: ${JSON.stringify(rodadas)}`)
+      assert.equal(new Set(rodadas.flat()).size, 12, `em três rodadas todas são consultadas: ${JSON.stringify(rodadas)}`)
+
+      // A leitura do terminal depois de um corte é uma leitura de verdade: não herda a marca do corte.
+      const cortada = perfis.find((perfil) => repository.getLatestSample(perfil.id).status === 'error')
+      await service.refreshLocal(cortada.providerId, {
+        accountId: cortada.id,
+        reading: { collectedAt: new Date().toISOString(), metrics: usoDaConta(cortada.profileEnv).metrics },
+      })
+      const local = repository.getLatestSample(cortada.id)
+      assert.equal(local.status, 'current')
+      assert.equal(local.metadata.cutByDeadline, undefined)
     } finally {
       limpar()
     }

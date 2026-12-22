@@ -35,6 +35,8 @@ const SAFE_METADATA_KEYS = new Set([
   // Sinais numéricos seguros para aplicar backoff do provedor sem guardar a resposta crua.
   'rateLimited',
   'retryAfterMs',
+  // A rodada acabou antes da resposta desta conta: a próxima começa por ela.
+  'cutByDeadline',
   // Dados seguros e estruturados que a consulta interativa do Claude publica
   // no `/status` (Status + Usage). O normalizador abaixo mantém a allowlist
   // também dentro deste objeto, sem deixar a saída crua chegar ao renderer.

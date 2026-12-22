@@ -101,7 +101,8 @@ A tela abre com o que já está salvo, sem esperar consulta nem detecção das C
 consulta de novo se a última rodada completa tiver 5 minutos ou mais. Durante a rodada
 ela mostra "Atualizando 3 de 11…", e cada conta muda assim que responde: uma lenta não
 segura as outras. São no máximo quatro consultas ao mesmo tempo, com teto de 90
-segundos na rodada. **Recomeçar**, que só existe durante a rodada, encerra as consultas
+segundos na rodada; se o teto cortar contas, a rodada seguinte começa pelas que estão há
+mais tempo sem consulta. **Recomeçar**, que só existe durante a rodada, encerra as consultas
 em andamento e começa outra.
 
 - **Atualizar** lê todos os logins, só os limites e os dados da conta.
