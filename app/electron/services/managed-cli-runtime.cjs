@@ -80,7 +80,7 @@ function createPosixShim(commandParts) {
 
 /**
  * O `.cmd` é gravado em UTF-8, mas o `cmd.exe` o lê na página de código OEM do
- * console (cp850/cp437): um acento no caminho do executável (`C:SERSJOãO`)
+ * console (cp850/cp437): um acento no caminho do executável (`C:\Users\João`)
  * virava "O sistema não pode encontrar o caminho especificado". Só a LEITURA do
  * caminho precisa de UTF-8: sob `chcp 65001` cada parte do comando vai para uma
  * variável (o `cmd.exe` guarda UTF-16, então a expansão não depende mais da
