@@ -22,6 +22,9 @@ const REFERENCIA = /\$\{[^}]+\}|^\$[A-Za-z_]/
 const LANCADOR_APOSENTADO = /^(uvx?|pipx|py|python[\d.]*|docker|elevenlabs[-_]mcp)(\.exe)?$/i
 const PACOTE_APOSENTADO = /(^|[\\/])elevenlabs[-_]mcp(\.exe)?($|[=@:])|^mcp\/elevenlabs($|[@:])/i
 
+// O servidor antigo do GitHub no npm foi descontinuado e ainda pede token pessoal.
+const GITHUB_ANTIGO = /^@modelcontextprotocol\/server-github(@|$)/
+
 /** O login do sistema de cada CLI e a pasta de cada conta criada no app. */
 function listPlaces({ home = os.homedir(), env = {}, platformName = process.platform, accounts = [] } = {}) {
   const sistema = CLIS.map((cli) => ({ cli, rotulo: `${NOMES[cli]} (login do sistema)`, arquivo: configPath(cli, { env, home, platformName }) }))
@@ -58,6 +61,8 @@ function normalizar(cli, entry) {
   else if (stdio && typeof item.comando !== 'string') item.impedimento = 'Não tem comando nem endereço.'
   else if (stdio && LANCADOR_APOSENTADO.test(item.comando.split(/[\\/]/).pop()) && [item.comando, ...item.args].some((parte) => PACOTE_APOSENTADO.test(parte))) {
     item.impedimento = 'A ElevenLabs aposentou este servidor local. No lugar dele, instale “ElevenLabs” pelo catálogo, sem chave.'
+  } else if (stdio && item.args.some((parte) => GITHUB_ANTIGO.test(parte))) {
+    item.impedimento = 'Este servidor do GitHub foi descontinuado. No lugar dele, instale “GitHub” pelo catálogo, sem criar token.'
   }
 
   const valores = stdio ? entry?.env : { ...entry?.headers, ...entry?.http_headers }
