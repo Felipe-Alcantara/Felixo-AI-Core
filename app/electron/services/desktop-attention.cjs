@@ -48,8 +48,11 @@ function createDesktopAttention({
     // `whileFocused`: aviso que o app em foco não consegue mostrar (janela encaixada por cima de todo o canto).
     notify({ title, body, nodeId, whileFocused } = {}) {
       const win = getMainWindow()
-      if (!win || win.isDestroyed() || (win.isFocused() && whileFocused !== true)) return { shown: false }
-      if (!win.isFocused()) flash(win)
+      if (!win || win.isDestroyed()) return { shown: false }
+      // Minimizada nunca está em foco: no Windows 11 o isFocused() segue verdadeiro quando quem está na frente é uma janela do sistema.
+      const emFoco = win.isFocused() && !win.isMinimized()
+      if (emFoco && whileFocused !== true) return { shown: false }
+      if (!emFoco) flash(win)
       if (!Notification.isSupported()) return { shown: false, flashed: true }
       const notification = new Notification({
         title: clampText(title) || 'Felixo AI Core',

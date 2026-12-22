@@ -5,13 +5,13 @@ const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
 const { createDesktopAttention } = require('./desktop-attention.cjs')
 
-function setup({ platform = 'win32', focused = false, supported = true } = {}) {
+function setup({ platform = 'win32', focused = false, minimized = !focused, supported = true } = {}) {
   const calls = []
   const sent = []
   const win = Object.assign(new EventEmitter(), {
     isDestroyed: () => false,
     isFocused: () => focused,
-    isMinimized: () => true,
+    isMinimized: () => minimized,
     restore: () => calls.push('restore'),
     show: () => calls.push('show'),
     focus: () => calls.push('focus'),
@@ -50,6 +50,13 @@ test('janela em foco: não faz nada', () => {
   assert.deepEqual(attention.notify({ title: 'x', body: 'y' }), { shown: false })
   assert.equal(shown.length, 0)
   assert.equal(calls.length, 0)
+})
+
+test('minimizada que ainda se diz em foco (Windows 11): avisa e pisca do mesmo jeito', () => {
+  const { attention, calls, shown } = setup({ focused: true, minimized: true })
+  assert.deepEqual(attention.notify({ title: 'x', body: 'y' }), { shown: true, flashed: true })
+  assert.equal(shown.length, 1)
+  assert.ok(calls.includes('flash:true'))
 })
 
 test('sem suporte a notificação: ainda chama a atenção na barra de tarefas', () => {
