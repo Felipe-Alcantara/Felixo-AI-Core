@@ -48,7 +48,8 @@ function configuracaoClaude(pastas) {
   return {
     hasCompletedOnboarding: true,
     theme: 'dark',
-    projects: Object.fromEntries(pastas.map((pasta) => [pasta, { hasTrustDialogAccepted: true, allowedTools: [] }])),
+    // O Claude grava e procura a pasta confiada com "/", também no Windows.
+    projects: Object.fromEntries(pastas.map((pasta) => [pasta.replaceAll('\\', '/'), { hasTrustDialogAccepted: true, allowedTools: [] }])),
   }
 }
 
@@ -185,7 +186,9 @@ async function principal() {
   const { comLogin, naoExecutados } = escolherModo(process.env)
   fs.mkdirSync(out, { recursive: true })
 
-  const raiz = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-retomada-')))
+  // Caminho real: a CLI procura a confiança e a conversa pela pasta em que se vê. No macOS o temporário é
+  // um link (/var → /private/var) e no runner do Windows vem no formato curto (RUNNER~1).
+  const raiz = apagarAoSair(fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-retomada-'))))
   const projeto = path.join(raiz, 'projeto')
   const movido = path.join(raiz, 'projeto-movido')
   fs.mkdirSync(projeto)
@@ -202,7 +205,7 @@ async function principal() {
   // for longo (o /tmp evita a pasta temporária do macOS, que passa do limite).
   const codexHome = fs.mkdtempSync(path.join(process.platform === 'win32' ? os.tmpdir() : '/tmp', 'cx-'))
   process.env.CODEX_HOME = codexHome
-  fs.writeFileSync(path.join(codexHome, 'config.toml'), configuracaoCodex([projeto, fs.realpathSync.native(projeto)]))
+  fs.writeFileSync(path.join(codexHome, 'config.toml'), configuracaoCodex([projeto]))
   escreverConversaCodex({ codexHome, cwd: projeto, sessionId: ids['codex-disco'], titulo: TITULO_CODEX, diasAtras: 3 })
   const antesCodex = listarConversasCodex(codexHome)
 
