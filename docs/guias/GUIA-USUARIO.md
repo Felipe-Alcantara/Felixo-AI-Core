@@ -836,7 +836,7 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 | **Notificações** | volume, testar o som e aviso pelo sistema |
 | **Atalhos** | os atalhos que você escolhe, com aviso de conflito, e a lista dos fixos |
 | **Voz** | ditado: motor, chave, microfone e custo |
-| **Agentes** | acesso total, pergunta rápida, padrão de qualidade, Workflow (com o complemento do Notion) e System Design |
+| **Agentes** | acesso total, pergunta rápida, padrão de qualidade, Workflow (com o complemento do Notion), System Design e, nas opções avançadas, manter os agentes vivos quando o app atualiza ou trava |
 | **Orquestrador** | modo, limites, acesso dos agentes, modelos, workflow padrão, contexto fixo e memórias |
 | **Terminal do Claude** | modo clássico e os padrões com que os terminais do Claude nascem |
 | **Contas e limites** | renomear, trocar chave e remover contas; cadeia de contas |
@@ -844,6 +844,23 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 | **GitHub** | contas, conta padrão e identidade dos commits |
 | **Navegador** | permissões que os sites receberam |
 | **Privacidade e segurança** | avisos de custo que você desligou, com o desfazer; onde as chaves ficam guardadas e quantas têm cópia no cofre do sistema |
+
+### Manter os agentes vivos quando o app atualiza ou trava
+
+Desligada por padrão, em **Configurações → Agentes → Mostrar opções avançadas**. Ligada, os
+agentes passam a rodar num programa separado, e atualizar o app (ou ele travar) não os encerra:
+ao reabrir, cada terminal volta com a tela e segue de onde estava, sem perguntar sobre retomada.
+
+- Ao ligar, o app copia algumas centenas de MB para a pasta de dados (a opção diz quanto antes
+  de ligar e mostra o andamento). Desligar apaga a cópia.
+- Vale para os terminais abertos **depois** de ligar.
+- **Sair** (pela bandeja, pelo menu ou fechando o app) continua encerrando os agentes. O X que
+  esconde na bandeja continua igual.
+- Se o app não voltar em **30 minutos**, os agentes são encerrados, para não gastarem cota sem
+  ninguém ver.
+- Reiniciar o computador encerra tudo; o app oferece a retomada de sempre.
+- Depois de uma atualização no Windows, um agente pode perder um conector (MCP) que rodava
+  dentro do app; `/mcp` no terminal o liga de novo.
 
 ### Rotinas do computador
 
