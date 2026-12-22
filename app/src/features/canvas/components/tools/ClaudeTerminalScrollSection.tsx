@@ -3,6 +3,7 @@ import { ScrollText } from 'lucide-react'
 import { SettingsHeader } from '../../../settings/SettingsSection'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import { loadClaudeTerminalScroll, saveClaudeTerminalScroll } from '../../services/terminal-scroll-preference'
+import { useI18n } from '../../../i18n/useI18n'
 
 /**
  * Modo clássico do terminal do Claude Code: histórico no terminal, sem mouse. Por padrão ele usa a
@@ -11,6 +12,7 @@ import { loadClaudeTerminalScroll, saveClaudeTerminalScroll } from '../../servic
  * `tui` do settings.json dele.
  */
 export function ClaudeTerminalScrollSection() {
+  const { t } = useI18n()
   const [enabled, setEnabled] = useState(loadClaudeTerminalScroll)
 
   function change(next: boolean) {
@@ -22,22 +24,20 @@ export function ClaudeTerminalScrollSection() {
     <>
       <SettingsHeader
         icon={ScrollText}
-        title="Modo clássico do Claude"
+        title={t('rolagem.titulo')}
         action={
           <FelixoToggle
             checked={enabled}
             onChange={change}
-            label="Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)"
+            label={t('rolagem.classico')}
           />
         }
       >
-        A barra de rolagem já aparece sozinha no terminal do Claude e do Codex; não precisa ligar nada. Ligue só se quiser a
-        conversa inteira do Claude no histórico do terminal, com o ponto exato na barra. Em troca, o Claude deixa de responder ao
-        clique. Os terminais já abertos não mudam.
+        {t('rolagem.ajuda')}
       </SettingsHeader>
       {enabled && (
         <p className="felixo-settings-notice mt-3">
-          Ligado: vale para os próximos terminais do Claude Code, onde o mouse não age dentro da interface.
+          {t('rolagem.ligado')}
         </p>
       )}
     </>

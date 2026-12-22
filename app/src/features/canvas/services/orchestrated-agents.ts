@@ -3,6 +3,7 @@ import { buildAgentArgs, getAgent, isEffortValidForModel, type AgentId, type Eff
 import { CHAIN_ACCOUNT_VALUE, SHELL_AGENT_VALUE, type AgentLaunchPreferences } from './agent-launch-preferences'
 import type { NewTerminalOptions } from './new-terminal-options'
 import { buildNotionContextAgentOptions } from './notion-task-agent'
+import { translate } from '../../i18n/i18n-store'
 
 const TITLE_MAX = 40
 const FALLBACK_AGENT: AgentId = 'claude'
@@ -54,8 +55,8 @@ export function buildOrchestratedAgentOptions(
     preferences.accountId && preferences.accountId !== CHAIN_ACCOUNT_VALUE ? preferences.accountId : undefined
 
   return tasks.map((task, index) => {
-    const title = task.titulo.trim() || 'sem título'
-    const label = `Orquestração ${index + 1}/${tasks.length} · ${title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}`
+    const title = task.titulo.trim() || translate('lote.semTitulo')
+    const label = `${translate('lote.orquestracao')} ${index + 1}/${tasks.length} · ${title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}`
     const notion = task.notionConnectionId
       ? buildNotionContextAgentOptions({ title, context: task.contexto ?? '', connectionId: task.notionConnectionId, cwd: task.pasta || cwd || undefined, preferences })
       : null

@@ -1,3 +1,4 @@
+import { translate } from '../../../i18n/i18n-store'
 import type { CanvasTool } from './CanvasToolsMenu'
 
 /**
@@ -6,23 +7,49 @@ import type { CanvasTool } from './CanvasToolsMenu'
  * uma constante ali quebra o fast refresh (react-refresh/only-export-components).
  */
 export const TOOL_LABELS: Record<CanvasTool, string> = {
-  search: 'Busca',
-  notifications: 'Notificações',
-  projects: 'Projetos',
-  notes: 'Notas',
-  models: 'Modelos',
+  get search() {
+    return translate('ferramentas.busca')
+  },
+  get notifications() {
+    return translate('ferramentas.notificacoes')
+  },
+  get projects() {
+    return translate('ferramentas.projetos')
+  },
+  get notes() {
+    return translate('ferramentas.notas')
+  },
+  get models() {
+    return translate('ferramentas.modelos')
+  },
   prompts: 'Prompts',
   skills: 'Skills',
   git: 'Source Control',
   fetchAll: 'Fetch All',
-  notionTasks: 'Tarefas Notion',
-  n8nExecutions: 'Execuções do n8n',
-  agentUsage: 'Limites e uso',
-  orchestrator: 'Orquestrador',
+  get notionTasks() {
+    return translate('ferramentas.tarefasNotion')
+  },
+  get n8nExecutions() {
+    return translate('ferramentas.n8n')
+  },
+  get agentUsage() {
+    return translate('ferramentas.limites')
+  },
+  get orchestrator() {
+    return translate('orquestrador.titulo')
+  },
   qaLogger: 'QA Logger',
-  agentCanvasWrite: 'Pedidos de escrita',
-  agentPresets: 'Presets de agente',
+  get agentCanvasWrite() {
+    return translate('ferramentas.pedidos')
+  },
+  get agentPresets() {
+    return translate('ferramentas.presets')
+  },
   cliPlugins: 'Plugins',
-  androidDevice: 'Celular Android',
-  shortcuts: 'Atalhos',
+  get androidDevice() {
+    return translate('android.titulo')
+  },
+  get shortcuts() {
+    return translate('ferramentas.atalhos')
+  },
 }

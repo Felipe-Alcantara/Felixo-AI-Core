@@ -6,6 +6,7 @@ import { CanvasPanel } from './CanvasPanel'
 import type { CanvasNodeData } from '../../types'
 import { useSearchInputFocus, useSearchQuery } from '../../../search/SearchControls'
 import { usePanelOpenRequest } from '../../hooks/panel-open-request-context'
+import { useI18n } from '../../../i18n/useI18n'
 
 type SearchPanelProps = {
   nodes: Node<CanvasNodeData>[]
@@ -67,6 +68,7 @@ export function SearchPanel({
   onClose,
   toolsMenuOpen,
 }: SearchPanelProps) {
+  const { t } = useI18n()
   const [query, setQuery] = useSearchQuery()
   const inputRef = useSearchInputFocus(usePanelOpenRequest())
 
@@ -96,7 +98,7 @@ export function SearchPanel({
 
   return (
     <CanvasPanel
-      title="Pesquisar"
+      title={t('busca.titulo')}
       panelId="search"
       icon={<Search size={15} />}
       onClose={onClose}
@@ -106,12 +108,12 @@ export function SearchPanel({
         ref={inputRef}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Buscar blocos por título, arquivo, nota ou comando…"
+        placeholder={t('busca.dica')}
         className="mb-3 w-full rounded-sm border border-white/10 bg-black/30 px-2 py-1.5 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:border-white/10"
       />
 
       {query.trim() && hits.length === 0 && (
-        <p className="text-sm text-zinc-500">Nenhum bloco encontrado.</p>
+        <p className="text-sm text-zinc-500">{t('busca.nenhum')}</p>
       )}
 
       <ul className="flex flex-col gap-1">

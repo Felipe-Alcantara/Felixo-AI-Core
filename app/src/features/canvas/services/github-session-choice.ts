@@ -1,4 +1,5 @@
 import type { GithubSession } from '../../shared/types/github-sessions'
+import { translate } from '../../i18n/i18n-store'
 
 /** Segue a sessão global do app (também o valor de quem não escolheu nada). */
 export const GITHUB_DEFAULT_CHOICE = 'default'
@@ -27,22 +28,22 @@ export function normalizeGithubChoice(choice?: string): string {
 /** Resolve a escolha contra as sessões conhecidas: quem ela é e, se não der, por quê. */
 export function describeGithubChoice(choice: string | undefined, snapshot: GithubSessionsSnapshot): GithubChoiceInfo {
   const normalized = normalizeGithubChoice(choice)
-  if (normalized === GITHUB_SYSTEM_CHOICE) return { label: 'Login do sistema', issue: null }
+  if (normalized === GITHUB_SYSTEM_CHOICE) return { label: translate('github.loginSistema'), issue: null }
 
   const isDefault = normalized === GITHUB_DEFAULT_CHOICE
   const sessionId = isDefault ? snapshot.globalSessionId : normalized
-  if (isDefault && !sessionId) return { label: 'Login do sistema', issue: null }
+  if (isDefault && !sessionId) return { label: translate('github.loginSistema'), issue: null }
 
   const session = snapshot.sessions.find((item) => item.id === sessionId)
-  const quem = isDefault ? 'A conta padrão do GitHub' : 'A conta do GitHub escolhida'
+  const quem = translate(isDefault ? 'github.contaPadrao' : 'github.contaEscolhida')
   if (!session) {
-    return { label: 'conta removida', issue: `${quem} não existe mais. Escolha outra conta do GitHub.` }
+    return { label: translate('github.contaRemovidaCurta'), issue: translate('github.naoExiste', { quem }) }
   }
   const login = session.login ?? session.id
   if (!session.loggedIn) {
     return {
-      label: `${login} (desconectada)`,
-      issue: `${quem} (${login}) saiu. Entre de novo em Configurações → GitHub ou escolha outra conta.`,
+      label: translate('github.desconectada', { login }),
+      issue: translate('github.saiu', { quem, login }),
     }
   }
   return { label: login, login, issue: null }
@@ -60,20 +61,20 @@ export function buildGithubChoiceOptions(snapshot: GithubSessionsSnapshot, curre
   const options: GithubChoiceOption[] = [
     {
       value: GITHUB_DEFAULT_CHOICE,
-      label: `Padrão (conta: ${globalInfo.label})`,
-      description: 'Usa a conta padrão das Configurações',
+      label: translate('github.padrao', { label: globalInfo.label }),
+      description: translate('github.usaPadrao'),
     },
     ...snapshot.sessions.map((session) => ({
       value: session.id,
       label: session.login ?? session.id,
-      description: session.loggedIn ? (session.name ?? 'Conta do GitHub') : 'Saiu: entre de novo em Configurações',
+      description: session.loggedIn ? (session.name ?? translate('github.conta')) : translate('github.saiuCurto'),
       disabled: !session.loggedIn,
     })),
-    { value: GITHUB_SYSTEM_CHOICE, label: 'Login do sistema', description: 'Usa o login que já existe no computador' },
+    { value: GITHUB_SYSTEM_CHOICE, label: translate('github.loginSistema'), description: translate('github.usaLogin') },
   ]
   const wanted = current?.trim()
   if (wanted && !options.some((option) => option.value === wanted)) {
-    options.push({ value: wanted, label: 'Conta removida', description: 'Não existe mais', disabled: true })
+    options.push({ value: wanted, label: translate('github.contaRemovida'), description: translate('github.naoExisteCurto'), disabled: true })
   }
   return options
 }

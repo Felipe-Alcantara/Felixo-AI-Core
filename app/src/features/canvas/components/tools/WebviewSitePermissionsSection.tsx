@@ -5,6 +5,7 @@ import { useWebviewProfiles } from '../../hooks/useWebviewProfiles'
 import { useWebviewSitePermissions } from '../../hooks/useWebviewSitePermissions'
 import { DEFAULT_WEBVIEW_PROFILE } from '../../services/webview-profile'
 import { displayOrigin, groupSitePermissions } from '../../services/webview-site-permissions'
+import { useI18n } from '../../../i18n/useI18n'
 
 /**
  * Permissões que a pessoa respondeu aos sites dos blocos Página Web, de todos
@@ -12,6 +13,7 @@ import { displayOrigin, groupSitePermissions } from '../../services/webview-site
  * vez. O menu do perfil, no bloco, mostra as do perfil daquele bloco.
  */
 export function WebviewSitePermissionsSection() {
+  const { t } = useI18n()
   const { decisions, revoke } = useWebviewSitePermissions()
   const { profiles } = useWebviewProfiles()
   const [error, setError] = useState<string | null>(null)
@@ -25,36 +27,35 @@ export function WebviewSitePermissionsSection() {
 
   return (
     <section>
-      <SettingsHeader icon={ShieldCheck} title="Permissões dos sites (Página Web)">
-        Um site num bloco Página Web só usa câmera, microfone, localização e afins depois que você permite. A resposta vale
-        para aquele site naquele perfil. Revogue para o site perguntar de novo; se ele não perguntar, recarregue a página.
+      <SettingsHeader icon={ShieldCheck} title={t('permissoes.titulo')}>
+        {t('permissoes.ajuda')}
       </SettingsHeader>
       {sites.length === 0 ? (
-        <p className="felixo-settings-notice mt-3 text-center">Nenhuma permissão respondida ainda.</p>
+        <p className="felixo-settings-notice mt-3 text-center">{t('permissoes.nenhuma')}</p>
       ) : (
-        <ul className="mt-3 space-y-2" aria-label="Permissões respondidas aos sites">
+        <ul className="mt-3 space-y-2" aria-label={t('permissoes.lista')}>
           {sites.map((site) => (
             <li key={`${site.profileId} ${site.origin}`} className="felixo-settings-item">
               <p className="text-xs font-medium text-zinc-100">
                 {displayOrigin(site.origin)}{' '}
-                <span className="font-normal text-zinc-500">· perfil {profileName(site.profileId)}</span>
+                <span className="font-normal text-zinc-500">{t('permissoes.perfil')}{profileName(site.profileId)}</span>
               </p>
               <ul className="mt-2 space-y-1.5">
                 {site.items.map((item) => (
                   <li key={item.permission} className="flex items-center gap-2 text-xs text-zinc-400">
                     <span data-tone={item.decision === 'granted' ? 'ok' : 'warn'} className="felixo-settings-pill">
-                      {item.decision === 'granted' ? 'Permitido' : 'Negado'}
+                      {item.decision === 'granted' ? t('permissoes.permitido') : t('permissoes.negado')}
                     </span>
                     <span className="min-w-0 flex-1 break-words">{item.label}</span>
                     <button
                       type="button"
                       onClick={() => void handleRevoke({ profileId: site.profileId, origin: site.origin, permission: item.permission })}
-                      aria-label={`Revogar: ${displayOrigin(site.origin)} ${item.label}`}
-                      title="Revogar (o site pergunta de novo; se não, recarregue a página)"
+                      aria-label={t('permissoes.revogarDe', { v1: displayOrigin(site.origin), label: item.label })}
+                      title={t('permissoes.revogarDica')}
                       className="felixo-btn felixo-settings-btn"
                     >
                       <X size={12} aria-hidden="true" />
-                      Revogar
+                      {t('permissoes.revogar')}
                     </button>
                   </li>
                 ))}

@@ -16,6 +16,8 @@ import {
   optionOrigin,
   valueChoice,
 } from '../../services/claude-terminal-defaults-view'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 const GLOBAL_SCOPE = '__global'
 const EMPTY_STATE: ClaudeTerminalDefaultsState = { global: {}, accounts: {} }
@@ -26,6 +28,7 @@ const EMPTY_STATE: ClaudeTerminalDefaultsState = { global: {}, accounts: {} }
  * o `settings.json` nem o `~/.claude.json`.
  */
 export function ClaudeConfigDefaultsSection() {
+  const { t } = useI18n()
   const [options, setOptions] = useState<ClaudeConfigOption[]>([])
   const [state, setState] = useState<ClaudeTerminalDefaultsState>(EMPTY_STATE)
   const [accounts, setAccounts] = useState<CliAccount[]>([])
@@ -54,13 +57,11 @@ export function ClaudeConfigDefaultsSection() {
   }, [])
 
   const scope = useMemo(() => ({ accountId: scopeId === GLOBAL_SCOPE ? null : scopeId }), [scopeId])
-  const scopeOptions = useMemo(
-    () => [
-      { value: GLOBAL_SCOPE, label: 'Padrão do app (todas as contas)' },
-      ...accounts.map((account) => ({ value: account.id, label: `Exceção: ${account.label}` })),
-    ],
-    [accounts],
-  )
+  // Sem useMemo: os rótulos saem no idioma atual.
+  const scopeOptions = [
+    { value: GLOBAL_SCOPE, label: translate('claudeConfig.padraoApp') },
+    ...accounts.map((account) => ({ value: account.id, label: translate('claudeConfig.excecao', { label: account.label }) })),
+  ]
 
   const choose = useCallback(
     async (option: ClaudeConfigOption, choice: string) => {
@@ -71,7 +72,7 @@ export function ClaudeConfigDefaultsSection() {
         setState({ global: result.global, accounts: result.accounts })
         setMessage(null)
       } else {
-        setMessage(result?.message ?? 'Não foi possível gravar o padrão dos terminais do Claude.')
+        setMessage(result?.message ?? translate('claudeConfig.falhaGravar'))
       }
     },
     [scope],
@@ -82,10 +83,8 @@ export function ClaudeConfigDefaultsSection() {
 
   return (
     <section>
-      <SettingsHeader icon={SlidersHorizontal} title="Configurações do Claude Code nos terminais do app">
-        É a aba Config do /status do Claude Code, só para os terminais NOVOS abertos pelo app, com exceção opcional por
-        conta. &quot;Padrão do Claude&quot; deixa valer o que já está configurado nele: o app não grava o settings.json nem
-        o .claude.json. O Remote Control se escolhe no bloco de cada agente.
+      <SettingsHeader icon={SlidersHorizontal} title={t('claudeConfig.titulo')}>
+        {t('claudeConfig.ajuda')}
       </SettingsHeader>
       <div className="mt-3 grid gap-2 md:grid-cols-2">
         <div>
@@ -93,17 +92,17 @@ export function ClaudeConfigDefaultsSection() {
             value={scopeId}
             options={scopeOptions}
             onChange={setScopeId}
-            aria-label="Escopo do padrão: app inteiro ou exceção de uma conta"
+            aria-label={t('claudeConfig.escopo')}
           />
         </div>
         <label className="relative block">
-          <span className="sr-only">Buscar opção do Claude</span>
+          <span className="sr-only">{t('claudeConfig.buscar')}</span>
           <Search size={13} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-zinc-500" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar opção do Claude"
+            placeholder={t('claudeConfig.buscar')}
             autoComplete="off"
             spellCheck={false}
             className="felixo-control w-full text-xs"
@@ -119,7 +118,7 @@ export function ClaudeConfigDefaultsSection() {
       )}
       {query.trim() !== '' && groups.length === 0 && (
         <p role="status" className="mt-3 text-xs text-zinc-500">
-          Nenhuma opção encontrada. Tente outra palavra.
+          {t('claudeConfig.nenhuma')}
         </p>
       )}
       {groups.map(({ group, options: groupOptions }) => (
@@ -131,7 +130,7 @@ export function ClaudeConfigDefaultsSection() {
                 <div className="min-w-40 flex-1">
                   <div className="text-xs font-medium text-zinc-100">{option.label}</div>
                   <div className="text-[11px] text-zinc-500">
-                    {describeOrigin(optionOrigin(state, scope, option))} · Claude: {formatClaudeDefault(option)}
+                    {describeOrigin(optionOrigin(state, scope, option))}{t('claudeConfig.claude')}{formatClaudeDefault(option)}
                   </div>
                   {option.warning && (
                     <div className="max-w-md text-xs leading-snug text-(--color-warning)">{option.warning}</div>
@@ -145,7 +144,7 @@ export function ClaudeConfigDefaultsSection() {
                         value: CHOICE_INHERIT,
                         label: inheritLabel(option, scope),
                       },
-                      ...(scope.accountId === null ? [] : [{ value: CHOICE_CLAUDE_DEFAULT, label: 'Padrão do Claude' }]),
+                      ...(scope.accountId === null ? [] : [{ value: CHOICE_CLAUDE_DEFAULT, label: t('claudeConfig.padraoClaude') }]),
                       ...option.options.map((candidate) => ({
                         value: valueChoice(candidate.value),
                         label: candidate.label,

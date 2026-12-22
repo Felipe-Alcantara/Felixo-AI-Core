@@ -21,6 +21,8 @@ import {
   Workflow,
 } from 'lucide-react'
 import { preloadCanvasTool } from '../canvas-tool-preloaders'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 // 'terminals' is not here on purpose — the terminals dock is always visible
 // (see TerminalsPanel.tsx, rendered directly by CanvasView), not a panel you
@@ -58,27 +60,27 @@ const TOOL_GROUPS: Array<{ label: string; tools: ToolEntry[] }> = [
   {
     label: 'Workspace',
     tools: [
-      { tool: 'projects', label: 'Projetos', icon: FolderGit2 },
-      { tool: 'notes', label: 'Notas', icon: Notebook },
-      { tool: 'models', label: 'Modelos', icon: LayoutList },
+      { tool: 'projects', get label() { return translate('ferramentas.projetos') }, icon: FolderGit2 },
+      { tool: 'notes', get label() { return translate('ferramentas.notas') }, icon: Notebook },
+      { tool: 'models', get label() { return translate('ferramentas.modelos') }, icon: LayoutList },
       { tool: 'prompts', label: 'Prompts', icon: Sparkles },
       { tool: 'skills', label: 'Skills', icon: BrainCircuit },
       { tool: 'git', label: 'Source Control', icon: GitBranch },
     ],
   },
   {
-    label: 'Operação',
+    get label() { return translate('ferramentas.operacao') },
     tools: [
       { tool: 'fetchAll', label: 'Fetch All', icon: RefreshCw },
-      { tool: 'notionTasks', label: 'Tarefas Notion', icon: ListTodo },
-      { tool: 'n8nExecutions', label: 'Execuções do n8n', icon: Workflow },
-      { tool: 'agentUsage', label: 'Limites e uso', icon: Gauge },
-      { tool: 'orchestrator', label: 'Orquestrador', icon: Network },
+      { tool: 'notionTasks', get label() { return translate('ferramentas.tarefasNotion') }, icon: ListTodo },
+      { tool: 'n8nExecutions', get label() { return translate('ferramentas.n8n') }, icon: Workflow },
+      { tool: 'agentUsage', get label() { return translate('ferramentas.limites') }, icon: Gauge },
+      { tool: 'orchestrator', get label() { return translate('orquestrador.titulo') }, icon: Network },
       { tool: 'qaLogger', label: 'QA Logger', icon: Terminal },
-      { tool: 'agentCanvasWrite', label: 'Pedidos de escrita', icon: PenLine },
-      { tool: 'agentPresets', label: 'Presets de agente', icon: UserCog },
+      { tool: 'agentCanvasWrite', get label() { return translate('ferramentas.pedidos') }, icon: PenLine },
+      { tool: 'agentPresets', get label() { return translate('ferramentas.presets') }, icon: UserCog },
       { tool: 'cliPlugins', label: 'Plugins', icon: Puzzle },
-      { tool: 'androidDevice', label: 'Celular Android', icon: Smartphone },
+      { tool: 'androidDevice', get label() { return translate('android.titulo') }, icon: Smartphone },
     ],
   },
 ]
@@ -105,11 +107,12 @@ export function CanvasToolsMenu({
   onImport,
   isBusy,
 }: CanvasToolsMenuProps) {
+  const { t } = useI18n()
   return (
     <div
       id="canvas-tools-options"
       role="group"
-      aria-label="Ferramentas auxiliares"
+      aria-label={t('ferramentas.auxiliares')}
       data-canvas-tool-menu-trigger
       tabIndex={-1}
       className="felixo-sidebar-tool-list focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
@@ -134,16 +137,16 @@ export function CanvasToolsMenu({
       ))}
 
       <div className="felixo-sidebar-tool-group">
-        <span className="felixo-sidebar-tool-group-label">Transferência</span>
+        <span className="felixo-sidebar-tool-group-label">{t('ferramentas.transferencia')}</span>
         {[
-          { label: 'Exportar canvas', icon: Download, run: () => onExport() },
+          { label: t('ferramentas.exportar'), icon: Download, run: () => onExport() },
           // Opção separada: a saída vai crua (pode ter segredo que uma CLI imprimiu).
           {
-            label: 'Exportar com a saída dos terminais',
+            label: t('ferramentas.exportarSaida'),
             icon: ScrollText,
             run: () => onExport({ includeTerminalOutput: true }),
           },
-          { label: 'Importar canvas', icon: Upload, run: onImport },
+          { label: t('ferramentas.importar'), icon: Upload, run: onImport },
         ].map(({ label, icon: Icon, run }) => (
           <button
             key={label}

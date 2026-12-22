@@ -222,7 +222,7 @@ function SubscriptionsTable({ items, names, rate }: { items: AiSubscriptionPrice
       <h3 className="text-xs font-semibold text-zinc-200">{t('precos.assinaturasPlanos')}{items.length})</h3>
       {items.length === 0 && <p className="text-xs text-zinc-500">{t('precos.nenhumPlano')}</p>}
       {groupByProvider(items).map(([provider, group]) => (
-        <ProviderGroup key={provider} provider={provider} count={group.length} noun={['plano', 'planos']} open>
+        <ProviderGroup key={provider} provider={provider} count={group.length} noun={[t('precos.planoUm'), t('precos.planoVarios')]} open>
           <table className="w-full text-left text-xs text-zinc-300">
             <thead className="text-zinc-500">
               <tr>
@@ -266,7 +266,7 @@ function ModelsTable({ items, plansByModel, rate, filterActive }: { items: AiMod
       <h3 className="text-xs font-semibold text-zinc-200">{t('precos.modelosApiMilhao')}{items.length})</h3>
       {items.length === 0 && <p className="text-xs text-zinc-500">{t('precos.nenhumModelo')}</p>}
       {groupByProvider(items).map(([provider, group]) => (
-        <ProviderGroup key={`${provider}-${filterActive}`} provider={provider} count={group.length} noun={['modelo', 'modelos']} open={filterActive && group.length <= 60}>
+        <ProviderGroup key={`${provider}-${filterActive}`} provider={provider} count={group.length} noun={[t('precos.modeloUm'), t('precos.modeloVarios')]} open={filterActive && group.length <= 60}>
           <table className="w-full text-left text-xs text-zinc-300">
             <thead className="text-zinc-500">
               <tr>
@@ -367,7 +367,7 @@ export function AiPricingTab() {
         {result?.ok && (
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span>
-              {table ? t('precos.tabela', { origem: result.origin === 'online' ? 'online' : t('precos.embutida'), asOf: table.asOf }) : t('precos.semTabela')}
+              {table ? t('precos.tabela', { origem: result.origin === 'online' ? 'online' : t('precos.embutida'), asOf: String(table.asOf) }) : t('precos.semTabela')}
               {result.onlineError && result.origin === 'reserva' ? ` Online: ${result.onlineError}.` : ''}
             </span>
             <span>{rate ? `${describeRate(rate)}.` : t('precos.semCotacao')}</span>
@@ -375,7 +375,7 @@ export function AiPricingTab() {
               <span>
                 {result.openRouter.origin === 'online'
                   ? t('precos.openrouterVivo', { count: result.openRouter.count })
-                  : t('precos.openrouterEmbutida', { count: result.openRouter.count, error: result.openRouter.error })}
+                  : t('precos.openrouterEmbutida', { count: result.openRouter.count, error: String(result.openRouter.error) })}
               </span>
             )}
           </div>

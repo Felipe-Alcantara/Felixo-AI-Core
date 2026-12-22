@@ -1025,9 +1025,9 @@ function ElementRow({
           className={`px-2 pl-12 text-[10px] ${broadcastStatus === 'failed' ? 'text-theme-error' : 'text-zinc-400'}`}
         >
           {broadcastStatus === 'sending' && 'enviando…'}
-          {broadcastStatus === 'delivered' && 'entregue'}
+          {broadcastStatus === 'delivered' && t('terminais.entregue')}
           {broadcastStatus === 'failed' && t('terminais.falhou')}
-          {!broadcastStatus && t('terminais.esperandoResposta', { waiting })}
+          {!broadcastStatus && t('terminais.esperandoResposta', { waiting: String(waiting) })}
         </p>
       )}
       {composeMode && isTerminal && (

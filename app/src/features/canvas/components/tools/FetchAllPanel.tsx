@@ -165,7 +165,8 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
   }, [loadRequests])
 
   const pendingRequest = useMemo(() => pickPendingRequest(requests), [requests])
-  const sections = useMemo(() => buildPlanSections(plan), [plan])
+  // Sem useMemo: os títulos das seções saem no idioma atual.
+  const sections = buildPlanSections(plan)
   const autoCommitCount = useMemo(() => countAutoCommitCandidates(plan), [plan])
   const canExecute = planHasSafeActions(plan, autoCommit)
   const progressLabel = describeProgress(progress)

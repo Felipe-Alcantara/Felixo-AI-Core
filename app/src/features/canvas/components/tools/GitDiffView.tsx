@@ -1,6 +1,8 @@
 import { useMemo, type ReactNode } from 'react'
 import type { GitRepoFile } from '../../../chat/types'
 import { parseDiff } from './git-diff'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 type DiffFile = {
   path: string
@@ -30,6 +32,7 @@ type GitDiffViewProps = {
  * não dá referência para conversar sobre ele.
  */
 export function GitDiffView({ file, diff, loading, content, icone, side: rotulo }: GitDiffViewProps) {
+  const { t } = useI18n()
   const lines = useMemo(() => parseDiff(diff), [diff])
   const contentLines = useMemo(
     () => (content && !content.binary && !content.truncated ? splitLines(content.content) : []),
@@ -40,7 +43,7 @@ export function GitDiffView({ file, diff, loading, content, icone, side: rotulo 
     return (
       <div className="felixo-scm-diff is-empty">
         {icone}
-        <p>Escolha um arquivo para ver o que mudou.</p>
+        <p>{t('diff.escolha')}</p>
       </div>
     )
   }
@@ -48,12 +51,12 @@ export function GitDiffView({ file, diff, loading, content, icone, side: rotulo 
   const side = rotulo
     ? rotulo
     : file.clean
-    ? 'sem alterações'
+    ? translate('diff.semAlteracoes')
     : file.untracked
-      ? 'arquivo novo'
+      ? translate('diff.novo')
       : file.staged
-        ? 'no stage'
-        : 'não preparado'
+        ? translate('diff.noStage')
+        : translate('diff.naoPreparado')
 
   return (
     <div className="felixo-scm-diff">
@@ -69,24 +72,24 @@ export function GitDiffView({ file, diff, loading, content, icone, side: rotulo 
 
       {loading && (
         <p className="felixo-scm-diff-status">
-          {file.clean ? 'Lendo o arquivo…' : 'Lendo diferenças…'}
+          {file.clean ? t('diff.lendoArquivo') : t('diff.lendo')}
         </p>
       )}
 
       {!loading && file.clean && content?.binary && (
         <p className="felixo-scm-diff-status">
-          Arquivo binário ({formatSize(content.size)}) — não há texto para mostrar.
+          {t('diff.binario')}{formatSize(content.size)}{t('diff.binarioFim')}
         </p>
       )}
 
       {!loading && file.clean && content?.truncated && (
         <p className="felixo-scm-diff-status">
-          Arquivo grande demais para abrir aqui ({formatSize(content.size)}). Abra no editor.
+          {t('diff.grande')}{formatSize(content.size)}{t('diff.grandeFim')}
         </p>
       )}
 
       {!loading && file.clean && !content && (
-        <p className="felixo-scm-diff-status">Não foi possível ler este arquivo.</p>
+        <p className="felixo-scm-diff-status">{t('diff.falhaLer')}</p>
       )}
 
       {!loading && file.clean && contentLines.length > 0 && (
@@ -111,8 +114,8 @@ export function GitDiffView({ file, diff, loading, content, icone, side: rotulo 
       {!loading && !file.clean && lines.length === 0 && (
         <p className="felixo-scm-diff-status">
           {diff === null
-            ? 'Não foi possível ler as diferenças deste arquivo.'
-            : 'Sem diferenças de texto para mostrar — pode ser arquivo binário ou apenas mudança de permissão.'}
+            ? t('diff.falhaDiff')
+            : t('diff.semDiff')}
         </p>
       )}
 

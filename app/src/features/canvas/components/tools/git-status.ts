@@ -1,3 +1,4 @@
+import { translate } from '../../../i18n/i18n-store'
 /**
  * Leitura do `git status --short` para a interface de controle de versão.
  *
@@ -110,24 +111,24 @@ function unquotePath(value: string): string {
  */
 export function statusDescriptor(entry: GitStatusEntry, stagedSide: boolean): StatusBadge {
   if (entry.untracked) {
-    return { letter: 'U', label: 'Arquivo novo, ainda não rastreado', tone: 'novo' }
+    return { letter: 'U', label: translate('git.statusNovo'), tone: 'novo' }
   }
 
   const code = stagedSide ? entry.index : entry.worktree
 
   switch (code) {
     case 'A':
-      return { letter: 'A', label: 'Adicionado', tone: 'adicionado' }
+      return { letter: 'A', label: translate('git.statusAdicionado'), tone: 'adicionado' }
     case 'D':
-      return { letter: 'D', label: 'Removido', tone: 'removido' }
+      return { letter: 'D', label: translate('git.statusRemovido'), tone: 'removido' }
     case 'R':
-      return { letter: 'R', label: 'Renomeado', tone: 'renomeado' }
+      return { letter: 'R', label: translate('git.statusRenomeado'), tone: 'renomeado' }
     case 'C':
-      return { letter: 'C', label: 'Copiado', tone: 'renomeado' }
+      return { letter: 'C', label: translate('git.statusCopiado'), tone: 'renomeado' }
     case 'U':
-      return { letter: '!', label: 'Conflito de merge', tone: 'conflito' }
+      return { letter: '!', label: translate('git.statusConflito'), tone: 'conflito' }
     default:
-      return { letter: 'M', label: 'Modificado', tone: 'modificado' }
+      return { letter: 'M', label: translate('git.statusModificado'), tone: 'modificado' }
   }
 }
 

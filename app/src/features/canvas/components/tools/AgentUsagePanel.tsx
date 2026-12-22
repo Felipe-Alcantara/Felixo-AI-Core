@@ -10,6 +10,7 @@ import { AgentDailySummary } from './AgentDailySummary'
 import { AiPricingTab } from './AiPricingTab'
 import { CanvasPanel } from './CanvasPanel'
 import { ClaudeCostTab } from './ClaudeCostTab'
+import { translate } from '../../../i18n/i18n-store'
 
 type AgentUsagePanelProps = {
   onClose: () => void
@@ -28,11 +29,11 @@ type AgentUsagePanelProps = {
 type UsageTab = 'uso' | 'trocas' | 'custo' | 'precos' | 'resumo'
 
 const USAGE_TABS: ReadonlyArray<{ id: UsageTab; label: string }> = [
-  { id: 'uso', label: 'Uso agora' },
-  { id: 'trocas', label: 'Trocas' },
-  { id: 'custo', label: 'Custo' },
-  { id: 'precos', label: 'Preços' },
-  { id: 'resumo', label: 'Resumo' },
+  { id: 'uso', get label() { return translate('uso.agora') } },
+  { id: 'trocas', get label() { return translate('uso.trocas') } },
+  { id: 'custo', get label() { return translate('uso.custo') } },
+  { id: 'precos', get label() { return translate('uso.precos') } },
+  { id: 'resumo', get label() { return translate('uso.resumo') } },
 ]
 
 /**
@@ -55,7 +56,7 @@ export function AgentUsagePanel({
 
   return (
     <CanvasPanel
-      title="Limites e uso"
+      title={t('uso.titulo')}
       icon={<Gauge size={15} />}
       onClose={onClose}
       panelId="agent-usage"
@@ -65,7 +66,7 @@ export function AgentUsagePanel({
       <div className="mb-3 flex items-start gap-2">
         <div
           role="tablist"
-          aria-label="Seções de limites e uso"
+          aria-label={t('uso.secoes')}
           className="felixo-usage-tabs min-w-0 flex-1"
           onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
             const current = USAGE_TABS.findIndex((item) => item.id === tab)

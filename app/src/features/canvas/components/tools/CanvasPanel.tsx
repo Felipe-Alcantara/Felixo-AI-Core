@@ -16,6 +16,7 @@ import {
   larguraDoTrilho,
   WORKSPACE_SIDE_GAP,
 } from '../../services/canvas-surfaces'
+import { useI18n } from '../../../i18n/useI18n'
 
 type CanvasPanelProps = {
   title: string
@@ -74,6 +75,7 @@ export function CanvasPanel({
   size = 'sm',
   variant = 'panel',
 }: CanvasPanelProps) {
+  const { t } = useI18n()
   const { closing, close, cancelClose } = useExitAnimation(PANEL_EXIT_MS, onClose, panelId)
   const requestClose = () => {
     if (confirmClose && !confirmClose()) return
@@ -223,10 +225,10 @@ export function CanvasPanel({
           type="button"
           onClick={() => setCollapsed((current) => !current)}
           className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400!"
-          aria-label={collapsed ? `Expandir painel ${title}` : `Recolher painel ${title}`}
+          aria-label={collapsed ? t('painel.expandirDe', { title }) : t('painel.recolherDe', { title })}
           aria-expanded={!collapsed}
           aria-controls={contentId}
-          title={collapsed ? 'Expandir painel' : 'Recolher painel'}
+          title={collapsed ? t('painel.expandir') : t('painel.recolher')}
         >
           {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
         </button>}
@@ -245,7 +247,7 @@ export function CanvasPanel({
             type="button"
             onClick={superficie.destacar}
             className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-            aria-label={`Abrir painel ${title} em janela`}
+            aria-label={t('painel.janela', { title })}
             title={DICA_DE_DESTACAR}
             data-felixo-abrir-em-janela
           >
@@ -256,7 +258,7 @@ export function CanvasPanel({
           type="button"
           onClick={requestClose}
           className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-          aria-label={`Fechar painel ${title}`}
+          aria-label={t('painel.fechar', { title })}
         >
           <X size={15} />
         </button>
@@ -278,14 +280,14 @@ export function CanvasPanel({
           onDoubleClick={reset}
           onKeyDown={onResizeKeyDown}
           role="separator"
-          aria-label={`Redimensionar painel ${title}`}
+          aria-label={t('painel.redimensionar', { title })}
           aria-orientation="vertical"
           aria-valuenow={Math.min(width, viewportWidthLimit)}
           aria-valuemin={Math.min(minWidth, viewportWidthLimit)}
           aria-valuemax={Math.min(maxWidth, viewportWidthLimit)}
-          aria-description="Use as setas para ajustar e Home para restaurar o tamanho padrão."
+          aria-description={t('painel.setas')}
           tabIndex={0}
-          title="Arraste para redimensionar; dois cliques para o tamanho padrão. Teclado: setas (Shift: passo maior) e Home"
+          title={t('painel.arraste')}
           className={`felixo-resize-handle ${resizing ? 'is-resizing' : ''}`}
         />
       )}
@@ -298,14 +300,14 @@ export function CanvasPanel({
           onDoubleClick={heightResize.reset}
           onKeyDown={onHeightResizeKeyDown}
           role="separator"
-          aria-label={`Redimensionar altura do painel ${title}`}
+          aria-label={t('painel.redimensionarAltura', { title })}
           aria-orientation="horizontal"
           aria-valuenow={heightResize.height ?? undefined}
           aria-valuemin={heightResize.minHeight}
           aria-valuemax={heightResize.maxHeight}
-          aria-description="Use as setas para cima e para baixo para ajustar e Home para voltar à altura do conteúdo."
+          aria-description={t('painel.setasAltura')}
           tabIndex={0}
-          title="Arraste para ajustar a altura; dois cliques para a altura do conteúdo. Teclado: setas (Shift: passo maior) e Home"
+          title={t('painel.arrasteAltura')}
           data-felixo-panel-height-handle={panelId}
           className={`felixo-resize-handle felixo-resize-handle--horizontal ${heightResize.resizing ? 'is-resizing' : ''}`}
         />
