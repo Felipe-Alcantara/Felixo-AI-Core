@@ -286,7 +286,7 @@ function summarizeAutoInstall(progress) {
 
     return summary('error', [
       missing.length > 0 && { code: 'cli.naoInstalou', params: { nomes: names }, text: `Não foi possível instalar: ${names}.` },
-      ...[...reasons].map(([text, item]) => ({ ...(item.code ? { code: item.code } : {}), text })),
+      ...[...reasons].map(([text, item]) => ({ ...(item.code ? { code: item.code, ...(item.params ? { params: item.params } : {}) } : {}), text })),
       missing.length === 0
         ? { code: 'cli.nadaAFazer', text: 'Você não precisa fazer nada: o app tenta de novo quando sair outra versão.' }
         : !missing.every((item) => item.awaitsNetwork) &&

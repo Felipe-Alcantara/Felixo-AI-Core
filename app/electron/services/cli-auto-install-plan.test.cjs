@@ -459,3 +459,14 @@ describe('isTargetNewer', () => {
     assert.equal(isTargetNewer('2.1.300', null), false)
   })
 })
+
+it('o código acompanha a frase da falha, e estado antigo sem código segue só com a frase', () => {
+  const { messageParts } = summarizeAutoInstall([
+    { name: 'A', state: 'failed', message: 'A voltou.', code: 'cli.restaurada', params: { name: 'A' }, restored: true },
+    { name: 'B', state: 'failed', message: 'erro gravado antes', restored: true },
+  ])
+  assert.deepEqual(messageParts.slice(0, 2), [
+    { code: 'cli.restaurada', params: { name: 'A' }, text: 'A voltou.' },
+    { text: 'erro gravado antes' },
+  ])
+})

@@ -18,6 +18,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { ipcMain } = require('electron')
+const { appText } = require('../core/app-locale.cjs')
 const { trackInstall } = require('../core/active-installs.cjs')
 const { detectCli } = require('../core/cli-detector.cjs')
 const { listOfficialAiClis } = require('../core/official-cli-catalog.cjs')
@@ -355,7 +356,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           ? { state: 'skipped' }
           : {
               state: 'failed',
-              ...(networkFailures.get(cli.id) ? { message: attempts[cli.id]?.message ?? '' } : AWAITING_NETWORK),
+              ...(networkFailures.get(cli.id) ? { message: attempts[cli.id]?.message ?? '', ...codeOf(attempts[cli.id]) } : AWAITING_NETWORK),
             },
       )
     }
@@ -445,6 +446,11 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         redactOptions,
       )
 
+      // O código vai junto da frase, na tela e no estado em disco, para a tela traduzir; a saída do npm não tem um.
+      const coded = result.restored
+        ? { code: 'cli.restaurada', params: { name: cli.name, from: previousVersion, to: latestPackage?.version } }
+        : redactCode(result, redactOptions)
+
       // Um agente abriu a CLI entre a lista de processos e a instalação: é
       // passageiro, não uma falha desta versão; a nova tentativa resolve.
       if (!result.ok && BUSY_OUTPUT.test(String(result.output ?? ''))) {
@@ -461,6 +467,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       updateCliProgress(progress, cli.id, {
         state: result.ok ? 'installed' : 'failed',
         message: safeMessage,
+        ...coded,
         ...(result.restored ? { restored: true } : {}),
         ...(networkFailure && !registryAnswered && !inspectManaged(cli).complete ? AWAITING_NETWORK : {}),
       })
@@ -469,6 +476,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         ...(latestPackage?.version ? { targetVersion: latestPackage.version } : {}),
         ok: result.ok,
         message: safeMessage,
+        ...coded,
         ...(networkFailure ? { network: true } : {}),
         at: new Date().toISOString(),
       }
@@ -509,7 +517,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           from: item.from,
           to: item.to,
           ...(item.origin ? { origin: item.origin } : {}),
-          ...(item.note ? { note: item.note } : {}),
+          ...(item.note ? { note: appText(item.note, item.noteEn ?? item.note) } : {}),
         })
       }
     }
@@ -763,7 +771,10 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       const { cli, install } = item
       const base = { id: cli.id, name: cli.name, from: item.from, to: item.to, origin: install.label }
       if (item.action === 'skipped' && item.locked) {
-        const message = `A atualização do ${cli.name} (${install.label}) está desligada na configuração do Claude (${item.message}); o app não mexeu.`
+        const message = appText(
+          `A atualização do ${cli.name} (${install.label}) está desligada na configuração do Claude (${item.message}); o app não mexeu.`,
+          `Updating ${cli.name} (${install.label}) is turned off in the Claude configuration (${item.message}); the app did not touch it.`,
+        )
         results.push({ ...base, action: 'skipped', locked: true, message })
         continue
       }
@@ -797,6 +808,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       }
 
       const note = result.ok ? result.note : undefined
+      const noteEn = result.ok ? result.noteEn : undefined
       const message = redactDiagnosticText(
         result.ok
           ? `${cli.name} (${install.label}) atualizada de ${item.from} para ${result.version}${note ? `; ${note}` : ''}.`
@@ -827,7 +839,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         to: result.ok ? result.version : item.to,
         action: result.ok ? 'updated' : 'failed',
         message,
-        ...(note ? { note } : {}),
+        ...(note ? { note, noteEn } : {}),
       })
     }
     return results
@@ -1149,6 +1161,8 @@ async function installAndVerifyManagedCli({
     return {
       ...retryResult,
       message: `${firstVerification.message} A reinstalação automática falhou: ${retryResult.message}`,
+      code: 'cli.reinstalacaoFalhou',
+      params: { primeiro: firstVerification.message, segundo: retryResult.message },
       output: combineInstallOutput(
         firstResult.output,
         firstVerification.detail ?? firstVerification.message,
@@ -1181,6 +1195,8 @@ async function installAndVerifyManagedCli({
     ...retryResult,
     ok: false,
     message: `${secondVerification.message ?? firstVerification.message} A reinstalação automática terminou, mas a instalação continua incompleta.`,
+    code: 'cli.incompleta',
+    params: { detalhe: secondVerification.message ?? firstVerification.message },
     output: combineInstallOutput(
       firstResult.output,
       firstVerification.detail ?? firstVerification.message,
@@ -1188,6 +1204,19 @@ async function installAndVerifyManagedCli({
       secondVerification.detail ?? secondVerification.message,
     ),
   }
+}
+
+/** O código de um resultado ou de um registro do estado. Estado antigo não tem, e a tela mostra a frase gravada. */
+function codeOf(entry) {
+  return entry?.code ? { code: entry.code, ...(entry.params ? { params: entry.params } : {}) } : {}
+}
+
+/** Os parâmetros passam pela mesma redação da frase antes de irem ao disco. */
+function redactCode(result, options) {
+  const { code, params } = codeOf(result)
+  if (!params) return code ? { code } : {}
+  const limpos = Object.entries(params).map(([key, value]) => [key, typeof value === 'string' ? redactDiagnosticText(value, options) : value])
+  return { code, params: Object.fromEntries(limpos) }
 }
 
 function describeRestored(name, from, to) {

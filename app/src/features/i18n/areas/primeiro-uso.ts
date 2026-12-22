@@ -1,5 +1,8 @@
 /** Textos: tutorial, setup, diagnóstico das CLIs e atualização do app. O tipo do inglês obriga a traduzir toda frase nova. */
 export const PRIMEIRO_USO_PT = {
+  'principal.cli.restaurada': '{name} não foi atualizada para a {to}. A versão {from} voltou e continua funcionando.',
+  'principal.cli.reinstalacaoFalhou': '{primeiro} A reinstalação automática falhou: {segundo}',
+  'principal.cli.incompleta': '{detalhe} A reinstalação automática terminou, mas a instalação continua incompleta.',
   'setup.diag.falha': 'Falha ao diagnosticar as CLIs.',
   'setup.diag.soDesktop': 'O diagnóstico das CLIs só existe no app desktop.',
   'setup.causa.naoInstalada': 'Não instalada',
@@ -132,6 +135,9 @@ export const PRIMEIRO_USO_PT = {
 } as const
 
 export const PRIMEIRO_USO_EN: Record<keyof typeof PRIMEIRO_USO_PT, string> = {
+  'principal.cli.restaurada': '{name} was not updated to {to}. Version {from} is back and still works.',
+  'principal.cli.reinstalacaoFalhou': '{primeiro} The automatic reinstall failed: {segundo}',
+  'principal.cli.incompleta': '{detalhe} The automatic reinstall finished, but the installation is still incomplete.',
   'setup.diag.falha': 'Failed to diagnose the CLIs.',
   'setup.diag.soDesktop': 'CLI diagnosis is only available in the desktop app.',
   'setup.causa.naoInstalada': 'Not installed',
