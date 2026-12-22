@@ -61,6 +61,7 @@ const { REFRESH_MAX_CONCURRENCY, createAgentUsageService } = require('../electro
 const { runBufferedCommand } = require('../electron/services/official-cli-service.cjs')
 const { queryClaudeUsage } = require('../electron/services/claude-usage-query.cjs')
 const { queryCodexStatus } = require('../electron/services/codex-status-query.cjs')
+const { CODEX_LAUNCH_SPACING_MS } = require('../electron/services/codex-launch-gate.cjs')
 const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const DEFAULT_ACCOUNTS = 50
@@ -212,7 +213,7 @@ async function sampleDescendants(rootPid) {
 }
 
 /** Amostra a árvore de filhos em segundo plano e guarda o pico de processos e de memória. */
-function watchTree() {
+function watchTree(intervalMs = SAMPLE_INTERVAL_MS) {
   const peak = { processes: 0, megabytes: 0, processPeakMegabytes: 0, samples: 0 }
   let running = true
   const loop = (async () => {
@@ -222,7 +223,7 @@ function watchTree() {
       peak.processes = Math.max(peak.processes, children.length)
       peak.megabytes = Math.max(peak.megabytes, Math.round(children.reduce((sum, row) => sum + row.bytes, 0) / 1_048_576))
       peak.processPeakMegabytes = Math.max(peak.processPeakMegabytes, Math.round(children.reduce((sum, row) => sum + row.peakBytes, 0) / 1_048_576))
-      await sleep(SAMPLE_INTERVAL_MS)
+      await sleep(intervalMs)
     }
   })()
   return { peak, stop: async () => { running = false; await loop } }
@@ -259,7 +260,11 @@ async function runLive(runs, provider) {
   const dir = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-usage-live-')))
   const results = []
   for (let index = 0; index < runs; index += 1) {
-    const tree = watchTree()
+    // O app espaça as aberturas do Codex no mesmo perfil; essa espera não é tempo de consulta.
+    if (provider === 'codex' && index > 0) await sleep(CODEX_LAUNCH_SPACING_MS)
+    // Uma consulta sozinha dura menos que uma rodada: amostra mais junta (no Windows quem manda
+    // é o tempo do PowerShell, e o pico por processo do sistema cobre o intervalo).
+    const tree = watchTree(20)
     const startedAt = performance.now()
     const reply = provider === 'codex'
       ? await queryCodexStatus({ env: account ? {} : { CODEX_HOME: dir }, readScreen: false })
