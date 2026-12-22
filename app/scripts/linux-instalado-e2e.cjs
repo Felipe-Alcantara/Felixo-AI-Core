@@ -45,9 +45,19 @@ function lerArgv(pid, procRoot) {
   }
 }
 
+/** O shim `node` do app roda o próprio executável como Node (instalação das CLIs). */
+function rodaComoNode(pid, procRoot) {
+  try {
+    return lerAmbiente(pid, procRoot).has('ELECTRON_RUN_AS_NODE')
+  } catch {
+    return false // o processo saiu no meio, ou o ambiente não é legível
+  }
+}
+
 /**
- * Processos principais do app (não os filhos do Chromium, que levam `--type=`),
- * achados pelo executável dentro da montagem ou da extração do AppImage.
+ * Processos principais do app (não os filhos do Chromium, que levam `--type=`,
+ * nem o executável rodando como Node), achados pelo executável dentro da montagem
+ * ou da extração do AppImage.
  */
 function listarProcessosPrincipais(procRoot = '/proc') {
   const principais = []
@@ -58,7 +68,8 @@ function listarProcessosPrincipais(procRoot = '/proc') {
     const base = path.basename(argv[0])
     const doApp = MONTAGEM_DO_APPIMAGE.test(argv[0]) || base === 'felixo-ai-core'
     if (!doApp || base === 'AppRun' || /crashpad/.test(base)) continue
-    if (argv.some((arg) => arg.startsWith('--type='))) continue
+    // Os filhos do Chromium reescrevem o título: a linha inteira chega num argumento só.
+    if (argv.some((arg) => /(^| )--type=/.test(arg)) || rodaComoNode(nome, procRoot)) continue
     principais.push({ pid: Number(nome), argv })
   }
   return principais
