@@ -16,9 +16,16 @@ test('sem a árvore do canvas é APP NÃO MONTOU', () => {
   assert.doesNotMatch(msg, /LENTO/)
 })
 
+test('canvas que ficou pronto na espera estendida não é reportado como quebra', () => {
+  const msg = diagnosticarMontagem({ rootPresent: false, hydrated: null, status: '' }, 45000, 1539)
+  assert.match(msg, /APP LENTO.*1539 ms depois do teto de 45000 ms/)
+  assert.doesNotMatch(msg, /NÃO MONTOU/)
+})
+
 test('estado do shell: requisição da CanvasView ausente, pendente e com erro', () => {
   const base = { appReady: 'true', shell: true, loadingText: 'Carregando workspace…', readyState: 'complete' }
-  assert.match(descreverEstadoDoShell({ ...base }), /NÃO saiu.*sem erro/)
+  // Lista vazia vale para os dois casos: a requisição pendurada não vira entrada de recurso.
+  assert.match(descreverEstadoDoShell({ ...base }), /sem registro \(não saiu ou segue sem resposta\).*sem erro/)
   assert.match(descreverEstadoDoShell({ ...base, recursos: [{ status: 200, duration: 90, responseEnd: 0 }] }), /200 90 ms \(sem fim\)/)
   const falho = descreverEstadoDoShell({ ...base, appReady: undefined, shell: false, erros: ['boom'] })
   assert.match(falho, /felixoAppReady=ausente; shell=ausente/)

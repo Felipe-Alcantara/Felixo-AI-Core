@@ -380,7 +380,7 @@ async function checarMontagem(page) {
       apareceuEm = await canvasPronto(POS_MONTAGEM_MS).then(() => Date.now() - extraStart, () => null)
     }
     console.error(descreverDesfecho(apareceuEm, POS_MONTAGEM_MS, HYDRATION_TIMEOUT_MS + POS_MONTAGEM_MS))
-    throw new Error(`${diagnosticarMontagem(info, HYDRATION_TIMEOUT_MS)} Causa original: ${error.message.split('\n')[0]}`)
+    throw new Error(`${diagnosticarMontagem(info, HYDRATION_TIMEOUT_MS, apareceuEm)} Causa original: ${error.message.split('\n')[0]}`)
   } finally {
     page.off('console', onConsole)
     page.off('pageerror', onPageError)
