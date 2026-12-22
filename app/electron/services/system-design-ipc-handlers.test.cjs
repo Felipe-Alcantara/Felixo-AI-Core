@@ -276,7 +276,7 @@ for (const [versao, rawConfig] of [
     customSource: { repoUrl: DOKTOR_URL, branch: 'main' },
     delivered: { repoUrl: DOKTOR_URL, branch: 'main', sha: LEGACY_SHA, syncedAt: '2026-10-01T13:00:00.000Z' },
   }],
-  ['v3',{ schemaVersion: 3, enabled: true, sourceMode: 'custom', customSources: [{ repoUrl: DOKTOR_URL, branch: 'main' }] }],
+  ['v3', { schemaVersion: 3, enabled: true, sourceMode: 'custom', customSources: [{ repoUrl: DOKTOR_URL, branch: 'main' }] }],
 ]) {
   test(`fonte escolhida (${versao}) continua escolhida, não volta ao Felixo e reabrir o app não regrava`, (t) => {
     const { readSetting, database, paths } = setupHandlers(t, { rawConfig })

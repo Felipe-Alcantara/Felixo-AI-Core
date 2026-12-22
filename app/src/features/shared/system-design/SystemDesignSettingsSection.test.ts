@@ -35,6 +35,28 @@ afterEach(() => {
   delete (window as { felixo?: unknown }).felixo
 })
 
+describe('a fonte que a pessoa escolheu, em "Seus guias"', () => {
+  it('aparece com o selo e a data da última sincronização', async () => {
+    const chosen = configWith([{ repoUrl: 'https://github.com/acme/fork', branch: 'main' }])
+    const config: SystemDesignConfig = {
+      ...chosen,
+      enabled: true,
+      guides: [{ ...chosen.guides[0], syncState: 'synced', syncedAt: '2026-10-01T13:00:00.000Z' }],
+    }
+    ;(window as { felixo?: unknown }).felixo = {
+      systemDesign: {
+        getConfig: async () => ({ ok: true, config }),
+        sync: async () => ({ ok: true, config }),
+        listDocuments: async () => ({ ok: true, documents: [] }),
+      },
+    }
+    render(createElement(SystemDesignSettingsSection))
+
+    expect(await screen.findByText('escolhido por você')).toBeTruthy()
+    expect(screen.getByText(/^Última sincronização em .*2026/)).toBeTruthy()
+  })
+})
+
 describe('usar outro repositório ou branch no System Design', () => {
   it('nasce recolhido e deixa trocar o padrão do app por outra fonte', async () => {
     let config = configWith([])
