@@ -70,6 +70,19 @@ export function useSuggestionAnswered(): boolean {
   return useSyncExternalStore(subscribeSuggestionAnswered, readSuggestionAnswered, readSuggestionAnswered)
 }
 
+// Os dois avisos têm o mesmo título: com o de hardware na tela, o por carga do canvas espera.
+let hardwareSuggestionShowing = false
+const readHardwareSuggestionShowing = () => hardwareSuggestionShowing
+
+export function setHardwareSuggestionShowing(showing: boolean) {
+  hardwareSuggestionShowing = showing
+  listeners.forEach((listener) => listener())
+}
+
+export function useHardwareSuggestionShowing(): boolean {
+  return useSyncExternalStore(subscribeSuggestionAnswered, readHardwareSuggestionShowing, readHardwareSuggestionShowing)
+}
+
 export function shouldSuggestPerformanceMode({
   profile,
   performanceMode,

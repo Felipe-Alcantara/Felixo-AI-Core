@@ -5,6 +5,7 @@ import { classifyPerformanceScenario } from '../../shared/performance/performanc
 import {
   answerPerformanceSuggestion,
   saveSuggestionAnswered,
+  useHardwareSuggestionShowing,
   useSuggestionAnswered,
 } from '../../shared/performance/performance-suggestion'
 import { useSessionSnapshots } from '../terminal/terminal-session-context'
@@ -18,8 +19,9 @@ export function CanvasPerformanceSuggestion({ nodeCount, hydrated }: { nodeCount
   const snapshots = useSessionSnapshots()
   const { performanceMode, setPerformanceMode } = usePerformanceMode()
   const answered = useSuggestionAnswered()
+  const hardwareShowing = useHardwareSuggestionShowing()
   const terminalCount = contarTerminaisAtivos(snapshots)
-  if (!hydrated || answered || performanceMode || classifyPerformanceScenario(terminalCount, nodeCount) !== 'carregado') return null
+  if (!hydrated || answered || hardwareShowing || performanceMode || classifyPerformanceScenario(terminalCount, nodeCount) !== 'carregado') return null
 
   const responder = (ligar: boolean) => answerPerformanceSuggestion(ligar, { saveAnswered: saveSuggestionAnswered, setPerformanceMode })
   return <NoticeToast

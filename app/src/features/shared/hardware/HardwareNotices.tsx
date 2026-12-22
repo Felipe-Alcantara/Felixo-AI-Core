@@ -8,6 +8,7 @@ import {
   describeLowCpuSuggestion,
   answerPerformanceSuggestion,
   saveSuggestionAnswered,
+  setHardwareSuggestionShowing,
   shouldSuggestPerformanceMode,
   useSuggestionAnswered,
   type HardwareProfile,
@@ -116,6 +117,14 @@ export function HardwareNotices() {
     }
   }, [])
 
+  // Recuperação e placa de vídeo têm prioridade: enquanto um deles está na tela, esta sugestão não está.
+  const suggesting =
+    !recoveryNotice && !gpu?.fallback && profile !== null && shouldSuggestPerformanceMode({ profile, performanceMode, answered })
+  useEffect(() => {
+    setHardwareSuggestionShowing(suggesting)
+    return () => setHardwareSuggestionShowing(false)
+  }, [suggesting])
+
   if (recoveryNotice) {
     return (
       <NoticeToast
@@ -145,7 +154,7 @@ export function HardwareNotices() {
     )
   }
 
-  if (profile && shouldSuggestPerformanceMode({ profile, performanceMode, answered })) {
+  if (suggesting) {
     const answer = (enable: boolean) =>
       answerPerformanceSuggestion(enable, { saveAnswered: saveSuggestionAnswered, setPerformanceMode })
     return (
