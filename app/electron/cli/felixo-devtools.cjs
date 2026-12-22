@@ -155,6 +155,11 @@ function requirePort(port) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('A porta deve estar entre 1 e 65535.')
   return port
 }
+/**
+ * Espera o app estar pronto para o Playwright conectar: porta do CDP aberta E uma página que já saiu do
+ * `about:blank`. Conectar com a porta recém-aberta pausa a página "esperando o depurador" para sempre, e o
+ * `connectOverCDP` estoura em 30 s; repetir não resolve, só fechar e abrir de novo.
+ */
 async function waitForCdp(port, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const deadline = Date.now() + timeoutMs
   let lastError = null
@@ -162,8 +167,12 @@ async function waitForCdp(port, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT
     const controller = new AbortController()
     const requestTimeout = setTimeout(() => controller.abort(), Math.min(CDP_REQUEST_TIMEOUT, deadline - Date.now()))
     try {
-      const response = await fetchImpl(`http://127.0.0.1:${port}/json/version`, { signal: controller.signal })
-      if (response.ok) return
+      const response = await fetchImpl(`http://127.0.0.1:${port}/json/list`, { signal: controller.signal })
+      if (response.ok) {
+        const alvos = await response.json()
+        if (alvos.some(({ type, url }) => type === 'page' && url && url !== 'about:blank')) return
+        lastError = new Error('A porta abriu, mas nenhuma página carregou.')
+      }
     } catch (error) { lastError = error }
     finally { clearTimeout(requestTimeout) }
     await sleep(Math.min(150, Math.max(0, deadline - Date.now())))

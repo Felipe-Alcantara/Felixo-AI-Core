@@ -617,13 +617,32 @@ test('launch usa o binário apontado pelo path.txt sem carregar o pacote electro
   assert.equal(Object.keys(require.cache).some((file) => /[\\/]node_modules[\\/]electron[\\/]index\.js$/.test(file)), false)
 })
 
+test('waitForCdp só libera a conexão depois que uma página saiu do about:blank', async () => {
+  // Conectar antes disso pausa a página "esperando o depurador", e o connectOverCDP estoura em 30 s.
+  const respostas = [[], [{ type: 'page', url: '' }], [{ type: 'page', url: 'about:blank' }, { type: 'service_worker', url: 'app://felixo/sw.js' }], [{ type: 'page', url: 'http://127.0.0.1:5173/' }]]
+  const pedidos = []
+  await waitForCdp(9333, {
+    fetchImpl: async (url) => {
+      pedidos.push(url)
+      const alvos = respostas[pedidos.length - 1]
+      return { ok: true, json: async () => alvos }
+    },
+    sleep: async () => {},
+  })
+  assert.deepEqual(pedidos, Array(4).fill('http://127.0.0.1:9333/json/list'))
+  await assert.rejects(
+    waitForCdp(9333, { timeoutMs: 40, fetchImpl: async () => ({ ok: true, json: async () => [{ type: 'page', url: 'about:blank' }] }), sleep: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 5))) }),
+    /não abriu CDP.*nenhuma página carregou/,
+  )
+})
+
 test('waitForCdp espera a resposta lenta de um app sob carga, sem cortar cada pedido em 1 s (#140)', async () => {
   let pedidos = 0
   await waitForCdp(9333, {
     timeoutMs: 8_000,
     fetchImpl: (_url, { signal }) => new Promise((resolve, reject) => {
       pedidos += 1
-      const timer = setTimeout(() => resolve({ ok: true }), 1_500)
+      const timer = setTimeout(() => resolve({ ok: true, json: async () => [{ type: 'page', url: 'app://felixo/' }] }), 1_500)
       signal.addEventListener('abort', () => { clearTimeout(timer); reject(new Error('This operation was aborted')) }, { once: true })
     }),
   })
