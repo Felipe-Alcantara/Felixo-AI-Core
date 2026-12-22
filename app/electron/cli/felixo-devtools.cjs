@@ -34,6 +34,8 @@ function stateDir(deps = {}) { return path.join(STATE_ROOT, worktreeHash(deps.ap
 /** Porta de partida do Vite da worktree (fora da 5173 do `npm run dev`); se ocupada, ensureVite tenta as seguintes. */
 function viteBasePort(appDir = APP_DIR) { return VITE_PORT_BASE + (parseInt(worktreeHash(appDir).slice(0, 8), 16) % VITE_PORT_SPAN) }
 const DEFAULT_TIMEOUT = 15_000
+// Teto de cada pedido ao CDP: só serve para largar um socket mudo. Com 1 s, um app sob carga nunca respondia a tempo.
+const CDP_REQUEST_TIMEOUT = 10_000
 
 const AJUDA_DEVTOOLS = `felixo devtools — dirige uma instância isolada e invisível do Felixo AI Core.
 
@@ -151,7 +153,7 @@ async function waitForCdp(port, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT
   let lastError = null
   while (Date.now() < deadline) {
     const controller = new AbortController()
-    const requestTimeout = setTimeout(() => controller.abort(), Math.min(1_000, deadline - Date.now()))
+    const requestTimeout = setTimeout(() => controller.abort(), Math.min(CDP_REQUEST_TIMEOUT, deadline - Date.now()))
     try {
       const response = await fetchImpl(`http://127.0.0.1:${port}/json/version`, { signal: controller.signal })
       if (response.ok) return

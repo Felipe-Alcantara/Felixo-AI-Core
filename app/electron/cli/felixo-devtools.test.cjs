@@ -566,3 +566,16 @@ test('status e quit só enxergam a sessão da própria worktree', async () => {
     fs.rmSync(stateDir({ appDir: appA }), { recursive: true, force: true })
   }
 })
+
+test('waitForCdp espera a resposta lenta de um app sob carga, sem cortar cada pedido em 1 s (#140)', async () => {
+  let pedidos = 0
+  await waitForCdp(9333, {
+    timeoutMs: 8_000,
+    fetchImpl: (_url, { signal }) => new Promise((resolve, reject) => {
+      pedidos += 1
+      const timer = setTimeout(() => resolve({ ok: true }), 1_500)
+      signal.addEventListener('abort', () => { clearTimeout(timer); reject(new Error('This operation was aborted')) }, { once: true })
+    }),
+  })
+  assert.equal(pedidos, 1)
+})
