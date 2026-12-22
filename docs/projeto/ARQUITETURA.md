@@ -1348,6 +1348,18 @@ plano da conta ou regra de configuração. O Claude é gravado sem as
 configurações do usuário (`--setting-sources project,local`): ao abrir, ele
 imprime avisos sobre as regras de permissão delas.
 
+O que o Claude anuncia por OSC 7501 (trabalhando, permissão, pergunta, repouso)
+está em `claude-estado.json`, gravado com `--synthetic`: a CLI real, com chave
+falsa, contra `scripts/fake-anthropic-backend.cjs`, sem conta nem uso; só o texto
+do modelo é inventado. O passo F8 do smoke toca essa gravação e confere o selo do
+cartão e a pílula de aprovações.
+
+No Windows esse estado ainda não chega no app. O ConPTY do sistema responde
+sozinho o `CSI c` que fecha a sondagem e descarta todo OSC escrito na entrada,
+então o Claude Code registra `programStatus=no` e o selo segue pelo título e pela
+tela. Medido em 22/12/2026 (Windows 11 26300); o `conpty.dll` que o node-pty traz
+entrega os dois na ordem, e é com ele que o cenário `estado` grava.
+
 Medido num i5-6200U (2 núcleos), com a máquina em carga alta: num histórico de
 2.000 linhas, a releitura incremental e a montagem custam ~14 ms por redesenho
 (eram ~52 ms antes do cache das falas). `FELIXO_READING_PERF=1` roda a medição
