@@ -53,6 +53,8 @@ function criarSessaoDeJanelas(deps) {
   const contexto = page.context()
   /** Tudo o que foi digitado: tem de continuar na tela até o fim. */
   const marcas = []
+  /** Pedidos da Página Web ao servidor local: prova de que o guest novo carregou. */
+  let pedidos = 0
 
   const auxiliares = () => contexto.pages().filter((item) => item !== page && !item.isClosed() && item.url() === 'about:blank')
   const telaDe = (alvo) => alvo.evaluate(() =>
@@ -193,6 +195,8 @@ function criarSessaoDeJanelas(deps) {
   async function destacarEVoltar() {
     let passo = 'L1 destacar e digitar'
     await abrirGaveta(passo)
+    // O que se digita antes de a CLI abrir se perde.
+    await esperar(passo, 'a CLI roteirizada abrir', async () => (await telaDe(page)).includes('Nenhum processo externo'))
     await digitar(passo, page, 'na-gaveta')
     let janela = await destacar(passo)
     await digitar(passo, janela, 'na-janela')
@@ -243,12 +247,14 @@ function criarSessaoDeJanelas(deps) {
     let terminal = await destacar(passo)
     // Mudar a Página Web de janela pergunta antes; o "tem certeza?" pode sair em qualquer janela.
     contexto.once('dialog', (dialog) => void dialog.accept())
+    let antes = pedidos
+    const paginaCarregada = async (janela) => pedidos > antes && (await quantos(janela, `webview[src="${url}"]`)) === 1
     await page.locator(`.react-flow__node[data-id="${WEBPAGE_ID}"] [data-felixo-abrir-em-janela]`).dispatchEvent('click')
-    const paginaCarregada = async (janela) => janela.evaluate(() => document.querySelector('webview')?.getURL()).then((atual) => atual === url)
     let pagina = await janelaCom(passo, 'webview')
     await esperar(passo, 'a Página Web carregar na janela', () => paginaCarregada(pagina))
 
     const antigas = [terminal, pagina]
+    antes = pedidos
     await page.reload()
     await checarMontagem(page)
     await esperar(passo, 'as janelas antigas fecharem', () => antigas.every((janela) => janela.isClosed()))
@@ -270,7 +276,8 @@ function criarSessaoDeJanelas(deps) {
   }
 
   async function executar() {
-    const servidor = http.createServer((_request, response) => {
+    const servidor = http.createServer((request, response) => {
+      if (request.url === '/') pedidos += 1
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
       response.end('<!doctype html><meta charset="utf-8"><title>Página das janelas</title><p>local</p>')
     })
