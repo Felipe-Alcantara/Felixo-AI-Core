@@ -295,7 +295,16 @@ function ehEnderecoLocal(value) {
 // endereço que também precisa responder (`dependencia`).
 function saudeDe(saude) {
   if (saude?.tipo === 'ferramenta' && TOOL_NAME_PATTERN.test(saude.ferramenta ?? '')) {
-    return { saude: { tipo: 'ferramenta', ferramenta: saude.ferramenta } }
+    // A leitura do catálogo pode pedir argumentos e ter cota por mês (Context7): sem eles o Testar falharia.
+    const { argumentos, cotaMensal } = saude
+    return {
+      saude: {
+        tipo: 'ferramenta',
+        ferramenta: saude.ferramenta,
+        ...(argumentos && typeof argumentos === 'object' && !Array.isArray(argumentos) ? { argumentos } : {}),
+        ...(/^https:\/\/[^\s@]+$/i.test(cotaMensal ?? '') ? { cotaMensal } : {}),
+      },
+    }
   }
   if (saude?.tipo !== 'dependencia' || !/^https?:\/\/[^\s@]+$/i.test(saude.url ?? '')) return {}
   const ajuda = typeof saude.ajuda === 'string' ? saude.ajuda.trim().slice(0, 300) : ''
