@@ -1973,7 +1973,8 @@ Peças, quase todas em `src/features/shared/links/`:
     que a câmera chega (`afterCamera`). O React Flow desenha o nó ainda sem
     medida e o desmonta quando o mede fora da tela, então focar antes jogaria
     o foco no `body`;
-  - a região `status` anuncia "Link copiado" a cada cópia;
+  - a região `status` anuncia "Link copiado" a cada cópia: fica vazia por 200 ms
+    antes de receber o texto, senão o NVDA não anuncia a segunda cópia seguida;
   - o aviso de link que não abriu (`role=alert`, com "Copiar link" e fechar).
     O processo principal manda `{ url, kind, reason? }` pelo canal
     `external-links:open-failed` quando o `openExternalUrl` rejeita: `falhou`

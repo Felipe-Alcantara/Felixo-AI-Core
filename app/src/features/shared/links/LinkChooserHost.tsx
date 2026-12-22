@@ -50,6 +50,8 @@ import {
 /** O texto de um endereço gigante (até 8.192 caracteres) não precisa ir inteiro para a tela. */
 const MAX_SHOWN_CHARS = 600
 const COPIED_NOTICE_MS = 1400
+/** Quanto a região `status` fica vazia antes do anúncio. */
+const COPIED_ANNOUNCE_DELAY_MS = 200
 
 type Point = { left: number; top: number }
 
@@ -70,10 +72,10 @@ export function LinkChooserHost() {
   const { request, version } = useSyncExternalStore(subscribeLinkChooser, getLinkChooserState)
   // Os avisos que sobrevivem ao menu saem na mesma janela em que ele estava.
   const [copiedAt, setCopiedAt] = useState<(Point & { onde?: Document }) | null>(null)
-  // Uma segunda cópia dentro do aviso não muda o texto da região `status`, e
-  // o leitor de tela não anuncia de novo. A contagem troca o nó do aviso a
-  // cada cópia, e nó novo é anunciado.
-  const [copies, setCopies] = useState(0)
+  // A região `status` esvazia a cada cópia e só recebe o texto um instante
+  // depois: trocar o nó por outro de mesmo texto, de uma vez, o NVDA não
+  // anuncia na segunda cópia.
+  const [announceCopy, setAnnounceCopy] = useState(false)
   // A área de transferência recusou: "Link copiado" não pode aparecer; este aviso diz o motivo.
   const [copyFailure, setCopyFailure] = useState<{ message: string; onde?: Document } | null>(null)
   const onCopyFailed = useCallback((message: string, onde?: Document) => setCopyFailure({ message, onde }), [])
@@ -84,13 +86,20 @@ export function LinkChooserHost() {
   }, [copyFailure])
   const onCopied = useCallback((at: Point, onde?: Document) => {
     setCopiedAt({ ...at, onde })
-    setCopies((count) => count + 1)
+    setAnnounceCopy(false)
   }, [])
 
   useEffect(() => {
     if (!copiedAt) return
-    const timer = window.setTimeout(() => setCopiedAt(null), COPIED_NOTICE_MS)
-    return () => window.clearTimeout(timer)
+    const announce = window.setTimeout(() => setAnnounceCopy(true), COPIED_ANNOUNCE_DELAY_MS)
+    const hide = window.setTimeout(() => {
+      setCopiedAt(null)
+      setAnnounceCopy(false)
+    }, COPIED_NOTICE_MS)
+    return () => {
+      window.clearTimeout(announce)
+      window.clearTimeout(hide)
+    }
   }, [copiedAt])
 
   // Cada aviso novo é um nó novo (a `key`), e o leitor de tela o anuncia mesmo
@@ -149,7 +158,7 @@ export function LinkChooserHost() {
         </NoticeStackItem>
       )}
       <div role="status" aria-live="polite" className="sr-only">
-        {copiedAt && <span key={copies}>Link copiado</span>}
+        {announceCopy && <span>Link copiado</span>}
       </div>
     </>
   )
