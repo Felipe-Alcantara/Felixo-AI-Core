@@ -163,7 +163,7 @@ Ids usados em `areas`. As três primeiras áreas são Programação, Produtivida
 
 | Área (id) | Já existe (código) | Falta | Bloqueio | Ordem |
 | --- | --- | --- | --- | --- |
-| Programação (`programacao`) | presets Revisor de PR e Depurador; time de 4 papéis; 12 prompts de código; 11 skills de desenvolvimento | empacotar; não exige código novo | nenhum | 1 (prova do contrato) |
+| Programação (`programacao`) | presets Revisor de PR, Depurador e Par de programação no VS Code; time de 4 papéis; 12 prompts de código; 11 skills de desenvolvimento | empacotar; não exige código novo | nenhum | 1 (prova do contrato) |
 | Produtividade (`produtividade`) | preset Tasks do Notion; 2 skills de Notion; 3 prompts de Notion; painéis de Notion no canvas; módulo do piloto A | conferir o piloto A com uma conta real | a CLI `notion-tasks` é externa e vai como requisito | 2 (prova fora de código) |
 | Criativo (`criativo`) | geração de imagem pelo Openia e OpenRouter; botão no canvas; Página Web; preset Assistente 3D e Blender pelo catálogo de MCPs | módulo do piloto B (preset e texto de estilo inicial); conferir com uma conta com saldo; edição e variações | custo por imagem; saldo mínimo na conta | 3 |
 | Social media (`social`) | nada no código; escrita no canvas e Página Web | integração com redes (Zernio, planejada) e calendário | termos de cada rede; contas da pessoa; publicar sem confirmação | depois |

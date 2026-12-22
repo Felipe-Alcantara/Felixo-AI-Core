@@ -691,6 +691,26 @@ Renderer:
   de fora; na continuacao (`buildContinuationLaunch`), o `--model` que a conta
   de destino nao oferece vira o substituto e o rotulo do bloco diz.
 
+## Ponte com o VS Code
+
+Seleção, diffs e erros vão ao agente pela extensão oficial de cada CLI; o app
+não instala MCP de terceiros. `vscode-bridge.cjs` cuida do resto:
+
+- **Escolha por bloco:** é o `--ide` nos argumentos do Claude (`vsCodeBridge` em
+  `buildAgentArgs`), por isso vale também ao reabrir o bloco. O processo
+  principal põe `CLAUDE_CODE_AUTO_CONNECT_IDE` em `true` com a flag; sem ela,
+  vale o padrão da aba Config e, sem padrão, `false`. Com a flag, o `--settings`
+  da sessão nega `Read` de `.env` (a CLI também deixa de enviar a seleção deles).
+- **Ambiente:** `createCliEnv` tira o que o terminal do VS Code deixa
+  (`TERM_PROGRAM=vscode`, `CLAUDE_CODE_SSE_PORT`, `GEMINI_CLI_IDE_*`, variáveis
+  `VSCODE_*` de terminal e o `GIT_ASKPASS` dele).
+- **Abrir no VS Code:** canal `text-file:open-in-vscode`, com o mesmo
+  `access.authorize` dos blocos de arquivo. O editor vem do caminho de
+  instalação, nunca do `code` do PATH; nenhum link `vscode:` é aberto.
+- **Estado no cartão:** `text-file:ide-window` lê `~/.claude/ide/*.lock`. O
+  token do arquivo não sai da função nem vai para log. Diz se há editor com a
+  ponte na pasta, não se o agente está conectado.
+
 ## Presets de agente (fatia 1)
 
 "Pre-treinado" nao e treinar modelo: e uma receita salva (`AgentPreset` em
@@ -703,7 +723,7 @@ O arquivo de troca (`felixo-agent-preset`, `version: 1`) omite id, pasta e a
 marca de nativo, e a importacao recusa versao maior que a que conhece.
 
 Nativos (Tasks do Notion, Escritor de tasks, Diretor de live, Assistente 3D,
-Revisor de PR, Depurador) moram no codigo: atualizam com o app e nao se editam — duplica-se. O Escritor de tasks usa a
+Revisor de PR, Depurador, Par de programacao no VS Code) moram no codigo: atualizam com o app e nao se editam — duplica-se. O Escritor de tasks usa a
 entrada `notion` (conexao e database do app, `NotionDatabaseField`): o agente recebe
 o `database_id` como texto e a conexao vira `NOTION_TOKEN` so no terminal dele
 (`applyPresetLaunch` -> `notionConnectionId`). O botao "Escrever tarefas" do bloco

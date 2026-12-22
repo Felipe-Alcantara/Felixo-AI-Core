@@ -1,0 +1,33 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/vscode",
+  "title": "VS Code",
+  "description": "O agente vê o que você seleciona no VS Code e mostra mudanças como diff.",
+  "version": "1",
+  "websiteUrl": "https://code.claude.com/docs/en/vs-code",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "vscode",
+    "nome": "VS Code",
+    "categoria": "programacao/editor",
+    "tipo": "nativo",
+    "funcao": {
+      "abre": "agentPresets",
+      "descricao": "Não precisa instalar servidor: use o preset \"Par de programação no VS Code\" ou marque \"Usar o VS Code aberto nesta pasta\" ao abrir um agente Claude. Precisa do VS Code 1.94 ou mais novo, aberto na pasta do projeto, com a extensão oficial da CLI. No Codex, digite /ide on."
+    },
+    "origem": {
+      "oficial": true,
+      "licenca": "Extensões oficiais de cada CLI, nos termos de quem as publica",
+      "mantenedor": "Anthropic e OpenAI"
+    },
+    "naoOferecidos": [
+      "vscode-mcp-server: repete a ponte das extensões oficiais e não é atualizado desde 07/01/2026",
+      "tjx666/vscode-mcp: repete a ponte das extensões oficiais"
+    ],
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://code.claude.com/docs/en/vs-code",
+      "https://code.claude.com/docs/en/vs-code-settings"
+    ]
+  }
+}

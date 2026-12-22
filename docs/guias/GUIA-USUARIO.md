@@ -2124,6 +2124,25 @@ Um bloco de arquivo pode apontar para um arquivo que já existe no disco, para l
 
 O bloco não é dono desse arquivo: ele não cria nem apaga nada, só lê e grava no lugar. O caminho aparece logo abaixo do título, e o bloco acompanha o arquivo ao vivo — se um agente editar por fora, o conteúdo se atualiza sozinho.
 
+### VS Code junto do canvas
+
+O botão **Abrir no VS Code** fica no cabeçalho do agente (abre a pasta dele), no bloco de um arquivo de texto (abre o arquivo na linha do cursor) e nas linhas do painel **Projetos**. Ele procura o VS Code pelo lugar em que o instalador o põe, então não abre o Cursor por engano; sem VS Code instalado, o app avisa.
+
+Para o agente **Claude** enxergar o editor, abra a pasta do projeto no VS Code (1.94 ou mais novo, com a extensão oficial do Claude Code) e marque **Usar o VS Code aberto nesta pasta** ao criar o agente, ou use o preset **Par de programação no VS Code**. Ligado:
+
+- o trecho que você selecionar e o arquivo ativo vão junto com cada pedido;
+- as mudanças aparecem como diff no VS Code, e o agente lê o painel Problemas;
+- arquivos `.env` ficam de fora: o agente não os lê e a seleção feita neles não é enviada.
+
+O cartão do agente mostra **VS Code aberto** ou **VS Code fechado**. Se abrir o editor depois, digite `/ide` no agente.
+
+Desligado (o padrão), o agente não se conecta sozinho, mesmo com o app aberto de um terminal do VS Code. A exceção é a opção **Conectar ao IDE sozinho** da aba Config: ligada, ela vale para todos os agentes Claude. O `/ide` digitado dentro do agente continua funcionando.
+
+Nas outras CLIs:
+
+- **Codex:** com a pasta aberta no VS Code e a extensão do Codex, digite `/ide on` dentro dele.
+- **Gemini:** a ponte só funciona num terminal do próprio VS Code, não nos terminais do app.
+
 ### Reabrir o arquivo de um bloco removido
 
 Remover um bloco criado por **Novo bloco** não apaga o `.md` dele. Para trazer o texto de volta, abra **Criar → Novo bloco → Reabrir arquivo do canvas…**: a lista mostra os arquivos que nenhum bloco usa, do mais novo ao mais antigo, com o nome e a data de criação; um clique abre o arquivo num bloco novo. Só **Limpar** (ou importar outro canvas por cima) apaga esses arquivos.
