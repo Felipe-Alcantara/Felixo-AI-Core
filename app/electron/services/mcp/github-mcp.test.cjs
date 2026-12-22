@@ -167,6 +167,16 @@ test('argsDeEdicao troca só o que a edição muda', () => {
   ])
 })
 
+test('o prazo de ferramenta vai ao Codex como número, tanto o do cadastro quanto o da ponte de confirmação', () => {
+  const remoto = (id, prazo) => ({ id, transporte: 'http', url: 'https://exemplo.test/mcp', cabecalhos: {}, secretValues: {}, ...(prazo ? { prazoFerramentaSeg: prazo } : {}) })
+  const edicao = { id: 'github-edicao', origem: 'adicao:github', transporte: 'stdio', comando: 'github-mcp-server', args: [], env: {}, secretValues: {}, ferramentasForaDaSessao: [...FORA_NA_EDICAO] }
+  const linhas = codexInjection([remoto('gera-design', 90), remoto('sem-prazo'), comConfirmacao(edicao, { userData: 'dados' })]).args
+  assert.deepEqual(
+    linhas.filter((linha) => linha.includes('tool_timeout_sec')),
+    ['mcp_servers.gera-design.tool_timeout_sec=90', 'mcp_servers.github-edicao.tool_timeout_sec=360'],
+  )
+})
+
 test('só na sessão do agente a edição ganha mesclar e enviar arquivos, sempre atrás da ponte de confirmação', async () => {
   const { registry, github, concluir } = montar()
   await concluir()
