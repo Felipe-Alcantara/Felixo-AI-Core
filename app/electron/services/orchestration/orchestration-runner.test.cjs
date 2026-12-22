@@ -1477,6 +1477,25 @@ test('cli:stop com outro sub-agente rodando: ele terminar não reinvoca o orques
   assert.equal(runner.getRun('run-1').status, 'failed')
 })
 
+test('cli:stop: spawn_agent atrasado do turno reinvocado não roda nada nem vira erro no chat', async () => {
+  const { runner, calls } = createSwitchHarness({
+    validateSpawnAgent: () => choice(CLAUDE_MODEL, 'best-available-model'),
+  })
+  await runner.handleOrchestrationEvent(createSpawnEvent(), createContext())
+  runner.stopRunsForThread('thread-codex-1')
+  const antes = { chat: calls.chat.length, spawn: calls.spawn.length }
+
+  const late = await runner.handleOrchestrationEvent(
+    createSpawnEvent({ agentId: 'writer-1' }),
+    createContext({ runId: 'run-1', role: 'orchestrator' }),
+  )
+
+  assert.deepEqual({ ok: late.ok, ignored: late.ignored }, { ok: true, ignored: true })
+  assert.deepEqual({ chat: calls.chat.length, spawn: calls.spawn.length }, antes)
+  assert.equal(runner.getRun('run-1').error, 'Execução interrompida pela pessoa.')
+  assert.equal(runner.getRunByThreadId('thread-codex-1'), null, 'o run parado não volta para a conversa')
+})
+
 test('fim do run (reset da thread) limpa as decisões dele', async () => {
   const { runner, calls } = createSwitchHarness({
     validateSpawnAgent: () =>

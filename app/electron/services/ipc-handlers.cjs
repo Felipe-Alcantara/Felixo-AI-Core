@@ -606,6 +606,8 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
       const stdoutSummary = createStdoutSummary()
       const stdoutReader = createJsonlLineReader((line) => {
         stdoutSummary.noteLine(line)
+        // Parado ou reiniciado: o que ainda sai antes de o processo morrer não vira evento.
+        if (stoppedSessions.has(threadId)) return
         const { cliEvent, parseError } = parseAdapterLine(adapter, line)
         sendTerminalEvents(
           targetWebContents,

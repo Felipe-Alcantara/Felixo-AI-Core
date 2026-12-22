@@ -381,6 +381,8 @@ function createPersistentCliSessionManager({
     const durationMs = Date.now() - (activeRun?.startedAt ?? Date.now())
 
     persistentSession.stdoutSummary.noteLine(line)
+    // Parado ou reiniciado: o que ainda sai antes de o processo morrer não vira evento.
+    if (stoppedSessions.has(threadId)) return
 
     const { cliEvent, parseError } = parseAdapterLine(adapter, line)
 
