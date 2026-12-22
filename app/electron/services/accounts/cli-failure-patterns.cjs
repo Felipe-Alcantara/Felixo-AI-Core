@@ -78,6 +78,12 @@ const PROVIDER_PATTERNS = Object.freeze({
       { phrase: "Your seat type doesn't include extra usage", failureClass: 'billing', scope: 'account' },
       { phrase: "Your group's usage limit is set to $0", failureClass: 'billing', scope: 'account' },
       { phrase: 'Not logged in · Please run /login', failureClass: 'auth', scope: 'account' },
+      // Token recusado no meio da conversa (gravação do 2.1.355, 22/12/2026) e os outros dois avisos do pacote.
+      // A linha é longa e quebra conforme a largura: a impressão digital sai só da frase, senão cada
+      // redimensionamento do terminal parecia uma falha nova.
+      { phrase: 'Please run /login · API Error:', failureClass: 'auth', scope: 'account', hashByPhrase: true },
+      { phrase: 'Login expired · Please run /login', failureClass: 'auth', scope: 'account' },
+      { phrase: 'OAuth token revoked · Please run /login', failureClass: 'auth', scope: 'account' },
       { phrase: 'Authentication required · Sign in again to continue', failureClass: 'auth', scope: 'account' },
       { phrase: 'Invalid API key · Fix external API key', failureClass: 'auth', scope: 'account' },
       { phrase: 'Invalid auth token · Fix external auth token', failureClass: 'auth', scope: 'account' },
@@ -119,8 +125,8 @@ const PROVIDER_PATTERNS = Object.freeze({
       { phrase: 'You hit your spend cap', failureClass: 'billing', scope: 'account' },
       { phrase: 'workspace_member_credits_depleted', failureClass: 'billing', scope: 'account', terminal: false },
       { phrase: 'Not logged in', failureClass: 'auth', scope: 'account', anchor: 'line' },
-      { phrase: 'Your access token could not be refreshed', failureClass: 'auth', scope: 'account' },
-      { phrase: 'Your authentication session could not be refreshed', failureClass: 'auth', scope: 'account' },
+      { phrase: 'Your access token could not be refreshed', failureClass: 'auth', scope: 'account', hashByPhrase: true },
+      { phrase: 'Your authentication session could not be refreshed', failureClass: 'auth', scope: 'account', hashByPhrase: true },
       { phrase: 'RefreshTokenFailed', failureClass: 'auth', scope: 'account', terminal: false },
       { phrase: 'unauthorized', failureClass: 'auth', scope: 'account', terminal: false },
       { phrase: 'Codex is currently experiencing high load', failureClass: 'provider', scope: 'account' },

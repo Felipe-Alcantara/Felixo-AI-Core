@@ -148,6 +148,44 @@
           "inPackage": true
         },
         {
+          "id": "claude.auth.please-run-login-api-error",
+          "kind": "include",
+          "failureClass": "auth",
+          "scope": "account",
+          "terminal": true,
+          "literals": [
+            "Please run /login",
+            "API Error: "
+          ],
+          "example": "∷ Please run /login · API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing",
+          "inPackage": true,
+          "note": "Gravada no 2.1.355 com o token recusado (22/12/2026); a CLI monta a linha com o erro da API, por isso os trechos separados."
+        },
+        {
+          "id": "claude.auth.login-expired",
+          "kind": "include",
+          "failureClass": "auth",
+          "scope": "account",
+          "terminal": true,
+          "literals": [
+            "Login expired · Please run /login"
+          ],
+          "example": "Login expired · Please run /login",
+          "inPackage": true
+        },
+        {
+          "id": "claude.auth.oauth-token-revoked",
+          "kind": "include",
+          "failureClass": "auth",
+          "scope": "account",
+          "terminal": true,
+          "literals": [
+            "OAuth token revoked · Please run /login"
+          ],
+          "example": "OAuth token revoked · Please run /login",
+          "inPackage": true
+        },
+        {
           "id": "claude.auth.authentication-required",
           "kind": "include",
           "failureClass": "auth",

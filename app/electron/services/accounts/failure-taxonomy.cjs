@@ -291,6 +291,7 @@ function collectCandidates(matchLine, rules, origin, lineIndex, line) {
       ambiguous: rule.ambiguous === true,
       capacity: rule.capacity === true,
       fallback: rule.fallback === true,
+      ...(rule.hashByPhrase ? { hashText: rule.phrase } : {}),
       lineIndex,
       line,
       regex,
@@ -496,7 +497,7 @@ function classifyFailureFromText(input = {}) {
     capacity: chosen.capacity,
     ...(chosen.fallback ? { fallback: true } : {}),
     evidence,
-    evidenceHash: evidence === null ? null : hashEvidence(providerId, chosen.failureClass, evidence),
+    evidenceHash: evidence === null ? null : hashEvidence(providerId, chosen.failureClass, chosen.hashText ?? evidence),
     notice,
   }
 }
