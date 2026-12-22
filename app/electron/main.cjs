@@ -583,10 +583,13 @@ function handleFileOpen(filePath) {
   mainWindowLifecycle.focus()
 }
 
-/** Traz a janela e abre a caixa "Perguntar"; sem janela, fica pendente e a que abrir a busca. */
+/**
+ * Traz a janela e abre a caixa "Perguntar". O pedido fica pendente até o canvas
+ * buscá-lo: a janela pode estar fechada ou com o chat na tela, sem a caixa montada.
+ */
 function openQuickQuestion() {
   const existing = mainWindowLifecycle.current()
-  if (!existing) pendingQuickQuestion = true
+  pendingQuickQuestion = true
   mainWindowLifecycle.focus()
   existing?.webContents.send('quick-question:open')
 }

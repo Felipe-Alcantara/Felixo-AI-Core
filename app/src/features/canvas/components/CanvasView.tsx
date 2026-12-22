@@ -1666,7 +1666,11 @@ function CanvasInner({
     const bridge = window.felixo?.quickQuestion
     if (!bridge) return undefined
     void bridge.getPending().then((pending) => pending && setQuickQuestionOpen(true))
-    return bridge.onOpen(() => setQuickQuestionOpen(true))
+    return bridge.onOpen(() => {
+      // Consome o pendente: voltar do chat depois não reabre a caixa sozinha.
+      void bridge.getPending()
+      setQuickQuestionOpen(true)
+    })
   }, [])
 
   // Inject render-time concerns: the header drag handle (so only the header

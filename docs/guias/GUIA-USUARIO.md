@@ -2956,7 +2956,7 @@ Para uma dúvida que não precisa de terminal, clique em **Perguntar** na barra 
 - **Rapidez**: a CLI fica aberta entre as perguntas da mesma conversa. Medido com o Claude: cerca de 8 s na primeira resposta e 1,4 s nas seguintes. **Nova** fecha a conversa e o processo.
 - **Ações**: **Copiar** leva a conversa em Markdown; **Salvar como nota** cria uma nota no canvas; **Continuar como agente** abre o formulário do Agente com a conversa no contexto, para você escolher a pasta e abrir o terminal.
 - **Recentes**: as últimas 10 conversas aparecem quando a caixa está vazia; clique para reabrir. Ao continuar, a CLI recebe o que já foi dito.
-- **De qualquer app**: o atalho acima só vale com o Felixo em foco. Para chamar de fora, crie um atalho no próprio sistema que rode o app com o argumento `--pergunta`. Ele vem para a frente com a caixa aberta. No Linux com Wayland, esse é o único caminho.
+- **De qualquer app**: o atalho acima só vale com o Felixo em foco. Para chamar de fora, crie um atalho no próprio sistema que rode o app com o argumento `--pergunta`. Ele vem para a frente com a caixa aberta (se o chat estiver na tela, volta ao canvas). No Linux com Wayland, esse é o único caminho.
 
 ### Canvas em várias telas
 
