@@ -12,7 +12,7 @@ import {
 import { openLinkChooser, type LinkChooserAnchor } from '../../shared/links/link-chooser-store'
 import { isKeyboardContextMenu } from '../../shared/links/link-chooser-menu'
 import { buildDroppedFileReference } from './terminal-dropped-files'
-import { splitTerminalSubmission, toSubmittedTerminalText } from './terminal-input'
+import { splitTerminalSubmission, toSubmittedTerminalText, writeWithSeparateEnter } from './terminal-input'
 import { decideCopyShortcut } from './terminal-copy-shortcut'
 import {
   buildForcedSelectionEventInit,
@@ -1903,22 +1903,13 @@ export class TerminalSessionStore {
 
       // Sem tipo próprio: o da ponte (vite-env.d.ts) faz o typecheck recusar um campo que o main não manda.
       let ptyResult
-      const escrever = (data: string, comIdentidade: boolean) =>
-        window.felixo?.pty?.write({
-          sessionId: session.ptySessionId,
-          data,
-          ...(comIdentidade ? { insertion: toPromptInsertionMetadata(insertion) } : {}),
-        })
       try {
-        // Junto do texto, o Enter vira quebra de linha: o Claude e o Codex leem a escrita grande como colagem.
-        // Sozinho e depois de uma pausa, ele envia. A identidade vai com quem envia.
-        const { text: corpo, submit } = splitTerminalSubmission(delivered)
-        const separar = Boolean(submit && corpo)
-        ptyResult = await escrever(separar ? corpo : delivered, !separar)
-        if (separar && ptyResult?.ok && ptyResult.delivered !== false) {
-          await new Promise((resolve) => setTimeout(resolve, INITIAL_TEXT_SUBMIT_DELAY_MS))
-          ptyResult = session.disposed ? { ok: true, delivered: false } : await escrever('\r', true)
-        }
+        ptyResult = await writeWithSeparateEnter(delivered, INITIAL_TEXT_SUBMIT_DELAY_MS, () => session.disposed, async (data, last) =>
+          window.felixo?.pty?.write({
+            sessionId: session.ptySessionId,
+            data,
+            ...(last ? { insertion: toPromptInsertionMetadata(insertion) } : {}),
+          }))
       } catch (error) {
         undoInlineWarning()
         outcome = {
