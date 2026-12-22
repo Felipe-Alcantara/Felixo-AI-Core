@@ -7,7 +7,7 @@ import { RemotionProjeto } from './RemotionProjeto'
 
 function montar(estado: Record<string, unknown> = {}) {
   const api = {
-    estado: vi.fn(async () => ({ ok: true, pasta: null, renderiza: true, criando: false, studio: null, ...estado })),
+    estado: vi.fn(async (): Promise<Record<string, unknown>> => ({ ok: true, pasta: null, renderiza: true, criando: false, studio: null, ...estado })),
     criar: vi.fn(async () => ({ ok: true, pasta: '/videos/video-remotion', message: 'Remotion pronto.' })),
     cancelar: vi.fn(async () => ({ ok: true })),
     abrirStudio: vi.fn(async () => ({ ok: true, url: 'http://127.0.0.1:3000' })),
