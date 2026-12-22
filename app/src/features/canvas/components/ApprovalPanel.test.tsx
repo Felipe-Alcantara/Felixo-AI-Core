@@ -43,7 +43,7 @@ function montar() {
   return { agentSchedule, sendText, onOpenTerminal }
 }
 
-const abrir = async () => fireEvent.click(await screen.findByRole('button', { name: /aprovações pendentes/ }))
+const abrir = async () => fireEvent.click(await screen.findByRole('button', { name: /aprovaç(ão|ões) pendentes?/ }))
 
 describe('ApprovalPanel: terminal parado em permissão e aviso do agendador', () => {
   afterEach(() => {

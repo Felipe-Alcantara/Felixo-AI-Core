@@ -29,10 +29,10 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 152 (11 blocos, 18 ferramentas, 123 outras superfícies)
-- **Controles:** 602, dos quais 112 com teste específico
+- **Elementos:** 154 (11 blocos, 18 ferramentas, 125 outras superfícies)
+- **Controles:** 610, dos quais 117 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 120 (alto 1, médio 69, baixo 50), em 73 tasks
+- **Lacunas:** 117 (alto 1, médio 66, baixo 50), em 72 tasks
 
 ## Moldura do canvas
 
@@ -1067,7 +1067,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `label="Copiar seleção ou tela"` (menu) | menu "⋯" do cabeçalho, grupo Sessão | store.copy(sessionId): copia a seleção do xterm ou, sem seleção, a tela visível, e mostra "copiado" no lugar do estado por 1,5 s. (desabilitado: some com a gaveta recolhida) | Recusa da área de transferência: a barra de status mostra o motivo, sem "copiado" e sem limpar a seleção. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 | `label="Histórico arquivado"` (menu) | menu "⋯" do cabeçalho, grupo Sessão | Abre e fecha, por cima do xterm, o Histórico arquivado deste bloco (TerminalArchivePanel, carregado sob demanda): a saída inteira do PTY lida do arquivo em disco (pty:archive-read). O xterm vivo fica por baixo, inert e aria-hidden, do mesmo tamanho; aria-checked marca aberto, e trocar de bloco na gaveta fecha. (desabilitado: some com a gaveta recolhida) | Sem falha própria: erro de leitura aparece no painel. Não toca o processo. | — |
 | `label="Ver arquivo renderizado"` (menu) | menu "⋯" do cabeçalho, grupo Visualização | resolveOpenEditorFile acha o arquivo aberto com nano/vim (opções de lançamento ou histórico do shell via getShellHistory) e chama openTextFileNode: cria ou reaproveita o bloco arquivo em visualização ao lado. (desabilitado: some recolhida ou sem onOpenFilePreview) | Sem arquivo detectado: faixa vermelha "Não achei nenhum arquivo aberto com nano/vim neste terminal.". | — |
-| `data-canvas-handoff-trigger` (menu) | menu "⋯" do cabeçalho, grupo Sessão | Lê o buffer ativo do xterm (getTranscript: { text, screenOnly }) e abre o HandoffDialog com ele (setHandoff no CanvasView). Com o terminal na tela alternativa (Claude Code), o texto é só a tela e o diálogo, o prompt do agente e a troca de conta dizem isso (SCREEN_ONLY_NOTICE). Ao fechar o diálogo, o foco volta ao "⋯" do painel. (desabilitado: some recolhida ou sem onPassResponsibility) | Histórico vazio: faixa vermelha "Este terminal ainda não tem histórico para transferir." e nenhum diálogo. Com o Claude na tela alternativa só a tela vai, e o diálogo avisa. | `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos` |
+| `data-canvas-handoff-trigger` (menu) | menu "⋯" do cabeçalho, grupo Sessão | Lê o buffer ativo do xterm (getTranscript: { text, screenOnly }) e abre o HandoffDialog com ele (openHandoffDialog no CanvasView). Com o terminal na tela alternativa (Claude Code), o diálogo lê a conversa do arquivo da sessão (getHandoffTranscript → pty:read-conversation) e a leva no lugar da tela; sem arquivo legível vai só a tela, e o diálogo, o prompt do agente e a troca de conta dizem isso (SCREEN_ONLY_NOTICE). Ao fechar o diálogo, o foco volta ao "⋯" do painel. (desabilitado: some recolhida ou sem onPassResponsibility) | Histórico vazio: faixa vermelha "Este terminal ainda não tem histórico para transferir." e nenhum diálogo. Com o Claude na tela alternativa só a tela vai, e o diálogo avisa. | `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos` |
 | `label="Fixar terminal"` (menu) | menu "⋯" do cabeçalho, grupo Janela | Alterna fixada e grava localStorage felixo:terminal-drawer-pinned; fixada, o mousedown fora não fecha a gaveta (shouldCloseOnOutsideClick). (desabilitado: some com a gaveta recolhida) | Sem falha própria; desafixada, clicar na sidebar ou num painel fecha a gaveta. | `scripts/canvas-smoke-prompts.cjs` → `criarSessaoDePrompts` |
 | `aria-label="Fechar terminal"` (button) | clique, Esc fora do xterm ou mousedown fora da gaveta não fixada e com um painel só (exceto camada flutuante); com 2 ou mais painéis o clique fora não fecha | Animação de saída (DRAWER_EXIT_MS) e closeExpandedTerminal: a gaveta (todos os painéis) desmonta, reporta largura 0 e o foco volta ao gatilho do bloco; o PTY segue vivo. | Sem falha própria: fechar nunca encerra o processo. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
 | `data-felixo-terminal-tab` (button) | clique, ou seta esquerda/direita na lista de abas | Abas Terminal \| Leitura (WAI-ARIA tabs): grava readingMode no nó (updateNodeData, persistido no canvas) e leva o foco junto — ao xterm no Terminal, ao painel na Leitura. Na Leitura o xterm fica por baixo, do mesmo tamanho, inert e aria-hidden; o PTY não é redimensionado. (desabilitado: some recolhida) | Sem falha própria: trocar de aba não toca o processo. Só aparece com onReadingModeChange e um perfil de leitura. | `scripts/canvas-smoke-leitura.cjs` → `copiarEAbas` |
@@ -1188,6 +1188,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `label = 'Copiar do terminal'` (button) | clique | store.copy(sessionId): copia a seleção do xterm ou, sem seleção, a tela visível (readViewport) com navigator.clipboard.writeText e mostra ✓. | a recusa do clipboard mostra o ícone de alerta com o motivo, sem ✓ e sem limpar a seleção. | — |
+
+### Detalhes do terminal: horário marcado do agente
+
+- **ID:** `terminal-details-agendamento` · **Dono:** `src/features/canvas/components/AgentScheduleDetails.tsx`
+- **Persistência:** settings agentSchedules (main), por id do bloco
+- **IPC:** `agent-schedule:list`, `agent-schedule:save`, `agent-schedule:remove`
+- **Depende de:** `agent-schedule`, `TerminalDetailsPanel`
+- **Sobreposição:** Dentro do painel Detalhes do terminal; rola com ele.
+- **Testes:** `src/features/canvas/components/AgentScheduleDetails.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Só em bloco de agente: horários, fuso, dias da semana, pedido fixo e Salvar horários. |
+| empty | Sem agendamento: campos vazios, fuso do sistema, todos os dias, sem Remover e sem registro. |
+| error | Main recusou (horário, fuso, dia ou pedido inválido) ou está fora: mensagem em role="alert". |
+| success | "Horários salvos." ou "Agendamento removido."; com cliques anteriores, os 5 últimos em "Últimas execuções". |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Salvar horários` (button) | clique | agent-schedule:save grava horários, fuso, dias e pedido do bloco; troca o texto de um aviso que já esperava o clique. | A mensagem do main aparece em role="alert" e nada é gravado. | — |
+| `Remover horários` (button) | clique | agent-schedule:remove apaga o agendamento, o registro e o aviso em espera do bloco. (desabilitado: some sem agendamento salvo) | A mensagem do main aparece em role="alert". | — |
 
 ### Detalhes do terminal
 
@@ -1605,7 +1626,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** nenhuma para o termo (useSearchQuery é useState: fechar o painel apaga a busca); localStorage felixo:canvas-panel-width:search e felixo:canvas-panel-height:search (moldura)
 - **IPC:** nenhum
 - **Depende de:** `useSearchQuery`, `useSearchInputFocus`, `CanvasPanel`, `focusNode (CanvasView)`
-- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm; a largura visual é limitada à viewport em telas estreitas.
+- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm; a largura visual é limitada à viewport em telas estreitas.
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarBuscaDeBlocos`, `src/features/canvas/components/tools/SearchPanel.test.tsx`, `scripts/canvas-smoke.cjs` → `checarFocoAoAbrirFerramenta`, `scripts/canvas-smoke.cjs` → `checarPainelNosDoisEixos`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-onboarding.cjs` → `sb6`
 
 | Estado | Quando |
@@ -1623,7 +1644,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: lista de projetos (projects:save / projects:delete), a mesma do menu de terminais; canvas salvo: blocos de terminal ou de arquivo criados pelo navegador; localStorage felixo:canvas-panel-width:projects e felixo:canvas-panel-height:projects (a vista project-browser grava na própria chave, mas a moldura não a relê; ver lacuna da moldura); nenhuma para a pasta navegada (reabrir volta à lista)
 - **IPC:** `projects:list`, `projects:pick-folder`, `projects:detect-repos`, `projects:save`, `projects:delete`, `projects:list-directory`, `text-file:open-in-project`, `text-file:resolve-editor`
 - **Depende de:** `useCanvasProjects (removeProjectFolder, reloadProjects)`, `sortProjectsByName`, `buildRunCommand`, `canRunProjectFile`, `resolveProjectFileClick`, `runFileInTerminal / openTextFileNode (CanvasView)`, `CanvasPanel`
-- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte md; lista e navegador dividem a mesma moldura (trocar de vista não reanima nem refaz o foco). Rodar e Abrir no canvas ficam com opacity 0 até hover/foco
+- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte md; lista e navegador dividem a mesma moldura (trocar de vista não reanima nem refaz o foco). Rodar e Abrir no canvas ficam com opacity 0 até hover/foco
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarProjetos`, `scripts/canvas-smoke-paineis.cjs` → `checarNotas`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/tools/projects-panel-order.test.ts`, `src/features/canvas/services/project-file-action.test.ts`, `src/features/canvas/services/run-file-command.test.ts`, `src/features/canvas/components/terminal-open-file.test.ts`, `src/features/canvas/hooks/useCanvasProjects.test.ts`, `electron/services/projects-ipc-handlers.test.cjs`, `electron/services/projects-path-security.test.cjs`
 
 | Estado | Quando |
@@ -1653,7 +1674,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: notas salvas (notes:save / notes:delete), as mesmas do chat; canvas salvo: blocos nota, desenho e Excalidraw criados pelos botões Novo; localStorage felixo:canvas-panel-width:notes e felixo:canvas-panel-height:notes
 - **IPC:** `notes:list`, `notes:save`, `notes:delete`
 - **Depende de:** `CanvasPanel`, `addNode (CanvasView)`, `focusNode (CanvasView)`
-- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm; o conteúdo rola por dentro (overflow-auto)
+- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm; o conteúdo rola por dentro (overflow-auto)
 - **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/debounced-save-queue.test.ts`
 
 | Estado | Quando |
@@ -1679,7 +1700,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: modelos (models:delete), os mesmos do chat; localStorage felixo:canvas-panel-width:models e felixo:canvas-panel-height:models
 - **IPC:** `models:list`, `models:delete`
 - **Depende de:** `CanvasPanel`
-- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm
+- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarModelos`, `src/features/shared/ipc/ipc-failures.test.ts`
 
 | Estado | Quando |
@@ -1697,7 +1718,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: prompts personalizados e edições de preset (automations:save / automations:delete); arquivos .md que a pessoa exporta ficam onde ela escolher; importar grava pelos mesmos automations:save; canvas salvo: lastPromptInsertion do bloco de terminal (nome e origem, sem o corpo); arquivo temporário de contexto em <userData>/context-deliveries (context-file:write); localStorage felixo:canvas-panel-width:prompts e felixo:canvas-panel-height:prompts; nenhuma para filtro, seleção e rascunho
 - **IPC:** `automations:list`, `automations:save`, `automations:delete`, `context-file:write`, `pty:write`, `files:save-text`, `files:save-text-folder`
 - **Depende de:** `CanvasPanel`, `insertPrompt (CanvasView)`, `terminal-session-store.sendText`, `prompt-overrides`, `prompt-composition`, `prompt-delivery-feedback`, `custom-automation-creation`, `prompt-markdown`, `PromptImportPreview`, `PromptGeneratorForm`, `defaultAutomations`, `FelixoSelect`
-- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte xl (o mais largo); disputa largura com a gaveta fixada; em janela pequena a lista Elementos vai para o puck
+- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte xl (o mais largo); disputa largura com a gaveta fixada; em janela pequena a lista Elementos vai para o puck
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarPromptEditadoNaLinha`, `scripts/canvas-smoke-paineis.cjs` → `checarPrompts`, `src/features/canvas/components/tools/PromptsPanel.test.tsx`, `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-prompts.cjs` → `catalogo`, `scripts/canvas-smoke-prompts.cjs` → `combinacao`, `scripts/canvas-smoke-prompts.cjs` → `fallback`, `scripts/canvas-smoke-prompts.cjs` → `semTerminalAberto`, `src/features/canvas/terminal/prompt-origins-e2e.test.ts`, `src/features/canvas/services/prompt-composition.test.ts`, `src/features/canvas/services/prompt-delivery-feedback.test.ts`, `src/features/canvas/services/prompt-overrides.test.ts`, `src/features/canvas/services/custom-automation-creation.test.ts`, `src/features/canvas/services/prompt-markdown.test.ts`, `electron/services/file-export-ipc-handlers.test.cjs`, `src/features/shared/data/automations.test.ts`, `src/features/shared/types/prompt-insertion.test.ts`
 
 | Estado | Quando |
@@ -1736,7 +1757,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: skills próprias (canvas:set-skills) e configuração da biblioteca — terceiros e ocultas (canvas:set-skills-settings); canvas salvo: lastPromptInsertion do bloco de terminal ao ativar; memória do CanvasView: availableSkillsRef (lista que o próximo agente recebe); localStorage felixo:canvas-panel-width:skills e felixo:canvas-panel-height:skills
 - **IPC:** `canvas:get-skills`, `canvas:set-skills`, `canvas:list-available-skills`, `canvas:set-skills-settings`, `context-file:write`, `pty:write`
 - **Depende de:** `CanvasPanel`, `activateSkill (CanvasView)`, `skills-panel-catalog (readSkillsCatalog, hideSkillId, restoreSkillId)`, `describeSkillActivationFeedback`, `terminal-session-store.sendText`
-- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm; a lista do sistema tem max-h-40 com rolagem interna e respiro para o anel de foco
+- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm; a lista do sistema tem max-h-40 com rolagem interna e respiro para o anel de foco
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarSkills`, `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-prompts.cjs` → `skill`, `scripts/canvas-smoke-prompts.cjs` → `gravado`, `src/features/canvas/components/tools/skills-panel-catalog.test.ts`, `electron/services/canvas-ipc-handlers.test.cjs`, `src/features/canvas/services/prompt-delivery-feedback.test.ts`, `src/features/canvas/terminal/prompt-origins-e2e.test.ts`
 
 | Estado | Quando |
@@ -1770,8 +1791,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** repositório git no disco: commit, stage, branch e remoto (pull/push); nenhuma para repositório escolhido, filtro, aba e explorador (fechar o painel zera tudo); sem chave de largura/altura: a variante workspace não tem alças
 - **IPC:** `projects:list`, `git:get-summary`, `git:list-files`, `git:list-branches`, `git:switch-branch`, `git:get-log`, `git:pull`, `git:push`, `git:commit`
 - **Depende de:** `CanvasPanel (variant workspace)`, `useCanvasSurfaces (reportPanelWidth)`, `parseStatusEntries`, `repo-tree (buildRepoTree, dirsWithChanges, ancestorPaths)`, `FelixoSelect`, `GitExplorer`, `GitChangesList`, `GitHistory`, `GitDiffView`
-- **Sobreposição:** variante workspace: absolute z-20 (z-30 com foco), top-4, left = 1rem + sidebar, right = inspector + 16 px, altura toda (maxHeight); reporta a largura ao coordenador (reportPanelWidth) e deixa a faixa mínima de canvas (MIN_CANVAS_STRIP 160 px); recolhido vira coluna de 44 px
-- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`, `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarGitEAvisoDeClisComGavetaAberta`, `src/features/canvas/components/tools/git-status.test.ts`, `src/features/canvas/components/tools/repo-tree.test.ts`, `src/features/canvas/components/tools/git-diff.test.ts`, `electron/services/git-service.test.cjs`, `electron/services/git-secret-redaction.test.cjs`
+- **Sobreposição:** variante workspace: absolute z-20 (z-30 com foco), top-4, left = 1rem + sidebar, right = inspector + 16 px, altura toda (maxHeight); reporta a largura ao coordenador (reportPanelWidth) e deixa a faixa mínima de canvas (MIN_CANVAS_STRIP 160 px); com a gaveta aberta divide a largura com ela (piso de 260 px) e, sem largura para sidebar + painel + gaveta, avança sobre a sidebar até o trilho; recolhido vira coluna de 44 px
+- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`, `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarGitEAvisoDeClisComGavetaAberta`, `src/features/canvas/components/tools/CanvasPanel.test.tsx`, `src/features/canvas/components/tools/git-status.test.ts`, `src/features/canvas/components/tools/repo-tree.test.ts`, `src/features/canvas/components/tools/git-diff.test.ts`, `electron/services/git-service.test.cjs`, `electron/services/git-secret-redaction.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
@@ -1793,10 +1814,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => setView('changes')}` (button) | clique | coluna do meio mostra mensagem de commit, Commit e os grupos Stage/Alterações | sem falha própria (estado local) | — |
 | `onClick={() => setView('history')}` (button) | clique | coluna do meio mostra o histórico (GitHistory), com os commits não enviados marcados | sem falha própria (estado local) | — |
 | `onClick={() => void commit()}` (button) | clique | git:commit com a mensagem aparada e relê status, árvore, histórico e branches; limpa o leitor e a mensagem (desabilitado: busy, mensagem vazia ou nada no stage) | recusa: mensagem do git ou "Falha ao criar o commit." em vermelho — e a mensagem digitada é mantida para tentar de novo | — |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| Medido (checarGitEAvisoDeClisComGavetaAberta): sem gaveta o painel mede 239 px em 768 px e 515 px em 1280 px; com a gaveta aberta em 1280 px ele encolhe para 239 px (abaixo do piso de 260 px) e em 768 px a gaveta (440 px) cobre 145×725 px do painel. Defeito conhecido. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Fetch All
 
@@ -2444,7 +2461,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Instruções aos agentes (Configurações, tópico Agentes)
 
 - **ID:** `settings-instrucoes-agentes` · **Dono:** `src/features/settings/InstrucoesAgentes.tsx`
-- **Persistência:** processo principal: settings do SQLite canvas.file-link-prompt e canvas.file-bootstrap-prompt; processo principal: settings do SQLite canvas.quality-standard-prompt, canvas.quality-standard-enabled e o do Workflow
+- **Persistência:** processo principal: settings do SQLite canvas.file-link-prompt e canvas.file-bootstrap-prompt; processo principal: settings do SQLite canvas.quality-standard-prompt, canvas.quality-standard-enabled e os do Workflow e do complemento do Notion
 - **IPC:** `canvas:get-file-link-prompt`, `canvas:set-file-link-prompt`, `canvas:get-file-bootstrap-prompt`, `canvas:set-file-bootstrap-prompt`, `canvas:get-quality-standard`, `canvas:set-quality-standard`, `system-design:get-config`
 - **Depende de:** `resolvePromptToSave`, `subscribeSystemDesignConfig`, `announceSettingsPromptSaved`, `buildDefaultQualityStandardPrompt`, `window.felixo.canvas`, `window.felixo.systemDesign`, `FelixoToggle`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria
@@ -2452,10 +2469,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Padrão de qualidade (liga/desliga e texto) com o Workflow como subopção dele, e, nas opções avançadas, as instruções de arquivo ligado a terminal e de bootstrap; os textos têm Salvar e Padrão e, com edição não salva, um aviso role=status "Edição não salva: clique em Salvar para valer." |
+| normal | Padrão de qualidade (liga/desliga e texto) com o Workflow como subopção dele (e o complemento do Notion junto), e, nas opções avançadas, as instruções de arquivo ligado a terminal e de bootstrap; os textos têm Salvar e Padrão e, com edição não salva, um aviso role=status "Edição não salva: clique em Salvar para valer." |
 | error | role="alert" em vermelho com a recusa (texto vazio, faltando {{path}}/{{agent}}, { ok: false } ou rejeição do IPC); a chave volta ao valor anterior e o texto digitado fica como está |
 | success | "Salvo" por 1,5 s (useSavedFlash) depois de salvar uma instrução ou o padrão de qualidade; as chaves não têm "Salvo": gravam ao mudar |
-| disabled | Texto do padrão de qualidade e a subopção Workflow desabilitados com o lembrete desligado |
+| disabled | Texto do padrão de qualidade e a subopção Workflow desabilitados com o lembrete desligado; o complemento do Notion também com o Workflow desligado |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
@@ -2465,6 +2482,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `setQualityStandard?.({ prompt: toStore })` (button) | clique | Salvar do padrão de qualidade: canvas:set-quality-standard com o texto personalizado (vazio = segue o padrão da fonte de System Design), avisa o canvas (evento felixo:configuracoes-prompt-salvo) e mostra "Salvo" | Com { ok: false } ou rejeição do IPC o botão não vira "Salvo": a mensagem aparece em vermelho e o padrão anterior continua valendo. | — |
 | `void save(null)` (button) | clique | Padrão: descarta a personalização, volta ao texto da fonte atual (buildDefaultQualityStandardPrompt) e já grava vazio, sem precisar de Salvar | Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e o texto personalizado anterior continua valendo | — |
 | `label="Incluir o Workflow no contexto inicial"` (toggle) | clique | Subopção do padrão de qualidade: liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado) e grava na hora, pela mesma regra do liga/desliga pai (canvas:set-quality-standard com workflowEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio (desabilitado: padrão de qualidade desligado) | Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho | — |
+| `label="Incluir o complemento do Notion"` (toggle) | clique | Liga/desliga o complemento do Notion do WORKFLOW 3.0 nos agentes novos (nasce desligado) e grava na hora (canvas:set-quality-standard com workflowNotionEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio (desabilitado: padrão de qualidade ou Workflow desligado) | Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho | — |
 
 ### Mostrar opções avançadas (Configurações, todos os tópicos)
 
@@ -2508,17 +2526,17 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Orquestrador: lote de tasks
 
 - **ID:** `tool-orchestration-batch` · **Dono:** `src/features/canvas/components/tools/OrchestrationBatchSection.tsx`
-- **Persistência:** canvas salvo: data.orchestration do grupo (createdAt, pasta e, por task, id, título, terminal, estado, worked, manual, nota), regravado a cada mudança de estado; processo principal: contador de agentes abertos por pedido ou lote, só em memória (zera ao reiniciar o app)
+- **Persistência:** canvas salvo: data.orchestration do grupo (createdAt, pasta, autoOpen, motivo da fila parada e, por task, id, título, contexto da que espera, terminal, estado, worked, manual, nota, aberta pela fila), regravado a cada mudança de estado; processo principal: contador de agentes abertos por pedido ou lote, só em memória (zera ao reiniciar o app)
 - **IPC:** `canvas:plan-agent-launch`
-- **Depende de:** `orchestration-batch (parseBatchText, deriveTaskState, listOrchestrationBatches, summarizeOrchestration)`, `orchestrated-agents (buildOrchestratedAgentOptions)`, `useSessionSnapshotsSelector`, `window.felixo.canvas.planAgentLaunch`, `OrchestratorPanel`, `CanvasView (addOrchestrationGroup, patchOrchestrationTask)`
+- **Depende de:** `orchestration-batch (parseBatchText, deriveTaskState, listOrchestrationBatches, summarizeOrchestration)`, `orchestrated-agents (buildOrchestratedAgentOptions)`, `useOrchestrationQueue (estado das tasks e fila, por useSessionSnapshotsSelector)`, `window.felixo.canvas.planAgentLaunch`, `OrchestratorPanel`, `CanvasView (addOrchestrationGroup, openWaitingTasks, patchOrchestrationTask)`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Seção dentro do painel Orquestrador (tamanho md); a lista de lotes cresce o painel até o teto e rola por dentro
-- **Testes:** `src/features/canvas/services/orchestration-batch.test.ts`, `src/features/canvas/services/orchestrated-agents.test.ts`, `electron/services/agent-launch-ipc-handlers.test.cjs`
+- **Testes:** `src/features/canvas/services/orchestration-batch.test.ts`, `src/features/canvas/services/orchestrated-agents.test.ts`, `src/features/canvas/hooks/useOrchestrationQueue.test.tsx`, `electron/services/agent-launch-ipc-handlers.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Seção "Lote de tasks" no alto do painel Orquestrador: campo de tasks (uma por linha, "título :: contexto" opcional), campo de pasta do projeto, "Abrir agentes" e, abaixo, um bloco por lote (do mais novo ao mais antigo) com o nome do grupo, o resumo ("N de M concluídas · rodando · falharam · esperando") e uma linha por task com o estado (Esperando, Rodando, Concluída, Falhou) |
+| normal | Seção "Lote de tasks" no alto do painel Orquestrador: campo de tasks (uma por linha, "título :: contexto" opcional), campo de pasta do projeto, "Abrir agentes" e, abaixo, um bloco por lote (do mais novo ao mais antigo) com o nome do grupo, o resumo ("N de M concluídas · rodando · falharam · esperando") e uma linha por task com o estado (Esperando, Rodando, Concluída, Falhou) e, na que a fila abriu, "abriu por vaga"; lote com task esperando ganha o interruptor "Abrir e começar as que esperam quando houver vaga" |
 | empty | Sem lote ainda: só o formulário e a dica; sem task escrita, "Abrir agentes" fica aria-disabled |
-| error | Faixa âmbar em role="status": lote vazio, teto de agentes esgotado, Somente leitura, ou falha do IPC |
+| error | Faixa âmbar em role="status": lote vazio, teto de agentes esgotado, Somente leitura, ou falha do IPC; no lote, "Parou de abrir sozinho." com o motivo (teto do total ou Somente leitura) |
 | pending | "Abrindo…" no botão enquanto o main planeja a abertura e o canvas cria o grupo; um segundo clique é ignorado |
 | success | "N agentes abertos." (e "M tasks ficaram esperando: <teto atingido>" quando o teto cortou o lote) em role="status" |
 | disabled | "Ir ao terminal" fica aria-disabled quando o terminal da task foi fechado |
@@ -2527,13 +2545,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `onClick={() => void start()}` (button) | clique | onStartBatch lê o texto (parseBatchText, até 20 tasks), pede ao main canvas:plan-agent-launch { count } (tetos "Agentes por rodada" e "Agentes no total" somados no mesmo contador do pedido de um coordenador; "Somente leitura" não abre nada) e o CanvasView cria um GRUPO com um terminal por task dentro dele (buildOrchestratedAgentOptions: CLI, modelo, esforço, modo e conta do último lançamento do launcher Agente; pasta digitada), gravando o lote e o progresso no data do grupo; as tasks acima do teto ficam esperando (desabilitado: texto vazio ou busy (aria-disabled)) | Sem task escrita nada acontece; teto esgotado ou Somente leitura mostram o motivo e não abrem nada; exceção do IPC vira "Não foi possível abrir os agentes." | `electron/services/agent-launch-ipc-handlers.test.cjs` |
 | `onClick={() => onFocusNode(batch.groupId)}` (button) | clique | Centraliza o canvas no grupo do lote e o seleciona (focusNode do CanvasView) | Grupo apagado do canvas: focusNode não acha o bloco e não faz nada | — |
-| `Pedir as que esperam de novo` (button) | clique | Preenche o campo de tasks com os títulos das que esperam, para a pessoa enviar de novo quando houver vaga; não abre nada sozinho | Sem falha própria (estado local); substitui o que estava escrito no campo | — |
+| `onChange={(autoOpen) => onSetAutoOpen(batch.groupId, autoOpen)}` (toggle) | clique | Grava autoOpen no lote. Ligado, useOrchestrationQueue (montado no CanvasView, com o painel aberto ou não) espera 10 s depois de mudar a ocupação e pede canvas:plan-agent-launch { count, ocupadas }: o que couber nasce no mesmo grupo, já com o pedido enviado. Ocupa vaga de "Agentes por rodada" todo terminal que não concluiu, inclusive o que falhou; teto do total ou "Somente leitura" desligam o interruptor e mostram o motivo | Falha do IPC: nada abre e o interruptor segue ligado; a próxima mudança de ocupação tenta de novo | `src/features/canvas/hooks/useOrchestrationQueue.test.tsx` |
+| `Pedir as que esperam de novo` (button) | clique | Preenche o campo de tasks com título e contexto das que esperam, para a pessoa enviar de novo; não abre nada sozinho | Sem falha própria (estado local); substitui o que estava escrito no campo | — |
 | `onClick={() => onFocus(task.terminalId as string)}` (button) | clique | Centraliza o canvas no terminal da task e o seleciona (desabilitado: terminal da task já não existe no canvas (aria-disabled)) | Terminal fechado: o botão fica aria-disabled e o clique não encontra o bloco | — |
 | `{task.manual && task.state === 'done' ? 'Reabrir' : 'Marcar concluída'}` (button) | clique | Grava no grupo a task como concluída à mão (manual: true, vale mais que a atividade do terminal) ou a reabre (volta a seguir a atividade); sobrevive a fechar o painel e reiniciar o app | Grupo apagado entre o render e o clique: o patch não acha o grupo e não grava nada | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| As tasks que passam do teto só esperam: nada as abre quando um agente do lote conclui; a pessoa envia de novo pelo botão "Pedir as que esperam de novo" | médio | `41c91f95-497e-81c1-b8b1-da9cf0c46fcb` |
+| Os agentes da primeira abertura ficam com o contexto digitado, esperando o Enter da pessoa; só os que a fila abre já saem com o pedido enviado | médio | `41c91f95-497e-81c1-b8b1-da9cf0c46fcb` |
 | O lote só vem de texto digitado: a seleção no bloco Tarefas Notion (com a CLI do Notion pronta em cada terminal) ainda não existe | baixo | `41c91f95-497e-81b8-b6ad-e08e93b6e7eb` |
 | "Concluída" de um agente de CLI é inferência (voltou a esperar depois de trabalhar, ou saiu com código 0): não há sinal do próprio agente de que a task acabou; o botão "Marcar concluída" cobre o desencontro | médio | `41c91f95-497e-81c1-b8b1-da9cf0c46fcb` |
 | O teto de custo do painel não vale para os terminais abertos por esta via (o app não mede o custo de um terminal PTY); "Agentes no total" soma por sessão do app | médio | `41c91f95-497e-81de-8abd-db0dae1455d6` |
@@ -2668,30 +2687,33 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Fornecedor` (select) | clique | Filtra por um fornecedor (com busca na lista); os blocos de modelos abrem sozinhos | Fornecedor sem modelo: "Nenhum modelo com esse filtro." | — |
 | `Limpar filtro` (button) | clique | Zera busca, região e fornecedor; só aparece com filtro ativo (desabilitado: busca em andamento) | Nenhuma conhecida | — |
 
-### Resumo do dia por pessoa (aba Resumo)
+### Resumo por pessoa e exportação do registro (aba Resumo)
 
 - **ID:** `resumo-diario-agentes` · **Dono:** `src/features/canvas/components/tools/AgentDailySummary.tsx`
-- **Persistência:** processo principal: SQLite agent_sessions (coluna responsible, migração 026); a aba só lê e não guarda nada
-- **IPC:** `agent-session-log:daily-summary`
-- **Depende de:** `window.felixo.agentSessionLog.dailySummary`, `agent-session-log-repository.cjs (summarizeSessions)`, `agent-daily-summary.ts (localDayBounds, formatActiveTime, personAlerts)`, `AgentUsagePanel (aba Resumo)`
+- **Persistência:** processo principal: SQLite agent_sessions (coluna responsible, migração 026); a aba só lê; o único arquivo gravado é o da exportação, onde a pessoa escolher
+- **IPC:** `agent-session-log:daily-summary`, `agent-session-log:export`, `files:save-text`
+- **Depende de:** `window.felixo.agentSessionLog.dailySummary`, `window.felixo.agentSessionLog.export`, `window.felixo.files.saveTextFile`, `FelixoSelect`, `agent-session-log-repository.cjs (summarizeSessions)`, `agent-daily-summary.ts (localPeriodBounds, periodLabel, exportFileName, formatActiveTime, personAlerts)`, `AgentUsagePanel (aba Resumo)`
 - **Sobreposição:** Dentro do painel Limites e uso (z-20/30); sem camada própria
-- **Testes:** `src/features/canvas/services/agent-daily-summary.test.ts`, `electron/services/storage/agent-session-log-repository.test.cjs`
+- **Testes:** `src/features/canvas/components/tools/AgentDailySummary.test.tsx`, `src/features/canvas/services/agent-daily-summary.test.ts`, `electron/services/storage/agent-session-log-repository.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Seletor de dia (padrão hoje) e, por pessoa responsável, sessões, interações, tempo ativo, o que cada agente/modelo fez e uma linha "Atenção" (abertas, interrompidas pelo fechamento do app, sem interação); quem não tem responsável fica no fim como "Sem responsável" |
+| normal | Seletores de período (dia, semana de segunda a domingo, mês ou ano; padrão dia) e data (padrão hoje), o total do período e, por pessoa responsável, sessões, interações, tempo ativo, o que cada agente/modelo fez e uma linha "Atenção" (abertas, interrompidas pelo fechamento do app, sem interação); quem não tem responsável fica no fim como "Sem responsável"; no fim, formato (CSV ou JSON) e "Exportar registro" |
 | loading | "Carregando o resumo…" até a primeira resposta; o ícone do Atualizar gira |
-| empty | "Nenhuma sessão de agente registrada neste dia." |
-| error | Mensagem role=alert: data inválida, "Este resumo só funciona no app desktop.", recusa do main ou "Não foi possível falar com o processo principal." |
-| disabled | Atualizar desabilitado durante loading |
+| empty | "Nenhuma sessão de agente registrada neste período."; a linha do total some |
+| error | Mensagem role=alert: data inválida, "Este resumo só funciona no app desktop.", recusa do main ou "Não foi possível falar com o processo principal."; a falha da exportação aparece ao lado do botão, e o sucesso como "Registro exportado." (role=status) |
+| disabled | Atualizar desabilitado durante loading; Exportar registro, durante a exportação |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Atualizar` (button) | clique | agent-session-log:daily-summary com os limites do dia local escolhido; abrir a aba e trocar a data fazem a mesma leitura (desabilitado: loading) | Recusa ou exceção viram a mensagem role=alert; o resumo anterior continua na tela | — |
+| `Período` (select) | clique | Dia, Semana, Mês ou Ano em torno da data escolhida; relê o resumo e vale também para a exportação | Mesma do Atualizar | `src/features/canvas/components/tools/AgentDailySummary.test.tsx` |
+| `Formato` (select) | clique | Escolhe CSV (uma linha por sessão) ou JSON (sessões e totais) para a exportação | sem falha própria | `src/features/canvas/components/tools/AgentDailySummary.test.tsx` |
+| `Exportar registro` (button) | clique | agent-session-log:export do período e formato escolhidos e files:save-text com o nome sugerido registro-de-sessoes-<datas> (desabilitado: durante a exportação) | Recusa, erro de gravação ou exceção viram role=alert; recusa do main não abre o diálogo; cancelar o diálogo não mostra nada | `src/features/canvas/components/tools/AgentDailySummary.test.tsx` |
+| `Atualizar` (button) | clique | agent-session-log:daily-summary com os limites do período local escolhido; abrir a aba e trocar o período ou a data fazem a mesma leitura (desabilitado: loading) | Recusa ou exceção viram a mensagem role=alert; o resumo anterior continua na tela | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| O registro só guarda metadados: resultado das tarefas, problemas de conteúdo e aprovações pendentes não aparecem no resumo; o botão Atualizar não é clicado em teste e a aba não foi aberta no app | médio | `41c91f95-497e-81f9-9edf-eb89e07ee070` |
+| O registro só guarda metadados: resultado das tarefas, problemas de conteúdo e aprovações pendentes não aparecem no resumo; o botão Atualizar não é clicado em teste, o diálogo de salvar é simulado e a aba não foi aberta no app | médio | `41c91f95-497e-81f9-9edf-eb89e07ee070` |
 
 ### Pergunta rápida (Configurações)
 
@@ -3182,8 +3204,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: fila de pedidos de agente (pasta agent-requests, um arquivo por pedido)
 - **IPC:** `canvas:list-questions`, `canvas:answer-question`, `canvas:agent-questions`
 - **Depende de:** `agent-question-dialog (pickPendingQuestion, optionIndexForKey, questionKeyAction, questionFocusReturnTarget)`, `keyboard-focus (getFocusableElements, tabTrapTarget)`, `window.felixo.canvas`
-- **Sobreposição:** fixed inset-0 z-60 com fundo bg-black/50, montado no CanvasView; cobre canvas, gaveta e painéis; o card do tutorial fica inert por baixo. Pega o foco no painel (tabIndex -1), prende o Tab, é nokey e camada flutuante (clicar nele não fecha a gaveta solta). Não redimensiona (bloqueante, max-w-md).
-- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/agent-question-dialog.test.ts`, `electron/services/agent-question-ipc-handlers.test.cjs`, `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial`, `scripts/canvas-smoke-onboarding.cjs` → `conferirPerguntaPrendeOFoco`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPerguntaDoAgenteSobDialogos`, `src/features/canvas/components/AgentQuestionDialog.test.tsx`
+- **Sobreposição:** fixed inset-0 z-65 com fundo bg-black/50, montado no CanvasView; cobre canvas, gaveta, painéis e os outros diálogos (z 60), e fica abaixo dos menus de link (z 70); o card do tutorial fica inert por baixo. Pega o foco no painel (tabIndex -1), toma-o de volta de um diálogo aberto depois, prende o Tab, é nokey e camada flutuante (clicar nele não fecha a gaveta solta). Não redimensiona (bloqueante, max-w-md).
+- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/agent-question-dialog.test.ts`, `electron/services/agent-question-ipc-handlers.test.cjs`, `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial`, `scripts/canvas-smoke-onboarding.cjs` → `conferirPerguntaPrendeOFoco`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPerguntaDoAgenteSobDialogos`, `src/features/canvas/components/AgentQuestionDialog.test.tsx`, `src/features/canvas/components/AccountSwitchDialog.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
@@ -3197,17 +3219,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => void answer(indice)}` (button) | clique ou tecla 1–4 (onKeyDown do contêiner; com o foco fora da pergunta, ouvinte de captura no documento) | Botão repetido por opção: canvas:answer-question { id, indice }; o main resolve o pedido com a opção do arquivo gravado e o agente bloqueado recebe a resposta; a lista é recarregada (canvas:list-questions). (desabilitado: busy) | Recusa: mensagem em vermelho. IPC rejeitado: try/finally sem catch, só o busy volta. | `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial` |
 | `Dispensar (Esc)` (button) | clique ou Esc (onKeyDown do contêiner; fecha só a pergunta, a gaveta e o tour não recebem a tecla) | answer(null): o main resolve o pedido como recusado (aceito: false) e o diálogo some. (desabilitado: busy) | Mesma da resposta: recusa em vermelho, rejeição sem tratamento. | `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial` |
 
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| Mesma camada z 60 do HandoffDialog e do AccountSwitchDialog; pela ordem do DOM a pergunta fica por baixo deles. Medido em 1280 px: com o diálogo de passagem aberto, a pergunta do agente fica coberta pelo "Passar responsabilidade" (canvas-smoke-sobreposicoes.cjs → checarPerguntaDoAgenteSobDialogos). Defeito conhecido. O AccountSwitchDialog e as teclas 1–4 por baixo dos diálogos: não medidos. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
-
 ### Passar responsabilidade
 
 - **ID:** `handoff-dialog` · **Dono:** `src/features/canvas/components/HandoffDialog.tsx`
 - **Persistência:** localStorage felixo:dialog-size:handoff; localStorage felixo:last-agent-launch-preferences (só ao confirmar); canvas salvo: bloco de continuação com handoffText; processo principal: registro de trocas (record-manual)
-- **IPC:** `account-chain:redact-transcript`, `account-chain:record-manual`, `account-chain:confirm`, `pty:spawn`
+- **IPC:** `pty:read-conversation`, `account-chain:redact-transcript`, `account-chain:record-manual`, `account-chain:confirm`, `pty:spawn`
 - **Depende de:** `useAgentConfig`, `AgentConfigFields`, `useResizableDialog`, `keyboard-focus (tabTrapTarget)`, `CanvasView.passResponsibility`, `buildRedactedHandoffText`, `buildTerminalHandoffPrompt`, `getAccountChainBridge`
-- **Sobreposição:** fixed inset-0 z-60 (nokey), fundo bg-black/60; prende o Tab e fica por cima do tour (verificado no smoke). Redimensionável (max-w-md, max-h 100dvh − 2rem). Divide a camada z 60 com a pergunta de agente: pela ordem do DOM, fica por cima dela.
+- **Sobreposição:** fixed inset-0 z-60 (nokey), fundo bg-black/60; prende o Tab e fica por cima do tour (verificado no smoke). Redimensionável (max-w-md, max-h 100dvh − 2rem). A pergunta de agente (z 65) abre por cima dele e fica com o teclado.
 - **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/modal-dialogs-keys.test.ts`, `src/features/canvas/services/terminal-handoff.test.ts`, `src/features/canvas/services/account-continuation.test.ts`, `src/features/canvas/terminal/terminal-buffer-reader.test.ts`, `src/features/shared/dialog/dialog-sizing.test.ts`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial`, `src/features/canvas/components/HandoffDialog.test.tsx`
 
 | Estado | Quando |
@@ -3221,26 +3239,25 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `aria-label="Fechar"` (button) | clique, Esc ou mousedown no fundo | closeHandoff: fecha sem criar nada; a configuração temporária é descartada. | Sem falha própria. | — |
 | `Cancelar` (button) | clique | closeHandoff: mesmo efeito do Fechar. (desabilitado: busy) | Sem falha própria. | — |
-| `onClick={() => void confirmar()}` (button) | clique | prepareForLaunch → buildOptions (sufixo " · continuação" sem nome próprio) → passResponsibility redige o histórico (buildRedactedHandoffText → account-chain:redact-transcript, o mesmo redactSecrets da cadeia, sobre o readTranscript com as quebras de largura juntadas), monta buildTerminalHandoffPrompt e cria o bloco de continuação (createContinuationNode → PTY novo com handoffText); vindo de detecção, account-chain:record-manual; savePreferences e fecha. (desabilitado: busy ou accountSelectionIssue) | Configuração inválida, origem ausente ou falha da redação (nada é enviado): erro em texto, diálogo aberto. Falha do record-manual é engolida de propósito (.catch). | — |
+| `onClick={() => void confirmar()}` (button) | clique | prepareForLaunch → buildOptions (sufixo " · continuação" sem nome próprio) → passResponsibility redige o histórico (buildRedactedHandoffText → account-chain:redact-transcript, o mesmo redactSecrets da cadeia, sobre o readTranscript com as quebras de largura juntadas ou a conversa do arquivo da sessão), monta buildTerminalHandoffPrompt e cria o bloco de continuação (createContinuationNode → PTY novo com handoffText); vindo de detecção, account-chain:record-manual; savePreferences e fecha. (desabilitado: busy, accountSelectionIssue ou lendo a conversa do arquivo da sessão) | Configuração inválida, origem ausente ou falha da redação (nada é enviado): erro em texto, diálogo aberto. Falha do record-manual é engolida de propósito (.catch). | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Confirmar, Cancelar, o ×, Esc, o erro de criação e o registro da troca por motivo detectado são testados; o bloco novo e o PTY nascendo ponta a ponta (a criação é um callback no teste) só aparecem num app rodando. | baixo | `42291f95-497e-81b6-b811-f52c43831eb6` |
-| Com o Claude na tela alternativa só a tela vai como contexto (avisado ao usuário e ao agente); a conversa inteira exige ler o arquivo da sessão do Claude (.jsonl) em vez do terminal. | médio | `41491f95-497e-81da-a20c-ce16ce0f3b5a` |
 
 ### Trocar de conta?
 
 - **ID:** `account-switch-dialog` · **Dono:** `src/features/canvas/components/AccountSwitchDialog.tsx`
 - **Persistência:** processo principal: propostas, recusas, tickets e registro de trocas da cadeia de contas; canvas salvo (dados do nó): chainSuccessorNodeId, accountMode e o bloco novo com chainOrigin
-- **IPC:** `account-chain:redact-transcript`, `account-chain:confirm`, `account-chain:decline`, `account-chain:set-session-mode`, `account-chain:check-login`, `account-chain:get-state`, `agent-usage:refresh`, `pty:spawn`
+- **IPC:** `pty:read-conversation`, `account-chain:redact-transcript`, `account-chain:confirm`, `account-chain:decline`, `account-chain:set-session-mode`, `account-chain:check-login`, `account-chain:get-state`, `agent-usage:refresh`, `pty:spawn`
 - **Depende de:** `useAccountContinuation`, `useAccountChain`, `useClockTick`, `account-switch-dialog (buildAccountSwitchDialogModel)`, `performContinuation`, `keyboard-focus (tabTrapTarget)`
-- **Sobreposição:** fixed inset-0 z-60 (nokey), max-w-lg, não redimensiona; prende o Tab e devolve o foco a quem abriu. Viewport 375×667 coberto pela sessão C (C12). Divide a camada z 60 com a pergunta de agente, que pela ordem do DOM fica por baixo.
+- **Sobreposição:** fixed inset-0 z-60 (nokey), max-w-lg, não redimensiona; prende o Tab e devolve o foco a quem abriu. Viewport 375×667 coberto pela sessão C (C12). A pergunta de agente (z 65) fica por cima dele e com o teclado, mesmo que a troca abra depois.
 - **Testes:** `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/components/modal-dialogs-keys.test.ts`, `src/features/canvas/services/account-switch-dialog.test.ts`, `src/features/canvas/services/account-continuation.test.ts`, `src/features/canvas/terminal/terminal-session-store.test.ts`, `src/features/canvas/terminal/terminal-screen-state.test.ts`, `electron/services/account-chain-ipc-handlers.test.cjs`, `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia`, `src/features/canvas/components/AccountSwitchDialog.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
 | normal | Proposta aberta por "Ver opções": conta de origem com evidência, contas de destino (foco no rádio recomendado), custo, aviso de troca de provedor e o terminal antigo. |
-| loading | transcript null: "Mascarando segredos do histórico…" e confirmar desabilitado. |
+| loading | transcript null: "Lendo o histórico e mascarando segredos…" e confirmar desabilitado. |
 | empty | model.empty: nenhuma conta apta, com os motivos e Conferir login de novo, Configurar cadeia e Fechar. |
 | error | binding.error, falha da redação do histórico, selectionLost e "Esta proposta já foi decidida em outro lugar ou expirou." em role="alert". |
 | pending | busy: "Abrindo…", todos os botões desabilitados e o Esc não recusa (escapeDeclines). |
@@ -3514,7 +3531,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `onClick={onToggle}` (button) | clique; abre sozinho quando uma janela de aprovação (12h ou 18h, fuso do sistema) vence com pedido pendente (approvals:window) | Abre e recolhe a lista de pedidos (aria-expanded). | sem falha própria (estado local) | — |
-| `onClick={() => onAct(item, action.id)}` (button) | clique | Botão repetido por ação do pedido: decisão (Permitir/Negar, Continuar/Parar, Trocar/Não trocar) chama cli:provider-switch:respond { decisionId, accept }; pergunta chama canvas:answer-question { id, indice } (índice nulo em Dispensar); pedido de agentes chama canvas:decide-agent-launch { id, aceitar } e, no aceite, o canvas abre um terminal por task que o main autorizou (buildOrchestratedAgentOptions + addTerminalNodes, com as escolhas do launcher Agente e a pasta do coordenador); permissão no terminal (Ir ao terminal) centraliza o bloco, abre a gaveta, devolve o teclado ao terminal e recolhe a lista, sem responder pela pessoa; aviso do agendador: Rodar chama agent-schedule:confirm e envia o prompt devolvido ao terminal do agente com Enter, Dispensar chama agent-schedule:dismiss. O pedido sai da fila quando a fonte avisa a resolução. (desabilitado: busyKey (aria-disabled)) | Recusa do main: mensagem em vermelho no pedido; pedido que o main já não tem (DECISION_NOT_PENDING, RUN_FINISHED) é tirado da fila. Rejeição de IPC vira "Não foi possível responder.". Rodar com o terminal parado, subindo ou esperando resposta não consome o aviso e diz o motivo; texto que não chegou ao terminal depois do confirm vai para a barra de status. | `src/features/canvas/services/approval-queue.test.ts` |
+| `onClick={() => onAct(item, action.id, reasons[item.key])}` (button) | clique | Botão repetido por ação do pedido: decisão (Permitir/Negar, Continuar/Parar, Trocar/Não trocar) chama cli:provider-switch:respond { decisionId, accept } e, na recusa com o campo Motivo preenchido, reason; pergunta chama canvas:answer-question { id, indice } (índice nulo em Dispensar); pedido de agentes chama canvas:decide-agent-launch { id, aceitar } e, no aceite, o canvas abre um terminal por task que o main autorizou (buildOrchestratedAgentOptions + addTerminalNodes, com as escolhas do launcher Agente e a pasta do coordenador); permissão no terminal (Ir ao terminal) centraliza o bloco, abre a gaveta, devolve o teclado ao terminal e recolhe a lista, sem responder pela pessoa; aviso do agendador: Rodar chama agent-schedule:confirm e envia o prompt devolvido ao terminal do agente com Enter, Dispensar chama agent-schedule:dismiss. O pedido sai da fila quando a fonte avisa a resolução. (desabilitado: busyKey (aria-disabled)) | Recusa do main: mensagem em vermelho no pedido; pedido que o main já não tem (DECISION_NOT_PENDING, RUN_FINISHED) é tirado da fila. Rejeição de IPC vira "Não foi possível responder.". Rodar com o terminal parado, subindo ou esperando resposta não consome o aviso e diz o motivo; texto que não chegou ao terminal depois do confirm vai para a barra de status. | `src/features/canvas/services/approval-queue.test.ts` |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -3650,7 +3667,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** dispensa: nenhuma (estado do hook; volta a aparecer depois de reload); processo principal: estado das tentativas de instalação (arquivo de estado do cli-auto-install em userData)
 - **IPC:** `clis:get-setup-status`, `clis:setup-status`, `clis:retry-setup`, `clis:diagnose`
 - **Depende de:** `useCliSetupStatus`, `useCliDiagnosis`, `presentCliSetupStatus`, `cliSetupNoticeKey`, `CliDiagnosisList`, `CliDiagnosisFooter`
-- **Sobreposição:** fixed bottom-4 right-4, z 50, w-80, cresce para cima com o diagnóstico; marcado [data-felixo-tour-avoid] (o card do tour desvia). Acima da dock, painéis e gaveta (20/30) e da sidebar (26); abaixo do anel/card (54/55), diálogos (60), menu e aviso de link (70) e menu Ajuda (1000).
+- **Sobreposição:** fixed bottom-10, z 50, w-80 (.felixo-cli-notice): no canto direito ou à esquerda da gaveta aberta (--felixo-drawer-width; sem 16rem ali, cobre só o que falta; maximizada ou em tela cheia, volta ao canto), cresce para cima com o diagnóstico; marcado [data-felixo-tour-avoid] (o card do tour desvia). Acima da dock, painéis e gaveta (20/30) e da sidebar (26); abaixo do anel/card (54/55), diálogos (60), menu e aviso de link (70) e menu Ajuda (1000).
 - **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarGitEAvisoDeClisComGavetaAberta`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAvisosFlutuantesJuntos`, `src/features/setup/cli-setup-presentation.test.ts`, `src/features/setup/cli-diagnosis.test.ts`, `src/features/setup/setup-tailwind-classes.test.ts`, `electron/services/cli-auto-install.test.cjs`, `src/features/onboarding/onboarding-layout.test.ts`
 
 | Estado | Quando |
@@ -3673,7 +3690,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | Aviso, retry e diagnóstico nunca vistos rodando: só aparecem no app empacotado (FELIXO_AUTO_INSTALL_CLIS ou isPackaged) e nenhum teste renderiza ou clica o aviso. | médio | `3e691f95-497e-81c8-ba05-c3074dc036f0` |
 | Medido em 20/11/2026 com os três avisos de baixo juntos (canvas-smoke-sobreposicoes.cjs → checarAvisosFlutuantesJuntos): em 320 px o aviso saía 16 px da janela à esquerda (corrigido: largura min(20rem, 100vw − 2rem)); ele cobre a sugestão do Modo Performance em 320 px (288×122) e em 768 px (128×122), e em 1280 px não colide. Defeito conhecido: cada aviso é fixed por conta própria, sem pilha comum. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
-| Medido: em 768 e 1280 px o aviso cobre 32×98 px do Mini Map (checarAvisosFlutuantesJuntos) e, com a gaveta do terminal aberta, cobre 320×122 px do canto inferior direito dela (checarGitEAvisoDeClisComGavetaAberta); o botão de dispensar segue alcançável. Defeito conhecido. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
+| Medido: em 768 e 1280 px o aviso cobre 32×98 px do Mini Map (checarAvisosFlutuantesJuntos); o botão de dispensar segue alcançável. Defeito conhecido. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Diagnóstico das CLIs dentro do aviso de falha
 
@@ -3768,6 +3785,24 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 Sem controle próprio: as ações vêm de outros elementos.
 
+### Aviso de horário marcado de um agente (Rodar ou Dispensar)
+
+- **ID:** `agendamento-aviso` · **Dono:** `src/features/canvas/components/AgentScheduleNotice.tsx`
+- **Persistência:** settings agentSchedules (main): lastCheckedAt e registro dos cliques por agente; o aviso em espera vive só na memória
+- **IPC:** `agent-schedule:due`, `agent-schedule:pending`, `agent-schedule:confirm`, `agent-schedule:dismiss`, `agent-schedule:remove`
+- **Depende de:** `agent-schedule (scheduleRunBlocker)`, `useTerminalSessions`, `CanvasView.openTerminal`, `NoticeToast`
+- **Sobreposição:** NoticeToast fixo no canto inferior esquerdo, o mesmo lugar do workflow interrompido: montado depois dele, fica por cima e o outro aparece quando este sai.
+- **Testes:** `src/features/canvas/components/AgentScheduleNotice.test.tsx`, `electron/services/agent-schedule-service.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Nenhum horário vencido: sem aviso. |
+| error | Agente iniciando, encerrado ou esperando resposta: o aviso fica, com o motivo, sem confirmar. Terminal recusou o texto: Rodar de novo só reenvia. Bloco que não está mais no canvas: "Remover agendamento" no lugar de Rodar. |
+| pending | "Horário marcado: <agente>" com o horário e o começo do pedido fixo, um de cada vez e com a contagem da fila; Rodar abre o terminal, confirma e envia o pedido; Dispensar e × descartam. Vencido com o app fechado diz isso e traz só o último. |
+| disabled | Canvas ainda não hidratado ou com falha de carga: sem aviso (o main guarda). |
+
+Sem controle próprio: as ações vêm de outros elementos.
+
 ### Aviso de workflow interrompido (retomar agentes depois de uma queda)
 
 - **ID:** `workflow-interrompido-aviso` · **Dono:** `src/features/canvas/components/WorkflowRecoveryNotice.tsx`
@@ -3775,17 +3810,19 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `useWorkflowRecovery`, `workflow-recovery`, `terminalRunRegistry`, `NoticeToast`
 - **Sobreposição:** NoticeToast fixo no canto inferior esquerdo, o mesmo lugar da sugestão do Modo Performance.
-- **Testes:** `src/features/canvas/services/workflow-recovery.test.ts`
+- **Testes:** `src/features/canvas/services/workflow-recovery.test.ts`, `src/features/canvas/components/WorkflowRecoveryNotice.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
 | normal | Nenhum agente tinha ponto de salvamento (workMark) quando o app fechou, ou voltou do chat com os processos vivos: sem aviso. |
 | loading | Retomando: mostra quantos já receberam o pedido; Ocultar só esconde o andamento. |
 | error | Agente que não ficou pronto em 90 s ou cuja entrega falhou fica de fora e o aviso volta só com ele, mantendo o ponto de salvamento. |
-| pending | Agentes restaurados do disco com workMark e conversa associada: "Workflow interrompido" lista os nomes; Retomar workflow manda cada um continuar, 4 por vez, na ordem das ligações; Agora não apaga os pontos. |
+| pending | Agentes restaurados do disco com workMark e conversa associada: "Workflow interrompido" lista os nomes; Retomar workflow manda cada um continuar, 4 por vez, na ordem das ligações; Agora não apaga os pontos. Os sem conversa associada entram numa linha à parte, fora do Retomar, com "Ir até" o bloco; se só houver eles, o aviso não tem Retomar e o botão é Dispensar. |
 | disabled | Canvas ou ligações ainda não hidratados, ou retomada dos restaurados ainda não capturada: sem aviso. |
 
-Sem controle próprio: as ações vêm de outros elementos.
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Ir até {agent.label}` (button) | clique | onFocusNode → focusNode: centraliza o canvas no bloco do agente sem conversa e seleciona só ele; o aviso continua. (desabilitado: só existe quando há agente interrompido sem conversa associada) | bloco já removido: nada acontece. | `src/features/canvas/components/WorkflowRecoveryNotice.test.tsx` |
 
 ### Avisos de hardware (volta da placa de vídeo e sugestão do Modo Performance)
 
@@ -3900,7 +3937,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3eb91f95-497e-817d-baf1-fbf8f400f399` — 1 lacuna
 - `3eb91f95-497e-81b8-a70f-dfce2a446a3e` — 2 lacunas
 - `3eb91f95-497e-81bb-a374-eb2e336c73c6` — 1 lacuna
-- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 13 lacunas
+- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 11 lacunas
 - `3ec91f95-497e-8122-a08b-d26d4991acca` — 1 lacuna
 - `3ec91f95-497e-818f-b9f2-f9710605c303` — 2 lacunas
 - `3ec91f95-497e-81ca-8319-ee657b0b6492` — 7 lacunas
@@ -3909,7 +3946,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3fa91f95-497e-8168-bbea-d083896f534a` — 1 lacuna
 - `3fa91f95-497e-8180-8cf2-ff91cae92ab5` — 1 lacuna
 - `3fa91f95-497e-81fc-b87c-e65a5bdce2a5` — 1 lacuna
-- `41491f95-497e-81da-a20c-ce16ce0f3b5a` — 1 lacuna
 - `41591f95-497e-8166-84cb-cf8af3736c2b` — 1 lacuna
 - `41a91f95-497e-810d-af12-e81c33aa550a` — 1 lacuna
 - `41a91f95-497e-8182-b7f6-eeaf764195c5` — 1 lacuna

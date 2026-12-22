@@ -21,8 +21,15 @@ function montar({ pendentes = [AVISO], activity = 'idle', delivered = true, node
       due = callback
       return () => {}
     }),
-    confirm: vi.fn(async () => ({ ok: true, run: { nodeId: 'a1', prompt: 'Resuma o dia' } })),
-    dismiss: vi.fn(async () => ({ ok: true, dismissed: true })),
+    // Confirmar e dispensar consomem o aviso no main: a releitura seguinte não o traz mais.
+    confirm: vi.fn(async () => {
+      fila = []
+      return { ok: true, run: { nodeId: 'a1', prompt: 'Resuma o dia' } }
+    }),
+    dismiss: vi.fn(async () => {
+      fila = []
+      return { ok: true, dismissed: true }
+    }),
     remove: vi.fn(async () => {
       fila = []
       return { ok: true, removed: true }
