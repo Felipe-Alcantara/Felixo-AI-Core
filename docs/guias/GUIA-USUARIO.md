@@ -1101,6 +1101,30 @@ e salva o áudio na pasta do projeto.
 - O servidor local antigo (`elevenlabs-mcp`) foi aposentado pela ElevenLabs; a
   busca de MCPs já instalados avisa e não o traz.
 
+#### Dar um navegador ao agente (Playwright)
+
+Para o agente abrir sites, ler, clicar e preencher, instale **Navegador
+(Playwright)** em **Configurações → Integrações → Catálogo**. Não precisa de
+terminal nem de Node.
+
+- **Qual navegador:** o Microsoft Edge do Windows ou, se não houver, o Google
+  Chrome instalado. Sem nenhum dos dois, o app baixa o Chromium (cerca de 350 MB)
+  para a pasta dele; a primeira tela avisa antes.
+- **Separado do seu:** cada agente abre a própria janela, sem o seu perfil, sem
+  login e sem guardar nada ao fechar. Dois agentes podem usar ao mesmo tempo.
+- **Teste:** o botão **Testar** abre uma página do próprio app (sem janela e sem
+  internet) e confere se o título foi lido.
+- **O que o agente não recebe:** `browser_run_code_unsafe`, que rodaria código no
+  seu computador. Por isso este MCP vale só nos agentes abertos pelo app.
+- **Quem recebe:** marque em **MCPs do agente** (ou no preset), ou ligue para todo
+  agente ao concluir. O preset **Assistente de navegador** (Codex) já o pede e
+  pergunta antes de enviar, comprar ou publicar.
+- **Cuidado:** uma página pode conter instruções para enganar o agente, e
+  automatizar redes sociais e lojas pode violar os termos do site.
+
+As capturas de tela e os arquivos salvos ficam nos dados do app, em
+`mcp/saidas/playwright`, e continuam lá se você desinstalar.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às

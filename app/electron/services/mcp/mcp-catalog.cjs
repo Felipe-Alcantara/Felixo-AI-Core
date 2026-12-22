@@ -13,6 +13,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const { validarEntrada } = require('./mcp-catalog-validator.cjs')
+const { detectarNavegador } = require('./mcp-installers.cjs')
 
 const ORIGEM = 'catalogo:'
 // Instalado a partir do registro oficial, sem curadoria.
@@ -35,9 +36,10 @@ function getBundledMcpCatalogDir({ appRoot = path.join(__dirname, '..', '..', '.
  * @param {string} options.userData
  * @param {object} options.registry registro central (`mcp-registry.cjs`).
  * @param {object} options.installers `pypi`, `npm` e `binario`: instalam em `dir` e devolvem `{ comando, args, env }`.
+ *   `chromium` baixa o navegador de um MCP de navegador quando não há Edge nem Chrome e devolve o `env` a mais.
  * @param {Function} options.health `(servidor, saude, signal)` → resultado de `checkMcpHealth`.
  */
-function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, platformName = process.platform, arch = process.arch, logger = console }) {
+function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, platformName = process.platform, arch = process.arch, navegador = () => detectarNavegador({ platformName }), logger = console }) {
   /** Rascunhos vindos da busca no registro, só nesta execução. */
   const drafts = new Map()
   const serversDir = path.join(userData, 'mcp', 'servidores')
@@ -75,7 +77,20 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
       entrada,
       instalado: installed.has(entrada.felixo.id),
       compativel: entrada.felixo.sistemas?.includes(platformName) ?? true,
+      // A tela diz antes de instalar qual navegador será usado, ou que um será baixado.
+      ...(entrada.felixo.navegador ? { navegador: navegador() } : {}),
     }))
+  }
+
+  /** MCP de navegador: qual navegador e onde ele salva arquivos dependem deste computador. */
+  async function comNavegador(launch, { id, pasta, signal, onLog }) {
+    const canal = navegador()
+    const env = canal ? {} : await installers.chromium({ launch, pasta, signal, onLog })
+    return {
+      ...launch,
+      args: [...launch.args, '--browser', canal ?? 'chromium', '--output-dir', path.join(userData, 'mcp', 'saidas', id)],
+      env: { ...launch.env, ...env },
+    }
   }
 
   function require_(id) {
@@ -117,6 +132,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         if (!install) throw new Error(`O app ainda não instala pacotes do tipo "${plano.tipo}".`)
         fs.mkdirSync(pasta, { recursive: true })
         launch = await install({ plano, pasta, catalogDir, entrada, signal: controller.signal, onLog })
+        if (entrada.felixo.navegador) launch = await comNavegador(launch, { id, pasta, signal: controller.signal, onLog })
       }
       if (controller.signal.aborted) throw new Error('A instalação foi cancelada.')
       prepared.set(id, { definicao: toServer(entrada, plano, launch), pasta, entrada })

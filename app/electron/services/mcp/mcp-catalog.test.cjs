@@ -58,6 +58,58 @@ test('lista as entradas que acompanham o app, ainda não instaladas', () => {
   assert.ok(catalog.list().every((item) => item.instalado === false))
 })
 
+// Catálogo com o npm falso, para o que a entrada de navegador acrescenta depois de instalar.
+function comNavegador(canal) {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-navegador-'))
+  const registry = createMcpRegistry({ userData, safeStorage })
+  const baixados = []
+  const catalog = createMcpCatalog({
+    catalogDir: getBundledMcpCatalogDir(),
+    userData,
+    registry,
+    installers: {
+      npm: async ({ pasta, plano }) => ({ comando: process.execPath, args: [path.join(pasta, 'cli.js'), ...plano.args], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+      chromium: async ({ pasta }) => (baixados.push(pasta), { PLAYWRIGHT_BROWSERS_PATH: path.join(pasta, 'navegadores') }),
+    },
+    navegador: () => canal,
+    health: async () => ({ ok: true, message: 'ok' }),
+  })
+  return { userData, registry, catalog, baixados }
+}
+
+test('navegador: usa o que o computador tem, sem download; sem nenhum, baixa o Chromium', async () => {
+  for (const canal of ['msedge', 'chrome', null]) {
+    const { userData, catalog, baixados } = comNavegador(canal)
+    assert.equal(catalog.list().find((item) => item.entrada.felixo.id === 'playwright').navegador, canal)
+    assert.equal('navegador' in catalog.list().find((item) => item.entrada.felixo.id === 'obs'), false)
+    assert.deepEqual(await catalog.preparar('playwright'), { ok: true })
+    const salvo = await catalog.concluir('playwright')
+    assert.deepEqual(salvo.args.slice(1), ['--isolated', '--no-webmcp', '--browser', canal ?? 'chromium', '--output-dir', path.join(userData, 'mcp', 'saidas', 'playwright')])
+    assert.equal(baixados.length, canal ? 0 : 1)
+    assert.equal(Boolean(salvo.env.PLAYWRIGHT_BROWSERS_PATH), !canal)
+  }
+})
+
+test('navegador: os três agentes recebem o perfil isolado e nunca a ferramenta que executa código', async () => {
+  const { registry, catalog } = comNavegador('msedge')
+  await catalog.preparar('playwright')
+  const salvo = await catalog.concluir('playwright', { emTodoAgente: true })
+  assert.equal(salvo.versao, '0.0.88')
+  assert.deepEqual(salvo.ferramentasForaDaSessao, ['browser_run_code_unsafe'])
+  assert.equal(salvo.gravarNasClis, false, 'a configuração da CLI não sabe tirar ferramenta')
+
+  const servidores = registry.resolve([])
+  const claude = claudeInjection(servidores, 'sessao.json')
+  assert.ok(claude.args.includes('--disallowedTools=mcp__playwright__browser_run_code_unsafe'))
+  assert.ok(JSON.parse(claude.files[0].content).mcpServers.playwright.args.includes('--isolated'))
+  const codex = codexInjection(servidores).args
+  assert.ok(codex.includes('mcp_servers.playwright.disabled_tools=["browser_run_code_unsafe"]'))
+  assert.ok(codex.some((arg) => arg.startsWith('mcp_servers.playwright.args=') && arg.includes('--isolated')))
+  const gemini = geminiServers(servidores).mcpServers.playwright
+  assert.deepEqual(gemini.excludeTools, ['browser_run_code_unsafe'])
+  assert.ok(gemini.args.includes('--isolated'))
+})
+
 test('preparar, testar e concluir: só no fim o MCP entra no registro, com o segredo no cofre', async () => {
   const { catalog, registry, chamadas } = montar()
   assert.deepEqual(await catalog.preparar('obs'), { ok: true })

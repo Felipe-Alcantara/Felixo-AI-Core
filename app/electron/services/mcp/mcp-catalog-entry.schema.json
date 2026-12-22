@@ -282,6 +282,9 @@
             "remoto"
           ]
         },
+        "navegador": {
+          "type": "boolean"
+        },
         "autorizacao": {
           "type": "object",
           "additionalProperties": false,
@@ -396,11 +399,15 @@
               "enum": [
                 "ferramenta",
                 "http",
-                "dependencia"
+                "dependencia",
+                "pagina"
               ]
             },
             "ferramenta": {
               "$ref": "#/definitions/texto"
+            },
+            "args": {
+              "$ref": "#/definitions/textos"
             },
             "url": {
               "type": "string",
@@ -418,7 +425,10 @@
                 ],
                 "properties": {
                   "tipo": {
-                    "const": "ferramenta"
+                    "enum": [
+                      "ferramenta",
+                      "pagina"
+                    ]
                   }
                 }
               },
@@ -789,6 +799,11 @@
               {
                 "required": [
                   "pasta"
+                ]
+              },
+              {
+                "required": [
+                  "navegador"
                 ]
               }
             ]

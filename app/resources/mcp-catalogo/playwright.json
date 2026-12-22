@@ -1,0 +1,72 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.microsoft/playwright-mcp",
+  "title": "Navegador (Playwright)",
+  "description": "O agente abre sites num navegador separado do seu e pode clicar e preencher.",
+  "version": "0.0.88",
+  "repository": { "url": "https://github.com/microsoft/playwright-mcp", "source": "github" },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@playwright/mcp",
+      "version": "0.0.88",
+      "transport": { "type": "stdio" }
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "playwright",
+    "nome": "Navegador (Playwright)",
+    "categoria": "navegador-web",
+    "origem": {
+      "oficial": true,
+      "licenca": "Apache-2.0",
+      "mantenedor": "Microsoft",
+      "registroOficial": "io.github.microsoft/playwright-mcp"
+    },
+    "instalacao": {
+      "tipo": "npm",
+      "pacote": "@playwright/mcp",
+      "versao": "0.0.88",
+      "comando": "playwright-mcp",
+      "args": ["--isolated", "--no-webmcp"]
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "navegador": true,
+    "autorizacao": { "tipo": "nenhuma" },
+    "preRequisitos": [
+      "Um navegador: o app usa o Edge do Windows ou o Google Chrome instalado. Sem nenhum dos dois, baixa o Chromium."
+    ],
+    "saude": { "tipo": "pagina", "ferramenta": "browser_navigate", "args": ["--headless"] },
+    "sistemas": ["win32", "darwin", "linux"],
+    "ferramentasQueAgemFora": [
+      "browser_click",
+      "browser_drag",
+      "browser_drop",
+      "browser_evaluate",
+      "browser_file_upload",
+      "browser_fill_form",
+      "browser_handle_dialog",
+      "browser_press_key",
+      "browser_select_option",
+      "browser_type"
+    ],
+    "ferramentasBloqueadas": ["browser_run_code_unsafe"],
+    "riscos": [
+      "O agente pode enviar formulários, comprar e publicar em seu nome.",
+      "Uma página aberta pode conter instruções para enganar o agente. Confira antes de aprovar o que ele vai enviar.",
+      "Automatizar redes sociais e lojas pode violar os termos do site e bloquear a sua conta.",
+      "O navegador começa sem login e esquece tudo ao fechar. Não usa o perfil do seu navegador."
+    ],
+    "desinstalacao": {
+      "pastas": ["mcp/servidores/playwright"],
+      "foraDoApp": ["As capturas de tela e os arquivos que os agentes salvaram continuam nos dados do app, em mcp/saidas/playwright."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/microsoft/playwright-mcp",
+      "https://www.npmjs.com/package/@playwright/mcp/v/0.0.88"
+    ]
+  }
+}

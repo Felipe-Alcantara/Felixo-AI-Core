@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const { createMcpInstallers } = require('./mcp-installers.cjs')
+const { createMcpInstallers, detectarNavegador } = require('./mcp-installers.cjs')
 
 const PACOTE = Buffer.from('conteúdo do zip')
 const SHA = crypto.createHash('sha256').update(PACOTE).digest('hex')
@@ -73,6 +73,35 @@ test('fora do Windows o programa fica executável e sem extensão', async () => 
   const { comando } = await installers.binario({ plano: plano({ pacote: url }), pasta, signal: new AbortController().signal })
   assert.equal(comando, path.join(pasta, 'github-mcp-server'))
   if (process.platform !== 'win32') assert.equal(fs.statSync(comando).mode & 0o111, 0o111)
+})
+
+test('navegador: Edge no Windows antes do Chrome; só o Chrome nos outros; sem nenhum, null', () => {
+  const env = { LOCALAPPDATA: 'C:\\Local', PROGRAMFILES: 'C:\\PF', 'PROGRAMFILES(X86)': 'C:\\PF86' }
+  const com = (...instalados) => (caminho) => instalados.includes(caminho)
+  const edge = 'C:\\PF86\\Microsoft\\Edge\\Application\\msedge.exe'
+  const chrome = 'C:\\Local\\Google\\Chrome\\Application\\chrome.exe'
+  const mac = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  const detectar = (platformName, existe) => detectarNavegador({ platformName, env, existe })
+  assert.equal(detectar('win32', com(edge, chrome)), 'msedge')
+  assert.equal(detectar('win32', com(chrome)), 'chrome')
+  assert.equal(detectar('win32', com()), null)
+  assert.equal(detectar('darwin', com(mac)), 'chrome')
+  assert.equal(detectar('linux', com('/opt/google/chrome/chrome')), 'chrome')
+  assert.equal(detectar('linux', com(mac)), null)
+})
+
+test('navegador: o Chromium é baixado pelo pacote instalado, para dentro da pasta da instalação', async () => {
+  const comandos = []
+  const { chromium } = createMcpInstallers({
+    userData: os.tmpdir(),
+    runCommand: async (pedido) => (comandos.push(pedido), { ok: true }),
+  })
+  const pasta = path.join(os.tmpdir(), 'instalacao')
+  const env = await chromium({ launch: { comando: 'node', args: ['cli.js', '--isolated'], env: { ELECTRON_RUN_AS_NODE: '1' } }, pasta })
+  assert.deepEqual(env, { PLAYWRIGHT_BROWSERS_PATH: path.join(pasta, 'navegadores') })
+  assert.deepEqual(comandos[0].args, ['cli.js', 'install-browser', 'chromium', '--no-shell'])
+  assert.equal(comandos[0].env.PLAYWRIGHT_BROWSERS_PATH, env.PLAYWRIGHT_BROWSERS_PATH)
+  assert.equal(comandos[0].env.ELECTRON_RUN_AS_NODE, '1')
 })
 
 test('executável avulso (sem pacote) segue como antes', async () => {

@@ -16,6 +16,7 @@ const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as M
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
 const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
+const PLAYWRIGHT = require('../../../../../resources/mcp-catalogo/playwright.json') as McpCatalogEntry
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
 
@@ -64,6 +65,19 @@ describe('catálogo de MCPs (tela)', () => {
     }
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar' }).disabled).toBe(true)
     expect(api.prepare).not.toHaveBeenCalled()
+  })
+
+  it('navegador: diz qual vai usar ou que vai baixar um, e qual ferramenta o agente não recebe', async () => {
+    for (const [navegador, frase] of [['msedge', 'Usa o Microsoft Edge deste computador'], [null, 'o app baixa o Chromium']] as const) {
+      montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: PLAYWRIGHT, instalado: false, compativel: true, navegador }] })) })
+      await act(async () => {})
+      await clicar('Ver e instalar Navegador (Playwright)')
+      const tela = screen.getByRole('group', { name: 'Instalação de Navegador (Playwright)' }).textContent ?? ''
+      expect(tela).toContain(frase)
+      expect(tela).toContain('O app não entrega ao agente, nem no modo yolo: browser_run_code_unsafe')
+      expect(tela).not.toContain('com a senha em texto')
+      cleanup()
+    }
   })
 
   it('instala, pede o segredo com a dica, testa e conclui', async () => {
