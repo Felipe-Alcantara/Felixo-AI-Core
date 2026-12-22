@@ -840,9 +840,11 @@ comparar runner com runner, não com os do Windows acima. macOS: `macos-latest`,
 arm64, 3 CPUs, 7 GiB, tela 1024×768 (janela 1024×645). Linux: `ubuntu-latest`,
 x64, 4 CPUs, 15,3 GiB, Xvfb 1920×1080 (janela 1320×733, o tamanho em que o app
 abre). Windows: `windows-latest`, x64, 4 CPUs, 16 GiB, tela 1024×768 (janela
-1008×655). Três execuções por cenário, 15 s por fase; cada célula é a mediana
-(mínimo–máximo). Rodado por workflow descartável: macOS
-([9 e 20 agentes](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51093018287),
+1008×655). Três execuções por cenário (quatro no de 20 agentes e 321 blocos do
+macOS), 15 s por fase; cada célula é a mediana (mínimo–máximo). Rodado por
+workflow descartável: macOS
+([9 agentes](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51093018287),
+[20 agentes](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51184157166),
 [1.000 blocos](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51095294122)),
 Linux ([300 blocos](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51180186982))
 e [1.000 blocos no Linux e no Windows](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51180249251).
@@ -851,23 +853,23 @@ macOS (tempos de fase em ms):
 
 | Métrica | 9 agentes, 310 blocos | 20 agentes, 321 blocos | 20 agentes, 1.021 blocos |
 | --- | --- | --- | --- |
-| Abertura | 3,74 s (2,70–5,18) | 3,06 s (3,06–6,43) | 3,23 s (2,57–5,23) |
-| Carga | 1,89 s (1,65–1,95) | 2,42 s (1,77–3,88) | 3,76 s (2,15–3,98) |
-| Refresh | 1,23 s (1,17–1,27) | 1,18 s (1,11–2,12) | 2,65 s (2,13–3,32) |
-| Frame p95, gaveta fechada | 83 (82–83) | 94 (86–114) | 119 (100–291) |
-| Frame p95, gaveta aberta | 32 (32–33) | 36 (33–49) | 30 (19–33) |
-| Frame p95, arrasto | 34 (32–121) | 50 (35–151) | 67 (50–150) |
-| Frame p95, gaveta dividida | 33 (21–33) | 33 (32–33) | 32 (19–33) |
-| Long task p95, gaveta fechada | 147 (128–193) | 157 (148–198) | 126 (115–350) |
-| Long task p95, gaveta aberta | 129 (129–131) | 115 (69–188) | 111 (60–111) |
-| Long task p95, arrasto | 98 (88–325) | 140 (105–204) | 132 (99–139) |
-| Long task p95, gaveta dividida | 102 (65–102) | 119 (68–119) | 98 (88–103) |
-| Entrada → quadro p95, gaveta fechada | 118 (116–158) | 132 (119–144) | 203 (154–432) |
-| Entrada → quadro p95, gaveta aberta | 58 (56–65) | 69 (51–161) | 69 (51–82) |
-| Tecla → eco p95 | 92 (61–101) | 88 (71–129) | 58 (35–59) |
-| RSS p95 do renderer (MiB) | 578 (566–647) | 673 (597–679) | 931 (923–985) |
-| RSS p95 do app (MiB) | 1.027 (1.022–1.111) | 1.179 (1.035–1.182) | 1.474 (1.435–1.537) |
-| fps ocioso | 60 (31–61) | 55 (1–58) | 60 (59–61) |
+| Abertura | 3,74 s (2,70–5,18) | 3,41 s (2,27–4,56) | 3,23 s (2,57–5,23) |
+| Carga | 1,89 s (1,65–1,95) | 1,59 s (1,14–2,55) | 3,76 s (2,15–3,98) |
+| Refresh | 1,23 s (1,17–1,27) | 1,36 s (0,91–1,57) | 2,65 s (2,13–3,32) |
+| Frame p95, gaveta fechada | 83 (82–83) | 67 (51–119) | 119 (100–291) |
+| Frame p95, gaveta aberta | 32 (32–33) | 33 (18–34) | 30 (19–33) |
+| Frame p95, arrasto | 34 (32–121) | 42 (35–59) | 67 (50–150) |
+| Frame p95, gaveta dividida | 33 (21–33) | 33 (21–34) | 32 (19–33) |
+| Long task p95, gaveta fechada | 147 (128–193) | 136 (93–261) | 126 (115–350) |
+| Long task p95, gaveta aberta | 129 (129–131) | 106 (102–115), em 3 de 4 | 111 (60–111) |
+| Long task p95, arrasto | 98 (88–325) | 109 (77–223) | 132 (99–139) |
+| Long task p95, gaveta dividida | 102 (65–102) | 87 (73–128) | 98 (88–103) |
+| Entrada → quadro p95, gaveta fechada | 118 (116–158) | 86 (75–210) | 203 (154–432) |
+| Entrada → quadro p95, gaveta aberta | 58 (56–65) | 74 (52–139) | 69 (51–82) |
+| Tecla → eco p95 | 92 (61–101) | 78 (53–95) | 58 (35–59) |
+| RSS p95 do renderer (MiB) | 578 (566–647) | 657 (627–688) | 931 (923–985) |
+| RSS p95 do app (MiB) | 1.027 (1.022–1.111) | 1.147 (1.056–1.183) | 1.474 (1.435–1.537) |
+| fps ocioso | 60 (31–61) | 60 (58–61) | 60 (59–61) |
 
 Linux e Windows (tempos de fase em ms; "nenhuma" é fase sem long task):
 
