@@ -2972,7 +2972,7 @@ e no build do repositorio:
   `getMainWindow` (`main.cjs`) nunca cai numa auxiliar.
 - **Renderer** (`app/src/features/shared/janelas/multijanela.ts`): `documentoDe(no)` e `janelaDe(no)` dizem em
   que janela um elemento esta (nao use `document`/`window` globais dentro de algo que muda de janela, nem
-  `instanceof Element`: cada janela tem as suas classes), `abrirJanelaAuxiliar(id)` e `clonarEstilos`.
+  `instanceof Element`: cada janela tem as suas classes), `abrirJanelaAuxiliar(id)` e `clonarEstilos` (leva junto a classe, o `data-theme` e o `data-performance-mode` do `<html>`: e o que o CSS de tema e de Modo Performance le).
 - **Dono unico por elemento vivo**: `TerminalSessionStore.hostOf(id)` e `moveTo(id, container)`. Trocar de
   janela e mover o xterm (`attach`), nunca `remove()` (mata o PTY).
 - **Automacao**: `felixo devtools windows` lista todas as janelas e `--janela <titulo|indice>` escolhe em qual
