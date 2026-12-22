@@ -224,11 +224,12 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     },
     controls: [
       {
-        locator: 'aria-label="Remover grupo"',
+        locator: "'Remover grupo'",
         test: smoke('checarRenomearERemoverGrupo'),
         kind: 'button',
-        effect: 'deleteElements do grupo, que antes passa pelo onBeforeDelete do canvas (canvas-removal-guard): trava ligada não remove; grupo com filhos pede confirmação dizendo quantos blocos saem junto. Confirmado, o React Flow leva junto todos os filhos (parentId) e as arestas deles; onNodesChange encerra o PTY dos terminais filhos (store.remove), apaga imagens temporárias (files:remove-generated-image) e chama canvas:delete de cada um.',
+        effect: 'deleteElements do grupo, que antes passa pelo onBeforeDelete do canvas (canvas-removal-guard): com a trava ligada o botão fica desabilitado; grupo com filhos pede confirmação dizendo quantos blocos saem junto. Confirmado, o React Flow leva junto todos os filhos (parentId) e as arestas deles; onNodesChange encerra o PTY dos terminais filhos (store.remove), apaga imagens temporárias (files:remove-generated-image) e chama canvas:delete de cada um.',
         failure: 'Grupo vazio sai sem confirmação; não há desfazer. Falha de canvas:delete aparece na barra de status (o bloco pode reaparecer no próximo início).',
+        disabledWhen: 'canvas travado (title "Destrave o canvas para remover").',
       },
     ],
     persistence: ['canvas salvo (canvas_nodes: label, posição, tamanho; os filhos guardam parent_id)'],
@@ -1445,17 +1446,17 @@ export const nodeSurfaces: InventoryElement[] = [
     states: {
       normal: 'Barra de arrasto (canvas-node-drag) com grip, ícone, nome editável ("Nome do bloco") ou título fixo, ações do bloco e o X.',
       empty: 'Nome vazio mostra o placeholder do tipo (Terminal, Nota, Desenho, Página Web…).',
-      disabled: 'Canvas travado: o grip não arrasta (nodesDraggable falso) e o X não remove (o onBeforeDelete do canvas recusa).',
+      disabled: 'Canvas travado: o grip não arrasta (nodesDraggable falso) e o X fica desabilitado, com "Destrave o canvas para remover".',
     },
     controls: [
       { locator: 'aria-label="Abrir bloco em janela"', kind: 'button', effect: 'Leva o miolo do bloco (nota, arquivo ou Página Web) para uma janela própria; só aparece nesses blocos', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
       {
-        locator: 'aria-label="Remover no"',
+        locator: "'Remover no'",
         test: smoke('checarNomeERemoverNoCabecalho'),
         kind: 'button',
         effect: 'onRemove do bloco: deleteElements → onNodesChange tira o bloco e as arestas dele, chama canvas:delete e canvas:delete-edge e apaga imagem temporária do disco; o PTY do terminal é encerrado nesse onNodesChange, depois do onBeforeDelete: com a trava ligada nada sai, e terminal com processo vivo ou imagem temporária pede confirmação.',
         failure: 'Bloco comum sai sem confirmação e não há desfazer; falha de canvas:delete ou canvas:delete-edge aparece na barra de status (o bloco pode voltar no próximo início).',
-        disabledWhen: 'Some quando o bloco não passa onRemove.',
+        disabledWhen: 'canvas travado (title "Destrave o canvas para remover"); some quando o bloco não passa onRemove.',
       },
     ],
     persistence: ['canvas salvo (data.label a cada tecla; posição gravada 400 ms depois do arrasto)'],

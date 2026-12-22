@@ -1,4 +1,5 @@
 import { CheckCircle2, CircleAlert, GitFork, Layers3, MousePointer2, Trash2 } from 'lucide-react'
+import { LOCKED_REMOVE_MESSAGE } from '../services/canvas-removal-guard'
 
 type CanvasStatusBarProps = {
   nodeCount: number
@@ -66,7 +67,7 @@ export function CanvasStatusBar({
               aria-keyshortcuts="Delete Backspace"
               title={
                 removeDisabled
-                  ? 'Destrave o canvas para remover'
+                  ? LOCKED_REMOVE_MESSAGE
                   : 'Remover a seleção (Delete ou Backspace)'
               }
             >

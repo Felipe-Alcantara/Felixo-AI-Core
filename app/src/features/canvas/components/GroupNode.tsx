@@ -3,6 +3,8 @@ import { NODE_MIN_SIZE } from '../services/node-geometry'
 import { NodeResizer, useReactFlow, type NodeProps } from '@xyflow/react'
 import { Trash2 } from 'lucide-react'
 import { NODE_DRAG_HANDLE_CLASS } from './NodeHeader'
+import { useCanvasLocked } from '../hooks/canvas-lock-context'
+import { LOCKED_REMOVE_MESSAGE } from '../services/canvas-removal-guard'
 import type { GroupNodeData } from '../types'
 
 type GroupNodeDataWithHandler = GroupNodeData & {
@@ -18,6 +20,7 @@ function GroupNodeComponent({ id, data, selected }: NodeProps) {
   const nodeData = (data ?? {}) as GroupNodeDataWithHandler
   const [label, setLabel] = useState(nodeData.label ?? 'Grupo')
   const { deleteElements } = useReactFlow()
+  const locked = useCanvasLocked()
 
   // Reimportar um .fxcanvas que reaproveita o mesmo id de um grupo já montado
   // atualiza `nodeData.label` sem remontar o componente — sem resincronizar,
@@ -56,9 +59,12 @@ function GroupNodeComponent({ id, data, selected }: NodeProps) {
         />
         <button
           type="button"
-          className="felixo-btn-icon nodrag rounded-sm p-0.5 text-(--f-core-white-soft) opacity-70 hover:bg-black/20 hover:opacity-100"
+          // disabled:pointer-events-auto: mesma razão do X em NodeHeader.
+          className="felixo-btn-icon nodrag rounded-sm p-0.5 text-(--f-core-white-soft) opacity-70 hover:bg-black/20 hover:opacity-100 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:opacity-30"
           onClick={() => void deleteElements({ nodes: [{ id }] })}
-          aria-label="Remover grupo"
+          disabled={locked}
+          aria-label={locked ? 'Remover grupo (canvas travado)' : 'Remover grupo'}
+          title={locked ? LOCKED_REMOVE_MESSAGE : undefined}
         >
           <Trash2 size={13} />
         </button>

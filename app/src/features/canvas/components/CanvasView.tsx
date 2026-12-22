@@ -233,6 +233,7 @@ import { TerminalShortcutsLayer } from './TerminalShortcutsLayer'
 import { AccountSwitchDialog } from './AccountSwitchDialog'
 import { AccountChainActionsContext } from '../hooks/account-chain-actions-context'
 import { ProjectRootsContext } from '../hooks/project-roots-context'
+import { CanvasLockContext } from '../hooks/canvas-lock-context'
 import { useAccountContinuation } from '../hooks/useAccountContinuation'
 import type { ContinuationReason } from '../services/account-switch-dialog'
 import { formatClockTime, ptySessionIdForNode } from '../services/account-chain-view'
@@ -3036,6 +3037,7 @@ function CanvasInner({
 
         <AccountChainActionsContext.Provider value={accountContinuation.actions}>
         <ProjectRootsContext.Provider value={projectRoots}>
+        <CanvasLockContext.Provider value={canvasLocked}>
         <ReactFlow
           key={canvasRevision}
           nodes={orderedNodes}
@@ -3136,6 +3138,7 @@ function CanvasInner({
             panOnDrag: canvasMode === 'select' ? [1, 2] : true,
           }}
         />
+        </CanvasLockContext.Provider>
         </ProjectRootsContext.Provider>
         </AccountChainActionsContext.Provider>
         <AgentQuestionDialog />

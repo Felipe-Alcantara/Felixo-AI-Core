@@ -2,6 +2,8 @@ import { useRef, type ReactNode } from 'react'
 import { AppWindow, GripVertical, X } from 'lucide-react'
 import { DICA_DE_DESTACAR } from '../../shared/janelas/atalhos-de-janela'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
+import { useCanvasLocked } from '../hooks/canvas-lock-context'
+import { LOCKED_REMOVE_MESSAGE } from '../services/canvas-removal-guard'
 
 /** CSS class React Flow uses as the node's drag handle (see NODE_DRAG_HANDLE). */
 export const NODE_DRAG_HANDLE_CLASS = 'canvas-node-drag'
@@ -43,6 +45,7 @@ export function NodeHeader({
   const editable = onTitleChange != null && editableValue != null
   // Só os blocos que sabem ir para uma janela própria têm superfície em volta.
   const superficie = useSuperficie()
+  const locked = useCanvasLocked()
 
   return (
     <div
@@ -79,10 +82,12 @@ export function NodeHeader({
         <button
           type="button"
           // nodrag so clicking the close button never starts a drag.
-          className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-60 hover:bg-black/20 hover:opacity-100"
+          // Com a trava, o React Flow tira o ponteiro do bloco inteiro: sem devolvê-lo aqui a dica não aparece.
+          className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-60 hover:bg-black/20 hover:opacity-100 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:opacity-30"
           onClick={onRemove}
-          aria-label="Remover no"
-          title="Remover bloco"
+          disabled={locked}
+          aria-label={locked ? 'Remover no (canvas travado)' : 'Remover no'}
+          title={locked ? LOCKED_REMOVE_MESSAGE : 'Remover bloco'}
         >
           <X size={13} />
         </button>

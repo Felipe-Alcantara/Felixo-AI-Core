@@ -7,6 +7,9 @@
  * já com os filhos de grupo em cascata, então a contagem inclui quem sai junto.
  */
 
+/** Motivo mostrado nos botões de remover enquanto a trava está ligada. */
+export const LOCKED_REMOVE_MESSAGE = 'Destrave o canvas para remover'
+
 export type RemovalCandidate = {
   id: string
   type?: string

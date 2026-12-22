@@ -63,8 +63,8 @@ selecionada", "N blocos selecionados" ou "N itens selecionados") e mostra
 **Remover [Delete]**. Para selecionar vários, use Shift+clique ou a caixa de
 seleção. O botão faz o mesmo que a tecla: remover blocos leva junto as conexões
 ligadas a eles, um terminal removido encerra a sessão, e não há confirmação nem
-desfazer. Com o canvas travado (cadeado na pílula de zoom), o botão fica
-desativado. Com a gaveta do terminal aberta ou a janela estreita, a barra mostra
+desfazer. Com o canvas travado (cadeado na pílula de zoom), ele, o **X** dos
+blocos e a lixeira do grupo ficam desativados, e a dica diz para destravar. Com a gaveta do terminal aberta ou a janela estreita, a barra mostra
 menos texto (primeiro o nome do canvas e a tecla, depois a frase da seleção e as
 contagens, por fim o rótulo do botão), mas o botão **Remover** continua nela.
 
