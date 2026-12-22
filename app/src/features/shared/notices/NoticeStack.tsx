@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom'
 
 /** A coluna dos avisos de baixo de cada janela, criada no primeiro aviso. */
 function pilhaDe(documento: Document): Element {
-  const existente = documento.body.querySelector(':scope > .felixo-notice-stack')
-  if (existente) return existente
+  // Só os filhos do body: um querySelector varre o canvas inteiro, e isto roda a cada render, inclusive a cada quadro de arrasto.
+  for (const filho of documento.body.children) {
+    if (filho.classList.contains('felixo-notice-stack')) return filho
+  }
   const pilha = documento.body.appendChild(documento.createElement('div'))
   pilha.className = 'felixo-notice-stack'
   return pilha
