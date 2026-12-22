@@ -1082,6 +1082,15 @@ React de desenvolvimento não pesar no número.
 - `CanvasView` compõe o quadro e persiste nós e conexões.
 - Terminais de agentes usam PTY real (`node-pty`), com `xterm.js` no renderer;
   continuam executando em background quando o bloco é recolhido.
+- No Windows, só o terminal do Claude abre com a `conpty.dll` e o `OpenConsole.exe`
+  que vêm no node-pty (`app.asar.unpacked`, via `asarUnpack`), para o aviso de
+  estado da CLI (OSC 7501) chegar. Os demais usam a ConPTY do sistema. Quem decide
+  é só o `spawn` de `pty-process-manager.cjs`; se a DLL faltar ou não carregar, o
+  terminal abre como os outros e o log de diagnóstico registra
+  `conpty-dll-fallback`. Com a DLL o node-pty 1.1.0 não fecha o leitor da saída
+  quando o shell termina e o processo ficava preso para sempre (a trava que
+  reverteu a DLL em 09/2026); quem fecha é `node-pty-windows-kill.cjs`. Medir com
+  `npm run repro:pty-kill -- --dll` (e `--sozinha`).
 - `TerminalSessionStore` mantém a sessão fora da árvore React para que mover o
   terminal entre o bloco e a gaveta não reinicie o processo.
 - `CanvasView.tsx` e `terminal-session-store.ts` têm teto de linhas, cobrado por
@@ -1441,11 +1450,12 @@ anúncio como `done`, porque um `npm run dev` o prenderia em "trabalhando" para
 sempre. Agente ou workflow em segundo plano continua como trabalho. Medido em
 22/12/2026 no Claude Code 2.1.355, contra um backend local.
 
-No Windows esse estado ainda não chega no app. O ConPTY do sistema responde
-sozinho o `CSI c` que fecha a sondagem e descarta todo OSC escrito na entrada,
-então o Claude Code registra `programStatus=no` e o selo segue pelo título e pela
-tela. Medido em 22/12/2026 (Windows 11 26300); o `conpty.dll` que o node-pty traz
-entrega os dois na ordem, e é com ele que o cenário `estado` grava.
+No Windows a ConPTY do sistema não serve para isso: ela responde sozinha o `CSI c`
+que fecha a sondagem e descarta todo OSC escrito na entrada, e o Claude Code
+registra `programStatus=no` (medido em 22/12/2026, Windows 11 26300). Por isso os
+terminais do Claude abrem com a `conpty.dll` do node-pty (`useConptyDll`, ver
+[Canvas e terminais](#canvas-e-terminais)), a mesma com que o cenário `estado`
+grava.
 
 Medido num i5-6200U (2 núcleos), com a máquina em carga alta: num histórico de
 2.000 linhas, a releitura incremental e a montagem custam ~14 ms por redesenho

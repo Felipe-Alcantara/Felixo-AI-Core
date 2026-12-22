@@ -120,8 +120,9 @@ class PtyProcessManager {
    * @param {((options: object) => import('./accounts/account-output-watcher.cjs').AccountOutputWatcher | null) | null} [dependencies.createOutputWatcher] - Fábrica da vigia de falha por conta; sem ela nenhum terminal é vigiado.
    * @param {((detection: object) => void) | null} [dependencies.onOutputFailure] - Recebe cada detecção da vigia, com a sessão, a conta e o modo.
    * @param {(provider: string) => string | null} [dependencies.getCliVersion] - Última versão lida da CLI (`agent-cli-versions.cjs`), gravada junto de cada conversa.
+   * @param {((entry: object) => void) | null} [dependencies.logDiagnostic] - Log de diagnóstico do app (`logQaEvent`).
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
@@ -132,6 +133,7 @@ class PtyProcessManager {
     this.now = now ?? (() => Date.now())
     this.platform = platformAdapter ?? platform
     this.logger = logger ?? console
+    this.logDiagnostic = logDiagnostic
     this.resolveCodexPath = resolveCodexPath ?? resolveWindowsCodexPath
     this.isDebugSession = isDebugSession ?? (() => process.env.FELIXO_DEBUG_SESSION === '1')
     // Sem loja de contas o terminal nasce no login do sistema, como antes.
@@ -538,7 +540,7 @@ class PtyProcessManager {
 
     let ptyProcess
     try {
-      ptyProcess = spawnPty(launch.command, launch.args, {
+      const spawnOptions = {
         name: 'xterm-256color',
         cols,
         rows,
@@ -547,7 +549,12 @@ class PtyProcessManager {
         cwd,
         env,
         ...(useConpty === false ? { useConpty: false } : {}),
-      })
+      }
+      // Só o Claude: a ConPTY do Windows engole o aviso de estado dele (OSC 7501); a conpty.dll do
+      // node-pty deixa passar. É o único lugar que decide; os outros terminais não mudam.
+      ptyProcess = this.platform.name === 'win32' && useConpty !== false && isClaudeCommandName(options.command)
+        ? this.spawnWithConptyDll(spawnPty, launch, spawnOptions)
+        : spawnPty(launch.command, launch.args, spawnOptions)
     } catch (error) {
       mcp?.dispose()
       if (isWindowsLongPathFailure(error, cwd, this.platform.name)) {
@@ -1534,6 +1541,25 @@ class PtyProcessManager {
     }
 
     return createNodePtySpawn(require('node-pty'), { platformName: this.platform.name })
+  }
+
+  /** Abre com a conpty.dll do node-pty; se ela faltar ou não carregar, abre como os outros terminais. */
+  spawnWithConptyDll(spawnPty, launch, spawnOptions) {
+    try {
+      return spawnPty(launch.command, launch.args, { ...spawnOptions, useConptyDll: true })
+    } catch (error) {
+      const message = 'PTY: a conpty.dll não abriu o terminal do Claude; usando a ConPTY do Windows.'
+      // O erro do node-pty traz o caminho da DLL, que leva o nome da pessoa: sai do registro.
+      const detail = String(error?.message ?? error).replace(/[A-Za-z]:\\.*?conpty\.dll/i, 'conpty.dll')
+      const details = { reason: 'conpty-dll-fallback', platform: this.platform.name, detail }
+      this.warn(message, details)
+      try {
+        this.logDiagnostic?.({ level: 'warn', scope: 'pty', message, details })
+      } catch {
+        // Diagnostics are never part of the terminal's control flow.
+      }
+      return spawnPty(launch.command, launch.args, spawnOptions)
+    }
   }
 
   /**

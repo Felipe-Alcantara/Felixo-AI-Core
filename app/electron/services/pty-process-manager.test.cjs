@@ -538,6 +538,49 @@ test('Windows does not restart an explicit CLI when it prints a file-not-found m
   assert.equal(fakePty.kills.length, 0)
 })
 
+test('só o terminal do Claude no Windows abre com a conpty.dll do node-pty', () => {
+  const casos = [
+    [win32Platform, 'claude', true],
+    [win32Platform, 'C:\\ferramentas\\claude.cmd', true],
+    [win32Platform, 'codex', undefined],
+    [win32Platform, undefined, undefined],
+    [fakePosixPlatform, 'claude', undefined],
+  ]
+
+  for (const [adapter, command, esperado] of casos) {
+    const { spawnPty, calls } = createFakePty()
+    const manager = new PtyProcessManager({ spawnPty, platform: adapter })
+    manager.spawn('canvas-dll', { command })
+    assert.equal(calls[0].options.useConptyDll, esperado, `${adapter.name}: ${command}`)
+    manager.kill('canvas-dll', { force: true })
+  }
+})
+
+test('conpty.dll que falta ou não carrega: o Claude abre como antes e o diagnóstico registra, sem caminho', () => {
+  const { spawnPty, calls } = createFakePty()
+  const registrados = []
+  const manager = new PtyProcessManager({
+    platform: win32Platform,
+    logger: { warn: () => {} },
+    logDiagnostic: (entry) => registrados.push(entry),
+    spawnPty: (file, args, options) => {
+      if (options.useConptyDll) {
+        throw new Error('Cannot find conpty.dll at C:\\Users\\Pessoa Exemplo\\app\\conpty\\conpty.dll, error code: 2')
+      }
+      return spawnPty(file, args, options)
+    },
+  })
+
+  manager.spawn('canvas-sem-dll', { command: 'claude' })
+
+  assert.equal(calls.length, 1)
+  assert.equal('useConptyDll' in calls[0].options, false)
+  assert.equal(registrados.length, 1)
+  assert.equal(registrados[0].details.reason, 'conpty-dll-fallback')
+  assert.equal(registrados[0].details.detail, 'Cannot find conpty.dll at conpty.dll, error code: 2')
+  manager.kill('canvas-sem-dll', { force: true })
+})
+
 test('finds the Codex Windows shim in the npm user directory', () => {
   const env = {
     Path: 'C:\\Windows\\System32',

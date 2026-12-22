@@ -1320,6 +1320,8 @@ app.whenReady().then(async () => {
       // Vigia de falha por conta no onData: limite, login e crédito da CLI
       // viram detecção para o serviço da cadeia (que nunca troca sozinho).
       createOutputWatcher: createAccountOutputWatcher,
+      // Fica no log de diagnóstico quando a conpty.dll não abre o terminal do Claude.
+      logDiagnostic: logQaEvent,
       onOutputFailure: (detection) => {
         void accountChain.service.onOutputFailure(detection)
       },
