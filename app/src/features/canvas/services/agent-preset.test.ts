@@ -304,6 +304,16 @@ describe('Apresentação a partir de uma fonte de fatos (nativo)', () => {
   })
 })
 
+describe('Assistente da loja (nativo)', () => {
+  it('só abre com a loja do app instalada, sem yolo e perguntando antes de ações de risco', () => {
+    const assistente = NATIVE_PRESETS.find((preset) => preset.id === 'native:assistente-loja')!
+    expect(assistente.mcpIds).toEqual(['shopify-loja'])
+    expect(assistente.requirements).toEqual(['mcp:shopify-loja'])
+    expect(assistente.yolo).toBe(false)
+    expect(assistente.execution).toEqual({ confirmRisky: true })
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 

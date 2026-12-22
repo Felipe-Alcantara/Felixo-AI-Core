@@ -41,6 +41,8 @@ const MCP_ACTIONS = [
   'buy', 'purchase', 'refund', 'create_payment', 'create_invoice', 'generate', 'upscale',
   // Stripe: uma ferramenta só faz reembolso, cobrança e cancelamento, e o nome dela não diz qual.
   'stripe_api_write', 'transfer_money', 'convert_currency',
+  // Shopify: o que escreve na loja sem ter "delete" ou "publish" no nome.
+  'graphql_mutation', 'theme_bash', 'theme_commit', 'import_mock_shop', 'create_store', 'create-digital-product',
 ]
 
 const RISKY_ASK_RULES = Object.freeze([
