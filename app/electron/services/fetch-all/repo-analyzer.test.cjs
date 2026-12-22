@@ -1,10 +1,11 @@
 require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
+require('../../../scripts/test-support/git-de-teste.cjs') // git sem a configuração da máquina
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { execFileSync } = require('node:child_process')
+const { execFileSync, spawnSync } = require('node:child_process')
 
 const {
   REPO_STATES,
@@ -46,6 +47,19 @@ function makeWorkspace() {
   return { root, remote, local }
 }
 
+test('o git destes testes não dispara manutenção em segundo plano', () => {
+  const { local } = makeWorkspace()
+  const commit = spawnSync('git', ['commit', '--allow-empty', '-m', 'chore: vazio'], {
+    cwd: local,
+    encoding: 'utf8',
+    env: { ...process.env, GIT_TRACE: '1' },
+  })
+
+  assert.equal(commit.status, 0, commit.stderr)
+  assert.match(commit.stderr, /trace: built-in: git commit/)
+  assert.doesNotMatch(commit.stderr, /maintenance|gc --auto/)
+})
+
 test('assertAllowedGitArgs recusa qualquer comando fora da lista', () => {
   assert.doesNotThrow(() => assertAllowedGitArgs(['status', '--porcelain']))
   assert.doesNotThrow(() => assertAllowedGitArgs(['commit', '-m', 'feat: algo']))
@@ -65,7 +79,7 @@ test('analyzeRepo classifica repositório sincronizado como atualizado', async (
   const { local } = makeWorkspace()
   const status = await analyzeRepo(local)
 
-  assert.equal(status.state, REPO_STATES.UP_TO_DATE)
+  assert.equal(status.state, REPO_STATES.UP_TO_DATE, status.detail)
   assert.equal(status.branch, 'main')
   assert.equal(status.ahead, 0)
   assert.equal(status.behind, 0)
@@ -80,7 +94,7 @@ test('analyzeRepo detecta commits locais pendentes de push', async () => {
 
   const status = await analyzeRepo(local)
 
-  assert.equal(status.state, REPO_STATES.NEEDS_PUSH)
+  assert.equal(status.state, REPO_STATES.NEEDS_PUSH, status.detail)
   assert.equal(status.ahead, 1)
 })
 
@@ -98,13 +112,14 @@ test('analyzeRepo detecta commits remotos pendentes de pull', async () => {
 
   const status = await analyzeRepo(local)
 
-  assert.equal(status.state, REPO_STATES.NEEDS_PULL)
+  assert.equal(status.state, REPO_STATES.NEEDS_PULL, status.detail)
   assert.equal(status.behind, 1)
 
   const pulled = await pullFastForward(local)
 
-  assert.equal(pulled.ok, true)
-  assert.equal((await analyzeRepo(local)).state, REPO_STATES.UP_TO_DATE)
+  assert.equal(pulled.ok, true, pulled.message)
+  const depois = await analyzeRepo(local)
+  assert.equal(depois.state, REPO_STATES.UP_TO_DATE, depois.detail)
 })
 
 test('analyzeRepo reporta mudanças não commitadas antes de qualquer ação', async () => {
@@ -137,7 +152,7 @@ test('analyzeRepo reporta divergência sem tentar mesclar', async () => {
 
   const status = await analyzeRepo(local)
 
-  assert.equal(status.state, REPO_STATES.DIVERGED)
+  assert.equal(status.state, REPO_STATES.DIVERGED, status.detail)
   assert.equal(status.ahead, 1)
   assert.equal(status.behind, 1)
 
@@ -193,12 +208,12 @@ test('commitAllChanges e pushCurrentBranch fecham o ciclo do commit automático'
 
   const committed = await commitAllChanges(local, 'chore: commit automático de teste')
 
-  assert.equal(committed.ok, true)
+  assert.equal(committed.ok, true, committed.message)
   assert.equal((await analyzeRepo(local)).state, REPO_STATES.NEEDS_PUSH)
 
   const pushed = await pushCurrentBranch(local)
 
-  assert.equal(pushed.ok, true)
+  assert.equal(pushed.ok, true, pushed.message)
   assert.equal((await analyzeRepo(local)).state, REPO_STATES.UP_TO_DATE)
 })
 
