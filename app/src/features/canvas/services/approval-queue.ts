@@ -11,8 +11,8 @@ import {
   formatProviderSwitchTimeoutNote,
   formatProviderSwitchTitle,
   ORCHESTRATOR_AGENT_ID,
-  SESSION_APPROVAL_LABEL,
-  SESSION_APPROVAL_NOTICE,
+  sessionApprovalLabel,
+  sessionApprovalNotice,
 } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest, ProviderSwitchRespondResult } from '../../chat/types'
 import type { SessionActivity, SessionSnapshot } from '../terminal/terminal-session-api'
@@ -84,7 +84,7 @@ function fromDecision(request: ProviderSwitchRequest): ApprovalItem {
       { id: 'accept', label: labels.accept, tone: 'accept' },
       { id: 'refuse', label: labels.refuse, tone: 'refuse' },
       ...(request.allowsSession
-        ? [{ id: 'session', label: SESSION_APPROVAL_LABEL, tone: 'neutral' as const, hint: SESSION_APPROVAL_NOTICE }]
+        ? [{ id: 'session', label: sessionApprovalLabel(), tone: 'neutral' as const, hint: sessionApprovalNotice() }]
         : []),
     ],
   }
