@@ -139,6 +139,9 @@ function createRoutineService({
       await tentar(run('launchctl', ['bootout', `gui/${uid}/${PREFIXO_MAC}${id}`]))
     } else {
       await tentar(run('systemctl', ['--user', 'disable', '--now', `${PREFIXO_LINUX}${id}.timer`]))
+      // O carimbo do `Persistent=true` fica em disco: sobraria depois de remover e, ao religar, dispararia o
+      // horário que passou durante a pausa.
+      await tentar(run('systemctl', ['--user', 'clean', '--what=state', `${PREFIXO_LINUX}${id}.timer`]))
       apagar(unidade(id, 'timer'))
       apagar(unidade(id, 'service'))
       await tentar(run('systemctl', ['--user', 'daemon-reload']))
