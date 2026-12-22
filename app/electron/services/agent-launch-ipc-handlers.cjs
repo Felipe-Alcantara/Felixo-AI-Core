@@ -25,26 +25,30 @@ const SOMENTE_LEITURA = 'O orquestrador está em "Somente leitura": nenhum agent
  * @param {{ titulo: string }[]} tarefas
  * @param {{ maxAgentsPerTurn?: number, maxTotalAgents?: number, mode?: string }} settings
  * @param {number} jaAbertos - Agentes que o app já abriu por pedido nesta sessão.
- * @returns {{ abrir: number, recusadas: { titulo: string, motivo: string }[] }}
+ * @param {number} [ocupadas] - Vagas da rodada que o lote ainda ocupa (a fila abre só o que sobrou).
+ * @returns {{ abrir: number, recusadas: { titulo: string, motivo: string }[], esgotado?: true }}
+ *   `esgotado`: nada mais abre nesta sessão, mesmo que sobre vaga.
  */
-function planLaunch(tarefas, settings, jaAbertos) {
+function planLaunch(tarefas, settings, jaAbertos, ocupadas = 0) {
   if (settings?.mode === 'read_only') {
-    return { abrir: 0, recusadas: tarefas.map(({ titulo }) => ({ titulo, motivo: SOMENTE_LEITURA })) }
+    return { abrir: 0, recusadas: tarefas.map(({ titulo }) => ({ titulo, motivo: SOMENTE_LEITURA })), esgotado: true }
   }
 
   const porRodada = positivo(settings?.maxAgentsPerTurn) ?? DEFAULT_LIMITS.maxAgentsPerTurn
   const noTotal = positivo(settings?.maxTotalAgents) ?? DEFAULT_LIMITS.maxTotalAgents
   const restanteNoTotal = Math.max(0, noTotal - jaAbertos)
-  const abrir = Math.min(tarefas.length, porRodada, restanteNoTotal)
+  const vagas = Math.max(0, porRodada - ocupadas)
+  const abrir = Math.min(tarefas.length, vagas, restanteNoTotal)
   // O teto que mais restringe é o que explica o corte.
   const motivo =
-    restanteNoTotal < porRodada
+    restanteNoTotal === 0 || restanteNoTotal < vagas
       ? `Teto "Agentes no total" (${noTotal}) atingido: ${jaAbertos} já abertos.`
       : `Teto "Agentes por rodada" (${porRodada}) atingido.`
 
   return {
     abrir,
     recusadas: tarefas.slice(abrir).map(({ titulo }) => ({ titulo, motivo })),
+    ...(restanteNoTotal === 0 ? { esgotado: true } : {}),
   }
 }
 
@@ -144,13 +148,18 @@ function registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database, dep
   ipc.handle('canvas:plan-agent-launch', (_event, params) =>
     guard('Falha ao planejar a abertura dos agentes.', async () => {
       const count = Number(params?.count)
-      if (!Number.isInteger(count) || count < 1 || count > AGENTES_LOTE_MAX) {
+      const ocupadas = Number(params?.ocupadas ?? 0)
+      if (!Number.isInteger(count) || count < 1 || count > AGENTES_LOTE_MAX || !Number.isInteger(ocupadas) || ocupadas < 0) {
         return { abrir: 0, message: 'Quantidade de tasks inválida.' }
       }
       const settings = await loadSettings().catch(() => null)
-      const plano = planLaunch(Array.from({ length: count }, () => ({ titulo: '' })), settings, abertos)
+      const plano = planLaunch(Array.from({ length: count }, () => ({ titulo: '' })), settings, abertos, ocupadas)
       abertos += plano.abrir
-      return { abrir: plano.abrir, ...(plano.recusadas[0] ? { message: plano.recusadas[0].motivo } : {}) }
+      return {
+        abrir: plano.abrir,
+        ...(plano.recusadas[0] ? { message: plano.recusadas[0].motivo } : {}),
+        ...(plano.esgotado ? { esgotado: true } : {}),
+      }
     }),
   )
 

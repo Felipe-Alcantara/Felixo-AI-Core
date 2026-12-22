@@ -67,6 +67,7 @@ type CanvasToolPanelsProps = {
   onStartOrchestrationBatch: (text: string, cwd: string) => Promise<{ ok: boolean; message: string }>
   /** Grava o progresso de uma task do lote no grupo que a orquestra. */
   onPatchOrchestrationTask: (groupId: string, taskId: string, patch: Partial<Omit<OrchestrationTask, 'id'>>) => void
+  onSetOrchestrationAutoOpen: (groupId: string, autoOpen: boolean) => void
 }
 
 type ToolPanelFallbackProps = {
@@ -186,6 +187,7 @@ export function CanvasToolPanels({
   onInsertPrompt,
   onStartOrchestrationBatch,
   onPatchOrchestrationTask,
+  onSetOrchestrationAutoOpen,
 }: CanvasToolPanelsProps) {
   if (!activeTool) return null
 
@@ -289,6 +291,7 @@ export function CanvasToolPanels({
             onFocusNode={onFocusNode}
             onStartBatch={onStartOrchestrationBatch}
             onPatchTask={onPatchOrchestrationTask}
+            onSetAutoOpen={onSetOrchestrationAutoOpen}
           />
         )
       case 'qaLogger':

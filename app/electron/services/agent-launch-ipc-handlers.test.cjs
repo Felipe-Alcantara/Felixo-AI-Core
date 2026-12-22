@@ -217,3 +217,28 @@ test('lote da pessoa em "Somente leitura" não abre nada', async () => {
     cleanup()
   }
 })
+
+test('fila do lote: só abre a vaga que sobrou na rodada e avisa quando o total não deixa mais', async () => {
+  const { cleanup } = setup({ settings: { maxAgentsPerTurn: 3, maxTotalAgents: 5 } })
+  try {
+    const planejar = (params) => handlers.get('canvas:plan-agent-launch')(null, params)
+
+    assert.equal((await planejar({ count: 5 })).abrir, 3)
+    // Os três ainda ocupam a rodada: nada abre, e não é definitivo.
+    const cheia = await planejar({ count: 2, ocupadas: 3 })
+    assert.equal(cheia.abrir, 0)
+    assert.equal(cheia.esgotado, undefined)
+    // Uma concluiu.
+    assert.equal((await planejar({ count: 2, ocupadas: 2 })).abrir, 1)
+    assert.equal((await planejar({ count: 1, ocupadas: 2 })).abrir, 1)
+    // O total (5) acabou: nem com vaga abre.
+    const fim = await planejar({ count: 1, ocupadas: 0 })
+    assert.equal(fim.abrir, 0)
+    assert.equal(fim.esgotado, true)
+    assert.match(fim.message, /Agentes no total/)
+
+    assert.match((await planejar({ count: 1, ocupadas: -1 })).message, /inválida/)
+  } finally {
+    cleanup()
+  }
+})

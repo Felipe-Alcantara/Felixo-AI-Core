@@ -189,13 +189,16 @@ import { CanvasProfilerBoundary } from '../services/canvas-performance-profiler.
 import { announceAgentCollaboration } from '../services/agent-collaboration-links'
 import { buildTeamEdges, type TeamLaunch } from '../services/agent-team-template'
 import { readAgentLaunchPreferences } from '../services/agent-launch-preferences'
+import { useOrchestrationQueue } from '../hooks/useOrchestrationQueue'
 import { buildOrchestratedAgentOptions } from '../services/orchestrated-agents'
 import {
   MAX_BATCH_TASKS,
+  countOccupiedSlots,
   createOrchestration,
   layoutOrchestrationGroup,
   parseBatchText,
   patchOrchestrationTask as patchTask,
+  startQueuedTasks,
 } from '../services/orchestration-batch'
 import { buildRedactedHandoffText } from '../services/account-continuation'
 import { getAccountChainBridge } from '../services/account-chain-client'
@@ -2591,13 +2594,15 @@ function CanvasInner({
   // `openCount` é o que os tetos deixaram abrir; as demais tasks do lote ficam "esperando".
   const addOrchestrationGroup = useCallback(
     async (tasks: CanvasAgentLaunchTask[], openCount: number, cwd: string | undefined, waitingNote?: string) => {
-      const options = buildOrchestratedAgentOptions(tasks.slice(0, openCount), readAgentLaunchPreferences(), cwd)
+      // Sobre o lote inteiro, para o rótulo dizer "1/5" mesmo abrindo só 3.
+      const options = buildOrchestratedAgentOptions(tasks, readAgentLaunchPreferences(), cwd).slice(0, openCount)
       if (options.length === 0) return
       await ensureProjectGuides(options.map((option) => option.cwd))
       // Depois da espera: outro bloco pode ter entrado nesse meio-tempo.
       const current = nodesRef.current
       const terminalSize = getDefaultNodeSize('terminal', window.innerWidth)
-      const layout = layoutOrchestrationGroup(options.length, terminalSize)
+      // O grupo já nasce com o lugar das que esperam: a fila não precisa empurrar os blocos vizinhos.
+      const layout = layoutOrchestrationGroup(tasks.length, terminalSize)
       const [position] = findFreeNodePositions(current, 1, layout.groupSize, visibleCanvasBounds())
       const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
       const groupId = `group-${newId()}`
@@ -2673,6 +2678,87 @@ function CanvasInner({
     [addOrchestrationGroup],
   )
 
+  // Fila do lote: abre no mesmo grupo o que os tetos deixarem das tasks que esperam, já com o pedido enviado.
+  const openWaitingTasks = useCallback(
+    async (groupId: string) => {
+      const group = nodesRef.current.find((node) => node.id === groupId)
+      const before = (group?.data as GroupNodeData | undefined)?.orchestration
+      if (!before?.autoOpen) return
+      const waiting = before.tasks.flatMap((task, index) => (task.state === 'waiting' ? [index] : []))
+      if (waiting.length === 0) return
+      const plan = await window.felixo?.canvas?.planAgentLaunch?.({
+        count: waiting.length,
+        ocupadas: countOccupiedSlots(before.tasks),
+      })
+      if (!plan?.ok) return
+      const indexes = waiting.slice(0, plan.abrir ?? 0)
+      if (indexes.length === 0) {
+        // Sem vaga por agora, a fila segue ligada; sem chance nesta sessão, ela para e diz por quê.
+        if (plan.esgotado) {
+          updateNodeDataFrom(groupId, (data) => {
+            const orchestration = (data as GroupNodeData).orchestration
+            return orchestration ? { orchestration: { ...orchestration, autoOpen: false, queueStopped: plan.message } } : null
+          })
+        }
+        return
+      }
+      const all = buildOrchestratedAgentOptions(before.tasks, readAgentLaunchPreferences(), before.cwd, true)
+      const options = indexes.flatMap((index) => (all[index] ? [all[index]] : []))
+      if (options.length !== indexes.length) return
+      await ensureProjectGuides(options.map((option) => option.cwd))
+      // Depois da espera: o grupo pode ter sido apagado, ou a pessoa desligado a fila.
+      const current = nodesRef.current
+      const latest = current.find((node) => node.id === groupId)?.data as GroupNodeData | undefined
+      if (!latest?.orchestration?.autoOpen) return
+      const terminalSize = getDefaultNodeSize('terminal', window.innerWidth)
+      const layout = layoutOrchestrationGroup(before.tasks.length, terminalSize)
+      const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
+      const terminals = options.map(
+        (option, order): Node => ({
+          id: `terminal-${newId()}`,
+          type: 'terminal',
+          parentId: groupId,
+          extent: 'parent',
+          position: layout.childPositions[indexes[order]],
+          width: terminalSize.width,
+          height: terminalSize.height,
+          data: { ...buildTerminalNodeData(option), orderIndex: current.length + order },
+        }),
+      )
+      const terminalByTaskId = new Map(indexes.map((index, order) => [before.tasks[index].id, terminals[order].id]))
+      setNodes((existing) => {
+        let grown: Node | undefined
+        const next = existing.map((node) => {
+          const orchestration = node.id === groupId ? (node.data as GroupNodeData).orchestration : undefined
+          if (!orchestration) return node
+          grown = {
+            ...node,
+            // Lote gravado antes de o grupo reservar o lugar de todas: cresce para caber.
+            width: Math.max(node.width ?? 0, layout.groupSize.width),
+            height: Math.max(node.height ?? 0, layout.groupSize.height),
+            data: { ...node.data, orchestration: startQueuedTasks(orchestration, terminalByTaskId) },
+          }
+          return grown
+        })
+        if (!grown) return existing
+        persistNode(grown)
+        return [...next, ...terminals]
+      })
+      terminals.forEach((node) => persistNode(node))
+    },
+    [buildTerminalNodeData, ensureProjectGuides, persistNode, setNodes, updateNodeDataFrom],
+  )
+
+  const setOrchestrationAutoOpen = useCallback(
+    (groupId: string, autoOpen: boolean) => {
+      updateNodeDataFrom(groupId, (data) => {
+        const orchestration = (data as GroupNodeData).orchestration
+        return orchestration ? { orchestration: { ...orchestration, autoOpen, queueStopped: undefined } } : null
+      })
+    },
+    [updateNodeDataFrom],
+  )
+
   // Progresso de uma task do lote (estado, "já trabalhou", marcada à mão): sai do `data` ATUAL do grupo.
   const patchOrchestrationTask = useCallback(
     (groupId: string, taskId: string, patch: Partial<Omit<OrchestrationTask, 'id'>>) => {
@@ -2684,6 +2770,7 @@ function CanvasInner({
     },
     [updateNodeDataFrom],
   )
+  useOrchestrationQueue({ nodes, onPatchTask: patchOrchestrationTask, onOpenWaiting: openWaitingTasks })
 
   // Template de time: os quatro agentes nascem juntos e já ligados pelo handoff.
   const addTeamNodes = useCallback(
@@ -3042,6 +3129,7 @@ function CanvasInner({
               onInsertPrompt={insertPrompt}
               onStartOrchestrationBatch={startOrchestrationBatch}
               onPatchOrchestrationTask={patchOrchestrationTask}
+              onSetOrchestrationAutoOpen={setOrchestrationAutoOpen}
             />
           )}
         </SuperficieDestacavel>

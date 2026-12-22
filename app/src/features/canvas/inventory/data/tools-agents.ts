@@ -1066,11 +1066,11 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/OrchestrationBatchSection.tsx`,
     states: {
-      normal: 'Seção "Lote de tasks" no alto do painel Orquestrador: campo de tasks (uma por linha, "título :: contexto" opcional), campo de pasta do projeto, "Abrir agentes" e, abaixo, um bloco por lote (do mais novo ao mais antigo) com o nome do grupo, o resumo ("N de M concluídas · rodando · falharam · esperando") e uma linha por task com o estado (Esperando, Rodando, Concluída, Falhou)',
+      normal: 'Seção "Lote de tasks" no alto do painel Orquestrador: campo de tasks (uma por linha, "título :: contexto" opcional), campo de pasta do projeto, "Abrir agentes" e, abaixo, um bloco por lote (do mais novo ao mais antigo) com o nome do grupo, o resumo ("N de M concluídas · rodando · falharam · esperando") e uma linha por task com o estado (Esperando, Rodando, Concluída, Falhou) e, na que a fila abriu, "abriu por vaga"; lote com task esperando ganha o interruptor "Abrir e começar as que esperam quando houver vaga"',
       empty: 'Sem lote ainda: só o formulário e a dica; sem task escrita, "Abrir agentes" fica aria-disabled',
       pending: '"Abrindo…" no botão enquanto o main planeja a abertura e o canvas cria o grupo; um segundo clique é ignorado',
       success: '"N agentes abertos." (e "M tasks ficaram esperando: <teto atingido>" quando o teto cortou o lote) em role="status"',
-      error: 'Faixa âmbar em role="status": lote vazio, teto de agentes esgotado, Somente leitura, ou falha do IPC',
+      error: 'Faixa âmbar em role="status": lote vazio, teto de agentes esgotado, Somente leitura, ou falha do IPC; no lote, "Parou de abrir sozinho." com o motivo (teto do total ou Somente leitura)',
       disabled: '"Ir ao terminal" fica aria-disabled quando o terminal da task foi fechado',
     },
     controls: [
@@ -1089,9 +1089,16 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Grupo apagado do canvas: focusNode não acha o bloco e não faz nada',
       },
       {
+        locator: 'onChange={(autoOpen) => onSetAutoOpen(batch.groupId, autoOpen)}',
+        kind: 'toggle',
+        effect: 'Grava autoOpen no lote. Ligado, useOrchestrationQueue (montado no CanvasView, com o painel aberto ou não) espera 10 s depois de mudar a ocupação e pede canvas:plan-agent-launch { count, ocupadas }: o que couber nasce no mesmo grupo, já com o pedido enviado. Ocupa vaga de "Agentes por rodada" todo terminal que não concluiu, inclusive o que falhou; teto do total ou "Somente leitura" desligam o interruptor e mostram o motivo',
+        failure: 'Falha do IPC: nada abre e o interruptor segue ligado; a próxima mudança de ocupação tenta de novo',
+        test: { file: 'src/features/canvas/hooks/useOrchestrationQueue.test.tsx' },
+      },
+      {
         locator: 'Pedir as que esperam de novo',
         kind: 'button',
-        effect: 'Preenche o campo de tasks com os títulos das que esperam, para a pessoa enviar de novo quando houver vaga; não abre nada sozinho',
+        effect: 'Preenche o campo de tasks com título e contexto das que esperam, para a pessoa enviar de novo; não abre nada sozinho',
         failure: 'Sem falha própria (estado local); substitui o que estava escrito no campo',
       },
       {
@@ -1109,26 +1116,27 @@ export const agentToolSurfaces: InventoryElement[] = [
       },
     ],
     persistence: [
-      'canvas salvo: data.orchestration do grupo (createdAt, pasta e, por task, id, título, terminal, estado, worked, manual, nota), regravado a cada mudança de estado',
+      'canvas salvo: data.orchestration do grupo (createdAt, pasta, autoOpen, motivo da fila parada e, por task, id, título, contexto da que espera, terminal, estado, worked, manual, nota, aberta pela fila), regravado a cada mudança de estado',
       'processo principal: contador de agentes abertos por pedido ou lote, só em memória (zera ao reiniciar o app)',
     ],
     ipc: ['canvas:plan-agent-launch'],
     dependsOn: [
       'orchestration-batch (parseBatchText, deriveTaskState, listOrchestrationBatches, summarizeOrchestration)',
       'orchestrated-agents (buildOrchestratedAgentOptions)',
-      'useSessionSnapshotsSelector',
+      'useOrchestrationQueue (estado das tasks e fila, por useSessionSnapshotsSelector)',
       'window.felixo.canvas.planAgentLaunch',
       'OrchestratorPanel',
-      'CanvasView (addOrchestrationGroup, patchOrchestrationTask)',
+      'CanvasView (addOrchestrationGroup, openWaitingTasks, patchOrchestrationTask)',
     ],
     tests: [
       { file: 'src/features/canvas/services/orchestration-batch.test.ts' },
       { file: 'src/features/canvas/services/orchestrated-agents.test.ts' },
+      { file: 'src/features/canvas/hooks/useOrchestrationQueue.test.tsx' },
       { file: 'electron/services/agent-launch-ipc-handlers.test.cjs' },
     ],
     gaps: [
       {
-        what: 'As tasks que passam do teto só esperam: nada as abre quando um agente do lote conclui; a pessoa envia de novo pelo botão "Pedir as que esperam de novo"',
+        what: 'Os agentes da primeira abertura ficam com o contexto digitado, esperando o Enter da pessoa; só os que a fila abre já saem com o pedido enviado',
         risk: 'médio',
         task: '41c91f95-497e-81c1-b8b1-da9cf0c46fcb',
       },

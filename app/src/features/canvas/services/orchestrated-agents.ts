@@ -16,12 +16,16 @@ const ORCHESTRATED_RULES =
  * segue por arquivo (preset), nunca digitado. Os terminais saem com o mesmo
  * rótulo de lote e a mesma moldura, para ficarem juntos no canvas.
  *
+ * `start` envia o pedido sozinho (a fila abre sem ninguém olhando); sem ele o
+ * contexto fica digitado esperando o Enter da pessoa.
+ *
  * Módulo puro: quem cria os blocos é o canvas.
  */
 export function buildOrchestratedAgentOptions(
   tasks: readonly CanvasAgentLaunchTask[],
   preferences: AgentLaunchPreferences,
   cwd?: string,
+  start = false,
 ): NewTerminalOptions[] {
   const wanted = preferences.agentValue === SHELL_AGENT_VALUE ? FALLBACK_AGENT : preferences.agentValue
   const agent = getAgent(wanted) ?? getAgent(FALLBACK_AGENT)
@@ -60,6 +64,7 @@ export function buildOrchestratedAgentOptions(
           .join('\n'),
         skillIds: [],
         color: 'violet',
+        ...(start ? { firstRequest: 'Execute agora a task descrita no seu contexto.' } : {}),
       },
     }
   })

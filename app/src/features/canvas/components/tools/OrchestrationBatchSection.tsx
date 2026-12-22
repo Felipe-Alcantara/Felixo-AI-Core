@@ -1,18 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Node } from '@xyflow/react'
 
 import {
+  CONTEXT_SEPARATOR,
   MAX_BATCH_TASKS,
   TASK_STATE_LABEL,
-  deriveTaskState,
   listOrchestrationBatches,
   summarizeOrchestration,
 } from '../../services/orchestration-batch'
-import { useSessionSnapshotsSelector } from '../../terminal/terminal-session-context'
-import type { SessionActivity } from '../../terminal/terminal-session-api'
+import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import type { OrchestrationTask, OrchestrationTaskState } from '../../types'
 
-type LiveTerminal = { activity: SessionActivity; exitCode?: number }
 type PatchTask = (groupId: string, taskId: string, patch: Partial<Omit<OrchestrationTask, 'id'>>) => void
 
 export type OrchestrationBatchSectionProps = {
@@ -21,6 +19,8 @@ export type OrchestrationBatchSectionProps = {
   /** Abre o grupo com um terminal por task; devolve o que aconteceu, para a tela dizer. */
   onStartBatch: (text: string, cwd: string) => Promise<{ ok: boolean; message: string }>
   onPatchTask: PatchTask
+  /** "Abrir e começar as que esperam quando houver vaga", por lote. */
+  onSetAutoOpen: (groupId: string, autoOpen: boolean) => void
 }
 
 const STATE_CLASS: Record<OrchestrationTaskState, string> = {
@@ -31,12 +31,6 @@ const STATE_CLASS: Record<OrchestrationTaskState, string> = {
     'border-[color-mix(in_srgb,var(--color-error)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-error)_18%,transparent)] text-theme-error',
 }
 
-function sameLive(previous: Record<string, LiveTerminal>, next: Record<string, LiveTerminal>): boolean {
-  const keys = Object.keys(previous)
-  if (keys.length !== Object.keys(next).length) return false
-  return keys.every((key) => next[key]?.activity === previous[key].activity && next[key]?.exitCode === previous[key].exitCode)
-}
-
 /**
  * Lote de tasks do orquestrador, no painel Orquestrador: a pessoa escreve uma
  * task por linha, o app abre um grupo com um terminal por task (dentro dos
@@ -44,29 +38,19 @@ function sameLive(previous: Record<string, LiveTerminal>, next: Record<string, L
  * mora no `data` do grupo, por isso sobrevive a fechar e reabrir o painel e a
  * reiniciar o app.
  */
-export function OrchestrationBatchSection({ nodes, onFocusNode, onStartBatch, onPatchTask }: OrchestrationBatchSectionProps) {
+export function OrchestrationBatchSection({
+  nodes,
+  onFocusNode,
+  onStartBatch,
+  onPatchTask,
+  onSetAutoOpen,
+}: OrchestrationBatchSectionProps) {
   const [text, setText] = useState('')
   const [cwd, setCwd] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
   const batches = useMemo(() => listOrchestrationBatches(nodes), [nodes])
-  const terminalIds = useMemo(
-    () => batches.flatMap((batch) => batch.orchestration.tasks.flatMap((task) => (task.terminalId ? [task.terminalId] : []))),
-    [batches],
-  )
-  const select = useCallback(
-    (snapshots: Record<string, { activity: SessionActivity; exitCode?: number }>) => {
-      const live: Record<string, LiveTerminal> = {}
-      for (const id of terminalIds) {
-        const snapshot = snapshots[id]
-        if (snapshot) live[id] = { activity: snapshot.activity, exitCode: snapshot.exitCode }
-      }
-      return live
-    },
-    [terminalIds],
-  )
-  const live = useSessionSnapshotsSelector(select, sameLive)
   const existingNodeIds = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes])
 
   async function start() {
@@ -153,7 +137,6 @@ export function OrchestrationBatchSection({ nodes, onFocusNode, onStartBatch, on
                   key={task.id}
                   groupId={batch.groupId}
                   task={task}
-                  live={task.terminalId ? live[task.terminalId] : undefined}
                   terminalOpen={Boolean(task.terminalId && existingNodeIds.has(task.terminalId))}
                   onPatch={onPatchTask}
                   onFocus={onFocusNode}
@@ -161,13 +144,40 @@ export function OrchestrationBatchSection({ nodes, onFocusNode, onStartBatch, on
               ))}
             </ul>
             {waiting.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setText(waiting.map((task) => task.titulo).join('\n'))}
-                className="felixo-btn rounded-sm px-1.5 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-              >
-                Pedir as que esperam de novo
-              </button>
+              <>
+                <div className="flex items-center gap-2 text-[11px] text-zinc-300">
+                  <FelixoToggle
+                    checked={batch.orchestration.autoOpen === true}
+                    onChange={(autoOpen) => onSetAutoOpen(batch.groupId, autoOpen)}
+                    label={`Abrir e começar as que esperam de ${batch.label} quando houver vaga`}
+                  />
+                  <span>Abrir e começar as que esperam quando houver vaga</span>
+                </div>
+                {batch.orchestration.autoOpen ? (
+                  <p className="text-[10px] text-zinc-500">
+                    A próxima abre alguns segundos depois de uma concluir, já com o pedido enviado.
+                  </p>
+                ) : (
+                  batch.orchestration.queueStopped && (
+                    <p role="status" className="text-[11px] text-amber-400">
+                      Parou de abrir sozinho. {batch.orchestration.queueStopped}
+                    </p>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setText(
+                      waiting
+                        .map((task) => (task.contexto ? `${task.titulo}${CONTEXT_SEPARATOR}${task.contexto}` : task.titulo))
+                        .join('\n'),
+                    )
+                  }
+                  className="felixo-btn rounded-sm px-1.5 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+                >
+                  Pedir as que esperam de novo
+                </button>
+              </>
             )}
           </div>
         )
@@ -179,37 +189,32 @@ export function OrchestrationBatchSection({ nodes, onFocusNode, onStartBatch, on
 function TaskRow({
   groupId,
   task,
-  live,
   terminalOpen,
   onPatch,
   onFocus,
 }: {
   groupId: string
   task: OrchestrationTask
-  live: LiveTerminal | undefined
   terminalOpen: boolean
   onPatch: PatchTask
   onFocus: (nodeId: string) => void
 }) {
-  const derived = deriveTaskState(task, live?.activity, live?.exitCode)
-
-  // A atividade do terminal só existe com o app aberto: grava o que ela mostra, para valer depois de reiniciar.
-  useEffect(() => {
-    if (derived.state === task.state && (!derived.worked || task.worked === true)) return
-    onPatch(groupId, task.id, { state: derived.state, ...(derived.worked ? { worked: true } : {}) })
-  }, [derived.state, derived.worked, groupId, onPatch, task.id, task.state, task.worked])
-
   return (
     <li data-felixo-orchestration-task={task.id} className="flex items-center gap-1.5 text-[11px]">
       <span
-        data-felixo-orchestration-state={derived.state}
-        className={`shrink-0 rounded-full border px-1.5 py-px text-[10px] ${STATE_CLASS[derived.state]}`}
+        data-felixo-orchestration-state={task.state}
+        className={`shrink-0 rounded-full border px-1.5 py-px text-[10px] ${STATE_CLASS[task.state]}`}
       >
-        {TASK_STATE_LABEL[derived.state]}
+        {TASK_STATE_LABEL[task.state]}
       </span>
       <span className="min-w-0 flex-1 truncate text-zinc-200" title={task.note ? `${task.titulo} — ${task.note}` : task.titulo}>
         {task.titulo}
       </span>
+      {task.openedByQueue && (
+        <span className="shrink-0 text-[10px] text-zinc-500" title="Começou a rodar porque sobrou vaga.">
+          abriu por vaga
+        </span>
+      )}
       {task.terminalId && (
         <button
           type="button"

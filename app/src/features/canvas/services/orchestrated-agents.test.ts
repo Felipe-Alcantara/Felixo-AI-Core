@@ -80,6 +80,14 @@ describe('buildOrchestratedAgentOptions', () => {
     expect(option.args?.join(' ')).not.toContain('nao-existe')
   })
 
+  it('só a task aberta pela fila sai com o pedido enviado', () => {
+    const [byPerson] = buildOrchestratedAgentOptions([{ titulo: 'a' }], defaults)
+    const [byQueue] = buildOrchestratedAgentOptions([{ titulo: 'a' }], defaults, undefined, true)
+
+    expect(byPerson.preset).not.toHaveProperty('firstRequest')
+    expect(byQueue.preset?.firstRequest).toContain('Execute agora a task')
+  })
+
   it('lote vazio não abre nada', () => {
     expect(buildOrchestratedAgentOptions([], defaults)).toEqual([])
   })

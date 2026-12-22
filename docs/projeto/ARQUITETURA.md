@@ -398,14 +398,20 @@ filhos (`CanvasView.addOrchestrationGroup`: grupo antes dos filhos, posicoes rel
 do grupo (`GroupOrchestration`, persistido pelo `persistNode` como qualquer dado do bloco, sem
 migracao: o tipo do no continua `group`). A secao "Lote de tasks" do painel Orquestrador
 (`OrchestrationBatchSection`) tambem aceita o lote escrito pela pessoa: `parseBatchText` (uma task
-por linha, `titulo :: contexto`) e `canvas:plan-agent-launch { count }`, que aplica os mesmos tetos e
-soma no mesmo contador de `abrir-agentes`. O estado de cada task sai de `deriveTaskState` sobre a
-atividade do terminal (`useSessionSnapshotsSelector`): como uma CLI de agente nao sai ao terminar,
-"concluida" e inferida (ocioso depois de trabalhar, ou saida com codigo 0), com o botao "Marcar
-concluida" como saida e o estado final gravado para valer depois de reiniciar. Limites
-conhecidos: o total e por sessao do app, nao por execucao; o teto de custo vale na execucao do chat
-e ainda nao mede o custo de terminais abertos por esta via; o que passa do teto so espera (nada o
-abre quando um agente conclui); o lote nao vem do bloco Tarefas Notion; sem E2E no app empacotado.
+por linha, `titulo :: contexto`) e `canvas:plan-agent-launch { count, ocupadas }`, que aplica os
+mesmos tetos e soma no mesmo contador de `abrir-agentes`. O estado de cada task sai de
+`deriveTaskState` sobre a atividade do terminal; quem grava e `useOrchestrationQueue`, montado no
+`CanvasView`, para valer com o painel fechado. Como uma CLI de agente nao sai ao terminar,
+"concluida" e inferida (ocioso depois de trabalhar, ou saida com codigo 0), e so conta como
+trabalho o que vem depois de um pedido enviado (`SessionSnapshot.submitted`: a CLI iniciando
+tambem imprime e para). "Marcar concluida" e a saida manual, e o estado final fica gravado.
+Fila (opcional por lote, `autoOpen`): o mesmo hook espera `QUEUE_SETTLE_MS` depois de mudar a
+ocupacao e chama `openWaitingTasks`; vaga e `maxAgentsPerTurn` menos os terminais nao concluidos
+(falha segura a vaga), e o processo principal responde `esgotado` quando o total ou "Somente
+leitura" nao deixam mais, o que desliga a fila com o motivo. So o que a fila abre sai com o pedido
+enviado (`preset.firstRequest`). Limites conhecidos: o total e por sessao do app, nao por execucao;
+o teto de custo vale na execucao do chat e ainda nao mede o custo de terminais abertos por esta
+via; o lote nao vem do bloco Tarefas Notion; sem E2E no app empacotado.
 
 ## Perguntas com opcoes de um agente (felixo perguntar)
 

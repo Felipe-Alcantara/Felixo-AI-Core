@@ -44,6 +44,10 @@ export type OrchestrationTask = {
   manual?: boolean
   /** Por que ela espera (teto atingido) ou por que falhou. */
   note?: string
+  /** Detalhe que vai ao agente; guardado enquanto a task espera, para a fila poder abri-la depois. */
+  contexto?: string
+  /** A fila abriu esta task porque sobrou vaga. */
+  openedByQueue?: boolean
 }
 
 /** O lote de tasks que um grupo do canvas orquestra (ver `orchestration-batch.ts`). */
@@ -51,6 +55,10 @@ export type GroupOrchestration = {
   createdAt: string
   cwd?: string
   tasks: OrchestrationTask[]
+  /** A pessoa autorizou abrir e começar as que esperam quando houver vaga. */
+  autoOpen?: boolean
+  /** Por que a fila parou sozinha (teto do total ou "Somente leitura"). */
+  queueStopped?: string
 }
 
 export type GroupNodeData = {

@@ -88,6 +88,7 @@ export function createOrchestration(params: {
             id: params.newId(),
             titulo: task.titulo,
             state: 'waiting',
+            ...(task.contexto ? { contexto: task.contexto } : {}),
             ...(params.waitingNote ? { note: params.waitingNote } : {}),
           }
     }),
@@ -99,7 +100,9 @@ export function createOrchestration(params: {
  *
  * Um agente de CLI não sai quando acaba a task, então "concluída" é o agente
  * ter voltado a esperar (`idle`) depois de trabalhar; "ocioso" sem ter
- * trabalhado ainda é "rodando". Sair com código 0 também conclui; erro ou
+ * trabalhado ainda é "rodando". Só conta como trabalho o que vem depois de um
+ * pedido enviado (`submitted`): a CLI iniciando também imprime e para, com a
+ * task ainda por enviar. Sair com código 0 também conclui; erro ou
  * código diferente de 0 é falha. O que a pessoa marcou à mão vale mais que a
  * atividade, e depois de reiniciar o app (`starting`) o último estado final
  * conhecido continua valendo em vez de voltar para "rodando".
@@ -108,6 +111,7 @@ export function deriveTaskState(
   task: OrchestrationTask,
   activity: SessionActivity | undefined,
   exitCode?: number,
+  submitted?: boolean,
 ): { state: OrchestrationTaskState; worked: boolean } {
   const worked = task.worked === true
   if (task.manual && task.state === 'done') return { state: 'done', worked }
@@ -120,7 +124,7 @@ export function deriveTaskState(
       return { state: exitCode !== undefined && exitCode !== 0 ? 'failed' : 'done', worked }
     case 'working':
     case 'waiting_approval':
-      return { state: 'running', worked: true }
+      return { state: 'running', worked: worked || submitted === true }
     case 'idle':
       return { state: worked ? 'done' : 'running', worked }
     default:
@@ -148,6 +152,30 @@ export function patchOrchestrationTask(
   return {
     ...orchestration,
     tasks: orchestration.tasks.map((task) => (task.id === taskId ? { ...task, ...patch } : task)),
+  }
+}
+
+/**
+ * Vagas de "Agentes por rodada" que o lote ocupa: todo terminal aberto que não
+ * concluiu. A que falhou também segura a dela, para uma CLI quebrada não gastar
+ * a fila inteira; "Marcar concluída" solta.
+ */
+export function countOccupiedSlots(tasks: readonly OrchestrationTask[]): number {
+  return tasks.filter((task) => task.terminalId && task.state !== 'done').length
+}
+
+/** As tasks que a fila acabou de abrir: ganham terminal e perdem o motivo da espera. */
+export function startQueuedTasks(
+  orchestration: GroupOrchestration,
+  terminalByTaskId: ReadonlyMap<string, string>,
+): GroupOrchestration {
+  return {
+    ...orchestration,
+    tasks: orchestration.tasks.map((task) => {
+      const terminalId = terminalByTaskId.get(task.id)
+      if (!terminalId) return task
+      return { ...task, note: undefined, terminalId, state: 'running', openedByQueue: true }
+    }),
   }
 }
 

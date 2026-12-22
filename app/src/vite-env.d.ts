@@ -1061,7 +1061,9 @@ declare global {
         onGithubRequests: (callback: (data: { requests: CanvasGithubRequest[] }) => void) => () => void
         planAgentLaunch: (params: {
           count: number
-        }) => Promise<CliInvokeResult & { abrir?: number }>
+          /** Vagas de "Agentes por rodada" que o lote ainda ocupa (a fila). */
+          ocupadas?: number
+        }) => Promise<CliInvokeResult & { abrir?: number; esgotado?: boolean }>
         onAgentLaunches: (
           callback: (data: { requests: CanvasAgentLaunchRequest[] }) => void,
         ) => () => void

@@ -617,15 +617,27 @@ moldura violeta.
 **Lote de tasks no painel Orquestrador.** Você também pode escrever o lote à mão: no painel
 **Orquestrador** (menu Ferramentas, grupo Operação), a seção **Lote de tasks** recebe uma task por
 linha (até 20; `título :: contexto` dá mais detalhe ao agente) e uma pasta de projeto opcional.
-**Abrir agentes** cria o mesmo grupo, com um terminal por task, dentro dos mesmos tetos; o que
-passar do teto fica **Esperando**, com o motivo, e **Pedir as que esperam de novo** devolve esses
-títulos ao campo. Cada lote mostra o resumo ("3 de 4 concluídas · 1 esperando") e uma linha por
-task com o estado e dois botões: **Ir ao terminal** e **Marcar concluída** (ou **Reabrir**).
-Os estados são **Esperando**, **Rodando**, **Concluída** e **Falhou**. Um agente de CLI não sai
-quando termina, então "Concluída" significa que o agente voltou a esperar depois de trabalhar (ou
-saiu com código 0); se o desencontro acontecer, marque à mão. O progresso fica gravado no grupo:
-sobrevive a fechar o painel, recarregar o canvas e reiniciar o app. Ainda não abrem sozinhas as
-tasks que esperam quando um agente conclui, e o lote não vem da seleção no bloco Tarefas Notion.
+**Abrir agentes** cria o mesmo grupo, com um terminal por task, dentro dos mesmos tetos. Como em
+todo agente novo, o contexto com a task fica digitado esperando o seu **Enter** em cada terminal. O
+que passar do teto fica **Esperando**, com o motivo, e o grupo já reserva o lugar dessas tasks.
+
+Para não precisar voltar ao painel, ligue no lote **Abrir e começar as que esperam quando houver
+vaga**. Cada vez que uma task conclui, a próxima abre no mesmo grupo alguns segundos depois, **já
+com o pedido enviado** (isso gasta uso sem você pedir de novo), e a linha dela diz "abriu por
+vaga". A resposta fica guardada no lote e vale mesmo com o painel fechado. "Vaga" é o teto
+**Agentes por rodada** menos as tasks abertas que ainda não concluíram; a que **falhou** também
+segura a vaga, para uma CLI com problema não gastar a fila inteira (**Marcar concluída** a solta,
+e o mesmo vale para um terminal que você fechou). Quando o teto **Agentes no total** acaba, ou o
+orquestrador está em **Somente leitura**, o interruptor desliga sozinho e diz o motivo. Sem ligar,
+**Pedir as que esperam de novo** devolve títulos e contextos ao campo.
+
+Cada lote mostra o resumo ("3 de 4 concluídas · 1 esperando") e uma linha por task com o estado e
+dois botões: **Ir ao terminal** e **Marcar concluída** (ou **Reabrir**). Os estados são
+**Esperando**, **Rodando**, **Concluída** e **Falhou**. Um agente de CLI não sai quando termina,
+então "Concluída" significa que o agente voltou a esperar depois de trabalhar num pedido enviado
+(ou saiu com código 0); se o desencontro acontecer, marque à mão. O progresso fica gravado no
+grupo: sobrevive a fechar o painel, recarregar o canvas e reiniciar o app. O lote ainda não vem da
+seleção no bloco Tarefas Notion.
 
 ### Configurações
 

@@ -23,6 +23,7 @@ type OrchestratorPanelProps = {
   onFocusNode: OrchestrationBatchSectionProps['onFocusNode']
   onStartBatch: OrchestrationBatchSectionProps['onStartBatch']
   onPatchTask: OrchestrationBatchSectionProps['onPatchTask']
+  onSetAutoOpen: OrchestrationBatchSectionProps['onSetAutoOpen']
 }
 
 /**
@@ -43,6 +44,7 @@ export function OrchestratorPanel({
   onFocusNode,
   onStartBatch,
   onPatchTask,
+  onSetAutoOpen,
 }: OrchestratorPanelProps) {
   const [draft, setDraft] = useState<OrchestratorSettings>(defaultOrchestratorSettings)
   const spawnableModels = useOrchestratorModels()
@@ -90,6 +92,7 @@ export function OrchestratorPanel({
         onFocusNode={onFocusNode}
         onStartBatch={onStartBatch}
         onPatchTask={onPatchTask}
+        onSetAutoOpen={onSetAutoOpen}
       />
 
       {loading ? (

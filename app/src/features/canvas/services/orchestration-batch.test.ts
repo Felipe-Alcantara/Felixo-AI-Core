@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest'
 import type { OrchestrationTask } from '../types'
 import {
   MAX_BATCH_TASKS,
+  countOccupiedSlots,
   createOrchestration,
   deriveTaskState,
   layoutOrchestrationGroup,
   listOrchestrationBatches,
   parseBatchText,
   patchOrchestrationTask,
+  startQueuedTasks,
   summarizeOrchestration,
 } from './orchestration-batch'
 
@@ -104,9 +106,15 @@ describe('deriveTaskState', () => {
     expect(deriveTaskState(task({ terminalId: undefined, state: 'waiting' }), 'working')).toEqual({ state: 'waiting', worked: false })
   })
 
-  it('trabalhando ou esperando aprovação é rodando e marca que já trabalhou', () => {
-    expect(deriveTaskState(task(), 'working')).toEqual({ state: 'running', worked: true })
-    expect(deriveTaskState(task(), 'waiting_approval')).toEqual({ state: 'running', worked: true })
+  it('trabalhando ou esperando aprovação depois de um pedido enviado marca que já trabalhou', () => {
+    expect(deriveTaskState(task(), 'working', undefined, true)).toEqual({ state: 'running', worked: true })
+    expect(deriveTaskState(task(), 'waiting_approval', undefined, true)).toEqual({ state: 'running', worked: true })
+  })
+
+  it('a CLI iniciando, sem pedido enviado, não conta como trabalho nem conclui a task', () => {
+    expect(deriveTaskState(task(), 'working')).toEqual({ state: 'running', worked: false })
+    expect(deriveTaskState(task(), 'waiting_approval')).toEqual({ state: 'running', worked: false })
+    expect(deriveTaskState(task(), 'idle')).toEqual({ state: 'running', worked: false })
   })
 
   it('ocioso sem ter trabalhado ainda é rodando; ocioso depois de trabalhar é concluída', () => {
@@ -164,5 +172,47 @@ describe('listOrchestrationBatches', () => {
 
     expect(batches.map((batch) => batch.groupId)).toEqual(['group-novo', 'group-velho'])
     expect(batches.map((batch) => batch.label)).toEqual(['Orquestração', 'Velho'])
+  })
+})
+
+describe('fila do lote', () => {
+  const lote = createOrchestration({
+    tasks: [{ titulo: 'a' }, { titulo: 'b', contexto: 'detalhe' }, { titulo: 'c', contexto: 'outro' }],
+    terminalIds: ['terminal-a'],
+    waitingNote: 'Teto atingido.',
+    now: new Date('2026-12-22T00:00:00Z'),
+    newId: (() => {
+      let n = 0
+      return () => `id-${++n}`
+    })(),
+  })
+
+  it('guarda o contexto só de quem espera, para a fila poder abrir depois', () => {
+    expect(lote.tasks.map((item) => item.contexto)).toEqual([undefined, 'detalhe', 'outro'])
+  })
+
+  it('ocupa vaga todo terminal que não concluiu, inclusive o que falhou', () => {
+    expect(
+      countOccupiedSlots([
+        task({ state: 'running' }),
+        task({ state: 'failed' }),
+        task({ state: 'done' }),
+        task({ state: 'waiting', terminalId: undefined }),
+      ]),
+    ).toBe(2)
+  })
+
+  it('a task aberta pela fila ganha terminal, perde o motivo da espera e fica marcada', () => {
+    const next = startQueuedTasks(lote, new Map([['id-2', 'terminal-b']]))
+
+    expect(next.tasks[1]).toEqual({
+      id: 'id-2',
+      titulo: 'b',
+      contexto: 'detalhe',
+      terminalId: 'terminal-b',
+      state: 'running',
+      openedByQueue: true,
+    })
+    expect(next.tasks[2]).toBe(lote.tasks[2])
   })
 })
