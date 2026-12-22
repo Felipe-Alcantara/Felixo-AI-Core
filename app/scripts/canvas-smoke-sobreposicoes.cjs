@@ -1076,14 +1076,16 @@ async function checarPopoverDoExcalidrawEmBlocoPequeno(page) {
       gatilho.click()
       const menu = await esperar(() => bloco.querySelector('.dropdown-menu-container'))
       if (!menu) return { semMenu: true }
-      const caixa = (r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height })
       const nr = bloco.getBoundingClientRect()
+      // Em pixels do bloco, a partir do canto dele: com o canvas afastado, 7 px na tela podem ser 40 no cartão.
+      const zoom = nr.width / bloco.offsetWidth
+      const caixa = (r) => ({ left: (r.left - nr.left) / zoom, top: (r.top - nr.top) / zoom, right: (r.right - nr.left) / zoom, bottom: (r.bottom - nr.top) / zoom, width: r.width / zoom, height: r.height / zoom })
       const mr = menu.getBoundingClientRect()
       const gr = gatilho.getBoundingClientRect()
       // Um ponto do menu que está fora do cartão: se o clique o alcança, o menu aparece; se não, foi cortado.
-      const fora = mr.bottom > nr.bottom + 8 ? { x: (mr.left + mr.right) / 2, y: nr.bottom + 6 } : mr.right > nr.right + 8 ? { x: nr.right + 6, y: (mr.top + mr.bottom) / 2 } : null
+      const fora = mr.bottom > nr.bottom + 8 * zoom ? { x: (mr.left + mr.right) / 2, y: nr.bottom + 6 * zoom } : mr.right > nr.right + 8 * zoom ? { x: nr.right + 6 * zoom, y: (mr.top + mr.bottom) / 2 } : null
       const hit = fora ? document.elementFromPoint(fora.x, fora.y) : null
-      return { bloco: caixa(nr), menu: caixa(mr), gatilho: caixa(gr), pontoForaAlcancaOMenu: fora ? Boolean(hit) && menu.contains(hit) : null }
+      return { zoom, bloco: caixa(nr), menu: caixa(mr), gatilho: caixa(gr), pontoForaAlcancaOMenu: fora ? Boolean(hit) && menu.contains(hit) : null }
     })
     if (!medidas) return [naoMedido('excalidraw-popover-em-bloco-pequeno', caso, 'o botão "More tools" do Excalidraw não apareceu')]
     if (medidas.semMenu) return [naoMedido('excalidraw-popover-em-bloco-pequeno', caso, 'o menu "More tools" não abriu')]
