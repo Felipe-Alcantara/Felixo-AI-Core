@@ -2921,6 +2921,12 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
   border-left: 0;
 }
 
+/* Os pedidos dos agentes e as aprovações (z 40 e 50) ficavam atrás da gaveta em tela cheia:
+   quem esperava resposta não aparecia. Abaixo da pergunta do agente (z 65) e dos menus de link. */
+body:has(.felixo-terminal-drawer--fullscreen) :is([data-felixo-pending-stack], div:has(> [data-felixo-agent-browser-request], > [data-felixo-agent-webpage-inspect], > [data-felixo-agent-webpage-act])) {
+  z-index: 61;
+}
+
 /* Arrastar um cabeçalho sobre outro painel: a metade onde ele vai ficar (borda) ou o painel
    inteiro (meio, troca). Só sinaliza; quem recebe o soltar é o painel. */
 .felixo-pane-drop-preview {
