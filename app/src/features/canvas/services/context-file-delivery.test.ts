@@ -94,6 +94,17 @@ describe('context-file-delivery', () => {
     expect(reference).toContain('Leia com: felixo context read "felixo-context-1-catalog-prompt.txt"')
   })
 
+  it('com o pedido da pessoa entre os arquivos enviados, manda executá-lo depois de ler', () => {
+    const contexto = { kind: 'initial-context' as const, name: 'a.txt' }
+    const pedido = { kind: 'manual-prompt' as const, name: 'b.txt' }
+
+    // Sem a frase o agente lia o "Primeiro pedido" como contexto e perguntava o que fazer.
+    expect(buildContextFileReferences([contexto, pedido], true)).toContain('O arquivo manual-prompt é o pedido da pessoa: depois de ler tudo, execute-o.')
+    expect(buildContextFileReferences([contexto], true)).not.toContain('execute-o')
+    // Sem Enter a pessoa ainda vai escrever o que quer.
+    expect(buildContextFileReferences([contexto, pedido], false)).not.toContain('execute-o')
+  })
+
   it('marks inline fallback visibly', () => {
     expect(buildInlineFallback('corpo\r')).toMatch(/^AVISO DO FELIXO AI CORE/)
     expect(buildInlineFallback('corpo\r').endsWith('\r')).toBe(true)

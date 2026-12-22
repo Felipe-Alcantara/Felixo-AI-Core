@@ -192,6 +192,10 @@ export function buildContextFileReferences(
       `  Leia com: ${command} context read ${quoteContextFileName(name)}`,
       ...(powerShell ? [`  No PowerShell: & ${command} context read ${quoteContextFileName(name)}`] : []),
     ]),
+    // Já enviado, o pedido é para fazer: só "leia antes de agir" deixava o agente perguntando o que fazer.
+    ...(submitted && files.some(({ kind }) => kind === 'manual-prompt')
+      ? ['O arquivo manual-prompt é o pedido da pessoa: depois de ler tudo, execute-o.']
+      : []),
   ]
   const reference = lines.join('\n')
   // Sem Enter, a pessoa escreve em seguida na mesma linha: o espaço separa o pedido dela do nome do arquivo.
