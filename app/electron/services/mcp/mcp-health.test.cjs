@@ -164,6 +164,15 @@ test('saúde por lista: handshake e tools/list, sem chamar ferramenta', async ()
   }
 })
 
+test('http: conector que só pede login na primeira ferramenta (Shopify) também pede login', async () => {
+  const resultado = await comServidorHttp((_req, res, mensagem) => {
+    if (mensagem.method === 'tools/call') return res.writeHead(401).end()
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ jsonrpc: '2.0', id: mensagem.id, result: {} }))
+  }, remoto)
+  assert.equal(resultado.precisaLogin, true)
+})
+
 test('saúde por endereço usa a url da entrada', async () => {
   const resultado = await comServidorHttp(
     (_req, res) => res.writeHead(503).end(),

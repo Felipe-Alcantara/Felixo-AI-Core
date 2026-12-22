@@ -23,6 +23,7 @@ const INITIALIZE = {
   params: { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'felixo-ai-core', version: '1' } },
 }
 const INITIALIZED = { jsonrpc: '2.0', method: 'notifications/initialized' }
+const PEDE_LOGIN = { ok: false, precisaLogin: true, message: 'O servidor pede login. Ele é feito pelo próprio agente, no navegador.' }
 const toolCall = (name, args = {}) => ({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } })
 const TOOL_LIST = { jsonrpc: '2.0', id: 2, method: 'tools/list' }
 const LIMITE = 'Muitas buscas seguidas; tente em alguns minutos.'
@@ -199,7 +200,7 @@ async function httpSession({ server, depois, ferramenta, fetchImpl, signal, limp
     const marcaDeCota = ({ cota, retryAfter }) => (cota ? { cota, retryAfter } : {})
     const first = await post(INITIALIZE)
     if (first.status === 401 || first.status === 403) {
-      return { ok: false, precisaLogin: true, message: 'O servidor pede login. Ele é feito pelo próprio agente, no navegador.', ...marcaDeCota(first) }
+      return { ...PEDE_LOGIN, ...marcaDeCota(first) }
     }
     if (!first.answer) {
       return { ok: false, message: first.status === 429 ? LIMITE : `O servidor respondeu ${first.status} sem uma resposta MCP.`, ...marcaDeCota(first) }
@@ -207,6 +208,8 @@ async function httpSession({ server, depois, ferramenta, fetchImpl, signal, limp
     if (first.answer.error || !depois) return judge(first.answer, null, limpar)
     await post(INITIALIZED)
     const second = await post(depois)
+    // Há conector que aceita o initialize sem login e só o pede na primeira ferramenta.
+    if (second.status === 401) return { ...PEDE_LOGIN, ...marcaDeCota(second) }
     if (!second.answer) {
       const pedido = ferramenta ? `chamar ${ferramenta}` : 'listar as ferramentas'
       return { ok: false, message: second.status === 429 ? LIMITE : `O servidor respondeu ${second.status} ao ${pedido}.`, ...marcaDeCota(second) }
