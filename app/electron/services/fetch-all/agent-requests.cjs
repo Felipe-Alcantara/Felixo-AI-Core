@@ -22,11 +22,15 @@ const { normalizarScript } = require('../agent-userscripts.cjs')
 const path = require('node:path')
 
 const { EXTERNAL_WEB_SCHEMES, classifyExternalUrl } = require('../external-url-policy.cjs')
+const { ID_ROTINA, normalizeRoutine } = require('../../core/routines.cjs')
 
 /** Intenções aceitas. Lista fechada de propósito. */
 const ACOES_ACEITAS = [
   'executar-plano',
   'abrir-pagina',
+  // Rotinas do sistema: nunca resolvidas sozinhas (ver routines-ipc-handlers.cjs).
+  'rotina-criar',
+  'rotina-remover',
   'canvas-listar',
   'canvas-ler',
   'canvas-escrever',
@@ -129,6 +133,16 @@ function normalizarPedido(acao, opcoes = {}) {
     throw new Error(
       `Ação não reconhecida: "${nome}". Aceita: ${ACOES_ACEITAS.join(', ')}.`,
     )
+  }
+
+  if (nome === 'rotina-criar') {
+    return { acao: nome, comCommit: false, rotina: normalizeRoutine(opcoes?.rotina) }
+  }
+
+  if (nome === 'rotina-remover') {
+    const rotinaId = typeof opcoes?.rotinaId === 'string' ? opcoes.rotinaId.trim() : ''
+    if (!ID_ROTINA.test(rotinaId)) throw new Error('Informe o id da rotina (veja "felixo rotina listar").')
+    return { acao: nome, comCommit: false, rotinaId }
   }
 
   if (nome === 'abrir-pagina') {

@@ -136,6 +136,11 @@ contextBridge.exposeInMainWorld('felixo', {
     getAutoOpen: () => ipcRenderer.invoke('onboarding:get-auto-open'),
     setAutoOpen: (enabled) => ipcRenderer.invoke('onboarding:set-auto-open', enabled),
   },
+  routines: {
+    list: () => ipcRenderer.invoke('routines:list'),
+    remove: (id) => ipcRenderer.invoke('routines:remove', { id }),
+    setPaused: (id, pausada) => ipcRenderer.invoke('routines:set-paused', { id, pausada }),
+  },
   autostart: {
     getConfig: () => ipcRenderer.invoke('autostart:get-config'),
     setEnabled: (enabled) => ipcRenderer.invoke('autostart:set-enabled', enabled),
@@ -385,6 +390,14 @@ contextBridge.exposeInMainWorld('felixo', {
       const handler = (_event, data) => callback(data)
       ipcRenderer.on('canvas:agent-scripts', handler)
       return () => ipcRenderer.removeListener('canvas:agent-scripts', handler)
+    },
+    // Rotinas do sistema que um agente propõe criar ou remover: esperam o clique da pessoa.
+    listRoutineRequests: () => ipcRenderer.invoke('canvas:list-routine-requests'),
+    decideRoutineRequest: (params) => ipcRenderer.invoke('canvas:decide-routine-request', params),
+    onRoutineRequests: (callback) => {
+      const handler = (_event, data) => callback(data)
+      ipcRenderer.on('canvas:routine-requests', handler)
+      return () => ipcRenderer.removeListener('canvas:routine-requests', handler)
     },
     // Comandos git/gh que um agente pede com OUTRA conta do GitHub (`felixo github pedir`).
     listGithubRequests: () => ipcRenderer.invoke('github:list-requests'),

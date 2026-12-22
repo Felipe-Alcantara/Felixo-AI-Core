@@ -24,6 +24,7 @@ const nodeFs = require('node:fs')
 const nodePath = require('node:path')
 const { getAppPaths } = require('../core/app-paths.cjs')
 const { CODIGO_MAX } = require('../services/agent-userscripts.cjs')
+const { describeRoutine } = require('../core/routines.cjs')
 const { createFetchAllService } = require('../services/fetch-all-service.cjs')
 const {
   VALIDADE_MS,
@@ -112,6 +113,7 @@ const VERBOS = ['varrer', 'estado', 'pedir-execucao', 'ver-pedido']
 const FERRAMENTAS_BROWSER = ['browser', 'navegador']
 const FERRAMENTAS_CONTEXT = ['context', 'contexto']
 const FERRAMENTAS_CANVAS = ['canvas']
+const FERRAMENTAS_ROTINA = ['rotina', 'routine']
 const VERBOS_BROWSER_ABRIR = ['open', 'abrir']
 const VERBOS_BROWSER_STATUS = ['status', 'ver-pedido']
 // Olhar um bloco Página Web: só leitura, mas sempre com a permissão da pessoa.
@@ -379,6 +381,55 @@ async function executar(argumentos, dependencias = {}) {
     }
 
     return { saida: `${AJUDA}\n\n${obterAjudaDevtools()}`, codigo: 2 }
+  }
+
+  if (FERRAMENTAS_ROTINA.includes(ferramenta)) {
+    const { arquivoRotinas = () => nodePath.join(getAppPaths().config, 'rotinas.json') } = dependencias
+    let rotinas = []
+    try {
+      rotinas = JSON.parse(nodeFs.readFileSync(arquivoRotinas(), 'utf8')).rotinas ?? []
+    } catch (error) {
+      if (error?.code !== 'ENOENT') return { saida: '', erro: 'Não consegui ler a lista de rotinas do app.', codigo: 1 }
+    }
+    if (verbo === 'listar' || verbo === 'list') {
+      if (opcoes.json === true) return { saida: JSON.stringify({ rotinas }, null, 2), codigo: 0 }
+      if (rotinas.length === 0) return { saida: 'Nenhuma rotina criada pelo app.', codigo: 0 }
+      return {
+        saida: rotinas
+          .map((rotina) => {
+            const { oque, quando } = describeRoutine(rotina)
+            return `${rotina.id}  ${rotina.pausada ? 'pausada' : 'ativa  '}  ${rotina.nome}: ${oque}; ${quando}`
+          })
+          .join('\n'),
+        codigo: 0,
+      }
+    }
+    try {
+      let pedido
+      if (verbo === 'propor') {
+        const { nome, acao, atalho, quando, hora, dia, data } = opcoes
+        pedido = criarPedidos().registrar('rotina-criar', {
+          rotina: { nome, acao, atalho, quando, hora, dia, data },
+          origem: diretorioAtual(),
+        })
+      } else if (verbo === 'remover' || verbo === 'remove') {
+        if (!rotinas.some((rotina) => rotina.id === argumento)) {
+          return { saida: '', erro: 'Informe o id de uma rotina de "felixo rotina listar".', codigo: 2 }
+        }
+        pedido = criarPedidos().registrar('rotina-remover', { rotinaId: argumento, origem: diretorioAtual() })
+      } else {
+        return { saida: '', erro: 'Use: felixo rotina propor|listar|remover (veja "felixo --help").', codigo: 2 }
+      }
+      return {
+        saida:
+          opcoes.json === true
+            ? JSON.stringify({ pedido }, null, 2)
+            : `Pedido ${pedido.id} registrado. Nada muda no computador até a pessoa confirmar no painel de aprovações do canvas; confira com "felixo canvas ver-pedido ${pedido.id}".`,
+        codigo: 0,
+      }
+    } catch (error) {
+      return { saida: '', erro: error instanceof Error ? error.message : 'Não foi possível registrar o pedido.', codigo: 2 }
+    }
   }
 
   if (FERRAMENTAS_PERGUNTAR.includes(ferramenta)) {
@@ -954,6 +1005,21 @@ function descreverPedido(pedido, agora = Date.now()) {
       `  comando: ${pedido.executavel} ${(pedido.args ?? []).join(' ')}`,
       `  estado: ${pedido.estado} (${desfecho})`,
     ].join('\n')
+  }
+  if (pedido.acao === 'rotina-criar' || pedido.acao === 'rotina-remover') {
+    const desfecho = {
+      pendente: 'esperando a pessoa confirmar no app',
+      aceito: 'confirmado e feito pelo app',
+      recusado: `recusado: ${pedido.resultado?.message ?? 'motivo não informado'}`,
+    }[pedido.estado]
+    return [
+      `Pedido ${pedido.id}`,
+      `  ação: ${pedido.acao}`,
+      `  estado: ${pedido.estado} (${desfecho ?? 'desconhecido'})`,
+      pedido.resultado?.rotinaId ? `  rotina: ${pedido.resultado.rotinaId}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n')
   }
   const pagina = pedido.acao === 'abrir-pagina'
   const estados = pagina
