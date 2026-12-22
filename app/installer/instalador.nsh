@@ -106,3 +106,97 @@ Var pid
 !macro customUnInstallCheckCurrentUser
   !insertmacro felixoResultadoDaDesinstalacao
 !macroend
+
+; Tira de %TEMP% uma instalação que nasceu lá (um release smoke antigo rodava o
+; instalador com `/S /D=%TEMP%\...`). O atualizador instala por cima da pasta
+; gravada em `InstallLocation`, então cada versão nova mantinha o lugar errado,
+; e a limpeza automática do Windows podia apagar o app.
+;
+; Roda no fim da seção de instalação, com a pasta antiga já atualizada e
+; registrada: se a cópia falhar (disco, permissão, arquivo em uso), a pessoa
+; continua com ela, que abre, e a próxima atualização tenta de novo. A pasta
+; antiga não é apagada aqui: o app faz isso ao abrir da pasta nova, depois de
+; corrigir o que é da pessoa (`electron/core/mudanca-de-pasta.cjs`).
+!macro customInstall
+  Var /GLOBAL felixoAnterior
+  Var /GLOBAL felixoPadrao
+  Var /GLOBAL felixoPadraoExistia
+  Var /GLOBAL felixoPastaLonga
+  Var /GLOBAL felixoTempLongo
+
+  ; O mesmo tipo de instalação, na pasta padrão dele. A pasta anterior foi lida
+  ; do registro pelo electron-builder antes da desinstalação.
+  ${if} $installMode == "all"
+    StrCpy $felixoAnterior $perMachineInstallationFolder
+    StrCpy $felixoPadrao "$PROGRAMFILES64\${APP_FILENAME}"
+  ${else}
+    StrCpy $felixoAnterior $perUserInstallationFolder
+    StrCpy $felixoPadrao "$LOCALAPPDATA\Programs\${APP_FILENAME}"
+  ${endIf}
+
+  StrCpy $felixoPastaLonga $INSTDIR
+  !insertmacro felixoCaminhoLongo $felixoPastaLonga
+  StrCpy $felixoTempLongo $TEMP
+  !insertmacro felixoCaminhoLongo $felixoTempLongo
+
+  ; Atualização no mesmo lugar: a pasta de agora é a anterior (o assistente pode
+  ; acrescentar `\${APP_FILENAME}`). Instalação nova com `/D=` fica onde pediram.
+  StrLen $0 $felixoAnterior
+  StrCpy $0 $INSTDIR $0
+  ; `$TEMP` é de quem roda o instalador: elevado por outra conta, é a pasta dela,
+  ; e o que reconhece a da pessoa é o trecho padrão do Windows.
+  StrLen $1 "$felixoTempLongo\"
+  StrCpy $1 $felixoPastaLonga $1
+  ${StrContains} $2 "\AppData\Local\Temp\" $felixoPastaLonga
+
+  ${if} $felixoAnterior != ""
+  ${andIf} $0 == $felixoAnterior
+    ${if} $1 == "$felixoTempLongo\"
+    ${orIf} $2 != ""
+      StrCpy $felixoPadraoExistia "0"
+      ${if} ${FileExists} "$felixoPadrao\*.*"
+        StrCpy $felixoPadraoExistia "1"
+      ${endIf}
+
+      ; O pacote extraído não serve mais: sem ele, a cópia não pede mais disco
+      ; do que a atualização já pediu.
+      RMDir /r "$PLUGINSDIR\7z-out"
+      ClearErrors
+      CreateDirectory "$felixoPadrao"
+      CopyFiles /SILENT "$INSTDIR\*.*" "$felixoPadrao"
+
+      ${if} ${Errors}
+      ${orIfNot} ${FileExists} "$felixoPadrao\${APP_EXECUTABLE_FILENAME}"
+      ${orIfNot} ${FileExists} "$felixoPadrao\resources\app.asar"
+        ${if} $felixoPadraoExistia == "0"
+          RMDir /r "$felixoPadrao"
+        ${endIf}
+        ClearErrors
+      ${else}
+        ; Os bilhetes que o app lê, em UTF-16: o caminho pode ter acento.
+        FileOpen $0 "$felixoPadrao\instalacao-anterior.txt" w
+        FileWriteUTF16LE $0 $felixoAnterior
+        FileClose $0
+        FileOpen $0 "$INSTDIR\instalacao-nova.txt" w
+        FileWriteUTF16LE $0 "$felixoPadrao\${APP_EXECUTABLE_FILENAME}"
+        FileClose $0
+
+        StrCpy $INSTDIR $felixoPadrao
+        StrCpy $appExe "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+        SetOutPath $INSTDIR
+        !insertmacro registryAddInstallInfo
+        !insertmacro registerFileAssociations
+        ; Só os atalhos que existem: quem apagou o da Área de Trabalho não o quer de volta.
+        StrCpy $keepShortcuts "false"
+        ${if} ${FileExists} "$newStartMenuLink"
+          !insertmacro addStartMenuLink $keepShortcuts
+        ${else}
+          StrCpy $launchLink $appExe
+        ${endIf}
+        ${if} ${FileExists} "$newDesktopLink"
+          !insertmacro addDesktopLink $keepShortcuts
+        ${endIf}
+      ${endIf}
+    ${endIf}
+  ${endIf}
+!macroend

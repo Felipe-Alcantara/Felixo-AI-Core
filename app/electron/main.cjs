@@ -218,6 +218,7 @@ const { isReleaseSmokeProcess } = require('./core/release-smoke-mode.cjs')
 const { createSecretVault } = require('./services/secret-vault.cjs')
 const { createVaultMirror, resumoDoCofre } = require('./services/vault-mirror.cjs')
 const { claimSingleInstance, fileFromArgv } = require('./core/single-instance.cjs')
+const { abrirInstalacaoNova, concluirMudancaDePasta } = require('./core/mudanca-de-pasta.cjs')
 const { wantsQuickQuestion, ensureQuickQuestionFolder } = require('./core/quick-question.cjs')
 const {
   persistGraphicsMode,
@@ -415,6 +416,10 @@ const devUserDataOverride = resolveDevUserDataOverride({
 if (devUserDataOverride) {
   app.setPath('userData', devUserDataOverride)
 }
+
+// O app saiu de %TEMP% e isto ainda é a pasta antiga (ícone fixado, "iniciar com o
+// Windows"): abre a nova e encerra na hora, antes da trava que a nova vai pedir.
+if (!isReleaseSmoke) abrirInstalacaoNova({ app })
 
 // Uma instância por pasta de dados (`core/single-instance.cjs`): abrir de novo
 // foca a janela que já existe e entrega a ela o `.fxai` pedido. Vem logo depois
@@ -1444,6 +1449,15 @@ app.whenReady().then(async () => {
   agentLaunchWatching = registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database: storageDatabase })
   agentScriptWatching = registerAgentScriptIpcHandlers({ getMainWindow, appPaths })
   registerAutoUpdateHandlers(getMainWindow, { settingsRepository })
+  // Com a janela carregada, a instalação nova provou que abre: a de %TEMP% pode sair.
+  getMainWindow().webContents.once('did-finish-load', () => {
+    concluirMudancaDePasta({ app, shell, fileSystem: require('original-fs') }).then(
+      (resultado) => {
+        if (resultado !== 'nada') logQaEvent({ level: 'info', scope: 'mudanca-de-pasta', message: resultado })
+      },
+      (error) => logQaEvent({ level: 'warn', scope: 'mudanca-de-pasta', message: error.message }),
+    )
+  })
   cliAutoInstall = registerCliAutoInstallHandlers(getMainWindow, {
     appPaths,
     appVersion: resolveRuntimeAppVersion(),
