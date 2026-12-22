@@ -877,7 +877,7 @@ describe('runBufferedCommand: árvore de processos, cancelamento e saída', () =
   })
 
   // Os dois testes abaixo conferem o stderr EXATO de um filho Node. O executor da suíte injeta uma
-  // pré-carga do SQLite no `NODE_OPTIONS`, e no Node 22 do CI isso imprime um ExperimentalWarning no
+  // pré-carga do SQLite no `NODE_OPTIONS`, e no Node 22 isso imprime um ExperimentalWarning no
   // stderr de todo filho (no Node 25 local, não): o filho roda com o ambiente sem essa opção.
   const ENV_SEM_NODE_OPTIONS = { ...process.env, NODE_OPTIONS: '' }
 

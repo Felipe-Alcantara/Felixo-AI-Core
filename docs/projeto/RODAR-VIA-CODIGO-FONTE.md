@@ -16,7 +16,7 @@ compatibilidade com histórico legado.
 
 | Requisito | Versão mínima | Notas |
 |-----------|--------------|-------|
-| Node.js | ≥ 22.12.0 | Definido em `.nvmrc` |
+| Node.js | ≥ 22.12.0 | Recomendado o 24, fixado no `.nvmrc` e usado no CI |
 | npm | ≥ 10.x | Vem com Node.js 22+ |
 | Python | ≥ 3.9 | Apenas para `start_app.py` (opcional). 3.9 é o `python3` de sistema no macOS 12/13 e é a versão mínima verificada no CI |
 | Git | ≥ 2.30 | Para clonar e usar funcionalidades Git |
@@ -196,9 +196,8 @@ macOS; o `release-smoke` mede a árvore que efetivamente entrou no artefato.
   ```
 
   No PowerShell, cite o argumento (`'-c.npmRebuild=false'`) se o shell o partir.
-- Node: o `.nvmrc` fixa 25.9.0 (desenvolvimento) e o CI de release usa 22.x.
-  O empacotamento e o `node-pty` por prebuild funcionam nos dois; o que decide é
-  o Node do Electron empacotado, não o da máquina.
+- Node: o `.nvmrc`, o CI e o release usam o 24. No pacote, o que decide é o
+  Node do Electron empacotado, não o da máquina.
 - Não troque a política do CI: lá o Visual Studio existe e o Linux/macOS seguem
   com o rebuild padrão.
 
@@ -374,13 +373,13 @@ Felixo, mas usa os privilégios normais da conta do Windows — não solicita UA
 
 O Node.js não está instalado ou não está no PATH.
 
-**Solução:** Instale o Node.js 22+ via NVM, Volta ou [nodejs.org](https://nodejs.org/).
+**Solução:** Instale o Node.js 24 (a versão do `.nvmrc`) via NVM, Volta ou [nodejs.org](https://nodejs.org/).
 
 ```bash
 # Via NVM (recomendado):
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
-nvm install 22
-nvm use 22
+nvm install 24
+nvm use 24
 ```
 
 ### macOS: Code Runner/VS Code não acha Node/npm
@@ -390,7 +389,7 @@ Quando o app é iniciado por uma GUI no macOS, o processo pode não herdar o mes
 ```bash
 export FELIXO_NODE_BIN=/opt/homebrew/bin      # Homebrew Apple Silicon
 export FELIXO_NODE_BIN=/usr/local/bin         # Homebrew Intel ou instalador oficial
-export FELIXO_NODE_BIN="$HOME/.nvm/versions/node/v25.9.0/bin"
+export FELIXO_NODE_BIN="$HOME/.nvm/versions/node/v24.22.3/bin"
 python3 start_app.py
 ```
 

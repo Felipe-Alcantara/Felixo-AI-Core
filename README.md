@@ -158,7 +158,7 @@ Quando um agente precisa de outra conta, ele roda `felixo github pedir --conta <
 | Frontend | React 19 + TypeScript 7 + Vite 8 |
 | Estilos | Tailwind CSS 4 (plugin `@tailwindcss/vite`) |
 | Ícones | lucide-react |
-| Tooling | ESLint 10 + typescript-eslint (sobre a API do TypeScript 6), Node 25.9.0 via `.nvmrc` |
+| Tooling | ESLint 10 + typescript-eslint (sobre a API do TypeScript 6), Node 24.22.3 via `.nvmrc` |
 | Testes | `node:test` nativo + Vitest |
 
 ### TypeScript 7 lado a lado com a API do 6
@@ -279,7 +279,7 @@ Pré-requisitos:
 
 - Git
 - Python 3
-- Node.js 22+ com npm
+- Node.js 24 com npm (a versão do `.nvmrc`; o mínimo aceito é 22.12)
 - Pelo menos uma CLI de IA instalada e autenticada: `codex`, `claude` ou `gemini`
 
 Linux/macOS:

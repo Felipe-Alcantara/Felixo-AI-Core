@@ -16,7 +16,7 @@ e não deve receber novos fluxos de produto.
 
 ### Requisitos
 
-- Node.js ≥ 22.12.0 (`engines` em `app/package.json`). O release roda em Node 22.x e o `.nvmrc` ainda diz 25.9.0: ver **Versão de Node** em *Smoke do artefato de release*.
+- Node.js 24: o `.nvmrc` fixa o 24.22.3, na mesma linha do CI e do release; o `engines` de `app/package.json` aceita 22.12.0 ou mais. Ver **Versão de Node** em *Smoke do artefato de release*.
 - npm ≥ 10.x
 - Git ≥ 2.30
 - Python 3.9+ (opcional, para `start_app.py`)
@@ -549,8 +549,11 @@ com caminho acentuado (`The operation completed successfully`), por isso o bundl
 apaga a cópia anterior antes de copiar. Em script novo de build ou de
 empacotamento, não use `fs.rmSync` em caminho do repositório.
 
-**Versão de Node.** O release é construído e validado em Node 22.x (`setup-node`
-na CI). Em 17/11/2026, no Windows com caminho acentuado, o passo
+**Versão de Node.** O `.nvmrc` fixa o Node 24.22.3, o mesmo que vem dentro do
+Electron 45.3.3, e o CI e o release usam `setup-node` 24.x. No `.nvmrc`, escreva a
+versão completa, não `24` nem `24.x`: o `start_app.py` procura a pasta do
+gerenciador de versões por esse nome e, sem achar, usa o Node do `PATH` ou o mais
+novo instalado. Em 17/11/2026, no Windows com caminho acentuado, o passo
 `bundle-npm-runtime` passou no Node 25.3.0 e no Node 24.22.3 (Electron 45.3.3) com
 a remoção que confere (`8f3a26ac`). O empacotamento completo não foi rodado em
 Node 25. O contorno que empacota com o Node embutido do Electron
