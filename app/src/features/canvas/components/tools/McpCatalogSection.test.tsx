@@ -258,7 +258,7 @@ describe('catálogo de MCPs (tela)', () => {
     expect(screen.getByLabelText('Chave do Context7 (opcional)')).toBeTruthy()
     await clicar('Testar')
     await clicar('Concluir')
-    expect(api.finish).toHaveBeenCalledWith('context7', {}, false)
+    expect(api.finish).toHaveBeenCalledWith('context7', {}, { usarSenhaDoObs: false, somenteLeitura: false, emTodoAgente: false })
   })
 
   it('avisa a versão nova com o link do que mudou, sem atualizar nada', async () => {
