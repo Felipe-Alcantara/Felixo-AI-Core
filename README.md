@@ -1,5 +1,7 @@
 # Felixo AI Core
 
+![Felixo AI Core: pare de trocar de IA, comece a orquestrar. Ao lado, o canvas do app com três agentes, uma página e um cartaz.](docs/divulgacao/pecas/banner-readme.webp)
+
 Times de agentes de IA para qualquer área, começando por código e tarefas no Notion, num canvas, com as contas de IA que você já tem.
 
 > **Pare de trocar de IA. Comece a orquestrar.**
@@ -14,6 +16,7 @@ Times de agentes de IA para qualquer área, começando por código e tarefas no 
 
 ## Índice
 
+- [Veja funcionando](#veja-funcionando)
 - [Para quem não programa](#para-quem-não-programa)
 - [O que é](#o-que-é)
 - [Arquitetura atual](#arquitetura-atual)
@@ -29,6 +32,28 @@ Times de agentes de IA para qualquer área, começando por código e tarefas no 
 - [Validação](#validação)
 - [Roadmap](#roadmap)
 - [Licença e contribuições](#licença-e-contribuições)
+
+---
+
+## Veja funcionando
+
+**Vários agentes ao mesmo tempo.** Cada um no seu bloco, com a resposta aparecendo ao vivo.
+
+![Três agentes, Claude, Gemini e Codex, trabalhando lado a lado no canvas, ligados a uma nota com o pedido.](docs/divulgacao/pecas/animacao-agentes.webp)
+
+**O agente pede, você decide.** Uma página só abre no canvas depois do seu clique.
+
+![Um agente pede para abrir uma página; a pessoa clica em Abrir como Página Web e o site aparece num bloco.](docs/divulgacao/pecas/animacao-pagina.webp)
+
+**Imagem no canvas.** Descreva, veja o preço antes e confirme.
+
+![A pessoa descreve um cartaz, confirma o preço e a imagem gerada vira um bloco do canvas.](docs/divulgacao/pecas/animacao-imagem.webp)
+
+**Nada é escrito sem você ver.** O agente propõe o texto da nota, e você aceita ou recusa.
+
+![Um agente propõe o texto de uma nota no painel Pedidos de escrita; a pessoa aceita e o texto entra na nota.](docs/divulgacao/pecas/animacao-escrita.webp)
+
+As telas são do app real. O projeto e as respostas dos agentes são exemplos.
 
 ---
 
