@@ -133,7 +133,16 @@ function findViewportOverflow(snapshot, selectors, tolerance = 1) {
   return violations
 }
 
+/**
+ * Minimizada, a janela entrega um quadro a cada vários segundos e, quando o viewport muda, o `page.screenshot`
+ * estoura os 30 s (medido no Windows). Quem usa o PC minimiza a janela do smoke: ela volta, sem pegar o foco.
+ */
+async function restaurarJanelaMinimizada(page) {
+  await page.evaluate(() => window.felixo?.devtools?.mainEval('mainWindow.isMinimized() && mainWindow.showInactive()'))
+}
+
 async function measureStableGeometry(page, label, selectors, options = {}) {
+  await restaurarJanelaMinimizada(page)
   const threshold = options.jitterThreshold ?? DEFAULT_JITTER_THRESHOLD
   const request = {
     selectors,
@@ -186,6 +195,7 @@ module.exports = {
   DEFAULT_JITTER_THRESHOLD,
   findViewportOverflow,
   measureStableGeometry,
+  restaurarJanelaMinimizada,
   sampleGeometryInFrames,
   summarizeGeometryStability,
 }

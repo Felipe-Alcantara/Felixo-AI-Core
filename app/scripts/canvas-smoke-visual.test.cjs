@@ -5,6 +5,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const {
   findViewportOverflow,
+  restaurarJanelaMinimizada,
   summarizeGeometryStability,
 } = require('./canvas-smoke-visual.cjs')
 
@@ -53,6 +54,25 @@ test('elemento essencial ausente ou oculto falha com o seletor responsável', ()
   assert.equal(result.stable, false)
   assert.deepEqual(result.violations.map((item) => item.selector), ['.drawer', '.toolbar'])
   assert.ok(result.violations.every((item) => item.reason === 'missing-or-hidden'))
+})
+
+test('a janela minimizada volta sem foco antes da captura; a visível fica como está', async () => {
+  const chamadas = []
+  let minimizada = false
+  const mainWindow = { isMinimized: () => minimizada, showInactive: () => chamadas.push('showInactive') }
+  const mainEval = async (expressao) => new Function('mainWindow', `return ${expressao}`)(mainWindow)
+  const antes = globalThis.window
+  globalThis.window = { felixo: { devtools: { mainEval } } }
+  const page = { evaluate: async (funcao) => funcao() }
+  try {
+    await restaurarJanelaMinimizada(page)
+    assert.deepEqual(chamadas, [])
+    minimizada = true
+    await restaurarJanelaMinimizada(page)
+    assert.deepEqual(chamadas, ['showInactive'])
+  } finally {
+    globalThis.window = antes
+  }
 })
 
 test('surface além do limite da viewport é apontada pelo seletor e retângulo', () => {

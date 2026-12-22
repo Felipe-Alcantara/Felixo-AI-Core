@@ -899,10 +899,13 @@ excepcional e recusa iniciar se o perfil aparentar já estar em uso. O CLI expõ
 `type`, `press`, `eval` e `main` em chamadas curtas; `screenshot` usa a captura
 nativa do Electron para funcionar também quando a janela oculta não pinta pelo
 GPU no Windows. A janela da automação também não é estrangulada
-(`backgroundThrottling: false`): aberta com `--visible` e depois minimizada ou
-escondida, o `page.screenshot` de um script por CDP continua respondendo, em vez
-de esperar um quadro até estourar os 30 s. Minimizada, o `requestAnimationFrame`
-segue a ~1 quadro por segundo, então o smoke passa, só que devagar. Em CI Linux
+(`backgroundThrottling: false`): aberta com `--visible` e depois escondida, ela
+segue desenhando e o `page.screenshot` de um script por CDP responde, em vez de
+esperar um quadro até estourar os 30 s. Minimizada é outra coisa: o Windows
+entrega um quadro a cada vários segundos e, se o viewport mudar, a captura ainda
+pode estourar. Antes de capturar, rode
+`felixo devtools main "mainWindow.showInactive()"`, que a traz de volta sem pegar
+o foco (o smoke faz isso sozinho). Em CI Linux
 sem display, Xvfb continua sendo o fallback do ambiente. A skill `rodar-app`, que cada pessoa mantém na própria máquina (fora do repositório),
 aponta para esse fluxo e preserva o driver legado somente para casos de teclado
 ou clipboard físico que CDP não representa.

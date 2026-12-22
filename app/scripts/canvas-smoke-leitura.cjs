@@ -34,6 +34,7 @@
 const { spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
+const { restaurarJanelaMinimizada } = require('./canvas-smoke-visual.cjs')
 
 const FELIXO_CLI = path.resolve(__dirname, '..', 'electron', 'cli', 'felixo.cjs')
 const RECORDINGS_DIR = path.resolve(__dirname, '..', 'src', 'features', 'canvas', 'terminal', '__fixtures__', 'terminal-output')
@@ -248,6 +249,7 @@ function criarSessaoDaLeitura(deps) {
   async function capturar(nome) {
     fs.mkdirSync(outputDir, { recursive: true })
     const arquivo = path.join(outputDir, `${nome}.png`)
+    await restaurarJanelaMinimizada(page)
     await page.screenshot({ path: arquivo, scale: 'css', animations: 'disabled' })
     capturas.push(path.relative(path.resolve(__dirname, '..'), arquivo))
   }
