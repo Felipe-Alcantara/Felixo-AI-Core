@@ -1,12 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import * as elkNoNode from 'elkjs/lib/elk-worker.min.js'
 import { expect, it, vi } from 'vitest'
 import { posicionar, type Ponto } from './layout'
 import { detectar, ler } from './leitores'
 
 // Fora de um worker, o arquivo do ELK entrega um worker de mentira que calcula no próprio processo.
-vi.stubGlobal('Worker', (elkNoNode as unknown as { Worker: unknown }).Worker)
+vi.stubGlobal('Worker', createRequire(import.meta.url)('elkjs/lib/elk-worker.min.js').Worker)
 
 const pasta = fileURLToPath(new URL('./__fixtures__/', import.meta.url))
 

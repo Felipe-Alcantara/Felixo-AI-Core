@@ -1,9 +1,10 @@
-import * as elkNoNode from 'elkjs/lib/elk-worker.min.js'
+import { createRequire } from 'node:module'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { montarPedido } from './pedido'
 import { LIMITE_DE_CAIXAS, processar } from './processar'
 
-const WorkerDoElk = (elkNoNode as unknown as { Worker: unknown }).Worker
+// Fora de um worker, o arquivo do ELK entrega um worker de mentira que calcula no próprio processo.
+const WorkerDoElk = createRequire(import.meta.url)('elkjs/lib/elk-worker.min.js').Worker
 
 describe('processar', () => {
   beforeEach(() => void vi.stubGlobal('Worker', WorkerDoElk))
