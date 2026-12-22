@@ -50,6 +50,7 @@ import {
 } from '../../canvas/services/agent-launch-options'
 import { useAgentModelCatalog } from '../../canvas/hooks/useAgentModelCatalog'
 import { CHAT_MODEL_AGENT, chatProviderModelOptions } from '../services/chat-provider-models'
+import type { ProviderModelOption } from '../services/chat-provider-models'
 
 type ReasoningEffortOption = {
   value: '' | ReasoningEffort
@@ -96,6 +97,8 @@ type ComposerProps = {
   starters: string[]
   models: Model[]
   selectedModel: Model | null
+  /** O modelo que a mensagem em escrita (ou a resposta em andamento) usa de fato. */
+  turnModel?: Model | null
   attachments: ContextAttachment[]
   variant?: 'home' | 'dock'
   isStreaming?: boolean
@@ -115,6 +118,7 @@ export function Composer({
   starters,
   models,
   selectedModel,
+  turnModel,
   attachments,
   variant = 'dock',
   isStreaming = false,
@@ -272,6 +276,7 @@ export function Composer({
   const fastSupported = modelSupportsFastMode(selectedModel, codexAgent)
   const isReasoningEffortDisabled =
     !selectedModel || isStreaming || reasoningEffortOptions.length <= 1
+  const modelNotice = describeModelOverride(selectedModel, turnModel, providerModelOptions, isStreaming)
 
   return (
     <form
@@ -469,6 +474,15 @@ export function Composer({
             </div>
           )}
         </div>
+
+        {/* Sempre no DOM: o leitor de tela só anuncia mudança em região que já existe. */}
+        <p
+          role="status"
+          className={modelNotice ? 'mt-1.5 px-2 text-xs leading-snug text-(--color-warning)' : 'sr-only'}
+          data-chat-model-notice
+        >
+          {modelNotice}
+        </p>
 
         <div className="felixo-chat-starters [@media(max-height:620px)]:hidden!">
           {starters.map((starter) => {
@@ -873,6 +887,35 @@ function formatFileSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
+
+/** Só fala quando o que vai para a CLI difere do que os seletores mostram. */
+function describeModelOverride(
+  chosen: Model | null,
+  used: Model | null | undefined,
+  options: ProviderModelOption[],
+  isStreaming: boolean,
+) {
+  if (!chosen || !used) {
+    return ''
+  }
+
+  // A CLI do Gemini não recebe esforço: para ela só o modelo muda.
+  const sendsEffort = Boolean(CHAT_MODEL_AGENT[used.cliType])
+  if (
+    used.providerModel === chosen.providerModel &&
+    (!sendsEffort || used.reasoningEffort === chosen.reasoningEffort)
+  ) {
+    return ''
+  }
+
+  const name = options.find((option) => option.value === used.providerModel)?.label ?? used.providerModel
+  const effort =
+    sendsEffort && used.reasoningEffort
+      ? `, esforço ${EFFORT_LABELS[used.reasoningEffort] ?? used.reasoningEffort}`
+      : ''
+  const subject = isStreaming ? 'esta resposta usa' : 'esta mensagem vai usar'
+  return `Orquestrador: ${subject} o modelo ${name}${effort}, no lugar da sua escolha.`
+}
 
 function resolveSelectedReasoningEffort(
   model: Model | null,

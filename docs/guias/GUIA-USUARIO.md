@@ -579,6 +579,12 @@ Abra **Configurações → Orquestrador** (ou **Ferramentas → Orquestrador**, 
 - modelos preferidos ou bloqueados para spawn;
 - confirmação para ações sensíveis.
 
+**O modelo de quem orquestra.** Quando a mensagem do chat pede trabalho (não é uma saudação nem
+uma confirmação curta), a CLI do chat age como orquestrador e roda no modelo de topo, não no
+escolhido no seletor: Claude em `opus` com esforço Medium, Codex em `gpt-5.6-sol` com XHigh e
+Gemini em `gemini-3-pro-preview`. Quando isso muda a sua escolha, um aviso embaixo do campo de
+mensagem diz o modelo que vale, antes do envio e enquanto a resposta chega.
+
 **Teto de custo.** A execução soma o custo que as CLIs informam a cada resposta. Hoje só o
 Claude informa; respostas do Codex e do Gemini ficam fora da soma, e o card diz quantas.
 Quando o gasto chega ao teto, nenhum sub-agente novo abre, e o chat pergunta **Continuar** ou

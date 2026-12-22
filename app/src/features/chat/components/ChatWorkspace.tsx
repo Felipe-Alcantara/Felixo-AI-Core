@@ -7,14 +7,13 @@ import {
   formatTime,
   initialMessages,
 } from '../services/chat-service'
-import { applyOrchestratorTierOverride } from '../services/delegation-policy'
 import { describeChatResumeNotice } from '../services/chat-resume-notice'
 import {
   createCliPrompt,
   createOrchestrationPromptHint,
   resolveActiveProjectCwd,
   shouldUseLeanContextForCurrentPrompt,
-  shouldUseOrchestrationProtocol,
+  resolveChatTurnModel,
 } from '../services/cli-prompt'
 import {
   createNextMessageId,
@@ -217,6 +216,10 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
   )
   // Conta do chat: trocável a qualquer momento; vale a partir da próxima mensagem.
   const chatAccount = useChatAccount(selectedModel?.cliType)
+  // O texto que o envio mandaria agora, e o modelo da última resposta pedida.
+  const draftContent =
+    input.trim() || (contextAttachments.length > 0 ? 'Analise os anexos enviados.' : '')
+  const [runningModel, setRunningModel] = useState<Model | null>(null)
 
 
   const [projectDocsIndexes, setProjectDocsIndexes] = useState<
@@ -439,10 +442,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
   }, [orchestratorSettings])
 
   function sendMessage() {
-    const trimmedInput = input.trim()
-    const content =
-      trimmedInput ||
-      (contextAttachments.length > 0 ? 'Analise os anexos enviados.' : '')
+    const content = draftContent
 
     if (!content || activeSessionIdRef.current) {
       return
@@ -570,11 +570,8 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
     // as the orchestrator-mor. Force the top-tier variant regardless of what
     // the Composer shows: a small variant on the orchestrator breaks routing
     // (it can't see the catalog, can't reason about delegation properly, etc).
-    const orchestratorActive =
-      !useLeanContext && shouldUseOrchestrationProtocol(content)
-    const effectiveModel = orchestratorActive
-      ? applyOrchestratorTierOverride(selectedModel)
-      : selectedModel
+    const effectiveModel = resolveChatTurnModel(selectedModel, content)
+    setRunningModel(effectiveModel)
 
     window.felixo.cli
       .send({
@@ -1319,6 +1316,12 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
 
   const hasMessages = messages.length > 0
   const isStreaming = activeSessionId !== null
+  // Durante a resposta vale o que foi enviado; antes, o que o envio vai decidir.
+  const turnModel = isStreaming
+    ? runningModel
+    : selectedModel && draftContent
+      ? resolveChatTurnModel(selectedModel, draftContent)
+      : null
 
   return (
     <div
@@ -1403,6 +1406,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
                 starters={ideaStarters}
                 models={models}
                 selectedModel={selectedModel}
+                turnModel={turnModel}
                 attachments={contextAttachments}
                 onInputChange={setInput}
                 onSelectModel={selectModel}
@@ -1441,6 +1445,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
                   starters={ideaStarters}
                   models={models}
                   selectedModel={selectedModel}
+                  turnModel={turnModel}
                   attachments={contextAttachments}
                   variant="home"
                   onInputChange={setInput}

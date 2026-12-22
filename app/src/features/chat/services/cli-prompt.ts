@@ -5,7 +5,7 @@ import {
   ORCHESTRATOR_PROMPT_PRESETS,
   createOpenEndedOrchestrationRules,
 } from '../../shared/orchestrator/orchestrator-prompt-presets'
-import { requiresDelegation } from './delegation-policy'
+import { applyOrchestratorTierOverride, requiresDelegation } from './delegation-policy'
 import type { DocsIndexEntry } from './project-storage'
 import type { ChatMessage, ContextAttachment, Model, Project } from '../types'
 
@@ -368,6 +368,16 @@ export function shouldUseOrchestrationProtocol(prompt: string) {
     explicitSpawnPattern.test(normalizedPrompt) ||
     requiresDelegation(prompt)
   )
+}
+
+/**
+ * O modelo que a mensagem vai de fato usar: quem orquestra roda no modelo de topo.
+ * O envio e o aviso do compositor saem desta mesma decisão.
+ */
+export function resolveChatTurnModel(model: Model, prompt: string): Model {
+  return !shouldUseLeanContextForCurrentPrompt(prompt) && shouldUseOrchestrationProtocol(prompt)
+    ? applyOrchestratorTierOverride(model)
+    : model
 }
 
 export function createOrchestrationPromptHint(
