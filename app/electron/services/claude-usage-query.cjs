@@ -29,8 +29,8 @@ const CLAUDE_USAGE_ARGS = Object.freeze([
   'json',
 ])
 
-// Sem rede a CLI sai com sucesso e só sem as janelas: o motivo aparece apenas no log de depuração dela
-// (medido na 2.1.356: "Failed to load usage data: getaddrinfo ENOTFOUND api.anthropic.com").
+// Sem rede (ou com 401 e 429) a CLI sai com sucesso, sem as janelas ou com as do cache dela: a falha da
+// busca aparece apenas no log de depuração (medido na 2.1.356: "Failed to load usage data: ...").
 const FETCH_ERROR_PATTERN = /Failed to load usage data: ([^\r\n]{1,200})/
 
 // "Current week (all models): 46% used · day 3 of 7 · resets Dec 2, 2am (America/Sao_Paulo)".
@@ -104,10 +104,9 @@ function createClaudeUsageQuery({ runCommand = runBufferedCommand, now = () => D
     }
 
     const parsed = parseClaudeUsageText(reply.result, { now })
+    // Busca que falhou não é medição, mesmo com janelas na resposta: o painel fica com o último valor, datado.
+    if (fetchError) return failure(fetchErrorMessage(fetchError))
     if (result.ok !== true || reply.is_error || !parsed.metrics.length) {
-      if (fetchError && classifyFailureReason({ text: fetchError }) === 'network-disabled') {
-        return failure(`Sem rede para ler o uso do Claude (${fetchError}).`)
-      }
       return failure(missingLimitsMessage(reply, result))
     }
 
@@ -141,10 +140,17 @@ function removeDebugDir(debugDir) {
   }
 }
 
+function fetchErrorMessage(fetchError) {
+  if (classifyFailureReason({ text: fetchError }) === 'network-disabled') {
+    return `Sem rede para ler o uso do Claude (${fetchError}).`
+  }
+  return `O Claude não conseguiu buscar o uso agora (${fetchError}). Atualize em alguns minutos; se continuar, entre de novo nesta conta.`
+}
+
 /**
  * Por que veio sem limites. É o que o painel mostra e o que o log de QA guarda.
- * Uma busca do uso que falha (429, 500, 401 ou sem rede) não vira erro na CLI:
- * ela sai com sucesso, só sem as janelas (medido na 2.1.356).
+ * Uma busca do uso que falha não vira erro na CLI: ela sai com sucesso, e sem
+ * cache ou sem a linha no log só faltam as janelas (medido na 2.1.356).
  */
 function missingLimitsMessage(reply, result) {
   if (result.ok === true && !reply.is_error) {
