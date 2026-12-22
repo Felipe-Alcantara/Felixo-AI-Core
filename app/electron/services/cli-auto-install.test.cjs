@@ -24,6 +24,7 @@ const {
 } = require('./cli-auto-install.cjs')
 Module._load = originalLoad
 const { getManagedCliLayout } = require('../core/managed-cli-paths.cjs')
+const { readSystemNpmInstall } = require('./system-cli-update.cjs')
 const {
   getManagedCliManifestEntry,
   getPinnedInstallTarget,
@@ -1133,6 +1134,50 @@ function escreverClaude(layout, version, executavel = buildExecutableFor(process
   writeClaudeExecutable(layout, executavel)
   fs.writeFileSync(path.join(layout.packagesBin, 'claude'), '#!/bin/sh\n', 'utf8')
 }
+
+test('a atualização que termina incompleta devolve a versão anterior, no app e no npm do sistema', async () => {
+  // 22/12/2026: o npm terminou com código 0 sem o binário e as duas cópias ficaram sem abrir.
+  const { npmPackage, version: alvo } = getManagedCliManifestEntry('claude')
+  const profile = createProfile()
+  const app = getManagedCliLayout({ userData: profile.userData })
+  const sistema = getManagedCliLayout({ userData: path.join(profile.userData, 'sistema') })
+  escreverClaude(app, '2.1.200')
+  escreverClaude(sistema, '2.1.200')
+  const npmSemBinario = (layout) => async (options) => {
+    escreverClaude(layout, options.npmPackage.split('@').at(-1), NPM_PLACEHOLDER_STUB)
+    return { ok: true, busy: false, message: 'instalado', output: '' }
+  }
+
+  try {
+    const { service } = createRunner(profile, {
+      detect: detectedOnly(['codex', 'claude', 'gemini']),
+      installPackage: npmSemBinario(app),
+      systemCli: {
+        resolveGlobalRoot: async () => sistema.nodeModules,
+        readInstall: readSystemNpmInstall,
+        install: npmSemBinario(sistema),
+      },
+    })
+    const status = await service.run('startup')
+    service.stop()
+
+    for (const [onde, layout] of Object.entries({ app, sistema })) {
+      const install = readSystemNpmInstall({ globalRoot: layout.nodeModules, npmPackage, command: 'claude' })
+      assert.deepEqual([install.version, install.executableReady], ['2.1.200', true], `a cópia do ${onde} não voltou`)
+    }
+    assert.equal(fs.existsSync(`${app.root}-anterior`), false)
+    const claude = status.clis.find((item) => item.id === 'claude')
+    assert.equal(claude.restored, true)
+    assert.equal(
+      status.message,
+      `${claude.name} não foi atualizada para a ${alvo}. A versão 2.1.200 voltou e continua funcionando. Você não precisa fazer nada: o app tenta de novo quando sair outra versão.`,
+    )
+    assert.equal(status.systemUpdates[0].action, 'failed')
+    assert.match(status.systemUpdates[0].message, /do sistema não foi atualizada.*2\.1\.200 voltou/)
+  } finally {
+    profile.cleanup()
+  }
+})
 
 test('a cópia quebrada é consertada na próxima abertura, mesmo com a falha registrada para o mesmo alvo', async () => {
   const { version } = getManagedCliManifestEntry('claude')

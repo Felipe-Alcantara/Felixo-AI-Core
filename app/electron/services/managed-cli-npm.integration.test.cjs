@@ -19,6 +19,9 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
  *    placeholder, e a verificação recusa;
  * 3. reinstalar a mesma versão roda o `postinstall` de novo (o reparo);
  * 4. a versão e o executável são lidos onde o npm grava (`lib/node_modules` no POSIX).
+ *
+ * E duas da volta: a versão anterior volta a abrir quando a troca termina incompleta
+ * (22/12/2026), e reinstalar limpa as sobras de uma troca interrompida (17/11/2026).
  */
 
 const test = require('node:test')
@@ -31,6 +34,7 @@ const path = require('node:path')
 const zlib = require('node:zlib')
 const { spawnSync } = require('node:child_process')
 
+const { updateKeepingPrevious } = require('./cli-update-guard.cjs')
 const { installManagedPackage } = require('./managed-cli-installer.cjs')
 const {
   getManagedCliPackageVersion,
@@ -39,6 +43,10 @@ const {
 const { getManagedCliLayout } = require('../core/managed-cli-paths.cjs')
 const { resolveNpmCliPath } = require('../core/node-runtime.cjs')
 const { NPM_PLACEHOLDER_STUB } = require('../__fixtures__/native-executables.cjs')
+/** O nome que o npm do app dá ao que tira do caminho durante a troca. */
+const retirePath = require(
+  path.join(path.dirname(resolveNpmCliPath()), '..', 'node_modules', '@npmcli', 'arborist', 'lib', 'retire-path.js'),
+)
 
 const MAIN = '@anthropic-ai/claude-code'
 const VERSION = '1.0.0'
@@ -283,5 +291,63 @@ test(
     const run = runClaude(layout)
     assert.equal(run.status, 0, `${run.error ?? ''}${run.stderr}`)
     assert.equal(run.stdout.trim(), process.version)
+  },
+)
+
+test(
+  'atualização que termina sem o binário: a versão que abria volta e o claude responde',
+  { timeout: 240000 },
+  async () => {
+    const layout = newLayout('volta-a-anterior')
+    assert.equal((await install(layout)).ok, true)
+    // Sem o cache, o binário tem de ser baixado de novo, e desta vez ele não vem.
+    fs.rmSync(path.join(layout.root, '..', 'npm-cache'), { recursive: true, force: true })
+    registry.failing.add(HOST_NATIVE)
+    let result
+    try {
+      result = await updateKeepingPrevious({
+        canOpen: () => verifyManagedCliInstallation({ providerId: 'claude', layout }).ok,
+        packageDir: path.join(layout.nodeModules, ...MAIN.split('/')),
+        binDir: layout.packagesBin,
+        command: 'claude',
+        backupRoot: `${layout.root}-anterior`,
+        update: () => install(layout),
+      })
+    } finally {
+      registry.failing.delete(HOST_NATIVE)
+    }
+
+    assert.equal(result.ok, false)
+    assert.equal(result.restored, true, result.output)
+    const run = runClaude(layout)
+    assert.equal(run.status, 0, `${run.error ?? ''}${run.stderr}`)
+    assert.equal(run.stdout.trim(), process.version)
+  },
+)
+
+// Task de 17/11/2026: a troca interrompida deixou `.codex.cmd-Eh4cJKBY` e nenhum atalho.
+// O nome da sobra é o hash do caminho, então a reinstalação passa por ela e a apaga.
+test(
+  'pacote sem atalho e com sobras do npm: reinstalar recria o atalho e apaga as sobras',
+  { timeout: 240000 },
+  async () => {
+    const layout = newLayout('sobras')
+    assert.equal((await install(layout)).ok, true)
+    const atalhos = fs.readdirSync(layout.packagesBin).filter((name) => /^claude(\.|$)/.test(name))
+    for (const name of atalhos) {
+      const atalho = path.join(layout.packagesBin, name)
+      fs.renameSync(atalho, retirePath(atalho))
+    }
+    const pacote = path.join(layout.nodeModules, ...MAIN.split('/'))
+    fs.cpSync(pacote, retirePath(pacote), { recursive: true })
+    const sobras = () =>
+      [layout.packagesBin, path.dirname(pacote)].flatMap((dir) => fs.readdirSync(dir)).filter((name) => /^\.claude/.test(name))
+    assert.equal(sobras().length, atalhos.length + 1)
+
+    assert.equal((await install(layout)).ok, true)
+
+    assert.deepEqual(sobras(), [])
+    const run = runClaude(layout)
+    assert.equal(run.status, 0, `${run.error ?? ''}${run.stderr}`)
   },
 )

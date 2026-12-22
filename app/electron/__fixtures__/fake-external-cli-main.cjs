@@ -10,7 +10,9 @@ const save = (patch) => fs.writeFileSync(process.env.FAKE_STATE, JSON.stringify(
 fs.appendFileSync(process.env.FAKE_LOG, `${tool} ${args.join(' ')}\n`)
 
 const [first, second, third] = args
-if (tool === 'claude') {
+if (tool === 'claude' && state.broken.includes(state.version)) {
+  process.exit(1)
+} else if (tool === 'claude') {
   if (first === '--version') console.log(`${state.version} (Claude Code)`)
   else if (first === 'update') save({ version: state.channelVersion })
   else if (first === 'install' && state.installable.includes(second)) save({ version: second })

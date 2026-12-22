@@ -202,6 +202,29 @@ test('pnpm e Volta instalam a versão exata do pacote e conferem no executável'
     }
   }))
 
+test('no pnpm e no Volta, a versão nova que não abre dá lugar à anterior', () =>
+  withDir(async (dir) => {
+    for (const [origin, folder, command] of [
+      ['pnpm', 'pnpm', 'pnpm add --global'],
+      ['volta', path.join('.volta', 'bin'), 'volta install'],
+    ]) {
+      const base = path.join(dir, origin)
+      const { fake, env, found } = await install(base, {
+        version: '2.1.0',
+        broken: ['2.2.0'],
+        tools: [origin],
+        claudeDir: path.join(base, folder),
+      })
+      const result = await updateExternalInstall({ install: found, npmPackage: PACKAGE, to: '2.2.0', env, homeDir: base })
+
+      assert.equal(result.ok, false)
+      assert.equal(result.restored, true)
+      assert.match(result.message, /2\.1\.0 voltou/)
+      assert.equal(fake.readVersion(), '2.1.0')
+      assert.deepEqual(realCalls(fake), [`${command} ${PACKAGE}@2.2.0`, `${command} ${PACKAGE}@2.1.0`])
+    }
+  }))
+
 test('gerenciador que terminou sem trocar a versão no disco é falha', () =>
   withDir(async (dir) => {
     const { fake, found } = await install(dir, { version: '2.1.0', tools: ['pnpm'], claudeDir: path.join(dir, 'pnpm') })

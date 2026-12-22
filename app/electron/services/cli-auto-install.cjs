@@ -33,6 +33,7 @@ const {
 } = require('./managed-cli-installer.cjs')
 const { pruneNpmCacheIfOverBudget } = require('./managed-cli-cache-maintenance.cjs')
 const {
+  getManagedCliPackageManifestPath,
   getManagedCliPackageVersion,
   verifyManagedCliInstallation,
 } = require('./managed-cli-health.cjs')
@@ -47,6 +48,7 @@ const {
   summarizeAutoInstall,
   systemStateKey,
 } = require('./cli-auto-install-plan.cjs')
+const { updateKeepingPrevious } = require('./cli-update-guard.cjs')
 const { discoverExternalInstalls, updateExternalInstall } = require('./external-cli-update.cjs')
 const {
   installSystemNpmPackage,
@@ -127,6 +129,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
   const layout = getManagedCliLayout({ userData: appPaths.userData })
   const cacheDir = getNpmRegistryCacheDir(appPaths.userData)
   const stateFilePath = path.join(appPaths.config, STATE_FILE_NAME)
+  // Ao lado da cópia do app, no mesmo disco: a guarda usa links físicos.
+  const backupRoot = `${layout.root}-anterior`
   const enabled = isAutoInstallEnabled()
 
   let status = createStatus({
@@ -322,43 +326,55 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       const npmPackage = latestPackage?.version
         ? `${latestPackage.npmPackage}@${latestPackage.version}`
         : latestPackage?.npmPackage ?? cli.install.npmPackage
-      const result = await installAndVerifyManagedCli({
-        cli,
-        installPackage,
-        verifyInstallation,
-        platformName,
-        arch,
-        fileSystem,
-        retry: {
-          ...networkRetry,
-          // A espera entre as tentativas é minutos de "Instalando" parado; o
-          // status diz que a rede é o motivo, e o log guarda o rastro.
-          onRetry: ({ retry, retries, delayMs }) => {
-            logQaEvent({
-              level: 'warn',
-              scope: 'cli:auto-install',
-              message: `Falha de rede ao instalar ${cli.name}; nova tentativa em ${Math.round(delayMs / 1000)} s (${retry} de ${retries}).`,
-              details: { id: cli.id, reason },
-            })
-            setStatus({
-              state: 'installing',
-              message: `Sem resposta da rede ao instalar ${cli.name}; tentando de novo (${retry} de ${retries}).`,
-              clis: progress,
-            })
+      const previousVersion = managedVersions[catalog.indexOf(cli)] ?? null
+      const update = () =>
+        installAndVerifyManagedCli({
+          cli,
+          installPackage,
+          verifyInstallation,
+          platformName,
+          arch,
+          fileSystem,
+          retry: {
+            ...networkRetry,
+            // A espera entre as tentativas é minutos de "Instalando" parado; o
+            // status diz que a rede é o motivo, e o log guarda o rastro.
+            onRetry: ({ retry, retries, delayMs }) => {
+              logQaEvent({
+                level: 'warn',
+                scope: 'cli:auto-install',
+                message: `Falha de rede ao instalar ${cli.name}; nova tentativa em ${Math.round(delayMs / 1000)} s (${retry} de ${retries}).`,
+                details: { id: cli.id, reason },
+              })
+              setStatus({
+                state: 'installing',
+                message: `Sem resposta da rede ao instalar ${cli.name}; tentando de novo (${retry} de ${retries}).`,
+                clis: progress,
+              })
+            },
           },
-        },
-        installOptions: {
-          expectedIntegrity: latestPackage?.integrity,
-          npmPackage,
-          npmCliPath,
-          nodeExecutable: getNodeExecutable(),
-          layout,
-          cacheDir,
-          // Alvo que acabou de vir do registry: a lista de versões do cache pode
-          // ser de antes da publicação dele (ETARGET). O do manifesto só existe
-          // quando o registry não respondeu, e aí o cache é o que vale.
-          preferOnline: latestPackage?.source === 'registry',
-        },
+          installOptions: {
+            expectedIntegrity: latestPackage?.integrity,
+            npmPackage,
+            npmCliPath,
+            nodeExecutable: getNodeExecutable(),
+            layout,
+            cacheDir,
+            // Alvo que acabou de vir do registry: a lista de versões do cache pode
+            // ser de antes da publicação dele (ETARGET). O do manifesto só existe
+            // quando o registry não respondeu, e aí o cache é o que vale.
+            preferOnline: latestPackage?.source === 'registry',
+          },
+        })
+      const result = await updateKeepingPrevious({
+        canOpen: () =>
+          inspectManaged(cli).complete &&
+          getManagedCliPackageVersion({ providerId: cli.id, layout, fileSystem }) !== null,
+        packageDir: path.dirname(getManagedCliPackageManifestPath(cli.id, layout) ?? ''),
+        binDir: layout.packagesBin,
+        command: cli.command,
+        backupRoot,
+        update,
       })
 
       // O que sai daqui vai para a interface, para o arquivo de estado e para
@@ -367,7 +383,12 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       // caminho traz o nome de usuário; por isso a redação acontece antes de
       // qualquer persistência, não depois.
       const redactOptions = { homeDir: os.homedir() }
-      const safeMessage = redactDiagnosticText(result.message, redactOptions)
+      const safeMessage = redactDiagnosticText(
+        result.restored
+          ? describeRestored(cli.name, previousVersion, latestPackage?.version)
+          : result.message,
+        redactOptions,
+      )
 
       // Um agente abriu a CLI entre a lista de processos e a instalação: é
       // passageiro, não uma falha desta versão; a nova tentativa resolve.
@@ -382,6 +403,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       updateCliProgress(progress, cli.id, {
         state: result.ok ? 'installed' : 'failed',
         message: safeMessage,
+        ...(result.restored ? { restored: true } : {}),
       })
       attempts[cli.id] = {
         version: appVersion,
@@ -395,7 +417,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           id: cli.id,
           name: cli.name,
           scope: 'app',
-          from: managedVersions[catalog.indexOf(cli)] ?? null,
+          from: previousVersion,
           to: latestPackage.version,
         })
       }
@@ -404,7 +426,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         level: result.ok ? 'info' : 'warn',
         scope: 'cli:auto-install',
         message: safeMessage,
-        details: { id: cli.id, reason, output: redactDiagnosticText(result.output, redactOptions) },
+        details: { id: cli.id, reason, output: redactDiagnosticText(describeOutput(result), redactOptions) },
       })
     }
 
@@ -512,7 +534,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     }
     if (!globalRoot) return []
 
-    const installs = catalog.map((cli) => {
+    const readInstall = (cli) => {
       const entry = getManagedCliManifestEntry(cli.id)
       return entry
         ? systemCli.readInstall({
@@ -524,7 +546,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
             fileSystem,
           })
         : null
-    })
+    }
+    const installs = catalog.map(readInstall)
     const plan = planSystemUpdates({
       catalog,
       systemInstalls: installs,
@@ -547,17 +570,29 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       }
 
       const entry = getManagedCliManifestEntry(item.cli.id)
+      const install = installs[catalog.indexOf(item.cli)]
       let result
       try {
-        result = await withNetworkRetry(
-          () =>
-            systemCli.install({
-              npmPackage: `${entry.npmPackage}@${item.to}`,
-              cwd: os.homedir(),
-              platformName,
-            }),
-          networkRetry,
-        )
+        result = await updateKeepingPrevious({
+          canOpen: () => {
+            const current = readInstall(item.cli)
+            return Boolean(current?.version && current.executablePath && current.executableReady)
+          },
+          packageDir: install.packageDir,
+          binDir: path.dirname(install.executablePath ?? ''),
+          command: item.cli.command,
+          backupRoot,
+          update: () =>
+            withNetworkRetry(
+              () =>
+                systemCli.install({
+                  npmPackage: `${entry.npmPackage}@${item.to}`,
+                  cwd: os.homedir(),
+                  platformName,
+                }),
+              networkRetry,
+            ),
+        })
       } catch (error) {
         result = { ok: false, busy: false, message: getErrorMessage(error, 'Falha ao chamar o npm do sistema.'), output: '' }
       }
@@ -567,14 +602,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       }
 
       // Sucesso é a versão nova no disco, não só o código de saída do npm.
-      const after = systemCli.readInstall({
-        globalRoot,
-        npmPackage: entry.npmPackage,
-        command: item.cli.command,
-        aliases: item.cli.windowsAliases,
-        platformName,
-        fileSystem,
-      })
+      const after = readInstall(item.cli)
       const executableReady = after?.executableReady !== false
       const ok = result.ok && after?.version === item.to && executableReady
       const redactOptions = { homeDir: os.homedir() }
@@ -587,7 +615,9 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
             ? after?.executableReady === false
               ? `O npm terminou, mas o executavel da ${item.cli.name} do sistema nao foi materializado.`
               : `O npm terminou, mas a ${item.cli.name} do sistema continua em ${after?.version ?? 'versao desconhecida'}.`
-            : result.message,
+            : result.restored
+              ? describeRestored(`${item.cli.name} do sistema`, item.from, item.to)
+              : result.message,
         redactOptions,
       )
       attempts[systemStateKey(item.cli.id)] = {
@@ -605,7 +635,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           id: item.cli.id,
           scope: 'sistema',
           reason,
-          output: redactDiagnosticText(result.output, redactOptions),
+          output: redactDiagnosticText(describeOutput(result), redactOptions),
         },
       })
       results.push({ ...base, action: ok ? 'updated' : 'failed', message })
@@ -1052,6 +1082,15 @@ async function installAndVerifyManagedCli({
       secondVerification.detail ?? secondVerification.message,
     ),
   }
+}
+
+function describeRestored(name, from, to) {
+  return `${name} não foi atualizada para a ${to}. A versão ${from} voltou e continua funcionando.`
+}
+
+/** A saída que vai para o log; com a versão anterior de volta, a causa da falha só aparece ali. */
+function describeOutput(result) {
+  return result.restored ? combineInstallOutput(result.message, result.output) : result.output
 }
 
 function combineInstallOutput(...parts) {

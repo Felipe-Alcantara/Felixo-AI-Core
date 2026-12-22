@@ -210,12 +210,14 @@ async function discoverExternalInstalls({
  * instalação (não pelo PATH, que pode achar outra cópia).
  *
  * - Nativo e Homebrew existem só para o Claude; pnpm e Volta instalam o pacote do npm.
+ *   Se depois disso a CLI não responde mais, a versão anterior é reinstalada pelo mesmo
+ *   gerenciador (`restored`). Os outros dois só trocam a versão depois de baixar a nova.
  * - Pré-lançamento no nativo: tenta `claude install <versão>`; se o canal nativo
  *   não tiver essa versão, cai em `claude update` e diz isso em `note`.
  * - Homebrew e `claude update` seguem o canal da instalação; ficar abaixo de `to`
  *   é dito em `note`, não é falha, desde que a versão tenha avançado.
  *
- * @returns {Promise<{ ok: boolean, busy: boolean, message: string, output: string, version: string | null, note?: string }>}
+ * @returns {Promise<{ ok: boolean, busy: boolean, message: string, output: string, version: string | null, note?: string, restored?: boolean }>}
  */
 async function updateExternalInstall({
   install,
@@ -251,13 +253,22 @@ async function updateExternalInstall({
   const advanced = (version) => isTargetNewer(from, version)
 
   if (install.origin === 'pnpm' || install.origin === 'volta') {
-    const spec = `${npmPackage}@${to}`
-    const result =
-      install.origin === 'pnpm'
-        ? await run('pnpm', ['add', '--global', spec], `O pnpm (${spec})`)
-        : await run('volta', ['install', spec], `O Volta (${spec})`)
+    const installVersion = (target) => {
+      const spec = `${npmPackage}@${target}`
+      return install.origin === 'pnpm'
+        ? run('pnpm', ['add', '--global', spec], `O pnpm (${spec})`)
+        : run('volta', ['install', spec], `O Volta (${spec})`)
+    }
+    const result = await installVersion(to)
     const version = await readVersion()
     if (result.ok && version === to) return outcome(version, { ok: true })
+    if (version === null && from) {
+      await installVersion(from)
+      const previous = await readVersion()
+      if (previous === from) {
+        return outcome(previous, { restored: true, message: `A ${to} não abriu; a versão ${from} voltou e continua funcionando.` })
+      }
+    }
     return outcome(version, {
       message: result.ok
         ? `${ORIGIN_LABELS[install.origin]} terminou, mas a CLI continua em ${version ?? 'versao desconhecida'}.`

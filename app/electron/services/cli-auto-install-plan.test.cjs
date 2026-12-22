@@ -272,6 +272,18 @@ describe('cli-auto-install-plan', () => {
     )
   })
 
+  it('com a versão anterior de volta, diz que a pessoa não precisa fazer nada', () => {
+    const summary = summarizeAutoInstall([
+      { name: 'Codex CLI', state: 'failed', restored: true, message: 'Codex CLI não foi atualizada.' },
+    ])
+
+    assert.equal(summary.state, 'error')
+    assert.equal(
+      summary.message,
+      'Codex CLI não foi atualizada. Você não precisa fazer nada: o app tenta de novo quando sair outra versão.',
+    )
+  })
+
   it('stays quiet when there was nothing to install', () => {
     const summary = summarizeAutoInstall([
       { name: 'Codex CLI', state: 'present' },

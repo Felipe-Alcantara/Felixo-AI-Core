@@ -30,6 +30,8 @@ export type CliSetupItem = {
   name: string
   state: CliSetupItemState
   message?: string
+  /** A atualização falhou, mas a versão anterior voltou e a CLI continua abrindo. */
+  restored?: boolean
 }
 
 /** Uma CLI que mudou de versão na rodada: na cópia do app ou na instalação do sistema. */
@@ -148,19 +150,26 @@ export function presentCliSetupStatus(
           }
 
     // Sem CLI o app não tem o que orquestrar: aqui o aviso flutuante se
-    // justifica, e com ele a nova tentativa — a automática não volta sozinha
-    // nesta versão, de propósito, para não repetir a falha a cada abertura.
-    case 'error':
+    // justifica, e com ele a nova tentativa — a automática não repete o mesmo
+    // alvo a cada abertura, de propósito, a não ser que a cópia do app não abra.
+    case 'error': {
+      const failed = (status.clis ?? []).filter((cli) => cli.state === 'failed')
+      // Nenhuma CLI ficou faltando: dizer "não foi possível instalar" assustaria à toa.
+      const stillWorking = failed.length > 0 && failed.every((cli) => cli.restored)
+
       return {
         ...HIDDEN,
         showIndicator: true,
         showToast: true,
-        indicatorLabel: 'Falha ao instalar CLIs',
-        toastTitle: 'Não foi possível instalar as CLIs de IA',
+        indicatorLabel: stillWorking ? 'CLI não atualizada' : 'Falha ao instalar CLIs',
+        toastTitle: stillWorking
+          ? 'Uma atualização das CLIs de IA não deu certo'
+          : 'Não foi possível instalar as CLIs de IA',
         toastDescription: status.message,
         canRetry: true,
         tone: 'error',
       }
+    }
 
     default:
       return HIDDEN

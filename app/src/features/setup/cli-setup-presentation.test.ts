@@ -63,6 +63,21 @@ describe('cli-setup-presentation', () => {
     expect(presentation.toastDescription).toContain('Gemini CLI')
   })
 
+  it('com a versão anterior de volta, não diz que a CLI ficou faltando', () => {
+    const present = (restored: boolean[]) =>
+      presentCliSetupStatus(
+        createStatus({
+          state: 'error',
+          message: 'Codex CLI não foi atualizada para a 0.180.0. A versão 0.179.0 voltou e continua funcionando.',
+          clis: restored.map((value, index) => ({ id: `cli-${index}`, name: 'CLI', state: 'failed', restored: value })),
+        }),
+      )
+
+    expect(present([true]).toastTitle).toBe('Uma atualização das CLIs de IA não deu certo')
+    expect(present([true]).canRetry).toBe(true)
+    expect(present([true, false]).toastTitle).toBe('Não foi possível instalar as CLIs de IA')
+  })
+
   it('celebrates the end without asking for anything', () => {
     const presentation = presentCliSetupStatus(
       createStatus({ state: 'done', message: '2 CLIs de IA foram instaladas.' }),

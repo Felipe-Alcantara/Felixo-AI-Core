@@ -265,9 +265,11 @@ function createCliProgress(cli, state, message = '') {
 }
 
 /**
- * Mensagem final da rodada, a partir do progresso de cada CLI.
+ * Mensagem final da rodada, a partir do progresso de cada CLI. Na falha ela diz o
+ * que aconteceu e o que fazer; `restored` é a atualização que falhou com a versão
+ * anterior de volta, em que a pessoa não precisa fazer nada.
  *
- * @param {Array<{ name: string, state: string }>} progress
+ * @param {Array<{ name: string, state: string, message?: string, restored?: boolean }>} progress
  * @returns {{ state: 'done' | 'error' | 'idle', message: string }}
  */
 function summarizeAutoInstall(progress) {
@@ -275,12 +277,16 @@ function summarizeAutoInstall(progress) {
   const installed = progress.filter((item) => item.state === 'installed')
 
   if (failed.length > 0) {
+    const missing = failed.filter((item) => !item.restored)
+
     return {
       state: 'error',
       message: [
-        `Não foi possível instalar: ${failed.map((item) => item.name).join(', ')}.`,
+        missing.length > 0 ? `Não foi possível instalar: ${missing.map((item) => item.name).join(', ')}.` : '',
         ...failed.map((item) => item.message),
-        'Confira a internet e clique em "Tentar de novo".',
+        missing.length > 0
+          ? 'Confira a internet e clique em "Tentar de novo".'
+          : 'Você não precisa fazer nada: o app tenta de novo quando sair outra versão.',
       ]
         .filter(Boolean)
         .join(' '),

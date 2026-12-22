@@ -369,7 +369,7 @@ export const overlaySurfaces: InventoryElement[] = [
       normal: 'Sem notícia ("idle", "disabled", "checking") ou sem ponte window.felixo.cliSetup: nada aparece.',
       pending: 'Estado "installing": título, descrição e barra role="progressbar" com o progresso; fica até dispensar.',
       success: 'Estado "done": CheckCircle2 e some sozinho em 6 s (dismissedKey = noticeKey).',
-      error: 'Estado "error": AlertTriangle e as ações Ver diagnóstico, Tentar de novo e Depois; fica até dispensar.',
+      error: 'Estado "error": AlertTriangle e as ações Ver diagnóstico, Tentar de novo e Depois; fica até dispensar. Se a versão anterior voltou (clis[].restored), o título diz que uma atualização não deu certo, e não que a CLI falta.',
       empty: 'Dispensado (dismissedKey igual à chave atual): some até chegar um resultado com outra chave.',
       loading: 'Diagnóstico rodando: botão "Diagnosticando…" desabilitado; o relatório anterior continua na tela.',
     },
