@@ -2180,6 +2180,10 @@ interface inteira, em passos pequenos e com limite de cerca de 58% a 173%. Se a
 interface ficou pequena ou grande sem querer, **Exibir → Tamanho real** ou Ctrl+0 a
 devolve ao normal.
 
+O mesmo ajuste está em **Configurações → Aparência → Zoom da interface**, com a
+porcentagem atual e o botão **Voltar a 100%**. O valor escolhido, por qualquer um
+dos caminhos, fica gravado e volta quando o app é reaberto.
+
 Ele é diferente do zoom do canvas, que é a pílula com a porcentagem e a roda do
 mouse sobre o fundo do canvas e só aproxima ou afasta os blocos.
 

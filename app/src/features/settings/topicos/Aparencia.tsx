@@ -1,5 +1,5 @@
-import { useId } from 'react'
-import { CircleAlert, Palette, Sparkles } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { CircleAlert, Minus, Palette, Plus, Sparkles, ZoomIn } from 'lucide-react'
 import { useI18n } from '../../i18n/useI18n'
 import { useReducedMotionPreference } from '../../shared/accessibility/reduced-motion-preference'
 import { useAppTheme } from '../../shared/theme/theme-context'
@@ -85,6 +85,43 @@ function ThemePreview({ theme }: { theme: string }) {
   )
 }
 
+const readZoomPercent = () => Math.round((window.felixo?.windowZoom?.getFactor() ?? 1) * 100)
+
+/** Zoom da janela inteira. Quem aplica, limita e grava é o processo principal. */
+export function ZoomField() {
+  const { t } = useI18n()
+  const [percent, setPercent] = useState(readZoomPercent)
+
+  // O zoom também muda pelo atalho e pelo menu; toda mudança redimensiona a página.
+  useEffect(() => {
+    const update = () => setPercent(readZoomPercent())
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+
+  const apply = (action: 'in' | 'out' | 'reset') => window.felixo?.windowZoom?.apply(action)
+
+  return (
+    <div>
+      <SettingsHeader icon={ZoomIn} title={t('aparencia.zoom')}>
+        {t('aparencia.zoomAjuda')}
+      </SettingsHeader>
+      <div role="group" aria-label={t('aparencia.zoom')} className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => apply('out')} aria-label={t('aparencia.zoomDiminuir')} className="felixo-btn felixo-settings-btn">
+          <Minus size={14} aria-hidden="true" />
+        </button>
+        <output className="min-w-12 text-center text-xs font-medium tabular-nums text-zinc-100">{percent}%</output>
+        <button type="button" onClick={() => apply('in')} aria-label={t('aparencia.zoomAumentar')} className="felixo-btn felixo-settings-btn">
+          <Plus size={14} aria-hidden="true" />
+        </button>
+        <button type="button" onClick={() => apply('reset')} className="felixo-btn felixo-settings-btn">
+          {t('aparencia.zoomRestaurar')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function Aparencia() {
   const prefersReducedMotion = useReducedMotionPreference()
   const { t } = useI18n()
@@ -94,6 +131,9 @@ export function Aparencia() {
       {prefersReducedMotion && <ReducedMotionNotice />}
       <TopicSection id="tema">
         <ThemeField />
+      </TopicSection>
+      <TopicSection id="zoom">
+        <ZoomField />
       </TopicSection>
       <div className="felixo-settings-card">
         <SettingsHeader

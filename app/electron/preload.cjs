@@ -44,12 +44,14 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener(WINDOW_FOCUS_CHANNEL, handler)
     },
   },
-  // Zoom da janela (Ctrl+=/−/0, `window-zoom-shortcuts.cjs`); 1 sem zoom. O
+  // Zoom da janela (Ctrl+=/−/0 e Configurações > Aparência, `window-zoom-shortcuts.cjs`); 1 sem zoom. O
   // `context-menu` do <webview> entrega o ponto do clique em DIP da janela, e
   // o menu de link é desenhado em pixels CSS da página do app: a conversão é
   // dividir por este fator. Lido a cada gesto, porque o zoom muda sem aviso.
   windowZoom: {
     getFactor: () => webFrame.getZoomFactor(),
+    // 'in' | 'out' | 'reset': o main aplica com os limites dele e grava.
+    apply: (action) => ipcRenderer.send('window-zoom:apply', action),
   },
   // Um link pedido pelo menu (ou pelo botão da Página Web) que não abriu: a
   // política recusou, ou o sistema não entregou a um navegador.

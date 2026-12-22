@@ -79,6 +79,11 @@ export const PT_BR = {
   'aparencia.movimento': 'Menos movimento',
   'aparencia.movimentoAjuda': 'O Modo Performance corta o céu animado e as transições. O app também segue a opção de reduzir movimento do sistema.',
   'aparencia.abrirDesempenho': 'Abrir Desempenho',
+  'aparencia.zoom': 'Zoom da interface',
+  'aparencia.zoomAjuda': 'Aumenta ou diminui o app inteiro, de 58% a 173%, e é lembrado. Atalhos: Ctrl ou Cmd com +, − e 0.',
+  'aparencia.zoomDiminuir': 'Diminuir zoom',
+  'aparencia.zoomAumentar': 'Aumentar zoom',
+  'aparencia.zoomRestaurar': 'Voltar a 100%',
 
   'limites.atualizar': 'Atualizar',
   'limites.recomecar': 'Recomeçar',

@@ -26,6 +26,7 @@ const { readCloseBehavior, registerCloseBehaviorIpc } = require('./core/close-be
 const { createAuxWindowManager } = require('./windows/aux-windows.cjs')
 const { createTrayController, trayEnabled } = require('./windows/tray-controller.cjs')
 const { applyWindowGuards } = require('./windows/window-guards.cjs')
+const { registerWindowZoom } = require('./services/window-zoom-shortcuts.cjs')
 const { instalarMenuDoApp } = require('./windows/app-menu.cjs')
 const { registerCliIpcHandlers } = require('./services/ipc-handlers.cjs')
 const {
@@ -645,6 +646,8 @@ app.whenReady().then(async () => {
     databaseDir: appPaths.database,
   })
   settingsRepository = createSettingsRepository(storageDatabase)
+  // Antes da primeira janela: ela já nasce com o zoom gravado.
+  registerWindowZoom({ ipcMain, settingsRepository })
   terminalLogStore = createTerminalLogStore({
     directory: path.join(appPaths.logs, 'terminal-output'),
   })

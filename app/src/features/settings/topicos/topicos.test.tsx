@@ -187,6 +187,24 @@ describe('diálogo com os tópicos novos', () => {
 })
 
 describe('tópico Aparência', () => {
+  it('o Zoom pede o passo ao processo principal e mostra a porcentagem quando a janela muda', async () => {
+    let factor = 1
+    const apply = vi.fn()
+    Object.assign((window as unknown as { felixo: object }).felixo, { windowZoom: { getFactor: () => factor, apply } })
+    const { dialog } = await abrir('aparencia')
+    const group = within(dialog).getByRole('group', { name: 'Zoom da interface' })
+
+    fireEvent.click(within(group).getByRole('button', { name: 'Aumentar zoom' }))
+    fireEvent.click(within(group).getByRole('button', { name: 'Diminuir zoom' }))
+    fireEvent.click(within(group).getByRole('button', { name: 'Voltar a 100%' }))
+    expect(apply.mock.calls).toEqual([['in'], ['out'], ['reset']])
+
+    expect(within(group).getByRole('status').textContent).toBe('100%')
+    factor = 1.0954
+    act(() => void window.dispatchEvent(new Event('resize')))
+    expect(within(group).getByRole('status').textContent).toBe('110%')
+  })
+
   it('tem o Tema com a opção "Sistema", que grava ao mudar e mostra o que vale agora', async () => {
     stubBridge()
     mountSettings()
