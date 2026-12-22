@@ -100,6 +100,26 @@ describe('app-paths', () => {
       assert.equal(paths.bin, path.join(userData, 'bin'))
     })
 
+    it('leva os logs junto com o perfil isolado nos três sistemas', () => {
+      const userData = '/perfil/isolado'
+      const logsDoSistema = '/Users/alguem/Library/Logs/felixo-ai-core'
+      // No macOS o Electron responde `logs` fora do userData, mesmo depois do `setPath`.
+      const electronApp = {
+        isPackaged: true,
+        getPath: (name) => (name === 'logs' ? logsDoSistema : userData),
+      }
+
+      for (const platformName of ['darwin', 'linux', 'win32']) {
+        const platformPath = platformName === 'win32' ? path.win32 : path.posix
+        const paths = getAppPaths({ electronApp, platformName, environment: { [USER_DATA_ENV_KEY]: userData } })
+        assert.equal(paths.logs, platformPath.join(userData, 'logs'))
+      }
+      // Sem o pedido (ou em branco), o app de sempre continua no log do sistema.
+      for (const environment of [{}, { [USER_DATA_ENV_KEY]: '  ' }]) {
+        assert.equal(getAppPaths({ electronApp, platformName: 'darwin', environment }).logs, logsDoSistema)
+      }
+    })
+
     it('resolves the native fallback layout for Linux, macOS and Windows', () => {
       assert.equal(
         resolveDefaultUserData({ platformName: 'linux', homeDir: '/home/alguem', environment: {} }),
