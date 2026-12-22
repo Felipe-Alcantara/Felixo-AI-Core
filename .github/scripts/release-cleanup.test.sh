@@ -16,7 +16,7 @@ gh() {
       echo "$PRE"
       ;;
     "release delete") APAGADAS+=("$3") ;;
-    "run view") echo "- **Publish windows-latest**: passo(s) com falha: Validate installed release artifact" ;;
+    "run view") printf '%s' "$JOBS_COM_FALHA" ;;
   esac
 }
 
@@ -46,8 +46,12 @@ PRE="true"; APAGADAS=()
 apagar_prerelease "" >/dev/null
 assert_eq "" "${APAGADAS[*]:-}" "tag vazia (falha antes de criar) não apaga nada"
 
-assert_eq "- **Publish windows-latest**: passo(s) com falha: Validate installed release artifact" \
-  "$(resumir_falha 1 | tail -n 1)" "resumo lista o job e o passo que falharam"
+JOBS_COM_FALHA="- **Publish windows-latest**: passo(s) com falha: Validate installed release artifact"
+assert_eq "$JOBS_COM_FALHA" "$(resumir_falha 1 | tail -n 1)" "resumo lista o job e o passo que falharam"
+
+JOBS_COM_FALHA=""
+assert_eq "- nenhum passo com falha: o run foi cancelado ou interrompido." "$(resumir_falha 1 | tail -n 1)" \
+  "resumo de run cancelado diz que nada falhou"
 
 if (( falhas > 0 )); then
   echo "$falhas verificação(ões) falharam." >&2
