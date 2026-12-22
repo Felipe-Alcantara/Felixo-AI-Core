@@ -83,7 +83,19 @@ function criarSessaoDeJanelas(deps) {
       tela = await telaDe(alvo)
       return marcas.every((marca) => tela.includes(marca))
     }, { timeoutMs: timeout })
-    if (!completo) falhar(passo, 'o terminal não tem o eco com o histórico inteiro', { marcas, fimDaTela: tela.slice(-600) })
+    if (completo) return
+    // Sem quadros o xterm não redesenha: o número separa "a janela não desenhou" de "o app perdeu a saída".
+    const desenho = await alvo.evaluate(() => new Promise((resolve) => {
+      let quadrosEm1s = 0
+      const fim = performance.now() + 1000
+      const contar = () => {
+        quadrosEm1s += 1
+        if (performance.now() < fim) requestAnimationFrame(contar)
+      }
+      requestAnimationFrame(contar)
+      setTimeout(() => resolve({ visibilidade: document.visibilityState, quadrosEm1s }), 1100)
+    }))
+    falhar(passo, 'o terminal não tem o eco com o histórico inteiro', { marcas, ...desenho, fimDaTela: tela.slice(-600) })
   }
 
   async function digitar(passo, alvo, texto) {
@@ -155,6 +167,9 @@ function criarSessaoDeJanelas(deps) {
     await janela.mouse.click(ponto.x, ponto.y, { button: 'right' })
     await esperar(passo, 'o menu do link abrir na janela do terminal', async () => (await quantos(janela, MENU)) === 1)
     if (await quantos(page, MENU)) falhar(passo, 'o menu do link também abriu na principal')
+    // O menu só recebe o foco um quadro depois de abrir: antes disso o Esc vai para o terminal.
+    await esperar(passo, 'o foco entrar no menu', () =>
+      janela.evaluate((seletor) => Boolean(document.querySelector(seletor)?.contains(document.activeElement)), MENU))
     await janela.keyboard.press('Escape')
     await esperar(passo, 'o menu fechar', async () => (await quantos(janela, MENU)) === 0)
   }
@@ -175,7 +190,9 @@ function criarSessaoDeJanelas(deps) {
         position: { x: 0, y: 0 },
         width: 520,
         height: 360,
-        data: { label: 'Terminal das janelas', command: 'claude', args: [], cwd: '', launchMode: 'agent' },
+        // `launcher`: um agente relido do disco receberia `/resume`, e o app reenvia o Enter enquanto
+        // vê "❯ /resume" na tela (a CLI roteirizada deixa no histórico), no meio do que se digita aqui.
+        data: { label: 'Terminal das janelas', command: 'claude', args: [], cwd: '', launchMode: 'launcher' },
       },
       {
         id: WEBPAGE_ID,
