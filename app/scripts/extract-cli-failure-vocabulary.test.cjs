@@ -198,6 +198,45 @@ test('provedor sem pacote fica como estava e não conta como divergência', () =
   assert.match(extractor.formatScanReport(vocabulary, [result]), /não encontrado; pulado/)
 })
 
+test('--ci reprova pacote ausente e frase trocada, mas não a versão nova sozinha', (t) => {
+  t.mock.method(console, 'log', () => {})
+  t.mock.method(console, 'error', () => {})
+  const exitCodeBefore = process.exitCode
+  t.after(() => { process.exitCode = exitCodeBefore })
+
+  withTempDir((dir) => {
+    const npmRoot = path.join(dir, 'node_modules')
+    const packageDir = path.join(npmRoot, '@anthropic-ai', 'claude-code')
+    const binary = path.join(packageDir, 'bin', 'claude.exe')
+    const fixturePath = path.join(dir, 'vocabulario.json')
+    const vocabulary = tinyVocabulary()
+    vocabulary.providers.claude.phrases = [{
+      id: 'claude.resume.x', kind: 'resume', reason: 'expired', terminal: true,
+      literals: ['No conversation found with session ID'],
+      example: 'No conversation found with session ID: <id>', inPackage: true,
+    }]
+    fs.writeFileSync(fixturePath, JSON.stringify(vocabulary))
+    const run = (...args) => {
+      process.exitCode = 0
+      const { differences } = extractor.main([...args, `--npm-root=${npmRoot}`], { fixturePath })
+      assert.equal(process.exitCode, differences.length ? 1 : 0)
+      return differences
+    }
+
+    assert.deepEqual(run('--ci'), ['claude: pacote não encontrado'])
+    assert.deepEqual(run(), [], 'fora da CI, quem não tem a CLI continua passando')
+
+    fs.mkdirSync(path.dirname(binary), { recursive: true })
+    fs.writeFileSync(path.join(packageDir, 'package.json'), '{"version":"9.9.9"}')
+    fs.writeFileSync(binary, 'No conversation found with session ID')
+    assert.deepEqual(run('--ci'), [])
+    assert.deepEqual(run(), ['claude: versão registrada 1.0.0, instalada 9.9.9'])
+
+    fs.writeFileSync(binary, 'Conversation not found')
+    assert.deepEqual(run('--ci'), ['claude.resume.x: registrada como presente, ausente no pacote'])
+  })
+})
+
 test('a validação recusa fixture malformada, com segredo ou com caminho da máquina', () => {
   assert.deepEqual(extractor.validateVocabulary(tinyVocabulary()), [])
 
@@ -245,10 +284,11 @@ test('a validação confere o motivo e o código de saída das frases de retomad
   assert.match(extractor.validateVocabulary(local).join(), /reason de retomada inválido/)
 })
 
-test('os argumentos são só --write, --npm-root e --openia-dir', () => {
-  assert.deepEqual(extractor.parseArgs([]), { write: false, npmRoot: null, openiaDir: null })
-  assert.deepEqual(extractor.parseArgs(['--write', '--npm-root=/x', '--openia-dir=/y']), {
+test('os argumentos são só --write, --ci, --npm-root e --openia-dir', () => {
+  assert.deepEqual(extractor.parseArgs([]), { write: false, ci: false, npmRoot: null, openiaDir: null })
+  assert.deepEqual(extractor.parseArgs(['--write', '--ci', '--npm-root=/x', '--openia-dir=/y']), {
     write: true,
+    ci: true,
     npmRoot: '/x',
     openiaDir: '/y',
   })

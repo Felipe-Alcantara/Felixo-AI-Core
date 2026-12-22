@@ -2415,7 +2415,12 @@ O vocabulário das CLIs tem um oráculo versionado:
 versão, cada frase com classe, escopo e uma linha de exemplo.
 `app/scripts/extract-cli-failure-vocabulary.cjs` confere a fixture de novo nos
 pacotes instalados, só lendo arquivos (sem executar CLI nem tocar credencial). O
-CI não tem as CLIs, então os testes rodam sobre a fixture.
+CI de cada PR não tem as CLIs, então os testes rodam sobre a fixture. O job
+`vocabulario-das-clis` da noturna (`nightly.yml`) instala a última versão do
+Codex, do Claude Code e do Gemini CLI e roda o script com `--ci`: fica vermelho
+se uma frase (de limite, login ou retomada) sumir ou voltar, ou se um pacote não
+for encontrado. Versão nova com as mesmas frases passa. Ele lê texto do pacote:
+um trecho que continua lá sem a CLI imprimi-lo não é percebido.
 
 O banner de limite tem também gravações do fluxo real de bytes
 (`app/electron/__fixtures__/limit-banners`, uma por CLI e sistema), feitas por
