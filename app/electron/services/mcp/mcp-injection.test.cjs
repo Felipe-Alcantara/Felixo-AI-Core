@@ -58,6 +58,24 @@ test('ao criar a injecao, arquivo de sessao deixado por um app que caiu e apagad
   })
 })
 
+test('com agente que continuou vivo, a limpeza espera saber quais e poupa o arquivo dele', async () => {
+  await fixture(async ({ registry, userData }) => {
+    const sessions = path.join(userData, 'mcp', 'sessions')
+    const vivo = path.join(sessions, 'canvas_vivo.claude.json')
+    const velho = path.join(sessions, 'canvas_velho.claude.json')
+    fs.mkdirSync(sessions, { recursive: true })
+    fs.writeFileSync(vivo, '{}')
+    fs.writeFileSync(velho, '{}')
+
+    const build = createMcpInjection({ registry, userData, deferCleanup: true })
+    assert.deepEqual([fs.existsSync(vivo), fs.existsSync(velho)], [true, true])
+    build.limparSobras(['canvas:vivo'])
+    assert.deepEqual([fs.existsSync(vivo), fs.existsSync(velho)], [true, false])
+    build.liberarSessao('canvas:vivo')
+    assert.equal(fs.existsSync(vivo), false, 'o fim do terminal adotado apaga o dele')
+  })
+})
+
 // A entrada de verdade que acompanha o app, cadastrada pelo mesmo caminho da tela.
 async function comContext7(run) {
   await fixture(async ({ registry, userData }) => {

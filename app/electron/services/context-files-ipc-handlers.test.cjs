@@ -29,6 +29,7 @@ const {
 Module._load = originalLoad
 const { CONTEXT_EXPIRED_DIRNAME } = require('../core/context-file-contract.cjs')
 const { executarContexto } = require('../cli/context-command.cjs')
+const { esperarAte } = require('../../scripts/test-support/esperar-ate.cjs')
 
 /** Onde fica a cópia guardada de um artefato que saiu da pasta viva. */
 function expiredPathOf(livePath) {
@@ -117,6 +118,37 @@ test('cleans only owned stale files and leaves current/unrelated files alone', a
     // O arquivo velho sai da pasta viva, mas não é destruído: a conversa do
     // agente pode ser retomada e pedir a leitura de novo.
     assert.equal(await fsp.readFile(expiredPathOf(oldPath), 'utf8'), 'old')
+  } finally {
+    await fsp.rm(baseDir, { recursive: true, force: true })
+  }
+})
+
+test('o contexto de um agente que continuou vivo não expira na abertura nem na saída para atualizar', async () => {
+  handlers.clear()
+  const baseDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'felixo-context-vivo-'))
+  const oldTime = new Date(Date.now() - STALE_CONTEXT_MAX_AGE_MS - 1000)
+  const alive = path.join(baseDir, `${CONTEXT_FILE_PREFIX}vivo.txt`)
+  const leftover = path.join(baseDir, `${CONTEXT_FILE_PREFIX}sobra.txt`)
+
+  try {
+    for (const file of [alive, leftover]) {
+      await fsp.writeFile(file, 'x')
+      await fsp.utimes(file, oldTime, oldTime)
+    }
+    // Um caminho de fora da pasta, vindo do serviço, não vira dono de nada.
+    const survivors = Promise.resolve([{ sessionId: 'canvas:vivo', contextFiles: [alive, path.join(baseDir, '..', 'fora.txt')] }])
+    const controller = registerContextFilesIpcHandlers({ contextFiles: baseDir }, { survivors })
+    await esperarAte(() => !fs.existsSync(leftover), 'a sobra sem dono sair')
+    assert.equal(fs.existsSync(alive), true)
+
+    await controller.dispose({ keep: new Set(['canvas:vivo']) })
+    assert.equal(fs.existsSync(alive), true)
+
+    const second = registerContextFilesIpcHandlers({ contextFiles: baseDir }, { survivors })
+    await new Promise((resolve) => setImmediate(resolve))
+    await handlers.get('context-file:release')({}, { sessionId: 'canvas:vivo' })
+    assert.equal(fs.existsSync(alive), false, 'o fim da sessão continua expirando')
+    await second.dispose()
   } finally {
     await fsp.rm(baseDir, { recursive: true, force: true })
   }

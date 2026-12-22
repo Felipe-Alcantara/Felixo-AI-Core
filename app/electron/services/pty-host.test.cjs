@@ -213,6 +213,91 @@ test('sai quando não há processo vivo nem cliente, e não antes', async (t) =>
   await esperarAte(() => state.idle, 'o serviço sair')
 })
 
+test('o serviço guarda o meta e diz quanto da saída ninguém viu', async (t) => {
+  const { fake, connect } = await startHost(t)
+  const first = await connect()
+  const pty = first.spawnPty('claude', [], {})
+  pty.setMeta({ sessionId: 'canvas:1', agentSession: null })
+  pty.setMeta({ sessionId: 'canvas:1', agentSession: { sessionId: 'abc' } })
+  await esperarAte(() => fake.all.length === 1, 'o PTY abrir')
+  fake.all[0].emit('vista ')
+  await first.list()
+  first.close()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  fake.all[0].emit('não vista')
+
+  const second = await connect()
+  const again = await second.attach(pty.id)
+  assert.deepEqual(again.meta, { sessionId: 'canvas:1', agentSession: { sessionId: 'abc' } })
+  assert.deepEqual([again.tail.slice(-again.missed), again.chars], ['não vista', 'vista não vista'.length])
+  assert.equal((await second.attach(pty.id)).missed, 0, 'contado uma vez')
+})
+
+test('sem app de volta no prazo, o agente é encerrado; o fim de um no meio não renova o prazo', async (t) => {
+  const { fake, connect, state } = await startHost(t, { idleMs: 60_000, orphanMs: 300 })
+  const client = await connect()
+  client.spawnPty('claude', [], {})
+  client.spawnPty('codex', [], {})
+  await esperarAte(() => fake.all.length === 2, 'os PTYs abrirem')
+  const left = Date.now()
+  client.close()
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  assert.deepEqual([state.idle, fake.all[1].killed], [false, false], 'antes do prazo nada é encerrado')
+  fake.all[0].end(0)
+
+  await esperarAte(() => state.idle, 'o serviço encerrar o que sobrou')
+  assert.equal(fake.all[1].killed, true)
+  assert.ok(Date.now() - left < 2_000, 'o prazo conta desde que o app saiu')
+})
+
+test('voltar antes do prazo mantém o agente, e o "Sair" encerra tudo na hora', async (t) => {
+  const { fake, connect, state } = await startHost(t, { orphanMs: 200 })
+  const first = await connect()
+  first.spawnPty('claude', [], {})
+  await esperarAte(() => fake.all.length === 1, 'o PTY abrir')
+  first.close()
+  const second = await connect()
+  await new Promise((resolve) => setTimeout(resolve, 350))
+  assert.equal(state.idle, false, 'com o app olhando não há prazo')
+
+  await second.shutdown()
+  await esperarAte(() => state.idle, 'o serviço sair')
+  assert.equal(fake.all[0].killed, true)
+})
+
+test('a versão do protocolo decide se o app se entende com o serviço, e o "Sair" vale nas duas', async (t) => {
+  const same = await startHost(t, { version: wire.PROTOCOL_VERSION + 1, minVersion: wire.PROTOCOL_VERSION })
+  assert.equal((await same.connect()).server.compatible, true, 'serviço mais novo que ainda aceita este app')
+
+  const { connect, state } = await startHost(t, { version: 99, minVersion: 99 })
+  const client = await connect()
+  assert.deepEqual([client.server.compatible, client.server.version, client.server.pid], [false, 99, process.pid])
+  await client.shutdown()
+  await esperarAte(() => state.idle, 'o serviço velho sair')
+})
+
+test('a conpty.dll que não abre não derruba o terminal do serviço', async (t) => {
+  const tried = []
+  const fake = fakeSpawn()
+  const spawnPty = (file, args, options) => {
+    tried.push(options.useConptyDll)
+    if (options.useConptyDll) throw new Error('conpty.dll ausente')
+    return fake.spawnPty(file, args, options)
+  }
+  const { connect } = await startHost(t, { spawnPty })
+  const client = await connect()
+  client.spawnPty('claude', [], { useConptyDll: true })
+  await esperarAte(() => fake.all.length === 1, 'o PTY abrir sem a DLL')
+  assert.deepEqual(tried, [true, false])
+})
+
+test('o app não fala com um socket em pasta que não é só dele', { skip: process.platform === 'win32' }, async (t) => {
+  const { address, host } = await startHost(t)
+  t.after(() => host.close())
+  fs.chmodSync(path.dirname(address), 0o755)
+  await assert.rejects(connectPtyHost({ address, token: TOKEN }), /não é privada/)
+})
+
 test('quem desconecta pausado não deixa o agente parado', async (t) => {
   const { fake, connect } = await startHost(t)
   const client = await connect()
