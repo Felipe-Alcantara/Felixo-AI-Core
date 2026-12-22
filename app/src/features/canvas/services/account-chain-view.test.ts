@@ -612,6 +612,16 @@ describe('faixas do bloco', () => {
     expect(BANNER_ACTION_LABELS['switch-account']).toBe('Trocar de conta')
   })
 
+  it('troca antecipada: o bloco antigo segue rodando, a faixa não diz "Parado"', () => {
+    const [banner] = buildTerminalChainBanners({
+      proposal: null,
+      detection: null,
+      successor: { nodeId: 'bloco-2', label: 'Codex 2', at: '2026-09-28T17:33:00.000Z', reasonClass: 'threshold' },
+      timeOptions: SP,
+    })
+    expect(banner.text).toBe('Uso acima do limiar · continuado em Codex 2 às 14:33')
+  })
+
   it('bloco antigo mostra "continuado em" e só foca o novo', () => {
     const banners = buildTerminalChainBanners({
       proposal: null,

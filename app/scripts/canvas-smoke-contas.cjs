@@ -699,7 +699,7 @@ function criarSessaoDaCadeia(deps) {
     await pausa(JANELA_DE_SILENCIO_MS)
     const propostas = await propostasDeTroca()
     exigir(propostas.length === 0, passo, descricao, propostas.map((item) => item.reason))
-    const faixas = await page.locator('[data-terminal-chain-banner]', { hasText: 'acima do limiar' }).allTextContents()
+    const faixas = await page.locator('[data-terminal-chain-banner]', { hasText: 'acima do limiar da conta' }).allTextContents()
     exigir(faixas.length === 0, passo, `${descricao} (faixa na tela)`, faixas)
   }
 
@@ -840,7 +840,8 @@ function criarSessaoDaCadeia(deps) {
       await page.evaluate(() => clearInterval(window.__felixoSmokeOcupado))
     }
     await page.getByRole('button', { name: 'Enquadrar todos os blocos' }).dispatchEvent('click')
-    await bloco.locator('[data-terminal-chain-banner]', { hasText: 'continuado em' }).waitFor({ state: 'visible', timeout })
+    // O terminal antigo segue rodando: a faixa não pode dizer que ele parou.
+    await bloco.locator('[data-terminal-chain-banner]', { hasText: 'Uso acima do limiar · continuado em' }).waitFor({ state: 'visible', timeout })
     log(`N6 a janela renovada propõe de novo; com o terminal antigo imprimindo, o diálogo avisa, exige o aceite e abre o bloco novo em ${contaC} sem fechar o antigo: ok`)
   }
 

@@ -744,10 +744,13 @@ export function buildTerminalChainBanners(params: {
     const why = params.successor.reasonClass
       ? ` por ${failureClassLabel(params.successor.reasonClass)}`
       : ''
+    // Na troca antecipada o terminal antigo não parou: dizer "Parado" seria falso.
+    const before =
+      params.successor.reasonClass === 'threshold' ? 'Uso acima do limiar' : `Parado${why}`
     banners.push({
       key: `sucessor:${params.successor.nodeId}`,
       tone: 'info',
-      text: `Parado${why} · continuado em ${params.successor.label.trim() || 'outro bloco'}${at}`,
+      text: `${before} · continuado em ${params.successor.label.trim() || 'outro bloco'}${at}`,
       actions: ['go-to-successor'],
       proposalId: null,
       detectionId: null,
