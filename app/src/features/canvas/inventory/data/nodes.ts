@@ -1523,7 +1523,7 @@ export const nodeSurfaces: InventoryElement[] = [
     controls: [
       { locator: 'aria-label="Abrir bloco em janela"', kind: 'button', effect: 'Leva o miolo do bloco (nota, arquivo ou Página Web) para uma janela própria; só aparece nesses blocos', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
       {
-        locator: "'Remover no'",
+        locator: "'Remover nó'",
         test: smoke('checarNomeERemoverNoCabecalho'),
         kind: 'button',
         effect: 'onRemove do bloco: deleteElements → onNodesChange tira o bloco e as arestas dele, chama canvas:delete e canvas:delete-edge e apaga o arquivo temporário do disco; o PTY do terminal é encerrado nesse onNodesChange, depois do onBeforeDelete: com a trava ligada nada sai, e terminal com processo vivo ou arquivo temporário pede confirmação.',

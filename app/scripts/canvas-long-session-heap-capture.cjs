@@ -170,7 +170,7 @@ async function removeAllTerminalAndWebviewNodes() {
     var removed = [];
     ids.forEach(function(id){
       var node = document.querySelector('.react-flow__node[data-id="' + id + '"]');
-      var btn = node && node.querySelector('button[aria-label="Remover no"]');
+      var btn = node && node.querySelector('button[aria-label="Remover nó"]');
       if (btn) { btn.click(); removed.push(id); }
     });
     return JSON.stringify(removed);

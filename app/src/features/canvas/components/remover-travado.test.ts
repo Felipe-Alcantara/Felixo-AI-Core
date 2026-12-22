@@ -13,7 +13,7 @@ function render(locked: boolean, child: ReactNode): string {
 }
 
 const botoes = {
-  'Remover no': createElement(NodeHeader, { title: 'Nota', onRemove: () => {} }),
+  'Remover nó': createElement(NodeHeader, { title: 'Nota', onRemove: () => {} }),
   'Remover grupo': createElement(GroupNode, { id: 'g', data: {}, selected: false } as unknown as NodeProps),
 }
 

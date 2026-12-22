@@ -1012,7 +1012,7 @@ async function checarNomeERemoverNoCabecalho(page) {
   await nome.fill('Segunda nota renomeada')
   await nome.press('Enter')
   await esperarBlocoSalvo(page, 'fixture-note-2', (salvo) => salvo?.data?.label === 'Segunda nota renomeada', 'o novo nome')
-  await bloco.getByRole('button', { name: 'Remover no' }).click()
+  await bloco.getByRole('button', { name: 'Remover nó' }).click()
   await page.waitForFunction(() => !document.querySelector('[data-id="fixture-note-2"]'), null, { timeout: INTERACTION_TIMEOUT_MS })
   await esperarBlocoSalvo(page, 'fixture-note-2', (salvo) => salvo === null, 'a remoção do bloco')
 }

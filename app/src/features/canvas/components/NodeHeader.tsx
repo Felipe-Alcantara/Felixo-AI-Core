@@ -88,7 +88,7 @@ export function NodeHeader({
           className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-60 hover:bg-black/20 hover:opacity-100 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:opacity-30"
           onClick={onRemove}
           disabled={locked}
-          aria-label={locked ? 'Remover no (canvas travado)' : 'Remover no'}
+          aria-label={locked ? 'Remover nó (canvas travado)' : 'Remover nó'}
           title={locked ? LOCKED_REMOVE_MESSAGE : 'Remover bloco'}
         >
           <X size={13} />
