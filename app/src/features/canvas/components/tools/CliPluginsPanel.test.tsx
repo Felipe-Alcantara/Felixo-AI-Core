@@ -32,7 +32,7 @@ describe('CliPluginsPanel com o Gemini', () => {
     }
     ;(window as unknown as { felixo: unknown }).felixo = { cliPlugins }
     render(<CliPluginsPanel onClose={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Agente dos plugins' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Agente dos plugins' }))
     fireEvent.click(screen.getByRole('option', { name: /Gemini CLI/ }))
 
     /** Clica na ação, responde o cartão de confirmação e espera o resultado. */
