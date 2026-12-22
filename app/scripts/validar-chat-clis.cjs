@@ -225,7 +225,9 @@ async function runCodex() {
   fs.writeFileSync(path.join(codexHome, 'config.toml'), [
     'model_provider = "falso"', '[model_providers.falso]', 'name = "falso"', `base_url = "${backend.url}/v1"`,
     'wire_api = "responses"', '[analytics]', 'enabled = false',
-    `[projects.'${cwd}']`, 'trust_level = "trusted"', '',
+    `[projects.'${cwd}']`, 'trust_level = "trusted"',
+    // O Codex libera `/tmp` por padrão, e é lá que este roteiro trabalha: fora da pasta tem de ser fora.
+    '[sandbox_workspace_write]', 'exclude_slash_tmp = true', 'exclude_tmpdir_env_var = true', '',
   ].join('\n'))
   process.env.CODEX_HOME = codexHome
 
