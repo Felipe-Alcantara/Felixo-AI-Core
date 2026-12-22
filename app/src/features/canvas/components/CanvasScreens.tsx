@@ -1,13 +1,13 @@
 // As telas extras do canvas: cada uma é uma janela própria, num monitor, com um
-// segundo <ReactFlow> sobre os MESMOS blocos e a SUA vista (x, y e zoom). O
-// estado dos blocos é um só (o da principal); só a vista é da tela.
-import { memo, useCallback, useEffect, useMemo } from 'react'
-import { Background, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewport, type NodeProps, type NodeTypes, type ReactFlowProps } from '@xyflow/react'
+// segundo <ReactFlow> sobre os MESMOS blocos, com a SUA vista (x, y e zoom) e a
+// SUA seleção. O estado dos blocos é um só (o da principal).
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { Background, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewport, type Edge, type EdgeChange, type Node, type NodeChange, type NodeProps, type NodeTypes, type ReactFlowProps } from '@xyflow/react'
 import { Maximize, Minus, MoveRight, Plus } from 'lucide-react'
 import { abrirJanelaAuxiliar } from '../../shared/janelas/multijanela'
 import { useSuperficie, useSuperficiesDestacadas } from '../../shared/janelas/superficie-contexto'
 import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
-import { atalhoDeMoverParaTela } from '../services/canvas-screens-shortcut'
+import { atalhoDeApagar, atalhoDeMoverParaTela } from '../services/canvas-screens-shortcut'
 import { readScreenView, registerViewCenter, saveScreenView, screenNumberOf, screenSurfaceId, takePlacement } from '../services/canvas-screens'
 
 /** O que as telas herdam da principal: blocos, ligações e os mesmos tratadores de mudança. */
@@ -30,8 +30,8 @@ export type ScreenFlowProps = Pick<
 
 type Props = {
   flowProps: ScreenFlowProps
-  /** Leva a seleção da janela `from` para o centro da vista da janela seguinte. */
-  onMoveSelection: (from: string) => void
+  /** Leva os blocos `ids`, selecionados na janela `from`, para o centro da vista da janela seguinte. */
+  onMoveSelection: (from: string, ids: ReadonlySet<string>) => void
   /** Modo Performance: sem a grade de pontos. */
   performanceMode: boolean
   /** Modo Performance ou reduced-motion do sistema: a vista muda sem animação. */
@@ -56,9 +56,50 @@ function EspelhoDePagina({ data, width, height }: NodeProps) {
   )
 }
 
+// O mesmo item devolve sempre a mesma cópia com `selected` invertido: identidade estável, sem redesenhar o bloco a cada quadro.
+const invertidos = new WeakMap<object, object>()
+
+/**
+ * A seleção desta tela, fora do bloco: o `selected` que vem do canvas é o da
+ * principal. As mudanças de seleção param aqui; as outras seguem para o canvas.
+ */
+function useSelecaoDaTela<Item extends Node | Edge, Mudanca extends NodeChange | EdgeChange>(itens: Item[] | undefined, aoMudar: ((changes: Mudanca[]) => void) | undefined) {
+  const [selecao, setSelecao] = useState<ReadonlySet<string>>(() => new Set())
+  const daTela = useMemo(
+    () =>
+      itens?.map((item) => {
+        const selected = selecao.has(item.id)
+        if (Boolean(item.selected) === selected) return item
+        let invertido = invertidos.get(item) as Item | undefined
+        if (!invertido) invertidos.set(item, (invertido = { ...item, selected }))
+        return invertido
+      }),
+    [itens, selecao],
+  )
+  const mudar = useCallback(
+    (changes: Mudanca[]) => {
+      const resto = changes.filter((change) => change.type !== 'select')
+      if (resto.length < changes.length) {
+        setSelecao((atual) => {
+          const nova = new Set(atual)
+          for (const change of changes as (NodeChange | EdgeChange)[]) {
+            if (change.type !== 'select') continue
+            if (change.selected) nova.add(change.id)
+            else nova.delete(change.id)
+          }
+          return nova
+        })
+      }
+      if (resto.length) aoMudar?.(resto)
+    },
+    [aoMudar],
+  )
+  return { itens: daTela, mudar, selecao }
+}
+
 const BARRA = 'felixo-btn-icon flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-(--f-core-white-soft) hover:bg-white/10'
 
-function BarraDaTela({ surfaceId, onMoveSelection, reduceMotion }: { surfaceId: string; onMoveSelection: (from: string) => void; reduceMotion: boolean }) {
+function BarraDaTela({ onMoveSelection, reduceMotion }: { onMoveSelection: () => void; reduceMotion: boolean }) {
   const { zoomIn, zoomOut, fitView } = useReactFlow()
   const { zoom } = useViewport()
   return (
@@ -76,7 +117,7 @@ function BarraDaTela({ surfaceId, onMoveSelection, reduceMotion }: { surfaceId: 
         <button type="button" className={BARRA} onClick={() => void fitView({ duration: reduceMotion ? 0 : 200, padding: 0.1 })} title="Enquadrar todos os blocos nesta tela">
           <Maximize size={14} aria-hidden /> Enquadrar
         </button>
-        <button type="button" className={BARRA} onClick={() => onMoveSelection(surfaceId)} title="Levar a seleção para a próxima tela (Ctrl+Alt+M)">
+        <button type="button" className={BARRA} onClick={onMoveSelection} title="Levar a seleção para a próxima tela (Ctrl+Alt+M)">
           <MoveRight size={14} aria-hidden /> Mover seleção
         </button>
       </div>
@@ -86,12 +127,15 @@ function BarraDaTela({ surfaceId, onMoveSelection, reduceMotion }: { surfaceId: 
 
 function VistaDaTela({ number, flowProps, onMoveSelection, performanceMode, reduceMotion, documento }: Props & { number: number; documento: Document }) {
   const surfaceId = screenSurfaceId(number)
-  const { screenToFlowPosition } = useReactFlow()
+  const { screenToFlowPosition, deleteElements, getNodes, getEdges } = useReactFlow()
   const janela = documento.defaultView
   // Lida uma vez: o React Flow só usa a vista inicial na montagem; depois ela é dele.
   const lembrada = useMemo(() => readScreenView(number), [number])
 
-  const nodes = useMemo(() => flowProps.nodes?.map((node) => (node.type === 'webpage' ? { ...node, type: TIPO_ESPELHO } : node)), [flowProps.nodes])
+  const comEspelhos = useMemo(() => flowProps.nodes?.map((node) => (node.type === 'webpage' ? { ...node, type: TIPO_ESPELHO } : node)), [flowProps.nodes])
+  const { itens: nodes, mudar: aoMudarNos, selecao: blocosDaTela } = useSelecaoDaTela(comEspelhos, flowProps.onNodesChange)
+  const { itens: edges, mudar: aoMudarLigacoes } = useSelecaoDaTela(flowProps.edges, flowProps.onEdgesChange)
+  const moverSelecao = useCallback(() => onMoveSelection(surfaceId, blocosDaTela), [blocosDaTela, onMoveSelection, surfaceId])
   const nodeTypes = useMemo<NodeTypes>(() => ({ ...flowProps.nodeTypes, [TIPO_ESPELHO]: EspelhoDePagina }), [flowProps.nodeTypes])
 
   useEffect(
@@ -99,22 +143,36 @@ function VistaDaTela({ number, flowProps, onMoveSelection, performanceMode, redu
     [janela, screenToFlowPosition, surfaceId],
   )
 
-  // Os atalhos do canvas valem na janela focada: este é o desta tela.
+  // Os atalhos do canvas valem na janela focada: estes são os desta tela.
   useEffect(() => {
     const aoTeclar = (event: KeyboardEvent) => {
       if (!atalhoDeMoverParaTela(event)) return
       event.preventDefault()
-      onMoveSelection(surfaceId)
+      moverSelecao()
     }
     documento.addEventListener('keydown', aoTeclar, true)
     return () => documento.removeEventListener('keydown', aoTeclar, true)
-  }, [documento, onMoveSelection, surfaceId])
+  }, [documento, moverSelecao])
+
+  // Fora da captura: um bloco ou menu que trata a tecla e para a propagação continua valendo.
+  useEffect(() => {
+    const aoApagar = (event: KeyboardEvent) => {
+      if (!atalhoDeApagar(event)) return
+      event.preventDefault()
+      void deleteElements({ nodes: getNodes().filter((node) => node.selected), edges: getEdges().filter((edge) => edge.selected) })
+    }
+    documento.addEventListener('keydown', aoApagar)
+    return () => documento.removeEventListener('keydown', aoApagar)
+  }, [deleteElements, documento, getEdges, getNodes])
 
   return (
     <div style={{ position: 'relative', flex: '1 1 0', minHeight: 0 }} data-felixo-canvas-screen={number}>
       <ReactFlow
         {...flowProps}
         nodes={nodes}
+        edges={edges}
+        onNodesChange={aoMudarNos}
+        onEdgesChange={aoMudarLigacoes}
         nodeTypes={nodeTypes}
         defaultViewport={lembrada}
         fitView={lembrada === undefined}
@@ -123,11 +181,12 @@ function VistaDaTela({ number, flowProps, onMoveSelection, performanceMode, redu
         minZoom={0.05}
         onlyRenderVisibleElements
         proOptions={{ hideAttribution: true }}
-        deleteKeyCode={['Delete', 'Backspace']}
+        // O React Flow ouve a tecla no `document` da principal: aqui ela apagaria a seleção desta tela com o foco na outra.
+        deleteKeyCode={null}
         panActivationKeyCode={null}
       >
         {!performanceMode && <Background gap={32} size={1} color="var(--f-canvas-dot)" />}
-        <BarraDaTela surfaceId={surfaceId} onMoveSelection={onMoveSelection} reduceMotion={reduceMotion} />
+        <BarraDaTela onMoveSelection={moverSelecao} reduceMotion={reduceMotion} />
       </ReactFlow>
     </div>
   )

@@ -2956,7 +2956,7 @@ gerenciamento (so CLI), `document-start` nao existe (roda no `dom-ready`).
 Uma tela extra do canvas é uma janela auxiliar (superfície destacável `screen:<n>`, ver abaixo) que desenha um **segundo `<ReactFlow>`**
 (com o próprio `ReactFlowProvider`) sobre os mesmos blocos e ligações da principal. O estado dos blocos é um só (o da principal): as
 telas recebem `nodes`, `edges`, `nodeTypes` e os tratadores de mudança por props (`CanvasScreens.tsx`), então mover, apagar ou
-conectar numa tela vale em todas. **Só a vista (x, y e zoom) é de cada tela**, gravada em `felixo.canvas.telas`. Decisão (investigação de
+conectar numa tela vale em todas. **De cada tela são só a vista (x, y e zoom), gravada em `felixo.canvas.telas`, e a seleção.** Decisão (investigação de
 15/10/2026): **uma janela por tela, nunca uma janela esticada pelos monitores**, que deixa área morta (28% num par vertical + horizontal),
 usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland nem com Spaces separados do macOS.
 
@@ -2971,10 +2971,15 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
   (`registerViewCenter`), que a principal e cada tela preenchem; mover blocos entre telas é `positionsCenteredOn(nós, ids, centro da
   vista da janela seguinte)` e a posição é gravada como a de um arrasto (`persistNode`). O canvas só monta depois de a janela existir
   (`useSuperficie().documento`); antes disso o conteúdo estaria à vista na principal.
+- **Seleção por janela**: o campo `selected` do bloco e da ligação é o da principal. Cada tela guarda os seus ids fora deles
+  (`useSelecaoDaTela`, só em memória) e entrega ao seu `<ReactFlow>` cópias com o `selected` dela; as mudanças `select` param na tela e
+  as outras (mover, redimensionar, apagar) seguem para o canvas. O React Flow ouve `deleteKeyCode` no `document` da principal, então a
+  tela usa `deleteKeyCode={null}` e trata Delete/Backspace no `document` da própria janela (`atalhoDeApagar`, `deleteElements` do
+  seu fluxo, que passa pelo mesmo `onBeforeDelete`). "Mover seleção" e `Ctrl+Alt+M` levam a seleção da janela de onde partiram.
 - **Partes vivas**: o `<webview>` não pode estar em duas janelas, então a Página Web aparece nas telas extras como uma moldura
   (`webpage-espelho`). O card do terminal é só estado e aparece nas duas; o xterm vivo continua sob a regra de dono único.
 - **Não feito (tasks abertas)**: o modo contínuo (vistas deslocadas pela posição real e pelo `scaleFactor` dos monitores, com
-  "Enquadrar todos" pela união das telas), seleção por janela (hoje `selected` é do nó e vale nas duas), tela cheia por tela,
+  "Enquadrar todos" pela união das telas), tela cheia por tela,
   a tabela da medição de uma e duas vistas (a bancada já mede com `--screens`; falta rodar e registrar o número e a
   decisão) e a validação com dois monitores reais.
 
