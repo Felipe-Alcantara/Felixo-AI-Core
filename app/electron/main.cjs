@@ -1406,6 +1406,10 @@ app.whenReady().then(async () => {
   canvasFilesHandlers = registerCanvasFilesIpcHandlers(getMainWindow, appPaths)
   contextFilesHandlers = registerContextFilesIpcHandlers(appPaths, {
     logDelivery: (entry) => logQaEvent(entry),
+    notify: (channel, payload) => {
+      const target = getMainWindow()
+      if (target && !target.isDestroyed()) target.webContents.send(channel, payload)
+    },
   })
   textFileHandlers = registerTextFileIpcHandlers(getMainWindow, {
     listProjectRoots: projectsHandlers.listProjectRoots,

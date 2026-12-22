@@ -278,6 +278,9 @@ const CODEX_DUPLICATE_YOLO_NOTICE =
 /** Aviso do bloco cujo contexto foi direto no terminal, sem o arquivo temporário. */
 const INLINE_FALLBACK_WARNING =
   'Arquivo temporário de contexto indisponível; o terminal usou o fallback inline. Para handoffs muito grandes, o limite antigo preserva o começo e o fim e marca o trecho omitido.'
+/** Aviso do bloco cujo agente tentou ler o contexto e não conseguiu. */
+const CONTEXT_READ_FAILURE_WARNING =
+  'O agente não conseguiu ler o contexto que o app entregou. Veja o motivo na conversa e peça para ele ler de novo.'
 /** Quanto da tela entra no registro de diagnóstico: o fim, onde a CLI diz o erro. */
 const BOOT_FAILURE_OUTPUT_CHARS = 2_000
 /** A tela reconhecida, e não um atraso fixo, decide quando o texto pode entrar. */
@@ -456,6 +459,8 @@ type Session = {
   offData: () => void
   offExit: () => void
   offSession: () => void
+  /** Artefatos de contexto que o agente tentou ler e ainda não conseguiu. */
+  contextReadFailures: Set<string>
   disposed: boolean
   startedAt: number
   receivedOutput: boolean
@@ -780,6 +785,31 @@ export class TerminalSessionStore {
    * se `window.felixo.pty` for trocado (testes, recarga do preload).
    */
   private ptyDataRouters = new WeakMap<object, PtyEventRouter<PtyDataEvent>>()
+  private watchingContextReads = false
+
+  /** Um ouvinte só, para o store todo, do que o `felixo context read` conta. */
+  // shortcut: com o canvas desmontado (aba Chat) não há sessão e o sinal se perde, como os
+  // outros avisos do bloco; guardar por `ptySessionId` no store se isso aparecer no uso.
+  private watchContextReads(): void {
+    const contextFiles = window.felixo?.contextFiles
+    if (this.watchingContextReads || !contextFiles?.onReadStatus) return
+    this.watchingContextReads = true
+    contextFiles.onReadStatus(({ sessionId, name, failed }) => {
+      for (const session of this.sessions.values()) {
+        if (session.ptySessionId !== sessionId) continue
+        if (failed) {
+          session.contextReadFailures.add(name)
+          this.update(session, { contextWarning: CONTEXT_READ_FAILURE_WARNING })
+        } else if (
+          session.contextReadFailures.delete(name) &&
+          session.contextReadFailures.size === 0 &&
+          session.snapshot.contextWarning === CONTEXT_READ_FAILURE_WARNING
+        ) {
+          this.update(session, { contextWarning: undefined })
+        }
+      }
+    })
+  }
 
   /**
    * Ends an exited/errored session and immediately re-creates it with the
@@ -802,6 +832,8 @@ export class TerminalSessionStore {
     if (this.sessions.has(id)) {
       return
     }
+
+    this.watchContextReads()
 
     const pty = window.felixo?.pty
     let createdSession: Session | null = null
@@ -985,6 +1017,7 @@ export class TerminalSessionStore {
       offData: () => {},
       offExit: () => {},
       offSession: () => {},
+      contextReadFailures: new Set(),
       disposed: false,
       startedAt: options.startedAt ?? Date.now(),
       receivedOutput: false,

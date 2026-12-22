@@ -13,7 +13,12 @@ const fsp = require('node:fs/promises')
 const path = require('node:path')
 const crypto = require('node:crypto')
 const { toErrorResult } = require('./ipc-result.cjs')
-const { CONTEXT_EXPIRED_DIRNAME, CONTEXT_FILE_PREFIX } = require('../core/context-file-contract.cjs')
+const {
+  CONTEXT_EXPIRED_DIRNAME,
+  CONTEXT_FILE_PREFIX,
+  CONTEXT_READ_SIGNAL_DIRNAME,
+} = require('../core/context-file-contract.cjs')
+const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { caminhoDoComando } = require('./agent-command-install.cjs')
 const { buildContextDeliveryEntry } = require('./context-delivery-log.cjs')
 
@@ -185,6 +190,27 @@ async function purgeExpiredContextFiles(baseDir, now = Date.now()) {
   return purged
 }
 
+/**
+ * Entrega ao renderer o que o `felixo context read` contou sobre cada leitura,
+ * na ordem em que aconteceu, e apaga o sinal.
+ */
+async function drainReadSignals(dir, notify) {
+  const names = await fsp.readdir(dir).catch(() => [])
+  for (const file of names.filter((name) => name.endsWith('.json')).sort()) {
+    const filePath = path.join(dir, file)
+    try {
+      const { sessionId, name, failed } = JSON.parse(await fsp.readFile(filePath, 'utf8'))
+      // O arquivo vem de fora do processo: só passam os três campos, conferidos.
+      if (typeof sessionId === 'string' && typeof name === 'string' && name.startsWith(CONTEXT_FILE_PREFIX)) {
+        notify?.('context-file:read-status', { sessionId, name, failed: failed === true })
+      }
+    } catch {
+      // Sinal ilegível: descartado abaixo.
+    }
+    await fsp.unlink(filePath).catch(() => {})
+  }
+}
+
 async function writeContextFile(baseDir, params = {}, now = new Date()) {
   const sessionId = requireText(params.sessionId, 'sessionId')
   if (typeof params.content !== 'string') {
@@ -255,6 +281,15 @@ function registerContextFilesIpcHandlers(appPaths, dependencies = {}) {
   void cleanupStaleContextFiles(baseDir)
     .then(() => purgeExpiredContextFiles(baseDir))
     .catch(() => {})
+
+  // O comando do agente é outro processo: o resultado da leitura chega por arquivo.
+  const signalDir = path.join(path.dirname(baseDir), CONTEXT_READ_SIGNAL_DIRNAME)
+  let draining = Promise.resolve()
+  const drainSignals = () => {
+    draining = draining.then(() => drainReadSignals(signalDir, dependencies.notify)).catch(() => {})
+  }
+  const signalWatcher = observeAgentRequests(signalDir, drainSignals)
+  drainSignals()
 
   ipcMain.handle('context-file:write', async (_event, params = {}) => {
     try {
@@ -354,6 +389,7 @@ function registerContextFilesIpcHandlers(appPaths, dependencies = {}) {
       filesBySession.delete(sessionId)
     },
     dispose: async () => {
+      signalWatcher?.close()
       for (const sessionId of filesBySession.keys()) {
         const files = filesBySession.get(sessionId) ?? new Set()
         for (const filePath of files) {

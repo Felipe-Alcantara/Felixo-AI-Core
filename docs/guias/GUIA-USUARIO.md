@@ -2256,7 +2256,9 @@ existir, o comando tenta a cópia guardada e avisa que o conteúdo veio de uma
 execução anterior. Se não houver cópia, o agente deve informar o nome e o erro
 exatos, sem trocar silenciosamente pelo artefato "equivalente" de outra sessão.
 Se o processo do app não conseguir criar o arquivo, o terminal volta ao
-fallback inline e mostra um aviso.
+fallback inline e mostra um aviso. Se o agente tentar ler o arquivo e não
+conseguir (permissão negada, arquivo apagado), o bloco dele mostra um aviso,
+mesmo que o agente não conte; o aviso sai quando a mesma leitura dá certo.
 
 Como os arquivos podem sair da pasta ativa quando o terminal do agente termina
 (fechar o app, reiniciar o bloco, o agente se atualizar e reabrir), uma conversa

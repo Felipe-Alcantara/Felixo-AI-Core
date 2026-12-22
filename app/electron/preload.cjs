@@ -427,6 +427,11 @@ contextBridge.exposeInMainWorld('felixo', {
     write: (params) => ipcRenderer.invoke('context-file:write', params),
     markPathTyped: (params) => ipcRenderer.invoke('context-file:path-typed', params),
     release: (params) => ipcRenderer.invoke('context-file:release', params),
+    onReadStatus: (callback) => {
+      const handler = (_event, data) => callback(data)
+      ipcRenderer.on('context-file:read-status', handler)
+      return () => ipcRenderer.removeListener('context-file:read-status', handler)
+    },
   },
   // Arquivos de texto que ja existem no disco, abertos num bloco do canvas.
   // Diferente de `canvasFiles`, aqui o bloco nao e dono do arquivo: so aponta.
