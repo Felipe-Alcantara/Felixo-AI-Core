@@ -213,7 +213,8 @@ function registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, dependenc
       return { ok: false, message: NAO_E_BLOCO }
     }
     if (mudouDeEndereco(guest, params?.endereco)) return { ok: false, message: MUDOU_DE_ENDERECO }
-    if (!sessao) iniciarSessao(pedido.idDoElemento, guest.id)
+    // Confirmar um campo vale só para aquela digitação: sessão que a pessoa encerrou (ou que venceu) não volta.
+    if (!sessao && !aguardandoCampo.has(pedido.id)) iniciarSessao(pedido.idDoElemento, guest.id)
     return executar(pedido, guest, aguardandoCampo.has(pedido.id) && params?.confirmarCampo === true)
   }
 

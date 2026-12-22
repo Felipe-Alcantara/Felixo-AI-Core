@@ -106,6 +106,22 @@ test('pedido sem resposta que venceu perde o texto do disco, com o app aberto ou
   depois.controller.pararDeObservarPedidos()
 })
 
+test('confirmar um campo sensível depois de encerrar digita uma vez e não reabre a sessão', async () => {
+  const { controller, digitar, repositorio } = montar({
+    agirNaPagina: async (args) =>
+      args.confirmouCampoSensivel
+        ? { ok: true, tipo: 'digitar', caracteres: args.texto.length, url: 'u' }
+        : { ok: false, precisaConfirmar: 'senha' },
+  })
+  const p = digitar()
+  await controller.decide(aprovar(p))
+  controller.encerrarSessao('w1')
+  await controller.decide(aprovar(p, { confirmarCampo: true }))
+  assert.equal(repositorio.ler(p.id).estado, 'aceito')
+  assert.deepEqual(controller.listSessions(), [])
+  controller.pararDeObservarPedidos()
+})
+
 test('recusar não abre sessão nem age', async () => {
   const { controller, clicar, chamadas, repositorio } = montar()
   const p = clicar()
