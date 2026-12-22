@@ -11,6 +11,8 @@ const SMOKE_PROMPTS = 'scripts/canvas-smoke-prompts.cjs'
 
 const smoke = (check: string): InventoryTestRef => ({ file: SMOKE, check })
 const unit = (file: string): InventoryTestRef => ({ file })
+/** Os controles de imagem do bloco Arquivo, com o diálogo nativo e o openPath trocados na automação. */
+const SMOKE_DA_IMAGEM: InventoryTestRef = { file: 'scripts/canvas-smoke-imagem.cjs', check: 'checarControlesDoBlocoDeImagem' }
 
 /** Os oito blocos do fixture do smoke: montam, persistem e voltam iguais depois do reload. */
 const FIXTURE_TESTS: InventoryTestRef[] = [smoke('prepararFixture'), smoke('checarReloadSemDuplicacao')]
@@ -326,6 +328,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'title="Escolher novamente o arquivo de imagem"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Reparar referência": abre o seletor de imagem (files:pick-image) e grava filePath, fileLabel, fileKind e image (local-image, não temporária) no bloco; o preview recarrega.',
         failure: 'Cancelar ou falha: "A imagem não foi reparada." (repairImageNode devolve false; o IPC tem .catch).',
@@ -333,6 +336,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'aria-label="Diminuir zoom"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: 'Zoom do preview −25% (mínimo 50%), estado local; atalho "-" com o preview focado.',
         failure: 'Sem falha própria.',
@@ -340,6 +344,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'aria-label="Aumentar zoom"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: 'Zoom do preview +25% (máximo 300%), estado local; atalhos "+"/"=".',
         failure: 'Sem falha própria.',
@@ -347,6 +352,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'aria-label="Redefinir zoom"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: 'Volta o zoom do preview a 100%; atalho "0".',
         failure: 'Sem falha própria.',
@@ -354,6 +360,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'title="Abrir a imagem no aplicativo padrão do sistema"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Abrir no sistema": files:open-image com o caminho absoluto; feedback "Imagem aberta no sistema." ou a mensagem do processo principal.',
         failure: 'Sem a API não faz nada; rejeição do IPC não é tratada (unhandledrejection, sem feedback).',
@@ -361,6 +368,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'title="Salvar uma cópia da imagem"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Salvar cópia": files:save-image-copy abre o diálogo de salvar; feedback "Cópia salva." ou a mensagem de erro; cancelar não mostra nada.',
         failure: 'Sem a API não faz nada; rejeição do IPC não é tratada.',
@@ -368,6 +376,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'title="Criar uma cópia interna deste artefato"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Duplicar": files:duplicate-image copia o arquivo e cria um bloco de imagem novo 32 px à direita deste; feedback "Imagem duplicada no canvas.".',
         failure: '"Não foi possível duplicar a imagem." (duplicateImageNode tem .catch e devolve false).',
@@ -375,6 +384,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'title="Remover o arquivo temporário e este bloco"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Remover temporário": files:remove-generated-image apaga o arquivo do disco e, se der certo, tira o bloco, as arestas dele (canvas:delete-edge) e o registro (canvas:delete). Sem confirmação; com o canvas travado recusa (lockedRef, fora do onBeforeDelete).',
         failure: '"Não foi possível remover o arquivo temporário." quando o processo principal recusa; rejeição fora do .catch interno não tem tratamento.',
@@ -458,14 +468,9 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       ...FIXTURE_TESTS,
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarMenuLigarAgenteDentroDoCartao' },
       smoke('checarControlesDoArquivo'),
+      SMOKE_DA_IMAGEM,
     ],
-    gaps: [
-      {
-        what: 'Oito dos 16 controles do bloco (imagem: Reparar referência, zoom −, +, redefinir, Abrir no sistema, Salvar cópia, Duplicar e Remover temporário) não são clicados por teste: falta um bloco de imagem no fixture. Reparar, Abrir e Salvar também abrem diálogo ou app do sistema. Os outros oito agora são cobertos por checarControlesDoArquivo.',
-        risk: 'médio',
-        task: '41c91f95-497e-81c9-bc07-e565a7dd49a3',
-      },
-    ],
+    gaps: [],
     overlap: `${NODE_OVERLAP_BASE} Quatro pares de handles (source + target sobrepostos em cada lado). O menu "Ligar agente" é z-10 dentro do próprio cartão (não usa portal, ao contrário do menu de perfil da Página Web): em bloco baixo, a altura dele é limitada ao espaço até o topo do cartão e a lista rola.`,
   },
 

@@ -1856,7 +1856,10 @@ Portões do processo principal:
     mesma guarda da CLI roteirizada), `devtools-shell-open-guard.cjs` troca o
     shell por um que sempre falha: o da janela (menu, botão da Página Web,
     navegação) e o do cartão de pedido de agente. A sessão D do smoke prova o
-    aviso assim, sem abrir navegador nenhum.
+    aviso assim, sem abrir navegador nenhum. O mesmo substituto falha o
+    `openPath` do **Abrir no sistema** do bloco de imagem; e
+    `FELIXO_DEVTOOLS_SAVE_FILE` (`devtools-save-file-guard.cjs`) põe o arquivo
+    combinado no lugar dos diálogos de salvar e de abrir (sessão K).
   - O caminho inteiro no **app empacotado** (gesto, menu, main, `shell`,
     sistema e navegador) tem uma validação à parte,
     `scripts/packaged-links-check.cjs`. Ela instala o artefato, dirige o

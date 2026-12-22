@@ -72,7 +72,7 @@ const { CODEX_HOME: CONVERSAS_CODEX_HOME, checarListaDeConversas } = require('./
 const { checarSobreposicoesDoInventario } = require('./canvas-smoke-sobreposicoes.cjs')
 const { executarChecksDaMoldura } = require('./canvas-smoke-moldura.cjs')
 const { ambienteDosPaineis, executarChecksDosPaineis } = require('./canvas-smoke-paineis.cjs')
-const { ambienteDaImagem, checarImagemNoClaudePorChave, checarPopoverGerarImagem } = require('./canvas-smoke-imagem.cjs')
+const { ambienteDaImagem, checarControlesDoBlocoDeImagem, checarImagemNoClaudePorChave, checarPopoverGerarImagem } = require('./canvas-smoke-imagem.cjs')
 const { checarBlocoEVisualizadorNoTemaClaro, conferirTemaClaro } = require('./canvas-smoke-tema-claro.cjs')
 const {
   checarAtalhosDefinidos,
@@ -2500,12 +2500,13 @@ const SESSIONS = [
     // canvas-smoke-imagem.cjs: nenhuma chamada à OpenRouter nem ao Openia real.
     letter: 'K',
     failureName: 'canvas-smoke-failure-imagem',
-    summary: 'popover Gerar imagem: custo, geração, cancelamento, créditos e atualização do Openia; imagem no bloco do Claude por chave de API; bloco e visualizador de imagem no tema claro',
+    summary: 'popover Gerar imagem: custo, geração, cancelamento, créditos e atualização do Openia; controles do bloco de imagem; imagem no bloco do Claude por chave de API; bloco e visualizador de imagem no tema claro',
     get env() {
       return ambienteDaImagem()
     },
     run: async (page) => {
       await checarPopoverGerarImagem(page)
+      await checarControlesDoBlocoDeImagem(page, checarMontagem)
       await checarImagemNoClaudePorChave(page, checarMontagem)
       await checarBlocoEVisualizadorNoTemaClaro(page, checarMontagem)
     },
