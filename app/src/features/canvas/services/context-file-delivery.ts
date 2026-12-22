@@ -194,7 +194,8 @@ export function buildContextFileReferences(
     ]),
   ]
   const reference = lines.join('\n')
-  return submitted ? toSubmittedTerminalText(reference) : reference
+  // Sem Enter, a pessoa escreve em seguida na mesma linha: o espaço separa o pedido dela do nome do arquivo.
+  return submitted ? toSubmittedTerminalText(reference) : `${reference} `
 }
 
 /** Caminho de Windows (`C:\…` ou `\\servidor\…`): o agente pode estar no PowerShell. */

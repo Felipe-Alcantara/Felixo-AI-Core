@@ -118,6 +118,12 @@ describe('linha de leitura por sistema', () => {
     expect(text.match(/No PowerShell: &/g)).toHaveLength(2)
   })
 
+  it('sem Enter, termina em espaço: o que a pessoa escreve em seguida não cola no nome do arquivo', () => {
+    const arquivo = [{ name: 'x.txt', kind: 'handoff' as const }]
+    expect(buildContextFileReferences(arquivo, false)).toMatch(/"x\.txt" $/)
+    expect(buildContextFileReferences(arquivo, true)).toMatch(/"x\.txt"\r$/)
+  })
+
   it('caminho POSIX e nome nu não ganham a linha do PowerShell', () => {
     expect(buildContextFileReferences([{ name: 'x.txt', kind: 'handoff' }], false, posix)).not.toContain('PowerShell: &')
     expect(buildContextFileReferences([{ name: 'x.txt', kind: 'handoff' }], false)).not.toContain('PowerShell: &')
