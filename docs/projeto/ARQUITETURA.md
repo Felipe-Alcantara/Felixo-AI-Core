@@ -1173,7 +1173,9 @@ papel do ID que a segunda frase não traz, e uma conversa redesenhada que cite a
 frase não termina assim. `auth` usa as frases de login da vigia de contas. Nos dois casos, linhas
 da conversa redesenhada (com ⎿ ou ⏺, ou a continuação recuada delas) não contam
 — uma falha de login desenhada como saída de ferramenta não é detectada, o lado
-seguro. O `TerminalSessionStore` chama `onResumeFailure(reason)`, opção de
+seguro. A janela é de 30 s e fecha na primeira tecla; se a CLI abriu antes numa
+tela inicial (no Claude, o tema ou a confiança na pasta, que vêm antes de o ID ser
+conferido), responder a ela não a fecha, e ela vale 5 min. O `TerminalSessionStore` chama `onResumeFailure(reason)`, opção de
 `SessionOptions`, no máximo uma vez por spawn desses, e o bloco grava
 `resumeFailure = { sessionId, reason, at }`, persistido. `explainAgentResume` só
 a considera se `isAgentResumeFailure` a aceitar e se a `sessionId` for a da
