@@ -344,6 +344,7 @@ test('gatilho de streaming: as linhas saem uma a uma, espaçadas, e o prompt só
   const paragraphs = events.filter((event) => event.data.includes('da saída em streaming'))
   assert.equal(paragraphs.length, SMOKE_STREAM_LINES)
   assert.ok(paragraphs.every((event) => event.data.endsWith('\r\n\r\n')))
+  assert.deepEqual(paragraphs.slice(0, 2).map((event) => event.data[0]), ['•', ' '])
   assert.ok(events.some((event) => event.data.includes('\u001b[?1049l')), 'precisa sair da tela alternativa da gravação')
 })
 
