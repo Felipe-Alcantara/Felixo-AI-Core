@@ -4,10 +4,11 @@ import { SettingsHeader } from '../../../settings/SettingsSection'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { useOrchestratorModels } from '../../hooks/useOrchestratorModels'
 import {
+  ACCESS_LEVEL_OPTIONS,
   loadOrchestratorSettings,
   publishOrchestratorSettings,
 } from '../../../shared/orchestrator/orchestrator-settings-storage'
-import type { Model, OrchestratorMode, OrchestratorSettings } from '../../../shared/types/models'
+import type { AgentAccessLevel, Model, OrchestratorMode, OrchestratorSettings } from '../../../shared/types/models'
 
 const MODE_OPTIONS: Array<{ value: OrchestratorMode; label: string }> = [
   { value: 'manual', label: 'Manual' },
@@ -120,6 +121,20 @@ export function OrchestratorSettingsFields({
             </div>
           </fieldset>
 
+          <div className="block text-xs text-zinc-400">
+            <span className="mb-1 block text-zinc-300">Acesso dos agentes</span>
+            <FelixoSelect
+              value={draft.accessLevel}
+              options={ACCESS_LEVEL_OPTIONS}
+              onChange={(value) => onChange({ ...draft, accessLevel: value as AgentAccessLevel })}
+              aria-label="Acesso dos agentes"
+            />
+            <span className="mt-1 block text-[11px] text-zinc-500">
+              Vale para o Chat e os sub-agentes que ele abre. "Editar no projeto" grava na pasta de trabalho e pede
+              o seu sim para o resto; "Só leitura" não grava nada.
+            </span>
+          </div>
+
           <label className="felixo-settings-item flex items-start gap-2 text-xs text-zinc-200">
             <input
               type="checkbox"
@@ -135,7 +150,7 @@ export function OrchestratorSettingsFields({
                 Codex App Server e Gemini ACP pedem permissão no chat antes de sair da pasta de trabalho ou usar
                 ferramentas; o Codex de uma resposta segue com acesso total.
               </span>
-              {!draft.requireConfirmationForSensitiveActions && (
+              {!draft.requireConfirmationForSensitiveActions && draft.accessLevel === 'total' && (
                 <span role="status" className="mt-1 block text-[11px] font-medium text-amber-400">
                   Acesso total ativo: os agentes sem terminal agem sem pedir confirmação.
                 </span>

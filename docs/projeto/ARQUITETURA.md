@@ -417,7 +417,15 @@ desmarcada). `createSpawnPermissionContext` leva a escolha a
 e valem o padrao ou as variaveis `FELIXO_*`. Cada abertura registra o modo que saiu nos argumentos
 (`describeSpawnAccess`) na atividade da CLI e no QA log da conversa, e o Chat e o painel do
 Orquestrador mostram o modo em vigor (`AgentAccessBadge`). `codex exec` e o Gemini sem ACP nao
-conseguem perguntar e seguem com acesso total.
+conseguem perguntar: a confirmacao nao os alcanca.
+
+Seletor "Acesso" (`OrchestratorSettings.accessLevel`: `total` padrao, `project`, `read`), no
+compositor do Chat e nos campos do orquestrador. Vai em `orchestratorSettings` no `cli:send`, entao
+o turno do orquestrador e os sub-agentes herdam. `createSpawnPermissionContext` o traduz: Claude
+`acceptEdits` (ou `default` com a caixa do Claude) e `plan` + `--tools` de leitura; Codex sandbox
+`workspace-write` e `read-only`; Gemini sem `--yolo`. Em `read`, a sessao persistente nega sozinha
+todo pedido de permissao. O processo persistente guarda com que permissoes nasceu (`accessKey`) e
+e reaberto quando elas mudam, inclusive entre o turno da pessoa e o que so coordena.
 
 Limites: permissao de Codex e Gemini (lida pela tela, que nao
 separa permissao de outra pergunta) fica so no selo e na notificacao. O prazo de

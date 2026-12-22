@@ -38,4 +38,14 @@ describe('selo do modo de permissão dos agentes', () => {
     expect(selo(true, true, 'gemini')).toBe('Acesso total')
     expect(selo(false, true, 'claude')).toBe('Acesso total')
   })
+
+  it('o seletor "Acesso" vale mais que as caixas, em qualquer CLI', () => {
+    for (const [accessLevel, texto] of [['project', 'Editar no projeto'], ['read', 'Só leitura']] as const) {
+      for (const cliType of [undefined, 'claude', 'codex', 'gemini'] as const) {
+        cleanup()
+        render(<AgentAccessBadge settings={{ ...defaultOrchestratorSettings, accessLevel }} cliType={cliType} />)
+        expect(screen.getByRole('status').textContent).toBe(texto)
+      }
+    }
+  })
 })

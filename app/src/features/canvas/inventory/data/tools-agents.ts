@@ -277,7 +277,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     layer: 'panel',
     owner: `${TOOLS}/OrchestratorPanel.tsx`,
     states: {
-      normal: 'Selo com o modo de permissão ativo dos agentes sem terminal ("Acesso total", "Confirma, menos o Claude" ou "Pede confirmação"), execução ao vivo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, cinco limites por execução, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais',
+      normal: 'Selo com o modo de permissão ativo dos agentes sem terminal ("Acesso total", "Editar no projeto", "Só leitura", "Confirma, menos o Claude" ou "Pede confirmação"), execução ao vivo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, cinco limites por execução, acesso dos agentes, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais',
       loading: 'Até loadOrchestratorSettings resolver, "Carregando configurações…" ocupa o lugar do formulário',
       empty: '"Nenhuma orquestração ativa…" sem runs nem modelos limitados; "Nenhum modelo configurado para orquestração." sem modelo com cliType conhecido',
       error: 'Agente com status error ganha selo vermelho "erro"; modelo que bateu limite aparece em faixa âmbar com o reset previsto',
@@ -1892,7 +1892,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/OrchestratorSettingsFields.tsx`,
     states: {
-      normal: 'Modo, workflow padrão, limites por execução, confirmação em ações sensíveis, modelos preferidos e bloqueados, contexto fixo e memórias; nas Configurações grava a cada mudança, no painel espera o Salvar. Caixa "Pedir confirmação também no Claude": aparece com a confirmação em ações sensíveis ligada; marcada, o Claude do chat e do orquestrador abre em --permission-mode default com --permission-prompt-tool stdio e cada pedido vira o card Permitir?; o que a configuração do próprio Claude já libera não gera pedido; sem resposta em 10 min a permissão é negada.',
+      normal: 'Modo, workflow padrão, limites por execução, acesso dos agentes, confirmação em ações sensíveis, modelos preferidos e bloqueados, contexto fixo e memórias; nas Configurações grava a cada mudança, no painel espera o Salvar. Caixa "Pedir confirmação também no Claude": aparece com a confirmação em ações sensíveis ligada; marcada, o Claude do chat e do orquestrador abre em --permission-mode default com --permission-prompt-tool stdio e cada pedido vira o card Permitir?; o que a configuração do próprio Claude já libera não gera pedido; sem resposta em 10 min a permissão é negada.',
       loading: '"Carregando configurações…"',
       empty: '"Nenhum modelo configurado para orquestração."',
     },
@@ -1901,6 +1901,12 @@ export const agentToolSurfaces: InventoryElement[] = [
         locator: 'Modo do orquestrador',
         kind: 'select',
         effect: 'escolhe o modo; nas Configurações grava na hora (publishOrchestratorSettings, que avisa o Chat)',
+        failure: 'sem a ponte do app, grava no localStorage',
+      },
+      {
+        locator: 'aria-label="Acesso dos agentes"',
+        kind: 'select',
+        effect: 'Acesso total (padrão), Editar no projeto ou Só leitura para o Chat e os sub-agentes que ele abre (accessLevel no cli:send); o mesmo seletor fica no compositor do Chat. Em Editar no projeto o que sair da pasta de trabalho pede o sim (Claude acceptEdits, Codex workspace-write, Gemini sem --yolo); em Só leitura o pedido é negado sozinho.',
         failure: 'sem a ponte do app, grava no localStorage',
       },
     ],

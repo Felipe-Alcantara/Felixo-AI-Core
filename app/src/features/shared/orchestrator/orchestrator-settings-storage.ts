@@ -1,4 +1,5 @@
 import type {
+  AgentAccessLevel,
   Model,
   ModelAvailabilityStatus,
   ModelCapabilityProfile,
@@ -53,6 +54,13 @@ function getCliTypeDefaults(cliType: Model['cliType']) {
   return cliType === 'unknown' ? undefined : CLI_TYPE_VARIANT_DEFAULTS[cliType]
 }
 
+/** O seletor "Acesso", igual no compositor do Chat e nos campos do orquestrador. */
+export const ACCESS_LEVEL_OPTIONS: Array<{ value: AgentAccessLevel; label: string }> = [
+  { value: 'total', label: 'Acesso total' },
+  { value: 'project', label: 'Editar no projeto' },
+  { value: 'read', label: 'Só leitura' },
+]
+
 export const defaultOrchestratorSettings: OrchestratorSettings = {
   customContext: '',
   globalMemories: '',
@@ -69,6 +77,7 @@ export const defaultOrchestratorSettings: OrchestratorSettings = {
   maxCostEstimate: 0,
   requireConfirmationForSensitiveActions: true,
   requireConfirmationForClaude: false,
+  accessLevel: 'total',
 }
 
 export function loadInitialOrchestratorSettings(): OrchestratorSettings {
@@ -385,6 +394,7 @@ export function normalizeOrchestratorSettings(
         ? settings.requireConfirmationForSensitiveActions
         : defaultOrchestratorSettings.requireConfirmationForSensitiveActions,
     requireConfirmationForClaude: settings.requireConfirmationForClaude === true,
+    accessLevel: ACCESS_LEVEL_OPTIONS.find((option) => option.value === settings.accessLevel)?.value ?? 'total',
   }
 }
 

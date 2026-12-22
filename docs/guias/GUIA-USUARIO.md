@@ -614,7 +614,7 @@ Abra **Configurações → Orquestrador** (ou **Ferramentas → Orquestrador**, 
 - contexto personalizado;
 - limites de agentes, turnos, tempo, teto de custo (US$) e tokens;
 - modelos preferidos ou bloqueados para spawn;
-- confirmação para ações sensíveis.
+- acesso dos agentes (o mesmo seletor do Chat) e confirmação para ações sensíveis.
 
 **O modelo de quem orquestra.** Quando a mensagem do chat pede trabalho (não é uma saudação nem
 uma confirmação curta), a CLI do chat age como orquestrador e roda no modelo de topo, não no
@@ -644,9 +644,24 @@ teto vale assim:
   pedido do coordenador mostra o gasto e o botão vira **Abrir N agentes acima do teto**; o lote e
   a fila não abrem nada e dizem o motivo (aumente o teto para continuar).
 
+**Acesso dos agentes.** No campo de mensagem do Chat, ao lado de Modelo e Esforço, o seletor de
+acesso diz o que os agentes podem fazer. O mesmo seletor está em **Configurações → Orquestrador** e
+em **Ferramentas → Orquestrador**, no canvas. A escolha fica gravada, vale para o Chat e para os
+sub-agentes que ele abre, e não muda os blocos de terminal do canvas nem a pergunta rápida.
+
+| Acesso | Claude | Codex | Gemini |
+| --- | --- | --- | --- |
+| **Acesso total** (padrão) | grava e roda sem perguntar | grava e roda sem perguntar | grava e roda sem perguntar |
+| **Editar no projeto** | edita na pasta de trabalho; o resto vira o card **Permitir?** | grava só na pasta de trabalho; para sair dela, pede o seu sim | pede o seu sim antes de cada ferramenta que muda algo |
+| **Só leitura** | só lê e pesquisa, sem os seus MCPs | sandbox de só leitura | o que ele pedir para fazer é negado |
+
+A pasta de trabalho é a do projeto aberto; **sem projeto, é a sua pasta pessoal**. O Codex e o Gemini
+de uma resposta só não conseguem perguntar no meio do trabalho: o que passaria pelo card é negado.
+O que a configuração da própria CLI já libera continua sem perguntar.
+
 **Ações sensíveis.** O modo em vigor aparece no alto do Chat e do painel do Orquestrador (**Acesso total**,
-**Confirma, menos o Claude** ou **Pede confirmação**), e cada vez que uma CLI abre, a atividade dela
-registra o acesso usado. Com **Pedir confirmação em ações sensíveis** ligado (vem ligado), o Codex
+**Editar no projeto**, **Só leitura**, **Confirma, menos o Claude** ou **Pede confirmação**), e cada
+vez que uma CLI abre, a atividade dela registra o acesso usado. Com **Pedir confirmação em ações sensíveis** ligado (vem ligado), o Codex
 App Server roda na pasta de trabalho e pede aprovação para sair dela (rede, outra pasta, permissão
 extra), e o Gemini ACP pede permissão a cada ferramenta que muda algo. O Claude só entra nisso com a segunda
 caixa, **Pedir confirmação também no Claude** (vem desmarcada: sem ela, ele segue com acesso total
@@ -663,7 +678,7 @@ busca; em qualquer outro caso (apagar, mover, enviar, rodar comando, editar, ou 
 opção recomendada) a permissão é negada. O card e o log registram "aplicada por falta de
 resposta" quando o prazo permitiu. Hoje nenhuma CLI marca uma opção recomendada, então o
 prazo continua negando. O Codex de uma resposta só não
-consegue perguntar no meio do trabalho e segue com acesso total.
+consegue perguntar no meio do trabalho: com esta caixa sozinha, segue com acesso total.
 
 **Pedidos de um MCP no Codex.** Com a confirmação ligada, o uso de uma ferramenta de MCP e um sim ou
 não pedido pelo próprio MCP viram o mesmo card. Em acesso total, o próprio Codex responde sim aos dois,
@@ -675,7 +690,7 @@ você pedir (para cobrar a delegação ou juntar as respostas dos sub-agentes), 
 acesso total, com ou sem a opção acima: o Claude abre sem nenhuma ferramenta, o Codex sem terminal,
 e o Gemini sem `--yolo`, lendo só a pasta do projeto. A cobrança de delegação também não acontece
 quando a sua mensagem pede para não usar ferramentas ou agentes ("sem abrir agentes", "não use
-ferramentas", "não delegue"). Os sub-agentes continuam com acesso total.
+ferramentas", "não delegue"). Os sub-agentes continuam com o acesso escolhido no seletor.
 
 **Painel de aprovações.** Quando algum agente espera por você (permissão, teto de custo,
 troca de provedor ou de conta, ou uma pergunta com opções), aparece embaixo do canvas a
@@ -766,7 +781,7 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 | **Atalhos** | os atalhos que você escolhe, com aviso de conflito, e a lista dos fixos |
 | **Voz** | ditado: motor, chave, microfone e custo |
 | **Agentes** | acesso total, pergunta rápida, padrão de qualidade, Workflow (com o complemento do Notion) e System Design |
-| **Orquestrador** | modo, limites, modelos, workflow padrão, contexto fixo e memórias |
+| **Orquestrador** | modo, limites, acesso dos agentes, modelos, workflow padrão, contexto fixo e memórias |
 | **Terminal do Claude** | modo clássico e os padrões com que os terminais do Claude nascem |
 | **Contas e limites** | renomear, trocar chave e remover contas; cadeia de contas |
 | **Integrações** | servidores MCP (os seus e o catálogo), workflows do n8n e atalho para os Plugins |

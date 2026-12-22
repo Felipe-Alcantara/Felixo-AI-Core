@@ -1422,6 +1422,10 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
                 onStop={stopStreaming}
                 isStreaming={isStreaming}
                 chatAccount={chatAccount}
+                accessLevel={orchestratorSettings.accessLevel}
+                onChangeAccessLevel={(accessLevel) =>
+                  updateOrchestratorSettings({ ...orchestratorSettings, accessLevel })
+                }
               />
             </>
           ) : (
@@ -1462,6 +1466,10 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
                   onStop={stopStreaming}
                   isStreaming={isStreaming}
                   chatAccount={chatAccount}
+                  accessLevel={orchestratorSettings.accessLevel}
+                  onChangeAccessLevel={(accessLevel) =>
+                    updateOrchestratorSettings({ ...orchestratorSettings, accessLevel })
+                  }
                 />
               </div>
             </section>

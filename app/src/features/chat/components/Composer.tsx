@@ -28,6 +28,8 @@ const STARTER_ICONS: Record<string, typeof Code2> = {
 }
 
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
+import { ACCESS_LEVEL_OPTIONS } from '../../shared/orchestrator/orchestrator-settings-storage'
+import type { AgentAccessLevel } from '../../shared/types/models'
 import type { ChatAccount } from '../hooks/useChatAccount'
 import {
   CHAT_CHAIN_VALUE,
@@ -111,6 +113,9 @@ type ComposerProps = {
   onStop?: () => void
   /** Conta do chat (só no chat; o bloco Claude API do canvas não passa). */
   chatAccount?: ChatAccount
+  /** O que os agentes podem fazer nesta mensagem e nas próximas. */
+  accessLevel: AgentAccessLevel
+  onChangeAccessLevel: (level: AgentAccessLevel) => void
 }
 
 export function Composer({
@@ -130,6 +135,8 @@ export function Composer({
   onSubmit,
   onStop,
   chatAccount,
+  accessLevel,
+  onChangeAccessLevel,
 }: ComposerProps) {
   const attachmentInputRef = useRef<HTMLInputElement>(null)
   // A mesma lista do menu de agentes, da conta escolhida no chat (a cadeia usa a do sistema).
@@ -432,6 +439,15 @@ export function Composer({
                   ⚡ Fast
                 </button>
               )}
+              <FelixoSelect
+                value={accessLevel}
+                onChange={(value) => onChangeAccessLevel(value as AgentAccessLevel)}
+                disabled={isStreaming}
+                aria-label="Acesso dos agentes"
+                menuLabel="Acesso dos agentes"
+                className="felixo-composer-select"
+                options={ACCESS_LEVEL_OPTIONS}
+              />
             </div>
 
             <div className="flex items-center gap-1">

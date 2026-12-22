@@ -46,6 +46,9 @@ export type SkillPrompt = {
   updatedAt: string
 }
 
+/** O que os agentes sem terminal podem fazer: tudo, editar só na pasta de trabalho ou só ler. */
+export type AgentAccessLevel = 'total' | 'project' | 'read'
+
 export type OrchestratorSettings = {
   customContext: string
   globalMemories: string
@@ -63,6 +66,7 @@ export type OrchestratorSettings = {
   requireConfirmationForSensitiveActions: boolean
   /** Só vale com a anterior ligada: o Claude pergunta antes de agir. Desligada, segue com acesso total. */
   requireConfirmationForClaude: boolean
+  accessLevel: AgentAccessLevel
 }
 
 export type ModelAvailabilityStatus =

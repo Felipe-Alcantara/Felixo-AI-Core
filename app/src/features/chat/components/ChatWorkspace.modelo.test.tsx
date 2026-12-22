@@ -79,6 +79,19 @@ describe('ChatWorkspace: o modelo mostrado é o modelo usado', () => {
     )
   })
 
+  it('manda para a CLI o acesso escolhido no seletor, que nasce em acesso total', async () => {
+    const send = montar(HAIKU)
+    const seletor = () => screen.getByRole('combobox', { name: 'Acesso dos agentes' })
+    expect(seletor().textContent).toContain('Acesso total')
+
+    fireEvent.click(seletor())
+    fireEvent.click(screen.getByRole('option', { name: 'Só leitura' }))
+    escrever('oi')
+    await enviar()
+
+    expect(send.mock.calls[0][0]).toMatchObject({ orchestratorSettings: { accessLevel: 'read' } })
+  })
+
   it('não avisa na conversa simples, que roda no modelo escolhido', async () => {
     const send = montar(HAIKU)
 
