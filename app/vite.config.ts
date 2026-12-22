@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { injectRendererCsp, verifyRendererCsp } from './scripts/renderer-csp.cjs'
 import { listExcalidrawFonts, resolveDevFontRequest, stripExcalidrawCdnFallback } from './scripts/excalidraw-fonts.cjs'
 import { removeStaleOutput } from './scripts/build-output.cjs'
+import { EXCALIDRAW_CHUNK, excalidrawWorkerChunkName, findPageCodeInSubsetWorker } from './scripts/excalidraw-worker.cjs'
 
 // Identifies this project's dev server so the Electron launch script can
 // tell it apart from an unrelated dev server that happens to already be
@@ -130,6 +131,27 @@ function felixoExcalidrawFontsPlugin(): Plugin[] {
 }
 
 /**
+ * O worker de subset de fontes do Excalidraw sem código de página
+ * (`scripts/excalidraw-worker.cjs`): o build falha se ele voltar a importar.
+ */
+function felixoExcalidrawWorkerPlugin(): Plugin {
+  return {
+    name: 'felixo-excalidraw-worker',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const intruders = findPageCodeInSubsetWorker(bundle)
+      if (!intruders) {
+        this.error('[excalidraw-worker] o worker de subset de fontes não está no bundle: a redução não seria conferida.')
+      } else if (intruders.length > 0) {
+        this.error(
+          `[excalidraw-worker] o worker de fontes importaria código da página (${intruders.join(', ')}) e quebraria com "document is not defined".`,
+        )
+      }
+    },
+  }
+}
+
+/**
  * `dist` só com o que este build gravou (`scripts/build-output.cjs`).
  *
  * O `emptyOutDir` do Vite apaga com `fs.rmSync`, que no Node 25 volta sem erro
@@ -171,9 +193,26 @@ export default defineConfig({
     tailwindcss(),
     felixoDevMarkerPlugin(),
     felixoExcalidrawFontsPlugin(),
+    felixoExcalidrawWorkerPlugin(),
     felixoRendererCspPlugin(),
     felixoCleanBuildOutputPlugin(),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              test: EXCALIDRAW_CHUNK,
+              name: excalidrawWorkerChunkName,
+              // Sem isto o chunk do harfbuzz levaria junto um módulo que o canvas usa, e passaria a carregar com ele.
+              includeDependenciesRecursively: false,
+            },
+          ],
+        },
+      },
+    },
+  },
   optimizeDeps: {
     include: [
       'highlight.js/lib/core',
