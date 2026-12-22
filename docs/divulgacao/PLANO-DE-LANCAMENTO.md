@@ -125,7 +125,11 @@ UTM: `?utm_source=<canal>&utm_medium=<tipo>&utm_campaign=lancamento` apontando p
 
 ## Métricas
 
-Rodar uma vez por semana e commitar o arquivo da coleta:
+O workflow [Métricas da divulgação](../../.github/workflows/metricas-divulgacao.yml) roda toda segunda e guarda a coleta em `docs/divulgacao/metricas/` na branch `metricas` (a `main` exige os checks do CI e recusa o push automático).
+
+O tráfego só entra com o secret `METRICAS_TOKEN`: token fine-grained restrito a este repositório, com "Administration: read". Sem o secret, ou com o token vencido, o resto é salvo e a rodada falha.
+
+Para coletar à mão:
 
 ```bash
 node scripts/coletar-metricas-divulgacao.cjs
@@ -138,4 +142,4 @@ node scripts/coletar-metricas-divulgacao.cjs
 | Interesse | Estrelas, forks, visitas por origem | `interesse`, `trafego14Dias.origens` |
 | Valor | Issues e PRs de gente de fora, pedidos de módulo | `valor` |
 
-A API de tráfego só guarda 14 dias: a coleta deve rodar **ao menos a cada 14 dias** para não perder a série.
+A API de tráfego só guarda 14 dias: duas rodadas seguidas com falha já perdem dias da série.

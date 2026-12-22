@@ -386,6 +386,9 @@ jobs:
       - name: Test ci-scope.sh
         run: bash .github/scripts/ci-scope.test.sh
 
+      - name: Test coletar-metricas-divulgacao.cjs
+        run: node --test scripts/coletar-metricas-divulgacao.test.cjs
+
   # Cada sistema roda só o que depende dele. Lint, typecheck, build e o
   # benchmark do bundle olham o código-fonte, não o SO: uma vez, no Linux x64.
   validate:
