@@ -555,7 +555,7 @@ Quando o gasto chega ao teto, nenhum sub-agente novo abre, e o chat pergunta **C
 - Sem resposta em 10 minutos, vale **Parar**. Gasto e troca de conta de cobrança nunca são aplicados sozinhos, mesmo que um deles seja o recomendado.
 - Com o teto em 0, não há teto.
 
-**Ações sensíveis.** Com **Confirmar ações sensíveis** ligado, o Codex App Server roda na
+**Ações sensíveis.** Com **Pedir confirmação em ações sensíveis** ligado, o Codex App Server roda na
 pasta de trabalho e pede aprovação para sair dela (rede, outra pasta, permissão extra), e o
 Gemini ACP pede permissão a cada ferramenta que muda algo. Cada pedido vira o card
 **Permitir?** no chat, com o comando ou a ferramenta, e só segue com **Permitir**. Sem

@@ -17,7 +17,9 @@
  * On process reuse ('initial' with isReusingProcess=true) the adapter skips
  * initialize/authenticate/session/new and sends session/prompt directly.
  *
- * Server-to-client requests (session/request_permission) are auto-approved.
+ * Server-to-client requests (session/request_permission) carry the approve and
+ * deny answers; with "Pedir confirmação em ações sensíveis" the persistent
+ * session asks the person in the chat, otherwise it approves right away.
  */
 
 const os = require('node:os')
