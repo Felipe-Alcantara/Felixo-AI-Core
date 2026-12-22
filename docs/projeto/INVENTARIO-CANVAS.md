@@ -30,9 +30,9 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 182 (12 blocos, 19 ferramentas, 151 outras superfícies)
-- **Controles:** 716, dos quais 147 com teste específico
+- **Controles:** 716, dos quais 150 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 102 (alto 2, médio 57, baixo 43), em 68 tasks
+- **Lacunas:** 101 (alto 2, médio 56, baixo 43), em 68 tasks
 
 ## Moldura do canvas
 
@@ -1336,15 +1336,15 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Barra de rolagem do Claude Code e do Codex
 
 - **ID:** `terminal-agent-scrollbar` · **Dono:** `src/features/canvas/terminal/terminal-agent-scrollbar.ts`
-- **Persistência:** nenhuma (o estado vem da tela da CLI)
-- **IPC:** `pty:write`
+- **Persistência:** nenhuma (o estado vem da tela da CLI e do arquivo da sessão do Claude, só lido)
+- **IPC:** `pty:write`, `pty:read-conversation`
 - **Depende de:** `terminal-agent-scrollbar`, `TerminalSessionStore.bindScrollbar`, `FitAddon (reserva os 14 px)`
-- **Sobreposição:** Absoluta na borda direita do elemento do xterm (z-12, acima da barra nativa, z-11); a Leitura, absoluta por cima do terminal, a cobre quando está à frente.
+- **Sobreposição:** Absoluta na borda direita do elemento do xterm (z-12); enquanto está à vista, a barra nativa do xterm é escondida. A Leitura, absoluta por cima do terminal, a cobre quando está à frente.
 - **Testes:** `src/features/canvas/terminal/terminal-agent-scrollbar.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Faixa de 14 px na borda direita do xterm (o espaço que o encaixe já reserva para a barra nativa), com o Claude ou o Codex vivo na tela alternativa. Vive no elemento do xterm: aparece na gaveta, na janela solta e no picture-in-picture. data-position diz o que a tela permite saber: end (puxador embaixo), middle (no centro, com a dica de que o ponto exato não é informado), start (em cima) e all (a conversa inteira cabe na tela; o puxador ocupa a trilha). |
+| normal | Faixa de 14 px na borda direita do xterm (o espaço que o encaixe já reserva para a barra nativa), com o Claude ou o Codex vivo na tela alternativa. Vive no elemento do xterm: aparece na gaveta, na janela solta e no picture-in-picture. data-position diz o que a tela permite saber: end (puxador embaixo), middle (no ponto estimado pelo arquivo da sessão do Claude, com a dica "Cerca de N% da conversa"; sem arquivo ou sem trecho, e no Codex, no centro, com a dica de que o ponto exato não é informado), start (em cima) e all (a conversa inteira cabe na tela; o puxador ocupa a trilha). |
 | error | Sem falha própria: se a CLI mudar as teclas, o gesto não faz nada e não avisa. Com o mouse da CLI desligado, só as pontas e a trilha rolam. |
 | success | Gestos (elemento criado pelo store, fora do JSX). Arrastar o puxador: um evento da roda do mouse (SGR 64/65) por pixel, pelo input do xterm; encostar em cima manda Ctrl+Home e embaixo, Ctrl+End; ao soltar, o puxador volta para onde a tela diz que a conversa está. Clicar na trilha: PageUp ou PageDown (meia página) na direção do ponteiro; segurar repete até o puxador chegar nele. O gesto não vira clique na CLI nem seleção, o foco volta ao terminal, e a roda sobre a barra segue para a CLI. |
 | disabled | Oculta fora da tela alternativa (modo clássico do Claude, onde vale a barra do xterm), com o processo encerrado e inexistente em outra CLI. Com a aba Leitura à frente fica coberta por ela. |
@@ -1486,15 +1486,15 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `ref={triggerRef}` (button) | clique | Metade "Agente": prepareForLaunch → buildOptions → savePreferences (localStorage felixo:last-agent-launch-preferences) → onAdd cria o bloco terminal, que sobe o PTY, e um quadro depois abre o terminal na gaveta com o foco nele (addTerminalNode → openTerminal); limpa o nome e fecha o flyout. Fechar a gaveta devolve o foco ao cartão novo. (desabilitado: launching) | Configuração inválida reabre o flyout com o erro. Exceção do prepareForLaunch (IPC rejeitado) não é capturada: try/finally sem catch. | `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial` |
 | `onClick={toggleSettings}` (button) | clique | Abre ou fecha o flyout inline (role="group" "Configurar novo agente") com os campos do agente; Esc dentro dele e clique fora (exceto popover do FelixoSelect) fecham e devolvem o foco à pílula. | Sem falha própria. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `Abrir agente` (button) | clique | Mesmo caminho da metade "Agente" (openTerminal) com o flyout aberto: cria o bloco e sobe o PTY com a conta, o modelo e o projeto escolhidos. Com "Agente na nuvem" no seletor o botão vira "Abrir agente na nuvem" e cria o cartão em rascunho (onAddCloud → addCloudSessionNode) com a tarefa, a pasta e a conta escolhidas, sem gravar a nuvem como último agente; nada é disparado, a sessão só nasce da confirmação do cartão. (desabilitado: launching ou accountSelectionIssue) | Configuração inválida mantém o flyout com o erro; exceção do preparo sem catch. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
-| `aria-label="Adicionar à fila de terminais"` (button) | clique | queueCurrent: prepareForLaunch({ confirmChain: false }) e savePreferences, depois empilha buildOptions na fila local do menu e limpa o nome. Com "Automática (cadeia)", o item guarda a proposta da prévia (vale 30 min) sem confirmar, a fila mostra "Automática (cadeia): Vai abrir na conta …" e uma prévia nova é pedida para o próximo item (a do item fica com ele, não é descartada). (desabilitado: launching ou accountSelectionIssue) | Configuração inválida não enfileira (erro nos campos). Com "Automática (cadeia)" ainda sem conta mostrada, não enfileira ("A cadeia ainda está escolhendo a conta."). | — |
+| `aria-label="Adicionar à fila de terminais"` (button) | clique | queueCurrent: prepareForLaunch({ confirmChain: false }) e savePreferences, depois empilha buildOptions na fila local do menu e limpa o nome. Com "Automática (cadeia)", o item guarda a proposta da prévia (vale 30 min) sem confirmar, a fila mostra "Automática (cadeia): A cadeia vai usar: …" e uma prévia nova é pedida para o próximo item (a do item fica com ele, não é descartada). (desabilitado: launching ou accountSelectionIssue) | Configuração inválida não enfileira (erro nos campos). Com "Automática (cadeia)" ainda sem conta mostrada, não enfileira ("A cadeia ainda está escolhendo a conta."). | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `Abrir como time (4 agentes)` (button) | clique | openTeam: prepareForLaunch, buildOptions e savePreferences, depois onAddTeam(buildTeamLaunch) cria 4 terminais (Coordenador, Produtor 1, Produtor 2, Checador) com a CLI, o modelo, a pasta e a conta escolhidos e um contexto por papel, e liga por arestas gravadas o coordenador aos produtores e os produtores ao checador. Cria também o bloco de arquivo "Plano do time" (.md em canvas-files, com o esqueleto do plano) ligado aos quatro. O contexto de cada agente nomeia com quem está ligado e cita o caminho do plano; entra sem Enter, então nada roda sozinho. Se o plano não puder ser gravado, o time abre sem o bloco e a falha aparece na barra de status. Os contextos de Produtor e Checador ensinam o pareamento por felixo revisao (enviar, aprovar, recusar): o resultado fica retido até a aprovação; a recusa grava o motivo em recusas.md; 3 recusas seguidas do mesmo arquivo param o laço e chamam a pessoa. Fecha o flyout. (desabilitado: launching, accountSelectionIssue ou conta "Automática (cadeia)" (o ticket é de uso único)) | Configuração inválida mantém o flyout com o erro. Não aparece com agente na nuvem ou conta por chave de API. | `src/features/canvas/services/agent-team-template.test.ts` |
 | `aria-label="Esvaziar fila de terminais"` (button) | clique | Esvazia a fila de uma vez, sem confirmação; as propostas dos itens "Automática (cadeia)" são descartadas no main (account-chain:discard-preview). (desabilitado: some com a fila vazia) | Sem falha própria. | — |
-| `Remover "${item.options.label}" da fila` (button) | clique | Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview). | Sem falha própria. | — |
-| `Iniciar {queue.length} terminais` (button) | clique | startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout. (desabilitado: launching; some com a fila vazia) | Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco. | — |
+| `Remover "${item.options.label}" da fila` (button) | clique | Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview). | Sem falha própria. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
+| `Iniciar {queue.length} {queue.length === 1 ? 'terminal' : 'terminais'}` (button) | clique | startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout. (desabilitado: launching; some com a fila vazia) | Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| A fila (adicionar, renomear, remover, esvaziar, iniciar N) é exercitada; o descarte das propostas da cadeia dos itens que saem da fila (Remover, Esvaziar) e o Iniciar com itens "Automática (cadeia)" não têm teste. | baixo | `42291f95-497e-81b6-b811-f52c43831eb6` |
+| A fila (adicionar, renomear, remover, esvaziar, iniciar N) é exercitada; o descarte das propostas da cadeia ao Esvaziar a fila não tem teste. | baixo | `42291f95-497e-81b6-b811-f52c43831eb6` |
 
 ### Isolar numa worktree (menu Agente)
 
@@ -1709,7 +1709,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `pty:list-sessions`
 - **Depende de:** `listAgentSessions (agent-session-discovery.cjs, os mesmos leitores e a mesma regra de pasta da descoberta)`, `PtyProcessManager.listAgentSessions (ambiente da conta do bloco)`, `loadAgentSessionList`, `chosenSessionPatch`, `CanvasView.handleChooseResumeSession`
 - **Sobreposição:** Sem camada própria: abre dentro da faixa de retomada, no fluxo do conteúdo do cartão ou da gaveta.
-- **Testes:** `src/features/canvas/services/terminal-resume-banner.test.ts`, `src/features/canvas/services/agent-session-list.test.ts`, `electron/services/agent-session-discovery.test.cjs`, `electron/services/pty-ipc-handlers.test.cjs`
+- **Testes:** `src/features/canvas/services/terminal-resume-banner.test.ts`, `src/features/canvas/services/agent-session-list.test.ts`, `electron/services/agent-session-discovery.test.cjs`, `electron/services/pty-ipc-handlers.test.cjs`, `scripts/canvas-smoke-conversas.cjs` → `checarListaDeConversas`
 
 | Estado | Quando |
 | --- | --- |
@@ -1722,11 +1722,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `onClick={() => choose(session)}` (button) | clique | Escolhe a conversa: de outra pasta pede confirm ("O bloco passa a abrir nessa pasta"); com processo vivo pede o confirm do Reiniciar; depois onChooseResumeSession → handleChooseResumeSession grava chosenSessionPatch (agentSession, cwd, previousAgentSession; limpa resumeFailure e resumeChoice) e relança por relaunchTerminal. | Cancelar qualquer confirm não grava nada. Se a CLI recusar a conversa, onResumeFailure grava a falha e a faixa volta com o motivo. | — |
-| `Fechar lista` (button) | clique | Fecha a lista sem gravar nada; a faixa e o bloco seguem como estavam. | Sem falha própria. | — |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| Nenhum smoke abre a lista nem escolhe uma conversa (cartão ou gaveta); a conferência visual não foi feita. | médio | `3eb91f95-497e-811b-8eb0-e620c6f37e21` |
+| `Fechar lista` (button) | clique | Fecha a lista sem gravar nada, devolve o foco a quem a abriu; a faixa e o bloco seguem como estavam. | Sem falha própria. | — |
 
 ### Ciclo do processo PTY no renderer
 
@@ -4380,13 +4376,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `classifyPerformanceScenario`, `useSessionSnapshots`, `usePerformanceMode`, `NoticeToast`
 - **Sobreposição:** NoticeToast na pilha única de avisos, embaixo à direita, com data-felixo-tour-avoid.
-- **Testes:** `src/features/canvas/components/CanvasPerformanceSuggestion.test.ts`
+- **Testes:** `src/features/canvas/components/CanvasPerformanceSuggestion.test.ts`, `src/features/canvas/components/CanvasPerformanceSuggestion.hardware.test.tsx`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarSugestaoPorCarga`
 
 | Estado | Quando |
 | --- | --- |
 | normal | Canvas hidratado com menos de 10 sessões ativas e 300 blocos: sem aviso. |
 | pending | A partir de 10 sessões ativas ou 300 blocos, sugere ligar o modo; Ligar salva e ativa, Agora não e × apenas salvam a resposta. |
-| disabled | Modo ligado, canvas não hidratado ou resposta já salva: sem aviso. |
+| disabled | Modo ligado, canvas não hidratado, resposta já salva ou sugestão por poucas CPUs na tela (mesmo título, um aviso só): sem aviso. |
 
 Sem controle próprio: as ações vêm de outros elementos.
 
@@ -4522,7 +4518,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3ea91f95-497e-812b-a108-fb89c94fa528` — 1 lacuna
 - `3ea91f95-497e-819a-bdd9-fbc178f27b3e` — 1 lacuna
 - `3ea91f95-497e-81d9-a3d8-ed3971b18a24` — 3 lacunas
-- `3eb91f95-497e-811b-8eb0-e620c6f37e21` — 6 lacunas
+- `3eb91f95-497e-811b-8eb0-e620c6f37e21` — 5 lacunas
 - `3eb91f95-497e-8126-8750-d9834c65f306` — 3 lacunas
 - `3eb91f95-497e-812e-8dd4-d146f3a07485` — 1 lacuna
 - `3eb91f95-497e-8131-9977-f8d21c950c68` — 1 lacuna
