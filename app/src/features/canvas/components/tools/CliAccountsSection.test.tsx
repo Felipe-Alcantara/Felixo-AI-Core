@@ -3,6 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CliAccountsSection } from './CliAccountsSection'
 
+const atualizarCadeia = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('../../services/account-chain-client', () => ({ getSharedAccountChainStore: () => ({ refresh: atualizarCadeia }) }))
+
 const conta = <T extends { id: string; providerId: string; label: string }>(extra: T & { secretConfigured?: boolean }) => ({ createdAt: '2026-12-10T00:00:00.000Z', ...extra })
 
 function stubBridge() {
@@ -53,6 +56,18 @@ describe('Contas das CLIs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     expect(await screen.findByText('casa')).toBeTruthy()
     expect(bridge.rename).toHaveBeenCalledWith({ accountId: 'a', label: 'casa' })
+  })
+
+  it('abrir a lista e mudar uma conta relê a cadeia de contas, que fica logo abaixo', async () => {
+    stubBridge()
+    atualizarCadeia.mockClear()
+    render(<CliAccountsSection />)
+    fireEvent.click(within(await linha('pessoal')).getByRole('button', { name: 'Renomear' }))
+    expect(atualizarCadeia).toHaveBeenCalledTimes(1)
+    fireEvent.change(screen.getByLabelText('Novo nome da conta pessoal'), { target: { value: 'casa' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await screen.findByText('casa')
+    expect(atualizarCadeia).toHaveBeenCalledTimes(2)
   })
 
   it('nome recusado mostra o motivo e mantém o que a pessoa digitou', async () => {

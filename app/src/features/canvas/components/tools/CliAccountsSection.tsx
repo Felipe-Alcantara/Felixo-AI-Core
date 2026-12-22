@@ -3,6 +3,7 @@ import { Users } from 'lucide-react'
 import { SettingsHeader } from '../../../settings/SettingsSection'
 import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
 import { isClaudeApiKeyAccount, type CliAccount } from '../../../shared/types/cli-accounts'
+import { getSharedAccountChainStore } from '../../services/account-chain-client'
 import { removeAccountWithConfirmation } from '../../services/account-removal'
 
 /** As sessões do GitHub têm o tópico delas. */
@@ -19,6 +20,8 @@ export function CliAccountsSection() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
+    // A cadeia, logo abaixo, só recebe aviso do que muda nela: conta criada ou removida e saldo medido depois não chegavam lá.
+    void getSharedAccountChainStore().refresh()
     const outcome = await resultadoDeIpc(() => window.felixo?.cliAccounts?.list(), 'Não foi possível listar as contas.')
     if (!outcome.ok) {
       setError(outcome.message)
