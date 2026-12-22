@@ -112,7 +112,6 @@ function findExcalidrawChunks(rendererPath, fsImpl = fs) {
 
 function buildProbeScript({ canvas, subsetWorker, font }) {
   return `(async () => {
-  const notes = {}
   const settle = (start) => new Promise((resolve) => {
     const timer = setTimeout(() => resolve('tempo esgotado'), 10000)
     start((value) => {
@@ -155,28 +154,28 @@ function buildProbeScript({ canvas, subsetWorker, font }) {
     excalidraw: canvas
       ? await import(new URL(canvas, document.baseURI).href).then(() => 'ok', (error) => 'erro: ' + error.message)
       : 'chunk não encontrado',
-    // A CSP decide se o worker carrega. Um erro COM mensagem é do script já
-    // rodando (a CSP deixou) e vai para as observações; sem mensagem, o
-    // carregamento falhou.
-    workerExcalidraw: subsetWorker
-      ? await settle((done) => {
+    // O worker de fontes, como o export o usa: recebe uma face e devolve a
+    // reduzida. Qualquer erro dele reprova: o Excalidraw cairia na thread
+    // principal, onde a CSP recusa o WASM, e o desenho levaria a face inteira.
+    // SUBSET é o comando do worker do Excalidraw.
+    workerExcalidraw: subsetWorker && font
+      ? await (async () => {
+        const face = await (await fetch(new URL(font, window.EXCALIDRAW_ASSET_PATH))).arrayBuffer()
+        const size = face.byteLength
+        const worker = new Worker(new URL(subsetWorker, document.baseURI).href, { type: 'module' })
         try {
-          const worker = new Worker(new URL(subsetWorker, document.baseURI).href, { type: 'module' })
-          const timer = setTimeout(() => {
-            worker.terminate()
-            done('ok')
-          }, 1500)
-          worker.onerror = (event) => {
-            clearTimeout(timer)
-            worker.terminate()
-            if (event.message) notes.workerExcalidraw = event.message
-            done(event.message ? 'ok' : 'erro ao carregar')
-          }
-        } catch (error) {
-          done('erro: ' + error.message)
+          return await settle((done) => {
+            worker.onerror = (event) => done('erro: ' + (event.message || 'o worker não carregou'))
+            worker.onmessage = ({ data }) => done(data.byteLength > 0 && data.byteLength < size
+              ? 'ok'
+              : 'erro: fonte sem redução (' + data.byteLength + ' de ' + size + ' bytes)')
+            worker.postMessage({ command: 'SUBSET', arrayBuffer: face, codePoints: [79, 108, 225] }, [face])
+          })
+        } finally {
+          worker.terminate()
         }
-      })
-      : 'chunk não encontrado',
+      })().catch((error) => 'erro: ' + error.message)
+      : 'worker ou fonte não encontrados',
     // A fonte do desenho sai do build, sem rede: o caminho dado ao Excalidraw
     // é local e absoluto, a fonte carrega (FontFace, como no desenho) e é lida
     // (fetch, como no export, que a embute).
@@ -193,7 +192,7 @@ function buildProbeScript({ canvas, subsetWorker, font }) {
       })().catch((error) => 'erro: ' + error.message)
       : 'fonte não encontrada',
   }
-  return { probes, notes }
+  return { probes }
 })()`
 }
 
@@ -221,7 +220,6 @@ async function runRendererCspSmoke({
     booted: false,
     cspMeta: false,
     probes: null,
-    notes: {},
     canary: null,
     violations: [],
     consoleViolations: [],
@@ -283,7 +281,6 @@ async function runRendererCspSmoke({
 
     const probed = await run(buildProbeScript(excalidrawChunks))
     result.probes = probed?.probes ?? null
-    result.notes = probed?.notes ?? {}
     await wait(SETTLE_MS)
 
     const consoleBefore = consoleViolations.length
