@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   CheckCircle2,
@@ -26,6 +28,7 @@ export function CodePanel({
   activeProjectIds,
   onClose,
 }: CodePanelProps) {
+  const { t } = useI18n()
   const dialog = useResizableDialog('code-panel')
   const projectOptions = useMemo(() => {
     const activeProjects = projects.filter((project) =>
@@ -50,7 +53,7 @@ export function CodePanel({
   const refreshSummary = useCallback(async (projectPath: string) => {
     if (!projectPath) {
       setSummary(null)
-      setError('Adicione um projeto Git para consultar o painel Code.')
+      setError(translate('git.semProjeto'))
       return
     }
 
@@ -65,7 +68,7 @@ export function CodePanel({
       setStatusMessage(null)
     } else {
       setSummary(null)
-      setError(result?.message ?? 'Falha ao consultar Git.')
+      setError(result?.message ?? translate('git.falhaConsulta'))
     }
 
     setIsLoading(false)
@@ -91,7 +94,7 @@ export function CodePanel({
     onSuccess?: () => void
   }) {
     if (!selectedProject) {
-      setError('Selecione um projeto Git.')
+      setError(t('git.selecione'))
       return
     }
 
@@ -107,7 +110,7 @@ export function CodePanel({
       const result = await action()
 
       if (!result?.ok) {
-        setError(result?.message ?? 'Falha ao executar operação Git.')
+        setError(result?.message ?? t('git.falhaOperacao'))
         return
       }
 
@@ -123,7 +126,7 @@ export function CodePanel({
       setError(
         mutationError instanceof Error
           ? mutationError.message
-          : 'Falha ao executar operação Git.',
+          : t('git.falhaOperacao'),
       )
     } finally {
       setIsMutating(false)
@@ -132,8 +135,8 @@ export function CodePanel({
 
   function stageAll() {
     void executeGitMutation({
-      confirmMessage: 'Preparar todas as alterações deste repositório?',
-      successMessage: 'Alterações preparadas.',
+      confirmMessage: t('git.prepararTudo'),
+      successMessage: t('git.preparadas'),
       action: async () =>
         window.felixo?.git?.stageAll({
           projectPath: selectedProject?.path ?? '',
@@ -143,8 +146,8 @@ export function CodePanel({
 
   function unstageAll() {
     void executeGitMutation({
-      confirmMessage: 'Remover todas as alterações do stage?',
-      successMessage: 'Stage limpo.',
+      confirmMessage: t('git.removerStage'),
+      successMessage: t('git.stageLimpo'),
       action: async () =>
         window.felixo?.git?.unstageAll({
           projectPath: selectedProject?.path ?? '',
@@ -156,13 +159,13 @@ export function CodePanel({
     const message = commitMessage.trim()
 
     if (!message) {
-      setError('Informe uma mensagem de commit.')
+      setError(t('git.informeMensagem'))
       return
     }
 
     void executeGitMutation({
-      confirmMessage: `Criar commit com a mensagem "${message}"?`,
-      successMessage: 'Commit criado.',
+      confirmMessage: t('git.confirmarCommit', { mensagem: message }),
+      successMessage: t('git.commitCriado'),
       action: async () =>
         window.felixo?.git?.commit({
           projectPath: selectedProject?.path ?? '',
@@ -211,18 +214,18 @@ export function CodePanel({
           <div>
             <h2 className="text-sm font-semibold text-zinc-100">Code</h2>
             <p className="mt-1 text-xs text-zinc-500">
-              Operações Git básicas para os projetos ativos.
+              {t('git.ajuda')}
             </p>
           </div>
 
           <button
             type="button"
-            title="Fechar"
+            title={t('comum.fechar')}
             onClick={onClose}
             className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
           >
             <X size={16} aria-hidden="true" />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{t('comum.fechar')}</span>
           </button>
         </header>
 
@@ -233,14 +236,14 @@ export function CodePanel({
               options={projectOptions.map((project) => ({ value: project.path, label: project.name }))}
               onChange={setSelectedProjectPath}
               disabled={projectOptions.length === 0}
-              placeholder={projectOptions.length === 0 ? 'Nenhum projeto' : 'Escolha um projeto…'}
-              aria-label="Projeto"
+              placeholder={projectOptions.length === 0 ? t('git.nenhumProjeto') : t('git.escolha')}
+              aria-label={t('git.projeto')}
               className="min-w-0 flex-1"
             />
 
             <button
               type="button"
-              title="Atualizar Git"
+              title={t('git.atualizar')}
               onClick={() => refreshSummary(selectedProject?.path ?? '')}
               disabled={!selectedProject || isLoading}
               className="felixo-btn-icon flex h-10 w-10 items-center justify-center rounded-2xl border border-white/8 text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:text-zinc-700 disabled:hover:bg-transparent"
@@ -250,7 +253,7 @@ export function CodePanel({
                 aria-hidden="true"
                 className={isLoading ? 'animate-spin' : ''}
               />
-              <span className="sr-only">Atualizar Git</span>
+              <span className="sr-only">{t('git.atualizar')}</span>
             </button>
           </div>
 
@@ -262,7 +265,7 @@ export function CodePanel({
               className="felixo-btn flex h-10 items-center justify-center gap-2 rounded-2xl border border-white/8 px-3 text-xs font-medium text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:text-zinc-700 disabled:hover:bg-transparent"
             >
               <CheckCircle2 size={14} aria-hidden="true" />
-              Stage tudo
+              {t('git.stageTudo')}
             </button>
 
             <button
@@ -278,7 +281,7 @@ export function CodePanel({
             <input
               value={commitMessage}
               onChange={(event) => setCommitMessage(event.target.value)}
-              placeholder="Mensagem do commit"
+              placeholder={t('git.mensagem')}
               className="h-10 min-w-0 rounded-2xl border border-white/8 bg-(--f-chat-field) px-3 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
             />
 
@@ -327,12 +330,13 @@ function GitSummary({
   summary: GitProjectSummary | null
   isLoading: boolean
 }) {
+  const { t } = useI18n()
   if (isLoading && !summary) {
-    return <p className="text-sm text-zinc-500">Consultando Git...</p>
+    return <p className="text-sm text-zinc-500">{t('git.consultando')}</p>
   }
 
   if (!summary) {
-    return <p className="text-sm text-zinc-500">Selecione um projeto Git.</p>
+    return <p className="text-sm text-zinc-500">{t('git.selecione')}</p>
   }
 
   return (
@@ -343,10 +347,10 @@ function GitSummary({
           Status
         </div>
         <p className="font-mono text-xs text-zinc-500">
-          Branch: {summary.branch ?? 'desconhecida'}
+          Branch: {summary.branch ?? t('git.desconhecida')}
         </p>
         {summary.isClean ? (
-          <p className="mt-3 text-sm text-theme-success">Working tree limpo.</p>
+          <p className="mt-3 text-sm text-theme-success">{t('git.treeLimpo')}</p>
         ) : (
           <pre className="mt-3 max-h-52 overflow-auto whitespace-pre-wrap rounded-xl bg-black/20 p-2 font-mono text-[11px] leading-relaxed text-zinc-300">
             {summary.statusLines.join('\n')}
@@ -360,17 +364,17 @@ function GitSummary({
           Diff stat
         </div>
         <pre className="max-h-52 overflow-auto whitespace-pre-wrap rounded-xl bg-black/20 p-2 font-mono text-[11px] leading-relaxed text-zinc-300">
-          {summary.diffStat || 'Sem diff unstaged.'}
+          {summary.diffStat || t('git.semDiff')}
         </pre>
       </section>
 
       <section className="rounded-2xl border border-white/8 bg-black/10 p-3 md:col-span-2">
         <div className="mb-2 flex items-center gap-2 text-xs font-medium text-zinc-300">
           <GitCommit size={14} aria-hidden="true" />
-          Commits recentes
+          {t('git.commitsRecentes')}
         </div>
         <pre className="max-h-52 overflow-auto whitespace-pre-wrap rounded-xl bg-black/20 p-2 font-mono text-[11px] leading-relaxed text-zinc-300">
-          {summary.recentCommits.join('\n') || 'Sem commits para exibir.'}
+          {summary.recentCommits.join('\n') || t('git.semCommits')}
         </pre>
       </section>
     </div>
@@ -380,6 +384,6 @@ function GitSummary({
 function createMissingGitBridgeResult() {
   return {
     ok: false,
-    message: 'Bridge Git indisponível.',
+    message: translate('git.semBridge'),
   }
 }

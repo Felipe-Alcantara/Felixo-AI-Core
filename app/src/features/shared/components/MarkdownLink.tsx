@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { CircleHelp } from 'lucide-react'
 
+import { translate } from '../../i18n/i18n-store'
 import { chooserAnchorFor, canvasNodeIdOf } from '../links/link-anchor'
 import { openLinkChooser } from '../links/link-chooser-store'
 import { describeLinkDestination } from '../links/link-destination'
@@ -44,9 +45,6 @@ const REFUSED_LINK_CLASS_NAME =
 const REFUSED_LINK_BUTTON_CLASS_NAME =
   'felixo-btn-icon ml-0.5 inline-flex rounded-xs p-0.5 align-middle text-(--f-core-white-soft) hover:text-(--f-core-white)'
 
-const REFUSED_LINK_BUTTON_LABEL = 'Por que este link não abre'
-
-const LINK_HINT = 'Clique para escolher onde abrir'
 
 /**
  * Controles que podem ficar DENTRO de um link do Markdown: o "copiar" de um
@@ -135,7 +133,7 @@ export function MarkdownLink({
       <>
         <span
           className={REFUSED_LINK_CLASS_NAME}
-          title={`Link recusado: ${destination.reason}\n${shortenForTitle(destination.shownText)}`}
+          title={`${translate('link.recusado', { motivo: destination.reason })}\n${shortenForTitle(destination.shownText)}`}
           data-refused-link="true"
         >
           {children}
@@ -143,8 +141,8 @@ export function MarkdownLink({
         <button
           type="button"
           className={REFUSED_LINK_BUTTON_CLASS_NAME}
-          title={REFUSED_LINK_BUTTON_LABEL}
-          aria-label={REFUSED_LINK_BUTTON_LABEL}
+          title={translate('link.porQueNaoAbre')}
+          aria-label={translate('link.porQueNaoAbre')}
           onClick={(event) => askWhereToOpen(event, written)}
           onContextMenu={(event) => askWhereToOpen(event, written)}
         >
@@ -170,7 +168,7 @@ function ExternalMarkdownLink({ href, children }: { href: string; children?: Rea
       className={LINK_CLASS_NAME}
       href={href}
       rel="noreferrer"
-      title={`${href}\n${LINK_HINT}`}
+      title={`${href}\n${translate('link.escolher')}`}
       onClick={(event) => askWhereToOpen(event, href)}
       onContextMenu={(event) => askWhereToOpen(event, href)}
       // Clique do meio abriria o link numa janela nova, isto é, no navegador

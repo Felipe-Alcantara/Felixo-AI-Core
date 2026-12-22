@@ -6,6 +6,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 import { Check, Copy } from 'lucide-react'
 import hljs from 'highlight.js/lib/core'
 import bashLanguage from 'highlight.js/lib/languages/bash'
@@ -448,6 +449,7 @@ function MarkdownImage({
   const resolvedSrc =
     typeof src === 'string' ? resolveMarkdownImageSrc(src, baseDir, imageRoot ?? baseDir) : src
   const [hasError, setHasError] = useState(!resolvedSrc)
+  const { t } = useI18n()
 
   if (hasError) {
     return (
@@ -455,7 +457,7 @@ function MarkdownImage({
         className="inline-flex max-w-full items-center rounded-md border border-white/8 bg-white/4 px-2 py-1 text-[12px] text-zinc-300"
         title={typeof src === 'string' ? src : title}
       >
-        {alt || 'Imagem indisponível'}
+        {alt || t('markdown.imagemIndisponivel')}
       </span>
     )
   }
@@ -473,6 +475,7 @@ function MarkdownImage({
 }
 
 function CodeBlock({ code, language }: { code: string; language: string }) {
+  const { t } = useI18n()
   const highlightedCode = highlightCode(code, language)
 
   const [copied, setCopied] = useState(false)
@@ -490,7 +493,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
         <span>{language || 'código'}</span>
         <button
           type="button"
-          title="Copiar código"
+          title={t('markdown.copiarCodigo')}
           onClick={handleCopy}
           className="felixo-btn flex items-center gap-1 hover:text-zinc-200"
         >
@@ -525,6 +528,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
 }
 
 export function MarkdownContent({ content, baseDir, imageRoot, resolveRelativeLink }: MarkdownContentProps) {
+  const { t, locale } = useI18n()
   const normalizedContent = normalizeMarkdownContent(content)
   const components = useMemo(
     () => createMarkdownComponents(baseDir, imageRoot, resolveRelativeLink),
@@ -554,8 +558,7 @@ export function MarkdownContent({ content, baseDir, imageRoot, resolveRelativeLi
           className="rounded-md border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_12%,transparent)] px-2 py-1 text-[11px] text-(--color-warning)"
           role="status"
         >
-          Conteúdo truncado após {MAX_MARKDOWN_CONTENT_CHARS.toLocaleString('pt-BR')}{' '}
-          caracteres para proteger a prévia.
+          {t('markdown.truncado', { total: MAX_MARKDOWN_CONTENT_CHARS.toLocaleString(locale) })}
         </p>
       )}
     </div>

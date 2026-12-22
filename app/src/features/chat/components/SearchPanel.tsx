@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import type { ChatSession } from '../types'
@@ -24,6 +25,7 @@ export function SearchPanel({
   onSelectSession,
   onDeleteSession,
 }: SearchPanelProps) {
+  const { t } = useI18n()
   const [query, setQuery] = useSearchQuery()
   const inputRef = useSearchInputFocus()
 
@@ -99,11 +101,11 @@ export function SearchPanel({
       : sessions)
 
   let status = ''
-  if (!term) status = 'Digite para buscar também nas conversas antigas e arquivadas.'
-  else if (!answer) status = 'Buscando em todas as conversas…'
-  else if (answer.failed) status = 'A busca completa falhou; só as conversas carregadas aparecem.'
+  if (!term) status = t('chat.busca.digite')
+  else if (!answer) status = t('chat.busca.buscando')
+  else if (answer.failed) status = t('chat.busca.falhou')
   else if (answer.sessions?.length === CHAT_SEARCH_LIMIT) {
-    status = `Só ${CHAT_SEARCH_LIMIT} resultados aparecem. Refine a busca.`
+    status = t('chat.busca.limite', { total: CHAT_SEARCH_LIMIT })
   }
 
   return (
@@ -125,7 +127,7 @@ export function SearchPanel({
           ref={inputRef}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Pesquisar chats..."
+          placeholder={t('chat.busca.campo')}
           className="min-w-0 flex-1 bg-transparent text-[13px] text-zinc-200 placeholder-zinc-600 outline-hidden"
         />
         {query && (
@@ -153,7 +155,7 @@ export function SearchPanel({
         {filtered.length === 0 ? (
           (!term || answer) && (
             <p className="px-4 pt-6 text-center text-[12px] text-zinc-600">
-              {term ? 'Nenhum chat encontrado.' : 'Nenhum chat ainda.'}
+              {term ? t('chat.busca.nenhumEncontrado') : t('chat.busca.nenhum')}
             </p>
           )
         ) : (
@@ -179,7 +181,7 @@ export function SearchPanel({
                     {highlight(session.title, term)}
                     {session.archived && (
                       <span className="ml-1.5 rounded-sm border border-white/10 px-1 text-[10px] font-normal text-zinc-500">
-                        Arquivada
+                        {t('chat.busca.arquivada')}
                       </span>
                     )}
                   </span>

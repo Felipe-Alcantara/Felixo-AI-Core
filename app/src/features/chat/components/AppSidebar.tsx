@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   BrainCircuit,
@@ -153,13 +154,14 @@ export function AppSidebar({
     document.body.style.userSelect = 'none'
   }
 
+  const { t } = useI18n()
   const tools: { label: string; icon: ReactNode; onClick: () => void }[] = [
-    { label: 'Automações', icon: <Sparkles size={14} aria-hidden="true" />, onClick: onOpenAutomations },
+    { label: t('chat.automacoes'), icon: <Sparkles size={14} aria-hidden="true" />, onClick: onOpenAutomations },
     { label: 'Skills', icon: <BrainCircuit size={14} aria-hidden="true" />, onClick: onOpenSkills },
-    { label: 'Orquestrador', icon: <Network size={14} aria-hidden="true" />, onClick: () => openSettings('orquestrador') },
-    { label: 'Limites e uso', icon: <Gauge size={14} aria-hidden="true" />, onClick: onOpenAgentUsage },
-    { label: 'Notas', icon: <StickyNote size={14} aria-hidden="true" />, onClick: onOpenNotes },
-    { label: 'Exportar', icon: <Download size={14} aria-hidden="true" />, onClick: onOpenExport },
+    { label: t('chat.orquestrador'), icon: <Network size={14} aria-hidden="true" />, onClick: () => openSettings('orquestrador') },
+    { label: t('limites.titulo'), icon: <Gauge size={14} aria-hidden="true" />, onClick: onOpenAgentUsage },
+    { label: t('chat.notas'), icon: <StickyNote size={14} aria-hidden="true" />, onClick: onOpenNotes },
+    { label: t('chat.exportar'), icon: <Download size={14} aria-hidden="true" />, onClick: onOpenExport },
     { label: 'Code', icon: <Code2 size={14} aria-hidden="true" />, onClick: onOpenCode },
   ]
 
@@ -167,8 +169,8 @@ export function AppSidebar({
   const visibleProjects = isProjectsExpanded ? projects : activeProjects
   const subtitle =
     sessions.length === 0
-      ? 'Nenhuma conversa ainda'
-      : `${sessions.length} ${sessions.length === 1 ? 'conversa' : 'conversas'}`
+      ? t('chat.sidebar.vazio')
+      : t(sessions.length === 1 ? 'chat.sidebar.conversas.um' : 'chat.sidebar.conversas.varios', { total: sessions.length })
 
   return (
     <aside
@@ -189,33 +191,33 @@ export function AppSidebar({
           type="button"
           className="felixo-btn-icon felixo-sidebar-collapse-button"
           onClick={onToggleSidebar}
-          title="Recolher sidebar"
-          aria-label="Recolher sidebar"
+          title={t('chat.sidebar.recolher')}
+          aria-label={t('chat.sidebar.recolher')}
         >
           <PanelLeftClose size={16} />
         </button>
       </header>
 
       <div className="felixo-sidebar-scroll">
-        <SidebarSection title="Conversa">
+        <SidebarSection title={t('chat.sidebar.conversa')}>
           <button type="button" onClick={onNewIdea} className={PRIMARY_ROW}>
             <Plus size={15} aria-hidden="true" />
-            Novo chat
+            {t('chat.sidebar.novo')}
           </button>
           <button type="button" onClick={() => setIsSearchOpen(true)} className={PRIMARY_ROW}>
             <Search size={15} aria-hidden="true" />
-            Pesquisar
+            {t('chat.pesquisar')}
           </button>
         </SidebarSection>
 
         <SidebarSection
-          title="Projetos"
+          title={t('chat.projetos')}
           count={activeProjects.length || undefined}
           action={
             <button
               type="button"
-              title="Gerenciar projetos"
-              aria-label="Gerenciar projetos"
+              title={t('chat.sidebar.gerenciarProjetos')}
+              aria-label={t('chat.sidebar.gerenciarProjetos')}
               onClick={onOpenProjects}
               className="felixo-btn-icon felixo-sidebar-section-action"
             >
@@ -232,7 +234,7 @@ export function AppSidebar({
               className="felixo-btn felixo-sidebar-tool-action felixo-sidebar-tool-quiet"
             >
               <Folder size={13} aria-hidden="true" />
-              {projects.length === 0 ? 'Adicionar projeto…' : 'Escolher projetos…'}
+              {projects.length === 0 ? t('chat.sidebar.adicionarProjeto') : t('chat.sidebar.escolherProjetos')}
             </button>
           ) : (
             visibleProjects.map((project) => {
@@ -242,7 +244,7 @@ export function AppSidebar({
                   key={project.id}
                   type="button"
                   onClick={() => onToggleProject(project)}
-                  title={active ? `${project.path} — no contexto` : project.path}
+                  title={active ? t('chat.sidebar.noContexto', { caminho: project.path }) : project.path}
                   aria-pressed={active}
                   className={`felixo-btn felixo-sidebar-tool-action felixo-sidebar-project ${active ? 'is-on' : ''}`}
                 >
@@ -260,21 +262,21 @@ export function AppSidebar({
               className="felixo-btn felixo-sidebar-tool-action felixo-sidebar-tool-quiet"
             >
               {isProjectsExpanded
-                ? 'Mostrar só os ativos'
-                : `Mais ${projects.length - activeProjects.length}…`}
+                ? t('chat.sidebar.soAtivos')
+                : t('chat.sidebar.mais', { total: projects.length - activeProjects.length })}
             </button>
           )}
         </SidebarSection>
 
         {sessions.length > 0 && (
           <SidebarSection
-            title="Recentes"
+            title={t('chat.sidebar.recentes')}
             action={
               sessions.length > 5 ? (
                 <button
                   type="button"
-                  title="Ver todas as conversas"
-                  aria-label="Ver todas as conversas"
+                  title={t('chat.sidebar.verTodas')}
+                  aria-label={t('chat.sidebar.verTodas')}
                   onClick={() => setIsSearchOpen(true)}
                   className="felixo-btn-icon felixo-sidebar-section-action"
                 >
@@ -303,7 +305,7 @@ export function AppSidebar({
         )}
 
         <SidebarSection
-          title="Ferramentas"
+          title={t('chat.sidebar.ferramentas')}
           defaultOpen={false}
           storageKey="felixo.chat.sidebar.tools-open"
         >
@@ -321,15 +323,15 @@ export function AppSidebar({
         </SidebarSection>
 
         <SidebarSection
-          title="Modelos"
+          title={t('chat.sidebar.modelos')}
           count={models.length}
           defaultOpen={false}
           storageKey="felixo.chat.sidebar.models-open"
           action={
             <button
               type="button"
-              title="Configurar modelos"
-              aria-label="Configurar modelos"
+              title={t('chat.sidebar.configurarModelos')}
+              aria-label={t('chat.sidebar.configurarModelos')}
               onClick={onOpenModelSettings}
               className="felixo-btn-icon felixo-sidebar-section-action"
             >
@@ -356,12 +358,12 @@ export function AppSidebar({
               </button>
               <button
                 type="button"
-                title={`Remover ${model.name}`}
+                title={t('chat.removerNome', { nome: model.name })}
                 onClick={() => onRemoveModel(model)}
                 className="felixo-btn-icon felixo-sidebar-model-remove"
               >
                 <Trash2 size={12} aria-hidden="true" />
-                <span className="sr-only">Remover {model.name}</span>
+                <span className="sr-only">{t('chat.remover')} {model.name}</span>
               </button>
             </div>
           ))}
@@ -375,7 +377,7 @@ export function AppSidebar({
           className="felixo-btn felixo-sidebar-tool-action"
         >
           <Settings size={14} aria-hidden="true" />
-          Configurações
+          {t('config.titulo')}
         </button>
       </footer>
 

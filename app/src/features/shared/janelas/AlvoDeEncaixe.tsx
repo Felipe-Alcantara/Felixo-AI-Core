@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 
 export type DicaDeEncaixe = { left: number; top: number; width: number; height: number; sobre: boolean }
 
@@ -8,6 +9,7 @@ export type DicaDeEncaixe = { left: number; top: number; width: number; height: 
  */
 export function AlvoDeEncaixe() {
   const [dica, setDica] = useState<DicaDeEncaixe | null>(null)
+  const { t } = useI18n()
 
   useEffect(() => window.felixo?.auxWindows?.onDockHint?.(setDica), [])
 
@@ -19,7 +21,7 @@ export function AlvoDeEncaixe() {
       style={retangulo}
       className={`pointer-events-none fixed z-50 flex items-center justify-center rounded-xl border-2 border-dashed p-3 text-center text-sm shadow-2xl ${sobre ? 'border-sky-400 bg-sky-900 text-white' : 'border-white/30 bg-(--f-surface-panel) text-(--f-core-white-soft)'}`}
     >
-      {sobre ? 'Solte para encaixar de volta' : 'Arraste até aqui para encaixar de volta'}
+      {sobre ? t('janela.solte') : t('janela.arraste')}
     </div>
   )
 }

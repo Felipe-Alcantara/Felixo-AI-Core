@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import { ArrowRightLeft } from 'lucide-react'
 
@@ -47,6 +48,7 @@ export function ProviderSwitchRequest({
   onRespond,
   onDismiss,
 }: ProviderSwitchRequestProps) {
+  const { t } = useI18n()
   const titleId = `provider-switch-${request.decisionId}-title`
   const descriptionId = `provider-switch-${request.decisionId}-description`
   const rule = formatProviderSwitchRule(request.rule)
@@ -75,21 +77,21 @@ export function ProviderSwitchRequest({
         {details.map((line) => (
           <p key={line}>{line}</p>
         ))}
-        {request.reason && request.kind !== 'permission' && <p>Motivo: {request.reason}</p>}
-        {rule && <p className="text-zinc-400">Regra: {rule}</p>}
+        {request.reason && request.kind !== 'permission' && <p>{t('chat.troca.motivo')} {request.reason}</p>}
+        {rule && <p className="text-zinc-400">{t('chat.troca.regra')} {rule}</p>}
         {isSwitch && (
           <p className="text-zinc-400">{accountSwitch ? ACCOUNT_SWITCH_COST_NOTICE : PROVIDER_SWITCH_COST_NOTICE}</p>
         )}
         {deadline && !expired && (
           // O "em N min" muda a cada 30 s: anunciado junto com o card novo, nunca de novo sozinho.
           <p aria-live="off" className="text-zinc-400">
-            Responda <time dateTime={request.expiresAt}>{deadline}</time>;{' '}
+            {t('chat.troca.responda')} <time dateTime={request.expiresAt}>{deadline}</time>;{' '}
             {formatProviderSwitchTimeoutNote(request)}
           </p>
         )}
         {expired && (
           <p className="text-zinc-400">
-            Prazo vencido: sem resposta a tempo conta como recusa e nada é trocado.
+            {t('chat.troca.vencido')}
           </p>
         )}
         {request.allowsSession && !state.stale && <p className="text-zinc-400">{SESSION_APPROVAL_NOTICE}</p>}
@@ -106,7 +108,7 @@ export function ProviderSwitchRequest({
             onClick={() => onDismiss(request.decisionId)}
             className={`felixo-btn rounded-sm border border-white/10 px-3 py-1.5 hover:border-white/30 ${BUTTON_FOCUS}`}
           >
-            Fechar
+            {t('comum.fechar')}
           </button>
         ) : (
           <>
@@ -158,6 +160,7 @@ export function ProviderSwitchRequestList({
   onRespond,
   onDismiss,
 }: ProviderSwitchRequestListProps) {
+  const { t } = useI18n()
   const [now, setNow] = useState(() => Date.now())
   const hasRequests = requests.length > 0
 
@@ -173,7 +176,7 @@ export function ProviderSwitchRequestList({
   return (
     <div
       role="region"
-      aria-label="Trocas de provedor esperando sua confirmação"
+      aria-label={t('chat.troca.lista')}
       aria-live="polite"
       aria-relevant="additions"
       className={hasRequests ? 'flex shrink-0 flex-col gap-2 px-5 py-2' : 'hidden'}
