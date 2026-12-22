@@ -1,6 +1,6 @@
 # Módulos de agente
 
-Status: **formato v1 implementado** (seção 3): validação, exportação e importação de `.fxmodule` com confirmação (`app/src/features/canvas/services/agent-module.ts`), e o time do módulo abre pela lista de instalados ("Abrir time"). O piloto A está publicado em `docs/modulos/`. O resto é proposta: pilotos B e C, `template` aplicado ao canvas, limite de `writesTo` e catálogo. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
+Status: **formato v1 implementado** (seção 3): validação, exportação e importação de `.fxmodule` com confirmação (`app/src/features/canvas/services/agent-module.ts`), e o time do módulo abre pela lista de instalados ("Abrir time"). Os pilotos A e B estão publicados em `docs/modulos/`. O resto é proposta: piloto C, `template` aplicado ao canvas, limite de `writesTo` e catálogo. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
 Base medida: `main` em `34ffba5c`, em 25/11/2026.
 
 Legenda, usada em todo o texto:
@@ -165,7 +165,7 @@ Ids usados em `areas`. As três primeiras áreas são Programação, Produtivida
 | --- | --- | --- | --- | --- |
 | Programação (`programacao`) | presets Revisor de PR e Depurador; time de 4 papéis; 12 prompts de código; 11 skills de desenvolvimento | empacotar; não exige código novo | nenhum | 1 (prova do contrato) |
 | Produtividade (`produtividade`) | preset Tasks do Notion; 2 skills de Notion; 3 prompts de Notion; painéis de Notion no canvas; módulo do piloto A | conferir o piloto A com uma conta real | a CLI `notion-tasks` é externa e vai como requisito | 2 (prova fora de código) |
-| Criativo (`criativo`) | geração de imagem pelo Openia e OpenRouter; botão no canvas; Página Web; preset Assistente 3D e Blender pelo catálogo de MCPs | preset e texto de estilo de imagem (não há nenhum); edição e variações | custo por imagem; saldo mínimo na conta | 3 |
+| Criativo (`criativo`) | geração de imagem pelo Openia e OpenRouter; botão no canvas; Página Web; preset Assistente 3D e Blender pelo catálogo de MCPs | módulo do piloto B (preset e texto de estilo de imagem (nãoinicial); conferir com uma conta com saldo; edição e variações | custo por imagem; saldo mínimo na conta | 3 |
 | Social media (`social`) | nada no código; escrita no canvas e Página Web | integração com redes (Zernio, planejada) e calendário | termos de cada rede; contas da pessoa; publicar sem confirmação | depois |
 | Configuração de sistemas (`sistemas`) | terminal comum ("Nenhum (shell)") | `terminal.run_allowlisted` (planejado) e receitas com desfazer | sem allowlist, o módulo daria terminal livre | depois da allowlist |
 | Escritório (`escritorio`) | registro de MCP no backend | tela para instalar o servidor e escolher a pasta; Excel MCP e Word/PowerPoint (planejados) | não existe tela de MCP | depois da tela |
@@ -174,7 +174,7 @@ Ids usados em `areas`. As três primeiras áreas são Programação, Produtivida
 
 ## 5. Fichas dos três pilotos [PROPOSTA]
 
-O piloto A está empacotado. B e C são só fichas.
+Os pilotos A e B estão empacotados. C é só ficha.
 
 **A. Anotações viram tarefas (Notion), área `produtividade`**
 
@@ -188,11 +188,12 @@ O piloto A está empacotado. B e C são só fichas.
 
 **B. Imagem para redes sociais, área `criativo`**
 
-- Presets: um a criar, com a CLI `claude` e o estilo no `contextPrompt`. Não há preset de criativo no código.
+- Presets: um, "Imagem para redes sociais", com a CLI `claude` e o estilo inicial no `contextPrompt`. Existe só dentro do módulo, não como preset nativo. O agente escreve a descrição e não gera: a instrução proíbe `openia image` e outro comando que gaste crédito.
 - Prompts: nenhum do catálogo serve; o texto de estilo fica no `contextPrompt`.
 - Skills: `builtin-escrever-em-elementos-do-canvas`, `builtin-abrir-paginas-no-navegador`.
-- Requisitos e custo: Openia instalado e conta OpenRouter com saldo. O custo por imagem vem do preço do modelo; quando o preço não vem, o Openia avisa (`openia-image-service.cjs:88`).
-- Falta construir: o preset e o campo `cost` preenchido. O resto existe.
+- Requisitos e custo: Openia 0.2.0 ou mais novo e conta OpenRouter com saldo. O custo por imagem vem do preço do modelo; quando o preço não vem, o Openia avisa (`openia-image-service.cjs:88`).
+- Pronto: `docs/modulos/imagem-para-redes-sociais.fxmodule` (baixar e usar Importar na tela de presets). Nenhum código novo no app.
+- Falta conferir: uma geração com conta real, e a pessoa responsável ajustar o texto de estilo. O módulo não foi instalado em Linux nem em macOS.
 - Critério de aceite: sem saldo, aparece a mensagem de saldo (`openia-image-service.cjs:77`); com saldo, a imagem chega ao canvas pelo botão existente.
 
 **C. Programação em time, área `programacao`**

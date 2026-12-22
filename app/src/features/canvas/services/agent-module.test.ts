@@ -67,6 +67,18 @@ describe('módulos publicados em docs/modulos', () => {
     expect(launch.preset.catalogPrompt).toContain('notion-tasks schema <database_id>')
     expect(launch.preset.firstRequest).toBe('ligar para o fornecedor')
   })
+
+  it('imagem para redes: declara o custo pago, abre com as skills do canvas e não gera por conta própria', async () => {
+    const module = accepted(JSON.parse(read('imagem-para-redes-sociais.fxmodule')))
+    expect(module.areas).toEqual(['criativo'])
+    expect(module.cost.paidServices).toEqual(['OpenRouter'])
+    expect(module.cost.text).toContain('US$ 1,00')
+
+    const launch = await preparePresetLaunch(moduleAgentPreset(module.presets[0], 'novo-0'), {}, { prompts: defaultAutomations, checkRequirements: async () => [] })
+    if (!launch.ok) throw new Error(launch.message)
+    expect(launch.preset.skillIds).toEqual(['builtin-escrever-em-elementos-do-canvas', 'builtin-abrir-paginas-no-navegador'])
+    expect(module.presets[0].contextPrompt).toContain('Nunca rode `openia image`')
+  })
 })
 
 describe('felixo-module v1', () => {
