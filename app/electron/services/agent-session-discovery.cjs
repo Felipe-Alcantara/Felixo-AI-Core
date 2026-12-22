@@ -21,6 +21,9 @@ const LIST_LIMIT = 30
 const LIST_MAX_READS = 400
 // Conversas vazias não gastam o teto acima, mas também têm um.
 const LIST_MAX_EMPTY = 2000
+// Arquivos consultados por vez na descoberta: milhares de `stat` pedidos juntos
+// passariam na frente de todas as outras leituras de disco do app.
+const SCAN_BATCH = 32
 
 /**
  * Variáveis do ambiente do terminal que mudam onde cada CLI grava o
@@ -72,8 +75,11 @@ function selectDiscoveryContext(env = {}) {
  * `env` é o do spawn (`selectDiscoveryContext`); sem ele, nada vem do
  * processo: um `CODEX_HOME` ou `CLAUDE_CONFIG_DIR` herdado (a suíte rodando
  * num terminal de conta do Felixo) mudaria a pasta procurada sem ninguém pedir.
+ *
+ * Assíncrona porque roda no processo principal a cada 250 ms: com milhares de
+ * arquivos no histórico, a versão síncrona congelava a janela.
  */
-function discoverAgentSession({
+async function discoverAgentSession({
   command,
   cwd,
   startedAt,
@@ -96,13 +102,13 @@ function discoverAgentSession({
   }
   const request = { cwd, bounds, homeDir, env, platform }
 
-  const found = command === 'codex'
+  const found = await (command === 'codex'
     ? discoverCodexSessions(request)
     : command === 'gemini'
       ? discoverGeminiSessions(request)
       : command === 'claude'
         ? discoverClaudeSessions(request)
-      : []
+      : [])
 
   const excluded = new Set(Array.isArray(excludeSessionIds) ? excludeSessionIds : [])
   const available = found.filter((candidate) => !excluded.has(candidate.sessionId))
@@ -244,31 +250,26 @@ function readClaudeMetadataWithCwd(head) {
   return null
 }
 
-function discoverCodexSessions({ bounds, homeDir, env }) {
+async function discoverCodexSessions({ bounds, homeDir, env }) {
   const root = env.CODEX_HOME || path.join(homeDir, '.codex')
-  const files = collectFiles(path.join(root, 'sessions'), (name) => /^rollout-.*\.jsonl$/.test(name))
-  return files.flatMap((file) => readCandidate(file, bounds, readCodexMetadata))
+  const files = await collectFilesAsync(path.join(root, 'sessions'), (name) => /^rollout-.*\.jsonl$/.test(name))
+  return readCandidates(files, bounds, readCodexMetadata)
 }
 
-function discoverGeminiSessions({ cwd, bounds, homeDir, env, platform }) {
+async function discoverGeminiSessions({ cwd, bounds, homeDir, env, platform }) {
   const root = env.GEMINI_HOME || path.join(homeDir, '.gemini', 'tmp')
   // O Gemini grava o `.project_root` já normalizado e compara os dois lados
   // normalizados; comparar com `===` fazia a descoberta nunca casar no
   // Windows (lá ele grava tudo em minúsculas, até a letra do disco).
   const projectRoot = normalizeGeminiProjectRoot(cwd, platform)
-  const projectDirs = collectDirectories(root).filter((directory) => {
-    const owner = readText(path.join(directory, '.project_root'))
-    return Boolean(owner) && normalizeGeminiProjectRoot(owner, platform) === projectRoot
-  })
-  return projectDirs.flatMap((directory) => {
-    const files = collectFiles(path.join(directory, 'chats'), (name) => /^session-.*\.jsonl$/.test(name))
-    return files.flatMap((file) =>
-      readCandidate(file, bounds, (line) => ({
-        ...readGeminiMetadata(line),
-        cwd,
-      })),
-    )
-  })
+  const found = []
+  for (const directory of collectDirectories(root)) {
+    const owner = (await fs.promises.readFile(path.join(directory, '.project_root'), 'utf8').catch(() => '')).trim()
+    if (!owner || normalizeGeminiProjectRoot(owner, platform) !== projectRoot) continue
+    const files = await collectFilesAsync(path.join(directory, 'chats'), (name) => /^session-.*\.jsonl$/.test(name))
+    found.push(...(await readCandidates(files, bounds, (line) => ({ ...readGeminiMetadata(line), cwd }))))
+  }
+  return found
 }
 
 /**
@@ -282,7 +283,7 @@ function normalizeGeminiProjectRoot(value, platform) {
   return path.posix.resolve(value)
 }
 
-function discoverClaudeSessions({ cwd, bounds, homeDir, env }) {
+async function discoverClaudeSessions({ cwd, bounds, homeDir, env }) {
   const encodedProject = cwd
     .split(path.sep)
     .join('-')
@@ -290,22 +291,29 @@ function discoverClaudeSessions({ cwd, bounds, homeDir, env }) {
   // Mesma regra da CLI (conferida no pacote 2.1.283): `projects/` fica dentro
   // de CLAUDE_CONFIG_DIR quando ela existe, e só na falta dela em ~/.claude.
   const root = env.CLAUDE_CONFIG_DIR || path.join(homeDir, '.claude')
-  const files = collectFiles(
+  const files = await collectFilesAsync(
     path.join(root, 'projects', encodedProject),
     (name) => name.endsWith('.jsonl'),
   )
-  return files.flatMap((file) =>
-    readCandidate(file, bounds, (line) => {
-      const metadata = readClaudeMetadata(line)
-      return metadata ? { ...metadata, cwd } : null
-    }),
-  )
+  return readCandidates(files, bounds, (line) => {
+    const metadata = readClaudeMetadata(line)
+    return metadata ? { ...metadata, cwd } : null
+  })
 }
 
-function readCandidate(file, bounds, parseMetadata) {
+async function readCandidates(files, bounds, parseMetadata) {
+  const found = []
+  for (let start = 0; start < files.length; start += SCAN_BATCH) {
+    const batch = files.slice(start, start + SCAN_BATCH)
+    found.push(...(await Promise.all(batch.map((file) => readCandidate(file, bounds, parseMetadata)))).flat())
+  }
+  return found
+}
+
+async function readCandidate(file, bounds, parseMetadata) {
   let stat
   try {
-    stat = fs.statSync(file)
+    stat = await fs.promises.stat(file)
   } catch {
     return []
   }
@@ -424,17 +432,38 @@ function collectFiles(root, predicate) {
     } catch {
       continue
     }
-    // Nomes em ordem decrescente: as pastas AAAA/MM/DD e os rollouts mais
-    // recentes entram antes do teto, que só corta os mais antigos.
-    entries.sort((left, right) => (left.name < right.name ? 1 : left.name > right.name ? -1 : 0))
-    for (const entry of entries) {
-      const fullPath = path.join(directory, entry.name)
-      if (entry.isDirectory()) queue.push(fullPath)
-      else if (entry.isFile() && predicate(entry.name)) result.push(fullPath)
-      if (result.length >= MAX_FILES) break
-    }
+    takeEntries(directory, entries, predicate, queue, result)
   }
   return result
+}
+
+/** Mesma varredura de `collectFiles`, sem segurar o laço de eventos (descoberta). */
+async function collectFilesAsync(root, predicate) {
+  const result = []
+  const queue = [root]
+  while (queue.length > 0 && result.length < MAX_FILES) {
+    const directory = queue.shift()
+    let entries
+    try {
+      entries = await fs.promises.readdir(directory, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    takeEntries(directory, entries, predicate, queue, result)
+  }
+  return result
+}
+
+function takeEntries(directory, entries, predicate, queue, result) {
+  // Nomes em ordem decrescente: as pastas AAAA/MM/DD e os rollouts mais
+  // recentes entram antes do teto, que só corta os mais antigos.
+  entries.sort((left, right) => (left.name < right.name ? 1 : left.name > right.name ? -1 : 0))
+  for (const entry of entries) {
+    const fullPath = path.join(directory, entry.name)
+    if (entry.isDirectory()) queue.push(fullPath)
+    else if (entry.isFile() && predicate(entry.name)) result.push(fullPath)
+    if (result.length >= MAX_FILES) break
+  }
 }
 
 function readHead(file) {

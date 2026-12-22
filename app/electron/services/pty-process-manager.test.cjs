@@ -1091,6 +1091,68 @@ test('a conversa já associada a outro terminal não concorre na descoberta dest
   }
 })
 
+test('com a varredura em curso nada se empilha, e a conversa que outro terminal levou é descartada', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const respostas = []
+  const { manager, pedidos } = criarGerenciadorDeDescoberta(() => new Promise((resolve) => respostas.push(resolve)))
+  const achada = { version: 1, provider: 'claude', sessionId: 'claude-sessao-disputada', cwd: process.cwd() }
+  const recebidas = []
+
+  try {
+    for (const nome of ['um', 'dois']) {
+      manager.spawn(`canvas:${nome}`, { command: 'claude', cwd: process.cwd(), onSession: () => recebidas.push(nome) })
+    }
+    t.mock.timers.tick(250)
+    manager.write('canvas:um', '\r')
+    t.mock.timers.tick(250)
+    assert.equal(pedidos.length, 2, 'Enter com a varredura em curso não abre um segundo laço')
+
+    // As duas varreduras viram o mesmo arquivo antes de qualquer uma terminar.
+    for (const responder of respostas) responder(achada)
+    await new Promise(setImmediate)
+    assert.deepEqual(recebidas, ['um'])
+
+    t.mock.timers.tick(250)
+    assert.equal(pedidos.length, 3, 'só o terminal sem conversa tenta de novo')
+    assert.deepEqual(pedidos[2].excludeSessionIds, [achada.sessionId])
+  } finally {
+    manager.killAll({ force: true })
+  }
+})
+
+test('mensagem enviada no meio da varredura descarta o resultado da âncora antiga', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const respostas = []
+  const { manager, pedidos, relogio } = criarGerenciadorDeDescoberta(() => new Promise((resolve) => respostas.push(resolve)))
+  const recebidas = []
+  const responder = async (indice, sessionId) => {
+    respostas[indice](sessionId && { version: 1, provider: 'claude', sessionId, cwd: process.cwd() })
+    await new Promise(setImmediate)
+  }
+
+  try {
+    manager.spawn('canvas:ancora', { command: 'claude', cwd: process.cwd(), onSession: (ref) => recebidas.push(ref.sessionId) })
+    relogio.agora += AGENT_SESSION_DISCOVERY_WINDOW_MS + 1_000
+    t.mock.timers.tick(250)
+    await responder(0, null)
+
+    manager.write('canvas:ancora', '/help\r')
+    t.mock.timers.tick(250)
+    relogio.agora += 100
+    const enviadaEm = relogio.agora
+    manager.write('canvas:ancora', 'oi\r')
+    await responder(1, 'claude-sessao-do-vizinho')
+    assert.deepEqual(recebidas, [])
+
+    t.mock.timers.tick(250)
+    assert.equal(pedidos.at(-1).createdAfter, enviadaEm)
+    await responder(2, 'claude-sessao-da-mensagem')
+    assert.deepEqual(recebidas, ['claude-sessao-da-mensagem'])
+  } finally {
+    manager.killAll({ force: true })
+  }
+})
+
 const CR = String.fromCharCode(13)
 const LF = String.fromCharCode(10)
 const ESC = String.fromCharCode(27)

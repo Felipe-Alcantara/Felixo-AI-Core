@@ -1265,6 +1265,12 @@ mesma `sessionId` em dois arquivos conta uma vez. No Gemini, o
 `.project_root` é comparado como o próprio Gemini normaliza (`path.resolve`, e
 minúsculas no win32); antes, a descoberta do Gemini nunca casava no Windows.
 
+A descoberta roda no processo principal, a cada 250 ms enquanto a janela está
+aberta, e por isso lê o disco de forma assíncrona, com 32 `stat` por vez: com
+milhares de rollouts, a varredura síncrona congelava a janela do app. Há uma
+varredura por terminal de cada vez, e o resultado é descartado se, enquanto ela
+corria, outro terminal ficou com a conversa ou uma mensagem nova mudou a âncora.
+
 **Nada é apagado.** Nem a falha nem a escolha apagam `agentSession`. Quando o
 bloco passa a outra conversa, a referência anterior vai para
 `previousAgentSession = { reference, replacedAt }`, persistido, e aparece em

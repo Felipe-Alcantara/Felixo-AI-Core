@@ -1358,8 +1358,10 @@ class PtyProcessManager {
   }
 
   runAgentSessionDiscoveryAttempt(sessionId, entry) {
-    entry.discoveryTimer = null
-    if (this.sessions.get(sessionId) !== entry || entry.agentSession || !entry.discoveryCommand) return
+    if (this.sessions.get(sessionId) !== entry || entry.agentSession || !entry.discoveryCommand) {
+      entry.discoveryTimer = null
+      return
+    }
 
     const now = this.now()
     // Dentro da janela do spawn vale a regra de sempre: arquivo mexido perto
@@ -1370,9 +1372,37 @@ class PtyProcessManager {
       ? entry.discoverySubmitAt
       : undefined
 
-    let reference = null
+    // O timer só é solto quando a varredura termina: um Enter no meio dela
+    // estica o prazo sem abrir um segundo laço.
+    const finish = (reference) => {
+      entry.discoveryTimer = null
+      if (this.sessions.get(sessionId) !== entry || entry.agentSession) return
+
+      // Enquanto a varredura corria, outro terminal pode ter ficado com a
+      // conversa, ou uma mensagem nova pode ter mudado a âncora da busca.
+      const stale = (createdAfter !== undefined && entry.discoverySubmitAt !== createdAfter) ||
+        this.collectClaimedAgentSessionIds(sessionId).includes(reference?.sessionId)
+
+      if (reference?.sessionId && !stale) {
+        // A conversa pertence à conta em que o processo nasceu: retomá-la em
+        // outra conta abriria o histórico de uma pessoa na cobrança de outra.
+        const stamped = this.withCliVersion(reference)
+        entry.agentSession = entry.accountId ? { ...stamped, accountId: entry.accountId } : stamped
+        try {
+          entry.onSession?.(entry.agentSession)
+        } catch {
+          // A renderer callback must not affect the PTY session.
+        }
+        return
+      }
+
+      if (now >= entry.discoveryDeadline) return
+      this.queueAgentSessionDiscoveryAttempt(sessionId, entry)
+    }
+
+    let found = null
     try {
-      reference = this.discoverAgentSession({
+      found = this.discoverAgentSession({
         command: entry.discoveryCommand,
         cwd: entry.cwd,
         startedAt: entry.spawnedAt,
@@ -1383,20 +1413,12 @@ class PtyProcessManager {
         homeDir: entry.agentSessionContext?.homeDir,
       })
     } catch {
-      reference = null
+      found = null
     }
 
-    if (reference?.sessionId) {
-      // A conversa pertence à conta em que o processo nasceu: retomá-la em
-      // outra conta abriria o histórico de uma pessoa na cobrança de outra.
-      const stamped = this.withCliVersion(reference)
-      entry.agentSession = entry.accountId ? { ...stamped, accountId: entry.accountId } : stamped
-      entry.onSession?.(entry.agentSession)
-      return
-    }
-
-    if (now >= entry.discoveryDeadline) return
-    this.queueAgentSessionDiscoveryAttempt(sessionId, entry)
+    // A descoberta real é assíncrona, para não travar o processo principal.
+    if (typeof found?.then === 'function') found.then(finish, () => finish(null))
+    else finish(found)
   }
 
   /**
