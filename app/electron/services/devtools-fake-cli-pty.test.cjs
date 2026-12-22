@@ -158,6 +158,20 @@ test('ecoa o que recebe, apaga com Backspace, ignora escapes do teclado e respon
   assert.equal(output(), `xyz\r\u001b[J${PROMPT}`, 'Ctrl+C limpa a linha digitada')
 })
 
+// Um timer por letra: num Windows em que o setTimeout curto dura ~15 ms, o contexto inicial do agente levava minutos
+// e a resposta ao gatilho entrava no fim da fila, depois do prazo do smoke (C4 e P3).
+test('um texto longo ecoa num pedaço só, não num timer por letra', () => {
+  const { pty, timers, events, output, reset } = spawnScripted()
+  timers.runAll()
+  reset()
+
+  const contexto = 'contexto inicial do agente '.repeat(150)
+  pty.write(contexto)
+  timers.runAll()
+  assert.equal(events.length, 1, 'um timer para o trecho inteiro, não um por letra')
+  assert.equal(output(), contexto)
+})
+
 test('só o CR envia: LF (Shift+Enter, texto de várias linhas) é linha nova, sem prompt', () => {
   const { pty, timers, output, reset } = spawnScripted()
   timers.runAll()
