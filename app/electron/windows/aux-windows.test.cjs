@@ -382,6 +382,39 @@ test('a tela do canvas segue o monitor para onde a pessoa a arrastou, em cada si
   }
 })
 
+test('aux-window:full-screen só mexe na tela do canvas pedida', () => {
+  const ctx = montar({ platformName: 'linux' })
+  const handlers = new Map()
+  ctx.gerenciador.registerIpc({ handle: (canal, fn) => handlers.set(canal, fn) }, { platformName: 'linux', env: {} })
+  const telas = ['s-screen-2-abc', 's-screen-3-abc', 's-tool-x-1'].map((id) => {
+    const filha = janelaFalsa()
+    filha.cheia = false
+    filha.isFullScreen = () => filha.cheia
+    filha.setFullScreen = (valor) => { filha.cheia = valor }
+    ctx.gerenciador.onDidCreateWindow(filha, { frameName: `felixo-aux-${id}` })
+    return filha
+  })
+  assert.equal(handlers.get('aux-window:full-screen')({}, 's-screen-2-abc', true), true)
+  assert.equal(handlers.get('aux-window:full-screen')({}, 's-screen-2-abc'), true)
+  assert.equal(handlers.get('aux-window:full-screen')({}, 's-tool-x-1', true), false)
+  assert.equal(handlers.get('aux-window:full-screen')({}, 'sumida', true), false)
+  assert.deepEqual(telas.map((tela) => tela.cheia), [true, false, false])
+})
+
+test('no macOS a tela do canvas não entra na tela cheia nativa, que criaria um Space', () => {
+  const ctx = montar({ platformName: 'darwin', salvo: { 'window.aux.s-screen-2-abc.state': { bounds: { x: 0, y: 0, width: 900, height: 600 }, isFullScreen: true } } })
+  const opcoes = (id) => ctx.gerenciador.windowOpenHandler({ url: 'about:blank', frameName: `felixo-aux-${id}` }).overrideBrowserWindowOptions
+  assert.equal(opcoes('s-screen-2-abc').fullscreenable, false)
+  assert.equal(opcoes('s-tool-x-1').fullscreenable, undefined)
+  // Gravada em tela cheia nativa antes disto: volta maximizada.
+  const filha = janelaFalsa()
+  const chamadas = []
+  filha.setFullScreen = () => chamadas.push('tela cheia')
+  filha.maximize = () => chamadas.push('maximizada')
+  ctx.gerenciador.onDidCreateWindow(filha, { frameName: 'felixo-aux-s-screen-2-abc' })
+  assert.deepEqual(chamadas, ['maximizada'])
+})
+
 test('screens:list e aux-window:place respondem pelo registro', async () => {
   const ctx = montar()
   const handlers = new Map()
@@ -393,7 +426,7 @@ test('screens:list e aux-window:place respondem pelo registro', async () => {
   const filha = janelaFalsa()
   ctx.gerenciador.onDidCreateWindow(filha, { frameName: 'felixo-aux-s-screen-2-abc' })
   assert.equal(handlers.get('aux-window:place')({}, 's-screen-2-abc', 2), true)
-  assert.deepEqual(filha.getBounds(), MONITOR_B.workArea)
+  assert.deepEqual(filha.getBounds(), { x: 2028, y: 192, width: 864, height: 1536 })
   // Só tela do canvas e monitor que existe.
   assert.equal(handlers.get('aux-window:place')({}, 's-screen-2-abc', 99), false)
   ctx.gerenciador.onDidCreateWindow(janelaFalsa(), { frameName: 'felixo-aux-s-tool-x-1' })
