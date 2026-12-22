@@ -661,7 +661,7 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 | **Notificações** | volume, testar o som e aviso pelo sistema |
 | **Atalhos** | os atalhos que você escolhe, com aviso de conflito, e a lista dos fixos |
 | **Voz** | ditado: motor, chave, microfone e custo |
-| **Agentes** | acesso total, pergunta rápida, padrão de qualidade, Workflow e System Design |
+| **Agentes** | acesso total, pergunta rápida, padrão de qualidade, Workflow (com o complemento do Notion) e System Design |
 | **Orquestrador** | modo, limites, modelos, workflow padrão, contexto fixo e memórias |
 | **Terminal do Claude** | modo clássico e os padrões com que os terminais do Claude nascem |
 | **Contas e limites** | renomear, trocar chave e remover contas; cadeia de contas |

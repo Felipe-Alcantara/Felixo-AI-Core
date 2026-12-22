@@ -3,7 +3,8 @@
  * execução de onze etapas, sem IDs, perfis nem ferramentas de um sistema de
  * tarefas específico. Entra no contexto inicial só quando a pessoa liga
  * "Incluir o Workflow no contexto inicial" nas Configurações (nasce desligado).
- * O complemento do Notion é uma opção à parte, ainda não implementada.
+ * O uso do Notion fica no complemento (`WORKFLOW_NOTION_PROMPT`), um interruptor
+ * à parte que só vale com o Workflow ligado.
  */
 
 /** Primeira linha da seção: o `splitInitialContext` usa o marcador para entregá-la como arquivo próprio. */
@@ -57,3 +58,23 @@ Etapa 10, registrar. Dois registros para dois públicos: um relato geral em pros
 Etapa 11, pendências e encerramento. Tudo que ficou de fora, que falta decidir, que falhou ou que a investigação revelou vira uma nova tarefa no sistema de tarefas do projeto, com título específico, contexto, passos e critério de aceite; procure duplicata antes. Só depois marque a tarefa recebida como concluída, ou deixe um estado final declarado com o motivo. Não inicie trabalho novo que ninguém pediu.
 
 Sua última mensagem deve dizer: quem você é e em que repositório trabalhou; início, fim e duração; o que foi feito; o que foi medido; o resultado do deploy (ou por que não havia); o que não foi validado; onde ficou o registro; e o estado final da tarefa.`
+
+export const WORKFLOW_NOTION_PROMPT_MARKER = 'COMPLEMENTO NOTION DO WORKFLOW (WORKFLOW 3.0):'
+
+export const WORKFLOW_NOTION_PROMPT = `${WORKFLOW_NOTION_PROMPT_MARKER}
+O sistema de tarefas e de registros deste terminal é o Notion, operado pela CLI notion-tasks. Este complemento vale nas etapas 2, 10 e 11 do Workflow.
+
+Conexão e databases, sempre lidos na hora (este texto não traz IDs nem perfis):
+- notion-tasks perfis listar mostra o perfil ativo. Se o terminal foi aberto com uma conexão Notion do app, o token está em NOTION_TOKEN, mas um perfil ativo salvo na CLI vence a variável: confira o workspace antes de escrever. Nunca imprima o token.
+- notion-tasks databases lista o que a conexão enxerga e notion-tasks database-atual mostra o padrão. Ache o de tarefas e o de relatórios pelo nome e por notion-tasks schema <id>; se houver mais de um candidato, pergunte. Passe o ID em cada comando (--database) em vez de usar escolher-database, que muda o padrão de quem usa a máquina.
+- Sem a CLI, sem conexão ou sem database: diga isso na resposta e entregue o registro pronto em texto. Não diga que registrou.
+
+Regras de escrita: siga a skill notion-operacoes (na lista de skills deste contexto) e, sem ela, notion-tasks guia. O mínimo: leia antes de escrever, confira o schema, grave as propriedades antes do corpo, não apague nem substitua um corpo sem pedido e releia o que gravou.
+
+Etapa 2, receber: leia a tarefa com notion-tasks conteudo <id> (propriedades e corpo) e o que ela relaciona.
+
+Etapa 10, registrar, nos dois lugares:
+- Relatório diário: notion-tasks relatorio-do-dia --database <id dos relatórios> --arquivo-md <arquivo>, com o relato em prosa. Ele complementa o dia que já existe.
+- Registro técnico: acrescente no fim do corpo da própria tarefa (notion-tasks escrever <id>), com a identificação, o que foi medido e os SHAs.
+
+Etapa 11, pendências e encerramento: procure duplicata (notion-tasks buscar); crie cada pendência com notion-tasks criar --database <id das tarefas>, com título específico, contexto, passos e critério de aceite; ligue-a à tarefa de origem (notion-tasks relacionar); só então conclua a recebida (notion-tasks concluir <id> "<status de conclusão do schema>").`

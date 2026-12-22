@@ -4,7 +4,7 @@ import { quotePromptPath } from './prompt-paths'
 import { FIRST_REQUEST_MARKER, PRESET_CATALOG_MARKER, PRESET_PROMPT_MARKER } from './agent-preset-prompt'
 import { PLANNING_PROMPT_MARKER } from './quality-standard-prompt'
 import { HANDOFF_OPENING } from './terminal-handoff'
-import { WORKFLOW_PROMPT_MARKER } from './workflow-prompt'
+import { WORKFLOW_NOTION_PROMPT_MARKER, WORKFLOW_PROMPT_MARKER } from './workflow-prompt'
 
 export type ContextFileKind =
   | 'initial-context'
@@ -13,6 +13,7 @@ export type ContextFileKind =
   | 'agent-preset'
   | 'skills-manifest'
   | 'workflow'
+  | 'workflow-notion'
   | 'handoff'
   | 'catalog-prompt'
   | 'skill-prompt'
@@ -47,6 +48,7 @@ export function promptInsertionSourceForContextKind(
     case 'agent-identity':
     case 'skills-manifest':
     case 'workflow':
+    case 'workflow-notion':
       return 'system'
     default:
       return 'unknown'
@@ -100,6 +102,7 @@ export function splitInitialContext(text: string): ContextFilePart[] {
     },
     { marker: 'Skills disponíveis neste sistema', kind: 'skills-manifest' },
     { marker: WORKFLOW_PROMPT_MARKER, kind: 'workflow' },
+    { marker: WORKFLOW_NOTION_PROMPT_MARKER, kind: 'workflow-notion' },
     { marker: PRESET_PROMPT_MARKER, kind: 'agent-preset' },
     // Sem este corte, o arquivo de planejamento (sempre depois do preset) cairia dentro do artefato do preset.
     { marker: PLANNING_PROMPT_MARKER, kind: 'initial-context' },

@@ -213,7 +213,7 @@ test('canvas IPC grava e devolve as instruções de arquivo e o padrão de quali
     // Nada gravado: as instruções vêm nulas e o padrão de qualidade liga sozinho, com o Workflow desligado.
     assert.deepEqual(handlers.get('canvas:get-file-link-prompt')(null), { ok: true, prompt: null })
     assert.deepEqual(handlers.get('canvas:get-file-bootstrap-prompt')(null), { ok: true, prompt: null })
-    assert.deepEqual(handlers.get('canvas:get-quality-standard')(null), { ok: true, prompt: null, enabled: true, workflowEnabled: false })
+    assert.deepEqual(handlers.get('canvas:get-quality-standard')(null), { ok: true, prompt: null, enabled: true, workflowEnabled: false, workflowNotionEnabled: false })
 
     // As duas instruções de arquivo são gravadas como texto (valor ausente vira vazio).
     assert.deepEqual(handlers.get('canvas:set-file-link-prompt')(null, 'ligar o arquivo'), { ok: true })
@@ -228,7 +228,10 @@ test('canvas IPC grava e devolve as instruções de arquivo e o padrão de quali
     // O padrão de qualidade grava só o que veio com o tipo certo: o resto fica como estava.
     assert.deepEqual(handlers.get('canvas:set-quality-standard')(null, { prompt: 'meu padrão', enabled: false }), { ok: true })
     assert.deepEqual(handlers.get('canvas:set-quality-standard')(null, { prompt: 42, enabled: 'sim', workflowEnabled: true }), { ok: true })
-    assert.deepEqual(handlers.get('canvas:get-quality-standard')(null), { ok: true, prompt: 'meu padrão', enabled: false, workflowEnabled: true })
+    assert.deepEqual(handlers.get('canvas:set-quality-standard')(null, { workflowNotionEnabled: 'sim' }), { ok: true })
+    assert.deepEqual(handlers.get('canvas:get-quality-standard')(null), { ok: true, prompt: 'meu padrão', enabled: false, workflowEnabled: true, workflowNotionEnabled: false })
+    assert.deepEqual(handlers.get('canvas:set-quality-standard')(null, { workflowNotionEnabled: true }), { ok: true })
+    assert.deepEqual(handlers.get('canvas:get-quality-standard')(null), { ok: true, prompt: 'meu padrão', enabled: false, workflowEnabled: true, workflowNotionEnabled: true })
   } finally {
     database.close()
     fs.rmSync(databaseDir, { recursive: true, force: true })

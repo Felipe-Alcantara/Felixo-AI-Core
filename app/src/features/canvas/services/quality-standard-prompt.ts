@@ -15,7 +15,12 @@ import {
   type AgentSessionReference,
 } from './agent-session'
 import { quotePromptPath } from './prompt-paths'
-import { WORKFLOW_PROMPT, WORKFLOW_PROMPT_MARKER } from './workflow-prompt'
+import {
+  WORKFLOW_NOTION_PROMPT,
+  WORKFLOW_NOTION_PROMPT_MARKER,
+  WORKFLOW_PROMPT,
+  WORKFLOW_PROMPT_MARKER,
+} from './workflow-prompt'
 
 /**
  * Standing instruction typed into a terminal that opens WITH an agent
@@ -484,6 +489,8 @@ export function resolveTerminalInitialText(params: {
   qualityStandardPrompt: string
   /** "Incluir o Workflow no contexto inicial": nasce desligado. */
   workflowEnabled?: boolean
+  /** Complemento do Notion: só vale com o Workflow ligado; nasce desligado. */
+  workflowNotionEnabled?: boolean
   hasCommand: boolean
   command?: string
   existingInitialText?: string
@@ -544,6 +551,8 @@ export function resolveTerminalInitialText(params: {
       params.identity,
       [],
       params.workflowEnabled,
+      true,
+      params.workflowNotionEnabled,
     )
   }
   return params.existingInitialText
@@ -569,6 +578,8 @@ export function buildCanvasTerminalInitialText(
   workflowEnabled = false,
   /** `false` = preset que dispensa o padrão de qualidade; o resto do contexto continua. */
   includeQuality = true,
+  /** Complemento do Notion, que só acompanha o Workflow ligado. */
+  workflowNotionEnabled = false,
 ): string {
   const basePrompt = includeQuality ? (existingPrompt?.trim() || buildQualityStandardMessage(qualityPrompt)).trimEnd() : (existingPrompt?.trim() ?? '')
   const uniquePaths = [...new Set(canvasFilePaths.map((path) => path.trim()).filter(Boolean))]
@@ -619,6 +630,9 @@ export function buildCanvasTerminalInitialText(
   // na entrega) e não compete com a tarefa nem com a identidade.
   if (workflowEnabled && !basePrompt.includes(WORKFLOW_PROMPT_MARKER)) {
     sections.push(WORKFLOW_PROMPT)
+  }
+  if (workflowEnabled && workflowNotionEnabled && !basePrompt.includes(WORKFLOW_NOTION_PROMPT_MARKER)) {
+    sections.push(WORKFLOW_NOTION_PROMPT)
   }
 
   const combined = sections.join('\n\n')

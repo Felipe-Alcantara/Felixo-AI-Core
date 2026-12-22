@@ -35,6 +35,7 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
     prompt: DEFAULT_QUALITY_STANDARD_PROMPT,
     enabled: true,
     workflowEnabled: false,
+    workflowNotionEnabled: false,
   })
   const qualityStandardRef = useRef(qualityStandard)
   // Catálogo de skills disponíveis (biblioteca do app + terceiros + as da
@@ -53,7 +54,7 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
     }
   }, [])
   const applyQualityStandard = useCallback(
-    (value: { prompt: string; enabled: boolean; workflowEnabled: boolean }) => {
+    (value: { prompt: string; enabled: boolean; workflowEnabled: boolean; workflowNotionEnabled: boolean }) => {
       qualityStandardRef.current = value
       setQualityStandard(value)
     },
@@ -67,6 +68,7 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
   const qualityStoredPromptRef = useRef<string | null>(null)
   const qualityEnabledRef = useRef(true)
   const workflowEnabledRef = useRef(false)
+  const workflowNotionEnabledRef = useRef(false)
   // Camada do usuário (lista de guias); a do projeto entra por `qualityPromptFor`.
   const qualitySourceRef = useRef<QualityStandardSource | QualityStandardGuides | null>(null)
   // As mesmas entradas, como ESTADO, para o render montar o lembrete de cada
@@ -83,14 +85,16 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
       }),
       enabled: qualityEnabledRef.current,
       workflowEnabled: workflowEnabledRef.current,
+      workflowNotionEnabled: workflowNotionEnabledRef.current,
     })
     setQualityInputs({ stored: qualityStoredPromptRef.current, source: qualitySourceRef.current })
   }, [applyQualityStandard])
   const applySavedQualityStandard = useCallback(
-    (value: { prompt: string; enabled: boolean; workflowEnabled?: boolean }) => {
+    (value: { prompt: string; enabled: boolean; workflowEnabled?: boolean; workflowNotionEnabled?: boolean }) => {
       qualityStoredPromptRef.current = value.prompt
       qualityEnabledRef.current = value.enabled
       if (value.workflowEnabled !== undefined) workflowEnabledRef.current = value.workflowEnabled
+      if (value.workflowNotionEnabled !== undefined) workflowNotionEnabledRef.current = value.workflowNotionEnabled
       refreshQualityStandard()
     },
     [refreshQualityStandard],
@@ -156,6 +160,7 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
         qualityStoredPromptRef.current = typeof quality.prompt === 'string' ? quality.prompt : null
         qualityEnabledRef.current = quality.enabled !== false
         workflowEnabledRef.current = quality.workflowEnabled === true
+        workflowNotionEnabledRef.current = quality.workflowNotionEnabled === true
         refreshQualityStandard()
       }
     })

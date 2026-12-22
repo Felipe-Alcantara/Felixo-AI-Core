@@ -154,32 +154,37 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
 }
 
 /**
- * Subopção do padrão de qualidade: entrega o Workflow no contexto inicial. Grava ao alternar, como o
- * liga/desliga do pai; só vale com o padrão de qualidade ligado (`disabled`). Nasce desligado.
+ * Subopção do padrão de qualidade: entrega o Workflow no contexto inicial e, à parte, o complemento do
+ * Notion, que só vale com o Workflow ligado. Gravam ao alternar, como o liga/desliga do pai; só valem com
+ * o padrão de qualidade ligado (`disabled`). Nascem desligados.
  */
 function WorkflowField({ disabled }: { disabled: boolean }) {
-  const [enabled, setEnabled] = useState(false)
+  const [enabled, setEnabled] = useState({ workflowEnabled: false, workflowNotionEnabled: false })
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
     void window.felixo?.canvas?.getQualityStandard?.().then((quality) => {
-      if (!cancelled && quality?.ok) setEnabled(quality.workflowEnabled === true)
+      if (!cancelled && quality?.ok) {
+        setEnabled({
+          workflowEnabled: quality.workflowEnabled === true,
+          workflowNotionEnabled: quality.workflowNotionEnabled === true,
+        })
+      }
     })
     return () => {
       cancelled = true
     }
   }, [])
 
-  const toggle = async (next: boolean) => {
-    const previous = enabled
-    setEnabled(next)
+  const toggle = async (key: keyof typeof enabled, next: boolean) => {
+    setEnabled((current) => ({ ...current, [key]: next }))
     const result = await resultadoDeIpc(
-      () => window.felixo?.canvas?.setQualityStandard?.({ workflowEnabled: next }),
+      () => window.felixo?.canvas?.setQualityStandard?.({ [key]: next }),
       'Não foi possível salvar. A escolha anterior continua valendo.',
     )
     if (!result.ok) {
-      setEnabled(previous)
+      setEnabled((current) => ({ ...current, [key]: !next }))
       setSaveError(result.message)
       return
     }
@@ -188,7 +193,7 @@ function WorkflowField({ disabled }: { disabled: boolean }) {
     if (current?.ok) {
       announceSettingsPromptSaved({
         kind: 'quality',
-        value: { prompt: current.prompt ?? '', enabled: current.enabled !== false, workflowEnabled: next },
+        value: { prompt: current.prompt ?? '', enabled: current.enabled !== false, [key]: next },
       })
     }
   }
@@ -204,10 +209,25 @@ function WorkflowField({ disabled }: { disabled: boolean }) {
           </p>
         </div>
         <FelixoToggle
-          checked={enabled}
+          checked={enabled.workflowEnabled}
           disabled={disabled}
-          onChange={(next) => void toggle(next)}
+          onChange={(next) => void toggle('workflowEnabled', next)}
           label="Incluir o Workflow no contexto inicial"
+        />
+      </div>
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-zinc-100">Incluir o complemento do Notion</p>
+          <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+            Vai em outro arquivo de leitura: como ler a tarefa, registrar e abrir pendências no Notion pela CLI
+            notion-tasks. Só vale com o Workflow ligado.
+          </p>
+        </div>
+        <FelixoToggle
+          checked={enabled.workflowNotionEnabled}
+          disabled={disabled || !enabled.workflowEnabled}
+          onChange={(next) => void toggle('workflowNotionEnabled', next)}
+          label="Incluir o complemento do Notion"
         />
       </div>
       {saveError && (

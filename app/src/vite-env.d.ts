@@ -930,12 +930,18 @@ declare global {
         >
         setFileBootstrapPrompt: (prompt: string | null) => Promise<CliInvokeResult>
         getQualityStandard: () => Promise<
-          CliInvokeResult & { prompt?: string | null; enabled?: boolean; workflowEnabled?: boolean }
+          CliInvokeResult & {
+            prompt?: string | null
+            enabled?: boolean
+            workflowEnabled?: boolean
+            workflowNotionEnabled?: boolean
+          }
         >
         setQualityStandard: (params: {
           prompt?: string
           enabled?: boolean
           workflowEnabled?: boolean
+          workflowNotionEnabled?: boolean
         }) => Promise<CliInvokeResult>
         getSkills: () => Promise<CliInvokeResult & { skills?: CanvasSkill[] }>
         setSkills: (

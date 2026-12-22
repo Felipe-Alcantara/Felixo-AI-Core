@@ -755,10 +755,10 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: 'src/features/settings/InstrucoesAgentes.tsx',
     states: {
-      normal: 'Padrão de qualidade (liga/desliga e texto) com o Workflow como subopção dele, e, nas opções avançadas, as instruções de arquivo ligado a terminal e de bootstrap; os textos têm Salvar e Padrão e, com edição não salva, um aviso role=status "Edição não salva: clique em Salvar para valer."',
+      normal: 'Padrão de qualidade (liga/desliga e texto) com o Workflow como subopção dele (e o complemento do Notion junto), e, nas opções avançadas, as instruções de arquivo ligado a terminal e de bootstrap; os textos têm Salvar e Padrão e, com edição não salva, um aviso role=status "Edição não salva: clique em Salvar para valer."',
       success: '"Salvo" por 1,5 s (useSavedFlash) depois de salvar uma instrução ou o padrão de qualidade; as chaves não têm "Salvo": gravam ao mudar',
       error: 'role="alert" em vermelho com a recusa (texto vazio, faltando {{path}}/{{agent}}, { ok: false } ou rejeição do IPC); a chave volta ao valor anterior e o texto digitado fica como está',
-      disabled: 'Texto do padrão de qualidade e a subopção Workflow desabilitados com o lembrete desligado',
+      disabled: 'Texto do padrão de qualidade e a subopção Workflow desabilitados com o lembrete desligado; o complemento do Notion também com o Workflow desligado',
     },
     controls: [
       {
@@ -798,10 +798,17 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho',
         disabledWhen: 'padrão de qualidade desligado',
       },
+      {
+        locator: 'label="Incluir o complemento do Notion"',
+        kind: 'toggle',
+        effect: 'Liga/desliga o complemento do Notion do WORKFLOW 3.0 nos agentes novos (nasce desligado) e grava na hora (canvas:set-quality-standard com workflowNotionEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio',
+        failure: 'Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho',
+        disabledWhen: 'padrão de qualidade ou Workflow desligado',
+      },
     ],
     persistence: [
       'processo principal: settings do SQLite canvas.file-link-prompt e canvas.file-bootstrap-prompt',
-      'processo principal: settings do SQLite canvas.quality-standard-prompt, canvas.quality-standard-enabled e o do Workflow',
+      'processo principal: settings do SQLite canvas.quality-standard-prompt, canvas.quality-standard-enabled e os do Workflow e do complemento do Notion',
     ],
     ipc: [
       'canvas:get-file-link-prompt',

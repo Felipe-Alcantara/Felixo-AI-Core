@@ -19,7 +19,7 @@ export type TerminalNodeDataOptions = NewTerminalOptions & {
 
 type TerminalNodeDataContext = {
   /** O lembrete do padrão de qualidade e se ele está ligado. */
-  quality: { prompt: string; enabled: boolean; workflowEnabled?: boolean }
+  quality: { prompt: string; enabled: boolean; workflowEnabled?: boolean; workflowNotionEnabled?: boolean }
   /** O texto do lembrete que vale na pasta deste terminal (guias do projeto ou da pessoa). */
   qualityPrompt: string
   availableSkills: CanvasSkill[]
@@ -82,6 +82,7 @@ export function buildTerminalNodeData(
               manifestSkills,
               quality.workflowEnabled,
               preset?.qualityStandard !== false,
+              quality.workflowNotionEnabled,
             )
           : undefined,
         presetInstruction,

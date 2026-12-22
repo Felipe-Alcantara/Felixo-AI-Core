@@ -33,6 +33,7 @@ afterEach(() => {
 })
 
 const workflowSwitch = () => screen.getByRole('switch', { name: 'Incluir o Workflow no contexto inicial' })
+const notionSwitch = () => screen.getByRole('switch', { name: 'Incluir o complemento do Notion' })
 const qualitySwitch = () => screen.getByRole('switch', { name: 'Sempre lembrar o agente do padrão de qualidade' })
 
 async function renderQuality() {
@@ -51,6 +52,20 @@ describe('padrão de qualidade com o Workflow como subopção', () => {
     expect(workflowSwitch().getAttribute('aria-checked')).toBe('true')
     // Sem botão Salvar para o interruptor: o canvas já recebe o valor novo.
     await waitFor(() => expect(saved.at(-1)).toMatchObject({ kind: 'quality', value: { workflowEnabled: true } }))
+  })
+
+  it('o complemento do Notion nasce desligado, só libera com o Workflow ligado e grava a própria chave', async () => {
+    await renderQuality()
+    expect(notionSwitch().getAttribute('aria-checked')).toBe('false')
+    expect(notionSwitch().hasAttribute('disabled')).toBe(true)
+
+    fireEvent.click(workflowSwitch())
+    await waitFor(() => expect(notionSwitch().hasAttribute('disabled')).toBe(false))
+    fireEvent.click(notionSwitch())
+
+    await waitFor(() => expect(canvas.setQualityStandard).toHaveBeenLastCalledWith({ workflowNotionEnabled: true }))
+    expect(notionSwitch().getAttribute('aria-checked')).toBe('true')
+    await waitFor(() => expect(saved.at(-1)).toMatchObject({ kind: 'quality', value: { workflowNotionEnabled: true } }))
   })
 
   it('o liga/desliga do padrão de qualidade também grava ao mudar, e sem ele o Workflow não vale', async () => {

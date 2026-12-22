@@ -49,7 +49,7 @@ export function onOpenSettingsRequest(listener: (request: OpenSettingsRequest) =
 export type SettingsPromptSaved =
   | { kind: 'file-link'; prompt: string }
   | { kind: 'bootstrap'; prompt: string }
-  | { kind: 'quality'; value: { prompt: string; enabled: boolean; workflowEnabled?: boolean } }
+  | { kind: 'quality'; value: { prompt: string; enabled: boolean; workflowEnabled?: boolean; workflowNotionEnabled?: boolean } }
 
 const PROMPT_SAVED_EVENT = 'felixo:configuracoes-prompt-salvo'
 

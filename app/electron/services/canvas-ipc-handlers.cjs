@@ -35,6 +35,7 @@ const FILE_BOOTSTRAP_PROMPT_KEY = 'canvas.file-bootstrap-prompt'
 const QUALITY_STANDARD_PROMPT_KEY = 'canvas.quality-standard-prompt'
 const QUALITY_STANDARD_ENABLED_KEY = 'canvas.quality-standard-enabled'
 const WORKFLOW_ENABLED_KEY = 'canvas.workflow-enabled'
+const WORKFLOW_NOTION_ENABLED_KEY = 'canvas.workflow-notion-enabled'
 /** Settings key for the canvas skill library (array of {id,name,description,path}). */
 const SKILLS_KEY = 'canvas.skills'
 // Skills de terceiros vêm LIGADAS: elas cobrem trabalho que a biblioteca
@@ -270,6 +271,7 @@ function registerCanvasIpcHandlers(options = {}) {
         enabled: enabled === null || enabled === undefined ? true : enabled === true,
         // Default OFF when never set: o Workflow só entra no contexto por escolha.
         workflowEnabled: settings.get(WORKFLOW_ENABLED_KEY) === true,
+        workflowNotionEnabled: settings.get(WORKFLOW_NOTION_ENABLED_KEY) === true,
       }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível carregar a configuração.')
@@ -286,6 +288,9 @@ function registerCanvasIpcHandlers(options = {}) {
       }
       if (typeof params.workflowEnabled === 'boolean') {
         settings.set(WORKFLOW_ENABLED_KEY, params.workflowEnabled)
+      }
+      if (typeof params.workflowNotionEnabled === 'boolean') {
+        settings.set(WORKFLOW_NOTION_ENABLED_KEY, params.workflowNotionEnabled)
       }
       return { ok: true }
     } catch (error) {
