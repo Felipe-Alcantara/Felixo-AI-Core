@@ -2773,9 +2773,9 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'sem falha própria',
       },
       {
-        locator: 'Ver o estado em cada conta do Codex',
+        locator: 'Ver o estado em cada conta (Claude e Codex)',
         kind: 'button',
-        effect: 'mcp:health-codex abre o app-server de cada conta do Codex, uma por vez, e cada linha passa a dizer como o MCP está em cada uma (pronto, precisa de login, com falha).',
+        effect: 'mcp:health-accounts pergunta a cada conta do Claude (claude mcp get, um MCP de endereço por vez) e do Codex (app-server), e cada linha passa a dizer como o MCP está em cada uma (pronto, precisa de login, com falha).',
         failure: 'role="alert" com a mensagem; a conta que não respondeu aparece como "sem resposta".',
         disabledWhen: 'enquanto consulta; só aparece com algum MCP cadastrado',
       },
@@ -2811,7 +2811,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       },
     ],
     persistence: ['processo principal: userData/mcp/servers.json (definições) e userData/mcp/secrets.bin (safeStorage)'],
-    ipc: ['mcp:list', 'mcp:save', 'mcp:remove', 'mcp:health-codex'],
+    ipc: ['mcp:list', 'mcp:save', 'mcp:remove', 'mcp:health-accounts'],
     dependsOn: ['useMcpServers', 'mcp-servers', 'FelixoSelect', 'McpImportList', 'McpCodexLogin'],
     tests: [
       { file: 'src/features/canvas/components/tools/McpServersSection.test.tsx' },
@@ -2946,7 +2946,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/McpServerSaude.tsx`,
     states: {
-      normal: 'Em cada MCP do cadastro, "Estado: …" com o motivo: pronto, abrindo, com falha, precisa de login ou não testado. Endereço local é sondado a cada 10 s; o resto só no Testar. Depois da consulta ao Codex, a linha "No Codex: <conta>: <estado>".',
+      normal: 'Em cada MCP do cadastro, "Estado: …" com o motivo: pronto, abrindo, com falha, precisa de login ou não testado. Endereço local é sondado a cada 10 s; o resto só no Testar. Depois da consulta às contas, as linhas "No Claude: <conta>: <estado>" (só MCP de endereço) e "No Codex: <conta>: <estado>".',
       pending: 'Testar e Reiniciar ficam desabilitados até a resposta.',
       error: 'role="alert" com a mensagem do processo principal.',
     },

@@ -24,15 +24,15 @@ export function McpServersSection() {
   const [problem, setProblem] = useState<string | null>(null)
   const [consultando, setConsultando] = useState(false)
 
-  async function consultarCodex() {
+  async function consultarContas() {
     setConsultando(true)
     setProblem(null)
     try {
-      const result = await window.felixo?.mcp?.codexHealth()
+      const result = await window.felixo?.mcp?.accountHealth()
       if (result?.ok) publicarSaudeDoMcp({ contas: result.contas ?? [] })
-      else setProblem(result?.message ?? 'Não foi possível consultar o Codex.')
+      else setProblem(result?.message ?? 'Não foi possível consultar as contas.')
     } catch (failure) {
-      setProblem(mensagemDeFalha(failure, 'Não foi possível consultar o Codex.'))
+      setProblem(mensagemDeFalha(failure, 'Não foi possível consultar as contas.'))
     } finally {
       setConsultando(false)
     }
@@ -140,8 +140,8 @@ export function McpServersSection() {
 
       {servers.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button type="button" disabled={consultando} onClick={() => void consultarCodex()} className={BOTAO}>
-            {consultando ? 'Consultando o Codex…' : 'Ver o estado em cada conta do Codex'}
+          <button type="button" disabled={consultando} onClick={() => void consultarContas()} className={BOTAO}>
+            {consultando ? 'Consultando as contas…' : 'Ver o estado em cada conta (Claude e Codex)'}
           </button>
         </div>
       )}

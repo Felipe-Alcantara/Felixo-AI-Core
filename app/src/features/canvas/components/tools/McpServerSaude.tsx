@@ -35,7 +35,15 @@ export function McpServerSaude({ server }: { server: McpServer }) {
     setLog(result?.ok ? result.log || 'O log está vazio.' : 'Não foi possível ler o log.')
   }
 
-  const porConta = contas.filter((conta) => conta.erro || conta.servidores[server.id])
+  // O Claude só é consultado sobre MCP de endereço; a falha da conta dele não cabe nos outros.
+  const porCli = (['claude', 'codex'] as const).map((providerId) => ({
+    providerId,
+    lidas: contas.filter(
+      (conta) =>
+        conta.providerId === providerId &&
+        (conta.servidores[server.id] || (conta.erro && (providerId === 'codex' || server.transporte === 'http'))),
+    ),
+  }))
 
   return (
     <span className="mt-1 flex flex-wrap items-center gap-1">
@@ -56,22 +64,25 @@ export function McpServerSaude({ server }: { server: McpServer }) {
           </button>
         </>
       )}
-      {porConta.length > 0 && (
-        <span className="block w-full text-zinc-500">
-          No Codex:{' '}
-          {porConta.map((conta, indice) => {
-            const naConta = conta.servidores[server.id]
-            return (
-              <span key={conta.accountId ?? ''} title={conta.erro ?? naConta.motivo}>
-                {indice > 0 ? ' · ' : ''}
-                {conta.conta}:{' '}
-                <span className={COR_ESTADO[naConta?.estado ?? 'desconhecido']}>
-                  {naConta ? ROTULO_ESTADO[naConta.estado] : 'sem resposta'}
-                </span>
-              </span>
-            )
-          })}
-        </span>
+      {porCli.map(
+        ({ providerId, lidas }) =>
+          lidas.length > 0 && (
+            <span key={providerId} className="block w-full text-zinc-500">
+              No {providerId === 'claude' ? 'Claude' : 'Codex'}:{' '}
+              {lidas.map((conta, indice) => {
+                const naConta = conta.servidores[server.id]
+                return (
+                  <span key={conta.accountId ?? ''} title={conta.erro ?? naConta.motivo}>
+                    {indice > 0 ? ' · ' : ''}
+                    {conta.conta}:{' '}
+                    <span className={COR_ESTADO[naConta?.estado ?? 'desconhecido']}>
+                      {naConta ? ROTULO_ESTADO[naConta.estado] : 'sem resposta'}
+                    </span>
+                  </span>
+                )
+              })}
+            </span>
+          ),
       )}
       {log !== null && (
         <pre tabIndex={0} aria-label={`Fim do log do MCP ${server.nome}`} className="max-h-40 w-full overflow-auto rounded-sm bg-black/30 p-2 text-[11px] whitespace-pre-wrap text-zinc-400">

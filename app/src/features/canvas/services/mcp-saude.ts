@@ -16,8 +16,9 @@ export type McpSaude = {
   em?: number
 }
 
-/** O que o Codex diz de cada MCP numa conta (`mcpServerStatus/list`). */
-export type McpContaCodex = {
+/** O que a CLI diz de cada MCP numa conta (`claude mcp get`; no Codex, `mcpServerStatus/list`). */
+export type McpConta = {
+  providerId: 'claude' | 'codex'
   accountId: string | null
   conta: string
   servidores: Record<string, { estado: McpEstado; motivo: string }>
@@ -55,13 +56,13 @@ export function resumoDoAgente({
   accountId = null,
 }: {
   servidores: McpSaude[]
-  contas?: McpContaCodex[]
+  contas?: McpConta[]
   providerId: string
   mcpIds?: string[]
   accountId?: string | null
 }): McpResumoDoAgente | null {
   if (!['claude', 'codex', 'gemini'].includes(providerId)) return null
-  const conta = providerId === 'codex' ? contas.find((item) => item.accountId === accountId) : undefined
+  const conta = contas.find((item) => item.providerId === providerId && item.accountId === accountId)
   const entregues = servidores
     .filter((server) => server.emTodoAgente || mcpIds.includes(server.id))
     .map((server) => {

@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import type { McpContaCodex, McpSaude } from '../services/mcp-saude'
+import type { McpConta, McpSaude } from '../services/mcp-saude'
 
 // Um só estado para a tela toda: dezenas de blocos leem sem cada um perguntar ao processo principal.
-let atual: { servidores: McpSaude[]; contas: McpContaCodex[] } = { servidores: [], contas: [] }
+let atual: { servidores: McpSaude[]; contas: McpConta[] } = { servidores: [], contas: [] }
 const ouvintes = new Set<() => void>()
 let parar: (() => void) | null = null
 

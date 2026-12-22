@@ -52,6 +52,7 @@ const { registerAgentToolsIpcHandlers } = require('./core/agent-tools-catalog.cj
 const { cliSyncTarget, createCliSync } = require('./services/mcp/cli-sync.cjs')
 const { createMcpImport, listPlaces } = require('./services/mcp/mcp-import.cjs')
 const { createMcpCodexLogin } = require('./services/mcp/mcp-codex-login.cjs')
+const { createMcpClaudeStatus } = require('./services/mcp/mcp-claude-status.cjs')
 const { createMcpCodexStatus } = require('./services/mcp/mcp-codex-status.cjs')
 const { createMcpSaude } = require('./services/mcp/saude.cjs')
 const { situacaoDoStorybook } = require('./services/mcp/storybook-mcp.cjs')
@@ -1423,14 +1424,16 @@ app.whenReady().then(async () => {
       for (const window of BrowserWindow.getAllWindows()) window.webContents.send('mcp:health-changed', servidores)
     },
   })
-  const mcpCodexStatus = createMcpCodexStatus({
+  const contasDoMcp = (providerId) => ({
     registry: mcpRegistry,
-    contas: () => [{ id: null, label: 'Login do sistema' }, ...cliAccounts.list('codex').map(({ id, label }) => ({ id, label }))],
+    contas: () => [{ id: null, label: 'Login do sistema' }, ...cliAccounts.list(providerId).map(({ id, label }) => ({ id, label }))],
     resolveAccountEnv: (accountId) => {
-      const valid = accountId ? cliAccounts.validateAccount(accountId, 'codex') : { ok: true }
-      return valid.ok ? { ok: true, env: accountId ? cliAccounts.buildEnv(accountId, 'codex') : {} } : valid
+      const valid = accountId ? cliAccounts.validateAccount(accountId, providerId) : { ok: true }
+      return valid.ok ? { ok: true, env: accountId ? cliAccounts.buildEnv(accountId, providerId) : {} } : valid
     },
   })
+  const mcpClaudeStatus = createMcpClaudeStatus({ ...contasDoMcp('claude'), pasta: path.join(appPaths.userData, 'mcp-conferir') })
+  const mcpCodexStatus = createMcpCodexStatus(contasDoMcp('codex'))
   const blenderMcp = createBlenderMcp({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) })
   // YouTube MCP: o login do Google é feito pelo app, com o client_secret.json da pessoa (youtube-mcp.cjs).
   const youtubeMcp = createYoutubeMcp({
@@ -1461,7 +1464,7 @@ app.whenReady().then(async () => {
     storybook: situacaoStorybook,
     getNotionStore: () => notionHandlers?.connectionStore,
     saude: mcpSaude,
-    codexStatus: mcpCodexStatus,
+    statusPorConta: [mcpClaudeStatus, mcpCodexStatus],
     context7Cota: createContext7Cota({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) }),
     // Na automação que pediu, o seletor "escolhe" a pasta combinada (a mesma dos projetos).
     pickFolder: async (title) => {

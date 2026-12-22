@@ -2218,7 +2218,11 @@ algum falhou ou pede login, e o clique leva à linha.
   dele não (o **Endereço que também precisa responder** do cadastro). Se esse
   endereço pedir senha, o app diz que não conferiu a sessão.
 - **Precisa de login**: no Codex, **Entrar pelo Codex**; nos outros, o próprio agente
-  pede no navegador. **Ver o estado em cada conta do Codex** mostra quem já entrou.
+  pede no navegador.
+- **Ver o estado em cada conta (Claude e Codex)** mostra em qual conta falta entrar. O
+  app pergunta à própria CLI, uma conta de cada vez, e no Claude só sobre MCP de
+  endereço, sem abrir os programas que você configurou por fora. O Gemini fica de
+  fora: ele só diz se conectou, sem separar falta de login de servidor caído.
 - Depois de resolver, abra o agente de novo se ele tiver aberto sem as ferramentas.
 
 ##### Manter um servidor no ar pelo app

@@ -1484,7 +1484,7 @@ declare global {
         checkHealth: (id: string) => Promise<CliInvokeResult & { servidores?: import('./features/canvas/services/mcp-saude').McpSaude[] }>
         restartServer: (id: string) => Promise<CliInvokeResult & { servidores?: import('./features/canvas/services/mcp-saude').McpSaude[] }>
         serverLog: (id: string) => Promise<CliInvokeResult & { log?: string }>
-        codexHealth: () => Promise<CliInvokeResult & { contas?: import('./features/canvas/services/mcp-saude').McpContaCodex[] }>
+        accountHealth: () => Promise<CliInvokeResult & { contas?: import('./features/canvas/services/mcp-saude').McpConta[] }>
         /** Storybook do projeto da pasta; `null` quando ela não tem Storybook. */
         storybook: (cwd: string) => Promise<CliInvokeResult & { storybook?: { pasta: string; porta: number; estado: 'pronto' | 'fechado' | 'porta-ocupada' | 'sem-addon' } | null }>
         onHealthChanged: (callback: (servidores: import('./features/canvas/services/mcp-saude').McpSaude[]) => void) => () => void

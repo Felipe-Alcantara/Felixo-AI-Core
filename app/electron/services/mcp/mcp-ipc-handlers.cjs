@@ -7,7 +7,7 @@ const { completarSegredos } = require('./notion-mcp.cjs')
  * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
  * nenhuma resposta o devolve, só os nomes dos que já estão guardados.
  */
-function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, blenderMcp = null, saude = null, codexStatus = null, pickFolder = async () => null, context7Cota = null, youtubeMcp = null, remotion = null, storybook = null, getNotionStore = () => null }) {
+function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, blenderMcp = null, saude = null, statusPorConta = [], pickFolder = async () => null, context7Cota = null, youtubeMcp = null, remotion = null, storybook = null, getNotionStore = () => null }) {
   const responder = (canal, falha, acao) =>
     ipcMain.handle(canal, async (event, params) => {
       try {
@@ -50,7 +50,12 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
     })
     responder('mcp:health-log', 'Não foi possível ler o log do MCP.', (id) => ({ log: saude.log(String(id ?? '')) }))
   }
-  if (codexStatus) responder('mcp:health-codex', 'Não foi possível consultar o Codex.', async () => ({ contas: await codexStatus.listar() }))
+  responder('mcp:health-accounts', 'Não foi possível consultar as contas.', async () => {
+    const contas = []
+    // Uma CLI de cada vez: cada consulta abre processos pesados.
+    for (const status of statusPorConta) contas.push(...(await status.listar()))
+    return { contas }
+  })
   if (storybook) responder('mcp:storybook', 'Não foi possível conferir o Storybook.', async (cwd) => ({ storybook: await storybook(cwd) }))
   if (context7Cota) responder('mcp:context7-uso', 'Não foi possível consultar o uso do Context7.', () => context7Cota.uso())
 

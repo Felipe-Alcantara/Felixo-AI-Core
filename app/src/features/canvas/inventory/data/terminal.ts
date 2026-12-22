@@ -494,7 +494,7 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'node',
     owner: 'src/features/canvas/components/McpSaudeBadge.tsx',
     states: {
-      normal: '"MCP 3/4" sob o título do bloco: dos MCPs do cadastro que o agente recebe, quantos estão prontos. No Codex vale o estado da conta do bloco, depois da consulta.',
+      normal: '"MCP 3/4" sob o título do bloco: dos MCPs do cadastro que o agente recebe, quantos estão prontos. No Claude e no Codex vale o estado da conta do bloco, depois da consulta.',
       error: '"! MCP 3/4" em vermelho com algum em falha, ou em amarelo pedindo login.',
       empty: 'Sem selo em terminal comum, sem MCP entregue ou sem nenhum testado.',
     },
