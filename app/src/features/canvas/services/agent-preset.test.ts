@@ -329,6 +329,17 @@ describe('Porkbun (nativos)', () => {
   })
 })
 
+describe('Editor de podcast (nativo)', () => {
+  it('usa o Descript sem Yolo, avisa o custo antes e só publica a pedido, nunca público por padrão', () => {
+    const editor = NATIVE_PRESETS.find((preset) => preset.id === 'native:editor-podcast')!
+    expect(editor.mcpIds).toEqual(['descript'])
+    expect(editor.yolo).toBe(false)
+    for (const trecho of ['get_drive_info', 'gasta minutos', 'model: claude-haiku', 'créditos de IA', 'export_transcript', 'Só publique se pedirem', 'private ou drive', 'nunca public']) {
+      expect(editor.contextPrompt).toContain(trecho)
+    }
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 
