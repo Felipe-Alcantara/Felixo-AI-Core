@@ -32,7 +32,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 - **Elementos:** 182 (12 blocos, 19 ferramentas, 151 outras superfícies)
 - **Controles:** 716, dos quais 158 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 100 (alto 2, médio 55, baixo 43), em 67 tasks
+- **Lacunas:** 97 (alto 2, médio 54, baixo 41), em 66 tasks
 
 ## Moldura do canvas
 
@@ -418,7 +418,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** localStorage felixo:elements-dock-collapsed (recolhido); localStorage felixo-ai-core.elements-center-on-click (Centralizar ao clicar); canvas salvo (ordem do dock em data.orderIndex, via reorderNodes → canvas:save); nenhuma para modo de envio em massa e rascunhos
 - **IPC:** `pty:write`, `canvas:save`
 - **Depende de:** `useCanvasSurfaces (reportInspectorWidth)`, `useTerminalSessions`, `useSessionSnapshot`, `terminals-panel-groups`, `terminals-panel-reorder`, `terminals-panel-navigation`, `terminals-panel-drafts`, `terminals-panel-collapse`
-- **Sobreposição:** Wrapper data-terminals-dock absolute (top-12, bottom = altura da statusbar, right-0) z-20, pointer-events-none; o inspector (w-72) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela) religam os cliques. Abaixo da topbar (começa em 48 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta.
+- **Sobreposição:** Wrapper data-terminals-dock absolute (top-12, bottom = altura da statusbar, right-0) z-20, pointer-events-none; o inspector (w-72) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela; bottom-16, acima da pílula de zoom, quando a faixa de canvas fica menor que ZOOM_PILL_RESERVE + PUCK_RESERVE) religam os cliques. Abaixo da topbar (começa em 48 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta.
 - **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarInspectorElementos`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `scripts/canvas-smoke.cjs` → `checarDockRecolhidaSemBloqueio`, `scripts/canvas-smoke-onboarding.cjs` → `recolherInspector`, `scripts/canvas-smoke-links.cjs` → `focar`, `scripts/canvas-smoke-prompts.cjs` → `abrirTerminal`, `scripts/canvas-smoke.cjs` → `checarOclusaoDoFixture`, `src/features/canvas/components/tools/TerminalsPanel.test.tsx`, `src/features/canvas/hooks/useFocusAfterLayout.test.ts`, `src/features/canvas/services/center-on-click-preference.test.ts`, `src/features/canvas/components/tools/terminals-panel-collapse.test.ts`, `src/features/canvas/components/tools/terminals-panel-drafts.test.ts`, `src/features/canvas/components/tools/terminals-panel-groups.test.ts`, `src/features/canvas/components/tools/terminals-panel-navigation.test.ts`, `src/features/canvas/components/tools/terminals-panel-reorder.test.ts`, `src/features/canvas/services/canvas-surfaces.test.ts`
 
 | Estado | Quando |
@@ -543,7 +543,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `useTerminalShortcuts`, `canvas-shortcuts (shortcutActionFromEvent, nextPendingNode, resolveNumberBuffer)`, `openTerminal`, `useCanvasNotifications`, `useAgentShortcuts`, `useSidebarShortcuts`, `useQuickQuestionSettings`
 - **Sobreposição:** Selos de número: z-50 fixo sobre a janela, sem eventos de ponteiro. Aviso: z-50, 3rem acima da base, centralizado. Folha: z-60 modal, acima da gaveta e dos painéis.
-- **Testes:** `src/features/canvas/services/canvas-shortcuts.test.ts`, `src/features/canvas/components/TerminalShortcutsLayer.test.tsx`
+- **Testes:** `src/features/canvas/services/canvas-shortcuts.test.ts`, `src/features/canvas/components/TerminalShortcutsLayer.test.tsx`, `scripts/canvas-smoke-atalhos.cjs` → `checarAtalhosDosAgentes`
 
 | Estado | Quando |
 | --- | --- |
@@ -619,7 +619,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `pty:spawn`, `pty:kill`, `pty:write`, `pty:data`, `pty:exit`, `pty:session`, `account-chain:get-state`, `account-chain:changed`, `account-chain:decline`, `account-chain:resolve-ambiguous`, `account-chain:request-switch`, `account-chain:release-cooldown`, `canvas:save`, `canvas:delete`, `cloud-session:open`
 - **Depende de:** `useTerminalSessions`, `useSessionSnapshot`, `useSessionMetadata`, `usePerformanceMode`, `useReactFlow`, `useCliAccountLabel`, `useAccountChain`, `useAccountChainActions (AccountChainActionsContext)`, `visibleTerminalResumeBanner (terminal-resume-banner)`, `buildTerminalChainBanners (account-chain-view)`, `relaunchTerminal / handleResumeAction (CanvasView)`
 - **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Faixas de retomada e da cadeia vivem dentro do cartão (nodrag nowheel nopan). A gaveta do terminal (coluna à direita) e a dock de terminais recolhidos cobrem o bloco quando ele cai embaixo delas.
-- **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarTerminalMinimoComRetomada`, `src/features/canvas/services/terminal-resume-banner.test.ts`, `src/features/canvas/services/account-chain-view.test.ts`, `src/features/canvas/services/terminal-run-registry.test.ts`, `src/features/canvas/services/repository-grouping.test.ts`, `src/features/canvas/terminal/terminal-session-store.test.ts`, `src/features/canvas/terminal/terminal-scrollback.test.ts`, `src/features/canvas/terminal/prompt-origins-e2e.test.ts`, `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke.cjs` → `checarVariosAgentes`, `scripts/canvas-smoke-contas.cjs` → `abrirBlocoDaCadeia`, `scripts/canvas-smoke-prompts.cjs` → `esperarCartao`, `scripts/canvas-smoke.cjs` → `checarBotoesDoTerminal`
+- **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarTerminalMinimoComRetomada`, `src/features/canvas/services/terminal-resume-banner.test.ts`, `src/features/canvas/services/account-chain-view.test.ts`, `src/features/canvas/services/terminal-run-registry.test.ts`, `src/features/canvas/services/repository-grouping.test.ts`, `src/features/canvas/terminal/terminal-session-store.test.ts`, `src/features/canvas/terminal/terminal-scrollback.test.ts`, `src/features/canvas/terminal/prompt-origins-e2e.test.ts`, `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke.cjs` → `checarVariosAgentes`, `scripts/canvas-smoke-contas.cjs` → `abrirBlocoDaCadeia`, `scripts/canvas-smoke-dialogos.cjs` → `checarLimiteAmbiguo`, `scripts/canvas-smoke-prompts.cjs` → `esperarCartao`, `scripts/canvas-smoke.cjs` → `checarBotoesDoTerminal`
 
 | Estado | Quando |
 | --- | --- |
@@ -646,6 +646,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
+| A faixa "Possível limite… Tratar como limite?" não nasce no app: a vigia do terminal só casa frases da CLI, e nenhuma delas é ambígua (403 e "forbidden" só valem na saída do orquestrador e do chat, que não cria faixa). O smoke entrega a detecção pela porta da vigia e prova os botões e a volta depois do reload. | médio | `42291f95-497e-81b6-b811-f52c43831eb6` |
 | A faixa de retomada (data-terminal-resume-banner) e os botões dela só têm teste da lógica (terminal-resume-banner.test.ts); nenhum smoke clica neles. | médio | `3eb91f95-497e-811b-8eb0-e620c6f37e21` |
 | O relançamento automático do Codex não respeita a escolha feita na faixa de retomada. | médio | `3eb91f95-497e-8178-bc58-cd545a4f4cc8` |
 | Selo "trabalhando" grudado com o terminal parado (ActivityBadge lê snapshot.activity). | médio | `3d791f95-497e-8190-84e0-df5328591a14` |
@@ -657,7 +658,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `canvas:save`, `canvas:delete`, `canvas:agent-node-updated`
 - **Depende de:** `useReactFlow`, `resolveNoteTheme / NOTE_COLORS (note-colors)`, `DeferredMarkdownContent`, `onDataChange (updateNodeData, CanvasView)`, `onNodeUpdated (useCanvasPersistence) para a escrita aprovada de um agente`
 - **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Um handle de entrada à esquerda e um de saída à direita, sem id. As bolinhas de cor dividem o cabeçalho com o título editável: num bloco estreito (mín. 180) o título encolhe.
-- **Testes:** `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke-links.cjs` → `mostrarNotaRenderizada`, `scripts/canvas-smoke-links.cjs` → `markdownComMouse`, `scripts/canvas-smoke.cjs` → `checarCorDaNota`, `electron/services/canvas-agent-write.test.cjs`
+- **Testes:** `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke-links.cjs` → `mostrarNotaRenderizada`, `scripts/canvas-smoke-links.cjs` → `markdownComMouse`, `scripts/canvas-smoke.cjs` → `checarCorDaNota`, `scripts/canvas-smoke-paineis.cjs` → `checarPedidosDeEscrita`, `electron/services/canvas-agent-write.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
@@ -669,10 +670,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `aria-label={`Cor ${color}`}` (button) | clique | Cada bolinha (amber, emerald, sky, rose, zinc) grava data.color via onDataChange → updateNodeData → canvas:save; o tema do cartão, do cabeçalho e do texto muda na hora. | Falha de canvas:save só vai ao console ("[canvas] Falha ao salvar o nó"): a cor some no próximo início. | `scripts/canvas-smoke.cjs` → `checarCorDaNota` |
 | `onClick={() => setPreview((current) => !current)}` (button) | clique | Alterna edição ↔ visualização (aria-label "Visualizar nota" / "Editar nota"); na visualização o markdown é renderizado e os links abrem o menu de destino de link. | Sem falha própria (estado local, não persiste: a nota reabre em edição). | `scripts/canvas-smoke-links.cjs` → `mostrarNotaRenderizada` |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| A ressincronização do texto escrito por um agente (lastSyncedTextRef, NoteNode.tsx:45-51) só é testada no processo principal, nunca na tela: uma regressão faria a próxima tecla apagar a escrita aprovada. Pendência: o smoke não abre um pedido de escrita de agente (canvas:resolve-write-request só aceita pedido aberto por um agente). A cor da nota agora é coberta por checarCorDaNota. | médio | `41c91f95-497e-81c1-99d2-d7d725313276` |
 
 ### Bloco Grupo (moldura)
 
@@ -1309,7 +1306,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `pty:archive-read`, `pty:read-conversation`
 - **Depende de:** `terminal-output-archive (páginas e janela)`, `claude-conversation-transcript (processo principal)`, `pty-session-id (canvas:<id>)`, `TerminalDrawer (abre e fecha)`
 - **Sobreposição:** Absoluto (inset-0, z-10) dentro da área do terminal na gaveta, por cima do xterm, da barra de rolagem do agente e da Leitura; o xterm vivo fica por baixo, inert e do mesmo tamanho (a CLI não redesenha).
-- **Testes:** `src/features/canvas/terminal/terminal-output-archive.test.ts`, `electron/services/pty-output-archive.test.cjs`, `electron/services/pty-ipc-handlers.test.cjs`, `src/features/canvas/components/TerminalArchivePanel.test.tsx`
+- **Testes:** `src/features/canvas/terminal/terminal-output-archive.test.ts`, `electron/services/pty-output-archive.test.cjs`, `electron/services/pty-ipc-handlers.test.cjs`, `src/features/canvas/components/TerminalArchivePanel.test.tsx`, `scripts/canvas-smoke-dialogos.cjs` → `checarHistoricoArquivado`
 
 | Estado | Quando |
 | --- | --- |
@@ -1324,10 +1321,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Carregar mais` (button) | clique | Pede ao main (pty:archive-read) a página de 256 KB que termina no começo da janela e a põe na frente; acima de 2 MB as páginas mais novas saem da janela. O xterm de leitura é reescrito inteiro e rola para o topo, onde chegou o trecho novo. (desabilitado: sem saída guardada antes da janela, ou enquanto carrega) | Erro do main em faixa vermelha; a janela não muda. | — |
 | `Ver saída do terminal` (button) | clique | Só no Claude com conversa lida (pty:read-conversation): troca entre a conversa e a saída crua no xterm; na saída, o rótulo vira "Ver conversa". | Sem falha própria: sem conversa legível o botão não aparece e o painel fica na saída do terminal. | — |
 | `Voltar ao terminal` (button) | clique | Fecha o painel e devolve o foco ao xterm vivo. | Sem falha própria. | — |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| O painel é testado com o xterm e a ponte simulados (abrir pela cauda, Carregar mais até o começo, falha de leitura, Voltar ao terminal) e a gaveta o monta e o fecha; o xterm de verdade renderizando uma saída acima de 256 KB num PTY real só foi visto no app isolado (devtools). | baixo | `42291f95-497e-81b6-b811-f52c43831eb6` |
 
 ### Barra de rolagem do Claude Code e do Codex
 
@@ -1467,7 +1460,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `account-chain:preview-launch`, `account-chain:discard-preview`, `account-chain:confirm`, `cli-accounts:list`, `pty:spawn`
 - **Depende de:** `useAgentConfig`, `AgentConfigFields`, `isFelixoPopoverTarget`, `CanvasToolbar (onAdd, onAddMany, onAddFolder)`
 - **Sobreposição:** Dentro da sidebar (z 26); o flyout é inline (empurra a seção Criar, não flutua). Os menus do FelixoSelect abrem em portal z 1000.
-- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/agent-launch-preferences.test.ts`, `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia`, `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial`, `src/features/canvas/components/TerminalMenu.test.tsx`
+- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/agent-launch-preferences.test.ts`, `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia`, `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial`, `src/features/canvas/components/TerminalMenu.test.tsx`, `scripts/canvas-smoke-dialogos.cjs` → `checarDescarteDasPrevias`
 
 | Estado | Quando |
 | --- | --- |
@@ -1487,10 +1480,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Esvaziar fila de terminais"` (button) | clique | Esvazia a fila de uma vez, sem confirmação; as propostas dos itens "Automática (cadeia)" são descartadas no main (account-chain:discard-preview). (desabilitado: some com a fila vazia) | Sem falha própria. | — |
 | `Remover "${item.options.label}" da fila` (button) | clique | Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview). | Sem falha própria. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `Iniciar {queue.length} {queue.length === 1 ? 'terminal' : 'terminais'}` (button) | clique | startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout. (desabilitado: launching; some com a fila vazia) | Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| A fila (adicionar, renomear, remover, esvaziar, iniciar N) é exercitada; o descarte das propostas da cadeia ao Esvaziar a fila não tem teste. | baixo | `42291f95-497e-81b6-b811-f52c43831eb6` |
 
 ### Isolar numa worktree (menu Agente)
 
@@ -1519,7 +1508,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `cli-accounts:list`, `cli-accounts:create`, `cli-accounts:remove`, `cli-accounts:set-secret`, `cli-accounts:claude-remote-control`, `openia:list-interfaces`, `openia:list-models`, `openia:key-status`, `openia:set-key`, `agent-models:get`, `agent-models:refresh`, `agent-models:get-account`, `agent-models:refresh-account`, `account-chain:preview-launch`, `projects:pick-folder`, `projects:detect-repos`
 - **Depende de:** `useAgentConfig`, `useAgentModelCatalog`, `useAgentPresets`, `useAccountChain`, `FelixoSelect`, `AgentPresetFields`, `agent-launch-preferences`, `useCanvasProjects`
 - **Sobreposição:** Sem camada própria: vive no flyout do menu Agente (sidebar, z 26) e dentro do HandoffDialog (z 60). Os menus do FelixoSelect abrem em portal z 1000, acima de qualquer modal.
-- **Testes:** `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/services/agent-launch-preferences.test.ts`, `src/features/canvas/services/agent-account-selection.test.ts`, `src/features/canvas/services/account-removal.test.ts`, `src/features/canvas/services/agent-model-overlay.test.ts`, `src/features/canvas/services/agent-launch-options.test.ts`, `src/features/canvas/services/openia-launch-config.test.ts`, `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia`, `src/features/canvas/components/AgentConfigFields.test.tsx`, `src/features/canvas/components/AgentConfigFields.cadeia.test.tsx`
+- **Testes:** `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/services/agent-launch-preferences.test.ts`, `src/features/canvas/services/agent-account-selection.test.ts`, `src/features/canvas/services/account-removal.test.ts`, `src/features/canvas/services/agent-model-overlay.test.ts`, `src/features/canvas/services/agent-launch-options.test.ts`, `src/features/canvas/services/openia-launch-config.test.ts`, `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia`, `src/features/canvas/components/AgentConfigFields.test.tsx`, `src/features/canvas/components/AgentConfigFields.cadeia.test.tsx`, `scripts/canvas-smoke-dialogos.cjs` → `checarDescarteDasPrevias`
 
 | Estado | Quando |
 | --- | --- |
@@ -3810,7 +3799,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `pty:read-conversation`, `account-chain:redact-transcript`, `account-chain:record-manual`, `account-chain:confirm`, `pty:spawn`
 - **Depende de:** `useAgentConfig`, `AgentConfigFields`, `useResizableDialog`, `keyboard-focus (tabTrapTarget)`, `CanvasView.passResponsibility`, `buildRedactedHandoffText`, `buildTerminalHandoffPrompt`, `getAccountChainBridge`
 - **Sobreposição:** fixed inset-0 z-60 (nokey), fundo bg-black/60; prende o Tab e fica por cima do tour (verificado no smoke). Redimensionável (max-w-md, max-h 100dvh − 2rem). A pergunta de agente (z 65) abre por cima dele e fica com o teclado.
-- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/modal-dialogs-keys.test.ts`, `src/features/canvas/services/terminal-handoff.test.ts`, `src/features/canvas/services/account-continuation.test.ts`, `src/features/canvas/terminal/terminal-buffer-reader.test.ts`, `src/features/shared/dialog/dialog-sizing.test.ts`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial`, `src/features/canvas/components/HandoffDialog.test.tsx`
+- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/modal-dialogs-keys.test.ts`, `src/features/canvas/services/terminal-handoff.test.ts`, `src/features/canvas/services/account-continuation.test.ts`, `src/features/canvas/terminal/terminal-buffer-reader.test.ts`, `src/features/shared/dialog/dialog-sizing.test.ts`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial`, `src/features/canvas/components/HandoffDialog.test.tsx`, `scripts/canvas-smoke-dialogos.cjs` → `checarPassagemPontaAPonta`
 
 | Estado | Quando |
 | --- | --- |
@@ -3825,10 +3814,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Cancelar` (button) | clique | closeHandoff: mesmo efeito do Fechar. (desabilitado: busy) | Sem falha própria. | — |
 | `onClick={() => void confirmar()}` (button) | clique | prepareForLaunch → buildOptions (sufixo " · continuação" sem nome próprio) → passResponsibility redige o histórico (buildRedactedHandoffText → account-chain:redact-transcript, o mesmo redactWrappedSecrets da cadeia, sobre o readTranscript com as quebras de largura juntadas ou a conversa do arquivo da sessão; o main emenda o segredo que a própria CLI partiu em várias linhas), monta buildTerminalHandoffPrompt e cria o bloco de continuação (createContinuationNode → PTY novo com handoffText); vindo de detecção, account-chain:record-manual; savePreferences e fecha. (desabilitado: busy, accountSelectionIssue ou lendo a conversa do arquivo da sessão) | Configuração inválida, origem ausente ou falha da redação (nada é enviado): erro em texto, diálogo aberto. Falha do record-manual é engolida de propósito (.catch). | — |
 
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| Confirmar, Cancelar, o ×, Esc, o erro de criação e o registro da troca por motivo detectado são testados; o bloco novo e o PTY nascendo ponta a ponta (a criação é um callback no teste) só aparecem num app rodando. | baixo | `42291f95-497e-81b6-b811-f52c43831eb6` |
-
 ### Trocar de conta?
 
 - **ID:** `account-switch-dialog` · **Dono:** `src/features/canvas/components/AccountSwitchDialog.tsx`
@@ -3836,7 +3821,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `pty:read-conversation`, `account-chain:redact-transcript`, `account-chain:confirm`, `account-chain:decline`, `account-chain:set-session-mode`, `account-chain:check-login`, `account-chain:get-state`, `agent-usage:refresh`, `pty:spawn`
 - **Depende de:** `useAccountContinuation`, `useAccountChain`, `useClockTick`, `account-switch-dialog (buildAccountSwitchDialogModel)`, `performContinuation`, `keyboard-focus (tabTrapTarget)`
 - **Sobreposição:** fixed inset-0 z-60 (nokey), max-w-lg, não redimensiona; prende o Tab e devolve o foco a quem abriu. Viewport 375×667 coberto pela sessão C (C12). A pergunta de agente (z 65) fica por cima dele e com o teclado, mesmo que a troca abra depois.
-- **Testes:** `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/components/modal-dialogs-keys.test.ts`, `src/features/canvas/services/account-switch-dialog.test.ts`, `src/features/canvas/services/account-continuation.test.ts`, `src/features/canvas/terminal/terminal-session-store.test.ts`, `src/features/canvas/terminal/terminal-screen-state.test.ts`, `electron/services/account-chain-ipc-handlers.test.cjs`, `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia`, `src/features/canvas/components/AccountSwitchDialog.test.tsx`
+- **Testes:** `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/components/modal-dialogs-keys.test.ts`, `src/features/canvas/services/account-switch-dialog.test.ts`, `src/features/canvas/services/account-continuation.test.ts`, `src/features/canvas/terminal/terminal-session-store.test.ts`, `src/features/canvas/terminal/terminal-screen-state.test.ts`, `electron/services/account-chain-ipc-handlers.test.cjs`, `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia`, `src/features/canvas/components/AccountSwitchDialog.test.tsx`, `scripts/canvas-smoke-dialogos.cjs` → `checarSegundoHorario`, `scripts/canvas-smoke-dialogos.cjs` → `checarCancelarContinuacao`
 
 | Estado | Quando |
 | --- | --- |
@@ -3863,7 +3848,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Todos os botões, a caixa "Yolo no bloco novo" (destino de outro provedor), o reconhecimento da origem ativa e "Cancelar a continuação automática" são clicados em teste; ficam sem teste a faixa "Possível limite… Tratar como limite?" (TerminalNode), "Configurar cadeia" com o painel Limites e uso já aberto (trocar para a aba Cadeia e levar o foco) e o segundo horário da espera. | médio | `42291f95-497e-81b6-b811-f52c43831eb6` |
+| O estado sem conta apta ("Configurar cadeia", "Conferir login de novo") só tem teste de componente, sem check de smoke: o processo principal só abre diálogo de proposta com ao menos uma conta apta (sem destino o registro vira no_candidate, que não vira faixa com "Ver opções"). "Configurar cadeia" hoje abre Configurações → Contas e limites; a aba Cadeia do painel Limites e uso não existe mais. | baixo | `42291f95-497e-81b6-b811-f52c43831eb6` |
 | Não bloqueantes de acessibilidade da interface da cadeia. | baixo | `3e991f95-497e-815c-845c-da8829970c0c` |
 | O aviso de continuação automática do Claude no terminal antigo não oferece cancelar. | médio | `3e991f95-497e-812d-b877-e7bb0162a60f` |
 
@@ -4546,11 +4531,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `41c91f95-497e-817e-bb8c-ca6fe5e302a1` — 1 lacuna
 - `41c91f95-497e-819e-960e-da118f40bc49` — 1 lacuna
 - `41c91f95-497e-81b8-b6ad-e08e93b6e7eb` — 1 lacuna
-- `41c91f95-497e-81c1-99d2-d7d725313276` — 1 lacuna
 - `41c91f95-497e-81c1-b8b1-da9cf0c46fcb` — 2 lacunas
 - `41c91f95-497e-81c9-bb3a-da2b0c144512` — 1 lacuna
 - `41c91f95-497e-81d3-83ab-fc42cd2e80f4` — 1 lacuna
 - `41c91f95-497e-81de-8abd-db0dae1455d6` — 1 lacuna
 - `41c91f95-497e-81f9-9edf-eb89e07ee070` — 1 lacuna
 - `42291f95-497e-8199-99e2-e7703485d803` — 1 lacuna
-- `42291f95-497e-81b6-b811-f52c43831eb6` — 4 lacunas
+- `42291f95-497e-81b6-b811-f52c43831eb6` — 2 lacunas
