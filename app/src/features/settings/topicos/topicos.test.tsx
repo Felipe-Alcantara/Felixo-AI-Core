@@ -190,7 +190,9 @@ describe('tópico Aparência', () => {
   it('o Zoom pede o passo ao processo principal e mostra a porcentagem quando a janela muda', async () => {
     let factor = 1
     const apply = vi.fn()
-    Object.assign((window as unknown as { felixo: object }).felixo, { windowZoom: { getFactor: () => factor, apply } })
+    const { felixo } = stubBridge()
+    Object.assign(felixo, { windowZoom: { getFactor: () => factor, apply } })
+    mountSettings()
     const { dialog } = await abrir('aparencia')
     const group = within(dialog).getByRole('group', { name: 'Zoom da interface' })
 
@@ -220,7 +222,7 @@ describe('tópico Aparência', () => {
 
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('system')
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(within(view).getByRole('status').textContent).toMatch(/Seguindo o tema do sistema: agora escuro/)
+    expect(within(secao as HTMLElement).getByRole('status').textContent).toMatch(/Seguindo o tema do sistema: agora escuro/)
   })
 })
 
