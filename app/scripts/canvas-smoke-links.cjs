@@ -14,7 +14,9 @@
  *   hyperlink OSC 8 e saída em streaming;
  * - bloco Página Web, com uma página servida por este processo em 127.0.0.1;
  * - pedido de agente (`abrir-pagina`) com o cartão de confirmação, no canvas e
- *   na tela do chat.
+ *   na tela do chat;
+ * - pergunta de agente (`perguntar`) que chega com o menu aberto: o menu fecha
+ *   e o foco e o Esc ficam com a pergunta.
  *
  * Nada sai da máquina: `window.open` e a área de transferência são trocados
  * por gravadores dentro da página, e o botão do cartão que abriria o
@@ -1012,6 +1014,36 @@ function criarSessaoDeLinks(deps) {
     }
   }
 
+  /** Aberto, o menu (z-70) ficaria desenhado por cima da pergunta (z-65). */
+  async function terminalPerguntaComMenuAberto(xterm) {
+    const passo = 'L16 terminal: pergunta do agente com o menu aberto'
+    const pedidos = pedidosDoPerfil()
+    await imprimirUrl(passo, xterm, TERMINAL_URL)
+    const ponto = await esperarNoTerminal(passo, TERMINAL_URL, { ultima: true })
+    await passarPorCima(passo, ponto, 'escolher onde abrir')
+    await modificadorClique(ponto)
+    await esperarMenu(passo, `${LINK_MODIFIER}+clique`)
+
+    const { id } = pedidos.registrar('perguntar', { pergunta: 'Chegou com o menu aberto?', opcoes: ['Sim', 'Não'], origem: 'canvas-smoke' })
+    await esperar(passo, 'a pergunta aparecer', () => document.getElementById('agent-question-title') !== null)
+    await esperarMenuFechado(passo, 'a pergunta chegar')
+    await esperar(passo, 'o foco ir para a pergunta', () =>
+      document.activeElement?.getAttribute('aria-labelledby') === 'agent-question-title')
+
+    await page.keyboard.press('Escape')
+    await esperar(passo, 'o Esc fechar a pergunta', () => document.getElementById('agent-question-title') === null)
+    exigir(pedidos.ler(id).estado === 'recusado', passo, 'o Esc não dispensou a pergunta', pedidos.ler(id))
+    exigir((await lerMenu()) === null, passo, 'o menu voltou depois do Esc')
+    exigir(
+      await page.evaluate(() => {
+        const drawer = document.querySelector('[data-canvas-terminal-drawer]')
+        return Boolean(drawer) && !drawer.classList.contains('felixo-anim-drawer-out')
+      }),
+      passo,
+      'o Esc da pergunta fechou também a gaveta do terminal',
+    )
+  }
+
   async function terminalToque(xterm) {
     const passo = 'L9 terminal: toque'
     // Uma URL por toque: assim o menu também prova que o dedo caiu na linha nova.
@@ -1370,13 +1402,14 @@ function criarSessaoDeLinks(deps) {
       await terminalOsc8(xterm)
       await terminalStreaming(xterm, ponto)
       await terminalUrlQuebrada(xterm)
+      await terminalPerguntaComMenuAberto(xterm)
       await terminalToque(xterm)
       await paginaWebMenuDeLink(pagina.url)
       await paginaWebBarraEBotao(pagina.url)
       await pedidoDeAgente()
       await pedidoDeAgenteNoChat()
       await elementosCentraliza()
-      log('L0–L15 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, toque), Página Web, pedido de agente (canvas e chat) e centralizar pela lista')
+      log('L0–L16 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, pergunta com o menu aberto, toque), Página Web, pedido de agente (canvas e chat) e centralizar pela lista')
     } finally {
       await pagina.fechar()
     }

@@ -614,6 +614,10 @@ tutorial aberto, o tour cede (`inert`) e guarda o controle que tinha o foco pelo
 devolve ao fechar e o tour (`resolveFocusAfterModal`), porque o card ainda esta
 inerte quando o dialogo tenta devolve-lo.
 
+Com o menu de destino de um link aberto (`z-70`, por cima da pergunta), o foco que
+a pergunta toma fecha o menu (`focus-left`). A sessão D do smoke (L16) prova isso
+no app, com o Esc fechando só a pergunta.
+
 ## Modo fast do Codex ao criar agente
 
 Contrato confirmado no proprio Codex 0.154.0, nao por documentacao: cada
