@@ -19,7 +19,7 @@ const {
   createFakeAuthCommandRunner,
   createFakeCliPtyFactory,
 } = require('./devtools-fake-cli-pty.cjs')
-const { PtyProcessManager } = require('./pty-process-manager.cjs')
+const { PtyProcessManager, createPtyLaunchSpec } = require('./pty-process-manager.cjs')
 const { classifyFailure, normalizeTerminalText } = require('./accounts/failure-taxonomy.cjs')
 const { parseAgentAuth } = require('./agent-usage-report.cjs')
 const vocabulary = require('../__fixtures__/cli-failure-vocabulary.json')
@@ -100,6 +100,34 @@ test('nasce como o node-pty: nada sai dentro do spawn; banner e prompt chegam de
   assert.notEqual(spawnPty('bash', [], {}).pid, pty.pid, 'cada PTY tem o seu pid')
   assert.equal(pty.cols, 100)
   assert.equal(pty.rows, 30)
+})
+
+test('o prompt do Claude Code é `❯`, o que o app reconhece como linha de entrada, em toda forma de lançamento', () => {
+  const adapters = [
+    { name: 'linux' },
+    { name: 'darwin', getDefaultShell: () => '/bin/zsh', escapeArg: (value) => `'${value}'` },
+    { name: 'win32', getCmdPath: () => 'C:\\Windows\\System32\\cmd.exe' },
+  ]
+  const printed = (command, adapter) => {
+    const { spawnPty, timers } = spawnScripted()
+    const launch = createPtyLaunchSpec(command, ['--model', 'x'], {}, adapter)
+    const pty = spawnPty(launch.command, launch.args, {})
+    let output = ''
+    pty.onData((data) => (output += data))
+    timers.runAll()
+    pty.write('oi\r')
+    timers.runAll()
+    return output
+  }
+
+  for (const adapter of adapters) {
+    for (const command of ['claude', 'C:\\Users\\Pessoa Exemplo\\npm\\claude.cmd']) {
+      assert.ok(printed(command, adapter).endsWith('oi\r\n❯ '), `${adapter.name}: ${command}`)
+    }
+    for (const command of ['codex', '/opt/claude-tools/codex']) {
+      assert.ok(printed(command, adapter).endsWith(`oi\r\n${PROMPT}`), `${adapter.name}: ${command}`)
+    }
+  }
 })
 
 test('ecoa o que recebe, apaga com Backspace, ignora escapes do teclado e responde o Enter com prompt novo', () => {

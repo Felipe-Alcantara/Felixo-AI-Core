@@ -168,7 +168,7 @@ function criarSessaoDePrompts(deps) {
     await pausa(450)
     await page.locator('.xterm-helper-textarea').last().waitFor({ state: 'attached', timeout })
       .catch(() => falhar(passo, 'a gaveta do terminal não abriu'))
-    await esperar(passo, 'o prompt da CLI roteirizada', terminalContem, '›')
+    await esperar(passo, 'o prompt da CLI roteirizada', terminalContem, '❯')
     // Como a pessoa faz para usar os painéis com o terminal aberto: sem fixar,
     // o clique na barra lateral fecha a gaveta, e o prompt iria para a área de
     // transferência em vez do terminal.

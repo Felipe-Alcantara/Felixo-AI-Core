@@ -14,7 +14,8 @@
  * `onExit`, `write`, `resize` e `kill`.
  *
  * Comportamento:
- * - imprime um banner e o prompt, e ecoa o que recebe, como um terminal;
+ * - imprime um banner e o prompt (com o marcador da CLI pedida: `❯` no Claude
+ *   Code, `›` nas outras), e ecoa o que recebe, como um terminal;
  * - uma linha enviada (Enter) que seja **exatamente** um dos gatilhos faz a
  *   "CLI" imprimir a frase real do Codex, tirada do vocabulário versionado
  *   (`__fixtures__/cli-failure-vocabulary.json`), em 3 pedaços e com CSI de
@@ -52,6 +53,8 @@ const vocabulary = require('../__fixtures__/cli-failure-vocabulary.json')
 
 const CSI = '\u001b['
 const PROMPT = '› '
+// O app só reconhece a entrada do Claude Code por `❯`/`>`: com `›`, o texto inicial esperava o prazo de 60 s.
+const CLAUDE_PROMPT = '❯ '
 const BANNER =
   '[Felixo] CLI roteirizada da instância de automação.\r\n' +
   'Nenhum processo externo foi iniciado.\r\n\r\n'
@@ -295,7 +298,7 @@ function positiveDimension(value, fallback) {
  * @param {Function} params.clearTimer
  * @returns {import('./pty-process-manager.cjs').PtyHandle & { readonly cols: number, readonly rows: number }}
  */
-function createFakeCliPty({ options = {}, pid, chunkDelayMs, setTimer, clearTimer, recordingsDir }) {
+function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, clearTimer, recordingsDir }) {
   const dataListeners = new Set()
   const exitListeners = new Set()
   let cols = positiveDimension(options.cols, 80)
@@ -344,7 +347,7 @@ function createFakeCliPty({ options = {}, pid, chunkDelayMs, setTimer, clearTime
       }
       output.push(`[Felixo] ${recording.message}\r\n`, chunkDelayMs)
     }
-    output.push(PROMPT)
+    output.push(prompt)
   }
 
   function handleInput(data) {
@@ -375,7 +378,7 @@ function createFakeCliPty({ options = {}, pid, chunkDelayMs, setTimer, clearTime
         }
       } else if (char === '\u0003') {
         line = ''
-        output.push(`^C\r\n${PROMPT}`)
+        output.push(`^C\r\n${prompt}`)
       } else if (char >= ' ') {
         // O trecho inteiro num eco só: um timer por letra (até 15 ms no Windows) levava minutos no contexto inicial do agente.
         const run = PRINTABLE_RUN.exec(data.slice(index - 1))[0]
@@ -386,7 +389,7 @@ function createFakeCliPty({ options = {}, pid, chunkDelayMs, setTimer, clearTime
     }
   }
 
-  output.push(`${BANNER}${PROMPT}`)
+  output.push(`${BANNER}${prompt}`)
 
   return {
     pid,
@@ -435,9 +438,9 @@ function createFakeCliPty({ options = {}, pid, chunkDelayMs, setTimer, clearTime
 }
 
 /**
- * Fábrica no formato do `spawnPty` do `PtyProcessManager`. O comando, os
- * argumentos, a pasta e o ambiente são ignorados de propósito: nada é
- * executado, e nada do ambiente (onde moram as credenciais) é impresso.
+ * Fábrica no formato do `spawnPty` do `PtyProcessManager`. Nada é executado:
+ * do comando e dos argumentos só sai o marcador do prompt (o da CLI pedida), e
+ * nada do ambiente (onde moram as credenciais) é impresso.
  *
  * @param {object} [deps]
  * @param {number} [deps.chunkDelayMs] - Intervalo entre pedaços do roteiro.
@@ -454,9 +457,13 @@ function createFakeCliPtyFactory({
   recordingsDir = process.env.FELIXO_DEVTOOLS_TERMINAL_RECORDINGS,
 } = {}) {
   let nextPid = FAKE_PID_BASE
-  return (_file, _args, options) => {
+  return (file, args, options) => {
     nextPid += 1
-    return createFakeCliPty({ options, pid: nextPid, chunkDelayMs, setTimer, clearTimer, recordingsDir })
+    // A CLI pedida chega embrulhada (`cmd.exe /c` no Windows, `shell -c` no macOS).
+    const claude = [file, ...[args].flat()].some((part) =>
+      String(part ?? '').split(/[\s'"]+/).some((word) => commandName(word) === 'claude'))
+    const prompt = claude ? CLAUDE_PROMPT : PROMPT
+    return createFakeCliPty({ prompt, options, pid: nextPid, chunkDelayMs, setTimer, clearTimer, recordingsDir })
   }
 }
 
