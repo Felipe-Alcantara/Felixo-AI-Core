@@ -587,7 +587,7 @@ do padrao:
 
 | Campo | O que faz ao abrir |
 | --- | --- |
-| `promptIds` | Prompts do catalogo, com a edicao da pessoa (`resolveVisiblePrompts` + `composeSelectedPromptInsertion`), no artefato `catalog-prompt`. Id que nao existe mais e avisado na tela de presets e ignorado. O arquivo exportado leva so o id. |
+| `promptIds` | Prompts do catalogo, com a edicao da pessoa (`resolveVisiblePrompts` + `composeSelectedPromptInsertion`), no artefato `catalog-prompt`. Id que falta no catalogo e avisado na tela de presets (e ao importar) e ignorado. O arquivo exportado leva so o id, nunca o texto (prompt pode ter dado pessoal): a exportacao lista os prompts proprios ou editados (`findLocalPrompts`) para mandar junto como `.md`. |
 | `inputs` | Ate 12 perguntas (`texto`, `linha`, `escolha`, `bloco`). A marcada como principal vira o primeiro pedido, **enviado**; as demais entram no artefato `agent-preset`, em "Entradas". |
 | `requirements` | Ids do catalogo de ferramentas ou `mcp:<id>`. Faltando algum, o agente nao abre e a tela diz o que falta. |
 | `limits.maxSubagents` | Linha de instrucao no artefato do preset. O app nao controla os subagentes das CLIs. |

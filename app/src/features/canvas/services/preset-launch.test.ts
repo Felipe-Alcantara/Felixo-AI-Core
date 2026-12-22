@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
+import { defaultAutomations } from '../../shared/data/automations'
 import type { AutomationDefinition } from '../../shared/types/automations'
 import type { AgentPreset } from './agent-preset'
-import { applyPresetLaunch, decodeNotionChoice, describeCanvasBlock, describeNotionDatabase, encodeNotionChoice, findMissingPromptIds, needsLaunchStep, preparePresetLaunch, presetAllowsYolo } from './preset-launch'
+import { applyPresetLaunch, decodeNotionChoice, describeCanvasBlock, describeNotionDatabase, encodeNotionChoice, findLocalPrompts, findMissingPromptIds, needsLaunchStep, preparePresetLaunch, presetAllowsYolo } from './preset-launch'
 import { buildTerminalNodeData } from './terminal-node-data'
 import { resolveTerminalInitialText } from './quality-standard-prompt'
 import { contextFileKindForPrompt, splitInitialContext } from './context-file-delivery'
 import { buildTerminalHandoffPrompt } from './terminal-handoff'
+import { resolveVisiblePrompts } from './prompt-overrides'
 
 const prompt = (id: string, name: string, texto: string): AutomationDefinition => ({ id, name, prompt: texto, description: '', scope: 'chat', isDefault: false }) as unknown as AutomationDefinition
 const PROMPTS = [prompt('p-1', 'Um', 'Texto um editado.\n\nSkills disponíveis neste sistema (citado no prompt)'), prompt('p-2', 'Dois', 'Texto dois.')]
@@ -37,6 +39,21 @@ const PRESET: AgentPreset = {
 
 const ok = vi.fn(async (ids: string[]) => ids.map((id) => ({ id, ok: true, name: id, message: '' })))
 const deps = { prompts: PROMPTS, checkRequirements: ok }
+
+describe('prompts que o arquivo do preset não leva', () => {
+  it('lista os próprios e os de fábrica editados que o preset cita, e só eles', () => {
+    const [editado, igual] = defaultAutomations
+    const catalogo = resolveVisiblePrompts(defaultAutomations, [
+      { ...editado, prompt: 'texto meu' },
+      // Gravado por cima sem mudar nada: o outro computador já tem este texto.
+      { ...igual, isDefault: false },
+      ...PROMPTS,
+    ])
+    const promptIds = [editado.id, igual.id, 'p-1', 'sumiu']
+    expect(findLocalPrompts({ promptIds }, catalogo).map((item) => item.id)).toEqual([editado.id, 'p-1'])
+    expect(findLocalPrompts({}, catalogo)).toEqual([])
+  })
+})
 
 describe('preparar a abertura de um preset', () => {
   it('resolve prompts com a edição da pessoa, separa o pedido e ignora o que sumiu', async () => {

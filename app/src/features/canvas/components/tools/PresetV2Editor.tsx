@@ -75,7 +75,7 @@ export function PresetV2Editor({ draft, onChange, prompts }: Props) {
               <Check key={prompt.id} label={prompt.name} checked={(draft.promptIds ?? []).includes(prompt.id)} onChange={() => onChange({ ...draft, promptIds: toggle(draft.promptIds, prompt.id) })} />
             ))}
             {missingPrompts.map((id) => (
-              <Check key={id} label={`${id} · não existe mais no catálogo (será ignorado)`} checked onChange={() => onChange({ ...draft, promptIds: toggle(draft.promptIds, id) })} />
+              <Check key={id} label={`${id} · falta neste computador (o agente abre sem ele)`} checked onChange={() => onChange({ ...draft, promptIds: toggle(draft.promptIds, id) })} />
             ))}
           </div>
           <p className="mt-1 text-[11px] text-zinc-500">Vale o texto do catálogo no momento em que o agente abre. O arquivo exportado leva só o identificador.</p>

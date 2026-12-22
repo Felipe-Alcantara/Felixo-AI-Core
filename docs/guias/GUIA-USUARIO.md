@@ -1526,7 +1526,7 @@ A seção **Ferramentas** da barra lateral do canvas (fechada por padrão; cliqu
 
 Em **Presets de agente**, **Abrir agente** inicia um agente com a receita. Na edição, a seção **Abertura: prompts, entradas e exigências** define o que o preset entrega e pergunta:
 
-- **Prompts do catálogo**: chegam ao agente como arquivo de contexto, com o texto que você tiver editado. O arquivo exportado leva só o identificador; prompt que não existe mais é avisado e ignorado.
+- **Prompts do catálogo**: chegam ao agente como arquivo de contexto, com o texto que você tiver editado. O arquivo exportado leva só o identificador, nunca o texto. Ao **Exportar**, a tela diz quais prompts seus (ou de fábrica que você editou) mandar junto, como `.md`, pelo painel **Prompts**. Ao **Importar**, ela avisa se falta algum; o agente abre sem o que faltar.
 - **Entradas**: o app pergunta antes de abrir. A marcada como **primeiro pedido** é enviada ao agente assim que ele abre; reiniciar o app não a reenvia.
 - **Ferramentas exigidas**: se faltar programa ou MCP, o agente não abre e a tela diz o que instalar ou cadastrar.
 - **Máximo de subagentes** é uma instrução ao agente, não uma trava. **Permissões mínimas** mantém o Yolo desligado.

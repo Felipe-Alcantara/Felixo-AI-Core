@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AgentPresetsPanel } from './AgentPresetsPanel'
 
@@ -27,5 +27,49 @@ describe('importar preset (tela)', () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: 'De fora', yolo: false }))
     expect(screen.getByText(/importado\. O arquivo pedia Yolo \(acesso total\); ele veio desligado/)).toBeTruthy()
     expect(screen.queryByText(/· Yolo/)).toBeNull()
+  })
+})
+
+describe('prompts que o arquivo do preset não leva (tela)', () => {
+  const PROPRIO = { id: 'automation-1', name: 'Meu roteiro', description: '', prompt: 'texto', scope: 'chat' }
+
+  function ponte(automations: object[], presets: object[] = []) {
+    window.felixo = {
+      // O painel relê a lista depois de salvar, então o salvo precisa aparecer nela.
+      agentPresets: { list: vi.fn(async () => ({ ok: true, presets: [...presets] })), save: vi.fn(async (preset: object) => (presets.push(preset), { ok: true, preset })), delete: vi.fn() },
+      automations: { list: vi.fn(async () => ({ ok: true, automations })) },
+      files: { saveTextFile: vi.fn(async () => ({ ok: true })) },
+    } as unknown as typeof window.felixo
+    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} />)
+  }
+
+  it('ao exportar, diz quais prompts mandar junto', async () => {
+    ponte([PROPRIO], [{ id: 'preset-1', name: 'Meu preset', agentId: 'claude', promptIds: ['automation-1'] }])
+    const linha = (await screen.findByText('Meu preset')).closest('li') as HTMLElement
+    await act(async () => {
+      fireEvent.click(within(linha).getByRole('button', { name: 'Exportar' }))
+    })
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'Preset "Meu preset" exportado. Estes prompts não vão no arquivo: "Meu roteiro". Exporte-os em Prompts e mande junto.',
+    )
+  })
+
+  it('ao importar, avisa que falta o prompt, sem perder o aviso do Yolo', async () => {
+    ponte([])
+    const conteudo = JSON.stringify({
+      format: 'felixo-agent-preset',
+      version: 2,
+      preset: { name: 'De fora', agentId: 'claude', yolo: true, promptIds: ['automation-1'] },
+    })
+    const arquivo = { size: conteudo.length, text: async () => conteudo }
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Importar preset de agente'), { target: { files: [arquivo] } })
+    })
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'Preset "De fora" importado, mas falta 1 prompt. Peça o arquivo .md a quem mandou e use "Importar .md" em Prompts. O arquivo pedia Yolo (acesso total); ele veio desligado. Para ligar, use Editar.',
+    )
+    expect(screen.getByText(/Prompt que falta neste computador \(o agente abre sem ele\): automation-1/)).toBeTruthy()
   })
 })

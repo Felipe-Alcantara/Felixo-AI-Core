@@ -39,7 +39,7 @@ import { McpPicker } from '../McpPicker'
 import type { CanvasSkill } from '../../types'
 import type { AutomationDefinition } from '../../../shared/types/automations'
 import { loadCatalogPrompts } from '../../hooks/usePresetLaunch'
-import { findMissingPromptIds, presetAllowsYolo } from '../../services/preset-launch'
+import { findLocalPrompts, findMissingPromptIds, presetAllowsYolo } from '../../services/preset-launch'
 import { PresetV2Editor } from './PresetV2Editor'
 
 type Props = {
@@ -79,6 +79,13 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
     void loadCatalogPrompts().then(setPrompts, () => setPrompts(null))
   }, [])
 
+  /** Exportar e importar releem: a pessoa pode ter mexido nos prompts com o painel aberto. */
+  async function reloadPrompts() {
+    const fresh = await loadCatalogPrompts().catch(() => null)
+    if (fresh) setPrompts(fresh)
+    return fresh ?? []
+  }
+
   const catalogIds = useMemo(() => new Set(skills.map((skill) => skill.id)), [skills])
 
   const flash = useCallback(
@@ -115,7 +122,11 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
       if (result && !result.ok && !result.canceled) {
         flash('error', result.message ?? 'Não foi possível salvar o arquivo.')
       } else if (result?.ok) {
-        flash('ok', `Preset "${preset.name}" exportado.`)
+        const local = findLocalPrompts(preset, await reloadPrompts())
+        const aviso = local.length
+          ? ` Estes prompts não vão no arquivo: ${local.map((prompt) => `"${prompt.name}"`).join(', ')}. Exporte-os em Prompts e mande junto.`
+          : ''
+        flash('ok', `Preset "${preset.name}" exportado.${aviso}`)
       }
     } catch (exportError) {
       flash('error', exportError instanceof Error ? exportError.message : 'Não foi possível exportar.')
@@ -140,7 +151,13 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
     const aviso = result.yoloDesligado
       ? ' O arquivo pedia Yolo (acesso total); ele veio desligado. Para ligar, use Editar.'
       : ''
-    flash('ok', `Preset "${result.preset.name}" importado.${aviso}`)
+    const catalog = await reloadPrompts()
+    // Sem o catálogo não dá para saber o que falta.
+    const faltam = catalog.length ? findMissingPromptIds(result.preset, catalog).length : 0
+    const falta = faltam
+      ? `, mas ${faltam === 1 ? 'falta 1 prompt. Peça o arquivo' : `faltam ${faltam} prompts. Peça os arquivos`} .md a quem mandou e use "Importar .md" em Prompts.`
+      : '.'
+    flash('ok', `Preset "${result.preset.name}" importado${falta}${aviso}`)
   }
 
   async function handleRemove(preset: AgentPreset) {
@@ -441,7 +458,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
                 </p>
                 {prompts && findMissingPromptIds(preset, prompts).length > 0 && (
                   <p className="mt-1 text-[11px] text-amber-400">
-                    Prompt que não existe mais no catálogo (será ignorado ao abrir): {findMissingPromptIds(preset, prompts).join(', ')}
+                    Prompt que falta neste computador (o agente abre sem ele): {findMissingPromptIds(preset, prompts).join(', ')}
                   </p>
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">

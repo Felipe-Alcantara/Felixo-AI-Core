@@ -1,7 +1,8 @@
+import { defaultAutomations } from '../../shared/data/automations'
 import type { AutomationDefinition } from '../../shared/types/automations'
 import type { AgentPreset } from './agent-preset'
 import type { NewTerminalOptions, NewTerminalPreset } from './new-terminal-options'
-import { composeSelectedPromptInsertion } from './prompt-composition'
+import { composeSelectedPromptInsertion, composeSelectedPrompts } from './prompt-composition'
 
 export type RequirementResult = { id: string; ok: boolean; name: string; message: string }
 
@@ -29,6 +30,12 @@ export function presetAllowsYolo(preset: Pick<AgentPreset, 'execution'> | null |
 export function findMissingPromptIds(preset: Pick<AgentPreset, 'promptIds'>, prompts: AutomationDefinition[]): string[] {
   const known = new Set(prompts.map((prompt) => prompt.id))
   return (preset.promptIds ?? []).filter((id) => !known.has(id))
+}
+
+/** Prompts citados cujo texto outra instalação não tem (próprios ou de fábrica editados): o arquivo leva só o id. */
+export function findLocalPrompts(preset: Pick<AgentPreset, 'promptIds'>, prompts: AutomationDefinition[]): AutomationDefinition[] {
+  const factory = new Map(defaultAutomations.map((prompt) => [prompt.id, composeSelectedPrompts([prompt])]))
+  return prompts.filter((prompt) => preset.promptIds?.includes(prompt.id) && factory.get(prompt.id) !== composeSelectedPrompts([prompt]))
 }
 
 /** `null` quando tudo o que o preset exige está presente. */

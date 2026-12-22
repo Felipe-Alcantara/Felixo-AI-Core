@@ -596,7 +596,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         locator: '<Upload size={12} aria-hidden /> Importar',
         kind: 'button',
         trigger: 'abre o seletor de arquivo do input escondido (.fxpreset/json)',
-        effect: 'Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub e pasta do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado',
+        effect: 'Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub e pasta do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md',
         failure: '"O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho',
       },
       {
@@ -615,7 +615,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       {
         locator: 'Exportar',
         kind: 'button',
-        effect: 'files:save-text abre o diálogo de salvar com presetFileName e grava serializePreset (sem a pasta padrão) num .fxpreset',
+        effect: 'files:save-text abre o diálogo de salvar com presetFileName e grava serializePreset (sem a pasta padrão) num .fxpreset; o aviso verde lista os prompts próprios ou de fábrica editados que o preset cita e que não vão no arquivo (findLocalPrompts)',
         failure: 'Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada; exceção vira a mensagem do erro',
       },
       {
@@ -637,6 +637,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       'useAgentPresets',
       'agent-preset-editor (checkPresetDraft, changePresetAgent, togglePresetSkill)',
       'agent-launch-options (getEffortLevels, supportsFastMode)',
+      'preset-launch (findLocalPrompts, findMissingPromptIds)',
       'serializePreset',
       'FelixoSelect',
       'CanvasPanel',
@@ -649,6 +650,8 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       { file: 'scripts/canvas-smoke-teclado.cjs', check: 'checarFocoAoFecharPresetsDeAgente' },
       { file: 'src/features/canvas/services/agent-preset.test.ts' },
       { file: 'src/features/canvas/services/agent-preset-editor.test.ts' },
+      { file: 'src/features/canvas/services/preset-launch.test.ts' },
+      { file: 'src/features/canvas/components/tools/AgentPresetsPanel.test.tsx' },
       { file: 'electron/services/storage/agent-presets-repository.test.cjs' },
     ],
     gaps: [
@@ -1043,7 +1046,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     states: {
       normal: 'Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills e permissões mínimas',
       empty: '"Carregando o catálogo…" enquanto os prompts não chegam',
-      error: 'Prompt ou ferramenta que não existe mais aparece marcado e identificado; entrada pela metade é recusada ao Salvar',
+      error: 'Prompt que falta neste computador ou ferramenta que não existe mais aparece marcado e identificado; entrada pela metade é recusada ao Salvar',
     },
     controls: [
       { locator: 'aria-label={`Remover entrada ${index + 1}`}', kind: 'button', effect: 'Tira a entrada do rascunho', failure: 'sem falha própria' },
