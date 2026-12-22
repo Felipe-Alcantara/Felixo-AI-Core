@@ -13,7 +13,8 @@
  * - terminal com a CLI roteirizada do processo principal, com URL em texto,
  *   hyperlink OSC 8 e saída em streaming;
  * - bloco Página Web, com uma página servida por este processo em 127.0.0.1;
- * - pedido de agente (`abrir-pagina`) com o cartão de confirmação.
+ * - pedido de agente (`abrir-pagina`) com o cartão de confirmação, no canvas e
+ *   na tela do chat.
  *
  * Nada sai da máquina: `window.open` e a área de transferência são trocados
  * por gravadores dentro da página, e o botão do cartão que abriria o
@@ -1235,6 +1236,39 @@ function criarSessaoDeLinks(deps) {
     exigir((await gravado()).opened.length === 0, passo, 'o cartão abriu o navegador sem clique', await gravado())
   }
 
+  /**
+   * Na tela do chat o canvas está desmontado: o cartão é o mesmo, montado no
+   * `App`, mas "Abrir como Página Web" vira "Ir para o canvas", que só troca de
+   * tela e deixa o pedido esperando.
+   */
+  async function pedidoDeAgenteNoChat() {
+    const passo = 'L15 pedido de agente no chat'
+    const pedidos = pedidosDoPerfil()
+    const esperarSemCartao = (descricao) =>
+      esperar(passo, descricao, () => document.querySelector('[data-felixo-agent-browser-request]') === null)
+    const clicar = (nome, descricao) =>
+      cartao().getByRole('button', { name: nome, exact: true }).click({ timeout }).catch(() => falhar(passo, descricao))
+    await limparGravadores()
+    await page.getByRole('button', { name: 'Chat', exact: true }).click()
+    await esperar(passo, 'o canvas sair da tela', () => document.querySelector('.react-flow') === null)
+
+    const primeiro = pedidos.registrar('abrir-pagina', { url: `${REQUEST_URL}-chat`, origem: 'canvas-smoke' })
+    await cartao().waitFor({ state: 'visible', timeout }).catch(() => falhar(passo, 'o cartão do pedido não apareceu no chat'))
+    await clicar('Recusar', 'o cartão do chat não tem "Recusar"')
+    await esperarSemCartao('o cartão sumir depois de recusar no chat')
+    exigir(pedidos.ler(primeiro.id).estado === 'recusado', passo, 'recusar no chat não resolveu o pedido', pedidos.ler(primeiro.id))
+
+    const segundo = pedidos.registrar('abrir-pagina', { url: `${REQUEST_URL}-chat-2`, origem: 'canvas-smoke' })
+    await clicar('Ir para o canvas', 'o cartão do chat não tem "Ir para o canvas"')
+    await checarMontagem(page)
+    await cartao().getByRole('button', { name: 'Abrir como Página Web' }).waitFor({ state: 'visible', timeout })
+      .catch(() => falhar(passo, 'o canvas não mostrou o cartão completo do pedido que esperava'))
+    exigir(pedidos.ler(segundo.id).estado === 'pendente', passo, '"Ir para o canvas" decidiu o pedido', pedidos.ler(segundo.id))
+    await clicar('Recusar', 'o cartão do canvas não tem "Recusar"')
+    await esperarSemCartao('o cartão sumir depois de recusar no canvas')
+    exigir((await gravado()).opened.length === 0, passo, 'o cartão abriu o navegador sem clique', await gravado())
+  }
+
   // --- passos: "Centralizar ao clicar" da lista Elementos --------------------
 
   /** Distância (px de tela) entre o centro do bloco e o da área livre, que exclui sidebar, Elementos e gaveta. */
@@ -1299,8 +1333,9 @@ function criarSessaoDeLinks(deps) {
       await paginaWebMenuDeLink(pagina.url)
       await paginaWebBarraEBotao(pagina.url)
       await pedidoDeAgente()
+      await pedidoDeAgenteNoChat()
       await elementosCentraliza()
-      log('L0–L14 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, toque), Página Web, pedido de agente e centralizar pela lista')
+      log('L0–L15 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, toque), Página Web, pedido de agente (canvas e chat) e centralizar pela lista')
     } finally {
       await pagina.fechar()
     }

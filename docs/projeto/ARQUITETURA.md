@@ -2100,6 +2100,7 @@ Lá o bloco Página Web não tem onde nascer (o canvas está desmontado e ningu�
 ouve `agent-browser:open-webpage`), então "Abrir como Página Web" vira "Ir para
 o canvas": só troca de tela e não decide, o pedido continua pendente e o canvas
 mostra o mesmo cartão completo. Navegador e Recusar valem iguais nas duas telas.
+A sessão D do smoke prova o "Ir para o canvas" e o "Recusar" na tela do chat.
 
 Pelo `felixo browser open`, um agente enganado por uma página que leu não abre
 nada sozinho: quem abre é a pessoa, no cartão. O cartão não é barreira contra o
@@ -2138,9 +2139,7 @@ lista atual. Outras garantias:
 O cartão não rouba o foco nem responde a teclas globais, para um Enter
 digitado no terminal não confirmar nada. Os botões esperam 600 ms depois que o
 pedido mostrado muda, e cliques repetidos (`detail > 1`) são ignorados: um
-duplo clique não decide o pedido seguinte. O cartão é montado no `CanvasView`,
-porque a Página Web precisa do canvas. Com a tela do chat aberta, o pedido fica
-na fila até a pessoa voltar.
+duplo clique não decide o pedido seguinte.
 
 O resultado gravado diz o destino sugerido (`modoPedido`) e o escolhido
 (`modo`). `felixo browser status` mostra quem recusou, o motivo ou a
