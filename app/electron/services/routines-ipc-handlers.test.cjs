@@ -82,7 +82,6 @@ test('felixo rotina propor de ajuste: o cartão diz a mudança e o aceite não a
 
   const recusada = await propor('roxo')
   assert.equal(recusada.codigo, 2)
-  if (process.platform === 'darwin') return assert.match(recusada.erro, /ainda não tem ajuste/)
   assert.match(recusada.erro, /--modo=claro/)
 
   assert.equal((await propor('escuro')).codigo, 0)
