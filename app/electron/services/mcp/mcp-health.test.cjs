@@ -30,7 +30,7 @@ process.stdin.on('data', (d) => {
       })
     } else if (m.id === 2) {
       const falha = modo === 'falha'
-      dizer({ jsonrpc: '2.0', id: 2, result: { isError: falha, content: [{ type: 'text', text: falha ? 'Authentication failed for ' + process.env.SENHA : m.params.name }] } })
+      dizer({ jsonrpc: '2.0', id: 2, result: { isError: falha, content: [{ type: 'text', text: falha ? 'Authentication failed for ' + process.env.SENHA : m.method }] } })
     }
   }
 })
@@ -143,6 +143,25 @@ test('cota esgotada vira frase com a data de volta, seja por 429, por 401 de cot
 test('http: 401 pede login e outro erro mostra o status', async () => {
   assert.equal((await comServidorHttp((_req, res) => res.writeHead(401).end(), remoto)).precisaLogin, true)
   assert.match((await comServidorHttp((_req, res) => res.writeHead(500).end(), remoto)).message, /500/)
+})
+
+test('saúde por lista: handshake e tools/list, sem chamar ferramenta', async () => {
+  const lista = (url) => checkMcpHealth({ server: { transporte: 'http', url, cabecalhos: {} }, saude: { tipo: 'lista' }, timeoutMs: 5000 })
+  const metodos = []
+  const responder = (req, res, mensagem) => {
+    metodos.push(mensagem.method)
+    if (mensagem.id === undefined) return res.writeHead(202).end()
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ jsonrpc: '2.0', id: mensagem.id, result: { tools: [] } }))
+  }
+  assert.deepEqual(await comServidorHttp(responder, lista), { ok: true, message: 'O MCP respondeu.' })
+  assert.deepEqual(metodos, ['initialize', 'notifications/initialized', 'tools/list'])
+  assert.deepEqual(await stdio('ok', { saude: { tipo: 'lista' } }), { ok: true, message: 'O MCP respondeu.' })
+  // Limite por IP, no handshake ou na lista, sai em português de gente.
+  for (const metodo of ['initialize', 'tools/list']) {
+    const limitado = (req, res, mensagem) => (mensagem.method === metodo ? res.writeHead(429).end() : responder(req, res, mensagem))
+    assert.equal((await comServidorHttp(limitado, lista)).message, 'Muitas buscas seguidas; tente em alguns minutos.')
+  }
 })
 
 test('saúde por endereço usa a url da entrada', async () => {
