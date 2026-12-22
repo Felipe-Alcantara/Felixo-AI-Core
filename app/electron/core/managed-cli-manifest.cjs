@@ -83,6 +83,29 @@ function getManagedCliPlatformPackage(
 }
 
 /**
+ * Onde o fabricante publica o binário de uma versão para esta plataforma. Ele sai
+ * depois do pacote principal (de segundos a mais de duas horas, medido no registry),
+ * e nesse intervalo o npm instala a versão sem o programa e termina com código 0.
+ *
+ * - Codex: versão do próprio pacote, `0.180.0-alpha.24-win32-x64`.
+ * - Claude Code: pacote separado, `@anthropic-ai/claude-code-win32-x64`, na mesma versão.
+ * - Gemini: JavaScript puro, sem binário (`null`).
+ *
+ * @param {string} npmPackage
+ * @param {{ platformName: string, arch: string }} options
+ * @returns {{ npmPackage: string, versionOf: (version: string) => string } | null}
+ */
+function getPlatformBinaryRelease(npmPackage, { platformName, arch }) {
+  if (npmPackage === MANAGED_CLI_MANIFEST.codex.npmPackage) {
+    return { npmPackage, versionOf: (version) => `${version}-${platformName}-${arch}` }
+  }
+  if (npmPackage === MANAGED_CLI_MANIFEST.claude.npmPackage) {
+    return { npmPackage: `${npmPackage}-${platformName}-${arch}`, versionOf: (version) => version }
+  }
+  return null
+}
+
+/**
  * `pacote@versao-exata`, o alvo que o npm deve instalar — nunca o pacote
  * solto, que resolveria para `latest`.
  *
@@ -99,4 +122,5 @@ module.exports = {
   getManagedCliManifestEntry,
   getManagedCliPlatformPackage,
   getPinnedInstallTarget,
+  getPlatformBinaryRelease,
 }

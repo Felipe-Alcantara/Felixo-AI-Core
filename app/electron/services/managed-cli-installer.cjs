@@ -17,6 +17,7 @@ const platformAdapter = require('../core/platform/index.cjs')
 const { createNodeEnv } = require('../core/node-runtime.cjs')
 const { createCliEnv } = require('./cli-process-manager.cjs')
 const { killProcessTree } = require('../core/process-tree.cjs')
+const { getPlatformBinaryRelease } = require('../core/managed-cli-manifest.cjs')
 const { compareCliVersions, coreVersion } = require('./cli-auto-install-plan.cjs')
 
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000
@@ -109,13 +110,38 @@ const PLATFORM_PAYLOAD_VERSION = /-(?:linux|darwin|win32)-(?:x64|arm64)(?:-musl)
  * datas, vale o semver. Canais que apontam para um binário de plataforma ou para
  * algo que não é semver são ignorados.
  *
+ * Quando o binário da escolhida ainda não saiu (`hasBinary`), fica a mais nova,
+ * publicada antes dela, que já está completa. Ela vem do mapa de datas, não dos
+ * canais: o canal já aponta para a nova, e o que sobra nele pode ser bem mais velho.
+ *
  * @param {Record<string, unknown> | null | undefined} distTags
  * @param {Record<string, unknown> | null | undefined} [publishTimes] - Versão -> data ISO.
- * @returns {{ version: string, tag: string } | null}
+ * @param {(version: string) => boolean} [hasBinary] - O binário desta plataforma já saiu?
+ * @returns {{ version: string, tag: string, publishingVersion?: string } | null}
  */
-function chooseNewestPublishedVersion(distTags, publishTimes = null) {
+function chooseNewestPublishedVersion(distTags, publishTimes = null, hasBinary = () => true) {
   if (!distTags || typeof distTags !== 'object') return null
-  const candidates = Object.entries(distTags)
+  const newest = pickNewest(Object.entries(distTags), publishTimes)
+  if (!newest) return null
+  if (hasBinary(newest.version)) return { version: newest.version, tag: newest.tag }
+
+  const complete = pickNewest(
+    Object.keys(publishTimes ?? {})
+      .filter(
+        (version) =>
+          publishedAtOf(publishTimes, version) <= newest.publishedAt &&
+          compareCliVersions(coreVersion(version), coreVersion(newest.version)) !== 1 &&
+          hasBinary(version),
+      )
+      .map((version) => [newest.tag, version]),
+    publishTimes,
+  )
+  return complete && { version: complete.version, tag: complete.tag, publishingVersion: newest.version }
+}
+
+/** A mais nova entre pares `[canal, versão]`, pela regra de `chooseNewestPublishedVersion`. */
+function pickNewest(entries, publishTimes) {
+  const candidates = entries
     .filter(([, version]) => isValidPackageVersion(version) && !PLATFORM_PAYLOAD_VERSION.test(version))
     .map(([tag, version]) => ({ tag, version, publishedAt: publishedAtOf(publishTimes, version) }))
   if (candidates.length === 0) return null
@@ -139,7 +165,7 @@ function chooseNewestPublishedVersion(distTags, publishTimes = null) {
       newest = candidate
     }
   }
-  return { version: newest.version, tag: newest.tag }
+  return newest
 }
 
 function publishedAtOf(publishTimes, version) {
@@ -233,6 +259,9 @@ function createNpmViewIntegrityArgs({ npmCliPath, npmPackage }) {
  * da instalacao. O manifesto versionado continua sendo o fallback do
  * chamador quando o registry estiver indisponivel.
  *
+ * Uma versão cujo binário desta plataforma ainda não está no registry não vira
+ * alvo: ela volta em `publishingVersion`, e o alvo é a mais nova já completa.
+ *
  * @param {object} options
  * @param {string} options.npmPackage - Nome sem versao, ex.: `@openai/codex`.
  * @param {string} options.npmCliPath
@@ -242,8 +271,9 @@ function createNpmViewIntegrityArgs({ npmCliPath, npmPackage }) {
  * @param {Function} [options.spawn]
  * @param {number} [options.timeoutMs]
  * @param {string} [options.platformName]
+ * @param {string} [options.arch]
  * @param {Function} [options.killTree]
- * @returns {Promise<{ ok: boolean, npmPackage?: string, version?: string, integrity?: string, message: string, output: string }>}
+ * @returns {Promise<{ ok: boolean, npmPackage?: string, version?: string, integrity?: string, publishingVersion?: string, message: string, output: string }>}
  */
 async function resolveLatestManagedPackage({
   npmPackage,
@@ -254,6 +284,7 @@ async function resolveLatestManagedPackage({
   spawn = spawnChildProcess,
   timeoutMs = LATEST_LOOKUP_TIMEOUT_MS,
   platformName = platformAdapter.name,
+  arch = process.arch,
   killTree = killProcessTree,
 }) {
   const env = createManagedInstallEnv({ layout, platformName })
@@ -282,20 +313,34 @@ async function resolveLatestManagedPackage({
     return attempt(timeoutMs * LOOKUP_RETRY_WINDOW_FACTOR)
   }
 
-  const tagsResult = await query(
-    createNpmViewChannelsArgs({ npmCliPath, npmPackage }),
-    `Canais de ${npmPackage} consultados.`,
-    `Nao foi possivel consultar os canais de ${npmPackage}.`,
-    CHANNELS_OUTPUT_LIMIT,
-  )
+  const queryChannels = (name) =>
+    query(
+      createNpmViewChannelsArgs({ npmCliPath, npmPackage: name }),
+      `Canais de ${name} consultados.`,
+      `Nao foi possivel consultar os canais de ${name}.`,
+      CHANNELS_OUTPUT_LIMIT,
+    )
+
+  const tagsResult = await queryChannels(npmPackage)
   if (!tagsResult.ok) {
     return tagsResult
   }
 
   const channels = parseJsonObject(tagsResult.output)
+  const binary = getPlatformBinaryRelease(npmPackage, { platformName, arch })
+  let binaryTimes = channels?.time
+  if (binary && binary.npmPackage !== npmPackage) {
+    // Uma consulta só, com todas as versões do pacote da plataforma.
+    const binaryResult = await queryChannels(binary.npmPackage)
+    if (!binaryResult.ok) return binaryResult
+    binaryTimes = parseJsonObject(binaryResult.output)?.time
+  }
+
   const newest = chooseNewestPublishedVersion(
     channels?.['dist-tags'] ?? channels,
     channels?.time,
+    // Registry que não informa as datas (espelho privado) não prova que falta algo.
+    (version) => !binary || !binaryTimes || Boolean(binaryTimes[binary.versionOf(version)]),
   )
   if (!newest) {
     return {
@@ -325,8 +370,11 @@ async function resolveLatestManagedPackage({
     version: newest.version,
     integrity,
     tag: newest.tag,
+    ...(newest.publishingVersion ? { publishingVersion: newest.publishingVersion } : {}),
     retried,
-    message: `${npmPackage}@${newest.version} é a versão mais nova publicada (canal ${newest.tag}).`,
+    message: newest.publishingVersion
+      ? `${npmPackage}@${newest.publishingVersion} ainda está sem o binário de ${platformName}-${arch}; a mais nova completa é a ${newest.version}.`
+      : `${npmPackage}@${newest.version} é a versão mais nova publicada (canal ${newest.tag}).`,
     // O mapa de datas é enorme e não serve para diagnóstico.
     output: '',
   }

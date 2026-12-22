@@ -51,6 +51,7 @@ function getAutoInstallableClis(catalog) {
  * @param {Array<boolean>} [options.managedIncomplete] - Pacote do app instalado, mas sem o executável inteiro.
  * @param {Array<string | null>} [options.managedVersions] - Versões dos pacotes gerenciados.
  * @param {Array<string | null>} [options.latestVersions] - Versões latest resolvidas no registry.
+ * @param {Array<string | null>} [options.publishingVersions] - Versão ainda sem o binário desta plataforma no registry.
  * @param {Record<string, { version?: string, ok?: boolean }>} [options.previousState]
  * @param {string} options.appVersion
  * @param {'startup' | 'manual' | 'repair'} [options.reason]
@@ -63,6 +64,7 @@ function planAutoInstall({
   managedIncomplete = [],
   managedVersions = [],
   latestVersions = [],
+  publishingVersions = [],
   previousState = {},
   appVersion,
   reason = 'startup',
@@ -90,6 +92,8 @@ function planAutoInstall({
         managedVersion,
         latestVersion,
       }) &&
+      // Já tem a que o registry ainda lista sem binário (resposta atrasada): não rebaixa.
+      managedVersion !== (publishingVersions[index] ?? null) &&
       (forced || !hasFailedForVersion(previousState, cli.id, appVersion, latestVersion))
     ) {
       pending.push(cli)
@@ -306,6 +310,7 @@ function summarizeAutoInstall(progress) {
  * @param {Array<{ id: string, name: string }>} options.catalog
  * @param {Array<{ version: string | null, executableReady?: boolean } | null>} options.systemInstalls - Na ordem do catálogo; `null` quando não há instalação pelo npm global.
  * @param {Array<string | null>} options.targetVersions - Alvo confirmado no registry, na ordem do catálogo.
+ * @param {Array<string | null>} [options.publishingVersions] - Versão ainda sem o binário desta plataforma no registry.
  * @param {Record<string, object>} [options.previousState]
  * @param {string} options.appVersion
  * @param {'startup' | 'manual' | 'retry'} [options.reason]
@@ -315,6 +320,7 @@ function planSystemUpdates({
   catalog,
   systemInstalls,
   targetVersions,
+  publishingVersions = [],
   previousState = {},
   appVersion,
   reason = 'startup',
@@ -327,7 +333,12 @@ function planSystemUpdates({
 
     const from = install.version ?? null
     const executableNeedsRepair = install.executableReady === false
-    const versionNeedsUpdate = isTargetNewer(from, to)
+    // A versão que ainda está sem o binário no registry: quebrada, só a troca pelo alvo
+    // conserta (reinstalar a mesma daria no mesmo); inteira, fica como está.
+    const versionNeedsUpdate =
+      from !== null && from === publishingVersions[index]
+        ? executableNeedsRepair
+        : isTargetNewer(from, to)
     // Se o pacote ja e mais novo que o alvo, reparar o shim deve reinstalar a
     // propria versao instalada, nunca rebaixar para o alvo antigo.
     const repairTarget = versionNeedsUpdate ? to : from
@@ -378,6 +389,7 @@ function planSystemUpdates({
  * @param {Array<{ id: string, name: string }>} options.catalog
  * @param {Array<Array<{ origin: string, version: string | null, locked?: string }>>} options.externalInstalls - Na ordem do catálogo.
  * @param {Array<string | null>} options.targetVersions - Alvo confirmado no registry, na ordem do catálogo.
+ * @param {Array<string | null>} [options.publishingVersions] - Versão ainda sem o binário desta plataforma no registry.
  * @param {Record<string, object>} [options.previousState]
  * @param {string} options.appVersion
  * @param {'startup' | 'manual' | 'retry'} [options.reason]
@@ -387,6 +399,7 @@ function planExternalUpdates({
   catalog,
   externalInstalls,
   targetVersions,
+  publishingVersions = [],
   previousState = {},
   appVersion,
   reason = 'startup',
@@ -398,7 +411,7 @@ function planExternalUpdates({
     for (const install of externalInstalls[index] ?? []) {
       const from = install.version ?? null
       if (!from) continue
-      if (!isTargetNewer(from, to)) {
+      if (from === publishingVersions[index] || !isTargetNewer(from, to)) {
         plan.push({ cli, install, action: 'current', from, to })
         continue
       }

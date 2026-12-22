@@ -1123,3 +1123,51 @@ test('os atalhos node e npm que apontam para a pasta antiga do app são regravad
     profile.cleanup()
   }
 })
+
+/** Claude completo num layout do npm: serve para a cópia do app e para o npm global do sistema. */
+function escreverClaude(layout, version, executavel = buildExecutableFor(process.platform, process.arch)) {
+  fs.mkdirSync(layout.packagesBin, { recursive: true })
+  fs.rmSync(path.join(layout.nodeModules, '@anthropic-ai', 'claude-code'), { recursive: true, force: true })
+  writePackage(layout, '@anthropic-ai/claude-code', version)
+  writeClaudeExecutable(layout, executavel)
+  fs.writeFileSync(path.join(layout.packagesBin, 'claude'), '#!/bin/sh\n', 'utf8')
+}
+
+test('enquanto o fabricante publica, não há erro nem troca: só uma nova verificação, por no máximo uma hora', async () => {
+  const profile = createProfile()
+  const layout = getManagedCliLayout({ userData: profile.userData })
+  const { integrity } = getManagedCliManifestEntry('claude')
+  const timers = []
+  const resolver = (respostas) => async ({ npmPackage }) =>
+    npmPackage === '@anthropic-ai/claude-code'
+      ? { ok: true, npmPackage, integrity, message: 'ainda sem o binário', output: '', ...respostas }
+      : { ok: true, npmPackage, version: '1.0.0', integrity, message: '', output: '' }
+
+  try {
+    // Na segunda volta a pessoa já tem a versão que o registry, atrasado, lista sem binário.
+    for (const instalada of ['2.1.354', '2.1.355']) {
+      escreverClaude(layout, instalada)
+      timers.length = 0
+      const { service, installed } = createRunner(profile, {
+        detect: detectedOnly(['codex', 'claude', 'gemini']),
+        resolveLatestPackage: resolver({ version: '2.1.354', publishingVersion: '2.1.355' }),
+        setTimeoutFn: (callback, delayMs) => {
+          timers.push(delayMs)
+          return { unref: () => {} }
+        },
+        clearTimeoutFn: () => {},
+      })
+      timers.length = 0
+
+      const status = await service.run('startup')
+      assert.deepEqual([status.state, installed, status.updates], ['idle', [], []], instalada)
+      assert.deepEqual(timers, [5 * 60 * 1000])
+
+      for (let volta = 0; volta < 20; volta += 1) await service.run('retry')
+      assert.equal(timers.length, 12, 'a verificação de 5 em 5 min precisa parar')
+      service.stop()
+    }
+  } finally {
+    profile.cleanup()
+  }
+})

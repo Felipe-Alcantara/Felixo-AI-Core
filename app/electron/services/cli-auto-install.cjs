@@ -66,6 +66,12 @@ const STARTUP_DELAY_MS = 4000
 /** Intervalo da nova tentativa quando o npm encontrou algum arquivo da CLI travado. */
 const DEFERRED_RETRY_MINUTES = 5
 /**
+ * Quantas dessas repetições esperam o fabricante publicar o binário desta plataforma:
+ * uma hora com o app aberto. Sem teto, uma plataforma abandonada consultaria para sempre;
+ * passado ele, a próxima abertura do app volta a verificar.
+ */
+const PUBLISHING_CHECKS = 12
+/**
  * Saída do npm quando um arquivo da CLI ficou travado. Uma CLI aberta não causa
  * isso: o npm renomeia a pasta antiga e instala a nova com o executável antigo
  * ainda rodando (medido no Windows em 14/10/2026). Fica como rede de segurança.
@@ -132,6 +138,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
   let running = null
   let startupTimer = null
   let retryTimer = null
+  let publishingChecks = 0
 
   /**
    * Em máquina sem Node o `codex.cmd` do npm cai no Electron-como-Node, que não
@@ -272,7 +279,9 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       nodeExecutable: getNodeExecutable(),
       layout,
       platformName,
+      arch,
     })
+    const publishingVersions = latestPackages.map((item) => item.publishingVersion ?? null)
     const managedVersions = catalog.map((cli) =>
       getManagedCliPackageVersion({
         providerId: cli.id,
@@ -289,6 +298,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       latestVersions: catalog.map(
         (cli) => latestPackages.find((item) => item.id === cli.id)?.version ?? null,
       ),
+      publishingVersions,
       previousState: readState(stateFilePath),
       appVersion,
       reason,
@@ -404,8 +414,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     }
 
     const systemResults = [
-      ...(await updateSystemInstalls({ catalog, latestPackages, attempts, reason })),
-      ...(await updateExternalInstalls({ catalog, latestPackages, attempts, reason })),
+      ...(await updateSystemInstalls({ catalog, latestPackages, publishingVersions, attempts, reason })),
+      ...(await updateExternalInstalls({ catalog, latestPackages, publishingVersions, attempts, reason })),
     ]
     for (const item of systemResults) {
       if (item.action === 'updated') {
@@ -454,7 +464,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         .map((item) => `${item.name} (sistema)`),
     ]
     const registryUnavailable = latestPackages.some((item) => item.source === 'manifest-fallback')
-    scheduleDeferredRetry({ deferred, registryUnavailable })
+    scheduleDeferredRetry({ deferred, registryUnavailable, publishing: publishingVersions.some(Boolean) })
 
     const summary =
       pending.length === 0
@@ -493,7 +503,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
    * A decisão fica em `planSystemUpdates` e o que pode dar errado vira resultado,
    * nunca exceção.
    */
-  async function updateSystemInstalls({ catalog, latestPackages, attempts, reason }) {
+  async function updateSystemInstalls({ catalog, latestPackages, publishingVersions, attempts, reason }) {
     let globalRoot = null
     try {
       globalRoot = await systemCli.resolveGlobalRoot({ managedRoot: layout.root, platformName, fileSystem })
@@ -522,6 +532,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         const latestPackage = latestPackages.find((item) => item.id === cli.id)
         return latestPackage?.source === 'registry' ? latestPackage.version : null
       }),
+      publishingVersions,
       previousState: attempts,
       appVersion,
       reason,
@@ -608,7 +619,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
    * desligou a atualização do Claude é respeitado e o aviso vai para a pessoa.
    * O que pode dar errado vira resultado, nunca exceção.
    */
-  async function updateExternalInstalls({ catalog, latestPackages, attempts, reason }) {
+  async function updateExternalInstalls({ catalog, latestPackages, publishingVersions, attempts, reason }) {
     const externalInstalls = []
     for (const cli of catalog) {
       try {
@@ -624,6 +635,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         const latestPackage = latestPackages.find((item) => item.id === cli.id)
         return latestPackage?.source === 'registry' ? latestPackage.version : null
       }),
+      publishingVersions,
       previousState: attempts,
       appVersion,
       reason,
@@ -703,10 +715,12 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     return results
   }
 
-  function scheduleDeferredRetry({ deferred = [], registryUnavailable = false } = {}) {
+  function scheduleDeferredRetry({ deferred = [], registryUnavailable = false, publishing = false } = {}) {
     clearTimeoutFn(retryTimer)
     retryTimer = null
-    if (deferred.length === 0 && !registryUnavailable) return
+    publishingChecks = publishing ? publishingChecks + 1 : 0
+    const awaitsPublishing = publishing && publishingChecks <= PUBLISHING_CHECKS
+    if (deferred.length === 0 && !registryUnavailable && !awaitsPublishing) return
     retryTimer = setTimeoutFn(() => run('retry'), DEFERRED_RETRY_MINUTES * 60 * 1000)
     // A nova tentativa nunca segura o processo aberto sozinha.
     retryTimer.unref?.()
@@ -782,6 +796,7 @@ async function resolveLatestPackages({
   nodeExecutable,
   layout,
   platformName,
+  arch,
 }) {
   return Promise.all(
     catalog.map(async (cli) => {
@@ -807,6 +822,7 @@ async function resolveLatestPackages({
           nodeExecutable,
           layout,
           platformName,
+          arch,
         })
 
         if (latest?.ok && latest.version && latest.integrity) {
@@ -818,12 +834,22 @@ async function resolveLatestPackages({
               details: { id: cli.id, durationMs: Date.now() - startedAt },
             })
           }
+          // O fabricante ainda está publicando: é esperado e passa sozinho, então fica só no log.
+          if (latest.publishingVersion) {
+            logQaEvent({
+              level: 'info',
+              scope: 'cli:auto-install',
+              message: latest.message,
+              details: { id: cli.id, publishingVersion: latest.publishingVersion, version: latest.version },
+            })
+          }
           return {
             id: cli.id,
             npmPackage: latest.npmPackage ?? fallback.npmPackage,
             version: latest.version,
             integrity: latest.integrity,
             source: 'registry',
+            ...(latest.publishingVersion ? { publishingVersion: latest.publishingVersion } : {}),
           }
         }
 

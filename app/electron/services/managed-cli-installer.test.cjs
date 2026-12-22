@@ -284,6 +284,8 @@ describe('managed-cli-installer', () => {
       npmCliPath: '/npm/bin/npm-cli.js',
       nodeExecutable: '/opt/app/felixo',
       layout: LAYOUT,
+      platformName: 'linux',
+      arch: 'arm64',
       spawn: (command, args) => {
         calls.push(args)
         return createFakeChild({
@@ -296,6 +298,8 @@ describe('managed-cli-installer', () => {
 
     assert.deepEqual(calls, [
       createNpmViewChannelsArgs({ npmCliPath: '/npm/bin/npm-cli.js', npmPackage: '@anthropic-ai/claude-code' }),
+      // Uma consulta a mais, com todas as versões do binário desta plataforma.
+      createNpmViewChannelsArgs({ npmCliPath: '/npm/bin/npm-cli.js', npmPackage: '@anthropic-ai/claude-code-linux-arm64' }),
       createNpmViewIntegrityArgs({ npmCliPath: '/npm/bin/npm-cli.js', npmPackage: '@anthropic-ai/claude-code@2.1.300' }),
     ])
     assert.deepEqual(
@@ -337,7 +341,8 @@ describe('managed-cli-installer', () => {
   const consultarComAtrasos = async (atrasos, { codigo = 0 } = {}) => {
     const calls = []
     const result = await resolveLatestManagedPackage({
-      npmPackage: '@anthropic-ai/claude-code',
+      // Sem binário à parte: só as duas consultas que estes testes contam.
+      npmPackage: '@google/gemini-cli',
       npmCliPath: '/npm/bin/npm-cli.js',
       nodeExecutable: '/opt/app/felixo',
       layout: LAYOUT,
@@ -816,5 +821,145 @@ describe('chooseNewestPublishedVersion', () => {
 
     assert.equal(result.ok, true)
     assert.deepEqual(killTreeCalls, [])
+  })
+})
+
+// Respostas gravadas do registry em 22/12/2026. O Codex publica o pacote principal
+// primeiro e o binário de cada plataforma minutos depois, como versão do mesmo pacote.
+// O app instalou a alpha.24 às 08:56:35, 24 s antes de o binário do Windows existir.
+const DATAS_CODEX_22_12 = {
+  '0.179.0-darwin-x64': '2026-12-17T23:01:40.683Z',
+  '0.179.0-win32-x64': '2026-12-17T23:01:57.428Z',
+  '0.179.0': '2026-12-17T23:07:06.769Z',
+  // Única entrada que não é gravada: um canal `release-*` da mesma versão principal, como o
+  // Codex teve na 0.179.0. Olhar só os canais rebaixaria quem já está na alpha.23 para ela.
+  '0.180.0-alpha.5.1': '2026-12-19T00:00:00.000Z',
+  '0.180.0-alpha.5.1-win32-x64': '2026-12-19T00:01:00.000Z',
+  '0.180.0-alpha.23': '2026-12-22T07:30:13.595Z',
+  '0.180.0-alpha.23-win32-x64': '2026-12-22T07:34:50.992Z',
+  '0.180.0-alpha.23-darwin-x64': '2026-12-22T08:22:47.592Z',
+  '0.180.0-alpha.24': '2026-12-22T08:53:06.877Z',
+  '0.180.0-alpha.24-darwin-x64': '2026-12-22T08:54:55.820Z',
+  '0.180.0-alpha.24-win32-x64': '2026-12-22T08:56:59.016Z',
+}
+const CANAIS_CODEX_22_12 = {
+  latest: '0.179.0',
+  'release-0.180.0-alpha.5.1-alpha': '0.180.0-alpha.5.1',
+  alpha: '0.180.0-alpha.24',
+}
+const DATAS_CLAUDE_22_12 = {
+  '2.1.352': '2026-12-17T15:32:57.374Z',
+  '2.1.354': '2026-12-21T18:16:34.665Z',
+  '2.1.355': '2026-12-22T05:44:20.272Z',
+}
+const DATAS_CLAUDE_WINDOWS_22_12 = {
+  '2.1.352': '2026-12-17T15:32:15.168Z',
+  '2.1.354': '2026-12-21T18:21:31.792Z',
+  '2.1.355': '2026-12-22T05:48:31.607Z',
+}
+
+describe('versão cujo binário desta plataforma ainda não saiu', () => {
+  const HASH = 'sha512-NWZdi/kxyjv/8EUGFupziGU38YyleugZRM4JXgY5XFH7FUmaFA33NZS2Bmq0HPazf7S3jJQQWsZ/jAK9jsrV3Q=='
+  /** O que o registry tinha publicado naquele instante. */
+  const ate = (datas, instante) => Object.fromEntries(Object.entries(datas).filter(([, data]) => data <= instante))
+
+  async function resolver({ npmPackage, instante, platformName = 'win32', arch = 'x64', registro }) {
+    const consultas = []
+    const result = await resolveLatestManagedPackage({
+      npmPackage,
+      npmCliPath: '/npm/bin/npm-cli.js',
+      nodeExecutable: '/opt/app/felixo',
+      layout: LAYOUT,
+      platformName,
+      arch,
+      spawn: (command, args) => {
+        const pacote = args[3]
+        consultas.push(pacote)
+        if (args.includes('dist.integrity')) return createFakeChild({ stdout: `${HASH}\n` })
+        const { canais = {}, datas } = registro[pacote]
+        return createFakeChild({
+          stdout: JSON.stringify({ 'dist-tags': canais, ...(datas ? { time: ate(datas, instante) } : {}) }),
+        })
+      },
+    })
+    return { ...result, consultas }
+  }
+
+  const codex = (instante, platformName, arch) =>
+    resolver({
+      npmPackage: '@openai/codex',
+      instante,
+      platformName,
+      arch,
+      registro: { '@openai/codex': { canais: CANAIS_CODEX_22_12, datas: DATAS_CODEX_22_12 } },
+    })
+
+  it('às 08:56:35 o Codex do Windows fica na alpha.23, a mais nova completa', async () => {
+    const result = await codex('2026-12-22T08:56:35.000Z')
+
+    assert.equal(result.ok, true, result.message)
+    assert.equal(result.version, '0.180.0-alpha.23')
+    assert.equal(result.publishingVersion, '0.180.0-alpha.24')
+    assert.match(result.message, /0\.180\.0-alpha\.24 ainda está sem o binário de win32-x64/)
+    // Nenhuma consulta por versão: a lista de canais e o hash da escolhida.
+    assert.deepEqual(result.consultas, ['@openai/codex', '@openai/codex@0.180.0-alpha.23'])
+  })
+
+  it('na verificação seguinte, com o binário publicado, pega a alpha.24', async () => {
+    const result = await codex('2026-12-22T08:57:00.000Z')
+
+    assert.equal(result.version, '0.180.0-alpha.24')
+    assert.equal(result.publishingVersion, undefined)
+  })
+
+  it('cada plataforma espera só o binário dela', async () => {
+    const noMesmoInstante = '2026-12-22T08:56:35.000Z'
+    assert.equal((await codex(noMesmoInstante, 'darwin', 'x64')).version, '0.180.0-alpha.24')
+    // Às 08:00 o Mac Intel ainda não tinha nem a alpha.23, que demorou 52 min.
+    const datas = Object.fromEntries(
+      Object.entries(DATAS_CODEX_22_12).filter(([versao]) => !versao.startsWith('0.180.0-alpha.24')),
+    )
+    const mac = await resolver({
+      npmPackage: '@openai/codex',
+      instante: '2026-12-22T08:00:00.000Z',
+      platformName: 'darwin',
+      registro: { '@openai/codex': { canais: { latest: '0.179.0', alpha: '0.180.0-alpha.23' }, datas } },
+    })
+    assert.equal(mac.version, '0.179.0')
+    assert.equal(mac.publishingVersion, '0.180.0-alpha.23')
+  })
+
+  it('o Claude publica o binário num pacote separado: uma consulta a mais, não uma por versão', async () => {
+    const registro = {
+      '@anthropic-ai/claude-code': {
+        canais: { stable: '2.1.352', latest: '2.1.355', next: '2.1.355' },
+        datas: DATAS_CLAUDE_22_12,
+      },
+      '@anthropic-ai/claude-code-win32-x64': { datas: DATAS_CLAUDE_WINDOWS_22_12 },
+    }
+    const claude = (instante) => resolver({ npmPackage: '@anthropic-ai/claude-code', instante, registro })
+
+    const antes = await claude('2026-12-22T05:46:00.000Z')
+    assert.equal(antes.version, '2.1.354')
+    assert.equal(antes.publishingVersion, '2.1.355')
+    assert.deepEqual(antes.consultas, [
+      '@anthropic-ai/claude-code',
+      '@anthropic-ai/claude-code-win32-x64',
+      '@anthropic-ai/claude-code@2.1.354',
+    ])
+
+    const depois = await claude('2026-12-22T05:49:00.000Z')
+    assert.equal(depois.version, '2.1.355')
+    assert.equal(depois.publishingVersion, undefined)
+  })
+
+  it('registry que não informa as datas não segura a atualização', async () => {
+    const result = await resolver({
+      npmPackage: '@openai/codex',
+      registro: { '@openai/codex': { canais: CANAIS_CODEX_22_12 } },
+    })
+
+    assert.equal(result.version, '0.180.0-alpha.24')
+    assert.equal(result.publishingVersion, undefined)
   })
 })

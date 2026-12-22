@@ -283,6 +283,21 @@ describe('cli-auto-install-plan', () => {
 describe('planSystemUpdates', () => {
   const alvo = ['0.163.0-alpha.11', '2.1.300', '0.65.0-preview.0']
 
+  // 0.181.0-alpha.1 recém-publicada, sem o binário: reinstalar a mesma daria no mesmo.
+  it('quebrada na versão que o fabricante ainda publica, troca pela completa; inteira, não mexe', () => {
+    const plan = (executableReady) =>
+      planSystemUpdates({
+        catalog: [CATALOG[0]],
+        systemInstalls: [{ version: '0.181.0-alpha.1', executableReady }],
+        targetVersions: ['0.180.0-alpha.24'],
+        publishingVersions: ['0.181.0-alpha.1'],
+        appVersion: '0.1.694',
+      }).map(({ action, to }) => ({ action, to }))
+
+    assert.deepEqual(plan(false), [{ action: 'update', to: '0.180.0-alpha.24' }])
+    assert.deepEqual(plan(true), [{ action: 'current', to: '0.180.0-alpha.24' }])
+  })
+
   it('repara o shim ausente sem rebaixar um pacote global mais novo', () => {
     const plan = planSystemUpdates({
       catalog: [CATALOG[0]],
