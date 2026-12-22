@@ -3,7 +3,27 @@ import type { CliPluginEntry, CliPluginProvider } from '../../shared/types/cli-p
 /** A lista do marketplace do Claude passa de 3.000 itens: a tela mostra um trecho e a busca afunila. */
 export const PLUGIN_ROWS_LIMIT = 100
 
-export type PluginAction = 'install' | 'remove' | 'enable' | 'disable' | 'update'
+export type PluginAction =
+  | 'install'
+  | 'remove'
+  | 'enable'
+  | 'disable'
+  | 'update'
+  | 'add-marketplace'
+  | 'remove-marketplace'
+
+/**
+ * De onde o marketplace digitado vem (`dono/repo` é GitHub), para habilitar o
+ * botão e mostrar na confirmação; `null` se não for aceito. O main revalida.
+ */
+export function marketplaceOrigin(source: string): string | null {
+  const text = source.trim()
+  if (/^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/.test(text)) return `https://github.com/${text}`
+  if (/\s/.test(text) || !URL.canParse(text)) return null
+  const url = new URL(text)
+  // `href` mostra o domínio como a CLI vai ler (letra parecida vira `xn--`).
+  return url.protocol === 'https:' && !url.username && !url.password ? url.href : null
+}
 
 export function filterPlugins(entries: readonly CliPluginEntry[], query: string, limit = PLUGIN_ROWS_LIMIT) {
   const needle = query.trim().toLowerCase()
@@ -67,6 +87,22 @@ export function describeConfirmation(params: {
       return {
         title: `Remover ${target}?`,
         body: `Desinstala de ${where}. Os terminais já abertos continuam como estão.`,
+        confirmLabel: 'Remover',
+      }
+    case 'add-marketplace':
+      return {
+        title: `Adicionar o marketplace ${target}?`,
+        body: `Vale só para ${where}.${from} Um marketplace passa a oferecer código de terceiros a esta conta: adicione só de quem você confia. Nenhum plugin é instalado agora.`,
+        confirmLabel: 'Adicionar',
+      }
+    case 'remove-marketplace':
+      return {
+        title: `Remover o marketplace ${target}?`,
+        body: `Sai de ${where}.${from} ${
+          providerId === 'claude'
+            ? 'O Claude Code também desinstala os plugins que vieram dele e apaga as opções e os dados deles.'
+            : 'Os plugins já instalados dele somem da lista, mas o Codex não os apaga: remova antes os que não quiser manter.'
+        }`,
         confirmLabel: 'Remover',
       }
   }

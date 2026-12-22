@@ -466,5 +466,9 @@ vale só para aquela conta. A lista vem da própria CLI (o app não guarda cópi
   aparece na tela (instale esse pelo terminal, lendo o comando).
 - O Codex só instala e remove (a CLI dele não liga, desliga nem atualiza). O
   Gemini não tem catálogo: a extensão entra por endereço `https` do repositório.
-  Marketplaces novos ainda se adicionam pelo terminal.
+- Na aba **Marketplaces** (Claude e Codex) você adiciona um marketplace por
+  `dono/repositório` do GitHub ou endereço `https` (pasta local não entra) e
+  remove os que não quer, sempre com confirmação e só na conta escolhida. Ao
+  remover, o Claude Code desinstala junto os plugins que vieram dele; o Codex não
+  os apaga, então remova antes os que não quiser manter.
 - Contas do Claude por chave de API não aparecem (não têm pasta de plugins).

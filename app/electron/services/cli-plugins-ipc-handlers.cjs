@@ -13,6 +13,7 @@ function registerCliPluginsIpcHandlers({ service, ipc = ipcMain }) {
     accountId: typeof params?.accountId === 'string' && params.accountId ? params.accountId : undefined,
     pluginId: params?.pluginId,
     source: params?.source,
+    marketplace: params?.marketplace,
     enabled: params?.enabled === true,
     confirmed: params?.confirmed === true,
     includeAvailable: params?.includeAvailable === true,
@@ -32,6 +33,8 @@ function registerCliPluginsIpcHandlers({ service, ipc = ipcMain }) {
   handle('cli-plugins:remove', 'remove', 'Não foi possível remover o plugin.')
   handle('cli-plugins:set-enabled', 'setEnabled', 'Não foi possível alterar o plugin.')
   handle('cli-plugins:update', 'update', 'Não foi possível atualizar o plugin.')
+  handle('cli-plugins:add-marketplace', 'addMarketplace', 'Não foi possível adicionar o marketplace.')
+  handle('cli-plugins:remove-marketplace', 'removeMarketplace', 'Não foi possível remover o marketplace.')
 }
 
 module.exports = { registerCliPluginsIpcHandlers }

@@ -441,13 +441,13 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     layer: 'panel',
     owner: `${TOOLS}/CliPluginsPanel.tsx`,
     states: {
-      normal: 'Seletores de agente (Claude Code, Codex, Gemini CLI) e de conta, abas Instalados, Disponíveis e Marketplaces (as duas últimas só onde a CLI tem catálogo: o Gemini só tem Instalados), busca nos disponíveis e uma linha por plugin com versão, marketplace, origem e as ações que aquela CLI oferece',
+      normal: 'Seletores de agente (Claude Code, Codex, Gemini CLI) e de conta, abas Instalados, Disponíveis e Marketplaces (as duas últimas só onde a CLI tem catálogo: o Gemini só tem Instalados), busca nos disponíveis e uma linha por plugin com versão, marketplace, origem e as ações que aquela CLI oferece. A aba Marketplaces tem o campo de origem, o botão "Adicionar marketplace" e um "Remover" por marketplace',
       loading: '"Consultando a CLI da conta…" na primeira leitura; o ícone de atualizar gira enquanto qualquer leitura roda',
       empty: '"Nada instalado nesta conta."; "Nenhum plugin disponível com esse filtro…"; "Nenhum marketplace configurado nesta conta."',
       error: 'Faixa vermelha com a mensagem da CLI quando ela falha, não responde ou responde num formato desconhecido (a lista nunca vira vazia por engano); faixa de resultado vermelha quando a alteração falha',
       pending: 'Cartão âmbar de confirmação (role=alertdialog) com título, conta, origem e o aviso de que plugin executa código de terceiros; nada muda até Confirmar',
-      success: 'Faixa verde com a mensagem da própria CLI depois de instalar, ligar, desligar, atualizar ou remover; a lista é relida',
-      disabled: 'Ações ficam desabilitadas durante uma alteração ou com a confirmação aberta; plugin de escopo project/local não tem ações (só o escopo user é alterado); Codex não liga, não desliga e não atualiza; "Instalar por endereço" exige URL https',
+      success: 'Faixa verde com a mensagem da própria CLI depois de instalar, ligar, desligar, atualizar ou remover ("Marketplace adicionado." ao adicionar); a lista é relida',
+      disabled: 'Ações ficam desabilitadas durante uma alteração ou com a confirmação aberta; plugin de escopo project/local não tem ações (só o escopo user é alterado); Codex não liga, não desliga e não atualiza; "Instalar por endereço" exige URL https; "Adicionar marketplace" exige dono/repositório ou URL https',
       denied: 'Cancelar a confirmação descarta o pedido sem chamar a CLI',
     },
     controls: [
@@ -479,7 +479,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       {
         locator: 'void confirm()',
         kind: 'button',
-        effect: 'Envia a alteração com confirmed: true (cli-plugins:install, remove, set-enabled ou update); o main roda o comando da CLI no ambiente da conta, sem -y, no escopo user, e a lista é relida',
+        effect: 'Envia a alteração com confirmed: true (cli-plugins:install, remove, set-enabled, update, add-marketplace ou remove-marketplace); o main roda o comando da CLI no ambiente da conta, sem -y, no escopo user, e a lista é relida',
         failure: 'A CLI recusa (plugin que exige confirmar comando do marketplace, id inexistente, rede): faixa vermelha com a mensagem dela; alteração simultânea na mesma conta: "Já há uma alteração de plugin em andamento nesta conta."',
         disabledWhen: 'durante a alteração',
       },
@@ -498,6 +498,20 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         disabledWhen: 'endereço vazio ou fora de https://, ou durante uma alteração',
       },
       {
+        locator: 'Adicionar marketplace',
+        kind: 'button',
+        effect: 'Abre a confirmação, com a conta e a origem, para adicionar o marketplace digitado (dono/repositório ou URL https); Enter no campo faz o mesmo',
+        failure: 'Caminho local ou endereço sem https: botão desabilitado, e o main recusa de novo; repositório inexistente ou sem acesso: faixa vermelha com a mensagem da CLI',
+        disabledWhen: 'origem não aceita, durante uma alteração ou com outra confirmação aberta',
+      },
+      {
+        locator: 'Remover o marketplace',
+        kind: 'button',
+        effect: 'Abre a confirmação para remover o marketplace da conta, avisando que o Claude Code desinstala os plugins dele e o Codex não os apaga',
+        failure: 'A CLI recusa (marketplace embutido ou declarado em outro escopo): faixa vermelha com a mensagem dela',
+        disabledWhen: 'durante uma alteração ou com outra confirmação aberta',
+      },
+      {
         locator: 'ask({ action, target: entry.name',
         kind: 'button',
         effect: 'Abre a confirmação da ação da linha (Instalar, Ligar, Desligar, Atualizar ou Remover); nada roda antes de Confirmar',
@@ -509,8 +523,8 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       'pastas da própria CLI na conta escolhida (CLAUDE_CONFIG_DIR, CODEX_HOME, HOME do Gemini): o app não guarda lista nem cache',
       'estado da tela (aba, busca, confirmação) só em memória',
     ],
-    ipc: ['cli-accounts:list', 'cli-plugins:list', 'cli-plugins:install', 'cli-plugins:remove', 'cli-plugins:set-enabled', 'cli-plugins:update'],
-    dependsOn: ['cli-plugins-view (filterPlugins, describeConfirmation, canChangeEntry)', 'FelixoSelect', 'CanvasPanel'],
+    ipc: ['cli-accounts:list', 'cli-plugins:list', 'cli-plugins:install', 'cli-plugins:remove', 'cli-plugins:set-enabled', 'cli-plugins:update', 'cli-plugins:add-marketplace', 'cli-plugins:remove-marketplace'],
+    dependsOn: ['cli-plugins-view (filterPlugins, describeConfirmation, canChangeEntry, marketplaceOrigin)', 'FelixoSelect', 'CanvasPanel'],
     tests: [
       { file: 'src/features/canvas/services/cli-plugins-view.test.ts' },
       { file: 'electron/services/cli-plugins-service.test.cjs' },

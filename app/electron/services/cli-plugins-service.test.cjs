@@ -3,7 +3,7 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
 
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const { createCliPluginsService, validateGeminiSource } = require('./cli-plugins-service.cjs')
+const { createCliPluginsService, validateHttpsSource } = require('./cli-plugins-service.cjs')
 
 /** CLI falsa: guarda cada chamada e responde pelo que o teste pedir. */
 function setup(responder, accountEnv = { CLAUDE_CONFIG_DIR: 'temp-conta' }) {
@@ -75,7 +75,15 @@ test('claude: sem includeAvailable a lista é um array só de instalados', async
 test('codex: separa instalados e disponíveis e não oferece ligar nem atualizar', async () => {
   const { service } = setup(({ args }) =>
     args.includes('marketplace')
-      ? ok(JSON.stringify({ marketplaces: [{ name: 'mk', root: 'raiz' }] }))
+      ? ok(
+          JSON.stringify({
+            marketplaces: [
+              { name: 'mk', root: 'raiz' },
+              // Formato do Codex 0.180: a origem é o repositório, não a pasta de cache.
+              { name: 'git', root: 'cache', marketplaceSource: { sourceType: 'git', source: 'https://github.com/o/mk.git' } },
+            ],
+          }),
+        )
       : ok(
           JSON.stringify({
             installed: [],
@@ -88,7 +96,7 @@ test('codex: separa instalados e disponíveis e não oferece ligar nem atualizar
   const result = await service.list({ providerId: 'codex', includeAvailable: true })
   assert.equal(result.available[0].id, 'demo@mk')
   assert.equal(result.capabilities.toggle, false)
-  assert.equal(result.marketplaces[0].origin, 'raiz')
+  assert.deepEqual(result.marketplaces.map((m) => m.origin), ['raiz', 'https://github.com/o/mk.git'])
   const toggled = await service.setEnabled({
     providerId: 'codex',
     pluginId: 'demo@mk',
@@ -134,7 +142,7 @@ test('lista que a CLI não entrega ou em formato desconhecido vira erro, não li
   assert.match(result.message, /formato/)
 })
 
-test('nada instala, remove, liga ou atualiza sem confirmed === true', async () => {
+test('nada instala, remove, liga, atualiza ou mexe em marketplace sem confirmed === true', async () => {
   const { service, calls } = setup(() => ok('{}'))
   for (const confirmed of [undefined, false, 'true', 1]) {
     for (const [action, params] of [
@@ -142,6 +150,8 @@ test('nada instala, remove, liga ou atualiza sem confirmed === true', async () =
       ['remove', { pluginId: 'a@mk' }],
       ['setEnabled', { pluginId: 'a@mk', enabled: true }],
       ['update', { pluginId: 'a@mk' }],
+      ['addMarketplace', { source: 'dono/repo' }],
+      ['removeMarketplace', { marketplace: 'mk' }],
     ]) {
       const result = await service[action]({ providerId: 'claude', confirmed, ...params })
       assert.equal(result.ok, false)
@@ -180,11 +190,53 @@ test('o id do plugin é validado antes de virar argumento', async () => {
   assert.equal(calls.length, 0)
 })
 
+test('marketplace: adiciona e remove no escopo user da conta, por dono/repo ou https, sem -y', async () => {
+  const { service, calls } = setup(() => ok('{"outcome":"ok","message":"Clonando...\\nSuccessfully added"}'))
+  const base = { accountId: 'c1', confirmed: true }
+  const added = await service.addMarketplace({ ...base, providerId: 'claude', source: 'dono/repo' })
+  assert.deepEqual(added, { ok: true, message: 'Marketplace adicionado.' }, 'sem o log do clone na tela')
+  await service.addMarketplace({ ...base, providerId: 'codex', source: 'https://git.exemplo.com/time/mk.git' })
+  await service.removeMarketplace({ ...base, providerId: 'claude', marketplace: 'mk' })
+  await service.removeMarketplace({ ...base, providerId: 'codex', marketplace: 'mk' })
+  assert.deepEqual(
+    calls.map((c) => c.args),
+    [
+      ['plugin', 'marketplace', 'add', 'dono/repo', '--scope', 'user', '--json'],
+      ['plugin', 'marketplace', 'add', 'https://git.exemplo.com/time/mk.git', '--json'],
+      ['plugin', 'marketplace', 'remove', 'mk', '--scope', 'user', '--json'],
+      ['plugin', 'marketplace', 'remove', 'mk', '--json'],
+    ],
+  )
+  assert.equal(calls[0].env.CLAUDE_CONFIG_DIR, 'temp-conta')
+  assert.equal('ANTHROPIC_API_KEY' in calls[0].env, false)
+})
+
+test('marketplace: caminho local, opção disfarçada, credencial na URL e Gemini não chegam à CLI', async () => {
+  const { service, calls } = setup(() => ok('{}'))
+  const sources = [
+    ...['./mk', '../mk', 'C:\\mk', 'C:/mk', '/srv/mk', '~/mk', 'mk', 'a/b/c', 'a/..', 'a b/c', '-y/x', '--sparse'],
+    ...['file:///srv/mk', 'http://x/y', 'git@github.com:o/r.git', 'ssh://git@github.com/o/r', 'https://u:p@github.com/o/r'],
+    ...['', undefined],
+  ]
+  for (const source of sources) {
+    const result = await service.addMarketplace({ providerId: 'claude', source, confirmed: true })
+    assert.equal(result.ok, false, String(source))
+  }
+  for (const marketplace of ['--scope', 'a b', 'a;rm', '../x', '', undefined]) {
+    const result = await service.removeMarketplace({ providerId: 'codex', marketplace, confirmed: true })
+    assert.equal(result.ok, false, String(marketplace))
+  }
+  const gemini = { providerId: 'gemini', source: 'o/r', marketplace: 'mk', confirmed: true }
+  assert.equal((await service.addMarketplace(gemini)).ok, false)
+  assert.equal((await service.removeMarketplace(gemini)).ok, false)
+  assert.equal(calls.length, 0)
+})
+
 test('gemini instala só por URL https, com o consentimento dado pela confirmação do app', async () => {
-  assert.equal(validateGeminiSource('http://github.com/o/g'), null)
-  assert.equal(validateGeminiSource('C:\\pasta\\ext'), null)
-  assert.equal(validateGeminiSource('https://u:p@github.com/o/g'), null)
-  assert.equal(validateGeminiSource('https://github.com/o/g x'), null)
+  assert.equal(validateHttpsSource('http://github.com/o/g'), null)
+  assert.equal(validateHttpsSource('C:\\pasta\\ext'), null)
+  assert.equal(validateHttpsSource('https://u:p@github.com/o/g'), null)
+  assert.equal(validateHttpsSource('https://github.com/o/g x'), null)
   const { service, calls } = setup(() => ok('instalada'))
   const result = await service.install({ providerId: 'gemini', source: 'https://github.com/o/g', confirmed: true })
   assert.equal(result.ok, true)
