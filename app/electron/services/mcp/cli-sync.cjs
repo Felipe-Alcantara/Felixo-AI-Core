@@ -105,7 +105,7 @@ function createCliSync({ registry, userData, home = os.homedir(), env = {}, plat
       const marca = marcas[id]
       const nossa = Boolean(marca && entrada && digest(entrada) === marca.digital)
       const semSegredo = server?.segredos.some((nome) => !server.secretValues[nome])
-      const querida = server && !semSegredo ? toCliEntry(cli, server) : null
+      const querida = server && !semSegredo ? toCliEntry(cli, server, path.join(userData, 'mcp', 'bin')) : null
       const desejado = querida && digest(querida)
       let escrever
 

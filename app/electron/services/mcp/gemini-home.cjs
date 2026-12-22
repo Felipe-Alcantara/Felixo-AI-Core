@@ -9,6 +9,7 @@
  * O segredo vai no ambiente do terminal e o arquivo leva só `${VAR}`.
  */
 
+const crypto = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -45,8 +46,28 @@ function comNavegadorEmbutido(settings) {
   }
 }
 
+/**
+ * O Gemini recusa `ELECTRON_RUN_AS_NODE` no `env` de um MCP (medido no 0.76): sem ela o programa do
+ * app abre como janela, e o servidor instalado por npm nunca conecta. Um atalho em `pasta` liga a
+ * variável já dentro do processo do servidor.
+ */
+function comandoParaOGemini({ command, args, env }, pasta, { platformName = process.platform, fileSystem = fs } = {}) {
+  const { ELECTRON_RUN_AS_NODE: comoNode, ...resto } = env
+  if (comoNode === undefined || !pasta) return { command, args, env }
+  const windows = platformName === 'win32'
+  const nome = `node-do-app-${crypto.createHash('sha1').update(command).digest('hex').slice(0, 8)}`
+  const atalho = path.join(pasta, windows ? `${nome}.cmd` : nome)
+  const conteudo = windows
+    ? // `chcp`: sem ele o cmd lê o arquivo na página de código da máquina e erra caminho com acento.
+      `@echo off\r\nchcp 65001 >nul\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${command.replaceAll('%', '%%')}" %*\r\n`
+    : `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec '${command.replaceAll("'", `'\\''`)}' "$@"\n`
+  fileSystem.mkdirSync(pasta, { recursive: true })
+  fileSystem.writeFileSync(atalho, conteudo, { mode: 0o755 })
+  return { command: atalho, args, env: resto }
+}
+
 /** `mcpServers` do settings.json (url + `type: "http"`; o `httpUrl` está obsoleto) e o ambiente com os segredos. */
-function geminiServers(servers) {
+function geminiServers(servers, pastaDeAtalhos) {
   const mcpServers = {}
   const env = {}
   for (const server of servers) {
@@ -63,20 +84,22 @@ function geminiServers(servers) {
     }
     mcpServers[server.id] =
       server.transporte === 'stdio'
-        ? { command: server.comando, args: server.args, env: { ...server.env, ...segredos }, ...fora }
+        ? { ...comandoParaOGemini({ command: server.comando, args: server.args, env: { ...server.env, ...segredos } }, pastaDeAtalhos), ...fora }
         : { url: server.url, type: 'http', headers: { ...server.cabecalhos, ...segredos }, ...fora }
   }
   return { mcpServers, env }
 }
 
 /** Os mesmos servidores no formato do `session/new` do ACP: os segredos seguem na mensagem, sem arquivo. */
-function acpMcpServers(servers) {
+function acpMcpServers(servers, pastaDeAtalhos) {
   const pares = (valores) => Object.entries(valores).map(([name, value]) => ({ name, value }))
-  return servers.map((server) =>
-    server.transporte === 'stdio'
-      ? { name: server.id, command: server.comando, args: server.args, env: pares({ ...server.env, ...server.secretValues }) }
-      : { type: 'http', name: server.id, url: server.url, headers: pares({ ...server.cabecalhos, ...server.secretValues }) },
-  )
+  return servers.map((server) => {
+    if (server.transporte !== 'stdio') {
+      return { type: 'http', name: server.id, url: server.url, headers: pares({ ...server.cabecalhos, ...server.secretValues }) }
+    }
+    const { command, args, env } = comandoParaOGemini({ command: server.comando, args: server.args, env: { ...server.env, ...server.secretValues } }, pastaDeAtalhos)
+    return { name: server.id, command, args, env: pares(env) }
+  })
 }
 
 /**
@@ -106,7 +129,7 @@ function buildGeminiHome({ servers, env = {}, root, name, platformName = process
   if (novos.length === 0) return { ignorados }
 
   const embutido = novos.some((server) => server.origem === CHROME_DEVTOOLS)
-  const entrega = geminiServers(novos.filter((server) => server.origem !== CHROME_DEVTOOLS))
+  const entrega = geminiServers(novos.filter((server) => server.origem !== CHROME_DEVTOOLS), path.join(path.dirname(root), 'bin'))
   let sombra
   try {
     // Conversas e histórico precisam nascer na pasta verdadeira, onde o app os procura.
@@ -231,4 +254,4 @@ function cleanupGeminiHomes(root, fileSystem = fs) {
   for (const nome of nomes) disposeGeminiHome(path.join(root, nome), fileSystem)
 }
 
-module.exports = { acpMcpServers, buildGeminiHome, cleanupGeminiHomes, geminiServers }
+module.exports = { acpMcpServers, buildGeminiHome, comandoParaOGemini, cleanupGeminiHomes, geminiServers }

@@ -4,8 +4,9 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const crossSpawn = require('cross-spawn')
 
-const { acpMcpServers, buildGeminiHome, cleanupGeminiHomes } = require('./gemini-home.cjs')
+const { acpMcpServers, buildGeminiHome, cleanupGeminiHomes, comandoParaOGemini, geminiServers } = require('./gemini-home.cjs')
 
 const OBS = { id: 'obs', transporte: 'stdio', comando: 'obs-mcp', args: ['--porta', '4455'], env: { OBS_HOST: 'localhost' }, secretValues: { OBS_PASSWORD: 'SEGREDO-OBS' } }
 const ZAP = { id: 'whats-app', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', cabecalhos: {}, secretValues: { 'X-Token': 'SEGREDO-ZAP' } }
@@ -200,6 +201,27 @@ test('ACP: o mesmo servidor no formato do session/new, com o segredo dentro da m
     { name: 'obs', command: 'obs-mcp', args: ['--porta', '4455'], env: [{ name: 'OBS_HOST', value: 'localhost' }, { name: 'OBS_PASSWORD', value: 'SEGREDO-OBS' }] },
     { type: 'http', name: 'whats-app', url: ZAP.url, headers: [{ name: 'X-Token', value: 'SEGREDO-ZAP' }] },
   ])
+})
+
+test('o Gemini recusa ELECTRON_RUN_AS_NODE: o servidor npm entra por um atalho que liga a variável', () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-atalho-'))
+  try {
+    const npm = { id: 'x', transporte: 'stdio', comando: process.execPath, args: ['s.mjs'], env: { ELECTRON_RUN_AS_NODE: '1', A: '1' }, cabecalhos: {}, segredos: [], secretValues: {} }
+    const sessao = geminiServers([npm], pasta).mcpServers.x
+    const [chat] = acpMcpServers([npm], pasta)
+    assert.deepEqual([sessao.env, sessao.args], [{ A: '1' }, ['s.mjs']])
+    assert.deepEqual([chat.command, chat.env], [sessao.command, [{ name: 'A', value: '1' }]])
+    assert.notEqual(sessao.command, process.execPath)
+    // O atalho roda de verdade, com o caminho do programa (que aqui tem espaço no Windows) e os argumentos.
+    const saida = crossSpawn.sync(sessao.command, ['-p', 'process.env.ELECTRON_RUN_AS_NODE + process.argv[1]', 'ok'], { encoding: 'utf8', env: {} })
+    assert.equal(saida.stdout.trim(), '1ok')
+    // Sem a variável, ou sem pasta para o atalho, o cadastro vai como está.
+    const outro = { command: 'uvx', args: [], env: { A: '1' } }
+    assert.deepEqual(comandoParaOGemini(outro, pasta), outro)
+    assert.equal(geminiServers([npm]).mcpServers.x.command, process.execPath)
+  } finally {
+    fs.rmSync(pasta, { recursive: true, force: true })
+  }
 })
 
 test('se devolver um arquivo falhar, não sobra cópia na pasta da pessoa e ele volta na vez seguinte', () => {
