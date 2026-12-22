@@ -364,7 +364,9 @@ function hashEvidence(providerId, failureClass, evidence) {
  *   signal?: { stopped?: boolean, timedOut?: boolean } | null,
  *   code?: string | number | null,
  *   httpStatus?: number | null,
- * }} [input] - `code`/`httpStatus`: o que a CLI devolveu estruturado (só na origem `fluxo`).
+ *   skipClasses?: Set<string>,
+ * }} [input] - `code`/`httpStatus`: o que a CLI devolveu estruturado (só na origem `fluxo`);
+ *   `skipClasses`: classes a pular na escolha pelo texto.
  * @returns {{
  *   failureClass: 'limit' | 'billing' | 'auth' | 'network' | 'provider' | 'timeout' | 'cancelled' | 'unknown',
  *   scope: 'account' | 'model',
@@ -483,7 +485,8 @@ function classifyFailureFromText(input = {}) {
     candidates.push({ failureClass: 'timeout', scope: 'account', ambiguous: false, capacity: false, lineIndex: -1 })
   }
 
-  const chosen = candidates.sort(compareCandidates)[0]
+  // `skipClasses`: classes que quem chama já tratou; vale a próxima em precedência.
+  const chosen = candidates.sort(compareCandidates).find((candidate) => !input?.skipClasses?.has(candidate.failureClass))
   if (!chosen) {
     return { ...base, notice }
   }

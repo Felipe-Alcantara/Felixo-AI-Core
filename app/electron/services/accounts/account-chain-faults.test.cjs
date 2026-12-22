@@ -642,6 +642,23 @@ test('a mesma evidência 50× (redesenho da TUI e detecção repetida) gera 1 pr
   })
 })
 
+test('login antigo ainda na tela não esconde o limite: o redesenho traz os dois e a cadeia propõe pelo limite', async () => {
+  // Linhas como o Claude 2.1.355 as imprime em tela cheia, medidas com a CLI real.
+  const login = '∷ Please run /login · API Error: 401 OAuth token has expired.\r\n'
+  const limite = "  ⎿  You've hit your 5-hour limit · resets 1:59pm (America/Sao_Paulo)\r\n"
+  await comCadeia(async (env) => {
+    env.ligarCadeia()
+    env.abrir('origem', { accountId: 'conta-d' })
+    const doLogin = await propor(env, 'origem', login)
+    assert.equal(doLogin.failureClass, 'auth')
+    assert.equal((await env.service.decline({ proposalId: doLogin.id, reason: 'later' })).ok, true)
+
+    const doLimite = await propor(env, 'origem', `\x1b[H${login}\r\n${limite}`)
+    assert.equal(doLimite.failureClass, 'limit')
+    assertSemTrocaSozinha(env, 1)
+  })
+})
+
 test('laço A→B→C→A: para no teto de saltos, conta em espera ou visitada nunca é destino e a origem continuada só avisa', async () => {
   await comCadeia(async (env) => {
     env.ligarCadeia({ membros: ['conta-a', 'conta-b', 'conta-c'], maxHops: 2 })

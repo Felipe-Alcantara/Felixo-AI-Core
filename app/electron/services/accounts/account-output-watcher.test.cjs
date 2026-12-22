@@ -493,6 +493,91 @@ test('a frase partida entre duas varreduras ainda é lida inteira: o que chegou 
   assert.deepEqual(vigia.watcher.scan().map((item) => item.failure.failureClass), ['limit'])
 })
 
+// Linhas como o Claude 2.1.355 as imprime em tela cheia (tela alternativa), medidas com a CLI real.
+const CLAUDE_LOGIN_401 =
+  '∷ \x1b[3m\x1b[1CPlease run /login · API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing\x1b[m\r\n  token.'
+const CLAUDE_HIT_LIMIT = "  ⎿  You've hit your 5-hour limit · resets 1:59pm (America/Sao_Paulo)"
+/** Quadro de tela cheia: a CLI reenvia tudo o que está à vista, inclusive a linha antiga de login. */
+const quadro = (...linhas) => `\x1b[H\x1b[K\r\n${linhas.join('\x1b[K\r\n\x1b[K\r\n')}\x1b[K\r\n`
+
+test('o redesenho de tela cheia traz o login antigo de volta junto com o limite novo, e o limite sai', () => {
+  // Com conversa longa o quadro passa da cauda lida: aí tudo o que há nela é novo.
+  for (const conversa of [[], Array.from({ length: 60 }, (_, index) => `  linha ${index} da conversa ${'·'.repeat(80)}`)]) {
+    const vigia = criarVigia()
+    vigia.write(quadro(CLAUDE_LOGIN_401))
+    assert.deepEqual(vigia.watcher.scan().map((item) => item.failure.failureClass), ['auth'])
+
+    vigia.write(quadro(...conversa, CLAUDE_LOGIN_401, '❯ segunda mensagem', CLAUDE_HIT_LIMIT))
+    assert.deepEqual(vigia.watcher.scan().map((item) => item.failure.failureClass), ['limit'])
+
+    vigia.write(quadro(...conversa, CLAUDE_LOGIN_401, '❯ segunda mensagem', CLAUDE_HIT_LIMIT))
+    assert.deepEqual(vigia.watcher.scan(), [], 'o mesmo quadro de novo não repete nenhum dos dois')
+  }
+})
+
+test('o aviso de token recusado do Claude não vira falha nova quando a largura do terminal muda', () => {
+  const vigia = criarVigia()
+  vigia.write(`${CLAUDE_LOGIN_401}\r\n`)
+  assert.deepEqual(vigia.watcher.scan().map((item) => item.failure.failureClass), ['auth'])
+  // Redimensionado, o mesmo aviso volta cortado em outro ponto.
+  vigia.write(`\x1b[H${CLAUDE_LOGIN_401.replace(' refresh your existing', ' refresh your existi')}\r\n`)
+  assert.deepEqual(vigia.watcher.scan(), [])
+})
+
+test('a segunda linha do mesmo limite não vira outro limite no redesenho', () => {
+  const vigia = criarVigia()
+  const limite = [CLAUDE_HIT_LIMIT, '∷ Usage limit reached · set to continue automatically at 1:59pm']
+  vigia.write(quadro(CLAUDE_LOGIN_401))
+  vigia.watcher.scan()
+  vigia.write(quadro(CLAUDE_LOGIN_401, ...limite))
+  assert.equal(vigia.watcher.scan().length, 1)
+  vigia.write(quadro(CLAUDE_LOGIN_401, ...limite))
+  assert.deepEqual(vigia.watcher.scan(), [])
+})
+
+test('login e limite novos na mesma leitura: os dois saem, sem depender de a CLI escrever mais', () => {
+  const vigia = criarVigia()
+  vigia.write(quadro(CLAUDE_LOGIN_401, CLAUDE_HIT_LIMIT))
+  vigia.advance(OUTPUT_WATCHER_MAX_WAIT_MS)
+  assert.deepEqual(vigia.detections.map((item) => item.failure.failureClass), ['auth', 'limit'])
+  assert.equal(vigia.activeTimers().length, 0)
+})
+
+test('o aviso de login do Codex, quebrado em outro ponto pelo redimensionamento, continua sendo o mesmo', () => {
+  const vigia = criarVigia({ providerId: 'codex' })
+  const aviso = '■ Your access token could not be refreshed because you have since logged out or signed in to another account.'
+  vigia.write(`${aviso} Please\r\nsign in again.\r\n`)
+  assert.equal(vigia.watcher.scan().length, 1)
+  vigia.write(`\x1b[H${aviso.replace(' account.', '')}\r\naccount. Please sign in again.\r\n`)
+  assert.deepEqual(vigia.watcher.scan(), [])
+})
+
+test('o limite que volta depois de um Enter sai marcado repeat mesmo com o login antigo ainda na janela', () => {
+  const vigia = criarVigia()
+  vigia.write(`${CLAUDE_LOGIN_401}\r\n`)
+  vigia.watcher.scan()
+  vigia.write(`${CLAUDE_HIT_LIMIT}\r\n`)
+  vigia.watcher.scan()
+
+  vigia.submit()
+  vigia.write(`❯ de novo\r\n${CLAUDE_HIT_LIMIT}\r\n`)
+  assert.deepEqual(
+    vigia.watcher.scan().map((item) => [item.failure.failureClass, item.repeat]),
+    [['limit', true]],
+  )
+})
+
+test('redimensionar depois do primeiro aviso não conta como o limite voltando', () => {
+  const vigia = criarVigia()
+  vigia.submit()
+  vigia.write(quadro(CLAUDE_HIT_LIMIT))
+  assert.equal(vigia.watcher.scan().length, 1)
+
+  // O redesenho não tem Enter próprio: o daquela mensagem já valeu na primeira detecção.
+  vigia.write(quadro(CLAUDE_HIT_LIMIT))
+  assert.deepEqual(vigia.watcher.scan(), [])
+})
+
 /** O banner de limite desenhado pela própria CLI, gravado por `scripts/record-limit-banner.cjs`: uma gravação por CLI e sistema. */
 const LIMIT_BANNERS_DIR = path.join(__dirname, '..', '..', '__fixtures__', 'limit-banners')
 function gravacoesDoBanner() {

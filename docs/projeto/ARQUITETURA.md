@@ -2702,6 +2702,15 @@ renderer (useAccountContinuation) → redige o histórico no main → cria o blo
         └─ o main confere o ticket → confirmed→spawning→spawned (CAS)
 ```
 
+A taxonomia devolve só a falha de maior precedência da janela. Quando ela já
+saiu (um login antigo ainda na tela, que o redesenho manda de novo), a vigia
+escolhe a de maior precedência **que ainda não saiu**, classe por classe: dentro
+de uma classe conta só a linha que a taxonomia escolhe, para a segunda linha do
+mesmo aviso não virar outra falha. Sai uma falha por varredura; havendo outra
+nova na mesma tela, a vigia varre de novo sem esperar mais saída. As frases de
+login longas (`hashByPhrase`) são identificadas pela frase, porque a linha quebra
+em outro ponto quando o terminal muda de largura.
+
 A vigia só existe em terminal de agente cujo provedor tem frases (Claude, Codex e
 Gemini). Shell e Openia não pagam nada além de um `if`. Rede, servidor, tempo
 esgotado e cancelamento nunca põem conta em espera nem geram proposta. O limite

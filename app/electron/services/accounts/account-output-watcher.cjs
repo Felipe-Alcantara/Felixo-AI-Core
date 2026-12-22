@@ -178,8 +178,6 @@ function createAccountOutputWatcher({
   let noticeVisible = false
   /** Total de saída no último Enter da pessoa; `null` = nada armado. */
   let submittedAt = null
-  /** Total de saída na última varredura: o que passou disso chegou depois dela. */
-  let scannedChars = 0
 
   function warn(message, error) {
     try {
@@ -225,8 +223,11 @@ function createAccountOutputWatcher({
       // Visto de novo (a TUI redesenhou o aviso) também renova a recência:
       // o aviso que continua na tela é o último a ser esquecido.
       remember(failure.evidenceHash, failure.failureClass)
+      // Consome o Enter também na primeira vez: sem isso o redesenho seguinte (redimensionar o
+      // bloco) saía como o limite voltando.
+      const afterSubmit = repeatedAfterSubmit(failure.evidenceHash, tail)
       if (!known) emit({ kind: 'failure', failure, detectedAt }, emitted)
-      else if (repeatedAfterSubmit(failure.evidenceHash, tail)) emit({ kind: 'failure', failure, detectedAt, repeat: true }, emitted)
+      else if (afterSubmit) emit({ kind: 'failure', failure, detectedAt, repeat: true }, emitted)
     }
 
     // O aviso de reset não tem evidência própria no resultado: vale a
@@ -251,11 +252,6 @@ function createAccountOutputWatcher({
       tail = firstBreak ? tail.slice(firstBreak.index) : ''
     }
 
-    // O que a sessão emitiu desde a varredura anterior (sem `readOutputChars`, nada se sabe).
-    const outputChars = typeof readOutputChars === 'function' ? readOutputChars() : null
-    const freshChars = Number.isFinite(outputChars) ? outputChars - scannedChars : 0
-    if (Number.isFinite(outputChars)) scannedChars = outputChars
-
     const lower = tail.toLowerCase()
     if (!passesPrefilter(lower, prefilterWords)) {
       noticeVisible = false
@@ -263,36 +259,37 @@ function createAccountOutputWatcher({
     }
     stats.prefilterHits += 1
     const result = classifyLines(tail, lower)
-    return emitNew(result, tail, unmaskedFailure(result, tail, freshChars))
+    const emitted = emitNew(result, tail, unmaskedFailure(result, tail, lower))
+    // Sai uma falha por varredura. Havendo outra nova na mesma tela, ela não pode depender de a CLI
+    // escrever mais (parada no limite, ela não escreve): marca outra varredura.
+    const next = emitted.length > 0 ? unmaskedFailure(result, tail, lower) : null
+    if (next?.evidenceHash && !next.fallback && !seen.has(next.evidenceHash)) push()
+    return emitted
   }
 
   /**
    * A taxonomia devolve só a falha de maior precedência da janela. Se ela já
-   * saiu (um login antigo que continua na tela), uma falha nova de classe mais
-   * baixa ficaria escondida até a antiga sair da janela: um limite novo não
-   * era detectado. Então, só nesse caso, classifica o que chegou desde a
-   * última varredura, recuando até o começo da linha em que esse trecho
-   * começa (uma frase partida entre duas varreduras chega inteira). A janela
-   * inteira continua valendo para o aviso de reset e para a reemissão.
-   *
-   * Limite: se a CLI redesenha a tela inteira, a linha antiga volta no trecho
-   * novo e a precedência continua valendo até ela sair da tela.
+   * saiu (um login antigo que continua na tela, e que o redesenho de tela
+   * cheia manda de novo), um limite novo ficava escondido atrás dela. Então
+   * vale a de maior precedência que ainda não saiu, classe por classe: dentro
+   * da classe conta só a linha que a taxonomia escolhe, senão a segunda linha
+   * do mesmo aviso viraria outra falha. Sem nada novo, vale o que a CLI
+   * imprimiu depois do último Enter (o limite voltando sob o login antigo).
    */
-  function unmaskedFailure(result, tail, freshChars) {
-    if (result.failureClass === 'unknown' || !result.evidenceHash || !seen.has(result.evidenceHash)) return result
-    if (!(freshChars > 0) || freshChars >= tail.length) return result
-    const cut = tail.length - freshChars
-    const lineStart = Math.max(tail.lastIndexOf('\n', cut - 1), tail.lastIndexOf('\r', cut - 1)) + 1
-    const fresh = tail.slice(lineStart)
-    const lower = fresh.toLowerCase()
-    if (!passesPrefilter(lower, prefilterWords)) return result
-    const freshResult = classifyLines(fresh, lower)
-    const isNew = !freshResult.fallback && freshResult.failureClass !== 'unknown' && freshResult.evidenceHash && !seen.has(freshResult.evidenceHash)
-    return isNew ? freshResult : result
+  function unmaskedFailure(result, tail, lower) {
+    const skipClasses = new Set()
+    let unseen = result
+    while (unseen.evidenceHash && seen.has(unseen.evidenceHash)) {
+      skipClasses.add(unseen.failureClass)
+      unseen = classifyLines(tail, lower, skipClasses)
+    }
+    if (unseen.evidenceHash && !unseen.fallback) return unseen
+    const printed = printedAfterSubmit(tail)
+    return printed?.evidenceHash && !printed.fallback ? printed : result
   }
 
   /** Só as últimas linhas com palavra do provedor vão à taxonomia. */
-  function classifyLines(tail, lower) {
+  function classifyLines(tail, lower, skipClasses) {
     // Linha a linha, de trás para frente: só as que têm palavra do provedor.
     // `toLowerCase` nunca cria nem apaga um LF, então as duas listas se
     // correspondem posição a posição.
@@ -303,7 +300,7 @@ function createAccountOutputWatcher({
       if (passesPrefilter(lowerLines[index], prefilterWords)) kept.push(rawLines[index])
     }
     kept.reverse()
-    return classifyFailure({ text: kept.join('\n'), origin: 'pty', providerId })
+    return classifyFailure({ text: kept.join('\n'), origin: 'pty', providerId, skipClasses })
   }
 
   /**
@@ -312,14 +309,19 @@ function createAccountOutputWatcher({
    * uma reemissão.
    */
   function repeatedAfterSubmit(evidenceHash, tail) {
-    if (submittedAt === null || typeof readOutputChars !== 'function') return false
-    const fresh = readOutputChars() - submittedAt
-    if (!(fresh > 0)) return false
-    const after = tail.slice(-Math.min(fresh, tail.length))
-    const lower = after.toLowerCase()
-    if (!passesPrefilter(lower, prefilterWords) || classifyLines(after, lower).evidenceHash !== evidenceHash) return false
+    if (printedAfterSubmit(tail)?.evidenceHash !== evidenceHash) return false
     submittedAt = null
     return true
+  }
+
+  /** A falha no que a CLI imprimiu depois do último Enter; `null` sem Enter armado ou sem nada. */
+  function printedAfterSubmit(tail) {
+    if (submittedAt === null || typeof readOutputChars !== 'function') return null
+    const fresh = readOutputChars() - submittedAt
+    if (!(fresh > 0)) return null
+    const after = tail.slice(-Math.min(fresh, tail.length))
+    const lower = after.toLowerCase()
+    return passesPrefilter(lower, prefilterWords) ? classifyLines(after, lower) : null
   }
 
   /** @returns {OutputDetection[]} */
