@@ -18,6 +18,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { ipcMain } = require('electron')
+const { trackInstall } = require('../core/active-installs.cjs')
 const { detectCli } = require('../core/cli-detector.cjs')
 const { listOfficialAiClis } = require('../core/official-cli-catalog.cjs')
 const { getManagedCliLayout, getNpmRegistryCacheDir } = require('../core/managed-cli-paths.cjs')
@@ -242,7 +243,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       return running
     }
 
-    running = installMissingClis(reason)
+    running = trackInstall('auto-install', (signal) => installMissingClis(reason, signal))
       .catch((error) =>
         setStatus({
           state: 'error',
@@ -259,7 +260,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     return running
   }
 
-  async function installMissingClis(reason) {
+  /** `signal` abortado = o app está fechando: nada novo começa e nada vira falha da versão. */
+  async function installMissingClis(reason, signal) {
     const npmCliPath = resolveNpmCliPath()
 
     if (!npmCliPath) {
@@ -275,6 +277,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
 
     const catalog = getAutoInstallableClis(listOfficialAiClis())
     const detections = await detectWithSecondChance(catalog, detect)
+    if (signal.aborted) return status
     prepareRuntime()
 
     const latestPackages = await resolveLatestPackages({
@@ -285,7 +288,9 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       layout,
       platformName,
       arch,
+      signal,
     })
+    if (signal.aborted) return status
     const publishingVersions = latestPackages.map((item) => item.publishingVersion ?? null)
     const managedVersions = catalog.map((cli) =>
       getManagedCliPackageVersion({
@@ -323,6 +328,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     const updates = []
 
     for (const [index, cli] of pending.entries()) {
+      if (signal.aborted) break
       updateCliProgress(progress, cli.id, { state: 'installing' })
       setStatus({
         state: 'installing',
@@ -371,6 +377,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
             nodeExecutable: getNodeExecutable(),
             layout,
             cacheDir,
+            signal,
             // Alvo que acabou de vir do registry: a lista de versões do cache pode
             // ser de antes da publicação dele (ETARGET). O do manifesto só existe
             // quando o registry não respondeu, e aí o cache é o que vale.
@@ -387,6 +394,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         backupRoot,
         update,
       })
+      // Sem registrar: a próxima abertura instala de novo.
+      if (signal.aborted && !result.ok) break
 
       // O que sai daqui vai para a interface, para o arquivo de estado e para
       // o log de QA — os três podem ser copiados para suporte. A saída do npm
@@ -448,8 +457,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     }
 
     const systemResults = [
-      ...(await updateSystemInstalls({ catalog, latestPackages, publishingVersions, attempts, reason })),
-      ...(await updateExternalInstalls({ catalog, latestPackages, publishingVersions, attempts, reason })),
+      ...(await updateSystemInstalls({ catalog, latestPackages, publishingVersions, attempts, reason, signal })),
+      ...(await updateExternalInstalls({ catalog, latestPackages, publishingVersions, attempts, reason, signal })),
     ]
     for (const item of systemResults) {
       if (item.action === 'updated') {
@@ -468,6 +477,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     const lockedNotices = systemResults.filter((item) => item.locked).map((item) => item.message)
 
     writeState(stateFilePath, attempts)
+    // Interrompida: sem limpeza, nova tentativa nem resumo.
+    if (signal.aborted) return status
 
     // Expurgo oportunista: só depois de instalar algo de verdade, nunca a
     // cada checagem sem trabalho (a maioria das inicializações não instala
@@ -480,6 +491,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           npmCliPath,
           nodeExecutable: getNodeExecutable(),
           env: createCliEnv(),
+          signal,
         })
         if (cleanup.failed) {
           logQaEvent({
@@ -544,7 +556,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
    * A decisão fica em `planSystemUpdates` e o que pode dar errado vira resultado,
    * nunca exceção.
    */
-  async function updateSystemInstalls({ catalog, latestPackages, publishingVersions, attempts, reason }) {
+  async function updateSystemInstalls({ catalog, latestPackages, publishingVersions, attempts, reason, signal }) {
+    if (signal.aborted) return []
     let globalRoot = null
     try {
       globalRoot = await systemCli.resolveGlobalRoot({ managedRoot: layout.root, platformName, fileSystem })
@@ -582,6 +595,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
 
     const results = []
     for (const item of plan) {
+      if (signal.aborted) break
       const base = { id: item.cli.id, name: item.cli.name, from: item.from, to: item.to }
       if (item.action !== 'update') {
         results.push({ ...base, action: item.action, message: item.message ?? '' })
@@ -608,13 +622,15 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
                   npmPackage: `${entry.npmPackage}@${item.to}`,
                   cwd: os.homedir(),
                   platformName,
+                  signal,
                 }),
-              networkRetry,
+              { ...networkRetry, signal },
             ),
         })
       } catch (error) {
         result = { ok: false, busy: false, message: getErrorMessage(error, 'Falha ao chamar o npm do sistema.'), output: '' }
       }
+      if (signal.aborted && !result.ok) break
       if (!result.ok && result.busy) {
         results.push({ ...base, action: 'deferred', message: 'O npm encontrou arquivos travados.' })
         continue
@@ -668,7 +684,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
    * desligou a atualização do Claude é respeitado e o aviso vai para a pessoa.
    * O que pode dar errado vira resultado, nunca exceção.
    */
-  async function updateExternalInstalls({ catalog, latestPackages, publishingVersions, attempts, reason }) {
+  async function updateExternalInstalls({ catalog, latestPackages, publishingVersions, attempts, reason, signal }) {
+    if (signal.aborted) return []
     const externalInstalls = []
     for (const cli of catalog) {
       try {
@@ -693,6 +710,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     const redactOptions = { homeDir: os.homedir() }
     const results = []
     for (const item of plan) {
+      if (signal.aborted) break
       const { cli, install } = item
       const base = { id: cli.id, name: cli.name, from: item.from, to: item.to, origin: install.label }
       if (item.action === 'skipped' && item.locked) {
@@ -716,12 +734,14 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
               to: item.to,
               from: item.from,
               platformName,
+              signal,
             }),
-          networkRetry,
+          { ...networkRetry, signal },
         )
       } catch (error) {
         result = { ok: false, busy: false, message: getErrorMessage(error, 'Falha ao chamar o gerenciador.'), output: '', version: null }
       }
+      if (signal.aborted && !result.ok) break
       if (!result.ok && result.busy) {
         results.push({ ...base, action: 'deferred', message: `O ${install.label} encontrou arquivos travados.` })
         continue
@@ -846,6 +866,7 @@ async function resolveLatestPackages({
   layout,
   platformName,
   arch,
+  signal,
 }) {
   return Promise.all(
     catalog.map(async (cli) => {
@@ -872,6 +893,7 @@ async function resolveLatestPackages({
           layout,
           platformName,
           arch,
+          signal,
         })
 
         if (latest?.ok && latest.version && latest.integrity) {

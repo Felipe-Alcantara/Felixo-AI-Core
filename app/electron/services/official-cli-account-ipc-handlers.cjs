@@ -3,6 +3,7 @@
 // que trata do ciclo de vida de execução/streaming das CLIs — um domínio
 // diferente do gerenciamento de conta/instalação.
 const { ipcMain } = require('electron')
+const { cancelInstalls, trackInstall } = require('../core/active-installs.cjs')
 const { logQaEvent } = require('./qa-logger.cjs')
 const {
   getOfficialCliAccountStatus,
@@ -59,9 +60,22 @@ function registerOfficialCliAccountIpcHandlers({ getPtyManager = () => null, ins
       message: `Installing official CLI ${id}.`,
     })
 
-    return installOfficial(id, {
-      confirmed: params?.confirmed === true,
-    })
+    return trackInstall(`official:${id}`, (signal) =>
+      installOfficial(id, {
+        confirmed: params?.confirmed === true,
+        signal,
+      }),
+    )
+  })
+
+  ipcMain.handle('cli:cancel-install-official', (_event, params) => {
+    const id = getRequiredString(params?.id)
+
+    if (!id) {
+      return { ok: false, message: 'CLI oficial invalida.' }
+    }
+
+    return { ok: cancelInstalls(`official:${id}`) }
   })
 
   ipcMain.handle('cli:open-official-login', (_event, params) => {

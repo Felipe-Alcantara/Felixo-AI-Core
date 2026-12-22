@@ -156,8 +156,9 @@ function createExternalEnv(env = process.env) {
 }
 
 /** Versão que o próprio executável diz ter (`--version`), ou `null`. */
-async function readExecutableVersion(file, { spawn = crossSpawn, env, platformName = process.platform, cwd = os.homedir() } = {}) {
+async function readExecutableVersion(file, { spawn = crossSpawn, env, platformName = process.platform, cwd = os.homedir(), signal } = {}) {
   const result = await runCommand({
+    signal,
     command: file,
     args: ['--version'],
     env: env ?? createExternalEnv(),
@@ -228,12 +229,14 @@ async function updateExternalInstall({
   platformName = process.platform,
   homeDir = os.homedir(),
   spawn = crossSpawn,
+  signal,
 }) {
   const runEnv = createExternalEnv(env)
   let output = ''
   let busy = false
   const run = async (command, args, label) => {
     const result = await runCommand({
+      signal,
       command,
       args,
       env: runEnv,
@@ -248,7 +251,7 @@ async function updateExternalInstall({
     if (!result.ok && BUSY_OUTPUT.test(String(result.output ?? ''))) busy = true
     return result
   }
-  const readVersion = () => readExecutableVersion(install.path, { spawn, env: runEnv, platformName, cwd: homeDir })
+  const readVersion = () => readExecutableVersion(install.path, { spawn, env: runEnv, platformName, cwd: homeDir, signal })
   const outcome = (version, extra = {}) => ({ ok: false, busy, message: '', output, version, ...extra })
   const advanced = (version) => isTargetNewer(from, version)
 

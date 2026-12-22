@@ -30,6 +30,7 @@ const { runBufferedCommand } = require('./official-cli-service.cjs')
 const { runCommand: runManagedCommand } = require('./managed-cli-installer.cjs')
 const { pruneNpmCacheIfOverBudget } = require('./managed-cli-cache-maintenance.cjs')
 const { killProcessTree } = require('../core/process-tree.cjs')
+const { abortActiveInstalls, trackInstall } = require('../core/active-installs.cjs')
 const { esperarPid } = require('../../scripts/test-support/esperar-ate.cjs')
 
 const WINDOWS = process.platform === 'win32'
@@ -244,6 +245,27 @@ it('a sonda espera o pid ser escrito, não só o arquivo aparecer', async () => 
   setTimeout(() => fs.writeFileSync(cenario.pidFile, String(process.pid)), 200)
 
   assert.deepEqual(await esperarArvore(cenario), { processo: process.pid, neto: process.pid })
+  })
+
+describe('fechar o app no meio de uma instalação', () => {
+  it('abortar pelo registro não deixa nenhum processo das árvores vivo', async () => {
+    const rotas = ROTAS.filter((rota) => !rota.pular)
+    const cenarios = rotas.map(() => criarCenario())
+    let pids = []
+    try {
+      const execucoes = rotas.map((rota, indice) =>
+        trackInstall(rota.nome, (signal) => rota.rodar(cenarios[indice], { timeoutMs: 60_000, signal })),
+      )
+      pids = (await Promise.all(cenarios.map(esperarArvore))).flatMap((arvore) => [arvore.processo, arvore.neto])
+
+      await abortActiveInstalls({ timeoutMs: 20_000 })
+
+      assert.ok(await esperar(() => !pids.some(estaVivo), { timeoutMs: 2_000 }), 'sobrou processo de instalação')
+      for (const resultado of await Promise.all(execucoes)) assert.equal(resultado.cancelled, true)
+    } finally {
+      pids.forEach(matar)
+    }
+  })
 })
 
 for (const rota of ROTAS) {

@@ -34,6 +34,23 @@ test('a ponte não confirma a troca de conta em nome de quem usa', async () => {
   assert.equal(confirmacaoFalsa.requiresConfirmation, true)
 })
 
+test('o Cancelar interrompe só a instalação em andamento daquela CLI', async () => {
+  registerOfficialCliAccountIpcHandlers({
+    installOfficial: (id, { signal }) =>
+      new Promise((resolve) => {
+        signal.addEventListener('abort', () => resolve({ ok: false, cancelled: true }))
+      }),
+  })
+  const cancelar = (id) => handlers.get('cli:cancel-install-official')({}, { id })
+
+  const instalacao = handlers.get('cli:install-official')({}, { id: 'openia', confirmed: true })
+
+  assert.deepEqual(cancelar('codex'), { ok: false })
+  assert.deepEqual(cancelar('openia'), { ok: true })
+  assert.equal((await instalacao).cancelled, true)
+  assert.deepEqual(cancelar('openia'), { ok: false })
+})
+
 test('a consulta de sessões afetadas usa o gerenciador de PTY vivo', () => {
   registerOfficialCliAccountIpcHandlers({
     getPtyManager: () => ({
