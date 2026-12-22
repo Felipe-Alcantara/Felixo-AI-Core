@@ -84,6 +84,11 @@ async function executarRevisao(argumentos, dependencias = {}) {
       const segundos = opcoes.esperar === undefined ? ESPERA_PADRAO_S : Number(opcoes.esperar)
       if (!Number.isFinite(segundos) || segundos < 0) return falha('--esperar precisa ser um número de segundos.')
 
+      // Num terminal do app quem roda é um agente: a nova rodada é da pessoa, no painel.
+      if (opcoes.reiniciar === true && terminalId) {
+        return falha('Só a pessoa libera uma nova rodada, no painel de revisões do canvas.', 4)
+      }
+
       const enviada = revisoes.enviar({
         arquivo: argumento, produtor: terminalId, papel: terminalRole, reiniciar: opcoes.reiniciar === true,
       })

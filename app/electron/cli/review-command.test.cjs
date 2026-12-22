@@ -69,6 +69,18 @@ test('o bloco que enviou não aprova nem recusa a própria revisão', async () =
   assert.equal((await checador(['aprovar'])).codigo, 0)
 })
 
+test('um agente não destrava com --reiniciar o que só a pessoa libera', async () => {
+  const { arquivo, revisoes, produtor, checador } = cenario()
+  for (let i = 0; i < 3; i += 1) {
+    await produtor(['enviar', arquivo, '--esperar', '0'])
+    await checador(['recusar', '--motivo', 'ainda não'])
+  }
+  const tentativa = await produtor(['enviar', arquivo, '--reiniciar', '--esperar', '0'])
+  assert.equal(tentativa.codigo, 4)
+  assert.match(tentativa.erro, /Só a pessoa libera/)
+  assert.equal(revisoes.pendentes().length, 0)
+})
+
 test('fora de um terminal do app não há bloco para comparar: a pessoa decide', async () => {
   const { arquivo, revisoes } = cenario()
   const foraDoApp = (argumentos) =>

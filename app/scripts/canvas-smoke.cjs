@@ -21,7 +21,7 @@
  * de sobreposição do inventário do canvas (sessão H, avisos de hardware ligados)
  * ficam em `canvas-smoke-sobreposicoes.cjs`. As janelas destacadas (terminal e
  * Página Web em janela própria, com recarga) ficam em `canvas-smoke-janelas.cjs`
- * (sessão L, com a CLI roteirizada).
+ * (sessão L, com a CLI roteirizada; só com FELIXO_SMOKE_SESSOES=L).
  *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
  * mexendo numa delas; sem a variável, rodam todas (é o que a CI faz).
@@ -116,7 +116,7 @@ const PROMPTS_SESSION_ENV = CONTAS_SESSION_ENV
 // Sessão F: a mesma CLI roteirizada, tocando as gravações reais de CLI.
 const LEITURA_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_TERMINAL_RECORDINGS: RECORDINGS_DIR }
 const SESSOES = new Set(
-  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,L').split(',').map((sessao) => sessao.trim().toUpperCase()),
+  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K').split(',').map((sessao) => sessao.trim().toUpperCase()),
 )
 const rodar = (sessao) => SESSOES.has(sessao)
 const DEVTOOLS_LAUNCH_TIMEOUT_MS = 60_000

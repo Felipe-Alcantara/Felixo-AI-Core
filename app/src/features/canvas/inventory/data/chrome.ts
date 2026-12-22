@@ -167,7 +167,7 @@ export const chromeSurfaces: InventoryElement[] = [
     dependsOn: ['useCanvasTransfer', 'terminal-output-archive (clearArchivedOutput)'],
     tests: [
       { file: 'src/features/canvas/components/ClearCanvasDialog.test.tsx' },
-      { file: 'src/features/canvas/hooks/useCanvasTransfer.test.tsx' },
+      { file: 'src/features/canvas/hooks/useCanvasTransfer.limpar.test.tsx' },
       { file: 'electron/services/pty-output-archive.test.cjs' },
       { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarLimparComOverlay' },
     ],
