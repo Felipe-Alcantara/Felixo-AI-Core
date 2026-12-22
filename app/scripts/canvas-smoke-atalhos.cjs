@@ -27,7 +27,7 @@ async function checarAtalhosDosAgentes(deps) {
   const naoLidos = () => page.evaluate((chave) => JSON.parse(localStorage.getItem(chave) ?? '[]')
     .filter((aviso) => aviso.readAt === null)
     .map((aviso) => ({ id: aviso.nodeId, estado: aviso.snapshot.activity, codigo: aviso.snapshot.exitCode })), HISTORICO_DE_AVISOS)
-  /** A sessão do terminal que está com o foco do teclado, ou `null`. */
+  /** O bloco cujo terminal está com o foco do teclado, ou `null`. */
   const comFoco = () => page.evaluate(() => {
     const ativo = document.activeElement
     if (!ativo?.closest('.xterm')) return null
@@ -43,7 +43,7 @@ async function checarAtalhosDosAgentes(deps) {
   }
 
   const focoNo = (passo, numero) => esperar(passo, `o foco no terminal do agente #${numero}`, async () =>
-    (await comFoco()) === `canvas:${idDoNumero[numero]}`)
+    (await comFoco()) === idDoNumero[numero])
 
   async function alt(passo, tecla, numero) {
     await page.keyboard.press(`Alt+${tecla}`)
