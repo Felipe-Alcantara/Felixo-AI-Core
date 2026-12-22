@@ -25,7 +25,8 @@ const {
 const path = require('node:path')
 const fs = require('node:fs')
 const vm = require('node:vm')
-const { createMainWindow } = require('./windows/main-window.cjs')
+const { createMainWindow, criarPerguntaNativa } = require('./windows/main-window.cjs')
+const { confirmarAtualizacao } = require('./windows/close-guard.cjs')
 const { watchBoot } = require('./windows/boot-probe.cjs')
 const { createMainWindowLifecycle } = require('./windows/main-window-lifecycle.cjs')
 const { registerWindowThemeIpc } = require('./core/window-background.cjs')
@@ -1656,7 +1657,18 @@ app.whenReady().then(async () => {
   agentScriptWatching = registerAgentScriptIpcHandlers({ getMainWindow, appPaths })
   routineWatching = registerRoutineIpcHandlers({ getMainWindow, appPaths, service: createAppRoutineService(appPaths.config) })
   systemRecipeWatching = registerSystemRecipeIpcHandlers({ getMainWindow, appPaths, service: createSystemRecipeService({ userData: appPaths.userData }) })
-  registerAutoUpdateHandlers(getMainWindow, { settingsRepository })
+  registerAutoUpdateHandlers(getMainWindow, {
+    settingsRepository,
+    confirmInstall: async () => {
+      const podeInstalar = await confirmarAtualizacao({
+        sessoesVivas: contarSessoesVivas(),
+        perguntar: criarPerguntaNativa(getMainWindow()),
+      })
+      // Já confirmado: sem isto a guarda da janela perguntaria de novo, com o instalador rodando.
+      if (podeInstalar) ptyHandlers?.manager?.killAll?.({ force: true })
+      return podeInstalar
+    },
+  })
   // Com a janela carregada, a instalação nova provou que abre: a de %TEMP% pode sair.
   getMainWindow()?.webContents.once('did-finish-load', () => {
     concluirMudancaDePasta({ app, shell, fileSystem: require('original-fs') }).then(

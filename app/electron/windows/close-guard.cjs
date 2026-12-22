@@ -67,6 +67,25 @@ const INDICE_CANCELAR = 0
 const INDICE_FECHAR = 1
 
 /**
+ * Instalar a atualização também encerra os agentes. Pergunta ANTES de o instalador começar: depois
+ * disso é ele quem fecha o app, e a guarda da janela perguntaria tarde demais.
+ *
+ * @param {{ sessoesVivas: number, perguntar: (pergunta: object) => Promise<number> }} params
+ * @returns {Promise<boolean>} Se pode instalar.
+ */
+async function confirmarAtualizacao({ sessoesVivas, perguntar }) {
+  if (sessoesVivas <= 0) return true
+  const resposta = await perguntar({
+    titulo: 'Reiniciar para atualizar?',
+    mensagem: montarPergunta(sessoesVivas).mensagem,
+    detalhe:
+      'Atualizar fecha o app e encerra os agentes em execução, e o trabalho em andamento neles se perde. A atualização já baixada espera: dá para reiniciar depois.',
+    botoes: ['Cancelar', 'Reiniciar e atualizar'],
+  })
+  return resposta === INDICE_FECHAR
+}
+
+/**
  * Liga a guarda numa janela.
  *
  * @param {import('electron').BrowserWindow} browserWindow
@@ -135,6 +154,7 @@ function registrarGuardaDeFechamento(browserWindow, { contarSessoesVivas, pergun
 module.exports = {
   INDICE_CANCELAR,
   INDICE_FECHAR,
+  confirmarAtualizacao,
   decidirFechamento,
   montarPergunta,
   registrarGuardaDeFechamento,

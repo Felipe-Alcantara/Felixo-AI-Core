@@ -81,7 +81,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
 
   ipcMain.handle('updates:get-status', () => ({ ok: true, status }))
   ipcMain.handle('updates:check', () => checkForUpdates('manual'))
-  ipcMain.handle('updates:install', () => {
+  ipcMain.handle('updates:install', async () => {
     if (status.state !== 'downloaded') {
       return {
         ok: false,
@@ -89,6 +89,9 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
         status,
       }
     }
+
+    // Reiniciar encerra os agentes: com algum rodando, só segue com o "sim" da pessoa.
+    if ((await options.confirmInstall?.()) === false) return { ok: true, cancelled: true, status }
 
     autoUpdater.quitAndInstall(false, true)
     return { ok: true, status }

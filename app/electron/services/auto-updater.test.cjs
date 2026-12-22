@@ -77,7 +77,8 @@ test('fora do app empacotado o atualizador fica desligado e a verificação manu
 test('o ciclo verificar → baixar → pronto avisa a interface a cada passo e libera a instalação só no fim', async () => {
   const { modulo, handlers, ouvintes, chamadas } = carregar({ empacotado: true })
   const win = janela()
-  const servico = modulo.registerAutoUpdateHandlers(() => win)
+  let podeInstalar = true
+  const servico = modulo.registerAutoUpdateHandlers(() => win, { confirmInstall: async () => podeInstalar })
   try {
     assert.equal(servico.getStatus().state, 'idle')
 
@@ -106,6 +107,12 @@ test('o ciclo verificar → baixar → pronto avisa a interface a cada passo e l
     assert.equal(servico.getStatus().state, 'downloaded')
     assert.equal(servico.getStatus().progress, 100)
 
+    // Com agente rodando e a pessoa dizendo não, o instalador nem começa.
+    podeInstalar = false
+    assert.equal((await handlers['updates:install']()).cancelled, true)
+    assert.equal(chamadas.quitAndInstall.length, 0)
+
+    podeInstalar = true
     const instalacao = await handlers['updates:install']()
     assert.equal(instalacao.ok, true)
     assert.deepEqual(chamadas.quitAndInstall, [[false, true]])

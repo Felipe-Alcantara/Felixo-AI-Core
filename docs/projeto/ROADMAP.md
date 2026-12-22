@@ -148,9 +148,7 @@ dos itens abaixo é o estado e o assunto que a CLI anuncia (OSC 7501 e título,
    **Cancelar** mantém tudo rodando. Onde o código ainda difere da regra:
    - no macOS, fechar a janela encerra o app e os agentes, depois de perguntar;
    - em Configurações → Geral dá para escolher que o X encerre o app
-     (`f3a11e47`);
-   - no Windows e no Linux, instalar uma atualização com **Reiniciar agora**
-     encerra os agentes sem perguntar.
+     (`f3a11e47`).
 4. O resto segue a ordem do
    [mapa de recursos](https://app.notion.com/p/3fa91f95497e81eeb209d35b6da26d63):
    - ✅ aviso do sistema com o app fora de foco (`e9a149d9`);

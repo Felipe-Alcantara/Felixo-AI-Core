@@ -19,6 +19,7 @@ const { test } = require('node:test')
 const {
   INDICE_CANCELAR,
   INDICE_FECHAR,
+  confirmarAtualizacao,
   decidirFechamento,
   montarPergunta,
   registrarGuardaDeFechamento,
@@ -72,6 +73,19 @@ test('a pergunta diz QUANTOS terminais morrem', () => {
   assert.match(montarPergunta(1).mensagem, /1 terminal ativo/)
   assert.match(montarPergunta(4).mensagem, /4 terminais ativos/)
   assert.equal(montarPergunta(2).botoes.length, 2)
+})
+
+test('instalar a atualização: sem agente segue direto; com agente pergunta e respeita o Cancelar', async () => {
+  const perguntas = []
+  const confirmar = (sessoesVivas, resposta) =>
+    confirmarAtualizacao({ sessoesVivas, perguntar: async (pergunta) => (perguntas.push(pergunta), resposta) })
+
+  assert.equal(await confirmar(0, INDICE_CANCELAR), true)
+  assert.equal(perguntas.length, 0)
+  assert.equal(await confirmar(3, INDICE_CANCELAR), false)
+  assert.equal(await confirmar(3, INDICE_FECHAR), true)
+  assert.match(perguntas[0].mensagem, /3 terminais ativos/)
+  assert.equal(perguntas[0].botoes[INDICE_CANCELAR], 'Cancelar')
 })
 
 test('janela sem terminal fecha sem diálogo nenhum', () => {

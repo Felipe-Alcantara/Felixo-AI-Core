@@ -117,4 +117,5 @@ function createMainWindow({ contarSessoesVivas, settingsRepository, screenApi = 
 
 module.exports = {
   createMainWindow,
+  criarPerguntaNativa,
 }
