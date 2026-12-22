@@ -156,11 +156,20 @@ function criarSessaoDaLeitura(deps) {
     return page.evaluate(() => {
       const screen = document.querySelector('#canvas-terminal-output .xterm-screen')
       const rows = document.querySelectorAll('#canvas-terminal-output .xterm-rows > div')
-      const measure = document.querySelector('#canvas-terminal-output .xterm-char-measure-element')
-      const charWidth = measure ? measure.getBoundingClientRect().width / Math.max(1, measure.textContent.length) : 0
+      // A largura da célula é a do "W" na fonte das linhas, como o xterm mede. O
+      // `.xterm-char-measure-element` do renderizador guarda o último glifo medido,
+      // que pode ser largo: no Windows um terminal largo "tinha" 98 colunas.
+      const grid = document.querySelector('#canvas-terminal-output .xterm-rows')
+      let charWidth = 0
+      if (grid) {
+        const { fontSize, fontFamily } = getComputedStyle(grid)
+        const ruler = new OffscreenCanvas(1, 1).getContext('2d')
+        ruler.font = `${fontSize} ${fontFamily}`
+        charWidth = ruler.measureText('W').width
+      }
       return {
         rows: rows.length,
-        cols: screen && charWidth ? Math.floor(screen.getBoundingClientRect().width / charWidth) : 0,
+        cols: screen && charWidth ? Math.round(screen.getBoundingClientRect().width / charWidth) : 0,
         // Só evidência de falha: no Nightly do Windows o F3 mediu 63 colunas sem mostrar de onde vinham.
         screenPx: screen ? Math.round(screen.getBoundingClientRect().width) : 0,
         charPx: Math.round(charWidth * 100) / 100,
