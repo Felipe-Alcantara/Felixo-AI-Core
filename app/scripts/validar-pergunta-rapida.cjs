@@ -79,7 +79,8 @@ function subirApiFalsa() {
       if (!corpo.stream) {
         return json(200, { id: `msg_${numero}`, type: 'message', role: 'assistant', model: corpo.model, content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 12, output_tokens: 2 } })
       }
-      const devagar = /DEVAGAR/.test(ultimo)
+      // Só a pergunta nova: numa conversa reaberta o histórico repete as antigas.
+      const devagar = /DEVAGAR/.test(ultimo.split('## Pergunta').at(-1))
       const pedacos = [`Resposta ${numero}: `, ...Array.from({ length: devagar ? 40 : 6 }, (_, i) => `bloco${i + 1} `)]
       res.writeHead(200, { 'content-type': 'text/event-stream' })
       res.write(eventos[0] + eventos[1])
@@ -147,13 +148,10 @@ async function principal() {
     await waitForCdp(porta, { timeoutMs: 120_000 })
     navegador = await chromium.connectOverCDP(`http://127.0.0.1:${porta}`)
     // No perfil novo o app abre antes duas janelas escondidas (migração do armazenamento) que somem em
-    // seguida: a certa é a que montou o app.
-    const page = await esperar('a janela do app', async () => {
-      for (const candidata of navegador.contexts().flatMap((c) => c.pages())) {
-        if (await candidata.locator('[data-felixo-app-shell]').count().catch(() => 0)) return candidata
-      }
-      return null
-    }, 90_000)
+    // seguida. A certa sai pelo endereço: perguntar algo às outras pode nunca responder.
+    const page = await esperar('a janela do app', () =>
+      navegador.contexts().flatMap((c) => c.pages()).find((p) => p.url().startsWith('app://') && !p.url().includes('__migracao')), 90_000)
+    await page.locator('[data-felixo-app-shell]').waitFor({ timeout: 60_000 })
     page.setDefaultTimeout(30_000)
 
     const caixa = page.getByRole('dialog', { name: 'Pergunta rápida' })
@@ -427,6 +425,12 @@ async function principal() {
   console.log(`${passos.length - falhas.length}/${passos.length} passos ok; falharam: ${falhas.map((p) => p.id).join(', ') || 'nenhum'}`)
   process.exit(falhas.length || !passos.length ? 1 : 0)
 }
+
+// Uma chamada sem prazo que nunca responde não pode segurar o roteiro até o limite da CI.
+setTimeout(() => {
+  console.error(`o roteiro passou de 10 minutos; último passo: ${passos.at(-1)?.id ?? 'nenhum'}`)
+  process.exit(1)
+}, 10 * 60_000).unref()
 
 principal().catch((erro) => {
   console.error(erro)
