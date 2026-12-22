@@ -30,7 +30,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 167 (11 blocos, 19 ferramentas, 137 outras superfícies)
-- **Controles:** 664, dos quais 135 com teste específico
+- **Controles:** 665, dos quais 135 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 101 (alto 1, médio 56, baixo 44), em 67 tasks
 
@@ -3124,7 +3124,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `settings-catalogo-de-mcps` · **Dono:** `src/features/canvas/components/tools/McpCatalogSection.tsx`
 - **Persistência:** processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre
-- **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`, `mcp-catalog:updates`
+- **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:pick-folder`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`, `mcp-catalog:updates`
 - **Depende de:** `useMcpCatalog`, `mcp-catalog`, `McpRegistrySearch`, `MeusDominios`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/mcp-catalog.test.cjs`, `electron/services/mcp/mcp-health.test.cjs`
@@ -3144,7 +3144,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label={`Desinstalar ${felixo.nome}`}` (button) | clique | Depois da confirmação, mcp-catalog:uninstall apaga cadastro, segredos e arquivos e mostra o que revogar fora do app. | role="status" com a recusa; arquivos em uso saem na próxima abertura do app. | — |
 | `onClick={() => openSettings('github')}` (button) | clique | Só no GitHub (autorização conta-github): leva ao tópico GitHub das Configurações, onde a conta é conectada; a instalação não pede nem aceita token colado. | sem falha própria | — |
 | `onClick={() => void install()}` (button) | clique | Só liga depois de "Li os riscos"; mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada. | volta à tela de confiança com role="alert"; a pasta preparada é apagada. | — |
-| `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados. | mostra o motivo; permite corrigir e testar de novo. | — |
+| `onClick={() => void pickFolder()}` (button) | clique | Só em entrada que pede pasta (Excel): mcp-catalog:pick-folder abre o seletor do sistema no processo principal, que guarda o caminho; "Testar" fica desligado sem pasta. A caixa "Só analisar" acrescenta a trava de só leitura e pede um teste novo. | role="alert" para pasta de rede, disco inteiro ou pasta que não abre; fechar o seletor mantém a escolha anterior. | — |
+| `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados e a pasta escolhida. | mostra o motivo; permite corrigir e testar de novo. | — |
 | `onClick={() => void finish()}` (button) | clique | Só depois do teste: mcp-catalog:finish guarda no registro e no cofre; com falha o rótulo vira "Cadastrar mesmo com a falha". | role="alert" e nada é cadastrado. | — |
 | `onClick={onClose}` (button) | clique | Cancela (ou volta, depois de pronto): sem conclusão, mcp-catalog:discard interrompe o instalador e apaga o preparado. | sem falha própria | — |
 
@@ -3787,14 +3788,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `approval-panel` · **Dono:** `src/features/canvas/components/ApprovalPanel.tsx`
 - **Persistência:** nenhuma no renderer; os pedidos vivem no processo principal (sessões persistentes, fila de pedidos de agente e avisos do agendador, em memória) e, o bloqueio do terminal, no store de sessões
-- **IPC:** `cli:provider-switch:list`, `cli:provider-switch:respond`, `canvas:list-questions`, `canvas:answer-question`, `canvas:agent-questions`, `canvas:list-agent-launches`, `canvas:decide-agent-launch`, `canvas:agent-launches`, `approvals:window`, `agent-schedule:pending`, `agent-schedule:confirm`, `agent-schedule:dismiss`, `agent-schedule:due`
+- **IPC:** `cli:provider-switch:list`, `cli:provider-switch:respond`, `canvas:list-questions`, `canvas:answer-question`, `canvas:agent-questions`, `canvas:list-agent-launches`, `canvas:decide-agent-launch`, `canvas:agent-launches`, `canvas:list-routine-requests`, `canvas:decide-routine-request`, `canvas:routine-requests`, `approvals:window`, `agent-schedule:pending`, `agent-schedule:confirm`, `agent-schedule:dismiss`, `agent-schedule:due`
 - **Depende de:** `approval-queue (buildApprovalQueue, runApprovalAction)`, `orchestrated-agents (buildOrchestratedAgentOptions)`, `useApprovalQueue`, `useProviderSwitchRequests (chat)`, `useSessionSnapshotsSelector (terminais em permissão)`, `window.felixo.cli`, `window.felixo.canvas`, `window.felixo.agentSchedule`, `window.felixo.approvalWindows`
 - **Sobreposição:** fixed inset-x-0 bottom-12 z-40, centralizado (max-w-md, max-h 50vh com rolagem), montado no CanvasView; abaixo dos diálogos modais (60) e do cartão de pedido de página (50), acima do dock e dos painéis (20/30). Não é modal e não prende o foco; camada flutuante (clicar nele não fecha a gaveta do terminal).
-- **Testes:** `src/features/canvas/services/approval-queue.test.ts`, `src/features/canvas/components/ApprovalPanel.test.tsx`, `electron/services/agent-schedule-service.test.cjs`, `electron/services/approval-window-reminder.test.cjs`, `electron/services/agent-launch-ipc-handlers.test.cjs`, `src/features/canvas/services/orchestrated-agents.test.ts`
+- **Testes:** `src/features/canvas/services/approval-queue.test.ts`, `src/features/canvas/components/ApprovalPanel.test.tsx`, `electron/services/agent-schedule-service.test.cjs`, `electron/services/approval-window-reminder.test.cjs`, `electron/services/agent-launch-ipc-handlers.test.cjs`, `electron/services/routines-ipc-handlers.test.cjs`, `src/features/canvas/services/orchestrated-agents.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes. |
+| normal | Pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos para criar ou remover uma rotina do sistema (felixo rotina propor/remover: o item diz o que faz, quando e até quando, com Criar ou Remover e Recusar; no aceite de abrir programa o main abre o diálogo de arquivo), pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes. |
 | empty | Sem pedido pendente: não renderiza nada. |
 | error | Resposta recusada (pedido que o main já não tem, CLI que parou, pergunta inválida): mensagem em vermelho (role="alert") presa ao pedido que falhou. |
 | pending | busyKey enquanto responde: os botões de todos os pedidos ficam com aria-disabled (o clique é ignorado). |
