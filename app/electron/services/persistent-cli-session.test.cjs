@@ -392,13 +392,17 @@ for (const { nome, parseLine, pedido, sim } of PEDIDOS_DOS_ADAPTADORES) {
   })
 }
 
-test('processo parado que só fecha depois não vira erro no pedido seguinte', (t) => {
+test('processo parado que só fecha depois não vira erro nem texto no pedido seguinte', async (t) => {
   const h = permissionHarness(t)
   h.send(false)
   h.manager.closePersistentSession('thread-1')
   h.send(false)
 
-  // No Windows o fechamento do processo parado chega com o novo já aberto.
+  // No Windows o processo parado ainda escreve e só depois fecha, com o novo já aberto.
+  const antes = h.events.length
+  h.children[0].stdout.write(`${JSON.stringify({ type: 'text', text: 'resto do pedido parado' })}\n`)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(h.events.length, antes)
   h.children[0].emit('close', null, 'SIGTERM')
 
   assert.equal(h.children.length, 2)

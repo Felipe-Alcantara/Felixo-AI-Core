@@ -382,7 +382,7 @@ function createPersistentCliSessionManager({
 
     persistentSession.stdoutSummary.noteLine(line)
     // Parado ou reiniciado: o que ainda sai antes de o processo morrer não vira evento.
-    if (stoppedSessions.has(threadId)) return
+    if (persistentSession.closedByApp || stoppedSessions.has(threadId)) return
 
     const { cliEvent, parseError } = parseAdapterLine(adapter, line)
 
