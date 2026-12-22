@@ -23,6 +23,7 @@ public static class Lab {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string cls, string title);
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT point);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, IntPtr extra);
   public static void Chord(byte[] keys) {
@@ -56,6 +57,9 @@ while ($true) {
       $form.StartPosition = 'Manual'
       $form.SetBounds($r.x, $r.y, $r.width, $r.height)
       $form.Show()
+      # Quem sobe o laboratorio pede janela escondida, e o Windows aplica isso a primeira
+      # exibida: a segunda chamada vale.
+      [void][Lab]::ShowWindow($form.Handle, 1)
       $result = [string]$form.Handle
       $forms[$result] = $form
     }
