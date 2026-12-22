@@ -837,6 +837,24 @@ class PtyProcessManager {
     })
   }
 
+  /**
+   * O que é preciso para achar o arquivo da conversa de um terminal Claude (vivo ou já encerrado).
+   * Só no processo principal: o renderer manda o ID do terminal e nunca um caminho.
+   *
+   * @param {string} sessionId
+   */
+  getClaudeConversationTarget(sessionId) {
+    const entry = this.sessions.get(sessionId)
+    if (!entry || !isClaudeCommandName(entry.requestedCommand ?? '')) return null
+    return {
+      ptySessionId: sessionId,
+      agentSessionId: entry.agentSession?.sessionId ?? null,
+      configDir: entry.agentSessionContext?.env?.CLAUDE_CONFIG_DIR,
+      homeDir: entry.agentSessionContext?.homeDir,
+      spawnedAt: entry.spawnedAt,
+    }
+  }
+
   listarSessoesVivas() {
     const sessoes = []
 

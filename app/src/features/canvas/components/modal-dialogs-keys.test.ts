@@ -154,4 +154,12 @@ describe('texto dos diálogos de passagem quando o terminal está na tela altern
     expect(sem).not.toContain('tela alternativa')
     expect(com).toContain('tela alternativa')
   })
+
+  it('com a conversa do arquivo da sessão, a troca de conta diz a fonte e o que ficou de fora', () => {
+    const render = (extra: Partial<Parameters<typeof binding>[0]>) =>
+      renderToStaticMarkup(createElement(AccountSwitchDialog, { binding: binding({ fromSessionFile: true, ...extra }) }))
+    expect(render({})).toContain('Vai a conversa inteira, lida do arquivo da sessão')
+    expect(render({})).not.toContain('tela alternativa')
+    expect(render({ truncated: true })).toContain('sem o trecho do meio')
+  })
 })

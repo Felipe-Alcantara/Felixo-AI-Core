@@ -751,6 +751,10 @@ declare global {
          */
         /** Pausa (true) ou retoma o PTY: o xterm acumulou saída demais (`terminal-flow-control.ts`). */
         flow?: (params: { sessionId: string; paused: boolean }) => Promise<CliInvokeResult & { changed?: boolean }>
+        /** A conversa do Claude daquele terminal, lida do arquivo da CLI. `ok: false` sem arquivo legível. */
+        readConversation?: (params: { sessionId: string }) => Promise<
+          CliInvokeResult & { text?: string; truncated?: boolean }
+        >
         readArchive?: (params: { sessionId: string; before?: number; maxBytes?: number }) => Promise<
           CliInvokeResult & { text?: string; start?: number; end?: number; total?: number; firstOffset?: number }
         >

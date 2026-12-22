@@ -127,4 +127,19 @@ describe('HandoffDialog', () => {
     expect(screen.getByRole('note').textContent).toMatch(/tela/i)
     expect(screen.getByText(/a tela de/)).toBeTruthy()
   })
+
+  it('enquanto lê a conversa do arquivo, diz isso e não deixa confirmar', async () => {
+    const { onConfirm } = montar({ reading: true })
+    expect(screen.getByRole('status').textContent).toMatch(/Lendo a conversa/)
+    expect((confirmar() as HTMLButtonElement).disabled).toBe(true)
+    await clicar(confirmar())
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('com a conversa do arquivo da sessão, diz a fonte e não fala em só a tela', async () => {
+    montar({ fromSessionFile: true })
+    expect(screen.getByRole('note').textContent).toMatch(/lida do arquivo da sessão do Claude/)
+    expect(screen.getByText(/a conversa de/)).toBeTruthy()
+    expect(screen.queryByText(/a tela de/)).toBeNull()
+  })
 })

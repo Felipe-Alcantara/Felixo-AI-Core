@@ -37,7 +37,15 @@ export type SessionSnapshot = {
   generation?: number
 }
 
-export type TerminalTranscript = { text: string; screenOnly?: boolean }
+export type TerminalTranscript = {
+  text: string
+  /** Só a tela de agora: o terminal está na tela alternativa e não há conversa lida. */
+  screenOnly?: boolean
+  /** O texto é a conversa lida do arquivo da sessão do Claude, não do terminal. */
+  fromSessionFile?: boolean
+  /** O arquivo era grande demais: o meio da conversa ficou de fora. */
+  truncated?: boolean
+}
 
 /**
  * A tela do terminal para a Leitura: o buffer ativo do xterm e a largura.
@@ -159,6 +167,11 @@ export type TerminalSessionStoreApi = {
   typeText: (id: string, text: string) => Promise<SendTextResult>
   copy: (id: string) => Promise<string>
   getTranscript: (id: string) => TerminalTranscript
+  /**
+   * O que vai numa passagem ou troca de conta: com a tela alternativa, a conversa
+   * do arquivo da sessão do Claude; sem arquivo legível, a tela.
+   */
+  getHandoffTranscript: (id: string) => Promise<TerminalTranscript>
   getShellHistory: (id: string) => TerminalTranscript
   /** A tela para a Leitura; `undefined` sem sessão (ou antes de o runtime carregar). */
   getReadingSource: (id: string) => TerminalReadingSource | undefined

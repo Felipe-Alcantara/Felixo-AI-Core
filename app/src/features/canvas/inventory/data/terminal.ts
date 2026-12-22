@@ -201,7 +201,7 @@ export const terminalSurfaces: InventoryElement[] = [
         locator: 'data-canvas-handoff-trigger',
         kind: 'menu',
         trigger: 'menu "⋯" do cabeçalho, grupo Sessão',
-        effect: 'Lê o buffer ativo do xterm (getTranscript: { text, screenOnly }) e abre o HandoffDialog com ele (setHandoff no CanvasView). Com o terminal na tela alternativa (Claude Code), o texto é só a tela e o diálogo, o prompt do agente e a troca de conta dizem isso (SCREEN_ONLY_NOTICE). Ao fechar o diálogo, o foco volta ao "⋯" do painel.',
+        effect: 'Lê o buffer ativo do xterm (getTranscript: { text, screenOnly }) e abre o HandoffDialog com ele (openHandoffDialog no CanvasView). Com o terminal na tela alternativa (Claude Code), o diálogo lê a conversa do arquivo da sessão (getHandoffTranscript → pty:read-conversation) e a leva no lugar da tela; sem arquivo legível vai só a tela, e o diálogo, o prompt do agente e a troca de conta dizem isso (SCREEN_ONLY_NOTICE). Ao fechar o diálogo, o foco volta ao "⋯" do painel.',
         failure: 'Histórico vazio: faixa vermelha "Este terminal ainda não tem histórico para transferir." e nenhum diálogo. Com o Claude na tela alternativa só a tela vai, e o diálogo avisa.',
         disabledWhen: 'some recolhida ou sem onPassResponsibility',
         test: { file: SMOKE, check: 'checarElementosAbertosEmViewportsCriticos' },
@@ -1080,9 +1080,9 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'onClick={() => void confirmar()}',
         kind: 'button',
-        effect: 'prepareForLaunch → buildOptions (sufixo " · continuação" sem nome próprio) → passResponsibility redige o histórico (buildRedactedHandoffText → account-chain:redact-transcript, o mesmo redactSecrets da cadeia, sobre o readTranscript com as quebras de largura juntadas), monta buildTerminalHandoffPrompt e cria o bloco de continuação (createContinuationNode → PTY novo com handoffText); vindo de detecção, account-chain:record-manual; savePreferences e fecha.',
+        effect: 'prepareForLaunch → buildOptions (sufixo " · continuação" sem nome próprio) → passResponsibility redige o histórico (buildRedactedHandoffText → account-chain:redact-transcript, o mesmo redactSecrets da cadeia, sobre o readTranscript com as quebras de largura juntadas ou a conversa do arquivo da sessão), monta buildTerminalHandoffPrompt e cria o bloco de continuação (createContinuationNode → PTY novo com handoffText); vindo de detecção, account-chain:record-manual; savePreferences e fecha.',
         failure: 'Configuração inválida, origem ausente ou falha da redação (nada é enviado): erro em texto, diálogo aberto. Falha do record-manual é engolida de propósito (.catch).',
-        disabledWhen: 'busy ou accountSelectionIssue',
+        disabledWhen: 'busy, accountSelectionIssue ou lendo a conversa do arquivo da sessão',
       },
     ],
     persistence: [
@@ -1091,7 +1091,7 @@ export const terminalSurfaces: InventoryElement[] = [
       'canvas salvo: bloco de continuação com handoffText',
       'processo principal: registro de trocas (record-manual)',
     ],
-    ipc: ['account-chain:redact-transcript', 'account-chain:record-manual', 'account-chain:confirm', 'pty:spawn'],
+    ipc: ['pty:read-conversation', 'account-chain:redact-transcript', 'account-chain:record-manual', 'account-chain:confirm', 'pty:spawn'],
     dependsOn: [
       'useAgentConfig',
       'AgentConfigFields',
@@ -1119,11 +1119,6 @@ export const terminalSurfaces: InventoryElement[] = [
         risk: 'baixo',
         task: '42291f95-497e-81b6-b811-f52c43831eb6',
       },
-      {
-        what: 'Com o Claude na tela alternativa só a tela vai como contexto (avisado ao usuário e ao agente); a conversa inteira exige ler o arquivo da sessão do Claude (.jsonl) em vez do terminal.',
-        risk: 'médio',
-        task: '41491f95-497e-81da-a20c-ce16ce0f3b5a',
-      },
     ],
     overlap: 'fixed inset-0 z-60 (nokey), fundo bg-black/60; prende o Tab e fica por cima do tour (verificado no smoke). Redimensionável (max-w-md, max-h 100dvh − 2rem). Divide a camada z 60 com a pergunta de agente: pela ordem do DOM, fica por cima dela.',
   },
@@ -1134,7 +1129,7 @@ export const terminalSurfaces: InventoryElement[] = [
     owner: 'src/features/canvas/components/AccountSwitchDialog.tsx',
     states: {
       normal: 'Proposta aberta por "Ver opções": conta de origem com evidência, contas de destino (foco no rádio recomendado), custo, aviso de troca de provedor e o terminal antigo.',
-      loading: 'transcript null: "Mascarando segredos do histórico…" e confirmar desabilitado.',
+      loading: 'transcript null: "Lendo o histórico e mascarando segredos…" e confirmar desabilitado.',
       empty: 'model.empty: nenhuma conta apta, com os motivos e Conferir login de novo, Configurar cadeia e Fechar.',
       pending: 'busy: "Abrindo…", todos os botões desabilitados e o Esc não recusa (escapeDeclines).',
       error: 'binding.error, falha da redação do histórico, selectionLost e "Esta proposta já foi decidida em outro lugar ou expirou." em role="alert".',
@@ -1227,6 +1222,7 @@ export const terminalSurfaces: InventoryElement[] = [
       'canvas salvo (dados do nó): chainSuccessorNodeId, accountMode e o bloco novo com chainOrigin',
     ],
     ipc: [
+      'pty:read-conversation',
       'account-chain:redact-transcript',
       'account-chain:confirm',
       'account-chain:decline',

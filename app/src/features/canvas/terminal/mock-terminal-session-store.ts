@@ -195,6 +195,10 @@ export class MockTerminalSessionStore implements TerminalSessionStoreApi {
     return { text: this.sessions.get(id)?.transcript ?? '' }
   }
 
+  getHandoffTranscript(id: string): Promise<TerminalTranscript> {
+    return Promise.resolve(this.getTranscript(id))
+  }
+
   getShellHistory(id: string): TerminalTranscript {
     return { text: this.sessions.get(id)?.shellHistory ?? '' }
   }

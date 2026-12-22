@@ -891,3 +891,30 @@ test('pty:spawn com o fast marcado no bloco: tira o marcador dos argumentos e s�
   assert.deepEqual(abertos().map((o) => o.args), [['--model', 'opus'], []])
   assert.deepEqual(abertos().map((o) => [o.fastModeByAgent, o.fastModeConfirmed]), [[true, true], [true, false]])
 })
+
+test('pty:read-conversation lê só a conversa que o main conhece daquele terminal', async (t) => {
+  const fs = require('node:fs')
+  const os = require('node:os')
+  const path = require('node:path')
+  const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-conversa-ipc-'))
+  t.after(() => fs.rmSync(configDir, { recursive: true, force: true }))
+  const sessionId = '33333333-2222-4333-8444-555555555555'
+  fs.mkdirSync(path.join(configDir, 'projects', 'C--projeto'), { recursive: true })
+  fs.writeFileSync(
+    path.join(configDir, 'projects', 'C--projeto', `${sessionId}.jsonl`),
+    '{"type":"user","message":{"content":"oi"}}\n',
+  )
+  const { manager, invoke } = setup()
+
+  // Sem terminal Claude conhecido (shell, outra CLI, fechado), nada é lido.
+  assert.deepEqual(await invoke('pty:read-conversation', { sessionId: 'canvas:shell' }), { ok: false })
+
+  manager.getClaudeConversationTarget = (id) =>
+    id === 'canvas:t1' ? { ptySessionId: id, agentSessionId: sessionId, configDir, spawnedAt: 0 } : null
+  assert.deepEqual(await invoke('pty:read-conversation', { sessionId: 'canvas:t1', file: '/etc/passwd' }), {
+    ok: true,
+    text: 'Usuário:\noi',
+    truncated: false,
+  })
+  assert.equal((await invoke('pty:read-conversation', {})).ok, false)
+})

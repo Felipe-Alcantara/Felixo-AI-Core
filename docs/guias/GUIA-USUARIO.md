@@ -305,7 +305,9 @@ desligado. Ligado, quando a medição atual de uma conta passa do **Limiar de us
 destino, com o histórico do terminal antigo como ponto de partida, com segredos
 mascarados e uma única vez. O último pedido não é redigitado: o agente é
 orientado a conferir o estado real do repositório antes de refazer qualquer
-ação. A caixa **Pedir para o agente continuar assim que abrir** vem marcada;
+ação. Com o Claude Code em tela cheia, o que vai é a conversa inteira, lida do
+arquivo da sessão que ele grava (ver **Passagem com o Claude em tela cheia**,
+abaixo). A caixa **Pedir para o agente continuar assim que abrir** vem marcada;
 desmarcada, o contexto chega sem ser enviado. Se a troca muda de provedor, o
 diálogo avisa que a retomada nativa não vale entre provedores e que o histórico
 irá para o outro provedor, e mostra a caixa **Yolo no bloco novo** (acesso
@@ -313,6 +315,15 @@ total, sem confirmações), que vem marcada. Desmarque para o bloco novo pedir a
 confirmações do provedor. No mesmo provedor, o diálogo só diz se o
 bloco novo abre com ou sem Yolo, igual ao antigo. Com o Openia de destino, as
 permissões são escolhidas no menu dele.
+
+**Passagem com o Claude em tela cheia.** Vale para **Passar responsabilidade**
+e para a troca de conta. Em tela cheia o terminal só guarda a tela de agora, então
+o app lê o arquivo da sessão do próprio Claude Code: vão as suas mensagens, as
+respostas e um resumo de cada ferramenta usada, sem os resultados delas, com os
+segredos mascarados. O diálogo diz que a conversa veio do arquivo. Numa conversa
+grande a leitura leva alguns segundos, e o botão de confirmar espera. Conversa
+grande demais perde o trecho do meio, e o diálogo avisa. Sem arquivo que dê para
+ler, vai só a tela, e o aviso de tela cheia aparece.
 
 O terminal antigo fica **parado e intacto**. O app não escreve nele, não o pausa
 e não o fecha. A faixa dele passa a apontar para o bloco que continuou o
@@ -1071,7 +1082,7 @@ Por segurança, o app só abre arquivos que estejam dentro de um projeto registr
 - Ao trocar de agente no configurador, a conta e a lista do agente anterior são limpas imediatamente. Consultas antigas que terminarem depois são descartadas, e o processo principal ainda confere conta, provedor e comando antes de criar o PTY; uma combinação incompatível não inicia o terminal.
 - Ao reiniciar um terminal pelo drawer lateral, o app reaproveita o `accountId` e o provedor persistidos no bloco. O restart continua no perfil selecionado; sem `accountId`, o terminal usa o login do sistema.
 - O histórico visual usa 20.000 linhas quando há até 9 terminais e 5.000 linhas quando o canvas já tem 10 ou mais. O limite é escolhido ao criar a sessão; terminais que já estavam abertos não são redimensionados nem perdem linhas quando outro terminal é adicionado.
-- Se o histórico visual ultrapassar o limite, o cartão e a gaveta avisam. Recarregar a janela ou voltar do Chat recria o terminal só com os últimos 200.000 caracteres da saída; quando o processo já tinha impresso mais que isso, o aviso diz que o começo ficou de fora. **Copiar** e **Handoff** usam o trecho que ainda está no buffer visual.
+- Se o histórico visual ultrapassar o limite, o cartão e a gaveta avisam. Recarregar a janela ou voltar do Chat recria o terminal só com os últimos 200.000 caracteres da saída; quando o processo já tinha impresso mais que isso, o aviso diz que o começo ficou de fora. **Copiar** e **Handoff** usam o trecho que ainda está no buffer visual; com o Claude Code em tela cheia, a passagem e a troca de conta levam a conversa do arquivo da sessão dele.
 - A saída inteira de cada terminal fica guardada em disco por 14 dias, como saiu (sem esconder senha ou token que uma ferramenta tenha impresso). A opção **Histórico arquivado** (no menu **⋯** do cabeçalho do terminal) abre essa saída por cima do terminal, que segue rodando por baixo; **Carregar mais** traz o trecho anterior, até o começo, e **Voltar ao terminal** fecha. Cada processo novo do bloco começa com a linha "── [Felixo] novo processo em … ──". O que passou de 14 dias sem escrita, de 64 MB por terminal ou de 1 GB no total sai do disco, o mais antigo primeiro.
 - Quando um comando despeja saída mais rápido do que o terminal consegue desenhar, o app segura o processo até o terminal alcançar, sem perder nada. Se mesmo assim parte da saída não entrar na tela, o aviso amarelo diz quantos caracteres ficaram de fora; eles estão no Histórico arquivado.
 
@@ -1849,8 +1860,6 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
     capacidade entre provedores é uma aproximação;
   - o Claude pode continuar sozinho na conta antiga depois do reset. O app avisa,
     mas não cancela essa continuação por você;
-  - a **Passar responsabilidade** feita à mão ainda não mascara segredos no
-    histórico enviado; só a continuação confirmada pela cadeia mascara.
 - **Retomada de conversas:**
   - a falha de uma retomada (conversa não encontrada ou pedido de login) é
     reconhecida pelas frases que as versões medidas das CLIs imprimem. Uma versão

@@ -7,7 +7,7 @@ import { AgentConfigFields } from './AgentConfigFields'
 import { getFocusableElements, tabTrapTarget } from '../services/keyboard-focus'
 import { DialogResizeHandles } from '../../shared/dialog/DialogResizeHandles'
 import { useResizableDialog } from '../../shared/dialog/useResizableDialog'
-import { SCREEN_ONLY_NOTICE } from '../services/terminal-handoff'
+import { SCREEN_ONLY_NOTICE, SESSION_FILE_CUT_NOTICE, SESSION_FILE_NOTICE } from '../services/terminal-handoff'
 import type { ContinuationReason } from '../services/account-switch-dialog'
 import { failureClassLabel, formatClockTime } from '../services/account-chain-view'
 import { getAccountChainBridge } from '../services/account-chain-client'
@@ -30,6 +30,11 @@ type Props = {
   reason?: ContinuationReason
   /** O terminal de origem está na tela alternativa: só a tela vai como contexto. */
   screenOnly?: boolean
+  /** A conversa do arquivo da sessão ainda está sendo lida: não confirma antes. */
+  reading?: boolean
+  /** A conversa veio do arquivo da sessão; `truncated`, sem o trecho do meio. */
+  fromSessionFile?: boolean
+  truncated?: boolean
 }
 
 /**
@@ -49,6 +54,9 @@ export function HandoffDialog({
   sourceSessionId,
   reason,
   screenOnly = false,
+  reading = false,
+  fromSessionFile = false,
+  truncated = false,
 }: Props) {
   const dialogSize = useResizableDialog<HTMLDivElement>('handoff')
   // A passagem de responsabilidade tem uma configuração própria e temporária;
@@ -101,7 +109,7 @@ export function HandoffDialog({
   }, [onClose])
 
   const confirmar = async () => {
-    if (busy) return
+    if (busy || reading) return
     setBusy(true)
     setErro(undefined)
     try {
@@ -180,7 +188,7 @@ export function HandoffDialog({
               Passar responsabilidade
             </h2>
             <p className="mt-1 text-xs text-zinc-400">
-              O novo agente recebe {screenOnly ? 'a tela de' : 'o histórico de'}{' '}
+              O novo agente recebe {screenOnly ? 'a tela de' : fromSessionFile ? 'a conversa de' : 'o histórico de'}{' '}
               <strong>{sourceLabel}</strong> como contexto e continua o trabalho.
               {screenOnly && ' Não é a conversa inteira.'}
             </p>
@@ -210,13 +218,18 @@ export function HandoffDialog({
         />
 
         <p className="mb-3 rounded-sm border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] leading-relaxed text-(--color-warning)">
-          {screenOnly ? 'O texto da tela' : 'O histórico vai inteiro para o novo agente e'} pode
+          {screenOnly ? 'O texto da tela' : fromSessionFile ? 'A conversa vai para o novo agente e' : 'O histórico vai inteiro para o novo agente e'} pode
           conter tokens, senhas ou dados pessoais. Ele recebe o texto marcado como contexto não
           confiável, para validar o estado do projeto antes de agir.
         </p>
-        {screenOnly && (
+        {(screenOnly || fromSessionFile) && (
           <p role="note" className="mb-3 text-[11px] leading-relaxed text-zinc-400">
-            {SCREEN_ONLY_NOTICE}
+            {screenOnly ? SCREEN_ONLY_NOTICE : truncated ? SESSION_FILE_CUT_NOTICE : SESSION_FILE_NOTICE}
+          </p>
+        )}
+        {reading && (
+          <p role="status" aria-busy="true" className="mb-3 text-[11px] text-zinc-400">
+            Lendo a conversa do arquivo da sessão…
           </p>
         )}
 
@@ -234,7 +247,7 @@ export function HandoffDialog({
           <button
             type="button"
             onClick={() => void confirmar()}
-            disabled={busy || Boolean(config.accountSelectionIssue)}
+            disabled={busy || reading || Boolean(config.accountSelectionIssue)}
             title={config.accountSelectionIssue?.message}
             className="felixo-btn rounded-sm felixo-primary-action px-3 py-1.5 text-sm disabled:opacity-50"
           >

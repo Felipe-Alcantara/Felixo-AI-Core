@@ -111,6 +111,7 @@ import { CanvasPanel } from './tools/CanvasPanel'
 import { NotificationsPanel } from './NotificationsPanel'
 import { TerminalSessionProvider } from '../terminal/TerminalSessionProvider'
 import { useTerminalSessions } from '../terminal/terminal-session-context'
+import type { TerminalTranscript } from '../terminal/terminal-session-api'
 import {
   countUnreadCanvasNotifications,
   markCanvasNotificationsReadForNode,
@@ -511,8 +512,36 @@ function CanvasInner({
     transcript: string
     /** O terminal estava na tela alternativa: o transcript é só a tela. */
     screenOnly?: boolean
+    /** Lendo a conversa do arquivo da sessão; a confirmação espera. */
+    reading?: boolean
+    fromSessionFile?: boolean
+    truncated?: boolean
     reason?: ContinuationReason
   } | null>(null)
+  // Abre a passagem com a tela capturada no clique; em tela cheia, troca pela
+  // conversa do arquivo da sessão quando ela chega (sem arquivo, fica a tela).
+  const openHandoffDialog = useCallback(
+    (sourceId: string, screen: TerminalTranscript, reason?: ContinuationReason) => {
+      const { text: transcript, screenOnly } = screen
+      setHandoff({ sourceId, transcript, reason, reading: screenOnly === true })
+      if (!screenOnly) return
+      void store.getHandoffTranscript(sourceId).then((source) =>
+        setHandoff((current) =>
+          current?.sourceId === sourceId && current.reading
+            ? {
+                sourceId,
+                reason,
+                transcript: source.fromSessionFile ? source.text : transcript,
+                screenOnly: !source.fromSessionFile,
+                fromSessionFile: source.fromSessionFile,
+                truncated: source.truncated,
+              }
+            : current,
+        ),
+      )
+    },
+    [store],
+  )
   // 'select' = drag draws a selection box; 'pan' = drag grabs and moves the canvas.
   const [canvasMode, setCanvasMode] = useState<'select' | 'pan'>('select')
   // Lido pela topbar e pela status bar — sem isto os dois mostravam "100%"
@@ -2454,7 +2483,7 @@ function CanvasInner({
       transcript: string,
       options: NewTerminalOptions,
       reason?: ContinuationReason,
-      screenOnly?: boolean,
+      scope?: Omit<TerminalTranscript, 'text'>,
     ): Promise<{ ok: boolean; message?: string }> => {
       const source = nodesRef.current.find((node) => node.id === sourceId)
       if (!source || source.type !== 'terminal') {
@@ -2478,7 +2507,9 @@ function CanvasInner({
         cwd: options.cwd ?? sourceData.cwd,
         targetLabel: options.label,
         transcript,
-        screenOnly,
+        screenOnly: scope?.screenOnly,
+        fromSessionFile: scope?.fromSessionFile,
+        truncated: scope?.truncated,
         // Motivo só quando a passagem nasceu de uma detecção confirmada.
         ...(reason && reason.detectedAt
           ? {
@@ -2507,10 +2538,7 @@ function CanvasInner({
     updateNodeData,
     focusNode,
     openTerminal,
-    openHandoff: (sourceId, reason) => {
-      const { text, screenOnly } = store.getTranscript(sourceId)
-      setHandoff({ sourceId, transcript: text, screenOnly, reason })
-    },
+    openHandoff: (sourceId, reason) => openHandoffDialog(sourceId, store.getTranscript(sourceId), reason),
     openChainSettings: () => openSettings('contas-e-limites', 'cadeia-de-contas'),
   })
 
@@ -2804,7 +2832,7 @@ function CanvasInner({
       onResumeAction: (action) => handleResumeAction(paneId, action),
       onChooseResumeSession: (session) => handleChooseResumeSession(paneId, session),
       onPassResponsibility: (transcript, screenOnly) =>
-        setHandoff({ sourceId: paneId, transcript, screenOnly }),
+        openHandoffDialog(paneId, { text: transcript, screenOnly }),
       onOpenFilePreview: openTextFileNode,
       readingMode: data?.readingMode === true,
       onReadingModeChange: (on) => updateNodeData(paneId, { readingMode: on }),
@@ -3238,8 +3266,11 @@ function CanvasInner({
           sourceSessionId={ptySessionIdForNode(handoff.sourceId)}
           reason={handoff.reason}
           screenOnly={handoff.screenOnly}
+          reading={handoff.reading}
+          fromSessionFile={handoff.fromSessionFile}
+          truncated={handoff.truncated}
           onConfirm={(options) =>
-            passResponsibility(handoff.sourceId, handoff.transcript, options, handoff.reason, handoff.screenOnly)
+            passResponsibility(handoff.sourceId, handoff.transcript, options, handoff.reason, handoff)
           }
           onClose={closeHandoff}
         />

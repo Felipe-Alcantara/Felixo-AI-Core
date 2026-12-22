@@ -91,6 +91,9 @@ export type ContinuationRequest = {
   transcript: RedactedTranscript
   /** O terminal de origem estava na tela alternativa: o transcript é só a tela. */
   screenOnly?: boolean
+  /** O transcript é a conversa do arquivo da sessão; `truncated`, sem o meio. */
+  fromSessionFile?: boolean
+  truncated?: boolean
 }
 
 export type ContinuationOutcome =
@@ -160,6 +163,8 @@ export async function performContinuation(
     targetLabel: launch.label,
     transcript: request.transcript.text,
     screenOnly: request.screenOnly,
+    fromSessionFile: request.fromSessionFile,
+    truncated: request.truncated,
     ...(proposal.failureClass && proposal.detectedAt
       ? {
           reason: {

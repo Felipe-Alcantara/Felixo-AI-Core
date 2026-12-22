@@ -30,8 +30,10 @@ type DialogState = {
   /** Proposta recalculada que o main devolveu numa recusa (SUPERSEDED/NOT_ELIGIBLE). */
   override: AccountSwitchProposal | null
   transcript: TranscriptPreparation | null
-  /** O terminal de origem estava na tela alternativa: o transcript é só a tela. */
+  /** De onde veio o transcript (só a tela, ou o arquivo da sessão). */
   screenOnly: boolean
+  fromSessionFile?: boolean
+  truncated?: boolean
   busy: boolean
   error: string | null
   sourceActiveRequired: boolean
@@ -48,6 +50,9 @@ export type AccountSwitchDialogBinding = {
   transcript: TranscriptPreparation | null
   /** O terminal de origem estava na tela alternativa: só a tela vai como contexto. */
   screenOnly: boolean
+  /** A conversa inteira veio do arquivo da sessão; `truncated`, sem o meio. */
+  fromSessionFile?: boolean
+  truncated?: boolean
   busy: boolean
   error: string | null
   sourceActiveRequired: boolean
@@ -185,7 +190,6 @@ export function useAccountContinuation({
       const sourceNodeId = nodeIdFromPtySessionId(proposal?.sourceSessionId)
       if (!proposal || !sourceNodeId) return
       triggerRef.current = trigger
-      const source = sessions.getTranscript(sourceNodeId)
       const sourceArgs = nodesRef.current?.find((node) => node.id === sourceNodeId && node.type === 'terminal')?.data.args
       setDialog({
         proposalId,
@@ -193,7 +197,7 @@ export function useAccountContinuation({
         openedProposal: proposal,
         override: null,
         transcript: null,
-        screenOnly: source.screenOnly === true,
+        screenOnly: false,
         busy: false,
         error: null,
         sourceActiveRequired: false,
@@ -212,8 +216,21 @@ export function useAccountContinuation({
           })
           .catch(() => undefined)
       }
-      void prepareRedactedTranscript(store.bridge, source.text).then((transcript) => {
-        setDialog((current) => (current?.proposalId === proposalId ? { ...current, transcript } : current))
+      // Em tela cheia a conversa vem do arquivo da sessão: ler pode demorar, e o
+      // diálogo já está aberto, com a confirmação travada até o texto chegar.
+      void sessions.getHandoffTranscript(sourceNodeId).then(async (source) => {
+        const transcript = await prepareRedactedTranscript(store.bridge, source.text)
+        setDialog((current) =>
+          current?.proposalId === proposalId
+            ? {
+                ...current,
+                transcript,
+                screenOnly: source.screenOnly === true,
+                fromSessionFile: source.fromSessionFile,
+                truncated: source.truncated,
+              }
+            : current,
+        )
       })
     },
     [nodesRef, sessions, store],
@@ -357,6 +374,8 @@ export function useAccountContinuation({
             yolo: params.yolo,
             transcript: dialog.transcript,
             screenOnly: dialog.screenOnly,
+            fromSessionFile: dialog.fromSessionFile,
+            truncated: dialog.truncated,
           },
           {
             bridge: store.bridge,
@@ -416,6 +435,8 @@ export function useAccountContinuation({
           closedElsewhere: !liveProposal && !dialog.override,
           transcript: dialog.transcript,
           screenOnly: dialog.screenOnly,
+          fromSessionFile: dialog.fromSessionFile,
+          truncated: dialog.truncated,
           busy: dialog.busy,
           error: dialog.error,
           sourceActiveRequired: dialog.sourceActiveRequired,

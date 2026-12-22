@@ -29,6 +29,7 @@ const {
 const { validatePtyAccountSelection } = require('./pty-account-validation.cjs')
 const { createPtyDataBatcher } = require('./pty-data-batcher.cjs')
 const { codexLaunchGate } = require('./codex-launch-gate.cjs')
+const { readClaudeConversation } = require('./claude-conversation-transcript.cjs')
 
 /** Código do `pty:spawn` quando o ticket da cadeia não vale (contrato `account-chain.ts`). */
 const CHAIN_TICKET_REFUSED = 'CHAIN_TICKET_REFUSED'
@@ -422,6 +423,21 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
       return { ok: true, ...sessions }
     } catch (error) {
       return toErrorResult(error, 'Nao foi possivel listar as conversas.')
+    }
+  })
+
+  // A conversa do Claude do arquivo da própria CLI, para a passagem e a troca de
+  // conta (em tela cheia o xterm só tem a tela). Somente leitura; o texto ainda
+  // passa pela redação de segredos antes de ir a outro terminal.
+  ipcMain.handle('pty:read-conversation', async (_event, params = {}) => {
+    try {
+      const target = manager.getClaudeConversationTarget?.(requireSessionId(params.sessionId))
+      const conversation = target
+        ? await readClaudeConversation({ ...target, statuslineSessionsDir: dependencies.statuslineSessionsDir })
+        : null
+      return conversation ? { ok: true, ...conversation } : { ok: false }
+    } catch (error) {
+      return toErrorResult(error, 'Nao foi possivel ler a conversa.')
     }
   })
 

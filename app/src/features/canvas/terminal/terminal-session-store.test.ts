@@ -3709,3 +3709,59 @@ describe('TerminalSessionStore: gaveta recolhida não apara a linha em edição'
     expect(resize).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ cols: 80, rows: 24 }))
   })
 })
+
+describe('TerminalSessionStore: o que vai numa passagem', () => {
+  let harness: Harness | undefined
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    harness?.store.clear()
+    harness = undefined
+    vi.useRealTimers()
+  })
+
+  const comPonte = (ler: (params: { sessionId: string }) => Promise<unknown>) => {
+    ;(globalThis as unknown as { window: { felixo: { pty: Record<string, unknown> } } }).window.felixo.pty.readConversation =
+      ler
+  }
+
+  it('em tela cheia leva a conversa do arquivo da sessão; fora dela nem pergunta', async () => {
+    harness = createHarness('', 'claude')
+    const ler = vi.fn(async () => ({ ok: true, text: 'a conversa inteira', truncated: false }))
+    comPonte(ler)
+    harness.feed('antes da tela cheia\r\n')
+    await vi.advanceTimersByTimeAsync(50)
+    expect((await harness.store.getHandoffTranscript(SESSION_ID)).text).toContain('antes da tela cheia')
+    expect(ler).not.toHaveBeenCalled()
+
+    harness.feed('\x1b[?1049h\x1b[Hsó a tela')
+    await vi.advanceTimersByTimeAsync(50)
+
+    expect(await harness.store.getHandoffTranscript(SESSION_ID)).toEqual({
+      text: 'a conversa inteira',
+      fromSessionFile: true,
+      truncated: false,
+    })
+    expect(ler).toHaveBeenCalledWith({ sessionId: PTY_SESSION_ID })
+  })
+
+  it('sem arquivo legível, ou com a ponte falhando, vai a tela marcada como só a tela', async () => {
+    harness = createHarness('', 'claude')
+    harness.feed('\x1b[?1049h\x1b[Hsó a tela')
+    await vi.advanceTimersByTimeAsync(50)
+
+    for (const ler of [
+      async () => ({ ok: false }),
+      async () => {
+        throw new Error('IPC caiu')
+      },
+    ]) {
+      comPonte(ler)
+      const transcript = await harness.store.getHandoffTranscript(SESSION_ID)
+      expect(transcript.screenOnly).toBe(true)
+      expect(transcript.text).toContain('só a tela')
+    }
+  })
+})

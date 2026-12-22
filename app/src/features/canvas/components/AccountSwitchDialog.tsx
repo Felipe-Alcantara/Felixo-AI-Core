@@ -10,7 +10,7 @@ import {
 import type { AccountSwitchDialogBinding } from '../hooks/useAccountContinuation'
 import type { ClaudeAutoContinueCancelResult } from '../terminal/terminal-session-api'
 import { useClockTick } from '../hooks/useAccountChain'
-import { SCREEN_ONLY_NOTICE } from '../services/terminal-handoff'
+import { SCREEN_ONLY_NOTICE, SESSION_FILE_CUT_NOTICE, SESSION_FILE_NOTICE } from '../services/terminal-handoff'
 import { loadAgentsFullAccess } from '../services/agents-full-access-preference'
 
 const AVISO =
@@ -303,7 +303,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
 
         {transcript === null && (
           <p role="status" aria-busy="true" className="mb-3 text-[11px] text-zinc-400">
-            Mascarando segredos do histórico…
+            Lendo o histórico e mascarando segredos…
           </p>
         )}
         {transcript && !transcript.ok && (
@@ -314,9 +314,9 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
 
         {!model.empty && transcriptReady && model.costNotice && <p className={`mb-2 ${AVISO}`}>{model.costNotice}</p>}
         {!model.empty && model.providerSwitchNotice && <p className={`mb-2 ${AVISO}`}>{model.providerSwitchNotice}</p>}
-        {!model.empty && binding.screenOnly && (
+        {!model.empty && (binding.screenOnly || binding.fromSessionFile) && (
           <p role="note" className="mb-2 text-[11px] text-zinc-400">
-            {SCREEN_ONLY_NOTICE}
+            {binding.screenOnly ? SCREEN_ONLY_NOTICE : binding.truncated ? SESSION_FILE_CUT_NOTICE : SESSION_FILE_NOTICE}
           </p>
         )}
         {model.multipleSessionsNotice && <p className="mb-2 text-[11px] text-zinc-400">{model.multipleSessionsNotice}</p>}

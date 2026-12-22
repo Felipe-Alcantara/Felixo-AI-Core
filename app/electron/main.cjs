@@ -1201,6 +1201,8 @@ app.whenReady().then(async () => {
   })
   ptyHandlers = registerPtyIpcHandlers(getMainWindow, {
     sessionLog: agentSessionLog,
+    // A status line diz qual conversa cada terminal Claude está usando agora.
+    statuslineSessionsDir: claudeStatusline.sessionsDir,
     validateAccount: validatePtyAccount,
     onSessionExit: (sessionId) => {
       accountChain.service.onSessionExit(sessionId)

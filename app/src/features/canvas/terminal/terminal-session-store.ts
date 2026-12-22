@@ -113,7 +113,12 @@ import {
   readCodexVersion,
   readInputLineState,
 } from './terminal-screen-state'
-import type { ClaudeAutoContinueCancelResult, SendTextInput, TerminalReadingSource } from './terminal-session-api'
+import type {
+  ClaudeAutoContinueCancelResult,
+  SendTextInput,
+  TerminalReadingSource,
+  TerminalTranscript,
+} from './terminal-session-api'
 import { createPtyEventRouter, type PtyEventRouter } from './pty-event-router'
 import { createFlowControl, type FlowControl } from './terminal-flow-control'
 import { createRollingText, type RollingText } from './rolling-text'
@@ -186,17 +191,6 @@ export type SessionSnapshot = {
    * otherwise the new instance is never mounted until the component remounts.
    */
   generation?: number
-}
-
-export type TerminalTranscript = {
-  /** Text currently available in xterm's active scrollback buffer. */
-  text: string
-  /**
-   * `true` quando o terminal está na tela alternativa: `text` é só a tela
-   * visível, não a conversa. Quem promete "histórico" à pessoa ou ao agente
-   * precisa dizer isso (Handoff, troca de conta).
-   */
-  screenOnly?: boolean
 }
 
 /**
@@ -2192,6 +2186,19 @@ export class TerminalSessionStore {
       if (!copy.ok) throw new Error(copy.message)
     }
     return text
+  }
+
+  async getHandoffTranscript(id: string): Promise<TerminalTranscript> {
+    const screen = this.getTranscript(id)
+    const session = this.sessions.get(id)
+    if (!session || !screen.screenOnly) return screen
+    try {
+      const read = await window.felixo?.pty?.readConversation?.({ sessionId: session.ptySessionId })
+      if (read?.ok && read.text) return { text: read.text, fromSessionFile: true, truncated: read.truncated }
+    } catch {
+      // Sem a conversa, a passagem segue com a tela e o diálogo diz isso.
+    }
+    return screen
   }
 
   /** Returns the complete text available in the active xterm scrollback. */

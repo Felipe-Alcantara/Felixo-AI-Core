@@ -2536,3 +2536,33 @@ test('sessão do GitHub recusada (ok:false) recusa o spawn com a mensagem', () =
   )
   assert.equal(calls.length, 0)
 })
+
+test('getClaudeConversationTarget aponta para a pasta da conta do processo, só em terminal Claude', () => {
+  const { spawnPty } = createFakePty()
+  const manager = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    buildAccountEnv: (accountId) =>
+      accountId === 'conta-trabalho' ? { CLAUDE_CONFIG_DIR: '/perfis/claude/trabalho' } : {},
+  })
+  const conversa = '44444444-2222-4333-8444-555555555555'
+  try {
+    manager.spawn('canvas:claude', {
+      command: 'claude',
+      args: ['--resume', conversa],
+      cwd: process.cwd(),
+      accountId: 'conta-trabalho',
+    })
+    manager.spawn('canvas:codex', { command: 'codex', cwd: process.cwd() })
+
+    const alvo = manager.getClaudeConversationTarget('canvas:claude')
+    assert.equal(alvo.agentSessionId, conversa)
+    assert.equal(alvo.configDir, '/perfis/claude/trabalho')
+    assert.equal(alvo.ptySessionId, 'canvas:claude')
+    assert.equal(typeof alvo.spawnedAt, 'number')
+    assert.equal(manager.getClaudeConversationTarget('canvas:codex'), null)
+    assert.equal(manager.getClaudeConversationTarget('canvas:nao-existe'), null)
+  } finally {
+    manager.killAll({ force: true })
+  }
+})

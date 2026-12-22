@@ -2702,6 +2702,14 @@ Os dois usam a tela alternativa, onde o xterm não guarda histórico. A barra é
 `FitAddon` já reserva e acompanha o terminal na gaveta e nas janelas soltas. Ela escreve no PTY a roda do
 mouse, PageUp/PageDown e Ctrl+Home/End, e lê na tela só começo, meio ou fim (a CLI não informa a posição).
 
+**Passagem e troca de conta nessa tela.** Como o xterm não tem a conversa, `getHandoffTranscript`
+pede `pty:read-conversation` (só o ID do terminal atravessa) e `claude-conversation-transcript.cjs` lê
+o `projects/*/<sessionId>.jsonl` da conta do processo, linha a linha. O ID é o da captura da status line
+(acompanha `/clear` e `/resume`) e, sem ela, o da referência do app. O formato é interno do Claude Code:
+o que não for reconhecido é ignorado, e sem texto aproveitável a passagem leva a tela. Ficam de fora
+subagentes, raciocínio, resultados de ferramenta (menos as respostas às perguntas ao usuário) e o que a
+CLI injeta. O texto passa pela mesma redação de segredos antes de ir ao terminal novo.
+
 `terminal-scroll-preference.ts` guarda a opção do modo clássico do Claude (padrão desligado; só um `on` salvo liga). No spawn, o store envia
 `classicScreen` (booleano) e `PtyProcessManager` o traduz em
 `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` só para o executável `claude` (`isClaudeCommandName`).

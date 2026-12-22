@@ -117,6 +117,16 @@ describe('transcript de um terminal em tela alternativa', () => {
     expect(prompt).not.toContain('SÓ a tela visível')
   })
 
+  it('com a conversa do arquivo da sessão, diz de onde veio e o que ficou de fora', () => {
+    const prompt = buildTerminalHandoffPrompt({ ...base, fromSessionFile: true })
+    expect(prompt).toContain('lida do arquivo da sessão do Claude Code')
+    expect(prompt).toContain('sem os resultados delas')
+    expect(prompt).not.toContain('SÓ a tela visível')
+    expect(prompt).not.toContain('meio foi omitido')
+
+    expect(buildTerminalHandoffPrompt({ ...base, fromSessionFile: true, truncated: true })).toContain('meio foi omitido')
+  })
+
   it('o aviso da pessoa explica a diferença e como ter histórico nos próximos terminais', () => {
     expect(SCREEN_ONLY_NOTICE).toContain('não o histórico inteiro')
     expect(SCREEN_ONLY_NOTICE).toContain('Modo clássico')

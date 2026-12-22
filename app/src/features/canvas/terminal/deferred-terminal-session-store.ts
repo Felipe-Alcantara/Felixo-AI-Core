@@ -190,6 +190,10 @@ export class DeferredTerminalSessionStore implements TerminalSessionStoreApi {
     return this.realStore?.getTranscript(id) ?? EMPTY_TRANSCRIPT
   }
 
+  getHandoffTranscript(id: string): Promise<TerminalTranscript> {
+    return this.load().then((store) => store.getHandoffTranscript(id))
+  }
+
   getShellHistory(id: string): TerminalTranscript {
     return this.realStore?.getShellHistory(id) ?? EMPTY_TRANSCRIPT
   }
