@@ -487,7 +487,10 @@ class PtyProcessManager {
           env,
           this.platform,
           keepShellOpen,
-          { unset: listCredentialsToUnset({ providerId: accountValidation.providerId, profileEnv: accountEnv }) },
+          {
+            unset: listCredentialsToUnset({ providerId: accountValidation.providerId, profileEnv: accountEnv }),
+            account: accountEnv,
+          },
         )
       : { command, args: getDefaultPtyShellArgs(command, this.platform) }
     const cols = normalizeDimension(options.cols, DEFAULT_COLS)
@@ -1740,7 +1743,8 @@ function resolvePtyCommand(command, isExplicitCommand, env, adapter, resolveCode
 function createPtyLaunchSpec(command, args, env, adapter = platform, keepShellOpen = false, launchOptions = {}) {
   if (adapter.name === 'darwin') {
     const shell = adapter.getDefaultShell(env)
-    const { before, wrapper } = unsetAfterRcFiles(shell, launchOptions.unset)
+    const { before, wrapper, copies } = undoRcFiles(shell, launchOptions.unset, launchOptions.account)
+    Object.assign(env, copies)
     const commandLine = wrapper + [command, ...args]
       .map((value) => adapter.escapeArg(String(value)))
       .join(' ')
@@ -1822,18 +1826,31 @@ function createPtyLaunchSpec(command, args, env, adapter = platform, keepShellOp
 }
 
 /**
- * O que pôr na linha do shell de login do macOS para as variáveis não voltarem: o `-l -i` relê o
- * .zprofile/.zshrc depois que o app as tirou do ambiente.
+ * O que pôr na linha do shell de login do macOS para o `.zprofile`/`.zshrc`, relidos pelo `-l`,
+ * não desfazerem a conta: as credenciais que o app tirou saem de novo, e a pasta (ou a chave) da
+ * conta volta ao valor do perfil.
  *
  * @param {string} shell
  * @param {string[]} [names] - Nomes fixos da política de contas, nunca texto de fora.
- * @returns {{ before: string, wrapper: string }} `before` abre a linha; `wrapper` vai antes do comando.
+ * @param {Record<string, string>} [account] - Variáveis do perfil da conta.
+ * @returns {{ before: string, wrapper: string, copies: Record<string, string> }} `before` abre a
+ * linha, `wrapper` vai antes do comando e `copies` entra no ambiente do processo.
  */
-function unsetAfterRcFiles(shell, names = []) {
-  if (names.length === 0) return { before: '', wrapper: '' }
+function undoRcFiles(shell, names = [], account = {}) {
+  const fish = /(^|\/)fish$/.test(shell)
+  // O valor volta de uma cópia no ambiente, apagada antes da CLI: escrita na linha, uma chave
+  // apareceria na lista de processos.
+  const copies = {}
+  let restore = ''
+  for (const [name, value] of Object.entries(account)) {
+    const copy = `FELIXO_CONTA_${name}`
+    copies[copy] = value
+    restore += fish ? `set -gx ${name} "$${copy}"; set -e ${copy}; ` : `export ${name}="$${copy}"; unset ${copy}; `
+  }
+  if (names.length === 0) return { before: restore, wrapper: '', copies }
   // O fish não tem `unset`, e o `set -e` dele apagaria para sempre uma variável universal da pessoa.
-  if (/(^|\/)fish$/.test(shell)) return { before: '', wrapper: `env ${names.map((name) => `-u ${name}`).join(' ')} ` }
-  return { before: `unset ${names.join(' ')}; `, wrapper: '' }
+  if (fish) return { before: restore, wrapper: `env ${names.map((name) => `-u ${name}`).join(' ')} `, copies }
+  return { before: `unset ${names.join(' ')}; ${restore}`, wrapper: '', copies }
 }
 
 /**
@@ -2222,7 +2239,7 @@ module.exports = {
   isOpenCodeCommand,
   openCodeArgs,
   createPtyLaunchSpec,
-  unsetAfterRcFiles,
+  undoRcFiles,
   getDefaultPtyShellArgs,
   isWindowsLongPathFailure,
   resolvePtyCommand,

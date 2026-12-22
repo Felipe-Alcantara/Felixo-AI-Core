@@ -75,7 +75,12 @@ function terminalEnv(store, account) {
   // o resto do ambiente deve bater.
   const { FELIXO_TERMINAL_ID: _terminalId, CLAUDE_CODE_AUTO_CONNECT_IDE: ponte, ...env } = calls[0]
   assert.equal(ponte, account.providerId === 'claude' ? 'false' : undefined)
-  return env
+  return semCopias(env)
+}
+
+/** No macOS o shell recebe cópias das variáveis da conta e as apaga antes da CLI (undoRcFiles). */
+function semCopias(env) {
+  return env && Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith('FELIXO_CONTA_')))
 }
 
 /** Ambientes do painel (login e uso) para a conta, pelo collectProviderSnapshot. */
@@ -160,14 +165,14 @@ test('conta com perfil: painel, uso ao vivo, /status e app-server nascem com o a
   const codexStatus = await captureSpawnEnv((spawnPty) =>
     createCodexStatusScreenQuery({ spawnPty })({ env: store.buildEnv(codex.id, 'codex'), timeoutMs: 50 }),
   )
-  assertSameEnv(codexStatus, codexTerminal, '/status do Codex')
+  assertSameEnv(semCopias(codexStatus), codexTerminal, '/status do Codex')
   const appServer = await captureSpawnEnv((spawnProcess) =>
     runCodexAppServerSession({ spawnProcess, accountEnv: store.buildEnv(codex.id, 'codex'), timeoutMs: 50, requests: [] }),
   )
   assertSameEnv(appServer, codexTerminal, 'app-server do Codex')
 })
 
-test('macOS: a chave que o .zshrc exporta não volta à conta com perfil, no terminal nem na tela do /status', async (t) => {
+test('macOS: o .zshrc não devolve a chave de API nem troca a pasta da conta, no terminal e na tela do /status', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-ambiente-rc-'))
   const home = path.join(root, 'home')
   const bin = path.join(root, 'bin')
@@ -175,10 +180,10 @@ test('macOS: a chave que o .zshrc exporta não volta à conta com perfil, no ter
   fs.mkdirSync(bin)
   // CLI de mentira: só mostra o ambiente com que foi chamada.
   fs.writeFileSync(path.join(bin, 'codex'), '#!/bin/sh\nenv\n', { mode: 0o755 })
-  const rc = `export PATH="${bin}:$PATH"\nexport OPENAI_API_KEY=sk-do-rc\n`
+  const rc = `export PATH="${bin}:$PATH"\nexport OPENAI_API_KEY=sk-do-rc\nexport CODEX_HOME=/pasta-do-rc\n`
   for (const name of ['.zshrc', '.bash_profile']) fs.writeFileSync(path.join(home, name), rc)
   fs.mkdirSync(path.join(home, '.config', 'fish'), { recursive: true })
-  fs.writeFileSync(path.join(home, '.config', 'fish', 'config.fish'), `set -gx PATH "${bin}" $PATH\nset -gx OPENAI_API_KEY sk-do-rc\n`)
+  fs.writeFileSync(path.join(home, '.config', 'fish', 'config.fish'), `set -gx PATH "${bin}" $PATH\nset -gx OPENAI_API_KEY sk-do-rc\nset -gx CODEX_HOME /pasta-do-rc\n`)
   const restore = withProcessEnv({ ...SENTINELAS, HOME: home, ZDOTDIR: undefined, XDG_CONFIG_HOME: undefined })
   t.after(() => {
     restore()
@@ -216,15 +221,15 @@ test('macOS: a chave que o .zshrc exporta não volta à conta com perfil, no ter
   t.after(() => (previousShell === undefined ? delete process.env.SHELL : (process.env.SHELL = previousShell)))
 
   for (const { args } of await macLaunches('/bin/zsh', account.id)) {
-    assert.match(args.at(-1), /^unset OPENAI_API_KEY CODEX_API_KEY CODEX_ACCESS_TOKEN; exec /)
+    assert.match(args.at(-1), /^unset OPENAI_API_KEY CODEX_API_KEY CODEX_ACCESS_TOKEN; export CODEX_HOME="\$FELIXO_CONTA_CODEX_HOME"; unset FELIXO_CONTA_CODEX_HOME; exec /)
   }
   // O `set -e` do fish apagaria uma variável universal da pessoa: a retirada é só neste processo.
   for (const { args } of await macLaunches('/usr/local/bin/fish', account.id)) {
-    assert.match(args.at(-1), /^exec env -u OPENAI_API_KEY -u CODEX_API_KEY -u CODEX_ACCESS_TOKEN /)
+    assert.match(args.at(-1), /^set -gx CODEX_HOME "\$FELIXO_CONTA_CODEX_HOME"; set -e FELIXO_CONTA_CODEX_HOME; exec env -u OPENAI_API_KEY -u CODEX_API_KEY -u CODEX_ACCESS_TOKEN /)
   }
   for (const { args } of await macLaunches('/bin/zsh', null)) assert.match(args.at(-1), /^exec /)
 
-  // A prova num shell de verdade: onde existir um, o rc roda e a chave não chega à CLI.
+  // A prova num shell de verdade: onde existir um, o rc roda, a chave não chega à CLI e a pasta é a da conta.
   const shells = ['/bin/zsh', '/bin/bash', '/usr/bin/fish', '/opt/homebrew/bin/fish', '/usr/local/bin/fish']
   for (const shell of process.platform === 'win32' ? [] : shells.filter((file) => fs.existsSync(file))) {
     for (const [accountId, expected] of [[account.id, false], [null, true]]) {
@@ -232,6 +237,9 @@ test('macOS: a chave que o .zshrc exporta não volta à conta com perfil, no ter
       const { stdout } = spawnSync(terminal.file, terminal.args, { env: terminal.env, encoding: 'utf8', timeout: 20_000 })
       assert.match(stdout, /^HOME=/m, `${shell}: a CLI de mentira não rodou`)
       assert.equal(/^OPENAI_API_KEY=sk-do-rc$/m.test(stdout), expected, `${shell}, ${accountId ? 'conta com perfil' : 'Login do sistema'}`)
+      const folder = accountId ? store.buildEnv(accountId, 'codex').CODEX_HOME : '/pasta-do-rc'
+      assert.ok(stdout.split('\n').includes(`CODEX_HOME=${folder}`), `${shell}, ${accountId ? 'conta com perfil' : 'Login do sistema'}: pasta errada`)
+      assert.doesNotMatch(stdout, /^FELIXO_CONTA_/m, `${shell}: a cópia da variável chegou à CLI`)
     }
   }
 })

@@ -2864,7 +2864,10 @@ vale `pinned`), `chainOrigin` e `chainSuccessorNodeId`, persistidos. O
   Windows o nome não diferencia maiúsculas. O Login do sistema não muda.
 - No macOS o `-l -i` do shell relê os arquivos da pessoa e exportaria a chave de
   novo: `createPtyLaunchSpec` recebe os nomes (`listCredentialsToUnset`) e os
-  retira dentro da linha do shell (`unsetAfterRcFiles`).
+  retira dentro da linha do shell (`undoRcFiles`). As variáveis do perfil (pasta
+  da conta e, na conta por chave, a chave) voltam ao valor dele na mesma linha, a
+  partir de cópias `FELIXO_CONTA_*` no ambiente, apagadas antes da CLI: o valor
+  nunca é escrito na linha.
 - A descoberta de conversa recebe só as pastas de histórico do ambiente da conta
   (`selectDiscoveryContext`: `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GEMINI_HOME` e a
   HOME do perfil). O Claude procura em `${CLAUDE_CONFIG_DIR || ~/.claude}/projects`.
