@@ -1722,7 +1722,8 @@ abrir um terminal:
 - **Storybook: porta ocupada:** outro projeto ou programa está na porta. Quando o
   Storybook perguntar por outra, aceite no terminal e reinicie o agente.
 - **Ligar Storybook:** o projeto não tem o addon; roda
-  `npx storybook add @storybook/addon-mcp`, que muda o `package.json`.
+  `npx storybook add @storybook/addon-mcp`, que muda o `package.json`. O
+  Storybook 11 instalado com as respostas padrão não traz o addon.
 
 A porta vem do `-p` do script `storybook` ou do aviso que ele mostra num terminal
 do app, e só vale de 6000 a 6999, para um projeto baixado de outra pessoa não

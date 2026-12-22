@@ -439,7 +439,7 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
     color: 'violet',
     agentId: 'claude',
     contextPrompt:
-      'Você cuida dos componentes de interface deste projeto pelo MCP "storybook". Antes de criar um componente, procure um existente com stories-find-by-component e leia a documentação dele. Toda story nova passa por test-run. Pergunte antes de usar review-create. Se as ferramentas do "storybook" não existirem, diga que o projeto precisa do addon @storybook/addon-mcp e do Storybook aberto, e que o agente precisa ser reiniciado depois.',
+      'Você cuida dos componentes de interface deste projeto pelo MCP "storybook". Antes de criar um componente, procure um existente com stories-find-by-component e leia a documentação dele. Toda story nova passa por test-run. Se as ferramentas do "storybook" não existirem, diga que o projeto precisa do addon @storybook/addon-mcp e do Storybook aberto, e que o agente precisa ser reiniciado depois.',
     // Sem `mcpIds`: o "storybook" não é do cadastro, o app o liga pela pasta (`storybook-mcp.cjs`).
     skillIds: [],
   },
