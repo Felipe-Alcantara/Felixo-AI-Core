@@ -160,6 +160,8 @@ function gravarTerminais(pasta, ritmo) {
     fs.writeFileSync(path.join(pasta, `demo-${nome}.json`), JSON.stringify(gravacao(cli, passos, ritmo)))
     // A mesma conversa já terminada, para a cena que começa com o trabalho feito.
     fs.writeFileSync(path.join(pasta, `pronto-${nome}.json`), JSON.stringify(gravacao(cli, passos, 0)))
+    // Só a abertura, para o agente que ainda não recebeu pedido.
+    fs.writeFileSync(path.join(pasta, `vazio-${nome}.json`), JSON.stringify(gravacao(cli, [], 0)))
   }
 }
 

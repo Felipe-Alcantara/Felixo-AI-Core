@@ -30,6 +30,8 @@ async function montar(palco, nomes, { prontos = [], cartaz, leitura = true } = {
     const { canvas } = window.felixo
     // Gaveta aberta e avisos da cena anterior não passam para esta; as preferências voltam na recarga.
     localStorage.clear()
+    // O PTY sobrevive à recarga: sem encerrá-lo, a conversa da cena anterior continuaria tocando nesta.
+    for (const { id } of blocos) await window.felixo.pty.kill({ sessionId: `canvas:${id}` })
     await canvas.clear()
     for (const bloco of blocos) {
       const salvo = await canvas.save(bloco)
@@ -39,7 +41,7 @@ async function montar(palco, nomes, { prontos = [], cartaz, leitura = true } = {
   }, [nos, ligs])
   await palco.recarregar()
   await pausa(2500)
-  for (const nome of prontos) await palco.tocarNoTerminal(nome, `pronto-${nome}`)
+  for (const { id, type } of nos) if (type === 'terminal') await palco.tocarNoTerminal(id, `${prontos.includes(id) ? 'pronto' : 'vazio'}-${id}`)
   await pausa(2500)
   await enquadrar(palco)
 }
