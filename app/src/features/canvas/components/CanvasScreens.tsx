@@ -34,6 +34,8 @@ type Props = {
   onMoveSelection: (from: string) => void
   /** Modo Performance: sem a grade de pontos. */
   performanceMode: boolean
+  /** Modo Performance ou reduced-motion do sistema: a vista muda sem animação. */
+  reduceMotion: boolean
 }
 
 const TIPO_ESPELHO = 'webpage-espelho'
@@ -56,22 +58,22 @@ function EspelhoDePagina({ data, width, height }: NodeProps) {
 
 const BARRA = 'felixo-btn-icon flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-(--f-core-white-soft) hover:bg-white/10'
 
-function BarraDaTela({ surfaceId, onMoveSelection }: { surfaceId: string; onMoveSelection: (from: string) => void }) {
+function BarraDaTela({ surfaceId, onMoveSelection, reduceMotion }: { surfaceId: string; onMoveSelection: (from: string) => void; reduceMotion: boolean }) {
   const { zoomIn, zoomOut, fitView } = useReactFlow()
   const { zoom } = useViewport()
   return (
     <Panel position="top-left">
       <div role="toolbar" aria-label="Vista desta tela" className="flex items-center gap-1 rounded-lg bg-zinc-800/90 p-1 ring-1 ring-white/10">
-        <button type="button" className={BARRA} onClick={() => void zoomOut({ duration: 120 })} aria-label="Diminuir o zoom desta tela" title="Diminuir o zoom">
+        <button type="button" className={BARRA} onClick={() => void zoomOut({ duration: reduceMotion ? 0 : 120 })} aria-label="Diminuir o zoom desta tela" title="Diminuir o zoom">
           <Minus size={14} aria-hidden />
         </button>
         <span className="min-w-10 text-center text-xs tabular-nums text-zinc-300" aria-live="off">
           {Math.round(zoom * 100)}%
         </span>
-        <button type="button" className={BARRA} onClick={() => void zoomIn({ duration: 120 })} aria-label="Aumentar o zoom desta tela" title="Aumentar o zoom">
+        <button type="button" className={BARRA} onClick={() => void zoomIn({ duration: reduceMotion ? 0 : 120 })} aria-label="Aumentar o zoom desta tela" title="Aumentar o zoom">
           <Plus size={14} aria-hidden />
         </button>
-        <button type="button" className={BARRA} onClick={() => void fitView({ duration: 200, padding: 0.1 })} title="Enquadrar todos os blocos nesta tela">
+        <button type="button" className={BARRA} onClick={() => void fitView({ duration: reduceMotion ? 0 : 200, padding: 0.1 })} title="Enquadrar todos os blocos nesta tela">
           <Maximize size={14} aria-hidden /> Enquadrar
         </button>
         <button type="button" className={BARRA} onClick={() => onMoveSelection(surfaceId)} title="Levar a seleção para a próxima tela (Ctrl+Alt+M)">
@@ -82,7 +84,7 @@ function BarraDaTela({ surfaceId, onMoveSelection }: { surfaceId: string; onMove
   )
 }
 
-function VistaDaTela({ number, flowProps, onMoveSelection, performanceMode, documento }: Props & { number: number; documento: Document }) {
+function VistaDaTela({ number, flowProps, onMoveSelection, performanceMode, reduceMotion, documento }: Props & { number: number; documento: Document }) {
   const surfaceId = screenSurfaceId(number)
   const { screenToFlowPosition } = useReactFlow()
   const janela = documento.defaultView
@@ -125,7 +127,7 @@ function VistaDaTela({ number, flowProps, onMoveSelection, performanceMode, docu
         panActivationKeyCode={null}
       >
         {!performanceMode && <Background gap={32} size={1} color="var(--f-canvas-dot)" />}
-        <BarraDaTela surfaceId={surfaceId} onMoveSelection={onMoveSelection} />
+        <BarraDaTela surfaceId={surfaceId} onMoveSelection={onMoveSelection} reduceMotion={reduceMotion} />
       </ReactFlow>
     </div>
   )

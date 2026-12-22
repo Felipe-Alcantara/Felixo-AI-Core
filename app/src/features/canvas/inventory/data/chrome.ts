@@ -399,7 +399,7 @@ export const chromeSurfaces: InventoryElement[] = [
       {
         locator: 'onClick={onFitView}',
         kind: 'button',
-        effect: 'Enquadrar: fitCanvasViewSafely(240) calcula o viewport que cabe todos os blocos na área útil (desconta topbar, statusbar, sidebar, painel e inspector) e anima até ele.',
+        effect: 'Enquadrar: fitCanvasViewSafely(240) calcula o viewport que cabe todos os blocos na área útil (desconta topbar, statusbar, sidebar, painel e inspector) e anima até ele (sem animação no Modo Performance ou com reduced-motion).',
         failure: 'Sem instância do React Flow não faz nada; sem área útil cai no fitView padrão e desloca para a área útil depois.',
       },
       {
@@ -891,20 +891,20 @@ export const chromeSurfaces: InventoryElement[] = [
       {
         locator: 'Reduzir zoom',
         kind: 'button',
-        effect: 'zoomOut({ duration: 180 }) do React Flow; o número da pílula cai (até o mínimo 5%).',
+        effect: 'zoomOut do React Flow em 180 ms (0 no Modo Performance ou com reduced-motion); o número da pílula cai (até o mínimo 5%).',
         failure: 'Sem falha própria; no mínimo não muda.',
         test: { file: 'scripts/canvas-smoke.cjs', check: 'checarZoomVisual' },
       },
       {
         locator: 'Aumentar zoom',
         kind: 'button',
-        effect: 'zoomIn({ duration: 180 }) do React Flow; o número da pílula sobe.',
+        effect: 'zoomIn do React Flow em 180 ms (0 no Modo Performance ou com reduced-motion); o número da pílula sobe.',
         failure: 'Sem falha própria; no máximo não muda.',
       },
       {
         locator: 'Enquadrar todos os blocos',
         kind: 'button',
-        effect: 'fitCanvasViewSafely(240), o mesmo Enquadrar da sidebar: enquadra todos os blocos dentro da área útil (sem sidebar, painéis e inspector).',
+        effect: 'fitCanvasViewSafely(240), o mesmo Enquadrar da sidebar: enquadra todos os blocos dentro da área útil (sem sidebar, painéis e inspector); sem animação no Modo Performance ou com reduced-motion.',
         failure: 'Sem instância do React Flow não faz nada (herdado de fitCanvasViewSafely).',
         test: { file: 'scripts/canvas-smoke.cjs', check: 'checarZoomVisual' },
       },
@@ -920,6 +920,7 @@ export const chromeSurfaces: InventoryElement[] = [
     dependsOn: ['useReactFlow', 'Panel (@xyflow/react)', 'handleCanvasMove (CanvasView)'],
     tests: [
       { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarPilulaDeZoom' },
+      { file: 'src/features/canvas/components/CanvasZoomPill.test.tsx' },
       { file: 'src/features/canvas/components/canvas-layout-warning-z.test.ts' },
       { file: 'scripts/canvas-smoke.cjs', check: 'checarZoomVisual' },
       { file: 'scripts/canvas-smoke.cjs', check: 'checarElementosAbertosEmViewportsCriticos' },

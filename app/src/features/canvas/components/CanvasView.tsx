@@ -1055,7 +1055,7 @@ function CanvasInner({
     fitBoundsSafely,
     fitCanvasViewSafely,
     getSafeCanvasScreenRect,
-  } = useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy })
+  } = useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy, reduceMotion })
 
   useEffect(() => {
     if (!hydrated || !flowReady) {
@@ -3258,6 +3258,7 @@ function CanvasInner({
             locked={canvasLocked}
             onLockedChange={setCanvasLocked}
             onFit={() => fitCanvasViewSafely(240)}
+            reduceMotion={reduceMotion}
           />
           {/* O mapa é a única superfície que pode encolher até sumir: ele
               ancora na direita da área livre, então é o primeiro a ser
@@ -3274,6 +3275,7 @@ function CanvasInner({
         </ReactFlow>
         <CanvasScreens
           performanceMode={performanceMode}
+          reduceMotion={reduceMotion}
           onMoveSelection={moveSelectionToNextScreen}
           flowProps={{
             nodes: orderedNodes,

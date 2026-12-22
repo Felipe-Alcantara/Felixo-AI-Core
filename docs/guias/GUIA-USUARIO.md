@@ -692,10 +692,14 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 
 ### Modo Performance em computador mais fraco
 
-Em **Configurações**, o **Modo Performance** desliga o céu animado, o minimapa e
-as transições de painéis, sem mudar nada de lugar. Em computadores com até 4
-processadores lógicos, o Felixo sugere ligá-lo uma vez (**Ligar o Modo
-Performance?**): nessa sugestão o modo liga quando você clicar em **Ligar Modo Performance**, e
+Em **Configurações**, o **Modo Performance** desliga o céu animado, o minimapa,
+as transições de painéis e a animação do zoom, do **Enquadrar** e do
+**Organizar**, sem mudar nada de lugar. Com a opção do sistema de reduzir
+movimento, o zoom e o enquadramento também ficam sem animação.
+
+Em computadores com até 4 processadores lógicos, o Felixo sugere ligá-lo uma
+vez (**Ligar o Modo Performance?**):
+nessa sugestão o modo liga quando você clicar em **Ligar Modo Performance**, e
 **Agora não** faz a sugestão não aparecer de novo. Dá para ligar ou desligar
 depois nas Configurações. O painel **Limites e uso** continua visível; a
 atualização automática passa para 5 minutos e o botão **Atualizar** continua

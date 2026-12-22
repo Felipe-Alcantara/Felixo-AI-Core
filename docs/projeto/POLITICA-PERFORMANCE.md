@@ -82,11 +82,13 @@ das duas tiver um valor válido, o padrão continua Normal.
   `shouldReduceMotion(performanceMode, prefersReducedMotion)`).
 - Transições CSS de painel/dock/toolbar/controles (`index.css`).
 - Animações de saída de painel e da gaveta (`useExitAnimation` lê
-  `data-performance-mode` e fecha sem esperar a animação) e o enquadramento
-  depois de **Organizar** (`useMatrixArrange` recebe `performanceMode` e
-  enquadra sem animação). Os botões de zoom e de enquadrar da pílula de zoom
-  (`CanvasZoomPill`, 180 e 240 ms) **não** olham o modo — conferido em
-  11/11/2026.
+  `data-performance-mode` e fecha sem esperar a animação).
+- Animação da câmera no zoom e no enquadramento: a pílula de zoom, o
+  **Enquadrar** da barra lateral e do atalho, o enquadramento depois de
+  **Organizar** e a barra das telas extras usam duração 0 quando
+  `shouldReduceMotion(...)` é verdadeiro (modo ligado ou reduced-motion do
+  sistema). Centralizar um bloco (ir até ele ou criar um novo,
+  `centerNodeInSafeArea`, 220–240 ms) ainda anima nos dois casos.
 - Scrollback do terminal força 5.000 linhas mesmo abaixo do limiar de 10
   (`terminalScrollbackForSessionCount(..., performanceMode)`).
 - A atualização automática do painel **Limites e uso** passa de 30 segundos

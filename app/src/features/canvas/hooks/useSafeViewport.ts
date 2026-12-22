@@ -54,6 +54,8 @@ type SafeViewportOptions = {
   flowContainerRef: RefObject<HTMLDivElement | null>
   flowInstanceRef: RefObject<FlowPositionMapper | null>
   occupancy: SurfaceOccupancy
+  /** Modo Performance ou reduced-motion do sistema: enquadrar sem animação. */
+  reduceMotion: boolean
 }
 
 /**
@@ -61,7 +63,7 @@ type SafeViewportOptions = {
  * área ou o canvas inteiro descontando topbar, sidebar, painéis e inspector,
  * que ficam por cima do React Flow.
  */
-export function useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy }: SafeViewportOptions) {
+export function useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy, reduceMotion }: SafeViewportOptions) {
   /**
    * O React Flow ocupa o retângulo inteiro do container, mas o chrome do
    * workspace fica por cima dele. Centralizar esta medida evita que cada ação
@@ -183,7 +185,8 @@ export function useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy }
   )
 
   const fitCanvasViewSafely = useCallback(
-    (duration = 240) => {
+    (requested = 240) => {
+      const duration = reduceMotion ? 0 : requested
       const flowInstance = flowInstanceRef.current
       if (!flowInstance) {
         return
@@ -203,14 +206,15 @@ export function useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy }
         shiftViewportToSafeArea,
       )
     },
-    [flowInstanceRef, setSafeViewportForBounds, shiftViewportToSafeArea],
+    [flowInstanceRef, reduceMotion, setSafeViewportForBounds, shiftViewportToSafeArea],
   )
 
   const fitBoundsSafely = useCallback(
     (
       bounds: { x: number; y: number; width: number; height: number },
-      duration: number,
+      requested: number,
     ) => {
+      const duration = reduceMotion ? 0 : requested
       const flowInstance = flowInstanceRef.current
       if (!flowInstance) {
         return
@@ -224,7 +228,7 @@ export function useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy }
         flowInstance.fitBounds(bounds, { padding: 0.1, duration }),
       ).then(shiftViewportToSafeArea)
     },
-    [flowInstanceRef, setSafeViewportForBounds, shiftViewportToSafeArea],
+    [flowInstanceRef, reduceMotion, setSafeViewportForBounds, shiftViewportToSafeArea],
   )
 
   return {

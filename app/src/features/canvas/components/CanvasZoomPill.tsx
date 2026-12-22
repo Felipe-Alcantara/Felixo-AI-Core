@@ -9,6 +9,8 @@ type CanvasZoomPillProps = {
   onLockedChange: (locked: boolean) => void
   /** Enquadra todos os blocos dentro da área útil (descontando sidebar, painéis e inspector). */
   onFit: () => void
+  /** Modo Performance ou reduced-motion do sistema: zoom sem animação. */
+  reduceMotion: boolean
 }
 
 /**
@@ -20,8 +22,9 @@ type CanvasZoomPillProps = {
  * desenha o zoom, mas remover as outras duas ações seria perder função para
  * ganhar semelhança — o controle nativo que isto substitui tinha as quatro.
  */
-export function CanvasZoomPill({ zoomPercent, locked, onLockedChange, onFit }: CanvasZoomPillProps) {
+export function CanvasZoomPill({ zoomPercent, locked, onLockedChange, onFit, reduceMotion }: CanvasZoomPillProps) {
   const { zoomIn, zoomOut } = useReactFlow()
+  const duration = reduceMotion ? 0 : 180
 
   return (
     <Panel position="bottom-left" className="felixo-zoom-pill-panel">
@@ -29,7 +32,7 @@ export function CanvasZoomPill({ zoomPercent, locked, onLockedChange, onFit }: C
         <button
           type="button"
           className="felixo-btn-icon felixo-zoom-pill-button"
-          onClick={() => zoomOut({ duration: 180 })}
+          onClick={() => zoomOut({ duration })}
           title="Reduzir zoom"
           aria-label="Reduzir zoom"
         >
@@ -41,7 +44,7 @@ export function CanvasZoomPill({ zoomPercent, locked, onLockedChange, onFit }: C
         <button
           type="button"
           className="felixo-btn-icon felixo-zoom-pill-button"
-          onClick={() => zoomIn({ duration: 180 })}
+          onClick={() => zoomIn({ duration })}
           title="Aumentar zoom"
           aria-label="Aumentar zoom"
         >
