@@ -72,6 +72,19 @@ describe('buildTerminalNodeData', () => {
     expect(data).toEqual({ label: 'Menu', command: 'meu-launcher', launchMode: 'launcher' })
   })
 
+  it('MCP "em todo agente" entrega as skills dele, só às CLIs que recebem MCP e sem entrar no mcpIds', () => {
+    const skill = { id: 'n8n-expressions', name: 'Expressões do n8n', description: 'n8n', path: 'https://x/n8n', mcp: ['n8n'] }
+    const contexto = { ...ligado, availableSkills: [skill], everyAgentMcpIds: ['n8n'] }
+
+    for (const command of ['claude', 'codex', 'C:\\bin\\gemini.cmd']) {
+      const data = buildTerminalNodeData({ label: 'A', command }, contexto)
+      expect(data.initialText).toContain('Expressões do n8n')
+      expect(data).not.toHaveProperty('mcpIds')
+    }
+    expect(buildTerminalNodeData({ label: 'A', command: 'agy' }, contexto).initialText).not.toContain('Expressões do n8n')
+    expect(buildTerminalNodeData({ label: 'A', command: 'claude' }, { ...contexto, everyAgentMcpIds: [] }).initialText).not.toContain('Expressões do n8n')
+  })
+
   it('só a cadeia marca accountMode, e a cor do preset vira a moldura', () => {
     const base = { label: 'Agente', command: 'claude', accountId: 'conta-1', providerId: 'claude' }
 

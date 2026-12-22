@@ -15,6 +15,7 @@ import {
 import { subscribeSystemDesignConfig } from '../../shared/system-design/system-design-events'
 import { onSettingsPromptSaved, publishSettingsProjectDirectories } from '../../settings/settings-events'
 import { useProjectGuides } from '../../shared/system-design/useProjectGuides'
+import { useMcpServers } from './useMcpServers'
 import type { CanvasNodeData, CanvasSkill } from '../types'
 
 /**
@@ -53,6 +54,12 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
       cancelled = true
     }
   }, [])
+  // MCPs "em todo agente": decidem quais skills de MCP entram na lista acima.
+  const { servers: mcpServers } = useMcpServers()
+  const everyAgentMcpIdsRef = useRef<string[]>([])
+  useEffect(() => {
+    everyAgentMcpIdsRef.current = mcpServers.filter((server) => server.emTodoAgente).map((server) => server.id)
+  }, [mcpServers])
   const applyQualityStandard = useCallback(
     (value: { prompt: string; enabled: boolean; workflowEnabled: boolean; workflowNotionEnabled: boolean }) => {
       qualityStandardRef.current = value
@@ -180,6 +187,7 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
 
   return {
     availableSkillsRef,
+    everyAgentMcpIdsRef,
     bootstrapPromptRef,
     fileLinkPromptRef,
     projectGuides,

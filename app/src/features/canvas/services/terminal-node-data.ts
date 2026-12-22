@@ -23,6 +23,8 @@ type TerminalNodeDataContext = {
   /** O texto do lembrete que vale na pasta deste terminal (guias do projeto ou da pessoa). */
   qualityPrompt: string
   availableSkills: CanvasSkill[]
+  /** MCPs do registro marcados "em todo agente". */
+  everyAgentMcpIds?: string[]
 }
 
 /**
@@ -31,10 +33,10 @@ type TerminalNodeDataContext = {
  */
 export function buildTerminalNodeData(
   options: TerminalNodeDataOptions,
-  { quality, qualityPrompt, availableSkills: allSkills }: TerminalNodeDataContext,
+  { quality, qualityPrompt, availableSkills: allSkills, everyAgentMcpIds }: TerminalNodeDataContext,
 ) {
   // Skill de documentos da Anthropic só vai para agente Claude (licença).
-  const availableSkills = skillsForAgent(allSkills, options.command, options.mcpIds)
+  const availableSkills = skillsForAgent(allSkills, options.command, options.mcpIds, everyAgentMcpIds)
   // Agent terminals get the standing quality-standard instruction (if on)
   // plus their canvas identity (name, cwd, multi-agent setting); a plain
   // shell does not (there's no agent to read it).

@@ -1061,6 +1061,10 @@ a permissão certa, criar workflows no seu n8n.
      não publica nem apaga nada;
    - **n8n (também criar e editar)**: tudo, inclusive publicar. Só aparece com os nós
      Code rodando à parte.
+
+   Cadastro de MCP marcado **em todo agente** também vale, sem escolher em cada
+   um. Por qualquer dos dois caminhos, o agente recebe as skills oficiais do n8n na
+   lista.
 4. **Libere os workflows** que os agentes podem ler inteiros e executar: no editor,
    **Settings do workflow → Available in MCP**. Todo agente conectado enxerga os
    workflows liberados.

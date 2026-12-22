@@ -954,6 +954,7 @@ function CanvasInner({
   }, [isBusy])
   const {
     availableSkillsRef,
+    everyAgentMcpIdsRef,
     bootstrapPromptRef,
     fileLinkPromptRef,
     projectGuides,
@@ -2367,8 +2368,9 @@ function CanvasInner({
         // Os guias que valem na pasta do terminal (projeto) ou os da pessoa.
         qualityPrompt: qualityPromptFor(options.cwd),
         availableSkills: availableSkillsRef.current,
+        everyAgentMcpIds: everyAgentMcpIdsRef.current,
       }),
-    [availableSkillsRef, qualityPromptFor, qualityStandardRef],
+    [availableSkillsRef, everyAgentMcpIdsRef, qualityPromptFor, qualityStandardRef],
   )
 
   // Criar espera a camada do projeto da pasta (com prazo curto): o lembrete
