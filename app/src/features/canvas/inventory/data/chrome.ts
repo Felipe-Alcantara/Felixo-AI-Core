@@ -1293,7 +1293,7 @@ export const chromeSurfaces: InventoryElement[] = [
     dependsOn: ['canvasSurfaceLayoutWarning', 'useCanvasSurfaces'],
     tests: [{ file: 'src/features/canvas/components/canvas-layout-warning-z.test.ts' }, { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarLimparComOverlay' }, { file: 'src/features/canvas/services/canvas-surfaces.test.ts' }],
     gaps: [],
-    overlap: 'pointer-events-none, absolute top-16, z-40, largura até a área livre − 32. Acima dos painéis (20/30), da sidebar (26) e da topbar (18); o card do tutorial desvia dele ([data-canvas-layout-warning]).',
+    overlap: 'pointer-events-none, absolute, 16 px abaixo da topbar, z-40, largura até a área livre − 32. Acima dos painéis (20/30), da sidebar (26) e da topbar (18); o card do tutorial desvia dele ([data-canvas-layout-warning]).',
   },
   {
     id: 'chrome-busy-overlay',

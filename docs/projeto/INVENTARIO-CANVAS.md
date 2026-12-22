@@ -489,7 +489,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** nenhuma
 - **IPC:** nenhum
 - **Depende de:** `canvasSurfaceLayoutWarning`, `useCanvasSurfaces`
-- **Sobreposição:** pointer-events-none, absolute top-16, z-40, largura até a área livre − 32. Acima dos painéis (20/30), da sidebar (26) e da topbar (18); o card do tutorial desvia dele ([data-canvas-layout-warning]).
+- **Sobreposição:** pointer-events-none, absolute, 16 px abaixo da topbar, z-40, largura até a área livre − 32. Acima dos painéis (20/30), da sidebar (26) e da topbar (18); o card do tutorial desvia dele ([data-canvas-layout-warning]).
 - **Testes:** `src/features/canvas/components/canvas-layout-warning-z.test.ts`, `scripts/canvas-smoke-moldura.cjs` → `checarLimparComOverlay`, `src/features/canvas/services/canvas-surfaces.test.ts`
 
 | Estado | Quando |
