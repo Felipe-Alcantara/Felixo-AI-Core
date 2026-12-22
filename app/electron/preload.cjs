@@ -645,6 +645,13 @@ contextBridge.exposeInMainWorld('felixo', {
     list: () => ipcRenderer.invoke('mcp-catalog:list'),
     prepare: (id) => ipcRenderer.invoke('mcp-catalog:prepare', id),
     pickFolder: (id) => ipcRenderer.invoke('mcp-catalog:pick-folder', id),
+    login: (id, conta) => ipcRenderer.invoke('mcp-catalog:login', { id, conta }),
+    cancelLogin: (id) => ipcRenderer.invoke('mcp-catalog:cancel-login', id),
+    onCode: (callback) => {
+      const handler = (_event, entry) => callback(entry)
+      ipcRenderer.on('mcp-catalog:code', handler)
+      return () => ipcRenderer.removeListener('mcp-catalog:code', handler)
+    },
     // `opcoes`: usarSenhaDoObs e somenteLeitura; em `finish`, também emTodoAgente.
     test: (id, secrets, opcoes) => ipcRenderer.invoke('mcp-catalog:test', { ...opcoes, id, secrets }),
     finish: (id, secrets, opcoes) => ipcRenderer.invoke('mcp-catalog:finish', { ...opcoes, id, secrets }),

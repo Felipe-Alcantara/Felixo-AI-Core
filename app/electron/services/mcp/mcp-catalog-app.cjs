@@ -10,6 +10,7 @@ const { getNodeExecutable, resolveNpmCliPath } = require('../../core/node-runtim
 const { runCommand } = require('../managed-cli-installer.cjs')
 const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
+const { entrarComCodigo } = require('./ms365-login.cjs')
 const { checkMcpHealth } = require('./mcp-health.cjs')
 const { createOfficialRegistry } = require('./mcp-official-registry.cjs')
 
@@ -29,6 +30,8 @@ function createBundledMcpCatalog({ userData, registry, isPackaged, fetchImpl = f
     }),
     health: (server, saude, signal) => checkMcpHealth({ server, saude, signal, spawn: crossSpawn, fetchImpl }),
     officialRegistry: createOfficialRegistry({ fetchImpl }),
+    // Hoje só o `microsoft-365` entra por código.
+    login: (opcoes) => entrarComCodigo({ ...opcoes, runCommand, spawn: crossSpawn }),
   })
 }
 

@@ -1023,6 +1023,35 @@ Arquivo `.csv` ou `.xls` não abre: peça ao agente para converter num `.xlsx` n
 Feche a planilha no Excel antes de pedir mudanças nela. A pasta limita só este
 MCP: o agente continua com as ferramentas de arquivo dele.
 
+#### Microsoft 365 (Outlook, OneDrive e Agenda, só leitura)
+
+O agente lê e-mail, agenda e arquivos do OneDrive de uma conta Outlook.com,
+Hotmail, Live ou de trabalho e escola. Não precisa registrar nada no Azure nem
+usar terminal. Depois de **Instalar**:
+
+1. Escolha **Pessoal** ou **Trabalho ou escola** e clique em **Entrar na conta**.
+2. O app mostra um endereço da Microsoft e um código. Abra o endereço, digite o
+   código e aceite o pedido. A senha só é digitada no site da Microsoft, e quem
+   aparece pedindo o acesso é um aplicativo da **Softeria**, um terceiro.
+3. Com **Conectado como …** na tela, **Testar** e **Concluir**. Depois escolha o
+   **Microsoft 365** em **MCPs do agente**, ou abra o preset **Secretária de
+   e-mail**, que já o recebe.
+
+- **Só leitura.** Enviar, responder, encaminhar, apagar, compartilhar e responder
+  convite não chegam ao agente, nem no modo yolo. Respostas saem como texto na
+  conversa, para você copiar no Outlook.
+- **Um login para todos.** O mesmo acesso vale para Claude, Codex e Gemini, em
+  qualquer conta do app. Ele fica cifrado numa pasta do app, com a chave no
+  chaveiro do sistema (no Linux sem chaveiro, num arquivo ao lado). Este MCP não
+  é gravado nas configurações das CLIs fora do app.
+- **Conta de trabalho ou escola.** Muitas organizações exigem que o administrador
+  aprove o aplicativo antes; sem isso o login não termina.
+- **Desinstalar** apaga o acesso deste computador. Para revogar na Microsoft:
+  `account.live.com/consent/Manage` (conta pessoal) ou `myapps.microsoft.com`
+  (trabalho ou escola).
+- Se a sua conta do Claude já tem o conector Microsoft 365 do claude.ai, o Claude
+  enxerga os dois: a trava acima vale só para o do app.
+
 #### GitHub (leitura por padrão)
 
 O catálogo traz o **GitHub** oficial: o agente lê repositórios, issues e pull

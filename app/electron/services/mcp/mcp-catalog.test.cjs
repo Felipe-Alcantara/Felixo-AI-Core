@@ -20,7 +20,7 @@ const safeStorage = assincrono({
   decryptString: (value) => Buffer.from(value.toString('utf8'), 'base64').toString('utf8'),
 })
 
-function montar({ instalar, saude = async () => ({ ok: true, message: 'ok' }), platformName, arch } = {}) {
+function montar({ instalar, saude = async () => ({ ok: true, message: 'ok' }), platformName, arch, login } = {}) {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-catálogo-'))
   const registry = createMcpRegistry({ userData, safeStorage })
   const chamadas = { instalar: [], saude: [] }
@@ -36,7 +36,12 @@ function montar({ instalar, saude = async () => ({ ok: true, message: 'ok' }), p
     catalogDir: getBundledMcpCatalogDir(),
     userData,
     registry,
-    installers: { pypi, binario: async (pedido) => (chamadas.instalar.push(pedido), { comando: path.join(pedido.pasta, 'programa'), args: pedido.plano.args, env: {} }) },
+    installers: {
+      pypi,
+      binario: async (pedido) => (chamadas.instalar.push(pedido), { comando: path.join(pedido.pasta, 'programa'), args: pedido.plano.args, env: {} }),
+      npm: async (pedido) => (chamadas.instalar.push(pedido), { comando: 'node-do-app', args: ['servidor.js', ...pedido.plano.args], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+    },
+    login,
     ...(platformName ? { platformName } : {}),
     ...(arch ? { arch } : {}),
     health: async (server, regra) => (chamadas.saude.push({ server, regra }), saude(server, regra)),
@@ -197,6 +202,70 @@ test('Excel só liga preso à pasta escolhida no seletor, e os três agentes a r
   const settings = JSON.parse(fs.readFileSync(path.join(gemini.env.GEMINI_CLI_HOME, '.gemini', 'settings.json'), 'utf8'))
   assert.deepEqual(settings.mcpServers.excel.args, args)
   for (const injecao of [claude, codex, gemini]) injecao.dispose()
+})
+
+test('Microsoft 365: só liga depois do login, com o acesso numa pasta do app para os três agentes, sem enviar nem apagar', async () => {
+  const logins = []
+  const { catalog, userData, registry, chamadas } = montar({
+    login: async ({ server, onCodigo }) => {
+      logins.push(server)
+      fs.mkdirSync(path.dirname(server.env.MS365_MCP_TOKEN_CACHE_PATH), { recursive: true })
+      fs.writeFileSync(server.env.MS365_MCP_TOKEN_CACHE_PATH, 'cifrado')
+      onCodigo({ url: 'https://www.microsoft.com/link', codigo: 'ABCD-EFGH', mensagem: 'm' })
+      return { ok: true, conta: 'pessoa@example.com', message: 'Conectado' }
+    },
+  })
+  const dados = path.join(userData, 'mcp', 'dados', 'microsoft-365')
+
+  assert.deepEqual(await catalog.preparar('microsoft-365'), { ok: true })
+  await assert.rejects(catalog.testar('microsoft-365'), /Entre na sua conta/)
+  await assert.rejects(catalog.concluir('microsoft-365'), /Entre na sua conta/)
+  await assert.rejects(catalog.entrar('microsoft-365', 'outra'), /tipo de conta/)
+  const codigos = []
+  const entrou = await catalog.entrar('microsoft-365', 'pessoal', { onCodigo: ({ codigo }) => codigos.push(codigo) })
+  assert.deepEqual([entrou.conta, codigos], ['pessoa@example.com', ['ABCD-EFGH']])
+
+  const [{ env, args }] = logins
+  assert.equal(env.MS365_MCP_TENANT_ID, 'consumers')
+  assert.ok(path.normalize(env.MS365_MCP_TOKEN_CACHE_PATH).startsWith(dados + path.sep))
+  assert.deepEqual(args.slice(1), ['--preset', 'mail,calendar,files', '--read-only'])
+
+  // Cancelar depois de entrar não deixa o acesso para trás.
+  await catalog.descartar('microsoft-365')
+  assert.equal(fs.existsSync(dados), false)
+
+  await catalog.preparar('microsoft-365')
+  await catalog.entrar('microsoft-365', 'trabalho')
+  await catalog.testar('microsoft-365')
+  assert.equal(chamadas.saude.at(-1).server.env.MS365_MCP_TENANT_ID, 'common')
+  assert.equal(chamadas.saude.at(-1).regra.ferramenta, 'list-mail-folders')
+  await catalog.concluir('microsoft-365')
+
+  const [server] = registry.resolve(['microsoft-365'])
+  assert.equal(server.env.MS365_MCP_TOKEN_CACHE_PATH, logins.at(-1).env.MS365_MCP_TOKEN_CACHE_PATH)
+  assert.equal(server.gravarNasClis, false)
+  const claude = claudeInjection([server], 'sessao.json').args.join(' ')
+  const codex = codexInjection([server]).args.join(' ')
+  const { excludeTools } = geminiServers([server]).mcpServers['microsoft-365']
+  for (const tool of ['send-mail', 'send-draft-message', 'delete-mail-message', 'delete-onedrive-file', 'create-mail-rule']) {
+    assert.ok(claude.includes(`mcp__microsoft-365__${tool}`), `Claude ${tool}`)
+    assert.match(codex, new RegExp(`disabled_tools=.*"${tool}"`), `Codex ${tool}`)
+    assert.ok(excludeTools.includes(tool), `Gemini ${tool}`)
+  }
+  assert.equal(excludeTools.includes('list-mail-messages'), false)
+
+  // Desistir de uma reinstalação não mexe no login em uso, e a limpeza da abertura o preserva.
+  const emUso = path.normalize(server.env.MS365_MCP_TOKEN_CACHE_PATH)
+  await catalog.preparar('microsoft-365')
+  await catalog.entrar('microsoft-365', 'pessoal')
+  await catalog.descartar('microsoft-365')
+  await catalog.limpar()
+  assert.equal(fs.existsSync(emUso), true)
+  assert.equal(fs.readdirSync(dados).length, 1)
+
+  const resultado = await catalog.desinstalar('microsoft-365')
+  assert.match(resultado.foraDoApp[0], /Revogar o acesso/)
+  assert.equal(fs.existsSync(dados), false)
 })
 
 test('cancelar no meio da instalação não deixa pasta, cadastro nem segredo', async () => {

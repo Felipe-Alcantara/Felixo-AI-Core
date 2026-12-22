@@ -32,7 +32,7 @@ export type McpCatalogEntry = {
     /** O MCP só liga preso a uma pasta que a pessoa escolhe no seletor do sistema. */
     pasta?: { pergunta: string; argumento: string; somenteLeitura?: string }
     transporte: 'stdio' | 'http'
-    autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr' | 'conta-github'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string }
+    autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr' | 'conta-github' | 'codigo'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string }
     segredos?: { nome: string; rotulo: string; comoObter: string; obrigatorio: boolean }[]
     preRequisitos?: string[]
     sistemas: string[]
@@ -42,6 +42,8 @@ export type McpCatalogEntry = {
     ferramentasForaDaSessao?: string[]
     /** Não chegam ao agente, nem no modo yolo. */
     ferramentasBloqueadas?: string[]
+    /** No login por código, o tipo de conta que a pessoa escolhe. */
+    variantes?: { id: string; nome: string; descricao: string }[]
     riscos: string[]
     desinstalacao: { foraDoApp: string[] }
     verificadoEm: string
@@ -58,6 +60,9 @@ export type McpCatalogItem = {
   /** CLIs do login do sistema que já recebem este servidor por plugin ou extensão. */
   peloPlugin?: string[]
 }
+
+/** Endereço e código do login por código; sem os dois, vale a mensagem como veio. */
+export type McpLoginCode = { id: string; url: string | null; codigo: string | null; mensagem: string }
 
 export type McpHealth = { ok: boolean; message: string; precisaLogin?: boolean; cancelled?: boolean }
 
@@ -112,6 +117,8 @@ export function describeAccess(entrada: McpCatalogEntry): string {
           ? ` Pede a leitura de um QR no celular (${autorizacao.quemPrecisaDoCelular}).`
           : autorizacao.tipo === 'conta-github'
             ? ' Usa a conta do GitHub que você já conectou no app, sem criar nem colar token; o acesso fica no cofre do sistema.'
-            : ' Não pede login.'
+            : autorizacao.tipo === 'codigo'
+              ? ` Pede login com um código no site do serviço${autorizacao.escopos?.length ? `, com estas permissões: ${autorizacao.escopos.join(', ')}` : ''}.`
+              : ' Não pede login.'
   return onde + login
 }

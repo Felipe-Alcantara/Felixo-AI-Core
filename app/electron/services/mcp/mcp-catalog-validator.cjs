@@ -86,6 +86,10 @@ function regrasCruzadas(entrada, { id, pasta }) {
   if (felixo.autorizacao.tipo === 'chave' && guiados.size === 0) {
     erros.push('A autorização "chave" precisa de ao menos um item em felixo.segredos.')
   }
+  // O tipo de conta escolhido na tela vira o ambiente do login e de todos os agentes.
+  if (felixo.autorizacao.tipo === 'codigo' && !felixo.variantes?.every((variante) => variante.env)) {
+    erros.push('A autorização "codigo" precisa de felixo.variantes, cada uma com env.')
+  }
 
   if (instalacao.tipo === 'remoto') {
     if (felixo.transporte !== 'http' || felixo.execucao !== 'remoto') {

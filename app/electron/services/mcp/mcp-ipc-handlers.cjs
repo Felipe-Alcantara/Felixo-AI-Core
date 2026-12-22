@@ -62,6 +62,14 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
       },
     }),
   )
+  responder('mcp-catalog:login', 'Não foi possível entrar na conta.', (params, event) =>
+    catalog.entrar(params?.id, params?.conta, {
+      onCodigo: (codigo) => {
+        if (!event.sender.isDestroyed()) event.sender.send('mcp-catalog:code', { ...codigo, id: params?.id })
+      },
+    }),
+  )
+  responder('mcp-catalog:cancel-login', 'Não foi possível cancelar o login.', (id) => catalog.cancelarLogin(id))
   // O acesso do GitHub vem da conta conectada no app, e a senha do OBS do arquivo dele (com a
   // permissão da pessoa): nenhum dos dois passa pela tela.
   const comAcesso = async (params) => {

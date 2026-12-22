@@ -1316,7 +1316,7 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `context7`, `elevenlabs`, `excel`, `github`, `godaddy`, `obs`, `stripe` e
+instalador. Hoje há as entradas `context7`, `elevenlabs`, `excel`, `github`, `godaddy`, `microsoft-365`, `obs`, `stripe` e
 `zernio`; a `filesystem` e a `registro-br`, que levam a uma função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
 (`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
@@ -1341,7 +1341,7 @@ oficial já descreve (`version`, `description`, `repository`, `packages`,
 | `origem` | sim | `oficial`, `licenca`, `mantenedor` e, se houver, `registroOficial` |
 | `instalacao` | sim | `tipo` (`npm`, `pypi`, `binario`, `oci`, `remoto`), pacote, versão fixa, comando; `porSistema` para o que muda por sistema (`win32`) ou por sistema e processador (`win32-x64`; sem a chave do processador, a instalação é recusada) |
 | `transporte`, `execucao` | sim | `stdio` ou `http`; `por-agente`, `compartilhado` ou `remoto` |
-| `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`), `qr` (com `passos` e `quemPrecisaDoCelular`) ou `conta-github` (o acesso vem da conta do GitHub conectada no app; a tela não pede segredo e o processo principal o completa em `github-mcp.cjs`) |
+| `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`), `qr` (com `passos` e `quemPrecisaDoCelular`), `conta-github` (o acesso vem da conta do GitHub conectada no app; a tela não pede segredo e o processo principal o completa em `github-mcp.cjs`) ou `codigo` (login por código no site do serviço, com `passos`; exige `variantes` com `env`; ver `ms365-login.cjs`) |
 | `segredos` | se houver segredo | `nome`, `rotulo`, `comoObter`, `obrigatorio`; todo `isSecret` do `server.json` precisa estar aqui |
 | `preRequisitos`, `agentes`, `variantes` | não | O que checar antes, limitações por CLI e a variante mais segura |
 | `saude` | sim | `ferramenta`, `http`, `dependencia`, `lista` (só handshake e `tools/list`, para serviço em que cada chamada gasta um limite) ou `pagina` (chama a `ferramenta` com `{ url }` de uma página local e confere se o título voltou; `args` entram só no teste). A `ferramenta` aceita `argumentos`; `cotaMensal` (painel de uso) troca a recusa por cota pela data de volta |
@@ -1408,6 +1408,21 @@ Servidor que a CLI também recebe por plugin ou extensão de mesmo nome entra em
 `TAMBEM_PLUGIN` (`mcp-injection.cjs`): a conta que já o tem não recebe o do app.
 O uso da cota do Context7 é lido em `context7-cota.cjs` (`/api/v2/usage`, só com
 a chave guardada).
+
+Pacote npm curado leva `instalacao.integridade` (o `dist.integrity` do registro):
+o app baixa o `.tgz`, confere e só então o entrega ao npm, sem scripts de
+instalação. Um programa nativo que o script baixaria vai em
+`instalacao.complemento` (`modulo`, endereço `.tar.gz` e `sha256`), por sistema e
+processador em `porSistema`. As demais dependências seguem as faixas do pacote.
+`{pastaDeDados}` num valor de ambiente vira `userData/mcp/dados/<id>/<instalação>`, que
+é nova a cada instalação (o login é refeito) e sai ao desinstalar.
+
+No `microsoft-365` (`@softeria/ms-365-mcp-server`), o login usa o próprio
+servidor com `--login`, o token fica cifrado em `{pastaDeDados}` e a chave no
+chaveiro pelo `keytar` (o complemento). Ao subir a versão: troque `integridade`,
+confira se o `keytar` mudou e rode
+`node scripts/ferramentas-microsoft-365.cjs <pacote aberto>/dist/endpoints.json`,
+que refaz `ferramentasQueAgemFora`, `ferramentasBloqueadas` e as permissões.
 
 O `uv` não vai no instalador: `app/electron/core/managed-uv.cjs` baixa a versão
 fixada em `UV_VERSION` quando um pacote Python precisa dela, confere o SHA-256

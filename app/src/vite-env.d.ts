@@ -1458,6 +1458,10 @@ declare global {
         prepare: (id: string) => Promise<CliInvokeResult & { cancelled?: boolean }>
         /** Abre o seletor do sistema; `pasta` nula quando a pessoa fecha sem escolher. */
         pickFolder: (id: string) => Promise<CliInvokeResult & { pasta?: string | null }>
+        /** Login por código: resolve quando a pessoa termina no site da Microsoft. */
+        login: (id: string, conta: string) => Promise<CliInvokeResult & { conta?: string; cancelled?: boolean }>
+        cancelLogin: (id: string) => Promise<CliInvokeResult>
+        onCode: (callback: (entry: import('./features/canvas/services/mcp-catalog').McpLoginCode) => void) => () => void
         test: (
           id: string,
           secrets: Record<string, string>,
