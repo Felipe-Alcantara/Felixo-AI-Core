@@ -67,3 +67,12 @@ test('o relatório troca a pasta pessoal por ~ sem perder o resto do caminho', (
   assert.equal(caminhoParaRelatorio('C:\\Felixo Aliases\\so cmd\\openia.cmd', home), 'C:\\Felixo Aliases\\so cmd\\openia.cmd')
   assert.equal(caminhoParaRelatorio(null, home), null)
 })
+
+test('fora do runner descartável não chega nem a ler os argumentos: ela instala e desinstala o Felixo', () => {
+  const { spawnSync } = require('node:child_process')
+  const env = { ...process.env, CI: 'true', GITHUB_ACTIONS: '', RUNNER_ENVIRONMENT: '' }
+  // Sem --installer de propósito: se a trava sumir, quem falha é a leitura dos argumentos, não o instalador.
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'openia-windows-limpo.cjs')], { env, encoding: 'utf8' })
+  assert.notEqual(r.status, 0)
+  assert.match(`${r.stdout}${r.stderr}`, /só roda no runner descartável/)
+})

@@ -392,8 +392,9 @@ test('fora do CI o instalador NSIS é recusado: ele registraria a cópia de test
   assert.throws(() => assertSystemInstallAllowed('nsis', false), /win-unpacked/)
   assert.doesNotThrow(() => assertSystemInstallAllowed('nsis', true))
   assert.doesNotThrow(() => assertSystemInstallAllowed('appimage', false))
-  assert.equal(isDisposableRunner({ GITHUB_ACTIONS: 'true' }), true)
-  assert.equal(isDisposableRunner({ CI: 'true' }), true)
+  assert.equal(isDisposableRunner({ CI: 'true', GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'github-hosted' }), true)
+  assert.equal(isDisposableRunner({ CI: 'true', GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'self-hosted' }), false)
+  assert.equal(isDisposableRunner({ CI: 'true' }), false, 'CI=true num PC de uso não autoriza instalar')
   assert.equal(isDisposableRunner({}), false)
 })
 

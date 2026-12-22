@@ -29,6 +29,7 @@ const os = require('node:os')
 const path = require('node:path')
 const crypto = require('node:crypto')
 const { spawnSync, execFileSync } = require('node:child_process')
+const { isDisposableRunner } = require('./release-smoke.cjs')
 
 const APP_DIR = path.resolve(__dirname, '..')
 const FELIXO_CLI = path.join(APP_DIR, 'electron', 'cli', 'felixo.cjs')
@@ -341,6 +342,8 @@ async function custoDaChave(chave) {
 }
 
 async function main(argv = process.argv.slice(2)) {
+  // Instala e desinstala o Felixo de verdade: no PC de uso, tiraria o app da pessoa.
+  if (!isDisposableRunner()) throw new Error('Esta validação só roda no runner descartável do GitHub (openia-windows-limpo.yml).')
   const opcoes = parseArgs(argv)
   fs.mkdirSync(opcoes.out, { recursive: true })
   pastaDeEvidencias = opcoes.out

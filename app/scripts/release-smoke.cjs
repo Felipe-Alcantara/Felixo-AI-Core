@@ -237,11 +237,13 @@ function createEmptyReport() {
 }
 
 /**
- * Runner descartável de CI: instalar de verdade (registro do sistema,
- * atalhos) não tem custo, porque a máquina é jogada fora depois.
+ * Runner descartável do GitHub: instalar de verdade (registro do sistema,
+ * atalhos) não tem custo, porque a máquina é jogada fora depois. `CI=true` não
+ * serve de prova: é comum exportá-lo no PC de uso para calar ferramentas, e um
+ * runner próprio (self-hosted) também não é jogado fora.
  */
 function isDisposableRunner(environment = process.env) {
-  return environment.GITHUB_ACTIONS === 'true' || environment.CI === 'true'
+  return environment.GITHUB_ACTIONS === 'true' && environment.RUNNER_ENVIRONMENT === 'github-hosted'
 }
 
 /**
