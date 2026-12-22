@@ -92,6 +92,21 @@ test('o catálogo pela interface leva o id e os segredos ao serviço e o andamen
   assert.deepEqual(await canais.get('mcp-catalog:uninstall')(event, 'x'), { ok: false, message: 'Este MCP não foi instalado pelo catálogo.' })
 })
 
+test('uso do Context7 pela interface: devolve os números e a falha vira mensagem', async () => {
+  let falha = null
+  const canais = new Map()
+  const context7Cota = {
+    uso: async () => {
+      if (falha) throw new Error(falha)
+      return { instalado: true, temChave: true, usadas: 3 }
+    },
+  }
+  registerMcpIpcHandlers({ ipcMain: { handle: (canal, fn) => canais.set(canal, fn) }, registry: {}, context7Cota })
+  assert.deepEqual(await canais.get('mcp:context7-uso')({}), { ok: true, instalado: true, temChave: true, usadas: 3 })
+  falha = 'O Context7 recusou a chave guardada.'
+  assert.deepEqual(await canais.get('mcp:context7-uso')({}), { ok: false, message: falha })
+})
+
 test('importar, login do Codex e o estado nas CLIs pela interface', async () => {
   const canais = new Map()
   const chamadas = []

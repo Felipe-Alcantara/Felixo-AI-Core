@@ -45,6 +45,7 @@ const { createMcpCodexStatus } = require('./services/mcp/mcp-codex-status.cjs')
 const { createMcpSaude } = require('./services/mcp/saude.cjs')
 const { registerMcpIpcHandlers } = require('./services/mcp/mcp-ipc-handlers.cjs')
 const { createGithubMcp } = require('./services/mcp/github-mcp.cjs')
+const { createContext7Cota } = require('./services/mcp/context7-cota.cjs')
 const { createBundledMcpCatalog } = require('./services/mcp/mcp-catalog-app.cjs')
 const { createObsMcp } = require('./services/mcp/obs-mcp.cjs')
 const { criarConsulta } = require('./services/domains/registro-br-rdap.cjs')
@@ -1355,6 +1356,7 @@ app.whenReady().then(async () => {
     obsMcp,
     saude: mcpSaude,
     codexStatus: mcpCodexStatus,
+    context7Cota: createContext7Cota({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) }),
     // Na automação que pediu, o seletor "escolhe" a pasta combinada (a mesma dos projetos).
     pickFolder: async (title) => {
       const escolha = await (automationProjectDialog ?? dialog).showOpenDialog(getMainWindow(), { title, properties: ['openDirectory', 'createDirectory'] })

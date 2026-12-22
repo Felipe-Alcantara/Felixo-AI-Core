@@ -7,6 +7,7 @@ import { useMcpServers } from '../../hooks/useMcpServers'
 import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
 import { describeCliStatus, emptyMcpForm, formFromServer, mcpIdFromName, readMcpForm, type McpForm, type McpServer } from '../../services/mcp-servers'
 import { McpCodexLogin } from './McpCodexLogin'
+import { Context7Uso } from './Context7Uso'
 import { McpImportList } from './McpImportList'
 import { McpServerSaude } from './McpServerSaude'
 
@@ -89,7 +90,9 @@ export function McpServersSection() {
       ) : (
         <ul className="mt-3 space-y-1.5" aria-label="MCPs cadastrados">
           {servers.map((server) => {
-            const faltando = server.segredos.filter((nome) => !server.segredosConfigurados.includes(nome))
+            const context7 = server.origem === 'catalogo:context7'
+            // A chave do Context7 é opcional: sem ela não há o que cobrar, a linha do uso explica.
+            const faltando = context7 ? [] : server.segredos.filter((nome) => !server.segredosConfigurados.includes(nome))
             return (
               <li key={server.id} className="flex items-start gap-2 felixo-settings-item">
                 <span className="min-w-0 flex-1 text-xs text-zinc-300">
@@ -105,6 +108,7 @@ export function McpServersSection() {
                     <span className="block text-zinc-500">{describeCliStatus(nasClis[server.id])}</span>
                   )}
                   <McpServerSaude server={server} />
+                  {context7 && <Context7Uso key={server.segredosConfigurados.length} />}
                   {server.transporte === 'http' && <McpCodexLogin server={server} />}
                 </span>
                 <button

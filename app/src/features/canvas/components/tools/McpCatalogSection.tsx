@@ -10,6 +10,7 @@ import { isCanvasTool, requestCanvasTool } from '../../services/open-tool-reques
 import { GithubMcpEscrita } from './GithubMcpEscrita'
 import { ObsConexao } from './ObsConexao'
 import { MeusDominios } from './MeusDominios'
+import { Context7Uso } from './Context7Uso'
 import { closeSettings, openSettings } from '../../../settings/settings-events'
 
 const CAMPO = 'felixo-control w-full text-xs'
@@ -94,6 +95,11 @@ export function McpCatalogSection() {
                         </span>
                       </p>
                       <p className="text-xs text-zinc-500">{description}</p>
+                      {item.peloPlugin && (
+                        <p className="text-xs text-zinc-400">
+                          Já instalado pelo plugin no {item.peloPlugin.join(' e no ')}: ali o app não liga um segundo.
+                        </p>
+                      )}
                       {updates
                         .filter((update) => update.id === felixo.id)
                         .map((update) => (
@@ -551,6 +557,14 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               <p className="mt-1 text-xs text-zinc-500">Onde achar: {secret.comoObter}</p>
             </div>
           ))}
+          {felixo.autorizacao.tipo === 'nenhuma' && felixo.autorizacao.passos && (
+            <>
+              <p className={TITULO}>Entrar na sua conta (opcional)</p>
+              <ul className="list-disc pl-4 text-xs text-zinc-400">
+                {felixo.autorizacao.passos.map((passo) => <li key={passo}>{passo}</li>)}
+              </ul>
+            </>
+          )}
           {needsLogin && (
             <>
               <p className={TITULO}>Como entrar</p>
@@ -590,6 +604,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
         </p>
       )}
       {step === 'pronto' && felixo.id === 'github' && <GithubMcpEscrita />}
+      {step === 'pronto' && felixo.id === 'context7' && <Context7Uso />}
       {busy && (
         <p className="mt-3 flex items-center gap-2 text-xs text-zinc-400" aria-live="polite">
           <LoaderCircle size={13} aria-hidden="true" className="shrink-0 animate-spin" />

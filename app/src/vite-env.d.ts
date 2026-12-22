@@ -1407,6 +1407,8 @@ declare global {
           }
         >
         importExisting: (key: string) => Promise<CliInvokeResult>
+        /** Cota do mês do Context7; só há números com a chave guardada no app. */
+        context7Uso?: () => Promise<CliInvokeResult & Partial<import('./features/canvas/components/tools/Context7Uso').Context7UsoDados>>
         codexLogin: (id: string, accountId: string | null) => Promise<CliInvokeResult & { cancelled?: boolean }>
         cancelCodexLogin: (id: string) => Promise<CliInvokeResult>
         onCodexLoginUrl: (callback: (entry: { id: string; url: string }) => void) => () => void

@@ -13,6 +13,7 @@ const OBS = require('../../../../../resources/mcp-catalogo/obs.json') as McpCata
 const EXCEL = require('../../../../../resources/mcp-catalogo/excel.json') as McpCatalogEntry
 const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as McpCatalogEntry
 const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as McpCatalogEntry
+const CONTEXT7 = require('../../../../../resources/mcp-catalogo/context7.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
 const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
@@ -241,6 +242,23 @@ describe('catálogo de MCPs (tela)', () => {
     for (const trecho of ['marque só uma área restrita', '/mcp auth stripe', 'escolha “stripe” e Authenticate', 'Entrar pelo Codex']) {
       expect(depois).toContain(trecho)
     }
+  })
+
+  it('Context7: liga sem conta, explica o login opcional e avisa quem já o tem por plugin', async () => {
+    const list = vi.fn(async () => ({ ok: true, items: [{ entrada: CONTEXT7, instalado: false, compativel: true, peloPlugin: ['Claude', 'Gemini'] }] }))
+    const { api } = montar({ list })
+    await act(async () => {})
+    expect(screen.getByText('Já instalado pelo plugin no Claude e no Gemini: ali o app não liga um segundo.')).toBeTruthy()
+
+    await clicar('Ver e instalar Context7')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    expect(screen.getByRole('group', { name: 'Instalação de Context7' }).textContent).toContain('vai para os servidores da Upstash')
+    await clicar('Instalar')
+    expect(screen.getByText('Entrar na sua conta (opcional)')).toBeTruthy()
+    expect(screen.getByLabelText('Chave do Context7 (opcional)')).toBeTruthy()
+    await clicar('Testar')
+    await clicar('Concluir')
+    expect(api.finish).toHaveBeenCalledWith('context7', {}, false)
   })
 
   it('avisa a versão nova com o link do que mudou, sem atualizar nada', async () => {

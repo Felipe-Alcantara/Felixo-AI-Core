@@ -572,6 +572,7 @@ contextBridge.exposeInMainWorld('felixo', {
     // Importação só lê; a resposta traz nomes de segredo, nunca valores.
     scanExisting: () => ipcRenderer.invoke('mcp:import-scan'),
     importExisting: (key) => ipcRenderer.invoke('mcp:import', key),
+    context7Uso: () => ipcRenderer.invoke('mcp:context7-uso'),
     codexLogin: (id, accountId) => ipcRenderer.invoke('mcp:codex-login', { id, accountId }),
     cancelCodexLogin: (id) => ipcRenderer.invoke('mcp:codex-login-cancel', id),
     onCodexLoginUrl: (callback) => {
