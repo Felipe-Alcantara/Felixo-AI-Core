@@ -191,7 +191,11 @@ meio ("1 bl…"), pior do que tirar a palavra inteira. **Reverte** o comentário
 canvas sob ele): agora a faixa é a própria barra. Em 25/11/2026, o smoke passou a medir
 essa barra junto das demais superfícies com gaveta normal e maximizada: 320, 375, 480,
 640, 720, 740, 768, 980, 981, 1024, 1320, 1400 e 1600 px. Todas ficaram em uma linha,
-sem transbordar; o Remover permaneceu na barra e recebeu o clique.
+sem transbordar; o Remover permaneceu na barra e recebeu o clique. Em 22/12/2026
+entraram o alto contraste e a barra lateral recolhida, só em 768 e 1320 px (os dois
+temas × aberta e recolhida). Passaram no Linux, no Windows e no macOS sem mexer em
+nenhum limite: a menor barra desses casos mede 528 px, e o alto contraste mede o mesmo
+que o escuro.
 
 **Tarefas Notion: mínimo 480 × 320** (era 760 × 460). O conteúdo do bloco rola por dentro
 e o painel usa colunas flexíveis. O tamanho padrão continua o de sempre (1040 × 680,
