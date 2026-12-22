@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { PromptGeneratorFields } from '../../shared/types/automations'
 
 export type { PromptGeneratorFields }
@@ -38,7 +39,7 @@ export function montarPrompt(fields: PromptGeneratorFields): string {
 /** Nome do prompt salvo: a primeira linha do objetivo, curta. */
 export function nomeSugerido(fields: PromptGeneratorFields): string {
   const firstLine = fields.objetivo.trim().split(/\r?\n/)[0]?.trim() ?? ''
-  if (!firstLine) return 'Prompt gerado'
+  if (!firstLine) return translate('prompts.gerado')
   return firstLine.length > NAME_MAX_LENGTH
     ? `${firstLine.slice(0, NAME_MAX_LENGTH - 1).trimEnd()}…`
     : firstLine

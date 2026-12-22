@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useEffect, useState } from 'react'
 
 type GraphicsBridge = NonNullable<NonNullable<typeof window.felixo>['graphics']>
@@ -31,7 +32,7 @@ export function useGraphicsConfig() {
           setError('')
         })
         .catch(() => {
-          if (!cancelled) setError('Não foi possível ler o modo gráfico atual.')
+          if (!cancelled) setError(translate('gpu.falhaLerModo'))
         })
     }
     load()

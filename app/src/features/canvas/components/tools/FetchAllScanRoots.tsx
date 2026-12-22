@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { FolderPlus, X } from 'lucide-react'
 import { scanRootName } from './fetch-all-roots'
+import { useI18n } from '../../../i18n/useI18n'
 
 type FetchAllScanRootsProps = {
   /** Pastas-raiz salvas, na ordem em que o processo principal as devolve. */
@@ -27,12 +28,13 @@ export function FetchAllScanRoots({
   onAdd,
   onRemove,
 }: FetchAllScanRootsProps) {
+  const { t } = useI18n()
   const titleId = useId()
 
   return (
     <div className="mt-2 rounded-sm bg-zinc-950/30 px-2 py-1.5">
       <p id={titleId} className="text-[11px] font-medium text-zinc-300">
-        Raízes configuradas ({roots.length})
+        {t('fetch.raizesConfiguradas')}{roots.length})
       </p>
 
       {roots.length > 0 ? (
@@ -50,8 +52,8 @@ export function FetchAllScanRoots({
                 onClick={() => onRemove(root)}
                 disabled={disabled}
                 className="felixo-btn-icon rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 disabled:opacity-50"
-                title="Deixar de varrer esta pasta"
-                aria-label={`Deixar de varrer ${root}`}
+                title={t('fetch.deixarPasta')}
+                aria-label={t('fetch.deixarDe', { root })}
               >
                 <X size={12} />
               </button>
@@ -60,8 +62,7 @@ export function FetchAllScanRoots({
         </ul>
       ) : (
         <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
-          Nenhuma pasta escolhida. Adicione as pastas onde ficam seus repositórios
-          para varrer só elas, sem percorrer os discos inteiros.
+          {t('fetch.nenhumaPasta')}
         </p>
       )}
 
@@ -70,10 +71,10 @@ export function FetchAllScanRoots({
         onClick={onAdd}
         disabled={disabled}
         className="felixo-btn mt-2 flex w-full items-center justify-center gap-2 rounded-sm bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
-        title="Escolha uma ou mais pastas; a varredura passa a percorrer só as pastas da lista"
+        title={t('fetch.escolhaPastas')}
       >
         <FolderPlus size={13} />
-        {saving ? 'Salvando…' : 'Adicionar pasta'}
+        {saving ? t('fetch.salvando') : t('fetch.adicionarPasta')}
       </button>
     </div>
   )

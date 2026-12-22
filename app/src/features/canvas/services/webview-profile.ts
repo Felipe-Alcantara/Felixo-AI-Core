@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { readFrameColor } from '../components/frame-colors'
 import type { FrameColor } from '../types'
 
@@ -25,7 +26,9 @@ export type WebviewProfile = {
 
 export const DEFAULT_WEBVIEW_PROFILE: WebviewProfile = {
   id: DEFAULT_WEBVIEW_PROFILE_ID,
-  name: 'Padrão',
+  get name() {
+    return translate('blocos.perfil.padrao')
+  },
 }
 
 export function isCustomProfileId(id: unknown): id is string {
@@ -78,7 +81,7 @@ export function describeWebviewProfile(
   if (!isCustomProfileId(profileId)) return { name: DEFAULT_WEBVIEW_PROFILE.name, state: 'default' }
   const found = custom.find((profile) => profile.id === profileId)
   if (found) return { name: found.name, ...(found.color ? { color: found.color } : {}), state: 'custom' }
-  return loaded ? { name: 'Perfil removido', state: 'removed' } : { name: 'Perfil…', state: 'loading' }
+  return loaded ? { name: translate('blocos.perfil.removido'), state: 'removed' } : { name: translate('blocos.perfil.carregando'), state: 'loading' }
 }
 
 /** Mensagem de erro para um nome de perfil, ou `null` quando serve. */
@@ -87,16 +90,16 @@ export function validateWebviewProfileName(
   existing: readonly WebviewProfile[],
 ): string | null {
   const trimmed = name.trim()
-  if (!trimmed) return 'Dê um nome ao perfil.'
+  if (!trimmed) return translate('blocos.perfil.deNome')
   if (trimmed.length > WEBVIEW_PROFILE_NAME_MAX) {
-    return `O nome pode ter até ${WEBVIEW_PROFILE_NAME_MAX} caracteres.`
+    return translate('blocos.perfil.nomeLongo', { n: WEBVIEW_PROFILE_NAME_MAX })
   }
   const lower = trimmed.toLowerCase()
-  if (lower === DEFAULT_WEBVIEW_PROFILE.name.toLowerCase() || lower === 'default' || lower === 'padrao') {
-    return '"Padrão" é o perfil que já existe.'
+  if (lower === DEFAULT_WEBVIEW_PROFILE.name.toLowerCase() || lower === 'default' || lower === 'padrao' || lower === 'padrão') {
+    return translate('blocos.perfil.jaPadrao')
   }
   if (existing.some((profile) => profile.name.toLowerCase() === lower)) {
-    return `Já existe um perfil chamado "${trimmed}".`
+    return translate('blocos.perfil.repetido', { nome: trimmed })
   }
   return null
 }

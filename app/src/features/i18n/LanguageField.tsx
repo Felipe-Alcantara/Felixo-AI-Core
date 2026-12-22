@@ -11,7 +11,7 @@ export function LanguageField() {
 
   return (
     <div>
-      <SettingsHeader icon={Languages} title={label} tag={t('idioma.parcial')}>
+      <SettingsHeader icon={Languages} title={label}>
         {t('idioma.aviso')}
       </SettingsHeader>
       <FelixoSelect

@@ -125,6 +125,44 @@
       "https://github.com/oborseth/Porkbun-MCP",
       "https://mcp.porkbun.com/.well-known/oauth-protected-resource/mcp/no-purchases",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.porkbun"
-    ]
+    ],
+    "en": {
+      "description": "Diagnose and change the DNS of your Porkbun domains and publish a site.",
+      "nome": "Porkbun (domains and DNS)",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser and needs no key. It happens after finishing here, from the agent itself.",
+          "On the Porkbun screen, choose “Manage, but no purchases”, or “Read-only” if you only want to diagnose. Do not choose “Full access”.",
+          "In Claude, type /mcp in the agent's terminal and choose porkbun. In Gemini, /mcp auth porkbun.",
+          "In Codex, use “Sign in with Codex” in My MCPs.",
+          "Then turn on API access, at porkbun.com/account/api, for the domains the agent may manage."
+        ]
+      },
+      "preRequisitos": [
+        "A Porkbun account with at least one domain.",
+        "API access on for each domain the agent will manage (porkbun.com/account/api). Without it, Porkbun refuses the domain."
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts."
+        }
+      ],
+      "riscos": [
+        "A wrong DNS takes the site and email down, and the fix takes a while to apply because of caching.",
+        "The no-purchases address only hides tools: what limits the connection is the permission chosen at sign-in and each domain's API access.",
+        "The agent can delete records, change nameservers, delete hosting and publish files on your domain. Read what it says before approving.",
+        "Porkbun does not sell .br domains: for those, use the “My .br domain” preset."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Turn off the “(connected app)” connection at porkbun.com/account/api."
+        ]
+      },
+      "naoOferecidos": [
+        "https://mcp.porkbun.com/mcp (the address Porkbun's documentation teaches): it also buys domains, hosting and credit with real money."
+      ]
+    }
   }
 }

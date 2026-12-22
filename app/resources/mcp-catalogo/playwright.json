@@ -67,6 +67,24 @@
     "fontes": [
       "https://github.com/microsoft/playwright-mcp",
       "https://www.npmjs.com/package/@playwright/mcp/v/0.0.88"
-    ]
+    ],
+    "en": {
+      "description": "The agent opens sites in a browser separate from yours and can click and fill in forms.",
+      "nome": "Browser (Playwright)",
+      "preRequisitos": [
+        "A browser: the app uses Windows Edge or the installed Google Chrome. With neither, it downloads Chromium."
+      ],
+      "riscos": [
+        "The agent can submit forms, buy and publish in your name.",
+        "An open page may contain instructions to trick the agent. Check what it is going to send before approving.",
+        "Automating social networks and stores may break the site's terms and get your account blocked.",
+        "The browser starts signed out and forgets everything on close. It does not use your browser profile."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "The screenshots and files the agents saved remain in the app data, under mcp/saidas/playwright."
+        ]
+      }
+    }
   }
 }

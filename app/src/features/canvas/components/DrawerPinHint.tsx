@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { Pin } from 'lucide-react'
 import { useState } from 'react'
 import { NoticeToast } from '../../shared/hardware/HardwareNotices'
@@ -10,6 +11,7 @@ function jaEntendeu(): boolean {
 
 /** Dica no momento certo: Prompts/Skills abriram e a gaveta não fixada fechou. */
 export function DrawerPinHint({ onDismiss }: { onDismiss: () => void }) {
+  const { t } = useI18n()
   const [hidden] = useState(jaEntendeu)
   if (hidden) return null
 
@@ -19,10 +21,10 @@ export function DrawerPinHint({ onDismiss }: { onDismiss: () => void }) {
   }
   return <NoticeToast
     icon={<Pin size={18} aria-hidden="true" />}
-    title="A gaveta do terminal fechou"
-    description="Clicar fora fecha a gaveta, e Inserir só digita no terminal com ela aberta. Reabra o terminal e use Fixar (o alfinete no topo) para mantê-la aberta enquanto usa Prompts e Skills."
-    secondaryLabel="Não mostrar mais"
+    title={t('blocos.gaveta.fechou')}
+    description={t('blocos.gaveta.dica')}
+    secondaryLabel={t('blocos.gaveta.naoMostrar')}
     onSecondary={naoMostrarMais}
-    dismissLabel="Dispensar a dica do botão Fixar"
+    dismissLabel={t('blocos.gaveta.dispensar')}
   />
 }

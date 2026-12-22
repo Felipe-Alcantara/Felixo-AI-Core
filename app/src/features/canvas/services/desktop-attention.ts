@@ -3,6 +3,7 @@ import {
   type NotificationCategory,
 } from '../terminal/notification-category'
 import type { SystemNotificationPreferences } from './notification-preferences'
+import { translate } from '../../i18n/i18n-store'
 
 /** Tempo para juntar vários agentes que avisam quase juntos em um só aviso. */
 export const DESKTOP_ATTENTION_BATCH_MS = 1000
@@ -47,5 +48,5 @@ export function planDesktopAttention(
   const names = wanted.slice(0, 3).map((item) => item.label)
   const more = wanted.length > 3 ? ` e mais ${wanted.length - 3}` : ''
   // Com vários não há um destino só; o clique apenas traz o app para a frente.
-  return { title: `${wanted.length} agentes precisam de você`, body: `${names.join(', ')}${more}` }
+  return { title: translate('agentes.atencao.precisam', { length: wanted.length }), body: `${names.join(', ')}${more}` }
 }

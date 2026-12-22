@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 import { RelaunchButton } from './RelaunchButton'
 import { announceGraphicsConfigChanged, useGraphicsConfig } from './use-graphics-config'
 
@@ -13,6 +14,7 @@ const BUTTON_CLASS =
  * com as opções avançadas fechadas.
  */
 export function GraphicsRecommendationBanner() {
+  const { t } = useI18n()
   const { config } = useGraphicsConfig()
   const [busy, setBusy] = useState(false)
   const [accepted, setAccepted] = useState(false)
@@ -22,7 +24,7 @@ export function GraphicsRecommendationBanner() {
   async function choose(accept: boolean) {
     const bridge = window.felixo?.graphics
     if (!bridge) {
-      setMessage('Esta opção só está disponível no app Electron.')
+      setMessage(t('gpu.soElectron'))
       return
     }
     setBusy(true)
@@ -30,14 +32,14 @@ export function GraphicsRecommendationBanner() {
       // Aceitar grava o modo compatível; manter só descarta a recomendação. Nos dois casos ela deixa de ficar pendente.
       const result = accept ? await bridge.setMode('software') : await bridge.dismissRecommendation()
       if (!result.ok) {
-        setMessage((result as { message?: string }).message || 'Não foi possível salvar o modo compatível.')
+        setMessage((result as { message?: string }).message || t('gpu.falhaCompativel'))
         return
       }
       setMessage('')
       setAccepted(accept)
       announceGraphicsConfigChanged()
     } catch {
-      setMessage('Não foi possível salvar o modo compatível.')
+      setMessage(t('gpu.falhaCompativel'))
     } finally {
       setBusy(false)
     }
@@ -46,8 +48,8 @@ export function GraphicsRecommendationBanner() {
   if (accepted) {
     return (
       <div role="status" className="rounded-xl border border-white/10 bg-black/10 p-2.5">
-        <p className="text-xs font-medium text-zinc-200">Modo compatível salvo</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">Vale a partir da próxima abertura do Felixo.</p>
+        <p className="text-xs font-medium text-zinc-200">{t('gpu.compativelSalvo')}</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{t('gpu.proximaAbertura')}</p>
         <RelaunchButton />
       </div>
     )
@@ -57,22 +59,22 @@ export function GraphicsRecommendationBanner() {
   return (
     <div
       role="region"
-      aria-label="Modo compatível recomendado"
+      aria-label={t('gpu.compativelRecomendado')}
       className="rounded-xl border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_8%,transparent)] p-2.5"
     >
       <div className="flex items-center gap-2 text-xs font-medium text-(--color-warning)">
         <AlertTriangle size={14} aria-hidden="true" />
-        Modo compatível recomendado
+        {t('gpu.compativelRecomendado')}
       </div>
       <p className="mt-1 text-[11px] leading-relaxed text-(--color-warning)">
         {recommendation.reason === 'gpu-process-crashed'
-          ? 'Numa abertura anterior, o processo de vídeo do app caiu mais de uma vez. Isso costuma ser driver instável e causar tela preta ou travamento na janela.'
-          : `Numa abertura anterior, o driver de vídeo recusou ${recommendation.disabledFeatures.join(', ')}. Isso costuma causar tela preta ou travamento na janela.`}{' '}
-        Recomendamos trocar pro modo compatível (sem GPU).
+          ? t('gpu.caiu')
+          : t('gpu.recusou', { recursos: recommendation.disabledFeatures.join(', ') })}{' '}
+        {t('gpu.recomendamos')}
       </p>
       <div className="mt-2 flex gap-2">
         <button type="button" onClick={() => void choose(true)} disabled={busy} className={BUTTON_CLASS}>
-          Usar modo compatível
+          {t('gpu.usarCompativel')}
         </button>
         <button
           type="button"
@@ -80,7 +82,7 @@ export function GraphicsRecommendationBanner() {
           disabled={busy}
           className="felixo-btn flex h-8 items-center justify-center rounded-lg border border-white/10 px-3 text-[11px] text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Manter GPU normal
+          {t('gpu.manterNormal')}
         </button>
       </div>
       {message && (

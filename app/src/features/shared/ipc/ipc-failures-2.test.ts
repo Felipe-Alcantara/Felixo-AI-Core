@@ -1,7 +1,8 @@
+import { codigoComTextos } from '../test-support/codigo-com-textos'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const source = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+const source = (path: string) => codigoComTextos(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'))
 const main = (path: string) => readFileSync(new URL(`../../../../electron/${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
 describe('falhas de IPC (parte 2): o que a pessoa vê quando o IPC falha', () => {
@@ -15,7 +16,7 @@ describe('falhas de IPC (parte 2): o que a pessoa vê quando o IPC falha', () =>
     ['canvas/components/tools/DictationSettingsSection.tsx', ["'Não foi possível remover a chave guardada.'", "'Não foi possível ler as configurações do ditado.'"]],
     ['canvas/components/tools/NotionTasksPanel.tsx', ['staleNoticeRef', 'current === antigo ? null : current']],
     ['canvas/hooks/useAccountContinuation.ts', ["setBannerError(sourceNodeId, message)", "reportActionFailure('conferir-login'"]],
-    ['canvas/components/AgentConfigFields.tsx', ["'Não foi possível criar a conta.'"]],
+    ['canvas/components/AgentConfigFields.tsx', ["t('agentes.conta.falhaCriar')"]],
     ['canvas/terminal/session-notifications.ts', ["snapshot?.activity === 'error'"]],
   ])('%s', (file, trechos) => {
     const code = source(file)

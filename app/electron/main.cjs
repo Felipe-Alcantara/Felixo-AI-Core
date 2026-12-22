@@ -33,6 +33,7 @@ const { confirmarAtualizacao } = require('./windows/close-guard.cjs')
 const { watchBoot } = require('./windows/boot-probe.cjs')
 const { createMainWindowLifecycle } = require('./windows/main-window-lifecycle.cjs')
 const { registerWindowThemeIpc } = require('./core/window-background.cjs')
+const { appText, onAppLocaleChange, registerAppLocaleIpc } = require('./core/app-locale.cjs')
 const { readCloseBehavior, registerCloseBehaviorIpc } = require('./core/close-behavior.cjs')
 const { createAuxWindowManager } = require('./windows/aux-windows.cjs')
 const { createTrayController, trayEnabled, trayIconVisible } = require('./windows/tray-controller.cjs')
@@ -912,6 +913,11 @@ app.whenReady().then(async () => {
   // no macOS entrega ⌘+W para fechar a janela — atalho que ninguém escolheu e
   // que quem vem do Windows acerta sem querer, matando os terminais junto.
   instalarMenuDoApp({ Menu })
+  // Menu e bandeja são montados uma vez: refeitos quando o idioma muda.
+  onAppLocaleChange(() => {
+    instalarMenuDoApp({ Menu })
+    trayController?.refazerTextos()
+  })
 
   // Função, não número: `ptyHandlers` só é criado algumas linhas abaixo. Lido
   // agora daria sempre zero, e a guarda nunca perguntaria nada.
@@ -1332,11 +1338,11 @@ app.whenReady().then(async () => {
     confirmFastMode: async () => {
       const options = {
         type: 'warning',
-        title: 'Modo fast do Claude',
-        message: 'Ligar o modo fast neste terminal?',
+        title: appText('Modo fast do Claude', 'Claude fast mode'),
+        message: appText('Ligar o modo fast neste terminal?', 'Turn on fast mode in this terminal?'),
         detail:
-          'O modo fast (só no Opus) cobra crédito de uso pago, fora do limite da sua assinatura. Você pediu para ligá-lo, no agente ou no padrão; confirme para este terminal. Sem confirmar, ele abre sem o modo fast.',
-        buttons: ['Abrir sem o modo fast', 'Ligar o modo fast'],
+          appText('O modo fast (só no Opus) cobra crédito de uso pago, fora do limite da sua assinatura. Você pediu para ligá-lo, no agente ou no padrão; confirme para este terminal. Sem confirmar, ele abre sem o modo fast.', 'Fast mode (Opus only) charges paid usage credit, outside your subscription limit. You asked to turn it on, in the agent or in the default; confirm for this terminal. Without confirmation, it opens without fast mode.'),
+        buttons: [appText('Abrir sem o modo fast', 'Open without fast mode'), appText('Ligar o modo fast', 'Turn on fast mode')],
         defaultId: 0,
         cancelId: 0,
         noLink: true,
@@ -1438,7 +1444,7 @@ app.whenReady().then(async () => {
     fetchImpl: (...args) => net.fetch(...args),
     openExternal: (url) => (automationShell ?? shell).openExternal(url),
     escolherArquivo: async () => {
-      const options = { title: 'client_secret.json do seu projeto Google', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] }
+      const options = { title: appText('client_secret.json do seu projeto Google', 'client_secret.json from your Google project'), properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] }
       const parent = mainWindowLifecycle.current()
       const { canceled, filePaths } = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options)
       return canceled ? null : filePaths[0]
@@ -1750,6 +1756,7 @@ app.whenReady().then(async () => {
     },
   })
   registerOrchestratorSettingsIpcHandlers(appPaths, { database: storageDatabase })
+  registerAppLocaleIpc({ ipcMain, settingsRepository })
   registerWindowThemeIpc({ ipcMain, settingsRepository, listWindows: () => BrowserWindow.getAllWindows() })
   registerCloseBehaviorIpc({ ipcMain, settingsRepository, isTrayAvailable: () => Boolean(trayController?.disponivel()) })
   // Tutorial do canvas: estado no SQLite com compare-and-set. A instância de

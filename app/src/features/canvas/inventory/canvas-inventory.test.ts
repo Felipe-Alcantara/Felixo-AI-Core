@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { codigoComTextos } from '../../shared/test-support/codigo-com-textos'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -67,7 +68,7 @@ describe('inventário do canvas', { timeout: 30_000 }, () => {
     const problems = elements.flatMap((element) =>
       element.controls.flatMap((control) => {
         const found: string[] = []
-        if (!readSource(element.owner).includes(control.locator)) {
+        if (!codigoComTextos(readSource(element.owner)).includes(control.locator)) {
           found.push(`${element.owner}: localizador ausente "${control.locator}"`)
         }
         if (!control.effect.trim()) found.push(`${element.id}: "${control.locator}" sem efeito`)

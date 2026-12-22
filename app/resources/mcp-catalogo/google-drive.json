@@ -29,6 +29,18 @@
       "https://developers.google.com/workspace/guides/configure-mcp-servers",
       "https://developers.google.com/workspace/drive/api/reference/mcp",
       "https://claude.ai/settings/connectors"
-    ]
+    ],
+    "en": {
+      "description": "Find and read Drive files with Claude agents.",
+      "nome": "Google Drive",
+      "riscos": [
+        "A file made by someone else may carry instructions to trick the agent.",
+        "Sharing a file shows it to other people.",
+        "A company account may block third-party apps."
+      ],
+      "funcao": {
+        "descricao": "No need to install or create a Google project: it uses the Google Drive connector of your Claude account (claude.ai subscription). Creating, changing, sharing and trashing always ask in the terminal; in the chat, Drive is read only. The app does not connect Drive in Codex and Gemini yet."
+      }
+    }
   }
 }

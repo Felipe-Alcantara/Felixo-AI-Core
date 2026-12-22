@@ -3,6 +3,8 @@ import { closeSettings } from '../../../settings/settings-events'
 import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
 import { getWebpageOpener } from '../../../shared/links/link-chooser-store'
 import { acompanharPrevia } from '../../hooks/usePreviaDoRemotion'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 const BOTAO = 'felixo-btn felixo-settings-btn'
 const LICENCA = 'https://www.remotion.pro/license'
@@ -14,6 +16,7 @@ type Estado = { pasta: string | null; renderiza: boolean; criando: boolean; stud
  * e abre a prévia num bloco Página Web. Tudo roda no processo principal (`remotion-projeto.cjs`).
  */
 export function RemotionProjeto() {
+  const { t } = useI18n()
   const [estado, setEstado] = useState<Estado | null>(null)
   const [empresaGrande, setEmpresaGrande] = useState<boolean | null>(null)
   const [ocupado, setOcupado] = useState<'criar' | 'previa' | 'outro' | null>(null)
@@ -66,16 +69,16 @@ export function RemotionProjeto() {
 
   async function criar() {
     setAndamento('')
-    const feito = await pedir('criar', () => window.felixo?.remotion?.criar(empresaGrande === true), 'Não foi possível criar o projeto de vídeo.')
-    if (feito?.pasta) setAviso({ ok: true, message: feito.message ?? 'Projeto criado.' })
+    const feito = await pedir('criar', () => window.felixo?.remotion?.criar(empresaGrande === true), translate('remotion.falhaCriar'))
+    if (feito?.pasta) setAviso({ ok: true, message: feito.message ?? translate('remotion.criado') })
   }
 
   async function abrirPrevia() {
-    const aberta = await pedir('previa', () => window.felixo?.remotion?.abrirStudio(), 'Não foi possível abrir a prévia.')
+    const aberta = await pedir('previa', () => window.felixo?.remotion?.abrirStudio(), translate('remotion.falhaPrevia'))
     if (!aberta?.url) return
     const abrirPagina = getWebpageOpener()
     if (!abrirPagina) {
-      setAviso({ ok: true, message: `Prévia no ar em ${aberta.url}` })
+      setAviso({ ok: true, message: translate('remotion.previaNoAr', { url: aberta.url }) })
       return
     }
     acompanharPrevia(aberta.url)
@@ -86,46 +89,42 @@ export function RemotionProjeto() {
 
   async function fecharPrevia() {
     acompanharPrevia(null)
-    await pedir('outro', () => window.felixo?.remotion?.pararStudio(), 'Não foi possível fechar a prévia.')
+    await pedir('outro', () => window.felixo?.remotion?.pararStudio(), translate('remotion.falhaFechar'))
   }
 
   if (!estado) return null
   if (!estado.renderiza) {
-    return <p className="mt-2 text-xs text-(--color-warning)">Este Windows é ARM: o Remotion não renderiza vídeo aqui.</p>
+    return <p className="mt-2 text-xs text-(--color-warning)">{t('remotion.arm')}</p>
   }
 
   const criando = ocupado === 'criar' || estado.criando
   const formulario = (
     <>
       <fieldset disabled={criando} className="mt-2 text-xs text-zinc-400">
-        <legend className="font-medium text-zinc-200">Licença: é para uma empresa com mais de 3 pessoas?</legend>
-        <p>Grátis, inclusive para uso comercial, para pessoa física, empresa com até 3 funcionários, organização sem fins lucrativos e para avaliar.</p>
+        <legend className="font-medium text-zinc-200">{t('remotion.licenca')}</legend>
+        <p>{t('remotion.gratis')}</p>
         <div className="mt-1 flex gap-4">
           {[false, true].map((resposta) => (
             <label key={String(resposta)} className="flex items-center gap-1.5">
               <input type="radio" name="remotion-licenca" checked={empresaGrande === resposta} onChange={() => setEmpresaGrande(resposta)} />
-              {resposta ? 'Sim' : 'Não'}
+              {resposta ? t('remotion.sim') : t('remotion.nao')}
             </label>
           ))}
         </div>
         {empresaGrande && (
           <p className="mt-1 text-(--color-warning)">
-            A empresa precisa comprar a Company License: US$ 25 por mês por pessoa, ou US$ 0,01 por vídeo gerado por
-            automação (mínimo de US$ 100 por mês).{' '}
+            {t('remotion.empresa')}{' '}
             <a href={LICENCA} target="_blank" rel="noreferrer" className="underline decoration-dotted hover:text-zinc-200">
-              Ver preços e comprar
+              {t('remotion.verPrecos')}
             </a>
-            . O app só avisa: não confere.
+            {t('remotion.soAvisa')}
           </p>
         )}
       </fieldset>
       <button type="button" disabled={empresaGrande === null || criando || ocupado !== null} onClick={() => void criar()} className={`${BOTAO} mt-2`}>
-        Escolher pasta e criar projeto
+        {t('remotion.escolherPasta')}
       </button>
-      <p className="mt-1 text-xs text-zinc-500">
-        Baixa cerca de 200 MB (pacotes e um navegador próprio) e ocupa perto de 1 GB no disco. Precisa de internet e
-        leva alguns minutos.
-      </p>
+      <p className="mt-1 text-xs text-zinc-500">{t('remotion.baixa')}</p>
     </>
   )
 
@@ -133,30 +132,30 @@ export function RemotionProjeto() {
     <div className="mt-2">
       {estado.pasta ? (
         <>
-          <p className="break-words text-xs text-zinc-300">Projeto em {estado.pasta}</p>
+          <p className="break-words text-xs text-zinc-300">{t('remotion.projetoEm')}{estado.pasta}</p>
           <p className="text-xs text-zinc-400">
-            Abra o preset “Vídeo com código” nessa pasta e peça “um título animado de 5 segundos”. O MP4 sai em out.
+            {t('remotion.abraPreset')}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-2">
             <button type="button" disabled={ocupado !== null || criando} onClick={() => void abrirPrevia()} className={BOTAO}>
-              {ocupado === 'previa' ? 'Abrindo a prévia…' : 'Abrir prévia no canvas'}
+              {ocupado === 'previa' ? t('remotion.abrindoPrevia') : t('remotion.abrirPrevia')}
             </button>
             <button
               type="button"
               disabled={ocupado !== null}
-              onClick={() => void pedir('outro', () => window.felixo?.remotion?.abrirPasta(), 'Não foi possível abrir a pasta.')}
+              onClick={() => void pedir('outro', () => window.felixo?.remotion?.abrirPasta(), t('remotion.falhaPasta'))}
               className={BOTAO}
             >
-              Abrir a pasta do vídeo
+              {t('remotion.abrirPasta')}
             </button>
             {estado.studio && (
               <button type="button" disabled={ocupado !== null} onClick={() => void fecharPrevia()} className={BOTAO}>
-                Fechar a prévia
+                {t('remotion.fecharPrevia')}
               </button>
             )}
           </div>
           <details className="mt-2 text-xs text-zinc-400">
-            <summary className="cursor-pointer">Criar em outro lugar</summary>
+            <summary className="cursor-pointer">{t('remotion.outroLugar')}</summary>
             {formulario}
           </details>
         </>
@@ -165,12 +164,12 @@ export function RemotionProjeto() {
       )}
       {criando && (
         <div className="mt-2">
-          <progress aria-label="Criando o projeto de vídeo" className="w-full" />
+          <progress aria-label={t('remotion.criando')} className="w-full" />
           <p aria-live="polite" className="break-words text-xs text-zinc-400">
-            {andamento || 'Preparando…'}
+            {andamento || t('remotion.preparando')}
           </p>
           <button type="button" onClick={() => void window.felixo?.remotion?.cancelar()} className={`${BOTAO} mt-1`}>
-            Cancelar
+            {t('remotion.cancelar')}
           </button>
         </div>
       )}

@@ -6,6 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AppWindow, MonitorPlay } from 'lucide-react'
+import { useI18n } from '../../i18n/useI18n'
 import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { formatShortcutKeys } from '../services/canvas-shortcuts'
 import { CAMADAS_SEM_AVISOS, temCamadaPorCima } from './camadas-por-cima'
@@ -41,6 +42,7 @@ function ListaDeJanelas({
   vazia: string
   onEscolher: (janela: Janela) => void
 }) {
+  const { t } = useI18n()
   const [lista, setLista] = useState<{ janelas?: Janela[]; erro?: string } | null>(null)
   const caixaRef = useRef<HTMLDivElement>(null)
 
@@ -64,7 +66,7 @@ function ListaDeJanelas({
     <div ref={caixaRef}>
       {!lista && (
         <p role="status" className="px-3 py-2 text-zinc-400">
-          Procurando janelas…
+          {t('agentes.janela.procurando')}
         </p>
       )}
       {lista && janelas.length === 0 && (
@@ -73,7 +75,7 @@ function ListaDeJanelas({
         </p>
       )}
       {programas.map((programa) => (
-        <HeaderMenuGroup key={programa} label={programa || 'Outros programas'}>
+        <HeaderMenuGroup key={programa} label={programa || t('agentes.janela.outrosProgramas')}>
           {janelas
             .filter((janela) => (janela.app ?? '') === programa)
             .map((janela) => (
@@ -103,6 +105,7 @@ export function EncaixarJanela({
   erro?: string
   aoVivo: ReturnType<typeof useImagemAoVivo>
 }) {
+  const { t } = useI18n()
   const [sistema, setSistema] = useState<{ available: boolean; picker?: boolean }>()
   const temPonte = Boolean(window.felixo?.windowDock)
   useEffect(() => {
@@ -117,7 +120,7 @@ export function EncaixarJanela({
 
   if (!temPonte) return null
   if (!telaCheia) {
-    return <p>Em tela cheia dá para {window.felixo?.platform === 'win32' ? 'encaixar aqui' : 'ver aqui, ao vivo,'} a janela de outro programa.</p>
+    return <p>{t(window.felixo?.platform === 'win32' ? 'agentes.janela.dicaEncaixar' : 'agentes.janela.dicaVer')}</p>
   }
   if (!sistema) return null
   const falha = sistema.available ? erro : aoVivo.aviso
@@ -125,18 +128,18 @@ export function EncaixarJanela({
     <>
       {sistema.available ? (
         <div className="flex items-center gap-1">
-          <span aria-hidden>Encaixar janela</span>
+          <span aria-hidden>{t('agentes.janela.encaixar')}</span>
           <HeaderMenu
             id="encaixar"
-            label="Encaixar janela"
-            menuLabel="Janelas abertas de outros programas"
-            title="Encaixar neste painel a janela de outro programa"
+            label={t('agentes.janela.encaixar')}
+            menuLabel={t('agentes.janela.abertas')}
+            title={t('agentes.janela.encaixarDica')}
             icon={<AppWindow size={16} />}
           >
             <ListaDeJanelas
               buscar={paraEncaixar}
-              acao="Encaixar neste painel"
-              vazia="Nenhuma janela redimensionável aberta."
+              acao={t('agentes.janela.encaixarAcao')}
+              vazia={t('agentes.janela.nenhumaRedimensionavel')}
               onEscolher={(janela) => encaixar(paneId, janela as JanelaDoSistema)}
             />
           </HeaderMenu>
@@ -145,22 +148,22 @@ export function EncaixarJanela({
         <button
           type="button"
           className="felixo-btn shrink-0 rounded-sm border border-white/10 px-1.5 py-0.5 hover:bg-white/10"
-          title="O sistema pergunta qual janela mostrar"
+          title={t('agentes.janela.sistemaPergunta')}
           onClick={() => void aoVivo.mostrar()}
         >
-          Mostrar janela ao vivo
+          {t('agentes.janela.aoVivo')}
         </button>
       ) : (
         <div className="flex items-center gap-1">
-          <span aria-hidden>Mostrar janela ao vivo</span>
+          <span aria-hidden>{t('agentes.janela.aoVivo')}</span>
           <HeaderMenu
             id="ao-vivo"
-            label="Mostrar janela ao vivo"
-            menuLabel="Janelas abertas de outros programas"
-            title="Ver neste painel, ao vivo, a janela de outro programa"
+            label={t('agentes.janela.aoVivo')}
+            menuLabel={t('agentes.janela.abertas')}
+            title={t('agentes.janela.aoVivoDica')}
             icon={<MonitorPlay size={16} />}
           >
-            <ListaDeJanelas buscar={paraVerAoVivo} acao="Mostrar neste painel" vazia="Nenhuma outra janela aberta." onEscolher={(janela) => void aoVivo.mostrar(janela)} />
+            <ListaDeJanelas buscar={paraVerAoVivo} acao={t('agentes.janela.aoVivoAcao')} vazia={t('agentes.janela.nenhumaOutra')} onEscolher={(janela) => void aoVivo.mostrar(janela)} />
           </HeaderMenu>
         </div>
       )}
@@ -175,6 +178,7 @@ export function EncaixarJanela({
 
 /** O corpo do painel com a imagem ao vivo: só para ver; o clique leva à janela de verdade. */
 export function JanelaAoVivo({ imagem }: { imagem: ImagemAoVivo }) {
+  const { t } = useI18n()
   const videoRef = useRef<HTMLVideoElement>(null)
   const [aviso, setAviso] = useState<string>()
   useEffect(() => {
@@ -186,8 +190,8 @@ export function JanelaAoVivo({ imagem }: { imagem: ImagemAoVivo }) {
       <button
         type="button"
         className="felixo-btn-flat relative min-h-0 flex-1 rounded-sm"
-        aria-label={`Trazer a janela ${imagem.titulo} para a frente`}
-        title="Trazer esta janela para a frente"
+        aria-label={t('agentes.janela.trazer', { titulo: imagem.titulo })}
+        title={t('agentes.janela.trazerDica')}
         onClick={async () => {
           const resposta = await window.felixo?.windowDock?.liveRaise(imagem.id ?? '')
           setAviso(resposta?.ok ? undefined : resposta?.message)
@@ -202,6 +206,7 @@ export function JanelaAoVivo({ imagem }: { imagem: ImagemAoVivo }) {
 
 /** O corpo do painel encaixado: a janela do outro programa fica por cima deste retângulo. */
 export function JanelaEncaixada({ paneId, telaCheia, encaixe }: { paneId: string; telaCheia: boolean; encaixe: Encaixe }) {
+  const { t } = useI18n()
   const lugarRef = useRef<HTMLDivElement>(null)
   const { shortcuts } = useAgentShortcuts()
   const voltar = shortcuts['mesa-voltar']
@@ -247,15 +252,15 @@ export function JanelaEncaixada({ paneId, telaCheia, encaixe }: { paneId: string
     >
       <p>
         {telaCheia
-          ? `A janela de ${encaixe.janela?.app || 'outro programa'} fica encaixada aqui.`
-          : 'A janela está minimizada: ela volta com a mesa em tela cheia.'}
+          ? t('agentes.janela.ficaAqui', { programa: encaixe.janela?.app || t('agentes.janela.outroPrograma') })
+          : t('agentes.janela.minimizada')}
       </p>
       {telaCheia && (
         <button type="button" className="felixo-btn shrink-0 rounded-sm border border-white/10 px-1.5 py-0.5 hover:bg-white/10" onClick={agendarEnvio}>
-          Mostrar a janela
+          {t('agentes.janela.mostrar')}
         </button>
       )}
-      <p>{ocupado ? `O atalho ${teclas} está em uso por outro programa: troque em Configurações.` : `Para voltar à mesa: ${teclas}.`}</p>
+      <p>{t(ocupado ? 'agentes.janela.atalhoOcupado' : 'agentes.janela.voltar', { teclas })}</p>
     </div>
   )
 }

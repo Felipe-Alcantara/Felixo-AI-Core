@@ -324,13 +324,12 @@ describe('tópico Geral', () => {
     expect(chave.getAttribute('aria-checked')).toBe('false')
   })
 
-  it('Idioma aparece rotulado como parcial', async () => {
+  it('Idioma diz que as telas mudam na hora', async () => {
     stubBridge()
     mountSettings()
     const { view } = await abrir('geral')
     const secao = view.querySelector<HTMLElement>('[data-settings-id="idioma"]') as HTMLElement
-    expect(within(secao).getByText('Parcial')).toBeTruthy()
-    expect(within(secao).getByText(/tradução ainda cobre só parte do app/)).toBeTruthy()
+    expect(within(secao).getByText(/As telas mudam na hora/)).toBeTruthy()
   })
 
   it('"Ao fechar a janela" lê do processo principal e grava ao mudar, sem recarregar', async () => {

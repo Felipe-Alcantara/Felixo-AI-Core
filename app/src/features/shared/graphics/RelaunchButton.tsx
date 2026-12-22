@@ -1,5 +1,6 @@
 import { RotateCw } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 import { restoreFocusIfLost } from '../../canvas/services/restore-focus'
 
 const BUTTON_CLASS =
@@ -15,6 +16,7 @@ export function RelaunchButton() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const { t } = useI18n()
   if (typeof window === 'undefined' || !window.felixo?.relaunch) return null
 
   // O botão focado fica desabilitado ou some: sem isto o foco cai no `body`.
@@ -33,13 +35,13 @@ export function RelaunchButton() {
         setBusy(false)
       } else if (!result.ok) {
         backToButton()
-        setMessage(result.message ?? 'Não foi possível reiniciar o Felixo.')
+        setMessage(result.message ?? t('reiniciar.falha'))
         setBusy(false)
       }
       // Com sucesso o app se encerra: o botão fica ocupado até a janela fechar.
     } catch {
       backToButton()
-      setMessage('Não foi possível reiniciar o Felixo.')
+      setMessage(t('reiniciar.falha'))
       setBusy(false)
     }
   }
@@ -49,12 +51,12 @@ export function RelaunchButton() {
       {liveTerminals === null ? (
         <button ref={buttonRef} type="button" onClick={() => void run(false)} disabled={busy} className={BUTTON_CLASS}>
           <RotateCw size={14} aria-hidden="true" />
-          Reiniciar agora
+          {t('reiniciar.agora')}
         </button>
       ) : (
         <div
           role="alertdialog"
-          aria-label="Confirmar reinício do Felixo"
+          aria-label={t('reiniciar.confirmar')}
           // O diálogo de Configurações deixa o Esc daqui com a confirmação.
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return
@@ -64,16 +66,14 @@ export function RelaunchButton() {
           className="rounded-xl border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_8%,transparent)] p-2.5"
         >
           <p className="text-[11px] leading-relaxed text-(--color-warning)">
-            {liveTerminals === 1 ? 'Há 1 terminal ativo' : `Há ${liveTerminals} terminais ativos`}. Reiniciar encerra{' '}
-            {liveTerminals === 1 ? 'esse terminal' : 'esses terminais'} e o trabalho em andamento{' '}
-            {liveTerminals === 1 ? 'nele' : 'neles'} se perde.
+            {t(liveTerminals === 1 ? 'reiniciar.aviso.um' : 'reiniciar.aviso.varios', { total: liveTerminals })}
           </p>
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => void run(true)} disabled={busy} className={BUTTON_CLASS}>
-              Reiniciar mesmo assim
+              {t('reiniciar.mesmoAssim')}
             </button>
             <button type="button" autoFocus onClick={backToButton} disabled={busy} className={BUTTON_CLASS}>
-              Cancelar
+              {t('config.cancelar')}
             </button>
           </div>
         </div>

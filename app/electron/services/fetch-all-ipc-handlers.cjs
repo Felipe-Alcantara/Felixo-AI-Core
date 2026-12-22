@@ -11,6 +11,7 @@ const { ipcMain, dialog } = require('electron')
 const { createFetchAllService } = require('./fetch-all-service.cjs')
 const { criarRepositorioDePedidos } = require('./fetch-all/agent-requests.cjs')
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
+const { appText } = require('../core/app-locale.cjs')
 
 const PROGRESS_CHANNEL = 'fetch-all:progress'
 const FETCH_ALL_REQUEST_ACTION = 'executar-plano'
@@ -60,13 +61,13 @@ function registerFetchAllIpcHandlers(getMainWindow, appPaths, dependencias = {})
   ipcMain.handle('fetch-all:get-state', () => ({ ok: true, ...service.getState() }))
 
   ipcMain.handle('fetch-all:get-settings', () =>
-    guard('Falha ao ler as configurações do Fetch All.', async () => ({
+    guard(appText('Falha ao ler as configurações do Fetch All.', 'Failed to read the Fetch All settings.'), async () => ({
       settings: await service.getSettings(),
     })),
   )
 
   ipcMain.handle('fetch-all:save-settings', (_event, params) =>
-    guard('Falha ao salvar as configurações do Fetch All.', async () => ({
+    guard(appText('Falha ao salvar as configurações do Fetch All.', 'Failed to save the Fetch All settings.'), async () => ({
       settings: await service.saveSettings(params?.settings),
     })),
   )
@@ -76,13 +77,13 @@ function registerFetchAllIpcHandlers(getMainWindow, appPaths, dependencias = {})
   // Aqui só voltam os caminhos; quem grava é `save-settings`, que já valida e
   // normaliza a lista.
   ipcMain.handle('fetch-all:pick-roots', (_event, params) =>
-    guard('Não foi possível abrir o seletor de pastas.', async () => {
+    guard(appText('Não foi possível abrir o seletor de pastas.', 'Couldn\'t open the folder picker.'), async () => {
       const window = getMainWindow?.()
       const options = {
         title:
           typeof params?.title === 'string' && params.title.trim()
             ? params.title.trim().slice(0, 120)
-            : 'Escolher pastas para o Fetch All varrer',
+            : appText('Escolher pastas para o Fetch All varrer', 'Choose folders for Fetch All to scan'),
         buttonLabel: 'Adicionar',
         properties: ['openDirectory', 'multiSelections'],
       }
@@ -96,7 +97,7 @@ function registerFetchAllIpcHandlers(getMainWindow, appPaths, dependencias = {})
   )
 
   ipcMain.handle('fetch-all:get-scope', () =>
-    guard('Falha ao listar os discos locais.', async () => ({
+    guard(appText('Falha ao listar os discos locais.', 'Failed to list the local disks.'), async () => ({
       scope: await service.describeScanScope(),
     })),
   )
@@ -116,13 +117,13 @@ function registerFetchAllIpcHandlers(getMainWindow, appPaths, dependencias = {})
   ipcMain.handle('fetch-all:cancel', () => service.cancel())
 
   ipcMain.handle('fetch-all:list-requests', () =>
-    guard('Falha ao ler os pedidos dos agentes.', async () => ({
+    guard(appText('Falha ao ler os pedidos dos agentes.', 'Failed to read the agents\' requests.'), async () => ({
       requests: pedidos.listarPendentes({ acao: FETCH_ALL_REQUEST_ACTION }),
     })),
   )
 
   ipcMain.handle('fetch-all:resolve-request', (_event, params) =>
-    guard('Falha ao responder o pedido do agente.', async () => {
+    guard(appText('Falha ao responder o pedido do agente.', 'Failed to answer the agent\'s request.'), async () => {
       const id = readPath(params?.id)
       const pedido = id ? pedidos.ler(id) : null
 
@@ -131,7 +132,7 @@ function registerFetchAllIpcHandlers(getMainWindow, appPaths, dependencias = {})
         pedido.estado !== 'pendente' ||
         pedido.acao !== FETCH_ALL_REQUEST_ACTION
       ) {
-        return { resolved: null, message: 'Esse pedido não está mais pendente.' }
+        return { resolved: null, message: appText('Esse pedido não está mais pendente.', 'That request is no longer pending.') }
       }
 
       if (params?.aceito !== true) {
@@ -153,11 +154,11 @@ function registerFetchAllIpcHandlers(getMainWindow, appPaths, dependencias = {})
           resolved: null,
           resultado: resultado ?? {
             ok: false,
-            message: 'A execução não foi concluída.',
+            message: appText('A execução não foi concluída.', 'The run didn\'t finish.'),
           },
           message:
             resultado?.message ??
-            'A execução não foi concluída; o pedido continua pendente.',
+            appText('A execução não foi concluída; o pedido continua pendente.', 'The run didn\'t finish; the request is still pending.'),
         }
       }
 
@@ -175,17 +176,17 @@ function registerFetchAllIpcHandlers(getMainWindow, appPaths, dependencias = {})
       return { ok: false, message: 'Informe a pasta a ignorar.' }
     }
 
-    return guard('Falha ao ignorar a pasta.', () => service.ignorePath(targetPath))
+    return guard(appText('Falha ao ignorar a pasta.', 'Failed to ignore the folder.'), () => service.ignorePath(targetPath))
   })
 
   ipcMain.handle('fetch-all:unignore-path', (_event, params) => {
     const targetPath = readPath(params?.path)
 
     if (!targetPath) {
-      return { ok: false, message: 'Informe a pasta a deixar de ignorar.' }
+      return { ok: false, message: appText('Informe a pasta a deixar de ignorar.', 'Enter the folder to stop ignoring.') }
     }
 
-    return guard('Falha ao remover a pasta da lista de ignoradas.', async () => ({
+    return guard(appText('Falha ao remover a pasta da lista de ignoradas.', 'Failed to remove the folder from the ignored list.'), async () => ({
       settings: await service.unignorePath(targetPath),
     }))
   })

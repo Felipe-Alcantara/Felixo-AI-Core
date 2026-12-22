@@ -7,21 +7,23 @@ import type {
   FetchAllProgress,
   FetchAllRepoStatus,
 } from '../../types'
+import { translate } from '../../../i18n/i18n-store'
+import type { MessageKey } from '../../../i18n/messages.pt-BR'
 
 /** Uma seção do plano, na ordem em que a pessoa precisa revisar. */
 export type PlanSection = {
   key: 'toPull' | 'toPush' | 'problems' | 'upToDate'
-  label: string
+  label: MessageKey
   /** Cor do rótulo: ação segura, pendência manual ou nada a fazer. */
   tone: 'action' | 'warning' | 'neutral'
   repos: FetchAllRepoStatus[]
 }
 
 const SECTION_ORDER: Array<Omit<PlanSection, 'repos'>> = [
-  { key: 'toPull', label: 'Para pull', tone: 'action' },
-  { key: 'toPush', label: 'Para push', tone: 'action' },
-  { key: 'problems', label: 'Com pendência', tone: 'warning' },
-  { key: 'upToDate', label: 'Atualizados', tone: 'neutral' },
+  { key: 'toPull', label: 'fetch.paraPull', tone: 'action' },
+  { key: 'toPush', label: 'fetch.paraPush', tone: 'action' },
+  { key: 'problems', label: 'fetch.comPendencia', tone: 'warning' },
+  { key: 'upToDate', label: 'fetch.atualizadosTitulo', tone: 'neutral' },
 ]
 
 /**
@@ -59,27 +61,25 @@ export function describeProgress(progress: FetchAllProgress | null): string {
   if (!progress || progress.type === 'done') return ''
 
   if (progress.type === 'scan') {
-    return `Varrendo… ${progress.foundRepos ?? 0} repositório(s) em ${
-      progress.scannedDirs ?? 0
-    } pasta(s)`
+    return translate('fetch.progressoVarrendo', { v1: progress.foundRepos ?? 0, v2: progress.scannedDirs ?? 0 })
   }
 
   if (progress.type === 'analyze') {
     const suffix = progress.repoName ? ` · ${progress.repoName}` : ''
-    return `Analisando ${progress.analyzed ?? 0}/${progress.total ?? 0}${suffix}`
+    return translate('fetch.progressoAnalisando', { v1: progress.analyzed ?? 0, v2: progress.total ?? 0, suffix })
   }
 
-  return `Executando ${progress.done ?? 0}/${progress.total ?? 0}`
+  return translate('fetch.progressoExecutando', { v1: progress.done ?? 0, v2: progress.total ?? 0 })
 }
 
 /** Resumo de uma execução: quantas ações deram certo e quantas falharam. */
 export function summarizeResults(results: FetchAllActionResult[]): string {
-  if (!results.length) return 'Nenhuma ação executada.'
+  if (!results.length) return translate('fetch.nenhumaAcao')
 
   const succeeded = results.filter((result) => result.ok).length
   const failed = results.length - succeeded
 
   return failed
-    ? `${succeeded} ação(ões) concluída(s), ${failed} com falha.`
-    : `${succeeded} ação(ões) concluída(s).`
+    ? translate('fetch.resumoFalha', { succeeded, failed })
+    : translate('fetch.resumo', { succeeded })
 }

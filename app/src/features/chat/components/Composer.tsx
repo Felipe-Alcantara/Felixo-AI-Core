@@ -1,3 +1,6 @@
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
+import { useI18n } from '../../i18n/useI18n'
 import { useRef } from 'react'
 import type {
   ChangeEvent,
@@ -19,6 +22,14 @@ import {
   SquareTerminal,
   X,
 } from 'lucide-react'
+const STARTER_LABELS: Record<string, MessageKey> = {
+  'Código': 'chat.ideia.codigo',
+  'Planejar': 'chat.ideia.planejar',
+  'Analisar': 'chat.ideia.analisar',
+  'Explicar': 'chat.ideia.explicar',
+  'Revisar': 'chat.ideia.revisar',
+}
+
 const STARTER_ICONS: Record<string, typeof Code2> = {
   'Código': Code2,
   'Planejar': ListChecks,
@@ -65,7 +76,9 @@ const IMAGE_PREVIEW_FALLBACK_MAX_BYTES = 256 * 1024
 
 const defaultReasoningEffortOption: ReasoningEffortOption = {
   value: '',
-  label: 'Padrão',
+  get label() {
+    return translate('config.padrao')
+  },
 }
 
 
@@ -138,6 +151,7 @@ export function Composer({
   accessLevel,
   onChangeAccessLevel,
 }: ComposerProps) {
+  const { t } = useI18n()
   const attachmentInputRef = useRef<HTMLInputElement>(null)
   // A mesma lista do menu de agentes, da conta escolhida no chat (a cadeia usa a do sistema).
   const modelAgentId = selectedModel ? CHAT_MODEL_AGENT[selectedModel.cliType] : undefined
@@ -322,7 +336,7 @@ export function Composer({
             onPaste={handlePaste}
             disabled={isStreaming}
             rows={isHome ? 3 : 2}
-            placeholder="Envie uma mensagem para o Felixo..."
+            placeholder={t('chat.envie')}
             className="max-h-36 min-h-16 w-full resize-none bg-transparent px-5 py-4 text-[13px] leading-relaxed text-zinc-100 outline-hidden placeholder:text-zinc-500 disabled:cursor-not-allowed disabled:text-zinc-500 max-sm:px-4 max-sm:py-3 [@media(max-height:620px)]:min-h-12"
           />
 
@@ -330,33 +344,33 @@ export function Composer({
             <div className="felixo-composer-controls">
               <button
                 type="button"
-                title="Adicionar arquivos de qualquer tipo"
+                title={t('chat.addArquivosAjuda')}
                 onClick={() => void handlePickContext('files')}
                 disabled={isStreaming}
                 className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:text-zinc-600 disabled:hover:bg-transparent"
               >
                 <Plus size={17} aria-hidden="true" />
-                <span className="sr-only">Adicionar arquivos</span>
+                <span className="sr-only">{t('chat.addArquivos')}</span>
               </button>
 
               <button
                 type="button"
-                title="Adicionar pasta inteira"
+                title={t('chat.addPastaAjuda')}
                 onClick={() => void handlePickContext('directory')}
                 disabled={isStreaming}
                 className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:text-zinc-600 disabled:hover:bg-transparent"
               >
                 <FolderOpen size={16} aria-hidden="true" />
-                <span className="sr-only">Adicionar pasta</span>
+                <span className="sr-only">{t('chat.addPasta')}</span>
               </button>
 
               <FelixoSelect
                 value={selectedModel?.id ?? ''}
                 onChange={(value) => onSelectModel(value as ModelId)}
                 disabled={isStreaming}
-                aria-label="Selecionar CLI"
-                menuLabel="CLIs disponíveis"
-                placeholder="Nenhuma CLI"
+                aria-label={t('chat.selecionarCli')}
+                menuLabel={t('chat.clisDisponiveis')}
+                placeholder={t('chat.nenhumaCli')}
                 className="felixo-composer-select"
                 options={models.map((model) => ({
                   value: model.id,
@@ -371,26 +385,26 @@ export function Composer({
                 <FelixoSelect
                   value={chatAccountToValue(chatAccount.selection)}
                   onChange={(value) => chatAccount.setSelection(chatAccountFromValue(value))}
-                  aria-label="Conta do chat"
-                  menuLabel="Conta em que o chat roda"
+                  aria-label={t('chat.conta')}
+                  menuLabel={t('chat.contaRoda')}
                   className="felixo-composer-select"
                   options={[
-                    { value: CHAT_SYSTEM_VALUE, label: 'Login do sistema', description: 'Sessão atual do computador' },
+                    { value: CHAT_SYSTEM_VALUE, label: t('chat.loginSistema'), description: t('chat.sessaoAtual') },
                     ...(chatAccount.chainAvailable
                       ? [
                           {
                             value: CHAT_CHAIN_VALUE,
-                            label: 'Automática (cadeia)',
+                            label: t('chat.cadeiaAuto'),
                             description: chatAccount.chainEnabled
-                              ? 'Cada pedido usa a conta apta da cadeia; sem conta apta, o Login do sistema'
-                              : 'A cadeia está desligada: os pedidos vão pelo Login do sistema',
+                              ? t('chat.cadeiaLigada')
+                              : t('chat.cadeiaDesligada'),
                           },
                         ]
                       : []),
                     ...chatAccount.accounts.map((account) => ({
                       value: account.id,
                       label: account.label,
-                      description: 'Conta fixa',
+                      description: t('chat.contaFixa'),
                     })),
                   ]}
                 />
@@ -400,8 +414,8 @@ export function Composer({
                 value={selectedProviderModel}
                 onChange={changeProviderModel}
                 disabled={!selectedModel || isStreaming}
-                aria-label="Modelo do provedor"
-                menuLabel="Modelo do provedor"
+                aria-label={t('chat.modeloProvedor')}
+                menuLabel={t('chat.modeloProvedor')}
                 searchable={providerModelOptions.length > 8}
                 className="felixo-composer-select felixo-composer-select-model"
                 options={providerModelOptions.map((option) => ({
@@ -414,8 +428,8 @@ export function Composer({
                 value={selectedReasoningEffort}
                 onChange={(value) => changeReasoningEffort(value as '' | ReasoningEffort)}
                 disabled={isReasoningEffortDisabled}
-                aria-label="Esforço de raciocínio"
-                menuLabel="Esforço de raciocínio"
+                aria-label={t('chat.esforco')}
+                menuLabel={t('chat.esforco')}
                 className="felixo-composer-select"
                 options={reasoningEffortOptions.map((option) => ({
                   value: option.value,
@@ -429,7 +443,7 @@ export function Composer({
                   onClick={toggleFastMode}
                   disabled={isStreaming}
                   aria-pressed={selectedModel?.fastMode === true}
-                  title="Modo fast: mais rápido, gasta mais do limite"
+                  title={t('chat.fastAjuda')}
                   className={`felixo-btn rounded-full px-2.5 py-1 text-xs disabled:opacity-50 ${
                     selectedModel?.fastMode === true
                       ? 'bg-white/[0.14] text-zinc-50'
@@ -443,8 +457,8 @@ export function Composer({
                 value={accessLevel}
                 onChange={(value) => onChangeAccessLevel(value as AgentAccessLevel)}
                 disabled={isStreaming}
-                aria-label="Acesso dos agentes"
-                menuLabel="Acesso dos agentes"
+                aria-label={t('chat.acessoAgentes')}
+                menuLabel={t('chat.acessoAgentes')}
                 className="felixo-composer-select"
                 options={ACCESS_LEVEL_OPTIONS}
               />
@@ -453,16 +467,16 @@ export function Composer({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                title="Voz"
+                title={t('chat.voz')}
                 disabled={isStreaming}
                 className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:text-zinc-600 disabled:hover:bg-transparent"
               >
                 <Mic size={15} aria-hidden="true" />
-                <span className="sr-only">Voz</span>
+                <span className="sr-only">{t('chat.voz')}</span>
               </button>
               <button
                 type={isStreaming ? 'button' : 'submit'}
-                title={isStreaming ? 'Parar' : 'Enviar'}
+                title={isStreaming ? t('chat.parar') : t('chat.enviar')}
                 onClick={isStreaming ? onStop : undefined}
                 disabled={!isStreaming && !input.trim() && attachments.length === 0}
                 className="felixo-btn-icon felixo-composer-send"
@@ -472,7 +486,7 @@ export function Composer({
                 ) : (
                   <Send size={15} aria-hidden="true" />
                 )}
-                <span className="sr-only">{isStreaming ? 'Parar' : 'Enviar'}</span>
+                <span className="sr-only">{isStreaming ? t('chat.parar') : t('chat.enviar')}</span>
               </button>
             </div>
           </div>
@@ -508,11 +522,11 @@ export function Composer({
                 key={starter}
                 type="button"
                 disabled={isStreaming}
-                onClick={() => onInputChange(`${starter}: `)}
+                onClick={() => onInputChange(`${STARTER_LABELS[starter] ? t(STARTER_LABELS[starter]) : starter}: `)}
                 className="felixo-btn felixo-chat-starter"
               >
                 <Icone size={13} aria-hidden />
-                {starter}
+                {STARTER_LABELS[starter] ? t(STARTER_LABELS[starter]) : starter}
               </button>
             )
           })}
@@ -521,7 +535,7 @@ export function Composer({
         {/* Dicas do composer: atalhos que já existem, escritos onde a pessoa
             está prestes a digitar. */}
         <p className="felixo-composer-hints [@media(max-height:620px)]:hidden!">
-          <span><strong>Shift + Enter</strong> para nova linha</span>
+          <span><strong>Shift + Enter</strong> {t('chat.novaLinha')}</span>
         </p>
       </div>
     </form>
@@ -537,6 +551,7 @@ function AttachmentPreview({
   isStreaming: boolean
   onRemove: (attachmentId: string) => void
 }) {
+  const { t } = useI18n()
   if (isImageAttachment(attachment) && attachment.previewUrl) {
     return (
       <div
@@ -559,13 +574,13 @@ function AttachmentPreview({
           </span>
           <button
             type="button"
-            title="Remover anexo"
+            title={t('chat.removerAnexo')}
             onClick={() => onRemove(attachment.id)}
             disabled={isStreaming}
             className="felixo-btn-icon flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:text-zinc-700"
           >
             <X size={12} aria-hidden="true" />
-            <span className="sr-only">Remover anexo</span>
+            <span className="sr-only">{t('chat.removerAnexo')}</span>
           </button>
         </div>
       </div>
@@ -583,13 +598,13 @@ function AttachmentPreview({
       </span>
       <button
         type="button"
-        title="Remover anexo"
+        title={t('chat.removerAnexo')}
         onClick={() => onRemove(attachment.id)}
         disabled={isStreaming}
         className="felixo-btn-icon ml-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:text-zinc-700"
       >
         <X size={11} aria-hidden="true" />
-        <span className="sr-only">Remover anexo</span>
+        <span className="sr-only">{t('chat.removerAnexo')}</span>
       </button>
     </span>
   )
@@ -752,7 +767,7 @@ function loadImage(src: string) {
     const image = new Image()
 
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('Falha ao carregar preview da imagem.'))
+    image.onerror = () => reject(new Error(translate('chat.falhaPreviaImagem')))
     image.src = src
   })
 }
@@ -927,10 +942,9 @@ function describeModelOverride(
   const name = options.find((option) => option.value === used.providerModel)?.label ?? used.providerModel
   const effort =
     sendsEffort && used.reasoningEffort
-      ? `, esforço ${EFFORT_LABELS[used.reasoningEffort] ?? used.reasoningEffort}`
+      ? translate('chat.esforcoSufixo', { nivel: String(EFFORT_LABELS[used.reasoningEffort] ?? used.reasoningEffort) })
       : ''
-  const subject = isStreaming ? 'esta resposta usa' : 'esta mensagem vai usar'
-  return `Orquestrador: ${subject} o modelo ${name}${effort}, no lugar da sua escolha.`
+  return translate(isStreaming ? 'chat.orquestradorResposta' : 'chat.orquestradorMensagem', { modelo: String(name), esforco: effort })
 }
 
 function resolveSelectedReasoningEffort(

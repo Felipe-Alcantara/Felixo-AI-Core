@@ -2,6 +2,7 @@
 // (`agent-schedule-service.cjs`); quem envia o pedido é o renderer, no clique.
 import type { SessionActivity } from '../terminal/terminal-session-api'
 import { isDirectOpeniaLaunch, isKnownAgentCommand } from './agent-launch-options'
+import { getLocale, translate } from '../../i18n/i18n-store'
 
 export type AgentScheduleRun = {
   slotAt: number
@@ -50,22 +51,22 @@ export function scheduleRunBlocker(
   activity: SessionActivity | undefined,
 ): string | null {
   // Num shell o texto seria executado como comando.
-  if (!isSchedulableAgent(command, args)) return 'Este bloco não é de um agente.'
+  if (!isSchedulableAgent(command, args)) return translate('agentes.horario.naoAgente')
   // O Enter num pedido de permissão aprovaria a ação.
   if (activity === 'waiting_approval') {
-    return 'O agente espera uma resposta sua. Responda no terminal e clique em Rodar de novo.'
+    return translate('agentes.horario.esperaResposta')
   }
   if (activity === 'exited' || activity === 'error') {
-    return 'O agente está encerrado. Reinicie o terminal e clique em Rodar de novo.'
+    return translate('agentes.horario.encerrado')
   }
   if (activity !== 'idle' && activity !== 'working') {
-    return 'O agente ainda não está pronto. Quando estiver, clique em Rodar de novo.'
+    return translate('agentes.horario.naoPronto')
   }
   return null
 }
 
 export function formatScheduleTime(timestamp: number) {
-  return new Date(timestamp).toLocaleString('pt-BR', {
+  return new Date(timestamp).toLocaleString(getLocale(), {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',

@@ -1,3 +1,4 @@
+import { translate, getLocale } from '../../i18n/i18n-store'
 export type CostOrigin = 'claude' | 'codex'
 
 export const COST_ORIGIN_LABELS: Record<CostOrigin, string> = { claude: 'Claude', codex: 'Codex' }
@@ -64,6 +65,6 @@ export function groupClaudeCost(rows: readonly ClaudeCostRow[], by: ClaudeCostDi
 }
 
 export function formatCostUsd(value: number | null): string {
-  if (value === null) return 'sem preço'
-  return `US$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  if (value === null) return translate('uso.semPreco')
+  return `US$ ${value.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }

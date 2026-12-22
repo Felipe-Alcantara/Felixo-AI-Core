@@ -8,6 +8,7 @@ import {
   type ParsePresetResult,
 } from '../services/agent-preset'
 import { moduleAgentPreset, type ModulePreset } from '../services/agent-module'
+import { translate } from '../../i18n/i18n-store'
 
 /** Avisa outras instâncias do hook (o formulário de spawn) que a lista mudou. */
 const PRESETS_CHANGED_EVENT = 'felixo:agent-presets-changed'
@@ -31,7 +32,7 @@ export function useAgentPresets() {
       if (!mountedRef.current) return
       if (!result?.ok) {
         // Sem a lista só os nativos aparecem: a tela diz isso em vez de parecer que não há presets da pessoa.
-        setError(result?.message ?? 'Não foi possível carregar os seus presets: só os nativos aparecem.')
+        setError(result?.message ?? translate('preset.erro.carregar'))
         return
       }
       // Uma linha que a versão atual não consegue reconstruir some da lista,
@@ -42,7 +43,7 @@ export function useAgentPresets() {
           .filter((item): item is AgentPreset => item !== null && !item.native),
       )
     }, (error) => {
-      if (mountedRef.current) setError(error instanceof Error && error.message ? error.message : 'Não foi possível carregar os seus presets: só os nativos aparecem.')
+      if (mountedRef.current) setError(error instanceof Error && error.message ? error.message : translate('preset.erro.carregar'))
     })
   }, [])
 
@@ -63,14 +64,14 @@ export function useAgentPresets() {
   const save = useCallback(async (preset: AgentPreset): Promise<AgentPreset | null> => {
     const normalized = normalizePreset({ ...preset, native: false })
     if (!normalized) {
-      setError('O preset está incompleto.')
+      setError(translate('preset.erro.rascunho'))
       return null
     }
     const bridge = window.felixo?.agentPresets
     if (bridge) {
       const result = await bridge.save(normalized)
       if (!result?.ok) {
-        setError(result?.message ?? 'Não foi possível salvar o preset.')
+        setError(result?.message ?? translate('preset.erro.salvar'))
         return null
       }
     }
@@ -102,7 +103,7 @@ export function useAgentPresets() {
     if (bridge) {
       const result = await bridge.delete(presetId)
       if (!result?.ok) {
-        setError(result?.message ?? 'Não foi possível excluir o preset.')
+        setError(result?.message ?? translate('preset.erro.excluir'))
         return false
       }
     }
@@ -127,7 +128,7 @@ export function useAgentPresets() {
       const saved = await save({ ...parsed.preset, name })
       return saved
         ? { ...parsed, preset: saved }
-        : { ok: false, message: 'Não foi possível salvar o preset importado.' }
+        : { ok: false, message: translate('preset.erro.salvarImportado') }
     },
     [presets, save],
   )

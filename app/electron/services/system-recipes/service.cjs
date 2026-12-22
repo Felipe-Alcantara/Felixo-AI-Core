@@ -13,6 +13,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const { createRecipes, validarParametros } = require('./recipes.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const ID_MUDANCA = /^s-[0-9a-f]{8}$/
 
@@ -52,7 +53,7 @@ function createSystemRecipeService({
 
   function receita(id) {
     const achada = recipes.find((item) => item.id === id)
-    if (!achada) throw new Error(`Não existe a receita "${id}" neste computador (veja "felixo sistema listar").`)
+    if (!achada) throw new Error(appText(`Não existe a receita "${id}" neste computador (veja "felixo sistema listar").`, `There's no recipe "${id}" on this computer (see "felixo sistema listar").`))
     return achada
   }
 
@@ -74,9 +75,9 @@ function createSystemRecipeService({
       if (!error.cmd) throw error
       // Erro de comando traz a linha inteira: quem clicou precisa de uma frase.
       console.error('[felixo] ajuste recusado pelo sistema:', error.stderr || error.message)
-      throw new Error('O computador não aceitou a mudança.', { cause: error })
+      throw new Error(appText('O computador não aceitou a mudança.', 'The computer didn\'t accept the change.'), { cause: error })
     }
-    if (item.texto(await item.ler(params)) !== esperado) throw new Error('O computador não aceitou a mudança.')
+    if (item.texto(await item.ler(params)) !== esperado) throw new Error(appText('O computador não aceitou a mudança.', 'The computer didn\'t accept the change.'))
   }
 
   async function aplicar(id, params, { origem = '' } = {}) {
@@ -101,8 +102,8 @@ function createSystemRecipeService({
 
   function mudancaParaDesfazer(id) {
     const mudanca = ID_MUDANCA.test(id) ? historico().find((item) => item.id === id) : null
-    if (!mudanca?.receita) throw new Error('Essa mudança não está no registro (veja "felixo sistema historico").')
-    if (mudanca.desfeito) throw new Error('Essa mudança já foi desfeita.')
+    if (!mudanca?.receita) throw new Error(appText('Essa mudança não está no registro (veja "felixo sistema historico").', 'This change isn\'t in the record (see "felixo sistema historico").'))
+    if (mudanca.desfeito) throw new Error(appText('Essa mudança já foi desfeita.', 'This change has already been undone.'))
     return mudanca
   }
 

@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * Saúde dos MCPs como a tela a mostra. Quem sonda, decide o estado e reinicia é o
  * processo principal (`electron/services/mcp/saude.cjs`); aqui só se lê.
@@ -25,11 +26,11 @@ export type McpContaCodex = {
 }
 
 export const ROTULO_ESTADO: Record<McpEstado, string> = {
-  iniciando: 'abrindo',
-  pronto: 'pronto',
-  falhou: 'com falha',
-  'precisa-login': 'precisa de login',
-  desconhecido: 'não testado',
+  get iniciando() { return translate('mcp.estado.abrindo') },
+  get pronto() { return translate('mcp.estado.pronto') },
+  get falhou() { return translate('mcp.estado.falhou') },
+  get 'precisa-login'() { return translate('mcp.estado.precisaLogin') },
+  get desconhecido() { return translate('mcp.estado.naoTestado') },
 }
 
 export const COR_ESTADO: Record<McpEstado, string> = {

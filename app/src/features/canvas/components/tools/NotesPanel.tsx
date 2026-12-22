@@ -5,6 +5,8 @@ import { Network, Notebook, Pencil, PenTool, Plus, StickyNote, Trash2 } from 'lu
 import { CanvasPanel } from './CanvasPanel'
 import { createDebouncedSaveQueue } from '../../services/debounced-save-queue'
 import type { CanvasNodeData } from '../../types'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 type CanvasNote = {
   id: string
@@ -52,6 +54,7 @@ export function NotesPanel({
   onClose,
   toolsMenuOpen,
 }: NotesPanelProps) {
+  const { t } = useI18n()
   const [notes, setNotes] = useState<CanvasNote[]>([])
   // Falha de gravar/apagar (ou de listar) aparece no painel: antes a nota parecia salva e voltava diferente ao reabrir.
   const [error, setError] = useState<string | null>(null)
@@ -61,7 +64,7 @@ export function NotesPanel({
       (_id, note) =>
         void resultadoDeIpc(
           () => window.felixo?.notes?.save({ ...note, updatedAt: new Date().toISOString() }),
-          'Não foi possível salvar a nota.',
+          translate('notas.falhaSalvar'),
         ).then((result) => setError(result.ok ? null : result.message)),
       SAVE_DEBOUNCE_MS,
     ),
@@ -74,14 +77,14 @@ export function NotesPanel({
 
   useEffect(() => {
     let cancelled = false
-    void resultadoDeIpc(() => window.felixo?.notes?.list(), 'Não foi possível carregar as notas salvas.').then((outcome) => {
+    void resultadoDeIpc(() => window.felixo?.notes?.list(), translate('notas.falhaCarregar')).then((outcome) => {
       if (cancelled) return
       if (outcome.ok && Array.isArray(outcome.value.notes)) {
         setNotes(outcome.value.notes as CanvasNote[])
         setLoadError(null)
       } else {
         // Lista que falhou NÃO é lista vazia: o painel diz que não carregou.
-        setLoadError(outcome.ok ? 'Não foi possível carregar as notas salvas.' : outcome.message)
+        setLoadError(outcome.ok ? translate('notas.falhaCarregar') : outcome.message)
       }
     })
     // Fechar o app não desmonta o painel: sem isto, a edição ainda no debounce se perdia.
@@ -114,13 +117,13 @@ export function NotesPanel({
     const now = new Date().toISOString()
     const note: CanvasNote = {
       id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
-      title: 'Nova nota',
+      title: translate('notas.novaNota'),
       content: '',
       projectIds: [],
       createdAt: now,
       updatedAt: now,
     }
-    const saved = await resultadoDeIpc(() => window.felixo?.notes?.save(note), 'Não foi possível criar a nota.')
+    const saved = await resultadoDeIpc(() => window.felixo?.notes?.save(note), translate('notas.falhaCriar'))
     if (!saved.ok) {
       setError(saved.message)
       return
@@ -131,7 +134,7 @@ export function NotesPanel({
 
   const removeSavedNote = useCallback(async (noteId: string) => {
     saveQueue.cancel(noteId)
-    const removed = await resultadoDeIpc(() => window.felixo?.notes?.delete(noteId), 'Não foi possível apagar a nota.')
+    const removed = await resultadoDeIpc(() => window.felixo?.notes?.delete(noteId), translate('notas.falhaApagar'))
     if (!removed.ok) {
       // A nota continua na lista: ela não foi apagada.
       setError(removed.message)
@@ -143,40 +146,40 @@ export function NotesPanel({
 
   return (
     <CanvasPanel
-      title="Notas"
+      title={t('notas.titulo')}
       panelId="notes"
       icon={<Notebook size={15} />}
       onClose={onClose}
       toolsMenuOpen={toolsMenuOpen}
     >
-      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 classico:gap-x-0">
         <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
-          Notas no canvas
+          {t('notas.noCanvas')}
         </span>
         <button
           type="button"
           onClick={onAddNote}
-          className="felixo-btn felixo-primary-action flex items-center gap-1.5 px-3 py-1.5 text-[13px] classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs"
+          className="felixo-btn felixo-primary-action flex items-center gap-1.5 px-3 py-1.5 text-[13px] whitespace-nowrap classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs"
         >
           <Plus size={13} />
-          Nova nota
+          {t('notas.novaNota')}
         </button>
       </div>
 
       {canvasNotes.length === 0 ? (
-        <p className="mb-3 text-sm text-zinc-500">Nenhum bloco de nota no canvas.</p>
+        <p className="mb-3 text-sm text-zinc-500">{t('notas.semBlocoNota')}</p>
       ) : (
         <ul className="mb-3 flex flex-col gap-1">
           {canvasNotes.map((node) => {
             const data = node.data ?? {}
-            const title = data.label || data.text?.slice(0, 40) || 'Nota sem título'
+            const title = data.label || data.text?.slice(0, 40) || t('notas.semTitulo')
             return (
               <li key={node.id}>
                 <button
                   type="button"
                   onClick={() => onFocusNode(node.id)}
                   className="felixo-btn felixo-canvas-panel-item flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5 classico:items-start classico:gap-2 classico:rounded-sm classico:py-1.5"
-                  title="Centralizar esta nota no canvas"
+                  title={t('notas.centralizarNota')}
                 >
                   <span className="felixo-selo" data-tipo="note"><StickyNote size={16} /></span>
                   <span className="min-w-0">
@@ -196,9 +199,9 @@ export function NotesPanel({
 
       <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 classico:gap-x-0">
         <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
-          Desenhos no canvas
+          {t('notas.desenhos')}
         </span>
         <button
           type="button"
@@ -206,24 +209,24 @@ export function NotesPanel({
           className="felixo-btn felixo-primary-action felixo-framed flex items-center gap-1.5 px-3 py-1.5 text-[13px] whitespace-nowrap classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs classico:whitespace-normal"
         >
           <Plus size={13} />
-          Novo desenho
+          {t('notas.novoDesenho')}
         </button>
       </div>
 
       {canvasDrawings.length === 0 ? (
-        <p className="mb-3 text-sm text-zinc-500">Nenhum bloco de desenho no canvas.</p>
+        <p className="mb-3 text-sm text-zinc-500">{t('notas.semBlocoDesenho')}</p>
       ) : (
         <ul className="mb-3 flex flex-col gap-1">
           {canvasDrawings.map((node) => {
             const data = node.data ?? {}
-            const title = data.label || 'Desenho sem título'
+            const title = data.label || t('notas.desenhoSemTitulo')
             return (
               <li key={node.id}>
                 <button
                   type="button"
                   onClick={() => onFocusNode(node.id)}
                   className="felixo-btn felixo-canvas-panel-item flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5 classico:items-start classico:gap-2 classico:rounded-sm classico:py-1.5"
-                  title="Centralizar este desenho no canvas"
+                  title={t('notas.centralizarDesenho')}
                 >
                   <span className="felixo-selo" data-tipo="drawing"><Pencil size={16} /></span>
                   <span className="min-w-0">
@@ -238,35 +241,35 @@ export function NotesPanel({
 
       <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 classico:gap-x-0">
         <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
-          Desenhos Excalidraw no canvas
+          {t('notas.excalidraw')}
         </span>
         <button
           type="button"
           onClick={onAddExcalidrawDrawing}
           className="felixo-btn felixo-primary-action felixo-framed flex items-center gap-1.5 px-3 py-1.5 text-[13px] whitespace-nowrap classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs classico:whitespace-normal"
-          title="Modo avançado: formas, texto, setas — carrega o Excalidraw sob demanda"
+          title={t('notas.excalidrawDica')}
         >
           <Plus size={13} />
-          Novo (Excalidraw)
+          {t('notas.novoExcalidraw')}
         </button>
       </div>
 
       {canvasExcalidrawDrawings.length === 0 ? (
-        <p className="mb-3 text-sm text-zinc-500">Nenhum bloco Excalidraw no canvas.</p>
+        <p className="mb-3 text-sm text-zinc-500">{t('notas.semBlocoExcalidraw')}</p>
       ) : (
         <ul className="mb-3 flex flex-col gap-1">
           {canvasExcalidrawDrawings.map((node) => {
             const data = node.data ?? {}
-            const title = data.label || 'Desenho Excalidraw sem título'
+            const title = data.label || t('notas.excalidrawSemTitulo')
             return (
               <li key={node.id}>
                 <button
                   type="button"
                   onClick={() => onFocusNode(node.id)}
                   className="felixo-btn felixo-canvas-panel-item flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5 classico:items-start classico:gap-2 classico:rounded-sm classico:py-1.5"
-                  title="Centralizar este desenho no canvas"
+                  title={t('notas.centralizarDesenho')}
                 >
                   <span className="felixo-selo" data-tipo="drawing"><PenTool size={16} /></span>
                   <span className="min-w-0">
@@ -281,23 +284,23 @@ export function NotesPanel({
 
       <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 classico:gap-x-0">
         <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
-          Diagramas no canvas
+          {t('notas.diagramas')}
         </span>
         <button
           type="button"
           onClick={onAddDiagram}
           className="felixo-btn felixo-primary-action felixo-framed flex items-center gap-1.5 px-3 py-1.5 text-[13px] whitespace-nowrap classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs classico:whitespace-normal"
-          title="A arquitetura de um projeto, desenhada a partir do texto que um agente escreve"
+          title={t('notas.diagramaDica')}
         >
           <Plus size={13} />
-          Novo diagrama
+          {t('notas.novoDiagrama')}
         </button>
       </div>
 
       {canvasDiagrams.length === 0 ? (
-        <p className="mb-3 text-sm text-zinc-500">Nenhum bloco de diagrama no canvas.</p>
+        <p className="mb-3 text-sm text-zinc-500">{t('notas.semBlocoDiagrama')}</p>
       ) : (
         <ul className="mb-3 flex flex-col gap-1">
           {canvasDiagrams.map((node) => (
@@ -306,10 +309,10 @@ export function NotesPanel({
                 type="button"
                 onClick={() => onFocusNode(node.id)}
                 className="felixo-btn felixo-canvas-panel-item flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5 classico:items-start classico:gap-2 classico:rounded-sm classico:py-1.5"
-                title="Centralizar este diagrama no canvas"
+                title={t('notas.centralizarDiagrama')}
               >
                 <span className="felixo-selo" data-tipo="diagram"><Network size={16} /></span>
-                <span className="min-w-0 truncate text-[15px] text-zinc-100 classico:text-sm">{node.data?.label || 'Diagrama sem título'}</span>
+                <span className="min-w-0 truncate text-[15px] text-zinc-100 classico:text-sm">{node.data?.label || t('notas.diagramaSemTitulo')}</span>
               </button>
             </li>
           ))}
@@ -318,9 +321,9 @@ export function NotesPanel({
 
       <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 classico:gap-x-0">
         <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
-          Notas salvas
+          {t('notas.salvas')}
         </span>
         <button
           type="button"
@@ -328,7 +331,7 @@ export function NotesPanel({
           className="felixo-btn felixo-framed flex items-center gap-1.5 px-3 py-1.5 text-[13px] whitespace-nowrap classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs classico:whitespace-normal classico:bg-zinc-700 classico:text-zinc-100 classico:hover:bg-zinc-600"
         >
           <Plus size={13} />
-          Nova
+          {t('notas.nova')}
         </button>
       </div>
 
@@ -343,7 +346,7 @@ export function NotesPanel({
           {loadError}
         </p>
       ) : notes.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nenhuma nota salva ainda.</p>
+        <p className="text-sm text-zinc-500">{t('notas.nenhumaSalva')}</p>
       ) : (
         <ul className="felixo-anim-stagger-list flex flex-col gap-2">
           {notes.map((note) => (
@@ -358,7 +361,7 @@ export function NotesPanel({
                   type="button"
                   onClick={() => void removeSavedNote(note.id)}
                   className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-theme-error"
-                  aria-label="Remover nota"
+                  aria-label={t('notas.remover')}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -366,7 +369,7 @@ export function NotesPanel({
               <textarea
                 value={note.content}
                 onChange={(event) => editNote(note.id, { content: event.target.value })}
-                placeholder="Conteúdo…"
+                placeholder={t('notas.conteudo')}
                 rows={2}
                 className="w-full resize-y rounded-sm bg-zinc-900/60 p-2 text-xs text-zinc-300 outline-hidden placeholder:text-zinc-600"
               />

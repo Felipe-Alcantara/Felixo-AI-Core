@@ -160,6 +160,8 @@ contextBridge.exposeInMainWorld('felixo', {
           // O smoke de interações injeta este sinal numa sessão isolada para
           // que o renderer use o store de PTY fake e nunca abra um CLI real.
           mockPty: process.env.FELIXO_DEVTOOLS_MOCK_PTY === '1',
+          // A primeira abertura como a pessoa vê (tutorial e pergunta de idioma), só quando o roteiro pede.
+          onboarding: process.env.FELIXO_DEVTOOLS_ONBOARDING === '1',
         },
       }
     : {}),
@@ -941,6 +943,7 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.invoke('settings:save-orchestrator', settings),
     // Fundo da janela no próximo boot (window-background.cjs); `getTheme` devolve esse espelho quando o localStorage chega vazio.
     setTheme: (theme) => ipcRenderer.send('settings:set-theme', theme),
+    setLocale: (locale) => ipcRenderer.send('settings:set-locale', locale),
     getTheme: () => ipcRenderer.invoke('settings:get-theme'),
   },
   // "Ao fechar a janela": bandeja ou encerrar (core/close-behavior.cjs).

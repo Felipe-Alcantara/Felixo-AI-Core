@@ -104,6 +104,40 @@
       "https://docs.railway.com/reference/mcp-server",
       "https://mcp.railway.com/.well-known/oauth-protected-resource",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.railway"
-    ]
+    ],
+    "en": {
+      "description": "See whether your site on Railway is up and why a deploy failed.",
+      "nome": "Railway",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser and needs no key or token. It happens after finishing here, from the agent itself.",
+          "On the Railway screen, pick the workspace and only the projects the agent may see.",
+          "In Gemini, type /mcp auth railway in the agent's terminal.",
+          "Then ask the agent: list my Railway projects."
+        ]
+      },
+      "preRequisitos": [
+        "A Railway account. Connecting and querying creates nothing on your plan."
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts."
+        }
+      ],
+      "riscos": [
+        "Here the agent only reads: creating, deleting, publishing, restarting and changing variables do not reach it, not even in yolo mode.",
+        "The agent reads the logs, addresses and function code of the projects you allow at sign-in. A log may carry a password or customer data your site wrote.",
+        "With browser sign-in, Railway says it delivers only variable names, without values.",
+        "Text from a log, page or record the agent reads may try to give it orders.",
+        "The lock applies only to this connection's tools: the claude.ai connector, the plugin, another Railway MCP and what the agent does through the terminal (such as the railway command) go without it."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke access in your Railway account settings. That invalidates the sign-in Claude, Codex or Gemini saved."
+        ]
+      }
+    }
   }
 }

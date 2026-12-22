@@ -10,6 +10,10 @@
  * o laço que o diagnóstico existe para quebrar.
  */
 
+import { translate } from '../i18n/i18n-store'
+import type { MessageKey } from '../i18n/messages.pt-BR'
+import { mainCode, translateMain, type MessageParams } from '../shared/ipc/main-message'
+
 /** Causas que o processo principal devolve (ver `cli-diagnostics.cjs`). */
 export type CliDiagnosisCause =
   | 'not-installed'
@@ -28,7 +32,7 @@ export type CliDiagnosis = {
   /** `null` quando a CLI respondeu; texto livre se o processo principal ganhar causa nova. */
   cause: string | null
   recommendInstall: boolean
-  nextAction: { kind: string; text: string }
+  nextAction: { kind: string; text: string; code?: string; params?: MessageParams }
 }
 
 /** Uma pasta do PATH com que o app procurou as CLIs. */
@@ -64,32 +68,29 @@ export type CliDiagnosisSummary = {
 
 type CliDiagnoseBridge = { diagnose?: () => Promise<unknown> } | undefined
 
-const DIAGNOSE_FAILURE = 'Falha ao diagnosticar as CLIs.'
-const DESKTOP_ONLY = 'O diagnóstico das CLIs só existe no app desktop.'
-
 /**
  * O rótulo diz primeiro se a CLI está no disco: é essa a pergunta que decide
  * entre instalar e consertar.
  */
-const CAUSE_LABELS: Record<CliDiagnosisCause, string> = {
-  'not-installed': 'Não instalada',
-  path: 'Instalada, mas invisível ao app',
-  permission: 'Bloqueada por permissão',
-  timeout: 'Instalada, mas não respondeu a tempo',
-  shim: 'Instalada, mas o atalho não executa',
-  'exec-error': 'Instalada, mas falhou ao responder',
-  package: 'Instalação incompleta',
-  network: 'Instalação falhou por rede',
+const CAUSE_LABELS: Record<CliDiagnosisCause, MessageKey> = {
+  'not-installed': 'setup.causa.naoInstalada',
+  path: 'setup.causa.path',
+  permission: 'setup.causa.permissao',
+  timeout: 'setup.causa.timeout',
+  shim: 'setup.causa.shim',
+  'exec-error': 'setup.causa.execErro',
+  package: 'setup.causa.pacote',
+  network: 'setup.causa.rede',
 }
 
 /** A origem de cada pasta do PATH em palavras da tela. */
-const PATH_ORIGIN_LABELS: Record<string, string> = {
-  configurada: 'configurada em FELIXO_CLI_PATHS',
-  usuario: 'pasta pessoal',
-  sistema: 'pasta do sistema',
-  processo: 'herdada do PATH',
-  app: 'ferramentas do app',
-  gerenciada: 'CLIs instaladas pelo app',
+const PATH_ORIGIN_LABELS: Record<string, MessageKey> = {
+  configurada: 'setup.origem.configurada',
+  usuario: 'setup.origem.usuario',
+  sistema: 'setup.origem.sistema',
+  processo: 'setup.origem.processo',
+  app: 'setup.origem.app',
+  gerenciada: 'setup.origem.gerenciada',
 }
 
 /**
@@ -101,7 +102,7 @@ const PATH_ORIGIN_LABELS: Record<string, string> = {
  */
 export function parseCliDiagnoseResult(raw: unknown): CliDiagnoseOutcome {
   if (!isRecord(raw)) {
-    return { ok: false, message: DIAGNOSE_FAILURE }
+    return { ok: false, message: translate('setup.diag.falha') }
   }
 
   if (raw.ok !== true) {
@@ -110,7 +111,7 @@ export function parseCliDiagnoseResult(raw: unknown): CliDiagnoseOutcome {
       message:
         typeof raw.message === 'string' && raw.message.trim()
           ? raw.message
-          : DIAGNOSE_FAILURE,
+          : translate('setup.diag.falha'),
     }
   }
 
@@ -139,7 +140,7 @@ export async function requestCliDiagnosis(
   bridge: CliDiagnoseBridge,
 ): Promise<CliDiagnoseOutcome> {
   if (!bridge?.diagnose) {
-    return { ok: false, message: DESKTOP_ONLY }
+    return { ok: false, message: translate('setup.diag.soDesktop') }
   }
 
   try {
@@ -147,23 +148,23 @@ export async function requestCliDiagnosis(
   } catch (error) {
     return {
       ok: false,
-      message: error instanceof Error && error.message ? error.message : DIAGNOSE_FAILURE,
+      message: error instanceof Error && error.message ? error.message : translate('setup.diag.falha'),
     }
   }
 }
 
 export function describeCliDiagnosis(diagnosis: CliDiagnosis): CliDiagnosisSummary {
-  const detail = diagnosis.nextAction.text
+  const detail = translateMain(diagnosis.nextAction.text, diagnosis.nextAction)
 
   if (diagnosis.status === 'ready') {
-    return { label: 'Pronta', tone: 'ready', detail }
+    return { label: translate('setup.diag.pronta'), tone: 'ready', detail }
   }
 
   if (diagnosis.cause === 'not-installed') {
-    return { label: CAUSE_LABELS['not-installed'], tone: 'missing', detail }
+    return { label: translate(CAUSE_LABELS['not-installed']), tone: 'missing', detail }
   }
 
-  const label = isKnownCause(diagnosis.cause) ? CAUSE_LABELS[diagnosis.cause] : 'Indisponível'
+  const label = translate(isKnownCause(diagnosis.cause) ? CAUSE_LABELS[diagnosis.cause] : 'setup.diag.indisponivel')
   return { label, tone: 'problem', detail }
 }
 
@@ -187,7 +188,7 @@ export function shouldOfferCliInstall({
 
 /** Origem desconhecida (processo principal mais novo) aparece como veio. */
 export function describeCliPathOrigin(origin: string): string {
-  return Object.hasOwn(PATH_ORIGIN_LABELS, origin) ? PATH_ORIGIN_LABELS[origin] : origin
+  return Object.hasOwn(PATH_ORIGIN_LABELS, origin) ? translate(PATH_ORIGIN_LABELS[origin]) : origin
 }
 
 export function indexCliDiagnoses(
@@ -213,6 +214,7 @@ function parseDiagnosis(item: unknown): CliDiagnosis | null {
     nextAction: {
       kind: typeof nextAction.kind === 'string' ? nextAction.kind : 'none',
       text: nextAction.text,
+      ...mainCode(nextAction),
     },
   }
 }

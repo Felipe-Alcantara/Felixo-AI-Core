@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 import type { N8nActionResult, N8nStatus } from './n8n-types'
 
 const BOTAO = 'felixo-btn felixo-settings-btn'
@@ -17,30 +18,30 @@ type Props = {
  */
 export function N8nAgentesSection({ status, travado, executar, setMcpToken, clearMcpToken }: Props) {
   const tokenId = useId()
+  const { t } = useI18n()
   const [token, setToken] = useState('')
   const mcp = status.mcp
   const rodando = status.estado === 'rodando'
 
   return (
-    <div className="felixo-settings-item mt-3" aria-label="MCP do n8n para os agentes">
-      <p className="text-xs font-medium text-zinc-100">Agentes do canvas</p>
+    <div className="felixo-settings-item mt-3" aria-label={t('n8n.mcp.rotulo')}>
+      <p className="text-xs font-medium text-zinc-100">{t('n8n.mcp.agentes')}</p>
       <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-        Com o token do MCP do n8n, o Claude Code, o Codex e o Gemini do canvas procuram, executam e (com a permissão abaixo)
-        criam workflows. Cada agente ou preset escolhe em “MCPs do agente”: <strong>n8n (ler e executar)</strong> ou{' '}
-        <strong>n8n (também criar e editar)</strong>.
+        {t('n8n.mcp.ajuda')} <strong>{t('n8n.mcp.lerExecutar')}</strong> {t('n8n.mcp.ou')}{' '}
+        <strong>{t('n8n.mcp.tambemCriar')}</strong>.
       </p>
 
       {mcp?.configurado ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-300">
-          <span>Token guardado neste computador.</span>
+          <span>{t('n8n.mcp.guardado')}</span>
           <button type="button" disabled={travado} onClick={() => void executar('', clearMcpToken)} className={BOTAO}>
-            Remover token
+            {t('n8n.mcp.remover')}
           </button>
         </div>
       ) : rodando ? (
         <div className="mt-2">
           <label htmlFor={tokenId} className="felixo-field-label">
-            Token do MCP do n8n
+            {t('n8n.mcp.token')}
           </label>
           <div className="flex gap-2">
             <input
@@ -54,31 +55,27 @@ export function N8nAgentesSection({ status, travado, executar, setMcpToken, clea
             <button
               type="button"
               disabled={travado || !token.trim()}
-              onClick={() => void executar('Testando o token…', () => setMcpToken(token.trim())).then(() => setToken(''))}
+              onClick={() => void executar(t('n8n.mcp.testando'), () => setMcpToken(token.trim())).then(() => setToken(''))}
               className={BOTAO}
             >
-              Salvar token
+              {t('n8n.mcp.salvar')}
             </button>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-            No editor do n8n: Settings → Instance-level MCP → ligue “Enable MCP access” → Connect a client → API key. O n8n mostra o
-            token uma vez só; ele fica cifrado neste computador e chega aos agentes sem passar pela configuração das CLIs. Ao salvar,
-            o app baixa também as skills oficiais do n8n (n8n-io/skills), que os agentes com o n8n recebem na lista de skills.
+            {t('n8n.mcp.onde')}
           </p>
         </div>
       ) : (
-        <p className="mt-2 text-xs text-zinc-500">Ligue o n8n para salvar o token.</p>
+        <p className="mt-2 text-xs text-zinc-500">{t('n8n.mcp.ligue')}</p>
       )}
 
       {mcp?.configurado && !mcp.edicao && status.modo === 'local' && (
         <p className="mt-2 text-xs leading-relaxed text-(--color-warning)">
-          “Também criar e editar” aparece depois de separar os nós Code (acima): sem isso, o código que um agente escrevesse
-          rodaria com acesso às credenciais do n8n.
+          {t('n8n.mcp.separeAntes')}
         </p>
       )}
       <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-        Um agente só lê inteiro e executa o workflow marcado “Available in MCP” no editor, e todo agente conectado enxerga os
-        workflows marcados. Executar roda de verdade: pode postar, mandar e-mail ou gastar créditos.
+        {t('n8n.mcp.disponivel')}
       </p>
     </div>
   )

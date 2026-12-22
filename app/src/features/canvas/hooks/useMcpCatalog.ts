@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
+import { translate } from '../../i18n/i18n-store'
 import type { McpCatalogItem, McpUpdate } from '../services/mcp-catalog'
 
-const FALHA = 'Não foi possível carregar o catálogo de MCPs.'
+const FALHA = () => translate('mcp.erro.catalogo')
 
 /** Entradas do catálogo curado com o estado "instalado". Sem a ponte, lista vazia. */
 export function useMcpCatalog() {
@@ -16,7 +17,7 @@ export function useMcpCatalog() {
       (result) => {
         if (!mountedRef.current) return
         if (!result?.ok) {
-          setError(result?.message ?? FALHA)
+          setError(result?.message ?? FALHA())
           return
         }
         setError(null)
@@ -32,7 +33,7 @@ export function useMcpCatalog() {
         window.dispatchEvent(new Event('felixo:mcp-servers-changed'))
       },
       (failure) => {
-        if (mountedRef.current) setError(mensagemDeFalha(failure, FALHA))
+        if (mountedRef.current) setError(mensagemDeFalha(failure, FALHA()))
       },
     )
   }, [])

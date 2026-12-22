@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { medidasDoEstilo } from '../../shared/theme/estilo-visual'
 
 // Repartição do espaço entre as superfícies fixas do canvas.
@@ -321,7 +322,7 @@ export function canvasSurfaceLayoutWarning(
     occupancy.inspector
 
   if (viewport.width < requiredWidth) {
-    return 'Pouco espaço horizontal: recolha o painel ou o terminal, ou aumente a janela para manter as superfícies acessíveis.'
+    return translate('blocos.superficie.horizontal')
   }
 
   const requiredHeight = Math.max(
@@ -329,7 +330,7 @@ export function canvasSurfaceLayoutWarning(
     drawerExpanded ? MIN_DRAWER_HEIGHT : 0,
   )
   if (viewport.height < requiredHeight) {
-    return 'Pouco espaço vertical: role o conteúdo do painel ou aumente a altura da janela para acessar todas as ações.'
+    return translate('blocos.superficie.vertical')
   }
 
   return null

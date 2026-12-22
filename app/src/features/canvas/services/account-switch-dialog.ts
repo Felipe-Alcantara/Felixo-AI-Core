@@ -1,11 +1,12 @@
 /**
- * Modelo de visão puro do diálogo "Trocar de conta?" (§8.2) e da montagem do
+ * Modelo de visão puro do diálogo translate('conta.acao.switchAccountTitulo') (§8.2) e da montagem do
  * bloco de continuação (§9.1).
  *
  * O componente só desenha o que sai daqui; toda frase, aviso e escolha de foco
  * é decidida nesta camada, testada sem navegador. Nada aqui decide a troca:
  * a lista de aptas, a ordem e o recomendado vêm do main.
  */
+import { getLocale, translate } from '../../i18n/i18n-store'
 import type {
   AccountChainProviderId,
   AccountFailureClass,
@@ -39,13 +40,13 @@ import type { ClaudeAutoContinueCancelResult } from '../terminal/terminal-sessio
 export function autoContinueCancelMessage(result: ClaudeAutoContinueCancelResult): string {
   switch (result) {
     case 'cancelled':
-      return 'Continuação automática cancelada: o Claude do terminal antigo não vai continuar sozinho.'
+      return translate('conta.dialogo.retomadaCancelada')
     case 'not-cancelled':
-      return 'O Esc foi enviado, mas o Claude não cancelou. Com texto digitado na caixa do terminal antigo o Esc não cancela: abra o terminal antigo e cancele lá.'
+      return translate('conta.dialogo.naoCancelou')
     case 'not-armed':
-      return 'O terminal antigo não está esperando para continuar sozinho; nada foi enviado.'
+      return translate('conta.dialogo.naoArmado')
     case 'no-session':
-      return 'O terminal antigo não está mais aberto; nada foi enviado.'
+      return translate('conta.dialogo.semSessao')
   }
 }
 
@@ -114,35 +115,35 @@ export type AccountSwitchDialogModel = {
 }
 
 function accountName(label: string | null, accountId: string | null, providerId: string): string {
-  if (!accountId) return `Login do sistema (${providerLabel(providerId)})`
-  return `${label?.trim() || 'conta sem nome'} (${providerLabel(providerId)})`
+  if (!accountId) return translate('conta.loginSistemaDe', { provedor: providerLabel(providerId) })
+  return `${label?.trim() || translate('conta.semNomeMinusculo')} (${providerLabel(providerId)})`
 }
 
 function shortBilling(declared: AccountSwitchCandidate['billingDeclared'], detected: AccountSwitchCandidate['billingDetected']): string {
-  if (declared && detected && declared !== detected) return 'cobrança desconhecida'
+  if (declared && detected && declared !== detected) return translate('conta.dialogo.cobrancaDesconhecida')
   const billing = declared ?? detected
-  return billing === 'assinatura' ? 'assinatura' : billing === 'uso' ? 'cobrança por uso' : 'cobrança não declarada'
+  return translate(billing === 'assinatura' ? 'conta.cobranca.assinatura' : billing === 'uso' ? 'conta.cobranca.uso' : 'conta.cobranca.naoDeclarada')
 }
 
 function identityText(candidate: AccountSwitchCandidate): string {
   switch (candidate.login?.identityStatus) {
     case 'matched':
-      return 'vinculada'
+      return translate('conta.dialogo.vinculada')
     case 'unbound':
     case 'missing':
     case null:
     case undefined:
-      return 'não vinculada'
+      return translate('conta.dialogo.naoVinculada')
     default:
-      return 'identidade a conferir'
+      return translate('conta.dialogo.identidadeConferir')
   }
 }
 
 /** "3,2 KB, 48 linhas": fato do texto que vai, não estimativa de tokens. */
 export function formatTranscriptSize(chars: number, lines: number): string {
   const kb = chars / 1024
-  const size = kb < 0.1 ? `${chars} caracteres` : `${kb.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} KB`
-  return `${size}, ${lines} ${lines === 1 ? 'linha' : 'linhas'}`
+  const size = kb < 0.1 ? translate('conta.dialogo.caracteres', { total: chars }) : `${kb.toLocaleString(getLocale(), { maximumFractionDigits: 1 })} KB`
+  return `${size}, ${translate(lines === 1 ? 'conta.dialogo.linha.um' : 'conta.dialogo.linha.varios', { total: lines })}`
 }
 
 export function countLines(text: string): number {
@@ -187,7 +188,7 @@ export function buildAccountSwitchDialogModel(params: {
     billing: formatBilling(candidate.billingDeclared, candidate.billingDetected),
     plan: candidate.planText,
     capacity: formatCapacity(candidate.capacity, candidate.multiplier, time),
-    login: candidate.checkingLogin ? 'Conferindo login…' : formatLogin(candidate.login, nowMs, candidate.providerId),
+    login: candidate.checkingLogin ? translate('conta.dialogo.conferindoLogin') : formatLogin(candidate.login, nowMs, candidate.providerId),
     checkingLogin: candidate.checkingLogin,
     identity: identityText(candidate),
     explanation: explainCandidateRank(proposal.strategy, candidate, index, time),
@@ -208,11 +209,11 @@ export function buildAccountSwitchDialogModel(params: {
       : null
 
   const fromDescribed = from.accountId
-    ? `${from.label?.trim() || 'conta sem nome'} (${providerLabel(from.providerId)}, ${fromBilling})`
+    ? `${from.label?.trim() || translate('conta.semNomeMinusculo')} (${providerLabel(from.providerId)}, ${fromBilling})`
     : fromName
   const summary = recommended
-    ? `${capitalize(reason)} detectado às ${detectedClock} na conta ${fromDescribed}. Recomendada: ${recommended.label.trim() || 'conta sem nome'} (${providerLabel(recommended.providerId)}, ${shortBilling(recommended.billingDeclared, recommended.billingDetected)}).`
-    : `${capitalize(reason)} detectado às ${detectedClock} na conta ${fromDescribed}. Nenhuma conta apta agora.`
+    ? translate('conta.dialogo.resumoRecomendada', { motivo: capitalize(reason), hora: detectedClock, origem: fromDescribed, conta: recommended.label.trim() || translate('conta.semNomeMinusculo'), provedor: providerLabel(recommended.providerId), cobranca: shortBilling(recommended.billingDeclared, recommended.billingDetected) })
+    : translate('conta.dialogo.resumoSemApta', { motivo: capitalize(reason), hora: detectedClock, origem: fromDescribed })
 
   const size = formatTranscriptSize(params.transcriptChars, params.transcriptLines)
   const modelPrice = from.providerId === 'openia' ? (params.openiaModelPrice ?? null) : null
@@ -220,38 +221,38 @@ export function buildAccountSwitchDialogModel(params: {
 
   const crossProvider = selected !== null && selected.providerId !== from.providerId
   const providerSwitchNotice = crossProvider
-    ? `Outro provedor: a retomada nativa não vale entre provedores. O histórico deste terminal (${size}, com segredos mascarados) será enviado a ${providerLabel(selected.providerId)}, que abre com o modelo e o esforço padrão dele.`
+    ? translate('conta.dialogo.outroProvedor', { tamanho: size, provedor: providerLabel(selected.providerId) })
     : null
   const destinationAgent = selected ? getAgent(selected.providerId as AgentId) : undefined
   const offersYoloChoice = crossProvider && Boolean(destinationAgent) && !destinationAgent?.isLauncher
   const permissionNotice = !selected
     ? null
     : destinationAgent?.isLauncher
-      ? `O ${providerLabel(selected.providerId)} pergunta as permissões no próprio menu ao abrir.`
+      ? translate('conta.dialogo.permissoesMenu', { provedor: providerLabel(selected.providerId) })
       : crossProvider
         ? null
         : params.sourceYolo
-          ? 'Abre com Yolo (acesso total, sem confirmações), como o bloco antigo.'
-          : 'Abre sem Yolo, como o bloco antigo.'
+          ? translate('conta.dialogo.comYolo')
+          : translate('conta.dialogo.semYolo')
 
   const others = proposal.otherSessionsInIncident
   const multipleSessionsNotice =
     others > 0
-      ? `${others === 1 ? 'Outro bloco' : `Outros ${others} blocos`} nesta conta também ${others === 1 ? 'parou' : 'pararam'}. Cada continuação que você confirmar envia o contexto dela à conta de destino.`
+      ? translate(others === 1 ? 'conta.dialogo.outros.um' : 'conta.dialogo.outros.varios', { total: others })
       : null
 
   const lastOutputMs = proposal.sourceLastOutputAt ? Date.parse(proposal.sourceLastOutputAt) : NaN
   const sourceActive = Number.isFinite(lastOutputMs) && nowMs - lastOutputMs < SOURCE_ACTIVE_WINDOW_MS
   const stoppedFor = Number.isFinite(lastOutputMs)
-    ? `Parado há ${Math.max(0, Math.round((nowMs - lastOutputMs) / 1000))} s.`
-    : 'Sem saída desde que abriu.'
+    ? translate('conta.dialogo.paradoHa', { segundos: Math.max(0, Math.round((nowMs - lastOutputMs) / 1000)) })
+    : translate('conta.dialogo.semSaida')
 
   const autoResume = proposal.sourceAutoResumeAt
-    ? `O Claude deste terminal está programado para continuar sozinho às ${formatClockTime(proposal.sourceAutoResumeAt, time)} na conta antiga. Isso poria dois agentes no mesmo trabalho. Se for continuar aqui, cancele a continuação automática (o app manda um Esc ao terminal antigo) ou feche-o.`
+    ? translate('conta.dialogo.autoRetomada', { hora: formatClockTime(proposal.sourceAutoResumeAt, time) })
     : null
 
   return {
-    title: 'Trocar de conta?',
+    title: translate('conta.acao.switchAccountTitulo'),
     summary,
     from: {
       name: fromName,
@@ -266,8 +267,8 @@ export function buildAccountSwitchDialogModel(params: {
             })
           : null,
       detected: proposal.detectedAt
-        ? `Detectado às ${formatClockTime(proposal.detectedAt, time)} (${formatAgo(proposal.detectedAt, nowMs)})`
-        : 'Sem horário de detecção',
+        ? translate('conta.dialogo.detectadoAs', { hora: formatClockTime(proposal.detectedAt, time), quando: formatAgo(proposal.detectedAt, nowMs) })
+        : translate('conta.dialogo.semHorario'),
       evidence: truncateEvidence(proposal.evidence),
       cooldown: formatCooldown(proposal.cooldown, time),
     },
@@ -279,23 +280,23 @@ export function buildAccountSwitchDialogModel(params: {
       reason: ineligibilityText(item.reason, item.reasonText),
     })),
     empty: options.length === 0,
-    emptyText: 'Nenhuma conta apta agora.',
+    emptyText: translate('conta.dialogo.nenhumaApta'),
     costNotice,
     providerSwitchNotice,
     offersYoloChoice,
     permissionNotice,
     multipleSessionsNotice,
     oldTerminal: {
-      untouched: 'O terminal antigo não será encerrado nem receberá nada ao abrir o bloco novo.',
+      untouched: translate('conta.dialogo.naoEncerrado'),
       activity: sourceActive
-        ? 'O terminal antigo ainda está produzindo saída.'
+        ? translate('conta.confirmar.ativo')
         : stoppedFor,
       sourceActive,
       autoResume,
     },
     confirmLabel: selected
-      ? `Abrir bloco novo em ${selected.label.trim() || 'conta sem nome'}`
-      : 'Abrir bloco novo',
+      ? translate('conta.dialogo.abrirEm', { conta: selected.label.trim() || translate('conta.semNomeMinusculo') })
+      : translate('conta.dialogo.abrir'),
   }
 }
 
@@ -322,10 +323,10 @@ export function escapeDeclines(busy: boolean): boolean {
 
 function lostSelectionText(proposal: AccountSwitchProposal, accountId: string): string {
   const excluded = proposal.excluded.find((item) => item.accountId === accountId)
-  if (!excluded) return 'A conta escolhida saiu da lista. Escolha outra para continuar.'
-  const name = excluded.label.trim() || 'conta sem nome'
+  if (!excluded) return translate('conta.dialogo.saiuDaLista')
+  const name = excluded.label.trim() || translate('conta.semNomeMinusculo')
   const reason = ineligibilityText(excluded.reason, excluded.reasonText)
-  return `A conta escolhida (${name}) deixou de estar apta${reason ? `: ${reason}` : ''}. Escolha outra para continuar.`
+  return translate('conta.dialogo.deixouDeSerApta', { nome: name, motivo: reason ? `: ${reason}` : '' })
 }
 
 function capitalize(text: string): string {
@@ -344,21 +345,21 @@ function buildCostNotice(
   size: string,
   modelPrice: { model: string; completionPrice: number } | null,
 ): string {
-  const name = candidate.label.trim() || 'conta sem nome'
+  const name = candidate.label.trim() || translate('conta.semNomeMinusculo')
   // O mesmo formato do configurador do Openia (`AgentConfigFields`): preço por milhão de tokens de saída.
   const perMillion = modelPrice && modelPrice.completionPrice > 0
-    ? `$${(modelPrice.completionPrice * 1_000_000).toFixed(2)}/M tokens de saída`
+    ? translate('conta.dialogo.porMilhao', { valor: `$${(modelPrice.completionPrice * 1_000_000).toFixed(2)}` })
     : 'gratuito'
-  const price = modelPrice ? ` (modelo ${modelPrice.model}: ${perMillion})` : ''
+  const price = modelPrice ? translate('conta.dialogo.modeloPreco', { modelo: modelPrice.model, preco: perMillion }) : ''
   const consumption =
     candidate.providerId === 'openia'
-      ? `créditos por uso do OpenRouter em ${name}${price}`
+      ? translate('conta.dialogo.consumo.openrouter', { nome: name, preco: price })
       : isUsageBilling(candidate.billingDeclared, candidate.billingDetected)
-        ? `cobrança por uso da conta ${name}`
+        ? translate('conta.dialogo.consumo.uso', { nome: name })
         : candidate.billingDeclared === 'assinatura' || candidate.billingDetected === 'assinatura'
-          ? `a assinatura da conta ${name}`
-          : `a conta ${name} (cobrança não declarada)`
-  return `Abrir o bloco novo envia o contexto (${size}) como ponto de partida. O agente vai ler esse contexto e consumir ${consumption}.`
+          ? translate('conta.dialogo.consumo.assinatura', { nome: name })
+          : translate('conta.dialogo.consumo.semDeclaracao', { nome: name })
+  return translate('conta.dialogo.custo', { tamanho: size, consumo: consumption })
 }
 
 // ---------------------------------------------------------------------------
@@ -408,8 +409,8 @@ export function buildContinuationLaunch(params: {
   destinationEntry?: AgentModelEntry | null
 }): ContinuationLaunch | null {
   const sourceLabel = params.source.label?.trim() || 'Terminal'
-  const accountLabel = params.destinationLabel?.trim() || 'conta sem nome'
-  const label = `${sourceLabel} · continuação (${accountLabel})`
+  const accountLabel = params.destinationLabel?.trim() || translate('conta.semNomeMinusculo')
+  const label = translate('conta.dialogo.rotuloContinuacao', { origem: sourceLabel, conta: accountLabel })
 
   if (params.sourceProviderId === params.destinationProviderId && params.source.command) {
     // Contas do mesmo provedor veem modelos diferentes: repetir um `--model` que o destino não
@@ -424,7 +425,7 @@ export function buildContinuationLaunch(params: {
       command: params.source.command,
       ...(args.length ? { args } : {}),
       ...(params.source.launchMode ? { launchMode: params.source.launchMode } : {}),
-      label: offer ? `${label} · ${offer.suggestion || 'Padrão'} no lugar de ${offer.model}` : label,
+      label: offer ? translate('conta.dialogo.noLugarDe', { rotulo: label, novo: offer.suggestion || translate('conta.dialogo.padrao'), antigo: offer.model }) : label,
     }
   }
 

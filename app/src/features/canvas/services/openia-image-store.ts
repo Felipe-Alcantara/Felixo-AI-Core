@@ -19,6 +19,7 @@ import { reportActionFailure } from './canvas-persistence-status'
 import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
 import { formatUsd } from './claude-api-conversation'
 import { createCostConsent, imageCostConsentKey, type CostConsent } from './usage-cost-consent'
+import { translate } from '../../i18n/i18n-store'
 
 type Bridge = NonNullable<NonNullable<Window['felixo']>['openia']>
 
@@ -35,15 +36,33 @@ const PENDING_STORAGE_KEY = 'felixo:openia-image-pending'
 const STATUS_POLL_MS = 2_000
 
 export const OPENIA_IMAGE_MESSAGES = Object.freeze({
-  unavailable: 'A integração do Openia não está disponível nesta versão do Felixo.',
-  catalogFailed: 'Não foi possível consultar o catálogo de modelos de imagem.',
-  requestFailed: 'Não foi possível pedir a imagem ao Openia.',
-  cancelled: 'A geração de imagem foi cancelada.',
-  emptyPrompt: 'Descreva a imagem que você quer gerar.',
-  longPrompt: `A descrição passa do limite de ${IMAGE_PROMPT_MAX_CHARS} caracteres.`,
-  noModel: 'Escolha o modelo que vai gerar a imagem.',
-  alreadyRunning: 'Já há uma imagem sendo gerada. Aguarde ou cancele.',
-  confirmCost: 'Confirme o custo antes de gerar.',
+  get unavailable() {
+    return translate('agentes.openia.semIntegracao')
+  },
+  get catalogFailed() {
+    return translate('blocos.imagemOpenia.catalogFailed')
+  },
+  get requestFailed() {
+    return translate('blocos.imagemOpenia.requestFailed')
+  },
+  get cancelled() {
+    return translate('blocos.imagemOpenia.cancelled')
+  },
+  get emptyPrompt() {
+    return translate('blocos.imagemOpenia.emptyPrompt')
+  },
+  get longPrompt() {
+    return translate('blocos.imagemOpenia.longPrompt', { max: IMAGE_PROMPT_MAX_CHARS })
+  },
+  get noModel() {
+    return translate('blocos.imagemOpenia.noModel')
+  },
+  get alreadyRunning() {
+    return translate('blocos.imagemOpenia.alreadyRunning')
+  },
+  get confirmCost() {
+    return translate('blocos.imagemOpenia.confirmCost')
+  },
 })
 
 export type ImagePricingState =
@@ -56,11 +75,11 @@ export type ImagePricingState =
 export function describeImagePricing(state: ImagePricingState): string {
   switch (state.status) {
     case 'idle':
-      return 'Escolha o modelo para ver o preço.'
+      return translate('blocos.imagemOpenia.escolhaPreco')
     case 'loading':
-      return 'Consultando o preço do modelo…'
+      return translate('blocos.imagemOpenia.consultandoPreco')
     case 'unavailable':
-      return 'O OpenRouter não informou o preço deste modelo agora.'
+      return translate('blocos.imagemOpenia.semPreco')
     case 'ready': {
       const { unit, minUsd, maxUsd } = state.pricing
       // Por token, a tarifa é minúscula: fica por milhão, como os fornecedores publicam.
@@ -68,10 +87,10 @@ export function describeImagePricing(state: ImagePricingState): string {
       const price =
         minUsd === maxUsd
           ? formatUsd(minUsd * scale)
-          : `de ${formatUsd(minUsd * scale)} a ${formatUsd(maxUsd * scale)}`
+          : translate('blocos.imagemOpenia.faixa', { min: formatUsd(minUsd * scale), max: formatUsd(maxUsd * scale) })
       return unit === 'image'
-        ? `Custo: ${price} por imagem${minUsd === maxUsd ? '' : ', conforme a resolução'}.`
-        : `Custo: ${price} por milhão de tokens de imagem; o total depende da resolução.`
+        ? translate(minUsd === maxUsd ? 'blocos.imagemOpenia.custoImagem' : 'blocos.imagemOpenia.custoImagemResolucao', { price })
+        : translate('blocos.imagemOpenia.custoTokens', { price })
     }
   }
 }
@@ -335,7 +354,7 @@ export function createOpeniaImageStore(getBridge: () => Bridge | undefined, deps
     update({ generation: { ...generation, cancelling: true } })
     const outcome = await resultadoDeIpc(
       () => getBridge()?.cancelImage({ requestId: generation.requestId }),
-      'Não foi possível cancelar a geração da imagem: ela pode sair mesmo assim.',
+      translate('blocos.imagemOpenia.falhaCancelar'),
     )
     if (!outcome.ok) {
       // "Cancelando…" não pode ficar para sempre: o pedido segue vivo e o botão volta.

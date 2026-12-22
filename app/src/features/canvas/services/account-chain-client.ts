@@ -29,6 +29,7 @@ import {
   exclusionsText,
   toMemberUpdates,
 } from './account-chain-view'
+import { translate } from '../../i18n/i18n-store'
 
 export type AccountChainStatus = 'loading' | 'unavailable' | 'ready' | 'error'
 
@@ -45,10 +46,9 @@ export type AccountChainSnapshot = {
 
 export type AccountChainActionResult = { ok: true } | { ok: false; message: string; conflict?: boolean }
 
-export const CHAIN_UNAVAILABLE_MESSAGE =
-  'A cadeia de contas não está disponível nesta versão do app. Nenhum bloco troca de conta.'
-export const CHAIN_CONFLICT_MESSAGE = 'Outra janela mudou a cadeia; mostrei a versão atual.'
-const MAIN_UNREACHABLE_MESSAGE = 'Não foi possível falar com o processo principal.'
+export const chainUnavailableMessage = () => translate('conta.cadeia.indisponivel')
+export const chainConflictMessage = () => translate('conta.cadeia.conflito')
+const mainUnreachableMessage = () => translate('conta.semProcesso')
 
 type Listener = () => void
 
@@ -112,7 +112,7 @@ export type AccountChainStore = ReturnType<typeof createAccountChainStore>
 export function createAccountChainStore(bridge: AccountChainBridge | null) {
   let snapshot: AccountChainSnapshot = {
     status: bridge ? 'loading' : 'unavailable',
-    message: bridge ? null : CHAIN_UNAVAILABLE_MESSAGE,
+    message: bridge ? null : chainUnavailableMessage(),
     state: null,
     detections: {},
     keptWaiting: new Set(),
@@ -151,7 +151,7 @@ export function createAccountChainStore(bridge: AccountChainBridge | null) {
       if (!result.ok) {
         set({
           status: snapshot.state ? 'ready' : 'error',
-          message: result.message ?? 'Não foi possível carregar a cadeia de contas.',
+          message: result.message ?? translate('conta.cadeia.erroCarregar'),
         })
         return
       }
@@ -166,7 +166,7 @@ export function createAccountChainStore(bridge: AccountChainBridge | null) {
       })
     } catch {
       if (token !== loadToken) return
-      set({ status: snapshot.state ? 'ready' : 'error', message: MAIN_UNREACHABLE_MESSAGE })
+      set({ status: snapshot.state ? 'ready' : 'error', message: mainUnreachableMessage() })
     }
   }
 
@@ -210,10 +210,10 @@ export function createAccountChainStore(bridge: AccountChainBridge | null) {
     }
     if (result.code === 'REVISION_CONFLICT' && 'current' in result && result.current) {
       loadToken += 1
-      setState(result.current, CHAIN_CONFLICT_MESSAGE)
-      return { ok: false, message: CHAIN_CONFLICT_MESSAGE, conflict: true }
+      setState(result.current, chainConflictMessage())
+      return { ok: false, message: chainConflictMessage(), conflict: true }
     }
-    const message = result.message ?? 'O processo principal recusou a mudança.'
+    const message = result.message ?? translate('conta.cadeia.recusou')
     set({ message })
     return { ok: false, message }
   }
@@ -221,16 +221,16 @@ export function createAccountChainStore(bridge: AccountChainBridge | null) {
   const mutate = async (
     run: (api: AccountChainBridge, revision: number) => Promise<AccountChainMutationResult>,
   ): Promise<AccountChainActionResult> => {
-    if (!bridge) return { ok: false, message: CHAIN_UNAVAILABLE_MESSAGE }
+    if (!bridge) return { ok: false, message: chainUnavailableMessage() }
     const revision = snapshot.state?.revision
     if (revision === undefined) {
-      return { ok: false, message: 'A cadeia ainda não carregou.' }
+      return { ok: false, message: translate('conta.cadeia.naoCarregou') }
     }
     try {
       return applyMutation(await run(bridge, revision))
     } catch {
-      set({ message: MAIN_UNREACHABLE_MESSAGE })
-      return { ok: false, message: MAIN_UNREACHABLE_MESSAGE }
+      set({ message: mainUnreachableMessage() })
+      return { ok: false, message: mainUnreachableMessage() }
     }
   }
 
@@ -282,18 +282,18 @@ export function createAccountChainStore(bridge: AccountChainBridge | null) {
     },
     /** "Conferir agora": a checagem roda no main; o estado volta pelo get-state. */
     async checkLogin(accountIds: readonly string[]): Promise<AccountChainActionResult> {
-      if (!bridge) return { ok: false, message: CHAIN_UNAVAILABLE_MESSAGE }
+      if (!bridge) return { ok: false, message: chainUnavailableMessage() }
       try {
         const result = await bridge.checkLogin({ accountIds: accountIds.slice(0, 5) })
         await refresh()
         if (result.ok) return { ok: true }
         // A mensagem também vai ao estado: a tela mostra a falha (o `void run(...)` da seção descartava o retorno).
-        const message = result.message ?? 'Não foi possível conferir o login.'
+        const message = result.message ?? translate('conta.cadeia.erroLogin')
         set({ message })
         return { ok: false, message }
       } catch {
-        set({ message: MAIN_UNREACHABLE_MESSAGE })
-        return { ok: false, message: MAIN_UNREACHABLE_MESSAGE }
+        set({ message: mainUnreachableMessage() })
+        return { ok: false, message: mainUnreachableMessage() }
       }
     },
     /** "Não era limite" / "Já recarreguei" na lista da cadeia. */
@@ -301,17 +301,17 @@ export function createAccountChainStore(bridge: AccountChainBridge | null) {
       accountId: string,
       reason: AccountChainReleaseReason,
     ): Promise<AccountChainActionResult & { requiresCheck?: boolean }> {
-      if (!bridge) return { ok: false, message: CHAIN_UNAVAILABLE_MESSAGE }
+      if (!bridge) return { ok: false, message: chainUnavailableMessage() }
       try {
         const result = await bridge.releaseCooldown({ accountId, reason })
         await refresh()
         if (result.ok) return { ok: true, requiresCheck: result.requiresCheck }
-        const message = result.message ?? 'Não foi possível liberar a espera.'
+        const message = result.message ?? translate('conta.cadeia.erroLiberar')
         set({ message })
         return { ok: false, message }
       } catch {
-        set({ message: MAIN_UNREACHABLE_MESSAGE })
-        return { ok: false, message: MAIN_UNREACHABLE_MESSAGE }
+        set({ message: mainUnreachableMessage() })
+        return { ok: false, message: mainUnreachableMessage() }
       }
     },
     /**
@@ -363,27 +363,27 @@ export async function previewChainLaunch(
   bridge: AccountChainBridge | null,
   providerId: AccountChainProviderId,
 ): Promise<ChainLaunchPreview> {
-  if (!bridge) return { status: 'refused', message: CHAIN_UNAVAILABLE_MESSAGE }
+  if (!bridge) return { status: 'refused', message: chainUnavailableMessage() }
   try {
     const result = await bridge.previewLaunch({ providerId })
     if (result.ok) {
       const summary = chainLaunchSummary(result.proposal)
       return summary
         ? { status: 'ready', proposal: result.proposal, summary }
-        : { status: 'refused', message: 'A cadeia não indicou nenhuma conta apta.' }
+        : { status: 'refused', message: translate('conta.cadeia.semIndicada') }
     }
     if ('reasons' in result && result.code === 'CHAIN_DISABLED') {
-      return { status: 'refused', message: 'A cadeia está desligada. Escolha uma conta.' }
+      return { status: 'refused', message: translate('conta.cadeia.desligadaEscolha') }
     }
     if ('reasons' in result) {
       return {
         status: 'refused',
-        message: `Nenhuma conta apta agora; o bloco não vai abrir no Login do sistema. ${exclusionsText(result.reasons)}`,
+        message: translate('conta.cadeia.semAptaNaoSistema', { motivos: exclusionsText(result.reasons) }),
       }
     }
-    return { status: 'refused', message: result.message ?? 'A cadeia não respondeu à prévia.' }
+    return { status: 'refused', message: result.message ?? translate('conta.cadeia.semPrevia') }
   } catch {
-    return { status: 'refused', message: MAIN_UNREACHABLE_MESSAGE }
+    return { status: 'refused', message: mainUnreachableMessage() }
   }
 }
 
@@ -426,10 +426,10 @@ export async function confirmChainLaunch(
   bridge: AccountChainBridge | null,
   proposal: AccountSwitchProposal,
 ): Promise<ChainLaunchConfirmation> {
-  if (!bridge) return { ok: false, message: CHAIN_UNAVAILABLE_MESSAGE }
+  if (!bridge) return { ok: false, message: chainUnavailableMessage() }
   const destinationAccountId = proposal.recommendedAccountId
   if (!destinationAccountId) {
-    return { ok: false, message: 'Nenhuma conta apta agora; o bloco não vai abrir.' }
+    return { ok: false, message: translate('conta.cadeia.semApta') }
   }
   try {
     const result = await bridge.confirm({ proposalId: proposal.id, destinationAccountId })
@@ -448,7 +448,7 @@ export async function confirmChainLaunch(
     // Aqui (configurador e fila) não há lista de contas na tela, só a frase da conta: o texto do diálogo não serve.
     const message =
       result.code === 'SUPERSEDED'
-        ? 'A conta que a cadeia escolhe mudou. Confira a conta mostrada e clique de novo.'
+        ? translate('conta.cadeia.mudouEscolha')
         : confirmErrorText(result.code, result.message)
     if ('proposal' in result && result.proposal) {
       const summary = chainLaunchSummary(result.proposal)
@@ -457,12 +457,12 @@ export async function confirmChainLaunch(
         message,
         preview: summary
           ? { status: 'ready', proposal: result.proposal, summary }
-          : { status: 'refused', message: 'Nenhuma conta apta agora; o bloco não vai abrir.' },
+          : { status: 'refused', message: translate('conta.cadeia.semApta') },
       }
     }
     return { ok: false, message }
   } catch {
-    return { ok: false, message: MAIN_UNREACHABLE_MESSAGE }
+    return { ok: false, message: mainUnreachableMessage() }
   }
 }
 
@@ -487,16 +487,16 @@ export async function changeSessionAccountMode(
   if (!bridge) {
     return mode === 'pinned'
       ? { persist: true, message: null }
-      : { persist: false, message: CHAIN_UNAVAILABLE_MESSAGE }
+      : { persist: false, message: chainUnavailableMessage() }
   }
   try {
     const result = await bridge.setSessionMode({ sessionId, mode })
     if (result.ok) return { persist: true, message: null }
     return {
       persist: mode === 'pinned',
-      message: result.message ?? 'O processo principal recusou a mudança de modo.',
+      message: result.message ?? translate('conta.cadeia.recusouModo'),
     }
   } catch {
-    return { persist: mode === 'pinned', message: MAIN_UNREACHABLE_MESSAGE }
+    return { persist: mode === 'pinned', message: mainUnreachableMessage() }
   }
 }

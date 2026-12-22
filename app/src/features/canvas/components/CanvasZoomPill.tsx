@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { Lock, Maximize, Minus, Plus, Unlock } from 'lucide-react'
 import { Panel, useReactFlow } from '@xyflow/react'
 
@@ -23,6 +24,7 @@ type CanvasZoomPillProps = {
  * ganhar semelhança — o controle nativo que isto substitui tinha as quatro.
  */
 export function CanvasZoomPill({ zoomPercent, locked, onLockedChange, onFit, reduceMotion }: CanvasZoomPillProps) {
+  const { t } = useI18n()
   const { zoomIn, zoomOut } = useReactFlow()
   const duration = reduceMotion ? 0 : 180
 
@@ -33,8 +35,8 @@ export function CanvasZoomPill({ zoomPercent, locked, onLockedChange, onFit, red
           type="button"
           className="felixo-btn-icon felixo-zoom-pill-button"
           onClick={() => zoomOut({ duration })}
-          title="Reduzir zoom"
-          aria-label="Reduzir zoom"
+          title={t('blocos.zoom.reduzir')}
+          aria-label={t('blocos.zoom.reduzir')}
         >
           <Minus size={15} />
         </button>
@@ -45,8 +47,8 @@ export function CanvasZoomPill({ zoomPercent, locked, onLockedChange, onFit, red
           type="button"
           className="felixo-btn-icon felixo-zoom-pill-button"
           onClick={() => zoomIn({ duration })}
-          title="Aumentar zoom"
-          aria-label="Aumentar zoom"
+          title={t('blocos.zoom.aumentar')}
+          aria-label={t('blocos.zoom.aumentar')}
         >
           <Plus size={15} />
         </button>
@@ -57,8 +59,8 @@ export function CanvasZoomPill({ zoomPercent, locked, onLockedChange, onFit, red
           type="button"
           className="felixo-btn-icon felixo-zoom-pill-button"
           onClick={onFit}
-          title="Enquadrar todos os blocos"
-          aria-label="Enquadrar todos os blocos"
+          title={t('blocos.zoom.enquadrar')}
+          aria-label={t('blocos.zoom.enquadrar')}
         >
           <Maximize size={14} />
         </button>
@@ -66,8 +68,8 @@ export function CanvasZoomPill({ zoomPercent, locked, onLockedChange, onFit, red
           type="button"
           className={`felixo-btn-icon felixo-zoom-pill-button ${locked ? 'is-active' : ''}`}
           onClick={() => onLockedChange(!locked)}
-          title={locked ? 'Destravar o canvas' : 'Travar o canvas'}
-          aria-label={locked ? 'Destravar o canvas' : 'Travar o canvas'}
+          title={locked ? t('blocos.zoom.destravar') : t('blocos.zoom.travar')}
+          aria-label={locked ? t('blocos.zoom.destravar') : t('blocos.zoom.travar')}
           aria-pressed={locked}
         >
           {locked ? <Lock size={14} /> : <Unlock size={14} />}

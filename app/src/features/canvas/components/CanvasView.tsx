@@ -3,6 +3,8 @@
 // services/node-geometry.ts, as regras de ligação arquivo↔terminal em
 // services/file-terminal-links.ts, e a UI de toolbar/painéis em
 // CanvasToolbar.tsx e CanvasToolPanels.tsx.
+import { useI18n } from '../../i18n/useI18n'
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import {
   ReactFlow,
@@ -42,7 +44,7 @@ import { useAgentPresets } from '../hooks/useAgentPresets'
 import { useDictation } from '../hooks/useDictation'
 import { useDictationShortcut } from '../hooks/useDictationShortcut'
 import { useBeforeDelete } from '../hooks/useBeforeDelete'
-import { TEXTOS_DO_REACT_FLOW } from '../services/react-flow-textos'
+import { textosDoReactFlow } from '../services/react-flow-textos'
 import { useTerminalShortcuts } from '../hooks/useTerminalShortcuts'
 import { formatShortcut, matchesShortcut } from '../services/dictation'
 import { isCapturingShortcut } from '../services/canvas-shortcuts'
@@ -187,7 +189,7 @@ import { generatedMediaNode } from '../services/generated-media-node'
 import { CanvasProfilerBoundary } from '../services/canvas-performance-profiler.tsx'
 import { announceAgentCollaboration } from '../services/agent-collaboration-links'
 import { openAgentTeam } from '../services/agent-team-open'
-import { buildModuleTeamLaunch, TEAM_PLAN_LABEL, type TeamLaunch } from '../services/agent-team-template'
+import { buildModuleTeamLaunch, teamPlanLabel, type TeamLaunch } from '../services/agent-team-template'
 import type { AgentModule } from '../services/agent-module'
 import { writeCanvasFile } from '../services/canvas-file-create'
 import { readAgentLaunchPreferences } from '../services/agent-launch-preferences'
@@ -234,7 +236,7 @@ import { BLOCOS_COM_JANELA, openBlockInWindow } from '../services/open-block-in-
 import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
 import { useSuperficiesDestacadas } from '../../shared/janelas/superficie-contexto'
 import { auxIdDaSuperficie, devolverSuperficie, esquecerSuperficiesSem, superficiesDestacadas } from '../../shared/janelas/superficies'
-import { TOOL_LABELS } from './tools/canvas-tool-labels'
+import { useToolLabels } from './tools/canvas-tool-labels'
 import { checkAgentRequirements, usePresetLaunch } from '../hooks/usePresetLaunch'
 import { missingRequirementsMessage, unsupportedProfileMessage } from '../services/preset-launch'
 import type { AgentPreset } from '../services/agent-preset'
@@ -418,6 +420,7 @@ function CanvasInner({
   onSidebarCollapsedChange: onParentSidebarCollapsedChange,
   sidebarResize,
 }: CanvasInnerProps) {
+  const { t } = useI18n()
   const store = useTerminalSessions()
   // minimap já vem pronto do provider — computado uma vez a partir de
   // occupancy/viewport internamente, não recalculado aqui.
@@ -629,6 +632,7 @@ function CanvasInner({
   const hasDetachedNodes = detachedSurfaces.some((item) => item.id.startsWith('node:'))
   const miniMapDetached = detachedSurfaces.some((item) => item.id === 'minimap')
   const mountedTools = [...new Set([...detachedTools, ...(activeTool ? [activeTool] : [])])].sort()
+  const toolLabels = useToolLabels()
   const closeTool = useCallback((tool: CanvasTool) => {
     devolverSuperficie(`tool:${tool}`)
     setActiveTool((current) => (current === tool ? null : current))
@@ -676,7 +680,6 @@ function CanvasInner({
     systemNotifications,
     toggleNotificationMuted,
   } = useCanvasNotifications({ hydrated, loadFailed, nodes, store })
-
   // Abrir o terminal É ler a notificação dele. Todo caminho de abertura
   // (clique no bloco do canvas, dock de terminais, item do painel) passa por
   // aqui, então visitar o agente limpa a marca na hora em vez de deixar uma
@@ -1316,7 +1319,7 @@ function CanvasInner({
   }, [openPresetForm])
   // Mesma ponte para o lote do bloco Tarefas Notion: `startTaskBatch` também vem depois.
   const startTaskBatchRef = useRef<(tasks: CanvasAgentLaunchTask[], cwd: string) => Promise<{ ok: boolean; message: string }>>(
-    async () => ({ ok: false, message: 'O canvas ainda está carregando. Tente de novo.' }),
+    async () => ({ ok: false, message: translate('blocos.view.carregando') }),
   )
   const openNotionBatch = useCallback((tasks: CanvasAgentLaunchTask[]) => startTaskBatchRef.current(tasks, ''), [])
   const openCloudTerminalRef = useRef<(options: NewTerminalOptions) => void>(() => {})
@@ -1627,13 +1630,9 @@ function CanvasInner({
         const result = await store.typeText(expandedTerminalId, text)
         if (result.delivered) return null
         // O aviso só promete a cópia se ela aconteceu: o texto ditado não pode se perder calado.
-        return (await copiarTexto(text)).ok
-          ? 'Não consegui digitar no terminal. O texto foi copiado.'
-          : 'Não consegui digitar no terminal nem copiar o texto. Ele foi: ' + text
+        return translate((await copiarTexto(text)).ok ? 'blocos.view.ditadoCopiado' : 'blocos.view.ditadoFalhou', { texto: text })
       }
-      return (await copiarTexto(text)).ok
-        ? 'Nenhum terminal aberto: copiei o texto ditado. Cole onde quiser.'
-        : 'Nenhum terminal aberto e não consegui copiar. O texto ditado foi: ' + text
+      return translate((await copiarTexto(text)).ok ? 'blocos.view.semTerminalCopiado' : 'blocos.view.semTerminalFalhou', { texto: text })
     },
   })
   const { shortcut: dictationShortcut } = useDictationShortcut()
@@ -1923,12 +1922,12 @@ function CanvasInner({
       const next = nextWindowWithView(from)
       const target = next ? viewCenter(next) : null
       if (!target) {
-        reportActionFailure('mover-tela', 'Abra outra tela (botão Telas, na barra de cima) para levar blocos até ela.')
+        reportActionFailure('mover-tela', translate('blocos.view.abraOutraTela'))
         return
       }
       const positions = positionsCenteredOn(nodesRef.current, ids, target)
       if (positions.size === 0) {
-        reportActionFailure('mover-tela', 'Selecione um bloco (fora de grupo) para levar para a outra tela.')
+        reportActionFailure('mover-tela', translate('blocos.view.selecioneBloco'))
         return
       }
       setNodes((current) => {
@@ -2308,7 +2307,7 @@ function CanvasInner({
   }, [addImageNodeFromArtifact, addNode, hydrated])
 
   const pickAndOpenImageFile = useCallback(async () => {
-    const picked = await resultadoDeIpc(() => window.felixo?.files?.pickImage?.(), 'Não foi possível abrir a imagem.')
+    const picked = await resultadoDeIpc(() => window.felixo?.files?.pickImage?.(), translate('blocos.view.falhaImagem'))
     if (!picked.ok) {
       // Imagem não suportada, maior que 25 MB ou IPC caído: antes a pessoa escolhia o arquivo e nada acontecia.
       reportActionFailure('abrir-imagem', picked.message)
@@ -2343,7 +2342,7 @@ function CanvasInner({
   )
 
   const pickAndOpenTextFile = useCallback(async () => {
-    const picked = await resultadoDeIpc(() => window.felixo?.textFiles?.pick(), 'Não foi possível abrir o arquivo.')
+    const picked = await resultadoDeIpc(() => window.felixo?.textFiles?.pick(), translate('blocos.view.falhaArquivo'))
     if (!picked.ok) {
       reportActionFailure('abrir-arquivo', picked.message)
       return
@@ -2517,7 +2516,7 @@ function CanvasInner({
     ): Promise<{ ok: boolean; message?: string }> => {
       const source = nodesRef.current.find((node) => node.id === sourceId)
       if (!source || source.type !== 'terminal') {
-        return { ok: false, message: 'O terminal de origem não está mais disponível.' }
+        return { ok: false, message: translate('blocos.view.origemIndisponivel') }
       }
 
       // A passagem não pergunta entradas, mas um preset que exige algo ausente também não assume o trabalho.
@@ -2554,7 +2553,7 @@ function CanvasInner({
       const newId = createContinuationNode(sourceId, { ...options, handoffText: handoff.text })
       return newId
         ? { ok: true }
-        : { ok: false, message: 'O terminal de origem não está mais disponível.' }
+        : { ok: false, message: translate('blocos.view.origemIndisponivel') }
     },
     [createContinuationNode],
   )
@@ -2685,17 +2684,17 @@ function CanvasInner({
   const startTaskBatch = useCallback(
     async (tasks: CanvasAgentLaunchTask[], cwd: string): Promise<{ ok: boolean; message: string }> => {
       const plan = await window.felixo?.canvas?.planAgentLaunch?.({ count: tasks.length })
-      if (!plan?.ok) return { ok: false, message: plan?.message ?? 'Não foi possível planejar a abertura dos agentes.' }
+      if (!plan?.ok) return { ok: false, message: plan?.message ?? translate('blocos.view.falhaPlanejar') }
       const open = plan.abrir ?? 0
-      if (open === 0) return { ok: false, message: plan.message ?? 'Nenhum agente pôde ser aberto.' }
+      if (open === 0) return { ok: false, message: plan.message ?? translate('blocos.view.nenhumAgente') }
       const reserved = tasks.map((task, index) => ({ ...task, nodeId: plan.ids?.[index] }))
       await addOrchestrationGroup(reserved, open, cwd.trim() || undefined, plan.message)
       const waiting = tasks.length - open
       return {
         ok: true,
         message: [
-          `${open} ${open === 1 ? 'agente aberto' : 'agentes abertos'}.`,
-          waiting > 0 ? `${waiting} ${waiting === 1 ? 'task ficou esperando' : 'tasks ficaram esperando'}: ${plan.message}` : '',
+          translate(open === 1 ? 'blocos.view.abertos.um' : 'blocos.view.abertos.varios', { n: open }),
+          waiting > 0 ? `${translate(waiting === 1 ? 'blocos.view.esperando.um' : 'blocos.view.esperando.varios', { n: waiting })}: ${plan.message}` : '',
         ]
           .filter(Boolean)
           .join(' '),
@@ -2710,10 +2709,10 @@ function CanvasInner({
   const startOrchestrationBatch = useCallback(
     async (text: string, cwd: string): Promise<{ ok: boolean; message: string }> => {
       const { tasks, ignored } = parseBatchText(text)
-      if (tasks.length === 0) return { ok: false, message: 'Escreva ao menos uma task (uma por linha).' }
+      if (tasks.length === 0) return { ok: false, message: translate('blocos.view.escrevaTask') }
       const result = await startTaskBatch(tasks, cwd)
       if (!result.ok || ignored === 0) return result
-      return { ok: true, message: `${result.message} ${ignored} passaram do máximo de ${MAX_BATCH_TASKS} e foram ignoradas.` }
+      return { ok: true, message: `${result.message} ${translate('blocos.view.ignoradas', { n: ignored, max: MAX_BATCH_TASKS })}` }
     },
     [startTaskBatch],
   )
@@ -2827,7 +2826,7 @@ function CanvasInner({
               position: findFreeNodePosition(current, size, visibleCanvasBounds()),
               width: size.width,
               height: size.height,
-              data: { fileName, label: TEAM_PLAN_LABEL, orderIndex: current.length },
+              data: { fileName, label: teamPlanLabel(), orderIndex: current.length },
             }
             persistNode(node)
             return [...current, node]
@@ -3001,7 +3000,7 @@ function CanvasInner({
       // ela, ele mostrava a janela do login do sistema num terminal de outra conta.
       restartOptions: { command: data?.command, args: data?.args, cwd: data?.cwd, accountId: data?.accountId },
       onRestart: () => relaunchTerminal(paneId),
-      restartUnavailable: data?.resumeVersionPending ? TERMINAL_RESTART_WAITING_CLI_VERSION : undefined,
+      restartUnavailable: data?.resumeVersionPending ? TERMINAL_RESTART_WAITING_CLI_VERSION() : undefined,
       resumeBanner: data?.resumeBanner ?? null,
       onResumeAction: (action) => handleResumeAction(paneId, action),
       onChooseResumeSession: (session) => handleChooseResumeSession(paneId, session),
@@ -3067,7 +3066,7 @@ function CanvasInner({
         style={{ '--felixo-atmosphere': atmosfera } as CSSProperties}
         data-felixo-region="canvas"
         role="region"
-        aria-label="Área de trabalho do canvas"
+        aria-label={t('blocos.view.areaTrabalho')}
         tabIndex={0}
       >
       {isBusy && <div className="absolute inset-0 z-50 cursor-wait" aria-hidden="true" />}
@@ -3181,7 +3180,7 @@ function CanvasInner({
         <SuperficieDestacavel
           key={tool}
           id={`tool:${tool}`}
-          titulo={`${TOOL_LABELS[tool]} — Felixo AI Core`}
+          titulo={`${toolLabels[tool]} — Felixo AI Core`}
           aoVoltar={() => {
             setDetailsTerminalId(null)
             setActiveTool(tool)
@@ -3189,7 +3188,7 @@ function CanvasInner({
         >
           {tool === 'notifications' ? (
             <CanvasPanel
-              title="Notificações"
+              title={t('blocos.toolbar.notificacoes')}
               icon={<Bell size={15} className="text-theme-error" />}
               panelId="notifications"
               id="canvas-notifications-panel"
@@ -3278,7 +3277,7 @@ function CanvasInner({
         ) : null
       })()}
 
-      <SuperficieDestacavel id="dock:elements" titulo="Elementos — Felixo AI Core">
+      <SuperficieDestacavel id="dock:elements" titulo={`${t('blocos.elementos')} — Felixo AI Core`}>
         <TerminalsPanel
           nodes={structuralNodes}
           activeTerminalId={expandedTerminalId}
@@ -3294,7 +3293,7 @@ function CanvasInner({
         <ReactFlow
           key={canvasRevision}
           {...fluxoDaMesa}
-          ariaLabelConfig={TEXTOS_DO_REACT_FLOW}
+          ariaLabelConfig={textosDoReactFlow()}
           edges={edgesWithHandles}
           nodeTypes={nodeTypes}
           onInit={(instance) => {
@@ -3461,7 +3460,7 @@ function CanvasInner({
       {handoff && (
         <HandoffDialog
           sourceLabel={
-            nodes.find((node) => node.id === handoff.sourceId)?.data.label || 'agente anterior'
+            nodes.find((node) => node.id === handoff.sourceId)?.data.label || t('blocos.view.agenteAnterior')
           }
           projects={projects}
           onAddFolder={addProjectFolder}

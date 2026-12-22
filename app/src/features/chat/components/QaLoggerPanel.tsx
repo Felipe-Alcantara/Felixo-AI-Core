@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Terminal, Trash2 } from 'lucide-react'
 import type { QaLogEntry } from '../types'
@@ -15,6 +16,7 @@ export function QaLoggerPanel({
   isOpen,
   onToggleOpen,
 }: QaLoggerPanelProps) {
+  const { t } = useI18n()
   const [entries, setEntries] = useState<QaLogEntry[]>([])
   const [height, setHeight] = useState(DEFAULT_HEIGHT)
   const [dragging, setDragging] = useState(false)
@@ -114,12 +116,12 @@ export function QaLoggerPanel({
 
           <button
             type="button"
-            title="Abrir QA Logger"
+            title={t('chat.qa.abrir')}
             onClick={onToggleOpen}
             className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/6 hover:text-zinc-200"
           >
             <ChevronUp size={14} aria-hidden="true" />
-            <span className="sr-only">Abrir QA Logger</span>
+            <span className="sr-only">{t('chat.qa.abrir')}</span>
           </button>
         </header>
       </section>
@@ -146,29 +148,29 @@ export function QaLoggerPanel({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            title="Limpar logs"
+            title={t('chat.qa.limpar')}
             onClick={clearLogs}
             disabled={entries.length === 0}
             className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/6 hover:text-zinc-200 disabled:cursor-not-allowed disabled:text-zinc-700 disabled:hover:bg-transparent"
           >
             <Trash2 size={13} aria-hidden="true" />
-            <span className="sr-only">Limpar logs</span>
+            <span className="sr-only">{t('chat.qa.limpar')}</span>
           </button>
           <button
             type="button"
-            title="Recolher QA Logger"
+            title={t('chat.qa.recolher')}
             onClick={onToggleOpen}
             className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/6 hover:text-zinc-200"
           >
             <ChevronDown size={14} aria-hidden="true" />
-            <span className="sr-only">Recolher QA Logger</span>
+            <span className="sr-only">{t('chat.qa.recolher')}</span>
           </button>
         </div>
       </header>
 
       <div className="h-[calc(100%-2.25rem)] overflow-y-auto px-3 py-2 font-mono text-[11px] leading-relaxed">
         {entries.length === 0 ? (
-          <p className="text-zinc-600">Aguardando eventos do backend.</p>
+          <p className="text-zinc-600">{t('chat.qa.aguardando')}</p>
         ) : (
           entries.map((entry) => (
             <div

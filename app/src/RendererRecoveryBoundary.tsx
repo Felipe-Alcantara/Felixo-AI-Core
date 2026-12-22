@@ -1,3 +1,4 @@
+import { translate } from './features/i18n/i18n-store'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { BootMarker } from './BootMarker'
 import { FelixoSymbol } from './features/shared/brand/FelixoMark'
@@ -54,17 +55,16 @@ export class RendererRecoveryBoundary extends Component<
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-(--f-core-white-soft)">
               Felixo AI Core
             </p>
-            <h1 className="mt-3 text-lg font-semibold">A interface não conseguiu carregar</h1>
+            <h1 className="mt-3 text-lg font-semibold">{translate('app.falhaTitulo')}</h1>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-              A sessão do app continua aberta. Recarregue somente a interface para
-              tentar novamente, sem encerrar os terminais.
+              {translate('app.falhaDescricao')}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
               className="mt-5 rounded-full bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-white"
             >
-              Recarregar interface
+              {translate('app.recarregar')}
             </button>
           </section>
         </main>

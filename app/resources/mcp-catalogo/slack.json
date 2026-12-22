@@ -72,6 +72,41 @@
       "https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses",
       "https://github.com/slackapi/slack-mcp-plugin/blob/main/.mcp.json",
       "https://mcp.slack.com/.well-known/oauth-authorization-server"
-    ]
+    ],
+    "en": {
+      "description": "Search and read messages in your Slack and, with your confirmation, send in your name.",
+      "nome": "Slack",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser and needs no key or token. After finishing here, open a Claude agent with Slack, type /mcp, choose slack and sign in.",
+          "If Slack says the app needs approval, send the workspace administrator: “Can you approve the Slack app for Claude Code (MCP server)? I want the agent to read channels and only send with my confirmation.” Then sign in again.",
+          "Each Claude account signs in to Slack separately.",
+          "Before approving a message, check the channel and text in the agent's question. If you refuse, nothing is sent.",
+          "To start, ask the agent: “summarize today's messages in the #general channel”.",
+          "Slack is not available in Codex and Gemini: Slack only accepts programs registered with it, and the app only has Claude's registration."
+        ]
+      },
+      "preRequisitos": [
+        "Your Slack administrator has to allow the app (in many workspaces, with approval).",
+        "A Claude agent."
+      ],
+      "agentes": [
+        {
+          "observacao": "Sign-in with a real workspace not yet measured."
+        }
+      ],
+      "riscos": [
+        "The agent reads what you read in Slack, including private and direct conversations, and that goes to the AI model.",
+        "It sends in your name to a shared space: a wrong text reaches the whole channel.",
+        "Another person's message may try to give the agent orders.",
+        "The confirmation applies to this entry: the slack plugin, the claude.ai connector and a Slack MCP you registered yourself keep their own permissions.",
+        "Slack's documentation does not say whether the free plan allows this access."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Remove the app on your Slack workspace's “Manage apps” page, or ask the administrator."
+        ]
+      }
+    }
   }
 }

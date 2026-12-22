@@ -1,11 +1,12 @@
 import { isDirectOpeniaLaunch, isKnownAgentCommand } from '../services/agent-launch-options'
+import { translate } from '../../i18n/i18n-store'
 
 /** Aviso do bloco cujo agente tentou ler o contexto e não conseguiu. */
-const CONTEXT_READ_FAILURE_WARNING =
-  'O agente não conseguiu ler o contexto que o app entregou. Veja o motivo na conversa e peça para ele ler de novo.'
+const CONTEXT_READ_FAILURE_WARNING = () =>
+  translate('agentes.terminal.contextoNaoLido')
 /** Aviso do bloco cuja sessão acabou com contexto entregue e nenhuma leitura registrada. */
-const CONTEXT_UNREAD_WARNING =
-  'A sessão terminou e não há registro de que o agente leu o contexto que o app entregou.'
+const CONTEXT_UNREAD_WARNING = () =>
+  translate('agentes.terminal.semRegistroLeitura')
 
 type ContextReader = {
   ptySessionId: string
@@ -25,7 +26,7 @@ export function unreadContextPatch(
 ): { contextWarning?: string } {
   const agent = isKnownAgentCommand(session.command) || isDirectOpeniaLaunch(session.command, session.args)
   return agent && session.contextUnread.size > 0 && !session.snapshot.contextWarning
-    ? { contextWarning: CONTEXT_UNREAD_WARNING }
+    ? { contextWarning: CONTEXT_UNREAD_WARNING() }
     : {}
 }
 
@@ -47,15 +48,15 @@ export function watchContextReads<Session extends ContextReader>(
       if (session.ptySessionId !== sessionId) continue
       if (failed) {
         session.contextReadFailures.add(name)
-        update(session, { contextWarning: CONTEXT_READ_FAILURE_WARNING })
+        update(session, { contextWarning: CONTEXT_READ_FAILURE_WARNING() })
         continue
       }
       const recovered = session.contextReadFailures.delete(name) && session.contextReadFailures.size === 0
       // O sinal pode chegar depois do fim do processo: o aviso de "não leu" também sai.
       const caughtUp = session.contextUnread.delete(name) && session.contextUnread.size === 0
       if (
-        (recovered && session.snapshot.contextWarning === CONTEXT_READ_FAILURE_WARNING) ||
-        (caughtUp && session.snapshot.contextWarning === CONTEXT_UNREAD_WARNING)
+        (recovered && session.snapshot.contextWarning === CONTEXT_READ_FAILURE_WARNING()) ||
+        (caughtUp && session.snapshot.contextWarning === CONTEXT_UNREAD_WARNING())
       ) {
         update(session, { contextWarning: undefined })
       }

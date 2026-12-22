@@ -28,8 +28,11 @@ import type {
   CanvasRoutineRequest,
   CanvasSystemRequest,
 } from '../types'
+import { translate } from '../../i18n/i18n-store'
 
-const NO_SCHEDULER = { ok: false, message: 'O agendador não está disponível nesta janela.' }
+const NO_SCHEDULER = { ok: false, get message() {
+  return translate('agentes.aprov.semAgendador')
+} }
 
 /** O que só precisa do preload; o que depende do terminal entra dentro do hook. */
 const transport: Omit<ApprovalTransport, 'showTerminal' | 'terminalActivity' | 'sendPrompt'> = {
@@ -37,37 +40,37 @@ const transport: Omit<ApprovalTransport, 'showTerminal' | 'terminalActivity' | '
     window.felixo?.cli?.respondProviderSwitch?.(params) ??
     Promise.resolve<ProviderSwitchRespondResult>({
       ok: false,
-      message: 'A resposta de troca de provedor não está disponível nesta janela.',
+      message: translate('agentes.aprov.semTroca'),
     }),
   answerQuestion: async (params) =>
     (await window.felixo?.canvas?.answerQuestion?.(params)) ?? {
       ok: false,
-      message: 'A resposta de pergunta não está disponível nesta janela.',
+      message: translate('agentes.aprov.semPergunta'),
     },
   decideScript: async (params) =>
     (await window.felixo?.canvas?.decideAgentScript?.(params)) ?? {
       ok: false,
-      message: 'A decisão sobre scripts não está disponível nesta janela.',
+      message: translate('agentes.aprov.semScripts'),
     },
   decideRoutine: async (params) =>
     (await window.felixo?.canvas?.decideRoutineRequest?.(params)) ?? {
       ok: false,
-      message: 'A decisão sobre rotinas não está disponível nesta janela.',
+      message: translate('agentes.aprov.semRotinas'),
     },
   decideSystem: async (params) =>
     (await window.felixo?.canvas?.decideSystemRequest?.(params)) ?? {
       ok: false,
-      message: 'A decisão sobre ajustes do sistema não está disponível nesta janela.',
+      message: translate('agentes.aprov.semSistema'),
     },
   decideGithub: async (params) =>
     (await window.felixo?.canvas?.decideGithubRequest?.(params)) ?? {
       ok: false,
-      message: 'A decisão sobre contas do GitHub não está disponível nesta janela.',
+      message: translate('agentes.aprov.semGithub'),
     },
   decideLaunch: async (params) =>
     (await window.felixo?.canvas?.decideAgentLaunch?.(params)) ?? {
       ok: false,
-      message: 'O pedido de agentes não está disponível nesta janela.',
+      message: translate('agentes.aprov.semAgentes'),
     },
   confirmSchedule: async (noticeId) => (await window.felixo?.agentSchedule?.confirm(noticeId)) ?? NO_SCHEDULER,
   dismissSchedule: async (noticeId) => (await window.felixo?.agentSchedule?.dismiss(noticeId)) ?? NO_SCHEDULER,
@@ -207,12 +210,12 @@ export function useApprovalQueue({
             .sendText(nodeId, toSubmittedTerminalText(prompt), { kind: 'manual-prompt' })
             .then((delivery) => delivery.delivered, () => false)
           // O aviso já foi consumido e o item some: resta a barra de status para avisar.
-          if (!sent) reportActionFailure(`agendamento:${nodeId}`, 'O texto agendado não chegou ao terminal do agente.')
+          if (!sent) reportActionFailure(`agendamento:${nodeId}`, translate('agentes.aprov.agendadoNaoChegou'))
           return sent
         },
       }, reason).catch((): ApprovalActionResult => ({
         ok: false,
-        message: 'Não foi possível responder.',
+        message: translate('agentes.pergunta.falhaResponder'),
       }))
       if (item.source === 'question') void loadQuestions().catch(() => {})
       else if (item.source === 'launch') void loadLaunches().catch(() => {})
@@ -227,7 +230,7 @@ export function useApprovalQueue({
         try {
           await onOpenAgents(result.opened.tasks, result.opened.cwd)
         } catch {
-          return { ok: false, message: 'O pedido foi aceito, mas não foi possível abrir os terminais. Peça ao coordenador para pedir de novo.' }
+          return { ok: false, message: translate('agentes.aprov.aceitoSemTerminais') }
         }
       }
       return result

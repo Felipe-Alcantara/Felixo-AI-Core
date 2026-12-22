@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 import { Search } from 'lucide-react'
 import { FelixoLockup } from '../../shared/brand/FelixoMark'
 import { formatShortcutKeys } from '../services/canvas-shortcuts'
@@ -14,11 +15,12 @@ type CanvasTopbarProps = {
  * para que busca e enquadramento mantenham exatamente os mesmos fluxos.
  */
 export function CanvasTopbar({ onOpenSearch, trailing }: CanvasTopbarProps) {
+  const { t } = useI18n()
   const platform = window.felixo?.platform ?? 'linux'
   const searchKeys = formatShortcutKeys('Mod+K', platform)
 
   return (
-    <header className="felixo-canvas-topbar" aria-label="Barra do workspace" data-felixo-region="topbar">
+    <header className="felixo-canvas-topbar" aria-label={t('blocos.topo.barra')} data-felixo-region="topbar">
       <div className="felixo-topbar-ambient" aria-hidden="true">
         <svg viewBox="0 0 1600 96" preserveAspectRatio="none" focusable="false">
           <path d="M80 -22 C310 4 360 82 620 72 S1000 4 1290 36 S1490 92 1680 58" />
@@ -42,11 +44,11 @@ export function CanvasTopbar({ onOpenSearch, trailing }: CanvasTopbarProps) {
         type="button"
         className="felixo-command-trigger"
         onClick={onOpenSearch}
-        title={`Buscar blocos no canvas (${searchKeys})`}
+        title={t('blocos.topo.buscarDica', { atalho: searchKeys })}
         aria-keyshortcuts={platform === 'darwin' ? 'Meta+K' : 'Control+K'}
       >
         <Search size={16} aria-hidden />
-        <span>Buscar blocos no canvas…</span>
+        <span>{t('blocos.topo.buscar')}</span>
         <kbd className="felixo-statusbar-kbd shrink-0" aria-hidden="true">{searchKeys}</kbd>
       </button>
 

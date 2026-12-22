@@ -3,12 +3,14 @@ import { ShieldAlert } from 'lucide-react'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import { SettingsHeader } from '../../../settings/SettingsSection'
 import { loadAgentsFullAccess, updateAgentsFullAccess } from '../../services/agents-full-access-preference'
+import { useI18n } from '../../../i18n/useI18n'
 
 /**
- * "Agentes nascem com acesso total": o padrão da caixa de acesso total (yolo) nos
+ * t('conta.acessoTotal.titulo'): o padrão da caixa de acesso total (yolo) nos
  * blocos novos e na troca de conta. Em cada abertura a pessoa ainda pode mudar.
  */
 export function AgentsFullAccessSection() {
+  const { t } = useI18n()
   const [enabled, setEnabled] = useState(() => loadAgentsFullAccess())
 
   function change(next: boolean) {
@@ -20,11 +22,10 @@ export function AgentsFullAccessSection() {
     <section>
       <SettingsHeader
         icon={ShieldAlert}
-        title="Agentes nascem com acesso total"
-        action={<FelixoToggle checked={enabled} onChange={change} label="Agentes nascem com acesso total" />}
+        title={t('conta.acessoTotal.titulo')}
+        action={<FelixoToggle checked={enabled} onChange={change} label={t('conta.acessoTotal.titulo')} />}
       >
-        Ligado, os blocos novos de agente e a troca de conta já vêm com acesso total, sem pedir confirmações. Em cada
-        abertura você ainda pode mudar. Blocos já abertos não mudam.
+        {t('conta.acessoTotal.ajuda')}
       </SettingsHeader>
     </section>
   )

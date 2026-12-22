@@ -77,6 +77,43 @@
       "https://context7.com/plans",
       "https://mcp.context7.com/mcp/server-card",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.upstash%2Fcontext7"
-    ]
+    ],
+    "en": {
+      "description": "Up-to-date library documentation for coding agents. Works without an account.",
+      "nome": "Context7",
+      "autorizacao": {
+        "passos": [
+          "It works without an account. Signing in to the free account gives more queries.",
+          "Claude: type /mcp in the agent's terminal, pick context7 and Authenticate.",
+          "Codex: in My MCPs, on the Context7 row, use Sign in with Codex.",
+          "Gemini: type /mcp auth context7 in the agent's terminal.",
+          "Or paste the key in the field above: only with it does the app show how much of the quota you have used."
+        ]
+      },
+      "segredos": [
+        {
+          "rotulo": "Context7 key",
+          "comoObter": "context7.com → Dashboard → API Keys.",
+          "formato": "ctx7sk-…"
+        }
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Address in url with type http; the httpUrl in the Context7 documentation is obsolete in Gemini."
+        }
+      ],
+      "riscos": [
+        "The text of the question the agent asks goes to Upstash's servers and may carry a client name or a code snippet.",
+        "The documentation is written by the community and enters the agent's context: it may carry hidden malicious instructions.",
+        "The free quota is 1,000 calls per month per account (each query uses two) and many agents together use it up. On the Pro plan the excess is charged without blocking."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "If you signed in to your account or created a key, revoke it at context7.com/dashboard."
+        ]
+      }
+    }
   }
 }

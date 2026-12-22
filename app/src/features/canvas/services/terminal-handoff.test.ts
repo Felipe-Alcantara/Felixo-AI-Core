@@ -128,7 +128,7 @@ describe('transcript de um terminal em tela alternativa', () => {
   })
 
   it('o aviso da pessoa explica a diferença e como ter histórico nos próximos terminais', () => {
-    expect(SCREEN_ONLY_NOTICE).toContain('não o histórico inteiro')
-    expect(SCREEN_ONLY_NOTICE).toContain('Modo clássico')
+    expect(SCREEN_ONLY_NOTICE()).toContain('não o histórico inteiro')
+    expect(SCREEN_ONLY_NOTICE()).toContain('Modo clássico')
   })
 })

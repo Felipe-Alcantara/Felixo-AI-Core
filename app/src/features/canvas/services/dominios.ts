@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /** "Meus domínios" (.br): o que o processo principal devolve (ver `electron/services/domains/`) e como se lê. */
 export type DominioAcompanhado = {
   dominio: string
@@ -25,17 +26,17 @@ export const PAINEL_REGISTRO_BR = 'https://registro.br'
 export const dataBr = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/')
 
 export function textoDoPrazo(dias: number): string {
-  if (dias === 0) return 'vence hoje'
-  const quantos = `${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'dia' : 'dias'}`
-  return dias < 0 ? `venceu há ${quantos}` : `vence em ${quantos}`
+  if (dias === 0) return translate('blocos.dominios.venceHoje')
+  const quantos = translate(Math.abs(dias) === 1 ? 'blocos.dominios.dia' : 'blocos.dominios.dias', { n: Math.abs(dias) })
+  return dias < 0 ? translate('blocos.dominios.venceu', { tempo: quantos }) : translate('blocos.dominios.vence', { tempo: quantos })
 }
 
 export function resumoDoDominio({ situacao, zona, venceEm, falha }: DominioAcompanhado): string {
   return [
-    situacao === 'registrado' ? null : 'não aparece mais como registrado',
-    venceEm ? `vencimento em ${dataBr(venceEm)}` : null,
-    zona ? `DNS: ${zona}` : 'sem servidor de DNS',
-    falha ? 'a última consulta falhou' : null,
+    situacao === 'registrado' ? null : translate('blocos.dominios.naoRegistrado'),
+    venceEm ? translate('blocos.dominios.vencimento', { data: dataBr(venceEm) }) : null,
+    zona ? `DNS: ${zona}` : translate('blocos.dominios.semDns'),
+    falha ? translate('blocos.dominios.consultaFalhou') : null,
   ]
     .filter(Boolean)
     .join(' · ')

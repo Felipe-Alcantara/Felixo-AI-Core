@@ -9,6 +9,9 @@
  * pelos componentes.
  */
 
+import { translate } from '../i18n/i18n-store'
+import { translateMain, type MessageParams } from '../shared/ipc/main-message'
+
 export type UpdateState =
   | 'disabled'
   | 'idle'
@@ -21,6 +24,8 @@ export type UpdateState =
 export type UpdateStatus = {
   state: UpdateState
   message: string
+  code?: string
+  params?: MessageParams
   updatedAt: string
   reason?: string
   version?: string
@@ -96,7 +101,7 @@ export function presentUpdateStatus(
     return HIDDEN
   }
 
-  const version = status.version ? `Versão ${status.version}` : 'Nova versão'
+  const version = status.version ? translate('atualizacao.versao', { versao: status.version }) : translate('atualizacao.novaVersao')
 
   switch (status.state) {
     // 'disabled' é o app rodando do código-fonte, onde o updater não age —
@@ -115,7 +120,7 @@ export function presentUpdateStatus(
       return {
         ...HIDDEN,
         showIndicator: true,
-        indicatorLabel: 'Verificando…',
+        indicatorLabel: translate('atualizacao.verificando'),
         tone: 'neutral',
       }
 
@@ -125,9 +130,9 @@ export function presentUpdateStatus(
         return {
           showIndicator: true,
           showToast: true,
-          indicatorLabel: `${version} disponível`,
-          toastTitle: `${version} disponível`,
-          toastDescription: 'O download não começa sozinho: baixe em Configurações → Geral.',
+          indicatorLabel: translate('atualizacao.disponivel', { versao: version }),
+          toastTitle: translate('atualizacao.disponivel', { versao: version }),
+          toastDescription: translate('atualizacao.naoBaixaSozinha'),
           canInstall: false,
           canRetry: false,
           canCheck: false,
@@ -138,9 +143,9 @@ export function presentUpdateStatus(
       return {
         showIndicator: true,
         showToast: true,
-        indicatorLabel: `${version} baixando`,
-        toastTitle: `${version} disponível`,
-        toastDescription: 'O download começou e roda em segundo plano.',
+        indicatorLabel: translate('atualizacao.rotuloBaixando', { versao: version }),
+        toastTitle: translate('atualizacao.disponivel', { versao: version }),
+        toastDescription: translate('atualizacao.segundoPlano'),
         canInstall: false,
         canRetry: false,
         canCheck: false,
@@ -153,12 +158,12 @@ export function presentUpdateStatus(
       return {
         showIndicator: true,
         showToast: true,
-        indicatorLabel: percent === null ? 'Baixando…' : `Baixando ${percent}%`,
-        toastTitle: `${version} baixando`,
+        indicatorLabel: percent === null ? translate('atualizacao.baixando') : translate('atualizacao.baixandoPct', { pct: percent }),
+        toastTitle: translate('atualizacao.rotuloBaixando', { versao: version }),
         toastDescription:
           percent === null
-            ? 'O download roda em segundo plano.'
-            : `${percent}% concluído. Pode continuar trabalhando.`,
+            ? translate('atualizacao.rodaSegundoPlano')
+            : translate('atualizacao.concluido', { pct: percent }),
         canInstall: false,
         canRetry: false,
         canCheck: false,
@@ -171,10 +176,9 @@ export function presentUpdateStatus(
       return {
         showIndicator: true,
         showToast: true,
-        indicatorLabel: `${version} pronta`,
-        toastTitle: `${version} pronta para instalar`,
-        toastDescription:
-          'Reinicie para usar agora, ou ela será instalada ao fechar o app.',
+        indicatorLabel: translate('atualizacao.pronta', { versao: version }),
+        toastTitle: translate('atualizacao.prontaInstalar', { versao: version }),
+        toastDescription: translate('atualizacao.reinicie'),
         canInstall: true,
         canRetry: false,
         canCheck: false,
@@ -188,9 +192,9 @@ export function presentUpdateStatus(
       return {
         ...HIDDEN,
         showIndicator: true,
-        indicatorLabel: 'Falha ao atualizar',
-        toastTitle: 'Não foi possível atualizar',
-        toastDescription: status.message,
+        indicatorLabel: translate('atualizacao.falha'),
+        toastTitle: translate('atualizacao.falhaTitulo'),
+        toastDescription: translateMain(status.message, status),
         canRetry: true,
         tone: 'error',
       }

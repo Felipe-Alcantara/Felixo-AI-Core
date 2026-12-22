@@ -341,7 +341,8 @@ function ehEnderecoLocal(value) {
 function saudeDe(saude) {
   if (saude?.tipo === 'notion') return { saude: { tipo: 'notion' } }
   const texto = typeof saude?.ajuda === 'string' ? saude.ajuda.trim().slice(0, 300) : ''
-  const ajuda = texto ? { ajuda: texto } : {}
+  const textoEn = typeof saude?.ajudaEn === 'string' ? saude.ajudaEn.trim().slice(0, 300) : ''
+  const ajuda = texto ? { ajuda: texto, ...(textoEn && { ajudaEn: textoEn }) } : {}
   if (saude?.tipo === 'ferramenta' && TOOL_NAME_PATTERN.test(saude.ferramenta ?? '')) {
     // A leitura do catálogo pode pedir argumentos e ter cota por mês (Context7): sem eles o Testar falharia.
     const { argumentos, cotaMensal } = saude
@@ -351,7 +352,7 @@ function saudeDe(saude) {
         ferramenta: saude.ferramenta,
         ...(argumentos && typeof argumentos === 'object' && !Array.isArray(argumentos) ? { argumentos } : {}),
         ...(/^https:\/\/[^\s@]+$/i.test(cotaMensal ?? '') ? { cotaMensal } : {}),
-        ...(typeof saude.ajuda === 'string' && saude.ajuda.trim() ? { ajuda: saude.ajuda.trim().slice(0, 300) } : {}),
+        ...ajuda,
       },
     }
   }

@@ -10,6 +10,8 @@ import {
   readArchivePage,
   type ArchiveView,
 } from '../terminal/terminal-output-archive'
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 
 type TerminalArchivePanelProps = {
   ptySessionId: string
@@ -29,6 +31,7 @@ type TerminalArchivePanelProps = {
  * da sessão dele, e a saída do terminal fica a um botão.
  */
 export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchivePanelProps) {
+  const { t } = useI18n()
   const mountRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const [view, setView] = useState<ArchiveView | null>(null)
@@ -150,14 +153,14 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
   return (
     <div
       role="region"
-      aria-label="Histórico arquivado do terminal"
+      aria-label={t('agentes.arquivo.rotulo')}
       data-felixo-terminal-archive
       className="absolute inset-0 z-10 flex flex-col bg-(--f-core-black-surface)"
     >
       <div className="flex items-center gap-2 border-b border-white/10 px-3 py-1.5 text-[11px] text-zinc-400">
         <p className="mr-auto leading-relaxed" role="status">
           {showConversation
-            ? `Conversa atual do Claude, lida do arquivo da sessão${conversation.truncated ? '; o meio foi omitido por tamanho' : ''}.`
+            ? t(conversation.truncated ? 'agentes.arquivo.atualCortada' : 'agentes.arquivo.atual')
             : describeArchiveView(view)}
         </p>
         {conversation && (
@@ -166,7 +169,7 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
             onClick={() => setShowOutput(showConversation)}
             className="felixo-btn rounded-sm px-2 py-0.5 text-xs text-zinc-200 hover:bg-white/10"
           >
-            {showConversation ? 'Ver saída do terminal' : 'Ver conversa'}
+            {showConversation ? t('agentes.arquivo.verSaida') : t('agentes.arquivo.verConversa')}
           </button>
         )}
         {!showConversation && (
@@ -176,7 +179,7 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
             onClick={() => void loadMore()}
             className="felixo-btn rounded-sm px-2 py-0.5 text-xs text-zinc-200 hover:bg-white/10 disabled:opacity-50"
           >
-            {loading ? 'Carregando…' : 'Carregar mais'}
+            {loading ? t('agentes.arquivo.carregando') : t('agentes.arquivo.mais')}
           </button>
         )}
         <button
@@ -184,7 +187,7 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
           onClick={onClose}
           className="felixo-btn rounded-sm px-2 py-0.5 text-xs text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
         >
-          Voltar ao terminal
+          {t('agentes.arquivo.voltar')}
         </button>
       </div>
       {error && !showConversation && (
@@ -196,7 +199,7 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
         <pre
           ref={scrollToEnd}
           role="region"
-          aria-label="Conversa do Claude"
+          aria-label={t('agentes.arquivo.conversa')}
           tabIndex={0}
           className="m-0 min-h-0 flex-1 overflow-auto whitespace-pre-wrap wrap-break-word px-3 py-2 font-mono text-xs leading-relaxed text-zinc-200"
         >
@@ -210,5 +213,5 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
 }
 
 function readErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Não foi possível ler o Histórico arquivado.'
+  return error instanceof Error ? error.message : translate('agentes.arquivo.falha')
 }

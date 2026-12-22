@@ -2,6 +2,7 @@
  * O lado do canvas na mesa de trabalho: o que cada painel de bloco mostra, o que
  * o "+" oferece e o que acontece quando o conteúdo de um painel some.
  */
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Node, NodeChange } from '@xyflow/react'
 import { marcarNaMesa } from './bloco-na-mesa'
@@ -11,35 +12,37 @@ import type { TerminalDrawerPane } from './TerminalDrawer'
 import type { DrawerPanesAction } from './terminal-drawer-panes'
 import { isEmptyPane, newEmptyPaneId } from './terminal-mosaic'
 
-const NOME_DO_BLOCO: Record<string, string> = {
-  file: 'Arquivo',
-  note: 'Nota',
-  webpage: 'Página Web',
-  notionTasks: 'Tarefas Notion',
-  n8nExecutions: 'Execuções do n8n',
-  drawing: 'Desenho',
-  excalidrawDrawing: 'Desenho (Excalidraw)',
-  diagram: 'Diagrama',
-  'cloud-session': 'Agente na nuvem',
-  'claude-api': 'Claude (chave de API)',
+const NOME_DO_BLOCO: Record<string, Parameters<typeof translate>[0]> = {
+  file: 'blocos.arquivo.arquivo',
+  note: 'blocos.nota.nota',
+  webpage: 'blocos.toolbar.paginaWeb',
+  notionTasks: 'blocos.notion.tarefas',
+  n8nExecutions: 'blocos.n8n.execucoes',
+  drawing: 'blocos.desenho.titulo',
+  excalidrawDrawing: 'blocos.desenho.excalidraw',
+  diagram: 'blocos.diagrama.diagrama',
+  'cloud-session': 'blocos.mesa.nuvem',
+  'claude-api': 'blocos.mesa.claudeApi',
 }
 
 /** O nome do bloco na mesa: o que a pessoa deu, o do arquivo, o começo do texto ou o tipo. */
+const tipoDoBloco = (type = '') => (NOME_DO_BLOCO[type] ? translate(NOME_DO_BLOCO[type]) : undefined)
+
 function nomeDoBloco({ type, data }: Node): string {
   const texto = typeof data.text === 'string' ? data.text.trim().split('\n')[0].slice(0, 40) : ''
-  return String(data.label || data.fileName || texto || NOME_DO_BLOCO[type ?? ''] || 'Bloco')
+  return String(data.label || data.fileName || texto || translate(NOME_DO_BLOCO[type ?? ''] ?? 'blocos.mesa.bloco'))
 }
 
 /** O painel de `paneId` quando não é um terminal; `null` para o terminal, que a gaveta monta como sempre. */
 export function painelDeBloco(paneId: string, node: Node | undefined): TerminalDrawerPane | null {
   // Sem bloco (vazio, ou recém-excluído, antes de o efeito trocar o id): nada de montar um terminal aqui.
-  if (!node) return { sessionId: paneId, title: 'Painel vazio', tipo: 'vazio' }
+  if (!node) return { sessionId: paneId, title: translate('blocos.mesa.vazio'), tipo: 'vazio' }
   if (node.type === 'terminal') return null
   return {
     sessionId: paneId,
     title: nomeDoBloco(node),
     tipo: 'bloco',
-    kind: NOME_DO_BLOCO[node.type ?? ''],
+    kind: tipoDoBloco(node.type),
     webPage: node.type === 'webpage',
   }
 }
@@ -61,7 +64,7 @@ export function blocosForaDaMesa(
     .map((node) =>
       node.type === 'terminal'
         ? { id: node.id, title: String(node.data.label ?? 'Terminal') }
-        : { id: node.id, title: nomeDoBloco(node), kind: NOME_DO_BLOCO[node.type ?? ''] ?? 'Bloco' },
+        : { id: node.id, title: nomeDoBloco(node), kind: tipoDoBloco(node.type) ?? translate('blocos.mesa.bloco') },
     )
 }
 

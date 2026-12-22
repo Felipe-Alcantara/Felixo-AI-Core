@@ -1,7 +1,9 @@
 import type { CanvasSendAgentRequest, CanvasWriteAgentRequest } from '../../types'
 import { createPromptInsertion } from '../../../shared/types/prompt-insertion'
 import { toSubmittedTerminalText } from '../../terminal/terminal-input'
-import type { SendTextResult, SessionActivity, TerminalSessionStoreApi } from '../../terminal/terminal-session-api'
+import type { SendTextResult, SessionActivity, TerminalSessionStoreApi } from '../../terminal/terminal-session-api'
+import { getLocale } from '../../../i18n/i18n-store'
+import { translate } from '../../../i18n/i18n-store'
 
 /**
  * Como o pedido de ESCRITA de um agente é anunciado para a pessoa.
@@ -51,8 +53,8 @@ export function describeWriteRequest(
   nodes: Array<{ id: string; data?: { label?: unknown; text?: unknown } }>,
 ): string {
   const alvo = findTargetLabel(request, nodes)
-  const origem = request.origem ? ` a partir de ${request.origem}` : ''
-  return `Um agente pediu para escrever na nota "${alvo}"${origem}. Nada foi escrito — depende de você.`
+  const origem = request.origem ? translate('pedidos.aPartirDe', { origem: request.origem }) : ''
+  return translate('pedidos.escreverNota', { alvo, origem })
 }
 
 /** O conteúdo do pedido, truncado para exibição — nunca o texto cru sem limite na tela. */
@@ -69,16 +71,16 @@ export function describeSendRequest(
 ): string {
   const destino = findTargetLabel(request, nodes)
   const origem = findTargetLabel({ idDoElemento: request.origemTerminalId.replace(/^canvas:/, '') }, nodes)
-  const enter = request.semEnter ? ', sem apertar Enter' : ' e apertar Enter'
-  return `O agente "${origem}" pediu para digitar no terminal "${destino}"${enter}. Nada foi digitado: depende de você.`
+  const enter = request.semEnter ? translate('pedidos.semEnter') : translate('pedidos.comEnter')
+  return translate('pedidos.digitar', { origem, destino, enter })
 }
 
 /** Por que o texto não pode ser digitado agora; `null` quando pode. */
 export function sendBlocker(activity: SessionActivity | undefined): string | null {
-  if (!activity || activity === 'exited' || activity === 'error') return 'O terminal de destino não está rodando.'
-  if (activity === 'starting') return 'O terminal de destino ainda está subindo. Aceite em instantes.'
+  if (!activity || activity === 'exited' || activity === 'error') return translate('pedidos.naoRodando')
+  if (activity === 'starting') return translate('pedidos.subindo')
   if (activity === 'waiting_approval') {
-    return 'O terminal de destino espera uma resposta sua. Responda lá antes, senão o texto vira a resposta.'
+    return translate('pedidos.esperaResposta')
   }
   return null
 }
@@ -91,7 +93,7 @@ export function deliverAgentSend(
 ): Promise<SendTextResult> {
   const insertion = createPromptInsertion({
     id: `envio-${request.id}`,
-    name: `Enviado pelo agente ${remetente}`,
+    name: translate('pedidos.enviadoPor', { remetente }),
     source: 'collaboration',
     content: request.texto,
     autoSubmit: !request.semEnter,
@@ -108,7 +110,7 @@ export function formatWriteRequestTime(request: { pedidoEm: string }): string {
   const instante = new Date(request.pedidoEm)
   return Number.isNaN(instante.getTime())
     ? ''
-    : instante.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    : instante.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })
 }
 
 type WriteRequestResponse = {
@@ -135,13 +137,13 @@ export function applyWriteRequestResult(
   aceito: boolean,
 ): WriteRequestUiUpdate {
   if (!result?.ok) {
-    return { error: result?.message ?? 'Falha ao responder o pedido do agente.', applied: false }
+    return { error: result?.message ?? translate('pedidos.falhaResponder'), applied: false }
   }
   if (!aceito) {
     return { error: null, applied: false }
   }
   if (result.resultado?.ok !== true) {
-    return { error: result.resultado?.message ?? 'Não foi possível escrever.', applied: false }
+    return { error: result.resultado?.message ?? translate('pedidos.falhaEscrever'), applied: false }
   }
   return { error: null, applied: true }
 }

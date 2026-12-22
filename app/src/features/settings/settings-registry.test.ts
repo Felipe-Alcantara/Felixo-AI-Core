@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setLocale } from '../i18n/i18n-store'
 import {
   SETTINGS_REGISTRY,
   SETTINGS_TOPIC_LABELS,
@@ -144,5 +145,18 @@ describe('busca das configurações', () => {
     expect(searchSettings('mcp')[0].rotulo).toMatch(/MCP/)
     expect(searchSettings('   ')).toEqual([])
     expect(searchSettings('zzzxyz')).toEqual([])
+  })
+})
+
+describe('busca no idioma ligado', () => {
+  afterEach(() => setLocale('pt-BR'))
+
+  it('em inglês acha pelo termo em inglês, e em português continua igual', () => {
+    expect(searchSettings('appearance').map((entry) => entry.id)).toEqual([])
+    setLocale('en')
+    expect(searchSettings('appearance').map((entry) => entry.id)).toEqual(expect.arrayContaining(['estilo', 'tema']))
+    expect(SETTINGS_TOPIC_LABELS.aparencia).toBe('Appearance')
+    setLocale('pt-BR')
+    expect(searchSettings('aparência').map((entry) => entry.id)).toEqual(expect.arrayContaining(['estilo', 'tema']))
   })
 })

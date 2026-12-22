@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Check, FolderGit2, Trash2, X } from 'lucide-react'
 
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { GuideInputForm } from './GuideInputForm'
 import { announceSystemDesignProjects } from './system-design-events'
 import {
@@ -32,7 +34,7 @@ async function saveProject(
   { sync }: { sync: boolean },
 ): Promise<{ ok: boolean; message?: string }> {
   const bridge = window.felixo?.systemDesign
-  if (!bridge?.saveProject) return { ok: false, message: 'Disponível só no app desktop.' }
+  if (!bridge?.saveProject) return { ok: false, message: translate('guias.soDesktop') }
   const result = await bridge.saveProject(root, change)
   if (!result.ok) return { ok: false, message: result.message }
   announceSystemDesignProjects(root)
@@ -50,13 +52,14 @@ async function saveProject(
  * marcadas, mas nada é gravado antes do clique.
  */
 function ProjectGuideQuestion({ onChoose }: { onChoose: (guides: SystemDesignGuideInput[]) => void }) {
+  const { t } = useI18n()
   const [unchecked, setUnchecked] = useState<readonly string[]>([])
   const chosen = SYSTEM_DESIGN_SUGGESTIONS.filter((suggestion) => !unchecked.includes(suggestion.id))
 
   return (
     <fieldset className="mt-1.5 text-xs text-zinc-300">
-      <legend className="font-medium text-zinc-200">Quais guias este projeto deve seguir?</legend>
-      <p className="text-zinc-500">Nada muda até você clicar, e o padrão do app continua o mesmo.</p>
+      <legend className="font-medium text-zinc-200">{t('guias.pergunta')}</legend>
+      <p className="text-zinc-500">{t('guias.pergunta.ajuda')}</p>
       {SYSTEM_DESIGN_SUGGESTIONS.map((suggestion) => (
         <label key={suggestion.id} className="mt-1 flex items-center gap-1.5">
           <input
@@ -79,13 +82,14 @@ function ProjectGuideQuestion({ onChoose }: { onChoose: (guides: SystemDesignGui
         disabled={!chosen.length}
         className="felixo-btn felixo-settings-btn mt-1"
       >
-        Usar neste projeto
+        {t('guias.usarNesteProjeto')}
       </button>
     </fieldset>
   )
 }
 
 export function ProjectCard({ project }: { project: SystemDesignProject }) {
+  const { t } = useI18n()
   const [error, setError] = useState<string | null>(null)
   const layer = describeProjectLayer(project)
   const file = describeProjectFile(project.file)
@@ -95,7 +99,7 @@ export function ProjectCard({ project }: { project: SystemDesignProject }) {
     if (!root) return { ok: false }
     setError(null)
     const result = await saveProject(root, change, options)
-    if (!result.ok) setError(result.message ?? 'Não foi possível salvar.')
+    if (!result.ok) setError(result.message ?? t('guias.falhaSalvar'))
     return result
   }
 
@@ -157,7 +161,7 @@ export function ProjectCard({ project }: { project: SystemDesignProject }) {
                   className="felixo-btn felixo-settings-btn"
                 >
                   <Check size={11} aria-hidden="true" />
-                  Usar estes guias
+                  {t('guias.usarEstes')}
                 </button>
               ) : null}
               <button
@@ -166,7 +170,7 @@ export function ProjectCard({ project }: { project: SystemDesignProject }) {
                 className="felixo-btn felixo-settings-btn"
               >
                 <X size={11} aria-hidden="true" />
-                Ignorar arquivo
+                {t('guias.ignorarArquivo')}
               </button>
             </div>
           ) : null}
@@ -176,7 +180,7 @@ export function ProjectCard({ project }: { project: SystemDesignProject }) {
               onClick={() => void run({ useRepoFile: true }, { sync: false })}
               className="felixo-btn felixo-settings-btn mt-1"
             >
-              Voltar a considerar o arquivo
+              {t('guias.voltarArquivo')}
             </button>
           ) : null}
         </div>
@@ -185,12 +189,12 @@ export function ProjectCard({ project }: { project: SystemDesignProject }) {
       {project.authorized && project.folders.length ? (
         <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-zinc-300">
           <span>
-            Usar a pasta de guias do repositório ({project.folders.map((folder) => folder.label).join(', ')})
+            {t('guias.usarPasta.com', { pastas: project.folders.map((folder) => folder.label).join(', ') })}
           </span>
           <FelixoToggle
             checked={project.useGuideFolders}
             onChange={(checked) => void run({ useGuideFolders: checked }, { sync: false })}
-            label="Usar a pasta de guias do repositório"
+            label={t('guias.usarPasta')}
           />
         </div>
       ) : null}
@@ -201,7 +205,7 @@ export function ProjectCard({ project }: { project: SystemDesignProject }) {
 
       {project.authorized && root ? (
         <div className="mt-1.5">
-          <div className="text-xs text-zinc-500">Guias escolhidos para este projeto</div>
+          <div className="text-xs text-zinc-500">{t('guias.doProjeto')}</div>
           {project.appGuides.length ? (
             <ul className="mt-0.5 space-y-0.5">
               {project.appGuides.map((guide, index) => (
@@ -210,7 +214,7 @@ export function ProjectCard({ project }: { project: SystemDesignProject }) {
                   <button
                     type="button"
                     onClick={() => void run({ guides: appGuideInputs.filter((_, position) => position !== index) }, { sync: false })}
-                    aria-label={`Tirar ${guide.label} deste projeto`}
+                    aria-label={t('guias.tirarDoProjeto', { guia: guide.label })}
                     className="felixo-btn rounded-md p-0.5 text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
                   >
                     <Trash2 size={11} aria-hidden="true" />
@@ -220,7 +224,7 @@ export function ProjectCard({ project }: { project: SystemDesignProject }) {
             </ul>
           ) : null}
           <GuideInputForm
-            submitLabel="Adicionar a este projeto"
+            submitLabel={t('guias.adicionarProjeto')}
             onSubmit={(guide) => run({ guides: [...appGuideInputs, guide] }, { sync: true })}
           />
         </div>
@@ -238,6 +242,7 @@ export function ProjectCard({ project }: { project: SystemDesignProject }) {
  * ali no lugar dos seus.
  */
 export function ProjectGuidesSection({ directories }: { directories: readonly string[] }) {
+  const { t } = useI18n()
   const { projects } = useProjectGuides(directories)
 
   // Várias pastas podem ser do mesmo projeto: um cartão por raiz.
@@ -255,11 +260,9 @@ export function ProjectGuidesSection({ directories }: { directories: readonly st
 
   return (
     <div className="mt-4" data-felixo-system-design-projects>
-      <h4 className="text-xs font-semibold text-zinc-200">Por projeto</h4>
+      <h4 className="text-xs font-semibold text-zinc-200">{t('guias.porProjeto')}</h4>
       <p className="mb-1.5 text-xs text-zinc-500">
-        Um projeto pode trazer os próprios guias: um arquivo <code>.felixo/system-design.json</code> no
-        repositório (só vale depois que você confirma), uma pasta “Padrão de qualidade - …” ou guias
-        escolhidos aqui. Quando traz, eles valem nos terminais daquele projeto no lugar dos seus.
+        {t('guias.porProjeto.antes')} <code>.felixo/system-design.json</code> {t('guias.porProjeto.depois')}
       </p>
       {unique.length ? (
         <ul className="space-y-1.5">
@@ -268,7 +271,7 @@ export function ProjectGuidesSection({ directories }: { directories: readonly st
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-zinc-500">Lendo os projetos…</p>
+        <p className="text-xs text-zinc-500">{t('guias.lendoProjetos')}</p>
       )}
     </div>
   )

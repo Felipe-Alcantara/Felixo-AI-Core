@@ -21,6 +21,8 @@ import {
   canRunProjectFile,
   resolveProjectFileClick,
 } from '../../services/project-file-action'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 type CanvasProject = { id: string; name: string; path: string }
 type DirectoryEntry = { name: string; isDirectory: boolean; path: string }
@@ -56,6 +58,7 @@ export function ProjectsPanel({
   onOpenFileInCanvas,
   toolsMenuOpen,
 }: ProjectsPanelProps) {
+  const { t } = useI18n()
   const [projects, setProjects] = useState<CanvasProject[]>([])
   const [busy, setBusy] = useState(false)
   const [browsing, setBrowsing] = useState<Browsing | null>(null)
@@ -108,12 +111,12 @@ export function ProjectsPanel({
           setEntries(result.entries)
           setCurrentDirPath(result.path ?? browsing.project.path)
         } else {
-          setLoadError(result?.message ?? 'Não foi possível listar a pasta.')
+          setLoadError(result?.message ?? translate('projetos.falhaListar'))
         }
       })
       // Rejeição do IPC: sem isto o "Carregando…" ficava preso e a rejeição escapava.
       .catch((error) => {
-        if (!cancelled) setLoadError(mensagemDeFalha(error, 'Não foi possível listar a pasta.'))
+        if (!cancelled) setLoadError(mensagemDeFalha(error, translate('projetos.falhaListar')))
       })
     return () => {
       cancelled = true
@@ -153,7 +156,7 @@ export function ProjectsPanel({
               name: repo.name,
               path: repo.path,
             }),
-          `Não foi possível salvar o projeto ${repo.name}.`,
+          translate('projetos.falhaSalvar', { name: repo.name }),
         )
         if (!saved.ok) reportActionFailure('adicionar-projeto', saved.message)
       }
@@ -161,7 +164,7 @@ export function ProjectsPanel({
       await reload()
       onProjectsChanged?.()
     } catch (error) {
-      reportActionFailure('adicionar-projeto', mensagemDeFalha(error, 'Não foi possível adicionar o projeto.'))
+      reportActionFailure('adicionar-projeto', mensagemDeFalha(error, translate('projetos.falhaAdicionar')))
     } finally {
       setBusy(false)
     }
@@ -175,7 +178,7 @@ export function ProjectsPanel({
       try {
         await onRemoveFolder(projectId)
       } catch (error) {
-        reportActionFailure('remover-projeto', mensagemDeFalha(error, 'Não foi possível remover o projeto.'))
+        reportActionFailure('remover-projeto', mensagemDeFalha(error, translate('projetos.falhaRemover')))
       }
       await reload()
       onProjectsChanged?.()
@@ -228,7 +231,7 @@ export function ProjectsPanel({
       onOpenFileInCanvas(result.path, result.name ?? entry.name)
       onClose()
     } else {
-      setLoadError(result?.message ?? 'Não foi possível abrir o arquivo.')
+      setLoadError(result?.message ?? translate('projetos.falhaAbrirArquivo'))
     }
   }
 
@@ -242,7 +245,7 @@ export function ProjectsPanel({
 
     const result = await window.felixo?.textFiles?.resolveEditor()
     if (!result?.ok || !result.editor) {
-      setLoadError(result?.message ?? 'Nenhum editor de terminal disponível.')
+      setLoadError(result?.message ?? translate('projetos.semEditor'))
       return
     }
 
@@ -281,8 +284,8 @@ export function ProjectsPanel({
   const entryClickTitle = (entry: DirectoryEntry) => {
     if (entry.isDirectory) return undefined
     return resolveProjectFileClick(entry.name) === 'run'
-      ? `Rodar ${entry.name} num terminal`
-      : `Abrir ${entry.name} num editor de terminal`
+      ? translate('projetos.rodarNum', { name: entry.name })
+      : translate('projetos.abrirEditor', { name: entry.name })
   }
 
   const breadcrumb = browsing
@@ -304,8 +307,8 @@ export function ProjectsPanel({
             type="button"
             onClick={goUp}
             className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
-            title="Voltar"
-            aria-label="Voltar para a pasta anterior"
+            title={t('projetos.voltar')}
+            aria-label={t('projetos.voltarAnterior')}
           >
             <ChevronRight size={14} className="rotate-180" />
           </button>
@@ -317,12 +320,12 @@ export function ProjectsPanel({
         {entries === null && !loadError && (
           <div className="flex items-center gap-2 px-2 py-3 text-xs text-zinc-500">
             <Loader2 size={12} className="animate-spin" />
-            Carregando…
+            {t('projetos.carregando')}
           </div>
         )}
         {loadError && <div className="px-2 py-2 text-xs text-theme-error">{loadError}</div>}
         {entries && entries.length === 0 && (
-          <div className="px-2 py-2 text-xs text-zinc-500">Pasta vazia.</div>
+          <div className="px-2 py-2 text-xs text-zinc-500">{t('projetos.pastaVazia')}</div>
         )}
         <ul className="felixo-anim-stagger-list flex flex-col gap-0.5">
           {entries?.map((entry) => (
@@ -352,8 +355,8 @@ export function ProjectsPanel({
                   type="button"
                   onClick={() => runFile(entry)}
                   className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 opacity-0 transition-opacity duration-200 hover:bg-white/10 hover:text-(--f-core-white-soft) focus-visible:opacity-100 group-hover:opacity-100"
-                  title={`Rodar ${entry.name} num terminal`}
-                  aria-label={`Rodar ${entry.name}`}
+                  title={t('projetos.rodarNum', { name: entry.name })}
+                  aria-label={t('projetos.rodar', { name: entry.name })}
                 >
                   <Play size={14} />
                 </button>
@@ -363,15 +366,15 @@ export function ProjectsPanel({
                   type="button"
                   onClick={() => void openFileInCanvas(entry)}
                   className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 opacity-0 transition-opacity duration-200 hover:bg-white/10 hover:text-(--f-core-white-soft) focus-visible:opacity-100 group-hover:opacity-100"
-                  title={`Abrir ${entry.name} num bloco do canvas`}
-                  aria-label={`Abrir ${entry.name} no canvas`}
+                  title={t('projetos.abrirBloco', { name: entry.name })}
+                  aria-label={t('projetos.abrirCanvas', { name: entry.name })}
                 >
                   <SquarePen size={14} />
                 </button>
               )}
               <OpenInVsCodeButton
                 path={entry.path}
-                label={`Abrir ${entry.name} no VS Code`}
+                label={t('projetos.abrirVscode', { name: entry.name })}
                 size={14}
                 className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 opacity-0 transition-opacity duration-200 hover:bg-white/10 hover:text-(--f-core-white-soft) focus-visible:opacity-100 group-hover:opacity-100"
               />
@@ -384,7 +387,7 @@ export function ProjectsPanel({
 
   return (
     <CanvasPanel
-      title="Projetos"
+      title={t('projetos.titulo')}
       icon={<FolderGit2 size={15} />}
       onClose={onClose}
       panelId="projects"
@@ -398,11 +401,11 @@ export function ProjectsPanel({
         className="felixo-btn mb-3 flex w-full items-center justify-center gap-2 rounded-sm felixo-primary-action px-3 py-1.5 text-sm font-medium text-white hover:bg-white/16 disabled:opacity-50"
       >
         <FolderPlus size={15} />
-        {busy ? 'Adicionando…' : 'Adicionar pasta'}
+        {busy ? t('projetos.adicionando') : t('projetos.adicionar')}
       </button>
 
       {sortedProjects.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nenhum projeto ainda.</p>
+        <p className="text-sm text-zinc-500">{t('projetos.nenhum')}</p>
       ) : (
         <ul className="felixo-anim-stagger-list flex flex-col gap-1">
           {sortedProjects.map((project) =>
@@ -412,21 +415,21 @@ export function ProjectsPanel({
                 className="flex items-center gap-1 rounded-sm bg-[color-mix(in_srgb,var(--color-error)_18%,transparent)] px-2 py-1.5 ring-1 ring-[color-mix(in_srgb,var(--color-error)_38%,transparent)]"
               >
                 <span className="min-w-0 flex-1 truncate text-xs text-zinc-300">
-                  Tirar <span className="text-zinc-100">{project.name}</span> da lista?
+                  {t('projetos.tirar')}<span className="text-zinc-100">{project.name}</span>{t('projetos.daLista')}
                 </span>
                 <button
                   type="button"
                   onClick={() => void removeProject(project.id)}
                   className="felixo-btn shrink-0 rounded-sm bg-theme-error px-2 py-1 text-xs font-medium text-(--f-core-black-deep) hover:bg-[color-mix(in_srgb,var(--color-error)_82%,white)]"
                 >
-                  Remover
+                  {t('projetos.remover')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPendingRemovalId(null)}
                   className="felixo-btn shrink-0 rounded-sm px-2 py-1 text-xs text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
                 >
-                  Cancelar
+                  {t('projetos.cancelar')}
                 </button>
               </li>
             ) : (
@@ -438,7 +441,7 @@ export function ProjectsPanel({
                   type="button"
                   onClick={() => openProject(project)}
                   className="felixo-btn flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left"
-                  title="Abrir a pasta e rodar arquivos dela num terminal"
+                  title={t('projetos.abrirPastaRodar')}
                 >
                   <Folder size={14} className="shrink-0 text-zinc-400" />
                   <span className="min-w-0 flex-1">
@@ -451,7 +454,7 @@ export function ProjectsPanel({
                 </button>
                 <OpenInVsCodeButton
                   path={project.path}
-                  label={`Abrir ${project.name} no VS Code`}
+                  label={t('projetos.abrirVscode', { name: project.name })}
                   size={14}
                   className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 opacity-0 transition-opacity duration-200 hover:bg-white/10 hover:text-(--f-core-white-soft) focus-visible:opacity-100 group-hover:opacity-100"
                 />
@@ -461,8 +464,8 @@ export function ProjectsPanel({
                   // Sempre no DOM (só transparente) para a linha não mudar de
                   // largura no hover e empurrar o nome da pasta.
                   className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 opacity-0 transition-opacity duration-200 hover:bg-white/10 hover:text-theme-error focus-visible:opacity-100 group-hover:opacity-100"
-                  title={`Tirar ${project.name} da lista de projetos`}
-                  aria-label={`Remover ${project.name} dos projetos`}
+                  title={t('projetos.tirarDaLista', { name: project.name })}
+                  aria-label={t('projetos.removerDos', { name: project.name })}
                 >
                   <Trash2 size={14} />
                 </button>

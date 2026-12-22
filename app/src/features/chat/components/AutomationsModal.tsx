@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Play, Plus, RotateCcw, Sparkles, Trash2, X } from 'lucide-react'
@@ -24,14 +26,7 @@ type AutomationsModalProps = {
   onRemoveAutomation: (automationId: string) => void
 }
 
-const scopeOptions: Array<{ value: AutomationScope; label: string }> = [
-  { value: 'planning', label: 'Planejamento' },
-  { value: 'code', label: 'Código' },
-  { value: 'security', label: 'Segurança' },
-  { value: 'docs', label: 'Docs' },
-  { value: 'git', label: 'Git' },
-  { value: 'chat', label: 'Chat' },
-]
+const scopeValues: AutomationScope[] = ['planning', 'code', 'security', 'docs', 'git', 'chat']
 
 // Apagar a edição de um prompt do catálogo devolve o original: o botão diz "Restaurar padrão".
 const catalogIds = buildPresetIds(defaultAutomations)
@@ -45,6 +40,7 @@ export function AutomationsModal({
   onAddAutomation,
   onRemoveAutomation,
 }: AutomationsModalProps) {
+  const { t } = useI18n()
   const dialog = useResizableDialog('automations')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -76,7 +72,7 @@ export function AutomationsModal({
 
     onAddAutomation({
       name: nextName,
-      description: description.trim() || 'Automação personalizada.',
+      description: description.trim() || translate('chat.automacao.personalizada'),
       prompt: nextPrompt,
       scope,
     })
@@ -99,21 +95,21 @@ export function AutomationsModal({
         <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold text-zinc-100">
-              Automações
+              {t('chat.automacoes')}
             </h2>
             <p className="mt-1 text-xs text-zinc-500">
-              Prompts operacionais prontos e modelos personalizados.
+              {t('chat.automacao.ajuda')}
             </p>
           </div>
 
           <button
             type="button"
-            title="Fechar"
+            title={t('comum.fechar')}
             onClick={onClose}
             className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
           >
             <X size={16} aria-hidden="true" />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{t('comum.fechar')}</span>
           </button>
         </header>
 
@@ -140,7 +136,7 @@ export function AutomationsModal({
                       </span>
                       {automation.isDefault && (
                         <span className="rounded-full border border-theme-success/20 bg-theme-success/10 px-2 py-0.5 text-[10px] text-theme-success">
-                          Padrão
+                          {t('config.padrao')}
                         </span>
                       )}
                     </div>
@@ -156,7 +152,7 @@ export function AutomationsModal({
                     {!automation.isDefault && (
                       <button
                         type="button"
-                        title={catalogIds.has(automation.id) ? 'Restaurar padrão' : 'Remover automação'}
+                        title={catalogIds.has(automation.id) ? t('chat.automacao.restaurar') : t('chat.automacao.remover')}
                         onClick={() => onRemoveAutomation(automation.id)}
                         className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-theme-error/10 hover:text-theme-error"
                       >
@@ -166,18 +162,18 @@ export function AutomationsModal({
                           <Trash2 size={14} aria-hidden="true" />
                         )}
                         <span className="sr-only">
-                          {catalogIds.has(automation.id) ? 'Restaurar padrão' : 'Remover automação'}
+                          {catalogIds.has(automation.id) ? t('chat.automacao.restaurar') : t('chat.automacao.remover')}
                         </span>
                       </button>
                     )}
                     <button
                       type="button"
-                      title="Usar automação"
+                      title={t('chat.automacao.usar')}
                       onClick={() => onApplyAutomation(automation)}
                       className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg border border-white/8 text-zinc-200 hover:bg-white/8"
                     >
                       <Play size={14} aria-hidden="true" />
-                      <span className="sr-only">Usar automação</span>
+                      <span className="sr-only">{t('chat.automacao.usar')}</span>
                     </button>
                   </div>
                 </div>
@@ -191,36 +187,36 @@ export function AutomationsModal({
           >
             <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
               <Plus size={14} aria-hidden="true" />
-              Nova automação
+              {t('chat.automacao.nova')}
             </div>
 
             <label className="block text-xs text-zinc-400">
-              Nome
+              {t('chat.nome')}
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Revisar release"
+                placeholder={t('chat.automacao.nomeExemplo')}
                 className="mt-1 h-10 w-full rounded-2xl border border-white/8 bg-(--f-chat-field) px-3 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
               />
             </label>
 
             <label className="block text-xs text-zinc-400">
-              Descrição
+              {t('chat.descricao')}
               <input
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="Quando usar este fluxo"
+                placeholder={t('chat.automacao.descricaoExemplo')}
                 className="mt-1 h-10 w-full rounded-2xl border border-white/8 bg-(--f-chat-field) px-3 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
               />
             </label>
 
             <div className="block text-xs text-zinc-400">
-              Escopo
+              {t('chat.automacao.escopo')}
               <FelixoSelect
                 value={scope}
-                options={scopeOptions}
+                options={scopeValues.map((value) => ({ value, label: formatScope(value) }))}
                 onChange={(value) => setScope(value as AutomationScope)}
-                aria-label="Escopo"
+                aria-label={t('chat.automacao.escopo')}
                 className="mt-1"
               />
             </div>
@@ -230,7 +226,7 @@ export function AutomationsModal({
               <textarea
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
-                placeholder="Instrucao base da automacao"
+                placeholder={t('chat.automacao.promptExemplo')}
                 rows={5}
                 className="mt-1 min-h-28 w-full resize-none rounded-2xl border border-white/8 bg-(--f-chat-field) px-3 py-2 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
               />
@@ -242,11 +238,11 @@ export function AutomationsModal({
               className="felixo-btn flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-zinc-100 text-sm font-medium text-zinc-950 hover:bg-white disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500"
             >
               <Plus size={16} aria-hidden="true" />
-              Criar automação
+              {t('chat.automacao.criar')}
             </button>
 
             <p className="text-[11px] leading-relaxed text-zinc-600">
-              Personalizadas salvas: {customAutomations.length}
+              {t('chat.automacao.salvas')} {customAutomations.length}
             </p>
           </form>
         </div>

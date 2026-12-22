@@ -206,3 +206,14 @@ test('toCostPricing leva só modelos com entrada e saída e mantém as tarifas d
   assert.equal(pricing.asOf, '2026-11-18')
   assert.match(pricing.source, /embutida/)
 })
+
+test('toda observação da tabela embutida tem a versão em inglês', () => {
+  const { setAppLocale } = require('../core/app-locale.cjs')
+  const table = require('./ai-pricing.json')
+  try {
+    setAppLocale('en')
+    assert.ok([...table.models, ...table.subscriptions].every((item) => !item.note || item.noteEn))
+  } finally {
+    setAppLocale('pt-BR')
+  }
+})

@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useRef, useState } from 'react'
 import { Bot, Check, Copy, Maximize2, User, X } from 'lucide-react'
 import type { ChatMessage, ContextAttachment, Model } from '../types'
@@ -17,6 +18,7 @@ type ChatThreadProps = {
 }
 
 export function ChatThread({ models, messages }: ChatThreadProps) {
+  const { t } = useI18n()
   const threadEndRef = useRef<HTMLDivElement>(null)
   const [expandedImage, setExpandedImage] = useState<ExpandedImage | null>(null)
 
@@ -106,13 +108,13 @@ export function ChatThread({ models, messages }: ChatThreadProps) {
                 >
                   <div className="mb-1.5 flex items-center justify-between gap-4">
                     <span className="text-[11px] font-medium text-zinc-400">
-                      {isUser ? 'Você' : model?.name ?? 'Felixo'}
+                      {isUser ? t('chat.voce') : model?.name ?? 'Felixo'}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {!isUser && !message.isStreaming && (
                         <CopyButton
                           text={message.content}
-                          title="Copiar resposta em Markdown"
+                          title={t('chat.copiarResposta')}
                         />
                       )}
                       <span className="text-[10px] text-zinc-600">
@@ -195,6 +197,7 @@ function MessageAttachments({
   attachments: ContextAttachment[]
   onOpenImage: (attachment: ContextAttachment) => void
 }) {
+  const { t } = useI18n()
   if (attachments.length === 0) {
     return null
   }
@@ -210,7 +213,7 @@ function MessageAttachments({
           >
             <button
               type="button"
-              title={`Expandir ${attachment.name}`}
+              title={t('chat.expandir', { nome: attachment.name })}
               onClick={() => onOpenImage(attachment)}
               className="felixo-btn-icon group relative flex max-h-72 min-h-32 w-full items-center justify-center bg-black/20 outline-hidden focus:ring-2 focus:ring-white/25"
             >
@@ -222,7 +225,7 @@ function MessageAttachments({
                 />
               ) : (
                 <span className="px-4 py-12 text-[11px] text-zinc-500">
-                  Imagem selecionada — clique para abrir
+                  {t('chat.imagemSelecionada')}
                 </span>
               )}
               <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-black/60 text-zinc-200 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
@@ -260,6 +263,7 @@ function ImageLightbox({
   image: ExpandedImage
   onClose: () => void
 }) {
+  const { t } = useI18n()
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
@@ -302,12 +306,12 @@ function ImageLightbox({
             )}
             <button
               type="button"
-              title="Fechar imagem"
+              title={t('chat.fecharImagem')}
               onClick={onClose}
               className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
             >
               <X size={16} aria-hidden="true" />
-              <span className="sr-only">Fechar imagem</span>
+              <span className="sr-only">{t('chat.fecharImagem')}</span>
             </button>
           </div>
         </header>
@@ -322,8 +326,8 @@ function ImageLightbox({
           ) : (
             <span className="text-[12px] text-zinc-400">
               {image.isLoadingOriginal
-                ? 'Carregando imagem...'
-                : 'Prévia indisponível para este caminho.'}
+                ? t('chat.carregandoImagem')
+                : t('chat.previaIndisponivel')}
             </span>
           )}
         </div>

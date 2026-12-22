@@ -6,6 +6,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Novidades
 
+- **Em inglês:** o app inteiro agora fala inglês. Quem abre pela primeira vez escolhe o idioma, e dá para trocar em Configurações > Geral. Quem já usa continua em português.
 - **Aparência:** quatro estilos (Colorido, Preto e branco, Discreto e Clássico), em qualquer tema.
 - **Mesa de trabalho:** pelo "+" da gaveta entram notas, arquivos, Página Web, tarefas do Notion, desenhos e painéis vazios ao lado dos agentes.
 - **Outros programas na mesa:** com a mesa em tela cheia, um painel vazio recebe a janela de outro programa. No Windows ela encaixa no painel e você usa ali mesmo; no macOS e no Linux aparece uma imagem ao vivo dela, só depois que você escolhe.
@@ -71,6 +72,9 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- **Pedidos aos agentes:** o texto enviado pelo app parte sozinho, sem esperar um Enter seu, e um envio vazio não responde mais uma pergunta do agente.
+- **Prazo no painel do Notion:** não aparece mais um dia antes, e editar uma tarefa grava só o que você mudou.
+- **Excalidraw:** abre no idioma do app.
 - **Pedido de permissão:** o app podia apertar Enter de novo depois de enviar um pedido ao Claude, o que aprovaria uma permissão aberta nesse instante. Não acontece mais.
 - **Conversa certa ao reabrir:** um agente aberto logo depois de fechar outro na mesma pasta podia retomar, no dia seguinte, a conversa do agente fechado. Agora cada bloco guarda a sua.
 - **Limites do Claude:** o painel volta a mostrar a barra de 7 dias, que sumia com o Claude mais novo, e espera mais por quem tem muito histórico.

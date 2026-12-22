@@ -14,6 +14,8 @@ import {
 } from '../../../shared/orchestrator/orchestrator-settings-storage'
 import { AgentAccessBadge } from '../../../shared/orchestrator/AgentAccessBadge'
 import type { OrchestratorSettings } from '../../../shared/types/models'
+import type { MessageKey } from '../../../i18n/messages.pt-BR'
+import { useI18n } from '../../../i18n/useI18n'
 
 type OrchestratorPanelProps = {
   onClose: () => void
@@ -47,6 +49,7 @@ export function OrchestratorPanel({
   onPatchTask,
   onSetAutoOpen,
 }: OrchestratorPanelProps) {
+  const { t } = useI18n()
   const [draft, setDraft] = useState<OrchestratorSettings>(defaultOrchestratorSettings)
   const spawnableModels = useOrchestratorModels()
   const [saved, setSaved] = useState(false)
@@ -89,7 +92,7 @@ export function OrchestratorPanel({
 
   return (
     <CanvasPanel
-      title="Orquestrador"
+      title={t('orquestrador.titulo')}
       icon={<Network size={15} />}
       onClose={onClose}
       panelId="orchestrator"
@@ -113,7 +116,7 @@ export function OrchestratorPanel({
       />
 
       {loading ? (
-        <p className="text-xs text-zinc-500">Carregando configurações…</p>
+        <p className="text-xs text-zinc-500">{t('orquestrador.carregando')}</p>
       ) : (
         <div className="space-y-3">
           <OrchestratorSettingsFields value={draft} models={spawnableModels} onChange={setDraft} />
@@ -124,7 +127,7 @@ export function OrchestratorPanel({
             className="felixo-btn flex w-full items-center justify-center gap-1.5 rounded-md bg-zinc-800 px-2 py-1.5 text-xs text-zinc-100 ring-1 ring-white/10 hover:bg-zinc-700"
           >
             {saved ? <Check size={13} /> : <Save size={13} />}
-            {saved ? 'Salvo' : 'Salvar'}
+            {saved ? t('orquestrador.salvo') : t('orquestrador.salvar')}
           </button>
         </div>
       )}
@@ -132,11 +135,11 @@ export function OrchestratorPanel({
   )
 }
 
-const AGENT_STATUS_LABEL: Record<string, string> = {
-  running: 'em execução',
-  completed: 'concluído',
-  error: 'erro',
-  fallback: 'migrando modelo',
+const AGENT_STATUS_LABEL: Record<string, MessageKey> = {
+  running: 'orquestrador.emExecucao',
+  completed: 'orquestrador.concluido',
+  error: 'orquestrador.erro',
+  fallback: 'orquestrador.migrando',
 }
 
 const AGENT_STATUS_CLASS: Record<string, string> = {
@@ -151,6 +154,7 @@ const AGENT_STATUS_CLASS: Record<string, string> = {
  * de eventos do processo principal que alimentava o dock da tela de chat.
  */
 function LiveRuns() {
+  const { t } = useI18n()
   const { runs, limitedModels } = useOrchestrationDashboard()
 
   const agentsByRun = runs.map((run) => ({
@@ -169,8 +173,7 @@ function LiveRuns() {
   if (runs.length === 0 && limitedModels.length === 0) {
     return (
       <p className="mb-3 rounded-md border border-white/10 bg-white/2 px-2 py-1.5 text-[11px] text-zinc-500">
-        Nenhuma orquestração ativa. Quando o orquestrador delegar tarefas, os
-        sub-agentes e fallbacks aparecem aqui.
+        {t('orquestrador.semAtiva')}
       </p>
     )
   }
@@ -179,7 +182,7 @@ function LiveRuns() {
     <div className="mb-3 space-y-2">
       <p className="text-[11px] text-zinc-400">
         {runs.length} run{runs.length === 1 ? '' : 's'} · {runningAgents}/{totalAgents}{' '}
-        agente(s) ativos
+        {t('orquestrador.ativos')}
       </p>
 
       {limitedModels.length > 0 && (
@@ -195,7 +198,7 @@ function LiveRuns() {
               <span className="ml-1 text-(--color-warning)">({entry.cliType})</span>
               {entry.resetLabel && (
                 <span className="block text-(--color-warning)">
-                  Reset previsto: {entry.resetLabel}
+                  {t('orquestrador.reset')}{entry.resetLabel}
                 </span>
               )}
             </li>
@@ -207,7 +210,7 @@ function LiveRuns() {
         <div key={run.runId} className="rounded-md border border-white/6 p-1.5">
           <div className="mb-1 flex items-center justify-between text-[10px] text-zinc-500">
             <span className="truncate font-mono">{run.runId}</span>
-            <span className="shrink-0">{run.agents.length} agente(s)</span>
+            <span className="shrink-0">{run.agents.length}{t('orquestrador.agentes')}</span>
           </div>
           <ul className="space-y-1">
             {run.agents.map((agent) => (
@@ -219,7 +222,7 @@ function LiveRuns() {
                       AGENT_STATUS_CLASS[agent.status] ?? AGENT_STATUS_CLASS.running
                     }`}
                   >
-                    {AGENT_STATUS_LABEL[agent.status] ?? agent.status}
+                    {AGENT_STATUS_LABEL[agent.status] ? t(AGENT_STATUS_LABEL[agent.status]) : agent.status}
                   </span>
                 </div>
                 <div className="text-[10px] text-zinc-500">
@@ -230,7 +233,7 @@ function LiveRuns() {
                   <div key={index} className="text-[10px] text-(--color-warning)">
                     ↻ {entry.fromCliType} → {entry.toCliType}
                     {entry.spreadFromCliType
-                      ? ` (espalhado de ${entry.spreadFromCliType})`
+                      ? t('orquestrador.espalhado', { spreadFromCliType: entry.spreadFromCliType })
                       : ''}
                   </div>
                 ))}

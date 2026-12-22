@@ -1,4 +1,6 @@
-import type { FetchAllActionResult, FetchAllAgentRequest, FetchAllPlan } from '../../types'
+import type { FetchAllActionResult, FetchAllAgentRequest, FetchAllPlan } from '../../types'
+import { getLocale } from '../../../i18n/i18n-store'
+import { translate } from '../../../i18n/i18n-store'
 
 /**
  * Como o pedido de um agente é anunciado para a pessoa.
@@ -24,12 +26,12 @@ export function pickPendingRequest(
  */
 export function describeAgentRequest(request: FetchAllAgentRequest): string {
   const escopo = request.comCommit
-    ? 'pull, push e commit dos repositórios cuja única pendência é commitar'
-    : 'pull e push'
+    ? translate('fetch.acaoCommit')
+    : translate('fetch.acaoPullPush')
 
-  const origem = request.origem ? ` a partir de ${request.origem}` : ''
+  const origem = request.origem ? translate('pedidos.aPartirDe', { origem: request.origem }) : ''
 
-  return `Um agente pediu para aplicar o plano (${escopo})${origem}. Nada foi executado — depende de você.`
+  return translate('fetch.pedidoPlano', { escopo, origem })
 }
 
 /** Hora do pedido no formato curto, para a pessoa saber se é de agora. */
@@ -38,7 +40,7 @@ export function formatRequestTime(request: FetchAllAgentRequest): string {
 
   return Number.isNaN(instante.getTime())
     ? ''
-    : instante.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    : instante.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })
 }
 
 /**
@@ -97,7 +99,7 @@ export function applyAgentRequestResult(
   if (!result?.ok) {
     return {
       ...semExecucao,
-      error: result?.message ?? 'Falha ao responder o pedido do agente.',
+      error: result?.message ?? translate('pedidos.falhaResponder'),
     }
   }
 
@@ -108,7 +110,7 @@ export function applyAgentRequestResult(
   if (result.resultado?.ok !== true) {
     return {
       ...semExecucao,
-      error: result.resultado?.message ?? 'Falha ao executar o plano.',
+      error: result.resultado?.message ?? translate('fetch.falhaExecutar'),
     }
   }
 

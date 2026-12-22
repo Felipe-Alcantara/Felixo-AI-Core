@@ -1,3 +1,4 @@
+const { appText } = require('../../core/app-locale.cjs')
 /**
  * @module fetch-all/sync-planner
  * Orquestra a análise em lote e a execução conservadora do plano.
@@ -15,7 +16,7 @@
 const {
   PROBLEM_STATES,
   REPO_STATES,
-  REPO_STATE_LABELS,
+  repoStateLabel,
   analyzeRepo,
   commitAllChanges,
   pullFastForward,
@@ -143,16 +144,16 @@ function buildAutoCommitMessage(when = new Date()) {
  */
 function changedStateResult(planned, current, action) {
   const detail = current.detail ? ` (${current.detail})` : ''
-  const from = REPO_STATE_LABELS[planned.state] ?? planned.state
-  const to = REPO_STATE_LABELS[current.state] ?? current.state
+  const from = repoStateLabel(planned.state)
+  const to = repoStateLabel(current.state)
 
   return {
     status: current,
     action,
     ok: false,
     message:
-      `estado mudou desde a revisão do plano: ${from} → ${to}${detail}; ` +
-      'nenhuma ação executada',
+      appText(`estado mudou desde a revisão do plano: ${from} → ${to}${detail}; ` +
+      'nenhuma ação executada', `state changed since the plan review: ${from} → ${to}${detail}; no action executed`),
   }
 }
 

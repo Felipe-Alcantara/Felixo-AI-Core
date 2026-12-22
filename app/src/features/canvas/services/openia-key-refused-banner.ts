@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 // Faixa do bloco quando o `openia run` sai porque o OpenRouter recusou a chave.
 // O Openia 0.2.0 testa a chave antes de lançar a ferramenta e sai com código 3
 // (o mesmo da autenticação do `openia image`); antes, o Claude Code em `-p`
@@ -28,11 +29,9 @@ export function openiaKeyRefusedBanner(params: {
   // Sem conta, o bloco roda no "Login do sistema" (a chave global do Openia),
   // que é como o seletor de conta do configurador chama essa opção.
   const conta = params.accountLabel?.trim()
-  const onde = conta ? `conta ${conta}` : 'Login do sistema'
+  const onde = conta ? translate('blocos.openiaChave.conta', { conta }) : translate('blocos.pergunta.loginSistema')
   return {
-    title: 'O OpenRouter recusou a chave',
-    detail:
-      `A chave do ${onde} é inválida, foi revogada, não tem permissão ou esgotou o limite. ` +
-      `Troque em Agente → Openia → ${onde} → Chave do OpenRouter e abra o agente de novo.`,
+    title: translate('blocos.openiaChave.titulo'),
+    detail: translate('blocos.openiaChave.detalhe', { onde }),
   }
 }

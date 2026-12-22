@@ -1,4 +1,5 @@
 import type { TerminalResumeChooser } from './terminal-resume-banner'
+import { getLocale } from '../../i18n/i18n-store'
 
 /**
  * Uma conversa da CLI como a lista a mostra: ID, pasta, data e nome curto. O ID
@@ -63,7 +64,7 @@ export async function loadAgentSessionList(lookup: TerminalResumeChooser): Promi
 
 /** "17/11 14:26 · Felixo-AI-Core · corrigir o botão": data, pasta e nome, nunca o ID. */
 export function describeListedSession(session: ListedAgentSession, showFolder: boolean): string {
-  const when = new Date(session.modifiedAt).toLocaleString('pt-BR', {
+  const when = new Date(session.modifiedAt).toLocaleString(getLocale(), {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',

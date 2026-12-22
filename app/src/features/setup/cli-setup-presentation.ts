@@ -8,6 +8,8 @@
  * seria pior deixar a pessoa descobrir isso sozinha ao tentar usar um agente.
  */
 
+import { translate } from '../i18n/i18n-store'
+import { translateMainParts, type MainPart } from '../shared/ipc/main-message'
 import { READING_TESTED_VERSIONS } from '../canvas/terminal/reading/reading-tested-versions'
 
 export type CliSetupState =
@@ -53,6 +55,8 @@ export type CliSetupUpdate = {
 export type CliSetupStatus = {
   state: CliSetupState
   message: string
+  /** A mesma mensagem em pedaços com código, para a tela traduzir. */
+  messageParts?: MainPart[]
   updatedAt: string
   clis?: CliSetupItem[]
   updates?: CliSetupUpdate[]
@@ -106,7 +110,7 @@ export function presentCliSetupStatus(
       return {
         ...HIDDEN,
         showIndicator: true,
-        indicatorLabel: 'Verificando CLIs…',
+        indicatorLabel: translate('setup.install.verificando'),
         tone: 'neutral',
       }
 
@@ -117,9 +121,8 @@ export function presentCliSetupStatus(
         showIndicator: true,
         showToast: true,
         indicatorLabel: installingLabel(status.clis, queue),
-        toastTitle: 'Preparando as CLIs de IA',
-        toastDescription:
-          'O app está instalando as CLIs que faltam na máquina. Pode continuar usando — elas aparecem sozinhas quando ficarem prontas.',
+        toastTitle: translate('setup.install.tituloPreparando'),
+        toastDescription: translate('setup.install.descricaoPreparando'),
         canRetry: false,
         progress: queue.total === 0 ? null : Math.round((queue.finished / queue.total) * 100),
         tone: 'info',
@@ -133,8 +136,8 @@ export function presentCliSetupStatus(
         ? {
             showIndicator: true,
             showToast: true,
-            indicatorLabel: 'CLIs atualizadas',
-            toastTitle: 'CLIs de IA atualizadas',
+            indicatorLabel: translate('setup.install.atualizadas'),
+            toastTitle: translate('setup.install.atualizadasTitulo'),
             toastDescription: describeCliUpdates(status.updates) + readingNotice(status.updates),
             canRetry: false,
             progress: 100,
@@ -143,9 +146,9 @@ export function presentCliSetupStatus(
         : {
             showIndicator: true,
             showToast: true,
-            indicatorLabel: 'CLIs prontas',
-            toastTitle: 'CLIs de IA prontas',
-            toastDescription: status.message,
+            indicatorLabel: translate('setup.install.prontas'),
+            toastTitle: translate('setup.install.prontasTitulo'),
+            toastDescription: translateMainParts(status.message, status.messageParts),
             canRetry: false,
             progress: 100,
             tone: 'success',
@@ -163,11 +166,9 @@ export function presentCliSetupStatus(
         ...HIDDEN,
         showIndicator: true,
         showToast: true,
-        indicatorLabel: stillWorking ? 'CLI não atualizada' : 'Falha ao instalar CLIs',
-        toastTitle: stillWorking
-          ? 'Uma atualização das CLIs de IA não deu certo'
-          : 'Não foi possível instalar as CLIs de IA',
-        toastDescription: status.message,
+        indicatorLabel: translate(stillWorking ? 'setup.install.naoAtualizada' : 'setup.install.falha'),
+        toastTitle: translate(stillWorking ? 'setup.install.tituloNaoAtualizada' : 'setup.install.tituloFalha'),
+        toastDescription: translateMainParts(status.message, status.messageParts),
         canRetry: true,
         tone: 'error',
       }
@@ -186,8 +187,8 @@ export function presentCliSetupStatus(
 export function describeCliUpdates(updates: CliSetupUpdate[]): string {
   return updates
     .map((update) => {
-      const name = update.scope === 'sistema' ? `${update.name} do sistema${update.origin ? ` (${update.origin})` : ''}` : update.name
-      const line = update.from ? `${name} ${update.from} → ${update.to}` : `${name} instalada (${update.to})`
+      const name = update.scope === 'sistema' ? `${translate('setup.install.doSistema', { nome: update.name })}${update.origin ? ` (${update.origin})` : ''}` : update.name
+      const line = update.from ? `${name} ${update.from} → ${update.to}` : translate('setup.install.instalada', { nome: name, versao: update.to })
       return update.note ? `${line} (${update.note})` : line
     })
     .join(' · ')
@@ -205,7 +206,7 @@ function readingNotice(updates: CliSetupUpdate[]): string {
     .filter((update) => update.id in READING_TESTED_VERSIONS && mainVersion(update.to) !== mainVersion(READING_TESTED_VERSIONS[update.id]))
     .map((update) => update.name))]
   if (names.length === 0) return ''
-  return `. A aba Leitura ainda não foi conferida nesta versão de ${names.join(' e ')}; se algo sair torto, use a aba Terminal.`
+  return translate('setup.install.leitura', { nomes: names.join(translate('setup.install.e')) })
 }
 
 /**
@@ -247,10 +248,10 @@ function installingLabel(
   const current = (clis ?? []).find((cli) => cli.state === 'installing')
 
   if (!current) {
-    return 'Instalando CLIs…'
+    return translate('setup.install.instalandoTodas')
   }
 
   return queue.total > 1
-    ? `Instalando ${current.name} (${queue.finished + 1}/${queue.total})`
-    : `Instalando ${current.name}`
+    ? translate('setup.install.instalandoFila', { nome: current.name, atual: queue.finished + 1, total: queue.total })
+    : translate('setup.install.instalando', { nome: current.name })
 }

@@ -10,17 +10,18 @@
 const { createWindowDockService } = require('./window-dock-service.cjs')
 const { createWindowsDockAdapter } = require('./window-dock-win32.cjs')
 const { createWindowLive } = require('./window-live.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const EVENT_CHANNEL = 'window-dock:event'
-const REASON = 'Por enquanto, encaixar janelas só funciona no Windows.'
+const reason = () => appText('Por enquanto, encaixar janelas só funciona no Windows.', 'For now, docking windows only works on Windows.')
 
 /** Nos sistemas sem adaptador a tela só precisa saber que não há o que oferecer. */
 function unavailableAdapter() {
   const done = () => Promise.resolve()
   return {
-    availability: () => Promise.resolve({ available: false, reason: REASON }),
+    availability: () => Promise.resolve({ available: false, reason: reason() }),
     list: () => Promise.resolve([]),
-    dock: () => Promise.reject(new Error(REASON)),
+    dock: () => Promise.reject(new Error(reason())),
     place: done,
     minimize: done,
     release: done,
@@ -139,7 +140,7 @@ function registerWindowDockIpcHandlers({
     try {
       return { ok: true, windows: await service.list() }
     } catch {
-      return { ok: false, message: 'Não foi possível listar as janelas abertas.' }
+      return { ok: false, message: appText('Não foi possível listar as janelas abertas.', "Couldn't list the open windows.") }
     }
   })
   ipcMain.handle('window-dock:sync', (_event, state) => {

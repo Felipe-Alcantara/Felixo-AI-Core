@@ -10,6 +10,7 @@
 const path = require('node:path')
 const { DEFAULT_EXCLUDE_DIRS } = require('./repo-scanner.cjs')
 const { readJsonFile, writeJsonFile } = require('./json-file-store.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const SETTINGS_FILE = 'fetch-all-settings.json'
 const MAX_LIST_ENTRIES = 500
@@ -82,7 +83,7 @@ function normalizeSettings(settings) {
  */
 function createFetchAllSettingsStore({ configDir }) {
   if (typeof configDir !== 'string' || !configDir.trim()) {
-    throw new Error('Diretório de configuração inválido.')
+    throw new Error(appText('Diretório de configuração inválido.', 'Invalid settings folder.'))
   }
 
   const filePath = path.join(configDir, SETTINGS_FILE)

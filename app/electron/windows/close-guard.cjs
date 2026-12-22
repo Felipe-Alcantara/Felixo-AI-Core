@@ -13,6 +13,8 @@
  * Por isso aqui não se impede o fechamento — se confirma.
  */
 
+const { appText } = require('../core/app-locale.cjs')
+
 /**
  * O fechamento pode seguir direto?
  *
@@ -42,23 +44,23 @@ function decidirFechamento({ sessoesVivas, jaConfirmado = false }) {
  * @returns {{ titulo: string, mensagem: string, detalhe: string, botoes: string[] }}
  */
 function montarPergunta(sessoesVivas, { comBandeja = false } = {}) {
-  const plural = sessoesVivas === 1 ? '1 terminal ativo' : `${sessoesVivas} terminais ativos`
+  const plural = sessoesVivas === 1 ? appText('1 terminal ativo', '1 active terminal') : appText(`${sessoesVivas} terminais ativos`, `${sessoesVivas} active terminals`)
 
   return {
     ...(comBandeja
       ? {
-          titulo: 'Sair do Felixo AI Core?',
-          mensagem: `Você tem ${plural}.`,
+          titulo: appText('Sair do Felixo AI Core?', 'Quit Felixo AI Core?'),
+          mensagem: appText(`Você tem ${plural}.`, `You have ${plural}.`),
           detalhe:
-            'Sair encerra os agentes em execução e o trabalho em andamento neles se perde. Para mantê-los rodando, feche só a janela: o app fica na bandeja.',
-          botoes: ['Cancelar', 'Sair e encerrar os agentes'],
+            appText('Sair encerra os agentes em execução e o trabalho em andamento neles se perde. Para mantê-los rodando, feche só a janela: o app fica na bandeja.', 'Quitting stops the running agents and their work in progress is lost. To keep them running, just close the window: the app stays in the tray.'),
+          botoes: [appText('Cancelar', 'Cancel'), appText('Sair e encerrar os agentes', 'Quit and stop the agents')],
         }
       : {
-          titulo: 'Fechar o Felixo AI Core?',
-          mensagem: `Você tem ${plural}.`,
+          titulo: appText('Fechar o Felixo AI Core?', 'Close Felixo AI Core?'),
+          mensagem: appText(`Você tem ${plural}.`, `You have ${plural}.`),
           detalhe:
-            'Fechar encerra o app e os agentes em execução, e o trabalho em andamento neles se perde.',
-          botoes: ['Cancelar', 'Fechar mesmo assim'],
+            appText('Fechar encerra o app e os agentes em execução, e o trabalho em andamento neles se perde.', 'Closing quits the app and stops the running agents, and their work in progress is lost.'),
+          botoes: [appText('Cancelar', 'Cancel'), appText('Fechar mesmo assim', 'Close anyway')],
         }),
   }
 }
@@ -76,11 +78,11 @@ const INDICE_FECHAR = 1
 async function confirmarAtualizacao({ sessoesVivas, perguntar }) {
   if (sessoesVivas <= 0) return true
   const resposta = await perguntar({
-    titulo: 'Reiniciar para atualizar?',
+    titulo: appText('Reiniciar para atualizar?', 'Restart to update?'),
     mensagem: montarPergunta(sessoesVivas).mensagem,
     detalhe:
-      'Atualizar fecha o app e encerra os agentes em execução, e o trabalho em andamento neles se perde. A atualização já baixada espera: dá para reiniciar depois.',
-    botoes: ['Cancelar', 'Reiniciar e atualizar'],
+      appText('Atualizar fecha o app e encerra os agentes em execução, e o trabalho em andamento neles se perde. A atualização já baixada espera: dá para reiniciar depois.', 'Updating closes the app and stops the running agents, and their work in progress is lost. The downloaded update waits: you can restart later.'),
+    botoes: [appText('Cancelar', 'Cancel'), appText('Reiniciar e atualizar', 'Restart and update')],
   })
   return resposta === INDICE_FECHAR
 }

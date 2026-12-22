@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Check, Copy, TriangleAlert } from 'lucide-react'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 
 type CopyButtonProps = {
   /** Faz a cópia e devolve o texto copiado (vazio = nada); REJEITA quando a área de transferência recusa. */
@@ -16,9 +18,10 @@ type CopyButtonProps = {
  */
 export function CopyButton({
   onCopy,
-  title = 'Copiar seleção (ou a tela visível)',
-  label = 'Copiar do terminal',
+  title = translate('agentes.copiar.titulo'),
+  label = translate('agentes.copiar.rotulo'),
 }: CopyButtonProps) {
+  const { t } = useI18n()
   const [estado, setEstado] = useState<'ocioso' | 'copiado' | 'falhou'>('ocioso')
   const [motivo, setMotivo] = useState('')
 
@@ -35,7 +38,7 @@ export function CopyButton({
             window.setTimeout(() => setEstado('ocioso'), 1500)
           }
         } catch (error) {
-          setMotivo(mensagemDeFalha(error, 'Não foi possível copiar.'))
+          setMotivo(mensagemDeFalha(error, t('agentes.gaveta.falhaCopiar')))
           setEstado('falhou')
           window.setTimeout(() => setEstado('ocioso'), 4000)
         }

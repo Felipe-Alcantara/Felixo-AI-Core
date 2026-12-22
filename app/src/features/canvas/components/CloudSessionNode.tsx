@@ -17,6 +17,7 @@ import type { CliAccount } from '../../shared/types/cli-accounts'
 import type { CloudSessionNodeData } from '../types'
 import { NodeHeader } from './NodeHeader'
 import { areaDeTransferencia } from '../../shared/janelas/multijanela'
+import { useI18n } from '../../i18n/useI18n'
 
 type CloudSessionProject = { id: string; name: string; path: string }
 
@@ -39,9 +40,9 @@ const PRIMARY = 'felixo-btn felixo-primary-action rounded-sm px-3 py-1.5 text-xs
 const SECONDARY =
   'felixo-btn felixo-secondary-action inline-flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] disabled:opacity-50'
 
-function formatLocal(iso: string): string {
+function formatLocal(iso: string, locale: string): string {
   const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString('pt-BR')
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(locale)
 }
 
 /**
@@ -50,6 +51,7 @@ function formatLocal(iso: string): string {
  * clique confirmado, e abrir ou restaurar o canvas nunca cria nada.
  */
 function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
+  const { t, locale } = useI18n()
   const { deleteElements } = useReactFlow()
   // O React Flow sempre entrega `data`; um `?? {}` aqui recriaria o objeto a cada render.
   const nodeData = data as CloudSessionNodeDataWithHandlers
@@ -182,17 +184,17 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
   const openSession = useCallback(async () => {
     if (!session || !isCloudSessionUrl(session.url)) return
     const result = await bridge?.open({ url: session.url }).catch(() => null)
-    if (!result?.ok) setActionError(result?.message ?? 'Não foi possível abrir o navegador.')
-  }, [bridge, session])
+    if (!result?.ok) setActionError(result?.message ?? t('agentes.nuvem.falhaNavegador'))
+  }, [bridge, session, t])
 
   const copySessionId = useCallback(async () => {
     if (!session) return
     try {
       await areaDeTransferencia()!.writeText(session.id)
     } catch {
-      setActionError('Não foi possível copiar o ID para a área de transferência.')
+      setActionError(t('agentes.nuvem.falhaCopiarId'))
     }
-  }, [session])
+  }, [session, t])
 
   const openTerminal = useCallback(
     (options: Omit<NewTerminalOptions, 'cwd' | 'accountId' | 'providerId'>) =>
@@ -212,7 +214,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
   }, [change])
 
   const accountLabel =
-    accounts.find((account) => account.id === nodeData.cloudAccountId)?.label ?? 'Login do sistema'
+    accounts.find((account) => account.id === nodeData.cloudAccountId)?.label ?? t('agentes.conta.loginSistema')
   const projects = nodeData.cloudProjects ?? []
   const selectedProject = projects.find((project) => project.path === nodeData.cloudCwd)
   const error = nodeData.cloudError
@@ -230,7 +232,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
       <NodeHeader
         icon={<Cloud size={13} aria-hidden />}
         editableValue={nodeData.label ?? ''}
-        placeholder="Agente na nuvem"
+        placeholder={t('agentes.nuvem.nome')}
         onTitleChange={(label) => change({ label })}
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
       />
@@ -239,7 +241,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
         {status === 'launching' && (
           <div role="status" aria-live="polite" className="flex items-center gap-2 py-6">
             <Loader2 size={16} className="motion-safe:animate-spin" aria-hidden />
-            <span>Criando a sessão na nuvem… pode levar até 1 minuto.</span>
+            <span>{t('agentes.nuvem.criando')}</span>
           </div>
         )}
 
@@ -249,14 +251,13 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
           <>
             {status === 'draft' && (
               <p className="text-[11px] text-(--f-core-secondary)">
-                Gasta o crédito de sessão na nuvem da conta escolhida (se houver) ou o limite do plano. O saldo
-                só aparece no site do Claude (claude.ai, em Settings → Usage).
+                {t('agentes.nuvem.credito')}
               </p>
             )}
 
             <div>
               <label htmlFor={`${id}-task`} className={LABEL}>
-                Tarefa
+                {t('agentes.nuvem.tarefa')}
               </label>
               <textarea
                 id={`${id}-task`}
@@ -265,7 +266,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
                 maxLength={CLOUD_TASK_MAX}
                 rows={4}
                 onChange={(event) => change({ cloudTask: event.target.value })}
-                placeholder="O que a sessão na nuvem deve fazer?"
+                placeholder={t('agentes.nuvem.tarefaPlaceholder')}
                 aria-invalid={taskIssue ? true : undefined}
                 aria-describedby={taskIssue ? `${id}-task-problem` : undefined}
                 className={`${FIELD} resize-none`}
@@ -279,7 +280,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
 
             <div>
               <label htmlFor={`${id}-project`} className={LABEL}>
-                Projeto
+                {t('agentes.projeto.rotulo')}
               </label>
               <select
                 id={`${id}-project`}
@@ -287,7 +288,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
                 onChange={(event) => event.target.value && change({ cloudCwd: event.target.value })}
                 className={FIELD}
               >
-                <option value="">{selectedProject ? '' : 'Outra pasta'}</option>
+                <option value="">{selectedProject ? '' : t('agentes.nuvem.outraPasta')}</option>
                 {projects.map((project) => (
                   <option key={project.id} value={project.path}>
                     {project.name}
@@ -296,22 +297,22 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
               </select>
               <div className="mt-1 flex gap-1">
                 <input
-                  aria-label="Pasta do projeto"
+                  aria-label={t('agentes.nuvem.pasta')}
                   value={nodeData.cloudCwd ?? ''}
                   onChange={(event) => change({ cloudCwd: event.target.value })}
-                  placeholder="Pasta de trabalho"
+                  placeholder={t('agentes.nuvem.pastaPlaceholder')}
                   className={`${FIELD} min-w-0 flex-1`}
                 />
-                <button type="button" onClick={() => void pickFolder()} className={SECONDARY} title="Escolher pasta">
+                <button type="button" onClick={() => void pickFolder()} className={SECONDARY} title={t('agentes.nuvem.escolherPasta')}>
                   <FolderOpen size={13} aria-hidden />
-                  <span className="sr-only">Escolher pasta</span>
+                  <span className="sr-only">{t('agentes.nuvem.escolherPasta')}</span>
                 </button>
               </div>
             </div>
 
             <div>
               <label htmlFor={`${id}-account`} className={LABEL}>
-                Conta
+                {t('agentes.conta.rotulo')}
               </label>
               <select
                 id={`${id}-account`}
@@ -319,7 +320,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
                 onChange={(event) => change({ cloudAccountId: event.target.value || undefined })}
                 className={FIELD}
               >
-                <option value="">Login do sistema</option>
+                <option value="">{t('agentes.conta.loginSistema')}</option>
                 {accounts.map((account) => (
                   <option key={account.id} value={account.id}>
                     {account.label}
@@ -342,9 +343,9 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
               <button
                 type="button"
                 className={`${SECONDARY} mt-2`}
-                onClick={() => openTerminal({ command: 'claude', label: 'Claude · confiar na pasta' })}
+                onClick={() => openTerminal({ command: 'claude', label: t('agentes.nuvem.confiar') })}
               >
-                Abrir Claude nesta pasta
+                {t('agentes.nuvem.abrirNaPasta')}
               </button>
             )}
           </div>
@@ -353,7 +354,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
         {confirming && (
           <div
             role="group"
-            aria-label="Confirmação"
+            aria-label={t('agentes.nuvem.confirmacao')}
             ref={confirmationRef}
             tabIndex={-1}
             className="rounded-sm border border-(--color-border) p-2 outline-none"
@@ -366,30 +367,30 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
           >
             {confirming === 'new-session' ? (
               <p>
-                A sessão atual continua em claude.ai/code. Este cartão volta ao rascunho para criar outra.
+                {t('agentes.nuvem.novoRascunhoAviso')}
               </p>
             ) : (
               <>
-                <p className="font-medium">Criar uma sessão na nuvem?</p>
+                <p className="font-medium">{t('agentes.nuvem.criarPergunta')}</p>
                 <ul className="mt-1 list-disc pl-4 text-[11px] text-(--f-core-secondary)">
-                  <li>Conta: {accountLabel}</li>
-                  <li>Pasta: {nodeData.cloudCwd}</li>
+                  <li>{t('agentes.nuvem.confirmaConta', { conta: accountLabel })}</li>
+                  <li>{t('agentes.nuvem.confirmaPasta', { pasta: nodeData.cloudCwd ?? '' })}</li>
                 </ul>
                 {/* A tarefa inteira, não um trecho: o que se confirma é o que roda. */}
-                <p className="mt-1 text-[11px] text-(--f-core-secondary)">Tarefa:</p>
+                <p className="mt-1 text-[11px] text-(--f-core-secondary)">{t('agentes.nuvem.tarefaDoisPontos')}</p>
                 <div
                   tabIndex={0}
-                  aria-label="Texto completo da tarefa"
+                  aria-label={t('agentes.nuvem.textoCompleto')}
                   className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-black/20 p-1.5 text-[11px]"
                 >
                   {nodeData.cloudTask}
                 </div>
                 <p className="mt-1 text-[11px] text-(--f-core-secondary)">
-                  Sem remote no GitHub, o repositório inteiro é enviado como pacote (limite de 100 MB).
+                  {t('agentes.nuvem.semRemote')}
                 </p>
                 {confirming === 'retry' && (
                   <p className="mt-1 text-[11px] text-(--color-warning)">
-                    A tentativa anterior pode ter criado uma sessão. Confira em claude.ai/code antes de continuar.
+                    {t('agentes.nuvem.tentativaAnterior')}
                   </p>
                 )}
               </>
@@ -407,10 +408,10 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
                   void launch()
                 }}
               >
-                {confirming === 'new-session' ? 'Criar novo rascunho' : 'Confirmar e disparar'}
+                {confirming === 'new-session' ? t('agentes.nuvem.novoRascunho') : t('agentes.nuvem.confirmar')}
               </button>
               <button type="button" className={SECONDARY} onClick={closeConfirmation}>
-                Cancelar
+                {t('agentes.cancelar')}
               </button>
             </div>
           </div>
@@ -427,7 +428,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
               else setConfirming(status === 'failed' ? 'retry' : 'launch')
             }}
           >
-            {status === 'failed' ? 'Tentar de novo' : 'Disparar na nuvem'}
+            {status === 'failed' ? t('agentes.tentarDeNovo') : t('agentes.nuvem.disparar')}
           </button>
         )}
 
@@ -439,24 +440,24 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
                 <span className="truncate" title={session.id}>
                   {session.id}
                 </span>
-                <button type="button" className="felixo-btn-icon" onClick={() => void copySessionId()} title="Copiar ID">
+                <button type="button" className="felixo-btn-icon" onClick={() => void copySessionId()} title={t('agentes.nuvem.copiarId')}>
                   <Copy size={12} aria-hidden />
-                  <span className="sr-only">Copiar ID da sessão</span>
+                  <span className="sr-only">{t('agentes.nuvem.copiarIdSessao')}</span>
                 </button>
               </p>
               <p className="text-[11px] text-(--f-core-secondary)">
-                Criada em {formatLocal(session.createdAt)} · {accountLabel}
+                {t('agentes.nuvem.criadaEm', { data: formatLocal(session.createdAt, locale) })} · {accountLabel}
               </p>
             </div>
 
             <div className="flex flex-wrap gap-2">
               <button type="button" className={SECONDARY} onClick={() => void openSession()}>
-                <ExternalLink size={12} aria-hidden /> Abrir
+                <ExternalLink size={12} aria-hidden /> {t('agentes.nuvem.abrir')}
               </button>
               <button
                 type="button"
                 className={SECONDARY}
-                title="Continua localmente e pode usar o limite do plano, não o crédito de nuvem"
+                title={t('agentes.nuvem.continuaLocal')}
                 onClick={() =>
                   openTerminal({
                     command: 'claude',
@@ -466,7 +467,7 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
                   })
                 }
               >
-                <TerminalSquare size={12} aria-hidden /> Trazer para cá
+                <TerminalSquare size={12} aria-hidden /> {t('agentes.nuvem.trazer')}
               </button>
               <button
                 type="button"
@@ -474,13 +475,13 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
                 className={SECONDARY}
                 onClick={() => setConfirming('new-session')}
               >
-                Nova sessão
+                {t('agentes.nuvem.novaSessao')}
               </button>
             </div>
 
             <div>
               <label htmlFor={`${id}-follow-up`} className={LABEL}>
-                Enviar mensagem à sessão
+                {t('agentes.nuvem.enviarMensagem')}
               </label>
               <div className="flex gap-1">
                 <textarea
@@ -502,19 +503,19 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
                   ) : (
                     <Send size={12} aria-hidden />
                   )}
-                  <span className="sr-only">Enviar</span>
+                  <span className="sr-only">{t('agentes.enviar')}</span>
                 </button>
               </div>
             </div>
 
             {(nodeData.cloudFollowUps ?? []).length > 0 && (
-              <ul aria-label="Mensagens enviadas" className="space-y-1 text-[11px]">
+              <ul aria-label={t('agentes.nuvem.mensagensEnviadas')} className="space-y-1 text-[11px]">
                 {(nodeData.cloudFollowUps ?? [])
                   .slice(-5)
                   .reverse()
                   .map((entry, index) => (
                     <li key={`${entry.at}-${index}`} className={entry.ok ? '' : 'text-theme-error'}>
-                      {entry.ok ? '✓' : '✗'} {formatLocal(entry.at)} — {entry.text.slice(0, 120)}
+                      {entry.ok ? '✓' : '✗'} {formatLocal(entry.at, locale)} — {entry.text.slice(0, 120)}
                     </li>
                   ))}
               </ul>

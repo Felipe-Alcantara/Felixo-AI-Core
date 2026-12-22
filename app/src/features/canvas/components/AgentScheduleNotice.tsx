@@ -14,6 +14,7 @@ import {
 import { toSubmittedTerminalText } from '../terminal/terminal-input'
 import { useTerminalSessions } from '../terminal/terminal-session-context'
 import type { CanvasNodeData, TerminalNodeData } from '../types'
+import { useI18n } from '../../i18n/useI18n'
 
 const MAX_PROMPT_PREVIEW = 160
 
@@ -35,6 +36,7 @@ export function AgentScheduleNotice({
   nodes: Node<CanvasNodeData>[]
   onOpenTerminal: (nodeId: string) => void
 }) {
+  const { t } = useI18n()
   const store = useTerminalSessions()
   const [notices, setNotices] = useState<Notice[]>([])
   const [problem, setProblem] = useState<{ id: string; message: string } | null>(null)
@@ -95,18 +97,18 @@ export function AgentScheduleNotice({
       let prompt = confirmed.current.get(notice.id)
       if (prompt === undefined) {
         const result = await bridge.confirm(notice.id)
-        if (!result.ok) return fail(result.message ?? 'Não foi possível confirmar o aviso.')
+        if (!result.ok) return fail(result.message ?? t('agentes.aviso.falhaConfirmar'))
         // O main não tem mais este aviso (agendamento removido ou horário mais novo).
         if (!result.run) return drop()
         prompt = result.run.prompt
         confirmed.current.set(notice.id, prompt)
       }
       const sent = await store.sendText(node.id, toSubmittedTerminalText(prompt), { kind: 'manual-prompt' })
-      if (!sent.delivered) return fail('O terminal não recebeu o pedido. Clique em Rodar de novo.')
+      if (!sent.delivered) return fail(t('agentes.aviso.naoRecebeu'))
       drop()
       announceAgentScheduleChange(notice.nodeId)
     } catch (error) {
-      fail(error instanceof Error ? error.message : 'Não foi possível enviar o pedido.')
+      fail(error instanceof Error ? error.message : t('agentes.aviso.falhaEnviar'))
     } finally {
       busy.current = false
     }
@@ -121,10 +123,10 @@ export function AgentScheduleNotice({
   const when = formatScheduleTime(notice.slotAt)
   const others = notices.length - 1
   const description = [
-    notice.missed ? `O horário de ${when} passou com o app fechado.` : `Chegou o horário de ${when}.`,
-    node ? null : 'O bloco marcado não está mais no canvas.',
-    `Pedido: “${preview(notice.prompt)}”`,
-    others > 0 ? `Mais ${others} ${others === 1 ? 'aviso' : 'avisos'} na fila.` : null,
+    t(notice.missed ? 'agentes.aviso.perdido' : 'agentes.aviso.chegou', { hora: when }),
+    node ? null : t('agentes.aviso.semBloco'),
+    t('agentes.aviso.pedido', { pedido: preview(notice.prompt) }),
+    others > 0 ? t(others === 1 ? 'agentes.aviso.mais.um' : 'agentes.aviso.mais.varios', { total: others }) : null,
     problem?.id === notice.id ? problem.message : null,
   ]
     .filter(Boolean)
@@ -133,17 +135,17 @@ export function AgentScheduleNotice({
   return (
     <NoticeToast
       icon={<AlarmClock size={18} aria-hidden="true" />}
-      title={`Horário marcado: ${data?.label || data?.command || 'agente removido'}`}
+      title={t('agentes.aviso.titulo', { nome: data?.label || data?.command || t('agentes.aviso.removido') })}
       description={description}
-      primaryLabel={node ? 'Rodar' : 'Remover agendamento'}
+      primaryLabel={node ? t('agentes.aviso.rodar') : t('agentes.aviso.removerAgendamento')}
       onPrimary={() => {
         if (node) return void run()
         void removeAgentSchedule(notice.nodeId)
         drop()
       }}
-      secondaryLabel="Dispensar"
+      secondaryLabel={t('agentes.aviso.dispensar')}
       onSecondary={dismiss}
-      dismissLabel="Dispensar o aviso de horário"
+      dismissLabel={t('agentes.aviso.dispensarRotulo')}
     />
   )
 }

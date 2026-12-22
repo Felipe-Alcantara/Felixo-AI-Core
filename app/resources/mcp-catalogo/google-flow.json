@@ -19,6 +19,11 @@
       "https://docs.cloud.google.com/mcp/supported-products",
       "https://higgsfield.ai/veo3.1",
       "https://elevenlabs.io/docs/overview/capabilities/image-video"
-    ]
+    ],
+    "en": {
+      "description": "Google's video studio, with Veo. Agents have no way to use it.",
+      "nome": "Google Flow (Veo)",
+      "motivo": "Flow has no API or MCP server, and your Google AI plan credits do not apply to agents. Automating the site through the browser puts your Google account at risk. Veo through an agent exists in credit-paid services: ElevenLabs and Higgsfield, which are in this catalog."
+    }
   }
 }

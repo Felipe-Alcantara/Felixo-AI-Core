@@ -26,6 +26,7 @@ import {
   type ContinuationReason,
 } from '../services/account-switch-dialog'
 import { canvasNodeSelector, focusReturnTarget, focusWasLost } from '../services/keyboard-focus'
+import { translate } from '../../i18n/i18n-store'
 
 type DialogState = {
   proposalId: string
@@ -259,11 +260,11 @@ export function useAccountContinuation({
         const result = await store.bridge.decline({ proposalId, reason })
         // NOT_PENDING: já decidida em outro lugar; nada a desfazer aqui.
         if (!result.ok && result.code !== 'NOT_PENDING') {
-          return result.message ?? 'Não foi possível registrar a recusa.'
+          return result.message ?? translate('conta.continuacao.erroRecusa')
         }
         return null
       } catch {
-        return 'Não foi possível falar com o processo principal.'
+        return translate('conta.semProcesso')
       }
     },
     [store],
@@ -320,12 +321,12 @@ export function useAccountContinuation({
                 detectionId: banner.detectionId,
                 treatAs: action === 'treat-as-limit' ? 'limit' : 'ignore',
               })
-              if (!result.ok) return result.message ?? 'Não foi possível registrar a escolha.'
+              if (!result.ok) return result.message ?? translate('conta.continuacao.erroEscolha')
               // "Sim, tratar como limite" já pôs o aviso do limite no lugar da pergunta.
               store.clearDetection(sessionId, banner.detectionId)
               return null
             } catch {
-              return 'Não foi possível falar com o processo principal.'
+              return translate('conta.semProcesso')
             }
           })
           return
@@ -335,7 +336,7 @@ export function useAccountContinuation({
             if (!banner.detectionId || !store.bridge) return null
             try {
               const result = await store.bridge.requestSwitch({ detectionId: banner.detectionId })
-              if (!result.ok) return result.message ?? 'Não foi possível pedir a troca.'
+              if (!result.ok) return result.message ?? translate('conta.continuacao.erroPedir')
               if (!result.proposalId) return null
               // A resposta pode chegar antes de o estado do renderer ter a proposta: relê e só então abre.
               if (!store.getSnapshot().state?.pendingProposals.some((item) => item.id === result.proposalId)) {
@@ -344,7 +345,7 @@ export function useAccountContinuation({
               openProposal(result.proposalId, trigger)
               return null
             } catch {
-              return 'Não foi possível falar com o processo principal.'
+              return translate('conta.semProcesso')
             }
           })
           return

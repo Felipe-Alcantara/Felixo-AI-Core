@@ -11,6 +11,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { cifraDisponivel, createEncryptedFile } = require('../../core/encrypted-file.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 function createN8nKeyStore({ userData, safeStorage, fileSystem = fs }) {
   const arquivo = path.join(userData, 'addons', 'n8n', 'api-key.bin')
@@ -20,9 +21,9 @@ function createN8nKeyStore({ userData, safeStorage, fileSystem = fs }) {
   async function motivoSemCofre() {
     const backend = safeStorage?.getSelectedStorageBackend?.()
     if (backend === 'basic' || backend === 'basic_text') {
-      return 'O chaveiro do sistema está indisponível. Desbloqueie o chaveiro para guardar a chave com segurança.'
+      return appText('O chaveiro do sistema está indisponível. Desbloqueie o chaveiro para guardar a chave com segurança.', 'The system keychain is unavailable. Unlock the keychain to store the key securely.')
     }
-    if (!(await cifraDisponivel(safeStorage))) return 'O sistema não oferece armazenamento cifrado para a chave.'
+    if (!(await cifraDisponivel(safeStorage))) return appText('O sistema não oferece armazenamento cifrado para a chave.', 'The system doesn\'t offer encrypted storage for the key.')
     return null
   }
 

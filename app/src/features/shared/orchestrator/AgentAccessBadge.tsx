@@ -1,27 +1,13 @@
+import { useI18n } from '../../i18n/useI18n'
 import type { CliType, OrchestratorSettings } from '../types/models'
 
 const ACCESS = {
-  total: {
-    label: 'Acesso total',
-    detail: 'Os agentes sem terminal agem sem pedir confirmação. Mude no seletor de acesso do Chat ou em Configurações → Orquestrador.',
-  },
-  project: {
-    label: 'Editar no projeto',
-    detail: 'Os agentes gravam na pasta de trabalho (sem projeto aberto, a sua pasta pessoal); o resto pede o seu sim ou é negado.',
-  },
-  read: {
-    label: 'Só leitura',
-    detail: 'Os agentes leem e respondem, sem gravar nada. O que a CLI pedir é negado.',
-  },
-  partial: {
-    label: 'Confirma, menos o Claude',
-    detail: 'Codex App Server e Gemini ACP pedem confirmação; o Claude segue com acesso total.',
-  },
-  asks: {
-    label: 'Pede confirmação',
-    detail: 'Ações sensíveis esperam o seu sim. O Codex de uma resposta só segue com acesso total.',
-  },
-}
+  total: { label: 'acesso.total', detail: 'acesso.totalDetalhe' },
+  project: { label: 'acesso.projeto', detail: 'acesso.projetoDetalhe' },
+  read: { label: 'acesso.leitura', detail: 'acesso.leituraDetalhe' },
+  partial: { label: 'acesso.parcial', detail: 'acesso.parcialDetalhe' },
+  asks: { label: 'acesso.pede', detail: 'acesso.pedeDetalhe' },
+} as const
 
 /** Espelha `confirmsSensitiveActions` do processo principal. Sem `cliType`, resume todos os agentes. */
 function accessOf(settings: OrchestratorSettings, cliType?: CliType): keyof typeof ACCESS {
@@ -35,6 +21,7 @@ function accessOf(settings: OrchestratorSettings, cliType?: CliType): keyof type
 
 /** Selo do modo de permissão ativo, nos cabeçalhos do Chat e do Orquestrador. */
 export function AgentAccessBadge({ settings, cliType }: { settings: OrchestratorSettings; cliType?: CliType }) {
+  const { t } = useI18n()
   const access = accessOf(settings, cliType)
   const tone =
     access !== 'total' && access !== 'partial'
@@ -42,8 +29,8 @@ export function AgentAccessBadge({ settings, cliType }: { settings: Orchestrator
       : 'border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] text-(--color-warning)'
 
   return (
-    <span role="status" title={ACCESS[access].detail} className={`rounded-full border px-2.5 py-1 text-[11px] ${tone}`}>
-      {ACCESS[access].label}
+    <span role="status" title={t(ACCESS[access].detail)} className={`rounded-full border px-2.5 py-1 text-[11px] ${tone}`}>
+      {t(ACCESS[access].label)}
     </span>
   )
 }

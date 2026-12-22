@@ -8,6 +8,7 @@ import { receivesMcp } from './agent-preset'
 import { needsLaunchStep } from './preset-launch'
 import { COLLABORATION_GUIDANCE, COLLABORATION_TITLE } from './agent-collaboration-links'
 import { quotePromptPath } from './prompt-paths'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Times de agentes, já ligados pelo handoff. O padrão do menu é um coordenador,
@@ -57,6 +58,8 @@ export const TEAM_ROLES: readonly TeamRole[] = [
 ]
 
 export const TEAM_PLAN_LABEL = 'Plano do time'
+/** O nome do bloco, no idioma de quando ele nasce. */
+export const teamPlanLabel = () => translate('agentes.time.plano')
 
 /** Conteúdo com que o bloco de plano nasce. */
 export const TEAM_PLAN_CONTENT = `# Plano do time
@@ -121,7 +124,7 @@ export function buildModuleTeamLaunch(module: AgentModule, saved: AgentLaunchPre
   const wanted = module.team?.links ?? []
   // Preset fora das ligações continua avulso, fora do time.
   const members = [...new Set(wanted.flat())].sort((a, b) => a - b)
-  if (!members.length) return { ok: false, message: 'Este módulo não traz um time.' }
+  if (!members.length) return { ok: false, message: translate('agentes.time.semTime') }
   const links = wanted
     .filter(([from, to], index) => wanted.findIndex(([a, b]) => a === from && b === to) === index)
     .map(([from, to]): [number, number] => [members.indexOf(from), members.indexOf(to)])
@@ -131,13 +134,13 @@ export function buildModuleTeamLaunch(module: AgentModule, saved: AgentLaunchPre
   for (const [index, member] of members.entries()) {
     const preset = moduleAgentPreset(module.presets[member], `module:${module.id}:${member}`)
     const agent = getAgent(preset.agentId)
-    if (!agent) return { ok: false, message: `O preset "${preset.name}" pede uma CLI que este app não abre.` }
+    if (!agent) return { ok: false, message: translate('agentes.time.cliDesconhecida', { name: preset.name }) }
     const accountId = saved.accountByProvider?.[agent.id]?.accountId
     // A cadeia exige prévia e ticket por abertura, e quem a escolheu nunca cai no Login do sistema.
     if (accountId === CHAIN_ACCOUNT_VALUE) {
       return {
         ok: false,
-        message: `A conta lembrada do ${agent.label} é a "Automática (cadeia)", que o time não confirma. Abra um agente dele com uma conta fixa e tente de novo.`,
+        message: translate('agentes.time.contaCadeia', { label: agent.label }),
       }
     }
     options.push({

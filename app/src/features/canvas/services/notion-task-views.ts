@@ -1,5 +1,6 @@
 import type { NotionSchemaProperty, NotionTask } from '../../shared/types/notion'
 import { schemaOptionOrder } from './notion-task-sort'
+import { translate } from '../../i18n/i18n-store'
 
 /** Tipos de propriedade Notion que aceitam um conjunto fechado de valores e por isso servem de filtro. */
 const FILTERABLE_PROPERTY_TYPES = ['select', 'multi_select', 'status'] as const
@@ -36,9 +37,9 @@ export type FilterableProperty = {
 }
 
 export const BUILT_IN_VIEWS: readonly NotionTaskView[] = [
-  { id: 'open', name: 'Para fazer', statusFilter: 'open', propertyFilters: [] },
-  { id: 'done', name: 'Concluídas', statusFilter: 'done', propertyFilters: [] },
-  { id: 'all', name: 'Todas', statusFilter: 'all', propertyFilters: [] },
+  { id: 'open', get name() { return translate('notion.visao.paraFazer') }, statusFilter: 'open', propertyFilters: [] },
+  { id: 'done', get name() { return translate('notion.visao.concluidas') }, statusFilter: 'done', propertyFilters: [] },
+  { id: 'all', get name() { return translate('notion.visao.todas') }, statusFilter: 'all', propertyFilters: [] },
 ]
 
 export function isBuiltInView(viewId: string): boolean {
@@ -158,7 +159,7 @@ export type FilterValueChoice = { value: string; label: string }
 
 /** "Sem Repositório": o mesmo rótulo do cartão das tarefas sem valor no Painel. */
 export function noValueLabel(property: string): string {
-  return `Sem ${property}`
+  return translate('notion.sem.propriedade', { nome: property })
 }
 
 /**
@@ -203,7 +204,7 @@ export type RepoViewPlan = {
 
 /** "repositório" (ou o nome da coluna, em minúsculas): como a ação "uma por ..." chama o agrupamento do Painel. */
 export function repoViewsLabel(groupBy: string): string {
-  return /reposit/i.test(groupBy) ? 'repositório' : groupBy.toLowerCase()
+  return /reposit/i.test(groupBy) ? translate('notion.repositorio.minusculo') : groupBy.toLowerCase()
 }
 
 /** A visualização do repositório é a que filtra só por ele e por mais nada: renomear ou mudar o estado não a descaracteriza. */

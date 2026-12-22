@@ -4,6 +4,7 @@ import { BookOpen, Download, Ellipsis, GitBranch, LoaderCircle, Plug, Plus, Refr
 import { openSettings } from '../../../settings/settings-events'
 import { SettingsHeader } from '../../../settings/SettingsSection'
 import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 import type { GithubSession } from '../../../shared/types/github-sessions'
 
 const CAMPO = 'felixo-control w-full text-xs'
@@ -41,7 +42,7 @@ export function GithubSessionsSection() {
     setLoaded(true)
     setListFailed(!result?.ok)
     if (!result?.ok) {
-      setProblem(result && !result.ok ? result.message : 'Não foi possível carregar as contas do GitHub.')
+      setProblem(result && !result.ok ? result.message : translate('github.erro.carregar'))
       return
     }
     setSessions(result.sessions)
@@ -111,7 +112,7 @@ export function GithubSessionsSection() {
     const result = await api()?.login().catch(() => undefined)
     if (run_ !== loginRun.current) return
     setLogin(null)
-    if (result && !result.ok && !result.cancelled) setProblem(result.message || 'Não foi possível entrar no GitHub. Tente de novo.')
+    if (result && !result.ok && !result.cancelled) setProblem(result.message || translate('github.erro.entrar'))
     await refresh()
     enterRef.current?.focus()
   }
@@ -125,7 +126,7 @@ export function GithubSessionsSection() {
 
   async function sair(session: GithubSession) {
     setMenuId(null)
-    const result = await run(() => api()!.logout(session.id, {}), 'Não foi possível sair desta conta.')
+    const result = await run(() => api()!.logout(session.id, {}), translate('github.erro.sair'))
     if (result?.requiresConfirmation) setLeaving({ session, vivos: result.sessions ?? [] })
   }
 
@@ -133,12 +134,12 @@ export function GithubSessionsSection() {
     if (!leaving) return
     const { session, vivos } = leaving
     setLeaving(null)
-    await run(() => api()!.logout(session.id, { confirmed: true, acknowledgedSessionIds: vivos.map((s) => s.sessionId) }), 'Não foi possível sair desta conta.')
+    await run(() => api()!.logout(session.id, { confirmed: true, acknowledgedSessionIds: vivos.map((s) => s.sessionId) }), translate('github.erro.sair'))
   }
 
   async function instalar() {
     setInstalling(true)
-    await run(() => api()!.installGh(), 'Não foi possível instalar o GitHub CLI.')
+    await run(() => api()!.installGh(), translate('github.erro.instalar'))
     setInstalling(false)
   }
 
@@ -152,14 +153,14 @@ export function GithubSessionsSection() {
     : padrao && !padrao.loggedIn
       ? { titulo: t('github.estado.desconectado'), ajuda: t('github.estado.desconectadoAjuda'), tom: 'warn' }
       : padrao
-        ? { titulo: t('github.estado.conectado', { conta: padrao.login ?? 'Conta sem nome' }), ajuda: t('github.estado.conectadoAjuda'), tom: 'ok' }
+        ? { titulo: t('github.estado.conectado', { conta: padrao.login ?? translate('conta.semNome') }), ajuda: t('github.estado.conectadoAjuda'), tom: 'ok' }
         : algumaConectada
           ? { titulo: t('github.estado.semPadrao'), ajuda: t('github.estado.semPadraoAjuda'), tom: 'ok' }
           : { titulo: t('github.estado.semConta'), ajuda: t('github.estado.semContaAjuda'), tom: undefined }
   const botaoEntrar = !installed ? (
     <button type="button" disabled={busy || installing} onClick={() => void instalar()} className={PRIMARIO}>
       {installing ? <LoaderCircle size={13} aria-hidden="true" className="animate-spin" /> : <Download size={13} aria-hidden="true" />}
-      {installing ? 'Instalando…' : 'Instalar GitHub CLI'}
+      {installing ? t('github.instalando') : t('github.instalar')}
     </button>
   ) : (
     <button
@@ -170,7 +171,7 @@ export function GithubSessionsSection() {
       className={tem ? BOTAO : PRIMARIO}
     >
       {tem && <Plus size={13} aria-hidden="true" />}
-      {tem ? 'Adicionar outra conta' : 'Entrar no GitHub.com'}
+      {tem ? t('github.adicionar') : t('github.entrarCom')}
     </button>
   )
 
@@ -178,14 +179,14 @@ export function GithubSessionsSection() {
     <section aria-label="GitHub">
       <SettingsHeader icon={GitBranch} title="GitHub.com">
         {tem
-          ? 'Todas as contas ficam conectadas ao mesmo tempo. Cada agente usa a conta escolhida ao abrir, ou a conta padrão.'
-          : 'Entre com sua conta do GitHub. Você pode entrar com várias e escolher qual cada agente usa.'}
+          ? t('github.varias')
+          : t('github.primeira')}
       </SettingsHeader>
 
       {!loaded ? (
         <div className="felixo-settings-item mt-3 flex items-center gap-3">
           <span className="size-10 shrink-0 animate-pulse rounded-full bg-white/10" aria-hidden="true" />
-          <p role="status" className="text-xs text-zinc-400">Carregando contas…</p>
+          <p role="status" className="text-xs text-zinc-400">{t('github.carregando')}</p>
         </div>
       ) : (
         <div className="felixo-settings-item felixo-anim-settings-in mt-3 flex flex-wrap items-center gap-3 p-4" data-github-estado={estado.tom ?? 'vazio'}>
@@ -220,7 +221,7 @@ export function GithubSessionsSection() {
       )}
       {!installed && (
         <p data-tone="warn" className="felixo-settings-notice mt-2">
-          Falta instalar o GitHub CLI (o programa que faz o login). Se a instalação falhar, rode{' '}
+          {t('github.faltaCli')}{' '}
           <code className="select-all">winget install GitHub.cli</code>.
         </p>
       )}
@@ -235,38 +236,38 @@ export function GithubSessionsSection() {
 
       {tem && <h4 className="mt-4 text-xs font-semibold text-zinc-200">{t('github.contas')}</h4>}
       {tem && (
-        <ul className="mt-2 space-y-1.5" aria-label="Contas do GitHub">
+        <ul className="mt-2 space-y-1.5" aria-label={t('github.contasRotulo')}>
           {sessions.map((session) => {
-            const nome = session.login ?? 'Conta sem nome'
+            const nome = session.login ?? translate('conta.semNome')
             return (
               <li key={session.id} className="felixo-settings-item relative flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
                 <Avatar session={session} />
                 <span className="min-w-32 flex-1 text-xs text-zinc-100">
                   <span className="block font-medium break-words">{nome}</span>
                   <span className={`block break-words ${session.loggedIn ? 'text-zinc-500' : 'text-(--color-warning)'}`}>
-                    {session.loggedIn ? session.name : 'Desconectada'}
+                    {session.loggedIn ? session.name : t('github.desconectada')}
                   </span>
                 </span>
                 {!session.loggedIn ? (
                   <button type="button" disabled={busy || login !== null} onClick={() => void entrar()} className={BOTAO}>
-                    Entrar de novo
+                    {t('github.entrarDeNovo')}
                   </button>
                 ) : session.isGlobal ? (
-                  <span data-tone="ok" className="felixo-settings-pill">Conta padrão</span>
+                  <span data-tone="ok" className="felixo-settings-pill">{t('github.contaPadrao')}</span>
                 ) : (
                   <button
                     type="button"
                     disabled={busy}
-                    aria-label={`Usar ${nome} como padrão`}
-                    onClick={() => void run(() => api()!.setGlobal(session.id), `Não foi possível usar ${nome} como padrão.`)}
+                    aria-label={t('github.usarComo', { nome })}
+                    onClick={() => void run(() => api()!.setGlobal(session.id), translate('github.erro.usarPadrao', { nome }))}
                     className={BOTAO}
                   >
-                    Usar como padrão
+                    {t('github.usarPadrao')}
                   </button>
                 )}
                 <button
                   type="button"
-                  aria-label={`Mais ações de ${nome}`}
+                  aria-label={t('github.maisAcoes', { nome })}
                   aria-haspopup="menu"
                   aria-expanded={menuId === session.id}
                   aria-controls={menuId === session.id ? `${session.id}-menu` : undefined}
@@ -283,20 +284,20 @@ export function GithubSessionsSection() {
                     ref={menuRef}
                     id={`${session.id}-menu`}
                     role="menu"
-                    aria-label={`Ações de ${nome}`}
+                    aria-label={t('github.acoes', { nome })}
                     onKeyDown={teclasDoMenu}
                     className="felixo-anim-menu-in absolute right-2 top-full z-10 mt-1 flex flex-col rounded-xl border border-white/15 bg-(--color-panel) p-1 text-xs text-zinc-200 shadow-lg"
                   >
                     <button type="button" {...ITEM_DE_MENU} className={ITEM_MENU} onClick={() => { setEditing(session); setMenuId(null) }}>
-                      Nome e e-mail dos commits
+                      {t('github.identidade')}
                     </button>
                     {session.isGlobal && (
-                      <button type="button" {...ITEM_DE_MENU} className={ITEM_MENU} onClick={() => { setMenuId(null); void run(() => api()!.setGlobal(null), 'Não foi possível trocar a conta padrão.') }}>
-                        Não usar nenhuma conta por padrão
+                      <button type="button" {...ITEM_DE_MENU} className={ITEM_MENU} onClick={() => { setMenuId(null); void run(() => api()!.setGlobal(null), translate('github.erro.padrao')) }}>
+                        {t('github.semPadrao')}
                       </button>
                     )}
                     <button type="button" {...ITEM_DE_MENU} className={`${ITEM_MENU} text-(--color-error) hover:bg-red-500/10`} onClick={() => void sair(session)}>
-                      Sair desta conta
+                      {t('github.sairDesta')}
                     </button>
                   </div>
                 )}
@@ -315,7 +316,7 @@ export function GithubSessionsSection() {
           busy={busy}
           onCancel={() => setEditing(null)}
           onSave={async (value) => {
-            const result = await run(() => api()!.updateCommitIdentity(editing.id, value), 'Não foi possível salvar.')
+            const result = await run(() => api()!.updateCommitIdentity(editing.id, value), translate('github.erro.salvar'))
             if (result?.ok) setEditing(null)
           }}
         />
@@ -415,29 +416,31 @@ function Permissao({ icon: Icon, titulo, ajuda, selo, className = '', children }
 }
 
 function ConfirmarSaida({ leaving, onConfirm, onCancel }: { leaving: { session: GithubSession; vivos: Vivos }; onConfirm: () => void; onCancel: () => void }) {
+  const { t } = useI18n()
   const keep = useRef<HTMLButtonElement>(null)
   useEffect(() => keep.current?.focus(), [])
   const { session, vivos } = leaving
   return (
     <div
       role="alertdialog"
-      aria-label={`Sair de ${session.login ?? 'esta conta'}`}
+      aria-label={t('github.sairDe', { conta: session.login ?? t('github.estaConta') })}
       onKeyDown={(event) => event.key === 'Escape' && onCancel()}
       className="felixo-settings-notice felixo-anim-settings-in mt-2"
     >
       <p>
-        Sair de {session.login ?? 'esta conta'}? {vivos.length === 1 ? '1 terminal aberto nela perde' : `${vivos.length} terminais abertos nela perdem`} o acesso:{' '}
+        {t('github.sairDe', { conta: session.login ?? t('github.estaConta') })}? {t(vivos.length === 1 ? 'github.perdem.um' : 'github.perdem.varios', { total: vivos.length })}{' '}
         {vivos.map((s) => s.cwd ?? s.sessionId).join(', ')}.
       </p>
       <div className="mt-2 flex items-center gap-2">
-        <button type="button" onClick={onConfirm} className={`${BOTAO} felixo-settings-btn-danger`}>Sair da conta</button>
-        <button ref={keep} type="button" onClick={onCancel} className={BOTAO}>Manter</button>
+        <button type="button" onClick={onConfirm} className={`${BOTAO} felixo-settings-btn-danger`}>{t('github.sairDaConta')}</button>
+        <button ref={keep} type="button" onClick={onCancel} className={BOTAO}>{t('github.manter')}</button>
       </div>
     </div>
   )
 }
 
 function CommitIdentityForm({ session, busy, onSave, onCancel }: { session: GithubSession; busy: boolean; onSave: (v: { commitName: string; commitEmail: string }) => void; onCancel: () => void }) {
+  const { t } = useI18n()
   const id = useId()
   const first = useRef<HTMLInputElement>(null)
   useEffect(() => first.current?.focus(), [])
@@ -446,31 +449,32 @@ function CommitIdentityForm({ session, busy, onSave, onCancel }: { session: Gith
   return (
     <form
       className="felixo-settings-item felixo-anim-settings-in mt-2 space-y-3"
-      aria-label={`Nome e e-mail dos commits de ${session.login ?? 'conta'}`}
+      aria-label={t('github.identidadeDe', { conta: session.login ?? t('github.conta') })}
       onKeyDown={(event) => event.key === 'Escape' && onCancel()}
       onSubmit={(event) => {
         event.preventDefault()
         onSave({ commitName: commitName.trim(), commitEmail: commitEmail.trim() })
       }}
     >
-      <p id={`${id}-ajuda`} className="text-xs text-zinc-400">Aparece como autor nos commits dos agentes que usam esta conta.</p>
+      <p id={`${id}-ajuda`} className="text-xs text-zinc-400">{t('github.autor')}</p>
       <div>
-        <label htmlFor={`${id}-nome`} className="felixo-field-label">Nome nos commits</label>
+        <label htmlFor={`${id}-nome`} className="felixo-field-label">{t('github.nomeCommits')}</label>
         <input ref={first} id={`${id}-nome`} aria-describedby={`${id}-ajuda`} value={commitName} onChange={(e) => setName(e.target.value)} className={CAMPO} />
       </div>
       <div>
-        <label htmlFor={`${id}-email`} className="felixo-field-label">E-mail nos commits</label>
+        <label htmlFor={`${id}-email`} className="felixo-field-label">{t('github.emailCommits')}</label>
         <input id={`${id}-email`} type="email" value={commitEmail} onChange={(e) => setEmail(e.target.value)} className={CAMPO} />
       </div>
       <div className="flex items-center gap-2">
-        <button type="submit" disabled={busy} className={PRIMARIO}>{busy ? 'Salvando…' : 'Salvar'}</button>
-        <button type="button" onClick={onCancel} className={BOTAO}>Cancelar</button>
+        <button type="submit" disabled={busy} className={PRIMARIO}>{busy ? t('github.salvando') : t('conta.salvar')}</button>
+        <button type="button" onClick={onCancel} className={BOTAO}>{t('conta.cancelar')}</button>
       </div>
     </form>
   )
 }
 
 function LoginDialog({ login, onCancel }: { login: { code: string | null; url: string | null }; onCancel: () => void }) {
+  const { t } = useI18n()
   const titleId = useId()
   const [copied, setCopied] = useState(false)
   const copyRef = useRef<HTMLButtonElement>(null)
@@ -492,16 +496,16 @@ function LoginDialog({ login, onCancel }: { login: { code: string | null; url: s
       onKeyDown={(event) => event.key === 'Escape' && onCancel()}
       className="felixo-settings-item felixo-anim-settings-in mt-2 p-5 text-center"
     >
-      <p id={titleId} className="text-sm font-semibold text-zinc-50">Entrar no GitHub</p>
+      <p id={titleId} className="text-sm font-semibold text-zinc-50">{t('github.entrar')}</p>
       <div aria-live="polite">
         {login.code ? (
           <>
             <ol className="mt-1.5 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-zinc-400">
-              <li>1. Copie o código abaixo.</li>
-              <li>2. Abra o GitHub e cole o código.</li>
-              <li>3. Volte aqui: a conta aparece sozinha.</li>
+              <li>{t('github.passo1')}</li>
+              <li>{t('github.passo2')}</li>
+              <li>{t('github.passo3')}</li>
             </ol>
-            <p aria-label={`Código de acesso: ${login.code.split('').join(' ')}`} className="mx-auto my-4 w-fit select-all rounded-xl border border-white/15 bg-white/6 px-6 py-3 font-mono text-2xl font-semibold tracking-widest text-zinc-50">
+            <p aria-label={t('github.codigoAcesso', { codigo: login.code.split('').join(' ') })} className="mx-auto my-4 w-fit select-all rounded-xl border border-white/15 bg-white/6 px-6 py-3 font-mono text-2xl font-semibold tracking-widest text-zinc-50">
               {login.code}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
@@ -513,29 +517,29 @@ function LoginDialog({ login, onCancel }: { login: { code: string | null; url: s
                   void navigator.clipboard?.writeText(login.code!).then(() => setCopied(true))
                 }}
               >
-                {copied ? 'Código copiado' : 'Copiar código'}
+                {copied ? t('github.codigoCopiado') : t('github.copiarCodigo')}
               </button>
               {login.url && (
                 // window.open passa pela política de URLs externas do processo principal.
                 <button type="button" className={BOTAO} onClick={() => window.open(login.url!, '_blank')}>
-                  Abrir o GitHub
+                  {t('github.abrirGithub')}
                 </button>
               )}
             </div>
             <p role="status" className="mt-4 flex items-center justify-center gap-2 text-xs text-zinc-400">
               <LoaderCircle size={13} aria-hidden="true" className="animate-spin" />
-              <span>Aguardando autorização no navegador…</span>
+              <span>{t('github.aguardando')}</span>
             </p>
           </>
         ) : (
           <p role="status" className="mt-3 flex items-center justify-center gap-2 text-xs text-zinc-400">
             <LoaderCircle size={13} aria-hidden="true" className="animate-spin" />
-            <span>Preparando o login…</span>
+            <span>{t('github.preparando')}</span>
           </p>
         )}
       </div>
       <button ref={cancelRef} type="button" onClick={onCancel} className={`${BOTAO} felixo-settings-btn-quiet mt-3`}>
-        Cancelar
+        {t('conta.cancelar')}
       </button>
     </div>
   )

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { NotionSchemaProperty } from '../../shared/types/notion'
 import {
   ROW_PAGE_SIZE,
-  UNSUPPORTED_LABEL,
   defaultVisibleColumns,
   formatPropertyValue,
   hasTaskRoles,
@@ -17,8 +16,8 @@ describe('formatPropertyValue por tipo', () => {
   it('tipo sem valor legível é "não suportado", nunca vazio', () => {
     for (const type of ['button', 'verification', 'place', 'um_tipo_novo_do_notion']) {
       expect(isUnsupportedType(type), type).toBe(true)
-      expect(formatPropertyValue(null, type)).toBe(`${UNSUPPORTED_LABEL} (${type})`)
-      expect(formatPropertyValue({ qualquer: 'coisa' }, type)).toBe(`${UNSUPPORTED_LABEL} (${type})`)
+      expect(formatPropertyValue(null, type)).toBe(`não suportado (${type})`)
+      expect(formatPropertyValue({ qualquer: 'coisa' }, type)).toBe(`não suportado (${type})`)
     }
   })
   it('os tipos que o backend lê nunca são "não suportado"', () => {

@@ -1,25 +1,27 @@
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 import type { ResizableDialog } from './useResizableDialog'
 import type { DialogAxes } from './dialog-sizing'
 
 const STEP = 24
 
-const HANDLES: Array<{ name: string; axes: DialogAxes; label: string; className: string }> = [
+const HANDLES: Array<{ name: string; axes: DialogAxes; label: MessageKey; className: string }> = [
   {
     name: 'right',
     axes: { horizontal: true, vertical: false },
-    label: 'Ajustar a largura do modal',
+    label: 'janela.alca.largura',
     className: 'right-0 top-6 bottom-6 w-2 cursor-ew-resize',
   },
   {
     name: 'bottom',
     axes: { horizontal: false, vertical: true },
-    label: 'Ajustar a altura do modal',
+    label: 'janela.alca.altura',
     className: 'bottom-0 left-6 right-6 h-2 cursor-ns-resize',
   },
   {
     name: 'corner',
     axes: { horizontal: true, vertical: true },
-    label: 'Ajustar a largura e a altura do modal',
+    label: 'janela.alca.ambas',
     className: 'bottom-0 right-0 h-5 w-5 cursor-nwse-resize',
   },
 ]
@@ -35,7 +37,7 @@ export function DialogResizeHandles({ dialog }: { dialog: ResizableDialog<HTMLEl
         <div
           key={name}
           role="separator"
-          aria-label={label}
+          aria-label={translate(label)}
           tabIndex={0}
           data-felixo-dialog-handle={name}
           className={`absolute z-10 rounded-full outline-hidden transition-colors hover:bg-white/15 focus-visible:bg-white/25 ${className}`}

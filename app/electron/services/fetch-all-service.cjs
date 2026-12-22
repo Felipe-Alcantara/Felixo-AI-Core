@@ -38,6 +38,7 @@ const {
   createScanCache,
 } = require('./fetch-all/scan-cache.cjs')
 const { writeRunReport } = require('./fetch-all/run-report.cjs')
+const { appText } = require('../core/app-locale.cjs')
 
 /** Intervalo mínimo entre eventos de progresso enviados à interface. */
 const PROGRESS_THROTTLE_MS = 150
@@ -140,8 +141,8 @@ function createFetchAllService({ appPaths, sendEvent, scanner = {} }) {
       available,
       requiresConfirmation,
       reason: requiresConfirmation
-        ? 'Nenhuma raiz foi configurada; a varredura ampla está bloqueada até confirmação explícita.'
-        : 'A varredura usará somente as raízes configuradas explicitamente.',
+        ? appText('Nenhuma raiz foi configurada; a varredura ampla está bloqueada até confirmação explícita.', 'No root folder has been set up; the wide scan is blocked until explicit confirmation.')
+        : appText('A varredura usará somente as raízes configuradas explicitamente.', 'The scan will use only the root folders set up explicitly.'),
       expectedCost: describeExpectedCost(configured, resolved, available),
       scopeKey: createScopeKey({ configured, resolved, available }),
     }
@@ -227,7 +228,7 @@ function createFetchAllService({ appPaths, sendEvent, scanner = {} }) {
      */
     async scan({ useCache = false, confirmUnconfiguredScope = false, scopeKey } = {}) {
       if (isBusy()) {
-        return { ok: false, message: 'Já existe uma passada em andamento.' }
+        return { ok: false, message: appText('Já existe uma passada em andamento.', 'A run is already in progress.') }
       }
 
       const { signal, release } = beginRun('scanning')
@@ -262,7 +263,7 @@ function createFetchAllService({ appPaths, sendEvent, scanner = {} }) {
             ok: false,
             scope,
             message:
-              'Nenhuma raiz de varredura está disponível. Configure uma pasta ou conecte um disco local antes de tentar novamente.',
+              appText('Nenhuma raiz de varredura está disponível. Configure uma pasta ou conecte um disco local antes de tentar novamente.', 'No scan root folder is available. Set up a folder or connect a local disk before trying again.'),
           }
         }
 
@@ -288,7 +289,7 @@ function createFetchAllService({ appPaths, sendEvent, scanner = {} }) {
 
         if (useCachedRepos) {
           repoPaths = cachedReposStillOnDisk(cache)
-          scanMode = `rápida (cache de ${formatCacheDate(cache.scannedAt)})`
+          scanMode = appText(`rápida (cache de ${formatCacheDate(cache.scannedAt)})`, `quick (cache from ${formatCacheDate(cache.scannedAt)})`)
         } else {
           publishProgress(
             { type: 'scan', scannedDirs: 0, foundRepos: 0, currentPath: '' },
@@ -340,7 +341,7 @@ function createFetchAllService({ appPaths, sendEvent, scanner = {} }) {
 
         return { ok: true, plan, scanMode, scope }
       } catch (error) {
-        return { ok: false, message: describeError(error, 'Falha ao varrer os discos.') }
+        return { ok: false, message: describeError(error, appText('Falha ao varrer os discos.', 'Failed to scan the disks.')) }
       } finally {
         release()
         publishProgress({ type: 'done' }, true)
@@ -356,18 +357,18 @@ function createFetchAllService({ appPaths, sendEvent, scanner = {} }) {
      */
     async execute({ autoCommit = false } = {}) {
       if (isBusy()) {
-        return { ok: false, message: 'Já existe uma passada em andamento.' }
+        return { ok: false, message: appText('Já existe uma passada em andamento.', 'A run is already in progress.') }
       }
 
       if (!state.plan) {
-        return { ok: false, message: 'Faça uma varredura antes de executar.' }
+        return { ok: false, message: appText('Faça uma varredura antes de executar.', 'Scan before executing.') }
       }
 
       const plan = state.plan
       const candidates = autoCommit ? autoCommitCandidates(plan) : []
 
       if (!planHasActions(plan) && !candidates.length) {
-        return { ok: false, message: 'O plano revisado não tem nenhuma ação segura.' }
+        return { ok: false, message: appText('O plano revisado não tem nenhuma ação segura.', 'The reviewed plan has no safe action.') }
       }
 
       const { signal, release } = beginRun('executing')
@@ -404,7 +405,7 @@ function createFetchAllService({ appPaths, sendEvent, scanner = {} }) {
 
         return { ok: true, results, reportPath }
       } catch (error) {
-        return { ok: false, message: describeError(error, 'Falha ao executar o plano.') }
+        return { ok: false, message: describeError(error, appText('Falha ao executar o plano.', 'Failed to run the plan.')) }
       } finally {
         release()
         publishProgress({ type: 'done' }, true)
@@ -477,7 +478,7 @@ function dropIgnoredFromPlan(plan, ignoredPaths) {
 function formatCacheDate(isoDate) {
   const when = new Date(isoDate)
 
-  return Number.isNaN(when.getTime()) ? 'data desconhecida' : when.toLocaleString('pt-BR')
+  return Number.isNaN(when.getTime()) ? appText('data desconhecida', 'unknown date') : when.toLocaleString('pt-BR')
 }
 
 /**
@@ -508,8 +509,8 @@ function createScopeKey({ configured, resolved, available }) {
 function describeExpectedCost(configured, resolved, available) {
   if (!configured.length) {
     return available.length
-      ? 'Alto: pode percorrer todos os discos locais, visitar milhares de pastas e levar minutos.'
-      : 'Indisponível: nenhum disco local foi detectado para estimar o custo.'
+      ? appText('Alto: pode percorrer todos os discos locais, visitar milhares de pastas e levar minutos.', 'High: it may go through all local disks, visit thousands of folders and take minutes.')
+      : appText('Indisponível: nenhum disco local foi detectado para estimar o custo.', 'Unavailable: no local disk was detected to estimate the cost.')
   }
 
   const includesVolumeRoot = resolved.some(
@@ -517,8 +518,8 @@ function describeExpectedCost(configured, resolved, available) {
   )
 
   return includesVolumeRoot
-    ? 'Alto: a raiz cobre um volume inteiro e pode visitar milhares de pastas.'
-    : `Limitado às ${resolved.length} raiz(es) configurada(s); o tempo depende do conteúdo delas.`
+    ? appText('Alto: a raiz cobre um volume inteiro e pode visitar milhares de pastas.', 'High: the root covers a whole volume and may visit thousands of folders.')
+    : appText(`Limitado às ${resolved.length} raiz(es) configurada(s); o tempo depende do conteúdo delas.`, `Limited to the ${resolved.length} configured root folder(s); the time depends on their contents.`)
 }
 
 /**
@@ -530,16 +531,16 @@ function describeExpectedCost(configured, resolved, available) {
 function describeScopeConfirmation(scope) {
   if (!scope.available.length) {
     return (
-      'Nenhuma raiz foi configurada e nenhum disco local foi detectado. Configure uma pasta de trabalho antes de iniciar a varredura.'
+      appText('Nenhuma raiz foi configurada e nenhum disco local foi detectado. Configure uma pasta de trabalho antes de iniciar a varredura.', 'No root folder is set up and no local disk was detected. Set up a working folder before starting the scan.')
     )
   }
 
   const visibleRoots = scope.available.slice(0, 3).join(', ')
   const remaining = scope.available.length - 3
-  const suffix = remaining > 0 ? ` e mais ${remaining}` : ''
+  const suffix = remaining > 0 ? appText(` e mais ${remaining}`, ` and ${remaining} more`) : ''
 
   return (
-    `Nenhuma raiz foi configurada. Confirme explicitamente a varredura ampla no painel para usar ${visibleRoots}${suffix}; ${scope.expectedCost}`
+    appText(`Nenhuma raiz foi configurada. Confirme explicitamente a varredura ampla no painel para usar ${visibleRoots}${suffix}; ${scope.expectedCost}`, `No root folder is set up. Explicitly confirm the wide scan in the panel to use ${visibleRoots}${suffix}; ${scope.expectedCost}`)
   )
 }
 

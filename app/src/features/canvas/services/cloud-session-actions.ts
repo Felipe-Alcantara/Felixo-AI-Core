@@ -7,6 +7,7 @@ import {
   canLaunch,
   markLaunching,
 } from './cloud-session-state'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Orquestração das duas chamadas do cartão "Agente na nuvem" ao processo
@@ -17,8 +18,8 @@ import {
  * o recurso) vira estado do cartão ou mensagem para a tela.
  */
 
-export const CLOUD_SESSION_UNAVAILABLE = 'O agente na nuvem não está disponível nesta versão do app.'
-export const CLOUD_SESSION_BRIDGE_ERROR = 'Não foi possível falar com o processo principal do app.'
+export const CLOUD_SESSION_UNAVAILABLE = () => translate('agentes.nuvem.indisponivel')
+export const CLOUD_SESSION_BRIDGE_ERROR = () => translate('agentes.nuvem.semPrincipal')
 
 type ActionParams = {
   nodeId: string
@@ -43,7 +44,7 @@ export async function runLaunch(
 ): Promise<{ started: boolean; message?: string }> {
   const { nodeId, current, latest, bridge, now, change } = params
   if (!canLaunch(current)) return { started: false }
-  if (!bridge) return { started: false, message: CLOUD_SESSION_UNAVAILABLE }
+  if (!bridge) return { started: false, message: CLOUD_SESSION_UNAVAILABLE() }
 
   change(markLaunching(current))
   try {
@@ -58,7 +59,7 @@ export async function runLaunch(
     change(
       applyLaunchResult(
         latest(),
-        { ok: false, code: 'unknown', message: CLOUD_SESSION_BRIDGE_ERROR },
+        { ok: false, code: 'unknown', message: CLOUD_SESSION_BRIDGE_ERROR() },
         now(),
       ),
     )
@@ -77,7 +78,7 @@ export async function runFollowUp(
   const { nodeId, current, latest, bridge, now, change } = params
   const text = params.text.trim()
   if (!text || !canFollowUp(current) || !current.cloudSession) return { sent: false }
-  if (!bridge) return { sent: false, message: CLOUD_SESSION_UNAVAILABLE }
+  if (!bridge) return { sent: false, message: CLOUD_SESSION_UNAVAILABLE() }
 
   try {
     const result = await bridge.followUp({
@@ -97,6 +98,6 @@ export async function runFollowUp(
     )
     return result.ok ? { sent: true } : { sent: false, message: result.message }
   } catch {
-    return { sent: false, message: CLOUD_SESSION_BRIDGE_ERROR }
+    return { sent: false, message: CLOUD_SESSION_BRIDGE_ERROR() }
   }
 }

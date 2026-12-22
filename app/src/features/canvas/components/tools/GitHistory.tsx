@@ -1,6 +1,7 @@
 import { History } from 'lucide-react'
 import type { GitCommit } from '../../../chat/types'
 import { formatRelativeTime } from '../notification-time'
+import { useI18n } from '../../../i18n/useI18n'
 
 type GitHistoryProps = {
   commits: GitCommit[]
@@ -19,15 +20,16 @@ type GitHistoryProps = {
  * push ("o que vai junto?"), e a lista responde sem abrir terminal.
  */
 export function GitHistory({ commits, loading, ahead, now }: GitHistoryProps) {
+  const { t } = useI18n()
   if (loading && commits.length === 0) {
-    return <p className="felixo-scm-note">Lendo o histórico…</p>
+    return <p className="felixo-scm-note">{t('historico.lendo')}</p>
   }
 
   if (commits.length === 0) {
     return (
       <p className="felixo-scm-note">
         <History size={13} aria-hidden />
-        Nenhum commit ainda.
+        {t('historico.nenhum')}
       </p>
     )
   }
@@ -46,7 +48,7 @@ export function GitHistory({ commits, loading, ahead, now }: GitHistoryProps) {
               <code>{commit.shortHash}</code>
               <span>{commit.author}</span>
               {Number.isFinite(when) && <span>{formatRelativeTime(when, now)}</span>}
-              {local && <span className="felixo-scm-log-local">não enviado</span>}
+              {local && <span className="felixo-scm-log-local">{t('historico.naoEnviado')}</span>}
             </span>
           </li>
         )

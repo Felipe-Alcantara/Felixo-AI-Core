@@ -120,6 +120,39 @@
       "https://github.com/xDarkzx/OBS_MCP",
       "https://pypi.org/project/obs-mcp/0.2.0/",
       "https://github.com/obsproject/obs-websocket/blob/master/src/Config.h"
-    ]
+    ],
+    "en": {
+      "description": "Control OBS Studio scenes, sources, audio, recording and streaming.",
+      "nome": "OBS Studio",
+      "segredos": [
+        {
+          "rotulo": "OBS WebSocket password",
+          "comoObter": "In OBS: Tools → WebSocket Server Settings → Show Connect Info."
+        }
+      ],
+      "preRequisitos": [
+        "OBS Studio 28 or newer, open",
+        "OBS WebSocket server on (Tools → WebSocket Server Settings)",
+        "Internet on the first installation (the app downloads the Python it needs)"
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "The agent controls the live stream: a mistake shows to the audience.",
+        "Whoever has the WebSocket password controls OBS, even from another computer on the same network.",
+        "One of the tools returns the stream key.",
+        "Single-maintainer project, with a single published version."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Change the WebSocket password in OBS, if it was exposed."
+        ]
+      }
+    }
   }
 }

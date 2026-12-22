@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PerformanceModeContext } from './performance-mode-context'
 import { loadPerformanceMode, savePerformanceMode } from './performance-mode-storage'
@@ -46,7 +47,7 @@ export function PerformanceModeProvider({ children }: { children: ReactNode }) {
     [performanceMode, setPerformanceMode, recoveryNotice, dismissRecoveryNotice],
   )
 
-  if (!ready) return <div role="status">Preparando workspace…</div>
+  if (!ready) return <div role="status">{translate('desempenho.preparando')}</div>
   return (
     <PerformanceModeContext.Provider value={value}>{children}</PerformanceModeContext.Provider>
   )

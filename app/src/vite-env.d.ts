@@ -452,6 +452,8 @@ declare global {
         mainEval: (expression: string) => Promise<unknown>
         /** True only in the isolated interaction smoke; no real CLI is spawned. */
         mockPty?: boolean
+        /** `FELIXO_DEVTOOLS_ONBOARDING=1`: a automação quer ver a primeira abertura. */
+        onboarding?: boolean
       }
       windowFocus?: {
         onChange: (callback: (focused: boolean) => void) => () => void
@@ -591,10 +593,12 @@ declare global {
           ok: boolean
           /** `supported: false` no Linux — o Electron não tem API nativa lá. */
           /** `warning`: o app atual roda de uma pasta temporária do sistema. */
-          config?: { supported: boolean; enabled: boolean; warning?: string }
+          config?: { supported: boolean; enabled: boolean; warning?: string; warningCode?: string }
         }>
         setEnabled: (enabled: boolean) => Promise<{
           ok: boolean
+          /** Código da `message`, para a tela traduzir. */
+          code?: string
           supported: boolean
           enabled: boolean
           message?: string
@@ -1792,6 +1796,7 @@ declare global {
         saveOrchestrator: (
           settings: OrchestratorSettings,
         ) => Promise<CliInvokeResult>
+        setLocale?: (locale: 'pt-BR' | 'en') => void
         setTheme?: (theme: string) => void
         /** O espelho do tema no processo principal (`app.theme`): só para recuperar a escolha quando o localStorage chega vazio. */
         getTheme?: () => Promise<string | null>

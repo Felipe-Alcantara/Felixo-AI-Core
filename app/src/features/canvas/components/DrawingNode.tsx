@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import {
@@ -40,6 +41,7 @@ function parseStrokes(raw: string | undefined): DrawingStroke[] {
  * curva suavizada, que custaria bundle e CPU num notebook modesto.
  */
 function DrawingNodeComponent({ id, data, selected }: NodeProps) {
+  const { t } = useI18n()
   const nodeData = (data ?? {}) as DrawingNodeDataWithHandler
   const [strokes, setStrokes] = useState<DrawingStroke[]>(() => parseStrokes(nodeData.strokes))
   const [color, setColor] = useState<string>(PEN_COLORS[0])
@@ -140,7 +142,7 @@ function DrawingNodeComponent({ id, data, selected }: NodeProps) {
       <NodeHeader
         icon={<Pencil size={15} aria-hidden />}
         editableValue={nodeData.label ?? ''}
-        placeholder="Desenho"
+        placeholder={t('blocos.desenho.titulo')}
         onTitleChange={(label) => nodeData.onDataChange?.(id, { label })}
         className="bg-zinc-800 text-zinc-100"
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
@@ -151,7 +153,7 @@ function DrawingNodeComponent({ id, data, selected }: NodeProps) {
               key={swatch}
               type="button"
               onClick={() => setColor(swatch)}
-              aria-label={`Cor ${swatch}`}
+              aria-label={t('blocos.desenho.cor', { cor: swatch })}
               style={{ backgroundColor: swatch }}
               className={`felixo-btn-icon h-3.5 w-3.5 rounded-full ring-1 ring-white/20 ${
                 color === swatch ? 'ring-2 ring-white/70' : ''
@@ -163,8 +165,8 @@ function DrawingNodeComponent({ id, data, selected }: NodeProps) {
               key={width}
               type="button"
               onClick={() => setPenWidth(width)}
-              aria-label={`Espessura ${width}px`}
-              title={`Espessura ${width}px`}
+              aria-label={t('blocos.desenho.espessura', { n: width })}
+              title={t('blocos.desenho.espessura', { n: width })}
               className={`felixo-btn-icon flex h-4 w-4 items-center justify-center rounded-sm p-0.5 opacity-70 hover:bg-white/10 hover:opacity-100 ${
                 penWidth === width ? 'bg-white/20 opacity-100' : ''
               }`}
@@ -180,8 +182,8 @@ function DrawingNodeComponent({ id, data, selected }: NodeProps) {
             onClick={undoLastStroke}
             disabled={!strokes.length}
             className="felixo-btn-icon ml-1 rounded-sm p-0.5 opacity-70 hover:bg-white/10 hover:opacity-100 disabled:opacity-30"
-            aria-label="Desfazer último traço"
-            title="Desfazer"
+            aria-label={t('blocos.desenho.desfazerTraco')}
+            title={t('blocos.desenho.desfazer')}
           >
             <Undo2 size={13} />
           </button>
@@ -190,8 +192,8 @@ function DrawingNodeComponent({ id, data, selected }: NodeProps) {
             onClick={clearAllStrokes}
             disabled={!strokes.length}
             className="felixo-btn-icon rounded-sm p-0.5 opacity-70 hover:bg-white/10 hover:opacity-100 disabled:opacity-30"
-            aria-label="Limpar desenho"
-            title="Limpar tudo"
+            aria-label={t('blocos.desenho.limpar')}
+            title={t('blocos.desenho.limparTudo')}
           >
             <Eraser size={13} />
           </button>

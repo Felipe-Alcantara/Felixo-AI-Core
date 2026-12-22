@@ -94,6 +94,31 @@
     "fontes": [
       "https://github.com/haris-musa/excel-mcp-server",
       "https://pypi.org/project/excel-mcp-server/2.0.0/"
-    ]
+    ],
+    "en": {
+      "description": "Create and edit .xlsx spreadsheets with formulas, charts and pivot tables, without Excel.",
+      "nome": "Excel",
+      "preRequisitos": [
+        ".xlsx or .xlsm spreadsheets. .csv or .xls files do not open: ask the agent to convert them into a new .xlsx",
+        "Close the spreadsheet in Excel before asking for changes to it",
+        "Internet on the first installation (the app downloads uv and the Python it needs)"
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "The agent can delete or overwrite tabs and cells in the spreadsheets of the chosen folder.",
+        "Spreadsheets received from third parties may contain malicious instructions for the agent.",
+        "What the agent reads goes to the AI service, and the folder limits this MCP, not the agent's other tools.",
+        "Single-maintainer project that changes fast: version 2.0 renamed the tools."
+      ],
+      "pasta": {
+        "pergunta": "Which folder holds the spreadsheets the agents may use?"
+      }
+    }
   }
 }

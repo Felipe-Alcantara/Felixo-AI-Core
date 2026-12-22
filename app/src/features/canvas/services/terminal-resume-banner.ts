@@ -19,6 +19,7 @@ import {
 import type { ListedAgentSession } from './agent-session-list'
 import { resolveTerminalInitialText } from './quality-standard-prompt'
 import type { PreviousAgentSession, TerminalWorktree } from '../types'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * `picker` e `new` resolvem a pendência; `retry` volta a tentar a mesma
@@ -72,24 +73,36 @@ const isFailureReason = (reason: AgentResumeReason) => reason === 'expired' || r
  * para sempre, e quem olha acharia que o app travou — mas nada está subindo:
  * o bloco espera a pessoa.
  */
-export const TERMINAL_RESUME_PENDING_LABEL = 'aguardando escolha'
+export const TERMINAL_RESUME_PENDING_LABEL = () => translate('agentes.retomada.aguardandoEscolha')
 
 /** Por que o Reiniciar (cartão e gaveta) está indisponível enquanto a faixa espera a versão. */
-export const TERMINAL_RESTART_WAITING_CLI_VERSION = 'Conferindo a versão da CLI. Tente em instantes.'
+export const TERMINAL_RESTART_WAITING_CLI_VERSION = () => translate('agentes.retomada.conferindoVersao')
 
-const CHOOSE_ACTION: TerminalResumeAction = { id: 'choose', label: 'Escolher outra conversa…' }
+const CHOOSE_ACTION: TerminalResumeAction = { id: 'choose', get label() {
+  return translate('agentes.retomada.escolherOutra')
+} }
 
 const CHOICE_ACTIONS: readonly TerminalResumeAction[] = [
-  { id: 'picker', label: 'Escolher na lista (/resume)' },
-  { id: 'new', label: 'Abrir conversa nova' },
+  { id: 'picker', get label() {
+    return translate('agentes.retomada.escolherLista')
+  } },
+  { id: 'new', get label() {
+    return translate('agentes.retomada.abrirNova')
+  } },
 ]
 
-const RETRY_ACTION: TerminalResumeAction = { id: 'retry', label: 'Tentar retomar de novo' }
+const RETRY_ACTION: TerminalResumeAction = { id: 'retry', get label() {
+  return translate('agentes.retomada.tentarDeNovo')
+} }
 
-const DISMISS_ACTION: TerminalResumeAction = { id: 'dismiss', label: 'Dispensar aviso' }
+const DISMISS_ACTION: TerminalResumeAction = { id: 'dismiss', get label() {
+  return translate('agentes.retomada.dispensar')
+} }
 
 /** Worktree removida: a única saída é voltar ao repositório, já sem isolamento. */
-const REPOSITORY_ACTION: TerminalResumeAction = { id: 'repository', label: 'Abrir no repositório principal' }
+const REPOSITORY_ACTION: TerminalResumeAction = { id: 'repository', get label() {
+  return translate('agentes.retomada.abrirRepositorio')
+} }
 
 /**
  * Monta a faixa de um plano pendente, ou `null` quando não há o que decidir
@@ -200,13 +213,13 @@ export function describeTerminalResumeStart(plan: AgentResumePlan | undefined): 
   if (!plan) return null
   switch (plan.outcome) {
     case 'exact':
-      return 'Retomando a conversa anterior…'
+      return translate('agentes.retomada.retomando')
     case 'picker':
       return plan.reason === 'fallback'
-        ? 'Sem conversa associada: a CLI vai mostrar a lista (/resume)…'
-        : 'Abrindo a lista de conversas da CLI (/resume)…'
+        ? translate('agentes.retomada.semConversaLista')
+        : translate('agentes.retomada.abrindoLista')
     case 'new':
-      return 'Abrindo uma conversa nova…'
+      return translate('agentes.retomada.abrindoNova')
     case 'pending':
       return null
   }

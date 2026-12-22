@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { lazy, Suspense } from 'react'
 
 import type { ResolveMarkdownRelativeLink } from './MarkdownLink'
@@ -31,7 +32,7 @@ export function DeferredMarkdownContent({
     <Suspense
       fallback={
         <span className="text-xs text-zinc-500" role="status">
-          Carregando prévia…
+          {translate('markdown.carregando')}
         </span>
       }
     >

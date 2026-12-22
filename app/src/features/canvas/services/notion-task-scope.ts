@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { NotionSchemaProperty, NotionTask } from '../../shared/types/notion'
 import type { RepoCard, RepoGroupFilter } from './notion-repo-board'
 import { findStatusPropertyName, schemaOptionOrder } from './notion-task-sort'
@@ -129,7 +130,7 @@ export function stageChoices(tasks: NotionTask[], schema: Record<string, NotionS
   const order = property ? schemaOptionOrder(schema[property]) : []
   const names = [...order, ...[...counts.keys()].filter((name) => !order.includes(name))]
   return [
-    { value: '', label: 'Todas as etapas' },
+    { value: '', label: translate('notion.etapa.todas') },
     ...names
       .filter((name) => counts.has(name) || name === selected)
       .map((name) => ({ value: name, label: name, meta: String(counts.get(name) ?? 0) })),
@@ -158,7 +159,7 @@ export function repoChoices(
   statusFilter: NotionStatusScope,
 ): RepoChoice[] {
   const count = (card: RepoCard) => (statusFilter === 'open' ? card.open : statusFilter === 'done' ? card.total - card.open : card.total)
-  const allLabel = /reposit/i.test(groupBy) ? 'Todos os repositórios' : `${groupBy}: todos`
+  const allLabel = /reposit/i.test(groupBy) ? translate('notion.repositorio.todos') : translate('notion.grupo.todos', { nome: groupBy })
   const choices: RepoChoice[] = [
     { value: '', label: allLabel },
     ...cards

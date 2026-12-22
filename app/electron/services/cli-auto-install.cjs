@@ -18,6 +18,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { ipcMain } = require('electron')
+const { appText } = require('../core/app-locale.cjs')
 const { trackInstall } = require('../core/active-installs.cjs')
 const { detectCli } = require('../core/cli-detector.cjs')
 const { listOfficialAiClis } = require('../core/official-cli-catalog.cjs')
@@ -73,6 +74,7 @@ const DEFERRED_RETRY_MINUTES = 5
 const AWAITING_NETWORK = {
   message: 'Sem rede; o app tenta de novo quando a conexão voltar.',
   awaitsNetwork: true,
+  code: 'cli.semRede',
 }
 /**
  * Quantas dessas repetições esperam o fabricante publicar o binário desta plataforma:
@@ -144,7 +146,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     state: enabled ? 'idle' : 'disabled',
     message: enabled
       ? 'Verificando as CLIs de IA.'
-      : 'A instalacao automatica das CLIs foi desativada neste ambiente.',
+      : 'A instalação automática das CLIs foi desativada neste ambiente.',
   })
   let running = null
   let startupTimer = null
@@ -232,6 +234,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
   }
 
   function setStatus(next) {
+    // Os pedaços são da frase: frase nova sem eles não herda os anteriores.
+    if (next.message !== undefined) delete status.messageParts
     status = { ...status, updatedAt: new Date().toISOString(), ...next }
     sendStatus(getMainWindow, status)
     return status
@@ -256,7 +260,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           state: 'error',
           message: getErrorMessage(
             error,
-            'Falha na instalacao automatica das CLIs.',
+            'Falha na instalação automática das CLIs.',
           ),
         }),
       )
@@ -274,8 +278,9 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     if (!npmCliPath) {
       return setStatus({
         state: 'error',
+        messageParts: [{ code: 'cli.semInstalador', text: 'O instalador de CLIs não veio junto com esta versão do app. Instale as CLIs pelo gerenciador de modelos.' }],
         message:
-          'O instalador de CLIs nao veio junto com esta versao do app. Instale as CLIs pelo gerenciador de modelos.',
+          'O instalador de CLIs não veio junto com esta versão do app. Instale as CLIs pelo gerenciador de modelos.',
         clis: [],
       })
     }
@@ -351,7 +356,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           ? { state: 'skipped' }
           : {
               state: 'failed',
-              ...(networkFailures.get(cli.id) ? { message: attempts[cli.id]?.message ?? '' } : AWAITING_NETWORK),
+              ...(networkFailures.get(cli.id) ? { message: attempts[cli.id]?.message ?? '', ...codeOf(attempts[cli.id]) } : AWAITING_NETWORK),
             },
       )
     }
@@ -441,12 +446,17 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         redactOptions,
       )
 
+      // O código vai junto da frase, na tela e no estado em disco, para a tela traduzir; a saída do npm não tem um.
+      const coded = result.restored
+        ? { code: 'cli.restaurada', params: { name: cli.name, from: previousVersion, to: latestPackage?.version } }
+        : redactCode(result, redactOptions)
+
       // Um agente abriu a CLI entre a lista de processos e a instalação: é
       // passageiro, não uma falha desta versão; a nova tentativa resolve.
       if (!result.ok && BUSY_OUTPUT.test(String(result.output ?? ''))) {
         updateCliProgress(progress, cli.id, {
           state: 'deferred',
-          message: `Atualizacao adiada: o npm encontrou arquivos da ${cli.name} travados.`,
+          message: `Atualização adiada: o npm encontrou arquivos da ${cli.name} travados.`,
         })
         continue
       }
@@ -457,6 +467,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       updateCliProgress(progress, cli.id, {
         state: result.ok ? 'installed' : 'failed',
         message: safeMessage,
+        ...coded,
         ...(result.restored ? { restored: true } : {}),
         ...(networkFailure && !registryAnswered && !inspectManaged(cli).complete ? AWAITING_NETWORK : {}),
       })
@@ -465,6 +476,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         ...(latestPackage?.version ? { targetVersion: latestPackage.version } : {}),
         ok: result.ok,
         message: safeMessage,
+        ...coded,
         ...(networkFailure ? { network: true } : {}),
         at: new Date().toISOString(),
       }
@@ -505,7 +517,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           from: item.from,
           to: item.to,
           ...(item.origin ? { origin: item.origin } : {}),
-          ...(item.note ? { note: item.note } : {}),
+          ...(item.note ? { note: appText(item.note, item.noteEn ?? item.note) } : {}),
         })
       }
     }
@@ -540,7 +552,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         logQaEvent({
           level: 'warn',
           scope: 'cli:auto-install',
-          message: 'Falha ao verificar o orcamento do cache offline.',
+          message: 'Falha ao verificar o orçamento do cache offline.',
           details: { error: getErrorMessage(error, 'erro desconhecido') },
         })
       }
@@ -559,27 +571,29 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       queue.length === 0 && !progress.some((item) => item.state === 'failed')
         ? {
             state: 'idle',
-            message: allDetected(detections)
-              ? 'Todas as CLIs de IA estao prontas.'
-              : 'Faltam CLIs de IA, e a instalacao automatica ja tentou nesta versao.',
+            ...(allDetected(detections)
+              ? { code: 'cli.todasProntas', message: 'Todas as CLIs de IA estão prontas.' }
+              : { code: 'cli.faltam', message: 'Faltam CLIs de IA, e a instalação automática já tentou nesta versão.' }),
           }
         : summarizeAutoInstall(progress)
 
     const outcome = {
       ...summary,
       ...(summary.state === 'idle' && updates.length > 0 ? { state: 'done' } : {}),
-      message: [
-        summary.message,
-        deferred.length > 0
-          ? `Arquivos travados: ${deferred.join(', ')}; nova tentativa em ${DEFERRED_RETRY_MINUTES} min.`
-          : '',
-        registryUnavailable
-          ? `Registry indisponivel; nova verificacao em ${DEFERRED_RETRY_MINUTES} min.`
-          : '',
-        ...lockedNotices,
-      ]
-        .filter(Boolean)
-        .join(' '),
+      ...joinParts([
+        ...(summary.messageParts ?? [{ code: summary.code, text: summary.message }]),
+        deferred.length > 0 && {
+          code: 'cli.travados',
+          params: { lista: deferred.join(', '), minutos: DEFERRED_RETRY_MINUTES },
+          text: `Arquivos travados: ${deferred.join(', ')}; nova tentativa em ${DEFERRED_RETRY_MINUTES} min.`,
+        },
+        registryUnavailable && {
+          code: 'cli.registry',
+          params: { minutos: DEFERRED_RETRY_MINUTES },
+          text: `Registry indisponível; nova verificação em ${DEFERRED_RETRY_MINUTES} min.`,
+        },
+        ...lockedNotices.map((text) => ({ text })),
+      ]),
       clis: progress,
       updates,
       systemUpdates: systemResults,
@@ -687,12 +701,12 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       const message = redactDiagnosticText(
         ok
           ? item.repair
-            ? `${item.cli.name} do sistema reparada na versao ${item.to}.`
-            : `${item.cli.name} do sistema atualizada de ${item.from ?? 'versao desconhecida'} para ${item.to}.`
+            ? `${item.cli.name} do sistema reparada na versão ${item.to}.`
+            : `${item.cli.name} do sistema atualizada de ${item.from ?? 'versão desconhecida'} para ${item.to}.`
           : result.ok
             ? after?.executableReady === false
-              ? `O npm terminou, mas o executavel da ${item.cli.name} do sistema nao foi materializado.`
-              : `O npm terminou, mas a ${item.cli.name} do sistema continua em ${after?.version ?? 'versao desconhecida'}.`
+              ? `O npm terminou, mas o executável da ${item.cli.name} do sistema não foi materializado.`
+              : `O npm terminou, mas a ${item.cli.name} do sistema continua em ${after?.version ?? 'versão desconhecida'}.`
             : result.restored
               ? describeRestored(`${item.cli.name} do sistema`, item.from, item.to)
               : result.message,
@@ -757,7 +771,10 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       const { cli, install } = item
       const base = { id: cli.id, name: cli.name, from: item.from, to: item.to, origin: install.label }
       if (item.action === 'skipped' && item.locked) {
-        const message = `A atualizacao do ${cli.name} (${install.label}) esta desligada na configuracao do Claude (${item.message}); o app nao mexeu.`
+        const message = appText(
+          `A atualização do ${cli.name} (${install.label}) está desligada na configuração do Claude (${item.message}); o app não mexeu.`,
+          `Updating ${cli.name} (${install.label}) is turned off in the Claude configuration (${item.message}); the app did not touch it.`,
+        )
         results.push({ ...base, action: 'skipped', locked: true, message })
         continue
       }
@@ -791,6 +808,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       }
 
       const note = result.ok ? result.note : undefined
+      const noteEn = result.ok ? result.noteEn : undefined
       const message = redactDiagnosticText(
         result.ok
           ? `${cli.name} (${install.label}) atualizada de ${item.from} para ${result.version}${note ? `; ${note}` : ''}.`
@@ -821,7 +839,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         to: result.ok ? result.version : item.to,
         action: result.ok ? 'updated' : 'failed',
         message,
-        ...(note ? { note } : {}),
+        ...(note ? { note, noteEn } : {}),
       })
     }
     return results
@@ -895,6 +913,12 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
 function updateCliProgress(progress, id, patch) {
   const item = progress.find((candidate) => candidate.id === id)
   if (item) Object.assign(item, patch)
+}
+
+/** Junta as frases mantendo os pedaços com código. */
+function joinParts(candidates) {
+  const messageParts = candidates.filter((part) => part && part.text)
+  return { message: messageParts.map((part) => part.text).join(' '), messageParts }
 }
 
 function createStatus({ state, message }) {
@@ -996,7 +1020,7 @@ function logLatestFallback(id, reason, durationMs, npmLog) {
   logQaEvent({
     level: 'warn',
     scope: 'cli:auto-install',
-    message: 'Registry indisponivel; usando o manifesto de fallback da CLI.',
+    message: 'Registry indisponível; usando o manifesto de fallback da CLI.',
     details: {
       id,
       durationMs,
@@ -1137,6 +1161,8 @@ async function installAndVerifyManagedCli({
     return {
       ...retryResult,
       message: `${firstVerification.message} A reinstalação automática falhou: ${retryResult.message}`,
+      code: 'cli.reinstalacaoFalhou',
+      params: { primeiro: firstVerification.message, segundo: retryResult.message },
       output: combineInstallOutput(
         firstResult.output,
         firstVerification.detail ?? firstVerification.message,
@@ -1169,6 +1195,8 @@ async function installAndVerifyManagedCli({
     ...retryResult,
     ok: false,
     message: `${secondVerification.message ?? firstVerification.message} A reinstalação automática terminou, mas a instalação continua incompleta.`,
+    code: 'cli.incompleta',
+    params: { detalhe: secondVerification.message ?? firstVerification.message },
     output: combineInstallOutput(
       firstResult.output,
       firstVerification.detail ?? firstVerification.message,
@@ -1176,6 +1204,19 @@ async function installAndVerifyManagedCli({
       secondVerification.detail ?? secondVerification.message,
     ),
   }
+}
+
+/** O código de um resultado ou de um registro do estado. Estado antigo não tem, e a tela mostra a frase gravada. */
+function codeOf(entry) {
+  return entry?.code ? { code: entry.code, ...(entry.params ? { params: entry.params } : {}) } : {}
+}
+
+/** Os parâmetros passam pela mesma redação da frase antes de irem ao disco. */
+function redactCode(result, options) {
+  const { code, params } = codeOf(result)
+  if (!params) return code ? { code } : {}
+  const limpos = Object.entries(params).map(([key, value]) => [key, typeof value === 'string' ? redactDiagnosticText(value, options) : value])
+  return { code, params: Object.fromEntries(limpos) }
 }
 
 function describeRestored(name, from, to) {
@@ -1225,7 +1266,7 @@ function writeState(stateFilePath, state) {
       scope: 'cli:auto-install',
       message: getErrorMessage(
         error,
-        'Nao foi possivel registrar as tentativas de instalacao.',
+        'Não foi possível registrar as tentativas de instalação.',
       ),
     })
   }

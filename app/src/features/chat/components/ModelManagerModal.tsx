@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import {
@@ -96,6 +98,7 @@ export function ModelManagerModal({
   onClearModels,
   onRemoveModel,
 }: ModelManagerModalProps) {
+  useI18n() // os textos vêm de translate(); isto redesenha ao trocar o idioma
   const dialog = useResizableDialog('model-manager')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const commandInputRef = useRef<HTMLInputElement>(null)
@@ -141,7 +144,7 @@ export function ModelManagerModal({
       const result = await window.felixo.cli.listOfficial()
 
       if (!result.ok) {
-        setStatus(result.message ?? 'Falha ao detectar CLIs oficiais.')
+        setStatus(result.message ?? translate('cli.falhaDetectar'))
         return
       }
 
@@ -150,7 +153,7 @@ export function ModelManagerModal({
       setStatus(
         error instanceof Error
           ? error.message
-          : 'Falha ao detectar CLIs oficiais.',
+          : translate('cli.falhaDetectar'),
       )
     } finally {
       setIsLoadingOfficialClis(false)
@@ -199,30 +202,29 @@ export function ModelManagerModal({
 
   async function installOfficialCli(cli: OfficialCliCatalogItem) {
     if (!cli.isLauncher && getMissingOfficialModels(cli.models, models).length === 0) {
-      setStatus(`${cli.name} já está importada. Instalação não foi iniciada.`)
+      setStatus(translate('cli.jaImportadaNome', { nome: cli.name }))
       return
     }
 
     if (!window.felixo?.cli?.installOfficial) {
-      setStatus('Instalação automática disponível apenas no app desktop.')
+      setStatus(translate('cli.soDesktop'))
       return
     }
 
     const confirmed = cli.installRequiresConfirmation
       ? window.confirm(
-          `${cli.name} será instalado a partir do código remoto indicado em ${cli.installUrl}. ` +
-            'A instalação pode executar código no seu computador. Deseja continuar?',
+          translate('cli.confirmarInstalacao', { nome: cli.name, url: String(cli.installUrl) }),
         )
       : true
 
     if (!confirmed) {
-      setStatus(`Instalação de ${cli.name} cancelada.`)
+      setStatus(translate('cli.instalacaoCancelada', { nome: cli.name }))
       return
     }
 
     setBusyOfficialCliId(cli.id)
     setInstallingCliId(cli.id)
-    setStatus(`Instalando ${cli.name}...`)
+    setStatus(translate('cli.instalando', { nome: cli.name }))
 
     try {
       const result = await window.felixo.cli.installOfficial({
@@ -231,13 +233,13 @@ export function ModelManagerModal({
       })
 
       if (!result.ok) {
-        setStatus(result.message ?? `Falha ao instalar ${cli.name}.`)
+        setStatus(result.message ?? translate('cli.falhaInstalar', { nome: cli.name }))
         return
       }
 
       if (result.cli && !result.cli.detected) {
         setStatus(
-          `${cli.name} instalado, mas o comando ainda não apareceu no PATH.`,
+          translate('cli.semPath', { nome: cli.name }),
         )
         await refreshOfficialDetection()
         return
@@ -247,26 +249,26 @@ export function ModelManagerModal({
       // repetiu sozinha com --break-system-packages — vale dizer isso em vez
       // de esconder que precisou de uma segunda tentativa.
       const notaPep668 = result.retriedWithBreakSystemPackages
-        ? ' (o Python deste sistema exigiu uma segunda tentativa com --break-system-packages.)'
+        ? translate('cli.notaPython')
         : ''
       // A conexão caiu no meio e o instalador repetiu sozinho até funcionar.
       const notaRede = result.networkRetries
-        ? ' (a conexão falhou no meio e a instalação foi repetida sozinha.)'
+        ? translate('cli.notaRede')
         : ''
       const notas = `${notaPep668}${notaRede}`
 
       if (cli.isLauncher) {
         setStatus(
-          `${cli.name} instalado. Interface, modelo e chave ficam na configuração de spawn; o menu manual continua disponível.${notas}`,
+          translate('cli.instaladoLauncher', { nome: cli.name, notas }),
         )
       } else {
         importOfficialModels(result.models ?? cli.models)
-        setStatus(`${cli.name} instalado e importado.${notas}`)
+        setStatus(translate('cli.instaladoImportado', { nome: cli.name, notas }))
       }
       await refreshOfficialDetection()
     } catch (error) {
       setStatus(
-        error instanceof Error ? error.message : `Falha ao instalar ${cli.name}.`,
+        error instanceof Error ? error.message : translate('cli.falhaInstalar', { nome: cli.name }),
       )
     } finally {
       setBusyOfficialCliId(null)
@@ -276,13 +278,13 @@ export function ModelManagerModal({
 
   /** Só pede o cancelamento; o resultado da própria instalação diz como terminou. */
   async function cancelOfficialCliInstall(cli: OfficialCliCatalogItem) {
-    setStatus(`Cancelando a instalação de ${cli.name}...`)
+    setStatus(translate('cli.cancelando', { nome: cli.name }))
     await window.felixo?.cli?.cancelInstallOfficial?.({ id: cli.id })
   }
 
   async function openOfficialLogin(cli: OfficialCliCatalogItem) {
     if (!window.felixo?.cli?.openOfficialLogin) {
-      setStatus(`Abra ${cli.loginCommand} no terminal para autenticar.`)
+      setStatus(translate('cli.abraTerminal', { comando: String(cli.loginCommand) }))
       return
     }
 
@@ -294,18 +296,18 @@ export function ModelManagerModal({
       if (!result.ok) {
         setStatus(
           result.manualCommand
-            ? `${result.message} Comando: ${result.manualCommand}`
-            : result.message ?? `Falha ao abrir login de ${cli.name}.`,
+            ? translate('cli.comandoManual', { mensagem: String(result.message), comando: result.manualCommand })
+            : result.message ?? translate('cli.falhaLogin', { nome: cli.name }),
         )
         return
       }
 
-      setStatus(result.message ?? `Login de ${cli.name} aberto no terminal.`)
+      setStatus(result.message ?? translate('cli.loginAberto', { nome: cli.name }))
     } catch (error) {
       setStatus(
         error instanceof Error
           ? error.message
-          : `Falha ao abrir login de ${cli.name}.`,
+          : translate('cli.falhaLogin', { nome: cli.name }),
       )
     } finally {
       setBusyOfficialCliId(null)
@@ -330,7 +332,7 @@ export function ModelManagerModal({
   ): Promise<OfficialCliAccountStatus | null> {
     if (!window.felixo?.cli?.getOfficialAccountStatus) {
       setStatus(
-        `Rode ${cli.statusCommand ?? `${cli.command} login status`} no terminal.`,
+        translate('cli.rodeStatus', { comando: cli.statusCommand ?? `${cli.command} login status` }),
       )
       return null
     }
@@ -343,7 +345,7 @@ export function ModelManagerModal({
       })
 
       if (!result.ok) {
-        setStatus(result.message ?? `Falha ao consultar conta de ${cli.name}.`)
+        setStatus(result.message ?? translate('cli.falhaConta', { nome: cli.name }))
         return null
       }
 
@@ -353,7 +355,7 @@ export function ModelManagerModal({
       setStatus(
         error instanceof Error
           ? error.message
-          : `Falha ao consultar conta de ${cli.name}.`,
+          : translate('cli.falhaConta', { nome: cli.name }),
       )
       return null
     } finally {
@@ -371,7 +373,7 @@ export function ModelManagerModal({
   async function requestOfficialAccountSwitch(cli: OfficialCliCatalogItem) {
     if (!window.felixo?.cli?.switchOfficialAccount) {
       setStatus(
-        `Rode ${cli.switchAccountCommand ?? `${cli.command} logout`} e depois ${cli.loginCommand} no terminal.`,
+        translate('cli.rodeTroca', { sair: cli.switchAccountCommand ?? `${cli.command} logout`, entrar: String(cli.loginCommand) }),
       )
       return
     }
@@ -392,7 +394,7 @@ export function ModelManagerModal({
       setStatus(
         error instanceof Error
           ? error.message
-          : `Falha ao preparar a troca de conta de ${cli.name}.`,
+          : translate('cli.falhaPrepararTroca', { nome: cli.name }),
       )
     } finally {
       setBusyOfficialCliId(null)
@@ -417,7 +419,7 @@ export function ModelManagerModal({
     }
 
     setBusyOfficialCliId(cli.id)
-    setStatus(`Desconectando conta atual de ${cli.name}...`)
+    setStatus(translate('cli.desconectando', { nome: cli.name }))
 
     try {
       const result = await window.felixo.cli.switchOfficialAccount({
@@ -428,8 +430,8 @@ export function ModelManagerModal({
       if (!result.ok) {
         setStatus(
           result.manualCommand
-            ? `${result.message} Comando: ${result.manualCommand}`
-            : result.message ?? `Falha ao trocar conta de ${cli.name}.`,
+            ? translate('cli.comandoManual', { mensagem: String(result.message), comando: result.manualCommand })
+            : result.message ?? translate('cli.falhaTrocar', { nome: cli.name }),
         )
         return
       }
@@ -445,7 +447,7 @@ export function ModelManagerModal({
       setStatus(
         error instanceof Error
           ? error.message
-          : `Falha ao trocar conta de ${cli.name}.`,
+          : translate('cli.falhaTrocar', { nome: cli.name }),
       )
     } finally {
       setBusyOfficialCliId(null)
@@ -460,14 +462,14 @@ export function ModelManagerModal({
     }
 
     if (missingModels.length === 0) {
-      setStatus('Essas CLIs oficiais já estão importadas.')
+      setStatus(translate('cli.jaImportadas'))
       return
     }
 
     setStatus(
       missingModels.length === 1
-        ? `Modelo "${missingModels[0].name}" importado.`
-        : `${missingModels.length} modelos oficiais importados.`,
+        ? translate('cli.modeloImportado', { nome: missingModels[0].name })
+        : translate('cli.modelosImportados', { total: missingModels.length }),
     )
   }
 
@@ -484,18 +486,18 @@ export function ModelManagerModal({
     if (!formName.trim()) setFormName(selection.name)
     if (!formSource.trim()) setFormSource(selection.source)
     setStatus(
-      'Script selecionado — confira os campos e clique em "Adicionar CLI".',
+      translate('cli.scriptSelecionado'),
     )
   }
 
   function removeModel(model: Model) {
     onRemoveModel(model)
-    setStatus(`Modelo "${model.name}" excluído.`)
+    setStatus(translate('cli.modeloExcluido', { nome: model.name }))
   }
 
   function clearModels() {
     onClearModels()
-    setStatus('Todos os modelos foram excluídos.')
+    setStatus(translate('cli.todosExcluidos'))
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -507,7 +509,7 @@ export function ModelManagerModal({
     const name = rawName || inferModelName('', getFileNameFromCommand(command))
 
     if (!command) {
-      setStatus('Informe o comando da CLI.')
+      setStatus(translate('cli.informeComando'))
       commandInputRef.current?.focus()
       return
     }
@@ -515,12 +517,12 @@ export function ModelManagerModal({
     const nextModel = {
       id: createModelId(name),
       name,
-      source: source || 'CLI instalada no sistema',
+      source: source || translate('cli.instaladaNoSistema'),
       command,
       cliType: detectModelCliType({
         command,
         name,
-        source: source || 'CLI instalada no sistema',
+        source: source || translate('cli.instaladaNoSistema'),
       }),
     }
     const existingModel = models.find((model) =>
@@ -531,7 +533,7 @@ export function ModelManagerModal({
       existingModel &&
       preferModelForDedupe(existingModel, nextModel) === existingModel
     ) {
-      setStatus(`Modelo "${existingModel.name}" já está importado.`)
+      setStatus(translate('cli.modeloJaImportado', { nome: existingModel.name }))
       return
     }
 
@@ -556,21 +558,21 @@ export function ModelManagerModal({
         <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold text-zinc-100">
-              Gerenciar modelos
+              {translate('cli.gerenciar')}
             </h2>
             <p className="mt-1 text-xs text-zinc-500">
-              Configure CLIs instaladas ou scripts legados.
+              {translate('cli.ajuda')}
             </p>
           </div>
 
           <button
             type="button"
-            title="Fechar"
+            title={translate('comum.fechar')}
             onClick={closeManager}
             className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
           >
             <X size={16} aria-hidden="true" />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{translate('comum.fechar')}</span>
           </button>
         </header>
 
@@ -579,7 +581,7 @@ export function ModelManagerModal({
             <div className="mb-2 flex items-center justify-between gap-3 text-xs font-medium text-zinc-300">
               <span className="flex items-center gap-2">
                 <FilePlus size={14} aria-hidden="true" />
-                Modelos importados
+                {translate('cli.importados')}
               </span>
               {models.length > 0 && (
                 <button
@@ -587,14 +589,14 @@ export function ModelManagerModal({
                   onClick={clearModels}
                   className="felixo-btn rounded-full border border-theme-error/20 px-3 py-1 text-[11px] text-theme-error hover:bg-theme-error/10"
                 >
-                  Limpar todos
+                  {translate('cli.limparTodos')}
                 </button>
               )}
             </div>
             <div className="max-h-48 space-y-1 overflow-y-auto rounded-2xl border border-white/8 bg-black/15 p-2">
               {models.length === 0 ? (
                 <p className="px-2 py-4 text-center text-xs text-zinc-500">
-                  Nenhum modelo importado ainda.
+                  {translate('cli.nenhumModelo')}
                 </p>
               ) : (
                 models.map((model) => (
@@ -617,7 +619,7 @@ export function ModelManagerModal({
                     </div>
                     <button
                       type="button"
-                      title="Remover"
+                      title={translate('chat.remover')}
                       onClick={() => removeModel(model)}
                       className="felixo-btn-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-theme-error/10 hover:text-theme-error"
                     >
@@ -633,13 +635,13 @@ export function ModelManagerModal({
             <div className="mb-2 flex items-center justify-between gap-3 text-xs font-medium text-zinc-300">
               <span className="flex items-center gap-2">
                 <Terminal size={14} aria-hidden="true" />
-                CLIs oficiais
+                {translate('cli.oficiais')}
               </span>
               <div className="flex items-center gap-1">
                 {cliDiagnosis.available && (
                   <button
                     type="button"
-                    title="Diagnosticar CLIs: explica por que uma CLI não aparece, sem instalar nada"
+                    title={translate('cli.diagnosticarAjuda')}
                     onClick={cliDiagnosis.run}
                     disabled={cliDiagnosis.state.running}
                     className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
@@ -649,12 +651,12 @@ export function ModelManagerModal({
                     ) : (
                       <Stethoscope size={14} aria-hidden="true" />
                     )}
-                    <span className="sr-only">Diagnosticar CLIs</span>
+                    <span className="sr-only">{translate('cli.diagnosticar')}</span>
                   </button>
                 )}
                 <button
                   type="button"
-                  title="Atualizar detecção"
+                  title={translate('cli.atualizarDeteccao')}
                   onClick={() => void refreshOfficialDetection()}
                   disabled={isLoadingOfficialClis}
                   className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
@@ -664,7 +666,7 @@ export function ModelManagerModal({
                     aria-hidden="true"
                     className={isLoadingOfficialClis ? 'animate-spin' : ''}
                   />
-                  <span className="sr-only">Atualizar detecção</span>
+                  <span className="sr-only">{translate('cli.atualizarDeteccao')}</span>
                 </button>
               </div>
             </div>
@@ -672,7 +674,7 @@ export function ModelManagerModal({
             {pendingSwitch && (
               <div className="mb-2 space-y-2 rounded-2xl border border-theme-error/30 bg-theme-error/6 p-3 text-[11px] text-zinc-300">
                 <p className="text-xs font-medium text-zinc-100">
-                  Trocar a conta de {pendingSwitch.cli.name}?
+                  {translate('cli.trocarContaDe')} {pendingSwitch.cli.name}?
                 </p>
 
                 <p>
@@ -706,7 +708,7 @@ export function ModelManagerModal({
                     disabled={busyOfficialCliId !== null}
                     className="felixo-btn-icon h-8 rounded-lg px-3 text-xs text-zinc-300 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Cancelar
+                    {translate('config.cancelar')}
                   </button>
                   <button
                     type="button"
@@ -716,7 +718,7 @@ export function ModelManagerModal({
                     disabled={busyOfficialCliId !== null}
                     className="felixo-btn-icon h-8 rounded-lg border border-theme-error/40 px-3 text-xs text-theme-error hover:bg-theme-error/10 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Desconectar e abrir login
+                    {translate('cli.desconectarAbrir')}
                   </button>
                 </div>
               </div>
@@ -730,7 +732,7 @@ export function ModelManagerModal({
                   <CliDiagnosisList diagnoses={cliDiagnosis.state.report.diagnoses} />
                 ) : (
                   <p className="px-2 py-4 text-center text-xs text-zinc-500">
-                    Nenhuma CLI oficial detectada ainda.
+                    {translate('cli.nenhumaDetectada')}
                   </p>
                 )
               ) : (
@@ -770,7 +772,7 @@ export function ModelManagerModal({
                           </div>
                           {cli.isLauncher && (
                             <p className="mt-1 text-[11px] text-zinc-400">
-                              Launcher: interface, modelo e chave são configurados na tela de spawn.
+                              {translate('cli.launcher')}
                             </p>
                           )}
                           {cli.id === 'openia' && cli.outdated && (
@@ -795,31 +797,31 @@ export function ModelManagerModal({
                           {installingCliId === cli.id ? (
                             <button
                               type="button"
-                              title={`Cancelar a instalação de ${cli.name}`}
-                              aria-label={`Cancelar a instalação de ${cli.name}`}
+                              title={translate('cli.cancelarInstalacao', { nome: cli.name })}
+                              aria-label={translate('cli.cancelarInstalacao', { nome: cli.name })}
                               onClick={() => void cancelOfficialCliInstall(cli)}
                               className="felixo-btn-icon h-8 rounded-lg px-3 text-xs text-zinc-300 hover:bg-white/8 hover:text-zinc-100"
                             >
-                              Cancelar
+                              {translate('config.cancelar')}
                             </button>
                           ) : cli.detected && cli.isLauncher ? (
                             <button
                               type="button"
-                              title="Abrir menu manual do Openia"
+                              title={translate('cli.menuOpenia')}
                               onClick={() => void openOfficialLogin(cli)}
                               disabled={isAnyOfficialCliBusy}
                               className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               <Terminal size={14} aria-hidden="true" />
-                              <span className="sr-only">Abrir menu manual do Openia</span>
+                              <span className="sr-only">{translate('cli.menuOpenia')}</span>
                             </button>
                           ) : cli.detected ? (
                             <button
                               type="button"
                               title={
                                 isImported
-                                  ? 'CLI já importada'
-                                  : 'Importar CLI oficial'
+                                  ? translate('cli.jaImportada')
+                                  : translate('cli.importarOficial')
                               }
                               onClick={() => importOfficialModels(cli.models)}
                               disabled={isImported || isAnyOfficialCliBusy}
@@ -828,8 +830,8 @@ export function ModelManagerModal({
                               <Plus size={14} aria-hidden="true" />
                               <span className="sr-only">
                                 {isImported
-                                  ? 'CLI já importada'
-                                  : 'Importar CLI oficial'}
+                                  ? translate('cli.jaImportada')
+                                  : translate('cli.importarOficial')}
                               </span>
                             </button>
                           ) : offerInstall ? (
@@ -837,8 +839,8 @@ export function ModelManagerModal({
                               type="button"
                               title={
                                 isImported
-                                  ? 'CLI já importada'
-                                  : `Instalar ${cli.name}`
+                                  ? translate('cli.jaImportada')
+                                  : translate('cli.instalarNome', { nome: cli.name })
                               }
                               onClick={() => void installOfficialCli(cli)}
                               disabled={isImported || isAnyOfficialCliBusy}
@@ -846,7 +848,7 @@ export function ModelManagerModal({
                             >
                               <Download size={14} aria-hidden="true" />
                               <span className="sr-only">
-                                Instalar {cli.name}
+                                {translate('cli.instalar')} {cli.name}
                               </span>
                             </button>
                           ) : null}
@@ -866,7 +868,7 @@ export function ModelManagerModal({
                             <>
                               <button
                                 type="button"
-                                title={`Status da conta ${cli.name}`}
+                                title={translate('cli.statusContaDe', { nome: cli.name })}
                                 onClick={() =>
                                   void checkOfficialAccountStatus(cli)
                                 }
@@ -875,13 +877,13 @@ export function ModelManagerModal({
                               >
                                 <KeyRound size={14} aria-hidden="true" />
                                 <span className="sr-only">
-                                  Status da conta {cli.name}
+                                  {translate('cli.statusConta')} {cli.name}
                                 </span>
                               </button>
 
                               <button
                                 type="button"
-                                title={`Trocar conta ${cli.name}`}
+                                title={translate('cli.trocarContaNome', { nome: cli.name })}
                                 onClick={() =>
                                   void requestOfficialAccountSwitch(cli)
                                 }
@@ -890,7 +892,7 @@ export function ModelManagerModal({
                               >
                                 <LogOut size={14} aria-hidden="true" />
                                 <span className="sr-only">
-                                  Trocar conta {cli.name}
+                                  {translate('cli.trocarConta')} {cli.name}
                                 </span>
                               </button>
                             </>
@@ -913,7 +915,7 @@ export function ModelManagerModal({
           <form className="space-y-3 rounded-2xl border border-white/8 bg-black/10 p-3" onSubmit={handleSubmit}>
             <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
               <Plus size={14} aria-hidden="true" />
-              Adicionar CLI
+              {translate('cli.adicionar')}
             </div>
 
             <input
@@ -924,29 +926,29 @@ export function ModelManagerModal({
             />
 
             <label className="block text-xs text-zinc-400">
-              Comando da CLI
+              {translate('cli.comando')}
               <div className="mt-1 flex gap-2">
                 <input
                   ref={commandInputRef}
-                  placeholder="codex, claude ou gemini"
+                  placeholder={translate('cli.comandoExemplo')}
                   value={formCommand}
                   onChange={(event) => setFormCommand(event.target.value)}
                   className="h-10 min-w-0 flex-1 rounded-2xl border border-white/8 bg-(--color-input) px-3 font-mono text-xs text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
                 />
                 <button
                   type="button"
-                  title="Escolher script legado"
+                  title={translate('cli.escolherScript')}
                   onClick={() => fileInputRef.current?.click()}
                   className="felixo-btn-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/8 text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
                 >
                   <FolderOpen size={16} aria-hidden="true" />
-                  <span className="sr-only">Escolher script legado</span>
+                  <span className="sr-only">{translate('cli.escolherScript')}</span>
                 </button>
               </div>
             </label>
 
             <label className="block text-xs text-zinc-400">
-              Nome
+              {translate('chat.nome')}
               <input
                 placeholder="Codex CLI"
                 value={formName}
@@ -956,9 +958,9 @@ export function ModelManagerModal({
             </label>
 
             <label className="block text-xs text-zinc-400">
-              Origem
+              {translate('cli.origem')}
               <input
-                placeholder="CLI instalada no sistema"
+                placeholder={translate('cli.instaladaNoSistema')}
                 value={formSource}
                 onChange={(event) => setFormSource(event.target.value)}
                 className="mt-1 h-10 w-full rounded-2xl border border-white/8 bg-(--color-input) px-3 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
@@ -970,7 +972,7 @@ export function ModelManagerModal({
               className="felixo-btn flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-zinc-100 text-sm font-medium text-zinc-950 hover:bg-white focus:outline-hidden! focus:ring-2 focus:ring-zinc-100 focus:ring-offset-2 focus:ring-offset-(--color-panel)"
             >
               <Plus size={16} aria-hidden="true" />
-              Adicionar CLI
+              {translate('cli.adicionar')}
             </button>
 
             {status && (
@@ -998,7 +1000,7 @@ function buildSwitchDoneMessage(
 ): string {
   const base =
     message ??
-    `Conta de ${pending.cli.name} desconectada. Login oficial aberto no terminal.`
+    translate('cli.contaDesconectada', { nome: pending.cli.name })
 
   if (pending.sessions.length === 0) {
     return base
@@ -1006,7 +1008,7 @@ function buildSwitchDoneMessage(
 
   const labels = pending.sessions.map(formatSessionLabel).join(', ')
 
-  return `${base} Reinicie pelo cartão quando um destes terminais perder a autorização: ${labels}.`
+  return translate('cli.reinicie', { base, terminais: labels })
 }
 
 async function createSelectionFromBrowserFile(
@@ -1020,11 +1022,11 @@ async function createSelectionFromBrowserFile(
   return {
     name,
     command,
-    source: 'Script local',
+    source: translate('cli.scriptLocal'),
     cliType: detectModelCliType({
       command,
       name,
-      source: 'Script local',
+      source: translate('cli.scriptLocal'),
     }),
   }
 }

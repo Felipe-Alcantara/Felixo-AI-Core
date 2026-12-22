@@ -43,7 +43,7 @@ export function AgentUsageLimitsModal({ isOpen, onClose, onOpenLogin }: AgentUsa
         {...dialog.frameProps}
         role="dialog"
         aria-modal="true"
-        aria-label="Limites e uso"
+        aria-label={t('limites.titulo')}
         className="relative flex max-h-[92vh] w-full max-w-[860px] flex-col rounded-2xl border border-white/10 bg-(--color-panel) shadow-shell"
         onClick={(event) => event.stopPropagation()}
       >
@@ -51,18 +51,18 @@ export function AgentUsageLimitsModal({ isOpen, onClose, onOpenLogin }: AgentUsa
           <span className="felixo-settings-icon">
             <Gauge size={16} aria-hidden="true" />
           </span>
-          <h2 className="flex-1 text-sm font-semibold text-zinc-100">Limites e uso</h2>
+          <h2 className="flex-1 text-sm font-semibold text-zinc-100">{t('limites.titulo')}</h2>
           <button type="button" title={t('limites.gerenciarAjuda')} onClick={manageAccounts} className="felixo-btn felixo-settings-btn">
             {t('limites.gerenciar')}
           </button>
           <button
             type="button"
-            title="Fechar"
+            title={t('comum.fechar')}
             onClick={onClose}
             className="felixo-btn-icon flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
           >
             <X size={16} aria-hidden="true" />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{t('comum.fechar')}</span>
           </button>
         </header>
 

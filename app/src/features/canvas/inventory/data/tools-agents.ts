@@ -782,7 +782,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'só estado local; não há chamada que falhe',
       },
       {
-        locator: 'Fechar configurações',
+        locator: "t('config.fechar')",
         kind: 'button',
         effect: 'fecha o diálogo (Esc também) e devolve o foco a quem abriu',
         failure: 'só estado local; não há chamada que falhe',
@@ -837,7 +837,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e a instrução personalizada anterior continua valendo.',
       },
       {
-        locator: 'label="Sempre lembrar o agente do padrão de qualidade"',
+        locator: "label={t('config.qualidade.titulo')}",
         kind: 'toggle',
         effect: 'Liga/desliga o lembrete e grava na hora (canvas:set-quality-standard com enabled), avisando o canvas pelo evento felixo:configuracoes-prompt-salvo com o texto já gravado, não o rascunho; habilita/desabilita o texto e a subopção Workflow',
         failure: 'Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho',
@@ -855,14 +855,14 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e o texto personalizado anterior continua valendo',
       },
       {
-        locator: 'label="Incluir o Workflow no contexto inicial"',
+        locator: "label={t('config.workflow.titulo')}",
         kind: 'toggle',
         effect: 'Subopção do padrão de qualidade: liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado) e grava na hora, pela mesma regra do liga/desliga pai (canvas:set-quality-standard com workflowEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio',
         failure: 'Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho',
         disabledWhen: 'padrão de qualidade desligado',
       },
       {
-        locator: 'label="Incluir o complemento do Notion"',
+        locator: "label={t('config.notion.titulo')}",
         kind: 'toggle',
         effect: 'Liga/desliga o complemento do Notion do WORKFLOW 3.0 nos agentes novos (nasce desligado) e grava na hora (canvas:set-quality-standard com workflowNotionEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio',
         failure: 'Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho',
@@ -931,7 +931,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'modal',
     owner: 'src/features/settings/topicos/Geral.tsx',
     states: {
-      normal: 'Iniciar com o sistema, Ao fechar a janela, Idioma (rotulado "Parcial"), Abrir o tutorial no primeiro uso, Redefinir tutoriais, Atualizações (versão, última verificação, estado) e Instalar e atualizar as CLIs sozinho (desligada, um aviso diz o que deixa de funcionar), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente',
+      normal: 'Iniciar com o sistema, Ao fechar a janela, Idioma, Abrir o tutorial no primeiro uso, Redefinir tutoriais, Atualizações (versão, última verificação, estado) e Instalar e atualizar as CLIs sozinho (desligada, um aviso diz o que deixa de funcionar), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente',
       loading: 'Ao fechar a janela mostra "Carregando…" e o tutorial/atualizações ficam sem a chave até o processo principal responder',
       pending: 'Redefinir tutoriais mostra a confirmação na própria tela (role=group); depois de mudar o tutorial automático aparece o "Reiniciar agora" (vale na próxima abertura)',
       error: 'role=alert com a mensagem do processo principal quando uma escolha não grava; a escolha mostrada continua a que vale',
@@ -940,13 +940,13 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'aria-label="Ao fechar a janela"',
+        locator: "aria-label={t('config.fechar.titulo')}",
         kind: 'select',
         effect: 'closeBehavior.set grava no processo principal (SQLite app.closeBehavior) "tray" ou "quit" ao mudar; vale já no próximo X: na bandeja o TrayController esconde a janela e os agentes seguem, em "quit" o X cai na guarda de fechamento (pergunta antes se houver terminal vivo) e o texto dela deixa de falar em bandeja',
         failure: 'Valor desconhecido é recusado ({ ok: false }); com falha de IPC ou do banco a mensagem aparece em role=alert e a escolha mostrada não muda',
       },
       {
-        locator: 'label="Abrir o tutorial no primeiro uso"',
+        locator: "label={t('config.tutorial.titulo')}",
         kind: 'toggle',
         effect: 'onboarding.setAutoOpen grava app.onboardingAutoOpen (SQLite) ao mudar; o onboarding:read passa a devolver autoOpen: false (reason "preferencia") e a store não abre o tutorial nem os avisos de novidade sozinha; vale a partir da próxima abertura do app, então aparece o "Reiniciar agora"',
         failure: 'Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave não muda',
@@ -983,14 +983,14 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Sem versão encontrada o processo principal recusa; com erro de rede o status vira "error" e a mensagem aparece em role=alert',
       },
       {
-        locator: 'label="Baixar atualizações automaticamente"',
+        locator: "label={t('config.atualizacoes.automatico')}",
         kind: 'toggle',
         effect: 'updates.setAutoDownload grava app.autoDownloadUpdates (SQLite) e muda autoUpdater.autoDownload na hora; desligado, a versão encontrada espera o Baixar agora e o aviso manda para Configurações → Geral',
         failure: 'Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave segue o status do updater',
         disabledWhen: 'Antes do primeiro status do updater ou sem a ponte',
       },
       {
-        locator: 'label="Instalar e atualizar as CLIs sozinho"',
+        locator: "label={t('config.clis.titulo')}",
         kind: 'toggle',
         effect: 'cliSetup.setAutoInstall grava app.cliAutoInstall (SQLite); desligada, a rodada de abertura, a nova tentativa e o reparo antes de abrir um terminal não acontecem (o que já está rodando termina; Tentar de novo e Instalar continuam); ligada, uma rodada começa na hora',
         failure: 'Não booleano é recusado; com falha de IPC ou do banco a mensagem aparece em role=alert e a chave não muda; sem conseguir ler (ou sem a ponte) a chave não é desenhada',
@@ -1105,10 +1105,10 @@ export const agentToolSurfaces: InventoryElement[] = [
       error: 'role=alert: entrada obrigatória vazia, ferramenta ausente com o jeito de instalar, perfil de execução sem suporte ou catálogo de prompts ilegível; nada é criado',
     },
     controls: [
-      { locator: 'aria-label="Fechar abertura do preset"', kind: 'button', trigger: 'clique ou Esc', effect: 'Desiste: nenhum bloco é criado, mesmo com a conferência em andamento', failure: 'sem falha própria' },
+      { locator: "aria-label={t('blocos.presetAbrir.fechar')}", kind: 'button', trigger: 'clique ou Esc', effect: 'Desiste: nenhum bloco é criado, mesmo com a conferência em andamento', failure: 'sem falha própria' },
       { locator: 'options={[{ value: \'\', label: input.type', kind: 'select', effect: 'Valor das entradas de escolha e de bloco do canvas; o bloco vira referência com o caminho do arquivo ou tipo e id', failure: 'Bloco que sumiu vira entrada vazia; se for obrigatória, o diálogo pede de novo' },
-      { locator: 'Cancelar', kind: 'button', effect: 'Mesmo efeito do Fechar', failure: 'sem falha própria' },
-      { locator: "'Tentar de novo' : 'Abrir agente'", kind: 'button', effect: 'preparePresetLaunch confere perfil, entradas e ferramentas, resolve os prompts do catálogo e devolve o que o canvas usa para criar o bloco', failure: 'A mensagem aparece no diálogo, que continua aberto', disabledWhen: 'durante a conferência' },
+      { locator: "t('blocos.cancelar')", kind: 'button', effect: 'Mesmo efeito do Fechar', failure: 'sem falha própria' },
+      { locator: "'blocos.tentarDeNovo'", kind: 'button', effect: 'preparePresetLaunch confere perfil, entradas e ferramentas, resolve os prompts do catálogo e devolve o que o canvas usa para criar o bloco', failure: 'A mensagem aparece no diálogo, que continua aberto', disabledWhen: 'durante a conferência' },
     ],
     persistence: ['nenhuma: as respostas só vão para o agente criado'],
     ipc: ['agent-tools:check', 'automations:list', 'canvas-file:resolve'],
@@ -1129,8 +1129,8 @@ export const agentToolSurfaces: InventoryElement[] = [
       error: 'Mensagem do Notion ao listar conexões ou databases',
     },
     controls: [
-      { locator: 'aria-label={`${label}: conexão`}', kind: 'select', effect: 'Troca a conexão e limpa o database até a lista nova chegar', failure: 'Lista que falha mostra a mensagem do Notion' },
-      { locator: 'aria-label={`${label}: database`}', kind: 'select', effect: 'Escolhe o database; o agente recebe o database_id e a conexão vira NOTION_TOKEN só no terminal dele', failure: 'Sem database, a entrada fica vazia e a abertura pede de novo', disabledWhen: 'sem lista de databases' },
+      { locator: 'blocos.notion.rotuloConexao', kind: 'select', effect: 'Troca a conexão e limpa o database até a lista nova chegar', failure: 'Lista que falha mostra a mensagem do Notion' },
+      { locator: 'blocos.notion.rotuloDatabase', kind: 'select', effect: 'Escolhe o database; o agente recebe o database_id e a conexão vira NOTION_TOKEN só no terminal dele', failure: 'Sem database, a entrada fica vazia e a abertura pede de novo', disabledWhen: 'sem lista de databases' },
     ],
     persistence: ['nenhuma: a escolha vai só para o agente criado'],
     ipc: ['notion:connections:list', 'notion:databases:list'],
@@ -1572,7 +1572,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'sem falha própria; o erro da leitura aparece como mensagem',
       },
       {
-        locator: 'Por projeto',
+        locator: "label: 'custo.porProjeto'",
         kind: 'button',
         effect: 'Troca o agrupamento da tabela (aria-pressed), sem nova leitura',
         failure: 'sem falha própria',
@@ -2229,7 +2229,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Script que sumiu (removido pela CLI) devolve "Script não encontrado." no alerta.',
       },
       {
-        locator: "aria-label={`${aberto ? 'Ocultar' : 'Ver'} o código de ${script.nome}`}",
+        locator: "t(aberto ? 'scripts.ocultarDe' : 'scripts.verDe', { nome: script.nome })",
         kind: 'button',
         effect: 'Mostra ou esconde o código instalado, abaixo do item (um por vez).',
         failure: 'sem falha própria',
@@ -2259,7 +2259,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'aria-label="Gerenciar scripts de usuário"',
+        locator: "aria-label={t('blocos.scripts.gerenciarRotulo')}",
         kind: 'button',
         effect: 'Abre Configurações no tópico Navegador, na seção Scripts de usuário.',
         failure: 'sem falha própria',
@@ -2609,7 +2609,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'label={ROTULO}',
+        locator: "label={t('gmail.permitir')}",
         kind: 'toggle',
         effect: 'Desligado (padrão): os terminais Claude abertos pelo app recebem as regras que tiram enviar, responder e encaminhar do conector Gmail. Ligado: essas ferramentas passam a perguntar antes. Rascunhar, rotular e apagar perguntam nos dois; sem tela, nada que escreva é entregue.',
         failure: 'role="alert"; a opção não muda.',
@@ -2644,7 +2644,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'label={ROTULO}',
+        locator: 'label={t(ROTULO)}',
         kind: 'toggle',
         effect: 'Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com apagar e criar repositório fora da sessão. Mesclar e enviar arquivos só existem atrás de uma confirmação no app, pedida a cada chamada (a mesma pergunta do felixo perguntar). O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset.',
         failure: 'role="alert"; o cadastro não muda.',

@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import { AlignLeft, Bug, Download, FileJson, FileText, X } from 'lucide-react'
 import type { ExportFormat } from '../services/chat-export'
@@ -19,6 +20,7 @@ export function ChatExportModal({
   onClose,
   onExport,
 }: ChatExportModalProps) {
+  const { t } = useI18n()
   const dialog = useResizableDialog('chat-export')
   const [fileName, setFileName] = useState(suggestedFileName)
 
@@ -50,30 +52,30 @@ export function ChatExportModal({
         <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold text-zinc-100">
-              Exportar chat
+              {t('chat.export.titulo')}
             </h2>
             <p className="mt-1 text-xs text-zinc-500">
-              {messagesCount} mensagens com conteúdo.
+              {messagesCount} {t('chat.export.mensagens')}
             </p>
             <p className="mt-1 max-w-[340px] text-xs text-zinc-600">
-              Use o pacote de analise para juntar chat, QA Logger e logs completos da CLI.
+              {t('chat.export.ajuda')}
             </p>
           </div>
 
           <button
             type="button"
-            title="Fechar"
+            title={t('comum.fechar')}
             onClick={onClose}
             className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
           >
             <X size={16} aria-hidden="true" />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{t('comum.fechar')}</span>
           </button>
         </header>
 
         <div className="space-y-3 px-5 py-5">
           <label className="block text-xs font-medium text-zinc-400">
-            Nome do arquivo
+            {t('chat.export.arquivo')}
             <input
               type="text"
               value={fileName}
@@ -89,7 +91,7 @@ export function ChatExportModal({
             className="felixo-btn flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-(--f-core-active)/5 px-4 py-3 text-left text-sm text-(--f-core-white) hover:bg-(--f-core-active)/10"
           >
             <Bug size={18} aria-hidden="true" />
-            Markdown para analise
+            {t('chat.export.analise')}
             <Download size={15} aria-hidden="true" className="ml-auto" />
           </button>
 
@@ -100,7 +102,7 @@ export function ChatExportModal({
             className="felixo-btn flex w-full items-center gap-3 rounded-2xl border border-white/8 bg-black/10 px-4 py-3 text-left text-sm text-zinc-200 hover:bg-white/8 disabled:cursor-not-allowed disabled:text-zinc-600 disabled:hover:bg-black/10"
           >
             <FileJson size={18} aria-hidden="true" />
-            JSON compacto
+            {t('chat.export.json')}
             <Download size={15} aria-hidden="true" className="ml-auto" />
           </button>
 
@@ -122,7 +124,7 @@ export function ChatExportModal({
             className="felixo-btn flex w-full items-center gap-3 rounded-2xl border border-white/8 bg-black/10 px-4 py-3 text-left text-sm text-zinc-200 hover:bg-white/8 disabled:cursor-not-allowed disabled:text-zinc-600 disabled:hover:bg-black/10"
           >
             <AlignLeft size={18} aria-hidden="true" />
-            Texto simples
+            {t('chat.export.texto')}
             <Download size={15} aria-hidden="true" className="ml-auto" />
           </button>
         </div>

@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * A ordem do "Salvar placa de vídeo", fora do componente para ser testada sem
  * DOM (o vitest daqui roda em `node`).
@@ -36,7 +37,7 @@ export async function runGpuSave(steps: GpuSaveStep, heldBefore: boolean): Promi
   try {
     result = await steps.save()
   } catch {
-    result = { ok: false, message: 'Não foi possível salvar a placa de vídeo.' }
+    result = { ok: false, message: translate('gpu.falhaPlaca') }
   }
   steps.setMessage(result.message)
   if (result.ok) steps.clearDraft()

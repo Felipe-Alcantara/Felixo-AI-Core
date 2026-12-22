@@ -15,6 +15,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { execFile } = require('node:child_process')
 const { redactSensitiveText } = require('./secret-redaction.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const GIT_TIMEOUT_MS = 120_000
 const GIT_MAX_BUFFER = 4 * 1024 * 1024
@@ -49,6 +50,25 @@ const REPO_STATE_LABELS = Object.freeze({
   FETCH_ERROR: 'Erro no fetch',
   GIT_ERROR: 'Erro do git',
 })
+
+const REPO_STATE_LABELS_EN = {
+  UP_TO_DATE: 'Up to date',
+  NEEDS_PULL: 'Needs pull',
+  NEEDS_PUSH: 'Needs push',
+  DIVERGED: 'Diverged from remote',
+  DIRTY: 'Uncommitted changes',
+  CONFLICT: 'Merge/rebase in progress',
+  NO_REMOTE: 'No remote configured',
+  NO_UPSTREAM: 'Branch without upstream',
+  DETACHED: 'Detached HEAD',
+  FETCH_ERROR: 'Fetch error',
+  GIT_ERROR: 'Git error',
+}
+
+/** O rótulo na tela, no idioma do app. O relatório e o texto para o agente leem `REPO_STATE_LABELS`. */
+function repoStateLabel(state) {
+  return REPO_STATE_LABELS[state] ? appText(REPO_STATE_LABELS[state], REPO_STATE_LABELS_EN[state]) : state
+}
 
 /** Estados que a sincronização resolve sozinha com segurança. */
 const SAFE_STATES = Object.freeze([REPO_STATES.NEEDS_PULL, REPO_STATES.NEEDS_PUSH])
@@ -98,7 +118,7 @@ const ALLOWED_GIT_COMMANDS = new Set(
  */
 function assertAllowedGitArgs(args) {
   if (!Array.isArray(args)) {
-    throw new Error('Comando Git não permitido.')
+    throw new Error(appText('Comando Git não permitido.', 'Git command not allowed.'))
   }
 
   if (ALLOWED_GIT_COMMANDS.has(args.join('\0'))) return
@@ -112,7 +132,7 @@ function assertAllowedGitArgs(args) {
 
   if (isCommit) return
 
-  throw new Error('Comando Git não permitido.')
+  throw new Error(appText('Comando Git não permitido.', 'Git command not allowed.'))
 }
 
 /**
@@ -123,18 +143,18 @@ function assertAllowedGitArgs(args) {
  */
 function normalizeCommitMessage(message) {
   if (typeof message !== 'string') {
-    throw new Error('Mensagem de commit inválida.')
+    throw new Error(appText('Mensagem de commit inválida.', 'Invalid commit message.'))
   }
 
   const normalized = message.replace(/\s+/g, ' ').trim()
 
   if (!normalized) {
-    throw new Error('Informe uma mensagem de commit.')
+    throw new Error(appText('Informe uma mensagem de commit.', 'Enter a commit message.'))
   }
 
   if (normalized.length > MAX_COMMIT_MESSAGE_LENGTH) {
     throw new Error(
-      `Mensagem de commit deve ter até ${MAX_COMMIT_MESSAGE_LENGTH} caracteres.`,
+      appText(`Mensagem de commit deve ter até ${MAX_COMMIT_MESSAGE_LENGTH} caracteres.`, `The commit message must be at most ${MAX_COMMIT_MESSAGE_LENGTH} characters.`),
     )
   }
 
@@ -175,7 +195,7 @@ function runGit(repoPath, args) {
   // Conta global deslogada: falha com a mensagem, sem rodar o git.
   const sessao = gitEnvProvider()
   if (!sessao.ok) {
-    return Promise.resolve({ code: 1, stdout: '', stderr: sessao.message || 'Conta do GitHub indisponivel.' })
+    return Promise.resolve({ code: 1, stdout: '', stderr: sessao.message || appText('Conta do GitHub indisponivel.', 'GitHub account unavailable.') })
   }
 
   return new Promise((resolve) => {
@@ -217,7 +237,7 @@ function buildStatus(repoPath, state, extra = {}) {
     path: repoPath,
     name: path.basename(repoPath),
     state,
-    stateLabel: REPO_STATE_LABELS[state] ?? state,
+    stateLabel: repoStateLabel(state),
     branch: extra.branch ?? '',
     ahead: extra.ahead ?? 0,
     behind: extra.behind ?? 0,
@@ -239,7 +259,7 @@ async function analyzeRepo(repoPath, { doFetch = true } = {}) {
     return await analyze(repoPath, doFetch)
   } catch (error) {
     return buildStatus(repoPath, REPO_STATES.GIT_ERROR, {
-      detail: redactSensitiveText(error?.message ?? 'falha ao executar o git'),
+      detail: redactSensitiveText(error?.message ?? appText('falha ao executar o git', 'failed to run git')),
     })
   }
 }
@@ -326,13 +346,13 @@ async function analyze(repoPath, doFetch) {
 
   if (upstreamResult.code !== 0) {
     const suffix = dirtyFiles.length
-      ? `; ${dirtyFiles.length} arquivo(s) modificados/não rastreados`
+      ? appText(`; ${dirtyFiles.length} arquivo(s) modificados/não rastreados`, `; ${dirtyFiles.length} modified/untracked file(s)`)
       : ''
 
     return buildStatus(repoPath, REPO_STATES.NO_UPSTREAM, {
       branch,
       dirtyFiles,
-      detail: `branch '${branch}' não rastreia nenhum branch remoto${suffix}`,
+      detail: appText(`branch '${branch}' não rastreia nenhum branch remoto${suffix}`, `branch '${branch}' doesn't track any remote branch${suffix}`),
     })
   }
 
@@ -355,7 +375,7 @@ async function analyze(repoPath, doFetch) {
   if (counts.length !== 2 || counts.some((value) => !Number.isInteger(value))) {
     return buildStatus(repoPath, REPO_STATES.GIT_ERROR, {
       branch,
-      detail: 'git retornou contadores de commits inválidos',
+      detail: appText('git retornou contadores de commits inválidos', 'git returned invalid commit counts'),
     })
   }
 
@@ -367,7 +387,7 @@ async function analyze(repoPath, doFetch) {
       ahead,
       behind,
       dirtyFiles,
-      detail: `${dirtyFiles.length} arquivo(s) modificados/não rastreados`,
+      detail: appText(`${dirtyFiles.length} arquivo(s) modificados/não rastreados`, `${dirtyFiles.length} modified/untracked file(s)`),
     })
   }
 
@@ -376,7 +396,7 @@ async function analyze(repoPath, doFetch) {
       branch,
       ahead,
       behind,
-      detail: 'local e remoto têm commits diferentes; resolva manualmente',
+      detail: appText('local e remoto têm commits diferentes; resolva manualmente', 'local and remote have different commits; resolve manually'),
     })
   }
 
@@ -452,6 +472,7 @@ module.exports = {
   PROBLEM_STATES,
   REPO_STATES,
   REPO_STATE_LABELS,
+  repoStateLabel,
   SAFE_STATES,
   analyzeRepo,
   assertAllowedGitArgs,

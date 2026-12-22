@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { areaDeTransferencia } from '../janelas/multijanela'
 import { resultadoDeIpc, type IpcOutcome } from './ipc-result'
 
@@ -6,8 +7,6 @@ export type AmbienteDeCopia = {
   writeText?: (text: string) => Promise<void>
 }
 
-const SEM_CLIPBOARD = 'Este ambiente não permite copiar para a área de transferência.'
-const RECUSADO = 'Não foi possível copiar para a área de transferência.'
 
 /**
  * Copia texto e diz se copiou. Sem `navigator.clipboard` (contexto sem permissão, janela sem foco) ou com a
@@ -20,12 +19,12 @@ export async function copiarTexto(
     writeText: areaDeTransferencia() ? (valor) => areaDeTransferencia()!.writeText(valor) : undefined,
   },
 ): Promise<IpcOutcome<true>> {
-  if (!ambiente.writeText) return { ok: false, message: SEM_CLIPBOARD }
+  if (!ambiente.writeText) return { ok: false, message: translate('copiar.semSuporte') }
   const escrever = ambiente.writeText
   const desfecho = await resultadoDeIpc(async () => {
     await escrever(text)
     return true as const
-  }, RECUSADO)
+  }, translate('copiar.falha'))
   // A mensagem do navegador ("Document is not focused") não ajuda a pessoa: fica a frase própria.
-  return desfecho.ok ? desfecho : { ok: false, message: RECUSADO }
+  return desfecho.ok ? desfecho : { ok: false, message: translate('copiar.falha') }
 }

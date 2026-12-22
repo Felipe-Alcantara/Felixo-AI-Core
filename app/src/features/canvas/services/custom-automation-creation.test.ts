@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AutomationDefinition } from '../../shared/types/automations'
 import {
   createCustomAutomation,
-  CUSTOM_AUTOMATION_CREATION_FAILED,
-  CUSTOM_AUTOMATION_TEXT_REQUIRED,
+  customAutomationCreationFailed,
+  customAutomationTextRequired,
 } from './custom-automation-creation'
 
 const draft: AutomationDefinition = {
@@ -22,7 +22,7 @@ describe('createCustomAutomation', () => {
 
     await expect(createCustomAutomation(draft, save)).resolves.toEqual({
       status: 'missing-prompt',
-      message: CUSTOM_AUTOMATION_TEXT_REQUIRED,
+      message: customAutomationTextRequired(),
     })
 
     expect(save).not.toHaveBeenCalled()
@@ -62,7 +62,7 @@ describe('createCustomAutomation', () => {
       createCustomAutomation({ ...draft, prompt: 'Prompt válido.' }, save),
     ).resolves.toEqual({
       status: 'failed',
-      message: CUSTOM_AUTOMATION_CREATION_FAILED,
+      message: customAutomationCreationFailed(),
     })
   })
 })

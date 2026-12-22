@@ -143,7 +143,7 @@ describe('card do tutorial (por passo × locale)', () => {
   })
 
   it('idioma sem catálogo cai inteiro em pt-BR, e o lang não mente', () => {
-    const html = renderCard(tourAt(0, 'en-US'))
+    const html = renderCard(tourAt(0, 'fr'))
     expect(attribute(html, 'lang')).toBe('pt-BR')
     expect(html).toContain('Passo 1 de 10')
   })

@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useMemo, useState } from 'react'
 import { FilePlus, Save, Search, StickyNote, Trash2, X } from 'lucide-react'
 import type { ProjectNote } from '../types'
@@ -26,6 +27,7 @@ export function NotesModal({
   onUseAsContext,
   onCreateFromChat,
 }: NotesModalProps) {
+  const { t } = useI18n()
   const dialog = useResizableDialog('notes')
   const [query, setQuery] = useState('')
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null)
@@ -81,7 +83,7 @@ export function NotesModal({
 
     onSaveNote({
       ...selectedNote,
-      title: selectedNote.title.trim() || 'Nota sem título',
+      title: selectedNote.title.trim() || t('chat.nota.semTitulo'),
       updatedAt: new Date().toISOString(),
     })
   }
@@ -91,7 +93,7 @@ export function NotesModal({
       return
     }
 
-    if (!window.confirm(`Excluir a nota "${selectedNote.title}"?`)) {
+    if (!window.confirm(t('chat.nota.excluir', { titulo: selectedNote.title }))) {
       return
     }
 
@@ -111,20 +113,20 @@ export function NotesModal({
       >
         <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
           <div>
-            <h2 className="text-sm font-semibold text-zinc-100">Notas</h2>
+            <h2 className="text-sm font-semibold text-zinc-100">{t('chat.notas')}</h2>
             <p className="mt-1 text-xs text-zinc-500">
-              Tasklists, ideias e rascunhos locais.
+              {t('chat.notas.ajuda')}
             </p>
           </div>
 
           <button
             type="button"
-            title="Fechar"
+            title={t('comum.fechar')}
             onClick={onClose}
             className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
           >
             <X size={16} aria-hidden="true" />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{t('comum.fechar')}</span>
           </button>
         </header>
 
@@ -137,7 +139,7 @@ export function NotesModal({
                 className="felixo-btn flex h-9 flex-1 items-center justify-center gap-2 rounded-2xl border border-white/8 text-xs text-zinc-200 hover:bg-white/8"
               >
                 <FilePlus size={14} aria-hidden="true" />
-                Nova
+                {t('chat.nota.nova')}
               </button>
               <button
                 type="button"
@@ -159,7 +161,7 @@ export function NotesModal({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar"
+                placeholder={t('chat.buscar')}
                 className="h-9 w-full rounded-2xl border border-white/8 bg-black/15 pl-9 pr-3 text-xs text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
               />
             </label>
@@ -167,7 +169,7 @@ export function NotesModal({
             <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {filteredNotes.length === 0 ? (
                 <p className="px-2 py-5 text-center text-xs text-zinc-500">
-                  Nenhuma nota encontrada.
+                  {t('chat.nota.nenhuma')}
                 </p>
               ) : (
                 filteredNotes.map((note) => (
@@ -184,7 +186,7 @@ export function NotesModal({
                   >
                     <span className="block truncate font-medium">{note.title}</span>
                     <span className="mt-1 block truncate text-[11px] text-zinc-600">
-                      {note.content || 'Sem conteúdo'}
+                      {note.content || t('chat.nota.semConteudo')}
                     </span>
                   </button>
                 ))
@@ -223,7 +225,7 @@ export function NotesModal({
                     onClick={() => onUseAsContext(selectedNote)}
                     className="felixo-btn h-9 rounded-2xl border border-white/8 px-3 text-xs text-zinc-200 hover:bg-white/8"
                   >
-                    Usar como contexto
+                    {t('chat.nota.usar')}
                   </button>
                   <button
                     type="button"
@@ -231,7 +233,7 @@ export function NotesModal({
                     className="felixo-btn flex h-9 items-center gap-2 rounded-2xl border border-theme-error/20 px-3 text-xs text-theme-error hover:bg-theme-error/10"
                   >
                     <Trash2 size={14} aria-hidden="true" />
-                    Excluir
+                    {t('chat.excluir')}
                   </button>
                   <button
                     type="button"
@@ -239,7 +241,7 @@ export function NotesModal({
                     className="felixo-btn flex h-9 items-center gap-2 rounded-2xl bg-zinc-100 px-3 text-xs font-medium text-zinc-950 hover:bg-white"
                   >
                     <Save size={14} aria-hidden="true" />
-                    Salvar
+                    {t('config.salvar')}
                   </button>
                 </div>
               </>
@@ -251,7 +253,7 @@ export function NotesModal({
                   className="felixo-btn flex h-10 items-center justify-center gap-2 rounded-2xl border border-white/8 px-4 text-sm text-zinc-200 hover:bg-white/8"
                 >
                   <FilePlus size={16} aria-hidden="true" />
-                  Criar nota
+                  {t('chat.nota.criar')}
                 </button>
               </div>
             )}

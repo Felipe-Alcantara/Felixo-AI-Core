@@ -1,6 +1,8 @@
 import { CircleAlert } from 'lucide-react'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
 import { AUTOMATION_SCOPE_LABELS } from '../../../shared/types/automations'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 import type {
   PromptImportAction,
   PromptImportRow,
@@ -8,10 +10,10 @@ import type {
 } from '../../services/prompt-markdown'
 
 const ACTION_LABELS: Record<PromptImportAction, string> = {
-  create: 'Criar',
-  overwrite: 'Sobrescrever',
-  both: 'Manter os dois',
-  skip: 'Pular',
+  get create() { return translate('prompts.acao.criar') },
+  get overwrite() { return translate('prompts.acao.sobrescrever') },
+  get both() { return translate('prompts.acao.manter') },
+  get skip() { return translate('prompts.acao.pular') },
 }
 
 const ACTIONS_BY_STATUS: Record<PromptImportStatus, PromptImportAction[]> = {
@@ -22,10 +24,10 @@ const ACTIONS_BY_STATUS: Record<PromptImportStatus, PromptImportAction[]> = {
 }
 
 const STATUS_LABELS: Record<PromptImportStatus, string> = {
-  new: 'novo',
-  changed: 'já existe, com mudanças',
-  unchanged: 'já existe, igual',
-  invalid: 'não pode ser importado',
+  get new() { return translate('prompts.status.novo') },
+  get changed() { return translate('prompts.status.mudou') },
+  get unchanged() { return translate('prompts.status.igual') },
+  get invalid() { return translate('prompts.status.invalido') },
 }
 
 type PromptImportPreviewProps = {
@@ -46,16 +48,16 @@ export function PromptImportPreview({
   onConfirm,
   onCancel,
 }: PromptImportPreviewProps) {
+  const { t } = useI18n()
   const toWrite = actions.filter((action) => action !== 'skip').length
 
   return (
     <section
-      aria-label="Prévia da importação de prompts"
+      aria-label={t('prompts.importacao.rotulo')}
       className="mb-3 rounded-sm border border-white/10 bg-[color-mix(in_srgb,var(--f-core-white)_6%,transparent)] p-2.5"
     >
       <p className="mb-2 text-xs text-zinc-300">
-        {rows.length === 1 ? '1 arquivo lido.' : `${rows.length} arquivos lidos.`} Nada foi gravado
-        ainda: confira e confirme.
+        {t(rows.length === 1 ? 'prompts.importacao.lido.um' : 'prompts.importacao.lido.varios', { total: rows.length })} {t('prompts.importacao.nadaGravado')}
       </p>
       <ul className="mb-2 flex max-h-64 flex-col gap-1.5 overflow-y-auto">
         {rows.map((row, index) => (
@@ -77,7 +79,7 @@ export function PromptImportPreview({
                       (action): FelixoSelectOption => ({ value: action, label: ACTION_LABELS[action] }),
                     )}
                     onChange={(value) => onActionChange(index, value as PromptImportAction)}
-                    aria-label={`O que fazer com ${row.fileName}`}
+                    aria-label={t('prompts.importacao.oQue', { arquivo: row.fileName })}
                   />
                 </div>
               )}
@@ -86,7 +88,7 @@ export function PromptImportPreview({
               {row.fileName}
               {row.parsed && ` · ${AUTOMATION_SCOPE_LABELS[row.parsed.scope]}`}
               {row.status !== 'invalid' && ` · ${STATUS_LABELS[row.status]}`}
-              {row.status === 'changed' && row.existing && ` (atual: "${row.existing.name}")`}
+              {row.status === 'changed' && row.existing && t('prompts.importacao.atual', { nome: row.existing.name })}
             </p>
             {row.status === 'invalid' && row.message && (
               <p className="mt-0.5 text-[11px] text-theme-error">{row.message}</p>
@@ -101,7 +103,7 @@ export function PromptImportPreview({
           disabled={busy}
           className="felixo-btn rounded-sm px-2 py-1 text-xs text-zinc-300 hover:bg-white/10"
         >
-          Cancelar
+          {t('conta.cancelar')}
         </button>
         <button
           type="button"
@@ -110,7 +112,7 @@ export function PromptImportPreview({
           disabled={busy || toWrite === 0}
           className="felixo-btn rounded-sm felixo-primary-action px-2 py-1 text-xs font-medium text-white hover:bg-white/16 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {busy ? 'Importando…' : toWrite === 0 ? 'Nada a importar' : `Importar ${toWrite}`}
+          {busy ? t('prompts.importacao.importando') : toWrite === 0 ? t('prompts.importacao.nada') : t('prompts.importacao.importar', { total: toWrite })}
         </button>
       </div>
     </section>

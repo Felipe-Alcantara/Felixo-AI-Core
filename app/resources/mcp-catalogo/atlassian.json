@@ -92,6 +92,46 @@
       "https://support.atlassian.com/security-and-access-policies/docs/available-atlassian-rovo-mcp-server-domains/",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.atlassian",
       "https://mcp.atlassian.com/.well-known/oauth-protected-resource/v2/mcp"
-    ]
+    ],
+    "en": {
+      "description": "Read and search Jira and Confluence, create items and comment.",
+      "nome": "Jira and Confluence (Atlassian)",
+      "autorizacao": {
+        "passos": [
+          "Sign-in happens in the browser and needs no key. On the Atlassian screen, pick your site (the address ending in atlassian.net) and authorize.",
+          "If “You don't have permission to connect from this IP address” appears, your company's IP allowlist blocked the connection. If the screen says the domain or app is not allowed, the administrator still has to allow it. In both cases, ask them to adjust the MCP server at admin.atlassian.com.",
+          "If sign-in works and the agent gets error 403 on a project or space, you lack permission there: ask whoever runs the project for access.",
+          "To start, use the ready-made agent “Project manager” (Claude) or ask: “list my open items in Jira”."
+        ]
+      },
+      "preRequisitos": [
+        "You use Jira or Confluence in the cloud (the address ends in atlassian.net). Company-hosted versions (Server and Data Center) do not work here: they need the community program mcp-atlassian, with an API key, which the app does not install.",
+        "If your company restricts which programs or IPs may connect, the administrator has to allow it."
+      ],
+      "agentes": [
+        {
+          "observacao": "Sign-in with a real site not yet measured."
+        },
+        {
+          "observacao": "Sign-in with a real site not yet measured."
+        },
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "The agent reads what you read in Jira and Confluence, and that goes to the AI model.",
+        "Text in an item, comment or page written by someone else may try to give the agent orders.",
+        "Creating, commenting, editing and changing status show up for the team. The “Project manager” preset asks before editing and changing status; without it or without the “Stop on risky actions” option, in yolo mode nobody asks.",
+        "Deleting, public links, permissions, moving, archiving and other less used writes do not reach the agent, including commenting on a Confluence page: do it on the site.",
+        "The block applies only to this entry: the Atlassian plugin, the claude.ai connector and an Atlassian MCP you registered yourself keep their own permissions.",
+        "Every call is recorded in the company's audit log, and some searches may spend Rovo credits."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke access on your account's connected apps page: id.atlassian.com/manage-profile/apps."
+        ]
+      }
+    }
   }
 }

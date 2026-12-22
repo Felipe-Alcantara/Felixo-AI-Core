@@ -83,6 +83,51 @@
       "https://higgsfield.ai/mcp",
       "https://higgsfield.ai/creator-hub/help-center/integrations/how-do-i-connect-higgsfield-to-ai-agent",
       "https://mcp.higgsfield.ai/.well-known/oauth-protected-resource/mcp"
-    ]
+    ],
+    "en": {
+      "description": "Generates image, video, audio and 3D, paid with your subscription credits.",
+      "nome": "Higgsfield",
+      "autorizacao": {
+        "passos": [
+          "Have a Higgsfield account with a paid subscription. There is no key to copy: you sign in through the browser, after finishing here, from the agent itself (in Claude, /mcp).",
+          "In Gemini, type /mcp auth higgsfield in the agent's terminal.",
+          "If your Claude already uses the claude.ai Higgsfield connector, you do not need to sign in again: the app keeps the connector."
+        ]
+      },
+      "preRequisitos": [
+        "Higgsfield account with an active paid subscription. Every generation by the agent spends credits."
+      ],
+      "agentes": [
+        {
+          "observacao": "Sign-in on an MCP delivered by the app not yet measured."
+        },
+        {
+          "observacao": "Only checks balance, cost and gallery: what spends, publishes or sends does not reach it. Sign-in not yet measured."
+        },
+        {
+          "observacao": "Only checks balance, cost and gallery: what spends, publishes or sends does not reach it. Sign-in not yet measured."
+        }
+      ],
+      "riscos": [
+        "Higgsfield has no spending cap. In Claude, each generation asks for your approval, even in yolo mode: nothing is spent on its own. In Codex and Gemini the agent only reads.",
+        "This protection applies to an agent opened with Higgsfield ticked in the app. The claude.ai connector in an agent without it ticked does not go through it.",
+        "The sign-in gives access to the whole account.",
+        "The app only releases the tools it checked: the others, including any Higgsfield creates later, do not run.",
+        "Voice and influencer are left out. Do not upload the face or voice of anyone who did not authorize it.",
+        "Publishing a site and posting on TikTok are public and in your name.",
+        "Uploaded files stay in Higgsfield's cloud."
+      ],
+      "confirmacao": {
+        "aviso": "This spends credits from your Higgsfield account, sends a file to it or publishes in your name. Check the credit cost the agent showed before approving. If the previous attempt failed or the network dropped, it may already have been charged: check in Higgsfield before approving again."
+      },
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke the connector's access in your Higgsfield account."
+        ]
+      },
+      "naoOferecidos": [
+        "Rented GPU, Canvas, Meta ads, editing room and workspace management: they spend or change the account and were not checked."
+      ]
+    }
   }
 }

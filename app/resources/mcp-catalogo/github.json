@@ -145,6 +145,43 @@
       "https://github.com/github/github-mcp-server",
       "https://github.com/github/github-mcp-server/releases/tag/v2.4.1",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.github"
-    ]
+    ],
+    "en": {
+      "description": "Read GitHub repositories, issues and pull requests; writing is a second step.",
+      "nome": "GitHub",
+      "autorizacao": {
+        "passos": [
+          "Sign in to GitHub under Settings > GitHub: the app shows a code and opens the GitHub page.",
+          "Come back here and choose “Use my GitHub account”. Nothing is pasted or created: the app uses the sign-in you already did."
+        ]
+      },
+      "segredos": [
+        {
+          "rotulo": "Access to the GitHub account",
+          "comoObter": "The app takes it from the GitHub account connected under Settings > GitHub. You paste nothing."
+        }
+      ],
+      "preRequisitos": [
+        "A GitHub account connected under Settings > GitHub",
+        "Internet on the first installation (the app downloads GitHub's official program and checks its signature)"
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "Issues and pull requests from other people may carry hidden instructions for the agent. GitHub's lockdown mode stays on, but it is a filter, not a barrier.",
+        "The agent sees every repository of the connected account, including private ones. Allowing only some repositories needs a Felixo AI Core GitHub App, which does not exist yet.",
+        "With writing allowed, the agent opens and comments on issues and pull requests in your name. Merging and pushing files ask for confirmation in the app every time (this applies to this MCP, not to terminal commands); creating or deleting repositories is never given to the agent."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "The access is the same as the GitHub account connected in the app. To invalidate it, sign out of that account under Settings > GitHub or revoke it at github.com/settings/applications."
+        ]
+      }
+    }
   }
 }

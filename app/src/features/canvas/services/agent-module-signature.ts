@@ -1,4 +1,5 @@
 import { parseModuleFile, type ModuleCatalog } from './agent-module'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Assinatura dos módulos do catálogo (`docs/projeto/MODULOS.md`, seção 6): Ed25519 com a chave de
@@ -34,21 +35,21 @@ function signedBytes(data: object) {
 
 /** Confere a `signature` de um `.fxmodule` que `parseModuleFile` já aceitou. */
 export async function checkModuleSignature(content: string, keys: readonly CatalogKey[] = CATALOG_KEYS): Promise<SignatureCheck> {
-  const refuse = (message: string): SignatureCheck => ({ ok: false, message: `${message} Nada foi instalado.` })
+  const refuse = (message: string): SignatureCheck => ({ ok: false, message: translate('agentes.modulo.nadaInstalado', { message }) })
   try {
     const data = JSON.parse(content) as { publisher?: unknown; signature?: unknown }
-    if (!data.publisher) return refuse('O módulo está assinado, mas não diz o publicador.')
+    if (!data.publisher) return refuse(translate('agentes.modulo.semPublicador'))
     const [, keyId, value] = SIGNATURE.exec(String(data.signature)) ?? []
-    if (!value) return refuse('A assinatura do módulo está num formato que este app não entende.')
+    if (!value) return refuse(translate('agentes.modulo.formatoAssinatura'))
     const key = keys.find((item) => item.id === keyId)
-    if (!key) return refuse(`O módulo está assinado por uma chave que este app não conhece (${keyId}).`)
+    if (!key) return refuse(translate('agentes.modulo.chaveDesconhecida', { keyId }))
     const jwk = { kty: 'OKP', crv: 'Ed25519', x: key.publicKey }
     const publicKey = await crypto.subtle.importKey('jwk', jwk, 'Ed25519', false, ['verify'])
     const signature = Uint8Array.from(atob(value), (char) => char.charCodeAt(0))
     const valid = await crypto.subtle.verify('Ed25519', publicKey, signature, signedBytes(data))
-    return valid ? { ok: true } : refuse('A assinatura não confere: o arquivo mudou depois de publicado.')
+    return valid ? { ok: true } : refuse(translate('agentes.modulo.assinaturaDiverge'))
   } catch {
-    return refuse('Não foi possível conferir a assinatura do módulo.')
+    return refuse(translate('agentes.modulo.falhaAssinatura'))
   }
 }
 
@@ -59,7 +60,7 @@ export async function checkModuleSignature(content: string, keys: readonly Catal
 export async function signModuleFile(content: string, catalog: ModuleCatalog, keyId: string, privateKey: CryptoKey): Promise<string> {
   const parsed = parseModuleFile(content, catalog)
   if (!parsed.ok) throw new Error(parsed.message)
-  if (!parsed.module.publisher) throw new Error('Módulo sem "publisher" não entra no catálogo.')
+  if (!parsed.module.publisher) throw new Error(translate('agentes.modulo.semPublisher'))
   const data = JSON.parse(content) as object
   const signed = await crypto.subtle.sign('Ed25519', privateKey, signedBytes(data))
   const signature = `ed25519:${keyId}:${btoa(String.fromCharCode(...new Uint8Array(signed)))}`

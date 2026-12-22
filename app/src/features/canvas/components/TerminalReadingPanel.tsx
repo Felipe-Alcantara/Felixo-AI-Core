@@ -11,12 +11,14 @@ import {
   type TerminalReading,
 } from '../terminal/reading/terminal-reading'
 import { CopyButton } from './TerminalCopyButton'
+import { useI18n } from '../../i18n/useI18n'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 
-const ROLE_LABEL: Record<ReadingRole, string> = {
-  pessoa: 'Você',
-  agente: 'Agente',
-  aviso: 'Aviso da CLI',
-  saida: 'Saída',
+const ROLE_LABEL: Record<ReadingRole, MessageKey> = {
+  pessoa: 'agentes.leitura.papel.pessoa',
+  agente: 'agentes.leitura.papel.agente',
+  aviso: 'agentes.leitura.papel.aviso',
+  saida: 'agentes.leitura.papel.saida',
 }
 
 /** Distância do fim, em px, que ainda conta como "estava no fim". */
@@ -59,6 +61,7 @@ export function TerminalReadingPanel({
   labelledBy,
   panelRef,
 }: TerminalReadingPanelProps) {
+  const { t, locale } = useI18n()
   const reading = useTerminalReading(sessionId, profile, { enabled: visible })
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const stickToBottomRef = useRef(true)
@@ -97,23 +100,23 @@ export function TerminalReadingPanel({
       <div className="mb-2 flex items-start gap-2 text-[11px] text-zinc-500">
         <p className="mr-auto leading-relaxed">
           {profile.id === 'texto'
-            ? 'Este programa não tem leitura formatada: o texto aparece como veio. Para digitar, volte ao Terminal.'
-            : 'Leitura da tela do terminal. Para digitar, volte ao Terminal.'}
+            ? t('agentes.leitura.semFormato')
+            : t('agentes.leitura.tela')}
           {reading && reading.droppedLines > 0 && (
-            <> As {reading.droppedLines.toLocaleString('pt-BR')} linhas mais antigas ficam só no Terminal.</>
+            <> {t('agentes.leitura.antigas', { total: reading.droppedLines.toLocaleString(locale) })}</>
           )}
         </p>
         <CopyButton
           onCopy={() => copyReading(scrollRef.current, reading)}
-          title="Copiar a seleção da Leitura (ou o texto inteiro, como no terminal)"
-          label="Copiar texto da Leitura"
+          title={t('agentes.leitura.copiarDica')}
+          label={t('agentes.leitura.copiar')}
         />
       </div>
       {reading && reading.turns.length > 0 ? (
         reading.turns.map((turn, index) => <ReadingTurn key={index} turn={turn} />)
       ) : (
         <p className="text-xs text-zinc-500" role="status">
-          Nada para ler ainda. A conversa aparece aqui quando o terminal mostrar alguma resposta.
+          {t('agentes.leitura.nada')}
         </p>
       )}
     </div>
@@ -126,9 +129,10 @@ export function TerminalReadingPanel({
  */
 const ReadingTurn = memo(
   function ReadingTurn({ turn }: { turn: ReadingTurnView }) {
+    const { t } = useI18n()
     return (
       <article
-        aria-label={ROLE_LABEL[turn.role]}
+        aria-label={t(ROLE_LABEL[turn.role])}
         data-reading-role={turn.role}
         className={`mb-3 rounded-lg border px-3 py-2 ${
           turn.role === 'pessoa'
@@ -139,9 +143,9 @@ const ReadingTurn = memo(
         }`}
       >
         <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-zinc-500" aria-hidden>
-          {ROLE_LABEL[turn.role]}
+          {t(ROLE_LABEL[turn.role])}
           {turn.raw && turn.role !== 'saida' && (
-            <span className="ml-2 normal-case tracking-normal">· mostrado como texto: a formatação não conferiu</span>
+            <span className="ml-2 normal-case tracking-normal">{t('agentes.leitura.comoTexto')}</span>
           )}
         </p>
         <DeferredMarkdownContent content={turn.markdown} />

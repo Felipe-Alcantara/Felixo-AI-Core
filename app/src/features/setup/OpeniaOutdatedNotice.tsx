@@ -2,7 +2,8 @@
 // Não atualiza sozinho: o pip executa código remoto, então o botão pede um
 // segundo clique de confirmação, como o "Gerar imagem" já faz.
 import { useEffect, useState } from 'react'
-import { OPENIA_UPDATE_MESSAGES, updateOpenia } from '../canvas/services/openia-update'
+import { useI18n } from '../i18n/useI18n'
+import { updateOpenia } from '../canvas/services/openia-update'
 
 type Props = {
   /** Sem o valor, o aviso consulta o catálogo (configurador do agente). */
@@ -15,6 +16,7 @@ export function OpeniaOutdatedNotice({ outdated, minimumVersion, onUpdated }: Pr
   const [fetched, setFetched] = useState<{ outdated: boolean; minimumVersion?: string | null }>()
   const [step, setStep] = useState<'idle' | 'confirming' | 'running' | 'done' | 'failed'>('idle')
   const [message, setMessage] = useState('')
+  const { t } = useI18n()
 
   useEffect(() => {
     if (outdated !== undefined) return
@@ -50,17 +52,17 @@ export function OpeniaOutdatedNotice({ outdated, minimumVersion, onUpdated }: Pr
           : step === 'failed'
             ? message
             : step === 'running'
-              ? OPENIA_UPDATE_MESSAGES.running
-              : `Openia desatualizado${minimum ? ` (o Felixo espera a ${minimum} ou mais)` : ''}: sem o teste da chave, uma chave recusada deixa a ferramenta parada e sem mensagem.`}
+              ? t('setup.openia.rodando')
+              : `${t('setup.openia.desatualizado')}${minimum ? t('setup.openia.minimo', { versao: minimum }) : ''}${t('setup.openia.risco')}`}
       </p>
-      {step === 'confirming' && <p className="mt-1 text-zinc-400">{OPENIA_UPDATE_MESSAGES.confirm}</p>}
+      {step === 'confirming' && <p className="mt-1 text-zinc-400">{t('setup.openia.confirmacao')}</p>}
       {(step === 'idle' || step === 'confirming' || step === 'failed') && (
         <button
           type="button"
           onClick={() => (step === 'confirming' ? void run() : setStep('confirming'))}
           className="felixo-btn-icon mt-1 h-7 rounded-md border border-white/10 px-2 text-[11px] text-zinc-100 hover:bg-white/8"
         >
-          {step === 'confirming' ? 'Confirmar atualização' : 'Atualizar'}
+          {t(step === 'confirming' ? 'setup.openia.confirmar' : 'setup.openia.atualizar')}
         </button>
       )}
     </div>

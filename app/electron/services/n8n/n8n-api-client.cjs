@@ -11,6 +11,7 @@
 
 const { redactSensitiveText } = require('../git-secret-redaction.cjs')
 const { redactUrlSecrets } = require('../url-secret-redaction.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const TIMEOUT_MS = 10000
 /** Uma execução com muitos itens pode pesar dezenas de MB; acima disto não vale resumir. */
@@ -52,18 +53,18 @@ function createN8nApiClient({ fetchImpl = (...args) => fetch(...args) } = {}) {
       })
       texto = await resposta.text()
     } catch {
-      throw new N8nApiError('rede', 'O n8n não respondeu.')
+      throw new N8nApiError('rede', appText('O n8n não respondeu.', 'n8n didn\'t respond.'))
     }
     if (resposta.status === 401 || resposta.status === 403) {
-      throw new N8nApiError('chave', 'O n8n recusou a chave de API. Gere outra no editor e salve de novo.')
+      throw new N8nApiError('chave', appText('O n8n recusou a chave de API. Gere outra no editor e salve de novo.', 'n8n refused the API key. Generate another in the editor and save it again.'))
     }
-    if (resposta.status === 404) throw new N8nApiError('ausente', 'O n8n não encontrou esse item.')
-    if (!resposta.ok) throw new N8nApiError('http', `O n8n respondeu com erro (${resposta.status}).`)
-    if (texto.length > MAX_RESPOSTA) throw new N8nApiError('resposta', 'A resposta do n8n é grande demais.')
+    if (resposta.status === 404) throw new N8nApiError('ausente', appText('O n8n não encontrou esse item.', 'n8n couldn\'t find that item.'))
+    if (!resposta.ok) throw new N8nApiError('http', appText(`O n8n respondeu com erro (${resposta.status}).`, `n8n responded with an error (${resposta.status}).`))
+    if (texto.length > MAX_RESPOSTA) throw new N8nApiError('resposta', appText('A resposta do n8n é grande demais.', 'The n8n response is too large.'))
     try {
       return JSON.parse(texto)
     } catch {
-      throw new N8nApiError('resposta', 'O n8n devolveu uma resposta que não é JSON.')
+      throw new N8nApiError('resposta', appText('O n8n devolveu uma resposta que não é JSON.', 'n8n returned a response that isn\'t JSON.'))
     }
   }
 
