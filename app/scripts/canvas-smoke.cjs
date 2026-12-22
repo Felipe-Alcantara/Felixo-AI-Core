@@ -2593,7 +2593,7 @@ const SESSIONS = [
     // As janelas destacadas no app de verdade (terminal e Página Web), com a CLI roteirizada.
     letter: 'L',
     failureName: 'canvas-smoke-failure-janelas',
-    summary: 'janelas destacadas (L1–L8): destacar, voltar, principal sem quadros, menu de link e recarga',
+    summary: 'janelas destacadas (L1–L9): destacar, voltar, principal sem quadros, menu de link, recarga e Página Web que muda de janela como estava',
     env: CONTAS_SESSION_ENV,
     run: (page) => criarSessaoDeJanelas({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },

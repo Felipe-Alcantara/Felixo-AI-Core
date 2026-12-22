@@ -1342,6 +1342,10 @@ declare global {
       webviewPopups?: {
         onBlocked: (callback: (payload: { webContentsId: number; max: number }) => void) => () => void
       }
+      /** Página Web mudando de janela: guarda o histórico do guest antes de o `<webview>` sair. */
+      webviewHistory?: {
+        keep: (webContentsId: number) => boolean
+      }
       userscripts?: {
         list: () => Promise<CliInvokeResult & { scripts?: UserScript[] }>
         setActive: (params: { id: string; ativo: boolean }) => Promise<CliInvokeResult & { scripts?: UserScript[] }>

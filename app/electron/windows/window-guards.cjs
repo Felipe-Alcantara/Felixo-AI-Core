@@ -8,6 +8,7 @@ const { registerMainWindowNavigationGuard } = require('../services/navigation-gu
 const { registerWindowZoomShortcuts } = require('../services/window-zoom-shortcuts.cjs')
 const { registerWindowFocusBridge } = require('../services/window-focus-bridge.cjs')
 const { registerWebviewLifecycle } = require('../services/webview-lifecycle.cjs')
+const { webviewHistory } = require('../services/webview-history.cjs')
 
 /**
  * As guardas que TODA janela do app recebe, principal ou auxiliar: links só
@@ -45,6 +46,8 @@ function applyWindowGuards(browserWindow, { electronShell, onWebviewPopup, abrir
       if (!browserWindow.isDestroyed()) browserWindow.webContents.send('webview-popups:blocked', { webContentsId: block.id, max })
     },
   })
+  // A Página Web que muda de janela leva o histórico. Depois do endurecimento, de propósito.
+  webviewHistory.attach(browserWindow)
 }
 
 module.exports = { applyWindowGuards }

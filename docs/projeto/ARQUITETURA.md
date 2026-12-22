@@ -3482,6 +3482,13 @@ e no build do repositorio:
 - **`<webview>` e documento**: movido de documento ou destruido junto com a janela ele derruba o app (medido ao
   recarregar com a Pagina Web destacada). A superficie remove os `<webview>` antes de mover, no `pagehide` da
   auxiliar e no `beforeunload` da principal; o bloco cria outro no documento certo, e por isso a pagina recarrega.
+- **Historico que atravessa a troca** (`electron/services/webview-history.cjs`): antes de tirar o `<webview>`, a
+  superficie manda o processo principal ler o historico do guest (`webview-history:keep`, sincrono). No attach do
+  guest novo, da mesma sessao e endereco em ate 10 s, o `src` sai e entra `navigationHistory.restore`, que traz
+  voltar/avancar, rolagem e campos (`pageState`). Nada volta ao renderer nem vai para o disco. Nao voltam: senha
+  digitada, `contenteditable`, memoria JS e `sessionStorage`. O `pageState` e gravado com ate 1 s de atraso na
+  pagina visivel e 5 s na escondida. `WebContentsView` moveria a pagina inteira viva, mas foi medido e recusado:
+  e pintado por cima de todo o DOM (menus, avisos, outros blocos) e nao acompanha o zoom em CSS do canvas.
 - **Virtualizacao**: com um bloco destacado o canvas nao usa `onlyRenderVisibleElements` (sair da tela
   desmontaria o bloco e esvaziaria a janela).
 - **Mosaico lembrado** (`drawer-panes-memory.ts`, `felixo.canvas.mosaico`): salvo a cada mudanca, restaurado uma

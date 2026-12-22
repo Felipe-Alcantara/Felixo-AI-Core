@@ -2,7 +2,7 @@ import { auxIdDaSuperficie, destacarSuperficie, superficiesDestacadas } from '..
 
 /** O Electron recria a página quando o <webview> muda de documento: a pessoa precisa saber antes. */
 export const AVISO_DE_PAGINA_EM_JANELA =
-  'Mudar a Página Web de janela recarrega a página: o que foi preenchido, a rolagem e o histórico de voltar se perdem. Continuar?'
+  'Mudar a Página Web de janela recarrega a página. O histórico, a rolagem e os campos preenchidos voltam; senha digitada, texto em editor da própria página e vídeo em andamento se perdem. Continuar?'
 
 /** Os blocos que têm janela própria (o terminal tem caminho à parte, pela gaveta). */
 export const BLOCOS_COM_JANELA: ReadonlySet<string> = new Set(['note', 'file', 'webpage', 'diagram'])

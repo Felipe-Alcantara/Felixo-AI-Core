@@ -31,7 +31,11 @@ function janelaFalsa() {
       win.closed = true
       ouvintes.get('pagehide')?.()
     }),
-    fecharPeloX: () => ouvintes.get('pagehide')?.(),
+    // A ordem do navegador: `beforeunload` com a página viva, depois `pagehide`.
+    fecharPeloX: () => {
+      ouvintes.get('beforeunload')?.()
+      ouvintes.get('pagehide')?.()
+    },
   }
   return win
 }
@@ -60,6 +64,7 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('registro das destacadas', () => {
@@ -183,8 +188,13 @@ describe('SuperficieDestacavel', () => {
   })
 
   it('tira o <webview> antes de mover, de fechar a janela e de o app recarregar', () => {
+    // O histórico é lido com o <webview> ainda no lugar: depois disso o guest já não existe.
+    const guardados: boolean[] = []
+    let pagina: Element
+    vi.stubGlobal('felixo', { webviewHistory: { keep: () => guardados.push(pagina.isConnected) } })
     const comPagina = (elemento: HTMLDivElement | null) => {
-      if (elemento && !elemento.querySelector('webview')) elemento.appendChild(document.createElement('webview'))
+      if (!elemento || elemento.querySelector('webview')) return
+      pagina = elemento.appendChild(Object.assign(document.createElement('webview'), { getWebContentsId: () => 42 }))
     }
     const janela = janelaFalsa()
     const tela = render(
@@ -198,13 +208,16 @@ describe('SuperficieDestacavel', () => {
     fireEvent.click(tela.getByText('destacar'))
     act(() => vi.runOnlyPendingTimers())
     expect(paginas()).toBe(0)
+    expect(guardados).toEqual([true])
     comPagina(encaixe)
     // Recarregar a interface: a principal avisa antes, e a página sai junto.
     window.dispatchEvent(new Event('beforeunload'))
     expect(paginas()).toBe(0)
+    expect(guardados).toEqual([true])
     comPagina(encaixe)
     act(() => janela.fecharPeloX())
     expect(paginas()).toBe(0)
+    expect(guardados).toEqual([true, true])
     // De volta ao canvas, recarregar não mexe em página que não está em janela.
     comPagina(encaixe)
     window.dispatchEvent(new Event('beforeunload'))

@@ -544,6 +544,11 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('webview-popups:blocked', handler)
     },
   },
+  // Página Web mudando de janela: o processo principal guarda o histórico do guest para o novo.
+  // Síncrono para o `<webview>` só sair depois de lido.
+  webviewHistory: {
+    keep: (guestId) => ipcRenderer.sendSync('webview-history:keep', guestId),
+  },
   // Scripts de usuário instalados: as Configurações listam e o bloco Página Web diz quais rodaram.
   userscripts: {
     list: () => ipcRenderer.invoke('userscripts:list'),

@@ -300,6 +300,7 @@ const {
   observeUnansweredPermissions,
   registerWebviewSitePermissionsIpcHandlers,
 } = require('./services/webview-site-permissions-ipc-handlers.cjs')
+const { registerWebviewHistoryIpcHandlers } = require('./services/webview-history.cjs')
 const { startPerformanceRecovery } = require('./services/performance-recovery.cjs')
 
 // O mais cedo possível — antes de qualquer `ipcMain.handle` de outro módulo
@@ -1643,6 +1644,7 @@ app.whenReady().then(async () => {
     },
   })
   registerWebviewSitePermissionsIpcHandlers({ getBroker: () => webviewSitePermissions })
+  registerWebviewHistoryIpcHandlers(ipcMain)
   const webviewProfiles = registerWebviewProfilesIpcHandlers({
     database: storageDatabase,
     // As decisões de permissão do perfil saem junto com os logins dele.
