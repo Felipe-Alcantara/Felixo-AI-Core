@@ -14,6 +14,7 @@
  * mudou uma, o teste exige a outra.
  */
 
+const { domainToUnicode } = require('node:url')
 const policy = require('./external-url-policy.json')
 
 const EXTERNAL_OPENER_SCHEMES = Object.freeze([...policy.esquemasDoAbridor])
@@ -33,6 +34,14 @@ const AUTHORITY = /^[a-z][a-z0-9+.-]*:\/\/([^/?#\\]*)/i
  * @typedef {{ ok: true, url: string, scheme: string }
  *   | { ok: false, reason: string, scheme?: string }} ExternalUrlDecision
  */
+
+/**
+ * Rótulo `xn--` que não decodifica: o Node 24, o do Electron, o aceita e devolve igual; o 22 e o 25 já o
+ * recusam no `new URL`. A checagem não pode depender da versão.
+ */
+function hasInvalidPunycodeLabel(hostname) {
+  return hostname.split('.').some((label) => label.startsWith('xn--') && ['', label].includes(domainToUnicode(label)))
+}
 
 /**
  * @param {unknown} raw
@@ -66,6 +75,7 @@ function classifyExternalUrl(raw, allowedSchemes = EXTERNAL_OPENER_SCHEMES) {
   // Ver os comentários das mesmas checagens no espelho do renderer.
   if (parsed.href.length > MAX_EXTERNAL_URL_CHARS) return { ok: false, reason: 'longa', scheme }
   if (parsed.hostname.includes('%')) return { ok: false, reason: 'malformada', scheme }
+  if (hasInvalidPunycodeLabel(parsed.hostname)) return { ok: false, reason: 'malformada', scheme }
 
   const hasDestination = scheme === 'mailto:' ? Boolean(parsed.pathname) : Boolean(parsed.hostname)
   if (!hasDestination) return { ok: false, reason: 'sem-destino', scheme }
