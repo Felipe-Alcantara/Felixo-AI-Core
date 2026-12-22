@@ -59,7 +59,8 @@ describe('CliPluginsPanel com o Gemini', () => {
     expect(cliPlugins.setEnabled).toHaveBeenLastCalledWith(expect.objectContaining({ ...conta, pluginId: 'prova', enabled: false }))
 
     ligada = false
-    fireEvent.click(screen.getByRole('button', { name: 'Atualizar a lista de plugins' }))
+    // O botão fica desabilitado enquanto a lista da ação anterior recarrega: sem esperar, o clique se perde.
+    fireEvent.click(await botao('Atualizar a lista de plugins'))
     await confirmar(await botao('Ligar'), 'Ligar')
     expect(cliPlugins.setEnabled).toHaveBeenLastCalledWith(expect.objectContaining({ ...conta, pluginId: 'prova', enabled: true }))
 
