@@ -2264,7 +2264,7 @@ const SESSIONS = [
     // A Leitura do terminal sobre gravações reais de CLI.
     letter: 'F',
     failureName: 'canvas-smoke-failure-leitura',
-    summary: 'Leitura do terminal (F0–F7) e selo pelo OSC 7501 (F8)',
+    summary: 'Leitura do terminal (F0–F7), selo pelo OSC 7501 (F8) e busca no terminal (F9)',
     env: LEITURA_SESSION_ENV,
     run: (page) => criarSessaoDaLeitura({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },

@@ -16,6 +16,7 @@
  * - F4 prévia formatada no cartão, sem link nem botão dentro do botão.
  * - F5 Codex (tabela em colunas, citação) e rolagem que não rouba a posição.
  * - F6 programa sem perfil (Openia): a saída como veio, com o aviso.
+ * - F9 busca no terminal: Ctrl+Shift+F na gaveta e a saída na Busca do canvas.
  * - F7 tema, tamanho de janela e movimento reduzido: capturas e nada vaza
  *   para os lados.
  * - F8 o selo do cartão segue o que o Claude anuncia por OSC 7501: trabalhando,
@@ -379,6 +380,59 @@ function criarSessaoDaLeitura(deps) {
     log(`${passo}: ok`)
   }
 
+  /** A busca da gaveta e a da Busca do canvas sobre um xterm de verdade, com o Codex já rolado. */
+  async function buscaNoTerminal() {
+    const passo = 'F9 busca no terminal'
+    const terminal = TERMINALS[1]
+    // Sem maximizar: o painel Pesquisar precisa do lado esquerdo livre.
+    await fecharGaveta()
+    await abrirGaveta(passo, terminal)
+    await selecionarAba(passo, 'terminal')
+    const campo = page.getByRole('textbox', { name: 'Buscar no terminal' })
+    const contador = page.locator('[data-felixo-terminal-search] [role="status"]')
+    const marcas = () => page.evaluate(() => ({
+      selecao: document.querySelectorAll('#canvas-terminal-output .xterm-selection div').length,
+      decoracoes: document.querySelectorAll('#canvas-terminal-output .xterm-decoration').length,
+    }))
+
+    await page.locator('#canvas-terminal-output .xterm-helper-textarea').focus()
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+F' : 'Control+Shift+F')
+    await campo.waitFor({ state: 'visible', timeout }).catch(() => falhar(passo, 'o atalho não abriu a barra de busca'))
+    await page.keyboard.type('de 60')
+    await esperar(passo, 'o contador', () => /^\d+ de \d{2,}$/.test(
+      document.querySelector('[data-felixo-terminal-search] [role="status"]')?.textContent ?? ''))
+    const [primeira, total] = (await contador.textContent()).split(' de ').map(Number)
+    await page.keyboard.press('Enter')
+    const proxima = (primeira % total) + 1
+    await esperar(passo, 'ir à próxima ocorrência', (texto) =>
+      document.querySelector('[data-felixo-terminal-search] [role="status"]')?.textContent === texto, `${proxima} de ${total}`)
+    await pausa(300)
+    const abertas = await marcas()
+    exigir(abertas.selecao > 0 && abertas.decoracoes > 0, passo, 'a ocorrência não ficou selecionada e destacada', abertas)
+    await capturar('f9-busca-gaveta')
+
+    await page.keyboard.press('Escape')
+    await campo.waitFor({ state: 'detached', timeout }).catch(() => falhar(passo, 'o Esc não fechou a barra'))
+    await esperar(passo, 'o foco voltar ao terminal', () =>
+      document.activeElement?.classList.contains('xterm-helper-textarea') === true)
+    const fechadas = await marcas()
+    exigir(fechadas.selecao === 0 && fechadas.decoracoes === 0, passo, 'fechar a barra deixou seleção ou destaque', fechadas)
+
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+K' : 'Control+K')
+    await page.getByPlaceholder('Buscar blocos por título, arquivo, nota ou comando…').fill('de 60')
+    const resultado = page.getByRole('button', { name: new RegExp(`^Abrir #\\d+ · ${terminal.title}`) }).first()
+    await resultado.waitFor({ state: 'visible', timeout }).catch(() => falhar(passo, 'a Busca do canvas não achou a saída do Codex'))
+    await capturar('f9-busca-canvas')
+    await resultado.click()
+    await esperar(passo, 'o agente abrir na ocorrência', () =>
+      document.querySelector('[data-felixo-terminal-search] input')?.value === 'de 60' &&
+      /^\d+ de \d{2,}$/.test(document.querySelector('[data-felixo-terminal-search] [role="status"]')?.textContent ?? '') &&
+      document.querySelectorAll('#canvas-terminal-output .xterm-selection div').length > 0)
+    await campo.press('Escape')
+    await page.locator('[data-felixo-canvas-panel="search"] button[aria-label^="Fechar painel"]').first().click()
+    log(`${passo}: ok`)
+  }
+
   async function programaSemPerfil() {
     const passo = 'F6 programa sem perfil'
     await fecharGaveta()
@@ -490,6 +544,7 @@ function criarSessaoDaLeitura(deps) {
       await copiarEAbas()
       await previaNoCartao()
       await codexERolagem()
+      await buscaNoTerminal()
       await programaSemPerfil()
       await temaTamanhoEMovimento()
       await seloSegueOPrograma()
