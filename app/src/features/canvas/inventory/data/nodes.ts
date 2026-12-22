@@ -537,6 +537,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       'webviewLinkMenu (webview-context-menu)',
       'openLinkChooser / runLinkChoice',
       'WebviewProfileMenu',
+      'WebpageScriptsStrip',
     ],
     tests: [
       { file: 'src/features/canvas/components/block-load-failures.test.ts' },

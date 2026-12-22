@@ -2943,13 +2943,19 @@ O Tampermonkey de loja depende da API `userScripts` do Chrome (MV3), que o Elect
 tem o proprio gerenciador, `agent-userscripts.cjs`: `@match` ao estilo do Tampermonkey (`compilarPadrao`,
 `casaUrl`; so http e https), armazenamento em `userscripts.json` na pasta de configuracao (ate 50 scripts,
 100 mil caracteres) e injecao em cada webview no `dom-ready` (`web-contents-created` no `main.cjs`), no
-mundo da pagina (`executeJavaScript`) ou no isolado 1158. O agente propoe (`felixo browser script add`, acao
+mundo da pagina (`executeJavaScript`) ou no isolado 1158. Com `// @run-at document-start` o script roda antes
+do codigo da pagina, pelo unico preload dos blocos (`webview-preload.cjs`, fixado em `navigation-guard.cjs`):
+ele pede a lista por `sendSync` no `ipc` do proprio webContents (o guarda do `ipcMain` so atende a janela
+principal) e nao expoe nada ao mundo da pagina. `GM_getValue`/`GM_setValue` existem so no mundo isolado: a
+leitura e um retrato gravado na injecao e a escrita passa pela ponte `felixoGM`, que o main so aceita de script
+ligado cujo alcance casa com o endereco do quadro (no mundo da pagina o site leria e forjaria). O agente propoe (`felixo browser script add`, acao
 `pagina-script`, `operacao: registrar`); `agent-script-ipc-handlers.cjs` guarda o pedido pendente e a fonte
 `script` da fila de aprovacoes mostra codigo, mundo e alcance; so o aceite grava e roda (tambem nas paginas ja
 abertas que casam). O codigo instalado e o do pedido gravado, nunca o que o renderer manda. `remover`,
 `ativar` e `desativar` so reduzem o que roda e o app atende sozinho. O nome do script entra no codigo
-injetado apenas como literal JSON. Limites: sem `GM_xmlhttpRequest`/`GM_getValue`/`@require`, sem tela de
-gerenciamento (so CLI), `document-start` nao existe (roda no `dom-ready`).
+injetado apenas como literal JSON. A pessoa gerencia em Configuracoes > Navegador (canais `userscripts:*`) e a
+faixa do bloco (`WebpageScriptsStrip`) diz o que rodou no documento atual. Limites: sem `GM_xmlhttpRequest`
+(pediria confirmacao propria e lista de dominios aprovada por script) nem `@require`.
 
 ## Canvas em várias telas
 
@@ -2999,7 +3005,7 @@ e no build do repositorio:
 | (b) DPR entre monitores de escalas diferentes | **nao medido**: um monitor so (task propria) |
 | (c) estilos clonados, dev e build | mesma fonte, tamanho, cor e fundo do terminal nas duas janelas |
 | (d) principal minimizada | timers (11,8/s) e quadros da auxiliar (71/s) iguais; saida do terminal 28 ms (841 ms antes de o xterm seguir a janela) |
-| (e) `<webview>` na auxiliar | anexa e carrega; `will-attach-webview` chega no `webContents` da auxiliar, com `sandbox`, sem Node e sem preload; `file:` vira `about:blank` |
+| (e) `<webview>` na auxiliar | anexa e carrega; `will-attach-webview` chega no `webContents` da auxiliar, com `sandbox`, sem Node e sem preload pedido pelo renderer; `file:` vira `about:blank` |
 
 - **Processo principal** (`app/electron/windows/`): `aux-windows.cjs` e o gerenciador (registro por id, opcoes
   fechadas, estado em `window.aux.<id>.state`, volta para um monitor visivel em `display-removed` e

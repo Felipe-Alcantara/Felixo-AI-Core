@@ -41,6 +41,8 @@ import type {
   CanvasAgentReview,
   CanvasAgentLaunchRequest,
   CanvasAgentScriptRequest,
+  UserScript,
+  UserScriptRun,
   CanvasGithubRequest,
   CanvasAgentLaunchTask,
   CanvasImageArtifact,
@@ -1288,6 +1290,13 @@ declare global {
       }
       webviewPopups?: {
         onBlocked: (callback: (payload: { webContentsId: number; max: number }) => void) => () => void
+      }
+      userscripts?: {
+        list: () => Promise<CliInvokeResult & { scripts?: UserScript[] }>
+        setActive: (params: { id: string; ativo: boolean }) => Promise<CliInvokeResult & { scripts?: UserScript[] }>
+        remove: (params: { id: string }) => Promise<CliInvokeResult & { scripts?: UserScript[] }>
+        ranIn: (params: { webContentsId: number }) => Promise<CliInvokeResult & { scripts?: UserScriptRun[] }>
+        onRan: (callback: (payload: { webContentsId: number; scripts: UserScriptRun[] }) => void) => () => void
       }
       webviewPermissions?: {
         pending: () => Promise<CliInvokeResult & { pending?: unknown[] }>
