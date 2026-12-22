@@ -140,6 +140,8 @@ function criarSessaoDoNotion(deps) {
       const salvo = await bridge.save(bloco)
       if (!salvo?.ok) return { ok: false, message: salvo?.message }
       window.localStorage.clear()
+      // Idioma já respondido: limpar o perfil não pode trazer de volta a pergunta da primeira abertura.
+      window.localStorage.setItem('felixo-ai-core.locale', 'pt-BR')
       if (chave) window.localStorage.setItem(chave, valor)
       return { ok: true, handlers: await window.felixo.devtools.mainEval(fonte) }
     }, {

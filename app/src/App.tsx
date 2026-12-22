@@ -1,4 +1,7 @@
-import { translate } from './features/i18n/i18n-store'
+import { setLocale, translate } from './features/i18n/i18n-store'
+import { shouldAskLanguage } from './features/i18n/first-run-language'
+import { LanguageQuestion } from './features/i18n/LanguageQuestion'
+import { getOnboardingBootSignals } from './features/onboarding/onboarding-boot-signals'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useFocusRestore } from './features/shared/focus/useFocusRestore'
 import { ThemeProvider } from './features/shared/theme/ThemeProvider'
@@ -44,6 +47,7 @@ function App() {
   // "Chat" button — a toolbar control, not a floating overlay, since terminal
   // windows live in canvas space and can be panned under any fixed corner.
   const [screen, setScreen] = useState<Screen>('canvas')
+  const [askLanguage, setAskLanguage] = useState(() => shouldAskLanguage(getOnboardingBootSignals()))
 
   // Voltar de uma janela minimizada (ou de outro app) deixava o foco no
   // `<body>`: o terminal parecia pronto, mas nada do que era digitado chegava
@@ -71,13 +75,23 @@ function App() {
           className="relative h-screen overflow-clip bg-(--color-main-bg) text-zinc-50"
           data-felixo-app-shell
         >
-          <Suspense fallback={<ScreenLoading />}>
-            {screen === 'canvas' ? (
-              <CanvasView onOpenChat={() => setScreen('chat')} />
-            ) : (
-              <ChatWorkspace onBack={() => setScreen('canvas')} />
-            )}
-          </Suspense>
+          {/* Primeira abertura: o idioma antes das telas, para o tutorial já nascer nele. */}
+          {askLanguage ? (
+            <LanguageQuestion
+              onChoose={(locale) => {
+                setLocale(locale)
+                setAskLanguage(false)
+              }}
+            />
+          ) : (
+            <Suspense fallback={<ScreenLoading />}>
+              {screen === 'canvas' ? (
+                <CanvasView onOpenChat={() => setScreen('chat')} />
+              ) : (
+                <ChatWorkspace onBack={() => setScreen('canvas')} />
+              )}
+            </Suspense>
+          )}
           {/* Volta automática da placa de vídeo e sugestão do Modo Performance:
               valem nas duas telas. */}
           <HardwareNotices />

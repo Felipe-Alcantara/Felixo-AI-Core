@@ -399,8 +399,22 @@ async function launch(options, deps = {}) {
     await descartar()
     throw new Error(`O app abriu, mas a ponte do preload (window.felixo) não carregou. Causa conhecida: locale sem UTF-8 (LANG/LC_ALL=${env.LC_ALL || env.LANG || 'vazio'}) com caminho de app acentuado (${deps.appDir ?? APP_DIR}). Rode com LANG=C.UTF-8.`)
   }
+  // Perfil novo abre perguntando o idioma; a automação responde português, como a pessoa responderia.
+  if (!options.realProfile && !reused) await (deps.answerLanguageQuestion ?? answerLanguageQuestion)(state, deps)
   if (semUtf8) state.aviso = 'Locale sem UTF-8 no ambiente: o devtools forçou LANG/LC_ALL=C.UTF-8 para o Electron.'
   return state
+}
+/** Clica em "Português (Brasil)" na pergunta da primeira abertura. Sem conseguir conferir, não reprova o launch. */
+async function answerLanguageQuestion(state, deps = {}) {
+  let conn
+  try { conn = await connect(state, deps) } catch { return }
+  try {
+    await conn.page.waitForFunction(() => document.documentElement.dataset.felixoAppReady === 'true', null, { timeout: DEFAULT_TIMEOUT })
+    const botao = conn.page.locator('[data-felixo-language-question] button[lang="pt-BR"]')
+    if (await botao.count()) await botao.click()
+  } catch (error) {
+    console.warn(`[devtools] não foi possível responder a pergunta de idioma: ${error.message}`)
+  } finally { await conn.browser.close().catch(() => {}) }
 }
 /** true/false se a ponte existe no renderer; null se não deu para conferir (não reprova o launch). */
 async function checkBridge(state, deps = {}) {
