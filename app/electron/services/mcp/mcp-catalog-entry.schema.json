@@ -551,7 +551,6 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "abre",
             "descricao"
           ],
           "properties": {

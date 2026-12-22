@@ -57,6 +57,12 @@ test('lista as entradas que acompanham o app, ainda não instaladas', () => {
   assert.ok(catalog.list().every((item) => item.instalado === false))
 })
 
+  assert.deepEqual(
+    catalog.list().map((item) => [item.entrada.felixo.id, item.instalado, item.compativel]),
+    [['fetch', false, true], ['filesystem', false, true], ['github', false, true], ['google-flow', false, true], ['obs', false, true], ['registro-br', false, true], ['zernio', false, true]],
+  )
+})
+
 test('preparar, testar e concluir: só no fim o MCP entra no registro, com o segredo no cofre', async () => {
   const { catalog, registry, chamadas } = montar()
   assert.deepEqual(await catalog.preparar('obs'), { ok: true })
