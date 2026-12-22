@@ -77,6 +77,8 @@ const MIN_VIEWPORT = { width: 375, height: 667 }
 // Windows e Linux/Xvfb podem levar mais de 20 s para reidratar a fixture visual
 // completa (9 nós, incluindo Excalidraw e terminais fake). O tempo de cada
 // montagem continua registrado no log para separar lentidão de falha real.
+// Teto mantido em 45 s (22/12/2026): 2.819 montagens do Windows em 38 Nightlies
+// deram p99 de 5,3 s e máximo de 18,9 s, sem nenhum 'APP NÃO MONTOU'.
 const HYDRATION_TIMEOUT_MS =
   process.platform === 'win32' || process.platform === 'linux' ? 45_000 : 20_000
 // Espera por uma reação da interface (abrir painel, fechar gaveta...). 5 s falhou
