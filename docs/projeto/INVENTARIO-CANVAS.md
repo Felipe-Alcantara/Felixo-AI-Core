@@ -29,10 +29,10 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 172 (12 blocos, 19 ferramentas, 141 outras superfícies)
-- **Controles:** 689, dos quais 135 com teste específico
+- **Elementos:** 177 (12 blocos, 19 ferramentas, 146 outras superfícies)
+- **Controles:** 698, dos quais 136 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 101 (alto 1, médio 56, baixo 44), em 67 tasks
+- **Lacunas:** 103 (alto 1, médio 58, baixo 44), em 69 tasks
 
 ## Moldura do canvas
 
@@ -423,7 +423,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Expandido (288 px, INSPECTOR_WIDTH) na direita: todos os blocos agrupados por pasta de trabalho e numerados (#N) na ordem do dock; a linha de agente traz a janela da conta e o consumo da sessão (AgentUsageBadge) sob o título e, abaixo, o motivo do bloqueio e o assunto da conversa numa linha que trunca (data-terminal-subject); recolhido, vira um puck com a contagem no canto (escolha lembrada). |
+| normal | Expandido (288 px, INSPECTOR_WIDTH) na direita: todos os blocos agrupados por pasta de trabalho e numerados (#N) na ordem do dock; a linha de agente traz a janela da conta e o consumo da sessão (AgentUsageBadge; no Claude com o Zapier do catálogo, também "Zapier: N ações") sob o título e, abaixo, o motivo do bloqueio e o assunto da conversa numa linha que trunca (data-terminal-subject); recolhido, vira um puck com a contagem no canto (escolha lembrada). |
 | loading | Terminal trabalhando: spinner na linha. |
 | empty | Sem blocos: "Canvas livre — Crie um agente, arquivo ou grupo para começar a organizar seu fluxo." |
 | error | Terminal com activity "error": ponto vermelho na linha. |
@@ -1065,6 +1065,24 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `data-terminal-mcp={resumo.nivel}` (button) | clique | Abre Configurações em Integrações; a dica e o nome acessível listam cada MCP com o estado e o motivo. | Sem falha própria. | `src/features/canvas/services/mcp-saude.test.ts` |
+
+### Selo do Storybook no bloco do agente
+
+- **ID:** `terminal-selo-storybook` · **Dono:** `src/features/canvas/components/StorybookBadge.tsx`
+- **Persistência:** nenhuma
+- **IPC:** `mcp:storybook`
+- **Depende de:** `run-file-command`
+- **Sobreposição:** Na linha de contexto do bloco, sem camada própria
+- **Testes:** `src/features/canvas/components/StorybookBadge.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | "Storybook fechado" (projeto com o addon), "! Storybook: porta ocupada" (outro projeto ou programa na porta) ou "Ligar Storybook" (projeto sem o addon). Conferido a cada 10 segundos. |
+| empty | Sem selo em terminal comum, fora de projeto com Storybook ou com o Storybook dele no ar. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `data-terminal-storybook={situacao.estado}` (button) | clique | Pergunta antes e abre um terminal comum com "npm run storybook" ou "npx storybook add @storybook/addon-mcp" na pasta do projeto. | O erro do comando fica no terminal aberto. | `src/features/canvas/components/StorybookBadge.test.tsx` |
 
 ### Faixa de scripts do bloco Página Web
 
@@ -2698,22 +2716,23 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `tool-agent-modules` · **Dono:** `src/features/canvas/components/tools/AgentModules.tsx`
 - **Persistência:** renderer: localStorage felixo.agent-modules (o arquivo de cada módulo instalado); os presets instalados são presets da pessoa (SQLite agent_presets); arquivo .fxmodule onde a pessoa escolher, ao exportar
 - **IPC:** `canvas:list-available-skills`, `files:save-text`, `mcp:list`
-- **Depende de:** `agent-module (parseModuleFile, serializeModule)`, `useInstalledModules`, `useAgentPresets.installModule`, `useMcpServers`
+- **Depende de:** `agent-module (parseModuleFile, serializeModule)`, `useInstalledModules`, `useAgentPresets.installModule`, `useMcpServers`, `agent-team-template (buildModuleTeamLaunch)`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Ocupa o corpo do painel de Presets de agente, que rola por inteiro
-- **Testes:** `src/features/canvas/services/agent-module.test.ts`, `src/features/canvas/components/tools/AgentPresetsPanel.test.tsx`
+- **Testes:** `src/features/canvas/services/agent-module.test.ts`, `src/features/canvas/services/agent-team-template.test.ts`, `src/features/canvas/components/tools/AgentPresetsPanel.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
 | normal | Abaixo da lista de presets, "Módulos instalados" com versão, autor e número de presets; some sem nenhum |
 | error | Arquivo recusado (versão, skill desconhecida, Yolo, caminho, segredo): faixa vermelha do painel com o motivo, sem confirmação e sem gravar |
 | pending | Depois de Importar um .fxmodule válido, a confirmação toma o lugar da lista, com o foco no nome: custo, requisitos, permissões, presets com a instrução, skills, MCPs, prompts, time e endereços citados |
-| success | Faixa verde: módulo instalado, exportado ou tirado da lista |
+| success | Faixa verde: módulo instalado, exportado ou tirado da lista; no time, os terminais nascem no canvas, ligados e com o plano |
 | disabled | Instalar módulo e Cancelar ficam desabilitados enquanto os presets são gravados |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `<PackagePlus size={13} aria-hidden /> Instalar módulo` (button) | clique | Grava um preset novo para cada preset do módulo (nunca sobrescreve; Yolo desligado e sem pasta) e guarda o arquivo no registro de módulos instalados (desabilitado: instalação em andamento) | Se um preset não salvar, os já criados são desfeitos e a faixa vermelha avisa; se só o registro falhar, avisa que não dá para exportar depois | — |
 | `onClick={onCancel}` (button) | clique | Fecha a confirmação sem gravar nada (desabilitado: instalação em andamento) | sem falha própria | — |
+| `<Users size={11} aria-hidden /> Abrir time` (button) | clique | Só em módulo com team.links: buildModuleTeamLaunch cria um terminal por preset ligado (CLI, modelo, contexto, skills, MCPs e cor do próprio preset, Yolo desligado), na pasta, na conta de cada CLI e na sessão do GitHub do último agente aberto; openAgentTeam liga-os entre si e ao bloco "Plano do time" | Conta lembrada "Automática (cadeia)": faixa vermelha e nada abre; preset com entradas ou ferramentas exigidas passa antes pelo diálogo de abertura, e cancelar um deixa os outros sem ligação | — |
 | `<Download size={11} aria-hidden /> Exportar módulo` (button) | clique | files:save-text grava serializeModule num .fxmodule, igual ao que foi instalado | Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada | — |
 | `<Trash2 size={11} aria-hidden /> Tirar da lista` (button) | clique e confirmação em window.confirm | Apaga o registro do módulo; os presets dele ficam | "Não foi possível tirar o módulo da lista." em vermelho; cancelar o confirm não faz nada | — |
 
@@ -2728,7 +2747,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills, permissões mínimas e, em preset do Claude, "Parar nas ações de risco" (desligado por padrão): o Claude pergunta no terminal antes de enviar ou publicar, mandar mensagem, apagar ou gastar, mesmo com acesso total; vale ao reiniciar, retomar e passar o trabalho |
+| normal | Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills, permissões mínimas e, em preset do Claude, "Parar nas ações de risco" (desligado por padrão): o Claude pergunta no terminal antes de enviar ou publicar, mandar mensagem, apagar, gastar ou mudar DNS, mesmo com acesso total; vale ao reiniciar, retomar e passar o trabalho |
 | empty | "Carregando o catálogo…" enquanto os prompts não chegam |
 | error | Prompt que falta neste computador ou ferramenta que não existe mais aparece marcado e identificado; entrada pela metade é recusada ao Salvar; com "Parar nas ações de risco", o terminal que não consegue ligar as regras (outra CLI, --settings no comando, arquivo não gravado) não abre e mostra o motivo, e a pergunta rápida recusa o preset |
 
@@ -3220,13 +3239,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `settings-catalogo-de-mcps` · **Dono:** `src/features/canvas/components/tools/McpCatalogSection.tsx`
 - **Persistência:** processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/dados/<id>/<instalação> (login cifrado da Microsoft), userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre
 - **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:pick-folder`, `mcp-catalog:login`, `mcp-catalog:cancel-login`, `mcp-catalog:code`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`, `mcp-catalog:updates`
-- **Depende de:** `useMcpCatalog`, `mcp-catalog`, `McpRegistrySearch`, `MeusDominios`
+- **Depende de:** `useMcpCatalog`, `mcp-catalog`, `McpRegistrySearch`, `MeusDominios`, `GmailEnvio`, `ClaudeConector`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/mcp-catalog.test.cjs`, `electron/services/mcp/mcp-health.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, riscos, ferramentas que agem fora e pré-requisitos, depois segredos ou passos de login, teste e conclusão. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. |
+| normal | Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, o agente que ainda não consegue entrar (quando há), riscos, ferramentas que agem fora (e, no item com lista fechada, o que o agente recebe e o que pede o sim da pessoa) e pré-requisitos, depois segredos ou passos de login, teste e conclusão. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. Entrada com mais de um endereço (Firecrawl) mostra antes "Como usar", em botões de opção (sem conta, com a minha conta, com chave): a escolha muda o endereço, o login e os segredos; a primeira vem marcada. |
 | empty | "O catálogo está vazio." |
 | error | role="alert" com a recusa do processo principal; teste reprovado aparece como "O teste falhou". |
 | pending | "Instalando…" com a última linha do instalador, "Testando…" ou "Concluindo…". |
@@ -3238,9 +3257,9 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `requestCanvasTool(felixo.funcao?.abre as CanvasTool)` (button) | clique | Item nativo do catálogo: abre a ferramenta do canvas que ele indica, sem instalar nada. | sem falha própria; função desconhecida não ganha botão e o validador recusa a entrada. | — |
 | `aria-label={`Desinstalar ${felixo.nome}`}` (button) | clique | Depois da confirmação, mcp-catalog:uninstall apaga cadastro, segredos e arquivos e mostra o que revogar fora do app. | role="status" com a recusa; arquivos em uso saem na próxima abertura do app. | — |
 | `onClick={() => openSettings('github')}` (button) | clique | Só no GitHub (autorização conta-github): leva ao tópico GitHub das Configurações, onde a conta é conectada; a instalação não pede nem aceita token colado. | sem falha própria | — |
-| `onClick={() => void install()}` (button) | clique | Só liga depois de "Li os riscos"; mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada. | volta à tela de confiança com role="alert"; a pasta preparada é apagada. | — |
+| `onClick={() => void install()}` (button) | clique | Só liga depois de "Li os riscos" (em MCP que exige o Google Chrome, só com ele instalado); mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada. | volta à tela de confiança com role="alert"; a pasta preparada é apagada. | — |
 | `onClick={() => void pickFolder()}` (button) | clique | Só em entrada que pede pasta (Excel): mcp-catalog:pick-folder abre o seletor do sistema no processo principal, que guarda o caminho; "Testar" fica desligado sem pasta. A caixa "Só analisar" acrescenta a trava de só leitura e pede um teste novo. | role="alert" para pasta de rede, disco inteiro ou pasta que não abre; fechar o seletor mantém a escolha anterior. | — |
-| `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados, a pasta escolhida e a conta conectada (desligado sem ela). | mostra o motivo; permite corrigir e testar de novo. | — |
+| `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados, a pasta escolhida e a conta conectada (desligado sem ela); no Chrome DevTools abre uma página local e mostra a captura. | mostra o motivo; permite corrigir e testar de novo. | — |
 | `onClick={() => void finish()}` (button) | clique | Só depois do teste: mcp-catalog:finish guarda no registro e no cofre; com falha o rótulo vira "Cadastrar mesmo com a falha". | role="alert" e nada é cadastrado. | — |
 | `onClick={onClose}` (button) | clique | Cancela (ou volta, depois de pronto): sem conclusão, mcp-catalog:discard interrompe o instalador e apaga o preparado. | sem falha própria | — |
 
@@ -3265,6 +3284,50 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => void conferir(false)}` (button) | clique | obs-mcp:check fala com o obs-websocket usando a senha do cofre e diz a versão e o número de cenas. | mostra a causa em português. | — |
 | `onClick={() => void conferir(true)}` (button) | clique | Lê a senha e a porta atuais no config.json do obs-websocket, guarda no cofre e testa. | mostra a causa; sem senha legível nada é gravado. | — |
 
+### Add-on e conexão do Blender MCP (Configurações)
+
+- **ID:** `settings-blender-conexao` · **Dono:** `src/features/canvas/components/tools/BlenderConexao.tsx`
+- **Persistência:** preferências e pasta de add-ons do Blender (fora do app)
+- **IPC:** `blender-mcp:addon`, `blender-mcp:check`
+- **Depende de:** `McpCatalogSection`
+- **Sobreposição:** Dentro do item do Blender no catálogo de MCPs, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/blender-mcp.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Só nos MCPs do Blender instalados pelo catálogo: os botões "Instalar o add-on no Blender" e "Testar conexão". |
+| empty | Sem um MCP do Blender instalado o bloco não aparece. |
+| error | role="status" em tom de aviso com a causa: Blender não encontrado, versão antiga, add-on recusado ou sem resposta. |
+| pending | Os dois botões desligados enquanto o pedido roda; instalar o add-on mostra "Instalando no Blender…". |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => void pedir('addon')}` (button) | clique | blender-mcp:addon acha o Blender, instala e liga o add-on rodando o próprio Blender em segundo plano. | mostra a causa em português. | — |
+| `onClick={() => void pedir('teste')}` (button) | clique | blender-mcp:check pergunta a versão ao add-on em 127.0.0.1 e a mostra. | diz para instalar o add-on e abrir o Blender. | — |
+
+### Login e conexão do YouTube MCP (Configurações)
+
+- **ID:** `settings-youtube-conexao` · **Dono:** `src/features/canvas/components/tools/YoutubeConexao.tsx`
+- **Persistência:** processo principal: cofre (cliente OAuth e token do login)
+- **IPC:** `youtube-mcp:login`, `youtube-mcp:check`, `youtube-mcp:cancel`
+- **Depende de:** `McpCatalogSection`
+- **Sobreposição:** Dentro do item do YouTube no catálogo de MCPs, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/youtube-mcp.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Só no YouTube instalado pelo catálogo: o passo a passo do projeto Google (recolhido, com os links do console) e os botões "Entrar com o Google", "Usar outro client_secret.json" e "Testar conexão". |
+| empty | Sem o YouTube instalado o bloco não aparece. |
+| error | role="status" em tom de aviso com a causa: arquivo errado, login cancelado ou vencido, API desligada, cota do dia ou conta sem canal. |
+| pending | Os botões desligados; durante o login aparece "Cancelar login" e o aviso para terminar no navegador. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => void pedir('login')}` (button) | clique | youtube-mcp:login abre o seletor do client_secret.json (na primeira vez), o navegador no login do Google, guarda cliente e token no cofre e mostra o nome do canal. | mostra a causa em português. | — |
+| `onClick={() => void pedir('login', true)}` (button) | clique | O mesmo login, pedindo de novo o client_secret.json. | mostra a causa; o login guardado continua. | — |
+| `onClick={() => void pedir('teste')}` (button) | clique | youtube-mcp:check renova o login guardado e diz "Conectado ao canal <nome>". | diz o que falta (entrar, ligar a API ou esperar a cota). | — |
+| `onClick={() => void window.felixo?.youtubeMcp?.cancel()}` (button) | clique | youtube-mcp:cancel encerra a espera pelo navegador. | sem falha própria; o login segue esperando até o prazo de 5 minutos. | — |
+
 ### Login por código de um MCP (Configurações)
 
 - **ID:** `settings-mcp-conta-login` · **Dono:** `src/features/canvas/components/tools/McpContaLogin.tsx`
@@ -3285,6 +3348,52 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `onClick={() => void entrar()}` (button) | clique | mcp-catalog:login roda o servidor preparado com --login no processo principal; o código chega por mcp-catalog:code. | mostra a causa e permite entrar de novo; "Testar" segue desligado. | — |
 | `onClick={() => void window.felixo?.mcpCatalog?.cancelLogin(id)}` (button) | clique | mcp-catalog:cancel-login encerra o processo do login; nenhum acesso é guardado. | sem falha própria | — |
+
+### Google Drive e Agenda nos agentes (Configurações)
+
+- **ID:** `settings-claude-conector` · **Dono:** `src/features/canvas/components/tools/ClaudeConector.tsx`
+- **Persistência:** sem estado próprio: lê o .claude.json e o cache de login de cada conta do Claude
+- **IPC:** `google:contas-conectadas`
+- **Depende de:** `McpCatalogSection`
+- **Sobreposição:** Bloco dentro do catálogo de MCPs, no diálogo Configurações (z-60), sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/claude-google-connectors.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Nos cartões "Google Drive" e "Google Agenda" do catálogo: em quais contas do Claude o conector já está ligado e o link para ligar no claude.ai. |
+| empty | Sem conta ligada, diz que o conector ainda não aparece em nenhuma. |
+| error | Leitura que falha deixa só o link, sem afirmar que falta conectar. |
+| pending | Até a leitura das contas chegar, só o link aparece. |
+
+Sem controle próprio: as ações vêm de outros elementos.
+
+| Lacuna | Risco | Task |
+| --- | --- | --- |
+| Drive e Agenda no Codex e no Gemini: o app não conecta; falta o login com cliente OAuth próprio nos servidores oficiais do Google. | médio | `3fa91f95-497e-8126-bc7f-f3ccee646ffa` |
+
+### Gmail nos agentes (Configurações)
+
+- **ID:** `settings-gmail-envio` · **Dono:** `src/features/canvas/components/tools/GmailEnvio.tsx`
+- **Persistência:** processo principal: SQLite, app.gmailComEnvio
+- **IPC:** `gmail:get-com-envio`, `gmail:set-com-envio`
+- **Depende de:** `McpCatalogSection`
+- **Sobreposição:** Bloco dentro do catálogo de MCPs, no diálogo Configurações (z-60), sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/claude-google-connectors.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | No cartão "Gmail" do catálogo: link para ligar o conector no claude.ai e o interruptor "Permitir que os agentes enviem e-mail, sempre perguntando antes", desligado por padrão, com o texto do que os agentes podem fazer em cada posição. |
+| empty | Até a opção ser lida, só o link aparece. |
+| error | role="alert" quando a opção não pôde ser salva. |
+| pending | Interruptor desabilitado enquanto gmail:set-com-envio responde. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `label={ROTULO}` (toggle) | clique | Desligado (padrão): os terminais Claude abertos pelo app recebem as regras que tiram enviar, responder e encaminhar do conector Gmail. Ligado: essas ferramentas passam a perguntar antes. Rascunhar, rotular e apagar perguntam nos dois; sem tela, nada que escreva é entregue. | role="alert"; a opção não muda. | — |
+
+| Lacuna | Risco | Task |
+| --- | --- | --- |
+| Gmail no Gemini (extensão Workspace) e no Codex: o app não conecta nem trava essas rotas; só o conector do claude.ai no Claude. | médio | `3fa91f95-497e-81c7-b322-c403b8f317db` |
 
 ### Escrita do GitHub MCP (Configurações)
 
@@ -4320,8 +4429,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3ec91f95-497e-81ca-8319-ee657b0b6492` — 7 lacunas
 - `3ed91f95-497e-8114-a246-f72c73ae50c4` — 1 lacuna
 - `3f291f95-497e-81fe-8670-fe2fc871318d` — 1 lacuna
+- `3fa91f95-497e-8126-bc7f-f3ccee646ffa` — 1 lacuna
 - `3fa91f95-497e-8168-bbea-d083896f534a` — 1 lacuna
 - `3fa91f95-497e-8180-8cf2-ff91cae92ab5` — 1 lacuna
+- `3fa91f95-497e-81c7-b322-c403b8f317db` — 1 lacuna
 - `3fa91f95-497e-81fc-b87c-e65a5bdce2a5` — 1 lacuna
 - `41591f95-497e-8166-84cb-cf8af3736c2b` — 1 lacuna
 - `41a91f95-497e-8182-b7f6-eeaf764195c5` — 1 lacuna
