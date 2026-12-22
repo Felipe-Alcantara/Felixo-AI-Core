@@ -30,6 +30,20 @@ test('Linux sem chaveiro (prefixo v10, chave fixa) não grava; o v10 do Windows 
   assert.equal(await cifraDisponivel(null, 'win32'), false)
 })
 
+test('macOS com o Keychain trancado e o pedido cancelado: recusa em português, sem gravar', async () => {
+  const filePath = path.join(pasta(), 'x.bin')
+  // O Electron 45 diz que a cifra está disponível e só falha na hora de cifrar, com o texto cru.
+  const trancado = {
+    encryptStringAsync: async () => {
+      throw new Error('Error while encrypting the text provided to safeStorage.encryptStringAsync.')
+    },
+  }
+  const cofre = createEncryptedFile({ safeStorage: trancado, filePath, platform: 'darwin' })
+
+  await assert.rejects(() => cofre.gravar('segredo'), /chaveiro do sistema.*nada foi gravado/i)
+  assert.equal(fs.existsSync(filePath), false)
+})
+
 test('a leitura síncrona só serve o que foi decifrado, e só enquanto o arquivo for o mesmo', async () => {
   const filePath = path.join(pasta(), 'x.bin')
   fs.writeFileSync(filePath, 'v11antes')

@@ -24,6 +24,8 @@ const ARQUIVOS_CIFRADOS = Object.freeze([
 /** Por cofre: `caminho → { cifrado, texto }`. */
 const memorias = new WeakMap()
 
+const SEM_CHAVEIRO = 'O chaveiro do sistema está indisponível. Desbloqueie-o: nada foi gravado sem cifra.'
+
 // No Linux sem chaveiro a API assíncrona não recusa: cifra com a chave fixa do Chromium
 // (prefixo `v10`), que só ofusca. No Windows o prefixo `v10` é o DPAPI, cifra de verdade.
 function soOfusca(cifrado, platform) {
@@ -82,10 +84,14 @@ function createEncryptedFile({ safeStorage, fileSystem = fs, filePath, platform 
     },
 
     async gravar(texto, options) {
-      const cifrado = await safeStorage.encryptStringAsync(texto)
-      if (soOfusca(cifrado, platform)) {
-        throw new Error('O chaveiro do sistema está indisponível. Desbloqueie-o: nada foi gravado sem cifra.')
+      let cifrado
+      try {
+        cifrado = await safeStorage.encryptStringAsync(texto)
+      } catch (cause) {
+        // É o que chega quando a pessoa cancela o pedido do Keychain no macOS, com texto cru em inglês.
+        throw new Error(SEM_CHAVEIRO, { cause })
       }
+      if (soOfusca(cifrado, platform)) throw new Error(SEM_CHAVEIRO)
       writeFileAtomically(fileSystem, filePath, cifrado, options)
       memoria().set(filePath, { cifrado: Buffer.from(cifrado), texto })
     },
