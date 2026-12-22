@@ -429,13 +429,15 @@ function criarSessaoDaLeitura(deps) {
       /^\d+ de \d{2,}$/.test(document.querySelector('[data-felixo-terminal-search] [role="status"]')?.textContent ?? '') &&
       document.querySelectorAll('#canvas-terminal-output .xterm-selection div').length > 0)
     await campo.press('Escape')
+    // O clique é fora da gaveta, que não está fixada: ela fecha junto com o painel.
     await page.locator('[data-felixo-canvas-panel="search"] button[aria-label^="Fechar painel"]').first().click()
+    await page.locator('[data-canvas-terminal-drawer]').waitFor({ state: 'detached', timeout })
+      .catch(() => falhar(passo, 'o clique fora não fechou a gaveta'))
     log(`${passo}: ok`)
   }
 
   async function programaSemPerfil() {
     const passo = 'F6 programa sem perfil'
-    await fecharGaveta()
     const terminal = TERMINALS[2]
     await abrirGaveta(passo, terminal)
     await maximizar(passo)
