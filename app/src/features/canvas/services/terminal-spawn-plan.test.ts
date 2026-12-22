@@ -261,6 +261,15 @@ describe('Tabela 1: o que cada bloco recebe ao subir', () => {
     })
   })
 
+  it.each(['opencode', 'hermes'])('%s restaurado sobe como agente novo: contexto, sem /resume e sem faixa', (command) => {
+    const { plano, campos } = decidir({ command, cwd: '/repo' }, { restoredAgentTerminals: restauradoSemProcesso })
+
+    expect(plano.followsResumePlan).toBe(false)
+    expect(campos.initialText).toContain(LEMBRETE)
+    expect(campos.initialText).not.toContain('/resume')
+    expect(campos.resumeBanner).toBeNull()
+  })
+
   it('restaurado com conversa compatível retoma pelo ID e não digita nada', () => {
     const { plano, campos } = decidir(
       { command: 'codex', cwd: '/repo', agentSession: conversa('codex') },

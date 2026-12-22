@@ -49,10 +49,11 @@ test('reaproveita a detecção da abertura e não roda --version de novo', async
     { command: 'claude', detected: true, version: '2.1.285' },
     { command: 'codex', detected: true, version: '0.156.1' },
     { command: 'gemini', detected: true, version: '0.57.0' },
+    { command: 'opencode', detected: true, version: '2.6.7' },
     { command: 'git', detected: true, version: '2.50.0' },
   ])
 
-  assert.deepEqual(await pending, { claude: '2.1.285', codex: '0.156.1', gemini: '0.57.0' })
+  assert.deepEqual(await pending, { claude: '2.1.285', codex: '0.156.1', gemini: '0.57.0', opencode: '2.6.7' })
   assert.deepEqual(calls, [])
   assert.equal(versions.peek('gemini'), '0.57.0')
 })
@@ -106,7 +107,7 @@ test('falha, versão fora do formato e CLI desconhecida viram null', async () =>
   const { detect, calls } = fakeDetect({ claude: new Error('timeout'), codex: 'codex-cli 0.156.1' })
   const versions = createAgentCliVersions({ detect })
 
-  assert.deepEqual(await versions.snapshot(), { claude: null, codex: null, gemini: null })
+  assert.deepEqual(await versions.snapshot(), { claude: null, codex: null, gemini: null, opencode: null })
   assert.equal(await versions.get('openia'), null)
   assert.deepEqual(calls.sort(), [...AGENT_CLI_PROVIDERS].sort())
 })

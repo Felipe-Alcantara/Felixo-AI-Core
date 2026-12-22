@@ -8,6 +8,8 @@ export function providerIdentity(command?: string) {
     case 'gemini': return { id: 'gemini', label: 'Gemini', asset: 'gemini-color' }
     // Sem SVG próprio em public/brand/providers: fica o ícone de terminal.
     case 'agy': return { id: 'antigravity', label: 'Antigravity', asset: null }
+    case 'opencode': return { id: 'opencode', label: 'OpenCode', asset: 'opencode-color' }
+    case 'hermes': return { id: 'hermes', label: 'Hermes', asset: 'hermes-color' }
     case 'openia': return { id: 'openia', label: 'Openia', asset: 'openrouter-color' }
     default: return { id: 'terminal', label: 'Terminal', asset: null }
   }

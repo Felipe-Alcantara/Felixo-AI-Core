@@ -93,6 +93,11 @@ describe('looksLikeApprovalPrompt', () => {
   it('does not fire on ordinary output', () => {
     expect(looksLikeApprovalPrompt('Arquivos alterados: 3')).toBe(false)
   })
+
+  it('segura o texto na pergunta de setup do Hermes, só enquanto não respondida', () => {
+    expect(looksLikeApprovalPrompt('  Run:  hermes setup\n\nRun setup now? [Y/n] ')).toBe(true)
+    expect(looksLikeApprovalPrompt('Run setup now? [Y/n] y\nWelcome to Hermes setup')).toBe(false)
+  })
 })
 
 describe('hasCodexInteractivePrompt', () => {

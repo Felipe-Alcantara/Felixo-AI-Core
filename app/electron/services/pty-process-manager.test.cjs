@@ -20,6 +20,7 @@ const {
   resolveWorkingDirectory,
   resolveWindowsCodexPath,
   codexNoDaemonArgs,
+  openCodeArgs,
 } = require('./pty-process-manager.cjs')
 const { createCliAccountStore } = require('./cli-account-store.cjs')
 const { createAccountOutputWatcher } = require('./accounts/account-output-watcher.cjs')
@@ -2492,6 +2493,15 @@ test('Codex com pasta de perfil longa sobe com --no-daemon; pasta curta e outras
   assert.deepEqual(codexNoDaemonArgs('codex', { CODEX_HOME: 'x'.repeat(60) }, []), [])
   assert.deepEqual(codexNoDaemonArgs('codex', undefined, []), [])
   assert.deepEqual(codexNoDaemonArgs('claude', { CODEX_HOME: longa }, []), [])
+})
+
+test('OpenCode 2+ sobe com servidor próprio; a 1.x e a versão não lida saem sem as flags que ela recusa', () => {
+  assert.deepEqual(openCodeArgs('opencode', '2.6.7', ['--auto']), ['--standalone', '--auto'])
+  assert.deepEqual(openCodeArgs('opencode.cmd', '2.0.0', []), ['--standalone'])
+  assert.deepEqual(openCodeArgs('opencode', '1.19.6', ['--auto']), [])
+  assert.deepEqual(openCodeArgs('opencode', null, ['--auto']), [])
+  assert.deepEqual(openCodeArgs('opencode', '2.6.7', ['upgrade']), ['upgrade'])
+  assert.deepEqual(openCodeArgs('claude', '2.1.300', ['--auto']), ['--auto'])
 })
 
 test('o spawn do Codex com conta de pasta longa põe --no-daemon antes do resume', () => {

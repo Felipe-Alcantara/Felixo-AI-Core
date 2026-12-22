@@ -426,7 +426,7 @@ export const terminalSurfaces: InventoryElement[] = [
       normal: 'Aba Leitura da gaveta: a conversa da tela em falas (Você, Agente, Aviso da CLI, Saída), cada uma com o Markdown reconstruído da tela do xterm (título, listas, código, tabela, citação, link). Relida no máximo a cada 250 ms durante o stream; acompanha o fim só se a pessoa já estava no fim.',
       empty: 'Sem fala reconhecida (CLI abrindo, só logotipo): "Nada para ler ainda."',
       error: 'Fala cuja estrutura não confere com a tela (ou que lança erro): sai como texto puro, com "mostrado como texto: a formatação não conferiu".',
-      disabled: 'CLI sem perfil gravado (Antigravity, Openia, shell): a saída aparece como veio, num bloco de texto, com o aviso de que não há leitura formatada.',
+      disabled: 'CLI sem perfil gravado (Antigravity, OpenCode, Hermes, Openia, shell): a saída aparece como veio, num bloco de texto, com o aviso de que não há leitura formatada.',
       loading: 'Runtime do terminal ainda carregando: getReadingSource devolve undefined e o painel fica vazio até o primeiro aviso de saída.',
     },
     controls: [],
@@ -718,7 +718,7 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'aria-label="Modelo"',
         kind: 'select',
-        effect: 'changeModel: grava o modelo e limpa esforço e fast que o modelo novo não aceita; o menu sempre tem busca. As opções são a lista da conta escolhida (agent-models:get-account/refresh-account; login do sistema = catálogo global), com o apelido e a versão real ("opus · Opus 5.5", "Padrão · Opus 5.5"); o modelo escolhido fora da lista aparece como "Fora da lista desta conta".',
+        effect: 'changeModel: grava o modelo e limpa esforço e fast que o modelo novo não aceita; o menu sempre tem busca. As opções são a lista da conta escolhida (agent-models:get-account/refresh-account; login do sistema = catálogo global), com o apelido e a versão real ("opus · Opus 5.5", "Padrão · Opus 5.5"); o modelo escolhido fora da lista aparece como "Fora da lista desta conta". No OpenCode e no Hermes, que escolhem o modelo por dentro, o seletor e o botão de atualizar dão lugar a uma nota sobre o agente.',
         failure: 'Sem lista descoberta, cai na fixa. Modelo que a conta não oferece: o preparo para antes de abrir e pergunta (modelOffer).',
       },
       {

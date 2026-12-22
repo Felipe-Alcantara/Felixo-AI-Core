@@ -840,6 +840,23 @@ test('fechado enquanto esperava a vez, o bloco não abre depois e o ticket da ca
   assert.deepEqual(fim, [{ ticket: '11111111-2222-4333-8444-555555555555', sessionId: 'b', ok: false }])
 })
 
+test('o OpenCode só abre depois de a versão dele ser lida; os outros abrem na hora', async () => {
+  let lida
+  const asked = []
+  const { invoke, manager } = setup({
+    cliVersions: { get: (provider) => (asked.push(provider), new Promise((resolve) => { lida = resolve })) },
+  })
+  const spawns = () => manager.calls.filter((call) => call.method === 'spawn').map((call) => call.sessionId)
+
+  assert.equal(invoke('pty:spawn', { sessionId: 'h', command: 'hermes' }).ok, true)
+  const esperando = invoke('pty:spawn', { sessionId: 'o', command: 'opencode' })
+  assert.deepEqual(spawns(), ['h'])
+  assert.deepEqual(asked, ['opencode'])
+  lida('2.6.7')
+  assert.equal((await esperando).ok, true)
+  assert.deepEqual(spawns(), ['h', 'o'])
+})
+
 test('pty:list-sessions entrega as conversas do gerenciador e confere os tipos dos parâmetros', async () => {
   const sessions = { folder: [{ sessionId: 'codex-aaaaaaaa', cwd: '/repo', modifiedAt: 1 }], account: [] }
   const { invoke, manager } = setup()
