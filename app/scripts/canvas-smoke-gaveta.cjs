@@ -231,7 +231,7 @@ function criarSessaoDaGaveta(deps) {
     const mostrarEscritas = async (estado) => {
       for (const id of AGENTES) {
         await page.evaluate((sessionId) => window.felixo.pty.write({ sessionId, data: '__felixo_smoke_escritas__\r' }), pty(id))
-        await esperar(passo, `as escritas de ${id} ficarem ${estado}`, async () => (await eco())[pty(id)]?.trimEnd().includes(`[Felixo] escritas ${estado}`), eco)
+        await esperar(passo, `as escritas de ${id} ficarem ${estado}`, async () => (await eco())[pty(id)]?.includes(`[Felixo] escritas ${estado}`), eco)
       }
       await page.waitForTimeout(300)
     }
