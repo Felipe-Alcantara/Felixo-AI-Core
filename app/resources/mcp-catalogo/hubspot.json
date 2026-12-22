@@ -12,7 +12,7 @@
     "categoria": "negocios/crm",
     "tipo": "externo",
     "funcao": {
-      "descricao": "Nada para instalar aqui: a conexão é feita no claude.ai, sem chave e sem terminal, e vale só para o Claude.\n1. No claude.ai, abra Configurações > Conectores, adicione o HubSpot e entre na sua conta. O administrador do HubSpot precisa conectar primeiro.\n2. Abra um agente Claude que usa essa mesma conta, digite /mcp e confira se o HubSpot aparece conectado.\n3. Para registrar uma conversa, use o preset “Registrar reunião no CRM”: ele mostra o que vai gravar e espera o seu OK."
+      "descricao": "Nada para instalar aqui: a conexão é feita no claude.ai, sem chave e sem terminal, e vale só para o Claude.\n1. No claude.ai, abra Configurações > Conectores, adicione o HubSpot e entre na sua conta. Se você não é o administrador do HubSpot, peça que ele conecte primeiro.\n2. Abra um agente Claude que usa essa mesma conta, digite /mcp e confira se o HubSpot aparece conectado.\n3. Para registrar uma conversa, use o preset “Registrar reunião no CRM”: ele mostra o que vai gravar e espera o seu OK."
     },
     "riscos": [
       "O agente altera dados reais de clientes: confira o registro e os campos na pergunta antes de aprovar, porque pode criar duplicatas ou sobrescrever.",

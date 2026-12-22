@@ -723,7 +723,7 @@ describe('catálogo de MCPs (tela)', () => {
     montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: HUBSPOT, instalado: false, compativel: true }] })) })
     await act(async () => {})
     expect(screen.getByText(/pelo claude\.ai/, { selector: 'span' })).toBeTruthy()
-    expect(screen.getByText(/administrador do HubSpot precisa conectar primeiro/)).toBeTruthy()
+    expect(screen.getByText(/administrador do HubSpot, peça que ele conecte primeiro/)).toBeTruthy()
     expect(screen.getByText(/Não oferecidos:.*Codex e Gemini/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /HubSpot/ })).toBeNull()
   })

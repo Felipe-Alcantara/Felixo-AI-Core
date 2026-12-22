@@ -1828,7 +1828,8 @@ O app **não instala** o HubSpot: a conexão é feita no claude.ai, sem chave e 
 terminal, e o Claude que usa a mesma conta a recebe sozinho.
 
 1. No claude.ai, abra **Configurações → Conectores**, adicione o **HubSpot** e
-   entre na sua conta. **O administrador do HubSpot precisa conectar primeiro.**
+   entre na sua conta. **Se você não é o administrador do HubSpot, peça que ele
+   conecte primeiro.**
 2. Abra um agente **Claude** dessa conta, digite `/mcp` e confira se o HubSpot
    aparece conectado.
 3. Para registrar uma conversa, use o preset **Registrar reunião no CRM**: ele
