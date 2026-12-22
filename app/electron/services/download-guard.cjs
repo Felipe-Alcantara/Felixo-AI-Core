@@ -5,8 +5,9 @@ const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 
 /**
- * Downloads de toda sessão do app: a do renderer (exportar conversa) e as dos
- * blocos Página Web (decisão de 16/11/2026).
+ * Downloads de toda sessão do app: a do renderer e as dos blocos Página Web
+ * (decisão de 16/11/2026). No desktop, exportar a conversa não passa por aqui:
+ * é o `files:save-text`, que também começa em Downloads (`inDownloads`).
  *
  * - Todo download vai para o diálogo de salvar do sistema, que começa na pasta
  *   Downloads; cancelar não salva nada.
@@ -18,7 +19,7 @@ const { randomUUID } = require('node:crypto')
  * O arquivo baixa numa pasta temporária enquanto a pessoa decide e só é movido
  * para o destino escolhido no fim; recusar ou cancelar descarta o temporário.
  * Sem pausa: um download de `blob:` não retoma (medido: pausar e retomar a
- * exportação do chat terminava "interrupted"). Os diálogos são assíncronos: o
+ * exportação em `blob:` terminava "interrupted"). Os diálogos são assíncronos: o
  * processo principal (terminais, IPC) não trava enquanto a pergunta está aberta.
  * O app não conta com o diálogo implícito do Electron (sem `setSavePath`).
  */

@@ -69,6 +69,7 @@ export async function exportChat(params: ExportChatParams): Promise<ExportResult
   if (window.felixo?.files?.saveTextFile) {
     return window.felixo.files.saveTextFile({
       defaultPath: fileName,
+      inDownloads: true,
       content,
       filters: [createExportFileFilter(params.format)],
     })

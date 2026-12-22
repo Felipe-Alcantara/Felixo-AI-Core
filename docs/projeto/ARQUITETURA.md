@@ -1921,6 +1921,7 @@ Portões do processo principal:
   - o QA Logger registra `scope: download` com origem (esquema + host; num `blob:`, a origem de dentro), nome, tamanho e resultado, nunca a query;
   - os diálogos são assíncronos e não travam o processo principal; o app não conta com o diálogo implícito do Electron;
   - só na instância de automação, `FELIXO_DEVTOOLS_DOWNLOAD_DIR` (e `FELIXO_DEVTOOLS_DOWNLOAD_CONFIRM=sim`) respondem os diálogos sem abrir janela. Na janela do app, o Playwright do `felixo devtools` desvia os downloads dela; o webview dos blocos não é afetado.
+- Exportar a conversa no desktop não é download: vai pelo `files:save-text` com `inDownloads`, para o diálogo começar em Downloads (só com o nome do arquivo, o Windows e o macOS abrem em Documentos, medido no app publicado). As outras exportações deixam o sistema escolher a pasta.
 
 #### Escolha de destino: nenhum link abre direto
 

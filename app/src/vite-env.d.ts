@@ -1735,6 +1735,8 @@ declare global {
         saveClipboardImage: () => Promise<SaveAttachmentResult>
         saveTextFile: (params: {
           defaultPath: string
+          /** O diálogo começa na pasta Downloads; sem isto, o sistema escolhe a pasta. */
+          inDownloads?: boolean
           content: string
           filters?: Array<{ name: string; extensions: string[] }>
         }) => Promise<CliInvokeResult & { canceled?: boolean; filePath?: string }>

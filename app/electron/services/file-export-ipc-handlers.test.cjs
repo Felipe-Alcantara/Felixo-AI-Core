@@ -4,7 +4,16 @@ const fs = require('fs/promises')
 const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
-const { writeTextFilesToFolder } = require('./file-export-ipc-handlers.cjs')
+const { textDefaultPath, writeTextFilesToFolder } = require('./file-export-ipc-handlers.cjs')
+
+test('textDefaultPath só põe em Downloads quem pede, e sem pasta vinda da tela', () => {
+  const downloads = () => path.join('casa', 'Downloads')
+
+  assert.equal(textDefaultPath({ defaultPath: 'conversa.md', inDownloads: true }, downloads), path.join('casa', 'Downloads', 'conversa.md'))
+  assert.equal(textDefaultPath({ defaultPath: '../../fora.md', inDownloads: true }, downloads), path.join('casa', 'Downloads', 'fora.md'))
+  assert.equal(textDefaultPath({ defaultPath: ' meu.fxmodule ' }, downloads), 'meu.fxmodule')
+  assert.equal(textDefaultPath(undefined, downloads), 'felixo-export.txt')
+})
 
 test('writeTextFilesToFolder grava um arquivo por item e nunca sobrescreve', async (t) => {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'felixo-export-'))
