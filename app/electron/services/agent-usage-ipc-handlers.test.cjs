@@ -270,6 +270,7 @@ test('a captura por terminal entrega a janela à conta do terminal e manda o lot
   const lidas = []
   let capturaOpcoes
   const chamadas = []
+  const lidos = []
   const service = {
     refreshLocal: async (providerId, opcoes) => {
       chamadas.push([providerId, opcoes])
@@ -287,6 +288,7 @@ test('a captura por terminal entrega a janela à conta do terminal e manda o lot
   const watching = registerAgentUsageIpcHandlers({
     service,
     getMainWindow: () => window,
+    onSessionReadings: (lote) => lidos.push(lote),
     createWatcher: () => ({ start() {}, stop() {} }),
     // O registro de sessões recebe cada leitura; se ele falhar, o renderer ainda é avisado.
     onSessionReading: (reading) => {
@@ -326,6 +328,8 @@ test('a captura por terminal entrega a janela à conta do terminal e manda o lot
     capturaOpcoes.onChanged({ changed: [{ ptySessionId: 'canvas-a' }], removed: [] })
     assert.equal(sent.at(-1)[0], 'agent-usage:session-changed')
     assert.deepEqual(lidas, [{ ptySessionId: 'canvas-a' }])
+    // O orquestrador soma o custo dos agentes que abriu a partir deste mesmo lote.
+    assert.deepEqual(lidos, [{ changed: [{ ptySessionId: 'canvas-a' }], removed: [] }])
     assert.deepEqual(await handlers.get('agent-usage:sessions')({}), [{ ptySessionId: 'canvas-a' }])
   } finally {
     watching.stopWatching?.()
