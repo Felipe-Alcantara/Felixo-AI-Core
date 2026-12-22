@@ -72,7 +72,7 @@ function criarJanela({
         executeJavaScript: async (script) => {
           if (script.includes('felixoAppReady')) return booted
           if (script.includes('http-equiv="Content-Security-Policy"')) return meta
-          if (script.includes('const probes')) return { probes: sondas, notes: {} }
+          if (script.includes('const probes')) return { probes: sondas }
           if (script.includes('__felixoCspViolations.slice')) return estado.pagina.slice()
           if (script.includes("eval('1')")) {
             if (!cspAtiva) return false
