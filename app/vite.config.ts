@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { injectRendererCsp, verifyRendererCsp } from './scripts/renderer-csp.cjs'
 import { listExcalidrawFonts, resolveDevFontRequest, stripExcalidrawCdnFallback } from './scripts/excalidraw-fonts.cjs'
+import { translateExcalidrawEmbedWarning } from './scripts/excalidraw-texts.cjs'
 import { removeStaleOutput } from './scripts/build-output.cjs'
 import { EXCALIDRAW_CHUNK, excalidrawWorkerChunkName, findPageCodeInSubsetWorker } from './scripts/excalidraw-worker.cjs'
 
@@ -131,6 +132,33 @@ function felixoExcalidrawFontsPlugin(): Plugin[] {
 }
 
 /**
+ * Aviso de embed recusado em português (`scripts/excalidraw-texts.cjs`). Só no
+ * build, como a troca do CDN: no dev o Excalidraw vem pré-empacotado, sem passar
+ * por `transform`, e o aviso segue em inglês.
+ */
+function felixoExcalidrawTextsPlugin(): Plugin {
+  let embedWarningReplaced = 0
+  return {
+    name: 'felixo-excalidraw-texts',
+    apply: 'build',
+    transform(code, id) {
+      if (!id.includes('@excalidraw/excalidraw')) return null
+      const translated = translateExcalidrawEmbedWarning(code)
+      if (translated.replaced === 0) return null
+      embedWarningReplaced += translated.replaced
+      return { code: translated.code, map: null }
+    },
+    generateBundle() {
+      if (embedWarningReplaced !== 1) {
+        this.error(
+          `[excalidraw-texts] o aviso de embed recusado foi trocado ${embedWarningReplaced} vez(es), esperava 1: revise scripts/excalidraw-texts.cjs.`,
+        )
+      }
+    },
+  }
+}
+
+/**
  * O worker de subset de fontes do Excalidraw sem código de página
  * (`scripts/excalidraw-worker.cjs`): o build falha se ele voltar a importar.
  */
@@ -193,6 +221,7 @@ export default defineConfig({
     tailwindcss(),
     felixoDevMarkerPlugin(),
     felixoExcalidrawFontsPlugin(),
+    felixoExcalidrawTextsPlugin(),
     felixoExcalidrawWorkerPlugin(),
     felixoRendererCspPlugin(),
     felixoCleanBuildOutputPlugin(),

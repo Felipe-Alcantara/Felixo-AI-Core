@@ -1652,7 +1652,7 @@ export const nodeSurfaces: InventoryElement[] = [
     states: {
       normal: 'Editor Excalidraw com a cena inicial; cada onChange entrega elements + viewBackgroundColor ao bloco.',
       empty: 'Cena inicial nula: elementos vazios e fundo #ffffff.',
-      denied: 'Link fora dos 14 domínios do Excalidraw (ou http) é recusado pelo validateEmbeddable (isExcalidrawEmbedLink); o link aceito vira frame limitado pelo frame-src da CSP. X, Reddit e Gist montam em IsolatedEmbedFrame (sandbox sem allow-same-origin).',
+      denied: 'Link fora dos 14 domínios do Excalidraw (ou http) é recusado pelo validateEmbeddable (isExcalidrawEmbedLink); o link recusado mostra aviso em português (trocado no build por scripts/excalidraw-texts.cjs); o link aceito vira frame limitado pelo frame-src da CSP. X, Reddit e Gist montam em IsolatedEmbedFrame (sandbox sem allow-same-origin).',
     },
     controls: [],
     persistence: ['nenhuma própria: o ExcalidrawDrawingNode grava data.scene'],
@@ -1665,6 +1665,7 @@ export const nodeSurfaces: InventoryElement[] = [
       unit('src/features/canvas/components/ExcalidrawCanvas.test.tsx'),
       unit('src/features/canvas/services/excalidraw-embeds.test.ts'),
       unit('scripts/excalidraw-fonts.test.cjs'),
+      unit('scripts/excalidraw-texts.test.cjs'),
     ],
     gaps: [
       {
