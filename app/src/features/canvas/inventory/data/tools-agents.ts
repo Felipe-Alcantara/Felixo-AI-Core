@@ -277,7 +277,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     layer: 'panel',
     owner: `${TOOLS}/OrchestratorPanel.tsx`,
     states: {
-      normal: 'Execução ao vivo no topo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, seis limites por execução, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais',
+      normal: 'Execução ao vivo no topo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, cinco limites por execução, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais',
       loading: 'Até loadOrchestratorSettings resolver, "Carregando configurações…" ocupa o lugar do formulário',
       empty: '"Nenhuma orquestração ativa…" sem runs nem modelos limitados; "Nenhum modelo configurado para orquestração." sem modelo com cliType conhecido',
       error: 'Agente com status error ganha selo vermelho "erro"; modelo que bateu limite aparece em faixa âmbar com o reset previsto',
@@ -315,11 +315,6 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       { file: 'electron/services/orchestration/orchestration-store.test.cjs' },
     ],
     gaps: [
-      {
-        what: 'Tokens de contexto só entra no texto do prompt: nenhum código do processo principal lê maxContextTokens (o teto de custo e a confirmação de ações sensíveis valem em código desde 16/11/2026)',
-        risk: 'médio',
-        task: '41a91f95-497e-810d-af12-e81c33aa550a',
-      },
       {
         what: 'A execução ao vivo no topo só mostra orquestrações disparadas pela tela de chat; o lote do canvas tem a própria lista de progresso (seção "Lote de tasks"), e os dois ainda não aparecem juntos',
         risk: 'baixo',

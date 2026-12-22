@@ -23,6 +23,12 @@ describe('orquestrador nas Configurações', () => {
     parar()
   })
 
+  it('só mostra limite que o app faz valer: não há campo de tokens de contexto', async () => {
+    render(<OrchestratorSettingsSection />)
+    expect(await screen.findByLabelText(/Teto de custo/)).toBeTruthy()
+    expect(screen.queryByLabelText(/Tokens de contexto/)).toBeNull()
+  })
+
   it('desligar a confirmação avisa do acesso total', async () => {
     render(<OrchestratorSettingsSection />)
     fireEvent.click(await screen.findByRole('checkbox', { name: /Pedir confirmação/ }))

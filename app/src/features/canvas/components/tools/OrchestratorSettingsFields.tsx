@@ -25,7 +25,6 @@ const LIMIT_FIELDS: Array<{
     | 'maxTotalAgents'
     | 'maxRuntimeMinutes'
     | 'maxCostEstimate'
-    | 'maxContextTokens'
   >
   label: string
   help: string
@@ -43,7 +42,6 @@ const LIMIT_FIELDS: Array<{
     label: 'Teto de custo (US$)',
     help: '0 = sem teto; no teto o app pergunta se continua. Só o Claude informa custo',
   },
-  { key: 'maxContextTokens', label: 'Tokens de contexto', help: '0 = sem teto de contexto' },
 ]
 
 /**

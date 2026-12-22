@@ -67,7 +67,6 @@ export const defaultOrchestratorSettings: OrchestratorSettings = {
   maxTotalAgents: 10,
   maxRuntimeMinutes: 20,
   maxCostEstimate: 0,
-  maxContextTokens: 0,
   requireConfirmationForSensitiveActions: true,
 }
 
@@ -236,7 +235,6 @@ export function createOrchestratorContextBlock(
     settings.maxCostEstimate > 0
       ? `- Teto de custo: US$ ${settings.maxCostEstimate} (o app pausa e pergunta à pessoa ao chegar nele).`
       : null,
-    settings.maxContextTokens > 0 ? `- Limite de contexto: ${settings.maxContextTokens} tokens.` : null,
     `- Confirmar acoes sensiveis: ${settings.requireConfirmationForSensitiveActions ? 'sim' : 'nao'}.`,
   ]
 
@@ -380,10 +378,6 @@ export function normalizeOrchestratorSettings(
     maxCostEstimate: normalizeNonNegativeNumber(
       settings.maxCostEstimate,
       defaultOrchestratorSettings.maxCostEstimate,
-    ),
-    maxContextTokens: normalizeNonNegativeNumber(
-      settings.maxContextTokens,
-      defaultOrchestratorSettings.maxContextTokens,
     ),
     requireConfirmationForSensitiveActions:
       typeof settings.requireConfirmationForSensitiveActions === 'boolean'

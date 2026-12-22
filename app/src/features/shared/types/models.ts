@@ -60,7 +60,6 @@ export type OrchestratorSettings = {
   maxTotalAgents: number
   maxRuntimeMinutes: number
   maxCostEstimate: number
-  maxContextTokens: number
   requireConfirmationForSensitiveActions: boolean
 }
 
