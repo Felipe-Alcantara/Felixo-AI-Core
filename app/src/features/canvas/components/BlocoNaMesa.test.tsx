@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { ReactFlowProvider, type NodeProps } from '@xyflow/react'
+import { ReactFlow, ReactFlowProvider, type Node, type NodeProps } from '@xyflow/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { comMesa } from './BlocoNaMesa'
@@ -15,6 +15,8 @@ function Rascunho({ id }: NodeProps) {
   return (
     <div>
       {id === 'pagina' && <span data-pagina />}
+      {/* Como o seletor do Notion: trata o Esc e marca que tratou. */}
+      <button type="button" onKeyDown={(event) => event.key === 'Escape' && event.preventDefault()}>Botão do bloco</button>
       <textarea aria-label={id} value={texto} onChange={(event) => setTexto(event.target.value)} />
     </div>
   )
@@ -85,6 +87,87 @@ describe('bloco na mesa', () => {
     expect(campo()).toBe(original)
     expect(campo().value).toBe('rascunho')
     expect(container.querySelector('[data-felixo-na-mesa]')).toBeNull()
+  })
+
+  it('o teclado do conteúdo na mesa não chega ao canvas: Delete não apaga o bloco e as setas não o movem', async () => {
+    const onBeforeDelete = vi.fn(async () => true)
+    const onNodesChange = vi.fn()
+    const nodes: Node[] = [{ id: 'nota', type: 'note', position: { x: 0, y: 0 }, data: {}, selected: true }]
+    const tipos = { note: Bloco }
+    const tela = (painel: boolean) => (
+      <div style={{ width: 800, height: 600 }}>
+        <ReactFlow nodes={nodes} nodeTypes={tipos} onNodesChange={onNodesChange} onBeforeDelete={onBeforeDelete} deleteKeyCode={['Delete', 'Backspace']} />
+        {painel && (
+          <MesaPane id="nota" title="Nota" empty={false} solo={false} focused={false} collapsed={false} zoomed={false} dragging={false} full={false}
+            soloHeading={{ id: 't', expand: null, size: null, windowItems: null, viewItems: null, close: null }} {...acoes()} />
+        )}
+      </div>
+    )
+    const { rerender } = render(tela(false))
+    act(() => marcarNaMesa(['nota']))
+    rerender(tela(true))
+    const painel = document.querySelector<HTMLElement>('[data-felixo-mesa-pane="nota"]')!
+    const botao = [...painel.querySelectorAll('button')].find((item) => item.textContent === 'Botão do bloco')!
+    onNodesChange.mockClear()
+
+    // O evento sobe na árvore do React até o nó, e o Delete é ouvido no documento.
+    for (const key of ['ArrowRight', 'Delete', 'Backspace']) {
+      await act(async () => {
+        fireEvent.keyDown(botao, { key, code: key })
+        fireEvent.keyUp(botao, { key, code: key })
+      })
+    }
+    expect(onBeforeDelete).not.toHaveBeenCalled()
+    expect(onNodesChange.mock.calls.flatMap(([mudancas]) => mudancas).filter((mudanca) => mudanca.type === 'position')).toEqual([])
+  })
+
+  it('na mesa leva o tipo e a cor da moldura, que o tema não acha mais pela classe do nó', () => {
+    const data = { frameColor: 'sky' }
+    const tela = (painel: boolean) => (
+      <ReactFlowProvider>
+        <Bloco {...({ id: 'nota', type: 'note', data } as unknown as NodeProps)} />
+        {painel && (
+          <MesaPane id="nota" title="Nota" empty={false} solo={false} focused={false} collapsed={false} zoomed={false} dragging={false} full={false}
+            soloHeading={{ id: 't', expand: null, size: null, windowItems: null, viewItems: null, close: null }} {...acoes()} />
+        )}
+      </ReactFlowProvider>
+    )
+    const { rerender } = render(tela(false))
+    const caixa = campo().parentElement!.parentElement!
+    act(() => marcarNaMesa(['nota']))
+    rerender(tela(true))
+    expect([caixa.dataset.tipo, caixa.dataset.moldura]).toEqual(['note', 'sky'])
+    rerender(tela(false))
+    act(() => marcarNaMesa([]))
+    expect([caixa.dataset.tipo, caixa.dataset.moldura]).toEqual([undefined, undefined])
+  })
+
+  it('o Esc que o bloco já tratou não chega à gaveta; o outro chega', () => {
+    const props = acoes()
+    const { rerender } = render(<Tela id="nota" type="note" painel={false} props={props} />)
+    act(() => marcarNaMesa(['nota']))
+    rerender(<Tela id="nota" type="note" painel props={props} />)
+    const botao = [...document.querySelectorAll('button')].find((item) => item.textContent === 'Botão do bloco')!
+
+    fireEvent.keyDown(botao, { key: 'Escape' })
+    expect(props.onEscape).not.toHaveBeenCalled()
+    fireEvent.keyDown(campo().parentElement!, { key: 'Escape' })
+    expect(props.onEscape).toHaveBeenCalledTimes(1)
+  })
+
+  it('o embrulho não liga ouvintes por bloco (um portal ligava mais de cem em cada um)', () => {
+    const { rerender } = render(<ReactFlowProvider><div /></ReactFlowProvider>)
+    const ligar = vi.spyOn(HTMLDivElement.prototype, 'addEventListener')
+    rerender(
+      <ReactFlowProvider>
+        <div>
+          <Bloco {...({ id: 'nota', type: 'note', data: {} } as unknown as NodeProps)} />
+        </div>
+      </ReactFlowProvider>,
+    )
+    expect(campo()).toBeTruthy()
+    expect(ligar.mock.calls.length).toBeLessThan(10)
+    ligar.mockRestore()
   })
 
   it('a Página Web não muda de lugar no DOM: sobe para a camada do topo, ancorada no painel', () => {

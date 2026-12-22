@@ -225,7 +225,7 @@ import { ClearCanvasDialog } from './ClearCanvasDialog'
 import { MiniMapaDestacavel } from './MiniMapaDestacavel'
 import { restoreDrawerPanes, saveDrawerPanes } from './drawer-panes-memory'
 import { comMesaNosBlocos } from './BlocoNaMesa'
-import { blocosForaDaMesa, painelDeBloco, useMesaDeTrabalho } from './useMesaDeTrabalho'
+import { blocosForaDaMesa, painelDeBloco, useFluxoDaMesa, useMesaDeTrabalho } from './useMesaDeTrabalho'
 import { BLOCOS_COM_JANELA, openBlockInWindow } from '../services/open-block-in-window'
 import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
 import { useSuperficiesDestacadas } from '../../shared/janelas/superficie-contexto'
@@ -525,7 +525,7 @@ function CanvasInner({
     Object.is,
   )
   const keepCanvasNodesMounted = drawerNeedsAllNodes || shouldKeepCanvasNodesMounted(nodeMountLatch)
-  const { paginaPassouPelaMesa } = useMesaDeTrabalho(drawerPaneIds, structuralNodes, commitDrawerPanes)
+  const { fixados, caixaDeSelecao, semSelecaoDaMesa } = useMesaDeTrabalho(drawerPaneIds, structuralNodes, commitDrawerPanes)
   const drawerCloseGenerationRef = useRef(0)
   const [detailsTerminalId, setDetailsTerminalId] = useState<string | null>(null)
   // Passagem de responsabilidade em andamento: o histórico é capturado no
@@ -1900,6 +1900,7 @@ function CanvasInner({
     const rest = framed.filter((node) => node.type !== 'group')
     return [...groups, ...rest]
   }, [framedNodeCache, notificationHistory, renderedNodes])
+  const fluxoDaMesa = useFluxoDaMesa(orderedNodes, fixados, caixaDeSelecao)
 
   const [colorMenu, setColorMenu] = useState<{ nodeId: string; x: number; y: number } | null>(null)
   const closeColorMenu = useCallback(() => setColorMenu(null), [setColorMenu])
@@ -1995,7 +1996,7 @@ function CanvasInner({
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
       setNodes((current) => {
-        const next = applyNodeChanges(changes, current)
+        const next = applyNodeChanges(semSelecaoDaMesa(changes), current)
 
         for (const change of changes) {
           if (
@@ -2051,7 +2052,7 @@ function CanvasInner({
         )
       }
     },
-    [setNodes, persistNode, removeNode, setNotificationHistory, store],
+    [semSelecaoDaMesa, setNodes, persistNode, removeNode, setNotificationHistory, store],
   )
 
   const onEdgesChange = useCallback(
@@ -3299,7 +3300,7 @@ function CanvasInner({
         <CanvasLockContext.Provider value={canvasLocked}>
         <ReactFlow
           key={canvasRevision}
-          nodes={orderedNodes}
+          {...fluxoDaMesa}
           edges={edgesWithHandles}
           nodeTypes={nodeTypes}
           onInit={(instance) => {
@@ -3323,7 +3324,7 @@ function CanvasInner({
           // Skip rendering blocks outside the viewport — with several terminal
           // blocks (xterm) mounted, this is the biggest win on modest hardware.
           /* shortcut: com um bloco em janela própria nada é virtualizado (sair da tela o desmontaria e esvaziaria a janela); trocar por exceção por bloco se pesar. */
-          onlyRenderVisibleElements={!keepCanvasNodesMounted && !hasDetachedNodes && !paginaPassouPelaMesa}
+          onlyRenderVisibleElements={!keepCanvasNodesMounted && !hasDetachedNodes}
           proOptions={{ hideAttribution: true }}
           deleteKeyCode={['Delete', 'Backspace']}
           // Portão das remoções feitas pelo React Flow (tecla, Remover da barra,

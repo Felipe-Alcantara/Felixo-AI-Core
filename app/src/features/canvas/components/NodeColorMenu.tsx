@@ -89,7 +89,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
       ref={menuRef}
       role="menu"
       aria-label="Cor da moldura"
-      className="felixo-flyout fixed z-50 w-48 rounded-lg border border-white/10 bg-(--f-surface-panel) p-2 text-[13px] classico:w-44 classico:text-xs text-(--f-core-white-soft) shadow-2xl"
+      className="felixo-flyout fixed z-70 w-48 rounded-lg border border-white/10 bg-(--f-surface-panel) p-2 text-[13px] classico:w-44 classico:text-xs text-(--f-core-white-soft) shadow-2xl"
       // Perto da borda o menu recua até caber, com 8 px de folga; em `translate`, 100% é o próprio menu, cuja altura muda com os itens.
       style={{ left: x, top: y, translate: `min(0px, calc(100vw - ${x + 8}px - 100%)) min(0px, calc(100vh - ${y + 8}px - 100%))` }}
       onContextMenu={(event) => event.preventDefault()}

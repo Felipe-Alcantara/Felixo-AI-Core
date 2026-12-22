@@ -455,6 +455,8 @@ export function TerminalDrawer({
       return next
     })
     setMaximized(false)
+    // Recolhida em tela cheia, a gaveta deixava a janela inteira vazia.
+    setFullscreen(false)
   }, [])
 
   const toggleMaximized = useCallback(() => {
@@ -834,7 +836,7 @@ export function TerminalDrawer({
           handleEscape()
         }
       }}
-      className={`felixo-terminal-drawer relative z-20 flex h-full flex-col border-l border-white/10 bg-(--f-core-black-surface) focus-within:z-30 ${
+      className={`felixo-terminal-drawer nokey relative z-20 flex h-full flex-col border-l border-white/10 bg-(--f-core-black-surface) focus-within:z-30 ${
         closing ? 'felixo-anim-drawer-out' : 'felixo-anim-drawer-in'
       } ${fullscreen ? 'felixo-terminal-drawer--fullscreen' : ''}`}
       style={{
