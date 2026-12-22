@@ -648,6 +648,11 @@ com cada um desses ambientes, com stdin aberto e com cópias do teste do Openia 
 paralelo. Um teste novo que dependa de uma dessas variáveis deve defini-la e restaurá-la, ou
 passar o `env` explícito; não deve contar com o valor herdado.
 
+O CI cobra essa regra: no Linux x64, o `Validate` repete o `npm test` com `CODEX_HOME` e
+`CLAUDE_CONFIG_DIR` apontando para pastas vazias e `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`
+(passo `Test (ambiente de um terminal de conta)`). O `HOME` do Gemini e as chaves de API
+ficam fora dessa passada.
+
 Essa lista inclui `pty-kill.integration.test.cjs`, que abre uma PTY real, mata o shell e
 reprova se o `kill()` deixar `AttachConsole failed` no stderr ou demorar a sair (no Windows o
 `node-pty` falhava nisso em todo encerramento; o contorno está em

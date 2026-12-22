@@ -498,6 +498,19 @@ jobs:
         timeout-minutes: 15
         run: npm test
 
+      # Um terminal de conta do Felixo traz estas variáveis e o runner limpo não:
+      # sem esta passada, o teste que as herda do processo só falha dentro do app.
+      - name: Test (ambiente de um terminal de conta)
+        if: matrix.checks
+        timeout-minutes: 15
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/conta-claude
+          CODEX_HOME: ${{ runner.temp }}/conta-codex
+          CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN: '1'
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR" "$CODEX_HOME"
+          npm test
+
       # Estes testes não têm skip por SO: cada runner precisa provar seu
       # próprio launch spec (Linux direto, macOS shell de login, Windows
       # cmd.exe/ConPTY) e o binário nativo da sua arquitetura.
