@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 168 (11 blocos, 19 ferramentas, 138 outras superfícies)
-- **Controles:** 667, dos quais 135 com teste específico
+- **Elementos:** 169 (11 blocos, 19 ferramentas, 139 outras superfícies)
+- **Controles:** 671, dos quais 135 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 101 (alto 1, médio 56, baixo 44), em 67 tasks
 
@@ -2092,7 +2092,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `tool-agent-presets` · **Dono:** `src/features/canvas/components/tools/AgentPresetsPanel.tsx`
 - **Persistência:** processo principal: SQLite agent_presets (presets da pessoa; excluir marca archived_at); nativos: NATIVE_PRESETS no código, nunca gravados; arquivo .fxpreset onde a pessoa escolher, ao exportar
-- **IPC:** `agent-presets:list`, `agent-presets:save`, `agent-presets:delete`, `files:save-text`, `canvas:list-available-skills`, `automations:list`
+- **IPC:** `agent-presets:list`, `agent-presets:save`, `agent-presets:delete`, `files:save-text`, `canvas:list-available-skills`, `automations:list`, `app:get-version`
 - **Depende de:** `useAgentPresets`, `agent-preset-editor (checkPresetDraft, changePresetAgent, togglePresetSkill)`, `agent-launch-options (getEffortLevels, supportsFastMode)`, `preset-launch (findLocalPrompts, findMissingPromptIds)`, `AgentFoldersField (pastas do preset; fora dos presets de pergunta rápida)`, `serializePreset`, `FelixoSelect`, `CanvasPanel`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho md; a lista de skills tem max-h-44 e rola por dentro; o window.confirm do Excluir e o diálogo de salvar são nativos
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarPresetsEditarExportarImportar`, `scripts/canvas-smoke-paineis.cjs` → `checarPresetsDeAgente`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `scripts/canvas-smoke-teclado.cjs` → `checarFocoAoFecharPresetsDeAgente`, `src/features/canvas/services/agent-preset.test.ts`, `src/features/canvas/services/agent-preset-editor.test.ts`, `src/features/canvas/services/preset-launch.test.ts`, `src/features/canvas/components/tools/AgentPresetsPanel.test.tsx`, `electron/services/storage/agent-presets-repository.test.cjs`
@@ -2117,7 +2117,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => setDraft(null)}` (button) | clique | Cancelar: fecha o formulário e descarta o rascunho | sem falha própria | — |
 | `<Play size={11} aria-hidden /> Abrir agente` (button) | clique | Pede ao canvas para abrir o preset: o configurador do botão "Agente" aplica a receita e inicia; preset com campos v2 passa pelo diálogo de abertura | Falha de preparo (conta, chave) aparece pelo aviso de ação do canvas; entradas e ferramentas ausentes aparecem no diálogo de abertura | — |
 | `Novo preset` (button) | clique | Abre o formulário com blankPreset e um id novo | sem falha própria | — |
-| `<Upload size={12} aria-hidden /> Importar` (button) | abre o seletor de arquivo do input escondido (.fxpreset/json) | Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub, pasta e pastas liberadas do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se o preset usa pastas (pedePastas), abre a edição dele e o aviso pede que a pessoa escolha as pastas; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md | "O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho | — |
+| `<Upload size={12} aria-hidden /> Importar` (button) | abre o seletor de arquivo do input escondido (.fxpreset/.fxmodule/json) | Lê o arquivo (até 256 KB). Módulo (format felixo-module) abre a confirmação de tool-agent-modules sem gravar nada; senão parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub, pasta e pastas liberadas do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se o preset usa pastas (pedePastas), abre a edição dele e o aviso pede que a pessoa escolha as pastas; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md | "O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho | — |
 | `Editar` (button) | clique | Abre o formulário com o preset da pessoa (desabilitado: não aparece em preset nativo) | sem falha própria | — |
 | `Duplicar` (button) | clique | Salva uma cópia com id novo e nome numerado (duplicatePresetName); vale também para nativos | Falha do main aparece pelo erro do hook; o sucesso não mostra aviso, só a linha nova | — |
 | `Exportar` (button) | clique | files:save-text abre o diálogo de salvar com presetFileName e grava serializePreset (sem a pasta padrão nem os caminhos das pastas liberadas) num .fxpreset; o aviso verde lista os prompts próprios ou de fábrica editados que o preset cita e que não vão no arquivo (findLocalPrompts) | Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada; exceção vira a mensagem do erro | — |
@@ -2621,6 +2621,30 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `data-settings-advanced-toggle` (button) | clique | Mostra ou esconde o bloco das opções avançadas do tópico; nada é gravado e um texto em edição não se perde ao recolher. A busca do diálogo abre o bloco sozinha quando leva a uma seção que está dentro dele | sem falha própria | — |
+
+### Módulos de agente (dentro de Presets de agente)
+
+- **ID:** `tool-agent-modules` · **Dono:** `src/features/canvas/components/tools/AgentModules.tsx`
+- **Persistência:** renderer: localStorage felixo.agent-modules (o arquivo de cada módulo instalado); os presets instalados são presets da pessoa (SQLite agent_presets); arquivo .fxmodule onde a pessoa escolher, ao exportar
+- **IPC:** `canvas:list-available-skills`, `files:save-text`, `mcp:list`
+- **Depende de:** `agent-module (parseModuleFile, serializeModule)`, `useInstalledModules`, `useAgentPresets.installModule`, `useMcpServers`
+- **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Ocupa o corpo do painel de Presets de agente, que rola por inteiro
+- **Testes:** `src/features/canvas/services/agent-module.test.ts`, `src/features/canvas/components/tools/AgentPresetsPanel.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Abaixo da lista de presets, "Módulos instalados" com versão, autor e número de presets; some sem nenhum |
+| error | Arquivo recusado (versão, skill desconhecida, Yolo, caminho, segredo): faixa vermelha do painel com o motivo, sem confirmação e sem gravar |
+| pending | Depois de Importar um .fxmodule válido, a confirmação toma o lugar da lista, com o foco no nome: custo, requisitos, permissões, presets com a instrução, skills, MCPs, prompts, time e endereços citados |
+| success | Faixa verde: módulo instalado, exportado ou tirado da lista |
+| disabled | Instalar módulo e Cancelar ficam desabilitados enquanto os presets são gravados |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `<PackagePlus size={13} aria-hidden /> Instalar módulo` (button) | clique | Grava um preset novo para cada preset do módulo (nunca sobrescreve; Yolo desligado e sem pasta) e guarda o arquivo no registro de módulos instalados (desabilitado: instalação em andamento) | Se um preset não salvar, os já criados são desfeitos e a faixa vermelha avisa; se só o registro falhar, avisa que não dá para exportar depois | — |
+| `onClick={onCancel}` (button) | clique | Fecha a confirmação sem gravar nada (desabilitado: instalação em andamento) | sem falha própria | — |
+| `<Download size={11} aria-hidden /> Exportar módulo` (button) | clique | files:save-text grava serializeModule num .fxmodule, igual ao que foi instalado | Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada | — |
+| `<Trash2 size={11} aria-hidden /> Tirar da lista` (button) | clique e confirmação em window.confirm | Apaga o registro do módulo; os presets dele ficam | "Não foi possível tirar o módulo da lista." em vermelho; cancelar o confirm não faz nada | — |
 
 ### Presets de agente: abertura
 
