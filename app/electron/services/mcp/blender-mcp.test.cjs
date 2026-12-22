@@ -6,7 +6,7 @@ const net = require('node:net')
 const os = require('node:os')
 const path = require('node:path')
 
-const { createBlenderMcp, candidatosDoBlender, versaoNoSocket, VARIANTES, SEM_BLENDER, FALTA_ADDON } = require('./blender-mcp.cjs')
+const { createBlenderMcp, candidatosDoBlender, causaDaFalha, versaoNoSocket, VARIANTES, SEM_BLENDER, FALTA_ADDON } = require('./blender-mcp.cjs')
 
 /**
  * Blender falso: responde `--version`, `--command extension` e `--background --python-expr` como o
@@ -61,7 +61,23 @@ test('comunidade: instala no Blender mais novo o add-on que veio no pacote, sem 
   const [programa, ...args] = chamadas[0]
   assert.equal(programa, '/novo/blender')
   assert.deepEqual([args.slice(0, 4), args.slice(-2)], [['--background', '--python-exit-code', '1', '--python-expr'], ['--', addon]])
-  assert.match(args[4], /addon_utils\.enable\('blender_mcp'[\s\S]*save_userpref/)
+  // Sem o refresh o Blender novo não acha a pasta que o script acabou de criar e a primeira instalação falha.
+  assert.match(args[4], /refresh_script_paths\(\)[\s\S]*addon_utils\.enable\('blender_mcp'[\s\S]*save_userpref/)
+})
+
+test('falha do script no Blender: a pessoa lê a causa, e não o fecho do traceback', () => {
+  // Saída de um Blender 5.1.2 de verdade: o script inteiro é repetido depois do erro.
+  const saida = `Traceback (most recent call last):
+  File "<string>", line 15, in <module>
+RuntimeError: o Blender não conseguiu ligar o add-on
+
+Error: script failed, expr: '
+import os
+bpy.ops.wm.save_userpref()', exiting.
+`
+  assert.equal(causaDaFalha(saida), 'o Blender não conseguiu ligar o add-on')
+  assert.equal(causaDaFalha('Blender 5.1.2\nrepositório não encontrado\n'), 'repositório não encontrado')
+  assert.equal(causaDaFalha('\n'), undefined)
 })
 
 test('oficial: versão antiga, sem Blender e id estranho são recusados antes de mexer em qualquer coisa', async () => {
