@@ -287,8 +287,10 @@ async function resolveLatestManagedPackage({
   arch = process.arch,
   killTree = killProcessTree,
 }) {
-  const env = createManagedInstallEnv({ layout, platformName })
+  // `verbose` sai só no stderr: é o que diz onde o npm estava quando o tempo acaba.
+  const env = { ...createManagedInstallEnv({ layout, platformName }), npm_config_loglevel: 'verbose' }
   let retried = false
+  let stalledLog
   const query = async (args, successMessage, failureMessage, outputLimit) => {
     const attempt = (windowMs) =>
       runCommand({
@@ -310,6 +312,7 @@ async function resolveLatestManagedPackage({
     // Na abertura a consulta às vezes estoura a janela e responde minutos depois:
     // um processo novo, com mais tempo, evita cair no manifesto à toa.
     retried = true
+    stalledLog ??= first.stderr
     return attempt(timeoutMs * LOOKUP_RETRY_WINDOW_FACTOR)
   }
 
@@ -372,6 +375,7 @@ async function resolveLatestManagedPackage({
     tag: newest.tag,
     ...(newest.publishingVersion ? { publishingVersion: newest.publishingVersion } : {}),
     retried,
+    ...(retried ? { stalledLog } : {}),
     message: newest.publishingVersion
       ? `${npmPackage}@${newest.publishingVersion} ainda está sem o binário de ${platformName}-${arch}; a mais nova completa é a ${newest.version}.`
       : `${npmPackage}@${newest.version} é a versão mais nova publicada (canal ${newest.tag}).`,
