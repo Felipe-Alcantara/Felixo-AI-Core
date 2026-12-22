@@ -32,7 +32,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 - **Elementos:** 165 (11 blocos, 19 ferramentas, 135 outras superfícies)
 - **Controles:** 658, dos quais 129 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 102 (alto 1, médio 56, baixo 45), em 67 tasks
+- **Lacunas:** 101 (alto 1, médio 56, baixo 44), em 67 tasks
 
 ## Moldura do canvas
 
@@ -883,7 +883,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** canvas salvo (canvas_nodes.data_json: scene em JSON com elements e viewBackgroundColor, label, frameColor), só quando a cena muda de fato (sceneToPersist)
 - **IPC:** `canvas:save`, `canvas:delete`
 - **Depende de:** `useReactFlow`, `React.lazy(ExcalidrawCanvas)`, `onDataChange (updateNodeData, CanvasView)`, `onLeaveDataChange (persistNodeDataOnLeave, useCanvasPersistence)`
-- **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Os menus e diálogos internos do Excalidraw ficam presos ao cartão: num bloco de mínimo 360×280 a barra de ferramentas e os popovers podem ser cortados.
+- **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Os menus e diálogos internos do Excalidraw ficam presos ao cartão: o mínimo de 460×340 comporta a barra de ferramentas e o menu "More tools"; bloco gravado menor abre nesse mínimo.
 - **Testes:** `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `src/features/canvas/components/block-load-failures.test.ts`, `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke.cjs` → `checarDesenhoExcalidraw`, `src/features/canvas/components/excalidraw-scene.test.ts`, `src/features/canvas/components/ExcalidrawDrawingNode.saida.test.tsx`
 
 | Estado | Quando |
@@ -944,14 +944,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** nenhuma própria: o ExcalidrawDrawingNode grava data.scene
 - **IPC:** nenhum
 - **Depende de:** `@excalidraw/excalidraw (lazy)`, `onSceneChange (ExcalidrawDrawingNode)`
-- **Sobreposição:** Dentro do bloco Excalidraw (nodrag nowheel nopan, h-full); os menus do editor não saem do cartão.
-- **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPopoverDoExcalidrawEmBlocoPequeno`, `scripts/renderer-csp.test.cjs`, `scripts/excalidraw-embeds.test.cjs`, `src/features/canvas/components/ExcalidrawCanvas.test.tsx`, `src/features/canvas/services/excalidraw-embeds.test.ts`, `scripts/excalidraw-fonts.test.cjs`
+- **Sobreposição:** Dentro do bloco Excalidraw (nodrag nowheel nopan, h-full); os menus do editor ficam presos ao cartão, e o mínimo do bloco (460×340) é o que faz o menu "More tools" caber.
+- **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPopoverDoExcalidrawEmBlocoPequeno`, `scripts/renderer-csp.test.cjs`, `scripts/excalidraw-embeds.test.cjs`, `src/features/canvas/components/ExcalidrawCanvas.test.tsx`, `src/features/canvas/services/excalidraw-embeds.test.ts`, `scripts/excalidraw-fonts.test.cjs`, `scripts/excalidraw-texts.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
 | normal | Editor Excalidraw com a cena inicial; cada onChange entrega elements + viewBackgroundColor ao bloco. |
 | empty | Cena inicial nula: elementos vazios e fundo #ffffff. |
-| denied | Link fora dos 14 domínios do Excalidraw (ou http) é recusado pelo validateEmbeddable (isExcalidrawEmbedLink); o link aceito vira frame limitado pelo frame-src da CSP. X, Reddit e Gist montam em IsolatedEmbedFrame (sandbox sem allow-same-origin). |
+| denied | Link fora dos 14 domínios do Excalidraw (ou http) é recusado pelo validateEmbeddable (isExcalidrawEmbedLink); o link recusado mostra aviso em português (trocado no build por scripts/excalidraw-texts.cjs); o link aceito vira frame limitado pelo frame-src da CSP. X, Reddit e Gist montam em IsolatedEmbedFrame (sandbox sem allow-same-origin). |
 
 Sem controle próprio: as ações vêm de outros elementos.
 
@@ -959,7 +959,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | Os embeds do Excalidraw (14 domínios, decisão de 17/11) só foram validados por teste; falta ver cada host carregando no app, sem violação de frame-src. | médio | `41b91f95-497e-8109-9ae0-e01470ee50d4` |
 | O export embute a face inteira da fonte: o worker de subset quebra no build (document is not defined) e, na thread principal, a CSP recusa o WASM do subset (script-src eval, "Skipped glyph subsetting"). | baixo | `41a91f95-497e-8182-b7f6-eeaf764195c5` |
-| Medido (checarPopoverDoExcalidrawEmBlocoPequeno, bloco 360×280): o menu "More tools" sai 43 px à esquerda e à direita e 36 px embaixo do cartão e é cortado (o ponto fora do cartão não o alcança); o próprio botão do menu fica 39 px fora da borda direita. Defeito conhecido. | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Aviso de falha de carregamento do bloco (Tarefas Notion e Excalidraw)
 
@@ -4155,7 +4154,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3eb91f95-497e-8178-bc58-cd545a4f4cc8` — 2 lacunas
 - `3eb91f95-497e-817d-baf1-fbf8f400f399` — 1 lacuna
 - `3eb91f95-497e-81b8-a70f-dfce2a446a3e` — 2 lacunas
-- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 4 lacunas
+- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 3 lacunas
 - `3ec91f95-497e-8122-a08b-d26d4991acca` — 1 lacuna
 - `3ec91f95-497e-818f-b9f2-f9710605c303` — 2 lacunas
 - `3ec91f95-497e-81ca-8319-ee657b0b6492` — 7 lacunas
