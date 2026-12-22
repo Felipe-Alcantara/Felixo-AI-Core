@@ -83,8 +83,11 @@ jobs:
       - name: Dispatch Release
         if: steps.decide.outputs.relevant == 'true'
         shell: bash
+        env:
+          # O Release confere o CI por esta run, sem depender da listagem.
+          CI_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          gh workflow run release.yml --ref main -f commit_sha="$TARGET_SHA"
+          gh workflow run release.yml --ref main -f commit_sha="$TARGET_SHA" -f ci_run_id="$CI_RUN_ID"
           echo "Release disparado para $TARGET_SHA."
 
       - name: Skip Release
