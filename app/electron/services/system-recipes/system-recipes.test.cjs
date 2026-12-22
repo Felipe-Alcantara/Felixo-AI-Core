@@ -106,6 +106,16 @@ test('programas que abrem com o Windows: desliga sem apagar nada e o desfazer ti
   assert.equal(registro.has(`${APROVADOS}|${PROGRAMA}`), false)
 })
 
+test('o script da lista não devolve o resultado de um if vazio, que o PowerShell 5.1 escreve como {}', async (t) => {
+  const { servico, chamadas } = montar(t)
+
+  await servico.receita('inicializacao').mostrar()
+
+  const script = chamadas[0][1].at(-1)
+  assert.doesNotMatch(script, /\$hex = if/)
+  assert.match(script, /\$hex = \$null/)
+})
+
 test('receita fora da lista ou parâmetro inválido é recusado com mensagem clara, sem tocar no sistema', async (t) => {
   const { servico, chamadas } = montar(t)
 
