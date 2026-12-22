@@ -1095,7 +1095,8 @@ algum falhou ou pede login, e o clique leva à linha.
   pareça aberto. Se o app mantém esse MCP, ele reinicia sozinho; há **Reiniciar** e
   **Ver log** na linha. Senão, abra o programa de novo.
 - **O que ele precisa não está pronto**: o servidor responde, mas o que está atrás
-  dele não (por exemplo, a ponte do WhatsApp sem sessão).
+  dele não (o **Endereço que também precisa responder** do cadastro). Se esse
+  endereço pedir senha, o app diz que não conferiu a sessão.
 - **Precisa de login**: no Codex, **Entrar pelo Codex**; nos outros, o próprio agente
   pede no navegador. **Ver o estado em cada conta do Codex** mostra quem já entrou.
 - Depois de resolver, abra o agente de novo se ele tiver aberto sem as ferramentas.

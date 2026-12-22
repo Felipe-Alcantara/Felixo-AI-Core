@@ -39,9 +39,9 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
       const url = saude.url ?? server.url
       const response = await fetchImpl(url, { signal: combined })
       await response.body?.cancel()
-      return response.ok
-        ? { ok: true, message: 'O endereço respondeu.' }
-        : { ok: false, message: `O endereço ${url} respondeu ${response.status}.` }
+      if (response.ok) return { ok: true, message: 'O endereço respondeu.' }
+      const pedeSenha = response.status === 401 || response.status === 403
+      return { ok: false, ...(pedeSenha ? { precisaLogin: true } : {}), message: `O endereço ${url} respondeu ${response.status}.` }
     }
     const call = server.transporte === 'stdio' ? stdioSession : httpSession
     return await call({ server, ferramenta: saude.ferramenta, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
