@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GithubSessionsSection } from './GithubSessionsSection'
 import type { GithubSession } from '../../../shared/types/github-sessions'
 
-const FELIPE: GithubSession = {
-  id: 's1', login: 'felipe-a', name: 'Felipe Martins', avatarUrl: null,
-  commitName: 'Felipe Martins', commitEmail: '1+felipe-a@users.noreply.github.com', loggedIn: true, isGlobal: true,
+const PESSOA: GithubSession = {
+  id: 's1', login: 'pessoa-a', name: 'Pessoa Exemplo', avatarUrl: null,
+  commitName: 'Pessoa Exemplo', commitEmail: '1+pessoa-a@users.noreply.github.com', loggedIn: true, isGlobal: true,
 }
-const TRABALHO: GithubSession = { ...FELIPE, id: 's2', login: 'felipe-trabalho', name: 'Felipe (Empresa)', isGlobal: false }
+const TRABALHO: GithubSession = { ...PESSOA, id: 's2', login: 'pessoa-trabalho', name: 'Pessoa (Empresa)', isGlobal: false }
 
 function montar(sessions: GithubSession[], installed = true) {
   let avisarCodigo: (p: { code: string; url: string }) => void = () => {}
@@ -42,18 +42,18 @@ afterEach(() => {
 
 describe('GithubSessionsSection', () => {
   it('lista as contas com a global marcada', async () => {
-    montar([FELIPE, TRABALHO])
-    expect(await screen.findByText('felipe-a')).toBeTruthy()
-    expect(screen.getByText('felipe-trabalho')).toBeTruthy()
+    montar([PESSOA, TRABALHO])
+    expect(await screen.findByText('pessoa-a')).toBeTruthy()
+    expect(screen.getByText('pessoa-trabalho')).toBeTruthy()
     expect(screen.getByText('Conta padrão')).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Usar felipe-trabalho como padrão' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Usar pessoa-trabalho como padrão' })).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Adicionar outra conta' })).toBeTruthy()
   })
 
   it.each([
-    ['com a conta padrão conectada', [FELIPE, TRABALHO], 'Conectado como felipe-a'],
+    ['com a conta padrão conectada', [PESSOA, TRABALHO], 'Conectado como pessoa-a'],
     ['com contas, mas nenhuma padrão', [TRABALHO], 'Conectado, sem conta padrão'],
-    ['com a conta padrão fora do login', [{ ...FELIPE, loggedIn: false }, TRABALHO], 'A conta padrão saiu do login'],
+    ['com a conta padrão fora do login', [{ ...PESSOA, loggedIn: false }, TRABALHO], 'A conta padrão saiu do login'],
     ['sem conta', [], 'Nenhuma conta conectada'],
   ])('diz de relance o estado: %s', async (_nome, contas, titulo) => {
     montar(contas)
@@ -77,7 +77,7 @@ describe('GithubSessionsSection', () => {
     ['só leitura', { conectado: true, escrita: false }, 'Só leitura'],
     ['com escrita', { conectado: true, escrita: true }, 'Lê e escreve'],
   ])('mostra o que o GitHub MCP deixa fazer: %s', async (_nome, estado, selo) => {
-    montar([FELIPE])
+    montar([PESSOA])
     cleanup()
     window.felixo!.githubMcp = { status: vi.fn(async () => ({ ok: true, ...estado })), setWrite: vi.fn() } as never
     render(<GithubSessionsSection />)
@@ -86,7 +86,7 @@ describe('GithubSessionsSection', () => {
   })
 
   it('relê o GitHub MCP quando ele muda no catálogo, com o tópico ainda montado', async () => {
-    montar([FELIPE])
+    montar([PESSOA])
     cleanup()
     const status = vi.fn(async () => ({ ok: true, conectado: true, escrita: false }))
     window.felixo!.githubMcp = { status, setWrite: vi.fn() } as never
@@ -107,8 +107,8 @@ describe('GithubSessionsSection', () => {
   })
 
   it('usar como global chama setGlobal com o id', async () => {
-    const { api } = montar([FELIPE, TRABALHO])
-    fireEvent.click(await screen.findByRole('button', { name: 'Usar felipe-trabalho como padrão' }))
+    const { api } = montar([PESSOA, TRABALHO])
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar pessoa-trabalho como padrão' }))
     await waitFor(() => expect(api.setGlobal).toHaveBeenCalledWith('s2'))
   })
 
@@ -132,11 +132,11 @@ describe('GithubSessionsSection', () => {
   })
 
   it('sair com terminais vivos pede confirmação nomeando as pastas', async () => {
-    const { api } = montar([FELIPE])
+    const { api } = montar([PESSOA])
     api.logout
       .mockResolvedValueOnce({ ok: false, requiresConfirmation: true, sessions: [{ sessionId: 't1', cwd: 'C:/proj' }] } as never)
       .mockResolvedValueOnce({ ok: true } as never)
-    fireEvent.click(await screen.findByRole('button', { name: 'Mais ações de felipe-a' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Mais ações de pessoa-a' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sair desta conta' }))
     expect(await screen.findByText(/C:\/proj/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))

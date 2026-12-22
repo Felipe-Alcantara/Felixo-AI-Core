@@ -144,8 +144,8 @@ for cadastrada): nada é injetado, comportamento idêntico ao de hoje.
   GitHub.com
   Entre com suas contas do GitHub. Todas ficam conectadas ao mesmo tempo.
 
-   (avatar) Felipe-Alcantara   Felipe Martins     ● Global     ⋯
-   (avatar) felipe-trabalho    Felipe (Empresa)   [Usar como global]  ⋯
+   (avatar) pessoa-a           Pessoa Exemplo     ● Global     ⋯
+   (avatar) pessoa-trabalho    Pessoa (Empresa)   [Usar como global]  ⋯
 
    [ Entrar no GitHub.com ]        ← vira "Adicionar outra conta" quando já há uma
   ```

@@ -152,7 +152,7 @@ test(
     const repo = createAgentSessionLogRepository(database, { now: () => new Date(clock) })
     const tick = (ms) => { clock += ms }
     try {
-      repo.start({ sessionId: 'a', command: 'claude', args: ['--model', 'opus'], responsible: '  Felipe \n Martins ' })
+      repo.start({ sessionId: 'a', command: 'claude', args: ['--model', 'opus'], responsible: '  Pessoa \n Exemplo ' })
       repo.interaction('a', 5)
       tick(60_000)
       repo.interaction('a', 5)
@@ -166,15 +166,15 @@ test(
 
       const summary = repo.dailySummary({ from: '2026-11-17', to: '2026-11-18' })
       assert.equal(summary.sessions, 4)
-      assert.deepEqual(summary.people.map((p) => p.responsible), ['Ana', 'Felipe Martins', 'x'.repeat(60), 'Sem responsável'])
-      const felipe = summary.people[1]
-      assert.equal(felipe.interactions, 2)
-      assert.equal(felipe.active_ms, 60_000)
-      assert.equal(felipe.agents[0].model, 'opus')
+      assert.deepEqual(summary.people.map((p) => p.responsible), ['Ana', 'Pessoa Exemplo', 'x'.repeat(60), 'Sem responsável'])
+      const pessoa = summary.people[1]
+      assert.equal(pessoa.interactions, 2)
+      assert.equal(pessoa.active_ms, 60_000)
+      assert.equal(pessoa.agents[0].model, 'opus')
       assert.equal(summary.people[0].idle, 1)
       assert.equal(summary.people[2].interrupted, 1)
       assert.equal(summary.people[3].interrupted, 1)
-      assert.equal(repo.listSessions()[0].responsible, 'Felipe Martins')
+      assert.equal(repo.listSessions()[0].responsible, 'Pessoa Exemplo')
       assert.equal(repo.dailySummary({ from: '2026-11-18', to: '2026-11-19' }).people.length, 0)
     } finally {
       database.close?.()

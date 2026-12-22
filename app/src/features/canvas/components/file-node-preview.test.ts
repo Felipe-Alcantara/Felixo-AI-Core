@@ -70,7 +70,7 @@ describe('isSafeImagePreviewMimeType', () => {
 
 describe('áudio e vídeo', () => {
   it('reconhece a mídia pela extensão do último segmento do caminho', () => {
-    expect(resolvePreviewKind(String.raw`C:\Users\Felipe Martins\voz.MP3`)).toBe('audio')
+    expect(resolvePreviewKind(String.raw`C:\Users\Pessoa Exemplo\voz.MP3`)).toBe('audio')
     expect(resolvePreviewKind('/tmp/render final.mp4')).toBe('video')
     expect(resolvePreviewKind('clip.webm')).toBe('video')
     expect(resolvePreviewKind('mp3')).toBe('plain')

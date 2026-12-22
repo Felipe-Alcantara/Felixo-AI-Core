@@ -46,7 +46,7 @@ function createFakeExternalClis({
     const file = path.join(folder, process.platform === 'win32' ? `${name}.cmd` : name)
     const node = process.execPath
     // O cmd.exe lê cada linha no código de página do console: sem o `chcp 65001`, um
-    // caminho com acento (ex.: `P:\Programação\...`) chega ao Node corrompido. Caminho
+    // caminho com acento (ex.: `D:\código\...`) chega ao Node corrompido. Caminho
     // absoluto porque o teste troca o PATH inteiro pelas pastas falsas.
     const body =
       process.platform === 'win32'

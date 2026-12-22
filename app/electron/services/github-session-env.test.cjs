@@ -11,8 +11,8 @@ const {
 const BASE = Object.freeze({
   profileDir: 'C:\\dados\\cli-profiles\\github\\abc',
   ghPath: 'C:\\Tools\\gh.exe',
-  commitName: 'Felipe Martins',
-  commitEmail: '1+felipe@users.noreply.github.com',
+  commitName: 'Pessoa Exemplo',
+  commitEmail: '1+pessoa@users.noreply.github.com',
   inheritedEnv: {},
 })
 
@@ -21,10 +21,10 @@ test('a sessão devolve as chaves exatas: pasta do gh, autor e as quatro entrada
 
   assert.deepEqual(patch, {
     GH_CONFIG_DIR: 'C:\\dados\\cli-profiles\\github\\abc',
-    GIT_AUTHOR_NAME: 'Felipe Martins',
-    GIT_COMMITTER_NAME: 'Felipe Martins',
-    GIT_AUTHOR_EMAIL: '1+felipe@users.noreply.github.com',
-    GIT_COMMITTER_EMAIL: '1+felipe@users.noreply.github.com',
+    GIT_AUTHOR_NAME: 'Pessoa Exemplo',
+    GIT_COMMITTER_NAME: 'Pessoa Exemplo',
+    GIT_AUTHOR_EMAIL: '1+pessoa@users.noreply.github.com',
+    GIT_COMMITTER_EMAIL: '1+pessoa@users.noreply.github.com',
     GIT_CONFIG_COUNT: '4',
     GIT_CONFIG_KEY_0: 'credential.https://github.com.helper',
     GIT_CONFIG_VALUE_0: '',

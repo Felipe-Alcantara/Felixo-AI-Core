@@ -327,11 +327,11 @@ describe('markLocalFolders', () => {
 
   it('casa pelo nome do projeto ou pela última pasta do caminho, sem acento nem diferença de separador', () => {
     const marked = markLocalFolders(cards, [
-      { name: 'felixo ai core', path: String.raw`P:\Programação\Github\Felixo-AI-Core` },
+      { name: 'felixo ai core', path: String.raw`D:\código\Felixo-AI-Core` },
       { name: 'x', path: String.raw`C:\dev\acao_rapida` },
     ])
     expect(localOf(marked)).toMatchObject({
-      'Felixo-AI-Core': String.raw`P:\Programação\Github\Felixo-AI-Core`,
+      'Felixo-AI-Core': String.raw`D:\código\Felixo-AI-Core`,
       'Ação-Rápida': String.raw`C:\dev\acao_rapida`,
       Openia: null,
     })
