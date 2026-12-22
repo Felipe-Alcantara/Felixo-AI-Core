@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 156 (11 blocos, 18 ferramentas, 127 outras superfícies)
-- **Controles:** 629, dos quais 127 com teste específico
+- **Elementos:** 159 (12 blocos, 18 ferramentas, 129 outras superfícies)
+- **Controles:** 647, dos quais 127 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 103 (alto 1, médio 56, baixo 46), em 68 tasks
 
@@ -876,6 +876,36 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | Fechar o bloco entrega a cena pendente ao canvas (ExcalidrawDrawingNode.tsx, cleanup), mas ao fechar o app ou trocar para o Chat o canvas inteiro desmonta junto e o setNodes que carrega a cena nunca roda: o último traço (até 600 ms + 400 ms) ainda se perde nesses dois casos, e nenhum teste monta o bloco. | baixo | `41b91f95-497e-81c5-bc4d-c151f42dc82c` |
 
+### Bloco Diagrama (arquitetura desenhada a partir de texto)
+
+- **ID:** `bloco-diagrama` · **Dono:** `src/features/canvas/components/DiagramNode.tsx`
+- **Persistência:** canvas salvo (canvas_nodes.data_json: text, filePath, fileLabel, fileName, label, frameColor); a exportação leva o texto e deixa o arquivo ligado para trás; pasta canvas-files do app: diagrama-<id do bloco>.md, criado ao pedir a um agente; memória do renderer: o último desenho certo de cada bloco (useDiagrama), até fechar o app
+- **IPC:** `canvas:save`, `canvas:delete`, `text-file:pick`, `text-file:read`, `text-file:write`, `text-file:watch`, `canvas-file:read`, `canvas-file:write`, `canvas-file:resolve`, `canvas-file:watch`, `pty:write`
+- **Depende de:** `useDiagrama (worker com os leitores e o ELK)`, `useFileNodeDocument`, `BlocoDestacavel`, `sendPromptToAgent (CanvasView)`, `onDataChange (updateNodeData, CanvasView)`
+- **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Padrão 760×560, mínimo 360×280. O menu do agente é absolute z-10 dentro do corpo e rola por dentro num bloco baixo.
+- **Testes:** `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/processar.test.ts`, `src/features/canvas/diagrama/layout.test.ts`, `src/features/canvas/diagrama/leitores/leitores.test.ts`, `electron/services/canvas-transfer.test.cjs`, `electron/services/storage/canvas-repository.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | O texto (DSL, ASCII ou JSON) vira o desenho com posição automática; o texto abre ao lado (embaixo, em bloco estreito) e o desenho se refaz 250 ms depois da última tecla. Ligado a um arquivo, acompanha cada gravação e guarda a última cópia em data.text. |
+| loading | "Desenhando…" só no primeiro desenho do bloco; depois, o desenho anterior fica na tela enquanto o novo é calculado no worker. |
+| empty | Sem texto: explica o que o bloco faz e oferece Pedir a um agente, Abrir arquivo e Escrever. |
+| error | Texto com erro: a linha e o conserto no editor, e o último desenho certo com a faixa "Erro na linha N". Mais de 200 mil letras, 300 caixas ou 600 ligações, ou 20 s de cálculo: aviso com o limite. Arquivo ilegível: o motivo em role="alert", a última cópia desenhada e o editor só leitura. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `title={editando ? 'Fechar o texto' : 'Abrir o texto'}` (button) | clique | Abre ou fecha o texto ao lado do desenho (estado local, não persiste). | Sem falha própria. | — |
+| `aria-label="Ligar a um arquivo"` (button) | clique | text-file:pick: o arquivo escolhido vira a fonte do desenho (data.filePath) e passa a ser observado. | Falha do seletor aparece numa faixa do bloco; cancelar não muda nada. Arquivo fora dos projetos registrados precisa ser escolhido de novo ao reabrir o app. | — |
+| `title="Pedir o desenho a um agente"` (button) | clique | Abre o menu com os terminais do canvas e Copiar o pedido; fecha com Esc ou clique fora. | Sem agente aberto, o menu diz isso e deixa só a cópia. | — |
+| `aria-label="Soltar do arquivo"` (button) | clique | Desliga o bloco do arquivo e fica com o texto atual em data.text. (desabilitado: Só existe com um arquivo ligado.) | Sem falha própria; a gravação do bloco é a do canvas. | — |
+| `onClick={() => void pedir(agente)}` (button) | clique | Cria o arquivo do bloco se ele não tiver um (canvas-file:write) e envia ao terminal, com Enter, o pedido com o caminho e o guia do formato. | Arquivo que não pôde ser criado ou texto que não chegou ao PTY aparecem numa faixa do bloco. | — |
+| `onClick={() => void pedir()}` (button) | clique | Cria o arquivo do bloco se preciso e copia o mesmo pedido para a área de transferência. | Cópia recusada aparece numa faixa do bloco, sem dizer que copiou. | — |
+| ``Erro na linha ${errosDoTexto[0].linha}. `` (button) | clique | Abre o texto, com a linha do erro marcada. | Sem falha própria. | — |
+| `onClick={() => setMenuAberto(true)}` (button) | clique | Bloco vazio: o mesmo menu Pedir a um agente do cabeçalho. | A mesma do cabeçalho. | — |
+| `<FolderOpen size={13} aria-hidden /> Abrir arquivo` (button) | clique | Bloco vazio: o mesmo que Ligar a um arquivo. | A mesma do cabeçalho. | — |
+| `<Code2 size={13} aria-hidden /> Escrever` (button) | clique | Bloco vazio: começa com um exemplo pequeno e abre o texto. | Sem falha própria; a gravação do bloco é a do canvas. | — |
+| `<Code2 size={13} aria-hidden /> Abrir o texto` (button) | clique | Texto que já abriu com erro, sem desenho: mostra o texto e a lista de erros. | Sem falha própria. | — |
+
 ### Bloco que está em outra janela
 
 - **ID:** `bloco-em-outra-janela` · **Dono:** `src/features/canvas/components/BlocoDestacavel.tsx`
@@ -941,6 +971,45 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Os embeds do Excalidraw (14 domínios, decisão de 17/11) só foram validados por teste; falta ver cada host carregando no app, sem violação de frame-src. | médio | `41b91f95-497e-8109-9ae0-e01470ee50d4` |
 | O export embute a face inteira da fonte: o worker de subset quebra no build (document is not defined) e, na thread principal, a CSP recusa o WASM do subset (script-src eval, "Skipped glyph subsetting"). | baixo | `41a91f95-497e-8182-b7f6-eeaf764195c5` |
 | Medido (checarPopoverDoExcalidrawEmBlocoPequeno, bloco 360×280): o menu "More tools" sai 43 px à esquerda e à direita e 36 px embaixo do cartão e é cortado (o ponto fora do cartão não o alcança); o próprio botão do menu fica 39 px fora da borda direita. Defeito conhecido. | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
+
+### Desenho do bloco Diagrama (SVG)
+
+- **ID:** `diagrama-desenho` · **Dono:** `src/features/canvas/components/diagrama/DiagramaDesenho.tsx`
+- **Persistência:** nenhuma: zoom e destaque são locais
+- **IPC:** nenhum
+- **Depende de:** `posições do layout (diagrama/layout.ts, ELK)`, `FRAME_COLOR_SWATCHES (frame-colors)`
+- **Sobreposição:** Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; ampliado, vira nodrag nowheel nopan. Num bloco estreito a legenda esconde os itens que não cabem.
+- **Testes:** `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/layout.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Grupos, caixas, setas e rótulos num SVG que cabe inteiro no bloco; título e contagem em cima, zoom e legenda dos tipos embaixo. Com uma caixa clicada, as setas que não passam por ela ficam apagadas; clicar de novo desfaz. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-pressed={foco === no.id}` (button) | clique | Destaca as ligações da caixa (estado local). | Sem falha própria. | — |
+| `aria-label="Diminuir o desenho"` (button) | clique | Divide o zoom do desenho por 1,5, até o desenho inteiro. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
+| `aria-label="Aumentar o desenho"` (button) | clique | Multiplica o zoom por 1,5 (até 6×) mantendo o centro; ampliado, a roda e o arrasto andam no desenho, não no canvas. (desabilitado: Zoom máximo.) | Sem falha própria. | — |
+| `aria-label="Mostrar o desenho inteiro"` (button) | clique | Volta ao desenho inteiro no bloco. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
+
+### Texto do bloco Diagrama
+
+- **ID:** `diagrama-editor` · **Dono:** `src/features/canvas/components/diagrama/DiagramaEditor.tsx`
+- **Persistência:** nenhuma própria: o DiagramNode grava data.text e o arquivo ligado
+- **IPC:** nenhum
+- **Depende de:** `erros dos leitores (diagrama/leitores)`
+- **Sobreposição:** Dentro do bloco Diagrama (nodrag nowheel nopan): ao lado do desenho, ou embaixo dele em bloco com menos de 576 px.
+- **Testes:** `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/leitores/leitores.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Texto com as linhas numeradas e "Tudo certo" embaixo. |
+| error | Um item por erro (até 50), com a linha e o conserto; o número da linha fica marcado. |
+| disabled | Só leitura quando o arquivo ligado não pôde ser lido. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `title={erro.linha ? 'Ir para a linha' : undefined}` (button) | clique | Leva o cursor à linha do erro e a seleciona. | Erro do texto inteiro (linha 0) não move o cursor. | — |
 
 ### Aviso de falha de carregamento do bloco (Tarefas Notion e Excalidraw)
 
@@ -1663,7 +1732,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Notas (blocos do canvas e notas salvas)
 
 - **ID:** `tool-notes` · **Dono:** `src/features/canvas/components/tools/NotesPanel.tsx`
-- **Persistência:** processo principal: notas salvas (notes:save / notes:delete), as mesmas do chat; canvas salvo: blocos nota, desenho e Excalidraw criados pelos botões Novo; localStorage felixo:canvas-panel-width:notes e felixo:canvas-panel-height:notes
+- **Persistência:** processo principal: notas salvas (notes:save / notes:delete), as mesmas do chat; canvas salvo: blocos nota, desenho, Excalidraw e diagrama criados pelos botões Novo; localStorage felixo:canvas-panel-width:notes e felixo:canvas-panel-height:notes
 - **IPC:** `notes:list`, `notes:save`, `notes:delete`
 - **Depende de:** `CanvasPanel`, `addNode (CanvasView)`, `focusNode (CanvasView)`
 - **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm; o conteúdo rola por dentro (overflow-auto)
@@ -1671,8 +1740,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | três listas dos blocos do canvas (nota, desenho, Excalidraw) com botão de criar, e as notas salvas compartilhadas com o chat, editáveis no lugar |
-| empty | cada lista tem seu aviso: "Nenhum bloco de nota no canvas.", "Nenhum bloco de desenho no canvas.", "Nenhum bloco Excalidraw no canvas.", "Nenhuma nota salva ainda." — este também quando notes:list falha (erro mascarado) |
+| normal | quatro listas dos blocos do canvas (nota, desenho, Excalidraw, diagrama) com botão de criar, e as notas salvas compartilhadas com o chat, editáveis no lugar |
+| empty | cada lista tem seu aviso: "Nenhum bloco de nota no canvas.", "Nenhum bloco de desenho no canvas.", "Nenhum bloco Excalidraw no canvas.", "Nenhum bloco de diagrama no canvas.", "Nenhuma nota salva ainda." — este também quando notes:list falha (erro mascarado) |
 | pending | edição de título ou conteúdo de nota salva espera 500 ms (SAVE_DEBOUNCE_MS) antes do notes:save; fechar o painel ou o app (pagehide) grava o pendente na hora |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -1683,6 +1752,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `<Pencil size={14}` (button) | clique | focusNode: centraliza o bloco de desenho leve e seleciona só ele | bloco removido entre o render e o clique: nada acontece | — |
 | `onClick={onAddExcalidrawDrawing}` (button) | clique | cria um bloco Excalidraw vazio no canvas (addNode excalidrawDrawing); o Excalidraw carrega sob demanda dentro do bloco | falha do chunk do Excalidraw aparece no bloco, não no painel | — |
 | `<PenTool size={14}` (button) | clique | focusNode: centraliza o bloco Excalidraw e seleciona só ele | bloco removido entre o render e o clique: nada acontece | — |
+| `onClick={onAddDiagram}` (button) | clique | cria um bloco Diagrama vazio no canvas (addNode diagram) | sem falha própria no painel; a gravação do bloco é a do canvas | — |
+| `<Network size={14}` (button) | clique | focusNode: centraliza o bloco Diagrama e seleciona só ele | bloco removido entre o render e o clique: nada acontece | — |
 | `onClick={() => void addSavedNote()}` (button) | clique | grava "Nova nota" com notes:save e só então a acrescenta à lista de notas salvas | falha de notes:save aparece no painel e a nota só entra na lista se foi gravada | — |
 | `aria-label="Remover nota"` (button) | clique | cancela o salvamento pendente da nota, chama notes:delete e tira a nota da lista, sem confirmação | falha de notes:delete aparece no painel e a nota continua na lista | — |
 
