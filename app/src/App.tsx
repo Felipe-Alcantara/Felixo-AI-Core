@@ -1,5 +1,5 @@
 import { setLocale, translate } from './features/i18n/i18n-store'
-import { shouldAskLanguage } from './features/i18n/first-run-language'
+import { mayAskLanguage, shouldAskLanguage } from './features/i18n/first-run-language'
 import { LanguageQuestion } from './features/i18n/LanguageQuestion'
 import { getOnboardingBootSignals } from './features/onboarding/onboarding-boot-signals'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -47,7 +47,7 @@ function App() {
   // "Chat" button — a toolbar control, not a floating overlay, since terminal
   // windows live in canvas space and can be panned under any fixed corner.
   const [screen, setScreen] = useState<Screen>('canvas')
-  const [askLanguage, setAskLanguage] = useState(() => shouldAskLanguage(getOnboardingBootSignals()))
+  const [askLanguage, setAskLanguage] = useState(() => mayAskLanguage() && shouldAskLanguage(getOnboardingBootSignals()))
 
   // Voltar de uma janela minimizada (ou de outro app) deixava o foco no
   // `<body>`: o terminal parecia pronto, mas nada do que era digitado chegava

@@ -3,7 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { captureOnboardingBootSignals, resetOnboardingBootSignalsForTests } from '../onboarding/onboarding-boot-signals'
-import { preferredLocale, shouldAskLanguage } from './first-run-language'
+import { mayAskLanguage, preferredLocale, shouldAskLanguage } from './first-run-language'
 import { getLocale, loadLocale, setLocale } from './i18n-store'
 import { LanguageQuestion } from './LanguageQuestion'
 
@@ -56,6 +56,14 @@ describe('pergunta de idioma da primeira abertura', () => {
     abrir(storage)
     storage.setItem('felixo-ai-core.theme', 'dark')
     expect(abrir(storage)).toBe(true)
+  })
+
+  it('só o app pergunta: a automação fica de fora, a não ser que peça a primeira abertura', () => {
+    expect(mayAskLanguage({})).toBe(true)
+    expect(mayAskLanguage({ devtools: {} })).toBe(false)
+    expect(mayAskLanguage({ devtools: { onboarding: false } })).toBe(false)
+    expect(mayAskLanguage({ devtools: { onboarding: true } })).toBe(true)
+    expect(mayAskLanguage(undefined)).toBe(false)
   })
 
   it('o idioma do computador só escolhe o botão focado', () => {

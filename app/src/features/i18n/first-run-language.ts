@@ -17,6 +17,14 @@ export function shouldAskLanguage(
   }
 }
 
+/**
+ * Como o tutorial (`onboarding-automation.cjs`): a instância de automação não pergunta sozinha, porque sem resposta o
+ * canvas não monta e a medição espera para sempre. Sem a ponte não é o app, é o bundle aberto pela medição de carga.
+ */
+export function mayAskLanguage(bridge: { devtools?: { onboarding?: boolean } } | undefined = window.felixo): boolean {
+  return Boolean(bridge) && (!bridge?.devtools || bridge.devtools.onboarding === true)
+}
+
 /** O idioma do computador só decide qual botão nasce com o foco. */
 export function preferredLocale(language: string | null | undefined): AppLocale {
   return language?.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en'

@@ -452,6 +452,8 @@ declare global {
         mainEval: (expression: string) => Promise<unknown>
         /** True only in the isolated interaction smoke; no real CLI is spawned. */
         mockPty?: boolean
+        /** `FELIXO_DEVTOOLS_ONBOARDING=1`: a automação quer ver a primeira abertura. */
+        onboarding?: boolean
       }
       windowFocus?: {
         onChange: (callback: (focused: boolean) => void) => () => void
