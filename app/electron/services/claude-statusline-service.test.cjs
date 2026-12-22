@@ -416,6 +416,9 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
       // Zapier pelo conector ou plugin da pessoa.
       'mcp__*__*execute_zapier_write_action*',
       'mcp__*__*enable_zapier_action*',
+      // Zernio v2 pelo plugin ou conector da pessoa: publicar e a porta para o resto da API.
+      'mcp__*__*create_post*',
+      'mcp__*__call_operation',
     ]) {
       assert.ok(permissions.ask.includes(regra), regra)
     }

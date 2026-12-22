@@ -31,7 +31,7 @@ const COMMANDS = [
 // Pedaço do nome da ferramenta MCP, em qualquer servidor.
 const MCP_ACTIONS = [
   // Mandar mensagem e publicar.
-  'send', 'reply', 'forward', 'publish', 'posts_create', 'cross_post', 'post_message', 'schedule_message',
+  'send', 'reply', 'forward', 'publish', 'posts_create', 'create_post', 'cross_post', 'post_message', 'schedule_message',
   'create*comment', 'add*comment',
   // Apagar.
   'delete', 'remove', 'trash',
@@ -60,7 +60,7 @@ const RISKY_ASK_RULES = Object.freeze([
   // `*deploy*` pegaria também as consultas (list_deployments).
   'mcp__*__deploy*', 'mcp__*__*deploy', 'mcp__*__create*deploy*',
   // Porta genérica de alguns servidores: chama qualquer ferramenta por nome.
-  'mcp__*__call_tool',
+  'mcp__*__call_tool', 'mcp__*__call_operation',
 ])
 
 module.exports = { RISKY_ASK_RULES }
