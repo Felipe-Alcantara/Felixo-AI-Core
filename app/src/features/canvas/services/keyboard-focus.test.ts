@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { canvasNodeSelector, focusReturnTarget, focusWasLost, rovingIndex, tabTrapTarget } from './keyboard-focus'
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest'
+import { canvasNodeSelector, focusReturnTarget, focusWasLost, getFocusableElements, rovingIndex, tabTrapTarget } from './keyboard-focus'
 
 describe('tabTrapTarget', () => {
   const focusable = ['fechar', 'campo', 'confirmar']
@@ -64,6 +65,18 @@ describe('focusReturnTarget', () => {
   it('sem gatilho nem bloco na página, não foca nada', () => {
     expect(focusReturnTarget(gone('ver-opcoes'), () => null)).toBeNull()
     expect(focusReturnTarget(gone('ver-opcoes'), () => gone('bloco'))).toBeNull()
+  })
+})
+
+describe('getFocusableElements', () => {
+  it('inclui o <summary> e deixa de fora o que está dentro de um <details> fechado', () => {
+    // O jsdom não tem layout: sem isto nada conta como visível.
+    const rects = vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+    const painel = document.createElement('div')
+    painel.innerHTML = '<button>antes</button><details><summary>fechado</summary><button>escondido</button></details>' +
+      '<details open><summary>aberto</summary><button>dentro</button></details>'
+    expect(getFocusableElements(painel).map((el) => el.textContent)).toEqual(['antes', 'fechado', 'aberto', 'dentro'])
+    rects.mockRestore()
   })
 })
 

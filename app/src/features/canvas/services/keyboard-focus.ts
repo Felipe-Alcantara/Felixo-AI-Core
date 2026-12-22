@@ -40,6 +40,8 @@ const FOCUSABLE_SELECTOR = [
   'input:not([disabled]):not([type="hidden"])',
   'select:not([disabled])',
   'textarea:not([disabled])',
+  // Sem ele na lista, o Tab num `<summary>` voltava ao começo do diálogo e o resto ficava inalcançável.
+  'details > summary:first-of-type',
   '[tabindex]:not([tabindex="-1"]):not([disabled])',
 ].join(',')
 
@@ -48,7 +50,7 @@ export function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
     (element) =>
       !element.matches(':disabled') &&
-      !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
+      !element.closest('[hidden], [inert], [aria-hidden="true"], details:not([open]) > :not(summary)') &&
       element.getClientRects().length > 0,
   )
 }
