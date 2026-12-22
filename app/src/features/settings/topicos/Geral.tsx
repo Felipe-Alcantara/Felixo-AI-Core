@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { BookOpen, CloudDownload, DoorOpen, Download, RefreshCw, SquareTerminal } from 'lucide-react'
 import { LanguageField } from '../../i18n/LanguageField'
 import { onboardingStore } from '../../onboarding/onboarding-store-proxy'
@@ -6,6 +6,7 @@ import { AutoStartSection } from '../../shared/autostart/AutoStartSection'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import { FelixoToggle } from '../../shared/components/FelixoToggle'
 import { RelaunchButton } from '../../shared/graphics/RelaunchButton'
+import { restoreFocusIfLost } from '../../canvas/services/restore-focus'
 import { RoutinesSection } from '../../shared/routines/RoutinesSection'
 import { SystemChangesSection } from '../../shared/system-changes/SystemChangesSection'
 import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
@@ -137,6 +138,12 @@ export function TutorialAutoOpenField() {
 export function TutorialResetField() {
   const [confirming, setConfirming] = useState(false)
   const questionId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  function cancel() {
+    setConfirming(false)
+    restoreFocusIfLost(triggerRef)
+  }
 
   function confirm() {
     closeSettings()
@@ -150,7 +157,7 @@ export function TutorialResetField() {
         title="Redefinir tutoriais"
         action={
           !confirming && (
-            <button type="button" className={BUTTON_CLASS} onClick={() => setConfirming(true)}>
+            <button ref={triggerRef} type="button" className={BUTTON_CLASS} onClick={() => setConfirming(true)}>
               Redefinir tutoriais
             </button>
           )
@@ -162,7 +169,7 @@ export function TutorialResetField() {
         <div role="group" aria-labelledby={questionId} className="felixo-settings-notice felixo-anim-settings-in mt-3 flex flex-wrap items-center justify-between gap-2">
           <p id={questionId}>Redefinir os tutoriais e abrir o inicial agora?</p>
           <div className="flex gap-2">
-            <button type="button" className={BUTTON_CLASS} onClick={() => setConfirming(false)}>
+            <button type="button" autoFocus className={BUTTON_CLASS} onClick={cancel}>
               Cancelar
             </button>
             <button type="button" className={`${BUTTON_CLASS} felixo-settings-btn-primary`} onClick={confirm}>

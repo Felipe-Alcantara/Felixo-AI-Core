@@ -1,5 +1,6 @@
 import { RotateCw } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { restoreFocusIfLost } from '../../canvas/services/restore-focus'
 
 const BUTTON_CLASS =
   'felixo-btn flex h-9 items-center justify-center gap-2 rounded-2xl border border-white/10 px-3 text-xs font-medium text-zinc-200 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-50'
@@ -13,7 +14,14 @@ export function RelaunchButton() {
   const [liveTerminals, setLiveTerminals] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const buttonRef = useRef<HTMLButtonElement>(null)
   if (typeof window === 'undefined' || !window.felixo?.relaunch) return null
+
+  // O botão focado fica desabilitado ou some: sem isto o foco cai no `body`.
+  function backToButton() {
+    setLiveTerminals(null)
+    restoreFocusIfLost(buttonRef)
+  }
 
   async function run(confirmed: boolean) {
     setBusy(true)
@@ -24,13 +32,13 @@ export function RelaunchButton() {
         setLiveTerminals(result.liveTerminals ?? 0)
         setBusy(false)
       } else if (!result.ok) {
-        setLiveTerminals(null)
+        backToButton()
         setMessage(result.message ?? 'Não foi possível reiniciar o Felixo.')
         setBusy(false)
       }
       // Com sucesso o app se encerra: o botão fica ocupado até a janela fechar.
     } catch {
-      setLiveTerminals(null)
+      backToButton()
       setMessage('Não foi possível reiniciar o Felixo.')
       setBusy(false)
     }
@@ -39,7 +47,7 @@ export function RelaunchButton() {
   return (
     <div className="mt-3">
       {liveTerminals === null ? (
-        <button type="button" onClick={() => void run(false)} disabled={busy} className={BUTTON_CLASS}>
+        <button ref={buttonRef} type="button" onClick={() => void run(false)} disabled={busy} className={BUTTON_CLASS}>
           <RotateCw size={14} aria-hidden="true" />
           Reiniciar agora
         </button>
@@ -47,6 +55,12 @@ export function RelaunchButton() {
         <div
           role="alertdialog"
           aria-label="Confirmar reinício do Felixo"
+          // O diálogo de Configurações deixa o Esc daqui com a confirmação.
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return
+            event.preventDefault()
+            backToButton()
+          }}
           className="rounded-xl border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_8%,transparent)] p-2.5"
         >
           <p className="text-[11px] leading-relaxed text-(--color-warning)">
@@ -58,7 +72,7 @@ export function RelaunchButton() {
             <button type="button" onClick={() => void run(true)} disabled={busy} className={BUTTON_CLASS}>
               Reiniciar mesmo assim
             </button>
-            <button type="button" onClick={() => setLiveTerminals(null)} disabled={busy} className={BUTTON_CLASS}>
+            <button type="button" autoFocus onClick={backToButton} disabled={busy} className={BUTTON_CLASS}>
               Cancelar
             </button>
           </div>

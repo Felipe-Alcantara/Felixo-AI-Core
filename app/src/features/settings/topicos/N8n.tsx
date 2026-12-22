@@ -184,7 +184,7 @@ export function N8nSection() {
             <button type="button" onClick={() => void executar('Baixando e instalando… pode levar alguns minutos.', () => n8n.install({ confirmed: true }))} className={`${BOTAO} felixo-settings-btn-primary`}>
               Baixar e instalar
             </button>
-            <button type="button" onClick={() => setConfirmar(null)} className={BOTAO}>
+            <button type="button" autoFocus onClick={() => setConfirmar(null)} className={BOTAO}>
               Cancelar
             </button>
           </div>
@@ -240,7 +240,7 @@ export function N8nSection() {
               >
                 Recriar e separar
               </button>
-              <button type="button" onClick={() => setConfirmar(null)} className={BOTAO}>
+              <button type="button" autoFocus onClick={() => setConfirmar(null)} className={BOTAO}>
                 Cancelar
               </button>
             </div>
@@ -274,7 +274,7 @@ export function N8nSection() {
                 >
                   Copiar os dados e atualizar
                 </button>
-                <button type="button" onClick={() => setConfirmar(null)} className={BOTAO}>
+                <button type="button" autoFocus onClick={() => setConfirmar(null)} className={BOTAO}>
                   Cancelar
                 </button>
               </div>
@@ -314,7 +314,7 @@ export function N8nSection() {
                   <button type="button" onClick={() => void executar('Apagando…', () => n8n.deleteData({ confirmed: true }))} className={PERIGO}>
                     Apagar workflows e credenciais
                   </button>
-                  <button type="button" onClick={() => setConfirmar(null)} className={BOTAO}>
+                  <button type="button" autoFocus onClick={() => setConfirmar(null)} className={BOTAO}>
                     Cancelar
                   </button>
                 </>

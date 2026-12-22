@@ -391,8 +391,10 @@ describe('tópico Geral', () => {
 
     fireEvent.click(within(view).getByRole('button', { name: 'Redefinir tutoriais' }))
     expect(reset).not.toHaveBeenCalled()
+    // Teclado: o botão usado some, então o foco vai para o Cancelar e volta ao gatilho.
+    expect(document.activeElement).toBe(within(view).getByRole('button', { name: 'Cancelar' }))
     fireEvent.click(within(view).getByRole('button', { name: 'Cancelar' }))
-    expect(within(view).getByRole('button', { name: 'Redefinir tutoriais' })).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(within(view).getByRole('button', { name: 'Redefinir tutoriais' })))
 
     fireEvent.click(within(view).getByRole('button', { name: 'Redefinir tutoriais' }))
     fireEvent.click(within(view).getByRole('button', { name: 'Redefinir e abrir' }))
