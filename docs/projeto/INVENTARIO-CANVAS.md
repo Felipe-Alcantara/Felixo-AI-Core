@@ -30,7 +30,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 149 (11 blocos, 18 ferramentas, 120 outras superfícies)
-- **Controles:** 594, dos quais 101 com teste específico
+- **Controles:** 593, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 122 (alto 1, médio 71, baixo 50), em 73 tasks
 
@@ -1081,7 +1081,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: arquivo em disco userData/pty-output (segmentos de 8 MB, 64 MB por sessão, 1 GB no total, 14 dias sem escrita), saída crua; nenhuma para a janela: relida a cada abertura
 - **IPC:** `pty:archive-read`
 - **Depende de:** `terminal-output-archive (páginas e janela)`, `pty-session-id (canvas:<id>)`, `TerminalDrawer (abre e fecha)`
-- **Sobreposição:** Absoluto (inset-0, z-10) dentro da área do terminal na gaveta, por cima do xterm, do trilho do Claude e da Leitura; o xterm vivo fica por baixo, inert e do mesmo tamanho (a CLI não redesenha).
+- **Sobreposição:** Absoluto (inset-0, z-10) dentro da área do terminal na gaveta, por cima do xterm, da barra de rolagem do agente e da Leitura; o xterm vivo fica por baixo, inert e do mesmo tamanho (a CLI não redesenha).
 - **Testes:** `src/features/canvas/terminal/terminal-output-archive.test.ts`, `electron/services/pty-output-archive.test.cjs`, `electron/services/pty-ipc-handlers.test.cjs`, `src/features/canvas/components/TerminalArchivePanel.test.tsx`
 
 | Estado | Quando |
@@ -1101,28 +1101,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | O painel é testado com o xterm e a ponte simulados (abrir pela cauda, Carregar mais até o começo, falha de leitura, Voltar ao terminal) e a gaveta o monta e o fecha; o xterm de verdade renderizando uma saída acima de 256 KB num PTY real só foi visto no app isolado (devtools). | baixo | `42291f95-497e-81b6-b811-f52c43831eb6` |
 
-### Trilho de rolagem do Claude Code
+### Barra de rolagem do Claude Code e do Codex
 
-- **ID:** `terminal-claude-scroll-rail` · **Dono:** `src/features/canvas/components/TerminalScrollRail.tsx`
-- **Persistência:** nenhuma (o estado vem da tela do Claude)
+- **ID:** `terminal-agent-scrollbar` · **Dono:** `src/features/canvas/terminal/terminal-agent-scrollbar.ts`
+- **Persistência:** nenhuma (o estado vem da tela da CLI)
 - **IPC:** `pty:write`
-- **Depende de:** `useClaudeScrollRail`, `terminal-claude-scroll`, `TerminalSessionStore.getClaudeScrollRail`, `TerminalSessionStore.scrollClaude`, `TerminalDrawer (decide quando mostrar)`
-- **Sobreposição:** Coluna estática ao lado do xterm, dentro da gaveta (flex, sem camada z própria); a Leitura, absoluta por cima de tudo, a cobre quando está à frente.
-- **Testes:** `src/features/canvas/terminal/terminal-claude-scroll.test.ts`, `src/features/canvas/terminal/terminal-session-store.test.ts`
+- **Depende de:** `terminal-agent-scrollbar`, `TerminalSessionStore.bindScrollbar`, `FitAddon (reserva os 14 px)`
+- **Sobreposição:** Absoluta na borda direita do elemento do xterm (z-12, acima da barra nativa, z-11); a Leitura, absoluta por cima do terminal, a cobre quando está à frente.
+- **Testes:** `src/features/canvas/terminal/terminal-agent-scrollbar.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Coluna de 24 px à direita do terminal na gaveta, só com o Claude vivo na tela alternativa (o modo de tela cheia dele, que liga o mouse): botões Subir meia página, Descer meia página e Ir para o fim, com uma trilha entre os dois primeiros. |
-| success | Conversa rolada para cima (o Claude desenha "Jump to bottom (ctrl+End) ↓" ou "N new messages"): data-scrolled-up="true", a trilha acende e o botão de ir ao fim ganha destaque. |
-| disabled | Não existe no modo clássico (o xterm já tem a barra), em outra CLI nem com o processo encerrado. Com a aba Leitura à frente fica no lugar, inerte e coberta por ela (o xterm não pode mudar de largura ao trocar de aba); recolhida, a gaveta inteira some. |
+| normal | Faixa de 14 px na borda direita do xterm (o espaço que o encaixe já reserva para a barra nativa), com o Claude ou o Codex vivo na tela alternativa. Vive no elemento do xterm: aparece na gaveta, na janela solta e no picture-in-picture. data-position diz o que a tela permite saber: end (puxador embaixo), middle (no centro, com a dica de que o ponto exato não é informado), start (em cima) e all (a conversa inteira cabe na tela; o puxador ocupa a trilha). |
+| error | Sem falha própria: se a CLI mudar as teclas, o gesto não faz nada e não avisa. Com o mouse da CLI desligado, só as pontas e a trilha rolam. |
+| success | Gestos (elemento criado pelo store, fora do JSX). Arrastar o puxador: um evento da roda do mouse (SGR 64/65) por pixel, pelo input do xterm; encostar em cima manda Ctrl+Home e embaixo, Ctrl+End; ao soltar, o puxador volta para onde a tela diz que a conversa está. Clicar na trilha: PageUp ou PageDown (meia página) na direção do ponteiro; segurar repete até o puxador chegar nele. O gesto não vira clique na CLI nem seleção, o foco volta ao terminal, e a roda sobre a barra segue para a CLI. |
+| disabled | Oculta fora da tela alternativa (modo clássico do Claude, onde vale a barra do xterm), com o processo encerrado e inexistente em outra CLI. Com a aba Leitura à frente fica coberta por ela. |
 
-| Controle | Gatilho | Efeito | Falha conhecida | Teste |
-| --- | --- | --- | --- | --- |
-| `data-felixo-claude-scroll={action}` (button) | clique | Um botão por ação (Subir meia página, Descer meia página, Ir para o fim da conversa): store.scrollClaude escreve no PTY, pelo input do xterm, PageUp (ESC [ 5 ~), PageDown (ESC [ 6 ~) ou Ctrl+End (ESC [ 1 ; 5 F), que o Claude atende com a linha de entrada em foco; o mousedown não rouba o foco e o terminal é refocado depois do clique. (desabilitado: O trilho some junto no modo clássico, em outra CLI e com o processo encerrado; fica inerte com a Leitura à frente e invisível com a gaveta recolhida.) | Sem falha própria: se o Claude mudar a tecla, o botão não faz nada e não avisa. Sem o trilho visível o store não escreve nada. | — |
+Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Medido só no app isolado com o Claude Code 2.1.309 real e chave falsa (cliques e teclado pelo Playwright): nenhum teste do repositório abre o Claude, e o smoke não cobre o trilho. O trilho não mostra a posição da conversa: o Claude não a informa ao terminal. | médio | `3db91f95-497e-8136-b7b0-cef894567cda` |
+| O gesto com as CLIs de verdade (Claude Code 2.1.354 e Codex 0.180.0-alpha.19) foi medido no app isolado, na gaveta e na janela solta; nenhum teste do repositório abre as CLIs, então uma frase nova no aviso de "ir ao fim" deixa a barra parada em "fim" sem ninguém avisar. | médio | `3db91f95-497e-8136-b7b0-cef894567cda` |
 
 ### Leitura do terminal
 
@@ -2869,7 +2868,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `label="Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)"` (toggle) | clique | saveClaudeTerminalScroll grava on/off; ligado, os próximos terminais do Claude nascem com CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1 (shouldUseClassicScreen), ganham barra de rolagem e perdem o mouse dentro da interface do Claude (a tela clássica não liga o mouse tracking); desligado, o padrão, o Claude usa a tela cheia, com mouse, e a gaveta mostra o trilho de rolagem do app (terminal-claude-scroll-rail); os já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
+| `label="Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)"` (toggle) | clique | saveClaudeTerminalScroll grava on/off; ligado, os próximos terminais do Claude nascem com CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1 (shouldUseClassicScreen), guardam a conversa no histórico do xterm e perdem o mouse dentro da interface do Claude (a tela clássica não liga o mouse tracking); desligado, o padrão, o Claude usa a tela cheia, com mouse, e o terminal mostra a barra de rolagem do app (terminal-agent-scrollbar); os já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
