@@ -3636,3 +3636,55 @@ describe('TerminalSessionStore: saída silenciosa, ponte ausente e copiar', () =
     })
   })
 })
+
+describe('TerminalSessionStore: gaveta recolhida não apara a linha em edição', () => {
+  let harness: Harness | undefined
+
+  beforeEach(() => {
+    harness = undefined
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    harness?.store.clear()
+    vi.useRealTimers()
+    delete (globalThis as { window?: unknown }).window
+  })
+
+  it('não redimensiona recolhida nem com a largura animando, e mantém o texto digitado', async () => {
+    harness = createHarness('', 'bash')
+    await vi.advanceTimersByTimeAsync(0)
+    harness.feed('$ abcdef')
+    await vi.advanceTimersByTimeAsync(50)
+
+    type Sessao = { terminal: Terminal; fitAddon: { fit: () => void } }
+    const session = (harness.store as unknown as { sessions: Map<string, Sessao> }).sessions.get(SESSION_ID)!
+    let animando = false
+    const gaveta = {
+      dataset: { felixoTerminalDrawerCollapsed: 'false' },
+      getAnimations: () => (animando ? [{ transitionProperty: 'width' }] : []),
+    }
+    Object.defineProperty(session.terminal, 'element', {
+      configurable: true,
+      value: { closest: () => gaveta, remove: () => {} },
+    })
+    // O FitAddon numa caixa sem largura propõe o mínimo de colunas; é o que apaga a linha.
+    const estreita = () => animando || gaveta.dataset.felixoTerminalDrawerCollapsed === 'true'
+    session.fitAddon.fit = () => session.terminal.resize(estreita() ? 2 : 80, 24)
+    const resize = vi.fn(async () => {})
+    ;(window as unknown as { felixo: { pty: { resize: unknown } } }).felixo.pty.resize = resize
+    const linha = () => session.terminal.buffer.active.getLine(0)?.translateToString(true)
+
+    gaveta.dataset.felixoTerminalDrawerCollapsed = 'true'
+    harness.store.fit(SESSION_ID) // recolheu
+    gaveta.dataset.felixoTerminalDrawerCollapsed = 'false'
+    animando = true
+    harness.store.fit(SESSION_ID) // começou a expandir
+    expect(resize).not.toHaveBeenCalled()
+
+    animando = false
+    harness.store.fit(SESSION_ID) // terminou
+    expect(linha()).toBe('$ abcdef')
+    expect(resize).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ cols: 80, rows: 24 }))
+  })
+})

@@ -697,6 +697,19 @@ function clearTerminalContainer(container: HTMLElement, keep?: Element | null): 
   }
 }
 
+/**
+ * Gaveta recolhida, ou com a largura ainda animando: a caixa do terminal tem poucas colunas, e encaixar nela apara a
+ * linha que estava sendo digitada. O `transitionend` da gaveta (`terminal-fit-lifecycle.ts`) refaz o encaixe.
+ */
+function isInNarrowDrawer(element: HTMLElement): boolean {
+  const drawer = element.closest?.<HTMLElement>('[data-felixo-terminal-drawer-collapsed]')
+  if (!drawer) return false
+  return (
+    drawer.dataset.felixoTerminalDrawerCollapsed === 'true' ||
+    Boolean(drawer.getAnimations?.().some((animation) => (animation as CSSTransition).transitionProperty === 'width'))
+  )
+}
+
 function readScrollbackStatus(
   terminal: Terminal,
   outputLines: number,
@@ -1807,7 +1820,7 @@ export class TerminalSessionStore {
   fit(session: Session): void
   fit(target: string | Session): void {
     const session = typeof target === 'string' ? this.sessions.get(target) : target
-    if (!session || !session.terminal.element) {
+    if (!session || !session.terminal.element || isInNarrowDrawer(session.terminal.element)) {
       return
     }
 

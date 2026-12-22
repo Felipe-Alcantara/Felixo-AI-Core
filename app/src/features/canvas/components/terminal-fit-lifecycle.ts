@@ -55,6 +55,13 @@ export function attachTerminalFitLifecycle(
   const observer = new ResizeObserverImpl(() => store.fit(sessionId))
   observer.observe(container)
 
+  // O `fit()` não age com a largura da gaveta animando, e o último aviso do observador pode cair dentro da animação.
+  const gaveta = container.closest?.('[data-felixo-terminal-drawer-collapsed]')
+  const aoAssentarGaveta = (event: Event) => {
+    if (event.target === gaveta && (event as TransitionEvent).propertyName === 'width') store.fit(sessionId)
+  }
+  gaveta?.addEventListener('transitionend', aoAssentarGaveta)
+
   // Outro monitor, outra escala: a linha do xterm muda de altura, mas a caixa segue com o mesmo tamanho em px de
   // CSS e o observador se cala. A consulta vale para uma escala só, por isso é refeita; o encaixe espera o quadro
   // para o xterm, que ouve a mesma mudança, já ter medido a letra de novo.
@@ -77,6 +84,7 @@ export function attachTerminalFitLifecycle(
     disposed = true
     cancelRaf(rafId)
     observer.disconnect()
+    gaveta?.removeEventListener('transitionend', aoAssentarGaveta)
     escala?.removeEventListener('change', aoMudarEscala)
     if (rafDaEscala !== undefined) cancelRaf(rafDaEscala)
   }

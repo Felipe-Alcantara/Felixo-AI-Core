@@ -253,4 +253,27 @@ describe('attachTerminalFitLifecycle', () => {
     expect(attachCalls).toEqual(['sessao-a'])
     expect(fitCalls).toEqual(['sessao-a'])
   })
+
+  it('refaz o encaixe quando a largura da gaveta termina de animar, e solta o ouvinte no cleanup', () => {
+    const gaveta = new EventTarget()
+    const container = { closest: () => gaveta } as unknown as HTMLElement
+    const { store, fitCalls } = createFakeStore()
+    const { FakeResizeObserver } = createFakeResizeObserverClass()
+    const cleanup = attachTerminalFitLifecycle(container, store, 'sessao-1', {
+      requestAnimationFrame: () => 1,
+      cancelAnimationFrame: () => {},
+      ResizeObserverImpl: FakeResizeObserver,
+    })
+    const terminou = (propertyName: string) =>
+      gaveta.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName }))
+
+    terminou('color') // outra transição não interessa
+    expect(fitCalls).toHaveLength(1)
+    terminou('width')
+    expect(fitCalls).toHaveLength(2)
+
+    cleanup()
+    terminou('width')
+    expect(fitCalls).toHaveLength(2)
+  })
 })
