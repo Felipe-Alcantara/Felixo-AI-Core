@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { describeDisplays, isScreenAuxId, orientationOf, placeOnDisplay, placementSupport } = require('./screens.cjs')
+const { describeDisplays, isScreenAuxId, orientationOf, placeOnDisplay, placementSupport, screenFullScreen } = require('./screens.cjs')
 
 // Vertical à esquerda (100%) e horizontal à direita (150%): o par que a task descreve.
 const VERTICAL = { id: 11, label: 'DELL P2419H', bounds: { x: 0, y: 0, width: 1080, height: 1920 }, workArea: { x: 0, y: 0, width: 1080, height: 1880 }, scaleFactor: 1, rotation: 90, internal: false }
@@ -63,7 +63,40 @@ test('placementSupport recusa o Wayland, com o motivo, e aceita o resto', () => 
 test('placeOnDisplay põe a janela na área útil do monitor e só então maximiza', () => {
   const janela = janelaFalsa({ maximizada: true, telaCheia: true })
   assert.equal(placeOnDisplay(janela, HORIZONTAL, { platformName: 'win32', env: {} }), true)
-  assert.deepEqual(janela.chamadas, [['setFullScreen', false], ['unmaximize'], ['setBounds', HORIZONTAL.workArea], ['maximize']])
+  // No Windows o retângulo de trás é menor que o monitor: é para onde "Restaurar" volta.
+  assert.deepEqual(janela.chamadas, [['setFullScreen', false], ['unmaximize'], ['setBounds', { x: 1272, y: 104, width: 1536, height: 832 }], ['maximize']])
+  const noMac = janelaFalsa()
+  placeOnDisplay(noMac, HORIZONTAL, { platformName: 'darwin', env: {} })
+  assert.deepEqual(noMac.chamadas, [['setBounds', HORIZONTAL.workArea], ['maximize']])
+})
+
+test('screenFullScreen usa a tela cheia simples no macOS, a do sistema no Linux e maximizar no Windows', () => {
+  const janela = () => {
+    const chamadas = []
+    return {
+      chamadas,
+      isSimpleFullScreen: () => false,
+      isFullScreen: () => false,
+      isMaximized: () => true,
+      setSimpleFullScreen: (valor) => chamadas.push(['setSimpleFullScreen', valor]),
+      setFullScreen: (valor) => chamadas.push(['setFullScreen', valor]),
+      maximize: () => chamadas.push(['maximize']),
+      unmaximize: () => chamadas.push(['unmaximize']),
+    }
+  }
+  for (const [platformName, entrar, sair] of [
+    ['darwin', ['setSimpleFullScreen', true], ['setSimpleFullScreen', false]],
+    ['linux', ['setFullScreen', true], ['setFullScreen', false]],
+    ['win32', ['maximize'], ['unmaximize']],
+  ]) {
+    const tela = janela()
+    assert.equal(screenFullScreen(tela, platformName, true), true, platformName)
+    assert.equal(screenFullScreen(tela, platformName, false), false, platformName)
+    assert.deepEqual(tela.chamadas, [entrar, sair], platformName)
+    // Sem valor, só lê o estado que a plataforma usa.
+    assert.equal(screenFullScreen(tela, platformName), platformName === 'win32', platformName)
+    assert.equal(tela.chamadas.length, 2, platformName)
+  }
 })
 
 test('placeOnDisplay não mexe na janela no Wayland nem sem monitor', () => {

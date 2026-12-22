@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CanvasScreens } from './CanvasScreens'
 import { NodeColorMenu } from './NodeColorMenu'
 import { screenSurfaceId } from '../services/canvas-screens'
-import { destacarSuperficie, recarregarSuperficiesParaTeste } from '../../shared/janelas/superficies'
+import { auxIdDaSuperficie, destacarSuperficie, recarregarSuperficiesParaTeste } from '../../shared/janelas/superficies'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 
 const BLOCOS: Node[] = ['a', 'b', 'c'].map((id, indice) => ({ id, position: { x: indice * 120, y: 0 }, width: 100, height: 50, data: { label: id } }))
@@ -120,6 +120,21 @@ it('o clique direito numa tela abre o menu do bloco nela, no ponto do clique, e 
 
   await clicarCom(documento.body, 'pointerdown')
   expect(menu()).toBeNull()
+})
+
+it('o botão da tela entra e sai da tela cheia só daquela janela', async () => {
+  let cheia = false
+  const fullScreen = vi.fn(async (_id: string, valor?: boolean) => (cheia = valor ?? cheia))
+  vi.stubGlobal('felixo', { platform: 'linux', auxWindows: { fullScreen, capabilities: async () => ({ onTop: true, motivo: '' }), setOnTop: async () => true } })
+  const { documento } = await montar()
+  const auxId = auxIdDaSuperficie(screenSurfaceId(2))
+  const botao = (nome: string) => [...documento.querySelectorAll('button')].find((item) => item.textContent?.trim() === nome)
+
+  await act(async () => void botao('Tela cheia')!.click())
+  expect(fullScreen).toHaveBeenLastCalledWith(auxId, true)
+  await act(async () => void botao('Sair da tela cheia')!.click())
+  expect(fullScreen).toHaveBeenLastCalledWith(auxId, false)
+  expect(botao('Tela cheia')).toBeDefined()
 })
 
 it('Delete numa tela sem nada selecionado, ou com o foco num campo, não apaga nada', async () => {

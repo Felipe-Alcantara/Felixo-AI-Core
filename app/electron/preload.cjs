@@ -543,6 +543,7 @@ contextBridge.exposeInMainWorld('felixo', {
     setOnTop: (id, onTop) => ipcRenderer.invoke('aux-window:set-on-top', id, onTop),
     focus: (id) => ipcRenderer.invoke('aux-window:focus', id),
     place: (id, displayId) => ipcRenderer.invoke('aux-window:place', id, displayId),
+    fullScreen: (id, valor) => ipcRenderer.invoke('aux-window:full-screen', id, valor),
     listScreens: () => ipcRenderer.invoke('screens:list'),
     showMain: () => ipcRenderer.invoke('aux-window:show-main'),
   },

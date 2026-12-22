@@ -3,10 +3,11 @@
 // SUA seleção. O estado dos blocos é um só (o da principal).
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Background, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewport, type Edge, type EdgeChange, type Node, type NodeChange, type NodeProps, type NodeTypes, type ReactFlowProps } from '@xyflow/react'
-import { Maximize, Minus, MoveRight, Plus } from 'lucide-react'
+import { Expand, Maximize, Minus, MoveRight, Plus, Shrink } from 'lucide-react'
 import { abrirJanelaAuxiliar } from '../../shared/janelas/multijanela'
 import { useSuperficie, useSuperficiesDestacadas } from '../../shared/janelas/superficie-contexto'
 import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
+import { auxIdDaSuperficie } from '../../shared/janelas/superficies'
 import { atalhoDeApagar, atalhoDeMoverParaTela } from '../services/canvas-screens-shortcut'
 import { readScreenView, registerViewCenter, saveScreenView, screenNumberOf, screenSurfaceId, takePlacement } from '../services/canvas-screens'
 
@@ -104,7 +105,26 @@ function useSelecaoDaTela<Item extends Node | Edge, Mudanca extends NodeChange |
 
 const BARRA = 'felixo-btn-icon flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-(--f-core-white-soft) hover:bg-white/10'
 
-function BarraDaTela({ onMoveSelection, reduceMotion }: { onMoveSelection: () => void; reduceMotion: boolean }) {
+/** No Windows é a janela maximizada, sem tela cheia exclusiva: o nome do botão diz o que acontece. */
+function BotaoTelaCheia({ auxId, janela }: { auxId: string; janela: Window | null }) {
+  const [cheia, setCheia] = useState(false)
+  // A janela também muda pela barra de título do sistema: o botão relê o estado a cada mudança de tamanho.
+  useEffect(() => {
+    const ler = () => void window.felixo?.auxWindows?.fullScreen(auxId).then(setCheia)
+    ler()
+    janela?.addEventListener('resize', ler)
+    return () => janela?.removeEventListener('resize', ler)
+  }, [auxId, janela])
+  const [entrar, sair] = window.felixo?.platform === 'win32' ? ['Maximizar', 'Restaurar'] : ['Tela cheia', 'Sair da tela cheia']
+  const Icone = cheia ? Shrink : Expand
+  return (
+    <button type="button" className={BARRA} onClick={() => void window.felixo?.auxWindows?.fullScreen(auxId, !cheia).then(setCheia)} title="Vale só para esta tela">
+      <Icone size={14} aria-hidden /> {cheia ? sair : entrar}
+    </button>
+  )
+}
+
+function BarraDaTela({ auxId, janela, onMoveSelection, reduceMotion }: { auxId: string; janela: Window | null; onMoveSelection: () => void; reduceMotion: boolean }) {
   const { zoomIn, zoomOut, fitView } = useReactFlow()
   const { zoom } = useViewport()
   return (
@@ -125,6 +145,7 @@ function BarraDaTela({ onMoveSelection, reduceMotion }: { onMoveSelection: () =>
         <button type="button" className={BARRA} onClick={onMoveSelection} title="Levar a seleção para a próxima tela (Ctrl+Alt+M)">
           <MoveRight size={14} aria-hidden /> Mover seleção
         </button>
+        <BotaoTelaCheia auxId={auxId} janela={janela} />
       </div>
     </Panel>
   )
@@ -197,7 +218,7 @@ function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, perfo
         panActivationKeyCode={null}
       >
         {!performanceMode && <Background gap={32} size={1} color="var(--f-canvas-dot)" />}
-        <BarraDaTela onMoveSelection={moverSelecao} reduceMotion={reduceMotion} />
+        <BarraDaTela auxId={auxIdDaSuperficie(surfaceId)} janela={janela} onMoveSelection={moverSelecao} reduceMotion={reduceMotion} />
       </ReactFlow>
       {menu && renderNodeMenu(menu, surfaceId, fecharMenu)}
     </div>
