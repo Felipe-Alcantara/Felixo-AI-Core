@@ -39,6 +39,62 @@ test('answers nothing once the session has exited, so a reused pid is never kill
   assert.deepEqual(await session._agent._getConsoleProcessList(), [])
 })
 
+/** A ConPTY session whose shell is still seen alive for `alive` probes after being terminated. */
+function createConptySession({ alive = 2, useConpty = true, errorCode = 'ESRCH' } = {}) {
+  const { session } = createFakeSession({ innerPid: 4321 })
+  const calls = []
+  let probes = 0
+  session._agent._useConpty = useConpty
+  session._agent.kill = () => calls.push(['node-pty kill'])
+  answerConsoleListLocally(session, {
+    platformName: 'win32',
+    sleep: (ms) => calls.push(['sleep', ms]),
+    killProcess: (pid, signal) => {
+      calls.push(['process.kill', pid, signal])
+      if (signal === 0 && probes++ >= alive) throw Object.assign(new Error(errorCode), { code: errorCode })
+    },
+  })
+  return { session, calls }
+}
+
+test('kill() only returns after the shell is gone, so two exits never overlap', async () => {
+  const { session, calls } = createConptySession({ alive: 2 })
+
+  session._agent.kill()
+
+  assert.deepEqual(calls, [
+    ['node-pty kill'],
+    ['process.kill', 4321, undefined],
+    ['process.kill', 4321, 0],
+    ['sleep', 1],
+    ['process.kill', 4321, 0],
+    ['sleep', 1],
+    ['process.kill', 4321, 0],
+    ['sleep', 10],
+  ])
+  assert.deepEqual(await session._agent._getConsoleProcessList(), [], 'the dead pid is not killed again')
+
+  calls.length = 0
+  session._agent.kill()
+  assert.deepEqual(calls, [['node-pty kill']])
+})
+
+test('keeps answering the pid when the shell cannot be confirmed dead', async () => {
+  const { session } = createConptySession({ alive: 0, errorCode: 'EPERM' })
+
+  session._agent.kill()
+
+  assert.deepEqual(await session._agent._getConsoleProcessList(), [4321])
+})
+
+test('does not wait on winpty sessions, which have no watcher thread', () => {
+  const { session, calls } = createConptySession({ useConpty: false })
+
+  session._agent.kill()
+
+  assert.deepEqual(calls, [['node-pty kill']])
+})
+
 test('reads the pid when the helper runs, not when it is installed', async () => {
   const { session } = createFakeSession({ innerPid: 0 })
   answerConsoleListLocally(session, { platformName: 'win32' })
@@ -165,7 +221,10 @@ test('the installed node-pty still has the helper this module replaces', () => {
   assert.match(agentSource, /WindowsPtyAgent\.prototype\._getConsoleProcessList = function/)
   assert.match(agentSource, /this\._getConsoleProcessList\(\)\.then\(/)
   assert.match(agentSource, /get: function \(\) \{ return this\._innerPid; \}/)
+  assert.match(agentSource, /this\._useConpty = /, 'the wait in kill() only applies to ConPTY sessions')
+  assert.match(agentSource, /WindowsPtyAgent\.prototype\.kill = function \(\) \{/)
 
   const terminalSource = fs.readFileSync(require.resolve('node-pty/lib/windowsTerminal.js'), 'utf8')
   assert.match(terminalSource, /_this\._agent = new windowsPtyAgent_1\.WindowsPtyAgent\(/)
+  assert.match(terminalSource, /_this\._agent\.kill\(\);/)
 })

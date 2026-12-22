@@ -716,6 +716,12 @@ reprova se o `kill()` deixar `AttachConsole failed` no stderr ou demorar a sair 
 `app/electron/services/node-pty-windows-kill.cjs`). Para medir o encerramento com e sem o
 contorno, lado a lado: `npm run repro:pty-kill -- --runs 5`.
 
+O mesmo contorno faz o `kill()` só voltar depois que o shell morreu. O `node-pty` 1.1.0 mexe
+na lista de sessões sem trava, e dois shells terminando juntos derrubam o processo inteiro
+(segfault ou código 3), o que fechar vários terminais de uma vez fazia; o 1.2.0-beta.13 pôs a
+trava. Para contar as quedas em fechamentos em lote, com e sem o contorno:
+`npm run repro:pty-kill -- --sessoes 20 --lotes 100`.
+
 Convenção de arquivos: `*.test.cjs` no mesmo diretório do módulo.
 
 ### O que cada teste de CLI toca de verdade
