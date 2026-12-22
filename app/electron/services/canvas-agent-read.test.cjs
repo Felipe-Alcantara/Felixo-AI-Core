@@ -194,6 +194,20 @@ test('lerElemento: imagem não tenta interpretar bytes binários como texto', as
   assert.match(resultado.message, /leitura de imagens: \/tmp\/generated\.png$/)
 })
 
+test('lerElemento: áudio ou vídeo devolve o caminho, sem ler os bytes', async () => {
+  const resultado = await lerElemento({
+    id: 'midia-1',
+    nodes: [{ id: 'midia-1', type: 'file', data: { filePath: '/tmp/voz.mp3', temporary: true } }],
+    terminalSessions: [],
+    readFile: async () => assert.fail('não deveria ler'),
+    redact: semRedacao,
+    canvasFilesDir: '/x',
+  })
+
+  assert.equal(resultado.content, '')
+  assert.match(resultado.message, /áudio ou vídeo: \/tmp\/voz\.mp3$/)
+})
+
 test('lerElemento: arquivo sem caminho configurado devolve ok:false sem tentar ler', async () => {
   const nodes = [{ id: 'file-1', type: 'file', data: {} }]
   let chamou = false

@@ -2429,6 +2429,8 @@ No topo do bloco, o lápis alterna entre editar e visualizar. Em `.md`, `.markdo
 
 Um arquivo de áudio (`.mp3`, `.wav`, `.m4a`, `.aac`, `.ogg`, `.opus`, `.flac`) ou de vídeo (`.mp4`, `.m4v`, `.webm`, `.ogv`, `.mov`) aberto assim vira um reprodutor dentro do bloco, com avanço e volta, sem abrir outro programa. O app lê o arquivo em partes, então um vídeo grande começa na hora e não ocupa memória pelo tamanho dele. Nada toca sozinho, e só um bloco toca por vez. Se o formato não for suportado pelo reprodutor do app (um MOV com codec da Apple, por exemplo), o bloco avisa.
 
+**Áudio e vídeo que um agente gera** aparecem sozinhos num bloco ao lado dele. Cada terminal do canvas tem uma pasta própria, na variável `FELIXO_MEDIA_DIR`: basta pedir ao agente para salvar ou copiar o arquivo lá (os agentes **Narrador** e **Estúdio de imagem e vídeo** já fazem isso). A CLI pode pedir a sua permissão, porque a pasta fica fora do projeto. O bloco é **temporário**: **Remover temporário**, ou remover o bloco, apaga o arquivo dessa pasta. Para guardar, deixe o original no projeto e só a cópia lá.
+
 O preview de Markdown trata o conteúdo recebido de agentes, arquivos e
 histórico como externo: sequências ANSI de terminal são removidas, o texto é
 limitado a 200.000 caracteres antes do parser e HTML bruto é sanitizado antes

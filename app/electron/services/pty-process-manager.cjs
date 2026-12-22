@@ -122,13 +122,14 @@ class PtyProcessManager {
    * @param {(provider: string) => string | null} [dependencies.getCliVersion] - Última versão lida da CLI (`agent-cli-versions.cjs`), gravada junto de cada conversa.
    * @param {((entry: object) => void) | null} [dependencies.logDiagnostic] - Log de diagnóstico do app (`logQaEvent`).
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
     this.buildNotionEnv = buildNotionEnv
     // Sessão do GitHub do terminal (ver github-sessions.cjs): só variáveis de ambiente, nunca argumentos.
     this.buildGithubEnv = buildGithubEnv
+    this.buildMediaDir = buildMediaDir
     this.injectedSpawnPty = spawnPty ?? null
     this.now = now ?? (() => Date.now())
     this.platform = platformAdapter ?? platform
@@ -432,6 +433,10 @@ class PtyProcessManager {
     }
     // shortcut: forjável por outro processo do mesmo usuário; o "liberar" de `felixo github pedir` só vale para quem sabe o id do terminal — aceitar até haver canal autenticado.
     env.FELIXO_TERMINAL_ID = sessionId
+    // Pasta vigiada deste bloco: áudio ou vídeo salvo nela vira um bloco que toca no canvas.
+    const mediaDir = this.buildMediaDir?.(sessionId)
+    if (mediaDir) env.FELIXO_MEDIA_DIR = mediaDir
+    else delete env.FELIXO_MEDIA_DIR
     // Nome do bloco (no time de agentes, é o papel). Vem do renderer: sem caractere de controle, que
     // quebraria o spawn ou a listagem de `felixo revisao`.
     const blockRole = String(options.blockRole ?? '').replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, 80)

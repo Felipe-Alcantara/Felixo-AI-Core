@@ -322,6 +322,18 @@ concessao mantida em memoria durante a sessao.
 mesma regra da raiz exata e entrega ao sistema so diretorios, porque abrir um
 arquivo o executaria.
 
+## Audio e video gerados por agentes (pasta vigiada)
+
+Cada terminal do canvas recebe em `FELIXO_MEDIA_DIR` a pasta
+`<userData>/generated-media/<id do bloco>/`. `generated-media-watcher.cjs` vigia
+a pasta `generated-media`; um arquivo de audio ou video novo, depois de parar de
+mudar, sai pelo mesmo canal da imagem gerada (`canvas:image-generated`, que o
+preload guarda enquanto o canvas esta fechado) e vira um bloco de arquivo
+temporario ao lado do terminal. O que ja estava na pasta quando o app abriu nao
+e avisado de novo. O reprodutor le essa pasta sem projeto registrado
+(`appMediaDir`); leitura e escrita como texto continuam negadas. Remover o bloco
+apaga o arquivo (`files:remove-generated-image`, so dentro das pastas geradas).
+
 ## Agente le outros elementos do canvas
 
 `agent-canvas-read-ipc-handlers.cjs` reaproveita a mesma fila de
@@ -339,7 +351,7 @@ renderer). `lerElemento` suporta `terminal` (ultimas linhas do
 `terminalLogStore`, cujo `sessionId` e o mesmo id do no no canvas), `note`
 (o Markdown do bloco) e `file` (conteudo lido do caminho resolvido a partir
 de `fileName`/`filePath`; bloco de imagem devolve so o caminho, para o agente
-abrir com a ferramenta de imagens dele); outros tipos devolvem uma mensagem explicita de
+abrir com a ferramenta de imagens dele; audio e video tambem); outros tipos devolvem uma mensagem explicita de
 "ainda nao tem leitura nesta fatia" em vez de falhar sem explicacao. Todo
 conteudo passa por `redactSensitiveText` (os padroes de
 `secret-redaction.cjs`) antes de sair.

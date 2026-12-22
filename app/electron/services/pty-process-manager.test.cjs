@@ -2765,6 +2765,24 @@ test('o papel do terminal é o nome do bloco, sem controle, e não é herdado de
   }
 })
 
+test('FELIXO_MEDIA_DIR é a pasta de mídia do bloco, e não é herdada de outro', () => {
+  const { calls, spawnPty } = createFakePty()
+  const buildMediaDir = (sessionId) => (sessionId === 'canvas:a' ? '/midia/a' : '')
+  const manager = new PtyProcessManager({ spawnPty, platform: fakePosixPlatform, buildMediaDir })
+  const herdado = process.env.FELIXO_MEDIA_DIR
+  process.env.FELIXO_MEDIA_DIR = '/midia/outra'
+  try {
+    manager.spawn('canvas:a', {})
+    manager.spawn('login-1', {})
+    assert.equal(calls[0].options.env.FELIXO_MEDIA_DIR, '/midia/a')
+    assert.equal('FELIXO_MEDIA_DIR' in calls[1].options.env, false)
+  } finally {
+    if (herdado === undefined) delete process.env.FELIXO_MEDIA_DIR
+    else process.env.FELIXO_MEDIA_DIR = herdado
+    manager.killAll({ force: true })
+  }
+})
+
 test('a sessão do GitHub escolhida entra só no ambiente do terminal, nunca nos argumentos', () => {
   const { spawnPty, calls } = createFakePty()
   const pedidos = []

@@ -1,5 +1,6 @@
 import { useCallback, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import type { Edge } from '@xyflow/react'
+import { isTemporaryFile } from '../services/canvas-removal-guard'
 import { deleteCanvasEdge } from '../services/canvas-storage'
 import type { CanvasImageArtifact } from '../types'
 import type { CanvasFlowNode } from './useCanvasPersistence'
@@ -21,7 +22,7 @@ type ImageNodeActionsOptions = {
 
 /**
  * Ações do bloco de imagem: duplicar o arquivo num bloco ao lado, apontar para
- * outro arquivo quando o original sumiu e apagar uma imagem gerada temporária.
+ * outro arquivo quando o original sumiu e apagar um arquivo gerado temporário.
  */
 export function useImageNodeActions({
   addImageNodeRef,
@@ -99,9 +100,9 @@ export function useImageNodeActions({
     async (nodeId: string): Promise<boolean> => {
       if (lockedRef.current) return false
       const node = nodesRef.current.find((item) => item.id === nodeId)
-      const data = node?.data as { filePath?: string; image?: { temporary?: boolean } } | undefined
+      const data = node?.data as { filePath?: string } | undefined
       const removeImage = window.felixo?.files?.removeGeneratedImage
-      if (!node || node.type !== 'file' || !data?.filePath || data.image?.temporary !== true || !removeImage) {
+      if (!node || node.type !== 'file' || !data?.filePath || !isTemporaryFile(data) || !removeImage) {
         return false
       }
 

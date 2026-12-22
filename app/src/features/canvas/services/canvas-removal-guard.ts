@@ -21,9 +21,10 @@ export type RemovalVerdict =
   | { allow: false }
   | { allow: true; confirmMessage?: string }
 
-function isTemporaryImage(node: RemovalCandidate): boolean {
-  const data = node.data as { image?: { temporary?: boolean } } | undefined
-  return data?.image?.temporary === true
+/** Bloco cujo arquivo é apagado junto: imagem gerada (`image.temporary`) ou áudio/vídeo (`temporary`). */
+export function isTemporaryFile(data: unknown): boolean {
+  const file = data as { temporary?: boolean; image?: { temporary?: boolean } } | undefined
+  return file?.temporary === true || file?.image?.temporary === true
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -41,7 +42,9 @@ export function judgeCanvasRemoval(
   const liveTerminals = nodes.filter(
     (node) => node.type === 'terminal' && options.isLiveTerminal(node.id),
   ).length
-  const temporaryImages = nodes.filter(isTemporaryImage).length
+  const temporary = nodes.filter((node) => isTemporaryFile(node.data))
+  const temporaryImages = temporary.filter((node) => (node.data as { image?: unknown }).image).length
+  const temporaryMedia = temporary.length - temporaryImages
 
   const lines: string[] = []
   if (insideGroups > 0) {
@@ -52,6 +55,9 @@ export function judgeCanvasRemoval(
   }
   if (temporaryImages > 0) {
     lines.push(`${count(temporaryImages, 'imagem temporária', 'imagens temporárias')}: o arquivo será apagado do disco.`)
+  }
+  if (temporaryMedia > 0) {
+    lines.push(`${count(temporaryMedia, 'áudio ou vídeo temporário', 'áudios ou vídeos temporários')}: o arquivo será apagado do disco.`)
   }
   if (lines.length === 0) return { allow: true }
 

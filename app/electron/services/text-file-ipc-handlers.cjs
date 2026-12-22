@@ -51,11 +51,24 @@ const TEXT_FILE_FILTERS = [
  * @param {() => (import('electron').BrowserWindow | null)} getMainWindow
  * @param {object} options
  * @param {() => string[]} options.listProjectRoots
+ * @param {string} [options.appMediaDir] - pasta dos áudios e vídeos gerados: só o reprodutor a lê sem pedido.
  * @returns {{ dispose: () => void, revokeAll: () => void, authorizeImageNear: (filePath: string) => string, resolveMedia: (id: string) => ({ filePath: string, mimeType: string } | null) }}
  */
 function registerTextFileIpcHandlers(getMainWindow, options = {}) {
   const access = createTextFileAccess({ listProjectRoots: options.listProjectRoots })
-  const media = createMediaRegistry({ authorize: access.authorize })
+  const appMedia = options.appMediaDir
+    ? createTextFileAccess({ listProjectRoots: () => [options.appMediaDir] })
+    : null
+  const media = createMediaRegistry({
+    authorize: (filePath) => {
+      try {
+        return access.authorize(filePath)
+      } catch (error) {
+        if (!appMedia) throw error
+        return appMedia.authorize(filePath)
+      }
+    },
+  })
   const fileIpcMain = options.ipcMain ?? ipcMain
   const fileDialog = options.dialog ?? dialog
   const openEditor = options.openInVsCode ?? openInVsCode

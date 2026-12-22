@@ -50,6 +50,7 @@ import type {
   CanvasGithubRequest,
   CanvasAgentLaunchTask,
   CanvasImageArtifact,
+  CanvasMediaArtifact,
   CanvasNodeData,
   CanvasAgentInputRequest,
   FetchAllActionResult,
@@ -1147,8 +1148,9 @@ declare global {
         onNodeUpdated: (
           callback: (data: { id: string; data: CanvasNodeData }) => void,
         ) => () => void
+        /** Imagem gerada, ou áudio/vídeo novo na pasta vigiada de um agente. */
         onImageGenerated: (
-          callback: (artifact: CanvasImageArtifact) => void,
+          callback: (artifact: CanvasImageArtifact | CanvasMediaArtifact) => void,
         ) => () => void
       }
       canvasFiles?: {

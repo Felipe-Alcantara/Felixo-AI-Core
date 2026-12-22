@@ -128,6 +128,7 @@ const {
 const {
   registerTextFileIpcHandlers,
 } = require('./services/text-file-ipc-handlers.cjs')
+const { createGeneratedMediaWatcher } = require('./services/generated-media-watcher.cjs')
 const {
   registerAutomationsIpcHandlers,
 } = require('./services/automations-ipc-handlers.cjs')
@@ -1266,6 +1267,12 @@ app.whenReady().then(async () => {
     baseDir: claudeStatuslineDir,
     terminalDefaults: claudeTerminalDefaults,
   })
+  // Áudio e vídeo gerados por agentes: pasta vigiada por bloco, avisada pelo canal da imagem gerada.
+  const generatedMedia = createGeneratedMediaWatcher({
+    root: path.join(appPaths.userData, 'generated-media'),
+    notify: (artifact) => getMainWindow()?.webContents?.send('canvas:image-generated', artifact),
+  })
+  generatedMedia.start()
   ptyHandlers = registerPtyIpcHandlers(getMainWindow, {
     sessionLog: agentSessionLog,
     // A status line diz qual conversa cada terminal Claude está usando agora.
@@ -1330,6 +1337,7 @@ app.whenReady().then(async () => {
       buildNotionEnv: createNotionAgentEnv({ getConnectionStore: () => notionHandlers?.connectionStore }),
       // Sessão do GitHub escolhida: GH_CONFIG_DIR, autor e helper do git só no ambiente deste terminal.
       buildGithubEnv: (choice, env) => githubSessions.buildEnvForChoice(choice, env),
+      buildMediaDir: generatedMedia.folderFor,
       buildMcpInjection: createMcpInjection({
         registry: mcpRegistry,
         owned: (cli, env) => mcpCliSync?.owned(cli, env) ?? new Set(),
@@ -1497,6 +1505,7 @@ app.whenReady().then(async () => {
   })
   textFileHandlers = registerTextFileIpcHandlers(getMainWindow, {
     listProjectRoots: projectsHandlers.listProjectRoots,
+    appMediaDir: generatedMedia.root,
   })
   // A biblioteca de skills e materializada a cada inicio: instala o que falta,
   // atualiza o que a pessoa nao editou e preserva o que ela editou.
