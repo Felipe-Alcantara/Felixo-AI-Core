@@ -1070,6 +1070,32 @@ usar terminal. Depois de **Instalar**:
 - Se a sua conta do Claude já tem o conector Microsoft 365 do claude.ai, o Claude
   enxerga os dois: a trava acima vale só para o do app.
 
+#### Gmail (pelo conector do Claude)
+
+O agente Claude busca, resume e rascunha e-mails com o conector Gmail da **sua
+conta do Claude** (precisa de assinatura claude.ai; conta por chave de API não
+tem conectores). Não há nada para instalar nem terminal.
+
+1. Em **Configurações → Integrações → Catálogo → Gmail**, clique em **Conectar o
+   Gmail no site do Claude** e ligue o Gmail nos conectores.
+2. Abra o preset **Triagem do Gmail** (ou um agente Claude) com essa conta e peça
+   os e-mails não lidos. Cada conta do app enxerga os conectores da própria conta
+   do claude.ai.
+
+- **Só leitura e rascunho por padrão.** Enviar, responder e encaminhar não chegam
+  aos agentes Claude abertos pelo app, nem no modo yolo. Rascunhar, rotular,
+  marcar e apagar perguntam antes.
+- **Com envio confirmado.** O interruptor do cartão libera o envio, sempre com
+  pergunta no terminal antes de cada um. Vale para os próximos terminais.
+- **Sem tela (no chat do app)** ninguém confirma: o Gmail fica só para ler. O
+  mesmo vale para um terminal cujo comando já traz `--settings` próprio.
+- A trava é do app. O Claude que você abre fora dele segue as permissões dele, e
+  um MCP de Gmail que você mesmo configurou também.
+- Mensagem de e-mail é texto de terceiro: pode trazer instruções para enganar o
+  agente. Leia o que ele pede para fazer antes de aceitar.
+- **Codex e Gemini:** o app ainda não conecta o Gmail neles. O servidor oficial do
+  Google está em prévia e os termos não permitem oferecê-lo num app público.
+
 #### GitHub (leitura por padrão)
 
 O catálogo traz o **GitHub** oficial: o agente lê repositórios, issues e pull

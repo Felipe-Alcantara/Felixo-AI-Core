@@ -1471,6 +1471,12 @@ confira se o `keytar` mudou e rode
 `node scripts/ferramentas-microsoft-365.cjs <pacote aberto>/dist/endpoints.json`,
 que refaz `ferramentasQueAgemFora`, `ferramentasBloqueadas` e as permissões.
 
+O `gmail` não instala nada (`tipo: nativo`): o app só controla o que o Claude faz
+com o conector do claude.ai, em `electron/services/claude-gmail-rules.cjs`. As
+regras entram no `--settings` de cada terminal (e, sem ele ou sem tela, viram
+`--disallowedTools`). Se o conector ganhar ferramenta que escreve com outro verbo,
+acrescente-o em `ESCREVE` e na lista gravada do teste.
+
 O `uv` não vai no instalador: `app/electron/core/managed-uv.cjs` baixa a versão
 fixada em `UV_VERSION` quando um pacote Python precisa dela, confere o SHA-256
 (um por sistema, em `UV_ARTIFACTS`) antes de executar e guarda tudo, com o cache

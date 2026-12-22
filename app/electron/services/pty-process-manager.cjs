@@ -37,6 +37,7 @@ const { normalizeCliVersion } = require('./agent-cli-versions.cjs')
 const { applyGithubSessionEnv } = require('./github-session-env.cjs')
 const { validatePtyAccountSelection, resolveProviderIdForCommand } = require('./pty-account-validation.cjs')
 const { checkAgentFolderArgs } = require('./agent-folder-args.cjs')
+const { GMAIL_SEM_CONFIRMACAO } = require('./claude-gmail-rules.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('./pty-native-assets.cjs')
 const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
 const { codexProfileKey } = require('./codex-launch-gate.cjs')
@@ -257,10 +258,10 @@ class PtyProcessManager {
   /**
    * Liga a status line do app só neste processo do Claude: `--settings <arquivo>` e o ID do
    * terminal no ambiente (o script grava `sessions/<id>.json`). Fica fora de `args`, que é o
-   * que o renderer pediu e o que a retomada lê. Sem suporte, com `--settings` do usuário ou
-   * fora do Claude, devolve os argumentos como vieram. Com `confirmRisky` é o contrário: sem as
-   * regras o agente não abre, nunca em silêncio sem elas. Ferramentas de MCP em `confirmar` que
-   * ficariam sem quem peça o sim saem da sessão, com aviso no terminal.
+   * que o renderer pediu e o que a retomada lê. Fora do Claude devolve os argumentos como vieram.
+   * Se o arquivo não puder ir (`--settings` do usuário, falha), o Claude abre sem o que pediria
+   * confirmação (Gmail, `confirmar` e `perguntar` dos MCPs), com aviso no terminal. Com
+   * `confirmRisky` ele não abre, nunca em silêncio sem as regras.
    *
    * @returns {string[]}
    */
@@ -277,7 +278,8 @@ class PtyProcessManager {
         mcp.args.push(`--disallowedTools=${semSim.join(',')}`)
         this.reportLayer(options, 'MCP', `As ferramentas que pedem confirmação ficaram desligadas neste terminal, porque ${why}.`, 'mcp-sem-confirmacao')
       }
-      return args
+      // Sem o arquivo, as regras do Gmail não chegam: o Claude fica sem o que pediria confirmação.
+      return this.claudeSessionLaunch && isClaudeCommandName(options.command) ? [GMAIL_SEM_CONFIRMACAO, ...args] : args
     }
     if (options.command && !isClaudeCommandName(options.command)) {
       return withoutCapture('só o Claude Code aceita essas regras')

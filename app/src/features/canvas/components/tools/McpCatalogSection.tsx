@@ -11,6 +11,7 @@ import { isCanvasTool, requestCanvasTool } from '../../services/open-tool-reques
 import { GithubMcpEscrita } from './GithubMcpEscrita'
 import { ObsConexao } from './ObsConexao'
 import { MeusDominios } from './MeusDominios'
+import { GmailEnvio } from './GmailEnvio'
 import { Context7Uso } from './Context7Uso'
 import { BlenderConexao } from './BlenderConexao'
 import { closeSettings, openSettings } from '../../../settings/settings-events'
@@ -206,6 +207,7 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
       {felixo.motivo && <p className="text-xs text-(--color-warning)">Por que não: {felixo.motivo}</p>}
       {felixo.funcao && <p className="text-xs text-zinc-400">{felixo.funcao.descricao}</p>}
       {felixo.id === 'registro-br' && <MeusDominios />}
+      {felixo.id === 'gmail' && <GmailEnvio />}
       {isCanvasTool(felixo.funcao?.abre) && (
         <button
           type="button"

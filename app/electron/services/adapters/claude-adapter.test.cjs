@@ -2,6 +2,7 @@ require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporár
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const adapter = require('./claude-adapter.cjs')
+const { GMAIL_SEM_CONFIRMACAO } = require('../claude-gmail-rules.cjs')
 
 test('claude adapter pins first run to provided thread session id', () => {
   const spawnArgs = adapter.getSpawnArgs('Oi', {
@@ -15,6 +16,7 @@ test('claude adapter pins first run to provided thread session id', () => {
     'stream-json',
     '--verbose',
     '--include-partial-messages',
+    GMAIL_SEM_CONFIRMACAO,
     '--permission-mode',
     'bypassPermissions',
     '--session-id',
@@ -39,6 +41,7 @@ test('claude adapter passes provider model and effort when configured', () => {
     'stream-json',
     '--verbose',
     '--include-partial-messages',
+    GMAIL_SEM_CONFIRMACAO,
     '--permission-mode',
     'bypassPermissions',
     '--model',
@@ -81,6 +84,7 @@ test('claude adapter resumes an existing provider session', () => {
     'stream-json',
     '--verbose',
     '--include-partial-messages',
+    GMAIL_SEM_CONFIRMACAO,
     '--permission-mode',
     'bypassPermissions',
     '--resume',
@@ -103,6 +107,7 @@ test('claude adapter starts a persistent stream-json process without pinning ses
     'stream-json',
     '--verbose',
     '--include-partial-messages',
+    GMAIL_SEM_CONFIRMACAO,
     '--permission-mode',
     'bypassPermissions',
   ])
@@ -123,6 +128,7 @@ test('claude adapter resumes a persistent process when providerSessionId is set'
     'stream-json',
     '--verbose',
     '--include-partial-messages',
+    GMAIL_SEM_CONFIRMACAO,
     '--permission-mode',
     'bypassPermissions',
     '--resume',
@@ -141,6 +147,7 @@ test('claude adapter allows permission mode override from context', () => {
     'stream-json',
     '--verbose',
     '--include-partial-messages',
+    GMAIL_SEM_CONFIRMACAO,
     '--permission-mode',
     'plan',
     'Planeja',
@@ -160,6 +167,7 @@ test('claude adapter allows permission mode override from environment', () => {
       'stream-json',
       '--verbose',
       '--include-partial-messages',
+      GMAIL_SEM_CONFIRMACAO,
       '--permission-mode',
       'auto',
       'Automatiza',

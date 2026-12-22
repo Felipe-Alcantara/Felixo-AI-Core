@@ -1490,6 +1490,11 @@ declare global {
         draft: (name: string) => Promise<CliInvokeResult & { item?: import('./features/canvas/services/mcp-catalog').McpCatalogItem }>
         updates: () => Promise<CliInvokeResult & { updates?: import('./features/canvas/services/mcp-catalog').McpUpdate[] }>
       }
+      /** Gmail do claude.ai nos agentes: `comEnvio` falso (padrão) é só leitura e rascunho. */
+      gmail?: {
+        getComEnvio: () => Promise<CliInvokeResult & { comEnvio?: boolean }>
+        setComEnvio: (comEnvio: boolean) => Promise<CliInvokeResult & { comEnvio?: boolean }>
+      }
       /** GitHub MCP: `escrita` é o cadastro à parte "GitHub (também criar issues e PRs)". */
       githubMcp?: {
         status: () => Promise<CliInvokeResult & { conectado?: boolean; escrita?: boolean }>

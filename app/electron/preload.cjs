@@ -668,6 +668,11 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('mcp-catalog:log', handler)
     },
   },
+  // Gmail do claude.ai nos agentes: só leitura e rascunho (padrão) ou com envio confirmado.
+  gmail: {
+    getComEnvio: () => ipcRenderer.invoke('gmail:get-com-envio'),
+    setComEnvio: (comEnvio) => ipcRenderer.invoke('gmail:set-com-envio', comEnvio),
+  },
   // GitHub MCP: se está conectado e se a escrita (issues e PRs) foi liberada ao lado do padrão só leitura.
   githubMcp: {
     status: () => ipcRenderer.invoke('github-mcp:status'),

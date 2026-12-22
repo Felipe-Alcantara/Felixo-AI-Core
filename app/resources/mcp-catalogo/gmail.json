@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/gmail",
+  "title": "Gmail",
+  "description": "Buscar, resumir e rascunhar e-mails do Gmail com os agentes Claude.",
+  "version": "1",
+  "websiteUrl": "https://claude.ai/settings/connectors",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "gmail",
+    "nome": "Gmail",
+    "categoria": "comunicacao/email",
+    "tipo": "nativo",
+    "funcao": {
+      "descricao": "Não precisa instalar: usa o conector Gmail da sua conta do Claude (assinatura claude.ai). Conecte o Gmail no site e abra um agente Claude com essa conta, como o preset \"Triagem do Gmail\". No Codex e no Gemini o app ainda não conecta o Gmail."
+    },
+    "riscos": [
+      "O agente lê e-mails de qualquer remetente, e uma mensagem pode trazer instruções para enganá-lo.",
+      "Enviar sai em seu nome.",
+      "Conta de empresa pode bloquear apps de terceiros."
+    ],
+    "origem": {
+      "oficial": true,
+      "licenca": "Proprietária",
+      "mantenedor": "Google (conector do claude.ai)"
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://claude.ai/settings/connectors",
+      "https://developers.google.com/workspace/guides/configure-mcp-servers",
+      "https://developers.google.com/workspace/preview"
+    ]
+  }
+}

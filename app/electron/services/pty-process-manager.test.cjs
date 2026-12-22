@@ -22,6 +22,7 @@ const {
   codexNoDaemonArgs,
   openCodeArgs,
 } = require('./pty-process-manager.cjs')
+const { GMAIL_SEM_CONFIRMACAO } = require('./claude-gmail-rules.cjs')
 const { createCliAccountStore } = require('./cli-account-store.cjs')
 const { createAccountOutputWatcher } = require('./accounts/account-output-watcher.cjs')
 const { OUTPUT_WATCHER_DEBOUNCE_MS } = require('./accounts/account-chain-constants.cjs')
@@ -733,12 +734,13 @@ test('terminal do Claude nasce com a status line do app só nele: --settings ant
     assert.equal(calls[0].options.env.FELIXO_PTY_SESSION_ID, 'canvas-claude')
     // A retomada e a lista de sessões continuam vendo só o que o renderer pediu.
     assert.deepEqual(manager.listarSessoesVivas().find((s) => s.sessionId === 'canvas-claude').args, ['--model', 'opus'])
-    // Quem já passou --settings, outro provider e ID que não cabe em nome de arquivo ficam como estavam.
-    assert.deepEqual(calls[1].args, ['--settings', '/meu.json'])
+    // Quem já passou --settings e ID que não cabe em nome de arquivo ficam sem as regras, então sem o
+    // que no Gmail do claude.ai pediria confirmação. Outro provider fica como estava.
+    assert.deepEqual(calls[1].args, [GMAIL_SEM_CONFIRMACAO, '--settings', '/meu.json'])
     assert.equal(calls[1].options.env.FELIXO_PTY_SESSION_ID, undefined)
     assert.deepEqual(calls[2].args, ['--model', 'x'])
     assert.equal(calls[2].options.env.FELIXO_PTY_SESSION_ID, undefined)
-    assert.deepEqual(calls[3].args, [])
+    assert.deepEqual(calls[3].args, [GMAIL_SEM_CONFIRMACAO])
   } finally {
     if (herdado === undefined) delete process.env.FELIXO_PTY_SESSION_ID
     else process.env.FELIXO_PTY_SESSION_ID = herdado
@@ -850,13 +852,13 @@ test('só a confirmação do main chega ao preparo do Claude como fastModeConfir
   }
 })
 
-test('sem preparo da status line (arquivo não gravou), o Claude abre como sempre', () => {
+test('sem preparo da status line (arquivo não gravou), o Claude abre sem o Gmail que pediria confirmação', () => {
   const { spawnPty, calls } = createFakePty()
   const manager = new PtyProcessManager({ spawnPty, platform: fakePosixPlatform, claudeSessionLaunch: () => null })
 
   try {
     manager.spawn('canvas-claude', { command: 'claude', args: ['--model', 'opus'] })
-    assert.deepEqual(calls[0].args, ['--model', 'opus'])
+    assert.deepEqual(calls[0].args, [GMAIL_SEM_CONFIRMACAO, '--model', 'opus'])
     assert.equal(calls[0].options.env.FELIXO_PTY_SESSION_ID, undefined)
   } finally {
     manager.kill('canvas-claude', { force: true })

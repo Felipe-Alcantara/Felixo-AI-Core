@@ -5,6 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { RISKY_ASK_RULES } = require('./claude-ask-risky-rules.cjs')
+const { gmailPermissions } = require('./claude-gmail-rules.cjs')
 const {
   createClaudeStatuslineScript,
   createZapierCounterScript,
@@ -293,8 +294,10 @@ function createClaudeStatuslineService({
    * `ask`, que pergunta em qualquer modo, e o hook que mostra o aviso e preenche o padrão.
    * `perguntar` acrescenta as dos MCPs que sempre confirmam; com o Zapier entre eles, liga também
    * o gancho que conta as ações dele.
+   * As regras do Gmail do claude.ai entram sempre; `gmailComEnvio` troca o bloqueio de enviar por
+   * pergunta (`claude-gmail-rules.cjs`).
    */
-  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, confirmar = [], perguntar = [], terminalId = null } = {}) {
+  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, gmailComEnvio = false, confirmar = [], perguntar = [], terminalId = null } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
     try {
       defaults = terminalDefaults?.resolve(accountId, { fastModeConfirmed, fastModeByAgent }) ?? defaults
@@ -308,8 +311,9 @@ function createClaudeStatuslineService({
         createClaudeStatuslineScript(capturePath, { sessionsDir }),
         'utf8',
       )
+      const gmail = gmailPermissions(gmailComEnvio)
       const comConfirmacao = confirmar.flatMap((regra) => regra.ferramentas)
-      const ask = [...(confirmRisky ? RISKY_ASK_RULES : []), ...comConfirmacao, ...perguntar]
+      const ask = [...(confirmRisky ? RISKY_ASK_RULES : []), ...comConfirmacao, ...perguntar, ...gmail.ask]
       const hooks = {}
       if (confirmar.length > 0) {
         fileSystem.writeFileSync(confirmHookPath, fs.readFileSync(path.join(__dirname, 'claude-confirm-hook.cjs'), 'utf8'), 'utf8')
@@ -333,12 +337,12 @@ function createClaudeStatuslineService({
       }
       const content = JSON.stringify({
         ...defaults.settings,
-        ...(ask.length > 0 ? { permissions: { ask } } : {}),
+        permissions: { ...gmail, ask },
         ...(Object.keys(hooks).length > 0 ? { hooks } : {}),
         statusLine: { type: 'command', command: `node ${JSON.stringify(sessionScriptPath)}` },
       })
       // O nome com "risco" fica fora da limpeza: um terminal aberto há semanas não pode perder as regras.
-      const protegido = ask.length > 0
+      const protegido = confirmRisky || gmailComEnvio || confirmar.length > 0 || perguntar.length > 0
       const prefix = protegido ? 'session-settings-risco' : 'session-settings'
       const hasVariant = protegido || Object.keys(defaults.settings).length > 0
       const launchSettingsPath = hasVariant

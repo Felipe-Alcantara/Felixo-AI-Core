@@ -2344,7 +2344,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     persistence: ['processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/dados/<id>/<instalação> (login cifrado da Microsoft), userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre'],
     ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:pick-folder', 'mcp-catalog:login', 'mcp-catalog:cancel-login', 'mcp-catalog:code', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log', 'mcp-catalog:updates'],
-    dependsOn: ['useMcpCatalog', 'mcp-catalog', 'McpRegistrySearch', 'MeusDominios'],
+    dependsOn: ['useMcpCatalog', 'mcp-catalog', 'McpRegistrySearch', 'MeusDominios', 'GmailEnvio'],
     tests: [
       { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
       { file: 'electron/services/mcp/mcp-catalog.test.cjs' },
@@ -2457,6 +2457,41 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     gaps: [],
     overlap: 'Dentro da instalação no catálogo de MCPs, sem camada própria',
+  },
+  {
+    id: 'settings-gmail-envio',
+    name: 'Gmail nos agentes (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/GmailEnvio.tsx`,
+    states: {
+      normal: 'No cartão "Gmail" do catálogo: link para ligar o conector no claude.ai e o interruptor "Permitir que os agentes enviem e-mail, sempre perguntando antes", desligado por padrão, com o texto do que os agentes podem fazer em cada posição.',
+      empty: 'Até a opção ser lida, só o link aparece.',
+      pending: 'Interruptor desabilitado enquanto gmail:set-com-envio responde.',
+      error: 'role="alert" quando a opção não pôde ser salva.',
+    },
+    controls: [
+      {
+        locator: 'label={ROTULO}',
+        kind: 'toggle',
+        effect: 'Desligado (padrão): os terminais Claude abertos pelo app recebem as regras que tiram enviar, responder e encaminhar do conector Gmail. Ligado: essas ferramentas passam a perguntar antes. Rascunhar, rotular e apagar perguntam nos dois; sem tela, nada que escreva é entregue.',
+        failure: 'role="alert"; a opção não muda.',
+      },
+    ],
+    persistence: ['processo principal: SQLite, app.gmailComEnvio'],
+    ipc: ['gmail:get-com-envio', 'gmail:set-com-envio'],
+    dependsOn: ['McpCatalogSection'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
+      { file: 'electron/services/claude-gmail-rules.test.cjs' },
+    ],
+    gaps: [
+      {
+        what: 'Gmail no Gemini (extensão Workspace) e no Codex: o app não conecta nem trava essas rotas; só o conector do claude.ai no Claude.',
+        risk: 'médio',
+        task: '3fa91f95-497e-81c7-b322-c403b8f317db',
+      },
+    ],
+    overlap: 'Bloco dentro do catálogo de MCPs, no diálogo Configurações (z-60), sem camada própria',
   },
   {
     id: 'settings-github-mcp-escrita',

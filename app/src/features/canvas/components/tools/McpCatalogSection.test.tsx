@@ -28,6 +28,7 @@ const CANVA = require('../../../../../resources/mcp-catalogo/canva.json') as Mcp
 const FIGMA = require('../../../../../resources/mcp-catalogo/figma.json') as McpCatalogEntry
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
+const GMAIL = require('../../../../../resources/mcp-catalogo/gmail.json') as McpCatalogEntry
 const CHROME_DEVTOOLS = require('../../../../../resources/mcp-catalogo/chrome-devtools.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
@@ -597,6 +598,26 @@ describe('catálogo de MCPs (tela)', () => {
     await clicar('Parar de acompanhar exemplo.com.br')
     expect(dominios.remover).toHaveBeenCalledWith('exemplo.com.br')
     expect(lista.textContent).toBe('')
+  })
+
+  it('Gmail: leva ao conector do claude.ai, nasce sem envio e só liga quando a pessoa pede', async () => {
+    const gmail = {
+      getComEnvio: vi.fn(async () => ({ ok: true, comEnvio: false })),
+      setComEnvio: vi.fn(async (comEnvio: boolean) => ({ ok: true, comEnvio })),
+    }
+    montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: GMAIL, instalado: false, compativel: true }] })) })
+    window.felixo = { ...window.felixo, gmail } as unknown as typeof window.felixo
+    await act(async () => {})
+
+    expect(screen.queryByRole('button', { name: /Ver e instalar/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Conectar o Gmail no site do Claude' }).getAttribute('href')).toBe('https://claude.ai/settings/connectors')
+    const envio = screen.getByRole('switch', { name: /enviem e-mail/ })
+    expect(envio.getAttribute('aria-checked')).toBe('false')
+    await act(async () => {
+      fireEvent.click(envio)
+    })
+    expect(gmail.setComEnvio).toHaveBeenCalledWith(true)
+    expect(envio.getAttribute('aria-checked')).toBe('true')
   })
 
   it('desinstalar confirma e diz o que fazer fora do app', async () => {
