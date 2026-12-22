@@ -56,6 +56,8 @@ const DEFAULT_LAUNCH_TIMEOUT_MS = 60_000
 const JANK_FRAME_MS = 25
 const SIDEBAR_TOGGLES_PER_RUN = 2
 const PERFORMANCE_MODE_STORAGE_KEY = 'felixo-ai-core.performance-mode.v1'
+/** Trecho do resumo nas Configurações (`PerformanceModeSection`); o teste confere que a tela ainda diz isso. */
+const PERFORMANCE_MODE_SUMMARY = /o céu animado, a grade pontilhada e o Mini Map somem/
 const MODES = ['off', 'on']
 // Grupos da sidebar que a interação abre e fecha. O botão Ajuda também tem
 // `aria-expanded` (abre um menu), mas não é grupo: fica de fora para a
@@ -542,7 +544,7 @@ async function verifyModeSettingsAndActiveDrag(page, nodeIds, timeoutMs) {
   const accessibleSwitch =
     (await modeSwitch.getAttribute('role')) === 'switch' &&
     (await modeSwitch.getAttribute('aria-label')) === 'Modo Performance'
-  const summaryVisible = await page.getByText(/o céu animado e a grade pontilhada do canvas somem/).isVisible()
+  const summaryVisible = await page.getByText(PERFORMANCE_MODE_SUMMARY).isVisible()
   if (!accessibleSwitch || !summaryVisible) {
     throw new Error('[ui-render] o toggle ou o resumo do Modo Performance não está acessível.')
   }
@@ -1099,6 +1101,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  PERFORMANCE_MODE_SUMMARY,
   PERFORMANCE_MODE_STORAGE_KEY,
   isCoveredByTour,
   SIDEBAR_GROUPS_SELECTOR,

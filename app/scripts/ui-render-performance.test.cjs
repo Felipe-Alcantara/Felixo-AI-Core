@@ -206,6 +206,11 @@ test('o app real mantém minimapa, céu, grade e observadores do tutorial de aco
   )
 })
 
+test('o resumo que a bancada procura nas Configurações ainda é o que a tela diz', () => {
+  const secao = fs.readFileSync(path.join(__dirname, '../src/features/shared/performance/PerformanceModeSection.tsx'), 'utf8')
+  assert.match(secao, bench.PERFORMANCE_MODE_SUMMARY)
+})
+
 test('o baseline histórico é reconhecido sem exigir o modo Performance', () => {
   assert.doesNotThrow(() => bench.assertLegacyBaselineSurfaces({
     performanceMode: null,
