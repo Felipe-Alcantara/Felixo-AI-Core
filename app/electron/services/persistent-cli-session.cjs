@@ -736,10 +736,13 @@ function createPersistentCliSessionManager({
       },
     })
 
-    if (stoppedSessions.delete(threadId)) {
+    // Encerrado pelo app (parar, reiniciar, trocar de conta): o fechamento chega depois, às vezes com a
+    // conversa já em outro processo, e não é falha do pedido novo.
+    if (persistentSession.closedByApp || stoppedSessions.has(threadId)) {
       clearPersistentRunTimer(activeRun)
       clearDeferredPromptFallback(activeRun)
       persistentSession.activeRun = null
+      if (!persistentCliSessions.has(threadId)) stoppedSessions.delete(threadId)
       return
     }
 
@@ -970,6 +973,7 @@ function createPersistentCliSessionManager({
       // recebe um erro espúrio segundos depois de a thread ter sido parada.
       clearDeferredPromptFallback(persistentSession.activeRun)
       persistentCliSessions.delete(threadId)
+      persistentSession.closedByApp = true
     }
 
     return cliManager.kill(threadId, options)

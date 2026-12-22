@@ -1359,7 +1359,8 @@ function collectRunProcessThreadIds(runs, conversationThreadId) {
 function stopCliProcess(threadId) {
   stoppedSessions.add(threadId)
 
-  if (cliManager.kill(threadId)) {
+  // A conversa parada sai do mapa já: o pedido seguinte abre outro processo, sem escrever no que está morrendo.
+  if (persistentSessions.closePersistentSession(threadId)) {
     return true
   }
 

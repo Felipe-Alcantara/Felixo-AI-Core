@@ -237,7 +237,7 @@ function permissionHarness(t, options = {}) {
     permission: { title: 'O Codex quer rodar um comando', detail: 'Comando: rm -rf build', denyInput: 'NEGA\n' },
   }
   const exit = () => children.at(-1).emit('close', 1, null)
-  return { manager, writes, events, send, emit, exit, permission, advance: (ms) => (clock += ms) }
+  return { manager, writes, events, children, send, emit, exit, permission, advance: (ms) => (clock += ms) }
 }
 
 test('ações sensíveis: com a opção, o pedido da CLI espera o sim no chat; o não chega à CLI', async (t) => {
@@ -391,6 +391,19 @@ for (const { nome, parseLine, pedido, sim } of PEDIDOS_DOS_ADAPTADORES) {
     assert.equal(resposta(4), undefined)
   })
 }
+
+test('processo parado que só fecha depois não vira erro no pedido seguinte', (t) => {
+  const h = permissionHarness(t)
+  h.send(false)
+  h.manager.closePersistentSession('thread-1')
+  h.send(false)
+
+  // No Windows o fechamento do processo parado chega com o novo já aberto.
+  h.children[0].emit('close', null, 'SIGTERM')
+
+  assert.equal(h.children.length, 2)
+  assert.deepEqual(h.events.filter((event) => event.type === 'error'), [])
+})
 
 test('CLI que morre com pedido na tela leva o card junto', async (t) => {
   const h = permissionHarness(t)
