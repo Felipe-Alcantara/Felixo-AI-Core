@@ -1350,7 +1350,7 @@ export const terminalSurfaces: InventoryElement[] = [
         task: '41c91f95-497e-817e-bb8c-ca6fe5e302a1',
       },
     ],
-    overlap: 'fixed inset-x-0 bottom-12 z-40, centralizado (max-w-md, max-h 50vh com rolagem), montado no CanvasView; abaixo dos diálogos modais (60) e do cartão de pedido de página (50), acima do dock e dos painéis (20/30). Não é modal e não prende o foco; camada flutuante (clicar nele não fecha a gaveta do terminal).',
+    overlap: 'fixed top-14 z-40, centralizado na área livre do canvas (passa sobre o Elementos quando não há coluna de 200 px e usa a janela toda com a gaveta maximizada; max-w-md, max-h 50vh com rolagem), montado no CanvasView; abaixo dos diálogos modais (60) e do cartão de pedido de página (50), acima do dock e dos painéis (20/30). Não é modal e não prende o foco; camada flutuante (clicar nele não fecha a gaveta do terminal).',
   },
   {
     id: 'handoff-dialog',

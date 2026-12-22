@@ -1926,6 +1926,12 @@
   display: none !important;
 }
 
+/* Com a gaveta maximizada não há área livre: aprovações e revisões se centram na janela. */
+[data-felixo-canvas-ready]:has([data-felixo-terminal-drawer-maximized="true"]) [data-felixo-pending-stack] {
+  left: 0 !important;
+  right: 0 !important;
+}
+
 /* Pilha única dos avisos de baixo (NoticeStackItem): no canto direito, ou à esquerda da gaveta aberta; sem 16rem ali
    (janela estreita), cobre dela só o que falta. Com 17.5rem cabe entre o Mini Map e a borda com o inspector aberto. */
 .felixo-notice-stack {

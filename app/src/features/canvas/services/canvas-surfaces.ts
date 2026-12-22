@@ -228,7 +228,7 @@ export function freeCanvasArea(
 }
 
 /** Menor coluna em que a pilha do que espera a pessoa ainda se lê. */
-export const PENDING_STACK_MIN_WIDTH = 240
+export const PENDING_STACK_MIN_WIDTH = 200
 
 /**
  * Distância das bordas da pilha de aprovações e revisões: ela fica na área livre

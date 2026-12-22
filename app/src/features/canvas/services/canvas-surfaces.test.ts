@@ -113,6 +113,8 @@ describe('coluna das aprovações pendentes', () => {
     expect(pendingStackInsets(1280, ocupado)).toEqual({ left: 240, right: 288 })
     expect(pendingStackInsets(1280, { ...ocupado, panel: 300 })).toEqual({ left: 556, right: 288 })
     expect(pendingStackInsets(1280, { ...ocupado, drawer: 512 })).toEqual({ left: 240, right: 800 })
+    // 1024 com ferramenta aberta: sobram 220 px, ainda dá para ler sem cobrir o Elementos.
+    expect(pendingStackInsets(1024, { ...ocupado, panel: 260 })).toEqual({ left: 516, right: 288 })
   })
 
   it('passa por cima do Elementos antes da gaveta, e usa a janela quando nem assim cabe', () => {

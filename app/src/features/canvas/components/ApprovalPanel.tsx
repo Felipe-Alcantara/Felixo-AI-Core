@@ -47,6 +47,7 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
     // Camada flutuante: clicar aqui não é "clicar fora" da gaveta do terminal.
     <div
       data-felixo-floating-layer
+      data-felixo-pending-stack
       // No alto: embaixo ficam o zoom, o Mini Map e a linha de entrada do terminal.
       className="pointer-events-none fixed top-14 z-40 flex flex-col items-center gap-2 px-2"
       style={insets ?? { left: 0, right: 0 }}
