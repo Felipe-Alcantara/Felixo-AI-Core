@@ -518,6 +518,13 @@ describe('continuação automática do Claude no limite', () => {
     expect(isClaudeAutoContinueArmed(CLAUDE_TRABALHANDO_DEPOIS_DE_CONTINUAR)).toBe(false)
   })
 
+  it('o rodapé do 2.1.355, com "esc" minúsculo, conta; a linha nova do histórico não', () => {
+    const historico = '∷ Usage limit reached · set to continue automatically at 1:34pm'
+    const rodape = '    Continuing automatically at 1:34pm · esc to cancel'
+    expect(isClaudeAutoContinueArmed(`${historico}\n${rodape}`)).toBe(true)
+    expect(isClaudeAutoContinueArmed(historico)).toBe(false)
+  })
+
   it('fora do limite não há nada armado', () => {
     expect(isClaudeAutoContinueArmed('')).toBe(false)
     expect(isClaudeAutoContinueArmed('❯ continuing automatically when the build ends, esc to cancel')).toBe(false)
