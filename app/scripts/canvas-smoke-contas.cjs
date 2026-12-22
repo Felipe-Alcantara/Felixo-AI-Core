@@ -19,6 +19,7 @@
 
 const { randomUUID } = require('node:crypto')
 const http = require('node:http')
+const { conferirTemaClaro } = require('./canvas-smoke-tema-claro.cjs')
 
 const CONTA_A = 'Conta A'
 const CONTA_B = 'Conta B'
@@ -410,6 +411,7 @@ function criarSessaoDaCadeia(deps) {
       return ativo instanceof HTMLInputElement && ativo.type === 'radio' && ativo.checked &&
         rotulo?.textContent?.includes('Recomendada') && rotulo.textContent.includes(segunda)
     }, contas.segunda)
+    await conferirTemaClaro(page, '[role="dialog"]', 'troca-de-conta')
     // Esc vale "Agora não": a proposta acaba e a faixa que abriu o diálogo sai
     // com ela, então o foco volta ao bloco de origem (nunca ao <body>).
     await page.keyboard.press('Escape')

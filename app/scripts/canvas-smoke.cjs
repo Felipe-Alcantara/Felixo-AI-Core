@@ -70,6 +70,7 @@ const { checarSobreposicoesDoInventario } = require('./canvas-smoke-sobreposicoe
 const { executarChecksDaMoldura } = require('./canvas-smoke-moldura.cjs')
 const { ambienteDosPaineis, executarChecksDosPaineis } = require('./canvas-smoke-paineis.cjs')
 const { ambienteDaImagem, checarImagemNoClaudePorChave, checarPopoverGerarImagem } = require('./canvas-smoke-imagem.cjs')
+const { checarBlocoEVisualizadorNoTemaClaro, conferirTemaClaro } = require('./canvas-smoke-tema-claro.cjs')
 const { checarFocoAoFecharPresetsDeAgente, checarNomesAcessiveisDaSidebar, checarTecladoDoMenuDeCor } = require('./canvas-smoke-teclado.cjs')
 const {
   criarRelatorio,
@@ -2081,6 +2082,7 @@ async function checarElementosAbertosEmViewportsCriticos(page) {
         { event: 'modal-open', viewport },
         { checkViewportBounds: false },
       )
+      await conferirTemaClaro(page, '[role="dialog"][aria-modal="true"]', 'passagem-de-agente')
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS })
       await page.getByRole('button', { name: 'Fechar terminal' }).click()
@@ -2356,13 +2358,14 @@ const SESSIONS = [
     // canvas-smoke-imagem.cjs: nenhuma chamada à OpenRouter nem ao Openia real.
     letter: 'K',
     failureName: 'canvas-smoke-failure-imagem',
-    summary: 'popover Gerar imagem: custo, geração, cancelamento, créditos e atualização do Openia; imagem no bloco do Claude por chave de API',
+    summary: 'popover Gerar imagem: custo, geração, cancelamento, créditos e atualização do Openia; imagem no bloco do Claude por chave de API; bloco e visualizador de imagem no tema claro',
     get env() {
       return ambienteDaImagem()
     },
     run: async (page) => {
       await checarPopoverGerarImagem(page)
       await checarImagemNoClaudePorChave(page, checarMontagem)
+      await checarBlocoEVisualizadorNoTemaClaro(page, checarMontagem)
     },
   },
   {
