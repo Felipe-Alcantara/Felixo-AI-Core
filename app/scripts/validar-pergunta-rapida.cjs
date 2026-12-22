@@ -207,8 +207,15 @@ async function principal() {
     }
 
     const geometria = async () => {
-      await dormir(800) // a animação de abertura: medir no meio dela dá um painel de 16 px
-      const painel = await caixa.boundingBox()
+      // A animação de abertura é lenta na janela invisível: medir no meio dela dá um painel de 16 px.
+      let altura0 = 0
+      const painel = await esperar('o painel parar de crescer', async () => {
+        await dormir(600)
+        const atual = await caixa.boundingBox()
+        const parado = atual.height > 100 && atual.height === altura0
+        altura0 = atual.height
+        return parado ? atual : null
+      }, 20_000)
       const barra = await page.locator('[data-felixo-region="topbar"]').boundingBox()
       const [largura, altura] = await page.evaluate(() => [window.innerWidth, window.innerHeight])
       const botao = await gatilho.boundingBox()
