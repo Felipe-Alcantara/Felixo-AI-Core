@@ -1227,7 +1227,7 @@ export const chromeSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/services/canvas-surfaces.test.ts' },
     ],
     gaps: [],
-    overlap: 'Wrapper data-terminals-dock absolute (top-12, bottom = altura da statusbar, right-0) z-20, pointer-events-none; o inspector (w-72) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela) religam os cliques. Abaixo da topbar (começa em 48 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta.',
+    overlap: 'Wrapper data-terminals-dock absolute (top-12, bottom = altura da statusbar, right-0) z-20, pointer-events-none; o inspector (w-72) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela; bottom-16, acima da pílula de zoom, quando a faixa de canvas fica menor que ZOOM_PILL_RESERVE + PUCK_RESERVE) religam os cliques. Abaixo da topbar (começa em 48 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta.',
   },
   {
     id: 'chrome-ambient-layer',

@@ -44,7 +44,7 @@ import type { CanvasNodeData, CanvasNodeType } from '../../types'
 import { useCanvasSurfaces } from '../../hooks/canvas-surfaces-context'
 import { DICA_DE_DESTACAR } from '../../../shared/janelas/atalhos-de-janela'
 import { useSuperficie } from '../../../shared/janelas/superficie-contexto'
-import { INSPECTOR_WIDTH } from '../../services/canvas-surfaces'
+import { freeCanvasArea, INSPECTOR_WIDTH, PUCK_RESERVE, ZOOM_PILL_RESERVE } from '../../services/canvas-surfaces'
 import { KEEPS_DRAWER_ATTRIBUTE } from '../terminal-drawer-pin'
 import { loadCenterOnClick, saveCenterOnClick } from '../../services/center-on-click-preference'
 import { NARROW_VIEWPORT_WIDTH } from '../../services/sidebar-narrow'
@@ -188,8 +188,10 @@ function TerminalsPanelComponent({
   // Collapsed the dock is just its title bar, so the canvas' bottom-right
   // corner stays usable. The choice is remembered across sessions.
   const [collapsed, setCollapsed] = useState(() => readDockCollapsed(browserStorage()))
-  const { inspectorAutoCollapsed, keepSurfaceOpen, reportInspectorWidth, viewport } = useCanvasSurfaces()
+  const { inspectorAutoCollapsed, keepSurfaceOpen, occupancy, reportInspectorWidth, viewport } = useCanvasSurfaces()
   const narrowViewport = viewport.width < NARROW_VIEWPORT_WIDTH
+  // Numa faixa estreita a pílula de zoom e o puck não cabem lado a lado, e o puck tapava o Enquadrar e o Travar.
+  const puckAbovePill = freeCanvasArea(viewport, occupancy).width < ZOOM_PILL_RESERVE + PUCK_RESERVE
   const [narrowExpanded, setNarrowExpanded] = useState(false)
   // Numa janela própria a lista é a janela: sempre aberta e sem reservar espaço no canvas.
   const superficie = useSuperficie()
@@ -598,7 +600,7 @@ function TerminalsPanelComponent({
         aria-hidden={!effectiveCollapsed}
         tabIndex={effectiveCollapsed ? 0 : -1}
         data-felixo-tour-anchor="inspector-puck"
-        className={`felixo-btn felixo-anim-corner-puck absolute bottom-2.5 right-3 flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-100 shadow-2xl hover:bg-zinc-800 ${
+        className={`felixo-btn felixo-anim-corner-puck absolute ${puckAbovePill ? 'bottom-16' : 'bottom-2.5'} right-3 flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-100 shadow-2xl hover:bg-zinc-800 ${
           effectiveCollapsed ? 'felixo-anim-corner-puck-shown' : 'felixo-anim-corner-puck-hidden'
         }`}
       >

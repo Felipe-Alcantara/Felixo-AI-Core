@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { instalarLocalStorageEmMemoria } from '../../../shared/test-support/jsdom-storage'
+import { CanvasSurfacesContext, useCanvasSurfaces } from '../../hooks/canvas-surfaces-context'
 import { TerminalSessionContext } from '../../terminal/terminal-session-context'
 import type { TerminalSessionStoreApi } from '../../terminal/terminal-session-api'
+import { KEEPS_DRAWER_ATTRIBUTE } from '../terminal-drawer-pin'
 import { TerminalsPanel } from './TerminalsPanel'
 
 const leitura = {
@@ -65,6 +67,33 @@ describe('assunto e motivo do bloqueio na lista Elementos', () => {
     )
     const linhas = [...container.querySelectorAll('[data-element-row]')].map((linha) => linha.querySelector('[data-terminal-subject]')?.textContent)
     expect(linhas).toEqual(['aguardando resposta · Revisar o PR', 'Build', undefined])
+  })
+})
+
+describe('puck da lista Elementos numa faixa estreita', () => {
+  beforeEach(() => instalarLocalStorageEmMemoria())
+  afterEach(cleanup)
+
+  // 1100 px com a sidebar expandida e a gaveta: sobram 240 px de canvas, e o puck caía sobre o Enquadrar e o Travar.
+  it.each([
+    [1100, 572, 'bottom-16'],
+    [1920, 572, 'bottom-2.5'],
+  ])('em %i px de janela com a gaveta de %i px, fica em %s e não fecha a gaveta', (width, drawer, classe) => {
+    const Superficies = ({ children }: { children: ReactNode }) => {
+      const neutro = useCanvasSurfaces()
+      const value = { ...neutro, viewport: { width, height: 800 }, occupancy: { toolbar: 288, panel: 0, drawer, inspector: 0 }, inspectorAutoCollapsed: true }
+      return <CanvasSurfacesContext.Provider value={value}>{children}</CanvasSurfacesContext.Provider>
+    }
+    const { container } = render(
+      <TerminalSessionContext.Provider value={store}>
+        <Superficies>
+          <TerminalsPanel nodes={nodes} activeTerminalId={null} onSelectNode={() => {}} onExpandNode={() => {}} onReorder={() => {}} />
+        </Superficies>
+      </TerminalSessionContext.Provider>,
+    )
+    const puck = container.querySelector('[data-felixo-tour-anchor="inspector-puck"]')
+    expect(puck?.classList.contains(classe)).toBe(true)
+    expect(puck?.hasAttribute(KEEPS_DRAWER_ATTRIBUTE)).toBe(true)
   })
 })
 

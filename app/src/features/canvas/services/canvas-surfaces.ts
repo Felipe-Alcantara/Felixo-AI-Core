@@ -263,6 +263,8 @@ const MINIMAP_MARGIN = 32
  * 224 = 256 − MINIMAP_MARGIN.
  */
 export const ZOOM_PILL_RESERVE = 224
+/** O puck "Elementos" (até ~90 px com dois dígitos), a margem dele e um respiro até a pílula. */
+export const PUCK_RESERVE = 112
 
 /** Altura real ocupada pelo dock "Elementos" sobre a base do canvas. */
 export function dockReservedBottom(
