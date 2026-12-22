@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 156 (11 blocos, 18 ferramentas, 127 outras superfícies)
-- **Controles:** 629, dos quais 127 com teste específico
+- **Elementos:** 157 (11 blocos, 18 ferramentas, 128 outras superfícies)
+- **Controles:** 631, dos quais 127 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 103 (alto 1, médio 56, baixo 46), em 68 tasks
 
@@ -112,6 +112,27 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Fechar os popovers por clique fora devolve o foco ao gatilho mesmo quando a pessoa clicou em outro controle. | baixo | `3ea91f95-497e-81d9-a3d8-ed3971b18a24` |
+
+### Reabrir arquivo do canvas (popover Novo bloco)
+
+- **ID:** `chrome-reopen-canvas-files` · **Dono:** `src/features/canvas/components/ReopenCanvasFiles.tsx`
+- **Persistência:** canvas salvo (canvas:save via persistNode); o .md não é alterado
+- **IPC:** `canvas-file:list`, `canvas:save`
+- **Depende de:** `NamedCreateButton`, `resultadoDeIpc`, `addNode (CanvasView)`
+- **Sobreposição:** Dentro do popover inline de "Novo bloco" (z-26); a lista rola a partir de 12 rem de altura.
+- **Testes:** `src/features/canvas/components/ReopenCanvasFiles.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | No fim do popover de "Novo bloco": o botão "Reabrir arquivo do canvas…". Aberto, lista os .md do app que nenhum bloco usa, do mais novo ao mais antigo, com o nome e a data de criação. |
+| loading | "Procurando arquivos…" (role="status"). |
+| empty | "Nenhum arquivo sem bloco." (role="status"). |
+| error | canvas-file:list recusado ou sem resposta: a mensagem do main aparece no popover (role="alert"). |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Arquivos .md de blocos que foram removidos` (button) | clique | "Reabrir arquivo do canvas…": abre ou fecha a lista (aria-expanded); cada abertura relê a pasta por canvas-file:list e tira os arquivos que têm bloco. | Falha da listagem aparece no lugar da lista, com o popover aberto. | — |
+| `onReopen(file.fileName, file.blockLabel)` (button) | clique | Cria um bloco de arquivo apontando para o .md escolhido (addNode("file")), fecha o popover e devolve o foco ao gatilho; o bloco lê o texto que já estava no disco. | Se o arquivo sumiu entre a listagem e o clique, o bloco nasce vazio (leitura de .md ausente devolve texto vazio). | — |
 
 ### Seção Organizar da sidebar
 
@@ -926,7 +947,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `@excalidraw/excalidraw (lazy)`, `onSceneChange (ExcalidrawDrawingNode)`
 - **Sobreposição:** Dentro do bloco Excalidraw (nodrag nowheel nopan, h-full); os menus do editor não saem do cartão.
-- **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPopoverDoExcalidrawEmBlocoPequeno`, `scripts/renderer-csp.test.cjs`, `scripts/excalidraw-embeds.test.cjs`, `src/features/canvas/services/excalidraw-embeds.test.ts`, `scripts/excalidraw-fonts.test.cjs`
+- **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPopoverDoExcalidrawEmBlocoPequeno`, `scripts/renderer-csp.test.cjs`, `scripts/excalidraw-embeds.test.cjs`, `src/features/canvas/components/ExcalidrawCanvas.test.tsx`, `src/features/canvas/services/excalidraw-embeds.test.ts`, `scripts/excalidraw-fonts.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
@@ -1274,7 +1295,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- |
 | normal | Nome, responsável (opcional; vai para o registro de sessões e o resumo do dia), preset, agente, conta, modelo, esforço, yolo, fast, arquivo de planejamento e projeto; com o Openia, interface, modelo e chave. No Claude, "Acompanhar pelo celular (Remote Control)" some para conta por chave de API, ANTHROPIC_BASE_URL próprio ou provedor de nuvem (cli-accounts:claude-remote-control). |
 | loading | openiaLoading: selects do Openia com "Carregando interfaces…"; refreshing: ícone de atualizar girando. |
-| empty | Openia sem interfaces: "Openia não disponível"; sem contas: só Login do sistema e Nova conta… |
+| empty | Openia sem interfaces: "Openia não disponível"; sem contas: só Login do sistema e Nova conta… (no Claude e no Gemini, também as opções de conta por chave) |
 | error | accountSelectionIssue em role="alert" (lista ilegível, conta salva ausente), openiaError, chainLaunchError, erroRemocao e erro do cadastro em vermelho. |
 | pending | "A cadeia está escolhendo a conta…" (aria-busy) até a prévia; "Salvando…", "Criando…" e "Removendo…" nos botões. |
 | disabled | Interface e Modelo do Openia sem dados; Salvar sem rascunho de chave; Criar conta sem nome ou com lista ilegível. |
@@ -1289,7 +1310,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={config.keepModel}` (button) | clique | "Manter X": abre com o modelo escolhido nesta conta sem perguntar de novo (a CLI decide). (desabilitado: só aparece com modelOffer) | Sem falha própria; se a conta não tiver o modelo, a CLI falha na primeira mensagem. | — |
 | `aria-label="Esforço de raciocínio"` (select) | clique | Grava o nível de esforço passado à CLI; o menu tem busca. (desabilitado: some quando o modelo não tem níveis) | Sem falha própria. | — |
 | `aria-label="Projeto"` (select) | clique | Escolhe o projeto (cwd do terminal); "Adicionar pasta…" chama onAddFolder (projects:pick-folder + projects:detect-repos) e seleciona o primeiro projeto criado. | Cancelar o seletor deixa "Local (sem projeto)"; rejeição de onAddFolder sem tratamento. | — |
-| `aria-label="Conta"` (select) | clique | setAccountId (Login do sistema, Automática (cadeia), perfil local) ou "Nova conta…" abre o cadastro inline. A escolha fica lembrada por provedor (accountByProvider em felixo:last-agent-launch-preferences, migrado da conta única antiga). | Conta que não pode abrir marca o campo como inválido e mostra o motivo em role="alert". | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
+| `aria-label="Conta"` (select) | clique | setAccountId (Login do sistema, Automática (cadeia), perfil local, conta por chave) ou "Nova conta…" abre o cadastro inline; "Nova conta por chave de API…" (Claude e Gemini) e "Nova conta por chave do Vertex AI…" (Gemini) abrem o mesmo cadastro com o campo de senha da chave. A escolha fica lembrada por provedor (accountByProvider em felixo:last-agent-launch-preferences, migrado da conta única antiga). | Conta que não pode abrir marca o campo como inválido e mostra o motivo em role="alert". | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `aria-label="Conta do GitHub"` (select) | clique | githubSessionChoice: "Padrão (conta: login)" segue a conta padrão das Configurações, uma conta logada fixa o terminal nela e "Login do sistema" não injeta nada. Vai com o terminal até o PTY (GH_CONFIG_DIR, autor do git e credential.helper só no processo). | Conta que saiu ou foi removida bloqueia "Abrir agente" com o motivo (accountSelectionIssue github-blocked); nunca cai em outra conta. | — |
 | `aria-label="Atualizar configuração do Openia"` (button) | clique | refreshOpenia: openia:list-interfaces, openia:list-models (refresh), cli-accounts:list e openia:key-status. (desabilitado: openiaLoading) | Falha vira openiaError em texto vermelho. | — |
 | `onClick={() => void config.saveOpeniaKey()}` (button) | clique | saveOpeniaKey: com conta escolhida, cli-accounts:set-secret (cifrada no perfil); no login do sistema, openia:set-key. Limpa o rascunho, marca a chave como configurada e recarrega interfaces e modelos (refresh). (desabilitado: openiaSaving ou rascunho vazio) | Recusa ou exceção: openiaError com a mensagem. | — |
@@ -1332,11 +1353,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Pastas que o agente pode usar (Claude, Codex e Gemini)
 
 - **ID:** `agent-folders-field` · **Dono:** `src/features/canvas/components/AgentFoldersField.tsx`
-- **Persistência:** só em memória: não é lembrado entre aberturas nem entra em preset
+- **Persistência:** não é lembrado entre aberturas; só o preset guarda (campo pastas) e a exportação leva apenas o modo de cada uma
 - **IPC:** `fetch-all:pick-roots`
 - **Depende de:** `useAgentConfig`, `agent-folders`, `agent-folder-args`
-- **Sobreposição:** Sem camada própria: dentro dos campos do agente (sidebar ou HandoffDialog).
-- **Testes:** `src/features/canvas/services/agent-folders.test.ts`, `electron/services/agent-folder-args.test.cjs`
+- **Sobreposição:** Sem camada própria: dentro dos campos do agente (sidebar ou HandoffDialog) e da edição do preset (Presets de agente).
+- **Testes:** `src/features/canvas/services/agent-folders.test.ts`, `electron/services/agent-folder-args.test.cjs`, `src/features/canvas/components/AgentConfigFields.test.tsx`, `src/features/canvas/components/tools/AgentPresetsPanel.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
@@ -1353,7 +1374,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| No Gemini o "Só ler" não é imposto, e a lista de pastas não entra em preset. | baixo | `3fa91f95-497e-8168-bbea-d083896f534a` |
+| No Gemini o "Só ler" não é imposto. | baixo | `3fa91f95-497e-8168-bbea-d083896f534a` |
 
 ### Pedido de agente para abrir página
 
@@ -1987,7 +2008,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `tool-agent-presets` · **Dono:** `src/features/canvas/components/tools/AgentPresetsPanel.tsx`
 - **Persistência:** processo principal: SQLite agent_presets (presets da pessoa; excluir marca archived_at); nativos: NATIVE_PRESETS no código, nunca gravados; arquivo .fxpreset onde a pessoa escolher, ao exportar
 - **IPC:** `agent-presets:list`, `agent-presets:save`, `agent-presets:delete`, `files:save-text`, `canvas:list-available-skills`, `automations:list`
-- **Depende de:** `useAgentPresets`, `agent-preset-editor (checkPresetDraft, changePresetAgent, togglePresetSkill)`, `agent-launch-options (getEffortLevels, supportsFastMode)`, `preset-launch (findLocalPrompts, findMissingPromptIds)`, `serializePreset`, `FelixoSelect`, `CanvasPanel`
+- **Depende de:** `useAgentPresets`, `agent-preset-editor (checkPresetDraft, changePresetAgent, togglePresetSkill)`, `agent-launch-options (getEffortLevels, supportsFastMode)`, `preset-launch (findLocalPrompts, findMissingPromptIds)`, `AgentFoldersField (pastas do preset; fora dos presets de pergunta rápida)`, `serializePreset`, `FelixoSelect`, `CanvasPanel`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho md; a lista de skills tem max-h-44 e rola por dentro; o window.confirm do Excluir e o diálogo de salvar são nativos
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarPresetsEditarExportarImportar`, `scripts/canvas-smoke-paineis.cjs` → `checarPresetsDeAgente`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `scripts/canvas-smoke-teclado.cjs` → `checarFocoAoFecharPresetsDeAgente`, `src/features/canvas/services/agent-preset.test.ts`, `src/features/canvas/services/agent-preset-editor.test.ts`, `src/features/canvas/services/preset-launch.test.ts`, `src/features/canvas/components/tools/AgentPresetsPanel.test.tsx`, `electron/services/storage/agent-presets-repository.test.cjs`
 
@@ -2011,10 +2032,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => setDraft(null)}` (button) | clique | Cancelar: fecha o formulário e descarta o rascunho | sem falha própria | — |
 | `<Play size={11} aria-hidden /> Abrir agente` (button) | clique | Pede ao canvas para abrir o preset: o configurador do botão "Agente" aplica a receita e inicia; preset com campos v2 passa pelo diálogo de abertura | Falha de preparo (conta, chave) aparece pelo aviso de ação do canvas; entradas e ferramentas ausentes aparecem no diálogo de abertura | — |
 | `Novo preset` (button) | clique | Abre o formulário com blankPreset e um id novo | sem falha própria | — |
-| `<Upload size={12} aria-hidden /> Importar` (button) | abre o seletor de arquivo do input escondido (.fxpreset/json) | Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub e pasta do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md | "O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho | — |
+| `<Upload size={12} aria-hidden /> Importar` (button) | abre o seletor de arquivo do input escondido (.fxpreset/json) | Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub, pasta e pastas liberadas do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se o preset usa pastas (pedePastas), abre a edição dele e o aviso pede que a pessoa escolha as pastas; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md | "O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho | — |
 | `Editar` (button) | clique | Abre o formulário com o preset da pessoa (desabilitado: não aparece em preset nativo) | sem falha própria | — |
 | `Duplicar` (button) | clique | Salva uma cópia com id novo e nome numerado (duplicatePresetName); vale também para nativos | Falha do main aparece pelo erro do hook; o sucesso não mostra aviso, só a linha nova | — |
-| `Exportar` (button) | clique | files:save-text abre o diálogo de salvar com presetFileName e grava serializePreset (sem a pasta padrão) num .fxpreset; o aviso verde lista os prompts próprios ou de fábrica editados que o preset cita e que não vão no arquivo (findLocalPrompts) | Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada; exceção vira a mensagem do erro | — |
+| `Exportar` (button) | clique | files:save-text abre o diálogo de salvar com presetFileName e grava serializePreset (sem a pasta padrão nem os caminhos das pastas liberadas) num .fxpreset; o aviso verde lista os prompts próprios ou de fábrica editados que o preset cita e que não vão no arquivo (findLocalPrompts) | Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada; exceção vira a mensagem do erro | — |
 | `Excluir` (button) | clique e confirmação em window.confirm | agent-presets:delete arquiva o preset (archived_at), tira da lista, fecha o formulário se era ele e mostra o aviso verde (desabilitado: não aparece em preset nativo) | Falha do main aparece pelo erro do hook; cancelar o confirm não chama nada | — |
 
 ### Atalhos
@@ -2524,7 +2545,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `canvas:plan-agent-launch`
 - **Depende de:** `orchestration-batch (parseBatchText, deriveTaskState, listOrchestrationBatches, summarizeOrchestration)`, `orchestrated-agents (buildOrchestratedAgentOptions)`, `useOrchestrationQueue (estado das tasks e fila, por useSessionSnapshotsSelector)`, `window.felixo.canvas.planAgentLaunch`, `OrchestratorPanel`, `CanvasView (addOrchestrationGroup, openWaitingTasks, patchOrchestrationTask)`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Seção dentro do painel Orquestrador (tamanho md); a lista de lotes cresce o painel até o teto e rola por dentro
-- **Testes:** `src/features/canvas/services/orchestration-batch.test.ts`, `src/features/canvas/services/orchestrated-agents.test.ts`, `src/features/canvas/hooks/useOrchestrationQueue.test.tsx`, `electron/services/agent-launch-ipc-handlers.test.cjs`
+- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarLoteDoOrquestrador`, `src/features/canvas/services/orchestration-batch.test.ts`, `src/features/canvas/services/orchestrated-agents.test.ts`, `src/features/canvas/hooks/useOrchestrationQueue.test.tsx`, `electron/services/agent-launch-ipc-handlers.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
@@ -2635,20 +2656,20 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | Atualizar é exercitado (checarCadeiaDeContas); "Ir para o bloco" segue sem teste (recordManual exige um terminal vivo registrado na cadeia); a variante compacta do painel de detalhes do terminal não é exercitada | baixo | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
 
-### Custo equivalente do Claude (aba Custo)
+### Custo equivalente do Claude e do Codex (aba Custo)
 
 - **ID:** `agent-usage-custo` · **Dono:** `src/features/canvas/components/tools/ClaudeCostTab.tsx`
-- **Persistência:** nenhuma: lê as conversas locais do Claude a cada abertura; preço de userData/claude-pricing.json (arquivo do usuário, com fonte e data) ou, sem ele, da tabela de preços (online ou embutida)
+- **Persistência:** nenhuma: lê as conversas locais do Claude e do Codex a cada abertura; preço de userData/claude-pricing.json (arquivo do usuário, com fonte e data) ou, sem ele, da tabela de preços (online ou embutida)
 - **IPC:** `agent-usage:claude-cost-history`
 - **Depende de:** `window.felixo.agentUsage.claudeCostHistory`, `groupClaudeCost`, `formatCostUsd`, `AgentUsagePanel`, `createAiPricingCatalog`
 - **Sobreposição:** Dentro do painel Limites e uso (z-20/30); sem camada própria
-- **Testes:** `src/features/shared/agent-usage/claude-cost.test.ts`, `electron/services/claude-usage-history.test.cjs`, `electron/services/agent-usage-ipc-handlers.test.cjs`
+- **Testes:** `src/features/shared/agent-usage/claude-cost.test.ts`, `electron/services/claude-usage-history.test.cjs`, `electron/services/codex-usage-history.test.cjs`, `electron/services/agent-usage-ipc-handlers.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Tabela Item / Respostas / Tokens / Custo equivalente agrupada por projeto, modelo ou dia, com o total e a origem e data dos preços; custo parcial leva "(parcial)" |
+| normal | Tabela Item / Respostas / Tokens / Custo equivalente agrupada por projeto, modelo ou dia, com a origem (Claude ou Codex) em cada linha, o total e a origem e data dos preços; custo parcial leva "(parcial)" |
 | loading | O ícone do Atualizar gira; a tabela anterior continua na tela |
-| empty | "Nenhuma conversa do Claude no período." |
+| empty | "Nenhuma conversa do Claude ou do Codex no período." |
 | error | Mensagem role=alert: falha do main, "Disponível só no app instalado." sem ponte ou aviso de leitura truncada |
 | disabled | Atualizar desabilitado durante a leitura |
 
