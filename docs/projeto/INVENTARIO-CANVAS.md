@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 150 (11 blocos, 18 ferramentas, 121 outras superfícies)
-- **Controles:** 600, dos quais 108 com teste específico
+- **Elementos:** 152 (11 blocos, 18 ferramentas, 123 outras superfícies)
+- **Controles:** 601, dos quais 112 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 122 (alto 1, médio 71, baixo 50), em 73 tasks
 
@@ -1843,37 +1843,28 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Limites e uso
 
 - **ID:** `tool-agent-usage` · **Dono:** `src/features/canvas/components/tools/AgentUsagePanel.tsx`
-- **Persistência:** processo principal: SQLite agent_usage_accounts e agent_usage_samples (contas extras e amostras de uso; até 200 amostras por conta e sempre a última com métrica, podadas a cada gravação e no boot); ~/.claude/settings.json: statusLine do app ao ligar a coleta, com backup da anterior; script e captura em userData/claude-statusline (captura por terminal em sessions/<id>.json, apagada quando o terminal fecha); nenhuma preferência salva: timer e backoff vivem em memória no processo principal; aba e filtro são estado do componente (o filtro volta vazio ao reabrir)
-- **IPC:** `agent-usage:list`, `agent-usage:refresh`, `agent-usage:refresh-account`, `agent-usage:add-account`, `agent-usage:remove-account`, `agent-usage:consume-reset-credit`, `agent-usage:claude-cost-history`, `agent-usage:changed`, `agent-usage:account-changed`, `agent-usage:sessions`, `agent-usage:session-changed`, `agent-usage:scheduler-state`
-- **Depende de:** `window.felixo.agentUsage`, `CanvasPanel`, `consumeRequestedAgentUsageTab`, `rovingIndex`, `FelixoSelect`, `shouldRefreshAgentUsageOnOpen`, `useAgentUsageRefreshScheduler`, `agent-usage-refresh-scheduler.cjs`, `getAccountStatus`, `AgentUsageResetCreditsView`, `AgentUsageStatusDetailsView`, `ProviderSummaryTable`, `summarizeProviderAccounts`, `describeDisplayedAgentUsage`, `getAgentUsageLoginTerminal`, `filterAgentUsageGroups`, `AgentUsageFilterBar`, `AgentUsageRefreshAccountButton`, `useAgentUsageAccountRefresh`, `AccountChainSection`, `AccountSwitchHistory`
+- **Persistência:** processo principal: SQLite agent_usage_accounts (uma linha por login) e agent_usage_samples (amostras de uso; até 200 amostras por conta e sempre a última com métrica, podadas a cada gravação e no boot); ~/.claude/settings.json: statusLine do app ao ligar a coleta, com backup da anterior; script e captura em userData/claude-statusline (captura por terminal em sessions/<id>.json, apagada quando o terminal fecha); nenhuma preferência salva: timer, andamento e backoff vivem em memória no processo principal; aba e busca são estado do componente (a busca volta vazia ao reabrir)
+- **IPC:** `agent-usage:list`, `agent-usage:refresh`, `agent-usage:refresh-account`, `agent-usage:reconnect`, `agent-usage:progress`, `agent-usage:remove-account`, `agent-usage:consume-reset-credit`, `agent-usage:claude-cost-history`, `agent-usage:changed`, `agent-usage:account-changed`, `agent-usage:sessions`, `agent-usage:session-changed`, `agent-usage:scheduler-state`
+- **Depende de:** `window.felixo.agentUsage`, `CanvasPanel`, `rovingIndex`, `UsageLimits`, `openSettings`, `agent-usage-refresh-scheduler.cjs`, `agent-usage-accounts.cjs`, `AccountSwitchHistory`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho lg (o mais largo desta parte); o window.confirm do Remover é diálogo nativo, fora da escala de z
-- **Testes:** `electron/services/agent-usage-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarLimitesEUso`, `scripts/canvas-smoke-paineis.cjs` → `checarFiltroDasContas`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/shared/agent-usage/agent-usage.test.ts`, `src/features/shared/agent-usage/useAgentUsageAccountRefresh.test.ts`, `src/features/canvas/components/tools/AgentUsageProviderSummary.test.ts`, `electron/services/agent-usage-ipc-handlers.test.cjs`, `electron/services/agent-usage-service.test.cjs`, `electron/services/agent-usage-availability.test.cjs`, `electron/services/agent-usage-refresh-account.test.cjs`, `electron/services/agent-usage-refresh-scheduler.test.cjs`, `src/features/shared/agent-usage/useAgentUsageRefreshScheduler.test.ts`, `electron/services/claude-statusline-service.test.cjs`, `electron/services/codex-status-query.test.cjs`, `electron/services/codex-status-screen.test.cjs`, `scripts/canvas-smoke-contas.cjs` → `abrirLimitesEUso`
+- **Testes:** `electron/services/agent-usage-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarLimitesEUso`, `scripts/canvas-smoke-paineis.cjs` → `checarFiltroDasContas`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/shared/agent-usage/agent-usage.test.ts`, `electron/services/agent-usage-accounts.test.cjs`, `electron/services/storage/backward-compatibility.test.cjs`, `electron/services/agent-usage-ipc-handlers.test.cjs`, `electron/services/agent-usage-service.test.cjs`, `electron/services/agent-usage-availability.test.cjs`, `electron/services/agent-usage-refresh-account.test.cjs`, `electron/services/agent-usage-refresh-scheduler.test.cjs`, `src/features/shared/agent-usage/useAgentUsageRefreshScheduler.test.ts`, `electron/services/claude-statusline-service.test.cjs`, `electron/services/codex-status-query.test.cjs`, `electron/services/codex-status-screen.test.cjs`, `scripts/canvas-smoke-contas.cjs` → `abrirLimitesEUso`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Aba "Uso agora": um cartão por provider com versão, a tabela de resumo das contas (AgentUsageProviderSummary.tsx: um `<tbody>` por conta, com a identidade e o aviso de bloqueio numa linha de largura inteira — `th scope="rowgroup"` — e, abaixo, plano, quanto sobra em cada janela da conta e selo de status) e, por conta, "— /status completo" recolhido num <details> que guarda o próprio estado entre coletas: barras por janela com reset (a de um modelo só leva a etiqueta "só este modelo"), fonte, horário da medição, resets bancados e os dados completos do /status; com a rodada atual sem número e uma leitura anterior guardada, as barras e as células do resumo ficam esmaecidas e uma linha diz "Último valor conhecido, lido (ou medido) há X" com o motivo (describeDisplayedAgentUsage); conta sem sessão mostra "Esta conta não está logada…" e o botão "Abrir terminal da conta"; cada conta da tabela-resumo leva, ao lado do nome, o botão "Atualizar a conta" (AgentUsageRefreshAccountButton, agent-usage:refresh-account): consulta só a pasta de login dela e, sem login próprio, relê a sessão da máquina no provider; com 6 contas ou mais (AGENT_USAGE_FILTER_MIN_ACCOUNTS, medido em ~109 px por conta) aparece a barra de filtro (AgentUsageFilterBar) com a busca por nome, e-mail ou plano e o atalho "Precisa de atenção (N)", e o contador "X de Y contas" com "Limpar filtro" quando há filtro; o cartão do Codex avisa que os campos da conversa aberta ficam fora de propósito; as abas Cadeia e Trocas montam AccountChainSection e AccountSwitchHistory |
-| loading | loading=true na abertura (lista o salvo e, só se a última coleta completa tiver 5 min ou mais — shouldRefreshAgentUsageOnOpen —, chama agent-usage:refresh) e no Atualizar; sem conteúdo mostra "Consultando as CLIs instaladas…" e o ícone gira |
-| empty | !hasContent e !loading: "Nenhuma CLI foi detectada nesta máquina."; provider sem conta: "Nenhuma conta vinculada a este provider."; conta sem amostra mostra a limitação da fonte por extenso, nunca zero; filtro sem resultado: "Nenhuma conta corresponde ao filtro." (o provider sem conta no filtro some, em vez de dizer "nenhuma conta vinculada") |
-| error | statusMessage em faixa âmbar (falha de list/refresh/remover/reset ou "Não foi possível falar com o processo principal."); sem ponte: "Este painel só funciona no app desktop."; amostra com errorMessage aparece na linha da conta; a razão da falha (sessão ausente, rede, CLI ausente, tempo esgotado) vem de availability e aparece com uma frase fixa, sem a saída crua da CLI |
-| success | Rótulo "Atualização automática: base de 30 s"; o scheduler do processo principal mantém um único timer para os painéis visíveis, agenda Codex app-server e Openia statusline, recebe Claude statusline pelo watcher (leitura repetida só avança o horário da medição da última amostra, sem gravar outra; a conta que mudou chega sozinha por agent-usage:account-changed, e a confirmação só com o painel ou o modal visível) e ignora o Gemini interativo; prioriza sessões ativas e leituras antigas; passa a 5 min no Modo Performance e reduz a frequência em ociosidade prolongada (5 min) ou na bateria (2 min); pausa em segundo plano ou durante suspensão; selo "ao vivo" depois de um refresh, de agent-usage:changed, de agent-usage:account-changed ou de uma abertura que reaproveitou a coleta recente; "Reset aplicado com sucesso." depois de usar um reset |
-| disabled | Atualizar desabilitado durante loading; "Atualizar a conta" desabilitado durante loading (a rodada completa já lê todas) e enquanto aquela conta atualiza (gira e marca aria-busy); "Adicionar ao painel" sem nome; botão da coleta durante busy, e ausente quando ~/.claude/settings.json não é legível ou já tem outra statusLine |
+| normal | Moldura da tela de limites no canvas: um trilho de abas (Uso agora, Trocas, Custo, Preços e Resumo) e o atalho para as contas nas Configurações. A aba "Uso agora" é a tela comum UsageLimits, a mesma do diálogo do Chat (ver "Limites de uso das contas"). |
+| loading | cada aba mostra a própria carga |
+| empty | cada aba diz o que falta |
+| error | cada aba mostra a própria falha |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `role="tab"` (button) | clique ou setas/Home/End no tablist (rovingIndex) | Troca a aba entre Uso agora, Trocas, Custo, Preços e Resumo (só o tabpanel ativo monta); a aba inicial pode vir pedida por consumeRequestedAgentUsageTab | sem falha própria | `scripts/canvas-smoke-contas.cjs` → `irParaAba` |
-| `Atualizar` (button) | clique | agent-usage:refresh: atualização manual consulta por conta e perfil, abre uma sessão PTY descartável de /status para Claude e Codex e também lê o app-server do Codex; regrava as amostras e acende "ao vivo". Em paralelo, o processo principal agenda Codex app-server e Openia statusline com base de 30 s no modo Normal e 5 min no Modo Performance, recebe Claude statusline pelo watcher e ignora Gemini interativo; prioriza sessões ativas e leituras antigas e limita concorrência a quatro (duas em ociosidade prolongada ou na bateria) (desabilitado: loading) | ok: false ou exceção viram statusMessage âmbar; o painel continua com o último valor conhecido, esmaecido e com a etiqueta de idade e motivo; a rodada manual tem teto (REFRESH_DEADLINE_MS, 90 s); consultas agendadas são canceladas ao ocultar a janela ou suspender; o Modo Performance espaça a cadência para 5 min sem cancelar um refresh ativo, e o botão manual continua disponível; falhas usam backoff exponencial, 429 respeita Retry-After com mínimo de 5 min e autenticação ausente espera 15 min | `electron/services/agent-usage-refresh-scheduler.test.cjs` |
-| `Reconectar` (button) | clique | agent-usage:reconnect: abandona a rodada em andamento (aborta as consultas dela, que encerram o PTY do Claude e o app-server do Codex) e refaz do zero; só a resposta do pedido mais recente é aplicada no painel | ok: false ou exceção viram statusMessage âmbar, como no Atualizar; nunca desabilitado — é durante uma coleta presa que ele serve | `electron/services/agent-usage-service.test.cjs` |
-| `Abrir terminal da conta` (button) | clique | Abre no canvas um terminal que roda `claude auth login` ou `codex login` (getAgentUsageLoginTerminal), com launchMode "launcher" para o contexto do canvas não ser digitado dentro do login; conta com pasta de login própria leva o accountId, a "Conta desta máquina" usa o login do sistema; o login é feito pela pessoa, o app não o automatiza (desabilitado: só aparece na conta sem sessão, e só se o painel recebeu onAddTerminal) | a recusa do processo principal (pty:spawn) aparece no próprio terminal; só existe para Claude e Codex com availability.state "auth-required" | `src/features/shared/agent-usage/agent-usage.test.ts` |
-| `Contas, cadeia de troca e coleta ficam nas Configurações` (button) | clique | openSettings('contas-e-limites'): abre as Configurações no tópico Contas e limites, por cima do painel | só dispara um evento do renderer; não há chamada que falhe | — |
-| `Remover a conta` (button) | clique e confirmação em window.confirm | agent-usage:remove-account apaga a conta e o histórico local de uso do painel (o perfil de login dos terminais não muda) e redesenha com o dashboard devolvido | "Não foi possível remover a conta do painel." em faixa âmbar; cancelar o confirm não chama nada | — |
-| `Adicionar outra conta` (button) | clique | Abre e fecha o formulário de conta extra (desabilitado: só aparece quando há algum provider (hasContent)) | sem falha própria | — |
-| `Provider da conta` (select) | clique | Escolhe o provider da conta nova (estado do formulário) | sem falha própria | — |
-| `Adicionar ao painel` (button) | clique | agent-usage:add-account com provider, nome local e identificador público; o dashboard volta com a conta, os campos limpam e o formulário fecha (desabilitado: nome vazio) | Mensagem do main (ou "Não foi possível adicionar a conta.") em vermelho dentro do formulário | — |
+| `role="tab"` (button) | clique ou setas/Home/End no tablist (rovingIndex) | Troca a aba entre Uso agora, Trocas, Custo, Preços e Resumo (só a aba ativa monta) | sem falha própria | `scripts/canvas-smoke-contas.cjs` → `irParaAba` |
+| `onClick={manageAccounts}` (button) | clique | openSettings('contas-e-limites'): abre as Configurações no tópico Contas e limites, por cima do painel; nomes, chaves, remoção e a cadeia de troca só existem lá | só dispara um evento do renderer; não há chamada que falhe | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Atualizar, Reconectar, Adicionar outra conta e Remover são exercitados (checarLimitesEUso; sem CLI detectada o runner só confere Atualizar e Reconectar); Ligar e desligar a coleta têm teste do handler (agent-usage-ipc-handlers.test.cjs), mas o clique não: ele escreve na status line do Claude do usuário. Digitar na busca, o atalho "Precisa de atenção", "Limpar filtro" e "Atualizar a conta" são exercitados com seis contas locais (checarFiltroDasContas); o clique de Ligar coleta segue sem teste | médio | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
-| O refresh manual abre um PTY de /status por conta Codex e roda claude -p /usage por conta Claude. Medido em 15/10/2026 com 9 contas Codex: a consulta por conta caiu de 25,2 s para ~11 s (p50) com a leitura do /status sem moldura (Codex 0.159+). Medido em 27/11/2026 com o Claude 2.1.332: cada conta responde em 1 a 2 s; a consulta anterior, pela tela do /status, falhava sempre na pergunta de confiança da pasta temporária. O scheduler não usa essas consultas: atualiza Codex pelo app-server, Openia por statusline e recebe a statusline local do Claude pelo watcher. | médio | `3fa91f95-497e-81fc-b87c-e65a5bdce2a5` |
+| Atualizar, Recomeçar e a conta criada, renomeada e removida nas Configurações são exercitados (checarLimitesEUso); a busca e "Atualizar a conta", com seis contas locais (checarFiltroDasContas); o saldo do Openia, com um OpenRouter falso (medirSaldo). Ligar e desligar a coleta têm teste do handler (agent-usage-ipc-handlers.test.cjs), mas o clique não: ele escreve na status line do Claude do usuário. | médio | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
+| A rodada de todas as contas usa o app-server do Codex (4 a 11 s por conta, quatro por vez) e claude -p /usage (1 a 2 s); a tela do /status do Codex (~11 s e um PTY por conta) só é lida no "Atualizar a conta". Com contas reais, a rodada completa ainda não foi cronometrada depois dessa mudança. | médio | `3fa91f95-497e-81fc-b87c-e65a5bdce2a5` |
 
 ### Orquestrador
 
@@ -3119,23 +3110,69 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label={`Entrar pelo Codex em ${server.nome}`}` (button) | clique | mcp:codex-login roda codex mcp login com os mesmos -c da sessão; o app não vê o token. | role="alert" com o motivo. | — |
 | `cancelCodexLogin(server.id)` (button) | clique | mcp:codex-login-cancel encerra o processo do Codex. | sem falha própria | — |
 
-### Quem está gastando cada conta (Limites e uso)
+### Limites de uso das contas
 
-- **ID:** `agent-usage-quem-gasta-a-conta` · **Dono:** `src/features/canvas/components/tools/AccountSpenders.tsx`
-- **Persistência:** nada é gravado: o consumo por sessão fica só em memória
-- **IPC:** `agent-usage:sessions`, `agent-usage:session-changed`
-- **Depende de:** `agent-usage-live-store`
-- **Sobreposição:** Dentro do painel Limites e uso, sem camada própria
-- **Testes:** `src/features/canvas/components/tools/AccountSpenders.test.tsx`, `src/features/shared/agent-usage/agent-usage-live-store.test.ts`, `electron/services/agent-usage-session-capture.test.cjs`
+- **ID:** `agent-usage-limites` · **Dono:** `src/features/shared/agent-usage/UsageLimits.tsx`
+- **Persistência:** nada é gravado pela tela: os números moram no SQLite do processo principal; a busca volta vazia ao reabrir
+- **IPC:** `agent-usage:list`, `agent-usage:refresh`, `agent-usage:reconnect`, `agent-usage:refresh-account`, `agent-usage:progress`, `agent-usage:changed`, `agent-usage:account-changed`, `agent-usage:scheduler-state`
+- **Depende de:** `agentUsageLiveStore`, `describeUsageBoard`, `useAgentUsageRefreshScheduler`, `getAgentUsageLoginTerminal`, `ProviderMark`, `messages.pt-BR (limites.*)`
+- **Sobreposição:** Dentro do painel Limites e uso e do diálogo do Chat, sem camada própria
+- **Testes:** `src/features/shared/agent-usage/UsageLimits.test.tsx`, `src/features/shared/agent-usage/usage-view.test.ts`, `src/features/shared/agent-usage/agent-usage-live-store.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Sob cada conta, os agentes do app com consumo medido, do maior para o menor: nome do bloco, contexto, tokens ou custo equivalente e a idade quando antigo. |
-| empty | Nada aparece quando nenhum agente da conta tem consumo medido, e nas contas do login da máquina quando há mais de uma (não dá para saber de qual é o consumo). |
+| normal | A única tela de limites, no painel do canvas e no Chat, sobre uma store só (agent-usage-live-store). De cima para baixo: andamento e Atualizar; "Melhor conta agora" (a que tem mais sobra, medida há menos de 1 hora; o saldo por uso só entra sem assinatura livre) e a melhor de cada outra ferramenta; "Gastando agora"; "Precisa de você" (contas sem login ou sem chave, com o botão que resolve); e uma lista por ferramenta, da mais livre para a que acabou. Com seis contas ou mais há uma busca por nome, e-mail, plano, ferramenta ou login repetido, sem acento nem caixa. Cada conta real aparece uma vez, com barras do que sobra por janela, a hora em que renova ("renova às 18h20", "volta amanhã às 9h") e a situação escrita (Livre, Perto do limite, Acabou, Medido há 20 dias). O Gemini, que não informa limite, é uma frase no fim. "Ver detalhes" abre o resto de cada conta. |
+| loading | três blocos de espera até a primeira lista; o que já está salvo sai sem esperar o `--version` das CLIs. Durante a rodada: "Atualizando 3 de 11…", barra fina, e o ícone gira só nas contas que faltam; cada número muda assim que a conta responde |
+| empty | sem conta nem ferramenta: "Nenhuma ferramenta de IA encontrada neste computador."; busca sem resultado: "Nenhuma conta com …"; sem número recente o destaque diz que falta conferir, em vez de escolher por um número velho; com todas acabadas, diz qual volta primeiro |
+| error | faixa âmbar com a mensagem (falha de lista, atualização, retirada ou reset), sem apagar o que está na tela; a falha de uma conta é uma linha cinza nela ("Não deu para atualizar há 2 min: …"), com o último número bom no lugar |
+| success | número com mais de 1 hora perde a cor e mostra a idade; janela que renovou depois da medição mostra "já renovou" no lugar da porcentagem |
+| disabled | Atualizar e Atualizar a conta usam aria-disabled durante a leitura, para não perderem o foco (o Esc continua fechando o painel) |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `onClick={() => nodeId && onFocusNode(nodeId)}` (button) | clique | Foca no canvas o bloco do agente escolhido. | sem falha própria | — |
+| `store.restart()` (button) | clique | Recomeçar: agent-usage:reconnect abandona a rodada em andamento (encerra as consultas dela) e começa outra (desabilitado: só aparece durante a rodada) | mensagem na faixa âmbar | `scripts/canvas-smoke-paineis.cjs` → `checarLimitesEUso` |
+| `store.refreshAll()` (button) | clique | Atualizar: agent-usage:refresh consulta todos os logins, no máximo quatro por vez, gravando e mostrando cada um assim que responde. Com a tela aberta o processo principal também atualiza sozinho (30 s, ou 5 min no Modo Performance) (desabilitado: aria-disabled durante a rodada) | mensagem na faixa âmbar; a conta que falhou mantém o último número bom; a rodada tem teto (REFRESH_DEADLINE_MS, 90 s) | `src/features/shared/agent-usage/UsageLimits.test.tsx` |
+| `onOpenLogin(terminal)` (button) | clique | Entrar / Entrar de novo: abre no canvas um terminal com `claude auth login` ou `codex login` no login daquela conta (getAgentUsageLoginTerminal). Pelo Chat, volta ao canvas e abre lá (pending-terminal). Quem entra é a pessoa (desabilitado: só Claude e Codex têm login por subcomando; nas outras o botão é "Gerenciar contas") | a recusa do processo principal (pty:spawn) aparece no próprio terminal | `src/features/shared/agent-usage/UsageLimits.test.tsx` |
+| `onClick={onManageAccounts}` (button) | clique | Gerenciar contas: abre Configurações > Contas e limites (é onde se guarda a chave do Openia) | só dispara um evento do renderer; não há chamada que falhe | — |
+| `data-felixo-agent-usage-refresh-account=""` (button) | clique | Atualizar a conta: agent-usage:refresh-account consulta só o login dela, com a leitura completa (no Codex, também a tela do /status) (desabilitado: aria-disabled enquanto aquela conta é lida; ausente na conta sem login neste computador) | mensagem na faixa âmbar; o último número bom fica | `scripts/canvas-smoke-paineis.cjs` → `checarFiltroDasContas` |
+
+### Detalhes de uma conta (Limites e uso)
+
+- **ID:** `agent-usage-detalhes-da-conta` · **Dono:** `src/features/shared/agent-usage/UsageAccountDetails.tsx`
+- **Persistência:** agent_usage_accounts.archived_at ao tirar uma conta antiga da lista
+- **IPC:** `agent-usage:remove-account`, `agent-usage:consume-reset-credit`
+- **Depende de:** `AgentUsageResetCreditsView`, `AgentUsageStatusDetailsView`, `getAgentUsageLoginTerminal`, `agentUsageLiveStore`
+- **Sobreposição:** Dentro de cada conta, sem camada própria
+- **Testes:** `src/features/shared/agent-usage/UsageLimits.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Recolhido em "Ver detalhes": os logins da conta (e, com dois no app, que o número é um só), os limites de um modelo só e os créditos avulsos, os resets guardados do Codex, os dados do /status fechados e a fonte com a hora da medição. |
+| empty | cada bloco só aparece quando tem o que dizer; conta sem login neste computador explica por que o número não muda mais |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `store.removeAccount(account.id)` (button) | clique e confirmação em window.confirm | Tirar da lista: agent-usage:remove-account arquiva a linha antiga sem login; nenhum login muda (desabilitado: só existe para conta que não está em login nenhum deste computador) | mensagem na faixa âmbar da tela; cancelar não chama nada | `src/features/shared/agent-usage/UsageLimits.test.tsx` |
+| `onOpenLogin(terminal)` (button) | clique | Entrar de novo no login da conta que saiu, mesmo com outro login dela funcionando | a recusa do processo principal (pty:spawn) aparece no próprio terminal | `src/features/shared/agent-usage/UsageLimits.test.tsx` |
+| `onClick={onManageAccounts}` (button) | clique | Gerenciar contas: abre Configurações > Contas e limites, para remover o login repetido | só dispara um evento do renderer; não há chamada que falhe | — |
+
+### Gastando agora (Limites e uso)
+
+- **ID:** `agent-usage-quem-gasta-a-conta` · **Dono:** `src/features/shared/agent-usage/UsageSpenders.tsx`
+- **Persistência:** nada é gravado: o consumo por sessão fica só em memória
+- **IPC:** `agent-usage:sessions`, `agent-usage:session-changed`
+- **Depende de:** `agentUsageLiveStore`, `findUsageAccount`, `nodeIdFromPtySessionId`
+- **Sobreposição:** Dentro do painel Limites e uso, sem camada própria
+- **Testes:** `src/features/shared/agent-usage/UsageLimits.test.tsx`, `src/features/shared/agent-usage/agent-usage-live-store.test.ts`, `electron/services/agent-usage-session-capture.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Um bloco só, perto do topo: cada agente do app com consumo medido, a conta que ele gasta, o contexto e os tokens ou o custo equivalente (com a idade, quando antigo). Agrupado por conta e, dentro dela, do que mais gastou para o que menos. |
+| empty | o bloco não aparece quando nenhum agente tem consumo medido |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => nodeId && onFocusNode?.(nodeId)}` (button) | clique | Foca no canvas o bloco do agente escolhido. (desabilitado: no Chat, onde não há bloco para focar) | sem falha própria | `src/features/shared/agent-usage/UsageLimits.test.tsx` |
 
 ## Modais
 
