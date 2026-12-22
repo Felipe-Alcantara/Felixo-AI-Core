@@ -732,9 +732,11 @@ npm run benchmark:many-agents -- --agents=20 --nodes=300 --check
 ```
 
 - **App:** o `dist` de produção, pelo lançador do `ui-render-performance.cjs`,
-  com perfil temporário. A janela é mostrada sem foco e com opacidade 0:
-  escondida, o Chromium estrangula o `requestAnimationFrame`. O relatório grava
-  o fps ocioso (`idleFps`); abaixo de 30, o frame não conta no `--check`.
+  com perfil temporário. A janela é mostrada sem foco (escondida, o Chromium
+  estrangula o `requestAnimationFrame`) e, fora do Linux, com opacidade 0. No
+  Linux ela fica visível: a opacidade 0 para o desenho e o app cai a 1 quadro
+  por segundo. O relatório grava o fps ocioso (`idleFps`); abaixo de 30, o frame
+  não conta no `--check`.
 - **Agentes:** blocos de terminal com a CLI roteirizada do processo principal
   (`FELIXO_DEVTOOLS_FAKE_CLI_PTY=1`, `electron/services/devtools-fake-cli-pty.cjs`).
   Nenhuma CLI real roda. Cada agente recebe `__felixo_smoke_stream__` a cada
@@ -881,11 +883,13 @@ Linux (só o que vale: ver abaixo):
 - **Linux sem medida de quadro:** o app entrega 1 a 3 quadros por segundo no
   runner (`idleFps` abaixo de 30), então frame, long task, entrada → quadro e
   eco não contam, e as falhas de long task do `--check` (~1,02 s) são desse
-  estrangulamento. Um Electron sem o app, no mesmo Xvfb, entrega 60; não mudam o
-  número o processo principal (responde em poucos milissegundos), desligar animações ou as
-  opções de GPU. A causa não foi achada.
+  estrangulamento. A causa, achada no mesmo dia, era da própria bancada:
+  `setOpacity(0)` para o desenho no Linux (o compositor segura os quadros com
+  `ThrottleUndrawnFrames`). A tabela acima é anterior ao conserto; o que já foi
+  medido depois está em "Gaveta dividida com 4 painéis".
 - **Entrada → quadro:** no macOS só passou de 200 ms na gaveta fechada com 1.000
-  blocos, e no Linux não foi medida: não há proposta de meta para ela.
+  blocos, e no Linux não foi medida nesta rodada: não há proposta de meta para
+  ela.
 - **Tela pequena:** até 22/12 a bancada parava nesses runners, porque o terminal
   da vez ficava sob o painel Buscar ou a barra lateral e era desmontado. Agora o
   zoom vem antes do painel e o canvas é arrastado até o terminal quando preciso.
@@ -924,6 +928,33 @@ tempos em ms
   CSS os blocos fora da área não recuperou o quadro de forma consistente.
 - **Não medido em máquina com GPU:** o resultado de 11/11 (16 núcleos) não foi
   repetido.
+
+### Gaveta dividida com 4 painéis: Windows e Linux (22/12/2026)
+
+20 agentes transmitindo, 4 deles à vista na gaveta dividida (painéis de 360×258,
+360×257, 359×516 e 719×515 px), 321 blocos, 15 s por fase. Runners
+`windows-latest` e `ubuntu-latest` (x64, 4 CPUs, 16 GiB, sem GPU; Linux no Xvfb),
+viewport emulada em 1920×1080 com `page.setViewportSize` posto na bancada só
+dentro do runner. Três execuções de cada coluna, na mesma máquina; mediana
+(mínimo–máximo), tempos em ms. Rodadas:
+[Windows](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51162893697),
+[Linux](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51173241218).
+
+| Métrica | Windows normal | Windows Performance | Linux normal | Linux Performance |
+| --- | --- | --- | --- | --- |
+| Frame p95, gaveta dividida | 62,5 (62,4–62,5) | 15,7 | 83,3 (66,7–83,3) | 16,7 (16,7–16,8) |
+| Long task p95, gaveta dividida | 70,4 (70,2–76,7) | 50 (50–55), em 2 de 3 | 80,6 (76,2–85,4) | 64 (60–68) |
+| Entrada → quadro p95, gaveta dividida | 110,9 (104,4–116) | 43 (42,3–43,7) | 139,9 (127,8–146,6) | 31,1 (27,2–38) |
+| Frame p95, gaveta fechada | 46,9 (46,9–62,4) | 15,7 | 83,3 (83,2–100) | 16,8 |
+| Frame p95, gaveta com um terminal | 62,5 (46,9–62,5) | 15,7 | 66,7 (66,6–83,3) | 16,8 (16,7–16,8) |
+| Painéis com saída | 4/4 | 4/4 | 4/4 | 4/4 |
+
+- **Meta (Carregado: frame p95 ≤ 160, long task p95 ≤ 420):** cumprida nas
+  12 execuções, na fase dividida e nas outras três.
+- **Modo Performance:** não limita os painéis da gaveta. Com 4 à vista ele já
+  fica a um quadro de 60 Hz; a decisão está na
+  [política de performance](../../docs/projeto/POLITICA-PERFORMANCE.md).
+- **Não medido:** máquina com GPU e a mesa com mais de 4 painéis (ela aceita 8).
 
 ## Benchmark do typecheck
 

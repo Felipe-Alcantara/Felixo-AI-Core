@@ -58,6 +58,13 @@ e refresh) e o `--check` dele usa estas metas; em 04/11/2026, no Windows, Leve
 delas. Números em `app/benchmarks/README.md`, seção "Muitos agentes no mesmo
 renderer".
 
+**Gaveta dividida (decisão de 22/12/2026): o Modo Performance não limita o
+número de painéis.** Com 20 agentes transmitindo e 4 à vista, o pior frame p95
+foi 83 ms e o pior long task p95 85 ms (Windows e Linux em runner sem GPU, modo
+normal), dentro do Carregado. No Modo Performance o frame p95 foi 17 ms ou menos,
+então cortar para 2 painéis não resolveria problema nenhum. Rever se a bancada
+passar a estourar a meta; a mesa com mais de 4 painéis não foi medida.
+
 A busca na saída dos terminais varre um terminal por tarefa do navegador, então a
 long task dela é a de um terminal só. Medido em 22/12/2026 (xterm headless no
 Node, 120 colunas, 15 repetições): pior caso de 23 ms num terminal de 5.000
