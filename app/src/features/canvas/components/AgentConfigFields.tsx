@@ -34,6 +34,8 @@ import { McpPicker } from './McpPicker'
 import { receivesMcp } from '../services/agent-preset'
 import { CloudSessionConfigFields } from './CloudSessionConfigFields'
 import { WorktreeFields } from './WorktreeFields'
+import { useI18n } from '../../i18n/useI18n'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 
 type Props = {
   config: AgentConfig
@@ -64,13 +66,13 @@ const PROVIDER_VENDOR: Record<string, string> = {
   openia: 'OpenRouter',
 }
 
-const EFFORT_DESCRIPTION: Record<string, string> = {
-  low: 'Resposta mais rápida',
-  medium: 'Equilíbrio',
-  high: 'Maior esforço',
-  max: 'Máximo disponível',
-  xhigh: 'Esforço estendido',
-  ultra: 'Esforço máximo',
+const EFFORT_DESCRIPTION: Record<string, MessageKey> = {
+  low: 'agentes.esforco.low',
+  medium: 'agentes.esforco.medium',
+  high: 'agentes.esforco.high',
+  max: 'agentes.esforco.max',
+  xhigh: 'agentes.esforco.xhigh',
+  ultra: 'agentes.esforco.ultra',
 }
 
 /**
@@ -90,6 +92,7 @@ export function AgentConfigFields({
   allowCloud = false,
   allowWorktree = false,
 }: Props) {
+  const { t, locale } = useI18n()
   const prefixo = useId()
   const isCloud = config.agentValue === CLOUD_AGENT_VALUE
   const planningFileInputRef = useRef<HTMLInputElement>(null)
@@ -109,8 +112,8 @@ export function AgentConfigFields({
   const agentOptions: FelixoSelectOption[] = [
     {
       value: SHELL_AGENT_VALUE,
-      label: 'Nenhum (shell)',
-      description: 'Terminal do sistema',
+      label: t('agentes.nenhumShell'),
+      description: t('agentes.terminalSistema'),
       icon: <TerminalSquare size={16} strokeWidth={1.5} />,
     },
     ...config.agents.map((item) => ({
@@ -124,8 +127,8 @@ export function AgentConfigFields({
       ? [
           {
             value: CLOUD_AGENT_VALUE,
-            label: 'Agente na nuvem',
-            description: 'Claude Code na nuvem, com o crédito da conta',
+            label: t('agentes.nuvem.nome'),
+            description: t('agentes.nuvem.desc'),
             icon: <Cloud size={16} strokeWidth={1.5} />,
             searchText: 'agente na nuvem cloud claude anthropic',
           },
@@ -140,8 +143,8 @@ export function AgentConfigFields({
       : [
           {
             value: '',
-            label: 'Local (sem projeto)',
-            description: 'Executar no ambiente local',
+            label: t('agentes.projeto.local'),
+            description: t('agentes.projeto.localDesc'),
             icon: <FolderOpen size={15} strokeWidth={1.5} />,
           },
         ]),
@@ -154,8 +157,8 @@ export function AgentConfigFields({
     })),
     {
       value: ADD_FOLDER_VALUE,
-      label: 'Adicionar pasta…',
-      description: 'Escolher uma pasta do computador',
+      label: t('agentes.projeto.adicionar'),
+      description: t('agentes.projeto.adicionarDesc'),
       icon: <FolderPlus size={15} strokeWidth={1.5} />,
     },
   ]
@@ -176,7 +179,7 @@ export function AgentConfigFields({
     ? [
         ...['', ...agente.models].map((m) => modelOption(agente, m)),
         ...(config.model && !agente.models.includes(config.model)
-          ? [{ value: config.model, label: config.model, description: 'Fora da lista desta conta' }]
+          ? [{ value: config.model, label: config.model, description: t('agentes.modelo.foraDaLista') }]
           : []),
       ]
     : []
@@ -186,24 +189,24 @@ export function AgentConfigFields({
       {showName && (
         <>
           <label htmlFor={`${prefixo}-name`} className={ROTULO}>
-            Nome (opcional)
+            {t('agentes.campo.nome')}
           </label>
           <input
             id={`${prefixo}-name`}
             autoFocus={autoFocus}
             value={config.name}
             onChange={(event) => config.setName(event.target.value)}
-            placeholder="Ex.: Agente de testes"
+            placeholder={t('agentes.campo.nomeEx')}
             className={`${CAMPO} mb-3`}
           />
           <label htmlFor={`${prefixo}-responsible`} className={ROTULO}>
-            Responsável (opcional)
+            {t('agentes.campo.responsavel')}
           </label>
           <input
             id={`${prefixo}-responsible`}
             value={config.responsible}
             onChange={(event) => config.setResponsible(event.target.value)}
-            placeholder="Ex.: Felipe"
+            placeholder={t('agentes.campo.responsavelEx')}
             maxLength={60}
             className={`${CAMPO} mb-3`}
           />
@@ -213,7 +216,7 @@ export function AgentConfigFields({
       {!isCloud && <AgentPresetFields config={config} />}
 
       <label htmlFor={`${prefixo}-agent`} className={ROTULO}>
-        Agente
+        {t('agentes.agente')}
       </label>
       <FelixoSelect
         id={`${prefixo}-agent`}
@@ -221,8 +224,8 @@ export function AgentConfigFields({
         autoFocus={autoFocus && !showName}
         onChange={(value) => config.changeAgent(value as AgentConfigValue)}
         options={agentOptions}
-        menuLabel="Agentes disponíveis"
-        aria-label="Agente"
+        menuLabel={t('agentes.disponiveis')}
+        aria-label={t('agentes.agente')}
         className="mb-3"
       />
 
@@ -239,14 +242,14 @@ export function AgentConfigFields({
           {config.agent.isLauncher ? (
             <div className="mb-3 rounded-sm bg-zinc-900/70 px-2 py-2 ring-1 ring-white/10">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-zinc-200">Configuração do Openia</p>
+                <p className="text-xs font-semibold text-zinc-200">{t('agentes.openia.configuracao')}</p>
                 <button
                   type="button"
                   onClick={config.refreshOpenia}
                   disabled={config.openiaLoading}
                   className="felixo-btn-icon rounded-sm p-0.5 text-zinc-500 hover:bg-white/5 hover:text-zinc-300 disabled:opacity-50"
-                  title="Atualizar interfaces, modelos e estado da chave"
-                  aria-label="Atualizar configuração do Openia"
+                  title={t('agentes.openia.atualizarDica')}
+                  aria-label={t('agentes.openia.atualizar')}
                 >
                   <RotateCw size={11} className={config.openiaLoading ? 'animate-spin' : undefined} />
                 </button>
@@ -264,7 +267,7 @@ export function AgentConfigFields({
                 disabled={config.openiaLoading || config.openiaInterfaces.length === 0}
                 loading={config.openiaLoading && config.openiaInterfaces.length === 0}
                 options={config.openiaInterfaces.length === 0
-                  ? [{ value: '', label: config.openiaLoading ? 'Carregando interfaces…' : 'Openia não disponível', disabled: true }]
+                  ? [{ value: '', label: config.openiaLoading ? t('agentes.openia.carregando') : t('agentes.openia.indisponivel'), disabled: true }]
                   : config.openiaInterfaces.map((item) => ({
                     value: item.key,
                     label: item.name,
@@ -272,8 +275,8 @@ export function AgentConfigFields({
                     icon: <span className="felixo-select-emoji" aria-hidden="true">{item.emoji}</span>,
                     searchText: `${item.name} ${item.key}`,
                   }))}
-                menuLabel="Interfaces disponíveis"
-                aria-label="Interface Openia"
+                menuLabel={t('agentes.openia.interfaces')}
+                aria-label={t('agentes.openia.interface')}
                 className="mb-2"
               />
               {selectedOpeniaInterface?.description && (
@@ -283,7 +286,7 @@ export function AgentConfigFields({
               )}
 
               <label htmlFor={`${prefixo}-openia-model`} className={ROTULO}>
-                Modelo
+                {t('agentes.modelo.rotulo')}
               </label>
               <FelixoSelect
                 id={`${prefixo}-openia-model`}
@@ -292,7 +295,7 @@ export function AgentConfigFields({
                 disabled={config.openiaLoading || config.openiaModels.length === 0}
                 loading={config.openiaLoading && config.openiaModels.length === 0}
                 options={[
-                  { value: '', label: 'Padrão da interface', description: 'Usar a configuração da interface' },
+                  { value: '', label: t('agentes.openia.padraoInterface'), description: t('agentes.openia.padraoInterfaceDesc') },
                   ...Object.entries(openiaModelGroups).flatMap(([vendor, models]) => models.map((item) => ({
                     value: item.id,
                     label: item.name,
@@ -303,21 +306,21 @@ export function AgentConfigFields({
                   }))),
                 ]}
                 searchable
-                searchPlaceholder="Buscar modelo…"
-                menuLabel="Modelos disponíveis"
-                aria-label="Modelo Openia"
+                searchPlaceholder={t('agentes.modelo.buscar')}
+                menuLabel={t('agentes.modelo.disponiveis')}
+                aria-label={t('agentes.openia.modelo')}
                 className="mb-2"
               />
               <p className="mb-2 text-[11px] leading-relaxed text-zinc-500">
                 {!config.openiaLoading && config.openiaModels.length === 0
-                  ? 'A lista de modelos do OpenRouter não carregou (sem rede ou Openia indisponível). Use o botão de atualizar acima para tentar de novo.'
+                  ? t('agentes.openia.listaFalhou')
                   : selectedOpeniaInterface?.supportsModelSelection
-                  ? 'O modelo escolhido será aplicado automaticamente antes da interface abrir.'
-                  : 'Esta interface usa a configuração própria dela; o Openia abrirá com o modelo padrão.'}
+                  ? t('agentes.openia.modeloAplicado')
+                  : t('agentes.openia.interfacePropria')}
               </p>
 
               <label htmlFor={`${prefixo}-openia-key`} className={ROTULO}>
-                Chave do OpenRouter
+                {t('agentes.openia.chave')}
               </label>
               <div className="mb-1.5 flex gap-1.5">
                 <input
@@ -329,8 +332,8 @@ export function AgentConfigFields({
                   placeholder={
                     config.openiaKeyConfigured
                       ? openiaKeyUsesSelectedAccount
-                        ? 'Chave desta conta já configurada'
-                        : 'Chave do sistema já configurada'
+                        ? t('agentes.openia.chaveContaConfigurada')
+                        : t('agentes.openia.chaveSistemaConfigurada')
                       : 'sk-or-…'
                   }
                   className="felixo-control min-w-0 flex-1 text-xs"
@@ -341,17 +344,17 @@ export function AgentConfigFields({
                   disabled={config.openiaSaving || !config.openiaKeyDraft.trim()}
                   className="felixo-btn felixo-secondary-action rounded-sm px-2 text-[11px] disabled:opacity-50"
                 >
-                  {config.openiaSaving ? 'Salvando…' : 'Salvar'}
+                  {config.openiaSaving ? t('agentes.salvando') : t('agentes.salvar')}
                 </button>
               </div>
               <p className="text-[11px] leading-relaxed text-zinc-500">
                 {config.openiaKeyConfigured
                   ? openiaKeyUsesSelectedAccount
-                    ? 'Chave desta conta configurada no armazenamento cifrado do Felixo; ela só será usada neste perfil.'
-                    : 'Chave do login do sistema configurada no armazenamento do Openia.'
+                    ? t('agentes.openia.chaveContaCofre')
+                    : t('agentes.openia.chaveSistemaCofre')
                   : openiaKeyUsesSelectedAccount
-                    ? 'A chave será guardada cifrada nesta conta e nunca ficará no canvas, no comando ou nos logs.'
-                    : 'A chave será enviada ao armazenamento do Openia para o login do sistema e não ficará no canvas.'}
+                    ? t('agentes.openia.chaveSeraConta')
+                    : t('agentes.openia.chaveSeraSistema')}
               </p>
               {config.openiaError && (
                 <p className="mt-2 text-[11px] leading-relaxed text-theme-error">{config.openiaError}</p>
@@ -365,15 +368,15 @@ export function AgentConfigFields({
                 <>
                   <div className="mb-1 flex items-center justify-between">
                     <label htmlFor={`${prefixo}-model`} className="block text-xs font-medium text-zinc-400">
-                      Modelo
+                      {t('agentes.modelo.rotulo')}
                     </label>
                     <button
                       type="button"
                       onClick={config.refresh}
                       disabled={config.refreshing}
                       className="felixo-btn-icon rounded-sm p-0.5 text-zinc-500 hover:bg-white/5 hover:text-zinc-300 disabled:opacity-50"
-                      title="Buscar de novo os modelos que as CLIs oferecem"
-                      aria-label="Atualizar lista de modelos"
+                      title={t('agentes.modelo.atualizarDica')}
+                      aria-label={t('agentes.modelo.atualizar')}
                     >
                       <RotateCw size={11} className={config.refreshing ? 'animate-spin' : undefined} />
                     </button>
@@ -384,9 +387,9 @@ export function AgentConfigFields({
                     onChange={config.changeModel}
                     options={modelOptions}
                     searchable
-                    searchPlaceholder="Buscar modelo…"
-                    menuLabel="Modelos disponíveis"
-                    aria-label="Modelo"
+                    searchPlaceholder={t('agentes.modelo.buscar')}
+                    menuLabel={t('agentes.modelo.disponiveis')}
+                    aria-label={t('agentes.modelo.rotulo')}
                     className={config.modelListNote ? 'mb-1' : 'mb-3'}
                   />
                 </>
@@ -397,57 +400,57 @@ export function AgentConfigFields({
               {config.modelOffer && (
                 <div role="alert" className="mb-3 rounded-md border border-amber-400/30 bg-amber-400/10 p-2 text-[11px] leading-relaxed text-amber-100">
                   <p>
-                    <strong>{config.modelOffer.model}</strong> não está mais nesta conta — usar{' '}
+                    <strong>{config.modelOffer.model}</strong> {t('agentes.modelo.foiRemovido')}{' '}
                     <strong>{config.modelOffer.suggestionLabel}</strong>?
                   </p>
                   <div className="mt-1.5 flex gap-1.5">
                     <button type="button" onClick={config.acceptModelOffer} className="felixo-btn rounded-sm felixo-primary-action px-2 py-1">
-                      Usar {config.modelOffer.suggestionLabel}
+                      {t('agentes.modelo.usar', { modelo: config.modelOffer.suggestionLabel })}
                     </button>
                     <button type="button" onClick={config.keepModel} className="felixo-btn rounded-sm bg-zinc-700 px-2 py-1 text-zinc-100 hover:bg-zinc-600">
-                      Manter {config.modelOffer.model}
+                      {t('agentes.modelo.manter', { modelo: config.modelOffer.model })}
                     </button>
                   </div>
                 </div>
               )}
               {!config.modelOffer && config.modelRetirement && (
                 <p className="mb-3 text-[11px] leading-relaxed text-amber-200/80">
-                  {config.model} sai de linha
                   {config.modelRetirement.retirementAt
-                    ? ` em ${new Date(config.modelRetirement.retirementAt).toLocaleDateString('pt-BR')}`
-                    : ''}
-                  ; a CLI indica {config.modelRetirement.model}.
+                    ? t('agentes.modelo.saiEm', {
+                        modelo: config.model,
+                        data: new Date(config.modelRetirement.retirementAt).toLocaleDateString(locale),
+                        novo: config.modelRetirement.model,
+                      })
+                    : t('agentes.modelo.sai', { modelo: config.model, novo: config.modelRetirement.model })}
                 </p>
               )}
               {agente?.id === 'gemini' && (
                 <p className="mb-3 text-[11px] leading-relaxed text-zinc-500">
-                  O Gemini CLI não lista os modelos da conta (a lista é fixa) e, para rodar, precisa de chave de API
-                  (uma conta por chave, no campo Conta, ou GEMINI_API_KEY no Login do sistema) ou de um projeto do
-                  Google Cloud.
+                  {t('agentes.modelo.gemini')}
                 </p>
               )}
 
               {config.effortLevels && (
                 <>
                   <label htmlFor={`${prefixo}-effort`} className={ROTULO}>
-                    Esforço de raciocínio
+                    {t('agentes.esforco.rotulo')}
                   </label>
                   <FelixoSelect
                     id={`${prefixo}-effort`}
                     value={config.effort}
                     onChange={config.setEffort}
                     options={[
-                      { value: '', label: 'Padrão', description: 'Configuração da CLI' },
+                      { value: '', label: t('agentes.esforco.padrao'), description: t('agentes.esforco.padraoDesc') },
                       ...config.effortLevels.map((level) => ({
                         value: level,
                         label: level,
-                        description: EFFORT_DESCRIPTION[level],
+                        description: EFFORT_DESCRIPTION[level] && t(EFFORT_DESCRIPTION[level]),
                       })),
                     ]}
                     searchable
-                    searchPlaceholder="Buscar esforço…"
-                    menuLabel="Esforço de raciocínio"
-                    aria-label="Esforço de raciocínio"
+                    searchPlaceholder={t('agentes.esforco.buscar')}
+                    menuLabel={t('agentes.esforco.rotulo')}
+                    aria-label={t('agentes.esforco.rotulo')}
                     className="mb-3"
                   />
                 </>
@@ -462,7 +465,7 @@ export function AgentConfigFields({
                 />
                 <span className="felixo-checkbox-copy">
                   <span className="felixo-checkbox-label">Yolo</span>
-                  <span className="felixo-checkbox-meta">Acesso total, sem confirmações</span>
+                  <span className="felixo-checkbox-meta">{t('agentes.yolo')}</span>
                 </span>
               </label>
 
@@ -484,11 +487,11 @@ export function AgentConfigFields({
                     className="felixo-checkbox"
                   />
                   <span className="felixo-checkbox-copy">
-                    <span className="felixo-checkbox-label">Modo fast</span>
+                    <span className="felixo-checkbox-label">{t('agentes.fast.titulo')}</span>
                     <span className="felixo-checkbox-meta">
                       {config.agent?.id === 'claude'
-                        ? 'Só no Opus. Cobra crédito pago, fora da assinatura; o app confirma ao abrir'
-                        : 'Mais rápido, gasta mais do limite'}
+                        ? t('agentes.fast.claude')
+                        : t('agentes.fast.outros')}
                     </span>
                   </span>
                 </label>
@@ -502,9 +505,9 @@ export function AgentConfigFields({
                     className="felixo-checkbox"
                   />
                   <span className="felixo-checkbox-copy">
-                    <span className="felixo-checkbox-label">Acompanhar pelo celular (Remote Control)</span>
+                    <span className="felixo-checkbox-label">{t('agentes.remoto.titulo')}</span>
                     <span className="felixo-checkbox-meta">
-                      Quem entrar na sua conta claude.ai dirige este agente, com as permissões dele
+                      {t('agentes.remoto.desc')}
                     </span>
                   </span>
                 </label>
@@ -518,9 +521,9 @@ export function AgentConfigFields({
                     className="felixo-checkbox"
                   />
                   <span className="felixo-checkbox-copy">
-                    <span className="felixo-checkbox-label">Usar o VS Code aberto nesta pasta</span>
+                    <span className="felixo-checkbox-label">{t('agentes.vscode.titulo')}</span>
                     <span className="felixo-checkbox-meta">
-                      O que você selecionar no editor vai junto com cada pedido (menos de arquivos .env)
+                      {t('agentes.vscode.desc')}
                     </span>
                   </span>
                 </label>
@@ -528,8 +531,8 @@ export function AgentConfigFields({
               {!isCloud && (config.agent?.id === 'codex' || config.agent?.id === 'gemini') && (
                 <p className="mb-3 text-[11px] leading-relaxed text-zinc-500">
                   {config.agent.id === 'codex'
-                    ? 'VS Code: com a pasta aberta nele, digite /ide on dentro do Codex.'
-                    : 'VS Code: o Gemini só se conecta pelo terminal do próprio VS Code.'}
+                    ? t('agentes.vscode.codex')
+                    : t('agentes.vscode.gemini')}
                 </p>
               )}
               {config.agent && receivesFolders(config.agent.id) && (
@@ -543,22 +546,22 @@ export function AgentConfigFields({
               {fastNote && <p className="mb-3 text-[11px] leading-relaxed text-zinc-500">{fastNote}</p>}
 
               <label htmlFor={`${prefixo}-planning-file`} className={ROTULO}>
-                Arquivo de planejamento
+                {t('agentes.planejamento.titulo')}
               </label>
               <div className="felixo-file-picker mb-3">
                 <input
                   id={`${prefixo}-planning-file`}
                   value={config.planningFile}
                   onChange={(event) => config.setPlanningFile(event.target.value)}
-                  placeholder="Caminho para um arquivo (opcional)"
+                  placeholder={t('agentes.planejamento.placeholder')}
                   className="felixo-control felixo-file-picker-input min-w-0 flex-1 text-xs"
                 />
                 <button
                   type="button"
                   onClick={() => planningFileInputRef.current?.click()}
                   className="felixo-file-picker-button felixo-btn-icon"
-                  title="Selecionar arquivo de planejamento"
-                  aria-label="Selecionar arquivo de planejamento"
+                  title={t('agentes.planejamento.selecionar')}
+                  aria-label={t('agentes.planejamento.selecionar')}
                 >
                   <FilePlus2 size={14} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -580,7 +583,7 @@ export function AgentConfigFields({
       )}
 
       <label htmlFor={`${prefixo}-project`} className={ROTULO}>
-        Projeto
+        {t('agentes.projeto.rotulo')}
       </label>
       <FelixoSelect
         id={`${prefixo}-project`}
@@ -588,9 +591,9 @@ export function AgentConfigFields({
         onChange={(value) => void handleProjectChange(value)}
         options={projectOptions}
         searchable={projects.length > 8}
-        searchPlaceholder="Buscar projeto…"
-        menuLabel="Projetos disponíveis"
-        aria-label="Projeto"
+        searchPlaceholder={t('agentes.projeto.buscar')}
+        menuLabel={t('agentes.projeto.disponiveis')}
+        aria-label={t('agentes.projeto.rotulo')}
         className="mb-3"
       />
       {allowWorktree && !isCloud && !config.isClaudeApi && config.agent && !config.agent.isLauncher && (
@@ -606,23 +609,24 @@ export function AgentConfigFields({
  * não há o que escolher, e o main continua valendo a global.
  */
 function CampoContaGithub({ prefixo, config }: { prefixo: string; config: AgentConfig }) {
+  const { t } = useI18n()
   const snapshot = config.githubSessions
   if (!snapshot) return null
   const issue = describeGithubChoice(config.githubSessionChoice, snapshot).issue
   const nota =
-    issue ?? (config.githubSessionNotice || (snapshot.sessions.length === 0 ? 'Para usar outra conta, entre no GitHub em Configurações → GitHub.' : ''))
+    issue ?? (config.githubSessionNotice || (snapshot.sessions.length === 0 ? t('agentes.github.outraConta') : ''))
   return (
     <>
       <label htmlFor={`${prefixo}-github`} className={ROTULO}>
-        Conta do GitHub
+        {t('agentes.github.conta')}
       </label>
       <FelixoSelect
         id={`${prefixo}-github`}
         value={config.githubSessionChoice}
         onChange={(value) => config.setGithubSessionChoice(value)}
         options={buildGithubChoiceOptions(snapshot, config.githubSessionChoice)}
-        menuLabel="Contas do GitHub"
-        aria-label="Conta do GitHub"
+        menuLabel={t('agentes.github.contas')}
+        aria-label={t('agentes.github.conta')}
         invalid={Boolean(issue)}
         className="mb-3"
       />
@@ -645,38 +649,38 @@ const NOVA_CONTA = '__nova__'
 const CONTAS_POR_CHAVE: Partial<
   Record<
     string,
-    { authKind: CliAccountAuthKind; opcao: string; descricao: string; naLista: string; aviso: string; campo: string }[]
+    { authKind: CliAccountAuthKind; opcao: MessageKey; descricao: MessageKey; naLista: MessageKey; aviso: MessageKey; campo: MessageKey }[]
   >
 > = {
   claude: [
     {
       authKind: 'api-key',
-      opcao: 'Nova conta por chave de API…',
-      descricao: 'Usa a chave da Anthropic, inclusive créditos do Agent SDK',
-      naLista: 'Chave de API · abre um bloco de conversa',
+      opcao: 'agentes.conta.novaChaveApi',
+      descricao: 'agentes.conta.anthropicDesc',
+      naLista: 'agentes.conta.anthropicNaLista',
       aviso:
-        'A conta guarda a chave de API da Anthropic (Console), cifrada pelo sistema. Ela abre um bloco de conversa, não o terminal.',
-      campo: 'Chave de API da Anthropic (sk-ant-…)',
+        'agentes.conta.anthropicAviso',
+      campo: 'agentes.conta.anthropicCampo',
     },
   ],
   gemini: [
     {
       authKind: 'gemini-api-key',
-      opcao: 'Nova conta por chave de API…',
-      descricao: 'Usa a chave da API do Gemini (Google AI Studio)',
-      naLista: 'Chave de API do Gemini',
+      opcao: 'agentes.conta.novaChaveApi',
+      descricao: 'agentes.conta.geminiDesc',
+      naLista: 'agentes.conta.geminiNaLista',
       aviso:
-        'A conta guarda a chave da API do Gemini, cifrada pelo sistema. O terminal dela recebe a chave, e o uso é cobrado nela.',
-      campo: 'Chave da API do Gemini',
+        'agentes.conta.geminiAviso',
+      campo: 'agentes.conta.geminiCampo',
     },
     {
       authKind: 'vertex-ai',
-      opcao: 'Nova conta por chave do Vertex AI…',
-      descricao: 'Usa uma chave de API do Google Cloud',
-      naLista: 'Chave do Vertex AI',
+      opcao: 'agentes.conta.novaChaveVertex',
+      descricao: 'agentes.conta.vertexDesc',
+      naLista: 'agentes.conta.vertexNaLista',
       aviso:
-        'A conta guarda uma chave de API do Google Cloud para o Vertex AI (modo expresso), cifrada pelo sistema. O terminal dela recebe a chave, e o uso é cobrado nela.',
-      campo: 'Chave de API do Google Cloud',
+        'agentes.conta.vertexAviso',
+      campo: 'agentes.conta.vertexCampo',
     },
   ],
 }
@@ -698,6 +702,7 @@ function CampoConta({
   /** A nuvem usa uma conta fixa: a cadeia escolheria a conta por conta própria. */
   permitirCadeia?: boolean
 }) {
+  const { t } = useI18n()
   const [criando, setCriando] = useState(false)
   const [tipoPorChave, setTipoPorChave] = useState<CliAccountAuthKind | null>(null)
   const [nome, setNome] = useState('')
@@ -737,7 +742,7 @@ function CampoConta({
     } catch (error) {
       // IPC rejeitado (criar, guardar a chave, desfazer): "Criando…" não pode ficar preso até remontar.
       setSalvando(false)
-      setErro(mensagemDeFalha(error, 'Não foi possível criar a conta.'))
+      setErro(mensagemDeFalha(error, t('agentes.conta.falhaCriar')))
       return
     }
 
@@ -772,7 +777,7 @@ function CampoConta({
         setErroRemocao(resultado.message)
       }
     } catch {
-      setErroRemocao('Não foi possível remover a conta.')
+      setErroRemocao(t('agentes.conta.falhaRemover'))
     } finally {
       setRemovendo(false)
     }
@@ -781,7 +786,7 @@ function CampoConta({
   return (
     <>
       <label htmlFor={`${prefixo}-account`} className={ROTULO}>
-        Conta
+        {t('agentes.conta.rotulo')}
       </label>
       <div className="mb-3 flex items-center gap-1.5">
         <FelixoSelect
@@ -801,16 +806,16 @@ function CampoConta({
           options={[
             {
               value: '',
-              label: 'Login do sistema',
-              description: 'Sessão atual do computador',
+              label: t('agentes.conta.loginSistema'),
+              description: t('agentes.conta.sessaoAtual'),
               icon: <UserRound size={15} strokeWidth={1.5} />,
             },
             ...(mostraCadeia
               ? [
                   {
                     value: CHAIN_ACCOUNT_VALUE,
-                    label: 'Automática (cadeia)',
-                    description: 'A cadeia escolhe a conta apta; abrir confirma',
+                    label: t('agentes.conta.cadeia'),
+                    description: t('agentes.conta.cadeiaDesc'),
                     icon: <Link2 size={15} strokeWidth={1.5} />,
                   },
                 ]
@@ -821,25 +826,25 @@ function CampoConta({
               return {
                 value: conta.id,
                 label: conta.label,
-                description: porChave?.naLista ?? 'Perfil local',
+                description: porChave ? t(porChave.naLista) : t('agentes.conta.perfilLocal'),
                 icon: <Icone size={15} strokeWidth={1.5} />,
               }
             }),
             {
               value: NOVA_CONTA,
-              label: 'Nova conta…',
-              description: 'Cadastrar outro perfil de login',
+              label: t('agentes.conta.nova'),
+              description: t('agentes.conta.novaDesc'),
               icon: <UserRound size={15} strokeWidth={1.5} />,
             },
             ...tiposPorChave.map((tipo) => ({
               value: `${NOVA_CONTA}${tipo.authKind}`,
-              label: tipo.opcao,
-              description: tipo.descricao,
+              label: t(tipo.opcao),
+              description: t(tipo.descricao),
               icon: <KeyRound size={15} strokeWidth={1.5} />,
             })),
           ]}
-          menuLabel="Contas disponíveis"
-          aria-label="Conta"
+          menuLabel={t('agentes.conta.disponiveis')}
+          aria-label={t('agentes.conta.rotulo')}
           invalid={Boolean(problemaDeConta)}
           className="min-w-0 flex-1"
         />
@@ -847,14 +852,14 @@ function CampoConta({
         {contaAtual && (
           <button
             type="button"
-            title={`Remover "${contaAtual.label}" e apagar o login dela`}
-            aria-label={`Remover a conta "${contaAtual.label}"`}
+            title={t('agentes.conta.removerDica', { nome: contaAtual.label })}
+            aria-label={t('agentes.conta.removerRotulo', { nome: contaAtual.label })}
             onClick={() => void remover()}
             disabled={removendo}
             className="felixo-btn flex shrink-0 items-center gap-1 rounded-sm bg-theme-error/10 px-2 py-1.5 text-[11px] text-theme-error hover:bg-theme-error/20 disabled:cursor-wait disabled:opacity-50"
           >
             <Trash2 size={13} aria-hidden="true" />
-            {removendo ? 'Removendo…' : 'Remover'}
+            {removendo ? t('agentes.removendo') : t('agentes.remover')}
           </button>
         )}
       </div>
@@ -871,7 +876,7 @@ function CampoConta({
               onClick={() => config.retryAccountList()}
               className="felixo-btn shrink-0 rounded-sm bg-theme-error/10 px-2 py-1 text-[11px] text-theme-error hover:bg-theme-error/20"
             >
-              Tentar de novo
+              {t('agentes.tentarDeNovo')}
             </button>
           )}
         </div>
@@ -883,7 +888,7 @@ function CampoConta({
           className={`-mt-2 mb-3 text-[11px] leading-snug ${config.claudeApiIssue ? 'text-theme-error' : 'text-zinc-500'}`}
         >
           {config.claudeApiIssue ??
-            'Abre um bloco de conversa em vez do terminal: o Claude Code roda sem a tela dele e cobra pela chave (inclusive créditos promocionais do Agent SDK).'}
+            t('agentes.conta.api')}
         </p>
       )}
 
@@ -895,15 +900,15 @@ function CampoConta({
         >
           <p className="min-w-0 flex-1">
             {config.chainPreview?.status === 'ready'
-              ? `${config.chainPreview.summary} Abrir confirma essa conta.`
-              : 'A cadeia está escolhendo a conta…'}
+              ? t('agentes.conta.cadeiaPronta', { resumo: config.chainPreview.summary })
+              : t('agentes.conta.cadeiaEscolhendo')}
           </p>
           <button
             type="button"
             onClick={() => config.refreshChainPreview()}
             className="felixo-btn shrink-0 rounded-sm bg-white/6 px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/12"
           >
-            Recalcular
+            {t('agentes.recalcular')}
           </button>
         </div>
       )}
@@ -916,7 +921,7 @@ function CampoConta({
 
       {config.accounts.length > 0 && !contaAtual && !criando && !problemaDeConta && !viaCadeia && (
         <p className="-mt-2 mb-3 text-[11px] leading-snug text-zinc-600">
-          Selecione um perfil para abrir nele ou removê-lo.
+          {t('agentes.conta.selecione')}
         </p>
       )}
 
@@ -930,17 +935,17 @@ function CampoConta({
         <div className="mb-3 rounded-sm border border-white/10 bg-black/20 p-2">
           <p className="mb-2 text-[11px] leading-snug text-zinc-500">
             {contaPorChave
-              ? contaPorChave.aviso
+              ? t(contaPorChave.aviso)
               : pedeChave
-                ? 'A conta guarda a chave do OpenRouter, cifrada pelo sistema.'
-                : 'A conta começa sem login: a própria CLI conduz a entrada na primeira vez que você abrir um terminal nela.'}
+                ? t('agentes.conta.avisoOpenRouter')
+                : t('agentes.conta.avisoSemLogin')}
           </p>
 
           <input
             value={nome}
             autoFocus
             onChange={(event) => setNome(event.target.value)}
-            placeholder="Nome da conta (ex.: pessoal)"
+            placeholder={t('agentes.conta.nome')}
             className={`${CAMPO} mb-2`}
           />
 
@@ -949,8 +954,8 @@ function CampoConta({
               value={chave}
               type="password"
               onChange={(event) => setChave(event.target.value)}
-              placeholder={contaPorChave?.campo ?? 'Chave do OpenRouter'}
-              aria-label={contaPorChave?.campo ?? 'Chave do OpenRouter'}
+              placeholder={t(contaPorChave?.campo ?? 'agentes.openia.chave')}
+              aria-label={t(contaPorChave?.campo ?? 'agentes.openia.chave')}
               className={`${CAMPO} mb-2`}
             />
           )}
@@ -965,7 +970,7 @@ function CampoConta({
               onClick={() => void criar()}
               className="felixo-btn flex-1 rounded-sm bg-zinc-700 px-2 py-1 text-xs text-zinc-100 hover:bg-zinc-600 disabled:opacity-40"
             >
-              {salvando ? 'Criando…' : 'Criar conta'}
+              {salvando ? t('agentes.criando') : t('agentes.conta.criar')}
             </button>
             <button
               type="button"
@@ -976,7 +981,7 @@ function CampoConta({
               }}
               className="felixo-btn rounded-sm px-2 py-1 text-xs text-zinc-400 hover:bg-white/6"
             >
-              Cancelar
+              {t('agentes.cancelar')}
             </button>
           </div>
         </div>
