@@ -17,6 +17,10 @@
  * (`devtools:main-eval`: perfil de hardware, `clis:setup-status`, `external-links:open-failed`). Fora daqui,
  * como lacuna no inventário: a volta automática da placa de vídeo (estado de máquina), o card do tutorial
  * junto do aviso de link, e a barra de status e a dock sob a sugestão do Modo Performance.
+ *
+ * Três cenários são de comportamento, o que só um app rodando mostra (task 42291f95-497e-8199-99e2-e7703485d803): a
+ * sugestão do Modo Performance respondida, a tela de recuperação num erro de render real e as alças com mouse e setas.
+ * Neles o passo que não acontece lança, e não vira `problema`.
  */
 
 const { SUBPIXEL, intersects } = require('./canvas-smoke-onboarding-geometry.cjs')
@@ -578,6 +582,77 @@ async function checarAlcasDoDialogoSobBotoes(page) {
 }
 
 /**
+ * O arrasto com o mouse de verdade (o modal é centralizado: cresce o dobro do que o ponteiro andou), as setas, o
+ * tamanho lembrado e o Home, no diálogo "Passar" aberto. Soltar o mouse não pode fechar o diálogo.
+ */
+async function checarAlcasComMouseESetas(page) {
+  const caso = { width: 1280, height: 800 }
+  await definirJanela(page, caso)
+  await page.evaluate(() => localStorage.removeItem('felixo:dialog-size:handoff'))
+  await enquadrarTodos(page)
+  await abrirDialogoDeHandoff(page)
+  await terminarAnimacoes(page, ['[role="dialog"][aria-modal="true"]', '[data-canvas-terminal-drawer]'])
+  // offsetWidth/Height são o tamanho de layout: a animação de entrada do painel não os distorce.
+  const medir = () =>
+    page.evaluate(() => {
+      const moldura = document.querySelector('[data-felixo-dialog-handle]')?.parentElement
+      if (!moldura) return null
+      return { width: moldura.offsetWidth, height: moldura.offsetHeight, salvo: localStorage.getItem('felixo:dialog-size:handoff') }
+    })
+  const esperar = async ({ width, height }, passo) => {
+    await page
+      .waitForFunction(
+        ([w, h]) => {
+          const moldura = document.querySelector('[data-felixo-dialog-handle]')?.parentElement
+          return moldura?.offsetWidth === w && moldura?.offsetHeight === h
+        },
+        [width, height],
+        { timeout: INTERACTION_TIMEOUT_MS, polling: POLLING_MS },
+      )
+      .catch(async () => {
+        throw new Error(`[canvas-sobreposicoes] alças, ${passo}: esperava ${width}x${height}, medido ${JSON.stringify(await medir())}`)
+      })
+  }
+  const exigirSalvo = async (esperado, passo) => {
+    const { salvo } = await medir()
+    if (salvo !== esperado) throw new Error(`[canvas-sobreposicoes] alças, ${passo}: tamanho salvo ${salvo}, esperava ${esperado}`)
+  }
+
+  const original = await medir()
+  const canto = await page.locator('[data-felixo-dialog-handle="corner"]').boundingBox()
+  const x = canto.x + canto.width / 2
+  const y = canto.y + canto.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 40, y - 30, { steps: 4 })
+  const arrastado = { width: original.width + 80, height: original.height - 60 }
+  await esperar(arrastado, 'arrasto do canto')
+  await page.mouse.up()
+  await exigirSalvo(JSON.stringify(arrastado), 'depois do arrasto')
+
+  // Uma seta vale 24 px de cada lado; a alça da direita só mexe na largura, a de baixo só na altura.
+  let atual = arrastado
+  for (const [alca, tecla, largura, altura] of [
+    ['right', 'ArrowRight', 48, 0],
+    ['bottom', 'ArrowDown', 0, 48],
+    ['right', 'ArrowLeft', -48, 0],
+    ['bottom', 'ArrowUp', 0, -48],
+    ['corner', 'ArrowRight', 48, 0],
+  ]) {
+    await page.locator(`[data-felixo-dialog-handle="${alca}"]`).focus()
+    await page.keyboard.press(tecla)
+    atual = { width: atual.width + largura, height: atual.height + altura }
+    await esperar(atual, `${tecla} na alça ${alca}`)
+  }
+  await exigirSalvo(JSON.stringify(atual), 'depois das setas')
+  await page.keyboard.press('Home')
+  await esperar(original, 'Home volta ao original')
+  await exigirSalvo(null, 'depois do Home')
+  await fecharDialogoDeHandoff(page)
+  return [resultado('alcas-mouse-e-setas', caso, { original, arrastado }, [])]
+}
+
+/**
  * Risco: `nodes.ts` → menu de perfil da Página Web (z-70, em portal) ficar solto depois do zoom: o
  * menu é posicionado só ao abrir, então tem de fechar quando o canvas se move.
  */
@@ -682,13 +757,30 @@ async function mainEval(page, expressao) {
   return page.evaluate((fonte) => window.felixo.devtools.mainEval(fonte), expressao)
 }
 
-async function checarAvisosFlutuantesJuntos(page) {
-  const resultados = []
-  // O perfil é lido ao montar: troca o handler e recarrega. O handler de webContents vence o do ipcMain.
+const PERFIL_DE_POUCAS_CPUS = '{ logicalCpuCount: 2, lowCpu: true, lowCpuThreshold: 4, suggestPerformanceMode: true }'
+
+/** Troca, no processo principal, o perfil de CPU que o renderer lê ao montar (o handler de webContents vence o do ipcMain). `perfil` é JavaScript. */
+async function forjarPerfilDeHardware(page, perfil) {
   await mainEval(
     page,
-    `(() => { const ipc = mainWindow.webContents.ipc; ipc.removeHandler('hardware:get-profile'); ipc.handle('hardware:get-profile', () => ({ logicalCpuCount: 2, lowCpu: true, lowCpuThreshold: 4, suggestPerformanceMode: true })); return true })()`,
+    `(() => { const ipc = mainWindow.webContents.ipc; ipc.removeHandler('hardware:get-profile'); ipc.handle('hardware:get-profile', () => (${perfil})); return true })()`,
   )
+}
+
+async function devolverPerfilDeHardware(page) {
+  await mainEval(page, `mainWindow.webContents.ipc.removeHandler('hardware:get-profile')`)
+}
+
+/** Apaga a resposta à sugestão e a preferência do Modo Performance, para o próximo cenário não herdar. */
+async function limparRespostaDaSugestao(page) {
+  await page.evaluate(() => {
+    for (const chave of ['felixo-ai-core.performance-suggestion', 'felixo-ai-core.performance-mode.v1']) localStorage.removeItem(chave)
+  })
+}
+
+async function checarAvisosFlutuantesJuntos(page) {
+  const resultados = []
+  await forjarPerfilDeHardware(page, PERFIL_DE_POUCAS_CPUS)
   try {
     for (const caso of VIEWPORTS_DOS_RISCOS) {
       await page.evaluate(() => {
@@ -767,9 +859,83 @@ async function checarAvisosFlutuantesJuntos(page) {
       resultados.push(resultado('avisos-flutuantes-juntos', caso, medidas, problemas))
     }
   } finally {
-    await mainEval(page, `mainWindow.webContents.ipc.removeHandler('hardware:get-profile')`).catch(() => {})
+    await devolverPerfilDeHardware(page).catch(() => {})
   }
   return resultados
+}
+
+/** "Ligar o Modo Performance?" desenhada num app rodando: o × só dispensa, "Ligar Modo Performance" liga, e respondida não volta. */
+async function checarSugestaoDoModoPerformance(page) {
+  // O canvas carregado tem uma sugestão própria com o mesmo título; a de hardware é a que fala deste computador.
+  const sugestao = page.locator(SELETOR_AVISO_FIXO).filter({ hasText: 'Este computador tem' })
+  const recarregar = async () => {
+    await page.reload()
+    await page.waitForSelector('.felixo-zoom-pill', { timeout: HYDRATION_TIMEOUT_MS })
+  }
+  const medidas = {}
+  await forjarPerfilDeHardware(page, PERFIL_DE_POUCAS_CPUS)
+  try {
+    for (const [botao, ligaOModo] of [
+      ['Dispensar sugestão do Modo Performance', false],
+      ['Ligar Modo Performance', true],
+    ]) {
+      await limparRespostaDaSugestao(page)
+      await recarregar()
+      await sugestao.waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
+      await sugestao.getByRole('button', { name: botao }).dispatchEvent('click')
+      await sugestao.waitFor({ state: 'detached', timeout: INTERACTION_TIMEOUT_MS })
+      const depois = await page.evaluate(() => ({
+        resposta: localStorage.getItem('felixo-ai-core.performance-suggestion'),
+        modoLigado: document.documentElement.dataset.performanceMode === 'on',
+      }))
+      medidas[botao] = depois
+      if (depois.resposta !== 'answered' || depois.modoLigado !== ligaOModo) {
+        throw new Error(`[canvas-sobreposicoes] sugestão do Modo Performance, "${botao}": ${JSON.stringify(depois)}`)
+      }
+      await recarregar()
+      // O app pede o perfil ao montar; depois desta segunda resposta a primeira já chegou.
+      await page.evaluate(() => window.felixo.hardware.getProfile())
+      await page.waitForTimeout(300)
+      if (await sugestao.count()) throw new Error(`[canvas-sobreposicoes] a sugestão do Modo Performance voltou depois de "${botao}"`)
+    }
+  } finally {
+    await devolverPerfilDeHardware(page).catch(() => {})
+    await limparRespostaDaSugestao(page).catch(() => {})
+  }
+  return [resultado('sugestao-modo-performance', { width: 1280, height: 800 }, medidas, [])]
+}
+
+/**
+ * A tela "A interface não conseguiu carregar" num erro de render real, sem gancho no código do app: um número de CPUs que
+ * não vira texto faz a sugestão do Modo Performance lançar durante o render. "Recarregar interface" com o erro mantido
+ * volta à mesma tela; sem ele, volta ao canvas.
+ */
+async function checarTelaDeRecuperacao(page) {
+  const recarregarInterface = page.getByRole('button', { name: 'Recarregar interface' })
+  const clicarERecarregar = async () => {
+    await page.evaluate(() => { window.__antesDaRecarga = true })
+    await recarregarInterface.dispatchEvent('click')
+    await page.waitForFunction(() => !window.__antesDaRecarga, null, { timeout: HYDRATION_TIMEOUT_MS, polling: POLLING_MS })
+  }
+  await limparRespostaDaSugestao(page)
+  await forjarPerfilDeHardware(page, '{ logicalCpuCount: { toString: null, valueOf: null }, lowCpu: true, suggestPerformanceMode: true }')
+  try {
+    await page.reload()
+    await recarregarInterface.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
+    if (await page.locator('.felixo-zoom-pill').count()) throw new Error('[canvas-sobreposicoes] tela de recuperação: o canvas continua desenhado')
+    await clicarERecarregar()
+    await recarregarInterface.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
+    await devolverPerfilDeHardware(page)
+    await clicarERecarregar()
+    await page.waitForSelector('.felixo-zoom-pill', { timeout: HYDRATION_TIMEOUT_MS })
+  } finally {
+    await devolverPerfilDeHardware(page).catch(() => {})
+  }
+  const registros = await page.evaluate(async () =>
+    (await window.felixo.qaLogger.getEntries()).filter((entrada) => entrada.scope === 'renderer:recovery-boundary').length,
+  )
+  if (!registros) throw new Error('[canvas-sobreposicoes] tela de recuperação: a falha não chegou ao QA Logger')
+  return [resultado('tela-de-recuperacao', { width: 1280, height: 800 }, { registros }, [])]
 }
 
 /**
@@ -1141,8 +1307,11 @@ const CENARIOS = [
   { risco: 'painel-sobre-pilula-de-zoom', inventario: 'chrome.ts (Pílula de zoom)', medir: checarPainelDeFerramentaSobPilulaDeZoom },
   { risco: 'detalhes-e-ferramenta', inventario: 'terminal.ts (Detalhes do terminal)', medir: checarDetalhesDoTerminalComFerramenta },
   { risco: 'alcas-sobre-botoes', inventario: 'overlays.ts (Alças de redimensionar)', medir: checarAlcasDoDialogoSobBotoes },
+  { risco: 'alcas-mouse-e-setas', inventario: 'overlays.ts (Alças de redimensionar)', medir: checarAlcasComMouseESetas },
   { risco: 'menu-perfil-acompanha-zoom', inventario: 'nodes.ts (Menu de perfil da Página Web)', medir: checarMenuDoPerfilAcompanhaOZoom },
   { risco: 'avisos-flutuantes-juntos', inventario: 'overlays.ts (avisos de baixo)', medir: checarAvisosFlutuantesJuntos },
+  { risco: 'sugestao-modo-performance', inventario: 'overlays.ts (Avisos de hardware)', medir: checarSugestaoDoModoPerformance },
+  { risco: 'tela-de-recuperacao', inventario: 'overlays.ts (Tela de recuperação)', medir: checarTelaDeRecuperacao },
   { risco: 'pedido-de-navegador-do-agente', inventario: 'terminal.ts (Pedido de agente para abrir página)', medir: checarPedidoDeNavegadorDoAgente },
   { risco: 'terminal-minimo-com-retomada', inventario: 'terminal.ts (Bloco Terminal)', medir: checarTerminalMinimoComRetomada },
   { risco: 'excalidraw-popover-em-bloco-pequeno', inventario: 'nodes.ts (Excalidraw)', medir: checarPopoverDoExcalidrawEmBlocoPequeno },
@@ -1211,8 +1380,11 @@ module.exports = {
   FAIXA_MINIMA_DO_CANVAS,
   TASK_SOBREPOSICOES,
   VIEWPORTS_DOS_RISCOS,
+  checarAlcasComMouseESetas,
   checarAlcasDoDialogoSobBotoes,
   checarAvisosFlutuantesJuntos,
+  checarSugestaoDoModoPerformance,
+  checarTelaDeRecuperacao,
   checarDetalhesDoTerminalComFerramenta,
   checarGitEAvisoDeClisComGavetaAberta,
   checarPopoverDoExcalidrawEmBlocoPequeno,

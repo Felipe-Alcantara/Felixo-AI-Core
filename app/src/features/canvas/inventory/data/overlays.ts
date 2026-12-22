@@ -523,7 +523,7 @@ export const overlaySurfaces: InventoryElement[] = [
     ],
     gaps: [
       {
-        what: 'O indicador e os botões são testados na árvore de elementos, e o serviço (auto-updater.cjs) com electron e electron-updater falsos; o ciclo verificar → baixar → reiniciar contra um feed real só existe no app publicado.',
+        what: 'Limite, sem check de smoke: o ciclo verificar → baixar → reiniciar não roda em instância de teste. O auto-updater.cjs recusa app não empacotado, porta de automação e perfil isolado (blockedReason), porque a instância de teste baixaria o instalador para a pasta do app em uso e o instalaria por cima ao fechar; um feed local exigiria um app empacotado e instalado sem essas travas. O indicador, os botões e o serviço (electron e electron-updater falsos, com as recusas) têm teste; o ciclo real só se confere atualizando um app instalado de uma release para a seguinte.',
         risk: 'baixo',
         task: '42291f95-497e-8199-99e2-e7703485d803',
       },
@@ -776,6 +776,7 @@ export const overlaySurfaces: InventoryElement[] = [
     tests: [
       { file: 'src/features/shared/ipc/ipc-failures.test.ts' },
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarAvisosFlutuantesJuntos' },
+      { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarSugestaoDoModoPerformance' },
       { file: 'src/features/shared/performance/performance-suggestion.test.ts' },
       { file: 'src/features/shared/graphics/gpu-status-store.test.ts' },
       { file: 'electron/core/hardware-profile.test.cjs' },
@@ -784,11 +785,6 @@ export const overlaySurfaces: InventoryElement[] = [
       { file: 'src/features/shared/hardware/HardwareNotices.test.ts' },
     ],
     gaps: [
-      {
-        what: '"Ligar Modo Performance", "Agora não" e o × são clicados na árvore do NoticeToast, e a resposta (grava, esconde, liga só no "sim") é testada à parte; o ramo da sugestão, que depende do perfil de CPU vindo de um efeito, nunca é desenhado em teste, e o SB1/SB2 só o veem quando a máquina tem poucas CPUs.',
-        risk: 'baixo',
-        task: '42291f95-497e-8199-99e2-e7703485d803',
-      },
       {
         what: 'O aviso da placa de vídeo nunca foi visto rodando: depende de uma volta automática de GPU real.',
         risk: 'médio',
@@ -855,14 +851,8 @@ export const overlaySurfaces: InventoryElement[] = [
     persistence: ['localStorage felixo:dialog-size:<id> (no canvas, felixo:dialog-size:handoff)'],
     ipc: [],
     dependsOn: ['useResizableDialog', 'readDialogSize', 'writeDialogSize', 'clearDialogSize', 'clampDialogSize', 'resizeCentered', 'swallowNextClick'],
-    tests: [{ file: 'src/features/canvas/components/block-load-failures.test.ts' }, { file: 'src/features/shared/dialog/dialog-sizing.test.ts' }, { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarAlcasDoDialogoSobBotoes' }, { file: 'src/features/shared/dialog/DialogResizeHandles.test.ts' }],
-    gaps: [
-      {
-        what: 'As setas, Home, Enter, o duplo clique, o início do arrasto e o clique que não sobe são testados na árvore das alças; o arrasto real do mouse e as setas no HandoffDialog aberto num app rodando não.',
-        risk: 'baixo',
-        task: '42291f95-497e-8199-99e2-e7703485d803',
-      },
-    ],
+    tests: [{ file: 'src/features/canvas/components/block-load-failures.test.ts' }, { file: 'src/features/shared/dialog/dialog-sizing.test.ts' }, { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarAlcasDoDialogoSobBotoes' }, { file: 'src/features/shared/dialog/DialogResizeHandles.test.ts' }, { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarAlcasComMouseESetas' }],
+    gaps: [],
     overlap:
       'absolute z 10 dentro da moldura do modal (z 60): borda direita (w-2, top-6 bottom-6), inferior (h-2, left-6 right-6) e canto (20 px). swallowNextClick engole o clique de soltar fora da moldura, que fecharia o modal.',
   },
@@ -887,14 +877,12 @@ export const overlaySurfaces: InventoryElement[] = [
     persistence: ['nenhuma (o reload relê o canvas salvo pelo processo principal)'],
     ipc: ['qa-logger:log'],
     dependsOn: ['React error boundary (getDerivedStateFromError, componentDidCatch)'],
-    tests: [{ file: SMOKE_TUTORIAL, check: 'sa10' }, { file: 'src/RendererRecoveryBoundary.test.ts' }],
-    gaps: [
-      {
-        what: 'A tela, "Recarregar interface" (window.location.reload) e o registro no QA Logger são testados chamando o boundary; um erro de render real num app rodando nunca é provocado (a renderização no servidor não aciona o boundary), e o SA10 só confere que a falha do tutorial NÃO mostra a tela.',
-        risk: 'baixo',
-        task: '42291f95-497e-8199-99e2-e7703485d803',
-      },
+    tests: [
+      { file: SMOKE_TUTORIAL, check: 'sa10' },
+      { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarTelaDeRecuperacao' },
+      { file: 'src/RendererRecoveryBoundary.test.ts' },
     ],
+    gaps: [],
     overlap: 'Substitui a árvore inteira (h-screen w-screen, bg zinc-950): não há sobreposição; os avisos de hardware e de links somem junto com o App.',
   },
 ]
