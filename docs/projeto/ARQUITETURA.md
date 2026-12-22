@@ -2540,6 +2540,9 @@ com `felixo context read "<nome>"` (ou `felixo contexto ler "<nome>"`); o shim
 instalado pelo próprio app resolve o `userData` ativo no Linux, macOS ou
 Windows. Nome inválido, traversal, arquivo ausente e erro de permissão são
 falhas explícitas; o agente não deve escolher outro artefato silenciosamente.
+No erro de sistema (permissão negada, arquivo em uso), a resposta e o registro
+QA levam só o código e o nome do artefato: a mensagem do Node traz o caminho
+absoluto do perfil, com o nome da conta, e fica de fora.
 
 Os caminhos são resolvidos pelo `app.getPath('userData')`, não ficam dentro do
 repositório do usuário e não devem ser documentados com caminhos privados ou

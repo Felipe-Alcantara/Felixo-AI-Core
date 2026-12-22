@@ -224,6 +224,11 @@ async function executarContexto(argumentos, dependencies = {}) {
       codigo: 0,
     }
   } catch (error) {
+    // O erro do sistema (EPERM, EACCES, EBUSY…) traz o caminho absoluto do perfil na
+    // mensagem do Node: daqui só saem o código e o nome, para o agente e para o QA.
+    const mensagem = error?.code
+      ? `${error.code}: não foi possível abrir o artefato ${name.trim()}.`
+      : error instanceof Error ? error.message : 'Não foi possível ler o artefato de contexto.'
     try {
       const metadata = typeof dependencies.deliveryMetadata === 'object'
         ? dependencies.deliveryMetadata
@@ -238,7 +243,7 @@ async function executarContexto(argumentos, dependencies = {}) {
         ...metadata,
         artifactId: safeArtifactId,
         state: 'failed',
-        error: error instanceof Error ? error.message : String(error),
+        error: mensagem,
       })
     } catch {
       // Best effort: preserve the original read error and exit code.
@@ -253,7 +258,7 @@ async function executarContexto(argumentos, dependencies = {}) {
 
     return {
       saida: '',
-      erro: error instanceof Error ? error.message : 'Não foi possível ler o artefato de contexto.',
+      erro: mensagem,
       codigo: 2,
     }
   }

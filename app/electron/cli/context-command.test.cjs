@@ -310,6 +310,31 @@ test('erro que não é de arquivo ausente não vira nova tentativa nem leitura d
   assert.deepEqual(esperas, [])
 })
 
+test('leitura negada não leva o caminho do perfil, nem na resposta nem no registro QA', async () => {
+  const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'felixo-context-cli-caminho-'))
+  const deliveryLogDirectory = path.join(root, 'logs', 'qa')
+  const name = 'felixo-context-123-abc-handoff.txt'
+
+  try {
+    for (const code of ['EPERM', 'EACCES']) {
+      const result = await executarContexto(['read', name], {
+        getContextDir: () => path.join(root, 'context-deliveries'),
+        deliveryLogDirectory,
+        // Como o Node faz: a mensagem do erro de sistema traz o caminho absoluto.
+        readFile: async (filePath) => {
+          throw Object.assign(new Error(`${code}: operation not permitted, open '${filePath}'`), { code })
+        },
+      })
+
+      assert.equal(result.codigo, 2)
+      assert.equal(result.erro, `${code}: não foi possível abrir o artefato ${name}.`)
+      assert.equal((await eventosQa(deliveryLogDirectory)).at(-1).details.error, result.erro)
+    }
+  } finally {
+    await fsp.rm(root, { recursive: true, force: true })
+  }
+})
+
 test('permissão negada pelo Windows (EPERM) não vira nova tentativa e a resposta leva o código do erro', async () => {
   const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'felixo-context-cli-eperm-'))
   const deliveryLogDirectory = path.join(root, 'logs', 'qa')
@@ -397,6 +422,7 @@ test(
       const negada = await executarContexto(['read', name], { getContextDir: () => contextDir, deliveryLogDirectory })
       assert.equal(negada.codigo, 2)
       assert.match(negada.erro, /EPERM/)
+      assert.ok(!negada.erro.includes(root), 'o erro real do Windows não pode levar o caminho do perfil')
 
       await liberarArquivo()
       const liberada = await executarContexto(['read', name], { getContextDir: () => contextDir, deliveryLogDirectory })
