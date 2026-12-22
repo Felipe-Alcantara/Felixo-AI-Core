@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountSwitchDialog } from './AccountSwitchDialog'
 import { AgentQuestionDialog } from './AgentQuestionDialog'
+import { shouldCloseOnOutsideClick } from './terminal-drawer-pin'
 import type { AccountSwitchDialogBinding } from '../hooks/useAccountContinuation'
 import { makeCandidate, makeProposal } from '../services/__fixtures__/account-chain-fixtures'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
@@ -54,6 +55,13 @@ describe('AccountSwitchDialog (clique)', () => {
     const marcado = screen.getAllByRole('radio').find((r) => (r as HTMLInputElement).checked) as HTMLInputElement
     expect(marcado).toBeTruthy()
     expect(document.activeElement).toBe(marcado)
+  })
+
+  it('clicar no diálogo não conta como clique fora da gaveta aberta atrás', () => {
+    abrir(ligar())
+    const gaveta = document.createElement('div')
+    expect(shouldCloseOnOutsideClick(false, gaveta, screen.getByRole('dialog'))).toBe(false)
+    expect(shouldCloseOnOutsideClick(false, gaveta, document.body)).toBe(true)
   })
 
   it('Trocar de conta confirma com o destino escolhido, "enviar o texto" ligado e sem reconhecer origem ativa', () => {
