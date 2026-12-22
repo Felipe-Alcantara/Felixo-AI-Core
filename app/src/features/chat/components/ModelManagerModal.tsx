@@ -106,6 +106,7 @@ export function ModelManagerModal({
   const [officialClis, setOfficialClis] = useState<OfficialCliCatalogItem[]>([])
   const [isLoadingOfficialClis, setIsLoadingOfficialClis] = useState(false)
   const [busyOfficialCliId, setBusyOfficialCliId] = useState<string | null>(null)
+  const [installingCliId, setInstallingCliId] = useState<string | null>(null)
   const [accountStatuses, setAccountStatuses] = useState<
     Record<string, OfficialCliAccountStatus>
   >({})
@@ -220,6 +221,7 @@ export function ModelManagerModal({
     }
 
     setBusyOfficialCliId(cli.id)
+    setInstallingCliId(cli.id)
     setStatus(`Instalando ${cli.name}...`)
 
     try {
@@ -268,7 +270,14 @@ export function ModelManagerModal({
       )
     } finally {
       setBusyOfficialCliId(null)
+      setInstallingCliId(null)
     }
+  }
+
+  /** Só pede o cancelamento; o resultado da própria instalação diz como terminou. */
+  async function cancelOfficialCliInstall(cli: OfficialCliCatalogItem) {
+    setStatus(`Cancelando a instalação de ${cli.name}...`)
+    await window.felixo?.cli?.cancelInstallOfficial?.({ id: cli.id })
   }
 
   async function openOfficialLogin(cli: OfficialCliCatalogItem) {
@@ -783,7 +792,17 @@ export function ModelManagerModal({
                         </div>
 
                         <div className="flex shrink-0 items-center gap-1">
-                          {cli.detected && cli.isLauncher ? (
+                          {installingCliId === cli.id ? (
+                            <button
+                              type="button"
+                              title={`Cancelar a instalação de ${cli.name}`}
+                              aria-label={`Cancelar a instalação de ${cli.name}`}
+                              onClick={() => void cancelOfficialCliInstall(cli)}
+                              className="felixo-btn-icon h-8 rounded-lg px-3 text-xs text-zinc-300 hover:bg-white/8 hover:text-zinc-100"
+                            >
+                              Cancelar
+                            </button>
+                          ) : cli.detected && cli.isLauncher ? (
                             <button
                               type="button"
                               title="Abrir menu manual do Openia"

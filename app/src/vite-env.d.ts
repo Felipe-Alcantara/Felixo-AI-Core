@@ -613,6 +613,7 @@ declare global {
           id: string
           confirmed?: boolean
         }) => Promise<OfficialCliInstallResult>
+        cancelInstallOfficial: (params: { id: string }) => Promise<CliInvokeResult>
         openOfficialLogin: (params: {
           id: string
         }) => Promise<OfficialCliLoginResult>

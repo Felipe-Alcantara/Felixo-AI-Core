@@ -157,6 +157,7 @@ contextBridge.exposeInMainWorld('felixo', {
     resetThread: (params) => ipcRenderer.invoke('cli:reset-thread', params),
     listOfficial: () => ipcRenderer.invoke('cli:list-official'),
     installOfficial: (params) => ipcRenderer.invoke('cli:install-official', params),
+    cancelInstallOfficial: (params) => ipcRenderer.invoke('cli:cancel-install-official', params),
     openOfficialLogin: (params) =>
       ipcRenderer.invoke('cli:open-official-login', params),
     getOfficialAccountStatus: (params) =>
