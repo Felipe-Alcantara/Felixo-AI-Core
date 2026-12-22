@@ -699,7 +699,8 @@ function criarSessaoDaCadeia(deps) {
     await pausa(JANELA_DE_SILENCIO_MS)
     const propostas = await propostasDeTroca()
     exigir(propostas.length === 0, passo, descricao, propostas.map((item) => item.reason))
-    exigir(await page.locator('[data-terminal-chain-banner]', { hasText: 'acima do limiar' }).count() === 0, passo, `${descricao} (faixa na tela)`)
+    const faixas = await page.locator('[data-terminal-chain-banner]', { hasText: 'acima do limiar' }).allTextContents()
+    exigir(faixas.length === 0, passo, `${descricao} (faixa na tela)`, faixas)
   }
 
   /** A faixa da troca antecipada no bloco: texto, horário e só "Ver opções". */
