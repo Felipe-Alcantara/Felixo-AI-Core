@@ -38,7 +38,8 @@ const option = (name, fallback) => {
   const index = process.argv.indexOf(`--${name}`)
   return index > 0 ? process.argv[index + 1] : fallback
 }
-const APP = option('app')
+// O atualizador do AppImage troca o arquivo por um com o nome da versão nova.
+let APP = option('app')
 const ENABLE = !process.argv.includes('--desligada')
 const OUTPUT = path.resolve(option('saida', 'build/prova'))
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'agentes-vivos-'))
@@ -159,6 +160,22 @@ const alive = (pid) => {
   }
 }
 const short = (item) => `${item.pid}<${item.ppid} ${item.line.slice(0, 220)}`
+
+/** O que o serviço ainda segura do app: descritores e bibliotecas. No AppImage, o que apontar para a montagem a mantém viva. */
+function serviceHandles() {
+  const service = appProcesses().find((item) => item.line.includes('pty-host-server'))
+  if (!service) return null
+  const root = `/proc/${service.pid}`
+  const fds = fs.readdirSync(`${root}/fd`).map((fd) => {
+    try {
+      return `${fd} -> ${fs.readlinkSync(`${root}/fd/${fd}`)}`
+    } catch {
+      return `${fd} -> ?`
+    }
+  })
+  const mapped = fs.readFileSync(`${root}/maps`, 'utf8').split('\n').filter((line) => line.includes('/tmp/.mount_')).map((line) => line.split(/\s+/).pop())
+  return { fds, daMontagem: [...new Set(mapped)] }
+}
 
 const installers = () => processes().filter((item) => /felixo-ai-core-updater|Felixo-AI-Core-[\d.]+-win-x64\.exe/i.test(item.exe))
 
@@ -477,6 +494,12 @@ const scenarios = {
       await until('o app reaberto pelo atualizador', () => reopened().some((item) => !/setup|win-x64\.exe|__update__|installer/i.test(item.line)), 240_000).catch((error) => note('não reabriu sozinho', error.message))
       await sleep(20_000)
       note('processos depois da instalação', appProcesses().map(short))
+      if (process.platform === 'linux') {
+        note('o que o serviço segura', serviceHandles())
+        APP = fs.readdirSync(path.dirname(APP)).filter((name) => name.endsWith('.AppImage')).map((name) => path.join(path.dirname(APP), name))
+          .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0]
+        note('arquivo depois da atualização', path.basename(APP))
+      }
       assert.ok(alive(pid), 'o agente morreu com o app novo no ar')
       for (const item of reopened()) {
         try {
