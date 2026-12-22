@@ -29,7 +29,7 @@ const SUBIDA_MS = 60_000
 const ESPERAS_MS = [10_000, 30_000, 60_000, 300_000]
 const LOG_MAXIMO = 5 * 1024 * 1024
 const LINHAS_NA_TELA = 200
-const PEDE_LOGIN = 'Precisa de login. No Codex, use "Entrar pelo Codex"; nos outros, o próprio agente pede no navegador.'
+const PEDE_LOGIN = 'No Codex, use "Entrar pelo Codex"; nos outros, o próprio agente pede no navegador.'
 // O app não guarda o login do agente: entrando ou não, o endereço responde 401 para ele.
 const PEDE_LOGIN_SEM_CODEX = 'O endereço está no ar e pede login. Ele é feito dentro do agente: no Claude, digite /mcp.'
 
