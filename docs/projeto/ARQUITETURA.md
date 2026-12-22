@@ -1551,6 +1551,14 @@ O renderer não é o portão: qualquer conteúdo que chegue a ele consegue pedir
 20.000 entradas aleatórias com controles, invisíveis, entidades e esquemas
 disfarçados.
 
+Esses testes rodam em Node, e o parser de URL do Chromium não é o mesmo. Por
+isso `scripts/external-url-policy-chromium.test.cjs` sobe o Electron do projeto
+sem janela, roda a tabela numa página e faz fuzz de rótulos `xn--` contra o
+`.cjs` no Node do próprio Electron: nada que o renderer aprova pode ser recusado
+pelo processo principal, e IDN legítimo passa nos dois. O contrário é aceito,
+porque falha fechada: num Punycode não canônico (`xn---sor.com`), o main aceita
+e o renderer não mostra o link. No Linux sem `$DISPLAY` o teste é pulado.
+
 A política recusa:
 
 - controles C0/C1 e separadores de linha;
