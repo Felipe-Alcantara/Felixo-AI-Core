@@ -76,7 +76,10 @@ test('conteúdo novo é outra cópia, e a limpeza tira só as que ninguém usa',
   write('runtime/.copiando-sobra/bin/x')
 
   assert.notEqual(first, second)
-  await pruneRuntimes(root, [first, undefined], fs)
+  // A pasta em uso chega por outro caminho: aqui um link (junção no Windows) para a raiz.
+  const link = path.join(base, 'atalho')
+  fs.symlinkSync(root, link, 'junction')
+  await pruneRuntimes(root, [path.join(link, path.basename(first)), undefined], fs)
   assert.deepEqual(fs.readdirSync(root), [path.basename(first)])
 })
 

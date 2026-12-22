@@ -218,12 +218,20 @@ async function installRuntime(root, plan, { onProgress = () => {}, disk = realDi
 
 /** Apaga as cópias que não estão em `keep` (pastas) e as que ficaram pela metade. */
 async function pruneRuntimes(root, keep, disk = realDisk()) {
-  const kept = new Set(keep.filter(Boolean).map((dir) => path.resolve(dir)))
+  // O serviço informa a pasta dele já resolvida: comparar por fora de um link apagaria a que está em uso.
+  const real = (dir) => {
+    try {
+      return disk.realpathSync(dir)
+    } catch {
+      return path.resolve(dir)
+    }
+  }
+  const kept = new Set(keep.filter(Boolean).map(real))
   const names = await disk.promises.readdir(root).catch(() => [])
   for (const name of names) {
     const dir = path.join(root, name)
     // Sem parar nas outras: uma presa por outro processo sai na próxima abertura.
-    if (!kept.has(path.resolve(dir))) await removeDir(dir, disk).catch(() => {})
+    if (!kept.has(real(dir))) await removeDir(dir, disk).catch(() => {})
   }
 }
 
