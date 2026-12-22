@@ -712,6 +712,7 @@
   .felixo-settings-pill[data-settings-when='reabrir-app']::before { background: var(--color-warning); }
   .felixo-settings-pill[data-tone='ok'] { border-color: color-mix(in srgb, var(--color-success) 40%, transparent); color: var(--color-success); }
   .felixo-settings-pill[data-tone='warn'] { border-color: color-mix(in srgb, var(--color-warning) 40%, transparent); color: var(--color-warning); }
+  .felixo-settings-pill[data-tone='spent'] { border-color: color-mix(in srgb, var(--color-error) 40%, transparent); color: var(--color-error); }
 
   .felixo-settings-item {
     border: 1px solid rgb(var(--f-ink-rgb) / 0.1);
@@ -839,14 +840,105 @@
   }
 }
 
+/* Limites e uso (UsageLimits.tsx), no painel do canvas e no Chat: as peças das Configurações mais as barras.
+   A barra é uma bateria: cheia = sobra tudo. As cores são as do tema, e a situação vem também escrita. */
+.felixo-usage-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 6px;
+}
+
+.felixo-usage-meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 10px 16px;
+}
+
+.felixo-usage-meters[data-faded] { opacity: 0.6; }
+
+.felixo-usage-meter,
+.felixo-usage-progress {
+  overflow: hidden;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(var(--f-ink-rgb) / 0.1);
+}
+
+.felixo-usage-progress { height: 3px; }
+
+.felixo-usage-meter > span,
+.felixo-usage-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-success);
+  transition: width 420ms var(--f-core-ease);
+}
+
+.felixo-usage-progress > span { background: var(--color-accent); }
+
+[data-tone='warn'] > .felixo-usage-meter > span { background: var(--color-warning); }
+/* Vazia de verdade: um trilho pintado de vermelho pareceria cheio. */
+[data-tone='spent'] > .felixo-usage-meter {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-error) 55%, transparent);
+}
+
+/* Janela que renovou depois da medição: não há número para desenhar. */
+[data-tone='unknown'] > .felixo-usage-meter {
+  background: repeating-linear-gradient(90deg, rgb(var(--f-ink-rgb) / 0.16) 0 5px, transparent 5px 10px);
+}
+
+.felixo-settings-card[data-felixo-usage-best][data-tone='ok'] {
+  border-color: color-mix(in srgb, var(--color-success) 38%, transparent);
+  background: color-mix(in srgb, var(--color-success) 7%, transparent);
+}
+
+/* Abas em trilho; no painel estreito elas quebram em vez de sumir. */
+.felixo-usage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border: 1px solid rgb(var(--f-ink-rgb) / 0.1);
+  border-radius: 10px;
+  background: rgb(var(--f-ink-rgb) / 0.03);
+  padding: 2px;
+}
+
+.felixo-usage-tabs > button {
+  min-height: 26px;
+  flex: 1 1 auto;
+  border-radius: 8px;
+  padding: 0 10px;
+  color: var(--color-zinc-400);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.felixo-usage-tabs > button:hover { color: var(--color-zinc-100); }
+
+.felixo-usage-tabs > button[aria-selected='true'] {
+  background: rgb(var(--f-ink-rgb) / 0.1);
+  color: var(--color-zinc-50);
+}
+
+:root[data-theme='light'] .felixo-usage-tabs > button[aria-selected='true'] { background: rgb(255 255 255 / 0.85); }
+
+.felixo-usage :is(button, a, summary, input):focus-visible,
+.felixo-usage-tabs > button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 /* Contraste e foco do diálogo inteiro: os cinzas de apoio sobem de tom, e todo controle mostra o foco do
    teclado, inclusive os que não usam `.felixo-btn`. No claro a paleta própria já passa de 4,5:1. */
-[data-felixo-settings-dialog] {
+:is([data-felixo-settings-dialog], .felixo-usage) {
   --color-zinc-500: #9a9aa3;
   --color-zinc-600: #8c8c95;
 }
 
-:root[data-theme='light'] [data-felixo-settings-dialog] {
+:root[data-theme='light'] :is([data-felixo-settings-dialog], .felixo-usage) {
   --color-zinc-500: #606066;
   --color-zinc-600: #69696f;
 }
@@ -2869,13 +2961,14 @@
   }
 
   .felixo-settings-item,
-  .felixo-settings-chevron {
+  .felixo-settings-chevron,
+  .felixo-usage-meter > span,
+  .felixo-usage-progress > span {
     transition: none;
   }
 
   .felixo-anim-settings-in,
-  [data-felixo-settings-dialog] .animate-spin,
-  [data-felixo-settings-dialog] .animate-pulse {
+  :is([data-felixo-settings-dialog], .felixo-usage) :is(.animate-spin, .animate-pulse) {
     animation: none;
   }
 
@@ -2974,13 +3067,14 @@
   transition: none;
 }
 
+:root[data-performance-mode='on'] :is(.felixo-usage-meter, .felixo-usage-progress) > span,
 :root[data-performance-mode='on'] .felixo-settings-item,
 :root[data-performance-mode='on'] .felixo-settings-chevron {
   transition: none;
 }
 
 :root[data-performance-mode='on'] .felixo-anim-settings-in,
-:root[data-performance-mode='on'] [data-felixo-settings-dialog] :is(.animate-spin, .animate-pulse) {
+:root[data-performance-mode='on'] :is([data-felixo-settings-dialog], .felixo-usage) :is(.animate-spin, .animate-pulse) {
   animation: none;
 }
 
