@@ -662,6 +662,7 @@ function criarCenariosDoTutorial(deps) {
     exigir(contem(alvo.nome, rotulo), cenario, `nome acessível de ${ancora} ("${alvo.nome}") não contém "${rotulo}"`)
     exigir(contem(card.corpo, rotulo), cenario, `texto do passo ${passo} não cita "${rotulo}"`, card.corpo)
     exigir(medida.ferramentasExpandida !== 'true', cenario, 'o tour abriu a seção Ferramentas')
+    if (card.modo === 'ancorado' && ancora.startsWith('rail-')) await conferirColunaLivre(cenario, SEL.cartao)
     const preso = medida.ancestrais.find((style) => containingBlockReason(style))
     exigir(!preso, cenario, `ancestral do host cria containing block (${preso && containingBlockReason(preso)})`, preso)
     return medida
@@ -783,6 +784,36 @@ function criarCenariosDoTutorial(deps) {
     }))
   }
 
+  /** Card ou aviso ao lado de um botão do trilho não tampa a coluna do canvas (Criar, Página Web). */
+  async function conferirColunaLivre(cenario, seletor) {
+    const medida = await page.evaluate((superficie) => {
+      const caixa = (alvo) => {
+        const { left, top, right, bottom, width, height } = document.querySelector(alvo).getBoundingClientRect()
+        return { left, top, right, bottom, width, height }
+      }
+      const obstaculos = [...document.querySelectorAll('[data-felixo-tour-avoid], [data-canvas-layout-warning]')].map((e) => e.getBoundingClientRect().toJSON())
+      return { superficie: caixa(superficie), coluna: caixa('[data-felixo-region="sidebar"]'), janela: [innerWidth, innerHeight], obstaculos }
+    }, seletor)
+    exigir(!intersects(medida.superficie, medida.coluna), cenario, `${seletor} cobre a coluna do canvas`, medida)
+  }
+
+  /** A mesma conferência nos dois tamanhos de janela, e volta ao padrão. */
+  async function conferirColunaLivreNosDoisTamanhos(cenario, seletor) {
+    for (const viewport of [{ width: 800, height: 500 }, VIEWPORT_PADRAO]) {
+      await definirViewport(viewport)
+      // A largura da coluna é animada: a posição final sai no fim da transição dela.
+      await esperar(
+        cenario,
+        `${seletor} sair de cima da coluna em ${viewport.width}x${viewport.height}`,
+        (superficie) =>
+          document.querySelector(superficie).getBoundingClientRect().left >=
+          document.querySelector('[data-felixo-region="sidebar"]').getBoundingClientRect().right,
+        seletor,
+      )
+      await conferirColunaLivre(cenario, seletor)
+    }
+  }
+
   /** SA1: percurso manual pela Ajuda com a fixture, e as sondas em volta. */
   async function sa1() {
     const cenario = 'SA1'
@@ -861,6 +892,13 @@ function criarCenariosDoTutorial(deps) {
     await abrirPeloTeclado('Esc')
     await page.keyboard.press('Escape')
     await fechouNaAjuda('Esc no menu')
+
+    // Aberto pelo mouse, um clique no título deixa o foco no body: o Esc continua fechando.
+    await page.locator(SEL.ajuda).click()
+    await esperar(cenario, 'o foco entrar no menu aberto pelo mouse', () => Boolean(document.activeElement?.closest('.felixo-onboarding-help-menu')))
+    await page.locator('.felixo-onboarding-help__heading').first().click()
+    await page.keyboard.press('Escape')
+    await fechouNaAjuda('Esc depois de um clique no título')
     return percorridos
   }
 
@@ -1828,6 +1866,7 @@ function criarCenariosDoTutorial(deps) {
     exigir(estado.revision === 1 && estado.value?.tours?.inicial?.status === 'ativo', cenario, 'a reivindicação do primeiro uso', { revision: estado.revision, inicial: estado.value?.tours?.inicial })
     const marcador = await page.evaluate((key) => window.localStorage.getItem(key), MARCADOR_PRIMEIRO_BOOT)
     exigir(marcador === null, cenario, 'o marcador de primeiro boot não foi removido', marcador)
+    await conferirColunaLivreNosDoisTamanhos(cenario, SEL.cartao)
 
     const perfil = await page.evaluate(() => window.felixo.hardware.getProfile())
     if (perfil?.lowCpu && perfil?.suggestPerformanceMode) {
@@ -1938,6 +1977,7 @@ function criarCenariosDoTutorial(deps) {
     exigir(lido.value.knownFeatures.includes('feature.ajuda'), cenario, 'a novidade não entrou em knownFeatures', lido.value.knownFeatures)
     exigir(Boolean(lido.value.tours['novidade-ajuda']?.announcedAt), cenario, 'announcedAt da novidade', lido.value.tours['novidade-ajuda'])
     exigir(lido.value.tours.inicial.status === 'concluido', cenario, 'a migração rebaixou o tutorial concluído (T3.c)', lido.value.tours.inicial)
+    await conferirColunaLivreNosDoisTamanhos(cenario, SEL.aviso)
     await recordVisualEvidence(page, 'tutorial-aviso-novidade', [SEL.aviso], { event: 'onboarding-novelty' })
 
     await page.locator(`${SEL.aviso} ${acao('ver')}`).click()

@@ -191,6 +191,48 @@ describe('computeCardPlacement (casos nomeados)', () => {
     expect(placement).toMatchObject({ mode: 'ancorado', side: 'direita' })
   })
 
+  it('card ao lado de um botão do trilho começa depois da coluna aberta e não a tampa', () => {
+    // Medidas do app: coluna do canvas e o botão Projetos, a 1280×800 e 800×500.
+    for (const [viewport, largura] of [[desktop, 278], [{ width: 800, height: 500 }, 230]] as const) {
+      const coluna = { left: 10, top: 64, width: largura, height: viewport.height - 74 }
+      const placement = computeCardPlacement({
+        viewport,
+        target: { left: 18, top: 203, width: 38, height: 38 },
+        card: { width: 352, height: 180 },
+        preferredSide: 'direita',
+        clearRight: coluna.left + coluna.width,
+      })
+      expect(placement).toMatchObject({ mode: 'ancorado', side: 'direita' })
+      expect(rectsIntersect(placementRect(placement), coluna)).toBe(false)
+    }
+  })
+
+  it('com um aviso alto à direita, o card estreita entre a coluna e o aviso', () => {
+    // 800×500 num computador de 4 núcleos: o aviso do Modo Performance ocupa a direita.
+    const toast = { left: 504, top: 89, width: 280, height: 365 }
+    const placement = computeCardPlacement({
+      viewport: { width: 800, height: 500 },
+      target: { left: 18, top: 203, width: 38, height: 38 },
+      card: { width: 352, height: 180 },
+      preferredSide: 'direita',
+      obstacles: [toast],
+      clearRight: 240,
+    })
+    expect(placement).toMatchObject({ mode: 'ancorado', side: 'direita', width: 240 })
+    expect(placement.left).toBeGreaterThan(240)
+    expect(rectsIntersect(placementRect(placement), toast)).toBe(false)
+  })
+
+  it('sem espaço depois da coluna, o card volta a ficar ao lado do botão', () => {
+    const input = {
+      viewport: { width: 600, height: 500 },
+      target: { left: 18, top: 203, width: 38, height: 38 },
+      card: { width: 352, height: 180 },
+      preferredSide: 'direita' as const,
+    }
+    expect(computeCardPlacement({ ...input, clearRight: 400 })).toEqual(computeCardPlacement(input))
+  })
+
   it('cabeçalho do inspector usa a esquerda', () => {
     const placement = computeCardPlacement({
       viewport: desktop,
@@ -830,6 +872,9 @@ describe('menu Ajuda pelo teclado (portal no fim do body)', () => {
     expect(key({ key: 'Escape' })).toBe('escape')
     expect(key({ key: 'Escape', active: null })).toBe('escape')
     expect(key({ key: 'Escape', inScope: false })).toBeNull()
+    // Clique no título do menu: o foco vai ao body e o Esc ainda é do menu; o Tab, não.
+    expect(key({ key: 'Escape', inScope: false, focusLost: true })).toBe('escape')
+    expect(key({ inScope: false, focusLost: true })).toBeNull()
     expect(key({ active: redefinir, inScope: false })).toBeNull()
   })
 

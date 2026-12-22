@@ -169,6 +169,10 @@ function placeSurface(
   }
 
   const viewport = env.viewport
+  // Um botão do trilho tem a coluna do canvas (Criar, Página Web) aberta à direita.
+  const column = (resolution?.element as Element | undefined)
+    ?.closest('.felixo-activity-rail')
+    ?.closest(SIDEBAR_REGION_SELECTOR)
   surface.style.width = isCompactViewport(viewport) ? `${Math.max(0, viewport.width - LAYOUT_MARGIN * 2)}px` : ''
   surface.style.maxHeight = ''
   const natural = surface.getBoundingClientRect()
@@ -178,10 +182,11 @@ function placeSurface(
     card: { width: natural.width, height: natural.height },
     preferredSide: resolution?.target.side,
     obstacles: readObstacles(),
+    clearRight: column?.getBoundingClientRect().right,
   }
   let placement = computeCardPlacement(input)
-  if (placement.mode === 'folha' && Math.abs(placement.width - natural.width) > 0.5) {
-    // A folha tem outra largura: o texto reflui e a altura muda; mede de novo.
+  if (Math.abs(placement.width - natural.width) > 0.5) {
+    // Outra largura (folha, ou card estreitado): o texto reflui e a altura muda; mede de novo.
     surface.style.width = `${placement.width}px`
     placement = computeCardPlacement({
       ...input,
