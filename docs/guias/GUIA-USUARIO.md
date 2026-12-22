@@ -600,7 +600,7 @@ Você pode:
 - Ver os modelos/CLIs importados.
 - Detectar CLIs oficiais instaladas.
 - Diagnosticar por que uma CLI não aparece, sem instalar nada: em **CLIs oficiais**, o ícone **Diagnosticar CLIs** (ao lado de **Atualizar detecção**) mostra, em cada cartão de Codex, Claude Code e Gemini, a causa ("Não instalada", "Instalada, mas invisível ao app", "Bloqueada por permissão"…) e a próxima ação. Com o diagnóstico na tela, **Instalar** só aparece onde reinstalar resolve. Abaixo dos cartões, **PATH que o app enxerga** (recolhido) lista as pastas em que o app procurou as CLIs, na ordem em que são consultadas — a primeira que tem o comando vence — e de onde cada uma veio: `FELIXO_CLI_PATHS`, pasta pessoal, sistema, PATH herdado, ferramentas do app ou CLIs instaladas pelo app. **Copiar texto para o suporte** copia um resumo com essa lista e a posição da pasta de cada CLI, sem nome de usuário (a pasta pessoal vira `~` e o nome vira `<usuario>`, também fora dela), URL nem segredo. Fechar o gerenciador descarta o diagnóstico.
-- Instalar CLIs oficiais usando o instalador configurado para cada provider.
+- Instalar CLIs oficiais usando o instalador configurado para cada provider. Enquanto instala, o botão do cartão vira **Cancelar**; fechar o app também interrompe a instalação, e a instalação automática tenta de novo na próxima abertura.
 - Abrir login oficial da CLI no terminal do sistema.
 - Adicionar uma CLI pelo comando, por exemplo `codex`, `claude` ou `gemini`.
 - Remover modelos cadastrados.
