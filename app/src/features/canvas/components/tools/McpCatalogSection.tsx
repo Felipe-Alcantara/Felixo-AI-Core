@@ -19,6 +19,9 @@ import { BlenderConexao } from './BlenderConexao'
 import { RemotionProjeto } from './RemotionProjeto'
 import { YoutubeConexao } from './YoutubeConexao'
 import { closeSettings, openSettings } from '../../../settings/settings-events'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
+import type { MessageKey } from '../../../i18n/messages.pt-BR'
 
 const CAMPO = 'felixo-control w-full text-xs'
 const BOTAO = 'felixo-btn felixo-settings-btn'
@@ -29,6 +32,7 @@ const TITULO = 'mt-4 text-xs font-semibold text-zinc-200'
  * errado, e o passo a passo para instalar sem terminal.
  */
 export function McpCatalogSection() {
+  const { t } = useI18n()
   const { items, updates, error, refresh } = useMcpCatalog()
   const [openId, setOpenId] = useState<string | null>(null)
   /** Rascunho aberto a partir da busca no registro (não curado). */
@@ -43,26 +47,26 @@ export function McpCatalogSection() {
 
   async function handleUninstall(item: McpCatalogItem) {
     const { nome, id } = item.entrada.felixo
-    if (!window.confirm(`Desinstalar "${nome}"? Os arquivos e os segredos dele são apagados.`)) return
+    if (!window.confirm(translate('mcp.desinstalar.confirmar', { nome }))) return
     const result = await window.felixo?.mcpCatalog?.uninstall(id)
     if (!result?.ok) {
-      setNotice([result?.message ?? 'Não foi possível desinstalar.'])
+      setNotice([result?.message ?? translate('mcp.desinstalar.erro')])
       return
     }
     setNotice([
-      `"${nome}" foi desinstalado.`,
+      translate('mcp.desinstalar.feito', { nome }),
       ...(result.aviso ? [result.aviso] : []),
-      ...(result.foraDoApp ?? []).map((step) => `Faça também, fora do app: ${step}`),
+      ...(result.foraDoApp ?? []).map((step) => translate('mcp.desinstalar.fora', { passo: step })),
     ])
     refresh()
   }
 
   return (
     <section>
-      <SettingsHeader icon={LayoutGrid} title="Catálogo de MCPs">
-        MCPs conferidos pela equipe do app, com instalação guiada. Nenhum é instalado sem você ver a origem e os riscos.
+      <SettingsHeader icon={LayoutGrid} title={t('mcp.catalogo.titulo')}>
+        {t('mcp.catalogo.explica')}
       </SettingsHeader>
-      {items.length === 0 && !error && <p className="mt-2 text-xs text-zinc-500">O catálogo está vazio.</p>}
+      {items.length === 0 && !error && <p className="mt-2 text-xs text-zinc-500">{t('mcp.catalogo.vazio')}</p>}
 
       {open?.entrada.felixo.tipo && open.entrada.felixo.tipo !== 'servidor' ? (
         // A busca no registro também leva aqui: entrada sem instalação mostra só o cartão.
@@ -71,7 +75,7 @@ export function McpCatalogSection() {
             <McpInfoCard item={open} />
           </ul>
           <button type="button" onClick={() => setOpenId(null)} className={`${BOTAO} mt-2`}>
-            Voltar ao catálogo
+            {t('mcp.catalogo.voltar')}
           </button>
         </>
       ) : open ? (
@@ -88,7 +92,7 @@ export function McpCatalogSection() {
         categories.map((category) => (
           <div key={category}>
             <p className={TITULO}>{category}</p>
-            <ul className="mt-2 space-y-1.5" aria-label={`Catálogo: ${category}`}>
+            <ul className="mt-2 space-y-1.5" aria-label={t('mcp.catalogo.categoria', { nome: category })}>
               {vitrine
                 .filter((item) => categoryLabel(item.entrada.felixo.categoria) === category)
                 .map((item) => {
@@ -100,32 +104,32 @@ export function McpCatalogSection() {
                         {felixo.nome}
                         <span className="font-normal text-zinc-500">
                           {' · '}
-                          {felixo.origem.oficial ? 'oficial' : 'comunidade'}
-                          {felixo.avancado ? ' · avançado' : ''}
-                          {item.instalado ? ' · instalado' : ''}
+                          {felixo.origem.oficial ? t('mcp.origem.oficial') : t('mcp.origem.comunidade')}
+                          {felixo.avancado ? t('mcp.selo.avancado') : ''}
+                          {item.instalado ? t('mcp.selo.instalado') : ''}
                         </span>
                       </p>
                       <p className="text-xs text-zinc-500">{description}</p>
                       {item.peloConector && (
-                        <p className="text-xs text-zinc-400">Já conectado pelo claude.ai na sua conta do Claude: ali o app não liga um segundo.</p>
+                        <p className="text-xs text-zinc-400">{t('mcp.jaPeloConector')}</p>
                       )}
                       {item.peloPlugin && (
                         <p className="text-xs text-zinc-400">
-                          Já instalado pelo plugin no {item.peloPlugin.join(' e no ')}: ali o app não liga um segundo.
+                          {t('mcp.jaPeloPlugin', { agentes: item.peloPlugin.join(t('mcp.eNo')) })}
                         </p>
                       )}
                       {item.peloClaudeAi && (
                         <p className="text-xs text-zinc-400">
-                          Já conectado pelo claude.ai: o Claude usa essa conexão, com as travas do app, e o app não liga uma segunda.
+                          {t('mcp.jaPeloClaudeAi')}
                         </p>
                       )}
                       {updates
                         .filter((update) => update.id === felixo.id)
                         .map((update) => (
                           <p key={update.nova} className="text-xs text-(--color-warning)">
-                            Há a versão {update.nova} (instalada: {update.atual}).{' '}
+                            {t('mcp.haVersao', { nova: update.nova, atual: update.atual })}{' '}
                             <a href={update.link} target="_blank" rel="noreferrer" className="underline decoration-dotted">
-                              Ver o que mudou
+                              {t('mcp.verMudancas')}
                             </a>
                           </p>
                         ))}
@@ -137,19 +141,19 @@ export function McpCatalogSection() {
                             setNotice(null)
                             setOpenId(felixo.id)
                           }}
-                          aria-label={`Ver e instalar ${felixo.nome}`}
+                          aria-label={t('mcp.verInstalarNome', { nome: felixo.nome })}
                           className={BOTAO}
                         >
-                          {!item.compativel ? 'Não roda neste sistema' : item.instalado ? 'Reinstalar' : 'Ver e instalar'}
+                          {!item.compativel ? t('mcp.naoRoda') : item.instalado ? t('mcp.reinstalar') : t('mcp.verInstalar')}
                         </button>
                         {item.instalado && (
                           <button
                             type="button"
                             onClick={() => void handleUninstall(item)}
-                            aria-label={`Desinstalar ${felixo.nome}`}
+                            aria-label={t('mcp.desinstalarNome', { nome: felixo.nome })}
                             className={`${BOTAO} felixo-settings-btn-danger`}
                           >
-                            Desinstalar
+                            {t('mcp.desinstalar')}
                           </button>
                         )}
                       </div>
@@ -169,7 +173,7 @@ export function McpCatalogSection() {
       {!open && temAvancado && (
         <label className="mt-4 flex items-start gap-2 text-xs text-zinc-300">
           <input type="checkbox" checked={avancados} onChange={(event) => setAvancados(event.target.checked)} className="mt-0.5" />
-          <span>Mostrar itens avançados, que pedem conhecimento técnico</span>
+          <span>{t('mcp.mostrarAvancados')}</span>
         </label>
       )}
 
@@ -199,20 +203,21 @@ export function McpCatalogSection() {
   )
 }
 
-const SEM_INSTALACAO = { nativo: 'função do app', recusado: 'não oferecido', modulo: 'sem MCP', externo: 'pelo claude.ai' }
+const SEM_INSTALACAO = { nativo: 'mcp.tipo.nativo', recusado: 'mcp.tipo.recusado', modulo: 'mcp.tipo.modulo', externo: 'mcp.tipo.externo' } as const
 
 /** O passo que o login não resolve: o Porkbun recusa o domínio sem o acesso de API ligado. */
 function PorkbunLiberarDominios() {
+  const { t } = useI18n()
   return (
     <div className="mt-2 text-xs text-zinc-400">
-      <p className="font-semibold text-zinc-200">Liberar seus domínios</p>
+      <p className="font-semibold text-zinc-200">{t('mcp.porkbun.titulo')}</p>
       <p className="mt-1">
-        No login, escolha “Manage, but no purchases” (ou “Read-only”). Depois ligue o acesso de API nos domínios que o agente pode gerenciar.
+        {t('mcp.porkbun.texto')}
       </p>
       <a href="https://porkbun.com/account/api" target="_blank" rel="noreferrer" className={`${BOTAO} mt-2`}>
-        Abrir o acesso de API no Porkbun
+        {t('mcp.porkbun.abrir')}
       </a>
-      <p className="mt-2">Para saber quais faltam, abra o preset “Meu domínio não funciona (Porkbun)” e pergunte.</p>
+      <p className="mt-2">{t('mcp.porkbun.quais')}</p>
     </div>
   )
 }
@@ -220,15 +225,16 @@ function PorkbunLiberarDominios() {
 /** Entradas que não instalam servidor: função do app, recusa explicada, módulo sem MCP ou conexão feita fora. */
 function McpInfoCard({ item }: { item: McpCatalogItem }) {
   const { felixo, description } = item.entrada
+  const { t } = useI18n()
   const tipo = felixo.tipo as keyof typeof SEM_INSTALACAO
   return (
     <li className="felixo-settings-item">
       <p className="text-xs font-medium text-zinc-100">
         {felixo.nome}
-        <span className="font-normal text-zinc-500"> · {SEM_INSTALACAO[tipo]}</span>
+        <span className="font-normal text-zinc-500"> · {t(SEM_INSTALACAO[tipo])}</span>
       </p>
       <p className="text-xs text-zinc-500">{description}</p>
-      {felixo.motivo && <p className="text-xs text-(--color-warning)">Por que não: {felixo.motivo}</p>}
+      {felixo.motivo && <p className="text-xs text-(--color-warning)">{t('mcp.porQueNao')} {felixo.motivo}</p>}
       {felixo.funcao && <p className="text-xs whitespace-pre-line text-zinc-400">{felixo.funcao.descricao}</p>}
       {felixo.id === 'registro-br' && <MeusDominios />}
       {felixo.id === 'gmail' && <GmailEnvio />}
@@ -244,13 +250,13 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
           }}
           className={`${BOTAO} mr-2 mt-1`}
         >
-          Abrir {TOOL_LABELS[felixo.funcao?.abre as CanvasTool]}
+          {t('mcp.abrirFerramenta', { nome: TOOL_LABELS[felixo.funcao?.abre as CanvasTool] })}
         </button>
       )}
-      {felixo.conteudo && <p className="text-xs text-zinc-400">Inclui: {felixo.conteudo.join(', ')}.</p>}
+      {felixo.conteudo && <p className="text-xs text-zinc-400">{t('mcp.inclui')} {felixo.conteudo.join(', ')}.</p>}
       {felixo.riscos && <p className="text-xs text-(--color-warning)">{felixo.riscos.join(' ')}</p>}
       {felixo.naoOferecidos && (
-        <p className="text-xs text-zinc-500">Não oferecidos: {felixo.naoOferecidos.join('; ')}.</p>
+        <p className="text-xs text-zinc-500">{t('mcp.naoOferecidos')} {felixo.naoOferecidos.join('; ')}.</p>
       )}
       <a
         href={felixo.fontes[0]}
@@ -258,19 +264,20 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
         rel="noreferrer"
         className="text-xs text-zinc-400 underline decoration-dotted hover:text-zinc-200"
       >
-        Ver a fonte
+        {t('mcp.verFonte')}
       </a>
     </li>
   )
 }
 
-const INSTALL_STEPS = ['Conferir', 'Configurar e testar', 'Pronto']
+const INSTALL_STEPS = ['mcp.etapa.conferir', 'mcp.etapa.configurar', 'mcp.etapa.pronto'] as const
 const AGENTES = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini' }
 
 /** Em que ponto da instalação a pessoa está. */
 function InstallSteps({ current }: { current: number }) {
+  const { t } = useI18n()
   return (
-    <ol className="mt-3 flex flex-wrap gap-2 text-xs" aria-label="Etapas da instalação">
+    <ol className="mt-3 flex flex-wrap gap-2 text-xs" aria-label={t('mcp.etapas')}>
       {INSTALL_STEPS.map((label, index) => {
         const done = index < current || current === INSTALL_STEPS.length - 1
         return (
@@ -279,7 +286,7 @@ function InstallSteps({ current }: { current: number }) {
             aria-current={index === current ? 'step' : undefined}
             className={`felixo-settings-pill aria-[current=step]:text-zinc-50 ${done ? 'text-(--color-success)' : ''}`}
           >
-            {done ? <Check size={11} aria-hidden="true" /> : `${index + 1}.`} {label}
+            {done ? <Check size={11} aria-hidden="true" /> : `${index + 1}.`} {t(label)}
           </li>
         )
       })}
@@ -303,14 +310,14 @@ function comLinks(texto: string) {
 }
 
 // Nestes o yolo tira o que age fora (mcp-injection.cjs).
-const SO_LEITURA_NOTION = 'No modo yolo o agente só lê o Notion: o que cria, edita ou comenta fica de fora.'
-const SO_LEITURA_NO_YOLO: Record<string, string> = {
-  notion: SO_LEITURA_NOTION,
-  'notion-oauth': SO_LEITURA_NOTION,
-  'whatsapp-business': 'No modo yolo o agente só consulta a conta: não envia mensagem nem muda nada nela.',
+const SO_LEITURA_NO_YOLO: Record<string, MessageKey> = {
+  notion: 'mcp.yolo.notion',
+  'notion-oauth': 'mcp.yolo.notion',
+  'whatsapp-business': 'mcp.yolo.whatsapp',
 }
 
 function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () => void }) {
+  const { t } = useI18n()
   // Variante com endereço muda o login e os segredos: a tela inteira passa a ler a entrada escolhida.
   const opcoes = item.entrada.felixo.variantes?.filter((opcao) => opcao.url) ?? []
   const [variante, setVariante] = useState('')
@@ -394,7 +401,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
     const pedido = { ...(escolhida && { variante: escolhida.id }), ...(felixo.aceiteDeTermos && acceptedTerms && { aceite: felixo.aceiteDeTermos.versao }) }
     const result = await call(
       () => (Object.keys(pedido).length ? window.felixo?.mcpCatalog?.prepare(felixo.id, pedido) : window.felixo?.mcpCatalog?.prepare(felixo.id)),
-      'Não foi possível instalar.',
+      translate('mcp.erro.instalar'),
     )
     if (aliveRef.current) setStep(result ? 'configurar' : 'confianca')
   }
@@ -415,7 +422,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   }, [setHealth, setStep])
 
   async function pickFolder() {
-    const result = await call(() => window.felixo?.mcpCatalog?.pickFolder(felixo.id), 'Não foi possível escolher a pasta.')
+    const result = await call(() => window.felixo?.mcpCatalog?.pickFolder(felixo.id), translate('mcp.erro.pasta'))
     if (result?.pasta && result.pasta !== folder) {
       setFolder(result.pasta)
       retest()
@@ -424,7 +431,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
   async function test() {
     setStep('testando')
-    const result = await call(() => window.felixo?.mcpCatalog?.test(felixo.id, secrets, marcadas), 'Não foi possível testar.')
+    const result = await call(() => window.felixo?.mcpCatalog?.test(felixo.id, secrets, marcadas), translate('mcp.erro.testar'))
     if (!aliveRef.current) return
     setHealth(result?.health ?? null)
     setStep(result ? 'testado' : 'configurar')
@@ -434,7 +441,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
     setStep('concluindo')
     const result = await call(
       () => window.felixo?.mcpCatalog?.finish(felixo.id, secrets, { ...marcadas, emTodoAgente: everyAgent }),
-      'Não foi possível concluir.',
+      translate('mcp.erro.concluir'),
     )
     if (result) finishedRef.current = true
     if (aliveRef.current) setStep(result ? 'pronto' : 'configurar')
@@ -449,7 +456,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const faltaPermitirEscrita = !!chaveNotion.conexaoNotion && !chaveNotion.podeEscrever
 
   return (
-    <div className="felixo-settings-item felixo-anim-settings-in mt-3 p-4" aria-label={`Instalação de ${felixo.nome}`} role="group">
+    <div className="felixo-settings-item felixo-anim-settings-in mt-3 p-4" aria-label={t('mcp.instalacaoDe', { nome: felixo.nome })} role="group">
       <p className="text-sm font-semibold text-zinc-50">{felixo.nome}</p>
       <p className="mt-0.5 text-xs text-zinc-400">{entrada.description}</p>
       <InstallSteps current={configuring ? 1 : step === 'pronto' ? 2 : 0} />
@@ -458,24 +465,23 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
         <>
           {uncurated && (
             <p role="note" data-tone="error" className="felixo-settings-notice mt-3">
-              Não curado: veio do registro oficial, onde qualquer pessoa publica. Ninguém da equipe do app conferiu o
-              que ele faz.
+              {t('mcp.naoCurado')}
             </p>
           )}
-          <p className={TITULO}>De onde vem</p>
+          <p className={TITULO}>{t('mcp.deOndeVem')}</p>
           <p className="text-xs text-zinc-400">
-            {uncurated ? 'Publicado por' : felixo.origem.oficial ? 'Feito pelo dono do serviço' : 'Feito pela comunidade'}:{' '}
-            {felixo.origem.mantenedor}. Licença: {felixo.origem.licenca}. Versão {entrada.version}.{' '}
-            {!uncurated && `Conferido em ${felixo.verificadoEm.split('-').reverse().join('/')}. `}
+            {uncurated ? t('mcp.publicadoPor') : felixo.origem.oficial ? t('mcp.feitoDono') : t('mcp.feitoComunidade')}:{' '}
+            {felixo.origem.mantenedor}. {t('mcp.licenca')} {felixo.origem.licenca}. {t('mcp.versao')} {entrada.version}.{' '}
+            {!uncurated && `${t('mcp.conferidoEm', { data: felixo.verificadoEm.split('-').reverse().join('/') })} `}
             {page && (
               <a href={page} target="_blank" rel="noreferrer" className="underline decoration-dotted hover:text-zinc-200">
-                Ver a origem
+                {t('mcp.verOrigem')}
               </a>
             )}
           </p>
           {escolhida && opcoes.length > 1 && (
             <fieldset className="mt-4" disabled={step === 'instalando'}>
-              <legend className="text-xs font-semibold text-zinc-200">Como usar</legend>
+              <legend className="text-xs font-semibold text-zinc-200">{t('mcp.comoUsar')}</legend>
               <div className="mt-1 grid gap-2">
                 {opcoes.map((opcao) => (
                   <label key={opcao.id} className="felixo-settings-item felixo-settings-choice">
@@ -494,26 +500,26 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               </div>
             </fieldset>
           )}
-          <p className={TITULO}>O que ele acessa</p>
+          <p className={TITULO}>{t('mcp.oQueAcessa')}</p>
           <p className="text-xs text-zinc-400">{describeAccess(entrada)}</p>
           {item.navegador !== undefined && (
             <>
-              <p className={TITULO}>Navegador</p>
+              <p className={TITULO}>{t('mcp.navegador')}</p>
               <p className="text-xs text-zinc-400">
                 {item.navegador
-                  ? `Usa o ${item.navegador === 'msedge' ? 'Microsoft Edge' : 'Google Chrome'} deste computador, numa janela separada e sem o seu perfil. Nada a baixar.`
+                  ? t('mcp.navegador.usa', { nome: item.navegador === 'msedge' ? 'Microsoft Edge' : 'Google Chrome' })
                   : felixo.navegador === 'chrome'
-                    ? 'Este computador não tem o Google Chrome. Instale o Chrome e volte aqui; o Edge não serve para este MCP.'
-                    : 'Este computador não tem Edge nem Chrome: ao instalar, o app baixa o Chromium do Playwright (cerca de 350 MB).'}
+                    ? t('mcp.navegador.semChrome')
+                    : t('mcp.navegador.nenhum')}
               </p>
             </>
           )}
           {semSuporte.length > 0 && (
             <p role="note" data-tone="warn" className="felixo-settings-notice mt-2">
-              O {semSuporte.join(' e o ')} ainda {semSuporte.length > 1 ? 'não conseguem entrar neste conector e não o recebem' : 'não consegue entrar neste conector e não o recebe'}.
+              {t(semSuporte.length > 1 ? 'mcp.semSuporte.varios' : 'mcp.semSuporte.um', { agentes: semSuporte.join(t('mcp.eO')) })}
             </p>
           )}
-          <p className={TITULO}>Riscos</p>
+          <p className={TITULO}>{t('mcp.riscos')}</p>
           <ul data-tone="warn" className="felixo-settings-notice mt-1.5 list-disc space-y-1" style={{ paddingLeft: 28 }}>
             {felixo.riscos.map((risk) => (
               <li key={risk}>{risk}</li>
@@ -522,67 +528,65 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           {agemFora.length > 0 && (
             <details className="mt-2 text-xs text-zinc-400">
               <summary className="cursor-pointer">
-                {agemFora.length === 1 ? '1 ferramenta age' : `${agemFora.length} ferramentas agem`} fora do app (publica, gasta, apaga…)
+                {t(agemFora.length === 1 ? 'mcp.agemFora.um' : 'mcp.agemFora.varios', { total: agemFora.length })}
               </summary>
               <p className="mt-1 break-words">{agemFora.join(', ')}</p>
             </details>
           )}
           {bloqueadas.length > 0 && (
             <p className="mt-2 break-words text-xs text-zinc-300">
-              O app não entrega ao agente, nem no modo yolo: {bloqueadas.join(', ')}.
+              {t('mcp.bloqueadas')} {bloqueadas.join(', ')}.
             </p>
           )}
           {liberadas.length > 0 && (
             <details className="mt-2 text-xs text-zinc-300">
               <summary className="cursor-pointer">
                 {confirmadas.length > 0
-                  ? `O agente lê com ${liberadas.length} ferramentas. No Claude, mais ${confirmadas.length} que mudam algo ou mostram dado sensível, cada uma só com o seu sim; Codex e Gemini só consultam. Nenhuma outra chega, nem a que o serviço criar depois.`
-                  : `${felixo.projeto?.aoAlterar ? 'Como vem, só consulta' : 'Só consulta'}: o agente recebe ${liberadas.length} ferramentas de leitura e nenhuma outra, nem a que o serviço criar depois.`}
+                  ? t('mcp.liberadas.comConfirmacao', { total: liberadas.length, confirmadas: confirmadas.length })
+                  : t('mcp.liberadas.soConsulta', { modo: felixo.projeto?.aoAlterar ? t('mcp.liberadas.comoVem') : t('mcp.liberadas.consulta'), total: liberadas.length })}
               </summary>
               <p className="mt-1 break-words text-zinc-400">{liberadas.join(', ')}</p>
             </details>
           )}
           <p className="mt-2 text-xs text-(--color-warning)">
             {semYolo
-              ? 'Agente aberto no modo yolo não recebe este MCP.'
+              ? t('mcp.semYolo')
               : felixo.confirmarSempre
-              ? `No Claude, o app faz o agente perguntar antes de cada ferramenta, mesmo no modo yolo.${semSuporte.length < 2 ? ' No Codex e no Gemini em yolo ele não pergunta: abra sem yolo.' : ''}`
+              ? `${t('mcp.confirmarSempre')}${semSuporte.length < 2 ? t('mcp.confirmarSempre.outros') : ''}`
               : felixo.exigeConfirmacao
-              ? 'No modo yolo as ferramentas que agem fora ficam de fora do agente; sem yolo, a CLI pede a sua confirmação antes de cada uma.'
+              ? t('mcp.exigeConfirmacao')
               : felixo.confirmacao
-              ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. ${felixo.ferramentasLivres ? `Só ${felixo.ferramentasLivres.length} ferramentas de consulta rodam sem perguntar; as que o app não conferiu não rodam.` : 'No modo yolo o agente usa as outras ferramentas sem perguntar.'}`
+              ? `${t(pedemSim.length > 1 ? 'mcp.pedemSim.varios' : 'mcp.pedemSim.um', { ferramentas: pedemSim.length > 8 ? t('mcp.pedemSim.muitas', { total: pedemSim.length }) : pedemSim.join(', ') })} ${felixo.ferramentasLivres ? t('mcp.pedemSim.livres', { total: felixo.ferramentasLivres.length }) : t('mcp.pedemSim.outras')}`
               : confirmadas.length > 0
-              ? 'No modo yolo o agente lê sem perguntar; no Claude, o que muda algo continua pedindo o seu sim.'
-              : (soLeituraNoYolo ?? `No modo yolo o agente usa ${liberadas.length > 0 ? 'essas' : bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`)}
+              ? t('mcp.yolo.comConfirmadas')
+              : (soLeituraNoYolo ? t(soLeituraNoYolo) : t(liberadas.length > 0 ? 'mcp.yolo.essas' : bloqueadas.length > 0 ? 'mcp.yolo.demais' : 'mcp.yolo.todas'))}
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (
             <p className="mt-1 text-xs text-zinc-400">
-              Por padrão o agente só lê. Essas ferramentas só existem na sessão se você liberar a escrita depois de
-              instalar. Mesclar e enviar arquivos pedem o seu “Permitir” no app, a cada vez; as de apagar repositório
-              ou arquivo nunca chegam ao agente.
+              {t('mcp.github.padrao')}
             </p>
           )}
           {(felixo.ferramentasForaDaSessao?.length ?? 0) > 0 && (
             <p className="mt-1 break-words text-xs text-(--color-warning)">
-              Atenção: o agente também recebe {felixo.ferramentasForaDaSessao?.join(', ')}, que revela um segredo.
+              {t('mcp.revelaSegredo', { lista: String(felixo.ferramentasForaDaSessao?.join(', ')) })}
             </p>
           )}
           <p className="mt-1 text-xs text-zinc-400">
             {felixo.autorizacao.tipo.startsWith('conta-')
-              ? 'O acesso fica no cofre do app e só chega ao agente pelo ambiente do terminal: não é gravado nos arquivos das CLIs nem aparece na linha de comando.'
+              ? t('mcp.segredo.conta')
               : bloqueadas.length > 0 || liberadas.length > 0
-                ? 'Este MCP só chega aos agentes abertos pelo app: nada é gravado nos arquivos das CLIs.'
+                ? t('mcp.segredo.soApp')
                 : felixo.confirmacao
-                ? 'Este MCP não é gravado nos arquivos das CLIs do sistema, onde ninguém pediria a confirmação: só os agentes abertos pelo app o recebem.'
-                : 'Senha ou chave fica no cofre do app e chega ao agente pelo ambiente do terminal. Só se você marcar “Também gravar nas CLIs do sistema”, em Meus MCPs, ela vai em texto para a configuração das CLIs.'}
+                ? t('mcp.segredo.confirmacao')
+                : t('mcp.segredo.cofre')}
           </p>
           {felixo.avancado && (
-            <p className="mt-2 text-xs text-(--color-warning)">Item avançado: pede conhecimento técnico.</p>
+            <p className="mt-2 text-xs text-(--color-warning)">{t('mcp.itemAvancado')}</p>
           )}
           {felixo.jobLongo && <p className="mt-2 text-xs text-zinc-400">{felixo.jobLongo.descricao}</p>}
           {(felixo.preRequisitos?.length ?? 0) > 0 && (
             <>
-              <p className={TITULO}>Antes de instalar, confira</p>
+              <p className={TITULO}>{t('mcp.antesConfira')}</p>
               <ul className="list-disc pl-4 text-xs text-zinc-400">
                 {felixo.preRequisitos?.map((need) => <li key={need}>{need}</li>)}
               </ul>
@@ -590,7 +594,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           )}
           {felixo.aceiteDeTermos?.regras && (
             <>
-              <p className={TITULO}>Regras antes de instalar</p>
+              <p className={TITULO}>{t('mcp.antesRegras')}</p>
               <ul data-tone="warn" className="felixo-settings-notice mt-1.5 list-disc space-y-1" style={{ paddingLeft: 28 }}>
                 {felixo.aceiteDeTermos.regras.map((regra) => <li key={regra}>{regra}</li>)}
               </ul>
@@ -604,7 +608,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               onChange={(event) => setAccepted(event.target.checked)}
               className="mt-0.5"
             />
-            <span>Li os riscos e conferi o que é preciso.</span>
+            <span>{t('mcp.liRiscos')}</span>
           </label>
           {felixo.aceiteDeTermos && (
             <label className="mt-1 flex items-start gap-2 text-xs text-zinc-300">
@@ -618,7 +622,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               <span>
                 {felixo.aceiteDeTermos.texto}{' '}
                 <a href={felixo.aceiteDeTermos.url} target="_blank" rel="noreferrer" className="underline decoration-dotted">
-                  Ler os termos
+                  {t('mcp.lerTermos')}
                 </a>
               </span>
             </label>
@@ -633,8 +637,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                 className="mt-0.5"
               />
               <span>
-                Entendo que ninguém conferiu este servidor
-                {felixo.transporte === 'stdio' ? ' e que ele vai executar código neste computador.' : '.'}
+                {t('mcp.entendo')}
+                {felixo.transporte === 'stdio' ? t('mcp.entendo.executa') : '.'}
               </span>
             </label>
           )}
@@ -647,10 +651,10 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             <div className="felixo-settings-notice mt-4">
               <p className="font-medium text-zinc-100">{felixo.pasta.pergunta}</p>
               <p className="mt-1 break-all text-xs text-zinc-400" role="status">
-                {folder ?? 'Nenhuma pasta escolhida. Sem ela, o MCP não é ligado.'}
+                {folder ?? t('mcp.pasta.nenhuma')}
               </p>
               <button type="button" onClick={() => void pickFolder()} disabled={busy} className={`${BOTAO} mt-1`}>
-                {folder ? 'Trocar pasta' : 'Escolher pasta'}
+                {folder ? t('mcp.pasta.trocar') : t('mcp.pasta.escolher')}
               </button>
               {felixo.pasta.somenteLeitura && (
                 <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">
@@ -664,7 +668,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                     }}
                     className="mt-0.5"
                   />
-                  <span>Só analisar (não alterar arquivos).</span>
+                  <span>{t('mcp.pasta.soAnalisar')}</span>
                 </label>
               )}
             </div>
@@ -686,7 +690,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                 disabled={busy}
                 className={CAMPO}
               />
-              <p className="mt-1 break-all text-xs text-zinc-500">Formato: {felixo.projeto.exemplo}</p>
+              <p className="mt-1 break-all text-xs text-zinc-500">{t('mcp.formato')} {felixo.projeto.exemplo}</p>
               {felixo.projeto.aoAlterar && (
                 <>
                   <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">
@@ -712,12 +716,12 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           )}
           {felixo.autorizacao.tipo === 'conta-github' && (
             <div className="felixo-settings-notice mt-4">
-              <p className="font-medium text-zinc-100">O app usa a conta do GitHub que você já conectou. Nada para colar.</p>
+              <p className="font-medium text-zinc-100">{t('mcp.contaGithub')}</p>
               <ol className="mt-1 list-decimal pl-4 text-xs text-zinc-400">
                 {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
               </ol>
               <button type="button" onClick={() => openSettings('github')} className={`${BOTAO} mt-1`}>
-                Abrir Configurações do GitHub
+                {t('mcp.abrirGithub')}
               </button>
             </div>
           )}
@@ -734,8 +738,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           {podeLerDoObs && (
             <div className="felixo-settings-notice mt-4">
               <p className="text-xs text-zinc-400">
-                Antes de testar, abra o OBS e confira em Ferramentas → Configurações do servidor WebSocket se “Ativar
-                servidor WebSocket” está marcado.
+                {t('mcp.obs.antes')}
               </p>
               <label className="mt-2 flex items-start gap-2 text-xs text-zinc-100">
                 <input
@@ -750,15 +753,14 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                   className="mt-0.5"
                 />
                 <span>
-                  Usar a senha que o OBS criou. O app lê a configuração do OBS neste computador e guarda a senha no cofre;
-                  ela não aparece na tela.
+                  {t('mcp.obs.usarSenha')}
                 </span>
               </label>
             </div>
           )}
           {felixo.autorizacao.tipo === 'conta-google' && (
             <div className="felixo-settings-notice mt-4">
-              <p className="font-medium text-zinc-100">Nada para colar aqui. O login vem depois de concluir.</p>
+              <p className="font-medium text-zinc-100">{t('mcp.contaGoogle')}</p>
               <ol className="mt-1 list-decimal pl-4 text-xs text-zinc-400">
                 {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
               </ol>
@@ -769,7 +771,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             <div key={secret.nome} className="mt-2">
               <label className="felixo-field-label" htmlFor={`mcp-${felixo.id}-${secret.nome}`}>
                 {secret.rotulo}
-                {secret.obrigatorio ? '' : ' (opcional)'}
+                {secret.obrigatorio ? '' : t('mcp.opcional')}
               </label>
               <input
                 id={`mcp-${felixo.id}-${secret.nome}`}
@@ -784,12 +786,12 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                 disabled={busy}
                 className={CAMPO}
               />
-              <p className="mt-1 text-xs text-zinc-500">Onde achar: {secret.comoObter}</p>
+              <p className="mt-1 text-xs text-zinc-500">{t('mcp.ondeAchar')} {secret.comoObter}</p>
             </div>
           ))}
           {felixo.autorizacao.tipo === 'nenhuma' && felixo.autorizacao.passos && (
             <>
-              <p className={TITULO}>Entrar na sua conta (opcional)</p>
+              <p className={TITULO}>{t('mcp.entrarConta')}</p>
               <ul className="list-disc pl-4 text-xs text-zinc-400">
                 {felixo.autorizacao.passos.map((passo) => <li key={passo}>{passo}</li>)}
               </ul>
@@ -797,20 +799,20 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           )}
           {needsLogin && (
             <>
-              <p className={TITULO}>Como entrar</p>
+              <p className={TITULO}>{t('mcp.comoEntrar')}</p>
               <ol className="list-decimal pl-4 text-xs text-zinc-400">
                 {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{comLinks(passo)}</li>)}
-                <li>No Claude, digite /mcp no terminal do agente, escolha “{felixo.id}” e Authenticate.</li>
+                <li>{t('mcp.loginClaude', { id: felixo.id })}</li>
               </ol>
               <p className="mt-1 text-xs text-zinc-500">
                 {felixo.transporte === 'http'
-                  ? 'No Codex, depois de concluir, use “Entrar pelo Codex” na linha deste MCP, na aba Meus MCPs.'
-                  : 'No Codex, o app ainda não faz esse login.'}
+                  ? t('mcp.loginCodex')
+                  : t('mcp.loginCodexSem')}
               </p>
             </>
           )}
           {felixo.aceiteDeTermos ? (
-            <p className="mt-2 text-xs text-zinc-400">Só chega ao agente em que você escolher este MCP, ou cujo preset já o pede.</p>
+            <p className="mt-2 text-xs text-zinc-400">{t('mcp.soEscolhido')}</p>
           ) : (
             <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">
               <input
@@ -820,7 +822,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                 onChange={(event) => setEveryAgent(event.target.checked)}
                 className="mt-0.5"
               />
-              <span>Entregar a todo agente. Sem marcar, escolha o MCP ao abrir o agente ou no preset.</span>
+              <span>{t('mcp.todoAgente')}</span>
             </label>
           )}
         </>
@@ -828,20 +830,20 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
       {health && (
         <p role="status" data-tone={health.ok ? 'ok' : 'warn'} className="felixo-settings-notice mt-3">
-          {health.ok ? 'Teste aprovado: ' : health.precisaLogin ? '' : 'O teste falhou: '}
+          {health.ok ? t('mcp.teste.ok') : health.precisaLogin ? '' : t('mcp.teste.falhou')}
           {health.message}
         </p>
       )}
       {health?.imagem && (
         <img
           src={health.imagem}
-          alt="Captura da página de teste, tirada pelo navegador do agente"
+          alt={t('mcp.capturaTeste')}
           className="mt-2 max-w-full rounded-md border border-white/10"
         />
       )}
       {step === 'pronto' && (
         <p role="status" data-tone="ok" className="felixo-settings-notice mt-4">
-          Instalado. Vale para os agentes abertos a partir de agora.
+          {t('mcp.instalado')}
         </p>
       )}
       {step === 'pronto' && felixo.id === 'github' && <GithubMcpEscrita />}
@@ -849,7 +851,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
       {step === 'pronto' && felixo.id === 'porkbun' && <PorkbunLiberarDominios />}
       {step === 'pronto' && felixo.id === 'godaddy' && (
         <p className="mt-2 text-xs text-zinc-400">
-          Abra o preset “Nome e domínio para o meu negócio” e peça ideias de nome ou se um domínio está livre.
+          {t('mcp.godaddy')}
         </p>
       )}
       {step === 'pronto' && !uncurated && felixo.id.startsWith('blender') && <BlenderConexao id={felixo.id} />}
@@ -857,7 +859,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
       {busy && (
         <p className="mt-3 flex items-center gap-2 text-xs text-zinc-400" aria-live="polite">
           <LoaderCircle size={13} aria-hidden="true" className="shrink-0 animate-spin" />
-          {step === 'instalando' ? log || 'Instalando…' : step === 'testando' ? 'Testando…' : 'Concluindo…'}
+          {step === 'instalando' ? log || t('mcp.instalando') : step === 'testando' ? t('mcp.testando') : t('mcp.concluindo')}
         </p>
       )}
       {error && (
@@ -869,23 +871,23 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
       <div className="mt-4 flex flex-wrap gap-2">
         {(step === 'confianca' || step === 'instalando') && (
           <button type="button" onClick={() => void install()} disabled={!accepted || (uncurated && !acceptedUncurated) || (!!felixo.aceiteDeTermos && !acceptedTerms) || (felixo.navegador === 'chrome' && item.navegador === null) || busy} className={`${BOTAO} felixo-settings-btn-primary`}>
-            Instalar
+            {t('mcp.instalar')}
           </button>
         )}
         {configuring && (
           <>
             <button type="button" onClick={() => void test()} disabled={busy || needsFolder || needsAccount || needsProject || faltaPermitirEscrita} className={step === 'testado' ? BOTAO : `${BOTAO} felixo-settings-btn-primary`}>
-              {health ? 'Testar de novo' : 'Testar'}
+              {health ? t('mcp.testarNovo') : t('mcp.testar')}
             </button>
             {step === 'testado' && (
               <button type="button" onClick={() => void finish()} disabled={busy} className={`${BOTAO} felixo-settings-btn-primary`}>
-                {health?.ok || health?.precisaLogin ? 'Concluir' : 'Cadastrar mesmo com a falha'}
+                {health?.ok || health?.precisaLogin ? t('mcp.concluir') : t('mcp.cadastrarComFalha')}
               </button>
             )}
           </>
         )}
         <button type="button" onClick={onClose} className={BOTAO}>
-          {step === 'pronto' ? 'Voltar ao catálogo' : 'Cancelar'}
+          {step === 'pronto' ? t('mcp.catalogo.voltar') : t('mcp.cancelar')}
         </button>
       </div>
     </div>

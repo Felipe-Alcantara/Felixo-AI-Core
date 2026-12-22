@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
+import { translate } from '../../i18n/i18n-store'
 import type { McpCliStatus, McpServer, McpServerInput } from '../services/mcp-servers'
 
 /** Avisa as outras instâncias (configurador, presets, configurações) que o cadastro mudou. */
 const MCP_CHANGED_EVENT = 'felixo:mcp-servers-changed'
-const FALHA_AO_LISTAR = 'Não foi possível carregar os MCPs.'
+const FALHA_AO_LISTAR = translate('mcp.erro.carregar')
 
 /** MCPs do registro central. Sem a ponte (preview web) a lista fica vazia. */
 export function useMcpServers() {
@@ -61,11 +62,11 @@ export function useMcpServers() {
 
   const save = useCallback(
     (server: McpServerInput, secrets: Record<string, string>) =>
-      run(() => window.felixo?.mcp?.save(server, secrets), 'Não foi possível salvar o MCP.'),
+      run(() => window.felixo?.mcp?.save(server, secrets), translate('mcp.erro.salvar')),
     [run],
   )
   const remove = useCallback(
-    (id: string) => run(() => window.felixo?.mcp?.remove(id), 'Não foi possível remover o MCP.'),
+    (id: string) => run(() => window.felixo?.mcp?.remove(id), translate('mcp.erro.remover')),
     [run],
   )
 

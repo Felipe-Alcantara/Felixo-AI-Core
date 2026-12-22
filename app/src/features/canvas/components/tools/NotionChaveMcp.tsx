@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useI18n } from '../../../i18n/useI18n'
 
 export type ChaveDoNotion = { conexaoNotion: string; podeEscrever: boolean }
 
@@ -9,6 +10,7 @@ type Conexao = { id: string; label: string; hasToken: boolean }
  * manda só o id; a chave sai do cofre no processo principal (`electron/services/mcp/notion-mcp.cjs`).
  */
 export function NotionChaveMcp({ value, disabled, onChange }: { value: ChaveDoNotion; disabled: boolean; onChange: (chave: ChaveDoNotion) => void }) {
+  const { t } = useI18n()
   const [conexoes, setConexoes] = useState<Conexao[]>([])
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export function NotionChaveMcp({ value, disabled, onChange }: { value: ChaveDoNo
 
   return (
     <div className="felixo-settings-notice mt-4">
-      <label className="felixo-field-label" htmlFor="mcp-notion-chave">Chave que os agentes vão usar</label>
+      <label className="felixo-field-label" htmlFor="mcp-notion-chave">{t('mcp.notion.chave')}</label>
       <select
         id="mcp-notion-chave"
         value={value.conexaoNotion}
@@ -43,10 +45,10 @@ export function NotionChaveMcp({ value, disabled, onChange }: { value: ChaveDoNo
       >
         {conexoes.map((conexao) => (
           <option key={conexao.id} value={conexao.id}>
-            Usar a conexão “{conexao.label}” que você já tem
+            {t('mcp.notion.usarConexao', { nome: conexao.label })}
           </option>
         ))}
-        <option value="">Colar outra chave (de preferência só de leitura)</option>
+        <option value="">{t('mcp.notion.colarOutra')}</option>
       </select>
       {value.conexaoNotion && (
         <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">
@@ -58,7 +60,7 @@ export function NotionChaveMcp({ value, disabled, onChange }: { value: ChaveDoNo
             className="mt-0.5"
           />
           <span>
-            Os agentes podem escrever no Notion com essa chave. Ela é a do bloco Tarefas, que cria e edita. Para os agentes só lerem, cole uma chave só de leitura.
+            {t('mcp.notion.podeEscrever')}
           </span>
         </label>
       )}

@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * Formulário do cadastro de MCPs, puro para ter teste: o que a pessoa digita
  * vira a definição que o registro do processo principal valida e guarda. O
@@ -53,13 +54,13 @@ export type McpExisting = {
 
 const CLI_NAMES: Record<string, string> = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini' }
 const CLI_PROBLEMS: Record<string, string> = {
-  'ja-existe': 'já estava lá',
-  'da-pessoa': 'há um seu com o mesmo nome',
-  'removido-na-cli': 'você apagou lá; salve de novo para voltar',
-  ilegivel: 'arquivo de configuração ilegível',
-  'tem-comentarios': 'o settings.json tem comentários',
-  'falta-segredo': 'falta uma senha',
-  erro: 'não foi possível gravar',
+  get 'ja-existe'() { return translate('mcp.cli.jaExiste') },
+  get 'da-pessoa'() { return translate('mcp.cli.daPessoa') },
+  get 'removido-na-cli'() { return translate('mcp.cli.removido') },
+  get ilegivel() { return translate('mcp.cli.ilegivel') },
+  get 'tem-comentarios'() { return translate('mcp.cli.comentarios') },
+  get 'falta-segredo'() { return translate('mcp.cli.faltaSegredo') },
+  get erro() { return translate('mcp.cli.erro') },
 }
 
 /** "Nas CLIs: Claude e Codex · Gemini: há um seu com o mesmo nome"; null se não há o que dizer. */
@@ -67,7 +68,7 @@ export function describeCliStatus(status: Record<string, string> | undefined): s
   const entries = Object.entries(status ?? {})
   const written = entries.filter(([, state]) => state === 'gravado').map(([cli]) => CLI_NAMES[cli] ?? cli)
   const parts = [
-    written.length > 0 ? `Nas CLIs: ${written.join(' e ')}` : '',
+    written.length > 0 ? translate('mcp.cli.gravado', { lista: written.join(translate('mcp.e')) }) : '',
     ...entries.filter(([, state]) => CLI_PROBLEMS[state]).map(([cli, state]) => `${CLI_NAMES[cli] ?? cli}: ${CLI_PROBLEMS[state]}`),
   ].filter(Boolean)
   return parts.length > 0 ? parts.join(' · ') : null
@@ -158,11 +159,11 @@ export type McpFormResult =
 
 export function readMcpForm(form: McpForm): McpFormResult {
   const id = form.id.trim() || mcpIdFromName(form.nome)
-  if (!id) return { ok: false, message: 'Dê um nome ao MCP.' }
+  if (!id) return { ok: false, message: translate('mcp.erro.semNome') }
 
   const segredos = form.segredos.filter((linha) => linha.nome.trim())
   const nomes = segredos.map((linha) => linha.nome.trim())
-  if (new Set(nomes).size !== nomes.length) return { ok: false, message: 'Há dois segredos com o mesmo nome.' }
+  if (new Set(nomes).size !== nomes.length) return { ok: false, message: translate('mcp.erro.segredoRepetido') }
   // Campo vazio mantém o valor guardado: só vai o que foi digitado.
   const secrets = Object.fromEntries(
     segredos.filter((linha) => linha.valor !== '').map((linha) => [linha.nome.trim(), linha.valor]),
@@ -187,20 +188,20 @@ export function readMcpForm(form: McpForm): McpFormResult {
   }
 
   if (form.transporte === 'stdio') {
-    if (!form.comando.trim()) return { ok: false, message: 'Informe o comando que inicia o MCP.' }
+    if (!form.comando.trim()) return { ok: false, message: translate('mcp.erro.comando') }
     const env = readPairs(form.env, '=')
-    if (!env) return { ok: false, message: 'Escreva cada variável como NOME=valor, uma por linha.' }
+    if (!env) return { ok: false, message: translate('mcp.erro.variavel') }
     return { ok: true, secrets, server: { ...base, comando: form.comando.trim(), args: lines(form.args), env } }
   }
 
   if (!/^https?:\/\/\S+$/i.test(form.url.trim())) {
-    return { ok: false, message: 'Informe o endereço do MCP, começando com http:// ou https://.' }
+    return { ok: false, message: translate('mcp.erro.endereco') }
   }
   const cabecalhos = readPairs(form.cabecalhos, ':')
-  if (!cabecalhos) return { ok: false, message: 'Escreva cada cabeçalho como Nome: valor, um por linha.' }
+  if (!cabecalhos) return { ok: false, message: translate('mcp.erro.cabecalho') }
   const dependencia = form.dependencia.trim()
   if (dependencia && !/^https?:\/\/\S+$/i.test(dependencia)) {
-    return { ok: false, message: 'O endereço que também precisa responder começa com http:// ou https://.' }
+    return { ok: false, message: translate('mcp.erro.enderecoExtra') }
   }
   const server: McpServerInput = { ...base, url: form.url.trim(), cabecalhos }
   // A dependência vem do campo; a ajuda escrita no catálogo só vale para o mesmo endereço.
@@ -213,10 +214,10 @@ export function readMcpForm(form: McpForm): McpFormResult {
     return { ok: true, secrets, server }
   }
   if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/i.test(form.url.trim())) {
-    return { ok: false, message: 'O app só mantém no ar um MCP de endereço local (127.0.0.1 ou localhost).' }
+    return { ok: false, message: translate('mcp.erro.soLocal') }
   }
   const env = readPairs(form.env, '=')
-  if (!env) return { ok: false, message: 'Escreva cada variável como NOME=valor, uma por linha.' }
+  if (!env) return { ok: false, message: translate('mcp.erro.variavel') }
   return { ok: true, secrets, server: { ...server, execucao: 'compartilhado', comando, args: lines(form.args), env } }
 }
 
