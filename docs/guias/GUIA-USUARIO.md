@@ -1193,6 +1193,15 @@ Limites: não diz preço; "ninguém registrou" não garante que o nome está liv
 (pode ser reservado ou estar em liberação); os dados de contato do titular não são
 mostrados nem guardados.
 
+#### GoDaddy (ideias de nome e domínio livre)
+
+O catálogo traz o servidor público da **GoDaddy**: sem conta, sem chave e sem nada
+para instalar no computador. O agente sugere nomes e confere se um domínio está
+livre; o preset **Nome e domínio para o meu negócio** conduz a conversa. Ele
+**não informa preço, não registra e não muda DNS**: para registrar, vá ao site do
+registrador que preferir. Nomes **Premium** costumam custar bem mais, os nomes
+pesquisados vão para a GoDaddy e há um limite de buscas por rede.
+
 #### Fetch (ler páginas): não oferecido
 
 O catálogo mostra o **Fetch** só para explicar por que ele não entra: o seu agente

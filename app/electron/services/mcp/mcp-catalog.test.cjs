@@ -12,6 +12,7 @@ const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
 const { claudeInjection, codexInjection } = require('./mcp-injection.cjs')
 const { geminiServers } = require('./gemini-home.cjs')
+const { createCliSync } = require('./cli-sync.cjs')
 
 const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
@@ -311,6 +312,42 @@ test('Stripe: nenhum dos três agentes recebe ferramenta que escreve, e o cadast
     assert.ok(excludeTools.includes(tool), `Gemini ${tool}`)
   }
   assert.equal(ferramentasForaDaSessao.includes('stripe_api_read'), false)
+})
+
+test('GoDaddy: instala sem login, chega às três CLIs e sai sem tocar no login do sistema', async () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-godaddy-'))
+  const home = path.join(userData, 'casa')
+  const arquivos = ['.claude.json', '.codex/config.toml', '.gemini/settings.json'].map((nome) => path.join(home, nome))
+  for (const [i, arquivo] of arquivos.entries()) {
+    fs.mkdirSync(path.dirname(arquivo), { recursive: true })
+    fs.writeFileSync(arquivo, i === 1 ? 'model = "x"\n' : '{"mcpServers":{}}\n')
+  }
+  const ler = () => arquivos.map((arquivo) => fs.readFileSync(arquivo, 'utf8'))
+  const antes = ler()
+  let sync
+  const registry = createMcpRegistry({ userData, safeStorage, onChange: () => sync.sync() })
+  sync = createCliSync({ registry, userData, home })
+  const catalog = createMcpCatalog({ catalogDir: getBundledMcpCatalogDir(), userData, registry, installers: {}, health: async () => ({ ok: true }) })
+
+  assert.deepEqual(await catalog.preparar('godaddy'), { ok: true })
+  await catalog.concluir('godaddy', { emTodoAgente: true })
+  const salvo = registry.list()[0]
+  assert.equal(salvo.url, 'https://api.godaddy.com/v1/domains/mcp')
+  assert.deepEqual([salvo.segredos, salvo.cabecalhos], [[], {}])
+
+  const injetar = createMcpInjection({ registry, userData })
+  const pedir = (providerId) => injetar({ ids: [], providerId, sessionId: providerId, env: { USERPROFILE: home, HOME: home } })
+  const [claude, codex, gemini] = ['claude', 'codex', 'gemini'].map(pedir)
+  assert.equal(JSON.parse(fs.readFileSync(claude.args[1], 'utf8')).mcpServers.godaddy.url, salvo.url)
+  assert.ok(codex.args.some((arg) => arg.startsWith('mcp_servers.godaddy.url=')))
+  const doGemini = path.join(gemini.env.GEMINI_CLI_HOME, '.gemini', 'settings.json')
+  assert.equal(JSON.parse(fs.readFileSync(doGemini, 'utf8')).mcpServers.godaddy.url, salvo.url)
+  for (const injecao of [claude, codex, gemini]) injecao.dispose()
+
+  await catalog.desinstalar('godaddy')
+  assert.deepEqual(registry.list(), [])
+  assert.deepEqual(['claude', 'codex', 'gemini'].map(pedir), [null, null, null])
+  assert.deepEqual(ler(), antes)
 })
 
 test('a limpeza da abertura apaga sobra de instalação e preserva a que está em uso', async () => {

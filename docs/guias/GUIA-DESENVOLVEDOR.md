@@ -1316,7 +1316,7 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `context7`, `elevenlabs`, `excel`, `github`, `obs`, `stripe` e
+instalador. Hoje há as entradas `context7`, `elevenlabs`, `excel`, `github`, `godaddy`, `obs`, `stripe` e
 `zernio`; a `filesystem` e a `registro-br`, que levam a uma função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
 (`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
@@ -1344,7 +1344,7 @@ oficial já descreve (`version`, `description`, `repository`, `packages`,
 | `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`), `qr` (com `passos` e `quemPrecisaDoCelular`) ou `conta-github` (o acesso vem da conta do GitHub conectada no app; a tela não pede segredo e o processo principal o completa em `github-mcp.cjs`) |
 | `segredos` | se houver segredo | `nome`, `rotulo`, `comoObter`, `obrigatorio`; todo `isSecret` do `server.json` precisa estar aqui |
 | `preRequisitos`, `agentes`, `variantes` | não | O que checar antes, limitações por CLI e a variante mais segura |
-| `saude` | sim | `ferramenta`, `http`, `dependencia` ou `pagina` (chama a `ferramenta` com `{ url }` de uma página local e confere se o título voltou; `args` entram só no teste). A `ferramenta` aceita `argumentos`; `cotaMensal` (painel de uso) troca a recusa por cota pela data de volta |
+| `saude` | sim | `ferramenta`, `http`, `dependencia`, `lista` (só handshake e `tools/list`, para serviço em que cada chamada gasta um limite) ou `pagina` (chama a `ferramenta` com `{ url }` de uma página local e confere se o título voltou; `args` entram só no teste). A `ferramenta` aceita `argumentos`; `cotaMensal` (painel de uso) troca a recusa por cota pela data de volta |
 | `sistemas` | sim | `win32`, `darwin`, `linux` |
 | `ferramentasQueAgemFora` | sim (pode ser vazia) | O que publica, envia, gasta ou apaga |
 | `ferramentasForaDaSessao` | não | Ferramentas que revelam segredo (ex.: a que devolve a chave da live). Nada as bloqueia (decisão de 30/11/2026); a tela de confiança avisa |
