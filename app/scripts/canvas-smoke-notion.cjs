@@ -14,7 +14,11 @@
  * - N2 editor: o chip "Sem Repositório" vem primeiro, e a aba criada com ele
  *   lista só as tarefas sem repositório (a concluída só entra depois de editar
  *   a aba para "Todos os estados");
- * - N3 com o Painel agrupando por uma ligação, o botão não aparece.
+ * - N3 com o Painel agrupando por uma ligação, o botão não aparece;
+ * - N4 (roda antes do N3, que regrava o canvas): o lápis troca o filtro da aba
+ *   do N2 para um repositório; a lixeira mantém a aba se o `confirm` for
+ *   recusado e a tira se for aceito; o seletor "Repositório das tarefas"
+ *   filtra a tabela e volta para todos.
  *
  * O `canvas-smoke.cjs` sobe esta sessão num perfil isolado novo. O
  * `window.confirm` é trocado por um gravador dentro da página.
@@ -236,6 +240,49 @@ function criarSessaoDoNotion(deps) {
     await esperarTabela(passo, 'a aba "Sem repo (editor)" com todos os estados', titulos((tarefa) => !tarefa.fields['Repositório']))
   }
 
+  async function editarExcluirESeletor() {
+    const passo = 'N4 editar, excluir e seletor'
+    const aba = 'Sem repo (editor)'
+    const doRepo = (repo) => (tarefa) => tarefa.fields['Repositório'] === repo
+    const abertas = (vale = () => true) => titulos((tarefa) => !tarefa.completed && vale(tarefa))
+
+    const antes = await nomesDasViews()
+    await painel().getByRole('button', { name: `Editar visualização ${aba}` }).click()
+    const chips = painel().locator('[role="group"][aria-label="Valores de Repositório"]')
+    await chips.getByRole('button', { name: SEM_REPO, exact: true }).click()
+    await chips.getByRole('button', { name: REPO_A, exact: true }).click()
+    await painel().getByRole('button', { name: 'Salvar alterações' }).click()
+    // A aba ficou em "Todos os estados" no N2: a concluída do repositório entra.
+    await esperarTabela(passo, `a aba editada para ${REPO_A}`, titulos(doRepo(REPO_A)))
+    exigir(JSON.stringify(await nomesDasViews()) === JSON.stringify(antes), passo, 'editar mudou a lista de abas', await nomesDasViews())
+
+    const excluir = () => painel().getByRole('button', { name: `Excluir visualização ${aba}` }).click()
+    const perguntas = (await confirmacoes()).length
+    await responderConfirm(false)
+    await excluir()
+    await esperar(passo, 'o confirm de excluir abrir', (total) => window.__notionSmoke.confirms.length === total, perguntas + 1)
+    exigir((await confirmacoes()).at(-1).includes(aba), passo, 'o confirm não diz qual aba sai', await confirmacoes())
+    exigir(JSON.stringify(await nomesDasViews()) === JSON.stringify(antes), passo, 'recusar o confirm excluiu a aba', await nomesDasViews())
+    await responderConfirm(true)
+    await excluir()
+    // Sem a aba, a tabela volta para "Para fazer".
+    await esperarTabela(passo, 'a tabela depois de excluir a aba', abertas())
+    const depois = await nomesDasViews()
+    exigir(
+      JSON.stringify(depois) === JSON.stringify(antes.filter((nome) => nome !== aba && nome !== 'Todas as tarefas')),
+      passo, 'aceitar o confirm não tirou só a aba', { antes, depois },
+    )
+
+    // Cada opção do seletor traz a contagem junto do nome: casa pelo começo.
+    const escolherRepo = (nome) => escolherNoSelect('Repositório das tarefas', new RegExp(`^${nome}`))
+    await escolherRepo(REPO_A)
+    await esperarTabela(passo, `o seletor em ${REPO_A}`, abertas(doRepo(REPO_A)))
+    await escolherRepo(SEM_REPO)
+    await esperarTabela(passo, 'o seletor em "Sem Repositório"', abertas((tarefa) => !tarefa.fields['Repositório']))
+    await escolherRepo('Todos os repositórios')
+    await esperarTabela(passo, 'o seletor em "Todos os repositórios"', abertas())
+  }
+
   async function relacaoEscondeOBotao() {
     const passo = 'N3 ligação'
     // Painel agrupando por uma ligação: a visualização não teria o que filtrar.
@@ -249,8 +296,9 @@ function criarSessaoDoNotion(deps) {
     await prepararCanvas('N0 canvas')
     await umaPorRepositorio()
     await editorComSemRepositorio()
+    await editarExcluirESeletor()
     await relacaoEscondeOBotao()
-    log('N1–N3 ok: "Uma por repositório" (confirm, mensagem, repetição), chip "Sem Repositório" e a aba criada, ligação sem o botão')
+    log('N1–N4 ok: "Uma por repositório" (confirm, mensagem, repetição), chip "Sem Repositório" e a aba criada, edição, exclusão, seletor de repositório, ligação sem o botão')
   }
 
   return { executar }

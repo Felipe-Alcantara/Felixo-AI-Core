@@ -2317,7 +2317,7 @@ const SESSIONS = [
     // O editor de visualização do painel Tarefas Notion, com handlers IPC falsos.
     letter: 'G',
     failureName: 'canvas-smoke-failure-notion',
-    summary: 'painel Tarefas Notion (N1–N3)',
+    summary: 'painel Tarefas Notion (N1–N4)',
     env: {},
     run: (page) => criarSessaoDoNotion({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },
