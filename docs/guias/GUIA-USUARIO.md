@@ -372,7 +372,7 @@ o histórico do terminal, chaves ou caminhos de perfil.
 
 **Resumo por pessoa.** A aba **Resumo** do mesmo painel mostra, para o período
 escolhido (**Dia**, **Semana** de segunda a domingo, **Mês** ou **Ano** em torno
-da **Data**; o dia de hoje por padrão), o total de sessões, interações e tempo
+da **Data**, ou **De / até** com os dois dias inteiros; o dia de hoje por padrão), o total de sessões, interações e tempo
 ativo e o que cada pessoa fez com os agentes, por agente e modelo, com um aviso
 para o que merece atenção (sessão ainda aberta, interrompida porque o app fechou, ou sem nenhuma
 interação). A pessoa é o campo **Responsável** do bloco do agente: quem cria o
@@ -388,6 +388,14 @@ registrados, então não aparecem.
 **Exportar registro**: o app pergunta onde salvar. O arquivo cobre o período
 escolhido. O **CSV** (para planilha) traz uma linha por sessão; o **JSON** traz
 as sessões e os totais por dia, semana, mês e ano, contados no horário UTC.
+
+**Relatório da sessão.** Ainda na aba **Resumo**, escolha o período (para uma
+sessão que passou da meia-noite, use **De / até**) e clique em **Gerar
+relatório**. O texto mostra as horas ativas, as pausas de mais de 30 minutos sem
+atividade e o tempo por frente (o projeto de cada bloco), no fuso do computador.
+Conta como atividade o texto enviado a um agente ou uma sessão aberta; o que o
+agente faz sozinho não conta. **Copiar relatório** e **Salvar relatório** são as
+únicas saídas: nada é enviado sozinho.
 
 **O que o registro guarda de cada envio.** Cada Enter é marcado como digitado,
 do catálogo (prompt, skill, preset ou gerador) ou de contexto (o que o próprio

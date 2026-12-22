@@ -38,6 +38,16 @@ describe('resumo diário dos agentes', () => {
     expect(exportFileName(dia.from, dia.to, 'json')).toBe('registro-de-sessoes-2026-12-23.json')
   })
 
+  it('fecha o intervalo De/até com os dois dias inteiros e recusa Até antes de De', () => {
+    const { from, to } = localPeriodBounds('2026-12-31', 'range', '2027-01-02')!
+    expect([localDateString(new Date(from)), localDateString(new Date(to))]).toEqual(['2026-12-31', '2027-01-03'])
+    expect(periodLabel(from, to)).toBe('31/12/2026 a 02/01/2027')
+    expect(exportFileName(from, to, 'md', 'relatorio-da-sessao')).toBe('relatorio-da-sessao-2026-12-31-a-2027-01-02.md')
+    expect(localPeriodBounds('2026-12-23', 'range', '2026-12-22')).toBeNull()
+    expect(localPeriodBounds('2026-12-23', 'range', '2026-12-32')).toBeNull()
+    expect(localPeriodBounds('2026-12-23', 'range', '')).toBeNull()
+  })
+
   it('formata o tempo ativo', () => {
     expect(formatActiveTime(30_000)).toBe('menos de 1 min')
     expect(formatActiveTime(12 * 60_000)).toBe('12 min')

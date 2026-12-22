@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Download, RefreshCw } from 'lucide-react'
+import { Copy, Download, FileText, RefreshCw } from 'lucide-react'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
+import { copiarTexto } from '../../../shared/ipc/copy-text'
 import {
   type AgentDailySummaryData,
   type SummaryPeriod,
@@ -17,20 +18,111 @@ const PERIODS = [
   { value: 'week', label: 'Semana' },
   { value: 'month', label: 'Mês' },
   { value: 'year', label: 'Ano' },
+  { value: 'range', label: 'De / até' },
 ]
 const FORMATS = [
   { value: 'csv', label: 'CSV (planilha)' },
   { value: 'json', label: 'JSON' },
 ]
+const DATE_INPUT = 'rounded-sm border border-white/10 bg-black/20 px-1.5 py-0.5 text-[11px] text-zinc-200'
+const ACTION = 'felixo-btn flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] text-zinc-300 hover:bg-white/6 disabled:opacity-50'
+
+/**
+ * Relatório da sessão do período da aba (horas ativas, pausas e tempo por frente). Só é gerado
+ * no clique, e o texto só sai do app se a pessoa copiar ou salvar. A `key` no pai descarta o
+ * texto quando o período muda.
+ */
+function SessionReport({ from, to }: { from: string; to: string }) {
+  const [markdown, setMarkdown] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const generate = async () => {
+    const log = window.felixo?.agentSessionLog
+    setResult(null)
+    if (!log?.report) return setResult({ ok: false, text: 'O relatório só funciona no app desktop.' })
+    setBusy(true)
+    try {
+      const generated = await log.report({ from, to, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+      if (generated.ok && generated.markdown !== undefined) setMarkdown(generated.markdown)
+      else setResult({ ok: false, text: generated.message ?? 'Não foi possível gerar o relatório.' })
+    } catch {
+      setResult({ ok: false, text: 'Não foi possível falar com o processo principal.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const copy = async (text: string) => {
+    const copied = await copiarTexto(text)
+    setResult(copied.ok ? { ok: true, text: 'Relatório copiado.' } : { ok: false, text: copied.message })
+  }
+
+  const save = async (content: string) => {
+    const files = window.felixo?.files
+    setResult(null)
+    if (!files?.saveTextFile) return setResult({ ok: false, text: 'Salvar só funciona no app desktop.' })
+    try {
+      const saved = await files.saveTextFile({
+        defaultPath: exportFileName(from, to, 'md', 'relatorio-da-sessao'),
+        content,
+        filters: [{ name: 'Markdown', extensions: ['md'] }],
+      })
+      if (saved.ok) setResult({ ok: true, text: 'Relatório salvo.' })
+      else if (!saved.canceled) setResult({ ok: false, text: saved.message ?? 'Não foi possível salvar o arquivo.' })
+    } catch {
+      setResult({ ok: false, text: 'Não foi possível falar com o processo principal.' })
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => void generate()} disabled={busy} className={ACTION}>
+          <FileText size={12} />
+          Gerar relatório
+        </button>
+        {markdown !== null && (
+          <>
+            <button type="button" onClick={() => void copy(markdown)} className={ACTION}>
+              <Copy size={12} />
+              Copiar relatório
+            </button>
+            <button type="button" onClick={() => void save(markdown)} className={ACTION}>
+              <Download size={12} />
+              Salvar relatório
+            </button>
+          </>
+        )}
+        {result && (
+          <p role={result.ok ? 'status' : 'alert'} className={`text-[11px] ${result.ok ? 'text-zinc-400' : 'text-theme-error'}`}>
+            {result.text}
+          </p>
+        )}
+      </div>
+      {markdown !== null && (
+        <pre
+          role="region"
+          aria-label="Relatório da sessão"
+          tabIndex={0}
+          className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md border border-white/10 bg-black/20 px-2.5 py-2 text-[11px] text-zinc-300"
+        >
+          {markdown}
+        </pre>
+      )}
+    </div>
+  )
+}
 
 /**
  * Aba "Resumo": o que cada agente do canvas fez no período, agrupado por pessoa
- * responsável (campo do bloco), e a exportação do registro. Sob demanda: só lê o
- * registro de sessões quando a aba abre, o período ou a data mudam, ou a pessoa
- * clica em Atualizar ou Exportar. Nada sai do app sozinho.
+ * responsável (campo do bloco), a exportação do registro e o relatório da sessão.
+ * Sob demanda: só lê o registro de sessões quando a aba abre, o período ou a data
+ * mudam, ou a pessoa clica em Atualizar, Exportar ou Gerar. Nada sai do app sozinho.
  */
 export function AgentDailySummary() {
   const [day, setDay] = useState(localDateString)
+  const [until, setUntil] = useState(localDateString)
   const [period, setPeriod] = useState<SummaryPeriod>('day')
   const [format, setFormat] = useState<'csv' | 'json'>('csv')
   const [exporting, setExporting] = useState(false)
@@ -39,11 +131,15 @@ export function AgentDailySummary() {
   const [message, setMessage] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
+  const bounds = localPeriodBounds(day, period, until)
+  const invalidDate =
+    period === 'range' ? 'Escolha datas válidas, com "Até" no mesmo dia de "De" ou depois.' : 'Escolha uma data válida.'
+
   const load = useCallback(async () => {
-    const bounds = localPeriodBounds(day, period)
+    const bounds = localPeriodBounds(day, period, until)
     const api = window.felixo?.agentSessionLog
     if (!bounds) {
-      setMessage('Escolha uma data válida.')
+      setMessage(invalidDate)
       return
     }
     if (!api?.dailySummary) {
@@ -64,7 +160,7 @@ export function AgentDailySummary() {
     } finally {
       setLoading(false)
     }
-  }, [day, period])
+  }, [day, period, until, invalidDate])
 
   useEffect(() => {
     // Leitura sob demanda: abrir a aba ou trocar o período ou a data é o pedido da pessoa.
@@ -73,11 +169,10 @@ export function AgentDailySummary() {
   }, [load])
 
   const exportLog = async () => {
-    const bounds = localPeriodBounds(day, period)
     const log = window.felixo?.agentSessionLog
     const files = window.felixo?.files
     setExportResult(null)
-    if (!bounds) return setExportResult({ ok: false, text: 'Escolha uma data válida.' })
+    if (!bounds) return setExportResult({ ok: false, text: invalidDate })
     if (!log?.export || !files?.saveTextFile) {
       return setExportResult({ ok: false, text: 'A exportação só funciona no app desktop.' })
     }
@@ -113,7 +208,7 @@ export function AgentDailySummary() {
           />
         </div>
         <label htmlFor="agent-daily-summary-day" className="text-[11px] text-zinc-400">
-          Data
+          {period === 'range' ? 'De' : 'Data'}
         </label>
         <input
           id="agent-daily-summary-day"
@@ -121,8 +216,23 @@ export function AgentDailySummary() {
           value={day}
           max={localDateString()}
           onChange={(event) => setDay(event.target.value)}
-          className="rounded-sm border border-white/10 bg-black/20 px-1.5 py-0.5 text-[11px] text-zinc-200"
+          className={DATE_INPUT}
         />
+        {period === 'range' && (
+          <>
+            <label htmlFor="agent-daily-summary-until" className="text-[11px] text-zinc-400">
+              Até
+            </label>
+            <input
+              id="agent-daily-summary-until"
+              type="date"
+              value={until}
+              max={localDateString()}
+              onChange={(event) => setUntil(event.target.value)}
+              className={DATE_INPUT}
+            />
+          </>
+        )}
         <button
           type="button"
           onClick={() => void load()}
@@ -183,12 +293,7 @@ export function AgentDailySummary() {
         <div className="w-36">
           <FelixoSelect aria-label="Formato" value={format} options={FORMATS} onChange={(value) => setFormat(value as 'csv' | 'json')} />
         </div>
-        <button
-          type="button"
-          onClick={() => void exportLog()}
-          disabled={exporting}
-          className="felixo-btn flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] text-zinc-300 hover:bg-white/6 disabled:opacity-50"
-        >
+        <button type="button" onClick={() => void exportLog()} disabled={exporting} className={ACTION}>
           <Download size={12} />
           Exportar registro
         </button>
@@ -201,6 +306,7 @@ export function AgentDailySummary() {
           </p>
         )}
       </div>
+      {bounds && <SessionReport key={`${bounds.from}|${bounds.to}`} {...bounds} />}
       <p className="text-[10px] text-zinc-500">
         O registro guarda só metadados: o resultado das tarefas e aprovações pendentes não aparecem aqui.
       </p>

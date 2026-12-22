@@ -27,25 +27,39 @@ export function localDateString(date: Date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-export type SummaryPeriod = 'day' | 'week' | 'month' | 'year'
+export type SummaryPeriod = 'day' | 'week' | 'month' | 'year' | 'range'
 
-/**
- * Início e fim (ISO, UTC) do dia, da semana (segunda a domingo), do mês ou do ano locais que contêm
- * `AAAA-MM-DD`: o registro guarda UTC, a pessoa pensa no calendário dela.
- */
-export function localPeriodBounds(value: string, period: SummaryPeriod = 'day'): { from: string; to: string } | null {
+/** A meia-noite local de `AAAA-MM-DD`, ou null quando o texto não é um dia que existe. */
+function parseLocalDay(value: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   if (!match) return null
   const [year, month, date] = [Number(match[1]), Number(match[2]) - 1, Number(match[3])]
   const day = new Date(year, month, date)
   // Dia que não existe (31/02) o Date rola para o mês seguinte; recusar evita resumo do dia errado.
-  if (day.getMonth() !== month || day.getDate() !== date) return null
+  return day.getMonth() === month && day.getDate() === date ? day : null
+}
+
+/**
+ * Início e fim (ISO, UTC) do dia, da semana (segunda a domingo), do mês ou do ano locais que contêm
+ * `AAAA-MM-DD`, ou do intervalo desse dia até `until` (os dois inteiros): o registro guarda UTC, a
+ * pessoa pensa no calendário dela.
+ */
+export function localPeriodBounds(
+  value: string,
+  period: SummaryPeriod = 'day',
+  until: string = value,
+): { from: string; to: string } | null {
+  const day = parseLocalDay(value)
+  const last = period === 'range' ? parseLocalDay(until) : day
+  if (!day || !last || last < day) return null
+  const [year, month, date] = [day.getFullYear(), day.getMonth(), day.getDate()]
   const monday = date - ((day.getDay() + 6) % 7)
   const [from, to] = {
     day: [day, new Date(year, month, date + 1)],
     week: [new Date(year, month, monday), new Date(year, month, monday + 7)],
     month: [new Date(year, month, 1), new Date(year, month + 1, 1)],
     year: [new Date(year, 0, 1), new Date(year + 1, 0, 1)],
+    range: [day, new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)],
   }[period]
   return { from: from.toISOString(), to: to.toISOString() }
 }
@@ -62,9 +76,14 @@ export function periodLabel(from: string, to: string): string {
   return coveredDays(from, to).map((day) => day.toLocaleDateString('pt-BR')).join(' a ')
 }
 
-/** Nome sugerido ao salvar o registro: `registro-de-sessoes-2026-12-21-a-2026-12-27.csv`. */
-export function exportFileName(from: string, to: string, format: 'csv' | 'json'): string {
-  return `registro-de-sessoes-${coveredDays(from, to).map((day) => localDateString(day)).join('-a-')}.${format}`
+/** Nome sugerido ao salvar: `registro-de-sessoes-2026-12-21-a-2026-12-27.csv`. */
+export function exportFileName(
+  from: string,
+  to: string,
+  format: 'csv' | 'json' | 'md',
+  base = 'registro-de-sessoes',
+): string {
+  return `${base}-${coveredDays(from, to).map((day) => localDateString(day)).join('-a-')}.${format}`
 }
 
 /** `1 h 05 min`, `12 min` ou `menos de 1 min`. */

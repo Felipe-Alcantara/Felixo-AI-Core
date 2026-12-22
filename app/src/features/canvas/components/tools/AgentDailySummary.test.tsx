@@ -13,6 +13,8 @@ const agente = (agent: string, model: string, interactions: number) => ({
 const dailySummary = vi.fn()
 const exportar = vi.fn()
 const saveTextFile = vi.fn()
+const report = vi.fn()
+const writeText = vi.fn()
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -28,8 +30,11 @@ beforeEach(() => {
   }))
   exportar.mockResolvedValue({ ok: true, content: 'id,agent\r\n1,claude' })
   saveTextFile.mockResolvedValue({ ok: true })
+  report.mockResolvedValue({ ok: true, markdown: '# Relatório da sessão\n\n- Horas ativas: 0h20' })
+  writeText.mockResolvedValue(undefined)
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
   ;(window as unknown as { felixo: unknown }).felixo = {
-    agentSessionLog: { dailySummary, export: exportar },
+    agentSessionLog: { dailySummary, export: exportar, report },
     files: { saveTextFile },
   }
 })
@@ -71,6 +76,48 @@ describe('aba Resumo: totais e exportação', () => {
       filters: [{ name: 'JSON', extensions: ['json'] }],
     })
     expect(screen.getByRole('status').textContent).toBe('Registro exportado.')
+  })
+
+  it('gera o relatório do intervalo De/até e só o tira do app quando a pessoa copia ou salva', async () => {
+    render(<AgentDailySummary />)
+    await esperar()
+    escolher('Período', 'De / até')
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-16' } })
+    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-11-17' } })
+    await esperar()
+    const intervalo = localPeriodBounds('2026-11-16', 'range', '2026-11-17')!
+    expect(dailySummary).toHaveBeenLastCalledWith(intervalo)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar relatório' }))
+    await esperar()
+    expect(report).toHaveBeenCalledWith({ ...intervalo, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+    expect(screen.getByRole('region', { name: 'Relatório da sessão' }).textContent).toContain('Horas ativas: 0h20')
+    expect(writeText).not.toHaveBeenCalled()
+    expect(saveTextFile).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar relatório' }))
+    await esperar()
+    expect(writeText).toHaveBeenCalledWith('# Relatório da sessão\n\n- Horas ativas: 0h20')
+    expect(screen.getByRole('status').textContent).toBe('Relatório copiado.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar relatório' }))
+    await esperar()
+    expect(saveTextFile).toHaveBeenCalledWith({
+      defaultPath: 'relatorio-da-sessao-2026-11-16-a-2026-11-17.md',
+      content: '# Relatório da sessão\n\n- Horas ativas: 0h20',
+      filters: [{ name: 'Markdown', extensions: ['md'] }],
+    })
+    expect(screen.getByRole('status').textContent).toBe('Relatório salvo.')
+
+    // Outro período: o texto antigo não pode ficar na tela como se fosse o dele.
+    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-11-18' } })
+    await esperar()
+    expect(screen.queryByRole('region', { name: 'Relatório da sessão' })).toBeNull()
+
+    report.mockResolvedValueOnce({ ok: false, message: 'Falha ao gerar o relatório da sessão.' })
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar relatório' }))
+    await esperar()
+    expect(screen.getByRole('alert').textContent).toBe('Falha ao gerar o relatório da sessão.')
   })
 
   it('não grava arquivo quando a exportação é recusada e não reclama de quem cancelou o diálogo', async () => {
