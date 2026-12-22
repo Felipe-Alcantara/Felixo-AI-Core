@@ -199,6 +199,8 @@ export type ProviderSwitchRequest = {
   permissionDetail?: string | null
   /** Só na permissão: o que o prazo de 10 min faz (aplica a recomendada segura, senão nega). */
   onTimeout?: 'allow' | 'deny'
+  /** Só na permissão: o card pode oferecer "aprovar tudo desta sessão". */
+  allowsSession?: boolean
   rule: string | null
   reason: string | null
   requestedAt: string

@@ -1414,10 +1414,12 @@ function createProviderSwitchListResponse(orchestrationRunner, sessions = persis
 async function respondToProviderSwitch(orchestrationRunner, params, sessions = persistentSessions) {
   const decisionId = typeof params?.decisionId === 'string' ? params.decisionId : ''
   const reason = params?.reason ?? ''
+  const forSession = params?.forSession ?? false
 
   if (
     !DECISION_ID_PATTERN.test(decisionId) ||
     typeof params?.accept !== 'boolean' ||
+    typeof forSession !== 'boolean' ||
     typeof reason !== 'string' ||
     reason.length > REFUSAL_REASON_MAX_CHARS
   ) {
@@ -1433,7 +1435,9 @@ async function respondToProviderSwitch(orchestrationRunner, params, sessions = p
 
   // Pedido de permissão de uma CLI: quem responde é a sessão persistente dela.
   if (sessions.hasPermissionRequest(decisionId)) {
-    return sessions.respondPermission({ decisionId, allow: params.accept, ...refusal })
+    // "Aprovar tudo desta sessão" só existe com um sim, e só para permissão.
+    const session = params.accept && forSession ? { forSession } : {}
+    return sessions.respondPermission({ decisionId, allow: params.accept, ...refusal, ...session })
   }
 
   const result = {

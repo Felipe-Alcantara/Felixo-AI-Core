@@ -621,6 +621,8 @@ declare global {
           accept: boolean
           /** Motivo de uma recusa (até 300 caracteres). */
           reason?: string
+          /** Num sim a uma permissão: vale para os próximos pedidos desta sessão da CLI. */
+          forSession?: boolean
         }) => Promise<ProviderSwitchRespondResult>
         getTerminalLogs: () => Promise<TerminalLogsResult>
         clearTerminalLogs: (params?: {

@@ -17,7 +17,7 @@ export type ProviderSwitchCardState = {
 
 const IDLE_STATE: ProviderSwitchCardState = { busy: false, error: null, stale: false }
 
-function sendRespond(params: { decisionId: string; accept: boolean }) {
+function sendRespond(params: { decisionId: string; accept: boolean; forSession?: boolean }) {
   const respond = window.felixo?.cli?.respondProviderSwitch
   return respond
     ? respond(params)
@@ -69,9 +69,9 @@ export function useProviderSwitchRequests() {
   }, [])
 
   const respond = useCallback(
-    async (decisionId: string, accept: boolean) => {
+    async (decisionId: string, accept: boolean, forSession?: boolean) => {
       updateCard(decisionId, { busy: true, error: null })
-      const result = await respondRef.current(decisionId, accept)
+      const result = await respondRef.current(decisionId, accept, forSession)
 
       if (!mountedRef.current) {
         return

@@ -376,6 +376,13 @@ renderer envia o prompt fixo ao terminal com Enter, mas antes confere que o
 terminal pode receber (`scheduleBlocker`), porque o `confirm` consome o aviso e um
 terminal esperando permissao leria o texto como resposta.
 
+"Aprovar tudo desta sessão" (permissão de CLI; `forSession` em `cli:provider-switch:respond`) é uma
+marca em memória na sessão persistente (`approveAll`): os pedidos seguintes recebem o mesmo sim de
+uma vez só (`accept`, `allow_once`), nunca o `acceptForSession`/`allow_always` da CLI, e ela some
+junto com o processo. Ficam de fora a pergunta própria de um MCP (`approveInput`) e o turno
+`coordinatorOnly`. Nenhuma CLI manda opção recomendada hoje (o schema do app-server 0.180 e as opções
+do ACP do Gemini não têm o campo), então o prazo de 10 minutos nega.
+
 Motivo da recusa (so itens `decision`, campo opcional de ate 300 caracteres em
 `cli:provider-switch:respond`): nem a resposta de aprovacao do Codex app-server (`decision`)
 nem a do ACP (`outcome`) levam texto, entao `persistent-cli-session` guarda o motivo no turno e,

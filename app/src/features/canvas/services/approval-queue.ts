@@ -11,6 +11,8 @@ import {
   formatProviderSwitchTimeoutNote,
   formatProviderSwitchTitle,
   ORCHESTRATOR_AGENT_ID,
+  SESSION_APPROVAL_LABEL,
+  SESSION_APPROVAL_NOTICE,
 } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest, ProviderSwitchRespondResult } from '../../chat/types'
 import type { SessionActivity, SessionSnapshot } from '../terminal/terminal-session-api'
@@ -25,7 +27,7 @@ import type {
 } from '../types'
 
 export type ApprovalAction = {
-  /** `accept`/`refuse` (decisão), `option:<índice>`/`dismiss` (pergunta) ou `open` (terminal). */
+  /** `accept`/`refuse`/`session` (decisão), `option:<índice>`/`dismiss` (pergunta) ou `open` (terminal). */
   id: string
   label: string
   tone: 'accept' | 'refuse' | 'neutral'
@@ -78,6 +80,9 @@ function fromDecision(request: ProviderSwitchRequest): ApprovalItem {
     actions: [
       { id: 'accept', label: labels.accept, tone: 'accept' },
       { id: 'refuse', label: labels.refuse, tone: 'refuse' },
+      ...(request.allowsSession
+        ? [{ id: 'session', label: SESSION_APPROVAL_LABEL, tone: 'neutral' as const, hint: SESSION_APPROVAL_NOTICE }]
+        : []),
     ],
   }
 }
@@ -309,7 +314,12 @@ export function buildApprovalQueue(input: {
 }
 
 export type ApprovalTransport = {
-  respondDecision: (params: { decisionId: string; accept: boolean; reason?: string }) => Promise<ProviderSwitchRespondResult>
+  respondDecision: (params: {
+    decisionId: string
+    accept: boolean
+    reason?: string
+    forSession?: boolean
+  }) => Promise<ProviderSwitchRespondResult>
   answerQuestion: (params: { id: string; indice: number | null }) => Promise<{ ok: boolean; message?: string }>
   decideScript: (params: { id: string; aceitar: boolean }) => Promise<{ ok: boolean; message?: string }>
   decideGithub: (params: { id: string; decisao: 'aprovar' | 'liberar' | 'recusar' }) => Promise<{ ok: boolean; message?: string }>
@@ -351,11 +361,13 @@ export async function runApprovalAction(
   }
 
   if (item.source === 'decision') {
-    const accept = actionId === 'accept'
+    const forSession = actionId === 'session'
+    const accept = actionId === 'accept' || forSession
     const refusalReason = accept ? '' : reason.trim()
     const result = await transport.respondDecision({
       decisionId: item.requestId,
       accept,
+      ...(forSession ? { forSession } : {}),
       ...(refusalReason ? { reason: refusalReason } : {}),
     })
     if (result.ok) return { ok: true }

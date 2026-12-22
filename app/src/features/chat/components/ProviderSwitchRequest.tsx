@@ -5,6 +5,8 @@ import type { ProviderSwitchCardState } from '../hooks/useProviderSwitchRequests
 import {
   ACCOUNT_SWITCH_COST_NOTICE,
   PROVIDER_SWITCH_COST_NOTICE,
+  SESSION_APPROVAL_LABEL,
+  SESSION_APPROVAL_NOTICE,
   formatProviderSwitchActions,
   formatProviderSwitchDetails,
   formatProviderSwitchTimeoutNote,
@@ -28,7 +30,7 @@ type ProviderSwitchRequestProps = {
   request: ProviderSwitchRequestData
   state: ProviderSwitchCardState
   now: number
-  onRespond: (decisionId: string, accept: boolean) => void
+  onRespond: (decisionId: string, accept: boolean, forSession?: boolean) => void
   onDismiss: (decisionId: string) => void
 }
 
@@ -90,6 +92,7 @@ export function ProviderSwitchRequest({
             Prazo vencido: sem resposta a tempo conta como recusa e nada é trocado.
           </p>
         )}
+        {request.allowsSession && !state.stale && <p className="text-zinc-400">{SESSION_APPROVAL_NOTICE}</p>}
       </div>
       {state.error && (
         <p role="alert" className="mt-2 rounded-sm bg-red-500/10 p-2 text-red-400">
@@ -124,6 +127,16 @@ export function ProviderSwitchRequest({
             >
               {actions.refuse}
             </button>
+            {request.allowsSession && (
+              <button
+                type="button"
+                disabled={state.busy || expired}
+                onClick={() => onRespond(request.decisionId, true, true)}
+                className={`felixo-btn rounded-sm border border-white/10 px-3 py-1.5 hover:border-white/30 disabled:opacity-50 ${BUTTON_FOCUS}`}
+              >
+                {SESSION_APPROVAL_LABEL}
+              </button>
+            )}
           </>
         )}
       </div>
@@ -134,7 +147,7 @@ export function ProviderSwitchRequest({
 type ProviderSwitchRequestListProps = {
   requests: ProviderSwitchRequestData[]
   getCardState: (decisionId: string) => ProviderSwitchCardState
-  onRespond: (decisionId: string, accept: boolean) => void
+  onRespond: (decisionId: string, accept: boolean, forSession?: boolean) => void
   onDismiss: (decisionId: string) => void
 }
 

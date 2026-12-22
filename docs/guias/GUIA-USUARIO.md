@@ -641,7 +641,12 @@ Gemini ACP pede permissão a cada ferramenta que muda algo. O Claude só entra n
 caixa, **Pedir confirmação também no Claude** (vem desmarcada: sem ela, ele segue com acesso total
 no chat e no orquestrador); marcada, ele pergunta antes de rodar comando, gravar arquivo ou usar
 ferramenta, menos o que a configuração do próprio Claude já libera. Cada pedido vira o card
-**Permitir?** no chat, com o comando ou a ferramenta, e só segue com **Permitir**. Sem
+**Permitir?** no chat, com o comando ou a ferramenta, e só segue com um sim. **Aprovar tudo desta
+sessão** responde esse pedido, os outros que o mesmo agente já esperava e os próximos sem perguntar,
+inclusive apagar e enviar; cada um aparece no painel de atividade. Vale até o processo daquele agente
+encerrar (parar ou limpar a conversa, trocar de modelo, conta ou pasta, fechar o app ou 30 minutos sem
+uso) e não é gravado. Uma pergunta que o próprio MCP faz continua indo até você, assim como o turno que
+o orquestrador abre sozinho. Sem
 resposta em 10 minutos, vale a opção recomendada do pedido, mas só se ela for de leitura ou
 busca; em qualquer outro caso (apagar, mover, enviar, rodar comando, editar, ou pedido sem
 opção recomendada) a permissão é negada. O card e o log registram "aplicada por falta de

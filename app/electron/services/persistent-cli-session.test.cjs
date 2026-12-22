@@ -212,14 +212,14 @@ function permissionHarness(t, options = {}) {
     createPersistentInput: (prompt) => ({ input: `prompt:${prompt}\n`, didStartSession: true, didSendPrompt: true }),
     parseLine: options.parseLine ?? ((line) => JSON.parse(line)),
   }
-  const send = (confirmSensitiveActions) =>
+  const send = (confirmSensitiveActions, extra = {}) =>
     manager.sendPersistentCliRequest({
       adapter,
       targetWebContents: null,
       streamSessionId: 's',
       threadId: 'thread-1',
       prompt: 'oi',
-      context: { isContinuation: false, confirmSensitiveActions },
+      context: { isContinuation: false, confirmSensitiveActions, ...extra },
       threadSession: {},
       cliType: 'codex-app-server',
       model: { id: 'm', name: 'Modelo', cliType: 'codex-app-server' },
@@ -317,6 +317,66 @@ const PERGUNTA_DE_MCP = {
   params: { threadId: 't', serverName: 'eco', mode: 'form', message: 'Enviar mesmo?', requestedSchema: { type: 'object', properties: {} } },
 }
 
+const PEDIDOS_DOS_ADAPTADORES = [
+  {
+    nome: 'Gemini ACP',
+    parseLine: require('./adapters/gemini-acp-adapter.cjs').parseLine,
+    pedido: (id) => ({
+      jsonrpc: '2.0',
+      id,
+      method: 'session/request_permission',
+      params: {
+        options: [
+          { optionId: 'proceed_always', kind: 'allow_always' },
+          { optionId: 'proceed_once', kind: 'allow_once' },
+          { optionId: 'cancel', kind: 'reject_once' },
+        ],
+        toolCall: { title: 'rm -rf build', kind: 'execute' },
+      },
+    }),
+    // "Aprovar tudo" responde um pedido por vez: nada de `allow_always` gravado na CLI.
+    sim: { outcome: { outcome: 'selected', optionId: 'proceed_once' } },
+  },
+  {
+    nome: 'Codex app-server',
+    parseLine: require('./adapters/codex-app-server-adapter.cjs').parseLine,
+    pedido: (id) => ({
+      jsonrpc: '2.0',
+      id,
+      method: 'item/commandExecution/requestApproval',
+      params: { command: 'rm -rf build' },
+    }),
+    sim: { decision: 'accept' },
+  },
+]
+
+for (const { nome, parseLine, pedido, sim } of PEDIDOS_DOS_ADAPTADORES) {
+  test(`${nome}: aprovar tudo desta sessão responde os pendentes e os próximos, e acaba com a sessão`, async (t) => {
+    const h = permissionHarness(t, { parseLine })
+    const resposta = (id) =>
+      h.writes.map((input) => (input.startsWith('{') ? JSON.parse(input) : {})).find((item) => item.id === id)?.result
+    h.send(true)
+    await h.emit(pedido(1))
+    await h.emit(pedido(2))
+    const [card] = h.manager.listPermissionRequests()
+    assert.equal(card.allowsSession, true)
+    assert.equal(card.onTimeout, 'deny', 'a CLI não manda opção recomendada')
+
+    h.manager.respondPermission({ decisionId: card.decisionId, allow: true, forSession: true })
+    assert.deepEqual([resposta(1), resposta(2)], [sim, sim])
+    await h.emit(pedido(3))
+    assert.deepEqual(resposta(3), sim)
+    assert.equal(h.manager.listPermissionRequests().length, 0)
+
+    // Sessão nova pergunta de novo: a escolha não é gravada em lugar nenhum.
+    h.manager.closePersistentSession('thread-1', { force: true })
+    h.send(true)
+    await h.emit(pedido(4))
+    assert.equal(h.manager.listPermissionRequests().length, 1)
+    assert.equal(resposta(4), undefined)
+  })
+}
+
 test('CLI que morre com pedido na tela leva o card junto', async (t) => {
   const h = permissionHarness(t)
   h.send(true)
@@ -324,6 +384,30 @@ test('CLI que morre com pedido na tela leva o card junto', async (t) => {
   h.exit()
   assert.equal(h.manager.listPermissionRequests().length, 0)
   assert.equal(h.events.find((event) => event.type === 'provider_switch_resolved').outcome, 'run_finished')
+})
+
+test('aprovar tudo desta sessão não cobre pergunta de MCP nem o turno que o app abre sozinho', async (t) => {
+  const h = permissionHarness(t, { parseLine: require('./adapters/codex-app-server-adapter.cjs').parseLine })
+  const [, codex] = PEDIDOS_DOS_ADAPTADORES
+  h.send(true)
+  await h.emit(codex.pedido(1))
+  h.manager.respondPermission({
+    decisionId: h.manager.listPermissionRequests()[0].decisionId,
+    allow: true,
+    forSession: true,
+  })
+
+  await h.emit(PERGUNTA_DE_MCP)
+  const [pergunta] = h.manager.listPermissionRequests()
+  assert.equal(pergunta.reason, 'Um MCP pede confirmação')
+  assert.equal(pergunta.allowsSession, false)
+  h.manager.respondPermission({ decisionId: pergunta.decisionId, allow: false })
+
+  await h.emit({ jsonrpc: '2.0', method: 'turn/completed', params: { turn: { status: 'completed' } } })
+  assert.equal(h.send(true, { coordinatorOnly: true }).ok, true)
+  await h.emit(codex.pedido(9))
+  const [doApp] = h.manager.listPermissionRequests()
+  assert.equal(doApp.allowsSession, false)
 })
 
 test('pergunta de MCP com a confirmação ligada vai ao card, e só o sim da pessoa aceita', async (t) => {

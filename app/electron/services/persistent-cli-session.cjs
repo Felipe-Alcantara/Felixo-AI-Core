@@ -282,6 +282,8 @@ function createPersistentCliSessionManager({
       accountId: account?.accountId ?? null,
       // Idem a confirmação de ações sensíveis: com ela, a CLI abriu sem acesso total.
       confirmSensitive: context?.confirmSensitiveActions === true,
+      // "Aprovar tudo desta sessão": vive só na memória deste processo, nada é gravado.
+      approveAll: false,
       // O Claude informa o custo acumulado do processo; a resposta vale a diferença.
       cumulativeCost: 0,
       modelName: model?.name,
@@ -416,14 +418,23 @@ function createPersistentCliSessionManager({
       )
     }
 
-    if (cliEvent.permission && persistentSession.confirmSensitive) {
+    const approvedBySession = Boolean(
+      cliEvent.permission && persistentSession.approveAll && allowsSessionApproval(persistentSession, cliEvent.permission),
+    )
+    if (cliEvent.permission && persistentSession.confirmSensitive && !approvedBySession) {
       holdPermissionRequest(persistentSession, cliEvent)
     } else if (cliEvent.responseInput) {
       cliManager.write(threadId, cliEvent.responseInput)
-      // Recusa que o app deu sozinho: a pessoa precisa ver.
-      if (cliEvent.notice) {
+      // Recusa que o app deu sozinho, ou sim dado para a sessão toda: a pessoa precisa ver.
+      const notice = approvedBySession
+        ? {
+            title: 'Permitido por "aprovar tudo desta sessão"',
+            detail: [cliEvent.permission.title, cliEvent.permission.detail].filter(Boolean).join('\n'),
+          }
+        : cliEvent.notice
+      if (notice) {
         sendTerminalEvents(persistentSession.targetWebContents, threadId, [
-          { source: 'system', kind: 'lifecycle', severity: 'warn', title: cliEvent.notice.title, chunk: cliEvent.notice.detail },
+          { source: 'system', kind: 'lifecycle', severity: 'warn', title: notice.title, chunk: notice.detail },
         ])
       }
     }
@@ -990,6 +1001,7 @@ function createPersistentCliSessionManager({
       recommendedAllow: cliEvent.permission.recommendedAllow === true,
       permissionKind: cliEvent.permission.kind ?? null,
       onTimeout: willAllowOnTimeout(cliEvent.permission) ? 'allow' : 'deny',
+      allowsSession: allowsSessionApproval(persistentSession, cliEvent.permission),
       targetWebContents: persistentSession.targetWebContents,
     }
     pendingPermissions.set(decision.decisionId, decision)
@@ -1014,6 +1026,14 @@ function createPersistentCliSessionManager({
       type: 'provider_switch_request',
       threadId: parentThreadId,
     })
+  }
+
+  /**
+   * "Aprovar tudo desta sessão" não cobre a pergunta que só uma pessoa responde (`approveInput`
+   * próprio) nem o turno que o app abre sozinho.
+   */
+  function allowsSessionApproval(persistentSession, permission) {
+    return permission.approveInput === undefined && persistentSession.activeRun?.context?.coordinatorOnly !== true
   }
 
   /** Só a recomendada de uma ação sem risco de dano vale sozinha no prazo. */
@@ -1049,7 +1069,7 @@ function createPersistentCliSessionManager({
    * Nem o Codex app-server nem o ACP levam texto na recusa: o `reason` fica guardado no turno e
    * segue como a próxima mensagem quando ele fechar.
    */
-  function respondPermission({ decisionId, allow, outcome = null, reason = '' }) {
+  function respondPermission({ decisionId, allow, outcome = null, reason = '', forSession = false }) {
     const decision = pendingPermissions.get(decisionId)
     if (!decision) {
       return { ok: false, code: 'DECISION_NOT_PENDING', message: 'Esse pedido já foi respondido ou expirou.' }
@@ -1060,7 +1080,10 @@ function createPersistentCliSessionManager({
     // Quem aceita texto na própria recusa (Claude) recebe o motivo ali, sem turno a mais.
     const denial = refusalReason ? decision.denyWithReason?.(refusalReason) : null
     const answered = cliManager.write(decision.threadId, allow ? decision.approveInput : (denial ?? decision.denyInput))
-    const activeRun = persistentCliSessions.get(decision.threadId)?.activeRun
+    const persistentSession = persistentCliSessions.get(decision.threadId)
+    const activeRun = persistentSession?.activeRun
+    const approvesSession = Boolean(allow && forSession && decision.allowsSession && persistentSession)
+    if (approvesSession) persistentSession.approveAll = true
     const willSendReason = Boolean(!denial && refusalReason && answered && activeRun && !activeRun.didComplete)
     if (willSendReason) {
       activeRun.refusals.push({ title: decision.reason, reason: refusalReason })
@@ -1081,7 +1104,9 @@ function createPersistentCliSessionManager({
             ? 'Sem resposta no prazo: a recomendada era permitir, mas a ação pode ser destrutiva ou irreversível; foi negada.'
             : 'Sem resposta no prazo: a permissão foi negada (não havia opção recomendada).'
         : allow
-          ? 'Permissão dada.'
+          ? approvesSession
+            ? 'Permissão dada. Os próximos pedidos desta sessão passam sem perguntar, até ela encerrar.'
+            : 'Permissão dada.'
           : 'Permissão negada.'
     if (refusalReason) {
       message += willSendReason
@@ -1108,6 +1133,17 @@ function createPersistentCliSessionManager({
       sessionId: decision.sessionId,
       threadId: decision.parentThreadId,
     })
+    if (approvesSession) {
+      sendTerminalEvents(decision.targetWebContents, decision.threadId, [
+        { source: 'system', kind: 'lifecycle', severity: 'warn', title: 'Aprovar tudo desta sessão', chunk: message },
+      ])
+      // O que já esperava nesta sessão segue junto: a pessoa acabou de dizer sim a tudo.
+      for (const other of [...pendingPermissions.values()]) {
+        if (other.threadId === decision.threadId && other.allowsSession) {
+          respondPermission({ decisionId: other.decisionId, allow: true })
+        }
+      }
+    }
     return answered
       ? { ok: true, decisionId, outcome: finalOutcome }
       : { ok: false, code: 'RUN_FINISHED', message: 'A CLI já não está esperando esta resposta.' }

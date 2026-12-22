@@ -50,6 +50,11 @@ export function formatProviderSwitchActions(request: ProviderSwitchRequest) {
   return { accept: `Trocar para ${formatProviderSwitchTarget(request)}`, refuse: 'Não trocar' }
 }
 
+/** O terceiro botão da permissão; o mesmo texto no chat e no painel de aprovações. */
+export const SESSION_APPROVAL_LABEL = 'Aprovar tudo desta sessão'
+export const SESSION_APPROVAL_NOTICE =
+  'Aprovar tudo: os próximos pedidos deste agente passam sem perguntar, inclusive apagar e enviar, até a sessão dele encerrar.'
+
 /** O que acontece sem resposta no prazo. */
 export function formatProviderSwitchTimeoutNote(request: ProviderSwitchRequest) {
   if (request.kind === 'cost') return 'sem resposta, a execução para no teto.'
@@ -254,6 +259,7 @@ function toProviderSwitchRequest(event: ProviderSwitchRequestStreamEvent): Provi
     unknownCostCount: event.unknownCostCount ?? null,
     permissionDetail: event.permissionDetail ?? null,
     onTimeout: event.onTimeout,
+    allowsSession: event.allowsSession,
     rule: event.rule,
     reason: event.reason,
     requestedAt: event.requestedAt,
@@ -268,12 +274,12 @@ function toProviderSwitchRequest(event: ProviderSwitchRequestStreamEvent): Provi
  * novo.
  */
 export function createProviderSwitchResponder(
-  send: (params: { decisionId: string; accept: boolean }) => Promise<ProviderSwitchRespondResult>,
+  send: (params: { decisionId: string; accept: boolean; forSession?: boolean }) => Promise<ProviderSwitchRespondResult>,
 ) {
   const inFlight = new Map<string, Promise<ProviderSwitchRespondResult>>()
   const settled = new Set<string>()
 
-  return function respond(decisionId: string, accept: boolean) {
+  return function respond(decisionId: string, accept: boolean, forSession = false) {
     if (settled.has(decisionId)) {
       return Promise.resolve<ProviderSwitchRespondResult>({
         ok: false,
@@ -286,7 +292,7 @@ export function createProviderSwitchResponder(
       return pending
     }
 
-    const call = send({ decisionId, accept })
+    const call = send({ decisionId, accept, ...(forSession ? { forSession } : {}) })
       .then((result) => {
         if (result.ok || result.code === 'DECISION_NOT_PENDING' || result.code === 'RUN_FINISHED') {
           settled.add(decisionId)

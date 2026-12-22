@@ -195,6 +195,17 @@ describe('fila de aprovações pendentes', () => {
     expect(await runApprovalAction(permissao, 'accept', t)).toMatchObject({ ok: false, stale: true })
   })
 
+  it('"aprovar tudo desta sessão" só aparece quando o main oferece, e vai como sim da sessão', async () => {
+    const t = transport()
+    const [semOferta] = buildApprovalQueue({ decisions: [decision({})] })
+    expect(semOferta.actions.map((action) => action.id)).toEqual(['accept', 'refuse'])
+
+    const [permissao] = buildApprovalQueue({ decisions: [decision({ allowsSession: true })] })
+    expect(permissao.actions.at(-1)).toMatchObject({ id: 'session', label: 'Aprovar tudo desta sessão' })
+    await runApprovalAction(permissao, 'session', t, 'não vale num sim')
+    expect(t.respondDecision).toHaveBeenLastCalledWith({ decisionId: 'd1', accept: true, forSession: true })
+  })
+
   it('pedido de agentes entra na fila com as tasks listadas e os botões de aceitar e recusar', () => {
     const items = buildApprovalQueue({
       decisions: dois,

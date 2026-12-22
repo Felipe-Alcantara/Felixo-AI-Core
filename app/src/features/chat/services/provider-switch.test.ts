@@ -158,6 +158,12 @@ describe('provider-switch', () => {
     expect(send).toHaveBeenCalledWith({ decisionId: 'decision-1', accept: true })
   })
 
+  it('o sim para a sessão toda leva forSession ao main', async () => {
+    const send = vi.fn(async () => ({ ok: true }))
+    await createProviderSwitchResponder(send)('d1', true, true)
+    expect(send).toHaveBeenCalledWith({ decisionId: 'd1', accept: true, forSession: true })
+  })
+
   it('falha de IPC libera nova tentativa', async () => {
     const send = vi
       .fn<(params: { decisionId: string; accept: boolean }) => Promise<ProviderSwitchRespondResult>>()
@@ -237,6 +243,7 @@ describe('o evento do main chega inteiro ao card', () => {
       capUsd: 1,
       unknownCostCount: 2,
       permissionDetail: 'Comando: git push',
+      allowsSession: true,
     }
     const [card] = applyProviderSwitchEvent([], requestEvent({ kind: 'cost', ...extras }))
     expect(card).toMatchObject(extras)

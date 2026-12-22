@@ -695,6 +695,13 @@ test('pedido de permissão da CLI: a resposta vai para a sessão persistente, n�
 
   assert.deepEqual(result, { ok: true, decisionId, outcome: 'refused' })
   assert.deepEqual(respostas, [{ decisionId, allow: false }])
+
+  // "Aprovar tudo desta sessão" passa só num sim; valor que não é booleano é recusado.
+  await respondToProviderSwitch(runner, { decisionId, accept: true, forSession: true }, sessions)
+  await respondToProviderSwitch(runner, { decisionId, accept: false, forSession: true }, sessions)
+  const invalido = await respondToProviderSwitch(runner, { decisionId, accept: true, forSession: 'sim' }, sessions)
+  assert.deepEqual(respostas.slice(1), [{ decisionId, allow: true, forSession: true }, { decisionId, allow: false }])
+  assert.equal(invalido.code, 'INVALID_PARAMS')
   assert.equal(runnerCalls.length, 0)
   assert.deepEqual(
     createProviderSwitchListResponse(runner, sessions).requests.map((item) => item.decisionId),

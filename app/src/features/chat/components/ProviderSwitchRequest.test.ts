@@ -46,6 +46,22 @@ describe('ProviderSwitchRequest', () => {
     expect(buttons.every((button) => !/\sdisabled=""/.test(button))).toBe(true)
   })
 
+  it('a permissão oferece "aprovar tudo desta sessão", com o aviso, só quando a sessão aceita', () => {
+    const permission = (allowsSession: boolean) =>
+      renderToStaticMarkup(
+        createElement(ProviderSwitchRequest, {
+          request: { ...REQUEST, kind: 'permission', allowsSession },
+          state: { busy: false, error: null, stale: false },
+          now: Date.parse('2026-05-01T12:05:00.000Z'),
+          onRespond: () => {},
+          onDismiss: () => {},
+        }),
+      )
+    expect(permission(true)).toMatch(/<button[^>]*>Aprovar tudo desta sessão<\/button>/)
+    expect(permission(true)).toContain('até a sessão dele encerrar')
+    expect(permission(false)).not.toContain('Aprovar tudo')
+  })
+
   it('prazo vencido: não oferece mais a troca e diz que conta como recusa', () => {
     const html = render(Date.parse('2026-05-01T12:10:30.000Z'))
     const buttons = responseButtons(html)
