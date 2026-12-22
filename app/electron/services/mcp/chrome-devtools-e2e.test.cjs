@@ -1,5 +1,6 @@
 'use strict'
 
+require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 /**
  * Contrato com o `chrome-devtools-mcp` de verdade, para rodar a cada troca de versão: o argv que o
  * catálogo gera, o Chrome instalado em modo sem janela e JSON-RPC direto, sem internet. Fica de fora
