@@ -1,0 +1,33 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/storybook",
+  "title": "Storybook do projeto",
+  "description": "O agente acha os componentes do projeto, lê a documentação e roda os testes deles.",
+  "version": "1",
+  "websiteUrl": "https://storybook.js.org/docs/ai/mcp/overview",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "storybook",
+    "nome": "Storybook do projeto",
+    "categoria": "programacao/componentes",
+    "tipo": "nativo",
+    "funcao": {
+      "descricao": "Não precisa instalar: num projeto com o addon @storybook/addon-mcp, o app liga o Storybook sozinho aos agentes Claude, Codex e Gemini abertos na pasta dele. Com o Storybook fechado, o bloco do agente avisa e abre."
+    },
+    "riscos": [
+      "É uma prévia do Storybook: os nomes das ferramentas podem mudar a cada versão.",
+      "Ainda não se sabe o que a ferramenta review-create cria: confira o pedido de aprovação do agente."
+    ],
+    "origem": {
+      "oficial": true,
+      "licenca": "MIT",
+      "mantenedor": "Storybook"
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://storybook.js.org/docs/ai/mcp/overview",
+      "https://storybook.js.org/docs/ai/mcp/api",
+      "https://registry.npmjs.org/@storybook/addon-mcp"
+    ]
+  }
+}

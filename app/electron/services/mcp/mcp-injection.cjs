@@ -9,6 +9,7 @@ const { configPath } = require('./cli-configs.cjs')
 const { buildGeminiHome, cleanupGeminiHomes } = require('./gemini-home.cjs')
 const { comConfirmacao } = require('./github-mcp.cjs')
 const { CHROME_DEVTOOLS, secretVariable } = require('./mcp-registry.cjs')
+const { detectarStorybook, servidorDoStorybook } = require('./storybook-mcp.cjs')
 
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
 
@@ -164,9 +165,12 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
   }
 
   /** @returns {{ args: string[], env: Record<string,string>, ignorados: string[], aviso?: string, confirmar?: object[], ask?: string[], dispose: () => void } | null} */
-  return function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd, args: pedido = [] }) {
+  return function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd, args: pedido = [], saidas }) {
     if (!['claude', 'codex', 'gemini'].includes(providerId)) return null
     let pedidos = registry.resolve(ids)
+    // O Storybook do projeto não se cadastra: vai só a quem abre na pasta dele. Um "storybook" do cadastro vale mais.
+    const storybook = detectarStorybook(cwd, { saidas })
+    if (storybook?.addon && !pedidos.some((server) => server.id === 'storybook')) pedidos.push(servidorDoStorybook(storybook))
     // Codex e Gemini não têm confirmação que sobreviva ao acesso total: a ferramenta nem entra na sessão.
     if (providerId !== 'claude') pedidos = pedidos.map(semOQuePedeConfirmacao)
     // Entregue a quem não consegue entrar, o servidor só ficaria quebrado: sai, e o terminal diz por quê.

@@ -331,6 +331,7 @@ class PtyProcessManager {
       sessionId,
       env,
       cwd: resolveWorkingDirectory(options.cwd),
+      saidas: (pasta) => this.saidasDoStorybook(pasta),
       args,
     })
     if (injection) Object.assign(env, injection.env)
@@ -871,6 +872,20 @@ class PtyProcessManager {
     }
 
     return vivas
+  }
+
+  /**
+   * Saída dos terminais abertos em `pasta` que podem ter um Storybook no ar (o shell ou o próprio
+   * comando), para achar a porta que ele escolheu (ver `mcp/storybook-mcp.cjs`).
+   */
+  saidasDoStorybook(pasta) {
+    return [...this.sessions.values()]
+      .filter((entry) => !entry.exitEvent && (!entry.requestedCommand || `${entry.requestedCommand} ${entry.args.join(' ')}`.includes('storybook')))
+      .filter((entry) => {
+        const dentro = path.relative(pasta, entry.cwd)
+        return !dentro.startsWith('..') && !path.isAbsolute(dentro)
+      })
+      .map((entry) => entry.outputBuffer.toString())
   }
 
   /**
