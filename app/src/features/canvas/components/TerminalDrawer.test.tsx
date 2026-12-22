@@ -69,6 +69,33 @@ async function clicar(nome: string | RegExp) {
   })
 }
 
+const MENU = 'Mais opções do terminal'
+
+/** A opção do menu "⋯" que está aberto, qualquer que seja o papel dela (comum, liga e desliga, escolha). */
+const opcao = (nome: string) => document.querySelector<HTMLElement>(`[role^="menuitem"][aria-label="${nome}"]`)
+
+/** Abre o menu "⋯" e escolhe a opção: o caminho de quem usa a gaveta. */
+async function escolher(nome: string, menu = MENU) {
+  await clicar(menu)
+  const item = opcao(nome)
+  if (!item) throw new Error(`"${nome}" não está no menu`)
+  await act(async () => {
+    fireEvent.click(item)
+  })
+  await act(async () => {
+    await Promise.resolve()
+  })
+  expect(screen.queryByRole('menu')).toBeNull()
+}
+
+/** Lê uma opção do menu sem escolher nada. */
+async function lerOpcao<T>(nome: string, ler: (item: HTMLElement | null) => T, menu = MENU): Promise<T> {
+  await clicar(menu)
+  const lido = ler(opcao(nome))
+  await clicar(menu)
+  return lido
+}
+
 describe('TerminalDrawer (controles)', () => {
   let storage: Storage
   beforeEach(() => {
@@ -112,11 +139,15 @@ describe('TerminalDrawer (controles)', () => {
       const abrir = vi.spyOn(window, 'open').mockReturnValue(janela as unknown as Window)
       montar()
 
-      await clicar('Abrir o terminal em outra janela')
+      await escolher('Abrir em outra janela')
 
       expect(abrir).toHaveBeenCalledWith('about:blank', 'felixo-aux-t-no-1')
       expect(screen.getByText('Este terminal está em outra janela.')).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Abrir o terminal em outra janela' })).toBeNull()
+      // Com o terminal fora, abrir de novo não vale: a opção diz o motivo e não age.
+      expect(await lerOpcao('Abrir em outra janela', (item) => [item?.getAttribute('aria-disabled'), item?.textContent])).toEqual([
+        'true',
+        expect.stringContaining('Já está em outra janela'),
+      ])
 
       await clicar('Trazer de volta')
 
@@ -125,14 +156,14 @@ describe('TerminalDrawer (controles)', () => {
       expect(estado.store.moveTo.mock.calls[0][1].ownerDocument).toBe(document)
       expect(janela.close).toHaveBeenCalledTimes(1)
       expect(screen.queryByText('Este terminal está em outra janela.')).toBeNull()
-      expect(screen.getByRole('button', { name: 'Abrir o terminal em outra janela' })).toBeTruthy()
+      expect(await lerOpcao('Abrir em outra janela', (item) => item?.getAttribute('aria-disabled'))).toBeNull()
     })
 
     it('fechar a janela pelo X devolve o terminal ao painel sozinho', async () => {
       const janela = janelaFalsa()
       vi.spyOn(window, 'open').mockReturnValue(janela as unknown as Window)
       montar()
-      await clicar('Abrir o terminal em outra janela')
+      await escolher('Abrir em outra janela')
 
       await act(async () => {
         janela.emitir('pagehide')
@@ -147,16 +178,22 @@ describe('TerminalDrawer (controles)', () => {
       const abrir = vi.spyOn(window, 'open').mockReturnValue(janela as unknown as Window)
       montar()
 
-      await clicar('Abrir o terminal em picture-in-picture')
+      await escolher('Picture-in-picture')
 
       expect(abrir).toHaveBeenCalledWith('about:blank', 'felixo-aux-pip-no-1')
       expect(screen.getByText('Este terminal está em picture-in-picture.')).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Abrir o terminal em picture-in-picture' })).toBeNull()
+      await clicar(MENU)
+      await act(async () => {
+        fireEvent.click(opcao('Picture-in-picture')!)
+      })
+      expect(opcao('Picture-in-picture')?.textContent).toContain('Já está em picture-in-picture')
+      expect(abrir).toHaveBeenCalledTimes(1)
+      await clicar(MENU)
 
       await clicar('Trazer o terminal de volta')
 
       expect(janela.close).toHaveBeenCalledTimes(1)
-      expect(screen.getByRole('button', { name: 'Abrir o terminal em picture-in-picture' })).toBeTruthy()
+      expect(await lerOpcao('Picture-in-picture', (item) => item?.getAttribute('aria-disabled'))).toBeNull()
     })
 
     it('no Wayland, o painel diz que o picture-in-picture não fica por cima; a janela comum já diz na barra dela', async () => {
@@ -168,11 +205,11 @@ describe('TerminalDrawer (controles)', () => {
         vi.spyOn(window, 'open').mockImplementation(() => janelaFalsa() as unknown as Window)
         montar()
 
-        await clicar('Abrir o terminal em picture-in-picture')
+        await escolher('Picture-in-picture')
         expect(screen.getByText(motivo)).toBeTruthy()
 
         await clicar('Trazer de volta')
-        await clicar('Abrir o terminal em outra janela')
+        await escolher('Abrir em outra janela')
         expect(screen.queryByText(motivo)).toBeNull()
       } finally {
         fecharJanelaDoTerminal('no-1')
@@ -184,7 +221,7 @@ describe('TerminalDrawer (controles)', () => {
       vi.spyOn(window, 'open').mockReturnValue(null)
       montar()
 
-      await clicar('Abrir o terminal em outra janela')
+      await escolher('Abrir em outra janela')
 
       expect(screen.queryByText('Este terminal está em outra janela.')).toBeNull()
       expect(estado.store.moveTo).not.toHaveBeenCalled()
@@ -196,7 +233,7 @@ describe('TerminalDrawer (controles)', () => {
       const janela = janelaFalsa()
       vi.spyOn(window, 'open').mockReturnValue(janela as unknown as Window)
       montar()
-      await clicar('Abrir o terminal em picture-in-picture')
+      await escolher('Picture-in-picture')
 
       cleanup()
 
@@ -217,7 +254,7 @@ describe('TerminalDrawer (controles)', () => {
       const janela = janelaFalsa()
       vi.spyOn(window, 'open').mockReturnValue(janela as unknown as Window)
       montar()
-      await clicar('Abrir o terminal em picture-in-picture')
+      await escolher('Picture-in-picture')
       cleanup()
 
       await act(async () => {
@@ -304,6 +341,10 @@ describe('TerminalDrawer (controles)', () => {
       )
       return props
     }
+    const clicarNoPainel = (id: string, nome: string) =>
+      act(async () => {
+        fireEvent.click(document.querySelector(`[data-felixo-pane-drag="${id}"] [aria-label="${nome}"]`)!)
+      })
     const caixa = (id: string) => (document.querySelector(`[data-felixo-mosaic-pane="${id}"]`) as HTMLElement).style
 
     it('cada agente ocupa o seu retângulo do mosaico, em porcentagem, sem célula vazia', () => {
@@ -366,6 +407,31 @@ describe('TerminalDrawer (controles)', () => {
       })
       expect(screen.queryByRole('menu')).toBeNull()
       expect(document.activeElement).toBe(mais)
+    })
+
+    it('cada painel mostra três controles e a barra, três: a divisão e a janela ficam no menu dela', async () => {
+      const props = montarMosaico(['a', 'b'])
+      const botoes = (raiz: string) => [...document.querySelectorAll(`${raiz} button`)].map((botao) => botao.getAttribute('aria-label'))
+      expect(botoes('[data-felixo-pane-drag="a"]')).toEqual(['Abrir outro agente ao lado deste', MENU, 'Fechar painel'])
+      expect(botoes('[data-felixo-drawer-toolbar]')).toEqual(['Maximizar terminal', 'Mais opções da gaveta', 'Fechar terminal'])
+
+      expect(await lerOpcao('Painéis em colunas', (item) => item?.getAttribute('aria-checked'), 'Mais opções da gaveta')).toBe('true')
+      await escolher('Painéis em grade 2×2', 'Mais opções da gaveta')
+      expect(props.onLayoutChange).toHaveBeenCalledWith('grade', expect.objectContaining({ x: 0, y: 0 }))
+    })
+
+    it('o zoom sai do menu do painel e, ligado, a volta fica à vista', async () => {
+      const props = montarMosaico(['a', 'b'])
+      await clicarNoPainel('b', MENU)
+      await act(async () => {
+        fireEvent.click(opcao('Zoom do painel')!)
+      })
+      expect(props.onToggleZoom).toHaveBeenCalledTimes(1)
+      cleanup()
+
+      const comZoom = montarMosaico(['a', 'b'], 'colunas', { zoomed: true })
+      await clicar('Voltar do zoom do painel')
+      expect(comZoom.onToggleZoom).toHaveBeenCalledTimes(1)
     })
 
     it('estreita demais para o arranjo (painel abaixo do piso): empilha e avisa', () => {
@@ -479,9 +545,12 @@ describe('TerminalDrawer (controles)', () => {
       const props = montarMosaico(['a', 'b'])
       const regiao = document.querySelector('[data-canvas-terminal-drawer]') as HTMLElement
 
-      await clicar('Terminais em tela cheia')
+      await escolher('Tela cheia', 'Mais opções da gaveta')
       expect(regiao.classList.contains('felixo-terminal-drawer--fullscreen')).toBe(true)
-      expect(screen.getByRole('button', { name: 'Sair da tela cheia' }).getAttribute('aria-pressed')).toBe('true')
+      // A saída fica à vista, no lugar do Maximizar (que ali não muda nada), e o menu marca a opção.
+      expect(screen.getByRole('button', { name: 'Sair da tela cheia' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Maximizar terminal' })).toBeNull()
+      expect(await lerOpcao('Tela cheia', (item) => item?.getAttribute('aria-checked'), 'Mais opções da gaveta')).toBe('true')
 
       await act(async () => {
         fireEvent.keyDown(regiao, { key: 'Escape' })
@@ -491,34 +560,130 @@ describe('TerminalDrawer (controles)', () => {
     })
   })
 
+  describe('Cabeçalho e menu "⋯"', () => {
+    it('à vista ficam o nome, o estado e no máximo quatro controles', async () => {
+      const props = { onFocusPane: vi.fn(), onSwapPanes: vi.fn(), onClosePane: vi.fn(), onLayoutChange: vi.fn(), onToggleZoom: vi.fn(), onClose: vi.fn() }
+      render(<TerminalDrawer panes={[painel()]} focusedId="no-1" layout="colunas" zoomed={false} onAddPane={vi.fn()} {...props} />)
+
+      const cabecalho = document.querySelector('[data-felixo-pane-drag="no-1"]') as HTMLElement
+      expect([...cabecalho.querySelectorAll('button')].map((botao) => botao.getAttribute('aria-label'))).toEqual([
+        'Abrir outro agente ao lado deste',
+        'Maximizar terminal',
+        MENU,
+        'Fechar terminal',
+      ])
+      expect(cabecalho.textContent).toBe('Agenteaguardando')
+    })
+
+    it('nenhuma função some: o menu traz todas, em grupos com nome', async () => {
+      montar(painel({ onPassResponsibility: vi.fn(), onOpenFilePreview: vi.fn() }))
+      await clicar(MENU)
+
+      const grupos = screen.getAllByRole('group').map((grupo) => [
+        grupo.getAttribute('aria-label'),
+        [...grupo.querySelectorAll('[role^="menuitem"]')].map((item) => item.getAttribute('aria-label')),
+      ])
+      expect(grupos).toEqual([
+        ['Janela', ['Abrir em outra janela', 'Picture-in-picture', 'Fixar terminal', 'Recolher terminal']],
+        ['Sessão', ['Copiar seleção ou tela', 'Histórico arquivado', 'Passar responsabilidade', 'Reiniciar terminal']],
+        ['Visualização', ['Tela cheia', 'Ver arquivo renderizado']],
+      ])
+    })
+
+    it('setas, Home e End andam com volta, e o Esc fecha só o menu, sem fechar a gaveta', async () => {
+      const props = montar()
+      await clicar(MENU)
+      const foco = () => document.activeElement?.getAttribute('aria-label')
+      const tecla = (key: string) => act(async () => void fireEvent.keyDown(document.activeElement!, { key }))
+      expect(foco()).toBe('Abrir em outra janela')
+      await tecla('ArrowDown')
+      expect(foco()).toBe('Picture-in-picture')
+      await tecla('Home')
+      await tecla('ArrowUp')
+      expect(foco()).toBe('Tela cheia')
+
+      await tecla('Escape')
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(foco()).toBe(MENU)
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(props.onClose).not.toHaveBeenCalled()
+    })
+
+    it('Delete no menu não chega ao canvas, que apagaria o bloco selecionado', async () => {
+      const doCanvas = vi.fn()
+      document.addEventListener('keydown', doCanvas)
+      try {
+        montar()
+        await clicar(MENU)
+        fireEvent.keyDown(document.activeElement!, { key: 'Delete' })
+        expect(doCanvas).not.toHaveBeenCalled()
+      } finally {
+        document.removeEventListener('keydown', doCanvas)
+      }
+    })
+
+    it('aberto pelo mouse, o menu devolve o foco ao terminal: a digitação segue', async () => {
+      montar()
+      const terminal = document.createElement('textarea')
+      document.querySelector('[data-felixo-terminal-mount]')!.append(terminal)
+      terminal.focus()
+      // O navegador só move o foco para o botão se o mousedown não for cancelado.
+      expect(fireEvent.mouseDown(screen.getByRole('button', { name: MENU }))).toBe(false)
+
+      await escolher('Fixar terminal')
+      expect(document.activeElement).toBe(terminal)
+      expect(await lerOpcao('Fixar terminal', (item) => item?.getAttribute('aria-checked'))).toBe('true')
+      expect(document.activeElement).toBe(terminal)
+    })
+
+    it('clicar fora fecha o menu, e clicar numa opção não conta como clique fora da gaveta', async () => {
+      const props = montar()
+      await clicar(MENU)
+      fireEvent.mouseDown(opcao('Tela cheia')!)
+      await act(async () => {
+        fireEvent.pointerDown(document.body)
+      })
+      expect(screen.queryByRole('menu')).toBeNull()
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(props.onClose).not.toHaveBeenCalled()
+    })
+
+    it('copiar confirma no lugar do estado', async () => {
+      estado.store.copy.mockResolvedValueOnce('texto')
+      montar()
+      await escolher('Copiar seleção ou tela')
+      expect(estado.store.copy).toHaveBeenCalledWith('no-1')
+      expect(document.querySelector('.felixo-pane-status')?.textContent).toBe('copiado')
+    })
+  })
+
   describe('Recolher e Expandir', () => {
     it('Recolher vira Expandir, recolhe a gaveta e lembra a escolha', async () => {
       montar()
-      const botao = screen.getByRole('button', { name: 'Recolher terminal' })
-      expect(botao.getAttribute('aria-expanded')).toBe('true')
+      expect(screen.queryByRole('button', { name: 'Expandir terminal' })).toBeNull()
 
-      await clicar('Recolher terminal')
+      await escolher('Recolher terminal')
 
       expect(screen.getByRole('button', { name: 'Expandir terminal' }).getAttribute('aria-expanded')).toBe('false')
       expect(storage.length).toBeGreaterThan(0)
-      // Recolhida, sobra o trilho: Maximizar e Fixar saem.
+      // Recolhida, sobra o trilho: Maximizar e o menu (com o Fixar) saem.
       expect(screen.queryByRole('button', { name: /Maximizar terminal|Restaurar largura/ })).toBeNull()
-      expect(screen.queryByRole('button', { name: /Fixar terminal|Desafixar terminal/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: MENU })).toBeNull()
     })
 
     it('Expandir traz a gaveta de volta com os controles', async () => {
       montar()
-      await clicar('Recolher terminal')
+      await escolher('Recolher terminal')
 
       await clicar('Expandir terminal')
 
-      expect(screen.getByRole('button', { name: 'Recolher terminal' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: MENU })).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Maximizar terminal' })).toBeTruthy()
     })
 
     it('a escolha de recolher sobrevive ao fechar e abrir a gaveta', async () => {
       montar()
-      await clicar('Recolher terminal')
+      await escolher('Recolher terminal')
       cleanup()
 
       montar()
@@ -549,7 +714,7 @@ describe('TerminalDrawer (controles)', () => {
       montar()
       await clicar('Maximizar terminal')
 
-      await clicar('Recolher terminal')
+      await escolher('Recolher terminal')
       await clicar('Expandir terminal')
 
       expect(screen.getByRole('button', { name: 'Maximizar terminal' }).getAttribute('aria-pressed')).toBe('false')
@@ -559,24 +724,23 @@ describe('TerminalDrawer (controles)', () => {
   describe('Histórico arquivado', () => {
     it('abre o painel do arquivo deste terminal por cima, deixa o xterm vivo inerte e marca o botão', async () => {
       montar()
-      const botao = screen.getByRole('button', { name: 'Histórico arquivado' })
-      expect(botao.getAttribute('aria-pressed')).toBe('false')
+      expect(await lerOpcao('Histórico arquivado', (item) => item?.getAttribute('aria-checked'))).toBe('false')
       expect(screen.queryByRole('region', { name: 'Histórico arquivado do terminal' })).toBeNull()
 
-      await clicar('Histórico arquivado')
+      await escolher('Histórico arquivado')
 
       const regiao = await screen.findByRole('region', { name: 'Histórico arquivado do terminal' })
       expect(regiao.getAttribute('data-pty')).toBe('canvas:no-1')
-      expect(screen.getByRole('button', { name: 'Histórico arquivado' }).getAttribute('aria-pressed')).toBe('true')
+      expect(await lerOpcao('Histórico arquivado', (item) => item?.getAttribute('aria-checked'))).toBe('true')
       expect(document.querySelector('[data-felixo-terminal-mount]')?.hasAttribute('inert')).toBe(true)
     })
 
     it('clicar no botão de novo fecha o painel', async () => {
       montar()
-      await clicar('Histórico arquivado')
+      await escolher('Histórico arquivado')
       await screen.findByRole('region', { name: 'Histórico arquivado do terminal' })
 
-      await clicar('Histórico arquivado')
+      await escolher('Histórico arquivado')
 
       expect(screen.queryByRole('region', { name: 'Histórico arquivado do terminal' })).toBeNull()
       expect(document.querySelector('[data-felixo-terminal-mount]')?.hasAttribute('inert')).toBe(false)
@@ -584,7 +748,7 @@ describe('TerminalDrawer (controles)', () => {
 
     it('"Voltar ao terminal" fecha o painel e devolve o foco ao terminal vivo', async () => {
       montar()
-      await clicar('Histórico arquivado')
+      await escolher('Histórico arquivado')
       await screen.findByRole('region', { name: 'Histórico arquivado do terminal' })
       estado.store.focus.mockClear()
 
@@ -596,26 +760,26 @@ describe('TerminalDrawer (controles)', () => {
 
     it('recolhida, a gaveta não mostra o painel do arquivo', async () => {
       montar()
-      await clicar('Histórico arquivado')
+      await escolher('Histórico arquivado')
       await screen.findByRole('region', { name: 'Histórico arquivado do terminal' })
 
-      await clicar('Recolher terminal')
+      await escolher('Recolher terminal')
 
       expect(screen.queryByRole('region', { name: 'Histórico arquivado do terminal' })).toBeNull()
     })
   })
 
   describe('Ver arquivo em modo renderizado', () => {
-    it('só existe quando quem monta a gaveta sabe abrir o bloco de arquivo', () => {
+    it('só existe quando quem monta a gaveta sabe abrir o bloco de arquivo', async () => {
       montar()
-      expect(screen.queryByRole('button', { name: 'Ver arquivo em modo renderizado' })).toBeNull()
+      expect(await lerOpcao('Ver arquivo renderizado', (item) => item)).toBeNull()
     })
 
     it('abre o arquivo que o editor do terminal está editando', async () => {
       const onOpenFilePreview = vi.fn()
       montar(painel({ onOpenFilePreview, restartOptions: { command: 'nano', args: ['notas.md'], cwd: '/tmp/proj' } } as Partial<TerminalDrawerPane>))
 
-      await clicar('Ver arquivo em modo renderizado')
+      await escolher('Ver arquivo renderizado')
 
       expect(onOpenFilePreview).toHaveBeenCalledWith('/tmp/proj/notas.md', 'notas.md')
     })
@@ -625,7 +789,7 @@ describe('TerminalDrawer (controles)', () => {
       estado.store.getShellHistory.mockReturnValue({ text: '$ vim /etc/hosts' })
       montar(painel({ onOpenFilePreview, restartOptions: { cwd: '/tmp' } } as Partial<TerminalDrawerPane>))
 
-      await clicar('Ver arquivo em modo renderizado')
+      await escolher('Ver arquivo renderizado')
 
       expect(onOpenFilePreview).toHaveBeenCalledWith('/etc/hosts', 'hosts')
       estado.store.getShellHistory.mockReturnValue({ text: '' })
@@ -635,7 +799,7 @@ describe('TerminalDrawer (controles)', () => {
       const onOpenFilePreview = vi.fn()
       montar(painel({ onOpenFilePreview, restartOptions: { command: 'bash', args: [], cwd: '/tmp' } } as Partial<TerminalDrawerPane>))
 
-      await clicar('Ver arquivo em modo renderizado')
+      await escolher('Ver arquivo renderizado')
 
       expect(onOpenFilePreview).not.toHaveBeenCalled()
       expect(screen.getByText('Não achei nenhum arquivo aberto com nano/vim neste terminal.')).toBeTruthy()

@@ -985,6 +985,7 @@ function criarCenariosDoTutorial(deps) {
     await gatilho.focus()
     await page.keyboard.press('Enter')
     await page.locator('[data-canvas-terminal-drawer]').waitFor({ state: 'visible', timeout })
+    await page.locator('[data-felixo-header-menu="painel"]').click()
     await page.locator('[data-canvas-handoff-trigger]').click()
     const dialog = page.locator('[role="dialog"][aria-modal="true"]')
     await dialog.waitFor({ state: 'visible', timeout })
@@ -1243,7 +1244,7 @@ function criarCenariosDoTutorial(deps) {
             focoDentro: Boolean(painel && ativo && painel.contains(ativo)),
             foco: ativo ? `${ativo.tagName}${ativo.id ? `#${ativo.id}` : ''}${rotulo ? `[${rotulo}]` : ''}:${(ativo.textContent ?? '').slice(0, 12)}` : null,
             gaveta: Boolean(document.querySelector('[data-canvas-terminal-drawer]')),
-            noGatilho: ativo?.hasAttribute('data-canvas-handoff-trigger') ?? false,
+            noGatilho: ativo?.matches('[data-felixo-header-menu="painel"]') ?? false,
             blocoNoDom: Boolean(node),
             blocoSelecionado: Boolean(node?.classList.contains('selected')),
             pan: document.querySelector('.react-flow')?.classList.contains('cursor-grab') ?? null,
@@ -1283,8 +1284,8 @@ function criarCenariosDoTutorial(deps) {
     await page.locator(`[data-terminal-expand-trigger="${alvo}"]`).first().focus()
     await page.keyboard.press('Enter')
     await page.locator('[data-canvas-terminal-drawer]').waitFor({ state: 'visible', timeout })
-    // O foco no gatilho do Handoff: um Esc ali fechava a gaveta junto com a pergunta.
-    await page.locator('[data-canvas-handoff-trigger]').focus()
+    // O foco no menu do terminal, de onde sai o Handoff: um Esc ali fechava a gaveta junto com a pergunta.
+    await page.locator('[data-felixo-header-menu="painel"]').focus()
     const antes = await lerPergunta()
     exigir(antes.gaveta && antes.noGatilho && antes.blocoNoDom && antes.blocoSelecionado && antes.pan === false, cenario, 'o cenário da pergunta não está pronto', antes)
 
@@ -1333,8 +1334,8 @@ function criarCenariosDoTutorial(deps) {
     // 6) Esc fecha só a pergunta: a gaveta continua e o foco volta ao gatilho do Handoff.
     await page.keyboard.press('Escape')
     await page.locator(dialogo).waitFor({ state: 'detached', timeout })
-    await esperar(cenario, 'o foco voltar ao gatilho do Handoff', () =>
-      document.activeElement?.hasAttribute('data-canvas-handoff-trigger') === true,
+    await esperar(cenario, 'o foco voltar ao menu do terminal', () =>
+      document.activeElement?.matches('[data-felixo-header-menu="painel"]') === true,
     )
     const depoisDoEsc = await lerPergunta()
     exigir(depoisDoEsc.gaveta, cenario, 'o Esc da pergunta fechou também a gaveta do terminal', depoisDoEsc)

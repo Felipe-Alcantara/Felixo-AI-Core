@@ -11,7 +11,7 @@ const PRELOAD = readFileSync(join(APP_ROOT, 'electron/preload.cjs'), 'utf8')
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Os mesmos padrões que `InventoryControlKind` descreve. */
-const CONTROL_PATTERN = /<button\b|role="(?:button|menuitem)"|<FelixoSelect\b|<FelixoToggle\b|<ActivityRailButton\b/g
+const CONTROL_PATTERN = /<button\b|role="(?:button|menuitem)"|<FelixoSelect\b|<FelixoToggle\b|<ActivityRailButton\b|<HeaderMenu(?:Item)?\b/g
 
 const elements = listInventoryElements()
 const sourceCache = new Map<string, string>()

@@ -330,6 +330,7 @@ async function abrirSecaoFerramentas(page) {
 async function abrirDialogoDeHandoff(page) {
   await page.locator('[data-terminal-expand-trigger="sob-terminal"]').first().dispatchEvent('click')
   await page.locator('[data-canvas-terminal-drawer]').waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
+  await page.locator('[data-felixo-header-menu="painel"]').first().dispatchEvent('click')
   await page.locator('[data-canvas-handoff-trigger]').first().dispatchEvent('click')
   await page.locator('[role="dialog"][aria-modal="true"]').first().waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
 }

@@ -2,11 +2,13 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useId, useRef, 
 import {
   ArrowRightLeft,
   ChevronLeft,
-  ChevronRight,
   Columns2,
   AppWindow,
+  Copy,
   CornerDownLeft,
+  Ellipsis,
   Fullscreen,
+  PanelRightClose,
   PictureInPicture2,
   SquarePlus,
   Eye,
@@ -15,7 +17,6 @@ import {
   Maximize2,
   Minimize2,
   Pin,
-  PinOff,
   RotateCcw,
   Rows2,
   X,
@@ -26,9 +27,10 @@ import {
   useSessionSnapshot,
   useTerminalSessions,
 } from '../terminal/terminal-session-context'
-import { CopyButton } from './TerminalCopyButton'
+import { HeaderMenu, HeaderMenuGroup, HeaderMenuItem } from './TerminalHeaderMenu'
 import { TerminalReadingPanel } from './TerminalReadingPanel'
 import { ptySessionIdForNode } from '../terminal/pty-session-id'
+import type { SessionActivity } from '../terminal/terminal-session-api'
 import { AgentUsageBadge } from './AgentUsageBadge'
 import type { ReadingProfile } from '../terminal/reading/reading-profiles'
 import { resolveOpenEditorFile } from './terminal-open-file'
@@ -56,6 +58,8 @@ import {
   versaoDosPedidosDeJanela,
 } from './detached-windows-memory'
 import { reportActionFailure } from '../services/canvas-persistence-status'
+import { restoreFocusIfLost } from '../services/restore-focus'
+import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
 import { drawerPaneShortcut, type DrawerLayoutChoice } from './terminal-drawer-panes'
 import {
   clampMosaicRatio,
@@ -83,7 +87,7 @@ import {
   writePinnedPreference,
   writeWidthPreference,
 } from './terminal-drawer-pin'
-import { eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
+import { ATALHO_DE_DESTACAR, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
 import { droppedOutside, PANE_DRAG_TYPE, paneDropZone, type PaneDropZone } from './pane-drag'
 
 /** O que cada painel da gaveta precisa saber sobre o seu agente. */
@@ -199,74 +203,48 @@ const pct = (value: number) => `${(value / MOSAIC_SIZE) * 100}%`
 const sameMembers = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
 /**
- * Menu do "+" do painel: os agentes do canvas que ainda não estão na gaveta. O
- * escolhido divide o painel de onde o menu saiu. Setas andam, Esc e clique fora fecham.
+ * Botão de dividir: os agentes do canvas que ainda não estão na gaveta. O
+ * escolhido divide o painel de onde o menu saiu.
  */
-function AddBesideMenu({
-  items,
-  onPick,
-  onClose,
-}: {
-  items: { id: string; title: string }[]
-  onPick: (id: string) => void
-  onClose: () => void
-}) {
-  const menuRef = useRef<HTMLDivElement>(null)
+function AddBesideMenu({ items, onPick }: { items: { id: string; title: string }[]; onPick: (id: string) => void }) {
   const sorted = [...items].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
-
-  useEffect(() => {
-    menuRef.current?.querySelector<HTMLButtonElement>('[data-felixo-add-beside-option]')?.focus()
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (menuRef.current && !menuRef.current.parentElement?.contains(target)) onClose()
-    }
-    document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [onClose])
-
   return (
-    <div
-      ref={menuRef}
-      role="menu"
-      aria-label="Agentes para abrir ao lado"
-      data-felixo-add-beside-menu
-      className="absolute right-0 top-full z-40 mt-1 max-h-72 w-64 overflow-auto rounded-md border border-white/10 bg-(--f-core-structural) py-1 text-sm shadow-lg"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault()
-          event.stopPropagation()
-          onClose()
-          return
-        }
-        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-        event.preventDefault()
-        const options = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[data-felixo-add-beside-option]') ?? [])]
-        const index = options.indexOf(document.activeElement as HTMLButtonElement)
-        const next = event.key === 'ArrowDown' ? index + 1 : index - 1
-        options[(next + options.length) % options.length]?.focus()
-      }}
+    <HeaderMenu
+      id="dividir"
+      label="Abrir outro agente ao lado deste"
+      menuLabel="Agentes para abrir ao lado"
+      title="Dividir este painel: abrir outro agente ao lado (mosaico)"
+      icon={<SquarePlus size={16} />}
     >
       {sorted.length === 0 ? (
-        <p className="px-3 py-2 text-xs text-zinc-500">
+        <p className="px-2 py-1.5 text-xs leading-relaxed text-zinc-400">
           Todos os agentes do canvas já estão aqui. Crie outro pelo botão Agente.
         </p>
       ) : (
-        sorted.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="menuitem"
-            data-felixo-add-beside-option
-            onClick={() => onPick(item.id)}
-            className="block w-full truncate px-3 py-1.5 text-left text-zinc-200 hover:bg-white/10 focus:bg-white/10 focus:outline-none"
-            title={`Abrir ${item.title} ao lado deste painel`}
-          >
-            {item.title}
-          </button>
-        ))
+        <HeaderMenuGroup label="Abrir ao lado">
+          {sorted.map((item) => (
+            <HeaderMenuItem
+              key={item.id}
+              data-felixo-add-beside-option
+              label={item.title}
+              title={`Abrir ${item.title} ao lado deste painel`}
+              onSelect={() => onPick(item.id)}
+            />
+          ))}
+        </HeaderMenuGroup>
       )}
-    </div>
+    </HeaderMenu>
   )
+}
+
+/** O estado do agente no cabeçalho: o nome por extenso e o tom do ponto. */
+const ESTADO_DO_AGENTE: Record<SessionActivity, { nome: string; tom: 'ativo' | 'parado' | 'aviso' | 'erro' }> = {
+  starting: { nome: 'iniciando…', tom: 'aviso' },
+  working: { nome: 'trabalhando', tom: 'ativo' },
+  idle: { nome: 'aguardando', tom: 'ativo' },
+  waiting_approval: { nome: 'aguardando aprovação', tom: 'aviso' },
+  exited: { nome: 'encerrado', tom: 'parado' },
+  error: { nome: 'erro', tom: 'erro' },
 }
 
 /** Passo do teclado na divisória: 5% da área (Shift: 15%). */
@@ -416,7 +394,7 @@ const ZONA_DA_PREVIA: Record<PaneDropZone, React.CSSProperties> = {
 }
 const ROTULO_DO_LADO: Record<MosaicSide, string> = { left: 'à esquerda', right: 'à direita', top: 'em cima', bottom: 'embaixo' }
 
-const LAYOUT_BUTTONS: { choice: DrawerLayoutChoice; label: string; icon: ReactNode }[] = [
+const LAYOUT_OPTIONS: { choice: DrawerLayoutChoice; label: string; icon: ReactNode }[] = [
   { choice: 'colunas', label: 'Painéis em colunas', icon: <Columns2 size={16} /> },
   { choice: 'linhas', label: 'Painéis em linhas', icon: <Rows2 size={16} /> },
   { choice: 'grade', label: 'Painéis em grade 2×2', icon: <Grid2x2 size={16} /> },
@@ -481,6 +459,8 @@ export function TerminalDrawer({
   }, [])
 
   const toggleCollapsed = useCallback(() => {
+    // Recolher sai do menu "⋯", que some junto com o cabeçalho: sem isto o foco cairia no canvas.
+    restoreFocusIfLost(collapsedTriggerRef)
     setCollapsed((prev) => {
       const next = !prev
       writeCollapsedPreference(localStorage, next)
@@ -722,26 +702,38 @@ export function TerminalDrawer({
   }
 
   // Controles da gaveta em si. Com um painel só, moram no cabeçalho dele (a
-  // gaveta de sempre); com vários, numa barra própria acima dos painéis.
-  const collapseButton = (
+  // gaveta de sempre); com vários, numa barra própria acima dos painéis. À vista
+  // fica o que se usa o tempo todo; o resto está no menu "⋯" (drawerMenuItems).
+  const expandButton = collapsed ? (
     <button
       ref={collapsedTriggerRef}
       type="button"
       onClick={toggleCollapsed}
-      aria-label={collapsed ? 'Expandir terminal' : 'Recolher terminal'}
-      aria-expanded={!collapsed}
+      aria-label="Expandir terminal"
+      aria-expanded={false}
       aria-controls="canvas-terminal-output"
-      title={collapsed ? 'Expandir terminal' : 'Recolher terminal'}
-      className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-400 transition-transform duration-150 hover:bg-white/10 hover:text-zinc-100"
+      title="Expandir terminal"
+      className="felixo-btn-icon felixo-header-btn"
     >
-      {collapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+      <ChevronLeft size={16} />
     </button>
-  )
-  const maximizeButton = collapsed ? null : (
+  ) : null
+  // Em tela cheia não há largura para maximizar: no lugar fica a saída, à vista.
+  const sizeButton = collapsed ? null : fullscreen ? (
+    <button
+      type="button"
+      onClick={() => setFullscreen(false)}
+      className="felixo-btn-icon felixo-header-btn"
+      aria-label="Sair da tela cheia"
+      title="Sair da tela cheia (Esc, fora do terminal)"
+    >
+      <Minimize2 size={16} />
+    </button>
+  ) : (
     <button
       type="button"
       onClick={toggleMaximized}
-      className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+      className="felixo-btn-icon felixo-header-btn"
       aria-label={maximized ? 'Restaurar largura' : 'Maximizar terminal'}
       aria-pressed={maximized}
       title={maximized ? 'Restaurar largura' : 'Maximizar terminal'}
@@ -749,42 +741,37 @@ export function TerminalDrawer({
       {maximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
     </button>
   )
-  const fullscreenButton = collapsed ? null : (
-    <button
-      type="button"
-      onClick={() => setFullscreen((current) => !current)}
-      className={`felixo-btn-icon rounded-sm p-1 hover:bg-white/10 hover:text-zinc-100 ${
-        fullscreen ? 'bg-white/10 text-zinc-100' : 'text-zinc-400'
-      }`}
-      aria-label={fullscreen ? 'Sair da tela cheia' : 'Terminais em tela cheia'}
-      aria-pressed={fullscreen}
-      title={
-        fullscreen
-          ? 'Sair da tela cheia (Esc)'
-          : 'Tela cheia: os terminais ocupam a janela inteira, em mosaico (Esc volta)'
-      }
-    >
-      <Fullscreen size={16} />
-    </button>
+  const fullscreenItem = (
+    <HeaderMenuItem
+      icon={<Fullscreen size={16} />}
+      label="Tela cheia"
+      title="Os terminais ocupam a janela inteira do app, em mosaico (Esc volta)"
+      checked={fullscreen}
+      onSelect={() => setFullscreen((current) => !current)}
+    />
   )
-  const pinButton = collapsed ? null : (
-    <button
-      type="button"
-      onClick={togglePinned}
-      className={`felixo-btn-icon rounded-sm p-1 hover:bg-white/10 ${
-        pinned ? 'text-(--f-core-white-soft) hover:text-(--f-core-white-soft)' : 'text-zinc-400 hover:text-zinc-100'
-      }`}
-      aria-label={pinned ? 'Desafixar terminal' : 'Fixar terminal'}
-      title={pinned ? 'Desafixar (fecha ao clicar fora)' : 'Fixar (mantém aberto ao clicar fora)'}
-    >
-      {pinned ? <Pin size={16} /> : <PinOff size={16} />}
-    </button>
+  const drawerWindowItems = (
+    <>
+      <HeaderMenuItem
+        icon={<Pin size={16} />}
+        label="Fixar terminal"
+        title="Mantém a gaveta aberta ao clicar fora dela"
+        checked={pinned}
+        onSelect={togglePinned}
+      />
+      <HeaderMenuItem
+        icon={<PanelRightClose size={16} />}
+        label="Recolher terminal"
+        title="Encolhe a gaveta para uma faixa na lateral; o agente segue rodando"
+        onSelect={toggleCollapsed}
+      />
+    </>
   )
   const closeButton = (
     <button
       type="button"
       onClick={close}
-      className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+      className="felixo-btn-icon felixo-header-btn"
       aria-label="Fechar terminal"
       title={solo ? 'Fechar terminal' : 'Fechar a gaveta (os agentes seguem rodando)'}
     >
@@ -855,10 +842,10 @@ export function TerminalDrawer({
         <div
           data-felixo-drawer-toolbar
           className={`felixo-terminal-drawer-header flex items-center border-b border-white/10 py-2 text-sm text-zinc-200 ${
-            collapsed ? 'flex-col gap-2 px-1' : 'gap-2 px-3'
+            collapsed ? 'flex-col gap-2 px-1' : 'felixo-terminal-pane-header'
           }`}
         >
-          {collapseButton}
+          {expandButton}
           {collapsed ? (
             <h2
               id={titleId}
@@ -869,42 +856,49 @@ export function TerminalDrawer({
               {panes.length} agentes · {focusedPane.title}
             </h2>
           ) : (
-            <>
-              <h2 id={titleId} className="mr-auto ml-2 truncate font-medium">
+            <div className="felixo-header-title">
+              <h2 id={titleId} className="shrink-0 font-medium">
                 {panes.length} agentes
               </h2>
               {stacked && (
                 <span
-                  className="text-[11px] text-zinc-500"
+                  className="felixo-header-note"
                   title={`A largura da gaveta não comporta o mosaico (mínimo de ${MOSAIC_MIN_PANE.width} px por painel). Maximize a gaveta.`}
                 >
                   empilhados: maximize para lado a lado
                 </span>
               )}
-              <div className="flex items-center gap-1" role="group" aria-label="Divisão dos painéis">
-                {LAYOUT_BUTTONS.map((item) => (
-                  <button
-                    key={item.choice}
-                    type="button"
-                    onClick={() => onLayoutChange(item.choice, realArea())}
-                    aria-label={item.label}
-                    aria-pressed={layout === item.choice}
-                    title={item.label}
-                    data-felixo-drawer-layout={item.choice}
-                    className={`felixo-btn-icon rounded-sm p-1 hover:bg-white/10 hover:text-zinc-100 ${
-                      layout === item.choice ? 'bg-white/10 text-zinc-100' : 'text-zinc-400'
-                    }`}
-                  >
-                    {item.icon}
-                  </button>
-                ))}
-              </div>
-            </>
+            </div>
           )}
-          <div className={`flex items-center gap-2 ${collapsed ? 'flex-col' : ''}`}>
-            {maximizeButton}
-            {fullscreenButton}
-            {pinButton}
+          <div className={`felixo-header-actions ${collapsed ? 'flex-col' : ''}`}>
+            {sizeButton}
+            {!collapsed && (
+              <HeaderMenu
+                id="gaveta"
+                label="Mais opções da gaveta"
+                menuLabel="Opções da gaveta"
+                title="Divisão dos painéis, tela cheia, fixar e recolher"
+                icon={<Ellipsis size={16} />}
+              >
+                <HeaderMenuGroup label="Divisão dos painéis">
+                  {LAYOUT_OPTIONS.map((item) => (
+                    <HeaderMenuItem
+                      key={item.choice}
+                      data-felixo-drawer-layout={item.choice}
+                      icon={item.icon}
+                      label={item.label}
+                      radio
+                      checked={layout === item.choice}
+                      onSelect={() => onLayoutChange(item.choice, realArea())}
+                    />
+                  ))}
+                </HeaderMenuGroup>
+                <HeaderMenuGroup label="Janela">
+                  {fullscreenItem}
+                  {drawerWindowItems}
+                </HeaderMenuGroup>
+              </HeaderMenu>
+            )}
             {closeButton}
           </div>
         </div>
@@ -957,14 +951,10 @@ export function TerminalDrawer({
                 zoomed={zoomed}
                 soloHeading={{
                   id: titleId,
-                  leading: collapseButton,
-                  maximize: (
-                    <>
-                      {maximizeButton}
-                      {fullscreenButton}
-                    </>
-                  ),
-                  pin: pinButton,
+                  expand: expandButton,
+                  size: sizeButton,
+                  windowItems: drawerWindowItems,
+                  viewItems: fullscreenItem,
                   close: closeButton,
                 }}
                 onFocus={() => onFocusPane(pane.sessionId)}
@@ -1014,9 +1004,11 @@ type TerminalPaneProps = {
   /** Os controles da gaveta, que o único painel leva no próprio cabeçalho. */
   soloHeading: {
     id: string
-    leading: ReactNode
-    maximize: ReactNode
-    pin: ReactNode
+    expand: ReactNode
+    size: ReactNode
+    /** Itens da gaveta que entram nos grupos Janela e Visualização do menu do painel. */
+    windowItems: ReactNode
+    viewItems: ReactNode
     close: ReactNode
   }
   onFocus: () => void
@@ -1121,12 +1113,24 @@ function TerminalPane({
     if (terminalResumeActionRelaunches(action) && !confirmRestartOfLiveProcess()) return
     onResumeAction?.(action)
   }
+  // A confirmação aparece no lugar do estado, que já é uma região anunciada (aria-live).
+  const copiar = async () => {
+    try {
+      if (!(await store.copy(sessionId))) return
+      setCopiado(true)
+      window.setTimeout(() => setCopiado(false), 1500)
+    } catch (error) {
+      reportActionFailure('terminal-copy', mensagemDeFalha(error, 'Não foi possível copiar.'))
+    }
+  }
+  const estado = awaitingResumeChoice
+    ? ({ nome: TERMINAL_RESUME_PENDING_LABEL, tom: 'aviso' } as const)
+    : ESTADO_DO_AGENTE[snapshot?.activity ?? 'starting']
   const mountRef = useRef<HTMLDivElement>(null)
   // Já na primeira pintura: a janela deste agente pode ter sobrevivido à gaveta, e o encaixe do painel não a esvazia.
   const [detachedTerminal, setDetachedTerminal] = useState<DetachedTerminal | null>(() => janelaDoTerminal(sessionId))
   const detachedRef = useRef<DetachedTerminal | null>(detachedTerminal)
-  const addButtonRef = useRef<HTMLButtonElement>(null)
-  const [addMenuOpen, setAddMenuOpen] = useState(false)
+  const [copiado, setCopiado] = useState(false)
   const paneRef = useRef<HTMLDivElement>(null)
   const ownTitleId = useId()
   const titleId = solo ? soloHeading.id : ownTitleId
@@ -1239,6 +1243,11 @@ function TerminalPane({
     detachedRef.current = handle
     setDetachedTerminal(handle)
   }
+  const jaDestacado = !detachedTerminal
+    ? undefined
+    : detachedTerminal.modo === 'pip'
+      ? 'Já está em picture-in-picture'
+      : 'Já está em outra janela'
   const bringBackFromWindow = () => detachedRef.current?.bringBack()
 
   // Reabre a janela que este terminal tinha na execução anterior, quando ele já
@@ -1330,10 +1339,10 @@ function TerminalPane({
         }}
         data-felixo-pane-drag={sessionId}
         className={`felixo-terminal-drawer-header flex items-center border-b border-white/10 py-2 text-sm text-zinc-200 ${
-          solo && collapsed ? 'flex-col gap-2 px-1' : 'felixo-terminal-pane-header justify-between px-3'
+          solo && collapsed ? 'flex-col gap-2 px-1' : 'felixo-terminal-pane-header'
         }`}
       >
-        {solo && soloHeading.leading}
+        {solo && soloHeading.expand}
         {solo && collapsed ? (
           // Vertical title strip, so the rail still says which agent it is.
           <h2
@@ -1345,204 +1354,147 @@ function TerminalPane({
             {title}
           </h2>
         ) : (
-          <h2
-            id={titleId}
-            className={`felixo-anim-sequential-panel mr-auto truncate font-medium ${solo ? 'ml-2' : ''}`}
-            title={title}
-          >
-            {title}
-          </h2>
-        )}
-        <div className={`flex items-center gap-2 ${solo && collapsed ? 'flex-col' : ''}`}>
-          {!collapsed && (
-            <span className="felixo-pane-status text-xs text-zinc-500" aria-live="polite">
-              {awaitingResumeChoice
-                ? TERMINAL_RESUME_PENDING_LABEL
-                : snapshot?.activity === 'working'
-                  ? 'trabalhando'
-                  : snapshot?.activity === 'idle'
-                    ? 'aguardando'
-                    : snapshot?.activity === 'exited'
-                      ? 'encerrado'
-                      : ''}
-            </span>
-          )}
-          {!collapsed && solo && (
+          <div className="felixo-header-title">
+            <h2 id={titleId} className="felixo-anim-sequential-panel truncate font-medium" title={title}>
+              {title}
+            </h2>
+            {/* Estreito, sobra o ponto: o nome do estado fica na dica e no leitor de tela (index.css). */}
             <span
-              className="felixo-pane-links-hint hidden text-[11px] text-zinc-600 sm:inline"
-              title="Ctrl+clique (Windows/Linux), Cmd+clique (macOS) ou clique direito sobre um link: escolher entre navegador, Página Web ou copiar"
+              className="felixo-pane-status"
+              data-tom={copiado ? 'ativo' : estado.tom}
+              title={copiado ? 'copiado' : estado.nome}
+              aria-live="polite"
             >
-              links: Ctrl/Cmd+clique
+              <span className="felixo-pane-status-text">{copiado ? 'copiado' : estado.nome}</span>
             </span>
-          )}
+          </div>
+        )}
+        <div className={`felixo-header-actions ${solo && collapsed ? 'flex-col' : ''}`}>
           {collapsed && (
             // The rail keeps a status dot so a collapsed agent still shows life.
-            <span
-              className={`h-2 w-2 shrink-0 rounded-full ${
-                snapshot?.activity === 'working'
-                  ? 'bg-(--f-core-active)'
-                  : snapshot?.activity === 'idle'
-                    ? 'bg-(--f-core-active)'
-                    : snapshot?.activity === 'exited'
-                      ? 'bg-zinc-600'
-                      : 'bg-(--color-warning)'
-              }`}
-              title={snapshot?.activity ?? ''}
-            />
+            <span className="felixo-pane-status" data-tom={estado.tom} title={estado.nome} />
           )}
-          {/* Janela própria e picture-in-picture. Cabem porque, com o cabeçalho
-              estreito, a dica de links some e o status vira só para leitor de
-              tela (`felixo-terminal-pane-header` no index.css). */}
-          {!collapsed && onAddBeside && (
-            <div className="felixo-pane-optional relative">
-              <button
-                ref={addButtonRef}
-                type="button"
-                onClick={() => setAddMenuOpen((open) => !open)}
-                className={`felixo-btn-icon rounded-sm p-1 hover:bg-white/10 hover:text-zinc-100 ${
-                  addMenuOpen ? 'bg-white/10 text-zinc-100' : 'text-zinc-400'
-                }`}
-                aria-label="Abrir outro agente ao lado deste"
-                aria-haspopup="menu"
-                aria-expanded={addMenuOpen}
-                title="Dividir este painel: abrir outro agente ao lado (mosaico)"
-              >
-                <SquarePlus size={16} />
-              </button>
-              {addMenuOpen && (
-                <AddBesideMenu
-                  items={addablePanes ?? []}
-                  onPick={(id) => {
-                    setAddMenuOpen(false)
-                    onAddBeside(id)
-                  }}
-                  onClose={() => {
-                    setAddMenuOpen(false)
-                    addButtonRef.current?.focus()
-                  }}
-                />
-              )}
-            </div>
-          )}
-          {!collapsed && !detachedTerminal && (
-            <>
-              <button
-                type="button"
-                onClick={() => openInWindow('janela')}
-                className="felixo-pane-optional felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-                aria-label="Abrir o terminal em outra janela"
-                title="Abrir em outra janela: o agente continua rodando, sem reiniciar"
-              >
-                <AppWindow size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => openInWindow('pip')}
-                className="felixo-pane-optional felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-                aria-label="Abrir o terminal em picture-in-picture"
-                title="Picture-in-picture: o terminal flutua sempre no topo, mesmo com o app na bandeja"
-              >
-                <PictureInPicture2 size={16} />
-              </button>
-            </>
-          )}
+          {!collapsed && onAddBeside && <AddBesideMenu items={addablePanes ?? []} onPick={onAddBeside} />}
           {!collapsed && detachedTerminal && (
             <button
               type="button"
               onClick={bringBackFromWindow}
-              className="felixo-btn-icon rounded-sm bg-white/10 p-1 text-zinc-100 hover:bg-white/15"
+              className="felixo-btn-icon felixo-header-btn"
+              data-destaque="true"
               aria-label="Trazer o terminal de volta"
               title="Trazer o terminal de volta para este painel"
             >
               <CornerDownLeft size={16} />
             </button>
           )}
-          {!collapsed && <CopyButton onCopy={() => store.copy(sessionId)} />}
-          {solo && soloHeading.maximize}
-          {!collapsed && (
+          {solo && soloHeading.size}
+          {/* Com zoom os outros painéis somem da tela: a volta fica à vista. */}
+          {!solo && zoomed && (
             <button
               type="button"
-              onClick={() => setArchiveFor(archiveOpen ? null : sessionId)}
-              className={`felixo-btn-icon rounded-sm p-1 hover:bg-white/10 hover:text-zinc-100 ${
-                archiveOpen ? 'bg-white/10 text-zinc-100' : 'text-zinc-400'
-              }`}
-              aria-label="Histórico arquivado"
-              aria-pressed={archiveOpen}
-              title="Histórico arquivado: a saída inteira deste terminal, guardada em disco por 14 dias"
+              onClick={onToggleZoom}
+              className="felixo-btn-icon felixo-header-btn"
+              data-destaque="true"
+              aria-label="Voltar do zoom do painel"
+              title="Voltar ao arranjo (Alt+Shift+Z)"
             >
-              <History size={16} />
+              <ZoomOut size={16} />
             </button>
           )}
           {!collapsed && (
-            <button
-              type="button"
-              onClick={restart}
-              className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-              aria-label="Reiniciar terminal"
-              title="Reiniciar terminal"
+            <HeaderMenu
+              id="painel"
+              label="Mais opções do terminal"
+              menuLabel={`Opções de ${title}`}
+              title="Janela, sessão e visualização deste terminal"
+              icon={<Ellipsis size={16} />}
             >
-              <RotateCcw size={16} />
-            </button>
+              <HeaderMenuGroup label="Janela">
+                <HeaderMenuItem
+                  icon={<AppWindow size={16} />}
+                  label="Abrir em outra janela"
+                  title="O agente continua rodando, sem reiniciar"
+                  shortcut={ATALHO_DE_DESTACAR}
+                  unavailable={jaDestacado}
+                  onSelect={() => openInWindow('janela')}
+                />
+                <HeaderMenuItem
+                  icon={<PictureInPicture2 size={16} />}
+                  label="Picture-in-picture"
+                  title="O terminal flutua sempre no topo, mesmo com o app na bandeja"
+                  unavailable={jaDestacado}
+                  onSelect={() => openInWindow('pip')}
+                />
+                {solo && soloHeading.windowItems}
+              </HeaderMenuGroup>
+              <HeaderMenuGroup label="Sessão">
+                <HeaderMenuItem
+                  icon={<Copy size={16} />}
+                  label="Copiar seleção ou tela"
+                  title="Copia o texto selecionado ou, sem seleção, a tela visível"
+                  onSelect={() => void copiar()}
+                />
+                <HeaderMenuItem
+                  icon={<History size={16} />}
+                  label="Histórico arquivado"
+                  title="A saída inteira deste terminal, guardada em disco por 14 dias"
+                  checked={archiveOpen}
+                  onSelect={() => setArchiveFor(archiveOpen ? null : sessionId)}
+                />
+                {/* Sempre disponível: uma versão anterior dependia de adivinhar o limite de uso e piscava. */}
+                {onPassResponsibility && (
+                  <HeaderMenuItem
+                    data-canvas-handoff-trigger
+                    icon={<ArrowRightLeft size={16} />}
+                    label="Passar responsabilidade"
+                    title="Outro agente assume o trabalho, com o histórico desta sessão"
+                    onSelect={startResponsibilityHandoff}
+                  />
+                )}
+                <HeaderMenuItem icon={<RotateCcw size={16} />} label="Reiniciar terminal" onSelect={restart} />
+              </HeaderMenuGroup>
+              {(solo || onOpenFilePreview || !zoomed) && (
+                <HeaderMenuGroup label="Visualização">
+                  {solo && soloHeading.viewItems}
+                  {!solo && !zoomed && (
+                    <HeaderMenuItem
+                      icon={<ZoomIn size={16} />}
+                      label="Zoom do painel"
+                      title="Este painel ocupa a gaveta inteira; os outros seguem rodando"
+                      shortcut="Alt+Shift+Z"
+                      onSelect={onToggleZoom}
+                    />
+                  )}
+                  {/* O terminal é só um pty de texto: quem renderiza markdown, código e imagem é o bloco
+                      "arquivo". Esta opção acha o arquivo aberto com nano/vim e abre esse bloco ao lado. */}
+                  {onOpenFilePreview && (
+                    <HeaderMenuItem
+                      icon={<Eye size={16} />}
+                      label="Ver arquivo renderizado"
+                      title="Abre ao lado, já formatado, o arquivo que está no nano ou no vim"
+                      onSelect={openRenderedPreview}
+                    />
+                  )}
+                </HeaderMenuGroup>
+              )}
+              <p
+                className="felixo-header-menu-tip"
+                title="Ctrl+clique (Windows/Linux), Cmd+clique (macOS) ou clique direito sobre um link: escolher entre navegador, Página Web ou copiar"
+              >
+                Links: Ctrl/⌘+clique no terminal
+              </p>
+            </HeaderMenu>
           )}
-          {/* O terminal em si é só um pty de texto — quem renderiza markdown,
-              código e imagem é o bloco "arquivo". Este botão detecta o
-              arquivo aberto com nano/vim e abre esse bloco ao lado. */}
-          {!collapsed && onOpenFilePreview && (
-            <button
-              type="button"
-              onClick={openRenderedPreview}
-              className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-              aria-label="Ver arquivo em modo renderizado"
-              title="Ver o arquivo aberto (nano/vim) em modo renderizado, igual ao site"
-            >
-              <Eye size={16} />
-            </button>
-          )}
-          {/* Item fixo da topbar. A versão anterior só aparecia quando uma
-              heurística achava que o agente tinha batido no limite de uso, e
-              como a atividade da sessão oscila a cada redesenho da CLI, o botão
-              piscava — aparecia e sumia debaixo do cursor. */}
-          {!collapsed && onPassResponsibility && (
-            <button
-              type="button"
-              onClick={startResponsibilityHandoff}
-              data-canvas-handoff-trigger
-              className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-              aria-label="Passar responsabilidade para outro agente"
-              title="Passar responsabilidade para outro agente"
-            >
-              <ArrowRightLeft size={16} />
-            </button>
-          )}
-          {solo && soloHeading.pin}
           {!solo && (
-            <>
-              <button
-                type="button"
-                onClick={onToggleZoom}
-                className={`felixo-btn-icon rounded-sm p-1 hover:bg-white/10 hover:text-zinc-100 ${
-                  zoomed ? 'bg-white/10 text-zinc-100' : 'text-zinc-400'
-                }`}
-                aria-label={zoomed ? 'Voltar do zoom do painel' : 'Zoom do painel'}
-                aria-pressed={zoomed}
-                title={
-                  zoomed
-                    ? 'Voltar ao arranjo (Alt+Shift+Z)'
-                    : 'Este painel ocupa a gaveta inteira; os outros seguem rodando (Alt+Shift+Z)'
-                }
-              >
-                {zoomed ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
-              </button>
-              <button
-                type="button"
-                onClick={onClosePane}
-                className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-                aria-label="Fechar painel"
-                title="Fechar este painel: o agente continua rodando e o cartão segue no canvas"
-              >
-                <X size={16} />
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={onClosePane}
+              className="felixo-btn-icon felixo-header-btn"
+              aria-label="Fechar painel"
+              title="Fechar este painel: o agente continua rodando e o cartão segue no canvas"
+            >
+              <X size={16} />
+            </button>
           )}
           {solo && soloHeading.close}
         </div>

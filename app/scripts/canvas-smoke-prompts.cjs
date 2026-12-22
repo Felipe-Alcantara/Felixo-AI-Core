@@ -172,10 +172,16 @@ function criarSessaoDePrompts(deps) {
     // Como a pessoa faz para usar os painéis com o terminal aberto: sem fixar,
     // o clique na barra lateral fecha a gaveta, e o prompt iria para a área de
     // transferência em vez do terminal.
-    const fixar = page.getByRole('button', { name: 'Fixar terminal', exact: true })
-    if (await fixar.isVisible()) await acionar(fixar)
-    await page.getByRole('button', { name: 'Desafixar terminal' }).waitFor({ state: 'visible', timeout })
+    // "Fixar terminal" mora no menu "⋯" do cabeçalho, com a marca de ligado.
+    const menu = page.getByRole('button', { name: 'Mais opções do terminal' })
+    const fixar = page.getByRole('menuitemcheckbox', { name: 'Fixar terminal' })
+    await acionar(menu)
+    if ((await fixar.getAttribute('aria-checked')) === 'true') await page.keyboard.press('Escape')
+    else await acionar(fixar)
+    await acionar(menu)
+    await page.locator('[role="menuitemcheckbox"][aria-label="Fixar terminal"][aria-checked="true"]').waitFor({ state: 'visible', timeout })
       .catch(() => falhar(passo, 'a gaveta do terminal não ficou fixada'))
+    await page.keyboard.press('Escape')
   }
 
   /**

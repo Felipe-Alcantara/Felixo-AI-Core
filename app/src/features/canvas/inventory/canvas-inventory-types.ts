@@ -35,9 +35,9 @@ export type InventoryLayer =
 /**
  * Tipo do controle, na mesma ordem dos padrões que o teste conta no arquivo
  * dono: `<button`, `role="button"`/`role="menuitem"`, `<FelixoSelect`,
- * `<FelixoToggle` e `<ActivityRailButton`.
+ * `<FelixoToggle`, `<ActivityRailButton` e `<HeaderMenu`/`<HeaderMenuItem`.
  */
-export type InventoryControlKind = 'button' | 'role' | 'select' | 'toggle' | 'rail'
+export type InventoryControlKind = 'button' | 'role' | 'select' | 'toggle' | 'rail' | 'menu'
 
 export type InventoryControl = {
   /** Trecho literal do arquivo dono que identifica o controle (aria-label, title, texto visível ou handler). */

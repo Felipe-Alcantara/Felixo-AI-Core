@@ -753,7 +753,10 @@ function CanvasInner({
   const closeHandoff = useCallback(() => {
     setHandoff(null)
     window.requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>('[data-canvas-handoff-trigger]')?.focus()
+      // A opção mora no menu "⋯", que já fechou: o foco volta ao botão do menu daquele painel.
+      document
+        .querySelector<HTMLElement>('[data-felixo-pane-focused="true"] [data-felixo-header-menu="painel"]')
+        ?.focus()
     })
   }, [])
 

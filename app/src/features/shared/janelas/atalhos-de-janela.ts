@@ -15,4 +15,5 @@ export function eAtalhoDeDestacar(event: Tecla): boolean {
   return !event.altKey && event.shiftKey && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o'
 }
 
-export const DICA_DE_DESTACAR = 'Abrir em janela (Ctrl/⌘+Shift+O)'
+export const ATALHO_DE_DESTACAR = 'Ctrl/⌘+Shift+O'
+export const DICA_DE_DESTACAR = `Abrir em janela (${ATALHO_DE_DESTACAR})`

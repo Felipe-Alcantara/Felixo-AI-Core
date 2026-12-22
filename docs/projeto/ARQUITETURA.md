@@ -2740,8 +2740,8 @@ e no build do repositorio:
   janela e mover o xterm (`attach`), nunca `remove()` (mata o PTY).
 - **Automacao**: `felixo devtools windows` lista todas as janelas e `--janela <titulo|indice>` escolhe em qual
   o comando roda (sem a opcao, a principal).
-- **Terminal em janela propria** (`canvas/components/terminal-detach.ts`): o botao "Abrir o terminal em outra
-  janela" do painel da gaveta abre `felixo-aux-t-<sessao>` e move o xterm vivo com `moveTo` (PID, historico e
+- **Terminal em janela propria** (`canvas/components/terminal-detach.ts`): a opcao "Abrir em outra janela" do menu
+  "⋯" do painel da gaveta (`TerminalHeaderMenu.tsx`) abre `felixo-aux-t-<sessao>` e move o xterm vivo com `moveTo` (PID, historico e
   digitacao seguem). O painel mostra "Este terminal esta em outra janela" com "Trazer de volta"; fechar a
   janela pelo X (`pagehide`) devolve o xterm, fechar o painel fecha a janela e Reiniciar reencaixa o xterm
   novo nela. Como o JavaScript do xterm roda sempre no renderer da principal, `pty:data` e `pty:flow` ja
@@ -2772,7 +2772,7 @@ e no build do repositorio:
   pelo lado mais comprido; fechar devolve o espaco ao irmao; a grade usa ceil(sqrt(n)) colunas e a ultima linha
   estica. `TerminalDrawer` desenha a arvore em porcentagem (`layoutMosaic` num quadrado de 100 000 unidades) e as
   divisorias como `role="separator"` arrastaveis (rascunho local, gravado ao soltar). `terminal-drawer-panes.ts`
-  guarda `tree` e deriva `panes` dela; teto de 8. "Terminais em tela cheia" faz a gaveta fixa cobrindo a janela.
+  guarda `tree` e deriva `panes` dela; teto de 8. "Tela cheia" faz a gaveta fixa cobrindo a janela.
 - **O xterm segue a janela**: mover o elemento nao basta. `TerminalSessionStore` chama `open()` de novo a cada
   mudanca de hospedeiro (num terminal aberto, so troca a janela de que saem o quadro de animacao, o DPR e os
   observadores) e `release(id)` devolve o xterm a principal ANTES de uma janela fechar. Sem a primeira, com a
