@@ -6,9 +6,10 @@
  * Roda no job `.github/workflows/retomada-e2e-empacotado.yml`. Semeia o canvas
  * com um cartão por desfecho, dirige o app por `felixo devtools --packaged` e
  * falha (saída 1) se algum desfecho divergir do esperado.
- * Sem CLAUDE_CODE_OAUTH_TOKEN roda só os desfechos que não pedem login e lista o
- * resto em `naoExecutados` no `cartoes.json`. Os cartões do Codex não pedem conta:
- * rodam num CODEX_HOME próprio do teste (ver `configuracaoCodex`).
+ * Nenhum desfecho pede conta: sem CLAUDE_CODE_OAUTH_TOKEN o Claude usa uma
+ * credencial de mentira (ver `prepararClaude`) e os cartões do Codex rodam num
+ * CODEX_HOME próprio do teste (ver `configuracaoCodex`). O `cartoes.json` diz em
+ * `credencialClaude` com qual credencial o Claude rodou.
  *
  *   node scripts/retomada-e2e-empacotado.cjs --exe <app> --config-dir <pasta> --out <pasta>
  *
@@ -26,16 +27,20 @@ const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const FELIXO_CLI = path.join(__dirname, '..', 'electron', 'cli', 'felixo.cjs')
 const DIA_MS = 24 * 60 * 60 * 1000
+const TITULO_CLAUDE = 'Conversa antiga do bloco E2E'
 const TITULO_CODEX = 'Conversa antiga do Codex E2E'
 
 /**
- * Sem token (vazio é o que o CI entrega sem o secret), a conversa no disco fica de
- * fora: a CLI responde "Not logged in" e o desfecho não prova a retomada.
+ * Sem o secret (vazio é o que o CI entrega), o Claude ganha o mesmo arranjo do Codex: credencial de
+ * mentira e um endereço local sem ninguém ouvindo. A CLI retoma a conversa do disco sem conta, porque o
+ * E2E não envia mensagem. Uma chave real que esteja no ambiente sai. Devolve qual credencial vale.
  */
-function escolherModo(env) {
-  const comLogin = Boolean(env.CLAUDE_CODE_OAUTH_TOKEN)
-  const semLogin = { desfecho: 'disco', motivo: 'sem login: CLAUDE_CODE_OAUTH_TOKEN não está no ambiente' }
-  return { comLogin, naoExecutados: comLogin ? [] : [semLogin] }
+function prepararClaude(env) {
+  if (env.CLAUDE_CODE_OAUTH_TOKEN) return 'token do secret'
+  delete env.ANTHROPIC_API_KEY
+  delete env.CLAUDE_CODE_OAUTH_TOKEN
+  Object.assign(env, { ANTHROPIC_BASE_URL: 'http://127.0.0.1:9', ANTHROPIC_AUTH_TOKEN: 'e2e-sem-conta', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' })
+  return 'de mentira, sem conta'
 }
 
 /** Mesma regra do Claude Code para a pasta de projetos: tudo que não é letra/dígito vira "-". */
@@ -137,8 +142,8 @@ function noTerminal(id, indice, { cwd, agentCwd = cwd, sessionId, provider = 'cl
   }
 }
 
-function montarCenario({ projeto, movido, ids, comLogin = true }) {
-  const cartoes = [
+function montarCenario({ projeto, movido, ids }) {
+  return [
     noTerminal('e2e-ausente', 0, { cwd: projeto, sessionId: ids.ausente }),
     noTerminal('e2e-disco', 1, { cwd: projeto, sessionId: ids.disco }),
     // A conversa nasceu em `projeto`; o bloco aponta para `movido`.
@@ -148,7 +153,6 @@ function montarCenario({ projeto, movido, ids, comLogin = true }) {
     noTerminal('e2e-codex-ausente', 5, { cwd: projeto, sessionId: ids['codex-ausente'], provider: 'codex' }),
     noTerminal('e2e-codex-disco', 6, { cwd: projeto, sessionId: ids['codex-disco'], provider: 'codex' }),
   ]
-  return comLogin ? cartoes : cartoes.filter((cartao) => cartao.id !== 'e2e-disco')
 }
 
 function devtools(args, { tolerar = false } = {}) {
@@ -193,7 +197,7 @@ async function principal() {
   const configDir = argumento('--config-dir')
   const out = argumento('--out')
   if (!exe || !configDir || !out) throw new Error('uso: --exe <app> --config-dir <pasta> --out <pasta>')
-  const { comLogin, naoExecutados } = escolherModo(process.env)
+  const credencialClaude = prepararClaude(process.env)
   fs.mkdirSync(out, { recursive: true })
 
   // Caminho real: a CLI procura a confiança e a conversa pela pasta em que se vê. No macOS o temporário é
@@ -207,7 +211,7 @@ async function principal() {
 
   fs.mkdirSync(configDir, { recursive: true })
   fs.writeFileSync(path.join(configDir, '.claude.json'), JSON.stringify(configuracaoClaude([projeto, movido])))
-  escreverConversa({ configDir, cwd: projeto, sessionId: ids.disco, titulo: 'Conversa antiga do bloco E2E', diasAtras: 3 })
+  escreverConversa({ configDir, cwd: projeto, sessionId: ids.disco, titulo: TITULO_CLAUDE, diasAtras: 3 })
   escreverConversa({ configDir, cwd: projeto, sessionId: ids.vizinha, titulo: 'Conversa vizinha mais nova', diasAtras: 1 })
   const antes = listarConversas(configDir, projeto)
 
@@ -219,11 +223,11 @@ async function principal() {
   escreverConversaCodex({ codexHome, cwd: projeto, sessionId: ids['codex-disco'], titulo: TITULO_CODEX, diasAtras: 3 })
   const antesCodex = listarConversasCodex(codexHome)
 
-  const resultado = { passos: [], naoExecutados, cartoes: {} }
+  const resultado = { passos: [], credencialClaude, cartoes: {} }
   const registrar = (nome) => resultado.passos.push(nome)
   try {
     devtools(['launch', '--packaged', exe, '--timeout', '60000'])
-    const nos = montarCenario({ projeto, movido, ids, comLogin })
+    const nos = montarCenario({ projeto, movido, ids })
     devtools(['eval', `(async () => { const b = window.felixo.canvas; await b.clear(); for (const n of ${JSON.stringify(nos)}) { const r = await b.save(n); if (!r?.ok) throw new Error(r?.message || n.id) } setTimeout(() => location.reload(), 100); return 'ok' })()`])
     registrar('canvas semeado')
 
@@ -248,16 +252,16 @@ async function principal() {
     await esperar('faixa no bloco do Codex ausente', () => textoDoBloco('e2e-codex-ausente'), (t) => t.includes('A CLI não encontrou a conversa'), 30_000)
     registrar('codex ausente: resumeFailure=expired persistida e faixa no bloco')
 
-    // Codex, conversa no disco: o redesenho no terminal prova que o `resume <id>` rodou.
-    await esperar('conversa do disco redesenhada pelo Codex', () => textoDoBloco('e2e-codex-disco', '.felixo-node-preview .font-mono'), (t) => t.includes(TITULO_CODEX), 120_000)
+    // Conversa no disco: o redesenho no terminal prova que a CLI leu o arquivo e rodou a retomada pelo ID.
+    for (const [cli, id, titulo] of [['Claude', 'e2e-disco', TITULO_CLAUDE], ['Codex', 'e2e-codex-disco', TITULO_CODEX]]) {
+      await esperar(`conversa do disco redesenhada pelo ${cli}`, () => textoDoBloco(id, '.felixo-node-preview .font-mono'), (t) => t.includes(titulo), 120_000)
+    }
 
     // Conversa no disco: retomada exata, sem falha, sem conversa nova e sem trocar o ID.
     await dormir(20_000)
     const lidos = lerNos()
-    if (comLogin) {
-      conferirRetomadaExata(lidos, 'e2e-disco', ids.disco, listarConversas(configDir, projeto).filter((f) => !antes.includes(f)))
-      registrar('disco: mesmo ID, sem falha, sem conversa nova')
-    }
+    conferirRetomadaExata(lidos, 'e2e-disco', ids.disco, listarConversas(configDir, projeto).filter((f) => !antes.includes(f)))
+    registrar('disco: conversa redesenhada, mesmo ID, sem falha, sem conversa nova')
     conferirRetomadaExata(lidos, 'e2e-codex-disco', ids['codex-disco'], listarConversasCodex(codexHome).filter((f) => !antesCodex.includes(f)))
     registrar('codex disco: conversa redesenhada, mesmo ID, sem falha, sem conversa nova')
 
@@ -281,12 +285,11 @@ async function principal() {
     fs.writeFileSync(path.join(out, 'cartoes.json'), JSON.stringify(resultado, null, 2))
     devtools(['quit'], { tolerar: true })
   }
-  console.log(`E2E da retomada: ${resultado.passos.length} desfechos conferidos`)
+  console.log(`E2E da retomada: ${resultado.passos.length} desfechos conferidos (credencial do Claude: ${credencialClaude})`)
   for (const passo of resultado.passos) console.log(`  ok  ${passo}`)
-  for (const { desfecho, motivo } of naoExecutados) console.log(`  --  ${desfecho}: não executado (${motivo})`)
 }
 
-module.exports = { codificarPasta, configuracaoClaude, configuracaoCodex, escolherModo, escreverConversa, escreverConversaCodex, listarConversas, listarConversasCodex, montarCenario }
+module.exports = { codificarPasta, configuracaoClaude, configuracaoCodex, escreverConversa, escreverConversaCodex, listarConversas, listarConversasCodex, montarCenario, prepararClaude }
 
 if (require.main === module) {
   principal().catch((erro) => { console.error(`FALHOU: ${erro.message}`); process.exit(1) })
