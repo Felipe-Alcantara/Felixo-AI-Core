@@ -3453,14 +3453,18 @@ e no build do repositorio:
   `terminal-drawer-panes.ts` guarda `tree` e deriva `panes` dela; teto de 8. "Tela cheia" faz a gaveta fixa cobrindo a janela.
 - **Mesa de trabalho** (o mesmo mosaico): a folha diz o que mostra pelo id, um bloco do canvas ou `vazio:<uuid>`
   (conteudo excluido deixa o painel vazio). Bloco que nao e terminal continua montado no canvas e so o conteudo muda
-  de lugar (`BlocoNaMesa.tsx`, `comMesaNosBlocos` em `nodeTypes`; grupo fica de fora): o cartao inteiro e desenhado por portal
-  numa caixa que vai para o painel com `moveBefore`, sem remontar, e o cartao diz "Na mesa". A Pagina Web nao pode
+  de lugar (`BlocoNaMesa.tsx` e `NaMesa.tsx`, `comMesaNosBlocos` em `nodeTypes`; grupo fica de fora): o cartao inteiro e desenhado dentro de
+  uma caixa que vai para o painel com `moveBefore`, sem remontar, e o cartao diz "Na mesa". Nao ha portal: o React liga todos
+  os ouvintes em cada conteiner de portal, e um por bloco encarecia a montagem do canvas em 60% a 70%. A Pagina Web nao pode
   mudar de lugar no DOM: a caixa vira `popover="manual"` (camada do topo, que ignora o `transform` do canvas) ancorada
   no painel por CSS anchor positioning. Como a camada do topo cobre tudo, ela some enquanto um menu, dialogo ou aviso
-  cruza o painel e enquanto se arrasta um painel. Depois que uma Pagina Web passa pela mesa, o canvas nao virtualiza
-  ate recarregar. Foco e atalhos de dentro do conteudo chegam ao painel por ouvintes na caixa (`MesaPane.tsx`), porque
-  na arvore do React ele continua filho do bloco. As tasks de encaixar janela de outro programa entram como mais um
-  tipo de folha, no painel vazio.
+  cruza o painel e enquanto se arrasta um painel. Foco e atalhos de dentro do conteudo chegam ao painel por ouvintes
+  na caixa (`MesaPane.tsx`), porque na arvore do React ele continua filho do bloco. Por isso a gaveta e a caixa usam
+  `nokey` (Delete e setas nao chegam ao React Flow) e o clique na mesa nao seleciona o cartao. A virtualizacao segue
+  ligada: so os blocos da mesa, e a Pagina Web que passou por ela, ficam montados fora da vista, marcados `dragging`
+  (e o que o React Flow monta sempre); a caixa de selecao os ignora e as telas extras recebem o bloco sem a marca
+  (`useMesaDeTrabalho.ts`). As tasks de encaixar janela de outro programa entram como mais um tipo de folha, no painel
+  vazio.
 - **O xterm segue a janela**: mover o elemento nao basta. `TerminalSessionStore` chama `open()` de novo a cada
   mudanca de hospedeiro (num terminal aberto, so troca a janela de que saem o quadro de animacao, o DPR e os
   observadores) e `release(id)` devolve o xterm a principal ANTES de uma janela fechar. Sem a primeira, com a

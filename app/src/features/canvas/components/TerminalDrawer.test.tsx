@@ -749,6 +749,12 @@ describe('TerminalDrawer (controles)', () => {
       }
     })
 
+    it('a gaveta fica fora das teclas do canvas: Delete num botão dela não apaga o bloco selecionado', () => {
+      montarMosaico(['a', 'b'])
+      // `nokey` é o que o React Flow respeita, como nos diálogos (modal-dialogs-keys.test.ts).
+      expect(screen.getAllByRole('button', { name: 'Fechar painel' })[0].closest('.nokey')).not.toBeNull()
+    })
+
     it('tela cheia cobre a janela; o Esc volta ao tamanho de antes e só o segundo Esc fecha', async () => {
       const props = montarMosaico(['a', 'b'])
       const regiao = document.querySelector('[data-canvas-terminal-drawer]') as HTMLElement
@@ -901,6 +907,16 @@ describe('TerminalDrawer (controles)', () => {
 
       expect(screen.getByRole('button', { name: MENU })).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Maximizar terminal' })).toBeTruthy()
+    })
+
+    it('recolher em tela cheia sai da tela cheia, em vez de deixar a janela inteira vazia', async () => {
+      montar()
+      await escolher('Tela cheia')
+
+      await escolher('Recolher terminal')
+
+      const gaveta = document.querySelector('[data-canvas-terminal-drawer]') as HTMLElement
+      expect(gaveta.classList.contains('felixo-terminal-drawer--fullscreen')).toBe(false)
     })
 
     it('a escolha de recolher sobrevive ao fechar e abrir a gaveta', async () => {

@@ -85,11 +85,12 @@ export function shouldKeepCanvasNodesMounted(state: NodeMountLatchState): boolea
 export function drawerNeedsEveryNode(
   paneIds: readonly string[],
   sessions: Readonly<Record<string, unknown>>,
-  nodes: ReadonlyArray<{ type?: string }>,
+  nodes: ReadonlyArray<{ id?: string; type?: string }>,
 ): boolean {
   if (paneIds.length === 0) return false
   // O cartão é quem chama `store.ensure`: sem sessão, ele precisa montar mesmo fora da janela.
-  if (paneIds.some((id) => !sessions[id])) return true
+  // Bloco que não é terminal nunca tem sessão: a mesa o fixa sozinho (`useMesaDeTrabalho`).
+  if (paneIds.some((id) => !sessions[id] && !nodes.some((node) => node.id === id && node.type !== 'terminal'))) return true
   // shortcut: desmontar recarrega o webview, e o React Flow não prende um bloco só; virar exceção por bloco se pesar.
   return nodes.some((node) => node.type === 'webpage')
 }

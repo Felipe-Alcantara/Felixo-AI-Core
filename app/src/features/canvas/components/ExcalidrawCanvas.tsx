@@ -2,13 +2,15 @@
 // só é importado por quem chama `loadExcalidrawCanvas()`, dentro do
 // `React.lazy()` de `ExcalidrawDrawingNode.tsx` — nunca no chunk principal do
 // canvas, nem no de um node 'drawing' leve.
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
+import { flushSync } from 'react-dom'
 import { Excalidraw } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
-import type { AppState, ExcalidrawProps } from '@excalidraw/excalidraw/types'
+import type { AppState, ExcalidrawImperativeAPI, ExcalidrawProps } from '@excalidraw/excalidraw/types'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { isExcalidrawEmbedLink, isolatedEmbedSrc, opensOnlyInBrowser } from '../services/excalidraw-embeds'
 import { EmbedBrowserCard, IsolatedEmbedFrame } from './IsolatedEmbedFrame'
+import { corrigirEscalaDoExcalidraw } from './excalidraw-escala'
 
 export type ExcalidrawScene = {
   elements: readonly OrderedExcalidrawElement[]
@@ -48,9 +50,20 @@ export default function ExcalidrawCanvas({ initialScene, onSceneChange }: Excali
     [onSceneChange],
   )
 
+  const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
+  const guardarApi = useCallback((api: ExcalidrawImperativeAPI) => {
+    apiRef.current = api
+  }, [])
+  // O canvas afastado encolhe o bloco por `transform`, e o editor precisa ser avisado.
+  const areaRef = useCallback(
+    (area: HTMLDivElement | null) => (area ? corrigirEscalaDoExcalidraw(area, () => flushSync(() => apiRef.current?.refresh())) : undefined),
+    [],
+  )
+
   return (
-    <div className="nodrag nowheel nopan h-full w-full">
+    <div ref={areaRef} className="nodrag nowheel nopan h-full w-full">
       <Excalidraw
+        excalidrawAPI={guardarApi}
         // Os 14 domínios do Excalidraw voltam (17/11/2026); o `frame-src` da CSP
         // do build (scripts/renderer-csp.cjs) tem os mesmos hosts. Função que
         // responde sempre boolean: `undefined` cairia na lista embutida.

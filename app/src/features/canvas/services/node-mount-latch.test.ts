@@ -28,6 +28,8 @@ describe('trava de blocos montados em volta da gaveta do terminal', () => {
     expect(drawerNeedsEveryNode(['a', 'b'], sessoes, blocos)).toBe(false)
     // O cartão é quem cria o PTY: fora da janela, ele precisa montar.
     expect(drawerNeedsEveryNode(['a', 'sem-sessao'], sessoes, blocos)).toBe(true)
+    // Nota na mesa não tem sessão: ela é fixada sozinha, sem montar o canvas inteiro.
+    expect(drawerNeedsEveryNode(['a', 'nota'], sessoes, [...blocos, { id: 'nota', type: 'note' }])).toBe(false)
     // Bloco de página web desmontado recarrega a página.
     expect(drawerNeedsEveryNode(['a'], sessoes, [...blocos, { type: 'webpage' }])).toBe(true)
     expect(drawerNeedsEveryNode([], sessoes, [{ type: 'webpage' }])).toBe(false)

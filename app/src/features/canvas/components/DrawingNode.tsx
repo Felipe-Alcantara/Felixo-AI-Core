@@ -73,9 +73,12 @@ function DrawingNodeComponent({ id, data, selected }: NodeProps) {
   )
 
   const toLocalPoint = useCallback((event: React.PointerEvent<SVGSVGElement>) => {
-    const bounds = svgRef.current?.getBoundingClientRect()
-    if (!bounds) return { x: 0, y: 0 }
-    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top }
+    const svg = svgRef.current
+    const bounds = svg?.getBoundingClientRect()
+    if (!svg || !bounds) return { x: 0, y: 0 }
+    // Na tela o desenho vem encolhido pelo zoom do canvas; o traço é guardado nas medidas do bloco.
+    const escala = svg.clientWidth ? bounds.width / svg.clientWidth : 1
+    return { x: (event.clientX - bounds.left) / escala, y: (event.clientY - bounds.top) / escala }
   }, [])
 
   const handlePointerDown = useCallback(

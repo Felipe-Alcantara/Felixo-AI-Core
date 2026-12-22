@@ -2,8 +2,8 @@
  * O lado do canvas na mesa de trabalho: o que cada painel de bloco mostra, o que
  * o "+" oferece e o que acontece quando o conteúdo de um painel some.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Node } from '@xyflow/react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { Node, NodeChange } from '@xyflow/react'
 import { marcarNaMesa } from './bloco-na-mesa'
 import type { AddablePane } from './MesaPane'
 import type { TerminalDrawerPane } from './TerminalDrawer'
@@ -83,11 +83,60 @@ export function useMesaDeTrabalho(
       if (!isEmptyPane(id) && !vivos.has(id)) commit({ type: 'empty', id, emptyId: newEmptyPaneId() })
     }
   }, [nodes, commit])
-  // shortcut: depois que uma Página Web passa pela mesa, o canvas para de desmontar blocos fora da vista até
-  // recarregar (desmontar recarregaria a página de quem saiu da mesa); virar exceção por bloco se pesar.
-  const [paginaPassouPelaMesa, setPaginaPassouPelaMesa] = useState(false)
-  if (!paginaPassouPelaMesa && paneIds?.some((id) => nodes.some((node) => node.id === id && node.type === 'webpage'))) {
-    setPaginaPassouPelaMesa(true)
-  }
-  return { paginaPassouPelaMesa }
+  // Fora da vista só ficam montados os blocos da mesa (é o cartão que desenha o conteúdo) e a Página Web que
+  // passou por lá (desmontar a recarregaria). O resto do canvas segue virtualizado.
+  const [paginas, setPaginas] = useState<ReadonlySet<string>>(() => new Set())
+  const novas = (paneIds ?? []).filter((id) => !paginas.has(id) && nodes.some((node) => node.id === id && node.type === 'webpage'))
+  if (novas.length > 0) setPaginas(new Set([...paginas, ...novas]))
+  const fixados = useMemo(
+    () => new Set([...paginas, ...(paneIds ?? []).filter((id) => nodes.some((node) => node.id === id && node.type !== 'terminal'))]),
+    [paginas, paneIds, nodes],
+  )
+  // shortcut: o React Flow só monta um bloco fora da vista se ele estiver `dragging`, e a caixa de seleção também
+  // pega quem está assim: enquanto ela é arrastada, os fixados ficam de fora. Trocar quando houver um "fixar" próprio.
+  const fixadosRef = useRef(fixados)
+  useLayoutEffect(() => {
+    fixadosRef.current = fixados
+  }, [fixados])
+  const selecionando = useRef(false)
+  const caixaDeSelecao = useMemo(
+    () => ({
+      onSelectionStart: () => {
+        selecionando.current = true
+      },
+      onSelectionEnd: () => {
+        selecionando.current = false
+      },
+    }),
+    [],
+  )
+  // O clique no conteúdo da mesa sobe na árvore do React até o nó e selecionaria o cartão no canvas: com o foco caindo no
+  // corpo da página (um botão que some), o Delete seguinte apagava o bloco. A mesa não mexe na seleção do canvas.
+  const semSelecaoDaMesa = useCallback((changes: NodeChange[]) => {
+    const daMesa = (window.event?.target as Element | null | undefined)?.closest?.('[data-felixo-mesa-bloco]')
+    if (!daMesa && !selecionando.current) return changes
+    return changes.filter((change) => change.type !== 'select' || (!daMesa && !(change.selected && fixadosRef.current.has(change.id))))
+  }, [])
+  return { fixados, caixaDeSelecao, semSelecaoDaMesa }
+}
+
+const marcados = new WeakMap<Node, Node>()
+
+/**
+ * O que a mesa acrescenta ao `<ReactFlow>` da janela principal: os blocos fixados saem marcados `dragging`, que é
+ * o que o React Flow monta mesmo fora da vista, e a caixa de seleção avisa quando começa e acaba. As telas extras
+ * recebem os blocos sem a marca.
+ */
+export function useFluxoDaMesa(nodes: Node[], fixados: ReadonlySet<string>, caixaDeSelecao: { onSelectionStart: () => void; onSelectionEnd: () => void }) {
+  const comMarca = useMemo(() => {
+    if (fixados.size === 0) return nodes
+    return nodes.map((node) => {
+      if (!fixados.has(node.id)) return node
+      // O mesmo objeto para o mesmo bloco: um novo a cada render o remontaria no React Flow.
+      let marcado = marcados.get(node)
+      if (!marcado) marcados.set(node, (marcado = { ...node, dragging: true }))
+      return marcado
+    })
+  }, [nodes, fixados])
+  return { nodes: comMarca, ...caixaDeSelecao }
 }
