@@ -17,6 +17,7 @@ const {
 } = require('./agent-usage-sources.cjs')
 const {
   COMMAND_TIMEOUT_MS,
+  LOGIN_TIMEOUT_MS,
   checkAccountAuth,
   collectProviderSnapshot,
   createAgentUsageService,
@@ -1569,7 +1570,7 @@ test(
   },
 )
 
-test('o login da Antigravity usa o prazo da própria fonte; as outras CLIs seguem com 30 s', async () => {
+test('o login tem prazo mais curto que a consulta ao vivo; a Antigravity usa o da própria fonte', async () => {
   // Medido em 13/11/2026: `agy models` passou dos 30 s com o painel consultando
   // as outras CLIs ao mesmo tempo, e a amostra virou erro de tempo esgotado.
   const prazos = {}
@@ -1580,8 +1581,13 @@ test('o login da Antigravity usa o prazo da própria fonte; as outras CLIs segue
 
   const agy = await checkAccountAuth({ providerId: 'antigravity', runCommand, probe: () => null })
   await checkAccountAuth({ providerId: 'codex', runCommand, probe: () => null })
+  await checkAccountAuth({ providerId: 'claude', runCommand, probe: () => null })
 
   assert.equal(prazos.agy, 60_000)
-  assert.equal(prazos.codex, COMMAND_TIMEOUT_MS)
+  assert.equal(prazos.codex, LOGIN_TIMEOUT_MS)
+  assert.equal(prazos.claude, LOGIN_TIMEOUT_MS)
+  // Uma CLI travada no login segura uma das vias do Atualizar; e o prazo não desce
+  // dos 12 s que o plano estimava para a checagem na máquina de 2c/4t.
+  assert.ok(LOGIN_TIMEOUT_MS > 12_000 && LOGIN_TIMEOUT_MS < COMMAND_TIMEOUT_MS)
   assert.equal(agy.auth.authStatus, 'logged_in')
 })

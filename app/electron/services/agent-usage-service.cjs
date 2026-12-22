@@ -40,10 +40,18 @@ const { getRateLimitDetails } = require('./agent-usage-backoff.cjs')
 
 const COMMAND_TIMEOUT_MS = 30_000
 /**
+ * Prazo do comando de login (`codex login status`, `claude auth status --json`),
+ * que só lê a credencial local. Uma CLI travada segura uma das vias do Atualizar
+ * até ele vencer. Não desce para menos: o pior caso medido foi 6 s (primeira
+ * execução do `codex`, a frio) e o plano estimava até 12 s na máquina de 2c/4t.
+ */
+const LOGIN_TIMEOUT_MS = 15_000
+/**
  * Quantas contas o Atualizar consulta ao mesmo tempo. A consulta ao vivo de uma
- * conta logada abre uma CLI em PTY: um `claude` recém-aberto ocupa 184 MB (2
- * processos) e os das sessões longas 351 a 477 MB (medido em 26/10/2026). Com
- * todas as contas em paralelo, 10 contas logadas já pediam de 1,8 a 4,8 GB de
+ * conta logada sobe uma CLI inteira (`claude -p /usage`, app-server do Codex): um
+ * `claude` recém-aberto ocupava 184 MB e os das sessões longas 351 a 477 MB
+ * (interativos, medido em 26/10/2026; a consulta com login ainda não foi medida).
+ * Com todas as contas em paralelo, 10 contas logadas pediam de 1,8 a 4,8 GB de
  * uma vez. Quatro deixam o pior caso em ~0,7 a 1,9 GB e mantêm o caso comum (o
  * login de cada CLI mais algumas contas com perfil) correndo junto, como antes.
  * Uma rodada de 4 contas a mais ocupa um lote a mais: ver o orçamento de
@@ -56,7 +64,7 @@ const REFRESH_MAX_CONCURRENCY = 4
  * se ela nunca resolver, nada a encerrava, e o `refreshPromise` compartilhado
  * prendia o botão Atualizar até o app ser reiniciado (task "reconectar o
  * monitor quando o Claude dessincroniza", 05/10/2026). Folga sobre o
- * COMMAND_TIMEOUT_MS: as contas rodam em paralelo, e a do Claude abre um PTY.
+ * COMMAND_TIMEOUT_MS: as contas rodam em paralelo, cada uma com login e consulta.
  */
 const REFRESH_DEADLINE_MS = 90_000
 /** Depois do teto, quanto esperar a rodada assentar antes de soltar o botão. */
@@ -1120,7 +1128,7 @@ async function collectProviderSnapshot({
  * Checagem de login de uma conta: o comando de auth da fonte (`codex login
  * status`, `claude auth status --json`, `openia key status --json`) e o probe
  * local de identidade, que só lê arquivo. Não roda a consulta ao vivo de uso,
- * que é cara (o `/status` do Claude abre um PTY).
+ * que é cara (sobe a CLI de novo e vai à API de uso).
  *
  * É o pedaço que o painel e a elegibilidade da cadeia de contas compartilham:
  * os dois leem o login do mesmo jeito, então uma amostra recente do painel
@@ -1143,8 +1151,8 @@ async function checkAccountAuth({
   probeOptions,
   env = createCliEnv(),
   // Fonte lenta para subir declara o próprio prazo (Antigravity, e a chamada
-  // ao modelo do Gemini na cadeia); as outras ficam nos 30 s de sempre.
-  timeoutMs = source?.auth?.timeoutMs ?? COMMAND_TIMEOUT_MS,
+  // ao modelo do Gemini na cadeia); as outras usam o prazo de login.
+  timeoutMs = source?.auth?.timeoutMs ?? LOGIN_TIMEOUT_MS,
   clock = () => Date.now(),
   signal,
 }) {
@@ -1631,6 +1639,7 @@ module.exports = {
   REFRESH_DEADLINE_MS,
   REFRESH_MAX_CONCURRENCY,
   COMMAND_TIMEOUT_MS,
+  LOGIN_TIMEOUT_MS,
   STALE_AFTER_MS,
   createAgentUsageService,
   checkAccountAuth,
