@@ -3092,7 +3092,7 @@ function CanvasInner({
           aria-live="polite"
           aria-atomic="true"
           data-canvas-layout-warning
-          className="pointer-events-none absolute top-16 z-40 rounded-md border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-3 py-2 text-xs text-(--color-warning) shadow-lg"
+          className="pointer-events-none absolute top-[calc(var(--felixo-topbar-height)+1rem)] z-40 rounded-md border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-3 py-2 text-xs text-(--color-warning) shadow-lg"
           style={{
             left: occupancy.toolbar + 16,
             maxWidth: Math.max(180, freeArea.width - 32),
