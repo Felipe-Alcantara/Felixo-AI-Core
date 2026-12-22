@@ -22,6 +22,7 @@ const {
   SMOKE_TRIGGER_OUTPUTS,
   SMOKE_TRIGGER_PHRASES,
   SMOKE_VOLUME_TRIGGER,
+  SMOKE_WRITES_TRIGGER,
   createFakeAuthCommandRunner,
   createFakeCliPtyFactory,
 } = require('./devtools-fake-cli-pty.cjs')
@@ -410,6 +411,29 @@ test('gatilho de volume: mais de 512 KB, do começo ao fim, sem parecer falha de
   assert.match(output(), /volume 00001 /)
   assert.ok(output().endsWith(`volume-fim\r\n${PROMPT}`))
   assert.equal(classifyPty(output().slice(-4_096)).failureClass, 'unknown')
+})
+
+test('gatilho das escritas: mostra cada uma como chegou, e o segundo desliga', () => {
+  const { pty, timers, output, reset } = spawnScripted()
+  timers.runAll()
+  pty.write(`${SMOKE_WRITES_TRIGGER}\r`)
+  timers.runAll()
+  assert.match(output(), /escritas à vista/)
+
+  reset()
+  pty.write('oi')
+  pty.write('\r')
+  pty.write('junto\r')
+  timers.runAll()
+  assert.deepEqual([...output().matchAll(/recebido: (".*?")\r\n/g)].map(([, json]) => JSON.parse(json)), ['oi', '\r', 'junto\r'])
+
+  pty.write(`${SMOKE_WRITES_TRIGGER}\r`)
+  timers.runAll()
+  assert.match(output(), /escritas escondidas/)
+  reset()
+  pty.write('oi')
+  timers.runAll()
+  assert.equal(output(), 'oi')
 })
 
 test('gatilho da continuação automática: só um Esc sozinho cancela, e cada escrita fica à vista', () => {
