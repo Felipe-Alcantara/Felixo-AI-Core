@@ -37,18 +37,35 @@ describe('mesa de trabalho no canvas', () => {
     ])
   })
 
-  it('bloco excluído esvazia o painel, e a Página Web na mesa segura os blocos montados', () => {
+  it('bloco excluído esvazia o painel; só quem está na mesa (e a Página Web que passou) fica montado', () => {
     const commit = vi.fn()
-    const nodes = [bloco('n', 'note'), bloco('p', 'webpage')]
+    const nodes = [bloco('n', 'note'), bloco('p', 'webpage'), bloco('t', 'terminal')]
     const { result, rerender } = renderHook(({ paneIds, atuais }) => useMesaDeTrabalho(paneIds, atuais, commit), {
-      initialProps: { paneIds: ['n', 'vazio:1'], atuais: nodes },
+      initialProps: { paneIds: ['t', 'n', 'vazio:1'], atuais: nodes },
     })
-    expect(result.current.paginaPassouPelaMesa).toBe(false)
-    rerender({ paneIds: ['n', 'p'], atuais: nodes })
-    expect(result.current.paginaPassouPelaMesa).toBe(true)
+    expect([...result.current.fixados]).toEqual(['n'])
+    rerender({ paneIds: ['t', 'n', 'p'], atuais: nodes })
+    expect([...result.current.fixados].sort()).toEqual(['n', 'p'])
+    // Fora da mesa, só a página segue montada: desmontar a recarregaria.
+    rerender({ paneIds: ['t'], atuais: nodes })
+    expect([...result.current.fixados]).toEqual(['p'])
     expect(commit).not.toHaveBeenCalled()
+    rerender({ paneIds: ['n', 'p'], atuais: nodes })
     rerender({ paneIds: ['n', 'p'], atuais: [nodes[1]] })
     expect(commit).toHaveBeenCalledWith({ type: 'empty', id: 'n', emptyId: expect.stringMatching(/^vazio:/) })
     expect(commit).toHaveBeenCalledTimes(1)
+  })
+
+  it('a caixa de seleção do canvas não pega o bloco fixado; o clique no cartão pega', () => {
+    const { result } = renderHook(() => useMesaDeTrabalho(['n'], [bloco('n', 'note'), bloco('o', 'note')], vi.fn()))
+    const mudancas = [
+      { type: 'select' as const, id: 'n', selected: true },
+      { type: 'select' as const, id: 'o', selected: true },
+    ]
+    expect(result.current.semFixados(mudancas)).toEqual(mudancas)
+    result.current.caixaDeSelecao.onSelectionStart()
+    expect(result.current.semFixados(mudancas)).toEqual([mudancas[1]])
+    result.current.caixaDeSelecao.onSelectionEnd()
+    expect(result.current.semFixados(mudancas)).toEqual(mudancas)
   })
 })

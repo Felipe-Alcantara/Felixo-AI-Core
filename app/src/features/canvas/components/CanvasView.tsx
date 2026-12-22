@@ -522,7 +522,7 @@ function CanvasInner({
     Object.is,
   )
   const keepCanvasNodesMounted = drawerNeedsAllNodes || shouldKeepCanvasNodesMounted(nodeMountLatch)
-  const { paginaPassouPelaMesa } = useMesaDeTrabalho(drawerPaneIds, structuralNodes, commitDrawerPanes)
+  const { fixados, caixaDeSelecao, semFixados } = useMesaDeTrabalho(drawerPaneIds, structuralNodes, commitDrawerPanes)
   const drawerCloseGenerationRef = useRef(0)
   const [detailsTerminalId, setDetailsTerminalId] = useState<string | null>(null)
   // Passagem de responsabilidade em andamento: o histórico é capturado no
@@ -1855,15 +1855,18 @@ function CanvasInner({
     const { reuse, commit } = createReusePass(renderedNodeCache)
     const rendered = nodes.map((node) => {
       const data = nodeDataById.get(node.id) ?? node.data
-      return reuse(node.id, [node, data], () => ({
+      const fixo = fixados.has(node.id)
+      return reuse(node.id, [node, data, fixo], () => ({
         ...node,
         dragHandle: `.${NODE_DRAG_HANDLE_CLASS}`,
         data,
+        // Montado mesmo fora da vista: é o cartão que desenha o conteúdo na mesa.
+        ...(fixo && { dragging: true }),
       }))
     })
     commit()
     return rendered
-  }, [nodeDataById, nodes, renderedNodeCache])
+  }, [fixados, nodeDataById, nodes, renderedNodeCache])
   useEffect(() => {
     renderedNodesRef.current = renderedNodes
   }, [renderedNodes])
@@ -1983,7 +1986,7 @@ function CanvasInner({
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
       setNodes((current) => {
-        const next = applyNodeChanges(changes, current)
+        const next = applyNodeChanges(semFixados(changes), current)
 
         for (const change of changes) {
           if (
@@ -2039,7 +2042,7 @@ function CanvasInner({
         )
       }
     },
-    [setNodes, persistNode, removeNode, setNotificationHistory, store],
+    [semFixados, setNodes, persistNode, removeNode, setNotificationHistory, store],
   )
 
   const onEdgesChange = useCallback(
@@ -3313,7 +3316,8 @@ function CanvasInner({
           // Skip rendering blocks outside the viewport — with several terminal
           // blocks (xterm) mounted, this is the biggest win on modest hardware.
           /* shortcut: com um bloco em janela própria nada é virtualizado (sair da tela o desmontaria e esvaziaria a janela); trocar por exceção por bloco se pesar. */
-          onlyRenderVisibleElements={!keepCanvasNodesMounted && !hasDetachedNodes && !paginaPassouPelaMesa}
+          onlyRenderVisibleElements={!keepCanvasNodesMounted && !hasDetachedNodes}
+          {...caixaDeSelecao}
           proOptions={{ hideAttribution: true }}
           deleteKeyCode={['Delete', 'Backspace']}
           // Portão das remoções feitas pelo React Flow (tecla, Remover da barra,

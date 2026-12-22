@@ -2,8 +2,8 @@
  * O lado do canvas na mesa de trabalho: o que cada painel de bloco mostra, o que
  * o "+" oferece e o que acontece quando o conteúdo de um painel some.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Node } from '@xyflow/react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { Node, NodeChange } from '@xyflow/react'
 import { marcarNaMesa } from './bloco-na-mesa'
 import type { AddablePane } from './MesaPane'
 import type { TerminalDrawerPane } from './TerminalDrawer'
@@ -83,11 +83,37 @@ export function useMesaDeTrabalho(
       if (!isEmptyPane(id) && !vivos.has(id)) commit({ type: 'empty', id, emptyId: newEmptyPaneId() })
     }
   }, [nodes, commit])
-  // shortcut: depois que uma Página Web passa pela mesa, o canvas para de desmontar blocos fora da vista até
-  // recarregar (desmontar recarregaria a página de quem saiu da mesa); virar exceção por bloco se pesar.
-  const [paginaPassouPelaMesa, setPaginaPassouPelaMesa] = useState(false)
-  if (!paginaPassouPelaMesa && paneIds?.some((id) => nodes.some((node) => node.id === id && node.type === 'webpage'))) {
-    setPaginaPassouPelaMesa(true)
-  }
-  return { paginaPassouPelaMesa }
+  // Fora da vista só ficam montados os blocos da mesa (é o cartão que desenha o conteúdo) e a Página Web que
+  // passou por lá (desmontar a recarregaria). O resto do canvas segue virtualizado.
+  const [paginas, setPaginas] = useState<ReadonlySet<string>>(() => new Set())
+  const novas = (paneIds ?? []).filter((id) => !paginas.has(id) && nodes.some((node) => node.id === id && node.type === 'webpage'))
+  if (novas.length > 0) setPaginas(new Set([...paginas, ...novas]))
+  const fixados = useMemo(
+    () => new Set([...paginas, ...(paneIds ?? []).filter((id) => nodes.some((node) => node.id === id && node.type !== 'terminal'))]),
+    [paginas, paneIds, nodes],
+  )
+  // shortcut: o React Flow só monta um bloco fora da vista se ele estiver `dragging`, e a caixa de seleção também
+  // pega quem está assim: enquanto ela é arrastada, os fixados ficam de fora. Trocar quando houver um "fixar" próprio.
+  const fixadosRef = useRef(fixados)
+  useLayoutEffect(() => {
+    fixadosRef.current = fixados
+  }, [fixados])
+  const selecionando = useRef(false)
+  const caixaDeSelecao = useMemo(
+    () => ({
+      onSelectionStart: () => {
+        selecionando.current = true
+      },
+      onSelectionEnd: () => {
+        selecionando.current = false
+      },
+    }),
+    [],
+  )
+  const semFixados = useCallback(
+    (changes: NodeChange[]) =>
+      selecionando.current ? changes.filter((change) => !(change.type === 'select' && change.selected && fixadosRef.current.has(change.id))) : changes,
+    [],
+  )
+  return { fixados, caixaDeSelecao, semFixados }
 }
