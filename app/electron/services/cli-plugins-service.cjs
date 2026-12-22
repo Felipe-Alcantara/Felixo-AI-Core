@@ -24,7 +24,7 @@
  * havendo pasta de mesmo nome) ou URL https; caminho local não entra. Ao
  * remover, o Claude desinstala os plugins do marketplace; o Codex não apaga.
  *
- * Gemini (medido com o 0.74.1 e o 0.76, no Windows e no Linux): a lista, inclusive em JSON, sai no
+ * Gemini (medido com o 0.69, o 0.74.1 e o 0.76): a lista, inclusive em JSON, sai no
  * stderr; ligar, atualizar e remover pedem o `name` (o `id` é um hash); e o `update` não tem
  * `--consent`: pergunta no stdin quando a versão nova muda o que carrega e sai com código 0 mesmo
  * sem atualizar. O comando roda na pasta pessoal da conta, com `GEMINI_CLI_TRUST_WORKSPACE` só no
@@ -276,7 +276,10 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
       if (outcome && result.ok) return outcome(`${result.stdout}\n${result.stderr}`)
       const json = parseJsonLoose(result.stdout)
       const failed = !result.ok || json?.outcome === 'error'
-      return { ok: !failed, message: firstMessage(result, failed ? 'A CLI recusou a alteração.' : 'Concluído.') }
+      const message = failed
+        ? firstMessage(result, 'A CLI recusou a alteração.')
+        : cleanText(json?.message, MAX_TEXT.message) || 'Concluído.'
+      return { ok: !failed, message }
     } finally {
       busy.delete(ctx.key)
     }

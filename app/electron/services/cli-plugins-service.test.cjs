@@ -148,6 +148,11 @@ test('gemini: lê a lista do stderr, usa o nome como identificador e roda na pas
   assert.equal((await desligada.service.list({ providerId: 'gemini' })).installed[0].enabled, false)
   const vazio = setup(() => noStderr('[]\n'))
   assert.deepEqual((await vazio.service.list({ providerId: 'gemini' })).installed, [])
+
+  const desligar = setup(() => noStderr('Extension "felixo-prova" successfully disabled for scope "User".\n'))
+  const params = { providerId: 'gemini', pluginId: result.installed[0].id, enabled: false, confirmed: true }
+  assert.deepEqual(await desligar.service.setEnabled(params), { ok: true, message: 'Concluído.' })
+  assert.deepEqual(desligar.calls[0].args, ['extensions', 'disable', 'felixo-prova'])
 })
 
 test('gemini: atualizar responde a pergunta da CLI e só diz que deu certo quando ela confirma', async () => {

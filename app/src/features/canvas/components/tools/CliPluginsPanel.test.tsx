@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CliPluginsPanel } from './CliPluginsPanel'
 
+// O jsdom não tem scrollIntoView, que o seletor usa ao abrir.
+Element.prototype.scrollIntoView ??= () => {}
 /** O Node 25 traz um `localStorage` global próprio, sem métodos, por cima do jsdom. */
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })
 
