@@ -118,6 +118,7 @@ describe('registro de configurações', () => {
         'tutorial-redefinir',
         'atualizacoes',
         'atualizacoes-baixar-sozinho',
+        'clis-instalacao-automatica',
       ].sort(),
     )
     // Baixar automaticamente é Avançado; o resto é visível.

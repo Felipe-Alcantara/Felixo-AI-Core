@@ -61,6 +61,10 @@ function stubBridge(overrides: { supported?: boolean; autoOpen?: boolean; status
       get: vi.fn(async () => ({ ok: true, behavior: 'tray' as const, supported: overrides.supported ?? true })),
       set: vi.fn(async (behavior: 'tray' | 'quit') => ({ ok: true, behavior, supported: true })),
     },
+    cliSetup: {
+      getAutoInstall: vi.fn(async () => ({ ok: true, enabled: true })),
+      setAutoInstall: vi.fn(async (enabled: boolean) => ({ ok: true, enabled })),
+    },
     onboarding: {
       getAutoOpen: vi.fn(async () => ({ ok: true, autoOpen: overrides.autoOpen ?? true })),
       setAutoOpen: vi.fn(async (autoOpen: boolean) => ({ ok: true, autoOpen })),
@@ -203,13 +207,13 @@ describe('tópico Aparência', () => {
 })
 
 describe('tópico Geral', () => {
-  it('tem as seis configurações visíveis, cada uma com o selo "quando vale" do registro, e o avançado escondido', async () => {
+  it('tem as sete configurações visíveis, cada uma com o selo "quando vale" do registro, e o avançado escondido', async () => {
     stubBridge()
     mountSettings()
     const { view } = await abrir('geral')
 
     const visiveis = SETTINGS_REGISTRY.filter((entry) => entry.topico === 'geral' && !entry.avancada)
-    expect(visiveis).toHaveLength(6)
+    expect(visiveis).toHaveLength(7)
     for (const entry of visiveis) {
       const secao = view.querySelector<HTMLElement>(`[data-settings-id="${entry.id}"]`)
       expect(secao, entry.id).not.toBeNull()
@@ -221,6 +225,21 @@ describe('tópico Geral', () => {
     expect(avancado?.hidden).toBe(true)
     expect(within(view).getByRole('button', { name: 'Mostrar opções avançadas' }).getAttribute('aria-expanded')).toBe('false')
     expect(avancado?.querySelector('[data-settings-id="atualizacoes-baixar-sozinho"]')).not.toBeNull()
+  })
+
+  it('desligar a instalação automática das CLIs grava e diz o que deixa de funcionar', async () => {
+    const felixo = stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+    const secao = view.querySelector<HTMLElement>('[data-settings-id="clis-instalacao-automatica"]') as HTMLElement
+    const chave = await within(secao).findByRole('switch', { name: 'Instalar e atualizar as CLIs sozinho' })
+    expect(within(secao).queryByText(/não instala as CLIs que faltam/)).toBeNull()
+
+    fireEvent.click(chave)
+
+    await waitFor(() => expect(felixo.cliSetup.setAutoInstall).toHaveBeenCalledWith(false))
+    expect(await within(secao).findByText(/não instala as CLIs que faltam/)).toBeTruthy()
+    expect(chave.getAttribute('aria-checked')).toBe('false')
   })
 
   it('Idioma aparece rotulado como parcial', async () => {

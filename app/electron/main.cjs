@@ -170,6 +170,12 @@ const { registerAutoUpdateHandlers } = require('./services/auto-updater.cjs')
 const {
   registerCliAutoInstallHandlers,
 } = require('./services/cli-auto-install.cjs')
+const { isAutoInstallEnabled } = require('./services/cli-auto-install-plan.cjs')
+const {
+  createCliAutoInstallTimer,
+  readCliAutoInstall,
+  registerCliAutoInstallPreferenceIpc,
+} = require('./core/cli-setup-preference.cjs')
 const {
   registerOrchestratorSettingsIpcHandlers,
 } = require('./services/orchestrator-settings-ipc-handlers.cjs')
@@ -1239,7 +1245,11 @@ app.whenReady().then(async () => {
     },
     cliHealthGate: fakeAuthCommandRunner || devtoolsFakeCliPty
       ? null
-      : createPtyCliHealthGate({ getInstaller: () => cliAutoInstall, getEnv: () => createCliEnv() }),
+      : createPtyCliHealthGate({
+          getInstaller: () => cliAutoInstall,
+          getEnv: () => createCliEnv(),
+          canRepair: () => readCliAutoInstall(settingsRepository),
+        }),
     manager: new PtyProcessManager({
       spawnPty: devtoolsFakeCliPty?.createFakeCliPtyFactory(),
       claudeSessionLaunch: (context) => claudeStatusline.sessionLaunch(context),
@@ -1488,6 +1498,15 @@ app.whenReady().then(async () => {
   cliAutoInstall = registerCliAutoInstallHandlers(getMainWindow, {
     appPaths,
     appVersion: resolveRuntimeAppVersion(),
+    setTimeoutFn: createCliAutoInstallTimer(settingsRepository),
+  })
+  registerCliAutoInstallPreferenceIpc({
+    ipcMain,
+    settingsRepository,
+    // Religar roda na hora; o FELIXO_AUTO_INSTALL_CLIS=0 das automações continua valendo.
+    onEnable: () => {
+      if (isAutoInstallEnabled()) void cliAutoInstall?.run('startup')
+    },
   })
   registerOrchestratorSettingsIpcHandlers(appPaths, { database: storageDatabase })
   registerWindowThemeIpc({ ipcMain, settingsRepository, listWindows: () => BrowserWindow.getAllWindows() })
