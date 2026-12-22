@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/rotinas",
+  "title": "Rotinas do computador",
+  "description": "Agendar no Agendador de Tarefas, no launchd ou no systemd sem MCP de automação.",
+  "version": "1",
+  "websiteUrl": "https://github.com/Felipe-Alcantara/Felixo-AI-Core",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "rotinas",
+    "nome": "Rotinas do computador (Agendador de Tarefas, Atalhos, cron)",
+    "categoria": "sistema/automacao",
+    "tipo": "nativo",
+    "sistemas": ["win32", "darwin", "linux"],
+    "funcao": {
+      "abre": "agentPresets",
+      "descricao": "Não instala nada: use o preset \"Rotinas do PC\". O agente propõe, você confirma e desliga em Configurações, Geral, Rotinas. Hoje: abrir um programa, rodar um atalho do macOS ou repetir um ajuste (como o tema), num horário ou ao entrar, com o app fechado."
+    },
+    "riscos": [
+      "Cria um item que roda sozinho neste computador; o antivírus ou o macOS podem avisar.",
+      "Não roda comando livre nem fluxo do Power Automate."
+    ],
+    "naoOferecidos": [
+      "scheduler-mcp (agenda comandos de shell livres; parado desde 07/2025)",
+      "shortcuts-mcp (só embrulha o comando shortcuts, que a rotina nativa já usa)",
+      "windows-admin-mcp (42 ferramentas com firewall e serviços, um só mantenedor)"
+    ],
+    "origem": {
+      "oficial": true,
+      "licenca": "Função do próprio app",
+      "mantenedor": "Felixo AI Core"
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": ["https://github.com/PhialsBasement/scheduler-mcp", "https://github.com/foxtrottwist/shortcuts-mcp"]
+  }
+}
