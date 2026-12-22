@@ -8,6 +8,9 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 - **Aparência:** quatro estilos (Colorido, Preto e branco, Discreto e Clássico), em qualquer tema.
 - **Mesa de trabalho:** pelo "+" da gaveta entram notas, arquivos, Página Web, tarefas do Notion, desenhos e painéis vazios ao lado dos agentes.
+- **Outros programas na mesa:** com a mesa em tela cheia, um painel vazio recebe a janela de outro programa. No Windows ela encaixa no painel e você usa ali mesmo; no macOS e no Linux aparece uma imagem ao vivo dela, só depois que você escolhe.
+- **Canvas contínuo:** no painel Telas, o "Modo contínuo" junta as janelas do canvas num plano só, e um bloco arrastado para fora de uma aparece na outra.
+- **Extensões do Gemini:** instalar, ligar, desligar, atualizar e remover pelo painel de plugins agora funciona com o Gemini de verdade.
 - **Claude mais rápido:** a primeira resposta de cada conversa, no Chat e na caixa Perguntar, chega uns 5 segundos antes.
 - **Aprovações no alto do canvas:** os pedidos pendentes não cobrem mais o zoom, o Mini Map nem a linha onde você digita.
 - **Rolagem do Claude Code:** em tela cheia, a barra mostra em que ponto aproximado da conversa você está, e o Histórico arquivado abre na conversa inteira.
@@ -30,7 +33,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Agente em horário marcado:** defina os horários e um pedido fixo nos detalhes do bloco. Na hora, o app avisa e só envia quando você clica em Rodar.
 - **Orquestrador:** o teto de custo vale também para os agentes Claude abertos em terminal, "Agentes no total" conta os últimos "Minutos de execução", e as tasks que esperam vaga podem abrir sozinhas. O campo "Tokens de contexto" saiu, porque não limitava nada.
 - **Relatórios:** em Limites e uso, a aba Resumo mostra dia, semana, mês, ano ou um intervalo, o modelo e o esforço usados e o que cada agente entregou. Dá para gerar o relatório da sessão e exportar o registro em CSV ou JSON.
-- **Limites do Claude:** com a tela aberta, as contas se atualizam sozinhas a cada 5 minutos.
+- **Limites do Claude:** com a tela aberta, as contas se atualizam sozinhas a cada 5 minutos, ou até 14 quando o histórico de conversas é grande e a consulta demora.
 - **Aprovações:** ao recusar um pedido, você pode escrever o motivo, e o agente o recebe.
 - **Conversas:** "Escolher outra conversa" mostra o nome de cada uma e esconde as vazias. A busca do Chat acha também as antigas e as arquivadas.
 - **Canvas:** "Tirar do grupo" no botão direito do bloco, e atalhos e gestos visíveis nos próprios controles.
@@ -69,6 +72,19 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 ### Correções
 
 - **Pedido de permissão:** o app podia apertar Enter de novo depois de enviar um pedido ao Claude, o que aprovaria uma permissão aberta nesse instante. Não acontece mais.
+- **Conversa certa ao reabrir:** um agente aberto logo depois de fechar outro na mesma pasta podia retomar, no dia seguinte, a conversa do agente fechado. Agora cada bloco guarda a sua.
+- **Limites do Claude:** o painel volta a mostrar a barra de 7 dias, que sumia com o Claude mais novo, e espera mais por quem tem muito histórico.
+- **Várias telas:** o desenho feito numa tela extra não some mais, o traço acompanha o mouse nela, e o bloco de arquivo continua se atualizando depois que ela fecha.
+- **Contas do Codex:** com um Codex antigo, o terminal de uma conta própria volta a abrir.
+- **Agentes:** no Linux, um agente que fecha logo ao abrir aparece como encerrado, em vez de "aguardando".
+- **Escritor de tasks:** começa a trabalhar nas anotações sem perguntar o que fazer, e escolher de novo o mesmo database não trava o botão de abrir.
+- **Gemini no Chat:** ele volta à própria conversa no Chat, em vez de reenviar o histórico a cada mensagem.
+- **Durante o Limpar:** as teclas Delete e Q não mexem mais no canvas.
+- **Tutorial:** o cartão não cobre mais os botões, e a Ajuda lembra o passo em que você parou.
+- **Desenhos:** YouTube, Gist, Reddit, Figma e val.town abrem dentro do desenho; o que não pode abrir mostra um cartão com "Abrir no navegador".
+- **Tema claro:** exemplos dentro dos campos, horários e tamanhos de arquivo ficaram legíveis.
+- **Página Web:** ao mudar de janela ela mantém voltar e avançar, a rolagem e os campos preenchidos, menos senhas.
+- **Leitor de tela:** o menu de links diz para onde o link leva, e o primeiro pedido de troca de provedor no Chat é lido.
 - **Caixa Perguntar:** a resposta não fica mais presa em "Parar", "Continuar como agente" abre o formulário e, no Windows, "Parar" encerra o Claude de verdade.
 - **App que se recarregava sozinho:** acontecia ao abrir o Chat poucos segundos depois de iniciar.
 - **Orquestrador:** parar uma conversa encerra tudo; nenhum sub-agente nasce depois.
