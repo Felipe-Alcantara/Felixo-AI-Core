@@ -260,6 +260,20 @@ describe('AgentConfigFields (projeto, modelo, esforço e planejamento)', () => {
     expect(refresh.mock.calls.length).toBe(chamadasAntes + 1)
   })
 
+  it('OpenCode e Hermes: sem seletor de modelo nem de esforço; a nota diz o que muda', async () => {
+    pontes([])
+    await montar()
+
+    await escolher('Agente', /OpenCode/)
+    expect(screen.queryByRole('combobox', { name: 'Modelo' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Atualizar lista de modelos' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Esforço de raciocínio' })).toBeNull()
+    expect(screen.getByText(/Modelo e login são os do próprio OpenCode/)).toBeTruthy()
+
+    await escolher('Agente', /Hermes/)
+    expect(screen.getByText(/fechar o bloco não interrompe a tarefa/)).toBeTruthy()
+  })
+
   it('Esforço: a lista oferece os níveis do agente e escolher um grava o esforço', async () => {
     pontes([])
     await montar()

@@ -13,6 +13,7 @@
  *   desligada (`canRepair`) não há reparo, e a mensagem diz onde ligá-la.
  * - CLI do sistema com o executável quebrado: só avisa no terminal; o app não
  *   mexe nela fora da rodada de atualização do sistema.
+ * - OpenCode ou Hermes ausente: o app não os instala, então diz o comando oficial.
  */
 
 const path = require('node:path')
@@ -22,6 +23,21 @@ const { describeNativeExecutableProblem, inspectNativeExecutable } = require('..
 const { resolveProviderIdForCommand } = require('./pty-account-validation.cjs')
 
 const CLI_NAMES = { claude: 'Claude', codex: 'Codex' }
+/** CLIs que o app só abre: quem instala é a pessoa, com o comando oficial de cada uma. */
+const EXTERNAL_CLIS = {
+  opencode: {
+    name: 'OpenCode',
+    windows: 'npm install -g @opencode/cli',
+    unix: 'curl -fsSL https://opencode.ai/v2/install | bash',
+    docs: 'https://opencode.ai/docs/',
+  },
+  hermes: {
+    name: 'Hermes Agent',
+    windows: 'iex (irm https://hermesagent.com/install.ps1)',
+    unix: 'curl -fsSL https://hermesagent.com/install.sh | bash',
+    docs: 'https://hermesagent.com/docs/getting-started/installation',
+  },
+}
 /** Um reparo por CLI neste intervalo: abrir vários agentes não reinstala a cada um. */
 const REPAIR_COOLDOWN_MS = 10 * 60 * 1000
 
@@ -53,18 +69,32 @@ function createPtyCliHealthGate({
     Promise.resolve(installer.run('repair')).catch(() => {})
   }
 
+  function resolve(command) {
+    try {
+      return resolvePath(command, getEnv(), { platform: platformName }) || null
+    } catch {
+      return null
+    }
+  }
+
+  function checkExternal(command, cli) {
+    if (resolve(command)) return null
+    const how = platformName === 'win32' ? `no PowerShell: ${cli.windows}` : `no terminal: ${cli.unix}`
+    return {
+      // No macOS o terminal abre pelo shell de login, que pode achar o que o app não vê: ali só avisa.
+      [platformName === 'darwin' ? 'warn' : 'block']: true,
+      message: `O Felixo não encontrou o ${cli.name} neste computador. Instale ${how} (guia: ${cli.docs}) e reinicie este bloco.`,
+    }
+  }
+
   function check({ command, providerId } = {}) {
+    if (Object.hasOwn(EXTERNAL_CLIS, command)) return checkExternal(command, EXTERNAL_CLIS[command])
     const id = providerId ?? resolveProviderIdForCommand(command)
     const name = CLI_NAMES[id]
     const installer = name ? getInstaller() : null
     if (!installer || typeof command !== 'string' || !command.trim()) return null
 
-    let resolved = null
-    try {
-      resolved = resolvePath(command, getEnv(), { platform: platformName }) || null
-    } catch {
-      resolved = null
-    }
+    const resolved = resolve(command)
     const platformPath = platformName === 'win32' ? path.win32 : path
     const root = platformPath.resolve(installer.layout.root).toLowerCase()
     const isManaged = Boolean(resolved) && platformPath.resolve(resolved).toLowerCase().startsWith(root + platformPath.sep)

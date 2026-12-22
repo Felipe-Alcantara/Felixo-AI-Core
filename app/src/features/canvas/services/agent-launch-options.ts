@@ -9,6 +9,9 @@
  * - Gemini:      --model <m> · (no effort) · --yolo
  * - Antigravity: --model <m> · --effort <low|medium|high|xhigh|max> · --dangerously-skip-permissions
  *   (`agy --help` da 1.5.8; os modelos são os do `agy models` com a conta logada)
+ * - OpenCode:    --auto (só na 2.x; o processo principal tira da 1.x, ver `openCodeArgs`)
+ * - Hermes:      --yolo · o modelo é escolhido dentro dele (`--model` só existe em `hermes chat`)
+ *   (OpenCode e Hermes: código e documentação oficiais, 22/12/2026; não instalados)
  *
  * Codex model slugs and their supported effort levels come straight from
  * `~/.codex/models_cache.json` (fetched by the installed CLI itself) — each
@@ -17,7 +20,7 @@
  */
 import { buildFolderArgs, type AgentFolder } from './agent-folders'
 
-export type AgentId = 'claude' | 'codex' | 'gemini' | 'antigravity' | 'openia'
+export type AgentId = 'claude' | 'codex' | 'gemini' | 'antigravity' | 'opencode' | 'hermes' | 'openia'
 
 export type EffortLevel = 'low' | 'medium' | 'high' | 'max' | 'xhigh' | 'ultra'
 
@@ -30,6 +33,13 @@ export type AgentDefinition = {
   models: string[]
   /** Launcher whose interface/key/model contract is configured by its host UI. */
   isLauncher?: boolean
+  /**
+   * CLI ligada só como terminal: modelo, login e conversas ficam com ela. O app
+   * não passa `--model` nem retoma conversa.
+   */
+  terminalOnly?: boolean
+  /** O que a pessoa precisa saber antes de abrir, mostrado no menu do agente. */
+  note?: string
   /**
    * Effort levels supported, or null when the CLI has no effort flag.
    * Either a flat list shared by every model, or a per-model lookup (Codex).
@@ -95,6 +105,24 @@ export const AGENTS: AgentDefinition[] = [
       'gpt-oss-120b-medium',
     ],
     effortLevels: ['low', 'medium', 'high', 'xhigh', 'max'],
+  },
+  {
+    id: 'opencode',
+    command: 'opencode',
+    label: 'OpenCode',
+    models: [],
+    effortLevels: null,
+    terminalOnly: true,
+    note: 'Modelo e login são os do próprio OpenCode. Por padrão ele já age sem pedir confirmação; o Yolo (2.0 ou mais novo) só dispensa as regras de "perguntar" que você configurou nele.',
+  },
+  {
+    id: 'hermes',
+    command: 'hermes',
+    label: 'Hermes',
+    models: [],
+    effortLevels: null,
+    terminalOnly: true,
+    note: 'Modelo e login são os do próprio Hermes (configure com "hermes setup"). O trabalho roda no serviço dele: fechar o bloco não interrompe a tarefa; use /stop antes.',
   },
   {
     id: 'openia',
@@ -189,7 +217,7 @@ export function normalizeSavedModelChoice(
   requested: { model: string; effort: string; fast: boolean },
 ): { model: string; effort: string; fast: boolean } {
   if (!agent) return { model: '', effort: '', fast: false }
-  const model = MODEL_ID.test(requested.model) ? requested.model : ''
+  const model = !agent.terminalOnly && MODEL_ID.test(requested.model) ? requested.model : ''
   if (!model || agent.models.includes(model)) {
     return {
       model,
@@ -217,7 +245,7 @@ export function isEffortValidForModel(
 }
 
 /**
- * True when `command` is a native agent CLI (claude/codex/gemini/agy) — the only
+ * True when `command` is a native agent CLI (claude/codex/gemini/agy/opencode/hermes) — the only
  * terminals meant to receive a standing instruction typed after they spawn
  * (quality standard, `/resume`). A terminal running an arbitrary command
  * (e.g. `python file.py` from the Projects panel) has a command too, but
@@ -226,6 +254,11 @@ export function isEffortValidForModel(
  */
 export function isKnownAgentCommand(command?: string): boolean {
   return AGENTS.some((agent) => agent.command === command && !agent.isLauncher)
+}
+
+/** Agente cuja conversa o canvas sabe reabrir (retomada pelo ID ou `/resume`). */
+export function supportsResume(command?: string): boolean {
+  return AGENTS.some((agent) => agent.command === command && !agent.isLauncher && !agent.terminalOnly)
 }
 
 /**
@@ -277,7 +310,7 @@ export function buildAgentArgs(choices: AgentLaunchChoices, agentDefinition?: Ag
 
   const args: string[] = []
 
-  if (choices.model) {
+  if (choices.model && !agent.terminalOnly) {
     args.push('--model', choices.model)
   }
 
@@ -306,8 +339,10 @@ export function buildAgentArgs(choices: AgentLaunchChoices, agentDefinition?: Ag
       args.push('--dangerously-skip-permissions')
     } else if (agent.id === 'codex') {
       args.push('--dangerously-bypass-approvals-and-sandbox')
-    } else if (agent.id === 'gemini') {
+    } else if (agent.id === 'gemini' || agent.id === 'hermes') {
       args.push('--yolo')
+    } else if (agent.id === 'opencode') {
+      args.push('--auto')
     }
   }
 

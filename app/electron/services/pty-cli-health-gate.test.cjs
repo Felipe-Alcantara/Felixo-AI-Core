@@ -94,6 +94,23 @@ test('claude.exe do sistema com o placeholder do npm: só avisa', () => {
   }
 })
 
+test('OpenCode ou Hermes ausente: diz o comando oficial (no macOS só avisa); presente passa direto', () => {
+  const gate = (platformName, resolved) =>
+    createPtyCliHealthGate({ getInstaller: () => null, getEnv: () => ({}), resolvePath: () => resolved, platformName })
+
+  const win = gate('win32', null).check({ command: 'opencode' })
+  assert.equal(win.block, true)
+  assert.match(win.message, /não encontrou o OpenCode.*npm install -g @opencode\/cli/)
+  assert.match(gate('win32', null).check({ command: 'hermes' }).message, /iex \(irm https:\/\/hermesagent\.com\/install\.ps1\)/)
+  const linux = gate('linux', null).check({ command: 'hermes' })
+  assert.equal(linux.block, true)
+  assert.match(linux.message, /curl -fsSL https:\/\/hermesagent\.com\/install\.sh \| bash/)
+  const mac = gate('darwin', null).check({ command: 'opencode' })
+  assert.equal(mac.warn, true)
+  assert.equal(mac.block, undefined)
+  assert.equal(gate('linux', '/usr/local/bin/opencode').check({ command: 'opencode' }), null)
+})
+
 test('comando que não é Claude nem Codex passa direto', () => {
   const { gate, cleanup } = setup({ managed: { complete: false, incomplete: true } })
   try {

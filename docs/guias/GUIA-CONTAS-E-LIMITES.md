@@ -164,7 +164,7 @@ conversa daquele terminal, achado pelo ID dela: no Codex, o último `token_count
 `CODEX_HOME/sessions` (tokens, contexto, modelo, esforço e a janela da conta); no Gemini, a soma dos
 `tokens` das respostas em `.gemini/tmp/…/chats`. Só números, modelo e horário saem do processo
 principal; o texto da conversa não é guardado nem enviado, e os arquivos da CLI nunca são alterados.
-Antigravity e Openia não gravam consumo por sessão.
+Antigravity e Openia não gravam consumo por sessão; do OpenCode e do Hermes o Felixo ainda não o lê.
 
 ### No cabeçalho de cada agente
 
@@ -181,7 +181,7 @@ Cada bloco (e a gaveta) mostra, lado a lado e **sem somar**:
   agentes do app: trate como ordem de grandeza.
 
 "Não sei" nunca aparece como 0%: sem medição há `—`, medição com mais de 10 minutos leva a idade, e
-onde não há fonte aparece "cota indisponível" (Gemini, Antigravity) com o motivo no *tooltip*. Em
+onde não há fonte aparece "cota indisponível" (Gemini, Antigravity, OpenCode, Hermes) com o motivo no *tooltip*. Em
 bloco estreito somem primeiro a estimativa e o consumo, depois o contexto; a janela da conta fica.
 No Modo Performance o selo muda no máximo a cada 10 s. **Ver detalhes** mostra a seção *Uso desta
 sessão* (tokens por tipo, contexto, modelo, esforço e fast ao vivo, fonte e hora), e **Limites e uso**

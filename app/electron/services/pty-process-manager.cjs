@@ -154,13 +154,17 @@ class PtyProcessManager {
    * @param {object} reference
    */
   withCliVersion(reference) {
-    let version = null
-    try {
-      version = normalizeCliVersion(this.getCliVersion(reference.provider))
-    } catch {
-      version = null
-    }
+    const version = this.knownCliVersion(reference.provider)
     return version ? { ...reference, cliVersion: version } : reference
+  }
+
+  /** A última versão lida da CLI; um leitor que falha vale "não se sabe". */
+  knownCliVersion(provider) {
+    try {
+      return normalizeCliVersion(this.getCliVersion(provider))
+    } catch {
+      return null
+    }
   }
 
   /**
@@ -424,7 +428,11 @@ class PtyProcessManager {
     const launch = options.command
       ? createPtyLaunchSpec(
           command,
-          [...codexNoDaemonArgs(requestedCommand, accountEnv, launchArgs), ...(mcp?.args ?? []), ...launchArgs],
+          [
+            ...codexNoDaemonArgs(requestedCommand, accountEnv, launchArgs),
+            ...(mcp?.args ?? []),
+            ...openCodeArgs(requestedCommand, this.knownCliVersion('opencode'), launchArgs),
+          ],
           env,
           this.platform,
           keepShellOpen,
@@ -1877,6 +1885,30 @@ function codexNoDaemonArgs(command, accountEnv, args) {
   return args.includes('--no-daemon') ? [] : ['--no-daemon']
 }
 
+function isOpenCodeCommand(command) {
+  return /^opencode(\.exe|\.cmd)?$/i.test(String(command ?? ''))
+}
+
+/**
+ * O OpenCode 2 divide um serviço em segundo plano entre todos os terminais, com
+ * o ambiente de quem o abriu primeiro: o `felixo`, o GitHub e o Notion deste
+ * bloco não chegariam às ferramentas dele. `--standalone` dá um servidor por
+ * bloco. A 1.x é estrita e recusa `--standalone` e `--auto` (e já libera tudo
+ * por padrão), então sem uma versão 2+ lida nenhuma das duas sai.
+ *
+ * @param {string} command
+ * @param {string | null | undefined} version
+ * @param {string[]} args
+ * @returns {string[]}
+ */
+function openCodeArgs(command, version, args) {
+  // Subcomando (`opencode run`, `opencode upgrade`) fica como veio.
+  if (!isOpenCodeCommand(command) || args.some((arg) => !String(arg).startsWith('-'))) return args
+  const rest = args.filter((arg) => arg !== '--standalone' && arg !== '--auto')
+  if (!(Number.parseInt(version ?? '', 10) >= 2)) return rest
+  return ['--standalone', ...(args.includes('--auto') ? ['--auto'] : []), ...rest]
+}
+
 function isCodexCommand(command) {
   return path.win32
     .basename(String(command ?? ''))
@@ -2022,6 +2054,8 @@ module.exports = {
   DEFAULT_ROWS,
   WIN32_MAX_PATH,
   codexNoDaemonArgs,
+  isOpenCodeCommand,
+  openCodeArgs,
   createPtyLaunchSpec,
   getDefaultPtyShellArgs,
   isWindowsLongPathFailure,

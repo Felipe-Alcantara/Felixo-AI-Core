@@ -56,6 +56,8 @@ const PROVIDER_VENDOR: Record<string, string> = {
   claude: 'Anthropic',
   codex: 'OpenAI',
   gemini: 'Google',
+  opencode: 'Anomaly',
+  hermes: 'Nous Research',
   openia: 'OpenRouter',
 }
 
@@ -353,32 +355,38 @@ export function AgentConfigFields({
             </div>
           ) : (
             <>
-              <div className="mb-1 flex items-center justify-between">
-                <label htmlFor={`${prefixo}-model`} className="block text-xs font-medium text-zinc-400">
-                  Modelo
-                </label>
-                <button
-                  type="button"
-                  onClick={config.refresh}
-                  disabled={config.refreshing}
-                  className="felixo-btn-icon rounded-sm p-0.5 text-zinc-500 hover:bg-white/5 hover:text-zinc-300 disabled:opacity-50"
-                  title="Buscar de novo os modelos que as CLIs oferecem"
-                  aria-label="Atualizar lista de modelos"
-                >
-                  <RotateCw size={11} className={config.refreshing ? 'animate-spin' : undefined} />
-                </button>
-              </div>
-              <FelixoSelect
-                id={`${prefixo}-model`}
-                value={config.model}
-                onChange={config.changeModel}
-                options={modelOptions}
-                searchable
-                searchPlaceholder="Buscar modelo…"
-                menuLabel="Modelos disponíveis"
-                aria-label="Modelo"
-                className={config.modelListNote ? 'mb-1' : 'mb-3'}
-              />
+              {agente?.terminalOnly ? (
+                <p className="mb-3 text-[11px] leading-relaxed text-zinc-500">{agente.note}</p>
+              ) : (
+                <>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label htmlFor={`${prefixo}-model`} className="block text-xs font-medium text-zinc-400">
+                      Modelo
+                    </label>
+                    <button
+                      type="button"
+                      onClick={config.refresh}
+                      disabled={config.refreshing}
+                      className="felixo-btn-icon rounded-sm p-0.5 text-zinc-500 hover:bg-white/5 hover:text-zinc-300 disabled:opacity-50"
+                      title="Buscar de novo os modelos que as CLIs oferecem"
+                      aria-label="Atualizar lista de modelos"
+                    >
+                      <RotateCw size={11} className={config.refreshing ? 'animate-spin' : undefined} />
+                    </button>
+                  </div>
+                  <FelixoSelect
+                    id={`${prefixo}-model`}
+                    value={config.model}
+                    onChange={config.changeModel}
+                    options={modelOptions}
+                    searchable
+                    searchPlaceholder="Buscar modelo…"
+                    menuLabel="Modelos disponíveis"
+                    aria-label="Modelo"
+                    className={config.modelListNote ? 'mb-1' : 'mb-3'}
+                  />
+                </>
+              )}
               {config.modelListNote && (
                 <p className="mb-3 text-[11px] leading-relaxed text-zinc-500">{config.modelListNote}</p>
               )}

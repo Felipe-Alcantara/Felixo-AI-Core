@@ -2,7 +2,7 @@ import type { SystemDesignProject } from '../../shared/system-design/types'
 import { stripTerminalSubmission } from '../terminal/terminal-input'
 import type { CanvasNodeData } from '../types'
 import type { AgentCliVersions } from './agent-cli-versions'
-import { isDirectOpeniaLaunch, isKnownAgentCommand } from './agent-launch-options'
+import { isDirectOpeniaLaunch, isKnownAgentCommand, supportsResume } from './agent-launch-options'
 import { resumeDependsOnVersion } from './agent-resume-capability'
 import { explainAgentResume } from './agent-session'
 import {
@@ -98,7 +98,8 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
   const isRestoredAgent = restoredAgentTerminals.ids.has(node.id)
   const followsResumePlan = followsTerminalResumePlan({
     isRestoredAgent,
-    hasAgentCommand,
+    // Quem o app não retoma sobe como agente novo, sem `/resume` digitado.
+    hasAgentCommand: hasAgentCommand && (isDirectOpenia || supportsResume(node.data.command)),
     reference: node.data.agentSession,
   })
   const cliVersion = agentCliVersions?.[node.data.command ?? ''] ?? undefined
