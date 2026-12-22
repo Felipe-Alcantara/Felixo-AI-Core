@@ -25,8 +25,10 @@ const skip = process.env.FELIXO_PLAYWRIGHT_E2E ? false : 'defina FELIXO_PLAYWRIG
 const PAGINA = '<!doctype html><meta charset="utf-8"><title>Pagina do ensaio</title>'
   + '<p id="estado">Nada enviado</p><button onclick="estado.textContent=\'Pedido enviado\'">Enviar pedido</button>'
 
+const perfisTemporarios = () => fs.readdirSync(os.tmpdir()).filter((nome) => /^playwright.*profile/i.test(nome))
+
 function abrir(server, cwd) {
-  const child = spawn(server.comando, server.args, { cwd, env: { ...process.env, ...server.env }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
+  const child = spawn(server.comando, server.args, { cwd, env: { ...process.env, ...server.env }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true, detached: process.platform !== 'win32' })
   const saiu = new Promise((ok) => child.once('exit', ok))
   const esperando = new Map()
   let buffer = ''
@@ -89,6 +91,8 @@ test('Playwright de verdade: instala pelo catálogo, dois agentes juntos, clica,
     assert.ok(server.args[0].startsWith(userData), server.args[0])
     assert.deepEqual(server.ferramentasForaDaSessao, ['browser_run_code_unsafe'])
 
+    // O Testar encerra o servidor à força e pode deixar o perfil dele: só conta o que os agentes deixarem.
+    const antes = new Set(perfisTemporarios())
     // Dois ao mesmo tempo, na mesma pasta: cada um com o seu perfil.
     agentes.push(abrir(server, projeto), abrir(server, projeto))
     await Promise.all(agentes.map(async (agente) => {
@@ -117,7 +121,7 @@ test('Playwright de verdade: instala pelo catálogo, dois agentes juntos, clica,
 
     await Promise.all(agentes.splice(0).map((item) => item.fechar()))
     assert.deepEqual(fs.readdirSync(projeto), [], 'o navegador não escreve na pasta do projeto')
-    assert.deepEqual(fs.readdirSync(os.tmpdir()).filter((nome) => /^playwright.*profile/i.test(nome)), [], 'perfil temporário esquecido')
+    assert.deepEqual(perfisTemporarios().filter((nome) => !antes.has(nome)), [], 'perfil temporário esquecido')
   } finally {
     await Promise.all(agentes.map((item) => item.fechar()))
     pagina.closeAllConnections()
