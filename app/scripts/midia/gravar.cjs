@@ -195,7 +195,7 @@ const CENAS = {
       if (nome === 'canvas') {
         // A foto principal pega os três no meio do trabalho.
         for (const agente of ['site', 'textos', 'revisao']) await palco.tocarNoTerminal(agente, `demo-${agente}`)
-        await pausa(5600 * ritmo)
+        await pausa(4800 * ritmo)
       }
       await palco.foto(nome)
     }

@@ -113,11 +113,15 @@ async function montar(filme, { cenas, saida, navegador, quadros, fonte }) {
     await document.fonts.ready
     window.desenhar = async (planos) => {
       for (const el of document.querySelectorAll('.plano')) el.style.visibility = 'hidden'
-      await Promise.all(planos.map(async ({ i, opacidade, quadro, pos }) => {
+      await Promise.all(planos.map(async ({ i, opacidade, quadro, pos }, n) => {
         const el = document.getElementById(`p${i}`)
-        el.style.cssText = `visibility:visible;opacity:${opacidade}`
+        el.style.visibility = 'visible'
         const img = el.querySelector('.janela img')
-        if (!img) return
+        if (!img) return void (el.style.opacity = opacidade)
+        // A imagem funde com a do plano de baixo; o texto corta seco no meio da fusão, para não ficar um sobre o outro.
+        img.parentElement.style.opacity = opacidade
+        const texto = el.querySelector('.texto')
+        if (texto) texto.style.visibility = opacidade >= 0.5 && !(planos[n + 1]?.opacidade >= 0.5) ? 'inherit' : 'hidden'
         if (img.src !== quadro) { img.src = quadro; await img.decode() }
         img.style.cssText = `width:${pos.largura}px;left:${pos.left}px;top:${pos.top}px`
       }))
