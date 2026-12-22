@@ -330,6 +330,25 @@ test('lote do orquestrador viaja sem a conexão nem o corpo das tasks do Notion'
   assert.deepEqual(bundle.nodes[0].data.orchestration.tasks, [{ id: 'a', titulo: 'do Notion', state: 'waiting' }, typed])
 })
 
+test('bloco Diagrama viaja com o texto e sem o arquivo desta máquina', () => {
+  const bundle = createCanvasBundle(
+    validSource({
+      nodes: [
+        {
+          id: 'diagram-1',
+          type: 'diagram',
+          position: { x: 0, y: 0 },
+          data: { label: 'Mapa', text: 'servico a', filePath: '/casa/ana/app.dsl', fileLabel: 'app.dsl', fileName: 'diagrama-1.md' },
+        },
+      ],
+      edges: [],
+      files: [],
+    }),
+  )
+  assert.deepEqual(bundle.nodes[0].data, { label: 'Mapa', text: 'servico a' })
+  assert.deepEqual(parseCanvasBundle(JSON.stringify(bundle)).nodes, bundle.nodes)
+})
+
 test('bloco de execuções do n8n viaja sem o filtro nem a marca de falhas desta máquina', () => {
   const bundle = createCanvasBundle(
     validSource({

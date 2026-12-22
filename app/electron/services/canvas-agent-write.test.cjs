@@ -5,8 +5,20 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { prepararEscrita, TIPOS_COM_ESCRITA } = require('./canvas-agent-write.cjs')
 
-test('TIPOS_COM_ESCRITA só aceita note nesta fatia', () => {
-  assert.deepEqual([...TIPOS_COM_ESCRITA], ['note'])
+test('TIPOS_COM_ESCRITA só aceita note e diagram', () => {
+  assert.deepEqual([...TIPOS_COM_ESCRITA], ['note', 'diagram'])
+})
+
+test('prepararEscrita: diagrama solto troca o texto; ligado a um arquivo, recusa', () => {
+  const solto = { id: 'd1', type: 'diagram', data: { text: 'servico a', label: 'Mapa' } }
+  assert.deepEqual(prepararEscrita({ id: 'd1', nodes: [solto], conteudo: 'servico b' }).novaData, { text: 'servico b', label: 'Mapa' })
+
+  for (const origem of [{ filePath: '/p/app.dsl' }, { fileName: 'diagrama-1.md' }]) {
+    const ligado = { ...solto, data: { ...solto.data, ...origem } }
+    const resultado = prepararEscrita({ id: 'd1', nodes: [ligado], conteudo: 'servico b' })
+    assert.equal(resultado.ok, false)
+    assert.match(resultado.message, /ligado a um arquivo/)
+  }
 })
 
 test('prepararEscrita: id inexistente devolve ok:false com mensagem clara', () => {
