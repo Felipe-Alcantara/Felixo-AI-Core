@@ -846,6 +846,15 @@ ambiente do terminal; não é gravado nos arquivos das CLIs.
   trazer instruções escondidas para o agente.
 - O preset **Revisor de PR** já recebe o GitHub só leitura.
 
+#### Google Flow (Veo): não oferecido
+
+O catálogo mostra o **Google Flow** só para explicar por que ele não entra: não
+há API nem servidor MCP, e os créditos do seu plano Google AI não valem para
+agentes. Não contorne isso com automação do site ou serviço que resolve captcha:
+um bloqueio atinge a conta Google inteira, com Gmail e Drive. O Veo por agente
+existe em serviços pagos por crédito, como Higgsfield e ElevenLabs, que ainda não
+estão no catálogo (conferido em 22/12/2026).
+
 #### Buscar no registro oficial (não curado)
 
 Abaixo do catálogo há a busca no [registro oficial de MCPs](https://registry.modelcontextprotocol.io).

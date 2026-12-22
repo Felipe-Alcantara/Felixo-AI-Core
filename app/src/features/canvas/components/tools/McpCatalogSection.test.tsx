@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url)
 const OBS = require('../../../../../resources/mcp-catalogo/obs.json') as McpCatalogEntry
 const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
+const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp']) {
   const items = (): McpCatalogItem[] =>
@@ -201,13 +202,12 @@ describe('catálogo de MCPs (tela)', () => {
   })
 
   it('entrada recusada explica o motivo sem botão de instalar; termos bloqueiam a instalação até o aceite', async () => {
-    const recusada = { ...OBS, felixo: { ...OBS.felixo, id: 'raspador', nome: 'Raspador', tipo: 'recusado' as const, motivo: 'Os termos proíbem.', riscos: undefined as unknown as string[] } }
     const comTermos = { ...ZERNIO, felixo: { ...ZERNIO.felixo, avancado: true, aceiteDeTermos: { texto: 'Li as regras legais.', url: 'https://exemplo.org' } } }
-    const items = [recusada, comTermos].map((entrada) => ({ entrada, instalado: false, compativel: true }))
+    const items = [GOOGLE_FLOW, comTermos].map((entrada) => ({ entrada, instalado: false, compativel: true }))
     montar({ list: vi.fn(async () => ({ ok: true, items })) })
     await act(async () => {})
-    expect(screen.getByText(/Por que não: Os termos proíbem/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Ver e instalar Raspador' })).toBeNull()
+    expect(screen.getByText(/Por que não: O Flow não tem API/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ver e instalar Google Flow (Veo)' })).toBeNull()
 
     await clicar('Ver e instalar Zernio')
     fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/google-flow",
+  "title": "Google Flow (Veo)",
+  "description": "Estúdio de vídeo do Google, com o Veo. Os agentes não têm como usar.",
+  "version": "1",
+  "websiteUrl": "https://flow.google.com/",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "google-flow",
+    "nome": "Google Flow (Veo)",
+    "categoria": "criativo/video",
+    "tipo": "recusado",
+    "motivo": "O Flow não tem API nem servidor MCP, e os créditos do seu plano Google AI não valem para agentes. Automatizar o site pelo navegador coloca a sua conta Google em risco. Veo por agente existe em serviços pagos por crédito, como Higgsfield e ElevenLabs, que ainda não estão neste catálogo.",
+    "origem": { "oficial": true, "licenca": "Proprietária", "mantenedor": "Google" },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://flow.google.com/",
+      "https://docs.cloud.google.com/mcp/supported-products",
+      "https://higgsfield.ai/veo3.1",
+      "https://elevenlabs.io/docs/overview/capabilities/image-video"
+    ]
+  }
+}
