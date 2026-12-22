@@ -340,6 +340,18 @@ describe('Editor de podcast (nativo)', () => {
   })
 })
 
+describe('Designer de posts (nativo)', () => {
+  it('usa o Canva sem Yolo, busca antes de criar, limita as opções e não mexe no que já existe sem pedir', () => {
+    const designer = NATIVE_PRESETS.find((preset) => preset.id === 'native:designer-de-posts')!
+    expect(designer.mcpIds).toEqual(['canva'])
+    expect(designer.requirements).toEqual(['mcp:canva'])
+    expect(designer.yolo).toBe(false)
+    for (const trecho of ['busque antes de criar', 'no máximo 3', 'créditos de IA', 'PNG', 'nota do canvas', 'Nunca comente', '429', 'administrador']) {
+      expect(designer.contextPrompt).toContain(trecho)
+    }
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 

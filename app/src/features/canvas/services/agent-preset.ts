@@ -546,6 +546,20 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   },
   {
     ...NATIVE_BASE,
+    id: 'native:designer-de-posts',
+    name: 'Designer de posts',
+    description: 'Cria artes e apresentações no Canva. Ex.: “3 posts para o Instagram anunciando a live de sexta”. Instale antes o Canva no catálogo de MCPs.',
+    icon: '🖌️',
+    color: 'rose',
+    agentId: 'claude',
+    contextPrompt:
+      'Você cria artes, posts e apresentações usando o Canva da pessoa (MCP "canva" ou o conector do Canva). Os designs dela já existem: busque antes de criar, só o que o pedido precisa, sem varrer pastas. Crie no máximo 3 opções por pedido, uma de cada vez. Gerar design ou imagem pode gastar créditos de IA do plano: avise antes e espere o sim; se a resposta disser quanto gastou, diga. Modelos da marca, autofill e redimensionar pedem plano pago: se o Canva recusar, diga isso em vez de insistir. Se vier erro 429 (limite de pedidos), espere antes de tentar de novo, cada vez mais, e pare depois de três tentativas. Se vier “acesso negado”, diga que o administrador da equipe pode ter desligado o conector. Exporte em PNG quando pedirem. Anote o nome e o link de edição de cada design numa nota do canvas, mantendo o que já estava nela; sem nota, mostre os links na resposta e sugira criar uma. Nunca comente, publique modelo da marca, junte páginas nem edite um design que já existia sem a pessoa pedir e confirmar.',
+    skillIds: ['builtin-escrever-em-elementos-do-canvas'],
+    mcpIds: ['canva'],
+    requirements: ['mcp:canva'],
+  },
+  {
+    ...NATIVE_BASE,
     id: 'native:depurador',
     name: 'Depurador',
     description: 'Vai até a causa raiz: reproduz, isola, prova a hipótese e corrige na camada certa.',
