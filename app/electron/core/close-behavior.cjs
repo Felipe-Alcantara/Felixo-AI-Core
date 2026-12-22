@@ -6,8 +6,8 @@
  * A escolha é do processo principal, gravada no SQLite (`app.closeBehavior`) e lida
  * pelo `tray-controller.cjs` a cada X; valor desconhecido nunca vira escolha da
  * pessoa: a leitura cai na bandeja (o comportamento de sempre) e a gravação recusa.
- * Só vale onde existe bandeja (Windows e Linux empacotados): no macOS o app já
- * fica no Dock quando a janela fecha.
+ * Só vale onde existe bandeja (Windows e Linux empacotados): no macOS fechar a
+ * janela sempre encerra o app.
  */
 
 const CLOSE_BEHAVIOR_KEY = 'app.closeBehavior'

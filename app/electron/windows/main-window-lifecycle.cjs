@@ -1,9 +1,9 @@
 'use strict'
 
 /**
- * A janela principal do momento. No macOS o app segue vivo no Dock depois que
- * ela fecha, e voltar a ele (`activate`, segunda abertura, arquivo pelo Finder)
- * abre outra: por aqui, para nascer com as mesmas ligações da primeira.
+ * A janela principal do momento. Fechá-la encerra o app (`app-lifecycle.cjs`);
+ * se o processo ainda estiver vivo sem ela, voltar a ele (`activate`, segunda
+ * abertura, arquivo pelo Finder) abre outra por aqui, com as mesmas ligações.
  *
  * Uma `BrowserWindow` fechada continua sendo um objeto, e até ler o
  * `webContents` dela lança "Object has been destroyed". Por isso `current()`

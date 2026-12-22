@@ -263,7 +263,7 @@ describe('tópico Geral', () => {
     stubBridge({ supported: false })
     mountSettings()
     const { view } = await abrir('geral')
-    await within(view).findByText(/o X sempre encerra o app/)
+    await within(view).findByText(/fechar a janela sempre encerra o app e os agentes/)
     expect(within(view).queryByRole('combobox', { name: 'Ao fechar a janela' })).toBeNull()
   })
 

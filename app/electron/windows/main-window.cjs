@@ -11,8 +11,7 @@ const {
   revealWhenPainted,
 } = require('./window-state.cjs')
 
-// O `close` cancelado pela pergunta cancela também o `quit` em curso. No macOS,
-// fechar só a janela deixaria o app no Dock depois de a pessoa confirmar o ⌘+Q.
+// O `close` cancelado pela pergunta cancela também o `quit` em curso: confirmar retoma a saída.
 let quitting = false
 app.on('before-quit', () => {
   quitting = true

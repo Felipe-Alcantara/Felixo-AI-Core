@@ -6,51 +6,15 @@ const assert = require('node:assert/strict')
 
 const { shouldQuitWhenAllWindowsClosed } = require('./app-lifecycle.cjs')
 
-test('macOS empacotado mantém o app no Dock', () => {
-  assert.equal(
-    shouldQuitWhenAllWindowsClosed({ platformName: 'darwin', isDevelopment: false }),
-    false,
-  )
+test('fechar a última janela encerra o app, inclusive no macOS instalado (nada fica no Dock)', () => {
+  assert.equal(shouldQuitWhenAllWindowsClosed(), true)
 })
 
-test('macOS em desenvolvimento encerra Electron ao fechar a última janela', () => {
-  assert.equal(
-    shouldQuitWhenAllWindowsClosed({ platformName: 'darwin', isDevelopment: true }),
-    true,
-  )
-})
-
-test('Linux e Windows continuam encerrando ao fechar a última janela', () => {
-  assert.equal(
-    shouldQuitWhenAllWindowsClosed({ platformName: 'linux', isDevelopment: false }),
-    true,
-  )
-  assert.equal(
-    shouldQuitWhenAllWindowsClosed({ platformName: 'win32', isDevelopment: false }),
-    true,
-  )
-})
 test('no --release-smoke quem encerra é o smoke: fechar a janela oculta da CSP não derruba o PTY', () => {
-  for (const platformName of ['win32', 'linux', 'darwin']) {
-    assert.equal(
-      shouldQuitWhenAllWindowsClosed({ platformName, isDevelopment: false, isReleaseSmoke: true }),
-      false,
-      platformName,
-    )
-  }
+  assert.equal(shouldQuitWhenAllWindowsClosed({ isReleaseSmoke: true }), false)
 })
 
 test('antes da janela principal existir, fechar as janelas ocultas do início (migração de origem) não encerra o app', () => {
-  for (const platformName of ['win32', 'linux']) {
-    assert.equal(
-      shouldQuitWhenAllWindowsClosed({ platformName, isDevelopment: false, mainWindowCreated: false }),
-      false,
-      platformName,
-    )
-    assert.equal(
-      shouldQuitWhenAllWindowsClosed({ platformName, isDevelopment: false, mainWindowCreated: true }),
-      true,
-      platformName,
-    )
-  }
+  assert.equal(shouldQuitWhenAllWindowsClosed({ mainWindowCreated: false }), false)
+  assert.equal(shouldQuitWhenAllWindowsClosed({ mainWindowCreated: true }), true)
 })

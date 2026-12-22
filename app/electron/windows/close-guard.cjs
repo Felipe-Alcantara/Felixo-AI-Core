@@ -7,9 +7,7 @@
  * guarda é a segunda camada — e é a que protege o que realmente se perde.
  *
  * O que se perde não é "uma aba": os terminais com agente morrem junto com a
- * janela. No app empacotado, o macOS mantém o processo no Dock por convenção;
- * no modo de desenvolvimento, o ciclo de execução encerra Electron e Vite
- * junto para não deixar a porta órfã.
+ * janela, e sem a janela o app encerra, também no macOS (`app-lifecycle.cjs`).
  *
  * O incômodo relatado nunca foi "o app fecha". Foi "o app fecha SEM PERGUNTAR".
  * Por isso aqui não se impede o fechamento — se confirma.
@@ -59,7 +57,7 @@ function montarPergunta(sessoesVivas, { comBandeja = false } = {}) {
           titulo: 'Fechar o Felixo AI Core?',
           mensagem: `Você tem ${plural}.`,
           detalhe:
-            'Fechar a janela encerra os agentes em execução e o trabalho em andamento neles se perde.',
+            'Fechar encerra o app e os agentes em execução, e o trabalho em andamento neles se perde.',
           botoes: ['Cancelar', 'Fechar mesmo assim'],
         }),
   }

@@ -83,9 +83,10 @@ npm run dev:web   # Apenas frontend (navegador), com ciclo de porta coordenado
 
 O modo de desenvolvimento passa pelo `scripts/dev-runner.cjs`: ele só encerra
 uma instância antiga depois que ela responde com o marcador do Felixo, recusa
-uma porta de outro projeto sem tocá-la e cria uma árvore nova e coordenada. No
-macOS, fechar a última janela encerra o Electron apenas no modo de
-desenvolvimento; o app empacotado continua seguindo o comportamento do Dock.
+uma porta de outro projeto sem tocá-la e cria uma árvore nova e coordenada.
+Fechar a última janela encerra o Electron em todos os sistemas, também no app
+instalado do macOS (no Windows e no Linux instalados o X apenas esconde a janela
+na bandeja).
 
 ---
 

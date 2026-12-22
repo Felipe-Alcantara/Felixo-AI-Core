@@ -875,8 +875,7 @@ app.whenReady().then(async () => {
     contarSessoesVivas,
     getCloseBehavior: () => readCloseBehavior(settingsRepository),
   })
-  // No macOS a janela fecha e o app fica no Dock: a que abre depois sai desta
-  // mesma receita, com a guarda de fechamento, a sonda e o arquivo pendente.
+  // Uma receita só para a janela principal: guarda de fechamento, sonda e arquivo pendente.
   mainWindowLifecycle.start(() => {
     const mainWindow = createMainWindow({
       contarSessoesVivas,
@@ -1832,12 +1831,9 @@ if (process.platform !== 'darwin') {
 }
 
 app.on('window-all-closed', () => {
-  // O macOS mantém o app empacotado no Dock, mas o modo dev pertence à
-  // sessão do dev-runner: sair aqui libera Electron e a porta do Vite juntos.
+  // Vale também no macOS: fechar a janela encerra o app e os agentes (a guarda perguntou antes).
   if (
     shouldQuitWhenAllWindowsClosed({
-      platformName: platform.name,
-      isDevelopment: Boolean(process.env.VITE_DEV_SERVER_URL),
       isReleaseSmoke,
       // As janelas ocultas da migração de origem fecham antes da principal existir.
       mainWindowCreated: mainWindowLifecycle.wasCreated(),

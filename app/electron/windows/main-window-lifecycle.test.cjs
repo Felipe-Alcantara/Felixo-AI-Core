@@ -50,7 +50,7 @@ test('com a janela viva, activate não duplica e a segunda abertura a traz para 
 })
 
 for (const caminho of ['ensure', 'focus']) {
-  test(`macOS: com a janela fechada e o app no Dock, ${caminho} abre uma nova e ela vira a atual`, () => {
+  test(`com a janela principal destruída e o processo ainda vivo, ${caminho} abre uma nova e ela vira a atual`, () => {
     const { ciclo, abertas, abrir } = montar()
     ciclo.start(abrir).destruida = true
     assert.equal(ciclo.current(), null, 'janela destruída nunca é a atual')

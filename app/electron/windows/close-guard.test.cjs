@@ -120,7 +120,7 @@ test('confirmar fecha, e a segunda passagem não pergunta de novo', async () => 
   assert.equal(vezes, 1, 'perguntou mais de uma vez para o mesmo fechamento')
 })
 
-test('confirmar durante a saída do app retoma a saída, não fecha só a janela (macOS ficaria no Dock)', async () => {
+test('confirmar durante a saída do app (⌘+Q) retoma a saída, não fecha só a janela', async () => {
   const janela = criarJanelaFalsa()
   let saidas = 0
 
@@ -205,8 +205,9 @@ test('com a bandeja ligada a pergunta fala em Sair e lembra que fechar só a jan
   assert.match(comBandeja.titulo, /Sair/)
   assert.match(comBandeja.detalhe, /bandeja/)
   assert.equal(comBandeja.botoes.length, 2)
-  // Sem bandeja (macOS, desenvolvimento) o texto continua o de sempre.
+  // Sem bandeja (macOS, desenvolvimento) fechar encerra o app inteiro, e o texto diz isso.
   assert.match(montarPergunta(2).titulo, /Fechar/)
+  assert.match(montarPergunta(2).detalhe, /encerra o app e os agentes/)
   assert.doesNotMatch(montarPergunta(2).detalhe, /bandeja/)
 })
 

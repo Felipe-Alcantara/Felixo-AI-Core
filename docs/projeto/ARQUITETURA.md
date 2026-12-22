@@ -2831,10 +2831,10 @@ e no build do repositorio:
   guarda de fechamento (`close-guard.cjs`), que pergunta "encerrar N agentes?"; cancelar devolve o X ao
   comportamento de esconder. Os terminais so morrem no `will-quit`: o `before-quit` vem antes da pergunta. A
   instalacao de atualizacao nao pergunta no Windows e no Linux (o instalador ja esta rodando).
-  No macOS o app ja fica no Dock, e voltar a ele (`activate`, segunda abertura, arquivo) abre outra janela pela
-  mesma receita da primeira (`main-window-lifecycle.cjs`); em desenvolvimento, no release smoke e na
-  automacao a bandeja fica desligada (o fechamento precisa encerrar o processo e liberar a porta do Vite);
-  so o teste dela liga com `FELIXO_DEVTOOLS_TRAY=1` e porta de depuracao valida.
+  No macOS nao ha bandeja e o app nao fica no Dock sem janela: fechar a janela pergunta (se houver terminal
+  vivo) e encerra o app e os agentes (`app-lifecycle.cjs`; decisao de 22/12/2026). Em desenvolvimento, no
+  release smoke e na automacao a bandeja fica desligada (o fechamento precisa encerrar o processo e liberar a
+  porta do Vite); so o teste dela liga com `FELIXO_DEVTOOLS_TRAY=1` e porta de depuracao valida.
 - **Sonda de abertura** (`boot-probe.cjs`): 6 s depois de cada carga da janela principal (ou aos 15 s, se ela
   nunca carregar) grava no QA Logger, escopo `main:boot-probe`, se o React montou e a fração de pixels claros da
   captura. Interface montada com a janela visível e preta, ou sem superfície de exibição: recarrega a interface uma vez

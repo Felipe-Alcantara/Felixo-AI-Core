@@ -9,7 +9,7 @@
  * A pessoa pode trocar isso em Configurações → Geral ("Ao fechar a janela:
  * encerrar"): aí o X cai direto na guarda, como numa instalação sem bandeja.
  *
- * Só no Windows e no Linux: no macOS o app já fica no Dock quando a janela fecha.
+ * Só no Windows e no Linux: no macOS fechar a janela encerra o app e os agentes.
  * Também fora do modo de desenvolvimento, do release smoke e da automação
  * (`felixo devtools`): ali o fechamento precisa encerrar o processo, senão o
  * Vite e a porta ficam órfãos e o smoke nunca termina. Só o teste da própria
