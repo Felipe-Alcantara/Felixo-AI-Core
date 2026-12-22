@@ -2864,7 +2864,9 @@ run dela (decisão do dono, 11/11/2026): `stopRunsForThread` fecha as decisões 
 contexto, então nada o reinvoca e a próxima mensagem abre outro run. O handler
 para junto o turno reinvocado (`<runId>:orchestrator-turn-N`) e os sub-agentes
 `running` (`collectRunProcessThreadIds`), marcados em `stoppedSessions` para o
-`close` não virar erro.
+`close` não virar erro. Entre o sinal e o `close` o processo ainda escreve: a saída
+de uma thread marcada não vira evento, e o runner ignora eventos cujo `runId` já
+encerrou (um `spawn_agent` atrasado não abre sub-agente nem vira erro no chat).
 
 **Turno automático do orquestrador.** Guarda de delegação e retorno dos sub-agentes abrem uma sessão
 nova (`role: 'orchestrator'`), que nasce com `coordinatorOnly` (`createSpawnPermissionContext`):
