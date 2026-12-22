@@ -813,6 +813,20 @@ type LinkedAgentsPanelProps = {
 }
 
 /**
+ * O menu abre para cima e o cartão é overflow-hidden: em bloco baixo ele encolhe e rola em vez
+ * de ser cortado. Na janela própria não há cartão, e o limite é o topo da janela.
+ */
+function limitarAoCartao(menu: HTMLDivElement | null) {
+  if (!menu) return
+  const cartao = menu.closest<HTMLElement>('.felixo-canvas-card')
+  const caixa = cartao?.getBoundingClientRect()
+  // Os retângulos vêm na escala do zoom do canvas; o max-height, não.
+  const escala = cartao && caixa ? caixa.height / cartao.offsetHeight : 1
+  const livre = (menu.getBoundingClientRect().bottom - (caixa?.top ?? 0)) / escala - 4
+  menu.style.maxHeight = `min(11rem, ${Math.floor(livre)}px)`
+}
+
+/**
  * Footer listing every agent linked to this file, with a "+ Ligar agente"
  * picker for the agents still unconnected. This is the click-driven companion
  * to dragging wires from the side handles — both create the same edge.
@@ -878,7 +892,10 @@ function LinkedAgentsPanel({
           </button>
 
           {menuOpen && (
-            <div className="nowheel absolute bottom-full left-0 z-10 mb-1 max-h-44 w-44 overflow-auto rounded-md border border-white/10 bg-(--f-core-graphite) py-1 shadow-xl">
+            <div
+              ref={limitarAoCartao}
+              className="nowheel absolute bottom-full left-0 z-10 mb-1 max-h-44 w-44 overflow-auto rounded-md border border-white/10 bg-(--f-core-graphite) py-1 shadow-xl"
+            >
               {availableAgents.length > 0 ? (
                 availableAgents.map((agent) => (
                   <button

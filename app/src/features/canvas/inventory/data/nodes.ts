@@ -442,13 +442,8 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         risk: 'médio',
         task: '41c91f95-497e-81c9-bc07-e565a7dd49a3',
       },
-      {
-        what: 'O menu "Ligar agente" (absolute bottom-full, max-h-44) abre para cima dentro do cartão overflow-hidden: medido com bloco de 150 px de altura e seis agentes sem ligar, em 1280 px, o menu passa 15 px da borda de cima (canvas-smoke-sobreposicoes.cjs → checarMenuLigarAgenteDentroDoCartao). Defeito conhecido: a correção fica para a task.',
-        risk: 'médio',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
     ],
-    overlap: `${NODE_OVERLAP_BASE} Quatro pares de handles (source + target sobrepostos em cada lado). O menu "Ligar agente" é z-10 dentro do próprio cartão e é cortado pelas bordas dele (não usa portal, ao contrário do menu de perfil da Página Web).`,
+    overlap: `${NODE_OVERLAP_BASE} Quatro pares de handles (source + target sobrepostos em cada lado). O menu "Ligar agente" é z-10 dentro do próprio cartão (não usa portal, ao contrário do menu de perfil da Página Web): em bloco baixo, a altura dele é limitada ao espaço até o topo do cartão e a lista rola.`,
   },
 
   webpage: {
