@@ -15,7 +15,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { buildGithubChoiceOptions, describeGithubChoice } from '../services/github-session-choice'
-import { isClaudeApiKeyAccount } from '../../shared/types/cli-accounts'
+import type { CliAccountAuthKind } from '../../shared/types/cli-accounts'
 import {
   CHAIN_ACCOUNT_VALUE,
   CLOUD_AGENT_VALUE,
@@ -410,7 +410,8 @@ export function AgentConfigFields({
               {agente?.id === 'gemini' && (
                 <p className="mb-3 text-[11px] leading-relaxed text-zinc-500">
                   O Gemini CLI não lista os modelos da conta (a lista é fixa) e, para rodar, precisa de chave de API
-                  (GEMINI_API_KEY) ou de um projeto do Google Cloud.
+                  (uma conta por chave, no campo Conta, ou GEMINI_API_KEY no Login do sistema) ou de um projeto do
+                  Google Cloud.
                 </p>
               )}
 
@@ -598,8 +599,49 @@ function CampoContaGithub({ prefixo, config }: { prefixo: string; config: AgentC
 
 /** Valor da opção que abre o cadastro de uma conta nova. */
 const NOVA_CONTA = '__nova__'
-/** Só no Claude: conta que entra por chave de API e abre o bloco de conversa. */
-const NOVA_CONTA_API = '__nova-api__'
+
+/**
+ * Contas que entram por chave, por agente. A do Claude abre um bloco de
+ * conversa; as do Gemini abrem terminal, com a chave no ambiente dele.
+ */
+const CONTAS_POR_CHAVE: Partial<
+  Record<
+    string,
+    { authKind: CliAccountAuthKind; opcao: string; descricao: string; naLista: string; aviso: string; campo: string }[]
+  >
+> = {
+  claude: [
+    {
+      authKind: 'api-key',
+      opcao: 'Nova conta por chave de API…',
+      descricao: 'Usa a chave da Anthropic, inclusive créditos do Agent SDK',
+      naLista: 'Chave de API · abre um bloco de conversa',
+      aviso:
+        'A conta guarda a chave de API da Anthropic (Console), cifrada pelo sistema. Ela abre um bloco de conversa, não o terminal.',
+      campo: 'Chave de API da Anthropic (sk-ant-…)',
+    },
+  ],
+  gemini: [
+    {
+      authKind: 'gemini-api-key',
+      opcao: 'Nova conta por chave de API…',
+      descricao: 'Usa a chave da API do Gemini (Google AI Studio)',
+      naLista: 'Chave de API do Gemini',
+      aviso:
+        'A conta guarda a chave da API do Gemini, cifrada pelo sistema. O terminal dela recebe a chave, e o uso é cobrado nela.',
+      campo: 'Chave da API do Gemini',
+    },
+    {
+      authKind: 'vertex-ai',
+      opcao: 'Nova conta por chave do Vertex AI…',
+      descricao: 'Usa uma chave de API do Google Cloud',
+      naLista: 'Chave do Vertex AI',
+      aviso:
+        'A conta guarda uma chave de API do Google Cloud para o Vertex AI (modo expresso), cifrada pelo sistema. O terminal dela recebe a chave, e o uso é cobrado nela.',
+      campo: 'Chave de API do Google Cloud',
+    },
+  ],
+}
 
 /**
  * Escolha da conta com que o terminal nasce, e o cadastro de contas novas.
@@ -619,7 +661,7 @@ function CampoConta({
   permitirCadeia?: boolean
 }) {
   const [criando, setCriando] = useState(false)
-  const [criandoApi, setCriandoApi] = useState(false)
+  const [tipoPorChave, setTipoPorChave] = useState<CliAccountAuthKind | null>(null)
   const [nome, setNome] = useState('')
   const [chave, setChave] = useState('')
   const [erro, setErro] = useState<string | null>(null)
@@ -627,10 +669,12 @@ function CampoConta({
   const [salvando, setSalvando] = useState(false)
   const [removendo, setRemovendo] = useState(false)
   const contaAtual = config.accounts.find((item) => item.id === config.accountId)
-  // O Openia e a conta do Claude por chave de API guardam chave; os outros
-  // logam pela própria CLI no terminal.
-  const ofereceContaApi = config.agent?.id === 'claude' && permitirCadeia
-  const pedeChave = config.agentValue === 'openia' || (criandoApi && ofereceContaApi)
+  // O Openia e as contas por chave guardam chave; as outras logam pela própria
+  // CLI no terminal. A do Claude abre um bloco de conversa, que a nuvem não tem.
+  const agenteId = config.agent?.id ?? ''
+  const tiposPorChave = (agenteId === 'claude' && !permitirCadeia ? undefined : CONTAS_POR_CHAVE[agenteId]) ?? []
+  const contaPorChave = tiposPorChave.find((tipo) => tipo.authKind === tipoPorChave)
+  const pedeChave = config.agentValue === 'openia' || Boolean(contaPorChave)
   // O bloqueio da conta do GitHub aparece no campo dela, não neste.
   const problemaDeConta = config.accountSelectionIssue?.status === 'github-blocked' ? null : config.accountSelectionIssue
   // Com a lista ilegível nada pode ser criado nem conferido.
@@ -650,7 +694,7 @@ function CampoConta({
       resultado = await config.createAccount(
         nome,
         pedeChave ? chave : undefined,
-        criandoApi && ofereceContaApi ? 'api-key' : undefined,
+        contaPorChave?.authKind,
       )
     } catch (error) {
       // IPC rejeitado (criar, guardar a chave, desfazer): "Criando…" não pode ficar preso até remontar.
@@ -669,7 +713,7 @@ function CampoConta({
     setNome('')
     setChave('')
     setCriando(false)
-    setCriandoApi(false)
+    setTipoPorChave(null)
   }
 
   async function remover() {
@@ -706,10 +750,11 @@ function CampoConta({
           id={`${prefixo}-account`}
           value={config.accountId}
           onChange={(value) => {
-            if (value === NOVA_CONTA || value === NOVA_CONTA_API) {
+            const porChave = tiposPorChave.find((tipo) => value === `${NOVA_CONTA}${tipo.authKind}`)
+            if (value === NOVA_CONTA || porChave) {
               setErroRemocao(null)
               setCriando(true)
-              setCriandoApi(value === NOVA_CONTA_API)
+              setTipoPorChave(porChave?.authKind ?? null)
               return
             }
             setErroRemocao(null)
@@ -732,37 +777,28 @@ function CampoConta({
                   },
                 ]
               : []),
-            ...config.accounts.map((conta) =>
-              isClaudeApiKeyAccount(conta)
-                ? {
-                    value: conta.id,
-                    label: conta.label,
-                    description: 'Chave de API · abre um bloco de conversa',
-                    icon: <KeyRound size={15} strokeWidth={1.5} />,
-                  }
-                : {
-                    value: conta.id,
-                    label: conta.label,
-                    description: 'Perfil local',
-                    icon: <UserRound size={15} strokeWidth={1.5} />,
-                  },
-            ),
+            ...config.accounts.map((conta) => {
+              const porChave = CONTAS_POR_CHAVE[conta.providerId]?.find((tipo) => tipo.authKind === conta.authKind)
+              const Icone = porChave ? KeyRound : UserRound
+              return {
+                value: conta.id,
+                label: conta.label,
+                description: porChave?.naLista ?? 'Perfil local',
+                icon: <Icone size={15} strokeWidth={1.5} />,
+              }
+            }),
             {
               value: NOVA_CONTA,
               label: 'Nova conta…',
               description: 'Cadastrar outro perfil de login',
               icon: <UserRound size={15} strokeWidth={1.5} />,
             },
-            ...(ofereceContaApi
-              ? [
-                  {
-                    value: NOVA_CONTA_API,
-                    label: 'Nova conta por chave de API…',
-                    description: 'Usa a chave da Anthropic, inclusive créditos do Agent SDK',
-                    icon: <KeyRound size={15} strokeWidth={1.5} />,
-                  },
-                ]
-              : []),
+            ...tiposPorChave.map((tipo) => ({
+              value: `${NOVA_CONTA}${tipo.authKind}`,
+              label: tipo.opcao,
+              description: tipo.descricao,
+              icon: <KeyRound size={15} strokeWidth={1.5} />,
+            })),
           ]}
           menuLabel="Contas disponíveis"
           aria-label="Conta"
@@ -855,8 +891,8 @@ function CampoConta({
       {criando && (
         <div className="mb-3 rounded-sm border border-white/10 bg-black/20 p-2">
           <p className="mb-2 text-[11px] leading-snug text-zinc-500">
-            {criandoApi && ofereceContaApi
-              ? 'A conta guarda a chave de API da Anthropic (Console), cifrada pelo sistema. Ela abre um bloco de conversa, não o terminal.'
+            {contaPorChave
+              ? contaPorChave.aviso
               : pedeChave
                 ? 'A conta guarda a chave do OpenRouter, cifrada pelo sistema.'
                 : 'A conta começa sem login: a própria CLI conduz a entrada na primeira vez que você abrir um terminal nela.'}
@@ -875,7 +911,8 @@ function CampoConta({
               value={chave}
               type="password"
               onChange={(event) => setChave(event.target.value)}
-              placeholder={criandoApi && ofereceContaApi ? 'Chave de API da Anthropic (sk-ant-…)' : 'Chave do OpenRouter'}
+              placeholder={contaPorChave?.campo ?? 'Chave do OpenRouter'}
+              aria-label={contaPorChave?.campo ?? 'Chave do OpenRouter'}
               className={`${CAMPO} mb-2`}
             />
           )}
@@ -896,7 +933,7 @@ function CampoConta({
               type="button"
               onClick={() => {
                 setCriando(false)
-                setCriandoApi(false)
+                setTipoPorChave(null)
                 setErro(null)
               }}
               className="felixo-btn rounded-sm px-2 py-1 text-xs text-zinc-400 hover:bg-white/6"

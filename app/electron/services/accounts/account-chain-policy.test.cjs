@@ -506,6 +506,9 @@ test('cobrança detectada pelo método de login publicado', () => {
   assert.equal(classifyBilling({ providerId: 'claude', method: 'oauth_token' }).detected, null)
   assert.equal(classifyBilling({ providerId: 'claude' }).detected, null)
   assert.equal(classifyBilling({ providerId: 'gemini', method: 'oauth' }).detected, null)
+  for (const authKind of ['gemini-api-key', 'vertex-ai']) {
+    assert.equal(classifyBilling({ providerId: 'gemini', authKind }).detected, 'uso', authKind)
+  }
   assert.equal(
     classifyBilling({ providerId: 'claude', method: 'claude.ai', apiKeySourcePresent: true }).apiKeyWarning,
     true,

@@ -263,15 +263,15 @@ const CLAUDE_USAGE_METHODS = Object.freeze(['api_key', 'api_key_helper', 'third_
 /**
  * Classe de cobrança detectada pelo método de login que a CLI publicou.
  *
- * @param {{ providerId: string, method?: string | null, apiKeySourcePresent?: boolean }} input
+ * @param {{ providerId: string, authKind?: string, method?: string | null, apiKeySourcePresent?: boolean }} input
  * @returns {{ detected: 'assinatura' | 'uso' | null, source: 'regra' | 'metodo_de_login' | null, apiKeyWarning: boolean }}
  */
-function classifyBilling({ providerId, method = null, apiKeySourcePresent = false }) {
+function classifyBilling({ providerId, authKind, method = null, apiKeySourcePresent = false }) {
   const text = typeof method === 'string' ? method.trim() : ''
   const apiKeyWarning = providerId === 'claude' && apiKeySourcePresent === true
 
-  if (providerId === 'openia') {
-    // Créditos do OpenRouter: sempre por uso.
+  if (providerId === 'openia' || authKind) {
+    // Créditos do OpenRouter e conta que entra por chave: sempre por uso.
     return { detected: 'uso', source: 'regra', apiKeyWarning: false }
   }
   if (providerId === 'codex') {

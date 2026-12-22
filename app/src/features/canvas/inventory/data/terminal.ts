@@ -690,7 +690,7 @@ export const terminalSurfaces: InventoryElement[] = [
       loading: 'openiaLoading: selects do Openia com "Carregando interfaces…"; refreshing: ícone de atualizar girando.',
       pending: '"A cadeia está escolhendo a conta…" (aria-busy) até a prévia; "Salvando…", "Criando…" e "Removendo…" nos botões.',
       error: 'accountSelectionIssue em role="alert" (lista ilegível, conta salva ausente), openiaError, chainLaunchError, erroRemocao e erro do cadastro em vermelho.',
-      empty: 'Openia sem interfaces: "Openia não disponível"; sem contas: só Login do sistema e Nova conta…',
+      empty: 'Openia sem interfaces: "Openia não disponível"; sem contas: só Login do sistema e Nova conta… (no Claude e no Gemini, também as opções de conta por chave)',
       disabled: 'Interface e Modelo do Openia sem dados; Salvar sem rascunho de chave; Criar conta sem nome ou com lista ilegível.',
     },
     controls: [
@@ -751,7 +751,7 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'aria-label="Conta"',
         kind: 'select',
-        effect: 'setAccountId (Login do sistema, Automática (cadeia), perfil local) ou "Nova conta…" abre o cadastro inline. A escolha fica lembrada por provedor (accountByProvider em felixo:last-agent-launch-preferences, migrado da conta única antiga).',
+        effect: 'setAccountId (Login do sistema, Automática (cadeia), perfil local, conta por chave) ou "Nova conta…" abre o cadastro inline; "Nova conta por chave de API…" (Claude e Gemini) e "Nova conta por chave do Vertex AI…" (Gemini) abrem o mesmo cadastro com o campo de senha da chave. A escolha fica lembrada por provedor (accountByProvider em felixo:last-agent-launch-preferences, migrado da conta única antiga).',
         failure: 'Conta que não pode abrir marca o campo como inválido e mostra o motivo em role="alert".',
         test: { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       },

@@ -16,12 +16,15 @@
 const defaultPolicy = require('./account-chain-policy.cjs')
 
 /**
- * Status da conta para a política: removida, sem chave (Openia sem chave
- * configurada) ou ok. Nunca devolve a chave: só o fato.
+ * Status da conta para a política: removida, sem chave (Openia ou Gemini por
+ * chave sem a chave guardada) ou ok. Nunca devolve a chave: só o fato.
  */
 function resolveAccountStatus(account) {
   if (!account) return 'removed'
-  if (account.providerId === 'openia' && account.secretConfigured !== true) return 'missing_key'
+  // `secretConfigured` só existe em conta que guarda chave.
+  if (account.secretConfigured === false || (account.providerId === 'openia' && account.secretConfigured !== true)) {
+    return 'missing_key'
+  }
   return 'ok'
 }
 

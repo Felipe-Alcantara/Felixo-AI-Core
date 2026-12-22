@@ -3,8 +3,8 @@
  *
  * Cada uma tem a própria pasta de credencial, então duas contas do mesmo
  * provedor convivem sem logout — o terminal escolhe em qual nasce. Nada de
- * segredo trafega neste tipo: só metadados e, no Openia, o booleano seguro que
- * informa se existe uma chave guardada para aquela conta.
+ * segredo trafega neste tipo: só metadados e, na conta que guarda chave, o
+ * booleano seguro que informa se ela existe.
  */
 export type CliAccount = {
   id: string
@@ -15,13 +15,14 @@ export type CliAccount = {
   /** Nunca contém a chave; só existe para o provedor que usa segredo por conta. */
   secretConfigured?: boolean
   /**
-   * `api-key`: conta do Claude que entra por chave de API em vez de login.
-   * Ela abre o bloco de conversa (Claude sem tela), não um terminal.
+   * Conta que entra por chave em vez de login. `api-key`: Claude, que abre o
+   * bloco de conversa (Claude sem tela), não um terminal. `gemini-api-key` e
+   * `vertex-ai`: Gemini, que abre o terminal com a chave no ambiente dele.
    */
   authKind?: CliAccountAuthKind
 }
 
-export type CliAccountAuthKind = 'api-key'
+export type CliAccountAuthKind = 'api-key' | 'gemini-api-key' | 'vertex-ai'
 
 export function isClaudeApiKeyAccount(account: Pick<CliAccount, 'providerId' | 'authKind'> | null | undefined): boolean {
   return account?.providerId === 'claude' && account?.authKind === 'api-key'

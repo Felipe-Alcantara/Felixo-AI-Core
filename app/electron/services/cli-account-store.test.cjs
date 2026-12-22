@@ -7,6 +7,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { createCliAccountStore } = require('./cli-account-store.cjs')
+const { applyProfileEnv } = require('./cli-account-profiles.cjs')
 
 /** `safeStorage` de mentira, com o backend configurável pelo teste. */
 function fakeSafeStorage(backend = 'kwallet') {
@@ -969,7 +970,58 @@ test('conta do Claude com login não recebe chave nem ANTHROPIC_API_KEY', () => 
   }
 })
 
-test('tipo de conta por chave só existe para o Claude', () => {
+test('a chave do Gemini entra só na conta do Gemini por chave, e em nenhuma outra conta', () => {
+  const env = createEnvironment()
+  try {
+    const criar = (providerId, label, authKind) => env.store.create({ providerId, label, authKind })
+    const porChave = criar('gemini', 'Chave', 'gemini-api-key')
+    const vertex = criar('gemini', 'Vertex', 'vertex-ai')
+    env.store.setSecret(porChave.id, 'chave-falsa-gemini')
+    env.store.setSecret(vertex.id, 'chave-falsa-vertex')
+    const semChave = [criar('gemini', 'Google'), criar('claude', 'Max'), criar('codex', 'Trabalho')]
+
+    // O app tem credenciais próprias no ambiente: nenhuma passa para a conta do Gemini.
+    const doApp = { PATH: '/usr/bin', GEMINI_API_KEY: 'do-app', GOOGLE_API_KEY: 'do-app', GOOGLE_GENAI_USE_VERTEXAI: 'true' }
+    const terminal = ({ id, providerId }) =>
+      applyProfileEnv(doApp, { providerId, profileEnv: env.store.buildEnv(id, providerId) }, 'linux')
+
+    const gemini = terminal(porChave)
+    assert.equal(gemini.GEMINI_API_KEY, 'chave-falsa-gemini')
+    assert.equal(gemini.GOOGLE_API_KEY, undefined)
+    assert.equal(gemini.GOOGLE_GENAI_USE_VERTEXAI, undefined)
+    const doVertex = terminal(vertex)
+    assert.equal(doVertex.GOOGLE_API_KEY, 'chave-falsa-vertex')
+    assert.equal(doVertex.GOOGLE_GENAI_USE_VERTEXAI, 'true')
+    assert.equal(doVertex.GEMINI_API_KEY, undefined)
+    for (const conta of semChave) {
+      assert.equal(JSON.stringify(terminal(conta)).includes('chave-falsa'), false, conta.label)
+    }
+    assert.equal(terminal(semChave[0]).GEMINI_API_KEY, undefined)
+
+    // O tipo de login já vai escolhido: a CLI não abre o campo de chave dela, que grava no cofre do sistema.
+    const pasta = (conta) => env.store.buildEnv(conta.id).HOME
+    const escolhido = (conta) =>
+      JSON.parse(fs.readFileSync(path.join(pasta(conta), '.gemini', 'settings.json'), 'utf8')).security.auth.selectedType
+    assert.equal(escolhido(porChave), 'gemini-api-key')
+    assert.equal(escolhido(vertex), 'vertex-ai')
+    assert.equal(fs.existsSync(path.join(pasta(semChave[0]), '.gemini')), false)
+
+    const lista = env.store.list('gemini')
+    assert.equal(lista.find((conta) => conta.id === porChave.id).secretConfigured, true)
+    assert.equal(JSON.stringify(lista).includes('chave-falsa'), false)
+    assert.equal(env.store.isApiKeyAccount(porChave.id), false, 'a conta do Gemini por chave abre terminal')
+
+    const vazia = criar('gemini', 'Sem chave', 'gemini-api-key')
+    const recusa = env.store.validateAccount(vazia.id, 'gemini')
+    assert.equal(recusa.ok, false)
+    assert.match(recusa.message, /não tem uma chave/)
+    assert.equal(env.store.validateAccount(porChave.id, 'gemini').ok, true)
+  } finally {
+    env.cleanup()
+  }
+})
+
+test('tipo de conta por chave é só o do próprio provedor', () => {
   const env = createEnvironment()
   try {
     assert.throws(
@@ -978,6 +1030,18 @@ test('tipo de conta por chave só existe para o Claude', () => {
     )
     assert.throws(
       () => env.store.create({ providerId: 'claude', label: 'Y', authKind: 'outro' }),
+      /não existe para esta CLI/,
+    )
+    assert.throws(
+      () => env.store.create({ providerId: 'gemini', label: 'Z', authKind: 'api-key' }),
+      /não existe para esta CLI/,
+    )
+    assert.throws(
+      () => env.store.create({ providerId: 'claude', label: 'W', authKind: 'vertex-ai' }),
+      /não existe para esta CLI/,
+    )
+    assert.throws(
+      () => env.store.create({ providerId: 'openia', label: 'V', authKind: 'api-key' }),
       /não existe para esta CLI/,
     )
     assert.deepEqual(env.store.list(), [])

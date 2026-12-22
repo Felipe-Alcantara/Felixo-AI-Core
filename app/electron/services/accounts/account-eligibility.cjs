@@ -196,7 +196,12 @@ function createAccountEligibilityChecker({
       plan,
       // Cobrança e multiplicador detectados vêm da política, só sobre o que a
       // CLI publicou nos campos de método e plano.
-      billingDetected: classifyBilling({ providerId: account.providerId, method, apiKeySourcePresent }).detected,
+      billingDetected: classifyBilling({
+        providerId: account.providerId,
+        authKind: account.authKind,
+        method,
+        apiKeySourcePresent,
+      }).detected,
       apiKeySourcePresent,
       multiplierDetected: detectPlanMultiplier([plan]),
       identityKey: values.identityKey ?? null,
