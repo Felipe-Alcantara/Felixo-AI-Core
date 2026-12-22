@@ -8,8 +8,13 @@
  * time: the helper dies printing "Error: AttachConsole failed", and `kill()`
  * only gets an answer from node-pty's own 5 s timer. That timer keeps the event
  * loop busy for 5 s after every kill and then calls `process.kill(shellPid)`
- * on a PID that may have been reused by then. node-pty 1.1.0 and the 1.2 betas
- * share the code, so upgrading does not fix it.
+ * on a PID that may have been reused by then.
+ *
+ * That is node-pty 1.1.0, the latest stable. The helper of the 1.2 betas catches
+ * the error: measured on 1.2.0-beta.15 and beta.19 (22/12/2026), no stderr and
+ * no 5 s wait, though the list is still asked for after the console is gone
+ * (https://github.com/microsoft/node-pty/issues/952). Delete this module once a
+ * stable 1.2 is installed and the `repro:pty-kill` control stops reproducing.
  *
  * Closing the pseudo console already ends every process attached to it, so the
  * list never added anything. This module answers the helper's question locally:
