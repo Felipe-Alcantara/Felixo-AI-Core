@@ -2710,6 +2710,12 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
   display: none;
 }
 
+/* Com a barra do app à vista, a do xterm sai: a regra de cima a mantém visível mesmo na tela alternativa,
+   onde ela ficava por baixo desta, parada no alto, como um segundo puxador. */
+.xterm:has(> .felixo-agent-scrollbar:not([hidden])) .xterm-scrollable-element > .vertical {
+  display: none;
+}
+
 .felixo-agent-scrollbar__thumb {
   position: absolute;
   inset-inline: 3px;
