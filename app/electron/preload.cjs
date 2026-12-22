@@ -234,6 +234,7 @@ contextBridge.exposeInMainWorld('felixo', {
   projects: {
     pickFolder: () => ipcRenderer.invoke('projects:pick-folder'),
     detectRepos: (folderPath) => ipcRenderer.invoke('projects:detect-repos', folderPath),
+    openFolder: (folderPath) => ipcRenderer.invoke('projects:open-folder', folderPath),
     list: () => ipcRenderer.invoke('projects:list'),
     save: (project) => ipcRenderer.invoke('projects:save', project),
     delete: (projectId) => ipcRenderer.invoke('projects:delete', projectId),

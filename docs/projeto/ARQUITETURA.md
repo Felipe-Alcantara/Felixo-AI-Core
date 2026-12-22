@@ -291,6 +291,9 @@ comparado com a raiz real, portanto `..` e links simbolicos que apontem para
 fora nao atravessam a fronteira. Os IPCs de texto usam a mesma lista de raizes;
 um arquivo externo so entra por uma escolha explicita no seletor nativo, com
 concessao mantida em memoria durante a sessao.
+`projects:open-folder` (o **Abrir pasta** do Painel das Tarefas Notion) segue a
+mesma regra da raiz exata e entrega ao sistema so diretorios, porque abrir um
+arquivo o executaria.
 
 ## Agente le outros elementos do canvas
 

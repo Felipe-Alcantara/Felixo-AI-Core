@@ -1357,14 +1357,20 @@ const notionRepoBoard: InventoryElement = {
       failure: 'Sem falha própria.',
       disabledWhen: 'Cartão sem tarefas (repositório só da database de detalhes) não é botão.',
     },
+    {
+      locator: 'aria-label={`Abrir a pasta local de ${card.label}`}',
+      kind: 'button',
+      effect: '"Abrir pasta", só nos cartões com pasta local: abre a pasta do projeto no gerenciador de arquivos do sistema (projects:open-folder, que só aceita a raiz de um projeto registrado).',
+      failure: 'Pasta apagada, movida ou fora da lista de projetos, ou sistema sem gerenciador de arquivos: aviso no topo do bloco (role=alert).',
+    },
   ],
   persistence: ['localStorage felixo:notion-repo-board:<conexão>:<database>', 'processo principal: SQLite notion_task_cache (snapshot da database de detalhes)'],
-  ipc: ['notion:tasks:list', 'notion:tasks:cached', 'projects:list'],
+  ipc: ['notion:tasks:list', 'notion:tasks:cached', 'projects:list', 'projects:open-folder'],
   dependsOn: ['NotionTasksPanel (tarefas, schema e preferências)', 'useNotionDetailsSource', 'buildRepoCards / filterRepoCards / markLocalFolders (notion-repo-board)', 'FelixoSelect'],
-  tests: [unit(`${SERVICES}/notion-repo-board.test.ts`)],
+  tests: [unit(`${SERVICES}/notion-repo-board.test.ts`), unit(`${COMPONENTS}/tools/NotionRepoBoard.test.tsx`)],
   gaps: [
     {
-      what: 'Os 4 controles do Painel não são clicados por teste automático (o smoke só vê o bloco sem conexão); a tela foi conferida com dados de fixture fora do app, não no app real com conexão Notion.',
+      what: 'Fora "Abrir pasta", os controles do Painel não são clicados por teste automático (o smoke só vê o bloco sem conexão); a tela foi conferida com dados de fixture fora do app, não no app real com conexão Notion.',
       risk: 'médio',
       task: '3f291f95-497e-81fe-8670-fe2fc871318d',
     },

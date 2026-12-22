@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { removeTreeSync } = require('../../scripts/build-output.cjs')
 const test = require('node:test')
 const { registerProjectsIpcHandlers } = require('./projects-ipc-handlers.cjs')
 const { registerTextFileIpcHandlers } = require('./text-file-ipc-handlers.cjs')
@@ -11,7 +12,7 @@ const {
   criarLinkDeDiretorio,
 } = require('../__fixtures__/link-fixtures.cjs')
 
-function createHarness({ projects = [], selection = [] } = {}) {
+function createHarness({ projects = [], selection = [], openPath } = {}) {
   const storedProjects = projects.map((project) => ({ ...project }))
   const handlers = new Map()
   const ipcMain = {
@@ -51,6 +52,7 @@ function createHarness({ projects = [], selection = [] } = {}) {
     dialog,
     getFocusedWindow: () => null,
     projectsRepository: repository,
+    openPath,
   })
 
   return {
@@ -280,4 +282,35 @@ test('listagem, indexacao e texto rejeitam link simbolico para fora', async (t) 
   const textEscape = await textHandlers.get('text-file:read')(null, { path: linkedFile })
   assert.equal(textEscape.ok, false)
   assert.match(textEscape.message, /fora dos projetos/i)
+})
+
+test('projects:open-folder só abre a raiz registrada que é uma pasta', async (t) => {
+  const projectRoot = createTempDirectory('felixo-project-ipc-open-')
+  const outsideRoot = createTempDirectory('felixo-project-ipc-open-outside-')
+  t.after(() => {
+    removeTreeSync(projectRoot)
+    removeTreeSync(outsideRoot)
+  })
+  // Um "projeto" que é arquivo: o sistema o executaria em vez de mostrar.
+  const script = path.join(outsideRoot, 'script.bat')
+  fs.writeFileSync(script, '')
+  const opened = []
+  let failure = ''
+  const harness = createHarness({
+    projects: [project('ok', projectRoot), project('arquivo', script)],
+    openPath: async (target) => {
+      opened.push(target)
+      return failure
+    },
+  })
+  const open = harness.handlers.get('projects:open-folder')
+
+  assert.deepEqual(await open(null, projectRoot), { ok: true })
+  for (const refused of [outsideRoot, script, '', undefined]) {
+    assert.equal((await open(null, refused)).ok, false, String(refused))
+  }
+  assert.deepEqual(opened, [fs.realpathSync(projectRoot)])
+
+  failure = 'sem gerenciador de arquivos'
+  assert.deepEqual(await open(null, projectRoot), { ok: false, message: failure })
 })

@@ -709,6 +709,13 @@ export function NotionTasksPanel({
     selectView(BUILT_IN_VIEWS[0].id)
   }
 
+  // Cartão do Painel: a pasta local no gerenciador de arquivos do sistema.
+  async function openRepoFolder(folderPath: string) {
+    setError(null)
+    const result = await window.felixo?.projects?.openFolder(folderPath)
+    if (!result?.ok) setError(result?.message || 'Não foi possível abrir a pasta.')
+  }
+
   function syncNow() {
     void loadTasks()
     setDetailsRefreshKey((value) => value + 1)
@@ -1424,6 +1431,7 @@ export function NotionTasksPanel({
                 tagProperties={tagProperties}
                 showEmpty={boardSettings.showEmpty}
                 onOpenCard={openRepoCard}
+                onOpenFolder={openRepoFolder}
                 onChangeSettings={persistBoardSettings}
               />
             ) : (

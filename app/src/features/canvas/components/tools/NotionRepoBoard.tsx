@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, ExternalLink, LayoutGrid, Settings2 } from 'lucide-react'
+import { ChevronDown, ExternalLink, FolderOpen, LayoutGrid, Settings2 } from 'lucide-react'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
 import type { DetailsSourceState } from '../../hooks/useNotionDetailsSource'
 import type { RepoBoardSettings, RepoCard } from '../../services/notion-repo-board'
@@ -23,6 +23,7 @@ type NotionRepoBoardProps = {
   tagProperties: string[]
   showEmpty: boolean
   onOpenCard: (card: RepoCard) => void
+  onOpenFolder: (folderPath: string) => void
   onChangeSettings: (patch: Partial<RepoBoardSettings>) => void
 }
 
@@ -48,6 +49,7 @@ export function NotionRepoBoard({
   tagProperties,
   showEmpty,
   onOpenCard,
+  onOpenFolder,
   onChangeSettings,
 }: NotionRepoBoardProps) {
   const [showSettings, setShowSettings] = useState(false)
@@ -165,6 +167,18 @@ export function NotionRepoBoard({
                   <ExternalLink size={11} className="shrink-0" />
                   <span className="truncate">{shortLink(card.link)}</span>
                 </a>
+              )}
+              {card.localPath && (
+                <button
+                  type="button"
+                  className="felixo-btn flex items-center gap-1 border-t border-white/[0.07] px-2.5 py-1.5 text-left text-[11px] text-zinc-500 last:rounded-b-lg hover:text-(--f-core-white-soft)"
+                  onClick={() => onOpenFolder(card.localPath!)}
+                  aria-label={`Abrir a pasta local de ${card.label}`}
+                  title={card.localPath}
+                >
+                  <FolderOpen size={11} className="shrink-0" />
+                  Abrir pasta
+                </button>
               )}
             </li>
           ))}

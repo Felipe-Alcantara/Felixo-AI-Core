@@ -34,6 +34,7 @@ function registerProjectsIpcHandlers(getMainWindow, options = {}) {
     : null)
   const projectIpcMain = options.ipcMain ?? ipcMain
   const projectDialog = options.dialog ?? dialog
+  const openPath = options.openPath ?? ((target) => require('electron').shell.openPath(target))
   const getFocusedWindow =
     options.getFocusedWindow ??
     (() => require('electron').BrowserWindow.getFocusedWindow())
@@ -228,6 +229,16 @@ function registerProjectsIpcHandlers(getMainWindow, options = {}) {
       }
     } catch (error) {
       return toErrorResult(error, 'Nao foi possivel listar o diretorio.')
+    }
+  })
+
+  // Só a raiz exata de um projeto, e pasta: `shell.openPath` num arquivo o executaria.
+  projectIpcMain.handle('projects:open-folder', async (_event, folderPath) => {
+    try {
+      const failure = await openPath(projectPathAccess.authorizeRegisteredRoot(folderPath))
+      return failure ? { ok: false, message: failure } : { ok: true }
+    } catch (error) {
+      return toErrorResult(error, 'Nao foi possivel abrir a pasta.')
     }
   })
 

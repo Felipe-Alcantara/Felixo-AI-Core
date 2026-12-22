@@ -753,6 +753,7 @@ declare global {
       projects?: {
         pickFolder: () => Promise<string | null>
         detectRepos: (folderPath: string) => Promise<DetectedRepo[]>
+        openFolder: (folderPath: string) => Promise<CliInvokeResult>
         list: () => Promise<CliInvokeResult & { projects?: unknown[] }>
         save: (project: Project) => Promise<CliInvokeResult>
         delete: (projectId: string) => Promise<CliInvokeResult & { deleted?: boolean }>
