@@ -870,6 +870,73 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     expect(harness.store.getSnapshot(SESSION_ID)?.contextWarning).toBeUndefined()
   })
 
+  /** Nomes de cada chamada a `contextFiles.markPathTyped`, na ordem. */
+  const recordPathTyped = () => {
+    const calls: string[][] = []
+    ;(
+      globalThis as unknown as {
+        window: { felixo: { contextFiles: { markPathTyped: (params: { names: string[] }) => Promise<unknown> } } }
+      }
+    ).window.felixo.contextFiles.markPathTyped = async ({ names }) => {
+      calls.push(names)
+      return { ok: true }
+    }
+    return calls
+  }
+  const ptyAccepts = async () => ({ ok: true, delivered: true })
+
+  it.each(writeFailures)('não marca como digitada a referência quando o pty:write %s no envio', async (_caso, write) => {
+    harness = createHarness('', 'codex')
+    const typed = recordPathTyped()
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    setPtyWrite(write)
+    await harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' })
+    setPtyWrite(ptyAccepts)
+
+    const command = await harness.store.sendText(SESSION_ID, '/clear\r')
+
+    expect(command).toEqual({ delivered: true })
+    expect(harness.contextFileNames).toHaveLength(1)
+    expect(typed).toEqual([])
+  })
+
+  it.each(writeFailures)('não marca como digitada a referência quando o pty:write %s no contexto inicial', async (_caso, write) => {
+    harness = createHarness(CONTEXT, 'codex')
+    const typed = recordPathTyped()
+    const attempts = vi.fn(write)
+    setPtyWrite(attempts)
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    expect(attempts).toHaveBeenCalled()
+    setPtyWrite(ptyAccepts)
+
+    await harness.store.sendText(SESSION_ID, '/clear\r')
+
+    expect(harness.contextFileNames).not.toHaveLength(0)
+    expect(typed).toEqual([])
+  })
+
+  it('marca cada referência uma única vez, só quando ela mesma é digitada', async () => {
+    harness = createHarness(CONTEXT, 'codex')
+    const typed = recordPathTyped()
+    await vi.advanceTimersByTimeAsync(0)
+    // O arquivo inicial já existe, mas a CLI ainda não mostrou a entrada.
+    await harness.store.sendText(SESSION_ID, '/clear\r')
+    expect(typed).toEqual([])
+
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    const initialNames = [...harness.contextFileNames]
+    await harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' })
+    await harness.store.sendText(SESSION_ID, '/clear\r')
+
+    expect(typed).toEqual([initialNames, harness.contextFileNames.slice(initialNames.length)])
+  })
+
   it('sendText devolve delivered:false sem terminal correspondente', async () => {
     harness = createHarness(CONTEXT, 'codex', false)
 

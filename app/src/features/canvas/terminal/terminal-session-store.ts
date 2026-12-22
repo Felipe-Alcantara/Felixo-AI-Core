@@ -506,10 +506,8 @@ type Session = {
   spawnedAt: number
   initialText?: string
   rawInitialText?: string
-  /** Artifact names belonging to the most recent generated context reference. */
-  contextArtifactNames: string[]
-  /** Avoid persisting duplicate path-typed transitions during retries. */
-  contextArtifactsPathTyped: Set<string>
+  /** Arquivos que o `initialText` referencia, até o PTY aceitar a escrita. */
+  initialTextArtifactNames: string[]
   sourceLabel?: string
   agentSession?: AgentSessionReference
   /**
@@ -1013,8 +1011,7 @@ export class TerminalSessionStore {
       spawnedAt: Date.now(),
       initialText: undefined,
       rawInitialText: options.initialText,
-      contextArtifactNames: [],
-      contextArtifactsPathTyped: new Set(),
+      initialTextArtifactNames: [],
       sourceLabel: options.sourceLabel,
       agentSession: isAgentSessionReference(options.agentSession)
         ? options.agentSession
@@ -1884,7 +1881,7 @@ export class TerminalSessionStore {
       }
 
       const warningBefore = session.snapshot.contextWarning
-      const { data: delivered, inline } = await this.deliverContextText(
+      const { data: delivered, inline, names } = await this.deliverContextText(
         session,
         text,
         kind,
@@ -1927,7 +1924,7 @@ export class TerminalSessionStore {
       }
 
       session.inputTouched = true
-      this.markContextPathTyped(session)
+      this.markContextPathTyped(session, names)
       const prompt = cleanPrompt(delivered)
       if (prompt) this.update(session, { lastPrompt: prompt })
       this.recordPromptInsertion(session, insertion)
@@ -2891,7 +2888,7 @@ export class TerminalSessionStore {
         }))
         .then((result) => {
           if (!result || (result.ok !== false && result.delivered !== false)) {
-            this.markContextPathTyped(session)
+            this.markContextPathTyped(session, session.initialTextArtifactNames)
             if (session.initialTextInsertion) {
               this.recordPromptInsertion(session, session.initialTextInsertion)
               session.pendingPromptInsertions = session.initialTextInsertion.autoSubmit
@@ -2949,9 +2946,9 @@ export class TerminalSessionStore {
       autoSubmit: promptRequestsSubmission(text),
     })
 
-    session.initialText = (
-      await this.deliverContextText(session, text, kind, session.initialTextInsertion)
-    ).data
+    const { data, names } = await this.deliverContextText(session, text, kind, session.initialTextInsertion)
+    session.initialText = data
+    session.initialTextArtifactNames = names
   }
 
   /** Writes one generated, read-only context file or returns an explicit inline fallback. */
@@ -2960,10 +2957,10 @@ export class TerminalSessionStore {
     text: string,
     kind?: ContextFileKind,
     insertion?: PromptInsertion,
-  ): Promise<{ data: string; inline: boolean }> {
+  ): Promise<{ data: string; inline: boolean; names: string[] }> {
     // Comando da CLI e texto sem tipo vão crus por desenho: não é fallback.
     if (isAgentCliCommand(text) || !kind) {
-      return { data: text, inline: false }
+      return { data: text, inline: false, names: [] }
     }
 
     const split = splitTerminalSubmission(text)
@@ -2999,18 +2996,17 @@ export class TerminalSessionStore {
       // are the multi-OS bug this channel is fixing. The prompt must carry only
       // the stable artifact name, which the active `felixo` shim resolves.
       if (!result?.ok || !result.name) {
-        session.contextArtifactNames = []
-        return { data: this.contextDeliveryFallback(session, text, kind, insertion), inline: true }
+        return { data: this.contextDeliveryFallback(session, text, kind, insertion), inline: true, names: [] }
       }
       deliveredFiles.push({ name: result.name, kind: part.kind })
       commandPath ??= result.commandPath
     }
 
-    session.contextArtifactNames = deliveredFiles.map((file) => file.name)
     this.update(session, { contextWarning: undefined })
     return {
       data: buildContextFileReferences(deliveredFiles, Boolean(split.submit), commandPath),
       inline: false,
+      names: deliveredFiles.map((file) => file.name),
     }
   }
 
@@ -3051,14 +3047,13 @@ export class TerminalSessionStore {
    * by the PTY. The standalone `felixo context read` command appends the final
    * `read` transition, so a restart still has a joinable written → typed → read
    * trail. Older preloads may not expose this optional method.
+   *
+   * `names` são os da própria escrita confirmada: guardados na sessão, o envio
+   * seguinte (um `/clear`) marcava a referência que o PTY tinha recusado.
    */
-  private markContextPathTyped(session: Session): void {
-    const names = session.contextArtifactNames.filter(
-      (name) => !session.contextArtifactsPathTyped.has(name),
-    )
+  private markContextPathTyped(session: Session, names: string[]): void {
     if (names.length === 0) return
 
-    for (const name of names) session.contextArtifactsPathTyped.add(name)
     const markPathTyped = window.felixo?.contextFiles?.markPathTyped
     if (typeof markPathTyped !== 'function') return
 
