@@ -30,9 +30,9 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 157 (11 blocos, 18 ferramentas, 128 outras superfícies)
-- **Controles:** 631, dos quais 127 com teste específico
+- **Controles:** 633, dos quais 127 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 103 (alto 1, médio 56, baixo 46), em 68 tasks
+- **Lacunas:** 102 (alto 1, médio 56, baixo 45), em 67 tasks
 
 ## Moldura do canvas
 
@@ -880,22 +880,18 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `bloco-excalidraw` · **Dono:** `src/features/canvas/components/ExcalidrawDrawingNode.tsx`
 - **Persistência:** canvas salvo (canvas_nodes.data_json: scene em JSON com elements e viewBackgroundColor, label, frameColor), só quando a cena muda de fato (sceneToPersist)
 - **IPC:** `canvas:save`, `canvas:delete`
-- **Depende de:** `useReactFlow`, `React.lazy(ExcalidrawCanvas)`, `onDataChange (updateNodeData, CanvasView)`
+- **Depende de:** `useReactFlow`, `React.lazy(ExcalidrawCanvas)`, `onDataChange (updateNodeData, CanvasView)`, `onLeaveDataChange (persistNodeDataOnLeave, useCanvasPersistence)`
 - **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Os menus e diálogos internos do Excalidraw ficam presos ao cartão: num bloco de mínimo 360×280 a barra de ferramentas e os popovers podem ser cortados.
-- **Testes:** `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `src/features/canvas/components/block-load-failures.test.ts`, `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke.cjs` → `checarDesenhoExcalidraw`, `src/features/canvas/components/excalidraw-scene.test.ts`
+- **Testes:** `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `src/features/canvas/components/block-load-failures.test.ts`, `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke.cjs` → `checarDesenhoExcalidraw`, `src/features/canvas/components/excalidraw-scene.test.ts`, `src/features/canvas/components/ExcalidrawDrawingNode.saida.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Excalidraw completo com a cena gravada; cada mudança agenda a gravação da cena 600 ms depois, e fechar o bloco antes disso entrega a cena pendente ao canvas na hora. |
+| normal | Excalidraw completo com a cena gravada; cada mudança agenda a gravação da cena 600 ms depois, e fechar o bloco, ir para o Chat, recarregar ou fechar o app antes disso entrega a cena pendente na hora. |
 | loading | Suspense do módulo lazy (~47 MB descompactado): spinner "Carregando Excalidraw…". |
 | empty | Cena sem elementos: grava scene vazio e reabre em branco (#ffffff). |
 | error | data.scene inválido ou sem "elements" vira cena vazia sem aviso (parseScene devolve null). Falha do chunk ou erro de render do Excalidraw fica dentro do bloco (BlockErrorBoundary: "Não foi possível carregar o Excalidraw." e Tentar de novo); o resto do canvas segue. |
 
 Sem controle próprio: as ações vêm de outros elementos.
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| Fechar o bloco entrega a cena pendente ao canvas (ExcalidrawDrawingNode.tsx, cleanup), mas ao fechar o app ou trocar para o Chat o canvas inteiro desmonta junto e o setNodes que carrega a cena nunca roda: o último traço (até 600 ms + 400 ms) ainda se perde nesses dois casos, e nenhum teste monta o bloco. | baixo | `41b91f95-497e-81c5-bc4d-c151f42dc82c` |
 
 ### Bloco que está em outra janela
 
@@ -1179,7 +1175,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | loading | Runtime do terminal ainda carregando: getReadingSource devolve undefined e o painel fica vazio até o primeiro aviso de saída. |
 | empty | Sem fala reconhecida (CLI abrindo, só logotipo): "Nada para ler ainda." |
 | error | Fala cuja estrutura não confere com a tela (ou que lança erro): sai como texto puro, com "mostrado como texto: a formatação não conferiu". |
-| disabled | CLI sem perfil gravado (Antigravity, Openia, shell): a saída aparece como veio, num bloco de texto, com o aviso de que não há leitura formatada. |
+| disabled | CLI sem perfil gravado (Antigravity, OpenCode, Hermes, Openia, shell): a saída aparece como veio, num bloco de texto, com o aviso de que não há leitura formatada. |
 
 Sem controle próprio: as ações vêm de outros elementos.
 
@@ -1273,7 +1269,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={toggleSettings}` (button) | clique | Abre ou fecha o flyout inline (role="group" "Configurar novo agente") com os campos do agente; Esc dentro dele e clique fora (exceto popover do FelixoSelect) fecham e devolvem o foco à pílula. | Sem falha própria. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `Abrir agente` (button) | clique | Mesmo caminho da metade "Agente" (openTerminal) com o flyout aberto: cria o bloco e sobe o PTY com a conta, o modelo e o projeto escolhidos. Com "Agente na nuvem" no seletor o botão vira "Abrir agente na nuvem" e cria o cartão em rascunho (onAddCloud → addCloudSessionNode) com a tarefa, a pasta e a conta escolhidas, sem gravar a nuvem como último agente; nada é disparado, a sessão só nasce da confirmação do cartão. (desabilitado: launching ou accountSelectionIssue) | Configuração inválida mantém o flyout com o erro; exceção do preparo sem catch. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `aria-label="Adicionar à fila de terminais"` (button) | clique | queueCurrent: prepareForLaunch({ confirmChain: false }) e savePreferences, depois empilha buildOptions na fila local do menu e limpa o nome. Com "Automática (cadeia)", o item guarda a proposta da prévia (vale 30 min) sem confirmar, a fila mostra "Automática (cadeia): Vai abrir na conta …" e uma prévia nova é pedida para o próximo item (a do item fica com ele, não é descartada). (desabilitado: launching ou accountSelectionIssue) | Configuração inválida não enfileira (erro nos campos). Com "Automática (cadeia)" ainda sem conta mostrada, não enfileira ("A cadeia ainda está escolhendo a conta."). | — |
-| `Abrir como time (4 agentes)` (button) | clique | openTeam: prepareForLaunch, buildOptions e savePreferences, depois onAddTeam(buildTeamLaunch) cria 4 terminais (Coordenador, Produtor 1, Produtor 2, Checador) com a CLI, o modelo, a pasta e a conta escolhidos e um contexto por papel, e liga por arestas gravadas o coordenador aos produtores e os produtores ao checador. Os contextos de Produtor e Checador ensinam o pareamento por felixo revisao (enviar, aprovar, recusar): o resultado fica retido até a aprovação; a recusa grava o motivo em recusas.md; 3 recusas seguidas do mesmo arquivo param o laço e chamam a pessoa. Fecha o flyout. (desabilitado: launching, accountSelectionIssue ou conta "Automática (cadeia)" (o ticket é de uso único)) | Configuração inválida mantém o flyout com o erro. Não aparece com agente na nuvem ou conta por chave de API. | `src/features/canvas/services/agent-team-template.test.ts` |
+| `Abrir como time (4 agentes)` (button) | clique | openTeam: prepareForLaunch, buildOptions e savePreferences, depois onAddTeam(buildTeamLaunch) cria 4 terminais (Coordenador, Produtor 1, Produtor 2, Checador) com a CLI, o modelo, a pasta e a conta escolhidos e um contexto por papel, e liga por arestas gravadas o coordenador aos produtores e os produtores ao checador. Cria também o bloco de arquivo "Plano do time" (.md em canvas-files, com o esqueleto do plano) ligado aos quatro. O contexto de cada agente nomeia com quem está ligado e cita o caminho do plano; entra sem Enter, então nada roda sozinho. Se o plano não puder ser gravado, o time abre sem o bloco e a falha aparece na barra de status. Os contextos de Produtor e Checador ensinam o pareamento por felixo revisao (enviar, aprovar, recusar): o resultado fica retido até a aprovação; a recusa grava o motivo em recusas.md; 3 recusas seguidas do mesmo arquivo param o laço e chamam a pessoa. Fecha o flyout. (desabilitado: launching, accountSelectionIssue ou conta "Automática (cadeia)" (o ticket é de uso único)) | Configuração inválida mantém o flyout com o erro. Não aparece com agente na nuvem ou conta por chave de API. | `src/features/canvas/services/agent-team-template.test.ts` |
 | `aria-label="Esvaziar fila de terminais"` (button) | clique | Esvazia a fila de uma vez, sem confirmação; as propostas dos itens "Automática (cadeia)" são descartadas no main (account-chain:discard-preview). (desabilitado: some com a fila vazia) | Sem falha própria. | — |
 | `Remover "${item.options.label}" da fila` (button) | clique | Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview). | Sem falha própria. | — |
 | `Iniciar {queue.length} terminais` (button) | clique | startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout. (desabilitado: launching; some com a fila vazia) | Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco. | — |
@@ -1305,7 +1301,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Agente"` (select) | clique | changeAgent: troca a CLI e zera conta, modelo, esforço, fast e preset de outra CLI; lista as contas do novo provedor (cli-accounts:list) e volta à conta lembrada desse provedor (accountByProvider). | Lista de contas ilegível vira accountSelectionIssue e bloqueia a abertura. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `aria-label="Interface Openia"` (select) | clique | Escolhe a interface do Openia (openiaInterfaceKey) usada no lançamento. (desabilitado: openiaLoading ou sem interfaces) | Sem interfaces: opção desabilitada "Openia não disponível" e openiaError. | — |
 | `aria-label="Modelo Openia"` (select) | clique | Escolhe o modelo do OpenRouter (ou o padrão da interface) aplicado antes da interface abrir; o menu sempre tem busca. (desabilitado: openiaLoading ou sem modelos) | Modelo que sumiu da lista volta ao padrão no preparo. | — |
-| `aria-label="Modelo"` (select) | clique | changeModel: grava o modelo e limpa esforço e fast que o modelo novo não aceita; o menu sempre tem busca. As opções são a lista da conta escolhida (agent-models:get-account/refresh-account; login do sistema = catálogo global), com o apelido e a versão real ("opus · Opus 5.5", "Padrão · Opus 5.5"); o modelo escolhido fora da lista aparece como "Fora da lista desta conta". | Sem lista descoberta, cai na fixa. Modelo que a conta não oferece: o preparo para antes de abrir e pergunta (modelOffer). | — |
+| `aria-label="Modelo"` (select) | clique | changeModel: grava o modelo e limpa esforço e fast que o modelo novo não aceita; o menu sempre tem busca. As opções são a lista da conta escolhida (agent-models:get-account/refresh-account; login do sistema = catálogo global), com o apelido e a versão real ("opus · Opus 5.5", "Padrão · Opus 5.5"); o modelo escolhido fora da lista aparece como "Fora da lista desta conta". No OpenCode e no Hermes, que escolhem o modelo por dentro, o seletor e o botão de atualizar dão lugar a uma nota sobre o agente. | Sem lista descoberta, cai na fixa. Modelo que a conta não oferece: o preparo para antes de abrir e pergunta (modelOffer). | — |
 | `onClick={config.acceptModelOffer}` (button) | clique | "Usar Y": troca o modelo pelo sucessor que a CLI indicou, pelo da mesma família ou pelo Padrão; com um preset (não nativo) ativo, grava a troca no preset agora, depois do sim. (desabilitado: só aparece com modelOffer) | Falha ao gravar o preset fica no erro do useAgentPresets; o formulário já está com o modelo novo. | — |
 | `onClick={config.keepModel}` (button) | clique | "Manter X": abre com o modelo escolhido nesta conta sem perguntar de novo (a CLI decide). (desabilitado: só aparece com modelOffer) | Sem falha própria; se a conta não tiver o modelo, a CLI falha na primeira mensagem. | — |
 | `aria-label="Esforço de raciocínio"` (select) | clique | Grava o nível de esforço passado à CLI; o menu tem busca. (desabilitado: some quando o modelo não tem níveis) | Sem falha própria. | — |
@@ -2992,6 +2988,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
+| `Voltar ao catálogo` (button) | clique | Só no cartão de uma entrada sem instalação (por exemplo, Filesystem aberto pela busca do registro): volta à lista. | Nenhuma: só troca a tela. | — |
 | `aria-label={`Ver e instalar ${felixo.nome}`}` (button) | clique | Abre a tela de confiança da entrada; desligado quando a entrada não roda neste sistema. | sem falha própria | — |
 | `requestCanvasTool(felixo.funcao?.abre as CanvasTool)` (button) | clique | Item nativo do catálogo: abre a ferramenta do canvas que ele indica, sem instalar nada. | sem falha própria; função desconhecida não ganha botão e o validador recusa a entrada. | — |
 | `aria-label={`Desinstalar ${felixo.nome}`}` (button) | clique | Depois da confirmação, mcp-catalog:uninstall apaga cadastro, segredos e arquivos e mostra o que revogar fora do app. | role="status" com a recusa; arquivos em uso saem na próxima abertura do app. | — |
@@ -3345,15 +3342,15 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Geral (Configurações)
 
 - **ID:** `settings-geral` · **Dono:** `src/features/settings/topicos/Geral.tsx`
-- **Persistência:** processo principal: settings do SQLite app.closeBehavior, app.onboardingAutoOpen e app.autoDownloadUpdates; seções embutidas (Iniciar com o sistema, Idioma) persistem por conta própria (item de login do sistema; localStorage felixo-ai-core.locale)
-- **IPC:** `app:get-close-behavior`, `app:set-close-behavior`, `onboarding:get-auto-open`, `onboarding:set-auto-open`, `updates:get-status`, `updates:check`, `updates:download`, `updates:set-auto-download`, `app:get-version`, `app:relaunch`
-- **Depende de:** `window.felixo.closeBehavior`, `window.felixo.onboarding`, `window.felixo.updates`, `useUpdateStatus`, `useAppVersion`, `onboardingStore`, `closeSettings`, `resultadoDeIpc`, `FelixoSelect`, `FelixoToggle`, `RelaunchButton`, `AutoStartSection`, `LanguageField`
+- **Persistência:** processo principal: settings do SQLite app.closeBehavior, app.onboardingAutoOpen, app.autoDownloadUpdates e app.cliAutoInstall; seções embutidas (Iniciar com o sistema, Idioma) persistem por conta própria (item de login do sistema; localStorage felixo-ai-core.locale)
+- **IPC:** `app:get-close-behavior`, `app:set-close-behavior`, `onboarding:get-auto-open`, `onboarding:set-auto-open`, `updates:get-status`, `updates:check`, `updates:download`, `updates:set-auto-download`, `clis:get-auto-install`, `clis:set-auto-install`, `app:get-version`, `app:relaunch`
+- **Depende de:** `window.felixo.closeBehavior`, `window.felixo.onboarding`, `window.felixo.updates`, `window.felixo.cliSetup`, `useUpdateStatus`, `useAppVersion`, `onboardingStore`, `closeSettings`, `resultadoDeIpc`, `FelixoSelect`, `FelixoToggle`, `RelaunchButton`, `AutoStartSection`, `LanguageField`
 - **Sobreposição:** Tópico dentro do diálogo Configurações (z-60), sem camada própria; os seletores abrem popover próprio do FelixoSelect; o tutorial abre por cima do canvas só depois de o diálogo fechar
 - **Testes:** `src/features/settings/topicos/topicos.test.tsx`, `electron/core/close-behavior.test.cjs`, `electron/windows/tray-controller.test.cjs`, `electron/services/auto-updater.test.cjs`, `electron/services/onboarding-ipc-handlers.test.cjs`, `src/features/updates/update-presentation.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Iniciar com o sistema, Ao fechar a janela, Idioma (rotulado "Parcial"), Abrir o tutorial no primeiro uso, Redefinir tutoriais e Atualizações (versão, última verificação, estado), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente |
+| normal | Iniciar com o sistema, Ao fechar a janela, Idioma (rotulado "Parcial"), Abrir o tutorial no primeiro uso, Redefinir tutoriais, Atualizações (versão, última verificação, estado) e Instalar e atualizar as CLIs sozinho (desligada, um aviso diz o que deixa de funcionar), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente |
 | loading | Ao fechar a janela mostra "Carregando…" e o tutorial/atualizações ficam sem a chave até o processo principal responder |
 | error | role=alert com a mensagem do processo principal quando uma escolha não grava; a escolha mostrada continua a que vale |
 | pending | Redefinir tutoriais mostra a confirmação na própria tela (role=group); depois de mudar o tutorial automático aparece o "Reiniciar agora" (vale na próxima abertura) |
@@ -3370,6 +3367,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={check}` (button) | clique | Verificar agora: updates.check → updates:check → autoUpdater.checkForUpdates; o status volta por updates:status (a linha "Última verificação" só muda quando a checagem chega ao servidor) (desabilitado: Verificando, baixando, updater desligado (app de desenvolvimento) ou sem a ponte) | Falha vira o toast de ação com a mensagem e o status "error" do updater | — |
 | `onClick={() => void download()}` (button) | clique | Baixar agora: updates.download → updates:download → autoUpdater.downloadUpdate; só aparece com uma versão encontrada e "baixar automaticamente" desligado | Sem versão encontrada o processo principal recusa; com erro de rede o status vira "error" e a mensagem aparece em role=alert | — |
 | `label="Baixar atualizações automaticamente"` (toggle) | clique | updates.setAutoDownload grava app.autoDownloadUpdates (SQLite) e muda autoUpdater.autoDownload na hora; desligado, a versão encontrada espera o Baixar agora e o aviso manda para Configurações → Geral (desabilitado: Antes do primeiro status do updater ou sem a ponte) | Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave segue o status do updater | — |
+| `label="Instalar e atualizar as CLIs sozinho"` (toggle) | clique | cliSetup.setAutoInstall grava app.cliAutoInstall (SQLite); desligada, a rodada de abertura, a nova tentativa e o reparo antes de abrir um terminal não acontecem (o que já está rodando termina; Tentar de novo e Instalar continuam); ligada, uma rodada começa na hora | Não booleano é recusado; com falha de IPC ou do banco a mensagem aparece em role=alert e a chave não muda; sem conseguir ler (ou sem a ponte) a chave não é desenhada | — |
 
 ### Aparência (Configurações)
 
@@ -3994,7 +3992,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `41591f95-497e-8166-84cb-cf8af3736c2b` — 1 lacuna
 - `41a91f95-497e-8182-b7f6-eeaf764195c5` — 1 lacuna
 - `41b91f95-497e-8109-9ae0-e01470ee50d4` — 1 lacuna
-- `41b91f95-497e-81c5-bc4d-c151f42dc82c` — 1 lacuna
 - `41b91f95-497e-81c9-b12f-edb0b8ed0b2d` — 1 lacuna
 - `41c91f95-497e-8120-9fbf-d6db17ae781b` — 1 lacuna
 - `41c91f95-497e-8121-a191-d493fb08519b` — 1 lacuna
