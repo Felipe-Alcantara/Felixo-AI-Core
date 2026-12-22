@@ -8,6 +8,8 @@
  * Os cenarios do tutorial do canvas ficam em `canvas-smoke-onboarding.cjs`:
  * a sessao A (esta) com a abertura automatica suprimida, e uma sessao B com
  * perfil novo e `FELIXO_DEVTOOLS_ONBOARDING=1` para o primeiro uso de verdade.
+ * O safe mode depois de o app ser encerrado por fora fica em
+ * `canvas-smoke-recuperacao.cjs` (sessão R, perfil novo).
  * A cadeia de contas fica em `canvas-smoke-contas.cjs` (sessão C, perfil novo
  * com a CLI roteirizada no processo principal). A escolha de destino dos
  * links fica em `canvas-smoke-links.cjs` (sessão D, outro perfil novo com a
@@ -75,6 +77,7 @@ const { RECORDINGS_DIR, criarSessaoDaLeitura } = require('./canvas-smoke-leitura
 const { criarSessaoDoNotion } = require('./canvas-smoke-notion.cjs')
 const { criarSessaoDaGaveta } = require('./canvas-smoke-gaveta.cjs')
 const { criarSessaoDeJanelas } = require('./canvas-smoke-janelas.cjs')
+const { checarSafeModeDepoisDoEncerramento } = require('./canvas-smoke-recuperacao.cjs')
 const { checarRetomadaDepoisDaQueda } = require('./canvas-smoke-retomada.cjs')
 const { CODEX_HOME: CONVERSAS_CODEX_HOME, checarListaDeConversas } = require('./canvas-smoke-conversas.cjs')
 const { checarSobreposicoesDoInventario } = require('./canvas-smoke-sobreposicoes.cjs')
@@ -138,7 +141,7 @@ const PROMPTS_SESSION_ENV = { ...CONTAS_SESSION_ENV, ...ambienteDaImagem() }
 // Sessão F: a mesma CLI roteirizada, tocando as gravações reais de CLI.
 const LEITURA_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_TERMINAL_RECORDINGS: RECORDINGS_DIR }
 const SESSOES = new Set(
-  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,M,N').split(',').map((sessao) => sessao.trim().toUpperCase()),
+  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,M,N,R').split(',').map((sessao) => sessao.trim().toUpperCase()),
 )
 const rodar = (sessao) => SESSOES.has(sessao)
 const DEVTOOLS_LAUNCH_TIMEOUT_MS = 60_000
@@ -320,14 +323,18 @@ function abrirDevtools(extras = []) {
   ])
 }
 
-/** Mata o app sem aviso, como numa queda, e o reabre no mesmo perfil isolado. */
-async function derrubarEReabrir() {
+/**
+ * Encerra o app e o reabre no mesmo perfil isolado: sem aviso, como numa queda,
+ * ou, com `fechar`, pelo fechamento normal que ele disparar.
+ */
+async function derrubarEReabrir(fechar) {
   const { pid } = readState()
+  if (fechar) await fechar()
   // Windows: a árvore inteira. Nos outros, o grupo do processo destacado.
-  if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
+  else if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
   else process.kill(-pid, 'SIGKILL')
-  if (!(await esperarAte(() => !isProcessAlive(pid), { timeoutMs: 10_000 }))) {
-    throw new Error(`[canvas-smoke] o app (pid ${pid}) não morreu`)
+  if (!(await esperarAte(() => !isProcessAlive(pid), { timeoutMs: 30_000 }))) {
+    throw new Error(`[canvas-smoke] o app (pid ${pid}) não ${fechar ? 'fechou sozinho' : 'morreu'}`)
   }
   abrirDevtools(['--reuse-profile'])
   return connect(readState())
@@ -2399,8 +2406,8 @@ function failureScreenshotPath(failureName, attempt) {
 async function comPaginaDaSessao(failureName, action, attempt = 1) {
   let conexao = await connect(readState())
   // O app cai e volta (sessão M): a captura e o fechamento passam a valer para a instância nova.
-  const reabrir = async () => {
-    conexao = await derrubarEReabrir()
+  const reabrir = async (fechar) => {
+    conexao = await derrubarEReabrir(fechar)
     return conexao.page
   }
   try {
@@ -2578,6 +2585,14 @@ const SESSIONS = [
     summary: 'janelas destacadas (L1–L8): destacar, voltar, principal sem quadros, menu de link e recarga',
     env: CONTAS_SESSION_ENV,
     run: (page) => criarSessaoDeJanelas({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
+  },
+  {
+    // O safe mode depois de o app ser encerrado por fora, em canvas-smoke-recuperacao.cjs. Perfil novo, sem variável extra.
+    letter: 'R',
+    failureName: 'canvas-smoke-failure-recuperacao',
+    summary: 'safe mode (R1–R4): encerrado por fora, liga o Modo Performance, avisa e preserva o bloco; fechar normalmente não repete o aviso; desligar à mão vale na abertura seguinte',
+    env: {},
+    run: (page, reabrir) => checarSafeModeDepoisDoEncerramento({ page, reabrir, checarMontagem, timeoutMs: 30_000 }),
   },
   {
     // A retomada do workflow com o app derrubado no meio do trabalho, em canvas-smoke-retomada.cjs: a mesma CLI
