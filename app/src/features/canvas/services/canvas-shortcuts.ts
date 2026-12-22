@@ -93,6 +93,13 @@ export function resolveNumberBuffer(
   return { number, final: number * 10 > total }
 }
 
+/** Dica do selo #N: como chegar a este agente pelo teclado (`Alt+dígito` só vai até 9). */
+export function agentNumberHint(number: number, platform: ShortcutPlatform): string {
+  return number <= 9
+    ? `${formatShortcutKeys(`Alt+${number}`, platform)} abre este agente`
+    : `${formatShortcutKeys('Alt+Q', platform)} e depois ${number} abre este agente`
+}
+
 // ── Lista da folha de atalhos ──────────────────────────────────────────────
 
 export type ShortcutEntry = {

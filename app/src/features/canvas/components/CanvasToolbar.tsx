@@ -61,6 +61,7 @@ import type {
   NewTerminalOptions,
 } from '../services/new-terminal-options'
 import type { AnchorId } from '../../onboarding/onboarding-catalog'
+import { formatShortcutKeys } from '../services/canvas-shortcuts'
 import { helpButtonLabel, helpMenuControls } from '../../onboarding/onboarding-help-label'
 import { OnboardingErrorBoundary } from '../../onboarding/OnboardingErrorBoundary'
 import { loadOnboardingUi, onboardingStore, useOnboardingNovelties } from '../../onboarding/onboarding-store-proxy'
@@ -195,6 +196,7 @@ export function CanvasToolbar({
   const importInputRef = useRef<HTMLInputElement>(null)
   const appVersion = useAppVersion()
   const help = useHelpMenu()
+  const platform = window.felixo?.platform ?? 'linux'
 
   const toggleSidebar = () => onSidebarCollapsedChange(!sidebarCollapsed)
 
@@ -229,7 +231,7 @@ export function CanvasToolbar({
           aria-valuemax={sidebarResize.maxWidth}
           aria-description="Use as setas para ajustar e Home para restaurar a largura padrão."
           tabIndex={0}
-          title="Arraste para redimensionar; dois cliques para a largura padrão"
+          title="Arraste para redimensionar; dois cliques para a largura padrão. Teclado: setas (Shift: passo maior) e Home"
           data-felixo-sidebar-resize-handle
           className={`felixo-resize-handle ${sidebarResize.resizing ? 'is-resizing' : ''}`}
         />
@@ -252,6 +254,7 @@ export function CanvasToolbar({
         </ActivityRailButton>
         <ActivityRailButton
           label="Buscar"
+          hint={formatShortcutKeys('Mod+K', platform)}
           onClick={() => onSelectTool('search')}
           dataCanvasToolTrigger="search"
         >
@@ -266,6 +269,7 @@ export function CanvasToolbar({
         </ActivityRailButton>
         <ActivityRailButton
           label={notificationCount > 0 ? `Notificações (${notificationCount})` : 'Notificações'}
+          hint={`${formatShortcutKeys('Alt+N', platform)} vai ao próximo agente que precisa de você`}
           active={activeTool === 'notifications'}
           onClick={() => onSelectTool('notifications')}
           highlight={notificationCount > 0}
@@ -392,6 +396,7 @@ export function CanvasToolbar({
             <NamedCreateButton
               icon={<Group size={16} />}
               buttonLabel="Grupo"
+              title="Cria uma moldura; arraste um bloco para dentro dela para agrupar"
               placeholder="Nome do grupo (opcional)"
               onCreate={onAddGroup}
             />
@@ -415,7 +420,7 @@ export function CanvasToolbar({
                 className={TOOLBAR_BUTTON_CLASS}
                 title={
                   canvasMode === 'select'
-                    ? 'Modo seleção — Q para mover a tela'
+                    ? 'Modo seleção — Q para mover a tela; Shift+clique seleciona vários'
                     : 'Modo mover tela — Q para selecionar'
                 }
               >
@@ -536,6 +541,7 @@ function ActivityRailButton({
   tourAnchor,
   helpTrigger = false,
   buttonRef,
+  hint,
 }: {
   label: string
   active?: boolean
@@ -564,6 +570,8 @@ function ActivityRailButton({
   /** Marca o botão Ajuda: o tutorial devolve o foco a ele quando fecha. */
   helpTrigger?: boolean
   buttonRef?: Ref<HTMLButtonElement>
+  /** Atalho ligado ao botão: aparece só na dica, o nome acessível continua o `label`. */
+  hint?: string
 }) {
   return (
     <button
@@ -573,7 +581,7 @@ function ActivityRailButton({
         highlight ? 'felixo-activity-rail-button-highlight' : ''
       }`}
       onClick={onClick}
-      title={label}
+      title={hint ? `${label} (${hint})` : label}
       aria-label={label}
       {...(dataCanvasToolTrigger
         ? { 'data-canvas-tool-trigger': dataCanvasToolTrigger }

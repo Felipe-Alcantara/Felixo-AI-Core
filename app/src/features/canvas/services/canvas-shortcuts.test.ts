@@ -4,6 +4,7 @@ import type { SessionSnapshot } from '../terminal/terminal-session-store'
 import {
   CANVAS_SHORTCUTS,
   formatShortcutKeys,
+  agentNumberHint,
   nextPendingNode,
   resolveNumberBuffer,
   shortcutActionFromEvent,
@@ -96,6 +97,11 @@ describe('formatShortcutKeys e registro', () => {
     expect(formatShortcutKeys('Mod+K', 'win32')).toBe('Ctrl+K')
     expect(formatShortcutKeys('Alt+Shift+Z', 'darwin')).toBe('⌥⇧Z')
     expect(formatShortcutKeys('Shift+↑ / Shift+↓', 'linux')).toBe('Shift+↑ / Shift+↓')
+  })
+  it('a dica do selo #N ensina a tecla que abre aquele agente, também acima de 9', () => {
+    expect(agentNumberHint(3, 'win32')).toBe('Alt+3 abre este agente')
+    expect(agentNumberHint(9, 'darwin')).toBe('⌥9 abre este agente')
+    expect(agentNumberHint(12, 'linux')).toBe('Alt+Q e depois 12 abre este agente')
   })
   it('ids únicos', () => {
     const ids = CANVAS_SHORTCUTS.map((entry) => entry.id)

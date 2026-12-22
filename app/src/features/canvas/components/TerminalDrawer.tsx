@@ -318,7 +318,7 @@ function MosaicDividerHandle({
           ? 'Setas para esquerda e direita redimensionam (Shift: passo maior); Home divide ao meio.'
           : 'Setas para cima e para baixo redimensionam (Shift: passo maior); Home divide ao meio.'
       }
-      title="Arraste para redimensionar; dois cliques dividem ao meio"
+      title="Arraste para redimensionar; dois cliques dividem ao meio. Teclado: setas (Shift: passo maior) e Home"
       data-felixo-mosaic-divider={divider.path || 'raiz'}
       className={`felixo-mosaic-divider ${row ? 'is-row' : 'is-column'} ${dragging ? 'is-dragging' : ''}`}
       style={
@@ -773,7 +773,7 @@ export function TerminalDrawer({
       onClick={close}
       className="felixo-btn-icon felixo-header-btn"
       aria-label="Fechar terminal"
-      title={solo ? 'Fechar terminal' : 'Fechar a gaveta (os agentes seguem rodando)'}
+      title={solo ? 'Fechar terminal (Esc, fora do terminal)' : 'Fechar a gaveta (os agentes seguem rodando). Esc, fora do terminal, também fecha'}
     >
       <X size={16} />
     </button>
@@ -833,7 +833,7 @@ export function TerminalDrawer({
           aria-valuemax={getDrawerMaxWidth(window.innerWidth)}
           aria-description="Seta para esquerda amplia, seta para direita reduz e Home restaura o tamanho padrão."
           tabIndex={0}
-          title="Arraste para redimensionar; dois cliques para a largura padrão"
+          title="Arraste para redimensionar; dois cliques para a largura padrão. Teclado: setas (Shift: passo maior) e Home"
           data-felixo-terminal-drawer-resize-handle
           className={`felixo-resize-handle felixo-resize-handle--left ${resizing ? 'is-resizing' : ''}`}
         />
@@ -897,6 +897,9 @@ export function TerminalDrawer({
                   {fullscreenItem}
                   {drawerWindowItems}
                 </HeaderMenuGroup>
+                <p className="felixo-header-menu-tip">
+                  Arraste o cabeçalho de um painel para dividir ou trocar de lugar. Alt+Shift+setas mudam o painel em foco.
+                </p>
               </HeaderMenu>
             )}
             {closeButton}
@@ -1477,11 +1480,17 @@ function TerminalPane({
                   )}
                 </HeaderMenuGroup>
               )}
-              <p
-                className="felixo-header-menu-tip"
-                title="Ctrl+clique (Windows/Linux), Cmd+clique (macOS) ou clique direito sobre um link: escolher entre navegador, Página Web ou copiar"
-              >
-                Links: Ctrl/⌘+clique no terminal
+              <p className="felixo-header-menu-tip">
+                <span
+                  className="block"
+                  title="Ctrl+clique (Windows/Linux), Cmd+clique (macOS) ou clique direito sobre um link: escolher entre navegador, Página Web ou copiar"
+                >
+                  Links: Ctrl/⌘+clique no terminal
+                </span>
+                <span className="block">Ctrl/⌘+A: seleciona o que você digitou</span>
+                <span className="block">Shift+Enter: quebra a linha</span>
+                <span className="block">Ctrl/⌘+C: copia a seleção; sem ela, Ctrl+C interrompe</span>
+                <span className="block">Ctrl/⌘+V: cola texto ou imagem</span>
               </p>
             </HeaderMenu>
           )}

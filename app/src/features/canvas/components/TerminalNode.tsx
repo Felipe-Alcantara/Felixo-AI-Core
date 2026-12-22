@@ -16,6 +16,7 @@ import {
   Info,
 } from 'lucide-react'
 import { NodeHeader } from './NodeHeader'
+import { agentNumberHint } from '../services/canvas-shortcuts'
 import { usePerformanceMode } from '../../shared/performance/performance-mode-context'
 import { ProviderMark } from '../../shared/brand/ProviderMark'
 import { configuredAgentModel, providerIdentity } from '../../shared/brand/provider-identity'
@@ -387,7 +388,11 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
       </NodeHeader>
 
       <div className="felixo-node-context" title={nodeData.cwd}>
-        {typeof nodeData.terminalIndex === 'number' && <span className="felixo-node-index">#{nodeData.terminalIndex}</span>}
+        {typeof nodeData.terminalIndex === 'number' && (
+          <span className="felixo-node-index" title={agentNumberHint(nodeData.terminalIndex, window.felixo?.platform ?? 'linux')}>
+            #{nodeData.terminalIndex}
+          </span>
+        )}
         <span className="felixo-node-context-name">{repository || provider.label}</span>
         {snapshot?.subject && (
           <span className="felixo-node-subject truncate text-(--f-core-white-soft)" data-terminal-subject title={snapshot.subject}>

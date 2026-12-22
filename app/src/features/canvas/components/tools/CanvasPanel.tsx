@@ -285,7 +285,7 @@ export function CanvasPanel({
           aria-valuemax={Math.min(maxWidth, viewportWidthLimit)}
           aria-description="Use as setas para ajustar e Home para restaurar o tamanho padrão."
           tabIndex={0}
-          title="Arraste para redimensionar; dois cliques para o tamanho padrão"
+          title="Arraste para redimensionar; dois cliques para o tamanho padrão. Teclado: setas (Shift: passo maior) e Home"
           className={`felixo-resize-handle ${resizing ? 'is-resizing' : ''}`}
         />
       )}
@@ -305,7 +305,7 @@ export function CanvasPanel({
           aria-valuemax={heightResize.maxHeight}
           aria-description="Use as setas para cima e para baixo para ajustar e Home para voltar à altura do conteúdo."
           tabIndex={0}
-          title="Arraste para ajustar a altura; dois cliques para a altura do conteúdo"
+          title="Arraste para ajustar a altura; dois cliques para a altura do conteúdo. Teclado: setas (Shift: passo maior) e Home"
           data-felixo-panel-height-handle={panelId}
           className={`felixo-resize-handle felixo-resize-handle--horizontal ${heightResize.resizing ? 'is-resizing' : ''}`}
         />

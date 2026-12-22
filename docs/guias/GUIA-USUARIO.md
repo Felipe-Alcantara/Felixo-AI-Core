@@ -1658,6 +1658,16 @@ macOS e no Windows, para que o pedido chegue ao painel correto.
 
 ### Navegação no canvas
 
+- **Atalhos e gestos nos próprios controles:** o campo de busca do topo mostra a
+  tecla (`Ctrl+K`, `⌘K` no macOS). Os outros aparecem na dica, com o ponteiro
+  parado sobre o controle: **Buscar** e **Notificações** (`Alt+N`) na faixa de
+  ícones; o número **#N** do cartão (`Alt+número`); **Selecionar** (Shift+clique);
+  **Grupo** (arrastar um bloco para dentro da moldura); a alça no cabeçalho de um
+  bloco (clique direito); **Abrir em janela** e **Mover para a próxima tela** no menu
+  do bloco; o título **Elementos** (`Shift+↑/↓` e `Shift+Enter`); o X da gaveta
+  (`Esc`); e as bordas de redimensionar (setas e `Home`). No menu **⋯** do terminal
+  estão escritos `Ctrl/⌘+A`, `Shift+Enter`, `Ctrl/⌘+C` e `Ctrl/⌘+V`; no menu **⋯**
+  da gaveta dividida, o arrasto do cabeçalho e `Alt+Shift+setas`.
 - **Buscar um bloco:** `Ctrl+K` (`Cmd+K` no macOS), também com o foco num terminal,
   o campo **Buscar blocos no canvas…** da barra do topo ou o botão de lupa **Buscar**
   da faixa de ícones abrem o painel **Pesquisar**, com o cursor no campo. Ele procura

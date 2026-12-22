@@ -616,7 +616,7 @@ export function TerminalsPanel({
         <button
           type="button"
           onClick={toggleCollapsed}
-          title="Recolher elementos"
+          title="Recolher elementos. Shift+↑/↓ troca de elemento; na lista, Shift+Enter abre"
           aria-label="Recolher elementos"
           aria-expanded={!effectiveCollapsed}
           tabIndex={effectiveCollapsed ? -1 : 0}

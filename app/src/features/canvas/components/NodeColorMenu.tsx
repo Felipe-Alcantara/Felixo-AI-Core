@@ -9,6 +9,8 @@ import {
 import type { FrameColor } from '../types'
 import { proximoItemDoMenu } from '../services/menu-keyboard'
 import { useDismissOnOutside } from '../../shared/focus/useDismissOnOutside'
+import { DICA_DE_DESTACAR } from '../../shared/janelas/atalhos-de-janela'
+import { formatShortcutKeys } from '../services/canvas-shortcuts'
 
 /** Itens do menu que o teclado percorre, na ordem do DOM (o "Sem cor" some do percurso quando desabilitado). */
 const ITENS = '[role^=menuitem]:not(:disabled)'
@@ -120,6 +122,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
           type="button"
           role="menuitem"
           onClick={onOpenWindow}
+          title={DICA_DE_DESTACAR}
           className="mt-1 w-full rounded-sm border-t border-white/10 px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
           Abrir em janela
@@ -130,6 +133,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
           type="button"
           role="menuitem"
           onClick={onMoveToScreen}
+          title={`${formatShortcutKeys('Mod+Alt+M', window.felixo?.platform ?? 'linux')} leva a seleção para a próxima tela`}
           className="mt-1 w-full rounded-sm border-t border-white/10 px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
           Mover para a próxima tela

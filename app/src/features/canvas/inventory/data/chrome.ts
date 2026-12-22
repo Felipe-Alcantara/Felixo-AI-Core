@@ -151,7 +151,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: TOOLBAR,
     states: {
-      normal: 'Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Atalhos, Configurações e recolher/expandir no de baixo. Com a janela baixa (altura mínima de 500 px) o trilho rola em vez de recortar os últimos ícones (overflow-y: auto, sem barra visível).',
+      normal: 'Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Atalhos, Configurações e recolher/expandir no de baixo. A dica de Buscar traz Ctrl+K e a de Notificações ensina Alt+N. Com a janela baixa (altura mínima de 500 px) o trilho rola em vez de recortar os últimos ícones (overflow-y: auto, sem barra visível).',
       pending: 'Sino com notificationCount > 0: badge numérico e contorno pulsante (felixo-activity-rail-button-highlight); Ajuda com novidades: ponto e rótulo com a contagem (helpButtonLabel).',
       success: 'Botão da ferramenta aberta com is-active (Notificações, Atalhos, Ajuda e menu do canvas); aria-expanded nos que alternam.',
     },
@@ -393,7 +393,7 @@ export const chromeSurfaces: InventoryElement[] = [
       {
         locator: 'Modo seleção — Q para mover a tela',
         kind: 'button',
-        effect: 'onToggleMode alterna canvasMode entre "select" (arrastar no fundo desenha caixa de seleção) e "pan" (arrastar move a tela, cursor de mão); o rótulo vira "Selecionar"/"Mover". Mesmo efeito da tecla Q com foco no canvas.',
+        effect: 'onToggleMode alterna canvasMode entre "select" (arrastar no fundo desenha caixa de seleção) e "pan" (arrastar move a tela, cursor de mão); o rótulo vira "Selecionar"/"Mover". Mesmo efeito da tecla Q com foco no canvas. A dica cita Q e, no modo seleção, Shift+clique.',
         failure: 'Sem falha própria; o modo não persiste entre sessões.',
       },
       {
@@ -579,7 +579,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: 'src/features/canvas/components/CanvasTopbar.tsx',
     states: {
-      normal: 'Faixa de 3rem com a marca, o campo "Buscar blocos no canvas…" centralizado e, à direita, o botão de ditado.',
+      normal: 'Faixa de 3rem com a marca, o campo "Buscar blocos no canvas…" centralizado, com a tecla à vista (Ctrl+K, ⌘K no macOS), e, à direita, o botão de ditado.',
     },
     controls: [
       {

@@ -51,7 +51,9 @@ export function NodeHeader({
     <div
       className={`felixo-node-header ${NODE_DRAG_HANDLE_CLASS} flex cursor-grab items-center gap-1.5 px-2 py-1 text-xs active:cursor-grabbing ${className ?? ''}`}
     >
-      <GripVertical size={12} className="felixo-node-grip shrink-0" aria-hidden />
+      <span className="flex shrink-0" title={superficie?.destacada ? undefined : 'Arraste para mover; clique direito no bloco: mais opções'}>
+        <GripVertical size={12} className="felixo-node-grip" aria-hidden />
+      </span>
       {icon && <span className="felixo-node-identity shrink-0">{icon}</span>}
       {editable ? (
         <TitleInput
