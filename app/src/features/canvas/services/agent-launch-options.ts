@@ -19,6 +19,7 @@
  * Luna doesn't, so effort options must be looked up per model, not per agent.
  */
 import { buildFolderArgs, type AgentFolder } from './agent-folders'
+import { translate } from '../../i18n/i18n-store'
 
 export type AgentId = 'claude' | 'codex' | 'gemini' | 'antigravity' | 'opencode' | 'hermes' | 'openia'
 
@@ -113,7 +114,9 @@ export const AGENTS: AgentDefinition[] = [
     models: [],
     effortLevels: null,
     terminalOnly: true,
-    note: 'Modelo e login são os do próprio OpenCode. Por padrão ele já age sem pedir confirmação; o Yolo (2.0 ou mais novo) só dispensa as regras de "perguntar" que você configurou nele.',
+    get note() {
+      return translate('agentes.lancar.opencode')
+    },
   },
   {
     id: 'hermes',
@@ -122,7 +125,9 @@ export const AGENTS: AgentDefinition[] = [
     models: [],
     effortLevels: null,
     terminalOnly: true,
-    note: 'Modelo e login são os do próprio Hermes (configure com "hermes setup"). O trabalho roda no serviço dele: fechar o bloco não interrompe a tarefa; use /stop antes.',
+    get note() {
+      return translate('agentes.lancar.hermes')
+    },
   },
   {
     id: 'openia',
@@ -198,7 +203,7 @@ export function supportsFastMode(agent: AgentDefinition | undefined, model: stri
  * Antigravity ficam sem frase: o contrato deles ainda não foi decidido/medido.
  */
 export function fastModeUnavailableNote(agent: AgentDefinition | undefined): string | null {
-  return agent?.id === 'gemini' ? 'O Gemini CLI não tem modo fast.' : null
+  return agent?.id === 'gemini' ? translate('agentes.lancar.geminiSemFast') : null
 }
 
 const ALL_EFFORT_LEVELS: ReadonlySet<string> = new Set<EffortLevel>(['low', 'medium', 'high', 'max', 'xhigh', 'ultra'])

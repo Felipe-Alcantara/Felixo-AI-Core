@@ -4,6 +4,7 @@ import type {
   ClaudeTerminalDefaultsChange,
   ClaudeTerminalDefaultsState,
 } from '../../shared/types/claude-terminal-defaults'
+import { translate } from '../../i18n/i18n-store'
 
 /** Escolha de uma opção: segue o nível de cima, usa o padrão do Claude ou um valor. */
 export const CHOICE_INHERIT = '__inherit'
@@ -46,18 +47,18 @@ export function optionOrigin(
 }
 
 export function describeOrigin(origin: OptionOrigin): string {
-  if (origin === 'account') return 'Exceção desta conta'
-  if (origin === 'app') return 'Escolha para o app todo'
-  if (origin === 'app-default') return 'Padrão do app'
-  return 'Padrão do Claude'
+  if (origin === 'account') return translate('agentes.padroes.excecao')
+  if (origin === 'app') return translate('agentes.padroes.appTodo')
+  if (origin === 'app-default') return translate('agentes.padroes.doApp')
+  return translate('agentes.padroes.doClaude')
 }
 
 /** Rótulo de "sem escolha": o valor que o app aplica sozinho (ex.: "Ligado (padrão do app)") ou o padrão do Claude. */
 export function inheritLabel(option: ClaudeConfigOption, scope: DefaultsScope): string {
-  if (scope.accountId !== null) return 'Seguir o padrão do app'
-  if (option.appDefault === undefined) return 'Padrão do Claude'
+  if (scope.accountId !== null) return translate('agentes.padroes.seguirApp')
+  if (option.appDefault === undefined) return translate('agentes.padroes.doClaude')
   const label = option.options.find((candidate) => candidate.value === option.appDefault)?.label ?? String(option.appDefault)
-  return `${label} (padrão do app)`
+  return translate('agentes.padroes.comDoApp', { label })
 }
 
 /** Converte a escolha do seletor na mudança que o processo principal grava. */
@@ -75,11 +76,11 @@ export function changeForChoice(
 }
 
 export function formatClaudeDefault(option: ClaudeConfigOption): string {
-  if (option.claudeDefault === null) return 'sem padrão fixo'
+  if (option.claudeDefault === null) return translate('agentes.padroes.semFixo')
   const label = option.options.find((candidate) => candidate.value === option.claudeDefault)?.label
   // O catálogo tira da lista o valor que o app não sabe forçar, e o padrão do Claude pode ser ele.
   if (label) return label
-  if (typeof option.claudeDefault === 'boolean') return option.claudeDefault ? 'Ligado' : 'Desligado'
+  if (typeof option.claudeDefault === 'boolean') return option.claudeDefault ? translate('agentes.padroes.ligado') : translate('agentes.padroes.desligado')
   return option.claudeDefault
 }
 
