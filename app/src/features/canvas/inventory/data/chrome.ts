@@ -1173,15 +1173,16 @@ export const chromeSurfaces: InventoryElement[] = [
     owner: 'src/features/canvas/components/CanvasSurfacesProvider.tsx',
     states: {
       normal: 'Painel, gaveta e inspector publicam a largura desejada (reportPanelWidth, reportDrawerWidth, reportInspectorWidth) e o provider divide o espaço numa passada só (splitHorizontalSpace), com a sidebar como toolbarWidth. Quando os pisos não cabem, resolveAutoCollapse leva a sidebar ao trilho ou Elementos ao puck; o que a pessoa abre à mão fica, e tudo volta quando cabe. Publica também área livre, reserva do dock e tamanho do Mini Map.',
-      error: 'Clamp ao vivo (detectLiveLayoutClamp): a primeira entrada em cada regra vira log warn "canvas:layout-clamp" no QA Logger; falha ao gravar o log é engolida de propósito.',
+      error: 'Clamp ao vivo (detectLiveLayoutClamp): a primeira entrada em cada regra vira log warn "canvas:layout-clamp" no QA Logger; largura de painel, gaveta, inspector ou janela (e topo do dock) invertendo de sentido 20 vezes em 1 s vira log warn "canvas:layout-loop", no máximo um a cada 10 s por fonte, sem mexer na largura. Falha ao gravar o log é engolida de propósito.',
     },
     controls: [],
     persistence: ['nenhuma (estado de React; as larguras escolhidas persistem em cada superfície)'],
     ipc: ['qa-logger:log'],
-    dependsOn: ['CanvasSurfacesContext', 'splitHorizontalSpace', 'detectLiveLayoutClamp', 'freeCanvasArea', 'miniMapSize', 'dockReservedBottom'],
+    dependsOn: ['CanvasSurfacesContext', 'splitHorizontalSpace', 'detectLiveLayoutClamp', 'createLayoutLoopDetector', 'freeCanvasArea', 'miniMapSize', 'dockReservedBottom'],
     tests: [
       { file: 'src/features/canvas/services/canvas-surfaces.test.ts' },
       { file: 'src/features/canvas/services/layout-invariants.test.ts' },
+      { file: 'src/features/canvas/services/layout-loop-detector.test.ts' },
       { file: 'scripts/canvas-smoke.cjs', check: 'checarPainelNosDoisEixos' },
       { file: 'scripts/canvas-smoke.cjs', check: 'checarElementosAbertosEmViewportsCriticos' },
     ],

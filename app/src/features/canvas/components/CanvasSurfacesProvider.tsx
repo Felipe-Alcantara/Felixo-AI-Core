@@ -11,6 +11,7 @@ import {
   splitHorizontalSpace,
 } from '../services/canvas-surfaces'
 import { detectLiveLayoutClamp } from '../services/layout-invariants'
+import { createLayoutLoopDetector } from '../services/layout-loop-detector'
 import {
   DRAWER_CANVAS_STRIP,
   DRAWER_LAYOUT_BREAKPOINT,
@@ -123,6 +124,24 @@ export function CanvasSurfacesProvider({
       ),
     [desiredDrawer, desiredPanel, effectiveMinimumDrawerWidth, effectiveToolbarWidth, inspector, minimumCanvasWidth, viewport.width],
   )
+
+  // Olha o estado já consolidado, não a chamada de `report*`: a limpeza de cada efeito relata 0
+  // antes da largura nova, e contar as chamadas acusaria laço em todo arrasto.
+  const [loopDetector] = useState(createLayoutLoopDetector)
+
+  useEffect(() => {
+    const reported = {
+      painel: desiredPanel,
+      gaveta: desiredDrawer,
+      inspector: desiredInspector,
+      dock: dockTop,
+      janela: viewport.width,
+    }
+    for (const [source, value] of Object.entries(reported)) {
+      const entry = loopDetector.record(source, value)
+      if (entry) void window.felixo?.qaLogger?.log(entry).catch(() => {})
+    }
+  }, [desiredDrawer, desiredInspector, desiredPanel, dockTop, loopDetector, viewport.width])
 
   // Diagnóstico do clamp: só a transição pra um estado clampado vira log —
   // nunca a cada render (o comentário na task de origem foi explícito sobre

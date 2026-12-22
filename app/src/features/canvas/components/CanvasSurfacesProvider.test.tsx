@@ -1,11 +1,44 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useCanvasSurfaces } from '../hooks/canvas-surfaces-context'
 import { CanvasSurfacesProvider } from './CanvasSurfacesProvider'
 
 afterEach(cleanup)
+
+describe('aviso de largura que vai e volta', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    delete (window as { felixo?: unknown }).felixo
+  })
+
+  it('registra o laço e ignora o zero que a limpeza do efeito relata antes de cada largura', () => {
+    window.innerWidth = 1920
+    // Relógio parado: todos os relatos caem na mesma janela, sem depender da carga da máquina.
+    vi.spyOn(performance, 'now').mockReturnValue(1_000)
+    const log = vi.fn(() => Promise.resolve())
+    Object.assign(window, { felixo: { qaLogger: { log } } })
+    const { result } = renderHook(useCanvasSurfaces, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <CanvasSurfacesProvider toolbarWidth={288}>{children}</CanvasSurfacesProvider>
+      ),
+    })
+    const relata = (width: number) =>
+      act(() => {
+        result.current.reportPanelWidth(0)
+        result.current.reportPanelWidth(width)
+      })
+    const lacos = () => log.mock.calls.flat().filter((entry) => JSON.stringify(entry).includes('canvas:layout-loop'))
+
+    for (let i = 0; i < 40; i += 1) relata(260 + i * 4)
+    expect(lacos()).toEqual([])
+
+    for (let i = 0; i < 40; i += 1) relata(i % 2 ? 420 : 300)
+    expect(lacos()).toHaveLength(1)
+    expect(lacos()[0]).toMatchObject({ details: { fonte: 'painel' } })
+  })
+})
 
 describe('sidebar quando a gaveta aperta a janela', () => {
   it('recolhe sozinha, abre se a pessoa pedir e volta a recolher no próximo aperto', () => {

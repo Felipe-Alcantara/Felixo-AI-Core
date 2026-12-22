@@ -291,6 +291,12 @@ transparente (janela escondida estrangula o RAF a ~2 quadros/s). Os tempos absol
   `renderer-error-reporting.ts` o grava como `warn` com escopo `renderer:resize-observer-loop`,
   uma entrada por janela de 10 s com a contagem das omitidas, em vez de `error`. Se um dia
   subir para centenas por janela, é o sinal de laço real.
+- **Laço que passa só por efeitos do React** não gera esse aviso. Para ele, o
+  `CanvasSurfacesProvider` passa cada largura relatada, o topo do dock e a largura da janela por
+  `createLayoutLoopDetector` (`layout-loop-detector.ts`): 20 inversões de sentido em 1 s viram um
+  `warn` `canvas:layout-loop` no QA Logger, no máximo um a cada 10 s por fonte. Só registra. O
+  detector lê o estado consolidado, não a chamada de `report*`, porque a limpeza de cada efeito
+  relata 0 antes da largura nova.
 - **Não coberto por teste de componente:** os hooks de arrasto e os posicionadores de popover
   (o repositório não tem jsdom). A cobertura é a de lógica pura, a do ciclo do `fit` e a medição
   acima.
