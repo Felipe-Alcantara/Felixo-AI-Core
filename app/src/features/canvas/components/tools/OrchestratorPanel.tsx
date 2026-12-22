@@ -12,6 +12,7 @@ import {
   onOrchestratorSettingsPublished,
   publishOrchestratorSettings,
 } from '../../../shared/orchestrator/orchestrator-settings-storage'
+import { AgentAccessBadge } from '../../../shared/orchestrator/AgentAccessBadge'
 import type { OrchestratorSettings } from '../../../shared/types/models'
 
 type OrchestratorPanelProps = {
@@ -50,6 +51,8 @@ export function OrchestratorPanel({
   const spawnableModels = useOrchestratorModels()
   const [saved, setSaved] = useState(false)
   const [loading, setLoading] = useState(true)
+  // O que vale agora (gravado), e não o rascunho do formulário.
+  const [active, setActive] = useState<OrchestratorSettings | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -57,6 +60,7 @@ export function OrchestratorPanel({
     void loadOrchestratorSettings().then((settings) => {
       if (!cancelled) {
         setDraft(settings)
+        setActive(settings)
         setLoading(false)
       }
     })
@@ -66,7 +70,14 @@ export function OrchestratorPanel({
     }
   }, [])
 
-  useEffect(() => onOrchestratorSettingsPublished(setDraft), [])
+  useEffect(
+    () =>
+      onOrchestratorSettingsPublished((settings) => {
+        setDraft(settings)
+        setActive(settings)
+      }),
+    [],
+  )
 
   const save = useCallback(async () => {
     // A tela passa a mostrar o que foi gravado: 0 ou decimal em um limite vira
@@ -85,6 +96,12 @@ export function OrchestratorPanel({
       size="md"
       toolsMenuOpen={toolsMenuOpen}
     >
+      {active && (
+        <div className="mb-2">
+          <AgentAccessBadge settings={active} />
+        </div>
+      )}
+
       <LiveRuns />
 
       <OrchestrationBatchSection

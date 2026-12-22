@@ -277,7 +277,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     layer: 'panel',
     owner: `${TOOLS}/OrchestratorPanel.tsx`,
     states: {
-      normal: 'Execução ao vivo no topo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, cinco limites por execução, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais',
+      normal: 'Selo com o modo de permissão ativo dos agentes sem terminal ("Acesso total", "Confirma, menos o Claude" ou "Pede confirmação"), execução ao vivo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, cinco limites por execução, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais',
       loading: 'Até loadOrchestratorSettings resolver, "Carregando configurações…" ocupa o lugar do formulário',
       empty: '"Nenhuma orquestração ativa…" sem runs nem modelos limitados; "Nenhum modelo configurado para orquestração." sem modelo com cliType conhecido',
       error: 'Agente com status error ganha selo vermelho "erro"; modelo que bateu limite aparece em faixa âmbar com o reset previsto',

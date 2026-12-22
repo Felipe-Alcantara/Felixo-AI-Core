@@ -64,6 +64,7 @@ import {
   onOrchestratorSettingsPublished,
   saveOrchestratorSettings,
 } from '../../shared/orchestrator/orchestrator-settings-storage'
+import { AgentAccessBadge } from '../../shared/orchestrator/AgentAccessBadge'
 import { buildDocsIndexForProject, type DocsIndexEntry } from '../services/project-storage'
 import { useAppTheme } from '../../shared/theme/theme-context'
 import type {
@@ -1384,6 +1385,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
                 Canvas
               </button>
             )}
+            <AgentAccessBadge settings={orchestratorSettings} cliType={(turnModel ?? selectedModel)?.cliType} />
             <span className="rounded-full border border-white/10 px-2.5 py-1 text-[11px]">
               {runtimeLabel}
             </span>

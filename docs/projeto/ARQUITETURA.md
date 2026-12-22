@@ -401,6 +401,14 @@ geral) abre em `--permission-mode default --permission-prompt-tool stdio` e mand
 `-32601`. Formatos medidos no Claude Code 2.1.355 e no codex-cli 0.180.0-alpha.24 (testes
 `contrato` dos adaptadores).
 
+Acesso dos modos sem terminal: acesso total e o padrao, no main e na tela (as duas caixas de
+confirmacao nascem desmarcadas). `createSpawnPermissionContext` leva a escolha a
+`claudePermissionMode`, `codexFullAccess` e `geminiFullAccess`; sem escolha as tres ficam de fora
+e valem o padrao ou as variaveis `FELIXO_*`. Cada abertura registra o modo que saiu nos argumentos
+(`describeSpawnAccess`) na atividade da CLI e no QA log da conversa, e o Chat e o painel do
+Orquestrador mostram o modo em vigor (`AgentAccessBadge`). `codex exec` e o Gemini sem ACP nao
+conseguem perguntar e seguem com acesso total.
+
 Limites: permissao de Codex e Gemini (lida pela tela, que nao
 separa permissao de outra pergunta) fica so no selo e na notificacao. O prazo de
 10 min continua sendo o de cada fonte (`persistent-cli-session.cjs`).
