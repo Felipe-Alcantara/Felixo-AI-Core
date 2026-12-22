@@ -295,7 +295,10 @@ const { guardIpcSender } = require('./services/ipc-sender-guard.cjs')
 const { createSitePermissionBroker } = require('./services/webview-site-permissions.cjs')
 const { createDownloadDialogs, handleDownload } = require('./services/download-guard.cjs')
 const { createWebviewSitePermissionsRepository } = require('./services/storage/webview-site-permissions-repository.cjs')
-const { registerWebviewSitePermissionsIpcHandlers } = require('./services/webview-site-permissions-ipc-handlers.cjs')
+const {
+  observeUnansweredPermissions,
+  registerWebviewSitePermissionsIpcHandlers,
+} = require('./services/webview-site-permissions-ipc-handlers.cjs')
 const { startPerformanceRecovery } = require('./services/performance-recovery.cjs')
 
 // O mais cedo possível — antes de qualquer `ipcMain.handle` de outro módulo
@@ -612,6 +615,7 @@ app.on('web-contents-created', (_event, contents) => {
     observarPaginaWeb(contents)
     // "Tampermonkey nativo": os scripts que a pessoa aprovou rodam em toda página que casa com o @match.
     observarScripts(contents, anotarScript)
+    observeUnansweredPermissions(contents, () => webviewSitePermissions)
   }
 })
 
