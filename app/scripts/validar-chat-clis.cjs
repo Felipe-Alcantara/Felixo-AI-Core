@@ -31,14 +31,16 @@ const WINDOWS = process.platform === 'win32'
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-chat-clis-')))
 apagarAoSair(root)
 
-// Nada de conta, chave ou configuração da pessoa chega às CLIs: pasta pessoal e ambiente próprios.
+// Nada de conta, chave ou configuração da pessoa chega às CLIs, e nada do app vai para o perfil
+// dela: pasta pessoal, ambiente e dados próprios. `FELIXO_CLI_PATHS` fica, para achar CLI fora do PATH.
 for (const key of Object.keys(process.env)) {
-  if (/^(GEMINI|GOOGLE|ANTHROPIC|CLAUDE|OPENAI|CODEX|AWS_|AI_MEMORY|FELIXO_)/i.test(key)) delete process.env[key]
+  if (/^(GEMINI|GOOGLE|ANTHROPIC|CLAUDE|OPENAI|CODEX|AWS_|AI_MEMORY|FELIXO_(?!CLI_PATHS))/i.test(key)) delete process.env[key]
 }
 const home = path.join(root, 'home')
 fs.mkdirSync(home, { recursive: true })
 process.env.HOME = home
 process.env.USERPROFILE = home
+process.env.FELIXO_USER_DATA_DIR = path.join(root, 'dados-do-app')
 
 // O `ipcMain` do Electron vira um mapa de handlers; a janela, uma lista de eventos.
 const handlers = new Map()
@@ -48,7 +50,7 @@ require.cache[electronPath] = {
   filename: electronPath,
   loaded: true,
   exports: {
-    app: { getPath: () => root, getName: () => 'felixo-validacao', getVersion: () => '0.0.0', isPackaged: false },
+    app: { getPath: () => root, getName: () => 'felixo-validacao', getVersion: () => '0.0.0', isPackaged: false, on: () => {}, once: () => {} },
     ipcMain: { handle: (name, handler) => handlers.set(name, handler), on: () => {} },
   },
 }
