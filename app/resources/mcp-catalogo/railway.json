@@ -1,0 +1,109 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.railway/mcp",
+  "title": "Railway",
+  "description": "Ver se o seu site no Railway está no ar e por que um deploy falhou.",
+  "version": "1.0.0",
+  "repository": { "url": "https://github.com/railwayapp/cli", "source": "github" },
+  "websiteUrl": "https://docs.railway.com/reference/mcp-server",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.railway.com" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "railway",
+    "nome": "Railway",
+    "categoria": "programacao/hospedagem",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial",
+      "mantenedor": "Railway",
+      "registroOficial": "com.railway/mcp"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": ["workspace:member"],
+      "passos": [
+        "O login é no navegador e não pede chave nem token. Ele acontece depois de concluir aqui, pelo próprio agente.",
+        "Na tela do Railway, escolha o workspace e só os projetos que o agente pode ver.",
+        "No Gemini, digite /mcp auth railway no terminal do agente.",
+        "Depois peça ao agente: liste meus projetos do Railway."
+      ]
+    },
+    "preRequisitos": ["Uma conta no Railway. Conectar e consultar não cria nada no seu plano."],
+    "saude": { "tipo": "ferramenta", "ferramenta": "whoami" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [{ "id": "claude" }, { "id": "codex" }, { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável." }],
+    "ferramentasQueAgemFora": [],
+    "ferramentasLiberadas": [
+      "whoami",
+      "list-workspaces",
+      "list-projects",
+      "list-services",
+      "describe-environment",
+      "describe-service",
+      "get-service-config",
+      "get-status",
+      "environment-status",
+      "get-staged-changes",
+      "get-function-source-code",
+      "list-deployments",
+      "get-deployment-diagnosis",
+      "railql-schema",
+      "railql-query",
+      "railql-validate",
+      "get-observability-dashboard",
+      "list-monitors",
+      "get-tracing",
+      "get-tracing-coverage",
+      "list-domains",
+      "domain-status",
+      "list-tcp-proxies",
+      "list-variables",
+      "list-feature-flags",
+      "get-feature-flag",
+      "list-bucket-files",
+      "get-bucket-credentials",
+      "describe-database",
+      "get-database-stats",
+      "audit-database",
+      "list-service-backups",
+      "list-database-extensions",
+      "list-database-indexes",
+      "get-database-upgrade-status",
+      "get-database-password-rotation-progress",
+      "list-automations",
+      "get-automation",
+      "list-automation-triggers",
+      "list-automation-runs",
+      "get-automation-run",
+      "get-bill",
+      "search-docs",
+      "fetch-docs",
+      "search-templates",
+      "describe-template",
+      "list-changelog-entries",
+      "get-changelog-entry"
+    ],
+    "riscos": [
+      "Por aqui o agente só consulta: criar, apagar, publicar, reiniciar e mudar variável não chegam a ele, nem no modo yolo.",
+      "O agente lê os logs, os endereços e o código das funções dos projetos que você liberar no login. Log pode trazer senha ou dado de cliente que o seu site escreveu.",
+      "Pelo login no navegador, o Railway informa que entrega só os nomes das variáveis, sem os valores.",
+      "Texto de log, página ou registro que o agente lê pode tentar dar ordens a ele.",
+      "A trava vale só para as ferramentas desta conexão: o conector do claude.ai, o plugin, outro MCP do Railway e o que o agente fizer pelo terminal (como o comando railway) seguem sem ela."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": [
+        "Revogar o acesso nas configurações da sua conta do Railway. Isso invalida o login que o Claude, o Codex ou o Gemini guardaram."
+      ]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://docs.railway.com/reference/mcp-server",
+      "https://mcp.railway.com/.well-known/oauth-protected-resource",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.railway"
+    ]
+  }
+}

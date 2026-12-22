@@ -1208,6 +1208,40 @@ tenha na Stripe uma **área restrita** (sandbox), onde nada é dinheiro de verda
 
 #### ElevenLabs (voz paga por crédito)
 
+#### Railway: seu site está no ar? (só consulta)
+
+O catálogo traz o **Railway** oficial (`https://mcp.railway.com`): o agente vê se
+o site está no ar, lê os logs e explica por que um deploy falhou. O login é no
+navegador, sem terminal para instalar e sem colar token. Basta uma conta no
+Railway.
+
+1. Em **Configurações → Integrações → Catálogo → Railway**, siga **Ver e
+   instalar** até **Concluir**. O teste avisa que o servidor pede login: é o
+   esperado.
+2. Entre pelo agente: no **Claude**, `/mcp` → **railway** → **Authenticate**; no
+   **Codex**, **Entrar pelo Codex** na linha do Railway em **Meus MCPs**; no
+   **Gemini**, `/mcp auth railway`.
+3. Na tela do Railway, escolha o workspace e **só os projetos** que o agente pode
+   ver.
+4. Peça: "liste meus projetos do Railway". O preset **Plantão do meu site**
+   (Claude) responde se o site está no ar, o que mudou e por que falhou.
+
+- **O agente só consulta.** Criar, apagar, publicar, reiniciar e mudar variável
+  não são entregues a ele, nem no modo yolo, e ferramenta que o Railway criar
+  depois fica de fora até o app ser atualizado. Para mudar algo, use o painel do
+  Railway. O cadastro não é gravado nas CLIs do sistema.
+- No Claude a trava usa um hook: se a sua configuração dele desliga os hooks
+  (`disableAllHooks`), o terminal abre sem o Railway e diz por quê. O mesmo não
+  dá para perceber em um comando aberto com `--bare`: não use com o Railway.
+- Segundo o Railway, quem entra pelo navegador recebe só os **nomes** das
+  variáveis, sem os valores. Os logs vão para a conversa como estão: se o seu site
+  escreve senha ou dado de cliente no log, o agente lê.
+- A trava vale só para este cadastro. O conector do claude.ai, o plugin, outro MCP
+  do Railway e o comando `railway` no terminal seguem com as permissões deles.
+- Conectar e consultar não cria nada no seu plano. Para revogar o acesso, use as
+  configurações da sua conta no Railway.
+
+
 A entrada **ElevenLabs** liga o agente ao servidor oficial da empresa: narração,
 música, efeitos, imagem, vídeo e agentes de voz. Não há chave para copiar: depois
 de concluir, entre pelo navegador (no **Claude**, `/mcp` e **Authenticate**; no

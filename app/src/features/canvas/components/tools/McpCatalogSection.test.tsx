@@ -30,6 +30,7 @@ const FIGMA = require('../../../../../resources/mcp-catalogo/figma.json') as Mcp
 const HIGGSFIELD = require('../../../../../resources/mcp-catalogo/higgsfield.json') as McpCatalogEntry
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
+const RAILWAY = require('../../../../../resources/mcp-catalogo/railway.json') as McpCatalogEntry
 const GMAIL = require('../../../../../resources/mcp-catalogo/gmail.json') as McpCatalogEntry
 const DRIVE = require('../../../../../resources/mcp-catalogo/google-drive.json') as McpCatalogEntry
 const AGENDA = require('../../../../../resources/mcp-catalogo/google-agenda.json') as McpCatalogEntry
@@ -384,6 +385,23 @@ describe('catálogo de MCPs (tela)', () => {
     expect(document.querySelector('input[type="password"]')).toBeNull()
     const depois = screen.getByRole('group', { name: 'Instalação de Stripe' }).textContent ?? ''
     for (const trecho of ['marque só uma área restrita', '/mcp auth stripe', 'escolha “stripe” e Authenticate', 'Entrar pelo Codex']) {
+      expect(depois).toContain(trecho)
+    }
+  })
+
+  it('Railway: avisa que só consulta, sem chave, e que nada vai para os arquivos das CLIs', async () => {
+    montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: RAILWAY, instalado: false, compativel: true }] })) })
+    await act(async () => {})
+    await clicar('Ver e instalar Railway')
+    const antes = screen.getByRole('group', { name: 'Instalação de Railway' }).textContent ?? ''
+    for (const trecho of ['Só consulta: o agente recebe 48 ferramentas de leitura', 'o agente usa essas ferramentas sem perguntar', 'nada é gravado nos arquivos das CLIs']) {
+      expect(antes).toContain(trecho)
+    }
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(document.querySelector('input[type="password"]')).toBeNull()
+    const depois = screen.getByRole('group', { name: 'Instalação de Railway' }).textContent ?? ''
+    for (const trecho of ['só os projetos que o agente pode ver', '/mcp auth railway', 'escolha “railway” e Authenticate', 'Entrar pelo Codex']) {
       expect(depois).toContain(trecho)
     }
   })

@@ -433,6 +433,16 @@ describe('Pesquisa de mercado (nativo)', () => {
   })
 })
 
+describe('Plantão do meu site (nativo)', () => {
+  it('só abre com o Railway do app instalado, sem yolo e perguntando antes de ações de risco', () => {
+    const plantao = NATIVE_PRESETS.find((preset) => preset.id === 'native:plantao-site')!
+    expect(plantao.mcpIds).toEqual(['railway'])
+    expect(plantao.requirements).toEqual(['mcp:railway'])
+    expect(plantao.yolo).toBe(false)
+    expect(plantao.execution).toEqual({ confirmRisky: true })
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 

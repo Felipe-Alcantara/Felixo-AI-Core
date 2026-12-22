@@ -529,6 +529,28 @@ test('Stripe: nenhum dos três agentes recebe ferramenta que escreve, e o cadast
   assert.equal(ferramentasForaDaSessao.includes('stripe_api_read'), false)
 })
 
+test('Railway: OAuth sem segredo, e os três agentes recebem só a lista de leitura', async () => {
+  const { catalog, registry } = montar()
+  assert.deepEqual(await catalog.preparar('railway'), { ok: true })
+  await catalog.concluir('railway')
+  const [server] = registry.resolve(['railway'])
+  assert.equal(server.url, 'https://mcp.railway.com/')
+  assert.equal(server.gravarNasClis, false)
+  assert.deepEqual([server.segredos, server.cabecalhos], [[], {}])
+  const lista = server.ferramentasLiberadas
+  for (const nome of ['whoami', 'list-projects', 'get-deployment-diagnosis', 'railql-query', 'list-variables']) assert.ok(lista.includes(nome), nome)
+  // Guarda para quem editar a lista: nada que comece com verbo de escrita.
+  assert.deepEqual(lista.filter((nome) => /^(accept|cancel|connect|create|delete|deploy|disable|discard|drop|enable|generate|install|propose|purge|redeploy|rename|reply|reset|respond|restart|restore|retry|revert|run|set|test|uninstall|update|upgrade)\b/.test(nome)), [])
+
+  const plugin = claudeInjection([server], path.join('s', 'sessao.json')).files.find((file) => file.path.endsWith('hooks.json'))
+  const matcher = new RegExp(JSON.parse(plugin.content).hooks.PreToolUse[0].matcher)
+  const escrevem = ['delete-service', 'create-tcp-proxy', 'generate-domain', 'set-variables', 'accept-deploy', 'redeploy', 'railway-agent', 'create-support-thread', 'sandbox-check', 'get-bucket-file', 'list-webhooks', 'ferramenta-que-ainda-nao-existe']
+  for (const nome of escrevem) assert.equal(matcher.test(`mcp__railway__${nome}`), true, `Claude ${nome}`)
+  for (const nome of lista) assert.equal(matcher.test(`mcp__railway__${nome}`), false, `Claude ${nome}`)
+  assert.ok(codexInjection([server]).args.some((arg) => arg.startsWith('mcp_servers.railway.enabled_tools=["whoami",')))
+  assert.deepEqual(geminiServers([server]).mcpServers.railway.includeTools, lista)
+})
+
 test('Firecrawl: sem conta por padrão; a variante troca endereço, login e teste, e a chave nunca vai em texto', async () => {
   const { userData, registry, catalog, chamadas } = montar()
   assert.deepEqual(await catalog.preparar('firecrawl'), { ok: true })
