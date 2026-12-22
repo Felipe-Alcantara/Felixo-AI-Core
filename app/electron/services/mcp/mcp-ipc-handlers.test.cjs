@@ -72,8 +72,10 @@ test('o catálogo pela interface leva o id e os segredos ao serviço e o andamen
     concluir: async (...args) => (chamadas.push(args), { id: 'obs' }),
     descartar: async () => ({ ok: true }),
     desinstalar: async () => Promise.reject(new Error('Este MCP não foi instalado pelo catálogo.')),
+    escolherPasta: async (id, abrirSeletor) => abrirSeletor('Qual pasta?'),
   }
-  registerMcpIpcHandlers({ ipcMain: { handle: (canal, fn) => canais.set(canal, fn) }, registry: {}, catalog })
+  const pickFolder = async () => '/pasta/do/seletor'
+  registerMcpIpcHandlers({ ipcMain: { handle: (canal, fn) => canais.set(canal, fn) }, registry: {}, catalog, pickFolder })
   const enviados = []
   const event = { sender: { isDestroyed: () => false, send: (...args) => enviados.push(args) } }
 
@@ -81,7 +83,12 @@ test('o catálogo pela interface leva o id e os segredos ao serviço e o andamen
   assert.deepEqual(enviados, [['mcp-catalog:log', { id: 'obs', text: 'baixando' }]])
   await canais.get('mcp-catalog:test')(event, { id: 'obs', secrets: { A: '1' } })
   await canais.get('mcp-catalog:finish')(event, { id: 'obs', secrets: { A: '1' }, emTodoAgente: 'sim' })
-  assert.deepEqual(chamadas, [['obs', { A: '1' }, undefined], ['obs', { segredos: { A: '1' }, ambiente: undefined, emTodoAgente: false }]])
+  assert.deepEqual(chamadas, [
+    ['obs', { segredos: { A: '1' }, ambiente: undefined, somenteLeitura: false }],
+    ['obs', { segredos: { A: '1' }, ambiente: undefined, emTodoAgente: false, somenteLeitura: false }],
+  ])
+  // O caminho vem do seletor do processo principal; o que a tela mandar além do id é ignorado.
+  assert.deepEqual(await canais.get('mcp-catalog:pick-folder')(event, 'excel'), { ok: true, pasta: '/pasta/do/seletor' })
   assert.deepEqual(await canais.get('mcp-catalog:uninstall')(event, 'x'), { ok: false, message: 'Este MCP não foi instalado pelo catálogo.' })
 })
 
@@ -116,7 +123,7 @@ test('GitHub MCP: o acesso entra no teste e na conclusão sem vir da tela, e a e
     ipcMain: { handle: (canal, fn) => canais.set(canal, fn) },
     registry: { list: () => [] },
     catalog: {
-      testar: async (id, segredos) => (chamadas.push(['testar', id, segredos]), { ok: true, message: 'ok' }),
+      testar: async (id, opcoes) => (chamadas.push(['testar', id, opcoes.segredos]), { ok: true, message: 'ok' }),
       concluir: async (id, opcoes) => (chamadas.push(['concluir', id, opcoes.segredos]), { id }),
       desinstalar: async (id) => (chamadas.push(['desinstalar', id]), { ok: true, foraDoApp: [] }),
     },
@@ -154,7 +161,7 @@ test('OBS MCP: a senha e a porta entram no processo principal e o teste volta ex
     ipcMain: { handle: (canal, fn) => canais.set(canal, fn) },
     registry: { list: () => [] },
     catalog: {
-      testar: async (id, segredos, ambiente) => (chamadas.push(['testar', segredos, ambiente]), { ok: false, message: 'cru' }),
+      testar: async (id, opcoes) => (chamadas.push(['testar', opcoes.segredos, opcoes.ambiente]), { ok: false, message: 'cru' }),
       concluir: async (id, opcoes) => (chamadas.push(['concluir', opcoes.segredos, opcoes.ambiente]), { id }),
     },
     obsMcp: {
@@ -180,7 +187,7 @@ test('sem o GitHub MCP o teste e a conclusão seguem como sempre', async () => {
   registerMcpIpcHandlers({
     ipcMain: { handle: (canal, fn) => canais.set(canal, fn) },
     registry: { list: () => [] },
-    catalog: { testar: async (id, segredos) => (chamadas.push(segredos), { ok: true }) },
+    catalog: { testar: async (id, opcoes) => (chamadas.push(opcoes.segredos), { ok: true }) },
   })
   await canais.get('mcp-catalog:test')({}, { id: 'obs', secrets: { A: '1' } })
   assert.deepEqual(chamadas, [{ A: '1' }])

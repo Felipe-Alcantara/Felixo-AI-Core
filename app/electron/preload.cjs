@@ -617,8 +617,10 @@ contextBridge.exposeInMainWorld('felixo', {
   mcpCatalog: {
     list: () => ipcRenderer.invoke('mcp-catalog:list'),
     prepare: (id) => ipcRenderer.invoke('mcp-catalog:prepare', id),
-    test: (id, secrets, usarSenhaDoObs) => ipcRenderer.invoke('mcp-catalog:test', { id, secrets, usarSenhaDoObs }),
-    finish: (id, secrets, emTodoAgente, usarSenhaDoObs) => ipcRenderer.invoke('mcp-catalog:finish', { id, secrets, emTodoAgente, usarSenhaDoObs }),
+    pickFolder: (id) => ipcRenderer.invoke('mcp-catalog:pick-folder', id),
+    // `opcoes`: usarSenhaDoObs e somenteLeitura; em `finish`, também emTodoAgente.
+    test: (id, secrets, opcoes) => ipcRenderer.invoke('mcp-catalog:test', { ...opcoes, id, secrets }),
+    finish: (id, secrets, opcoes) => ipcRenderer.invoke('mcp-catalog:finish', { ...opcoes, id, secrets }),
     discard: (id) => ipcRenderer.invoke('mcp-catalog:discard', id),
     uninstall: (id) => ipcRenderer.invoke('mcp-catalog:uninstall', id),
     // Registro oficial (não curado): o rascunho é lido de novo pelo nome no processo principal.

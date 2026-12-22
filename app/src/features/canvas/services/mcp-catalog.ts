@@ -29,6 +29,8 @@ export type McpCatalogEntry = {
     categoria: string
     origem: { oficial: boolean; licenca: string; mantenedor: string; registroOficial?: string }
     instalacao: { tipo: string }
+    /** O MCP só liga preso a uma pasta que a pessoa escolhe no seletor do sistema. */
+    pasta?: { pergunta: string; argumento: string; somenteLeitura?: string }
     transporte: 'stdio' | 'http'
     autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr' | 'conta-github'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string }
     segredos?: { nome: string; rotulo: string; comoObter: string; obrigatorio: boolean }[]
@@ -71,6 +73,7 @@ const CATEGORIAS: Record<string, string> = {
   social: 'Redes sociais',
   programacao: 'Programação',
   documentos: 'Documentos',
+  escritorio: 'Escritório',
   comunicacao: 'Comunicação',
   negocios: 'Negócios',
   dados: 'Dados',
@@ -88,7 +91,9 @@ export function describeAccess(entrada: McpCatalogEntry): string {
   const { transporte, autorizacao } = entrada.felixo
   const onde =
     transporte === 'stdio'
-      ? 'Um programa instalado e executado neste computador, com acesso ao que o seu usuário alcança.'
+      ? `Um programa instalado e executado neste computador, ${
+          entrada.felixo.pasta ? 'que só abre arquivos da pasta que você escolher.' : 'com acesso ao que o seu usuário alcança.'
+        }`
       : 'Um serviço na internet: o que o agente enviar vai para ele.'
   const login =
     autorizacao.tipo === 'chave'

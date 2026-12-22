@@ -66,7 +66,7 @@ test('preparar, testar e concluir: só no fim o MCP entra no registro, com o seg
 
   // A porta que o app leu no arquivo do OBS vale no teste e no cadastro.
   const porta = { OBS_PORT: '4460' }
-  await catalog.testar('obs', { ...SEGREDO, INTRUSO: 'x' }, porta)
+  await catalog.testar('obs', { segredos: { ...SEGREDO, INTRUSO: 'x' }, ambiente: porta })
   const [{ server, regra }] = chamadas.saude
   assert.deepEqual(server.secretValues, SEGREDO)
   assert.equal(server.env.OBS_PORT, '4460')

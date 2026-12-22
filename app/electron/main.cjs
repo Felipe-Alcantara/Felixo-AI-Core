@@ -1345,7 +1345,22 @@ app.whenReady().then(async () => {
       return valid.ok ? { ok: true, env: accountId ? cliAccounts.buildEnv(accountId, 'codex') : {} } : valid
     },
   })
-  registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin, githubMcp, obsMcp, saude: mcpSaude, codexStatus: mcpCodexStatus })
+  registerMcpIpcHandlers({
+    registry: mcpRegistry,
+    catalog: mcpCatalog,
+    cliSync: mcpCliSync,
+    importer: mcpImporter,
+    codexLogin: mcpCodexLogin,
+    githubMcp,
+    obsMcp,
+    saude: mcpSaude,
+    codexStatus: mcpCodexStatus,
+    // Na automação que pediu, o seletor "escolhe" a pasta combinada (a mesma dos projetos).
+    pickFolder: async (title) => {
+      const escolha = await (automationProjectDialog ?? dialog).showOpenDialog(getMainWindow(), { title, properties: ['openDirectory', 'createDirectory'] })
+      return escolha.canceled ? null : (escolha.filePaths[0] ?? null)
+    },
+  })
   mcpSaude.iniciar()
   registerDominiosIpcHandlers({
     servico: createMeusDominios({

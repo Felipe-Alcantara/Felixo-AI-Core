@@ -77,10 +77,10 @@ describe('catálogo de MCPs (tela)', () => {
     fireEvent.change(screen.getByLabelText('Senha do WebSocket do OBS'), { target: { value: 's3nha' } })
     expect(screen.queryByRole('button', { name: 'Concluir' })).toBeNull()
     await clicar('Testar')
-    expect(api.test).toHaveBeenCalledWith('obs', { OBS_PASSWORD: 's3nha' }, false)
+    expect(api.test).toHaveBeenCalledWith('obs', { OBS_PASSWORD: 's3nha' }, { usarSenhaDoObs: false, somenteLeitura: false })
     fireEvent.click(screen.getByRole('checkbox', { name: /todo agente/ }))
     await clicar('Concluir')
-    expect(api.finish).toHaveBeenCalledWith('obs', { OBS_PASSWORD: 's3nha' }, true, false)
+    expect(api.finish).toHaveBeenCalledWith('obs', { OBS_PASSWORD: 's3nha' }, { usarSenhaDoObs: false, somenteLeitura: false, emTodoAgente: true })
     await clicar('Voltar ao catálogo')
     expect(api.discard).not.toHaveBeenCalled()
   })
@@ -108,9 +108,9 @@ describe('catálogo de MCPs (tela)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Usar a senha que o OBS criou/ }))
     expect(screen.queryByLabelText('Senha do WebSocket do OBS')).toBeNull()
     await clicar('Testar')
-    expect(api.test).toHaveBeenCalledWith('obs', {}, true)
+    expect(api.test).toHaveBeenCalledWith('obs', {}, { usarSenhaDoObs: true, somenteLeitura: false })
     await clicar('Concluir')
-    expect(api.finish).toHaveBeenCalledWith('obs', {}, false, true)
+    expect(api.finish).toHaveBeenCalledWith('obs', {}, { usarSenhaDoObs: true, somenteLeitura: false, emTodoAgente: false })
   })
 
   it('cancelar ou fechar no meio descarta o que foi preparado', async () => {
@@ -162,7 +162,7 @@ describe('catálogo de MCPs (tela)', () => {
     expect(document.querySelector('input[type="password"]')).toBeNull()
     await clicar('Testar')
     await clicar('Concluir')
-    expect(api.finish).toHaveBeenCalledWith('zernio', {}, false, false)
+    expect(api.finish).toHaveBeenCalledWith('zernio', {}, { usarSenhaDoObs: false, somenteLeitura: false, emTodoAgente: false })
   })
 
   it('ElevenLabs: avisa o custo e o que fica de fora, sem chave, e ensina o login no Claude e no Codex', async () => {
@@ -381,9 +381,9 @@ describe('catálogo de MCPs (tela)', () => {
     expect(screen.getByText(/Nada para colar/)).toBeTruthy()
 
     await clicar('Testar')
-    expect(api.test).toHaveBeenCalledWith('github', {}, false)
+    expect(api.test).toHaveBeenCalledWith('github', {}, { usarSenhaDoObs: false, somenteLeitura: false })
     await clicar('Concluir')
-    expect(api.finish).toHaveBeenCalledWith('github', {}, false, false)
+    expect(api.finish).toHaveBeenCalledWith('github', {}, { usarSenhaDoObs: false, somenteLeitura: false, emTodoAgente: false })
 
     const escrita = await screen.findByRole('switch', { name: /criem e comentem issues e pull requests/ })
     expect(escrita.getAttribute('aria-checked')).toBe('false')

@@ -1433,16 +1433,17 @@ declare global {
       mcpCatalog?: {
         list: () => Promise<CliInvokeResult & { items?: import('./features/canvas/services/mcp-catalog').McpCatalogItem[] }>
         prepare: (id: string) => Promise<CliInvokeResult & { cancelled?: boolean }>
+        /** Abre o seletor do sistema; `pasta` nula quando a pessoa fecha sem escolher. */
+        pickFolder: (id: string) => Promise<CliInvokeResult & { pasta?: string | null }>
         test: (
           id: string,
           secrets: Record<string, string>,
-          usarSenhaDoObs?: boolean,
+          opcoes?: { usarSenhaDoObs?: boolean; somenteLeitura?: boolean },
         ) => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
         finish: (
           id: string,
           secrets: Record<string, string>,
-          emTodoAgente: boolean,
-          usarSenhaDoObs?: boolean,
+          opcoes?: { emTodoAgente?: boolean; usarSenhaDoObs?: boolean; somenteLeitura?: boolean },
         ) => Promise<CliInvokeResult & { server?: import('./features/canvas/services/mcp-servers').McpServer }>
         discard: (id: string) => Promise<CliInvokeResult>
         uninstall: (id: string) => Promise<CliInvokeResult & { foraDoApp?: string[]; aviso?: string }>

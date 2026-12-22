@@ -70,6 +70,9 @@ function regrasCruzadas(entrada, { id, pasta }) {
     return erros
   }
 
+  // A pasta liberada vai nos argumentos do programa: só existe em quem roda aqui.
+  if (felixo.pasta && felixo.transporte !== 'stdio') erros.push('felixo.pasta só vale para transporte "stdio".')
+
   const guiados = new Set((felixo.segredos ?? []).map((segredo) => segredo.nome))
   const declarados = [
     ...pacotes.flatMap((pacote) => [...(pacote.environmentVariables ?? []), ...(pacote.transport?.headers ?? [])]),

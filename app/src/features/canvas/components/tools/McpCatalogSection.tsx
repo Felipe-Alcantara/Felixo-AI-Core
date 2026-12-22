@@ -251,6 +251,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const [usarSenhaDoObs, setUsarSenhaDoObs] = useState(false)
   const [health, setHealth] = useState<McpHealth | null>(null)
   const [everyAgent, setEveryAgent] = useState(false)
+  const [folder, setFolder] = useState<string | null>(null)
+  const [readOnly, setReadOnly] = useState(false)
   const [log, setLog] = useState('')
   const [error, setError] = useState<string | null>(null)
   const finishedRef = useRef(false)
@@ -289,9 +291,26 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
     if (aliveRef.current) setStep(result ? 'configurar' : 'confianca')
   }
 
+  /** O que a pessoa marcou; o caminho da pasta e a senha do OBS ficam no processo principal. */
+  const opcoes = { usarSenhaDoObs, somenteLeitura: readOnly }
+
+  /** O que mudou precisa ser testado de novo antes de concluir. */
+  function retest() {
+    setHealth(null)
+    setStep('configurar')
+  }
+
+  async function pickFolder() {
+    const result = await call(() => window.felixo?.mcpCatalog?.pickFolder(felixo.id), 'Não foi possível escolher a pasta.')
+    if (result?.pasta && result.pasta !== folder) {
+      setFolder(result.pasta)
+      retest()
+    }
+  }
+
   async function test() {
     setStep('testando')
-    const result = await call(() => window.felixo?.mcpCatalog?.test(felixo.id, secrets, usarSenhaDoObs), 'Não foi possível testar.')
+    const result = await call(() => window.felixo?.mcpCatalog?.test(felixo.id, secrets, opcoes), 'Não foi possível testar.')
     if (!aliveRef.current) return
     setHealth(result?.health ?? null)
     setStep(result ? 'testado' : 'configurar')
@@ -300,7 +319,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   async function finish() {
     setStep('concluindo')
     const result = await call(
-      () => window.felixo?.mcpCatalog?.finish(felixo.id, secrets, everyAgent, usarSenhaDoObs),
+      () => window.felixo?.mcpCatalog?.finish(felixo.id, secrets, { ...opcoes, emTodoAgente: everyAgent }),
       'Não foi possível concluir.',
     )
     if (result) finishedRef.current = true
@@ -310,6 +329,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const busy = step === 'instalando' || step === 'testando' || step === 'concluindo'
   const needsLogin = felixo.autorizacao.tipo === 'oauth' || felixo.autorizacao.tipo === 'qr'
   const configuring = step === 'configurar' || step === 'testando' || step === 'testado' || step === 'concluindo'
+  const needsFolder = !!felixo.pasta && !folder
 
   return (
     <div className="felixo-settings-item felixo-anim-settings-in mt-3 p-4" aria-label={`Instalação de ${felixo.nome}`} role="group">
@@ -437,6 +457,32 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
       {configuring && (
         <>
+          {felixo.pasta && (
+            <div className="felixo-settings-notice mt-4">
+              <p className="font-medium text-zinc-100">{felixo.pasta.pergunta}</p>
+              <p className="mt-1 break-all text-xs text-zinc-400" role="status">
+                {folder ?? 'Nenhuma pasta escolhida. Sem ela, o MCP não é ligado.'}
+              </p>
+              <button type="button" onClick={() => void pickFolder()} disabled={busy} className={`${BOTAO} mt-1`}>
+                {folder ? 'Trocar pasta' : 'Escolher pasta'}
+              </button>
+              {felixo.pasta.somenteLeitura && (
+                <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">
+                  <input
+                    type="checkbox"
+                    checked={readOnly}
+                    disabled={busy}
+                    onChange={(event) => {
+                      setReadOnly(event.target.checked)
+                      retest()
+                    }}
+                    className="mt-0.5"
+                  />
+                  <span>Só analisar (não alterar arquivos).</span>
+                </label>
+              )}
+            </div>
+          )}
           {felixo.autorizacao.tipo === 'conta-github' && (
             <div className="felixo-settings-notice mt-4">
               <p className="font-medium text-zinc-100">O app usa a conta do GitHub que você já conectou. Nada para colar.</p>
@@ -554,7 +600,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
         )}
         {configuring && (
           <>
-            <button type="button" onClick={() => void test()} disabled={busy} className={step === 'testado' ? BOTAO : `${BOTAO} felixo-settings-btn-primary`}>
+            <button type="button" onClick={() => void test()} disabled={busy || needsFolder} className={step === 'testado' ? BOTAO : `${BOTAO} felixo-settings-btn-primary`}>
               {health ? 'Testar de novo' : 'Testar'}
             </button>
             {step === 'testado' && (

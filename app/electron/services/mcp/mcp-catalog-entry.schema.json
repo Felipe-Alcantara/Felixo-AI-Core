@@ -248,6 +248,27 @@
             }
           ]
         },
+        "pasta": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pergunta",
+            "argumento"
+          ],
+          "properties": {
+            "pergunta": {
+              "$ref": "#/definitions/texto"
+            },
+            "argumento": {
+              "type": "string",
+              "pattern": "^--[a-z][a-z-]*$"
+            },
+            "somenteLeitura": {
+              "type": "string",
+              "pattern": "^--[a-z][a-z-]*$"
+            }
+          }
+        },
         "transporte": {
           "enum": [
             "stdio",
@@ -763,6 +784,11 @@
               {
                 "required": [
                   "ferramentasBloqueadas"
+                ]
+              },
+              {
+                "required": [
+                  "pasta"
                 ]
               }
             ]
