@@ -1,4 +1,4 @@
-import type { SurfaceOccupancy } from './canvas-surfaces'
+import { WORKSPACE_SIDE_GAP, type SurfaceOccupancy } from './canvas-surfaces'
 
 /** Alturas publicadas pelo chrome fixo em `index.css`. */
 export const CANVAS_TOPBAR_HEIGHT = 48
@@ -69,8 +69,9 @@ export function getCanvasSafeArea(
   const bottomInset =
     finiteNonNegative(options.statusbarHeight, CANVAS_STATUSBAR_HEIGHT) +
     finiteNonNegative(options.bottomExtra)
+  const panel = finiteNonNegative(occupancy.panel)
   const leftInset =
-    finiteNonNegative(occupancy.toolbar) + finiteNonNegative(occupancy.panel)
+    finiteNonNegative(occupancy.toolbar) + (panel > 0 ? panel + WORKSPACE_SIDE_GAP : 0)
   const rightInset =
     finiteNonNegative(occupancy.inspector) +
     (options.drawerOutsideContainer ? 0 : finiteNonNegative(occupancy.drawer))

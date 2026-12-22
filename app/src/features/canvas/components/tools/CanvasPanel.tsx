@@ -13,6 +13,7 @@ import {
   COLLAPSED_SURFACE_WIDTH,
   MIN_CANVAS_STRIP,
   PANEL_MIN_WIDTH,
+  WORKSPACE_SIDE_GAP,
 } from '../../services/canvas-surfaces'
 
 type CanvasPanelProps = {
@@ -297,7 +298,6 @@ export function CanvasPanel({
   )
 }
 
-const WORKSPACE_SIDE_GAP = 16
 
 /** Acompanha a altura da janela para o painel nunca passar do rodapé. */
 function useViewportPanelHeight(): number {

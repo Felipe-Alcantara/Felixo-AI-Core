@@ -17,6 +17,8 @@
 /** Faixa de canvas que continua visível por baixo de tudo. */
 export const MIN_CANVAS_STRIP = 160
 export const COLLAPSED_SURFACE_WIDTH = 44
+/** Respiro entre a sidebar e o painel de ferramenta (`CanvasPanel`), que não entra em `occupancy.panel`. */
+export const WORKSPACE_SIDE_GAP = 16
 /** Pisos compartilhados por painel, gaveta e os cálculos de ocupação. */
 export const PANEL_MIN_WIDTH = 260
 export const DRAWER_MIN_WIDTH = 440

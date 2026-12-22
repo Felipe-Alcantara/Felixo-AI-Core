@@ -39,7 +39,7 @@ describe('área útil de interação do Canvas', () => {
       { drawerOutsideContainer: true },
     )
 
-    expect(safe.left).toBe(588)
+    expect(safe.left).toBe(604)
     expect(safe.right).toBe(552)
     expect(safe.bottom).toBe(708)
     expect(safe.width).toBe(0)
@@ -59,8 +59,9 @@ describe('área útil de interação do Canvas', () => {
       1.2,
     )
 
-    // O painel desloca o centro útil 150px para a direita e 9px para baixo.
-    expect(target).toEqual({ x: 375, y: 392.5 })
+    // O painel, com os 16px de respiro dele, desloca o centro útil 158px para a direita e 9px para baixo.
+    expect(target.x).toBeCloseTo(500 - 158 / 1.2)
+    expect(target.y).toBe(392.5)
   })
 
   it('produz o offset em pixels para corrigir Ver tudo depois do fit', () => {

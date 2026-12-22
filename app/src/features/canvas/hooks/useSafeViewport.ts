@@ -66,8 +66,9 @@ export function useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy }
    * O React Flow ocupa o retângulo inteiro do container, mas o chrome do
    * workspace fica por cima dele. Centralizar esta medida evita que cada ação
    * invente seu próprio desconto para topbar, sidebar, painéis e inspector.
-   * A gaveta é irmã do container no flex root, portanto não é descontada aqui
-   * uma segunda vez.
+   * A gaveta costuma ser irmã do container no flex root e já está fora dele. Em
+   * janela estreita (até 980 px) ou maximizada ela flutua por cima, o container
+   * vai até a borda da janela e ela precisa ser descontada.
    */
   const getSafeCanvasScreenRect = useCallback(() => {
     const container = flowContainerRef.current
@@ -75,10 +76,11 @@ export function useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy }
       return undefined
     }
 
+    const containerRect = container.getBoundingClientRect()
     const safeArea = getCanvasSafeArea(
-      container.getBoundingClientRect(),
+      containerRect,
       occupancy,
-      { drawerOutsideContainer: true },
+      { drawerOutsideContainer: containerRect.right < window.innerWidth - 1 },
     )
     // Uma fresta (ou uma área invertida) não é área útil: janela de 320 px com sidebar e inspector deixa ~1 px, e
     // centralizar ou deslocar o grafo nela o joga para fora da tela. Sem área útil, quem chama usa a janela inteira.
