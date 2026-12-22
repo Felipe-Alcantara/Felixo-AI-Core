@@ -291,13 +291,7 @@ export const chromeSurfaces: InventoryElement[] = [
       { file: 'electron/services/canvas-ipc-handlers.test.cjs' },
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarSidebarExpandidaEmJanelaEstreita' },
     ],
-    gaps: [
-      {
-        what: 'A sidebar expandida não recolhe sozinha em janelas estreitas: medido em 320 px, ela deixa 32 px de canvas (faixa mínima de 160 px), e a barra superior segue dentro da janela (canvas-smoke-sobreposicoes.cjs → checarSidebarExpandidaEmJanelaEstreita). Defeito conhecido: recolher sozinha é decisão do Felipe.',
-        risk: 'médio',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
-    ],
+    gaps: [],
     overlap: 'aside absolute (top 0, bottom 0, left 0) z-26, por cima da topbar (18, largura total) e da statusbar (18); abaixo do overlay isBusy (50), dos diálogos (60) e dos menus em portal (1000). A alça (felixo-resize-handle, z-2) ocupa 6 px na borda direita. Os popovers de Criar e Organizar são inline (rolam dentro da coluna), não flutuam.',
   },
   {

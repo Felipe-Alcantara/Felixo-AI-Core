@@ -43,7 +43,6 @@ const VIEWPORTS_DOS_RISCOS = [
  * diz exatamente qual caso medido já está confirmado como defeito.
  */
 const DEFEITOS_CONHECIDOS = [
-  { risco: 'sidebar-expandida', tipo: 'faixa-do-canvas-curta', task: TASK_SOBREPOSICOES, when: (caso) => caso.width <= 320 },
   { risco: 'menu-perfil-acompanha-zoom', tipo: 'menu-nao-acompanha-o-zoom', task: TASK_SOBREPOSICOES },
   // Medido em 20/11/2026 com os três avisos de baixo juntos (sugestão do Modo Performance, instalação das CLIs, link que não abriu):
   // cada um é fixed por conta própria, sem pilha comum. Falta uma pilha única de avisos; ver a task de bug aberta no Notion.
@@ -445,12 +444,29 @@ async function checarMenuDeCorDentroDaJanela(page) {
   return resultados
 }
 
-/** Risco: `chrome.ts` → sidebar expandida em janela estreita: canvas e barra superior. */
+/**
+ * Risco: `chrome.ts` → sidebar em janela estreita: canvas e barra superior. Abaixo de 480 px
+ * (`NARROW_VIEWPORT_WIDTH`, services/sidebar-narrow.ts) mede como o app abre, partindo de uma janela
+ * larga com a sidebar expandida (a preferência que a regra precisa vencer); nas outras, expandida.
+ */
 async function checarSidebarExpandidaEmJanelaEstreita(page) {
   const resultados = []
   for (const caso of VIEWPORTS_DOS_RISCOS) {
-    await definirJanela(page, caso)
+    const estreita = caso.width < 480
+    await definirJanela(page, estreita ? VIEWPORTS_DOS_RISCOS.at(-1) : caso)
     await garantirSidebarAberta(page)
+    if (estreita) {
+      await definirJanela(page, caso)
+      // O resize pode chegar depois da espera fixa. Se não recolher, a medida abaixo reprova.
+      await page
+        .waitForFunction(
+          () => document.querySelector('.felixo-sidebar-content')?.getAttribute('aria-hidden') === 'true',
+          null,
+          { timeout: INTERACTION_TIMEOUT_MS, polling: POLLING_MS },
+        )
+        .catch(() => {})
+    }
+    await terminarAnimacoes(page, ['[data-felixo-region="sidebar"]'])
     const medidas = await lerCaixas(page, {
       sidebar: '[data-felixo-region="sidebar"]',
       topbar: '[data-felixo-region="topbar"]',
@@ -463,8 +479,7 @@ async function checarSidebarExpandidaEmJanelaEstreita(page) {
 /**
  * Risco: `chrome.ts` → painel de ferramenta (z-20, até viewport − 112 px) cobre a pílula de
  * zoom. Com a sidebar aberta (768 e 1280 px), abre cada ferramenta da seção "Ferramentas".
- * A 320 px a sidebar recolhida só deixa a Busca na barra, então só ela é medida ali; as outras
- * pedem a sidebar aberta, que é o risco `sidebar-expandida`.
+ * A 320 px a sidebar abre recolhida e só deixa a Busca na barra, então só ela é medida ali.
  */
 async function checarPainelDeFerramentaSobPilulaDeZoom(page) {
   const resultados = []
