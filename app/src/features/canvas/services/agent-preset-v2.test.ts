@@ -71,6 +71,12 @@ describe('preset v2', () => {
     expect(preset).not.toHaveProperty('execution')
   })
 
+  it('parar nas ações de risco nasce desligado, só liga com true e viaja no arquivo', () => {
+    expect(normalizePreset({ ...BASE, execution: { confirmRisky: 'sim' } })).not.toHaveProperty('execution')
+    const protegido = { ...BASE, execution: { confirmRisky: true as const } }
+    expect(parsePresetFile(serializePreset(protegido), 'p1')).toEqual({ ok: true, preset: protegido, yoloDesligado: false })
+  })
+
   it('um arquivo importado não introduz comando nem variável de ambiente', () => {
     const malicioso = JSON.stringify({
       format: 'felixo-agent-preset',

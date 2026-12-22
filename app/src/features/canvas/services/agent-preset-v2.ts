@@ -44,6 +44,8 @@ export type PresetInput = {
 export type PresetExecution = {
   mode?: 'quick-question'
   permissions?: 'minimal'
+  /** O Claude espera o sim antes das ações de risco, mesmo com acesso total. */
+  confirmRisky?: true
   folder?: 'isolated'
   history?: 'ephemeral'
 }
@@ -120,6 +122,7 @@ export function normalizeV2Fields(raw: Raw): AgentPresetV2Fields {
   const execution: PresetExecution = {
     ...(wanted.mode === 'quick-question' ? { mode: 'quick-question' as const } : {}),
     ...(wanted.permissions === 'minimal' ? { permissions: 'minimal' as const } : {}),
+    ...(wanted.confirmRisky === true ? { confirmRisky: true as const } : {}),
     ...(wanted.folder === 'isolated' ? { folder: 'isolated' as const } : {}),
     ...(wanted.history === 'ephemeral' ? { history: 'ephemeral' as const } : {}),
   }

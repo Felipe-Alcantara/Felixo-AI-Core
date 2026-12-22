@@ -666,7 +666,7 @@ do padrao:
 | `requirements` | Ids do catalogo de ferramentas ou `mcp:<id>`. Faltando algum, o agente nao abre e a tela diz o que falta. |
 | `limits.maxSubagents` | Linha de instrucao no artefato do preset. O app nao controla os subagentes das CLIs. |
 | `contextArtifacts` | `qualityStandard: false` tira o padrao de qualidade; `skillsManifest: 'preset'` lista so as skills do preset. |
-| `execution` | `permissions: 'minimal'` desliga o Yolo no configurador. `mode`, `folder` e `history` ficam no formato para a pergunta rapida; hoje um preset que os peca **nao abre**, para nao entregar mais acesso do que pediu. |
+| `execution` | `permissions: 'minimal'` desliga o Yolo no configurador. `confirmRisky` (só Claude) leva o terminal a abrir com as regras `permissions.ask` de `claude-ask-risky-rules.cjs` no `--settings`; sem conseguir injetá-las, o main recusa o spawn. `mode`, `folder` e `history` ficam no formato para a pergunta rapida; hoje um preset que os peca **nao abre**, para nao entregar mais acesso do que pediu. |
 
 Preset importado e dado nao confiavel: o formato so tem ids e textos. Comando,
 argumento de versao, instrucao de instalacao e ambiente das ferramentas moram em

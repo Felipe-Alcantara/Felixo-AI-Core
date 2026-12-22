@@ -159,6 +159,18 @@ export function PresetV2Editor({ draft, onChange, prompts }: Props) {
             checked={draft.execution?.permissions === 'minimal'}
             onChange={() => onChange({ ...draft, execution: { ...draft.execution, permissions: draft.execution?.permissions === 'minimal' ? undefined : 'minimal' } })}
           />
+          {(draft.agentId === 'claude' || draft.execution?.confirmRisky) && (
+            <Check
+              label="Parar nas ações de risco"
+              meta={
+                draft.agentId === 'claude'
+                  ? 'O agente espera o seu sim antes de enviar ou publicar código, mandar mensagem, apagar ou gastar, mesmo com acesso total. A lista pode ser contornada: não é uma trava de segurança.'
+                  : 'Só o Claude entende esta opção: com outra CLI o agente não abre.'
+              }
+              checked={draft.execution?.confirmRisky === true}
+              onChange={() => onChange({ ...draft, execution: { ...draft.execution, confirmRisky: draft.execution?.confirmRisky ? undefined : true } })}
+            />
+          )}
         </fieldset>
       </div>
     </details>

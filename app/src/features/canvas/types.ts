@@ -228,6 +228,8 @@ export type TerminalNodeData = {
   githubSessionChoice?: string
   /** Ids dos MCPs do registro entregues a este terminal; comando e segredo ficam no main. */
   mcpIds?: string[]
+  /** Terminal do Claude que para nas ações de risco (preset). */
+  confirmRisky?: boolean
   /** Provedor da CLI que criou este terminal; usado para validar a conta no PTY. */
   providerId?: string
   /**

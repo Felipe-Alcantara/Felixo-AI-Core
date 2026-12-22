@@ -1720,6 +1720,9 @@ Em **Presets de agente**, **Abrir agente** inicia um agente com a receita. Na ed
 - **Entradas**: o app pergunta antes de abrir. A marcada como **primeiro pedido** é enviada ao agente assim que ele abre; reiniciar o app não a reenvia.
 - **Ferramentas exigidas**: se faltar programa ou MCP, o agente não abre e a tela diz o que instalar ou cadastrar.
 - **Máximo de subagentes** é uma instrução ao agente, não uma trava. **Permissões mínimas** mantém o Yolo desligado.
+- **Parar nas ações de risco** (só Claude, nasce desligada): o agente trabalha sozinho e espera o seu sim, sem prazo, antes de enviar ou publicar código, mandar mensagem, apagar ou gastar, mesmo com acesso total. O pedido aparece no terminal dele, não no painel de Aprovações. Reiniciar, retomar e passar o trabalho a outro agente mantêm a proteção. Se o app não conseguir ligá-la (outra CLI, ou um `--settings` no próprio comando), o agente não abre. A pergunta rápida também recusa o preset. Vale para as próximas aberturas; blocos já abertos não mudam.
+
+  A lista casa o texto do comando (`git push`, `gh pr merge`, `npm publish`, `deploy`, `rm`, `Remove-Item`…) e o nome das ferramentas MCP (enviar, publicar, apagar, comprar, gerar). **Não é uma trava de segurança**: um script, `bash -c`, o caminho completo do programa, o navegador ou outro agente que este peça para abrir passam sem a pergunta.
 
 Um preset importado de arquivo **nunca chega com o Yolo ligado**: o arquivo pode ter vindo de outra pessoa. Se ele pedia acesso total, a tela avisa; para ligar, use **Editar**. A conta do GitHub e a pasta também não vêm do arquivo. A lista mostra **Yolo** nos seus presets que abrem com acesso total, inclusive nos que você importou antes desta proteção: confira-os.
 

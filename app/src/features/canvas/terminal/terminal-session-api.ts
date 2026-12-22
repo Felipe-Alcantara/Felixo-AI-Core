@@ -78,6 +78,7 @@ export type SessionOptions = {
   notionConnectionId?: string
   githubSessionChoice?: string
   mcpIds?: string[]
+  confirmRisky?: boolean
   providerId?: string
   /** Fixa (padrão) ou da cadeia de contas. */
   accountMode?: 'pinned' | 'chain'

@@ -33,6 +33,11 @@ describe('buildTerminalNodeData', () => {
     expect(buildTerminalNodeData({ label: 'Shell' }, ligado)).not.toHaveProperty('githubSessionChoice')
   })
 
+  it('a parada nas ações de risco fica no bloco, para valer ao reiniciar e retomar', () => {
+    expect(buildTerminalNodeData({ label: 'Revisor', command: 'claude', confirmRisky: true }, ligado).confirmRisky).toBe(true)
+    expect(buildTerminalNodeData({ label: 'Revisor', command: 'claude' }, ligado)).not.toHaveProperty('confirmRisky')
+  })
+
   it('com o lembrete desligado e sem preset nem arquivo de planejamento, o agente sobe sem texto', () => {
     const data = buildTerminalNodeData({ label: 'Revisor', command: 'claude' }, desligado)
 

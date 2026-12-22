@@ -118,6 +118,12 @@ export function useQuickQuestion({
         setError('A pergunta rápida só funciona no app instalado.')
         return false
       }
+      // A pergunta rápida roda sem terminal, com acesso total: não há onde pedir o sim.
+      if (module.execution?.confirmRisky) {
+        setStatus('error')
+        setError('Este preset para nas ações de risco, e a pergunta rápida não consegue perguntar. Desmarque a opção no preset para usá-lo aqui.')
+        return false
+      }
       setError(null)
       setStatus('running')
       setStreaming({ question: pergunta, text: '' })

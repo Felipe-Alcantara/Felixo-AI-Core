@@ -384,6 +384,7 @@ type SessionOptions = {
   githubSessionChoice?: string
   /** MCPs do registro para este terminal (ids). */
   mcpIds?: string[]
+  confirmRisky?: boolean
   /** Provedor da CLI, para impedir ambiente de outra conta no boundary do PTY. */
   providerId?: string
   /** Fixa (padrão) ou da cadeia de contas; o main confere e lista por sessão. */
@@ -1252,6 +1253,7 @@ export class TerminalSessionStore {
         ...(options.notionConnectionId ? { notionConnectionId: options.notionConnectionId } : {}),
         ...(options.githubSessionChoice ? { githubSessionChoice: options.githubSessionChoice } : {}),
         ...(options.mcpIds?.length ? { mcpIds: options.mcpIds } : {}),
+        ...(options.confirmRisky ? { confirmRisky: true } : {}),
         providerId: options.providerId,
         ...(options.accountMode ? { accountMode: options.accountMode } : {}),
         ...(options.chainTicket ? { chainTicket: options.chainTicket } : {}),

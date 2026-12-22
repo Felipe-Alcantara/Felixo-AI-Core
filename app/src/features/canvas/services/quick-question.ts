@@ -179,6 +179,7 @@ export function continueAsAgentPreset(
   const rest: AgentPreset = { ...module }
   delete rest.execution
   delete rest.native
+  if (module.execution?.confirmRisky) rest.execution = { confirmRisky: true }
   const conversa = conversationAsMarkdown(module.name, turns)
   return {
     ...rest,

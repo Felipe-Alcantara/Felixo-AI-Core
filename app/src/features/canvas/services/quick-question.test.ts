@@ -122,4 +122,10 @@ describe('recentes e continuação', () => {
     expect([preset.agentId, preset.model, preset.cwd]).toEqual(['codex', 'gpt-5.6-sol', ''])
     expect(preset.contextPrompt).toContain('**Pergunta:** Qual?\n\nEsta.')
   })
+
+  it('o agente que continua mantém a parada nas ações de risco do módulo', () => {
+    const protegido = { ...meu, execution: { mode: 'quick-question' as const, confirmRisky: true as const } }
+    const preset = continueAsAgentPreset(protegido, DEFAULT_QUICK_QUESTION_SETTINGS, [])
+    expect(preset.execution).toEqual({ confirmRisky: true })
+  })
 })

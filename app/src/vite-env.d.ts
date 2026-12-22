@@ -664,6 +664,8 @@ declare global {
           accountId?: string
           /** Id da conexão Notion do app: o main põe o token dela em NOTION_TOKEN só neste terminal. */
           notionConnectionId?: string
+          /** Claude para nas ações de risco; sem conseguir ligar as regras, o main não abre o terminal. */
+          confirmRisky?: boolean
           /** Sessão do GitHub: 'default' (global), 'system' ou id; o main monta o ambiente. */
           githubSessionChoice?: string
           /** MCPs do registro para este terminal; o main resolve comando e segredo. */

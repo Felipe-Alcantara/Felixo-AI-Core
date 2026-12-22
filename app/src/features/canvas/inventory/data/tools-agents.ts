@@ -1046,9 +1046,9 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/PresetV2Editor.tsx`,
     states: {
-      normal: 'Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills e permissões mínimas',
+      normal: 'Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills, permissões mínimas e, em preset do Claude, "Parar nas ações de risco" (desligado por padrão): o Claude pergunta no terminal antes de enviar ou publicar, mandar mensagem, apagar ou gastar, mesmo com acesso total; vale ao reiniciar, retomar e passar o trabalho',
       empty: '"Carregando o catálogo…" enquanto os prompts não chegam',
-      error: 'Prompt que falta neste computador ou ferramenta que não existe mais aparece marcado e identificado; entrada pela metade é recusada ao Salvar',
+      error: 'Prompt que falta neste computador ou ferramenta que não existe mais aparece marcado e identificado; entrada pela metade é recusada ao Salvar; com "Parar nas ações de risco", o terminal que não consegue ligar as regras (outra CLI, --settings no comando, arquivo não gravado) não abre e mostra o motivo, e a pergunta rápida recusa o preset',
     },
     controls: [
       { locator: 'aria-label={`Remover entrada ${index + 1}`}', kind: 'button', effect: 'Tira a entrada do rascunho', failure: 'sem falha própria' },
@@ -1057,8 +1057,8 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     persistence: ['junto do preset, ao Salvar no formulário'],
     ipc: ['agent-tools:list', 'mcp:list'],
-    dependsOn: ['agent-preset-v2', 'preset-launch (findMissingPromptIds)', 'FelixoSelect'],
-    tests: [{ file: 'src/features/canvas/services/agent-preset-v2.test.ts' }, { file: 'src/features/canvas/services/agent-preset-editor.test.ts' }],
+    dependsOn: ['agent-preset-v2', 'preset-launch (findMissingPromptIds)', 'claude-ask-risky-rules', 'FelixoSelect'],
+    tests: [{ file: 'src/features/canvas/services/agent-preset-v2.test.ts' }, { file: 'src/features/canvas/services/agent-preset-editor.test.ts' }, { file: 'electron/services/pty-process-manager.test.cjs' }],
     gaps: [],
     overlap: 'Dentro do painel Presets de agente; as listas têm max-h-40 e rolam por dentro',
   },

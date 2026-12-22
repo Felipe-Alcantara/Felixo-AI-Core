@@ -106,6 +106,7 @@ export function buildTerminalNodeData(
     ...(options.notionConnectionId ? { notionConnectionId: options.notionConnectionId } : {}),
     ...(options.githubSessionChoice ? { githubSessionChoice: options.githubSessionChoice } : {}),
     ...(options.mcpIds?.length ? { mcpIds: options.mcpIds } : {}),
+    ...(options.confirmRisky ? { confirmRisky: true } : {}),
     ...(options.providerId ? { providerId: options.providerId } : {}),
     // Só a cadeia marca `chain`; ausente o bloco é fixo (decisão 5).
     ...(options.accountMode === 'chain' ? { accountMode: 'chain' as const } : {}),

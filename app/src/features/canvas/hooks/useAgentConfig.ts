@@ -991,6 +991,8 @@ export function useAgentConfig(
         skillIds: activePreset?.skillIds ?? [],
         mcpIds,
         cwd: project?.path ?? '',
+        // A proteção do preset ativo não se perde ao salvar um novo a partir dele.
+        ...(activePreset?.execution?.confirmRisky ? { execution: { confirmRisky: true } } : {}),
         ...(githubSessionChoice !== GITHUB_DEFAULT_CHOICE ? { githubSessionChoice } : {}),
       })
       if (saved) setActivePreset(saved)
@@ -1112,6 +1114,8 @@ export function useAgentConfig(
     const place = project ? project.name : 'local'
     const customName = name.trim()
     const responsibleField = responsible.trim() ? { responsible: responsible.trim() } : {}
+    // Vai também no lançador opaco: lá as regras não existem, e o main recusa em vez de abrir sem elas.
+    const riskField = activePreset?.execution?.confirmRisky ? { confirmRisky: true } : {}
     // A escolha vai sempre (inclusive 'default'): o main resolve na hora do spawn.
     // O login é só rótulo para o contexto do agente; quem autentica é o main.
     const githubLogin = githubSnapshot ? describeGithubChoice(githubSessionChoice, githubSnapshot).login : undefined
@@ -1173,6 +1177,7 @@ export function useAgentConfig(
         launchMode: 'launcher',
         ...responsibleField,
         ...githubField,
+        ...riskField,
       }
     }
     // Contexto/skills/cor do preset acompanham o terminal desde o nascimento.
@@ -1202,6 +1207,7 @@ export function useAgentConfig(
       ...(preset ? { preset } : {}),
       ...(activePreset && needsLaunchStep(activePreset) ? { presetSource: activePreset } : {}),
       ...(mcpIds.length && receivesMcp(agent.id) ? { mcpIds } : {}),
+      ...riskField,
       ...responsibleField,
       ...githubField,
     }

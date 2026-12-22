@@ -4,6 +4,7 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { RISKY_ASK_RULES } = require('./claude-ask-risky-rules.cjs')
 const {
   createClaudeStatuslineScript,
 } = require('./claude-statusline-script.cjs')
@@ -283,8 +284,10 @@ function createClaudeStatuslineService({
    * O mesmo arquivo carrega o padrão da aba Config (`terminalDefaults`: global e exceção da conta).
    * Com padrão, o arquivo leva o hash do conteúdo no nome, para dois terminais de contas diferentes
    * não trocarem o arquivo um do outro; as opções do `.claude.json` voltam em `args` e `env`.
+   *
+   * `confirmRisky` acrescenta as regras `ask` das ações de risco (`claude-ask-risky-rules.cjs`).
    */
-  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false } = {}) {
+  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
     try {
       defaults = terminalDefaults?.resolve(accountId, { fastModeConfirmed, fastModeByAgent }) ?? defaults
@@ -300,11 +303,14 @@ function createClaudeStatuslineService({
       )
       const content = JSON.stringify({
         ...defaults.settings,
+        ...(confirmRisky ? { permissions: { ask: RISKY_ASK_RULES } } : {}),
         statusLine: { type: 'command', command: `node ${JSON.stringify(sessionScriptPath)}` },
       })
-      const hasDefaults = Object.keys(defaults.settings).length > 0
-      const launchSettingsPath = hasDefaults
-        ? path.join(baseDir, `session-settings-${crypto.createHash('sha256').update(content).digest('hex').slice(0, 12)}.json`)
+      // O nome com "risco" fica fora da limpeza: um terminal aberto há semanas não pode perder as regras.
+      const prefix = confirmRisky ? 'session-settings-risco' : 'session-settings'
+      const hasVariant = confirmRisky || Object.keys(defaults.settings).length > 0
+      const launchSettingsPath = hasVariant
+        ? path.join(baseDir, `${prefix}-${crypto.createHash('sha256').update(content).digest('hex').slice(0, 12)}.json`)
         : sessionSettingsPath
       fileSystem.writeFileSync(launchSettingsPath, content, 'utf8')
       limparSessionSettingsAntigos(launchSettingsPath)

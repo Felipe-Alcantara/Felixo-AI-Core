@@ -58,6 +58,8 @@ export type NewTerminalOptions = {
   githubSessionLogin?: string
   /** MCPs do registro do app escolhidos para este agente (só os ids). */
   mcpIds?: string[]
+  /** Preset "Parar nas ações de risco": acompanha o terminal, inclusive ao reiniciar e retomar. */
+  confirmRisky?: boolean
   /** Provedor da CLI; acompanha a conta até o boundary principal para validação. */
   providerId?: string
   /** Ausente = fixa. `chain` só com "Automática (cadeia)" ou continuação confirmada. */

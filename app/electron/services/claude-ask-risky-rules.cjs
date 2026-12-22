@@ -1,0 +1,53 @@
+'use strict'
+
+/**
+ * Regras `permissions.ask` do Claude Code para o preset "Parar nas ações de risco": enviar ou
+ * publicar código, mandar mensagem, apagar e gastar. Regra `ask` faz perguntar em qualquer modo,
+ * inclusive no acesso total.
+ *
+ * shortcut: casa o texto do comando e o nome da ferramenta; `bash -c`, o caminho completo do
+ * programa, um script ou o navegador passam direto. Barreira de verdade pede sandbox ou um
+ * hook PreToolUse.
+ */
+
+// Valem para as ferramentas de terminal Bash e PowerShell.
+const COMMANDS = [
+  // Enviar código (`git -C pasta push` não casa com `git push *`).
+  'git push *', 'git * push *', 'git * push',
+  'gh pr create *', 'gh pr merge *', 'gh pr comment *', 'gh pr review *', 'gh pr close *',
+  'gh issue create *', 'gh issue comment *', 'gh issue close *',
+  'gh release *', 'gh repo create *', 'gh repo delete *', 'gh repo edit *',
+  'gh gist create *', 'gh gist delete *', 'gh api *', 'gh workflow run *',
+  // Publicar e implantar.
+  'npm publish *', 'pnpm publish *', 'yarn publish *', 'cargo publish *', 'twine upload *', 'docker push *',
+  'npm run deploy*', '* deploy', '* deploy *', 'vercel *', 'npx vercel *', 'railway up *',
+  'terraform apply *', 'terraform destroy *', 'kubectl apply *', 'kubectl delete *', 'supabase db push *',
+  // Apagar e descartar trabalho (`Remove-Item` também casa com del, rd, ri e rm no PowerShell).
+  'rm *', 'rmdir *', 'Remove-Item *', 'find * -delete*', 'find * -exec rm *',
+  'git clean *', 'git reset --hard *', 'git checkout -- *', 'git restore *', 'git branch -D *',
+  'git stash drop *', 'git stash clear *',
+]
+
+// Pedaço do nome da ferramenta MCP, em qualquer servidor.
+const MCP_ACTIONS = [
+  // Mandar mensagem e publicar.
+  'send', 'reply', 'forward', 'publish', 'posts_create', 'cross_post', 'post_message',
+  'create*comment', 'add*comment',
+  // Apagar.
+  'delete', 'remove', 'trash',
+  // Código.
+  'push', 'merge', 'create_pull_request', 'create_or_update_file',
+  // Gastar.
+  'buy', 'purchase', 'refund', 'create_payment', 'create_invoice', 'generate', 'upscale',
+]
+
+const RISKY_ASK_RULES = Object.freeze([
+  ...['Bash', 'PowerShell'].flatMap((tool) => COMMANDS.map((command) => `${tool}(${command})`)),
+  ...MCP_ACTIONS.map((action) => `mcp__*__*${action}*`),
+  // `*deploy*` pegaria também as consultas (list_deployments).
+  'mcp__*__deploy*', 'mcp__*__*deploy', 'mcp__*__create*deploy*',
+  // Porta genérica de alguns servidores: chama qualquer ferramenta por nome.
+  'mcp__*__call_tool',
+])
+
+module.exports = { RISKY_ASK_RULES }

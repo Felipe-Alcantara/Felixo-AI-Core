@@ -732,13 +732,40 @@ test('padrão da aba Config: o app pede a conta do terminal e põe flag e variá
     manager.spawn('canvas-b', { command: 'claude', args: ['--no-chrome'] })
 
     assert.deepEqual(pedidos, [
-      { accountId: 'conta-a', fastModeConfirmed: false, fastModeByAgent: false },
-      { accountId: null, fastModeConfirmed: false, fastModeByAgent: false },
+      { accountId: 'conta-a', fastModeConfirmed: false, fastModeByAgent: false, confirmRisky: false },
+      { accountId: null, fastModeConfirmed: false, fastModeByAgent: false, confirmRisky: false },
     ])
     assert.deepEqual(calls[0].args, ['--settings', '/dados/s.json', '--chrome', '--model', 'opus'])
     assert.equal(calls[0].options.env.CLAUDE_CODE_AUTO_CONNECT_IDE, '0')
     // `--no-chrome` do próprio comando vence o `--chrome` do padrão.
     assert.deepEqual(calls[1].args, ['--settings', '/dados/s.json', '--no-chrome'])
+  } finally {
+    for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
+  }
+})
+
+test('parar nas ações de risco: pede as regras ao preparo e, sem poder ligá-las, não abre o agente', () => {
+  const { spawnPty, calls } = createFakePty()
+  const pedidos = []
+  const manager = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    claudeSessionLaunch: (contexto) => {
+      pedidos.push(contexto.confirmRisky)
+      return { settingsPath: '/dados/s.json' }
+    },
+  })
+  const semPreparo = new PtyProcessManager({ spawnPty, platform: fakePosixPlatform, claudeSessionLaunch: () => null })
+  const recusa = /para nas ações de risco.*não foi aberto/
+  try {
+    manager.spawn('canvas-protegido', { command: 'claude', args: [], confirmRisky: true })
+    assert.deepEqual(pedidos, [true])
+    assert.deepEqual(calls[0].args, ['--settings', '/dados/s.json'])
+
+    assert.throws(() => manager.spawn('canvas-codex', { command: 'codex', args: [], confirmRisky: true }), recusa)
+    assert.throws(() => manager.spawn('canvas-meu', { command: 'claude', args: ['--settings', '/meu.json'], confirmRisky: true }), recusa)
+    assert.throws(() => semPreparo.spawn('canvas-sem-arquivo', { command: 'claude', args: [], confirmRisky: true }), recusa)
+    assert.equal(calls.length, 1)
   } finally {
     for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
   }

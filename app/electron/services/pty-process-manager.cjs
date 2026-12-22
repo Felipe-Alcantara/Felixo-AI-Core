@@ -240,19 +240,29 @@ class PtyProcessManager {
    * Liga a status line do app só neste processo do Claude: `--settings <arquivo>` e o ID do
    * terminal no ambiente (o script grava `sessions/<id>.json`). Fica fora de `args`, que é o
    * que o renderer pediu e o que a retomada lê. Sem suporte, com `--settings` do usuário ou
-   * fora do Claude, devolve os argumentos como vieram.
+   * fora do Claude, devolve os argumentos como vieram. Com `confirmRisky` é o contrário: sem as
+   * regras o agente não abre, nunca em silêncio sem elas.
    *
    * @returns {string[]}
    */
   withClaudeSessionCapture(sessionId, options, args, env) {
+    const withoutCapture = (why) => {
+      if (options.confirmRisky !== true || !options.command) return args
+      throw new Error(`Este agente para nas ações de risco, e ${why}. Ele não foi aberto.`)
+    }
+    if (options.command && !isClaudeCommandName(options.command)) {
+      return withoutCapture('só o Claude Code aceita essas regras')
+    }
+    if (args.some((arg) => arg === '--settings' || String(arg).startsWith('--settings='))) {
+      return withoutCapture('o comando já traz --settings, que impede o app de ligar as regras')
+    }
+    const failed = 'o app não conseguiu gravar o arquivo das regras'
     if (
       !this.claudeSessionLaunch ||
       !options.command ||
-      !isClaudeCommandName(options.command) ||
-      !/^[A-Za-z0-9_-]{1,100}$/.test(statuslineFileId(sessionId)) ||
-      args.some((arg) => arg === '--settings' || String(arg).startsWith('--settings='))
+      !/^[A-Za-z0-9_-]{1,100}$/.test(statuslineFileId(sessionId))
     ) {
-      return args
+      return withoutCapture(failed)
     }
     let launch = null
     try {
@@ -260,11 +270,12 @@ class PtyProcessManager {
         accountId: normalizeSessionAccountId(options.accountId),
         fastModeConfirmed: options.fastModeConfirmed === true,
         fastModeByAgent: options.fastModeByAgent === true,
+        confirmRisky: options.confirmRisky === true,
       })
     } catch {
       launch = null
     }
-    if (!launch?.settingsPath) return args
+    if (!launch?.settingsPath) return withoutCapture(failed)
     env.FELIXO_PTY_SESSION_ID = statuslineFileId(sessionId)
     // Padrão da aba Config que só tem flag ou variável da CLI (o `.claude.json` não passa pelo
     // `--settings`). O que a pessoa já pediu no próprio comando vale mais que o padrão do app.

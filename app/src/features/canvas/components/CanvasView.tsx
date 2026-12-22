@@ -1328,6 +1328,7 @@ function CanvasInner({
         responsible: data.responsible,
         notionConnectionId: data.notionConnectionId,
         mcpIds: data.mcpIds,
+        confirmRisky: data.confirmRisky,
         githubSessionChoice: data.githubSessionChoice,
         providerId: data.providerId,
         // Reiniciar é spawn comum na mesma conta: nunca leva ticket da cadeia.
@@ -2465,6 +2466,8 @@ function CanvasInner({
         buildTerminalNodeData({
           ...options,
           cwd: options.cwd ?? source.data.cwd,
+          // Quem continua o trabalho herda a parada nas ações de risco.
+          confirmRisky: options.confirmRisky || source.data.confirmRisky === true,
         }),
       )
 

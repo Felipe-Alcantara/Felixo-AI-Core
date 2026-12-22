@@ -347,6 +347,38 @@ test('escrita concorrente: mudança única no meio é relida e a gravação reap
   }
 })
 
+test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; sem ele nada muda', () => {
+  const env = createEnvironment()
+  const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir })
+  const ler = (launch) => JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8'))
+
+  try {
+    const comum = service.sessionLaunch()
+    assert.equal(path.basename(comum.settingsPath), 'session-settings.json')
+    assert.equal('permissions' in ler(comum), false)
+
+    const protegido = service.sessionLaunch({ confirmRisky: true })
+    // Fora do padrão da limpeza semanal: o terminal aberto há semanas não perde as regras.
+    assert.match(path.basename(protegido.settingsPath), /^session-settings-risco-[0-9a-f]{12}\.json$/)
+    const { permissions, statusLine } = ler(protegido)
+    assert.equal(statusLine.type, 'command')
+    assert.deepEqual(Object.keys(permissions), ['ask'])
+    for (const regra of [
+      'Bash(git push *)',
+      'PowerShell(git push *)',
+      'Bash(rm *)',
+      'PowerShell(Remove-Item *)',
+      'mcp__*__*send*',
+      'mcp__*__*delete*',
+      'mcp__*__*buy*',
+    ]) {
+      assert.ok(permissions.ask.includes(regra), regra)
+    }
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
+
 test('sessionLaunch apaga só os session-settings-<hash> antigos do app, nunca outro arquivo nem o recém-gravado', () => {
   const env = createEnvironment({})
   const terminalDefaults = { resolve: () => ({ settings: { model: 'opus' }, args: [], env: {} }) }
