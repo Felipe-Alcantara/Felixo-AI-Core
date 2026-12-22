@@ -420,7 +420,7 @@ export const terminalSurfaces: InventoryElement[] = [
         test: { file: 'src/features/canvas/components/JanelaNaMesa.test.tsx' },
       },
       {
-        locator: "'Mostrar a janela'",
+        locator: 'onClick={agendarEnvio}',
         kind: 'button',
         trigger: 'clique no corpo do painel encaixado; serve quando a janela foi minimizada pela barra de título dela',
         effect: 'Manda o estado de novo (window-dock:sync): a janela volta para o painel.',

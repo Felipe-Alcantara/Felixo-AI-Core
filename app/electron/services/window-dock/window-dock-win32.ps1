@@ -48,7 +48,9 @@ public static class Dock {
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, StringBuilder path, ref int size);
   [DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
-  [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr token, int infoClass, out int value, int length, out int needed);
+  [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr token, int infoClass, IntPtr value, int length, out int needed);
+  [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthorityCount(IntPtr sid);
+  [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthority(IntPtr sid, uint index);
 
   const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
   const int WS_THICKFRAME = 0x40000, WS_EX_TOPMOST = 0x8, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000;
@@ -66,17 +68,30 @@ public static class Dock {
 
   public static int Count { get { return items.Count; } }
 
-  static bool Elevated(uint pid) {
+  // Nivel de integridade (baixo, medio, alto): e o que o Windows usa para barrar um
+  // processo comum mexendo em janela de administrador. Sem acesso, o maior possivel.
+  static int Integrity(uint pid) {
     IntPtr process = OpenProcess(0x1000, false, pid);
-    if (process == IntPtr.Zero) return true;
+    if (process == IntPtr.Zero) return int.MaxValue;
     try {
       IntPtr token;
-      if (!OpenProcessToken(process, 0x8, out token)) return true;
+      if (!OpenProcessToken(process, 0x8, out token)) return int.MaxValue;
       try {
-        int elevated, needed;
-        return !GetTokenInformation(token, 20, out elevated, 4, out needed) || elevated != 0;
+        int needed;
+        GetTokenInformation(token, 25, IntPtr.Zero, 0, out needed);
+        IntPtr label = Marshal.AllocHGlobal(needed);
+        try {
+          if (!GetTokenInformation(token, 25, label, needed, out needed)) return int.MaxValue;
+          IntPtr sid = Marshal.ReadIntPtr(label);
+          int last = Marshal.ReadByte(GetSidSubAuthorityCount(sid)) - 1;
+          return Marshal.ReadInt32(GetSidSubAuthority(sid, (uint)last));
+        } finally { Marshal.FreeHGlobal(label); }
       } finally { CloseHandle(token); }
     } finally { CloseHandle(process); }
+  }
+
+  static bool Blocked(uint pid) {
+    return Integrity(pid) > Integrity((uint)Process.GetCurrentProcess().Id);
   }
 
   static string AppName(uint pid) {
@@ -97,7 +112,6 @@ public static class Dock {
   // Janelas de topo que a pessoa reconhece (as do Alt+Tab), fora as do Felixo.
   public static List<Janela> List(uint ownPid) {
     var list = new List<Janela>();
-    bool selfElevated = Elevated((uint)Process.GetCurrentProcess().Id);
     EnumWindows(delegate(IntPtr h, IntPtr l) {
       if (!IsWindowVisible(h)) return true;
       int style = GetWindowLong(h, GWL_STYLE), ex = GetWindowLong(h, GWL_EXSTYLE);
@@ -113,7 +127,7 @@ public static class Dock {
       if (pid == ownPid) return true;
       list.Add(new Janela {
         id = h.ToInt64().ToString(), title = title.ToString(), app = AppName(pid),
-        resizable = (style & WS_THICKFRAME) != 0, elevated = !selfElevated && Elevated(pid)
+        resizable = (style & WS_THICKFRAME) != 0, elevated = Blocked(pid)
       });
       return true;
     }, IntPtr.Zero);
@@ -126,7 +140,7 @@ public static class Dock {
     if (!IsWindow(h)) throw new InvalidOperationException("closed");
     uint pid;
     GetWindowThreadProcessId(h, out pid);
-    if (!Elevated((uint)Process.GetCurrentProcess().Id) && Elevated(pid)) throw new InvalidOperationException("elevated");
+    if (Blocked(pid)) throw new InvalidOperationException("elevated");
     var placement = new PLACEMENT();
     placement.length = Marshal.SizeOf(typeof(PLACEMENT));
     if (!GetWindowPlacement(h, ref placement)) throw new InvalidOperationException("closed");
@@ -228,7 +242,8 @@ public static class Dock {
     if (host == IntPtr.Zero || !IsWindow(host) || IsIconic(host)) return events;
 
     IntPtr foreground = GetForegroundWindow();
-    if (foreground != lastForeground) {
+    // Ordenar abaixo de uma janela "sempre no topo" poria a outra no topo tambem.
+    if (foreground != lastForeground && (GetWindowLong(foreground, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0) {
       lastForeground = foreground;
       bool dialog = foreground != IntPtr.Zero && GetWindow(foreground, GW_OWNER) == host;
       foreach (Item item in items.Values) {
