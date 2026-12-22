@@ -191,9 +191,16 @@ function lined(node: MosaicNode, direction: MosaicDirection): number {
  * Arrastar para dividir, como nos gerenciadores de janela: `id` sai de onde
  * estava (o irmão herda o espaço) e divide `target` ao meio, ficando no lado
  * pedido. Sem `target` (solto na borda da gaveta inteira), ganha uma coluna ou
- * linha de fora a fora, com a parte de um painel. O resto do mosaico não muda.
+ * linha de fora a fora, com a parte de um painel. O resto do mosaico só muda se,
+ * na área nova, algum painel fosse ficar abaixo do piso (`area`: o tamanho da gaveta).
  */
-export function moveMosaicPane(tree: MosaicNode, id: string, target: string | null, side: MosaicSide): MosaicNode {
+export function moveMosaicPane(
+  tree: MosaicNode,
+  id: string,
+  target: string | null,
+  side: MosaicSide,
+  area?: Pick<MosaicRect, 'width' | 'height'>,
+): MosaicNode {
   const ids = mosaicPaneIds(tree)
   if (id === target || !ids.includes(id) || (target !== null && !ids.includes(target))) return tree
   const without = removeMosaicPane(tree, id)
@@ -202,8 +209,27 @@ export function moveMosaicPane(tree: MosaicNode, id: string, target: string | nu
   const before = side === 'left' || side === 'top'
   const beside = (rest: MosaicNode, share: number) =>
     before ? split(direction, share, pane(id), rest) : split(direction, 1 - share, rest, pane(id))
-  if (target === null) return beside(without, 1 / (lined(without, direction) + 1))
-  return mapPane(without, target, (leaf) => beside(leaf, 0.5))
+  const moved =
+    target === null ? beside(without, 1 / (lined(without, direction) + 1)) : mapPane(without, target, (leaf) => beside(leaf, 0.5))
+  return area ? fitMosaic(moved, area) : moved
+}
+
+/**
+ * Prende as proporções para nenhum painel nascer abaixo do piso na área dada; o que já cabe não muda. O piso de cada
+ * ramo conta os painéis em fila, não as proporções de agora (essas é que estão sendo corrigidas, de fora para dentro).
+ */
+function fitMosaic(tree: MosaicNode, area: Pick<MosaicRect, 'width' | 'height'>): MosaicNode {
+  if (tree.kind === 'pane') return tree
+  const row = tree.direction === 'row'
+  const length = row ? area.width : area.height
+  const floor = row ? MOSAIC_MIN_PANE.width : MOSAIC_MIN_PANE.height
+  const min = (lined(tree.first, tree.direction) * floor) / length
+  const max = 1 - (lined(tree.second, tree.direction) * floor) / length
+  // Sem espaço para o piso de todos, a proporção fica: a gaveta empilha por conta própria.
+  const ratio = min <= max ? Math.min(max, Math.max(min, tree.ratio)) : tree.ratio
+  const part = (share: number) =>
+    row ? { width: length * share, height: area.height } : { width: area.width, height: length * share }
+  return { ...tree, ratio, first: fitMosaic(tree.first, part(ratio)), second: fitMosaic(tree.second, part(1 - ratio)) }
 }
 
 /**

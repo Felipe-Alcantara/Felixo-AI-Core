@@ -3378,6 +3378,8 @@ e no build do repositorio:
   primeiro painel chegaria ao piso (240x120), contando as divisoes de dentro de cada lado (`clampMosaicRatio`).
   O cabecalho arrastado ate a borda de outro painel divide aquele painel; nos 16 px junto a borda da gaveta
   (`outerDropSide`) ele ganha uma coluna ou linha de fora a fora (`moveMosaicPane` sem destino).
+  Mover leva o tamanho da gaveta: se as proporcoes antigas deixassem alguem abaixo
+  do piso na area nova, elas sao presas a ele em vez de o mosaico empilhar.
   `terminal-drawer-panes.ts` guarda `tree` e deriva `panes` dela; teto de 8. "Tela cheia" faz a gaveta fixa cobrindo a janela.
 - **O xterm segue a janela**: mover o elemento nao basta. `TerminalSessionStore` chama `open()` de novo a cada
   mudanca de hospedeiro (num terminal aberto, so troca a janela de que saem o quadro de animacao, o DPR e os

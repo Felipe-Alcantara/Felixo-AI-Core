@@ -215,6 +215,21 @@ describe('mosaico de terminais', () => {
     expect(emCima).toMatchObject({ kind: 'split', direction: 'column', ratio: 1 / 3 })
   })
 
+  it('soltar depois de levar as divisórias até o fim não deixa ninguém abaixo do piso', () => {
+    // Medido no app: gaveta maximizada de 1311 px, c já no mínimo. Sem prender, ele caía a 160 px e os três empilhavam.
+    const area = { x: 0, y: 0, width: 1311, height: 874 }
+    const [a, b, c] = ['a', 'b', 'c'].map((id): MosaicNode => ({ kind: 'pane', id }))
+    const dentro: MosaicNode = { kind: 'split', direction: 'row', ratio: 831 / 1071, first: a, second: b }
+    const tree: MosaicNode = { kind: 'split', direction: 'row', ratio: 1071 / 1311, first: dentro, second: c }
+    for (const [alvo, lado] of [[null, 'left'], ['c', 'left']] as const) {
+      const movido = moveMosaicPane(tree, 'b', alvo, lado, area)
+      for (const rect of layoutMosaic(movido, area, 0).panes) expect(rect.width).toBeGreaterThanOrEqual(MOSAIC_MIN_PANE.width)
+    }
+    // Quem foi solto na borda fica com o terço dele, de cima a baixo.
+    const [primeiro] = layoutMosaic(moveMosaicPane(tree, 'b', null, 'left', area), area, 0).panes
+    expect(primeiro).toMatchObject({ id: 'b', x: 0, width: 437, height: 874 })
+  })
+
   it('mover para si mesmo, de ou para quem não está no mosaico, não muda nada', () => {
     const tree = presetMosaic(['a', 'b'], 'colunas', AREA)!
     expect(moveMosaicPane(tree, 'a', 'a', 'left')).toBe(tree)

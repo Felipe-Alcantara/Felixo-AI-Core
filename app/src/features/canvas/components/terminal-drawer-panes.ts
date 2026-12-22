@@ -65,7 +65,7 @@ export type DrawerPanesAction =
   /** Troca dois painéis de lugar. */
   | { type: 'swap'; a: string; b: string }
   /** Arrastar para dividir: `id` sai de onde estava e divide `target`, no lado pedido. */
-  | { type: 'move'; id: string; target: string | null; side: MosaicSide }
+  | { type: 'move'; id: string; target: string | null; side: MosaicSide; area?: MosaicRect }
   /** A gaveta como estava na execução anterior (só com a gaveta fechada). */
   | { type: 'restore'; state: DrawerPanes }
 
@@ -149,7 +149,7 @@ export function reduceDrawerPanes(
     }
     case 'move': {
       if (!state) return state
-      const tree = moveMosaicPane(state.tree, action.id, action.target, action.side)
+      const tree = moveMosaicPane(state.tree, action.id, action.target, action.side, action.area)
       // Quem foi arrastado fica em foco, como a janela movida num gerenciador de janelas.
       return tree === state.tree ? state : { ...withTree(state, tree), focused: action.id, recent: touch(state.recent, action.id) }
     }

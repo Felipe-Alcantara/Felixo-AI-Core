@@ -188,7 +188,7 @@ type TerminalDrawerProps = {
   /** Um painel arrastado para o meio de outro: os dois trocam de lugar. */
   onSwapPanes: (a: string, b: string) => void
   /** Um painel arrastado para a borda de outro divide aquele painel; sem `target`, para a borda da gaveta inteira. */
-  onMovePane?: (id: string, target: string | null, side: MosaicSide) => void
+  onMovePane?: (id: string, target: string | null, side: MosaicSide, area: MosaicRect) => void
   /** Fecha só o painel: o PTY do agente segue e o cartão continua com a prévia. */
   onClosePane: (sessionId: string) => void
   onLayoutChange: (layout: DrawerLayoutChoice, area?: MosaicRect) => void
@@ -670,8 +670,8 @@ export function TerminalDrawer({
   const [draftSplit, setDraftSplit] = useState<{ path: string; ratio: number } | null>(null)
   // Arrastar um cabeçalho: quem está sendo arrastado e onde cairia (borda divide, meio troca).
   const arrastandoRef = useRef<string | null>(null)
-  // `deFora`: o painel arrastado, quando o ponteiro está na borda da gaveta inteira.
-  type Destino = { id: string; zone: PaneDropZone; deFora?: string }
+  // `deFora`: o painel arrastado, quando o ponteiro está na borda da gaveta inteira; `area`, o tamanho da gaveta ali.
+  type Destino = { id: string; zone: PaneDropZone; deFora?: string; area?: { width: number; height: number } }
   const [dropPreview, setDropPreview] = useState<Destino | null>(null)
   const zonaDoArrasto = (event: React.DragEvent<HTMLDivElement>, alvo: string): Destino | null => {
     const origem = arrastandoRef.current
@@ -680,7 +680,7 @@ export function TerminalDrawer({
     if (stacked) return { id: alvo, zone: 'center' }
     const corpo = bodyRef.current?.getBoundingClientRect()
     const borda = corpo ? outerDropSide(corpo, event) : null
-    if (borda) return { id: alvo, zone: borda, deFora: origem }
+    if (corpo && borda) return { id: alvo, zone: borda, deFora: origem, area: { width: corpo.width, height: corpo.height } }
     return { id: alvo, zone: paneDropZone(event.currentTarget.getBoundingClientRect(), event) }
   }
   const ids = panes.map((pane) => pane.sessionId)
@@ -702,7 +702,7 @@ export function TerminalDrawer({
   // Na borda da gaveta inteira a prévia é o retângulo que o painel vai ocupar, não a metade de um painel.
   const destinoDeFora =
     dropPreview?.deFora && dropPreview.zone !== 'center'
-      ? layoutMosaic(moveMosaicPane(shownTree, dropPreview.deFora, null, dropPreview.zone), MOSAIC_UNIT, 0).panes.find(
+      ? layoutMosaic(moveMosaicPane(shownTree, dropPreview.deFora, null, dropPreview.zone, dropPreview.area), MOSAIC_UNIT, 0).panes.find(
           (item) => item.id === dropPreview.deFora,
         )
       : undefined
@@ -976,7 +976,7 @@ export function TerminalDrawer({
                 if (!destino || !origem) return
                 event.preventDefault()
                 if (destino.zone === 'center' || !onMovePane) onSwapPanes(origem, pane.sessionId)
-                else onMovePane(origem, destino.deFora ? null : pane.sessionId, destino.zone)
+                else onMovePane(origem, destino.deFora ? null : pane.sessionId, destino.zone, realArea())
               }}
             >
               <TerminalPane

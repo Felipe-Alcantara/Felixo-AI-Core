@@ -3405,7 +3405,7 @@ function CanvasInner({
           zoomed={drawerPanes.zoomed}
           onFocusPane={(id) => commitDrawerPanes({ type: 'focus', id })}
           onSwapPanes={(a, b) => commitDrawerPanes({ type: 'swap', a, b })}
-          onMovePane={(id, target, side) => commitDrawerPanes({ type: 'move', id, target, side })}
+          onMovePane={(id, target, side, area) => commitDrawerPanes({ type: 'move', id, target, side, area })}
           onClosePane={(id) => commitDrawerPanes({ type: 'close-pane', id })}
           onLayoutChange={(layout, area) => commitDrawerPanes({ type: 'set-layout', layout, area })}
           onToggleZoom={() => commitDrawerPanes({ type: 'toggle-zoom' })}

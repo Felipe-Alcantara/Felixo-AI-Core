@@ -611,7 +611,7 @@ describe('TerminalDrawer (controles)', () => {
         expect(previa.style).toMatchObject({ bottom: '0px', height: '50%', width: '100%' })
 
         arrastar('drop', caixaDe('b'), dt, 200, 290)
-        expect(props.onMovePane).toHaveBeenCalledWith('a', 'b', 'bottom')
+        expect(props.onMovePane).toHaveBeenCalledWith('a', 'b', 'bottom', expect.anything())
         expect(props.onSwapPanes).not.toHaveBeenCalled()
         expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
       })
@@ -631,7 +631,7 @@ describe('TerminalDrawer (controles)', () => {
         expect(previas[0].style).toMatchObject({ left: '0%', top: '50%', width: '100%', height: '50%' })
 
         arrastar('drop', caixaDe('b'), dt, 200, 295)
-        expect(props.onMovePane).toHaveBeenCalledWith('a', null, 'bottom')
+        expect(props.onMovePane).toHaveBeenCalledWith('a', null, 'bottom', expect.objectContaining({ width: expect.any(Number) }))
         expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
       })
 
