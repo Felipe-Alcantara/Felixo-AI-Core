@@ -1213,13 +1213,17 @@ seguem no processo principal.
   pasta de instalação, e só uma cópia do runtime fora dela (cerca de 260 MB)
   atravessa a atualização. No Linux, a unidade de autostart do systemd tem
   `ExitType=cgroup` (o filho sobrevive ao principal e morre no `stop` da
-  unidade); um serviço com `ExitType=main` mata o filho junto.
-- Falta: ligar o `PtyProcessManager` e adotar as sessões na abertura; o canvas
-  reconhecer o bloco com processo vivo (sem faixa de retomada); bandeja, "Sair"
-  e atualização decidirem entre encerrar e desconectar; artefatos de contexto
-  morrerem com a sessão; e, para atravessar a atualização, copiar o runtime e o
-  node-pty para fora da instalação. Uma falha ao abrir chega como saída do
-  terminal, sem o erro síncrono que o `spawn` de hoje trata.
+  unidade); um serviço com `ExitType=main` mata o filho junto. No **AppImage**,
+  matar o principal desmonta a imagem e o serviço que roda de dentro dela para
+  de responder, mesmo sem atualização: a cópia fora (cerca de 240 MB) continua.
+  O macOS passou no teste nativo; instalar uma atualização nele não foi medido.
+- Falta: copiar o runtime e o node-pty para fora da instalação (no Windows, para
+  atravessar a atualização; no AppImage, até para sobreviver a uma queda); ligar
+  o `PtyProcessManager` e adotar as sessões na abertura; o canvas reconhecer o
+  bloco com processo vivo (sem faixa de retomada); bandeja, "Sair" e atualização
+  decidirem entre encerrar e desconectar; e os artefatos de contexto morrerem
+  com a sessão. Uma falha ao abrir chega como saída do terminal, sem o erro
+  síncrono que o `spawn` de hoje trata.
 
 ### Retomada de conversa: plano com motivo
 
