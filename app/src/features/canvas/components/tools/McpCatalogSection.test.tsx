@@ -7,6 +7,7 @@ import type { McpCatalogEntry, McpCatalogItem } from '../../services/mcp-catalog
 
 // As entradas de verdade que acompanham o app, para a tela ser testada com o que a pessoa vê.
 const require = createRequire(import.meta.url)
+const FETCH = require('../../../../../resources/mcp-catalogo/fetch.json') as McpCatalogEntry
 const OBS = require('../../../../../resources/mcp-catalogo/obs.json') as McpCatalogEntry
 const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
@@ -203,11 +204,13 @@ describe('catálogo de MCPs (tela)', () => {
 
   it('entrada recusada explica o motivo sem botão de instalar; termos bloqueiam a instalação até o aceite', async () => {
     const comTermos = { ...ZERNIO, felixo: { ...ZERNIO.felixo, avancado: true, aceiteDeTermos: { texto: 'Li as regras legais.', url: 'https://exemplo.org' } } }
-    const items = [GOOGLE_FLOW, comTermos].map((entrada) => ({ entrada, instalado: false, compativel: true }))
+    const items = [GOOGLE_FLOW, FETCH, comTermos].map((entrada) => ({ entrada, instalado: false, compativel: true }))
     montar({ list: vi.fn(async () => ({ ok: true, items })) })
     await act(async () => {})
     expect(screen.getByText(/Por que não: O Flow não tem API/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Ver e instalar Google Flow (Veo)' })).toBeNull()
+    expect(screen.getByText(/Por que não: O seu agente já lê páginas/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ver e instalar Fetch' })).toBeNull()
 
     await clicar('Ver e instalar Zernio')
     fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/fetch",
+  "title": "Fetch",
+  "description": "Ler páginas da web como texto.",
+  "version": "1",
+  "websiteUrl": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "fetch",
+    "nome": "Fetch",
+    "categoria": "pesquisa/paginas",
+    "tipo": "recusado",
+    "motivo": "O seu agente já lê páginas, e o Fetch acrescentaria pouco. É só pedir, informando o endereço. Para uma página do seu computador, ou que só monta o conteúdo depois de aberta, abra um bloco Página Web e peça ao agente para ler.",
+    "origem": { "oficial": true, "licenca": "MIT", "mantenedor": "Model Context Protocol" },
+    "verificadoEm": "2026-12-22",
+    "fontes": ["https://github.com/modelcontextprotocol/servers/tree/main/src/fetch"]
+  }
+}

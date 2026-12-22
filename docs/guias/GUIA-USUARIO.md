@@ -871,6 +871,14 @@ ambiente do terminal; não é gravado nos arquivos das CLIs.
   trazer instruções escondidas para o agente.
 - O preset **Revisor de PR** já recebe o GitHub só leitura.
 
+#### Fetch (ler páginas): não oferecido
+
+O catálogo mostra o **Fetch** só para explicar por que ele não entra: o seu agente
+já lê páginas, é só pedir informando o endereço. O ganho que ele traria é pequeno:
+o texto inteiro e limpo de páginas simples. Para uma página do seu computador, ou
+que só monta o conteúdo depois de aberta, abra um bloco **Página Web** e peça ao
+agente para ler (conferido em 22/12/2026).
+
 #### Google Flow (Veo): não oferecido
 
 O catálogo mostra o **Google Flow** só para explicar por que ele não entra: não

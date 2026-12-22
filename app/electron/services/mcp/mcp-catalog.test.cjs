@@ -49,7 +49,7 @@ test('lista as entradas que acompanham o app, ainda não instaladas', () => {
   const { catalog } = montar()
   assert.deepEqual(
     catalog.list().map((item) => [item.entrada.felixo.id, item.instalado, item.compativel]),
-    [['github', false, true], ['google-flow', false, true], ['obs', false, true], ['zernio', false, true]],
+    [['fetch', false, true], ['github', false, true], ['google-flow', false, true], ['obs', false, true], ['zernio', false, true]],
   )
 })
 
