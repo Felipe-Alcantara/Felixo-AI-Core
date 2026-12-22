@@ -251,6 +251,14 @@ async function enable(app) {
 /** Abre o app, liga (ou não), cria o bloco e espera o agente contar. Devolve o PID dele. */
 async function startWorking(env) {
   const app = await openApp(env)
+  // O perfil pode vir de um cenário anterior (`atualizar` usa o de verdade): sem bloco, sem agente e com a opção desligada.
+  await app.page.evaluate(async () => {
+    await window.felixo.pty.kill({ sessionId: 'canvas:vivo', force: true })
+    await window.felixo.canvas.clear()
+    if ((await window.felixo.ptyHost?.status())?.enabled) await window.felixo.ptyHost.setEnabled(false)
+  })
+  await sleep(1_000)
+  fs.writeFileSync(LOG, '')
   if (ENABLE) await enable(app)
   await createBlock(app)
   await until('o agente contar', () => lastTick() >= 3, 90_000)
@@ -370,12 +378,18 @@ const scenarios = {
       }, 300_000)
       const updatedAt = lastTick()
       note('baixada; instalando pelo botão, da versão', from)
+      // A pergunta de encerrar agentes, se vier, é respondida "sim" e anotada: com a opção ligada não pode vir.
+      const asked = path.join(WORK, 'perguntas.txt')
+      await app.main.run(`(() => { const { dialog } = require('electron'); const fs = require('node:fs'); dialog.showMessageBox = async (...args) => { fs.appendFileSync(${JSON.stringify(asked)}, args.at(-1).title + '\\n'); return { response: 1 } } })()`)
       app.main.close()
       // A resposta pode não chegar: o app sai no meio dela.
       app.page.evaluate(() => void window.felixo.updates.install()).catch(() => {})
       await until('o app antigo sair', () => !alive(app.pid), 120_000)
       await app.browser.close().catch(() => {})
+      const questions = fs.existsSync(asked) ? fs.readFileSync(asked, 'utf8').split('\n').filter(Boolean) : []
+      note('perguntas antes de instalar', questions)
       assert.ok(alive(pid), 'o agente morreu na atualização')
+      assert.deepEqual(questions, [], 'perguntou se podia encerrar agentes que sobrevivem')
       // O instalador troca os arquivos e reabre o app sozinho, sem as portas deste roteiro.
       const reopened = () => appProcesses().filter((item) => !item.line.includes('felixo-pty-host') && !item.line.includes('--type='))
       await until('o app reaberto pelo atualizador', () => reopened().some((item) => !/setup|win-x64\.exe|__update__|installer/i.test(item.line)), 240_000).catch((error) => note('não reabriu sozinho', error.message))
