@@ -79,6 +79,7 @@ export function TerminalDetailsPanel({
         failure: data.resumeFailure,
         choice: data.resumeChoice,
         cliVersion,
+        worktreeRemoved: data.worktreeRemoved,
       })
     : undefined
   const resumeDescription = resumePlan

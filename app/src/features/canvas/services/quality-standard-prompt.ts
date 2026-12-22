@@ -364,6 +364,8 @@ export type AgentIdentity = {
   cwd?: string
   /** Login da sessão do GitHub deste terminal; ausente = Login do sistema (nada a dizer). */
   githubSession?: string
+  /** Agente isolado numa worktree: a branch dele e de onde ela saiu. */
+  worktree?: { branch: string; baseBranch: string }
 }
 
 /**
@@ -393,8 +395,11 @@ export function buildAgentIdentityPrompt(identity: AgentIdentity): string {
     )
   }
 
+  const worktree = identity.worktree
   lines.push(
-    '- Este é um ambiente multi-agente: outros agentes podem estar rodando em paralelo em outros terminais do canvas, possivelmente no mesmo repositório. Coordene pelo(s) arquivo(s) .md compartilhados, não assuma que mudanças no repositório são só suas e evite pisar no trabalho dos outros (commits, arquivos em edição, branches).',
+    worktree
+      ? `- Você está isolado numa worktree do git, na branch \`${worktree.branch}\`, criada a partir de \`${worktree.baseBranch}\`. Outros agentes podem trabalhar no mesmo repositório em paralelo: eles não veem suas mudanças (nem você as deles) até a pessoa juntar a sua branch. Faça commits nela, não troque de branch nem mexa no checkout principal, e instale as dependências aqui se precisar.`
+      : '- Este é um ambiente multi-agente: outros agentes podem estar rodando em paralelo em outros terminais do canvas, possivelmente no mesmo repositório. Coordene pelo(s) arquivo(s) .md compartilhados, não assuma que mudanças no repositório são só suas e evite pisar no trabalho dos outros (commits, arquivos em edição, branches).',
   )
 
   return lines.join('\n')

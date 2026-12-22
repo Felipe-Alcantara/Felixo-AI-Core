@@ -18,6 +18,8 @@ type GitDiffViewProps = {
   /** Conteúdo do arquivo, quando ele foi aberto limpo pelo explorador. */
   content?: GitRepoFile | null
   icone: ReactNode
+  /** Rótulo do cabeçalho quando o diff não é do stage nem do arquivo solto (o de uma worktree). */
+  side?: string
 }
 
 /**
@@ -27,7 +29,7 @@ type GitDiffViewProps = {
  * a abrir o arquivo para saber onde a mudança caiu, e um arquivo sem eles
  * não dá referência para conversar sobre ele.
  */
-export function GitDiffView({ file, diff, loading, content, icone }: GitDiffViewProps) {
+export function GitDiffView({ file, diff, loading, content, icone, side: rotulo }: GitDiffViewProps) {
   const lines = useMemo(() => parseDiff(diff), [diff])
   const contentLines = useMemo(
     () => (content && !content.binary && !content.truncated ? splitLines(content.content) : []),
@@ -43,7 +45,9 @@ export function GitDiffView({ file, diff, loading, content, icone }: GitDiffView
     )
   }
 
-  const side = file.clean
+  const side = rotulo
+    ? rotulo
+    : file.clean
     ? 'sem alterações'
     : file.untracked
       ? 'arquivo novo'

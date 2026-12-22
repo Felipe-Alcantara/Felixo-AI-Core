@@ -14,6 +14,7 @@ import {
   type AgentDefinition,
   type EffortLevel,
 } from '../services/agent-launch-options'
+import { useWorktreeChoice } from './useWorktreeChoice'
 import { usableFolders, type AgentFolder } from '../services/agent-folders'
 import {
   CHAIN_ACCOUNT_VALUE,
@@ -152,6 +153,11 @@ export function useAgentConfig(
   const [projectId, setProjectId] = useState(inicial.projectId)
   const [planningFile, setPlanningFile] = useState(inicial.planningFile)
   const [name, setName] = useState('')
+  const worktree = useWorktreeChoice(
+    projects.find((item) => item.id === projectId)?.path,
+    name.trim() || agentValue,
+  )
+  const isolate = worktree.isolate
   // Quem responde por este agente no resumo do dia; vazio = sem responsável.
   const [responsible, setResponsible] = useState('')
   const [openiaInterfaceKey, setOpeniaInterfaceKeyState] = useState(inicial.openiaInterface)
@@ -1211,6 +1217,8 @@ export function useAgentConfig(
       ...(activePreset && needsLaunchStep(activePreset) ? { presetSource: activePreset } : {}),
       ...(mcpIds.length && receivesMcp(agent.id) ? { mcpIds } : {}),
       ...(choices.folders.length ? { folders: choices.folders } : {}),
+      // Lançador opaco fica de fora: a pasta vai nos argumentos dele, não no `cwd`.
+      ...(isolate ? { isolate } : {}),
       ...riskField,
       ...responsibleField,
       ...githubField,
@@ -1224,6 +1232,7 @@ export function useAgentConfig(
     fastSupported,
     githubSessionChoice,
     githubSnapshot,
+    isolate,
     mcpIds,
     model,
     name,
@@ -1299,6 +1308,7 @@ export function useAgentConfig(
     setPlanningFile,
     name,
     setName,
+    worktree,
     responsible,
     setResponsible,
     refreshing,

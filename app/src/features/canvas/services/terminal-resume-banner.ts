@@ -18,7 +18,7 @@ import {
 } from './agent-session'
 import type { ListedAgentSession } from './agent-session-list'
 import { resolveTerminalInitialText } from './quality-standard-prompt'
-import type { PreviousAgentSession } from '../types'
+import type { PreviousAgentSession, TerminalWorktree } from '../types'
 
 /**
  * `picker` e `new` resolvem a pendência; `retry` volta a tentar a mesma
@@ -26,7 +26,7 @@ import type { PreviousAgentSession } from '../types'
  * sem relançar nada; `choose` abre a lista de conversas da pasta e da conta
  * (a escolha lá dentro é que relança, por `chosenSessionPatch`).
  */
-export type TerminalResumeActionId = AgentResumeChoice | 'retry' | 'dismiss' | 'choose'
+export type TerminalResumeActionId = AgentResumeChoice | 'retry' | 'dismiss' | 'choose' | 'repository'
 
 export type TerminalResumeAction = {
   id: TerminalResumeActionId
@@ -88,6 +88,9 @@ const RETRY_ACTION: TerminalResumeAction = { id: 'retry', label: 'Tentar retomar
 
 const DISMISS_ACTION: TerminalResumeAction = { id: 'dismiss', label: 'Dispensar aviso' }
 
+/** Worktree removida: a única saída é voltar ao repositório, já sem isolamento. */
+const REPOSITORY_ACTION: TerminalResumeAction = { id: 'repository', label: 'Abrir no repositório principal' }
+
 /**
  * Monta a faixa de um plano pendente, ou `null` quando não há o que decidir
  * (retomada exata, lista automática sem conversa associada, ou escolha já
@@ -112,6 +115,7 @@ export function buildTerminalResumeBanner(input: {
   if (plan.outcome !== 'pending') return null
 
   const { title, detail } = describeAgentResumeForPerson(plan, { reference, cwd, command })
+  if (plan.reason === 'worktree-removed') return { title, detail, actions: [REPOSITORY_ACTION], failure: false }
   const failureOnly = plan.reasons.every(isFailureReason)
 
   // A lista só serve a quem retoma pelo ID: sem isso, escolher uma conversa
@@ -219,12 +223,34 @@ export function describeTerminalResumeStart(plan: AgentResumePlan | undefined): 
  *   voltar a valer;
  * - `dismiss`: limpa só a falha, sem relançar (ver
  *   `terminalResumeActionRelaunches`). O próximo Reiniciar volta a tentar a
- *   conversa; se a CLI recusar de novo, a falha nova traz a faixa de volta.
+ *   conversa; se a CLI recusar de novo, a falha nova traz a faixa de volta;
+ * - `repository`: o bloco sai da worktree removida para o repositório, em
+ *   conversa nova e sem o contexto que falava da worktree.
  */
-export function terminalResumeActionPatch(action: TerminalResumeActionId): {
+export function terminalResumeActionPatch(
+  action: TerminalResumeActionId,
+  data?: { worktree?: TerminalWorktree },
+): {
   resumeChoice?: AgentResumeChoice
   resumeFailure?: AgentResumeFailure
+  cwd?: string
+  worktree?: undefined
+  worktreeRemoved?: undefined
+  initialText?: undefined
+  handoffText?: undefined
 } {
+  if (action === 'repository') {
+    if (!data?.worktree) return {}
+    return {
+      cwd: data.worktree.repoRoot,
+      worktree: undefined,
+      worktreeRemoved: undefined,
+      initialText: undefined,
+      handoffText: undefined,
+      resumeChoice: 'new',
+      resumeFailure: undefined,
+    }
+  }
   if (action === 'retry') return { resumeFailure: undefined, resumeChoice: undefined }
   if (action === 'dismiss') return { resumeFailure: undefined }
   if (action === 'choose') return {}
@@ -280,6 +306,8 @@ export function resolveTerminalRelaunch(input: {
   choice?: AgentResumeChoice
   /** Versão instalada da CLI; ausente = não se sabe. */
   cliVersion?: string | null
+  /** A pasta da worktree do bloco sumiu: segura o spawn. */
+  worktreeRemoved?: boolean
   /** Texto de largada de um bloco fora do plano. */
   initialText?: string
   initialTextIsHandoff?: boolean
@@ -304,6 +332,7 @@ export function resolveTerminalRelaunch(input: {
     failure: input.failure,
     choice: input.choice,
     cliVersion: input.cliVersion,
+    worktreeRemoved: input.worktreeRemoved,
   })
   if (plan.outcome === 'pending') return { kind: 'hold', plan }
 

@@ -33,6 +33,7 @@ import { receivesFolders } from '../services/agent-folders'
 import { McpPicker } from './McpPicker'
 import { receivesMcp } from '../services/agent-preset'
 import { CloudSessionConfigFields } from './CloudSessionConfigFields'
+import { WorktreeFields } from './WorktreeFields'
 
 type Props = {
   config: AgentConfig
@@ -47,6 +48,8 @@ type Props = {
    * a passagem de responsabilidade continua o trabalho num terminal.
    */
   allowCloud?: boolean
+  /** Oferece "Isolar numa worktree". Só o menu Agente liga: a passagem continua na pasta de quem passa. */
+  allowWorktree?: boolean
 }
 
 const CAMPO = 'felixo-control w-full'
@@ -85,6 +88,7 @@ export function AgentConfigFields({
   showName = true,
   autoFocus = false,
   allowCloud = false,
+  allowWorktree = false,
 }: Props) {
   const prefixo = useId()
   const isCloud = config.agentValue === CLOUD_AGENT_VALUE
@@ -566,6 +570,9 @@ export function AgentConfigFields({
         aria-label="Projeto"
         className="mb-3"
       />
+      {allowWorktree && !isCloud && !config.isClaudeApi && config.agent && !config.agent.isLauncher && (
+        <WorktreeFields prefixo={prefixo} choice={config.worktree} />
+      )}
     </>
   )
 }

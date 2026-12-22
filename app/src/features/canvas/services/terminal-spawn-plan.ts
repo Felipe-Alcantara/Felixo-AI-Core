@@ -15,6 +15,7 @@ import {
   type QualityStandardSource,
 } from './quality-standard-prompt'
 import { buildTerminalResumeBanner, followsTerminalResumePlan } from './terminal-resume-banner'
+import { activeWorktree, guidesFolder } from './worktree'
 
 /** Agentes que já existiam no disco quando o app subiu (ver o CanvasView). */
 export type RestoredAgentTerminals = {
@@ -73,8 +74,8 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
 
   const quality = qualityStandard
   // O lembrete cita os guias do projeto deste terminal (ou os da pessoa).
-  const terminalProject =
-    typeof node.data.cwd === 'string' ? projectGuides.projects[node.data.cwd] : undefined
+  const guides = guidesFolder(node.data)
+  const terminalProject = typeof guides === 'string' ? projectGuides.projects[guides] : undefined
   const qualityPrompt = terminalProject
     ? resolveQualityStandardPrompt({
         stored: qualityInputs.stored,
@@ -96,12 +97,20 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
   // abre conversa nova ou — quando a conversa gravada não é exata —
   // segura o spawn até a pessoa escolher na faixa do cartão.
   const isRestoredAgent = restoredAgentTerminals.ids.has(node.id)
-  const followsResumePlan = followsTerminalResumePlan({
-    isRestoredAgent,
-    // Quem o app não retoma sobe como agente novo, sem `/resume` digitado.
-    hasAgentCommand: hasAgentCommand && (isDirectOpenia || supportsResume(node.data.command)),
-    reference: node.data.agentSession,
-  })
+  const worktree = activeWorktree(node.data)
+  const worktreeRemoved = Boolean(worktree) && node.data.worktreeRemoved === true
+  // Bloco isolado vindo do disco: só sobe depois de saber se a pasta ainda existe.
+  const waitsForWorktree =
+    Boolean(worktree) && node.data.worktreeRemoved === undefined && restoredAgentTerminals.holdable.has(node.id)
+  // Worktree removida segura qualquer bloco, retomável ou não: não há pasta para subir.
+  const followsResumePlan =
+    worktreeRemoved ||
+    followsTerminalResumePlan({
+      isRestoredAgent,
+      // Quem o app não retoma sobe como agente novo, sem `/resume` digitado.
+      hasAgentCommand: hasAgentCommand && (isDirectOpenia || supportsResume(node.data.command)),
+      reference: node.data.agentSession,
+    })
   const cliVersion = agentCliVersions?.[node.data.command ?? ''] ?? undefined
   const resumePlan = followsResumePlan
     ? explainAgentResume({
@@ -112,6 +121,7 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
         failure: node.data.resumeFailure,
         choice: node.data.resumeChoice,
         cliVersion,
+        worktreeRemoved,
       })
     : undefined
   const resumeAgentSession = resumePlan?.outcome === 'exact'
@@ -139,8 +149,7 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
   // depois entram aqui (ao reiniciar). Só com a camada da pasta assentada,
   // para não trocar os guias do projeto pelos gerais.
   const storedInitialText = stripTerminalSubmission(node.data.initialText)
-  const guidesSettled =
-    typeof node.data.cwd !== 'string' || !node.data.cwd || Boolean(projectGuides.settled[node.data.cwd])
+  const guidesSettled = typeof guides !== 'string' || !guides || Boolean(projectGuides.settled[guides])
   const refreshedInitialText =
     storedInitialText && quality.enabled && guidesSettled
       ? refreshGeneratedQualityPrompt(storedInitialText, qualityPrompt)
@@ -164,7 +173,7 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
     // executar sozinho ao reabrir.
     existingInitialText: node.data.handoffText ?? refreshedInitialText,
     canvasFilePaths,
-    identity: { agentName: node.data.label, cwd: node.data.cwd },
+    identity: { agentName: node.data.label, cwd: node.data.cwd, worktree },
     cwd: node.data.cwd,
     agentSession: node.data.agentSession,
     accountId: node.data.accountId,
@@ -180,11 +189,11 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
     quality.enabled &&
     hasAgentCommand &&
     !followsResumePlan &&
-    typeof node.data.cwd === 'string' &&
-    Boolean(node.data.cwd) &&
+    typeof guides === 'string' &&
+    Boolean(guides) &&
     !node.data.handoffText &&
     !stripTerminalSubmission(node.data.initialText) &&
-    !projectGuides.settled[node.data.cwd]
+    !projectGuides.settled[guides]
 
   return {
     cliVersion,
@@ -199,6 +208,7 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
     resumePlan,
     waitsForCliVersion,
     waitsForProjectGuides,
+    waitsForWorktree,
   }
 }
 
@@ -252,6 +262,7 @@ export function terminalSpawnData(data: CanvasNodeData, plan: TerminalSpawnPlan)
     resumePlan,
     waitsForCliVersion,
     waitsForProjectGuides,
+    waitsForWorktree,
   } = plan
   const node = { data }
 
@@ -271,7 +282,7 @@ export function terminalSpawnData(data: CanvasNodeData, plan: TerminalSpawnPlan)
     // for `false`. Nada sobe, nada é apagado, o canvas fica intacto
     // — "agora não" é simplesmente não clicar na faixa.
     initialTextReady:
-      initialTextReady && !holdForResumeChoice && !waitsForCliVersion && !waitsForProjectGuides,
+      initialTextReady && !holdForResumeChoice && !waitsForCliVersion && !waitsForProjectGuides && !waitsForWorktree,
     resumeAgentSession,
     resumePlan,
     resumeCliVersion: cliVersion,

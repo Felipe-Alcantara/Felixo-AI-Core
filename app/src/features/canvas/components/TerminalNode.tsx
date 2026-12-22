@@ -68,6 +68,8 @@ import {
   ptySessionIdForNode,
 } from '../services/account-chain-view'
 import { TerminalChainAnnouncer } from './TerminalChainAnnouncer'
+import { TerminalWorktreeStrip } from './TerminalWorktreeStrip'
+import { activeWorktree } from '../services/worktree'
 import { CheckerReviewNotice } from './AgentReviewsPanel'
 import { DICA_DE_DESTACAR, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
 import { assinarTerminaisEmJanela, terminaisEmJanela } from './terminal-detach'
@@ -234,7 +236,9 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
     snapshot?.lastPrompt,
     snapshot?.lastPromptInsertion ?? persistedInsertion,
   )
-  const repository = repositoryLabel(nodeData.cwd)
+  // Isolado numa worktree, o cartão diz o repositório; a branch vai na faixa própria.
+  const worktree = activeWorktree(nodeData)
+  const repository = repositoryLabel(worktree?.repoRoot ?? nodeData.cwd)
   const provider = providerIdentity(nodeData.command)
   const accountLabel = useCliAccountLabel(nodeData.accountId)
   const chainActions = useAccountChainActions()
@@ -502,6 +506,17 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
             </span>
           )}
         </div>
+      )}
+
+      {worktree && (
+        <TerminalWorktreeStrip
+          nodeId={id}
+          worktree={worktree}
+          activity={activity}
+          hasProcess={hasLiveProcess}
+          removed={nodeData.worktreeRemoved}
+          onRemovedChange={(worktreeRemoved) => nodeData.onDataChange?.(id, { worktreeRemoved })}
+        />
       )}
 
       {snapshot?.progress !== undefined && activity !== 'idle' && (

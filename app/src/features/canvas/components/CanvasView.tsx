@@ -184,6 +184,7 @@ import { buildModuleTeamLaunch, TEAM_PLAN_LABEL, type TeamLaunch } from '../serv
 import type { AgentModule } from '../services/agent-module'
 import { writeCanvasFile } from '../services/canvas-file-create'
 import { readAgentLaunchPreferences } from '../services/agent-launch-preferences'
+import { guidesFolder, inheritWorktree, isolateLaunch, isolateLaunches } from '../services/worktree'
 import { useOrchestrationQueue } from '../hooks/useOrchestrationQueue'
 import { useInsercaoNoTerminal } from '../hooks/useInsercaoNoTerminal'
 import { usePedidoAoAgente } from '../hooks/usePedidoAoAgente'
@@ -1324,6 +1325,7 @@ function CanvasInner({
         failure: data.resumeFailure,
         choice: data.resumeChoice,
         cliVersion: data.resumeCliVersion,
+        worktreeRemoved: data.worktreeRemoved,
         initialText: data.initialText,
         initialTextIsHandoff: data.initialTextIsHandoff,
         contextWithoutRequest: data.contextWithoutRequest,
@@ -1376,7 +1378,7 @@ function CanvasInner({
   // Nenhuma ação apaga a conversa associada.
   const handleResumeAction = useCallback(
     (nodeId: string, action: TerminalResumeActionId) => {
-      const patch = terminalResumeActionPatch(action)
+      const patch = terminalResumeActionPatch(action, renderedNodesRef.current.find((node) => node.id === nodeId)?.data as TerminalNodeData | undefined)
       updateNodeData(nodeId, patch)
       if (terminalResumeActionRelaunches(action)) relaunchTerminal(nodeId, patch)
     },
@@ -2333,7 +2335,7 @@ function CanvasInner({
       buildTerminalNodeDataFrom(options, {
         quality: qualityStandardRef.current,
         // Os guias que valem na pasta do terminal (projeto) ou os da pessoa.
-        qualityPrompt: qualityPromptFor(options.cwd),
+        qualityPrompt: qualityPromptFor(guidesFolder(options)),
         availableSkills: availableSkillsRef.current,
         everyAgentMcpIds: everyAgentMcpIdsRef.current,
       }),
@@ -2360,9 +2362,9 @@ function CanvasInner({
   )
   const addTerminalNode = useCallback(
     (requested: NewTerminalOptions) => {
-      void resolvePresetLaunch(requested).then(async (options) => {
+      void resolvePresetLaunch(requested).then(isolateLaunch).then(async (options) => {
         if (!options) return
-        await ensureProjectGuides([options.cwd])
+        await ensureProjectGuides([guidesFolder(options)])
         const id = addNode('terminal', buildTerminalNodeData(options))
         window.requestAnimationFrame(() => openTerminal(id))
       })
@@ -2447,8 +2449,7 @@ function CanvasInner({
       const newId = addNode(
         'terminal',
         buildTerminalNodeData({
-          ...options,
-          cwd: options.cwd ?? source.data.cwd,
+          ...inheritWorktree(options, source.data),
           // Quem continua o trabalho herda a parada nas ações de risco.
           confirmRisky: options.confirmRisky || source.data.confirmRisky === true,
         }),
@@ -2509,7 +2510,7 @@ function CanvasInner({
         sourceCommand: sourceData.command,
         // O diretório do destino é o que o usuário escolheu; só cai no do
         // agente de origem quando ele não escolheu projeto nenhum.
-        cwd: options.cwd ?? sourceData.cwd,
+        cwd: inheritWorktree(options, sourceData).cwd,
         targetLabel: options.label,
         transcript,
         screenOnly: scope?.screenOnly,
@@ -2556,12 +2557,12 @@ function CanvasInner({
   // `persistNode` per node.
   const addTerminalNodes = useCallback(
     async (requested: NewTerminalOptions[]): Promise<string[]> => {
-      const optionsList = await resolvePresetLaunches(requested)
+      const optionsList = await isolateLaunches(await resolvePresetLaunches(requested))
       if (optionsList.length === 0) {
         return []
       }
 
-      await ensureProjectGuides(optionsList.map((options) => options.cwd))
+      await ensureProjectGuides(optionsList.map(guidesFolder))
       // Depois da espera: outro bloco pode ter entrado nesse meio-tempo.
       const nodes = nodesRef.current
       const size = getDefaultNodeSize('terminal', window.innerWidth)

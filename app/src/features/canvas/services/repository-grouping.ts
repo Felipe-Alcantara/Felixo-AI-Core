@@ -5,20 +5,22 @@
 // faixas, e o cabeçalho do bloco, que mostra o rótulo. Se cada um respondesse
 // por conta própria, um terminal poderia cair numa faixa e exibir outro nome.
 import type { Node } from '@xyflow/react'
+import { activeWorktree } from './worktree'
 
 /** Chave dos blocos que não declaram diretório — notas, páginas, grupos. */
 export const NO_REPOSITORY_KEY = ''
 
 /**
  * Chave de agrupamento de um bloco: o `cwd` normalizado, ou vazio quando o
- * bloco não tem diretório nenhum.
+ * bloco não tem diretório nenhum. Um agente isolado numa worktree conta no
+ * repositório de onde ela saiu, não na pasta dela.
  *
  * A normalização remove a barra final e unifica separadores, para que
  * `/projetos/app` e `/projetos/app/` não virem dois repositórios diferentes na
  * mesma matriz — engano invisível na tela e irritante de descobrir.
  */
 export function repositoryKey(node: Node): string {
-  return normalizeCwd((node.data as { cwd?: unknown } | undefined)?.cwd)
+  return normalizeCwd(activeWorktree(node.data)?.repoRoot ?? (node.data as { cwd?: unknown } | undefined)?.cwd)
 }
 
 /** Caminho comparável: separadores unificados e sem barra final. */

@@ -258,6 +258,8 @@ const TRANSIENT_DATA_KEYS = new Set<string>([
   'resumeBanner',
   'resumeCliVersion',
   'resumeVersionPending',
+  // A pasta da worktree é conferida no disco a cada abertura.
+  'worktreeRemoved',
   // Lista de projetos do canvas injetada nos blocos "Agente na nuvem" e
   // "Tarefas Notion": mudaria com os projetos, então nunca é gravada junto.
   'cloudProjects',

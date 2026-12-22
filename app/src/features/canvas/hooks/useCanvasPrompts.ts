@@ -15,6 +15,7 @@ import {
 import { subscribeSystemDesignConfig } from '../../shared/system-design/system-design-events'
 import { onSettingsPromptSaved, publishSettingsProjectDirectories } from '../../settings/settings-events'
 import { useProjectGuides } from '../../shared/system-design/useProjectGuides'
+import { guidesFolder } from '../services/worktree'
 import { useMcpServers } from './useMcpServers'
 import type { CanvasNodeData, CanvasSkill } from '../types'
 
@@ -124,7 +125,7 @@ export function useCanvasPrompts(nodes: Node<CanvasNodeData>[]) {
     () =>
       nodes
         .filter((node) => node.type === 'terminal' && typeof node.data.cwd === 'string' && node.data.cwd)
-        .map((node) => node.data.cwd as string),
+        .map((node) => guidesFolder(node.data) as string),
     [nodes],
   )
   const projectGuides = useProjectGuides(terminalCwds)

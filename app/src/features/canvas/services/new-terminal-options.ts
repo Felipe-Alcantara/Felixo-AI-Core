@@ -8,7 +8,7 @@
  */
 import type { AgentFolder } from './agent-folders'
 import type { AgentPreset } from './agent-preset'
-import type { FrameColor, TerminalChainOrigin } from '../types'
+import type { FrameColor, TerminalChainOrigin, TerminalWorktree } from '../types'
 
 /** O que um preset de agente acrescenta ao terminal que nasce dele. */
 export type NewTerminalPreset = {
@@ -36,6 +36,9 @@ export type NewTerminalOptions = {
   command?: string
   args?: string[]
   cwd?: string
+  /** Pedido de "Isolar numa worktree": vira `cwd` + `worktree` na hora de criar o bloco. */
+  isolate?: { name: string; base: 'head' | 'default' }
+  worktree?: TerminalWorktree
   label: string
   planningFile?: string
   /**

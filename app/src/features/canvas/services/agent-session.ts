@@ -54,6 +54,8 @@ export type AgentResumeReason =
    */
   | 'unsupported'
   | 'cwd-mismatch'
+  /** A worktree em que o bloco estava isolado não existe mais no disco. */
+  | 'worktree-removed'
   /** Bloco sem pasta de trabalho: não dá para confirmar que é a mesma conversa. */
   | 'missing-cwd'
   | 'account-mismatch'
@@ -176,9 +178,14 @@ export function explainAgentResume(input: {
   choice?: AgentResumeChoice
   /** Versão instalada da CLI do bloco; ausente ou `null` = não se sabe. */
   cliVersion?: string | null
+  /** A pasta da worktree do bloco sumiu: não há onde subir, com ou sem conversa. */
+  worktreeRemoved?: boolean
 }): AgentResumePlan {
   const { command, cwd, reference, accountId, failure, choice } = input
   const capability = resolveAgentResumeCapability({ provider: command, version: input.cliVersion })
+  if (input.worktreeRemoved) {
+    return { outcome: 'pending', reason: 'worktree-removed', reasons: ['worktree-removed'], capability }
+  }
   if (!reference) return { outcome: 'picker', reason: 'fallback', reasons: ['fallback'], capability }
 
   const reasons: AgentResumeReason[] = []
@@ -324,6 +331,8 @@ function reasonSentence(reason: AgentResumeReason, plan: AgentResumePlan, contex
       return unsupportedSentence(plan.capability)
     case 'cwd-mismatch':
       return `A conversa foi aberta em ${reference?.cwd ?? 'outra pasta'}, e este ${subject} está em ${cwd ?? 'outra pasta'}. A lista da CLI filtra por pasta, então ela pode não aparecer aqui.`
+    case 'worktree-removed':
+      return `A pasta ${cwd ?? 'da worktree'} não existe mais, então não há onde abrir o agente. O registro da conversa continua salvo. Dá para abrir uma conversa nova no repositório principal, sem isolamento.`
     case 'missing-cwd':
       return `Este ${subject} não tem pasta de trabalho definida, então não dá para confirmar que é a mesma conversa.`
     case 'account-mismatch':
@@ -346,6 +355,7 @@ const REASON_TITLES: Record<AgentResumeReason, string> = {
   fallback: 'Sem conversa associada',
   unsupported: 'Retomada pelo ID indisponível nesta versão',
   'cwd-mismatch': 'A conversa nasceu em outra pasta',
+  'worktree-removed': 'A worktree deste agente foi removida',
   'missing-cwd': 'Bloco sem pasta de trabalho',
   'account-mismatch': 'A conversa é de outra conta',
   'provider-mismatch': 'A conversa é de outro agente',
