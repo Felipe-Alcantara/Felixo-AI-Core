@@ -3312,7 +3312,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Nome e e-mail dos commits` (button) | clique | Abre o formulário do autor dos commits dessa conta. | sem falha própria | — |
 | `Não usar nenhuma conta por padrão` (button) | clique | github-sessions:set-global(null): a padrão volta ao Login do sistema. | role="alert" com a mensagem. | — |
 | `Sair desta conta` (button) | clique | github-sessions:logout; com terminais vivos na conta, pede confirmação no cartão. | role="alert" com a mensagem. | — |
-| `Sair da conta` (button) | clique | Confirma a saída: gh auth logout na pasta da conta e apaga a pasta. | role="alert" com a mensagem. | — |
+| `Sair da conta` (button) | clique | Confirma a saída: apaga a pasta da conta; o login do gh do sistema não é tocado. | role="alert" com a mensagem. | — |
 | `Manter` (button) | clique | Cancela a saída (foco inicial, o padrão seguro). | sem falha própria | — |
 | `Salvar` (button) | clique | github-sessions:update-commit-identity grava nome e e-mail do autor. | role="alert" (e-mail inválido, quebra de linha). | — |
 | `onClick={onCancel} className={BOTAO}>Cancelar` (button) | clique | Fecha o formulário sem gravar. | sem falha própria | — |
