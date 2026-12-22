@@ -25,7 +25,8 @@
  * Página Web em janela própria, com recarga) ficam em `canvas-smoke-janelas.cjs`
  * (sessão L, com a CLI roteirizada). O envio em
  * massa (só os marcados recebem) e a gaveta dividida (2 e 4 agentes: foco, zoom
- * e fechar painel) ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem). A lista
+ * e fechar painel, e o foco que volta a um cartão desmontado fora da vista)
+ * ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem). A lista
  * de conversas da faixa de retomada fica em `canvas-smoke-conversas.cjs`
  * (sessão O, com a CLI roteirizada e um histórico de mentira do Codex).
  *
