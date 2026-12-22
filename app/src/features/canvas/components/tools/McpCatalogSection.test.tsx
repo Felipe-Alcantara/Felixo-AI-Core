@@ -108,7 +108,7 @@ describe('catálogo de MCPs (tela)', () => {
       fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
     })
     await clicar('Instalar')
-    expect(api.prepare).toHaveBeenCalledWith('firecrawl', 'chave')
+    expect(api.prepare).toHaveBeenCalledWith('firecrawl', { variante: 'chave' })
     expect(screen.getByLabelText<HTMLInputElement>('Chave de API da Firecrawl').type).toBe('password')
   })
 
@@ -689,7 +689,7 @@ describe('catálogo de MCPs (tela)', () => {
   })
 
   it('entrada recusada explica o motivo sem botão de instalar; termos bloqueiam a instalação até o aceite', async () => {
-    const comTermos = { ...ZERNIO, felixo: { ...ZERNIO.felixo, aceiteDeTermos: { versao: 1, texto: 'Li as regras legais.', url: 'https://exemplo.org' } } }
+    const comTermos = { ...ZERNIO, felixo: { ...ZERNIO.felixo, avancado: true, aceiteDeTermos: { versao: 1, texto: 'Li as regras legais.', url: 'https://exemplo.org' } } }
     const items = [GOOGLE_FLOW, FETCH, comTermos].map((entrada) => ({ entrada, instalado: false, compativel: true }))
     montar({ list: vi.fn(async () => ({ ok: true, items })) })
     await act(async () => {})
