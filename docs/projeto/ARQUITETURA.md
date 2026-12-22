@@ -886,8 +886,9 @@ próprio: usa o `cli:send` do chat, com sessão e `threadId` próprios
 do `codex app-server` e do `gemini --acp` (`persistent-cli-session.cjs`). O
 `Model` enviado é sempre uma dessas variantes (`quickQuestionModel`). O
 `cli:send` não tem system prompt: o papel do módulo vai no primeiro pedido de
-cada processo, junto com os turnos anteriores quando a conversa é reaberta
-(`buildQuickQuestionPrompt`).
+cada processo, junto com os turnos anteriores (`buildQuickQuestionPrompt`).
+Processo novo, para a caixa: conversa reaberta (com a mesma id, sem duplicar
+nas recentes), troca de modelo, esforço ou conta, e depois de um erro.
 
 - **Pasta**: `quick-question:folder` cria e devolve `userData/pergunta-rapida`.
   Sem `cwd`, o `cli:send` cairia na HOME.
@@ -900,8 +901,12 @@ cada processo, junto com os turnos anteriores quando a conversa é reaberta
 - **De fora do app**: `--pergunta` (ou `pergunta`, porque o Chromium do Windows
   empacotado pode comer switches desconhecidos) chega pela instância única
   (`second-instance`) ou na primeira abertura (`quick-question:get-pending`) e
-  dispara `quick-question:open`. Não há `globalShortcut`: o atalho global é do
-  sistema, o que também cobre o Wayland.
+  dispara `quick-question:open`. O pedido fica pendente até o canvas buscá-lo:
+  com o chat na tela, o `App` volta ao canvas e a caixa abre lá. Não há
+  `globalShortcut`: o atalho global é do sistema, o que também cobre o Wayland.
+- **Prova no pacote**: `scripts/validar-pergunta-rapida.cjs` (Claude Code real,
+  API falsa) passa pelos caminhos de abrir, streaming, Parar, ações, recentes,
+  pasta e conta fixa.
 - **Pré-aquecer** a CLI sem mensagem não existe no motor. A caixa só fica
   quente a partir da segunda pergunta.
 
