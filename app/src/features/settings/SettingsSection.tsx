@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { SETTINGS_REGISTRY, SETTINGS_WHEN_LABELS, type SettingsEntryId } from './settings-registry'
+import { useI18n } from '../i18n/useI18n'
 
 /** Entrada do cartão em volta: é dela o selo "quando vale" que o `SettingsHeader` mostra. */
 const CardEntryContext = createContext<SettingsEntryId | null>(null)
@@ -61,6 +62,7 @@ export function SettingsHeader({
 
 /** Selo "Vale agora / em terminais novos / ao reabrir o app" de uma entrada do registro, sempre com o mesmo texto. */
 export function WhenAppliesBadge({ id }: { id: SettingsEntryId }) {
+  useI18n() // o texto vem do registro, no idioma ligado
   const entry = SETTINGS_REGISTRY.find((item) => item.id === id)
   if (!entry) return null
   return (

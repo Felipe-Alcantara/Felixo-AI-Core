@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { BookOpen, CloudDownload, DoorOpen, Download, RefreshCw, SquareTerminal } from 'lucide-react'
+import { getLocale, translate } from '../../i18n/i18n-store'
 import { LanguageField } from '../../i18n/LanguageField'
+import { useI18n } from '../../i18n/useI18n'
 import { onboardingStore } from '../../onboarding/onboarding-store-proxy'
 import { AutoStartSection } from '../../shared/autostart/AutoStartSection'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
@@ -23,10 +25,6 @@ const ERROR_CLASS = 'felixo-settings-notice mt-3'
 
 type CloseBehavior = 'tray' | 'quit'
 
-const CLOSE_OPTIONS = [
-  { value: 'tray', label: 'Esconder na bandeja (os agentes continuam rodando)' },
-  { value: 'quit', label: 'Encerrar o app' },
-]
 
 /**
  * "Ao fechar a janela" (o X): esconder na bandeja ou encerrar. Grava ao mudar, no processo
@@ -36,10 +34,15 @@ export function CloseBehaviorField() {
   const [config, setConfig] = useState<{ behavior: CloseBehavior; supported: boolean } | null>(null)
   const [message, setMessage] = useState('')
   const bridge = typeof window === 'undefined' ? undefined : window.felixo?.closeBehavior
+  const { t } = useI18n()
+  const opcoes = [
+    { value: 'tray', label: t('config.fechar.bandeja') },
+    { value: 'quit', label: t('config.fechar.encerrar') },
+  ]
 
   useEffect(() => {
     let cancelled = false
-    void resultadoDeIpc(() => bridge?.get(), 'Não foi possível ler o que fazer ao fechar a janela.').then((result) => {
+    void resultadoDeIpc(() => bridge?.get(), translate('config.fechar.erroLer')).then((result) => {
       if (cancelled) return
       if (!result.ok) return setMessage(result.message)
       setConfig({ behavior: result.value.behavior === 'quit' ? 'quit' : 'tray', supported: result.value.supported === true })
@@ -52,7 +55,7 @@ export function CloseBehaviorField() {
   async function change(value: string) {
     if ((value !== 'tray' && value !== 'quit') || !config) return
     setMessage('')
-    const result = await resultadoDeIpc(() => bridge?.set(value), 'Não foi possível salvar o que fazer ao fechar a janela.')
+    const result = await resultadoDeIpc(() => bridge?.set(value), t('config.fechar.erroSalvar'))
     // Falhou: a escolha mostrada continua a que está valendo de verdade.
     if (!result.ok) return setMessage(result.message)
     setConfig({ behavior: value, supported: result.value.supported === true })
@@ -60,16 +63,16 @@ export function CloseBehaviorField() {
 
   return (
     <div>
-      <SettingsHeader icon={DoorOpen} title="Ao fechar a janela">
+      <SettingsHeader icon={DoorOpen} title={t('config.fechar.titulo')}>
         {!config
-          ? 'Carregando…'
+          ? t('config.lendoCarregando')
           : config.supported
-            ? 'Na bandeja, os agentes seguem rodando e o app volta pelo ícone. Encerrar pergunta antes se houver terminal ativo.'
-            : 'Nesta instalação fechar a janela sempre encerra o app e os agentes, e pergunta antes se houver terminal ativo. A bandeja existe só no Windows e no Linux instalados; no GNOME, precisa da extensão de ícones na bandeja.'}
+            ? t('config.fechar.comBandeja')
+            : t('config.fechar.semBandeja')}
       </SettingsHeader>
       {config?.supported && (
         <div className="mt-3">
-          <FelixoSelect value={config.behavior} options={CLOSE_OPTIONS} onChange={(value) => void change(value)} aria-label="Ao fechar a janela" />
+          <FelixoSelect value={config.behavior} options={opcoes} onChange={(value) => void change(value)} aria-label={t('config.fechar.titulo')} />
         </div>
       )}
       {message && (
@@ -86,6 +89,7 @@ export function CloseBehaviorField() {
  * ela vale na próxima abertura (por isso o "Reiniciar agora" depois de mudar).
  */
 export function TutorialAutoOpenField() {
+  const { t } = useI18n()
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [changed, setChanged] = useState(false)
   const [message, setMessage] = useState('')
@@ -93,7 +97,7 @@ export function TutorialAutoOpenField() {
 
   useEffect(() => {
     let cancelled = false
-    void resultadoDeIpc(() => bridge?.getAutoOpen?.(), 'Não foi possível ler a preferência do tutorial.').then((result) => {
+    void resultadoDeIpc(() => bridge?.getAutoOpen?.(), translate('config.tutorial.erroLer')).then((result) => {
       if (cancelled) return
       if (!result.ok) return setMessage(result.message)
       setEnabled(result.value.autoOpen !== false)
@@ -105,7 +109,7 @@ export function TutorialAutoOpenField() {
 
   async function change(next: boolean) {
     setMessage('')
-    const result = await resultadoDeIpc(() => bridge?.setAutoOpen?.(next), 'Não foi possível salvar a preferência do tutorial.')
+    const result = await resultadoDeIpc(() => bridge?.setAutoOpen?.(next), t('config.tutorial.erroSalvar'))
     if (!result.ok) return setMessage(result.message)
     setEnabled(next)
     setChanged(true)
@@ -115,10 +119,10 @@ export function TutorialAutoOpenField() {
     <div>
       <SettingsHeader
         icon={BookOpen}
-        title="Abrir o tutorial no primeiro uso"
-        action={enabled !== null && <FelixoToggle checked={enabled} onChange={(next) => void change(next)} label="Abrir o tutorial no primeiro uso" />}
+        title={t('config.tutorial.titulo')}
+        action={enabled !== null && <FelixoToggle checked={enabled} onChange={(next) => void change(next)} label={t('config.tutorial.titulo')} />}
       >
-        Desligado, o tutorial e os avisos de novidade só abrem quando você pedir, pela Ajuda.
+        {t('config.tutorial.ajuda')}
       </SettingsHeader>
       {changed && <RelaunchButton />}
       {message && (
@@ -136,6 +140,7 @@ export function TutorialAutoOpenField() {
  * fecha antes, para o tutorial aparecer por cima do canvas e não por baixo do modal.
  */
 export function TutorialResetField() {
+  const { t } = useI18n()
   const [confirming, setConfirming] = useState(false)
   const questionId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -154,26 +159,26 @@ export function TutorialResetField() {
     <div>
       <SettingsHeader
         icon={RefreshCw}
-        title="Redefinir tutoriais"
+        title={t('config.tutoriais.redefinir')}
         action={
           !confirming && (
             <button ref={triggerRef} type="button" className={BUTTON_CLASS} onClick={() => setConfirming(true)}>
-              Redefinir tutoriais
+              {t('config.tutoriais.redefinir')}
             </button>
           )
         }
       >
-        Mostra o tutorial inicial e as novidades de novo, como se fosse a primeira vez.
+        {t('config.tutoriais.ajuda')}
       </SettingsHeader>
       {confirming && (
         <div role="group" aria-labelledby={questionId} className="felixo-settings-notice felixo-anim-settings-in mt-3 flex flex-wrap items-center justify-between gap-2">
-          <p id={questionId}>Redefinir os tutoriais e abrir o inicial agora?</p>
+          <p id={questionId}>{t('config.tutoriais.pergunta')}</p>
           <div className="flex gap-2">
             <button type="button" autoFocus className={BUTTON_CLASS} onClick={cancel}>
-              Cancelar
+              {t('config.cancelar')}
             </button>
             <button type="button" className={`${BUTTON_CLASS} felixo-settings-btn-primary`} onClick={confirm}>
-              Redefinir e abrir
+              {t('config.tutoriais.confirmar')}
             </button>
           </div>
         </div>
@@ -184,12 +189,13 @@ export function TutorialResetField() {
 
 function formatCheckedAt(iso: string | undefined): string {
   const date = iso ? new Date(iso) : null
-  if (!date || Number.isNaN(date.getTime())) return 'ainda não nesta abertura do app'
-  return date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+  if (!date || Number.isNaN(date.getTime())) return translate('config.atualizacoes.nunca')
+  return date.toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' })
 }
 
 /** Atualizações: versão instalada, última verificação, "Verificar agora" e, com download manual, "Baixar agora". */
 export function UpdatesField() {
+  const { t } = useI18n()
   const version = useAppVersion()
   const { status, check } = useUpdateStatus()
   const [message, setMessage] = useState('')
@@ -209,34 +215,34 @@ export function UpdatesField() {
     <div>
       <SettingsHeader
         icon={Download}
-        title="Atualizações"
+        title={t('config.atualizacoes.titulo')}
         action={
           <button type="button" className={BUTTON_CLASS} disabled={!canCheck} onClick={check}>
             <RefreshCw size={13} aria-hidden="true" className={state === 'checking' ? 'animate-spin' : undefined} />
-            Verificar agora
+            {t('config.atualizacoes.verificar')}
           </button>
         }
       >
         {status && (
           <p role="status">
-            {state === 'disabled' ? 'As atualizações automáticas só funcionam no app instalado.' : status.message}
+            {state === 'disabled' ? t('config.atualizacoes.soInstalado') : status.message}
           </p>
         )}
       </SettingsHeader>
       <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
         <div className="felixo-settings-item">
-          <dt className="text-zinc-500">Versão instalada</dt>
-          <dd className="mt-0.5 font-medium text-zinc-200">{version ?? 'indisponível'}</dd>
+          <dt className="text-zinc-500">{t('config.atualizacoes.versao')}</dt>
+          <dd className="mt-0.5 font-medium text-zinc-200">{version ?? t('config.atualizacoes.indisponivel')}</dd>
         </div>
         <div className="felixo-settings-item">
-          <dt className="text-zinc-500">Última verificação</dt>
+          <dt className="text-zinc-500">{t('config.atualizacoes.ultima')}</dt>
           <dd className="mt-0.5 font-medium text-zinc-200">{formatCheckedAt(status?.lastCheckedAt)}</dd>
         </div>
       </dl>
       {canDownload && (
         <button type="button" className={`${BUTTON_CLASS} felixo-settings-btn-primary mt-3`} onClick={() => void download()}>
           <Download size={13} aria-hidden="true" />
-          Baixar agora
+          {t('config.atualizacoes.baixar')}
         </button>
       )}
       {message && (
@@ -250,6 +256,7 @@ export function UpdatesField() {
 
 /** Avançado: baixar a atualização assim que ela aparece (padrão) ou esperar o "Baixar agora". */
 export function AutoDownloadField() {
+  const { t } = useI18n()
   const { status } = useUpdateStatus()
   const [message, setMessage] = useState('')
   const bridge = typeof window === 'undefined' ? undefined : window.felixo?.updates
@@ -266,10 +273,10 @@ export function AutoDownloadField() {
     <div>
       <SettingsHeader
         icon={CloudDownload}
-        title="Baixar atualizações automaticamente"
-        action={<FelixoToggle checked={enabled} disabled={!bridge || !status} onChange={(next) => void change(next)} label="Baixar atualizações automaticamente" />}
+        title={t('config.atualizacoes.automatico')}
+        action={<FelixoToggle checked={enabled} disabled={!bridge || !status} onChange={(next) => void change(next)} label={t('config.atualizacoes.automatico')} />}
       >
-        Desligado, o Felixo avisa que há uma versão nova e só baixa quando você clicar em "Baixar agora".
+        {t('config.atualizacoes.automaticoAjuda')}
       </SettingsHeader>
       {message && (
         <p role="alert" data-tone="warn" className={ERROR_CLASS}>
@@ -285,13 +292,14 @@ export function AutoDownloadField() {
  * hora; desligar não interrompe a rodada que já começou.
  */
 export function CliAutoInstallField() {
+  const { t } = useI18n()
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [message, setMessage] = useState('')
   const bridge = typeof window === 'undefined' ? undefined : window.felixo?.cliSetup
 
   useEffect(() => {
     let cancelled = false
-    void resultadoDeIpc(() => bridge?.getAutoInstall?.(), 'Não foi possível ler a opção das CLIs.').then((result) => {
+    void resultadoDeIpc(() => bridge?.getAutoInstall?.(), translate('config.clis.erroLer')).then((result) => {
       if (cancelled) return
       if (!result.ok) return setMessage(result.message)
       setEnabled(result.value.enabled !== false)
@@ -303,7 +311,7 @@ export function CliAutoInstallField() {
 
   async function change(next: boolean) {
     setMessage('')
-    const result = await resultadoDeIpc(() => bridge?.setAutoInstall?.(next), 'Não foi possível salvar a opção das CLIs.')
+    const result = await resultadoDeIpc(() => bridge?.setAutoInstall?.(next), t('config.clis.erroSalvar'))
     if (!result.ok) return setMessage(result.message)
     setEnabled(next)
   }
@@ -312,15 +320,14 @@ export function CliAutoInstallField() {
     <div>
       <SettingsHeader
         icon={SquareTerminal}
-        title="Instalar e atualizar as CLIs sozinho"
-        action={enabled !== null && <FelixoToggle checked={enabled} onChange={(next) => void change(next)} label="Instalar e atualizar as CLIs sozinho" />}
+        title={t('config.clis.titulo')}
+        action={enabled !== null && <FelixoToggle checked={enabled} onChange={(next) => void change(next)} label={t('config.clis.titulo')} />}
       >
-        Ao abrir, o app instala o Claude, o Codex e o Gemini que faltarem e atualiza os que já existem.
+        {t('config.clis.ajuda')}
       </SettingsHeader>
       {enabled === false && (
         <p role="status" data-tone="warn" className={ERROR_CLASS}>
-          Desligado, o app não instala as CLIs que faltam, não atualiza nenhuma e não repara instalação quebrada. Instale pelo Chat, em
-          Configurar modelos, ou pelo seu terminal.
+          {t('config.clis.desligado')}
         </p>
       )}
       {message && (

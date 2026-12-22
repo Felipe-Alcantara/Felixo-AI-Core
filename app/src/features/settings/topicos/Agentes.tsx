@@ -8,6 +8,7 @@ import {
   DEFAULT_FILE_LINK_PROMPT,
 } from '../../canvas/services/file-link-prompt'
 import { SystemDesignSettingsSection } from '../../shared/system-design/SystemDesignSettingsSection'
+import { useI18n } from '../../i18n/useI18n'
 import { PromptField, QualityStandardField } from '../InstrucoesAgentes'
 import { announceSettingsPromptSaved, useSettingsProjectDirectories } from '../settings-events'
 import { AdvancedOptions, TopicSection } from './comum'
@@ -19,6 +20,7 @@ import { AdvancedOptions, TopicSection } from './comum'
  * do Chat entra na Fase 3.
  */
 export function Agentes() {
+  const { t } = useI18n()
   const projectDirectories = useSettingsProjectDirectories()
 
   return (
@@ -46,8 +48,8 @@ export function Agentes() {
 
         <TopicSection id="instrucao-arquivo">
           <PromptField
-            label="Instrução ao ligar arquivo a um terminal"
-            help={<>Enviada ao conectar um bloco de arquivo (com conteúdo) a um terminal.</>}
+            label={t('config.instrucaoArquivo')}
+            help={<>{t('config.instrucaoArquivo.ajuda')}</>}
             defaultValue={DEFAULT_FILE_LINK_PROMPT}
             load={() => window.felixo?.canvas?.getFileLinkPrompt()}
             persist={(value) => window.felixo?.canvas?.setFileLinkPrompt(value)}
@@ -57,11 +59,10 @@ export function Agentes() {
 
         <TopicSection id="instrucao-bootstrap">
           <PromptField
-            label="Instrução de bootstrap (repo + arquivo vazio)"
+            label={t('config.instrucaoBootstrap')}
             help={
               <>
-                Exceção: quando o terminal está em um projeto e o .md está vazio, o agente analisa o repositório e
-                escreve um diagnóstico (problemas, incompleto, auxiliares, melhorias) no scratchpad.
+                {t('config.instrucaoBootstrap.ajuda')}
               </>
             }
             defaultValue={DEFAULT_FILE_BOOTSTRAP_PROMPT}

@@ -10,13 +10,14 @@ import {
 } from '../canvas/services/quality-standard-prompt'
 import { subscribeSystemDesignConfig } from '../shared/system-design/system-design-events'
 import { FelixoToggle } from '../shared/components/FelixoToggle'
+import { useI18n } from '../i18n/useI18n'
 import { announceSettingsPromptSaved } from './settings-events'
 import { SettingsHeader, SettingsSection } from './SettingsSection'
 
 /**
  * Instruções que o canvas entrega aos agentes (texto de arquivo ligado a um terminal, bootstrap e padrão
  * de qualidade, com o Workflow como subopção dele). Regra única de gravação (plano, 3.3): chave grava ao
- * mudar; só o texto longo tem "Salvar", e a tela avisa quando há edição não salva. O canvas é avisado por
+ * mudar; só o texto longo tem t('config.salvar'), e a tela avisa quando há edição não salva. O canvas é avisado por
  * evento (`announceSettingsPromptSaved`) e usa o texto novo sem recarregar.
  */
 
@@ -54,9 +55,10 @@ function useSavedFlash(durationMs = 1500) {
 
 /** Aviso de texto editado e ainda não gravado: some quando o texto volta a ser o que está salvo. */
 function UnsavedNotice({ dirty }: { dirty: boolean }) {
+  const { t } = useI18n()
   return (
     <p role="status" data-settings-unsaved={dirty ? 'true' : undefined} className="min-w-0 flex-1 text-right text-xs text-(--color-warning)">
-      {dirty ? 'Edição não salva: clique em Salvar para valer.' : ''}
+      {dirty ? t('config.naoSalva') : ''}
     </p>
   )
 }
@@ -71,12 +73,13 @@ type PromptFieldProps = {
 }
 
 function PromptField({ label, help, defaultValue, load, persist, onSaved }: PromptFieldProps) {
+  const { t } = useI18n()
   const fieldId = useId()
   const [value, setValue] = useState(defaultValue)
   // O que está gravado (ou o padrão): a diferença para `value` é a edição não salva.
   const [savedValue, setSavedValue] = useState(defaultValue)
   const [saved, flashSaved] = useSavedFlash()
-  // O { ok } do IPC decide o "Salvo": falha do settings do SQLite deixa a instrução antiga valendo, e a tela diz isso.
+  // O { ok } do IPC decide o t('config.salvo'): falha do settings do SQLite deixa a instrução antiga valendo, e a tela diz isso.
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -94,7 +97,7 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // `next` existe para o botão "Padrão" gravar o padrão sem esperar o setState.
+  // `next` existe para o botão t('config.padrao') gravar o padrão sem esperar o setState.
   const save = async (next = value) => {
     const resolved = resolvePromptToSave(next, defaultValue)
     if (!resolved.ok) {
@@ -102,7 +105,7 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
       return
     }
     // `null` = sem personalização: a instrução acompanha o padrão de cada versão.
-    const result = await resultadoDeIpc(() => persist(resolved.stored), 'Não foi possível salvar. A instrução anterior continua valendo.')
+    const result = await resultadoDeIpc(() => persist(resolved.stored), t('config.falhaInstrucao'))
     if (!result.ok) {
       setSaveError(result.message)
       return
@@ -116,7 +119,7 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
   return (
     <div>
       <SettingsHeader icon={FileText} title={<label htmlFor={fieldId}>{label}</label>}>
-        {help} Use <code className="text-zinc-200">{'{{path}}'}</code> e <code className="text-zinc-200">{'{{agent}}'}</code>.
+        {help} {t('config.use')} <code className="text-zinc-200">{'{{path}}'}</code> {t('config.e')} <code className="text-zinc-200">{'{{agent}}'}</code>.
       </SettingsHeader>
       <textarea
         id={fieldId}
@@ -133,7 +136,7 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void save()} className={SAVE_BUTTON}>
           <Save size={14} />
-          {saved ? 'Salvo' : 'Salvar'}
+          {saved ? t('config.salvo') : t('config.salvar')}
         </button>
         <button
           type="button"
@@ -142,10 +145,10 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
             void save(defaultValue)
           }}
           className={DEFAULT_BUTTON}
-          title="Restaurar o texto padrão e voltar a seguir o padrão do app"
+          title={t('config.restaurarPadrao')}
         >
           <RotateCcw size={14} />
-          Padrão
+          {t('config.padrao')}
         </button>
         <UnsavedNotice dirty={value !== savedValue} />
       </div>
@@ -159,6 +162,7 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
  * o padrão de qualidade ligado (`disabled`). Nascem desligados.
  */
 function WorkflowField({ disabled }: { disabled: boolean }) {
+  const { t } = useI18n()
   const [enabled, setEnabled] = useState({ workflowEnabled: false, workflowNotionEnabled: false })
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -181,7 +185,7 @@ function WorkflowField({ disabled }: { disabled: boolean }) {
     setEnabled((current) => ({ ...current, [key]: next }))
     const result = await resultadoDeIpc(
       () => window.felixo?.canvas?.setQualityStandard?.({ [key]: next }),
-      'Não foi possível salvar. A escolha anterior continua valendo.',
+      t('config.falhaEscolha'),
     )
     if (!result.ok) {
       setEnabled((current) => ({ ...current, [key]: !next }))
@@ -202,32 +206,30 @@ function WorkflowField({ disabled }: { disabled: boolean }) {
     <div className="felixo-settings-item mt-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-zinc-100">Incluir o Workflow no contexto inicial</p>
+          <p className="text-xs font-medium text-zinc-100">{t('config.workflow.titulo')}</p>
           <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-            Entrega aos agentes novos, como arquivo de leitura, o contrato de execução de onze etapas (WORKFLOW 3.0). Só
-            vale com o padrão de qualidade ligado.
+            {t('config.workflow.ajuda')}
           </p>
         </div>
         <FelixoToggle
           checked={enabled.workflowEnabled}
           disabled={disabled}
           onChange={(next) => void toggle('workflowEnabled', next)}
-          label="Incluir o Workflow no contexto inicial"
+          label={t('config.workflow.titulo')}
         />
       </div>
       <div className="mt-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-zinc-100">Incluir o complemento do Notion</p>
+          <p className="text-xs font-medium text-zinc-100">{t('config.notion.titulo')}</p>
           <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-            Vai em outro arquivo de leitura: como ler a tarefa, registrar e abrir pendências no Notion pela CLI
-            notion-tasks. Só vale com o Workflow ligado.
+            {t('config.notion.ajuda')}
           </p>
         </div>
         <FelixoToggle
           checked={enabled.workflowNotionEnabled}
           disabled={disabled || !enabled.workflowEnabled}
           onChange={(next) => void toggle('workflowNotionEnabled', next)}
-          label="Incluir o complemento do Notion"
+          label={t('config.notion.titulo')}
         />
       </div>
       {saveError && (
@@ -240,6 +242,7 @@ function WorkflowField({ disabled }: { disabled: boolean }) {
 }
 
 function QualityStandardField() {
+  const { t } = useI18n()
   const fieldId = useId()
   // `customText === null` significa "sem personalização": o texto mostrado é o padrão da fonte de System
   // Design que vale agora, e o que se grava é vazio. `savedCustom` é o que está gravado.
@@ -248,7 +251,7 @@ function QualityStandardField() {
   const [source, setSource] = useState<QualityStandardSource | null>(null)
   const [enabled, setEnabled] = useState(true)
   const [saved, flashSaved] = useSavedFlash()
-  // O { ok } do IPC decide o "Salvo": falha do settings do SQLite deixa a instrução antiga valendo, e a tela diz isso.
+  // O { ok } do IPC decide o t('config.salvo'): falha do settings do SQLite deixa a instrução antiga valendo, e a tela diz isso.
   const [saveError, setSaveError] = useState<string | null>(null)
   const defaultPrompt = buildDefaultQualityStandardPrompt(source)
   const prompt = customText ?? defaultPrompt
@@ -278,13 +281,13 @@ function QualityStandardField() {
     }
   }, [])
 
-  // O liga/desliga grava ao mudar; o texto (rascunho) só vai com "Salvar".
+  // O liga/desliga grava ao mudar; o texto (rascunho) só vai com t('config.salvar').
   const changeEnabled = async (next: boolean) => {
     const previous = enabled
     setEnabled(next)
     const result = await resultadoDeIpc(
       () => window.felixo?.canvas?.setQualityStandard?.({ enabled: next }),
-      'Não foi possível salvar. A escolha anterior continua valendo.',
+      t('config.falhaEscolha'),
     )
     if (!result.ok) {
       setEnabled(previous)
@@ -295,12 +298,12 @@ function QualityStandardField() {
     announceSettingsPromptSaved({ kind: 'quality', value: { prompt: savedCustom ?? '', enabled: next } })
   }
 
-  // `next` existe para o botão "Padrão" gravar o padrão sem esperar o setState.
+  // `next` existe para o botão t('config.padrao') gravar o padrão sem esperar o setState.
   const save = async (next = customText) => {
     const toStore = next ?? ''
     const result = await resultadoDeIpc(
       () => window.felixo?.canvas?.setQualityStandard?.({ prompt: toStore }),
-      'Não foi possível salvar. O padrão anterior continua valendo.',
+      t('config.falhaPadrao'),
     )
     if (!result.ok) {
       setSaveError(result.message)
@@ -316,19 +319,19 @@ function QualityStandardField() {
     <div>
       <SettingsHeader
         icon={BadgeCheck}
-        title="Sempre lembrar o agente do padrão de qualidade"
+        title={t('config.qualidade.titulo')}
         action={
           <FelixoToggle
             checked={enabled}
             onChange={(next) => void changeEnabled(next)}
-            label="Sempre lembrar o agente do padrão de qualidade"
+            label={t('config.qualidade.titulo')}
           />
         }
       >
-        Enviada ao abrir um terminal com um agente (Claude, Gemini ou Codex). Um shell puro não recebe.
+        {t('config.qualidade.ajuda')}
       </SettingsHeader>
       <label htmlFor={fieldId} className="sr-only">
-        Texto do padrão de qualidade
+        {t('config.qualidade.rotulo')}
       </label>
       <textarea
         id={fieldId}
@@ -346,7 +349,7 @@ function QualityStandardField() {
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void save()} className={SAVE_BUTTON}>
           <Save size={14} />
-          {saved ? 'Salvo' : 'Salvar'}
+          {saved ? t('config.salvo') : t('config.salvar')}
         </button>
         <button
           type="button"
@@ -355,10 +358,10 @@ function QualityStandardField() {
             void save(null)
           }}
           className={DEFAULT_BUTTON}
-          title="Restaurar o texto padrão e voltar a seguir o padrão do app"
+          title={t('config.restaurarPadrao')}
         >
           <RotateCcw size={14} />
-          Padrão
+          {t('config.padrao')}
         </button>
         <UnsavedNotice dirty={customText !== savedCustom} />
       </div>

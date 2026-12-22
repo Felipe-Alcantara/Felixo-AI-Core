@@ -1,20 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Vault } from 'lucide-react'
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { SettingsHeader } from '../SettingsSection'
 
 type Resumo = Awaited<ReturnType<NonNullable<NonNullable<typeof window.felixo>['vault']>['status']>>
 
-const AREAS: ReadonlyArray<readonly [string, string]> = [
-  ['cli-accounts', 'Contas das CLIs'],
-  ['notion', 'Notion'],
-  ['mcp', 'Servidores MCP'],
-  ['speech', 'Ditado'],
-]
+const AREAS = ['cli-accounts', 'notion', 'mcp', 'speech'] as const
 
 function contagem(valor: number | null | undefined): string {
-  if (typeof valor !== 'number') return 'não deu para contar'
-  if (valor === 0) return 'nenhuma'
-  return valor === 1 ? '1 chave' : `${valor} chaves`
+  if (typeof valor !== 'number') return translate('config.cofre.naoContou')
+  if (valor === 0) return translate('config.cofre.nenhuma')
+  return valor === 1 ? translate('config.cofre.chaves.um') : translate('config.cofre.chaves.varios', { total: valor })
 }
 
 
@@ -24,6 +21,7 @@ function contagem(valor: number | null | undefined): string {
  */
 export function CofreDoSistemaSection() {
   const [resumo, setResumo] = useState<Resumo | null>(null)
+  const { t } = useI18n()
 
   useEffect(() => {
     let cancelled = false
@@ -42,22 +40,22 @@ export function CofreDoSistemaSection() {
   }, [])
 
   return (
-    <section aria-label="Cofre do sistema">
-      <SettingsHeader icon={Vault} title="Cofre do sistema">
+    <section aria-label={t('config.cofre.titulo')}>
+      <SettingsHeader icon={Vault} title={t('config.cofre.titulo')}>
         {resumo === null
-          ? 'Lendo…'
+          ? t('config.lendo')
           : !resumo.copia
-            ? 'As chaves ficam só no arquivo do app, cifrado pelo sistema. Por enquanto, a cópia no cofre do sistema existe só no app instalado do Windows.'
+            ? t('config.cofre.semCopia')
             : !resumo.disponivel
-              ? 'O cofre do sistema não respondeu. As chaves seguem no arquivo do app, cifrado pelo sistema.'
+              ? t('config.cofre.semResposta')
               : resumo.modo !== 'nativo'
-                ? 'O cofre do sistema não carregou nesta abertura, e nada foi copiado. As chaves seguem no arquivo do app, cifrado pelo sistema.'
-                : 'As chaves ficam no arquivo do app, cifrado pelo sistema, e ganham uma cópia no Gerenciador de Credenciais do Windows. O app continua lendo do arquivo.'}
+                ? t('config.cofre.naoCarregou')
+                : t('config.cofre.copiado')}
       </SettingsHeader>
       {resumo?.copia && resumo.disponivel && resumo.modo === 'nativo' && (
         <ul className="mt-3 grid grid-cols-2 gap-2 text-xs text-zinc-300">
-          {AREAS.map(([area, rotulo]) => (
-            <li key={area} className="felixo-settings-item">{`${rotulo}: ${contagem(resumo.areas?.[area])}`}</li>
+          {AREAS.map((area) => (
+            <li key={area} className="felixo-settings-item">{`${t(`config.cofre.area.${area}`)}: ${contagem(resumo.areas?.[area])}`}</li>
           ))}
         </ul>
       )}
