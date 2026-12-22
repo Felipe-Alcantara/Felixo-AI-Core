@@ -44,7 +44,7 @@ async function saveProject(
   return { ok: true }
 }
 
-function ProjectCard({ project }: { project: SystemDesignProject }) {
+export function ProjectCard({ project }: { project: SystemDesignProject }) {
   const [error, setError] = useState<string | null>(null)
   const layer = describeProjectLayer(project)
   const file = describeProjectFile(project.file)
@@ -103,7 +103,12 @@ function ProjectCard({ project }: { project: SystemDesignProject }) {
               {project.file?.problems.length ? (
                 <p className="mt-1 text-[11px] text-zinc-500">{project.file.problems.join(' ')}</p>
               ) : null}
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+            </>
+          ) : null}
+          {/* Sem pergunta extra no confirmado: não mexe no repositório e se desfaz pelo próprio cartão. */}
+          {fileNeedsDecision || project.file?.status === 'confirmado' ? (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {fileNeedsDecision ? (
                 <button
                   type="button"
                   onClick={() => void run({ confirmFile: project.file?.hash ?? '' }, { sync: true })}
@@ -113,16 +118,16 @@ function ProjectCard({ project }: { project: SystemDesignProject }) {
                   <Check size={11} aria-hidden="true" />
                   Usar estes guias
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void run({ ignoreFile: true }, { sync: false })}
-                  className="felixo-btn felixo-settings-btn"
-                >
-                  <X size={11} aria-hidden="true" />
-                  Ignorar arquivo
-                </button>
-              </div>
-            </>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void run({ ignoreFile: true }, { sync: false })}
+                className="felixo-btn felixo-settings-btn"
+              >
+                <X size={11} aria-hidden="true" />
+                Ignorar arquivo
+              </button>
+            </div>
           ) : null}
           {project.file?.status === 'ignorado' ? (
             <button

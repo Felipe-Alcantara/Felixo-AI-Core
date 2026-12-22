@@ -1130,8 +1130,10 @@ três caminhos, que somam:
   projeto (quem clona recebe). Formato: `{ "guias": [ { "url": "https://github.com/conta/guia", "branch": "main" } ] }`.
   Como ele vem de fora, **nunca vale sozinho**: em **Por projeto**, o cartão do projeto
   mostra as URLs que o arquivo pede, e só depois de **Usar estes guias** elas são
-  buscadas e passam a valer. **Ignorar arquivo** para de perguntar. Se o arquivo mudar
-  depois, a confirmação cai e ele volta a pedir conferência.
+  buscadas e passam a valer. **Ignorar arquivo** para de perguntar e também desliga um
+  arquivo já confirmado: os guias dele deixam de valer para os próximos agentes e nada
+  muda no repositório. **Voltar a considerar o arquivo** pede a conferência de novo. Se
+  o arquivo mudar depois de confirmado, a confirmação cai e ele volta a pedir conferência.
 - **Pasta de guias** na raiz do repositório, chamada `Padrão de qualidade - <nome>/`.
   Vale por padrão, sem rede (o agente lê os arquivos dali); a chave no cartão desliga.
 - **Escolha no app:** em **Por projeto**, adicione guias só para aquele projeto.

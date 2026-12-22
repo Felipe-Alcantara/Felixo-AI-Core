@@ -493,6 +493,27 @@ test('confirmar o arquivo com o hash atual: vale no projeto, substitui o do usu�
   assert.equal(after.guides[0].syncState, 'synced')
 })
 
+test('ignorar um arquivo confirmado: deixa de valer, o repositório não muda e reconsiderar não clona', async (t) => {
+  const { projectsRoot, syncCalls } = setupHandlers(t)
+  const guideFile = JSON.stringify({ guias: [{ url: DOKTOR_URL }] })
+  const root = makeProject(projectsRoot, 'cliente-i', { guideFile })
+  const save = handlers.get('system-design:save-project')
+  const { project } = await handlers.get('system-design:resolve-project')(null, root)
+  await save(null, root, { confirmFile: project.file.hash })
+
+  const ignored = (await save(null, root, { ignoreFile: true })).project
+  assert.equal(ignored.file.status, 'ignorado')
+  assert.equal(ignored.layer, 'padrao')
+  assert.deepEqual(ignored.guides.filter((guide) => guide.origin === 'projeto-arquivo'), [])
+  assert.equal(fs.readFileSync(path.join(root, '.felixo', 'system-design.json'), 'utf8'), guideFile)
+
+  const again = (await save(null, root, { useRepoFile: true })).project
+  assert.equal(again.file.status, 'pendente')
+  assert.equal(again.layer, 'padrao')
+  await handlers.get('system-design:sync')(null, { projectRoot: root })
+  assert.deepEqual(syncCalls, [])
+})
+
 test('arquivo alterado depois da confirmação volta a pendente e para de valer', async (t) => {
   const { projectsRoot } = setupHandlers(t)
   const root = makeProject(projectsRoot, 'cliente-c', { guideFile: JSON.stringify({ guias: [{ url: DOKTOR_URL }] }) })
