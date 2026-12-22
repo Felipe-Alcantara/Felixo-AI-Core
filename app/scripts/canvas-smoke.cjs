@@ -2289,6 +2289,13 @@ function currentCommit() {
   }
 }
 
+// Sem ninguém ouvindo, o Playwright dispensa o diálogo sozinho; se a página recarregou nesse instante, a recusa dele
+// não tem quem trate e derrubava o smoke inteiro, sem a repetição da sessão. Só esse erro passa; o resto derruba como antes.
+process.on('unhandledRejection', (error) => {
+  if (!/Page\.handleJavaScriptDialog\): Not attached to an active page/.test(error?.message ?? '')) throw error
+  console.warn('[canvas-smoke] diálogo dispensado junto com a recarga da página; seguindo.')
+})
+
 async function main(evidence) {
   fs.rmSync(visualOutputPath(''), { recursive: true, force: true })
   const attempts = evidence.tentativasPorSessao
