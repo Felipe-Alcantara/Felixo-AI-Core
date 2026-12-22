@@ -1275,6 +1275,13 @@ export const agentToolSurfaces: InventoryElement[] = [
         disabledWhen: 'busy; some em conta travada e fora da espera vencida',
       },
       {
+        locator: 'Sim, pode usar',
+        kind: 'button',
+        effect: 'Na linha Espera, com a espera de uso extra vencida (cooldownAction = allow-extra-usage, texto "pode usar o uso extra?"): account-chain:release-cooldown com manual tira a conta da espera; conferir o login não a solta',
+        failure: 'a recusa do main aparece na seção da cadeia (mesmo caminho do Conferir agora).',
+        disabledWhen: 'busy; só com espera de uso extra vencida',
+      },
+      {
         locator: 'Não era limite',
         kind: 'button',
         effect: 'account-chain:release-cooldown com not-a-limit solta a espera classificada como limite e recarrega o estado',

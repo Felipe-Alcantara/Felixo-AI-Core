@@ -113,10 +113,12 @@ describe('formatCooldown', () => {
     expect(formatCooldown({ ...base, needsCheck: true })).toMatch(/precisa conferir o login/)
   })
 
-  it('espera vencida de "extra usage" pede a confirmação da pessoa antes de liberar o uso extra', () => {
+  it('espera vencida de "extra usage" pergunta à pessoa antes de liberar o uso extra', () => {
     const extra = { ...base, needsCheck: true, evidence: "You're out of extra usage · resets 1:20pm" }
-    expect(formatCooldown(extra)).toMatch(/liberar o uso extra/)
-    expect(cooldownAction(extra)).toBe('check-login')
+    expect(formatCooldown(extra)).toBe('espera vencida · pode usar o uso extra?')
+    expect(cooldownAction(extra)).toBe('allow-extra-usage')
+    // Ainda correndo, é uma espera como as outras.
+    expect(cooldownAction({ ...extra, needsCheck: false })).toBe('not-a-limit')
   })
 
   it('sem espera, nada', () => {
@@ -501,6 +503,24 @@ describe('prévia e recomendação', () => {
 })
 
 describe('faixas do bloco', () => {
+  it('uso extra vencido: o bloco da conta pergunta, com "Sim, pode usar" e "Agora não"', () => {
+    const cooldown = { ...makeProposal().cooldown!, needsCheck: true, evidence: "You're out of extra usage · resets 1:20pm" }
+    const faixas = (espera: typeof cooldown | null) =>
+      buildTerminalChainBanners({
+        proposal: null,
+        detection: null,
+        successor: null,
+        member: { accountId: 'conta-a', label: 'Pessoal', cooldown: espera },
+      })
+
+    const [banner] = faixas(cooldown)
+    expect(banner.text).toMatch(/^Pode usar o uso extra\? A espera da conta Pessoal venceu/)
+    expect(banner.actions.map((action) => BANNER_ACTION_LABELS[action])).toEqual(['Sim, pode usar', 'Agora não'])
+    expect(banner.accountId).toBe('conta-a')
+    expect(faixas({ ...cooldown, needsCheck: false })).toEqual([])
+    expect(faixas(null)).toEqual([])
+  })
+
   it('proposta aberta: motivo, horário, espera e Ver opções / Não era limite', () => {
     const [banner] = buildTerminalChainBanners({
       proposal: makeProposal(),

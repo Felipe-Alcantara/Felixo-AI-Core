@@ -303,7 +303,7 @@ function ChainMemberRow({
   onMove: (delta: -1 | 1) => void
   onPatch: (patch: Partial<AccountChainMember>) => void
   onCheckLogin: () => void
-  onRelease: (reason: 'not-a-limit' | 'recharged') => void
+  onRelease: (reason: 'not-a-limit' | 'recharged' | 'manual') => void
 }) {
   const [multiplierDraft, setMultiplierDraft] = useState<string | null>(null)
   const [multiplierError, setMultiplierError] = useState(false)
@@ -505,6 +505,17 @@ function ChainMemberRow({
                 >
                   <RefreshCw size={10} aria-hidden="true" />
                   Conferir login
+                </button>
+              )}
+              {cooldownAction(member.cooldown) === 'allow-extra-usage' && (
+                <button
+                  type="button"
+                  onClick={() => onRelease('manual')}
+                  disabled={busy}
+                  aria-label={`Sim, pode usar o uso extra da conta ${label}`}
+                  className={BOTAO_PEQUENO}
+                >
+                  Sim, pode usar
                 </button>
               )}
               {cooldownAction(member.cooldown) === 'not-a-limit' && (

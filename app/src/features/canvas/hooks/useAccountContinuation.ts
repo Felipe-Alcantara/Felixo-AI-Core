@@ -277,6 +277,16 @@ export function useAccountContinuation({
             return message
           })
           return
+        case 'allow-extra-usage':
+          run(async () => {
+            if (!banner.accountId) return null
+            const result = await store.releaseCooldown(banner.accountId, 'manual')
+            return result.ok ? null : result.message
+          })
+          return
+        case 'keep-waiting':
+          store.keepWaiting(banner.key)
+          return
         case 'pass-responsibility':
           if (banner.reasonClass) {
             canvasRef.current.openHandoff(nodeId, {

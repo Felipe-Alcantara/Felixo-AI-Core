@@ -39,6 +39,8 @@ export type AccountChainSnapshot = {
   state: AccountChainState | null
   /** Última detecção por sessão PTY (`canvas:<nodeId>`). */
   detections: Readonly<Record<string, AccountChainDetection>>
+  /** Faixas do uso extra respondidas com "Agora não" nesta janela. */
+  keptWaiting: ReadonlySet<string>
 }
 
 export type AccountChainActionResult = { ok: true } | { ok: false; message: string; conflict?: boolean }
@@ -113,6 +115,7 @@ export function createAccountChainStore(bridge: AccountChainBridge | null) {
     message: bridge ? null : CHAIN_UNAVAILABLE_MESSAGE,
     state: null,
     detections: {},
+    keptWaiting: new Set(),
   }
   const listeners = new Set<Listener>()
   let retainCount = 0
@@ -323,6 +326,10 @@ export function createAccountChainStore(bridge: AccountChainBridge | null) {
       const next = { ...snapshot.detections }
       delete next[sessionId]
       set({ detections: next })
+    },
+    /** "Agora não": some a pergunta, e a conta continua em espera. */
+    keepWaiting(bannerKey: string) {
+      set({ keptWaiting: new Set(snapshot.keptWaiting).add(bannerKey) })
     },
     clearMessage() {
       if (snapshot.message && snapshot.status === 'ready') set({ message: null })

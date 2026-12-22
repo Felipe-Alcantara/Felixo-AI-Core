@@ -859,6 +859,29 @@ test('liberar espera: limite sai direto; login só com checagem OK posterior; cr
   })
 })
 
+test('uso extra vencido: conferir o login não solta a conta; só a resposta da pessoa (manual)', async () => {
+  await withService(async (env) => {
+    chainReady(env)
+    env.repository.upsertCooldown({
+      accountId: 'conta-a',
+      providerId: 'codex',
+      failureClass: 'limit',
+      detectedAt: env.nowIso(),
+      untilAt: new Date(env.clock.ms + MINUTE).toISOString(),
+      untilSource: 'texto',
+      evidence: "You're out of extra usage · resets 1:20pm",
+    })
+    env.advance(2 * MINUTE)
+    env.service.sweep()
+    await env.service.checkLoginNow({ accountIds: ['conta-a'] })
+    assert.equal(env.repository.getCooldown('conta-a').releasedBy, 'vencimento')
+
+    assert.deepEqual(await env.service.releaseCooldown({ accountId: 'conta-a', reason: 'not-a-limit' }), { ok: true, released: false })
+    assert.deepEqual(await env.service.releaseCooldown({ accountId: 'conta-a', reason: 'manual' }), { ok: true, released: true })
+    assert.equal(env.repository.getCooldown('conta-a').releasedBy, 'manual')
+  })
+})
+
 test('espera de login sai sozinha com checagem logged_in posterior à detecção (varredura)', async () => {
   await withService(async (env) => {
     env.repository.upsertCooldown({

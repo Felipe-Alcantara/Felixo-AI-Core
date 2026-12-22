@@ -51,7 +51,7 @@ const crypto = require('node:crypto')
 const { redactSecrets } = require('../official-cli-account-status.cjs')
 const { FAILURE_CLASSES } = require('./failure-taxonomy.cjs')
 // Regra pura, sem dependência injetada: o limiar lê a mesma medição atual da política.
-const { findWindowOverThreshold } = require('./account-chain-policy.cjs')
+const { findWindowOverThreshold, isExtraUsageWait } = require('./account-chain-policy.cjs')
 const { parseResetFromText: parseResetFromTextDefault } = require('./reset-time.cjs')
 const {
   CHAIN_PROVIDER_IDS,
@@ -1398,7 +1398,9 @@ function createAccountChainService({
     const releasedBy = RELEASE_REASONS[reason]
     if (!isNonEmptyText(accountId) || !releasedBy) return failure('INVALID')
     const cooldown = repository.getCooldown(accountId)
-    if (!cooldown || cooldown.releasedAt) return { ok: true, released: false }
+    // Uso extra vencido já foi marcado pela varredura, e só o "sim" da pessoa (`manual`) o encerra.
+    const answersExtraUsage = releasedBy === 'manual' && cooldown?.releasedBy === 'vencimento' && isExtraUsageWait(cooldown)
+    if (!cooldown || (cooldown.releasedAt && !answersExtraUsage)) return { ok: true, released: false }
 
     if (cooldown.failureClass !== 'limit') {
       const check = await runLoginCheck(accountId)
@@ -1406,7 +1408,7 @@ function createAccountChainService({
       if (!confirmed) return failure('CHECK_REQUIRED', { loginStatus: check?.status ?? null })
     }
     const current = repository.getCooldown(accountId)
-    const result = current?.releasedAt
+    const result = current?.releasedAt && !answersExtraUsage
       ? { applied: false, cooldown: current }
       : repository.releaseCooldown({ accountId, releasedBy, releasedAt: toIso(now()), expectedRevision: current.revision })
     const released = result.applied || Boolean(result.cooldown?.releasedAt)

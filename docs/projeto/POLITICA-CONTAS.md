@@ -128,6 +128,9 @@ A primeira razão que bloqueia decide, nesta ordem. Toda razão tem texto na UI.
 3. Provedor sem checagem de login (hoje, nenhum).
 4. Openia sem chave.
 5. Em espera, ou com espera vencida sem checagem posterior.
+   A espera de uso extra ("out of extra usage · resets …") vencida só sai com a
+   resposta da pessoa (**Sim, pode usar**): conferir o login não basta, porque o
+   uso extra é pago.
 6. Esgotada por medição atual (alguma janela em 0%), até o reset dela; no Openia,
    sem créditos na medição atual (saldo do OpenRouter em US$ ≤ 0), enquanto a
    medição seguir atual (13/11/2026).

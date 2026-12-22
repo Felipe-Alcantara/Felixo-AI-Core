@@ -182,22 +182,24 @@ export function untilSourceLabel(source: AccountCooldownUntilSource): string {
  */
 export function cooldownAction(
   cooldown: AccountCooldown | null,
-): 'check-login' | 'not-a-limit' | 'recharged' | null {
+): 'allow-extra-usage' | 'check-login' | 'not-a-limit' | 'recharged' | null {
   if (!cooldown) return null
+  if (awaitsExtraUsageAnswer(cooldown)) return 'allow-extra-usage'
   if (cooldown.needsCheck) return 'check-login'
   if (cooldown.failureClass === 'limit') return 'not-a-limit'
   if (cooldown.failureClass === 'billing') return 'recharged'
   return null
 }
 
+/** Espera de uso extra vencida: é cota paga, então só a resposta da pessoa a encerra. */
+function awaitsExtraUsageAnswer(cooldown: AccountCooldown | null): boolean {
+  return Boolean(cooldown?.needsCheck && /out of extra usage/i.test(cooldown.evidence ?? ''))
+}
+
 export function formatCooldown(cooldown: AccountCooldown | null, options: TimeOptions = {}): string {
   if (!cooldown) return ''
-  if (cooldown.needsCheck) {
-    // "Extra usage" vencido: o uso extra é pago, então a conta só volta quando a pessoa confere.
-    return /extra usage/i.test(cooldown.evidence ?? '')
-      ? 'espera vencida · confira o login para liberar o uso extra'
-      : 'espera vencida · precisa conferir o login antes de voltar'
-  }
+  if (awaitsExtraUsageAnswer(cooldown)) return 'espera vencida · pode usar o uso extra?'
+  if (cooldown.needsCheck) return 'espera vencida · precisa conferir o login antes de voltar'
   if (!cooldown.untilAt) {
     return cooldown.failureClass === 'billing'
       ? 'em espera até recarregar e conferir o login'
@@ -652,6 +654,8 @@ export type TerminalChainBannerAction =
   | 'relogin'
   | 'go-to-successor'
   | 'switch-account'
+  | 'allow-extra-usage'
+  | 'keep-waiting'
 
 export type TerminalChainBanner = {
   key: string
@@ -676,7 +680,8 @@ function whereText(accountId: string | null, label: string | null): string {
 
 /**
  * Faixas de um bloco (§8.1, §9.2), fora do botão da prévia: a proposta aberta,
- * a última detecção e o "continuado em". Nenhuma delas abre diálogo sozinha.
+ * a pergunta do uso extra, a última detecção e o "continuado em". Nenhuma delas
+ * abre diálogo sozinha.
  */
 export function buildTerminalChainBanners(params: {
   detection: AccountChainDetection | null
@@ -687,11 +692,28 @@ export function buildTerminalChainBanners(params: {
     at: string | null
     reasonClass: AccountFailureClass | null
   } | null
+  /** A conta do bloco, como a cadeia a vê agora. */
+  member?: Pick<AccountChainMember, 'accountId' | 'label' | 'cooldown'> | null
   timeOptions?: TimeOptions
 }): TerminalChainBanner[] {
   const time = params.timeOptions ?? {}
   const banners: TerminalChainBanner[] = []
-  const { detection, proposal } = params
+  const { detection, proposal, member } = params
+
+  if (member?.cooldown && awaitsExtraUsageAnswer(member.cooldown)) {
+    banners.push({
+      key: `uso-extra:${member.accountId}|${member.cooldown.detectedAt}`,
+      tone: 'warning',
+      text: `Pode usar o uso extra? A espera ${whereText(member.accountId, member.label)} venceu, e ela só volta com a sua resposta.`,
+      actions: ['allow-extra-usage', 'keep-waiting'],
+      proposalId: null,
+      detectionId: null,
+      accountId: member.accountId,
+      reasonClass: 'limit',
+      detectedAt: member.cooldown.detectedAt,
+      successorNodeId: null,
+    })
+  }
 
   if (proposal) {
     const cooldown = formatCooldown(proposal.cooldown, time)
@@ -868,4 +890,6 @@ export const BANNER_ACTION_LABELS: Record<TerminalChainBannerAction, string> = {
   relogin: 'Refazer login neste terminal',
   'go-to-successor': 'Ir para o bloco novo',
   'switch-account': 'Trocar de conta',
+  'allow-extra-usage': 'Sim, pode usar',
+  'keep-waiting': 'Agora não',
 }

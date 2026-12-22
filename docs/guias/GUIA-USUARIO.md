@@ -284,6 +284,10 @@ desligado. Ligado, quando a medição atual de uma conta passa do **Limiar de us
   uma medição recente ou, sem nenhum dos dois, uma estimativa (5 h no Claude,
   15 min nos demais). Reiniciar o app não tira a conta da espera. **Não era
   limite** libera a espera e silencia aquele aviso.
+- Se o limite foi de uso extra ("out of extra usage · resets …"), vencido o
+  horário o bloco pergunta **Pode usar o uso extra?**. A conta só volta com
+  **Sim, pode usar** (também na lista da cadeia); conferir o login não basta.
+  **Agora não** esconde a pergunta e a conta continua em espera.
 - **Ver opções** abre **Trocar de conta?**. O diálogo mostra a conta de origem, o
   horário da detecção, a linha que a CLI imprimiu (com segredos mascarados), até
   quando a conta fica em espera e de onde veio esse horário. Mostra também as

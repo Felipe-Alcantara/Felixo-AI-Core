@@ -6,6 +6,7 @@ import type { TerminalResumeBanner } from '../services/terminal-resume-banner'
 
 const estado = vi.hoisted(() => ({
   snapshot: undefined as Record<string, unknown> | undefined,
+  membros: null as Record<string, unknown>[] | null,
   store: { ensure: vi.fn() },
 }))
 
@@ -22,7 +23,13 @@ vi.mock('../terminal/terminal-session-context', () => ({
   useSessionMetadata: () => undefined,
 }))
 vi.mock('../hooks/useAccountChain', () => ({
-  useAccountChain: () => ({ snapshot: { state: null, detections: {} } }),
+  useAccountChain: () => ({
+    snapshot: {
+      state: estado.membros && { members: estado.membros, pendingProposals: [] },
+      detections: {},
+      keptWaiting: new Set(),
+    },
+  }),
   useCliAccountLabel: () => null,
 }))
 vi.mock('./AgentUsageBadge', () => ({ AgentUsageBadge: () => null }))
@@ -52,6 +59,7 @@ const lidas = () => [...regiao().querySelectorAll('p')].map((p) => p.textContent
 afterEach(() => {
   cleanup()
   estado.snapshot = undefined
+  estado.membros = null
 })
 
 describe('faixas do cartão do terminal na região viva', () => {
@@ -68,6 +76,22 @@ describe('faixas do cartão do terminal na região viva', () => {
     expect(lidas()).toEqual(['A conversa anterior é de outra pasta. Nada foi iniciado. Codex · /outra-pasta'])
     const faixa = container.querySelector('[data-terminal-resume-banner]')!
     expect(faixa.closest('[role="status"], [aria-live]')).toBeNull()
+  })
+
+  it('o bloco da conta pergunta pelo uso extra quando a espera vence; o de outra conta não', () => {
+    estado.membros = [
+      {
+        accountId: 'conta-a',
+        label: 'Pessoal',
+        cooldown: { needsCheck: true, detectedAt: '2026-11-17T14:00:00.000Z', evidence: "You're out of extra usage · resets 1:20pm" },
+      },
+    ]
+    render(cartao({ accountId: 'conta-b' }))
+    expect(lidas()).toEqual([])
+    cleanup()
+
+    render(cartao({ accountId: 'conta-a' }))
+    expect(lidas()).toEqual(['Pode usar o uso extra? A espera da conta Pessoal venceu, e ela só volta com a sua resposta.'])
   })
 
   it.each([

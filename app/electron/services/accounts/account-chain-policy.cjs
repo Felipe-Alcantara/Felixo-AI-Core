@@ -314,6 +314,11 @@ function resolveBilling({ declared = null, detected = null } = {}) {
 
 // ── Espera (§4.2, §6.4) ─────────────────────────────────────────────────────
 
+/** "out of extra usage" é cota paga: vencida, só a resposta da pessoa encerra a espera. */
+function isExtraUsageWait(cooldown) {
+  return cooldown?.failureClass === 'limit' && /out of extra usage/i.test(cooldown.evidence ?? '')
+}
+
 /**
  * Se a espera da conta ainda a bloqueia.
  *
@@ -323,6 +328,8 @@ function resolveBilling({ declared = null, detected = null } = {}) {
  *   varredura marcou com `releasedBy: 'vencimento'` —, só deixa de bloquear
  *   com checagem de login `logged_in` DEPOIS do vencimento ("precisa
  *   conferir": nunca volta a apta sozinha);
+ * - `limit` de uso extra vencida: só a resposta da pessoa libera
+ *   (`releasedBy: 'manual'`); checagem de login não basta;
  * - `auth`: bloqueia até uma checagem `logged_in` depois da detecção;
  * - `billing`: bloqueia até o serviço liberar ("Já recarreguei" + checagem,
  *   ou créditos atuais do Openia > 0).
@@ -341,7 +348,7 @@ function cooldownBlocks(cooldown, loginCheck, nowMs) {
   if (cooldown.failureClass === 'limit') {
     const untilMs = parseInstant(cooldown.untilAt)
     if (untilMs === null || untilMs > nowMs) return true
-    return !loggedInAfter(untilMs)
+    return isExtraUsageWait(cooldown) || !loggedInAfter(untilMs)
   }
   if (cooldown.failureClass === 'auth') {
     return !loggedInAfter(parseInstant(cooldown.detectedAt))
@@ -662,6 +669,7 @@ module.exports = {
   classifyBilling,
   computeCapacity,
   cooldownBlocks,
+  isExtraUsageWait,
   deriveRoundRobinCursor,
   detectPlanMultiplier,
   evaluateEligibility,

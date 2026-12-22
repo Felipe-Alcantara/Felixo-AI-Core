@@ -244,7 +244,8 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
       successorId && successor
         ? { nodeId: successorId, label: successor.label, at: successor.decidedAt, reasonClass: successor.reasonClass }
         : null,
-  })
+    member: chainSnapshot.state?.members.find((member) => member.accountId === nodeData.accountId) ?? null,
+  }).filter((banner) => !chainSnapshot.keptWaiting.has(banner.key))
   const chainError = chainActions?.errorFor(id) ?? null
   // Hoje nenhuma outra UI mostra em que conta o bloco roda; o selo diz a conta
   // e o modo (fixa/cadeia) sem abrir nada.

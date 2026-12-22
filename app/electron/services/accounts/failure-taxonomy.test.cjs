@@ -392,7 +392,7 @@ test('"out of extra usage" com "resets" é limite no terminal e no fluxo; sem ho
   assert.equal(classifyFailure({ text: "You're out of extra usage · resets 4:40pm" }).failureClass, 'limit')
 })
 
-test('a espera de "extra usage" vence no horário do reset mas a conta só volta com checagem de login depois dele', () => {
+test('a espera de "extra usage" vence no horário do reset mas a conta só volta com a resposta da pessoa', () => {
   const { cooldownBlocks } = require('./account-chain-policy.cjs')
   const detected = classifyFailure({
     text: "You're out of extra usage · resets 1:20pm (America/Sao_Paulo)",
@@ -402,14 +402,17 @@ test('a espera de "extra usage" vence no horário do reset mas a conta só volta
   assert.equal(detected.failureClass, 'limit')
 
   const untilAt = '2026-11-17T16:20:00.000Z'
-  const cooldown = { failureClass: detected.failureClass, detectedAt: '2026-11-17T14:00:00.000Z', untilAt, releasedAt: null, releasedBy: null }
+  const cooldown = { failureClass: detected.failureClass, evidence: detected.evidence, detectedAt: '2026-11-17T14:00:00.000Z', untilAt, releasedAt: null, releasedBy: null }
   const reset = Date.parse(untilAt)
   assert.equal(cooldownBlocks(cooldown, null, reset - 60_000), true, 'antes do reset, em espera')
   assert.equal(cooldownBlocks(cooldown, null, reset + 60_000), true, 'no reset não volta sozinha')
   const swept = { ...cooldown, releasedAt: untilAt, releasedBy: 'vencimento' }
   assert.equal(cooldownBlocks(swept, null, reset + 60_000), true, 'a varredura não a solta')
   const checked = { status: 'logged_in', checkedAt: '2026-11-17T16:25:00.000Z' }
-  assert.equal(cooldownBlocks(swept, checked, reset + 10 * 60_000), false, 'a pessoa confere e a conta volta')
+  assert.equal(cooldownBlocks(swept, checked, reset + 10 * 60_000), true, 'conferir o login não é a resposta sobre o uso extra')
+  assert.equal(cooldownBlocks({ ...swept, releasedBy: 'manual' }, checked, reset + 10 * 60_000), false, 'o "sim" libera')
+  const plano = { ...swept, evidence: "You've hit your session limit · resets 1:20pm" }
+  assert.equal(cooldownBlocks(plano, checked, reset + 10 * 60_000), false, 'limite do plano segue só com o login conferido')
 })
 
 test('Claude: frases que saíram do pacote atual continuam valendo para as versões antigas', () => {

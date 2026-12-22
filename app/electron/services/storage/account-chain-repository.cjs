@@ -652,8 +652,9 @@ function createAccountChainRepository(database) {
   }
 
   /**
-   * Libera uma espera ativa. Com `expectedRevision`, só libera a espera que a
-   * pessoa viu: se uma detecção nova a estendeu nesse meio-tempo, não aplica.
+   * Libera uma espera ativa, ou a vencida pela varredura que ainda barra a conta
+   * (quem decide isso é o serviço). Com `expectedRevision`, só libera a espera
+   * que a pessoa viu: se uma detecção nova a estendeu nesse meio-tempo, não aplica.
    *
    * @returns {{ applied: boolean, cooldown: object | null }}
    */
@@ -666,7 +667,7 @@ function createAccountChainRepository(database) {
       .prepare(
         `UPDATE account_cooldowns
          SET released_at = ?, released_by = ?, revision = revision + 1
-         WHERE account_id = ? AND released_at IS NULL AND (? IS NULL OR revision = ?)`,
+         WHERE account_id = ? AND (released_at IS NULL OR released_by = 'vencimento') AND (? IS NULL OR revision = ?)`,
       )
       .run(at, reason, id, revision, revision)
     return { applied: result.changes === 1, cooldown: getCooldown(id) }
