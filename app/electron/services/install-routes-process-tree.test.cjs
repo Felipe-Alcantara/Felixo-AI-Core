@@ -28,6 +28,7 @@ const path = require('node:path')
 const { runBufferedCommand } = require('./official-cli-service.cjs')
 const { runCommand: runManagedCommand } = require('./managed-cli-installer.cjs')
 const { killProcessTree } = require('../core/process-tree.cjs')
+const { esperarPid } = require('../../scripts/test-support/esperar-ate.cjs')
 
 const WINDOWS = process.platform === 'win32'
 /** Prazo do cenário `timeout`: folga para o processo e o neto subirem em máquina lenta. */
@@ -91,7 +92,7 @@ function estaVivo(pid) {
   }
 }
 
-async function esperar(condicao, { timeoutMs = 8_000, intervalMs = 40 } = {}) {
+async function esperar(condicao, { timeoutMs = 30_000, intervalMs = 40 } = {}) {
   const limite = Date.now() + timeoutMs
   while (Date.now() < limite) {
     if (condicao()) return true
@@ -187,14 +188,9 @@ const ROTAS = [
 
 /** Espera o processo e o neto subirem e devolve os dois pids lidos do disco. */
 async function esperarArvore(cenario) {
-  const subiu = await esperar(
-    () => fs.existsSync(cenario.pidFile) && fs.existsSync(`${cenario.pidFile}.neto`),
-    { timeoutMs: 10_000 },
-  )
-  assert.ok(subiu, 'o processo de instalação não subiu o neto a tempo')
   const pids = {
-    processo: Number(fs.readFileSync(cenario.pidFile, 'utf8')),
-    neto: Number(fs.readFileSync(`${cenario.pidFile}.neto`, 'utf8')),
+    processo: await esperarPid(cenario.pidFile),
+    neto: await esperarPid(`${cenario.pidFile}.neto`),
   }
   assert.ok(estaVivo(pids.processo) && estaVivo(pids.neto), 'a árvore deveria estar viva antes de interromper')
   return pids

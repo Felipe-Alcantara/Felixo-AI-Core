@@ -642,7 +642,9 @@ filhos do `node --test`: matar a árvore já deixou o binário do Electron trunc
 Antes de checar algo assíncrono, espere a condição com
 `scripts/test-support/esperar-ate.cjs`, não um tempo fixo: numa máquina carregada o
 tempo acaba antes do trabalho. Espera fixa só para provar que algo **não**
-aconteceu.
+aconteceu. Pid que um processo filho grava em arquivo se lê com `esperarPid`, do
+mesmo módulo: o arquivo existe vazio antes do número, vira 0, e o pid 0 parece
+sempre vivo.
 
 O runner roda a suíte com `TEMP`/`TMP`/`TMPDIR` apontando para uma pasta própria
 (`felixo-testes-<pid>-…`, em `scripts/test-support/temporario-dos-testes.cjs`) e a

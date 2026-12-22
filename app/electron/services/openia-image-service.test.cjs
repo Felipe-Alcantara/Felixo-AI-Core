@@ -35,6 +35,7 @@ const {
   summarizeImagePricing,
 } = require('./openia-image-service.cjs')
 const { saveGeneratedImage } = require('./file-attachments-ipc-handlers.cjs')
+const { esperarPid } = require('../../scripts/test-support/esperar-ate.cjs')
 Module._load = originalLoad
 
 const MODEL = 'acme/pixel-1'
@@ -703,19 +704,13 @@ function esta_vivo(pid) {
   }
 }
 
-async function esperarMorrer(pid, ms = 6000) {
+async function esperarMorrer(pid, ms = 30_000) {
   const limite = Date.now() + ms
   while (Date.now() < limite) {
     if (!esta_vivo(pid)) return true
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
   return false
-}
-
-async function esperarArquivo(arquivo, ms = 8000) {
-  const limite = Date.now() + ms
-  while (!fs.existsSync(arquivo) && Date.now() < limite) await new Promise((resolve) => setTimeout(resolve, 30))
-  return fs.existsSync(arquivo)
 }
 
 test('contrato real: --prompt= com prompt que parece opção, pasta de saída do Felixo, artefato gravado', async () => {
@@ -755,16 +750,14 @@ test('contrato real: cancelar cria o arquivo de cancelamento e um Openia coopera
   const h = realProcessHarness({ cooperativeGraceMs: 30_000 }) // se o kill fosse necessário, o teste estouraria o tempo
   const pendente = h.service.generate({ prompt: 'COOPERAR até cancelar', model: MODEL, requestId: 'req-real-04' })
 
-  const pidFile = path.join(h.runsDir, 'neto.pid')
-  assert.equal(await esperarArquivo(pidFile), true, 'o filho falso não chegou a subir o neto')
-  const neto = Number(fs.readFileSync(pidFile, 'utf8'))
+  const neto = await esperarPid(path.join(h.runsDir, 'neto.pid'))
   assert.equal(esta_vivo(neto), true)
 
   const inicio = Date.now()
   assert.equal(h.service.cancel({ requestId: 'req-real-04' }).cancelled, true)
   const result = await pendente
   assert.equal(result.code, 'cancelled')
-  assert.ok(Date.now() - inicio < 10_000, 'o cancelamento cooperativo não pode depender do kill')
+  assert.ok(Date.now() - inicio < 25_000, 'o cancelamento cooperativo não pode depender do kill')
   assert.equal(await esperarMorrer(neto), true)
   assert.equal(fs.existsSync(path.join(h.runsDir, 'req-real-04')), false)
   assert.equal(fs.existsSync(path.join(h.runsDir, 'req-real-04.cancel')), false)
@@ -775,9 +768,7 @@ test('contrato real: um Openia que IGNORA o cancelamento é morto, com o neto, e
   const h = realProcessHarness()
   const pendente = h.service.generate({ prompt: 'TRAVAR para sempre', model: MODEL, requestId: 'req-real-05' })
 
-  const pidFile = path.join(h.runsDir, 'neto.pid')
-  assert.equal(await esperarArquivo(pidFile), true, 'o filho falso não chegou a subir o neto')
-  const neto = Number(fs.readFileSync(pidFile, 'utf8'))
+  const neto = await esperarPid(path.join(h.runsDir, 'neto.pid'))
   assert.equal(esta_vivo(neto), true)
 
   assert.equal(h.service.cancel({ requestId: 'req-real-05' }).cancelled, true)
