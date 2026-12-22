@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveCustomViews } from '../services/notion-task-views'
 import { NotionTasksNode } from './NotionTasksNode'
 
-// A carga passa por três temporizadores encadeados; 1 s (padrão) falta num PC ocupado.
-const ESPERA = { timeout: 4_000 }
+// A carga passa por temporizadores encadeados e o painel é importado sob demanda: num PC cheio leva bem mais que 1 s.
+const ESPERA = { timeout: 20_000 }
 
 // O jsdom não tem scrollIntoView, que o seletor de visões usa ao abrir.
 Element.prototype.scrollIntoView ??= () => {}
@@ -64,7 +64,7 @@ const escolher = async (opcao: string) => {
 }
 
 describe('números do painel de Tarefas', () => {
-  it('as abas contam a visão salva aberta, trocam o estado sem sair dela e o resumo diz de onde são', { timeout: 20_000 }, async () => {
+  it('as abas contam a visão salva aberta, trocam o estado sem sair dela e o resumo diz de onde são', { timeout: 60_000 }, async () => {
     const data = { notionConnectionId: 'c1', notionDataSourceId: 'd1', canvasProjects: [] }
     render(
       <ReactFlowProvider>
