@@ -141,6 +141,31 @@ describe('pruneNpmCacheIfOverBudget', () => {
     assert.equal(calls[0].env.PATH, '/usr/bin')
   })
 
+  for (const [caso, interrupcao, motivo] of [
+    ['vence o prazo', () => ({ timeoutMs: 20 }), /passou do tempo limite/],
+    ['é cancelada pelo signal', () => ({ signal: AbortSignal.timeout(20) }), /foi cancelada/],
+  ]) {
+    it(`uma limpeza que nunca termina ${caso}, encerra a árvore e vira só aviso`, { timeout: 4_000 }, async () => {
+      const killed = []
+      const result = await pruneNpmCacheIfOverBudget({
+        cacheDir: CACHE_DIR,
+        npmCliPath: '/npm-cli.js',
+        nodeExecutable: '/node',
+        env: {},
+        maxBytes: 100,
+        fileSystem: baseFs,
+        spawn: () => Object.assign(new EventEmitter(), { pid: 4321 }),
+        killTree: async ({ pid }) => killed.push(pid),
+        ...interrupcao(),
+      })
+
+      assert.equal(result.pruned, false)
+      assert.equal(result.failed, true)
+      assert.match(result.message, motivo)
+      assert.deepEqual(killed, [4321])
+    })
+  }
+
   it('reporta a falha sem lançar quando a limpeza do npm falha', async () => {
     const result = await pruneNpmCacheIfOverBudget({
       cacheDir: CACHE_DIR,
