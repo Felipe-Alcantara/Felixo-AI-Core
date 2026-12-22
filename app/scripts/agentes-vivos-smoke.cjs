@@ -26,8 +26,10 @@ const os = require('node:os')
 const path = require('node:path')
 const { chromium } = require('playwright-core')
 
-const PAGE_PORT = 9333
-const MAIN_PORT = 9229
+// Portas novas a cada abertura: no Windows o serviço herda os soquetes de depuração do app que o subiu.
+let PAGE_PORT = 9333
+let MAIN_PORT = 9229
+let launches = 0
 const FEED_PORT = 8377
 const WINDOWS = process.platform === 'win32'
 
@@ -84,8 +86,17 @@ let n = 0
 setInterval(() => say('tick ' + (++n) + ' pid ' + process.pid), 1500)
 process.stdin.on('data', (data) => fs.appendFileSync(log, 'stdin ' + JSON.stringify(String(data)) + '\\n'))
 `)
-  if (WINDOWS) fs.writeFileSync(path.join(bin, 'claude.cmd'), '@node "%~dp0agente.cjs" %*\r\n')
-  else fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\nexec node "$(dirname "$0")/agente.cjs" "$@"\n', { mode: 0o755 })
+  // O app acrescenta pastas conhecidas ao PATH: o atalho tira o Node do sistema na hora, para o agente rodar no do app.
+  if (WINDOWS) {
+    fs.writeFileSync(path.join(bin, 'claude.cmd'), '@set "PATH=%PATH:C:\\Program Files\\nodejs=%"\r\n@node "%~dp0agente.cjs" %*\r\n')
+  } else {
+    fs.writeFileSync(path.join(bin, 'claude'), [
+      '#!/bin/sh',
+      'PATH=$(printf %s "$PATH" | tr : "\\n" | while IFS= read -r d; do case "$d" in /usr/bin|/bin) echo "$d";; *) [ -x "$d/node" ] && ! grep -q Felixo "$d/node" 2>/dev/null || echo "$d";; esac; done | paste -sd: -)',
+      'exec node "$(dirname "$0")/agente.cjs" "$@"',
+      '',
+    ].join('\n'), { mode: 0o755 })
+  }
 
   const key = Object.keys(process.env).find((name) => name.toUpperCase() === 'PATH')
   const node = WINDOWS ? 'node.exe' : 'node'
@@ -176,6 +187,9 @@ async function mainProcess() {
 }
 
 async function openApp(env) {
+  PAGE_PORT = 9333 + launches
+  MAIN_PORT = 9229 + launches
+  launches += 1
   const args = [`--remote-debugging-port=${PAGE_PORT}`, `--inspect=127.0.0.1:${MAIN_PORT}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])]
   const output = fs.openSync(path.join(OUTPUT, `app-${scenario}.log`), 'a')
   const started = Date.now()
@@ -201,6 +215,24 @@ async function forceKill(app) {
   else process.kill(app.pid, 'SIGKILL')
   await until('o app morrer', () => !alive(app.pid))
   await app.browser.close().catch(() => {})
+}
+
+const portFree = (port) => new Promise((resolve) => {
+  const server = http.createServer()
+  server.once('error', () => resolve(false))
+  server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)))
+})
+
+/** Só o serviço sobra: nada do app morto preso por um descritor que ele tenha herdado. */
+async function assertOnlyServiceLeft(pid) {
+  const others = () => appProcesses().filter((item) => !item.line.includes('felixo-pty-host') && item.pid !== pid)
+  if (!WINDOWS) {
+    await until('os processos do app morto saírem', () => others().length === 0, 20_000).catch((error) => {
+      note('sobraram do app morto', others().map(short))
+      throw error
+    })
+  }
+  note('porta de depuração do app morto livre', await portFree(PAGE_PORT))
 }
 
 /** "Sair" como o da bandeja: `app.quit()` e, na pergunta, o botão que encerra os agentes. */
@@ -284,7 +316,7 @@ async function startWorking(env) {
   await openDrawer(app)
   await until('a tela mostrar a contagem', async () => (await screen(app)).includes(`pid ${pid}`))
   const agent = processes().find((item) => item.pid === pid)
-  note('agente', { pid, exe: agent?.exe.slice(0, 160) })
+  note('agente', { pid, pai: agent?.ppid, exe: agent?.exe.slice(0, 160), node: JSON.parse(fs.readFileSync(`${LOG}.ambiente`, 'utf8')).execPath })
   note('processos do app', appProcesses().map(short))
   await shot(app, 'antes')
   return { app, pid }
@@ -340,6 +372,7 @@ const scenarios = {
     await sleep(8_000)
     assert.ok(alive(pid), 'o agente morreu junto com o app')
     assert.ok(lastTick() >= killedAt + 3, 'o agente parou de trabalhar sem o app')
+    await assertOnlyServiceLeft(pid)
     note('processos sem o app', appProcesses().map(short))
 
     const again = await openApp(env)
@@ -353,10 +386,11 @@ const scenarios = {
     const { app, pid } = await startWorking(env)
     await forceKill(app)
     const killed = Date.now()
-    await sleep(8_000)
-    assert.ok(alive(pid), 'encerrou antes do prazo')
+    await until('o prazo encerrar o agente', () => !alive(pid), 60_000)
+    const seconds = Math.round((Date.now() - killed) / 1000)
+    note('encerrado sem o app depois de (s)', seconds)
+    assert.ok(seconds >= 15 && seconds <= 35, 'fora do prazo de 20 s')
     await assertNothingLeft(pid)
-    note('encerrado sem o app depois de (s)', Math.round((Date.now() - killed) / 1000))
   },
 
   async hoje() {
@@ -469,6 +503,12 @@ async function main() {
     process.exitCode = 1
   } finally {
     evidence.agente = lines().slice(-60)
+    try {
+      evidence.servico = fs.readFileSync(path.join(USER_DATA ?? realUserData(), 'pty-host', 'servico.log'), 'utf8').split('\n').slice(-40)
+      console.log(evidence.servico.join('\n'))
+    } catch {
+      evidence.servico = []
+    }
     fs.writeFileSync(path.join(OUTPUT, `${name}.json`), JSON.stringify(evidence, null, 2))
     console.log(`== ${name}: ${evidence.resultado}`)
     // Só o que este roteiro abriu: o agente e os processos do app desta máquina descartável.
