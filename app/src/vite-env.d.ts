@@ -1772,6 +1772,7 @@ declare global {
         saveOrchestrator: (
           settings: OrchestratorSettings,
         ) => Promise<CliInvokeResult>
+        setLocale?: (locale: 'pt-BR' | 'en') => void
         setTheme?: (theme: string) => void
         /** O espelho do tema no processo principal (`app.theme`): só para recuperar a escolha quando o localStorage chega vazio. */
         getTheme?: () => Promise<string | null>

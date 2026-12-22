@@ -12,7 +12,7 @@ import { LazyTerminalOutputPerformanceHarness } from './features/chat/benchmarks
 import { installRendererErrorReporting } from './renderer-error-reporting'
 import { captureOnboardingBootSignals } from './features/onboarding/onboarding-boot-signals'
 import { excalidrawAssetPath } from './excalidraw-asset-path'
-import { initLocale, translate } from './features/i18n/i18n-store'
+import { getLocale, initLocale, subscribeLocale, translate } from './features/i18n/i18n-store'
 
 // As fontes do desenho saem do build, não do CDN do Excalidraw (a CSP não
 // libera rede). Antes do render: o chunk do Excalidraw só carrega depois.
@@ -34,6 +34,10 @@ try {
 
 // Idioma escolhido em Configurações (padrão pt-BR); antes do render, para o `lang` já valer.
 initLocale()
+// O processo principal tem os diálogos nativos e as frases dele: acompanha o idioma do app.
+const avisarIdioma = () => window.felixo?.settings?.setLocale?.(getLocale())
+avisarIdioma()
+subscribeLocale(avisarIdioma)
 
 const benchmark = new URLSearchParams(window.location.search).get('benchmark')
 

@@ -915,6 +915,7 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.invoke('settings:save-orchestrator', settings),
     // Fundo da janela no próximo boot (window-background.cjs); `getTheme` devolve esse espelho quando o localStorage chega vazio.
     setTheme: (theme) => ipcRenderer.send('settings:set-theme', theme),
+    setLocale: (locale) => ipcRenderer.send('settings:set-locale', locale),
     getTheme: () => ipcRenderer.invoke('settings:get-theme'),
   },
   // "Ao fechar a janela": bandeja ou encerrar (core/close-behavior.cjs).
