@@ -710,7 +710,12 @@ async function checarLimitesEUso(page) {
       recomecar?.click()
       return Boolean(recomecar)
     }, painel)
-    if (!recomecou) falhar('o Recomeçar não apareceu durante a rodada')
+    if (!recomecou) {
+      // Sem CLI nenhuma (o runner do CI) não há o que medir: a rodada acaba antes do quadro seguinte.
+      const temCli = await page.evaluate(async () => ((await window.felixo.agentUsage.list()).providers ?? []).some((p) => p.detected))
+      if (temCli) falhar('o Recomeçar não apareceu durante a rodada')
+      console.log('[canvas-smoke:paineis] checarLimitesEUso: nenhuma CLI detectada neste ambiente, Recomeçar não verificado')
+    }
     if (!(await rodadaDeLimitesTerminou(page, painel))) falhar('Recomeçar: a rodada de consulta não terminou', (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 400))
 
     criada = await page.evaluate(async (label) => (await window.felixo.cliAccounts.create({ providerId: 'codex', label }))?.account?.id ?? null, rotulo)
