@@ -30,9 +30,9 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 154 (11 blocos, 18 ferramentas, 125 outras superfícies)
-- **Controles:** 612, dos quais 119 com teste específico
+- **Controles:** 615, dos quais 122 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 116 (alto 1, médio 65, baixo 50), em 72 tasks
+- **Lacunas:** 110 (alto 1, médio 58, baixo 51), em 70 tasks
 
 ## Moldura do canvas
 
@@ -83,10 +83,6 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | --- | --- | --- | --- | --- |
 | `felixo-sidebar-collapse-button` (button) | clique | Botão ao lado da marca: toggleSidebar recolhe a coluna (o mesmo efeito do trilho) e grava felixo:canvas-sidebar-collapsed. (desabilitado: some com a sidebar recolhida (conteúdo inert)) | Sem localStorage a escolha vale só nesta sessão. | — |
 | `onClick={onClear}` (button) | clique | Limpar: clearAll pede window.confirm, cancela saves pendentes e chama canvas:clear (apaga nós, arestas e os .md do canvas no processo principal); depois limpa o store de terminais, fecha gaveta e ferramenta e zera nós e arestas na tela. (desabilitado: isBusy (limpando, exportando ou importando)) | Recusa do processo principal vira window.alert com a mensagem ("Não foi possível limpar o canvas."); cancelar o confirm não muda nada. | — |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| A sidebar expandida não recolhe sozinha em janelas estreitas: medido em 320 px, ela deixa 32 px de canvas (faixa mínima de 160 px), e a barra superior segue dentro da janela (canvas-smoke-sobreposicoes.cjs → checarSidebarExpandidaEmJanelaEstreita). Defeito conhecido: recolher sozinha é decisão do Felipe. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Seção Criar da sidebar
 
@@ -1432,8 +1428,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** canvas salvo (dados do nó): agentSession, resumeFailure e previousAgentSession; sessionStorage felixo:canvas-terminal-run (resumeChoice desta execução, não vai ao disco)
 - **IPC:** `pty:cli-versions`, `pty:list-sessions`, `pty:session`, `pty:spawn`
 - **Depende de:** `explainAgentResume`, `describeAgentResumeForPerson`, `chosenSessionPatch`, `CanvasView.handleChooseResumeSession`, `resolveTerminalRelaunch`, `CanvasView.handleResumeAction`, `CanvasView.relaunchTerminal`, `terminal-run-registry`, `TerminalNode e TerminalDrawer (renderizam os botões)`
-- **Sobreposição:** Sem camada própria: faixa amarela (role="status") no cartão do bloco e abaixo do cabeçalho da gaveta, no fluxo do conteúdo.
-- **Testes:** `src/features/canvas/services/terminal-resume-banner.test.ts`, `src/features/canvas/services/agent-session.test.ts`, `src/features/canvas/services/agent-resume-capability.test.ts`, `src/features/canvas/services/agent-cli-versions.test.ts`, `src/features/canvas/services/terminal-run-registry.test.ts`
+- **Sobreposição:** Sem camada própria: faixa amarela no cartão do bloco e abaixo do cabeçalho da gaveta, no fluxo do conteúdo; quem a anuncia ao leitor de tela é a região viva invisível do cartão.
+- **Testes:** `src/features/canvas/services/terminal-resume-banner.test.ts`, `src/features/canvas/components/TerminalNode.faixas.test.tsx`, `src/features/canvas/services/agent-session.test.ts`, `src/features/canvas/services/agent-resume-capability.test.ts`, `src/features/canvas/services/agent-cli-versions.test.ts`, `src/features/canvas/services/terminal-run-registry.test.ts`
 
 | Estado | Quando |
 | --- | --- |
@@ -1461,7 +1457,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Aberta por "Escolher outra conversa…": grupo "Nesta pasta" (as conversas que a retomada exata aceita) e "Em outras pastas da conta" (a pasta aparece depois da data), até 8 por grupo, da mais recente para a mais antiga. Só data e pasta: nenhum ID, título ou texto de conversa. |
+| normal | Aberta por "Escolher outra conversa…": grupo "Nesta pasta" (as conversas que a retomada exata aceita) e "Em outras pastas da conta" (a pasta aparece depois da data), até 8 por grupo, da mais recente para a mais antiga. Cada linha tem data, pasta e um nome curto (título da CLI ou começo da primeira mensagem, até 60 letras; o nome inteiro sai no tooltip); nenhum ID. Conversa sem mensagem nem resposta não entra. |
 | loading | "Procurando conversas…" enquanto o processo principal lê o disco (pty:list-sessions). |
 | empty | "Nenhuma outra conversa encontrada nesta conta." (a conta é a do bloco: o perfil dela, ou o login do sistema). |
 | error | "Não foi possível listar as conversas agora." (sem ponte, conta inválida ou erro de leitura); as outras saídas da faixa seguem valendo. |
@@ -1474,7 +1470,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| A lista não mostra título da conversa (só data e pasta), de propósito: o título pode ter dado sensível e a task pede nenhum conteúdo além de metadados. Duas conversas da mesma pasta no mesmo minuto não se distinguem. | baixo | `3eb91f95-497e-81bb-a374-eb2e336c73c6` |
 | Nenhum smoke abre a lista nem escolhe uma conversa (cartão ou gaveta); a conferência visual não foi feita. | médio | `3eb91f95-497e-811b-8eb0-e620c6f37e21` |
 
 ### Ciclo do processo PTY no renderer
@@ -1889,7 +1884,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Execução ao vivo no topo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, seis limites por execução, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais |
+| normal | Execução ao vivo no topo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, cinco limites por execução, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais |
 | loading | Até loadOrchestratorSettings resolver, "Carregando configurações…" ocupa o lugar do formulário |
 | empty | "Nenhuma orquestração ativa…" sem runs nem modelos limitados; "Nenhum modelo configurado para orquestração." sem modelo com cliType conhecido |
 | error | Agente com status error ganha selo vermelho "erro"; modelo que bateu limite aparece em faixa âmbar com o reset previsto |
@@ -1901,7 +1896,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Tokens de contexto só entra no texto do prompt: nenhum código do processo principal lê maxContextTokens (o teto de custo e a confirmação de ações sensíveis valem em código desde 16/11/2026) | médio | `41a91f95-497e-810d-af12-e81c33aa550a` |
 | A execução ao vivo no topo só mostra orquestrações disparadas pela tela de chat; o lote do canvas tem a própria lista de progresso (seção "Lote de tasks"), e os dois ainda não aparecem juntos | baixo | `3eb91f95-497e-8131-9977-f8d21c950c68` |
 
 ### QA Logger
@@ -2522,7 +2516,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Orquestrador: lote de tasks
 
 - **ID:** `tool-orchestration-batch` · **Dono:** `src/features/canvas/components/tools/OrchestrationBatchSection.tsx`
-- **Persistência:** canvas salvo: data.orchestration do grupo (createdAt, pasta, autoOpen, motivo da fila parada e, por task, id, título, contexto da que espera, terminal, estado, worked, manual, nota, aberta pela fila), regravado a cada mudança de estado; processo principal: contador de agentes abertos por pedido ou lote, só em memória (zera ao reiniciar o app)
+- **Persistência:** canvas salvo: data.orchestration do grupo (createdAt, pasta, autoOpen, motivo da fila parada e, por task, id, título, contexto da que espera, terminal, estado, worked, manual, nota, aberta pela fila), regravado a cada mudança de estado; processo principal: agentes abertos por pedido ou lote (id do bloco, hora e custo que o Claude informou) na chave orchestrator.launches da tabela settings; "Agentes no total" e o teto de custo somam a janela de "Minutos de execução"
 - **IPC:** `canvas:plan-agent-launch`
 - **Depende de:** `orchestration-batch (parseBatchText, deriveTaskState, listOrchestrationBatches, summarizeOrchestration)`, `orchestrated-agents (buildOrchestratedAgentOptions)`, `useOrchestrationQueue (estado das tasks e fila, por useSessionSnapshotsSelector)`, `window.felixo.canvas.planAgentLaunch`, `OrchestratorPanel`, `CanvasView (addOrchestrationGroup, openWaitingTasks, patchOrchestrationTask)`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Seção dentro do painel Orquestrador (tamanho md); a lista de lotes cresce o painel até o teto e rola por dentro
@@ -2541,7 +2535,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `onClick={() => void start()}` (button) | clique | onStartBatch lê o texto (parseBatchText, até 20 tasks), pede ao main canvas:plan-agent-launch { count } (tetos "Agentes por rodada" e "Agentes no total" somados no mesmo contador do pedido de um coordenador; "Somente leitura" não abre nada) e o CanvasView cria um GRUPO com um terminal por task dentro dele (buildOrchestratedAgentOptions: CLI, modelo, esforço, modo e conta do último lançamento do launcher Agente; pasta digitada), gravando o lote e o progresso no data do grupo; as tasks acima do teto ficam esperando (desabilitado: texto vazio ou busy (aria-disabled)) | Sem task escrita nada acontece; teto esgotado ou Somente leitura mostram o motivo e não abrem nada; exceção do IPC vira "Não foi possível abrir os agentes." | `electron/services/agent-launch-ipc-handlers.test.cjs` |
 | `onClick={() => onFocusNode(batch.groupId)}` (button) | clique | Centraliza o canvas no grupo do lote e o seleciona (focusNode do CanvasView) | Grupo apagado do canvas: focusNode não acha o bloco e não faz nada | — |
-| `onChange={(autoOpen) => onSetAutoOpen(batch.groupId, autoOpen)}` (toggle) | clique | Grava autoOpen no lote. Ligado, useOrchestrationQueue (montado no CanvasView, com o painel aberto ou não) espera 10 s depois de mudar a ocupação e pede canvas:plan-agent-launch { count, ocupadas }: o que couber nasce no mesmo grupo, já com o pedido enviado. Ocupa vaga de "Agentes por rodada" todo terminal que não concluiu, inclusive o que falhou; teto do total ou "Somente leitura" desligam o interruptor e mostram o motivo | Falha do IPC: nada abre e o interruptor segue ligado; a próxima mudança de ocupação tenta de novo | `src/features/canvas/hooks/useOrchestrationQueue.test.tsx` |
+| `onChange={(autoOpen) => onSetAutoOpen(batch.groupId, autoOpen)}` (toggle) | clique | Grava autoOpen no lote. Ligado, useOrchestrationQueue (montado no CanvasView, com o painel aberto ou não) espera 10 s depois de mudar a ocupação e pede canvas:plan-agent-launch { count, ocupadas }: o que couber nasce no mesmo grupo, já com o pedido enviado. Ocupa vaga de "Agentes por rodada" todo terminal que não concluiu, inclusive o que falhou; teto do total, teto de custo ou "Somente leitura" desligam o interruptor e mostram o motivo | Falha do IPC: nada abre e o interruptor segue ligado; a próxima mudança de ocupação tenta de novo | `src/features/canvas/hooks/useOrchestrationQueue.test.tsx` |
 | `Pedir as que esperam de novo` (button) | clique | Preenche o campo de tasks com título e contexto das que esperam, para a pessoa enviar de novo; não abre nada sozinho | Sem falha própria (estado local); substitui o que estava escrito no campo | — |
 | `onClick={() => onFocus(task.terminalId as string)}` (button) | clique | Centraliza o canvas no terminal da task e o seleciona (desabilitado: terminal da task já não existe no canvas (aria-disabled)) | Terminal fechado: o botão fica aria-disabled e o clique não encontra o bloco | — |
 | `{task.manual && task.state === 'done' ? 'Reabrir' : 'Marcar concluída'}` (button) | clique | Grava no grupo a task como concluída à mão (manual: true, vale mais que a atividade do terminal) ou a reabre (volta a seguir a atividade); sobrevive a fechar o painel e reiniciar o app | Grupo apagado entre o render e o clique: o patch não acha o grupo e não grava nada | — |
@@ -2551,7 +2545,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Os agentes da primeira abertura ficam com o contexto digitado, esperando o Enter da pessoa; só os que a fila abre já saem com o pedido enviado | médio | `41c91f95-497e-81c1-b8b1-da9cf0c46fcb` |
 | O lote só vem de texto digitado: a seleção no bloco Tarefas Notion (com a CLI do Notion pronta em cada terminal) ainda não existe | baixo | `41c91f95-497e-81b8-b6ad-e08e93b6e7eb` |
 | "Concluída" de um agente de CLI é inferência (voltou a esperar depois de trabalhar, ou saiu com código 0): não há sinal do próprio agente de que a task acabou; o botão "Marcar concluída" cobre o desencontro | médio | `41c91f95-497e-81c1-b8b1-da9cf0c46fcb` |
-| O teto de custo do painel não vale para os terminais abertos por esta via (o app não mede o custo de um terminal PTY); "Agentes no total" soma por sessão do app | médio | `41c91f95-497e-81de-8abd-db0dae1455d6` |
+| O teto de custo só soma o que o Claude Code informa (Codex e Gemini ficam sem teto, e o painel de aprovações avisa) e é conferido ao abrir mais: agente já aberto não é interrompido | baixo | `41c91f95-497e-81de-8abd-db0dae1455d6` |
 | Sem teste de interface do smoke (clicar em "Abrir agentes" e conferir grupo, terminais e progresso) e sem E2E no app empacotado | médio | `41c91f95-497e-819e-960e-da118f40bc49` |
 
 ### Raízes da varredura (Fetch All)
@@ -2683,18 +2677,18 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Fornecedor` (select) | clique | Filtra por um fornecedor (com busca na lista); os blocos de modelos abrem sozinhos | Fornecedor sem modelo: "Nenhum modelo com esse filtro." | — |
 | `Limpar filtro` (button) | clique | Zera busca, região e fornecedor; só aparece com filtro ativo (desabilitado: busca em andamento) | Nenhuma conhecida | — |
 
-### Resumo por pessoa e exportação do registro (aba Resumo)
+### Resumo por pessoa, exportação do registro e relatório da sessão (aba Resumo)
 
 - **ID:** `resumo-diario-agentes` · **Dono:** `src/features/canvas/components/tools/AgentDailySummary.tsx`
-- **Persistência:** processo principal: SQLite agent_sessions (coluna responsible, migração 026); a aba só lê; o único arquivo gravado é o da exportação, onde a pessoa escolher
-- **IPC:** `agent-session-log:daily-summary`, `agent-session-log:export`, `files:save-text`
-- **Depende de:** `window.felixo.agentSessionLog.dailySummary`, `window.felixo.agentSessionLog.export`, `window.felixo.files.saveTextFile`, `FelixoSelect`, `agent-session-log-repository.cjs (summarizeSessions)`, `agent-daily-summary.ts (localPeriodBounds, periodLabel, exportFileName, formatActiveTime, personAlerts)`, `AgentUsagePanel (aba Resumo)`
+- **Persistência:** processo principal: SQLite agent_sessions (colunas responsible, migração 026, e result, migração 031, preenchida ao fim da sessão com o assunto do último commit feito na pasta); a aba só lê; os únicos arquivos gravados são o da exportação e o do relatório, onde a pessoa escolher
+- **IPC:** `agent-session-log:daily-summary`, `agent-session-log:export`, `agent-session-log:report`, `files:save-text`
+- **Depende de:** `window.felixo.agentSessionLog.dailySummary`, `window.felixo.agentSessionLog.export`, `window.felixo.agentSessionLog.report`, `window.felixo.files.saveTextFile`, `copiarTexto`, `FelixoSelect`, `agent-session-log-repository.cjs (summarizeSessions, sessionReport)`, `agent-daily-summary.ts (localPeriodBounds, periodLabel, exportFileName, formatActiveTime, personAlerts)`, `AgentUsagePanel (aba Resumo)`
 - **Sobreposição:** Dentro do painel Limites e uso (z-20/30); sem camada própria
 - **Testes:** `src/features/canvas/components/tools/AgentDailySummary.test.tsx`, `src/features/canvas/services/agent-daily-summary.test.ts`, `electron/services/storage/agent-session-log-repository.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Seletores de período (dia, semana de segunda a domingo, mês ou ano; padrão dia) e data (padrão hoje), o total do período e, por pessoa responsável, sessões, interações, tempo ativo, o que cada agente/modelo fez e uma linha "Atenção" (abertas, interrompidas pelo fechamento do app, sem interação); quem não tem responsável fica no fim como "Sem responsável"; no fim, formato (CSV ou JSON) e "Exportar registro" |
+| normal | Seletores de período (dia, semana de segunda a domingo, mês, ano ou De / até; padrão dia) e data (padrão hoje; no De / até, as duas), o total do período e, por pessoa responsável, sessões, interações, tempo ativo, o que cada agente/modelo fez (com as 5 últimas entregas, que são assuntos de commit, e quantas sessões ficaram "sem resultado registrado") e uma linha "Atenção" (abertas, interrompidas pelo fechamento do app, sem interação); quem não tem responsável fica no fim como "Sem responsável"; no fim, formato (CSV ou JSON), "Exportar registro" e "Gerar relatório" (texto com horas ativas, pausas de mais de 30 min e tempo por frente, com Copiar e Salvar); trocar o período descarta o relatório gerado |
 | loading | "Carregando o resumo…" até a primeira resposta; o ícone do Atualizar gira |
 | empty | "Nenhuma sessão de agente registrada neste período."; a linha do total some |
 | error | Mensagem role=alert: data inválida, "Este resumo só funciona no app desktop.", recusa do main ou "Não foi possível falar com o processo principal."; a falha da exportação aparece ao lado do botão, e o sucesso como "Registro exportado." (role=status) |
@@ -2702,14 +2696,17 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Período` (select) | clique | Dia, Semana, Mês ou Ano em torno da data escolhida; relê o resumo e vale também para a exportação | Mesma do Atualizar | `src/features/canvas/components/tools/AgentDailySummary.test.tsx` |
+| `Período` (select) | clique | Dia, Semana, Mês ou Ano em torno da data escolhida, ou De / até (mostra a segunda data); relê o resumo e vale também para a exportação e o relatório | Mesma do Atualizar | `src/features/canvas/components/tools/AgentDailySummary.test.tsx` |
 | `Formato` (select) | clique | Escolhe CSV (uma linha por sessão) ou JSON (sessões e totais) para a exportação | sem falha própria | `src/features/canvas/components/tools/AgentDailySummary.test.tsx` |
 | `Exportar registro` (button) | clique | agent-session-log:export do período e formato escolhidos e files:save-text com o nome sugerido registro-de-sessoes-<datas> (desabilitado: durante a exportação) | Recusa, erro de gravação ou exceção viram role=alert; recusa do main não abre o diálogo; cancelar o diálogo não mostra nada | `src/features/canvas/components/tools/AgentDailySummary.test.tsx` |
 | `Atualizar` (button) | clique | agent-session-log:daily-summary com os limites do período local escolhido; abrir a aba e trocar o período ou a data fazem a mesma leitura (desabilitado: loading) | Recusa ou exceção viram a mensagem role=alert; o resumo anterior continua na tela | — |
+| `Gerar relatório` (button) | clique | agent-session-log:report do período escolhido, com o fuso do sistema; mostra o texto na própria aba (desabilitado: enquanto o relatório é gerado) | Recusa ou exceção viram role=alert ao lado do botão | `src/features/canvas/components/tools/AgentDailySummary.test.tsx` |
+| `Copiar relatório` (button) | clique | Copia o texto do relatório para a área de transferência (copiarTexto); só existe com relatório gerado | Área de transferência recusada ou ausente vira role=alert | `src/features/canvas/components/tools/AgentDailySummary.test.tsx` |
+| `Salvar relatório` (button) | clique | files:save-text com o nome sugerido relatorio-da-sessao-<datas>.md; só existe com relatório gerado | Erro de gravação ou exceção viram role=alert; cancelar o diálogo não mostra nada | `src/features/canvas/components/tools/AgentDailySummary.test.tsx` |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| O registro só guarda metadados: resultado das tarefas, problemas de conteúdo e aprovações pendentes não aparecem no resumo; o botão Atualizar não é clicado em teste, o diálogo de salvar é simulado e a aba não foi aberta no app | médio | `41c91f95-497e-81f9-9edf-eb89e07ee070` |
+| O resultado é o assunto do último commit feito na pasta, então agentes na mesma pasta podem repetir a frase; problemas de conteúdo e aprovações pendentes não aparecem no resumo; o botão Atualizar não é clicado em teste, o diálogo de salvar é simulado e a aba não foi aberta no app | médio | `41c91f95-497e-81f9-9edf-eb89e07ee070` |
 
 ### Pergunta rápida (Configurações)
 
@@ -3149,7 +3146,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `store.restart()` (button) | clique | Recomeçar: agent-usage:reconnect abandona a rodada em andamento (encerra as consultas dela) e começa outra (desabilitado: só aparece durante a rodada) | mensagem na faixa âmbar | `scripts/canvas-smoke-paineis.cjs` → `checarLimitesEUso` |
-| `store.refreshAll()` (button) | clique | Atualizar: agent-usage:refresh consulta todos os logins, no máximo quatro por vez, gravando e mostrando cada um assim que responde. Com a tela aberta o processo principal também atualiza sozinho (30 s, ou 5 min no Modo Performance) (desabilitado: aria-disabled durante a rodada) | mensagem na faixa âmbar; a conta que falhou mantém o último número bom; a rodada tem teto (REFRESH_DEADLINE_MS, 90 s) | `src/features/shared/agent-usage/UsageLimits.test.tsx` |
+| `store.refreshAll()` (button) | clique | Atualizar: agent-usage:refresh consulta todos os logins, no máximo quatro por vez, gravando e mostrando cada um assim que responde. Com a tela aberta o processo principal também atualiza sozinho (30 s, ou 5 min no Modo Performance; cada conta do Claude, no máximo a cada 5 min) (desabilitado: aria-disabled durante a rodada) | mensagem na faixa âmbar; a conta que falhou mantém o último número bom; a rodada tem teto (REFRESH_DEADLINE_MS, 90 s) | `src/features/shared/agent-usage/UsageLimits.test.tsx` |
 | `onOpenLogin(terminal)` (button) | clique | Entrar / Entrar de novo: abre no canvas um terminal com `claude auth login` ou `codex login` no login daquela conta (getAgentUsageLoginTerminal). Pelo Chat, volta ao canvas e abre lá (pending-terminal). Quem entra é a pessoa (desabilitado: só Claude e Codex têm login por subcomando; nas outras o botão é "Gerenciar contas") | a recusa do processo principal (pty:spawn) aparece no próprio terminal | `src/features/shared/agent-usage/UsageLimits.test.tsx` |
 | `onClick={onManageAccounts}` (button) | clique | Gerenciar contas: abre Configurações > Contas e limites (é onde se guarda a chave do Openia) | só dispara um evento do renderer; não há chamada que falhe | — |
 | `data-felixo-agent-usage-refresh-account=""` (button) | clique | Atualizar a conta: agent-usage:refresh-account consulta só o login dela, com a leitura completa (no Codex, também a tela do /status) (desabilitado: aria-disabled enquanto aquela conta é lida; ausente na conta sem login neste computador) | mensagem na faixa âmbar; o último número bom fica | `scripts/canvas-smoke-paineis.cjs` → `checarFiltroDasContas` |
@@ -3165,7 +3162,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Recolhido em "Ver detalhes": os logins da conta (e, com dois no app, que o número é um só), os limites de um modelo só e os créditos avulsos, os resets guardados do Codex, os dados do /status fechados e a fonte com a hora da medição. |
+| normal | Recolhido em "Ver detalhes": os logins da conta (e, com dois no app, que o número é um só), os limites de um modelo só e os créditos avulsos, os resets guardados do Codex, os dados completos da consulta fechados e a fonte com a hora da medição. |
 | empty | cada bloco só aparece quando tem o que dizer; conta sem login neste computador explica por que o número não muda mais |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -3200,7 +3197,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: fila de pedidos de agente (pasta agent-requests, um arquivo por pedido)
 - **IPC:** `canvas:list-questions`, `canvas:answer-question`, `canvas:agent-questions`
 - **Depende de:** `agent-question-dialog (pickPendingQuestion, optionIndexForKey, questionKeyAction, questionFocusReturnTarget)`, `keyboard-focus (getFocusableElements, tabTrapTarget)`, `window.felixo.canvas`
-- **Sobreposição:** fixed inset-0 z-65 com fundo bg-black/50, montado no CanvasView; cobre canvas, gaveta, painéis e os outros diálogos (z 60), e fica abaixo dos menus de link (z 70); o card do tutorial fica inert por baixo. Pega o foco no painel (tabIndex -1), toma-o de volta de um diálogo aberto depois, prende o Tab, é nokey e camada flutuante (clicar nele não fecha a gaveta solta). Não redimensiona (bloqueante, max-w-md).
+- **Sobreposição:** fixed inset-0 z-65 com fundo bg-black/50, montado no App (aparece no canvas e no chat); cobre canvas, gaveta, painéis e os outros diálogos (z 60), e fica abaixo dos menus de link (z 70); o card do tutorial fica inert por baixo. Pega o foco no painel (tabIndex -1), toma-o de volta de um diálogo aberto depois, prende o Tab, é nokey e camada flutuante (clicar nele não fecha a gaveta solta). Não redimensiona (bloqueante, max-w-md).
 - **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/agent-question-dialog.test.ts`, `electron/services/agent-question-ipc-handlers.test.cjs`, `scripts/canvas-smoke-onboarding.cjs` → `criarCenariosDoTutorial`, `scripts/canvas-smoke-onboarding.cjs` → `conferirPerguntaPrendeOFoco`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPerguntaDoAgenteSobDialogos`, `src/features/canvas/components/AgentQuestionDialog.test.tsx`, `src/features/canvas/components/AccountSwitchDialog.test.tsx`
 
 | Estado | Quando |
@@ -3521,7 +3518,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes. |
+| normal | Pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes. |
 | empty | Sem pedido pendente: não renderiza nada. |
 | error | Resposta recusada (pedido que o main já não tem, CLI que parou, pergunta inválida): mensagem em vermelho (role="alert") presa ao pedido que falhou. |
 | pending | busyKey enquanto responde: os botões de todos os pedidos ficam com aria-disabled (o clique é ignorado). |
@@ -3612,7 +3609,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Leitor de tela e toque reais nunca foram usados no card: a árvore de acessibilidade é lida pelo CDP no SA4, não por NVDA/VoiceOver. | baixo | `3e891f95-497e-8148-b00e-f27e78767664` |
-| O aviso "link não abriu" (LinkChooserHost, z 70, embaixo no centro) não é [data-felixo-tour-avoid]: em viewport compacto o card vira folha na borda de baixo e o aviso cobre o rodapé com Pular/Voltar/Próximo. O aviso de link foi medido junto da sugestão do Modo Performance e do aviso de CLIs (canvas-smoke-sobreposicoes.cjs → checarAvisosFlutuantesJuntos); o card do tutorial aberto junto dele continua sem teste. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
+| O card do tutorial aberto junto do aviso "link não abriu" nunca foi medido no app (o aviso é [data-felixo-tour-avoid], e o card desvia dele). | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Aviso de novidade do tutorial (Ver, Agora não)
 
@@ -3665,7 +3662,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** dispensa: nenhuma (estado do hook; volta a aparecer depois de reload); processo principal: estado das tentativas de instalação (arquivo de estado do cli-auto-install em userData)
 - **IPC:** `clis:get-setup-status`, `clis:setup-status`, `clis:retry-setup`, `clis:diagnose`
 - **Depende de:** `useCliSetupStatus`, `useCliDiagnosis`, `presentCliSetupStatus`, `cliSetupNoticeKey`, `CliDiagnosisList`, `CliDiagnosisFooter`
-- **Sobreposição:** fixed bottom-10, z 50, w-80 (.felixo-cli-notice): no canto direito ou à esquerda da gaveta aberta (--felixo-drawer-width; sem 16rem ali, cobre só o que falta; maximizada ou em tela cheia, volta ao canto), cresce para cima com o diagnóstico; marcado [data-felixo-tour-avoid] (o card do tour desvia). Acima da dock, painéis e gaveta (20/30) e da sidebar (26); abaixo do anel/card (54/55), diálogos (60), menu e aviso de link (70) e menu Ajuda (1000).
+- **Sobreposição:** na pilha única de avisos (.felixo-notice-stack, no body): coluna de 17.5rem, z 50, no canto direito ou à esquerda da gaveta aberta (--felixo-drawer-width; sem 16rem ali, cobre só o que falta; maximizada ou em tela cheia, volta ao canto), acima do Mini Map quando o inspector está recolhido, com rolagem se passar da janela; marcado [data-felixo-tour-avoid] (o card do tour desvia). Acima da dock, painéis e gaveta (20/30) e da sidebar (26); abaixo do anel/card (54/55), diálogos (60) e menu Ajuda (1000).
 - **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarGitEAvisoDeClisComGavetaAberta`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAvisosFlutuantesJuntos`, `src/features/setup/cli-setup-presentation.test.ts`, `src/features/setup/cli-diagnosis.test.ts`, `src/features/setup/setup-tailwind-classes.test.ts`, `electron/services/cli-auto-install.test.cjs`, `src/features/onboarding/onboarding-layout.test.ts`
 
 | Estado | Quando |
@@ -3687,8 +3684,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Aviso, retry e diagnóstico nunca vistos rodando: só aparecem no app empacotado (FELIXO_AUTO_INSTALL_CLIS ou isPackaged) e nenhum teste renderiza ou clica o aviso. | médio | `3e691f95-497e-81c8-ba05-c3074dc036f0` |
-| Medido em 20/11/2026 com os três avisos de baixo juntos (canvas-smoke-sobreposicoes.cjs → checarAvisosFlutuantesJuntos): em 320 px o aviso saía 16 px da janela à esquerda (corrigido: largura min(20rem, 100vw − 2rem)); ele cobre a sugestão do Modo Performance em 320 px (288×122) e em 768 px (128×122), e em 1280 px não colide. Defeito conhecido: cada aviso é fixed por conta própria, sem pilha comum. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
-| Medido: em 768 e 1280 px o aviso cobre 32×98 px do Mini Map (checarAvisosFlutuantesJuntos); o botão de dispensar segue alcançável. Defeito conhecido. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Diagnóstico das CLIs dentro do aviso de falha
 
@@ -3748,13 +3743,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** nenhuma
 - **IPC:** `external-links:open-failed`
 - **Depende de:** `parseLinkOpenFailure`, `describeLinkOpenFailure`, `revealHiddenUrlCharacters`
-- **Sobreposição:** Portal no body, fixed bottom-6 left-1/2, z 70, min(22rem, 100vw − 2rem). data-felixo-floating-layer e data-felixo-focus-transient: clicar nele não é "clicar fora" da gaveta e o foco nele não substitui o anterior.
+- **Sobreposição:** Na pilha única de avisos (.felixo-notice-stack, no body), o item mais perto do canto; com ele aberto a pilha sobe a z 70, acima dos diálogos. data-felixo-tour-avoid; data-felixo-floating-layer e data-felixo-focus-transient: clicar nele não é "clicar fora" da gaveta e o foco nele não substitui o anterior.
 - **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAvisosFlutuantesJuntos`, `src/features/shared/links/link-open-failure.test.ts`, `electron/services/external-links.test.cjs`, `scripts/canvas-smoke-links.cjs` → `markdownEscolhas`
 
 | Estado | Quando |
 | --- | --- |
 | normal | Oculto até o main emitir external-links:open-failed. |
-| error | Política recusou ou o sistema não entregou a um navegador: role="alert" embaixo no centro com título, detalhe e o endereço (invisíveis à mostra), sem roubar o foco e sem timer; um aviso novo substitui o anterior (key nova). |
+| error | Política recusou ou o sistema não entregou a um navegador: role="alert" na pilha de avisos, com título, detalhe e o endereço (invisíveis à mostra), sem roubar o foco e sem timer; um aviso novo substitui o anterior (key nova). |
 | success | Copiado: "Link copiado" aparece acima e o aviso fecha devolvendo o foco. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -3762,17 +3757,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Fechar aviso"` (button) | clique, ou Esc com o foco no aviso | setFailure(null): o aviso some e, se o foco estava nele ou no body, volta a quem o tinha quando o aviso apareceu. | Sem falha própria (estado local). | `scripts/canvas-smoke-links.cjs` → `markdownEscolhas` |
 | `onClick={copy}` (button) | clique | clipboard.writeText(notice.copyText): "Link copiado" acima do aviso, o aviso fecha e o foco volta a quem o tinha. | clipboard recusado mostra o motivo e o aviso continua aberto, sem dizer que copiou. | `scripts/canvas-smoke-links.cjs` → `markdownEscolhas` |
 
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| Medido (checarAvisosFlutuantesJuntos): fixed bottom-6 no centro, z 70, o aviso cobre a sugestão do Modo Performance em 320, 768 e 1280 px (352×133 em 768 e 1280) e deixa "Ligar Modo Performance" e "Agora não" inalcançáveis: o clique cai no aviso de link. Em 320 px cobre também o aviso de CLIs (botão de dispensar). Defeito conhecido; o card do tour com o aviso de link não foi medido. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
-
 ### Sugestão do Modo Performance por carga
 
 - **ID:** `performance-carga-aviso` · **Dono:** `src/features/canvas/components/CanvasPerformanceSuggestion.tsx`
 - **Persistência:** localStorage felixo-ai-core.performance-suggestion (marca compartilhada com o aviso de hardware); a chave antiga felixo-ai-core.performance-load-suggestion continua valendo na leitura
 - **IPC:** nenhum
 - **Depende de:** `classifyPerformanceScenario`, `useSessionSnapshots`, `usePerformanceMode`, `NoticeToast`
-- **Sobreposição:** NoticeToast fixo no canto inferior esquerdo, com data-felixo-tour-avoid.
+- **Sobreposição:** NoticeToast na pilha única de avisos, embaixo à direita, com data-felixo-tour-avoid.
 - **Testes:** `src/features/canvas/components/CanvasPerformanceSuggestion.test.ts`
 
 | Estado | Quando |
@@ -3807,7 +3798,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** data.workMark do bloco de terminal (SQLite do canvas); não viaja no pacote exportado
 - **IPC:** nenhum
 - **Depende de:** `useWorkflowRecovery`, `workflow-recovery`, `terminalRunRegistry`, `NoticeToast`
-- **Sobreposição:** NoticeToast fixo no canto inferior esquerdo, o mesmo lugar da sugestão do Modo Performance.
+- **Sobreposição:** NoticeToast na pilha única de avisos, embaixo à direita, junto da sugestão do Modo Performance e sem cobri-la.
 - **Testes:** `src/features/canvas/services/workflow-recovery.test.ts`, `src/features/canvas/components/WorkflowRecoveryNotice.test.tsx`
 
 | Estado | Quando |
@@ -3849,7 +3840,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | "Ligar Modo Performance", "Agora não" e o × são clicados na árvore do NoticeToast, e a resposta (grava, esconde, liga só no "sim") é testada à parte; o ramo da sugestão, que depende do perfil de CPU vindo de um efeito, nunca é desenhado em teste, e o SB1/SB2 só o veem quando a máquina tem poucas CPUs. | baixo | `42291f95-497e-8199-99e2-e7703485d803` |
 | O aviso da placa de vídeo nunca foi visto rodando: depende de uma volta automática de GPU real. | médio | `3d591f95-497e-8192-b911-cdb759933401` |
-| Medido: a sugestão do Modo Performance (22rem, embaixo no centro, z 50) convive com o card do tour (SB1) e foi medida contra o aviso de CLIs e o de link (checarAvisosFlutuantesJuntos: os dois a cobrem em janelas estreitas). Cobria 14 px da barra de status nas três larguras; corrigido subindo os avisos de baixo para bottom-10. A dock (20) no centro de baixo segue sem medida, e a volta da placa de vídeo depende de estado de máquina. | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
+| Medido: a sugestão do Modo Performance (na pilha única de avisos, z 50) convive com o card do tour (SB1) e, com o aviso de CLIs e o de link abertos juntos, nenhum cobre o outro nem a barra de status (checarAvisosFlutuantesJuntos). A dock (20) no centro de baixo segue sem medida, e a volta da placa de vídeo depende de estado de máquina. | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Aviso de guia do System Design que pede login
 
@@ -3857,7 +3848,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** nenhuma (fila do aviso só no estado do componente; guias já avisados num Set do módulo system-design-sync, por sessão)
 - **IPC:** `system-design:sync`
 - **Depende de:** `subscribeSystemDesignLoginNeeded (system-design-events)`, `runAutomaticSync (system-design-sync)`, `describeLoginNotice (system-design-presentation)`, `NoticeToast (placement left)`
-- **Sobreposição:** NoticeToast com placement left: wrapper fixed inset-x-0 bottom-4 z 50 (pointer-events none) e a caixa de 22rem no canto ESQUERDO, para não cobrir os avisos de hardware (centro) nem o de instalação das CLIs (direita), que podem aparecer junto. Cobre o rodapé da barra lateral (Limpar, versão) enquanto está aberto. Montado no App: vale no canvas e no chat.
+- **Sobreposição:** NoticeToast na pilha única de avisos (NoticeStackItem → .felixo-notice-stack, no body): à direita embaixo, empilhado com os outros avisos, sem cobrir nenhum. Montado no App: vale no canvas e no chat.
 - **Testes:** `src/features/shared/system-design/system-design-sync.test.ts`, `electron/services/system-design-ipc-handlers.test.cjs`, `electron/core/git-failure.test.cjs`
 
 | Estado | Quando |
@@ -3934,8 +3925,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3eb91f95-497e-8178-bc58-cd545a4f4cc8` — 2 lacunas
 - `3eb91f95-497e-817d-baf1-fbf8f400f399` — 1 lacuna
 - `3eb91f95-497e-81b8-a70f-dfce2a446a3e` — 2 lacunas
-- `3eb91f95-497e-81bb-a374-eb2e336c73c6` — 1 lacuna
-- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 10 lacunas
+- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 6 lacunas
 - `3ec91f95-497e-8122-a08b-d26d4991acca` — 1 lacuna
 - `3ec91f95-497e-818f-b9f2-f9710605c303` — 2 lacunas
 - `3ec91f95-497e-81ca-8319-ee657b0b6492` — 7 lacunas
@@ -3945,7 +3935,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3fa91f95-497e-8180-8cf2-ff91cae92ab5` — 1 lacuna
 - `3fa91f95-497e-81fc-b87c-e65a5bdce2a5` — 1 lacuna
 - `41591f95-497e-8166-84cb-cf8af3736c2b` — 1 lacuna
-- `41a91f95-497e-810d-af12-e81c33aa550a` — 1 lacuna
 - `41a91f95-497e-8182-b7f6-eeaf764195c5` — 1 lacuna
 - `41b91f95-497e-8109-9ae0-e01470ee50d4` — 1 lacuna
 - `41b91f95-497e-81c5-bc4d-c151f42dc82c` — 1 lacuna

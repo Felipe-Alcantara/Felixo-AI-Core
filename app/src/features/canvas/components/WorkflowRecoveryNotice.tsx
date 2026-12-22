@@ -77,7 +77,6 @@ export function WorkflowRecoveryNotice(props: {
     const lost = unlinked.length
     return (
       <NoticeToast
-        placement="left"
         icon={<RotateCcw size={18} aria-hidden="true" />}
         title="Workflow interrompido"
         description={`${lost} ${lost === 1 ? 'agente estava' : 'agentes estavam'} no meio do trabalho quando o app fechou, sem conversa associada: não dá para retomar daqui.`}

@@ -132,7 +132,6 @@ export function AgentScheduleNotice({
 
   return (
     <NoticeToast
-      placement="left"
       icon={<AlarmClock size={18} aria-hidden="true" />}
       title={`Horário marcado: ${data?.label || data?.command || 'agente removido'}`}
       description={description}
