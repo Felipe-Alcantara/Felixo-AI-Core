@@ -100,8 +100,10 @@ function UsageComparison({ table, rate }: { table: AiPricingTable; rate: Exchang
       .then((result) => {
         if (!alive) return
         if (!result.ok) return setApiUsd(null)
-        setApiUsd(result.rows.reduce((sum, row) => sum + (row.costUsd ?? 0), 0))
-        setPartial(result.unpricedModels.length > 0)
+        // A comparação é com os planos do Claude: o Codex que vem no mesmo histórico fica fora.
+        const claude = result.rows.filter((row) => row.origin === 'claude')
+        setApiUsd(claude.reduce((sum, row) => sum + (row.costUsd ?? 0), 0))
+        setPartial(claude.some((row) => row.costUsd === null))
       })
       .catch(() => alive && setApiUsd(null))
     return () => {
@@ -124,7 +126,7 @@ function UsageComparison({ table, rate }: { table: AiPricingTable; rate: Exchang
       <p className="text-xs text-zinc-400">
         O seu uso do Claude nos últimos {COMPARE_DAYS} dias (todas as contas somadas) custaria{' '}
         <strong className="text-zinc-200">{formatUsdBrl(apiUsd, rate)}</strong> em API.
-        {partial ? ' Parcial: há modelos sem preço na tabela.' : ''} Codex e Gemini ainda não têm essa soma.
+        {partial ? ' Parcial: há modelos sem preço na tabela.' : ''} Codex e Gemini não entram nesta comparação.
       </p>
       <ComparisonTable label="Planos do Claude" rows={claudeRows} rate={rate} />
       {otherRows.length > 0 && (

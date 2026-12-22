@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import {
+  COST_ORIGIN_LABELS,
   formatCostUsd,
   groupClaudeCost,
   type ClaudeCostDimension,
@@ -16,7 +17,7 @@ const DIMENSIONS: ReadonlyArray<{ id: ClaudeCostDimension; label: string }> = [
 ]
 
 function GroupTable({ groups }: { groups: ClaudeCostGroup[] }) {
-  if (groups.length === 0) return <p className="text-xs text-zinc-500">Nenhuma conversa do Claude no período.</p>
+  if (groups.length === 0) return <p className="text-xs text-zinc-500">Nenhuma conversa do Claude ou do Codex no período.</p>
   return (
     <table className="w-full text-left text-xs text-zinc-300">
       <thead className="text-zinc-500">
@@ -29,8 +30,10 @@ function GroupTable({ groups }: { groups: ClaudeCostGroup[] }) {
       </thead>
       <tbody>
         {groups.map((group) => (
-          <tr key={group.key} className="border-t border-white/5">
-            <th scope="row" className="py-1 pr-2 font-normal">{group.key}</th>
+          <tr key={`${group.origin} ${group.key}`} className="border-t border-white/5">
+            <th scope="row" className="py-1 pr-2 font-normal">
+              {group.key} <span className="text-zinc-500">· {COST_ORIGIN_LABELS[group.origin]}</span>
+            </th>
             <td className="py-1 pr-2 text-right tabular-nums">{group.messages.toLocaleString('pt-BR')}</td>
             <td className="py-1 pr-2 text-right tabular-nums">{group.tokens.toLocaleString('pt-BR')}</td>
             <td className="py-1 text-right tabular-nums">
@@ -45,7 +48,8 @@ function GroupTable({ groups }: { groups: ClaudeCostGroup[] }) {
 }
 
 /**
- * Aba "Custo": custo equivalente do Claude por projeto, modelo e dia, lido das conversas locais.
+ * Aba "Custo": custo equivalente do Claude e do Codex por projeto, modelo e dia, lido das conversas
+ * locais, com a origem em cada linha.
  * O preço vem da tabela de preços (online ou embutida) ou de um claude-pricing.json do usuário.
  */
 export function ClaudeCostTab() {

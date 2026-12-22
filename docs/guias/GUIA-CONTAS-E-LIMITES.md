@@ -189,16 +189,21 @@ lista em **Gastando agora** os agentes do app e a conta que cada um gasta. O sel
 quanto foi **usado**; a tela de limites, em quanto **sobra**.
 
 **Custo por projeto e por modelo (aba Custo).** O painel soma, das conversas locais do Claude
-(`projects/**/*.jsonl` do login do sistema e da pasta de cada perfil de conta), os tokens de cada
-resposta por dia, projeto (só o nome da pasta) e modelo, sem repetir respostas copiadas por conversa
-retomada. Nunca sai texto, título nem caminho. O preço vem da **tabela de preços** (aba Preços, abaixo); um
+(`projects/**/*.jsonl`) e do Codex (`sessions/` e `archived_sessions/`, com os arquivos
+`rollout-*.jsonl` e os comprimidos `.jsonl.zst`), no login do sistema e na pasta de cada perfil de
+conta, os tokens de cada resposta por dia, projeto (só o nome da pasta) e modelo, sem repetir
+respostas copiadas por conversa retomada ou bifurcada. Cada linha diz se é do Claude ou do Codex.
+Nunca sai texto, título nem caminho. No Codex, a entrada vem sem o cache (cobrado à parte, como leitura
+de cache), e um modelo `-mini`, `-nano`, `-pro` ou `-spark` fora da tabela não herda o preço do nome
+curto. O preço vem da **tabela de preços** (aba Preços, abaixo); um
 `claude-pricing.json` na pasta de dados do app, se existir, tem prioridade sobre ela, no formato
 `{ "source": "<origem>", "asOf": "AAAA-MM-DD", "currency": "USD", "models": { "<prefixo do modelo>":
 { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite5m": 0, "cacheWrite1h": 0 } } }` (dólar por milhão de
 tokens; `source` e `asOf` são obrigatórios, senão o arquivo é ignorado). Para modelo fora da tabela, a aba mostra
 os tokens e "sem preço", nunca zero. Um modelo pode ter `"longPrompt"` (`overTokens` e as mesmas tarifas) para o
 pedido cujo prompt, com o cache, passa desse tamanho, como o Haiku 5.5 acima de 100 mil tokens. Dia em UTC.
-IPC: `agent-usage:claude-cost-history`.
+O arquivo, quando existe, substitui a tabela
+para o Claude e para o Codex. IPC: `agent-usage:claude-cost-history`.
 
 A aba só soma o que ainda está no disco: o Claude Code apaga, por padrão, as conversas com mais de
 30 dias (`cleanupPeriodDays`, no `settings.json` dele), então os 90 dias podem vir incompletos e um
@@ -226,7 +231,7 @@ depois a de reserva gravada no JSON (`exchangeRates`). A aba diz de qual veio e 
 "Assinatura ou API?" soma o custo do uso do Claude nos últimos 30 dias (todas as contas) e compara com
 cada plano individual do Claude e, num bloco recolhido, com os planos de código dos outros fornecedores
 (marcados `codingPlan` no JSON); compara só preço, não os limites de uso nem a qualidade dos modelos.
-Codex e Gemini ainda não entram nessa soma. Para atualizar preços, edite o JSON (troque também o `asOf`
+Codex e Gemini não entram nesta comparação. Para atualizar preços, edite o JSON (troque também o `asOf`
 do item e o do topo) e integre na `main`: todos os apps passam a ver na próxima busca. Apps antigos (que
 leem só a versão 1) recusam a tabela online nova e ficam com a embutida deles. IPC: `agent-usage:ai-pricing`.
 
