@@ -25,6 +25,7 @@ import type {
   CanvasAgentScriptRequest,
   CanvasGithubRequest,
   CanvasNodeData,
+  CanvasRoutineRequest,
 } from '../types'
 
 const NO_SCHEDULER = { ok: false, message: 'O agendador não está disponível nesta janela.' }
@@ -46,6 +47,11 @@ const transport: Omit<ApprovalTransport, 'showTerminal' | 'terminalActivity' | '
     (await window.felixo?.canvas?.decideAgentScript?.(params)) ?? {
       ok: false,
       message: 'A decisão sobre scripts não está disponível nesta janela.',
+    },
+  decideRoutine: async (params) =>
+    (await window.felixo?.canvas?.decideRoutineRequest?.(params)) ?? {
+      ok: false,
+      message: 'A decisão sobre rotinas não está disponível nesta janela.',
     },
   decideGithub: async (params) =>
     (await window.felixo?.canvas?.decideGithubRequest?.(params)) ?? {
@@ -84,6 +90,7 @@ export function useApprovalQueue({
   const [questions, setQuestions] = useState<CanvasAgentQuestion[]>([])
   const [launches, setLaunches] = useState<CanvasAgentLaunchRequest[]>([])
   const [scripts, setScripts] = useState<CanvasAgentScriptRequest[]>([])
+  const [routines, setRoutines] = useState<CanvasRoutineRequest[]>([])
   const [githubRequests, setGithubRequests] = useState<CanvasGithubRequest[]>([])
   const [schedules, setSchedules] = useState<AgentScheduleNotice[]>([])
   const store = useTerminalSessions()
@@ -98,6 +105,11 @@ export function useApprovalQueue({
   const loadLaunches = useCallback(async () => {
     const result = await window.felixo?.canvas?.listAgentLaunches?.()
     if (mountedRef.current && result?.ok) setLaunches(result.requests ?? [])
+  }, [])
+
+  const loadRoutines = useCallback(async () => {
+    const result = await window.felixo?.canvas?.listRoutineRequests?.()
+    if (mountedRef.current && result?.ok) setRoutines(result.requests ?? [])
   }, [])
 
   const loadScripts = useCallback(async () => {
@@ -120,6 +132,7 @@ export function useApprovalQueue({
     void loadQuestions().catch(() => {})
     void loadLaunches().catch(() => {})
     void loadScripts().catch(() => {})
+    void loadRoutines().catch(() => {})
     void loadGithub().catch(() => {})
     void loadSchedules().catch(() => {})
     const refreshSchedules = () => void loadSchedules().catch(() => {})
@@ -128,6 +141,7 @@ export function useApprovalQueue({
     window.addEventListener(AGENT_SCHEDULE_CHANGED, refreshSchedules)
     const unsubscribeGithub = window.felixo?.canvas?.onGithubRequests?.((data) => setGithubRequests(data.requests ?? []))
     const unsubscribeScripts = window.felixo?.canvas?.onAgentScripts?.((data) => setScripts(data.requests ?? []))
+    const unsubscribeRoutines = window.felixo?.canvas?.onRoutineRequests?.((data) => setRoutines(data.requests ?? []))
     const unsubscribe = window.felixo?.canvas?.onQuestions?.((data) => setQuestions(data.requests ?? []))
     const unsubscribeLaunches = window.felixo?.canvas?.onAgentLaunches?.((data) => setLaunches(data.requests ?? []))
     return () => {
@@ -135,11 +149,12 @@ export function useApprovalQueue({
       unsubscribe?.()
       unsubscribeLaunches?.()
       unsubscribeScripts?.()
+      unsubscribeRoutines?.()
       unsubscribeGithub?.()
       unsubscribeSchedules?.()
       window.removeEventListener(AGENT_SCHEDULE_CHANGED, refreshSchedules)
     }
-  }, [loadQuestions, loadLaunches, loadScripts, loadGithub, loadSchedules])
+  }, [loadQuestions, loadLaunches, loadScripts, loadRoutines, loadGithub, loadSchedules])
 
   const items = useMemo(() => {
     const labels = new Map(
@@ -153,6 +168,7 @@ export function useApprovalQueue({
       launches,
       agentReportsCost: orchestratedAgentReportsCost(readAgentLaunchPreferences()),
       scripts,
+      routines,
       github: githubRequests,
       // Sessão sem bloco no canvas não tem para onde levar a pessoa.
       terminals: blocked.flatMap((terminal) => {
@@ -161,7 +177,7 @@ export function useApprovalQueue({
       }),
       schedules: schedules.map((notice) => ({ ...notice, label: labels.get(notice.nodeId) })),
     })
-  }, [switches.requests, questions, launches, scripts, githubRequests, nodes, blocked, schedules])
+  }, [switches.requests, questions, launches, scripts, routines, githubRequests, nodes, blocked, schedules])
 
   const { dismiss } = switches
   const act = useCallback(
@@ -185,6 +201,7 @@ export function useApprovalQueue({
       if (item.source === 'question') void loadQuestions().catch(() => {})
       else if (item.source === 'launch') void loadLaunches().catch(() => {})
       else if (item.source === 'script') void loadScripts().catch(() => {})
+      else if (item.source === 'routine') void loadRoutines().catch(() => {})
       else if (item.source === 'github') void loadGithub().catch(() => {})
       else if (item.source === 'schedule') announceAgentScheduleChange(item.nodeId ?? '')
       else if (result.stale) dismiss(item.requestId)
@@ -198,7 +215,7 @@ export function useApprovalQueue({
       }
       return result
     },
-    [dismiss, loadQuestions, loadLaunches, loadScripts, loadGithub, loadSchedules, onOpenAgents, onOpenTerminal, store],
+    [dismiss, loadQuestions, loadLaunches, loadScripts, loadRoutines, loadGithub, loadSchedules, onOpenAgents, onOpenTerminal, store],
   )
 
   return { items, act }

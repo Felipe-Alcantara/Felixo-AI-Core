@@ -277,6 +277,18 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   },
   {
     ...NATIVE_BASE,
+    id: 'native:rotinas-pc',
+    name: 'Rotinas do PC',
+    description: 'Agenda coisas neste computador; você confirma cada uma e desliga quando quiser.',
+    icon: '⏰',
+    color: 'sky',
+    agentId: 'claude',
+    contextPrompt:
+      'Você cuida das rotinas do computador desta pessoa, que não usa terminal. Use só `felixo rotina` (veja `felixo --help`): nunca schtasks, crontab, launchctl nem scripts. Antes de propor, confirme o horário e explique em palavras simples o que vai rodar. Não crie rotina sem a pessoa pedir. Só existem abrir um programa e rodar um atalho do macOS; se o pedido for outro, diga que ainda não dá.',
+    skillIds: [],
+  },
+  {
+    ...NATIVE_BASE,
     id: 'native:pergunta-rapida',
     name: 'Pergunta rápida',
     description: 'Responde perguntas curtas de qualquer assunto na caixa Perguntar, sem terminal nem formulário.',

@@ -57,6 +57,14 @@ function stubBridge(overrides: { supported?: boolean; autoOpen?: boolean; status
       getConfig: vi.fn(async () => ({ ok: true, config: { supported: true, enabled: false } })),
       setEnabled: vi.fn(async (enabled: boolean) => ({ ok: true, supported: true, enabled })),
     },
+    routines: {
+      list: vi.fn(async () => ({
+        ok: true,
+        rotinas: [{ id: 'r-00000001', nome: 'OBS', oque: 'Abrir C:\\obs.exe', quando: 'Toda vez que você entrar no computador', pausada: false, concluida: false, noSistema: true, proxima: null, ultima: null }],
+      })),
+      remove: vi.fn(async () => ({ ok: true, rotinas: [] })),
+      setPaused: vi.fn(async () => ({ ok: true, rotinas: [] })),
+    },
     closeBehavior: {
       get: vi.fn(async () => ({ ok: true, behavior: 'tray' as const, supported: overrides.supported ?? true })),
       set: vi.fn(async (behavior: 'tray' | 'quit') => ({ ok: true, behavior, supported: true })),
@@ -227,13 +235,13 @@ describe('tópico Aparência', () => {
 })
 
 describe('tópico Geral', () => {
-  it('tem as sete configurações visíveis, cada uma com o selo "quando vale" do registro, e o avançado escondido', async () => {
+  it('tem as oito configurações visíveis, cada uma com o selo "quando vale" do registro, e o avançado escondido', async () => {
     stubBridge()
     mountSettings()
     const { view } = await abrir('geral')
 
     const visiveis = SETTINGS_REGISTRY.filter((entry) => entry.topico === 'geral' && !entry.avancada)
-    expect(visiveis).toHaveLength(7)
+    expect(visiveis).toHaveLength(8)
     for (const entry of visiveis) {
       const secao = view.querySelector<HTMLElement>(`[data-settings-id="${entry.id}"]`)
       expect(secao, entry.id).not.toBeNull()
@@ -245,6 +253,18 @@ describe('tópico Geral', () => {
     expect(avancado?.hidden).toBe(true)
     expect(within(view).getByRole('button', { name: 'Mostrar opções avançadas' }).getAttribute('aria-expanded')).toBe('false')
     expect(avancado?.querySelector('[data-settings-id="atualizacoes-baixar-sozinho"]')).not.toBeNull()
+  })
+
+  it('Rotinas lista o que o app criou e remove pelo botão com nome', async () => {
+    const { felixo } = stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+    const secao = view.querySelector<HTMLElement>('[data-settings-id="rotinas"]') as HTMLElement
+
+    fireEvent.click(await within(secao).findByRole('button', { name: 'Remover a rotina OBS' }))
+
+    await waitFor(() => expect(felixo.routines.remove).toHaveBeenCalledWith('r-00000001'))
+    expect(await within(secao).findByText(/Nenhuma rotina/)).toBeTruthy()
   })
 
   it('desligar a instalação automática das CLIs grava e diz o que deixa de funcionar', async () => {

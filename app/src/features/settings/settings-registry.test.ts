@@ -112,6 +112,7 @@ describe('registro de configurações', () => {
     expect(topic('geral').sort()).toEqual(
       [
         'iniciar-com-o-sistema',
+        'rotinas',
         'ao-fechar-a-janela',
         'idioma',
         'tutorial-primeiro-uso',

@@ -158,6 +158,17 @@ export const SETTINGS_REGISTRY = [
     dono: `${SHARED}/autostart/AutoStartSection.tsx`,
   },
   {
+    id: 'rotinas',
+    topico: 'geral',
+    rotulo: 'Rotinas',
+    descricao: 'O que o app agendou neste computador, com pausar e remover.',
+    palavrasDeBusca: ['agendador de tarefas', 'agendar', 'horário', 'cron', 'launchd', 'systemd', 'atalhos', 'automação', 'rotina'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'RoutinesSection',
+    dono: `${SHARED}/routines/RoutinesSection.tsx`,
+  },
+  {
     id: 'ao-fechar-a-janela',
     topico: 'geral',
     rotulo: 'Ao fechar a janela',
