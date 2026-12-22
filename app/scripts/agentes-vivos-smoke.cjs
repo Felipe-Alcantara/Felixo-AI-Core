@@ -160,6 +160,29 @@ const alive = (pid) => {
 }
 const short = (item) => `${item.pid}<${item.ppid} ${item.line.slice(0, 220)}`
 
+const installers = () => processes().filter((item) => /felixo-ai-core-updater|Felixo-AI-Core-[\d.]+-win-x64\.exe/i.test(item.exe))
+
+function desktopShot(name) {
+  const file = path.join(OUTPUT, `${scenario}-${name}.png`).replace(/'/g, "''")
+  execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $i.Save('${file}')`])
+}
+
+/**
+ * O "Atualizar" abre o assistente do NSIS, que espera cliques como para a pessoa:
+ * Enter no botão padrão (avançar, concluir) até ele fechar.
+ */
+async function clickThroughInstaller() {
+  await until('o assistente abrir', () => installers().length > 0, 60_000)
+  for (let step = 1; step <= 40; step += 1) {
+    const [installer] = installers()
+    if (!installer) return note('assistente fechado depois de apertar Enter', step - 1)
+    if (step <= 6) desktopShot(`assistente-${step}`)
+    execFileSync('powershell', ['-NoProfile', '-Command', `$w = New-Object -ComObject WScript.Shell; if ($w.AppActivate(${installer.pid})) { Start-Sleep -Milliseconds 400; $w.SendKeys('~') }`])
+    await sleep(6_000)
+  }
+  throw new Error('o assistente não fechou')
+}
+
 // ---------------------------------------------------------------- o app
 
 /** O inspetor do processo principal: PID de verdade e o "Sair" que a bandeja faz. */
@@ -448,6 +471,7 @@ const scenarios = {
       note('perguntas antes de instalar', questions)
       assert.ok(alive(pid), 'o agente morreu na atualização')
       assert.deepEqual(questions, [], 'perguntou se podia encerrar agentes que sobrevivem')
+      if (WINDOWS) await clickThroughInstaller()
       // O instalador troca os arquivos e reabre o app sozinho, sem as portas deste roteiro.
       const reopened = () => appProcesses().filter((item) => !item.line.includes('felixo-pty-host') && !item.line.includes('--type='))
       await until('o app reaberto pelo atualizador', () => reopened().some((item) => !/setup|win-x64\.exe|__update__|installer/i.test(item.line)), 240_000).catch((error) => note('não reabriu sozinho', error.message))
@@ -515,7 +539,7 @@ async function main() {
     fs.writeFileSync(path.join(OUTPUT, `${name}.json`), JSON.stringify(evidence, null, 2))
     console.log(`== ${name}: ${evidence.resultado}`)
     // Só o que este roteiro abriu: o agente e os processos do app desta máquina descartável.
-    for (const item of [...appProcesses(), ...ticks().slice(-1)]) {
+    for (const item of [...appProcesses(), ...(WINDOWS ? installers() : []), ...ticks().slice(-1)]) {
       try {
         process.kill(item.pid, 'SIGKILL')
       } catch {
