@@ -42,15 +42,16 @@ function apiErrorMessage(status, bodyText) {
  * (`POST {baseUrl}/audio/transcriptions`) e devolve o texto.
  *
  * `fetchImpl` é injetável: o teste não faz rede. O áudio e a chave só passam
- * por aqui, no processo principal.
+ * por aqui, no processo principal. Com `keyInTransport`, é o `fetchImpl` que põe
+ * a chave no pedido (`createVaultFetch`) e `apiKey` não vem.
  *
  * @returns {Promise<{ ok: true, text: string } | { ok: false, message: string }>}
  */
-async function transcribeAudio({ audio, mimeType, config, apiKey, fetchImpl = globalThis.fetch }) {
+async function transcribeAudio({ audio, mimeType, config, apiKey, fetchImpl = globalThis.fetch, keyInTransport = false }) {
   // Servidor local (loopback) não pede chave: o áudio não sai da máquina. Já a
   // nuvem exige, e nunca se manda uma requisição sem credencial para fora.
   const local = isLoopbackBaseUrl(config.baseUrl)
-  if (!apiKey && !local) {
+  if (!apiKey && !keyInTransport && !local) {
     return { ok: false, message: 'Cadastre a chave da API de transcrição nas configurações do ditado.' }
   }
   const type = baseMimeType(mimeType)
@@ -103,4 +104,26 @@ async function transcribeAudio({ audio, mimeType, config, apiKey, fetchImpl = gl
   }
 }
 
-module.exports = { MAX_AUDIO_BYTES, MIN_AUDIO_BYTES, baseMimeType, transcribeAudio }
+/**
+ * `fetch` pelo addon (R5): o Rust lê a chave no cofre do sistema e monta o `Authorization`; o JS não a vê.
+ * Se o cofre não a entregar (nada saiu da máquina), o pedido segue pelo `fetch` comum, com a de `readKey`.
+ */
+function createVaultFetch({ addon, origin, readKey, fetchImpl = globalThis.fetch }) {
+  return async (url, init) => {
+    const request = new Response(init.body)
+    const contentType = request.headers.get('content-type')
+    const body = Buffer.from(await request.arrayBuffer())
+    const answer = await addon.speechTranscribe(origin, url, contentType, body)
+    if (answer.error === 'SEM_CHAVE') {
+      const apiKey = await readKey()
+      if (!apiKey) throw new Error('A chave do ditado não pôde ser lida.')
+      return fetchImpl(url, { ...init, headers: { Authorization: `Bearer ${apiKey}` } })
+    }
+    if (answer.error) {
+      throw Object.assign(new Error(answer.error), answer.error === 'PRAZO' ? { name: 'AbortError' } : {})
+    }
+    return { ok: answer.status >= 200 && answer.status < 300, status: answer.status, text: async () => answer.body }
+  }
+}
+
+module.exports = { MAX_AUDIO_BYTES, MIN_AUDIO_BYTES, baseMimeType, createVaultFetch, transcribeAudio }

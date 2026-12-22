@@ -12,6 +12,7 @@ const {
   normalizeConfig,
 } = require('./speech-settings-store.cjs')
 const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
+const { aquecerCofres } = require('../../core/encrypted-file.cjs')
 
 // "Cifra" de brinquedo, só para provar que o arquivo NÃO guarda a chave em texto puro.
 const cofreDeBrinquedo = {
@@ -78,7 +79,7 @@ test('a chave é gravada cifrada, nunca em texto puro, e o renderer só vê "con
     await store.setKey('  sk-segredo-123  ')
     assert.equal(store.getConfig().keyConfigured, true)
     assert.equal('key' in store.getConfig(), false)
-    assert.equal(store.readKeyForRequest(), 'sk-segredo-123')
+    assert.equal(await store.readKeyForRequest(), 'sk-segredo-123')
     for (const arquivo of fs.readdirSync(path.join(userData, 'config'))) {
       const conteudo = fs.readFileSync(path.join(userData, 'config', arquivo), 'latin1')
       assert.equal(conteudo.includes('sk-segredo-123'), false, `${arquivo} vazou a chave`)
@@ -136,6 +137,44 @@ test('a config diz se a chave é exigida: nuvem sim, servidor local não', async
   })
 })
 
+test('com o addon, a chave já copiada não é decifrada: nem ao abrir, nem para dizer que existe (R5)', async () => {
+  await comPasta(async (userData) => {
+    let decifragens = 0
+    const contado = assincrono({
+      ...cofreDeBrinquedo,
+      decryptString: (buffer) => { decifragens += 1; return cofreDeBrinquedo.decryptString(buffer) },
+    })
+    // Cofre do sistema de mentira, com a regra do Rust: só vale a cópia tirada do arquivo atual.
+    let copia = ''
+    const addon = { speechKeyReady: (origem) => copia.startsWith(`${origem}\n`) }
+    const mirror = (_antes, depois) => { copia = depois.apiKey ?? '' }
+    const abrir = () => createSpeechSettingsStore({ userData, safeStorage: contado, mirror, addon })
+    const secretPath = path.join(userData, 'config', 'speech-key.bin')
+
+    await abrir().setKey('sk-nova')
+    assert.match(copia, /^[0-9a-f]{64}\nsk-nova$/)
+    // Reabrindo o app: o aquecimento pula o ditado e a loja nem decifra.
+    await aquecerCofres({ userData, safeStorage: contado, fora: ['config/speech-key.bin'] })
+    const reaberto = abrir()
+    await reaberto.pronto
+    assert.equal(reaberto.getConfig().keyConfigured, true)
+    assert.equal(reaberto.origemNoCofre(), copia.split('\n')[0])
+    assert.equal(decifragens, 0)
+
+    // Cópia de outro arquivo (outro perfil, troca que falhou): volta ao arquivo e recopia.
+    copia = 'outra\nsk-velha'
+    assert.equal(reaberto.origemNoCofre(), null)
+    assert.equal(await reaberto.readKeyForRequest(), 'sk-nova')
+    await abrir().pronto
+    assert.match(copia, /\nsk-nova$/)
+
+    await reaberto.clearKey()
+    assert.equal(copia, '')
+    assert.equal(fs.existsSync(secretPath), false)
+    assert.equal(reaberto.getConfig().keyConfigured, false)
+  })
+})
+
 test('a chave do ditado é copiada ao abrir, ao trocar e ao apagar; o arquivo continua sendo o lido', async () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-speech-copia-'))
   const safeStorage = assincrono({
@@ -150,7 +189,7 @@ test('a chave do ditado é copiada ao abrir, ao trocar e ao apagar; o arquivo co
     assert.deepEqual(copias, [], 'sem chave não há o que copiar')
     await store.setKey('sk-um')
     await store.setKey('sk-dois')
-    assert.equal(store.readKeyForRequest(), 'sk-dois')
+    assert.equal(await store.readKeyForRequest(), 'sk-dois')
     await createSpeechSettingsStore({ userData, safeStorage, mirror }).pronto
     await store.clearKey()
     assert.deepEqual(copias, [

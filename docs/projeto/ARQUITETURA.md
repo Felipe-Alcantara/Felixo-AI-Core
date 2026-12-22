@@ -59,6 +59,9 @@ o que a versão anterior cifrou continua sendo lido.
   cifra" e não grava.
 - Um arquivo novo de segredo entra em `ARQUIVOS_CIFRADOS`; o teste do módulo
   confere a lista contra o que as lojas gravam.
+- **Exceção do ditado (R5):** no app instalado do Windows, com a cópia no
+  cofre do sistema em dia, `speech-key.bin` não é decifrado nem ao abrir nem ao
+  transcrever: o addon `felixo-vault` envia o áudio com a chave do cofre.
 
 ### Tarefas do Notion no Canvas
 
@@ -945,14 +948,23 @@ igual nos 3 SOs e sem binarios, com o motor atras de uma fronteira estreita
 (`speech-transcription.cjs`) para trocar por whisper local depois.
 
 Fluxo: o renderer grava (`voice-recorder.ts`, getUserMedia + MediaRecorder) e
-manda o audio ao processo principal (`speech:transcribe`), que le a chave
-cifrada e chama a API; so o texto volta. A chave fica em arquivo proprio,
+manda o audio ao processo principal (`speech:transcribe`), que chama a API; so o
+texto volta. A chave fica em arquivo proprio,
 cifrada pelo `safeStorage` (`speech-settings-store.cjs`), e o renderer so sabe
 SE ela existe. Sem cifra disponivel (Linux sem keyring) a chave NAO e gravada
 em texto puro. O endereco so aceita https (ou http em loopback), e vem da
 config guardada no processo principal — o renderer nao escolhe para onde a
 chave vai. Mensagens de erro da API passam pela redacao (elas costumam ecoar
 parte da chave).
+
+Quem envia (R5): onde a copia no cofre do sistema esta ligada (`vault-mirror.cjs`,
+so no app instalado do Windows), o JS monta o multipart e o addon `felixo-vault`
+(`src/envio.rs`) le a chave no cofre, poe o `Authorization` e faz a requisicao:
+o processo principal nao tem a chave como string. A copia e gravada como
+`<sha256 do speech-key.bin>\n<chave>`, e o Rust so a usa se a digital for a do
+arquivo atual; senao (copia que falhou, outro perfil) o JS decifra o arquivo e
+envia como nos outros sistemas, e a copia e refeita na proxima abertura. O
+`speech-key.bin` continua sendo gravado e e o que manda.
 
 O texto transcrito vem de uma API externa e vai para um shell/agente, entao:
 `sanitizeDictatedText` troca quebras por espaco e remove todo controle

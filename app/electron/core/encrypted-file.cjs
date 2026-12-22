@@ -76,6 +76,11 @@ function createEncryptedFile({ safeStorage, fileSystem = fs, filePath, platform 
       throw new Error('O arquivo cifrado ainda não foi decifrado.')
     },
 
+    /** Solta o texto decifrado: a próxima leitura decifra de novo. */
+    esquecer() {
+      memoria().delete(filePath)
+    },
+
     async gravar(texto, options) {
       const cifrado = await safeStorage.encryptStringAsync(texto)
       if (soOfusca(cifrado, platform)) {
@@ -98,8 +103,8 @@ function createEncryptedFile({ safeStorage, fileSystem = fs, filePath, platform 
  * Decifra o que já existe, antes de a janela abrir. Um chaveiro que demora (pergunta na tela)
  * não segura o app: passado o prazo ele abre, e a chave aparece quando a decifragem terminar.
  */
-async function aquecerCofres({ userData, safeStorage, fileSystem = fs, prazoMs = 5000 }) {
-  const cargas = ARQUIVOS_CIFRADOS.map((relativo) =>
+async function aquecerCofres({ userData, safeStorage, fileSystem = fs, prazoMs = 5000, fora = [] }) {
+  const cargas = ARQUIVOS_CIFRADOS.filter((relativo) => !fora.includes(relativo)).map((relativo) =>
     createEncryptedFile({ safeStorage, fileSystem, filePath: path.join(userData, relativo) })
       .carregar()
       .catch(() => {}),

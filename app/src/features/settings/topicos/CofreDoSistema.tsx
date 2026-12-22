@@ -19,8 +19,9 @@ function contagem(valor: number | null | undefined): string {
 
 
 /**
- * Onde as chaves (contas das CLIs, Notion, MCP e ditado) estão guardadas. O app lê sempre do arquivo
- * cifrado; o cofre do sistema recebe uma cópia (R3). Só modo e contagens chegam aqui, nunca um segredo.
+ * Onde as chaves (contas das CLIs, Notion, MCP e ditado) estão guardadas. O arquivo cifrado manda e o
+ * cofre do sistema recebe uma cópia (R3), que só o ditado usa para enviar (R5). Só modo e contagens chegam
+ * aqui, nunca um segredo.
  */
 export function CofreDoSistemaSection() {
   const [resumo, setResumo] = useState<Resumo | null>(null)
@@ -52,7 +53,7 @@ export function CofreDoSistemaSection() {
               ? 'O cofre do sistema não respondeu. As chaves seguem no arquivo do app, cifrado pelo sistema.'
               : resumo.modo !== 'nativo'
                 ? 'O cofre do sistema não carregou nesta abertura, e nada foi copiado. As chaves seguem no arquivo do app, cifrado pelo sistema.'
-                : 'As chaves ficam no arquivo do app, cifrado pelo sistema, e ganham uma cópia no Gerenciador de Credenciais do Windows. O app continua lendo do arquivo.'}
+                : 'As chaves ficam no arquivo do app, cifrado pelo sistema, e ganham uma cópia no Gerenciador de Credenciais do Windows. O ditado envia a chave a partir da cópia; o resto é lido do arquivo.'}
       </SettingsHeader>
       {resumo?.copia && resumo.disponivel && resumo.modo === 'nativo' && (
         <ul className="mt-3 grid grid-cols-2 gap-2 text-xs text-zinc-300">

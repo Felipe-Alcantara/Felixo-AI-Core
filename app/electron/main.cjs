@@ -397,6 +397,8 @@ const copiaLigada = () => app.isPackaged && process.platform === 'win32' && !isR
 let cofreDaCopia = null
 let espelhoDoCofre = null
 const cofreDoSistema = () => (cofreDaCopia ??= createSecretVault({ userData: app.getPath('userData'), safeStorage }))
+// Com a cópia ligada, o ditado usa a chave dentro do Rust e o JS não a decifra (speech-settings-store.cjs).
+const addonDoDitado = () => (copiaLigada() ? obterCofreNativo().addon : null)
 function copiaNoCofre(area) {
   if (!copiaLigada()) return undefined
   return (antes, depois) => {
@@ -813,7 +815,12 @@ app.whenReady().then(async () => {
   }
   // Decifra os arquivos de segredo antes das lojas e da janela: o terminal nasce de forma síncrona
   // e lê a chave da memória (core/encrypted-file.cjs).
-  await aquecerCofres({ userData: appPaths.userData, safeStorage })
+  // A do ditado fica de fora quando o Rust a usa: a loja dele decifra só se a cópia no cofre faltar.
+  await aquecerCofres({
+    userData: appPaths.userData,
+    safeStorage,
+    fora: addonDoDitado() ? ['config/speech-key.bin'] : [],
+  })
   // A loja vem antes do serviço de uso: é ela que diz quais contas têm login
   // próprio, e é da pasta de cada uma que a quota é lida. Os terminais vivos
   // entram por getter porque o gerenciador de PTY nasce depois.
@@ -1631,7 +1638,10 @@ app.whenReady().then(async () => {
   approvalWindowReminder.start()
   registerModelsIpcHandlers({ database: storageDatabase })
   registerAgentPresetsIpcHandlers({ database: storageDatabase })
-  registerSpeechIpcHandlers({ userData: appPaths.userData, dependencies: { mirror: copiaNoCofre('speech') } })
+  registerSpeechIpcHandlers({
+    userData: appPaths.userData,
+    dependencies: { mirror: copiaNoCofre('speech'), addon: addonDoDitado() },
+  })
   registerAgentModelsIpcHandlers(appPaths, {
     // Cada conta vê os próprios modelos: o mesmo ambiente com que o terminal dela abre.
     buildAccountEnv: (accountId, providerId) =>
