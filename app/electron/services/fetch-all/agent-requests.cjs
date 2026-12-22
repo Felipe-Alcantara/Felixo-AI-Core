@@ -23,6 +23,7 @@ const path = require('node:path')
 
 const { EXTERNAL_WEB_SCHEMES, classifyExternalUrl } = require('../external-url-policy.cjs')
 const { ID_ROTINA, normalizeRoutine } = require('../../core/routines.cjs')
+const { ID_MUDANCA } = require('../system-recipes/service.cjs')
 
 /** Intenções aceitas. Lista fechada de propósito. */
 const ACOES_ACEITAS = [
@@ -31,6 +32,9 @@ const ACOES_ACEITAS = [
   // Rotinas do sistema: nunca resolvidas sozinhas (ver routines-ipc-handlers.cjs).
   'rotina-criar',
   'rotina-remover',
+  // Ajustes do sistema: idem (ver system-recipes-ipc-handlers.cjs).
+  'sistema-aplicar',
+  'sistema-desfazer',
   'canvas-listar',
   'canvas-ler',
   'canvas-escrever',
@@ -143,6 +147,23 @@ function normalizarPedido(acao, opcoes = {}) {
     const rotinaId = typeof opcoes?.rotinaId === 'string' ? opcoes.rotinaId.trim() : ''
     if (!ID_ROTINA.test(rotinaId)) throw new Error('Informe o id da rotina (veja "felixo rotina listar").')
     return { acao: nome, comCommit: false, rotinaId }
+  }
+
+  if (nome === 'sistema-aplicar') {
+    // Só a forma: a lista fechada de receitas e valores é conferida no app, ao aplicar.
+    const receita = typeof opcoes?.receita === 'string' ? opcoes.receita : ''
+    const params = Object.entries(opcoes?.params ?? {})
+    if (!/^[a-z-]{1,40}$/.test(receita)) throw new Error('Informe a receita (veja "felixo sistema listar").')
+    if (params.length > 8 || params.some(([, valor]) => typeof valor !== 'string' || valor.length > 200)) {
+      throw new Error('Parâmetros inválidos (texto de até 200 caracteres).')
+    }
+    return { acao: nome, comCommit: false, receita, params: Object.fromEntries(params) }
+  }
+
+  if (nome === 'sistema-desfazer') {
+    const mudancaId = typeof opcoes?.mudancaId === 'string' ? opcoes.mudancaId : ''
+    if (!ID_MUDANCA.test(mudancaId)) throw new Error('Informe o id da mudança (veja "felixo sistema historico").')
+    return { acao: nome, comCommit: false, mudancaId }
   }
 
   if (nome === 'abrir-pagina') {

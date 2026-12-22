@@ -142,6 +142,10 @@ contextBridge.exposeInMainWorld('felixo', {
     remove: (id) => ipcRenderer.invoke('routines:remove', { id }),
     setPaused: (id, pausada) => ipcRenderer.invoke('routines:set-paused', { id, pausada }),
   },
+  systemRecipes: {
+    history: () => ipcRenderer.invoke('system-recipes:history'),
+    undo: (id) => ipcRenderer.invoke('system-recipes:undo', { id }),
+  },
   autostart: {
     getConfig: () => ipcRenderer.invoke('autostart:get-config'),
     setEnabled: (enabled) => ipcRenderer.invoke('autostart:set-enabled', enabled),
@@ -399,6 +403,14 @@ contextBridge.exposeInMainWorld('felixo', {
       const handler = (_event, data) => callback(data)
       ipcRenderer.on('canvas:routine-requests', handler)
       return () => ipcRenderer.removeListener('canvas:routine-requests', handler)
+    },
+    // Ajustes do sistema que um agente propõe aplicar ou desfazer: esperam o clique da pessoa.
+    listSystemRequests: () => ipcRenderer.invoke('canvas:list-system-requests'),
+    decideSystemRequest: (params) => ipcRenderer.invoke('canvas:decide-system-request', params),
+    onSystemRequests: (callback) => {
+      const handler = (_event, data) => callback(data)
+      ipcRenderer.on('canvas:system-requests', handler)
+      return () => ipcRenderer.removeListener('canvas:system-requests', handler)
     },
     // Comandos git/gh que um agente pede com OUTRA conta do GitHub (`felixo github pedir`).
     listGithubRequests: () => ipcRenderer.invoke('github:list-requests'),
