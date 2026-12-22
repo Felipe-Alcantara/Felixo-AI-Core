@@ -73,6 +73,17 @@ describe('useQuickQuestion', () => {
     expect(ultimo().prompt).toContain('Resposta: Azul')
   })
 
+  it('o último pedaço e o fim chegando juntos não perdem a resposta', async () => {
+    const { result, emitir } = montar()
+    await act(async () => void (await result.current.ask('Oi?')))
+    // No mesmo `act` o React não redesenha entre os dois eventos, como quando a CLI os manda colados.
+    act(() => {
+      emitir({ type: 'text', text: 'Tudo certo.' })
+      emitir({ type: 'done' })
+    })
+    expect(result.current.turns).toEqual([{ question: 'Oi?', answer: 'Tudo certo.' }])
+  })
+
   it('depois de um erro, o pedido seguinte leva de novo o papel e a conversa', async () => {
     const { result, emitir, perguntar, ultimo } = montar()
     await perguntar('Minha cor é azul', 'Anotado')

@@ -15,6 +15,7 @@ import {
 } from '../services/quick-question'
 
 type Status = 'idle' | 'running' | 'error'
+type Streaming = { question: string; text: string; itemId?: string }
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -49,7 +50,13 @@ export function useQuickQuestion({
 }) {
   const [conversationId, setConversationId] = useState(newId)
   const [turns, setTurns] = useState<QuickQuestionTurn[]>([])
-  const [streaming, setStreaming] = useState<{ question: string; text: string; itemId?: string } | null>(null)
+  const [streaming, setStreaming] = useState<Streaming | null>(null)
+  // O texto que já chegou, sem esperar o React redesenhar: o último pedaço e o fim podem vir juntos.
+  const streamingRef = useRef<Streaming | null>(null)
+  const showStreaming = useCallback((next: Streaming | null) => {
+    streamingRef.current = next
+    setStreaming(next)
+  }, [])
   const [status, setStatus] = useState<Status>('idle')
   const [error, setError] = useState<string | null>(null)
   const [recent, setRecent] = useState<RecentConversation[]>(readRecent)
@@ -60,9 +67,9 @@ export function useQuickQuestion({
   const processKey = useRef('')
 
   // O evento de fim fecha a rodada com o texto acumulado, sem depender de estado velho.
-  const live = useRef({ streaming, turns, module })
+  const live = useRef({ turns, module })
   useLayoutEffect(() => {
-    live.current = { streaming, turns, module }
+    live.current = { turns, module }
   })
 
   const save = useCallback(
@@ -90,7 +97,8 @@ export function useQuickQuestion({
     return cli.onStream((event) => {
       if (!('sessionId' in event) || event.sessionId !== sessionId) return
       if (event.type === 'text') {
-        setStreaming((current) => (current ? { question: current.question, ...appendStreamText(current, event.text, event.streamItemId) } : current))
+        const current = streamingRef.current
+        if (current) showStreaming({ question: current.question, ...appendStreamText(current, event.text, event.streamItemId) })
         return
       }
       if (event.type === 'error') {
@@ -101,16 +109,16 @@ export function useQuickQuestion({
         return
       }
       if (event.type === 'done') {
-        const atual = live.current.streaming
+        const atual = streamingRef.current
         if (!atual) return
         const nextTurns = [...live.current.turns, { question: atual.question, answer: atual.text.trim() || '(sem resposta)' }]
         setTurns(nextTurns)
-        setStreaming(null)
+        showStreaming(null)
         setStatus((current) => (current === 'error' ? 'error' : 'idle'))
         save(nextTurns)
       }
     })
-  }, [sessionId, save])
+  }, [sessionId, save, showStreaming])
 
   const ask = useCallback(
     async (question: string) => {
@@ -130,7 +138,7 @@ export function useQuickQuestion({
       }
       setError(null)
       setStatus('running')
-      setStreaming({ question: pergunta, text: '' })
+      showStreaming({ question: pergunta, text: '' })
       try {
         const cwd = await window.felixo?.quickQuestion?.folder()
         const model = quickQuestionModel(resolveQuickQuestionRun(module, settings))
@@ -154,12 +162,12 @@ export function useQuickQuestion({
       } catch (failure) {
         freshProcess.current = true
         setStatus('error')
-        setStreaming(null)
+        showStreaming(null)
         setError(failure instanceof Error ? failure.message : 'Falha ao iniciar a CLI.')
         return false
       }
     },
-    [account, module, sessionId, settings, status, turns],
+    [account, module, sessionId, settings, showStreaming, status, turns],
   )
 
   const stop = useCallback(() => {
@@ -172,10 +180,10 @@ export function useQuickQuestion({
     freshProcess.current = true
     setConversationId(newId())
     setTurns([])
-    setStreaming(null)
+    showStreaming(null)
     setStatus('idle')
     setError(null)
-  }, [sessionId])
+  }, [sessionId, showStreaming])
 
   /** Reabre uma recente, com a mesma id (não duplica na lista); a próxima pergunta começa um processo novo com o papel do módulo. */
   const reopen = useCallback(
@@ -184,11 +192,11 @@ export function useQuickQuestion({
       freshProcess.current = true
       setConversationId(conversation.id)
       setTurns(conversation.turns)
-      setStreaming(null)
+      showStreaming(null)
       setStatus('idle')
       setError(null)
     },
-    [sessionId],
+    [sessionId, showStreaming],
   )
 
   // Fechar o app ou desmontar a caixa encerra o processo desta conversa.
