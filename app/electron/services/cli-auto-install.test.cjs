@@ -1133,6 +1133,46 @@ function escreverClaude(layout, version, executavel = buildExecutableFor(process
   fs.writeFileSync(path.join(layout.packagesBin, 'claude'), '#!/bin/sh\n', 'utf8')
 }
 
+test('a cópia quebrada é consertada na próxima abertura, mesmo com a falha registrada para o mesmo alvo', async () => {
+  const { version } = getManagedCliManifestEntry('claude')
+  const estragos = {
+    'sem o programa': (layout) => writeClaudeExecutable(layout, NPM_PLACEHOLDER_STUB),
+    // Task de 17/11/2026: o pacote estava lá, o atalho do npm não.
+    'sem o atalho': (layout) => fs.rmSync(path.join(layout.packagesBin, 'claude')),
+  }
+
+  for (const [estrago, estragar] of Object.entries(estragos)) {
+    const profile = createProfile({
+      state: { claude: { version: '0.1.694', targetVersion: version, ok: false, message: 'incompleta' } },
+    })
+    const layout = getManagedCliLayout({ userData: profile.userData })
+    escreverClaude(layout, version)
+    estragar(layout)
+
+    try {
+      const { service, installed } = createRunner(profile, {
+        appVersion: '0.1.694',
+        // A do sistema abre: antes ela fazia a cópia do app passar por "presente".
+        detect: detectedOnly(['codex', 'claude', 'gemini']),
+        installPackage: async ({ npmPackage }) => {
+          installed.push(npmPackage)
+          escreverClaude(layout, version)
+          return { ok: true, message: `${npmPackage} instalado.`, output: '' }
+        },
+      })
+      const status = await service.run('startup')
+
+      assert.deepEqual(installed, [getPinnedInstallTarget('claude')], estrago)
+      assert.equal(status.state, 'done', estrago)
+      assert.equal(service.inspectManaged('claude').complete, true, estrago)
+      assert.equal(readAttempts(profile).claude.ok, true, estrago)
+      service.stop()
+    } finally {
+      profile.cleanup()
+    }
+  }
+})
+
 test('enquanto o fabricante publica, não há erro nem troca: só uma nova verificação, por no máximo uma hora', async () => {
   const profile = createProfile()
   const layout = getManagedCliLayout({ userData: profile.userData })

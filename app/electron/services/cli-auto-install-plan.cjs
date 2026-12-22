@@ -42,7 +42,8 @@ function getAutoInstallableClis(catalog) {
  * quando não existe, está incompleta ou tem versão anterior ao `latest` que o
  * registry acabou de devolver. Falhas continuam limitadas ao mesmo alvo e à
  * mesma versão do app para não repetir uma instalação quebrada a cada abertura;
- * um novo `latest` libera uma nova tentativa.
+ * um novo `latest` libera uma nova tentativa. A cópia incompleta é exceção: ela não
+ * abre, então toda abertura do app tenta consertá-la, com falha registrada ou não.
  *
  * @param {object} options
  * @param {Array<{ id: string, name: string }>} options.catalog
@@ -54,7 +55,7 @@ function getAutoInstallableClis(catalog) {
  * @param {Array<string | null>} [options.publishingVersions] - Versão ainda sem o binário desta plataforma no registry.
  * @param {Record<string, { version?: string, ok?: boolean }>} [options.previousState]
  * @param {string} options.appVersion
- * @param {'startup' | 'manual' | 'repair'} [options.reason]
+ * @param {'startup' | 'manual' | 'repair' | 'retry'} [options.reason]
  * @returns {{ pending: Array<object>, progress: Array<{ id: string, name: string, state: string, message: string }> }}
  */
 function planAutoInstall({
@@ -77,10 +78,11 @@ function planAutoInstall({
     const managedVersion = managedVersions[index]
 
     // Pacote do app instalado mas sem o executável inteiro: a CLI do sistema
-    // (detectada abaixo) não o conserta, então ele entra na fila mesmo assim.
+    // (detectada abaixo) não o conserta, então ele entra na fila mesmo assim. Só a
+    // repetição de minutos depois respeita a falha, para não baixar tudo em laço.
     if (
       managedIncomplete[index] === true &&
-      (forced || !hasFailedForVersion(previousState, cli.id, appVersion, latestVersion))
+      (reason !== 'retry' || !hasFailedForVersion(previousState, cli.id, appVersion, latestVersion))
     ) {
       pending.push(cli)
       return createCliProgress(cli, 'pending', 'A copia da CLI no app ficou incompleta; reinstalando.')

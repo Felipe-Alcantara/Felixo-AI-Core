@@ -89,8 +89,10 @@ test('plano: pacote do app incompleto entra na fila mesmo com a CLI do sistema d
   const base = { catalog, detections: [{ detected: true }], managedPresent: [false], appVersion: '1' }
   assert.equal(planAutoInstall({ ...base }).pending.length, 0)
   assert.equal(planAutoInstall({ ...base, managedIncomplete: [true] }).pending.length, 1)
-  // Falha registrada nesta versão bloqueia a rodada automática, mas não o reparo pedido por quem abriu o agente.
+  // Falha registrada nesta versão não impede a próxima abertura de consertar a cópia que não abre;
+  // só a repetição de minutos depois a respeita, para não baixar tudo em laço.
   const previousState = { codex: { version: '1', ok: false } }
-  assert.equal(planAutoInstall({ ...base, managedIncomplete: [true], previousState }).pending.length, 0)
+  assert.equal(planAutoInstall({ ...base, managedIncomplete: [true], previousState }).pending.length, 1)
+  assert.equal(planAutoInstall({ ...base, managedIncomplete: [true], previousState, reason: 'retry' }).pending.length, 0)
   assert.equal(planAutoInstall({ ...base, managedIncomplete: [true], previousState, reason: 'repair' }).pending.length, 1)
 })
