@@ -165,7 +165,7 @@ test('sair: pede confirmação quando há terminais vivos e não roda o logout',
   void ctx
 })
 
-test('sair confirmado: roda o logout, apaga mesmo se ele falhar e limpa a global', async () => {
+test('sair confirmado: só apaga a pasta (o `gh auth logout` sairia também do gh do sistema) e limpa a global', async () => {
   const removidas = []
   const estado = { global: 'nova' }
   const comandos = []
@@ -178,12 +178,11 @@ test('sair confirmado: roda o logout, apaga mesmo se ele falhar e limpa a global
     },
     resolveGhPath: async () => 'gh',
     getProfileDir: (id) => `d/${id}`,
-    runCommand: async (o) => { comandos.push(o); throw new Error('logout quebrou') },
+    runCommand: async (o) => { comandos.push(o); return { ok: true } },
   })
   const resultado = await login.sair('nova', { confirmed: true, acknowledgedSessionIds: ['s'] })
   assert.equal(resultado.ok, true)
-  assert.deepEqual(comandos[0].args, ['auth', 'logout', '--hostname', 'github.com', '--user', 'ana'])
-  assert.equal(comandos[0].env.GH_CONFIG_DIR, 'd/nova')
+  assert.equal(comandos.length, 0)
   assert.deepEqual(removidas, [['nova', { confirmed: true, acknowledgedSessionIds: ['s'] }]])
   assert.equal(estado.global, null)
 })

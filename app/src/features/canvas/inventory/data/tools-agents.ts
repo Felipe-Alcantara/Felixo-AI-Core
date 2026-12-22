@@ -2571,7 +2571,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       { locator: 'Nome e e-mail dos commits', kind: 'button', effect: 'Abre o formulário do autor dos commits dessa conta.', failure: 'sem falha própria' },
       { locator: 'Não usar nenhuma conta por padrão', kind: 'button', effect: 'github-sessions:set-global(null): a padrão volta ao Login do sistema.', failure: 'role="alert" com a mensagem.' },
       { locator: 'Sair desta conta', kind: 'button', effect: 'github-sessions:logout; com terminais vivos na conta, pede confirmação no cartão.', failure: 'role="alert" com a mensagem.' },
-      { locator: 'Sair da conta', kind: 'button', effect: 'Confirma a saída: gh auth logout na pasta da conta e apaga a pasta.', failure: 'role="alert" com a mensagem.' },
+      { locator: 'Sair da conta', kind: 'button', effect: 'Confirma a saída: apaga a pasta da conta; o login do gh do sistema não é tocado.', failure: 'role="alert" com a mensagem.' },
       { locator: 'Manter', kind: 'button', effect: 'Cancela a saída (foco inicial, o padrão seguro).', failure: 'sem falha própria' },
       { locator: 'Salvar', kind: 'button', effect: 'github-sessions:update-commit-identity grava nome e e-mail do autor.', failure: 'role="alert" (e-mail inválido, quebra de linha).' },
       { locator: 'onClick={onCancel} className={BOTAO}>Cancelar', kind: 'button', effect: 'Fecha o formulário sem gravar.', failure: 'sem falha própria' },

@@ -146,7 +146,7 @@ O que fica no bloco ou no agente, fora da janela: modelo, esforço, acesso total
 | # | Gravidade | Risco | Onde | Fase |
 |---|---|---|---|---|
 | S1 | Alta | Segredos de MCP em texto nos arquivos das três CLIs | `electron/services/mcp/cli-sync.cjs:3-11`, `cli-configs.cjs:45-60` | 4 (D1) |
-| S2 | Alta | Token do GitHub sem cifra: `gh auth login --insecure-storage` | `electron/services/github-login.cjs:95` | task de investigação (seção 7) |
+| S2 | Alta | Token do GitHub sem cifra: `gh auth login --insecure-storage` | `electron/services/github-login.cjs:95` | mantido por decisão (seção 7) |
 | S3 | Média | Cofre ilegível tratado como vazio e regravado: um chaveiro trocado apaga os tokens das outras conexões do Notion e dos MCPs | `notion-connection-store.cjs:50-62,197`; `mcp/mcp-registry.cjs:48-56,96-120` | 0 |
 | S4 | Média | Cofres e configurações gravados sem temporário + rename; queda no meio corrompe | `notion-connection-store.cjs:71-75`, `mcp-registry.cjs:80`, `speech-settings-store.cjs:105,118`, `graphics-mode.cjs:108`, `claude-statusline-service.cjs:55-62` (este é o `~/.claude/settings.json` da pessoa) | 0 e R |
 | S5 | Média | "Acesso total" marcado por padrão na troca de conta | `AccountSwitchDialog.tsx:34` | 0 (D4) |
@@ -287,7 +287,7 @@ Merge da branch na `main` depois de R3, com CI e release verdes; R4 e R5 na `mai
 
 ## 7. Fora deste plano (viram tasks próprias)
 
-- **Token do GitHub sem `--insecure-storage`:** investigar se o `gh` com `GH_CONFIG_DIR` por conta e cofre do sistema mantém várias contas separadas.
+- **Token do GitHub sem `--insecure-storage`:** investigar se o `gh` com `GH_CONFIG_DIR` por conta e cofre do sistema mantém várias contas separadas. Decidido em 22/12/2026: **a opção fica.** O cofre separa contas com logins diferentes, mas guarda por host e login, não por pasta: a mesma conta no app e no `gh` da pessoa divide a entrada (o app troca o token dela e sair no app a desloga). Levar o token para o cofre do app exigiria o app ler o token e entregá-lo como `GH_TOKEN` a todo processo do terminal. A medição também mostrou que "Sair desta conta" deslogava o `gh` da pessoa mesmo com a opção, por causa do `gh auth logout`; o app deixou de rodá-lo. Sonda: `app/scripts/gh-cofre-sonda.cjs` (gh 2.88.0 no Windows; Linux e macOS pelo fluxo `gh-cofre.yml`).
 - **Conferência de remetente nos handlers IPC** (S6), começando pelos que gravam segredo ou abrem processo.
 - **Tradução do app inteiro** (hoje o idioma muda só 5 arquivos).
 - **Zoom da interface** persistido (existe por atalho, `electron/services/window-zoom-shortcuts.cjs`, sem tela). Feito em 22/12/2026: controle em Aparência, valor gravado em `window.zoomLevel`.

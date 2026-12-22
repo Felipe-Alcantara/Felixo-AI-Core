@@ -4,6 +4,8 @@
  * Login do GitHub em segundo plano: `gh auth login --web` roda sem terminal, o código
  * de uso único chega à interface e o navegador abre sozinho. O token fica só na pasta
  * da sessão (`--insecure-storage`, `GH_CONFIG_DIR`); o app nunca o lê nem o repassa.
+ * No cofre do sistema o `gh` guarda por host e login, não por pasta: a mesma conta no
+ * app e no `gh` da pessoa dividiria a entrada (`scripts/gh-cofre-sonda.cjs`).
  * Molde: `mcp/mcp-codex-login.cjs`.
  */
 
@@ -154,19 +156,8 @@ function createGithubLogin({
     const sessao = githubSessions.list().find((item) => item.id === id)
     if (!sessao) return { ok: false, message: 'Esta conta do GitHub não existe mais.' }
 
-    // Confirmado: o `gh` limpa a pasta antes de ela ser apagada. Falha dele não impede a saída.
-    if (confirmed === true && sessao.login) {
-      const ghPath = await resolveGhPath()
-      if (ghPath) {
-        await runCommand({
-          command: ghPath,
-          args: ['auth', 'logout', '--hostname', HOST, '--user', sessao.login],
-          env: criarAmbiente(baseEnv, getProfileDir(id)),
-          timeoutMs: PRAZO_CONSULTA_MS,
-        }).catch(() => {})
-      }
-    }
-
+    // Sem `gh auth logout`: ele apaga a entrada do cofre por host e login, e sairia também do
+    // `gh` da pessoa na mesma conta. O token do app só existe na pasta, que `remove` apaga.
     const resultado = await cliAccounts.remove(id, { confirmed: confirmed === true, acknowledgedSessionIds })
     if (resultado.requiresConfirmation) {
       return {
