@@ -212,7 +212,7 @@ export function CanvasPanel({
         destacado
           ? 'nokey flex min-h-0 flex-1 flex-col overflow-hidden bg-zinc-900 text-zinc-100'
           : `absolute flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-white/10 bg-zinc-900 shadow-2xl focus-within:z-30 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400 ${panelLeft < WORKSPACE_SIDE_GAP + occupancy.toolbar ? 'z-30' : 'z-20'} ${
-              isWorkspace ? 'top-(--felixo-topbar-height) rounded-xl classico:top-4' : 'top-(--felixo-topbar-height) rounded-lg classico:top-16'
+              isWorkspace ? 'top-(--felixo-topbar-height) rounded-xl classico:top-4' : 'top-16 rounded-lg'
             } ${
               resizing ? '' : 'transition-[left] duration-180 ease-[cubic-bezier(0.16,1,0.3,1)]'
             } ${closing ? 'felixo-anim-panel-out' : 'felixo-anim-panel-in'}`
