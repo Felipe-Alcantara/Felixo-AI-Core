@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { CliType, OrchestratorSettings } from '../types/models'
+import type { CliType } from '../types/models'
 import { AgentAccessBadge } from './AgentAccessBadge'
 import { defaultOrchestratorSettings } from './orchestrator-settings-storage'
 

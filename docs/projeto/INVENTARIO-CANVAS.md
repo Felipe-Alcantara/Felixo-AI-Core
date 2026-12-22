@@ -30,9 +30,9 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 154 (11 blocos, 18 ferramentas, 125 outras superfícies)
-- **Controles:** 620, dos quais 124 com teste específico
+- **Controles:** 621, dos quais 125 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 108 (alto 1, médio 56, baixo 51), em 68 tasks
+- **Lacunas:** 104 (alto 1, médio 56, baixo 47), em 68 tasks
 
 ## Moldura do canvas
 
@@ -185,7 +185,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 - **Persistência:** nenhuma
 - **IPC:** nenhum
 - **Depende de:** `setActiveTool (CanvasView)`
-- **Sobreposição:** header absolute top 0, largura total (left/right 0 !important), z-18 e overflow: hidden (index.css:3216): fica sob a sidebar (26) à esquerda e recorta tudo que tentar sair dela para baixo (ver o aviso do ditado). pointer-events só nos filhos. A marca (15,75 rem, fixa à esquerda) e a busca (centralizada, min(36vw, 42rem)) não se tocam em 1280, 1440, 1600 e 1920 px (checarTopoLegivelEmLarguras: o nome termina em ~111 px e a busca começa em 410 a 624 px); a sobreposição vista na captura da sessão F, de um viewport emulado de 1600×1100 sobre uma janela de 1280×800, não reproduziu em medição.
+- **Sobreposição:** header absolute top 0, largura total (left/right 0 !important), z-18 e overflow: hidden (index.css:3216): fica sob a sidebar (26) à esquerda e recorta tudo que tentar sair dela para baixo (ver o aviso do ditado). pointer-events só nos filhos. Grade de três colunas: marca (15,75 rem, com o divisor), busca (centralizada, até min(36vw, 42rem)) e botões; sem espaço (gaveta do terminal aberta) a busca encolhe e sai do centro em vez de entrar na marca ou nos botões. A marca e a busca não se tocam em 1280, 1440, 1600 e 1920 px (checarTopoLegivelEmLarguras: o nome termina em ~111 px e a busca começa em 410 a 624 px); a sobreposição vista na captura da sessão F, de um viewport emulado de 1600×1100 sobre uma janela de 1280×800, não reproduziu em medição.
 - **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarCampoDeComandoDaTopbar`, `scripts/canvas-smoke-moldura.cjs` → `checarTopoLegivelEmLarguras`, `scripts/canvas-smoke.cjs` → `checarLandmarksVisiveis`, `scripts/canvas-smoke.cjs` → `checarOclusaoDoFixture`, `scripts/canvas-smoke.cjs` → `checarMatrizVisual`, `scripts/canvas-smoke-onboarding.cjs` → `sa3`
 
 | Estado | Quando |
@@ -586,7 +586,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| O indicador e os botões são testados na árvore de elementos, e o serviço (auto-updater.cjs) com electron e electron-updater falsos; o ciclo verificar → baixar → reiniciar contra um feed real só existe no app publicado. | baixo | `42291f95-497e-8199-99e2-e7703485d803` |
+| Limite, sem check de smoke: o ciclo verificar → baixar → reiniciar não roda em instância de teste. O auto-updater.cjs recusa app não empacotado, porta de automação e perfil isolado (blockedReason), porque a instância de teste baixaria o instalador para a pasta do app em uso e o instalaria por cima ao fechar; um feed local exigiria um app empacotado e instalado sem essas travas. O indicador, os botões e o serviço (electron e electron-updater falsos, com as recusas) têm teste; o ciclo real só se confere atualizando um app instalado de uma release para a seguinte. | baixo | `42291f95-497e-8199-99e2-e7703485d803` |
 
 ## Blocos
 
@@ -1061,6 +1061,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Maximizar terminal` (button) | clique | Pede a largura innerWidth − 120 ao coordenador (splitHorizontalSpace decide a final) e marca aria-pressed; tira o recolhido e grava felixo:terminal-drawer-collapsed="0". O maximizado não é persistido. (desabilitado: some com a gaveta recolhida; em tela cheia dá lugar a Sair da tela cheia) | Sem falha própria; a largura final pode sair menor que a pedida quando o painel da esquerda ocupa espaço. | — |
 | `label="Reiniciar terminal"` (menu) | menu "⋯" do cabeçalho, grupo Sessão | Com retomada pendente não sobe nada: revela a faixa para o processo atual e foca o primeiro botão dela. Sem pendência, pede window.confirm se o processo está vivo e chama relaunchTerminal do CanvasView (resolveTerminalRelaunch → store.restart → pty:kill + pty:spawn, generation + 1, sessionStartedAt gravado no nó). (desabilitado: some com a gaveta recolhida; indisponível, com o motivo escrito, enquanto a versão da CLI não chega e o relançamento seria segurado) | Cancelar o confirm não faz nada. Spawn recusado vira activity "error" com a mensagem na faixa vermelha. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 | `label="Copiar seleção ou tela"` (menu) | menu "⋯" do cabeçalho, grupo Sessão | store.copy(sessionId): copia a seleção do xterm ou, sem seleção, a tela visível, e mostra "copiado" no lugar do estado por 1,5 s. (desabilitado: some com a gaveta recolhida) | Recusa da área de transferência: a barra de status mostra o motivo, sem "copiado" e sem limpar a seleção. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
+| `aria-description={restartUnavailable}` (button) | clique em "Reiniciar" na faixa "Este terminal encerrou.", que aparece no painel com o processo encerrado ou que não subiu, fora do trilho recolhido e sem faixa de retomada | O mesmo caminho do "Reiniciar terminal" do menu, sem confirm (não há processo vivo), e o foco volta ao terminal novo (ou à aba Leitura). O painel não fecha sozinho: o texto final fica à vista. | Spawn recusado vira activity "error" com a mensagem na faixa vermelha, e o aviso continua. Indisponível (aria-disabled, com o motivo na dica) enquanto a versão da CLI não chega. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 | `label="Histórico arquivado"` (menu) | menu "⋯" do cabeçalho, grupo Sessão | Abre e fecha, por cima do xterm, o Histórico arquivado deste bloco (TerminalArchivePanel, carregado sob demanda): a saída inteira do PTY lida do arquivo em disco (pty:archive-read). O xterm vivo fica por baixo, inert e aria-hidden, do mesmo tamanho; aria-checked marca aberto, e trocar de bloco na gaveta fecha. (desabilitado: some com a gaveta recolhida) | Sem falha própria: erro de leitura aparece no painel. Não toca o processo. | — |
 | `label="Ver arquivo renderizado"` (menu) | menu "⋯" do cabeçalho, grupo Visualização | resolveOpenEditorFile acha o arquivo aberto com nano/vim (opções de lançamento ou histórico do shell via getShellHistory) e chama openTextFileNode: cria ou reaproveita o bloco arquivo em visualização ao lado. (desabilitado: some recolhida ou sem onOpenFilePreview) | Sem arquivo detectado: faixa vermelha "Não achei nenhum arquivo aberto com nano/vim neste terminal.". | — |
 | `data-canvas-handoff-trigger` (menu) | menu "⋯" do cabeçalho, grupo Sessão | Lê o buffer ativo do xterm (getTranscript: { text, screenOnly }) e abre o HandoffDialog com ele (openHandoffDialog no CanvasView). Com o terminal na tela alternativa (Claude Code), o diálogo lê a conversa do arquivo da sessão (getHandoffTranscript → pty:read-conversation) e a leva no lugar da tela; sem arquivo legível vai só a tela, e o diálogo, o prompt do agente e a troca de conta dizem isso (SCREEN_ONLY_NOTICE). Ao fechar o diálogo, o foco volta ao "⋯" do painel. (desabilitado: some recolhida ou sem onPassResponsibility) | Histórico vazio: faixa vermelha "Este terminal ainda não tem histórico para transferir." e nenhum diálogo. Com o Claude na tela alternativa só a tela vai, e o diálogo avisa. | `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos` |
@@ -1884,7 +1885,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Execução ao vivo no topo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, cinco limites por execução, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais |
+| normal | Selo com o modo de permissão ativo dos agentes sem terminal ("Acesso total", "Confirma, menos o Claude" ou "Pede confirmação"), execução ao vivo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, cinco limites por execução, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais |
 | loading | Até loadOrchestratorSettings resolver, "Carregando configurações…" ocupa o lugar do formulário |
 | empty | "Nenhuma orquestração ativa…" sem runs nem modelos limitados; "Nenhum modelo configurado para orquestração." sem modelo com cliType conhecido |
 | error | Agente com status error ganha selo vermelho "erro"; modelo que bateu limite aparece em faixa âmbar com o reset previsto |
@@ -2310,10 +2311,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `tool-menu` · **Dono:** `src/features/canvas/components/tools/CanvasToolsMenu.tsx`
 - **Persistência:** nenhuma para o menu (seção Ferramentas sem storageKey: volta recolhida a cada sessão); arquivo .fxcanvas escolhido pela pessoa (exportar); canvas salvo substituído (importar)
-- **IPC:** `canvas:export`, `canvas:validate-import`, `canvas:import`, `files:save-text`
-- **Depende de:** `preloadCanvasTool`, `CanvasToolbar (SidebarSection Ferramentas, importInputRef)`, `useCanvasTransfer (exportAll, importFile, isBusy)`
+- **IPC:** `canvas:export`, `canvas:validate-import`, `canvas:import`, `files:save-text`, `file:get-pending`
+- **Depende de:** `preloadCanvasTool`, `CanvasToolbar (SidebarSection Ferramentas, importInputRef)`, `useCanvasTransfer (exportAll, importFile, arquivo aberto pelo sistema, isBusy)`
 - **Sobreposição:** dentro da sidebar (z-26), na seção recolhível "Ferramentas"; com a sidebar recolhida (trilho de 52 px) o menu não aparece. Não cobre nada: os painéis que abre nascem à direita da sidebar
-- **Testes:** `scripts/canvas-smoke-prompts.cjs` → `abrirPainel`, `scripts/canvas-smoke-contas.cjs` → `abrirLimitesEUso`, `scripts/canvas-smoke-paineis.cjs` → `checarExportarEImportarCanvas`, `electron/core/devtools-save-file-guard.test.cjs`, `electron/services/canvas-transfer.test.cjs`, `src/features/onboarding/onboarding-catalog.test.ts`
+- **Testes:** `src/features/canvas/hooks/useCanvasTransfer.test.tsx`, `scripts/canvas-smoke-prompts.cjs` → `abrirPainel`, `scripts/canvas-smoke-contas.cjs` → `abrirLimitesEUso`, `scripts/canvas-smoke-paineis.cjs` → `checarExportarEImportarCanvas`, `electron/core/devtools-save-file-guard.test.cjs`, `electron/services/canvas-transfer.test.cjs`, `src/features/onboarding/onboarding-catalog.test.ts`
 
 | Estado | Quando |
 | --- | --- |
@@ -2323,7 +2324,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `onClick={() => onSelect(tool)}` (button) | clique | hover/foco pré-carrega o chunk daquela ferramenta (preloadCanvasTool); o clique alterna activeTool no CanvasView (a mesma ferramenta fecha); Tarefas Notion e Execuções do n8n não abrem painel: criam/focam o bloco (NotionTasksNode, N8nExecutionsNode) | falha no pré-carregamento é engolida de propósito; a falha real aparece no painel de erro do hospedeiro ao abrir | `scripts/canvas-smoke-prompts.cjs` → `abrirPainel` |
-| `onClick={run}` (button) | clique | Exportar: canvas:export monta o pacote e files:save-text abre o "Salvar como" de um .fxcanvas; Exportar com a saída dos terminais: o mesmo, levando a cauda (até 1 MB por terminal, 8 MB no total) do arquivo em disco de cada bloco, crua, que a importação devolve ao arquivo do bloco; Importar: abre o seletor (input escondido na barra), valida tamanho (60 MB) e conteúdo (canvas:validate-import), pede confirmação e substitui o canvas (canvas:import), fechando qualquer ferramenta (desabilitado: isBusy) | erros viram window.alert com a mensagem ("Não foi possível exportar o canvas.", "Arquivo .fxcanvas inválido." …); cancelar o salvar ou o confirm não faz nada; importação falha regrava os blocos atuais | — |
+| `onClick={run}` (button) | clique | Exportar: canvas:export monta o pacote e files:save-text abre o "Salvar como" de um .fxcanvas; Exportar com a saída dos terminais: o mesmo, levando a cauda (até 1 MB por terminal, 8 MB no total) do arquivo em disco de cada bloco, crua, que a importação devolve ao arquivo do bloco; Importar: abre o seletor (input escondido na barra), valida tamanho (60 MB) e conteúdo (canvas:validate-import), pede confirmação e substitui o canvas (canvas:import), fechando qualquer ferramenta. O mesmo import roda sem clique quando o sistema manda o app abrir um .fxcanvas (duplo clique ou Abrir com): file:get-pending entrega o conteúdo depois de o canvas carregar, e a confirmação mostra o nome do arquivo (desabilitado: isBusy) | erros viram window.alert com a mensagem ("Não foi possível exportar o canvas.", "Arquivo .fxcanvas inválido." …); cancelar o salvar ou o confirm não faz nada; importação falha regrava os blocos atuais | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -3177,15 +3178,15 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `agent-usage-quem-gasta-a-conta` · **Dono:** `src/features/shared/agent-usage/UsageSpenders.tsx`
 - **Persistência:** nada é gravado: o consumo por sessão fica só em memória
-- **IPC:** `agent-usage:sessions`, `agent-usage:session-changed`
+- **IPC:** `agent-usage:sessions`, `agent-usage:session-changed`, `agent-usage:external-sessions`
 - **Depende de:** `agentUsageLiveStore`, `findUsageAccount`, `nodeIdFromPtySessionId`
 - **Sobreposição:** Dentro do painel Limites e uso, sem camada própria
 - **Testes:** `src/features/shared/agent-usage/UsageLimits.test.tsx`, `src/features/shared/agent-usage/agent-usage-live-store.test.ts`, `electron/services/agent-usage-session-capture.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Um bloco só, perto do topo: cada agente do app com consumo medido, a conta que ele gasta, o contexto e os tokens ou o custo equivalente (com a idade, quando antigo). Agrupado por conta e, dentro dela, do que mais gastou para o que menos. |
-| empty | o bloco não aparece quando nenhum agente tem consumo medido |
+| normal | Um bloco só, perto do topo: cada agente do app com consumo medido, a conta que ele gasta, o contexto e os tokens ou o custo equivalente (com a idade, quando antigo). Agrupado por conta e, dentro dela, do que mais gastou para o que menos. Por último, as sessões do Claude abertas fora do app, com a marca "Externa" e a conta, sem consumo nem clique; somem quando encerram (conferidas a cada 30 s). |
+| empty | o bloco não aparece quando nenhum agente tem consumo medido nem há sessão do Claude aberta fora do app |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
@@ -3234,7 +3235,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `aria-label="Fechar"` (button) | clique, Esc ou mousedown no fundo | closeHandoff: fecha sem criar nada; a configuração temporária é descartada. | Sem falha própria. | — |
 | `Cancelar` (button) | clique | closeHandoff: mesmo efeito do Fechar. (desabilitado: busy) | Sem falha própria. | — |
-| `onClick={() => void confirmar()}` (button) | clique | prepareForLaunch → buildOptions (sufixo " · continuação" sem nome próprio) → passResponsibility redige o histórico (buildRedactedHandoffText → account-chain:redact-transcript, o mesmo redactSecrets da cadeia, sobre o readTranscript com as quebras de largura juntadas ou a conversa do arquivo da sessão), monta buildTerminalHandoffPrompt e cria o bloco de continuação (createContinuationNode → PTY novo com handoffText); vindo de detecção, account-chain:record-manual; savePreferences e fecha. (desabilitado: busy, accountSelectionIssue ou lendo a conversa do arquivo da sessão) | Configuração inválida, origem ausente ou falha da redação (nada é enviado): erro em texto, diálogo aberto. Falha do record-manual é engolida de propósito (.catch). | — |
+| `onClick={() => void confirmar()}` (button) | clique | prepareForLaunch → buildOptions (sufixo " · continuação" sem nome próprio) → passResponsibility redige o histórico (buildRedactedHandoffText → account-chain:redact-transcript, o mesmo redactWrappedSecrets da cadeia, sobre o readTranscript com as quebras de largura juntadas ou a conversa do arquivo da sessão; o main emenda o segredo que a própria CLI partiu em várias linhas), monta buildTerminalHandoffPrompt e cria o bloco de continuação (createContinuationNode → PTY novo com handoffText); vindo de detecção, account-chain:record-manual; savePreferences e fecha. (desabilitado: busy, accountSelectionIssue ou lendo a conversa do arquivo da sessão) | Configuração inválida, origem ausente ou falha da redação (nada é enviado): erro em texto, diálogo aberto. Falha do record-manual é engolida de propósito (.catch). | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -3395,7 +3396,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `useResizableDialog`, `readDialogSize`, `writeDialogSize`, `clearDialogSize`, `clampDialogSize`, `resizeCentered`, `swallowNextClick`
 - **Sobreposição:** absolute z 10 dentro da moldura do modal (z 60): borda direita (w-2, top-6 bottom-6), inferior (h-2, left-6 right-6) e canto (20 px). swallowNextClick engole o clique de soltar fora da moldura, que fecharia o modal.
-- **Testes:** `src/features/canvas/components/block-load-failures.test.ts`, `src/features/shared/dialog/dialog-sizing.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAlcasDoDialogoSobBotoes`, `src/features/shared/dialog/DialogResizeHandles.test.ts`
+- **Testes:** `src/features/canvas/components/block-load-failures.test.ts`, `src/features/shared/dialog/dialog-sizing.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAlcasDoDialogoSobBotoes`, `src/features/shared/dialog/DialogResizeHandles.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAlcasComMouseESetas`
 
 | Estado | Quando |
 | --- | --- |
@@ -3405,10 +3406,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | success | Ajustado: tamanho fixo em felixo:dialog-size:<id>, sempre dentro de [320×240, janela − 16 px] e reajustado quando a janela encolhe. Setas mudam 24 px; Home, Enter ou duplo clique voltam ao original. |
 
 Sem controle próprio: as ações vêm de outros elementos.
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| As setas, Home, Enter, o duplo clique, o início do arrasto e o clique que não sobe são testados na árvore das alças; o arrasto real do mouse e as setas no HandoffDialog aberto num app rodando não. | baixo | `42291f95-497e-8199-99e2-e7703485d803` |
 
 ## Overlays e avisos
 
@@ -3483,9 +3480,9 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `menu-perfil-do-navegador` · **Dono:** `src/features/canvas/components/WebviewProfileMenu.tsx`
 - **Persistência:** processo principal: SQLite webview_profiles (id, nome, cor) e a partição persist:… de cada perfil; processo principal: SQLite webview_site_permissions (perfil, origem, permissão, decisão), apagada junto com o perfil; canvas salvo (data.profileId do bloco)
 - **IPC:** `webview-profiles:list`, `webview-profiles:save`, `webview-profiles:delete`, `canvas:save`, `webview-permissions:list`, `webview-permissions:revoke`
-- **Depende de:** `useWebviewProfiles (webviewProfilesStore, useSyncExternalStore)`, `useWebviewSitePermissions / groupSitePermissions (webview-site-permissions)`, `describeWebviewProfile / isCustomProfileId (webview-profile)`, `FRAME_COLOR_SWATCHES`, `createPortal`
-- **Sobreposição:** Portal fixed z-70, w-52, clampado à largura da janela (left ≥ 8): acima de menu de cor (50), anel/card do tutorial (54/55) e diálogos (60); abaixo só dos FelixoSelect (1000). Não reposiciona quando o canvas se move.
-- **Testes:** `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/services/webview-site-permissions.test.ts`, `electron/services/webview-site-permissions.test.cjs`, `src/features/canvas/services/webview-profile.test.ts`, `src/features/canvas/services/webview-profiles-store.test.ts`, `electron/services/webview-profiles-ipc-handlers.test.cjs`, `electron/services/storage/webview-profiles-repository.test.cjs`, `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador`, `electron/services/webview-profile-partition.test.cjs`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarMenuDoPerfilAcompanhaOZoom`
+- **Depende de:** `useWebviewProfiles (webviewProfilesStore, useSyncExternalStore)`, `useWebviewSitePermissions / groupSitePermissions (webview-site-permissions)`, `describeWebviewProfile / isCustomProfileId (webview-profile)`, `FRAME_COLOR_SWATCHES`, `createPortal`, `useDismissOnOutside`, `useStoreApi (transform do React Flow) / useSuperficie`
+- **Sobreposição:** Portal fixed z-70, w-52, clampado à largura da janela (left ≥ 8): acima de menu de cor (50), anel/card do tutorial (54/55) e diálogos (60); abaixo só dos FelixoSelect (1000). Não reposiciona: fecha quando o canvas se move.
+- **Testes:** `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/services/webview-site-permissions.test.ts`, `electron/services/webview-site-permissions.test.cjs`, `src/features/canvas/services/webview-profile.test.ts`, `src/features/canvas/services/webview-profiles-store.test.ts`, `electron/services/webview-profiles-ipc-handlers.test.cjs`, `electron/services/storage/webview-profiles-repository.test.cjs`, `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador`, `electron/services/webview-profile-partition.test.cjs`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarMenuDoPerfilAcompanhaOZoom`, `src/features/canvas/components/WebviewProfileMenu.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
@@ -3498,7 +3495,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-haspopup="menu"` (button) | clique | Abre/fecha o menu em portal (document.body), posicionado sob o botão e contido na largura da janela; Esc e mousedown fora fecham. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
+| `aria-haspopup="menu"` (button) | clique | Abre/fecha o menu em portal (body da janela onde o bloco está), posicionado sob o botão e contido na largura da janela; fecham Esc, clique fora (bloco do canvas incluído), sair da janela (blur) e mover o canvas (zoom, pan, enquadrar). | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
 | `onChange(item.id)` (button) | clique | Um por perfil (role="menuitemradio"): grava data.profileId no bloco (canvas:save); a partição muda e o webview é recriado na mesma página com os logins do outro perfil; o menu fecha. | Falha de canvas:save só no console; o guest recriado ainda não tem dom-ready e Voltar/Recarregar podem lançar (ver bloco Página Web). | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
 | `aria-label={`Excluir o perfil ${item.name}`}` (button) | clique | Um por perfil próprio: confirm e webview-profiles:delete (o processo principal apaga cookies e logins da partição e tira o perfil); some da lista em todos os blocos. (desabilitado: Não existe no Padrão.) | role="alert" com a mensagem; cancelar o confirm não faz nada; blocos que usavam o perfil passam a "Perfil removido". | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
 | `aria-label="Criar perfil"` (button) | clique | Valida o nome (validateWebviewProfileName), grava em webview-profiles:save, aplica o perfil novo ao bloco e fecha o menu (Enter no campo faz o mesmo). (desabilitado: Nome vazio.) | role="alert" com o motivo da recusa ou "Não foi possível criar o perfil.". | `scripts/canvas-smoke.cjs` → `checarPerfilDoNavegador` |
@@ -3507,7 +3504,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Revogar as permissões de um site no perfil não é clicado por teste: o smoke não cria um pedido de permissão de site para responder antes. Pendência. Trocar, criar e excluir perfil agora são cobertos por checarPerfilDoNavegador. | médio | `41c91f95-497e-8195-9b3b-e40145bef07e` |
-| O menu (z-70) fica acima dos diálogos modais (60) e não acompanha pan/zoom do canvas (posição calculada só ao abrir): medido, o zoom desloca o botão em 111 px e o menu fica no lugar (canvas-smoke-sobreposicoes.cjs → checarMenuDoPerfilAcompanhaOZoom). Defeito conhecido. O clique dentro do webview não fecha: não medido. | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Painel de aprovações pendentes
 
@@ -3823,7 +3819,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `hardware:get-profile`, `graphics:get-config`, `graphics:gpu-preference-changed`, `graphics:acknowledge-gpu-fallback`
 - **Depende de:** `useGpuStatus (gpu-status-store)`, `usePerformanceMode (PerformanceModeContext)`, `shouldSuggestPerformanceMode`, `loadSuggestionAnswered`, `saveSuggestionAnswered`, `NoticeToast`
 - **Sobreposição:** Wrapper fixed inset-x-0 bottom-4 z 50 com pointer-events none; a caixa (w-[22rem], pointer-events auto) é [data-felixo-tour-avoid] e o card desvia dela (SB1 confere que os botões continuam clicáveis). Montado no App: vale no canvas e no chat.
-- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAvisosFlutuantesJuntos`, `src/features/shared/performance/performance-suggestion.test.ts`, `src/features/shared/graphics/gpu-status-store.test.ts`, `electron/core/hardware-profile.test.cjs`, `electron/core/gpu-preference.test.cjs`, `scripts/canvas-smoke-onboarding.cjs` → `sb1`, `src/features/shared/hardware/HardwareNotices.test.ts`
+- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAvisosFlutuantesJuntos`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarSugestaoDoModoPerformance`, `src/features/shared/performance/performance-suggestion.test.ts`, `src/features/shared/graphics/gpu-status-store.test.ts`, `electron/core/hardware-profile.test.cjs`, `electron/core/gpu-preference.test.cjs`, `scripts/canvas-smoke-onboarding.cjs` → `sb1`, `src/features/shared/hardware/HardwareNotices.test.ts`
 
 | Estado | Quando |
 | --- | --- |
@@ -3841,7 +3837,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| "Ligar Modo Performance", "Agora não" e o × são clicados na árvore do NoticeToast, e a resposta (grava, esconde, liga só no "sim") é testada à parte; o ramo da sugestão, que depende do perfil de CPU vindo de um efeito, nunca é desenhado em teste, e o SB1/SB2 só o veem quando a máquina tem poucas CPUs. | baixo | `42291f95-497e-8199-99e2-e7703485d803` |
 | O aviso da placa de vídeo nunca foi visto rodando: depende de uma volta automática de GPU real. | médio | `3d591f95-497e-8192-b911-cdb759933401` |
 | Medido: a sugestão do Modo Performance (na pilha única de avisos, z 50) convive com o card do tour (SB1) e, com o aviso de CLIs e o de link abertos juntos, nenhum cobre o outro nem a barra de status (checarAvisosFlutuantesJuntos). A dock (20) no centro de baixo segue sem medida, e a volta da placa de vídeo depende de estado de máquina. | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
@@ -3874,7 +3869,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `qa-logger:log`
 - **Depende de:** `React error boundary (getDerivedStateFromError, componentDidCatch)`
 - **Sobreposição:** Substitui a árvore inteira (h-screen w-screen, bg zinc-950): não há sobreposição; os avisos de hardware e de links somem junto com o App.
-- **Testes:** `scripts/canvas-smoke-onboarding.cjs` → `sa10`, `src/RendererRecoveryBoundary.test.ts`
+- **Testes:** `scripts/canvas-smoke-onboarding.cjs` → `sa10`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarTelaDeRecuperacao`, `src/RendererRecoveryBoundary.test.ts`
 
 | Estado | Quando |
 | --- | --- |
@@ -3884,10 +3879,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `Recarregar interface` (button) | clique | window.location.reload(): recarrega só o renderer; processo principal, PTYs e perfil continuam vivos e o canvas é relido do que o main salvou. | Se o erro se repetir no render, a mesma tela volta; não há limite de tentativas nem outro caminho na tela. | — |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| A tela, "Recarregar interface" (window.location.reload) e o registro no QA Logger são testados chamando o boundary; um erro de render real num app rodando nunca é provocado (a renderização no servidor não aciona o boundary), e o SA10 só confere que a falha do tutorial NÃO mostra a tela. | baixo | `42291f95-497e-8199-99e2-e7703485d803` |
 
 ## Tasks das lacunas
 
@@ -3928,7 +3919,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3eb91f95-497e-8178-bc58-cd545a4f4cc8` — 2 lacunas
 - `3eb91f95-497e-817d-baf1-fbf8f400f399` — 1 lacuna
 - `3eb91f95-497e-81b8-a70f-dfce2a446a3e` — 2 lacunas
-- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 6 lacunas
+- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 5 lacunas
 - `3ec91f95-497e-8122-a08b-d26d4991acca` — 1 lacuna
 - `3ec91f95-497e-818f-b9f2-f9710605c303` — 2 lacunas
 - `3ec91f95-497e-81ca-8319-ee657b0b6492` — 7 lacunas
@@ -3957,5 +3948,5 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `41c91f95-497e-81d3-83ab-fc42cd2e80f4` — 1 lacuna
 - `41c91f95-497e-81de-8abd-db0dae1455d6` — 1 lacuna
 - `41c91f95-497e-81f9-9edf-eb89e07ee070` — 1 lacuna
-- `42291f95-497e-8199-99e2-e7703485d803` — 4 lacunas
+- `42291f95-497e-8199-99e2-e7703485d803` — 1 lacuna
 - `42291f95-497e-81b6-b811-f52c43831eb6` — 4 lacunas

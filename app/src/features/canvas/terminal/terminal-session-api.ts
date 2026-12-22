@@ -70,6 +70,8 @@ export type SessionOptions = {
   initialText?: string
   /** O `initialText` é uma passagem: o relançamento automático nunca o reenvia. */
   initialTextIsHandoff?: boolean
+  /** O contexto sem o primeiro pedido do preset (ver `SessionOptions` no store). */
+  contextWithoutRequest?: string
   sourceLabel?: string
   fallbackCommand?: string
   keepShellOpen?: boolean
