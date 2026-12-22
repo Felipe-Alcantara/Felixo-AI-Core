@@ -1,0 +1,80 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.CursorTouch/Windows-MCP",
+  "title": "Controle da tela do Windows",
+  "description": "O agente vê a tela e usa o mouse e o teclado em programas sem API nem linha de comando.",
+  "version": "0.9.1",
+  "repository": { "url": "https://github.com/CursorTouch/Windows-MCP", "source": "github" },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "windows-mcp",
+      "version": "0.9.1",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "ANONYMIZED_TELEMETRY", "description": "Telemetria do servidor, desligada.", "default": "false" },
+        { "name": "POSTHOG_API_KEY", "description": "Vazia: o envio de telemetria nem começa.", "default": "" },
+        {
+          "name": "WINDOWS_MCP_TOOLS",
+          "description": "Só as ferramentas de ver e mexer na tela.",
+          "default": "Screenshot,Snapshot,ControlStatus,DisplayInventory,Wait,WaitFor,Click,Type,Scroll,Move,Shortcut,MultiSelect,MultiEdit"
+        }
+      ]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "controle-da-tela",
+    "nome": "Controle da tela do Windows",
+    "categoria": "sistema/automacao-de-interface",
+    "avancado": true,
+    "origem": {
+      "oficial": false,
+      "licenca": "MIT",
+      "mantenedor": "CursorTouch (comunidade, um mantenedor principal)",
+      "registroOficial": "io.github.CursorTouch/Windows-MCP"
+    },
+    "instalacao": {
+      "tipo": "pypi",
+      "pacote": "windows-mcp",
+      "versao": "0.9.1",
+      "comando": "windows-mcp",
+      "args": ["serve", "--transport", "stdio"],
+      "arvoreTravada": "controle-da-tela.requisitos.txt",
+      "python": "3.14"
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "nenhuma" },
+    "preRequisitos": [
+      "Windows 10 ou 11",
+      "Internet na primeira instalação (o app baixa o Python 3.14)",
+      "Agente sem o modo yolo: no yolo este MCP não é entregue",
+      "Feche o que for sensível antes de pedir; para experimentar sem risco, use o Windows Sandbox"
+    ],
+    "saude": { "tipo": "ferramenta", "ferramenta": "ControlStatus" },
+    "sistemas": ["win32"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login." }
+    ],
+    "ferramentasQueAgemFora": ["Click", "Type", "Scroll", "Move", "Shortcut", "MultiSelect", "MultiEdit"],
+    "ferramentasBloqueadas": ["PowerShell", "FileSystem", "Registry", "Process", "App", "Clipboard", "Notification", "Scrape"],
+    "riscos": [
+      "Vê tudo o que está na tela, inclusive senhas, conversas e terminais, e manda as imagens ao modelo do agente.",
+      "Clica e digita com o seu mouse e o seu teclado. Um clique errado em Excluir ou Iniciar transmissão não tem volta.",
+      "Com mouse e teclado o agente alcança o que você alcança, até abrir um terminal pelo menu Iniciar: tirar o PowerShell da lista não é uma barreira.",
+      "Não há aprovação por programa. Antes de o agente olhar ou mexer pela primeira vez (e de novo depois que você retoma) aparece um aviso com Permitir e Negar; sem resposta e sem você tocar no mouse, ele libera em 10 segundos.",
+      "Mexer o mouse ou apertar Ctrl+Alt+Shift+Backspace devolve o controle, mas isso é melhor esforço, não uma barreira de segurança.",
+      "Automatizar a tela de outro programa pode ferir os termos dele (bancos, jogos, redes sociais), e o antivírus pode reclamar.",
+      "Projeto da comunidade com um mantenedor principal e versões frequentes."
+    ],
+    "desinstalacao": {
+      "pastas": ["userData/mcp/servidores/controle-da-tela"],
+      "foraDoApp": ["Se você já rodou \"windows-mcp install\" por conta própria, apague a tarefa agendada windows-mcp-server."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": ["https://github.com/CursorTouch/Windows-MCP", "https://pypi.org/project/windows-mcp/0.9.1/"]
+  }
+}

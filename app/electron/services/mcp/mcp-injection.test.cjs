@@ -395,6 +395,53 @@ test('o que o app já gravou na configuração que o terminal lê não é entreg
   })
 })
 
+test('controle da tela: agente aberto em modo yolo não recebe, e o terminal diz por quê', async () => {
+  await fixture(async ({ registry, userData }) => {
+    await registry.save({ id: 'controle-da-tela', nome: 'Controle da tela', origem: 'catalogo:controle-da-tela', transporte: 'stdio', comando: 'node', emTodoAgente: true })
+    const build = createMcpInjection({ registry, userData })
+    const yolo = [
+      ['--dangerously-skip-permissions'],
+      ['--dangerously-bypass-approvals-and-sandbox'],
+      ['--yolo'],
+      ['--permission-mode', 'bypassPermissions'],
+      ['-a', 'never'],
+      ['-c', 'approval_policy="never"'],
+      ['--approval-mode=yolo'],
+    ]
+    for (const [i, args] of yolo.entries()) {
+      const providerId = ['claude', 'codex', 'gemini'][i % 3]
+      const recusado = build({ ids: [], providerId, sessionId: `y${i}`, env: {}, args })
+      assert.match(recusado.aviso, /modo yolo: Controle da tela/, args.join(' '))
+      assert.deepEqual(recusado.args, [])
+      recusado.dispose()
+    }
+    // Os outros MCPs seguem para o agente em yolo.
+    const junto = build({ ids: ['obs'], providerId: 'claude', sessionId: 'j', args: ['--yolo'] })
+    assert.equal(fs.readFileSync(junto.args[1], 'utf8').includes('controle-da-tela'), false)
+    assert.match(junto.aviso, /modo yolo/)
+    junto.dispose()
+
+    const normal = build({ ids: [], providerId: 'claude', sessionId: 'n', args: ['--model', 'opus', 'nunca rode com --yolo'] })
+    assert.equal(fs.readFileSync(normal.args[1], 'utf8').includes('controle-da-tela'), true)
+    assert.equal(normal.aviso, undefined)
+    normal.dispose()
+
+    // O terminal de verdade passa a linha de comando para a conferência.
+    const calls = []
+    const manager = new PtyProcessManager({
+      spawnPty: (file, args) => (calls.push(args), { pid: 1, write() {}, resize() {}, kill() {}, onData() {}, onExit() {} }),
+      platform: { name: 'linux', getDefaultShell: () => '/bin/bash' },
+      buildMcpInjection: build,
+    })
+    try {
+      manager.spawn('canvas:yolo', { command: 'claude', args: ['--dangerously-skip-permissions'], cwd: process.cwd() })
+      assert.deepEqual(calls[0], ['--dangerously-skip-permissions'])
+    } finally {
+      manager.killAll({ force: true })
+    }
+  })
+})
+
 test('spawn: so quem tem mcpIds recebe os MCPs; args originais ficam intactos e a saida da sessao apaga o arquivo', async () => {
   await fixture(({ build }) => {
     const calls = []

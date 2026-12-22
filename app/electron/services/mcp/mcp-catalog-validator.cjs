@@ -17,6 +17,8 @@ const validarOficial = ajv.compile(esquemaOficial)
 const validarFelixo = ajv.compile(esquemaFelixo)
 
 const COM_LATEST = /[@:]latest(?![\w.-])/i
+// O Windows-MCP inteiro é acesso total ao computador: o que repete o shell ou lê segredo não passa.
+const NUNCA_NA_TELA = ['PowerShell', 'FileSystem', 'Registry', 'Process', 'App', 'Clipboard']
 
 /**
  * Confere uma entrada do catálogo de MCPs: o `server.json` contra o schema
@@ -100,6 +102,14 @@ function regrasCruzadas(entrada, { id, pasta }) {
   for (const campo of declarados) {
     if (campo.isSecret && !guiados.has(campo.name)) {
       erros.push(`O segredo "${campo.name}" está no server.json e falta em felixo.segredos, com comoObter.`)
+    }
+  }
+  if (instalacao.pacote === 'windows-mcp') {
+    const livres = NUNCA_NA_TELA.filter((ferramenta) => !felixo.ferramentasBloqueadas?.includes(ferramenta))
+    if (livres.length) erros.push(`O Windows-MCP só entra com estas ferramentas bloqueadas: ${livres.join(', ')}.`)
+    const telemetria = declarados.find((campo) => campo.name === 'ANONYMIZED_TELEMETRY')
+    if ((telemetria?.value ?? telemetria?.default) !== 'false') {
+      erros.push('O Windows-MCP só entra com ANONYMIZED_TELEMETRY "false".')
     }
   }
   if (felixo.autorizacao.tipo === 'chave' && guiados.size === 0) {

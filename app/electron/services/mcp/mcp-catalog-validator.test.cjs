@@ -10,6 +10,7 @@ const { ID_PATTERN, SECRET_NAME_PATTERN, EXECUCOES } = require('./mcp-registry.c
 const esquema = require('./mcp-catalog-entry.schema.json')
 
 const PASTA = path.join(__dirname, '..', '..', '..', 'resources', 'mcp-catalogo')
+const { FERRAMENTAS } = require('./tela-mcp.cjs')
 const arquivos = fs.readdirSync(PASTA).filter((nome) => nome.endsWith('.json'))
 
 function ler(nome) {
@@ -219,6 +220,25 @@ test('versão 2: o exemplo errado de cada tipo é recusado em português', () =>
   const comPacote = BASE_SEM_SERVIDOR(NOVOS.recusado)
   comPacote.remotes = [{ type: 'streamable-http', url: 'https://x/mcp' }]
   assert.match(validarEntrada(comPacote).join('\n'), /não tem servidor/)
+})
+
+test('Windows-MCP só entra sem shell, registro, arquivos, programas e área de transferência, e sem telemetria', () => {
+  const erro = (mudar) => {
+    const entrada = ler('controle-da-tela.json')
+    mudar(entrada, entrada.felixo)
+    return validarEntrada(entrada, { id: 'controle-da-tela', pasta: PASTA }).join('\n')
+  }
+  assert.equal(erro(() => {}), '')
+  for (const proibida of ['PowerShell', 'FileSystem', 'Registry', 'Process', 'App', 'Clipboard']) {
+    assert.match(erro((_, felixo) => (felixo.ferramentasBloqueadas = felixo.ferramentasBloqueadas.filter((nome) => nome !== proibida))), new RegExp(proibida))
+  }
+  const variaveis = (entrada) => entrada.packages[0].environmentVariables
+  assert.match(erro((entrada) => (variaveis(entrada)[0].default = 'true')), /ANONYMIZED_TELEMETRY/)
+  assert.match(erro((entrada) => variaveis(entrada).shift()), /ANONYMIZED_TELEMETRY/)
+  // A entrada e o intermediário dizem a mesma lista.
+  const entrada = ler('controle-da-tela.json')
+  assert.equal(variaveis(entrada).find((campo) => campo.name === 'WINDOWS_MCP_TOOLS').default, FERRAMENTAS.join(','))
+  assert.equal(entrada.felixo.ferramentasBloqueadas.some((nome) => FERRAMENTAS.includes(nome)), false)
 })
 
 test('versão 2: avançado, aceite de termos e job longo entram no servidor; wheel exige hash e árvore', () => {

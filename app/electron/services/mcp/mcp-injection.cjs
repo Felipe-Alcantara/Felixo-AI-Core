@@ -10,9 +10,11 @@ const { buildGeminiHome, cleanupGeminiHomes } = require('./gemini-home.cjs')
 const { comConfirmacao } = require('./github-mcp.cjs')
 const { CHROME_DEVTOOLS, secretVariable } = require('./mcp-registry.cjs')
 const { detectarStorybook, servidorDoStorybook } = require('./storybook-mcp.cjs')
+const { ID: ID_DA_TELA } = require('./tela-mcp.cjs')
 
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
-
+// Controle da tela só vai para agente que pergunta antes de agir.
+const SEM_YOLO = new Set([`catalogo:${ID_DA_TELA}`])
 /** Entradas do catálogo que também chegam à CLI por plugin ou extensão com o mesmo nome. */
 const TAMBEM_PLUGIN = new Set(['context7', 'vercel'])
 
@@ -256,6 +258,12 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     const semSuporte = pedidos.filter((server) => server.agentesSemSuporte?.includes(providerId))
     pedidos = pedidos.filter((server) => !semSuporte.includes(server))
     const recusa = semSuporte.map((server) => `Este agente ainda não consegue entrar no conector "${server.nome}", então ele não foi entregue.`)
+    // Recusa dita no terminal: sem isso a pessoa só veria a ferramenta faltando.
+    const recusados = semConfirmacao(pedido) ? pedidos.filter((server) => SEM_YOLO.has(server.origem)) : []
+    pedidos = pedidos.filter((server) => !recusados.includes(server))
+    if (recusados.length) {
+      recusa.push(`Não entregue porque este agente está no modo yolo: ${recusados.map((server) => server.nome).join(', ')}. Abra o agente sem yolo.`)
+    }
     // Codex e Gemini já leem o que o app gravou na configuração; o Claude troca a entrada pela da sessão.
     if (pedidos.length > 0 && providerId !== 'claude') {
       const gravados = owned(providerId, terminalEnv)
@@ -358,10 +366,13 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
   }
 }
 
-/** Argumentos com que as CLIs agem sem perguntar: o yolo de cada uma e o `never` do Codex. */
+/**
+ * O terminal foi aberto sem pedir aprovação (o yolo de cada CLI e o `never` do Codex)? Vale a linha
+ * de comando; a configuração própria da CLI não é lida.
+ */
 function semConfirmacao(args) {
   return args.some((arg) =>
-    /^(--yolo|--dangerously-(skip-permissions|bypass-approvals-and-sandbox)|(--permission-mode=)?bypassPermissions|(--approval-mode=)?yolo|(--ask-for-approval=)?never)$|(approval_policy="?never|sandbox_mode="?danger-full-access)/.test(String(arg)),
+    /^(--yolo|-y|--full-auto|--dangerously-.+|(--permission-mode=)?bypassPermissions|(--approval-mode=)?yolo|(--ask-for-approval=)?never)$|(approval_policy="?never|sandbox_mode="?danger-full-access)/.test(String(arg)),
   )
 }
 

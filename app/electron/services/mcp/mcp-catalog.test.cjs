@@ -902,6 +902,27 @@ test('a limpeza da abertura apaga sobra de instalação e preserva a que está e
   assert.ok(pastas().some((nome) => nome.endsWith('obs-mcp')))
 })
 
+test('controle da tela: o agente abre o intermediário, sem as ferramentas de shell e fora das CLIs', async () => {
+  const instalar = async ({ pasta, plano }) => ({ comando: path.join(pasta, 'Scripts', `${plano.comando}.exe`), args: plano.args, env: {} })
+  const { catalog, registry } = montar({ instalar, platformName: 'win32' })
+  assert.equal((await catalog.preparar('controle-da-tela')).ok, true)
+  const server = await catalog.concluir('controle-da-tela')
+
+  const [copia, programa, ...args] = server.args
+  assert.equal(server.comando, process.execPath)
+  assert.equal(path.basename(copia), 'tela-mcp.cjs')
+  assert.equal(fs.existsSync(copia), true)
+  assert.equal(path.basename(programa), 'windows-mcp.exe')
+  assert.deepEqual(args, ['serve', '--transport', 'stdio'])
+  assert.equal(server.env.ELECTRON_RUN_AS_NODE, '1')
+  assert.equal(server.env.ANONYMIZED_TELEMETRY, 'false')
+  assert.equal(server.gravarNasClis, false)
+  const resolvido = registry.resolve(['controle-da-tela'])
+  assert.match(claudeInjection(resolvido, 'x.json').args.at(-1), /mcp__controle-da-tela__PowerShell,/)
+  assert.ok(codexInjection(resolvido).args.join(' ').includes('mcp_servers.controle-da-tela.disabled_tools='))
+  assert.ok(geminiServers(resolvido).mcpServers['controle-da-tela'].excludeTools.includes('Registry'))
+})
+
 test('entrada sem servidor aparece na vitrine e não é instalável', async () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-v2-'))
   const catalogDir = path.join(userData, 'catalogo')

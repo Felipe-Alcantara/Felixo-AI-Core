@@ -15,6 +15,7 @@ const path = require('node:path')
 const { validarEntrada } = require('./mcp-catalog-validator.cjs')
 const { detectarNavegador } = require('./mcp-installers.cjs')
 const { temConector, temPlugin, TAMBEM_PLUGIN } = require('./mcp-injection.cjs')
+const { ID: ID_DA_TELA, instalarIntermediario } = require('./tela-mcp.cjs')
 
 const ORIGEM = 'catalogo:'
 const AGENTES = ['claude', 'codex', 'gemini']
@@ -151,6 +152,8 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         fs.mkdirSync(pasta, { recursive: true })
         launch = await install({ plano, pasta, catalogDir, entrada, signal: controller.signal, onLog })
         if (entrada.felixo.navegador === true) launch = await comNavegador(launch, { id, pasta, signal: controller.signal, onLog })
+        // Um agente por vez e só as ferramentas de tela: quem o agente abre é o intermediário.
+        if (id === ID_DA_TELA && !entrada.felixo.naoCurado) launch = instalarIntermediario(launch, pasta)
       }
       if (controller.signal.aborted) throw new Error('A instalação foi cancelada.')
       // Pasta de dados com o mesmo nome da instalação: trocar de conta ou desistir não mexe no login em uso.
