@@ -607,6 +607,14 @@ npm run test:frontend
 runner Node portável; as integrações `*.integration.test.cjs` são executadas
 por `npm run test:native`.
 
+Antes dos testes, o `pretest` (`scripts/preparar-node-pty.cjs`) só recompila o
+`node-pty` se o binário nativo não carregar. Num worktree cujo `app/node_modules` é
+um link (junction ou symlink) para o de outro checkout, ele nunca recompila: o npm
+trataria o pacote como link e rodaria também o `prepare` dele, que regrava o `lib`
+publicado para todos que usam a pasta. Se o binário não carregar ali, o `npm test`
+para e pede `npm run rebuild:node` no checkout dono do `node_modules`; não rode esse
+comando nem `npm rebuild` dentro do worktree ligado.
+
 Nenhum teste fica preso em silêncio no `npm test`. Cada arquivo tem 5 minutos
 (`scripts/test-support/prazo-por-arquivo.cjs`): estourado o prazo, a saída diz
 `[test] prazo de 300 s estourado em <arquivo>` e os testes em andamento (ou que
