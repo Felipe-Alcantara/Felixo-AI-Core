@@ -853,7 +853,7 @@ test('registro de sessoes: spawn, Enter, kill e saida chegam so como metadados',
     manager: { ...manager, has: () => true },
     sessionLog: {
       start: (info) => log.push(['start', info.sessionId, info.args, info.responsible]),
-      interaction: (id, chars) => log.push(['interaction', id, chars]),
+      interaction: (id, chars, insertion) => log.push(['interaction', id, chars, insertion?.source]),
       end: (id, reason) => log.push(['end', id, reason]),
       setCliSession: () => {},
     },
@@ -864,12 +864,15 @@ test('registro de sessoes: spawn, Enter, kill e saida chegam so como metadados',
   await invoke('pty:write', { sessionId: 's1', data: 'senha-secreta' }) // sem Enter: nada
   await invoke('pty:write', { sessionId: 's1', data: '\r' })
   await invoke('pty:write', { sessionId: 's1', data: '\x1b[200~linha\r\x1b[201~' }) // colagem: não envia
+  await invoke('pty:write', { sessionId: 's1', data: '\r', insertion: { source: 'catalog' } })
+  await invoke('pty:write', { sessionId: 's1', data: '\r', automatic: true }) // aceite de tela do app
   await invoke('pty:kill', { sessionId: 's1' })
   exit({ exitCode: 0 })
 
   assert.deepEqual(log, [
     ['start', 's1', ['--model', 'opus'], 'Ana'],
-    ['interaction', 's1', 1],
+    ['interaction', 's1', 1, undefined],
+    ['interaction', 's1', 1, 'catalog'],
     ['end', 's1', 'killed'],
   ])
 })

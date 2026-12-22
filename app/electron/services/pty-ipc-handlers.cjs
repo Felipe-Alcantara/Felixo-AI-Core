@@ -364,8 +364,11 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
           const data = String(params.data ?? '')
           const scan = scanSubmittedInput(data, sessionSubmitPaste.get(sessionId))
           sessionSubmitPaste.set(sessionId, scan.inPaste)
-          // Só o tamanho do que foi digitado; o texto nunca chega ao registro.
-          if (scan.submitted) sessionLog(() => dependencies.sessionLog.interaction(sessionId, data.length))
+          // Só o tamanho e a identidade do prompt; o texto nunca chega ao registro.
+          // `automatic`: Enter que o app aperta para aceitar uma tela da CLI, não é interação.
+          if (scan.submitted && params.automatic !== true) {
+            sessionLog(() => dependencies.sessionLog.interaction(sessionId, data.length, params.insertion))
+          }
         }
         // A sessão pode acabar com o texto pela metade: aceito não é entregue.
         delivered = (await manager.aguardarEscritas?.(sessionId)) !== false

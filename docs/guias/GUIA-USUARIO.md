@@ -371,6 +371,14 @@ aba, troca a data ou clica em **Atualizar**, e nada dele sai do app. O resultado
 das tarefas e as aprovações pendentes ainda não são registrados, então não
 aparecem.
 
+**O que o registro guarda de cada envio.** Cada Enter é marcado como digitado,
+do catálogo (prompt, skill, preset ou gerador) ou de contexto (o que o próprio
+app entrega, como passagem de responsabilidade, arquivo do canvas ou aviso de
+colaboração). Fora os digitados, fica também a identificação do que foi enviado
+(identificador, nome, origem, composição e se o app enviou sozinho), nunca o
+texto. A exportação do registro traz a contagem de cada tipo por sessão. O que
+foi registrado antes desta marcação aparece como digitado.
+
 **O que o app nunca faz sozinho.**
 
 - Trocar de conta sem a sua confirmação.

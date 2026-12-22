@@ -46,6 +46,8 @@ type Harness = {
   store: TerminalSessionStore
   /** Tudo o que foi escrito no PTY, na ordem (inclusive as teclas). */
   ptyWrites: string[]
+  /** O que cada escrita levou para o registro de sessões (`insertion`). */
+  ptyInsertions: Array<PromptInsertionMetadata | undefined>
   contextWrites: ContextWrite[]
   /** `ok`: o arquivo de contexto é gravado; `falha`: a ponte recusa (fallback inline). */
   setContextFiles: (mode: 'ok' | 'falha') => void
@@ -78,6 +80,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 async function createHarness(): Promise<Harness> {
   const ptyWrites: string[] = []
+  const ptyInsertions: Array<PromptInsertionMetadata | undefined> = []
   const contextWrites: ContextWrite[] = []
   let contextMode: 'ok' | 'falha' = 'ok'
   const writeResults: Array<{ ok: boolean; delivered?: boolean } | Error> = []
@@ -105,9 +108,10 @@ async function createHarness(): Promise<Harness> {
           sessaoId = sessionId
           return { ok: true, reused: false }
         },
-        write: async ({ data }: { data: string }) => {
+        write: async ({ data, insertion }: { data: string; insertion?: PromptInsertionMetadata }) => {
           if (encerrada) return { ok: true, delivered: false }
           ptyWrites.push(data)
+          ptyInsertions.push(insertion)
           const next = writeResults.shift() ?? { ok: true, delivered: true }
           if (next instanceof Error) throw next
           return next
@@ -146,6 +150,7 @@ async function createHarness(): Promise<Harness> {
   return {
     store,
     ptyWrites,
+    ptyInsertions,
     contextWrites,
     setContextFiles: (mode) => {
       contextMode = mode
@@ -538,6 +543,32 @@ describe('painéis só digitam: quem envia é a pessoa', () => {
       await harness.store.sendText(ID, text, { kind: origin.kind, insertion })
     }
     expect(harness.ptyWrites.map(countSubmissions)).toEqual([0, 0, 0])
+  })
+
+  it('registro de sessões: o Enter da pessoa leva a identidade do prompt, sem texto, uma vez só', async () => {
+    harness = await createHarness()
+    const { text, insertion } = ORIGINS[0].build()
+    await harness.store.sendText(ID, text, { kind: 'catalog-prompt', insertion })
+
+    harness.type('\r')
+    harness.type('\r')
+
+    const [, enter, segundoEnter] = harness.ptyInsertions
+    expect(enter).toMatchObject({ source: 'catalog', id: insertion.id, name: 'Revisão de PR' })
+    expect(enter).not.toHaveProperty('content')
+    expect(segundoEnter).toBeUndefined()
+  })
+
+  it('registro de sessões: o que o app envia leva a identidade na própria escrita, e o Enter seguinte não', async () => {
+    harness = await createHarness()
+    await harness.store.sendText(ID, 'Trabalhem juntos\r', { kind: 'collaboration' })
+
+    harness.type('\r')
+
+    const [envio, enterDaPessoa] = harness.ptyInsertions
+    expect(envio).toMatchObject({ source: 'collaboration' })
+    expect(envio).not.toHaveProperty('content')
+    expect(enterDaPessoa).toBeUndefined()
   })
 
   it('prompt só digitado e abandonado com Ctrl+C: o próximo pedido é da pessoa, sem o nome dele', async () => {

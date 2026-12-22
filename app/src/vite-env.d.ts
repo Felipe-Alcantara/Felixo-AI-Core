@@ -687,6 +687,10 @@ declare global {
         write: (params: {
           sessionId: string
           data: string
+          /** Identidade do prompt que este Enter envia (sem o texto), para o registro de sessões. */
+          insertion?: PromptInsertionMetadata
+          /** Tecla que o app aperta sozinho (aceite de tela da CLI): fora do registro. */
+          automatic?: boolean
         }) => Promise<CliInvokeResult & { delivered?: boolean }>
         resize: (params: {
           sessionId: string

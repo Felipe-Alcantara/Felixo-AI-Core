@@ -92,6 +92,8 @@ type Harness = {
   store: TerminalSessionStore
   /** Tudo que o store escreveu no PTY, na ordem. */
   writes: string[]
+  /** As mesmas escritas com o que vai junto para o registro de sessões. */
+  writeParams: Array<{ data: string; insertion?: object; automatic?: boolean }>
   /** Corpos que seriam gravados pelo processo principal nos arquivos temporários. */
   contextBodies: string[]
   /** Entrega bytes da CLI para o terminal do store, como a ponte faria. */
@@ -155,6 +157,7 @@ function createHarness(
   } = {},
 ): Harness {
   const writes: string[] = []
+  const writeParams: Harness['writeParams'] = []
   const contextBodies: string[] = []
   const dataListeners = new Set<(event: { sessionId: string; data: string }) => void>()
   const exitListeners = new Set<(event: { sessionId: string; exitCode: number; signal?: number }) => void>()
@@ -210,8 +213,9 @@ function createHarness(
           if (spawnResult instanceof Error) throw spawnResult
           return spawnResult
         },
-        write: async ({ data }: { data: string }) => {
-          writes.push(data)
+        write: async (params: Harness['writeParams'][number]) => {
+          writes.push(params.data)
+          writeParams.push(params)
           return { ok: true, delivered: true }
         },
         resize: async () => {},
@@ -257,6 +261,7 @@ function createHarness(
   return {
     store,
     writes,
+    writeParams,
     contextBodies,
     spawnArgs,
     spawnRequests,
@@ -473,6 +478,8 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     expect(harness.writes).toContain('\x1b[B')
     expect(harness.writes).toContain('\r')
     expect(harness.writes.indexOf('\x1b[B')).toBeLessThan(harness.writes.indexOf('\r'))
+    // Enter do app, não da pessoa: fora do registro de sessões.
+    expect(harness.writeParams.find((params) => params.data === '\r')?.automatic).toBe(true)
   })
 
   it('reenvia o aceite enquanto o aviso continuar na tela', async () => {
@@ -509,6 +516,18 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
   // modo yolo a dispensava — o contexto inicial era digitado dentro deste
   // menu de "No, exit / Yes, I trust this folder" e a sessão começava sem
   // contexto nenhum. Ver `isClaudeTrustPrompt`.
+  it('o Enter separado do contexto inicial leva a identidade dele, sem o texto', async () => {
+    harness = createHarness('Revise o módulo de pagamentos\r')
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(READY_PROMPT)
+
+    await vi.advanceTimersByTimeAsync(5000)
+
+    const envio = harness.writeParams.find((params) => params.data === '\r')
+    expect(envio?.insertion).toMatchObject({ source: 'handoff', autoSubmit: true })
+    expect(envio?.insertion).not.toHaveProperty('content')
+  })
+
   it('não escreve o contexto dentro da checagem de confiança de workspace', async () => {
     harness = createHarness()
     harness.feed(BOOT_ESCAPES)

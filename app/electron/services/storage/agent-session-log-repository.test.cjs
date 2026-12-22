@@ -89,6 +89,54 @@ test(
 )
 
 test(
+  'registro de sessoes: exportacao separa digitado, catalogo e contexto, sem o texto de nenhum',
+  { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
+  () => {
+    const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-log-'))
+    const database = createStorageDatabase({ databaseDir })
+    const repo = createAgentSessionLogRepository(database, { now: () => new Date('2026-11-17T10:00:00.000Z') })
+    const insertion = (source, extra = {}) => ({
+      id: `${source}-1`, source, combinedNames: [], autoSubmit: false,
+      timestamp: '2026-11-17T09:00:00.000Z', content: 'texto-do-prompt', ...extra,
+    })
+    try {
+      repo.start({ sessionId: 'pty-1', command: 'claude' })
+      repo.interaction('pty-1', 30)
+      repo.interaction('pty-1', 30, insertion('manual', { id: 'manual-x' }))
+      const catalogo = insertion('catalog', { id: 'p1', name: 'Revisão de PR', combinedNames: ['Revisão de PR'] })
+      repo.interaction('pty-1', 1, catalogo)
+      repo.interaction('pty-1', 1, catalogo) // o app repetiu o Enter: conta uma vez
+      repo.interaction('pty-1', 1, { ...catalogo, timestamp: '2026-11-17T09:30:00.000Z' }) // inserido de novo
+      repo.interaction('pty-1', 1, insertion('skill', { id: 's1', name: 'Revisor' }))
+      repo.interaction('pty-1', 1, insertion('handoff', { autoSubmit: true }))
+      repo.interaction('pty-1', 1, insertion('inventada', { name: 'x' })) // origem desconhecida do app: digitado
+
+      const [session] = repo.listSessions()
+      assert.deepEqual(
+        [session.interactions, session.interactions_manual, session.interactions_catalog, session.interactions_context],
+        [7, 3, 3, 1],
+      )
+      assert.deepEqual(session.prompts, [
+        { kind: 'catalog', source: 'catalog', id: 'p1', name: 'Revisão de PR', names: ['Revisão de PR'], auto_submit: false, count: 2 },
+        { kind: 'catalog', source: 'skill', id: 's1', name: 'Revisor', names: [], auto_submit: false, count: 1 },
+        { kind: 'context', source: 'handoff', id: 'handoff-1', name: null, names: [], auto_submit: true, count: 1 },
+      ])
+      const [day] = repo.aggregate({ bucket: 'day' })
+      assert.deepEqual([day.interactions, day.interactions_manual, day.interactions_catalog, day.interactions_context], [7, 3, 3, 1])
+
+      const [header, row] = repo.exportPeriod({ format: 'csv' }).split('\r\n')
+      assert.ok(header.endsWith('interactions,interactions_manual,interactions_catalog,interactions_context'))
+      assert.ok(row.endsWith(',7,3,3,1'))
+      const stored = database.connection.prepare('SELECT * FROM agent_interactions').all()
+      assert.doesNotMatch(JSON.stringify(stored) + repo.exportPeriod(), /texto-do-prompt|manual-x/)
+    } finally {
+      database.close?.()
+      fs.rmSync(databaseDir, { recursive: true, force: true })
+    }
+  },
+)
+
+test(
   'retencao poda sessoes com mais de dois anos',
   { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
   () => {

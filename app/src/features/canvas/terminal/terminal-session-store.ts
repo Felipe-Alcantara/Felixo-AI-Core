@@ -58,6 +58,7 @@ import {
   promptRequestsSubmission,
   toPromptInsertionMetadata,
   type PromptInsertion,
+  type PromptInsertionMetadata,
 } from '../../shared/types/prompt-insertion'
 import { prepareHandoffTranscript } from '../services/terminal-handoff'
 import {
@@ -1186,7 +1187,14 @@ export class TerminalSessionStore {
     // commit the buffer as the last prompt. Shift+Enter sends LF via the custom
     // handler above and never reaches here, so it correctly keeps building.
     terminal.onData((data) => {
-      void pty.write({ sessionId: session.ptySessionId, data })
+      // O Enter da pessoa envia um prompt que o app só digitou: a identidade dele vai junto, para o
+      // registro de sessões. O que o app já enviou levou a identidade na própria escrita.
+      const pending = data.includes('\r') ? session.pendingPromptInsertions[0] : undefined
+      void pty.write({
+        sessionId: session.ptySessionId,
+        data,
+        ...(pending && !pending.autoSubmit ? { insertion: toPromptInsertionMetadata(pending) } : {}),
+      })
 
       // O `onData` do xterm carrega duas coisas diferentes: o que a pessoa
       // digita e as respostas que o próprio terminal dá às perguntas da CLI
@@ -1763,10 +1771,20 @@ export class TerminalSessionStore {
   }
 
   /** Fire-and-forget PTY writes must not become unhandled rejections on teardown. */
-  private writePtySafely(session: Session, data: string): void {
+  private writePtySafely(
+    session: Session,
+    data: string,
+    record?: { insertion?: PromptInsertionMetadata; automatic?: boolean },
+  ): void {
     void Promise.resolve()
-      .then(() => window.felixo?.pty?.write({ sessionId: session.ptySessionId, data }))
+      .then(() => window.felixo?.pty?.write({ sessionId: session.ptySessionId, data, ...record }))
       .catch(() => {})
+  }
+
+  /** O Enter do contexto inicial vai separado do texto; a repetição dele conta uma vez só. */
+  private submitInitialText(session: Session, submit: string): void {
+    const insertion = session.initialTextInsertion
+    this.writePtySafely(session, submit, insertion && { insertion: toPromptInsertionMetadata(insertion) })
   }
 
   /** Writes text into the PTY exactly as if the person had typed it. */
@@ -1902,6 +1920,7 @@ export class TerminalSessionStore {
         ptyResult = await window.felixo?.pty?.write({
           sessionId: session.ptySessionId,
           data: delivered,
+          insertion: toPromptInsertionMetadata(insertion),
         })
       } catch (error) {
         undoInlineWarning()
@@ -2916,7 +2935,7 @@ export class TerminalSessionStore {
       // user submission after the TUI has consumed the text.
       setTimeout(() => {
         if (!session.disposed) {
-          this.writePtySafely(session, submit)
+          this.submitInitialText(session, submit)
           this.confirmSubmission(session, submission.text, submit)
         }
       }, INITIAL_TEXT_SUBMIT_DELAY_MS)
@@ -3098,7 +3117,7 @@ export class TerminalSessionStore {
         return
       }
 
-      this.writePtySafely(session, submit)
+      this.submitInitialText(session, submit)
       this.confirmSubmission(session, text, submit, attempt + 1)
     }, SUBMIT_RETRY_DELAY_MS)
   }
@@ -3365,7 +3384,7 @@ export class TerminalSessionStore {
 
     setTimeout(() => {
       if (!session.disposed) {
-        this.writePtySafely(session, '\r')
+        this.writePtySafely(session, '\r', { automatic: true })
       }
     }, SCREEN_ACCEPT_DELAY_MS)
 
@@ -3637,7 +3656,7 @@ export class TerminalSessionStore {
         if (session.disposed) {
           return
         }
-        this.writePtySafely(session, '\r')
+        this.writePtySafely(session, '\r', { automatic: true })
         this.acceptClaudeDecisionScreen(session, isStillShowing, attempt + 1)
       }, KEY_SEQUENCE_DELAY_MS)
     }, SCREEN_ACCEPT_DELAY_MS)

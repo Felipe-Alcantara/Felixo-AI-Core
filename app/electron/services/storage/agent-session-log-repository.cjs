@@ -18,7 +18,11 @@ const BUCKETS = {
 const CSV_COLUMNS = [
   'id', 'agent', 'model', 'effort', 'fast', 'account_id', 'project', 'user_id', 'responsible',
   'started_at', 'ended_at', 'ended_reason', 'wall_ms', 'active_ms', 'interactions',
+  'interactions_manual', 'interactions_catalog', 'interactions_context',
 ]
+// Origem da inserção (prompt-insertion.ts) -> tipo. Catálogo é o que a pessoa escolheu pronto no app.
+const CATALOG_SOURCES = new Set(['catalog', 'skill', 'preset', 'generator'])
+const CONTEXT_SOURCES = new Set(['file', 'system', 'handoff', 'collaboration', 'rename', 'unknown'])
 
 /** Lê modelo, esforço e fast dos argumentos de launch (`agent-launch-options.ts`). */
 function parseLaunchArgs(args) {
@@ -35,10 +39,32 @@ function parseLaunchArgs(args) {
   }
 }
 
-/** Nome livre do responsável: texto curto sem quebra de linha; vazio vira nulo. */
-function cleanResponsible(value) {
-  const text = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 60) : ''
+/** Rótulo vindo de fora: texto curto sem quebra de linha; vazio vira nulo. */
+function cleanLabel(value, max) {
+  const text = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : ''
   return text || null
+}
+
+/**
+ * Tipo e identidade a gravar para a inserção que o renderer mandou. Copia só os campos de
+ * identidade, um a um: o texto nunca entra, mesmo que venha junto. Digitado não tem identidade.
+ */
+function interactionIdentity(insertion) {
+  const source = insertion?.source
+  const kind = CATALOG_SOURCES.has(source) ? 'catalog' : CONTEXT_SOURCES.has(source) ? 'context' : 'manual'
+  if (kind === 'manual') return { kind, source: null, id: null, name: null, names: null, autoSubmit: null }
+  const names = (Array.isArray(insertion.combinedNames) ? insertion.combinedNames : [])
+    .slice(0, 50)
+    .map((name) => cleanLabel(name, 120))
+    .filter(Boolean)
+  return {
+    kind,
+    source,
+    id: cleanLabel(insertion.id, 500),
+    name: cleanLabel(insertion.name, 120),
+    names: names.length ? JSON.stringify(names) : null,
+    autoSubmit: insertion.autoSubmit === true ? 1 : 0,
+  }
 }
 
 const NO_RESPONSIBLE = 'Sem responsável'
@@ -96,9 +122,12 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
   }
   // id do PTY -> id da linha aberta (o id do PTY se reaproveita a cada reabertura do bloco).
   const open = new Map()
+  // Linha aberta -> última inserção contada: o app repete o Enter quando ele se perde.
+  const lastInsertion = new Map()
   const iso = () => now().toISOString()
 
   function endRow(id, reason) {
+    lastInsertion.delete(id)
     connection
       .prepare('UPDATE agent_sessions SET ended_at = ?, ended_reason = ? WHERE id = ? AND ended_at IS NULL')
       .run(iso(), reason, id)
@@ -119,17 +148,30 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
         .run(
           id, sessionId, agentFromCommand(command, providerId), providerId ?? null, launch.model, launch.effort,
           launch.fast ? 1 : 0, accountId ?? null, cwd ? path.basename(String(cwd)) : null, userId, iso(),
-          cleanResponsible(responsible),
+          cleanLabel(responsible, 60),
         )
       open.set(sessionId, id)
       return id
     },
-    interaction(sessionId, chars) {
+    interaction(sessionId, chars, insertion) {
       const id = open.get(sessionId)
       if (!id) return
+      const prompt = interactionIdentity(insertion)
+      if (prompt.kind !== 'manual') {
+        const key = `${prompt.id}|${insertion.timestamp}`
+        if (lastInsertion.get(id) === key) return
+        lastInsertion.set(id, key)
+      }
       connection
-        .prepare('INSERT INTO agent_interactions (session_id, at, kind, chars) VALUES (?, ?, ?, ?)')
-        .run(id, iso(), 'manual', Math.max(0, Math.trunc(Number(chars) || 0)))
+        .prepare(
+          `INSERT INTO agent_interactions
+             (session_id, at, kind, chars, source, prompt_id, prompt_name, prompt_names, auto_submit)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          id, iso(), prompt.kind, Math.max(0, Math.trunc(Number(chars) || 0)),
+          prompt.source, prompt.id, prompt.name, prompt.names, prompt.autoSubmit,
+        )
     },
     setCliSession(sessionId, ref) {
       const id = open.get(sessionId)
@@ -145,6 +187,7 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
     /** Fecha o que ficou aberto (app fechado ou caído) e poda o que passou da retenção. */
     closeOpen(reason = 'app_closed') {
       open.clear()
+      lastInsertion.clear()
       const info = connection
         .prepare('UPDATE agent_sessions SET ended_at = ?, ended_reason = ? WHERE ended_at IS NULL')
         .run(iso(), reason)
@@ -152,14 +195,28 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
       connection.prepare('DELETE FROM agent_sessions WHERE started_at < ?').run(cutoff)
       return Number(info.changes ?? 0)
     },
-    /** Uma linha por sessão, com duração de relógio, tempo ativo e número de interações. */
+    /** Uma linha por sessão, com duração de relógio, tempo ativo e interações por tipo. */
     listSessions({ from, to } = {}) {
       const sessions = connection
         .prepare('SELECT * FROM agent_sessions WHERE started_at >= ? AND started_at < ? ORDER BY started_at')
         .all(from ?? '0000', to ?? '9999')
-      const stamps = connection.prepare('SELECT at FROM agent_interactions WHERE session_id = ? ORDER BY at')
+      const interactions = connection.prepare('SELECT * FROM agent_interactions WHERE session_id = ? ORDER BY at')
       return sessions.map((row) => {
-        const times = stamps.all(row.id).map((r) => Date.parse(r.at))
+        const records = interactions.all(row.id)
+        const times = records.map((r) => Date.parse(r.at))
+        const kinds = { manual: 0, catalog: 0, context: 0 }
+        const prompts = new Map()
+        for (const r of records) {
+          kinds[r.kind] += 1
+          if (r.kind === 'manual') continue
+          const key = JSON.stringify([r.source, r.prompt_id, r.prompt_name, r.prompt_names, r.auto_submit])
+          const prompt = prompts.get(key) ?? {
+            kind: r.kind, source: r.source, id: r.prompt_id, name: r.prompt_name,
+            names: r.prompt_names ? JSON.parse(r.prompt_names) : [], auto_submit: r.auto_submit === 1, count: 0,
+          }
+          prompt.count += 1
+          prompts.set(key, prompt)
+        }
         let active = 0
         for (let i = 1; i < times.length; i += 1) {
           const gap = times[i] - times[i - 1]
@@ -171,6 +228,8 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
           account_id: row.account_id, project: row.project, user_id: row.user_id, responsible: row.responsible ?? null,
           started_at: row.started_at, ended_at: row.ended_at, ended_reason: row.ended_reason,
           wall_ms: Math.max(0, end - Date.parse(row.started_at)), active_ms: active, interactions: times.length,
+          interactions_manual: kinds.manual, interactions_catalog: kinds.catalog, interactions_context: kinds.context,
+          prompts: [...prompts.values()],
         }
       })
     },
@@ -178,11 +237,15 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
     aggregate({ from, to, bucket = 'day' } = {}) {
       const format = BUCKETS[bucket]
       if (!format) throw new Error(`Periodo invalido: ${bucket}`)
+      const countBy = (where) => `SUM((SELECT COUNT(*) FROM agent_interactions i WHERE i.session_id = s.id AND ${where}))`
       return connection
         .prepare(
           `SELECT strftime('${format}', s.started_at) AS period, s.agent AS agent, s.model AS model,
                   COUNT(*) AS sessions,
-                  SUM((SELECT COUNT(*) FROM agent_interactions i WHERE i.session_id = s.id)) AS interactions
+                  ${countBy('1')} AS interactions,
+                  ${countBy("i.kind = 'manual'")} AS interactions_manual,
+                  ${countBy("i.kind = 'catalog'")} AS interactions_catalog,
+                  ${countBy("i.kind = 'context'")} AS interactions_context
            FROM agent_sessions s
            WHERE s.started_at >= ? AND s.started_at < ?
            GROUP BY period, agent, model ORDER BY period, agent, model`,
@@ -209,7 +272,7 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
       const sessions = this.listSessions({ from, to })
       return { generatedAt: iso(), from: from ?? null, to: to ?? null, sessions: sessions.length, people: summarizeSessions(sessions) }
     },
-    /** Conteúdo exportável; nunca inclui texto de prompt (a tabela nem o guarda). */
+    /** Conteúdo exportável; nunca inclui texto de prompt (a tabela nem o guarda). A identidade vai só no JSON. */
     exportPeriod({ from, to, format = 'json' } = {}) {
       const sessions = this.listSessions({ from, to })
       if (format === 'csv') {
