@@ -115,7 +115,8 @@ reutilizável; clique manual não deixa rastro.
 notion-tasks perfis listar
 ```
 
-O perfil ativo salvo na CLI **vence o `NOTION_TOKEN` do ambiente**, em silêncio.
+O perfil ativo salvo na CLI **vence o `NOTION_TOKEN` do ambiente**, em silêncio, salvo com
+`NOTION_SEM_PERFIL=1` (o app liga essa variável no terminal que ele abre com uma conexão).
 Confira o workspace antes de concluir que a página não foi compartilhada.
 Use `--perfil <alias>` para uma execução pontual.
 

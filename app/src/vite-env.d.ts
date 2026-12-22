@@ -928,7 +928,7 @@ declare global {
           databaseId?: string
           dataSourceId?: string
         }) => Promise<CliInvokeResult & { id?: string; archived?: boolean; dataSourceId?: string }>
-        /** Diagnóstico da CLI `notion-tasks` (sem token): instalada? antiga? perfil ativo vence o token do app. */
+        /** Diagnóstico da CLI `notion-tasks` (sem token): instalada? antiga? com perfil ativo que ainda venceria o token do app? */
         cliStatus: () => Promise<CliInvokeResult & { cli?: NotionCliStatus }>
         /** Instala ou atualiza a CLI pelo pipx; só chamar depois de a pessoa confirmar. */
         installCli: () => Promise<CliInvokeResult & { cli?: NotionCliStatus }>

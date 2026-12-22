@@ -1267,7 +1267,7 @@ export const notionTasksTool: InventoryElement = {
       locator: 'aria-label={`Enviar ${task.title} para um agente`}',
       kind: 'button',
       effect: 'Um por linha, só quando o bloco recebe onSendToAgent: confere a CLI notion-tasks (notion:cli:status); ausente ou anterior à 0.5.0, pergunta (window.confirm) e instala com o pipx (notion:cli:install) antes de seguir, lê o corpo (notion:tasks:content) e abre um terminal do preset "Tasks do Notion" com a task no contexto inicial (arquivo) e a conexão do app; o main põe o token da conexão em NOTION_TOKEN só no ambiente desse terminal (cofre safeStorage).',
-      failure: `role="alert": quem recusa a instalação vê "A CLI notion-tasks não está instalada neste computador. Instale com "pipx install notion-automacoes" e envie de novo."; instalação que falha mostra o motivo (sem pipx, erro do pipx ou versão antiga ainda na frente do PATH); com perfil ativo na CLI, o aviso diz que ele vence a conexão do app.`,
+      failure: `role="alert": quem recusa a instalação vê "A CLI notion-tasks não está instalada neste computador. Instale com "pipx install notion-automacoes" e envie de novo."; instalação que falha mostra o motivo (sem pipx, erro do pipx ou versão antiga ainda na frente do PATH); com perfil ativo numa CLI que ainda não respeita NOTION_SEM_PERFIL, o aviso diz que ele vence a conexão do app.`,
       disabledWhen: 'Enquanto a linha está ocupada.',
     },
     {

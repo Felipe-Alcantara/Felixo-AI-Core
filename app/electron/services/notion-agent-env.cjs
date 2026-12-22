@@ -27,18 +27,19 @@ function createNotionAgentEnv({ getConnectionStore } = {}) {
   return function buildNotionEnv(connectionId) {
     if (typeof connectionId !== 'string' || !connectionId.trim()) return null
     const credential = getConnectionStore?.()?.getCredential(connectionId.trim())
-    return credential?.token ? { NOTION_TOKEN: credential.token } : null
+    // NOTION_SEM_PERFIL: sem ela, o perfil ativo salvo na CLI venceria a conexao escolhida no app.
+    return credential?.token ? { NOTION_TOKEN: credential.token, NOTION_SEM_PERFIL: '1' } : null
   }
 }
 
 /**
  * Diagnostico da CLI sem token: `perfis listar` so le o arquivo local de perfis
- * (o token sai mascarado e nem e repassado). O perfil ativo importa porque a
- * CLI o aplica DEPOIS do ambiente: ele vence o `NOTION_TOKEN` entregue pelo app.
+ * (o token sai mascarado e nem e repassado). A CLI que respeita `NOTION_SEM_PERFIL`
+ * responde sem perfil ativo; na antiga ele aparece, e vence o `NOTION_TOKEN` do app.
  * O PATH e o mesmo dos terminais (`createCliEnv`), onde o agente vai roda-la.
  */
 async function checkNotionCli({ run = runCli, env = createCliEnv() } = {}) {
-  const cleanEnv = { ...env }
+  const cleanEnv = { ...env, NOTION_SEM_PERFIL: '1' }
   delete cleanEnv.NOTION_TOKEN
   const status = { installed: true, activeProfile: null, version: null, minVersion: MIN_VERSION, outdated: false, installHint: INSTALL_HINT }
   try {

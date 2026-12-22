@@ -8,7 +8,7 @@ test('o token da conexão vira NOTION_TOKEN; conexão ausente ou sem token não 
   const store = { getCredential: (id) => (id === 'c1' ? { token: 'ntn_segredo' } : id === 'c2' ? { token: null } : null) }
   const build = createNotionAgentEnv({ getConnectionStore: () => store })
 
-  assert.deepEqual(build('c1'), { NOTION_TOKEN: 'ntn_segredo' })
+  assert.deepEqual(build('c1'), { NOTION_TOKEN: 'ntn_segredo', NOTION_SEM_PERFIL: '1' })
   assert.equal(build('c2'), null)
   assert.equal(build('c3'), null)
   assert.equal(build(''), null)
@@ -28,6 +28,8 @@ test('o diagnóstico lê o perfil ativo sem repassar token nem o ambiente do app
   assert.deepEqual(status, { installed: true, activeProfile: 'felipe', version: null, minVersion: '0.5.0', outdated: false, installHint: 'pipx install notion-automacoes' })
   assert.deepEqual(vistos.map((visto) => visto.command), ['notion-tasks', 'notion-automacoes'])
   assert.equal(vistos.some((visto) => 'NOTION_TOKEN' in visto.env), false)
+  // Só a CLI antiga, que ignora a variável, ainda devolve o perfil ativo.
+  assert.equal(vistos[0].env.NOTION_SEM_PERFIL, '1')
   assert.ok(!JSON.stringify(status).includes('ntn_'))
 })
 
