@@ -16,7 +16,6 @@ export type UsageState = 'pendente' | 'atual' | 'antigo' | 'indisponivel'
 const WITH_SESSION_USAGE = new Set(['claude', 'codex', 'gemini'])
 const WITHOUT_WINDOW: Record<string, string> = {
   gemini: 'A Gemini CLI não publica a cota fora da sessão.',
-  antigravity: 'A Antigravity CLI não publica cota nem consumo por comando.',
   opencode: 'O Felixo ainda não lê a cota do OpenCode.',
   hermes: 'O Felixo ainda não lê a cota do Hermes.',
 }

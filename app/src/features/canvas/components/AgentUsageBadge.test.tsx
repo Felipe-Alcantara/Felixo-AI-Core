@@ -63,7 +63,8 @@ describe('selo de limite e consumo no bloco', () => {
     const [b, gemini, agy, ...resto] = [...container.querySelectorAll('.felixo-node-usage')]
     expect(b.textContent).toContain('5h 96%')
     expect(gemini.textContent).toBe('cota indisponível—')
-    expect(agy.textContent).toContain('cota indisponível')
+    // A Antigravity tem fonte de quota: sem medição, é o traço de quem ainda não consultou.
+    expect(agy.textContent).toBe('——')
     expect(resto).toHaveLength(0)
     expect(container.textContent).not.toContain(' 0%')
   })

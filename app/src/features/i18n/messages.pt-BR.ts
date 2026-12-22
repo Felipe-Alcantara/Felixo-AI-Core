@@ -167,7 +167,6 @@ export const PT_BR = {
   'limites.documentacao': 'Documentação',
   'limites.contexto': 'Pasta, permissões, nome e contexto da conversa são de cada terminal, não da conta, e por isso ficam fora daqui.',
   'limites.nota.gemini': 'O Gemini só mostra o limite dentro da própria conversa (/stats model).',
-  'limites.nota.antigravity': 'A Antigravity não informa limite.',
   'limites.vazio': 'Nenhuma ferramenta de IA encontrada neste computador.',
   'limites.carregando': 'Carregando contas…',
   'limites.soDesktop': 'Esta tela só funciona no app instalado.',

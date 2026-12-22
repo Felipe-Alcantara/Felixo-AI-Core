@@ -163,7 +163,6 @@ export const EN: Partial<Record<MessageKey, string>> = {
   'limites.documentacao': 'Documentation',
   'limites.contexto': 'Folder, permissions, name and conversation context belong to each terminal, not to the account, so they stay out of here.',
   'limites.nota.gemini': 'Gemini only shows its limit inside the conversation itself (/stats model).',
-  'limites.nota.antigravity': 'Antigravity does not report a limit.',
   'limites.vazio': 'No AI tool found on this computer.',
   'limites.carregando': 'Loading accounts…',
   'limites.soDesktop': 'This screen only works in the installed app.',

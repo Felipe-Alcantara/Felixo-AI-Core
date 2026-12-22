@@ -142,7 +142,8 @@ Perfis padrão atuais:
   num terminal. Ele fica no cofre do sistema (no Windows, o Gerenciador de
   Credenciais), não numa pasta, então vale para o usuário inteiro: a
   Antigravity não tem conta com pasta de login própria nem entra na cadeia de
-  contas.
+  contas. A quota aparece em **Limites e uso** a partir da CLI 1.5.22 (atualize
+  com `agy update`); com chave de API do Gemini não há quota de conta.
 - `OpenCode` (comando `opencode`) e `Hermes Agent` (comando `hermes`), para quem
   já os usa. Ver [OpenCode e Hermes](#opencode-e-hermes).
 

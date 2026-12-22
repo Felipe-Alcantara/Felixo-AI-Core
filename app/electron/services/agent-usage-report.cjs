@@ -170,6 +170,10 @@ function parseAgentUsage(providerId, output) {
     return { metrics: parseOpeniaCredits(safeOutput) }
   }
 
+  if (providerId === 'antigravity') {
+    return { providerId, metrics: parseAntigravityQuota(safeOutput) }
+  }
+
   const payload = parseStructuredPayload(safeOutput)
 
   if (!payload) {
@@ -190,6 +194,46 @@ function parseAgentUsage(providerId, output) {
       return true
     }),
   }
+}
+
+/**
+ * Saída de `agy usage --json` (1.5.22+): `command.data.groups[].buckets[]`. Só a
+ * fração restante, o horário, a janela e o nome do grupo saem daqui. Balde
+ * desligado ou sem fração (plano por contagem, dado ausente) fica de fora:
+ * nunca vira 0%.
+ */
+function parseAntigravityQuota(output) {
+  const payload = parseStructuredPayload(output)
+  if (payload?.status !== 'SUCCESS' || payload.command?.name !== 'usage') return []
+
+  const groups = [payload.command.data?.groups].flat().filter(Boolean)
+  const isGemini = (bucket) => String(bucket?.id).startsWith('gemini')
+  // Com grupo do Gemini, ele é a conta; os outros valem só para os modelos deles.
+  const hasGemini = groups.some((group) => [group.buckets].flat().some(isGemini))
+
+  return groups.flatMap((group) =>
+    [group.buckets].flat().flatMap((bucket) => {
+      const fraction = bucket?.remaining_fraction
+      if (bucket?.disabled === true || typeof fraction !== 'number' || !(fraction >= 0 && fraction <= 1)) return []
+
+      const remaining = Math.round(fraction * 10_000) / 100
+      const hours = /^(\d+)h$/.exec(bucket.window)?.[1]
+      const window = bucket.window === 'weekly' ? 'Janela de 7 dias' : hours ? `Janela de ${hours} horas` : String(bucket.id)
+      const name = String(group.name ?? '').replace(/\s+models$/i, '')
+
+      return [{
+        key: String(bucket.id),
+        label: name ? `${window} · ${name}` : window,
+        used: Math.round((100 - remaining) * 100) / 100,
+        limit: 100,
+        remaining,
+        unit: '%',
+        precision: 'reported',
+        resetAt: normalizeTimestamp(bucket.reset_time),
+        ...(hasGemini && !isGemini(bucket) ? { scope: 'model' } : {}),
+      }]
+    }),
+  )
 }
 
 function walkUsagePayload(value, path, metrics) {

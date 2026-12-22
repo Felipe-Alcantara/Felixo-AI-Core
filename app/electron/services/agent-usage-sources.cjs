@@ -120,12 +120,20 @@ const AGENT_USAGE_SOURCES = Object.freeze([
       args: ['models'],
       timeoutMs: 60_000,
     },
+    liveQuery: 'usage-command',
+    // Duas subidas do `agy` por consulta (login e quota): no máximo a cada 5 min.
+    scheduledRefresh: 'slow-command',
     usage: {
-      kind: 'unsupported',
-      label: 'Antigravity CLI',
-      docsUrl: 'https://antigravity.google',
+      kind: 'live-query',
+      label: 'agy usage --json',
+      command: 'agy',
+      args: ['usage', '--json'],
+      // Numa CLI anterior, "usage" pode virar mensagem ao modelo e gastar cota.
+      minVersion: '1.5.22',
+      timeoutMs: 60_000,
+      docsUrl: 'https://antigravity.google/docs/cli/commands/usage/',
       limitation:
-        'A Antigravity CLI não publica quota por comando não interativo (1.5.8): o painel só confere o login. O login dela fica no cofre do sistema, não numa pasta, então vale para o usuário inteiro da máquina.',
+        'A quota vem do `agy usage`, que pede a Antigravity CLI 1.5.22 ou mais nova (atualize com `agy update`) e não cobre chave de API. O login fica no cofre do sistema e vale para o usuário inteiro da máquina.',
     },
   },
   {

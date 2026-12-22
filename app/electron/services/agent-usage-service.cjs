@@ -37,6 +37,8 @@ const {
 } = require('./storage/agent-usage-repository.cjs')
 const { mapWithConcurrency } = require('./bounded-concurrency.cjs')
 const { getRateLimitDetails } = require('./agent-usage-backoff.cjs')
+const { parseVersionFromOutput } = require('../core/cli-detector.cjs')
+const { compareCliVersions } = require('./cli-auto-install-plan.cjs')
 
 const COMMAND_TIMEOUT_MS = 30_000
 /**
@@ -1307,17 +1309,31 @@ async function runLiveUsageCommand({
   now,
   signal,
 }) {
-  let result
-  onExternalProviderRequest()
-  try {
-    result = await runCommand({
+  const run = (args) =>
+    runCommand({
       command: source.usage.command,
-      args: [...(source.usage.args ?? [])],
+      args,
       cwd: os.homedir(),
       env: createAccountCliEnv({ providerId, profileEnv }),
-      timeoutMs: COMMAND_TIMEOUT_MS,
+      timeoutMs: source.usage.timeoutMs ?? COMMAND_TIMEOUT_MS,
       signal,
     })
+  let result
+  try {
+    // Fonte com versão mínima: sem a versão conferida, o comando de uso não roda.
+    const check = source.usage.minVersion ? await run(['--version']) : null
+    if (check?.ok === true) {
+      const order = compareCliVersions(parseVersionFromOutput(check.stdout), source.usage.minVersion)
+      if (order === null || order < 0) {
+        return { ok: true, collectedAt: null, measuredAt: null, metrics: [], details: null, message: null }
+      }
+    }
+    if (check && check.ok !== true) {
+      result = check
+    } else {
+      onExternalProviderRequest()
+      result = await run([...(source.usage.args ?? [])])
+    }
   } catch (error) {
     const rateLimit = getRateLimitDetails(error?.message, Number(now()))
     return {
@@ -1428,7 +1444,9 @@ function describeMissingNumber({ snapshot, hasMetrics }) {
   if (snapshot.queryFailed) return snapshot.queryErrorMessage ?? CLI_QUERY_FAILED_MESSAGE
   if (hasMetrics) return null
   if (snapshot.source.usage.kind === 'unsupported') return snapshot.source.usage.limitation
-  return snapshot.auth.authStatus === 'logged_out' ? LOGGED_OUT_MESSAGE : NO_NUMBER_YET_MESSAGE
+  if (snapshot.auth.authStatus === 'logged_out') return LOGGED_OUT_MESSAGE
+  // Com versão mínima, o que explica a falta de número é a limitação, não "abra um terminal".
+  return snapshot.source.usage.minVersion ? snapshot.source.usage.limitation : NO_NUMBER_YET_MESSAGE
 }
 
 /**
