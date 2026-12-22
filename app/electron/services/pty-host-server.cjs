@@ -67,10 +67,15 @@ function createPtyHost({
     }
     aloneSince ??= Date.now()
     const alive = [...sessions.values()].some((session) => !session.exit)
-    idleTimer = setTimeout(stop, alive ? Math.max(0, aloneSince + orphanMs - Date.now()) : idleMs)
+    idleTimer = alive
+      ? setTimeout(stop, Math.max(0, aloneSince + orphanMs - Date.now()), 'sem app no prazo')
+      : setTimeout(stop, idleMs, 'nada para segurar')
   }
 
-  function stop() {
+  function stop(reason) {
+    // Vai para o log do serviço: é o que explica um agente que "sumiu" com o app fechado.
+    const alive = [...sessions.values()].filter((session) => !session.exit).length
+    console.error(`[felixo] pty-host: encerrando (${reason}; ${alive} processo(s) vivo(s), ${new Date().toISOString()})`)
     close()
     onIdle()
   }
@@ -85,6 +90,7 @@ function createPtyHost({
       clearTimeout(deadline)
       sockets.delete(socket)
       if (!clients.delete(socket)) return
+      console.error(`[felixo] pty-host: app desconectado (${new Date().toISOString()})`)
       for (const session of sessions.values()) {
         // Daqui em diante ninguém vê a saída: quem reanexar precisa saber quanto perdeu.
         if (session.clients.delete(socket) && session.clients.size === 0) session.missedFrom ??= session.chars
@@ -111,6 +117,7 @@ function createPtyHost({
         authenticated = true
         clearTimeout(deadline)
         clients.add(socket)
+        console.error(`[felixo] pty-host: app conectado (${new Date().toISOString()})`)
         checkIdle()
         wire.send(socket, { t: 'ready', proof: wire.proof(token, 'server', String(message.nonce)), pid: process.pid, runtime })
       },
@@ -206,7 +213,7 @@ function createPtyHost({
       return wire.send(socket, { t: 'reply', rid, sessions: [...sessions].map((entry) => describe(...entry)) })
     }
     // O "Sair" do app: nada fica rodando.
-    if (t === 'shutdown') return stop()
+    if (t === 'shutdown') return stop('o app pediu')
     const session = sessions.get(id)
     if (t === 'attach') {
       if (!session) return wire.send(socket, { t: 'reply', rid, session: null })
@@ -289,13 +296,28 @@ function answers(address) {
   })
 }
 
+/**
+ * O processo do Electron passa adiante descritores que o serviço não pode
+ * segurar (soquetes do Chromium, o cano do AppImage): vivos aqui, os processos
+ * do app morto não encerram e as portas dele ficam presas. Cada um que está
+ * aberto neste intermediário vira `/dev/null` no serviço.
+ */
+function cleanStdio() {
+  const stdio = ['ignore', 'inherit', 'inherit']
+  if (process.platform === 'win32') return stdio
+  const open = new Set(fs.readdirSync('/dev/fd').map(Number))
+  const empty = fs.openSync('/dev/null', 'r+')
+  for (let fd = 3; fd <= Math.max(...open); fd += 1) stdio.push(open.has(fd) ? empty : 'ignore')
+  return stdio
+}
+
 async function main(argv) {
   // O app sobe por um intermediário que sai na hora: sem pai vivo, encerrar a
   // árvore de processos do app (`taskkill /T`) não alcança o serviço.
   if (argv[0] === '--launch') {
     spawn(process.execPath, [__filename, ...argv.slice(1)], {
       detached: true,
-      stdio: ['ignore', 'inherit', 'inherit'],
+      stdio: cleanStdio(),
       windowsHide: true,
       env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
     }).unref()
