@@ -978,6 +978,12 @@ Um MCP é um conector que deixa o agente usar outro programa ou serviço. O que
 for cadastrado em **Configurações → Integrações → Meus MCPs** chega ao Claude, ao Codex
 e ao Gemini quando o terminal abre, em qualquer conta.
 
+Nem todo conector do catálogo foi testado com uma conta de verdade: alguns pedem
+assinatura ou crédito. Se um não funcionar para você, abra uma
+[issue](https://github.com/Felipe-Alcantara/Felixo-AI-Core/issues) dizendo o que
+apareceu na tela, ou mande a correção num
+[pull request](https://github.com/Felipe-Alcantara/Felixo-AI-Core/pulls).
+
 #### Gravação nas configurações das CLIs
 
 Para o MCP valer também num terminal comum, marque nele **Também gravar nas CLIs
