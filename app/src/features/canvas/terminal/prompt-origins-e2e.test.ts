@@ -271,12 +271,12 @@ describe('origens de prompt: entrega pelo arquivo de contexto', () => {
     expect(harness.contextWrites[0].kind).toBe(origin.kind)
     expect(harness.contextWrites[0].content).toBe(stripPromptSubmission(text))
     expect(harness.contextWrites[0].insertion).not.toHaveProperty('content')
-    // O PTY recebe só a referência, com o caminho do `felixo` entre aspas; Enter só no link de arquivo.
-    expect(harness.ptyWrites).toHaveLength(1)
-    const written = harness.ptyWrites[0]
+    // O PTY recebe só a referência, com o caminho do `felixo` entre aspas; Enter só no link de arquivo, e à
+    // parte: na mesma escrita do texto, o Claude e o Codex leem o Enter como quebra de linha de uma colagem.
+    const [written, ...enters] = harness.ptyWrites
     expect(written).toContain(`Leia com: "${COMMAND_PATH}" context read "felixo-context-1-${origin.kind}.txt"`)
-    expect(countSubmissions(written)).toBe(origin.submissions)
-    expect(written.endsWith('\r')).toBe(origin.submissions === 1)
+    expect(countSubmissions(written)).toBe(0)
+    expect(enters).toEqual(origin.submissions === 1 ? ['\r'] : [])
     // O cartão mostra o nome, não a referência do arquivo.
     expect(cardLabel(harness)).toBe(origin.expectedLabel)
     expect(stableMetadata(harness.store.getSnapshot(ID)?.lastPromptInsertion)).toMatchSnapshot()
@@ -309,10 +309,11 @@ describe('fallback inline', () => {
 
     expect(result).toEqual({ delivered: true, inline: true })
     expect(toActivationResult(result)).toBe('sent-inline')
-    const written = harness.ptyWrites[0]
+    const [written, ...enters] = harness.ptyWrites
     expect(written.startsWith('AVISO DO FELIXO AI CORE')).toBe(true)
     expect(written).toContain(stripPromptSubmission(text))
-    expect(countSubmissions(written)).toBe(origin.submissions)
+    expect(countSubmissions(written)).toBe(0)
+    expect(enters).toEqual(origin.submissions === 1 ? ['\r'] : [])
     expect(harness.store.getSnapshot(ID)?.contextWarning).toContain('fallback inline')
     expect(stableMetadata(harness.store.getSnapshot(ID)?.lastPromptInsertion)).toEqual(normal)
     expect(cardLabel(harness)).toBe(origin.expectedLabel)
@@ -559,16 +560,27 @@ describe('painéis só digitam: quem envia é a pessoa', () => {
     expect(segundoEnter).toBeUndefined()
   })
 
-  it('registro de sessões: o que o app envia leva a identidade na própria escrita, e o Enter seguinte não', async () => {
+  it('registro de sessões: o que o app envia leva a identidade no Enter dele, e o Enter seguinte não', async () => {
     harness = await createHarness()
     await harness.store.sendText(ID, 'Trabalhem juntos\r', { kind: 'collaboration' })
 
     harness.type('\r')
 
-    const [envio, enterDaPessoa] = harness.ptyInsertions
+    const [texto, envio, enterDaPessoa] = harness.ptyInsertions
+    expect(texto).toBeUndefined()
     expect(envio).toMatchObject({ source: 'collaboration' })
     expect(envio).not.toHaveProperty('content')
     expect(enterDaPessoa).toBeUndefined()
+  })
+
+  it('Enter recusado depois do texto: o envio sai como não entregue', async () => {
+    harness = await createHarness()
+    harness.queuePtyWriteResults({ ok: true, delivered: true }, { ok: true, delivered: false })
+
+    const result = await harness.store.sendText(ID, 'Trabalhem juntos\r', { kind: 'collaboration' })
+
+    expect(harness.ptyWrites.at(-1)).toBe('\r')
+    expect(result).toEqual({ delivered: false, reason: 'rejected' })
   })
 
   it('prompt só digitado e abandonado com Ctrl+C: o próximo pedido é da pessoa, sem o nome dele', async () => {
