@@ -27,8 +27,11 @@
  * As frases e as classes são curadas à mão na fixture; o script não inventa
  * classe. Ele atualiza `version`, `scannedFiles` e `inPackage`.
  *
- * Uso: `node scripts/extract-cli-failure-vocabulary.cjs [--write] [--npm-root=<dir>] [--openia-dir=<dir>]`
+ * Uso: `node scripts/extract-cli-failure-vocabulary.cjs [--write] [--ci] [--npm-root=<dir>] [--openia-dir=<dir>]`
  * Sem `--write`, só compara e sai com código 1 se a fixture divergir do pacote.
+ * `--ci` é o do job noturno, que instala a última versão de cada CLI: reprova
+ * por frase que sumiu ou voltou e por pacote não encontrado, não pelo número
+ * da versão.
  */
 
 const fs = require('node:fs')
@@ -406,14 +409,19 @@ function applyScanResults(vocabulary, results) {
 }
 
 /** Diferenças entre o que a fixture registra e o que o pacote tem. */
-function diffScanResults(vocabulary, results) {
+function diffScanResults(vocabulary, results, { ci = false } = {}) {
   const differences = []
   for (const result of results) {
-    if (result.status !== 'ok') continue
     const provider = vocabulary.providers[result.providerId]
     if (!provider) continue
+    if (result.status !== 'ok') {
+      // Na CI as CLIs acabaram de ser instaladas: não achar o pacote é falha, não "pulado".
+      if (ci && provider.phrases.length) differences.push(`${result.providerId}: pacote não encontrado`)
+      continue
+    }
 
-    if (result.version && result.version !== provider.version) {
+    // As CLIs publicam quase todo dia: na CI o número da versão sozinho não reprova.
+    if (!ci && result.version && result.version !== provider.version) {
       differences.push(`${result.providerId}: versão registrada ${provider.version}, instalada ${result.version}`)
     }
     for (const phrase of provider.phrases) {
@@ -521,10 +529,10 @@ function validateVocabulary(vocabulary) {
 }
 
 function parseArgs(argv = []) {
-  const options = { write: false, npmRoot: null, openiaDir: null }
+  const options = { write: false, ci: false, npmRoot: null, openiaDir: null }
   for (const argument of argv) {
-    if (argument === '--write') {
-      options.write = true
+    if (argument === '--write' || argument === '--ci') {
+      options[argument.slice(2)] = true
       continue
     }
     const match = /^--(npm-root|openia-dir)=(.+)$/.exec(argument)
@@ -573,7 +581,7 @@ function main(argv = process.argv.slice(2), dependencies = {}) {
     return { results }
   }
 
-  const differences = diffScanResults(vocabulary, results)
+  const differences = diffScanResults(vocabulary, results, options)
   if (differences.length) {
     console.error(`[vocabulário] a fixture diverge do pacote instalado (rode com --write depois de revisar):\n  ${differences.join('\n  ')}`)
     process.exitCode = 1

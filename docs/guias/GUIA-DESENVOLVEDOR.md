@@ -1202,7 +1202,10 @@ comparação completa de gerenciadores, os benchmarks de npm-runtime, do caminho
 de saída do PTY e da política de scrollback (com os mesmos `--check`), a matriz
 de 50 repetições do contexto inicial e o smoke completo do canvas no Windows e no
 macOS, e repete os audits npm e `pip-audit`, que pegam um advisory novo sem
-commit nosso.
+commit nosso. O job `vocabulario-das-clis` instala a última versão de cada CLI de
+agente e confere as frases de limite, login e retomada; vermelho, instale a
+versão nova, revise a detecção e regrave a fixture com
+`node scripts/extract-cli-failure-vocabulary.cjs --write` (em `app/`).
 
 No push em `main`, o CI reaproveita o do PR: se a árvore Git do commit for
 idêntica à do head do PR que o originou e a run `pull_request` desse head

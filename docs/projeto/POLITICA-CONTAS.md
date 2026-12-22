@@ -366,7 +366,8 @@ continuação. "Limite" **nunca** nomeia erro de rede ou de servidor.
   Blocos mais estreitos e o limite real de uma conta não foram gravados.
 - O vocabulário muda com a versão da CLI; o script
   `app/scripts/extract-cli-failure-vocabulary.cjs` confere a fixture de novo a
-  cada atualização.
+  cada atualização, e a noturna (`nightly.yml`) o roda todo dia contra a última
+  versão de cada CLI.
 - A checagem de login é local.
 - **Refresh de token no mesmo perfil** (medido em 14/11/2026, sem conta):
   - a checagem não colide com uma sessão viva;
