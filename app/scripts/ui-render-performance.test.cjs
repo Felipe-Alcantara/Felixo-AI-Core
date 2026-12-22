@@ -3,7 +3,11 @@ require('./test-support/pasta-do-teste.cjs') // isola o temporário deste arquiv
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
+const { spawn } = require('node:child_process')
+const { once } = require('node:events')
 const bench = require('./ui-render-performance.cjs')
 
 test('argumentos padrão medem a GPU padrão com três rodadas', () => {
@@ -56,6 +60,26 @@ test('estatística de frames conta quadros lentos e ignora intervalos inválidos
   assert.equal(stats.fps, 4)
   assert.equal(stats.acimaDe25Ms, 2)
   assert.equal(stats.p50Ms, 28.5)
+})
+
+test('parar o app derruba a árvore inteira e apaga o perfil que ela segurava', async () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-ui-render-teste-'))
+  // O principal abre um neto solto, como a GPU e o renderer do Electron; os dois seguram o perfil.
+  const principal = [
+    "require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20000)'], { detached: process.platform === 'win32', stdio: 'ignore' })",
+    "process.stdout.write('pronto')",
+    'setTimeout(() => {}, 20000)',
+  ].join(';')
+  const child = spawn(process.execPath, ['-e', principal], {
+    cwd: userData,
+    detached: process.platform !== 'win32',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  })
+  await once(child.stdout, 'data')
+
+  bench.stopApp({ child, userData })
+
+  assert.equal(fs.existsSync(userData), false)
 })
 
 test('o tracing soma só eventos completos do renderer medido, por categoria', () => {

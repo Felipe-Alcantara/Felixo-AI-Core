@@ -18,6 +18,7 @@ const path = require('node:path')
 const os = require('node:os')
 const { performance } = require('node:perf_hooks')
 const { gzipSync } = require('node:zlib')
+const { spawn } = require('node:child_process')
 const { reportFailureAndExit } = require('./electron-exit.cjs')
 const { removeTreeSync } = require('./build-output.cjs')
 
@@ -325,7 +326,8 @@ async function measureIteration(BrowserWindow, indexPath, timeoutMs, expectsLazy
 }
 
 /**
- * Tenta apagar o userData temporário da bancada, sem nunca lançar.
+ * Tenta apagar o userData temporário da bancada, sem nunca lançar. O que sobrar
+ * sai depois, por `apagarDepoisDeSair`.
  *
  * De dentro do próprio processo não dá para apagar essa pasta de forma
  * confiável. Medido em 25/09/2026 com o Electron 41.10.7: o Chromium grava o
@@ -390,6 +392,33 @@ function validateReport(report, expectedIterations) {
   }
 
   return failures
+}
+
+/** Corpo do processo solto de `apagarDepoisDeSair`: espera o pid sair e apaga a pasta. */
+const APAGAR_DEPOIS_DO_PID = `
+const [pasta, pid] = process.argv.slice(1)
+const vigia = setInterval(() => {
+  try { process.kill(Number(pid), 0) } catch {
+    clearInterval(vigia)
+    require('node:fs').promises.rm(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  }
+}, 200)
+`
+
+/**
+ * Apaga a pasta depois que este processo terminar, por um processo solto: é a
+ * única hora em que o Chromium já não grava nem segura o perfil.
+ *
+ * @param {string} directory
+ */
+function apagarDepoisDeSair(directory) {
+  spawn(process.execPath, ['-e', APAGAR_DEPOIS_DO_PID, directory, String(process.pid)], {
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+    // Dentro do Electron, o `execPath` é o próprio Electron: assim ele roda como Node.
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+  }).unref()
 }
 
 async function run() {
@@ -488,6 +517,7 @@ async function run() {
   } finally {
     app.quit()
     removeBenchmarkUserData(benchmarkUserData)
+    apagarDepoisDeSair(benchmarkUserData)
   }
 }
 
@@ -508,6 +538,7 @@ module.exports = {
   parseArgs,
   percentile,
   removeBenchmarkUserData,
+  apagarDepoisDeSair,
   summarize,
   validateReport,
 }

@@ -6,12 +6,15 @@ const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const { execFileSync } = require('node:child_process')
+const { esperarAte } = require('./test-support/esperar-ate.cjs')
 
 const {
   collectBundleAssets,
   parseArgs,
   percentile,
   removeBenchmarkUserData,
+  apagarDepoisDeSair,
   summarize,
   validateReport,
 } = require('./bundle-load-benchmark.cjs')
@@ -116,4 +119,18 @@ test('limpeza do userData temporário apaga a pasta quando o SO permite', () => 
   removeBenchmarkUserData(directory, { log: (linha) => avisos.push(linha) })
   assert.equal(fs.existsSync(directory), false)
   assert.deepEqual(avisos, [])
+})
+
+test('o que o Chromium grava ao encerrar some depois que o processo sai', async () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-bundle-depois-'))
+  const modulo = JSON.stringify(path.join(__dirname, 'bundle-load-benchmark.cjs'))
+  const tardio = JSON.stringify(path.join(userData, 'Local State'))
+
+  // O processo pede a limpeza e ainda grava no perfil antes de sair.
+  execFileSync(process.execPath, ['-e', `
+    require(${modulo}).apagarDepoisDeSair(${JSON.stringify(userData)})
+    require('node:fs').writeFileSync(${tardio}, '{}')
+  `])
+
+  await esperarAte(() => !fs.existsSync(userData), 'o userData ser apagado', { passoMs: 100 })
 })

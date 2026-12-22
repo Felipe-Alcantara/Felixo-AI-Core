@@ -448,7 +448,8 @@ async function launchApp(options) {
 function stopApp({ child, userData }) {
   if (child?.pid) {
     try {
-      if (process.platform === 'win32') child.kill()
+      // No Windows a árvore inteira sai pelo taskkill: GPU e renderer vivos seguram o perfil.
+      if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
       else process.kill(-child.pid, 'SIGKILL')
     } catch {
       // Já encerrou.
