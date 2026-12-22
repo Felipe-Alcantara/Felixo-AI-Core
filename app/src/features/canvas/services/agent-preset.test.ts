@@ -219,6 +219,17 @@ describe('Revisor de PR (nativo)', () => {
   })
 })
 
+describe('Narrador (nativo)', () => {
+  it('usa a ElevenLabs sem Yolo, estima antes, gera uma variação e não repete nem clona', () => {
+    const narrador = NATIVE_PRESETS.find((preset) => preset.id === 'native:narrador')!
+    expect(narrador.mcpIds).toEqual(['elevenlabs'])
+    expect(narrador.yolo).toBe(false)
+    for (const trecho of ['estimate_only: true', 'generations_count: 1', 'não repita', 'nunca clone']) {
+      expect(narrador.contextPrompt).toContain(trecho)
+    }
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 
