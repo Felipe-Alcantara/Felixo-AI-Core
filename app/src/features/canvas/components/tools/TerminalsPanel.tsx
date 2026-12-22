@@ -1,5 +1,6 @@
 import {
   Fragment,
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -78,7 +79,8 @@ import { providerIdentity } from '../../../shared/brand/provider-identity'
 import { AgentUsageBadge } from '../AgentUsageBadge'
 
 type TerminalsPanelProps = {
-  nodes: Node<CanvasNodeData>[]
+  /** Só id, tipo e `data`: o canvas passa a lista estrutural, sem posição nem seleção. */
+  nodes: readonly Node<CanvasNodeData>[]
   /** The terminal currently open in the side drawer (`CanvasView`'s
    * `expandedTerminalId`), however it got opened — including a direct click
    * on the terminal's card on the canvas, which bypasses this list entirely.
@@ -153,7 +155,7 @@ function elementTitle(node: Node<CanvasNodeData>) {
 /** Um pouco além da dobra da dock (220 ms), para as linhas sumirem só depois dela. */
 const DOCK_FOLD_MS = 260
 
-export function TerminalsPanel({
+function TerminalsPanelComponent({
   nodes,
   activeTerminalId,
   onSelectNode,
@@ -840,6 +842,9 @@ export function TerminalsPanel({
     </div>
   )
 }
+
+/** Memoizado: arrastar um bloco re-renderiza o canvas a cada quadro, e a lista tem uma linha por bloco. */
+export const TerminalsPanel = memo(TerminalsPanelComponent)
 
 function RepositoryHeading({
   label,

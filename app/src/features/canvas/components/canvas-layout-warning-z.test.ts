@@ -13,6 +13,13 @@ describe('aviso de pouco espaço', () => {
   })
 })
 
+describe('arrasto de bloco', () => {
+  // O React Flow repassa os `onNode*` a todo NodeWrapper memoizado: uma função nova por quadro re-renderiza todos.
+  it('nenhum handler de bloco do ReactFlow é criado no render', () => {
+    expect(lerFonte('CanvasView.tsx')).not.toMatch(/\bonNode[A-Za-z]*=\{\s*(\(|async\b|function\b|\w+\s*=>)/)
+  })
+})
+
 describe('pílula de zoom', () => {
   it('Enquadrar usa a área útil (callback do canvas), não o fitView direto', () => {
     const pilula = lerFonte('CanvasZoomPill.tsx')

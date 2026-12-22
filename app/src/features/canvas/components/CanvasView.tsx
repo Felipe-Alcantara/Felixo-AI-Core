@@ -17,6 +17,7 @@ import {
   type EdgeChange,
   type Node,
   type NodeChange,
+  type NodeMouseHandler,
   type NodeTypes,
   type MiniMapNodeProps,
 } from '@xyflow/react'
@@ -457,7 +458,7 @@ function CanvasInner({
   // A mesma lista enquanto só posição, tamanho ou seleção mudam: o que é
   // estrutural (índice de conexões, dados injetados, rótulos do minimapa) parte
   // dela e não é recalculado a cada quadro de arrasto. Não ler posição dela.
-  const [trackNodeStructure] = useState(() => createNodeStructureTracker<Node>())
+  const [trackNodeStructure] = useState(() => createNodeStructureTracker<(typeof nodes)[number]>())
   const structuralNodes = useMemo(() => trackNodeStructure(nodes), [nodes, trackNodeStructure])
   const addImageNodeRef = useRef<
     (artifact: CanvasImageArtifact, position?: { x: number; y: number }) => string
@@ -1870,6 +1871,11 @@ function CanvasInner({
 
   const [colorMenu, setColorMenu] = useState<{ nodeId: string; x: number; y: number } | null>(null)
   const closeColorMenu = useCallback(() => setColorMenu(null), [setColorMenu])
+  // Estável: o React Flow repassa o handler a todo NodeWrapper, e um novo a cada render anula o memo deles no arrasto.
+  const openColorMenu = useCallback<NodeMouseHandler>((event, node) => {
+    event.preventDefault()
+    setColorMenu({ nodeId: node.id, x: event.clientX, y: event.clientY })
+  }, [])
 
   // Canvas em várias telas: os blocos vão para o centro da vista da janela seguinte
   // (principal → tela 2 → … → principal). O estado é um só; muda a posição, e o
@@ -3232,7 +3238,7 @@ function CanvasInner({
 
       <SuperficieDestacavel id="dock:elements" titulo="Elementos — Felixo AI Core">
         <TerminalsPanel
-          nodes={nodes}
+          nodes={structuralNodes}
           activeTerminalId={expandedTerminalId}
           onSelectNode={selectNode}
           onExpandNode={openTerminal}
@@ -3254,10 +3260,7 @@ function CanvasInner({
           }}
           onNodesChange={onNodesChange}
           onNodeDragStop={onNodeDragStop}
-          onNodeContextMenu={(event, node) => {
-            event.preventDefault()
-            setColorMenu({ nodeId: node.id, x: event.clientX, y: event.clientY })
-          }}
+          onNodeContextMenu={openColorMenu}
           onPaneClick={closeColorMenu}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
