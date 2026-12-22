@@ -21,6 +21,7 @@ type NotionTasksNodeDataWithHandler = NotionTasksNodeData & {
   /** Abre um agente já com a task (ponte do CanvasView); ausente = sem o botão. */
   onSendToAgent?: (options: NewTerminalOptions) => void
   onWriteTasks?: (selection: NotionTasksSelection) => void
+  canvasProjects?: readonly unknown[]
 }
 
 const notionTasksPanel = lazyRecarregavel(() =>
@@ -70,7 +71,7 @@ export function NotionTasksNode({ id, data, selected }: NodeProps) {
                   </div>
                 }
               >
-                <Panel savedSelection={savedSelection} onSelectionChange={saveSelection} onSendToAgent={nodeData.onSendToAgent} onWriteTasks={nodeData.onWriteTasks} />
+                <Panel savedSelection={savedSelection} onSelectionChange={saveSelection} onSendToAgent={nodeData.onSendToAgent} onWriteTasks={nodeData.onWriteTasks} canvasProjects={nodeData.canvasProjects} />
               </Suspense>
             )
           }}

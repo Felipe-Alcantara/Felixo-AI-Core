@@ -1729,8 +1729,9 @@ function CanvasInner({
 
       // "Enviar para agente": abre o terminal pela mesma ponte estável do cartão da nuvem.
       if (node.type === 'notionTasks') {
-        return reuseData(node.id, [node.data], () => ({
+        return reuseData(node.id, [node.data, projects], () => ({
           ...node.data,
+          canvasProjects: projects,
           onDataChange: updateNodeData,
           onSendToAgent: openCloudTerminal,
           onWriteTasks: writeTasksFromNotion,

@@ -186,6 +186,7 @@ export function NotionTasksPanel({
   onSelectionChange,
   onSendToAgent,
   onWriteTasks,
+  canvasProjects,
 }: {
   savedSelection?: NotionTasksSelection
   onSelectionChange?: (patch: NotionTasksSelectionPatch) => void
@@ -193,6 +194,8 @@ export function NotionTasksPanel({
   onSendToAgent?: (options: NewTerminalOptions) => void
   /** Abre o formulário do Agente com o Escritor de tasks neste database; ausente = sem o botão. */
   onWriteTasks?: (selection: NotionTasksSelection) => void
+  /** Lista de projetos do canvas: cada recarga dela (pasta cadastrada ou removida) faz o Painel reler. */
+  canvasProjects?: readonly unknown[]
 } = {}) {
   const api = window.felixo?.notion
   const [connections, setConnections] = useState<NotionConnection[]>([])
@@ -622,7 +625,7 @@ export function NotionTasksPanel({
     return () => {
       cancelled = true
     }
-  }, [isBoard])
+  }, [isBoard, canvasProjects])
   const boardCards = useMemo(
     () => filterRepoCards(markLocalFolders(allBoardCards, localProjects), deferredSearch),
     [allBoardCards, localProjects, deferredSearch],

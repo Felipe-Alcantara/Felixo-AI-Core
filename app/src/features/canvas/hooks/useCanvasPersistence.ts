@@ -218,9 +218,10 @@ const TRANSIENT_DATA_KEYS = new Set<string>([
   'resumePlan',
   'resumeBanner',
   'resumeCliVersion',
-  // Lista de projetos do canvas injetada no cartão "Agente na nuvem": mudaria
-  // com os projetos, então nunca é gravada junto do bloco.
+  // Lista de projetos do canvas injetada nos blocos "Agente na nuvem" e
+  // "Tarefas Notion": mudaria com os projetos, então nunca é gravada junto.
   'cloudProjects',
+  'canvasProjects',
   // Bloco de conversa do Claude por chave: a lista de contas é lida ao vivo.
   'apiAccounts',
 ])

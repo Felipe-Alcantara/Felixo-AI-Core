@@ -317,6 +317,17 @@ describe('cartão "Agente na nuvem" (cloud-session)', () => {
 
     expect(persisted.data).toEqual({ cloudStatus: 'draft', cloudTask: 'T' })
   })
+
+  it('o bloco "Tarefas Notion" também não grava a lista de projetos injetada', () => {
+    const persisted = toPersistedNode({
+      id: 'n1',
+      type: 'notionTasks',
+      position: { x: 0, y: 0 },
+      data: { canvasProjects: [{ id: 'p', name: 'Projeto', path: '/p' }] } as unknown as CanvasNodeData,
+    })
+
+    expect(persisted.data).toEqual({})
+  })
 })
 
 describe('cartão "Agente na nuvem": só os campos permitidos atravessam o carregamento', () => {
