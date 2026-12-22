@@ -18,6 +18,7 @@ const NODE_TYPES = new Set([
   'n8nExecutions',
   'drawing',
   'excalidrawDrawing',
+  'diagram',
   'cloud-session',
   'claude-api',
 ])

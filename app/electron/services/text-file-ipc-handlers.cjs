@@ -40,7 +40,7 @@ const TEXT_FILE_FILTERS = [
       'md', 'markdown', 'mdx', 'txt', 'json', 'yml', 'yaml', 'toml', 'ini', 'env',
       'csv', 'log', 'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go',
       'rs', 'java', 'c', 'h', 'cpp', 'cs', 'sh', 'bash', 'ps1', 'sql', 'html',
-      'css', 'scss', 'xml', 'gitignore',
+      'css', 'scss', 'xml', 'gitignore', 'dsl', 'ascii',
     ],
   },
   { name: 'Todos os arquivos', extensions: ['*'] },

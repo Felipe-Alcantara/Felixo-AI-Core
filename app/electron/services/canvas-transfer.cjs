@@ -151,6 +151,12 @@ function normalizeCanvasBundle(value) {
       const { workflowId: _workflowId, falhasVistasAte: _falhasVistasAte, ...portableData } = data
       return { ...node, data: portableData }
     }
+    if (node.type === 'diagram') {
+      // O texto viaja (é a fonte do desenho); o arquivo a que ele estava ligado é desta máquina.
+      const data = node.data && typeof node.data === 'object' ? node.data : {}
+      const { filePath: _filePath, fileName: _fileName, fileLabel: _fileLabel, ...portableData } = data
+      return { ...node, data: portableData }
+    }
     if (node.type === 'webpage') {
       // O banco local guarda a URL completa; o arquivo que sai do computador
       // leva a URL sem tokens (code, access_token, X-Amz-*...). Decisão de 16/11/2026.

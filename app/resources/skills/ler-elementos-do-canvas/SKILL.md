@@ -1,6 +1,6 @@
 ---
 name: ler-elementos-do-canvas
-description: Listar e ler outros elementos do canvas (outros terminais, notas, arquivos) usando o app Felixo AI Core. Use quando precisar ver o que está acontecendo em outro bloco da mesma instância antes de agir — sem digitar em outro terminal nem editar nada.
+description: Listar e ler outros elementos do canvas (outros terminais, notas, arquivos, diagramas) usando o app Felixo AI Core. Use quando precisar ver o que está acontecendo em outro bloco da mesma instância antes de agir — sem digitar em outro terminal nem editar nada.
 ---
 
 # Ler outros elementos do canvas pelo app
@@ -32,7 +32,7 @@ felixo canvas ler <id> --json
 Suportado nesta versão: `terminal` (as últimas linhas da tela, como a pessoa
 as vê, sem códigos ANSI e com token/senha já mascarados; vale para terminais de
 agente e de shell, e lê só o que ainda está na memória de reanexo do terminal,
-as últimas 200.000 caracteres emitidos), `note` (o Markdown do bloco) e `file` (o conteúdo do arquivo
+as últimas 200.000 caracteres emitidos), `note` (o Markdown do bloco), `diagram` (o texto-fonte do desenho) e `file` (o conteúdo do arquivo
 que o bloco aponta). Outros tipos — página web, database do Notion, grupo —
 ainda não têm leitura; o comando diz isso explicitamente em vez de falhar
 sem explicação ou inventar um resultado.

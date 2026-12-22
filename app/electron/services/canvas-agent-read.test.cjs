@@ -141,6 +141,15 @@ test('lerElemento: nota devolve data.text redigido', async () => {
   assert.equal(resultado.content, 'segredo: ***')
 })
 
+test('lerElemento: diagrama devolve o texto redigido, e sem nome aparece como Diagrama', async () => {
+  const nodes = [{ id: 'd1', type: 'diagram', data: { text: 'servico a "xyz"' } }]
+  const resultado = await lerElemento({
+    id: 'd1', nodes, terminalSessions: [], readFile: readFileInexistente, redact: (t) => t.replace('xyz', '***'), canvasFilesDir: '/x',
+  })
+  assert.equal(resultado.content, 'servico a "***"')
+  assert.equal(resultado.label, 'Diagrama')
+})
+
 test('lerElemento: arquivo lê via readFile injetado e redige', async () => {
   const nodes = [{ id: 'file-1', type: 'file', data: { filePath: '/tmp/notas.md' } }]
   const lidos = []

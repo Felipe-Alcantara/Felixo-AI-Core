@@ -17,7 +17,7 @@ const path = require('node:path')
 const { redactUrlSecrets } = require('./url-secret-redaction.cjs')
 
 /** Tipos com leitura suportada nesta fatia. Os demais respondem `ok:false` com uma mensagem clara, não um erro. */
-const TIPOS_SUPORTADOS = new Set(['terminal', 'note', 'file'])
+const TIPOS_SUPORTADOS = new Set(['terminal', 'note', 'file', 'diagram'])
 
 const MAX_LINHAS_TERMINAL_PADRAO = 200
 
@@ -35,6 +35,7 @@ function descreverElemento(node) {
   if (label) return label
   if (node.type === 'note') return primeriaLinha(typeof data.text === 'string' ? data.text : '') || 'Nota sem título'
   if (node.type === 'file') return (typeof data.fileLabel === 'string' && data.fileLabel) || path.basename(String(data.filePath || data.fileName || '')) || 'Arquivo'
+  if (node.type === 'diagram') return 'Diagrama'
   // O que o agente lê pode seguir para o provedor: a URL sai sem tokens.
   if (node.type === 'webpage') return typeof data.url === 'string' ? redactUrlSecrets(data.url) : 'Página web'
   return node.type
@@ -129,7 +130,8 @@ async function lerElemento({ id, nodes, terminalSessions, lerTerminalDoPty = nul
     }
   }
 
-  if (node.type === 'note') {
+  // O diagrama ligado a um arquivo guarda em `text` a última cópia dele.
+  if (node.type === 'note' || node.type === 'diagram') {
     return { ok: true, id, type: node.type, label, content: redact(typeof data.text === 'string' ? data.text : '') }
   }
 

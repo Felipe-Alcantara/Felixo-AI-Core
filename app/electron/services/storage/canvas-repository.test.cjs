@@ -415,6 +415,30 @@ test('canvas repository persists claude-api nodes across a restart', () => {
   }
 })
 
+test('canvas repository persists diagram nodes across a restart', () => {
+  // Migração 030: sem ela o CHECK recusa o bloco e ele some ao reabrir o app.
+  const databaseDir = createTempDir('felixo-canvas-diagram-')
+
+  try {
+    const database = createStorageDatabase({ databaseDir })
+    createCanvasRepository(database).save({
+      id: 'diagram-1',
+      type: 'diagram',
+      position: { x: 1, y: 2 },
+      data: { label: 'Arquitetura', text: 'servico a "A"' },
+    })
+    database.close()
+
+    const reopened = createStorageDatabase({ databaseDir })
+    const [node] = createCanvasRepository(reopened).list()
+    assert.equal(node.type, 'diagram')
+    assert.equal(node.data.text, 'servico a "A"')
+    reopened.close()
+  } finally {
+    removeTempDir(databaseDir)
+  }
+})
+
 test('canvas repository persists n8nExecutions nodes across a restart', () => {
   // Migração 028: sem ela o CHECK recusa o bloco e ele some ao reabrir o app.
   const databaseDir = createTempDir('felixo-canvas-n8n-')

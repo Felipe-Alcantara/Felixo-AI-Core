@@ -34,13 +34,13 @@ const BUILTIN_SKILLS = [
     slug: 'ler-elementos-do-canvas',
     name: 'Ler outros elementos do canvas',
     description:
-      'Listar e ler outros blocos da mesma instância — terminal, nota, arquivo — com `felixo canvas listar`/`ler`, sem digitar em outro terminal nem editar nada; leitura é auto-resolvida, sem confirmação humana.',
+      'Listar e ler outros blocos da mesma instância — terminal, nota, arquivo, diagrama — com `felixo canvas listar`/`ler`, sem digitar em outro terminal nem editar nada; leitura é auto-resolvida, sem confirmação humana.',
   },
   {
     slug: 'escrever-em-elementos-do-canvas',
     name: 'Escrever numa nota do canvas',
     description:
-      'Pedir com `felixo canvas escrever <id> <conteúdo>` para substituir o Markdown de uma nota de outro bloco — nunca escreve sozinho, sempre depende de confirmação humana no painel "Pedidos de escrita".',
+      'Pedir com `felixo canvas escrever <id> <conteúdo>` para substituir o texto de uma nota ou de um diagrama de outro bloco — nunca escreve sozinho, sempre depende de confirmação humana no painel "Pedidos de escrita".',
   },
   {
     slug: 'perguntar-com-opcoes',
