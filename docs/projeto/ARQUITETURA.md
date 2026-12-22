@@ -3067,8 +3067,22 @@ antes de registrar e apagada depois de remover; ilegível é erro, nunca lista v
 cada uma em `config/rotinas-execucoes/`. Em `main.cjs`, `--rotina` sai cedo: sem janela, sem GPU, sem a
 trava de instância única e com `sessionData` à parte, porque o app pode estar aberto. Criar exige app
 instalado e fora de pasta temporária (no AppImage o caminho é o `APPIMAGE`). Desinstalar no Windows apaga a
-pasta de tarefas (`installer/instalador.nsh`, pulado na atualização). Receitas (ajustes do sistema) entram
-como novas ações quando o motor de receitas existir.
+pasta de tarefas (`installer/instalador.nsh`, pulado na atualização). As rotinas ainda não rodam receitas
+(ver abaixo).
+
+## Ajustes do sistema (felixo sistema)
+
+Para configurar o computador sem MCP de acesso total, o app tem uma lista fechada de receitas
+(`electron/services/system-recipes/recipes.cjs`): `tema`, `inicializacao` e `rede`. Receita de ajuste tem
+`ler`, `destino`, `texto` e `escrever`; aplicar é `escrever(destino)` e desfazer é `escrever(antes)`, o mesmo
+caminho. Comandos saem por `execFile` com argumentos fixos (`reg.exe` pelo caminho completo do System32); os
+dois scripts de PowerShell são constantes, sem nada vindo de fora (avisar a troca de tema e listar o que abre
+com o Windows em UTF-8, porque o `reg.exe` estraga nome com acento). `service.cjs` grava
+`userData/sistema/registro.jsonl` (antes, depois, quem pediu, resultado) ANTES de mexer, confere lendo de volta
+e volta atrás se falhar. `felixo sistema listar|ler|historico` consulta direto; `propor` e `desfazer` só
+registram `sistema-aplicar`/`sistema-desfazer` na fila `agent-requests` (nunca resolvidas sozinhas) e esperam
+o clique no painel de aprovações (`system-recipes-ipc-handlers.cjs`). Receita nova não pode pedir
+administrador nem mexer em segurança, contas ou instalação: o canal de hoje é o do preset leigo.
 
 ## Canvas em várias telas
 

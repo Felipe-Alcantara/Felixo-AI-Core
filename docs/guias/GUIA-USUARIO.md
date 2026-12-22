@@ -845,6 +845,15 @@ Peça a um agente, em palavras simples: "abre o OBS quando eu ligar o computador
 - Desinstalar no Windows remove as rotinas (atualizar, não). No macOS e no Linux, remova pela lista antes de apagar o app.
 - Criar rotina só funciona no app instalado. No macOS o sistema avisa "itens em segundo plano adicionados": é a rotina.
 
+### Ajustes do sistema
+
+Para mudar o computador sem terminal, use o preset **Ajustes do PC** e peça em palavras simples: "deixa o PC no modo escuro", "o que abre junto com o Windows?" ou "por que a internet está lenta?". O agente só **propõe**: o painel de aprovações mostra o que muda (por exemplo, "Tema: claro → escuro") com **Aplicar** e **Recusar**, e nada muda antes do seu clique, nem com o agente em acesso total.
+
+- **O que dá para fazer hoje:** tema claro ou escuro (Windows e Linux com GNOME), ligar e desligar o que abre junto com o Windows (só os programas do seu usuário; a pasta Inicializar e o que vale para todos os usuários ficam de fora) e um diagnóstico de rede que só consulta, no Windows, macOS e Linux.
+- **Configurações, Geral, Ajustes do sistema** mostra cada mudança, quando foi e quem pediu, com **Desfazer**, que funciona também depois de fechar e reabrir o app. Só aparecem as mudanças feitas pelo app.
+- Nada disso pede senha de administrador nem mexe em firewall, antivírus, contas ou instalação de programas.
+- O preset orienta o agente a usar só a lista do app, mas não é uma trava do sistema: com o agente em modo que pede permissão, recuse comandos de terminal que ele tente rodar por conta própria.
+
 ### Modo Performance em computador mais fraco
 
 Em **Configurações**, o **Modo Performance** desliga o céu animado, o minimapa,

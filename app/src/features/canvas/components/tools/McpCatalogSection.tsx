@@ -202,7 +202,7 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
       {felixo.conteudo && <p className="text-xs text-zinc-400">Inclui: {felixo.conteudo.join(', ')}.</p>}
       {felixo.riscos && <p className="text-xs text-(--color-warning)">{felixo.riscos.join(' ')}</p>}
       {felixo.naoOferecidos && (
-        <p className="text-xs text-zinc-500">Não oferecidos: {felixo.naoOferecidos.join(', ')}.</p>
+        <p className="text-xs text-zinc-500">Não oferecidos: {felixo.naoOferecidos.join('; ')}.</p>
       )}
       <a
         href={felixo.fontes[0]}

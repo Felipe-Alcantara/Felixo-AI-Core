@@ -56,6 +56,7 @@ const transport = (): ApprovalTransport => ({
   decideScript: vi.fn().mockResolvedValue({ ok: true }),
   decideGithub: vi.fn().mockResolvedValue({ ok: true }),
   decideRoutine: vi.fn().mockResolvedValue({ ok: true }),
+  decideSystem: vi.fn().mockResolvedValue({ ok: true }),
   showTerminal: vi.fn(),
   terminalActivity: vi.fn().mockReturnValue('idle'),
   confirmSchedule: vi.fn().mockResolvedValue({ ok: true, run: { nodeId: 'n2', prompt: 'Resuma o dia' } }),
@@ -330,6 +331,21 @@ describe('fila de aprovações pendentes', () => {
     expect(t.decideRoutine).toHaveBeenLastCalledWith({ id: 'p1', aceitar: true })
     await runApprovalAction(pedido, 'refuse', t)
     expect(t.decideRoutine).toHaveBeenLastCalledWith({ id: 'p1', aceitar: false })
+  })
+
+  it('ajuste do sistema mostra o de e para, e Aplicar volta pelo canal do sistema', async () => {
+    const t = transport()
+    const [pedido] = buildApprovalQueue({
+      systemChanges: [
+        { id: 'p2', pedidoEm: '2026-12-22T10:00:00.000Z', origem: '/proj', titulo: 'Tema: claro → escuro', detalhes: [], aceitar: 'Aplicar' },
+      ],
+    })
+
+    expect(pedido).toMatchObject({ source: 'system', title: 'Tema: claro → escuro' })
+    expect(pedido.actions.map((action) => action.label)).toEqual(['Aplicar', 'Recusar'])
+    await runApprovalAction(pedido, 'accept', t)
+    expect(t.decideSystem).toHaveBeenLastCalledWith({ id: 'p2', aceitar: true })
+    expect(t.decideRoutine).not.toHaveBeenCalled()
   })
 
   it('pedido de ação com outra conta mostra conta, comando exato, pasta e motivo, com três ações', () => {

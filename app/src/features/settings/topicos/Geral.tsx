@@ -7,6 +7,7 @@ import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import { FelixoToggle } from '../../shared/components/FelixoToggle'
 import { RelaunchButton } from '../../shared/graphics/RelaunchButton'
 import { RoutinesSection } from '../../shared/routines/RoutinesSection'
+import { SystemChangesSection } from '../../shared/system-changes/SystemChangesSection'
 import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
 import { baixarAtualizacao, definirBaixarAutomaticamente } from '../../updates/update-actions'
 import { useAppVersion } from '../../updates/useAppVersion'
@@ -332,6 +333,9 @@ export function Geral() {
       </TopicSection>
       <TopicSection id="rotinas">
         <RoutinesSection />
+      </TopicSection>
+      <TopicSection id="ajustes-do-sistema">
+        <SystemChangesSection />
       </TopicSection>
       <TopicSection id="ao-fechar-a-janela">
         <CloseBehaviorField />
