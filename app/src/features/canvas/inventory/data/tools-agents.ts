@@ -2045,6 +2045,11 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
+        locator: 'Voltar ao catálogo',
+        kind: 'button',
+        effect: 'Só no cartão de uma entrada sem instalação (por exemplo, Filesystem aberto pela busca do registro): volta à lista.',
+      },
+      {
         locator: 'aria-label={`Ver e instalar ${felixo.nome}`}',
         kind: 'button',
         effect: 'Abre a tela de confiança da entrada; desligado quando a entrada não roda neste sistema.',
