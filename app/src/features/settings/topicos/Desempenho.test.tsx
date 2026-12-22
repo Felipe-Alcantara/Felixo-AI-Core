@@ -50,9 +50,9 @@ describe('tópico Desempenho', () => {
 
     expect(container.querySelector('[data-settings-id="modo-performance"]')).toBeTruthy()
     expect(screen.getByRole('switch', { name: 'Modo Performance' })).toBeTruthy()
-    expect(screen.getByText('Na hora, sem reabrir nada:')).toBeTruthy()
-    expect(screen.getByText('Só em terminais novos:')).toBeTruthy()
-    expect(screen.getByText(/o Mini Map some/)).toBeTruthy()
+    expect(screen.getByText('Na hora, sem reabrir nada')).toBeTruthy()
+    expect(screen.getByText('Só em terminais novos')).toBeTruthy()
+    expect(screen.getByText(/Mini Map somem/)).toBeTruthy()
     expect(container.querySelector('[data-settings-id="modo-performance"] [data-settings-when="agora"]')).toBeTruthy()
   })
 

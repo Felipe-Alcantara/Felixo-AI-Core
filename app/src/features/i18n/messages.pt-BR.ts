@@ -49,6 +49,10 @@ export const PT_BR = {
   'gerador.salvo': 'Prompt salvo no catálogo.',
   'gerador.fechar': 'Fechar o gerador',
   'gerador.editarNoGerador': 'Editar no gerador',
+  'aparencia.temaAjuda': 'Vale para o app inteiro: canvas, chat e janelas.',
+  'aparencia.movimento': 'Menos movimento',
+  'aparencia.movimentoAjuda': 'O Modo Performance corta o céu animado e as transições. O app também segue a opção de reduzir movimento do sistema.',
+  'aparencia.abrirDesempenho': 'Abrir Desempenho',
 } as const
 
 export type MessageKey = keyof typeof PT_BR

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Vault } from 'lucide-react'
+import { SettingsHeader } from '../SettingsSection'
 
 type Resumo = Awaited<ReturnType<NonNullable<NonNullable<typeof window.felixo>['vault']>['status']>>
 
@@ -15,9 +17,6 @@ function contagem(valor: number | null | undefined): string {
   return valor === 1 ? '1 chave' : `${valor} chaves`
 }
 
-function Texto({ children }: { children: string }) {
-  return <p className="mt-1 text-xs leading-relaxed text-zinc-500">{children}</p>
-}
 
 /**
  * Onde as chaves (contas das CLIs, Notion, MCP e ditado) estão guardadas. O app lê sempre do arquivo
@@ -44,33 +43,23 @@ export function CofreDoSistemaSection() {
 
   return (
     <section aria-label="Cofre do sistema">
-      <h3 className="text-xs font-medium text-zinc-200">Cofre do sistema</h3>
-      {resumo === null ? (
-        <Texto>Lendo…</Texto>
-      ) : !resumo.copia ? (
-        <Texto>
-          As chaves ficam só no arquivo do app, cifrado pelo sistema. Por enquanto, a cópia no cofre do sistema existe
-          só no app instalado do Windows.
-        </Texto>
-      ) : !resumo.disponivel ? (
-        <Texto>O cofre do sistema não respondeu. As chaves seguem no arquivo do app, cifrado pelo sistema.</Texto>
-      ) : resumo.modo !== 'nativo' ? (
-        <Texto>
-          O cofre do sistema não carregou nesta abertura, e nada foi copiado. As chaves seguem no arquivo do app,
-          cifrado pelo sistema.
-        </Texto>
-      ) : (
-        <>
-          <Texto>
-            As chaves ficam no arquivo do app, cifrado pelo sistema, e ganham uma cópia no Gerenciador de Credenciais do
-            Windows. O app continua lendo do arquivo.
-          </Texto>
-          <ul className="mt-2 space-y-0.5 text-xs text-zinc-400">
-            {AREAS.map(([area, rotulo]) => (
-              <li key={area}>{`${rotulo}: ${contagem(resumo.areas?.[area])}`}</li>
-            ))}
-          </ul>
-        </>
+      <SettingsHeader icon={Vault} title="Cofre do sistema">
+        {resumo === null
+          ? 'Lendo…'
+          : !resumo.copia
+            ? 'As chaves ficam só no arquivo do app, cifrado pelo sistema. Por enquanto, a cópia no cofre do sistema existe só no app instalado do Windows.'
+            : !resumo.disponivel
+              ? 'O cofre do sistema não respondeu. As chaves seguem no arquivo do app, cifrado pelo sistema.'
+              : resumo.modo !== 'nativo'
+                ? 'O cofre do sistema não carregou nesta abertura, e nada foi copiado. As chaves seguem no arquivo do app, cifrado pelo sistema.'
+                : 'As chaves ficam no arquivo do app, cifrado pelo sistema, e ganham uma cópia no Gerenciador de Credenciais do Windows. O app continua lendo do arquivo.'}
+      </SettingsHeader>
+      {resumo?.copia && resumo.disponivel && resumo.modo === 'nativo' && (
+        <ul className="mt-3 grid grid-cols-2 gap-2 text-xs text-zinc-300">
+          {AREAS.map(([area, rotulo]) => (
+            <li key={area} className="felixo-settings-item">{`${rotulo}: ${contagem(resumo.areas?.[area])}`}</li>
+          ))}
+        </ul>
       )}
     </section>
   )

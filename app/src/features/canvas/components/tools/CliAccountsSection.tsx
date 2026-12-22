@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Users } from 'lucide-react'
+import { SettingsHeader } from '../../../settings/SettingsSection'
 import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
 import { isClaudeApiKeyAccount, type CliAccount } from '../../../shared/types/cli-accounts'
 import { removeAccountWithConfirmation } from '../../services/account-removal'
@@ -6,7 +8,7 @@ import { removeAccountWithConfirmation } from '../../services/account-removal'
 /** As sessões do GitHub têm o tópico delas. */
 const PROVIDER_LABELS: Record<string, string> = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini', openia: 'Openia' }
 
-const BOTAO = 'felixo-btn rounded-md bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50'
+const BOTAO = 'felixo-btn felixo-settings-btn'
 
 /**
  * Contas das CLIs cadastradas no app: renomear, trocar a chave e remover. Criar continua no menu
@@ -34,12 +36,11 @@ export function CliAccountsSection() {
 
   return (
     <section aria-label="Contas das CLIs">
-      <h3 className="text-xs font-medium text-zinc-200">Contas das CLIs</h3>
-      <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+      <SettingsHeader icon={Users} title="Contas das CLIs">
         Contas cadastradas no app. Para criar uma, abra o menu “Agente” e escolha “Nova conta”.
-      </p>
+      </SettingsHeader>
       {error && (
-        <p role="alert" className="mt-2 text-xs text-theme-error">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-3">
           {error}
         </p>
       )}
@@ -48,9 +49,9 @@ export function CliAccountsSection() {
           Carregando contas…
         </p>
       )}
-      {accounts?.length === 0 && <p className="mt-2 text-xs text-zinc-500">Nenhuma conta cadastrada.</p>}
+      {accounts?.length === 0 && <p className="felixo-settings-notice mt-3 text-center">Nenhuma conta cadastrada.</p>}
       {accounts && accounts.length > 0 && (
-        <ul className="mt-2 space-y-1">
+        <ul className="mt-3 space-y-1.5">
           {accounts.map((account) => (
             <AccountItem key={account.id} account={account} onChanged={load} />
           ))}
@@ -115,16 +116,16 @@ function AccountItem({ account, onChanged }: { account: CliAccount; onChanged: (
   }
 
   return (
-    <li className="rounded-lg border border-white/10 bg-white/2 p-2">
+    <li className="felixo-settings-item py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 text-xs text-zinc-100">
-          <span className="break-all">{account.label}</span>
-          <span className="ml-2 text-[11px] text-zinc-500">
+          <span className="font-medium break-all">{account.label}</span>
+          <span className="ml-2 text-xs text-zinc-500">
             {PROVIDER_LABELS[account.providerId]}
             {guardaChave && (account.secretConfigured ? ' · chave guardada' : ' · sem chave')}
           </span>
         </p>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <button type="button" className={BOTAO} disabled={busy} onClick={() => edit('name')}>
             Renomear
           </button>
@@ -133,7 +134,7 @@ function AccountItem({ account, onChanged }: { account: CliAccount; onChanged: (
               Trocar chave
             </button>
           )}
-          <button type="button" className={BOTAO} disabled={busy} onClick={() => void remove()}>
+          <button type="button" className={`${BOTAO} felixo-settings-btn-danger`} disabled={busy} onClick={() => void remove()}>
             Remover
           </button>
         </div>
@@ -151,9 +152,9 @@ function AccountItem({ account, onChanged }: { account: CliAccount; onChanged: (
             autoComplete="off"
             spellCheck={false}
             aria-label={editing === 'key' ? `Nova chave da conta ${account.label}` : `Novo nome da conta ${account.label}`}
-            className="felixo-field min-w-0 flex-1 px-2 py-1 text-xs"
+            className="felixo-control min-w-0 flex-1 text-xs"
           />
-          <button type="submit" className={BOTAO} disabled={busy || !draft.trim()}>
+          <button type="submit" className={`${BOTAO} felixo-settings-btn-primary`} disabled={busy || !draft.trim()}>
             Salvar
           </button>
           <button type="button" className={BOTAO} disabled={busy} onClick={() => setEditing(null)}>

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
 import type { McpCatalogItem, McpSearchResult } from '../../services/mcp-catalog'
 
-const BOTAO = 'felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px] disabled:opacity-50'
+const BOTAO = 'felixo-btn felixo-settings-btn'
 const FALHA = 'Não foi possível buscar no registro oficial.'
 
 type Props = {
@@ -64,13 +64,13 @@ export function McpRegistrySearch({ onOpen, onOpenCurated }: Props) {
   }
 
   return (
-    <div className="mt-3 border-t border-white/10 pt-2">
-      <p className="text-[11px] font-medium text-zinc-300">Buscar no registro oficial (não curado)</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-amber-300/90">
+    <div className="mt-4 border-t border-white/10 pt-3">
+      <p className="text-xs font-medium text-zinc-300">Buscar no registro oficial (não curado)</p>
+      <p className="mt-1 text-xs leading-relaxed text-(--color-warning)">
         Qualquer pessoa publica lá e ninguém confere o conteúdo. Prefira o catálogo acima.
       </p>
       <form
-        className="mt-1 flex gap-1"
+        className="mt-2 flex gap-2"
         onSubmit={(event) => {
           event.preventDefault()
           search()
@@ -89,24 +89,24 @@ export function McpRegistrySearch({ onOpen, onOpenCurated }: Props) {
         </button>
       </form>
       {busy && (
-        <p className="mt-1 text-[11px] text-zinc-500" aria-live="polite">
+        <p className="mt-1 text-xs text-zinc-500" aria-live="polite">
           Consultando o registro…
         </p>
       )}
       {results && results.length === 0 && !busy && (
-        <p className="mt-1 text-[11px] text-zinc-500">Nada com esse nome. O registro só compara o nome do servidor.</p>
+        <p className="mt-1 text-xs text-zinc-500">Nada com esse nome. O registro só compara o nome do servidor.</p>
       )}
       {results && results.length > 0 && (
         <ul className="mt-1 space-y-1" aria-label="Resultados do registro oficial">
           {results.map((result) => (
-            <li key={`${result.name}@${result.version}`} className="rounded-lg border border-white/8 px-2 py-1.5">
-              <p className="break-words text-[11px] text-zinc-200">{result.title}</p>
-              <p className="break-all text-[11px] text-zinc-500">
+            <li key={`${result.name}@${result.version}`} className="felixo-settings-item">
+              <p className="break-words text-xs text-zinc-200">{result.title}</p>
+              <p className="break-all text-xs text-zinc-500">
                 {result.name} · {result.version}
                 {result.publicadoEm ? ` · ${result.publicadoEm.split('-').reverse().join('/')}` : ''}
                 {result.obsoleto ? ' · marcado como obsoleto' : ''}
               </p>
-              <p className="text-[11px] text-zinc-500">{result.description}</p>
+              <p className="text-xs text-zinc-500">{result.description}</p>
               <button
                 type="button"
                 disabled={busy}
@@ -126,7 +126,7 @@ export function McpRegistrySearch({ onOpen, onOpenCurated }: Props) {
         </button>
       )}
       {error && (
-        <p role="alert" className="mt-1 break-words text-[11px] text-red-300">
+        <p role="alert" className="mt-1 break-words text-xs text-(--color-error)">
           {error}
         </p>
       )}

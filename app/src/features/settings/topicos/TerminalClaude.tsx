@@ -9,7 +9,7 @@ import { TopicSection } from './comum'
 export function TerminalClaude() {
   return (
     <div className="flex flex-col gap-3">
-      <TopicSection id="rolagem-do-claude">
+      <TopicSection id="rolagem-do-claude" seloNoRodape>
         <ClaudeTerminalScrollSection />
       </TopicSection>
 

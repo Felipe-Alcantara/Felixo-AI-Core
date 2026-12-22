@@ -45,4 +45,8 @@ export const EN: Partial<Record<MessageKey, string>> = {
   'gerador.salvo': 'Prompt saved to the catalog.',
   'gerador.fechar': 'Close the generator',
   'gerador.editarNoGerador': 'Edit in generator',
+  'aparencia.temaAjuda': 'Applies to the whole app: canvas, chat and windows.',
+  'aparencia.movimento': 'Less motion',
+  'aparencia.movimentoAjuda': 'Performance Mode removes the animated sky and the transitions. The app also follows the system option to reduce motion.',
+  'aparencia.abrirDesempenho': 'Open Performance',
 }

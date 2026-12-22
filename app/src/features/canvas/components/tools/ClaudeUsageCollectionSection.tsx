@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Activity } from 'lucide-react'
+import { SettingsHeader } from '../../../settings/SettingsSection'
 import type { ClaudeStatuslineState } from '../../../shared/agent-usage/agent-usage'
 import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
 
@@ -42,36 +44,36 @@ export function ClaudeUsageCollectionSection() {
 
   return (
     <section aria-label="Coletar também de terminais fora do app">
-      <h3 className="text-xs font-medium text-zinc-200">Coletar também de terminais fora do app</h3>
-      <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+      <SettingsHeader
+        icon={Activity}
+        title="Coletar também de terminais fora do app"
+        action={
+          state?.settingsReadable &&
+          !state.conflictingStatusLine && (
+            <button type="button" disabled={busy} onClick={() => void toggle(!state.installed)} className="felixo-btn felixo-settings-btn">
+              {state.installed ? 'Desligar coleta' : 'Ligar coleta'}
+            </button>
+          )
+        }
+      >
         Registra uma status line no seu ~/.claude/settings.json, para o uso do Claude fora do app também aparecer em
         Limites e uso.
-      </p>
+      </SettingsHeader>
       {error && (
-        <p role="alert" className="mt-2 text-xs text-theme-error">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-3">
           {error}
         </p>
       )}
       {state && !state.settingsReadable && (
-        <p className="mt-2 text-xs text-zinc-500">
+        <p className="felixo-settings-notice mt-3">
           Não foi possível ler ~/.claude/settings.json, então a coleta não pode ser ligada daqui.
         </p>
       )}
       {state?.settingsReadable && state.conflictingStatusLine && (
-        <p className="mt-2 text-xs text-(--color-warning)">
+        <p data-tone="warn" className="felixo-settings-notice mt-3">
           Você já tem uma status line configurada no Claude Code. O app não sobrescreve a sua: remova-a para poder ligar a
           coleta aqui.
         </p>
-      )}
-      {state?.settingsReadable && !state.conflictingStatusLine && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void toggle(!state.installed)}
-          className="felixo-btn mt-2 rounded-md bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
-        >
-          {state.installed ? 'Desligar coleta' : 'Ligar coleta'}
-        </button>
       )}
     </section>
   )

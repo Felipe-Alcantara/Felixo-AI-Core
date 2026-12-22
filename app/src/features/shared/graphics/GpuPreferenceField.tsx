@@ -37,12 +37,12 @@ export function GpuFallbackAlert({ fallback, onAcknowledge, busy }: GpuFallbackA
         <AlertTriangle size={14} aria-hidden="true" />
         Placa de vídeo voltou para Automático
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-(--color-warning)">{describeGpuFallback(fallback)}</p>
+      <p className="mt-1 text-xs leading-relaxed text-(--color-warning)">{describeGpuFallback(fallback)}</p>
       <button
         type="button"
         onClick={onAcknowledge}
         disabled={busy}
-        className="felixo-btn mt-2 flex h-8 items-center justify-center rounded-lg border border-white/10 px-3 text-[11px] text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-50"
+        className="felixo-btn mt-2 flex h-8 items-center justify-center rounded-lg border border-white/10 px-3 text-xs text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-50"
       >
         Entendi
       </button>
@@ -89,16 +89,16 @@ export function GpuPreferenceFieldView({
         <MonitorCog size={14} aria-hidden="true" />
         Opções avançadas: placa de vídeo
       </summary>
-      <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
+      <p className="mt-2 text-xs leading-relaxed text-zinc-500">
         {status.multipleGpus ? 'Este computador tem mais de uma placa de vídeo. ' : ''}A escolha vale a partir
         da próxima abertura do Felixo. A dedicada costuma deixar a interface
         mais fluida, mas gasta mais bateria; se ela não iniciar bem, o app volta
         sozinho para Automático e avisa.
       </p>
       {unavailable && status.unsupportedReason && (
-        <p className="mt-2 text-[11px] leading-relaxed text-(--color-warning)">{status.unsupportedReason}</p>
+        <p className="mt-2 text-xs leading-relaxed text-(--color-warning)">{status.unsupportedReason}</p>
       )}
-      {!unavailable && limit && <p className="mt-2 text-[11px] leading-relaxed text-(--color-warning)">{limit}</p>}
+      {!unavailable && limit && <p className="mt-2 text-xs leading-relaxed text-(--color-warning)">{limit}</p>}
       <div className="mt-2 block text-xs text-zinc-400">
         Placa de vídeo
         <FelixoSelect
@@ -113,8 +113,8 @@ export function GpuPreferenceFieldView({
           className="mt-1"
         />
       </div>
-      <p className="mt-2 text-[11px] text-zinc-500">{describeAppliedGpu(status)}</p>
-      <p className="mt-1 break-words text-[11px] text-zinc-500">
+      <p className="mt-2 text-xs text-zinc-500">{describeAppliedGpu(status)}</p>
+      <p className="mt-1 break-words text-xs text-zinc-500">
         Em uso agora:{' '}
         <span className="text-zinc-300">
           {renderer === undefined
@@ -128,13 +128,13 @@ export function GpuPreferenceFieldView({
         type="button"
         onClick={onSave}
         disabled={unavailable || saving || selected === status.preference}
-        className="felixo-btn mt-3 flex h-9 items-center justify-center gap-2 rounded-2xl border border-white/10 px-3 text-xs font-medium text-zinc-200 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-50"
+        className="felixo-btn felixo-settings-btn mt-3"
       >
         <Save size={14} aria-hidden="true" />
         Salvar placa de vídeo
       </button>
       {message && (
-        <p role="status" className="mt-2 text-[11px] leading-relaxed text-(--color-warning)">
+        <p role="status" className="mt-2 text-xs leading-relaxed text-(--color-warning)">
           {message}
         </p>
       )}

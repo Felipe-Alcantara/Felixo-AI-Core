@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Bot } from 'lucide-react'
+import { SettingsHeader } from '../SettingsSection'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 import { ThemeProvider } from '../../shared/theme/ThemeProvider'
 import { THEME_STORAGE_KEY } from '../../shared/theme/theme-storage'
@@ -11,23 +13,23 @@ import { Agentes } from './Agentes'
 import { TerminalClaude } from './TerminalClaude'
 
 // As seções reais falam com o processo principal e têm teste próprio: aqui vale o que o tópico monta em volta delas.
-vi.mock('../../canvas/components/tools/AgentsFullAccessSection', () => ({ AgentsFullAccessSection: () => <h3>Agentes nascem com acesso total</h3> }))
+vi.mock('../../canvas/components/tools/AgentsFullAccessSection', () => ({ AgentsFullAccessSection: () => <SettingsHeader icon={Bot} title="Agentes nascem com acesso total" /> }))
 vi.mock('../../canvas/components/tools/QuickQuestionSettingsSection', () => ({
-  QuickQuestionSettingsSection: () => <h3>Pergunta rápida</h3>,
-  QuickQuestionModelFields: () => <h3>Pergunta rápida: modelo e esforço</h3>,
+  QuickQuestionSettingsSection: () => <SettingsHeader icon={Bot} title="Pergunta rápida" />,
+  QuickQuestionModelFields: () => <SettingsHeader icon={Bot} title="Pergunta rápida: modelo e esforço" />,
 }))
-vi.mock('../../shared/system-design/SystemDesignSettingsSection', () => ({ SystemDesignSettingsSection: () => <h3>System Design</h3> }))
+vi.mock('../../shared/system-design/SystemDesignSettingsSection', () => ({ SystemDesignSettingsSection: () => <SettingsHeader icon={Bot} title="System Design" /> }))
 vi.mock('../InstrucoesAgentes', () => ({
   QualityStandardField: () => (
     <div>
-      <h3>Padrão de qualidade</h3>
+      <SettingsHeader icon={Bot} title="Padrão de qualidade" />
       <div data-settings-id="workflow">Workflow (subopção)</div>
     </div>
   ),
-  PromptField: ({ label }: { label: string }) => <h3>{label}</h3>,
+  PromptField: ({ label }: { label: string }) => <SettingsHeader icon={Bot} title={label} />,
 }))
 vi.mock('../../canvas/components/tools/ClaudeTerminalScrollSection', () => ({ ClaudeTerminalScrollSection: () => <h3>Modo clássico</h3> }))
-vi.mock('../../canvas/components/tools/ClaudeConfigDefaultsSection', () => ({ ClaudeConfigDefaultsSection: () => <h3>Padrões do Claude</h3> }))
+vi.mock('../../canvas/components/tools/ClaudeConfigDefaultsSection', () => ({ ClaudeConfigDefaultsSection: () => <SettingsHeader icon={Bot} title="Padrões do Claude" /> }))
 
 const reset = vi.hoisted(() => vi.fn())
 vi.mock('../../onboarding/onboarding-store-proxy', () => ({ onboardingStore: { reset } }))
@@ -190,11 +192,9 @@ describe('tópico Aparência', () => {
     expect(secao).not.toBeNull()
     expect(within(secao as HTMLElement).getByText(SETTINGS_WHEN_LABELS.agora)).toBeTruthy()
 
-    fireEvent.click(within(view).getByRole('combobox', { name: 'Tema' }))
-    expect(within(screen.getByRole('listbox', { name: 'Tema' })).getAllByRole('option').map((option) => option.textContent)).toEqual(
-      expect.arrayContaining(['Sistema', 'Escuro', 'Claro', 'Alto contraste']),
-    )
-    fireEvent.click(screen.getByRole('option', { name: /Sistema/ }))
+    const temas = within(view).getByRole('radiogroup', { name: 'Tema' })
+    for (const nome of ['Sistema', 'Escuro', 'Claro', 'Alto contraste']) expect(within(temas).getByRole('radio', { name: nome })).toBeTruthy()
+    fireEvent.click(within(temas).getByRole('radio', { name: 'Sistema' }))
 
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('system')
     expect(document.documentElement.dataset.theme).toBe('dark')

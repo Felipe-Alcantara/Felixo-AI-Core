@@ -56,7 +56,7 @@ export function SystemDesignDocumentIndex({
   }, [])
 
   return (
-    <details className="mt-3 text-[11px] text-zinc-300">
+    <details className="mt-3 text-xs text-zinc-300">
       <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">
         Ver índice ({documents.length} documento
         {documents.length === 1 ? '' : 's'})

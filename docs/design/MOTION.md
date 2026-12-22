@@ -25,7 +25,8 @@ quadros), e num painel de 960px isso é um piscar, não um crescimento. Cada tre
 vivo a cada quadro é a parte mais cara da animação. Reduced motion e Modo Performance
 cortam a entrada, a saída e a transição dos cartões; `settings-dialog-css.test.ts`
 guarda os números, porque o jsdom não anima e um teste só de classe passou o tempo
-todo em que o movimento era invisível.
+todo em que o movimento era invisível. Trocar de tópico e abrir um bloco
+(opções avançadas, confirmação, login) surge e sobe 6px em 180ms, com o mesmo corte.
 
 Hover revela controles; seleção mantém os controles prontos; foco visível
 preserva a navegação por teclado. `prefers-reduced-motion: reduce` remove

@@ -3,7 +3,7 @@ import { Download, Search } from 'lucide-react'
 import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
 import type { McpExisting } from '../../services/mcp-servers'
 
-const BOTAO = 'felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]'
+const BOTAO = 'felixo-btn felixo-settings-btn'
 const FALHA = 'Não foi possível ler as configurações das CLIs.'
 
 type Found = { candidatos: McpExisting[]; falhas: string[]; lidos: number }
@@ -50,12 +50,12 @@ export function McpImportList({ onImported }: { onImported: () => void }) {
       {found && (
         <>
           {found.candidatos.length === 0 && (
-            <p className="mt-1 text-[11px] text-zinc-500">Nenhum MCP encontrado em {found.lidos} configurações.</p>
+            <p className="mt-1 text-xs text-zinc-500">Nenhum MCP encontrado em {found.lidos} configurações.</p>
           )}
           <ul className="mt-2 space-y-1" aria-label="MCPs encontrados nas CLIs">
             {found.candidatos.map((item) => (
-              <li key={item.chave} className="flex items-start gap-2 rounded-lg border border-white/8 px-2 py-1.5">
-                <span className="min-w-0 flex-1 text-[11px] text-zinc-300">
+              <li key={item.chave} className="flex items-start gap-2 felixo-settings-item">
+                <span className="min-w-0 flex-1 text-xs text-zinc-300">
                   <span className="block truncate">{item.nome}</span>
                   <span className="block truncate text-zinc-500">{item.destino}</span>
                   <span className="block text-zinc-500">
@@ -63,12 +63,12 @@ export function McpImportList({ onImported }: { onImported: () => void }) {
                     {item.variantes > 1 ? ' · há versões diferentes; vem a mais repetida' : ''}
                   </span>
                   {item.semValor.length > 0 && (
-                    <span className="block text-amber-300/90">Preencha depois: {item.semValor.join(', ')}</span>
+                    <span className="block text-(--color-warning)">Preencha depois: {item.semValor.join(', ')}</span>
                   )}
-                  {item.impedimento && <span className="block text-amber-300/90">{item.impedimento}</span>}
+                  {item.impedimento && <span className="block text-(--color-warning)">{item.impedimento}</span>}
                 </span>
                 {item.jaCadastrado ? (
-                  <span className="text-[11px] text-zinc-500">já está no app</span>
+                  <span className="text-xs text-zinc-500">já está no app</span>
                 ) : (
                   !item.impedimento && (
                     <button
@@ -86,12 +86,12 @@ export function McpImportList({ onImported }: { onImported: () => void }) {
             ))}
           </ul>
           {found.falhas.length > 0 && (
-            <p className="mt-1 text-[11px] text-amber-300/90">Não deu para ler: {found.falhas.join(', ')}.</p>
+            <p className="mt-1 text-xs text-(--color-warning)">Não deu para ler: {found.falhas.join(', ')}.</p>
           )}
         </>
       )}
       {problem && (
-        <p role="alert" className="mt-1 text-[11px] text-red-300">
+        <p role="alert" className="mt-1 text-xs text-(--color-error)">
           {problem}
         </p>
       )}

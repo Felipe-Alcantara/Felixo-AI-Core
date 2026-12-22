@@ -35,7 +35,7 @@ export function Integracoes() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div role="tablist" aria-label="Servidores MCP" onKeyDown={onKeyDown} className="flex gap-1 border-b border-white/10 pb-1.5">
+      <div role="tablist" aria-label="Servidores MCP" onKeyDown={onKeyDown} className="flex gap-1 self-start rounded-xl border border-white/10 bg-white/3 p-1">
         {TABS.map((item) => (
           <button
             key={item.key}
@@ -46,7 +46,7 @@ export function Integracoes() {
             aria-controls={`${id}-${item.key}`}
             tabIndex={tab === item.key ? 0 : -1}
             onClick={() => setTab(item.key)}
-            className="felixo-btn rounded-sm px-2 py-1 text-xs text-zinc-500 hover:text-zinc-300 aria-selected:bg-white/10 aria-selected:text-zinc-100"
+            className="felixo-btn rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100 aria-selected:bg-white/12 aria-selected:text-zinc-50"
           >
             {item.label}
           </button>
@@ -68,8 +68,8 @@ export function Integracoes() {
         <N8nSection />
       </TopicSection>
 
-      <div className="border-t border-white/10 pt-3">
-        <p className="text-xs text-zinc-500">Plugins e extensões das CLIs têm um painel próprio no canvas.</p>
+      <div className="felixo-settings-item flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-40 flex-1 text-xs text-zinc-300">Plugins e extensões das CLIs têm um painel próprio no canvas.</p>
         <button
           type="button"
           onClick={() => {
@@ -77,7 +77,7 @@ export function Integracoes() {
             closeSettings()
             requestCanvasTool('cliPlugins')
           }}
-          className="felixo-btn mt-1.5 rounded-md bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700"
+          className="felixo-btn felixo-settings-btn"
         >
           Abrir o painel de Plugins
         </button>

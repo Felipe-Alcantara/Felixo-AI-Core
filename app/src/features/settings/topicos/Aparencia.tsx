@@ -1,10 +1,13 @@
-import { CircleAlert, Palette } from 'lucide-react'
+import { useId } from 'react'
+import { CircleAlert, Palette, Sparkles } from 'lucide-react'
+import { useI18n } from '../../i18n/useI18n'
 import { useReducedMotionPreference } from '../../shared/accessibility/reduced-motion-preference'
-import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import { useAppTheme } from '../../shared/theme/theme-context'
 import { THEME_OPTIONS } from '../../shared/theme/theme-options'
 import { isAppTheme } from '../../shared/theme/theme-storage'
-import { SettingRow } from './comum'
+import { openSettings } from '../settings-events'
+import { SettingsHeader } from '../SettingsSection'
+import { TopicSection } from './comum'
 
 const RESOLVED_LABELS = { dark: 'escuro', light: 'claro', high_contrast: 'alto contraste' } as const
 
@@ -15,23 +18,36 @@ const RESOLVED_LABELS = { dark: 'escuro', light: 'claro', high_contrast: 'alto c
  */
 export function ThemeField() {
   const { theme, resolvedTheme, setTheme } = useAppTheme()
+  const name = useId()
+
+  const { t } = useI18n()
 
   return (
-    <div className="block text-xs text-zinc-400">
-      <span className="mb-1 flex items-center gap-1.5 text-zinc-300">
-        <Palette size={13} aria-hidden="true" />
-        Tema
-      </span>
-      <FelixoSelect
-        value={theme}
-        options={THEME_OPTIONS}
-        onChange={(value) => {
-          if (isAppTheme(value)) setTheme(value)
-        }}
-        aria-label="Tema"
-      />
+    <div>
+      <SettingsHeader icon={Palette} title="Tema">
+        {t('aparencia.temaAjuda')}
+      </SettingsHeader>
+      <div role="radiogroup" aria-label="Tema" className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+        {THEME_OPTIONS.map(({ value, label }) => (
+          <label key={value} className="felixo-settings-item felixo-settings-choice">
+            <ThemePreview theme={value} />
+            <span className="mt-2.5 flex items-center gap-2 text-xs font-medium text-zinc-100">
+              <input
+                type="radio"
+                name={name}
+                value={value}
+                checked={theme === value}
+                onChange={() => {
+                  if (isAppTheme(value)) setTheme(value)
+                }}
+              />
+              {label}
+            </span>
+          </label>
+        ))}
+      </div>
       {theme === 'system' && (
-        <p role="status" className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+        <p role="status" className="mt-2 text-xs leading-relaxed text-zinc-400">
           Seguindo o tema do sistema: agora {RESOLVED_LABELS[resolvedTheme]}. Muda sozinho quando o sistema mudar.
         </p>
       )}
@@ -39,15 +55,59 @@ export function ThemeField() {
   )
 }
 
+/** Fundo, borda e tinta de cada tema: cores fixas, porque a miniatura mostra um tema que não é o ligado. */
+const PREVIEW_COLORS: Record<string, readonly [string, string, string]> = {
+  dark: ['#111214', '#3a3a3f', '#e4e4e7'],
+  light: ['#f7f7f5', '#cfcfca', '#1b1b1d'],
+  high_contrast: ['#0b1120', '#67e8f9', '#ffffff'],
+}
+
+/** Miniatura do app no tema; "Sistema" mostra metade escura, metade clara. */
+function ThemePreview({ theme }: { theme: string }) {
+  const halves = theme === 'system' ? ['dark', 'light'] : [theme]
+  return (
+    <span className="flex h-16 overflow-hidden rounded-lg" aria-hidden="true">
+      {halves.map((half) => {
+        const [background, border, ink] = PREVIEW_COLORS[half]
+        return (
+          <span
+            key={half}
+            className="flex min-w-0 flex-1 flex-col gap-1.5 border p-2.5"
+            style={{ background, borderColor: border, borderRadius: halves.length === 1 ? 8 : 0 }}
+          >
+            <span className="h-1.5 w-3/5 rounded-full" style={{ background: ink }} />
+            <span className="h-1.5 w-4/5 rounded-full opacity-45" style={{ background: ink }} />
+            <span className="mt-auto h-3 w-full rounded-sm border" style={{ borderColor: border }} />
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
 export function Aparencia() {
   const prefersReducedMotion = useReducedMotionPreference()
+  const { t } = useI18n()
 
   return (
     <div className="flex flex-col gap-3">
       {prefersReducedMotion && <ReducedMotionNotice />}
-      <SettingRow id="tema">
+      <TopicSection id="tema">
         <ThemeField />
-      </SettingRow>
+      </TopicSection>
+      <div className="felixo-settings-card">
+        <SettingsHeader
+          icon={Sparkles}
+          title={t('aparencia.movimento')}
+          action={
+            <button type="button" onClick={() => openSettings('desempenho', 'modo-performance')} className="felixo-btn felixo-settings-btn">
+              {t('aparencia.abrirDesempenho')}
+            </button>
+          }
+        >
+          {t('aparencia.movimentoAjuda')}
+        </SettingsHeader>
+      </div>
     </div>
   )
 }
@@ -56,7 +116,7 @@ function ReducedMotionNotice() {
   return (
     <div
       role="note"
-      className="rounded-sm border border-white/10 bg-[color-mix(in_srgb,var(--f-core-white)_8%,transparent)] p-2.5 text-xs leading-relaxed text-(--f-core-white)/90"
+      className="rounded-xl border border-white/10 bg-[color-mix(in_srgb,var(--f-core-white)_8%,transparent)] p-2.5 text-xs leading-relaxed text-(--f-core-white)/90"
     >
       <div className="flex gap-2">
         <CircleAlert className="mt-0.5 shrink-0 text-(--f-core-white-soft)" size={15} />

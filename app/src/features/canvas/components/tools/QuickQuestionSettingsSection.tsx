@@ -1,4 +1,5 @@
-import { MessageCircleQuestion } from 'lucide-react'
+import { MessageCircleQuestion, SlidersHorizontal } from 'lucide-react'
+import { SettingsHeader, ShortcutKeys } from '../../../settings/SettingsSection'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { useChatAccount } from '../../../chat/hooks/useChatAccount'
 import {
@@ -31,57 +32,52 @@ export function QuickQuestionSettingsSection() {
   const account = useChatAccount(settings.cli, QUICK_QUESTION_ACCOUNT_KEY)
 
   return (
-    <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
-      <header className="mb-2">
-        <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-100">
-          <MessageCircleQuestion size={14} aria-hidden="true" />
-          Pergunta rápida
-        </h3>
-      </header>
-      <p className="mb-3 text-[11px] leading-relaxed text-zinc-400">
-        O botão <strong>Perguntar</strong> da barra de cima responde sem abrir terminal. A CLI roda com
-        <strong> acesso total</strong>, numa pasta de rascunho do app, e fica aberta entre as perguntas da
-        mesma conversa (a segunda resposta vem mais rápido). Presets com o modo pergunta rápida usam a CLI e o
-        modelo deles; o módulo nativo usa os daqui.
-      </p>
+    <section>
+      <SettingsHeader icon={MessageCircleQuestion} title="Pergunta rápida">
+        O botão <strong>Perguntar</strong> da barra de cima responde sem abrir terminal. A CLI roda com{' '}
+        <strong>acesso total</strong>, numa pasta de rascunho do app, e fica aberta entre as perguntas da mesma conversa.
+        Presets com o modo pergunta rápida usam a CLI e o modelo deles.
+      </SettingsHeader>
 
-      <p className={ROTULO}>CLI</p>
-      <FelixoSelect
-        value={settings.cli}
-        onChange={(value) => update({ cli: value as QuickQuestionCli, model: '', effort: '' })}
-        aria-label="CLI da pergunta rápida"
-        className="mb-2"
-        options={QUICK_QUESTION_CLIS.map((cli) => ({ value: cli, label: getAgent(cli)?.label ?? cli }))}
-      />
-      {account.providerId && (
-        <>
-          <p className={ROTULO}>Conta</p>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div>
+          <p className={ROTULO}>CLI</p>
           <FelixoSelect
-            value={chatAccountToValue(account.selection)}
-            onChange={(value) => account.setSelection(chatAccountFromValue(value))}
-            aria-label="Conta da pergunta rápida"
-            className="mb-2"
-            options={[
-              { value: CHAT_SYSTEM_VALUE, label: 'Login do sistema', description: 'Sessão atual do computador' },
-              ...(account.chainAvailable ? [{ value: CHAT_CHAIN_VALUE, label: 'Automática (cadeia)' }] : []),
-              ...account.accounts.map((item) => ({ value: item.id, label: item.label, description: 'Conta fixa' })),
-            ]}
+            value={settings.cli}
+            onChange={(value) => update({ cli: value as QuickQuestionCli, model: '', effort: '' })}
+            aria-label="CLI da pergunta rápida"
+            options={QUICK_QUESTION_CLIS.map((cli) => ({ value: cli, label: getAgent(cli)?.label ?? cli }))}
           />
-        </>
-      )}
+        </div>
+        {account.providerId && (
+          <div>
+            <p className={ROTULO}>Conta</p>
+            <FelixoSelect
+              value={chatAccountToValue(account.selection)}
+              onChange={(value) => account.setSelection(chatAccountFromValue(value))}
+              aria-label="Conta da pergunta rápida"
+              options={[
+                { value: CHAT_SYSTEM_VALUE, label: 'Login do sistema', description: 'Sessão atual do computador' },
+                ...(account.chainAvailable ? [{ value: CHAT_CHAIN_VALUE, label: 'Automática (cadeia)' }] : []),
+                ...account.accounts.map((item) => ({ value: item.id, label: item.label, description: 'Conta fixa' })),
+              ]}
+            />
+          </div>
+        )}
+      </div>
 
-      <p className={ROTULO}>Atalho (com o app em foco)</p>
-      <div className="mb-2 flex items-center gap-2 text-[11px]">
-        <span className="text-zinc-300">{formatShortcut(settings.shortcut, platform)}</span>
+      <div className="felixo-settings-item mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="min-w-0 flex-1 text-xs text-zinc-200">Atalho (com o app em foco)</span>
+        <ShortcutKeys shortcut={formatShortcut(settings.shortcut, platform)} />
         <button
           type="button"
           onClick={() => openSettings('atalhos', 'atalhos-configuraveis')}
-          className="felixo-btn text-zinc-400 underline hover:text-zinc-200"
+          className="felixo-btn felixo-settings-btn"
         >
           Mudar em Atalhos
         </button>
       </div>
-      <p className="text-[11px] leading-relaxed text-zinc-500">{QUICK_QUESTION_WAYLAND_HINT}</p>
+      <p className="mt-2 text-xs leading-relaxed text-zinc-500">{QUICK_QUESTION_WAYLAND_HINT}</p>
     </section>
   )
 }
@@ -98,43 +94,40 @@ export function QuickQuestionModelFields() {
   const efforts = agent ? (getEffortLevels(agent, settings.model) ?? []) : []
 
   return (
-    <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
-      <header className="mb-2">
-        <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-100">
-          Pergunta rápida: modelo e esforço
-        </h3>
-      </header>
-      <p className="mb-3 text-[11px] leading-relaxed text-zinc-400">
+    <section>
+      <SettingsHeader icon={SlidersHorizontal} title="Pergunta rápida: modelo e esforço">
         Vale para o módulo nativo; presets com o modo pergunta rápida usam o modelo e o esforço deles. Sem escolha, a CLI
         usa o padrão dela.
-      </p>
-      <p className={ROTULO}>Modelo</p>
-      <FelixoSelect
-        value={settings.model}
-        onChange={(value) => update({ model: value, effort: '' })}
-        aria-label="Modelo da pergunta rápida"
-        className="mb-2"
-        options={
-          agent
-            ? [
-                ...[PADRAO, ...agent.models].map((model) => modelOption(agent, model)),
-                ...(settings.model && !agent.models.includes(settings.model) ? [{ value: settings.model, label: settings.model, description: 'Fora da lista desta conta' }] : []),
-              ]
-            : [{ value: PADRAO, label: 'Padrão da CLI' }]
-        }
-      />
-      {efforts.length > 0 && (
-        <>
-          <p className={ROTULO}>Esforço</p>
+      </SettingsHeader>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div>
+          <p className={ROTULO}>Modelo</p>
           <FelixoSelect
-            value={settings.effort}
-            onChange={(value) => update({ effort: value })}
-            aria-label="Esforço da pergunta rápida"
-            className="mb-2"
-            options={[{ value: PADRAO, label: 'Padrão da CLI' }, ...efforts.map((effort) => ({ value: effort, label: effort }))]}
+            value={settings.model}
+            onChange={(value) => update({ model: value, effort: '' })}
+            aria-label="Modelo da pergunta rápida"
+            options={
+              agent
+                ? [
+                    ...[PADRAO, ...agent.models].map((model) => modelOption(agent, model)),
+                    ...(settings.model && !agent.models.includes(settings.model) ? [{ value: settings.model, label: settings.model, description: 'Fora da lista desta conta' }] : []),
+                  ]
+                : [{ value: PADRAO, label: 'Padrão da CLI' }]
+            }
           />
-        </>
-      )}
+        </div>
+        {efforts.length > 0 && (
+          <div>
+            <p className={ROTULO}>Esforço</p>
+            <FelixoSelect
+              value={settings.effort}
+              onChange={(value) => update({ effort: value })}
+              aria-label="Esforço da pergunta rápida"
+              options={[{ value: PADRAO, label: 'Padrão da CLI' }, ...efforts.map((effort) => ({ value: effort, label: effort }))]}
+            />
+          </div>
+        )}
+      </div>
     </section>
   )
 }

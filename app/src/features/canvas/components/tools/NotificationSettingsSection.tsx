@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { BellRing, Volume2, VolumeX } from 'lucide-react'
+import { SettingsHeader } from '../../../settings/SettingsSection'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import {
   readNotificationPreferences,
@@ -33,8 +35,18 @@ export function NotificationSoundSettings() {
 
   return (
     <section aria-label="Som das notificações">
-      <h3 className="text-xs font-medium text-zinc-200">Som das notificações</h3>
-      <div className="mt-2 flex items-center gap-2">
+      <SettingsHeader
+        icon={muted ? VolumeX : Volume2}
+        title="Som das notificações"
+        action={
+          <button type="button" onClick={test} disabled={muted} className="felixo-btn felixo-settings-btn">
+            Testar som
+          </button>
+        }
+      >
+        Volume do aviso sonoro. Em zero, fica mudo.
+      </SettingsHeader>
+      <div className="mt-3 flex items-center gap-3">
         <input
           type="range"
           min={0}
@@ -44,22 +56,14 @@ export function NotificationSoundSettings() {
             change({ ...preferences, ...withVolume(preferences, Number(event.target.value) / 100) })
           }
           aria-label="Volume das notificações"
-          className="h-1.5 flex-1 accent-sky-400"
+          className="h-1.5 min-w-0 flex-1"
         />
-        <span className="w-10 shrink-0 text-right text-[11px] text-zinc-500">
+        <span className="w-10 shrink-0 text-right text-xs font-medium tabular-nums text-zinc-300">
           {muted ? 'Mudo' : `${Math.round(preferences.volume * 100)}%`}
         </span>
-        <button
-          type="button"
-          onClick={test}
-          disabled={muted}
-          className="felixo-btn shrink-0 rounded-md bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
-        >
-          Testar som
-        </button>
       </div>
       {error && (
-        <p role="alert" className="mt-1.5 text-xs text-theme-error">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-3">
           {error}
         </p>
       )}
@@ -77,29 +81,36 @@ export function SystemNotificationSettings() {
   }
 
   return (
-    <section aria-label="Avisos pelo sistema" className="flex flex-col gap-1.5 text-[11px] text-zinc-400">
-      <div className="flex items-center justify-between gap-2 text-xs text-zinc-200">
-        Avisar pelo sistema com o app fora de foco
-        <FelixoToggle
-          checked={system.enabled}
-          onChange={(enabled) => change({ ...preferences, system: { ...system, enabled } })}
-          label="Avisar pelo sistema com o app fora de foco"
-        />
-      </div>
-      <p className="text-zinc-500">Mostra a notificação do sistema e pisca o ícone na barra de tarefas ou no Dock.</p>
-      {system.enabled &&
-        (['needs-response', 'failed', 'finished'] as const).map((category) => (
-          <div key={category} className="ml-3 flex items-center justify-between gap-2">
-            {NOTIFICATION_CATEGORY_LABELS[category]}
-            <FelixoToggle
-              checked={system.categories[category]}
-              onChange={(checked) =>
-                change({ ...preferences, system: { ...system, categories: { ...system.categories, [category]: checked } } })
-              }
-              label={`Avisar o sistema: ${NOTIFICATION_CATEGORY_LABELS[category]}`}
-            />
-          </div>
-        ))}
+    <section aria-label="Avisos pelo sistema">
+      <SettingsHeader
+        icon={BellRing}
+        title="Avisar pelo sistema com o app fora de foco"
+        action={
+          <FelixoToggle
+            checked={system.enabled}
+            onChange={(enabled) => change({ ...preferences, system: { ...system, enabled } })}
+            label="Avisar pelo sistema com o app fora de foco"
+          />
+        }
+      >
+        Mostra a notificação do sistema e pisca o ícone na barra de tarefas ou no Dock.
+      </SettingsHeader>
+      {system.enabled && (
+        <div className="felixo-anim-settings-in mt-3 flex flex-col gap-1.5">
+          {(['needs-response', 'failed', 'finished'] as const).map((category) => (
+            <div key={category} className="felixo-settings-item flex items-center justify-between gap-3 text-xs text-zinc-200">
+              {NOTIFICATION_CATEGORY_LABELS[category]}
+              <FelixoToggle
+                checked={system.categories[category]}
+                onChange={(checked) =>
+                  change({ ...preferences, system: { ...system, categories: { ...system.categories, [category]: checked } } })
+                }
+                label={`Avisar o sistema: ${NOTIFICATION_CATEGORY_LABELS[category]}`}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

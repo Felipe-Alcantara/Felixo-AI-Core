@@ -61,7 +61,8 @@ function TopicView({ topic }: { topic: SettingsTopicId }) {
       {visited.map((id) => {
         const View = TOPIC_VIEWS[id]
         return (
-          <div key={id} hidden={id !== topic} data-settings-topic={id}>
+          // A animação recomeça a cada volta: sair de `hidden` é sair de `display: none`.
+          <div key={id} hidden={id !== topic} data-settings-topic={id} className="felixo-anim-settings-in">
             {View && <View />}
           </div>
         )
@@ -94,6 +95,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
   const panelRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const navRef = useRef<HTMLElement>(null)
   const titleId = useId()
   const topics = useMemo(() => listSettingsTopics(), [])
   const [activeTopic, setActiveTopic] = useState<SettingsTopicId>(() => resolveTopic(topico, topics))
@@ -108,6 +110,11 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
   useEffect(() => {
     searchRef.current?.focus()
   }, [])
+
+  // Na faixa da janela estreita, o tópico ativo pode estar fora da vista (busca ou `openSettings`).
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [activeTopic])
 
   useEffect(() => {
     const panel = panelRef.current
@@ -186,7 +193,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
     // `nokey`: Delete/Backspace com o foco no diálogo não chegam ao React Flow,
     // que apagaria o bloco selecionado atrás do modal.
     <div
-      className={`nokey fixed inset-0 z-60 flex items-center justify-center bg-black/55 p-4 ${closing ? 'felixo-anim-backdrop-out' : 'felixo-anim-backdrop-in'}`}
+      className={`nokey fixed inset-0 z-60 flex items-center justify-center bg-black/55 p-4 max-md:p-2 ${closing ? 'felixo-anim-backdrop-out' : 'felixo-anim-backdrop-in'}`}
       data-felixo-settings-dialog
     >
       <div
@@ -195,10 +202,10 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`flex h-[min(86vh,760px)] w-full max-w-[min(960px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/15 bg-(--color-panel) text-zinc-100 shadow-shell focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400 ${closing ? 'felixo-anim-dialog-out' : 'felixo-anim-dialog-in'}`}
+        className={`flex h-[min(86vh,760px)] w-full max-w-[min(960px,calc(100vw-2rem))] max-md:h-full max-md:max-w-full max-md:flex-col overflow-hidden rounded-2xl border border-white/15 bg-(--color-panel) text-zinc-100 shadow-shell focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400 ${closing ? 'felixo-anim-dialog-out' : 'felixo-anim-dialog-in'}`}
       >
-        <aside className="flex w-56 shrink-0 flex-col gap-3 border-r border-white/10 bg-white/3 p-3">
-          <h2 id={titleId} className="flex items-center gap-2 px-1 pt-1 text-sm font-semibold text-zinc-50">
+        <aside className="flex w-56 shrink-0 flex-col gap-3 border-r border-white/10 bg-white/3 p-3 max-md:w-full max-md:gap-2 max-md:border-r-0 max-md:border-b">
+          <h2 id={titleId} className="flex items-center gap-2 px-1 pt-1 text-sm font-semibold text-zinc-50 max-md:sr-only">
             <Settings2 size={16} aria-hidden="true" className="text-zinc-400" />
             Configurações
           </h2>
@@ -213,10 +220,15 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
               placeholder="Buscar configurações"
               autoComplete="off"
               spellCheck={false}
-              className="w-full rounded-lg border border-white/10 bg-white/5 py-2 pr-2 pl-7 text-xs text-zinc-200 placeholder:text-zinc-500 outline-hidden hover:border-white/20 focus-visible:border-white/30 focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="w-full rounded-lg border border-white/10 bg-white/5 py-2 pr-2 pl-7 text-xs text-zinc-200 placeholder:text-zinc-500 outline-hidden hover:border-white/20 focus-visible:border-white/30"
             />
           </label>
-          <nav aria-label="Tópicos de configurações" className="-mx-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto px-1">
+          {/* Janela estreita: a lateral vira uma faixa de tópicos no topo, que rola de lado. */}
+          <nav
+            ref={navRef}
+            aria-label="Tópicos de configurações"
+            className="-mx-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto px-1 py-0.5 max-md:flex-row max-md:gap-1 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:[scrollbar-width:none]"
+          >
             {topics.map((id) => {
               const Icon = TOPIC_ICONS[id]
               return (
@@ -227,8 +239,10 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
                   onClick={() => {
                     setQuery('')
                     setActiveTopic(id)
+                    // Tópico novo começa do alto, e não na altura em que o anterior estava rolado.
+                    if (contentRef.current) contentRef.current.scrollTop = 0
                   }}
-                  className="felixo-btn relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-zinc-400 before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-full before:bg-transparent hover:bg-white/6 hover:text-zinc-100 aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-zinc-50 aria-[current=page]:before:bg-white"
+                  className="felixo-btn relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-zinc-400 max-md:shrink-0 max-md:whitespace-nowrap before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-full before:bg-transparent max-md:before:hidden hover:bg-white/6 hover:text-zinc-100 aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-zinc-50 aria-[current=page]:before:bg-white"
                 >
                   <Icon size={15} aria-hidden="true" className="shrink-0" />
                   {SETTINGS_TOPIC_LABELS[id]}
@@ -239,12 +253,12 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
+          <header className="flex items-center justify-between gap-3 border-b border-white/10 px-6 py-4 max-md:px-4 max-md:py-3">
             <div className="min-w-0">
               <p className="text-base font-semibold text-zinc-50">
                 {searching ? `Resultados para "${query.trim()}"` : SETTINGS_TOPIC_LABELS[activeTopic]}
               </p>
-              {!searching && <p className="mt-0.5 text-xs text-zinc-500">{SETTINGS_TOPIC_DESCRIPTIONS[activeTopic]}</p>}
+              {!searching && <p className="mt-0.5 text-xs text-zinc-400">{SETTINGS_TOPIC_DESCRIPTIONS[activeTopic]}</p>}
             </div>
             <button
               type="button"
@@ -256,7 +270,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
             </button>
           </header>
 
-          <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 max-md:px-3 max-md:py-3">
             {searching && <SearchResults results={results} onPick={goToSection} />}
             {/* Escondido (não desmontado) durante a busca: uma instrução em edição não se perde. */}
             <div hidden={searching}>
@@ -280,9 +294,14 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
 function SearchResults({ results, onPick }: { results: SettingsEntry[]; onPick: (entry: SettingsEntry) => void }) {
   if (results.length === 0) {
     return (
-      <p role="status" className="text-xs text-zinc-500">
-        Nenhuma configuração encontrada. Tente outra palavra.
-      </p>
+      <div className="flex flex-col items-center gap-3 py-16 text-center">
+        <span className="felixo-settings-icon" aria-hidden="true">
+          <Search size={16} />
+        </span>
+        <p role="status" className="text-xs text-zinc-400">
+          Nenhuma configuração encontrada. Tente outra palavra.
+        </p>
+      </div>
     )
   }
   return (
@@ -296,11 +315,11 @@ function SearchResults({ results, onPick }: { results: SettingsEntry[]; onPick: 
             <button
               type="button"
               onClick={() => onPick(entry)}
-              className="felixo-btn w-full rounded-xl border border-white/12 bg-white/4 px-3.5 py-3 text-left hover:border-white/25 hover:bg-white/7"
+              className="felixo-btn felixo-settings-item w-full text-left hover:bg-white/7"
             >
               <span className="flex items-center justify-between gap-3">
                 <span className="text-sm font-medium text-zinc-100">{entry.rotulo}</span>
-                <span className="shrink-0 text-[10px] uppercase tracking-wide text-zinc-500">
+                <span className="felixo-settings-pill">
                   {SETTINGS_TOPIC_LABELS[entry.topico]}
                 </span>
               </span>

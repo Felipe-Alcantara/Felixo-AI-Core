@@ -205,6 +205,11 @@ async function irParaTopicoDeConfiguracoes(page, topico, { avancado = false } = 
   return area
 }
 
+/** Tema (tópico Aparência): um cartão por tema, com o rádio dentro. */
+async function escolherTema(page, opcao) {
+  await page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: opcao }).check({ timeout: TIMEOUT_MS })
+}
+
 /** Abre o diálogo de Configurações pelo trilho e vai ao tópico. */
 async function abrirConfiguracoes(page, topico, opcoes) {
   await exigirClique(page, 'nav.felixo-activity-rail', /^Configurações$/, 'Configurações (trilho)')
@@ -1191,7 +1196,7 @@ async function checarPresetsEditarExportarImportar(page) {
 }
 
 /**
- * Configurações, o que o check das instruções de arquivo não alcança: o Tema (menu que grava a preferência local) e o padrão de
+ * Configurações, o que o check das instruções de arquivo não alcança: o Tema (cartões que gravam a preferência local) e o padrão de
  * qualidade (interruptor "Sempre lembrar o agente…" e o texto editado, salvo e gravado no main). O tema e o padrão originais voltam
  * ao fim.
  */
@@ -1205,10 +1210,10 @@ async function checarTemaEPadraoDeQualidade(page) {
   try {
     // Tema (tópico Aparência): "Claro" grava a preferência e o documento passa a usá-la; "Sistema" também fica gravado.
     await abrirConfiguracoes(page, 'Aparência')
-    await escolherNoSeletor(page, 'Tema', /^Claro/)
+    await escolherTema(page, /^Claro/)
     for (let k = 0; k < 30 && (await lerTema()) !== 'light'; k += 1) await page.waitForTimeout(100)
     if ((await lerTema()) !== 'light') falhar('o tema Claro não ficou gravado', await lerTema())
-    await escolherNoSeletor(page, 'Tema', /^Sistema/)
+    await escolherTema(page, /^Sistema/)
     for (let k = 0; k < 30 && (await lerTema()) !== 'system'; k += 1) await page.waitForTimeout(100)
     if ((await lerTema()) !== 'system') falhar('o tema Sistema não ficou gravado', await lerTema())
 
@@ -1251,8 +1256,8 @@ async function checarConfiguracoesNaoRecarregam(page) {
   const origem = await page.evaluate(() => { window.__felixoSemRecarga = true; return performance.timeOrigin })
   try {
     await abrirConfiguracoes(page, 'Aparência')
-    await escolherNoSeletor(page, 'Tema', /^Claro/)
-    await escolherNoSeletor(page, 'Tema', /^Escuro/)
+    await escolherTema(page, /^Claro/)
+    await escolherTema(page, /^Escuro/)
 
     const modo = `${await irParaTopicoDeConfiguracoes(page, 'Desempenho')} [data-settings-id="modo-performance"] [role="switch"]`
     const ligado = () => page.evaluate((sel) => document.querySelector(sel)?.getAttribute('aria-checked'), modo)

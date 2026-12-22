@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ShieldCheck, X } from 'lucide-react'
+import { SettingsHeader } from '../../../settings/SettingsSection'
 import { useWebviewProfiles } from '../../hooks/useWebviewProfiles'
 import { useWebviewSitePermissions } from '../../hooks/useWebviewSitePermissions'
 import { DEFAULT_WEBVIEW_PROFILE } from '../../services/webview-profile'
@@ -23,30 +24,25 @@ export function WebviewSitePermissionsSection() {
   }
 
   return (
-    <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
-      <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-        <ShieldCheck size={14} aria-hidden="true" />
-        Permissões dos sites (Página Web)
-      </div>
-      <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-        Um site num bloco Página Web só usa microfone, câmera, localização, notificações, área de
-        transferência ou tela cheia depois que você permite na faixa do bloco. A resposta vale para
-        aquele site naquele perfil do navegador. Revogue para o site perguntar de novo.
-      </p>
+    <section>
+      <SettingsHeader icon={ShieldCheck} title="Permissões dos sites (Página Web)">
+        Um site num bloco Página Web só usa câmera, microfone, localização e afins depois que você permite. A resposta vale
+        para aquele site naquele perfil. Revogue para o site perguntar de novo.
+      </SettingsHeader>
       {sites.length === 0 ? (
-        <p className="mt-2 text-[11px] text-zinc-500">Nenhuma permissão respondida ainda.</p>
+        <p className="felixo-settings-notice mt-3 text-center">Nenhuma permissão respondida ainda.</p>
       ) : (
-        <ul className="mt-2 space-y-2" aria-label="Permissões respondidas aos sites">
+        <ul className="mt-3 space-y-2" aria-label="Permissões respondidas aos sites">
           {sites.map((site) => (
-            <li key={`${site.profileId} ${site.origin}`} className="rounded-lg border border-white/8 px-2 py-1.5">
-              <p className="text-[11px] text-zinc-300">
+            <li key={`${site.profileId} ${site.origin}`} className="felixo-settings-item">
+              <p className="text-xs font-medium text-zinc-100">
                 {displayOrigin(site.origin)}{' '}
-                <span className="text-zinc-500">· perfil {profileName(site.profileId)}</span>
+                <span className="font-normal text-zinc-500">· perfil {profileName(site.profileId)}</span>
               </p>
-              <ul className="mt-1 space-y-0.5">
+              <ul className="mt-2 space-y-1.5">
                 {site.items.map((item) => (
-                  <li key={item.permission} className="flex items-center gap-2 text-[11px] text-zinc-400">
-                    <span className={item.decision === 'granted' ? 'text-emerald-300/90' : 'text-red-300/90'}>
+                  <li key={item.permission} className="flex items-center gap-2 text-xs text-zinc-400">
+                    <span data-tone={item.decision === 'granted' ? 'ok' : 'warn'} className="felixo-settings-pill">
                       {item.decision === 'granted' ? 'Permitido' : 'Negado'}
                     </span>
                     <span className="min-w-0 flex-1 break-words">{item.label}</span>
@@ -55,9 +51,10 @@ export function WebviewSitePermissionsSection() {
                       onClick={() => void handleRevoke({ profileId: site.profileId, origin: site.origin, permission: item.permission })}
                       aria-label={`Revogar: ${displayOrigin(site.origin)} ${item.label}`}
                       title="Revogar (o site pergunta de novo)"
-                      className="rounded-sm p-0.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
+                      className="felixo-btn felixo-settings-btn"
                     >
-                      <X size={11} aria-hidden="true" />
+                      <X size={12} aria-hidden="true" />
+                      Revogar
                     </button>
                   </li>
                 ))}
@@ -67,7 +64,7 @@ export function WebviewSitePermissionsSection() {
         </ul>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-[11px] text-red-300">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-3">
           {error}
         </p>
       )}

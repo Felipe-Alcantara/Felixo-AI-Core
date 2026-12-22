@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowDown, ArrowUp, RefreshCw } from 'lucide-react'
+import { ArrowDown, ArrowUp, RefreshCw, Repeat } from 'lucide-react'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
+import { SettingsHeader } from '../../../settings/SettingsSection'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
 import type { AccountChainMember, AccountBillingClass } from '../../../shared/types/account-chain'
 import { useAccountChain, useClockTick } from '../../hooks/useAccountChain'
@@ -33,8 +34,8 @@ const BILLING_OPTIONS: FelixoSelectOption[] = [
   { value: 'uso', label: 'Cobrança por uso', description: 'Cada uso gasta crédito' },
 ]
 
-const AVISO = 'rounded-md border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2 py-1.5 text-[11px] text-(--color-warning)'
-const BOTAO_PEQUENO = 'felixo-btn rounded-sm bg-white/6 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:bg-white/12 disabled:opacity-40'
+const AVISO = 'felixo-settings-notice'
+const BOTAO_PEQUENO = 'felixo-btn felixo-settings-btn'
 
 /**
  * A cadeia de contas, no tópico "Contas e limites" das Configurações.
@@ -58,12 +59,12 @@ export function AccountChainSection() {
 
   if (snapshot.status === 'unavailable' || snapshot.status === 'error' || !state) {
     return (
-      <p
-        role={snapshot.status === 'error' ? 'alert' : 'status'}
-        className="rounded-md border border-white/10 bg-white/2 px-3 py-4 text-center text-[12px] text-zinc-500"
-      >
-        {snapshot.status === 'loading' ? 'Carregando a cadeia de contas…' : snapshot.message}
-      </p>
+      <>
+        <SettingsHeader icon={Repeat} title="Cadeia de contas" />
+        <p role={snapshot.status === 'error' ? 'alert' : 'status'} className="felixo-settings-notice mt-3 text-center">
+          {snapshot.status === 'loading' ? 'Carregando a cadeia de contas…' : snapshot.message}
+        </p>
+      </>
     )
   }
 
@@ -135,28 +136,27 @@ export function AccountChainSection() {
   }
 
   return (
-    <div className="space-y-3 text-[12px] text-zinc-300">
-      <div className="flex items-start gap-3 rounded-lg border border-white/10 bg-white/2 p-2.5">
-        <FelixoToggle
-          checked={state.settings.enabled}
-          onChange={(enabled) => void run(() => store.updateSettings({ enabled }))}
-          label="Cadeia de contas"
-          disabled={busy}
-        />
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-zinc-100">Cadeia de contas</p>
-          <p id={helpId} className="mt-0.5 text-[11px] leading-snug text-zinc-500">
-            Desligada: nenhum bloco troca de conta. Ligada: a cadeia só propõe; toda troca pede a
-            sua confirmação.
-          </p>
-          <p role="status" className="mt-1 text-[11px] text-zinc-300">
-            {summarizeChain(state)}
-          </p>
-        </div>
-      </div>
+    <div className="space-y-3 text-xs text-zinc-300">
+      <SettingsHeader
+        icon={Repeat}
+        title="Cadeia de contas"
+        action={
+          <FelixoToggle
+            checked={state.settings.enabled}
+            onChange={(enabled) => void run(() => store.updateSettings({ enabled }))}
+            label="Cadeia de contas"
+            disabled={busy}
+          />
+        }
+      >
+        <p id={helpId}>Ligada, a cadeia só propõe a troca quando uma conta bate no limite; toda troca pede a sua confirmação.</p>
+        <p role="status" className="mt-1 font-medium text-zinc-200">
+          {summarizeChain(state)}
+        </p>
+      </SettingsHeader>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="account-chain-strategy" className="text-[11px] text-zinc-500">
+        <label htmlFor="account-chain-strategy" className="text-xs font-medium text-zinc-300">
           Estratégia
         </label>
         <FelixoSelect
@@ -175,11 +175,11 @@ export function AccountChainSection() {
           className="min-w-52 flex-1"
         />
       </div>
-      <p className="-mt-2 text-[11px] leading-snug text-zinc-500">
+      <p className="-mt-2 text-xs leading-relaxed text-zinc-500">
         {STRATEGY_OPTIONS.find((option) => option.value === state.settings.strategy)?.description}
       </p>
 
-      <div className="flex items-start gap-3 rounded-lg border border-white/10 bg-white/2 p-2.5">
+      <div className="felixo-settings-item flex flex-row-reverse items-start gap-3">
         <FelixoToggle
           checked={state.settings.proactiveEnabled}
           onChange={(proactiveEnabled) => void run(() => store.updateSettings({ proactiveEnabled }))}
@@ -187,12 +187,12 @@ export function AccountChainSection() {
           disabled={busy || !state.settings.enabled}
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-zinc-100">Trocar antes do limite</p>
-          <p className="mt-0.5 text-[11px] leading-snug text-zinc-500">
+          <p className="text-xs font-medium text-zinc-100">Trocar antes do limite</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">
             Com a medição atual da conta acima do limiar, a cadeia propõe a troca antes de a CLI parar.
             Uma vez por janela; a conta acima do limiar fica por último como destino.
           </p>
-          <label className="mt-1.5 flex items-center gap-2 text-[11px] text-zinc-400">
+          <label className="mt-1.5 flex items-center gap-2 text-xs text-zinc-400">
             Limiar de uso
             <input
               type="number"
@@ -207,14 +207,14 @@ export function AccountChainSection() {
               }}
               disabled={busy || !state.settings.enabled || !state.settings.proactiveEnabled}
               aria-label="Limiar de uso em porcentagem"
-              className="felixo-field w-16 px-1.5 py-0.5 text-[12px] disabled:opacity-50"
+              className="felixo-control w-20 text-xs"
             />
             %
           </label>
         </div>
       </div>
 
-      <label className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+      <label className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
         Um mesmo trabalho troca de conta no máximo
         <input
           type="number"
@@ -229,26 +229,26 @@ export function AccountChainSection() {
           }}
           disabled={busy || !state.settings.enabled}
           aria-label="Teto de trocas por linhagem"
-          className="felixo-field w-14 px-1.5 py-0.5 text-[12px] disabled:opacity-50"
+          className="felixo-control w-16 text-xs"
         />
         vezes
       </label>
 
       {snapshot.message && (
-        <p role="status" className={AVISO}>
+        <p role="status" data-tone="warn" className={AVISO}>
           {snapshot.message}
         </p>
       )}
 
       {state.envCredentialNames.length > 0 && (
-        <p className={AVISO}>
+        <p data-tone="warn" className={AVISO}>
           O ambiente do app tem credencial de API ({state.envCredentialNames.join(', ')}). Terminais
           com conta própria não a herdam; o Login do sistema herda.
         </p>
       )}
 
       {state.members.length === 0 ? (
-        <p className="rounded-md border border-white/10 bg-white/2 px-3 py-4 text-center text-[12px] text-zinc-500">
+        <p className="felixo-settings-notice text-center">
           Nenhuma conta com login próprio. Crie contas no campo Conta ao abrir um agente.
         </p>
       ) : (
@@ -342,19 +342,17 @@ function ChainMemberRow({
       tabIndex={0}
       onKeyDown={onRowKeyDown}
       aria-label={`${index + 1}ª: ${label}, ${provider}. Alt e setas mudam a posição.`}
-      className="rounded-lg border border-white/10 bg-white/2 p-2.5 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
+      className="felixo-settings-item focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
     >
       <div className="flex items-center gap-2">
-        <span className="w-5 shrink-0 text-right text-[11px] tabular-nums text-zinc-500">
+        <span className="w-5 shrink-0 text-right text-xs tabular-nums text-zinc-500">
           {index + 1}.
         </span>
-        <span className="rounded-sm bg-white/6 px-1.5 py-0.5 text-[10px] text-zinc-400">
+        <span className="felixo-settings-pill">
           {provider}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] text-zinc-100">{label}</span>
-        <span
-          className={`shrink-0 text-[10px] ${member.eligible ? 'text-theme-success' : 'text-zinc-500'}`}
-        >
+        <span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-100">{label}</span>
+        <span data-tone={member.eligible ? 'ok' : 'warn'} className="felixo-settings-pill">
           {member.eligible ? 'apta' : 'fora agora'}
         </span>
         <button
@@ -380,12 +378,12 @@ function ChainMemberRow({
       </div>
 
       {!member.eligible && member.reason && (
-        <p className="mt-1 pl-7 text-[11px] text-zinc-500">
+        <p className="mt-1 pl-7 text-xs text-zinc-500">
           Motivo: {ineligibilityText(member.reason, member.reasonText)}
         </p>
       )}
 
-      <dl className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 pl-7 text-[11px]">
+      <dl className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 pl-7 text-xs">
         <dt className="text-zinc-500">Na cadeia</dt>
         <dd>
           <label className="flex items-center gap-1.5">
@@ -449,7 +447,7 @@ function ChainMemberRow({
                     commitMultiplier()
                   }
                 }}
-                className="w-16 rounded-sm border border-white/10 bg-black/30 px-1.5 py-0.5 text-[11px] text-zinc-100"
+                className="felixo-control w-20 text-xs"
               />
               <span id={`${baseId}-mult-help`} className={multiplierError ? 'text-theme-error' : 'text-zinc-500'}>
                 {multiplierError
@@ -479,7 +477,7 @@ function ChainMemberRow({
               onClick={onCheckLogin}
               disabled={busy}
               aria-label={`Conferir agora o login de ${label}`}
-              className={`${BOTAO_PEQUENO} flex items-center gap-1`}
+              className={BOTAO_PEQUENO}
             >
               <RefreshCw size={10} aria-hidden="true" />
               Conferir agora
@@ -503,7 +501,7 @@ function ChainMemberRow({
                   onClick={onCheckLogin}
                   disabled={busy}
                   aria-label={`Conferir o login de ${label} para sair da espera`}
-                  className={`${BOTAO_PEQUENO} flex items-center gap-1`}
+                  className={BOTAO_PEQUENO}
                 >
                   <RefreshCw size={10} aria-hidden="true" />
                   Conferir login

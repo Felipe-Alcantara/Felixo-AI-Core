@@ -1027,14 +1027,14 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'modal',
     owner: 'src/features/settings/topicos/Aparencia.tsx',
     states: {
-      normal: 'Seletor Tema (Sistema, Escuro, Claro, Alto contraste) com o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora',
+      normal: 'Um cartão por tema (Sistema, Escuro, Claro, Alto contraste), com miniatura e rádio, e o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora. Escolher um tema: useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura. Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado',
     },
     controls: [
       {
-        locator: 'aria-label="Tema"',
-        kind: 'select',
-        effect: 'useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura',
-        failure: 'Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado',
+        locator: "openSettings('desempenho', 'modo-performance')",
+        kind: 'button',
+        effect: 'Leva ao Modo Performance, no tópico Desempenho.',
+        failure: 'sem falha própria',
       },
     ],
     persistence: [

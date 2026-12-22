@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Network } from 'lucide-react'
+import { SettingsHeader } from '../../../settings/SettingsSection'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { useOrchestratorModels } from '../../hooks/useOrchestratorModels'
 import {
@@ -86,29 +88,29 @@ export function OrchestratorSettingsFields({
             />
           </div>
 
-          <label className="block text-[11px] text-zinc-400">
+          <label className="block text-xs text-zinc-400">
             <span className="mb-1 block text-zinc-300">Workflow padrão</span>
             <input
               value={draft.defaultWorkflow}
               onChange={(event) => onChange({ ...draft, defaultWorkflow: event.target.value })}
-              className="w-full rounded-md border border-white/10 bg-zinc-800 px-2 py-1 text-xs text-zinc-100"
+              className="felixo-control w-full text-xs"
             />
           </label>
 
           <fieldset>
             <legend className="mb-1.5 text-xs text-zinc-300">Limites por execução</legend>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
               {LIMIT_FIELDS.map((field) => (
-                <label key={field.key} className="block text-[11px] text-zinc-500">
+                <label key={field.key} className="block text-xs text-zinc-500">
                   <span className="block text-zinc-400">{field.label}</span>
                   <input
                     type="number"
                     min={0}
                     value={draft[field.key]}
                     onChange={(event) => updateNumber(field.key, event.target.value)}
-                    className="mt-0.5 w-full rounded-md border border-white/10 bg-zinc-800 px-2 py-1 text-xs text-zinc-100"
+                    className="mt-1 felixo-control w-full text-xs"
                   />
-                  <span className="mt-0.5 block text-[10px] text-zinc-600">
+                  <span className="mt-0.5 block text-[11px] text-zinc-500">
                     {field.help}
                   </span>
                 </label>
@@ -116,7 +118,7 @@ export function OrchestratorSettingsFields({
             </div>
           </fieldset>
 
-          <label className="flex items-start gap-2 text-[11px] text-zinc-400">
+          <label className="felixo-settings-item flex items-start gap-2 text-xs text-zinc-200">
             <input
               type="checkbox"
               checked={draft.requireConfirmationForSensitiveActions}
@@ -127,12 +129,12 @@ export function OrchestratorSettingsFields({
             />
             <span>
               Pedir confirmação em ações sensíveis
-              <span className="block text-[10px] text-zinc-500">
+              <span className="block text-[11px] text-zinc-500">
                 Codex App Server e Gemini ACP pedem permissão no chat antes de sair da pasta de trabalho ou usar
                 ferramentas; Claude e Codex de uma resposta seguem com acesso total.
               </span>
               {!draft.requireConfirmationForSensitiveActions && (
-                <span role="status" className="mt-1 block text-[10px] font-medium text-amber-400">
+                <span role="status" className="mt-1 block text-[11px] font-medium text-amber-400">
                   Acesso total ativo: os agentes sem terminal agem sem pedir confirmação.
                 </span>
               )}
@@ -142,7 +144,7 @@ export function OrchestratorSettingsFields({
           <div className="border-t border-white/10 pt-2">
             <span className="mb-1.5 block text-xs text-zinc-300">Modelos para spawn</span>
             {spawnableModels.length === 0 ? (
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-xs text-zinc-500">
                 Nenhum modelo configurado para orquestração.
               </p>
             ) : (
@@ -150,20 +152,20 @@ export function OrchestratorSettingsFields({
                 {spawnableModels.map((model) => (
                   <div
                     key={model.id}
-                    className="rounded-md border border-white/6 bg-black/20 px-2 py-1.5"
+                    className="felixo-settings-item py-2"
                   >
-                    <div className="truncate text-[11px] text-zinc-200">{model.name}</div>
-                    <div className="truncate font-mono text-[10px] text-zinc-600">
+                    <div className="truncate text-xs text-zinc-200">{model.name}</div>
+                    <div className="truncate font-mono text-[11px] text-zinc-500">
                       {model.cliType}
                       {model.providerModel ? ` · ${model.providerModel}` : ''}
                     </div>
-                    <div className="mt-1 flex gap-3 text-[10px] text-zinc-400">
+                    <div className="mt-1 flex gap-3 text-[11px] text-zinc-400">
                       <label className="flex items-center gap-1">
                         <input
                           type="checkbox"
                           checked={draft.preferredModelIds.includes(model.id)}
                           onChange={() => toggleModel(model.id, 'preferredModelIds')}
-                          className="h-3 w-3 accent-cyan-300"
+                          className="h-3 w-3"
                         />
                         Preferido
                       </label>
@@ -184,7 +186,7 @@ export function OrchestratorSettingsFields({
             )}
           </div>
 
-          <label className="block text-[11px] text-zinc-400">
+          <label className="block text-xs text-zinc-400">
             <span className="mb-1 block text-zinc-300">Contexto fixo</span>
             <textarea
               rows={3}
@@ -193,11 +195,12 @@ export function OrchestratorSettingsFields({
                 onChange({ ...draft, customContext: event.target.value })
               }
               placeholder="Instruções enviadas em toda execução do orquestrador."
-              className="w-full resize-y rounded-md border border-white/10 bg-zinc-800 px-2 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600"
+              className="felixo-control w-full resize-y text-xs"
+              style={{ padding: '8px 10px' }}
             />
           </label>
 
-          <label className="block text-[11px] text-zinc-400">
+          <label className="block text-xs text-zinc-400">
             <span className="mb-1 block text-zinc-300">Memórias globais</span>
             <textarea
               rows={3}
@@ -206,7 +209,8 @@ export function OrchestratorSettingsFields({
                 onChange({ ...draft, globalMemories: event.target.value })
               }
               placeholder="O que o orquestrador deve lembrar entre execuções."
-              className="w-full resize-y rounded-md border border-white/10 bg-zinc-800 px-2 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600"
+              className="felixo-control w-full resize-y text-xs"
+              style={{ padding: '8px 10px' }}
             />
           </label>
     </>
@@ -228,10 +232,26 @@ export function OrchestratorSettingsSection() {
     }
   }, [])
 
-  if (!draft) return <p className="text-xs text-zinc-500">Carregando configurações…</p>
+  const header = (
+    <SettingsHeader icon={Network} title="Orquestrador">
+      Quem delega tarefas aos agentes no Chat. Cada mudança é gravada na hora.
+    </SettingsHeader>
+  )
+
+  if (!draft) {
+    return (
+      <>
+        {header}
+        <p role="status" className="mt-3 text-xs text-zinc-500">
+          Carregando configurações…
+        </p>
+      </>
+    )
+  }
 
   return (
-    <section aria-label="Orquestrador" className="space-y-3">
+    <section aria-label="Orquestrador" className="space-y-4">
+      {header}
       <OrchestratorSettingsFields
         value={draft}
         models={models}

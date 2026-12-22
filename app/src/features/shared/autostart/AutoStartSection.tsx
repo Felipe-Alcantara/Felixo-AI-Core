@@ -1,5 +1,6 @@
 import { Power } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { SettingsHeader } from '../../settings/SettingsSection'
 import { FelixoToggle } from '../components/FelixoToggle'
 import { useI18n } from '../../i18n/useI18n'
 
@@ -60,33 +61,23 @@ export function AutoStartSection() {
   if (!window.felixo?.autostart || !config) return null
 
   return (
-    <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
-      <div className="mb-2 flex items-center gap-2 text-xs font-medium text-zinc-300">
-        <Power size={14} aria-hidden="true" />
-        {t('autostart.titulo')}
-      </div>
-      {config.supported ? (
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-xs leading-relaxed text-zinc-500">
-            {t('autostart.descricao')}
-          </p>
-          <FelixoToggle
-            checked={config.enabled}
-            onChange={() => void toggle()}
-            disabled={busy}
-            label={t('autostart.alternar')}
-          />
-        </div>
-      ) : (
-        <p className="text-xs leading-relaxed text-zinc-500">
-          {t('autostart.indisponivel')}
-        </p>
-      )}
+    <section>
+      <SettingsHeader
+        icon={Power}
+        title={t('autostart.titulo')}
+        action={
+          config.supported && (
+            <FelixoToggle checked={config.enabled} onChange={() => void toggle()} disabled={busy} label={t('autostart.alternar')} />
+          )
+        }
+      >
+        {t(config.supported ? 'autostart.descricao' : 'autostart.indisponivel')}
+      </SettingsHeader>
       {config.warning && (
-        <p className="mt-2 text-[11px] leading-relaxed text-(--color-warning)">{config.warning}</p>
+        <p data-tone="warn" className="felixo-settings-notice mt-3">{config.warning}</p>
       )}
       {message && (
-        <p className="mt-2 text-[11px] leading-relaxed text-(--color-warning)">{message}</p>
+        <p data-tone="warn" className="felixo-settings-notice mt-3">{message}</p>
       )}
     </section>
   )

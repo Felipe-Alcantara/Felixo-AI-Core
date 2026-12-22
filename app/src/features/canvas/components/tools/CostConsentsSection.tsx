@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { BadgeDollarSign } from 'lucide-react'
+import { SettingsHeader } from '../../../settings/SettingsSection'
 import { costConsent } from '../../services/usage-cost-consent'
 
 /** A chave é `recurso:destino` (usage-cost-consent.ts); aqui vira uma frase. */
@@ -40,15 +42,15 @@ export function CostConsentsSection() {
 
   return (
     <section aria-label="Avisos de custo desligados">
-      <h3 className="text-xs font-medium text-zinc-200">Avisos de custo desligados</h3>
-      {keys.length === 0 ? (
-        <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-          Nenhum. O app pergunta antes de todo gasto: geração de imagem, ditado pela nuvem e Claude API.
-        </p>
-      ) : (
-        <ul className="mt-2 space-y-1">
+      <SettingsHeader icon={BadgeDollarSign} title="Avisos de custo desligados">
+        {keys.length === 0
+          ? 'Nenhum. O app pergunta antes de todo gasto: geração de imagem, ditado pela nuvem e Claude API.'
+          : 'O app gasta nestes sem perguntar antes.'}
+      </SettingsHeader>
+      {keys.length > 0 && (
+        <ul className="mt-3 space-y-1.5">
           {keys.map((key) => (
-            <li key={key} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/2 p-2">
+            <li key={key} className="felixo-settings-item flex items-center justify-between gap-3">
               <span className="min-w-0 text-xs break-all text-zinc-200">{describeConsent(key, accountNames)}</span>
               <button
                 type="button"
@@ -56,7 +58,7 @@ export function CostConsentsSection() {
                   costConsent.forget(key)
                   setKeys(costConsent.list())
                 }}
-                className="felixo-btn shrink-0 rounded-md bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700"
+                className="felixo-btn felixo-settings-btn"
               >
                 Voltar a perguntar
               </button>

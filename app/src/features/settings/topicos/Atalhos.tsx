@@ -1,4 +1,6 @@
+import { Keyboard } from 'lucide-react'
 import { FixedShortcutsList, ShortcutsEditor } from '../../canvas/components/tools/ShortcutsEditor'
+import { SettingsHeader } from '../SettingsSection'
 import { TopicSection } from './comum'
 
 /** Tópico Atalhos: os que a pessoa escolhe, com a conferência de conflito, e os fixos para consulta. */
@@ -6,7 +8,10 @@ export function Atalhos() {
   return (
     <div className="flex flex-col gap-3">
       <TopicSection id="atalhos-configuraveis">
-        <ShortcutsEditor />
+        <SettingsHeader icon={Keyboard} title="Atalhos do teclado" />
+        <div className="mt-2">
+          <ShortcutsEditor />
+        </div>
       </TopicSection>
       <TopicSection id="atalhos-fixos">
         <FixedShortcutsList />

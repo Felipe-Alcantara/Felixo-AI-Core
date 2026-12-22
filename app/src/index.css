@@ -628,7 +628,7 @@
   animation: felixo-backdrop-out 160ms ease-in forwards;
 }
 
-/* Cartão de um grupo de opções das Configurações (TopicSection e SettingRow, em settings/topicos/comum.tsx).
+/* Cartão de um grupo de opções das Configurações (TopicSection, em settings/topicos/comum.tsx).
    Usa a tinta do tema (`--f-ink-rgb`: branco no escuro, quase-preto no claro) para valer nos três temas;
    o alto contraste ganha borda azulada mais forte logo abaixo. Fora de @layer, vence as utilities do Tailwind. */
 .felixo-settings-card {
@@ -651,15 +651,226 @@
   border-color: rgb(var(--f-ink-rgb) / 0.34);
 }
 
-/* Várias seções antigas já desenhavam o próprio cartão (`rounded-2xl border bg-black/10 p-3`): dentro de
-   um cartão do grupo elas viram só conteúdo, para não haver borda dentro de borda. A caixa vem direto no
-   cartão (`TopicSection`) ou na coluna ao lado do selo "Vale agora" (`SettingRow`, `-card-body`). */
-.felixo-settings-card > .rounded-2xl.border,
-.felixo-settings-card-body > .rounded-2xl.border {
+/* Seção que ainda desenha o próprio cartão (`rounded-2xl border bg-black/10 p-3`): dentro do cartão do
+   grupo ela vira só conteúdo, para não haver borda dentro de borda. */
+.felixo-settings-card > .rounded-2xl.border {
   border: 0;
   border-radius: 0;
   background: transparent;
   padding: 0;
+}
+
+/* Peças dos cartões: ícone do cabeçalho, selo, linha de lista, botões e avisos. Tudo na tinta do tema
+   (`--f-ink-rgb`), para um só desenho valer no escuro, no claro e no alto contraste. Em @layer, ao contrário
+   do cartão: aqui a utility de quem usa (`p-4`, `py-2`) tem que vencer. */
+@layer components {
+  .felixo-settings-icon {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgb(var(--f-ink-rgb) / 0.12);
+    border-radius: 10px;
+    background: rgb(var(--f-ink-rgb) / 0.06);
+    color: var(--f-core-white-soft);
+  }
+
+  .felixo-settings-pill {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid rgb(var(--f-ink-rgb) / 0.12);
+    border-radius: 999px;
+    background: rgb(var(--f-ink-rgb) / 0.04);
+    padding: 2px 8px;
+    color: var(--color-zinc-400);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .felixo-settings-pill[data-settings-when]::before,
+  .felixo-settings-pill[data-tone]::before {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    content: '';
+  }
+
+  .felixo-settings-pill[data-settings-when='agora']::before { background: var(--color-success); }
+  .felixo-settings-pill[data-settings-when='terminais-novos']::before { background: var(--color-zinc-400); }
+  .felixo-settings-pill[data-settings-when='reabrir-app']::before { background: var(--color-warning); }
+  .felixo-settings-pill[data-tone='ok'] { border-color: color-mix(in srgb, var(--color-success) 40%, transparent); color: var(--color-success); }
+  .felixo-settings-pill[data-tone='warn'] { border-color: color-mix(in srgb, var(--color-warning) 40%, transparent); color: var(--color-warning); }
+
+  .felixo-settings-item {
+    border: 1px solid rgb(var(--f-ink-rgb) / 0.1);
+    border-radius: 10px;
+    background: rgb(var(--f-ink-rgb) / 0.03);
+    padding: 10px 12px;
+    transition:
+      border-color var(--f-motion-fast) var(--f-core-ease),
+      background-color var(--f-motion-fast) var(--f-core-ease);
+  }
+
+  .felixo-settings-item:hover {
+    border-color: rgb(var(--f-ink-rgb) / 0.18);
+  }
+
+  /* No claro, tinta sobre tinta vira cinza sobre cinza: a linha e o botão clareiam em vez de escurecer. */
+  :root[data-theme='light'] :is(.felixo-settings-item, .felixo-settings-btn:not(.felixo-settings-btn-primary, .felixo-settings-btn-danger, .felixo-settings-btn-quiet)) {
+    background: rgb(255 255 255 / 0.72);
+  }
+
+  /* Escolha em cartão (tema, motor do ditado): o rádio de dentro manda no estado. */
+  .felixo-settings-choice {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+
+  .felixo-settings-choice:has(input:checked) {
+    border-color: rgb(var(--f-ink-rgb) / 0.55);
+    background: rgb(var(--f-ink-rgb) / 0.08);
+  }
+
+  .felixo-settings-choice:has(input:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .felixo-settings-btn {
+    display: inline-flex;
+    min-height: 32px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid rgb(var(--f-ink-rgb) / 0.16);
+    border-radius: 8px;
+    background: rgb(var(--f-ink-rgb) / 0.07);
+    padding: 0 12px;
+    color: var(--color-zinc-200);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .felixo-settings-btn:hover:not(:disabled) {
+    border-color: rgb(var(--f-ink-rgb) / 0.28);
+    background: rgb(var(--f-ink-rgb) / 0.12);
+  }
+
+  .felixo-settings-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .felixo-settings-btn-primary,
+  .felixo-settings-btn-primary:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--f-core-white-soft);
+    color: var(--f-core-black-deep);
+    font-weight: 600;
+  }
+
+  .felixo-settings-btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--f-core-white-soft) 86%, transparent);
+  }
+
+  .felixo-settings-btn-danger {
+    border-color: color-mix(in srgb, var(--color-error) 38%, transparent);
+    background: transparent;
+    color: var(--color-error);
+  }
+
+  .felixo-settings-btn-danger:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--color-error) 60%, transparent);
+    background: color-mix(in srgb, var(--color-error) 12%, transparent);
+  }
+
+  .felixo-settings-btn-quiet {
+    border-color: transparent;
+    background: transparent;
+    padding: 0 8px;
+    color: var(--color-zinc-400);
+  }
+
+  .felixo-settings-btn-quiet:hover:not(:disabled) {
+    border-color: transparent;
+  }
+
+  .felixo-settings-notice {
+    border: 1px solid rgb(var(--f-ink-rgb) / 0.12);
+    border-radius: 10px;
+    background: rgb(var(--f-ink-rgb) / 0.04);
+    padding: 8px 12px;
+    color: var(--color-zinc-300);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .felixo-settings-notice[data-tone='ok'] { border-color: color-mix(in srgb, var(--color-success) 34%, transparent); background: color-mix(in srgb, var(--color-success) 9%, transparent); color: var(--color-success); }
+  .felixo-settings-notice[data-tone='warn'] { border-color: color-mix(in srgb, var(--color-warning) 34%, transparent); background: color-mix(in srgb, var(--color-warning) 9%, transparent); color: var(--color-warning); }
+  .felixo-settings-notice[data-tone='error'] { border-color: color-mix(in srgb, var(--color-error) 38%, transparent); background: color-mix(in srgb, var(--color-error) 10%, transparent); color: var(--color-error); }
+
+  .felixo-settings-key {
+    display: inline-block;
+    min-width: 22px;
+    border: 1px solid rgb(var(--f-ink-rgb) / 0.18);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    background: rgb(var(--f-ink-rgb) / 0.07);
+    padding: 1px 6px;
+    color: var(--color-zinc-200);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    text-align: center;
+  }
+}
+
+/* Contraste e foco do diálogo inteiro: os cinzas de apoio sobem de tom, e todo controle mostra o foco do
+   teclado, inclusive os que não usam `.felixo-btn`. No claro a paleta própria já passa de 4,5:1. */
+[data-felixo-settings-dialog] {
+  --color-zinc-500: #9a9aa3;
+  --color-zinc-600: #8c8c95;
+}
+
+:root[data-theme='light'] [data-felixo-settings-dialog] {
+  --color-zinc-500: #606066;
+  --color-zinc-600: #69696f;
+}
+
+[data-felixo-settings-dialog] :is(button, a, summary, input, textarea, select):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+[data-felixo-settings-dialog] :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
+  accent-color: var(--color-accent);
+}
+
+[data-felixo-settings-dialog] textarea.felixo-control {
+  padding: 8px 10px;
+}
+
+/* Troca de tópico e bloco avançado que abre: surge e sobe 6 px. */
+@keyframes felixo-settings-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.felixo-anim-settings-in {
+  animation: felixo-settings-in 180ms ease-out;
+}
+
+.felixo-settings-chevron {
+  transition: transform var(--f-motion-fast) var(--f-core-ease);
 }
 
 :root[data-theme='high_contrast'] .felixo-settings-card {
@@ -2454,6 +2665,17 @@
     transition: none;
   }
 
+  .felixo-settings-item,
+  .felixo-settings-chevron {
+    transition: none;
+  }
+
+  .felixo-anim-settings-in,
+  [data-felixo-settings-dialog] .animate-spin,
+  [data-felixo-settings-dialog] .animate-pulse {
+    animation: none;
+  }
+
   .felixo-anim-sequential-panel,
   .felixo-anim-sequential-panel.felixo-sidebar-inline-panel,
   .felixo-anim-sequential-panel > *,
@@ -2547,6 +2769,16 @@
 
 :root[data-performance-mode='on'] .felixo-settings-card {
   transition: none;
+}
+
+:root[data-performance-mode='on'] .felixo-settings-item,
+:root[data-performance-mode='on'] .felixo-settings-chevron {
+  transition: none;
+}
+
+:root[data-performance-mode='on'] .felixo-anim-settings-in,
+:root[data-performance-mode='on'] [data-felixo-settings-dialog] :is(.animate-spin, .animate-pulse) {
+  animation: none;
 }
 
 :root[data-performance-mode='on'] .felixo-anim-sequential-panel,

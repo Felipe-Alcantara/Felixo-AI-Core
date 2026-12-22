@@ -1,6 +1,7 @@
 import { Gauge } from 'lucide-react'
 import { usePerformanceMode } from './performance-mode-context'
 import { FelixoToggle } from '../components/FelixoToggle'
+import { SettingsHeader } from '../../settings/SettingsSection'
 
 /**
  * Corta, de uma vez, a decoração e as transições que mais pesam em notebook
@@ -15,42 +16,32 @@ export function PerformanceModeSection() {
   const { performanceMode, setPerformanceMode } = usePerformanceMode()
 
   return (
-    <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-            <Gauge size={14} aria-hidden="true" />
-            Modo Performance
-          </div>
-          <p className="mt-2 text-xs font-medium text-zinc-400">Na hora, sem reabrir nada:</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-zinc-500">
-            <li>o céu animado e a grade pontilhada do canvas somem;</li>
-            <li>o Mini Map some (o mapa do canto do canvas);</li>
+    <section>
+      <SettingsHeader
+        icon={Gauge}
+        title="Modo Performance"
+        action={<FelixoToggle checked={performanceMode} onChange={setPerformanceMode} label="Modo Performance" />}
+      >
+        Deixa o app mais leve em computador fraco. Nenhum processo, conversa ou bloco é fechado.
+      </SettingsHeader>
+      <div className="mt-3 grid gap-2 text-xs leading-relaxed text-zinc-400 md:grid-cols-2">
+        <div className="felixo-settings-item">
+          <p className="font-medium text-zinc-200">Na hora, sem reabrir nada</p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-4">
+            <li>o céu animado, a grade pontilhada e o Mini Map somem do canvas;</li>
             <li>as transições de painéis, menus, docas e controles são cortadas;</li>
-            <li>
-              o selo de consumo dos blocos muda no máximo a cada 10 s e o painel de limites se atualiza a cada
-              5 minutos (o botão Atualizar continua disponível).
-            </li>
+            <li>o selo de consumo muda no máximo a cada 10 s, e o painel de limites a cada 5 minutos (o botão Atualizar continua disponível).</li>
           </ul>
-          <p className="mt-2 text-xs font-medium text-zinc-400">Só em terminais novos:</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-zinc-500">
-            <li>
-              o histórico visual guarda até 5.000 linhas, em vez de 20.000 (o terminal avisa antes de chegar no
-              limite); os terminais já abertos mantêm o limite que tinham.
-            </li>
-          </ul>
-          <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-            Nenhum processo, conversa ou bloco é fechado.
-          </p>
         </div>
-        <FelixoToggle
-          checked={performanceMode}
-          onChange={setPerformanceMode}
-          label="Modo Performance"
-        />
+        <div className="felixo-settings-item">
+          <p className="font-medium text-zinc-200">Só em terminais novos</p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-4">
+            <li>o histórico visual guarda até 5.000 linhas, em vez de 20.000 (o terminal avisa antes de chegar no limite).</li>
+          </ul>
+        </div>
       </div>
       {performanceMode && (
-        <p className="mt-2 text-[11px] leading-relaxed text-emerald-300/80">
+        <p data-tone="ok" className="felixo-settings-notice felixo-anim-settings-in mt-3">
           Ativado — já aplicado, sem reabrir o app. O histórico menor vale só para terminais novos.
         </p>
       )}

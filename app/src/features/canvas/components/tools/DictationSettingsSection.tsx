@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useState } from 'react'
 import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
 import { Mic } from 'lucide-react'
+import { SettingsHeader, ShortcutKeys } from '../../../settings/SettingsSection'
 import { useDictationShortcut } from '../../hooks/useDictationShortcut'
 import { openSettings } from '../../../settings/settings-events'
 import {
@@ -123,47 +124,46 @@ export function DictationSettingsSection() {
   }
 
   return (
-    <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
-      <header className="mb-2">
-        <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-100">
-          <Mic size={14} aria-hidden="true" />
-          Ditado por voz
-        </h3>
-      </header>
-      <p className="mb-3 text-[11px] leading-relaxed text-zinc-400">
-        Aperte o atalho, fale, aperte de novo: o texto entra na linha de entrada do terminal aberto e
-        <strong> não é enviado sozinho</strong>. A transcrição usa uma API compatível com a da OpenAI:
-        na <strong>nuvem</strong> o áudio sai do seu computador e vai para o endereço abaixo; num{' '}
-        <strong>servidor local</strong> ele fica nesta máquina.
-      </p>
+    <section>
+      <SettingsHeader icon={Mic} title="Ditado por voz">
+        Aperte o atalho, fale, aperte de novo: o texto entra na linha de entrada do terminal aberto e{' '}
+        <strong>não é enviado sozinho</strong>.
+      </SettingsHeader>
 
-      <fieldset className="mb-3">
+      <fieldset className="mt-4">
         <legend className={ROTULO}>Motor de transcrição</legend>
-        <label className="flex items-start gap-2 text-xs">
-          <input type="radio" name="dictation-engine" checked={!local} onChange={() => void chooseEngine(false)} className="mt-0.5" />
-          <span>Nuvem (API com chave) — precisa de internet</span>
-        </label>
-        <label className="mt-1 flex items-start gap-2 text-xs">
-          <input type="radio" name="dictation-engine" checked={local} onChange={() => void chooseEngine(true)} className="mt-0.5" />
-          <span>
-            Servidor local (sem chave) — o áudio não sai desta máquina
-            <span className="block text-[11px] text-zinc-500">
-              Você precisa rodar neste computador um servidor de transcrição compatível com a rota
+        <div className="grid gap-2 md:grid-cols-2">
+          <label className="felixo-settings-item felixo-settings-choice">
+            <span className="flex items-center gap-2 text-xs font-medium text-zinc-100">
+              <input type="radio" name="dictation-engine" checked={!local} onChange={() => void chooseEngine(false)} />
+              Nuvem (API com chave)
+            </span>
+            <span className="mt-1 block text-xs leading-relaxed text-zinc-400">
+              Precisa de internet: o áudio sai do computador e vai para uma API compatível com a da OpenAI.
+            </span>
+          </label>
+          <label className="felixo-settings-item felixo-settings-choice">
+            <span className="flex items-center gap-2 text-xs font-medium text-zinc-100">
+              <input type="radio" name="dictation-engine" checked={local} onChange={() => void chooseEngine(true)} />
+              Servidor local (sem chave)
+            </span>
+            <span className="mt-1 block text-xs leading-relaxed text-zinc-400">
+              O áudio não sai desta máquina. Você precisa rodar aqui um servidor de transcrição com a rota
               /v1/audio/transcriptions (por exemplo, o faster-whisper). Veja o guia do usuário, seção Ditado por voz.
             </span>
-          </span>
-        </label>
+          </label>
+        </div>
       </fieldset>
 
       {message && (
-        <p role="status" className={`mb-2 rounded-sm p-2 text-[11px] ${message.tone === 'ok' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
+        <p role="status" data-tone={message.tone} className="felixo-settings-notice felixo-anim-settings-in mt-3">
           {message.text}
         </p>
       )}
 
-      {!local && <label htmlFor="dictation-key" className={ROTULO}>Chave da API de transcrição</label>}
       {!local && (
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <label htmlFor="dictation-key" className={`${ROTULO} basis-full`}>Chave da API de transcrição</label>
         <input
           id="dictation-key"
           type="password"
@@ -171,20 +171,64 @@ export function DictationSettingsSection() {
           value={keyDraft}
           onChange={(event) => setKeyDraft(event.target.value)}
           placeholder={config?.keyConfigured ? 'Chave já configurada (digite para trocar)' : 'sk-…'}
-          className={`${CAMPO} min-w-0 flex-1`}
+          className={`${CAMPO} min-w-40 flex-1`}
         />
-        <button type="button" onClick={() => void saveKey()} disabled={!keyDraft.trim()} className="felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px] disabled:opacity-50">
+        <button type="button" onClick={() => void saveKey()} disabled={!keyDraft.trim()} className="felixo-btn felixo-settings-btn">
           Guardar
         </button>
         {config?.keyConfigured && (
-          <button type="button" onClick={() => void clearKey()} className="felixo-btn rounded-sm px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10">
+          <button type="button" onClick={() => void clearKey()} className="felixo-btn felixo-settings-btn felixo-settings-btn-danger">
             Remover
           </button>
         )}
       </div>
       )}
 
-      <div className="mb-3">
+      <div className="mt-4 grid gap-2 md:grid-cols-2">
+        <div className="felixo-settings-item">
+          <p className={ROTULO}>Atalho</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <ShortcutKeys shortcut={formatShortcut(shortcut, platform)} />
+            <button type="button" onClick={() => openSettings('atalhos', 'atalhos-configuraveis')} className="felixo-btn felixo-settings-btn">
+              Mudar em Atalhos
+            </button>
+          </div>
+        </div>
+        <div className="felixo-settings-item">
+          <p className={ROTULO}>Microfone</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 flex-1 text-xs leading-relaxed text-zinc-300">
+              {micStatus === 'granted' && 'Acesso permitido pelo sistema.'}
+              {micStatus === 'not-determined' && 'O sistema ainda não perguntou. Ele pergunta na primeira gravação.'}
+              {blocked}
+              {(micStatus === 'unknown' || !micStatus) && 'Este sistema não informa o estado; a permissão é pedida ao gravar.'}
+            </p>
+            <button type="button" onClick={() => void allowMic()} className="felixo-btn felixo-settings-btn">
+              Verificar/permitir microfone
+            </button>
+          </div>
+        </div>
+        {!local && config && (
+          <div className="felixo-settings-item md:col-span-2">
+            <p className={ROTULO}>Custo</p>
+            <p className="text-xs leading-relaxed text-zinc-300" data-dictation-cost>
+              {describeDictationCost(config)}{' '}
+              {costRemembered ? (
+                <>
+                  Sem confirmação antes de gravar.{' '}
+                  <button type="button" onClick={forgetCost} className="font-medium text-zinc-100 underline decoration-dotted underline-offset-2">
+                    Voltar a perguntar
+                  </button>
+                </>
+              ) : (
+                'O ditado pede confirmação antes de gravar.'
+              )}
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3">
         <AdvancedOptions>
           <div>
             <label htmlFor="dictation-url" className={ROTULO}>Endereço da API</label>
@@ -195,14 +239,14 @@ export function DictationSettingsSection() {
               placeholder="https://api.openai.com/v1"
               className={`${CAMPO} mb-1`}
             />
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-xs text-zinc-500">
               {local
                 ? 'Endereço desta máquina: nenhuma chave é enviada.'
                 : 'Só https (ou http em localhost) recebe a chave e o áudio.'}
             </p>
           </div>
-          <div className="flex gap-2">
-            <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap gap-2">
+            <div className="min-w-40 flex-1">
               <label htmlFor="dictation-model" className={ROTULO}>Modelo</label>
               <input id="dictation-model" value={config?.model ?? ''} onChange={(event) => setConfig((current) => (current ? { ...current, model: event.target.value } : current))} className={CAMPO} />
             </div>
@@ -218,53 +262,11 @@ export function DictationSettingsSection() {
               />
             </div>
           </div>
-          <button type="button" onClick={() => void saveConfig()} className="felixo-btn felixo-secondary-action self-start rounded-sm px-2 py-1 text-[11px]">
+          <button type="button" onClick={() => void saveConfig()} className="felixo-btn felixo-settings-btn self-start">
             Salvar endereço, modelo e idioma
           </button>
         </AdvancedOptions>
       </div>
-
-      {!local && config && (
-        <>
-          <p className={ROTULO}>Custo</p>
-          <p className="mb-3 text-[11px] leading-relaxed text-zinc-400" data-dictation-cost>
-            {describeDictationCost(config)}{' '}
-            {costRemembered ? (
-              <>
-                Sem confirmação antes de gravar.{' '}
-                <button type="button" onClick={forgetCost} className="text-zinc-300 underline decoration-dotted underline-offset-2 hover:text-zinc-100">
-                  Voltar a perguntar
-                </button>
-              </>
-            ) : (
-              'O ditado pede confirmação antes de gravar.'
-            )}
-          </p>
-        </>
-      )}
-
-      <p className={ROTULO}>Atalho</p>
-      <div className="mb-3 flex items-center gap-2 text-[11px]">
-        <span className="text-zinc-300">{formatShortcut(shortcut, platform)}</span>
-        <button
-          type="button"
-          onClick={() => openSettings('atalhos', 'atalhos-configuraveis')}
-          className="felixo-btn text-zinc-400 underline hover:text-zinc-200"
-        >
-          Mudar em Atalhos
-        </button>
-      </div>
-
-      <p className={ROTULO}>Microfone</p>
-      <p className="mb-1 text-[11px] text-zinc-400">
-        {micStatus === 'granted' && 'Acesso permitido pelo sistema.'}
-        {micStatus === 'not-determined' && 'O sistema ainda não perguntou. Ele pergunta na primeira gravação.'}
-        {blocked}
-        {(micStatus === 'unknown' || !micStatus) && 'Este sistema não informa o estado; a permissão é pedida ao gravar.'}
-      </p>
-      <button type="button" onClick={() => void allowMic()} className="felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px]">
-        Verificar/permitir microfone
-      </button>
     </section>
   )
 }

@@ -1,13 +1,14 @@
 import { useId, useState } from 'react'
 import { Pencil, Plug, Plus, Trash2 } from 'lucide-react'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
+import { SettingsHeader } from '../../../settings/SettingsSection'
 import { useMcpServers } from '../../hooks/useMcpServers'
 import { describeCliStatus, emptyMcpForm, formFromServer, mcpIdFromName, readMcpForm, type McpForm, type McpServer } from '../../services/mcp-servers'
 import { McpCodexLogin } from './McpCodexLogin'
 import { McpImportList } from './McpImportList'
 
 const CAMPO = 'felixo-control w-full text-xs'
-const BOTAO = 'felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]'
+const BOTAO = 'felixo-btn felixo-settings-btn'
 
 /**
  * Cadastro de MCPs: um servidor guardado aqui é entregue aos agentes quando o
@@ -43,38 +44,44 @@ export function McpServersSection() {
   }
 
   return (
-    <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
-      <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-        <Plug size={14} aria-hidden="true" />
-        MCPs dos agentes
-      </div>
-      <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-        Um MCP cadastrado aqui chega ao Claude, ao Codex e ao Gemini quando o terminal abre, em qualquer
-        conta. O Gemini só o liga em pasta que ele considera confiável. O agente recebe todas as ferramentas
-        dele: no modo sem confirmação, ele as usa sem perguntar.
-      </p>
-      <p className="mt-1 text-xs leading-relaxed text-amber-300/90">
-        Só os marcados em “Também gravar nas CLIs do sistema” vão ainda para a configuração do Claude, do
-        Codex e do Gemini do login do sistema, para valer em terminal comum: ali as senhas ficam em texto, e
-        todo agente desse login os enxerga. Desmarcar ou remover aqui tira o que o app gravou.
+    <section>
+      <SettingsHeader
+        icon={Plug}
+        title="MCPs dos agentes"
+        action={
+          !form && (
+            <button type="button" onClick={() => setForm(emptyMcpForm())} className={`${BOTAO} felixo-settings-btn-primary`}>
+              <Plus size={13} aria-hidden="true" /> Cadastrar MCP
+            </button>
+          )
+        }
+      >
+        Um MCP cadastrado aqui chega ao Claude, ao Codex e ao Gemini quando o terminal abre, em qualquer conta (o Gemini só
+        o liga em pasta que ele considera confiável). O agente recebe todas as ferramentas dele e, no modo sem confirmação,
+        as usa sem perguntar.
+      </SettingsHeader>
+      <p data-tone="warn" className="felixo-settings-notice mt-3">
+        Só os marcados em “Também gravar nas CLIs do sistema” vão para a configuração do Claude, do Codex e do Gemini do login
+        do sistema: ali as senhas ficam em texto, e todo agente desse login os enxerga. Desmarcar ou remover aqui tira o que
+        o app gravou.
       </p>
 
       {servers.length === 0 ? (
-        <p className="mt-2 text-[11px] text-zinc-500">Nenhum MCP cadastrado.</p>
+        <p className="felixo-settings-notice mt-3 text-center">Nenhum MCP cadastrado.</p>
       ) : (
-        <ul className="mt-2 space-y-1" aria-label="MCPs cadastrados">
+        <ul className="mt-3 space-y-1.5" aria-label="MCPs cadastrados">
           {servers.map((server) => {
             const faltando = server.segredos.filter((nome) => !server.segredosConfigurados.includes(nome))
             return (
-              <li key={server.id} className="flex items-start gap-2 rounded-lg border border-white/8 px-2 py-1.5">
-                <span className="min-w-0 flex-1 text-[11px] text-zinc-300">
-                  <span className="block break-words">{server.nome}</span>
+              <li key={server.id} className="flex items-start gap-2 felixo-settings-item">
+                <span className="min-w-0 flex-1 text-xs text-zinc-300">
+                  <span className="block font-medium break-words text-zinc-100">{server.nome}</span>
                   <span className="block break-all text-zinc-500">
                     {server.transporte === 'http' ? server.url : server.comando}
                     {server.emTodoAgente ? ' · em todo agente' : ''}
                   </span>
                   {faltando.length > 0 && (
-                    <span className="block text-amber-300/90">Sem valor: {faltando.join(', ')}</span>
+                    <span className="block text-(--color-warning)">Sem valor: {faltando.join(', ')}</span>
                   )}
                   {describeCliStatus(nasClis[server.id]) && (
                     <span className="block text-zinc-500">{describeCliStatus(nasClis[server.id])}</span>
@@ -98,7 +105,7 @@ export function McpServersSection() {
                   onClick={() => handleRemove(server)}
                   aria-label={`Remover o MCP ${server.nome}`}
                   title="Remover"
-                  className="rounded-sm p-1 text-red-300 hover:bg-red-500/10"
+                  className="rounded-sm p-1 text-(--color-error) hover:bg-red-500/10"
                 >
                   <Trash2 size={12} aria-hidden="true" />
                 </button>
@@ -108,18 +115,12 @@ export function McpServersSection() {
         </ul>
       )}
 
-      {form ? (
-        <McpServerForm form={form} onChange={setForm} onCancel={close} onSave={() => void handleSave(form)} />
-      ) : (
-        <button type="button" onClick={() => setForm(emptyMcpForm())} className={`${BOTAO} mt-2`}>
-          <Plus size={11} aria-hidden="true" /> Cadastrar MCP
-        </button>
-      )}
+      {form && <McpServerForm form={form} onChange={setForm} onCancel={close} onSave={() => void handleSave(form)} />}
 
       <McpImportList onImported={refresh} />
 
       {(problem ?? error) && (
-        <p role="alert" className="mt-2 text-[11px] text-red-300">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-3">
           {problem ?? error}
         </p>
       )}
@@ -167,7 +168,7 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
 
   return (
     <form
-      className="mt-3 space-y-2 rounded-lg border border-white/10 p-2"
+      className="felixo-settings-item felixo-anim-settings-in mt-3 space-y-3"
       aria-label={form.original ? `Editar ${form.original.nome}` : 'Cadastrar MCP'}
       onSubmit={(event) => {
         event.preventDefault()
@@ -175,7 +176,7 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
       }}
     >
       {campo('nome', 'Nome', 'OBS Studio')}
-      <p className="text-[11px] text-zinc-500">
+      <p className="text-xs text-zinc-500">
         Identificador nos agentes: {form.original?.id ?? (mcpIdFromName(form.nome) || '—')}
       </p>
       <div>
@@ -272,14 +273,14 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
         />
         <span>
           Também gravar nas CLIs do sistema
-          <span className="block text-[11px] text-zinc-500">
+          <span className="block text-xs text-zinc-500">
             Para o MCP existir num terminal comum, fora do app. As senhas ficam em texto nos arquivos das CLIs.
           </span>
         </span>
       </label>
 
       <div className="flex items-center gap-2">
-        <button type="submit" className={BOTAO}>
+        <button type="submit" className={`${BOTAO} felixo-settings-btn-primary`}>
           Salvar MCP
         </button>
         <button type="button" onClick={onCancel} className={BOTAO}>

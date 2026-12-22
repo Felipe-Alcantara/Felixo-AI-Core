@@ -1,21 +1,24 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { SettingsSection } from '../SettingsSection'
-import { SettingRow, TopicSection } from './comum'
+import { Palette } from 'lucide-react'
+import { SettingsHeader, SettingsSection, ShortcutKeys } from '../SettingsSection'
+import { TopicSection } from './comum'
 
 afterEach(cleanup)
 
 describe('grupos de opções das Configurações', () => {
-  it('TopicSection e SettingRow são cartões, com a âncora da busca e o selo "quando vale"', () => {
+  it('TopicSection é um cartão, com a âncora da busca e um só selo "quando vale": no cabeçalho ou no rodapé', () => {
     render(
       <>
-        <TopicSection id="mcp-catalogo">
+        <TopicSection id="mcp-catalogo" seloNoRodape>
           <p>Conteúdo do catálogo</p>
         </TopicSection>
-        <SettingRow id="tema">
-          <p>Conteúdo do tema</p>
-        </SettingRow>
+        <TopicSection id="tema">
+          <SettingsHeader icon={Palette} title="Tema">
+            Conteúdo do tema
+          </SettingsHeader>
+        </TopicSection>
       </>,
     )
     for (const [id, texto, selo] of [
@@ -25,7 +28,7 @@ describe('grupos de opções das Configurações', () => {
       const cartao = screen.getByText(texto).closest<HTMLElement>(`[data-settings-id="${id}"]`)
       expect(cartao?.classList.contains('felixo-settings-card'), id).toBe(true)
       expect(cartao?.tabIndex).toBe(-1)
-      expect(cartao?.querySelector('[data-settings-when]')?.textContent, id).toBe(selo)
+      expect([...(cartao?.querySelectorAll('[data-settings-when]') ?? [])].map((item) => item.textContent), id).toEqual([selo])
     }
   })
 
@@ -37,5 +40,20 @@ describe('grupos de opções das Configurações', () => {
     )
     const ancora = screen.getByText('Subopção').closest<HTMLElement>('[data-settings-id="workflow"]')
     expect(ancora?.classList.contains('felixo-settings-card')).toBe(false)
+  })
+
+  it('fora de um cartão, o cabeçalho não inventa selo', () => {
+    const { container } = render(<SettingsHeader icon={Palette} title="Solto" />)
+    expect(container.querySelector('[data-settings-when]')).toBeNull()
+  })
+
+  it.each([
+    ['Ctrl+Shift+M', ['Ctrl', 'Shift', 'M']],
+    ['Ctrl++', ['Ctrl', '+']],
+    ['⌘⇧M', ['⌘⇧M']],
+  ])('o atalho %s sai tecla por tecla e com o mesmo texto', (atalho, teclas) => {
+    const { container } = render(<ShortcutKeys shortcut={atalho} />)
+    expect([...container.querySelectorAll('kbd')].map((tecla) => tecla.textContent)).toEqual(teclas)
+    expect(container.textContent).toBe(atalho)
   })
 })

@@ -18,6 +18,7 @@ import { SystemDesignDocumentIndex } from './SystemDesignDocumentIndex'
 import { useSystemDesignSettings } from './useSystemDesignSettings'
 import type { SystemDesignGuideInput } from './types'
 import { FelixoToggle } from '../components/FelixoToggle'
+import { SettingsHeader } from '../../settings/SettingsSection'
 
 const TONE_CLASS: Record<SystemDesignStatusTone, string> = {
   ok: 'text-theme-success',
@@ -61,25 +62,20 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
   }
 
   return (
-    <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
-      <header className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-100">
-          <BookOpen size={14} aria-hidden="true" />
-          System Design
-          <span className="rounded-full border border-white/10 bg-(--f-core-white)/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-(--f-core-white-soft)">
-            Recomendado
-          </span>
-        </h3>
-      </header>
+    <section>
+      <SettingsHeader icon={BookOpen} title="System Design" tag="Recomendado">
+        Guias abertos de boas práticas de engenharia (backend, frontend, fluxo com IA…) que os agentes seguem antes de
+        gerar código. O padrão é o Felixo System Design; você pode trocar ou somar outros.
+      </SettingsHeader>
 
-      <p className="mb-3 text-[11px] leading-relaxed text-zinc-400">
-        Guias abertos de boas práticas de engenharia (backend, frontend, fluxo com IA…) que os
-        agentes seguem antes de gerar código ou tomar decisões técnicas. O padrão é o Felixo
-        System Design; você pode trocar ou somar outros guias, e cada projeto pode trazer os seus.
-      </p>
-
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-zinc-200">Entregar os guias ao orquestrador do Chat</span>
+      <div className="felixo-settings-item mt-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-zinc-100">Entregar os guias ao orquestrador do Chat</p>
+          <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+            Ligado, o Chat inclui os guias no contexto dos agentes e o app os sincroniza sozinho ao abrir. Os terminais do
+            canvas citam os guias no padrão de qualidade nos dois casos.
+          </p>
+        </div>
         <FelixoToggle
           disabled={!loaded}
           checked={config.enabled}
@@ -87,22 +83,18 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
           label="Entregar os guias ao orquestrador do Chat"
         />
       </div>
-      <p className="mb-3 mt-1 text-[11px] leading-relaxed text-zinc-500">
-        Ligado, o Chat inclui os guias no contexto que passa aos agentes e o app os sincroniza sozinho ao abrir. Os
-        terminais do canvas citam os guias no padrão de qualidade com a chave ligada ou desligada.
-      </p>
 
-      <h4 className="text-[11px] font-semibold uppercase tracking-wide text-zinc-300">Seus guias</h4>
+      <h4 className="mt-4 text-xs font-semibold text-zinc-200">Seus guias</h4>
       <ul className="mt-1 space-y-1.5" data-felixo-system-design-status>
         {guides.map((guide, index) => {
           const status = describeGuideStatus(guide)
           const documents = documentsByGuide[guide.key] ?? []
           return (
-            <li key={guide.key} className="rounded-md bg-white/5 px-2 py-1.5 text-[11px]">
+            <li key={guide.key} className="felixo-settings-item text-xs">
               <div className="flex items-center justify-between gap-2 text-zinc-300">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className="min-w-0 truncate">{describeGuideSource(guide)}</span>
-                  <span className="shrink-0 whitespace-nowrap rounded-full border border-white/10 px-1.5 text-[10px] uppercase tracking-wide text-zinc-400">
+                  <span className="felixo-settings-pill">
                     {describeGuideOrigin(guide.origin)}
                   </span>
                 </span>
@@ -149,15 +141,15 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
         onSubmit={(guide) => replaceGuides([...currentInputs, guide])}
       />
 
-      <h4 className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-zinc-300">Sugestões por área</h4>
-      <p className="mt-0.5 text-[11px] text-zinc-500">
+      <h4 className="mt-4 text-xs font-semibold text-zinc-200">Sugestões por área</h4>
+      <p className="mt-0.5 text-xs text-zinc-500">
         O app não impõe uma fonte: escolha quais seguir. Dá para seguir as duas ao mesmo tempo.
       </p>
       <ul className="mt-1 space-y-1.5" data-felixo-system-design-suggestions>
         {SYSTEM_DESIGN_SUGGESTIONS.map((suggestion) => {
           const added = isSuggestionInList(suggestion, currentInputs)
           return (
-            <li key={suggestion.id} className="flex items-center justify-between gap-2 rounded-md bg-white/5 px-2 py-1.5 text-[11px]">
+            <li key={suggestion.id} className="flex items-center felixo-settings-item justify-between gap-2 text-xs">
               <span className="min-w-0 truncate text-zinc-300">
                 {suggestion.label} · {suggestion.area} · {suggestion.branch} @ {suggestion.reviewedCommit}
               </span>
@@ -165,7 +157,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
                 type="button"
                 onClick={() => void replaceGuides(withSuggestion(currentInputs, suggestion))}
                 disabled={added || syncing}
-                className="felixo-btn shrink-0 rounded-md border border-white/10 px-2 py-0.5 text-zinc-100 hover:bg-white/10 disabled:opacity-50"
+                className="felixo-btn felixo-settings-btn"
               >
                 {added ? 'Já adicionado' : `Adicionar ${suggestion.id === 'doktor' ? 'Doktor' : 'Felixo'}`}
               </button>
@@ -175,7 +167,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
       </ul>
 
       {error ? (
-        <p className="mt-2 rounded-md border border-[color-mix(in_srgb,var(--color-error)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-error)_18%,transparent)] px-2 py-1 text-[11px] text-theme-error">
+        <p data-tone="error" className="felixo-settings-notice mt-3">
           {error}
         </p>
       ) : null}
@@ -185,7 +177,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
           type="button"
           onClick={() => void sync()}
           disabled={syncing}
-          className="felixo-btn inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-zinc-100 hover:bg-white/10 disabled:opacity-50"
+          className="felixo-btn felixo-settings-btn"
         >
           <RefreshCw
             size={12}
@@ -198,7 +190,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
           type="button"
           onClick={() => void resetCache()}
           disabled={syncing}
-          className="felixo-btn inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-[11px] text-zinc-300 hover:bg-white/5 disabled:opacity-50"
+          className="felixo-btn felixo-settings-btn felixo-settings-btn-quiet"
         >
           <Trash2 size={12} aria-hidden="true" />
           Limpar cache
@@ -208,7 +200,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
             type="button"
             onClick={() => void restoreDefaultSource()}
             disabled={syncing}
-            className="felixo-btn inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-[11px] text-zinc-300 hover:bg-white/5 disabled:opacity-50"
+            className="felixo-btn felixo-settings-btn felixo-settings-btn-quiet"
             title="Descarta a sua lista e volta a seguir o padrão do app (Felixo System Design)"
           >
             <RotateCcw size={12} aria-hidden="true" />

@@ -3,26 +3,19 @@ import { ChevronRight } from 'lucide-react'
 import { SettingsSection, WhenAppliesBadge } from '../SettingsSection'
 import type { SettingsEntryId } from '../settings-registry'
 
-/** Âncora da busca (`SettingsSection`) com o selo "quando vale" da entrada logo acima da seção. */
-export function TopicSection({ id, children }: { id: SettingsEntryId; children: ReactNode }) {
+/**
+ * O cartão de um grupo de opções. O selo "quando vale" sai no `SettingsHeader` da seção; a seção que ainda
+ * desenha o próprio título pede `seloNoRodape`, para o selo não abrir uma linha vazia acima dela.
+ */
+export function TopicSection({ id, seloNoRodape = false, children }: { id: SettingsEntryId; seloNoRodape?: boolean; children: ReactNode }) {
   return (
     <SettingsSection id={id} card>
-      <div className="mb-2 flex justify-end">
-        <WhenAppliesBadge id={id} />
-      </div>
       {children}
-    </SettingsSection>
-  )
-}
-
-/** Uma configuração do tópico: âncora da busca com o selo "quando vale" ao lado do controle (em vez de acima, como no `TopicSection`). */
-export function SettingRow({ id, children }: { id: SettingsEntryId; children: ReactNode }) {
-  return (
-    <SettingsSection id={id} card>
-      <div className="flex items-start justify-between gap-3">
-        <div className="felixo-settings-card-body min-w-0 flex-1">{children}</div>
-        <WhenAppliesBadge id={id} />
-      </div>
+      {seloNoRodape && (
+        <div className="mt-3 flex">
+          <WhenAppliesBadge id={id} />
+        </div>
+      )}
     </SettingsSection>
   )
 }
@@ -36,19 +29,19 @@ export function AdvancedOptions({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const panelId = useId()
   return (
-    <div className="mt-2 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <button
         type="button"
         data-settings-advanced-toggle
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="felixo-btn flex items-center gap-1.5 self-start rounded-sm px-1 py-1 text-xs text-zinc-400 hover:text-zinc-100"
+        className="felixo-btn felixo-settings-btn felixo-settings-btn-quiet self-start"
       >
-        <ChevronRight size={13} aria-hidden="true" className={open ? 'rotate-90' : undefined} />
+        <ChevronRight size={14} aria-hidden="true" className={`felixo-settings-chevron ${open ? 'rotate-90' : ''}`} />
         {open ? 'Ocultar opções avançadas' : 'Mostrar opções avançadas'}
       </button>
-      <div id={panelId} hidden={!open} data-settings-advanced className="flex flex-col gap-3">
+      <div id={panelId} hidden={!open} data-settings-advanced className="felixo-anim-settings-in flex flex-col gap-3">
         {children}
       </div>
     </div>

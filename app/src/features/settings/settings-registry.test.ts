@@ -68,7 +68,7 @@ describe('registro de configurações', () => {
         .map((name) => `src/features/settings/topicos/${name}`),
     ]
     const sections = files.flatMap((file) =>
-      [...read(file).matchAll(/<(?:Topic|Settings)Section id="([^"]+)"|<SettingRow id="([^"]+)"/g)].map((match) => ({ id: match[1] ?? match[2], file })),
+      [...read(file).matchAll(/<(?:Topic|Settings)Section id="([^"]+)"/g)].map((match) => ({ id: match[1], file })),
     )
     expect(sections.map((section) => section.id).sort()).toEqual(SETTINGS_REGISTRY.map((entry) => entry.id).sort())
 

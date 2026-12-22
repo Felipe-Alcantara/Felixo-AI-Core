@@ -4,7 +4,7 @@ import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
 import type { McpServer } from '../../services/mcp-servers'
 
-const BOTAO = 'felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]'
+const BOTAO = 'felixo-btn felixo-settings-btn'
 const SISTEMA = ''
 
 /**
@@ -72,7 +72,7 @@ export function McpCodexLogin({ server }: { server: McpServer }) {
         </button>
       )}
       {url && (
-        <p className="w-full text-[11px] text-zinc-400">
+        <p className="w-full text-xs text-zinc-400">
           Esperando o navegador. Se ele não abrir,{' '}
           <a href={url} target="_blank" rel="noreferrer" className="underline decoration-dotted hover:text-zinc-200">
             abra este endereço
@@ -81,7 +81,7 @@ export function McpCodexLogin({ server }: { server: McpServer }) {
         </p>
       )}
       {notice && (
-        <p role={notice.ok ? 'status' : 'alert'} className={`w-full text-[11px] ${notice.ok ? 'text-emerald-300' : 'text-red-300'}`}>
+        <p role={notice.ok ? 'status' : 'alert'} className={`w-full text-xs ${notice.ok ? 'text-emerald-300' : 'text-(--color-error)'}`}>
           {notice.text}
         </p>
       )}

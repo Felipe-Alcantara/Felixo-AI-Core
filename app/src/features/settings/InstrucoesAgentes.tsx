@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { RotateCcw, Save } from 'lucide-react'
+import { BadgeCheck, FileText, RotateCcw, Save } from 'lucide-react'
 import { resultadoDeIpc } from '../shared/ipc/ipc-result'
 import { resolvePromptToSave } from '../canvas/services/file-link-prompt'
 import {
@@ -11,7 +11,7 @@ import {
 import { subscribeSystemDesignConfig } from '../shared/system-design/system-design-events'
 import { FelixoToggle } from '../shared/components/FelixoToggle'
 import { announceSettingsPromptSaved } from './settings-events'
-import { SettingsSection } from './SettingsSection'
+import { SettingsHeader, SettingsSection } from './SettingsSection'
 
 /**
  * Instruções que o canvas entrega aos agentes (texto de arquivo ligado a um terminal, bootstrap e padrão
@@ -21,9 +21,9 @@ import { SettingsSection } from './SettingsSection'
  */
 
 const SAVE_BUTTON =
-  'felixo-btn flex flex-1 items-center justify-center gap-2 rounded-sm felixo-primary-action px-3 py-1.5 text-sm font-medium text-white hover:bg-white/16'
+  'felixo-btn felixo-settings-btn felixo-settings-btn-primary'
 const DEFAULT_BUTTON =
-  'felixo-btn flex items-center justify-center gap-2 rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-600'
+  'felixo-btn felixo-settings-btn'
 
 /**
  * O "salvo!" que pisca por 1.5s depois de um save. Guarda o timer numa ref e limpa no unmount: sem isso,
@@ -55,7 +55,7 @@ function useSavedFlash(durationMs = 1500) {
 /** Aviso de texto editado e ainda não gravado: some quando o texto volta a ser o que está salvo. */
 function UnsavedNotice({ dirty }: { dirty: boolean }) {
   return (
-    <p role="status" data-settings-unsaved={dirty ? 'true' : undefined} className="mb-2 min-h-4 text-[11px] text-(--color-warning)">
+    <p role="status" data-settings-unsaved={dirty ? 'true' : undefined} className="min-w-0 flex-1 text-right text-xs text-(--color-warning)">
       {dirty ? 'Edição não salva: clique em Salvar para valer.' : ''}
     </p>
   )
@@ -115,26 +115,22 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
 
   return (
     <div>
-      <label htmlFor={fieldId} className="mb-1 block text-xs font-medium text-zinc-400">
-        {label}
-      </label>
-      <p className="mb-2 text-xs text-zinc-500">
-        {help} Use <code className="text-zinc-300">{'{{path}}'}</code> e <code className="text-zinc-300">{'{{agent}}'}</code>.
-      </p>
+      <SettingsHeader icon={FileText} title={<label htmlFor={fieldId}>{label}</label>}>
+        {help} Use <code className="text-zinc-200">{'{{path}}'}</code> e <code className="text-zinc-200">{'{{agent}}'}</code>.
+      </SettingsHeader>
       <textarea
         id={fieldId}
         value={value}
         onChange={(event) => setValue(event.target.value)}
         rows={10}
-        className="mb-2 w-full resize-y rounded-sm bg-zinc-800/60 p-2 font-mono text-xs text-zinc-200 outline-hidden"
+        className="felixo-control mt-3 w-full resize-y font-mono text-xs leading-relaxed"
       />
-      <UnsavedNotice dirty={value !== savedValue} />
       {saveError && (
-        <p role="alert" className="mb-2 text-xs text-theme-error">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-2">
           {saveError}
         </p>
       )}
-      <div className="flex gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void save()} className={SAVE_BUTTON}>
           <Save size={14} />
           {saved ? 'Salvo' : 'Salvar'}
@@ -151,6 +147,7 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
           <RotateCcw size={14} />
           Padrão
         </button>
+        <UnsavedNotice dirty={value !== savedValue} />
       </div>
     </div>
   )
@@ -197,9 +194,15 @@ function WorkflowField({ disabled }: { disabled: boolean }) {
   }
 
   return (
-    <div className="mt-4 border-l border-white/10 pl-3">
-      <div className="mb-1 flex items-center justify-between gap-3 text-xs font-medium text-zinc-400">
-        Incluir o Workflow no contexto inicial
+    <div className="felixo-settings-item mt-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-zinc-100">Incluir o Workflow no contexto inicial</p>
+          <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+            Entrega aos agentes novos, como arquivo de leitura, o contrato de execução de onze etapas (WORKFLOW 3.0). Só
+            vale com o padrão de qualidade ligado.
+          </p>
+        </div>
         <FelixoToggle
           checked={enabled}
           disabled={disabled}
@@ -207,12 +210,8 @@ function WorkflowField({ disabled }: { disabled: boolean }) {
           label="Incluir o Workflow no contexto inicial"
         />
       </div>
-      <p className="text-xs text-zinc-500">
-        Entrega aos agentes novos, como arquivo de leitura, o contrato de execução de onze etapas (WORKFLOW 3.0). Fica
-        desligado até você ligar e só vale com o padrão de qualidade ligado.
-      </p>
       {saveError && (
-        <p role="alert" className="mt-2 text-xs text-theme-error">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-2">
           {saveError}
         </p>
       )}
@@ -295,18 +294,19 @@ function QualityStandardField() {
 
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between gap-3 text-xs font-medium text-zinc-400">
-        Sempre lembrar o agente do padrão de qualidade
-        <FelixoToggle
-          checked={enabled}
-          onChange={(next) => void changeEnabled(next)}
-          label="Sempre lembrar o agente do padrão de qualidade"
-        />
-      </div>
-      <p className="mb-2 text-xs text-zinc-500">
-        Enviada ao abrir um terminal com um agente (Claude/Gemini/Codex), independente do prompt. Não é enviada para um
-        shell puro.
-      </p>
+      <SettingsHeader
+        icon={BadgeCheck}
+        title="Sempre lembrar o agente do padrão de qualidade"
+        action={
+          <FelixoToggle
+            checked={enabled}
+            onChange={(next) => void changeEnabled(next)}
+            label="Sempre lembrar o agente do padrão de qualidade"
+          />
+        }
+      >
+        Enviada ao abrir um terminal com um agente (Claude, Gemini ou Codex). Um shell puro não recebe.
+      </SettingsHeader>
       <label htmlFor={fieldId} className="sr-only">
         Texto do padrão de qualidade
       </label>
@@ -316,15 +316,14 @@ function QualityStandardField() {
         onChange={(event) => setCustomText(event.target.value.trim() === defaultPrompt.trim() ? null : event.target.value)}
         rows={6}
         disabled={!enabled}
-        className="mb-2 w-full resize-y rounded-sm bg-zinc-800/60 p-2 font-mono text-xs text-zinc-200 outline-hidden disabled:opacity-50"
+        className="felixo-control mt-3 w-full resize-y font-mono text-xs leading-relaxed"
       />
-      <UnsavedNotice dirty={customText !== savedCustom} />
       {saveError && (
-        <p role="alert" className="mb-2 text-xs text-theme-error">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-2">
           {saveError}
         </p>
       )}
-      <div className="flex gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void save()} className={SAVE_BUTTON}>
           <Save size={14} />
           {saved ? 'Salvo' : 'Salvar'}
@@ -341,6 +340,7 @@ function QualityStandardField() {
           <RotateCcw size={14} />
           Padrão
         </button>
+        <UnsavedNotice dirty={customText !== savedCustom} />
       </div>
 
       <SettingsSection id="workflow">

@@ -46,7 +46,7 @@ export function GuideInputForm({
         placeholder="https://github.com/conta/repositorio-do-guia"
         aria-label="URL do repositório do guia"
         disabled={disabled || busy}
-        className="min-w-0 basis-full rounded-md border border-white/10 bg-black/20 px-2 py-1 text-[11px] text-zinc-100 placeholder:text-zinc-500"
+        className="min-w-0 basis-full felixo-control text-xs"
       />
       <input
         type="text"
@@ -54,17 +54,17 @@ export function GuideInputForm({
         onChange={(event) => setBranch(event.target.value)}
         aria-label="Branch do guia"
         disabled={disabled || busy}
-        className="w-20 rounded-md border border-white/10 bg-black/20 px-2 py-1 font-mono text-[11px] text-zinc-100"
+        className="w-20 felixo-control font-mono text-xs"
       />
       <button
         type="submit"
         disabled={disabled || busy || !repoUrl.trim()}
-        className="felixo-btn inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-zinc-100 hover:bg-white/10 disabled:opacity-50"
+        className="felixo-btn felixo-settings-btn"
       >
         <Plus size={11} aria-hidden="true" />
         {submitLabel}
       </button>
-      {message ? <p className="w-full text-[11px] text-theme-error" role="alert">{message}</p> : null}
+      {message ? <p className="w-full text-xs text-theme-error" role="alert">{message}</p> : null}
     </form>
   )
 }

@@ -65,21 +65,21 @@ function ProjectCard({ project }: { project: SystemDesignProject }) {
   const fileNeedsDecision = project.file?.status === 'pendente' || project.file?.status === 'alterado'
 
   return (
-    <li className="rounded-md border border-white/8 bg-white/3 px-2 py-1.5" data-felixo-system-design-project={root ?? project.directory ?? ''}>
-      <div className="flex items-center gap-1.5 text-[11px] text-zinc-200">
+    <li className="felixo-settings-item" data-felixo-system-design-project={root ?? project.directory ?? ''}>
+      <div className="flex items-center gap-1.5 text-xs text-zinc-200">
         <FolderGit2 size={12} aria-hidden="true" />
         <span className="shrink-0 font-medium">{baseName(root ?? project.directory ?? '')}</span>
         <span className="min-w-0 truncate text-zinc-500" title={root ?? project.directory ?? ''}>{root ?? project.directory}</span>
       </div>
-      <div className={`mt-0.5 text-[11px] font-medium ${TONE_CLASS[layer.tone]}`}>{layer.headline}</div>
-      {layer.detail ? <div className="text-[11px] text-zinc-400">{layer.detail}</div> : null}
+      <div className={`mt-0.5 text-xs font-medium ${TONE_CLASS[layer.tone]}`}>{layer.headline}</div>
+      {layer.detail ? <div className="text-xs text-zinc-400">{layer.detail}</div> : null}
 
       {project.layer === 'projeto' ? (
         <ul className="mt-1 space-y-0.5">
           {project.guides.map((guide) => (
-            <li key={guide.key} className="text-[11px] text-zinc-300">
+            <li key={guide.key} className="text-xs text-zinc-300">
               {describeGuideSource(guide)}
-              <span className="ml-1.5 rounded-full border border-white/10 px-1.5 text-[10px] text-zinc-400">
+              <span className="ml-1.5 rounded-full border border-white/10 px-1.5 text-[11px] text-zinc-400">
                 {describeGuideOrigin(guide.origin)}
               </span>
             </li>
@@ -89,26 +89,26 @@ function ProjectCard({ project }: { project: SystemDesignProject }) {
 
       {file ? (
         <div className="mt-1.5 rounded-md bg-black/20 px-2 py-1" data-felixo-system-design-project-file={project.file?.status}>
-          <div className={`text-[11px] font-medium ${TONE_CLASS[file.tone]}`}>{file.headline}</div>
-          {file.detail ? <div className="text-[11px] text-zinc-400">{file.detail}</div> : null}
+          <div className={`text-xs font-medium ${TONE_CLASS[file.tone]}`}>{file.headline}</div>
+          {file.detail ? <div className="text-xs text-zinc-400">{file.detail}</div> : null}
           {fileNeedsDecision ? (
             <>
               <ul className="mt-1 space-y-0.5">
                 {project.file?.guides.map((guide) => (
-                  <li key={guide.key} className="break-all font-mono text-[10px] text-zinc-300">
+                  <li key={guide.key} className="break-all font-mono text-[11px] text-zinc-300">
                     {guide.repoUrl} <span className="text-zinc-500">({guide.branch})</span>
                   </li>
                 ))}
               </ul>
               {project.file?.problems.length ? (
-                <p className="mt-1 text-[10px] text-zinc-500">{project.file.problems.join(' ')}</p>
+                <p className="mt-1 text-[11px] text-zinc-500">{project.file.problems.join(' ')}</p>
               ) : null}
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={() => void run({ confirmFile: project.file?.hash ?? '' }, { sync: true })}
                   disabled={!project.file?.hash}
-                  className="felixo-btn inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-zinc-100 hover:bg-white/10 disabled:opacity-50"
+                  className="felixo-btn felixo-settings-btn"
                 >
                   <Check size={11} aria-hidden="true" />
                   Usar estes guias
@@ -116,7 +116,7 @@ function ProjectCard({ project }: { project: SystemDesignProject }) {
                 <button
                   type="button"
                   onClick={() => void run({ ignoreFile: true }, { sync: false })}
-                  className="felixo-btn inline-flex items-center gap-1 rounded-md border border-white/10 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-white/5"
+                  className="felixo-btn felixo-settings-btn"
                 >
                   <X size={11} aria-hidden="true" />
                   Ignorar arquivo
@@ -128,7 +128,7 @@ function ProjectCard({ project }: { project: SystemDesignProject }) {
             <button
               type="button"
               onClick={() => void run({ useRepoFile: true }, { sync: false })}
-              className="felixo-btn mt-1 rounded-md border border-white/10 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-white/5"
+              className="felixo-btn felixo-settings-btn mt-1"
             >
               Voltar a considerar o arquivo
             </button>
@@ -137,7 +137,7 @@ function ProjectCard({ project }: { project: SystemDesignProject }) {
       ) : null}
 
       {project.authorized && project.folders.length ? (
-        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-300">
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-zinc-300">
           <span>
             Usar a pasta de guias do repositório ({project.folders.map((folder) => folder.label).join(', ')})
           </span>
@@ -151,11 +151,11 @@ function ProjectCard({ project }: { project: SystemDesignProject }) {
 
       {project.authorized && root ? (
         <div className="mt-1.5">
-          <div className="text-[11px] text-zinc-500">Guias escolhidos para este projeto</div>
+          <div className="text-xs text-zinc-500">Guias escolhidos para este projeto</div>
           {project.appGuides.length ? (
             <ul className="mt-0.5 space-y-0.5">
               {project.appGuides.map((guide, index) => (
-                <li key={guide.key} className="flex items-center justify-between gap-2 text-[11px] text-zinc-300">
+                <li key={guide.key} className="flex items-center justify-between gap-2 text-xs text-zinc-300">
                   <span className="truncate">{describeGuideSource(guide)}</span>
                   <button
                     type="button"
@@ -176,7 +176,7 @@ function ProjectCard({ project }: { project: SystemDesignProject }) {
         </div>
       ) : null}
 
-      {error ? <p className="mt-1 text-[11px] text-theme-error" role="alert">{error}</p> : null}
+      {error ? <p className="mt-1 text-xs text-theme-error" role="alert">{error}</p> : null}
     </li>
   )
 }
@@ -204,9 +204,9 @@ export function ProjectGuidesSection({ directories }: { directories: readonly st
   if (!directories.length) return null
 
   return (
-    <div className="mt-3" data-felixo-system-design-projects>
-      <h4 className="text-[11px] font-semibold uppercase tracking-wide text-zinc-300">Por projeto</h4>
-      <p className="mb-1.5 text-[11px] text-zinc-500">
+    <div className="mt-4" data-felixo-system-design-projects>
+      <h4 className="text-xs font-semibold text-zinc-200">Por projeto</h4>
+      <p className="mb-1.5 text-xs text-zinc-500">
         Um projeto pode trazer os próprios guias: um arquivo <code>.felixo/system-design.json</code> no
         repositório (só vale depois que você confirma), uma pasta “Padrão de qualidade - …” ou guias
         escolhidos aqui. Quando traz, eles valem nos terminais daquele projeto no lugar dos seus.
@@ -218,7 +218,7 @@ export function ProjectGuidesSection({ directories }: { directories: readonly st
           ))}
         </ul>
       ) : (
-        <p className="text-[11px] text-zinc-500">Lendo os projetos…</p>
+        <p className="text-xs text-zinc-500">Lendo os projetos…</p>
       )}
     </div>
   )

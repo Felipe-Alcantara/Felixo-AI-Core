@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, render, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Bot } from 'lucide-react'
+import { SettingsHeader } from '../SettingsSection'
 import { listSettingsTopics } from '../settings-registry'
 import { GitHub } from './GitHub'
 import { Navegador } from './Navegador'
 
 // As seções falam com o processo principal e têm teste próprio: aqui vale o que o tópico monta em volta delas.
-vi.mock('../../canvas/components/tools/GithubSessionsSection', () => ({ GithubSessionsSection: () => <h3>Contas</h3> }))
-vi.mock('../../canvas/components/tools/WebviewSitePermissionsSection', () => ({ WebviewSitePermissionsSection: () => <h3>Permissões</h3> }))
+vi.mock('../../canvas/components/tools/GithubSessionsSection', () => ({ GithubSessionsSection: () => <SettingsHeader icon={Bot} title="Contas" /> }))
+vi.mock('../../canvas/components/tools/WebviewSitePermissionsSection', () => ({ WebviewSitePermissionsSection: () => <SettingsHeader icon={Bot} title="Permissões" /> }))
 
 afterEach(cleanup)
 
