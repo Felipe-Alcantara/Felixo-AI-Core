@@ -2270,8 +2270,11 @@ O banner de limite tem também gravações do fluxo real de bytes
 `app/scripts/record-limit-banner.cjs`. A CLI de verdade roda num PTY e desenha
 o próprio banner, mas fala com um servidor local que responde 429 como o
 backend no limite; nenhuma conta é usada. O workflow manual "Gravar banner de
-limite" grava nos três sistemas. O teste da vigia reproduz cada gravação pedaço
-a pedaço e exige a detecção.
+limite" grava nos três sistemas, e o Claude duas vezes: como vem e com a
+continuação automática desligada (`--sem-continuacao`). O teste da vigia
+reproduz cada gravação pedaço a pedaço e exige a detecção. O rodapé do Claude
+("Usage limit reached · limit resets") é sinal de reserva: perde para a linha
+que diz o modelo ou o horário de continuação e não vira um segundo limite.
 
 No renderer ficam o contrato tipado (`shared/types/account-chain.ts`), os
 formatadores e o modelo de visão puros (`canvas/services/account-chain-view.ts`

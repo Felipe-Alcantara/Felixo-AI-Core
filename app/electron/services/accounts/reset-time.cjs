@@ -10,8 +10,8 @@
  *   `will reset at 3pm` — Claude, com ou sem o fuso entre parênteses;
  * - `try again at Oct 2, 2026 8:04 PM` e `try again at 8:04 PM` — Codex, no
  *   fuso local (ele não imprime fuso);
- * - `continuing automatically at 4:40pm` — Claude programado para continuar
- *   sozinho; marca `autoResume`;
+ * - `continuing automatically at 4:40pm` ou `set to continue automatically at 4:40pm`
+ *   (2.1.355) — Claude programado para continuar sozinho; marca `autoResume`;
  * - `try again in 3 hours`, `resets in 8m` — relativo;
  * - `…|1790000000` — epoch em segundos.
  *
@@ -54,7 +54,7 @@ const RELATIVE_UNITS = Object.freeze({
 const ABSOLUTE_PATTERNS = Object.freeze([
   {
     autoResume: true,
-    regex: new RegExp(String.raw`\bcontinuing automatically at\s+${WHEN_SOURCE}${ZONE_SOURCE}`, 'i'),
+    regex: new RegExp(String.raw`\b(?:continuing|set to continue) automatically at\s+${WHEN_SOURCE}${ZONE_SOURCE}`, 'i'),
   },
   { autoResume: false, regex: new RegExp(String.raw`\bresets?(?:\s+at)?\s+${WHEN_SOURCE}${ZONE_SOURCE}`, 'i') },
   { autoResume: false, regex: new RegExp(String.raw`\btry again at\s+${WHEN_SOURCE}${ZONE_SOURCE}`, 'i') },

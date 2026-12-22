@@ -18,6 +18,7 @@ const {
   OUTPUT_WATCHER_TAIL_CHARS,
 } = require('./account-chain-constants.cjs')
 const { createReplayBuffer } = require('../pty-replay-buffer.cjs')
+const { parseResetFromText } = require('./reset-time.cjs')
 
 const VOCABULARY = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', '..', '__fixtures__', 'cli-failure-vocabulary.json'), 'utf8'),
@@ -502,11 +503,16 @@ function gravacoesDoBanner() {
 }
 
 test('as gravações do banner de limite cobrem o Codex, o Claude e o Gemini nos três sistemas', () => {
-  const vistas = gravacoesDoBanner().map(({ provider, platform }) => `${provider}-${platform}`).sort()
+  const vistas = gravacoesDoBanner()
+    .filter((gravacao) => !gravacao.semContinuacao)
+    .map(({ provider, platform }) => `${provider}-${platform}`)
+    .sort()
   const esperadas = ['claude', 'codex', 'gemini'].flatMap((provider) =>
     ['darwin', 'linux', 'win32'].map((platform) => `${provider}-${platform}`),
   )
   assert.deepEqual(vistas, esperadas)
+  // Sem a continuação automática do Claude: por ora só o Windows; os outros saem pelo workflow.
+  assert.ok(gravacoesDoBanner().some((gravacao) => gravacao.semContinuacao && gravacao.platform === 'win32'))
 })
 
 test('a vigia detecta o limite no fluxo real gravado do banner, pedaço a pedaço, em cada CLI e sistema', () => {
@@ -523,4 +529,45 @@ test('a vigia detecta o limite no fluxo real gravado do banner, pedaço a pedaç
     assert.ok(classes.includes('limit'), `${quem}: o banner não foi detectado (${JSON.stringify(classes)})`)
     assert.deepEqual([...new Set(classes)], ['limit'], `${quem}: classe além do limite`)
   }
+})
+
+test('Claude 2.1.355: com a continuação ligada a evidência diz o horário em que continua; desligada, só o limite', () => {
+  for (const [semContinuacao, evidencia, autoResume] of [
+    [false, /set to continue automatically at/, true],
+    [true, /You've hit your 5-hour limit/, false],
+  ]) {
+    const gravacao = gravacoesDoBanner().find(
+      (item) => item.version === '2.1.355' && Boolean(item.semContinuacao) === semContinuacao,
+    )
+    const vigia = criarVigia()
+    for (const pedaco of gravacao.chunks) {
+      vigia.write(pedaco.data)
+      vigia.watcher.scan()
+    }
+    assert.equal(vigia.detections.length, 1, `semContinuacao=${semContinuacao}`)
+    const { evidence, scope } = vigia.detections[0].failure
+    assert.match(evidence, evidencia)
+    assert.equal(scope, 'account')
+    assert.equal(parseResetFromText(evidence).autoResume, autoResume)
+  }
+})
+
+test('o rodapé "limit resets" redesenhado sozinho não vira um segundo limite', () => {
+  const rodape = '⚠ Usage limit reached · limit resets 1:34pm\r\n'
+  const vigia = criarVigia()
+  vigia.write('∷ Usage limit reached · set to continue automatically at 1:34pm\r\n')
+  vigia.watcher.scan()
+  vigia.write(rodape)
+  vigia.watcher.scan()
+  // A linha do histórico sai da cauda e só o rodapé é repintado.
+  vigia.write('\r\n'.concat('trabalhando no código\r\n'.repeat(400), rodape))
+  vigia.watcher.scan()
+  assert.equal(vigia.detections.length, 1)
+
+  // Sem nenhuma outra linha, o rodapé é o que avisa.
+  const sozinho = criarVigia()
+  sozinho.write(rodape)
+  sozinho.watcher.scan()
+  assert.equal(sozinho.detections.length, 1)
+  assert.equal(sozinho.detections[0].failure.failureClass, 'limit')
 })

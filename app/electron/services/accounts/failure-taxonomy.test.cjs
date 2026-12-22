@@ -411,3 +411,30 @@ test('a espera de "extra usage" vence no horário do reset mas a conta só volta
   const checked = { status: 'logged_in', checkedAt: '2026-11-17T16:25:00.000Z' }
   assert.equal(cooldownBlocks(swept, checked, reset + 10 * 60_000), false, 'a pessoa confere e a conta volta')
 })
+
+test('Claude: frases que saíram do pacote atual continuam valendo para as versões antigas', () => {
+  for (const [text, failureClass] of [
+    ['● Usage limit reached · continuing automatically at 4:40pm · esc to cancel', 'limit'],
+    ['Usage limit reached · continuing automatically when it resets · esc to cancel', 'limit'],
+    ['Usage limit reached · continuing shortly · esc to cancel', 'limit'],
+    ['Usage limit reached again after you continued · continuing automatically at 9:10pm', 'limit'],
+    ["You've hit your team's shared budget · ask your admin to raise it", 'billing'],
+    ['Approaching your 5-hour usage limit — Claude will wrap up the current step.', 'unknown'],
+  ]) {
+    assert.equal(classifyFailure({ text, origin: 'pty', providerId: 'claude' }).failureClass, failureClass, text)
+  }
+})
+
+test('o rodapé do Claude é reserva: a linha que diz o modelo ou a continuação vence', () => {
+  const classificar = (...linhas) => classifyFailure({ text: linhas.join('\n'), origin: 'pty', providerId: 'claude' })
+  const rodape = '⚠ Usage limit reached · limit resets 1:34pm'
+
+  assert.equal(classificar("⎿ You've hit your Opus limit · resets 1:34pm (UTC)", rodape).scope, 'model')
+  assert.match(
+    classificar('∷ Usage limit reached · set to continue automatically at 1:34pm', rodape).evidence,
+    /set to continue/,
+  )
+  assert.equal(classificar(rodape).failureClass, 'limit')
+  // A opção do menu (continuação desligada) não é a linha do limite.
+  assert.equal(classificar('2. Wait here, then continue automatically at 1:34pm').failureClass, 'unknown')
+})

@@ -190,9 +190,9 @@ function createAccountOutputWatcher({
     }
   }
 
-  function remember(key) {
+  function remember(key, failureClass) {
     seen.delete(key)
-    seen.set(key, true)
+    seen.set(key, failureClass)
     if (seen.size > OUTPUT_WATCHER_SEEN_EVIDENCE_MAX) {
       seen.delete(seen.keys().next().value)
     }
@@ -216,11 +216,15 @@ function createAccountOutputWatcher({
     const emitted = []
     const detectedAt = now()
 
-    if (failure.failureClass !== 'unknown' && failure.evidenceHash) {
+    // O sinal de reserva (o rodapé do Claude) sozinho não é um segundo limite.
+    const redundant = failure.fallback && !seen.has(failure.evidenceHash) &&
+      [...seen.values()].includes(failure.failureClass)
+
+    if (!redundant && failure.failureClass !== 'unknown' && failure.evidenceHash) {
       const known = seen.has(failure.evidenceHash)
       // Visto de novo (a TUI redesenhou o aviso) também renova a recência:
       // o aviso que continua na tela é o último a ser esquecido.
-      remember(failure.evidenceHash)
+      remember(failure.evidenceHash, failure.failureClass)
       if (!known) emit({ kind: 'failure', failure, detectedAt }, emitted)
       else if (repeatedAfterSubmit(failure.evidenceHash, tail)) emit({ kind: 'failure', failure, detectedAt, repeat: true }, emitted)
     }
@@ -283,7 +287,7 @@ function createAccountOutputWatcher({
     const lower = fresh.toLowerCase()
     if (!passesPrefilter(lower, prefilterWords)) return result
     const freshResult = classifyLines(fresh, lower)
-    const isNew = freshResult.failureClass !== 'unknown' && freshResult.evidenceHash && !seen.has(freshResult.evidenceHash)
+    const isNew = !freshResult.fallback && freshResult.failureClass !== 'unknown' && freshResult.evidenceHash && !seen.has(freshResult.evidenceHash)
     return isNew ? freshResult : result
   }
 

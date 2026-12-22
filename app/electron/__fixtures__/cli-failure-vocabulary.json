@@ -1,61 +1,53 @@
 {
   "schemaVersion": 1,
-  "description": "Vocabulário de falha das CLIs de agente, conferido nos pacotes instalados só por leitura de arquivo (nenhuma CLI é executada). É o oráculo dos testes da taxonomia de falhas (accounts/failure-taxonomy.cjs). Depois de atualizar uma CLI, confira com `node scripts/extract-cli-failure-vocabulary.cjs` e grave com `--write`. Campos: `literals` são os trechos procurados no pacote; `example` é uma linha como a CLI a imprime; `terminal` diz se a frase vale no terminal interativo (origem pty) ou só na saída de erro one-shot (origem fluxo); `sourceLiterals` são trechos do código do pacote que montam uma frase composta (o molde `You've hit your ${…}` e a entrada da tabela de nomes de limite), procurados no pacote mas ausentes da linha impressa; `inPackage` e `version` são gravados pelo script. Frases de kind `resume` são as recusas de retomada (`reason`: `expired`, `exitCode` quando a CLI sai com código próprio, `withoutId` quando a linha não traz o ID); `src/features/canvas/terminal/resume-outcome-detector.ts` precisa listar exatamente elas (teste no detector).",
+  "description": "Vocabulário de falha das CLIs de agente, conferido nos pacotes instalados só por leitura de arquivo (nenhuma CLI é executada). É o oráculo dos testes da taxonomia de falhas (accounts/failure-taxonomy.cjs). Depois de atualizar uma CLI, confira com `node scripts/extract-cli-failure-vocabulary.cjs` e grave com `--write`. Campos: `literals` são os trechos procurados no pacote; `example` é uma linha como a CLI a imprime; `terminal` diz se a frase vale no terminal interativo (origem pty) ou só na saída de erro one-shot (origem fluxo); `sourceLiterals` são trechos do pacote que montam uma frase composta, procurados no pacote mas ausentes da linha impressa; `inPackage` e `version` são gravados pelo script. Frases de kind `resume` são as recusas de retomada (`reason`: `expired`, `exitCode` quando a CLI sai com código próprio, `withoutId` quando a linha não traz o ID); `src/features/canvas/terminal/resume-outcome-detector.ts` precisa listar exatamente elas (teste no detector).",
   "providers": {
     "claude": {
       "package": "@anthropic-ai/claude-code",
-      "version": "2.1.283",
+      "version": "2.1.355",
       "scannedFiles": [
         "@anthropic-ai/claude-code/bin/claude.exe"
       ],
       "phrases": [
         {
-          "id": "claude.limit.continuing-automatically-at",
+          "id": "claude.limit.set-to-continue-automatically",
           "kind": "include",
           "failureClass": "limit",
           "scope": "account",
           "terminal": true,
           "literals": [
-            "Usage limit reached · continuing automatically at "
+            "Usage limit reached · set to continue automatically "
           ],
-          "example": "Usage limit reached · continuing automatically at 4:40pm · esc to cancel",
-          "inPackage": true
+          "example": "∷ Usage limit reached · set to continue automatically at 1:34pm",
+          "inPackage": true,
+          "note": "Gravada no 2.1.355 (antes: \"continuing automatically at\", que segue reconhecida nas versões antigas)."
         },
         {
-          "id": "claude.limit.continuing-automatically-when-resets",
+          "id": "claude.limit.footer-limit-resets",
           "kind": "include",
           "failureClass": "limit",
           "scope": "account",
           "terminal": true,
           "literals": [
-            "Usage limit reached · continuing automatically when it resets · esc to cancel"
+            "Usage limit reached",
+            "· limit resets "
           ],
-          "example": "Usage limit reached · continuing automatically when it resets · esc to cancel",
-          "inPackage": true
+          "example": "⚠ Usage limit reached · limit resets 1:34pm",
+          "inPackage": true,
+          "note": "Rodapé, gravado no 2.1.323 e no 2.1.355. Sinal de reserva: perde para as outras frases e não vira um segundo limite."
         },
         {
-          "id": "claude.limit.continuing-shortly",
+          "id": "claude.limit.again-set-to-continue",
           "kind": "include",
           "failureClass": "limit",
           "scope": "account",
           "terminal": true,
           "literals": [
-            "Usage limit reached · continuing shortly · esc to cancel"
+            "Usage limit reached again · set to continue automatically "
           ],
-          "example": "Usage limit reached · continuing shortly · esc to cancel",
-          "inPackage": true
-        },
-        {
-          "id": "claude.limit.again-after-continue",
-          "kind": "include",
-          "failureClass": "limit",
-          "scope": "account",
-          "terminal": true,
-          "literals": [
-            "Usage limit reached again after you continued · continuing automatically "
-          ],
-          "example": "Usage limit reached again after you continued · continuing automatically at 9:10pm · the automatic-continue setting no longer ends this wait (esc or /rate-limit-options still can)",
-          "inPackage": true
+          "example": "Usage limit reached again · set to continue automatically at 9:10pm",
+          "inPackage": true,
+          "note": "Lida no pacote 2.1.355; a linha na tela ainda não foi gravada."
         },
         {
           "id": "claude.notice.limit-has-reset",
@@ -63,11 +55,11 @@
           "notice": "limit_reset",
           "terminal": true,
           "literals": [
-            "Your usage limit has reset · press enter to continue"
+            "Your usage limit has reset"
           ],
-          "example": "Your usage limit has reset · press enter to continue",
+          "example": "Your usage limit has reset",
           "inPackage": true,
-          "note": "Não é falha: é o sinal de que o terminal antigo pode retomar na conta antiga."
+          "note": "Não é falha: é o sinal de que o terminal antigo pode retomar na conta antiga. O \"· press enter to continue\" do 2.1.283 não está mais no pacote 2.1.355; a linha nova ainda não foi gravada na tela."
         },
         {
           "id": "claude.limit.out-of-extra-usage-resets",
@@ -241,22 +233,31 @@
           "inPackage": true
         },
         {
-          "id": "claude.limit.hit-session-limit",
+          "id": "claude.limit.hit-5-hour-limit",
           "kind": "include",
           "failureClass": "limit",
           "scope": "account",
           "terminal": true,
           "literals": [
             "You've hit your",
-            "session limit"
+            "5-hour limit"
           ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "five_hour:\"session limit\""
+          "example": "⎿ You've hit your 5-hour limit · resets 1:34pm (UTC)",
+          "inPackage": true,
+          "note": "Gravada no 2.1.323 e no 2.1.355. Com a continuação automática desligada é a única linha que diz o limite."
+        },
+        {
+          "id": "claude.limit.hit-session-limit",
+          "kind": "include",
+          "failureClass": "limit",
+          "scope": "account",
+          "terminal": true,
+          "literals": [
+            "You've hit your session limit"
           ],
           "example": "You've hit your session limit · resets 4:40pm (America/Sao_Paulo)",
           "inPackage": true,
-          "note": "Mensagem principal do limite de 5 horas (status 'rejected'): o binário monta `You've hit your ${nome}${sufixo}` com o nome tirado da tabela de janelas."
+          "note": "Nome antigo do limite de 5 horas; o pacote 2.1.355 ainda traz a frase inteira."
         },
         {
           "id": "claude.limit.hit-weekly-limit",
@@ -268,10 +269,6 @@
             "You've hit your",
             "weekly limit"
           ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "seven_day:\"weekly limit\""
-          ],
           "example": "You've hit your weekly limit · resets Oct 2, 9am (America/Sao_Paulo)",
           "inPackage": true
         },
@@ -282,12 +279,7 @@
           "scope": "account",
           "terminal": true,
           "literals": [
-            "You've hit your",
-            "usage limit"
-          ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "(\"usage limit\","
+            "You've hit your usage limit"
           ],
           "example": "You've hit your usage limit · resets 4:40pm (America/Sao_Paulo)",
           "inPackage": true
@@ -299,12 +291,7 @@
           "scope": "account",
           "terminal": true,
           "literals": [
-            "You've hit your",
-            "limit"
-          ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "(\"limit\","
+            "You've hit your limit"
           ],
           "example": "You've hit your limit · resets 4:40pm (America/Sao_Paulo)",
           "inPackage": true
@@ -318,10 +305,6 @@
           "literals": [
             "You've hit your",
             "Opus limit"
-          ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "seven_day_opus:\"Opus limit\""
           ],
           "example": "You've hit your Opus limit · resets Oct 2, 9am (America/Sao_Paulo)",
           "inPackage": true,
@@ -337,10 +320,6 @@
             "You've hit your",
             "Sonnet limit"
           ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "seven_day_sonnet:\"Sonnet limit\""
-          ],
           "example": "You've hit your Sonnet limit · resets Oct 2, 9am (America/Sao_Paulo)",
           "inPackage": true
         },
@@ -353,10 +332,6 @@
           "literals": [
             "You've hit your",
             "Fable limit"
-          ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "seven_day_overage_included:\"Fable limit\""
           ],
           "example": "You've hit your Fable limit · resets Oct 2, 9am (America/Sao_Paulo)",
           "inPackage": true
@@ -371,10 +346,6 @@
             "You've hit your",
             "usage credit limit"
           ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "overage:\"usage credit limit\""
-          ],
           "example": "You've hit your usage credit limit · resets Nov 1 (America/Sao_Paulo)",
           "inPackage": true
         },
@@ -387,10 +358,6 @@
           "literals": [
             "You've hit your",
             "org's monthly spend limit"
-          ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "\"org's monthly spend limit\""
           ],
           "example": "You've hit your org's monthly spend limit · visit claude.ai/admin-settings/usage to raise it",
           "inPackage": true
@@ -405,10 +372,6 @@
             "You've hit your",
             "org's monthly usage limit"
           ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "\"org's monthly usage limit\""
-          ],
           "example": "You've hit your org's monthly usage limit",
           "inPackage": true
         },
@@ -421,10 +384,6 @@
           "literals": [
             "You've hit your",
             "individual spend limit"
-          ],
-          "sourceLiterals": [
-            "`You've hit your ${",
-            "\"individual spend limit\""
           ],
           "example": "You've hit your individual spend limit",
           "inPackage": true
@@ -451,18 +410,6 @@
             "You've hit your channel's monthly spend limit"
           ],
           "example": "You've hit your channel's monthly spend limit",
-          "inPackage": true
-        },
-        {
-          "id": "claude.billing.hit-team-shared-budget",
-          "kind": "include",
-          "failureClass": "billing",
-          "scope": "account",
-          "terminal": true,
-          "literals": [
-            "You've hit your team's shared budget"
-          ],
-          "example": "You've hit your team's shared budget · ask your admin to raise it at claude.ai/admin-settings/usage",
           "inPackage": true
         },
         {
@@ -561,16 +508,6 @@
           "inPackage": true
         },
         {
-          "id": "claude.exclude.approaching-limit",
-          "kind": "exclude",
-          "terminal": true,
-          "literals": [
-            "Approaching your 5-hour usage limit"
-          ],
-          "example": "Approaching your 5-hour usage limit — Claude will wrap up the current step.",
-          "inPackage": true
-        },
-        {
           "id": "claude.exclude.upgrade-offer",
           "kind": "exclude",
           "terminal": true,
@@ -599,9 +536,6 @@
           "terminal": true,
           "literals": [
             "You've used "
-          ],
-          "sourceLiterals": [
-            "\"You've used\",\"You're close to\""
           ],
           "example": "You've used 90% of your session limit · resets 4:40pm (America/Sao_Paulo)",
           "inPackage": true,
@@ -644,9 +578,9 @@
     },
     "codex": {
       "package": "@openai/codex",
-      "version": "0.156.1",
+      "version": "0.180.0-alpha.24",
       "scannedFiles": [
-        "@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex"
+        "@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe"
       ],
       "phrases": [
         {
@@ -668,9 +602,9 @@
           "scope": "account",
           "terminal": true,
           "literals": [
-            "You’ve hit your usage limit. Visit https://chatgpt.com/codex/settings/usage to purchase more credits"
+            "You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits"
           ],
-          "example": "■ You’ve hit your usage limit. Visit https://chatgpt.com/codex/settings/usage to purchase more credits or try again at 8:04 PM.",
+          "example": "■ You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at 8:04 PM.",
           "inPackage": true
         },
         {
@@ -1003,11 +937,15 @@
           "kind": "exclude",
           "terminal": true,
           "literals": [
-            "Auth: Not logged in"
+            "Auth: ",
+            "Not logged in"
           ],
           "example": "  • Auth: Not logged in",
           "inPackage": true,
-          "note": "Linha da listagem de servidores MCP (/mcp): fala do servidor MCP, não da conta do Codex."
+          "note": "Linha da listagem de servidores MCP (/mcp): fala do servidor MCP, não da conta do Codex.",
+          "sourceLiterals": [
+            "• Auth: "
+          ]
         },
         {
           "id": "codex.resume.no-saved-session",
@@ -1025,84 +963,102 @@
     },
     "gemini": {
       "package": "@google/gemini-cli",
-      "version": "0.69.0-preview.0",
+      "version": "0.76.0-nightly.20261218.gd2cc59adf",
       "scannedFiles": [
-        "@google/gemini-cli/bundle/chunk-2KKDGWF2.js",
-        "@google/gemini-cli/bundle/chunk-2ONJU4V7.js",
+        "@google/gemini-cli/bundle/chunk-27G6LQOQ.js",
+        "@google/gemini-cli/bundle/chunk-2ZY3XE5D.js",
         "@google/gemini-cli/bundle/chunk-34MYV7JD.js",
-        "@google/gemini-cli/bundle/chunk-3HEOCQDN.js",
-        "@google/gemini-cli/bundle/chunk-4SOPZCNA.js",
+        "@google/gemini-cli/bundle/chunk-4JA26RT3.js",
+        "@google/gemini-cli/bundle/chunk-4KF4Q2QL.js",
+        "@google/gemini-cli/bundle/chunk-57TMBMH2.js",
         "@google/gemini-cli/bundle/chunk-5AUYMPVF.js",
         "@google/gemini-cli/bundle/chunk-5PS3AYFU.js",
-        "@google/gemini-cli/bundle/chunk-664ZODQF.js",
-        "@google/gemini-cli/bundle/chunk-6KCLIS6W.js",
-        "@google/gemini-cli/bundle/chunk-BRHBBQC5.js",
-        "@google/gemini-cli/bundle/chunk-C5BED6L6.js",
-        "@google/gemini-cli/bundle/chunk-CGQSFR2I.js",
-        "@google/gemini-cli/bundle/chunk-CWHEOJXF.js",
+        "@google/gemini-cli/bundle/chunk-6P37LWWD.js",
+        "@google/gemini-cli/bundle/chunk-7HPQZNN3.js",
+        "@google/gemini-cli/bundle/chunk-7QIWMSHJ.js",
+        "@google/gemini-cli/bundle/chunk-7TBCZIYT.js",
+        "@google/gemini-cli/bundle/chunk-A3DBOW3F.js",
+        "@google/gemini-cli/bundle/chunk-AM7ZJSTS.js",
+        "@google/gemini-cli/bundle/chunk-CNBLXJMZ.js",
         "@google/gemini-cli/bundle/chunk-DAHVX5MI.js",
-        "@google/gemini-cli/bundle/chunk-DWMZSQYG.js",
-        "@google/gemini-cli/bundle/chunk-GDCMMKZ2.js",
-        "@google/gemini-cli/bundle/chunk-GQ7FZNO2.js",
-        "@google/gemini-cli/bundle/chunk-IUUIT4SU.js",
-        "@google/gemini-cli/bundle/chunk-JJWPYMIO.js",
-        "@google/gemini-cli/bundle/chunk-KUXCUQKX.js",
+        "@google/gemini-cli/bundle/chunk-DKN2YFNQ.js",
+        "@google/gemini-cli/bundle/chunk-HDWJTWJI.js",
+        "@google/gemini-cli/bundle/chunk-HXAK25X3.js",
+        "@google/gemini-cli/bundle/chunk-I53Q2CGP.js",
+        "@google/gemini-cli/bundle/chunk-IQSZYD5L.js",
+        "@google/gemini-cli/bundle/chunk-IXCT6QKB.js",
+        "@google/gemini-cli/bundle/chunk-JQCCUYO2.js",
+        "@google/gemini-cli/bundle/chunk-JUFUGS7P.js",
+        "@google/gemini-cli/bundle/chunk-KRHTGEEK.js",
         "@google/gemini-cli/bundle/chunk-L5V3KIDT.js",
         "@google/gemini-cli/bundle/chunk-L6PII3GR.js",
-        "@google/gemini-cli/bundle/chunk-LYKP3S67.js",
-        "@google/gemini-cli/bundle/chunk-MP4TVGOP.js",
-        "@google/gemini-cli/bundle/chunk-PH5XENTH.js",
-        "@google/gemini-cli/bundle/chunk-RBDD6IBU.js",
-        "@google/gemini-cli/bundle/chunk-SYOIMUZI.js",
-        "@google/gemini-cli/bundle/chunk-U3FFDEKY.js",
-        "@google/gemini-cli/bundle/chunk-U5FJ6OGB.js",
-        "@google/gemini-cli/bundle/chunk-UAHZWXSG.js",
-        "@google/gemini-cli/bundle/chunk-UW3ZS3BH.js",
-        "@google/gemini-cli/bundle/chunk-V7L3FMBE.js",
-        "@google/gemini-cli/bundle/chunk-VQTELFV3.js",
-        "@google/gemini-cli/bundle/chunk-YODS6HR2.js",
-        "@google/gemini-cli/bundle/chunk-YP5TA33N.js",
-        "@google/gemini-cli/bundle/cleanup-3T2KXSP4.js",
-        "@google/gemini-cli/bundle/cleanup-NNQCI4KC.js",
-        "@google/gemini-cli/bundle/cleanup-TA4VYDXQ.js",
-        "@google/gemini-cli/bundle/core-6XF5EO7Z.js",
-        "@google/gemini-cli/bundle/core-TUJHM7E7.js",
-        "@google/gemini-cli/bundle/devtools-TYCPOPV3.js",
-        "@google/gemini-cli/bundle/devtoolsService-7EMPANTX.js",
-        "@google/gemini-cli/bundle/devtoolsService-I7WFRUEA.js",
-        "@google/gemini-cli/bundle/devtoolsService-RCBUZGYD.js",
-        "@google/gemini-cli/bundle/dist-OSQFIX7F.js",
+        "@google/gemini-cli/bundle/chunk-LEYOAEH3.js",
+        "@google/gemini-cli/bundle/chunk-MV34M6TS.js",
+        "@google/gemini-cli/bundle/chunk-N7J54YNL.js",
+        "@google/gemini-cli/bundle/chunk-P45SG33R.js",
+        "@google/gemini-cli/bundle/chunk-PXJJJ5XM.js",
+        "@google/gemini-cli/bundle/chunk-QFDXFJ3J.js",
+        "@google/gemini-cli/bundle/chunk-QNKU5OAN.js",
+        "@google/gemini-cli/bundle/chunk-R6VGWZIF.js",
+        "@google/gemini-cli/bundle/chunk-T7IG4TRJ.js",
+        "@google/gemini-cli/bundle/chunk-TPK7RNC4.js",
+        "@google/gemini-cli/bundle/chunk-TR7KNMIW.js",
+        "@google/gemini-cli/bundle/chunk-V466SKE2.js",
+        "@google/gemini-cli/bundle/chunk-VLW3CPMN.js",
+        "@google/gemini-cli/bundle/chunk-WW7MUZRD.js",
+        "@google/gemini-cli/bundle/chunk-XC7V5A2V.js",
+        "@google/gemini-cli/bundle/chunk-XHPPM64R.js",
+        "@google/gemini-cli/bundle/chunk-Y6WPBTZD.js",
+        "@google/gemini-cli/bundle/cleanup-4QYS33J2.js",
+        "@google/gemini-cli/bundle/cleanup-GFIF37ME.js",
+        "@google/gemini-cli/bundle/cleanup-H6VWBFYU.js",
+        "@google/gemini-cli/bundle/cleanup-J2YIVU64.js",
+        "@google/gemini-cli/bundle/core-UTQSQRCX.js",
+        "@google/gemini-cli/bundle/devtools-QA3R5QYR.js",
+        "@google/gemini-cli/bundle/devtoolsService-2UA4YXJI.js",
+        "@google/gemini-cli/bundle/devtoolsService-OEEOVMPP.js",
+        "@google/gemini-cli/bundle/devtoolsService-RSZYS4M2.js",
+        "@google/gemini-cli/bundle/devtoolsService-WSBWZDCU.js",
+        "@google/gemini-cli/bundle/dist-5AW3EBME.js",
+        "@google/gemini-cli/bundle/dist-JEKXSRSV.js",
+        "@google/gemini-cli/bundle/dist-ZK2IQ2RC.js",
         "@google/gemini-cli/bundle/events-XB7DADIJ.js",
-        "@google/gemini-cli/bundle/formatError-KEQ3HU3Y.js",
-        "@google/gemini-cli/bundle/formatError-LJFIC7G3.js",
-        "@google/gemini-cli/bundle/formatError-MIUNQEYE.js",
-        "@google/gemini-cli/bundle/gemini-22ON2CZG.js",
-        "@google/gemini-cli/bundle/gemini-HLS52ZNZ.js",
-        "@google/gemini-cli/bundle/gemini-ZZZEFPSK.js",
+        "@google/gemini-cli/bundle/formatError-3IB5RIOX.js",
+        "@google/gemini-cli/bundle/formatError-FTDOTAQI.js",
+        "@google/gemini-cli/bundle/formatError-XI6USAE3.js",
+        "@google/gemini-cli/bundle/formatError-YNY7DRNZ.js",
+        "@google/gemini-cli/bundle/gemini-3R3TTVNJ.js",
+        "@google/gemini-cli/bundle/gemini-625EODO5.js",
+        "@google/gemini-cli/bundle/gemini-JWTC6GTD.js",
+        "@google/gemini-cli/bundle/gemini-NJO6T32G.js",
         "@google/gemini-cli/bundle/gemini.js",
-        "@google/gemini-cli/bundle/getMachineId-bsd-TXG52NKR.js",
-        "@google/gemini-cli/bundle/getMachineId-darwin-7OE4DDZ6.js",
-        "@google/gemini-cli/bundle/getMachineId-linux-SHIFKOOX.js",
-        "@google/gemini-cli/bundle/getMachineId-unsupported-5U5DOEYY.js",
-        "@google/gemini-cli/bundle/getMachineId-win-6KLLGOI4.js",
+        "@google/gemini-cli/bundle/getMachineId-bsd-3TGNBDZQ.js",
+        "@google/gemini-cli/bundle/getMachineId-darwin-2CFT4JKO.js",
+        "@google/gemini-cli/bundle/getMachineId-linux-BXATTKN2.js",
+        "@google/gemini-cli/bundle/getMachineId-unsupported-VHPOSMKR.js",
+        "@google/gemini-cli/bundle/getMachineId-win-IGXROMTR.js",
         "@google/gemini-cli/bundle/https-proxy-agent-JWL7GO47.js",
-        "@google/gemini-cli/bundle/interactiveCli-5HMWVTK2.js",
-        "@google/gemini-cli/bundle/interactiveCli-HQBE3C3C.js",
-        "@google/gemini-cli/bundle/interactiveCli-NKFQZXB5.js",
-        "@google/gemini-cli/bundle/liteRtServerManager-2IOXWO76.js",
-        "@google/gemini-cli/bundle/liteRtServerManager-AG4Y5JMZ.js",
-        "@google/gemini-cli/bundle/liteRtServerManager-OFNVXXQ4.js",
+        "@google/gemini-cli/bundle/interactiveCli-MBBIGHRX.js",
+        "@google/gemini-cli/bundle/interactiveCli-ROOX6KZD.js",
+        "@google/gemini-cli/bundle/interactiveCli-TCAI4UCG.js",
+        "@google/gemini-cli/bundle/interactiveCli-VXTNUCPY.js",
+        "@google/gemini-cli/bundle/liteRtServerManager-42VS5XOR.js",
+        "@google/gemini-cli/bundle/liteRtServerManager-DYW256U2.js",
+        "@google/gemini-cli/bundle/liteRtServerManager-G63RABB3.js",
+        "@google/gemini-cli/bundle/liteRtServerManager-OAFV64P6.js",
         "@google/gemini-cli/bundle/multipart-parser-E7RMVJWU.js",
         "@google/gemini-cli/bundle/multipart-parser-KPBZEGQU.js",
-        "@google/gemini-cli/bundle/oauth2-provider-2DHNJ2S3.js",
-        "@google/gemini-cli/bundle/oauth2-provider-OEGXLWIL.js",
-        "@google/gemini-cli/bundle/oauth2-provider-YDNSNN32.js",
+        "@google/gemini-cli/bundle/oauth2-provider-4DY3LQK5.js",
+        "@google/gemini-cli/bundle/oauth2-provider-JJNGWEEV.js",
+        "@google/gemini-cli/bundle/oauth2-provider-X7KRBBO3.js",
+        "@google/gemini-cli/bundle/oauth2-provider-YNXASY7V.js",
+        "@google/gemini-cli/bundle/src-2X7TT2HJ.js",
         "@google/gemini-cli/bundle/src-65GKNWUJ.js",
         "@google/gemini-cli/bundle/src-U45KTUYT.js",
-        "@google/gemini-cli/bundle/src-XZYPU6PJ.js",
-        "@google/gemini-cli/bundle/start-7GJH3MKY.js",
-        "@google/gemini-cli/bundle/start-JSVKPUTV.js",
-        "@google/gemini-cli/bundle/start-N33LF5WK.js",
+        "@google/gemini-cli/bundle/start-2KFCDAYW.js",
+        "@google/gemini-cli/bundle/start-32JONOBS.js",
+        "@google/gemini-cli/bundle/start-ARHBHFZR.js",
+        "@google/gemini-cli/bundle/start-K756JOPJ.js",
         "@google/gemini-cli/bundle/tree-sitter-XSXMMIUZ.js",
         "@google/gemini-cli/bundle/tree-sitter-bash-LMFXTVOP.js"
       ],

@@ -25,6 +25,8 @@
  * - `capacity: true` — falta de capacidade do servidor, não da conta: o
  *   orquestrador ainda tenta outro modelo, e a conta nunca entra em espera.
  * - `ambiguous: true` — pode ser login ou permissão; a pessoa escolhe.
+ * - `fallback: true` — sinal de reserva: perde para qualquer outra frase da mesma classe,
+ *   e a vigia não o emite como um segundo limite.
  *
  * No terminal (origem `pty`) a frase do provedor só vale no começo da linha,
  * depois só de espaços e glifos da TUI (■ ⎿ ✕ │ ● ⚠…): é assim que a CLI a
@@ -40,9 +42,17 @@ const PROVIDER_PATTERNS = Object.freeze({
       { phrase: 'Usage limit reached · continuing automatically', failureClass: 'limit', scope: 'account' },
       { phrase: 'Usage limit reached · continuing shortly', failureClass: 'limit', scope: 'account' },
       { phrase: 'Usage limit reached again after you continued', failureClass: 'limit', scope: 'account' },
-      // Mensagem principal do limite (status "rejected"): o binário monta
+      // A partir do 2.1.355 a linha da continuação mudou (gravação de 22/12/2026); as de cima ficam
+      // para as versões antigas.
+      { phrase: 'Usage limit reached · set to continue automatically', failureClass: 'limit', scope: 'account' },
+      { phrase: 'Usage limit reached again · set to continue automatically', failureClass: 'limit', scope: 'account' },
+      // Rodapé (2.1.323 em diante): não diz o modelo nem a continuação, por isso é só reserva.
+      { phrase: 'Usage limit reached · limit resets', failureClass: 'limit', scope: 'account', fallback: true },
+      // Mensagem principal do limite (status "rejected"): a CLI monta
       // `You've hit your ${nome}${sufixo}`, com o nome tirado da tabela de
-      // janelas. O limite semanal de um modelo fica no modelo.
+      // janelas. O limite semanal de um modelo fica no modelo. Com a continuação
+      // automática desligada, é a única linha que diz o limite.
+      { phrase: "You've hit your 5-hour limit", failureClass: 'limit', scope: 'account' },
       { phrase: "You've hit your session limit", failureClass: 'limit', scope: 'account' },
       { phrase: "You've hit your weekly limit", failureClass: 'limit', scope: 'account' },
       { phrase: "You've hit your usage limit", failureClass: 'limit', scope: 'account' },
@@ -92,7 +102,7 @@ const PROVIDER_PATTERNS = Object.freeze({
       "You're close to",
     ]),
     notices: Object.freeze([
-      { phrase: 'Your usage limit has reset · press enter to continue', notice: 'limit_reset' },
+      { phrase: 'Your usage limit has reset', notice: 'limit_reset' },
     ]),
   }),
   codex: Object.freeze({

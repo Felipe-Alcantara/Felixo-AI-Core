@@ -71,7 +71,7 @@ Precedência quando mais de uma classe aparece:
 
 | Classe | Exemplos | Conta entra em espera? | Bloco na cadeia (ligada) | Bloco fixo ou cadeia desligada | Login do sistema |
 |---|---|---|---|---|---|
-| limite (da conta) | "Usage limit reached · continuing automatically at …", "You’ve hit your usage limit." | sim, até o reset | aviso + proposta | aviso + espera + "Passar responsabilidade…" | só aviso |
+| limite (da conta) | "You've hit your 5-hour limit · resets …", "Usage limit reached · set to continue automatically at …", "You’ve hit your usage limit." | sim, até o reset | aviso + proposta | aviso + espera + "Passar responsabilidade…" | só aviso |
 | limite (de um modelo) | "You’ve hit your usage limit for ‹modelo›" | não | aviso: trocar de modelo resolve | idem | idem |
 | login | "Not logged in · Please run /login" | sim, até checagem OK | aviso + proposta | aviso + espera | só aviso |
 | cobrança | "Credit balance is too low", "You're out of credits" | sim, até ação + checagem | aviso + proposta, com destaque de custo | aviso + espera | só aviso |
@@ -250,14 +250,16 @@ por "Conferir login" (decisão de 11/11/2026).
   última), a confirmação pede um segundo "abrir mesmo assim", que fica
   registrado.
 - O Claude pode estar programado para continuar sozinho na conta antiga
-  ("continuing automatically at …"). O diálogo avisa que isso poria dois agentes
+  ("set to continue automatically at …"; até o 2.1.323, "continuing
+  automatically at …"). O diálogo avisa que isso poria dois agentes
   no mesmo trabalho e oferece ir ao terminal antigo ou **Cancelar a
   continuação automática** (13/11/2026). O botão manda um Esc, um só, e só se o
   rodapé "Continuing automatically … · Esc to cancel" estiver na tela: com o
   Claude já trabalhando, um Esc o interromperia. O resultado vem da tela
   ("Automatic continue cancelled"). Com texto digitado na caixa o Esc não
   cancela, e o diálogo diz para cancelar no terminal. Medido no Claude Code
-  2.1.323.
+  2.1.323; no 2.1.355 o rodapé traz "esc" minúsculo (gravado em 22/12/2026), e
+  o resultado do Esc não foi medido nessa versão.
 - O bloco novo recebe o contexto redigido, uma única vez, com o aviso de que o
   último pedido pode ter ficado pela metade.
 
@@ -338,8 +340,9 @@ continuação. "Limite" **nunca** nomeia erro de rede ou de servidor.
 - O banner de limite do Codex, do Claude e do Gemini também é gravado pela TUI
   real nos três sistemas, com um servidor local no lugar do backend
   (`app/electron/__fixtures__/limit-banners`, workflow "Gravar banner de
-  limite"). Com 100 colunas, a vigia o detecta em todos (13/11/2026). Blocos
-  mais estreitos e o limite real de uma conta não foram gravados.
+  limite"). Com 100 colunas, a vigia o detecta em todos (13/11/2026; no Claude
+  2.1.355, com e sem a continuação automática, só no Windows, em 22/12/2026).
+  Blocos mais estreitos e o limite real de uma conta não foram gravados.
 - O vocabulário muda com a versão da CLI; o script
   `app/scripts/extract-cli-failure-vocabulary.cjs` confere a fixture de novo a
   cada atualização.

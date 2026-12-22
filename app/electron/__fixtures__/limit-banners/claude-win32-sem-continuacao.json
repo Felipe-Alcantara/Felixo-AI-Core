@@ -1,0 +1,69 @@
+{
+ "provider": "claude",
+ "version": "2.1.355",
+ "platform": "win32",
+ "semContinuacao": true,
+ "cols": 100,
+ "rows": 40,
+ "recordedAt": "2026-12-22",
+ "simulated": "servidor local respondendo como o backend no limite; nenhuma conta",
+ "anonymized": true,
+ "chunks": [
+  {
+   "t": 131,
+   "data": "\u001b[?9001h\u001b[?1004h"
+  },
+  {
+   "t": 378,
+   "data": "\u001b[?25l\u001b[2J\u001b[m\u001b[H\u001b]0;claude\u0007\u001b[?25h"
+  },
+  {
+   "t": 717,
+   "data": "\u001b[?2004h\u001b[?2031h\u001b[?1004h\u001b]0;Claude Code\u0007"
+  },
+  {
+   "t": 773,
+   "data": "\u001b[?1049h\u001b[2J\u001b[?1000h\u001b[?1002h\u001b[?1003h\u001b[?1006h\u001b[K\u001b[38;2;215;119;87m\r\n ▐\u001b[48;2;0;0;0m▛███▛█\u001b[m   \u001b[1mClaude Code\u001b[22m \u001b[38;2;168;168;168mv2.1.355\u001b[K\u001b[38;2;215;119;87m\r\n▝▜\u001b[48;2;0;0;0m█████\u001b[49m█▀  \u001b[38;2;168;168;168mSonnet 5.6 · Claude subscription\u001b[K\u001b[38;2;215;119;87m\r\n ▝▝   ▝▝   \u001b[38;2;168;168;168m/tmp/maquina-fixture\u001b[K\u001b[m\r\n\u001b[K\u001b[38;2;215;119;87m\r\n▎ \u001b[m\u001b[1mAuto mode is now Claude Code's default permission mode.\u001b[22m\u001b[K\u001b[38;2;215;119;87m\r\n▎ \u001b[38;2;168;168;168mAuto mode lets Claude handle permission prompts automatically. Claude checks each tool call for   \u001b[38;2;215;119;87m\r\n▎ \u001b[38;2;168;168;168mrisky actions and prompt injection before executing, runs the ones it assesses as lower-risk, and \u001b[38;2;215;119;87m▎ \u001b[38;2;168;168;168mblocks the rest.\u001b[K\u001b[38;2;215;119;87m\r\n▎ \u001b[38;2;168;168;168m\u001b]8;id=u-awvmy8%18207039991191425407;https://code.claude.com/docs/en/permission-modes\u001b\\https://code.claude.com/docs/en/permission-modes\u001b[m\u001b]8;;\u001b\\\u001b[K\r\n\u001b[K\u001b[38;2;168;168;168m\u001b[48;2;50;50;50m\r\n❯ \u001b[38;2;255;255;255mdiga oi                                                                                           \u001b[m\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\u001b[38;2;215;119;87m\r\n· Actioning…\u001b[K\u001b[m\r\n\u001b[80X\u001b[38;2;168;168;168m\u001b[80C◐ medium · /effort  \u001b[38;2;136;136;136m\r\n────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[m❯ \u001b[7m \u001b[27m\u001b[K\u001b[38;2;136;136;136m\r\n────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[m  \u001b[38;2;255;193;7m⏵⏵ auto mode on \u001b[38;2;168;168;168m(shift+tab to cycle) · ← for agents\u001b[K\u001b[?25l\u001b[47C\u001b[m"
+  },
+  {
+   "t": 885,
+   "data": "\u001b]0;✳ Claude Code\u0007\u001b[>0q\u001b[?u\u001b]7501;?\u0007\u001b[38;2;168;168;168m\u001b[38;1H❯ \u001b[40;42Hesc to interrupt · ← for agents\u001b[m\u001b[38;3H\u001b[K\u001b]0;◐ Claude Code\u0007\u001b[98C"
+  },
+  {
+   "t": 945,
+   "data": "\u001b[38;2;215;119;87m\u001b[35;1H✢\u001b[m"
+  },
+  {
+   "t": 1045,
+   "data": "\u001b[2;1H        \u001b[38;2;215;119;87m\r\n ▐\u001b[38;2;0;0;0m\u001b[48;2;215;119;87m▂\u001b[3C▂\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m█\u001b[m \u001b[38;2;168;168;168m\r\n·\u001b[38;2;215;119;87m▜\u001b[48;2;0;0;0m█████\u001b[49m█\u001b[38;2;168;168;168m·\u001b[13;1H  ⎿  \u001b[38;2;255;107;128mYou've hit your 5-hour limit · resets 1:34pm (UTC)\u001b[38;2;168;168;168m\u001b[48;2;50;50;50m\u001b[15;1H❯ \u001b[38;2;255;255;255m/rate-limit-options                                                                               \u001b[38;2;215;119;87m\u001b[49m\u001b[35;3HTransf\u001b[1Cguring… \u001b[m\u001b[15;1H                                                                                                    \u001b[33;1H▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\u001b[1m\u001b[34;3HWhat do you want to do?\u001b[22m\r\n\u001b[K\u001b[38;2;177;185;249m\u001b[36;3H❯\u001b[38;2;168;168;168m\u001b[1C1. Stop and wait for limit to reset\u001b[m\u001b[41C\u001b[K\r\n    \u001b[38;2;168;168;168m2. Wait here, then continue automatically at 1:34pm                                             \u001b[m  \u001b[38;2;168;168;168m\u001b[2C3. Upgrade your plan\u001b[m\r\n                                                                                                    \u001b[38;2;168;168;168m\u001b[40;3Henter to confirm · esc \u001b[1Co cancel\u001b[K\u001b]0;✳ Claude Code\u0007\u001b[66C"
+  },
+  {
+   "t": 1085,
+   "data": "\u001b[m\u001b[38;2;168;168;168m\u001b[4;1H~\u001b[7C~"
+  },
+  {
+   "t": 1191,
+   "data": "\u001b[m\u001b[38;2;215;119;87m\u001b[2;1H ▐\u001b[48;2;0;0;0m▟███▟█\u001b[49m\r\n▝▜\u001b[48;2;0;0;0m█\u001b[3C█\u001b[49m█▀\r\n ▝▝   ▝▝ \u001b[m"
+  },
+  {
+   "t": 1435,
+   "data": "\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m\u001b[2;3H▛\u001b[3C▛\u001b[m"
+  },
+  {
+   "t": 1558,
+   "data": "\u001b[38;2;0;0;0m\u001b[48;2;215;119;87m\u001b[2;3H▂\u001b[3C▂\u001b[m"
+  },
+  {
+   "t": 1620,
+   "data": "\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m\u001b[2;3H▛\u001b[3C▛\u001b[m"
+  },
+  {
+   "t": 3642,
+   "data": "\u001b[?1006l\u001b[?1003l\u001b[?1002l\u001b[?1000l\u001b[?1006l\u001b[?1003l\u001b[?1002l\u001b[?1000l\u001b[36;3H\u001b[?25h\u001b[?1049l\u001b[>4m\u001b[>4m\u001b[?2031l\u001b[?2004l\u001b[?1016l\u001b[?25l\u001b[H\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\r\n\u001b[K\u001b[H\u001b[?25h\r\nResume this session with:\r\nclaude --resume 00000000-0000-4000-8000-000000000000\r\n\u001b]0;\u0007"
+  },
+  {
+   "t": 4005,
+   "data": "\u001b[?9001l\u001b[?1004l"
+  }
+ ]
+}

@@ -332,7 +332,8 @@ trabalho, e só você o fecha. Dois cuidados:
 - Se o terminal antigo ainda estiver produzindo saída, a confirmação pede um
   segundo "abrir mesmo assim".
 - O Claude pode estar programado para continuar sozinho na conta antiga
-  ("continuing automatically at …"). O diálogo avisa, porque isso poria dois
+  ("set to continue automatically at …" ou, em versões antigas, "continuing
+  automatically at …"). O diálogo avisa, porque isso poria dois
   agentes no mesmo trabalho. Se não quiser isso, pressione Esc no terminal antigo
   ou feche-o; o botão **Ir para o terminal antigo** só leva o foco até ele.
 

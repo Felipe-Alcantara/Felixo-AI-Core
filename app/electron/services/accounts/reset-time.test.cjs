@@ -77,6 +77,12 @@ test('continuação automática do Claude marca a retomada', () => {
   assert.equal(result.autoResumeText, '4:40pm')
   assert.equal(result.source, 'texto_fuso_local')
 
+  // Claude 2.1.355: a linha do histórico mudou; a opção do menu não é continuação armada.
+  const novo = parseResetFromText('∷ Usage limit reached · set to continue automatically at 4:40pm', { nowMs: NOW })
+  assert.equal(novo.autoResume, true)
+  assert.equal(novo.resetAt, '2026-09-28T16:40:00.000Z')
+  assert.equal(parseResetFromText('2. Wait here, then continue automatically at 4:40pm', { nowMs: NOW }), null)
+
   const plain = parseResetFromText('resets 4:40pm', { nowMs: NOW })
   assert.equal(plain.autoResume, false)
   assert.equal(plain.autoResumeText, null)

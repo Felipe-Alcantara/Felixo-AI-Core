@@ -19,8 +19,10 @@
  * Uma frase composta pela CLI em tempo de execução (o Claude monta
  * `You've hit your ${nome}${sufixo}` com o nome tirado de uma tabela de
  * janelas) não está inteira no pacote. Para ela, `sourceLiterals` guarda os
- * trechos do código que a montam — o molde e a entrada da tabela —, e a frase
- * só conta como presente com todos eles achados.
+ * trechos do pacote que a montam, e a frase só conta como presente com todos
+ * eles achados. Desde o 2.1.355 o Claude é só bytecode, sem o molde nem a
+ * tabela como texto: nele a presença dos pedaços não prova a frase montada, e
+ * a prova é a gravação do banner (`record-limit-banner.cjs`).
  *
  * As frases e as classes são curadas à mão na fixture; o script não inventa
  * classe. Ele atualiza `version`, `scannedFiles` e `inPackage`.

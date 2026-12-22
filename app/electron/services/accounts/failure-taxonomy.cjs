@@ -148,12 +148,12 @@ function escapeRegExp(text) {
  * @returns {RegExp}
  */
 /**
- * Espaços e glifos com que a TUI das CLIs abre uma linha de aviso: setas,
- * símbolos técnicos (⎿ ⏺), desenho de caixa (│), blocos e formas (■ ●),
+ * Espaços e glifos com que a TUI das CLIs abre uma linha de aviso: setas, o
+ * "∷" do histórico do Claude, símbolos técnicos (⎿ ⏺), desenho de caixa (│), blocos e formas (■ ●),
  * símbolos e dingbats (⚠ ✕ ❯), marcadores (• ›). Aspas, sinais de diff e
  * pontuação de código ficam de fora de propósito.
  */
-const TUI_LINE_LEAD = '[\\s\\u2022\\u203a\\u2190-\\u21ff\\u2300-\\u23ff\\u2500-\\u27bf\\u2b00-\\u2bff]*'
+const TUI_LINE_LEAD = '[\\s\\u2022\\u203a\\u2190-\\u21ff\\u2237\\u2300-\\u23ff\\u2500-\\u27bf\\u2b00-\\u2bff]*'
 
 function compilePhraseBody(phrase) {
   const normalized = toMatchForm(String(phrase).replace(/\s+/g, ' ').trim())
@@ -290,6 +290,7 @@ function collectCandidates(matchLine, rules, origin, lineIndex, line) {
       scope: rule.scope ?? 'account',
       ambiguous: rule.ambiguous === true,
       capacity: rule.capacity === true,
+      fallback: rule.fallback === true,
       lineIndex,
       line,
       regex,
@@ -317,11 +318,12 @@ function collectStatusCandidates(matchLine, lineIndex, line) {
   return candidates
 }
 
-/** Ordem de escolha: certo antes de ambíguo, depois a precedência, depois a linha mais recente. */
+/** Ordem de escolha: certo antes de ambíguo, a precedência, o sinal de reserva por último e a linha mais recente. */
 function compareCandidates(left, right) {
   return (
     Number(left.ambiguous) - Number(right.ambiguous) ||
     FAILURE_PRECEDENCE.indexOf(left.failureClass) - FAILURE_PRECEDENCE.indexOf(right.failureClass) ||
+    Number(Boolean(left.fallback)) - Number(Boolean(right.fallback)) ||
     right.lineIndex - left.lineIndex
   )
 }
@@ -492,6 +494,7 @@ function classifyFailureFromText(input = {}) {
     scope: chosen.scope,
     ambiguous: chosen.ambiguous,
     capacity: chosen.capacity,
+    ...(chosen.fallback ? { fallback: true } : {}),
     evidence,
     evidenceHash: evidence === null ? null : hashEvidence(providerId, chosen.failureClass, evidence),
     notice,
