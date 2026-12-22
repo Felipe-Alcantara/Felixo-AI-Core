@@ -377,6 +377,25 @@ describe('managed-cli-installer', () => {
     assert.deepEqual(calls[1], calls[0])
   })
 
+  it('não mistura o que o npm escreve no stderr com a resposta', async () => {
+    const result = await resolveLatestManagedPackage({
+      npmPackage: '@google/gemini-cli',
+      npmCliPath: '/npm/bin/npm-cli.js',
+      nodeExecutable: '/opt/app/felixo',
+      layout: LAYOUT,
+      spawn: (command, args) => {
+        const child = createFakeChild({
+          stdout: args.includes('dist-tags') ? JSON.stringify(CANAIS_CLAUDE) : `${HASH}\n`,
+        })
+        process.nextTick(() => child.stderr.emit('data', 'npm warn Unknown user config "shamefully-hoist".\n'))
+        return child
+      },
+    })
+
+    assert.equal(result.ok, true, result.message)
+    assert.equal(result.integrity, HASH)
+  })
+
   it('repete também a consulta do hash', async () => {
     const { result, calls } = await consultarComAtrasos([0, null, 0])
 
