@@ -416,7 +416,7 @@ test('canvas repository persists claude-api nodes across a restart', () => {
 })
 
 test('canvas repository persists diagram nodes across a restart', () => {
-  // Migração 030: sem ela o CHECK recusa o bloco e ele some ao reabrir o app.
+  // Migração 040: sem ela o CHECK recusa o bloco e ele some ao reabrir o app.
   const databaseDir = createTempDir('felixo-canvas-diagram-')
 
   try {
