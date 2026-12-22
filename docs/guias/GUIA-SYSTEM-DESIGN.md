@@ -27,7 +27,8 @@ do usuário) e `electron/core/system-design-project.cjs` (camada de projeto):
 
 - **Seus guias:** uma lista; dá para seguir dois padrões ao mesmo tempo (ex.: Felixo +
   Doktor). Só a escolha explícita é gravada, e uma lista escolhida nunca é trocada por
-  um novo padrão do app. Cada guia tem cache, índice e estado próprios.
+  um novo padrão do app. Cada guia tem cache, índice e estado próprios. Os campos de URL
+  e branch ficam recolhidos em **Usar outro repositório ou branch**.
 - **Fonte padrão e sugestões (decisão de 17/11/2026):** o padrão do app continua sendo o
   Felixo System Design (cc4aae7), sem trocar nada de quem não escolheu. Em Configurações,
   "Sugestões por área" oferece Felixo (back-end) e Doktor (front-end, commit revisado

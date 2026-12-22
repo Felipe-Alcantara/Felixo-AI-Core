@@ -338,7 +338,7 @@ export const SETTINGS_REGISTRY = [
     topico: 'agentes',
     rotulo: 'System Design',
     descricao: 'Guias de projeto: fonte, sincronização, guias por pasta e a chave que os entrega ao orquestrador do Chat.',
-    palavrasDeBusca: ['guias', 'design system', 'sincronizar', 'repositório', 'padrão de projeto', 'entregar os guias', 'orquestrador'],
+    palavrasDeBusca: ['guias', 'design system', 'sincronizar', 'repositório', 'branch', 'padrão de projeto', 'entregar os guias', 'orquestrador'],
     quandoVale: 'agora',
     avancada: false,
     componente: 'SystemDesignSettingsSection',
