@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/filesystem",
+  "title": "Filesystem",
+  "description": "Deixar o agente ler ou alterar pastas escolhidas por você.",
+  "version": "1",
+  "websiteUrl": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "filesystem",
+    "nome": "Filesystem",
+    "categoria": "sistema/arquivos",
+    "tipo": "nativo",
+    "funcao": {
+      "abre": "agentPresets",
+      "descricao": "Não precisa instalar: o app já faz isso. Ao abrir um agente Claude, Codex ou Gemini, use \"Pastas que este agente pode usar\"; para guardar a escolha, salve num preset."
+    },
+    "origem": {
+      "oficial": true,
+      "licenca": "MIT",
+      "mantenedor": "Model Context Protocol",
+      "registroOficial": "io.github.modelcontextprotocol/server-filesystem"
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": ["https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem"]
+  }
+}

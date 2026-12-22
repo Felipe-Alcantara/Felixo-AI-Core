@@ -50,7 +50,17 @@ export function McpCatalogSection() {
       </SettingsHeader>
       {items.length === 0 && !error && <p className="mt-2 text-xs text-zinc-500">O catálogo está vazio.</p>}
 
-      {open ? (
+      {open?.entrada.felixo.tipo && open.entrada.felixo.tipo !== 'servidor' ? (
+        // A busca no registro também leva aqui: entrada sem instalação mostra só o cartão.
+        <>
+          <ul className="mt-3">
+            <McpInfoCard item={open} />
+          </ul>
+          <button type="button" onClick={() => setOpenId(null)} className={`${BOTAO} mt-2`}>
+            Voltar ao catálogo
+          </button>
+        </>
+      ) : open ? (
         <McpInstallFlow
           key={open.entrada.felixo.id}
           item={open}
