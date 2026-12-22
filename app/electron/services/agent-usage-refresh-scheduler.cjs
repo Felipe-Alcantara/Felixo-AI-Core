@@ -13,7 +13,9 @@ const FAILURE_BASE_MS = 60_000
 const RATE_LIMIT_MIN_MS = 5 * 60_000
 const MAX_BACKOFF_MS = 15 * 60_000
 const AUTH_RETRY_MS = 15 * 60_000
-const SCHEDULED_REFRESH_TYPES = new Set(['app-server', 'command'])
+// Piso entre duas consultas de uma fonte `slow-command`, tenha a anterior funcionado ou não.
+const SLOW_REFRESH_INTERVAL_MS = 5 * 60_000
+const SCHEDULED_REFRESH_TYPES = new Set(['app-server', 'command', 'slow-command'])
 
 /**
  * Agenda as consultas enquanto uma tela de limites estÃ¡ visÃ­vel.
@@ -477,7 +479,10 @@ function buildScheduledCandidates({
       continue
     }
 
-    if (getNextAttemptAt(account, backoff, intervalMs) > now) {
+    const minimumMs = scheduledRefresh === 'slow-command' ? SLOW_REFRESH_INTERVAL_MS : 0
+    const accountIntervalMs = Math.max(intervalMs, minimumMs)
+
+    if (getNextAttemptAt(account, backoff, accountIntervalMs, minimumMs) > now) {
       skippedBackoff += 1
       continue
     }
@@ -493,7 +498,7 @@ function buildScheduledCandidates({
       account,
       scheduledRefresh,
       active: sessions.some((session) => sessionMatchesAccount(session, account)),
-      stale: sample?.status === 'stale' || ageMs >= intervalMs,
+      stale: sample?.status === 'stale' || ageMs >= accountIntervalMs,
       ageMs,
     })
   }
@@ -545,7 +550,7 @@ function hasLogin(account, loginId) {
   return account.logins.some((login) => login.id === loginId)
 }
 
-function getNextAttemptAt(account, backoff, intervalMs) {
+function getNextAttemptAt(account, backoff, intervalMs, minimumMs) {
   const state = backoff.get(account.id)
   // Estava sem login e a pessoa entrou (o serviço descarta o "sem login" antigo): não espera os 15 minutos.
   if (state?.awaitingLogin && !account.latestSample) {
@@ -555,7 +560,7 @@ function getNextAttemptAt(account, backoff, intervalMs) {
     if (state.failures === 0 && Number.isFinite(state.completedAt)) {
       return state.completedAt + intervalMs
     }
-    return state.nextAttemptAt
+    return Math.max(state.nextAttemptAt, state.completedAt + minimumMs)
   }
 
   const sample = account.latestSample
@@ -569,7 +574,7 @@ function getNextAttemptAt(account, backoff, intervalMs) {
     return (Number.isFinite(measuredAt) ? measuredAt : collectedAt) + intervalMs
   }
 
-  return collectedAt + getBackoffDelay(account, 1)
+  return collectedAt + Math.max(minimumMs, getBackoffDelay(account, 1))
 }
 
 function updateBackoff(account, completedAt, backoff, intervalMs = REFRESH_INTERVAL_MS) {
@@ -593,6 +598,7 @@ function recordFailure(account, completedAt, backoff) {
   const failures = (previous?.failures ?? 0) + 1
   backoff.set(account.id, {
     failures,
+    completedAt,
     awaitingLogin: account.latestSample?.metadata?.failureReason === 'auth-required',
     nextAttemptAt: completedAt + getBackoffDelay(account, failures),
   })

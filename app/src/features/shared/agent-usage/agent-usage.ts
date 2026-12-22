@@ -122,7 +122,7 @@ export type AgentUsageProvider = {
     // consulta ao vivo, comando ou arquivo local).
     capability: 'unsupported' | 'interactive-only' | 'available'
     /** Fonte que o scheduler central pode usar sem abrir telas interativas caras. */
-    scheduledRefresh?: 'app-server' | 'command' | 'watcher' | 'interactive' | 'none'
+    scheduledRefresh?: 'app-server' | 'command' | 'slow-command' | 'interactive' | 'none'
   }
 }
 

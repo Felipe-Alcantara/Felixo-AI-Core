@@ -2375,7 +2375,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'store.refreshAll()',
         kind: 'button',
-        effect: 'Atualizar: agent-usage:refresh consulta todos os logins, no máximo quatro por vez, gravando e mostrando cada um assim que responde. Com a tela aberta o processo principal também atualiza sozinho (30 s, ou 5 min no Modo Performance)',
+        effect: 'Atualizar: agent-usage:refresh consulta todos os logins, no máximo quatro por vez, gravando e mostrando cada um assim que responde. Com a tela aberta o processo principal também atualiza sozinho (30 s, ou 5 min no Modo Performance; cada conta do Claude, no máximo a cada 5 min)',
         failure: 'mensagem na faixa âmbar; a conta que falhou mantém o último número bom; a rodada tem teto (REFRESH_DEADLINE_MS, 90 s)',
         disabledWhen: 'aria-disabled durante a rodada',
         test: { file: 'src/features/shared/agent-usage/UsageLimits.test.tsx' },

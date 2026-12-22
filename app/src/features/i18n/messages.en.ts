@@ -83,7 +83,7 @@ export const EN: Partial<Record<MessageKey, string>> = {
   'limites.conferindo': 'Checking the accounts…',
   'limites.conferidas': 'All checked {idade}',
   'limites.naoConferidas': 'Numbers saved from last time',
-  'limites.automatico': 'While this screen is open the numbers refresh on their own: every 30 s, or 5 min in Performance Mode, and more slowly on battery.',
+  'limites.automatico': 'While this screen is open the numbers refresh on their own: every 30 s (Claude every 5 min), or all of them every 5 min in Performance Mode, and more slowly on battery.',
   'limites.melhor': 'Best account now',
   'limites.melhorAjuda': 'The one with the most limit left, measured less than an hour ago.',
   'limites.sobrando': 'left',

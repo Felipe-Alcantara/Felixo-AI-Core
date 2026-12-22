@@ -87,7 +87,7 @@ export const PT_BR = {
   'limites.conferindo': 'Conferindo as contas…',
   'limites.conferidas': 'Todas conferidas {idade}',
   'limites.naoConferidas': 'Números guardados da última vez',
-  'limites.automatico': 'Com esta tela aberta, os números se atualizam sozinhos: a cada 30 s, ou a cada 5 min no Modo Performance. Na bateria, mais devagar.',
+  'limites.automatico': 'Com esta tela aberta, os números se atualizam sozinhos: a cada 30 s (o Claude, a cada 5 min), ou todos a cada 5 min no Modo Performance. Na bateria, mais devagar.',
   'limites.melhor': 'Melhor conta agora',
   'limites.melhorAjuda': 'A que tem mais limite sobrando, medida há menos de uma hora.',
   'limites.sobrando': 'sobrando',

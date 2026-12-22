@@ -93,7 +93,7 @@ das duas tiver um valor válido, o padrão continua Normal.
   (`terminalScrollbackForSessionCount(..., performanceMode)`).
 - A atualização automática do painel **Limites e uso** passa de 30 segundos
   para 5 minutos; o painel continua visível e o botão **Atualizar** continua
-  disponível.
+  disponível. O Claude já é consultado só a cada 5 minutos nos dois modos.
 
 Nada disso mexe em processo, PTY ou prompt: é corte de decoração e de
 buffer visual, nunca de estado. Ativar/desativar não reabre terminal nem

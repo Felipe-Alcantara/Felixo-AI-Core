@@ -16,6 +16,7 @@ const {
   getBackoffDelay,
   parseRetryAfterMs,
 } = require('./agent-usage-refresh-scheduler.cjs')
+const { getAgentUsageSource } = require('./agent-usage-sources.cjs')
 
 function fakeClock() {
   let current = 1_000_000
@@ -285,7 +286,7 @@ test('seleção prioriza conta ativa e medição antiga, e ignora fonte interati
   assert.equal(selected.skippedBackoff, 0)
 })
 
-test('cadência automática usa Codex app-server e Openia command; Claude usa watcher e Gemini é interativa', () => {
+test('cadência automática usa Codex app-server, Openia command e Claude slow-command; Gemini é interativa', () => {
   const selected = buildScheduledCandidates({
     accounts: [
       account({ id: 'codex', ownLogin: true }),
@@ -295,7 +296,7 @@ test('cadência automática usa Codex app-server e Openia command; Claude usa wa
     ],
     providerById: new Map([
       ['codex', { usageSource: { capability: 'available', scheduledRefresh: 'app-server' } }],
-      ['claude', { usageSource: { capability: 'available', scheduledRefresh: 'watcher' } }],
+      ['claude', { usageSource: { capability: 'available', scheduledRefresh: 'slow-command' } }],
       ['gemini', { usageSource: { capability: 'interactive-only', scheduledRefresh: 'interactive' } }],
       ['openia', { usageSource: { capability: 'available', scheduledRefresh: 'command' } }],
     ]),
@@ -311,10 +312,71 @@ test('cadência automática usa Codex app-server e Openia command; Claude usa wa
       scheduledRefresh,
     ]),
     [
+      ['claude', 'slow-command'],
       ['codex', 'app-server'],
       ['openia', 'command'],
     ],
   )
+})
+
+// A fonte vem da declaração real: é ela que põe o Claude na rodada.
+const providerClaude = { id: 'claude', usageSource: { capability: 'available', scheduledRefresh: getAgentUsageSource('claude').scheduledRefresh } }
+
+for (const status of ['current', 'error']) {
+  test(`Claude sem terminal é consultado sozinho, uma vez a cada 5 minutos (resultado ${status})`, async () => {
+    const clock = fakeClock()
+    const conta = account({ id: 'claude-perfil', providerId: 'claude', ownLogin: true })
+    let amostra = null
+    let consultas = 0
+    const painel = () => ({ providers: [providerClaude], accounts: [{ ...conta, latestSample: amostra }] })
+    const scheduler = createAgentUsageRefreshScheduler({
+      service: {
+        list: async () => painel(),
+        refreshAccount: async () => {
+          consultas += 1
+          const agora = new Date(clock.now()).toISOString()
+          amostra = { status, collectedAt: agora, metadata: status === 'current' ? { measuredAt: agora } : {} }
+          return painel()
+        },
+      },
+      now: clock.now,
+      setTimeoutFn: clock.setTimeout,
+      clearTimeoutFn: clock.clearTimeout,
+    })
+    const rodadas = async (quantas) => {
+      for (let i = 0; i < quantas; i += 1) {
+        clock.advance(REFRESH_INTERVAL_MS)
+        await flushAsyncWork()
+      }
+    }
+
+    scheduler.setConsumerState('painel', { visible: true, performanceMode: false })
+    await rodadas(1)
+    assert.equal(consultas, 1)
+    await rodadas(9)
+    assert.equal(consultas, 1, 'antes dos 5 minutos não repete, nem depois de falha')
+    await rodadas(1)
+    assert.equal(consultas, 2)
+    scheduler.stop()
+  })
+}
+
+test('Claude respeita os 5 minutos também sobre a amostra já gravada, com ou sem falha', () => {
+  const now = 2_000_000
+  const selecionar = (status, idadeMs) =>
+    buildScheduledCandidates({
+      accounts: [account({ id: 'claude', providerId: 'claude', status, measuredAt: now - idadeMs })],
+      providerById: new Map([['claude', providerClaude]]),
+      sessions: [],
+      backoff: new Map(),
+      now,
+      intervalMs: REFRESH_INTERVAL_MS,
+    }).accounts.length
+
+  for (const status of ['current', 'error']) {
+    assert.equal(selecionar(status, 2 * 60_000), 0, status)
+    assert.equal(selecionar(status, 5 * 60_000), 1, status)
+  }
 })
 
 test('conta com dois logins é consultada uma vez, e a sessão do segundo login conta como dela', () => {

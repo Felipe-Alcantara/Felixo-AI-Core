@@ -61,9 +61,10 @@ const AGENT_USAGE_SOURCES = Object.freeze([
     // continua como fallback para quem já optou pela status line.
     liveQuery: 'claude-status',
     localProbe: 'claude-statusline',
-    // A status line local já envia atualizações pelo watcher: a rodada
-    // agendada fica por conta dela.
-    scheduledRefresh: 'watcher',
+    // Terminal fechado não manda status line, então o Claude também entra na
+    // rodada agendada. Cada consulta abre uma CLI e bate na API de uso: o
+    // scheduler espera pelo menos 5 minutos entre duas da mesma conta.
+    scheduledRefresh: 'slow-command',
     usage: {
       kind: 'live-query',
       label: 'Claude Code /usage (ao vivo)',

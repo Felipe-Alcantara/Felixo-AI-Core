@@ -104,10 +104,11 @@ em andamento e começa outra.
   `/status`, que leva cerca de 11 segundos.
 - **Sozinha**, com a tela visível: a cada 30 segundos no modo Normal e a cada 5
   minutos no Modo Performance, começando pelas contas em uso e pelas medições mais
-  antigas. O Codex é lido pelo app-server e o Openia pelo `statusline`; o Claude
-  chega pela status line local, sem consulta. Em ociosidade de 5 minutos ou na bateria
-  a frequência e a concorrência caem, e com a janela oculta ou o sistema suspenso ela
-  para.
+  antigas. O Codex é lido pelo app-server, o Openia pelo `statusline` e o Claude
+  por `claude -p /usage`, que não gasta crédito. Cada conta do Claude é consultada no
+  máximo a cada 5 minutos, mesmo depois de uma falha. Em ociosidade de 5 minutos ou
+  na bateria a frequência e a concorrência caem, e com a janela oculta ou o sistema
+  suspenso ela para.
 
 Uma falha aumenta o intervalo automático daquela conta até 15 minutos; em HTTP 429
 vale o `Retry-After`, com mínimo de 5 minutos. A conta sem login espera 15 minutos,
