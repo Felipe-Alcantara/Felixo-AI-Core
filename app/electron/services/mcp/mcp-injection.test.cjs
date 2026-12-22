@@ -478,8 +478,8 @@ test('spawn: as regras de confirmação do MCP chegam ao --settings do Claude; n
       buildMcpInjection: build,
     })
     try {
-      manager.spawn('canvas:normal', { command: 'claude', args: [], cwd: process.cwd(), mcpIds: ['youtube'] })
-      manager.spawn('canvas:yolo', { command: 'claude', args: ['--dangerously-skip-permissions'], cwd: process.cwd(), mcpIds: ['youtube'] })
+      manager.spawn('canvas-normal', { command: 'claude', args: [], cwd: process.cwd(), mcpIds: ['youtube'] })
+      manager.spawn('canvas-yolo', { command: 'claude', args: ['--dangerously-skip-permissions'], cwd: process.cwd(), mcpIds: ['youtube'] })
       assert.deepEqual(lancamentos[0].askRules, ['mcp__youtube__video-insert', 'mcp__youtube__video-delete'])
       assert.equal(lancamentos[1].askRules, undefined)
       assert.ok(calls[1].args.some((arg) => arg.startsWith('--disallowedTools=') && arg.includes('mcp__youtube__video-insert')))
