@@ -168,6 +168,51 @@ test('main devolve 1 quando a correção deixa ruído e 2 quando o controle não
   }
 })
 
+test('em lote, cada filho que cai conta uma queda e um filho novo faz os lotes que faltam', async () => {
+  const silencio = console.log
+  const saida = []
+  console.log = (texto) => saida.push(texto)
+  const lote = (lote) => JSON.stringify({ lote, vivos: 0 })
+  const pedidos = []
+  try {
+    const codigo = await main(['--sessoes', '20', '--lotes', '4'], {
+      plataforma: 'win32',
+      executar: async ({ semCorrecao, sessoes, lotes }) => {
+        pedidos.push({ semCorrecao, sessoes, lotes })
+        // O controle cai no 2º lote do primeiro filho; o resto conclui o que foi pedido.
+        if (semCorrecao && lotes === 4) return { erro: { code: 3 }, stdout: `${lote(1)}\n` }
+        return { erro: null, stdout: Array.from({ length: lotes }, (_, i) => lote(i + 1)).join('\n') }
+      },
+    })
+
+    assert.equal(codigo, SAIDAS.ok)
+    assert.deepEqual(pedidos.map((p) => [p.semCorrecao, p.lotes]), [[false, 4], [true, 4], [true, 2]])
+    assert.match(saida.join('\n'), /\| Controle, sem a correção \| 4 \| 1 \| 25\.0 \| 3 \|/)
+  } finally {
+    console.log = silencio
+  }
+})
+
+test('em lote, shell vivo depois do kill ou queda com a correção reprovam', async () => {
+  const silencio = console.log
+  console.log = () => {}
+  try {
+    const comShellVivo = await main(['--sessoes', '5', '--lotes', '1'], {
+      plataforma: 'win32',
+      executar: async () => ({ erro: null, stdout: '{"lote":1,"vivos":5}' }),
+    })
+    const comQueda = await main(['--sessoes', '5', '--lotes', '1'], {
+      plataforma: 'win32',
+      executar: async () => ({ erro: { code: 139 }, stdout: '' }),
+    })
+
+    assert.equal(comShellVivo, SAIDAS['correcao-falhou'])
+    assert.equal(comQueda, SAIDAS['correcao-falhou'])
+  } finally {
+    console.log = silencio
+  }
+})
+
 test('main recusa argumentos inválidos em vez de rodar com um padrão qualquer', async () => {
   await assert.rejects(main(['--runs', '0']), /inteiro maior que zero/)
   await assert.rejects(main(['--runs', 'abc']), /inteiro maior que zero/)
