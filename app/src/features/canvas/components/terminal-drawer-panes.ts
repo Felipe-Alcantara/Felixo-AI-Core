@@ -21,6 +21,13 @@ import {
   type MosaicRect,
   type MosaicSide,
 } from './terminal-mosaic'
+import {
+  DEFAULT_AGENT_SHORTCUTS,
+  focusCombos,
+  physicalShortcutFromEvent,
+  type AgentShortcuts,
+  type ShortcutPlatform,
+} from '../services/canvas-shortcuts'
 
 /** Teto de painéis vivos: cada um é um xterm desenhando (renderer DOM, sem WebGL). */
 export const MAX_DRAWER_PANES = 8
@@ -152,25 +159,22 @@ export function reduceDrawerPanes(
 /** Direção de navegação entre painéis; o vizinho sai da geometria do mosaico (`neighborMosaicPane`). */
 export type PaneDirection = 'left' | 'right' | 'up' | 'down'
 
-/** Atalhos do painel (não conflitam com o Alt+↑/↓ do diff do Claude Code). */
+/** Atalhos do painel (os de fábrica não conflitam com o Alt+↑/↓ do diff do Claude Code). */
 export type DrawerPaneShortcut =
   | { type: 'move'; direction: PaneDirection }
   | { type: 'zoom' }
 
-export function drawerPaneShortcut(event: {
-  key: string
-  altKey: boolean
-  shiftKey: boolean
-  ctrlKey: boolean
-  metaKey: boolean
-}): DrawerPaneShortcut | null {
-  if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return null
-  const direction: Record<string, PaneDirection> = {
-    ArrowLeft: 'left',
-    ArrowRight: 'right',
-    ArrowUp: 'up',
-    ArrowDown: 'down',
-  }
-  if (direction[event.key]) return { type: 'move', direction: direction[event.key] }
-  return event.key.toLowerCase() === 'z' ? { type: 'zoom' } : null
+/** Na ordem de `focusCombos`. */
+const PANE_DIRECTIONS: PaneDirection[] = ['left', 'right', 'up', 'down']
+
+export function drawerPaneShortcut(
+  event: Parameters<typeof physicalShortcutFromEvent>[0],
+  shortcuts: AgentShortcuts = DEFAULT_AGENT_SHORTCUTS,
+  platform: ShortcutPlatform = 'linux',
+): DrawerPaneShortcut | null {
+  const pressed = physicalShortcutFromEvent(event, platform)
+  if (!pressed) return null
+  const index = focusCombos(shortcuts['drawer-focus']).indexOf(pressed)
+  if (index >= 0) return { type: 'move', direction: PANE_DIRECTIONS[index] }
+  return pressed === shortcuts['drawer-zoom'] ? { type: 'zoom' } : null
 }

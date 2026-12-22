@@ -27,7 +27,7 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** As teclas de pular entre agentes: quem troca, quem mostra e quem escuta leem o mesmo. */
+/** As teclas de pular entre agentes e dos painéis da gaveta: quem troca, quem mostra e quem escuta leem o mesmo. */
 export function useAgentShortcuts() {
   const shortcuts = useSyncExternalStore(subscribe, read, () => DEFAULT_AGENT_SHORTCUTS)
   /** `null` volta à tecla de fábrica. */
