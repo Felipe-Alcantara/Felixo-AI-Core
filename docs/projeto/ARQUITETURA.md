@@ -2224,8 +2224,8 @@ bloqueado em silêncio.
   inteira dele, 14 domínios, inclusive X, Reddit e Gist; antes, desde 29/09, o
   bloco recusava todo embed). O `frame-src` tem só os hosts dos frames
   (www.youtube.com, player.vimeo.com, www.figma.com, link.excalidraw.com,
-  gist.github.com, platform.twitter.com, embed.reddit.com, *.simplepdf.eu,
-  stackblitz.com, val.town, giphy.com), todos https, e o `script-src` do
+  gist.github.com, embed.reddit.com, *.simplepdf.eu, stackblitz.com, val.town,
+  www.val.town, giphy.com), todos https, e o `script-src` do
   documento principal segue sem host remoto. O `validateEmbeddable` do
   `ExcalidrawCanvas.tsx` é `isExcalidrawEmbedLink` (`excalidraw-embeds.ts`):
   https e um dos 14 domínios, sempre boolean.
@@ -2236,16 +2236,31 @@ bloqueado em silêncio.
   aparecer exatamente uma vez. Em dev o aviso segue em inglês.
 - Script de terceiro nunca roda com a origem do app. O Excalidraw monta X,
   Reddit e Gist como `srcdoc` com `<script src>` do site e, em X e Reddit, com
-  `allow-same-origin`. Por isso o `renderEmbeddable` manda esses três para
-  `IsolatedEmbedFrame`: iframe `src` na página de embed do próprio site
-  (outra origem), com `sandbox` sem `allow-same-origin` e sem
-  `allow-top-navigation`. YouTube, Vimeo, Figma e os demais seguem no iframe
+  `allow-same-origin`. Por isso o `renderEmbeddable` não os devolve a ele:
+  Reddit e Gist vão para `IsolatedEmbedFrame` (iframe `src` na página de embed
+  do próprio site, outra origem, com `sandbox` sem `allow-same-origin` e sem
+  `allow-top-navigation`). YouTube, Vimeo, Figma e os demais seguem no iframe
   simples do Excalidraw, de outra origem, limitado pelo `frame-src`.
+- Três tipos de link viram um cartão com "Abrir no navegador"
+  (`EmbedBrowserCard`), porque ficariam em branco: post do X (sem
+  `allow-same-origin` ele busca o post com `Origin: null`),
+  `link.excalidraw.com/l/` (o editor quebra no `localStorage`) e o endereço
+  antigo do val.town, `/v/autor.nome` (o site o manda para um 404 que recusa o
+  frame, e o Excalidraw 0.18.1 ainda o transforma em `embedal.town` sem
+  `www.`). O endereço atual do val.town (`/embed/x/…`) carrega.
+- No app instalado a janela é `app://felixo`, que os sites não tratam como
+  página web. `electron/services/embed-frame-headers.cjs` manda ao YouTube o
+  `Referer` do app (sem ele, "Erro 153") e acrescenta `app:` ao
+  `frame-ancestors *` de Gist e Reddit (o `*` não cobre esse esquema).
   `scripts/excalidraw-embeds.test.cjs` prova no Chromium do Electron que o
   script de um frame assim não alcança `window.parent`, o storage do pai
   nem a navegação da janela (com um controle `allow-same-origin` que alcança).
-  Não validado: o carregamento real de cada host no app (rede, X-Frame-Options,
-  login do Figma).
+- Medido em 22/12/2026 no app com o `dist` (Linux e Windows): carregam
+  YouTube, Vimeo, Figma, link.excalidraw.com `/readonly/`, Gist, Reddit,
+  SimplePDF, StackBlitz, val.town e Giphy, sem violação de `frame-src` e sem
+  navegar a janela; link fora da lista vira texto. O Figma só mostra arquivo público (o
+  de teste não era, e o quadro diz isso). Não medido: um desenho real do
+  link.excalidraw.com `/readonly/` e um arquivo público do Figma.
 
 O dev server fica sem CSP. Ele usa scripts inline do React Refresh e o
 WebSocket do HMR, e uma política afrouxada para caber nele não provaria nada
