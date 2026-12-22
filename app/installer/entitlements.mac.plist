@@ -12,5 +12,8 @@
     <!-- Com runtime reforçado (padrão ao assinar), sem isto o macOS nega o microfone do ditado sem perguntar. -->
     <key>com.apple.security.device.audio-input</key>
     <true/>
+    <!-- "Ajustes do sistema" fala com o System Events; sem isto o macOS nega sem perguntar. -->
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
   </dict>
 </plist>

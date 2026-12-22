@@ -14,7 +14,7 @@
     "sistemas": ["win32", "darwin", "linux"],
     "funcao": {
       "abre": "agentPresets",
-      "descricao": "Não instala nada: use o preset \"Ajustes do PC\". O agente propõe, você confirma e pode desfazer em Configurações, Geral, Ajustes do sistema. Hoje: tema claro ou escuro (Windows e GNOME), o que abre junto com o Windows e diagnóstico de rede (todos)."
+      "descricao": "Não instala nada: use o preset \"Ajustes do PC\". O agente propõe, você confirma e pode desfazer em Configurações, Geral, Ajustes do sistema. Hoje, no Windows, no macOS e no Linux: tema claro ou escuro (no Linux, só GNOME), o que abre junto com o computador e diagnóstico de rede."
     },
     "riscos": [
       "Muda só o que está na lista do app; o resto ainda não dá para fazer por aqui.",
