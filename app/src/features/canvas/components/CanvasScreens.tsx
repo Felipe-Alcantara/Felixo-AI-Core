@@ -10,6 +10,7 @@ import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
 import { auxIdDaSuperficie } from '../../shared/janelas/superficies'
 import { atalhoDeApagar, atalhoDeMoverParaTela } from '../services/canvas-screens-shortcut'
 import { readScreenView, registerViewCenter, saveScreenView, screenNumberOf, screenSurfaceId, takePlacement } from '../services/canvas-screens'
+import { TEXTOS_DO_REACT_FLOW } from '../services/react-flow-textos'
 
 /** O que as telas herdam da principal: blocos, ligações e os mesmos tratadores de mudança. */
 export type ScreenFlowProps = Pick<
@@ -200,6 +201,7 @@ function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, perfo
     <div style={{ position: 'relative', flex: '1 1 0', minHeight: 0 }} data-felixo-canvas-screen={number}>
       <ReactFlow
         {...flowProps}
+        ariaLabelConfig={TEXTOS_DO_REACT_FLOW}
         nodes={nodes}
         edges={edges}
         onNodesChange={aoMudarNos}

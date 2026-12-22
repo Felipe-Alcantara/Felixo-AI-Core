@@ -39,6 +39,7 @@ import {
   isImagePasteShortcut,
 } from './terminal-image-paste'
 import { isSubmissionPending } from './terminal-submission'
+import './terminal-textos'
 import { clearTerminalContainer, isElementNode, isInNarrowDrawer } from './terminal-container'
 import { kindFromSendInput, normalizeInsertionForDelivery } from './terminal-insertion'
 import { unreadContextPatch, watchContextReads } from './terminal-context-reads'

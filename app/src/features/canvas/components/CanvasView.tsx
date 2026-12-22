@@ -40,6 +40,7 @@ import { useAgentPresets } from '../hooks/useAgentPresets'
 import { useDictation } from '../hooks/useDictation'
 import { useDictationShortcut } from '../hooks/useDictationShortcut'
 import { useBeforeDelete } from '../hooks/useBeforeDelete'
+import { TEXTOS_DO_REACT_FLOW } from '../services/react-flow-textos'
 import { useTerminalShortcuts } from '../hooks/useTerminalShortcuts'
 import { formatShortcut, matchesShortcut } from '../services/dictation'
 import { isCapturingShortcut } from '../services/canvas-shortcuts'
@@ -3289,6 +3290,7 @@ function CanvasInner({
         <ReactFlow
           key={canvasRevision}
           {...fluxoDaMesa}
+          ariaLabelConfig={TEXTOS_DO_REACT_FLOW}
           edges={edgesWithHandles}
           nodeTypes={nodeTypes}
           onInit={(instance) => {
