@@ -109,6 +109,8 @@ const ticks = () => lines().flatMap((line) => {
   return match ? [{ n: Number(match[1]), pid: Number(match[2]) }] : []
 })
 const lastTick = () => ticks().at(-1)?.n ?? 0
+/** O que o app digitou no agente (o bloco gravado pelo roteiro conta como vindo do disco e ganha `/resume` ao subir). */
+const typed = () => lines().filter((line) => line.startsWith('stdin'))
 
 /** Uma contagem só, sem buraco nem repetição, de um único processo que nasceu uma vez. */
 function assertContinuous(pid) {
@@ -286,7 +288,7 @@ async function startWorking(env) {
 }
 
 /** O bloco voltou preso ao mesmo processo, com a tela de antes e sem faixa de retomada. */
-async function assertReattached(app, pid, killedAt) {
+async function assertReattached(app, pid, killedAt, typedBefore) {
   const survivors = await app.page.evaluate(() => window.felixo.pty.survivors?.() ?? null)
   note('adotados na abertura', survivors?.sessionIds)
   assert.deepEqual(survivors?.sessionIds, ['canvas:vivo'])
@@ -304,7 +306,7 @@ async function assertReattached(app, pid, killedAt) {
   assert.deepEqual(shown, shown.map((_, index) => shown[0] + index), 'a tela reconstruída tem buraco ou repetição')
   await shot(app, 'depois-topo')
   await scroll(app, 40_000)
-  assert.deepEqual(lines().filter((line) => line.startsWith('stdin') && /resume/i.test(line)), [], 'o app digitou /resume num agente vivo')
+  assert.deepEqual(typed().slice(typedBefore), [], 'o app digitou num agente que já estava trabalhando')
   assertContinuous(pid)
   note('mesmo PID, contador sem buraco até', lastTick())
 }
@@ -327,6 +329,8 @@ const scenarios = {
   async matar() {
     const env = prepareAgent()
     const { app, pid } = await startWorking(env)
+    await sleep(8_000) // o que o app tinha a digitar na subida já foi
+    const typedBefore = typed().length
     const killedAt = lastTick()
     await forceKill(app)
     note('app morto à força no tick', killedAt)
@@ -336,7 +340,7 @@ const scenarios = {
     note('processos sem o app', appProcesses().map(short))
 
     const again = await openApp(env)
-    await assertReattached(again, pid, killedAt)
+    await assertReattached(again, pid, killedAt, typedBefore)
     await quit(again)
     await assertNothingLeft(pid)
   },
@@ -389,6 +393,7 @@ const scenarios = {
         if (status.state === 'idle' || status.state === 'error') await app.page.evaluate(() => window.felixo.updates.check())
         return status.state === 'downloaded'
       }, 300_000)
+      const typedBefore = typed().length
       const updatedAt = lastTick()
       note('baixada; instalando pelo botão, da versão', from)
       // A pergunta de encerrar agentes, se vier, é respondida "sim" e anotada: com a opção ligada não pode vir.
@@ -422,7 +427,7 @@ const scenarios = {
       const to = await again.page.evaluate(() => window.felixo.getVersion())
       note('versão nova', to)
       assert.notEqual(to, from, 'a versão não mudou')
-      await assertReattached(again, pid, updatedAt)
+      await assertReattached(again, pid, updatedAt, typedBefore)
       await quit(again)
       await assertNothingLeft(pid)
     } finally {
