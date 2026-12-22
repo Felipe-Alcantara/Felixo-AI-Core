@@ -732,6 +732,16 @@ test('ferramentas fora da sessão: Codex recebe disabled_tools do servidor', asy
   })
 })
 
+test('Playwright no Codex do Linux: a tela vai ao servidor, senão o navegador abre sem janela', () => {
+  const server = { id: 'playwright', origem: 'catalogo:playwright', transporte: 'stdio', comando: 'node', args: [], env: {}, secretValues: {} }
+  const tela = (platformName, origem = server.origem) =>
+    codexInjection([{ ...server, origem }], { platformName }).args.find((arg) => arg.startsWith('mcp_servers.playwright.env_vars='))
+
+  assert.equal(tela('linux'), 'mcp_servers.playwright.env_vars=["DISPLAY","XAUTHORITY"]')
+  assert.equal(tela('win32'), undefined)
+  assert.equal(tela('linux', 'manual'), undefined)
+})
+
 test('ferramentas fora da sessão: Gemini recebe excludeTools no settings.json da pasta do app', async () => {
   await fixture(async ({ registry, userData, build }) => {
     await registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })

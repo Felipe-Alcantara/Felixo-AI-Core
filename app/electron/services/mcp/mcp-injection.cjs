@@ -220,6 +220,8 @@ function codexInjection(servers, { platformName = process.platform } = {}) {
       if (Object.keys(server.env).length > 0) set(server.id, 'env', toml(server.env))
       // Pedido do projeto do Chrome DevTools para o Codex no Windows: repassar onde o sistema está.
       const doSistema = server.origem === CHROME_DEVTOOLS && platformName === 'win32' ? ['SystemRoot', 'PROGRAMFILES'] : []
+      // O Codex não repassa a tela ao MCP: no Linux o Playwright abriria o navegador sem janela.
+      if (server.origem === 'catalogo:playwright' && platformName === 'linux') doSistema.push('DISPLAY', 'XAUTHORITY')
       if (secretNames.length + doSistema.length > 0) set(server.id, 'env_vars', toml([...secretNames, ...doSistema]))
       for (const name of secretNames) {
         // Mesmo nome com valores diferentes nao cabe num unico ambiente.
