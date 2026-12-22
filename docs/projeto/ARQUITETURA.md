@@ -1909,6 +1909,7 @@ Portões do processo principal:
   - **Sessão do app** (padrão): concede, como antes (ditado, clipboard).
   - **Partição de um perfil** do navegador interno: o `webview-site-permissions.cjs` pergunta numa faixa do bloco e lembra a resposta por perfil e origem (migração 023). O `setPermissionCheckHandler` responde "concedido" só com decisão gravada.
     - **Sem decisão, a página lê "perguntar":** o Electron só sabe "concedido" ou "negado", e o site que olha antes de pedir (`if (Notification.permission !== 'denied')`) nunca pedia. O `webview-preload.cjs` troca, só nesse caso, o `Notification.permission` por `default` e o `permissions.query` por `prompt` (notificações, câmera, microfone, localização e ler a área de transferência). `clipboard-write` fica como está: com "negado" as páginas copiam por `execCommand`, sem faixa. Vale para a página do bloco; iframes e popups seguem lendo "negado".
+    - **Tela cheia negada (limite do Chromium):** o Electron não avisa a página da recusa. O `requestFullscreen` fica pendente, a página segue funcionando e o botão de tela cheia só volta a responder depois de recarregar, mesmo com a decisão já revogada.
   - **Outra sessão:** nega.
 - `download-guard.cjs`: o `will-download` de toda sessão endurecida (o app e as partições) passa pelo `handleDownload`:
   - o arquivo baixa numa pasta temporária (`<temp>/felixo-downloads`), sem pausa, porque um `blob:` não retoma;
