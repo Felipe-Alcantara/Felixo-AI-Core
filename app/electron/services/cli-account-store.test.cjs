@@ -995,14 +995,14 @@ test('conta do Claude com login não recebe chave nem ANTHROPIC_API_KEY', async 
   }
 })
 
-test('a chave do Gemini entra só na conta do Gemini por chave, e em nenhuma outra conta', () => {
+test('a chave do Gemini entra só na conta do Gemini por chave, e em nenhuma outra conta', async () => {
   const env = createEnvironment()
   try {
     const criar = (providerId, label, authKind) => env.store.create({ providerId, label, authKind })
     const porChave = criar('gemini', 'Chave', 'gemini-api-key')
     const vertex = criar('gemini', 'Vertex', 'vertex-ai')
-    env.store.setSecret(porChave.id, 'chave-falsa-gemini')
-    env.store.setSecret(vertex.id, 'chave-falsa-vertex')
+    await env.store.setSecret(porChave.id, 'chave-falsa-gemini')
+    await env.store.setSecret(vertex.id, 'chave-falsa-vertex')
     const semChave = [criar('gemini', 'Google'), criar('claude', 'Max'), criar('codex', 'Trabalho')]
 
     // O app tem credenciais próprias no ambiente: nenhuma passa para a conta do Gemini.
