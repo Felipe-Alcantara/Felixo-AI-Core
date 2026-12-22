@@ -54,7 +54,7 @@ function listarProcessosPrincipais(procRoot = '/proc') {
   for (const nome of fs.readdirSync(procRoot)) {
     if (!/^\d+$/.test(nome)) continue
     const argv = lerArgv(nome, procRoot)
-    if (!argv) continue
+    if (!argv?.length) continue // thread do kernel e zumbi têm o cmdline vazio
     const base = path.basename(argv[0])
     const doApp = MONTAGEM_DO_APPIMAGE.test(argv[0]) || base === 'felixo-ai-core'
     if (!doApp || base === 'AppRun' || /crashpad/.test(base)) continue

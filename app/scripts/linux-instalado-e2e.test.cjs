@@ -32,6 +32,7 @@ test('só o processo principal do AppImage conta, sem os filhos do Chromium nem 
     processo(13, [`${montagem}/AppRun`])
     processo(14, ['/tmp/appimage_extracted_9f/felixo-ai-core'], 'DRI_PRIME=1\0FELIXO_GPU_ENV_SANITIZED=1\0')
     processo(15, ['/usr/bin/bash'])
+    processo(2, []) // thread do kernel ou zumbi: o /proc entrega o cmdline vazio
     fs.mkdirSync(path.join(proc, 'self'))
 
     assert.deepEqual(listarProcessosPrincipais(proc).map((p) => p.pid).sort(), [10, 14])
