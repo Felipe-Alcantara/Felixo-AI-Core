@@ -24,9 +24,9 @@ const path = require('node:path')
  * |        |                      | muda o `~/.gemini` (lido; login não testado)|
  * | openia | `OPENROUTER_API_KEY` | `load_api_key()` lê a env antes do store    |
  *
- * O segredo nunca é lido pelo app nos três primeiros: quem escreve na pasta do
- * perfil é a própria CLI, pelo fluxo de login dela. Só o Openia é exceção, e
- * por decisão explícita registrada em README e no cartão da tarefa.
+ * Na conta com login, o app nunca lê o segredo: quem escreve na pasta do perfil
+ * é a própria CLI, pelo fluxo de login dela. As exceções são o Openia e as
+ * contas por chave (Claude e Gemini), em que o app guarda a chave cifrada.
  */
 
 /** Onde ficam as pastas de perfil, dentro do perfil do próprio app. */
