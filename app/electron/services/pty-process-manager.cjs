@@ -38,6 +38,7 @@ const { applyGithubSessionEnv } = require('./github-session-env.cjs')
 const { validatePtyAccountSelection, resolveProviderIdForCommand } = require('./pty-account-validation.cjs')
 const { checkAgentFolderArgs } = require('./agent-folder-args.cjs')
 const { GOOGLE_SEM_CONFIRMACAO } = require('./claude-google-connectors.cjs')
+const { juntarDisallowedTools } = require('./claude-disallowed-tools.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('./pty-native-assets.cjs')
 const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
 const { codexProfileKey } = require('./codex-launch-gate.cjs')
@@ -468,11 +469,11 @@ class PtyProcessManager {
     const launch = options.command
       ? createPtyLaunchSpec(
           command,
-          [
+          juntarDisallowedTools([
             ...codexNoDaemonArgs(requestedCommand, accountEnv, launchArgs),
             ...(mcp?.args ?? []),
             ...openCodeArgs(requestedCommand, this.knownCliVersion('opencode'), launchArgs),
-          ],
+          ]),
           env,
           this.platform,
           keepShellOpen,

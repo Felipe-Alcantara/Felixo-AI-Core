@@ -348,7 +348,10 @@ test('sem como gravar as regras da sessão, o que pede confirmação fica fora d
     settingsPath = null
     abrir('canvas:sem')
     // Da lista fechada sai o servidor inteiro: sem o hook, o desconhecido não teria quem barrasse.
-    assert.ok(calls[1].includes(`--disallowedTools=${[...PEDEM_SIM, 'mcp__pago__gerar', 'mcp__pago'].join(',')}`))
+    // Numa opção só, junto com as regras do Google que este terminal também perde.
+    const negadas = calls[1].filter((arg) => arg.startsWith('--disallowedTools='))
+    assert.equal(negadas.length, 1)
+    assert.ok(negadas[0].startsWith(`--disallowedTools=${[...PEDEM_SIM, 'mcp__pago__gerar', 'mcp__pago'].join(',')},`))
     assert.match(escrito.join(''), /pedem confirmação ficaram desligadas/)
   } finally {
     manager.killAll({ force: true })
