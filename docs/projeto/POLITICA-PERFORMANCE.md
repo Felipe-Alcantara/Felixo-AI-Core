@@ -254,7 +254,7 @@ como está. Um valor que a pessoa salvou nunca é trocado.
 | Instalação de CLIs | `cli-auto-install.cjs` | uma por vez | Mantido. |
 | Detecção de CLIs na abertura | `cli-auto-install.cjs` (`detectWithSecondChance`) | todas juntas, com segunda chance | Mantido: processos curtos (`--version`), e a segunda chance já cobre a máquina ocupada. |
 | Scrollback adaptativo | `terminal-scrollback.ts` | a partir de 10 terminais | Mantido: é memória, não CPU. |
-| Consultas simultâneas do Atualizar (painel de Limites) | `agent-usage-service.cjs` (`REFRESH_MAX_CONCURRENCY`, opção `maxConcurrent`) | todas juntas: 52 com 50 contas | 4 fixas, **não** derivadas das CPUs: o que pesa é memória (cada consulta ao vivo sobe uma CLI inteira), não CPU. Ver "Painel de Limites com N contas". |
+| Consultas simultâneas do Atualizar (painel de Limites) | `agent-usage-service.cjs` (`REFRESH_MAX_CONCURRENCY`, opção `maxConcurrent`) | todas juntas: 52 com 50 contas | 4 fixas, **não** derivadas das CPUs: o teto é pela memória (cada consulta ao vivo sobe uma CLI inteira, ~145 a 250 MB). Ver "Painel de Limites com N contas". |
 
 ### Painel de Limites com N contas (26/10/2026, revisto em 22/12/2026)
 
@@ -267,51 +267,65 @@ Antes todas as contas corriam juntas num `Promise.all`; agora no máximo
 até o timeout (então de 30 s). Bancada: `npm run benchmark:agent-usage` (`:check` reprova acima
 dos tetos).
 
-**Custo de uma conta** (máquina do dono: Ryzen 7 5700G, 8 núcleos/16 threads, 13,8 GB; perfil
-temporário vazio, sem login, pelo caminho de código do app):
+**Custo de uma conta** (máquina do dono: Ryzen 7 5700G, 8 núcleos/16 threads, 13,8 GB; pelo
+caminho de código do app). O login foi medido em 26/10/2026 num perfil vazio; a consulta ao vivo,
+em 22/12/2026 com o login do sistema (`FELIXO_USAGE_LIVE_ACCOUNT=1 npm run benchmark:agent-usage
+-- --mode=live [--provider=codex]`, que mostra só tempo, memória e se deu certo, nunca o uso).
 
 | O quê | Medido |
 | --- | --- |
 | `claude auth status --json` | 300 ms a quente, 680 ms a frio |
 | `codex login status` | 130 ms a quente, 390 ms a frio |
-| CLIs de login em voo ao mesmo tempo | 2 CLIs: 7 processos, 338 MB; 4 CLIs: 14 processos, 406 MB (amostragem grossa: é limite inferior), ou **100 a 170 MB por comando** |
-| `claude` interativo recém-aberto (referência: a consulta ao vivo de hoje é `claude -p`) | 184 MB, 2 processos; nas sessões longas desta máquina, 351 a 477 MB |
+| CLIs de login em voo ao mesmo tempo | 4 CLIs: 14 processos, 406 MB (amostragem grossa: é limite inferior), ou **100 a 170 MB por comando** |
+| Consulta ao vivo do Claude (`claude -p /usage`), conta logada | **14 a 59 s; 186 a 246 MB**, 4 processos (16 consultas, 0,9 a 2,1 GB livres e 17 a 62% de CPU no PC) |
+| A mesma consulta num perfil vazio | 0,8 a 1,3 s; 170 a 183 MB |
+| Consulta ao vivo do Codex (app-server), conta logada | 6,5 s na primeira, depois 1,1 a 2,1 s; **143 a 147 MB**, 5 processos (5 consultas) |
 
-Extrapolando o custo por comando (não rodei 50 CLIs de uma vez: a máquina tinha 1,7 GB livres),
-sem teto 50 contas pediam de 5 a 8,5 GB só de login em voo, ou de 9 a 24 GB com a consulta ao
-vivo de todas; com o teto, 4 comandos medidos são ~0,4 GB de login, ou 0,7 a 1,9 GB de CLIs. O
-tempo e a memória da consulta ao vivo com login **não foram medidos**: exigem o login real do
-dono. Com o consentimento dele, `FELIXO_USAGE_LIVE_ACCOUNT=1 npm run benchmark:agent-usage --
---mode=live` roda 5 consultas no login do sistema e mostra só tempo, memória e se deu certo
-(nunca o uso). Sem a variável, roda num perfil vazio, sem credencial.
+**O tempo do Claude é o histórico local.** Antes de responder, o `/usage` resume as conversas
+guardadas na máquina (3,8 GB em 1.437 arquivos nesta): uma consulta de 58,7 s gastou 9,4 s de CPU e
+leu 3,1 GB do disco. 6 das 16 passaram dos 30 s que o app dava, e a conta aparecia como "excedeu o
+tempo limite". Vale para o login do sistema; uma conta com perfil tem o histórico só dela.
 
-**Login em 2 núcleos/4 threads** (22/12/2026, **simulado** prendendo os processos a 4 threads do
-Ryzen 7 5700G por afinidade; limita os núcleos, não o clock nem o disco). Perfil vazio, pelo
-caminho de código do app:
+Extrapolando (não rodei 50 CLIs de uma vez), sem teto 50 contas pediam de 5 a 8,5 GB só de login em
+voo, ou de 7 a 12 GB com a consulta ao vivo de todas; com o teto, 4 consultas ao vivo ficam em até
+~1 GB.
 
-| Comando | Máquina inteira (16 threads) | Preso a 2c/4t |
+**Em 2 núcleos/4 threads** (22/12/2026, máquinas padrão do GitHub, 4 vCPU = 2 núcleos com 2 threads
+cada, 16 GB; Ubuntu e Windows; nenhuma conta):
+
+| O quê | Linux | Windows |
 | --- | --- | --- |
-| `claude auth status --json` | 1,35 s na primeira, depois 0,23 a 0,30 s | 0,31 a 0,69 s |
-| `codex login status` | **6,0 s na primeira**, depois 0,32 a 1,67 s | 0,23 a 0,29 s |
-| 4 ao mesmo tempo | 0,35 a 0,65 s | 0,27 a 0,37 s |
+| `claude auth status --json`, primeira / depois | 290 ms (cache do disco esvaziado) / 75 ms | 256 ms / 239 a 811 ms |
+| `codex login status`, primeira / depois | 193 ms (idem) / 50 ms | 92 ms / 90 a 95 ms |
+| 4 logins ao mesmo tempo | 71 a 326 ms | 111 a 349 ms |
+| `--mode=real --accounts=12` (4 por vez), rodada | 0,34 a 0,47 s | 1,6 a 5,1 s (a primeira, a frio) |
+| `--mode=spawn --accounts=24`, rodada / p99 do laço | 2,2 s / 15 a 18 ms (13 rodadas) | 3,3 a 3,5 s / 57 a 95 ms |
+| `claude -p /usage` sem login, sozinha / 4 juntas | 0,4 s / 0,4 s; ~130 MB cada | 0,4 s / 1,2 s; 112 a 211 MB cada |
+| App-server do Codex com login falso e servidor local (sem rede) | 0,26 a 0,38 s / 4 juntas 0,5 s; ~108 MB cada | 0,33 a 0,59 s / 4 juntas 0,9 s; ~99 MB |
 
-A rodada presa a 2c/4t veio depois, com os programas já em cache: ela não repete a partida a frio.
-Ainda presa, `--mode=real --accounts=4` fez 1,1 s, com 4 em voo, p99 do laço de 54 ms, +3 MB e
-nada sobrando, dentro dos tetos. `--mode=spawn --accounts=24` **reprovou**: rodada de 10,3 s (teto
-5,1 s), p99 de 148 ms (teto 100) e 1 filho dado como vivo. O PC rodava outros trabalhos pesados ao
-mesmo tempo, então esta rodada não separa a máquina fraca da carga; falta repetir com o PC livre.
+No Windows, 3 de 8 rodadas `spawn` com o amostrador de memória passaram dos 100 ms de p99 (121,
+128 e 287 ms, esta a primeira da máquina, que também passou do teto de tempo). Com o amostrador
+desligado, que é como o app roda, 5 de 5 ficaram entre 59 e 75 ms. Nada sobrou vivo em nenhuma.
 
 **Decisão de 22/12/2026.**
-- **O teto continua 4, fixo.** Derivar da memória livre pede o custo da consulta ao vivo com login,
-  que não foi medido.
-- **O prazo do comando de login caiu de 30 s para 15 s** (`LOGIN_TIMEOUT_MS`); a consulta ao vivo e
-  o reset seguem com 30 s, e Antigravity e Gemini com o prazo próprio. Não são 10 s porque a
-  primeira execução do `codex` já levou 6 s nesta máquina e o plano estimava até 12 s na de 2c/4t.
-  Login que passa de 15 s vira "tempo esgotado" na rodada e é tentado de novo na seguinte.
-- **Aceito o custo das contas travadas com o teto.** Cada uma segura uma via por 15 s. Com 6 de 12
-  travadas, a conta é de 2 lotes (~31 s) contra 1 sem teto (~15 s): o dobro, mas o mesmo que a
-  rodada levava sem teto com o prazo antigo (30,7 s; com o teto, 61,5 s) e longe dos 90 s. O ~31 s
-  é calculado, não medido (`--mode=spawn --accounts=12 --hang=50`).
+- **O teto continua 4, fixo.** 4 consultas logadas pedem até ~1 GB, e derivar da memória livre
+  acrescentaria um caminho para ganhar pouco: o caso comum tem menos de 4 contas logadas.
+- **O prazo do comando de login caiu de 30 s para 15 s** (`LOGIN_TIMEOUT_MS`). Em 2c/4t a primeira
+  execução levou menos de 0,3 s; a folga é pela primeira execução do `codex` na máquina do dono
+  (6,0 s). Login que passa de 15 s vira "tempo esgotado" e é tentado de novo na rodada seguinte.
+- **O prazo da consulta ao vivo do Claude subiu de 30 s para 75 s** (`liveTimeoutMs` da fonte), pelo
+  histórico local acima; continua abaixo dos 90 s da rodada. A do Codex segue com 30 s (o app-server
+  corta em 20 s), o reset também, e Antigravity e Gemini com o prazo próprio.
+- **Aceito o custo das contas travadas com o teto.** Medido com 12 contas (`--mode=spawn
+  --accounts=12 --hang=N`, com e sem `--limit=100`), Linux / Windows:
+
+| Travadas | Com teto 4 | Sem teto | Razão |
+| --- | --- | --- | --- |
+| 3 de 12 | 17,4 / 15,9 s | 17,1 / 15,5 s | 1,02 a 1,03× |
+| 6 de 12 | 34,0 / 30,6 s | 17,1 / 15,8 s | **1,9 a 2,0×** |
+
+  Passa do 1,5× pretendido só com metade das contas travadas, e mesmo aí a rodada (31 a 34 s) fica
+  perto do que levava sem teto com o prazo antigo (30,7 s) e longe dos 90 s.
 
 **Rampa de N contas** (modo `sim`, 30 ms por comando, Windows; teto de 4 contra o antigo, sem limite):
 
@@ -342,16 +356,14 @@ consulta + 15 ms por consulta + 500 ms; atraso do laço p99 ≤ 100 ms; memória
 
 **Limites declarados.**
 - *Contas travadas custam mais com o teto.* Uma CLI travada no login segura uma via por 15 s
-  (ver a decisão acima). Os 32 s (3 de 12) e 61,5 s (6 de 12) medidos em 26/10/2026 são do
+  (ver a tabela da decisão). Os 32 s (3 de 12) e 61,5 s (6 de 12) medidos em 26/10/2026 são do
   prazo antigo, de 30 s.
-- *Até cerca de 55 contas logadas por rodada.* A rodada leva ~`ceil(contas / 4)` vezes o tempo
-  de uma conta. Supondo ~6 s por conta (estimativa: a consulta ao vivo não foi medida), acima de
-  ~55 contas o teto de 90 s corta o fim da fila, e essas contas mostram a última leitura com a
-  mensagem do teto. A rodada seguinte começa pelo login do sistema e depois pela conta há mais
-  tempo sem consulta, então não são sempre as mesmas que ficam de fora (conferir com
-  `--deadline=1500 --rounds=3`).
-- *Não medido:* uma máquina de 2 núcleos/4 threads de verdade (só a simulação por afinidade
-  acima), o macOS, e a consulta ao vivo de uma conta logada de verdade.
+- *Rodada com muitas contas.* Ela leva ~`ceil(contas / 4)` vezes o tempo de uma conta, e o Claude
+  com histórico longo segura uma via por até um minuto. O que o teto de 90 s cortar mostra a última
+  leitura com a mensagem do teto; a rodada seguinte começa pelo login do sistema e depois pela conta
+  há mais tempo sem consulta (conferir com `--deadline=1500 --rounds=3`).
+- *Fora destas medições:* o macOS, e uma máquina de 2c/4t com conta real (lá, só sem conta ou com
+  login falso).
 
 ### Reduced motion (atualizado em 03/11/2026)
 `prefers-reduced-motion` do sistema operacional é combinado com o Modo
