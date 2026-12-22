@@ -1,3 +1,4 @@
+import { translate } from './features/i18n/i18n-store'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useFocusRestore } from './features/shared/focus/useFocusRestore'
 import { ThemeProvider } from './features/shared/theme/ThemeProvider'
@@ -33,7 +34,7 @@ function ScreenLoading() {
       role="status"
       aria-live="polite"
     >
-      Carregando workspace…
+      {translate('app.carregandoWorkspace')}
     </div>
   )
 }

@@ -7,6 +7,7 @@ import {
   type CliDiagnosisTone,
   type CliEffectivePathEntry,
 } from './cli-diagnosis'
+import { useI18n } from '../i18n/useI18n'
 import type { CliDiagnosisState } from './useCliDiagnosis'
 import { areaDeTransferencia } from '../shared/janelas/multijanela'
 
@@ -29,6 +30,8 @@ const COPY_FEEDBACK_MS = 2000
  * (texto escrito pelo processo principal). Vive dentro do cartão da CLI.
  */
 export function CliDiagnosisLine({ diagnosis }: { diagnosis: CliDiagnosis }) {
+  // Assina o idioma: o rótulo é montado fora do React.
+  useI18n()
   const { label, tone, detail } = describeCliDiagnosis(diagnosis)
   const Icon = TONE_ICON[tone]
 
@@ -48,15 +51,16 @@ export function CliDiagnosisLine({ diagnosis }: { diagnosis: CliDiagnosis }) {
  * falha da instalação). Rola sozinha: o aviso é estreito e fica sobre o canvas.
  */
 export function CliDiagnosisList({ diagnoses }: { diagnoses: CliDiagnosis[] }) {
+  const { t } = useI18n()
   if (diagnoses.length === 0) {
-    return <p className="text-[11px] text-zinc-400">Nenhuma CLI para diagnosticar.</p>
+    return <p className="text-[11px] text-zinc-400">{t('setup.diag.nenhuma')}</p>
   }
 
   return (
     <ul
       // Região rolável precisa ser alcançável pelo teclado.
       tabIndex={0}
-      aria-label="Diagnóstico das CLIs de IA"
+      aria-label={t('setup.diag.lista')}
       className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-white/8 bg-black/20 p-2 outline-hidden focus-visible:ring-2 focus-visible:ring-white/25"
     >
       {diagnoses.map((diagnosis) => (
@@ -74,20 +78,21 @@ export function CliDiagnosisList({ diagnoses }: { diagnoses: CliDiagnosis[] }) {
  * para quem investiga por que o terminal acha a CLI e o app não.
  */
 export function CliEffectivePathDetails({ entries }: { entries: CliEffectivePathEntry[] }) {
+  const { t } = useI18n()
   if (entries.length === 0) return null
 
   return (
     <details className="rounded-lg border border-white/8 bg-black/15 px-2 py-1.5" data-cli-effective-path="">
       <summary className="cursor-pointer text-[11px] font-medium text-zinc-400 hover:text-zinc-200">
-        PATH que o app enxerga ({entries.length} {entries.length === 1 ? 'pasta' : 'pastas'})
+        {t(entries.length === 1 ? 'setup.path.resumo.um' : 'setup.path.resumo.varios', { n: entries.length })}
       </summary>
       <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500">
-        Nesta ordem: a primeira pasta que tem o comando vence.
+        {t('setup.path.ordem')}
       </p>
       <ol
         // Região rolável precisa ser alcançável pelo teclado.
         tabIndex={0}
-        aria-label="Pastas do PATH que o app enxerga, na ordem de consulta"
+        aria-label={t('setup.path.lista')}
         className="mt-1.5 max-h-48 space-y-0.5 overflow-y-auto rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-white/25"
       >
         {entries.map((entry) => (
@@ -110,13 +115,14 @@ export function CliEffectivePathDetails({ entries }: { entries: CliEffectivePath
  * para o suporte. Não mostra nada enquanto o diagnóstico não foi pedido.
  */
 export function CliDiagnosisFooter({ state }: { state: CliDiagnosisState }) {
+  const { t } = useI18n()
   const supportText = state.report?.supportText ?? ''
 
   return (
     <>
       {state.running && !state.report && (
         <p role="status" className="text-[11px] text-zinc-400">
-          Diagnosticando as CLIs…
+          {t('setup.diag.andamento')}
         </p>
       )}
       {state.error && (
@@ -136,6 +142,7 @@ export function CliDiagnosisFooter({ state }: { state: CliDiagnosisState }) {
  * então nada é filtrado aqui.
  */
 export function CopySupportTextButton({ text }: { text: string }) {
+  const { t } = useI18n()
   const [feedback, setFeedback] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timerRef = useRef<number | undefined>(undefined)
 
@@ -157,17 +164,17 @@ export function CopySupportTextButton({ text }: { text: string }) {
 
   const label =
     feedback === 'copied'
-      ? 'Texto copiado'
+      ? t('setup.diag.textoCopiado')
       : feedback === 'failed'
-        ? 'Não foi possível copiar'
-        : 'Copiar texto para o suporte'
+        ? t('setup.diag.naoCopiou')
+        : t('setup.diag.copiar')
 
   return (
     <div className="flex items-center gap-2">
       <button
         type="button"
         onClick={() => void copy()}
-        title="Copia o diagnóstico, sem nome de usuário nem segredos, para colar num pedido de suporte"
+        title={t('setup.diag.copiarTitulo')}
         className="felixo-btn inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/8 px-3 text-xs text-zinc-300 hover:bg-white/8 hover:text-zinc-100"
       >
         {feedback === 'copied' ? (

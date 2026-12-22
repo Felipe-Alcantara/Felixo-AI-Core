@@ -591,10 +591,12 @@ declare global {
           ok: boolean
           /** `supported: false` no Linux — o Electron não tem API nativa lá. */
           /** `warning`: o app atual roda de uma pasta temporária do sistema. */
-          config?: { supported: boolean; enabled: boolean; warning?: string }
+          config?: { supported: boolean; enabled: boolean; warning?: string; warningCode?: string }
         }>
         setEnabled: (enabled: boolean) => Promise<{
           ok: boolean
+          /** Código da `message`, para a tela traduzir. */
+          code?: string
           supported: boolean
           enabled: boolean
           message?: string

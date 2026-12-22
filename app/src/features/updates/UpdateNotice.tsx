@@ -1,4 +1,5 @@
 import { ArrowUpCircle, Loader2, RefreshCw } from 'lucide-react'
+import { translate } from '../i18n/i18n-store'
 import type { UpdatePresentation } from './update-presentation'
 
 const TONE_TEXT: Record<UpdatePresentation['tone'], string> = {
@@ -44,13 +45,13 @@ export function UpdateIndicator({
   }`
 
   const action = presentation.canInstall
-    ? { onClick: onInstall, title: 'Reiniciar agora para aplicar a atualização' }
+    ? { onClick: onInstall, title: translate('atualizacao.reiniciarAgora') }
     : presentation.canRetry
       ? {
           onClick: onRetry,
           // O detalhe do erro continua no title, porque é ele que diz o que
           // deu errado — a nova tentativa entra como convite, não no lugar.
-          title: `${presentation.toastDescription || presentation.indicatorLabel}\n\nClique para verificar de novo.`,
+          title: `${presentation.toastDescription || presentation.indicatorLabel}\n\n${translate('atualizacao.verificarDeNovo')}`,
         }
       : null
 
@@ -89,7 +90,7 @@ export function AppVersionBadge({ version }: { version: string | null }) {
   return (
     <span
       className="felixo-version-badge select-text"
-      title="Versão instalada do Felixo AI Core"
+      title={translate('atualizacao.versaoInstalada')}
     >
       v{version}
     </span>
@@ -118,10 +119,10 @@ export function CheckUpdateButton({
       type="button"
       onClick={onCheck}
       className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-slate-500 transition hover:bg-white/10 hover:text-slate-300"
-      title="Verificar se há uma atualização disponível agora"
+      title={translate('atualizacao.verificarTitulo')}
     >
       <RefreshCw size={13} aria-hidden />
-      Verificar atualizações
+      {translate('atualizacao.verificar')}
     </button>
   )
 }

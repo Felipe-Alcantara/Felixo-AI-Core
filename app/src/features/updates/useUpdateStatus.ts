@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { reportActionFailure } from '../canvas/services/canvas-persistence-status'
 import { instalarAtualizacao, verificarAtualizacao } from './update-actions'
@@ -28,6 +29,8 @@ export function useUpdateStatus(): {
   install: () => void
   check: () => void
 } {
+  // O texto é montado fora do React: trocar o idioma refaz a apresentação.
+  const { locale } = useI18n()
   const [status, setStatus] = useState<UpdateStatus | null>(null)
   const [dismissedKey, setDismissedKey] = useState<string | null>(null)
 
@@ -64,7 +67,7 @@ export function useUpdateStatus(): {
     }
   }, [])
 
-  const presentation = useMemo(() => presentUpdateStatus(status), [status])
+  const presentation = useMemo(() => (void locale, presentUpdateStatus(status)), [status, locale])
 
   const noticeKey = updateNoticeKey(status)
 

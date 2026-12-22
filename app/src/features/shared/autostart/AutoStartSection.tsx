@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react'
 import { SettingsHeader } from '../../settings/SettingsSection'
 import { FelixoToggle } from '../components/FelixoToggle'
 import { useI18n } from '../../i18n/useI18n'
+import { translateMain } from '../ipc/main-message'
 
 type AutoStartConfig = {
   supported: boolean
   enabled: boolean
   /** O app atual roda de pasta temporária: o item de login sumiria com ela. */
   warning?: string
+  warningCode?: string
 }
 
 export function AutoStartSection() {
@@ -45,9 +47,9 @@ export function AutoStartSection() {
     try {
       const result = await bridge.setEnabled(!config.enabled)
       if (result.ok) {
-        setConfig({ supported: result.supported, enabled: result.enabled, warning: config.warning })
+        setConfig({ supported: result.supported, enabled: result.enabled, warning: config.warning, warningCode: config.warningCode })
       } else {
-        setMessage(result.message ?? t('autostart.erroSalvar'))
+        setMessage(result.message ? translateMain(result.message, result) : t('autostart.erroSalvar'))
       }
     } catch {
       setMessage(t('autostart.erroSalvar'))
@@ -74,7 +76,7 @@ export function AutoStartSection() {
         {t(config.supported ? 'autostart.descricao' : 'autostart.indisponivel')}
       </SettingsHeader>
       {config.warning && (
-        <p data-tone="warn" className="felixo-settings-notice mt-3">{config.warning}</p>
+        <p data-tone="warn" className="felixo-settings-notice mt-3">{translateMain(config.warning, { code: config.warningCode })}</p>
       )}
       {message && (
         <p data-tone="warn" className="felixo-settings-notice mt-3">{message}</p>

@@ -185,6 +185,14 @@ export const EN = {
   'passo.organizar.corpo':
     'In Organize, the Organize button arranges the canvas blocks in a grid, and Fit view shows them all at once. The tutorial moves no block.',
   'passo.organizar.corpo-menu': 'Open the canvas menu to see Organize, which arranges the blocks.',
+  'passo.terminal.titulo': 'Terminals',
+  'passo.terminal.corpo':
+    'Each agent is a real terminal. In Elements you follow the terminals on the canvas. For a plain terminal, choose None (shell) when configuring the agent.',
+  'passo.terminal.corpo-puck': 'Elements is collapsed into this button. Open it to see the terminals.',
+  'passo.terminal.corpo-canvas': 'Terminals show up as blocks here on the canvas.',
+  'passo.ferramentas.titulo': 'Tools',
+  'passo.ferramentas.corpo': 'Tools gathers the support panels, such as Notes and Prompts. Open the section when you need it.',
+  'passo.ferramentas.corpo-menu': 'Open the canvas menu to see Tools, with support panels such as Notes and Prompts.',
   'passo.tarefas-notion.titulo': 'Notion Tasks',
   'passo.tarefas-notion.corpo':
     'In Tools, Notion Tasks shows your Notion tasks inside the canvas. Open the section when you need it. The tutorial opens no tool.',

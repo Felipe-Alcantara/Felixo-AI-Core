@@ -12,7 +12,7 @@ import { LazyTerminalOutputPerformanceHarness } from './features/chat/benchmarks
 import { installRendererErrorReporting } from './renderer-error-reporting'
 import { captureOnboardingBootSignals } from './features/onboarding/onboarding-boot-signals'
 import { excalidrawAssetPath } from './excalidraw-asset-path'
-import { initLocale } from './features/i18n/i18n-store'
+import { initLocale, translate } from './features/i18n/i18n-store'
 
 // As fontes do desenho saem do build, não do CDN do Excalidraw (a CSP não
 // libera rede). Antes do render: o chunk do Excalidraw só carrega depois.
@@ -44,7 +44,7 @@ createRoot(document.getElementById('root')!).render(
         <Suspense
           fallback={
             <div className="flex h-screen items-center justify-center bg-zinc-950 text-sm text-zinc-400">
-              Carregando bancada…
+              {translate('app.carregandoBancada')}
             </div>
           }
         >

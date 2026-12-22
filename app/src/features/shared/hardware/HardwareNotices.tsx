@@ -1,5 +1,6 @@
 import { AlertTriangle, Gauge, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 import { describeGpuFallback } from '../graphics/gpu-preference'
 import { acknowledgeGpuFallback, useGpuStatus } from '../graphics/gpu-status-store'
 import { NoticeStackItem } from '../notices/NoticeStack'
@@ -95,6 +96,7 @@ export function NoticeToast({
  * sugestão de Modo Performance em máquina com poucas CPUs.
  */
 export function HardwareNotices() {
+  const { t } = useI18n()
   const gpu = useGpuStatus()
   const { performanceMode, setPerformanceMode, recoveryNotice, dismissRecoveryNotice } = usePerformanceMode()
   const [profile, setProfile] = useState<HardwareProfile | null>(null)
@@ -129,11 +131,11 @@ export function HardwareNotices() {
     return (
       <NoticeToast
         icon={<AlertTriangle size={18} className="text-(--color-warning)" />}
-        title="Modo Performance ativado"
-        description="A sessão anterior não foi encerrada normalmente. O Modo Performance foi ativado para reduzir a carga; você pode desligá-lo em Configurações. O modo não remove blocos nem sessões."
-        secondaryLabel="Entendi"
+        title={t('hardware.modoAtivado')}
+        description={t('hardware.recuperacao')}
+        secondaryLabel={t('hardware.entendi')}
         onSecondary={dismissRecoveryNotice}
-        dismissLabel="Dispensar aviso de recuperação"
+        dismissLabel={t('hardware.dispensarRecuperacao')}
       />
     )
   }
@@ -142,14 +144,14 @@ export function HardwareNotices() {
     return (
       <NoticeToast
         icon={<AlertTriangle size={18} className="text-(--color-warning)" />}
-        title="Placa de vídeo voltou para Automático"
-        description={`${describeGpuFallback(gpu.fallback)} Dá para escolher de novo em Configurações.${gpuAckFailed ? ' Não foi possível dispensar este aviso agora: ele volta na próxima abertura.' : ''}`}
-        secondaryLabel="Entendi"
+        title={t('hardware.gpuTitulo')}
+        description={`${describeGpuFallback(gpu.fallback)}${t('hardware.gpuEscolher')}${gpuAckFailed ? t('hardware.gpuFalhou') : ''}`}
+        secondaryLabel={t('hardware.entendi')}
         onSecondary={() => {
           setGpuAckFailed(false)
           acknowledgeGpuFallback().catch(() => setGpuAckFailed(true))
         }}
-        dismissLabel="Dispensar aviso da placa de vídeo"
+        dismissLabel={t('hardware.dispensarGpu')}
       />
     )
   }
@@ -160,13 +162,13 @@ export function HardwareNotices() {
     return (
       <NoticeToast
         icon={<Gauge size={18} className="text-(--f-core-white-soft)" />}
-        title="Ligar o Modo Performance?"
+        title={t('hardware.ligarPergunta')}
         description={describeLowCpuSuggestion(profile)}
-        primaryLabel="Ligar Modo Performance"
+        primaryLabel={t('hardware.ligar')}
         onPrimary={() => answer(true)}
-        secondaryLabel="Agora não"
+        secondaryLabel={t('hardware.agoraNao')}
         onSecondary={() => answer(false)}
-        dismissLabel="Dispensar sugestão do Modo Performance"
+        dismissLabel={t('hardware.dispensarSugestao')}
       />
     )
   }

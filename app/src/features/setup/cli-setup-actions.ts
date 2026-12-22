@@ -1,6 +1,6 @@
+import { translate } from '../i18n/i18n-store'
 import { resultadoDeIpc, type IpcOutcome } from '../shared/ipc/ipc-result'
-
-const SEM_RETRY = 'Não foi possível iniciar uma nova tentativa de instalar as CLIs.'
+import { translateResult } from '../shared/ipc/main-message'
 
 type PonteDoSetup = { retry?: () => Promise<{ ok?: boolean; message?: string } | undefined> }
 
@@ -9,7 +9,7 @@ type PonteDoSetup = { retry?: () => Promise<{ ok?: boolean; message?: string } |
  * dizer que a tentativa NÃO começou (antes o retorno era descartado e a pessoa ficava esperando).
  */
 export function tentarInstalarDeNovo(ponte: PonteDoSetup | undefined): Promise<IpcOutcome<unknown>> {
-  return resultadoDeIpc(() => ponte?.retry?.(), SEM_RETRY)
+  return resultadoDeIpc(async () => translateResult(await ponte?.retry?.()), translate('setup.semRetry'))
 }
 
 /**

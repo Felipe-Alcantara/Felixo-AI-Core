@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Node } from '@xyflow/react'
@@ -151,6 +152,7 @@ describe('painéis: o resultado do IPC decide o "Salvo", a lista e o erro', () =
   it('o aviso da placa de vídeo diz quando não conseguiu dispensar', () => {
     const code = source('shared/hardware/HardwareNotices.tsx')
     expect(code).toContain('acknowledgeGpuFallback().catch(() => setGpuAckFailed(true))')
-    expect(code).toContain('ele volta na próxima abertura')
+    expect(code).toContain("t('hardware.gpuFalhou')")
+    expect(translate('hardware.gpuFalhou', undefined, 'pt-BR')).toContain('ele volta na próxima abertura')
   })
 })
