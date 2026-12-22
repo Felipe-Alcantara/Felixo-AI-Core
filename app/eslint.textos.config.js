@@ -15,8 +15,10 @@ export default [
       'no-restricted-syntax': [
         'error',
         { selector: `JSXText[value=/${LETRAS}/]`, message: mensagem },
-        { selector: `JSXAttribute[name.name=/${ATRIBUTOS}/] Literal[value=/${LETRAS}/]`, message: mensagem },
-        { selector: `JSXAttribute[name.name=/${ATRIBUTOS}/] TemplateElement[value.raw=/${LETRAS}/]`, message: mensagem },
+        // Só o texto do próprio atributo: a chave dentro de t('...') também é um Literal.
+        { selector: `JSXAttribute[name.name=/${ATRIBUTOS}/] > Literal[value=/${LETRAS}/]`, message: mensagem },
+        { selector: `JSXAttribute[name.name=/${ATRIBUTOS}/] > JSXExpressionContainer > :matches(Literal[value=/${LETRAS}/], TemplateLiteral > TemplateElement[value.raw=/${LETRAS}/])`, message: mensagem },
+        { selector: `JSXAttribute[name.name=/${ATRIBUTOS}/] > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression) > Literal[value=/${LETRAS}/]`, message: mensagem },
         { selector: `JSXExpressionContainer > ConditionalExpression > Literal[value=/${LETRAS}/]`, message: mensagem },
       ],
     },
