@@ -344,7 +344,11 @@ Se quiser apenas abrir sem instalar dependências automaticamente:
 python3 start_app.py --skip-install
 ```
 
-Se alguma CLI não estiver no `PATH`, defina `FELIXO_CLI_PATHS` com a pasta onde o comando está instalado. Por padrão, as CLIs rodam em modo de automação com acesso total: Claude usa `--permission-mode bypassPermissions`, Codex usa `--dangerously-bypass-approvals-and-sandbox` e Gemini usa `--yolo`/`--skip-trust`. Para reduzir permissões, use `FELIXO_CLAUDE_PERMISSION_MODE=default|plan|auto|dontAsk|acceptEdits|off`, `FELIXO_CODEX_FULL_ACCESS=off` ou `FELIXO_GEMINI_FULL_ACCESS=off`.
+Se alguma CLI não estiver no `PATH`, defina `FELIXO_CLI_PATHS` com a pasta onde o comando está instalado.
+
+Os blocos de agente do canvas abrem com o **Yolo** (acesso total) desligado de fábrica: vale a permissão configurada na própria CLI, que normalmente pede confirmação. Para um agente rodar sem perguntar, marque **Yolo** ao abri-lo ou ligue **Configurações → Agentes → Agentes nascem com acesso total**.
+
+O Chat e a Pergunta rápida não têm terminal e usam acesso total por padrão: o Claude com `--permission-mode bypassPermissions`, o Codex com `--dangerously-bypass-approvals-and-sandbox` e o Gemini com `--yolo`. A exceção é o Chat com Codex App Server ou Gemini ACP, que pede confirmação enquanto **Pedir confirmação em ações sensíveis** estiver ligado (vem ligado). Para reduzir o acesso no Chat e na Pergunta rápida, use `FELIXO_CLAUDE_PERMISSION_MODE=default|plan|auto|dontAsk|acceptEdits|off`, `FELIXO_CODEX_FULL_ACCESS=off` ou `FELIXO_GEMINI_FULL_ACCESS=off` (também em **Configurar**, no menu do `start_app.py`). Essas variáveis não mudam os blocos do canvas.
 
 ## Guias de uso
 
