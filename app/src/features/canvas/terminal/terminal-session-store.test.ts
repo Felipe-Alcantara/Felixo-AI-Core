@@ -681,6 +681,22 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     expect(await harness.store.typeText(SESSION_ID, '')).toEqual({ delivered: false, reason: 'no-session' })
   })
 
+  it('typeText devolve a mensagem do processo principal quando a PTY rejeita a escrita', async () => {
+    harness = createHarness(CONTEXT, 'codex', false)
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    ;(
+      globalThis as unknown as {
+        window: { felixo: { pty: { write: () => Promise<unknown> } } }
+      }
+    ).window.felixo.pty.write = async () => ({ ok: false, message: 'sessão fechada' })
+
+    const result = await harness.store.typeText(SESSION_ID, 'texto ditado')
+
+    expect(result).toEqual({ delivered: false, reason: 'rejected', message: 'sessão fechada' })
+  })
+
   it('guarda a identidade do catálogo ao lado do payload enviado', async () => {
     harness = createHarness(CONTEXT, 'codex', false)
     harness.feed(BOOT_ESCAPES)
@@ -777,7 +793,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
       globalThis as unknown as {
         window: { felixo: { pty: { write: () => Promise<unknown> } } }
       }
-    ).window.felixo.pty.write = async () => ({ ok: false, erro: 'sessão fechada' })
+    ).window.felixo.pty.write = async () => ({ ok: false, message: 'sessão fechada' })
 
     const result = await harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' })
 
@@ -851,7 +867,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
       }
     ).window.felixo.pty.write = async (params) => {
       harness!.writes.push(params.data)
-      if (shouldFail) return { ok: false, erro: 'sessão fechada' }
+      if (shouldFail) return { ok: false, message: 'sessão fechada' }
       return { ok: true, delivered: true }
     }
 

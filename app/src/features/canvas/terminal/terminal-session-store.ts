@@ -1891,7 +1891,8 @@ export class TerminalSessionStore {
         return
       }
 
-      let ptyResult: { ok?: boolean; delivered?: boolean; erro?: string } | undefined
+      // Sem tipo próprio: o da ponte (vite-env.d.ts) faz o typecheck recusar um campo que o main não manda.
+      let ptyResult
       try {
         ptyResult = await window.felixo?.pty?.write({
           sessionId: session.ptySessionId,
@@ -1910,7 +1911,7 @@ export class TerminalSessionStore {
         outcome = {
           delivered: false,
           reason: 'rejected',
-          message: ptyResult?.erro,
+          message: ptyResult?.message,
         }
         return
       }
@@ -1965,10 +1966,9 @@ export class TerminalSessionStore {
         outcome = { delivered: false, reason: 'no-session' }
         return
       }
-      const ptyResult: { ok?: boolean; delivered?: boolean; erro?: string } | undefined =
-        await window.felixo?.pty?.write({ sessionId: session.ptySessionId, data: text })
+      const ptyResult = await window.felixo?.pty?.write({ sessionId: session.ptySessionId, data: text })
       if (!ptyResult?.ok || ptyResult.delivered === false) {
-        outcome = { delivered: false, reason: 'rejected', message: ptyResult?.erro }
+        outcome = { delivered: false, reason: 'rejected', message: ptyResult?.message }
         return
       }
       session.inputTouched = true
