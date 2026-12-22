@@ -34,7 +34,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const http = require('node:http')
 const { execFileSync } = require('node:child_process')
-const { connect, readState } = require('../electron/cli/felixo-devtools.cjs')
+const { connect, isProcessAlive, readState } = require('../electron/cli/felixo-devtools.cjs')
 const { diagnosticarMontagem, descreverEstadoDoShell, descreverDesfecho } = require('./canvas-smoke-diagnostics.cjs')
 const { esperarAte, waitForViewport: esperarViewport } = require('./canvas-smoke-wait.cjs')
 const { removeTreeSync } = require('./build-output.cjs')
@@ -62,6 +62,7 @@ const { criarSessaoDePrompts } = require('./canvas-smoke-prompts.cjs')
 const { RECORDINGS_DIR, criarSessaoDaLeitura } = require('./canvas-smoke-leitura.cjs')
 const { criarSessaoDoNotion } = require('./canvas-smoke-notion.cjs')
 const { criarSessaoDeJanelas } = require('./canvas-smoke-janelas.cjs')
+const { checarRetomadaDepoisDaQueda } = require('./canvas-smoke-retomada.cjs')
 const { checarSobreposicoesDoInventario } = require('./canvas-smoke-sobreposicoes.cjs')
 const { executarChecksDaMoldura } = require('./canvas-smoke-moldura.cjs')
 const { ambienteDosPaineis, executarChecksDosPaineis } = require('./canvas-smoke-paineis.cjs')
@@ -116,7 +117,7 @@ const PROMPTS_SESSION_ENV = CONTAS_SESSION_ENV
 // Sessão F: a mesma CLI roteirizada, tocando as gravações reais de CLI.
 const LEITURA_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_TERMINAL_RECORDINGS: RECORDINGS_DIR }
 const SESSOES = new Set(
-  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K').split(',').map((sessao) => sessao.trim().toUpperCase()),
+  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,M').split(',').map((sessao) => sessao.trim().toUpperCase()),
 )
 const rodar = (sessao) => SESSOES.has(sessao)
 const DEVTOOLS_LAUNCH_TIMEOUT_MS = 60_000
@@ -286,6 +287,31 @@ function runCli(args) {
   })
 }
 
+function abrirDevtools(extras = []) {
+  const packaged = process.env.FELIXO_SMOKE_PACKAGED
+  return runCli([
+    'launch',
+    '--visible',
+    '--timeout',
+    String(DEVTOOLS_LAUNCH_TIMEOUT_MS),
+    ...(packaged ? ['--packaged', path.resolve(packaged)] : []),
+    ...extras,
+  ])
+}
+
+/** Mata o app sem aviso, como numa queda, e o reabre no mesmo perfil isolado. */
+async function derrubarEReabrir() {
+  const { pid } = readState()
+  // Windows: a árvore inteira. Nos outros, o grupo do processo destacado.
+  if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
+  else process.kill(-pid, 'SIGKILL')
+  if (!(await esperarAte(() => !isProcessAlive(pid), { timeoutMs: 10_000 }))) {
+    throw new Error(`[canvas-smoke] o app (pid ${pid}) não morreu`)
+  }
+  abrirDevtools(['--reuse-profile'])
+  return connect(readState())
+}
+
 /**
  * Sobe uma sessão DevTools isolada com o PTY fake e as variáveis extras de
  * `env` (a sessão B do tutorial liga `FELIXO_DEVTOOLS_ONBOARDING`), e devolve
@@ -302,21 +328,15 @@ async function withDevtoolsSession(action, { env = {} } = {}) {
   // The geometry sampler needs real animation frames. A hidden Electron window
   // throttles requestAnimationFrame to background cadence and makes the visual
   // test wait on frames that are no longer being produced at display rate.
-  const packaged = process.env.FELIXO_SMOKE_PACKAGED
-  const launched = runCli([
-    'launch',
-    '--visible',
-    '--timeout',
-    String(DEVTOOLS_LAUNCH_TIMEOUT_MS),
-    ...(packaged ? ['--packaged', path.resolve(packaged)] : []),
-  ])
+  const launched = abrirDevtools()
   // "Origem: fonte (dev)" ou "Origem: empacotado (<executável>)": a prova de qual app rodou.
   const origem = /Origem: .*/.exec(launched)?.[0]
   if (origem) console.log(`[canvas-smoke] ${origem}`)
-  const launchedState = readState()
   try {
     return await action()
   } finally {
+    // Lido no fim: a sessão M derruba o app e reabre, e o que se recolhe é o último processo.
+    const launchedState = readState()
     try {
       runCli(['quit'])
     } catch (error) {
@@ -2138,21 +2158,26 @@ function failureScreenshotPath(failureName, attempt) {
  * CI anexar as capturas de todas as sessões e repetições com o mesmo glob.
  */
 async function comPaginaDaSessao(failureName, action, attempt = 1) {
-  const { browser, page } = await connect(readState())
+  let conexao = await connect(readState())
+  // O app cai e volta (sessão M): a captura e o fechamento passam a valer para a instância nova.
+  const reabrir = async () => {
+    conexao = await derrubarEReabrir()
+    return conexao.page
+  }
   try {
-    await action(page)
+    await action(conexao.page, reabrir)
   } catch (error) {
     const output = failureScreenshotPath(failureName, attempt)
     try {
       fs.mkdirSync(path.dirname(output), { recursive: true })
-      await page.screenshot({ path: output })
+      await conexao.page.screenshot({ path: output })
       console.error(`[canvas-smoke] captura de falha salva em ${output}`)
     } catch (screenshotError) {
       console.error(`[canvas-smoke] nao foi possivel capturar a falha: ${screenshotError.message}`)
     }
     throw error
   } finally {
-    await browser.close()
+    await conexao.browser.close()
   }
 }
 
@@ -2302,6 +2327,15 @@ const SESSIONS = [
     summary: 'janelas destacadas (L1–L8): destacar, voltar, principal sem quadros, menu de link e recarga',
     env: CONTAS_SESSION_ENV,
     run: (page) => criarSessaoDeJanelas({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
+  },
+  {
+    // A retomada do workflow com o app derrubado no meio do trabalho, em canvas-smoke-retomada.cjs: a mesma CLI
+    // roteirizada; o app é morto sem aviso e reaberto no mesmo perfil isolado (`launch --reuse-profile`).
+    letter: 'M',
+    failureName: 'canvas-smoke-failure-retomada',
+    summary: 'retomada depois de uma queda: aviso na ordem das ligações, Retomar 4 por vez, Agora não e volta do chat sem aviso',
+    env: CONTAS_SESSION_ENV,
+    run: (page, reabrir) => checarRetomadaDepoisDaQueda({ page, reabrir, estadoDaSessao: readState, checarMontagem, timeoutMs: 30_000 }),
   },
 ]
 
