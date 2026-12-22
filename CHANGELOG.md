@@ -75,6 +75,8 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Contas:** escolher de novo o mesmo agente não volta mais para o "Login do sistema". No macOS, uma chave de API no `.zshrc` não entra mais no terminal de uma conta com login próprio.
 - **Página Web:** sites que verificam antes de pedir câmera, microfone, localização ou notificações agora conseguem perguntar. O clique do agente não erra mais o campo, e campos de cartão pedem a sua confirmação também quando só o rótulo os identifica.
 - **Gaveta:** arrastar a divisória não empilha mais os painéis, e abrir a barra lateral ou a lista Elementos não fecha o terminal.
+- **Desenhos:** com o canvas afastado, o Excalidraw ocupa o bloco inteiro e o traço sai debaixo do ponteiro.
+- **Tela cheia do terminal:** os pedidos de aprovação aparecem por cima, e recolher não deixa mais a janela escura.
 - **Atalhos:** dá para ver o aviso ao gravar uma combinação que o app já usa, e no macOS os atalhos com Option são gravados pela tecla.
 - **Configurações:** dá para percorrer tudo pelo teclado, e mudar "Agentes nascem com acesso total" vale já para o próximo agente.
 - **Linux:** o pacote `.deb` mostra o ícone do app no lançador, e no GNOME sem ícones de bandeja o X pergunta em vez de sumir com o app.
