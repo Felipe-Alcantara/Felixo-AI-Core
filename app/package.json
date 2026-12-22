@@ -43,6 +43,7 @@
     "benchmark:terminal:check": "npm run benchmark:terminal -- --scrollbacks=20000 --check",
     "benchmark:pty-output": "node scripts/pty-output-path-benchmark.cjs",
     "benchmark:pty-output:check": "npm run benchmark:pty-output -- --check",
+    "benchmark:pty-loss": "node scripts/pty-output-loss-benchmark.cjs",
     "benchmark:terminal-output": "node scripts/terminal-output-performance.cjs",
     "benchmark:terminal-output:check": "npm run benchmark:terminal-output -- --check",
     "benchmark:bundle": "electron --no-sandbox --disable-gpu scripts/bundle-load-benchmark.cjs",
