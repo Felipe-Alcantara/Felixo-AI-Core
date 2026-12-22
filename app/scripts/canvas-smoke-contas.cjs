@@ -925,7 +925,7 @@ function criarSessaoDaCadeia(deps) {
   }
 
   return {
-    // Os mesmos passos e ajudantes, para a sessão N (canvas-smoke-dialogos.cjs).
+    // Os mesmos passos e ajudantes, para a sessão P (canvas-smoke-dialogos.cjs).
     ferramentas: {
       mainEval, contadores, exigirSpawns, estadoDaCadeia, esperarBloco, nodePorId, idsDosBlocos,
       abrirConfiguracaoDoAgente, escolherNoSelect, digitarNoBloco, esperarEscritaParada,

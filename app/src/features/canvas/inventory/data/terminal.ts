@@ -3,6 +3,7 @@ import type { InventoryElement } from '../canvas-inventory-types'
 const SMOKE = 'scripts/canvas-smoke.cjs'
 const SMOKE_CONTAS = 'scripts/canvas-smoke-contas.cjs'
 const SMOKE_PROMPTS = 'scripts/canvas-smoke-prompts.cjs'
+const SMOKE_DIALOGOS = 'scripts/canvas-smoke-dialogos.cjs'
 const SMOKE_LINKS = 'scripts/canvas-smoke-links.cjs'
 const SMOKE_GAVETA = 'scripts/canvas-smoke-gaveta.cjs'
 const SMOKE_TUTORIAL = 'scripts/canvas-smoke-onboarding.cjs'
@@ -514,14 +515,9 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'electron/services/pty-output-archive.test.cjs' },
       { file: 'electron/services/pty-ipc-handlers.test.cjs' },
       { file: 'src/features/canvas/components/TerminalArchivePanel.test.tsx' },
+      { file: SMOKE_DIALOGOS, check: 'checarHistoricoArquivado' },
     ],
-    gaps: [
-      {
-        what: 'O painel é testado com o xterm e a ponte simulados (abrir pela cauda, Carregar mais até o começo, falha de leitura, Voltar ao terminal) e a gaveta o monta e o fecha; o xterm de verdade renderizando uma saída acima de 256 KB num PTY real só foi visto no app isolado (devtools).',
-        risk: 'baixo',
-        task: '42291f95-497e-81b6-b811-f52c43831eb6',
-      },
-    ],
+    gaps: [],
     overlap: 'Absoluto (inset-0, z-10) dentro da área do terminal na gaveta, por cima do xterm, da barra de rolagem do agente e da Leitura; o xterm vivo fica por baixo, inert e do mesmo tamanho (a CLI não redesenha).',
   },
   {
@@ -885,14 +881,9 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       { file: SMOKE_TUTORIAL, check: 'criarCenariosDoTutorial' },
       { file: 'src/features/canvas/components/TerminalMenu.test.tsx' },
+      { file: SMOKE_DIALOGOS, check: 'checarDescarteDasPrevias' },
     ],
-    gaps: [
-      {
-        what: 'A fila (adicionar, renomear, remover, esvaziar, iniciar N) é exercitada; o descarte das propostas da cadeia ao Esvaziar a fila não tem teste.',
-        risk: 'baixo',
-        task: '42291f95-497e-81b6-b811-f52c43831eb6',
-      },
-    ],
+    gaps: [],
     overlap: 'Dentro da sidebar (z 26); o flyout é inline (empurra a seção Criar, não flutua). Os menus do FelixoSelect abrem em portal z 1000.',
   },
   {
@@ -1157,6 +1148,7 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       { file: 'src/features/canvas/components/AgentConfigFields.test.tsx' },
       { file: 'src/features/canvas/components/AgentConfigFields.cadeia.test.tsx' },
+      { file: SMOKE_DIALOGOS, check: 'checarDescarteDasPrevias' },
     ],
     gaps: [
       {
@@ -1479,14 +1471,9 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: SMOKE, check: 'checarElementosAbertosEmViewportsCriticos' },
       { file: SMOKE_TUTORIAL, check: 'criarCenariosDoTutorial' },
       { file: 'src/features/canvas/components/HandoffDialog.test.tsx' },
+      { file: SMOKE_DIALOGOS, check: 'checarPassagemPontaAPonta' },
     ],
-    gaps: [
-      {
-        what: 'Confirmar, Cancelar, o ×, Esc, o erro de criação e o registro da troca por motivo detectado são testados; o bloco novo e o PTY nascendo ponta a ponta (a criação é um callback no teste) só aparecem num app rodando.',
-        risk: 'baixo',
-        task: '42291f95-497e-81b6-b811-f52c43831eb6',
-      },
-    ],
+    gaps: [],
     overlap: 'fixed inset-0 z-60 (nokey), fundo bg-black/60; prende o Tab e fica por cima do tour (verificado no smoke). Redimensionável (max-w-md, max-h 100dvh − 2rem). A pergunta de agente (z 65) abre por cima dele e fica com o teclado.',
   },
   {
@@ -1617,11 +1604,13 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'electron/services/account-chain-ipc-handlers.test.cjs' },
       { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       { file: 'src/features/canvas/components/AccountSwitchDialog.test.tsx' },
+      { file: SMOKE_DIALOGOS, check: 'checarSegundoHorario' },
+      { file: SMOKE_DIALOGOS, check: 'checarCancelarContinuacao' },
     ],
     gaps: [
       {
-        what: 'Todos os botões, a caixa "Yolo no bloco novo" (destino de outro provedor), o reconhecimento da origem ativa e "Cancelar a continuação automática" são clicados em teste; ficam sem teste a faixa "Possível limite… Tratar como limite?" (TerminalNode), "Configurar cadeia" com o painel Limites e uso já aberto (trocar para a aba Cadeia e levar o foco) e o segundo horário da espera.',
-        risk: 'médio',
+        what: 'O estado sem conta apta ("Configurar cadeia", "Conferir login de novo") só tem teste de componente, sem check de smoke: o processo principal só abre diálogo de proposta com ao menos uma conta apta (sem destino o registro vira no_candidate, que não vira faixa com "Ver opções"). "Configurar cadeia" hoje abre Configurações → Contas e limites; a aba Cadeia do painel Limites e uso não existe mais.',
+        risk: 'baixo',
         task: '42291f95-497e-81b6-b811-f52c43831eb6',
       },
       {

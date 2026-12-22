@@ -29,7 +29,7 @@
  *
  * O que nos terminais e diálogos de agente só aparece num app rodando
  * (Histórico arquivado, passagem, prévia da cadeia, espera, continuação
- * automática e limite ambíguo) fica em `canvas-smoke-dialogos.cjs` (sessão N,
+ * automática e limite ambíguo) fica em `canvas-smoke-dialogos.cjs` (sessão P,
  * com a CLI roteirizada).
  *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
@@ -2440,7 +2440,7 @@ const SESSIONS = [
   },
   {
     // Terminal e diálogos de agente no app de verdade (task 42291f95), em canvas-smoke-dialogos.cjs.
-    letter: 'N',
+    letter: 'P',
     failureName: 'canvas-smoke-failure-dialogos',
     summary: 'terminal e diálogos de agente (N1–N6): Histórico arquivado, passagem até o PTY novo, prévia da cadeia descartada, segundo horário da espera, cancelar a continuação automática e limite ambíguo',
     env: CONTAS_SESSION_ENV,

@@ -7,6 +7,7 @@ const SERVICES = 'src/features/canvas/services'
 const SMOKE = 'scripts/canvas-smoke.cjs'
 const SMOKE_LINKS = 'scripts/canvas-smoke-links.cjs'
 const SMOKE_CONTAS = 'scripts/canvas-smoke-contas.cjs'
+const SMOKE_DIALOGOS = 'scripts/canvas-smoke-dialogos.cjs'
 const SMOKE_PROMPTS = 'scripts/canvas-smoke-prompts.cjs'
 
 const smoke = (check: string): InventoryTestRef => ({ file: SMOKE, check })
@@ -152,10 +153,16 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       smoke('checarInteracoes'),
       smoke('checarVariosAgentes'),
       { file: SMOKE_CONTAS, check: 'abrirBlocoDaCadeia' },
+      { file: SMOKE_DIALOGOS, check: 'checarLimiteAmbiguo' },
       { file: SMOKE_PROMPTS, check: 'esperarCartao' },
       smoke('checarBotoesDoTerminal'),
     ],
     gaps: [
+      {
+        what: 'A faixa "Possível limite… Tratar como limite?" não nasce no app: a vigia do terminal só casa frases da CLI, e nenhuma delas é ambígua (403 e "forbidden" só valem na saída do orquestrador e do chat, que não cria faixa). O smoke entrega a detecção pela porta da vigia e prova os botões e a volta depois do reload.',
+        risk: 'médio',
+        task: '42291f95-497e-81b6-b811-f52c43831eb6',
+      },
       {
         what: 'A faixa de retomada (data-terminal-resume-banner) e os botões dela só têm teste da lógica (terminal-resume-banner.test.ts); nenhum smoke clica neles.',
         risk: 'médio',
