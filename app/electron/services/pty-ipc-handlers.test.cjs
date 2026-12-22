@@ -128,6 +128,17 @@ test('pty:spawn repassa a escolha de sessão do GitHub só quando é texto', () 
   assert.equal(sem.options.githubSessionChoice, undefined)
 })
 
+test('pty:spawn repassa o nome do bloco como papel só quando é texto', () => {
+  const { manager, invoke } = setup()
+
+  invoke('pty:spawn', { sessionId: 'term-papel', command: 'claude', blockRole: 'Checador' })
+  invoke('pty:spawn', { sessionId: 'term-sem', command: 'claude', blockRole: { nome: 'x' } })
+
+  const [com, sem] = manager.calls.filter((call) => call.method === 'spawn')
+  assert.equal(com.options.blockRole, 'Checador')
+  assert.equal(sem.options.blockRole, undefined)
+})
+
 test('pty:spawn com modo fast pedido: pergunta a cada terminal Claude e só liga com "sim"', async () => {
   const perguntas = []
   let resposta = true

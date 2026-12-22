@@ -385,6 +385,11 @@ class PtyProcessManager {
     }
     // shortcut: forjável por outro processo do mesmo usuário; o "liberar" de `felixo github pedir` só vale para quem sabe o id do terminal — aceitar até haver canal autenticado.
     env.FELIXO_TERMINAL_ID = sessionId
+    // Nome do bloco (no time de agentes, é o papel). Vem do renderer: sem caractere de controle, que
+    // quebraria o spawn ou a listagem de `felixo revisao`.
+    const blockRole = String(options.blockRole ?? '').replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, 80)
+    if (blockRole) env.FELIXO_TERMINAL_ROLE = blockRole
+    else delete env.FELIXO_TERMINAL_ROLE
     // Herdado quando o app roda dentro de um terminal dele mesmo: só a status line deste terminal o define.
     delete env.FELIXO_PTY_SESSION_ID
     const args = Array.isArray(options.args) ? options.args : []

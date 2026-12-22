@@ -1267,6 +1267,7 @@ export class TerminalSessionStore {
         ...(options.mcpIds?.length ? { mcpIds: options.mcpIds } : {}),
         ...(options.confirmRisky ? { confirmRisky: true } : {}),
         providerId: options.providerId,
+        ...(options.sourceLabel ? { blockRole: options.sourceLabel } : {}),
         ...(options.accountMode ? { accountMode: options.accountMode } : {}),
         ...(options.chainTicket ? { chainTicket: options.chainTicket } : {}),
       })

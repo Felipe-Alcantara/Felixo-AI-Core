@@ -323,6 +323,8 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
       // sistema, que é o comportamento de antes desta feature.
       accountId: typeof params.accountId === 'string' ? params.accountId : undefined,
       providerId: accountValidation.providerId,
+      // Nome do bloco: vira FELIXO_TERMINAL_ROLE, para `felixo revisao` dizer quem produziu.
+      blockRole: typeof params.blockRole === 'string' ? params.blockRole : undefined,
       // Fixa (padrão) ou da cadeia de contas; só o enum atravessa.
       accountMode: accountMode.value,
       onData: (data) => batcher.push(sessionId, data),

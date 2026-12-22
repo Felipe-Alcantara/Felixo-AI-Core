@@ -9,7 +9,8 @@
  * arquivo para `entrega.md` e a cópia liberada (`liberado.md`) só passa a
  * existir dentro de `aprovar`. O produtor recebe o caminho liberado apenas
  * quando o checador aprova; a recusa grava o motivo no histórico e no
- * `recusas.md` do time (que sobrevive a reinício).
+ * `recusas.md` do time (que sobrevive a reinício). O terminal que enviou não
+ * decide a própria revisão.
  *
  * Só node:fs: o comando `felixo` roda em Node puro, sem Electron.
  */
@@ -78,9 +79,10 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
   }
 
   /**
-   * @param {{ arquivo: string, produtor: string, reiniciar?: boolean }} dados
+   * @param {{ arquivo: string, produtor?: string | null, papel?: string | null, reiniciar?: boolean }} dados
+   *   `produtor` é o id do terminal que envia; fora de um terminal do app, nenhum.
    */
-  function enviar({ arquivo, produtor, reiniciar = false }) {
+  function enviar({ arquivo, produtor = null, papel = null, reiniciar = false }) {
     const absoluto = path.resolve(arquivo)
     if (path.extname(absoluto).toLowerCase() !== '.md') {
       return { ok: false, message: 'Envie um arquivo .md com o resultado.' }
@@ -115,6 +117,7 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
       id,
       arquivo: absoluto,
       produtor,
+      papel,
       estado: 'pendente',
       rodada,
       criadaEm: agora().toISOString(),
@@ -125,13 +128,28 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
     return { ok: true, revisao }
   }
 
-  function aprovar(id) {
+  /** A revisão que `quem` (id do terminal) pode decidir agora. */
+  // shortcut: o id vem do ambiente e o produtor consegue apagá-lo ou trocá-lo; barra o engano, não a fraude,
+  // até o `felixo` ter um canal autenticado.
+  function paraDecidir(id, quem) {
     const { ok, revisao, message } = resolverId(id)
     if (!ok) return { ok, message }
     if (!revisao) return { ok: false, message: 'Revisão não encontrada.' }
     if (revisao.estado !== 'pendente') {
       return { ok: false, message: `Esta revisão já está ${revisao.estado}.` }
     }
+    if (quem && revisao.produtor === quem) {
+      return {
+        ok: false,
+        message: `A revisão ${revisao.id} foi enviada por este mesmo terminal: quem produz não aprova nem recusa o próprio resultado. Espere o checador ou avise a pessoa.`,
+      }
+    }
+    return { ok: true, revisao }
+  }
+
+  function aprovar(id, quem) {
+    const { ok, revisao, message } = paraDecidir(id, quem)
+    if (!ok) return { ok, message }
     // O ponto de liberação: só aqui o resultado ganha um caminho "de saída".
     const liberado = path.join(pastaDe(revisao.id), 'liberado.md')
     fs.copyFileSync(path.join(pastaDe(revisao.id), 'entrega.md'), liberado)
@@ -142,15 +160,11 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
     return { ok: true, revisao }
   }
 
-  function recusar(id, motivo) {
+  function recusar(id, motivo, quem) {
     const texto = String(motivo ?? '').trim()
     if (!texto) return { ok: false, message: 'Informe o motivo: --motivo "..."' }
-    const { ok, revisao, message } = resolverId(id)
+    const { ok, revisao, message } = paraDecidir(id, quem)
     if (!ok) return { ok, message }
-    if (!revisao) return { ok: false, message: 'Revisão não encontrada.' }
-    if (revisao.estado !== 'pendente') {
-      return { ok: false, message: `Esta revisão já está ${revisao.estado}.` }
-    }
     revisao.estado = revisao.rodada >= LIMITE_DE_RECUSAS ? 'escalada' : 'recusada'
     revisao.motivo = texto
     revisao.historico.push({ em: agora().toISOString(), evento: revisao.estado, motivo: texto })

@@ -20,10 +20,12 @@ function cenario() {
   const produtor = (argumentos, checador) =>
     executarRevisao(argumentos, {
       criarRevisoes: () => revisoes,
-      diretorioAtual: () => '/proj',
+      terminalId: 'canvas:produtor',
+      terminalRole: 'Produtor 1',
       esperar: async () => checador?.(),
     })
-  const checador = (argumentos) => executarRevisao(argumentos, { criarRevisoes: () => revisoes })
+  const checador = (argumentos) =>
+    executarRevisao(argumentos, { criarRevisoes: () => revisoes, terminalId: 'canvas:checador' })
   return { pasta, arquivo, revisoes, produtor, checador }
 }
 
@@ -52,6 +54,29 @@ test('recusar sem motivo é erro e não muda nada', async () => {
   await produtor(['enviar', arquivo, '--esperar', '0'])
   assert.equal((await checador(['recusar'])).codigo, 2)
   assert.equal(revisoes.pendentes().length, 1)
+})
+
+test('o bloco que enviou não aprova nem recusa a própria revisão', async () => {
+  const { arquivo, revisoes, produtor, checador } = cenario()
+  await produtor(['enviar', arquivo, '--esperar', '0'])
+  for (const argumentos of [['aprovar'], ['recusar', '--motivo', 'eu mesmo']]) {
+    const tentativa = await produtor(argumentos)
+    assert.equal(tentativa.codigo, 2)
+    assert.match(tentativa.erro, /quem produz não aprova nem recusa/)
+  }
+  assert.equal(revisoes.pendentes().length, 1)
+  assert.match((await checador(['pendentes'])).saida, /de Produtor 1$/)
+  assert.equal((await checador(['aprovar'])).codigo, 0)
+})
+
+test('fora de um terminal do app não há bloco para comparar: a pessoa decide', async () => {
+  const { arquivo, revisoes } = cenario()
+  const foraDoApp = (argumentos) =>
+    executarRevisao(argumentos, {
+      criarRevisoes: () => revisoes, terminalId: null, terminalRole: null, esperar: async () => {},
+    })
+  await foraDoApp(['enviar', arquivo, '--esperar', '0'])
+  assert.equal((await foraDoApp(['aprovar'])).codigo, 0)
 })
 
 test('três recusas seguidas escalam para a pessoa e bloqueiam novo envio', async () => {

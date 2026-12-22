@@ -2522,6 +2522,23 @@ test('todo spawn recebe FELIXO_TERMINAL_ID com o id da sessão', () => {
   assert.equal(calls[0].options.env.FELIXO_TERMINAL_ID, 'terminal-42')
 })
 
+test('o papel do terminal é o nome do bloco, sem controle, e não é herdado de outro', () => {
+  const { calls, spawnPty } = createFakePty()
+  const manager = new PtyProcessManager({ spawnPty, platform: fakePosixPlatform })
+  const herdado = process.env.FELIXO_TERMINAL_ROLE
+  process.env.FELIXO_TERMINAL_ROLE = 'Coordenador'
+  try {
+    manager.spawn('canvas:a', { blockRole: ' Produtor\u0000\n1 ' })
+    manager.spawn('canvas:b', {})
+    assert.equal(calls[0].options.env.FELIXO_TERMINAL_ROLE, 'Produtor 1')
+    assert.equal('FELIXO_TERMINAL_ROLE' in calls[1].options.env, false)
+  } finally {
+    if (herdado === undefined) delete process.env.FELIXO_TERMINAL_ROLE
+    else process.env.FELIXO_TERMINAL_ROLE = herdado
+    manager.killAll({ force: true })
+  }
+})
+
 test('a sessão do GitHub escolhida entra só no ambiente do terminal, nunca nos argumentos', () => {
   const { spawnPty, calls } = createFakePty()
   const pedidos = []

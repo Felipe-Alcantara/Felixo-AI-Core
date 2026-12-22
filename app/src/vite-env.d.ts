@@ -672,6 +672,8 @@ declare global {
           mcpIds?: string[]
           /** Provider of the CLI; validated against the account in the main process. */
           providerId?: string
+          /** Nome do bloco; o terminal o recebe em FELIXO_TERMINAL_ROLE. */
+          blockRole?: string
           /** Fixa (padrão) ou da cadeia de contas; `chain` exige conta. */
           accountMode?: 'pinned' | 'chain'
           /**

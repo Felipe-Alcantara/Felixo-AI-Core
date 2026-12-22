@@ -22,7 +22,7 @@ Produtor:
       Envia o resultado ao checador e espera a decisão (padrão ${ESPERA_PADRAO_S} s).
       Aprovado: imprime o caminho liberado. Recusado: imprime o motivo; corrija e envie de novo.
       Depois de ${LIMITE_DE_RECUSAS} recusas seguidas do mesmo arquivo, pare e avise a pessoa.
-Checador:
+Checador (outro terminal: quem enviou não aprova nem recusa a própria revisão):
   felixo revisao pendentes            lista o que espera revisão
   felixo revisao ler [id]             mostra o resultado retido
   felixo revisao aprovar [id]         libera o resultado
@@ -56,19 +56,21 @@ function interpretar(argumentos) {
 const esperarPadrao = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function descrever(revisao) {
-  return `${revisao.id} · ${revisao.estado} · rodada ${revisao.rodada}/${LIMITE_DE_RECUSAS} · ${revisao.arquivo}`
+  const autor = revisao.papel ? ` · de ${revisao.papel}` : ''
+  return `${revisao.id} · ${revisao.estado} · rodada ${revisao.rodada}/${LIMITE_DE_RECUSAS} · ${revisao.arquivo}${autor}`
 }
 
 /**
  * @param {string[]} argumentos - o que vem depois de `revisao`.
- * @param {{ criarRevisoes?: Function, diretorioAtual?: Function, esperar?: Function }} [dependencias]
+ * @param {{ criarRevisoes?: Function, esperar?: Function, terminalId?: string | null, terminalRole?: string | null }} [dependencias]
  * @returns {Promise<{ saida: string, erro?: string, codigo: number }>}
  */
 async function executarRevisao(argumentos, dependencias = {}) {
   const {
     criarRevisoes = () => criarRepositorioDeRevisoes({ pasta: getAppPaths().agentReviews }),
-    diretorioAtual = () => process.cwd(),
     esperar = esperarPadrao,
+    terminalId = process.env.FELIXO_TERMINAL_ID || null,
+    terminalRole = process.env.FELIXO_TERMINAL_ROLE || null,
   } = dependencias
   const { posicionais, opcoes } = interpretar(argumentos)
   const [verbo, argumento] = posicionais
@@ -81,7 +83,9 @@ async function executarRevisao(argumentos, dependencias = {}) {
       const segundos = opcoes.esperar === undefined ? ESPERA_PADRAO_S : Number(opcoes.esperar)
       if (!Number.isFinite(segundos) || segundos < 0) return falha('--esperar precisa ser um número de segundos.')
 
-      const enviada = revisoes.enviar({ arquivo: argumento, produtor: diretorioAtual(), reiniciar: opcoes.reiniciar === true })
+      const enviada = revisoes.enviar({
+        arquivo: argumento, produtor: terminalId, papel: terminalRole, reiniciar: opcoes.reiniciar === true,
+      })
       if (!enviada.ok) return falha(enviada.message, 4)
 
       let atual = enviada.revisao
@@ -114,11 +118,11 @@ async function executarRevisao(argumentos, dependencias = {}) {
       return texto === null ? falha('Informe o id da revisão (veja felixo revisao pendentes).') : { saida: texto, codigo: 0 }
     }
     case 'aprovar': {
-      const resultado = revisoes.aprovar(argumento)
+      const resultado = revisoes.aprovar(argumento, terminalId)
       return resultado.ok ? { saida: `Aprovada: ${descrever(resultado.revisao)}`, codigo: 0 } : falha(resultado.message)
     }
     case 'recusar': {
-      const resultado = revisoes.recusar(argumento, opcoes.motivo)
+      const resultado = revisoes.recusar(argumento, opcoes.motivo, terminalId)
       if (!resultado.ok) return falha(resultado.message)
       const extra = resultado.revisao.estado === 'escalada' ? `\nLimite de ${LIMITE_DE_RECUSAS} recusas atingido: a pessoa precisa decidir.` : ''
       return { saida: `Recusada: ${descrever(resultado.revisao)}\nMotivo registrado.${extra}`, codigo: 0 }
