@@ -23,6 +23,20 @@ const MAX_AUX_WINDOWS = 16
 const AUX_DEFAULT_BOUNDS = { width: 900, height: 640 }
 
 /**
+ * Onde soltar uma destacada para encaixá-la de volta: no alto, ao centro, do conteúdo da principal. Pequeno de
+ * propósito (mover uma destacada por cima do app não pode encaixá-la) e afastado do alto da tela (Aero Snap).
+ */
+const ALVO_DE_ENCAIXE = { width: 360, height: 96, top: 40 }
+const TITULO_SOBRE_O_ALVO = 'Solte para encaixar de volta no app'
+
+function alvoDeEncaixe(content) {
+  const width = Math.min(ALVO_DE_ENCAIXE.width, content.width)
+  return { x: content.x + Math.round((content.width - width) / 2), y: content.y + ALVO_DE_ENCAIXE.top, width, height: ALVO_DE_ENCAIXE.height }
+}
+
+const contem = (r, p) => p.x >= r.x && p.x < r.x + r.width && p.y >= r.y && p.y < r.y + r.height
+
+/**
  * Picture-in-picture: auxiliar de id `pip-<...>`, pequena e sempre no topo. Ela
  * continua visível quando a principal vai para a bandeja (é o motivo de existir:
  * acompanhar um agente com o app escondido).
@@ -167,7 +181,9 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     const estado = stateFor(id)
     // Tela gravada em tela cheia nativa antes da regra acima volta maximizada.
     applyWindowState(child, semTelaCheiaNativa(id) && estado.isFullScreen ? { ...estado, isFullScreen: false, isMaximized: true } : estado)
+    // A tela do canvas não é um elemento que se encaixa: ela é outra vista.
     if (isScreenAuxId(id)) acompanharMonitorDaTela(child)
+    else if (platformName === 'win32') acompanharEncaixe(child)
     if (isPipId(id)) {
       child.setAlwaysOnTop?.(true, nivelPorCima)
       // Sem o skip, o macOS transforma o app em acessório para a PiP cobrir apps em tela cheia: o ícone some do
@@ -206,6 +222,54 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     for (const [child, monitorId] of [...monitorDaTela]) {
       if (monitorId === monitorRemovido?.id && !child.isDestroyed?.()) child.close()
     }
+  }
+
+  /**
+   * Encaixar de volta arrastando: a destacada solta sobre o alvo fecha, e o conteúdo volta como no X. Só no
+   * Windows há o fim do arrasto ('moved' no macOS é o próprio 'move'; no Linux não existe).
+   */
+  function acompanharEncaixe(child) {
+    let arrasto = null
+    const avisar = (dica) => {
+      if (principal && !principal.isDestroyed?.()) principal.webContents.send('aux-window:dock-hint', dica)
+    }
+    function terminar() {
+      if (!arrasto) return
+      if (arrasto.sobre && !child.isDestroyed?.()) {
+        child.setOpacity(1)
+        child.setTitle(arrasto.titulo)
+      }
+      arrasto = null
+      avisar(null)
+    }
+    // 'will-move' e 'moved' só saem de arrasto feito pela pessoa, nunca de setBounds.
+    child.on?.('will-move', () => {
+      if (!principal || principal.isDestroyed?.() || !principal.isVisible() || principal.isMinimized()) return terminar()
+      const content = principal.getContentBounds()
+      const alvo = alvoDeEncaixe(content)
+      const dentro = contem(alvo, screenApi.getCursorScreenPoint())
+      arrasto ??= { inicio: child.getBounds(), titulo: child.getTitle(), armado: false }
+      // Quem já pega a janela em cima do alvo só a está ajeitando: vale depois de ter saído dele.
+      arrasto.armado ||= !dentro
+      const sobre = arrasto.armado && dentro
+      if (sobre === arrasto.sobre) return
+      arrasto.sobre = sobre
+      child.setOpacity(sobre ? 0.6 : 1)
+      child.setTitle(sobre ? TITULO_SOBRE_O_ALVO : arrasto.titulo)
+      const zoom = principal.webContents.getZoomFactor?.() || 1
+      avisar({ left: (alvo.x - content.x) / zoom, top: (alvo.y - content.y) / zoom, width: alvo.width / zoom, height: alvo.height / zoom, sobre })
+    })
+    child.on?.('moved', () => {
+      if (!arrasto) return
+      const { x, y } = child.getBounds()
+      // Esc no meio do arrasto devolve a janela ao lugar de onde saiu: não é soltar.
+      const encaixar = arrasto.sobre && (x !== arrasto.inicio.x || y !== arrasto.inicio.y)
+      terminar()
+      if (!encaixar) return
+      trazerParaFrente(principal)
+      child.close()
+    })
+    child.once('closed', terminar)
   }
 
   /** Nenhuma auxiliar pode ser tratada como "a janela principal" (getMainWindow). */
