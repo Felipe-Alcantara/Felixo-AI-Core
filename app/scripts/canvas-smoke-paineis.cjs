@@ -693,12 +693,12 @@ async function checarLimitesEUso(page) {
     if (!carregou) falhar('a aba Uso não terminou de carregar', (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 500))
     // Atualizar e Reconectar: o botão volta a ficar habilitado (a rodada terminou) e o painel segue com conteúdo.
     // A rodada consulta as CLIs de verdade (lenta em máquina com CLIs instaladas): o prazo é largo e o que se confere é que ela termina.
-    const atualizarHabilitado = () => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled), painel)
+    const atualizarHabilitado = () => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled && b.ariaDisabled !== 'true'), painel)
     // A rodada inicial (aberta junto com o painel) também precisa terminar antes do primeiro clique.
-    await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled), painel, { timeout: 90_000, polling: POLLING_MS }).catch(() => {})
+    await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled && b.ariaDisabled !== 'true'), painel, { timeout: 90_000, polling: POLLING_MS }).catch(() => {})
     for (const [padrao, nome] of [[/^Atualizar$/, 'Atualizar'], [/^Reconectar$/, 'Reconectar']]) {
       await exigirClique(page, painel, padrao, nome)
-      const terminou = await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled), painel, { timeout: 90_000, polling: POLLING_MS }).then(() => true, () => false)
+      const terminou = await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled && b.ariaDisabled !== 'true'), painel, { timeout: 90_000, polling: POLLING_MS }).then(() => true, () => false)
       if (!terminou || !(await atualizarHabilitado())) falhar(`${nome}: a rodada de consulta não terminou`, (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 400))
     }
     if (/Nenhuma CLI foi detectada/.test(await textoDoPainel(page, painel))) {
@@ -879,7 +879,7 @@ async function checarCadeiaDeContas(page) {
     await exigirClique(page, painelDeUso, /^Trocas$/, 'aba Trocas')
     await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim())), painelDeUso, 'a aba Trocas não carregou')
     await exigirClique(page, painelDeUso, /^Atualizar$/, 'Atualizar (trocas)')
-    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled) && !/Não foi possível/.test(document.querySelector(sel)?.innerText ?? ''), painelDeUso, 'Atualizar (trocas) não terminou sem erro')
+    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled && b.ariaDisabled !== 'true') && !/Não foi possível/.test(document.querySelector(sel)?.innerText ?? ''), painelDeUso, 'Atualizar (trocas) não terminou sem erro')
   } finally {
     if (original?.settings) await page.evaluate((c) => window.felixo.accountChain.updateSettings(c), { enabled: original.settings.enabled, strategy: original.settings.strategy }).catch(() => {})
     await page.evaluate(async (ids) => { for (const id of ids) await window.felixo.cliAccounts.remove(id, { confirmed: true }) }, criadas).catch(() => {})
