@@ -3,7 +3,7 @@
   "name": "io.github.Softeria/ms-365-mcp-server",
   "title": "Microsoft 365",
   "description": "Ler e-mail, agenda e arquivos do OneDrive da sua conta Microsoft. Só leitura.",
-  "version": "0.207.2",
+  "version": "0.205.1",
   "repository": {
     "url": "https://github.com/Softeria/ms-365-mcp-server",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "npm",
       "identifier": "@softeria/ms-365-mcp-server",
-      "version": "0.207.2",
+      "version": "0.205.1",
       "transport": {
         "type": "stdio"
       },
@@ -54,8 +54,8 @@
     "instalacao": {
       "tipo": "npm",
       "pacote": "@softeria/ms-365-mcp-server",
-      "versao": "0.207.2",
-      "integridade": "sha512-YKxYE1kvDQUfCmJgZrprz87rswRbBZFIopzn6Rxq+KW7aHOGqmSZll1tv/TEqfFPK/I2B15ZyIDkRf5HIb5KrQ==",
+      "versao": "0.205.1",
+      "integridade": "sha512-3Rnx0rWMyaJ+bOiNhLOkVPhJox7ptwUgsz0y1/Mb1gWYQ1cVM20mJ8b+8Qvwn5jvcI5NsCelAHNbfTAxJkIZDw==",
       "comando": "ms-365-mcp-server",
       "args": [
         "--preset",
