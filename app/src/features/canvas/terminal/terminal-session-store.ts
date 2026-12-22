@@ -98,6 +98,7 @@ import {
   readTranscript,
   readViewport,
 } from './terminal-buffer-reader'
+import { readRemoteControlState } from './remote-control-detector'
 import {
   cleanPrompt,
   codexOpensProvisionalComposer,
@@ -175,6 +176,8 @@ export type SessionSnapshot = {
   blockedAt?: number
   /** 0 a 100, quando o programa informa (OSC 7501). */
   progress?: number
+  /** Link da sessão do Remote Control lido na tela; `null` quando ela diz que caiu ou foi recusada. */
+  remoteControlUrl?: string | null
   /** Assunto atual da conversa, do título que a CLI manda; texto puro. */
   subject?: string
   /** `idle` anunciado pelo programa (ex.: a pessoa cancelou): em repouso, sem aviso de "terminou". */
@@ -2480,6 +2483,8 @@ export class TerminalSessionStore {
       this.traceSelo(session, 'assinatura', `programStatus=${session.programStatus?.state ?? '-'} antes=${JSON.stringify(previous.slice(-120))} depois=${JSON.stringify(signature.slice(-120))}`, 1000)
       // Com o programa falando OSC 7501, a tela não decide mais o estado.
       if (!session.programStatus) this.markWorking(session)
+      // A assinatura já diz se há aviso do Remote Control na tela (ela perde "-" e "/").
+      if (session.command === 'claude' && signature.includes('emote')) this.trackRemoteControl(session)
       this.trackCodexStartupScreen(session)
       this.trackReplRecognized(session)
       // A tela acabou de mudar: a próxima checagem não precisa esperar o
@@ -2493,6 +2498,24 @@ export class TerminalSessionStore {
       // Only the animation moved — make sure an idle check is scheduled so we
       // eventually settle even though bytes keep arriving.
       if (!session.programStatus) this.scheduleIdleCheck(session)
+    }
+  }
+
+  private trackRemoteControl(session: Session): void {
+    const { cols, rows, buffer } = session.terminal
+    const url = readRemoteControlState(
+      {
+        cols,
+        length: buffer.active.length,
+        row: (index) => {
+          const line = buffer.active.getLine(index)
+          return line ? { text: line.translateToString(true) } : null
+        },
+      },
+      rows,
+    )
+    if (url !== undefined && url !== session.snapshot.remoteControlUrl) {
+      this.update(session, { remoteControlUrl: url })
     }
   }
 

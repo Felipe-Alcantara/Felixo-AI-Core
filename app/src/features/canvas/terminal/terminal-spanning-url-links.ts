@@ -54,7 +54,7 @@ const URL_CHAR = /[^\s<>"'`]/
  * A linha `index` continua na seguinte? Ela precisa encostar na margem direita
  * e a próxima precisa começar, depois do recuo curto, com caractere de URL.
  */
-function continuesIntoNext(reader: TerminalRowReader, index: number): boolean {
+export function continuesIntoNext(reader: TerminalRowReader, index: number): boolean {
   const current = reader.row(index)
   const next = reader.row(index + 1)
   if (!current || !next) return false

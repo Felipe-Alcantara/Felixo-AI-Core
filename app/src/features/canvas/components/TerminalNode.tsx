@@ -14,7 +14,9 @@ import {
   Maximize2,
   RotateCcw,
   Info,
+  Smartphone,
 } from 'lucide-react'
+import { isCloudSessionUrl } from '../services/cloud-session-state'
 import { NodeHeader } from './NodeHeader'
 import { agentNumberHint } from '../services/canvas-shortcuts'
 import { usePerformanceMode } from '../../shared/performance/performance-mode-context'
@@ -271,6 +273,19 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
   const isLive = activity !== 'exited' && activity !== 'error'
   // Sem snapshot não há processo: nada a confirmar antes de (re)subir.
   const hasLiveProcess = snapshot !== undefined && isLive
+  // Ligado: o bloco subiu com --remote-control ou a CLI anunciou o link (/remote-control);
+  // `null` é a tela dizendo que caiu ou foi recusado.
+  const remoteControlUrl = snapshot?.remoteControlUrl
+  const remoteControlOn =
+    hasLiveProcess &&
+    remoteControlUrl !== null &&
+    (remoteControlUrl !== undefined || nodeData.args?.includes('--remote-control') === true)
+  const [remoteControlError, setRemoteControlError] = useState<string | null>(null)
+  // O main só abre claude.ai/code/session_*, a mesma conferência do Agente na nuvem.
+  const openRemoteControl = async (url: string) => {
+    const result = await window.felixo?.cloudSession?.open({ url }).catch(() => null)
+    setRemoteControlError(result?.ok ? null : (result?.message ?? 'Não foi possível abrir o navegador.'))
+  }
   // A faixa visível agora, com as ações do estado do processo: falha com o
   // agente de pé ganha "Dispensar aviso" (ver `visibleTerminalResumeBanner`).
   const resumeBanner = visibleTerminalResumeBanner({
@@ -432,6 +447,31 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
         )}
         <AgentUsageBadge nodeId={id} command={nodeData.command} accountId={nodeData.accountId} />
       </div>
+
+      {remoteControlOn && (
+        <div className="nodrag flex shrink-0 flex-wrap items-center gap-1.5 px-2 pt-1 text-[10px] text-zinc-400" data-terminal-remote-control>
+          <Smartphone size={11} aria-hidden="true" />
+          <span title="A sessão pode ser acompanhada pelo app Claude do celular e em claude.ai/code">
+            Remote Control ligado
+          </span>
+          {isCloudSessionUrl(remoteControlUrl) && (
+            <button
+              type="button"
+              className="felixo-btn nodrag ml-auto rounded-sm bg-white/6 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:bg-white/12"
+              onClick={() => void openRemoteControl(remoteControlUrl)}
+              aria-label="Abrir no navegador a sessão do Remote Control"
+              title={remoteControlUrl}
+            >
+              Abrir no navegador
+            </button>
+          )}
+          {remoteControlError && (
+            <span role="alert" className="w-full text-theme-error">
+              {remoteControlError}
+            </span>
+          )}
+        </div>
+      )}
 
       {snapshot?.progress !== undefined && activity !== 'idle' && (
         <div className="h-0.5 w-full shrink-0 bg-white/10" data-terminal-progress={snapshot.progress}>

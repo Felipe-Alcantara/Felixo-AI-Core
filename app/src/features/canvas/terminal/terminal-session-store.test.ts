@@ -3729,6 +3729,33 @@ describe('TerminalSessionStore: gaveta recolhida não apara a linha em edição'
   })
 })
 
+describe('TerminalSessionStore: Remote Control lido na tela', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('guarda o link que o Claude anuncia e o apaga quando a conexão cai', async () => {
+    const harness = createHarness('', 'claude')
+    const url = 'https://claude.ai/code/session_012aaaBBBcccDDDeeeFFF000'
+    const link = () => harness.store.getSnapshot(SESSION_ID)?.remoteControlUrl
+    harness.feed('pronto\r\n')
+    await vi.advanceTimersByTimeAsync(50)
+    expect(link()).toBeUndefined()
+
+    harness.feed(`/remote-control is active · Continue here, on your phone, or at\r\n  ${url}\r\n`)
+    await vi.advanceTimersByTimeAsync(50)
+    expect(link()).toBe(url)
+
+    harness.feed('Remote Control disconnected — run /remote-control to reconnect\r\n')
+    await vi.advanceTimersByTimeAsync(50)
+    expect(link()).toBeNull()
+    harness.store.clear()
+  })
+})
+
 describe('TerminalSessionStore: o que vai numa passagem', () => {
   let harness: Harness | undefined
 

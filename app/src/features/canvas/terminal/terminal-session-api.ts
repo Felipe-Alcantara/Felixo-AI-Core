@@ -29,6 +29,8 @@ export type SessionSnapshot = {
   blockMessage?: string
   blockedAt?: number
   progress?: number
+  /** Link da sessão do Remote Control lido na tela; `null` quando ela diz que caiu ou foi recusada. */
+  remoteControlUrl?: string | null
   subject?: string
   silentIdle?: boolean
   workingSince?: number

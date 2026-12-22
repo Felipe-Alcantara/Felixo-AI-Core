@@ -35,6 +35,12 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       denied: 'A CLI recusou a retomada (resumeFailure: conversa inexistente ou login) e a faixa oferece "Tentar retomar de novo"; ou a cadeia detectou limite de conta e a faixa oferece "Ver opções".',
     },
     controls: [
+      {
+        locator: 'aria-label="Abrir no navegador a sessão do Remote Control"',
+        kind: 'button',
+        effect: 'Abre no navegador o link que a CLI anunciou na tela (cloudSession.open; o main só aceita claude.ai/code/session_*). Fica na linha "Remote Control ligado" (data-terminal-remote-control), que aparece com o processo vivo quando o bloco subiu com --remote-control ou a CLI anunciou o link, e some quando ela diz que a conexão caiu ou foi recusada.',
+        failure: 'Recusa ou falha ao abrir aparece na própria linha em role="alert". Sem o link reconhecido na tela o botão não aparece.',
+      },
       { locator: '\'Abrir terminal em janela\'', kind: 'button', effect: 'Abre o painel do agente na gaveta e leva o xterm vivo para uma janela própria; já em janela, o botão a traz para a frente e o cartão mostra o selo "em janela"', failure: 'Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa' },
       {
         locator: 'aria-label="Reiniciar terminal"',
@@ -101,6 +107,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       'account-chain:release-cooldown',
       'canvas:save',
       'canvas:delete',
+      'cloud-session:open',
     ],
     dependsOn: [
       'useTerminalSessions',
