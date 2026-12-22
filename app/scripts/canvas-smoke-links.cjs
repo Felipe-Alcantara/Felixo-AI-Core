@@ -72,11 +72,13 @@ function paginaLocal() {
   return `<!doctype html><meta charset="utf-8"><title>${WEBPAGE_TITLE}</title>
 <style>html,body{margin:0;height:100%}a{position:fixed;left:0;right:0;display:grid;place-items:center;font:20px sans-serif}
 #web{top:0;height:33%;background:#f00}#script{top:33%;height:34%}#email{top:67%;bottom:0;background:#00f}
-input{position:fixed;right:0;bottom:0;width:60px}</style>
+input{position:fixed;right:0;bottom:0;width:60px}
+#listras{position:fixed;left:40px;top:4px;width:40px;height:12px;pointer-events:none;background:repeating-linear-gradient(90deg,#000 0 2px,#fff 2px 4px)}</style>
 <a id="web" href="${INSIDE_PAGE_URL}">link de dentro da página</a>
 <a id="script" href="javascript:void(0)">link de script</a>
 <a id="email" href="${PAGE_MAILTO}">e-mail com cópia</a>
-<input type="password" name="senha" value="valor-que-nao-sai">`
+<input type="password" name="senha" value="valor-que-nao-sai">
+<div id="listras"></div>`
 }
 
 /** Sobe o servidor da página local numa porta livre de 127.0.0.1. */
@@ -1393,6 +1395,11 @@ function criarSessaoDeLinks(deps) {
         return false
       }
     }, WEBPAGE_ID)
+    // Canvas afastado: é quando o guest é desenhado pequeno e a captura saía borrada.
+    for (let vez = 0; vez < 3; vez += 1) {
+      await page.locator('.felixo-zoom-pill button[aria-label="Reduzir zoom"]').click()
+      await pausa(300)
+    }
     const cartaoDeOlhar = page.locator('[data-felixo-agent-webpage-inspect]')
 
     async function pedir(verbo, botao, antesDeDecidir) {
@@ -1418,14 +1425,16 @@ function criarSessaoDeLinks(deps) {
     const senha = leitura.elementos.find((item) => item.sensivel)
     exigir(senha?.nome === '' && !JSON.stringify(leitura).includes('valor-que-nao-sai'), passo, 'o campo de senha vazou', senha)
 
-    // O retângulo lido, levado à escala da imagem, cai no vermelho do link.
+    // O retângulo lido, levado à escala da imagem, cai no vermelho do link; as
+    // listras de 2 px continuam preto e branco (borradas, viram cinza).
     const imagem = await page.evaluate(async ({ b64, x, y, larguraCss }) => {
       const bytes = Uint8Array.from(atob(b64), (letra) => letra.charCodeAt(0))
       const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
       const desenho = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
       desenho.drawImage(bitmap, 0, 0)
       const escala = bitmap.width / larguraCss
-      return { largura: bitmap.width, altura: bitmap.height, cor: [...desenho.getImageData(Math.round(x * escala), Math.round(y * escala), 1, 1).data] }
+      const pixel = (px, py) => [...desenho.getImageData(Math.round(px * escala), Math.round(py * escala), 1, 1).data]
+      return { largura: bitmap.width, altura: bitmap.height, cor: pixel(x, y), preto: pixel(41, 8)[0], branco: pixel(43, 8)[0] }
     }, {
       b64: fs.readFileSync(captura.arquivo).toString('base64'),
       x: link.retangulo.x + 4,
@@ -1434,6 +1443,7 @@ function criarSessaoDeLinks(deps) {
     })
     exigir(imagem.largura === captura.imagem.largura && imagem.altura === captura.imagem.altura, passo, 'o PNG não tem o tamanho informado', { imagem, captura })
     exigir(imagem.cor[0] > 200 && imagem.cor[1] < 60 && imagem.cor[2] < 60, passo, 'o retângulo lido não bate com a captura', { imagem, link })
+    exigir(imagem.preto < 60 && imagem.branco > 195, passo, 'a captura saiu borrada com o canvas afastado', imagem)
 
     const outra = `${paginaUrl}outra`
     const recusa = await pedir('read', 'Recusar', async () => {
