@@ -3082,7 +3082,9 @@ PowerShell (com `&`, e a prova de que sem ele falha) e Git Bash no Windows. A
 sessão E do smoke do canvas (`scripts/canvas-smoke-prompts.cjs`) clica nos
 painéis do app real com a CLI roteirizada: o retorno de cada envio, o nome no
 cartão, o fallback de verdade (a pasta `context-deliveries` trocada por um
-arquivo), a área de transferência e o que o canvas gravou.
+arquivo), a área de transferência e o que o canvas gravou. No fim, abre Novo
+bloco, Organizar e Gerar imagem, clica no terminal e digita: o texto tem de
+chegar à CLI (o popover que fecha não pode puxar o foco de volta).
 
 ### Observabilidade: erros com causa, persistidos e reportáveis
 

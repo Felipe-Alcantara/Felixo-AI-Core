@@ -124,8 +124,9 @@ const CONTAS_SESSION_ENV = {
 // o `shell.openExternal` da instância falha sempre (FELIXO_DEVTOOLS_SHELL_OPEN),
 // e é assim que o smoke prova o aviso de "não foi possível abrir no navegador".
 const LINKS_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_SHELL_OPEN: 'falha' }
-// Sessão E: a mesma CLI roteirizada, que ecoa o que o terminal recebe.
-const PROMPTS_SESSION_ENV = CONTAS_SESSION_ENV
+// Sessão E: a mesma CLI roteirizada, que ecoa o que o terminal recebe, e o Openia
+// roteirizado, porque o P8 abre o popover Gerar imagem.
+const PROMPTS_SESSION_ENV = { ...CONTAS_SESSION_ENV, ...ambienteDaImagem() }
 // Sessão F: a mesma CLI roteirizada, tocando as gravações reais de CLI.
 const LEITURA_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_TERMINAL_RECORDINGS: RECORDINGS_DIR }
 const SESSOES = new Set(
@@ -2445,7 +2446,7 @@ const SESSIONS = [
     // nome no cartão e o fallback de verdade.
     letter: 'E',
     failureName: 'canvas-smoke-failure-prompts',
-    summary: 'prompts (P0–P7)',
+    summary: 'prompts (P0–P8), com digitação no terminal depois dos popovers da barra',
     env: PROMPTS_SESSION_ENV,
     run: (page) => criarSessaoDePrompts({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },

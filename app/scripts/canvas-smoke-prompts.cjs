@@ -19,7 +19,9 @@
  * - P6 o que o canvas gravou: só a metadata da última inserção, sem o corpo;
  * - P7 com barra, painel, gaveta e Elementos abertos, em 1008×655, 1280×720 e
  *   1920×1080: nada se cobre, todo controle do painel recebe o clique, o
- *   layout não fica se mexendo e "Enquadrar todos os blocos" não esconde bloco.
+ *   layout não fica se mexendo e "Enquadrar todos os blocos" não esconde bloco;
+ * - P8 com Novo bloco, Organizar ou Gerar imagem aberto, um clique no terminal
+ *   fecha o popover e o que se digita chega à CLI.
  *
  * O `canvas-smoke.cjs` sobe esta sessão num perfil isolado novo, com a CLI
  * roteirizada no processo principal (`FELIXO_DEVTOOLS_FAKE_CLI_PTY=1`), que
@@ -468,6 +470,32 @@ function criarSessaoDePrompts(deps) {
     await definirViewport(page, original, { timeoutMs: timeout })
   }
 
+  async function popoversDaBarra() {
+    await definirViewport(page, { width: 1920, height: 1080 }, { timeoutMs: timeout })
+    const barra = page.locator('.felixo-sidebar-content')
+    for (const [caso, abridor, nome] of [
+      ['novo-bloco', barra.getByRole('button', { name: /^Novo bloco/ }), 'Criar bloco Novo bloco'],
+      ['organizar', barra.getByRole('button', { name: 'Modos de organização' }), 'Modos de organização do canvas'],
+      ['gerar-imagem', barra.getByRole('button', { name: /^Gerar imagem/ }), 'Gerar imagem com o Openia'],
+    ]) {
+      const passo = `P8 ${caso}`
+      const popover = `[role="group"][aria-label="${nome}"]`
+      await acionar(abridor)
+      await esperar(passo, 'o popover abrir com o foco dentro', (seletor) => document.querySelector(seletor)?.contains(document.activeElement), popover)
+      // Última linha, à direita: no meio da tela o clique pode cair num link. Os 40 px desviam da barra de rolagem do
+      // xterm, que cancela o pointerdown (não sai mousedown, e o popover não fecha).
+      const tela = await page.locator('.xterm-screen').last().boundingBox()
+      await page.mouse.click(tela.x + tela.width - 40, tela.y + tela.height - 8)
+      await esperar(passo, 'o popover fechar', (seletor) => !document.querySelector(seletor), popover)
+      // O popover que devolve o foco ao botão faz isso um quadro depois de fechar; na janela escondida o quadro demora.
+      await page.evaluate(() => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))))
+      await page.keyboard.press('Control+C') // limpa a linha que os passos anteriores deixaram sem Enter
+      const digitado = `digitado-apos-${caso}`
+      await page.keyboard.type(digitado)
+      await esperar(passo, 'o texto digitado chegar ao terminal', terminalContem, digitado)
+    }
+  }
+
   async function executar() {
     // O tamanho da janela da CI do Windows, também em quem roda à mão numa tela maior.
     await definirViewport(page, { width: 1008, height: 655 }, { timeoutMs: timeout })
@@ -481,7 +509,8 @@ function criarSessaoDePrompts(deps) {
     await semTerminalAberto(prompts, skillNome)
     await gravado(skillNome)
     await layoutSemSobreposicao()
-    log('P0–P7 ok: catálogo, combinação, fallback, skill, área de transferência, gravação e layout sem sobreposição')
+    await popoversDaBarra()
+    log('P0–P8 ok: catálogo, combinação, fallback, skill, área de transferência, gravação, layout sem sobreposição e digitação depois dos popovers da barra')
   }
 
   return { executar }
