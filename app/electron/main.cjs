@@ -535,6 +535,11 @@ if (!isReleaseSmoke) {
 const graphicsProfile = resolveGraphicsProfile({
   userDataPath: app.getPath('userData'),
 })
+// Wayland: o atalho de voltar da janela encaixada na mesa só é global pelo portal do sistema.
+if (process.platform === 'linux') {
+  const features = app.commandLine.getSwitchValue('enable-features')
+  app.commandLine.appendSwitch('enable-features', [features, 'GlobalShortcutsPortal'].filter(Boolean).join(','))
+}
 const useSoftwareRendering = shouldUseSoftwareRendering({
   devtoolsActive: Number.isInteger(devtoolsPort) && devtoolsPort > 0 && devtoolsPort <= 65535,
   graphicsProfile,
@@ -1567,6 +1572,7 @@ app.whenReady().then(async () => {
     desktopCapturer,
     systemPreferences,
     shell: automationShell ?? shell,
+    dialog,
     getAllWindows: () => BrowserWindow.getAllWindows(),
   })
   canvasFilesHandlers = registerCanvasFilesIpcHandlers(getMainWindow, appPaths)

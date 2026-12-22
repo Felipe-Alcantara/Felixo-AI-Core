@@ -1,7 +1,7 @@
 /**
  * A janela de outro programa dentro de um painel vazio: o "Encaixar janela" com
  * a lista do que está aberto e, depois de encaixada, o lugar que a janela cobre.
- * Onde o encaixe não é possível, "Mostrar janela ao vivo": a imagem, só para ver.
+ * Onde o encaixe não é possível, o painel diz por quê e oferece "Mostrar janela ao vivo": a imagem, só para ver.
  * O que mexe na janela é o processo principal (`services/window-dock/`).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -59,6 +59,33 @@ function PedirAcessibilidade({ aoLiberar }: { aoLiberar: () => void }) {
             {t('agentes.janela.abrirAjustes')}
           </button>
         </>
+      )}
+    </>
+  )
+}
+
+/** GNOME com Wayland: a extensão sem a qual não dá para mover janela. */
+function ExtensaoDoGnome({ estado, aoMudar }: { estado: 'missing' | 'inactive'; aoMudar: () => void }) {
+  const { t } = useI18n()
+  const [aviso, setAviso] = useState<string>()
+  const instalar = estado === 'missing'
+  return (
+    <>
+      <button
+        type="button"
+        className={BOTAO_DO_PAINEL}
+        onClick={async () => {
+          const resposta = await window.felixo?.windowDock?.gnomeExtension(instalar ? 'install' : 'remove')
+          setAviso(resposta?.message)
+          if (resposta?.ok) aoMudar()
+        }}
+      >
+        {t(instalar ? 'agentes.janela.instalarExtensao' : 'agentes.janela.removerExtensao')}
+      </button>
+      {aviso && (
+        <p role="alert" className="text-amber-300">
+          {aviso}
+        </p>
       )}
     </>
   )
@@ -140,7 +167,10 @@ export function EncaixarJanela({
   aoVivo: ReturnType<typeof useImagemAoVivo>
 }) {
   const { t } = useI18n()
-  const [sistema, setSistema] = useState<{ available: boolean; picker?: boolean; accessibility?: boolean }>()
+  const [sistema, setSistema] = useState<{ available: boolean; reason?: string; picker?: boolean; accessibility?: boolean; extension?: 'active' | 'inactive' | 'missing' }>()
+  /** Muda quando a extensão do GNOME é instalada ou removida: hora de conferir de novo. */
+  const [mudancas, setMudancas] = useState(0)
+  const reconferir = () => setMudancas((antes) => antes + 1)
   const temPonte = Boolean(window.felixo?.windowDock)
   useEffect(() => {
     if (!temPonte || !telaCheia) return
@@ -159,12 +189,13 @@ export function EncaixarJanela({
       vivo = false
       window.removeEventListener('focus', conferir)
     }
-  }, [temPonte, telaCheia])
+  }, [temPonte, telaCheia, mudancas])
 
   if (!temPonte) return null
   if (!telaCheia) {
+    // No Linux depende do ambiente: só a tela cheia, onde o sistema é consultado, diz qual dos dois.
     const encaixa = window.felixo?.platform === 'win32' || window.felixo?.platform === 'darwin'
-    return <p>{t(encaixa ? 'agentes.janela.dicaEncaixar' : 'agentes.janela.dicaVer')}</p>
+    return <p>{t(encaixa ? 'agentes.janela.dicaEncaixar' : 'agentes.janela.dicaEncaixarOuVer')}</p>
   }
   if (!sistema) return null
   const falha = sistema.available ? erro : aoVivo.aviso
@@ -187,6 +218,15 @@ export function EncaixarJanela({
               vazia={t('agentes.janela.nenhumaRedimensionavel')}
               onEscolher={(janela) => encaixar(paneId, janela as JanelaDoSistema)}
             />
+            {sistema.extension === 'active' && (
+              <HeaderMenuGroup label="Extensão do GNOME">
+                <HeaderMenuItem
+                  label="Remover extensão"
+                  title="Remover do GNOME a extensão do Felixo que encaixa janelas"
+                  onSelect={() => void window.felixo?.windowDock?.gnomeExtension('remove').then((resposta) => resposta.ok && reconferir())}
+                />
+              </HeaderMenuGroup>
+            )}
           </HeaderMenu>
         </div>
       ) : sistema.picker ? (
@@ -212,6 +252,8 @@ export function EncaixarJanela({
           </HeaderMenu>
         </div>
       )}
+      {!sistema.available && sistema.reason && <p role="status">{sistema.reason}</p>}
+      {!sistema.available && sistema.extension && sistema.extension !== 'active' && <ExtensaoDoGnome estado={sistema.extension} aoMudar={reconferir} />}
       {falha && (
         <p role="alert" className="text-amber-300">
           {falha}
@@ -305,7 +347,12 @@ export function JanelaEncaixada({ paneId, telaCheia, encaixe }: { paneId: string
           {t('agentes.janela.mostrar')}
         </button>
       )}
-      <p>{t(ocupado ? 'agentes.janela.atalhoOcupado' : 'agentes.janela.voltar', { teclas })}</p>
+      <p>
+        {ocupado
+          ? t('agentes.janela.atalhoOcupado', { teclas })
+          : // No Linux nem todo ambiente tem atalho global (sway, GNOME antigo): o clique sempre volta.
+            t(window.felixo?.platform === 'linux' ? 'agentes.janela.voltarOuClique' : 'agentes.janela.voltar', { teclas })}
+      </p>
     </div>
   )
 }

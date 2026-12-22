@@ -91,7 +91,8 @@
       "**/node_modules/node-pty/**",
       "native/felixo-vault/*.node",
       "electron/services/window-dock/*.ps1",
-      "electron/services/window-dock/*.jxa"
+      "electron/services/window-dock/*.jxa",
+      "electron/services/window-dock/linux/*.py"
     ],
     "beforePack": "scripts/bundle-npm-runtime.cjs",
     "afterPack": "scripts/fix-native-pty-permissions.cjs",

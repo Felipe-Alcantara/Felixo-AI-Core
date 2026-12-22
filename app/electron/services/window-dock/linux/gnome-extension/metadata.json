@@ -1,0 +1,8 @@
+{
+  "uuid": "janelas@felixo-ai-core",
+  "name": "Felixo AI Core: encaixar janelas",
+  "description": "Deixa o Felixo AI Core mover, redimensionar e minimizar a janela encaixada num painel. Só responde ao Felixo.",
+  "version": 1,
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://github.com/Felipe-Alcantara/Felixo-AI-Core"
+}

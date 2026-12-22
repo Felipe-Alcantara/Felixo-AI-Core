@@ -144,7 +144,7 @@ describe('janela de outro programa no painel vazio', () => {
     expect(screen.queryByRole('button', { name: 'Encaixar janela' })).toBeNull()
     window.felixo = { platform: 'linux', windowDock } as unknown as Window['felixo']
     tela.rerender(<Painel telaCheia={false} />)
-    expect(screen.getByText(/Em tela cheia dá para ver aqui, ao vivo,/)).toBeTruthy()
+    expect(screen.getByText(/Em tela cheia dá para encaixar ou ver ao vivo, aqui,/)).toBeTruthy()
   })
 
   it('no macOS só pede a Acessibilidade no clique, explica e passa a encaixar quando ela chega', async () => {
@@ -186,6 +186,28 @@ describe('janela de outro programa no painel vazio', () => {
     await assentar()
     expect(screen.getByRole('status').textContent).toMatch(/desligada.*remova o Felixo AI Core da lista/s)
     expect(requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('no GNOME sem a extensão explica, oferece instalar e passa a mandar entrar de novo', async () => {
+    let instalada = false
+    const availability = async () =>
+      instalada
+        ? { available: false, extension: 'inactive' as const, reason: 'Saia da sessão e entre de novo.' }
+        : { available: false, extension: 'missing' as const, reason: 'Encaixar precisa de uma extensão.' }
+    const gnomeExtension = vi.fn(async () => {
+      instalada = true
+      return { ok: true }
+    })
+    window.felixo = { platform: 'linux', windowDock: { ...windowDock, availability, gnomeExtension, liveSources: async () => ({ ok: true, windows: [] }) } } as unknown as Window['felixo']
+    render(<Painel />)
+    await assentar()
+    expect(screen.getByText('Encaixar precisa de uma extensão.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mostrar janela ao vivo' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Instalar extensão do GNOME' }))
+    await assentar()
+    expect(gnomeExtension).toHaveBeenCalledWith('install')
+    expect(screen.getByText('Saia da sessão e entre de novo.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remover extensão do GNOME' })).toBeTruthy()
   })
 
   it('o aviso vai para um canto livre e, sem canto, sai pelo sistema uma vez', () => {

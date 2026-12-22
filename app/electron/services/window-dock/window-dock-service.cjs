@@ -17,6 +17,8 @@
  *   release(id)           devolve o retângulo original
  *   releaseAll()
  *   dispose()
+ *   toScreen?(win, screen, rect)   quando o retângulo do painel não é em pixels do monitor
+ *   focusHost?()                   onde o app sozinho não consegue vir para a frente
  *   onEvent(fn)           { type: 'closed', id } | { type: 'size', id, tooBig } | { type: 'lost' }
  *
  * Títulos de janela são dado da pessoa: não vão para log.
@@ -29,6 +31,18 @@ const TECLAS = { Mod: 'CommandOrControl', ArrowLeft: 'Left', ArrowRight: 'Right'
 function toAccelerator(shortcut) {
   if (typeof shortcut !== 'string' || !/^(Mod\+)?(Alt\+)?(Shift\+)?[^+\s]+$/.test(shortcut) || !/^(Mod|Alt)\+/.test(shortcut)) return null
   return shortcut.split('+').map((part) => TECLAS[part] ?? part).join('+')
+}
+
+/** Retângulo ampliado por `k` a partir de `origin`, arredondando as bordas e não o tamanho. */
+function scaleRect(rect, k, origin = { x: 0, y: 0 }) {
+  const left = Math.round(origin.x + rect.x * k)
+  const top = Math.round(origin.y + rect.y * k)
+  return {
+    x: left,
+    y: top,
+    width: Math.round(origin.x + (rect.x + rect.width) * k) - left,
+    height: Math.round(origin.y + (rect.y + rect.height) * k) - top,
+  }
 }
 
 function readRect(rect) {
@@ -137,4 +151,4 @@ function createWindowDockService({ adapter, toScreen = (rect) => rect, notify = 
   }
 }
 
-module.exports = { createWindowDockService, toAccelerator }
+module.exports = { createWindowDockService, scaleRect, toAccelerator }

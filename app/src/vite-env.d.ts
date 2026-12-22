@@ -1281,8 +1281,11 @@ declare global {
         /**
          * `picker`: quem escolhe a janela da imagem ao vivo é o seletor do sistema (Wayland).
          * `accessibility`: só no macOS, se o Felixo tem a permissão de Acessibilidade.
+         * `extension`: só no GNOME com Wayland, o estado da extensão que deixa mover janela.
          */
-        availability: () => Promise<{ available: boolean; reason?: string; picker?: boolean; accessibility?: boolean }>
+        availability: () => Promise<{ available: boolean; reason?: string; picker?: boolean; accessibility?: boolean; extension?: 'active' | 'inactive' | 'missing' }>
+        /** Instala ou remove a extensão do GNOME; o processo principal pede a confirmação. */
+        gnomeExtension: (action: 'install' | 'remove') => Promise<{ ok: boolean; message?: string }>
         requestPermission: () => Promise<{ granted: boolean }>
         openPermission: () => Promise<void>
         list: () => Promise<{ ok: boolean; windows?: { id: string; title: string; app: string; unavailable?: string }[]; message?: string }>
