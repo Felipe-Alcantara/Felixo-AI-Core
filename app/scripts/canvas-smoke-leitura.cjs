@@ -348,7 +348,7 @@ function criarSessaoDaLeitura(deps) {
     const terminal = TERMINALS[1]
     await abrirGaveta(passo, terminal)
     await maximizar(passo)
-    await tocarGravacao(passo, terminal, 'Documentação (https://example.com/docs)')
+    await tocarGravacao(passo, terminal, 'documentação (https://example.com/docs)')
     await selecionarAba(passo, 'leitura')
     const leitura = await esperarLeitura(passo, 'a Leitura do Codex não mostrou a resposta', (estado) =>
       estado.headings.includes('Resumo') && estado.tableHeaders.join('|') === 'Nome|Valor')

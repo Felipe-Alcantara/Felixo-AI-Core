@@ -29,8 +29,8 @@ export type ReadingProfile = {
   isStatusLine(line: ReadingLine): boolean
 }
 
-/** Cinzas que Claude e Codex usam no rodapé, no status e nas bordas. */
-const MUTED_COLORS = new Set(['#999999', '#888888', '#808080', '#505050', 'p8', 'p242', 'p244', 'p245', 'p246'])
+/** Cinzas que Claude e Codex usam no rodapé, no status e nas bordas (`#a8a8a8` é o do Claude 2.1.355). */
+const MUTED_COLORS = new Set(['#999999', '#a8a8a8', '#888888', '#808080', '#505050', 'p8', 'p242', 'p244', 'p245', 'p246'])
 
 /** A linha só tem texto apagado (cinza ou `dim`), e tem letra ou número. */
 export function isMutedTextLine(line: ReadingLine): boolean {
@@ -52,6 +52,9 @@ const CODEX_TIMESTAMP = /^\s*\d{1,2}:\d{2}(?:\s?[AP]M)?\s*$/
 /** Quadro do spinner do Claude seguido do verbo do momento ("✻ Churned for 4s"). */
 const CLAUDE_SPINNER = /^[✻✶✳✢✽·*] \S/
 
+/** Tempo com que o Codex 0.180 fecha uma resposta ("Worked for 3s • 10:38"). */
+const CODEX_WORKED = /^\s*Worked for (?:\d+[hms] ?)+(?:•.*)?$/
+
 /** Contador do Codex enquanto trabalha: "• Working (11s • esc to interrupt)". */
 const CODEX_WORKING = /\(\d+[hms][^)]*esc to interrupt\)/
 
@@ -66,7 +69,8 @@ export const READING_PROFILES: Record<ReadingProfileId, ReadingProfile> = {
     id: 'claude',
     userMarkers: ['❯'],
     agentMarkers: ['●'],
-    noticeMarkers: [],
+    // Desde o 2.1.355, erro e interrupção vêm com `∷` na coluna 0; antes, o erro era uma fala `●`.
+    noticeMarkers: ['∷'],
     isStatusLine: (line) =>
       CLAUDE_SPINNER.test(line.text) ||
       (line.text.startsWith(' '.repeat(RIGHT_ALIGNED_INDENT)) && isMutedTextLine(line)),
@@ -76,7 +80,8 @@ export const READING_PROFILES: Record<ReadingProfileId, ReadingProfile> = {
     userMarkers: ['›'],
     agentMarkers: ['•'],
     noticeMarkers: ['■'],
-    isStatusLine: (line) => CODEX_WORKING.test(line.text) || (CODEX_TIMESTAMP.test(line.text) && isMutedTextLine(line)),
+    isStatusLine: (line) =>
+      CODEX_WORKING.test(line.text) || ((CODEX_TIMESTAMP.test(line.text) || CODEX_WORKED.test(line.text)) && isMutedTextLine(line)),
   },
   gemini: {
     id: 'gemini',

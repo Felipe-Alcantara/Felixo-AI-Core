@@ -28,6 +28,12 @@ test('as gravações do repositório de cada provedor têm versão', () => {
   }
 })
 
+test('o Codex confere só as gravações da Leitura', () => {
+  const { ignore } = PROVIDERS.find((item) => item.provider === 'codex')
+  const names = fixtureVersions('codex', undefined, ignore).map((fixture) => fixture.name)
+  assert.deepEqual(names.sort(), ['codex-cancelamento', 'codex-erro', 'codex-resposta', 'codex-retomada'])
+})
+
 test('o Gemini confere as gravações sintéticas e deixa de fora a recusa real da 0.62.0', () => {
   assert.ok(PROVIDERS.some((item) => item.provider === 'gemini'))
   const names = fixtureVersions('gemini', undefined, ['gemini-erro']).map((fixture) => fixture.name)

@@ -1409,15 +1409,17 @@ de célula (título em negrito, código com cor de sintaxe, tabela com traços),
 Módulos, em `src/features/canvas/terminal/reading/`:
 
 - `reading-lines.ts`: lê o buffer (`IBuffer`) em linhas lógicas com segmentos
-  de estilo; junta as linhas que o xterm quebrou por largura. O leitor é
+  de estilo; junta as linhas que o xterm quebrou por largura, menos as falsas
+  continuações que o ConPTY do Windows marca (depois de linha em branco, de
+  régua ou de linha preenchida com espaços seguida de linha recuada). O leitor é
   incremental (o histórico acima de `baseY` não muda; o cache cai quando o
   buffer troca, encolhe, muda de largura ou desloca) e guarda no máximo 2.000
   linhas (`droppedLines` diz quantas ficaram só no terminal).
 - `reading-profiles.ts`: como cada CLI marca as falas e o status. Só ganha
-  perfil a CLI gravada em `__fixtures__/terminal-output` (Claude Code 2.1.286,
-  nas telas clássica e cheia, e Codex 0.156.1) ou, no Gemini CLI 0.69, com um
-  servidor falso (`synthetic: true`, `scripts/fake-gemini-backend.cjs`); o resto
-  (Antigravity, OpenCode, Hermes, Openia, shell) usa o perfil `texto`.
+  perfil a CLI gravada em `__fixtures__/terminal-output` (Claude Code, nas telas
+  clássica e cheia, Codex e Gemini CLI, nas versões de
+  `reading-tested-versions.ts`); o resto (Antigravity, OpenCode, Hermes, Openia,
+  shell) usa o perfil `texto`.
 - `reading-blocks.ts`: divide a tela em falas (pessoa, agente, aviso; o que vem
   antes da primeira marca e a caixa de digitação ficam de fora) e a fala do
   agente em blocos. `sameReadingContent` confere se os blocos têm o mesmo texto
@@ -1444,10 +1446,13 @@ igual ao da tela em todo ponto do stream; leitor incremental igual ao novo;
 fuzz de bytes quaisquer; propriedades do escape; sessão F do smoke, com o PTY
 roteirizado tocando as gravações (`__felixo_smoke_gravacao_<nome>__`). As
 gravações saem de `scripts/record-terminal-fixture.cjs`, que roda a CLI real
-num PTY com a conta de quem grava, anonimiza e se recusa a salvar segredo,
-plano da conta ou regra de configuração. O Claude é gravado sem as
-configurações do usuário (`--setting-sources project,local`): ao abrir, ele
-imprime avisos sobre as regras de permissão delas.
+num PTY, anonimiza e se recusa a salvar segredo, plano da conta ou regra de
+configuração. Com `--synthetic` (Claude, Codex e Gemini) a CLI usa uma chave
+falsa contra um `scripts/fake-*-backend.cjs`, numa pasta própria: sem conta nem
+uso, só o texto do modelo é inventado, e a fixture sai com `synthetic: true`. O
+`/status` do Codex, com os limites, só se grava com conta real. O Claude é
+gravado sem as configurações do usuário (`--setting-sources project,local`): ao
+abrir, ele imprime avisos sobre as regras de permissão delas.
 
 O que o Claude anuncia por OSC 7501 (trabalhando, permissão, pergunta, repouso)
 está em `claude-estado.json`, gravado com `--synthetic`: a CLI real, com chave
