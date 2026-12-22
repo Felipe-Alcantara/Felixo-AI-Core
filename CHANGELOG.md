@@ -30,6 +30,11 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - Um prompt do catálogo que você editou aparece uma vez só no Chat, com o botão "Restaurar padrão".
 - As CLIs instaladas pelo app são consertadas na abertura quando ficam incompletas, e a versão anterior volta se a atualização falhar.
 - As últimas colunas do terminal não saem mais cortadas, e a barra de rolagem aparece sozinha no Claude Code e no Codex.
+- Recolher a gaveta do terminal não apaga mais o que você estava digitando.
+- Com o canvas travado, os botões de remover aparecem desativados e dizem o motivo.
+- Um preset recebido de outra pessoa chega sempre com o acesso total desligado, e o app avisa quais prompts faltam.
+- Exportar um prompt em .md leva os campos do gerador, e ele continua com "Editar no gerador" depois de importado.
+- O painel de aprovações mostra quando o Claude Code para pedindo permissão no terminal, com um botão para ir até ele, e os avisos de horário agendado.
 
 Ficaram de fora os ajustes internos de testes, de integração contínua e de release. Estão no `git log`.
 
