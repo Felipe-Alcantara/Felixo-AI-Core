@@ -203,7 +203,8 @@ export function SuperficieDestacavel({ id, titulo, aviso, marcador, aoVoltar, ch
               destacar()
             }}
           >
-            {destacada && <BarraDestacada auxId={auxId} porCima={registro?.porCima ?? false} onPorCima={(valor) => marcarPorCima(id, valor)} onVoltar={voltar} />}
+            {/* Só com a janela aberta: a barra pede o "Manter por cima" ao montar, e antes disso não há janela a quem aplicar. */}
+            {destacada && documento && <BarraDestacada auxId={auxId} porCima={registro?.porCima ?? false} onPorCima={(valor) => marcarPorCima(id, valor)} onVoltar={voltar} />}
             {children}
           </div>
         </SuperficieContexto.Provider>,
