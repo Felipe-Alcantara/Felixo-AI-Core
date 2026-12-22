@@ -357,7 +357,7 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
   try {
     const comum = service.sessionLaunch()
     assert.equal(path.basename(comum.settingsPath), 'session-settings.json')
-    // Sem pedir nada, só o Gmail do claude.ai entra: enviar fica negado e escrever pergunta.
+    // Sem pedir nada, só os conectores do Google entram: enviar fica negado e escrever pergunta.
     assert.deepEqual(ler(comum).permissions, googlePermissions(false))
     const comEnvio = service.sessionLaunch({ gmailComEnvio: true })
     // Arquivo próprio e fora da limpeza semanal: o terminal aberto há semanas não perde a pergunta.

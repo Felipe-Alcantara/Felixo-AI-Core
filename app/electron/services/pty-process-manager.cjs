@@ -260,7 +260,7 @@ class PtyProcessManager {
    * terminal no ambiente (o script grava `sessions/<id>.json`). Fica fora de `args`, que é o
    * que o renderer pediu e o que a retomada lê. Fora do Claude devolve os argumentos como vieram.
    * Se o arquivo não puder ir (`--settings` do usuário, falha), o Claude abre sem o que pediria
-   * confirmação (Gmail, `confirmar` e `perguntar` dos MCPs), com aviso no terminal. Com
+   * confirmação (Gmail, Drive, Agenda, `confirmar` e `perguntar` dos MCPs), com aviso no terminal. Com
    * `confirmRisky` ele não abre, nunca em silêncio sem as regras.
    *
    * @returns {string[]}
@@ -278,7 +278,7 @@ class PtyProcessManager {
         mcp.args.push(`--disallowedTools=${semSim.join(',')}`)
         this.reportLayer(options, 'MCP', `As ferramentas que pedem confirmação ficaram desligadas neste terminal, porque ${why}.`, 'mcp-sem-confirmacao')
       }
-      // Sem o arquivo, as regras do Gmail não chegam: o Claude fica sem o que pediria confirmação.
+      // Sem o arquivo, as regras do Google não chegam: o Claude fica sem o que pediria confirmação.
       return this.claudeSessionLaunch && isClaudeCommandName(options.command) ? [GOOGLE_SEM_CONFIRMACAO, ...args] : args
     }
     if (options.command && !isClaudeCommandName(options.command)) {

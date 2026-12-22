@@ -294,8 +294,8 @@ function createClaudeStatuslineService({
    * `ask`, que pergunta em qualquer modo, e o hook que mostra o aviso e preenche o padrão.
    * `perguntar` acrescenta as dos MCPs que sempre confirmam; com o Zapier entre eles, liga também
    * o gancho que conta as ações dele.
-   * As regras do Gmail do claude.ai entram sempre; `gmailComEnvio` troca o bloqueio de enviar por
-   * pergunta (`claude-google-connectors.cjs`).
+   * As regras do Gmail, do Drive e da Agenda do claude.ai entram sempre; `gmailComEnvio` troca o
+   * bloqueio de enviar e-mail por pergunta (`claude-google-connectors.cjs`).
    */
   function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, gmailComEnvio = false, confirmar = [], perguntar = [], terminalId = null } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
@@ -311,9 +311,9 @@ function createClaudeStatuslineService({
         createClaudeStatuslineScript(capturePath, { sessionsDir }),
         'utf8',
       )
-      const gmail = googlePermissions(gmailComEnvio)
+      const google = googlePermissions(gmailComEnvio)
       const comConfirmacao = confirmar.flatMap((regra) => regra.ferramentas)
-      const ask = [...(confirmRisky ? RISKY_ASK_RULES : []), ...comConfirmacao, ...perguntar, ...gmail.ask]
+      const ask = [...(confirmRisky ? RISKY_ASK_RULES : []), ...comConfirmacao, ...perguntar, ...google.ask]
       const hooks = {}
       if (confirmar.length > 0) {
         fileSystem.writeFileSync(confirmHookPath, fs.readFileSync(path.join(__dirname, 'claude-confirm-hook.cjs'), 'utf8'), 'utf8')
@@ -337,7 +337,7 @@ function createClaudeStatuslineService({
       }
       const content = JSON.stringify({
         ...defaults.settings,
-        permissions: { ...gmail, ask },
+        permissions: { ...google, ask },
         ...(Object.keys(hooks).length > 0 ? { hooks } : {}),
         statusLine: { type: 'command', command: `node ${JSON.stringify(sessionScriptPath)}` },
       })

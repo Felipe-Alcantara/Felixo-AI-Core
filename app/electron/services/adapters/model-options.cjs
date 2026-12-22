@@ -118,7 +118,7 @@ function createClaudeOptionArgs(context = {}) {
   const args = context.coordinatorOnly === true
     ? ['--tools', '', '--strict-mcp-config']
     : context.accessLevel === 'read' ? [...CLAUDE_READ_ONLY_ARGS] : []
-  // Sem tela, ninguém confirma um envio pelo Gmail do claude.ai.
+  // Sem tela, ninguém confirma um envio pelo Gmail nem uma mudança no Drive ou na Agenda do claude.ai.
   args.push(GOOGLE_SEM_CONFIRMACAO)
   const reasoningEffort = getReasoningEffort(context, CLAUDE_REASONING_EFFORTS)
   const permissionMode = getClaudePermissionMode(context)
