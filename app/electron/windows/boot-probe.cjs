@@ -21,6 +21,8 @@ const { appRoot } = require('../core/paths.cjs')
 const PROBE_DELAY_MS = 6_000
 const NEVER_LOADED_MS = 15_000
 const CAPTURE_TIMEOUT_MS = 5_000
+/** Trocar de tela (abrir o Chat) deixa a janela escura por uns 300 ms: só o preto que continua é defeito. */
+const CONFIRM_DARK_MS = 2_000
 /** Abaixo disto a captura é preta (medido: preta 0,0005; interface 0,008 ou mais). */
 const DARK_FRACTION = 0.002
 
@@ -31,7 +33,7 @@ function watchBoot(win, { log, agendar = (task, ms) => setTimeout(task, ms).unre
   const record = (level, message, details) =>
     log({ level, scope: 'main:boot-probe', message, details: { carga: loads, ms: now() - start, ...details } })
 
-  async function probe() {
+  async function probe(confirmando = false) {
     if (win.isDestroyed()) return
     const janela = { visivel: win.isVisible(), minimizada: win.isMinimized() }
     try {
@@ -42,7 +44,9 @@ function watchBoot(win, { log, agendar = (task, ms) => setTimeout(task, ms).unre
       // Janela escondida ou minimizada não pinta: preto ali não é defeito.
       const preta = janela.visivel && !janela.minimizada && fracaoClara < DARK_FRACTION
       record(pronto && !preta ? 'info' : 'warn', 'sonda', { ...janela, pronto, fracaoClara })
-      if (pronto && preta) recover('janela-preta')
+      if (!pronto || !preta) return
+      if (confirmando) recover('janela-preta')
+      else agendar(() => probe(true), CONFIRM_DARK_MS)
     } catch (error) {
       const erro = error?.message ?? String(error)
       record('warn', 'sonda', { ...janela, erro })
@@ -76,7 +80,7 @@ function watchBoot(win, { log, agendar = (task, ms) => setTimeout(task, ms).unre
     loads += 1
     record('info', 'carregou', {})
     void conferirPonte()
-    agendar(probe, PROBE_DELAY_MS)
+    agendar(() => probe(), PROBE_DELAY_MS)
   })
   win.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
     if (isMainFrame) record('error', 'falha de carga', { code, description, url })
