@@ -57,15 +57,15 @@ function criarPerfis(quantidade) {
   })
 }
 
-/** O índice da conta, lido da pasta do perfil que a consulta recebeu. */
+/** O índice da conta, lido da pasta do perfil que a consulta recebeu (o terminal de quem roda pode trazer a pasta de outra conta). */
 function indiceDoPerfil(env) {
-  const pasta = env?.CLAUDE_CONFIG_DIR ?? env?.CODEX_HOME ?? ''
+  const pasta = [env?.CLAUDE_CONFIG_DIR, env?.CODEX_HOME].find((valor) => valor?.startsWith('/perfis/')) ?? ''
   return Number(/-(\d+)$/.exec(pasta)?.[1] ?? Number.NaN)
 }
 
 function loginOk(env) {
   const indice = indiceDoPerfil(env)
-  return env?.CLAUDE_CONFIG_DIR
+  return env?.CLAUDE_CONFIG_DIR?.startsWith('/perfis/')
     ? { ok: true, stdout: JSON.stringify({ loggedIn: true, email: `c${indice}@example.com`, subscriptionType: 'pro' }), stderr: '' }
     : { ok: true, stdout: `Logged in using ChatGPT\nAccount: x${indice}@example.com`, stderr: '' }
 }
