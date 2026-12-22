@@ -613,6 +613,8 @@ function CanvasInner({
   // com o mesmo valor não renderiza e o painel fecharia contra o pedido.
   const openTool = useCallback((tool: CanvasTool) => {
     if (focusDetachedTool(tool)) return
+    // Os detalhes do terminal ocupam o mesmo lugar: saem para a ferramenta aparecer.
+    setDetailsTerminalId(null)
     setActiveTool(tool)
     setToolOpenRequest((current) => current + 1)
   }, [])
@@ -3039,6 +3041,7 @@ function CanvasInner({
           }
           if (focusDetachedTool(tool)) return
           if (shouldShowPinHint(tool, drawerOutsideCloseAtRef.current, Date.now())) setPinHint(true)
+          if (activeTool !== tool) setDetailsTerminalId(null)
           setActiveTool((current) => (current === tool ? null : tool))
         }}
         sidebarCollapsed={sidebarCollapsed}
@@ -3094,7 +3097,10 @@ function CanvasInner({
           key={tool}
           id={`tool:${tool}`}
           titulo={`${TOOL_LABELS[tool]} — Felixo AI Core`}
-          aoVoltar={() => setActiveTool(tool)}
+          aoVoltar={() => {
+            setDetailsTerminalId(null)
+            setActiveTool(tool)
+          }}
         >
           {tool === 'notifications' ? (
             <CanvasPanel

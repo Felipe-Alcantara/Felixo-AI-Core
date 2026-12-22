@@ -1684,6 +1684,7 @@ macOS e no Windows, para que o pedido chegue ao painel correto.
   clicar num resultado leva a vista até o bloco e o seleciona. É só busca: não
   executa comandos. Com o painel já aberto ou recolhido, o `Ctrl+K` e o campo do
   topo expandem o painel e voltam ao campo, com o termo anterior selecionado.
+- **Detalhes do terminal e ferramentas:** os dois abrem no mesmo lugar. Abrir uma ferramenta (a Busca, as Notificações etc.) fecha os detalhes; nada se perde, e eles voltam pelo botão **Ver detalhes do terminal** do bloco. Com a ferramenta já aberta, os detalhes aparecem por cima dela. Para ver os dois ao mesmo tempo, leve a ferramenta para uma janela própria.
 - **Selecionar / Mover tela:** o botão da barra (ou a tecla `Q`, com o canvas em foco) alterna entre arrastar uma caixa de seleção e arrastar a tela. Dentro do conteúdo de um bloco (nota, terminal, arquivo), o arrasto não move a tela — interaja normalmente com o bloco.
 - **Scroll:** a roda do mouse sobre o conteúdo de um bloco rola o conteúdo; sobre o fundo do canvas, controla o zoom.
 - **Ver tudo:** enquadra todos os blocos na tela de uma vez.

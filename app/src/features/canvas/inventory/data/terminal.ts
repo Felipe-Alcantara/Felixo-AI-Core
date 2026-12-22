@@ -574,14 +574,8 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarDetalhesDoTerminalComFerramenta' },
       { file: 'src/features/canvas/components/TerminalDetailsPanel.test.tsx' },
     ],
-    gaps: [
-      {
-        what: 'O painel é um CanvasPanel (absolute top-16) aberto fora de activeTool: com uma ferramenta aberta, os dois ocupam o mesmo lugar e só o focus-within z-30 decide quem fica por cima. Medido com Buscar em 768 e 1280 px: a sobreposição é de 239 × 109 px e de 282 × 109 px (canvas-smoke-sobreposicoes.cjs → checarDetalhesDoTerminalComFerramenta). Defeito conhecido: qual fica por cima, ou se os detalhes fecham, é decisão do Felipe.',
-        risk: 'médio',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
-    ],
-    overlap: 'CanvasPanel absolute top-16 z-20 (focus-within z-30), à direita da sidebar; disputa a largura pelo coordenador de superfícies, mas não a posição com o painel de ferramenta aberto ao mesmo tempo.',
+    gaps: [],
+    overlap: 'CanvasPanel absolute top-16 z-20 (focus-within z-30), à direita da sidebar, no mesmo lugar do painel de ferramenta: abrir uma ferramenta fecha os detalhes; abrir os detalhes com uma ferramenta já aberta os deixa por cima dela, que continua montada. Com a ferramenta em janela própria, os dois ficam à vista.',
   },
   {
     id: 'terminal-menu',

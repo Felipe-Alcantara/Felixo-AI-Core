@@ -44,7 +44,6 @@ const VIEWPORTS_DOS_RISCOS = [
  */
 const DEFEITOS_CONHECIDOS = [
   { risco: 'sidebar-expandida', tipo: 'faixa-do-canvas-curta', task: TASK_SOBREPOSICOES, when: (caso) => caso.width <= 320 },
-  { risco: 'detalhes-e-ferramenta', tipo: 'detalhes-e-ferramenta-no-mesmo-lugar', task: TASK_SOBREPOSICOES },
   { risco: 'menu-perfil-acompanha-zoom', tipo: 'menu-nao-acompanha-o-zoom', task: TASK_SOBREPOSICOES },
   // Medido em 20/11/2026 com os três avisos de baixo juntos (sugestão do Modo Performance, instalação das CLIs, link que não abriu):
   // cada um é fixed por conta própria, sem pilha comum. Falta uma pilha única de avisos; ver a task de bug aberta no Notion.
@@ -493,7 +492,7 @@ async function checarPainelDeFerramentaSobPilulaDeZoom(page) {
 
 /**
  * Risco: `terminal.ts` → detalhes do terminal (CanvasPanel em top-16) e uma ferramenta
- * ocupam o mesmo lugar: só o focus-within decide quem fica por cima.
+ * ocupam o mesmo lugar: abrir a ferramenta tem de fechar os detalhes.
  */
 async function checarDetalhesDoTerminalComFerramenta(page) {
   const resultados = []
@@ -507,6 +506,7 @@ async function checarDetalhesDoTerminalComFerramenta(page) {
     await page.locator(detalhes).waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
     await page.locator('[data-canvas-tool-trigger="search"]').first().dispatchEvent('click')
     await page.locator(busca).waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
+    await page.locator(detalhes).waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS })
     const medidas = await lerCaixas(page, { detalhes, busca })
     const problemas = []
     const cobre = sobreposicao(medidas.detalhes, medidas.busca)
@@ -514,8 +514,6 @@ async function checarDetalhesDoTerminalComFerramenta(page) {
     resultados.push(resultado('detalhes-e-ferramenta', caso, medidas, problemas))
     await page.locator(`${busca} button[aria-label^="Fechar painel"]`).first().dispatchEvent('click')
     await page.locator(busca).waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS })
-    await page.locator(`${detalhes} button[aria-label^="Fechar painel"]`).first().dispatchEvent('click')
-    await page.locator(detalhes).waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS })
   }
   return resultados
 }
