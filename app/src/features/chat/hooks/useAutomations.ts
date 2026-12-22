@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { defaultAutomations } from '../../shared/data/automations'
+import { resolveVisiblePrompts } from '../../canvas/services/prompt-overrides'
 import {
   createAutomationId,
   deleteAutomationFromBackend,
@@ -23,8 +24,9 @@ export function useAutomations() {
   )
   const userEditedRef = useRef(false)
 
+  // Um prompt do catálogo editado no canvas tem o id do original: entra no lugar dele.
   const automations = useMemo(
-    () => [...defaultAutomations, ...customAutomations],
+    () => resolveVisiblePrompts(defaultAutomations, customAutomations),
     [customAutomations],
   )
 

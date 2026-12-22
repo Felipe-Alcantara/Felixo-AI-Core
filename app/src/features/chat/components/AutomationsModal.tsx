@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Play, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { Play, Plus, RotateCcw, Sparkles, Trash2, X } from 'lucide-react'
 import { AUTOMATION_SCOPE_LABELS } from '../../shared/types/automations'
+import { defaultAutomations } from '../../shared/data/automations'
+import { buildPresetIds } from '../../canvas/services/prompt-overrides'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import type { AutomationDefinition, AutomationScope } from '../types'
 import { DialogResizeHandles } from '../../shared/dialog/DialogResizeHandles'
@@ -30,6 +32,9 @@ const scopeOptions: Array<{ value: AutomationScope; label: string }> = [
   { value: 'git', label: 'Git' },
   { value: 'chat', label: 'Chat' },
 ]
+
+// Apagar a edição de um prompt do catálogo devolve o original: o botão diz "Restaurar padrão".
+const catalogIds = buildPresetIds(defaultAutomations)
 
 export function AutomationsModal({
   isOpen,
@@ -151,12 +156,18 @@ export function AutomationsModal({
                     {!automation.isDefault && (
                       <button
                         type="button"
-                        title="Remover automação"
+                        title={catalogIds.has(automation.id) ? 'Restaurar padrão' : 'Remover automação'}
                         onClick={() => onRemoveAutomation(automation.id)}
                         className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-theme-error/10 hover:text-theme-error"
                       >
-                        <Trash2 size={14} aria-hidden="true" />
-                        <span className="sr-only">Remover automação</span>
+                        {catalogIds.has(automation.id) ? (
+                          <RotateCcw size={14} aria-hidden="true" />
+                        ) : (
+                          <Trash2 size={14} aria-hidden="true" />
+                        )}
+                        <span className="sr-only">
+                          {catalogIds.has(automation.id) ? 'Restaurar padrão' : 'Remover automação'}
+                        </span>
                       </button>
                     )}
                     <button
