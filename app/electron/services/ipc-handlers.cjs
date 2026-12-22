@@ -101,12 +101,16 @@ const terminalSessionParents = new Map()
 const modelAvailabilityRegistry = createModelAvailabilityRegistry()
 // Conta em que cada thread do chat rodou por último (Login do sistema = sem entrada).
 const threadAccounts = new Map()
-// Só estas CLIs perguntam antes de agir; as de uma resposta (Claude -p, codex exec, gemini) seguem com acesso total.
-const PERMISSION_ASKING_CLI_TYPES = new Set(['codex-app-server', 'gemini-acp'])
+// Só estas CLIs perguntam antes de agir; as de uma resposta (codex exec, gemini) seguem com acesso total.
+const PERMISSION_ASKING_CLI_TYPES = new Set(['claude', 'codex-app-server', 'gemini-acp'])
 
 /** "Confirmar ações sensíveis" vale para este pedido? */
 function confirmsSensitiveActions(settings, cliType) {
-  return settings?.requireConfirmationForSensitiveActions === true && PERMISSION_ASKING_CLI_TYPES.has(cliType)
+  if (settings?.requireConfirmationForSensitiveActions !== true || !PERMISSION_ASKING_CLI_TYPES.has(cliType)) {
+    return false
+  }
+  // A opção geral vem ligada, e o padrão do Claude segue acesso total: ele só pergunta se a pessoa marcar.
+  return cliType !== 'claude' || settings.requireConfirmationForClaude === true
 }
 let chatAccountResolver = null
 let getAccountChainService = () => null
@@ -135,7 +139,7 @@ function createSpawnPermissionContext({ role, settings, cliType, registry }) {
   const coordinatorOnly = role === 'orchestrator'
   return {
     coordinatorOnly,
-    // Ligado, Codex App Server e Gemini ACP abrem num modo que pergunta em vez de aprovar sozinhos.
+    // Ligado, a CLI abre num modo que pergunta em vez de aprovar sozinha.
     confirmSensitiveActions: coordinatorOnly || confirmsSensitiveActions(settings, cliType),
     ...(coordinatorOnly ? {} : chatMcpContext(cliType, registry)),
   }

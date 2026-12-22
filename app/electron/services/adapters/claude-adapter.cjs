@@ -63,6 +63,11 @@ function getPersistentSpawnArgs(context = {}) {
 
   args.push(...createClaudeOptionArgs(context))
 
+  // "Confirmar ações sensíveis": o pedido de permissão sai no stdout e a resposta volta no stdin.
+  if (context.confirmSensitiveActions === true) {
+    args.push('--permission-prompt-tool', 'stdio')
+  }
+
   if (context.providerSessionId) {
     args.push('--resume', context.providerSessionId)
   }
@@ -117,8 +122,73 @@ function canResume(context = {}) {
   return Boolean(context.providerSessionId || context.threadId)
 }
 
+// Ferramenta → título do card, campo que a pessoa precisa ler e tipo no vocabulário do ACP.
+const CLAUDE_TOOL_CARDS = {
+  Bash: ['O Claude quer rodar um comando', 'command', 'execute'],
+  PowerShell: ['O Claude quer rodar um comando', 'command', 'execute'],
+  Edit: ['O Claude quer alterar um arquivo', 'file_path', 'edit'],
+  Write: ['O Claude quer gravar um arquivo', 'file_path', 'edit'],
+  NotebookEdit: ['O Claude quer alterar um notebook', 'notebook_path', 'edit'],
+  WebFetch: ['O Claude quer abrir um endereço', 'url', 'fetch'],
+}
+const CLAUDE_FIELD_LABELS = { command: 'Comando', file_path: 'Arquivo', notebook_path: 'Arquivo', url: 'Endereço' }
+const CLAUDE_INPUT_PREVIEW_CHARS = 2000
+
+/** O que a pessoa lê no card. Ferramenta sem campo conhecido (MCP, por exemplo) mostra a entrada inteira. */
+function describeToolRequest(toolName, input) {
+  const [title, field, kind = 'other'] = CLAUDE_TOOL_CARDS[toolName] ?? [`O Claude quer usar a ferramenta ${toolName}`]
+  if (typeof input[field] === 'string') {
+    return { title, detail: `${CLAUDE_FIELD_LABELS[field]}: ${input[field]}`, kind }
+  }
+  const json = JSON.stringify(input)
+  const detail = json.length > CLAUDE_INPUT_PREVIEW_CHARS ? `${json.slice(0, CLAUDE_INPUT_PREVIEW_CHARS)}… (cortado)` : json
+  return { title, detail, kind }
+}
+
+/** O Claude espera resposta para todo `control_request`; sem ela o turno fica parado. */
+function parseControlRequest(payload) {
+  const request = payload.request ?? {}
+  const respond = (response) =>
+    `${JSON.stringify({ type: 'control_response', response: { request_id: payload.request_id, ...response } })}\n`
+
+  if (request.subtype !== 'can_use_tool') {
+    return {
+      type: 'control',
+      responseInput: respond({ subtype: 'error', error: 'O Felixo AI Core não atende este pedido.' }),
+      notice: { title: 'Pedido do Claude recusado', detail: `O app não atende o pedido ${request.subtype}.` },
+    }
+  }
+
+  const input = request.input && typeof request.input === 'object' ? request.input : {}
+  const deny = (message) => respond({ subtype: 'success', response: { behavior: 'deny', message } })
+
+  // A pergunta de opções espera a escolha, e o card só tem sim e não.
+  if (request.tool_name === 'AskUserQuestion') {
+    return {
+      type: 'control',
+      responseInput: deny('O app não mostra perguntas de opções aqui. Faça a pergunta em texto, na resposta.'),
+    }
+  }
+
+  const refusal = 'A pessoa recusou este pedido no Felixo AI Core.'
+  return {
+    type: 'control',
+    responseInput: respond({ subtype: 'success', response: { behavior: 'allow', updatedInput: input } }),
+    permission: {
+      ...describeToolRequest(request.tool_name, input),
+      denyInput: deny(refusal),
+      denyWithReason: (reason) => deny(`${refusal} Motivo: ${reason}`),
+    },
+  }
+}
+
 function parseLine(line) {
   const payload = JSON.parse(line)
+
+  if (payload.type === 'control_request') {
+    return parseControlRequest(payload)
+  }
+
   const orchestrationEvent = parseOrchestrationEvent(payload)
 
   if (orchestrationEvent) {

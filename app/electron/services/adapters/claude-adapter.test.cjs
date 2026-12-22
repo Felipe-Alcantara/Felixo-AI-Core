@@ -173,6 +173,47 @@ test('claude adapter allows permission mode override from environment', () => {
   }
 })
 
+// Contrato medido com o Claude Code 2.1.355 em `--permission-prompt-tool stdio`, contra um modelo falso local.
+const canUseTool = (tool_name, input) =>
+  adapter.parseLine(JSON.stringify({ type: 'control_request', request_id: 'req-1', request: { subtype: 'can_use_tool', tool_name, input } }))
+const controle = (linha) => JSON.parse(linha).response
+
+test('claude 2.1.355: can_use_tool vira pedido com sim e não no formato control_response', () => {
+  const input = { command: 'rm -rf build', description: 'limpa' }
+  const event = canUseTool('Bash', input)
+  assert.equal(event.type, 'control')
+  assert.deepEqual(controle(event.responseInput), { request_id: 'req-1', subtype: 'success', response: { behavior: 'allow', updatedInput: input } })
+  assert.equal(event.permission.title, 'O Claude quer rodar um comando')
+  assert.equal(event.permission.detail, 'Comando: rm -rf build')
+  assert.equal(controle(event.permission.denyInput).response.behavior, 'deny')
+  assert.match(controle(event.permission.denyWithReason('não apague')).response.message, /Motivo: não apague$/)
+
+  // Ferramenta sem campo conhecido (MCP) mostra a entrada inteira: a pessoa precisa ver o que vai sair.
+  const envio = canUseTool('mcp__zap__send', { url: 'http://x', text: 'oi' })
+  assert.match(envio.permission.detail, /"text":"oi"/)
+})
+
+test('claude 2.1.355: pergunta de opções e pedido desconhecido têm resposta na hora, sem card', () => {
+  const pergunta = canUseTool('AskUserQuestion', { questions: [] })
+  assert.equal(controle(pergunta.responseInput).response.behavior, 'deny')
+  assert.equal(pergunta.permission, undefined)
+
+  const outro = adapter.parseLine(JSON.stringify({ type: 'control_request', request_id: 'req-2', request: { subtype: 'hook_callback' } }))
+  assert.equal(controle(outro.responseInput).subtype, 'error')
+  assert.equal(controle(outro.responseInput).request_id, 'req-2')
+  assert.ok(outro.notice)
+})
+
+test('claude: a confirmação abre o processo em default com --permission-prompt-tool stdio; sem ela, nada muda', () => {
+  const comConfirmacao = adapter.getPersistentSpawnArgs({ confirmSensitiveActions: true, claudePermissionMode: 'bypassPermissions' }).args
+  assert.equal(comConfirmacao[comConfirmacao.indexOf('--permission-mode') + 1], 'default')
+  assert.equal(comConfirmacao[comConfirmacao.indexOf('--permission-prompt-tool') + 1], 'stdio')
+
+  const semConfirmacao = adapter.getPersistentSpawnArgs({}).args
+  assert.equal(semConfirmacao[semConfirmacao.indexOf('--permission-mode') + 1], 'bypassPermissions')
+  assert.equal(semConfirmacao.includes('--permission-prompt-tool'), false)
+})
+
 test('claude adapter defers persistent input on initial spawn', () => {
   const result = adapter.createPersistentInput('Oi')
 

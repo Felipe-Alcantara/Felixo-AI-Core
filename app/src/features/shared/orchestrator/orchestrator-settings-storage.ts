@@ -68,6 +68,7 @@ export const defaultOrchestratorSettings: OrchestratorSettings = {
   maxRuntimeMinutes: 20,
   maxCostEstimate: 0,
   requireConfirmationForSensitiveActions: true,
+  requireConfirmationForClaude: false,
 }
 
 export function loadInitialOrchestratorSettings(): OrchestratorSettings {
@@ -383,6 +384,7 @@ export function normalizeOrchestratorSettings(
       typeof settings.requireConfirmationForSensitiveActions === 'boolean'
         ? settings.requireConfirmationForSensitiveActions
         : defaultOrchestratorSettings.requireConfirmationForSensitiveActions,
+    requireConfirmationForClaude: settings.requireConfirmationForClaude === true,
   }
 }
 

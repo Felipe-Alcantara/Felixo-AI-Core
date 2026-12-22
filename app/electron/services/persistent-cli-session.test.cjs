@@ -342,6 +342,23 @@ test('pergunta de MCP sem a confirmação é recusada na hora, com aviso no pain
   assert.equal(avisos.find((aviso) => aviso.title === 'Pedido de MCP recusado')?.chunk, 'MCP eco: Enviar mesmo?')
 })
 
+test('Claude: a recusa leva o motivo na própria resposta, sem abrir outro turno', async (t) => {
+  const h = permissionHarness(t, { parseLine: require('./adapters/claude-adapter.cjs').parseLine })
+  h.send(true)
+  await h.emit({ type: 'control_request', request_id: 'req-1', request: { subtype: 'can_use_tool', tool_name: 'Bash', input: { command: 'rm -rf build' } } })
+  const [card] = h.manager.listPermissionRequests()
+  assert.equal(card.denyWithReason, undefined, 'função não atravessa o IPC')
+
+  h.manager.respondPermission({ decisionId: card.decisionId, allow: false, reason: 'não apague o build' })
+  assert.match(JSON.parse(h.writes.at(-1)).response.response.message, /Motivo: não apague o build/)
+  assert.match(h.events.at(-1).message, /junto da recusa/)
+
+  const escritas = h.writes.length
+  await h.emit({ type: 'result', subtype: 'success', result: 'ok' })
+  assert.equal(h.writes.length, escritas)
+  assert.equal(h.events.filter((event) => event.type === 'done').length, 1)
+})
+
 test('custo do processo persistente: o total acumulado do Claude vira o custo de cada resposta', async (t) => {
   const h = permissionHarness(t)
   h.send(false)

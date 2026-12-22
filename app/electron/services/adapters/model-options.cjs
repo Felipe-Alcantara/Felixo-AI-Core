@@ -125,7 +125,8 @@ function createClaudeOptionArgs(context = {}) {
 }
 
 function getClaudePermissionMode(context = {}) {
-  if (context.coordinatorOnly === true) return 'default'
+  // No modo que pergunta, vale sobre o padrão (acesso total) e sobre a variável de ambiente.
+  if (context.coordinatorOnly === true || context.confirmSensitiveActions === true) return 'default'
 
   const value = getTrimmedString(
     context.claudePermissionMode ?? process.env[CLAUDE_PERMISSION_MODE_ENV],

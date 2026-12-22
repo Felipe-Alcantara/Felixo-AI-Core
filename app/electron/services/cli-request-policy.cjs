@@ -111,8 +111,9 @@ function normalizeOrchestrationSettings(value) {
     maxRuntimeMinutes: toPositiveIntegerOrUndefined(value.maxRuntimeMinutes),
     // Teto em US$ do que as CLIs informam de custo (0 ou ausente = sem teto).
     maxCostEstimate: toPositiveNumberOrUndefined(value.maxCostEstimate),
-    // Pedido de permissão das CLIs que perguntam (Codex App Server, Gemini ACP) vai ao chat.
+    // Pedido de permissão das CLIs que perguntam (Codex App Server, Gemini ACP) vai ao chat; o Claude é à parte.
     requireConfirmationForSensitiveActions: value.requireConfirmationForSensitiveActions === true,
+    requireConfirmationForClaude: value.requireConfirmationForClaude === true,
   }
 }
 

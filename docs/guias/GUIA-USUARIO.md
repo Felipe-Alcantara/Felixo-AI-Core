@@ -626,14 +626,17 @@ teto vale assim:
 
 **Ações sensíveis.** Com **Pedir confirmação em ações sensíveis** ligado, o Codex App Server roda na
 pasta de trabalho e pede aprovação para sair dela (rede, outra pasta, permissão extra), e o
-Gemini ACP pede permissão a cada ferramenta que muda algo. Cada pedido vira o card
+Gemini ACP pede permissão a cada ferramenta que muda algo. O Claude só entra nisso com a segunda
+caixa, **Pedir confirmação também no Claude** (vem desmarcada: sem ela, ele segue com acesso total
+no chat e no orquestrador); marcada, ele pergunta antes de rodar comando, gravar arquivo ou usar
+ferramenta, menos o que a configuração do próprio Claude já libera. Cada pedido vira o card
 **Permitir?** no chat, com o comando ou a ferramenta, e só segue com **Permitir**. Sem
 resposta em 10 minutos, vale a opção recomendada do pedido, mas só se ela for de leitura ou
 busca; em qualquer outro caso (apagar, mover, enviar, rodar comando, editar, ou pedido sem
 opção recomendada) a permissão é negada. O card e o log registram "aplicada por falta de
 resposta" quando o prazo permitiu. Hoje nenhuma CLI marca uma opção recomendada, então o
-prazo continua negando. O Claude e o Codex de uma resposta só não
-conseguem perguntar no meio do trabalho e seguem com acesso total.
+prazo continua negando. O Codex de uma resposta só não
+consegue perguntar no meio do trabalho e segue com acesso total.
 
 **Pedidos de um MCP no Codex.** Com a confirmação ligada, o uso de uma ferramenta de MCP e um sim ou
 não pedido pelo próprio MCP viram o mesmo card. Em acesso total, o próprio Codex responde sim aos dois,

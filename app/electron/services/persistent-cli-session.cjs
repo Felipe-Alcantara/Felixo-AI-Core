@@ -983,6 +983,7 @@ function createPersistentCliSessionManager({
       // `approveInput` próprio: quando, sem perguntar, o app recusaria.
       approveInput: cliEvent.permission.approveInput ?? cliEvent.responseInput,
       denyInput: cliEvent.permission.denyInput,
+      denyWithReason: cliEvent.permission.denyWithReason,
       recommendedAllow: cliEvent.permission.recommendedAllow === true,
       permissionKind: cliEvent.permission.kind ?? null,
       onTimeout: willAllowOnTimeout(cliEvent.permission) ? 'allow' : 'deny',
@@ -1022,6 +1023,7 @@ function createPersistentCliSessionManager({
       threadId: _threadId,
       approveInput: _approveInput,
       denyInput: _denyInput,
+      denyWithReason: _denyWithReason,
       targetWebContents: _targetWebContents,
       expiresAtMs: _expiresAtMs,
       recommendedAllow: _recommendedAllow,
@@ -1051,10 +1053,12 @@ function createPersistentCliSessionManager({
     }
     pendingPermissions.delete(decisionId)
     const finalOutcome = outcome ?? (allow ? 'accepted' : 'refused')
-    const answered = cliManager.write(decision.threadId, allow ? decision.approveInput : decision.denyInput)
     const refusalReason = allow ? '' : reason
+    // Quem aceita texto na própria recusa (Claude) recebe o motivo ali, sem turno a mais.
+    const denial = refusalReason ? decision.denyWithReason?.(refusalReason) : null
+    const answered = cliManager.write(decision.threadId, allow ? decision.approveInput : (denial ?? decision.denyInput))
     const activeRun = persistentCliSessions.get(decision.threadId)?.activeRun
-    const willSendReason = Boolean(refusalReason && answered && activeRun && !activeRun.didComplete)
+    const willSendReason = Boolean(!denial && refusalReason && answered && activeRun && !activeRun.didComplete)
     if (willSendReason) {
       activeRun.refusals.push({ title: decision.reason, reason: refusalReason })
     }
@@ -1079,7 +1083,9 @@ function createPersistentCliSessionManager({
     if (refusalReason) {
       message += willSendReason
         ? ' O motivo vai ao agente assim que ele terminar esta resposta.'
-        : ' O motivo ficou no registro, mas a CLI já não pôde recebê-lo.'
+        : denial && answered
+          ? ' O motivo foi ao agente junto da recusa.'
+          : ' O motivo ficou no registro, mas a CLI já não pôde recebê-lo.'
     }
     if (finalOutcome === 'expired') {
       logQaEvent({

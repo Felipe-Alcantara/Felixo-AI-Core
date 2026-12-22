@@ -1896,6 +1896,12 @@ export const agentToolSurfaces: InventoryElement[] = [
         effect: 'escolhe o modo; nas Configurações grava na hora (publishOrchestratorSettings, que avisa o Chat)',
         failure: 'sem a ponte do app, grava no localStorage',
       },
+      {
+        locator: 'Pedir confirmação também no Claude',
+        kind: 'toggle',
+        effect: 'aparece com a confirmação em ações sensíveis ligada; marcada, o Claude do chat e do orquestrador abre em --permission-mode default com --permission-prompt-tool stdio e cada pedido vira o card Permitir?',
+        failure: 'o que a configuração do próprio Claude já libera não gera pedido; sem resposta em 10 min a permissão é negada',
+      },
     ],
     persistence: ['configuração do orquestrador (orchestrator-settings-storage.ts)'],
     ipc: [],

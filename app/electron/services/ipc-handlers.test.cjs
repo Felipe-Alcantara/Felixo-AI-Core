@@ -697,6 +697,14 @@ test('pedido de permissão da CLI: a resposta vai para a sessão persistente, n�
   )
 })
 
+test('Claude só pergunta com as duas caixas marcadas; com só a geral segue em acesso total', () => {
+  const pergunta = (settings) => createSpawnPermissionContext({ settings, cliType: 'claude' }).confirmSensitiveActions
+
+  assert.equal(pergunta({ requireConfirmationForSensitiveActions: true }), false)
+  assert.equal(pergunta({ requireConfirmationForClaude: true }), false)
+  assert.equal(pergunta({ requireConfirmationForSensitiveActions: true, requireConfirmationForClaude: true }), true)
+})
+
 test('turno automático do orquestrador só coordena; o turno da pessoa segue como antes', () => {
   const registry = { resolve: () => [{ id: 'zap', transporte: 'http', url: 'http://127.0.0.1:1/mcp', cabecalhos: {}, secretValues: {} }] }
 

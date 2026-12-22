@@ -133,7 +133,7 @@ export function OrchestratorSettingsFields({
               Pedir confirmação em ações sensíveis
               <span className="block text-[11px] text-zinc-500">
                 Codex App Server e Gemini ACP pedem permissão no chat antes de sair da pasta de trabalho ou usar
-                ferramentas; Claude e Codex de uma resposta seguem com acesso total.
+                ferramentas; o Codex de uma resposta segue com acesso total.
               </span>
               {!draft.requireConfirmationForSensitiveActions && (
                 <span role="status" className="mt-1 block text-[11px] font-medium text-amber-400">
@@ -142,6 +142,24 @@ export function OrchestratorSettingsFields({
               )}
             </span>
           </label>
+
+          {draft.requireConfirmationForSensitiveActions && (
+            <label className="felixo-settings-item ml-5 flex items-start gap-2 text-xs text-zinc-200">
+              <input
+                type="checkbox"
+                checked={draft.requireConfirmationForClaude}
+                onChange={(event) => onChange({ ...draft, requireConfirmationForClaude: event.target.checked })}
+                className="mt-0.5 h-3.5 w-3.5"
+              />
+              <span>
+                Pedir confirmação também no Claude
+                <span className="block text-[11px] text-zinc-500">
+                  Sem esta, o Claude segue com acesso total. Marcada, ele pede permissão no chat; o que a
+                  configuração dele já libera continua sem perguntar.
+                </span>
+              </span>
+            </label>
+          )}
 
           <div className="border-t border-white/10 pt-2">
             <span className="mb-1.5 block text-xs text-zinc-300">Modelos para spawn</span>

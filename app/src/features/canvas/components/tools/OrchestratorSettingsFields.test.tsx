@@ -29,9 +29,21 @@ describe('orquestrador nas Configurações', () => {
     expect(screen.queryByLabelText(/Tokens de contexto/)).toBeNull()
   })
 
+  it('o Claude começa em acesso total e só pergunta se a caixa dele for marcada', async () => {
+    render(<OrchestratorSettingsSection />)
+    const doClaude = (await screen.findByRole('checkbox', { name: /também no Claude/ })) as HTMLInputElement
+    expect(doClaude.checked).toBe(false)
+    fireEvent.click(doClaude)
+    await waitFor(async () => expect((await loadOrchestratorSettings()).requireConfirmationForClaude).toBe(true))
+
+    // Sem a confirmação geral não há o que escolher para o Claude.
+    fireEvent.click(screen.getByRole('checkbox', { name: /Pedir confirmação em ações sensíveis/ }))
+    expect(screen.queryByRole('checkbox', { name: /também no Claude/ })).toBeNull()
+  })
+
   it('desligar a confirmação avisa do acesso total', async () => {
     render(<OrchestratorSettingsSection />)
-    fireEvent.click(await screen.findByRole('checkbox', { name: /Pedir confirmação/ }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Pedir confirmação em ações sensíveis/ }))
     expect(screen.getByText(/Acesso total ativo/)).toBeTruthy()
     await waitFor(async () =>
       expect((await loadOrchestratorSettings()).requireConfirmationForSensitiveActions).toBe(false),

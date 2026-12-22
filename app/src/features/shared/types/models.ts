@@ -61,6 +61,8 @@ export type OrchestratorSettings = {
   maxRuntimeMinutes: number
   maxCostEstimate: number
   requireConfirmationForSensitiveActions: boolean
+  /** Só vale com a anterior ligada: o Claude pergunta antes de agir. Desligada, segue com acesso total. */
+  requireConfirmationForClaude: boolean
 }
 
 export type ModelAvailabilityStatus =
