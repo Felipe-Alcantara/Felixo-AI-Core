@@ -11,6 +11,7 @@ function createStartTerminalEvent({
   promptHint,
   promptInsertion,
   accountLabel = null,
+  access = null,
 }) {
   const mode = createStartMode({
     isContinuation,
@@ -34,6 +35,10 @@ function createStartTerminalEvent({
     details.push(`Conta: ${accountLabel}.`)
   }
 
+  if (access) {
+    details.push(`Acesso: ${access}.`)
+  }
+
   return {
     source: 'system',
     kind: 'lifecycle',
@@ -46,6 +51,7 @@ function createStartTerminalEvent({
       modelName,
       cwd,
       accountLabel: accountLabel || undefined,
+      access: access || undefined,
       mode: mode.metadata,
       persistent: usesPersistentProcess || undefined,
       reusedProcess: reusedProcess || undefined,

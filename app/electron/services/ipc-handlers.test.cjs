@@ -717,12 +717,55 @@ test('Claude só pergunta com as duas caixas marcadas; com só a geral segue em 
   assert.equal(pergunta({ requireConfirmationForSensitiveActions: true, requireConfirmationForClaude: true }), true)
 })
 
+// Procurados em cada abertura, por fora do adaptador: o que solta a CLI de qualquer pergunta.
+const FULL_ACCESS_FLAGS = ['bypassPermissions', '--dangerously-bypass-approvals-and-sandbox', 'sandbox_mode="danger-full-access"', '--yolo']
+
+test('nenhuma flag de acesso total sai fora da escolha da pessoa ou do padrão (total)', (t) => {
+  const variaveis = ['FELIXO_CLAUDE_PERMISSION_MODE', 'FELIXO_CODEX_FULL_ACCESS', 'FELIXO_GEMINI_FULL_ACCESS']
+  const antes = variaveis.map((nome) => [nome, process.env[nome]])
+  t.after(() => antes.forEach(([nome, valor]) => { if (valor !== undefined) process.env[nome] = valor }))
+  variaveis.forEach((nome) => delete process.env[nome])
+
+  const perguntam = ['claude', 'codex-app-server', 'gemini-acp']
+  const escolhas = {
+    'sem escolha': { settings: null, pergunta: false },
+    'caixas desmarcadas': { settings: { requireConfirmationForSensitiveActions: false, requireConfirmationForClaude: false }, pergunta: false },
+    'pedir confirmação': { settings: { requireConfirmationForSensitiveActions: true, requireConfirmationForClaude: true }, pergunta: true },
+    'turno só de coordenação': { settings: null, role: 'orchestrator', pergunta: true },
+  }
+
+  for (const cliType of [...perguntam, 'codex', 'gemini']) {
+    const adapter = require(`./adapters/${cliType}-adapter.cjs`)
+    for (const [escolha, { settings, role, pergunta }] of Object.entries(escolhas)) {
+      const context = { providerSessionId: 'sessao-1', ...createSpawnPermissionContext({ role, settings, cliType }) }
+      // `codex exec` e o Gemini sem ACP não conseguem perguntar: a escolha não os alcança.
+      const semTotal = role === 'orchestrator' || (pergunta && perguntam.includes(cliType))
+      // O app usa o processo persistente quando o adaptador tem um; o resto é reserva, que só não pode sobrar.
+      const usadas = adapter.getPersistentSpawnArgs ? ['getPersistentSpawnArgs'] : ['getSpawnArgs', 'getResumeArgs']
+      for (const abertura of ['getPersistentSpawnArgs', 'getSpawnArgs', 'getResumeArgs']) {
+        if (!adapter[abertura]) continue
+        const { args } = abertura === 'getPersistentSpawnArgs' ? adapter[abertura](context) : adapter[abertura]('oi', context)
+        const total = args.some((arg) => FULL_ACCESS_FLAGS.includes(arg))
+        const onde = `${cliType}, ${abertura}, ${escolha}: ${args.join(' ')}`
+        if (semTotal) assert.equal(total, false, onde)
+        else if (usadas.includes(abertura)) assert.equal(total, true, onde)
+      }
+    }
+  }
+})
+
 test('turno automático do orquestrador só coordena; o turno da pessoa segue como antes', () => {
   const registry = { resolve: () => [{ id: 'zap', transporte: 'http', url: 'http://127.0.0.1:1/mcp', cabecalhos: {}, secretValues: {} }] }
 
   const automatico = createSpawnPermissionContext({ role: 'orchestrator', settings: {}, cliType: 'gemini-acp', registry })
   // confirmSensitiveActions: sem ele, a sessão persistente aprova sozinha o que o Codex e o Gemini pedirem.
-  assert.deepEqual(automatico, { coordinatorOnly: true, confirmSensitiveActions: true })
+  assert.deepEqual(automatico, {
+    coordinatorOnly: true,
+    confirmSensitiveActions: true,
+    claudePermissionMode: 'default',
+    codexFullAccess: 'off',
+    geminiFullAccess: 'off',
+  })
 
   for (const role of [undefined, 'agent']) {
     const comum = createSpawnPermissionContext({ role, settings: {}, cliType: 'gemini-acp', registry })

@@ -92,6 +92,7 @@ const {
 const {
   createPersistentCliSessionManager,
 } = require('./persistent-cli-session.cjs')
+const { describeSpawnAccess } = require('./adapters/model-options.cjs')
 const { checkChatThreadResume } = require('./chat-resume-plan.cjs')
 
 const cliManager = new CliProcessManager()
@@ -134,13 +135,16 @@ function chatMcpContext(cliType, registry) {
 /**
  * Permissões do processo deste pedido. O turno que o app abre sozinho (guarda de delegação ou retorno
  * dos sub-agentes) só coordena: sem ferramentas, sem MCP, e o que a CLI ainda pedir vai à pessoa.
+ * Sem escolha, as três flags de acesso ficam de fora e vale o padrão: acesso total (ou a variável FELIXO_*).
  */
 function createSpawnPermissionContext({ role, settings, cliType, registry }) {
   const coordinatorOnly = role === 'orchestrator'
+  // Ligado, a CLI abre num modo que pergunta em vez de aprovar sozinha.
+  const asks = coordinatorOnly || confirmsSensitiveActions(settings, cliType)
   return {
     coordinatorOnly,
-    // Ligado, a CLI abre num modo que pergunta em vez de aprovar sozinha.
-    confirmSensitiveActions: coordinatorOnly || confirmsSensitiveActions(settings, cliType),
+    confirmSensitiveActions: asks,
+    ...(asks ? { claudePermissionMode: 'default', codexFullAccess: 'off', geminiFullAccess: 'off' } : {}),
     ...(coordinatorOnly ? {} : chatMcpContext(cliType, registry)),
   }
 }
@@ -495,6 +499,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
     const spawnPrompt = executionPlan.spawnPrompt
     const { command, args, stdinInput } =
       getAdapterSpawnArgs(adapter, spawnPrompt, spawnContext)
+    const access = describeSpawnAccess(args, spawnContext)
     let didComplete = false
     let didEmitVisibleOutput = false
     let stderrOutput = ''
@@ -517,6 +522,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
           fastMode: model?.fastMode === true,
           command,
           args,
+          access,
           stdin: Boolean(stdinInput),
           cwd,
           isContinuation: spawnContext.isContinuation,
@@ -537,6 +543,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
           promptHint: requestOrchestrationContext.promptHint ?? spawnPrompt,
           promptInsertion,
           accountLabel: account?.accountId ? account.label : null,
+          access,
         }),
       ])
       const childProcess = cliManager.spawn(threadId, command, args, cwd, {

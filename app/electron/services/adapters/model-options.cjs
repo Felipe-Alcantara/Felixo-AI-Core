@@ -141,6 +141,15 @@ function getClaudePermissionMode(context = {}) {
     : DEFAULT_CLAUDE_PERMISSION_MODE
 }
 
+// O que de fato saiu nos argumentos, para o registro da sessão: a variável FELIXO_* também reduz o acesso.
+const FULL_ACCESS_ARGS = ['bypassPermissions', '--dangerously-bypass-approvals-and-sandbox', 'sandbox_mode="danger-full-access"', '--yolo']
+
+function describeSpawnAccess(args, context = {}) {
+  if (context.coordinatorOnly === true) return 'só coordena'
+  if (args.some((arg) => FULL_ACCESS_ARGS.includes(arg))) return 'total'
+  return context.confirmSensitiveActions === true ? 'pede confirmação' : 'reduzido'
+}
+
 function createCodexFullAccessArgs(context = {}) {
   if (context.coordinatorOnly === true) return [...CODEX_COORDINATOR_ARGS]
 
@@ -195,6 +204,7 @@ module.exports = {
   createCodexExecOptionArgs,
   createGeminiFullAccessArgs,
   createModelOptionArgs,
+  describeSpawnAccess,
   getClaudePermissionMode,
   isCodexFullAccessEnabled,
   isGeminiFullAccessEnabled,

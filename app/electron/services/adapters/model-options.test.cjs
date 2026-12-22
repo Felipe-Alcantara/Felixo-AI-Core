@@ -8,6 +8,7 @@ const {
   createCodexConfigOptionArgs,
   createCodexExecOptionArgs,
   createGeminiFullAccessArgs,
+  describeSpawnAccess,
 } = require('./model-options.cjs')
 
 const contexto = (model) => ({ model })
@@ -50,6 +51,15 @@ test('fast convive com modelo e esforço sem desalinhar os pares --config', () =
     '--config', 'model_reasoning_effort="low"',
     '--config', 'service_tier="priority"',
   ])
+})
+
+test('o registro da sessão diz o acesso que de fato saiu nos argumentos', () => {
+  assert.equal(describeSpawnAccess(['--permission-mode', 'bypassPermissions']), 'total')
+  assert.equal(describeSpawnAccess(['--config', 'sandbox_mode="danger-full-access"']), 'total')
+  assert.equal(describeSpawnAccess(['--acp'], { confirmSensitiveActions: true }), 'pede confirmação')
+  // Sem escolha e sem flag de acesso total: quem reduziu foi a variável FELIXO_*.
+  assert.equal(describeSpawnAccess(['--acp']), 'reduzido')
+  assert.equal(describeSpawnAccess([], { coordinatorOnly: true, confirmSensitiveActions: true }), 'só coordena')
 })
 
 test('turno automático do orquestrador nasce sem acesso total e sem ferramentas', () => {

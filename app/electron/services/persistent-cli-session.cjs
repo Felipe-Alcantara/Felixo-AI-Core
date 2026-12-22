@@ -8,6 +8,7 @@ const {
   normalizePersistentInput,
 } = require('./orchestrator/cli-execution-planner.cjs')
 const { randomUUID } = require('node:crypto')
+const { describeSpawnAccess } = require('./adapters/model-options.cjs')
 const { createJsonlLineReader } = require('./jsonl-line-reader.cjs')
 const { createJsonlOutputGuard } = require('./jsonl-output-guard.cjs')
 const { logQaEvent } = require('./qa-logger.cjs')
@@ -156,6 +157,7 @@ function createPersistentCliSessionManager({
           fastMode: model?.fastMode === true,
           command,
           args: persistentSession.args,
+          access: persistentSession.access,
           cwd,
           isContinuation: context.isContinuation,
           isReusingProcess,
@@ -177,6 +179,7 @@ function createPersistentCliSessionManager({
           promptHint: orchestrationContext.promptHint ?? spawnPrompt,
           promptInsertion,
           accountLabel: accountId ? account.label : null,
+          access: persistentSession.access,
         }),
       ])
 
@@ -282,6 +285,8 @@ function createPersistentCliSessionManager({
       accountId: account?.accountId ?? null,
       // Idem a confirmação de ações sensíveis: com ela, a CLI abriu sem acesso total.
       confirmSensitive: context?.confirmSensitiveActions === true,
+      // Registro da sessão: o modo com que este processo abriu.
+      access: describeSpawnAccess(args, context),
       // "Aprovar tudo desta sessão": vive só na memória deste processo, nada é gravado.
       approveAll: false,
       // O Claude informa o custo acumulado do processo; a resposta vale a diferença.
