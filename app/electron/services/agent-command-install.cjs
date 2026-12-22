@@ -124,35 +124,45 @@ function instalarComandoDoAgente(opcoes) {
 
   const windows = plataforma === 'win32'
   const caminho = caminhoDoComando(binDir, plataforma)
-  const conteudo = windows
-    ? construirShimWindows({ execPath, entrypoint, userData })
-    : construirShimPosix({ execPath, entrypoint, userData })
+  const posix = construirShimPosix({ execPath, entrypoint, userData })
+  // No Windows vão os dois, como o npm faz: o `cmd` e o PowerShell pegam o
+  // `.cmd` pelo PATHEXT; o Git Bash (o terminal do Claude Code) não acha um
+  // `.cmd` pelo nome e precisa do arquivo sem extensão.
+  const shims = windows
+    ? [
+        [caminho, construirShimWindows({ execPath, entrypoint, userData })],
+        [path.join(binDir, NOME_DO_COMANDO), posix],
+      ]
+    : [[caminho, posix]]
 
-  let atual = null
+  let escrito = false
 
-  try {
-    atual = sistemaDeArquivos.readFileSync(caminho, 'utf8')
-  } catch {
-    atual = null
-  }
+  for (const [destino, conteudo] of shims) {
+    let atual = null
 
-  if (atual === conteudo) {
-    return { caminho, escrito: false }
-  }
-
-  sistemaDeArquivos.mkdirSync(binDir, { recursive: true })
-  sistemaDeArquivos.writeFileSync(caminho, conteudo, 'utf8')
-
-  if (!windows) {
-    // Sem o bit de execução o shim não é um comando, é um arquivo de texto.
     try {
-      sistemaDeArquivos.chmodSync(caminho, 0o755)
+      atual = sistemaDeArquivos.readFileSync(destino, 'utf8')
     } catch {
-      /* Sistema sem permissão POSIX: o shim vale pelo que está escrito nele. */
+      atual = null
+    }
+
+    if (atual === conteudo) continue
+
+    sistemaDeArquivos.mkdirSync(binDir, { recursive: true })
+    sistemaDeArquivos.writeFileSync(destino, conteudo, 'utf8')
+    escrito = true
+
+    if (!windows) {
+      // Sem o bit de execução o shim não é um comando, é um arquivo de texto.
+      try {
+        sistemaDeArquivos.chmodSync(destino, 0o755)
+      } catch {
+        /* Sistema sem permissão POSIX: o shim vale pelo que está escrito nele. */
+      }
     }
   }
 
-  return { caminho, escrito: true }
+  return { caminho, escrito }
 }
 
 module.exports = {

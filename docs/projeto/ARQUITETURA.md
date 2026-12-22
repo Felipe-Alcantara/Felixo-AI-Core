@@ -3062,8 +3062,11 @@ da referência enviada à PTY: ela leva o nome gerado (`felixo-context-...txt`),
 nunca o caminho absoluto da máquina que criou o arquivo. O agente lê o conteúdo
 com `felixo context read "<nome>"` (ou `felixo contexto ler "<nome>"`); o shim
 instalado pelo próprio app resolve o `userData` ativo no Linux, macOS ou
-Windows. Nome inválido, traversal, arquivo ausente e erro de permissão são
-falhas explícitas; o agente não deve escolher outro artefato silenciosamente.
+Windows. No Windows são dois arquivos, como nos pacotes do npm: `felixo.cmd`
+(`cmd` e PowerShell) e `felixo`, sem extensão, para o Git Bash, que o Claude
+Code usa e que não acha um `.cmd` pelo nome. Nome inválido, traversal, arquivo
+ausente e erro de permissão são falhas explícitas; o agente não deve escolher
+outro artefato silenciosamente.
 No erro de sistema (permissão negada, arquivo em uso), a resposta e o registro
 QA levam só o código e o nome do artefato: a mensagem do Node traz o caminho
 absoluto do perfil, com o nome da conta, e fica de fora.
