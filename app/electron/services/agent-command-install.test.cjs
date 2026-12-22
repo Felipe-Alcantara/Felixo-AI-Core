@@ -125,21 +125,25 @@ test(
   () => {
     const root = pastaTemporaria()
     const binDir = path.join(root, 'bin com espaço')
+    const userData = path.join(root, 'perfil da Programação')
     instalarComandoDoAgente({
       binDir,
       execPath: process.execPath,
       entrypoint: path.join(__dirname, '..', 'cli', 'felixo.cjs'),
-      userData: path.join(root, 'perfil'),
+      userData,
       plataforma: 'win32',
     })
 
     const saida = execFileSync(
       GIT_BASH,
-      ['-c', `PATH="$(cygpath -u "$PASTA"):$PATH"; felixo canvas abrir-agentes $'Task A\\ncontexto' 'Task B'`],
+      // Sem LANG/LC_ALL, como num terminal comum do Windows.
+      ['-c', `unset LANG LC_ALL; PATH="$(cygpath -u "$PASTA"):$PATH"; felixo canvas abrir-agentes $'Task A\\ncontexto' 'Task B'`],
       { encoding: 'utf8', env: { ...process.env, PASTA: binDir } },
     )
 
     assert.match(saida, /Tasks: 2/)
+    // O acento chega inteiro ao comando: o pedido cai no perfil certo.
+    assert.equal(fs.readdirSync(path.join(userData, 'agent-requests')).length, 1)
   },
 )
 
