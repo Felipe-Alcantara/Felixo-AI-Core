@@ -1,7 +1,7 @@
 require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { requiresDelegation } = require('./delegation-policy.cjs')
+const { declinesDelegation, requiresDelegation } = require('./delegation-policy.cjs')
 
 test('greetings and trivial acks do not require delegation', () => {
   assert.equal(requiresDelegation('oi'), false)
@@ -46,4 +46,19 @@ test('medium-length question without action verb requires delegation (safe defau
 test('case and accents do not affect classification', () => {
   assert.equal(requiresDelegation('ANÁLISE rápida'), true)
   assert.equal(requiresDelegation('refátoré isso'), true)
+})
+
+test('declinesDelegation: a pessoa pediu para não usar ferramentas ou agentes', () => {
+  for (const prompt of [
+    'Explique sem usar ferramentas e sem abrir outros agentes.',
+    'Responda sem ferramentas',
+    'Não use agentes, só me diga o que acha',
+    'não delegue: qual a sua opinião?',
+    'sem sub-agentes, por favor',
+  ]) {
+    assert.equal(declinesDelegation(prompt), true, prompt)
+  }
+  for (const prompt of ['Analise os agentes do projeto', 'Crie uma ferramenta de busca', 'qual agente não abre?', '', undefined]) {
+    assert.equal(declinesDelegation(prompt), false, String(prompt))
+  }
 })

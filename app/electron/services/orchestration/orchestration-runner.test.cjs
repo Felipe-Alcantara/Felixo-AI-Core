@@ -1745,3 +1745,42 @@ test('o código da CLI chega ao fallback do sub-agente: erro que não é da cont
   assert.equal(calls.spawn.length, 1)
   assert.equal(runner.getRun('run-1').agentJobs[0].status, 'error')
 })
+
+test('guarda não abre segunda execução quando a pessoa dispensa ferramentas e agentes', async () => {
+  const invokeCalls = []
+  const runner = createTestRunner({
+    invokeOrchestrator: async (params) => {
+      invokeCalls.push(params)
+      return { ok: true }
+    },
+  })
+  const context = createContext({
+    originalPrompt: 'Analise esta frase sem usar ferramentas e sem abrir outros agentes',
+  })
+
+  assert.equal(
+    runner.shouldGuardOrchestratorDoneWithoutSpawn({ threadId: 'thread-codex-1', context }),
+    false,
+  )
+  await runner.checkOrchestratorDoneWithoutSpawn({ threadId: 'thread-codex-1', context })
+  assert.equal(invokeCalls.length, 0)
+})
+
+test('guarda reinvoca levando o pedido original e o formato do spawn_agent', async () => {
+  const invokeCalls = []
+  const runner = createTestRunner({
+    invokeOrchestrator: async (params) => {
+      invokeCalls.push(params)
+      return { ok: true }
+    },
+  })
+
+  await runner.checkOrchestratorDoneWithoutSpawn({
+    threadId: 'thread-codex-1',
+    context: createContext({ originalPrompt: 'Crie o arquivo PEDIDO-7' }),
+  })
+
+  // A reinvocação abre uma sessão nova: o que não for no prompt, o modelo não sabe.
+  assert.match(invokeCalls[0].prompt, /PEDIDO-7/)
+  assert.match(invokeCalls[0].prompt, /"type":"spawn_agent"/)
+})

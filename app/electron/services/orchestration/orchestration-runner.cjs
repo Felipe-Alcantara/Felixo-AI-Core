@@ -17,6 +17,7 @@ const {
 } = require('../orchestrator/spawn-model-selector.cjs')
 const { redactSecrets } = require('../official-cli-account-status.cjs')
 const {
+  declinesDelegation,
   requiresDelegation,
 } = require('../orchestrator/delegation-policy.cjs')
 const promptPresets = require('./orchestrator-prompt-presets.json')
@@ -475,7 +476,7 @@ class OrchestrationRunner {
     const run = this.getRunByThreadId(threadId)
     const originalPrompt = run?.originalPrompt ?? context.originalPrompt ?? ''
 
-    if (!requiresDelegation(originalPrompt)) {
+    if (!requiresDelegation(originalPrompt) || declinesDelegation(originalPrompt)) {
       return false
     }
 
@@ -501,7 +502,7 @@ class OrchestrationRunner {
     }
 
     const originalPrompt = run.originalPrompt ?? context.originalPrompt ?? ''
-    if (!requiresDelegation(originalPrompt)) {
+    if (!requiresDelegation(originalPrompt) || declinesDelegation(originalPrompt)) {
       return null
     }
 
@@ -527,9 +528,18 @@ class OrchestrationRunner {
       return null
     }
 
+    // A reinvocação abre uma sessão nova, sem histórico: só com a cobrança, o modelo saía
+    // procurando o pedido nos arquivos.
     const result = await this.invokeOrchestrator({
       run,
-      prompt: rejectionPrompt,
+      prompt: [
+        rejectionPrompt,
+        '',
+        ...promptPresets.multiAgentProtocol.rules,
+        '',
+        promptPresets.agentResults.originalObjectiveHeading,
+        originalPrompt,
+      ].join('\n'),
       context: this.getRunContext(run.runId),
     })
 

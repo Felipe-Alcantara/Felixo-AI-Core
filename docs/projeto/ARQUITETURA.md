@@ -2411,6 +2411,14 @@ para junto o turno reinvocado (`<runId>:orchestrator-turn-N`) e os sub-agentes
 `running` (`collectRunProcessThreadIds`), marcados em `stoppedSessions` para o
 `close` não virar erro.
 
+**Turno automático do orquestrador.** Guarda de delegação e retorno dos sub-agentes abrem uma sessão
+nova (`role: 'orchestrator'`), que nasce com `coordinatorOnly` (`createSpawnPermissionContext`):
+Claude com `--tools ""`, `--strict-mcp-config` e `--permission-mode default`; Codex em `read-only`
+sem `shell_tool` (o sandbox dele não limita leitura à pasta); Gemini sem `--yolo`; e o que o Codex
+App Server ou o Gemini ACP ainda pedirem vai à pessoa. Como a sessão não tem histórico, a guarda
+reenvia o pedido original junto do formato do `spawn_agent`, e não dispara quando o pedido dispensa
+ferramentas ou agentes (`declinesDelegation`).
+
 **Custo no caminho quente.** Por pedaço de saída, a vigia só marca uma flag,
 guarda o horário e agenda um timer quando ainda não há um: sem regex, cópia ou
 alocação. A varredura lê no máximo 4 KiB, no máximo uma vez a cada 400 ms por

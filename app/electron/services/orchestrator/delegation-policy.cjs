@@ -17,12 +17,21 @@ const TRIVIAL_PROMPT_REGEX =
 
 const LONG_PROMPT_THRESHOLD = 120
 
+// "sem abrir agentes", "não use ferramentas", "não delegue" (sobre o texto já sem acentos).
+const DECLINES_DELEGATION_REGEX =
+  /\b(sem|nao) ((usar?|use|abrir?|abra|chamar?|chame) )?((outros?|nenhuma?|as|os) )?(ferramentas?|(sub-?)?agentes?)\b|\b(sem delegar|nao delegue)\b/
+
 function normalize(prompt) {
   return String(prompt ?? '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .trim()
+}
+
+// Só a guarda consulta: o pedido da pessoa vale mais que abrir uma segunda execução para delegar.
+function declinesDelegation(prompt) {
+  return DECLINES_DELEGATION_REGEX.test(normalize(prompt))
 }
 
 function requiresDelegation(prompt) {
@@ -56,6 +65,7 @@ function requiresDelegation(prompt) {
 }
 
 module.exports = {
+  declinesDelegation,
   requiresDelegation,
   ACTION_VERBS_REGEX,
   TRIVIAL_PROMPT_REGEX,

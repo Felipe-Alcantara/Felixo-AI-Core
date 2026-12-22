@@ -593,6 +593,13 @@ resposta" quando o prazo permitiu. Hoje nenhuma CLI marca uma opção recomendad
 prazo continua negando. O Claude e o Codex de uma resposta só não
 conseguem perguntar no meio do trabalho e seguem com acesso total.
 
+**O que o orquestrador abre sozinho só coordena.** Quando o app chama o orquestrador de novo sem
+você pedir (para cobrar a delegação ou juntar as respostas dos sub-agentes), essa execução não tem
+acesso total, com ou sem a opção acima: o Claude abre sem nenhuma ferramenta, o Codex sem terminal,
+e o Gemini sem `--yolo`, lendo só a pasta do projeto. A cobrança de delegação também não acontece
+quando a sua mensagem pede para não usar ferramentas ou agentes ("sem abrir agentes", "não use
+ferramentas", "não delegue"). Os sub-agentes continuam com acesso total.
+
 **Painel de aprovações.** Quando algum agente espera por você (permissão, teto de custo,
 troca de provedor ou de conta, ou uma pergunta com opções), aparece embaixo do canvas a
 pílula **N aprovações pendentes**. Clique para ver todos juntos, do mais antigo ao mais novo,
