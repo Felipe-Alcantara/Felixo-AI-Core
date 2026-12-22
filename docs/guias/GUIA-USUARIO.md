@@ -1206,8 +1206,6 @@ tenha na Stripe uma **área restrita** (sandbox), onde nada é dinheiro de verda
 - O login dura 14 dias. Para revogar, use **Configurações do usuário → OAuth
   sessions** no Dashboard, em cada ambiente que você autorizou.
 
-#### ElevenLabs (voz paga por crédito)
-
 #### Railway: seu site está no ar? (só consulta)
 
 O catálogo traz o **Railway** oficial (`https://mcp.railway.com`): o agente vê se
@@ -1429,8 +1427,6 @@ Sem abrir terminal:
 - Dois agentes podem usar o mesmo Blender: os pedidos entram numa fila.
 - O Blender da Microsoft Store e o da Steam em outro disco não são achados.
 
-#### Shopify: minha loja (só leitura)
-
 #### YouTube (seu canal)
 
 O catálogo traz o **YouTube** pelo yutu (projeto da comunidade, não é do Google):
@@ -1460,6 +1456,8 @@ pede um projeto seu no Google Cloud, sem terminal.
 - Quem envia pede a visibilidade: peça "não listado" e publique depois de conferir.
 - Só os agentes em terminal abertos pelo app recebem este MCP.
 
+
+#### Shopify: minha loja (só leitura)
 
 O catálogo traz o conector oficial da Shopify (`https://setup.shopify.com/mcp`):
 o agente consulta produtos, estoque, pedidos, clientes e relatórios, com login no
