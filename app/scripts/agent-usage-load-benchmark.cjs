@@ -20,10 +20,12 @@
  *   nenhuma chamada de rede paga, nenhuma consulta ao vivo. Só roda com
  *   `FELIXO_USAGE_REAL_CLI=1` e nunca com `CI` definido. É o "smoke real
  *   controlado": o custo de um processo de CLI de verdade, não um modelo dele.
- * - `live`: a consulta ao vivo do Claude (`queryClaudeUsage`, ou seja, `claude -p /usage`),
- *   `--runs=N` vezes (padrão 5), uma por vez: tempo e memória da árvore. Por padrão num
- *   perfil temporário VAZIO (o piso, sem credencial). `FELIXO_USAGE_LIVE_ACCOUNT=1` é o
- *   consentimento do dono para usar o login do sistema. Nunca imprime o uso. Nunca no CI.
+ * - `live`: a consulta ao vivo que o Atualizar faz por conta, `--runs=N` vezes (padrão 5),
+ *   uma por vez: tempo e memória da árvore. `--provider=claude` (padrão) roda
+ *   `claude -p /usage`; `--provider=codex`, o app-server, sem a tela do `/status`, como na
+ *   rodada de todas as contas. Por padrão num perfil temporário VAZIO (o piso, sem
+ *   credencial). `FELIXO_USAGE_LIVE_ACCOUNT=1` é o consentimento do dono para usar o login
+ *   do sistema. Nunca imprime o uso. Nunca no CI.
  *
  * Tetos do `--check` definidos ANTES de medir (política: `PLANO-CADEIA-CONTAS.md`
  * §15.1; só podem baixar, subir exige entrada datada no IA.md):
@@ -39,7 +41,7 @@
  *
  * Uso: `npm run benchmark:agent-usage -- --mode=sim --accounts=50 [--limit=4]
  *   [--latency=30] [--fail=25] [--hang=0] [--deadline=90000] [--rounds=1] [--check] [--json] [--out=arquivo]`
- * ou `npm run benchmark:agent-usage -- --mode=live [--runs=5]`.
+ * ou `npm run benchmark:agent-usage -- --mode=live [--provider=claude|codex] [--runs=5]`.
  *
  * `--rounds=N` repete o Atualizar e conta quem o teto deixou sem resposta em cada rodada; latência,
  * laço de eventos e memória continuam sendo só os da primeira.
@@ -58,6 +60,7 @@ const { createAgentUsageRepository } = require('../electron/services/storage/age
 const { REFRESH_MAX_CONCURRENCY, createAgentUsageService } = require('../electron/services/agent-usage-service.cjs')
 const { runBufferedCommand } = require('../electron/services/official-cli-service.cjs')
 const { queryClaudeUsage } = require('../electron/services/claude-usage-query.cjs')
+const { queryCodexStatus } = require('../electron/services/codex-status-query.cjs')
 const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const DEFAULT_ACCOUNTS = 50
@@ -89,6 +92,7 @@ function parseArgs(argv) {
     deadline: null,
     rounds: 1,
     runs: 5,
+    provider: 'claude',
     check: false,
     json: false,
     out: null,
@@ -104,6 +108,9 @@ function parseArgs(argv) {
       if (name === 'mode') {
         if (!['sim', 'spawn', 'real', 'live'].includes(value)) throw new Error('--mode precisa ser sim, spawn, real ou live.')
         options.mode = value
+      } else if (name === 'provider') {
+        if (!['claude', 'codex'].includes(value)) throw new Error('--provider precisa ser claude ou codex.')
+        options.provider = value
       } else if (name === 'out') options.out = path.resolve(value)
       else if (['accounts', 'limit', 'latency', 'fail', 'hang', 'deadline', 'rounds', 'runs'].includes(name)) {
         const number = Number(value)
@@ -245,7 +252,7 @@ function writeFakeCli(dir) {
   return file
 }
 
-async function runLive(runs) {
+async function runLive(runs, provider) {
   if (process.env.CI) throw new Error('O modo live não roda no CI (CI definido).')
   if (runs < 1) throw new Error('--runs precisa ser pelo menos 1.')
   const account = process.env.FELIXO_USAGE_LIVE_ACCOUNT === '1'
@@ -254,14 +261,18 @@ async function runLive(runs) {
   for (let index = 0; index < runs; index += 1) {
     const tree = watchTree()
     const startedAt = performance.now()
-    const reply = await queryClaudeUsage({ env: account ? {} : { CLAUDE_CONFIG_DIR: dir } })
+    const reply = provider === 'codex'
+      ? await queryCodexStatus({ env: account ? {} : { CODEX_HOME: dir }, readScreen: false })
+      : await queryClaudeUsage({ env: account ? {} : { CLAUDE_CONFIG_DIR: dir } })
     const ms = Math.round(performance.now() - startedAt)
     await tree.stop()
-    // Só o veredito e a frase fixa da falha: os números de uso não saem daqui.
-    results.push({ ok: reply.ok, message: reply.message ?? null, ms, processes: tree.peak.processes, peakMb: tree.peak.processPeakMegabytes, samples: tree.peak.samples })
+    // Só o veredito e a frase fixa da falha: os números de uso não saem daqui. No Codex com
+    // login a falha pode trazer o texto do servidor, então nem ela sai.
+    const message = provider === 'codex' && account && !reply.ok ? 'a consulta falhou' : reply.message ?? null
+    results.push({ ok: reply.ok, message, ms, processes: tree.peak.processes, peakMb: tree.peak.processPeakMegabytes, samples: tree.peak.samples })
   }
   removeTreeSync(dir)
-  return { mode: 'live', account: account ? 'login do sistema' : 'perfil vazio', runs: results, machine: { cpus: os.availableParallelism(), totalMemoryMb: Math.round(os.totalmem() / 1_048_576), platform: process.platform, node: process.version } }
+  return { mode: 'live', provider, account: account ? 'login do sistema' : 'perfil vazio', runs: results, machine: { cpus: os.availableParallelism(), totalMemoryMb: Math.round(os.totalmem() / 1_048_576), platform: process.platform, node: process.version } }
 }
 
 async function run(options) {
@@ -474,7 +485,7 @@ function printHuman(result, failures) {
 async function main() {
   const options = parseArgs(process.argv.slice(2))
   if (options.mode === 'live') {
-    const live = await runLive(options.runs)
+    const live = await runLive(options.runs, options.provider)
     if (options.out) fs.writeFileSync(options.out, JSON.stringify(live, null, 2))
     console.log(JSON.stringify(live, null, 2))
     return
