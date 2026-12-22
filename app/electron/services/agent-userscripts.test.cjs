@@ -177,7 +177,8 @@ test('@run-at document-start sai pelo preload, o resto no dom-ready, e a lista �
 
 test('o preload do webview usa o mesmo mundo isolado do app', () => {
   const preload = fs.readFileSync(path.join(__dirname, '..', 'webview-preload.cjs'), 'utf8')
-  assert.ok(preload.includes(`const MUNDO_ISOLADO_SCRIPTS = ${MUNDO_ISOLADO_SCRIPTS}\n`))
+  // Sem depender do fim de linha: no Windows o checkout vem com CRLF.
+  assert.match(preload, new RegExp(`const MUNDO_ISOLADO_SCRIPTS = ${MUNDO_ISOLADO_SCRIPTS}\\r?\\n`))
 })
 
 test('as Configurações listam sem os valores guardados, ligam, desligam e removem', async () => {
