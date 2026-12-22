@@ -352,6 +352,20 @@ describe('Designer de posts (nativo)', () => {
   })
 })
 
+describe('Figma (nativos)', () => {
+  it('usam o Figma sem Yolo, veem o assento antes de ler e só gravam ou gastam com o sim', () => {
+    const [codigo, pecas] = ['native:figma-para-codigo', 'native:pecas-do-figma'].map((id) => NATIVE_PRESETS.find((preset) => preset.id === id)!)
+    for (const preset of [codigo, pecas]) {
+      expect(preset.mcpIds).toEqual(['figma'])
+      expect(preset.requirements).toEqual(['mcp:figma'])
+      expect(preset.yolo).toBe(false)
+      for (const trecho of ['whoami', 'Starter, View ou Collab', 'avise antes da primeira']) expect(preset.contextPrompt).toContain(trecho)
+    }
+    expect(codigo.contextPrompt).toContain('Não grave nada no arquivo')
+    for (const trecho of ['espere o sim', 'gastam créditos', 'no máximo 3']) expect(pecas.contextPrompt).toContain(trecho)
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 
