@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import { defaultAutomations } from '../../shared/data/automations'
 import { NATIVE_PRESETS } from './agent-preset'
 import { moduleAgentPreset, moduleMcpServers, moduleUrls, parseModuleFile, serializeModule, type AgentModule } from './agent-module'
+import { preparePresetLaunch } from './preset-launch'
 
 const require = createRequire(import.meta.url)
 const { BUILTIN_SKILLS, COMMUNITY_SKILLS } = require('../../../../electron/services/skills/skills-catalog.cjs') as {
@@ -33,6 +34,40 @@ function refusal(value: unknown, appVersion?: string): string {
   const result = parse(value, appVersion)
   return result.ok ? '(aceito)' : result.message
 }
+
+/** Os `.fxmodule` publicados em `docs/modulos`: skill ou prompt renomeado, ou preset nativo mudado, acusa aqui. */
+describe('módulos publicados em docs/modulos', () => {
+  const folder = new URL('../../../../../docs/modulos/', import.meta.url)
+  const read = (name: string) => readFileSync(new URL(name, folder), 'utf8')
+
+  it('todos importam neste app sem perder campo', () => {
+    const files = readdirSync(folder).filter((name) => name.endsWith('.fxmodule'))
+    expect(files).toContain('anotacoes-para-tarefas.fxmodule')
+    for (const file of files) {
+      const result = parseModuleFile(read(file), catalog, '0.1.0')
+      expect(result, file).toEqual({ ok: true, module: JSON.parse(read(file)) })
+    }
+  })
+
+  it('anotações viram tarefas: empacota os presets nativos, e o Escritor abre com skills e a ordem de ler o database', async () => {
+    const module = accepted(JSON.parse(read('anotacoes-para-tarefas.fxmodule')))
+    const installed = module.presets.map((preset, index) => moduleAgentPreset(preset, `novo-${index}`))
+    for (const preset of installed) {
+      const native = NATIVE_PRESETS.find((item) => item.name === preset.name)!
+      expect({ ...preset, id: native.id, native: true }).toEqual(native)
+    }
+
+    const launch = await preparePresetLaunch(
+      installed[0],
+      { anotacoes: 'ligar para o fornecedor', database: '"Tarefas" (database_id abc)', subagentes: '0' },
+      { prompts: defaultAutomations, checkRequirements: async (ids) => ids.map((id) => ({ id, ok: true, name: id, message: '' })) },
+    )
+    if (!launch.ok) throw new Error(launch.message)
+    expect(launch.preset.skillIds).toContain('builtin-notion-anotacoes-para-tarefas')
+    expect(launch.preset.catalogPrompt).toContain('notion-tasks schema <database_id>')
+    expect(launch.preset.firstRequest).toBe('ligar para o fornecedor')
+  })
+})
 
 describe('felixo-module v1', () => {
   it('o exemplo da seção 3 importa sem erro, sem perder campo', () => {

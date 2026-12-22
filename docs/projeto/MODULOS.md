@@ -1,6 +1,6 @@
 # Módulos de agente
 
-Status: **formato v1 implementado** (seção 3): validação, exportação e importação de `.fxmodule` com confirmação (`app/src/features/canvas/services/agent-module.ts`), e o time do módulo abre pela lista de instalados ("Abrir time"). O resto é proposta: pilotos, `template` aplicado ao canvas, limite de `writesTo` e catálogo. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
+Status: **formato v1 implementado** (seção 3): validação, exportação e importação de `.fxmodule` com confirmação (`app/src/features/canvas/services/agent-module.ts`), e o time do módulo abre pela lista de instalados ("Abrir time"). O piloto A está publicado em `docs/modulos/`. O resto é proposta: pilotos B e C, `template` aplicado ao canvas, limite de `writesTo` e catálogo. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
 Base medida: `main` em `34ffba5c`, em 25/11/2026.
 
 Legenda, usada em todo o texto:
@@ -132,7 +132,9 @@ Módulo que monta uma peça que já existe (piloto A, seção 5):
 }
 ```
 
-O exemplo é um módulo local, por isso não tem `publisher` nem `signature`. Os sistemas do exemplo são suposição a conferir antes de publicar. A CLI `notion-tasks` é externa ao repositório e não foi testada aqui.
+O exemplo é um módulo local, por isso não tem `publisher` nem `signature`. O arquivo publicado do piloto A, com os dois presets, é `docs/modulos/anotacoes-para-tarefas.fxmodule`.
+
+Sistemas, conferidos em 22/12/2026: a CLI `notion-tasks` é externa ao repositório (pacote `notion-automacoes`, Python 3.10 ou mais novo, instalado pelo pipx). A suíte dela passa em Windows, Linux e macOS na CI do `Felixo-Notion-MCP` (commit `d26b8098`). O módulo em si não foi instalado em Linux nem em macOS.
 
 ### Regras de validação [CÓDIGO]
 
@@ -162,7 +164,7 @@ Ids usados em `areas`. As três primeiras áreas são Programação, Produtivida
 | Área (id) | Já existe (código) | Falta | Bloqueio | Ordem |
 | --- | --- | --- | --- | --- |
 | Programação (`programacao`) | presets Revisor de PR e Depurador; time de 4 papéis; 12 prompts de código; 11 skills de desenvolvimento | empacotar; não exige código novo | nenhum | 1 (prova do contrato) |
-| Produtividade (`produtividade`) | preset Tasks do Notion; 2 skills de Notion; 3 prompts de Notion; painéis de Notion no canvas | empacotar | a CLI `notion-tasks` é externa e vai como requisito | 2 (prova fora de código) |
+| Produtividade (`produtividade`) | preset Tasks do Notion; 2 skills de Notion; 3 prompts de Notion; painéis de Notion no canvas; módulo do piloto A | conferir o piloto A com uma conta real | a CLI `notion-tasks` é externa e vai como requisito | 2 (prova fora de código) |
 | Criativo (`criativo`) | geração de imagem pelo Openia e OpenRouter; botão no canvas; Página Web | preset e texto de estilo (não há nenhum); edição e variações | custo por imagem; saldo mínimo na conta | 3 |
 | Social media (`social`) | nada no código; escrita no canvas e Página Web | integração com redes (Zernio, planejada) e calendário | termos de cada rede; contas da pessoa; publicar sem confirmação | depois |
 | Configuração de sistemas (`sistemas`) | terminal comum ("Nenhum (shell)") | `terminal.run_allowlisted` (planejado) e receitas com desfazer | sem allowlist, o módulo daria terminal livre | depois da allowlist |
@@ -172,7 +174,7 @@ Ids usados em `areas`. As três primeiras áreas são Programação, Produtivida
 
 ## 5. Fichas dos três pilotos [PROPOSTA]
 
-Só fichas. Nenhum piloto está implementado.
+O piloto A está empacotado. B e C são só fichas.
 
 **A. Anotações viram tarefas (Notion), área `produtividade`**
 
@@ -180,7 +182,8 @@ Só fichas. Nenhum piloto está implementado.
 - Prompts: `default-notion-safe-ops`, `default-notion-crosslink` (o `default-notion-intake` só aponta para a skill de anotações e fica fora do Escritor).
 - Skills: `builtin-notion-anotacoes-para-tarefas`, `builtin-notion-operacoes`, `builtin-destilar-anotacoes` no Escritor; `builtin-notion-operacoes`, `builtin-memoria-viva-ia-md` no Tasks do Notion.
 - Requisitos e custo: CLI `notion-tasks` e conexão Notion do app; o custo é a cota da CLI.
-- Falta construir: formato, exportação e importação com confirmação. Nenhum preset novo.
+- Pronto: `docs/modulos/anotacoes-para-tarefas.fxmodule` (baixar e usar Importar na tela de presets). Nenhum preset novo: o arquivo copia os dois nativos, e por isso os instalados ganham "(cópia)" no nome. Um teste (`agent-module.test.ts`) acusa se um nativo mudar e o arquivo ficar para trás.
+- Falta conferir: com uma conta do Notion real, o agente lê o schema antes de escrever e relata o que mudou.
 - Critério de aceite: num perfil limpo, instalar o arquivo, abrir o preset e colar anotações. O agente confere o database antes de escrever, como manda `default-notion-safe-ops`.
 
 **B. Imagem para redes sociais, área `criativo`**
