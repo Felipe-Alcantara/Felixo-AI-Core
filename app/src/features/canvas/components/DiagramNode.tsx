@@ -209,7 +209,7 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
           </p>
         )}
 
-        <div className="@container relative flex min-h-0 flex-1 flex-col">
+        <div className="felixo-bloco-tela @container relative flex min-h-0 flex-1 flex-col">
           {menuAberto && (
             <div
               ref={menu}

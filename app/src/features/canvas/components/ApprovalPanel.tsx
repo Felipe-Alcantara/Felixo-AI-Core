@@ -39,7 +39,7 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
       {items.length > 0 && (
         <section
           aria-label="Aprovações pendentes"
-          className="pointer-events-auto w-full max-w-md rounded-xl border border-white/10 bg-(--f-surface-panel) text-(--f-core-white-soft) shadow-2xl"
+          className="pointer-events-auto w-full max-w-md felixo-flyout rounded-xl border border-white/10 bg-(--f-surface-panel) text-(--f-core-white-soft) shadow-2xl"
         >
           <button
             type="button"

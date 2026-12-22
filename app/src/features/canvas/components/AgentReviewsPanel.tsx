@@ -47,7 +47,7 @@ export function AgentReviewsPanel() {
   return (
     <section
       aria-label="Revisões dos agentes"
-      className="pointer-events-auto w-full max-w-md rounded-xl border border-white/10 bg-(--f-surface-panel) text-(--f-core-white-soft) shadow-2xl"
+      className="pointer-events-auto w-full max-w-md felixo-flyout rounded-xl border border-white/10 bg-(--f-surface-panel) text-(--f-core-white-soft) shadow-2xl"
     >
       <button
         ref={toggleRef}

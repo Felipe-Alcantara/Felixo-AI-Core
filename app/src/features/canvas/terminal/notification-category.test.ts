@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { cssDoEstilo } from '../../shared/test-support/css-do-estilo'
 import type { CanvasNotification } from './canvas-notifications'
 import {
   NOTIFICATION_CATEGORY_LABELS,
@@ -54,7 +54,7 @@ describe('unreadCategoryByNode — a borda só existe enquanto não lida', () =>
 })
 
 describe('sincronia painel × borda: um único token por categoria', () => {
-  const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
+  const css = cssDoEstilo('colorido')
   const categorias: NotificationCategory[] = ['needs-response', 'finished', 'failed']
 
   it('toda categoria tem rótulo, prioridade e classe/variável coerentes', () => {

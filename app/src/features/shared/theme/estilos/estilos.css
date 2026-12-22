@@ -1,0 +1,7 @@
+/* Os estilos do app (Configurações → Aparência → Estilo; `estilo-visual.ts`), depois de index.css, que guarda o que
+   é igual em todos. Quem escolhe é o `data-visual` do <html>. A ordem importa: o mais específico vem por último. */
+@import './acabamento.css';
+@import './ilhas.css';
+@import './barras.css';
+@import './discreto.css';
+@import './classico.css';

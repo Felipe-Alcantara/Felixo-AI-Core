@@ -1,8 +1,7 @@
+import { medidasDoEstilo } from '../../shared/theme/estilo-visual'
 import { WORKSPACE_SIDE_GAP, type SurfaceOccupancy } from './canvas-surfaces'
 
 /** Alturas publicadas pelo chrome fixo em `index.css`. */
-export const CANVAS_TOPBAR_HEIGHT = 48
-export const CANVAS_STATUSBAR_HEIGHT = 30
 
 export type CanvasScreenRect = {
   left: number
@@ -65,9 +64,10 @@ export function getCanvasSafeArea(
   occupancy: Pick<SurfaceOccupancy, 'toolbar' | 'panel' | 'drawer' | 'inspector'>,
   options: CanvasSafeAreaOptions = {},
 ): CanvasScreenRect {
-  const topInset = finiteNonNegative(options.topbarHeight, CANVAS_TOPBAR_HEIGHT)
+  const medidas = medidasDoEstilo()
+  const topInset = finiteNonNegative(options.topbarHeight, medidas.topo)
   const bottomInset =
-    finiteNonNegative(options.statusbarHeight, CANVAS_STATUSBAR_HEIGHT) +
+    finiteNonNegative(options.statusbarHeight, medidas.rodape) +
     finiteNonNegative(options.bottomExtra)
   const panel = finiteNonNegative(occupancy.panel)
   const leftInset =

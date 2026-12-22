@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { cssDoEstilo } from '../../shared/test-support/css-do-estilo'
 import { CanvasTopbar } from './CanvasTopbar'
 
 afterEach(() => {
@@ -12,7 +12,7 @@ afterEach(() => {
 describe('CanvasTopbar', () => {
   // jsdom não calcula layout: prende só o que impede a busca de passar por cima da marca quando o topo encolhe.
   it('a busca ocupa a própria coluna: não é centralizada por cima da marca', () => {
-    const css = readFileSync('src/index.css', 'utf8')
+    const css = cssDoEstilo('colorido')
     const regras = [...css.matchAll(/^\s*\.felixo-command-trigger\s*\{([^}]*)\}/gm)].map((regra) => regra[1])
     expect(regras.length).toBeGreaterThan(0)
     expect(regras.join('')).not.toMatch(/position:\s*absolute|transform:|min-width:\s*[1-9]/)

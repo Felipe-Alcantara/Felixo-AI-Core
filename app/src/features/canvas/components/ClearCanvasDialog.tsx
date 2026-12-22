@@ -34,7 +34,7 @@ export function ClearCanvasDialog({ onCancel, onConfirm }: Props) {
         event.preventDefault()
         onCancel()
       }}
-      className="nokey felixo-anim-sequential-panel m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg bg-zinc-800 p-4 text-zinc-100 shadow-2xl ring-1 ring-white/10 backdrop:bg-black/60"
+      className="nokey felixo-anim-sequential-panel m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto felixo-flyout rounded-lg bg-zinc-800 p-5 classico:p-4 text-zinc-100 shadow-2xl ring-1 ring-white/10 backdrop:bg-black/60"
     >
       <h2 id={`${id}-titulo`} className="mb-2 text-sm font-semibold">
         Limpar todo o canvas?

@@ -10,16 +10,18 @@ type Props = {
   nodeComponent: ComponentType<MiniMapNodeProps>
 }
 
+/** Tipo de bloco → a cor dele no canvas (`--mapa-*`; estilo sem cor por tipo não define). O que falta é agente. */
+const COR_DO_TIPO: Partial<Record<string, string>> = {
+  note: 'nota', file: 'arquivo', notionTasks: 'arquivo', webpage: 'pagina', n8nExecutions: 'pagina', group: 'grupo', drawing: 'desenho', excalidrawDrawing: 'desenho', diagram: 'diagrama',
+}
+
 // Cores por token: o minimapa acompanha o tema (index.css).
 const CORES = {
   bgColor: 'var(--f-minimap-bg)',
   maskColor: 'var(--f-minimap-mask)',
-  nodeColor: 'var(--f-minimap-node)',
+  nodeColor: (node: { type?: string }) => `var(--mapa-${COR_DO_TIPO[node.type ?? ''] ?? 'agente'}, var(--f-minimap-node))`,
   nodeStrokeColor: 'var(--f-minimap-node-stroke)',
 } as const
-
-/** Margem de baixo do mapa no canvas (a classe `mb-10`). */
-const MARGEM_DE_BAIXO = 40
 
 /** O Mini Map no canto do canvas ou ocupando a própria janela, navegando o canvas principal. */
 export function MiniMapaDestacavel({ tamanho, nodeComponent }: Props) {
@@ -55,14 +57,14 @@ export function MiniMapaDestacavel({ tamanho, nodeComponent }: Props) {
         pannable
         zoomable
         position="bottom-right"
-        className="felixo-canvas-minimap mb-10!"
+        className="felixo-canvas-minimap mb-(--f-margem-do-mapa)!"
         style={{ transition: 'width 160ms ease, height 160ms ease', width: tamanho.width, height: tamanho.height }}
         nodeComponent={nodeComponent}
         {...CORES}
       />
       {superficie && (
         // Mesma classe do mapa: acompanha o recuo dele e some junto.
-        <Panel position="bottom-right" className="felixo-canvas-minimap" style={{ marginBottom: MARGEM_DE_BAIXO + tamanho.height - 26 }}>
+        <Panel position="bottom-right" className="felixo-canvas-minimap" style={{ marginBottom: `calc(var(--f-margem-do-mapa) + ${tamanho.height - 26}px)` }}>
           <button
             type="button"
             onClick={superficie.destacar}

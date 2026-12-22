@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { medidasDoEstilo, useEstiloVisual } from '../../shared/theme/estilo-visual'
 import { CanvasSurfacesContext } from '../hooks/canvas-surfaces-context'
 import {
   DRAWER_MIN_WIDTH,
   DRAWER_SHRINK_FLOOR_WIDTH,
   PANEL_MIN_WIDTH,
-  SIDEBAR_RAIL_WIDTH,
   dockReservedBottom,
   freeCanvasArea,
   miniMapSize,
@@ -98,7 +98,8 @@ export function CanvasSurfacesProvider({
       setKeptOpen((current) => (open ? surface : current === surface ? null : current)),
     [],
   )
-  const effectiveToolbarWidth = sidebarAutoCollapsed ? SIDEBAR_RAIL_WIDTH : toolbarWidth
+  const { trilho } = medidasDoEstilo(useEstiloVisual())
+  const effectiveToolbarWidth = sidebarAutoCollapsed ? trilho : toolbarWidth
   // Preserve room for the zoom pill and the full Elements inspector while a
   // normal drawer is open. At very small widths the drawer can shrink to its
   // existing terminal floor; maximized mode becomes an overlay instead.

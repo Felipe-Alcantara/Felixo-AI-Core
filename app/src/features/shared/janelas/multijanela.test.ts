@@ -92,9 +92,10 @@ describe('clonarEstilos', () => {
     const raiz = document.documentElement
     raiz.dataset.theme = 'light'
     raiz.dataset.performanceMode = 'on'
+    raiz.dataset.visual = 'classico'
     try {
       const parar = clonarEstilos(document, aux)
-      expect(aux.documentElement.dataset).toMatchObject({ theme: 'light', performanceMode: 'on' })
+      expect(aux.documentElement.dataset).toMatchObject({ theme: 'light', performanceMode: 'on', visual: 'classico' })
 
       raiz.dataset.theme = 'high_contrast'
       delete raiz.dataset.performanceMode
@@ -105,6 +106,7 @@ describe('clonarEstilos', () => {
     } finally {
       delete raiz.dataset.theme
       delete raiz.dataset.performanceMode
+      delete raiz.dataset.visual
     }
   })
 })

@@ -74,7 +74,7 @@ export function areaDeTransferencia(): Clipboard | undefined {
   return emFoco ? emFoco.navigator.clipboard : globalThis.navigator?.clipboard
 }
 
-const ATRIBUTOS_DA_RAIZ = ['data-theme', 'data-performance-mode']
+const ATRIBUTOS_DA_RAIZ = ['data-theme', 'data-visual', 'data-performance-mode']
 
 /**
  * Copia para a auxiliar os estilos da principal (Tailwind/Vite em dev e no
