@@ -142,7 +142,8 @@ function createPtyHostKeeper({
         address,
         token,
         timeoutMs: START_MS,
-        launch: () => launch({ address, tokenFile, execPath: installed.exe, script: installed.script, orphanMs, env, logFd }),
+        // Sem a montagem também no serviço: uma biblioteca carregada de lá some com o app.
+        launch: () => launch({ address, tokenFile, execPath: installed.exe, script: installed.script, orphanMs, env: terminalEnv(env, { platformName }), logFd }),
       })
     } finally {
       fs.closeSync(logFd)
