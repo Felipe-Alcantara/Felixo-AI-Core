@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 159 (12 blocos, 18 ferramentas, 129 outras superfícies)
-- **Controles:** 647, dos quais 127 com teste específico
+- **Elementos:** 157 (11 blocos, 18 ferramentas, 128 outras superfícies)
+- **Controles:** 631, dos quais 127 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 103 (alto 1, médio 56, baixo 46), em 68 tasks
 
@@ -112,6 +112,27 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Fechar os popovers por clique fora devolve o foco ao gatilho mesmo quando a pessoa clicou em outro controle. | baixo | `3ea91f95-497e-81d9-a3d8-ed3971b18a24` |
+
+### Reabrir arquivo do canvas (popover Novo bloco)
+
+- **ID:** `chrome-reopen-canvas-files` · **Dono:** `src/features/canvas/components/ReopenCanvasFiles.tsx`
+- **Persistência:** canvas salvo (canvas:save via persistNode); o .md não é alterado
+- **IPC:** `canvas-file:list`, `canvas:save`
+- **Depende de:** `NamedCreateButton`, `resultadoDeIpc`, `addNode (CanvasView)`
+- **Sobreposição:** Dentro do popover inline de "Novo bloco" (z-26); a lista rola a partir de 12 rem de altura.
+- **Testes:** `src/features/canvas/components/ReopenCanvasFiles.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | No fim do popover de "Novo bloco": o botão "Reabrir arquivo do canvas…". Aberto, lista os .md do app que nenhum bloco usa, do mais novo ao mais antigo, com o nome e a data de criação. |
+| loading | "Procurando arquivos…" (role="status"). |
+| empty | "Nenhum arquivo sem bloco." (role="status"). |
+| error | canvas-file:list recusado ou sem resposta: a mensagem do main aparece no popover (role="alert"). |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Arquivos .md de blocos que foram removidos` (button) | clique | "Reabrir arquivo do canvas…": abre ou fecha a lista (aria-expanded); cada abertura relê a pasta por canvas-file:list e tira os arquivos que têm bloco. | Falha da listagem aparece no lugar da lista, com o popover aberto. | — |
+| `onReopen(file.fileName, file.blockLabel)` (button) | clique | Cria um bloco de arquivo apontando para o .md escolhido (addNode("file")), fecha o popover e devolve o foco ao gatilho; o bloco lê o texto que já estava no disco. | Se o arquivo sumiu entre a listagem e o clique, o bloco nasce vazio (leitura de .md ausente devolve texto vazio). | — |
 
 ### Seção Organizar da sidebar
 
@@ -876,36 +897,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | Fechar o bloco entrega a cena pendente ao canvas (ExcalidrawDrawingNode.tsx, cleanup), mas ao fechar o app ou trocar para o Chat o canvas inteiro desmonta junto e o setNodes que carrega a cena nunca roda: o último traço (até 600 ms + 400 ms) ainda se perde nesses dois casos, e nenhum teste monta o bloco. | baixo | `41b91f95-497e-81c5-bc4d-c151f42dc82c` |
 
-### Bloco Diagrama (arquitetura desenhada a partir de texto)
-
-- **ID:** `bloco-diagrama` · **Dono:** `src/features/canvas/components/DiagramNode.tsx`
-- **Persistência:** canvas salvo (canvas_nodes.data_json: text, filePath, fileLabel, fileName, label, frameColor); a exportação leva o texto e deixa o arquivo ligado para trás; pasta canvas-files do app: diagrama-<id do bloco>.md, criado ao pedir a um agente; memória do renderer: o último desenho certo de cada bloco (useDiagrama), até fechar o app
-- **IPC:** `canvas:save`, `canvas:delete`, `text-file:pick`, `text-file:read`, `text-file:write`, `text-file:watch`, `canvas-file:read`, `canvas-file:write`, `canvas-file:resolve`, `canvas-file:watch`, `pty:write`
-- **Depende de:** `useDiagrama (worker com os leitores e o ELK)`, `useFileNodeDocument`, `BlocoDestacavel`, `sendPromptToAgent (CanvasView)`, `onDataChange (updateNodeData, CanvasView)`
-- **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Padrão 760×560, mínimo 360×280. O menu do agente é absolute z-10 dentro do corpo e rola por dentro num bloco baixo.
-- **Testes:** `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/processar.test.ts`, `src/features/canvas/diagrama/layout.test.ts`, `src/features/canvas/diagrama/leitores/leitores.test.ts`, `electron/services/canvas-transfer.test.cjs`, `electron/services/storage/canvas-repository.test.cjs`
-
-| Estado | Quando |
-| --- | --- |
-| normal | O texto (DSL, ASCII ou JSON) vira o desenho com posição automática; o texto abre ao lado (embaixo, em bloco estreito) e o desenho se refaz 250 ms depois da última tecla. Ligado a um arquivo, acompanha cada gravação e guarda a última cópia em data.text. |
-| loading | "Desenhando…" só no primeiro desenho do bloco; depois, o desenho anterior fica na tela enquanto o novo é calculado no worker. |
-| empty | Sem texto: explica o que o bloco faz e oferece Pedir a um agente, Abrir arquivo e Escrever. |
-| error | Texto com erro: a linha e o conserto no editor, e o último desenho certo com a faixa "Erro na linha N". Mais de 200 mil letras, 300 caixas ou 600 ligações, ou 20 s de cálculo: aviso com o limite. Arquivo ilegível: o motivo em role="alert", a última cópia desenhada e o editor só leitura. |
-
-| Controle | Gatilho | Efeito | Falha conhecida | Teste |
-| --- | --- | --- | --- | --- |
-| `title={editando ? 'Fechar o texto' : 'Abrir o texto'}` (button) | clique | Abre ou fecha o texto ao lado do desenho (estado local, não persiste). | Sem falha própria. | — |
-| `aria-label="Ligar a um arquivo"` (button) | clique | text-file:pick: o arquivo escolhido vira a fonte do desenho (data.filePath) e passa a ser observado. | Falha do seletor aparece numa faixa do bloco; cancelar não muda nada. Arquivo fora dos projetos registrados precisa ser escolhido de novo ao reabrir o app. | — |
-| `title="Pedir o desenho a um agente"` (button) | clique | Abre o menu com os terminais do canvas e Copiar o pedido; fecha com Esc ou clique fora. | Sem agente aberto, o menu diz isso e deixa só a cópia. | — |
-| `aria-label="Soltar do arquivo"` (button) | clique | Desliga o bloco do arquivo e fica com o texto atual em data.text. (desabilitado: Só existe com um arquivo ligado.) | Sem falha própria; a gravação do bloco é a do canvas. | — |
-| `onClick={() => void pedir(agente)}` (button) | clique | Cria o arquivo do bloco se ele não tiver um (canvas-file:write) e envia ao terminal, com Enter, o pedido com o caminho e o guia do formato. | Arquivo que não pôde ser criado ou texto que não chegou ao PTY aparecem numa faixa do bloco. | — |
-| `onClick={() => void pedir()}` (button) | clique | Cria o arquivo do bloco se preciso e copia o mesmo pedido para a área de transferência. | Cópia recusada aparece numa faixa do bloco, sem dizer que copiou. | — |
-| ``Erro na linha ${errosDoTexto[0].linha}. `` (button) | clique | Abre o texto, com a linha do erro marcada. | Sem falha própria. | — |
-| `onClick={() => setMenuAberto(true)}` (button) | clique | Bloco vazio: o mesmo menu Pedir a um agente do cabeçalho. | A mesma do cabeçalho. | — |
-| `<FolderOpen size={13} aria-hidden /> Abrir arquivo` (button) | clique | Bloco vazio: o mesmo que Ligar a um arquivo. | A mesma do cabeçalho. | — |
-| `<Code2 size={13} aria-hidden /> Escrever` (button) | clique | Bloco vazio: começa com um exemplo pequeno e abre o texto. | Sem falha própria; a gravação do bloco é a do canvas. | — |
-| `<Code2 size={13} aria-hidden /> Abrir o texto` (button) | clique | Texto que já abriu com erro, sem desenho: mostra o texto e a lista de erros. | Sem falha própria. | — |
-
 ### Bloco que está em outra janela
 
 - **ID:** `bloco-em-outra-janela` · **Dono:** `src/features/canvas/components/BlocoDestacavel.tsx`
@@ -956,7 +947,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `@excalidraw/excalidraw (lazy)`, `onSceneChange (ExcalidrawDrawingNode)`
 - **Sobreposição:** Dentro do bloco Excalidraw (nodrag nowheel nopan, h-full); os menus do editor não saem do cartão.
-- **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPopoverDoExcalidrawEmBlocoPequeno`, `scripts/renderer-csp.test.cjs`, `scripts/excalidraw-embeds.test.cjs`, `src/features/canvas/services/excalidraw-embeds.test.ts`, `scripts/excalidraw-fonts.test.cjs`
+- **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPopoverDoExcalidrawEmBlocoPequeno`, `scripts/renderer-csp.test.cjs`, `scripts/excalidraw-embeds.test.cjs`, `src/features/canvas/components/ExcalidrawCanvas.test.tsx`, `src/features/canvas/services/excalidraw-embeds.test.ts`, `scripts/excalidraw-fonts.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
@@ -971,45 +962,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Os embeds do Excalidraw (14 domínios, decisão de 17/11) só foram validados por teste; falta ver cada host carregando no app, sem violação de frame-src. | médio | `41b91f95-497e-8109-9ae0-e01470ee50d4` |
 | O export embute a face inteira da fonte: o worker de subset quebra no build (document is not defined) e, na thread principal, a CSP recusa o WASM do subset (script-src eval, "Skipped glyph subsetting"). | baixo | `41a91f95-497e-8182-b7f6-eeaf764195c5` |
 | Medido (checarPopoverDoExcalidrawEmBlocoPequeno, bloco 360×280): o menu "More tools" sai 43 px à esquerda e à direita e 36 px embaixo do cartão e é cortado (o ponto fora do cartão não o alcança); o próprio botão do menu fica 39 px fora da borda direita. Defeito conhecido. | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
-
-### Desenho do bloco Diagrama (SVG)
-
-- **ID:** `diagrama-desenho` · **Dono:** `src/features/canvas/components/diagrama/DiagramaDesenho.tsx`
-- **Persistência:** nenhuma: zoom e destaque são locais
-- **IPC:** nenhum
-- **Depende de:** `posições do layout (diagrama/layout.ts, ELK)`, `FRAME_COLOR_SWATCHES (frame-colors)`
-- **Sobreposição:** Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; ampliado, vira nodrag nowheel nopan. Num bloco estreito a legenda esconde os itens que não cabem.
-- **Testes:** `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/layout.test.ts`
-
-| Estado | Quando |
-| --- | --- |
-| normal | Grupos, caixas, setas e rótulos num SVG que cabe inteiro no bloco; título e contagem em cima, zoom e legenda dos tipos embaixo. Com uma caixa clicada, as setas que não passam por ela ficam apagadas; clicar de novo desfaz. |
-
-| Controle | Gatilho | Efeito | Falha conhecida | Teste |
-| --- | --- | --- | --- | --- |
-| `aria-pressed={foco === no.id}` (button) | clique | Destaca as ligações da caixa (estado local). | Sem falha própria. | — |
-| `aria-label="Diminuir o desenho"` (button) | clique | Divide o zoom do desenho por 1,5, até o desenho inteiro. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
-| `aria-label="Aumentar o desenho"` (button) | clique | Multiplica o zoom por 1,5 (até 6×) mantendo o centro; ampliado, a roda e o arrasto andam no desenho, não no canvas. (desabilitado: Zoom máximo.) | Sem falha própria. | — |
-| `aria-label="Mostrar o desenho inteiro"` (button) | clique | Volta ao desenho inteiro no bloco. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
-
-### Texto do bloco Diagrama
-
-- **ID:** `diagrama-editor` · **Dono:** `src/features/canvas/components/diagrama/DiagramaEditor.tsx`
-- **Persistência:** nenhuma própria: o DiagramNode grava data.text e o arquivo ligado
-- **IPC:** nenhum
-- **Depende de:** `erros dos leitores (diagrama/leitores)`
-- **Sobreposição:** Dentro do bloco Diagrama (nodrag nowheel nopan): ao lado do desenho, ou embaixo dele em bloco com menos de 576 px.
-- **Testes:** `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/leitores/leitores.test.ts`
-
-| Estado | Quando |
-| --- | --- |
-| normal | Texto com as linhas numeradas e "Tudo certo" embaixo. |
-| error | Um item por erro (até 50), com a linha e o conserto; o número da linha fica marcado. |
-| disabled | Só leitura quando o arquivo ligado não pôde ser lido. |
-
-| Controle | Gatilho | Efeito | Falha conhecida | Teste |
-| --- | --- | --- | --- | --- |
-| `title={erro.linha ? 'Ir para a linha' : undefined}` (button) | clique | Leva o cursor à linha do erro e a seleciona. | Erro do texto inteiro (linha 0) não move o cursor. | — |
 
 ### Aviso de falha de carregamento do bloco (Tarefas Notion e Excalidraw)
 
@@ -1343,7 +1295,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- |
 | normal | Nome, responsável (opcional; vai para o registro de sessões e o resumo do dia), preset, agente, conta, modelo, esforço, yolo, fast, arquivo de planejamento e projeto; com o Openia, interface, modelo e chave. No Claude, "Acompanhar pelo celular (Remote Control)" some para conta por chave de API, ANTHROPIC_BASE_URL próprio ou provedor de nuvem (cli-accounts:claude-remote-control). |
 | loading | openiaLoading: selects do Openia com "Carregando interfaces…"; refreshing: ícone de atualizar girando. |
-| empty | Openia sem interfaces: "Openia não disponível"; sem contas: só Login do sistema e Nova conta… |
+| empty | Openia sem interfaces: "Openia não disponível"; sem contas: só Login do sistema e Nova conta… (no Claude e no Gemini, também as opções de conta por chave) |
 | error | accountSelectionIssue em role="alert" (lista ilegível, conta salva ausente), openiaError, chainLaunchError, erroRemocao e erro do cadastro em vermelho. |
 | pending | "A cadeia está escolhendo a conta…" (aria-busy) até a prévia; "Salvando…", "Criando…" e "Removendo…" nos botões. |
 | disabled | Interface e Modelo do Openia sem dados; Salvar sem rascunho de chave; Criar conta sem nome ou com lista ilegível. |
@@ -1358,7 +1310,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={config.keepModel}` (button) | clique | "Manter X": abre com o modelo escolhido nesta conta sem perguntar de novo (a CLI decide). (desabilitado: só aparece com modelOffer) | Sem falha própria; se a conta não tiver o modelo, a CLI falha na primeira mensagem. | — |
 | `aria-label="Esforço de raciocínio"` (select) | clique | Grava o nível de esforço passado à CLI; o menu tem busca. (desabilitado: some quando o modelo não tem níveis) | Sem falha própria. | — |
 | `aria-label="Projeto"` (select) | clique | Escolhe o projeto (cwd do terminal); "Adicionar pasta…" chama onAddFolder (projects:pick-folder + projects:detect-repos) e seleciona o primeiro projeto criado. | Cancelar o seletor deixa "Local (sem projeto)"; rejeição de onAddFolder sem tratamento. | — |
-| `aria-label="Conta"` (select) | clique | setAccountId (Login do sistema, Automática (cadeia), perfil local) ou "Nova conta…" abre o cadastro inline. A escolha fica lembrada por provedor (accountByProvider em felixo:last-agent-launch-preferences, migrado da conta única antiga). | Conta que não pode abrir marca o campo como inválido e mostra o motivo em role="alert". | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
+| `aria-label="Conta"` (select) | clique | setAccountId (Login do sistema, Automática (cadeia), perfil local, conta por chave) ou "Nova conta…" abre o cadastro inline; "Nova conta por chave de API…" (Claude e Gemini) e "Nova conta por chave do Vertex AI…" (Gemini) abrem o mesmo cadastro com o campo de senha da chave. A escolha fica lembrada por provedor (accountByProvider em felixo:last-agent-launch-preferences, migrado da conta única antiga). | Conta que não pode abrir marca o campo como inválido e mostra o motivo em role="alert". | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `aria-label="Conta do GitHub"` (select) | clique | githubSessionChoice: "Padrão (conta: login)" segue a conta padrão das Configurações, uma conta logada fixa o terminal nela e "Login do sistema" não injeta nada. Vai com o terminal até o PTY (GH_CONFIG_DIR, autor do git e credential.helper só no processo). | Conta que saiu ou foi removida bloqueia "Abrir agente" com o motivo (accountSelectionIssue github-blocked); nunca cai em outra conta. | — |
 | `aria-label="Atualizar configuração do Openia"` (button) | clique | refreshOpenia: openia:list-interfaces, openia:list-models (refresh), cli-accounts:list e openia:key-status. (desabilitado: openiaLoading) | Falha vira openiaError em texto vermelho. | — |
 | `onClick={() => void config.saveOpeniaKey()}` (button) | clique | saveOpeniaKey: com conta escolhida, cli-accounts:set-secret (cifrada no perfil); no login do sistema, openia:set-key. Limpa o rascunho, marca a chave como configurada e recarrega interfaces e modelos (refresh). (desabilitado: openiaSaving ou rascunho vazio) | Recusa ou exceção: openiaError com a mensagem. | — |
@@ -1401,11 +1353,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Pastas que o agente pode usar (Claude, Codex e Gemini)
 
 - **ID:** `agent-folders-field` · **Dono:** `src/features/canvas/components/AgentFoldersField.tsx`
-- **Persistência:** só em memória: não é lembrado entre aberturas nem entra em preset
+- **Persistência:** não é lembrado entre aberturas; só o preset guarda (campo pastas) e a exportação leva apenas o modo de cada uma
 - **IPC:** `fetch-all:pick-roots`
 - **Depende de:** `useAgentConfig`, `agent-folders`, `agent-folder-args`
-- **Sobreposição:** Sem camada própria: dentro dos campos do agente (sidebar ou HandoffDialog).
-- **Testes:** `src/features/canvas/services/agent-folders.test.ts`, `electron/services/agent-folder-args.test.cjs`
+- **Sobreposição:** Sem camada própria: dentro dos campos do agente (sidebar ou HandoffDialog) e da edição do preset (Presets de agente).
+- **Testes:** `src/features/canvas/services/agent-folders.test.ts`, `electron/services/agent-folder-args.test.cjs`, `src/features/canvas/components/AgentConfigFields.test.tsx`, `src/features/canvas/components/tools/AgentPresetsPanel.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
@@ -1422,7 +1374,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| No Gemini o "Só ler" não é imposto, e a lista de pastas não entra em preset. | baixo | `3fa91f95-497e-8168-bbea-d083896f534a` |
+| No Gemini o "Só ler" não é imposto. | baixo | `3fa91f95-497e-8168-bbea-d083896f534a` |
 
 ### Pedido de agente para abrir página
 
@@ -1732,7 +1684,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Notas (blocos do canvas e notas salvas)
 
 - **ID:** `tool-notes` · **Dono:** `src/features/canvas/components/tools/NotesPanel.tsx`
-- **Persistência:** processo principal: notas salvas (notes:save / notes:delete), as mesmas do chat; canvas salvo: blocos nota, desenho, Excalidraw e diagrama criados pelos botões Novo; localStorage felixo:canvas-panel-width:notes e felixo:canvas-panel-height:notes
+- **Persistência:** processo principal: notas salvas (notes:save / notes:delete), as mesmas do chat; canvas salvo: blocos nota, desenho e Excalidraw criados pelos botões Novo; localStorage felixo:canvas-panel-width:notes e felixo:canvas-panel-height:notes
 - **IPC:** `notes:list`, `notes:save`, `notes:delete`
 - **Depende de:** `CanvasPanel`, `addNode (CanvasView)`, `focusNode (CanvasView)`
 - **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm; o conteúdo rola por dentro (overflow-auto)
@@ -1740,8 +1692,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | quatro listas dos blocos do canvas (nota, desenho, Excalidraw, diagrama) com botão de criar, e as notas salvas compartilhadas com o chat, editáveis no lugar |
-| empty | cada lista tem seu aviso: "Nenhum bloco de nota no canvas.", "Nenhum bloco de desenho no canvas.", "Nenhum bloco Excalidraw no canvas.", "Nenhum bloco de diagrama no canvas.", "Nenhuma nota salva ainda." — este também quando notes:list falha (erro mascarado) |
+| normal | três listas dos blocos do canvas (nota, desenho, Excalidraw) com botão de criar, e as notas salvas compartilhadas com o chat, editáveis no lugar |
+| empty | cada lista tem seu aviso: "Nenhum bloco de nota no canvas.", "Nenhum bloco de desenho no canvas.", "Nenhum bloco Excalidraw no canvas.", "Nenhuma nota salva ainda." — este também quando notes:list falha (erro mascarado) |
 | pending | edição de título ou conteúdo de nota salva espera 500 ms (SAVE_DEBOUNCE_MS) antes do notes:save; fechar o painel ou o app (pagehide) grava o pendente na hora |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -1752,8 +1704,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `<Pencil size={14}` (button) | clique | focusNode: centraliza o bloco de desenho leve e seleciona só ele | bloco removido entre o render e o clique: nada acontece | — |
 | `onClick={onAddExcalidrawDrawing}` (button) | clique | cria um bloco Excalidraw vazio no canvas (addNode excalidrawDrawing); o Excalidraw carrega sob demanda dentro do bloco | falha do chunk do Excalidraw aparece no bloco, não no painel | — |
 | `<PenTool size={14}` (button) | clique | focusNode: centraliza o bloco Excalidraw e seleciona só ele | bloco removido entre o render e o clique: nada acontece | — |
-| `onClick={onAddDiagram}` (button) | clique | cria um bloco Diagrama vazio no canvas (addNode diagram) | sem falha própria no painel; a gravação do bloco é a do canvas | — |
-| `<Network size={14}` (button) | clique | focusNode: centraliza o bloco Diagrama e seleciona só ele | bloco removido entre o render e o clique: nada acontece | — |
 | `onClick={() => void addSavedNote()}` (button) | clique | grava "Nova nota" com notes:save e só então a acrescenta à lista de notas salvas | falha de notes:save aparece no painel e a nota só entra na lista se foi gravada | — |
 | `aria-label="Remover nota"` (button) | clique | cancela o salvamento pendente da nota, chama notes:delete e tira a nota da lista, sem confirmação | falha de notes:delete aparece no painel e a nota continua na lista | — |
 
@@ -2058,7 +2008,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `tool-agent-presets` · **Dono:** `src/features/canvas/components/tools/AgentPresetsPanel.tsx`
 - **Persistência:** processo principal: SQLite agent_presets (presets da pessoa; excluir marca archived_at); nativos: NATIVE_PRESETS no código, nunca gravados; arquivo .fxpreset onde a pessoa escolher, ao exportar
 - **IPC:** `agent-presets:list`, `agent-presets:save`, `agent-presets:delete`, `files:save-text`, `canvas:list-available-skills`, `automations:list`
-- **Depende de:** `useAgentPresets`, `agent-preset-editor (checkPresetDraft, changePresetAgent, togglePresetSkill)`, `agent-launch-options (getEffortLevels, supportsFastMode)`, `preset-launch (findLocalPrompts, findMissingPromptIds)`, `serializePreset`, `FelixoSelect`, `CanvasPanel`
+- **Depende de:** `useAgentPresets`, `agent-preset-editor (checkPresetDraft, changePresetAgent, togglePresetSkill)`, `agent-launch-options (getEffortLevels, supportsFastMode)`, `preset-launch (findLocalPrompts, findMissingPromptIds)`, `AgentFoldersField (pastas do preset; fora dos presets de pergunta rápida)`, `serializePreset`, `FelixoSelect`, `CanvasPanel`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho md; a lista de skills tem max-h-44 e rola por dentro; o window.confirm do Excluir e o diálogo de salvar são nativos
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarPresetsEditarExportarImportar`, `scripts/canvas-smoke-paineis.cjs` → `checarPresetsDeAgente`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `scripts/canvas-smoke-teclado.cjs` → `checarFocoAoFecharPresetsDeAgente`, `src/features/canvas/services/agent-preset.test.ts`, `src/features/canvas/services/agent-preset-editor.test.ts`, `src/features/canvas/services/preset-launch.test.ts`, `src/features/canvas/components/tools/AgentPresetsPanel.test.tsx`, `electron/services/storage/agent-presets-repository.test.cjs`
 
@@ -2082,10 +2032,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => setDraft(null)}` (button) | clique | Cancelar: fecha o formulário e descarta o rascunho | sem falha própria | — |
 | `<Play size={11} aria-hidden /> Abrir agente` (button) | clique | Pede ao canvas para abrir o preset: o configurador do botão "Agente" aplica a receita e inicia; preset com campos v2 passa pelo diálogo de abertura | Falha de preparo (conta, chave) aparece pelo aviso de ação do canvas; entradas e ferramentas ausentes aparecem no diálogo de abertura | — |
 | `Novo preset` (button) | clique | Abre o formulário com blankPreset e um id novo | sem falha própria | — |
-| `<Upload size={12} aria-hidden /> Importar` (button) | abre o seletor de arquivo do input escondido (.fxpreset/json) | Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub e pasta do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md | "O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho | — |
+| `<Upload size={12} aria-hidden /> Importar` (button) | abre o seletor de arquivo do input escondido (.fxpreset/json) | Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub, pasta e pastas liberadas do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se o preset usa pastas (pedePastas), abre a edição dele e o aviso pede que a pessoa escolha as pastas; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md | "O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho | — |
 | `Editar` (button) | clique | Abre o formulário com o preset da pessoa (desabilitado: não aparece em preset nativo) | sem falha própria | — |
 | `Duplicar` (button) | clique | Salva uma cópia com id novo e nome numerado (duplicatePresetName); vale também para nativos | Falha do main aparece pelo erro do hook; o sucesso não mostra aviso, só a linha nova | — |
-| `Exportar` (button) | clique | files:save-text abre o diálogo de salvar com presetFileName e grava serializePreset (sem a pasta padrão) num .fxpreset; o aviso verde lista os prompts próprios ou de fábrica editados que o preset cita e que não vão no arquivo (findLocalPrompts) | Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada; exceção vira a mensagem do erro | — |
+| `Exportar` (button) | clique | files:save-text abre o diálogo de salvar com presetFileName e grava serializePreset (sem a pasta padrão nem os caminhos das pastas liberadas) num .fxpreset; o aviso verde lista os prompts próprios ou de fábrica editados que o preset cita e que não vão no arquivo (findLocalPrompts) | Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada; exceção vira a mensagem do erro | — |
 | `Excluir` (button) | clique e confirmação em window.confirm | agent-presets:delete arquiva o preset (archived_at), tira da lista, fecha o formulário se era ele e mostra o aviso verde (desabilitado: não aparece em preset nativo) | Falha do main aparece pelo erro do hook; cancelar o confirm não chama nada | — |
 
 ### Atalhos
@@ -2160,7 +2110,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Tabela da database inteira com a visualização ativa, o resumo "Faltam <n> de <total>" com a barra do que está pronto, ordenação por coluna, colunas extras e, no cabeçalho, "Sincronizado <data>"; sincronização automática a cada 1 min (10 min acima de 2.000 linhas; backoff até 15 min a cada falha). Uma linha sem quebra com as abas Painel, Abertas, Concluídas e Todas (com a contagem) e a lista "Visões salvas" e uma linha de filtros (busca, etapa, repositório). Repositório, etapa e busca filtram na tela, sem novo pedido ao Notion. A etapa tem a cor do Notion. A aba Painel troca a tabela pela grade de cartões (NotionRepoBoard); clicar num cartão volta à tabela com aquele repositório escolhido no seletor. No bloco do canvas, cada linha tem uma caixa "Selecionar … para o lote" (até 20 marcadas, zeradas ao trocar de database); com alguma marcada, a faixa "N tasks selecionadas" com "Limpar seleção" e "Abrir lote" aparece acima da tabela. |
+| normal | Tabela da database inteira com a visualização ativa, ordenação por coluna, colunas extras e, no cabeçalho, "Sincronizado <data>"; sincronização automática a cada 1 min (10 min acima de 2.000 linhas; backoff até 15 min a cada falha). Uma linha sem quebra com as abas Painel, Abertas, Concluídas e Todas (com a contagem) e a lista "Visões salvas" e uma linha de filtros (busca, etapa, repositório). Repositório, etapa e busca filtram na tela, sem novo pedido ao Notion. A etapa tem a cor do Notion. A aba Painel troca a tabela pela grade de cartões (NotionRepoBoard); clicar num cartão volta à tabela com aquele repositório escolhido no seletor. No bloco do canvas, cada linha tem uma caixa "Selecionar … para o lote" (até 20 marcadas, zeradas ao trocar de database); com alguma marcada, a faixa "N tasks selecionadas" com "Limpar seleção" e "Abrir lote" aparece acima da tabela. |
 | loading | Primeira visita a uma database sem snapshot local: a tabela mostra "Carregando as tarefas do Notion…" até notion:tasks:list; "Revalidando com o Notion…" durante a sincronização; "Carregando conteúdo da página…" no detalhe. |
 | empty | Sem conexão ou database: "Sua lista do Notion aparece aqui" + "Configurar agora"; "Nenhuma tarefa encontrada."; "Adicione uma conexão para começar…"; "Esta database não tem outras propriedades.". |
 | error | role="alert" com a mensagem do processo principal (guard devolve ok:false), "A ponte do Notion não está disponível nesta versão do app."; rede fora: "Snapshot local desatualizado" / "Dados locais"; erro do conteúdo da página com "Tentar novamente". |
@@ -2191,8 +2141,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Etapa das tarefas"` (select) | clique | Escolhe o valor da coluna de estado (ex.: Urgente, Delegar), na ordem do Notion e com a contagem da aba ativa; "Todas as etapas" tira o filtro. Grava em felixo:notion-task-scope:<conexão>:<database>. (desabilitado: Só na tabela e só se alguma tarefa tiver estado.) | localStorage indisponível: filtra na sessão e não lembra. | — |
 | `aria-label="Escolher colunas da tabela"` (button) | clique | Abre/fecha o seletor de colunas; cada caixa grava em localStorage felixo:notion-table-columns:<conexão>:<database>. | Sem falha própria; localStorage indisponível só deixa de lembrar. | — |
 | `title="Um cartão por repositório (ou por valor de uma coluna), com o placar das tarefas"` (button) | clique | Aba Painel (role="tab"): troca a tabela pelos cartões da database já carregada, lê a database de detalhes e grava open=true em felixo:notion-repo-board:<conexão>:<database>. | Sem falha própria; localStorage indisponível só deixa de reabrir no Painel. | — |
-| ``${tabClass(isActive)} shrink-0`` (button) | clique | Abas fixas (role="tab") Para fazer, Concluídas e Todas, com a contagem do recorte (repositório, etapa, busca e visão salva): filtram a tabela na tela, sem novo pedido ao Notion e sem sair da visão salva aberta; sair do Painel grava open=false em felixo:notion-repo-board:<conexão>:<database>. | Sem falha própria; a visualização ativa que não é o Painel não persiste. | — |
-| `aria-label="Visões salvas"` (select) | clique | Lista (com busca acima de 8) das visualizações próprias: escolher uma filtra a tabela por estado e propriedade e o placar das abas passa a contar só ela; "Todas as tarefas" sai dela. Ao lado aparecem editar e excluir. (desabilitado: Só aparece com visualizações próprias salvas.) | Sem falha própria. | — |
+| ``${tabClass(isActive)} shrink-0`` (button) | clique | Abas fixas (role="tab") Abertas, Concluídas e Todas, com a contagem do recorte: filtram a tabela na tela, sem novo pedido ao Notion; sair do Painel grava open=false em felixo:notion-repo-board:<conexão>:<database>. | Sem falha própria; a visualização ativa que não é o Painel não persiste. | — |
+| `aria-label="Visões salvas"` (select) | clique | Lista (com busca acima de 8) das visualizações próprias: escolher uma filtra a tabela por estado e propriedade; ao lado aparecem a contagem, editar e excluir. (desabilitado: Só aparece com visualizações próprias salvas.) | Sem falha própria. | — |
 | `aria-label={`Editar visualização ${activeCustomView.name}`}` (button) | clique | Abre o editor preenchido com a visualização própria. (desabilitado: Só com uma visualização própria escolhida.) | Sem falha própria. | — |
 | `aria-label={`Excluir visualização ${activeCustomView.name}`}` (button) | clique | Pede confirm e tira a visualização de felixo:notion-task-views:<conexão>:<database>; se era a ativa, volta à primeira. (desabilitado: Só com uma visualização própria escolhida.) | Cancelar o confirm não faz nada. | — |
 | `aria-label="Fechar aviso"` (button) | clique | Fecha o aviso de sucesso do rodapé do bloco (role="status"), que também some sozinho em 6 s. (desabilitado: Só aparece com um aviso na tela.) | Sem falha própria. | — |
@@ -2200,7 +2150,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Criar nova visualização"` (button) | clique | "Nova visualização": abre o editor vazio. | Sem falha própria. | — |
 | `onClick={createRepoViews}` (button) | clique | "Uma por repositório" (o nome segue a coluna do Painel): pede confirm e cria uma visualização para cada repositório da lista do seletor, só com o filtro dele (estado "Só abertas", ou "Todos" a partir da aba "Todas"), gravadas em felixo:notion-task-views:<conexão>:<database>. O item "Sem Repositório" da lista, quando existe, vira também a aba das tarefas sem repositório (filtro "sem valor"). Quem já tem a sua aba (um filtro só, com aquele valor) não é repetido; repetir a ação não cria nada e avisa. (desabilitado: Só aparece se a coluna do Painel for de escolha (select, multi-select ou status) e houver repositório na lista.) | Cancelar o confirm não faz nada; sem repositório novo mostra "Já existe uma visualização para cada repositório da lista."; localStorage indisponível só deixa de guardar. | — |
 | `aria-label="Fechar editor de visualização"` (button) | clique | Fecha o editor de visualização e descarta o rascunho. | Sem falha própria. | — |
-| `aria-label="Estado incluído na visualização"` (select) | clique | Escolhe Todos/Só para fazer/Só concluídas no rascunho da visualização. | Sem falha própria. | — |
+| `aria-label="Estado incluído na visualização"` (select) | clique | Escolhe Todos/Só abertas/Só concluídas no rascunho da visualização. | Sem falha própria. | — |
 | `aria-label="Propriedade para filtrar"` (select) | clique | Escolhe a propriedade (select, multi-select, status) do filtro e zera os valores marcados. (desabilitado: Só aparece se a database tiver propriedades filtráveis.) | Sem falha própria. | — |
 | `onClick={() => toggleViewDraftValue(choice.value)}` (button) | clique | Um por valor da propriedade, mais "Sem <propriedade>" (select e multi-select): marca/desmarca o valor no rascunho do filtro. "Sem <propriedade>" pega as tarefas com a propriedade vazia. | Sem falha própria. | — |
 | `onClick={cancelViewBuilder}>Cancelar` (button) | clique | Cancela o editor de visualização. | Sem falha própria. | — |
@@ -2268,7 +2218,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Grade de cartões, um por valor da coluna de agrupamento: nome, barra e "<n>% · <abertas> para fazer · <total> no total", etiquetas e link da database de detalhes; "Sem <coluna>" no fim. |
+| normal | Grade de cartões, um por valor da coluna de agrupamento: nome, barra e "<n>% · <abertas> aberta(s) · <total> no total", etiquetas e link da database de detalhes; "Sem <coluna>" no fim. |
 | loading | "Carregando o placar…" enquanto a lista na tela não é a database inteira (estado "all", sem busca no Notion); "· lendo os detalhes…" até a database de detalhes chegar. |
 | empty | "Esta database não tem coluna de escolha, status ou ligação para virar cartão."; "Nenhuma tarefa nesta database."; "Nenhum cartão com esse nome." (busca). |
 | error | "· detalhes indisponíveis: <mensagem>" (database de detalhes sem acesso ou rede fora); com snapshot local, "(usando o snapshot local)". O placar continua. |
@@ -2595,7 +2545,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `canvas:plan-agent-launch`
 - **Depende de:** `orchestration-batch (parseBatchText, deriveTaskState, listOrchestrationBatches, summarizeOrchestration)`, `orchestrated-agents (buildOrchestratedAgentOptions)`, `useOrchestrationQueue (estado das tasks e fila, por useSessionSnapshotsSelector)`, `window.felixo.canvas.planAgentLaunch`, `OrchestratorPanel`, `CanvasView (addOrchestrationGroup, openWaitingTasks, patchOrchestrationTask)`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Seção dentro do painel Orquestrador (tamanho md); a lista de lotes cresce o painel até o teto e rola por dentro
-- **Testes:** `src/features/canvas/services/orchestration-batch.test.ts`, `src/features/canvas/services/orchestrated-agents.test.ts`, `src/features/canvas/hooks/useOrchestrationQueue.test.tsx`, `electron/services/agent-launch-ipc-handlers.test.cjs`
+- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarLoteDoOrquestrador`, `src/features/canvas/services/orchestration-batch.test.ts`, `src/features/canvas/services/orchestrated-agents.test.ts`, `src/features/canvas/hooks/useOrchestrationQueue.test.tsx`, `electron/services/agent-launch-ipc-handlers.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
@@ -2706,20 +2656,20 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | Atualizar é exercitado (checarCadeiaDeContas); "Ir para o bloco" segue sem teste (recordManual exige um terminal vivo registrado na cadeia); a variante compacta do painel de detalhes do terminal não é exercitada | baixo | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
 
-### Custo equivalente do Claude (aba Custo)
+### Custo equivalente do Claude e do Codex (aba Custo)
 
 - **ID:** `agent-usage-custo` · **Dono:** `src/features/canvas/components/tools/ClaudeCostTab.tsx`
-- **Persistência:** nenhuma: lê as conversas locais do Claude a cada abertura; preço de userData/claude-pricing.json (arquivo do usuário, com fonte e data) ou, sem ele, da tabela de preços (online ou embutida)
+- **Persistência:** nenhuma: lê as conversas locais do Claude e do Codex a cada abertura; preço de userData/claude-pricing.json (arquivo do usuário, com fonte e data) ou, sem ele, da tabela de preços (online ou embutida)
 - **IPC:** `agent-usage:claude-cost-history`
 - **Depende de:** `window.felixo.agentUsage.claudeCostHistory`, `groupClaudeCost`, `formatCostUsd`, `AgentUsagePanel`, `createAiPricingCatalog`
 - **Sobreposição:** Dentro do painel Limites e uso (z-20/30); sem camada própria
-- **Testes:** `src/features/shared/agent-usage/claude-cost.test.ts`, `electron/services/claude-usage-history.test.cjs`, `electron/services/agent-usage-ipc-handlers.test.cjs`
+- **Testes:** `src/features/shared/agent-usage/claude-cost.test.ts`, `electron/services/claude-usage-history.test.cjs`, `electron/services/codex-usage-history.test.cjs`, `electron/services/agent-usage-ipc-handlers.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Tabela Item / Respostas / Tokens / Custo equivalente agrupada por projeto, modelo ou dia, com o total e a origem e data dos preços; custo parcial leva "(parcial)" |
+| normal | Tabela Item / Respostas / Tokens / Custo equivalente agrupada por projeto, modelo ou dia, com a origem (Claude ou Codex) em cada linha, o total e a origem e data dos preços; custo parcial leva "(parcial)" |
 | loading | O ícone do Atualizar gira; a tabela anterior continua na tela |
-| empty | "Nenhuma conversa do Claude no período." |
+| empty | "Nenhuma conversa do Claude ou do Codex no período." |
 | error | Mensagem role=alert: falha do main, "Disponível só no app instalado." sem ponte ou aviso de leitura truncada |
 | disabled | Atualizar desabilitado durante a leitura |
 
