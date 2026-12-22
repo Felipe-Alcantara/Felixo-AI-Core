@@ -72,9 +72,34 @@ blocos e a lixeira do grupo ficam desativados, e a dica diz para destravar. Com 
 menos texto (primeiro o nome do canvas e a tecla, depois a frase da seleção e as
 contagens, por fim o rótulo do botão), mas o botão **Remover** continua nela.
 
-Conexões com blocos que têm um único ponto de ligação (nota, desenho, Excalidraw,
+Conexões com blocos que têm um único ponto de ligação (nota, desenho, Excalidraw, Diagrama,
 Página Web e Tarefas Notion) também aparecem no canvas e podem ser clicadas para
 remover. Antes elas ficavam gravadas, mas não eram desenhadas.
+
+## Diagrama: a arquitetura de um projeto, desenhada por um agente
+
+Em **Ferramentas → Notas → Novo diagrama** nasce um bloco que transforma um texto
+curto em desenho. A posição é automática: o texto diz o que existe e o que se liga.
+
+1. **Peça a um agente.** Abra um agente na pasta do projeto e, no bloco, clique em
+   **Pedir a um agente** e escolha qual. Ele recebe o pedido com o guia do formato.
+2. **Veja o desenho.** O bloco se refaz a cada gravação do agente. Os botões de
+   baixo ampliam; ampliado, arraste para andar. Clicar numa caixa destaca as
+   ligações dela.
+3. **Ajuste.** O botão `</>` abre o texto ao lado. Um erro mostra a linha e o que
+   corrigir, e o último desenho certo continua na tela.
+
+O texto pode ser DSL (uma linha por caixa e por seta), ASCII (o próprio desenho em
+letras) ou JSON. O guia completo é o que o agente recebe:
+[`GUIA-FORMATO.md`](../../app/src/features/canvas/diagrama/GUIA-FORMATO.md).
+
+Para usar um arquivo do projeto, clique na pasta do cabeçalho e escolha o `.dsl`,
+`.ascii` ou `.json`: o bloco acompanha o arquivo, e editar no bloco grava nele.
+**Soltar do arquivo** devolve o texto ao bloco. Um arquivo fora dos projetos
+registrados precisa ser escolhido de novo depois de reabrir o app; até lá, o bloco
+mostra a última cópia. A exportação do canvas leva o texto, não o arquivo.
+
+Limites: 200 mil letras, 300 caixas e 600 ligações. Entre 6 e 20 caixas fica legível.
 
 ## Placa de vídeo e máquinas com poucas CPUs
 

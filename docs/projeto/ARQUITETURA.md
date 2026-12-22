@@ -1335,6 +1335,19 @@ fazem parte do contrato persistido. A migration 013 amplia o `CHECK` de
 `canvas_nodes` e o teste de reabertura do banco prova que esses nós sobrevivem
 ao restart.
 
+O tipo `diagram` (migration 030) desenha a arquitetura de um projeto a partir de
+um texto em DSL, ASCII ou JSON. Os três leitores terminam no mesmo modelo
+(`src/features/canvas/diagrama/modelo.ts`), e o ELK (`elkjs`, usado sem alteração)
+dá as posições. Leitura e layout rodam em `diagrama.worker.ts`, que abre o worker
+do próprio ELK (1,6 MB): os dois só são baixados quando há um diagrama na tela,
+saem da memória depois de 60 s sem uso e são encerrados se um desenho passar de
+20 s, porque o texto vem de agente ou de arquivo de terceiros. O desenho é SVG
+próprio, com as caixas em `foreignObject`: um React Flow dentro do React Flow do
+canvas disputaria arrasto, zoom e rolagem. Tudo entra como texto do React, nunca
+como HTML. O texto fica em `data.text`; ligado a um arquivo, o arquivo é a fonte
+(`useFileNodeDocument`, o mesmo do bloco Arquivo) e `data.text` guarda a última
+cópia, que é o que a exportação e o `felixo canvas ler` entregam.
+
 A remoção de um nó é também uma fronteira de ciclo de vida. `CanvasView` passa
 as mudanças do React Flow por `releaseRemovedCanvasNodes`: ids de terminal são
 liberados no `TerminalSessionStore` e todos os ids removidos seguem para a
