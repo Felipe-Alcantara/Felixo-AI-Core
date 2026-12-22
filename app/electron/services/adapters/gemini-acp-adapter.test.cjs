@@ -190,6 +190,17 @@ test('gemini-acp adapter auto-approves session/request_permission with allow_onc
   assert.deepEqual(response.result, { outcome: { outcome: 'selected', optionId: 'opt-1' } })
 })
 
+test('gemini-acp adapter says where to sign in when the CLI asks for a login', () => {
+  const event = adapter.parseLine(JSON.stringify({
+    jsonrpc: '2.0',
+    id: 2,
+    error: { code: -32000, message: 'Gemini API key is missing or not configured.' },
+  }))
+
+  assert.equal(event.failureCode, -32000)
+  assert.match(event.message, /^O Gemini pede login\. Abra um terminal do Gemini .*Gemini API key is missing/)
+})
+
 test('gemini-acp adapter parses error response', () => {
   const event = adapter.parseLine(JSON.stringify({
     jsonrpc: '2.0',

@@ -105,9 +105,13 @@ function parseLine(line) {
   }
 
   if (isErrorResponse(payload)) {
+    const message = payload.error.message ?? 'Gemini ACP retornou um erro.'
     return {
       type: 'error',
-      message: payload.error.message ?? 'Gemini ACP retornou um erro.',
+      // Sem `authenticate`, quem nunca entrou chega aqui: diga onde entrar.
+      message: payload.error.code === -32000
+        ? `O Gemini pede login. Abra um terminal do Gemini no app, entre na conta (ou cadastre a chave de API) e mande de novo. Resposta da CLI: ${message}`
+        : message,
       // No ACP do Gemini, o `code` é o status HTTP do pedido (429, 401…) ou -32000 (login).
       ...(Number.isInteger(payload.error.code) ? { failureCode: payload.error.code } : {}),
     }
