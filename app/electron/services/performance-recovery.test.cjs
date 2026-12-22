@@ -16,46 +16,75 @@ function profile(t) {
 
 test('primeira abertura e encerramento normal não ativam recuperação', (t) => {
   const userData = profile(t)
-  const first = startPerformanceRecovery({ userData, pid: 101, isAlive: () => false })
+  const first = startPerformanceRecovery({ userData, pid: 101 })
   assert.equal(first.needsRecovery(), false)
   first.close()
-  const next = startPerformanceRecovery({ userData, pid: 102, isAlive: () => false })
+  const next = startPerformanceRecovery({ userData, pid: 102 })
   assert.equal(next.needsRecovery(), false)
   next.close()
 })
 
 test('interrupção ativa recuperação e confirmação permite encerramento limpo', (t) => {
   const userData = profile(t)
-  startPerformanceRecovery({ userData, pid: 101, isAlive: () => false })
-  const next = startPerformanceRecovery({ userData, pid: 102, isAlive: () => false })
+  startPerformanceRecovery({ userData, pid: 101 })
+  const next = startPerformanceRecovery({ userData, pid: 102 })
   assert.equal(next.needsRecovery(), true)
   next.acknowledge()
   assert.equal(next.needsRecovery(), false)
   next.close()
-  const after = startPerformanceRecovery({ userData, pid: 103, isAlive: () => false })
+  const after = startPerformanceRecovery({ userData, pid: 103 })
   assert.equal(after.needsRecovery(), false)
   after.close()
 })
 
-test('falha do renderer e recuperação não confirmada sobrevivem ao encerramento', (t) => {
+test('PID reutilizado por um processo vivo não esconde a interrupção', (t) => {
   const userData = profile(t)
-  const first = startPerformanceRecovery({ userData, pid: 101, isAlive: () => false })
-  first.rendererCrashed()
-  first.close()
-  const next = startPerformanceRecovery({ userData, pid: 102, isAlive: () => false })
+  // O processo pai está vivo, como estaria quem herdasse o PID da sessão que caiu.
+  startPerformanceRecovery({ userData, pid: process.ppid })
+  const next = startPerformanceRecovery({ userData, pid: 102 })
+  assert.equal(next.needsRecovery(), true)
+  assert.deepEqual(fs.readdirSync(path.join(userData, 'performance-recovery')), ['102.json'])
+})
+
+test('instâncias simultâneas: a trava vem antes do marcador, e o "Reiniciar agora" fecha o seu', () => {
+  const main = fs.readFileSync(path.join(__dirname, '../main.cjs'), 'utf8')
+  const lock = main.indexOf('claimSingleInstance({')
+  assert.ok(lock !== -1 && lock < main.indexOf('startPerformanceRecovery({'), 'a recuperação roda antes da trava de instância única')
+  // No AppImage o processo novo nasce com este ainda vivo e já sem a trava.
+  assert.match(main, /performanceRecovery\?\.close\(\)\s+app\.quit\(\)/)
+})
+
+test('erro de leitura da pasta não derruba a abertura', (t) => {
+  const userData = profile(t)
+  const log = t.mock.method(console, 'error', () => {})
+  fs.writeFileSync(path.join(userData, 'performance-recovery'), 'não é pasta')
+  const recovery = startPerformanceRecovery({ userData, pid: 101 })
+  assert.equal(recovery.needsRecovery(), false)
+  recovery.close()
+  assert.equal(log.mock.callCount(), 1)
+})
+
+test('erro de escrita mantém o marcador antigo para a próxima abertura', (t) => {
+  const userData = profile(t)
+  t.mock.method(console, 'error', () => {})
+  startPerformanceRecovery({ userData, pid: 101 })
+  fs.mkdirSync(path.join(userData, 'performance-recovery', '102.json'))
+  const next = startPerformanceRecovery({ userData, pid: 102 })
   assert.equal(next.needsRecovery(), true)
   next.close()
-  const after = startPerformanceRecovery({ userData, pid: 103, isAlive: () => false })
+  assert.ok(fs.existsSync(path.join(userData, 'performance-recovery', '101.json')))
+})
+
+test('falha do renderer e recuperação não confirmada sobrevivem ao encerramento', (t) => {
+  const userData = profile(t)
+  const first = startPerformanceRecovery({ userData, pid: 101 })
+  first.rendererCrashed()
+  first.close()
+  const next = startPerformanceRecovery({ userData, pid: 102 })
+  assert.equal(next.needsRecovery(), true)
+  next.close()
+  const after = startPerformanceRecovery({ userData, pid: 103 })
   assert.equal(after.needsRecovery(), true)
   after.acknowledge()
   after.close()
-})
-
-test('outra instância viva não é confundida com uma interrupção', (t) => {
-  const userData = profile(t)
-  const first = startPerformanceRecovery({ userData, pid: 101, isAlive: () => true })
-  const second = startPerformanceRecovery({ userData, pid: 102, isAlive: (pid) => pid === 101 })
-  assert.equal(second.needsRecovery(), false)
-  second.close()
-  first.close()
 })

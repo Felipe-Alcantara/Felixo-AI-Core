@@ -140,6 +140,11 @@ O relançamento de GPU do AppImage (`core/gpu-launch.cjs`) sobe o processo novo
 antes de o velho sair; por isso libera a trava antes de relançar e a retoma se o
 relançamento falhar.
 
+O marcador de sessão depende dessa trava: o `performance-recovery.cjs` trata todo
+marcador que encontra como sessão interrompida, sem consultar o PID (o sistema o
+reutiliza). Quem soltar a trava com o processo ainda vivo, depois do marcador
+gravado, precisa fechá-lo antes: é o que o "Reiniciar agora" faz no `main.cjs`.
+
 ## DevTools isolado
 
 `felixo devtools` é a superfície de automação de UI para qualquer agente. O

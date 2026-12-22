@@ -1597,6 +1597,8 @@ app.whenReady().then(async () => {
     countLiveSessions: contarSessoesVivas,
     quit: () => {
       ptyHandlers?.manager?.killAll?.({ force: true })
+      // No AppImage o processo novo já nasceu: sem isto ele acharia este marcador.
+      performanceRecovery?.close()
       app.quit()
     },
   })

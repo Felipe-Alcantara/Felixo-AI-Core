@@ -3,24 +3,17 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-function processIsAlive(pid) {
-  // PID reutilizado por outro processo pode esconder uma sessão interrompida.
-  try { process.kill(pid, 0); return true } catch (error) { return error.code === 'EPERM' }
-}
-
-// Um arquivo por processo evita que outra instância ativa seja tomada por crash.
-function startPerformanceRecovery({ userData, pid = process.pid, isAlive = processIsAlive }) {
+// Só roda em quem tem a trava de instância única da pasta (`core/single-instance.cjs`):
+// marcador encontrado aqui é de sessão interrompida. Não consultar o PID, que o
+// sistema reutiliza para outro processo.
+function startPerformanceRecovery({ userData, pid = process.pid }) {
   const directory = path.join(userData, 'performance-recovery')
   const ownFile = path.join(directory, `${pid}.json`)
   let pending = false
   let available = false
   try {
     fs.mkdirSync(directory, { recursive: true })
-    const stale = fs.readdirSync(directory).filter((name) => {
-      if (!/^\d+\.json$/.test(name)) return false
-      const owner = Number(name.slice(0, -5))
-      return Number.isSafeInteger(owner) && owner > 0 && (owner === pid || !isAlive(owner))
-    })
+    const stale = fs.readdirSync(directory).filter((name) => /^\d+\.json$/.test(name))
     pending = stale.length > 0
     // Escreve primeiro: se o app cair ao remover os antigos, o sinal sobrevive.
     fs.writeFileSync(ownFile, JSON.stringify({ pending }), { mode: 0o600 })

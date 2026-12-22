@@ -318,10 +318,10 @@ app ativa o Modo Performance antes de montar o workspace e informa o motivo.
 O aviso pode ser dispensado; o modo permanece ligado até a pessoa desligá-lo
 nas Configurações. Nenhum bloco, terminal ou sessão é removido pelo modo.
 O marcador detecta interrupção, não a causa exata; alterações ainda pendentes
-de gravação no momento da falha não são garantidas. Outra instância viva do
-mesmo perfil não é considerada uma falha. A verificação de instância usa PID:
-se o sistema reutilizar o PID de uma sessão interrompida para outro processo,
-ela pode ser confundida com uma instância viva e a recuperação não ser ativada.
+de gravação no momento da falha não são garantidas. Quem identifica a dona do
+perfil é a trava de instância única: uma segunda instância sai antes de olhar os
+marcadores, então todo marcador encontrado na abertura é de sessão interrompida,
+mesmo que o sistema já tenha dado o PID dela a outro processo.
 
 ## Degradações aceitáveis vs. não aceitáveis
 
