@@ -3,6 +3,9 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const { classifyFailureReason } = require('./agent-usage-model.cjs')
 const {
   CLAUDE_USAGE_ARGS,
   createClaudeUsageQuery,
@@ -141,6 +144,35 @@ test('a mensagem separa busca sem resposta, formato novo e conta sem limites', a
   }
 })
 
+// Linhas do log de depuração da 2.1.356 sem rede (proxy recusando, nome que não resolve, conexão cortada).
+test('sem rede, o motivo vem do log de depuração da CLI, que é apagado em seguida', async () => {
+  const casos = [
+    ['connect ECONNREFUSED 127.0.0.1:9', 'network-disabled'],
+    ['getaddrinfo ENOTFOUND api.anthropic.com', 'network-disabled'],
+    ['read ECONNRESET', 'network-disabled'],
+    // O servidor respondeu: não é rede.
+    ['Request failed with status code 429', 'query-failed'],
+    [null, 'query-failed'],
+  ]
+
+  for (const [motivo, razao] of casos) {
+    let log
+    const result = await createClaudeUsageQuery({
+      now: () => NOW,
+      runCommand: async ({ args }) => {
+        assert.ok(args.includes('--debug-file'))
+        log = args[args.indexOf('--debug-file') + 1]
+        if (motivo) fs.writeFileSync(log, `2026-12-22T23:35:42.492Z [DEBUG] fetchUtilization\n2026-12-22T23:35:42.711Z [ERROR] Failed to load usage data: ${motivo}\n`)
+        return resposta(SEM_BUSCA)
+      },
+    })()
+
+    assert.equal(classifyFailureReason({ authStatus: 'logged_in', text: result.message }), razao, result.message)
+    assert.match(result.message, razao === 'network-disabled' ? /Sem rede/ : /sem os limites desta vez/)
+    assert.equal(fs.existsSync(path.dirname(log)), false)
+  }
+})
+
 test('aviso antes do JSON não atrapalha e segredo não sai nos detalhes', async () => {
   const retorno = resposta(`${SESSAO_ZERADA}\nAPI key: sk-ant-abcdefgh12345678`)
   retorno.stdout = `Aviso da CLI\n${retorno.stdout}`
@@ -175,7 +207,7 @@ test('chama a CLI com o perfil da conta, sem histórico, e repassa o cancelament
   })({ env: { CLAUDE_CONFIG_DIR: '/tmp/claude-profile' }, timeoutMs: 1234, signal })
 
   assert.equal(chamadas[0].command, 'claude')
-  assert.deepEqual(chamadas[0].args, [...CLAUDE_USAGE_ARGS])
+  assert.deepEqual(chamadas[0].args.slice(0, -1), [...CLAUDE_USAGE_ARGS, '--debug-file'])
   assert.equal(chamadas[0].env.CLAUDE_CONFIG_DIR, '/tmp/claude-profile')
   assert.equal(chamadas[0].env.CLAUDE_CODE_SKIP_PROMPT_HISTORY, '1')
   assert.equal(chamadas[0].timeoutMs, 1234)

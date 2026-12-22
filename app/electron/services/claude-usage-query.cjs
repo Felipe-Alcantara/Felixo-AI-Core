@@ -1,10 +1,13 @@
 'use strict'
 
+const fs = require('node:fs')
 const os = require('node:os')
+const path = require('node:path')
+const { classifyFailureReason } = require('./agent-usage-model.cjs')
 const { createAccountCliEnv } = require('./cli-process-manager.cjs')
 const { redactSecrets } = require('./official-cli-account-status.cjs')
 const { runBufferedCommand } = require('./official-cli-service.cjs')
-const { parseClaudeReset } = require('./accounts/reset-time.cjs')
+const { parseClaudeReset } = require('./accounts/reset-time.cjs')
 const { appText } = require('../core/app-locale.cjs')
 
 const DEFAULT_TIMEOUT_MS = 30_000
@@ -25,6 +28,10 @@ const CLAUDE_USAGE_ARGS = Object.freeze([
   '--output-format',
   'json',
 ])
+
+// Sem rede a CLI sai com sucesso e só sem as janelas: o motivo aparece apenas no log de depuração dela
+// (medido na 2.1.356: "Failed to load usage data: getaddrinfo ENOTFOUND api.anthropic.com").
+const FETCH_ERROR_PATTERN = /Failed to load usage data: ([^\r\n]{1,200})/
 
 // "Current week (all models): 46% used · day 3 of 7 · resets Dec 2, 2am (America/Sao_Paulo)".
 // Sem uso na janela, a CLI omite o trecho do reset. O que ela puser entre o uso e o
@@ -61,18 +68,26 @@ function createClaudeUsageQuery({ runCommand = runBufferedCommand, now = () => D
     env.CLAUDE_CODE_SKIP_PROMPT_HISTORY = '1'
 
     let result
+    let fetchError = null
+    let debugDir = null
     try {
+      // Pasta só desta consulta (0700), apagada em seguida: o log de depuração tem dados da conta.
+      debugDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-claude-uso-'))
+      const debugFile = path.join(debugDir, 'debug.log')
       result = await runCommand({
         command: 'claude',
-        args: [...CLAUDE_USAGE_ARGS],
+        args: [...CLAUDE_USAGE_ARGS, '--debug-file', debugFile],
         cwd,
         env,
         timeoutMs,
         signal: signal ?? undefined,
         outputLimit: OUTPUT_LIMIT,
       })
+      fetchError = readFetchError(debugFile)
     } catch {
       return failure('Não foi possível iniciar a consulta de uso do Claude.')
+    } finally {
+      if (debugDir) removeDebugDir(debugDir)
     }
 
     if (result?.cancelled) return failure('A consulta de uso do Claude foi cancelada.')
@@ -90,6 +105,9 @@ function createClaudeUsageQuery({ runCommand = runBufferedCommand, now = () => D
 
     const parsed = parseClaudeUsageText(reply.result, { now })
     if (result.ok !== true || reply.is_error || !parsed.metrics.length) {
+      if (fetchError && classifyFailureReason({ text: fetchError }) === 'network-disabled') {
+        return failure(`Sem rede para ler o uso do Claude (${fetchError}).`)
+      }
       return failure(missingLimitsMessage(reply, result))
     }
 
@@ -99,6 +117,29 @@ function createClaudeUsageQuery({ runCommand = runBufferedCommand, now = () => D
 }
 
 const queryClaudeUsage = createClaudeUsageQuery()
+
+function readFetchError(debugFile) {
+  try {
+    return FETCH_ERROR_PATTERN.exec(fs.readFileSync(debugFile, 'utf8'))?.[1] ?? null
+  } catch {
+    // CLI que não gravou o log: fica a mensagem genérica.
+    return null
+  }
+}
+
+function removeDebugDir(debugDir) {
+  // `unlinkSync`, não `rmSync`: o do Node 25 não apaga em caminho com acento.
+  try {
+    fs.unlinkSync(path.join(debugDir, 'debug.log'))
+  } catch {
+    // Sem log, ou ainda preso por uma CLI encerrada à força.
+  }
+  try {
+    fs.rmdirSync(debugDir)
+  } catch {
+    // Sobra na pasta temporária do sistema.
+  }
+}
 
 /**
  * Por que veio sem limites. É o que o painel mostra e o que o log de QA guarda.

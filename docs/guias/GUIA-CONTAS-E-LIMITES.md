@@ -126,8 +126,13 @@ rede" por chute, e a saída crua da CLI não vai para a tela.
 
 No Claude, uma busca do uso que falha (sem rede, excesso de consultas, erro do servidor
 ou login recusado) não sai como erro da CLI: o `/usage` responde com sucesso e só omite
-as janelas. O app avisa que os limites não vieram desta vez e tenta de novo sozinho; se
-continuar, entre de novo na conta.
+as janelas. O motivo aparece só no log de depuração dela, então a consulta pede esse log
+(`--debug-file`, numa pasta temporária própria, apagada em seguida) e lê a linha
+`Failed to load usage data`: se for de rede (`ECONNREFUSED`, `ENOTFOUND`, `ECONNRESET`…,
+medidos na 2.1.356), a conta aparece como sem rede. Nos outros casos o app avisa que os
+limites não vieram desta vez e tenta de novo sozinho; se continuar, entre de novo na conta.
+No Codex o app-server já diz o motivo (`error sending request for url …`, medido no
+0.180.0-alpha.29).
 
 ### O que há nos dados completos da consulta
 
