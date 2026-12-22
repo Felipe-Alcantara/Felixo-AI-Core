@@ -170,8 +170,13 @@ async function openApp(env) {
   const child = spawn(APP, args, { env: { ...env, ...(USER_DATA ? { FELIXO_USER_DATA_DIR: USER_DATA } : {}) }, stdio: ['ignore', output, output], detached: !WINDOWS })
   child.unref()
   const browser = await until('a janela do app', () => chromium.connectOverCDP(`http://127.0.0.1:${PAGE_PORT}`), 120_000)
-  const page = await until('a página do app', () => browser.contexts()[0].pages().find((item) => item.url().startsWith('app://')), 60_000)
-  await until('o app montar', () => page.evaluate(() => Boolean(window.felixo?.canvas && document.querySelector('.react-flow'))), 90_000)
+  // Há janelas descartáveis antes (a migração de origem): vale a que desenha o canvas, procurada de novo a cada vez.
+  const page = await until('o canvas do app', async () => {
+    for (const item of browser.contexts()[0].pages()) {
+      if (await item.evaluate(() => Boolean(window.felixo?.canvas && document.querySelector('.react-flow'))).catch(() => false)) return item
+    }
+    return null
+  }, 90_000)
   const main = await mainProcess()
   const pid = await main.run('process.pid')
   return { page, browser, main, pid, started }
@@ -210,7 +215,7 @@ async function createBlock(app) {
 }
 
 async function openDrawer(app) {
-  const trigger = app.page.locator('[data-terminal-expand-trigger="vivo"]')
+  const trigger = app.page.locator('.react-flow__node[data-id="vivo"] [data-terminal-expand-trigger="vivo"]')
   await trigger.waitFor({ state: 'attached', timeout: 60_000 })
   await trigger.dispatchEvent('click')
   await app.page.locator(`${PANE} .xterm-rows`).first().waitFor({ state: 'attached', timeout: 30_000 })

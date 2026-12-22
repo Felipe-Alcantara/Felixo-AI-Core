@@ -183,7 +183,8 @@ test('sem o token ninguém entra nem abre processo', async (t) => {
 
 test('um serviço falso, sem o token, não recebe nada do app', async (t) => {
   const address = testAddress(t)
-  if (process.platform !== 'win32') fs.mkdirSync(path.dirname(address), { recursive: true })
+  // Pasta privada: o impostor aqui é quem não tem o token, não quem criou a pasta.
+  if (process.platform !== 'win32') fs.mkdirSync(path.dirname(address), { recursive: true, mode: 0o700 })
   const received = []
   const impostor = net.createServer((socket) => {
     socket.on('error', () => {})
