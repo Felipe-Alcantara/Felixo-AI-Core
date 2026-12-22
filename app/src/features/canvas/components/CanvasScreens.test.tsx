@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
-// A seleção é de cada janela: a principal e a tela extra, com o React Flow de verdade.
+// A seleção e o menu do bloco são de cada janela: a principal e a tela extra, com o React Flow de verdade.
 import { act, cleanup, render } from '@testing-library/react'
 import { ReactFlow, useNodesState, type Node } from '@xyflow/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CanvasScreens } from './CanvasScreens'
+import { NodeColorMenu } from './NodeColorMenu'
 import { screenSurfaceId } from '../services/canvas-screens'
 import { destacarSuperficie, recarregarSuperficiesParaTeste } from '../../shared/janelas/superficies'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 
 const BLOCOS: Node[] = ['a', 'b', 'c'].map((id, indice) => ({ id, position: { x: indice * 120, y: 0 }, width: 100, height: 50, data: { label: id } }))
 
-function Canvas({ onMoveSelection }: { onMoveSelection: (from: string, ids: ReadonlySet<string>) => void }) {
+function Canvas({ onMoveSelection, onNodeMenu }: { onMoveSelection: (from: string, ids: ReadonlySet<string>) => void; onNodeMenu: (nodeId: string, from: string) => void }) {
   const [nodes, , onNodesChange] = useNodesState(BLOCOS)
   const flowProps = { nodes, edges: [], onNodesChange }
   return (
@@ -18,7 +19,15 @@ function Canvas({ onMoveSelection }: { onMoveSelection: (from: string, ids: Read
       <div data-testid="principal">
         <ReactFlow {...flowProps} deleteKeyCode={['Delete', 'Backspace']} />
       </div>
-      <CanvasScreens flowProps={flowProps} onMoveSelection={onMoveSelection} performanceMode reduceMotion />
+      <CanvasScreens
+        flowProps={flowProps}
+        onMoveSelection={onMoveSelection}
+        renderNodeMenu={(menu, from, close) => (
+          <NodeColorMenu x={menu.x} y={menu.y} current={undefined} onSelect={() => onNodeMenu(menu.nodeId, from)} onClose={close} />
+        )}
+        performanceMode
+        reduceMotion
+      />
     </>
   )
 }
@@ -32,7 +41,8 @@ async function montar() {
   localStorage.setItem('felixo.canvas.telas', JSON.stringify({ 2: { view: { x: 0, y: 0, zoom: 1 } } }))
   destacarSuperficie(screenSurfaceId(2))
   const onMoveSelection = vi.fn()
-  const tela = render(<Canvas onMoveSelection={onMoveSelection} />)
+  const onNodeMenu = vi.fn()
+  const tela = render(<Canvas onMoveSelection={onMoveSelection} onNodeMenu={onNodeMenu} />)
   await passar()
 
   const principal = tela.getByTestId('principal')
@@ -50,7 +60,7 @@ async function montar() {
       await passar()
     }
   }
-  return { documento, principal, onMoveSelection, selecionados, existentes, clicar, teclar }
+  return { documento, principal, onMoveSelection, onNodeMenu, bloco, selecionados, existentes, clicar, teclar }
 }
 
 beforeEach(() => {
@@ -89,6 +99,27 @@ it('selecionar numa janela não destaca na outra, e Delete só apaga o que está
   await clicar(documento, 'c')
   await teclar(document.body, APAGAR)
   expect(existentes()).toEqual(['c'])
+})
+
+it('o clique direito numa tela abre o menu do bloco nela, no ponto do clique, e fecha com um clique fora', async () => {
+  const { documento, bloco, onNodeMenu } = await montar()
+  const clicarCom = async (alvo: Element, tipo: string, init: MouseEventInit = {}) => {
+    act(() => void alvo.dispatchEvent(new MouseEvent(tipo, { bubbles: true, cancelable: true, ...init })))
+    await passar()
+  }
+  const menu = () => documento.querySelector<HTMLElement>('[role="menu"]')
+
+  await clicarCom(bloco(documento, 'b')!, 'contextmenu', { clientX: 40, clientY: 30 })
+  expect(menu()?.style.left).toBe('40px')
+  expect(menu()?.style.top).toBe('30px')
+  expect(document.querySelector('[role="menu"]')).toBeNull()
+
+  // A escolha sai com o bloco e a janela do clique, que é de onde ele muda de tela.
+  await clicarCom(menu()!.querySelector('button')!, 'click')
+  expect(onNodeMenu).toHaveBeenLastCalledWith('b', screenSurfaceId(2))
+
+  await clicarCom(documento.body, 'pointerdown')
+  expect(menu()).toBeNull()
 })
 
 it('Delete numa tela sem nada selecionado, ou com o foco num campo, não apaga nada', async () => {

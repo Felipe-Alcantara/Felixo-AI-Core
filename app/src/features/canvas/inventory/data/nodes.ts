@@ -1537,7 +1537,7 @@ export const nodeSurfaces: InventoryElement[] = [
     ],
     persistence: ['canvas salvo (data.frameColor do bloco)'],
     ipc: ['canvas:save'],
-    dependsOn: ['readFrameColor / FRAME_COLORS / FRAME_COLOR_SWATCHES (frame-colors)', 'colorMenu e updateNodeData (CanvasView)', 'frameClassName (orderedNodes)'],
+    dependsOn: ['readFrameColor / FRAME_COLORS / FRAME_COLOR_SWATCHES (frame-colors)', 'renderNodeMenu e updateNodeData (CanvasView), na principal e nas telas extras (CanvasScreens)', 'frameClassName (orderedNodes)'],
     tests: [{ file: 'src/features/canvas/components/focus-keyboard-a11y.test.ts' }, { file: 'scripts/canvas-smoke-teclado.cjs', check: 'checarTecladoDoMenuDeCor' }, unit(`${COMPONENTS}/frame-colors.test.ts`), smoke('checarElementosAbertosEmViewportsCriticos'), { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarMenuDeCorDentroDaJanela' }, smoke('checarCorDaMoldura')],
     gaps: [
       {

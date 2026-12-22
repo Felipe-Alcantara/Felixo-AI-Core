@@ -2999,6 +2999,9 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
   as outras (mover, redimensionar, apagar) seguem para o canvas. O React Flow ouve `deleteKeyCode` no `document` da principal, então a
   tela usa `deleteKeyCode={null}` e trata Delete/Backspace no `document` da própria janela (`atalhoDeApagar`, `deleteElements` do
   seu fluxo, que passa pelo mesmo `onBeforeDelete`). "Mover seleção" e `Ctrl+Alt+M` levam a seleção da janela de onde partiram.
+- **Menu do bloco**: o clique direito numa tela guarda o ponto do clique no estado dela e desenha ali o `NodeColorMenu` que a
+  principal monta (`renderNodeMenu`, com `from` = a tela, para o "Mover para a próxima tela"). Foco e roda do menu são os da janela
+  onde ele está (`documentoDe`/`janelaDe`).
 - **Partes vivas**: o `<webview>` não pode estar em duas janelas, então a Página Web aparece nas telas extras como uma moldura
   (`webpage-espelho`). O card do terminal é só estado e aparece nas duas; o xterm vivo continua sob a regra de dono único.
 - **Não feito (tasks abertas)**: o modo contínuo (vistas deslocadas pela posição real e pelo `scaleFactor` dos monitores, com
