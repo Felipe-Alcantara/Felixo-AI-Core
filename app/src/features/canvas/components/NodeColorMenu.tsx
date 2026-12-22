@@ -11,7 +11,7 @@ import type { FrameColor } from '../types'
 import { proximoItemDoMenu } from '../services/menu-keyboard'
 import { useDismissOnOutside } from '../../shared/focus/useDismissOnOutside'
 import { documentoDe, janelaDe } from '../../shared/janelas/multijanela'
-import { DICA_DE_DESTACAR } from '../../shared/janelas/atalhos-de-janela'
+import { dicaDeDestacar } from '../../shared/janelas/atalhos-de-janela'
 import { formatShortcutKeys } from '../services/canvas-shortcuts'
 
 /** Itens do menu que o teclado percorre, na ordem do DOM (o "Sem cor" some do percurso quando desabilitado). */
@@ -131,7 +131,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
           type="button"
           role="menuitem"
           onClick={onOpenWindow}
-          title={DICA_DE_DESTACAR}
+          title={dicaDeDestacar()}
           className="mt-0.5 w-full rounded-md px-2 py-1.5 classico:mt-1 classico:rounded-sm classico:border-t classico:border-white/10 classico:py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
           {t('blocos.menuBloco.abrirJanela')}

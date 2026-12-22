@@ -808,6 +808,12 @@ export const FERRAMENTAS_PROJETO_PT = {
   'lote.estadoRodando': 'Rodando',
   'lote.estadoConcluida': 'Concluída',
   'lote.estadoFalhou': 'Falhou',
+  'custo.parcial': ' (parcial)',
+  'precos.regiaoEua': 'EUA',
+  'precos.regiaoAgregadores': 'Agregadores e ferramentas',
+  'perguntaRapida.wayland': 'Para abrir de qualquer app, crie um atalho no próprio sistema (no Linux/Wayland é o único jeito) que rode o Felixo AI Core com o argumento --pergunta: o app vem para a frente com a caixa aberta.',
+  'perguntaRapida.modeloNome': 'Pergunta rápida ({nome})',
+  'perguntaRapida.continuacao': '{nome} (continuação)',
 } as const
 
 export const FERRAMENTAS_PROJETO_EN: Record<keyof typeof FERRAMENTAS_PROJETO_PT, string> = {
@@ -1619,4 +1625,10 @@ export const FERRAMENTAS_PROJETO_EN: Record<keyof typeof FERRAMENTAS_PROJETO_PT,
   'lote.estadoRodando': 'Running',
   'lote.estadoConcluida': 'Completed',
   'lote.estadoFalhou': 'Failed',
+  'custo.parcial': ' (partial)',
+  'precos.regiaoEua': 'USA',
+  'precos.regiaoAgregadores': 'Aggregators and tools',
+  'perguntaRapida.wayland': 'To open it from any app, create a shortcut in the system itself (on Linux/Wayland it is the only way) that runs Felixo AI Core with the --pergunta argument: the app comes to the front with the box open.',
+  'perguntaRapida.modeloNome': 'Quick question ({nome})',
+  'perguntaRapida.continuacao': '{nome} (continued)',
 }

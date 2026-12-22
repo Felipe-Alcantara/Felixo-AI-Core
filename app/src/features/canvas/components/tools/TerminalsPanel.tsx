@@ -43,7 +43,7 @@ import type { SessionActivity } from '../../terminal/terminal-session-store'
 import type { CanvasNodeData, CanvasNodeType } from '../../types'
 import { readFrameColor } from '../frame-colors'
 import { useCanvasSurfaces } from '../../hooks/canvas-surfaces-context'
-import { DICA_DE_DESTACAR } from '../../../shared/janelas/atalhos-de-janela'
+import { dicaDeDestacar } from '../../../shared/janelas/atalhos-de-janela'
 import { useSuperficie } from '../../../shared/janelas/superficie-contexto'
 import { freeCanvasArea, INSPECTOR_WIDTH, PUCK_RESERVE, ZOOM_PILL_RESERVE } from '../../services/canvas-surfaces'
 import { KEEPS_DRAWER_ATTRIBUTE } from '../terminal-drawer-pin'
@@ -682,7 +682,7 @@ function TerminalsPanelComponent({
             onClick={superficie.destacar}
             className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10"
             aria-label={t('terminais.abrirJanela')}
-            title={DICA_DE_DESTACAR}
+            title={dicaDeDestacar()}
             data-felixo-abrir-em-janela
           >
             <AppWindow size={14} />

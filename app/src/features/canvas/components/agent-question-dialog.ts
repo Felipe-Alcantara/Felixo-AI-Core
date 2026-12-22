@@ -1,4 +1,5 @@
 import type { CanvasAgentQuestion } from '../types'
+import { translate } from '../../i18n/i18n-store'
 
 /** A pergunta mais antiga ainda pendente: a fila é atendida em ordem. */
 export function pickPendingQuestion(
@@ -16,7 +17,7 @@ export function optionIndexForKey(key: string, optionCount: number): number | nu
 
 /** De onde a pergunta veio, em texto curto para o rodapé do diálogo. */
 export function describeQuestionOrigin(question: CanvasAgentQuestion): string {
-  return question.origem ? `Pergunta de um agente em ${question.origem}` : 'Pergunta de um agente'
+  return question.origem ? translate('agentes.aprov.perguntaEm', { origem: question.origem }) : translate('agentes.aprov.pergunta')
 }
 
 /** O que uma tecla pressionada dentro da pergunta quer dizer. */

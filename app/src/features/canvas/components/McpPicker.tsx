@@ -45,7 +45,7 @@ export function McpPicker({ selected, onToggle }: Props) {
         ))}
       </div>
       <p className="mt-1 text-[11px] text-zinc-500">
-        No login do sistema, o Codex e o Gemini também leem os MCPs gravados na configuração da CLI (os marcados em “Também gravar nas CLIs do sistema” e os que você mesmo pôs lá).
+        {t('blocos.mcp.loginSistema')}
       </p>
       {error && (
         <p role="alert" className="mt-1 text-[11px] text-red-300">

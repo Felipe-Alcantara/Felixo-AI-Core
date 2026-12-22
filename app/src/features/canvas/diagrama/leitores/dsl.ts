@@ -36,13 +36,13 @@ export function lerDsl(fonte: string): Leitura {
     else if (comando === 'direcao') lido.direcao = { valor: resto, linha }
     else if (comando === 'grupo') {
       const achado = texto.match(GRUPO)
-      if (!achado) return erro(translate('blocos.diagrama.dsl.grupo') + ' grupo id "Nome" {   ' + translate('blocos.diagrama.dsl.grupoFim'))
+      if (!achado) return erro(translate('blocos.diagrama.dsl.grupo') + ` grupo id "${translate('chat.nome')}" {   ` + translate('blocos.diagrama.dsl.grupoFim'))
       const [, id, nome] = achado
       lido.grupos.push({ id, nome: nome || id, grupo, linha })
       abertos.push({ id, linha })
     } else if (TIPOS.includes(comando as Tipo)) {
       const achado = texto.match(CAIXA)
-      if (!achado) return erro(translate('blocos.diagrama.dsl.caixa') + ` ${comando} id "Nome" "Descrição", ` + translate('blocos.diagrama.dsl.caixaFim'))
+      if (!achado) return erro(translate('blocos.diagrama.dsl.caixa') + ` ${comando} id "${translate('chat.nome')}" "${translate('uso.detalhe.description')}", ` + translate('blocos.diagrama.dsl.caixaFim'))
       const [, tipo, id, nome, descricao] = achado
       lido.nos.push({ id, nome: nome || id, tipo, descricao, grupo, linha })
     } else if (/[-=.]+>|<[-=.]+/.test(texto))

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { nextDetailsSyncDelayMs } from '../services/notion-sync-backoff'
 import type { RepoBoardDetails } from '../services/notion-repo-board'
+import { translate } from '../../i18n/i18n-store'
 
 type NotionBridge = NonNullable<NonNullable<Window['felixo']>['notion']>
 
@@ -81,10 +82,10 @@ export function useNotionDetailsSource({
             setState({ key, details: { rows: result.tasks, schema: result.schema || {} }, status: 'ready', message: null })
             return
           }
-          setState({ key, details: cached, status: 'error', message: result.message || 'Não foi possível ler a database de detalhes.' })
+          setState({ key, details: cached, status: 'error', message: result.message || translate('notion.falhaDetalhes') })
         } catch (error) {
           if (cancelled) return
-          setState({ key, details: cached, status: 'error', message: error instanceof Error ? error.message : 'Não foi possível ler a database de detalhes.' })
+          setState({ key, details: cached, status: 'error', message: error instanceof Error ? error.message : translate('notion.falhaDetalhes') })
         }
       })()
     }, 0)

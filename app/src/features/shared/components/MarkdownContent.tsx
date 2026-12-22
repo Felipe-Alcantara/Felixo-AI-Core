@@ -490,7 +490,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
   return (
     <div className="max-w-full overflow-hidden rounded-xl border border-white/8 bg-black/25">
       <div className="flex h-7 items-center justify-between border-b border-white/6 px-3 font-mono text-[10px] uppercase text-zinc-400">
-        <span>{language || 'código'}</span>
+        <span>{language || t('markdown.codigo')}</span>
         <button
           type="button"
           title={t('markdown.copiarCodigo')}

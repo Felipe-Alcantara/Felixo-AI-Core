@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { AppWindow, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { DICA_DE_DESTACAR } from '../../../shared/janelas/atalhos-de-janela'
+import { dicaDeDestacar } from '../../../shared/janelas/atalhos-de-janela'
 import { useSuperficie } from '../../../shared/janelas/superficie-contexto'
 import { usePanelOpenRequest } from '../../hooks/panel-open-request-context'
 import { useExitAnimation } from '../../hooks/useExitAnimation'
@@ -248,7 +248,7 @@ export function CanvasPanel({
             onClick={superficie.destacar}
             className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
             aria-label={t('painel.janela', { title })}
-            title={DICA_DE_DESTACAR}
+            title={dicaDeDestacar()}
             data-felixo-abrir-em-janela
           >
             <AppWindow size={15} />

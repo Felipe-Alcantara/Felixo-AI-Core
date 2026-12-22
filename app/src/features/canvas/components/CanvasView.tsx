@@ -185,7 +185,7 @@ import { generatedMediaNode } from '../services/generated-media-node'
 import { CanvasProfilerBoundary } from '../services/canvas-performance-profiler.tsx'
 import { announceAgentCollaboration } from '../services/agent-collaboration-links'
 import { openAgentTeam } from '../services/agent-team-open'
-import { buildModuleTeamLaunch, TEAM_PLAN_LABEL, type TeamLaunch } from '../services/agent-team-template'
+import { buildModuleTeamLaunch, teamPlanLabel, type TeamLaunch } from '../services/agent-team-template'
 import type { AgentModule } from '../services/agent-module'
 import { writeCanvasFile } from '../services/canvas-file-create'
 import { readAgentLaunchPreferences } from '../services/agent-launch-preferences'
@@ -2833,7 +2833,7 @@ function CanvasInner({
               position: findFreeNodePosition(current, size, visibleCanvasBounds()),
               width: size.width,
               height: size.height,
-              data: { fileName, label: TEAM_PLAN_LABEL, orderIndex: current.length },
+              data: { fileName, label: teamPlanLabel(), orderIndex: current.length },
             }
             persistNode(node)
             return [...current, node]

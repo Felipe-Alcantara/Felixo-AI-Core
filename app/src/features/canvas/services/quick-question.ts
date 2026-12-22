@@ -10,6 +10,7 @@ import { readShortcut } from './dictation'
 import { withReplyLanguage } from '../../i18n/reply-language'
 import { PRESET_CONTEXT_MAX, type AgentPreset } from './agent-preset'
 import { isQuickQuestionPreset } from './preset-launch'
+import { translate } from '../../i18n/i18n-store'
 
 /** CLIs com processo persistente no motor do chat (claude, codex app-server, gemini --acp). */
 export type QuickQuestionCli = 'claude' | 'codex' | 'gemini'
@@ -23,8 +24,7 @@ export const QUICK_QUESTION_RECENT_KEY = 'felixo:quick-question-recent'
 export const QUICK_QUESTION_ACCOUNT_KEY = 'felixo:quick-question-account'
 export const RECENT_MAX = 10
 /** Fora do app o atalho é do sistema (no Wayland, o único caminho): ele chama o app com `--pergunta`. */
-export const QUICK_QUESTION_WAYLAND_HINT =
-  'Para abrir de qualquer app, crie um atalho no próprio sistema (no Linux/Wayland é o único jeito) que rode o Felixo AI Core com o argumento --pergunta: o app vem para a frente com a caixa aberta.'
+export const quickQuestionWaylandHint = () => translate('perguntaRapida.wayland')
 const ANSWER_MAX = 20_000
 
 /** O que a pessoa define antes, nas Configurações; vale para o módulo nativo. */
@@ -95,7 +95,7 @@ export function quickQuestionModel(run: { cli: QuickQuestionCli; model: string; 
   return {
     ...rest,
     id: `quick-question-${run.cli}`,
-    name: `Pergunta rápida (${base.name})`,
+    name: translate('perguntaRapida.modeloNome', { nome: base.name }),
     ...(run.model ? { providerModel: run.model } : {}),
     ...(EFFORTS.has(run.effort) ? { reasoningEffort: run.effort as ReasoningEffort } : {}),
   }
@@ -185,7 +185,7 @@ export function continueAsAgentPreset(
   return {
     ...rest,
     id: `${module.id}:continuar`,
-    name: `${module.name} (continuação)`,
+    name: translate('perguntaRapida.continuacao', { nome: module.name }),
     agentId: run.cli,
     model: run.model,
     effort: run.effort,

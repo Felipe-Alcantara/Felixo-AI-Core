@@ -74,7 +74,7 @@ import { TerminalChainAnnouncer } from './TerminalChainAnnouncer'
 import { TerminalWorktreeStrip } from './TerminalWorktreeStrip'
 import { activeWorktree } from '../services/worktree'
 import { CheckerReviewNotice } from './AgentReviewsPanel'
-import { DICA_DE_DESTACAR, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
+import { dicaDeDestacar, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
 import { assinarTerminaisEmJanela, terminaisEmJanela } from './terminal-detach'
 import { useI18n } from '../../i18n/useI18n'
 
@@ -438,7 +438,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           className={`felixo-btn-icon nodrag rounded-sm p-0.5 hover:bg-black/20 hover:opacity-100 ${modoDaJanela ? 'text-(--f-core-active)' : 'opacity-70'}`}
           onClick={() => nodeData.onOpenWindow?.(id)}
           aria-label={modoDaJanela ? t('agentes.cartao.janelaFrente') : t('agentes.cartao.emJanela')}
-          title={modoDaJanela ? t('agentes.cartao.janelaFrenteDica') : DICA_DE_DESTACAR}
+          title={modoDaJanela ? t('agentes.cartao.janelaFrenteDica') : dicaDeDestacar()}
           data-felixo-abrir-em-janela
         >
           <AppWindow size={13} />

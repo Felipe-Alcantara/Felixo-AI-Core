@@ -17,7 +17,7 @@ import { useAgentModelCatalog } from '../../hooks/useAgentModelCatalog'
 import {
   QUICK_QUESTION_ACCOUNT_KEY,
   QUICK_QUESTION_CLIS,
-  QUICK_QUESTION_WAYLAND_HINT,
+  quickQuestionWaylandHint,
   type QuickQuestionCli,
 } from '../../services/quick-question'
 import { useI18n } from '../../../i18n/useI18n'
@@ -78,7 +78,7 @@ export function QuickQuestionSettingsSection() {
           {t('perguntaRapida.mudarAtalhos')}
         </button>
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-zinc-500">{QUICK_QUESTION_WAYLAND_HINT}</p>
+      <p className="mt-2 text-xs leading-relaxed text-zinc-500">{quickQuestionWaylandHint()}</p>
     </section>
   )
 }

@@ -5,6 +5,7 @@ import type { NewTerminalOptions, NewTerminalPreset } from './new-terminal-optio
 import { composeSelectedPromptInsertion, composeSelectedPrompts } from './prompt-composition'
 import { translate } from '../../i18n/i18n-store'
 import type { MessageKey } from '../../i18n/messages.pt-BR'
+import { presetInputLabel } from './agent-preset'
 
 export type RequirementResult = { id: string; ok: boolean; name: string; message: string }
 
@@ -133,7 +134,7 @@ export async function preparePresetLaunch(
   if (unsupported) return { ok: false, message: unsupported }
 
   const filled = (preset.inputs ?? []).map((input) => ({ input, value: (values[input.id] ?? input.default ?? '').trim() }))
-  const empty = filled.filter(({ input, value }) => input.required && !value).map(({ input }) => input.label)
+  const empty = filled.filter(({ input, value }) => input.required && !value).map(({ input }) => presetInputLabel(preset, input))
   if (empty.length > 0) return { ok: false, message: translate('preset.abrir.preencha', { lista: empty.join(', ') }) }
 
   const missing = await missingRequirementsMessage(preset.requirements ?? [], deps.checkRequirements)

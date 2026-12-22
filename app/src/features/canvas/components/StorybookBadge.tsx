@@ -1,28 +1,42 @@
 import { useEffect, useState } from 'react'
 import { providerIdentity } from '../../shared/brand/provider-identity'
 import type { RunFileOptions } from '../services/run-file-command'
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 
 const INTERVALO_MS = 10_000
 
 const AVISOS = {
   fechado: {
-    selo: 'Storybook fechado',
-    resumo: () => 'O Storybook deste projeto não está aberto.',
-    pergunta: 'Abrir agora? O app roda "npm run storybook" num terminal novo. Se o agente não enxergar o Storybook depois, reinicie-o.',
+    get selo() {
+      return translate('agentes.storybook.fechadoSelo')
+    },
+    resumo: () => translate('agentes.storybook.fechadoResumo'),
+    get pergunta() {
+      return translate('agentes.storybook.fechadoPergunta')
+    },
     command: 'npm',
     args: ['run', 'storybook'],
   },
   'porta-ocupada': {
-    selo: '! Storybook: porta ocupada',
-    resumo: (porta: number) => `A porta ${porta} está com outro programa ou projeto.`,
-    pergunta: 'Abrir o Storybook deste projeto mesmo assim? Se o terminal perguntar por outra porta, aceite e reinicie o agente.',
+    get selo() {
+      return translate('agentes.storybook.portaSelo')
+    },
+    resumo: (porta: number) => translate('agentes.storybook.portaResumo', { porta }),
+    get pergunta() {
+      return translate('agentes.storybook.portaPergunta')
+    },
     command: 'npm',
     args: ['run', 'storybook'],
   },
   'sem-addon': {
-    selo: 'Ligar Storybook',
-    resumo: () => 'Este projeto tem Storybook, mas os agentes não têm acesso a ele.',
-    pergunta: 'Dar acesso? O app roda "npx storybook add @storybook/addon-mcp" num terminal novo, o que muda o package.json do projeto. Depois, abra o Storybook e reinicie o agente.',
+    get selo() {
+      return translate('agentes.storybook.addonSelo')
+    },
+    resumo: () => translate('agentes.storybook.addonResumo'),
+    get pergunta() {
+      return translate('agentes.storybook.addonPergunta')
+    },
     command: 'npx',
     args: ['storybook', 'add', '@storybook/addon-mcp'],
   },
@@ -34,6 +48,7 @@ type Props = { command?: string; cwd?: string; onRun?: (options: RunFileOptions)
 
 /** No bloco do agente: o Storybook do projeto está fechado ou ainda não serve os agentes. */
 export function StorybookBadge({ command, cwd, onRun }: Props) {
+  useI18n() // o selo acompanha a troca de idioma
   const [situacao, setSituacao] = useState<Situacao | null>(null)
   // Só quem recebe o MCP (ver `mcp-injection.cjs`) pergunta.
   const pasta = ['claude', 'codex', 'gemini'].includes(providerIdentity(command).id) ? cwd : undefined

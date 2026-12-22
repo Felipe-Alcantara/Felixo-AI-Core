@@ -6,6 +6,7 @@ import type { PendingPresetLaunch } from '../hooks/usePresetLaunch'
 import { getFocusableElements, tabTrapTarget } from '../services/keyboard-focus'
 import { describeCanvasBlock, initialInputValues } from '../services/preset-launch'
 import { NotionDatabaseField, type NotionChoice } from './NotionDatabaseField'
+import { presetInputLabel } from '../services/agent-preset'
 
 export type PresetLaunchBlock = { id: string; type: string; label: string; fileName?: string; filePath?: string }
 
@@ -130,7 +131,7 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
         <form onSubmit={onSubmit}>
           {inputs.map((input) => {
             const fieldId = `${id}-${input.id}`
-            const label = `${input.label}${input.required ? ' *' : ''}`
+            const label = `${presetInputLabel(preset, input)}${input.required ? ' *' : ''}`
             const choices =
               input.type === 'escolha'
                 ? (input.options ?? []).map((option) => ({ value: option, label: option }))

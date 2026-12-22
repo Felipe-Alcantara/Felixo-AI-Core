@@ -8,6 +8,7 @@ import { normalizeV2Fields, type AgentPresetV2Fields } from './agent-preset-v2'
 import { AGENT_FOLDERS_MAX, folderRejection, type AgentFolder, type AgentFolderMode } from './agent-folders'
 import { readFrameColor } from '../components/frame-colors'
 import type { FrameColor } from '../types'
+import { PT_BR, type MessageKey } from '../../i18n/messages.pt-BR'
 
 /**
  * Preset de agente: uma configuração salva (CLI, modelo, esforço, fast, yolo,
@@ -235,6 +236,16 @@ const NATIVE_BASE = { fast: false, yolo: false, cwd: '', model: '', effort: '', 
  * o app e não podem ser editados — para mexer, duplica-se. As skills são as
  * embutidas, referenciadas pelo mesmo id do catálogo.
  */
+/**
+ * Rótulo de uma entrada na tela. Nos presets nativos o `label` guardado é o que vai para o agente (português);
+ * aqui sai a versão no idioma do app.
+ */
+export function presetInputLabel(preset: Pick<AgentPreset, 'id' | 'native'>, input: { id: string; label: string }): string {
+  if (!preset.native) return input.label
+  const key = `preset.${preset.id.replace('native:', '')}.entrada.${input.id}`
+  return Object.hasOwn(PT_BR, key) ? translate(key as MessageKey) : input.label
+}
+
 export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
@@ -286,9 +297,9 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
     skillIds: ['builtin-notion-anotacoes-para-tarefas', 'builtin-notion-operacoes', 'builtin-destilar-anotacoes'],
     promptIds: ['default-notion-safe-ops', 'default-notion-crosslink'],
     inputs: [
-      { id: 'anotacoes', get label() { return translate('preset.escritor-tasks.entrada.anotacoes') }, type: 'texto', required: true, main: true },
-      { id: 'database', get label() { return translate('preset.escritor-tasks.entrada.database') }, type: 'notion', required: true },
-      { id: 'subagentes', get label() { return translate('preset.escritor-tasks.entrada.subagentes') }, type: 'escolha', options: ['0', '3', '5', '10'], default: '5', required: true },
+      { id: 'anotacoes', label: 'Anotações', type: 'texto', required: true, main: true },
+      { id: 'database', label: 'Database do Notion', type: 'notion', required: true },
+      { id: 'subagentes', label: 'Limite de subagentes', type: 'escolha', options: ['0', '3', '5', '10'], default: '5', required: true },
     ],
     requirements: ['notion-tasks'],
     contextArtifacts: { qualityStandard: false, skillsManifest: 'preset' },

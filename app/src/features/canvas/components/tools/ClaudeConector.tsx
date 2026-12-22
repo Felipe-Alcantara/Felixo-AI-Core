@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
+import { useI18n } from '../../../i18n/useI18n'
 
 const CONECTORES = {
   'google-drive': {
     chave: 'drive',
-    conectado: 'Drive já conectado no Claude',
-    falta: 'O Drive ainda não aparece conectado em nenhuma conta do Claude.',
-    link: 'Conectar o Drive no site do Claude',
+    conectado: 'mcp.conector.drive.conectado',
+    falta: 'mcp.conector.drive.falta',
+    link: 'mcp.conector.drive.link',
   },
   'google-agenda': {
     chave: 'agenda',
-    conectado: 'Agenda já conectada no Claude',
-    falta: 'A Agenda ainda não aparece conectada em nenhuma conta do Claude.',
-    link: 'Conectar a Agenda no site do Claude',
+    conectado: 'mcp.conector.agenda.conectado',
+    falta: 'mcp.conector.agenda.falta',
+    link: 'mcp.conector.agenda.link',
   },
 } as const
 
@@ -20,6 +21,7 @@ const CONECTORES = {
  * está ligado e o link para ligar. O app não instala um segundo Drive.
  */
 export function ClaudeConector({ id }: { id: keyof typeof CONECTORES }) {
+  const { t } = useI18n()
   const { chave, conectado, falta, link } = CONECTORES[id]
   const [contas, setContas] = useState<string[] | null>(null)
 
@@ -41,7 +43,7 @@ export function ClaudeConector({ id }: { id: keyof typeof CONECTORES }) {
     <div className="mt-2 space-y-1">
       {contas !== null && (
         <p role="status" className="text-xs text-zinc-300">
-          {contas.length > 0 ? `${conectado}: ${contas.join(', ')}.` : falta}
+          {contas.length > 0 ? `${t(conectado)}: ${contas.join(', ')}.` : t(falta)}
         </p>
       )}
       <a
@@ -50,7 +52,7 @@ export function ClaudeConector({ id }: { id: keyof typeof CONECTORES }) {
         rel="noreferrer"
         className="block text-xs text-zinc-300 underline decoration-dotted"
       >
-        {link}
+        {t(link)}
       </a>
     </div>
   )

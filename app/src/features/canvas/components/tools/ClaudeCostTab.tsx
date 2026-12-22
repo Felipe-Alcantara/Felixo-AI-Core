@@ -43,7 +43,7 @@ function GroupTable({ groups }: { groups: ClaudeCostGroup[] }) {
             <td className="py-1 pr-2 text-right tabular-nums">{group.tokens.toLocaleString(getLocale())}</td>
             <td className="py-1 text-right tabular-nums">
               {formatCostUsd(group.costUsd)}
-              {group.partial && group.costUsd !== null ? ' (parcial)' : ''}
+              {group.partial && group.costUsd !== null ? translate('custo.parcial') : ''}
             </td>
           </tr>
         ))}

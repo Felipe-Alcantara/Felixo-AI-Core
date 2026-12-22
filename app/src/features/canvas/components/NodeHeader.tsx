@@ -1,7 +1,7 @@
 import { useI18n } from '../../i18n/useI18n'
 import { useRef, type ReactNode } from 'react'
 import { AppWindow, GripVertical, X } from 'lucide-react'
-import { DICA_DE_DESTACAR } from '../../shared/janelas/atalhos-de-janela'
+import { dicaDeDestacar } from '../../shared/janelas/atalhos-de-janela'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
 import { useCanvasLocked } from '../hooks/canvas-lock-context'
 import { lockedRemoveMessage } from '../services/canvas-removal-guard'
@@ -75,7 +75,7 @@ export function NodeHeader({
           className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
           onClick={superficie.destacar}
           aria-label={t('blocos.cabecalho.abrirJanela')}
-          title={DICA_DE_DESTACAR}
+          title={dicaDeDestacar()}
           data-felixo-abrir-em-janela
         >
           <AppWindow size={13} />

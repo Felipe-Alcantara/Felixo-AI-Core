@@ -1475,6 +1475,13 @@ export const FERRAMENTAS_NOTION_PT = {
   'notion.painel.pastaLocal': 'pasta local',
   'prompts.erro.criar': 'Não foi possível criar este prompt. Tente novamente.',
   'prompts.erro.semTexto': 'Preencha o texto do prompt para criá-lo.',
+  'mcp.conector.drive.conectado': 'Drive já conectado no Claude',
+  'mcp.conector.agenda.conectado': 'Agenda já conectada no Claude',
+  'mcp.conector.drive.falta': 'O Drive ainda não aparece conectado em nenhuma conta do Claude.',
+  'mcp.conector.agenda.falta': 'A Agenda ainda não aparece conectada em nenhuma conta do Claude.',
+  'mcp.conector.drive.link': 'Conectar o Drive no site do Claude',
+  'mcp.conector.agenda.link': 'Conectar a Agenda no site do Claude',
+  'notion.falhaDetalhes': 'Não foi possível ler a database de detalhes.',
 } as const
 
 export const FERRAMENTAS_NOTION_EN: Record<keyof typeof FERRAMENTAS_NOTION_PT, string> = {
@@ -2953,4 +2960,11 @@ export const FERRAMENTAS_NOTION_EN: Record<keyof typeof FERRAMENTAS_NOTION_PT, s
   'notion.painel.pastaLocal': 'local folder',
   'prompts.erro.criar': 'Could not create this prompt. Try again.',
   'prompts.erro.semTexto': 'Fill in the prompt text to create it.',
+  'mcp.conector.drive.conectado': 'Drive already connected in Claude',
+  'mcp.conector.agenda.conectado': 'Calendar already connected in Claude',
+  'mcp.conector.drive.falta': 'Drive doesn\'t show up as connected in any Claude account yet.',
+  'mcp.conector.agenda.falta': 'Calendar doesn\'t show up as connected in any Claude account yet.',
+  'mcp.conector.drive.link': 'Connect Drive on the Claude site',
+  'mcp.conector.agenda.link': 'Connect Calendar on the Claude site',
+  'notion.falhaDetalhes': 'Couldn\'t read the details database.',
 }

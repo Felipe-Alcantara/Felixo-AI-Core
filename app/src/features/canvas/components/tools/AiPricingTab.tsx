@@ -156,7 +156,7 @@ function UsageComparison({ table, rate }: { table: AiPricingTable; rate: Exchang
 function FilterBar({ filter, onChange, providers }: { filter: PricingFilter; onChange: (filter: PricingFilter) => void; providers: string[] }) {
   const { t } = useI18n()
   const active = filter.query !== '' || filter.region !== '' || filter.provider !== ''
-  const regionOptions = [{ value: '', label: translate('precos.todasRegioes') }, ...REGIONS.map((region) => ({ value: region, label: region }))]
+  const regionOptions = [{ value: '', label: translate('precos.todasRegioes') }, ...REGIONS.map((region) => ({ value: region, label: region === 'China' ? region : translate(region === 'EUA' ? 'precos.regiaoEua' : 'precos.regiaoAgregadores') }))]
   const providerOptions = [
     { value: '', label: translate('precos.todosFornecedores') },
     ...providers

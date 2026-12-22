@@ -58,6 +58,8 @@ export const TEAM_ROLES: readonly TeamRole[] = [
 ]
 
 export const TEAM_PLAN_LABEL = 'Plano do time'
+/** O nome do bloco, no idioma de quando ele nasce. */
+export const teamPlanLabel = () => translate('agentes.time.plano')
 
 /** Conteúdo com que o bloco de plano nasce. */
 export const TEAM_PLAN_CONTENT = `# Plano do time

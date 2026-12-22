@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { translate } from '../../i18n/i18n-store'
 
 interface MediaFilePreviewProps {
   kind: 'audio' | 'video'
@@ -52,7 +53,7 @@ export function MediaFilePreview({ kind, path }: MediaFilePreviewProps) {
     preload: 'metadata' as const,
     'data-canvas-media': '',
     onPlay: pauseOthers,
-    onError: () => setPlaybackError('Este formato não toca aqui. Abra o arquivo no sistema.'),
+    onError: () => setPlaybackError(translate('blocos.midiaNaoToca')),
     className: 'nodrag nowheel nopan',
   }
 
@@ -66,7 +67,7 @@ export function MediaFilePreview({ kind, path }: MediaFilePreviewProps) {
             {...common}
             // Codec de imagem sem suporte (ProRes, HEVC, Theora) não dispara `onError`: toca o som, com largura 0.
             onLoadedMetadata={(event) => {
-              if (event.currentTarget.videoWidth === 0) setPlaybackError('Só o som toca aqui. Para ver a imagem, abra o arquivo no sistema.')
+              if (event.currentTarget.videoWidth === 0) setPlaybackError(translate('blocos.midiaSoSom'))
             }}
             className="nodrag nowheel nopan min-h-0 w-full flex-1 rounded-sm bg-black object-contain"
           />

@@ -26,6 +26,7 @@ import type { ChatSession, Model, Project } from '../types'
 import { openSettings } from '../../settings/settings-events'
 import { DeleteSessionButton } from './DeleteSessionButton'
 import { SearchPanel } from './SearchPanel'
+import { translate } from '../../i18n/i18n-store'
 
 const MIN_WIDTH = 160
 const MAX_WIDTH = 480
@@ -344,7 +345,7 @@ export function AppSidebar({
               <button
                 type="button"
                 onClick={() => onOpenModelSettingsFor(model.id)}
-                title={`${model.name} — ${model.source}`}
+                title={`${model.name} — ${model.source === 'CLI instalada no sistema' ? translate('cli.instaladaNoSistema') : model.source}`}
                 className="felixo-btn felixo-sidebar-model-main"
               >
                 <CliMark cliType={model.cliType} size={15} />
