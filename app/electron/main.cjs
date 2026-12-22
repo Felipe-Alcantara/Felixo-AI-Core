@@ -223,6 +223,7 @@ const {
 } = require('./services/pty-output-archive.cjs')
 const { initAppPaths, resolveDevUserDataOverride } = require('./core/app-paths.cjs')
 const { shouldQuitWhenAllWindowsClosed } = require('./core/app-lifecycle.cjs')
+const { holdQuitForInstalls } = require('./core/active-installs.cjs')
 const { isReleaseSmokeProcess } = require('./core/release-smoke-mode.cjs')
 const { createSecretVault } = require('./services/secret-vault.cjs')
 const { aquecerCofres } = require('./core/encrypted-file.cjs')
@@ -1675,7 +1676,7 @@ app.whenReady().then(async () => {
 // `will-quit`, não `before-quit`: este vem ANTES do `close` das janelas, e os
 // terminais morriam ali. A guarda de fechamento contava zero, e o ⌘+Q e o Sair
 // da bandeja encerravam os agentes sem perguntar.
-app.on('will-quit', () => {
+app.on('will-quit', (event) => {
   mainWindowLifecycle.stop()
   // Sessões ainda abertas ao fechar o app ficam marcadas como encerradas com ele.
   try {
@@ -1684,6 +1685,10 @@ app.on('will-quit', () => {
     // O registro nunca impede o app de fechar.
   }
   agentScheduleService?.stop()
+  // Instalação de CLI no meio: a saída espera o npm/pip morrer (e a versão anterior voltar) e
+  // este handler roda de novo. Os timers param antes, para nada nascer durante a espera.
+  cliAutoInstall?.stop()
+  if (holdQuitForInstalls(event, app)) return
   // Nenhum instalador de MCP continua rodando depois do app.
   mcpCatalog?.encerrar()
   mcpCodexLogin?.encerrar()

@@ -256,6 +256,17 @@ test(
   },
 )
 
+test('com o app fechando, o npm global nem chega a nascer', async () => {
+  const result = await installSystemNpmPackage({
+    npmPackage: '@anthropic-ai/claude-code@2.1.300',
+    cwd: os.tmpdir(),
+    signal: AbortSignal.abort(),
+    spawn: () => assert.fail('nenhum processo pode nascer depois do cancelamento'),
+  })
+
+  assert.deepEqual({ ok: result.ok, cancelled: result.cancelled }, { ok: false, cancelled: true })
+})
+
 test('instala a versão exata no npm global e marca como passageira a falha de arquivo em uso', async () => {
   const calls = []
   const ok = await installSystemNpmPackage({

@@ -26,6 +26,7 @@ Module._load = originalLoad
 const { __setDiskStoreForTests } = require('./qa-logger.cjs')
 const { getManagedCliLayout } = require('../core/managed-cli-paths.cjs')
 const { readSystemNpmInstall } = require('./system-cli-update.cjs')
+const { abortActiveInstalls } = require('../core/active-installs.cjs')
 const {
   getManagedCliManifestEntry,
   getPinnedInstallTarget,
@@ -1159,6 +1160,85 @@ test('com a rede fora o tempo todo, desiste depois das tentativas e registra a f
     assert.match(claude.message, /A rede falhou nas 3 tentativas/)
     const state = JSON.parse(fs.readFileSync(path.join(profile.userData, 'config', 'cli-auto-install.json'), 'utf8'))
     assert.equal(state.claude.ok, false)
+  } finally {
+    profile.cleanup()
+  }
+})
+
+/** Instalação que só termina quando o app, fechando, manda parar. */
+function instalacaoQueEspera() {
+  const pedidos = []
+  let avisar
+  const comecou = new Promise((resolve) => (avisar = resolve))
+  const instalar = ({ npmPackage, signal }) => {
+    pedidos.push(npmPackage)
+    avisar()
+    return new Promise((resolve) => {
+      signal.addEventListener('abort', () =>
+        resolve({ ok: false, cancelled: true, message: 'A instalacao foi cancelada.', output: '' }),
+      )
+    })
+  }
+  return { pedidos, comecou, instalar }
+}
+
+test('fechar o app no meio da rodada para o npm, não registra falha e não passa à próxima CLI', async () => {
+  const profile = createProfile()
+  const { pedidos, comecou, instalar } = instalacaoQueEspera()
+  const agendados = []
+
+  try {
+    const { service } = createRunner(profile, {
+      detect: detectedOnly([]),
+      // Sem registry, uma rodada completa agendaria nova verificação.
+      resolveLatestPackage: async () => ({ ok: false, message: 'sem rede' }),
+      installPackage: instalar,
+      setTimeoutFn: (callback) => agendados.push(callback),
+      clearTimeoutFn: () => {},
+    })
+    const rodada = service.run('startup')
+    await comecou
+    await abortActiveInstalls()
+    await rodada
+
+    assert.equal(pedidos.length, 1, 'a próxima CLI não pode começar')
+    assert.equal(agendados.length, 1, 'só o timer da abertura')
+    const state = JSON.parse(fs.readFileSync(path.join(profile.userData, 'config', 'cli-auto-install.json'), 'utf8'))
+    assert.deepEqual(state, {}, 'a próxima abertura precisa tentar de novo')
+  } finally {
+    profile.cleanup()
+  }
+})
+
+test('fechar o app no meio da atualização do npm do sistema também para o npm, sem registrar falha', async () => {
+  const claude = getManagedCliManifestEntry('claude')
+  const profile = createProfile({ managedClis: ['claude'], managedVersions: { claude: claude.version } })
+  const { pedidos, comecou, instalar } = instalacaoQueEspera()
+  // Pasta que não existe: a guarda da versão anterior fica de fora e só a chamada importa.
+  const packageDir = path.join(profile.userData, 'sem-global', 'claude-code')
+
+  try {
+    const { service } = createRunner(profile, {
+      detect: detectedOnly(['codex', 'claude', 'gemini']),
+      verifyInstallation: () => ({ ok: true }),
+      systemCli: {
+        resolveGlobalRoot: async () => path.dirname(packageDir),
+        readInstall: ({ npmPackage }) =>
+          npmPackage === claude.npmPackage
+            ? { version: '2.1.200', packageDir, executablePath: path.join(packageDir, 'claude'), executableReady: true }
+            : null,
+        install: instalar,
+      },
+    })
+    const rodada = service.run('startup')
+    await comecou
+    await abortActiveInstalls()
+    await rodada
+    service.stop()
+
+    assert.equal(pedidos.length, 1)
+    const state = JSON.parse(fs.readFileSync(path.join(profile.userData, 'config', 'cli-auto-install.json'), 'utf8'))
+    assert.deepEqual(state, {})
   } finally {
     profile.cleanup()
   }
