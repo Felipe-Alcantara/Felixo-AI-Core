@@ -15,6 +15,7 @@ const fs = require('node:fs')
 const http = require('node:http')
 const os = require('node:os')
 const path = require('node:path')
+const { pathToFileURL } = require('node:url')
 
 const { killProcessTree } = require('../../core/process-tree.cjs')
 const { ensureManagedCliRuntime } = require('../managed-cli-runtime.cjs')
@@ -29,15 +30,18 @@ const escutar = (tratar) => new Promise((ok) => {
   servidor.listen(0, '127.0.0.1', () => ok({ servidor, url: `http://127.0.0.1:${servidor.address().port}` }))
 })
 
-/** Linhas de comando dos processos do navegador do Gemini que estão vivos agora. */
+/** Os processos do navegador do Gemini que estão vivos agora. */
 function processosDoNavegador() {
   const saida = process.platform === 'win32'
-    ? execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }"], { encoding: 'utf8', maxBuffer: 1 << 25 })
-    : execFileSync('ps', ['-axww', '-o', 'args='], { encoding: 'utf8', maxBuffer: 1 << 25 })
-  return saida.split('\n').filter((linha) => linha.includes('chrome-devtools-mcp.mjs'))
+    ? execFileSync('powershell', ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }'], { encoding: 'utf8', maxBuffer: 1 << 25 })
+    : execFileSync('ps', ['-axww', '-o', 'pid=,args='], { encoding: 'utf8', maxBuffer: 1 << 25 })
+  return saida.split('\n').flatMap((texto) => {
+    const [, pid, linha] = texto.trim().match(/^(\d+) (.*chrome-devtools-mcp\.mjs.*)$/) ?? []
+    return pid ? [{ pid: Number(pid), linha }] : []
+  })
 }
 
-/** O próximo passo do "modelo": o agente principal delega, o subagente abre a página e a lê. */
+/** O próximo passo do "modelo": o agente principal delega, o subagente lê a página e tenta abrir um arquivo daqui. */
 function responder(pedido) {
   const declaradas = (pedido.tools ?? []).flatMap((grupo) => grupo.functionDeclarations ?? [])
   const nomes = declaradas.map((item) => item.name)
@@ -46,7 +50,10 @@ function responder(pedido) {
   const abrir = nomes.find((nome) => nome.endsWith('new_page'))
   if (abrir && nomes.includes('complete_task')) {
     if (respostas.length === 0) return chamar(abrir, { url: pedido.pagina })
-    if (respostas.length === 1) return chamar(nomes.find((nome) => nome.endsWith('take_snapshot')), {})
+    const ler = nomes.find((nome) => nome.endsWith('take_snapshot'))
+    if (respostas.length === 1) return chamar(ler, {})
+    if (respostas.length === 2) return chamar(abrir, { url: pedido.arquivo })
+    if (respostas.length === 3) return chamar(ler, {})
     return chamar('complete_task', { result: { success: true, summary: 'página lida' } })
   }
   if (nomes.includes('invoke_agent') && respostas.length === 0) {
@@ -57,11 +64,17 @@ function responder(pedido) {
 }
 
 test('Gemini de verdade: a escolha liga o browser_agent, num Chrome temporário e sem estatísticas', { skip, timeout: 150_000 }, async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-gem-'))
+  const segredo = path.join(base, 'segredo.txt')
+  fs.writeFileSync(segredo, 'CONTEUDO-DO-ARQUIVO-LOCAL')
+  const arquivo = pathToFileURL(segredo).href
   const visitas = []
+  const antes = new Set(processosDoNavegador().map((item) => item.pid))
+  const meus = () => processosDoNavegador().filter((item) => !antes.has(item.pid))
   let processos = []
   const pagina = await escutar((pedido, resposta) => {
     visitas.push(pedido.headers['user-agent'] ?? '')
-    processos = processos.length > 0 ? processos : processosDoNavegador()
+    processos = processos.length > 0 ? processos : meus().map((item) => item.linha)
     resposta.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
     resposta.end('<!doctype html><title>e2e</title><h1>MARCADOR-DA-PAGINA</h1>')
   })
@@ -75,7 +88,7 @@ test('Gemini de verdade: a escolha liga o browser_agent, num Chrome temporário 
       const corpo = JSON.parse(Buffer.concat(partes).toString('utf8'))
       pedidos.push(corpo)
       const retorno = JSON.stringify({
-        candidates: [{ content: { role: 'model', parts: responder({ ...corpo, pagina: `${pagina.url}/` }) }, finishReason: 'STOP', index: 0 }],
+        candidates: [{ content: { role: 'model', parts: responder({ ...corpo, pagina: `${pagina.url}/`, arquivo }) }, finishReason: 'STOP', index: 0 }],
         usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
       })
       if (pedido.url.includes(':streamGenerateContent')) {
@@ -87,7 +100,6 @@ test('Gemini de verdade: a escolha liga o browser_agent, num Chrome temporário 
     })
   })
 
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-gem-'))
   const casa = path.join(base, 'casa')
   const projeto = path.join(base, 'projeto')
   fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
@@ -96,7 +108,7 @@ test('Gemini de verdade: a escolha liga o browser_agent, num Chrome temporário 
   fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), JSON.stringify({ security: { auth: { selectedType: 'gemini-api-key' } }, agents: { browser: { headless: true } } }))
   // O navegador do Gemini nasce como `node`: num computador sem Node, é o atalho do app.
   const layout = { runtimeBin: path.join(base, 'runtime-bin') }
-  ensureManagedCliRuntime({ layout, nodeExecutable: process.execPath })
+  ensureManagedCliRuntime({ layout, nodeExecutable: process.env.FELIXO_GEMINI_NAVEGADOR_NODE || process.execPath })
 
   const pronto = buildGeminiHome({
     servers: [{ id: 'chrome-devtools', origem: CHROME_DEVTOOLS, transporte: 'stdio', comando: 'nao-pode-rodar', args: [], env: {}, secretValues: {} }],
@@ -110,7 +122,6 @@ test('Gemini de verdade: a escolha liga o browser_agent, num Chrome temporário 
     env: {
       ...process.env,
       ...pronto.env,
-      ELECTRON_RUN_AS_NODE: '1',
       GEMINI_API_KEY: 'chave-falsa',
       GOOGLE_GEMINI_BASE_URL: google.url,
       [chavePath]: `${layout.runtimeBin}${path.delimiter}${process.env[chavePath]}`,
@@ -124,19 +135,32 @@ test('Gemini de verdade: a escolha liga o browser_agent, num Chrome temporário 
   const prazo = setTimeout(() => void killProcessTree({ pid: filho.pid, platformName: process.platform }), 120_000)
   try {
     const codigo = await new Promise((ok) => filho.on('close', ok))
-    const conta = `saída (${codigo}): ${saida.slice(-3000)}`
+    const devolvido = pedidos.flatMap((item) => (item.contents ?? []).flatMap((parte) => parte.parts ?? [])).filter((parte) => parte.functionResponse)
+    const conta = `saída (${codigo}): ${saida.slice(-1500)}; respostas das ferramentas: ${JSON.stringify(devolvido).slice(0, 3000)}`
     const ferramentas = pedidos.flatMap((item) => (item.tools ?? []).flatMap((grupo) => grupo.functionDeclarations ?? []).map((funcao) => funcao.name))
     assert.ok(ferramentas.includes('invoke_agent'), conta)
     assert.ok(visitas.some((agente) => agente.includes('Chrome')), `nenhum Chrome abriu a página; ${conta}`)
     assert.ok(JSON.stringify(pedidos).includes('MARCADOR-DA-PAGINA'), `o subagente não leu a página; ${conta}`)
+    assert.equal(JSON.stringify(pedidos).includes('CONTEUDO-DO-ARQUIVO-LOCAL'), false, `o navegador abriu um arquivo do computador; ${conta}`)
     assert.ok(processos.length > 0, 'o processo do navegador não apareceu na lista do sistema')
-    for (const linha of processos) assert.match(linha, /--isolated.*--headless.*--no-usage-statistics --no-performance-crux/)
+    for (const linha of processos) {
+      assert.match(linha, /--isolated.*--headless.*--no-usage-statistics.*--no-performance-crux/)
+      assert.doesNotMatch(linha, /host-rules/, 'o Chrome ficou preso à lista de sites padrão do Gemini')
+    }
     // Sem segundo servidor: o MCP cadastrado não foi entregue ao Gemini.
     assert.equal(ferramentas.some((nome) => /^mcp_.*chrome/i.test(nome)), false, ferramentas.join(', '))
     assert.match(saida, /PRONTO/, conta)
     console.log('processo do navegador:', processos[0].replace(/^.*chrome-devtools-mcp\.mjs"?/, 'chrome-devtools-mcp.mjs').trim())
   } finally {
     clearTimeout(prazo)
+    // O Gemini sai e deixa o servidor do navegador vivo; o teste encerra o que abriu.
+    for (const { pid } of meus()) {
+      try {
+        process.kill(pid)
+      } catch {
+        // Já saiu.
+      }
+    }
     pronto.dispose()
     for (const { servidor } of [pagina, google]) {
       servidor.closeAllConnections()

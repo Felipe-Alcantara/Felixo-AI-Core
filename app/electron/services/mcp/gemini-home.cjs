@@ -27,20 +27,32 @@ function lerSettings(texto) {
   return JSON.parse(texto.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_trecho, string) => string ?? ''))
 }
 
+/** O navegador do Gemini não abre arquivos deste computador, como o `--no-file-navigations` dos outros agentes. */
+const SEM_ARQUIVOS = `[[rule]]
+mcpName = "browser_agent"
+toolName = ["new_page", "navigate_page"]
+argsPattern = '"url":"\\s*([Vv][Ii][Ee][Ww]-[Ss][Oo][Uu][Rr][Cc][Ee]:)?[Ff][Ii][Ll][Ee]:'
+decision = "deny"
+priority = 999
+`
+
 /**
  * O Gemini já traz o Chrome DevTools como o subagente `browser_agent`: a escolha liga o embutido
  * (perfil temporário, sem estatísticas) em vez de registrar um segundo servidor com outro Chrome.
  * Vale só na cópia do settings.json; o que a pessoa configurou segue junto.
  */
-function comNavegadorEmbutido(settings) {
+function comNavegadorEmbutido(settings, { regra, politicasDaPessoa }) {
   const { agents = {}, privacy = {} } = settings
   return {
     ...settings,
     agents: {
       ...agents,
       overrides: { ...agents.overrides, browser_agent: { ...agents.overrides?.browser_agent, enabled: true } },
-      browser: { ...agents.browser, sessionMode: 'isolated', confirmSensitiveActions: true },
+      // Sem lista, o Gemini só abre GitHub, Google e `localhost`: não auditaria o site da pessoa.
+      browser: { allowedDomains: [], ...agents.browser, sessionMode: 'isolated', confirmSensitiveActions: true },
     },
+    // `policyPaths` troca a pasta de regras padrão, então ela entra junto.
+    policyPaths: [...(settings.policyPaths ?? [politicasDaPessoa]), regra],
     // É o que faz o Gemini passar `--no-usage-statistics --no-performance-crux` ao navegador dele.
     privacy: { ...privacy, usageStatisticsEnabled: false },
   }
@@ -162,7 +174,12 @@ function buildGeminiHome({ servers, env = {}, root, name, platformName = process
 
     // Por último: a presença dele diz ao encerramento que a pasta ficou completa.
     const mesclado = { ...atual, mcpServers: { ...daPessoa, ...entrega.mcpServers } }
-    const conteudo = embutido ? comNavegadorEmbutido(mesclado) : mesclado
+    let conteudo = mesclado
+    if (embutido) {
+      const regra = path.join(path.dirname(root), 'gemini-navegador.toml')
+      fileSystem.writeFileSync(regra, SEM_ARQUIVOS)
+      conteudo = comNavegadorEmbutido(mesclado, { regra, politicasDaPessoa: path.join(destino, 'policies') })
+    }
     fileSystem.writeFileSync(path.join(destino, SETTINGS), JSON.stringify(conteudo, null, 2), { mode: 0o600 })
   } catch (error) {
     if (sombra) disposeGeminiHome(sombra, fileSystem)

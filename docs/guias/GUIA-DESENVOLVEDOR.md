@@ -1493,7 +1493,11 @@ pela `origem` do cadastro (`CHROME_DEVTOOLS` em `mcp-registry.cjs`): no Codex,
 `startup_timeout_sec=20` e, no Windows, o repasse de `SystemRoot` e `PROGRAMFILES`
 (`mcp-injection.cjs`); no Gemini, o servidor não é registrado e a cópia do
 `settings.json` liga o `browser_agent` embutido com perfil temporário e sem
-estatísticas (`gemini-home.cjs`). A entrada nunca leva `--autoConnect`,
+estatísticas (`gemini-home.cjs`). A lista padrão de sites do Gemini
+(`github.com`, `*.google.com`, `localhost`) impediria a auditoria: a cópia leva
+`allowedDomains: []`, a menos que a pessoa tenha a dela, e uma regra de
+`policyPaths` nega `file:` (o que a lista barrava de tabela). O `policyPaths`
+troca a pasta de regras padrão, por isso ela entra junto. A entrada nunca leva `--autoConnect`,
 `--browserUrl` nem `--wsEndpoint`: o agente não entra no Chrome da pessoa nem no
 próprio app. A cada troca de versão, rode o contrato com o pacote baixado
 (`npm pack chrome-devtools-mcp@<versão>`) e o Chrome instalado:
@@ -1501,6 +1505,14 @@ próprio app. A cada troca de versão, rode o contrato com o pacote baixado
 ```bash
 FELIXO_CHROME_DEVTOOLS_MCP=<pasta>/package/out/Default/gen/src/bin/chrome-devtools-mcp.js \
   node --test electron/services/mcp/chrome-devtools-e2e.test.cjs
+```
+
+O do `browser_agent` roda o Gemini CLI de verdade contra um Google de mentira (sem
+conta) e vale a cada troca de versão do Gemini:
+
+```bash
+FELIXO_GEMINI_CLI=<pasta>/node_modules/@google/gemini-cli/bundle/gemini.js \
+  node --test electron/services/mcp/gemini-browser-e2e.test.cjs
 ```
 
 O `github-edicao` gravado no registro exclui mesclar e enviar arquivos, no servidor e na sessão. Só ao abrir o

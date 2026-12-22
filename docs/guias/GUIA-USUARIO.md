@@ -1672,8 +1672,11 @@ relatório, deixe uma nota no canvas e aceite a escrita quando ele pedir.
   e apaga cookies e senhas dos cabeçalhos de rede que o agente lê.
 - **No Gemini** o app liga o navegador que o próprio Gemini já traz
   (`browser_agent`), num perfil temporário e sem estatísticas, em vez deste
-  servidor; ali os cabeçalhos de rede não são apagados. A sua configuração do
-  Gemini não muda.
+  servidor; ali os cabeçalhos de rede não são apagados. Como o Gemini sozinho
+  só abre GitHub, Google e este computador, o app libera os outros sites e
+  continua bloqueando arquivos (`file:`); se você já tem a sua lista em
+  `agents.browser.allowedDomains`, é ela que vale. A sua configuração do Gemini
+  não muda.
 - **Cuidado:** uma página pode conter instruções para enganar o agente. No modo
   yolo ele clica, envia e roda código na página sem perguntar.
 - **Não aponte o agente para o próprio Felixo AI Core.**

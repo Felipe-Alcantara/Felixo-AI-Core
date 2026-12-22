@@ -65,7 +65,7 @@
       "Uma página aberta pode conter instruções para enganar o agente.",
       "O Chrome começa vazio, sem o seu login, e o perfil é apagado ao fechar.",
       "O app desliga o envio de estatísticas de uso ao Google e a consulta dos endereços ao CrUX, que o servidor faz por padrão, e apaga cookies e senhas dos cabeçalhos de rede que o agente lê.",
-      "No Gemini o app liga o navegador que ele já traz, em vez deste servidor; ali os cabeçalhos de rede não são apagados."
+      "No Gemini o app liga o navegador que ele já traz, em vez deste servidor; ali os cabeçalhos de rede não são apagados. O app libera qualquer site nele, porque sozinho ele só abriria GitHub, Google e este computador; arquivos continuam bloqueados."
     ],
     "desinstalacao": { "pastas": ["mcp/servidores/chrome-devtools"], "foraDoApp": [] },
     "verificadoEm": "2026-12-22",

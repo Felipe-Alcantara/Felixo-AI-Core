@@ -78,12 +78,23 @@ test('Chrome DevTools do catálogo liga o browser_agent embutido em vez de regis
       const config = JSON.parse(ler(path.join(montar([CHROME, OBS]).env.GEMINI_CLI_HOME, '.gemini', 'settings.json')))
       assert.deepEqual(Object.keys(config.mcpServers), ['obs'])
       assert.equal(config.agents.overrides.browser_agent.enabled, true)
-      assert.deepEqual(config.agents.browser, { sessionMode: 'isolated', headless: true, confirmSensitiveActions: true })
+      // Lista vazia: sem ela o Gemini só abriria GitHub, Google e `localhost`. O `file:` sai por regra.
+      assert.deepEqual(config.agents.browser, { allowedDomains: [], sessionMode: 'isolated', headless: true, confirmSensitiveActions: true })
       assert.deepEqual(config.privacy, { outra: 1, usageStatisticsEnabled: false })
+      const [dasPoliticas, regra] = config.policyPaths
+      assert.ok(dasPoliticas.endsWith(path.join('.gemini', 'policies')), 'as regras da pessoa seguem valendo')
+      assert.match(ler(regra), /mcpName = "browser_agent"[\s\S]*decision = "deny"/)
       assert.equal(ler(path.join(real, 'settings.json')), settings, 'o da pessoa fica como estava')
 
       const semEle = JSON.parse(ler(path.join(montar([OBS]).env.GEMINI_CLI_HOME, '.gemini', 'settings.json')))
       assert.equal(semEle.agents.overrides, undefined)
+      assert.equal(semEle.policyPaths, undefined)
+
+      // A lista de sites e as regras que a pessoa escolheu continuam dela.
+      fs.writeFileSync(path.join(real, 'settings.json'), '{ "agents": { "browser": { "allowedDomains": ["exemplo.com"] } }, "policyPaths": ["minhas-regras"] }')
+      const dela = JSON.parse(ler(path.join(montar([CHROME]).env.GEMINI_CLI_HOME, '.gemini', 'settings.json')))
+      assert.deepEqual(dela.agents.browser.allowedDomains, ['exemplo.com'])
+      assert.deepEqual(dela.policyPaths, ['minhas-regras', regra])
     },
     { settings },
   )
