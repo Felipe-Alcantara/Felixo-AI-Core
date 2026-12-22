@@ -22,7 +22,7 @@ export function comMesa(Bloco: ComponentType<NodeProps>) {
             <Bloco {...props} />
           </div>
         </div>
-        {naMesa && <NaMesa id={props.id} type={props.type} casaRef={casaRef} caixaRef={caixaRef} />}
+        {naMesa && <NaMesa id={props.id} type={props.type} corDaMoldura={props.data.frameColor} casaRef={casaRef} caixaRef={caixaRef} />}
       </>
     )
   }

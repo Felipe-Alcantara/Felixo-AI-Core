@@ -121,6 +121,27 @@ describe('bloco na mesa', () => {
     expect(onNodesChange.mock.calls.flatMap(([mudancas]) => mudancas).filter((mudanca) => mudanca.type === 'position')).toEqual([])
   })
 
+  it('na mesa leva o tipo e a cor da moldura, que o tema não acha mais pela classe do nó', () => {
+    const data = { frameColor: 'sky' }
+    const tela = (painel: boolean) => (
+      <ReactFlowProvider>
+        <Bloco {...({ id: 'nota', type: 'note', data } as unknown as NodeProps)} />
+        {painel && (
+          <MesaPane id="nota" title="Nota" empty={false} solo={false} focused={false} collapsed={false} zoomed={false} dragging={false} full={false}
+            soloHeading={{ id: 't', expand: null, size: null, windowItems: null, viewItems: null, close: null }} {...acoes()} />
+        )}
+      </ReactFlowProvider>
+    )
+    const { rerender } = render(tela(false))
+    const caixa = campo().parentElement!.parentElement!
+    act(() => marcarNaMesa(['nota']))
+    rerender(tela(true))
+    expect([caixa.dataset.tipo, caixa.dataset.moldura]).toEqual(['note', 'sky'])
+    rerender(tela(false))
+    act(() => marcarNaMesa([]))
+    expect([caixa.dataset.tipo, caixa.dataset.moldura]).toEqual([undefined, undefined])
+  })
+
   it('o Esc que o bloco já tratou não chega à gaveta; o outro chega', () => {
     const props = acoes()
     const { rerender } = render(<Tela id="nota" type="note" painel={false} props={props} />)

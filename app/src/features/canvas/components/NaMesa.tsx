@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, type RefObject } from 'react'
 import { useUpdateNodeInternals } from '@xyflow/react'
 import { FLOATING_LAYER_ATTRIBUTE, FLOATING_LAYER_SELECTOR } from '../../shared/focus/floating-layer'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
+import { readFrameColor } from './frame-colors'
 import { NODE_DRAG_HANDLE_CLASS } from './NodeHeader'
 import { aoSairDaMesa, useLugarNaMesa } from './bloco-na-mesa'
 
@@ -69,11 +70,36 @@ function subirAoTopo(caixa: HTMLElement, lugar: HTMLElement, id: string): () => 
 }
 
 /** O que um bloco só precisa enquanto está na mesa: levar a caixa ao painel e trazê-la de volta. */
-export function NaMesa({ id, type, casaRef, caixaRef }: { id: string; type: string; casaRef: RefObject<HTMLDivElement | null>; caixaRef: RefObject<HTMLDivElement | null> }) {
+export function NaMesa({
+  id,
+  type,
+  corDaMoldura,
+  casaRef,
+  caixaRef,
+}: {
+  id: string
+  type: string
+  corDaMoldura: unknown
+  casaRef: RefObject<HTMLDivElement | null>
+  caixaRef: RefObject<HTMLDivElement | null>
+}) {
   // As telas extras montam o mesmo bloco de novo (dentro de uma superfície): lá fica só o aviso.
   const telaExtra = useSuperficie() !== null
   const lugar = useLugarNaMesa(id)
   const atualizarLigacoes = useUpdateNodeInternals()
+  const moldura = readFrameColor(corDaMoldura)
+
+  // Fora do nó, o tema acha a cor do tipo e a da moldura por estes atributos; sem eles o cartão perdia o fundo.
+  useLayoutEffect(() => {
+    const caixa = caixaRef.current
+    if (!caixa) return undefined
+    caixa.dataset.tipo = type
+    if (moldura) caixa.dataset.moldura = moldura
+    return () => {
+      delete caixa.dataset.tipo
+      delete caixa.dataset.moldura
+    }
+  }, [type, moldura, caixaRef])
 
   useLayoutEffect(() => {
     // Guardadas aqui: quando o bloco é excluído, as referências somem antes desta limpeza.
