@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { loadFixture, replayFixture } from './__fixtures__/terminal-output/replay-fixture'
+import { readViewport } from './terminal-buffer-reader'
 import {
   cleanPrompt,
   hasClaudeInteractivePrompt,
@@ -60,6 +62,30 @@ describe('isBusyScreen', () => {
     ).toBe(true)
     expect(isBusyScreen('Percolating… (7s · 812 tokens)')).toBe(true)
     expect(isBusyScreen('Herding cats (23s • 2.1k tokens • esc to interrupt)')).toBe(true)
+  })
+
+  it('o contador do Gemini segura o "Trabalhando": sem ele o turno silencioso vira Ocioso', () => {
+    // Tela da gravação gemini-resposta: o spinner e os segundos não contam como mudança.
+    expect(isBusyScreen('⠋ Thinking... (esc to cancel, 0s)')).toBe(true)
+    expect(isBusyScreen('⠴ Lendo arquivos (esc to cancel, 2m)')).toBe(true)
+    // O "Esc to cancel" de um diálogo não é trabalho.
+    expect(isBusyScreen('Enter to confirm · Esc to cancel')).toBe(false)
+  })
+
+  it('toda tela da gravação do Gemini com o contador conta como trabalhando; a final não', async () => {
+    const semFaixa: string[] = []
+    let comContador = 0
+    const final = await replayFixture(loadFixture('gemini-resposta'), {
+      onChunk: (terminal) => {
+        const tela = readViewport(terminal)
+        if (!tela.includes('(esc to cancel')) return
+        comContador += 1
+        if (!isBusyScreen(tela)) semFaixa.push(tela)
+      },
+    })
+    expect(comContador).toBeGreaterThan(0)
+    expect(semFaixa).toEqual([])
+    expect(isBusyScreen(readViewport(final))).toBe(false)
   })
 
   it('does not treat a settled prompt as busy', () => {
