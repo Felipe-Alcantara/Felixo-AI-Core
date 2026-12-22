@@ -1747,7 +1747,9 @@ function criarSessaoDeLinks(deps) {
       await clicar('senha', 'canvas aproximado')
       // Sem passo com o bloco fora da vista: o canvas o desmonta (onlyRenderVisibleElements) e a página recarrega.
 
-      await faixaDaSessao.getByRole('button', { name: 'Encerrar agora' }).click()
+      // Pelo teclado: com o canvas aproximado, a lista Elementos pode cobrir o rodapé do bloco.
+      await faixaDaSessao.getByRole('button', { name: 'Encerrar agora' }).evaluate((botao) => botao.focus({ preventScroll: true }))
+      await page.keyboard.press('Enter')
       await faixaDaSessao.waitFor({ state: 'detached', timeout }).catch(() => conferir(false, 'a faixa não saiu ao encerrar'))
       await naPagina('window.toques.length = 0')
       const depois = await agir('click', [String(centros.nome.x), String(centros.nome.y)], 'Recusar')
