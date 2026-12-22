@@ -1438,8 +1438,8 @@ async function checarMotorEChaveDoDitado(page) {
     const desfecho = await page.waitForFunction((sel) => {
       const texto = document.querySelector(sel)?.innerText ?? ''
       if (/Chave guardada com criptografia do sistema/.test(texto)) return 'guardada'
-      // A falha usa o mesmo parágrafo de status, só que na cor de erro.
-      return document.querySelector(`${sel} p[role="status"].text-red-400`) ? 'falhou' : false
+      // A falha usa o mesmo parágrafo de status, só que no tom de erro.
+      return document.querySelector(`${sel} p[role="status"][data-tone="error"]`) ? 'falhou' : false
     }, painel, { timeout: TIMEOUT_MS, polling: POLLING_MS }).then((h) => h.jsonValue(), () => null)
     if (!desfecho) falhar('guardar a chave não terminou nem com a confirmação nem com um aviso', (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 300))
     if (desfecho === 'guardada') {
