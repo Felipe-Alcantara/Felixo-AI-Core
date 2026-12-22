@@ -8,6 +8,7 @@
  */
 
 const { killProcessTree } = require('../../core/process-tree.cjs')
+const { REDACTED } = require('../secret-redaction.cjs')
 
 const HEALTH_TIMEOUT_MS = 30_000
 const PROTOCOL = '2025-06-18'
@@ -31,7 +32,7 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
   const combined = signal ? AbortSignal.any([signal, deadline]) : deadline
   const secrets = Object.values(server.secretValues ?? {}).filter(Boolean)
   // Mensagem do servidor pode repetir o que mandamos: nenhum segredo volta para a tela.
-  const limpar = (text) => secrets.reduce((acc, value) => acc.split(value).join('***'), String(text)).slice(0, 400)
+  const limpar = (text) => secrets.reduce((acc, value) => acc.split(value).join(REDACTED), String(text)).slice(0, 400)
 
   try {
     if (saude.tipo === 'http' || saude.tipo === 'dependencia') {

@@ -11,6 +11,10 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
  * Logger e o console. `agent-usage-model.test.cjs` cobre o normalizador (a
  * camada que grava no banco); esta cobre o caminho antes dele.
  *
+ * Os mesmos canários passam por todas as entradas públicas da redação (Git,
+ * diagnóstico das CLIs, QA Logger e o descarte do normalizador), que moram em
+ * `secret-redaction.cjs`.
+ *
  * Fora do alcance, por escolha: um valor opaco sem rótulo nem prefixo
  * conhecido (um hex longo, por exemplo) não é reconhecível; mascará-lo
  * esconderia também hashes de commit e ids de sessão que a tela precisa mostrar.
@@ -25,6 +29,19 @@ const { createStorageDatabase } = require('./storage/sqlite-database.cjs')
 const { createAgentUsageRepository } = require('./storage/agent-usage-repository.cjs')
 const { createAgentUsageService } = require('./agent-usage-service.cjs')
 const { redactSecrets } = require('./official-cli-account-status.cjs')
+const { redactSensitiveText, sanitizeGitErrorText } = require('./git-secret-redaction.cjs')
+const { redactDiagnosticText } = require('./cli-diagnostics.cjs')
+const { redactValue } = require('./qa-log-disk-store.cjs')
+const { looksLikeSecret } = require('./secret-redaction.cjs')
+
+/** Toda entrada pública que devolve o texto mascarado. */
+const ENTRADAS = {
+  redactSecrets,
+  redactSensitiveText,
+  sanitizeGitErrorText,
+  redactDiagnosticText,
+  'redactValue (QA Logger)': (texto) => JSON.stringify(redactValue({ detalhe: [texto] })),
+}
 
 const COM_SQLITE = { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' }
 
@@ -71,13 +88,42 @@ const PRESERVADOS = [
   'cwd: /tmp/felixo-status',
   'https://docs.example.com/guide?page=2',
   'ssh://github.com/Felipe-Alcantara/Felixo-AI-Core.git',
+  'Plan: Basic subscription',
+  'Your token expired, sign in again',
+  'invalid token refresh_token_reused',
+  'npm_config_cache is /tmp/npm',
 ]
 
-test('redactSecrets mascara cada formato de segredo, sozinho e no meio de uma frase', () => {
-  for (const [nome, texto] of CANARIOS) {
-    assert.doesNotMatch(redactSecrets(texto), /CANARIO/, `${nome}: vazou sozinho`)
-    assert.doesNotMatch(redactSecrets(`falha ao consultar: ${texto} (tente de novo)`), /CANARIO/, `${nome}: vazou no meio da frase`)
+test('toda entrada pública mascara cada formato de segredo, sozinho e no meio de uma frase', () => {
+  for (const [entrada, redigir] of Object.entries(ENTRADAS)) {
+    for (const [nome, texto] of CANARIOS) {
+      assert.doesNotMatch(redigir(texto), /CANARIO/, `${entrada}, ${nome}: vazou sozinho`)
+      assert.doesNotMatch(redigir(`falha ao consultar: ${texto} (tente de novo)`), /CANARIO/, `${entrada}, ${nome}: vazou no meio da frase`)
+    }
   }
+  for (const [nome, texto] of CANARIOS) {
+    assert.ok(looksLikeSecret(texto), `${nome}: o normalizador deixaria passar`)
+  }
+})
+
+test('o marcador é um só, redigir de novo não muda e a URL continua legível', () => {
+  for (const [nome, texto] of CANARIOS) {
+    const uma = redactSecrets(texto)
+    assert.match(uma, /\[oculto\]/, nome)
+    assert.equal(redactSecrets(uma), uma, `${nome}: a segunda passagem mudou o texto`)
+  }
+  assert.equal(
+    redactSecrets('https://x-access-token:CANARIO@github.com/acme/app.git'),
+    'https://[oculto]@github.com/acme/app.git',
+  )
+  assert.equal(
+    redactSecrets("unable to access 'https://h/r.git?access_token=CANARIO': 403"),
+    "unable to access 'https://h/r.git?access_token=[oculto]': 403",
+  )
+  assert.equal(redactSecrets('?openai_api_key=CANARIO&page=2'), '?openai_api_key=[oculto]&page=2')
+  assert.equal(redactSecrets('Proxy usa Basic dXNlcjpDQU5BUklP agora'), 'Proxy usa [oculto] agora')
+  // JWT colado num prefixo com hífen (o caso que o teto do cabeçalho ainda cobre).
+  assert.equal(redactSecrets('sessao-eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJDQU5BUklPIn0.x'), 'sessao-[oculto]')
 })
 
 test('redactSecrets não come o diagnóstico que a tela mostra', () => {
@@ -88,29 +134,33 @@ test('redactSecrets não come o diagnóstico que a tela mostra', () => {
 
 test('os redatores seguem lineares com 1 MB de saída hostil (nenhum padrão novo vira ReDoS)', () => {
   // Uma saída de CLI não é confiável: um `[a-z][a-z0-9+.-]*://` sem teto, por exemplo, levava
-  // minutos em "a.a.a.…" de 1 MB e congelaria o processo principal. Medido: ≤ 150 ms cada.
+  // minutos em "a.a.a.…" de 1 MB e congelaria o processo principal (`eyJ-eyJ-…` idem, no JWT).
+  // Medido: ≤ 500 ms cada.
   const { normalizeSample } = require('./agent-usage-model.cjs')
   const N = 1_000_000
+  const repetir = (trecho) => trecho.repeat(Math.floor(N / trecho.length))
   const hostis = {
-    'a': 'a'.repeat(N),
-    'a.': 'a.'.repeat(N / 2),
-    'A-': 'A-'.repeat(N / 2),
-    'xox-': 'xox-'.repeat(N / 4),
-    'KEY': `${'KEY'.repeat(N / 3)}=`,
-    'http://a': 'http://a'.repeat(N / 8),
-    'BEGIN': `-----BEGIN ${' '.repeat(N)}`,
+    ...Object.fromEntries(
+      ['a', 'a.', 'A-', 'xox-', 'http://a', 'eyJ-', 'sk-', '?token=', '?a-', 'Bearer ', 'token ', '--token ', 'pass:\n', ' ', '\n', 'C:\\Users\\']
+        .map((trecho) => [JSON.stringify(trecho), repetir(trecho)]),
+    ),
+    KEY: `${repetir('KEY')}=`,
+    BEGIN: `-----BEGIN ${' '.repeat(N)}`,
+    'rótulo e espaços': `password${' '.repeat(N)}`,
   }
   const amostra = (texto) => ({
     id: 's', accountId: 'a', status: 'current', sourceKind: 'cli-command', sourceLabel: 'x',
     collectedAt: '2026-10-26T12:00:00.000Z', metrics: [], errorMessage: texto, metadata: { plan: texto, statusDetails: { status: texto } },
   })
+  const entradas = { ...ENTRADAS, normalizeSample: (texto) => normalizeSample(amostra(texto)) }
 
   for (const [nome, texto] of Object.entries(hostis)) {
-    const inicio = performance.now()
-    redactSecrets(texto)
-    normalizeSample(amostra(texto))
-    const ms = performance.now() - inicio
-    assert.ok(ms < 3_000, `"${nome}" de 1 MB levou ${Math.round(ms)} ms`)
+    for (const [entrada, redigir] of Object.entries(entradas)) {
+      const inicio = performance.now()
+      redigir(texto)
+      const ms = performance.now() - inicio
+      assert.ok(ms < 3_000, `${entrada}: ${nome} de 1 MB levou ${Math.round(ms)} ms`)
+    }
   }
 })
 

@@ -24,11 +24,11 @@ test('redactSensitiveText mascara URL, parâmetros, cabeçalhos e tokens', () =>
   const redacted = redactSensitiveText(text)
 
   assert.doesNotMatch(redacted, new RegExp(GITHUB_TOKEN))
-  assert.match(redacted, /https:\/\/\*\*\*@github\.com\/acme\/private\.git/)
-  assert.match(redacted, /git\+https:\/\/\*\*\*@github\.com\/acme\/private\.git/)
-  assert.match(redacted, /access_token=\*\*\*/)
-  assert.match(redacted, /Authorization: \*\*\*/)
-  assert.match(redacted, /--password \*\*\*/)
+  assert.match(redacted, /https:\/\/\[oculto\]@github\.com\/acme\/private\.git/)
+  assert.match(redacted, /git\+https:\/\/\[oculto\]@github\.com\/acme\/private\.git/)
+  assert.match(redacted, /access_token=\[oculto\]/)
+  assert.match(redacted, /Authorization: \[oculto\]/)
+  assert.match(redacted, /--password \[oculto\]/)
 })
 
 test('sanitizeGitRemoteUrl remove credenciais e parâmetros sensíveis', () => {
@@ -45,7 +45,7 @@ test('sanitizeGitErrorText remove a linha de comando e compacta o stderr', () =>
     sanitizeGitErrorText(
       `Command failed: git clone https://deploy:${GITHUB_TOKEN}@github.com/acme/private.git repo\n\nfatal: token=${GITHUB_TOKEN}`,
     ),
-    'fatal: token=***',
+    'fatal: token=[oculto]',
   )
 })
 

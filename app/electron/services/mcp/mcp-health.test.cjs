@@ -47,7 +47,7 @@ test('stdio: aprova quando a ferramenta de leitura responde', async () => {
 test('stdio: a falha da ferramenta aparece sem repetir o segredo', async () => {
   const resultado = await stdio('falha')
   assert.equal(resultado.ok, false)
-  assert.equal(resultado.message, 'Authentication failed for ***')
+  assert.equal(resultado.message, 'Authentication failed for [oculto]')
 })
 
 test('stdio: processo que morre diz a causa; mudo estoura o prazo; cancelar interrompe', async () => {

@@ -1,6 +1,6 @@
 'use strict'
 
-const { isSensitiveKeyName } = require('./git-secret-redaction.cjs')
+const { REDACTED, isSensitiveKeyName, redactSecrets } = require('./secret-redaction.cjs')
 
 /**
  * Tira os segredos de uma URL antes de ela sair do computador: o `.fxcanvas`
@@ -38,19 +38,13 @@ const EXTRA_SENSITIVE_NAMES = new Set([
 ])
 // URLs pré-assinadas: todo `X-Amz-*` (S3) e `X-Goog-*` (Cloud Storage).
 const SENSITIVE_PREFIXES = ['x-amz-', 'x-goog-']
-// Valor com cara de token mesmo num parâmetro de nome inocente (`?t=eyJ...`).
-const TOKEN_VALUE_PATTERNS = [
-  /^eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+$/,
-  /^(?:github_pat_|gh[pousr]_|glpat-|xox[baprs]-|npm_|pypi-)[A-Za-z0-9_-]{12,}$/,
-  /^sk-[A-Za-z0-9_-]{8,}$/,
-]
-
 function isSensitiveParameter(name, value) {
   const key = String(name ?? '').trim().toLowerCase()
   if (!key) return false
   if (isSensitiveKeyName(key) || EXTRA_SENSITIVE_NAMES.has(key)) return true
   if (SENSITIVE_PREFIXES.some((prefix) => key.startsWith(prefix))) return true
-  return TOKEN_VALUE_PATTERNS.some((pattern) => pattern.test(String(value ?? '')))
+  // Valor que é um token inteiro, mesmo num parâmetro de nome inocente (`?t=eyJ…`).
+  return redactSecrets(value) === REDACTED
 }
 
 /**

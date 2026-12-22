@@ -1,6 +1,7 @@
 'use strict'
 
 const crypto = require('node:crypto')
+const { looksLikeSecret } = require('./secret-redaction.cjs')
 
 const VALID_SAMPLE_STATUSES = new Set([
   'current',
@@ -61,28 +62,6 @@ const AVAILABILITY_MESSAGES = {
 const NETWORK_FAILURE_PATTERN =
   /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETUNREACH|EHOSTUNREACH|ETIMEDOUT|getaddrinfo|dns error|error sending request|fetch failed|unable to connect|could not resolve|network is unreachable|connection (?:refused|reset|timed out)|sem conex[ãa]o|sem rede|offline/i
 const TIMEOUT_TEXT_PATTERN = /tempo limite|timed out|timeout/i
-
-// Inclui o formato de um JWT (`eyJ...`, o `{"alg":...}` em base64url) — sem
-// isto, um token bancado nesse formato passava como texto comum porque não
-// contém nenhuma das palavras-chave (api_key, bearer, secret...) que o resto
-// do padrão procura. Achado ao fuzzar `normalizeSample` com valores desse
-// formato (ver agent-usage-model.test.cjs) durante a task "Limites — validar
-// carga, privacidade, relógio e schema /status em múltiplas contas".
-//
-// É a camada de reserva: `redactSecrets` (official-cli-account-status.cjs) mascara a
-// saída de CLI na fronteira, e aqui o valor suspeito inteiro é descartado, para o
-// caso de um adaptador entregar texto livre sem ter passado por lá. Além das
-// palavras-chave, só prefixos de alto sinal (Google, GitHub, GitLab, Slack, AWS,
-// PEM, credencial em URL): "token" sozinho derrubaria "200.000 tokens".
-const SECRET_PATTERN =
-  /(api[_ -]?key|access[_ -]?token|auth[_ -]?token|\brefresh[_ -]?token|\bid[_ -]?token|bearer|cookie|password|secret|sk-[a-z0-9]|pk-[a-z0-9]|eyJ[a-z0-9_-]{8,}|ya29\.|(?<![a-z0-9/])1\/\/[a-z0-9_-]{20}|AIza[0-9a-z_-]{20}|gh[pousr]_[a-z0-9]{20}|github_pat_|glpat-|npm_[a-z0-9]{36}|xox[abprs]-|(?:AKIA|ASIA)[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|[a-z][a-z0-9+.-]{0,15}:\/\/[^/?#\s@]+@|--(?:(?:access|auth|refresh)-)?token\b|--passw(?:or)?d\b|--secret\b|--api[-_]?key\b)/i
-// Atribuição de variável de ambiente (`GITHUB_TOKEN=…`): só em maiúsculas, para
-// não pegar "hotkey: Ctrl" ou "monkey: banana".
-const ENV_SECRET_ASSIGNMENT_PATTERN = /\b[A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)\s*[:=]/
-
-function looksLikeSecret(value) {
-  return SECRET_PATTERN.test(value) || ENV_SECRET_ASSIGNMENT_PATTERN.test(value)
-}
 
 function normalizeAccountInput(account, { requireId = true } = {}) {
   if (!account || typeof account !== 'object') {

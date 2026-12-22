@@ -14,57 +14,7 @@
  *    linha de log, e não depois.
  */
 
-/**
- * Rótulo cujo valor nunca sai deste processo em texto claro.
- *
- * O valor mascarado é o resto da linha, não só a primeira palavra: em
- * `Authorization: Bearer <token>` o segredo está depois de um prefixo, e parar
- * no primeiro espaço deixaria o token exposto. O rótulo pode vir entre aspas,
- * como numa resposta JSON (`"api_key":"…"`), e o rótulo pode ser o fim do nome
- * de uma variável de ambiente (`OPENAI_API_KEY=…`, `GITHUB_TOKEN=…`): por isso
- * o limite à esquerda é "não é letra nem dígito", e não `\b`, que trata o `_`
- * como parte da palavra.
- */
-const LABELED_SECRET_PATTERN =
-  /(?<![A-Za-z0-9])(api[-_ ]?key|access[-_ ]?token|refresh[-_ ]?token|id[-_ ]?token|client[-_ ]?secret|secret|token|password|senha|cookie|authorization)\b(["']?\s*[:=]\s*)[^\n]+/gi
-
-/**
- * Formatos autoexplicativos: valem mesmo sem rótulo, porque uma chave colada
- * no meio de uma frase de erro continua sendo uma chave.
- */
-const SECRET_PATTERNS = [
-  /\bBearer\s+\S+/gi,
-  /\bsk-[A-Za-z0-9_-]{8,}/g,
-  // JWT com ou sem assinatura (`alg: none` termina no segundo trecho).
-  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]*)?/g,
-  // Chave de API do Google (Gemini) e tokens do GitHub.
-  /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/g,
-  /\bgh[pousr]_[A-Za-z0-9]{20,}/g,
-  /\bgithub_pat_[A-Za-z0-9_]{20,}/g,
-  // OAuth do Google (Gemini): acesso `ya29.` e renovação `1//`.
-  /\bya29\.[A-Za-z0-9_-]{20,}/g,
-  /(?<![A-Za-z0-9/])1\/\/[A-Za-z0-9_-]{20,}/g,
-  // Chaves de nuvem e de gerenciadores de pacote que um diagnóstico pode trazer.
-  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g,
-  /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
-  /\bnpm_[A-Za-z0-9]{36}\b/g,
-  /\bglpat-[A-Za-z0-9_-]{20,}/g,
-  // Chave privada em PEM: o bloco inteiro, ou até o fim se o END foi cortado.
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
-]
-
-/**
- * `esquema://usuário:senha@host`: usuário e senha saem, o resto da URL fica. O
- * esquema tem poucos caracteres, e o teto de 16 mantém o custo linear: sem ele,
- * "a.a.a.…" de 1 MB levava minutos (cada `.` abre um novo `\b`).
- */
-const URL_USERINFO_PATTERN = /(\b[a-z][a-z0-9+.-]{0,15}:\/\/)[^/?#\s@]+@/gi
-
-/** `--token xyz`, `--password=xyz`: o valor de um argumento de linha de comando que carrega segredo. */
-const CLI_ARGUMENT_SECRET_PATTERN =
-  /(--(?:access[-_]?token|auth[-_]?token|refresh[-_]?token|token|password|passwd|secret|api[-_]?key|apikey))(=|\s+)\S+/gi
-
-const REDACTED = '[oculto]'
+const { REDACTED, redactSecrets } = require('./secret-redaction.cjs')
 
 /** Métodos de login que o Codex imprime; usados só para exibição. */
 const LOGIN_METHOD_PATTERN = /logged in using ([^.(\n]+)/i
@@ -75,32 +25,6 @@ const IDENTITY_FIELDS = [
   { key: 'plan', labels: ['plan', 'plano', 'subscription'] },
   { key: 'organization', labels: ['organization', 'organização', 'org', 'workspace'] },
 ]
-
-/**
- * Mascara segredos de um texto preservando o resto da mensagem.
- *
- * Preserva o rótulo justamente para que a pessoa consiga entender o erro
- * ("o token expirou") sem que o valor apareça em tela, log ou teste.
- *
- * @param {unknown} text
- * @returns {string}
- */
-function redactSecrets(text) {
-  let redacted = String(text ?? '').replace(
-    LABELED_SECRET_PATTERN,
-    (_match, label, separator) => `${label}${separator}${REDACTED}`,
-  )
-
-  redacted = redacted
-    .replace(URL_USERINFO_PATTERN, `$1${REDACTED}@`)
-    .replace(CLI_ARGUMENT_SECRET_PATTERN, `$1$2${REDACTED}`)
-
-  for (const pattern of SECRET_PATTERNS) {
-    redacted = redacted.replace(pattern, REDACTED)
-  }
-
-  return redacted
-}
 
 /**
  * Interpreta a saída de `codex login status`.

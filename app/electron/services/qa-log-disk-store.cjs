@@ -3,8 +3,7 @@
 const fs = require('node:fs')
 const fsPromises = require('node:fs/promises')
 const path = require('node:path')
-const { redactSensitiveText, isSensitiveKeyName } = require('./git-secret-redaction.cjs')
-const { redactSecrets } = require('./official-cli-account-status.cjs')
+const { REDACTED, isSensitiveKeyName, redactSecrets } = require('./secret-redaction.cjs')
 
 // `qa-AAAA-MM-DD.jsonl` é a primeira parte do dia; `qa-AAAA-MM-DD.N.jsonl`, as seguintes.
 const QA_LOG_FILE_PATTERN = /^qa-(\d{4}-\d{2}-\d{2})(?:\.(\d+))?\.jsonl$/
@@ -22,9 +21,8 @@ const DEFAULT_MAX_PART_BYTES = 1024 * 1024 // 1 MiB
  * "Observabilidade — capturar erros com causa, persistir em disco").
  *
  * Um arquivo `.jsonl` por dia civil (`qa-AAAA-MM-DD.jsonl`), cada linha um
- * registro já redigido (`redactValue`, reaproveitando `redactSensitiveText`
- * de `git-secret-redaction.cjs` — o texto persistido nunca deve carregar
- * segredo). Rotação: arquivos com mais de `maxDays` dias são apagados; se o
+ * registro já redigido (`redactValue`, com os padrões de
+ * `secret-redaction.cjs` — o texto persistido nunca deve carregar segredo). Rotação: arquivos com mais de `maxDays` dias são apagados; se o
  * total ainda passar de `maxTotalBytes`, os mais antigos saem primeiro até
  * caber.
  *
@@ -224,39 +222,27 @@ function normalizeDirectory(directory) {
 }
 
 /**
- * O texto que vai ao disco passa pelas duas redações: a do git acha URL com senha e rótulo solto; a
- * das CLIs acha nome de variável de ambiente (`OPENAI_API_KEY=…`) e os formatos de token (Google,
- * AWS, Slack, PEM…) que a do git não conhece.
- */
-function redactForDisk(text) {
-  return redactSensitiveText(redactSecrets(text))
-}
-
-/**
  * Redige recursivamente todo texto de um valor JSON antes de gravar em
  * disco — `details` de um evento pode carregar qualquer coisa (env vars,
  * argumentos de CLI, resposta de rede), então a redação não pode se limitar
  * a `message`.
  *
- * Duas fontes de sinal, porque nenhuma cobre a outra: `redactSensitiveText`
+ * Duas fontes de sinal, porque nenhuma cobre a outra: `redactSecrets`
  * acha o rótulo DENTRO do próprio texto ("token=abc..."); mas um objeto
  * estruturado como `{"password": "abc..."}` carrega o rótulo só no NOME da
  * propriedade — a string sozinha ("abc...") não tem "password:" nela pra
- * `redactSensitiveText` casar. Por isso o valor inteiro vira `***` quando a
+ * `redactSecrets` casar. Por isso o valor inteiro vira `[oculto]` quando a
  * própria chave já é sensível, antes mesmo de tentar redigir o conteúdo.
- *
- * `redactText` mascara cada string: o disco usa as duas redações (`redactForDisk`); a memória e o
- * evento ao renderer usam só a das CLIs, que mantém o `[oculto]` que os produtores já deixaram.
  */
-function redactValue(value, depth = 0, keyName, redactText = redactForDisk) {
-  if (isSensitiveKeyName(keyName)) return '***'
+function redactValue(value, depth = 0, keyName) {
+  if (isSensitiveKeyName(keyName)) return REDACTED
   if (depth > 8) return '[profundidade máxima atingida]'
-  if (typeof value === 'string') return redactText(value)
-  if (Array.isArray(value)) return value.map((item) => redactValue(item, depth + 1, undefined, redactText))
+  if (typeof value === 'string') return redactSecrets(value)
+  if (Array.isArray(value)) return value.map((item) => redactValue(item, depth + 1))
   if (value && typeof value === 'object') {
     const redacted = {}
     for (const [key, item] of Object.entries(value)) {
-      redacted[key] = redactValue(item, depth + 1, key, redactText)
+      redacted[key] = redactValue(item, depth + 1, key)
     }
     return redacted
   }

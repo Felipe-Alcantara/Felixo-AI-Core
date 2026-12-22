@@ -225,7 +225,7 @@ test('ler uma configuração legada remove credencial já persistida', (t) => {
   const result = handlers.get('system-design:get-config')()
   assert.equal(result.ok, true)
   assert.equal(result.config.repoUrl, 'https://github.com/acme/private.git')
-  assert.equal(result.config.lastError, 'fatal: token=***')
+  assert.equal(result.config.lastError, 'fatal: token=[oculto]')
   for (const key of [SYSTEM_DESIGN_CONFIG_KEY, SYSTEM_DESIGN_SYNC_KEY]) {
     assert.doesNotMatch(JSON.stringify(readSetting(key)), new RegExp(token))
   }

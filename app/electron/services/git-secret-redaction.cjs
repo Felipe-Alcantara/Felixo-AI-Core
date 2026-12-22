@@ -1,50 +1,10 @@
 'use strict'
 
-const REDACTED = '***'
+// Os padrões moram em `secret-redaction.cjs`; o Git só acrescenta o que é dele.
+const { isSensitiveKeyName, redactSecrets: redactSensitiveText } = require('./secret-redaction.cjs')
+
 const MAX_DIAGNOSTIC_LENGTH = 1200
-
-const URL_CREDENTIALS = /\b([a-z][a-z0-9+.-]*:\/\/)[^\/?#\s@]+@/gi
-const SENSITIVE_PARAMETER_PATTERN =
-  /\b(access[_-]?token|auth[_-]?token|oauth[_-]?token|refresh[_-]?token|id[_-]?token|private[_-]?token|token|password|passwd|pass|secret|client[_-]?secret|api[_-]?key|apikey|pat|signature|sig|authorization)\b(\s*[=:]\s*)([^&\s"'<>]+)/gi
-const SENSITIVE_LABEL_PATTERN =
-  /\b(access[_-]?token|auth[_-]?token|oauth[_-]?token|refresh[_-]?token|id[_-]?token|private[_-]?token|token|password|passwd|pass|secret|client[_-]?secret|api[_-]?key|apikey|pat|signature|sig|authorization)\b(\s*:\s*)[^\r\n]*/gi
-const SENSITIVE_HEADER_PATTERN =
-  /\b((?:proxy-)?authorization|x-(?:api|access)-token)\s*:\s*[^\r\n]*/gi
-const SENSITIVE_CLI_ARGUMENT_PATTERN =
-  /(--(?:access[_-]?token|auth[_-]?token|oauth[_-]?token|token|password|passwd|pass|secret|api[_-]?key|apikey|pat))(=|\s+)([^\s]+)/gi
-const AUTH_SCHEME_PATTERN = /\b(?:Bearer|Basic|Token)\s+\S+/gi
-const KNOWN_TOKEN_PATTERNS = [
-  /\b(?:github_pat_|gh[pousr]_|glpat-|xox[baprs]-|npm_|pypi-)[A-Za-z0-9_-]{12,}\b/gi,
-  /\bsk-[A-Za-z0-9_-]{8,}\b/gi,
-  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/g,
-]
-const SENSITIVE_PARAMETER_NAME_PATTERN =
-  /^(?:access[_-]?token|auth[_-]?token|oauth[_-]?token|refresh[_-]?token|id[_-]?token|private[_-]?token|token|password|passwd|pass|secret|client[_-]?secret|api[_-]?key|apikey|pat|signature|sig|authorization)$/i
 const GIT_COMMAND_LINE_PATTERN = /^\s*(?:Command failed:\s*)?git(?:\.exe)?(?:\s|$).*/i
-
-/**
- * Mascara userinfo, parâmetros de segredo, cabeçalhos e formatos conhecidos
- * de token em texto que veio do Git. O texto resultante pode ser exibido ou
- * persistido; o valor original nunca deve ser anexado a um erro redigido.
- *
- * @param {unknown} text
- * @returns {string}
- */
-function redactSensitiveText(text) {
-  let redacted = String(text ?? '')
-    .replace(URL_CREDENTIALS, '$1***@')
-    .replace(SENSITIVE_HEADER_PATTERN, '$1: ' + REDACTED)
-    .replace(AUTH_SCHEME_PATTERN, REDACTED)
-    .replace(SENSITIVE_CLI_ARGUMENT_PATTERN, '$1$2' + REDACTED)
-    .replace(SENSITIVE_PARAMETER_PATTERN, '$1$2' + REDACTED)
-    .replace(SENSITIVE_LABEL_PATTERN, '$1$2' + REDACTED)
-
-  for (const pattern of KNOWN_TOKEN_PATTERNS) {
-    redacted = redacted.replace(pattern, REDACTED)
-  }
-
-  return redacted
-}
 
 /**
  * Retira linhas de erro geradas pelo Node que repetem o comando `git` inteiro.
@@ -103,7 +63,7 @@ function sanitizeGitRemoteUrl(value) {
     parsed.hash = ''
 
     for (const key of [...parsed.searchParams.keys()]) {
-      if (SENSITIVE_PARAMETER_NAME_PATTERN.test(key)) {
+      if (isSensitiveKeyName(key)) {
         parsed.searchParams.delete(key)
       }
     }
@@ -178,18 +138,6 @@ function sanitizeMetadata(value, fallback) {
     .replace(/\s+/g, ' ')
     .trim()
   return normalized || fallback
-}
-
-/**
- * Diz se um NOME de chave (não o conteúdo) indica um valor sensível — para
- * quem redige objeto estruturado (`{"password": "segredo123"}`), onde o
- * rótulo mora no nome da propriedade, não dentro da string a redigir.
- *
- * @param {unknown} key
- * @returns {boolean}
- */
-function isSensitiveKeyName(key) {
-  return typeof key === 'string' && SENSITIVE_PARAMETER_NAME_PATTERN.test(key.trim())
 }
 
 module.exports = {

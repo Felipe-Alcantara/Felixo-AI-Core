@@ -21,6 +21,7 @@ const CASOS = [
   ['https://conta.blob.core.windows.net/c/a.png?sv=2022&sig=abc%2Bdef', 'https://conta.blob.core.windows.net/c/a.png?sv=2022', 'SAS do Azure'],
   ['https://api.exemplo.com/v1?api_key=k123&access_token=t1&Password=x', 'https://api.exemplo.com/v1', 'nomes sensíveis do redator do git, sem distinguir maiúsculas'],
   ['https://x.com/?t=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123', 'https://x.com/', 'valor com cara de JWT num nome inocente'],
+  [`https://x.com/?k=AIza${'a'.repeat(35)}&q=1`, 'https://x.com/?q=1', 'formato que só o módulo único conhece, num nome inocente'],
   ['https://pessoa:senha@x.com/painel', 'https://x.com/painel', 'usuário e senha na URL'],
   ['http://127.0.0.1:8787/?session=abc', 'http://127.0.0.1:8787/', 'http também'],
   ['about:blank', 'about:blank', 'o que não é página web volta igual'],

@@ -318,7 +318,8 @@ renderer). `lerElemento` suporta `terminal` (ultimas linhas do
 (o Markdown do bloco) e `file` (conteudo lido do caminho resolvido a partir
 de `fileName`/`filePath`); outros tipos devolvem uma mensagem explicita de
 "ainda nao tem leitura nesta fatia" em vez de falhar sem explicacao. Todo
-conteudo passa por `redactSensitiveText` antes de sair.
+conteudo passa por `redactSensitiveText` (os padroes de
+`secret-redaction.cjs`) antes de sair.
 
 A CLI expoe `felixo canvas listar` e `felixo canvas ler <id>`, com o mesmo
 padrao de espera curta (poll ate ~4s) e "ver-pedido" para conferir depois que
@@ -885,7 +886,7 @@ manual de links, labels, prompts, retomada e remoção no Canvas real.
   opção do menu, leva também `terminalOutputs` (a cauda do arquivo de cada
   terminal, até 1 MB cada e 8 MB no total), que a importação devolve só ao
   arquivo em disco do bloco, nunca ao terminal.
-- A URL de um bloco Página Web sai redigida por `url-secret-redaction.cjs` (`redactUrlSecrets`), a mesma usada no rótulo que `canvas-agent-read.cjs` dá aos agentes. Saem usuário/senha, os parâmetros com nome sensível (os do `git-secret-redaction.cjs`, mais `code`, `key`, `otp`, `session`…), os prefixos `X-Amz-*`/`X-Goog-*` e os valores com cara de token. A query inofensiva e as âncoras ficam. O SQLite local guarda a URL completa (decisão de 16/11/2026).
+- A URL de um bloco Página Web sai redigida por `url-secret-redaction.cjs` (`redactUrlSecrets`), a mesma usada no rótulo que `canvas-agent-read.cjs` dá aos agentes. Saem usuário/senha, os parâmetros com nome sensível (os do `secret-redaction.cjs`, mais `code`, `key`, `otp`, `session`…), os prefixos `X-Amz-*`/`X-Goog-*` e os valores que o mesmo módulo reconhece como token. A query inofensiva e as âncoras ficam. O SQLite local guarda a URL completa (decisão de 16/11/2026).
 
 ### Retomada de conversa: plano com motivo
 
@@ -1909,7 +1910,8 @@ para a pessoa antes do diagnóstico. Um `fetch` que falha por login, repositóri
 sumido, rede ou prazo não apaga o clone em cache para tentar de novo (o re-clone
 falharia igual).
 
-Erros do Git passam por `git-secret-redaction.cjs` antes de qualquer `lastError`,
+Erros do Git passam por `git-secret-redaction.cjs` (padrões de
+`secret-redaction.cjs`) antes de qualquer `lastError`,
 evento do QA Logger ou resposta IPC. O diagnóstico mantém etapa, código,
 branch e destino seguro, usa stderr apenas depois da redação e elimina a linha
 de comando completa. A migração de configuração também regrava URLs e erros
@@ -2570,11 +2572,11 @@ contorno mais comum quando algo trava) apagava o histórico. Agora:
   orçamento de tamanho (`maxTotalBytes`, padrão 5 MiB — os arquivos mais
   antigos saem primeiro). No boot, `qa-logger.initQaDiskStore` hidrata o
   buffer em memória com o que sobreviveu ao restart anterior.
-- Toda entrada passa por `redactValue` antes de gravar — reaproveita
-  `redactSensitiveText` de `git-secret-redaction.cjs` (rótulo dentro do
-  texto, ex. `token=...`) e soma `isSensitiveKeyName` (nome da propriedade
-  já indica segredo, ex. `{"password": "..."}`, onde o rótulo não está no
-  valor). As duas fontes são necessárias: nenhuma cobre sozinha o outro caso.
+- Toda entrada passa por `redactValue` antes de gravar — `redactSecrets`
+  (rótulo e formato de token dentro do texto, ex. `token=...`) mais
+  `isSensitiveKeyName` (nome da propriedade já indica segredo, ex.
+  `{"password": "..."}`, onde o rótulo não está no valor). As duas fontes são
+  necessárias: nenhuma cobre sozinha o outro caso.
 - `global-error-handlers.cjs` cobre `uncaughtException`, `unhandledRejection`,
   `render-process-gone` e `child-process-gone` no processo principal, e
   envolve `ipcMain.handle` uma única vez (`wrapIpcHandleWithLogging`) pra
@@ -2600,19 +2602,20 @@ depois de restart e localizar uma falha sem depender do buffer em memória.
   `qa-report-builder.cjs` — com versão do app, SO/arquitetura, as últimas N
   entradas do log e o estado de detecção de cada CLI, tudo redigido de novo
   (defesa em profundidade) antes de gravar em `reports/problema-<hora>.json`.
-- Redação de segredo no painel de Limites e no QA Logger (auditada em 26/10/2026 com
-  canários, `agent-usage-secrets.test.cjs`). Camadas, da entrada para a saída: (1)
-  `redactSecrets` (`official-cli-account-status.cjs`) em toda saída de CLI, no serviço e nos
-  adaptadores; (2) o `SECRET_PATTERN` do normalizador (`agent-usage-model.cjs`), que descarta o
-  valor inteiro; (3) a mensagem de falha da consulta ao vivo, redigida na fronteira do
-  serviço; (4) `logQaEvent`, que redige a entrada antes de guardar na memória, enviar ao
-  renderer e gravar em disco (o disco ainda passa pela redação do git); (5) a mensagem de
-  exceção devolvida pelos handlers IPC do painel. Cobre rótulo (`api_key:`), nome de variável de
-  ambiente (`OPENAI_API_KEY=`), credencial em URL, argumento de linha de comando
-  (`--token xyz`), JWT, OAuth do Google, GitHub, GitLab, Slack, AWS, npm e chave PEM. **Não
-  cobre** um valor opaco sem rótulo nem prefixo (um hex longo): mascará-lo esconderia também
-  hashes de commit e ids de sessão que a tela mostra. Há ainda quatro redatores separados
-  (CLIs, git, diagnóstico das CLIs e o do normalizador), com cobertura diferente.
+- Redação de segredo (auditada em 26/10/2026 com canários, `agent-usage-secrets.test.cjs`). Os
+  padrões moram **só** em `electron/services/secret-redaction.cjs`: formato novo de token ou rótulo
+  novo entra lá, e o marcador é um só, `[oculto]`. Quem usa: `redactSecrets` (saída de CLI no
+  Limites e na cadeia de contas), `redactSensitiveText` (Git, leitura do canvas e da página pelos
+  agentes), `redactDiagnosticText` (diagnóstico das CLIs, que além disso tira URL, sequência longa e
+  nome de usuário), `redactValue` (QA Logger: na memória, no evento ao renderer e no disco),
+  `redactUrlSecrets` (URL exportada) e o normalizador de uso, que descarta o valor inteiro
+  (`looksLikeSecret`, mais largo: basta a palavra ou um prefixo cortado). Cobre rótulo (`api_key:`),
+  nome de variável de ambiente (`OPENAI_API_KEY=`), credencial em URL, argumento de linha de comando
+  (`--token xyz`), `Bearer`/`Basic`/`Token`, JWT, OAuth do Google, GitHub, GitLab, Slack, AWS, npm,
+  PyPI e chave PEM. Entrada hostil de 1 MB fica abaixo de 3 s em todas (medido: até ~400 ms), e por
+  isso todo trecho que pode recomeçar a cada posição tem teto. **Não cobre** um valor opaco sem
+  rótulo nem prefixo (um hex longo): mascará-lo esconderia também hashes de commit e ids de sessão
+  que a tela mostra.
 
 ## Fluxo legado de chat
 

@@ -15,12 +15,12 @@ const WHEN = new Date(2026, 6, 5, 14, 30, 15)
 test('redactSensitiveText mascara credenciais em URL, parâmetro e token', () => {
   assert.equal(
     redactSensitiveText('https://usuario:senha@github.com/org/repo.git'),
-    'https://***@github.com/org/repo.git',
+    'https://[oculto]@github.com/org/repo.git',
   )
-  assert.equal(redactSensitiveText('?access_token=abc123&x=1'), '?access_token=***&x=1')
+  assert.equal(redactSensitiveText('?access_token=abc123&x=1'), '?access_token=[oculto]&x=1')
   assert.equal(
     redactSensitiveText(`falhou com ghp_${'a'.repeat(30)}`),
-    'falhou com ***',
+    'falhou com [oculto]',
   )
   assert.equal(redactSensitiveText(null), '')
 })

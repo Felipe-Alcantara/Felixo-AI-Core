@@ -19,9 +19,8 @@
 
 const path = require('node:path')
 const { FAILURE_REASONS } = require('../core/cli-detector.cjs')
-const { redactSecrets } = require('./official-cli-account-status.cjs')
+const { REDACTED, redactSecrets } = require('./secret-redaction.cjs')
 
-const REDACTED = '[oculto]'
 const MAX_DIAGNOSTIC_TEXT = 2000
 // Nomes de conta que também são pastas comuns do PATH (a imagem Docker do Node
 // roda como `node`): trocá-los em qualquer posição esconderia `~/.nvm/versions/node`
@@ -57,8 +56,8 @@ const PERMISSION_FAILURE_PATTERN = /(?:EACCES|EPERM|permission denied|acesso neg
 function redactDiagnosticText(text, { homeDir } = {}) {
   let output = String(text ?? '')
 
-  output = output.replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>)]+/gi, '[url]')
-  output = output.replace(/(_auth(?:Token)?|_password)\s*=\s*\S+/gi, `$1=${REDACTED}`)
+  // O teto no esquema mantém linear: sem ele, "a.a.a.…" de 1 MB levava minutos.
+  output = output.replace(/\b[a-z][a-z0-9+.-]{0,30}:\/\/[^\s"'<>)]+/gi, '[url]')
   output = redactSecrets(output)
   // Sequência longa e sem espaços parece credencial mesmo sem rótulo.
   output = output.replace(/\b[A-Za-z0-9_-]{40,}\b/g, REDACTED)
