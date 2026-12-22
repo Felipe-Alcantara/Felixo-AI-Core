@@ -1035,16 +1035,18 @@ async function checarTerminalMinimoComRetomada(page) {
     const medidas = await page.evaluate(() => {
       const bloco = document.querySelector('[data-id="sob-terminal-min"]')
       const nr = bloco.getBoundingClientRect()
+      // O canvas se enquadra sozinho ao abrir (perto de 18% de zoom): tudo aqui é em pixels do bloco, não da tela.
+      const zoom = nr.width / bloco.offsetWidth
       const saida = bloco.querySelector('.felixo-node-preview .font-mono')
-      const rel = (r) => ({ top: Math.round(r.top - nr.top), bottom: Math.round(r.bottom - nr.top) })
+      const rel = (r) => ({ top: Math.round((r.top - nr.top) / zoom), bottom: Math.round((r.bottom - nr.top) / zoom) })
       const cortados = [...bloco.querySelectorAll('button')]
         .map((botao) => ({ rotulo: (botao.textContent ?? '').trim().slice(0, 30), r: botao.getBoundingClientRect() }))
-        .filter((item) => item.rotulo && item.r.width > 0 && item.r.bottom > nr.bottom + 1)
+        .filter((item) => item.rotulo && item.r.width > 0 && (item.r.bottom - nr.bottom) / zoom > 1)
         .map((item) => ({ rotulo: item.rotulo, ...rel(item.r) }))
-      return { bloco: { altura: Math.round(nr.height), largura: Math.round(nr.width) }, saida: saida ? { altura: Math.round(saida.getBoundingClientRect().height) } : null, cortados }
+      return { zoom: Number(zoom.toFixed(3)), bloco: { altura: bloco.offsetHeight, largura: bloco.offsetWidth }, saida: saida ? { altura: saida.offsetHeight } : null, cortados }
     })
     const problemas = []
-    if (!medidas.saida || medidas.saida.altura < 12) problemas.push({ tipo: 'previa-sem-altura', altura: medidas.saida?.altura ?? null })
+    if (!medidas.saida || medidas.saida.altura < 12) problemas.push({ tipo: 'previa-sem-altura', altura: medidas.saida?.altura ?? null, bloco: medidas.bloco.altura, zoom: medidas.zoom })
     if (medidas.cortados.length) problemas.push({ tipo: 'acoes-cortadas-pela-borda-do-cartao', rotulos: medidas.cortados.map((item) => item.rotulo) })
     return [resultado('terminal-minimo-com-retomada', caso, medidas, problemas)]
   } finally {
