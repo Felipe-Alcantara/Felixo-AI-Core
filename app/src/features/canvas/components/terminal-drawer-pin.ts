@@ -1,3 +1,4 @@
+import { isFelixoPopoverTarget } from '../../shared/components/felixo-popover-target'
 import { FLOATING_LAYER_SELECTOR } from '../../shared/focus/floating-layer'
 
 const PIN_STORAGE_KEY = 'felixo:terminal-drawer-pinned'
@@ -119,7 +120,9 @@ function isInsideFloatingLayer(target: Node | null): boolean {
   const element = (target as Partial<Element> | null)?.closest
     ? (target as Element)
     : (target?.parentElement ?? null)
-  return typeof element?.closest === 'function' && element.closest(FLOATING_LAYER_SELECTOR) !== null
+  // A lista de um seletor também: ela é desenhada no <body>, fora de quem a abriu.
+  return typeof element?.closest === 'function' &&
+    (element.closest(FLOATING_LAYER_SELECTOR) !== null || isFelixoPopoverTarget(element))
 }
 
 /** Janela entre o clique que fechou a gaveta e o clique que abre a ferramenta. */
