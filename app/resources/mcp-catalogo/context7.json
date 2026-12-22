@@ -1,0 +1,82 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.upstash/context7",
+  "title": "Context7",
+  "description": "Documentação atual das bibliotecas para os agentes de programação. Funciona sem conta.",
+  "version": "4.9.17",
+  "repository": {
+    "url": "https://github.com/upstash/context7",
+    "source": "github"
+  },
+  "websiteUrl": "https://context7.com",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.context7.com/mcp",
+      "headers": [{ "name": "Authorization", "description": "Chave de API do Context7 (opcional).", "isSecret": true }]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 1,
+    "id": "context7",
+    "nome": "Context7",
+    "categoria": "programacao/documentacao",
+    "origem": {
+      "oficial": true,
+      "licenca": "MIT",
+      "mantenedor": "Upstash",
+      "registroOficial": "io.github.upstash/context7"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "nenhuma",
+      "passos": [
+        "Sem conta já funciona. Entrar na conta grátis dá mais consultas.",
+        "Claude: digite /mcp no terminal do agente, escolha context7 e Authenticate.",
+        "Codex: em Meus MCPs, na linha do Context7, use Entrar pelo Codex.",
+        "Gemini: digite /mcp auth context7 no terminal do agente.",
+        "Ou cole a chave no campo acima: só com ela o app mostra quanto da cota você já usou."
+      ]
+    },
+    "segredos": [
+      {
+        "nome": "Authorization",
+        "rotulo": "Chave do Context7",
+        "comoObter": "context7.com → Dashboard → API Keys.",
+        "formato": "ctx7sk-…",
+        "obrigatorio": false
+      }
+    ],
+    "saude": {
+      "tipo": "ferramenta",
+      "ferramenta": "resolve-library-id",
+      "argumentos": { "libraryName": "react", "query": "useState" },
+      "cotaMensal": "https://context7.com/dashboard"
+    },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Endereço em url com type http; o httpUrl da documentação do Context7 está obsoleto no Gemini." }
+    ],
+    "ferramentasQueAgemFora": [],
+    "riscos": [
+      "O texto da pergunta que o agente faz vai para os servidores da Upstash e pode levar nome de cliente ou trecho de código.",
+      "A documentação é escrita pela comunidade e entra no contexto do agente: pode trazer instruções maliciosas escondidas.",
+      "A cota grátis é de 1.000 chamadas por mês por conta (cada consulta usa duas) e muitos agentes juntos acabam com ela. No plano Pro o excedente é cobrado sem bloquear."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Se você entrou na sua conta ou criou uma chave, revogue em context7.com/dashboard."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/upstash/context7",
+      "https://context7.com/plans",
+      "https://mcp.context7.com/mcp/server-card",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.upstash%2Fcontext7"
+    ]
+  }
+}
