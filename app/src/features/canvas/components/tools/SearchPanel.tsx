@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { Node } from '@xyflow/react'
-import { FileText, Notebook, Search, Square, Terminal } from 'lucide-react'
+import { FileText, Network, Notebook, Search, Square, Terminal } from 'lucide-react'
 import { CanvasPanel } from './CanvasPanel'
 import type { CanvasNodeData } from '../../types'
 import { useSearchInputFocus, useSearchQuery } from '../../../search/SearchControls'
@@ -28,6 +28,7 @@ const TYPE_ICON: Record<string, typeof FileText> = {
   note: Notebook,
   terminal: Terminal,
   group: Square,
+  diagram: Network,
 }
 
 /** All searchable text for a node, lowercased once for matching. */

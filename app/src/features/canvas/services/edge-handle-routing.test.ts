@@ -53,6 +53,7 @@ describe('SIDE_HANDLE_NODE_TYPES', () => {
     n8nExecutions: 'N8nExecutionsNode.tsx',
     drawing: 'DrawingNode.tsx',
     excalidrawDrawing: 'ExcalidrawDrawingNode.tsx',
+    diagram: 'DiagramNode.tsx',
     'cloud-session': 'CloudSessionNode.tsx',
     'claude-api': 'ClaudeApiNode.tsx',
   }

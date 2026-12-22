@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
 import type { Node } from '@xyflow/react'
-import { Notebook, Pencil, PenTool, Plus, StickyNote, Trash2 } from 'lucide-react'
+import { Network, Notebook, Pencil, PenTool, Plus, StickyNote, Trash2 } from 'lucide-react'
 import { CanvasPanel } from './CanvasPanel'
 import { createDebouncedSaveQueue } from '../../services/debounced-save-queue'
 import type { CanvasNodeData } from '../../types'
@@ -26,6 +26,8 @@ type NotesPanelProps = {
   onAddDrawing: () => void
   /** Creates a new full Excalidraw drawing block on the canvas (lazy-loaded). */
   onAddExcalidrawDrawing: () => void
+  /** Creates a new diagram block (architecture drawn from text) on the canvas. */
+  onAddDiagram: () => void
   onClose: () => void
   /** Widens the toolbar column; the panel slides over to clear it. */
   toolsMenuOpen?: boolean
@@ -46,6 +48,7 @@ export function NotesPanel({
   onAddNote,
   onAddDrawing,
   onAddExcalidrawDrawing,
+  onAddDiagram,
   onClose,
   toolsMenuOpen,
 }: NotesPanelProps) {
@@ -67,6 +70,7 @@ export function NotesPanel({
   const canvasNotes = nodes.filter((node) => node.type === 'note')
   const canvasDrawings = nodes.filter((node) => node.type === 'drawing')
   const canvasExcalidrawDrawings = nodes.filter((node) => node.type === 'excalidrawDrawing')
+  const canvasDiagrams = nodes.filter((node) => node.type === 'diagram')
 
   useEffect(() => {
     let cancelled = false
@@ -272,6 +276,43 @@ export function NotesPanel({
               </li>
             )
           })}
+        </ul>
+      )}
+
+      <div className="my-3 border-t border-white/10" />
+
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+          Diagramas no canvas
+        </span>
+        <button
+          type="button"
+          onClick={onAddDiagram}
+          className="felixo-btn flex items-center gap-1 rounded-sm felixo-primary-action px-2 py-1 text-xs font-medium text-white hover:bg-white/16"
+          title="A arquitetura de um projeto, desenhada a partir do texto que um agente escreve"
+        >
+          <Plus size={13} />
+          Novo diagrama
+        </button>
+      </div>
+
+      {canvasDiagrams.length === 0 ? (
+        <p className="mb-3 text-sm text-zinc-500">Nenhum bloco de diagrama no canvas.</p>
+      ) : (
+        <ul className="mb-3 flex flex-col gap-1">
+          {canvasDiagrams.map((node) => (
+            <li key={node.id}>
+              <button
+                type="button"
+                onClick={() => onFocusNode(node.id)}
+                className="felixo-btn flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-white/5"
+                title="Centralizar este diagrama no canvas"
+              >
+                <Network size={14} className="mt-0.5 shrink-0 text-(--f-core-white-soft)" />
+                <span className="min-w-0 truncate text-sm text-zinc-100">{node.data?.label || 'Diagrama sem título'}</span>
+              </button>
+            </li>
+          ))}
         </ul>
       )}
 

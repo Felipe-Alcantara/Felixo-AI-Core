@@ -21,6 +21,7 @@ export type CanvasNodeType =
   | 'n8nExecutions'
   | 'drawing'
   | 'excalidrawDrawing'
+  | 'diagram'
   | 'cloud-session'
   | 'claude-api'
 
@@ -456,6 +457,20 @@ export type ExcalidrawDrawingNodeData = {
 }
 
 /**
+ * Bloco Diagrama: um texto curto (DSL, ASCII ou JSON) desenhado com posição automática.
+ * Ligado a um arquivo, o arquivo é a fonte e `text` guarda a última cópia lida.
+ */
+export type DiagramNodeData = {
+  text?: string
+  /** Arquivo de um projeto, já autorizado pelo processo principal. */
+  filePath?: string
+  fileLabel?: string
+  /** Arquivo da pasta do app, criado para um agente gravar o desenho. */
+  fileName?: string
+  label?: string
+}
+
+/**
  * The user's explicit ordering of the blocks, set by dragging rows in the
  * "Elementos" dock. It decides both the dock's list order and each terminal's
  * "#N" badge, and is persisted per node — the storage layer lists nodes by
@@ -489,6 +504,7 @@ export type CanvasNodeData = TerminalNodeData &
   N8nExecutionsNodeData &
   DrawingNodeData &
   ExcalidrawDrawingNodeData &
+  DiagramNodeData &
   CloudSessionNodeData &
   ClaudeApiNodeData &
   OrderedNodeData &
