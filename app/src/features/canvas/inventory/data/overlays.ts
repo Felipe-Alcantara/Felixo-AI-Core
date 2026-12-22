@@ -715,6 +715,7 @@ export const overlaySurfaces: InventoryElement[] = [
     tests: [
       { file: 'src/features/canvas/services/workflow-recovery.test.ts' },
       { file: 'src/features/canvas/components/WorkflowRecoveryNotice.test.tsx' },
+      { file: 'scripts/canvas-smoke-retomada.cjs', check: 'checarRetomadaDepoisDaQueda' },
     ],
     gaps: [],
     overlap: 'NoticeToast na pilha única de avisos, embaixo à direita, junto da sugestão do Modo Performance e sem cobri-la.',
