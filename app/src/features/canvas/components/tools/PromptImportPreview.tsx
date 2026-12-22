@@ -60,8 +60,8 @@ export function PromptImportPreview({
       <ul className="mb-2 flex max-h-64 flex-col gap-1.5 overflow-y-auto">
         {rows.map((row, index) => (
           <li key={`${row.fileName}:${index}`} className="rounded-sm bg-zinc-800/60 p-2 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 wrap-break-word font-medium text-zinc-100">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="min-w-32 flex-1 wrap-break-word font-medium text-zinc-100">
                 {row.parsed?.name ?? row.fileName}
               </span>
               {row.status === 'invalid' ? (
@@ -69,15 +69,17 @@ export function PromptImportPreview({
                   <CircleAlert size={11} /> {STATUS_LABELS.invalid}
                 </span>
               ) : (
-                <FelixoSelect
-                  value={actions[index]}
-                  options={ACTIONS_BY_STATUS[row.status].map(
-                    (action): FelixoSelectOption => ({ value: action, label: ACTION_LABELS[action] }),
-                  )}
-                  onChange={(value) => onActionChange(index, value as PromptImportAction)}
-                  aria-label={`O que fazer com ${row.fileName}`}
-                  className="min-w-40"
-                />
+                // A caixa dá a largura: o seletor é `width: 100%` e, solto na linha, espremia o nome a zero.
+                <div className="ml-auto w-40">
+                  <FelixoSelect
+                    value={actions[index]}
+                    options={ACTIONS_BY_STATUS[row.status].map(
+                      (action): FelixoSelectOption => ({ value: action, label: ACTION_LABELS[action] }),
+                    )}
+                    onChange={(value) => onActionChange(index, value as PromptImportAction)}
+                    aria-label={`O que fazer com ${row.fileName}`}
+                  />
+                </div>
               )}
             </div>
             <p className="mt-0.5 text-[11px] text-zinc-500">
