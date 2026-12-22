@@ -1,18 +1,20 @@
 'use strict'
 
 /**
- * E2E da retomada de conversa no app EMPACOTADO, com o Claude Code real.
+ * E2E da retomada de conversa no app EMPACOTADO, com o Claude Code e o Codex reais.
  *
  * Roda no job `.github/workflows/retomada-e2e-empacotado.yml`. Semeia o canvas
  * com um cartão por desfecho, dirige o app por `felixo devtools --packaged` e
  * falha (saída 1) se algum desfecho divergir do esperado.
  * Sem CLAUDE_CODE_OAUTH_TOKEN roda só os desfechos que não pedem login e lista o
- * resto em `naoExecutados` no `cartoes.json`.
+ * resto em `naoExecutados` no `cartoes.json`. Os cartões do Codex não pedem conta:
+ * rodam num CODEX_HOME próprio do teste (ver `configuracaoCodex`).
  *
  *   node scripts/retomada-e2e-empacotado.cjs --exe <app> --config-dir <pasta> --out <pasta>
  *
  * O ambiente (CLAUDE_CONFIG_DIR, CLAUDE_CODE_OAUTH_TOKEN) é o do processo: o app
- * e a CLI herdam daqui. O token nunca é escrito em disco nem impresso.
+ * e a CLI herdam daqui. O token nunca é escrito em disco nem impresso. O CODEX_HOME
+ * do processo é sempre trocado pelo do teste: o perfil real do Codex não é tocado.
  */
 
 const fs = require('node:fs')
@@ -24,6 +26,7 @@ const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const FELIXO_CLI = path.join(__dirname, '..', 'electron', 'cli', 'felixo.cjs')
 const DIA_MS = 24 * 60 * 60 * 1000
+const TITULO_CODEX = 'Conversa antiga do Codex E2E'
 
 /**
  * Sem token (vazio é o que o CI entrega sem o secret), a conversa no disco fica de
@@ -69,11 +72,56 @@ function listarConversas(configDir, cwd) {
   return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort() : []
 }
 
+/**
+ * `config.toml` do CODEX_HOME do teste. Sem conta, o Codex mostra a tela de login antes de olhar o ID
+ * do `resume`; um provedor de modelo próprio não pede login. O endereço é local e sem ninguém ouvindo:
+ * o E2E não envia mensagem. A pasta confiada evita a pergunta de confiança. Sem o daemon nem os plugins
+ * o teste não deixa processo rodando (com uma cópia de ~500 MB do Codex) nem baixa nada.
+ */
+function configuracaoCodex(pastas) {
+  return [
+    'check_for_update_on_startup = false',
+    'model_provider = "e2e-sem-conta"',
+    '[model_providers.e2e-sem-conta]',
+    'name = "e2e-sem-conta"',
+    'base_url = "http://127.0.0.1:9/v1"',
+    'wire_api = "responses"',
+    '[features]',
+    'daemon_auto_start = false',
+    'plugins = false',
+    ...[...new Set(pastas)].flatMap((pasta) => [`[projects.${JSON.stringify(pasta)}]`, 'trust_level = "trusted"']),
+    '',
+  ].join('\n')
+}
+
+/** Conversa mínima no formato de rollout do Codex, datada de `diasAtras`. */
+function escreverConversaCodex({ codexHome, cwd, sessionId, titulo, diasAtras }) {
+  const quando = new Date(Date.now() - diasAtras * DIA_MS)
+  const timestamp = quando.toISOString()
+  const dir = path.join(codexHome, 'sessions', ...timestamp.slice(0, 10).split('-'))
+  fs.mkdirSync(dir, { recursive: true })
+  const linhas = [
+    { timestamp, type: 'session_meta', payload: { id: sessionId, timestamp, cwd, originator: 'codex_cli_rs', cli_version: '0.180.0', source: 'cli' } },
+    { timestamp, type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: titulo }] } },
+    { timestamp, type: 'event_msg', payload: { type: 'user_message', message: titulo, images: [], local_images: [], text_elements: [] } },
+  ]
+  const arquivo = path.join(dir, `rollout-${timestamp.slice(0, 19).replaceAll(':', '-')}-${sessionId}.jsonl`)
+  fs.writeFileSync(arquivo, linhas.map((linha) => `${JSON.stringify(linha)}\n`).join(''))
+  fs.utimesSync(arquivo, quando, quando)
+  return arquivo
+}
+
+function listarConversasCodex(codexHome) {
+  const dir = path.join(codexHome, 'sessions')
+  return fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.jsonl')).sort() : []
+}
+
 function noTerminal(id, indice, { cwd, agentCwd = cwd, sessionId, provider = 'claude', extra = {} }) {
   return {
     id,
     type: 'terminal',
-    position: { x: 40 + indice * 420, y: 60 },
+    // Cinco por linha: bloco fora da tela não é montado, e sem montar o terminal não abre.
+    position: { x: 40 + (indice % 5) * 420, y: 60 + Math.floor(indice / 5) * 360 },
     width: 400,
     height: 320,
     data: {
@@ -96,6 +144,8 @@ function montarCenario({ projeto, movido, ids, comLogin = true }) {
     noTerminal('e2e-movido', 2, { cwd: movido, agentCwd: projeto, sessionId: ids.movido }),
     noTerminal('e2e-conta', 3, { cwd: projeto, sessionId: ids.conta, extra: { accountId: 'conta-removida-e2e', providerId: 'claude', accountMode: 'pinned' } }),
     noTerminal('e2e-gemini', 4, { cwd: projeto, sessionId: ids.gemini, provider: 'gemini' }),
+    noTerminal('e2e-codex-ausente', 5, { cwd: projeto, sessionId: ids['codex-ausente'], provider: 'codex' }),
+    noTerminal('e2e-codex-disco', 6, { cwd: projeto, sessionId: ids['codex-disco'], provider: 'codex' }),
   ]
   return comLogin ? cartoes : cartoes.filter((cartao) => cartao.id !== 'e2e-disco')
 }
@@ -108,19 +158,19 @@ function devtools(args, { tolerar = false } = {}) {
 
 const dormir = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function esperar(descricao, leitura, ok, prazoMs) {
-  const limite = Date.now() + prazoMs
-  let ultimo
-  while (Date.now() < limite) {
-    try { ultimo = leitura(); if (ok(ultimo)) return ultimo } catch (erro) { ultimo = String(erro.message) }
-    await dormir(2000)
-  }
-  throw new Error(`Desfecho não chegou em ${prazoMs / 1000}s: ${descricao}. Último valor: ${JSON.stringify(ultimo).slice(0, 300)}`)
-}
-
 // `eval` imprime a string crua quando a expressão devolve string.
 const lerNos = () => JSON.parse(devtools(['eval', 'window.felixo.canvas.list().then((r) => JSON.stringify(r.nodes))']) || '[]')
 const dadosDe = (nos, id) => nos.find((n) => n.id === id)?.data
+// Texto de um bloco (ou de uma parte dele) como está na tela.
+const textoDoBloco = (id, parte = '') => devtools(['eval', `document.querySelector('.react-flow__node[data-id="${id}"] ${parte}')?.textContent ?? ''`]).replace(/\s+/g, ' ')
+
+function conferirRetomadaExata(nos, id, sessionId, novas) {
+  const dados = dadosDe(nos, id)
+  if (dados.agentSession?.sessionId !== sessionId) throw new Error(`${id}: a conversa no disco trocou de ID`)
+  if (dados.resumeFailure) throw new Error(`${id}: a conversa no disco registrou falha: ${JSON.stringify(dados.resumeFailure)}`)
+  if (dados.previousAgentSession) throw new Error(`${id}: a conversa no disco ganhou previousAgentSession`)
+  if (novas.length) throw new Error(`${id}: a retomada criou conversa nova: ${novas.join(', ')}`)
+}
 
 function argumento(nome) {
   const i = process.argv.indexOf(nome)
@@ -140,13 +190,21 @@ async function principal() {
   const movido = path.join(raiz, 'projeto-movido')
   fs.mkdirSync(projeto)
   fs.mkdirSync(movido)
-  const ids = { ausente: randomUUID(), disco: randomUUID(), vizinha: randomUUID(), movido: randomUUID(), conta: randomUUID(), gemini: randomUUID() }
+  const ids = { ausente: randomUUID(), disco: randomUUID(), vizinha: randomUUID(), movido: randomUUID(), conta: randomUUID(), gemini: randomUUID(), 'codex-ausente': randomUUID(), 'codex-disco': randomUUID() }
 
   fs.mkdirSync(configDir, { recursive: true })
   fs.writeFileSync(path.join(configDir, '.claude.json'), JSON.stringify(configuracaoClaude([projeto, movido])))
   escreverConversa({ configDir, cwd: projeto, sessionId: ids.disco, titulo: 'Conversa antiga do bloco E2E', diasAtras: 3 })
   escreverConversa({ configDir, cwd: projeto, sessionId: ids.vizinha, titulo: 'Conversa vizinha mais nova', diasAtras: 1 })
   const antes = listarConversas(configDir, projeto)
+
+  // Pasta curta: o TUI do Codex abre um socket dentro do CODEX_HOME e falha com SUN_LEN se o caminho
+  // for longo (o /tmp evita a pasta temporária do macOS, que passa do limite).
+  const codexHome = fs.mkdtempSync(path.join(process.platform === 'win32' ? os.tmpdir() : '/tmp', 'cx-'))
+  process.env.CODEX_HOME = codexHome
+  fs.writeFileSync(path.join(codexHome, 'config.toml'), configuracaoCodex([projeto, fs.realpathSync.native(projeto)]))
+  escreverConversaCodex({ codexHome, cwd: projeto, sessionId: ids['codex-disco'], titulo: TITULO_CODEX, diasAtras: 3 })
+  const antesCodex = listarConversasCodex(codexHome)
 
   const resultado = { passos: [], naoExecutados, cartoes: {} }
   const registrar = (nome) => resultado.passos.push(nome)
@@ -168,30 +226,39 @@ async function principal() {
     }
     registrar('faixas: ausente, projeto movido, Gemini e conta removida')
 
+    // Codex, conversa ausente: mesma faixa, no bloco dele.
+    const falhaDoCodex = () => dadosDe(lerNos(), 'e2e-codex-ausente')?.resumeFailure ?? null
+    await esperar('resumeFailure=expired na conversa ausente do Codex', falhaDoCodex, (f) => f?.reason === 'expired', 120_000)
+    await esperar('faixa no bloco do Codex ausente', () => textoDoBloco('e2e-codex-ausente'), (t) => t.includes('A CLI não encontrou a conversa'), 30_000)
+    registrar('codex ausente: resumeFailure=expired persistida e faixa no bloco')
+
+    // Codex, conversa no disco: o redesenho no terminal prova que o `resume <id>` rodou.
+    await esperar('conversa do disco redesenhada pelo Codex', () => textoDoBloco('e2e-codex-disco', '.xterm-rows'), (t) => t.includes(TITULO_CODEX), 120_000)
+
     // Conversa no disco: retomada exata, sem falha, sem conversa nova e sem trocar o ID.
     await dormir(20_000)
     const lidos = lerNos()
     if (comLogin) {
-      const disco = dadosDe(lidos, 'e2e-disco')
-      if (disco.agentSession?.sessionId !== ids.disco) throw new Error('a conversa no disco trocou de ID')
-      if (disco.resumeFailure) throw new Error(`a conversa no disco registrou falha: ${JSON.stringify(disco.resumeFailure)}`)
-      if (disco.previousAgentSession) throw new Error('a conversa no disco ganhou previousAgentSession')
-      const novas = listarConversas(configDir, projeto).filter((f) => !antes.includes(f))
-      if (novas.length) throw new Error(`a retomada criou conversa nova: ${novas.join(', ')}`)
+      conferirRetomadaExata(lidos, 'e2e-disco', ids.disco, listarConversas(configDir, projeto).filter((f) => !antes.includes(f)))
       registrar('disco: mesmo ID, sem falha, sem conversa nova')
     }
+    conferirRetomadaExata(lidos, 'e2e-codex-disco', ids['codex-disco'], listarConversasCodex(codexHome).filter((f) => !antesCodex.includes(f)))
+    registrar('codex disco: conversa redesenhada, mesmo ID, sem falha, sem conversa nova')
 
-    // Os três cartões que a faixa bloqueia não podem ter trocado de conversa.
-    for (const chave of ['movido', 'conta', 'gemini']) {
+    // Os cartões que a faixa bloqueia não podem ter trocado de conversa.
+    for (const chave of ['movido', 'conta', 'gemini', 'codex-ausente']) {
       if (dadosDe(lidos, `e2e-${chave}`).agentSession?.sessionId !== ids[chave]) throw new Error(`e2e-${chave} trocou de ID`)
     }
-    registrar('movido, conta removida e Gemini: ID inalterado')
+    registrar('movido, conta removida, Gemini e Codex ausente: ID inalterado')
     resultado.cartoes = Object.fromEntries(lidos.map((n) => [n.id, { ...n.data, accountId: n.data.accountId ? '[conta de teste]' : undefined }]))
 
     // Recarregar a interface não pode perder o desfecho.
     devtools(['eval', 'setTimeout(() => location.reload(), 100)'], { tolerar: true })
     await dormir(15_000)
-    if (dadosDe(lerNos(), 'e2e-ausente')?.resumeFailure?.reason !== 'expired') throw new Error('a falha da conversa ausente não sobreviveu ao reload')
+    const recarregados = lerNos()
+    for (const id of ['e2e-ausente', 'e2e-codex-ausente']) {
+      if (dadosDe(recarregados, id)?.resumeFailure?.reason !== 'expired') throw new Error(`${id}: a falha da conversa ausente não sobreviveu ao reload`)
+    }
     registrar('reload: desfecho preservado')
   } finally {
     devtools(['screenshot', '--out', path.join(out, 'canvas.png')], { tolerar: true })
@@ -203,7 +270,7 @@ async function principal() {
   for (const { desfecho, motivo } of naoExecutados) console.log(`  --  ${desfecho}: não executado (${motivo})`)
 }
 
-module.exports = { codificarPasta, configuracaoClaude, escolherModo, escreverConversa, listarConversas, montarCenario }
+module.exports = { codificarPasta, configuracaoClaude, configuracaoCodex, escolherModo, escreverConversa, escreverConversaCodex, listarConversas, listarConversasCodex, montarCenario }
 
 if (require.main === module) {
   principal().catch((erro) => { console.error(`FALHOU: ${erro.message}`); process.exit(1) })

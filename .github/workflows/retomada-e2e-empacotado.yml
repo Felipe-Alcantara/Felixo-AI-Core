@@ -1,4 +1,4 @@
-# E2E da retomada de conversa no app EMPACOTADO, com o Claude Code real, nos três SOs.
+# E2E da retomada de conversa no app EMPACOTADO, com o Claude Code e o Codex reais, nos três SOs.
 #
 # Só manual (`workflow_dispatch`). Não publica nada: empacota com
 # `electron-builder --dir --publish never` (sem instalador, sem release, sem GH_TOKEN).
@@ -6,6 +6,7 @@
 # Sem o secret CLAUDE_CODE_OAUTH_TOKEN roda só os desfechos que não pedem login, sem credencial nenhuma; a
 # conversa no disco fica como não executada no `cartoes.json`. Com o secret, ela também roda, na conta dele.
 # O script não envia prompt ao modelo; o consumo de um run com login ainda não foi medido.
+# Os cartões do Codex rodam sempre: o teste usa um CODEX_HOME próprio com provedor local, que não pede conta.
 #
 # Decisão de 18/11/2026: por ora não há conta de teste nem secret. Se um dia houver,
 # o secret vai num environment `retomada-e2e` (revisor: Felipe, branch main), não no nível do repositório, e o
@@ -76,11 +77,11 @@ jobs:
             npx electron-builder --dir --publish never
           fi
 
-      - name: Instalar o Claude Code numa pasta isolada
+      - name: Instalar o Claude Code e o Codex numa pasta isolada
         run: |
-          prefixo="$RUNNER_TEMP/claude-cli"
+          prefixo="$RUNNER_TEMP/clis"
           mkdir -p "$prefixo"
-          npm install --prefix "$prefixo" --no-audit --no-fund @anthropic-ai/claude-code
+          npm install --prefix "$prefixo" --no-audit --no-fund @anthropic-ai/claude-code @openai/codex
           echo "$prefixo/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Localizar o executável empacotado

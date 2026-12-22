@@ -5,7 +5,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { codificarPasta, configuracaoClaude, escolherModo, escreverConversa, listarConversas, montarCenario } = require('./retomada-e2e-empacotado.cjs')
+const { codificarPasta, configuracaoClaude, configuracaoCodex, escolherModo, escreverConversa, escreverConversaCodex, listarConversas, listarConversasCodex, montarCenario } = require('./retomada-e2e-empacotado.cjs')
+const { listAgentSessions } = require('../electron/services/agent-session-discovery.cjs')
 
 test('codificarPasta troca tudo que não é letra ou dígito por hífen', () => {
   assert.equal(codificarPasta('/tmp/a b/c.d'), '-tmp-a-b-c-d')
@@ -28,6 +29,27 @@ test('escreverConversa grava jsonl datado de dias atrás', () => {
   fs.rmSync(dir, { recursive: true, force: true })
 })
 
+test('configuracaoCodex usa provedor local sem conta e confia cada pasta uma vez só', () => {
+  const toml = configuracaoCodex(['C:\\x\\p', 'C:\\x\\p'])
+  assert.match(toml, /^model_provider = "e2e-sem-conta"$/m)
+  assert.match(toml, /^base_url = "http:\/\/127\.0\.0\.1:/m)
+  // Sem isto o Codex deixa um processo rodando depois do teste e baixa os plugins.
+  assert.match(toml, /^\[features\]\ndaemon_auto_start = false\nplugins = false$/m)
+  // Tabela repetida é TOML inválido; a barra invertida do Windows vai escapada.
+  assert.equal(toml.split('[projects."C:\\\\x\\\\p"]').length, 2)
+})
+
+test('escreverConversaCodex grava um rollout que o app reconhece como conversa do Codex', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cx-e2e-'))
+  const arquivo = escreverConversaCodex({ codexHome: home, cwd: home, sessionId: 'abcdef12', titulo: 't', diasAtras: 3 })
+  assert.equal(listarConversasCodex(home).length, 1)
+  assert.deepEqual(listAgentSessions({ command: 'codex', cwd: home, env: { CODEX_HOME: home } }).folder.map((c) => c.sessionId), ['abcdef12'])
+  assert.match(path.basename(arquivo), /^rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-abcdef12\.jsonl$/)
+  const meta = JSON.parse(fs.readFileSync(arquivo, 'utf8').split('\n')[0])
+  assert.deepEqual([meta.type, meta.payload.id, meta.payload.cwd], ['session_meta', 'abcdef12', home])
+  fs.rmSync(home, { recursive: true, force: true })
+})
+
 test('escolherModo: com token roda tudo; sem token (ou vazio, como no CI sem secret) pula o disco com o motivo', () => {
   assert.deepEqual(escolherModo({ CLAUDE_CODE_OAUTH_TOKEN: 'token-de-teste' }), { comLogin: true, naoExecutados: [] })
   const ids = { ausente: 'a', disco: 'd', movido: 'm', conta: 'c', gemini: 'g' }
@@ -37,14 +59,19 @@ test('escolherModo: com token roda tudo; sem token (ou vazio, como no CI sem sec
     assert.deepEqual(naoExecutados.map((n) => n.desfecho), ['disco'])
     assert.match(naoExecutados[0].motivo, /sem login/)
     const cartoes = montarCenario({ projeto: '/p', movido: '/m', ids, comLogin }).map((n) => n.id)
-    assert.deepEqual(cartoes, ['e2e-ausente', 'e2e-movido', 'e2e-conta', 'e2e-gemini'])
+    assert.deepEqual(cartoes, ['e2e-ausente', 'e2e-movido', 'e2e-conta', 'e2e-gemini', 'e2e-codex-ausente', 'e2e-codex-disco'])
   }
 })
 
-test('montarCenario cria os cinco cartões; o movido nasceu em outra pasta', () => {
-  const ids = { ausente: 'a', disco: 'd', movido: 'm', conta: 'c', gemini: 'g' }
+test('montarCenario cria os sete cartões; o movido nasceu em outra pasta', () => {
+  const ids = { ausente: 'a', disco: 'd', movido: 'm', conta: 'c', gemini: 'g', 'codex-ausente': 'xa', 'codex-disco': 'xd' }
   const nos = montarCenario({ projeto: '/p', movido: '/m', ids })
-  assert.equal(nos.length, 5)
+  assert.equal(nos.length, 7)
+  for (const chave of ['codex-ausente', 'codex-disco']) {
+    const { data } = nos.find((n) => n.id === `e2e-${chave}`)
+    assert.deepEqual([data.command, data.agentSession.provider, data.agentSession.sessionId], ['codex', 'codex', ids[chave]])
+  }
+  assert.equal(new Set(nos.map((n) => `${n.position.x},${n.position.y}`)).size, 7)
   const movido = nos.find((n) => n.id === 'e2e-movido')
   assert.equal(movido.data.cwd, '/m')
   assert.equal(movido.data.agentSession.cwd, '/p')

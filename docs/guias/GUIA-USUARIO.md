@@ -1440,7 +1440,7 @@ e a retomada dele pelo ID foi conferida no app com uma pasta de usuário isolada
 | Retomar por ID | `--resume <id>` | `codex resume <id>` (UUID ou nome) | `--resume <id>`: o `--help` só cita `latest` e o índice, mas a própria mensagem de erro da CLI ensina `--resume {uuid}`, e a retomada pelo ID foi medida. O app usa da 0.57 em diante |
 | Retomar a última | `-c`/`--continue` (por pasta) | `resume --last` | `--resume latest` (sem conversa na pasta, abre uma conversa nova sem avisar) |
 | Listar | Seletor interativo (`/resume` ou `--resume` sem valor) | Seletor por pasta (`--all` mostra todas) | `--list-sessions` (exige login) |
-| Conversa inexistente | `No conversation found with session ID: …`, antes de qualquer login (também na 2.1.285) | `No saved session found with ID …`, só depois do login: sem conta conectada, a tela de login vem antes | `Error resuming session: Invalid session identifier "…"` (a pasta tem outras conversas) ou `Error resuming session: No previous sessions found for this project.` (não tem nenhuma), antes do login e saindo com o código 42 |
+| Conversa inexistente | `No conversation found with session ID: …`, antes de qualquer login (também na 2.1.285) | `No saved session found with ID …`, só depois do login: sem conta conectada, a tela de login vem antes. Com um provedor de modelo próprio no `config.toml`, que não pede login, a resposta vem direto e a CLI sai com 1 | `Error resuming session: Invalid session identifier "…"` (a pasta tem outras conversas) ou `Error resuming session: No previous sessions found for this project.` (não tem nenhuma), antes do login e saindo com o código 42 |
 | Primeira execução | Numa pasta de configuração nova, o onboarding (tema, confiança na pasta) aparece antes de a CLI olhar o `--resume` | A tela de login aparece antes de a CLI resolver o ID | O ID é resolvido antes de tudo; depois vêm a confiança na pasta e o login. O login é exigido para listar |
 | Pasta | O seletor e o `-c` são por pasta | O seletor filtra por pasta | Conversas por projeto (pasta) |
 | Conta | Conversas por perfil (`CLAUDE_CONFIG_DIR`); outra conta dá o mesmo texto de conversa inexistente | Conversas por `CODEX_HOME` | Conversas pela HOME do perfil |
@@ -1448,6 +1448,16 @@ e a retomada dele pelo ID foi conferida no app com uma pasta de usuário isolada
 A versão que roda depende do `PATH`: com duas instalações, vale a que vier
 primeiro (na máquina medida, a do npm global vinha antes da gerenciada). Confira
 com `claude --version` ou `codex --version` no terminal.
+
+O Codex foi medido de novo em 22/12/2026, na 0.180.0-alpha.24, no Windows, com a
+CLI direto, numa pasta de usuário isolada e sem conta:
+
+| Conversa pedida no `codex resume <id>` | Sem provedor próprio | Com provedor próprio sem login |
+| --- | --- | --- |
+| No disco | Tela de login | Abre a mesma conversa |
+| Inexistente | Tela de login | `No saved session found with ID …`, sai com 1 |
+
+A retomada com uma conta real da OpenAI não foi medida.
 
 No Codex 0.159, uma pasta de conta (`CODEX_HOME`) com caminho longo impede a CLI
 de abrir: ela responde `path must be shorter than SUN_LEN` antes de qualquer
