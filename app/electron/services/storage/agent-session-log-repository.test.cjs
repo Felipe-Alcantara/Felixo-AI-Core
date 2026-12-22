@@ -139,6 +139,38 @@ test(
 )
 
 test(
+  'user_id: codigo anonimo da instalacao, igual entre aberturas, e as linhas antigas passam a usa-lo',
+  { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
+  () => {
+    const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-log-'))
+    const now = () => new Date('2026-12-22T10:00:00.000Z')
+    let database = createStorageDatabase({ databaseDir })
+    try {
+      // Linha gravada por uma versão anterior do app, com o padrão 'local' da coluna.
+      database.connection
+        .prepare("INSERT INTO agent_sessions (id, pty_session_id, started_at) VALUES ('antiga', 'p', ?)")
+        .run('2026-12-01T10:00:00.000Z')
+      const before = createAgentSessionLogRepository(database, { now })
+      before.closeOpen('app_closed')
+      before.start({ sessionId: 'a', command: 'claude' })
+      database.close?.()
+
+      database = createStorageDatabase({ databaseDir })
+      const repo = createAgentSessionLogRepository(database, { now })
+      repo.start({ sessionId: 'b', command: 'codex' })
+
+      const ids = repo.listSessions().map((session) => session.user_id)
+      assert.match(ids[0], /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+      assert.deepEqual(ids, [ids[0], ids[0], ids[0]])
+      assert.ok(repo.exportPeriod({ format: 'csv' }).includes(`,${ids[0]},`))
+    } finally {
+      database.close?.()
+      fs.rmSync(databaseDir, { recursive: true, force: true })
+    }
+  },
+)
+
+test(
   'resultado da sessao: ultimo commit feito na pasta enquanto ela durou, nunca o texto do prompt',
   { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
   () => {

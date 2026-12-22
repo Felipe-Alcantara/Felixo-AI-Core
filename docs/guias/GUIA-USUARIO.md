@@ -396,6 +396,10 @@ pasta podem mostrar a mesma frase.
 **Exportar registro**: o app pergunta onde salvar. O arquivo cobre o período
 escolhido. O **CSV** (para planilha) traz uma linha por sessão; o **JSON** traz
 as sessões e os totais por dia, semana, mês e ano, contados no horário UTC.
+A coluna `user_id` traz um código anônimo, sorteado uma vez em cada instalação:
+separa os computadores quando se juntam exportações e não identifica a pessoa
+(quem faz isso é o **Responsável**, que também sai no arquivo). Apagar os dados do
+app e instalar de novo gera outro código.
 
 **Relatório da sessão.** Ainda na aba **Resumo**, escolha o período (para uma
 sessão que passou da meia-noite, use **De / até**) e clique em **Gerar

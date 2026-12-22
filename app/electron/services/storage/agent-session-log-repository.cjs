@@ -5,6 +5,10 @@ const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const { randomUUID } = require('node:crypto')
 const { buildSessionReport, formatSessionReportMarkdown } = require('./agent-session-report.cjs')
+const { createSettingsRepository } = require('./settings-repository.cjs')
+
+// `user_id` é um código sorteado uma vez por instalação: separa computadores sem identificar a pessoa.
+const USER_ID_KEY = 'agent-session-log.user-id'
 
 // Retenção: o registro serve a análise de uso, não a memória eterna; 2 anos cobrem o "por ano".
 const RETENTION_DAYS = 730
@@ -160,11 +164,13 @@ function lastCommitSubject(cwd, since, timeout) {
   }
 }
 
-function createAgentSessionLogRepository(database, { now = () => new Date(), userId = 'local', gitTimeoutMs = 2000 } = {}) {
+function createAgentSessionLogRepository(database, { now = () => new Date(), gitTimeoutMs = 2000 } = {}) {
   const connection = database?.connection ?? database
   if (!connection || typeof connection.prepare !== 'function') {
     throw new Error('Conexao SQLite invalida para agent session log repository.')
   }
+  const settings = createSettingsRepository(connection)
+  const userId = settings.get(USER_ID_KEY) ?? settings.set(USER_ID_KEY, randomUUID())
   // id do PTY -> id da linha aberta (o id do PTY se reaproveita a cada reabertura do bloco).
   const open = new Map()
   // Linha aberta -> última inserção contada: o app repete o Enter quando ele se perde.
@@ -279,6 +285,8 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
         .run(iso(), reason)
       const cutoff = new Date(now().getTime() - RETENTION_DAYS * 86_400_000).toISOString()
       connection.prepare('DELETE FROM agent_sessions WHERE started_at < ?').run(cutoff)
+      // Linhas de versões anteriores, que gravavam 'local' em toda instalação.
+      connection.prepare("UPDATE agent_sessions SET user_id = ? WHERE user_id = 'local'").run(userId)
       return Number(info.changes ?? 0)
     },
     /** Uma linha por sessão, com duração de relógio, tempo ativo e interações por tipo. */
