@@ -307,6 +307,32 @@ export const terminalSurfaces: InventoryElement[] = [
     overlap: 'Coluna encostada à direita, relative z-20 (focus-within z-30), altura total; a largura (mínimo 440, recolhida 44) é negociada com o painel e o inspector por splitHorizontalSpace, então empurra o canvas em vez de cobri-lo. Fica abaixo do cartão de pedido de página e dos toasts (z 50) e dos modais (z 60); clicar numa camada flutuante (data-felixo-floating-layer) não conta como clique fora.',
   },
   {
+    id: 'terminal-selo-mcp',
+    name: 'Selo de MCP do bloco do agente',
+    layer: 'node',
+    owner: 'src/features/canvas/components/McpSaudeBadge.tsx',
+    states: {
+      normal: '"MCP 3/4" sob o título do bloco: dos MCPs do cadastro que o agente recebe, quantos estão prontos. No Codex vale o estado da conta do bloco, depois da consulta.',
+      error: '"! MCP 3/4" em vermelho com algum em falha, ou em amarelo pedindo login.',
+      empty: 'Sem selo em terminal comum, sem MCP entregue ou sem nenhum testado.',
+    },
+    controls: [
+      {
+        locator: 'data-terminal-mcp={resumo.nivel}',
+        kind: 'button',
+        effect: 'Abre Configurações em Integrações; a dica e o nome acessível listam cada MCP com o estado e o motivo.',
+        failure: 'Sem falha própria.',
+        test: { file: 'src/features/canvas/services/mcp-saude.test.ts' },
+      },
+    ],
+    persistence: ['nenhuma'],
+    ipc: ['mcp:health', 'mcp:health-changed'],
+    dependsOn: ['useMcpSaude', 'mcp-saude', 'settings-events'],
+    tests: [{ file: 'src/features/canvas/services/mcp-saude.test.ts' }],
+    gaps: [],
+    overlap: 'Na linha de contexto do bloco, sem camada própria',
+  },
+  {
     id: 'terminal-header-menu',
     name: 'Menu do cabeçalho do terminal',
     layer: 'terminal',

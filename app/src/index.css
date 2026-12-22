@@ -3758,6 +3758,15 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
   margin-left: auto;
 }
 
+/* Selo "MCP 3/4": a cor é o segundo sinal; o primeiro é o "!" no texto. */
+.felixo-node-account[data-terminal-mcp='falha'] {
+  color: var(--color-error);
+}
+
+.felixo-node-account[data-terminal-mcp='atencao'] {
+  color: var(--color-warning);
+}
+
 .felixo-node-index {
   color: var(--f-core-secondary);
   font-variant-numeric: tabular-nums;

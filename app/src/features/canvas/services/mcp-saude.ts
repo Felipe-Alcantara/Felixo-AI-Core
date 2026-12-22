@@ -1,0 +1,85 @@
+/**
+ * Saúde dos MCPs como a tela a mostra. Quem sonda, decide o estado e reinicia é o
+ * processo principal (`electron/services/mcp/saude.cjs`); aqui só se lê.
+ */
+
+export type McpEstado = 'iniciando' | 'pronto' | 'falhou' | 'precisa-login' | 'desconhecido'
+
+export type McpSaude = {
+  id: string
+  nome: string
+  emTodoAgente: boolean
+  /** O app sobe o processo e o reinicia quando o endereço para de responder. */
+  supervisionado: boolean
+  estado: McpEstado
+  motivo: string
+  em?: number
+}
+
+/** O que o Codex diz de cada MCP numa conta (`mcpServerStatus/list`). */
+export type McpContaCodex = {
+  accountId: string | null
+  conta: string
+  servidores: Record<string, { estado: McpEstado; motivo: string }>
+  erro?: string
+}
+
+export const ROTULO_ESTADO: Record<McpEstado, string> = {
+  iniciando: 'abrindo',
+  pronto: 'pronto',
+  falhou: 'com falha',
+  'precisa-login': 'precisa de login',
+  desconhecido: 'não testado',
+}
+
+export const COR_ESTADO: Record<McpEstado, string> = {
+  iniciando: 'text-zinc-400',
+  pronto: 'text-emerald-300',
+  falhou: 'text-(--color-error)',
+  'precisa-login': 'text-(--color-warning)',
+  desconhecido: 'text-zinc-500',
+}
+
+export type McpResumoDoAgente = { prontos: number; total: number; nivel: 'ok' | 'atencao' | 'falha'; detalhe: string }
+
+/**
+ * O selo do bloco: dos MCPs do cadastro que este agente recebe, quantos estão
+ * prontos. `null` quando não há o que dizer (terminal comum, nenhum MCP, ou
+ * nenhum testado ainda).
+ */
+export function resumoDoAgente({
+  servidores,
+  contas = [],
+  providerId,
+  mcpIds = [],
+  accountId = null,
+}: {
+  servidores: McpSaude[]
+  contas?: McpContaCodex[]
+  providerId: string
+  mcpIds?: string[]
+  accountId?: string | null
+}): McpResumoDoAgente | null {
+  if (!['claude', 'codex', 'gemini'].includes(providerId)) return null
+  const conta = providerId === 'codex' ? contas.find((item) => item.accountId === accountId) : undefined
+  const entregues = servidores
+    .filter((server) => server.emTodoAgente || mcpIds.includes(server.id))
+    .map((server) => {
+      const naConta = conta?.servidores[server.id]
+      // Servidor fora do ar agora vale mais que a consulta da conta; no resto, a conta sabe do login.
+      return server.estado !== 'falhou' && naConta && naConta.estado !== 'desconhecido' ? { ...server, ...naConta } : server
+    })
+  if (entregues.every((server) => server.estado === 'desconhecido')) return null
+  return {
+    prontos: entregues.filter((server) => server.estado === 'pronto').length,
+    total: entregues.length,
+    nivel: entregues.some((server) => server.estado === 'falhou')
+      ? 'falha'
+      : entregues.some((server) => server.estado === 'precisa-login')
+        ? 'atencao'
+        : 'ok',
+    detalhe: entregues
+      .map((server) => `${server.nome}: ${ROTULO_ESTADO[server.estado]}${server.motivo ? `. ${server.motivo}` : ''}`)
+      .join('\n'),
+  }
+}
