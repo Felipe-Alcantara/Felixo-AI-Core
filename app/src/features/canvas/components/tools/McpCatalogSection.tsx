@@ -403,7 +403,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           {felixo.autorizacao.tipo === 'conta-github' && (
             <p className="mt-1 text-xs text-zinc-400">
               Por padrão o agente só lê. Essas ferramentas só existem na sessão se você liberar a escrita depois de
-              instalar, e mesclar, enviar arquivos e apagar nunca chegam ao agente.
+              instalar. Mesclar e enviar arquivos pedem o seu “Permitir” no app, a cada vez; as de apagar repositório
+              ou arquivo nunca chegam ao agente.
             </p>
           )}
           {(felixo.ferramentasForaDaSessao?.length ?? 0) > 0 && (

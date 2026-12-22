@@ -8,8 +8,8 @@ const ROTULO = 'Também permitir que os agentes criem e comentem issues e pull r
 
 /**
  * Segundo passo do GitHub MCP: o padrão é só leitura; liberar a escrita cria um cadastro à parte,
- * que o agente só recebe se a pessoa o escolher ao abrir o terminal ou no preset. Mesclar, enviar
- * arquivos e apagar não fazem parte dele (ver `electron/services/mcp/github-mcp.cjs`).
+ * que o agente só recebe se a pessoa o escolher ao abrir o terminal ou no preset. Mesclar e enviar
+ * arquivos esperam um "Permitir" no app e apagar não faz parte dele (ver `electron/services/mcp/github-mcp.cjs`).
  */
 export function GithubMcpEscrita() {
   const [estado, setEstado] = useState<Estado | null>(null)
@@ -59,7 +59,8 @@ export function GithubMcpEscrita() {
         {estado.escrita
           ? 'Escolha “GitHub (também criar issues e PRs)” ao abrir o agente ou no preset. O “GitHub” comum continua só leitura.'
           : 'Desligado: os agentes só leem repositórios, issues e pull requests.'}{' '}
-        Mesclar pull requests, enviar arquivos e apagar não são entregues ao agente, em nenhum dos dois.
+        Mesclar pull requests e enviar arquivos só acontecem depois do seu “Permitir” no app. Apagar não é entregue ao
+        agente, em nenhum dos dois.
       </p>
       {erro && (
         <p role="alert" data-tone="error" className="felixo-settings-notice mt-2 break-words">

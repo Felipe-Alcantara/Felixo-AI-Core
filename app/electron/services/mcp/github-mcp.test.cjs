@@ -5,10 +5,10 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const { createGithubMcp, argsDeEdicao, FORA_NA_EDICAO, SEMPRE_FORA } = require('./github-mcp.cjs')
+const { createGithubMcp, argsDeEdicao, comConfirmacao, COM_CONFIRMACAO, FORA_NA_EDICAO, SEMPRE_FORA } = require('./github-mcp.cjs')
 const { createMcpRegistry } = require('./mcp-registry.cjs')
 const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
-const { claudeInjection, codexInjection } = require('./mcp-injection.cjs')
+const { createMcpInjection, claudeInjection, codexInjection } = require('./mcp-injection.cjs')
 const { geminiServers } = require('./gemini-home.cjs')
 const { validarEntrada } = require('./mcp-catalog-validator.cjs')
 
@@ -165,6 +165,31 @@ test('argsDeEdicao troca só o que a edição muda', () => {
   assert.deepEqual(argsDeEdicao(['stdio', '--read-only', '--toolsets', 'repos', '--lockdown-mode', '--exclude-tools', 'delete_file']), [
     'stdio', '--toolsets', 'repos', '--lockdown-mode', '--exclude-tools', FORA_NA_EDICAO.join(','),
   ])
+})
+
+test('só na sessão do agente a edição ganha mesclar e enviar arquivos, sempre atrás da ponte de confirmação', async () => {
+  const { registry, github, concluir } = montar()
+  await concluir()
+  await github.sincronizar('github')
+  await github.permitirEscrita(true)
+  const [leitura, edicao] = registry.resolve(['github', 'github-edicao'])
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-github-sessao-'))
+
+  assert.equal(comConfirmacao(leitura, { userData }), leitura)
+  const naSessao = createMcpInjection({ registry, userData })({ ids: ['github-edicao'], providerId: 'codex', sessionId: 's1' })
+  const linha = naSessao.args.join(' ')
+  assert.match(linha, /github-mcp-confirm\.cjs/)
+  assert.match(linha, /ELECTRON_RUN_AS_NODE/)
+  assert.match(linha, /mcp_servers\.github-edicao\.tool_timeout_sec=360/)
+
+  const sessao = comConfirmacao(edicao, { userData, execPath: '/app/felixo' })
+  assert.equal(sessao.comando, '/app/felixo')
+  assert.deepEqual(sessao.args.slice(1, 4), [path.join(userData, 'agent-requests'), COM_CONFIRMACAO.join(','), edicao.comando])
+  const semConfirmacao = sessao.args[sessao.args.indexOf('--exclude-tools') + 1].split(',')
+  for (const nome of COM_CONFIRMACAO) assert.ok(!semConfirmacao.includes(nome) && !sessao.ferramentasForaDaSessao.includes(nome), nome)
+  for (const nome of [...SEMPRE_FORA, 'create_repository']) assert.ok(semConfirmacao.includes(nome) && sessao.ferramentasForaDaSessao.includes(nome), nome)
+  // O cadastro gravado não muda: fora da sessão (Testar, outro caminho) elas seguem bloqueadas.
+  assert.deepEqual(registry.resolve(['github-edicao'])[0].ferramentasForaDaSessao, FORA_NA_EDICAO)
 })
 
 test('as três CLIs recebem a lista de ferramentas negadas e o acesso nunca vai na linha de comando nem em arquivo', async () => {

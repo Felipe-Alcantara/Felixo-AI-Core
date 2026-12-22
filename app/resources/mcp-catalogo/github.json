@@ -130,7 +130,7 @@
     "riscos": [
       "Issues e pull requests de outras pessoas podem trazer instruções escondidas para o agente. O modo de proteção do GitHub (lockdown) fica ligado, mas é um filtro, não uma barreira.",
       "O agente enxerga todos os repositórios da conta conectada, inclusive os privados. Liberar só alguns repositórios exige um GitHub App do Felixo AI Core, que ainda não existe.",
-      "Com a escrita liberada, o agente abre e comenta issues e pull requests em nome da pessoa. Mesclar, enviar arquivos, criar ou apagar repositório nunca são entregues ao agente."
+      "Com a escrita liberada, o agente abre e comenta issues e pull requests em nome da pessoa. Mesclar e enviar arquivos pedem confirmação no app a cada vez (vale para este MCP, não para comandos no terminal); criar ou apagar repositório nunca são entregues ao agente."
     ],
     "desinstalacao": {
       "pastas": [
