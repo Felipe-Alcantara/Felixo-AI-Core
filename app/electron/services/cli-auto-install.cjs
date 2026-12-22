@@ -73,6 +73,7 @@ const DEFERRED_RETRY_MINUTES = 5
 const AWAITING_NETWORK = {
   message: 'Sem rede; o app tenta de novo quando a conexão voltar.',
   awaitsNetwork: true,
+  code: 'cli.semRede',
 }
 /**
  * Quantas dessas repetições esperam o fabricante publicar o binário desta plataforma:
@@ -232,6 +233,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
   }
 
   function setStatus(next) {
+    // Os pedaços são da frase: frase nova sem eles não herda os anteriores.
+    if (next.message !== undefined) delete status.messageParts
     status = { ...status, updatedAt: new Date().toISOString(), ...next }
     sendStatus(getMainWindow, status)
     return status
@@ -274,6 +277,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     if (!npmCliPath) {
       return setStatus({
         state: 'error',
+        messageParts: [{ code: 'cli.semInstalador', text: 'O instalador de CLIs nao veio junto com esta versao do app. Instale as CLIs pelo gerenciador de modelos.' }],
         message:
           'O instalador de CLIs nao veio junto com esta versao do app. Instale as CLIs pelo gerenciador de modelos.',
         clis: [],
@@ -559,27 +563,29 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       queue.length === 0 && !progress.some((item) => item.state === 'failed')
         ? {
             state: 'idle',
-            message: allDetected(detections)
-              ? 'Todas as CLIs de IA estao prontas.'
-              : 'Faltam CLIs de IA, e a instalacao automatica ja tentou nesta versao.',
+            ...(allDetected(detections)
+              ? { code: 'cli.todasProntas', message: 'Todas as CLIs de IA estao prontas.' }
+              : { code: 'cli.faltam', message: 'Faltam CLIs de IA, e a instalacao automatica ja tentou nesta versao.' }),
           }
         : summarizeAutoInstall(progress)
 
     const outcome = {
       ...summary,
       ...(summary.state === 'idle' && updates.length > 0 ? { state: 'done' } : {}),
-      message: [
-        summary.message,
-        deferred.length > 0
-          ? `Arquivos travados: ${deferred.join(', ')}; nova tentativa em ${DEFERRED_RETRY_MINUTES} min.`
-          : '',
-        registryUnavailable
-          ? `Registry indisponivel; nova verificacao em ${DEFERRED_RETRY_MINUTES} min.`
-          : '',
-        ...lockedNotices,
-      ]
-        .filter(Boolean)
-        .join(' '),
+      ...joinParts([
+        ...(summary.messageParts ?? [{ code: summary.code, text: summary.message }]),
+        deferred.length > 0 && {
+          code: 'cli.travados',
+          params: { lista: deferred.join(', '), minutos: DEFERRED_RETRY_MINUTES },
+          text: `Arquivos travados: ${deferred.join(', ')}; nova tentativa em ${DEFERRED_RETRY_MINUTES} min.`,
+        },
+        registryUnavailable && {
+          code: 'cli.registry',
+          params: { minutos: DEFERRED_RETRY_MINUTES },
+          text: `Registry indisponivel; nova verificacao em ${DEFERRED_RETRY_MINUTES} min.`,
+        },
+        ...lockedNotices.map((text) => ({ text })),
+      ]),
       clis: progress,
       updates,
       systemUpdates: systemResults,
@@ -895,6 +901,12 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
 function updateCliProgress(progress, id, patch) {
   const item = progress.find((candidate) => candidate.id === id)
   if (item) Object.assign(item, patch)
+}
+
+/** Junta as frases mantendo os pedaços com código. */
+function joinParts(candidates) {
+  const messageParts = candidates.filter((part) => part && part.text)
+  return { message: messageParts.map((part) => part.text).join(' '), messageParts }
 }
 
 function createStatus({ state, message }) {

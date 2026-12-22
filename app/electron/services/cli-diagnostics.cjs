@@ -255,7 +255,7 @@ function buildCliDiagnosis({
       // Binário válido encontrado: reinstalar seria ruído, e é exatamente o
       // laço que o usuário do Windows reportou.
       recommendInstall: false,
-      nextAction: { kind: 'none', text: 'Nenhuma ação necessária: a CLI respondeu normalmente.' },
+      nextAction: { kind: 'none', code: 'diag.ok', text: 'Nenhuma ação necessária: a CLI respondeu normalmente.' },
     }
   }
 
@@ -274,6 +274,7 @@ function buildCliDiagnosis({
       recommendInstall: true,
       nextAction: {
         kind: 'reinstall',
+        code: 'diag.pacote',
         text: 'A instalação gerenciada está incompleta (falta um pacote nativo da plataforma). Use "Tentar de novo" para refazê-la.',
       },
     }
@@ -287,6 +288,8 @@ function buildCliDiagnosis({
         recommendInstall: false,
         nextAction: {
           kind: 'fix-permission',
+          code: 'diag.permissao',
+          params: { where },
           text: `O sistema negou a execução do arquivo${where}. Confira as permissões dele e se um antivírus o bloqueou; reinstalar não muda isso.`,
         },
       }
@@ -297,6 +300,8 @@ function buildCliDiagnosis({
         recommendInstall: false,
         nextAction: {
           kind: 'retry-check',
+          code: 'diag.timeout',
+          params: { where },
           text: `A CLI existe${where}, mas não respondeu a tempo. Verifique de novo com o computador menos ocupado.`,
         },
       }
@@ -307,6 +312,8 @@ function buildCliDiagnosis({
         recommendInstall: false,
         nextAction: {
           kind: 'repair-shim',
+          code: 'diag.atalho',
+          params: { where },
           text: `O atalho da CLI${where} foi encontrado, mas não executou — o Node que ele chama pode ter sido removido ou movido. Abra um terminal e rode a CLI por lá; se falhar também, reinstale o pacote.`,
         },
       }
@@ -319,6 +326,8 @@ function buildCliDiagnosis({
           recommendInstall: false,
           nextAction: {
             kind: 'inspect',
+            code: 'diag.erro',
+            params: { where },
             text: `A CLI foi encontrada${where}, mas terminou com erro ao responder à verificação. Rode-a num terminal para ver a mensagem dela.`,
           },
         }
@@ -336,6 +345,7 @@ function buildCliDiagnosis({
       recommendInstall: false,
       nextAction: {
         kind: 'fix-path',
+        ...managedPathCode(failed.managedDir, effectivePath),
         text: describeManagedPathAction(failed.managedDir, effectivePath),
       },
     }
@@ -348,6 +358,7 @@ function buildCliDiagnosis({
       recommendInstall: false,
       nextAction: {
         kind: 'check-network',
+        code: 'diag.rede',
         text: 'A última instalação falhou por rede. Confira a conexão, o proxy ou o certificado e tente de novo — sem rede, reinstalar falha da mesma forma.',
       },
     }
@@ -360,6 +371,7 @@ function buildCliDiagnosis({
       recommendInstall: false,
       nextAction: {
         kind: 'fix-permission',
+        code: 'diag.permissaoPasta',
         text: 'A última instalação foi negada por permissão na pasta de destino. Libere a escrita nela (ou verifique o antivírus) antes de tentar de novo.',
       },
     }
@@ -371,6 +383,9 @@ function buildCliDiagnosis({
     recommendInstall: true,
     nextAction: {
       kind: 'install',
+      ...(Array.isArray(effectivePath)
+        ? { code: 'diag.naoInstaladaBusca', params: { name: cli.name, installLabel, total: effectivePath.length } }
+        : { code: 'diag.naoInstalada', params: { name: cli.name, installLabel } }),
       text: `Não encontrei ${cli.name} no PATH que o app enxerga${installLabel}.${searchedFolders(effectivePath)} Se o comando funciona no seu terminal, ele pode ser um alias ou estar num PATH que só o terminal carrega — nesse caso o app não o vê, e instalar duplicaria a CLI.`,
     },
   }
@@ -393,6 +408,16 @@ function describeManagedPathAction(managedDir, effectivePath) {
   // Na lista e mesmo assim "não achei": o sistema não reconhece o arquivo como
   // executável — sem permissão de execução no POSIX, sem `.cmd`/`.exe` no Windows.
   return `Existe uma instalação gerenciada pelo app em ${managedDir.path} — a pasta ${managedDir.position} de ${total} do PATH que o app enxerga —, mas o sistema não reconheceu o arquivo dali como executável (sem permissão de execução ou, no Windows, sem a versão .cmd/.exe). Rode a CLI num terminal para ver a mensagem do sistema; reiniciar o Felixo não muda isso.`
+}
+
+/** O mesmo recorte de `describeManagedPathAction`, em código para a tela traduzir. */
+function managedPathCode(managedDir, effectivePath) {
+  if (!managedDir || !Array.isArray(effectivePath)) return { code: 'diag.pathSemLista' }
+  const { path: folder, position } = managedDir
+  const total = effectivePath.length
+  return position === null
+    ? { code: 'diag.pathFora', params: { path: folder, total } }
+    : { code: 'diag.pathNaPasta', params: { path: folder, position, total } }
 }
 
 /** " O app procurou em N pastas…" — só quando o PATH efetivo foi informado. */

@@ -280,35 +280,35 @@ function summarizeAutoInstall(progress) {
 
   if (failed.length > 0) {
     const missing = failed.filter((item) => !item.restored)
+    const names = missing.map((item) => item.name).join(', ')
+    // Sem rede várias CLIs dizem a mesma frase; uma vez basta.
+    const reasons = new Map(failed.map((item) => [item.message, item]))
 
-    return {
-      state: 'error',
-      message: [
-        missing.length > 0 ? `Não foi possível instalar: ${missing.map((item) => item.name).join(', ')}.` : '',
-        // Sem rede várias CLIs dizem a mesma frase; uma vez basta.
-        ...new Set(failed.map((item) => item.message)),
-        missing.length === 0
-          ? 'Você não precisa fazer nada: o app tenta de novo quando sair outra versão.'
-          : missing.every((item) => item.awaitsNetwork)
-            ? ''
-            : 'Confira a internet e clique em "Tentar de novo".',
-      ]
-        .filter(Boolean)
-        .join(' '),
-    }
+    return summary('error', [
+      missing.length > 0 && { code: 'cli.naoInstalou', params: { nomes: names }, text: `Não foi possível instalar: ${names}.` },
+      ...[...reasons].map(([text, item]) => ({ ...(item.code ? { code: item.code } : {}), text })),
+      missing.length === 0
+        ? { code: 'cli.nadaAFazer', text: 'Você não precisa fazer nada: o app tenta de novo quando sair outra versão.' }
+        : !missing.every((item) => item.awaitsNetwork) &&
+          { code: 'cli.confiraInternet', text: 'Confira a internet e clique em "Tentar de novo".' },
+    ])
   }
 
   if (installed.length === 0) {
-    return { state: 'idle', message: 'Todas as CLIs de IA estao prontas.' }
+    return summary('idle', [{ code: 'cli.todasProntas', text: 'Todas as CLIs de IA estao prontas.' }])
   }
 
-  return {
-    state: 'done',
-    message:
-      installed.length === 1
-        ? `${installed[0].name} foi instalada e ja esta disponivel.`
-        : `${installed.length} CLIs de IA foram instaladas e ja estao disponiveis.`,
-  }
+  return summary('done', [
+    installed.length === 1
+      ? { code: 'cli.instalada', params: { name: installed[0].name }, text: `${installed[0].name} foi instalada e ja esta disponivel.` }
+      : { code: 'cli.instaladas', params: { total: installed.length }, text: `${installed.length} CLIs de IA foram instaladas e ja estao disponiveis.` },
+  ])
+}
+
+/** A frase pronta em português e os pedaços com código, para a tela traduzir. */
+function summary(state, candidates) {
+  const messageParts = candidates.filter((part) => part && part.text)
+  return { state, message: messageParts.map((part) => part.text).join(' '), messageParts }
 }
 
 /**
