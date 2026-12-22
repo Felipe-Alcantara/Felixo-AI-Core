@@ -5046,6 +5046,18 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   color: var(--f-core-white-soft);
 }
 
+/* No piso do painel (260 px, com a gaveta do terminal aberta) o seletor de branch cede largura e as abas
+   apertam: com o mínimo de 11rem o indicador de envio passava da borda e o painel rolava na horizontal. */
+@container scm (max-width: 18rem) {
+  .felixo-scm-branch-field .felixo-scm-branch {
+    min-width: 0;
+  }
+
+  .felixo-scm-tab {
+    padding-inline: 0.4rem;
+  }
+}
+
 .felixo-scm-count.is-warning {
   background: color-mix(in srgb, var(--color-warning) 22%, transparent);
   color: var(--color-warning);
