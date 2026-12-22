@@ -15,7 +15,7 @@ function fixture() {
   }
 }
 
-test('descobre somente o metadata do rollout Codex criado para o cwd', () => {
+test('descobre somente o metadata do rollout Codex criado para o cwd', async () => {
   const item = fixture()
   try {
     const file = path.join(item.root, '.codex', 'sessions', '2026', '08', '25', 'rollout-test.jsonl')
@@ -26,7 +26,7 @@ test('descobre somente o metadata do rollout Codex criado para o cwd', () => {
         `${JSON.stringify({ role: 'user', content: 'não deve ser lido' })}\n`,
     )
     const startedAt = Date.now()
-    const result = discoverAgentSession({
+    const result = await discoverAgentSession({
       command: 'codex',
       cwd: item.cwd,
       startedAt,
@@ -47,13 +47,37 @@ test('descobre somente o metadata do rollout Codex criado para o cwd', () => {
   }
 })
 
-test('não associa rollout de outro diretório nem sessão antiga', () => {
+test('a varredura deixa o laço de eventos girar: não congela o processo principal', async () => {
+  const item = fixture()
+  try {
+    const dir = path.join(item.root, '.codex', 'sessions', '2026', '08', '25')
+    fs.mkdirSync(dir, { recursive: true })
+    for (let i = 0; i < 200; i += 1) fs.writeFileSync(path.join(dir, `rollout-${i}.jsonl`), '')
+
+    let voltas = 0
+    let correndo = true
+    const contar = () => {
+      voltas += 1
+      if (correndo) setImmediate(contar)
+    }
+    setImmediate(contar)
+    await discoverAgentSession({ command: 'codex', cwd: item.cwd, startedAt: Date.now(), homeDir: item.root, now: Date.now() })
+    correndo = false
+
+    // Um lote de `stat` por vez: cada um devolve o laço ao resto do app.
+    assert.ok(voltas > 5, `o laço só girou ${voltas} vez(es) durante a varredura`)
+  } finally {
+    item.dispose()
+  }
+})
+
+test('não associa rollout de outro diretório nem sessão antiga', async () => {
   const item = fixture()
   try {
     const file = path.join(item.root, '.codex', 'sessions', '2026', '08', '25', 'rollout-old.jsonl')
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, JSON.stringify({ payload: { id: 'old-session', cwd: path.join(item.root, 'outro') } }))
-    const result = discoverAgentSession({
+    const result = await discoverAgentSession({
       command: 'codex',
       cwd: item.cwd,
       startedAt: Date.now(),
@@ -66,7 +90,7 @@ test('não associa rollout de outro diretório nem sessão antiga', () => {
   }
 })
 
-test('descobre a sessão Gemini usando somente a raiz de projeto e o cabeçalho', () => {
+test('descobre a sessão Gemini usando somente a raiz de projeto e o cabeçalho', async () => {
   const item = fixture()
   try {
     const project = path.join(item.root, '.gemini', 'tmp', 'hash')
@@ -74,7 +98,7 @@ test('descobre a sessão Gemini usando somente a raiz de projeto e o cabeçalho'
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(path.join(project, '.project_root'), `${item.cwd}\n`)
     fs.writeFileSync(file, `${JSON.stringify({ sessionId: 'gemini-session-123' })}\n`)
-    const result = discoverAgentSession({
+    const result = await discoverAgentSession({
       command: 'gemini',
       cwd: item.cwd,
       startedAt: Date.now(),
@@ -89,7 +113,7 @@ test('descobre a sessão Gemini usando somente a raiz de projeto e o cabeçalho'
   }
 })
 
-test('descobre a sessão Claude no diretório de projeto codificado pela própria CLI', () => {
+test('descobre a sessão Claude no diretório de projeto codificado pela própria CLI', async () => {
   const item = fixture()
   try {
     const encoded = item.cwd
@@ -99,7 +123,7 @@ test('descobre a sessão Claude no diretório de projeto codificado pela própri
     const file = path.join(item.root, '.claude', 'projects', encoded, 'session.jsonl')
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, `${JSON.stringify({ type: 'mode', sessionId: 'claude-session-123' })}\n`)
-    const result = discoverAgentSession({
+    const result = await discoverAgentSession({
       command: 'claude',
       cwd: item.cwd,
       startedAt: Date.now(),
@@ -123,7 +147,7 @@ function writeClaudeSession(configRoot, cwd, sessionId) {
   fs.writeFileSync(file, `${JSON.stringify({ type: 'mode', sessionId })}\n`)
 }
 
-test('Claude de conta própria: procura em CLAUDE_CONFIG_DIR/projects, não no ~/.claude do sistema', () => {
+test('Claude de conta própria: procura em CLAUDE_CONFIG_DIR/projects, não no ~/.claude do sistema', async () => {
   const item = fixture()
   try {
     const perfil = path.join(item.root, 'cli-profiles', 'claude', 'conta-max')
@@ -131,7 +155,7 @@ test('Claude de conta própria: procura em CLAUDE_CONFIG_DIR/projects, não no ~
     // Outra conversa no MESMO diretório, aberta pelo login do sistema.
     writeClaudeSession(path.join(item.root, '.claude'), item.cwd, 'claude-sessao-do-sistema')
 
-    const daConta = discoverAgentSession({
+    const daConta = await discoverAgentSession({
       command: 'claude',
       cwd: item.cwd,
       startedAt: Date.now(),
@@ -141,7 +165,7 @@ test('Claude de conta própria: procura em CLAUDE_CONFIG_DIR/projects, não no ~
     })
     assert.equal(daConta?.sessionId, 'claude-sessao-da-conta')
 
-    const doSistema = discoverAgentSession({
+    const doSistema = await discoverAgentSession({
       command: 'claude',
       cwd: item.cwd,
       startedAt: Date.now(),
@@ -182,7 +206,7 @@ function writeGeminiSession(homeDir, slug, projectRoot, sessionId) {
   fs.writeFileSync(file, `${JSON.stringify({ sessionId, kind: 'main' })}\n`)
 }
 
-test('Gemini no Windows: casa o .project_root gravado em minúsculas com o cwd em outra caixa', () => {
+test('Gemini no Windows: casa o .project_root gravado em minúsculas com o cwd em outra caixa', async () => {
   const item = fixture()
   try {
     // Medido no Gemini 0.57.0 instalado: no win32 o `.project_root` sai de
@@ -190,7 +214,7 @@ test('Gemini no Windows: casa o .project_root gravado em minúsculas com o cwd e
     const cwd = path.join(item.root, 'Programação', 'Repo-Felixo')
     writeGeminiSession(item.root, 'repo-felixo', cwd.toLowerCase(), 'gemini-sessao-win')
 
-    const noWindows = discoverAgentSession({
+    const noWindows = await discoverAgentSession({
       command: 'gemini',
       cwd,
       startedAt: Date.now(),
@@ -204,7 +228,7 @@ test('Gemini no Windows: casa o .project_root gravado em minúsculas com o cwd e
     // Fora do Windows o Gemini preserva a caixa: pastas que diferem só na
     // caixa podem ser projetos diferentes, então não casam.
     for (const platform of ['linux', 'darwin']) {
-      const fora = discoverAgentSession({
+      const fora = await discoverAgentSession({
         command: 'gemini',
         cwd,
         startedAt: Date.now(),
@@ -240,7 +264,7 @@ function sleepSync(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 
-test('Claude: subagente com o mesmo sessionId não vira falso "ambíguo"', () => {
+test('Claude: subagente com o mesmo sessionId não vira falso "ambíguo"', async () => {
   const item = fixture()
   try {
     const configRoot = path.join(item.root, '.claude')
@@ -258,7 +282,7 @@ test('Claude: subagente com o mesmo sessionId não vira falso "ambíguo"', () =>
     setMtime(principal, agora)
     setMtime(subagente, agora)
 
-    const result = discoverAgentSession({
+    const result = await discoverAgentSession({
       command: 'claude',
       cwd: item.cwd,
       startedAt: agora,
@@ -271,7 +295,7 @@ test('Claude: subagente com o mesmo sessionId não vira falso "ambíguo"', () =>
   }
 })
 
-test('a mesma sessão em dois arquivos conta uma vez; duas sessões juntas continuam ambíguas', () => {
+test('a mesma sessão em dois arquivos conta uma vez; duas sessões juntas continuam ambíguas', async () => {
   const item = fixture()
   try {
     const pasta = path.join(item.root, '.codex', 'sessions', '2026', '09', '29')
@@ -286,16 +310,16 @@ test('a mesma sessão em dois arquivos conta uma vez; duas sessões juntas conti
     gravar('rollout-b.jsonl', 'codex-sessao-unica')
     const pedido = { command: 'codex', cwd: item.cwd, startedAt: agora, homeDir: item.root, now: agora }
 
-    assert.equal(discoverAgentSession(pedido)?.sessionId, 'codex-sessao-unica')
+    assert.equal((await discoverAgentSession(pedido))?.sessionId, 'codex-sessao-unica')
 
     // Outra conversa mexida no mesmo instante: aí é ambíguo de verdade, e
     // recusar continua sendo melhor que retomar a conversa errada.
     gravar('rollout-c.jsonl', 'codex-sessao-outra')
-    assert.equal(discoverAgentSession(pedido), null)
+    assert.equal(await discoverAgentSession(pedido), null)
 
     // A que já pertence a outro terminal do app não concorre.
     assert.equal(
-      discoverAgentSession({ ...pedido, excludeSessionIds: ['codex-sessao-outra'] })?.sessionId,
+      (await discoverAgentSession({ ...pedido, excludeSessionIds: ['codex-sessao-outra'] }))?.sessionId,
       'codex-sessao-unica',
     )
   } finally {
@@ -303,7 +327,7 @@ test('a mesma sessão em dois arquivos conta uma vez; duas sessões juntas conti
   }
 })
 
-test('busca ancorada na escrita: conversa ativa de outro terminal, nascida antes, não passa pela nova', (t) => {
+test('busca ancorada na escrita: conversa ativa de outro terminal, nascida antes, não passa pela nova', async (t) => {
   const item = fixture()
   try {
     const configRoot = path.join(item.root, '.claude')
@@ -341,10 +365,10 @@ test('busca ancorada na escrita: conversa ativa de outro terminal, nascida antes
 
     // Pela regra da janela do spawn (mtime perto do spawn), as duas empatam.
     assert.equal(
-      discoverAgentSession({ command: 'claude', cwd: item.cwd, startedAt: spawnEm, homeDir: item.root, now: agora }),
+      await discoverAgentSession({ command: 'claude', cwd: item.cwd, startedAt: spawnEm, homeDir: item.root, now: agora }),
       null,
     )
-    const ancorada = discoverAgentSession({
+    const ancorada = await discoverAgentSession({
       command: 'claude',
       cwd: item.cwd,
       startedAt: spawnEm,
@@ -358,7 +382,7 @@ test('busca ancorada na escrita: conversa ativa de outro terminal, nascida antes
   }
 })
 
-test('busca ancorada na escrita: quem nasceu antes do Enter só vale quando ninguém nasceu depois', (t) => {
+test('busca ancorada na escrita: quem nasceu antes do Enter só vale quando ninguém nasceu depois', async (t) => {
   const item = fixture()
   try {
     const configRoot = path.join(item.root, '.claude')
@@ -380,8 +404,8 @@ test('busca ancorada na escrita: quem nasceu antes do Enter só vale quando ning
       [alheia, escritaEm - 300],
       [propria, escritaEm + 600],
     ])
-    const statReal = fs.statSync
-    t.mock.method(fs, 'statSync', (file, ...resto) => {
+    const statReal = fs.promises.stat
+    t.mock.method(fs.promises, 'stat', async (file, ...resto) => {
       const nascimento = nascimentos.get(file)
       return nascimento === undefined ? statReal(file, ...resto) : { mtimeMs: agora, birthtimeMs: nascimento }
     })
@@ -394,25 +418,25 @@ test('busca ancorada na escrita: quem nasceu antes do Enter só vale quando ning
       now: agora,
     }
 
-    assert.equal(discoverAgentSession(pedido)?.sessionId, 'claude-propria-depois')
+    assert.equal((await discoverAgentSession(pedido))?.sessionId, 'claude-propria-depois')
 
     // Nascidas dos dois lados a menos de 250 ms uma da outra: a de antes não
     // concorre, então também não vira "ambíguo".
     nascimentos.set(alheia, escritaEm - 100)
     nascimentos.set(propria, escritaEm + 100)
-    assert.equal(discoverAgentSession(pedido)?.sessionId, 'claude-propria-depois')
+    assert.equal((await discoverAgentSession(pedido))?.sessionId, 'claude-propria-depois')
 
     // Ninguém nasceu depois do Enter: a folga para trás continua valendo
     // (disco que trunca a data no segundo), e a de fora da folga, não.
     nascimentos.set(alheia, escritaEm - 300)
     nascimentos.set(propria, escritaEm - 2_000)
-    assert.equal(discoverAgentSession(pedido)?.sessionId, 'claude-alheia-antes')
+    assert.equal((await discoverAgentSession(pedido))?.sessionId, 'claude-alheia-antes')
   } finally {
     item.dispose()
   }
 })
 
-test('Gemini de conta própria procura dentro da HOME do perfil', () => {
+test('Gemini de conta própria procura dentro da HOME do perfil', async () => {
   const item = fixture()
   try {
     const perfil = path.join(item.root, 'cli-profiles', 'gemini', 'conta-g')
@@ -423,7 +447,7 @@ test('Gemini de conta própria procura dentro da HOME do perfil', () => {
     fs.writeFileSync(file, `${JSON.stringify({ sessionId: 'gemini-sessao-do-perfil' })}\n`)
 
     const contexto = selectDiscoveryContext({ HOME: perfil, FELIXO_PROFILE_HOME: perfil })
-    const result = discoverAgentSession({
+    const result = await discoverAgentSession({
       command: 'gemini',
       cwd: item.cwd,
       startedAt: Date.now(),
@@ -436,7 +460,7 @@ test('Gemini de conta própria procura dentro da HOME do perfil', () => {
   }
 })
 
-test('CODEX_HOME e CLAUDE_CONFIG_DIR herdados pelo processo não desviam a descoberta sem env', () => {
+test('CODEX_HOME e CLAUDE_CONFIG_DIR herdados pelo processo não desviam a descoberta sem env', async () => {
   const item = fixture()
   const anteriores = { CODEX_HOME: process.env.CODEX_HOME, CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR }
   try {
@@ -447,7 +471,7 @@ test('CODEX_HOME e CLAUDE_CONFIG_DIR herdados pelo processo não desviam a desco
     process.env.CODEX_HOME = path.join(item.root, 'perfil-codex-inexistente')
     process.env.CLAUDE_CONFIG_DIR = path.join(item.root, 'perfil-claude-inexistente')
 
-    const result = discoverAgentSession({ command: 'codex', cwd: item.cwd, startedAt: Date.now(), homeDir: item.root, now: Date.now() })
+    const result = await discoverAgentSession({ command: 'codex', cwd: item.cwd, startedAt: Date.now(), homeDir: item.root, now: Date.now() })
 
     assert.equal(result?.sessionId, 'codex-herdado')
   } finally {
@@ -459,7 +483,7 @@ test('CODEX_HOME e CLAUDE_CONFIG_DIR herdados pelo processo não desviam a desco
   }
 })
 
-test('acha o rollout Codex de hoje mesmo com mais de 3000 rollouts antigos', () => {
+test('acha o rollout Codex de hoje mesmo com mais de 3000 rollouts antigos', async () => {
   const item = fixture()
   try {
     const antigos = path.join(item.root, '.codex', 'sessions', '2025', '01', '01')
@@ -470,7 +494,7 @@ test('acha o rollout Codex de hoje mesmo com mais de 3000 rollouts antigos', () 
     fs.writeFileSync(hoje, `${JSON.stringify({ type: 'session_meta', payload: { id: 'codex-de-hoje', cwd: item.cwd } })}
 `)
 
-    const result = discoverAgentSession({ command: 'codex', cwd: item.cwd, startedAt: Date.now(), homeDir: item.root, now: Date.now() })
+    const result = await discoverAgentSession({ command: 'codex', cwd: item.cwd, startedAt: Date.now(), homeDir: item.root, now: Date.now() })
 
     assert.equal(result?.sessionId, 'codex-de-hoje')
   } finally {
