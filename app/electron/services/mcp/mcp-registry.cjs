@@ -173,9 +173,9 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     if (input.prazoFerramentaSeg === undefined && anterior?.prazoFerramentaSeg) server.prazoFerramentaSeg = anterior.prazoFerramentaSeg
     if (!Array.isArray(input.ferramentasLiberadas)) server.ferramentasLiberadas = anterior?.ferramentasLiberadas ?? []
     if (!Array.isArray(input.ferramentasComConfirmacao)) server.ferramentasComConfirmacao = anterior?.ferramentasComConfirmacao ?? []
-    // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
     // Cliente OAuth fixo do catálogo: a tela genérica não o conhece, e ele só vale para o mesmo endereço.
     if (input.oauth === undefined && anterior?.oauth && anterior.url === server.url) server.oauth = anterior.oauth
+    // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
     server.gravarNasClis =
       typeof input.gravarNasClis === 'boolean'
         ? input.gravarNasClis

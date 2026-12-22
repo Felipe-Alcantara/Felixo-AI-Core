@@ -695,7 +695,7 @@ contextBridge.exposeInMainWorld('felixo', {
     installAddon: (id) => ipcRenderer.invoke('blender-mcp:addon', id),
     check: (id) => ipcRenderer.invoke('blender-mcp:check', id),
   },
-  // YouTube: login do Google com o projeto da pessoa (o cliente e o token ficam no main, no cofre).
+  // Remotion sem MCP: o projeto de vídeo, o render de teste e a prévia rodam no main.
   remotion: {
     estado: () => ipcRenderer.invoke('remotion:estado'),
     criar: (empresaGrande) => ipcRenderer.invoke('remotion:criar', { empresaGrande }),
@@ -709,6 +709,7 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('remotion:progresso', handler)
     },
   },
+  // YouTube: login do Google com o projeto da pessoa (o cliente e o token ficam no main, no cofre).
   youtubeMcp: {
     login: (outroArquivo) => ipcRenderer.invoke('youtube-mcp:login', { outroArquivo }),
     check: () => ipcRenderer.invoke('youtube-mcp:check'),

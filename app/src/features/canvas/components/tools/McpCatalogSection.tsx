@@ -201,7 +201,6 @@ export function McpCatalogSection() {
 
 const SEM_INSTALACAO = { nativo: 'função do app', recusado: 'não oferecido', modulo: 'sem MCP', externo: 'pelo claude.ai' }
 
-/** Entradas que não instalam servidor: função do app, recusa explicada, módulo sem MCP ou conexão feita fora. */
 /** O passo que o login não resolve: o Porkbun recusa o domínio sem o acesso de API ligado. */
 function PorkbunLiberarDominios() {
   return (
@@ -218,6 +217,7 @@ function PorkbunLiberarDominios() {
   )
 }
 
+/** Entradas que não instalam servidor: função do app, recusa explicada, módulo sem MCP ou conexão feita fora. */
 function McpInfoCard({ item }: { item: McpCatalogItem }) {
   const { felixo, description } = item.entrada
   const tipo = felixo.tipo as keyof typeof SEM_INSTALACAO
