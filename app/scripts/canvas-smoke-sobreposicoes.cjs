@@ -883,11 +883,12 @@ async function checarPainelDeAprovacoes(page) {
         await mainEval(page, `mainWindow.webContents.send('cli:stream', { type: 'provider_switch_request', kind: 'permission', decisionId: '${id}', runId: '', agentId: 'conversa', parentThreadId: 't', sessionId: 't', fromCliType: 'codex', toCliType: 'codex', toModelId: null, toModelName: 'Codex', rule: 'cli-permission', reason: 'Rodar um comando', permissionDetail: 'npm run build', requestedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 600000).toISOString() })`)
       }
       await page.locator(cabecalho).waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
-      // O lembrete chega com o teclado no terminal: a lista abre e o foco fica onde estava.
-      if (comGaveta) await page.locator('[data-canvas-terminal-drawer] .xterm-helper-textarea').first().focus()
+      // O lembrete chega com o teclado no terminal (o xterm, ou a textarea do PTY falso do smoke): a lista abre e o foco fica.
+      const terminal = '[data-canvas-terminal-drawer] :is(.xterm-helper-textarea, [data-felixo-mock-terminal])'
+      if (comGaveta) await page.locator(terminal).first().focus()
       await mainEval(page, `mainWindow.webContents.send('approvals:window', { slotAt: Date.now() })`)
       await page.waitForSelector(`${cabecalho}[aria-expanded="true"]`, { timeout: INTERACTION_TIMEOUT_MS })
-      const focoNoTerminal = await page.evaluate(() => document.activeElement?.classList.contains('xterm-helper-textarea') ?? false)
+      const focoNoTerminal = await page.evaluate((s) => document.activeElement?.matches(s) ?? false, terminal)
       const medidas = await lerCaixas(page, {
         painel,
         barra: '.felixo-canvas-statusbar',
