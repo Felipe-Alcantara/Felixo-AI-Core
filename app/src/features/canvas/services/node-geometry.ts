@@ -40,7 +40,8 @@ export const NODE_MIN_SIZE: Record<CanvasNodeType, { width: number; height: numb
   notionTasks: { width: 480, height: 320 },
   n8nExecutions: { width: 460, height: 300 },
   drawing: { width: 220, height: 180 },
-  excalidrawDrawing: { width: 360, height: 280 },
+  // O cartão corta o que passa dele: abaixo disto a barra do editor e o menu "More tools" (445×217) não cabem.
+  excalidrawDrawing: { width: 460, height: 340 },
   'cloud-session': { width: 340, height: 320 },
   'claude-api': { width: 360, height: 340 },
 }

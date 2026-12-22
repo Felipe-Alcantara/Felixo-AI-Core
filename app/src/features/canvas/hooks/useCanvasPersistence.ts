@@ -7,6 +7,7 @@ import {
 } from '../services/canvas-storage'
 import { createDebouncedSaveQueue } from '../services/debounced-save-queue'
 import { normalizeLoaded } from '../services/cloud-session-state'
+import { NODE_MIN_SIZE } from '../services/node-geometry'
 import type { CanvasNodeData, CanvasNodeType, PersistedCanvasNode } from '../types'
 
 /** A React Flow node whose `data` is typed as the canvas' own node data. */
@@ -206,6 +207,8 @@ function loadCloudSessionData(raw: CanvasNodeData): CanvasNodeData {
 }
 
 export function toFlowNode(node: PersistedCanvasNode): CanvasFlowNode {
+  // Só o Excalidraw: o mínimo dele subiu, e um bloco gravado menor continuaria com o menu cortado.
+  const min = node.type === 'excalidrawDrawing' ? NODE_MIN_SIZE.excalidrawDrawing : { width: 0, height: 0 }
   return {
     id: node.id,
     type: node.type,
@@ -216,7 +219,7 @@ export function toFlowNode(node: PersistedCanvasNode): CanvasFlowNode {
       ? { parentId: node.parentId, extent: 'parent' as const }
       : {}),
     ...(node.width && node.height
-      ? { width: node.width, height: node.height }
+      ? { width: Math.max(node.width, min.width), height: Math.max(node.height, min.height) }
       : {}),
   }
 }

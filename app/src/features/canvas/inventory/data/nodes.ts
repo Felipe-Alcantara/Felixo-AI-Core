@@ -848,7 +848,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     dependsOn: ['useReactFlow', 'React.lazy(ExcalidrawCanvas)', 'onDataChange (updateNodeData, CanvasView)', 'onLeaveDataChange (persistNodeDataOnLeave, useCanvasPersistence)'],
     tests: [{ file: 'src/features/canvas/components/focus-keyboard-a11y.test.ts' }, { file: 'src/features/canvas/components/block-load-failures.test.ts' }, ...FIXTURE_TESTS, smoke('checarInteracoes'), smoke('checarDesenhoExcalidraw'), unit(`${COMPONENTS}/excalidraw-scene.test.ts`), unit(`${COMPONENTS}/ExcalidrawDrawingNode.saida.test.tsx`)],
     gaps: [],
-    overlap: `${NODE_OVERLAP_BASE} Os menus e diálogos internos do Excalidraw ficam presos ao cartão: num bloco de mínimo 360×280 a barra de ferramentas e os popovers podem ser cortados.`,
+    overlap: `${NODE_OVERLAP_BASE} Os menus e diálogos internos do Excalidraw ficam presos ao cartão: o mínimo de 460×340 comporta a barra de ferramentas e o menu "More tools"; bloco gravado menor abre nesse mínimo.`,
   },
 }
 
@@ -1677,13 +1677,8 @@ export const nodeSurfaces: InventoryElement[] = [
         risk: 'baixo',
         task: '41a91f95-497e-8182-b7f6-eeaf764195c5',
       },
-      {
-        what: 'Medido (checarPopoverDoExcalidrawEmBlocoPequeno, bloco 360×280): o menu "More tools" sai 43 px à esquerda e à direita e 36 px embaixo do cartão e é cortado (o ponto fora do cartão não o alcança); o próprio botão do menu fica 39 px fora da borda direita. Defeito conhecido.',
-        risk: 'baixo',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
     ],
-    overlap: 'Dentro do bloco Excalidraw (nodrag nowheel nopan, h-full); os menus do editor não saem do cartão.',
+    overlap: 'Dentro do bloco Excalidraw (nodrag nowheel nopan, h-full); os menus do editor ficam presos ao cartão, e o mínimo do bloco (460×340) é o que faz o menu "More tools" caber.',
   },
   {
     id: 'arestas-conexoes',
