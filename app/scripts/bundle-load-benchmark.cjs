@@ -129,6 +129,12 @@ function gzipBytes(buffer) {
   return gzipSync(buffer).length
 }
 
+/**
+ * O elkjs (bloco Diagrama) já vem empacotado pelo browserify: `./elk-api.js` é a
+ * chave do mapa de módulos dele, embutida no chunk, e não um arquivo de `assets/`.
+ */
+const EMBEDDED_MODULES = new Set(['./elk-api.js'])
+
 function collectMissingAssetReferences(distDirectory, assetNames) {
   const assetsDirectory = path.join(distDirectory, 'assets')
   const sourcePaths = [
@@ -142,6 +148,7 @@ function collectMissingAssetReferences(distDirectory, assetNames) {
     const source = fs.readFileSync(sourcePath, 'utf8')
     for (const match of source.matchAll(referencePattern)) {
       const reference = match[1]
+      if (EMBEDDED_MODULES.has(reference)) continue
       const resolvedPath = path.resolve(path.dirname(sourcePath), reference.slice(2))
       references.push({
         source: path.relative(distDirectory, sourcePath),

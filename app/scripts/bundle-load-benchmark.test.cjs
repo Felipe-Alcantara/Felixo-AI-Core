@@ -62,6 +62,17 @@ test('bundle inventory separates initial entry from lazy chunks and records gzip
   fs.rmSync(temporaryDirectory, { recursive: true, force: true })
 })
 
+test('referência a asset que falta aparece; módulo embutido do elkjs, não', () => {
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-bundle-referencias-'))
+  fs.mkdirSync(path.join(dist, 'assets'))
+  fs.writeFileSync(path.join(dist, 'index.html'), '<script src="./assets/index-a.js"></script>')
+  fs.writeFileSync(path.join(dist, 'assets', 'index-a.js'), 'import("./sumiu-b.js")')
+  fs.writeFileSync(path.join(dist, 'assets', 'diagrama.worker-c.js'), 'e("./elk-api.js").default;({"./elk-api.js":1})')
+
+  const { missing } = collectBundleAssets(dist).assetReferences
+  assert.deepEqual(missing.map((item) => item.reference), ['./sumiu-b.js'])
+})
+
 test('bundle check requires a lazy JavaScript asset and complete samples', () => {
   const valid = {
     assets: {
