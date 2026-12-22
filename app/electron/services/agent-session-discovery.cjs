@@ -69,6 +69,9 @@ function selectDiscoveryContext(env = {}) {
  * `excludeSessionIds` são conversas que já pertencem a outro terminal do app;
  * elas não concorrem (nem geram falso "ambíguo").
  *
+ * `onlySessionId` é a conversa que o próprio terminal disse usar (status line
+ * do Claude): só ela vale, seja qual for a data do arquivo.
+ *
  * `platform` só muda a regra de caixa do `.project_root` do Gemini; existe
  * para o teste simular o Windows em qualquer sistema.
  *
@@ -85,6 +88,7 @@ async function discoverAgentSession({
   startedAt,
   createdAfter,
   excludeSessionIds,
+  onlySessionId,
   now = Date.now(),
   homeDir = os.homedir(),
   env = {},
@@ -96,11 +100,11 @@ async function discoverAgentSession({
   const referenceAt = anchoredToCreation ? createdAfter : startedAt
   const bounds = {
     cwd,
-    startedAt: referenceAt,
+    startedAt: onlySessionId ? 0 : referenceAt,
     now,
     createdAfter: anchoredToCreation ? createdAfter : null,
   }
-  const request = { cwd, bounds, homeDir, env, platform }
+  const request = { cwd, bounds, homeDir, env, platform, onlySessionId }
 
   const found = await (command === 'codex'
     ? discoverCodexSessions(request)
@@ -111,7 +115,9 @@ async function discoverAgentSession({
       : [])
 
   const excluded = new Set(Array.isArray(excludeSessionIds) ? excludeSessionIds : [])
-  const available = found.filter((candidate) => !excluded.has(candidate.sessionId))
+  const available = found.filter((candidate) =>
+    !excluded.has(candidate.sessionId) && (!onlySessionId || candidate.sessionId === onlySessionId),
+  )
   const candidates = dedupeBySessionId(
     anchoredToCreation ? preferBornAfter(available, createdAfter) : available,
     referenceAt,
@@ -283,7 +289,7 @@ function normalizeGeminiProjectRoot(value, platform) {
   return path.posix.resolve(value)
 }
 
-async function discoverClaudeSessions({ cwd, bounds, homeDir, env }) {
+async function discoverClaudeSessions({ cwd, bounds, homeDir, env, onlySessionId }) {
   const encodedProject = cwd
     .split(path.sep)
     .join('-')
@@ -293,7 +299,7 @@ async function discoverClaudeSessions({ cwd, bounds, homeDir, env }) {
   const root = env.CLAUDE_CONFIG_DIR || path.join(homeDir, '.claude')
   const files = await collectFilesAsync(
     path.join(root, 'projects', encodedProject),
-    (name) => name.endsWith('.jsonl'),
+    (name) => (onlySessionId ? name === `${onlySessionId}.jsonl` : name.endsWith('.jsonl')),
   )
   return readCandidates(files, bounds, (line) => {
     const metadata = readClaudeMetadata(line)

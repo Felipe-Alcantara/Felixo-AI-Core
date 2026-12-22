@@ -34,6 +34,7 @@ const { createAccountCliEnv } = require('./cli-process-manager.cjs')
 const { listCredentialsToUnset } = require('./cli-account-profiles.cjs')
 const { discoverAgentSession, isSafeSessionId, listAgentSessions, selectDiscoveryContext } = require('./agent-session-discovery.cjs')
 const { statuslineFileId } = require('./agent-usage-session-capture.cjs')
+const { currentSessionId } = require('./claude-conversation-transcript.cjs')
 const { normalizeCliVersion } = require('./agent-cli-versions.cjs')
 const { applyGithubSessionEnv } = require('./github-session-env.cjs')
 const { validatePtyAccountSelection, resolveProviderIdForCommand } = require('./pty-account-validation.cjs')
@@ -123,7 +124,7 @@ class PtyProcessManager {
    * @param {(provider: string) => string | null} [dependencies.getCliVersion] - Última versão lida da CLI (`agent-cli-versions.cjs`), gravada junto de cada conversa.
    * @param {((entry: object) => void) | null} [dependencies.logDiagnostic] - Log de diagnóstico do app (`logQaEvent`).
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
@@ -153,6 +154,7 @@ class PtyProcessManager {
     this.outputArchive = outputArchive && typeof outputArchive.append === 'function' ? outputArchive : null
     // Captura de consumo por terminal do Claude (`--settings` + ID do terminal no ambiente).
     this.claudeSessionLaunch = typeof claudeSessionLaunch === 'function' ? claudeSessionLaunch : null
+    this.statuslineSessionsDir = statuslineSessionsDir
   }
 
   /**
@@ -645,6 +647,8 @@ class PtyProcessManager {
       // Onde a CLI deste terminal grava o histórico (pasta do perfil da conta,
       // ou a do login do sistema). Só as variáveis de pasta, nunca o ambiente.
       agentSessionContext: selectDiscoveryContext(env),
+      // A variável só existe com a status line do app ligada neste terminal (a herdada saiu acima).
+      temStatusline: Boolean(this.statuslineSessionsDir && env.FELIXO_PTY_SESSION_ID),
       // Horário do último pedaço de saída; `null` = ainda não imprimiu nada.
       // A cadeia de contas pergunta por ele antes de abrir a continuação de um
       // terminal que ainda está trabalhando.
@@ -1488,13 +1492,23 @@ class PtyProcessManager {
       this.queueAgentSessionDiscoveryAttempt(sessionId, entry)
     }
 
+    // A status line diz qual conversa ESTE terminal usa, e aí a data do arquivo não decide.
+    // Antes de ela falar, só vale conversa nascida depois do spawn: a antiga que o processo
+    // recém-fechado gravou ao sair não é deste terminal.
+    const daStatusline = entry.temStatusline
+      ? currentSessionId({ ptySessionId: sessionId, statuslineSessionsDir: this.statuslineSessionsDir, spawnedAt: entry.spawnedAt })
+      : null
+    const nascidaDepoisDe = createdAfter ?? (entry.temStatusline ? entry.spawnedAt : undefined)
+
     let found = null
     try {
       found = this.discoverAgentSession({
         command: entry.discoveryCommand,
         cwd: entry.cwd,
         startedAt: entry.spawnedAt,
-        ...(createdAfter === undefined ? {} : { createdAfter }),
+        ...(daStatusline
+          ? { onlySessionId: daStatusline }
+          : nascidaDepoisDe === undefined ? {} : { createdAfter: nascidaDepoisDe }),
         excludeSessionIds: this.collectClaimedAgentSessionIds(sessionId),
         now,
         env: entry.agentSessionContext?.env,

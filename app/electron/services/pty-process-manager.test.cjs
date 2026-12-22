@@ -23,6 +23,7 @@ const {
   openCodeArgs,
 } = require('./pty-process-manager.cjs')
 const { GOOGLE_SEM_CONFIRMACAO } = require('./claude-google-connectors.cjs')
+const { discoverAgentSession } = require('./agent-session-discovery.cjs')
 const { createCliAccountStore } = require('./cli-account-store.cjs')
 const { createAccountOutputWatcher } = require('./accounts/account-output-watcher.cjs')
 const { OUTPUT_WATCHER_DEBOUNCE_MS } = require('./accounts/account-chain-constants.cjs')
@@ -1104,6 +1105,53 @@ function criarGerenciadorDeDescoberta(responder = () => null, extras = {}) {
   })
   return { manager, pedidos, relogio }
 }
+
+test('bloco novo do Claude não adota a conversa antiga que outro processo acabou de gravar', async () => {
+  const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-config-'))
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'projeto-'))
+  const statuslineSessionsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'statusline-'))
+  const pasta = path.join(configDir, 'projects', cwd.split(path.sep).join('-').replace(/[^A-Za-z0-9_-]/g, '-'))
+  fs.mkdirSync(pasta, { recursive: true })
+  const gravar = (id) => fs.appendFileSync(path.join(pasta, `${id}.jsonl`), `${JSON.stringify({ type: 'mode', sessionId: id })}\n`)
+  const statusline = (bloco, agentSessionId) => fs.writeFileSync(path.join(statuslineSessionsDir, `${bloco}.json`), JSON.stringify({ measuredAt: new Date().toISOString(), agentSessionId }))
+  const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  const manager = new PtyProcessManager({
+    spawnPty: createFakePty().spawnPty,
+    platform: fakePosixPlatform,
+    claudeSessionLaunch: () => ({ settingsPath: '/dados/session-settings.json' }),
+    statuslineSessionsDir,
+    discoverAgentSession: (pedido) => discoverAgentSession({ ...pedido, env: { CLAUDE_CONFIG_DIR: configDir } }),
+  })
+  const recebidas = {}
+  const abrir = (bloco) => manager.spawn(bloco, { command: 'claude', args: [], cwd, onSession: (referencia) => { recebidas[bloco] = referencia.sessionId } })
+  const chegada = async (bloco) => {
+    for (let vez = 0; vez < 50 && !recebidas[bloco]; vez += 1) await esperar(100)
+    return recebidas[bloco]
+  }
+
+  try {
+    gravar('conversa-antiga-1')
+    await esperar(1_100) // mais velha que a folga da data de criação
+    gravar('conversa-antiga-1') // o processo fechado há pouco grava o custo ao sair
+    abrir('canvas-novo')
+    await esperar(600)
+    assert.equal(recebidas['canvas-novo'], undefined, 'a conversa antiga não é deste bloco')
+
+    // A status line diz a conversa do bloco: outra nascida na mesma pasta não passa por ela.
+    statusline('canvas-novo', 'conversa-nova-2')
+    gravar('conversa-de-fora-3')
+    await esperar(600)
+    gravar('conversa-nova-2')
+    assert.equal(await chegada('canvas-novo'), 'conversa-nova-2')
+
+    // Escolhida no seletor do /resume: nasceu antes do bloco, e a status line é que a aponta.
+    abrir('canvas-seletor')
+    statusline('canvas-seletor', 'conversa-antiga-1')
+    assert.equal(await chegada('canvas-seletor'), 'conversa-antiga-1')
+  } finally {
+    manager.killAll({ force: true })
+  }
+})
 
 test('a descoberta reabre quando a primeira mensagem chega depois da janela do spawn, ancorada nela', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })

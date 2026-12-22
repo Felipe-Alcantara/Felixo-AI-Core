@@ -1409,6 +1409,14 @@ mesma `sessionId` em dois arquivos conta uma vez. No Gemini, o
 `.project_root` é comparado como o próprio Gemini normaliza (`path.resolve`, e
 minúsculas no win32); antes, a descoberta do Gemini nunca casava no Windows.
 
+**A status line diz qual conversa é a do bloco.** Num terminal do Claude com a
+status line do app, o `session_id` que ela grava vale mais que a data dos
+arquivos: a descoberta só aceita essa conversa (`onlySessionId`), inclusive a
+escolhida no seletor do `/resume`, nascida antes do bloco. Enquanto ela não
+fala, só vale conversa nascida depois do spawn. Sem isso, um bloco aberto logo
+depois de fechar outro na mesma pasta ficava com a conversa do fechado (a CLI
+grava no arquivo ao sair) e a retomada abria a conversa errada.
+
 A descoberta roda no processo principal, a cada 250 ms enquanto a janela está
 aberta, e por isso lê o disco de forma assíncrona, com 32 `stat` por vez: com
 milhares de rollouts, a varredura síncrona congelava a janela do app. Há uma

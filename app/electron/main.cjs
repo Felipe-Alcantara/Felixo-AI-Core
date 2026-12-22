@@ -1345,6 +1345,7 @@ app.whenReady().then(async () => {
     manager: new PtyProcessManager({
       spawnPty: devtoolsFakeCliPty?.createFakeCliPtyFactory(),
       claudeSessionLaunch: (context) => claudeStatusline.sessionLaunch({ ...context, gmailComEnvio: readGmailComEnvio(settingsRepository) }),
+      statuslineSessionsDir: claudeStatusline.sessionsDir,
       getCliVersion: (provider) => agentCliVersions.peek(provider),
       validateAccount: validatePtyAccount,
       buildAccountEnv: (accountId, providerId) =>
