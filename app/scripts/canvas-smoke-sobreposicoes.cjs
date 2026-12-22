@@ -46,11 +46,7 @@ const VIEWPORTS_DOS_RISCOS = [
  * `when` restringe o caso; sem `when`, vale em todos. Nada aqui é genérico: cada entrada
  * diz exatamente qual caso medido já está confirmado como defeito.
  */
-const DEFEITOS_CONHECIDOS = [
-  // Medido em 20/11/2026 (320 a 1280 px, janela escondida): o menu do Excalidraw sai do cartão de 360x280.
-  { risco: 'excalidraw-popover-em-bloco-pequeno', tipo: 'popover-cortado-pelo-cartao', task: TASK_SOBREPOSICOES },
-  { risco: 'excalidraw-popover-em-bloco-pequeno', tipo: 'botao-do-editor-fora-do-cartao', task: TASK_SOBREPOSICOES },
-]
+const DEFEITOS_CONHECIDOS = []
 
 /** Fixture dos cenários: um grupo grande, um arquivo baixo, agentes e uma Página Web. */
 const NO_GRUPO = {
@@ -1056,8 +1052,8 @@ async function checarTerminalMinimoComRetomada(page) {
 
 /**
  * Risco: `nodes.ts` → popovers e menus do Excalidraw ficam presos ao cartão `overflow-hidden`: num bloco pequeno
- * (360×280, o mínimo) são cortados. Abre o menu "More tools" e mede o que fica fora do cartão e se o ponto
- * fora do cartão ainda alcança o menu.
+ * são cortados. Grava um bloco com 360×280 (o mínimo antigo, que o app abre no mínimo atual), abre o menu
+ * "More tools" e mede o que fica fora do cartão e se o ponto fora do cartão ainda alcança o menu.
  */
 async function checarPopoverDoExcalidrawEmBlocoPequeno(page) {
   const caso = { width: 1280, height: 800 }
