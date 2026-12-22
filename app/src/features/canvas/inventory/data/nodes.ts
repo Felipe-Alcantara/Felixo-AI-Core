@@ -1736,7 +1736,7 @@ export const nodeSurfaces: InventoryElement[] = [
     states: {
       normal: 'Editor Excalidraw com a cena inicial; cada onChange entrega elements + viewBackgroundColor ao bloco.',
       empty: 'Cena inicial nula: elementos vazios e fundo #ffffff.',
-      denied: 'Link fora dos 14 domínios do Excalidraw (ou http) é recusado pelo validateEmbeddable (isExcalidrawEmbedLink); o link recusado mostra aviso em português (trocado no build por scripts/excalidraw-texts.cjs); o link aceito vira frame limitado pelo frame-src da CSP. X, Reddit e Gist montam em IsolatedEmbedFrame (sandbox sem allow-same-origin).',
+      denied: 'Link fora dos 14 domínios do Excalidraw (ou http) é recusado pelo validateEmbeddable (isExcalidrawEmbedLink); o link recusado mostra aviso em português (trocado no build por scripts/excalidraw-texts.cjs); o link aceito vira frame limitado pelo frame-src da CSP. Reddit e Gist montam em IsolatedEmbedFrame (sandbox sem allow-same-origin); post do X, link.excalidraw.com/l/ e endereço antigo do val.town viram cartão com "Abrir no navegador" (ficariam em branco).',
     },
     controls: [],
     persistence: ['nenhuma própria: o ExcalidrawDrawingNode grava data.scene'],
@@ -1746,17 +1746,13 @@ export const nodeSurfaces: InventoryElement[] = [
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarPopoverDoExcalidrawEmBlocoPequeno' },
       unit('scripts/renderer-csp.test.cjs'),
       unit('scripts/excalidraw-embeds.test.cjs'),
+      unit('electron/services/embed-frame-headers.test.cjs'),
       unit('src/features/canvas/components/ExcalidrawCanvas.test.tsx'),
       unit('src/features/canvas/services/excalidraw-embeds.test.ts'),
       unit('scripts/excalidraw-fonts.test.cjs'),
       unit('scripts/excalidraw-texts.test.cjs'),
     ],
     gaps: [
-      {
-        what: 'Os embeds do Excalidraw (14 domínios, decisão de 17/11) só foram validados por teste; falta ver cada host carregando no app, sem violação de frame-src.',
-        risk: 'médio',
-        task: '41b91f95-497e-8109-9ae0-e01470ee50d4',
-      },
       {
         what: 'O export embute a face inteira da fonte: o worker de subset quebra no build (document is not defined) e, na thread principal, a CSP recusa o WASM do subset (script-src eval, "Skipped glyph subsetting").',
         risk: 'baixo',
