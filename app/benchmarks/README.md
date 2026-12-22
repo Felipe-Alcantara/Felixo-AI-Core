@@ -221,13 +221,13 @@ bancada só funciona em commits a partir de 04/11/2026 (o PTY roteirizado e o
 
 Sintoma: na fase `native-pty` com 20 sessões, no Windows, uma ou mais sessões
 param no meio (por exemplo, 1.251 de 2.000 linhas) enquanto as outras terminam.
-O `--check` trata isso como aviso (quarentena de `native count=20` em `win32`,
-decisão de 26/09/2026): o resto da bancada continua bloqueando.
+O `--check` reprova quando isso acontece, como em qualquer outro sistema e
+`count`.
 
 **Frequência no `Nightly`** (artefatos `medicoes-windows-latest`, 20/10 a
 03/11/2026): 7 das 15 noites perderam saída no `count=20`. Nos outros três
-sistemas e nos outros `count` do Windows foram 0 em 225 fases. A quarentena
-esconde isso: o Nightly fica verde.
+sistemas e nos outros `count` do Windows foram 0 em 225 fases. Na época uma
+quarentena fazia a perda virar só um aviso, e o Nightly ficava verde.
 
 **O que a perda é.** Desde 04/11/2026, quando uma sessão para antes do fim, o
 relatório grava em `forensics` o pid, se o filho segue vivo e recebeu `onExit`,
@@ -269,10 +269,12 @@ tentativas (16%) contra 2 de 63 (3%) com o `spawn` cru (Fisher p = 0,018), e um
 job de oito rodadas ficou pendurado. É um sinal sobre o `kill()` do app que
 merece medida própria.
 
-**Quarentena.** Continua. Sai quando 10 Nightlies seguidos tiverem o
-`native count=20` do Windows completo (`linesBySession` com 2.000 em todas as
-sessões em `terminal-scrollback-windows-latest.json`); se voltar a perder, o
-`forensics` do mesmo arquivo diz como.
+**Quarentena.** Valeu de 26/09 a 22/12/2026. Saiu depois de o `native count=20`
+do Windows vir completo (`linesBySession` com 2.000 ou mais nas 20 sessões) nas
+44 execuções do `Nightly` que mediram a fase entre 05/11 e 21/12/2026, inclusive
+as 10 agendadas mais recentes, seguidas. Outras 8 execuções do período pararam
+antes da bancada de scrollback e não mediram nada. Se a perda voltar, o
+`forensics` de `terminal-scrollback-windows-latest.json` diz como.
 
 **Não medido.** O mecanismo dentro do ConPTY (por que a leitura para num limite
 de 4 KiB); se o app real, com 20 agentes e outro trabalho criando processos ao
