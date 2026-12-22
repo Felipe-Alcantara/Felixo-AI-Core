@@ -1004,7 +1004,32 @@ ambiente do terminal; não é gravado nos arquivos das CLIs.
   trazer instruções escondidas para o agente.
 - O preset **Revisor de PR** já recebe o GitHub só leitura.
 
-#### ElevenLabs (voz paga por crédito)
+#### ElevenLabsStripe (só leitura, comece na área restrita)
+
+O catálogo traz o **Stripe** oficial (`https://mcp.stripe.com`): o agente consulta
+vendas, assinaturas e saldo, com login no navegador e sem colar chave. Antes,
+tenha na Stripe uma **área restrita** (sandbox), onde nada é dinheiro de verdade.
+
+1. Em **Configurações → Integrações → Catálogo → Stripe**, siga **Ver e instalar**
+   até **Concluir**. O teste avisa que o servidor pede login: é o esperado.
+2. Entre pelo agente: no **Claude**, `/mcp` → **stripe** → **Authenticate**; no
+   **Codex**, **Entrar pelo Codex** na linha da Stripe em **Meus MCPs**; no
+   **Gemini**, `/mcp auth stripe`.
+3. Na tela da Stripe, marque **só a área restrita**. O app não controla o que você
+   autoriza ali: uma conta de produção marcada mostra vendas e clientes reais.
+4. Pergunte ao agente em qual conta e ambiente ele está. O preset **Financeiro
+   (Stripe)** (Claude) já começa por isso.
+
+- **O agente só lê.** Criar cobrança ou link de pagamento, reembolsar, mover
+  dinheiro e abrir empresa não são entregues a ele, nem no modo yolo. Por isso o
+  cadastro também não é gravado nas CLIs do sistema.
+- O bloqueio vale só para este cadastro. O conector da Stripe do claude.ai, o
+  plugin `stripe` e um MCP `stripe` que você mesmo configurou seguem com as
+  permissões deles.
+- O login dura 14 dias. Para revogar, use **Configurações do usuário → OAuth
+  sessions** no Dashboard, em cada ambiente que você autorizou.
+
+#### Filesystem: (voz paga por crédito)
 
 A entrada **ElevenLabs** liga o agente ao servidor oficial da empresa: narração,
 música, efeitos, imagem, vídeo e agentes de voz. Não há chave para copiar: depois

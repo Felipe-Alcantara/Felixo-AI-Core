@@ -10,6 +10,7 @@ const { createMcpRegistry } = require('./mcp-registry.cjs')
 const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
 const { claudeInjection, codexInjection } = require('./mcp-injection.cjs')
+const { geminiServers } = require('./gemini-home.cjs')
 
 const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
@@ -49,10 +50,11 @@ const SEGREDO = { OBS_PASSWORD: 'senha-da-live' }
 
 test('lista as entradas que acompanham o app, ainda não instaladas', () => {
   const { catalog } = montar()
-  assert.deepEqual(
-    catalog.list().map((item) => [item.entrada.felixo.id, item.instalado, item.compativel]),
-    [['elevenlabs', false, true], ['fetch', false, true], ['filesystem', false, true], ['github', false, true], ['google-flow', false, true], ['obs', false, true], ['zernio', false, true]],
-  )
+  // Pela pasta, e não por uma lista escrita aqui: cada MCP novo mudaria este teste.
+  const arquivos = fs.readdirSync(getBundledMcpCatalogDir()).filter((nome) => nome.endsWith('.json')).map((nome) => nome.slice(0, -'.json'.length))
+  assert.ok(arquivos.includes('obs'))
+  assert.deepEqual(catalog.list().map((item) => item.entrada.felixo.id).sort(), arquivos.sort())
+  assert.ok(catalog.list().every((item) => item.instalado === false))
 })
 
 test('preparar, testar e concluir: só no fim o MCP entra no registro, com o segredo no cofre', async () => {
@@ -175,6 +177,29 @@ test('ElevenLabs: o que apaga, publica voz para gente ou clona voz não entra na
     assert.match(claude, new RegExp(`mcp__elevenlabs__${nome}(,|$)`), `claude: ${nome}`)
     assert.ok(codex.includes(`"${nome}"`), `codex: ${nome}`)
   }
+})
+
+test('Stripe: nenhum dos três agentes recebe ferramenta que escreve, e o cadastro não vai para as CLIs', async () => {
+  const { catalog, registry } = montar()
+  await catalog.preparar('stripe')
+  await catalog.concluir('stripe')
+  // Nem a edição pela tela de "Meus MCPs" solta o bloqueio ou leva o MCP às CLIs.
+  const { ferramentasForaDaSessao, ...semTrava } = registry.list()[0]
+  await registry.save({ ...semTrava, gravarNasClis: true })
+  const [server] = registry.resolve(['stripe'])
+  assert.equal(server.url, 'https://mcp.stripe.com/')
+  assert.equal(server.gravarNasClis, false)
+  assert.deepEqual(server.segredos, [])
+
+  const claude = claudeInjection([server], 'sessao.json').args.join(' ')
+  const codex = codexInjection([server]).args.join(' ')
+  const { excludeTools } = geminiServers([server]).mcpServers.stripe
+  for (const tool of ['stripe_api_write', 'atlas_company_formation', 'send_money', 'transfer_money']) {
+    assert.ok(claude.includes(`mcp__stripe__${tool}`), `Claude ${tool}`)
+    assert.match(codex, new RegExp(`disabled_tools=.*"${tool}"`), `Codex ${tool}`)
+    assert.ok(excludeTools.includes(tool), `Gemini ${tool}`)
+  }
+  assert.equal(ferramentasForaDaSessao.includes('stripe_api_read'), false)
 })
 
 test('a limpeza da abertura apaga sobra de instalação e preserva a que está em uso', async () => {

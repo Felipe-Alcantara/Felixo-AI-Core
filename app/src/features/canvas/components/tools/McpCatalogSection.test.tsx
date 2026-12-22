@@ -11,13 +11,14 @@ const FETCH = require('../../../../../resources/mcp-catalogo/fetch.json') as Mcp
 const FILESYSTEM = require('../../../../../resources/mcp-catalogo/filesystem.json') as McpCatalogEntry
 const OBS = require('../../../../../resources/mcp-catalogo/obs.json') as McpCatalogEntry
 const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as McpCatalogEntry
+const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
 const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp']) {
   const items = (): McpCatalogItem[] =>
-    [OBS, ZERNIO, GITHUB].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
+    [OBS, ZERNIO, GITHUB, STRIPE].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
   const api = {
     list: vi.fn(async () => ({ ok: true, items: items() })),
     prepare: vi.fn(async () => ({ ok: true })),
@@ -139,7 +140,7 @@ describe('catálogo de MCPs (tela)', () => {
     await act(async () => {})
     await clicar('Ver e instalar ElevenLabs')
     const tela = screen.getByRole('group', { name: 'Instalação de ElevenLabs' }).textContent ?? ''
-    for (const trecho of ['gasta créditos', 'não tem teto', 'não recebe: agents_delete', 'No Gemini', 'não é gravado nos arquivos das CLIs']) {
+    for (const trecho of ['gasta créditos', 'não tem teto', 'nem no modo yolo: agents_delete', 'No Gemini', 'nada é gravado nos arquivos das CLIs']) {
       expect(tela).toContain(trecho)
     }
     expect(tela).not.toContain('com a senha em texto')
@@ -148,6 +149,25 @@ describe('catálogo de MCPs (tela)', () => {
     expect(screen.getByText(/digite \/mcp no terminal/)).toBeTruthy()
     expect(screen.getByText(/Entrar pelo Codex/)).toBeTruthy()
     expect(document.querySelector('input[type="password"]')).toBeNull()
+  })
+
+  it('Stripe: diz o que não chega ao agente, não pede chave e ensina o login dos três', async () => {
+    montar()
+    await act(async () => {})
+    await clicar('Ver e instalar Stripe')
+    const antes = screen.getByRole('group', { name: 'Instalação de Stripe' }).textContent ?? ''
+    expect(antes).toContain('O app não entrega ao agente, nem no modo yolo: stripe_api_write')
+    expect(antes).toContain('nada é gravado nos arquivos das CLIs')
+    expect(antes).not.toContain('com a senha em texto')
+    expect(antes).not.toContain('ferramentas agem fora do app')
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(document.querySelector('input[type="password"]')).toBeNull()
+    const depois = screen.getByRole('group', { name: 'Instalação de Stripe' }).textContent ?? ''
+    for (const trecho of ['marque só uma área restrita', '/mcp auth stripe', 'escolha “stripe” e Authenticate', 'Entrar pelo Codex']) {
+      expect(depois).toContain(trecho)
+    }
   })
 
   it('avisa a versão nova com o link do que mudou, sem atualizar nada', async () => {
