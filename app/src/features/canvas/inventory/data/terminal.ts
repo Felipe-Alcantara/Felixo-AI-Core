@@ -1637,7 +1637,7 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'terminal',
     owner: 'src/features/canvas/components/AgentWebpageInspectCard.tsx',
     states: {
-      normal: 'Pedido mais antigo com origem, endereço da página (sem query nem hash), perfil do bloco, o que o agente recebe e "+N na fila". Montado no App.',
+      normal: 'Pedido mais antigo com origem, endereço da página (sem query nem hash; acompanha a navegação e o bloco abrindo ou fechando), perfil do bloco, o que o agente recebe e "+N na fila". Montado no App.',
       empty: 'Sem pedido pendente: não renderiza.',
       pending: 'busy ou nos 600 ms depois de trocar de pedido (BROWSER_REQUEST_ARM_MS): botões desabilitados.',
       error: 'Decisão recusada ou webContents que não é webview da janela: role="alert" preso ao pedido que falhou.',
@@ -1665,6 +1665,7 @@ export const terminalSurfaces: InventoryElement[] = [
     tests: [
       { file: 'electron/services/agent-webpage-inspect-ipc-handlers.test.cjs' },
       { file: 'src/features/canvas/services/webpage-guest-registry.test.ts' },
+      { file: 'src/features/canvas/components/AgentWebpageCards.test.tsx' },
     ],
     gaps: [],
     overlap: 'fixed inset-x-0 bottom-4 z-50, centralizado (max-w-md), pointer-events só no cartão; embaixo para não cobrir o cartão de abertura (top-4). data-felixo-floating-layer. Não rouba o foco.',
@@ -1675,7 +1676,7 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'terminal',
     owner: 'src/features/canvas/components/AgentWebpageActCard.tsx',
     states: {
-      normal: 'Pedido mais antigo com origem, endereço da página (sem query nem hash), perfil do bloco, o que o agente quer (clicar em x,y ou digitar N caracteres, nunca o texto) e "+N na fila". Montado no App.',
+      normal: 'Pedido mais antigo com origem, endereço da página (sem query nem hash; acompanha a navegação e o bloco abrindo ou fechando), perfil do bloco, o que o agente quer (clicar em x,y ou digitar N caracteres, nunca o texto) e "+N na fila". Montado no App.',
       empty: 'Sem pedido que precise da pessoa: não renderiza. Dentro da sessão curta o main atende sozinho e o cartão não aparece.',
       pending: 'busy ou nos 600 ms depois de trocar de pedido ou de estado do campo: botões desabilitados.',
       error: 'Decisão recusada, confirmação faltando ou webContents que não é webview da janela: role="alert" preso ao pedido.',
@@ -1700,7 +1701,10 @@ export const terminalSurfaces: InventoryElement[] = [
     persistence: ['processo principal: fila de pedidos (pasta agent-requests; o texto digitado é apagado no desfecho); a sessão curta só na memória do app'],
     ipc: ['agent-webpage-act:list-requests', 'agent-webpage-act:decide', 'agent-webpage-act:requests'],
     dependsOn: ['agent-browser-request', 'webpage-guest-registry', 'floating-layer', 'window.felixo.canvas'],
-    tests: [{ file: 'electron/services/agent-webpage-act-ipc-handlers.test.cjs' }],
+    tests: [
+      { file: 'electron/services/agent-webpage-act-ipc-handlers.test.cjs' },
+      { file: 'src/features/canvas/components/AgentWebpageCards.test.tsx' },
+    ],
     gaps: [],
     overlap: 'fixed inset-x-0 bottom-28 z-50, centralizado (max-w-md), pointer-events só no cartão; acima do cartão de olhar (bottom-4). data-felixo-floating-layer. Não rouba o foco.',
   },

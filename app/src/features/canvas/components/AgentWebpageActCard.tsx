@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouse
 import { MousePointerClick, X } from 'lucide-react'
 
 import { BROWSER_REQUEST_ARM_MS, isRepeatedClick } from './agent-browser-request'
-import { describeGuestAddress, findWebpageGuest } from '../services/webpage-guest-registry'
+import { describeGuestAddress, useWebpageGuest } from '../services/webpage-guest-registry'
 import type { CanvasAgentWebpageActRequest } from '../types'
 
 const BUTTON_CLASS =
@@ -80,9 +80,10 @@ export function AgentWebpageActCard() {
     [load],
   )
 
+  const guest = useWebpageGuest(request?.idDoElemento)
+
   if (!request) return null
 
-  const guest = findWebpageGuest(request.idDoElemento)
   const sensivel = request.campoSensivel
   const what =
     request.tipo === 'clicar'

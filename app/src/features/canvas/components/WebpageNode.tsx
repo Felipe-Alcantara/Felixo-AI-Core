@@ -32,7 +32,7 @@ import {
   staleGuests,
 } from '../services/webview-mount'
 import { WebviewProfileMenu } from './WebviewProfileMenu'
-import { registerWebpageGuest } from '../services/webpage-guest-registry'
+import { notifyWebpageGuests, registerWebpageGuest } from '../services/webpage-guest-registry'
 import { formatSessionTime, useWebpageActSession } from '../hooks/useWebpageActSession'
 import { describeWebviewProfile, partitionForWebviewProfile } from '../services/webview-profile'
 import { useWebviewProfiles } from '../hooks/useWebviewProfiles'
@@ -279,6 +279,7 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
       setAddressInput(url)
       setAddressError(null)
       syncHistoryState()
+      notifyWebpageGuests()
       // Só vira `src` de remount (e dado salvo) o que o processo principal
       // aceita anexar. Um hash acima do limite, credenciais ou o about:blank
       // de um popup ficam só na página aberta; o bloco guarda a última URL

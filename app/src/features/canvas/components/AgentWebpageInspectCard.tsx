@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouse
 import { Eye, X } from 'lucide-react'
 
 import { BROWSER_REQUEST_ARM_MS, isRepeatedClick } from './agent-browser-request'
-import { describeGuestAddress, findWebpageGuest } from '../services/webpage-guest-registry'
+import { describeGuestAddress, useWebpageGuest } from '../services/webpage-guest-registry'
 import type { CanvasAgentWebpageInspectRequest } from '../types'
 
 const BUTTON_CLASS =
@@ -76,10 +76,11 @@ export function AgentWebpageInspectCard() {
     [load],
   )
 
+  // O endereço de agora, não o de quando o bloco abriu: o cartão acompanha a página.
+  const guest = useWebpageGuest(request?.idDoElemento)
+
   if (!request) return null
 
-  // Lido a cada render do cartão: o endereço de agora, não o de quando o bloco abriu.
-  const guest = findWebpageGuest(request.idDoElemento)
   const what =
     request.tipo === 'captura' ? 'tirar uma captura de tela de' : request.tipo === 'logs'
       ? 'ler as mensagens do console e as navegações de'
