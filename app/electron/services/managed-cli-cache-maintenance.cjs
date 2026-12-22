@@ -17,10 +17,15 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const spawnChildProcess = require('cross-spawn')
+const platformAdapter = require('../core/platform/index.cjs')
 const { createNodeEnv } = require('../core/node-runtime.cjs')
+const { runCommand } = require('./managed-cli-installer.cjs')
 
 /** Teto do cache offline do npm — CLIs oficiais são pequenas; isto dá espaço para várias versões de várias CLIs sem crescer sem limite. */
 const DEFAULT_CACHE_BUDGET_BYTES = 200 * 1024 * 1024
+
+/** A rodada de instalação espera a limpeza: sem prazo, um npm travado a seguraria até o app reabrir. */
+const CACHE_CLEAN_TIMEOUT_MS = 3 * 60 * 1000
 
 /**
  * Soma recursiva do tamanho de todos os arquivos sob `dir`. Devolve 0 se a
@@ -67,8 +72,11 @@ function measureDirectorySize(dir, fileSystem = fs) {
  * @param {Record<string, string>} options.env
  * @param {number} [options.maxBytes]
  * @param {typeof fs} [options.fileSystem]
+ * @param {AbortSignal} [options.signal] - Cancela a limpeza e encerra a árvore.
+ * @param {number} [options.timeoutMs]
  * @param {Function} [options.spawn] - Injetável nos testes.
- * @returns {Promise<{ pruned: boolean, sizeBytes: number, message: string }>}
+ * @param {Function} [options.killTree] - Injetável nos testes.
+ * @returns {Promise<{ pruned: boolean, failed?: true, sizeBytes: number, message: string }>}
  */
 async function pruneNpmCacheIfOverBudget({
   cacheDir,
@@ -77,7 +85,10 @@ async function pruneNpmCacheIfOverBudget({
   env,
   maxBytes = DEFAULT_CACHE_BUDGET_BYTES,
   fileSystem = fs,
+  signal,
+  timeoutMs = CACHE_CLEAN_TIMEOUT_MS,
   spawn = spawnChildProcess,
+  killTree,
 }) {
   const sizeBytes = measureDirectorySize(cacheDir, fileSystem)
 
@@ -85,28 +96,32 @@ async function pruneNpmCacheIfOverBudget({
     return { pruned: false, sizeBytes, message: `Cache offline em ${sizeBytes} bytes, dentro do orçamento.` }
   }
 
-  const result = await new Promise((resolve) => {
-    // `nodeExecutable` é o exe do app: sem o modo Node ele ignora o npm e abre
-    // uma segunda janela do Felixo (medido em 29/10/2026, a cada abertura que
-    // atualizava uma CLI com o cache acima do orçamento).
-    const child = spawn(
-      nodeExecutable,
-      [npmCliPath, 'cache', 'clean', '--force', '--cache', cacheDir, '--loglevel=error'],
-      { env: createNodeEnv(env) },
-    )
-    let stderr = ''
-    child.stderr?.on('data', (chunk) => {
-      stderr += String(chunk)
-    })
-    child.on('error', (error) => resolve({ ok: false, stderr: error.message }))
-    child.on('close', (code) => resolve({ ok: code === 0, stderr }))
+  // `nodeExecutable` é o exe do app: sem o modo Node ele ignora o npm e abre
+  // uma segunda janela do Felixo (medido em 29/10/2026, a cada abertura que
+  // atualizava uma CLI com o cache acima do orçamento).
+  const result = await runCommand({
+    command: nodeExecutable,
+    args: [npmCliPath, 'cache', 'clean', '--force', '--cache', cacheDir, '--loglevel=error'],
+    env: createNodeEnv(env),
+    signal,
+    spawn,
+    timeoutMs,
+    platformName: platformAdapter.name,
+    killTree,
+    failureMessage: 'npm cache clean',
   })
 
   if (!result.ok) {
+    const reason = result.timedOut
+      ? 'passou do tempo limite'
+      : result.cancelled
+        ? 'foi cancelada'
+        : `falhou: ${result.stderr || result.message}`
     return {
       pruned: false,
+      failed: true,
       sizeBytes,
-      message: `Cache offline em ${sizeBytes} bytes, passou do orçamento de ${maxBytes} bytes, mas a limpeza falhou: ${result.stderr.trim()}`,
+      message: `Cache offline em ${sizeBytes} bytes, passou do orçamento de ${maxBytes} bytes, mas a limpeza ${reason}`,
     }
   }
 
