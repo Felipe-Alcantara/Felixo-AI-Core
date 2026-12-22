@@ -558,6 +558,50 @@
     margin-block: calc((1lh - 13px) / 2);
   }
 
+  /* Áudio e vídeo: abaixo de 280px (nascem com 260) o rodapé fica numa linha só, para sobrar altura para o tocador. */
+  .felixo-canvas-card-file:has(.felixo-midia) {
+    container: felixo-bloco-baixo / size;
+  }
+
+  @container felixo-bloco-baixo (height < 17.5rem) {
+    .felixo-agentes-ligados {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .felixo-agentes-ligados > div {
+      margin-block: 0;
+    }
+
+    .felixo-agentes-ligados > p {
+      display: none;
+    }
+
+    .felixo-agentes-ligados > ul {
+      order: 1;
+      width: 100%;
+      max-height: 3rem;
+      overflow-y: auto;
+    }
+
+    .felixo-agentes-ligados > div + :is(p, ul) + div {
+      margin-left: auto;
+    }
+
+    /* O botão foi para a direita: o menu dele abre para dentro do bloco. */
+    .felixo-agentes-ligados > div + :is(p, ul) + div > div {
+      right: 0;
+      left: auto;
+    }
+  }
+
+  @container felixo-bloco-baixo (height < 12rem) {
+    .felixo-midia {
+      padding: 0.375rem 0.75rem;
+    }
+  }
+
   .felixo-notice-action {
     border-radius: var(--radius-md);
     font-weight: 600;

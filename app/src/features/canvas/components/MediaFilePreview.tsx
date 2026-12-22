@@ -57,7 +57,7 @@ export function MediaFilePreview({ kind, path }: MediaFilePreviewProps) {
   }
 
   return (
-    <div className="nodrag nowheel nopan flex min-h-0 flex-1 flex-col items-stretch justify-center gap-2 p-3">
+    <div className="felixo-midia nodrag nowheel nopan flex min-h-0 flex-1 flex-col items-stretch justify-center-safe gap-2 overflow-y-auto p-3">
       {current.url &&
         (kind === 'video' ? (
           <video

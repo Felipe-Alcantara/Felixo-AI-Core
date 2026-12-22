@@ -419,7 +419,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
       */}
       {isExternal ? (
         <div
-          className="nodrag truncate border-b border-white/10 bg-white/4 px-2 py-1 text-[11px] text-(--f-core-secondary)"
+          className="nodrag shrink-0 truncate border-b border-white/10 bg-white/4 px-2 py-1 text-[11px] text-(--f-core-secondary)"
           title={absolutePath || filePath}
         >
           {absolutePath || 'Referência local indisponível — selecione reparar.'}
@@ -504,7 +504,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
         <>
           <MediaFilePreview kind={mediaKind} path={filePath} />
           {nodeData.temporary && (
-            <div className="nodrag flex flex-wrap items-center gap-2 px-3 pb-2">
+            <div className="nodrag flex shrink-0 flex-wrap items-center gap-2 px-3 pb-2">
               <RemoveTemporaryButton disabled={!filePath} onClick={() => void removeTemporaryImage()} />
               {imageActionFeedback && (
                 <span role="alert" className="text-[10px] text-theme-error">
@@ -877,7 +877,7 @@ function LinkedAgentsPanel({
   onUnlink,
 }: LinkedAgentsPanelProps) {
   return (
-    <div className="nodrag relative mt-auto border-t border-white/10 bg-white/4 px-2 py-1.5 text-[11px]">
+    <div className="felixo-agentes-ligados nodrag relative mt-auto shrink-0 border-t border-white/10 bg-white/4 px-2 py-1.5 text-[11px]">
       <div className="mb-1 flex items-center gap-1 text-(--f-core-white-soft)">
         <Link2 size={11} />
         <span>Agentes ligados</span>
