@@ -72,7 +72,8 @@ function abrir(server) {
 test('Chrome DevTools de verdade: saúde com captura, console, cookie apagado, medição e Lighthouse, file: recusado e dois agentes juntos', { skip, timeout: 180_000 }, async () => {
   const pagina = http.createServer((_pedido, resposta) => {
     resposta.writeHead(200, { 'content-type': 'text/html', 'set-cookie': 'sessao=SEGREDO-DO-COOKIE; Path=/' })
-    resposta.end('<!doctype html><title>e2e</title><script>console.log("linha-do-console")</script>')
+    // O título visível é o que dá um LCP para a medição.
+    resposta.end('<!doctype html><title>e2e</title><h1>Pagina de teste</h1><script>console.log("linha-do-console")</script>')
   })
   await new Promise((ok) => pagina.listen(0, '127.0.0.1', ok))
   const url = `http://127.0.0.1:${pagina.address().port}/`
