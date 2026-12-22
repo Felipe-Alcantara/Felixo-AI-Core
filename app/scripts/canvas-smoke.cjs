@@ -1564,12 +1564,18 @@ async function checarJanelaEncaixada(page, { exigir, falhar }) {
 
     // Ctrl+Alt+Shift+M de dentro da janela encaixada devolve o foco ao Felixo.
     const voltar = { keys: [0x11, 0x12, 0x10, 0x4d] }
-    // A pessoa clica na barra de título da janela encaixada.
+    // A pessoa clica na barra de título da janela encaixada. Onde o runner não deixa o clique de mentira
+    // ativar a janela, o pedido vai pelas filas de entrada juntas: o que se prova é o atalho, não o clique.
+    const focado = async () => (await lab.call('foreground')) === alvo
     const clicarNoAlvo = async () => {
       await lab.call('front', { hwnd: alvo })
       const janela = await estado()
-      await lab.call('click', { x: janela.x + Math.round(janela.width / 2), y: janela.y + 12 })
-      await exigir(async () => (await lab.call('foreground')) === alvo, 'não foi possível focar a janela de teste')
+      const ponto = { x: janela.x + Math.round(janela.width / 3), y: janela.y + 12 }
+      await lab.call('click', ponto)
+      if (await esperarAte(focado, { timeoutMs: 3_000 })) return
+      console.log('[canvas-smoke] mesa: o clique não ativou a janela de teste', JSON.stringify({ alvo, app: app.hwnd, ...(await lab.call('why', ponto)) }))
+      await lab.call('force', { hwnd: alvo })
+      await exigir(focado, 'não foi possível focar a janela de teste', () => lab.call('why', ponto))
     }
     await clicarNoAlvo()
     await lab.call('chord', voltar)
@@ -1589,6 +1595,8 @@ async function checarJanelaEncaixada(page, { exigir, falhar }) {
     await lab.call('chord', voltar)
     await page.waitForTimeout(1_000)
     if ((await lab.call('foreground')) !== alvo) falhar('o atalho de voltar seguiu registrado sem janela encaixada')
+    // O resto da sessão segue com o app no tamanho de antes.
+    await doApp(9)
   } finally {
     lab.close()
   }

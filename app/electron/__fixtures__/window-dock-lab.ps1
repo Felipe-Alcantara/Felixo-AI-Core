@@ -32,6 +32,28 @@ public static class Lab {
     foreach (byte k in keys) keybd_event(k, 0, 0, IntPtr.Zero);
     for (int i = keys.Length - 1; i >= 0; i--) keybd_event(keys[i], 0, 2, IntPtr.Zero);
   }
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint from, uint to, bool attach);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT point);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, System.Text.StringBuilder text, int max);
+  public static string Under(int x, int y) {
+    var point = new POINT { X = x, Y = y };
+    return Describe(GetAncestor(WindowFromPoint(point), 2));
+  }
+  public static string Describe(IntPtr h) {
+    var name = new System.Text.StringBuilder(128);
+    GetClassNameW(h, name, name.Capacity);
+    return h.ToInt64() + " " + name;
+  }
+  // Com as filas de entrada juntas, o Windows aceita o pedido de quem nao esta em primeiro plano.
+  public static void Force(IntPtr h) {
+    uint other = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero), mine = GetCurrentThreadId();
+    AttachThreadInput(mine, other, true);
+    SetForegroundWindow(h);
+    AttachThreadInput(mine, other, false);
+  }
   public static bool Above(IntPtr a, IntPtr b) {
     for (IntPtr w = GetWindow(b, 3); w != IntPtr.Zero; w = GetWindow(w, 3)) if (w == a) return true;
     return false;
@@ -87,6 +109,8 @@ while ($true) {
       $result = @{ hwnd = [string]$window; page = [string]$page; x = $point.X; y = $point.Y }
     }
     'show' { [void][Lab]::ShowWindow($h, $r.how) }
+    'force' { [Lab]::Force($h) }
+    'why' { $result = @{ sobOClique = [Lab]::Under($r.x, $r.y); emFoco = [Lab]::Describe([Lab]::GetForegroundWindow()) } }
     'foreground' { $result = [string][Lab]::GetForegroundWindow() }
     'click' {
       # Clique de verdade, como o da pessoa: ativa a janela sem as restricoes do SetForegroundWindow.
