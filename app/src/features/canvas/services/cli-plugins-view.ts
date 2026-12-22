@@ -72,7 +72,11 @@ export function describeConfirmation(params: {
     case 'update':
       return {
         title: `Atualizar ${target}?`,
-        body: `A versão nova também roda código de terceiros (${where}).${from}`,
+        body: `A versão nova também roda código de terceiros (${where}).${
+          providerId === 'gemini'
+            ? ' Ela pode trazer contexto, servidores MCP ou hooks novos, e confirmar aqui aceita essas mudanças.'
+            : ''
+        }${from}`,
         confirmLabel: 'Atualizar',
       }
     case 'enable':

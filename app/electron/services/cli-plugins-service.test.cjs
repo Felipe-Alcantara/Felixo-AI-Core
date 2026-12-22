@@ -106,26 +106,74 @@ test('codex: separa instalados e disponíveis e não oferece ligar nem atualizar
   assert.equal(toggled.ok, false)
 })
 
-test('gemini: lê o JSON e, sem JSON, o texto; nunca pede catálogo', async () => {
-  const comJson = setup(() =>
-    ok(JSON.stringify([{ name: 'g', version: '1.0.0', isActive: true, source: 'https://github.com/o/g' }])),
-  )
-  const a = await comJson.service.list({ providerId: 'gemini', includeAvailable: true })
-  assert.deepEqual(
-    a.installed.map((p) => [p.name, p.enabled, p.origin]),
-    [['g', true, 'https://github.com/o/g']],
-  )
-  assert.deepEqual(comJson.calls.map((c) => c.args), [['extensions', 'list', '-o', 'json']])
+// Saída real de `gemini extensions list -o json` (0.74.1; `<tmp>` no lugar da pasta): sai no stderr.
+const LISTA_DO_GEMINI = `[
+  {
+    "name": "felixo-prova",
+    "version": "1.0.0",
+    "path": "<tmp>/home/.gemini/extensions/felixo-prova",
+    "contextFiles": [
+      "<tmp>/home/.gemini/extensions/felixo-prova/GEMINI.md"
+    ],
+    "installMetadata": {
+      "source": "https://localhost:33553/felixo-prova.git",
+      "type": "git"
+    },
+    "isActive": true,
+    "id": "b83409ead7569951975f15fdf55b151a2e7a4046745fa184480270745cf09b21",
+    "resolvedSettings": [],
+    "skills": [],
+    "agents": []
+  }
+]
+`
+const noStderr = (stderr) => ({ ok: true, stdout: '', stderr, message: 'Comando concluido.' })
 
-  const texto = setup(() => ok('✓ g (1.0.0)\n Source: https://github.com/o/g\n'))
-  const b = await texto.service.list({ providerId: 'gemini' })
+test('gemini: lê a lista do stderr, usa o nome como identificador e roda na pasta da conta', async () => {
+  // O aviso com `[` na frente não é o começo do JSON.
+  const { service, calls } = setup(() => noStderr(`(node:1) [DEP0040] DeprecationWarning\n${LISTA_DO_GEMINI}`), {
+    HOME: 'casa-da-conta',
+    USERPROFILE: 'casa-da-conta',
+  })
+  const result = await service.list({ providerId: 'gemini', includeAvailable: true })
   assert.deepEqual(
-    b.installed.map((p) => [p.name, p.version, p.origin]),
-    [['g', '1.0.0', 'https://github.com/o/g']],
+    result.installed.map((p) => [p.id, p.name, p.version, p.enabled, p.origin]),
+    [['felixo-prova', 'felixo-prova', '1.0.0', true, 'https://localhost:33553/felixo-prova.git']],
   )
+  assert.deepEqual(calls.map((c) => c.args), [['extensions', 'list', '-o', 'json']])
+  assert.equal(calls[0].cwd, 'casa-da-conta')
+  assert.equal(calls[0].env.GEMINI_CLI_TRUST_WORKSPACE, 'true', 'sem gravar a pasta como confiável')
 
-  const vazio = setup(() => ok('No extensions installed.'))
+  const desligada = setup(() => noStderr(LISTA_DO_GEMINI.replace('"isActive": true', '"isActive": false')))
+  assert.equal((await desligada.service.list({ providerId: 'gemini' })).installed[0].enabled, false)
+  const vazio = setup(() => noStderr('[]\n'))
   assert.deepEqual((await vazio.service.list({ providerId: 'gemini' })).installed, [])
+})
+
+test('gemini: atualizar responde a pergunta da CLI e só diz que deu certo quando ela confirma', async () => {
+  const casos = [
+    ['Extension "g" successfully updated: 1.0.0 → 1.1.0.\n', true, 'Extensão atualizada: 1.0.0 → 1.1.0.'],
+    ['Extension "g" is already up to date.\n', true, 'A extensão já está na versão mais nova.'],
+    ['  * Context files: `GEMINI.md` changed\nInstallation cancelled for "g".\n', false, 'Installation cancelled for "g".'],
+    [
+      'Failed to check for updates for extension "x": sem rede\nExtension "g" is already up to date.\n',
+      false,
+      'Failed to check for updates for extension "x": sem rede',
+    ],
+    ['', false, 'O Gemini não confirmou a atualização.'],
+  ]
+  for (const [saida, certo, mensagem] of casos) {
+    const { service, calls } = setup(() => noStderr(saida))
+    const result = await service.update({ providerId: 'gemini', pluginId: 'g', confirmed: true })
+    assert.deepEqual(result, { ok: certo, message: mensagem })
+    assert.equal(calls[0].input, 'y\n')
+  }
+
+  const claude = setup(() => ok('{}'))
+  await claude.service.update({ providerId: 'claude', pluginId: 'a@mk', confirmed: true })
+  assert.equal('input' in claude.calls[0], false, 'só o Gemini recebe resposta')
+  assert.equal('cwd' in claude.calls[0], false)
+  assert.equal('GEMINI_CLI_TRUST_WORKSPACE' in claude.calls[0].env, false)
 })
 
 test('lista que a CLI não entrega ou em formato desconhecido vira erro, não lista vazia', async () => {
