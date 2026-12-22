@@ -853,7 +853,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     layer: 'node',
     owner: `${COMPONENTS}/ExcalidrawDrawingNode.tsx`,
     states: {
-      normal: 'Excalidraw completo com a cena gravada; cada mudança agenda a gravação da cena 600 ms depois, e fechar o bloco, ir para o Chat, recarregar ou fechar o app antes disso entrega a cena pendente na hora.',
+      normal: 'Excalidraw completo com a cena gravada; cada mudança agenda a gravação da cena 600 ms depois, e fechar o bloco, ir para o Chat, recarregar ou fechar o app antes disso entrega a cena pendente na hora. Link de post do X não se desenha dentro do app: o quadro vira um cartão com "Abrir no navegador".',
       loading: 'Suspense do módulo lazy (~47 MB descompactado): spinner "Carregando Excalidraw…".',
       empty: 'Cena sem elementos: grava scene vazio e reabre em branco (#ffffff).',
       error: 'data.scene inválido ou sem "elements" vira cena vazia sem aviso (parseScene devolve null). Falha do chunk ou erro de render do Excalidraw fica dentro do bloco (BlockErrorBoundary: "Não foi possível carregar o Excalidraw." e Tentar de novo); o resto do canvas segue.',

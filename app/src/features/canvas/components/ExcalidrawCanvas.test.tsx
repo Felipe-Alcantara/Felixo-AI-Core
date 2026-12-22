@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ExcalidrawCanvas from './ExcalidrawCanvas'
 
@@ -34,6 +36,20 @@ describe('ExcalidrawCanvas', () => {
     for (const prop of Object.keys(antes).filter((nome) => nome !== 'initialData')) {
       expect(depois[prop], prop).toBe(antes[prop])
     }
+  })
+
+  // `null` devolve o link ao Excalidraw, que para X, Reddit e Gist montaria um `srcdoc` com script.
+  it('X vira cartão com o link, Reddit e Gist ganham frame próprio, o resto fica com o Excalidraw', () => {
+    render(<ExcalidrawCanvas initialScene={null} onSceneChange={vi.fn()} />)
+    const renderEmbeddable = renders[0].renderEmbeddable as (element: { link: string }, appState: { theme: string }) => ReactElement | null
+    const html = (link: string) => renderToStaticMarkup(renderEmbeddable({ link }, { theme: 'light' }))
+
+    expect(html('https://x.com/u/status/1')).toContain('href="https://x.com/u/status/1"')
+    expect(html('https://x.com/u/status/1')).toContain('Abrir no navegador')
+    expect(html('https://x.com/u/status/1')).not.toContain('<iframe')
+    expect(html('https://gist.github.com/u/abc')).toContain('src="https://gist.github.com/u/abc.pibb"')
+    expect(html('https://www.reddit.com/r/a/comments/b/c')).toContain('src="https://embed.reddit.com/')
+    expect(renderEmbeddable({ link: 'https://www.youtube.com/watch?v=a' }, { theme: 'light' })).toBeNull()
   })
 
   it('o onChange do editor entrega ao bloco os elementos e só a cor de fundo', () => {

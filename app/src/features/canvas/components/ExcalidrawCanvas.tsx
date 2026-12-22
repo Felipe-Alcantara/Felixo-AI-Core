@@ -7,8 +7,8 @@ import { Excalidraw } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
 import type { AppState, ExcalidrawProps } from '@excalidraw/excalidraw/types'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import { isExcalidrawEmbedLink, isolatedEmbedSrc } from '../services/excalidraw-embeds'
-import { IsolatedEmbedFrame } from './IsolatedEmbedFrame'
+import { isExcalidrawEmbedLink, isolatedEmbedSrc, opensOnlyInBrowser } from '../services/excalidraw-embeds'
+import { EmbedBrowserCard, IsolatedEmbedFrame } from './IsolatedEmbedFrame'
 
 export type ExcalidrawScene = {
   elements: readonly OrderedExcalidrawElement[]
@@ -22,9 +22,10 @@ type ExcalidrawCanvasProps = {
 }
 
 // X, Reddit e Gist trariam script de terceiro num `srcdoc` com a origem do app:
-// vão para o frame isolado (excalidraw-embeds.ts). Fora do componente para não
-// ganhar identidade nova a cada render (ver `handleChange`).
+// vão para o frame isolado ou o cartão (excalidraw-embeds.ts). Fora do componente
+// para não ganhar identidade nova a cada render (ver `handleChange`).
 const renderEmbeddable: NonNullable<ExcalidrawProps['renderEmbeddable']> = (element, appState) => {
+  if (element.link && opensOnlyInBrowser(element.link)) return <EmbedBrowserCard link={element.link} />
   const src = isolatedEmbedSrc(element.link, appState.theme)
   return src ? <IsolatedEmbedFrame src={src} /> : null
 }

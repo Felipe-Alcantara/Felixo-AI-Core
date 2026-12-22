@@ -10,9 +10,10 @@
  * Script de terceiro nunca roda com a origem do app. O Excalidraw monta X,
  * Reddit e Gist como `srcdoc` com `<script src>` do site e, em X e Reddit,
  * com `allow-same-origin`: o script herdaria a origem do app. Por isso esses
- * três não passam pelo frame padrão: `isolatedEmbedSrc` aponta o frame para a
- * página de embed do próprio site (outra origem) e `ISOLATED_EMBED_SANDBOX`
- * não tem `allow-same-origin` nem `allow-top-navigation`.
+ * três não passam pelo frame padrão: Reddit e Gist vão para a página de embed
+ * do próprio site (`isolatedEmbedSrc`, outra origem, num
+ * `ISOLATED_EMBED_SANDBOX` sem `allow-same-origin` nem `allow-top-navigation`)
+ * e X vira cartão "abrir no navegador" (`opensOnlyInBrowser`).
  */
 
 /** Os 14 domínios da lista do Excalidraw 0.18 (iguais a `EXCALIDRAW_EMBED_LINK_HOSTS` da CSP). */
@@ -63,23 +64,31 @@ export function isExcalidrawEmbedLink(link: string | null | undefined): boolean 
 }
 
 /**
- * Página de embed do próprio site para os links que o Excalidraw montaria
- * como `srcdoc` com script (X, Reddit e Gist); `null` para os demais, que
- * seguem no frame padrão do Excalidraw (iframe simples de outra origem).
+ * X/Twitter não se desenha no frame isolado (medido em 22/12/2026 no app: a
+ * página busca o post com `Origin: null` e o CORS do X só aceita a origem
+ * dele). Vira cartão; quem chama precisa perguntar aqui antes, senão o
+ * Excalidraw monta o `srcdoc` com o script do X.
+ */
+export function opensOnlyInBrowser(link: string | null | undefined): boolean {
+  return Boolean(link && TWEET.test(link))
+}
+
+/**
+ * Frame próprio dos links que o Excalidraw montaria como `srcdoc` com script
+ * (Reddit e Gist) ou com o endereço errado (val.town); `null` para os demais,
+ * que seguem no frame padrão do Excalidraw (iframe simples de outra origem).
  */
 export function isolatedEmbedSrc(
   link: string | null | undefined,
   theme: 'light' | 'dark',
 ): string | null {
   if (!link) return null
-  const tweet = TWEET.exec(link)
-  if (tweet) return `https://platform.twitter.com/embed/Tweet.html?dnt=true&theme=${theme}&id=${tweet[1]}`
   const reddit = REDDIT.exec(link)
   if (reddit) {
     return `https://embed.reddit.com/r/${reddit[1]}/comments/${reddit[2]}/${reddit[3]}/?embed=true&theme=${theme}`
   }
   const gist = GIST.exec(link)
-  // shortcut: o gist vai pela versão HTML (.pibb), sem o script de widget; não medido no Electron.
+  // O gist vai pela versão HTML (.pibb), sem o script de widget.
   if (gist) return `https://gist.github.com/${gist[1]}/${gist[2]}.pibb`
   const valTown = VALTOWN.exec(link)
   if (valTown) return `https://www.val.town/embed/${valTown[1]}`
