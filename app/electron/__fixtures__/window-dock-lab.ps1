@@ -21,6 +21,7 @@ public static class Lab {
   }
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string cls, string title);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string cls, string title);
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT point);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
@@ -76,10 +77,13 @@ while ($true) {
     'move' { [void][Lab]::SetWindowPos($h, [IntPtr]::Zero, $r.x, $r.y, $r.width, $r.height, 0x14) }
     'close' { $forms[$r.hwnd].Close() }
     'origin' {
-      $window = [Lab]::FindWindowW($null, $r.title)
+      # [NullString]: o $null do PowerShell chegaria como texto vazio e nao acharia nada.
+      $window = [Lab]::FindWindowW([NullString]::Value, $r.title)
+      # A janela filha em que o Chromium desenha: a origem dela e a da pagina (sem titulo nem menu).
+      $page = [Lab]::FindWindowExW($window, [IntPtr]::Zero, 'Chrome_RenderWidgetHostHWND', [NullString]::Value)
       $point = New-Object Lab+POINT
-      [void][Lab]::ClientToScreen($window, [ref]$point)
-      $result = @{ hwnd = [string]$window; x = $point.X; y = $point.Y }
+      [void][Lab]::ClientToScreen($page, [ref]$point)
+      $result = @{ hwnd = [string]$window; page = [string]$page; x = $point.X; y = $point.Y }
     }
     'foreground' { $result = [string][Lab]::GetForegroundWindow() }
     'activate' {

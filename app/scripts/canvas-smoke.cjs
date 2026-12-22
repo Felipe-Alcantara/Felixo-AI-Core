@@ -1506,6 +1506,7 @@ async function checarJanelaEncaixada(page, { exigir, falhar }) {
     const estado = () => lab.call('state', { hwnd: alvo })
     const original = await estado()
     const app = await lab.call('origin', { title: await page.title() })
+    if (app.hwnd === '0' || app.page === '0') falhar('a janela do app não foi achada para medir', app)
     const painel = page.locator('[data-felixo-janela-encaixada]')
     // O corpo do painel em pixels do monitor, medido por fora do app (origem da janela + CSS × escala).
     const esperado = async () => {
@@ -1529,6 +1530,12 @@ async function checarJanelaEncaixada(page, { exigir, falhar }) {
     const foto = visualOutputPath('mesa-janela-encaixada-tela.png')
     fs.mkdirSync(path.dirname(foto), { recursive: true })
     await lab.call('screenshot', { path: foto })
+
+    // Zoom do app (mesma conta da escala do monitor): o retângulo continua batendo.
+    await page.evaluate(() => window.felixo.windowZoom.apply('in'))
+    await exigir(noPainel, 'a janela não acompanhou o zoom do app', medida)
+    await page.evaluate(() => window.felixo.windowZoom.apply('reset'))
+    await exigir(noPainel, 'a janela não voltou depois do zoom', medida)
 
     // Menu por cima do painel: a janela sai da frente e volta.
     await page.locator('[data-felixo-mesa-pane]:has([data-felixo-janela-encaixada]) [data-felixo-header-menu="painel"]').click()
