@@ -51,6 +51,18 @@
       "https://shopify.dev/docs/apps/build/devmcp",
       "https://www.npmjs.com/package/@shopify/dev-mcp",
       "https://github.com/Shopify/Shopify-AI-Toolkit"
-    ]
+    ],
+    "en": {
+      "description": "For developers: search the Shopify documentation and check app and theme code.",
+      "nome": "Shopify: development",
+      "preRequisitos": [
+        "Gives no access to any store: for that, use “Shopify: my store”."
+      ],
+      "riscos": [
+        "What the agent searches in the documentation is sent to Shopify.",
+        "The app turns off Shopify's telemetry, which comes on and may include what goes in and out of each tool.",
+        "The program is large and brings other pieces along, such as the Shopify CLI and TypeScript."
+      ]
+    }
   }
 }

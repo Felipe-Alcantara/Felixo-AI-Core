@@ -101,6 +101,44 @@
       "https://github.com/elevenlabs/plugin",
       "https://api.elevenlabs.io/.well-known/oauth-protected-resource/v1/mcp",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.elevenlabs"
-    ]
+    ],
+    "en": {
+      "description": "Narration, music, effects, image and video paid with credits, and voice agents.",
+      "nome": "ElevenLabs",
+      "autorizacao": {
+        "passos": [
+          "Have an ElevenLabs account. There is no key to copy: you sign in through the browser.",
+          "On the ElevenLabs screen, pick the workspace. Read-only mode is for following voice agents, not for generating."
+        ]
+      },
+      "preRequisitos": [
+        "ElevenLabs account. The free plan gives 10,000 credits per month; one minute of narration spends about 1,000."
+      ],
+      "agentes": [
+        {
+          "observacao": "Sign-in on an MCP delivered by the app not yet measured."
+        },
+        {
+          "observacao": "Sign-in on an MCP delivered by the app not yet measured."
+        }
+      ],
+      "riscos": [
+        "Each generation spends credits from your account, and the app has no spending cap: check the estimated cost before approving.",
+        "Unless asked otherwise, ElevenLabs generates 4 variations at once. The Narrator preset asks for only one.",
+        "Someone else's voice, only with their explicit permission.",
+        "Creating or changing a voice agent may take effect immediately, for real people.",
+        "Audio sent for transcription stays in your ElevenLabs account.",
+        "Sign-in may ask for permissions beyond audio, such as ads, webhooks and workspace members.",
+        "Does not work in Gemini: its sign-in needs a registration ElevenLabs does not offer."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke the connection in your ElevenLabs account settings."
+        ]
+      },
+      "naoOferecidos": [
+        "elevenlabs-mcp (PyPI): archived on 2026-08-20 and asked for the key as plain text in the configuration file"
+      ]
+    }
   }
 }

@@ -88,6 +88,50 @@
       "https://mcp.supabase.com/.well-known/oauth-protected-resource/mcp",
       "https://github.com/supabase/mcp",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.supabase"
-    ]
+    ],
+    "en": {
+      "description": "See the tables and logs of your Supabase project's database. Change only if you allow it.",
+      "nome": "Supabase",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser and needs no key or token. It happens after finishing here, from the agent itself: one sign-in per agent.",
+          "On the Supabase screen, authorize the organization that owns the project you pasted.",
+          "In Gemini, type /mcp auth supabase in the agent's terminal.",
+          "Then ask the agent: list the tables in my database."
+        ]
+      },
+      "preRequisitos": [
+        "A Supabase account with a project. Connecting and querying does not change your plan."
+      ],
+      "agentes": [
+        {},
+        {
+          "observacao": "Query only, even if you allow changes."
+        },
+        {
+          "observacao": "Query only, even if you allow changes."
+        }
+      ],
+      "riscos": [
+        "As shipped, the connection is read only and tied to one project: Supabase itself refuses to write or delete.",
+        "The agent reads the project's tables and logs, including your customers' data.",
+        "Text stored in a table (a support ticket, for example) may try to give the agent orders.",
+        "Creating a project or branch is charged: the app does not give those tools to any agent.",
+        "The lock applies only to this connection: the Supabase plugin or connector, another MCP and the supabase command in the terminal keep the whole account. Turn the plugin off so you do not have two connections."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke access in your Supabase organization settings (authorized OAuth apps). That invalidates the sign-in Claude, Codex or Gemini saved."
+        ]
+      },
+      "projeto": {
+        "pergunta": "Paste your Supabase project link",
+        "exemplo": "https://supabase.com/dashboard/project/<project code>",
+        "aoAlterar": {
+          "pergunta": "Let Claude change the database (each change asks for your approval)",
+          "aviso": "Tick this only on a test project: on the project your customers use, a wrong command deletes real data. Claude asks for your approval before each SQL, table change or function publish. Codex and Gemini still cannot change anything, and then cannot run SQL either."
+        }
+      }
+    }
   }
 }

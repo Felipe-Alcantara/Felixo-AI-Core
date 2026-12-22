@@ -28,6 +28,17 @@
       "https://storybook.js.org/docs/ai/mcp/overview",
       "https://storybook.js.org/docs/ai/mcp/api",
       "https://registry.npmjs.org/@storybook/addon-mcp"
-    ]
+    ],
+    "en": {
+      "description": "The agent finds the project's components, reads their documentation and runs their tests.",
+      "nome": "The project's Storybook",
+      "riscos": [
+        "It is a Storybook preview: tool names may change with each version.",
+        "It is not yet known what the review-create tool creates: check the agent's approval request."
+      ],
+      "funcao": {
+        "descricao": "No need to install: in a project with the @storybook/addon-mcp addon, the app connects Storybook on its own to Claude, Codex and Gemini agents opened in its folder. With Storybook closed, the agent block warns you and opens it."
+      }
+    }
   }
 }

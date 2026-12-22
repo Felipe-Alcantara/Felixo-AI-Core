@@ -75,6 +75,37 @@
       "foraDoApp": ["Se você já rodou \"windows-mcp install\" por conta própria, apague a tarefa agendada windows-mcp-server."]
     },
     "verificadoEm": "2026-12-22",
-    "fontes": ["https://github.com/CursorTouch/Windows-MCP", "https://pypi.org/project/windows-mcp/0.9.1/"]
+    "fontes": ["https://github.com/CursorTouch/Windows-MCP", "https://pypi.org/project/windows-mcp/0.9.1/"],
+    "en": {
+      "description": "The agent sees the screen and uses the mouse and keyboard in programs with no API or command line.",
+      "nome": "Windows screen control",
+      "preRequisitos": [
+        "Windows 10 or 11",
+        "Internet on the first installation (the app downloads Python 3.14)",
+        "Agent without yolo mode: in yolo this MCP is not delivered",
+        "Close anything sensitive before asking; to try without risk, use Windows Sandbox"
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "It sees everything on the screen, including passwords, conversations and terminals, and sends the images to the agent's model.",
+        "It clicks and types with your mouse and keyboard. A wrong click on Delete or Start streaming cannot be undone.",
+        "With mouse and keyboard the agent reaches what you reach, even opening a terminal from the Start menu: removing PowerShell from the list is not a barrier.",
+        "There is no per-program approval. Before the agent looks or touches for the first time (and again after you take over) a notice appears with Allow and Deny; with no answer and without you touching the mouse, it releases in 10 seconds.",
+        "Moving the mouse or pressing Ctrl+Alt+Shift+Backspace gives control back, but that is best effort, not a security barrier.",
+        "Automating another program's screen may break its terms (banks, games, social networks), and the antivirus may complain.",
+        "Community project with one main maintainer and frequent releases."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "If you ran \"windows-mcp install\" on your own, delete the windows-mcp-server scheduled task."
+        ]
+      }
+    }
   }
 }

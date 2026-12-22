@@ -61,6 +61,30 @@
     "fontes": [
       "https://github.com/makenotion/notion-mcp-server",
       "https://www.npmjs.com/package/@notionhq/notion-mcp-server/v/2.5.2"
-    ]
+    ],
+    "en": {
+      "description": "Search, read and edit Notion with an integration key, with no new sign-in.",
+      "nome": "Notion (integration key)",
+      "segredos": [
+        {
+          "rotulo": "Notion integration key",
+          "comoObter": "At notion.so/profile/integrations, create an internal integration, tick only “Read content” and copy the secret. Then, on each page the agent should see: ⋯ → Connections → add the integration."
+        }
+      ],
+      "preRequisitos": [
+        "A Notion account where you can create integrations, or a connection already saved in the Notion Tasks block."
+      ],
+      "riscos": [
+        "The agent sees every page you share with the integration.",
+        "Page text reaches the model: someone else's page may try to give the agent orders.",
+        "With a key that writes, editing a page can also send it to the trash or replace its content. For agents, prefer a read-only key.",
+        "Notion warns it may discontinue this local server."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "If you created an integration only for agents, revoke it at notion.so/profile/integrations. The Notion Tasks block connection stays as it is."
+        ]
+      }
+    }
   }
 }

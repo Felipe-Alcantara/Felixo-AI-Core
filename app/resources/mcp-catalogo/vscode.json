@@ -28,6 +28,17 @@
     "fontes": [
       "https://code.claude.com/docs/en/vs-code",
       "https://code.claude.com/docs/en/vs-code-settings"
-    ]
+    ],
+    "en": {
+      "description": "The agent sees what you select in VS Code and shows changes as a diff.",
+      "nome": "VS Code",
+      "naoOferecidos": [
+        "vscode-mcp-server: repeats the official extensions' bridge and has not been updated since 2026-01-07",
+        "tjx666/vscode-mcp: repeats the official extensions' bridge"
+      ],
+      "funcao": {
+        "descricao": "No server to install: use the “Pair programming in VS Code” preset or tick “Use the VS Code open in this folder” when opening a Claude agent. Needs VS Code 1.94 or newer, open in the project folder, with the CLI's official extension. In Codex, type /ide on."
+      }
+    }
   }
 }

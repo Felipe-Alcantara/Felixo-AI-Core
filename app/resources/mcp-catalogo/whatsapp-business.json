@@ -71,6 +71,42 @@
     "fontes": [
       "https://developers.facebook.com/documentation/mcp/whatsapp-business-tools-mcp",
       "https://mcp.facebook.com/.well-known/oauth-protected-resource/whatsapp_business_tools"
-    ]
+    ],
+    "en": {
+      "description": "Manage the WhatsApp business account: numbers, templates and sends. Does not read personal chats.",
+      "nome": "WhatsApp Business (official, by Meta)",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser, with your Meta developer account, and needs no key. It happens after finishing here, from the agent itself.",
+          "On the Meta screen, tick only the business the agent should manage.",
+          "In Gemini, type /mcp auth whatsapp-business in the agent's terminal. Meta does not list Gemini among the accepted programs: if sign-in fails, use Claude or Codex."
+        ]
+      },
+      "preRequisitos": [
+        "Meta developer account.",
+        "Be an administrator (management access) of the business in the Meta portfolio.",
+        "Be an administrator of an app with WhatsApp linked to that business.",
+        "Have accepted the WhatsApp Business Cloud API terms."
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Meta does not list Gemini CLI among the accepted clients."
+        }
+      ],
+      "riscos": [
+        "It is the business account: this MCP does not read or answer your personal WhatsApp chats.",
+        "Sends go out in the business's name, and a template message may be charged by Meta.",
+        "Touches the account's numbers, templates, webhooks and payment method.",
+        "A name, template or text from outside that the agent reads may try to give it orders.",
+        "The service is in beta and Meta rolls it out gradually: your account may not have access yet."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke access on Facebook, under Settings > Your activity > Business integrations."
+        ]
+      }
+    }
   }
 }

@@ -12,6 +12,8 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 
+const { appText } = require('../../core/app-locale.cjs')
+const { emIdioma } = require('./mcp-catalog-idioma.cjs')
 const { validarEntrada } = require('./mcp-catalog-validator.cjs')
 const { detectarNavegador } = require('./mcp-installers.cjs')
 const { temConector, temPlugin, TAMBEM_PLUGIN } = require('./mcp-injection.cjs')
@@ -87,7 +89,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         ? [['claude', 'Claude'], ['codex', 'Codex'], ['gemini', 'Gemini']].filter(([cli]) => temPlugin(cli, id, { env })).map(([, nome]) => nome)
         : []
       return {
-        entrada,
+        entrada: emIdioma(entrada),
         instalado: installed.has(id),
         compativel: entrada.felixo.sistemas?.includes(platformName) ?? true,
         // A tela diz antes de instalar qual navegador será usado, ou que um será baixado.
@@ -112,16 +114,16 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
 
   function require_(id) {
     const entrada = entries().find((item) => item.felixo.id === id) ?? drafts.get(id)
-    if (!entrada) throw new Error(`O catálogo não tem a entrada "${id}".`)
-    if (entrada.felixo.tipo && entrada.felixo.tipo !== 'servidor') throw new Error(`"${entrada.felixo.nome}" não é um servidor para instalar.`)
-    if (!entrada.felixo.sistemas.includes(platformName)) throw new Error(`"${entrada.felixo.nome}" não funciona neste sistema.`)
+    if (!entrada) throw new Error(appText(`O catálogo não tem a entrada "${id}".`, `The catalog has no entry "${id}".`))
+    if (entrada.felixo.tipo && entrada.felixo.tipo !== 'servidor') throw new Error(appText(`"${entrada.felixo.nome}" não é um servidor para instalar.`, `"${entrada.felixo.nome}" is not a server to install.`))
+    if (!entrada.felixo.sistemas.includes(platformName)) throw new Error(appText(`"${entrada.felixo.nome}" não funciona neste sistema.`, `"${entrada.felixo.nome}" does not work on this system.`))
     const existing = registry.list().find((server) => server.id === id)
     if (existing && existing.origem !== origemDe(entrada)) {
-      throw new Error(`Já existe um MCP cadastrado à mão com o identificador "${id}". Renomeie ou remova antes.`)
+      throw new Error(appText(`Já existe um MCP cadastrado à mão com o identificador "${id}". Renomeie ou remova antes.`, `There is already a hand-registered MCP with the identifier "${id}". Rename or remove it first.`))
     }
     const outroNotion = NOTION_IDS.includes(id) && registry.list().find((server) => server.id !== id && NOTION_IDS.includes(server.id))
     if (outroNotion) {
-      throw new Error(`Já existe o MCP "${outroNotion.nome}". Desinstale-o antes: um agente com dois Notions se confunde.`)
+      throw new Error(appText(`Já existe o MCP "${outroNotion.nome}". Desinstale-o antes: um agente com dois Notions se confunde.`, `The MCP "${outroNotion.nome}" already exists. Uninstall it first: an agent with two Notions gets confused.`))
     }
     return entrada
   }
@@ -133,19 +135,19 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   async function preparar(id, { onLog, variante, aceite } = {}) {
     const entrada = comVariante(require_(id), variante)
     const termos = entrada.felixo.aceiteDeTermos
-    if (termos && aceite !== termos.versao) throw new Error('Leia e aceite as regras antes de instalar.')
+    if (termos && aceite !== termos.versao) throw new Error(appText('Leia e aceite as regras antes de instalar.', 'Read and accept the rules before installing.'))
     const aceito = termos ? { versao: termos.versao, em: new Date().toISOString() } : undefined
-    if (running.has(id)) throw new Error('Esta instalação já está em andamento.')
+    if (running.has(id)) throw new Error(appText('Esta instalação já está em andamento.', 'This installation is already in progress.'))
     const { instalacao } = entrada.felixo
     const porSistema = instalacao.porSistema ?? {}
     // Chave `sistema-arquitetura` (as releases têm um arquivo por processador) vale mais que a do sistema.
     const arquiteturas = Object.keys(porSistema).filter((chave) => chave.startsWith(`${platformName}-`))
     if (arquiteturas.length > 0 && !porSistema[`${platformName}-${arch}`]) {
-      throw new Error(`"${entrada.felixo.nome}" não tem versão para o processador ${arch} deste computador.`)
+      throw new Error(appText(`"${entrada.felixo.nome}" não tem versão para o processador ${arch} deste computador.`, `"${entrada.felixo.nome}" has no version for this computer's ${arch} processor.`))
     }
     // Antes de baixar: sem o Chrome o servidor instalaria e só falharia na primeira ferramenta.
     if (entrada.felixo.navegador === 'chrome' && !navegador('chrome')) {
-      throw new Error(`Instale o Google Chrome antes: "${entrada.felixo.nome}" não funciona sem ele.`)
+      throw new Error(appText(`Instale o Google Chrome antes: "${entrada.felixo.nome}" não funciona sem ele.`, `Install Google Chrome first: "${entrada.felixo.nome}" does not work without it.`))
     }
     const plano = { ...instalacao, ...porSistema[platformName], ...porSistema[`${platformName}-${arch}`] }
     // Pasta nova a cada preparo: uma instalação em uso por um agente não é sobrescrita.
@@ -160,7 +162,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
       let launch = {}
       if (plano.tipo !== 'remoto') {
         const install = installers[plano.tipo]
-        if (!install) throw new Error(`O app ainda não instala pacotes do tipo "${plano.tipo}".`)
+        if (!install) throw new Error(appText(`O app ainda não instala pacotes do tipo "${plano.tipo}".`, `The app does not install "${plano.tipo}" packages yet.`))
         fs.mkdirSync(pasta, { recursive: true })
         launch = await install({ plano, pasta, catalogDir, entrada, signal: controller.signal, onLog })
         if (entrada.felixo.navegador === true) launch = await comNavegador(launch, { id, pasta, signal: controller.signal, onLog })
@@ -168,7 +170,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         if (id === ID_DA_TELA && !entrada.felixo.naoCurado) launch = instalarIntermediario(launch, pasta)
         if (id === ID_COM_CHAVE && !entrada.felixo.naoCurado) launch = instalarChave(launch, pasta)
       }
-      if (controller.signal.aborted) throw new Error('A instalação foi cancelada.')
+      if (controller.signal.aborted) throw new Error(appText('A instalação foi cancelada.', 'The installation was cancelled.'))
       // Pasta de dados com o mesmo nome da instalação: trocar de conta ou desistir não mexe no login em uso.
       const dados = path.join(dadosDir, id, path.basename(pasta))
       prepared.set(id, { definicao: toServer(entrada, plano, launch, dados), pasta, dados, entrada, aceito })
@@ -177,7 +179,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
       await removeTree(pasta).catch(() => {})
       // Só sai se estiver vazia: uma versão já instalada fica.
       await fs.promises.rmdir(path.join(serversDir, id)).catch(() => {})
-      return { ok: false, cancelled: controller.signal.aborted, message: controller.signal.aborted ? 'A instalação foi cancelada.' : error.message }
+      return { ok: false, cancelled: controller.signal.aborted, message: controller.signal.aborted ? appText('A instalação foi cancelada.', 'The installation was cancelled.') : error.message }
     } finally {
       running.delete(id)
       preparing.delete(id)
@@ -192,8 +194,8 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   async function escolherPasta(id, abrirSeletor) {
     const item = prepared.get(id)
     const regra = item?.entrada.felixo.pasta
-    if (!regra) throw new Error('Prepare a instalação antes de escolher a pasta.')
-    const escolhida = await abrirSeletor(regra.pergunta)
+    if (!regra) throw new Error(appText('Prepare a instalação antes de escolher a pasta.', 'Prepare the installation before choosing the folder.'))
+    const escolhida = await abrirSeletor(emIdioma(require_(id)).felixo.pasta.pergunta)
     if (!escolhida) return item.liberada ?? null
     const recusa = motivoDeRecusa(escolhida)
     if (recusa) throw new Error(recusa)
@@ -208,10 +210,10 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
    */
   async function entrar(id, conta, { onCodigo = () => {} } = {}) {
     const item = prepared.get(id)
-    if (item?.entrada.felixo.autorizacao.tipo !== 'codigo') throw new Error('Prepare a instalação antes de entrar.')
+    if (item?.entrada.felixo.autorizacao.tipo !== 'codigo') throw new Error(appText('Prepare a instalação antes de entrar.', 'Prepare the installation before signing in.'))
     const variante = item.entrada.felixo.variantes.find((opcao) => opcao.id === conta)
-    if (!variante) throw new Error('Escolha o tipo de conta.')
-    if (running.has(id)) throw new Error('Espere a etapa em andamento terminar.')
+    if (!variante) throw new Error(appText('Escolha o tipo de conta.', 'Choose the account type.'))
+    if (running.has(id)) throw new Error(appText('Espere a etapa em andamento terminar.', 'Wait for the current step to finish.'))
     const definicao = { ...item.definicao, env: { ...item.definicao.env, ...variante.env } }
     const controller = new AbortController()
     running.set(id, controller)
@@ -240,14 +242,14 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
    */
   async function testar(id, { segredos = {}, ambiente = {}, somenteLeitura = false, projeto, alterar } = {}) {
     const item = prepared.get(id)
-    if (!item) throw new Error('Prepare a instalação antes de testar.')
+    if (!item) throw new Error(appText('Prepare a instalação antes de testar.', 'Prepare the installation before testing.'))
     exigirConta(item)
     const secretValues = onlyKnownSecrets(item.definicao, segredos)
     const controller = new AbortController()
     running.set(id, controller)
     try {
       const definicao = comProjeto(comPasta(item, somenteLeitura), item.entrada, { projeto, alterar })
-      return await health({ ...definicao, env: { ...definicao.env, ...ambiente }, secretValues }, item.entrada.felixo.saude, controller.signal)
+      return await health({ ...definicao, env: { ...definicao.env, ...ambiente }, secretValues }, emIdioma(item.entrada).felixo.saude, controller.signal)
     } finally {
       running.delete(id)
     }
@@ -256,14 +258,14 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   /** Guarda no registro e no cofre. Só aqui o MCP passa a existir para os agentes. */
   async function concluir(id, { segredos = {}, ambiente = {}, emTodoAgente = false, somenteLeitura = false, projeto, alterar } = {}) {
     const item = prepared.get(id)
-    if (!item) throw new Error('Prepare a instalação antes de concluir.')
+    if (!item) throw new Error(appText('Prepare a instalação antes de concluir.', 'Prepare the installation before finishing.'))
     exigirConta(item)
     const secretValues = onlyKnownSecrets(item.definicao, segredos)
     const guardados = registry.list().find((server) => server.id === id)?.segredosConfigurados ?? []
     const faltando = (item.entrada.felixo.segredos ?? []).filter(
       (segredo) => segredo.obrigatorio && item.definicao.segredos.includes(segredo.nome) && !secretValues[segredo.nome] && !guardados.includes(segredo.nome),
     )
-    if (faltando.length) throw new Error(`Preencha: ${faltando.map((segredo) => segredo.rotulo).join(', ')}.`)
+    if (faltando.length) throw new Error(appText(`Preencha: ${faltando.map((segredo) => segredo.rotulo).join(', ')}.`, `Fill in: ${faltando.map((segredo) => emIdioma(item.entrada).felixo.segredos?.find((outro) => outro.nome === segredo.nome)?.rotulo ?? segredo.rotulo).join(', ')}.`))
     const definicao = comProjeto(comPasta(item, somenteLeitura), item.entrada, { projeto, alterar })
     const server = await registry.save({ ...definicao, env: { ...definicao.env, ...ambiente }, emTodoAgente, aceite: item.aceito }, secretValues)
     prepared.delete(id)
@@ -292,7 +294,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   }
 
   async function desinstalar(id) {
-    if (!installedIds().has(id)) throw new Error('Este MCP não foi instalado pelo catálogo.')
+    if (!installedIds().has(id)) throw new Error(appText('Este MCP não foi instalado pelo catálogo.', 'This MCP was not installed from the catalog.'))
     const entrada = entries().find((item) => item.felixo.id === id) ?? drafts.get(id)
     await registry.remove(id)
     let sobrou = false
@@ -303,7 +305,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     }
     return {
       ok: true,
-      foraDoApp: entrada?.felixo.desinstalacao.foraDoApp ?? [],
+      foraDoApp: emIdioma(entrada)?.felixo.desinstalacao.foraDoApp ?? [],
       // No Windows um agente aberto segura os arquivos; a limpeza da abertura os apaga.
       ...(sobrou ? { aviso: 'Feche os agentes que usam este MCP: os arquivos serão apagados na próxima abertura do app.' } : {}),
     }
@@ -376,9 +378,9 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
 function comVariante(entrada, escolhida) {
   if (!escolhida) return entrada
   const variante = entrada.felixo.variantes?.find((item) => item.id === escolhida && item.url)
-  if (!variante) throw new Error(`"${entrada.felixo.nome}" não tem essa opção de entrada.`)
+  if (!variante) throw new Error(appText(`"${entrada.felixo.nome}" não tem essa opção de entrada.`, `"${entrada.felixo.nome}" has no such sign-in option.`))
   const { url, autorizacao = entrada.felixo.autorizacao, segredos = entrada.felixo.segredos, saude = entrada.felixo.saude } = variante
-  return { ...entrada, remotes: [{ ...entrada.remotes?.[0], url }], felixo: { ...entrada.felixo, autorizacao, segredos, saude } }
+  return { ...entrada, remotes: [{ ...entrada.remotes?.[0], url }], felixo: { ...entrada.felixo, autorizacao, segredos, saude, ...(entrada.felixo.en && { en: enDaVariante(entrada.felixo, variante) }) } }
 }
 
 /** Da entrada do catálogo para a definição do registro. */
@@ -420,26 +422,26 @@ function toServer(entrada, plano, launch, pastaDeDados) {
     ...(felixo.ferramentasLiberadas ? { ferramentasLiberadas: felixo.ferramentasLiberadas } : {}),
     ...(felixo.ferramentasComConfirmacao ? { ferramentasComConfirmacao: felixo.ferramentasComConfirmacao } : {}),
     versao: entrada.version,
-    saude: felixo.saude,
+    saude: felixo.saude?.ajuda && felixo.en?.saude?.ajuda ? { ...felixo.saude, ajudaEn: felixo.en.saude.ajuda } : felixo.saude,
   }
   if (felixo.transporte === 'stdio') {
     return { ...base, comando: launch.comando, args: launch.args ?? [], env: { ...fixos, ...launch.env } }
   }
   const url = remoto?.url ?? pacote?.transport?.url
-  if (!url || /\{[^}]*\}/.test(url)) throw new Error('Esta entrada usa um endereço com variáveis, que o app ainda não preenche.')
+  if (!url || /\{[^}]*\}/.test(url)) throw new Error(appText('Esta entrada usa um endereço com variáveis, que o app ainda não preenche.', 'This entry uses an address with variables, which the app does not fill in yet.'))
   return { ...base, url, cabecalhos: fixos }
 }
 
 /** Entrada que pede login por código só é testada e cadastrada depois dele. */
 function exigirConta({ entrada, conta }) {
-  if (entrada.felixo.autorizacao.tipo === 'codigo' && !conta) throw new Error('Entre na sua conta antes de continuar.')
+  if (entrada.felixo.autorizacao.tipo === 'codigo' && !conta) throw new Error(appText('Entre na sua conta antes de continuar.', 'Sign in to your account before continuing.'))
 }
 
 /** Entrada que pede pasta não liga sem ela: sem o argumento ou a variável, o programa abre qualquer arquivo do disco. */
 function comPasta({ definicao, entrada, liberada }, somenteLeitura) {
   const regra = entrada.felixo.pasta
   if (!regra) return definicao
-  if (!liberada) throw new Error('Escolha a pasta que os agentes podem usar.')
+  if (!liberada) throw new Error(appText('Escolha a pasta que os agentes podem usar.', 'Choose the folder the agents may use.'))
   const trava = somenteLeitura && regra.somenteLeitura ? [regra.somenteLeitura] : []
   const args = [...definicao.args, ...(regra.argumento ? [regra.argumento, liberada] : []), ...trava]
   return regra.variavel ? { ...definicao, args, env: { ...definicao.env, [regra.variavel]: liberada } } : { ...definicao, args }
@@ -451,7 +453,7 @@ function comProjeto(definicao, entrada, { projeto, alterar }) {
   if (!regra) return definicao
   // Do que a pessoa colou só o código vai para a url: o host e os outros parâmetros são os da entrada.
   const codigo = new RegExp(regra.padrao).exec(String(projeto ?? '').trim())?.[1]
-  if (!codigo) throw new Error(`Cole o link do seu projeto, no formato ${regra.exemplo}.`)
+  if (!codigo) throw new Error(appText(`Cole o link do seu projeto, no formato ${regra.exemplo}.`, `Paste your project link, in the format ${regra.exemplo}.`))
   const escrita = alterar === true ? regra.aoAlterar : undefined
   const url = new URL(escrita?.url ?? definicao.url)
   url.searchParams.set(regra.parametro, codigo)
@@ -467,15 +469,21 @@ function comProjeto(definicao, entrada, { projeto, alterar }) {
 }
 
 function motivoDeRecusa(pasta) {
-  if (!path.isAbsolute(pasta)) return 'Escolha uma pasta deste computador.'
-  if (/^[\\/]{2}/.test(pasta)) return 'Pasta de rede não é aceita. Escolha uma pasta deste computador.'
-  if (path.parse(pasta).root === path.resolve(pasta)) return 'Escolha uma pasta específica, não o disco inteiro.'
+  if (!path.isAbsolute(pasta)) return appText('Escolha uma pasta deste computador.', 'Choose a folder on this computer.')
+  if (/^[\\/]{2}/.test(pasta)) return appText('Pasta de rede não é aceita. Escolha uma pasta deste computador.', 'Network folders are not accepted. Choose a folder on this computer.')
+  if (path.parse(pasta).root === path.resolve(pasta)) return appText('Escolha uma pasta específica, não o disco inteiro.', 'Choose a specific folder, not the whole disk.')
   try {
     if (fs.statSync(pasta).isDirectory()) return null
   } catch {
     // Apagada ou sem acesso entre a escolha e agora: mesma resposta.
   }
-  return 'Essa pasta não pode ser aberta. Escolha outra.'
+  return appText('Essa pasta não pode ser aberta. Escolha outra.', 'That folder cannot be opened. Choose another one.')
+}
+
+/** O inglês acompanha a variante escolhida: os textos dela valem no lugar dos da entrada. */
+function enDaVariante({ en, variantes = [] }, variante) {
+  const { autorizacao = en.autorizacao, segredos = en.segredos, saude = en.saude } = en.variantes?.[variantes.indexOf(variante)] ?? {}
+  return { ...en, autorizacao, segredos, saude }
 }
 
 function onlyKnownSecrets(definicao, segredos) {

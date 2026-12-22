@@ -73,6 +73,50 @@
       "https://help.descript.com/api-and-mcp/mcp-claude",
       "https://api.descript.com/.well-known/oauth-protected-resource/v2/mcp",
       "https://www.descript.com/pricing"
-    ]
+    ],
+    "en": {
+      "description": "Edit video and audio through text: import, remove filler words, caption and transcribe.",
+      "nome": "Descript",
+      "autorizacao": {
+        "passos": [
+          "Have a Descript account. There is no key to copy: you sign in through the browser.",
+          "At sign-in, pick the Drive. The agent only sees that Drive; to switch, sign out of Descript in the browser and connect again.",
+          "If your Claude already uses the claude.ai Descript connector, you do not need to sign in again: the app keeps the connector."
+        ]
+      },
+      "preRequisitos": [
+        "Descript account. The free plan gives 1 hour of media per month and 100 AI credits once."
+      ],
+      "agentes": [
+        {
+          "observacao": "Sign-in on an MCP delivered by the app not yet measured."
+        },
+        {
+          "observacao": "Sign-in not yet measured. Does not get publish_project."
+        },
+        {
+          "observacao": "Sign-in not yet measured. Does not get publish_project."
+        }
+      ],
+      "riscos": [
+        "Importing media spends plan minutes: a long recording can use up the month's free hour.",
+        "Editing with Underlord, Descript's AI editor, spends AI credits.",
+        "Publishing creates a link; publishing again replaces the content of the link you already sent.",
+        "Files from your computer are uploaded to Descript.",
+        "The app does not show the minute and credit balance: check in Descript.",
+        "If your Claude already uses the claude.ai Descript connector, the app does not give it another copy. The connector does not generate images or video."
+      ],
+      "confirmacao": {
+        "aviso": "Publishing creates a link in Descript. Who sees it, by access_level: private = only you; drive = your team; unlisted = anyone with the link; public = anyone. Unless asked otherwise, the app uses private. If this was already published, the link already sent will show the new content.",
+        "padroes": {
+          "access_level": "private"
+        }
+      },
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke the connection in your Descript account settings."
+        ]
+      }
+    }
   }
 }

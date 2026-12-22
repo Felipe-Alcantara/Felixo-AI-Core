@@ -33,6 +33,21 @@
       "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/integrate-with-the-remote-hubspot-mcp-server",
       "https://github.com/HubSpot/hubspot-mcp-plugins",
       "https://mcp.hubspot.com/.well-known/oauth-authorization-server"
-    ]
+    ],
+    "en": {
+      "description": "Check your CRM and, with your confirmation, record contacts, deals and meetings.",
+      "nome": "HubSpot (CRM)",
+      "riscos": [
+        "The agent changes real customer data: check the record and fields in the question before approving, because it may create duplicates or overwrite.",
+        "The question before writing comes from the preset (the “Stop on risky actions” option). Without it, Claude's permissions apply, and with full access it writes without asking.",
+        "Customer names, emails and conversations the agent reads go to the AI model: do not ask for bulk lists without need (LGPD)."
+      ],
+      "naoOferecidos": [
+        "Codex and Gemini: they would require a connector created in your HubSpot account, and its password would be stored unencrypted in the tool's files"
+      ],
+      "funcao": {
+        "descricao": "Nothing to install here: the connection is made at claude.ai, with no key and no terminal, and applies only to Claude.\n\n1. At claude.ai, open Settings > Connectors, add HubSpot and sign in to your account. If you are not the HubSpot administrator, ask them to connect first.\n2. Open a Claude agent that uses that same account, type /mcp and check that HubSpot shows as connected.\n3. To log a conversation, use the “Log a meeting in the CRM” preset: it shows what it will write and waits for your OK."
+      }
+    }
   }
 }

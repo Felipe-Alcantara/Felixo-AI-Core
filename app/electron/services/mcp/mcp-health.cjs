@@ -99,7 +99,7 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
     }
     if (resultado.ok || resultado.precisaLogin || !saude.ajuda) return resultado
     // A recusa costuma vir em inglês e escrita para o agente: a entrada diz o que a pessoa faz.
-    return { ...resultado, message: limpar(`${saude.ajuda} (${resultado.message.split('\n')[0]})`) }
+    return { ...resultado, message: limpar(`${appText(saude.ajuda, saude.ajudaEn ?? saude.ajuda)} (${resultado.message.split('\n')[0]})`) }
   } catch (error) {
     if (signal?.aborted) return { ok: false, cancelled: true, message: appText('O teste foi cancelado.', 'The test was cancelled.') }
     if (deadline.aborted) return { ok: false, semResposta: true, message: appText('O MCP não respondeu a tempo.', 'The MCP didn\'t respond in time.') }

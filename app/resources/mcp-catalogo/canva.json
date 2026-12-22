@@ -118,6 +118,49 @@
       "https://www.canva.dev/docs/mcp/tools/",
       "https://www.canva.dev/docs/apps/mcp/usage-policy/",
       "https://mcp.canva.com/.well-known/oauth-protected-resource/mcp"
-    ]
+    ],
+    "en": {
+      "description": "Works with Canva: creates, searches, edits and exports designs from your account.",
+      "nome": "Canva",
+      "autorizacao": {
+        "passos": [
+          "Have a Canva account (the free one works). There is no key to copy: you sign in through the browser, after finishing here, from the agent itself.",
+          "In Gemini, type /mcp auth canva in the agent's terminal.",
+          "If “access denied” appears on a team account, the administrator may have turned the connector off: it is turned on in Admin panel → Controls and permissions → Third-party integrations.",
+          "If your Claude already uses the claude.ai Canva connector, you do not need to sign in again: the app keeps the connector."
+        ]
+      },
+      "preRequisitos": [
+        "Canva account. On the free plan you can create, edit, search, export and comment.",
+        "The free plan has no brand templates or autofill, and resize only has a limited trial: they need a paid plan. A design with a premium element may not export.",
+        "On a team account, the administrator has to keep the connector on."
+      ],
+      "agentes": [
+        {
+          "observacao": "Sign-in on an MCP delivered by the app not yet measured."
+        },
+        {
+          "observacao": "Sign-in not yet measured. Does not comment, publish templates or save edits."
+        },
+        {
+          "observacao": "Sign-in not yet measured. Does not comment, publish templates or save edits."
+        }
+      ],
+      "riscos": [
+        "Generating a design or image may spend your plan's AI credits, and the app does not show the balance: check in Canva.",
+        "The agent can change designs that already exist in your account.",
+        "Canva rules: no bulk automation and no training models on the content. Canva may cut off access.",
+        "Canva accepts up to 300 requests per minute per person, adding all agents together. The app does not control that number.",
+        "If your Claude already uses the claude.ai Canva connector, the app does not give it another copy."
+      ],
+      "confirmacao": {
+        "aviso": "This shows up for other people or changes something that already exists in your Canva. Comments and replies are visible to everyone with access to the design; publishing a brand template applies to the whole team; saving an edit changes the design; merging or reorganizing pages can delete a page, with no way back."
+      },
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke the connector's access in your Canva account settings."
+        ]
+      }
+    }
   }
 }

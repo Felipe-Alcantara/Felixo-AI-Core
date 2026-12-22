@@ -71,6 +71,33 @@
     "fontes": [
       "https://www.blender.org/lab/mcp-server/",
       "https://projects.blender.org/lab/blender_mcp/releases/tag/v1.0.3"
-    ]
+    ],
+    "en": {
+      "description": "Understand and document the file open in Blender 5.1+, without running scripts.",
+      "nome": "Blender (official, read only)",
+      "preRequisitos": [
+        "Blender 5.1 or newer, installed and opened once",
+        "After installing here: “Install the add-on in Blender” and open Blender",
+        "Internet on the first installation (the app downloads the Python it needs)"
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "The official add-on has no protection and listens on this computer without a password. That is why the app removes the script-running tools from the agent, but another program of yours can still send commands to Blender.",
+        "Installing the add-on turns on “Allow Online Access” in Blender's preferences: without it, it does not start.",
+        "Two tools save rendered images to a path chosen by the agent."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "In Blender, under Edit → Preferences → Get Extensions, uninstall “MCP”.",
+          "If you like, turn off “Allow Online Access” in Preferences → System."
+        ]
+      }
+    }
   }
 }

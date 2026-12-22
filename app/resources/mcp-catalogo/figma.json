@@ -125,6 +125,49 @@
       "https://developers.figma.com/docs/figma-mcp-server/tools-and-prompts/",
       "https://github.com/figma/mcp-server-guide",
       "https://mcp.figma.com/.well-known/oauth-protected-resource"
-    ]
+    ],
+    "en": {
+      "description": "Works with Figma: reads your designs to turn them into code and, with your approval, writes to the file.",
+      "nome": "Figma",
+      "autorizacao": {
+        "passos": [
+          "Have a Figma account. There is no key to copy: you sign in through the browser, after finishing here, from the agent itself.",
+          "In Gemini, type /mcp auth figma in the agent's terminal.",
+          "If your Claude already uses the claude.ai Figma connector, you do not need to sign in again: the app keeps the connector.",
+          "To test, paste a frame link to the agent and ask it to read it with get_metadata. That read counts against your seat's limit."
+        ]
+      },
+      "preRequisitos": [
+        "Figma account. On the Starter plan, or with a View or Collab seat, there are few reads per month: Figma's limits page says 20, their GitHub guide still says 6.",
+        "For daily use you need a Dev or Full seat on a paid plan (Professional, Organization or Enterprise)."
+      ],
+      "agentes": [
+        {
+          "observacao": "Sign-in on an MCP delivered by the app not yet measured."
+        },
+        {
+          "observacao": "Sign-in not yet measured. Read only: does not write to Figma or spend credit."
+        },
+        {
+          "observacao": "Sign-in not yet measured. Read only: does not write to Figma or spend credit."
+        }
+      ],
+      "riscos": [
+        "On Starter and on View and Collab seats the monthly read limit runs out fast, and the app does not count how many you have used.",
+        "Generating images spends your plan's AI credits; Weave spends its own credits. The app does not show the balance: check in Figma.",
+        "Writing to the canvas is free only during the beta: Figma warns it will start charging by usage.",
+        "The agent can create and change files in your account.",
+        "If your Claude already uses the claude.ai Figma connector, the app does not give it another copy."
+      ],
+      "confirmacao": {
+        "aviso": "This writes to your Figma or spends credit. Generating images or vectors and asking Figma Make use your plan's AI credits; running a Weave tool or model uses Weave credits. Writing to the canvas is free only while the beta lasts."
+      },
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke access in your Figma account settings.",
+          "If you installed the Figma plugin or extension, remove it on the Plugins screen."
+        ]
+      }
+    }
   }
 }

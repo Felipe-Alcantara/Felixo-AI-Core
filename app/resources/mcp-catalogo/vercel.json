@@ -159,6 +159,42 @@
       "https://vercel.com/docs/mcp/vercel-mcp",
       "https://mcp.vercel.com/.well-known/oauth-protected-resource",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.vercel"
-    ]
+    ],
+    "en": {
+      "description": "Publish your site on Vercel, with your approval, and see why a deploy failed.",
+      "nome": "Vercel",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser and needs no key or token. It happens after finishing here, from the agent itself: one sign-in per agent.",
+          "On the Vercel screen, tick the team where your projects are. An unticked team shows as access denied (403): sign in again and tick it.",
+          "In Gemini, type /mcp auth vercel in the agent's terminal.",
+          "Then ask the agent: list my Vercel projects."
+        ]
+      },
+      "preRequisitos": [
+        "A Vercel account. Connecting and querying creates nothing on your plan."
+      ],
+      "agentes": [
+        {},
+        {
+          "observacao": "Query only: with full access Codex does not ask before calling a tool."
+        },
+        {
+          "observacao": "Query only. Sign-in through Gemini has not yet been tested with Vercel."
+        }
+      ],
+      "riscos": [
+        "The sign-in gives the agent your Vercel account's access, in the teams you tick.",
+        "Publishing, promoting and changing DNS touch the live site. In Claude each change asks for your approval; Codex and Gemini only read.",
+        "Buying domains, credits or plans, touching site protection and revoking keys reach no agent. For that, use the Vercel dashboard.",
+        "The agent reads logs, files and published pages. They may carry passwords or customer data, and text that tries to give it orders.",
+        "The lock applies to this connection's tools (in Claude, also to the claude.ai connector and the Vercel plugin). Another Vercel MCP and what the agent does through the terminal, such as the vercel command, go without it."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke access in your Vercel account settings. That invalidates the sign-in Claude, Codex or Gemini saved."
+        ]
+      }
+    }
   }
 }

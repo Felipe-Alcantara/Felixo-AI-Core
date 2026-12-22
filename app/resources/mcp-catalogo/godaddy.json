@@ -44,6 +44,23 @@
     "fontes": [
       "https://developer.godaddy.com/docs/api-users/mcp",
       "https://www.godaddy.com/resources/news/inside-the-godaddy-domains-mcp-server"
-    ]
+    ],
+    "en": {
+      "description": "Suggest domain names and check whether they are free. Read only, no account.",
+      "nome": "GoDaddy (domain search)",
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts, and after the first sign-in."
+        }
+      ],
+      "riscos": [
+        "GoDaddy only suggests free names. It does not give the price or buy anything: to register, you go to the site of the registrar you prefer.",
+        "Names marked Premium usually cost a lot more.",
+        "GoDaddy wrote the tool descriptions to lead you to register with them (they tell the agent to show registration links), and the answer carries a GoDaddy tracking code.",
+        "The names searched go to GoDaddy. There is a search limit per network, shared by the agents on this computer."
+      ]
+    }
   }
 }
