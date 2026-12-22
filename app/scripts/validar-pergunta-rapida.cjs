@@ -146,7 +146,14 @@ async function principal() {
   try {
     await waitForCdp(porta, { timeoutMs: 120_000 })
     navegador = await chromium.connectOverCDP(`http://127.0.0.1:${porta}`)
-    const page = await esperar('a janela do app', () => navegador.contexts().flatMap((c) => c.pages()).find((p) => !p.url().startsWith('devtools://') && p.url() !== 'about:blank'))
+    // No perfil novo o app abre antes duas janelas escondidas (migração do armazenamento) que somem em
+    // seguida: a certa é a que montou o app.
+    const page = await esperar('a janela do app', async () => {
+      for (const candidata of navegador.contexts().flatMap((c) => c.pages())) {
+        if (await candidata.locator('[data-felixo-app-shell]').count().catch(() => 0)) return candidata
+      }
+      return null
+    }, 90_000)
     page.setDefaultTimeout(30_000)
 
     const caixa = page.getByRole('dialog', { name: 'Pergunta rápida' })
