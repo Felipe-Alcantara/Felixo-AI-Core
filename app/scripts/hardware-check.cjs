@@ -75,7 +75,6 @@ const os = require('node:os')
 const path = require('node:path')
 const net = require('node:net')
 const { execFileSync, spawn } = require('node:child_process')
-const { removeTreeSync } = require('./build-output.cjs')
 
 const ALL_SCENARIOS = [
   'auto',
