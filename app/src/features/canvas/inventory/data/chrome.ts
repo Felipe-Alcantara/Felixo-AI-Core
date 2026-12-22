@@ -839,7 +839,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: 'src/features/canvas/components/DictationButton.tsx',
     states: {
-      normal: 'Microfone na barra superior: "Ditar por voz (<atalho>)", atalho padrão Mod+Shift+M. Pela nuvem, sem "não perguntar de novo" para o endereço e o modelo, o primeiro toque abre o balão de custo (state.phase === "confirming", role="alertdialog") com o destino, o preço por minuto (tabela da OpenAI de 15/11/2026, describeDictationCost) e o teto de uma gravação, antes de abrir o microfone; o servidor local não pergunta.',
+      normal: 'Microfone na barra superior: "Ditar por voz (<atalho>)", atalho padrão Mod+Shift+M. Pela nuvem, sem "não perguntar de novo" para o endereço e o modelo, o primeiro toque abre o balão de custo (state.phase === "confirming", role="alertdialog") com o destino, o preço por minuto (tabela da OpenAI com a data da conferência, describeDictationCost) e o teto de uma gravação, antes de abrir o microfone; o servidor local não pergunta.',
       pending: 'Gravando (state.phase === "recording"): fundo vermelho, ponto pulsando, cronômetro e "Descartar gravação"; para sozinho em 90 s.',
       loading: 'Transcrevendo (state.phase === "transcribing"): spinner e botão desabilitado.',
       success: 'Aviso depois da entrega (notice), por exemplo "Nenhum terminal aberto: copiei o texto ditado. Cole onde quiser."',
