@@ -1,0 +1,49 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/godaddy",
+  "title": "GoDaddy (busca de domínios)",
+  "description": "Sugerir nomes de domínio e conferir se estão livres. Só leitura, sem conta.",
+  "version": "1.29.1",
+  "websiteUrl": "https://developer.godaddy.com/docs/api-users/mcp",
+  "remotes": [{ "type": "streamable-http", "url": "https://api.godaddy.com/v1/domains/mcp" }],
+  "felixo": {
+    "schemaVersao": 1,
+    "id": "godaddy",
+    "nome": "GoDaddy (busca de domínios)",
+    "categoria": "negocios/dominios",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço gratuito da GoDaddy, sem código publicado",
+      "mantenedor": "GoDaddy"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": { "tipo": "nenhuma" },
+    "segredos": [],
+    "preRequisitos": [],
+    "saude": { "tipo": "lista" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login." }
+    ],
+    "ferramentasQueAgemFora": [],
+    "riscos": [
+      "A GoDaddy só sugere nomes livres. Ela não informa o preço e não compra nada: para registrar, você vai ao site do registrador que preferir.",
+      "Nomes marcados como Premium costumam custar bem mais.",
+      "A GoDaddy escreveu a descrição das ferramentas para levar ao registro nela (manda o agente mostrar links de registro), e a resposta traz um código de rastreamento dela.",
+      "Os nomes pesquisados vão para a GoDaddy. Há um limite de buscas por rede, dividido entre os agentes deste computador."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": []
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://developer.godaddy.com/docs/api-users/mcp",
+      "https://www.godaddy.com/resources/news/inside-the-godaddy-domains-mcp-server"
+    ]
+  }
+}

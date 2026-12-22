@@ -605,6 +605,11 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
       )}
       {step === 'pronto' && felixo.id === 'github' && <GithubMcpEscrita />}
       {step === 'pronto' && felixo.id === 'context7' && <Context7Uso />}
+      {step === 'pronto' && felixo.id === 'godaddy' && (
+        <p className="mt-2 text-xs text-zinc-400">
+          Abra o preset “Nome e domínio para o meu negócio” e peça ideias de nome ou se um domínio está livre.
+        </p>
+      )}
       {busy && (
         <p className="mt-3 flex items-center gap-2 text-xs text-zinc-400" aria-live="polite">
           <LoaderCircle size={13} aria-hidden="true" className="shrink-0 animate-spin" />
