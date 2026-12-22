@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { HardwareNotices } from '../../shared/hardware/HardwareNotices'
 import { CanvasPerformanceSuggestion } from './CanvasPerformanceSuggestion'
@@ -21,7 +21,8 @@ it('em máquina de poucas CPUs com o canvas carregado aparece uma sugestão só,
   render(<><HardwareNotices /><CanvasPerformanceSuggestion nodeCount={300} hydrated /></>)
 
   await screen.findByText(/Este computador tem 2/)
-  expect(screen.getAllByText('Ligar o Modo Performance?')).toHaveLength(1)
+  // A do canvas sai no render seguinte ao aviso de hardware se registrar.
+  await waitFor(() => expect(screen.getAllByText('Ligar o Modo Performance?')).toHaveLength(1))
 
   fireEvent.click(screen.getByRole('button', { name: 'Agora não' }))
   expect(screen.queryByText('Ligar o Modo Performance?')).toBeNull()
