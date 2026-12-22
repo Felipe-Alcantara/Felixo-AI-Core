@@ -12,6 +12,8 @@
  * - `restart: unless-stopped`: volta sozinho quando o Docker inicia (o n8n fica ligado com o app
  *   fechado, decisão do Felipe) e respeita a parada manual.
  * - Versão fixada: o banco do n8n só migra para frente, então nunca `latest`.
+ * - Versão nova não entra sozinha: quem já tem o n8n clica em atualizar, e o volume é copiado antes
+ *   de ela escrever nele. Vale também para instalar por cima de dados que sobraram.
  *
  * - Nós Code em runner externo (task 42391f95-497e-8194): o modo interno roda o código no processo
  *   do n8n, com acesso às credenciais ("insecure by design"). O runner é outro contêiner, na mesma
@@ -27,25 +29,33 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-/** Estável em 11/12/2026 (npm `stable`; Docker Hub, digest sha256:ad0b4e46…). Trocar é tarefa própria, com backup. */
-const N8N_VERSION = '2.49.9'
-const N8N_IMAGE = `docker.io/n8nio/n8n:${N8N_VERSION}`
-/** O runner precisa da mesma versão do n8n (doc de task runners). */
-const N8N_RUNNERS_IMAGE = `docker.io/n8nio/runners:${N8N_VERSION}`
-/** As imagens do app com o tamanho comprimido amd64 no Docker Hub, para a tela avisar antes de baixar. */
-const IMAGENS = [
-  { nome: N8N_IMAGE, bytes: 374_173_409 },
-  { nome: N8N_RUNNERS_IMAGE, bytes: 192_667_680 },
+/**
+ * Estável em 22/12/2026 (Docker Hub `stable`, digest sha256:ede5a597…); a linha 3.x só sai em Docker.
+ * Trocar é tarefa própria, testando a imagem nova numa cópia do volume.
+ */
+const N8N_VERSION = '3.7.4'
+/**
+ * As duas imagens de uma versão (o runner precisa da mesma do n8n, doc de task runners), com o tamanho
+ * comprimido amd64 da versão do app, para a tela avisar antes de baixar; em outra versão é estimativa.
+ */
+const imagensDe = (versao) => [
+  { nome: `docker.io/n8nio/n8n:${versao}`, bytes: 311_593_441 },
+  { nome: `docker.io/n8nio/runners:${versao}`, bytes: 194_277_686 },
 ]
+const IMAGENS = imagensDe(N8N_VERSION)
+const [N8N_IMAGE, N8N_RUNNERS_IMAGE] = IMAGENS.map(({ nome }) => nome)
 const TOTAL_BYTES = IMAGENS.reduce((soma, { bytes }) => soma + bytes, 0)
 const N8N_IMAGE_MB = Math.round(TOTAL_BYTES / 1e6)
 const N8N_CONTAINER = 'felixo-n8n'
 const N8N_RUNNERS_CONTAINER = 'felixo-n8n-runners'
 const N8N_NETWORK = 'felixo-n8n-net'
 const N8N_VOLUME = 'felixo-n8n-data'
+/** Cópias do volume feitas antes de trocar de versão: `felixo-n8n-data-backup-<de>-<data e hora>`. */
+const N8N_BACKUP_PREFIXO = `${N8N_VOLUME}-backup-`
 const N8N_PORT = 5678
 const BROKER_PORT = 5679
 const LOCAL_URL = `http://127.0.0.1:${N8N_PORT}`
+const PRONTO = '/healthz/readiness'
 /** Marca no contêiner do n8n: criado em modo externo. Ler o ambiente traria o token junto. */
 const ETIQUETA_RUNNERS = 'felixo.runners'
 
@@ -66,6 +76,10 @@ const arquivoDeAmbientePadrao = {
     }
   },
 }
+
+/** `2.49.9` de `docker.io/n8nio/n8n:2.49.9`; `null` numa imagem que o app não pôs ali. */
+const versaoDaImagem = (nome) => /^(?:docker\.io\/)?n8nio\/n8n:(\d+\.\d+\.\d+)$/.exec(nome ?? '')?.[1] ?? null
+const anteriorA = (versao, outra) => versao.localeCompare(outra, 'en', { numeric: true }) < 0
 
 const PULL_TIMEOUT_MS = 30 * 60 * 1000
 const COMMAND_TIMEOUT_MS = 60 * 1000
@@ -160,7 +174,8 @@ function createN8nService({
   }
 
   /** Cria a rede, o n8n em modo externo e o runner. O token só existe no arquivo temporário e nos contêineres. */
-  async function criarConteineres(restart) {
+  async function criarConteineres(restart, versao = N8N_VERSION) {
+    const [imagemDoN8n, imagemDoRunner] = imagensDe(versao).map(({ nome }) => nome)
     const rede = await docker(['network', 'create', N8N_NETWORK])
     if (rede.code !== 0 && !/already exists/i.test(`${rede.stderr}${rede.stdout}`)) {
       return { ok: false, message: explicarFalha(rede, 'criar a rede do n8n') }
@@ -182,7 +197,7 @@ function createN8nService({
         '-e', 'N8N_RUNNERS_BROKER_LISTEN_ADDRESS=0.0.0.0',
         '-e', `GENERIC_TIMEZONE=${timezone}`,
         '-e', `TZ=${timezone}`,
-        N8N_IMAGE,
+        imagemDoN8n,
       ])
       if (n8n.code !== 0) return { ok: false, message: explicarFalha(n8n, 'criar o contêiner do n8n') }
       const runner = await docker([
@@ -193,7 +208,7 @@ function createN8nService({
         '--env-file', envFile,
         '-e', `N8N_RUNNERS_TASK_BROKER_URI=http://${N8N_CONTAINER}:${BROKER_PORT}`,
         '-e', 'N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT=15',
-        N8N_RUNNERS_IMAGE,
+        imagemDoRunner,
       ])
       if (runner.code !== 0) return { ok: false, message: explicarFalha(runner, 'criar o contêiner dos runners') }
       return { ok: true }
@@ -203,7 +218,7 @@ function createN8nService({
   }
 
   /** `aoProgredir` recebe `{ baixadoMb, totalMb }` das imagens somadas, ou `null` quando não há como saber. */
-  async function baixar(aoProgredir = () => {}) {
+  async function baixar(aoProgredir = () => {}, versao = N8N_VERSION) {
     let prontos = 0
     let ultimo = ''
     const avisar = (baixado, total) => {
@@ -213,7 +228,7 @@ function createN8nService({
       ultimo = chave
       aoProgredir(progresso)
     }
-    for (const { nome, bytes } of IMAGENS) {
+    for (const { nome, bytes } of imagensDe(versao)) {
       const depois = TOTAL_BYTES - prontos - bytes
       // O daemon anuncia o tamanho de cada camada só ao começá-la: até lá vale o tamanho conhecido.
       const comProgresso = await puxarImagem(nome, ({ baixado, total }) =>
@@ -233,10 +248,11 @@ function createN8nService({
 
   const saudavel = (base) => fetchHealth(`${base}/healthz`).catch(() => false)
 
-  async function esperarSaude() {
+  /** `/healthz` responde assim que o servidor sobe; o `readiness`, só com o banco já migrado. */
+  async function esperarSaude(caminho = '/healthz') {
     const fim = Date.now() + prazoDeSaudeMs
     do {
-      if (await saudavel(LOCAL_URL)) return true
+      if (await fetchHealth(`${LOCAL_URL}${caminho}`).catch(() => false)) return true
       await dormir(2000)
     } while (Date.now() < fim)
     return false
@@ -256,7 +272,15 @@ function createN8nService({
     const conteiner = await lerConteiner()
     if (!conteiner) return { ...base, modo: 'nenhum', estado: 'nao-instalado' }
     const runnersExternos = conteiner.runnersExternos && (await lerConteiner(N8N_RUNNERS_CONTAINER)) !== null
-    const comum = { ...base, iniciaComComputador: conteiner.iniciaComComputador, imagemInstalada: conteiner.imagem, runnersExternos }
+    const versaoInstalada = versaoDaImagem(conteiner.imagem)
+    const comum = {
+      ...base,
+      iniciaComComputador: conteiner.iniciaComComputador,
+      imagemInstalada: conteiner.imagem,
+      versaoInstalada,
+      podeAtualizar: versaoInstalada !== null && anteriorA(versaoInstalada, N8N_VERSION),
+      runnersExternos,
+    }
     if (conteiner.status === 'running') return { ...comum, estado: (await saudavel(LOCAL_URL)) ? 'rodando' : 'ligando' }
     if (['created', 'exited', 'paused'].includes(conteiner.status)) return { ...comum, estado: 'parado' }
     return { ...comum, estado: 'com-erro', detalhe: conteiner.status }
@@ -280,17 +304,50 @@ function createN8nService({
 
     const baixado = await baixar(aoProgredir)
     if (!baixado.ok) return baixado
+    // Dados de uma instalação anterior: a versão nova os migra sem volta, então saem copiados antes.
+    let aviso = ''
+    if ((await docker(['volume', 'inspect', N8N_VOLUME])).code === 0) {
+      const copia = await copiarDados('anterior')
+      if (!copia.ok) return copia
+      aviso = ` Os dados que já existiam foram copiados antes para o volume ${copia.volume}.`
+    }
     const criado = await criarConteineres('unless-stopped')
-    if (!criado.ok) return criado
+    if (!criado.ok) return { ...criado, message: `${criado.message}${aviso}` }
 
     store.write({ modo: 'local' })
-    const pronto = await esperarSaude()
-    return { ok: true, message: pronto ? 'n8n instalado e rodando.' : 'n8n instalado; ainda está iniciando.' }
+    const pronto = await esperarSaude(PRONTO)
+    return { ok: true, message: `${pronto ? 'n8n instalado e rodando.' : 'n8n instalado; ainda está iniciando.'}${aviso}` }
+  }
+
+  /**
+   * Copia o volume (banco e chave de criptografia), com o n8n parado, antes de outra versão escrever
+   * nele. Cada cópia é um volume novo: nada é sobrescrito.
+   */
+  async function copiarDados(de) {
+    const volume = `${N8N_BACKUP_PREFIXO}${de}-${new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 14)}`
+    const r = await docker(
+      ['run', '--rm', '--network', 'none', '--user', 'root', '--entrypoint', 'sh',
+        '-v', `${N8N_VOLUME}:/de:ro`, '-v', `${volume}:/para`, N8N_IMAGE, '-c', 'cp -a /de/. /para/'],
+      PULL_TIMEOUT_MS,
+    )
+    if (r.code === 0) return { ok: true, volume }
+    await docker(['volume', 'rm', volume])
+    return { ok: false, message: explicarFalha(r, 'fazer a cópia de segurança dos dados do n8n') }
+  }
+
+  /** Troca os contêineres, mantendo o volume e a escolha de iniciar com o computador. */
+  async function recriar(atual, versao) {
+    const removido = await docker(['rm', '-f', N8N_CONTAINER, N8N_RUNNERS_CONTAINER])
+    if (removido.code !== 0 && !/no such container/i.test(`${removido.stderr}${removido.stdout}`)) {
+      return { ok: false, message: explicarFalha(removido, 'recriar o contêiner do n8n') }
+    }
+    return criarConteineres(atual.restart === 'no' ? 'no' : 'unless-stopped', versao)
   }
 
   /**
    * Instalação de antes dos runners: recria o contêiner do n8n em modo externo, com o mesmo volume
-   * (workflows e credenciais ficam), e cria o runner. Mantém a escolha de iniciar com o computador.
+   * (workflows e credenciais ficam), e cria o runner. Fica na versão instalada: trocar de versão é
+   * só pelo `update`, que copia os dados antes.
    */
   async function enableExternalRunners(request, aoProgredir) {
     if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Confirme antes de recriar o contêiner.' }
@@ -298,16 +355,44 @@ function createN8nService({
     if (semDocker) return { ok: false, message: semDocker }
     const atual = await lerConteiner()
     if (!atual) return { ok: false, message: 'O n8n do AI Core não está instalado.' }
-    const baixado = await baixar(aoProgredir)
+    const versao = versaoDaImagem(atual.imagem)
+    if (!versao) return { ok: false, message: `O app não reconhece a imagem deste contêiner (${atual.imagem}); ele não foi mexido.` }
+    const baixado = await baixar(aoProgredir, versao)
     if (!baixado.ok) return baixado
-    const removido = await docker(['rm', '-f', N8N_CONTAINER, N8N_RUNNERS_CONTAINER])
-    if (removido.code !== 0 && !/no such container/i.test(`${removido.stderr}${removido.stdout}`)) {
-      return { ok: false, message: explicarFalha(removido, 'recriar o contêiner do n8n') }
-    }
-    const criado = await criarConteineres(atual.restart === 'no' ? 'no' : 'unless-stopped')
+    const criado = await recriar(atual, versao)
     if (!criado.ok) return criado
     const pronto = await esperarSaude()
     return { ok: true, message: pronto ? 'Os nós Code agora rodam à parte.' : 'Os nós Code agora rodam à parte; o n8n ainda está iniciando.' }
+  }
+
+  /**
+   * Leva uma instalação mais antiga para a versão do app: para o n8n, copia o volume e só então recria
+   * os contêineres. O banco só migra para frente; voltar é restaurar a cópia (Guia do Usuário).
+   */
+  async function update(request, aoProgredir) {
+    if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Confirme antes de atualizar o n8n.' }
+    const semDocker = await exigirDockerPronto()
+    if (semDocker) return { ok: false, message: semDocker }
+    const atual = await lerConteiner()
+    const de = versaoDaImagem(atual?.imagem)
+    if (!de || !anteriorA(de, N8N_VERSION)) return { ok: false, message: 'Não há versão mais nova para esta instalação.' }
+    const baixado = await baixar(aoProgredir)
+    if (!baixado.ok) return baixado
+
+    const nomes = await conteineres()
+    const parado = await docker(['stop', ...[...nomes].reverse()])
+    if (parado.code !== 0) return { ok: false, message: explicarFalha(parado, 'desligar o n8n para copiar os dados') }
+    const copia = await copiarDados(de)
+    if (!copia.ok) {
+      if (atual.status === 'running') await docker(['start', ...nomes])
+      return copia
+    }
+    const guardado = `Os dados da ${de} estão copiados no volume ${copia.volume}.`
+    const criado = await recriar(atual, N8N_VERSION)
+    if (!criado.ok) return { ok: false, message: `${criado.message} ${guardado}` }
+    return (await esperarSaude(PRONTO))
+      ? { ok: true, message: `n8n atualizado para a ${N8N_VERSION}. ${guardado}` }
+      : { ok: false, message: `O n8n ${N8N_VERSION} ainda não respondeu. ${guardado} Se ele não subir, o Guia do Usuário explica como voltar.` }
   }
 
   async function acao(args, verbo) {
@@ -350,10 +435,16 @@ function createN8nService({
     if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Apagar os dados exige confirmação.' }
     const semDocker = await exigirDockerPronto()
     if (semDocker) return { ok: false, message: semDocker }
+    // "Apagar os dados" leva junto as cópias das atualizações: elas guardam as mesmas credenciais.
+    const copias = await docker(['volume', 'ls', '--quiet', '--filter', `name=${N8N_BACKUP_PREFIXO}`])
+    if (copias.code !== 0) return { ok: false, message: explicarFalha(copias, 'apagar os dados do n8n') }
+    const volumes = [N8N_VOLUME, ...String(copias.stdout ?? '').split('\n').map((nome) => nome.trim()).filter((nome) => nome.startsWith(N8N_BACKUP_PREFIXO))]
     // O volume em uso não sai: tira os contêineres antes (sem erro se já não existem).
     await removerConteineres()
-    const r = await docker(['volume', 'rm', N8N_VOLUME])
-    if (r.code !== 0 && !/no such volume/i.test(`${r.stderr}${r.stdout}`)) return { ok: false, message: explicarFalha(r, 'apagar os dados do n8n') }
+    for (const volume of volumes) {
+      const r = await docker(['volume', 'rm', volume])
+      if (r.code !== 0 && !/no such volume/i.test(`${r.stderr}${r.stdout}`)) return { ok: false, message: explicarFalha(r, 'apagar os dados do n8n') }
+    }
     store.write({ modo: 'nenhum' })
     return { ok: true, message: 'Dados do n8n apagados.' }
   }
@@ -378,12 +469,13 @@ function createN8nService({
     return config.modo === 'remoto' && config.url ? config.url : LOCAL_URL
   }
 
-  return { status, install, enableExternalRunners, start, stop, setAutostart, uninstall, deleteData, connectUrl, disconnect, editorUrl }
+  return { status, install, enableExternalRunners, update, start, stop, setAutostart, uninstall, deleteData, connectUrl, disconnect, editorUrl }
 }
 
 module.exports = {
   createN8nService,
   normalizarUrl,
+  N8N_BACKUP_PREFIXO,
   N8N_CONTAINER,
   N8N_IMAGE,
   N8N_IMAGE_MB,

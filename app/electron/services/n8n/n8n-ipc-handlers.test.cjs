@@ -158,6 +158,7 @@ test('MCP dos agentes: o estado diz se há token, salvar e remover passam pelo s
     deleteData: async (r) => ({ ok: r.confirmed === true }),
     disconnect: () => ({ ok: true }),
     enableExternalRunners: async (r) => ({ ok: r.confirmed === true }),
+    update: async (r) => (r.confirmed ? { ok: false } : { ok: false, needsConfirmation: true }),
   }
   registerN8nIpcHandlers({ keys: chaveFalsa(), n8nMcp, ipcMain, getMainWindow: () => null, profiles: perfisFalsos(), service })
 
@@ -169,6 +170,11 @@ test('MCP dos agentes: o estado diz se há token, salvar e remover passam pelo s
   await ipcMain.chamar('n8n:delete-data', {})
   assert.deepEqual(chamadas.splice(0), [])
   await ipcMain.chamar('n8n:enable-runners', { confirmed: true })
+  assert.deepEqual(chamadas.splice(0), [['sincronizar']])
+  // Atualização que não respondeu a tempo também relê a trava do MCP; sem confirmação, nada.
+  await ipcMain.chamar('n8n:update', {})
+  assert.deepEqual(chamadas.splice(0), [])
+  await ipcMain.chamar('n8n:update', { confirmed: true })
   assert.deepEqual(chamadas.splice(0), [['sincronizar']])
   await ipcMain.chamar('n8n:uninstall')
   await ipcMain.chamar('n8n:delete-data', { confirmed: true })

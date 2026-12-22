@@ -92,6 +92,7 @@ contextBridge.exposeInMainWorld('felixo', {
     status: () => ipcRenderer.invoke('n8n:status'),
     install: (request) => ipcRenderer.invoke('n8n:install', { confirmed: request?.confirmed === true }),
     enableExternalRunners: (request) => ipcRenderer.invoke('n8n:enable-runners', { confirmed: request?.confirmed === true }),
+    update: (request) => ipcRenderer.invoke('n8n:update', { confirmed: request?.confirmed === true }),
     onProgress: (callback) => {
       const handler = (_event, progresso) => callback(progresso)
       ipcRenderer.on('n8n:progress', handler)

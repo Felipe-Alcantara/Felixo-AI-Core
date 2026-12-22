@@ -1308,7 +1308,8 @@ tem. Fica em **Configurações → Integrações → Workflows do n8n**.
   n8n fica num contêiner `felixo-n8n`, só esta máquina acessa (`127.0.0.1:5678`)
   e os workflows ficam no volume `felixo-n8n-data`. A telemetria do n8n vem desligada.
   O código dos nós Code roda num segundo contêiner, `felixo-n8n-runners`, separado
-  das credenciais do n8n (são cerca de 567 MB de download ao todo).
+  das credenciais do n8n (são cerca de 506 MB de download ao todo). Se sobraram
+  dados de uma instalação anterior, o app copia o volume antes de instalar.
   Durante o download, uma barra mostra quantos MB já vieram (com o Docker em
   outra máquina, por TCP ou SSH, a tela só avisa que está baixando).
 - **Instalou antes da separação dos nós Code?** Aparece o aviso **Separar os nós
@@ -1320,13 +1321,42 @@ tem. Fica em **Configurações → Integrações → Workflows do n8n**.
   impede essa volta.
 - **Abrir editor do n8n** cria um bloco Página Web no perfil `n8n`, onde o login
   fica guardado.
+- **Versão nova:** o app usa o n8n **3.7.4**. Quem instalou uma versão anterior
+  continua nela até clicar em **Atualizar o n8n** (veja abaixo).
 - **Desligar sem o Felixo:** pelo Docker Desktop, ou `docker stop felixo-n8n`;
   para não voltar com o computador, `docker update --restart no felixo-n8n`.
 - **Remover:** **Desinstalar** tira o contêiner e mantém os dados. **Apagar os
-  dados do n8n** (em **Mostrar opções avançadas**) pede uma segunda confirmação.
+  dados do n8n** (em **Mostrar opções avançadas**) pede uma segunda confirmação e
+  leva junto as cópias feitas nas atualizações.
 - **Já tem um n8n?** (n8n Cloud ou servidor próprio) Informe o endereço em
   **Endereço do seu n8n**. Precisa ser `https://` (ou `http://` só em
   `localhost`); o app testa `/healthz` antes de guardar.
+
+#### Atualizar para a linha 3
+
+Antes de atualizar, abra no editor **Settings → Migration Report** e resolva o que
+o n8n apontar. Na [linha 3](https://docs.n8n.io/changelog/v30-breaking-changes),
+entre outras mudanças, nós antigos (Function, Cron, Interval e outros) deixam de
+funcionar, pacotes da comunidade não verificados param de carregar e cada tarefa
+do nó Code tem 60 segundos.
+
+**Atualizar o n8n** baixa as imagens novas, desliga o n8n, copia o volume
+(workflows, credenciais e a chave de criptografia) para
+`felixo-n8n-data-backup-<versão antiga>-<data e hora>` e só então religa na versão
+nova. A mensagem no fim diz o nome da cópia; `docker volume ls` lista todas.
+
+**Voltar para a versão anterior** (o banco atualizado não funciona na antiga, então
+os dados voltam junto, e o que foi feito depois da atualização se perde). No
+terminal, trocando `<cópia>` pelo nome do volume e `2.49.9` pela sua versão antiga:
+
+```bash
+docker rm -f felixo-n8n felixo-n8n-runners
+docker run --rm --user root --entrypoint sh -v <cópia>:/de:ro -v felixo-n8n-data:/para docker.io/n8nio/n8n:2.49.9 -c "find /para -mindepth 1 -delete && cp -a /de/. /para/"
+docker run -d --name felixo-n8n --restart unless-stopped -p 127.0.0.1:5678:5678 -v felixo-n8n-data:/home/node/.n8n -e N8N_DIAGNOSTICS_ENABLED=false docker.io/n8nio/n8n:2.49.9
+```
+
+Depois, no app, clique em **Separar os nós Code**: ele recria o contêiner na mesma
+versão antiga, com o runner à parte.
 
 #### Execuções do n8n no canvas
 
