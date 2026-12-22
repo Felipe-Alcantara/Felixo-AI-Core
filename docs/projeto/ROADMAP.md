@@ -1,7 +1,7 @@
 # Felixo AI Core — Roadmap
 
 Status: em desenvolvimento.
-Última revisão: 2026-11-25.
+Última revisão: 2026-12-22.
 
 > Este arquivo descreve direção de produto e ideias de contribuição. O estado
 > entregue deve ser conferido no [`README.md`](../../README.md) e nos registros
@@ -111,6 +111,52 @@ contra o código antes de começar.
   deslocar a responsabilidade de confirmação para ações sensíveis.
 - Evoluir ferramentas MCP de leitura e adicionar confirmações auditáveis para
   futuras operações de escrita.
+
+#### Vários agentes na mesma tela
+
+Ordem decidida em 25/11/2026. Estado conferido no código em 22/12/2026. A base
+dos itens abaixo é o estado e o assunto que a CLI anuncia (OSC 7501 e título,
+`25b5f177`) e o `felixo canvas ler` lendo a tela dos agentes (`2c2304c6`).
+
+1. ✅ **Teclas para pular entre agentes**
+   ([task](https://app.notion.com/p/3fa91f95497e813da58ee17857fe27b9)):
+   `Alt+1` a `Alt+9`, `Alt+N` (próximo que precisa de você), `Alt+Q` e a folha
+   de atalhos no `?` (`138b501a`); as teclas se trocam em Configurações
+   (`506b7235`).
+2. **Multijanela e layout livre**: dividir, redimensionar e desencaixar como
+   num gerenciador de janelas, à escolha de quem usa; grade fixa é só uma das
+   formas.
+   - ✅ Base multijanela
+     ([task](https://app.notion.com/p/3fa91f95497e81c99ea5fa0d3e45425e),
+     `5ff83517`), terminal e outras superfícies em janela própria (`3fb027cb`,
+     `bba27400`), canvas em vários monitores (`5407aef7`) e encaixe de volta
+     arrastando (`5b9ae2b2`).
+   - ✅ Agentes vivos lado a lado na gaveta: começou com até 4 painéis
+     (`d2d55a18`) e hoje é um mosaico de até 8, redimensionado pela borda
+     (`19ee83e7`), dividido ao arrastar um cabeçalho (`57532308`) e lembrado
+     entre sessões (`bba27400`).
+   - Em aberto
+     ([layout livre](https://app.notion.com/p/41b91f95497e81a4a735eae5b332f52b)):
+     arrastar um cartão do canvas para dentro da gaveta, soltar na borda da
+     gaveta inteira e conferir o arrasto com um mouse de verdade.
+3. ✅ **Fechar a janela não encerra agentes** (Windows e Linux;
+   [task](https://app.notion.com/p/3fa91f95497e810e8e64db15c36de6e6)). A regra:
+   só excluir o agente do canvas ou o **Sair**, com confirmação, encerram
+   ([decisão](https://app.notion.com/p/42391f95497e81ceb6c8c3e81430376c)). No
+   Windows e no Linux instalados, o X esconde o app na bandeja (`5d1a1f7c`);
+   **Sair** e `Ctrl+Q` perguntam antes quando há terminal ativo (`05d199df`), e
+   **Cancelar** mantém tudo rodando. Onde o código ainda difere da regra:
+   - no macOS, fechar a janela encerra o app e os agentes, depois de perguntar;
+   - em Configurações → Geral dá para escolher que o X encerre o app
+     (`f3a11e47`);
+   - no Windows e no Linux, instalar uma atualização com **Reiniciar agora**
+     encerra os agentes sem perguntar.
+4. O resto segue a ordem do
+   [mapa de recursos](https://app.notion.com/p/3fa91f95497e81eeb209d35b6da26d63):
+   - ✅ aviso do sistema com o app fora de foco (`e9a149d9`);
+   - ✅ busca no terminal e na saída de todos os agentes (`4e994c70`);
+   - ✅ a mesma mensagem para vários agentes no Enviar em massa, com confirmação
+     acima de 5 destinatários (`019470da`).
 
 ### 5. Experiência de contribuição e documentação
 
