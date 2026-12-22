@@ -3392,7 +3392,8 @@ O preset "Ajustes do PC" (`execution.systemRecipesOnly`) limita o Claude ao cana
 leva `defaultMode: dontAsk` e `allow` só para `felixo sistema`, a leitura do contexto (`context read`, pelo
 caminho do comando do app) e `--help` (`claude-statusline-service.cjs`). O que o Claude trata como só leitura
 (Read, `ls` na pasta de trabalho) segue liberado; escrita, Monitor e subagentes são negados. Sem conseguir gravar as regras, o
-Claude não abre. A marca fica no bloco, então reiniciar, retomar e trocar de conta a mantêm. Codex e Gemini
+Claude não abre. A marca fica no bloco, então reiniciar, retomar e trocar de conta a mantêm. O bloco de
+conversa da conta por chave de API (`claude-api`) não recebe a trava: sem yolo, ele pergunta à pessoa. Codex e Gemini
 não têm lista por comando equivalente ligada aqui: neles vale a instrução do preset e a confirmação do app.
 No Windows, o app instala o comando como `felixo.cmd` e como `felixo` sem extensão, porque o Git Bash (o
 shell do Claude Code) não acha o `.cmd` pelo nome curto.

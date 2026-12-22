@@ -869,7 +869,7 @@ Para mudar o computador sem terminal, use o preset **Ajustes do PC** e peça em 
 - **No macOS**, na primeira vez o sistema pergunta se o Felixo AI Core pode controlar o "System Events". Sem permitir, tema e itens de início não mudam; dá para liberar depois em Ajustes do Sistema > Privacidade e Segurança > Automação.
 - **Configurações, Geral, Ajustes do sistema** mostra cada mudança, quando foi e quem pediu, com **Desfazer**, que funciona também depois de fechar e reabrir o app. Só aparecem as mudanças feitas pelo app.
 - Nada disso pede senha de administrador nem mexe em firewall, antivírus, contas ou instalação de programas.
-- **Com o Claude** (o padrão do preset), o que muda algo passa só por `felixo sistema`: outros comandos e edições de arquivo são negados sem perguntar. Ler arquivos e listar pastas, como qualquer agente faz, continua liberado. **Com o Codex ou o Gemini** vale apenas a instrução do preset: recuse comandos de terminal que ele tente rodar por conta própria. Se a sua configuração do Claude já libera comandos para todos os projetos, essas liberações continuam valendo.
+- **Com o Claude** (o padrão do preset), o que muda algo passa só por `felixo sistema`: outros comandos e edições de arquivo são negados sem perguntar. Ler arquivos e listar pastas, como qualquer agente faz, continua liberado. **Com o Codex ou o Gemini** vale apenas a instrução do preset: recuse comandos de terminal que ele tente rodar por conta própria. Se a sua configuração do Claude já libera comandos para todos os projetos, essas liberações continuam valendo. Em conta do Claude por chave de API (bloco de conversa) a trava não é ligada: o bloco pergunta antes de rodar outro comando.
 
 ### Trocar a cara do app
 
