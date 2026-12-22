@@ -343,7 +343,8 @@
                 "oauth",
                 "qr",
                 "conta-github",
-                "codigo"
+                "codigo",
+                "conta-google"
               ]
             },
             "escopos": {
@@ -584,6 +585,10 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9_.-]{1,80}$"
           }
+        },
+        "exigeConfirmacao": {
+          "description": "As ferramentasQueAgemFora só entram em sessão que pede confirmação: no yolo ficam de fora, e o MCP não é gravado nas CLIs do sistema.",
+          "type": "boolean"
         },
         "confirmacao": {
           "type": "object",

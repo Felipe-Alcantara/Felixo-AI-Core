@@ -6,7 +6,7 @@ const { toErrorResult } = require('../ipc-result.cjs')
  * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
  * nenhuma resposta o devolve, só os nomes dos que já estão guardados.
  */
-function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, blenderMcp = null, saude = null, codexStatus = null, pickFolder = async () => null, context7Cota = null }) {
+function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, blenderMcp = null, saude = null, codexStatus = null, pickFolder = async () => null, context7Cota = null, youtubeMcp = null }) {
   const responder = (canal, falha, acao) =>
     ipcMain.handle(canal, async (event, params) => {
       try {
@@ -88,7 +88,8 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
       somenteLeitura: params?.somenteLeitura === true,
     })
     const doObs = obsMcp ? await obsMcp.explicar(params?.id, health, acesso) : health
-    return { health: blenderMcp ? await blenderMcp.explicar(params?.id, doObs) : doObs }
+    const doBlender = blenderMcp ? await blenderMcp.explicar(params?.id, doObs) : doObs
+    return { health: youtubeMcp ? youtubeMcp.explicar(params?.id, doBlender) : doBlender }
   })
   responder('mcp-catalog:finish', 'Não foi possível concluir a instalação.', async (params) => {
     const { segredos, ambiente } = await comAcesso(params)
@@ -129,6 +130,13 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
     responder('blender-mcp:check', 'Não foi possível conferir o Blender.', async (id) => ({
       health: await blenderMcp.conexao(String(id ?? '')),
     }))
+  }
+  if (youtubeMcp) {
+    responder('youtube-mcp:login', 'Não foi possível entrar com o Google.', async (params) => ({
+      health: await youtubeMcp.entrar({ outroArquivo: params?.outroArquivo === true }),
+    }))
+    responder('youtube-mcp:check', 'Não foi possível conferir o YouTube.', async () => ({ health: await youtubeMcp.conexao() }))
+    responder('youtube-mcp:cancel', 'Não foi possível cancelar o login.', () => youtubeMcp.cancelar())
   }
   responder('mcp-catalog:updates', 'Não foi possível procurar versões novas.', async () => ({
     updates: await catalog.novidades(),

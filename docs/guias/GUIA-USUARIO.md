@@ -1315,6 +1315,36 @@ Sem abrir terminal:
 
 #### Shopify: minha loja (só leitura)
 
+#### YouTube (seu canal)
+
+O catálogo traz o **YouTube** pelo yutu (projeto da comunidade, não é do Google):
+o agente lê vídeos, estatísticas, comentários e o chat da live e, com a sua
+confirmação, envia e edita vídeos, responde e conduz a transmissão. É item avançado:
+pede um projeto seu no Google Cloud, sem terminal.
+
+1. **Configurações → Integrações → Catálogo → YouTube (seu canal) → Ver e instalar**,
+   depois **Testar** e **Concluir**.
+2. Abra **Como criar o seu projeto no Google Cloud** e siga os quatro links: criar o
+   projeto, ligar a **YouTube Data API v3**, pôr o seu e-mail como usuário de teste e
+   criar um cliente **App para computador**, baixando o JSON.
+3. Clique em **Entrar com o Google**, escolha o JSON baixado e termine no navegador.
+   O app responde `Conectado ao canal <nome>`.
+4. Escolha o YouTube ao abrir o agente, ou use o preset **Diretor de live**, que o
+   aproveita junto do OBS.
+
+- **O login vence a cada 7 dias** enquanto o projeto estiver em modo de teste: clique
+  em **Entrar com o Google** de novo (o arquivo não é pedido outra vez).
+- **Nada vai ao ar sem você.** Sem yolo, a CLI mostra o que será enviado (título,
+  descrição e visibilidade) e pede o seu sim; o próprio yutu pergunta mais uma vez.
+  No yolo o YouTube entra só para consulta.
+- Inserir intervalo de anúncio na live e denunciar vídeos nunca chegam ao agente.
+- O agente recebe o login no ambiente do terminal; um comando dele consegue ler.
+  Para revogar, use <https://myaccount.google.com/permissions>.
+- A cota é do seu projeto: 10.000 unidades por dia e 100 envios de vídeo.
+- Quem envia pede a visibilidade: peça "não listado" e publique depois de conferir.
+- Só os agentes em terminal abertos pelo app recebem este MCP.
+
+
 O catálogo traz o conector oficial da Shopify (`https://setup.shopify.com/mcp`):
 o agente consulta produtos, estoque, pedidos, clientes e relatórios, com login no
 navegador e sem colar chave. Para experimentar sem risco, use uma **loja de

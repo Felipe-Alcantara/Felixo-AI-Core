@@ -18,6 +18,7 @@ const CONTEXT7 = require('../../../../../resources/mcp-catalogo/context7.json') 
 const SHOPIFY = require('../../../../../resources/mcp-catalogo/shopify-loja.json') as McpCatalogEntry
 const ZAPIER = require('../../../../../resources/mcp-catalogo/zapier.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
+const YOUTUBE = require('../../../../../resources/mcp-catalogo/youtube.json') as McpCatalogEntry
 const BLENDER_OFICIAL = require('../../../../../resources/mcp-catalogo/blender-oficial.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
 const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
@@ -230,6 +231,30 @@ describe('catálogo de MCPs (tela)', () => {
 
     await clicar('Ver e instalar Blender (oficial, só consulta)')
     expect(screen.getByText(/O app não entrega ao agente, nem no modo yolo: execute_blender_code, execute_blender_code_for_cli\./)).toBeTruthy()
+  })
+
+  it('YouTube: não pede segredo na tela, avisa o que o yolo perde e, instalado, entra pelo Google', async () => {
+    const { api } = montar({}, [], undefined, [YOUTUBE])
+    const login = vi.fn(async () => ({ ok: true, health: { ok: true, message: 'Conectado ao canal FelixoVerse.' } }))
+    window.felixo!.youtubeMcp = { login, check: vi.fn(), cancel: vi.fn() }
+    await act(async () => {})
+
+    await clicar('Ver e instalar YouTube (seu canal)')
+    const tela = screen.getByRole('group', { name: 'Instalação de YouTube (seu canal)' }).textContent ?? ''
+    expect(tela).toContain('No modo yolo as ferramentas que agem fora ficam de fora do agente')
+    expect(tela).toContain('O acesso fica no cofre do app')
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Li os riscos e conferi o que é preciso.'))
+    })
+    await clicar('Instalar')
+    expect(screen.queryByLabelText(/Login do Google/)).toBeNull()
+    await clicar('Testar')
+    await clicar('Concluir')
+    expect(api.finish).toHaveBeenCalledWith('youtube', {}, false, false)
+
+    await clicar('Entrar com o Google')
+    expect(login).toHaveBeenCalledWith(false)
+    expect(screen.getByText('Conectado ao canal FelixoVerse.')).toBeTruthy()
   })
 
   it('Microsoft 365: mostra o código, só testa com a conta conectada e permite cancelar o login', async () => {

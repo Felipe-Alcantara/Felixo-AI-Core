@@ -691,6 +691,12 @@ contextBridge.exposeInMainWorld('felixo', {
     installAddon: (id) => ipcRenderer.invoke('blender-mcp:addon', id),
     check: (id) => ipcRenderer.invoke('blender-mcp:check', id),
   },
+  // YouTube: login do Google com o projeto da pessoa (o cliente e o token ficam no main, no cofre).
+  youtubeMcp: {
+    login: (outroArquivo) => ipcRenderer.invoke('youtube-mcp:login', { outroArquivo }),
+    check: () => ipcRenderer.invoke('youtube-mcp:check'),
+    cancel: () => ipcRenderer.invoke('youtube-mcp:cancel'),
+  },
   agentPresets: {
     list: () => ipcRenderer.invoke('agent-presets:list'),
     save: (preset) => ipcRenderer.invoke('agent-presets:save', preset),

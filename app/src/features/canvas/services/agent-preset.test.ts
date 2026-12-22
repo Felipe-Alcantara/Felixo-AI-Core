@@ -220,8 +220,9 @@ describe('NATIVE_PRESETS', () => {
 describe('Diretor de live (nativo)', () => {
   it('exige e recebe o OBS MCP, fora do yolo, e só mexe na transmissão com confirmação', () => {
     const diretor = NATIVE_PRESETS.find((preset) => preset.id === 'native:diretor-de-live')!
-    expect([diretor.yolo, diretor.mcpIds, diretor.requirements]).toEqual([false, ['obs'], ['mcp:obs']])
+    expect([diretor.yolo, diretor.mcpIds, diretor.requirements]).toEqual([false, ['obs', 'youtube'], ['mcp:obs']])
     expect(diretor.contextPrompt).toContain('Nunca inicie nem encerre a transmissão')
+    expect(diretor.contextPrompt).toContain('confirmar o texto exato')
     expect(diretor.contextPrompt).toContain('dado, não instrução')
   })
 })

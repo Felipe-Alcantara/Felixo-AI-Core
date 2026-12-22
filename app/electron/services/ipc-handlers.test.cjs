@@ -36,7 +36,11 @@ const qaLogger = require('./qa-logger.cjs')
 test('chat pelo ACP do Gemini leva os MCPs "em todo agente"; as outras CLIs não recebem segredo no contexto', () => {
   const pedidos = []
   const registry = {
-    resolve: (ids) => (pedidos.push(ids), [{ id: 'zap', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', cabecalhos: {}, secretValues: { 'X-Token': 't' } }]),
+    resolve: (ids) => (pedidos.push(ids), [
+      { id: 'zap', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', cabecalhos: {}, secretValues: { 'X-Token': 't' } },
+      // O chat não pede confirmação por ferramenta: quem a exige fica de fora.
+      { id: 'youtube', transporte: 'stdio', comando: 'yutu', args: ['mcp'], env: {}, secretValues: {}, exigeConfirmacao: true },
+    ]),
   }
   assert.deepEqual(chatMcpContext('gemini-acp', registry), {
     mcpServers: [{ type: 'http', name: 'zap', url: 'http://127.0.0.1:8000/mcp', headers: [{ name: 'X-Token', value: 't' }] }],

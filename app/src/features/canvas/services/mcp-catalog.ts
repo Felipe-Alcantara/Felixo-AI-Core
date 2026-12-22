@@ -32,7 +32,7 @@ export type McpCatalogEntry = {
     /** O MCP só liga preso a uma pasta que a pessoa escolhe no seletor do sistema. */
     pasta?: { pergunta: string; argumento?: string; variavel?: string; somenteLeitura?: string }
     transporte: 'stdio' | 'http'
-    autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr' | 'conta-github' | 'codigo'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string }
+    autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr' | 'conta-github' | 'conta-google' | 'codigo'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string }
     /** `true`: Edge, Chrome ou Chromium baixado; `chrome`: só o Google Chrome instalado. */
     navegador?: boolean | 'chrome'
     segredos?: { nome: string; rotulo: string; comoObter: string; obrigatorio: boolean }[]
@@ -44,6 +44,8 @@ export type McpCatalogEntry = {
     ferramentasForaDaSessao?: string[]
     /** Não chegam ao agente, nem no modo yolo. */
     ferramentasBloqueadas?: string[]
+    /** As que agem fora só entram em agente que pede confirmação: no yolo ficam de fora. */
+    exigeConfirmacao?: boolean
     confirmarSempre?: boolean
     /** Só rodam com o sim da pessoa no Claude; o Codex e o Gemini não as recebem. */
     confirmacao?: { ferramentas: string[] }
@@ -133,6 +135,8 @@ export function describeAccess(entrada: McpCatalogEntry): string {
           ? ` Pede a leitura de um QR no celular (${autorizacao.quemPrecisaDoCelular}).`
           : autorizacao.tipo === 'conta-github'
             ? ' Usa a conta do GitHub que você já conectou no app, sem criar nem colar token; o acesso fica no cofre do sistema.'
+          : autorizacao.tipo === 'conta-google'
+            ? ` Pede login no Google pelo navegador, com um projeto que você mesmo cria; o login fica no cofre do sistema. Permissões: ${autorizacao.escopos?.join(', ')}.`
             : autorizacao.tipo === 'codigo'
               ? ` Pede login com um código no site do serviço${autorizacao.escopos?.length ? `, com estas permissões: ${autorizacao.escopos.join(', ')}` : ''}.`
               : ' Não pede login.'

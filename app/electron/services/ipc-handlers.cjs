@@ -120,12 +120,13 @@ let mcpRegistry = null
 
 /**
  * O chat não tem escolha por agente: o Gemini (ACP) leva os MCPs marcados "em todo agente". O
- * `session/new` do ACP não tira ferramentas, então um MCP com trava (ferramentas fora da sessão) fica de fora.
+ * `session/new` do ACP não tira ferramentas, então um MCP com trava (ferramentas fora da sessão, ou que
+ * exige confirmação) fica de fora.
  */
 function chatMcpContext(cliType, registry) {
   if (cliType !== 'gemini-acp' || !registry) return {}
   try {
-    return { mcpServers: acpMcpServers(registry.resolve([]).filter((server) => !(server.ferramentasForaDaSessao?.length > 0 || server.confirmacao) && !server.agentesSemSuporte?.includes('gemini'))) }
+    return { mcpServers: acpMcpServers(registry.resolve([]).filter((server) => !(server.ferramentasForaDaSessao?.length > 0 || server.confirmacao || server.exigeConfirmacao) && !server.agentesSemSuporte?.includes('gemini'))) }
   } catch {
     console.warn('[felixo] MCPs indisponíveis para o chat do Gemini.')
     return {}

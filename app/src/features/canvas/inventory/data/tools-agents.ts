@@ -2424,6 +2424,53 @@ export const agentToolSurfaces: InventoryElement[] = [
     overlap: 'Dentro do item do Blender no catálogo de MCPs, sem camada própria',
   },
   {
+    id: 'settings-youtube-conexao',
+    name: 'Login e conexão do YouTube MCP (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/YoutubeConexao.tsx`,
+    states: {
+      normal: 'Só no YouTube instalado pelo catálogo: o passo a passo do projeto Google (recolhido, com os links do console) e os botões "Entrar com o Google", "Usar outro client_secret.json" e "Testar conexão".',
+      empty: 'Sem o YouTube instalado o bloco não aparece.',
+      pending: 'Os botões desligados; durante o login aparece "Cancelar login" e o aviso para terminar no navegador.',
+      error: 'role="status" em tom de aviso com a causa: arquivo errado, login cancelado ou vencido, API desligada, cota do dia ou conta sem canal.',
+    },
+    controls: [
+      {
+        locator: "onClick={() => void pedir('login')}",
+        kind: 'button',
+        effect: 'youtube-mcp:login abre o seletor do client_secret.json (na primeira vez), o navegador no login do Google, guarda cliente e token no cofre e mostra o nome do canal.',
+        failure: 'mostra a causa em português.',
+      },
+      {
+        locator: "onClick={() => void pedir('login', true)}",
+        kind: 'button',
+        effect: 'O mesmo login, pedindo de novo o client_secret.json.',
+        failure: 'mostra a causa; o login guardado continua.',
+      },
+      {
+        locator: "onClick={() => void pedir('teste')}",
+        kind: 'button',
+        effect: 'youtube-mcp:check renova o login guardado e diz "Conectado ao canal <nome>".',
+        failure: 'diz o que falta (entrar, ligar a API ou esperar a cota).',
+      },
+      {
+        locator: 'onClick={() => void window.felixo?.youtubeMcp?.cancel()}',
+        kind: 'button',
+        effect: 'youtube-mcp:cancel encerra a espera pelo navegador.',
+        failure: 'sem falha própria; o login segue esperando até o prazo de 5 minutos.',
+      },
+    ],
+    persistence: ['processo principal: cofre (cliente OAuth e token do login)'],
+    ipc: ['youtube-mcp:login', 'youtube-mcp:check', 'youtube-mcp:cancel'],
+    dependsOn: ['McpCatalogSection'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
+      { file: 'electron/services/mcp/youtube-mcp.test.cjs' },
+    ],
+    gaps: [],
+    overlap: 'Dentro do item do YouTube no catálogo de MCPs, sem camada própria',
+  },
+  {
     id: 'settings-mcp-conta-login',
     name: 'Login por código de um MCP (Configurações)',
     layer: 'panel',

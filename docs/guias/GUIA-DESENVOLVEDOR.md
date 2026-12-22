@@ -1347,7 +1347,7 @@ oficial já descreve (`version`, `description`, `repository`, `packages`,
 | `origem` | sim | `oficial`, `licenca`, `mantenedor` e, se houver, `registroOficial` |
 | `instalacao` | sim | `tipo` (`npm`, `pypi`, `binario`, `oci`, `remoto`), pacote, versão fixa, comando; `porSistema` para o que muda por sistema (`win32`) ou por sistema e processador (`win32-x64`; sem a chave do processador, a instalação é recusada) |
 | `transporte`, `execucao` | sim | `stdio` ou `http`; `por-agente`, `compartilhado` ou `remoto` |
-| `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`), `qr` (com `passos` e `quemPrecisaDoCelular`), `conta-github` (o acesso vem da conta do GitHub conectada no app; a tela não pede segredo e o processo principal o completa em `github-mcp.cjs`) ou `codigo` (login por código no site do serviço, com `passos`; exige `variantes` com `env`; ver `ms365-login.cjs`) |
+| `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`), `qr` (com `passos` e `quemPrecisaDoCelular`), `conta-github` (o acesso vem da conta do GitHub conectada no app; a tela não pede segredo e o processo principal o completa em `github-mcp.cjs`) ou `conta-google` (login feito pelo app depois de instalar, em `youtube-mcp.cjs`; a tela também não pede segredo) ou `codigo` (login por código no site do serviço, com `passos`; exige `variantes` com `env`; ver `ms365-login.cjs`) |
 | `segredos` | se houver segredo | `nome`, `rotulo`, `comoObter`, `obrigatorio`; todo `isSecret` do `server.json` precisa estar aqui |
 | `preRequisitos`, `agentes`, `variantes` | não | O que checar antes, as CLIs que conseguem usar (quem fica fora de `agentes` não recebe o MCP, e a tela e o terminal avisam) e a variante mais segura. Variante com `url` vira uma escolha na tela, antes de instalar (a primeira vem marcada), e pode trocar `autorizacao`, `segredos` e `saude`; o segredo entra como cabeçalho com o próprio nome |
 | `saude` | sim | `ferramenta`, `conexao` (só o `initialize`), `http`, `dependencia`, `lista` (só handshake e `tools/list`, para serviço em que cada chamada gasta um limite) ou `pagina` (chama a `ferramenta` com `{ url }` de uma página local e confere se o título voltou; com `captura`, chama em seguida essa ferramenta e exige uma imagem, que a tela mostra; `args` entram só no teste; em `ferramenta`, `argumentos` é o que se manda à ferramenta e `ajuda` é o texto mostrado quando ela recusa). A `ferramenta` aceita `argumentos`; `cotaMensal` (painel de uso) troca a recusa por cota pela data de volta |
@@ -1368,6 +1368,7 @@ campos com a versão 1 é erro:
 | `motivo` | Obrigatório em `recusado`: por que o app não oferece |
 | `conteudo`, `riscos`, `naoOferecidos` | `modulo`: o que entra, os riscos e o que fica de fora |
 | `ferramentasBloqueadas` | Ferramentas que o agente nunca recebe (a `elevenlabs` tira apagar, publicar para pessoas e clonar voz). Viram `ferramentasForaDaSessao` no cadastro: saem da sessão nas três CLIs, mesmo no yolo, e o MCP não é gravado na configuração global delas |
+| `exigeConfirmacao` | As `ferramentasQueAgemFora` só entram em sessão que pede confirmação. No yolo (ou com `approval_policy = "never"` no Codex) elas saem da sessão, o MCP nunca é gravado nas CLIs do sistema e o chat do Gemini não o recebe. No Claude viram regras `permissions.ask` |
 | `confirmarSempre` | No Claude, toda ferramenta do MCP pede confirmação, em qualquer modo (regra `permissions.ask` no `--settings` da sessão; sem conseguir gravá-la, as ferramentas ficam bloqueadas). Com o `zapier`, o mesmo arquivo leva o gancho `PostToolUse` que conta as ações do bloco. Codex e Gemini não têm essa regra |
 | `confirmacao` | Ferramentas que só rodam com o sim da pessoa (`ferramentas`, `aviso` e, se houver, `padroes`; a `descript` usa em `publish_project` e a `figma`, em tudo que grava ou gasta crédito). No Claude viram regra `ask`, que pergunta até no yolo, mais um hook (`claude-confirm-hook.cjs`) que mostra o aviso e preenche o que o agente não disse; sem como gravar essas regras, saem do terminal. No Codex e no Gemini saem da sessão. O MCP não é gravado na configuração global |
 | `conectorClaude` | Nome do conector do claude.ai que já cobre o MCP (`claude.ai Descript`). O Claude cujo `.claude.json` diz já ter conectado, sem desligar em `/mcp`, não recebe a cópia do app; a `confirmacao` vale também para o conector (e para o plugin de mesmo nome, `mcp__plugin_<id>_<id>__`) |
@@ -1390,6 +1391,37 @@ então os dois add-ons convivem. `felixo.ferramentasBloqueadas` vira
 `ferramentasForaDaSessao` no registro: o agente não recebe essas ferramentas e o MCP
 não vai para a configuração das CLIs. `blender-mcp.test.cjs` usa um Blender falso e
 um socket falso.
+
+O do YouTube (yutu, entrada `youtube`) está em `youtube-mcp.cjs`. A rota escolhida é o
+projeto Google Cloud da própria pessoa: cota e controle ficam com ela, e não há app
+OAuth do Felixo (exigiria verificação de escopo sensível e dividiria uma cota entre
+todos). O app não usa o `yutu auth`: no Windows o binário procura `localhost` no DNS
+e falha, além de gravar o token em arquivo. O login é feito no processo principal
+(loopback em `127.0.0.1`, PKCE e `state`), e o cliente e o token vão para o cofre e
+chegam ao yutu em base64 por `YUTU_CREDENTIAL` e `YUTU_CACHE_TOKEN`. Os três escopos
+são fixos no yutu e dão a gestão total do canal.
+
+A confirmação do próprio yutu (elicitation sem formulário) mostra pouco (no envio,
+só o nome do arquivo) e o Codex a aceita sozinho no acesso total; por isso a entrada
+usa `exigeConfirmacao`. `youtube-mcp.test.cjs` usa um Google falso. Ao mudar a versão,
+liste as ferramentas de novo (`tools/list`): as sem `readOnlyHint` vão para
+`ferramentasQueAgemFora`.
+
+Cota por projeto (conferida em 15/10/2026), renovada à meia-noite do Pacífico:
+
+| Pedido | Unidades |
+| --- | --- |
+| Listas (vídeos, canal, comentários, transmissões) e criar ou mudar o estado da live | 1 |
+| Ler o chat ao vivo | 5 |
+| Mensagem no chat | 20 |
+| Alterar ou apagar vídeo, miniatura, comentário, playlist | 50 |
+| Enviar legenda | 400 |
+| Total por dia | 10.000 |
+| Envio de vídeo e busca | 100 chamadas por dia, cada um num balde próprio |
+
+As políticas da API exigem consentimento expresso antes de cada envio, comentário ou
+curtida (III.I.2 e III.E.3.d), não permitem mudar o que a pessoa escreveu (III.C.3),
+dado guardado por mais de 30 dias (III.E.4.c) nem raspagem (III.E.6).
 
 `instalacao.tipo: "mcpb"` é o pacote `.mcpb` com o código Python (o servidor oficial
 do Blender): endereço https, `sha256`, `arvoreTravada` e `python`; o zip é aberto

@@ -1,0 +1,197 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.eat-pray-ai/yutu",
+  "title": "YouTube (seu canal)",
+  "description": "Vídeos, comentários, estatísticas e lives do seu canal.",
+  "version": "0.11.2",
+  "repository": {
+    "url": "https://github.com/eat-pray-ai/yutu",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/eat-pray-ai/yutu",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "youtube",
+    "nome": "YouTube (seu canal)",
+    "categoria": "criativo/video",
+    "origem": {
+      "oficial": false,
+      "licenca": "Apache-2.0",
+      "mantenedor": "eat-pray-ai",
+      "registroOficial": "io.github.eat-pray-ai/yutu"
+    },
+    "instalacao": {
+      "tipo": "binario",
+      "versao": "0.11.2",
+      "pacote": "https://github.com/eat-pray-ai/yutu/releases/download/v0.11.2/yutu-windows-amd64.exe",
+      "sha256": "deec70d90b2d9fb7c68d6669fd8a97bf99b343fa0d3288395b84c2d5763b2b58",
+      "comando": "yutu",
+      "args": [
+        "mcp"
+      ],
+      "porSistema": {
+        "win32-x64": {
+          "pacote": "https://github.com/eat-pray-ai/yutu/releases/download/v0.11.2/yutu-windows-amd64.exe",
+          "sha256": "deec70d90b2d9fb7c68d6669fd8a97bf99b343fa0d3288395b84c2d5763b2b58"
+        },
+        "win32-arm64": {
+          "pacote": "https://github.com/eat-pray-ai/yutu/releases/download/v0.11.2/yutu-windows-arm64.exe",
+          "sha256": "c37a8ec2849c24367d2fe4e062c5199cd5c3dd42587d2642618cf1529e74ed9e"
+        },
+        "darwin-x64": {
+          "pacote": "https://github.com/eat-pray-ai/yutu/releases/download/v0.11.2/yutu-darwin-amd64",
+          "sha256": "6cc92005e4eb3aac9e410784aea0ea1508410828c983e091e4e524f0451badde"
+        },
+        "darwin-arm64": {
+          "pacote": "https://github.com/eat-pray-ai/yutu/releases/download/v0.11.2/yutu-darwin-arm64",
+          "sha256": "6574c5b3f799dea587ce71d4eea6b8278b57360f6f9ab0b744b7c56335ac0636"
+        },
+        "linux-x64": {
+          "pacote": "https://github.com/eat-pray-ai/yutu/releases/download/v0.11.2/yutu-linux-amd64",
+          "sha256": "489af3fc72b9b8128c9229faf6846a282a65e3e2b2883e0882c997288ab41377"
+        },
+        "linux-arm64": {
+          "pacote": "https://github.com/eat-pray-ai/yutu/releases/download/v0.11.2/yutu-linux-arm64",
+          "sha256": "f17fa918bb1f3a0d76d18eb88fb77bcdc3ed05b870c4b19f9820c86116228d0e"
+        }
+      }
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": {
+      "tipo": "conta-google",
+      "escopos": [
+        "youtube",
+        "youtube.force-ssl",
+        "youtube.channel-memberships.creator"
+      ],
+      "passos": [
+        "Depois de instalar, clique em “Entrar com o Google”: o app guia a criação do seu projeto no Google Cloud.",
+        "A cota e o controle ficam no seu projeto, e nada passa por um servidor do app."
+      ]
+    },
+    "segredos": [
+      {
+        "nome": "YUTU_CREDENTIAL",
+        "rotulo": "Cliente OAuth do seu projeto Google",
+        "comoObter": "Importe o client_secret.json em “Entrar com o Google”.",
+        "obrigatorio": false
+      },
+      {
+        "nome": "YUTU_CACHE_TOKEN",
+        "rotulo": "Login do Google",
+        "comoObter": "O app cria quando você entra pelo navegador.",
+        "obrigatorio": false
+      }
+    ],
+    "preRequisitos": [
+      "Uma conta Google com canal no YouTube.",
+      "Um projeto seu no Google Cloud com a YouTube Data API v3 ligada (o app mostra o passo a passo)."
+    ],
+    "avancado": true,
+    "saude": {
+      "tipo": "ferramenta",
+      "ferramenta": "videoAbuseReportReason-list"
+    },
+    "sistemas": [
+      "win32",
+      "darwin",
+      "linux"
+    ],
+    "agentes": [
+      {
+        "id": "claude"
+      },
+      {
+        "id": "codex"
+      },
+      {
+        "id": "gemini",
+        "observacao": "A confirmação do próprio yutu não foi medida no Gemini: se ele não souber perguntar, a ação é recusada."
+      }
+    ],
+    "ferramentasQueAgemFora": [
+      "abuseReport-insert",
+      "caption-delete",
+      "caption-download",
+      "caption-insert",
+      "caption-update",
+      "channel-update",
+      "channelBanner-insert",
+      "channelSection-delete",
+      "comment-delete",
+      "comment-insert",
+      "comment-markAsSpam",
+      "comment-setModerationStatus",
+      "comment-update",
+      "commentThread-insert",
+      "liveBroadcast-bind",
+      "liveBroadcast-delete",
+      "liveBroadcast-insert",
+      "liveBroadcast-insertCuepoint",
+      "liveBroadcast-transition",
+      "liveBroadcast-update",
+      "liveChatBan-delete",
+      "liveChatBan-insert",
+      "liveChatMessage-delete",
+      "liveChatMessage-insert",
+      "liveChatMessage-transition",
+      "liveChatModerator-delete",
+      "liveChatModerator-insert",
+      "liveStream-delete",
+      "liveStream-insert",
+      "liveStream-update",
+      "playlist-delete",
+      "playlist-insert",
+      "playlist-update",
+      "playlistImage-delete",
+      "playlistImage-insert",
+      "playlistImage-update",
+      "playlistItem-delete",
+      "playlistItem-insert",
+      "playlistItem-update",
+      "subscription-delete",
+      "subscription-insert",
+      "thirdPartyLink-delete",
+      "thirdPartyLink-insert",
+      "thirdPartyLink-update",
+      "thumbnail-set",
+      "video-delete",
+      "video-insert",
+      "video-rate",
+      "video-reportAbuse",
+      "video-update",
+      "watermark-set",
+      "watermark-unset"
+    ],
+    "ferramentasBloqueadas": [
+      "liveBroadcast-insertCuepoint",
+      "video-reportAbuse",
+      "abuseReport-insert"
+    ],
+    "exigeConfirmacao": true,
+    "riscos": [
+      "O agente age em público e em seu nome: um envio, uma resposta ou o fim de uma live errados aparecem na hora.",
+      "O login dá ao programa a gestão total do canal; não existe opção só de leitura no Google.",
+      "A cota é do seu projeto: 10.000 unidades por dia, e 100 envios de vídeo e 100 buscas por dia.",
+      "Com o projeto em modo de teste, o login vence a cada 7 dias.",
+      "O agente aberto com este MCP recebe o login no ambiente do terminal: um comando dele consegue ler.",
+      "Projeto da comunidade, não é do Google."
+    ],
+    "desinstalacao": {
+      "pastas": [
+        "userData/mcp/servidores/youtube"
+      ],
+      "foraDoApp": [
+        "Revogue o acesso em myaccount.google.com/permissions.",
+        "Se quiser, apague o projeto no Google Cloud."
+      ]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/eat-pray-ai/yutu/releases/tag/v0.11.2",
+      "https://developers.google.com/youtube/v3/determine_quota_cost",
+      "https://developers.google.com/youtube/terms/developer-policies"
+    ]
+  }
+}

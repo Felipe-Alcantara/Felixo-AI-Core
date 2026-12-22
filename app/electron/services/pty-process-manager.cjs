@@ -268,12 +268,13 @@ class PtyProcessManager {
   withClaudeSessionCapture(sessionId, options, args, env, mcp = null) {
     const confirmar = mcp?.confirmar ?? []
     const perguntar = mcp?.perguntar ?? []
+    const askRules = mcp?.ask ?? []
     const withoutCapture = (why) => {
       if (options.confirmRisky === true && options.command) {
         throw new Error(`Este agente para nas ações de risco, e ${why}. Ele não foi aberto.`)
       }
       // Sem o arquivo de regras não há confirmação: o que a exige sai do alcance do agente.
-      const semSim = [...confirmar.flatMap((regra) => regra.ferramentas), ...perguntar]
+      const semSim = [...confirmar.flatMap((regra) => regra.ferramentas), ...perguntar, ...askRules]
       if (semSim.length > 0) {
         mcp.args.push(`--disallowedTools=${semSim.join(',')}`)
         this.reportLayer(options, 'MCP', `As ferramentas que pedem confirmação ficaram desligadas neste terminal, porque ${why}.`, 'mcp-sem-confirmacao')
@@ -304,6 +305,7 @@ class PtyProcessManager {
         confirmRisky: options.confirmRisky === true,
         ...(confirmar.length > 0 ? { confirmar } : {}),
         ...(perguntar.length > 0 ? { perguntar, terminalId: statuslineFileId(sessionId) } : {}),
+        ...(askRules.length > 0 ? { askRules } : {}),
       })
     } catch {
       launch = null
@@ -318,7 +320,7 @@ class PtyProcessManager {
   }
 
   /** Args/env dos MCPs do registro para este terminal; null se nao ha o que injetar. */
-  injectMcp(sessionId, options, providerId, env) {
+  injectMcp(sessionId, options, providerId, env, args) {
     // Sem ids ainda se consulta o registro: há MCP marcado "em todo agente".
     if (!this.buildMcpInjection || !options.command) return null
     const provider = providerId ?? resolveProviderIdForCommand(options.command)
@@ -328,6 +330,7 @@ class PtyProcessManager {
       sessionId,
       env,
       cwd: resolveWorkingDirectory(options.cwd),
+      args,
     })
     if (injection) Object.assign(env, injection.env)
     if (injection?.ignorados?.length) {
@@ -427,7 +430,7 @@ class PtyProcessManager {
     delete env.FELIXO_PTY_SESSION_ID
     const args = this.withCheckedFolders(options)
     // Os MCPs vêm antes: os que exigem confirmação dizem quais regras `ask` o arquivo de sessão leva.
-    const mcp = this.injectMcp(sessionId, options, accountValidation.providerId, env)
+    const mcp = this.injectMcp(sessionId, options, accountValidation.providerId, env, args)
     let launchArgs
     try {
       launchArgs = this.withClaudeSessionCapture(sessionId, options, args, env, mcp)

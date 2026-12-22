@@ -162,8 +162,8 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     // Pasta ainda nao existe (primeira abertura).
   }
 
-  /** @returns {{ args: string[], env: Record<string,string>, ignorados: string[], aviso?: string, confirmar?: object[], dispose: () => void } | null} */
-  return function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd }) {
+  /** @returns {{ args: string[], env: Record<string,string>, ignorados: string[], aviso?: string, confirmar?: object[], ask?: string[], dispose: () => void } | null} */
+  return function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd, args: pedido = [] }) {
     if (!['claude', 'codex', 'gemini'].includes(providerId)) return null
     let pedidos = registry.resolve(ids)
     // Codex e Gemini não têm confirmação que sobreviva ao acesso total: a ferramenta nem entra na sessão.
@@ -184,6 +184,18 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     pedidos = pedidos.filter((server) => !peloPlugin.includes(server.id))
     // Só aqui, na sessão: o cadastro gravado segue sem as ferramentas que esperam confirmação.
     pedidos = pedidos.map((server) => comConfirmacao(server, { userData }))
+    // Sem confirmação a CLI não pergunta nada, e o Codex ainda aceita sozinho a pergunta do próprio
+    // servidor: o MCP que a exige entra sem as ferramentas que agem fora.
+    const livre = semConfirmacao(pedido) || (providerId === 'codex' && codexNuncaPergunta(terminalEnv, cwd, fileSystem))
+    const travados = livre ? pedidos.filter((server) => server.exigeConfirmacao) : []
+    pedidos = pedidos.map((server) =>
+      travados.includes(server)
+        ? { ...server, ferramentasForaDaSessao: [...new Set([...(server.ferramentasForaDaSessao ?? []), ...(server.ferramentasQueAgemFora ?? [])])] }
+        : server,
+    )
+    if (travados.length) {
+      recusa.push(`Sem pedir confirmação, ${travados.map((server) => server.nome ?? server.id).join(', ')} entra só para consulta: o que publica, responde ou mexe na live ficou de fora deste agente.`)
+    }
     const semNada = { args: [], env: {}, ignorados: peloPlugin, dispose: () => {} }
     const comRecusa = (resultado) => {
       const aviso = [...recusa, resultado.aviso].filter(Boolean).join(' ')
@@ -218,6 +230,9 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
 
     const file = path.join(sessionsDir, `${safeName}.claude.json`)
     const { args, env, files, perguntar } = providerId === 'claude' ? claudeInjection(servers, file) : codexInjection(servers)
+    // Regra `ask` faz o Claude perguntar em qualquer modo, mostrando o que vai ser enviado, mesmo que
+    // a pessoa já tenha liberado a ferramenta. Codex e Gemini perguntam por padrão.
+    const ask = providerId === 'claude' && !livre ? regrasAsk(servers) : []
 
     for (const entry of files) {
       fileSystem.mkdirSync(path.dirname(entry.path), { recursive: true })
@@ -232,8 +247,42 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
         }
       }
     }
-    return comRecusa({ args, env, ignorados, dispose, ...extra, ...(perguntar ? { perguntar } : {}) })
+    return comRecusa({ args, env, ignorados, dispose, ...extra, ...(perguntar ? { perguntar } : {}), ...(ask.length ? { ask } : {}) })
   }
+}
+
+/** Argumentos com que as CLIs agem sem perguntar: o yolo de cada uma e o `never` do Codex. */
+function semConfirmacao(args) {
+  return args.some((arg) =>
+    /^(--yolo|--dangerously-(skip-permissions|bypass-approvals-and-sandbox)|(--permission-mode=)?bypassPermissions|(--approval-mode=)?yolo|(--ask-for-approval=)?never)$|(approval_policy="?never|sandbox_mode="?danger-full-access)/.test(String(arg)),
+  )
+}
+
+/** Nomes, no Claude, do que um MCP com `exigeConfirmacao` entrega e age fora. */
+function regrasAsk(servers) {
+  return servers
+    .filter((server) => server.exigeConfirmacao)
+    .flatMap((server) =>
+      (server.ferramentasQueAgemFora ?? [])
+        .filter((tool) => !server.ferramentasForaDaSessao?.includes(tool))
+        .map((tool) => `mcp__${server.id}__${tool}`),
+    )
+}
+
+/** `approval_policy = "never"` no config.toml da conta ou do projeto (em qualquer perfil). */
+function codexNuncaPergunta(env, cwd, fileSystem) {
+  return arquivosDoCodex(env, cwd).some((arquivo) => {
+    try {
+      return /^\s*approval_policy\s*=\s*["']never["']/m.test(String(fileSystem.readFileSync(arquivo, 'utf8')))
+    } catch {
+      return false
+    }
+  })
+}
+
+function arquivosDoCodex(env, cwd) {
+  const casa = env.CODEX_HOME || path.join(env.USERPROFILE || env.HOME || os.homedir(), '.codex')
+  return [path.join(casa, 'config.toml'), ...(cwd ? [path.join(cwd, '.codex', 'config.toml')] : [])]
 }
 
 /** Sem como pedir o sim nesta CLI, o que pede confirmação vira ferramenta fora da sessão. */
@@ -282,10 +331,8 @@ function conectorDoClaude(nome, env, cwd, fileSystem) {
  * transporte o token da pessoa seguiria para a url do app. Nome repetido, entao, nao e injetado.
  */
 function codexConfigNames(env, cwd, fileSystem) {
-  const casa = env.CODEX_HOME || path.join(env.USERPROFILE || env.HOME || os.homedir(), '.codex')
-  const arquivos = [path.join(casa, 'config.toml'), ...(cwd ? [path.join(cwd, '.codex', 'config.toml')] : [])]
   const nomes = new Set()
-  for (const arquivo of arquivos) {
+  for (const arquivo of arquivosDoCodex(env, cwd)) {
     let conteudo
     try {
       conteudo = fileSystem.readFileSync(arquivo, 'utf8')

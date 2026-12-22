@@ -60,6 +60,7 @@ const { criarConsulta } = require('./services/domains/registro-br-rdap.cjs')
 const { createMeusDominios } = require('./services/domains/meus-dominios.cjs')
 const { registerDominiosIpcHandlers } = require('./services/domains/dominios-ipc-handlers.cjs')
 const { createBlenderMcp } = require('./services/mcp/blender-mcp.cjs')
+const { createYoutubeMcp } = require('./services/mcp/youtube-mcp.cjs')
 const { createNotionAgentEnv } = require('./services/notion-agent-env.cjs')
 const { createCliAccountStore } = require('./services/cli-account-store.cjs')
 const { createAccountChainRepository } = require('./services/storage/account-chain-repository.cjs')
@@ -1382,6 +1383,18 @@ app.whenReady().then(async () => {
     },
   })
   const blenderMcp = createBlenderMcp({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) })
+  // YouTube MCP: o login do Google é feito pelo app, com o client_secret.json da pessoa (youtube-mcp.cjs).
+  const youtubeMcp = createYoutubeMcp({
+    registry: mcpRegistry,
+    fetchImpl: (...args) => net.fetch(...args),
+    openExternal: (url) => (automationShell ?? shell).openExternal(url),
+    escolherArquivo: async () => {
+      const options = { title: 'client_secret.json do seu projeto Google', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] }
+      const parent = mainWindowLifecycle.current()
+      const { canceled, filePaths } = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options)
+      return canceled ? null : filePaths[0]
+    },
+  })
   registerMcpIpcHandlers({
     registry: mcpRegistry,
     catalog: mcpCatalog,
@@ -1391,6 +1404,7 @@ app.whenReady().then(async () => {
     githubMcp,
     obsMcp,
     blenderMcp,
+    youtubeMcp,
     saude: mcpSaude,
     codexStatus: mcpCodexStatus,
     context7Cota: createContext7Cota({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) }),

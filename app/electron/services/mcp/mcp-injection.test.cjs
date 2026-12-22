@@ -423,6 +423,72 @@ test('Claude lancado com a captura de consumo (--settings) e com os MCPs (--mcp-
 
 const TRAVADO = { id: 'n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', segredos: ['Authorization'], ferramentasForaDaSessao: ['publish_workflow', 'archive_workflow'] }
 
+const PUBLICA = { id: 'youtube', transporte: 'stdio', comando: 'yutu', args: ['mcp'], segredos: ['YUTU_CACHE_TOKEN'], ferramentasQueAgemFora: ['video-insert', 'video-delete'], ferramentasForaDaSessao: ['video-reportAbuse'], exigeConfirmacao: true }
+
+test('exige confirmação: sem yolo o Claude pergunta a cada ação que age fora; no yolo elas saem da sessão das três CLIs', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    await registry.save({ ...PUBLICA, gravarNasClis: true }, { YUTU_CACHE_TOKEN: 'SEGREDO-YT' })
+    // Editar pela tela genérica não solta a trava, e o MCP nunca vai para as CLIs do sistema.
+    await registry.save({ ...PUBLICA, exigeConfirmacao: undefined, gravarNasClis: true }, {})
+    assert.deepEqual([registry.list().at(-1).exigeConfirmacao, registry.list().at(-1).gravarNasClis], [true, false])
+
+    const claude = (args) => build({ ids: ['youtube'], providerId: 'claude', sessionId: 's', args })
+    const normal = claude(['--model', 'opus'])
+    assert.deepEqual(normal.ask, ['mcp__youtube__video-insert', 'mcp__youtube__video-delete'])
+    assert.ok(normal.args.includes('--disallowedTools=mcp__youtube__video-reportAbuse'))
+    assert.equal(normal.aviso, undefined)
+    for (const yolo of [['--dangerously-skip-permissions'], ['--permission-mode', 'bypassPermissions']]) {
+      const livre = claude(yolo)
+      assert.ok(livre.args.includes('--disallowedTools=mcp__youtube__video-reportAbuse,mcp__youtube__video-insert,mcp__youtube__video-delete'))
+      assert.equal(livre.ask, undefined)
+      assert.match(livre.aviso, /só para consulta/)
+    }
+
+    const casa = path.join(userData, 'pessoa')
+    fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+    fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+    const codex = (args) => build({ ids: ['youtube'], providerId: 'codex', sessionId: 'c', args, env: { CODEX_HOME: casa } }).args
+    const travadas = 'mcp_servers.youtube.disabled_tools=["video-reportAbuse","video-insert","video-delete"]'
+    assert.ok(codex([]).includes('mcp_servers.youtube.disabled_tools=["video-reportAbuse"]'))
+    assert.ok(codex(['--dangerously-bypass-approvals-and-sandbox']).includes(travadas))
+    assert.ok(codex(['-a', 'never']).includes(travadas))
+    // O acesso total também pode vir do config.toml, sem argumento nenhum.
+    fs.writeFileSync(path.join(casa, 'config.toml'), 'model = "x"\napproval_policy = "never"\n')
+    assert.ok(codex([]).includes(travadas))
+
+    const gemini = build({ ids: ['youtube'], providerId: 'gemini', sessionId: 'g', args: ['--yolo'], env: { GEMINI_CLI_HOME: casa } })
+    const settings = JSON.parse(fs.readFileSync(path.join(gemini.env.GEMINI_CLI_HOME, '.gemini', 'settings.json'), 'utf8'))
+    assert.deepEqual(settings.mcpServers.youtube.excludeTools, ['video-reportAbuse', 'video-insert', 'video-delete'])
+    assert.equal(settings.mcpServers.youtube.trust, undefined)
+    assert.match(gemini.aviso, /só para consulta/)
+    gemini.dispose()
+  })
+})
+
+test('spawn: as regras de confirmação do MCP chegam ao --settings do Claude; no yolo, não há o que confirmar', async () => {
+  await fixture(async ({ registry, build }) => {
+    await registry.save(PUBLICA, { YUTU_CACHE_TOKEN: 'SEGREDO-YT' })
+    const lancamentos = []
+    const calls = []
+    const pty = { pid: 1, write() {}, resize() {}, kill() {}, onData() {}, onExit() {} }
+    const manager = new PtyProcessManager({
+      spawnPty: (file, args, options) => (calls.push({ file, args, options }), pty),
+      platform: { name: 'linux', getDefaultShell: () => '/bin/bash' },
+      claudeSessionLaunch: (pedido) => (lancamentos.push(pedido), { settingsPath: '/tmp/settings.json' }),
+      buildMcpInjection: build,
+    })
+    try {
+      manager.spawn('canvas:normal', { command: 'claude', args: [], cwd: process.cwd(), mcpIds: ['youtube'] })
+      manager.spawn('canvas:yolo', { command: 'claude', args: ['--dangerously-skip-permissions'], cwd: process.cwd(), mcpIds: ['youtube'] })
+      assert.deepEqual(lancamentos[0].askRules, ['mcp__youtube__video-insert', 'mcp__youtube__video-delete'])
+      assert.equal(lancamentos[1].askRules, undefined)
+      assert.ok(calls[1].args.some((arg) => arg.startsWith('--disallowedTools=') && arg.includes('mcp__youtube__video-insert')))
+    } finally {
+      manager.killAll({ force: true })
+    }
+  })
+})
+
 test('ferramentas fora da sessão: Claude recebe --disallowedTools num argumento só, com o nome que a CLI dá à ferramenta', async () => {
   await fixture(async ({ registry, build }) => {
     await registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })

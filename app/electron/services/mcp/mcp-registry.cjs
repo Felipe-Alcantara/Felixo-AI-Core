@@ -175,8 +175,9 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
       typeof input.gravarNasClis === 'boolean'
         ? input.gravarNasClis
         : (anterior?.gravarNasClis ?? false)
+    if (input.exigeConfirmacao === undefined && anterior?.exigeConfirmacao) server.exigeConfirmacao = true
     // A trava e a confirmação só existem na sessão que o app abre; na configuração da CLI ninguém as aplicaria.
-    if (server.ferramentasForaDaSessao.length > 0 || server.confirmacao) server.gravarNasClis = false
+    if (server.ferramentasForaDaSessao.length > 0 || server.confirmacao || server.exigeConfirmacao) server.gravarNasClis = false
     const others = definitions.filter((existing) => existing.id !== server.id)
     writeDefinitions([...others, server].sort((a, b) => a.id.localeCompare(b.id)))
     onChange()
@@ -273,6 +274,8 @@ function normalize(input) {
     versao: typeof input.versao === 'string' ? input.versao.trim().slice(0, 40) : '',
     // Entregue a todo terminal de agente que recebe MCP, inclusive de conta criada depois.
     emTodoAgente: input.emTodoAgente === true,
+    // Ferramentas que agem fora só em sessão que pede confirmação (ver `mcp-injection.cjs`).
+    ...(input.exigeConfirmacao === true ? { exigeConfirmacao: true } : {}),
     ...saudeDe(input.saude),
   }
 

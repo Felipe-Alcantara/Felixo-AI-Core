@@ -349,6 +349,19 @@ test('escrita concorrente: mudança única no meio é relida e a gravação reap
   }
 })
 
+test('sessionLaunch com as regras de um MCP grava o ask num arquivo que a limpeza não apaga', () => {
+  const env = createEnvironment()
+  const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir })
+
+  try {
+    const launch = service.sessionLaunch({ askRules: ['mcp__youtube__video-insert'] })
+    assert.match(path.basename(launch.settingsPath), /^session-settings-risco-[0-9a-f]{12}\.json$/)
+    assert.deepEqual(JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8')).permissions, { ask: ['mcp__youtube__video-insert'] })
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
+
 test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; sem ele nada muda', () => {
   const env = createEnvironment()
   const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir })

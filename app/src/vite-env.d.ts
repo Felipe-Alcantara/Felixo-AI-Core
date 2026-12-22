@@ -1513,6 +1513,12 @@ declare global {
         installAddon: (id: string) => Promise<CliInvokeResult & { aviso?: string }>
         check: (id: string) => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
       }
+      /** YouTube: login do Google com o projeto da pessoa; o renderer nunca vê o arquivo nem o token. */
+      youtubeMcp?: {
+        login: (outroArquivo: boolean) => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
+        check: () => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
+        cancel: () => Promise<CliInvokeResult>
+      }
       agentPresets?: {
         list: () => Promise<CliInvokeResult & { presets?: Record<string, unknown>[] }>
         save: (

@@ -65,6 +65,17 @@ test('lista as entradas que acompanham o app, ainda não instaladas', () => {
   assert.ok(catalog.list().every((item) => item.instalado === false))
 })
 
+test('o YouTube entra no registro exigindo confirmação, com o bloqueio e fora das CLIs', async () => {
+  const { catalog, registry } = montar()
+  assert.deepEqual(await catalog.preparar('youtube'), { ok: true })
+  await catalog.concluir('youtube', {})
+  const [server] = registry.list()
+  assert.equal(server.exigeConfirmacao, true)
+  assert.equal(server.gravarNasClis, false)
+  assert.deepEqual(server.ferramentasForaDaSessao, ['liveBroadcast-insertCuepoint', 'video-reportAbuse', 'abuseReport-insert'])
+  assert.deepEqual(server.segredos, ['YUTU_CREDENTIAL', 'YUTU_CACHE_TOKEN'])
+})
+
 // Catálogo com o npm falso, para o que a entrada de navegador acrescenta depois de instalar.
 function comNavegador(canal) {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-navegador-'))

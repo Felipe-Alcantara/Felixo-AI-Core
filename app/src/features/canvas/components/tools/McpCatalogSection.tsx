@@ -15,6 +15,7 @@ import { GmailEnvio } from './GmailEnvio'
 import { ClaudeConector } from './ClaudeConector'
 import { Context7Uso } from './Context7Uso'
 import { BlenderConexao } from './BlenderConexao'
+import { YoutubeConexao } from './YoutubeConexao'
 import { closeSettings, openSettings } from '../../../settings/settings-events'
 
 const CAMPO = 'felixo-control w-full text-xs'
@@ -141,6 +142,7 @@ export function McpCatalogSection() {
                       {felixo.id === 'github' && item.instalado && <GithubMcpEscrita />}
                       {felixo.id === 'obs' && item.instalado && <ObsConexao />}
                       {felixo.id.startsWith('blender') && item.instalado && <BlenderConexao id={felixo.id} />}
+                      {felixo.id === 'youtube' && item.instalado && <YoutubeConexao />}
                       {felixo.id === 'porkbun' && item.instalado && <PorkbunLiberarDominios />}
                     </li>
                   )
@@ -485,6 +487,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           <p className="mt-2 text-xs text-(--color-warning)">
             {felixo.confirmarSempre
               ? 'No Claude, o app faz o agente perguntar antes de cada ferramenta, mesmo no modo yolo. No Codex e no Gemini em yolo ele não pergunta: abra sem yolo.'
+              : felixo.exigeConfirmacao
+              ? 'No modo yolo as ferramentas que agem fora ficam de fora do agente; sem yolo, a CLI pede a sua confirmação antes de cada uma.'
               : felixo.confirmacao
               ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. No modo yolo o agente usa as outras ferramentas sem perguntar.`
               : `No modo yolo o agente usa ${bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
@@ -502,7 +506,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             </p>
           )}
           <p className="mt-1 text-xs text-zinc-400">
-            {felixo.autorizacao.tipo === 'conta-github'
+            {felixo.autorizacao.tipo.startsWith('conta-')
               ? 'O acesso fica no cofre do app e só chega ao agente pelo ambiente do terminal: não é gravado nos arquivos das CLIs nem aparece na linha de comando.'
               : bloqueadas.length > 0
                 ? 'Este MCP só chega aos agentes abertos pelo app: nada é gravado nos arquivos das CLIs.'
@@ -641,7 +645,15 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               </label>
             </div>
           )}
-          {felixo.autorizacao.tipo !== 'conta-github' && !usarSenhaDoObs && felixo.segredos?.map((secret) => (
+          {felixo.autorizacao.tipo === 'conta-google' && (
+            <div className="felixo-settings-notice mt-4">
+              <p className="font-medium text-zinc-100">Nada para colar aqui. O login vem depois de concluir.</p>
+              <ol className="mt-1 list-decimal pl-4 text-xs text-zinc-400">
+                {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
+              </ol>
+            </div>
+          )}
+          {!felixo.autorizacao.tipo.startsWith('conta-') && !usarSenhaDoObs && felixo.segredos?.map((secret) => (
             <div key={secret.nome} className="mt-2">
               <label className="felixo-field-label" htmlFor={`mcp-${felixo.id}-${secret.nome}`}>
                 {secret.rotulo}
@@ -725,6 +737,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
         </p>
       )}
       {step === 'pronto' && !uncurated && felixo.id.startsWith('blender') && <BlenderConexao id={felixo.id} />}
+      {step === 'pronto' && !uncurated && felixo.id === 'youtube' && <YoutubeConexao />}
       {busy && (
         <p className="mt-3 flex items-center gap-2 text-xs text-zinc-400" aria-live="polite">
           <LoaderCircle size={13} aria-hidden="true" className="shrink-0 animate-spin" />
