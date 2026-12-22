@@ -15,7 +15,7 @@ describe('falhas de IPC (parte 2): o que a pessoa vê quando o IPC falha', () =>
     ['canvas/components/tools/DictationSettingsSection.tsx', ["'Não foi possível remover a chave guardada.'", "'Não foi possível ler as configurações do ditado.'"]],
     ['canvas/components/tools/NotionTasksPanel.tsx', ['staleNoticeRef', 'current === antigo ? null : current']],
     ['canvas/hooks/useAccountContinuation.ts', ["setBannerError(sourceNodeId, message)", "reportActionFailure('conferir-login'"]],
-    ['canvas/components/AgentConfigFields.tsx', ["'Não foi possível criar a conta.'"]],
+    ['canvas/components/AgentConfigFields.tsx', ["t('agentes.conta.falhaCriar')"]],
     ['canvas/terminal/session-notifications.ts', ["snapshot?.activity === 'error'"]],
   ])('%s', (file, trechos) => {
     const code = source(file)
