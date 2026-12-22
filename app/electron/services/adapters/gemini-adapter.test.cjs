@@ -140,6 +140,15 @@ test('gemini adapter parses result as done', () => {
   })
 })
 
+test('gemini 0.76: aviso (severity warning) não vira erro; erro de verdade continua', () => {
+  const evento = (severity) =>
+    adapter.parseLine(JSON.stringify({ type: 'error', severity, message: 'Loop detected, stopping execution' }))
+
+  assert.equal(evento('warning'), null)
+  assert.deepEqual(evento('error'), { type: 'error', message: 'Loop detected, stopping execution' })
+  assert.equal(evento(undefined).type, 'error')
+})
+
 test('gemini adapter parses tool use events as visible activity', () => {
   const event = adapter.parseLine(
     JSON.stringify({

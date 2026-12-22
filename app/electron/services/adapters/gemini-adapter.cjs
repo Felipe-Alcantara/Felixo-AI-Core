@@ -82,6 +82,9 @@ function parseLine(line) {
     }
   }
 
+  // O Gemini manda aviso com o mesmo tipo do erro. Aviso não encerra a resposta: a linha só aparece no painel.
+  if (payload.type === 'error' && payload.severity === 'warning') return null
+
   if (payload.type === 'error') {
     return {
       type: 'error',
