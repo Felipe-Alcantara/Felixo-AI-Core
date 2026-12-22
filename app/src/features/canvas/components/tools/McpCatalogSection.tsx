@@ -361,7 +361,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   }
 
   /** O que a pessoa marcou; o caminho da pasta e a senha do OBS ficam no processo principal. */
-  const opcoes = { usarSenhaDoObs, somenteLeitura: readOnly }
+  const marcadas = { usarSenhaDoObs, somenteLeitura: readOnly }
 
   /** O que mudou precisa ser testado de novo antes de concluir. */
   function retest() {
@@ -379,7 +379,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
   async function test() {
     setStep('testando')
-    const result = await call(() => window.felixo?.mcpCatalog?.test(felixo.id, secrets, opcoes), 'Não foi possível testar.')
+    const result = await call(() => window.felixo?.mcpCatalog?.test(felixo.id, secrets, marcadas), 'Não foi possível testar.')
     if (!aliveRef.current) return
     setHealth(result?.health ?? null)
     setStep(result ? 'testado' : 'configurar')
@@ -388,7 +388,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   async function finish() {
     setStep('concluindo')
     const result = await call(
-      () => window.felixo?.mcpCatalog?.finish(felixo.id, secrets, { ...opcoes, emTodoAgente: everyAgent }),
+      () => window.felixo?.mcpCatalog?.finish(felixo.id, secrets, { ...marcadas, emTodoAgente: everyAgent }),
       'Não foi possível concluir.',
     )
     if (result) finishedRef.current = true
