@@ -3037,7 +3037,7 @@ Quando um site num bloco **Página Web** abre uma janela (o login do Google, da 
 Quando um site num bloco **Página Web** baixa um arquivo:
 
 - **Você escolhe onde salvar:** abre o diálogo de salvar do sistema, começando na pasta Downloads. Se você cancelar, nada é salvo.
-- **Programas e scripts perguntam antes:** um arquivo que executa ou instala algo (`.exe`, `.msi`, `.bat`, `.ps1`, `.lnk`, `.dmg`, `.sh`, `.AppImage`…) abre antes uma pergunta, "Baixar um programa?", que diz de qual site ele veio. O botão em destaque é **Cancelar**; para salvar, escolha **Baixar mesmo assim**.
+- **Programas e scripts perguntam antes:** um arquivo que executa ou instala algo (`.exe`, `.msi`, `.bat`, `.ps1`, `.lnk`, `.dmg`, `.sh`, `.AppImage`…) abre antes uma pergunta, "Baixar um programa?", que diz de qual site ele veio. O botão em destaque é **Cancelar** (no macOS nenhum fica em destaque, e o Enter não baixa nada); para salvar, escolha **Baixar mesmo assim**.
 - **Exportações continuam funcionando:** um arquivo que o próprio site monta (uma planilha exportada, por exemplo) segue o mesmo caminho. A exportação de conversas do chat também.
 - **Registro:** o QA Logger guarda de qual site veio, o nome, o tamanho e o resultado de cada download, nunca o endereço completo.
 
