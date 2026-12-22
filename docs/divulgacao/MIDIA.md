@@ -1,0 +1,52 @@
+# Peças, GIFs e vídeos de divulgação
+
+Tudo aqui é refeito por script: quando a interface mudar, rode de novo em vez de editar a imagem. O visual é o estilo **Colorido**, no tema escuro, que é o padrão do app.
+
+## Onde está cada coisa
+
+| O quê | Onde | Tamanho |
+| --- | --- | --- |
+| Prévia social do GitHub (PT e EN) | `pecas/previa-social-github.png`, `-en.png` | 1280×640, menos de 1 MB |
+| Imagem OG do site (PT e EN) | `pecas/og-site.png`, `-en.png` | 1200×630 |
+| Banner do README (PT e EN) | `pecas/banner-readme.png`, `-en.png` | 1600×500 |
+| Avatar | `pecas/avatar.png` | 1024×1024 |
+| Capas | `pecas/capa-x.png`, `capa-bluesky.png`, `capa-linkedin-pessoal.png`, `capa-linkedin-pagina.png`, `capa-youtube.png` | a de cada rede |
+| Modelo de thumbnail | `pecas/thumbnail-modelo.png` | 1280×720 |
+| Capturas oficiais e molduras de janela | `pecas/capturas/`, `pecas/moldura-*.png` | 1920×1080 e 1600×1000 |
+| Kit de imprensa | [`pecas/IMPRENSA.md`](pecas/IMPRENSA.md) | texto e links |
+| GIFs do README | `pecas/gif-*.gif` | 960×540, menos de 10 MB cada |
+| Roteiro da demonstração | [`ROTEIRO-DEMONSTRACAO.md`](ROTEIRO-DEMONSTRACAO.md) | texto |
+| Vídeos (loop, cortes verticais, demonstração) | fora do repositório, pelo tamanho | ver "Como refazer" |
+
+## Como refazer
+
+Os scripts ficam em `app/scripts/midia/`:
+
+| Arquivo | O que faz |
+| --- | --- |
+| `preparar-runner.sh` | fontes, tela virtual e pasta pessoal neutra, num Linux descartável |
+| `projeto-demo.cjs` | o projeto fictício: site, cartaz, blocos, tarefas e o que cada agente "diz" |
+| `palco.cjs` | abre o app num perfil isolado e grava em câmera lenta |
+| `gravar.cjs` | as cenas |
+| `filmes.cjs` | os cortes, a câmera e as falas de cada vídeo |
+| `montagem.cjs` | monta os vídeos, os GIFs e as legendas |
+| `marca.cjs` | as peças em PNG |
+
+Num runner Linux do GitHub Actions, depois do `npm ci`, dentro de `app/`:
+
+```bash
+source scripts/midia/preparar-runner.sh
+node scripts/midia/gravar.cjs /tmp/cenas --ritmo 8
+node scripts/midia/marca.cjs --cenas /tmp/cenas
+node scripts/midia/montagem.cjs /tmp/cenas /tmp/filmes
+```
+
+As peças em PNG não precisam do Linux: `node scripts/midia/marca.cjs` usa as capturas já versionadas e o Edge ou o Chrome da máquina. Para uma thumbnail nova: `node scripts/midia/marca.cjs /tmp/thumb --so thumbnail-modelo --titulo "Seu título"` (até quatro palavras).
+
+## Regras
+
+- **Nada real na tela.** Perfil isolado, pasta `/home/demo` e projeto fictício. As CLIs e o Openia são os roteirizados do smoke, o Notion responde com tarefas inventadas, e nenhuma chamada paga acontece. Confira os quadros antes de publicar: barra de título, painel Limites e uso e caminhos de arquivo.
+- **Só o que existe.** Toda ação é feita na interface de verdade. O texto que os agentes escrevem é exemplo, e quem publicar deve dizer isso (o fim dos vídeos já diz).
+- **Marca.** O mascote sai do PNG que os SVG oficiais usam, sem redesenho, giro ou brilho. Frase e tagline são as de [`BRAND-SYSTEM.md`](../design/BRAND-SYSTEM.md#vitrine-pública).
+- **Terceiros.** Claude, OpenAI e Gemini aparecem porque estão na interface. No texto, "funciona com", nunca "parceiro de".
+- **Enviar é decisão do Felipe.** A prévia social só entra pela página do GitHub: **Settings → General → Social preview → Edit → Upload an image**.

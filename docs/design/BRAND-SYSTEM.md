@@ -186,8 +186,8 @@ No README, a frase é a primeira linha de descrição e a tagline vem logo abaix
 
 - **FelixoVerse:** fica fora da frase, da tagline e da primeira linha. Aparece só no rodapé ou na página "sobre", como "parte do ecossistema FelixoVerse".
 - **Voz:** direta, em segunda pessoa ("você"), frases curtas. Quem não programa lê primeiro: termo técnico só onde o público é de desenvolvedor.
-- **Peças:** ainda não produzidas. Quando existirem, saem dos SVG oficiais em `app/public/brand/logos/svg/`, sem redesenhar a marca, e cada uma leva a tagline aprovada.
-- **GitHub:** a descrição do repositório e os topics ainda são os antigos. A troca é feita à parte, com aprovação do Felipe.
+- **Peças:** em `docs/divulgacao/pecas/`, geradas por `app/scripts/midia/marca.cjs` a partir da arte oficial, sem redesenhar a marca. As que têm texto levam a tagline aprovada. Ver [`MIDIA.md`](../divulgacao/MIDIA.md).
+- **GitHub:** a descrição do repositório e os topics já são os novos (22/12/2026). A prévia social é enviada pelo Felipe, na página do repositório.
 
 ## Proibições
 
