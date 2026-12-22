@@ -50,12 +50,14 @@ const EXCALIDRAW_EMBED_FRAME_HOSTS = Object.freeze([
   'https://player.vimeo.com',
   'https://www.figma.com',
   'https://link.excalidraw.com',
+  'https://app.excalidraw.com',
   'https://gist.github.com',
   'https://platform.twitter.com',
   'https://embed.reddit.com',
   'https://*.simplepdf.eu',
   'https://stackblitz.com',
   'https://val.town',
+  'https://www.val.town',
   'https://giphy.com',
 ])
 

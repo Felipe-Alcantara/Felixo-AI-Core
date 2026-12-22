@@ -163,12 +163,14 @@ test('o frame-src tem exatamente os hosts dos 14 domínios do Excalidraw, só ht
     'https://player.vimeo.com', // vimeo.com, player.vimeo.com
     'https://www.figma.com', // figma.com
     'https://link.excalidraw.com',
+    'https://app.excalidraw.com', // para onde o link.excalidraw.com/l/ redireciona
     'https://gist.github.com',
     'https://platform.twitter.com', // twitter.com, x.com
     'https://embed.reddit.com', // reddit.com
     'https://*.simplepdf.eu',
     'https://stackblitz.com',
     'https://val.town',
+    'https://www.val.town', // para onde o val.town redireciona
     'https://giphy.com',
   ])
   assert.equal(EXCALIDRAW_EMBED_LINK_HOSTS.length, 14)

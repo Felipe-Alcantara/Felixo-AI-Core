@@ -74,6 +74,12 @@ describe('embeds com script de terceiro rodam isolados da origem do app', () => 
     expect(isolatedEmbedSrc('https://gist.github.com/u/abc123', 'light')).toBe('https://gist.github.com/u/abc123.pibb')
   })
 
+  it('val.town vai direto para www.val.town: o Excalidraw estraga o link sem www. (vira embedal.town)', () => {
+    for (const link of ['https://val.town/v/u.nome', 'https://www.val.town/embed/u.nome']) {
+      expect(isolatedEmbedSrc(link, 'light'), link).toBe('https://www.val.town/embed/u.nome')
+    }
+  })
+
   it('o Excalidraw monta srcdoc quando a expressão dele casa em qualquer ponto do link: aqui também isola', () => {
     expect(isolatedEmbedSrc('https://stackblitz.com/edit/x?u=twitter.com/a/status/9', 'light')).toContain(
       'platform.twitter.com',

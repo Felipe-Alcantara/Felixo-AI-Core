@@ -45,6 +45,8 @@ const TWEET = /(?:https?:\/\/)?(?:(?:w){3}\.)?(?:twitter|x)\.com\/[^/]+\/status\
 const REDDIT =
   /^(?:http(?:s)?:\/\/)?(?:www\.)?reddit\.com\/r\/([a-zA-Z0-9_]+)\/comments\/([a-zA-Z0-9_]+)\/([a-zA-Z0-9_]+)\/?(?:\?[^#\s]*)?(?:#[^\s]*)?$/
 const GIST = /^https:\/\/gist\.github\.com\/([\w_-]+)\/([\w_-]+)/
+// O Excalidraw 0.18.1 troca o primeiro "/v" do link: sem www., "https://val.town/v/…" vira "https://embedal.town/…".
+const VALTOWN = /^https:\/\/(?:www\.)?val\.town\/(?:v|embed)\/([\w$]+\.[\w$]+)/
 
 /** Link `https` cujo host (sem `www.`) é um dos 14 domínios da lista. */
 export function isExcalidrawEmbedLink(link: string | null | undefined): boolean {
@@ -79,5 +81,7 @@ export function isolatedEmbedSrc(
   const gist = GIST.exec(link)
   // shortcut: o gist vai pela versão HTML (.pibb), sem o script de widget; não medido no Electron.
   if (gist) return `https://gist.github.com/${gist[1]}/${gist[2]}.pibb`
+  const valTown = VALTOWN.exec(link)
+  if (valTown) return `https://www.val.town/embed/${valTown[1]}`
   return null
 }

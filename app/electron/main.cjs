@@ -111,6 +111,7 @@ const {
 const { registerFileExportIpcHandlers } = require('./services/file-export-ipc-handlers.cjs')
 const { registerQaLoggerIpcHandlers, logQaEvent, initQaDiskStore } = require('./services/qa-logger.cjs')
 const { MIGRATION_PAGE_URL, registerAppProtocol, registerAppScheme } = require('./core/app-protocol.cjs')
+const { registerEmbedFrameHeaders } = require('./services/embed-frame-headers.cjs')
 const { rendererBuildPath } = require('./core/paths.cjs')
 const { migrateFileOriginStorage } = require('./services/renderer-origin-migration.cjs')
 const { createQaLogDiskStore } = require('./services/qa-log-disk-store.cjs')
@@ -632,6 +633,9 @@ app.whenReady().then(async () => {
     },
     resolveMedia: (id) => textFileHandlers?.resolveMedia(id) ?? null,
   })
+
+  // YouTube, Gist e Reddit recusam o frame partindo de app:// (ver o módulo).
+  registerEmbedFrameHeaders(session.defaultSession.webRequest)
 
   // Cofre em Rust (R1): só tenta o addon e registra uma vez qual caminho está em uso
   // (addon ou reserva em JS). Nada usa o addon ainda; o app sobe sem ele.
