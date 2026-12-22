@@ -525,7 +525,9 @@ function criarCenariosDoTutorial(deps) {
       await page.waitForFunction(predicate, arg, { timeout })
     } catch (error) {
       const estado = await page.evaluate(lerCartao).catch(() => null)
-      falhar(cenario, `${descricao} não aconteceu em ${timeout} ms (${error.message.split('\n')[0]})`, { cartao: estado })
+      // Quase toda espera daqui é de foco: sem dizer com quem ele ficou, a falha não se explica.
+      const focado = await foco().catch(() => null)
+      falhar(cenario, `${descricao} não aconteceu em ${timeout} ms (${error.message.split('\n')[0]})`, { cartao: estado, foco: focado })
     }
   }
 
