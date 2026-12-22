@@ -465,6 +465,16 @@ describe('Publicar meu site (nativo)', () => {
   })
 })
 
+describe('Resumo do dia no Slack (nativo)', () => {
+  it('só abre com o Slack do app instalado, sem yolo e mostrando canal e texto antes de publicar', () => {
+    const resumo = NATIVE_PRESETS.find((preset) => preset.id === 'native:resumo-slack')!
+    expect([resumo.agentId, resumo.mcpIds, resumo.requirements]).toEqual(['claude', ['slack'], ['mcp:slack']])
+    expect(resumo.yolo).toBe(false)
+    expect(resumo.execution).toEqual({ confirmRisky: true })
+    expect(resumo.contextPrompt).toContain('o canal e o texto exato')
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 

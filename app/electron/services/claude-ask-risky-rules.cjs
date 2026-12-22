@@ -31,7 +31,7 @@ const COMMANDS = [
 // Pedaço do nome da ferramenta MCP, em qualquer servidor.
 const MCP_ACTIONS = [
   // Mandar mensagem e publicar.
-  'send', 'reply', 'forward', 'publish', 'posts_create', 'cross_post', 'post_message',
+  'send', 'reply', 'forward', 'publish', 'posts_create', 'cross_post', 'post_message', 'schedule_message',
   'create*comment', 'add*comment',
   // Apagar.
   'delete', 'remove', 'trash',
