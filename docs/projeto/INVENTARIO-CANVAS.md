@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 167 (11 blocos, 19 ferramentas, 137 outras superfícies)
-- **Controles:** 665, dos quais 135 com teste específico
+- **Elementos:** 168 (11 blocos, 19 ferramentas, 138 outras superfícies)
+- **Controles:** 667, dos quais 135 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 101 (alto 1, médio 56, baixo 44), em 67 tasks
 
@@ -3123,8 +3123,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Catálogo de MCPs (Configurações)
 
 - **ID:** `settings-catalogo-de-mcps` · **Dono:** `src/features/canvas/components/tools/McpCatalogSection.tsx`
-- **Persistência:** processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre
-- **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:pick-folder`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`, `mcp-catalog:updates`
+- **Persistência:** processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/dados/<id>/<instalação> (login cifrado da Microsoft), userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre
+- **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:pick-folder`, `mcp-catalog:login`, `mcp-catalog:cancel-login`, `mcp-catalog:code`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`, `mcp-catalog:updates`
 - **Depende de:** `useMcpCatalog`, `mcp-catalog`, `McpRegistrySearch`, `MeusDominios`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/mcp-catalog.test.cjs`, `electron/services/mcp/mcp-health.test.cjs`
@@ -3145,7 +3145,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => openSettings('github')}` (button) | clique | Só no GitHub (autorização conta-github): leva ao tópico GitHub das Configurações, onde a conta é conectada; a instalação não pede nem aceita token colado. | sem falha própria | — |
 | `onClick={() => void install()}` (button) | clique | Só liga depois de "Li os riscos"; mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada. | volta à tela de confiança com role="alert"; a pasta preparada é apagada. | — |
 | `onClick={() => void pickFolder()}` (button) | clique | Só em entrada que pede pasta (Excel): mcp-catalog:pick-folder abre o seletor do sistema no processo principal, que guarda o caminho; "Testar" fica desligado sem pasta. A caixa "Só analisar" acrescenta a trava de só leitura e pede um teste novo. | role="alert" para pasta de rede, disco inteiro ou pasta que não abre; fechar o seletor mantém a escolha anterior. | — |
-| `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados e a pasta escolhida. | mostra o motivo; permite corrigir e testar de novo. | — |
+| `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados, a pasta escolhida e a conta conectada (desligado sem ela). | mostra o motivo; permite corrigir e testar de novo. | — |
 | `onClick={() => void finish()}` (button) | clique | Só depois do teste: mcp-catalog:finish guarda no registro e no cofre; com falha o rótulo vira "Cadastrar mesmo com a falha". | role="alert" e nada é cadastrado. | — |
 | `onClick={onClose}` (button) | clique | Cancela (ou volta, depois de pronto): sem conclusão, mcp-catalog:discard interrompe o instalador e apaga o preparado. | sem falha própria | — |
 
@@ -3170,6 +3170,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => void conferir(false)}` (button) | clique | obs-mcp:check fala com o obs-websocket usando a senha do cofre e diz a versão e o número de cenas. | mostra a causa em português. | — |
 | `onClick={() => void conferir(true)}` (button) | clique | Lê a senha e a porta atuais no config.json do obs-websocket, guarda no cofre e testa. | mostra a causa; sem senha legível nada é gravado. | — |
 
+### Login por código de um MCP (Configurações)
+
+- **ID:** `settings-mcp-conta-login` · **Dono:** `src/features/canvas/components/tools/McpContaLogin.tsx`
+- **Persistência:** processo principal: userData/mcp/dados/microsoft-365 (acesso cifrado) e a chave no chaveiro do sistema
+- **IPC:** `mcp-catalog:login`, `mcp-catalog:cancel-login`, `mcp-catalog:code`
+- **Depende de:** `McpCatalogSection`
+- **Sobreposição:** Dentro da instalação no catálogo de MCPs, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/ms365-login.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Só na instalação de entrada com autorização "codigo" (Microsoft 365): passos, tipo de conta (Pessoal ou Trabalho ou escola) e o botão "Entrar na conta"; depois, "Conectado como …". |
+| empty | Nas outras entradas o bloco não aparece. |
+| error | role="alert" com a causa: código vencido, acesso recusado, aprovação do administrador, sem internet ou login cancelado. |
+| pending | Mostra o endereço da Microsoft e o código para digitar, com "Cancelar login"; o tipo de conta fica travado. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => void entrar()}` (button) | clique | mcp-catalog:login roda o servidor preparado com --login no processo principal; o código chega por mcp-catalog:code. | mostra a causa e permite entrar de novo; "Testar" segue desligado. | — |
+| `onClick={() => void window.felixo?.mcpCatalog?.cancelLogin(id)}` (button) | clique | mcp-catalog:cancel-login encerra o processo do login; nenhum acesso é guardado. | sem falha própria | — |
+
 ### Escrita do GitHub MCP (Configurações)
 
 - **ID:** `settings-github-mcp-escrita` · **Dono:** `src/features/canvas/components/tools/GithubMcpEscrita.tsx`
@@ -3188,11 +3209,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `label={ROTULO}` (toggle) | clique | Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com mesclar, enviar arquivos, criar repositório e apagar fora da sessão. O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset. | role="alert"; o cadastro não muda. | — |
+| `label={ROTULO}` (toggle) | clique | Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com apagar e criar repositório fora da sessão. Mesclar e enviar arquivos só existem atrás de uma confirmação no app, pedida a cada chamada (a mesma pergunta do felixo perguntar). O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset. | role="alert"; o cadastro não muda. | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Escolher quais repositórios o agente enxerga e pedir confirmação do app antes de mesclar ou enviar arquivos: dependem de um GitHub App "Felixo AI Core" registrado pelo dono e da política de confirmação de ferramentas que agem fora. | médio | `3fa91f95-497e-8180-8cf2-ff91cae92ab5` |
+| Escolher quais repositórios o agente enxerga depende de um GitHub App "Felixo AI Core" registrado pelo dono. | médio | `3fa91f95-497e-8180-8cf2-ff91cae92ab5` |
 
 ### Meus domínios .br (Configurações)
 
@@ -3795,7 +3816,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos para criar ou remover uma rotina do sistema (felixo rotina propor/remover: o item diz o que faz, quando e até quando, com Criar ou Remover e Recusar; no aceite de abrir programa o main abre o diálogo de arquivo), pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes. |
+| normal | Pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos para criar ou remover uma rotina do sistema (felixo rotina propor/remover: o item diz o que faz, quando e até quando, com Criar ou Remover e Recusar; no aceite de abrir programa o main abre o diálogo de arquivo), ajustes do sistema propostos por um agente (felixo sistema propor/desfazer: o item diz o valor de agora e o novo, como "Tema: claro → escuro", com Aplicar ou Desfazer e Recusar), pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes. |
 | empty | Sem pedido pendente: não renderiza nada. |
 | error | Resposta recusada (pedido que o main já não tem, CLI que parou, pergunta inválida): mensagem em vermelho (role="alert") presa ao pedido que falhou. |
 | pending | busyKey enquanto responde: os botões de todos os pedidos ficam com aria-disabled (o clique é ignorado). |
