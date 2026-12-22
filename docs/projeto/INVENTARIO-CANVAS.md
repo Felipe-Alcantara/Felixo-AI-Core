@@ -29,10 +29,10 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 179 (12 blocos, 19 ferramentas, 148 outras superfícies)
-- **Controles:** 703, dos quais 138 com teste específico
+- **Elementos:** 181 (12 blocos, 19 ferramentas, 150 outras superfícies)
+- **Controles:** 709, dos quais 139 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 103 (alto 1, médio 58, baixo 44), em 69 tasks
+- **Lacunas:** 104 (alto 2, médio 58, baixo 44), em 70 tasks
 
 ## Moldura do canvas
 
@@ -967,6 +967,24 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- |
 | Renomear um terminal (onTitleCommit) digita no agente "A partir de agora, seu nome neste canvas é …" já submetido com Enter. | baixo | `3eb91f95-497e-8126-8750-d9834c65f306` |
 | A dock de terminais recolhidos intercepta cliques em grip, nome e X dos blocos embaixo dela em telas < 768 px, mesmo vazia. | médio | `3e691f95-497e-810e-a39b-f26d90a38c8e` |
+
+### Abrir no VS Code (cartão do agente, bloco de arquivo e painel Projetos)
+
+- **ID:** `abrir-no-vs-code` · **Dono:** `src/features/canvas/components/OpenInVsCodeButton.tsx`
+- **Persistência:** nenhuma
+- **IPC:** `text-file:open-in-vscode`, `text-file:ide-window`
+- **Depende de:** `electron/services/vscode-bridge.cjs`, `text-file-access.authorize`, `NoticeStackItem`
+- **Sobreposição:** O botão é nodrag, dentro do cabeçalho; o aviso de falha sai na pilha única de baixo (felixo-notice-stack).
+- **Testes:** `src/features/canvas/components/OpenInVsCodeButton.test.tsx`, `electron/services/vscode-bridge.test.cjs`, `electron/services/text-file-ipc-handlers.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Botão de ícone na linha de contexto do cartão do agente com pasta, ao lado do repositório (abre a pasta), no cabeçalho do bloco de arquivo de texto de fora do app (abre o arquivo na linha do cursor) e nas linhas do painel Projetos. No agente que abriu com a ponte (--ide), o cartão mostra também o selo "VS Code aberto" ou "VS Code fechado" (data-terminal-vscode), conferido ao montar e quando a janela do app volta ao foco. |
+| error | VS Code não instalado, caminho fora dos projetos registrados ou falha ao iniciar o editor: aviso role="alert" na pilha de baixo, por 8 s. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `<SquareCode size={size} />` (button) | clique | text-file:open-in-vscode: o main autoriza o caminho como no bloco de arquivo, acha o VS Code pelo caminho de instalação (nunca o code do PATH) e o abre com --reuse-window --goto <arquivo>:<linha>, ou com a pasta. | Sem VS Code, fora dos projetos ou sem conseguir iniciar o editor: o aviso diz o motivo e nada é aberto. | `src/features/canvas/components/OpenInVsCodeButton.test.tsx` |
 
 ### Superfície Excalidraw (wrapper do editor)
 
@@ -3284,14 +3302,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `settings-catalogo-de-mcps` · **Dono:** `src/features/canvas/components/tools/McpCatalogSection.tsx`
 - **Persistência:** processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/dados/<id>/<instalação> (login cifrado da Microsoft), userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre
-- **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:pick-folder`, `mcp-catalog:login`, `mcp-catalog:cancel-login`, `mcp-catalog:code`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`, `mcp-catalog:updates`
+- **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:pick-folder`, `mcp-catalog:login`, `mcp-catalog:cancel-login`, `mcp-catalog:code`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`, `mcp-catalog:updates`, `notion:connections:list`
 - **Depende de:** `useMcpCatalog`, `mcp-catalog`, `McpRegistrySearch`, `MeusDominios`, `GmailEnvio`, `ClaudeConector`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
-- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/mcp-catalog.test.cjs`, `electron/services/mcp/mcp-health.test.cjs`
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/mcp-catalog.test.cjs`, `electron/services/mcp/mcp-health.test.cjs`, `electron/services/mcp/notion-mcp.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, o agente que ainda não consegue entrar (quando há), riscos, ferramentas que agem fora (e, no item com lista fechada, o que o agente recebe e o que pede o sim da pessoa) e pré-requisitos, depois segredos ou passos de login, teste e conclusão. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. Entrada com mais de um endereço (Firecrawl) mostra antes "Como usar", em botões de opção (sem conta, com a minha conta, com chave): a escolha muda o endereço, o login e os segredos; a primeira vem marcada. |
+| normal | Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, o agente que ainda não consegue entrar (quando há), riscos, ferramentas que agem fora (e, no item com lista fechada, o que o agente recebe e o que pede o sim da pessoa) e pré-requisitos, depois segredos ou passos de login, teste e conclusão. Entrada presa a um projeto (Supabase) pede o link antes do teste e tem a caixa de deixar o Claude alterar, desligada por padrão, com o aviso ao lado. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. Entrada com mais de um endereço (Firecrawl) mostra antes "Como usar", em botões de opção (sem conta, com a minha conta, com chave): a escolha muda o endereço, o login e os segredos; a primeira vem marcada. Itens avançados (hoje o controle da tela do Windows) só entram na lista com a caixa "Mostrar itens avançados" marcada ou depois de instalados; o controle da tela diz na confiança que agente em yolo não o recebe. No Notion com chave, a lista "Chave que os agentes vão usar" reaproveita uma conexão do bloco Tarefas (só o id vai ao processo principal) e a caixa que permite escrever libera o teste; com o conector do claude.ai na conta, o cartão avisa que ali não liga um segundo. |
 | empty | "O catálogo está vazio." |
 | error | role="alert" com a recusa do processo principal; teste reprovado aparece como "O teste falhou". |
 | pending | "Instalando…" com a última linha do instalador, "Testando…" ou "Concluindo…". |
@@ -3305,7 +3323,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => openSettings('github')}` (button) | clique | Só no GitHub (autorização conta-github): leva ao tópico GitHub das Configurações, onde a conta é conectada; a instalação não pede nem aceita token colado. | sem falha própria | — |
 | `onClick={() => void install()}` (button) | clique | Só liga depois de "Li os riscos" (em MCP que exige o Google Chrome, só com ele instalado); mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada. | volta à tela de confiança com role="alert"; a pasta preparada é apagada. | — |
 | `onClick={() => void pickFolder()}` (button) | clique | Só em entrada que pede pasta (Excel): mcp-catalog:pick-folder abre o seletor do sistema no processo principal, que guarda o caminho; "Testar" fica desligado sem pasta. A caixa "Só analisar" acrescenta a trava de só leitura e pede um teste novo. | role="alert" para pasta de rede, disco inteiro ou pasta que não abre; fechar o seletor mantém a escolha anterior. | — |
-| `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados, a pasta escolhida e a conta conectada (desligado sem ela); no Chrome DevTools abre uma página local e mostra a captura. | mostra o motivo; permite corrigir e testar de novo. | — |
+| `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados, a pasta escolhida, a conta conectada e o link do projeto (desligado enquanto a entrada pede pasta, conta ou link e não há); no Chrome DevTools abre uma página local e mostra a captura. | mostra o motivo; permite corrigir e testar de novo. | — |
 | `onClick={() => void finish()}` (button) | clique | Só depois do teste: mcp-catalog:finish guarda no registro e no cofre; com falha o rótulo vira "Cadastrar mesmo com a falha". | role="alert" e nada é cadastrado. | — |
 | `onClick={onClose}` (button) | clique | Cancela (ou volta, depois de pronto): sem conclusão, mcp-catalog:discard interrompe o instalador e apaga o preparado. | sem falha própria | — |
 
@@ -3329,6 +3347,34 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `onClick={() => void conferir(false)}` (button) | clique | obs-mcp:check fala com o obs-websocket usando a senha do cofre e diz a versão e o número de cenas. | mostra a causa em português. | — |
 | `onClick={() => void conferir(true)}` (button) | clique | Lê a senha e a porta atuais no config.json do obs-websocket, guarda no cofre e testa. | mostra a causa; sem senha legível nada é gravado. | — |
+
+### Projeto de vídeo do Remotion (Configurações)
+
+- **ID:** `settings-remotion-projeto` · **Dono:** `src/features/canvas/components/tools/RemotionProjeto.tsx`
+- **Persistência:** processo principal: userData/mcp/remotion.json (pasta do projeto) e o atalho npx em userData/clis/runtime-bin
+- **IPC:** `remotion:estado`, `remotion:criar`, `remotion:cancelar`, `remotion:abrir-studio`, `remotion:parar-studio`, `remotion:abrir-pasta`
+- **Depende de:** `McpCatalogSection`
+- **Sobreposição:** Dentro do item do Remotion no catálogo de MCPs, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/RemotionProjeto.test.tsx`, `electron/services/mcp/remotion-projeto.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | No item Remotion do catálogo: sem projeto, a pergunta da licença e "Escolher pasta e criar projeto"; com projeto, a pasta, "Abrir prévia no canvas", "Abrir a pasta do vídeo" e, com o Studio no ar, "Fechar a prévia". |
+| empty | No Windows ARM só o aviso de que o Remotion não renderiza ali. |
+| error | role="status" em tom de aviso com a causa: pasta com outros arquivos, internet, navegador ou render de teste. |
+| pending | Barra de progresso com a última linha do npm ou do Remotion e "Cancelar"; "Abrindo a prévia…" enquanto o Studio sobe. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => void criar()}` (button) | clique | remotion:criar pergunta a pasta no seletor do sistema e cria o projeto com versões fixas, baixa o navegador e testa 1 segundo de vídeo. | mostra a causa em português; o que já foi baixado fica e repetir continua. | — |
+| `onClick={() => void abrirPrevia()}` (button) | clique | remotion:abrir-studio sobe o Studio preso em 127.0.0.1 e abre um bloco Página Web; remover o bloco encerra o processo. | "A prévia não abriu." com a última linha do Studio. | — |
+| `window.felixo?.remotion?.abrirPasta()` (button) | clique | remotion:abrir-pasta abre a pasta out/ no gerenciador de arquivos. | mostra a causa. | — |
+| `onClick={() => void fecharPrevia()}` (button) | clique | remotion:parar-studio encerra a árvore de processos do Studio. | mostra a causa. | — |
+| `window.felixo?.remotion?.cancelar()` (button) | clique | remotion:cancelar encerra o npm ou o Remotion em andamento. | sem falha própria | — |
+
+| Lacuna | Risco | Task |
+| --- | --- | --- |
+| O caminho inteiro (npm, navegador, render e Studio de verdade com o Node do app) ainda não foi provado num computador sem Node. | alto | `3fa91f95-497e-81bd-957e-cc5e13348432` |
 
 ### Add-on e conexão do Blender MCP (Configurações)
 
@@ -4478,6 +4524,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3fa91f95-497e-8126-bc7f-f3ccee646ffa` — 1 lacuna
 - `3fa91f95-497e-8168-bbea-d083896f534a` — 1 lacuna
 - `3fa91f95-497e-8180-8cf2-ff91cae92ab5` — 1 lacuna
+- `3fa91f95-497e-81bd-957e-cc5e13348432` — 1 lacuna
 - `3fa91f95-497e-81c7-b322-c403b8f317db` — 1 lacuna
 - `3fa91f95-497e-81fc-b87c-e65a5bdce2a5` — 1 lacuna
 - `41591f95-497e-8166-84cb-cf8af3736c2b` — 1 lacuna
