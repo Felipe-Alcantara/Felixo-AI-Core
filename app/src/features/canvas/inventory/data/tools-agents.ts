@@ -1205,7 +1205,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/PresetV2Editor.tsx`,
     states: {
-      normal: 'Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills, permissões mínimas e, em preset do Claude, "Parar nas ações de risco" (desligado por padrão): o Claude pergunta no terminal antes de enviar ou publicar, mandar mensagem, apagar ou gastar, mesmo com acesso total; vale ao reiniciar, retomar e passar o trabalho',
+      normal: 'Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills, permissões mínimas e, em preset do Claude, "Parar nas ações de risco" (desligado por padrão): o Claude pergunta no terminal antes de enviar ou publicar, mandar mensagem, apagar, gastar ou mudar DNS, mesmo com acesso total; vale ao reiniciar, retomar e passar o trabalho',
       empty: '"Carregando o catálogo…" enquanto os prompts não chegam',
       error: 'Prompt que falta neste computador ou ferramenta que não existe mais aparece marcado e identificado; entrada pela metade é recusada ao Salvar; com "Parar nas ações de risco", o terminal que não consegue ligar as regras (outra CLI, --settings no comando, arquivo não gravado) não abre e mostra o motivo, e a pergunta rápida recusa o preset',
     },

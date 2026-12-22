@@ -164,7 +164,7 @@ export function PresetV2Editor({ draft, onChange, prompts }: Props) {
               label="Parar nas ações de risco"
               meta={
                 draft.agentId === 'claude'
-                  ? 'O agente espera o seu sim antes de enviar ou publicar código, mandar mensagem, apagar ou gastar, mesmo com acesso total. A lista pode ser contornada: não é uma trava de segurança.'
+                  ? 'O agente espera o seu sim antes de enviar ou publicar código, mandar mensagem, apagar, gastar ou mudar DNS, mesmo com acesso total. A lista pode ser contornada: não é uma trava de segurança.'
                   : 'Só o Claude entende esta opção: com outra CLI o agente não abre.'
               }
               checked={draft.execution?.confirmRisky === true}

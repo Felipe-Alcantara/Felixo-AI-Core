@@ -37,6 +37,11 @@ const MCP_ACTIONS = [
   'delete', 'remove', 'trash',
   // Código.
   'push', 'merge', 'create_pull_request', 'create_or_update_file',
+  // Mudar DNS (Porkbun): um erro tira site e e-mail do ar. Os verbos separam da leitura (`list_dns_records`).
+  'create_dns', 'update_dns', 'import_dns', 'restore_dns', 'update_nameservers', 'create_url_forward',
+  'create_glue', 'update_glue', 'update_contacts', 'prepare_transfer', 'start_transfer',
+  'create_cloudflare', 'edit_cloudflare', 'set_cloudflare', 'connect_domains', 'retry_cloudflare',
+  'rollback_cloudflare', 'disconnect_cloudflare',
   // Gastar.
   'buy', 'purchase', 'refund', 'create_payment', 'create_invoice', 'generate', 'upscale',
   // Stripe: uma ferramenta só faz reembolso, cobrança e cancelamento, e o nome dela não diz qual.
