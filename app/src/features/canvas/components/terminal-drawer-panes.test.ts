@@ -6,6 +6,7 @@ import {
   type DrawerPanes,
   type DrawerPanesAction,
 } from './terminal-drawer-panes'
+import { DEFAULT_AGENT_SHORTCUTS } from '../services/canvas-shortcuts'
 import { layoutMosaic, mosaicPaneIds } from './terminal-mosaic'
 
 function run(...actions: DrawerPanesAction[]): DrawerPanes | null {
@@ -148,7 +149,7 @@ describe('arrastar para dividir', () => {
 
 describe('drawerPaneShortcut', () => {
   const key = (k: string, mods: Partial<Record<'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey', boolean>> = {}) =>
-    drawerPaneShortcut({ key: k, altKey: true, shiftKey: true, ctrlKey: false, metaKey: false, ...mods })
+    drawerPaneShortcut({ key: k, code: k.length === 1 ? `Key${k.toUpperCase()}` : k, altKey: true, shiftKey: true, ctrlKey: false, metaKey: false, ...mods })
 
   it('Alt+Shift+setas movem o foco e Alt+Shift+Z dá zoom', () => {
     expect(key('ArrowLeft')).toEqual({ type: 'move', direction: 'left' })
@@ -161,5 +162,20 @@ describe('drawerPaneShortcut', () => {
     expect(key('Z', { altKey: false })).toBeNull()
     expect(key('ArrowUp', { ctrlKey: true })).toBeNull()
     expect(key('a')).toBeNull()
+  })
+
+  it('usa as teclas que a pessoa trocou, e as de fábrica deixam de agir', () => {
+    const trocados = { ...DEFAULT_AGENT_SHORTCUTS, 'drawer-focus': 'Mod+Alt+ArrowLeft', 'drawer-zoom': 'Alt+J' }
+    const press = (code: string, k: string, mods: { ctrlKey?: boolean; shiftKey?: boolean }) =>
+      drawerPaneShortcut({ key: k, code, altKey: true, shiftKey: false, ctrlKey: false, metaKey: false, ...mods }, trocados, 'win32')
+    expect(press('ArrowUp', 'ArrowUp', { ctrlKey: true })).toEqual({ type: 'move', direction: 'up' })
+    expect(press('ArrowRight', 'ArrowRight', { ctrlKey: true })).toEqual({ type: 'move', direction: 'right' })
+    expect(press('KeyJ', 'j', {})).toEqual({ type: 'zoom' })
+    expect(press('ArrowUp', 'ArrowUp', { shiftKey: true })).toBeNull()
+    expect(press('KeyZ', 'Z', { shiftKey: true })).toBeNull()
+  })
+
+  it('no macOS o Option troca o caractere do Z: vale a tecla física', () => {
+    expect(drawerPaneShortcut({ key: '¸', code: 'KeyZ', altKey: true, shiftKey: true, ctrlKey: false, metaKey: false }, undefined, 'darwin')).toEqual({ type: 'zoom' })
   })
 })

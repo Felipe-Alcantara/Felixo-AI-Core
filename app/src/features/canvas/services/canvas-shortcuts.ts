@@ -10,8 +10,8 @@ import { readShortcut, shortcutFromEvent } from './dictation'
  * Claude Code e o readline): `Alt+1..9` não existe no Claude Code (o agent view
  * usa a mesma ideia); `Alt+Q` e `Alt+N` não são teclas do Claude Code, e no
  * readline `Alt+N` só é a busca de histórico para a frente, que quase ninguém
- * usa. A gaveta já usa `Alt+Shift+setas/Z`, e o diff do Claude Code usa
- * `Alt+↑/↓`: nenhum atalho daqui usa essas combinações.
+ * usa. A gaveta usa de fábrica `Alt+Shift+setas/Z`, e o diff do Claude Code usa
+ * `Alt+↑/↓`: nenhuma tecla de pular entre agentes usa essas combinações.
  */
 
 export type ShortcutPlatform = 'darwin' | 'win32' | 'linux' | string
@@ -24,11 +24,20 @@ export type ShortcutAction =
 
 type KeyEventLike = Pick<KeyboardEvent, 'code' | 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
 
-export type AgentShortcutId = 'jump' | 'next-pending' | 'show-numbers'
+export type AgentShortcutId = 'jump' | 'next-pending' | 'show-numbers' | 'drawer-focus' | 'drawer-zoom'
 export type AgentShortcuts = Record<AgentShortcutId, string>
 
-/** Os três que a pessoa troca, no formato do ditado. `jump` guarda a tecla do #1: do #2 ao #9 vale a mesma combinação. */
-export const DEFAULT_AGENT_SHORTCUTS: AgentShortcuts = { jump: 'Alt+1', 'next-pending': 'Alt+N', 'show-numbers': 'Alt+Q' }
+/**
+ * Os que a pessoa troca, no formato do ditado: pular entre agentes e os painéis da gaveta. `jump` guarda a
+ * tecla do #1 e `drawer-focus` a da seta esquerda: os outros números e setas usam a mesma combinação.
+ */
+export const DEFAULT_AGENT_SHORTCUTS: AgentShortcuts = {
+  jump: 'Alt+1',
+  'next-pending': 'Alt+N',
+  'show-numbers': 'Alt+Q',
+  'drawer-focus': 'Alt+Shift+ArrowLeft',
+  'drawer-zoom': 'Alt+Shift+Z',
+}
 
 /** O que vem do localStorage pode ser lixo: cada tecla que não presta volta ao padrão. */
 export function readAgentShortcuts(raw: string | null): AgentShortcuts {
@@ -40,10 +49,13 @@ export function readAgentShortcuts(raw: string | null): AgentShortcuts {
   }
   const read = (id: AgentShortcutId) => readShortcut(parsed?.[id], DEFAULT_AGENT_SHORTCUTS[id])
   const jump = read('jump')
+  const focus = read('drawer-focus')
   return {
     jump: /\+1$/.test(jump) ? jump : DEFAULT_AGENT_SHORTCUTS.jump,
     'next-pending': read('next-pending'),
     'show-numbers': read('show-numbers'),
+    'drawer-focus': /\+ArrowLeft$/.test(focus) ? focus : DEFAULT_AGENT_SHORTCUTS['drawer-focus'],
+    'drawer-zoom': read('drawer-zoom'),
   }
 }
 
@@ -52,9 +64,15 @@ export function jumpCombos(jump: string): string[] {
   return Array.from({ length: 9 }, (_, i) => `${jump.slice(0, -1)}${i + 1}`)
 }
 
-/** A tecla de um atalho de agente como a lista e a folha mostram (ainda com `Mod`). */
+/** As quatro combinações de "Foco entre painéis": esquerda, direita, cima e baixo. */
+export function focusCombos(focus: string): string[] {
+  return ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].map((arrow) => focus.replace(/ArrowLeft$/, arrow))
+}
+
+/** A tecla de um atalho trocável como a lista e a folha mostram (ainda com `Mod`). */
 export function agentShortcutKeys(id: AgentShortcutId, shortcuts: AgentShortcuts): string {
-  return id === 'jump' ? `${shortcuts.jump}…9` : shortcuts[id]
+  if (id === 'jump') return `${shortcuts.jump}…9`
+  return id === 'drawer-focus' ? shortcuts[id].replace(/ArrowLeft$/, 'setas') : shortcuts[id]
 }
 
 /**
@@ -179,7 +197,7 @@ export const CANVAS_SHORTCUTS: readonly ShortcutEntry[] = [
   { id: 'show-numbers', keys: 'Alt+Q', name: 'Mostrar o número dos agentes', description: 'Mostrar o número de cada agente por 2 segundos; digite o número para abrir', context: 'Em qualquer lugar' },
   { id: 'help', keys: '?', description: 'Abrir esta lista de atalhos', context: 'Fora de campos de texto e do terminal' },
   { id: 'dock-step', keys: 'Shift+↑ / Shift+↓', description: 'Agente anterior ou próximo do dock, já abrindo a gaveta', context: 'Em qualquer lugar' },
-  { id: 'drawer-focus', keys: 'Alt+Shift+setas', combos: ['Alt+Shift+ArrowLeft', 'Alt+Shift+ArrowRight', 'Alt+Shift+ArrowUp', 'Alt+Shift+ArrowDown'], name: 'Foco entre painéis da gaveta', description: 'Mover o foco entre painéis da gaveta dividida', context: 'Gaveta aberta' },
+  { id: 'drawer-focus', keys: 'Alt+Shift+setas', name: 'Foco entre painéis da gaveta', description: 'Mover o foco entre painéis da gaveta dividida', context: 'Gaveta aberta' },
   { id: 'drawer-zoom', keys: 'Alt+Shift+Z', name: 'Ampliar o painel da gaveta', description: 'Ampliar ou restaurar o painel da gaveta', context: 'Gaveta aberta' },
   { id: 'dock-open', keys: 'Shift+Enter', description: 'Abrir o item ativo do dock', context: 'Dock de terminais' },
   { id: 'dock-reorder', keys: 'Alt+↑ / Alt+↓', combos: ['Alt+ArrowUp', 'Alt+ArrowDown'], name: 'Reordenar o dock', description: 'Reordenar a linha ativa do dock ou a conta na fila de contas', context: 'Dock de terminais e fila de contas' },

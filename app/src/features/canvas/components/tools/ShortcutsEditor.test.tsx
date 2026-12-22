@@ -44,6 +44,22 @@ describe('editor único de atalhos', () => {
     expect(screen.queryByRole('button', { name: /Restaurar o padrão de/ })).toBeNull()
   })
 
+  it('troca o foco e o zoom dos painéis; o foco pede uma seta e vale para as quatro', () => {
+    render(<ShortcutsEditor />)
+    expect(botao('Foco entre painéis da gaveta').textContent).toBe('Alt+Shift+setas')
+    expect(screen.queryByText(/Conflito/)).toBeNull()
+
+    gravar('Foco entre painéis da gaveta', 'y')
+    expect(screen.getByRole('alert').textContent).toContain('Use uma seta')
+    fireEvent.keyDown(window, { key: 'ArrowUp', code: 'ArrowUp', altKey: true, ctrlKey: true })
+    expect(botao('Foco entre painéis da gaveta').textContent).toBe('Ctrl+Alt+setas')
+    gravar('Ampliar o painel da gaveta', 'y')
+    expect(JSON.parse(localStorage.getItem('felixo:agent-shortcuts')!)).toMatchObject({
+      'drawer-focus': 'Mod+Alt+ArrowLeft',
+      'drawer-zoom': 'Mod+Shift+Y',
+    })
+  })
+
   it('a lista dos atalhos fixos é só leitura', () => {
     render(<FixedShortcutsList />)
     expect(screen.getByText('Busca no canvas')).toBeTruthy()

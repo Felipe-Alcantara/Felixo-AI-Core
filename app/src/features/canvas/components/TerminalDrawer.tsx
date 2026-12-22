@@ -62,6 +62,8 @@ import { reportActionFailure } from '../services/canvas-persistence-status'
 import { restoreFocusIfLost } from '../services/restore-focus'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
 import { drawerPaneShortcut, type DrawerLayoutChoice } from './terminal-drawer-panes'
+import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
+import { agentShortcutKeys, formatShortcutKeys } from '../services/canvas-shortcuts'
 import {
   clampMosaicRatio,
   layoutMosaic,
@@ -427,6 +429,8 @@ export function TerminalDrawer({
   const titleId = useId()
   const focusedPane = panes.find((pane) => pane.sessionId === focusedId) ?? panes[0]
   const solo = panes.length === 1
+  const { shortcuts } = useAgentShortcuts()
+  const platform = window.felixo?.platform ?? 'linux'
   const [width, setWidth] = useState(() => {
     const maxWidth = getDrawerMaxWidth(window.innerWidth)
     return readWidthPreference(
@@ -696,7 +700,7 @@ export function TerminalDrawer({
 
   const onShortcut = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (solo || collapsed) return
-    const shortcut = drawerPaneShortcut(event)
+    const shortcut = drawerPaneShortcut(event, shortcuts, platform)
     if (!shortcut) return
     event.preventDefault()
     // Antes do xterm: ele trataria Alt+Shift+seta como entrada da CLI.
@@ -907,7 +911,7 @@ export function TerminalDrawer({
                   {drawerWindowItems}
                 </HeaderMenuGroup>
                 <p className="felixo-header-menu-tip">
-                  Arraste o cabeçalho de um painel para dividir ou trocar de lugar. Alt+Shift+setas mudam o painel em foco.
+                  Arraste o cabeçalho de um painel para dividir ou trocar de lugar. {formatShortcutKeys(agentShortcutKeys('drawer-focus', shortcuts), platform)} mudam o painel em foco.
                 </p>
               </HeaderMenu>
             )}
@@ -1080,6 +1084,8 @@ function TerminalPane({
   } = pane
   const store = useTerminalSessions()
   const snapshot = useSessionSnapshot(sessionId)
+  const { shortcuts } = useAgentShortcuts()
+  const zoomKeys = formatShortcutKeys(shortcuts['drawer-zoom'], window.felixo?.platform ?? 'linux')
   const scrollbackNotice = terminalScrollbackNotice(snapshot?.scrollback)
   const isLive = snapshot?.activity !== 'exited' && snapshot?.activity !== 'error'
   // Sem snapshot não há processo: nada a confirmar antes de (re)subir.
@@ -1417,7 +1423,7 @@ function TerminalPane({
               className="felixo-btn-icon felixo-header-btn"
               data-destaque="true"
               aria-label="Voltar do zoom do painel"
-              title="Voltar ao arranjo (Alt+Shift+Z)"
+              title={`Voltar ao arranjo (${zoomKeys})`}
             >
               <ZoomOut size={16} />
             </button>
@@ -1487,7 +1493,7 @@ function TerminalPane({
                       icon={<ZoomIn size={16} />}
                       label="Zoom do painel"
                       title="Este painel ocupa a gaveta inteira; os outros seguem rodando"
-                      shortcut="Alt+Shift+Z"
+                      shortcut={zoomKeys}
                       onSelect={onToggleZoom}
                     />
                   )}
