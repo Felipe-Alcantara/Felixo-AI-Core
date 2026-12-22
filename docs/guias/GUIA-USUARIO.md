@@ -1610,6 +1610,7 @@ Enquanto gera, o painel mostra o tempo decorrido, e **Cancelar** interrompe o pe
 
 O botão **Notificações** registra, enquanto o app estiver aberto, agentes que terminaram um trabalho, encerraram a sessão ou estão aguardando aprovação/resposta. Quando há itens, ele recebe borda vermelha e um contador externo, sem cobrir o ícone ou o texto. O painel abre ao lado do botão com animação; cada item mostra o agente e a última mensagem útil do terminal. Clique nele para abrir o terminal e remover o aviso. O histórico é limpo ao fechar o app.
 Quando uma nova notificação surgir, o app reproduz um alerta sonoro curto; notificações já existentes ao iniciar não repetem o som.
+Cada terminal avisa uma vez: enquanto você não vê o aviso, as trocas de estado seguintes do mesmo pedido não tocam de novo. Um pedido novo ao agente volta a avisar, e abrir o terminal enquanto ele ainda trabalha não silencia o aviso seguinte.
 
 #### Aviso pelo sistema operacional
 

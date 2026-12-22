@@ -92,13 +92,14 @@ export function useCanvasNotifications({
   )
   const notificationAudioRef = useRef<HTMLAudioElement | null>(null)
   const previousNotificationIdsRef = useRef<ReadonlySet<string>>(new Set())
-  // Seeded from the restored unread items so an agent that is still idle after a
-  // reload doesn't produce a second notification for the same turn.
-  const activeNotificationNodeIdsRef = useRef(
-    new Set(
+  // O limite de avisos: um por agente, com o pedido do turno, até a pessoa ver ou
+  // mandar outro. Seeded from the restored unread items so an agent that is still
+  // idle after a reload doesn't produce a second notification for the same turn.
+  const activeNotificationPromptsRef = useRef(
+    new Map(
       notificationHistory
         .filter((notification) => notification.readAt === null)
-        .map((notification) => notification.nodeId),
+        .map((notification) => [notification.nodeId, notification.snapshot.lastPrompt]),
     ),
   )
   const acknowledgedNotificationPromptsRef = useRef(new Map<string, string | undefined>())
@@ -177,10 +178,18 @@ export function useCanvasNotifications({
       const snapshot = sessionSnapshots[nodeId]
       // A new submitted prompt starts a new agent turn. Terminal redraws and
       // opening the drawer keep lastPrompt unchanged, so they cannot recreate
-      // a notification the user has already consumed.
-      if (!snapshot || snapshot.lastPrompt !== promptAtAcknowledgement) {
+      // a notification the user has already consumed. Com o estado anunciado
+      // (OSC 7501) não há redesenho que engane: voltar a trabalhar é novidade.
+      const resumed = snapshot?.statusSource === 'osc7501' && snapshot.activity === 'working'
+      if (!snapshot || resumed || snapshot.lastPrompt !== promptAtAcknowledgement) {
         acknowledgements.delete(nodeId)
       }
+    }
+    // Aviso não lido não pode engolir o turno seguinte (ex.: a permissão pedida depois de "Terminou").
+    const alerted = activeNotificationPromptsRef.current
+    for (const [nodeId, promptAtAlert] of alerted) {
+      const prompt = sessionSnapshots[nodeId]?.lastPrompt
+      if (prompt !== undefined && prompt !== promptAtAlert) alerted.delete(nodeId)
     }
 
     const previousIds = previousNotificationIdsRef.current
@@ -191,13 +200,13 @@ export function useCanvasNotifications({
     }
     const newIds = findNewNotificationIds(previousIds, actionableNotificationIds).filter(
       (nodeId) =>
-        !activeNotificationNodeIdsRef.current.has(nodeId) && !acknowledgements.has(nodeId),
+        !alerted.has(nodeId) && !acknowledgements.has(nodeId),
     )
     if (newIds.length === 0) return
 
     const sequenceStart = notificationSequenceRef.current
     notificationSequenceRef.current += newIds.length
-    newIds.forEach((nodeId) => activeNotificationNodeIdsRef.current.add(nodeId))
+    newIds.forEach((nodeId) => alerted.set(nodeId, sessionSnapshots[nodeId]?.lastPrompt))
     setNotificationHistory((current) =>
       appendCanvasNotifications(
         current,
@@ -256,11 +265,12 @@ export function useCanvasNotifications({
   // batida de tecla de um agente invalide os blocos todos.
   const acknowledgeNodeNotifications = useCallback(
     (nodeId: string) => {
-      acknowledgedNotificationPromptsRef.current.set(
-        nodeId,
-        store.getSnapshot(nodeId)?.lastPrompt,
-      )
-      activeNotificationNodeIdsRef.current.delete(nodeId)
+      const snapshot = store.getSnapshot(nodeId)
+      // Abrir um agente ainda trabalhando não consome nada: a permissão ou o fim que vierem depois avisam.
+      if (snapshot?.activity !== 'working') {
+        acknowledgedNotificationPromptsRef.current.set(nodeId, snapshot?.lastPrompt)
+      }
+      activeNotificationPromptsRef.current.delete(nodeId)
     },
     [store],
   )
