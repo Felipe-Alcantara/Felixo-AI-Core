@@ -64,7 +64,7 @@ export function CloseBehaviorField() {
           ? 'Carregando…'
           : config.supported
             ? 'Na bandeja, os agentes seguem rodando e o app volta pelo ícone. Encerrar pergunta antes se houver terminal ativo.'
-            : 'Nesta instalação fechar a janela sempre encerra o app e os agentes, e pergunta antes se houver terminal ativo. A bandeja existe só no Windows e no Linux instalados.'}
+            : 'Nesta instalação fechar a janela sempre encerra o app e os agentes, e pergunta antes se houver terminal ativo. A bandeja existe só no Windows e no Linux instalados; no GNOME, precisa da extensão de ícones na bandeja.'}
       </SettingsHeader>
       {config?.supported && (
         <div className="mt-3">

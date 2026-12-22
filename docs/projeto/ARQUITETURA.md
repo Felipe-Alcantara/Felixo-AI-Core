@@ -3384,7 +3384,9 @@ e no build do repositorio:
   confirmado os encerra. O "Sair" do menu da bandeja, o Ctrl+Q e o ⌘+Q passam pela
   guarda de fechamento (`close-guard.cjs`), que pergunta "encerrar N agentes?"; cancelar devolve o X ao
   comportamento de esconder. Antes de perguntar, a guarda traz a janela escondida para a frente: a pergunta e
-  modal dela e, no Windows, nascia atras das outras janelas. Os terminais so morrem no `will-quit`: o `before-quit` vem antes da pergunta. A
+  modal dela e, no Windows, nascia atras das outras janelas. No GNOME sem a extensao de icones (ninguem em
+  `org.kde.StatusNotifierWatcher`, perguntado a cada X por `trayIconVisible`) nao ha onde desenhar o icone:
+  o X nao esconde e cai na guarda. Os terminais so morrem no `will-quit`: o `before-quit` vem antes da pergunta. A
   instalacao de atualizacao nao pergunta no Windows e no Linux (o instalador ja esta rodando).
   No macOS nao ha bandeja e o app nao fica no Dock sem janela: fechar a janela pergunta (se houver terminal
   vivo) e encerra o app e os agentes (`app-lifecycle.cjs`; decisao de 22/12/2026). Em desenvolvimento, no

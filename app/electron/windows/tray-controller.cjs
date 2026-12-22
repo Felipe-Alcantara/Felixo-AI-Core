@@ -10,6 +10,7 @@
  * encerrar"): aí o X cai direto na guarda, como numa instalação sem bandeja.
  *
  * Só no Windows e no Linux: no macOS fechar a janela encerra o app e os agentes.
+ * No GNOME sem a extensão de ícones também não se esconde: o ícone não apareceria (`trayIconVisible`).
  * Também fora do modo de desenvolvimento, do release smoke e da automação
  * (`felixo devtools`): ali o fechamento precisa encerrar o processo, senão o
  * Vite e a porta ficam órfãos e o smoke nunca termina. Só o teste da própria
@@ -37,6 +38,33 @@ function trayEnabled({ platformName, isDevelopment, isReleaseSmoke, devtoolsPort
   return !isDevelopment
 }
 
+/**
+ * O ícone vai aparecer na tela? O GNOME não tem bandeja própria: sem a extensão de ícones ninguém atende em
+ * `org.kde.StatusNotifierWatcher`, o ícone não é desenhado e a janela escondida não teria por onde voltar.
+ * Nos outros ambientes, e quando o D-Bus não responde, vale a bandeja.
+ *
+ * @param {object} params
+ * @param {string} params.platformName
+ * @param {NodeJS.ProcessEnv} [params.env]
+ * @param {typeof import('node:child_process').execFileSync} params.execFileSync
+ * @returns {boolean}
+ */
+function trayIconVisible({ platformName, env = {}, execFileSync }) {
+  // O Electron pode reescrever XDG_CURRENT_DESKTOP no Linux; aí o da sessão fica em ORIGINAL_XDG_CURRENT_DESKTOP.
+  const ambiente = env.ORIGINAL_XDG_CURRENT_DESKTOP || env.XDG_CURRENT_DESKTOP || ''
+  if (platformName !== 'linux' || !/(^|:)gnome(:|$)/i.test(ambiente)) return true
+  try {
+    const resposta = execFileSync(
+      'dbus-send',
+      ['--session', '--print-reply', '--dest=org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus.NameHasOwner', 'string:org.kde.StatusNotifierWatcher'],
+      { encoding: 'utf8', timeout: 1000, stdio: ['ignore', 'pipe', 'ignore'] },
+    )
+    return !/boolean false/.test(resposta)
+  } catch {
+    return true
+  }
+}
+
 /** O texto da dica da bandeja: diz quantos agentes seguem rodando. */
 function trayTooltip(appName, sessoesVivas) {
   if (!(sessoesVivas > 0)) return appName
@@ -54,6 +82,7 @@ function trayTooltip(appName, sessoesVivas) {
  * @param {() => import('electron').BrowserWindow | null | undefined} deps.getMainWindow
  * @param {() => number} [deps.contarSessoesVivas]
  * @param {() => 'tray' | 'quit'} [deps.getCloseBehavior] - A escolha "Ao fechar a janela" (`close-behavior.cjs`), lida a cada X.
+ * @param {() => boolean} [deps.iconeVisivel] - O sistema tem onde desenhar o ícone agora? (`trayIconVisible`)
  * @param {string} [deps.appName]
  */
 function createTrayController({
@@ -66,6 +95,7 @@ function createTrayController({
   getMainWindow,
   contarSessoesVivas,
   getCloseBehavior = () => 'tray',
+  iconeVisivel = () => true,
   appName = 'Felixo AI Core',
 }) {
   let tray = null
@@ -118,8 +148,11 @@ function createTrayController({
     })
   }
 
+  // Há bandeja e o ícone aparece: perguntado a cada vez, porque a extensão do GNOME liga e desliga com o app aberto.
+  const disponivel = () => Boolean(enabled) && iconeVisivel()
+
   // "Ao fechar a janela: encerrar" (Configurações → Geral) desliga o esconder; o X cai na guarda de fechamento.
-  const escondeAoFechar = () => Boolean(enabled) && getCloseBehavior() !== 'quit'
+  const escondeAoFechar = () => getCloseBehavior() !== 'quit' && disponivel()
 
   return {
     /**
@@ -140,7 +173,7 @@ function createTrayController({
     aoCancelarSaida() {
       saindo = false
     },
-    enabled: Boolean(enabled),
+    disponivel,
     escondeAoFechar,
     abrir,
     sair,
@@ -148,4 +181,4 @@ function createTrayController({
   }
 }
 
-module.exports = { createTrayController, trayEnabled, trayTooltip }
+module.exports = { createTrayController, trayEnabled, trayIconVisible, trayTooltip }

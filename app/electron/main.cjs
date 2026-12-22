@@ -25,6 +25,7 @@ const {
 const path = require('node:path')
 const fs = require('node:fs')
 const vm = require('node:vm')
+const { execFileSync } = require('node:child_process')
 const { createMainWindow, criarPerguntaNativa } = require('./windows/main-window.cjs')
 const { confirmarAtualizacao } = require('./windows/close-guard.cjs')
 const { watchBoot } = require('./windows/boot-probe.cjs')
@@ -32,7 +33,7 @@ const { createMainWindowLifecycle } = require('./windows/main-window-lifecycle.c
 const { registerWindowThemeIpc } = require('./core/window-background.cjs')
 const { readCloseBehavior, registerCloseBehaviorIpc } = require('./core/close-behavior.cjs')
 const { createAuxWindowManager } = require('./windows/aux-windows.cjs')
-const { createTrayController, trayEnabled } = require('./windows/tray-controller.cjs')
+const { createTrayController, trayEnabled, trayIconVisible } = require('./windows/tray-controller.cjs')
 const { applyWindowGuards } = require('./windows/window-guards.cjs')
 const { registerWindowZoom } = require('./services/window-zoom-shortcuts.cjs')
 const { instalarMenuDoApp } = require('./windows/app-menu.cjs')
@@ -943,6 +944,7 @@ app.whenReady().then(async () => {
     getMainWindow: mainWindowLifecycle.current,
     contarSessoesVivas,
     getCloseBehavior: () => readCloseBehavior(settingsRepository),
+    iconeVisivel: () => trayIconVisible({ platformName: platform.name, env: process.env, execFileSync }),
   })
   // Uma receita só para a janela principal: guarda de fechamento e sonda.
   mainWindowLifecycle.start(() => {
@@ -1703,7 +1705,7 @@ app.whenReady().then(async () => {
   })
   registerOrchestratorSettingsIpcHandlers(appPaths, { database: storageDatabase })
   registerWindowThemeIpc({ ipcMain, settingsRepository, listWindows: () => BrowserWindow.getAllWindows() })
-  registerCloseBehaviorIpc({ ipcMain, settingsRepository, isTrayAvailable: () => Boolean(trayController?.enabled) })
+  registerCloseBehaviorIpc({ ipcMain, settingsRepository, isTrayAvailable: () => Boolean(trayController?.disponivel()) })
   // Tutorial do canvas: estado no SQLite com compare-and-set. A instância de
   // automação (com porta de depuração) não abre nem grava nada sozinha, salvo
   // FELIXO_DEVTOOLS_ONBOARDING=1 (mesmo molde do hardware:get-profile).

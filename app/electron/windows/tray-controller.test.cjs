@@ -4,9 +4,9 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 
-const { createTrayController, trayEnabled, trayTooltip } = require('./tray-controller.cjs')
+const { createTrayController, trayEnabled, trayIconVisible, trayTooltip } = require('./tray-controller.cjs')
 
-function criarAmbiente({ enabled = true, vivas = 2 } = {}) {
+function criarAmbiente({ enabled = true, vivas = 2, iconeVisivel } = {}) {
   // "Ao fechar a janela" das Configurações: lida a cada X, então o teste a troca com o app "aberto".
   const escolha = { aoFechar: 'tray' }
   const ouvintes = new Map()
@@ -76,6 +76,7 @@ function criarAmbiente({ enabled = true, vivas = 2 } = {}) {
     getMainWindow: () => janela,
     contarSessoesVivas: () => vivas,
     getCloseBehavior: () => escolha.aoFechar,
+    iconeVisivel,
   })
   const fechar = () => {
     let impedido = false
@@ -126,6 +127,51 @@ test('o X esconde a janela na bandeja e não deixa a janela fechar', () => {
   assert.equal(bandejas.length, 1)
   assert.equal(bandejas[0].dica, 'Felixo AI Core — 2 agentes rodando')
   assert.equal(bandejas[0].imagem.caminho, 'icone.png')
+})
+
+test('no GNOME, só a extensão de ícones faz o ícone aparecer; sem resposta do D-Bus vale a bandeja', () => {
+  const perguntas = []
+  const responde = (resposta) => (comando, args) => {
+    perguntas.push([comando, args.at(-1)])
+    if (resposta instanceof Error) throw resposta
+    return `method return time=1 sender=org.freedesktop.DBus\n   boolean ${resposta}\n`
+  }
+  const gnome = { platformName: 'linux', env: { XDG_CURRENT_DESKTOP: 'ubuntu:GNOME' } }
+
+  assert.equal(trayIconVisible({ ...gnome, execFileSync: responde(false) }), false)
+  assert.equal(trayIconVisible({ ...gnome, execFileSync: responde(true) }), true)
+  assert.equal(trayIconVisible({ ...gnome, execFileSync: responde(new Error('sem dbus-send')) }), true)
+  assert.deepEqual(perguntas[0], ['dbus-send', 'string:org.kde.StatusNotifierWatcher'])
+  // O Electron pode reescrever XDG_CURRENT_DESKTOP no Linux; aí o da sessão fica em ORIGINAL_XDG_CURRENT_DESKTOP.
+  const reescrito = { XDG_CURRENT_DESKTOP: 'Unity', ORIGINAL_XDG_CURRENT_DESKTOP: 'GNOME' }
+  assert.equal(trayIconVisible({ platformName: 'linux', env: reescrito, execFileSync: responde(false) }), false)
+
+  // Fora do GNOME (há bandejas sem esse nome no D-Bus) e fora do Linux, nem pergunta.
+  const antes = perguntas.length
+  for (const caso of [
+    { platformName: 'linux', env: { XDG_CURRENT_DESKTOP: 'KDE' } },
+    { platformName: 'linux', env: {} },
+    { platformName: 'win32', env: gnome.env },
+  ]) {
+    assert.equal(trayIconVisible({ ...caso, execFileSync: responde(false) }), true)
+  }
+  assert.equal(perguntas.length, antes)
+})
+
+test('sem onde mostrar o ícone, o X não esconde a janela: cai na guarda de fechamento', () => {
+  let visivel = false
+  const { bandejas, janela, controlador, fechar } = criarAmbiente({ iconeVisivel: () => visivel })
+
+  assert.equal(controlador.disponivel(), false)
+  assert.equal(controlador.escondeAoFechar(), false)
+  assert.equal(fechar().tratado, false)
+  assert.equal(janela.escondida, false)
+  assert.equal(bandejas.length, 0)
+
+  // A extensão ligada com o app aberto passa a valer no próximo X.
+  visivel = true
+  assert.equal(controlador.disponivel(), true)
+  assert.equal(fechar().tratado, true)
 })
 
 test('"Ao fechar a janela: encerrar" faz o X cair na guarda de fechamento, sem esconder nem criar a bandeja', () => {

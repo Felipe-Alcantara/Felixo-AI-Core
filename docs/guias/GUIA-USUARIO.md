@@ -823,7 +823,7 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 
 | Tópico | O que fica lá |
 |---|---|
-| **Geral** | iniciar com o sistema, rotinas, ajustes do sistema, o que o X da janela faz, idioma (tradução parcial; em English, o que o app manda aos agentes segue em português, com o pedido para responderem em inglês), tutorial, atualizações e instalação automática das CLIs |
+| **Geral** | iniciar com o sistema, rotinas, ajustes do sistema, o que o X da janela faz (no GNOME, esconder na bandeja pede a extensão de ícones na bandeja; sem ela o X pergunta antes de encerrar), idioma (tradução parcial; em English, o que o app manda aos agentes segue em português, com o pedido para responderem em inglês), tutorial, atualizações e instalação automática das CLIs |
 | **Aparência** | tema, inclusive seguindo o do sistema |
 | **Desempenho** | Modo Performance e, nas opções avançadas, modo gráfico e placa de vídeo |
 | **Notificações** | volume, testar o som e aviso pelo sistema |
