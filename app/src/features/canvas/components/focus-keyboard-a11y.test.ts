@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
+import { translate } from '../../i18n/i18n-store'
 import { proximoItemDoMenu } from '../services/menu-keyboard'
 import { OnboardingErrorBoundary } from '../../onboarding/OnboardingErrorBoundary'
 
@@ -28,9 +29,11 @@ describe('foco, teclado e nomes acessíveis do canvas', () => {
 
   it('a sidebar expandida não tem dois botões com o mesmo nome (a marca ganhou um nome próprio)', () => {
     const code = source('./CanvasToolbar.tsx')
-    expect(code).toContain('aria-label="Recolher coluna do canvas"')
-    expect(code.match(/aria-label="Recolher sidebar"/g)).toBeNull()
-    expect(code).toContain("'Recolher sidebar'") // o do trilho, o único com esse nome
+    expect(code).toContain("aria-label={t('blocos.toolbar.recolherColuna')}")
+    expect(code).not.toContain("aria-label={t('blocos.toolbar.recolher')}")
+    expect(code).toContain("t('blocos.toolbar.recolher')") // o do trilho, o único com esse nome
+    expect(translate('blocos.toolbar.recolherColuna')).toBe('Recolher coluna do canvas')
+    expect(translate('blocos.toolbar.recolher')).toBe('Recolher sidebar')
   })
 
   it('a árvore do Git tem itens: treeitem com nível, e aria-selected no arquivo', () => {

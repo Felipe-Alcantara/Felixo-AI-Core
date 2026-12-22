@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { CanvasNotification } from '../terminal/canvas-notifications'
 import { NOTIFICATION_CATEGORY_PRIORITY, notificationCategory } from '../terminal/notification-category'
 import { readShortcut, shortcutFromEvent } from './dictation'
@@ -173,8 +174,8 @@ export function resolveNumberBuffer(
 /** Dica do selo #N: como chegar a este agente pelo teclado (a tecla direta só vai até 9). */
 export function agentNumberHint(number: number, platform: ShortcutPlatform, shortcuts: AgentShortcuts = DEFAULT_AGENT_SHORTCUTS): string {
   return number <= 9
-    ? `${formatShortcutKeys(jumpCombos(shortcuts.jump)[number - 1], platform)} abre este agente`
-    : `${formatShortcutKeys(shortcuts['show-numbers'], platform)} e depois ${number} abre este agente`
+    ? translate('blocos.atalhos.abreAgente', { teclas: formatShortcutKeys(jumpCombos(shortcuts.jump)[number - 1], platform) })
+    : translate('blocos.atalhos.abreAgenteDepois', { teclas: formatShortcutKeys(shortcuts['show-numbers'], platform), n: number })
 }
 
 // ── Atalhos do app ─────────────────────────────────────────────────────────
@@ -200,35 +201,35 @@ export type ShortcutEntry = {
  * a pessoa troca: aqui fica só a tecla de fábrica.
  */
 export const CANVAS_SHORTCUTS: readonly ShortcutEntry[] = [
-  { id: 'jump', keys: 'Alt+1…9', name: 'Abrir o agente #N', description: 'Abrir o agente #N (o número aparece no cartão e no dock)', context: 'Em qualquer lugar, inclusive dentro de outro terminal' },
-  { id: 'next-pending', keys: 'Alt+N', name: 'Próximo agente que precisa de você', description: 'Ir ao próximo agente que precisa de você (falhou, depois espera resposta, depois terminou)', context: 'Em qualquer lugar' },
-  { id: 'show-numbers', keys: 'Alt+Q', name: 'Mostrar o número dos agentes', description: 'Mostrar o número de cada agente por 2 segundos; digite o número para abrir', context: 'Em qualquer lugar' },
-  { id: 'help', keys: '?', description: 'Abrir esta lista de atalhos', context: 'Fora de campos de texto e do terminal' },
-  { id: 'dock-step', keys: 'Shift+↑ / Shift+↓', description: 'Agente anterior ou próximo do dock, já abrindo a gaveta', context: 'Em qualquer lugar' },
-  { id: 'drawer-focus', keys: 'Alt+Shift+setas', name: 'Foco entre painéis da gaveta', description: 'Mover o foco entre painéis da gaveta dividida', context: 'Gaveta aberta' },
-  { id: 'drawer-zoom', keys: 'Alt+Shift+Z', name: 'Ampliar o painel da gaveta', description: 'Ampliar ou restaurar o painel da gaveta', context: 'Gaveta aberta' },
-  { id: 'dock-open', keys: 'Shift+Enter', description: 'Abrir o item ativo do dock', context: 'Dock de terminais' },
-  { id: 'dock-reorder', keys: 'Alt+↑ / Alt+↓', combos: ['Alt+ArrowUp', 'Alt+ArrowDown'], name: 'Reordenar o dock', description: 'Reordenar a linha ativa do dock ou a conta na fila de contas', context: 'Dock de terminais e fila de contas' },
-  { id: 'search', keys: 'Mod+K', name: 'Busca no canvas', description: 'Buscar blocos no canvas', context: 'Em qualquer lugar' },
-  { id: 'terminal-search', keys: 'Mod+Shift+F', macKeys: 'Mod+F', name: 'Buscar no terminal', description: 'Buscar texto no terminal', context: 'Terminal da gaveta' },
-  { id: 'drawer-close', keys: 'Esc', description: 'Fechar a gaveta', context: 'Fora do terminal' },
-  { id: 'mode', keys: 'Q', description: 'Alternar selecionar e mover', context: 'Canvas em foco' },
-  { id: 'delete', keys: 'Delete / Backspace', description: 'Remover o que está selecionado no canvas', context: 'Canvas em foco' },
-  { id: 'move-screen', keys: 'Mod+Alt+M', description: 'Mover a seleção para a próxima tela', context: 'Com outra tela aberta' },
-  { id: 'detach', keys: 'Mod+Shift+O', name: 'Abrir em janela', description: 'Abrir em janela o que está em foco (terminal, nota, arquivo ou Página Web)', context: 'Bloco ou painel em foco' },
-  { id: 'window-back', keys: 'Mod+W', combos: ['Mod+W', 'Mod+Shift+W'], name: 'Voltar ao canvas (janela destacada)', description: 'Voltar da janela destacada ao canvas', context: 'Janela destacada; no terminal, use Ctrl+Shift+W ou ⌘+W' },
-  { id: 'generate-image', keys: 'Mod+Enter', description: 'Gerar a imagem', context: 'Janela "Gerar imagem"' },
-  { id: 'newline', keys: 'Shift+Enter', description: 'Quebrar a linha sem enviar', context: 'No terminal e nas caixas de mensagem' },
-  { id: 'select-all', keys: 'Mod+A', name: 'Selecionar tudo', description: 'Selecionar tudo (no terminal, o que você digitou)', context: 'Campos de texto e terminal' },
-  { id: 'copy', keys: 'Mod+C', name: 'Copiar', description: 'Copiar (no terminal, a seleção; sem ela, Ctrl+C interrompe)', context: 'Campos de texto e terminal' },
-  { id: 'paste', keys: 'Mod+V', name: 'Colar', description: 'Colar texto ou imagem', context: 'Campos de texto e terminal' },
-  { id: 'cut', keys: 'Mod+X', description: 'Recortar', context: 'Campos de texto' },
-  { id: 'undo', keys: 'Mod+Z', description: 'Desfazer', context: 'Campos de texto' },
-  { id: 'redo', keys: 'Mod+Y', macKeys: 'Mod+Shift+Z', description: 'Refazer', context: 'Campos de texto' },
-  { id: 'zoom', keys: 'Mod+= / Mod+- / Mod+0', name: 'Zoom da interface', description: 'Aumentar, diminuir ou restaurar o zoom da interface', context: 'Em qualquer lugar' },
-  { id: 'reload', keys: 'Mod+R / Mod+Shift+R', name: 'Recarregar a janela', description: 'Recarregar a janela (com Shift, ignorando o cache)', context: 'Fora do terminal' },
-  { id: 'fullscreen', keys: 'F11', macKeys: '⌃+Mod+F', description: 'Tela cheia', context: 'Fora do terminal' },
-  { id: 'devtools', keys: 'Mod+Shift+I', macKeys: 'Mod+Alt+I', description: 'Ferramentas de desenvolvedor', context: 'Fora do terminal' },
+  { id: 'jump', keys: 'Alt+1…9', get name() { return translate('blocos.atalhos.jump.nome') }, get description() { return translate('blocos.atalhos.jump.descricao') }, get context() { return translate('blocos.atalhos.onde.1') } },
+  { id: 'next-pending', keys: 'Alt+N', get name() { return translate('blocos.atalhos.next-pending.nome') }, get description() { return translate('blocos.atalhos.next-pending.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },
+  { id: 'show-numbers', keys: 'Alt+Q', get name() { return translate('blocos.atalhos.show-numbers.nome') }, get description() { return translate('blocos.atalhos.show-numbers.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },
+  { id: 'help', keys: '?', get description() { return translate('blocos.atalhos.help.descricao') }, get context() { return translate('blocos.atalhos.onde.3') } },
+  { id: 'dock-step', keys: 'Shift+↑ / Shift+↓', get description() { return translate('blocos.atalhos.dock-step.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },
+  { id: 'drawer-focus', keys: 'Alt+Shift+setas', get name() { return translate('blocos.atalhos.drawer-focus.nome') }, get description() { return translate('blocos.atalhos.drawer-focus.descricao') }, get context() { return translate('blocos.atalhos.onde.4') } },
+  { id: 'drawer-zoom', keys: 'Alt+Shift+Z', get name() { return translate('blocos.atalhos.drawer-zoom.nome') }, get description() { return translate('blocos.atalhos.drawer-zoom.descricao') }, get context() { return translate('blocos.atalhos.onde.4') } },
+  { id: 'dock-open', keys: 'Shift+Enter', get description() { return translate('blocos.atalhos.dock-open.descricao') }, get context() { return translate('blocos.atalhos.onde.5') } },
+  { id: 'dock-reorder', keys: 'Alt+↑ / Alt+↓', combos: ['Alt+ArrowUp', 'Alt+ArrowDown'], get name() { return translate('blocos.atalhos.dock-reorder.nome') }, get description() { return translate('blocos.atalhos.dock-reorder.descricao') }, get context() { return translate('blocos.atalhos.onde.6') } },
+  { id: 'search', keys: 'Mod+K', get name() { return translate('blocos.atalhos.search.nome') }, get description() { return translate('blocos.atalhos.search.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },
+  { id: 'terminal-search', keys: 'Mod+Shift+F', macKeys: 'Mod+F', get name() { return translate('blocos.atalhos.terminal-search.nome') }, get description() { return translate('blocos.atalhos.terminal-search.descricao') }, get context() { return translate('blocos.atalhos.onde.7') } },
+  { id: 'drawer-close', keys: 'Esc', get description() { return translate('blocos.atalhos.drawer-close.descricao') }, get context() { return translate('blocos.atalhos.onde.8') } },
+  { id: 'mode', keys: 'Q', get description() { return translate('blocos.atalhos.mode.descricao') }, get context() { return translate('blocos.atalhos.onde.9') } },
+  { id: 'delete', keys: 'Delete / Backspace', get description() { return translate('blocos.atalhos.delete.descricao') }, get context() { return translate('blocos.atalhos.onde.9') } },
+  { id: 'move-screen', keys: 'Mod+Alt+M', get description() { return translate('blocos.atalhos.move-screen.descricao') }, get context() { return translate('blocos.atalhos.onde.10') } },
+  { id: 'detach', keys: 'Mod+Shift+O', get name() { return translate('blocos.atalhos.detach.nome') }, get description() { return translate('blocos.atalhos.detach.descricao') }, get context() { return translate('blocos.atalhos.onde.11') } },
+  { id: 'window-back', keys: 'Mod+W', combos: ['Mod+W', 'Mod+Shift+W'], get name() { return translate('blocos.atalhos.window-back.nome') }, get description() { return translate('blocos.atalhos.window-back.descricao') }, get context() { return translate('blocos.atalhos.onde.12') } },
+  { id: 'generate-image', keys: 'Mod+Enter', get description() { return translate('blocos.atalhos.generate-image.descricao') }, get context() { return translate('blocos.atalhos.onde.13') } },
+  { id: 'newline', keys: 'Shift+Enter', get description() { return translate('blocos.atalhos.newline.descricao') }, get context() { return translate('blocos.atalhos.onde.14') } },
+  { id: 'select-all', keys: 'Mod+A', get name() { return translate('blocos.atalhos.select-all.nome') }, get description() { return translate('blocos.atalhos.select-all.descricao') }, get context() { return translate('blocos.atalhos.onde.15') } },
+  { id: 'copy', keys: 'Mod+C', get name() { return translate('blocos.atalhos.copy.nome') }, get description() { return translate('blocos.atalhos.copy.descricao') }, get context() { return translate('blocos.atalhos.onde.15') } },
+  { id: 'paste', keys: 'Mod+V', get name() { return translate('blocos.atalhos.paste.nome') }, get description() { return translate('blocos.atalhos.paste.descricao') }, get context() { return translate('blocos.atalhos.onde.15') } },
+  { id: 'cut', keys: 'Mod+X', get description() { return translate('blocos.atalhos.cut.descricao') }, get context() { return translate('blocos.atalhos.onde.16') } },
+  { id: 'undo', keys: 'Mod+Z', get description() { return translate('blocos.atalhos.undo.descricao') }, get context() { return translate('blocos.atalhos.onde.16') } },
+  { id: 'redo', keys: 'Mod+Y', macKeys: 'Mod+Shift+Z', get description() { return translate('blocos.atalhos.redo.descricao') }, get context() { return translate('blocos.atalhos.onde.16') } },
+  { id: 'zoom', keys: 'Mod+= / Mod+- / Mod+0', get name() { return translate('blocos.atalhos.zoom.nome') }, get description() { return translate('blocos.atalhos.zoom.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },
+  { id: 'reload', keys: 'Mod+R / Mod+Shift+R', get name() { return translate('blocos.atalhos.reload.nome') }, get description() { return translate('blocos.atalhos.reload.descricao') }, get context() { return translate('blocos.atalhos.onde.8') } },
+  { id: 'fullscreen', keys: 'F11', macKeys: '⌃+Mod+F', get description() { return translate('blocos.atalhos.fullscreen.descricao') }, get context() { return translate('blocos.atalhos.onde.8') } },
+  { id: 'devtools', keys: 'Mod+Shift+I', macKeys: 'Mod+Alt+I', get description() { return translate('blocos.atalhos.devtools.descricao') }, get context() { return translate('blocos.atalhos.onde.8') } },
 ]
 
 /** As teclas de um atalho como aparecem neste SO. */
@@ -245,14 +246,14 @@ const KEY_LABELS: Record<string, { mac: string; other: string }> = {
 /** `Alt+Shift+Z` → `⌥⇧Z` no macOS; `Mod+K` → `Ctrl+K` no resto. */
 export function formatShortcutKeys(keys: string, platform: ShortcutPlatform): string {
   const mac = platform === 'darwin'
-  const translate = (part: string) => {
+  const rotular = (part: string) => {
     const label = KEY_LABELS[part.trim()]
     return label ? (mac ? label.mac : label.other) : part
   }
   return keys
     .split(' / ')
     .map((combo) => {
-      const parts = combo.split('+').map(translate)
+      const parts = combo.split('+').map(rotular)
       return mac && parts.length > 1 ? parts.join('') : parts.join('+')
     })
     .join(' / ')

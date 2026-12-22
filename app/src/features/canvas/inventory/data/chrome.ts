@@ -175,9 +175,9 @@ export const chromeSurfaces: InventoryElement[] = [
       normal: '<dialog> modal aberto pelo "Limpar": o que será excluído, a caixa "Apagar também o histórico salvo dos terminais" (sempre desmarcada ao abrir) e a explicação dela. O foco começa em Cancelar.',
     },
     controls: [
-      { locator: 'Cancelar', kind: 'button', trigger: 'clique ou Esc', effect: 'Fecha sem mudar nada', failure: 'sem falha própria' },
+      { locator: "t('blocos.cancelar')", kind: 'button', trigger: 'clique ou Esc', effect: 'Fecha sem mudar nada', failure: 'sem falha própria' },
       {
-        locator: 'Limpar canvas',
+        locator: "t('blocos.limparDialogo.confirmar')",
         kind: 'button',
         effect: 'clearAll: limpa o canvas e, com a caixa marcada, pede pty:archive-clear depois de encerrar os terminais, apagando o Histórico arquivado de todos eles, inclusive o de blocos já removidos',
         failure: 'Canvas que não pôde ser limpo não apaga o histórico; histórico que não pôde ser apagado vira window.alert',
@@ -213,7 +213,7 @@ export const chromeSurfaces: InventoryElement[] = [
         failure: 'Sem falha própria; o resultado é o de cada uso abaixo.',
       },
       {
-        locator: 'Abrir menu do canvas',
+        locator: "t('blocos.toolbar.abrirMenu')",
         kind: 'rail',
         effect: 'toggleSidebar → changeSidebarCollapsed: abre ou recolhe a coluna da sidebar, grava felixo:canvas-sidebar-collapsed ("1"/"0") e muda o toolbarWidth do provider (painéis, topbar, statusbar e pílula de zoom acompanham).',
         failure: 'Sem localStorage a escolha vale só nesta sessão (catch documentado).',
@@ -227,14 +227,14 @@ export const chromeSurfaces: InventoryElement[] = [
         test: { file: 'scripts/canvas-smoke-contas.cjs', check: 'checarCardDoOrquestrador' },
       },
       {
-        locator: 'label="Buscar"',
+        locator: "label={t('blocos.toolbar.buscar')}",
         kind: 'rail',
         effect: 'onSelectTool("search"): abre o painel Buscar com o foco no campo, ou fecha se já estava aberto (setActiveTool alterna).',
         failure: 'Sem falha própria; o painel tem o próprio tratamento de erro.',
         test: { file: 'scripts/canvas-smoke.cjs', check: 'checarFocoAoAbrirFerramenta' },
       },
       {
-        locator: 'label="Projetos"',
+        locator: "label={t('blocos.toolbar.projetos')}",
         kind: 'rail',
         effect: 'onSelectTool("projects"): abre ou fecha o painel Projetos.',
         failure: 'Sem falha própria; o painel tem o próprio tratamento de erro.',
@@ -254,19 +254,19 @@ export const chromeSurfaces: InventoryElement[] = [
         test: { file: 'scripts/canvas-smoke-onboarding.cjs', check: 'abrirMenuAjuda' },
       },
       {
-        locator: 'label="Atalhos"',
+        locator: "label={t('blocos.toolbar.atalhos')}",
         kind: 'rail',
         effect: 'onSelectTool("shortcuts"): abre ou fecha o painel Atalhos (atalhos das ações de Organizar e de abrir Prompts, com aviso de conflito).',
         failure: 'Sem falha própria; o painel tem o próprio tratamento de erro.',
       },
       {
-        locator: 'label="Configurações"',
+        locator: "label={t('blocos.toolbar.configuracoes')}",
         kind: 'rail',
         effect: 'openSettings(): abre o diálogo Configurações por cima do app inteiro (SettingsDialogHost, montado no App); não é mais um painel do canvas e abrir ou fechar não desmonta nada. Ao fechar, o foco volta a este botão.',
         failure: 'Sem falha própria; o diálogo carrega o conteúdo sob demanda e mostra "Carregando configurações…" até chegar.',
       },
       {
-        locator: 'Expandir sidebar',
+        locator: "t('blocos.toolbar.expandir')",
         kind: 'rail',
         effect: 'O mesmo toggleSidebar do menu do canvas, no grupo de baixo, com rótulo "Recolher sidebar"/"Expandir sidebar" e o ícone do painel.',
         failure: 'Sem localStorage a escolha vale só nesta sessão.',
@@ -356,7 +356,7 @@ export const chromeSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'Abrir uma imagem autorizada no bloco do canvas',
+        locator: "t('blocos.toolbar.abrirImagemDica')",
         kind: 'button',
         effect: 'onOpenImage → pickAndOpenImageFile: seletor nativo (files:pick-image); a imagem escolhida vira um bloco de arquivo de imagem (fileKind "image"), selecionado e centralizado na área útil, e é salvo (canvas:save).',
         failure: 'imagem não suportada, maior que 25 MB ou IPC caído aparece na barra de status (reportActionFailure "abrir-imagem"); cancelar o seletor não faz nada.',
@@ -381,14 +381,14 @@ export const chromeSurfaces: InventoryElement[] = [
         disabledWhen: 'só existe no popover de "Novo bloco"',
       },
       {
-        locator: 'buttonLabel="Página Web"',
+        locator: "buttonLabel={t('blocos.toolbar.paginaWeb')}",
         kind: 'button',
         effect: 'Gatilho de UrlCreateButton: abre ou fecha o popover com endereço, nome e perfil; Esc ou clique fora fecha e devolve o foco.',
         failure: 'Sem falha própria.',
         test: { file: 'scripts/canvas-smoke.cjs', check: 'checarInteracoes' },
       },
       {
-        locator: 'menuLabel="Perfil do navegador"',
+        locator: "menuLabel={t('blocos.toolbar.perfilNavegador')}",
         kind: 'select',
         effect: 'Escolhe o perfil do navegador interno do bloco novo ("Perfil: Padrão" = sem perfil); vai como profileId no data do bloco.',
         failure: 'Sem falha própria; sem perfis cadastrados o seletor nem aparece.',
@@ -436,7 +436,7 @@ export const chromeSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'Arquivos .md de blocos que foram removidos',
+        locator: "t('blocos.reabrir.dica')",
         kind: 'button',
         effect: '"Reabrir arquivo do canvas…": abre ou fecha a lista (aria-expanded); cada abertura relê a pasta por canvas-file:list e tira os arquivos que têm bloco.',
         failure: 'Falha da listagem aparece no lugar da lista, com o popover aberto.',
@@ -467,7 +467,7 @@ export const chromeSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'Modo seleção — Q para mover a tela',
+        locator: 'blocos.toolbar.modoSelecaoDica',
         kind: 'button',
         effect: 'onToggleMode alterna canvasMode entre "select" (arrastar no fundo desenha caixa de seleção) e "pan" (arrastar move a tela, cursor de mão); o rótulo vira "Selecionar"/"Mover". Mesmo efeito da tecla Q com foco no canvas. A dica cita Q e, no modo seleção, Shift+clique.',
         failure: 'Sem falha própria; o modo não persiste entre sessões.',
@@ -479,7 +479,7 @@ export const chromeSurfaces: InventoryElement[] = [
         failure: 'Sem instância do React Flow não faz nada; sem área útil cai no fitView padrão e desloca para a área útil depois.',
       },
       {
-        locator: 'Adicione pelo menos dois blocos para organizá-los',
+        locator: "t('blocos.toolbar.organizarMinimo')",
         kind: 'button',
         effect: 'Corpo de Organizar: organize("single") arruma os blocos numa matriz na ordem do dock (arrangeNodesAsMatrix), salva as posições que mudaram (canvas:save) e enquadra a matriz (fitBoundsSafely).',
         failure: 'Nada muda quando os blocos já estão nas posições da matriz.',
@@ -493,19 +493,19 @@ export const chromeSurfaces: InventoryElement[] = [
         disabledWhen: 'menos de dois blocos organizáveis',
       },
       {
-        locator: 'Matriz única',
+        locator: "t('blocos.toolbar.matrizUnica')",
         kind: 'button',
         effect: 'organize("single"): o mesmo do corpo do botão; fecha o grupo e devolve o foco.',
         failure: 'Nada muda quando já está organizado.',
       },
       {
-        locator: 'Uma matriz por repositório',
+        locator: "t('blocos.toolbar.porRepositorio')",
         kind: 'button',
         effect: 'organize("by-repository"): uma faixa por pasta de trabalho, blocos sem pasta por último; salva e enquadra.',
         failure: 'Nada muda quando já está organizado.',
       },
       {
-        locator: 'Uma linha por pasta',
+        locator: "t('blocos.toolbar.porPasta')",
         kind: 'button',
         effect: 'organize("by-repository-row"): uma linha lado a lado por pasta de trabalho; salva e enquadra.',
         failure: 'Nada muda quando já está organizado.',
@@ -546,20 +546,20 @@ export const chromeSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'Gerar uma imagem por IA com o Openia (OpenRouter) e colocá-la no canvas',
+        locator: "t('blocos.imagem.gerarDica')",
         kind: 'button',
         effect: 'toggle: abre o popover e pede o catálogo (loadModels → openia:image-models, uma vez; o serviço guarda 10 min); fechar (também Esc e clique fora) esquece o desfecho mostrado (acknowledge) e devolve o foco; uma geração em andamento continua.',
         failure: 'Catálogo que falha vira estado de erro no popover; sem a ponte, "A integração do Openia não está disponível nesta versão do Felixo."',
       },
       {
-        locator: 'menuLabel="Modelos que geram imagem"',
+        locator: "menuLabel={t('blocos.imagem.modelos')}",
         kind: 'select',
         effect: 'Escolhe o modelo (setModel) e grava felixo:openia-image-model; com mais de 8 modelos o menu tem busca.',
         failure: 'Modelo lembrado que saiu do catálogo é descartado ao carregar (a pessoa escolhe outro).',
         disabledWhen: 'catálogo sem opções (carregando, erro ou vazio)',
       },
       {
-        locator: 'Consultar o catálogo de modelos de imagem de novo',
+        locator: "t('blocos.imagem.recarregarCatalogo')",
         kind: 'button',
         effect: '"Tentar de novo": loadModels({ force: true }) consulta openia:image-models de novo.',
         failure: 'Nova falha mantém o estado de erro com a mensagem do serviço.',
@@ -594,28 +594,28 @@ export const chromeSurfaces: InventoryElement[] = [
         disabledWhen: 'só aparece com "não perguntar de novo" lembrado para o modelo',
       },
       {
-        locator: 'Interromper a geração em andamento',
+        locator: "t('blocos.imagem.interromper')",
         kind: 'button',
         effect: 'Cancelar: marca cancelling e chama openia:cancel-image; o desfecho "A geração de imagem foi cancelada." chega pela resposta do pedido.',
         failure: 'falha de openia:cancel-image volta o botão de "Cancelando…" e avisa na barra de status que a imagem pode sair mesmo assim.',
         disabledWhen: 'aria-disabled sem geração em andamento ou já cancelando',
       },
       {
-        locator: 'Atualizar o Openia',
+        locator: "t('blocos.imagem.atualizarOpenia')",
         kind: 'button',
         effect: 'Só com a geração em erro openia_outdated (ou depois de uma atualização que falhou): mostra o aviso de que a instalação executa código do GitHub do Openia e os botões de confirmação.',
         failure: 'Nenhuma: só troca o estado local do popover.',
         disabledWhen: 'só aparece com a geração em openia_outdated ou com a atualização em "failed"',
       },
       {
-        locator: 'Confirmar atualização',
+        locator: "t('blocos.imagem.confirmarAtualizacao')",
         kind: 'button',
         effect: 'updateOpenia → cli:install-official { id: "openia", confirmed: true } (pip --user no commit fixado no catálogo, com a repetição do PEP 668); "Atualizando o Openia…" e depois "Openia atualizado. Clique em Gerar de novo."',
         failure: 'Falha volta como alerta com a mensagem do processo principal (ou "Não foi possível atualizar o Openia.") e "Atualizar o Openia" de novo; fora do app desktop: "A atualização automática só existe no app desktop."',
         disabledWhen: 'só aparece depois de "Atualizar o Openia"',
       },
       {
-        locator: 'Agora não',
+        locator: "t('blocos.agoraNao')",
         kind: 'button',
         effect: 'Desiste da atualização: volta ao estado inicial e some (a oferta reaparece enquanto a geração estiver em openia_outdated).',
         failure: 'Nenhuma.',
@@ -659,7 +659,7 @@ export const chromeSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'Buscar blocos no canvas',
+        locator: 'blocos.topo.buscarDica',
         kind: 'button',
         effect: 'onOpenSearch → setActiveTool("search"): abre o painel Buscar (não alterna: com o painel aberto ou recolhido, expande e devolve o foco ao campo). Mesmo efeito de Ctrl/Cmd+K. Só busca blocos: não executa comandos.',
         failure: 'Sem falha própria.',
@@ -700,13 +700,13 @@ export const chromeSurfaces: InventoryElement[] = [
         failure: 'Sem falha própria.',
       },
       {
-        locator: 'aria-label="Módulo da pergunta rápida"',
+        locator: "aria-label={t('blocos.pergunta.modulo')}",
         kind: 'select',
         effect: 'Troca o módulo (o nativo Pergunta rápida ou um preset da pessoa com execution.mode quick-question) e começa conversa nova.',
         failure: 'Sem falha própria.',
       },
       {
-        locator: 'aria-label="Conta da pergunta rápida"',
+        locator: "aria-label={t('blocos.pergunta.conta')}",
         kind: 'select',
         effect: 'Login do sistema, cadeia automática ou conta fixa do provedor da CLI; lembrada em felixo:quick-question-account, separada da do chat.',
         failure: 'Conta indisponível volta como aviso da CLI (account.notice).',
@@ -748,7 +748,7 @@ export const chromeSurfaces: InventoryElement[] = [
         disabledWhen: 'sem turnos ou respondendo',
       },
       {
-        locator: 'title="Começar uma conversa nova"',
+        locator: "title={t('blocos.pergunta.novaDica')}",
         kind: 'button',
         effect: 'Nova: cli:reset-thread encerra o processo desta conversa e limpa a tela.',
         failure: 'Sem falha própria.',
@@ -803,7 +803,7 @@ export const chromeSurfaces: InventoryElement[] = [
         failure: 'Wayland: a janela abre onde o sistema quiser. Janela recusada: o conteúdo não destaca e a barra de status avisa.',
       },
       {
-        locator: 'Fechar tela',
+        locator: "t('blocos.telas.fechar')",
         kind: 'button',
         effect: 'Fecha a janela daquela tela; os blocos continuam no canvas, nas mesmas coordenadas, e a vista fica lembrada.',
         failure: 'Sem falha própria.',
@@ -828,11 +828,11 @@ export const chromeSurfaces: InventoryElement[] = [
       disabled: 'Com o canvas travado os blocos não arrastam nem conectam, como na principal.',
     },
     controls: [
-      { locator: 'aria-label="Diminuir o zoom desta tela"', kind: 'button', effect: 'Diminui o zoom só desta tela; a vista é gravada ao fim do movimento.', failure: 'Sem falha própria.' },
-      { locator: 'aria-label="Aumentar o zoom desta tela"', kind: 'button', effect: 'Aumenta o zoom só desta tela; a vista é gravada ao fim do movimento.', failure: 'Sem falha própria.' },
-      { locator: 'title="Enquadrar todos os blocos nesta tela"', kind: 'button', effect: 'Enquadra todos os blocos do canvas na vista desta tela.', failure: 'Sem blocos não há o que enquadrar.' },
-      { locator: 'title="Levar a seleção para a próxima tela (Ctrl+Alt+M)"', kind: 'button', effect: 'Leva os blocos selecionados nesta tela (fora de grupo) para o centro da vista da janela seguinte; a posição é gravada como a de um arrasto.', failure: 'Sem outra tela, ou sem seleção, a barra de status avisa.' },
-      { locator: 'title="Vale só para esta tela"', kind: 'button', effect: 'Tela cheia só desta janela, sem mexer nas outras (aux-window:full-screen): no macOS a tela cheia simples, sem criar Space; no Linux a do sistema; no Windows o botão é Maximizar/Restaurar, sem tela cheia exclusiva. O rótulo vira "Sair da tela cheia" (ou "Restaurar") e acompanha a janela quando ela muda de tamanho.', failure: 'Janela já fechada: o botão não muda de estado.' },
+      { locator: "aria-label={t('blocos.telas.diminuirDesta')}", kind: 'button', effect: 'Diminui o zoom só desta tela; a vista é gravada ao fim do movimento.', failure: 'Sem falha própria.' },
+      { locator: "aria-label={t('blocos.telas.aumentarDesta')}", kind: 'button', effect: 'Aumenta o zoom só desta tela; a vista é gravada ao fim do movimento.', failure: 'Sem falha própria.' },
+      { locator: "title={t('blocos.telas.enquadrarNesta')}", kind: 'button', effect: 'Enquadra todos os blocos do canvas na vista desta tela.', failure: 'Sem blocos não há o que enquadrar.' },
+      { locator: "title={t('blocos.telas.levar')}", kind: 'button', effect: 'Leva os blocos selecionados nesta tela (fora de grupo) para o centro da vista da janela seguinte; a posição é gravada como a de um arrasto.', failure: 'Sem outra tela, ou sem seleção, a barra de status avisa.' },
+      { locator: "title={t('blocos.telas.soEsta')}", kind: 'button', effect: 'Tela cheia só desta janela, sem mexer nas outras (aux-window:full-screen): no macOS a tela cheia simples, sem criar Space; no Linux a do sistema; no Windows o botão é Maximizar/Restaurar, sem tela cheia exclusiva. O rótulo vira "Sair da tela cheia" (ou "Restaurar") e acompanha a janela quando ela muda de tamanho.', failure: 'Janela já fechada: o botão não muda de estado.' },
     ],
     persistence: ['localStorage felixo.canvas.telas (x, y e zoom de cada tela)', 'canvas salvo (posição dos blocos movidos)', 'processo principal: window.aux.<id>.state (maximizada ou tela cheia)'],
     ipc: ['canvas:save', 'aux-window:full-screen'],
@@ -864,7 +864,7 @@ export const chromeSurfaces: InventoryElement[] = [
         disabledWhen: 'transcrevendo',
       },
       {
-        locator: 'Descartar gravação',
+        locator: "t('blocos.ditado.descartar')",
         kind: 'button',
         effect: 'cancel: para o gravador sem transcrever (recorder.cancel) e volta ao estado parado.',
         failure: 'Sem falha própria.',
@@ -878,7 +878,7 @@ export const chromeSurfaces: InventoryElement[] = [
         disabledWhen: 'só aparece com erro ou aviso',
       },
       {
-        locator: 'Cancelar',
+        locator: "t('blocos.cancelar')",
         kind: 'button',
         effect: 'Cancelar, no balão de custo (também Esc, clique fora ou sair da janela): dispatch "dismiss" e volta ao repouso sem abrir o microfone nem mandar nada.',
         failure: 'Sem falha própria.',
@@ -966,27 +966,27 @@ export const chromeSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'Reduzir zoom',
+        locator: "t('blocos.zoom.reduzir')",
         kind: 'button',
         effect: 'zoomOut do React Flow em 180 ms (0 no Modo Performance ou com reduced-motion); o número da pílula cai (até o mínimo 5%).',
         failure: 'Sem falha própria; no mínimo não muda.',
         test: { file: 'scripts/canvas-smoke.cjs', check: 'checarZoomVisual' },
       },
       {
-        locator: 'Aumentar zoom',
+        locator: "t('blocos.zoom.aumentar')",
         kind: 'button',
         effect: 'zoomIn do React Flow em 180 ms (0 no Modo Performance ou com reduced-motion); o número da pílula sobe.',
         failure: 'Sem falha própria; no máximo não muda.',
       },
       {
-        locator: 'Enquadrar todos os blocos',
+        locator: "t('blocos.zoom.enquadrar')",
         kind: 'button',
         effect: 'fitCanvasViewSafely(240), o mesmo Enquadrar da sidebar: enquadra todos os blocos dentro da área útil (sem sidebar, painéis e inspector); sem animação no Modo Performance ou com reduced-motion.',
         failure: 'Sem instância do React Flow não faz nada (herdado de fitCanvasViewSafely).',
         test: { file: 'scripts/canvas-smoke.cjs', check: 'checarZoomVisual' },
       },
       {
-        locator: 'Travar o canvas',
+        locator: "t('blocos.zoom.travar')",
         kind: 'button',
         effect: 'onLockedChange(!locked) → setCanvasLocked: desliga nodesDraggable, nodesConnectable, elementsSelectable e a seleção por arrasto; o Remover da statusbar fica desabilitado.',
         failure: 'A trava não persiste. Com ela ligada o onBeforeDelete do canvas recusa toda remoção (Delete/Backspace, Remover da barra, X do bloco e do grupo).',

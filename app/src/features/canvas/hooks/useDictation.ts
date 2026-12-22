@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
   IDLE,
@@ -59,18 +60,18 @@ export function useDictation({ deliver }: Options) {
       const recorded = await recorder.stop()
       const result = await window.felixo?.speech?.transcribe({ audio: recorded.audio, mimeType: recorded.mimeType })
       if (!result?.ok || !result.text) {
-        dispatch({ type: 'fail', message: result?.message ?? 'Não consegui transcrever a gravação.' })
+        dispatch({ type: 'fail', message: result?.message ?? translate('blocos.ditado.falhaTranscrever') })
         return
       }
       const text = sanitizeDictatedText(result.text)
       if (!text) {
-        dispatch({ type: 'fail', message: 'A transcrição não tinha texto que possa ser digitado.' })
+        dispatch({ type: 'fail', message: translate('blocos.ditado.semTexto') })
         return
       }
       setNotice(await deliverRef.current(text))
       dispatch({ type: 'done' })
     } catch (error) {
-      dispatch({ type: 'fail', message: error instanceof Error ? error.message : 'A gravação falhou.' })
+      dispatch({ type: 'fail', message: error instanceof Error ? error.message : translate('blocos.ditado.falhou') })
     }
   }, [getRecorder])
 
@@ -79,14 +80,14 @@ export function useDictation({ deliver }: Options) {
     setNotice(null)
     const speech = window.felixo?.speech
     if (!speech) {
-      dispatch({ type: 'fail', message: 'O ditado por voz só funciona no aplicativo.' })
+      dispatch({ type: 'fail', message: translate('blocos.ditado.soNoApp') })
       return
     }
     // Sem chave não vale a pena gravar: a pessoa falaria para o nada.
     const config = await speech.getConfig()
     // Servidor local não exige chave (`keyRequired: false`); a nuvem exige.
     if (!config.ok || !config.config || (config.config.keyRequired !== false && !config.config.keyConfigured)) {
-      dispatch({ type: 'fail', message: 'Cadastre a chave da API de transcrição em Configurações → Voz.' })
+      dispatch({ type: 'fail', message: translate('blocos.ditado.semChave') })
       return
     }
     // A nuvem cobra por minuto de áudio: sem um "sim" (agora ou lembrado) para

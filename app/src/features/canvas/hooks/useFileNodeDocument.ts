@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { clearPersistenceFailure, reportPersistenceFailure } from '../services/canvas-persistence-status'
 import { writeFileNodeContent } from '../services/file-node-write'
@@ -110,7 +111,7 @@ export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDo
           } else {
             setError({
               source: filePath,
-              message: result?.message ?? 'Não foi possível ler o arquivo.',
+              message: result?.message ?? translate('blocos.arquivoBloco.falhaLer'),
             })
           }
         })
@@ -141,7 +142,7 @@ export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDo
             // falha de verdade (sem permissão, caminho inválido).
             setError({
               source: fileName,
-              message: result?.message ?? 'Não foi possível ler o arquivo.',
+              message: result?.message ?? translate('blocos.arquivoBloco.falhaLer'),
             })
           }
         })
@@ -194,10 +195,10 @@ export function useFileNodeDocument({ fileName, filePath }: Binding): FileNodeDo
           }
           // O texto não chegou ao disco: um eco futuro não pode ser confundido com ele.
           if (lastWrittenRef.current === next) lastWrittenRef.current = null
-          setSaveError({ source: target, message: `Não foi possível salvar: ${outcome.message}` })
+          setSaveError({ source: target, message: translate('blocos.arquivoBloco.falhaSalvar', { motivo: outcome.message }) })
           reportPersistenceFailure(
             key,
-            `Não foi possível salvar o arquivo do bloco: ${outcome.message}`,
+            translate('blocos.arquivoBloco.falhaSalvarBloco', { motivo: outcome.message }),
           )
         })
       }

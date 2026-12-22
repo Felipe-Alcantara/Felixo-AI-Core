@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import type { WebviewTag } from 'electron'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
-import { AVISO_DE_PAGINA_EM_JANELA } from '../services/open-block-in-window'
+import { avisoDePaginaEmJanela } from '../services/open-block-in-window'
 import { BlocoDestacavel } from './BlocoDestacavel'
 import { NodeHeader } from './NodeHeader'
 import { WebpageScriptsStrip } from './WebpageScriptsStrip'
@@ -421,7 +421,7 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
         onResizeEnd={() => setIsResizing(false)}
       />
       <Handle type="target" position={Position.Left} />
-      <BlocoDestacavel id={id} titulo={nodeData.label || t('blocos.toolbar.paginaWeb')} aviso={AVISO_DE_PAGINA_EM_JANELA}>
+      <BlocoDestacavel id={id} titulo={nodeData.label || t('blocos.toolbar.paginaWeb')} aviso={avisoDePaginaEmJanela()}>
       <NodeHeader
         icon={<Globe size={13} />}
         editableValue={nodeData.label ?? ''}

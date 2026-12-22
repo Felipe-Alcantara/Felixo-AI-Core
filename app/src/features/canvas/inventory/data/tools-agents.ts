@@ -1105,10 +1105,10 @@ export const agentToolSurfaces: InventoryElement[] = [
       error: 'role=alert: entrada obrigatória vazia, ferramenta ausente com o jeito de instalar, perfil de execução sem suporte ou catálogo de prompts ilegível; nada é criado',
     },
     controls: [
-      { locator: 'aria-label="Fechar abertura do preset"', kind: 'button', trigger: 'clique ou Esc', effect: 'Desiste: nenhum bloco é criado, mesmo com a conferência em andamento', failure: 'sem falha própria' },
+      { locator: "aria-label={t('blocos.presetAbrir.fechar')}", kind: 'button', trigger: 'clique ou Esc', effect: 'Desiste: nenhum bloco é criado, mesmo com a conferência em andamento', failure: 'sem falha própria' },
       { locator: 'options={[{ value: \'\', label: input.type', kind: 'select', effect: 'Valor das entradas de escolha e de bloco do canvas; o bloco vira referência com o caminho do arquivo ou tipo e id', failure: 'Bloco que sumiu vira entrada vazia; se for obrigatória, o diálogo pede de novo' },
-      { locator: 'Cancelar', kind: 'button', effect: 'Mesmo efeito do Fechar', failure: 'sem falha própria' },
-      { locator: "'Tentar de novo' : 'Abrir agente'", kind: 'button', effect: 'preparePresetLaunch confere perfil, entradas e ferramentas, resolve os prompts do catálogo e devolve o que o canvas usa para criar o bloco', failure: 'A mensagem aparece no diálogo, que continua aberto', disabledWhen: 'durante a conferência' },
+      { locator: "t('blocos.cancelar')", kind: 'button', effect: 'Mesmo efeito do Fechar', failure: 'sem falha própria' },
+      { locator: "'blocos.tentarDeNovo'", kind: 'button', effect: 'preparePresetLaunch confere perfil, entradas e ferramentas, resolve os prompts do catálogo e devolve o que o canvas usa para criar o bloco', failure: 'A mensagem aparece no diálogo, que continua aberto', disabledWhen: 'durante a conferência' },
     ],
     persistence: ['nenhuma: as respostas só vão para o agente criado'],
     ipc: ['agent-tools:check', 'automations:list', 'canvas-file:resolve'],
@@ -1129,8 +1129,8 @@ export const agentToolSurfaces: InventoryElement[] = [
       error: 'Mensagem do Notion ao listar conexões ou databases',
     },
     controls: [
-      { locator: 'aria-label={`${label}: conexão`}', kind: 'select', effect: 'Troca a conexão e limpa o database até a lista nova chegar', failure: 'Lista que falha mostra a mensagem do Notion' },
-      { locator: 'aria-label={`${label}: database`}', kind: 'select', effect: 'Escolhe o database; o agente recebe o database_id e a conexão vira NOTION_TOKEN só no terminal dele', failure: 'Sem database, a entrada fica vazia e a abertura pede de novo', disabledWhen: 'sem lista de databases' },
+      { locator: 'blocos.notion.rotuloConexao', kind: 'select', effect: 'Troca a conexão e limpa o database até a lista nova chegar', failure: 'Lista que falha mostra a mensagem do Notion' },
+      { locator: 'blocos.notion.rotuloDatabase', kind: 'select', effect: 'Escolhe o database; o agente recebe o database_id e a conexão vira NOTION_TOKEN só no terminal dele', failure: 'Sem database, a entrada fica vazia e a abertura pede de novo', disabledWhen: 'sem lista de databases' },
     ],
     persistence: ['nenhuma: a escolha vai só para o agente criado'],
     ipc: ['notion:connections:list', 'notion:databases:list'],
@@ -2259,7 +2259,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'aria-label="Gerenciar scripts de usuário"',
+        locator: "aria-label={t('blocos.scripts.gerenciarRotulo')}",
         kind: 'button',
         effect: 'Abre Configurações no tópico Navegador, na seção Scripts de usuário.',
         failure: 'sem falha própria',

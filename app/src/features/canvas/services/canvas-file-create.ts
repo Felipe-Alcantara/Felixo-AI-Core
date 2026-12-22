@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { clearPersistenceFailure, describeFailure, reportPersistenceFailure } from './canvas-persistence-status'
 
 /**
@@ -17,7 +18,7 @@ export async function writeCanvasFile(fileName: string, content: string): Promis
   if (!created?.ok) {
     reportPersistenceFailure(
       failureKey,
-      `Não foi possível criar o arquivo do bloco${created?.message ? `: ${created.message}` : '.'}`,
+      `${translate('blocos.arquivoBloco.falhaCriar')}${created?.message ? `: ${created.message}` : '.'}`,
     )
     return false
   }

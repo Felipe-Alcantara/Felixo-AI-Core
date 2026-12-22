@@ -705,7 +705,7 @@ export const overlaySurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'Ir até {agent.label}',
+        locator: 'blocos.retomada.irAte',
         kind: 'button',
         effect: 'onFocusNode → focusNode: centraliza o canvas no bloco do agente sem conversa e seleciona só ele; o aviso continua.',
         failure: 'bloco já removido: nada acontece.',

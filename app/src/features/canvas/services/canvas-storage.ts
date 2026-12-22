@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { Edge } from '@xyflow/react'
 import type {
   CanvasTransferBundle,
@@ -37,12 +38,12 @@ export async function loadCanvasNodes(): Promise<LoadedCanvasNodes> {
     }
     reportPersistenceFailure(
       'load:nodes',
-      describeFailure(result, 'Não foi possível ler o canvas salvo.'),
+      describeFailure(result, translate('blocos.storage.falhaLer')),
     )
   } catch (error) {
     reportPersistenceFailure(
       'load:nodes',
-      describeFailure(error, 'Não foi possível ler o canvas salvo.'),
+      describeFailure(error, translate('blocos.storage.falhaLer')),
     )
   }
   return { nodes: [], failed: true }
@@ -55,7 +56,7 @@ function trackWrite(key: string, what: string, outcome: { result?: unknown; erro
     clearPersistenceFailure(key)
     return
   }
-  const detail = describeFailure(outcome.error ?? result, 'falha desconhecida')
+  const detail = describeFailure(outcome.error ?? result, translate('blocos.storage.desconhecida'))
   console.error(`[canvas] ${what}`, key, detail)
   reportPersistenceFailure(key, `${what}: ${detail}`)
 }
@@ -82,7 +83,7 @@ export async function saveCanvasNode(node: PersistedCanvasNode): Promise<void> {
   // status bar and logged.
   trackWrite(
     `node:${node.id}`,
-    'Não foi possível gravar um bloco; ele pode não voltar ao reabrir',
+    translate('blocos.storage.gravarBloco'),
     await attempt(() => bridge.save(node)),
   )
 }
@@ -96,7 +97,7 @@ export async function deleteCanvasNode(nodeId: string): Promise<void> {
 
   trackWrite(
     `node:${nodeId}`,
-    'Não foi possível remover um bloco; ele pode voltar ao reabrir',
+    translate('blocos.storage.removerBloco'),
     await attempt(() => bridge.delete(nodeId)),
   )
 }
@@ -136,7 +137,7 @@ export async function exportCanvasBundle(
 ): Promise<TransferResult> {
   const bridge = window.felixo?.canvas
   if (!bridge) {
-    return { ok: false, message: 'Exportação disponível apenas no aplicativo.' }
+    return { ok: false, message: translate('blocos.storage.exportarSoApp') }
   }
 
   try {
@@ -146,44 +147,44 @@ export async function exportCanvasBundle(
       ...(options.includeTerminalOutput ? { includeTerminalOutput: true } : {}),
     })
     if (!result.ok || !result.bundle) {
-      return { ok: false, message: result.message ?? 'Não foi possível exportar.' }
+      return { ok: false, message: result.message ?? translate('blocos.transfer.falhaExportarCurto') }
     }
     return { ok: true, bundle: result.bundle as CanvasTransferBundle }
   } catch (error) {
-    return { ok: false, message: toTransferError(error, 'Não foi possível exportar.') }
+    return { ok: false, message: toTransferError(error, translate('blocos.transfer.falhaExportarCurto')) }
   }
 }
 
 export async function importCanvasBundle(content: string): Promise<TransferResult> {
   const bridge = window.felixo?.canvas
   if (!bridge) {
-    return { ok: false, message: 'Importação disponível apenas no aplicativo.' }
+    return { ok: false, message: translate('blocos.storage.importarSoApp') }
   }
 
   try {
     const result = await bridge.importBundle(content)
     if (!result.ok || !Array.isArray(result.nodes) || !Array.isArray(result.edges)) {
-      return { ok: false, message: result.message ?? 'Não foi possível importar.' }
+      return { ok: false, message: result.message ?? translate('blocos.storage.falhaImportar') }
     }
     return { ok: true, nodes: result.nodes, edges: result.edges }
   } catch (error) {
-    return { ok: false, message: toTransferError(error, 'Não foi possível importar.') }
+    return { ok: false, message: toTransferError(error, translate('blocos.storage.falhaImportar')) }
   }
 }
 
 export async function validateCanvasBundle(content: string): Promise<TransferResult> {
   const bridge = window.felixo?.canvas
   if (!bridge) {
-    return { ok: false, message: 'Importação disponível apenas no aplicativo.' }
+    return { ok: false, message: translate('blocos.storage.importarSoApp') }
   }
 
   try {
     const result = await bridge.validateImport(content)
     return result.ok
       ? { ok: true }
-      : { ok: false, message: result.message ?? 'Arquivo .fxcanvas inválido.' }
+      : { ok: false, message: result.message ?? translate('blocos.transfer.invalido') }
   } catch (error) {
-    return { ok: false, message: toTransferError(error, 'Arquivo .fxcanvas inválido.') }
+    return { ok: false, message: toTransferError(error, translate('blocos.transfer.invalido')) }
   }
 }
 
@@ -210,12 +211,12 @@ export async function loadCanvasEdges(): Promise<Edge[]> {
     }
     reportPersistenceFailure(
       'load:edges',
-      describeFailure(result, 'Não foi possível ler as conexões salvas.'),
+      describeFailure(result, translate('blocos.storage.lerConexoes')),
     )
   } catch (error) {
     reportPersistenceFailure(
       'load:edges',
-      describeFailure(error, 'Não foi possível ler as conexões salvas.'),
+      describeFailure(error, translate('blocos.storage.lerConexoes')),
     )
   }
   return []
@@ -230,7 +231,7 @@ export async function saveCanvasEdge(edge: Edge): Promise<void> {
 
   trackWrite(
     `edge:${edge.id}`,
-    'Não foi possível gravar uma conexão; ela pode sumir ao reabrir',
+    translate('blocos.storage.gravarConexao'),
     await attempt(() =>
       bridge.saveEdge({ id: edge.id, source: edge.source, target: edge.target }),
     ),
@@ -246,7 +247,7 @@ export async function deleteCanvasEdge(edgeId: string): Promise<void> {
 
   trackWrite(
     `edge:${edgeId}`,
-    'Não foi possível remover uma conexão; ela pode voltar ao reabrir',
+    translate('blocos.storage.removerConexao'),
     await attempt(() => bridge.deleteEdge(edgeId)),
   )
 }

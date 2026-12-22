@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * Canvas em várias telas: uma janela por monitor, cada uma com a própria vista
  * (x, y e zoom) dos MESMOS blocos. Nada daqui toca o Electron: os monitores
@@ -37,7 +38,7 @@ export function screenNumberOf(surfaceId: string): number | null {
 
 /** "Tela 2 · LG 27 · 1920×1080 horizontal · 150%": o que a pessoa reconhece do monitor dela. */
 export function describeDisplay(display: ScreenDisplay, position: number): string {
-  const name = display.label.trim() || (display.internal ? 'Tela do notebook' : 'Monitor')
+  const name = display.label.trim() || (display.internal ? translate('blocos.telas.notebook') : 'Monitor')
   const { width, height } = display.bounds
   const orientation = display.orientation === 'quadrado' ? '' : ` ${display.orientation}`
   return `Monitor ${position} · ${name} · ${width}×${height}${orientation} · ${Math.round(display.scaleFactor * 100)}%`
