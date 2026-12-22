@@ -1822,6 +1822,14 @@ export class TerminalSessionStore {
       },
       send,
       focus: () => terminal.focus(),
+      // Só a conversa do Claude o app lê: é dela que sai o ponto no meio.
+      readConversation:
+        providerIdentity(session.command).id === 'claude'
+          ? async () => {
+              const read = await window.felixo?.pty?.readConversation?.({ sessionId: session.ptySessionId })
+              return read?.ok ? (read.text ?? null) : null
+            }
+          : undefined,
     })
     terminal.onWriteParsed(session.scrollbar.refresh)
   }

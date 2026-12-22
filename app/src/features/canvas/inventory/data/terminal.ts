@@ -530,14 +530,14 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'terminal',
     owner: 'src/features/canvas/terminal/terminal-agent-scrollbar.ts',
     states: {
-      normal: 'Faixa de 14 px na borda direita do xterm (o espaço que o encaixe já reserva para a barra nativa), com o Claude ou o Codex vivo na tela alternativa. Vive no elemento do xterm: aparece na gaveta, na janela solta e no picture-in-picture. data-position diz o que a tela permite saber: end (puxador embaixo), middle (no centro, com a dica de que o ponto exato não é informado), start (em cima) e all (a conversa inteira cabe na tela; o puxador ocupa a trilha).',
+      normal: 'Faixa de 14 px na borda direita do xterm (o espaço que o encaixe já reserva para a barra nativa), com o Claude ou o Codex vivo na tela alternativa. Vive no elemento do xterm: aparece na gaveta, na janela solta e no picture-in-picture. data-position diz o que a tela permite saber: end (puxador embaixo), middle (no ponto estimado pelo arquivo da sessão do Claude, com a dica "Cerca de N% da conversa"; sem arquivo ou sem trecho, e no Codex, no centro, com a dica de que o ponto exato não é informado), start (em cima) e all (a conversa inteira cabe na tela; o puxador ocupa a trilha).',
       success: 'Gestos (elemento criado pelo store, fora do JSX). Arrastar o puxador: um evento da roda do mouse (SGR 64/65) por pixel, pelo input do xterm; encostar em cima manda Ctrl+Home e embaixo, Ctrl+End; ao soltar, o puxador volta para onde a tela diz que a conversa está. Clicar na trilha: PageUp ou PageDown (meia página) na direção do ponteiro; segurar repete até o puxador chegar nele. O gesto não vira clique na CLI nem seleção, o foco volta ao terminal, e a roda sobre a barra segue para a CLI.',
       error: 'Sem falha própria: se a CLI mudar as teclas, o gesto não faz nada e não avisa. Com o mouse da CLI desligado, só as pontas e a trilha rolam.',
       disabled: 'Oculta fora da tela alternativa (modo clássico do Claude, onde vale a barra do xterm), com o processo encerrado e inexistente em outra CLI. Com a aba Leitura à frente fica coberta por ela.',
     },
     controls: [],
-    persistence: ['nenhuma (o estado vem da tela da CLI)'],
-    ipc: ['pty:write'],
+    persistence: ['nenhuma (o estado vem da tela da CLI e do arquivo da sessão do Claude, só lido)'],
+    ipc: ['pty:write', 'pty:read-conversation'],
     dependsOn: ['terminal-agent-scrollbar', 'TerminalSessionStore.bindScrollbar', 'FitAddon (reserva os 14 px)'],
     tests: [{ file: 'src/features/canvas/terminal/terminal-agent-scrollbar.test.ts' }],
     gaps: [

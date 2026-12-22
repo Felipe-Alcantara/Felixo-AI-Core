@@ -2731,8 +2731,9 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
   top: 0;
 }
 
+/* No meio: o ponto estimado (`--felixo-scroll-at`, 0 a 1) no percurso do puxador; sem ele, o centro. */
 .felixo-agent-scrollbar[data-position='middle'] .felixo-agent-scrollbar__thumb {
-  top: 39%;
+  top: calc((100% - max(22%, 36px)) * var(--felixo-scroll-at, 0.5));
 }
 
 .felixo-agent-scrollbar[data-position='end'] .felixo-agent-scrollbar__thumb {

@@ -3200,6 +3200,18 @@ Os dois usam a tela alternativa, onde o xterm não guarda histórico. A barra é
 `FitAddon` já reserva e acompanha o terminal na gaveta e nas janelas soltas. Ela escreve no PTY a roda do
 mouse, PageUp/PageDown e Ctrl+Home/End, e lê na tela só começo, meio ou fim (a CLI não informa a posição).
 
+**Ponto no meio (só o Claude).** Ao subir, a barra pede `pty:read-conversation` (abaixo) uma vez, procura na
+conversa a primeira linha da tela que aparece uma só vez nela (`locateScreen`, comparando só letras e números,
+o que dispensa o Markdown e a quebra de linha) e leva o puxador para essa fração, dita como estimativa. Voltar
+ao fim descarta o texto, e a próxima subida lê de novo. A conta é por caracteres do que foi dito, não por
+linhas desenhadas: saída de ferramenta não entra. Sem arquivo ou sem trecho (e no Codex), o puxador fica no centro.
+
+A alternativa de ter o histórico no xterm foi medida em 22/12/2026 com o Claude Code 2.1.355 no Windows, contra um
+servidor falso: `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`, `CLAUDE_CODE_NO_FLICKER=0` e `"tui": "default"` guardam as
+120 linhas de teste no xterm, mas não ligam o mouse; `NO_FLICKER=1`, `CLAUDE_CODE_DISABLE_VIRTUAL_SCROLL` e
+`CLAUDE_CODE_DISABLE_MOUSE_CLICKS` mantêm a roda, na tela alternativa, com 29 das 120. Nenhuma combinação testada
+dá as duas coisas.
+
 **Passagem e troca de conta nessa tela.** Como o xterm não tem a conversa, `getHandoffTranscript`
 pede `pty:read-conversation` (só o ID do terminal atravessa) e `claude-conversation-transcript.cjs` lê
 o `projects/*/<sessionId>.jsonl` da conta do processo, linha a linha. O ID é o da captura da status line

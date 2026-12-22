@@ -3411,7 +3411,10 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
     tela, no Claude e no Codex, a barra de rolagem é a do app e aparece sozinha, na
     gaveta e nas janelas soltas: arrastar rola a conversa, encostar numa ponta vai ao
     começo ou ao fim, e clicar na trilha anda meia página. Ela mostra se a conversa
-    está no começo, no meio ou no fim, e não o ponto exato, que o agente não informa.
+    está no começo, no meio ou no fim. No meio, no Claude, o puxador vai para o ponto
+    **estimado** ("Cerca de 40% da conversa"), achando o trecho da tela no arquivo da
+    sessão que o próprio Claude grava; quando não acha (e sempre no Codex), fica no
+    centro. O ponto exato o agente não informa.
     A Leitura, nessa tela, só alcança o que está visível;
   - o reconhecimento olha o estilo das letras. Um título sem negrito ou um
     código sem cor pode sair como parágrafo, e um parágrafo que começa com
