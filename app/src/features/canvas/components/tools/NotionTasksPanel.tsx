@@ -59,6 +59,7 @@ import {
   BUILT_IN_VIEWS,
   NO_VALUE_FILTER,
   createViewId,
+  countByStatus,
   describeFilterValues,
   filterTasksByView,
   filterValueChoices,
@@ -127,10 +128,17 @@ type TaskContentState = {
 const inputClass =
   'w-full rounded-sm border border-white/10 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 outline-hidden focus:border-white/10'
 const STATUS_SCOPE_OPTIONS: FelixoSelectOption[] = [
-  { value: 'open', label: 'Só abertas' },
+  { value: 'open', label: 'Só para fazer' },
   { value: 'done', label: 'Só concluídas' },
   { value: 'all', label: 'Todos os estados' },
 ]
+
+/** O que cada aba junta, em palavras: as etapas do Notion são mais finas do que as três abas. */
+const STATUS_TAB_HINTS: Record<NotionStatusScope, string> = {
+  open: 'Tudo que ainda não foi concluído, em qualquer etapa (Entrada, Em breve, Urgente…)',
+  done: 'As que o Notion considera encerradas, incluindo Adiada e Agendada se estiverem nesse grupo',
+  all: 'Para fazer e concluídas, juntas',
+}
 /** Ponto com a cor que a etapa tem no Notion. */
 const STAGE_DOT: Record<string, string> = {
   default: 'bg-zinc-500',
@@ -372,8 +380,15 @@ export function NotionTasksPanel({
   const activeCustomView = isBoard ? undefined : customViews.find((view) => view.id === activeViewId)
   /** Andamento e tamanho da última carga, para a recarga automática. */
   const lastLoadRef = useRef({ loading: false, rows: 0, finishedAt: 0 })
-  // A aba gravada pode ter sido excluída em outro bloco: cai em "Abertas".
-  const activeView = isBoard ? REPO_BOARD_VIEW : views.find((view) => view.id === activeViewId) || BUILT_IN_VIEWS[0]
+  // Aba escolhida dentro de uma visão salva: troca o estado sem sair dela, e só vale enquanto ela está aberta.
+  const [statusTab, setStatusTab] = useState<{ viewId: string; status: NotionStatusScope } | null>(null)
+  const activeStatus = statusTab?.viewId === activeViewId ? statusTab.status : null
+  const activeView = useMemo<NotionTaskView>(() => {
+    if (isBoard) return REPO_BOARD_VIEW
+    // A aba gravada pode ter sido excluída em outro bloco: cai em "Para fazer".
+    const view = views.find((item) => item.id === activeViewId) || BUILT_IN_VIEWS[0]
+    return activeStatus ? { ...view, statusFilter: activeStatus } : view
+  }, [isBoard, views, activeViewId, activeStatus])
   const [boardSettingsVersion, setBoardSettingsVersion] = useState(0)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- boardSettingsVersion força reler o localStorage após persistBoardSettings
   const boardSettings = useMemo(() => readRepoBoardSettings(connectionId, dataSourceId), [connectionId, dataSourceId, boardSettingsVersion])
@@ -600,11 +615,16 @@ export function NotionTasksPanel({
     [inRepo, activeView, taskScope.stage, deferredSearch],
   )
   // O número de cada aba fixa é o que se vê ao clicar nela, com o mesmo repositório, etapa e busca.
-  const tabCounts = useMemo(() => {
-    const scoped = filterBySearch(filterByStage(inRepo, taskScope.stage), deferredSearch)
-    const done = scoped.filter((task) => task.completed).length
-    return { open: scoped.length - done, done, all: scoped.length } as Record<string, number>
-  }, [inRepo, taskScope.stage, deferredSearch])
+  const tabCounts = useMemo(
+    () => countByStatus(filterBySearch(filterByStage(inRepo, taskScope.stage), deferredSearch), activeView),
+    [inRepo, taskScope.stage, deferredSearch, activeView],
+  )
+  /** De onde vêm as tarefas da lista, para o resumo dizer a que os números se referem. */
+  const scopeLabel = [activeCustomView?.name, groupFilter?.label, taskScope.stage, deferredSearch.trim() && `“${deferredSearch.trim()}”`]
+    .filter(Boolean)
+    .join(' · ') || 'Todas as tarefas'
+  // Arredonda para baixo: 100% só quando não falta nenhuma.
+  const donePercent = tabCounts.all > 0 ? Math.floor((tabCounts.done / tabCounts.all) * 100) : 0
   const stageOptions = useMemo(
     () => stageChoices(filterBySearch(filterTasksByView(inRepo, activeView), deferredSearch), schema, taskScope.stage),
     [inRepo, activeView, deferredSearch, schema, taskScope.stage],
@@ -1018,6 +1038,8 @@ export function NotionTasksPanel({
       : [...customViews, view]
     persistCustomViews(next)
     setActiveViewId(view.id)
+    // A visão salva abre no estado que ela acabou de receber.
+    setStatusTab(null)
     cancelViewBuilder()
   }
 
@@ -1332,11 +1354,19 @@ export function NotionTasksPanel({
                 </button>
                 <span className="h-4 w-px shrink-0 bg-white/10" aria-hidden="true" />
                 {BUILT_IN_VIEWS.map((view) => {
-                  const isActive = !isBoard && view.id === activeView.id
+                  const isActive = !isBoard && view.statusFilter === activeView.statusFilter
                   return (
-                    <button key={view.id} type="button" role="tab" aria-selected={isActive} className={`${tabClass(isActive)} shrink-0`} onClick={() => selectView(view.id)}>
+                    <button
+                      key={view.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`${tabClass(isActive)} shrink-0`}
+                      title={STATUS_TAB_HINTS[view.statusFilter]}
+                      onClick={() => (activeCustomView ? setStatusTab({ viewId: activeCustomView.id, status: view.statusFilter }) : selectView(view.id))}
+                    >
                       {view.name}{' '}
-                      <span className="tabular-nums text-zinc-500">{completeKey === dataScopeKey ? tabCounts[view.id].toLocaleString('pt-BR') : '…'}</span>
+                      <span className="tabular-nums text-zinc-500">{completeKey === dataScopeKey ? tabCounts[view.statusFilter].toLocaleString('pt-BR') : '…'}</span>
                     </button>
                   )
                 })}
@@ -1348,16 +1378,18 @@ export function NotionTasksPanel({
                   <FelixoSelect
                     className="min-w-0 max-w-64 flex-1"
                     value={activeCustomView?.id ?? ''}
-                    options={customViews.map((view) => ({ value: view.id, label: view.name }))}
-                    onChange={selectView}
+                    options={[
+                      ...(activeCustomView ? [{ value: '', label: 'Todas as tarefas' }] : []),
+                      ...customViews.map((view) => ({ value: view.id, label: view.name })),
+                    ]}
+                    onChange={(viewId) => selectView(viewId || activeView.statusFilter)}
                     placeholder={`Visões salvas (${customViews.length})`}
                     searchable={customViews.length > 8}
                     aria-label="Visões salvas"
                   />
                   {activeCustomView && (
                     <>
-                      <span className="shrink-0 text-[11px] tabular-nums text-zinc-500" title={activeCustomView.propertyFilters[0] ? `${activeCustomView.propertyFilters[0].property}: ${describeFilterValues(activeCustomView.propertyFilters[0].property, activeCustomView.propertyFilters[0].values)}` : undefined}>{visibleTasks.length.toLocaleString('pt-BR')}</span>
-                      <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-(--f-core-white-soft)" onClick={() => startEditingView(activeCustomView)} aria-label={`Editar visualização ${activeCustomView.name}`} title="Editar visualização"><Pencil size={11} /></button>
+                      <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-(--f-core-white-soft)" onClick={() => startEditingView(activeCustomView)} aria-label={`Editar visualização ${activeCustomView.name}`} title={activeCustomView.propertyFilters[0] ? `Editar visualização (${activeCustomView.propertyFilters[0].property}: ${describeFilterValues(activeCustomView.propertyFilters[0].property, activeCustomView.propertyFilters[0].values)})` : 'Editar visualização'}><Pencil size={11} /></button>
                       <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-theme-error" onClick={() => deleteView(activeCustomView)} aria-label={`Excluir visualização ${activeCustomView.name}`} title="Excluir visualização"><Trash2 size={11} /></button>
                     </>
                   )}
@@ -1369,6 +1401,19 @@ export function NotionTasksPanel({
                 <button type="button" className={`${iconButtonClass} shrink-0`} onClick={createRepoViews} aria-label={`Criar uma visualização para cada ${repoViewsLabel(boardGroupBy)}`} title={`Uma por ${repoViewsLabel(boardGroupBy)}: cria uma aba para cada um da lista (quem já tem a sua não é repetido)`}><Layers size={14} /></button>
               )}
             </div>
+
+            {taskMode && !isBoard && completeKey === dataScopeKey && tabCounts.all > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400" data-testid="notion-tasks-summary">
+                <strong className="min-w-0 max-w-full truncate font-medium text-zinc-100">{scopeLabel}</strong>
+                <span className="tabular-nums">
+                  Faltam <strong className="font-semibold text-zinc-100">{tabCounts.open.toLocaleString('pt-BR')}</strong> de {tabCounts.all.toLocaleString('pt-BR')}
+                </span>
+                <span className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                  <span className="block h-full rounded-full bg-emerald-400" style={{ width: `${donePercent}%` }} />
+                </span>
+                <span className="tabular-nums">{donePercent}% pronto</span>
+              </div>
+            )}
 
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <label className="relative min-w-40 flex-1">

@@ -129,7 +129,7 @@ async function main() {
     const nome = li.querySelector('span[title]')?.getAttribute('title') ?? ''
     const placarTexto = [...li.querySelectorAll('span')].map((s) => s.textContent).find((t) => /^\d+% ·/.test(t)) ?? ''
     const numero = (t) => Number(String(t).replace(/\./g, ''))
-    const abertas = /([\d.]+) aberta/.exec(placarTexto)
+    const abertas = /([\d.]+) para fazer/.exec(placarTexto)
     return {
       nome,
       percentual: placarTexto ? Number(/^(\d+)%/.exec(placarTexto)[1]) : null,

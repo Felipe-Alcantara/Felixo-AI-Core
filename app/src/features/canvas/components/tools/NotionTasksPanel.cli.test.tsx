@@ -25,7 +25,7 @@ async function sendWithoutCli(installCli: () => Promise<{ ok: boolean; message?:
   window.confirm = vi.fn(() => confirm)
   const onSendToAgent = vi.fn()
   render(<NotionTasksPanel savedSelection={{ connectionId: 'conn-1', dataSourceId: 'db-1' }} savedAutoSync={false} onSendToAgent={onSendToAgent} />)
-  fireEvent.click(await screen.findByRole('tab', { name: /^Abertas/ }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Para fazer/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Enviar Task 1 para um agente' }))
   return { notion, onSendToAgent }
 }

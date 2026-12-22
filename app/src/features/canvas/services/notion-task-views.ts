@@ -36,7 +36,7 @@ export type FilterableProperty = {
 }
 
 export const BUILT_IN_VIEWS: readonly NotionTaskView[] = [
-  { id: 'open', name: 'Abertas', statusFilter: 'open', propertyFilters: [] },
+  { id: 'open', name: 'Para fazer', statusFilter: 'open', propertyFilters: [] },
   { id: 'done', name: 'Concluídas', statusFilter: 'done', propertyFilters: [] },
   { id: 'all', name: 'Todas', statusFilter: 'all', propertyFilters: [] },
 ]
@@ -176,6 +176,16 @@ export function filterValueChoices(property: FilterableProperty): FilterValueCho
 /** Texto legível dos valores de um filtro (dica da aba), sem mostrar o marcador interno. */
 export function describeFilterValues(property: string, values: string[]): string {
   return values.map((value) => (value === NO_VALUE_FILTER ? noValueLabel(property) : value)).join(', ')
+}
+
+/**
+ * Placar das três abas dentro da visualização: ela diz de onde vêm as tarefas,
+ * a aba diz quais. Assim a soma bate com a lista, e não com a database inteira.
+ */
+export function countByStatus(tasks: NotionTask[], view: NotionTaskView): Record<NotionStatusScope, number> {
+  const all = filterTasksByView(tasks, { ...view, statusFilter: 'all' })
+  const done = all.filter((task) => task.completed).length
+  return { open: all.length - done, done, all: all.length }
 }
 
 export function filterTasksByView(tasks: NotionTask[], view: NotionTaskView): NotionTask[] {

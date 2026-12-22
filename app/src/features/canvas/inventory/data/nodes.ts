@@ -946,7 +946,7 @@ export const notionTasksTool: InventoryElement = {
   layer: 'panel',
   owner: `${COMPONENTS}/tools/NotionTasksPanel.tsx`,
   states: {
-    normal: 'Tabela da database inteira com a visualização ativa, ordenação por coluna, colunas extras e, no cabeçalho, "Sincronizado <data>"; sincronização automática a cada 1 min (10 min acima de 2.000 linhas; backoff até 15 min a cada falha). Uma linha sem quebra com as abas Painel, Abertas, Concluídas e Todas (com a contagem) e a lista "Visões salvas" e uma linha de filtros (busca, etapa, repositório). Repositório, etapa e busca filtram na tela, sem novo pedido ao Notion. A etapa tem a cor do Notion. A aba Painel troca a tabela pela grade de cartões (NotionRepoBoard); clicar num cartão volta à tabela com aquele repositório escolhido no seletor. No bloco do canvas, cada linha tem uma caixa "Selecionar … para o lote" (até 20 marcadas, zeradas ao trocar de database); com alguma marcada, a faixa "N tasks selecionadas" com "Limpar seleção" e "Abrir lote" aparece acima da tabela.',
+    normal: 'Tabela da database inteira com a visualização ativa, o resumo "Faltam <n> de <total>" com a barra do que está pronto, ordenação por coluna, colunas extras e, no cabeçalho, "Sincronizado <data>"; sincronização automática a cada 1 min (10 min acima de 2.000 linhas; backoff até 15 min a cada falha). Uma linha sem quebra com as abas Painel, Abertas, Concluídas e Todas (com a contagem) e a lista "Visões salvas" e uma linha de filtros (busca, etapa, repositório). Repositório, etapa e busca filtram na tela, sem novo pedido ao Notion. A etapa tem a cor do Notion. A aba Painel troca a tabela pela grade de cartões (NotionRepoBoard); clicar num cartão volta à tabela com aquele repositório escolhido no seletor. No bloco do canvas, cada linha tem uma caixa "Selecionar … para o lote" (até 20 marcadas, zeradas ao trocar de database); com alguma marcada, a faixa "N tasks selecionadas" com "Limpar seleção" e "Abrir lote" aparece acima da tabela.',
     loading: 'Primeira visita a uma database sem snapshot local: a tabela mostra "Carregando as tarefas do Notion…" até notion:tasks:list; "Revalidando com o Notion…" durante a sincronização; "Carregando conteúdo da página…" no detalhe.',
     empty: 'Sem conexão ou database: "Sua lista do Notion aparece aqui" + "Configurar agora"; "Nenhuma tarefa encontrada."; "Adicione uma conexão para começar…"; "Esta database não tem outras propriedades.".',
     error: 'role="alert" com a mensagem do processo principal (guard devolve ok:false), "A ponte do Notion não está disponível nesta versão do app."; rede fora: "Snapshot local desatualizado" / "Dados locais"; erro do conteúdo da página com "Tentar novamente".',
@@ -1092,13 +1092,13 @@ export const notionTasksTool: InventoryElement = {
     {
       locator: '`${tabClass(isActive)} shrink-0`',
       kind: 'button',
-      effect: 'Abas fixas (role="tab") Abertas, Concluídas e Todas, com a contagem do recorte: filtram a tabela na tela, sem novo pedido ao Notion; sair do Painel grava open=false em felixo:notion-repo-board:<conexão>:<database>.',
+      effect: 'Abas fixas (role="tab") Para fazer, Concluídas e Todas, com a contagem do recorte (repositório, etapa, busca e visão salva): filtram a tabela na tela, sem novo pedido ao Notion e sem sair da visão salva aberta; sair do Painel grava open=false em felixo:notion-repo-board:<conexão>:<database>.',
       failure: 'Sem falha própria; a visualização ativa que não é o Painel não persiste.',
     },
     {
       locator: 'aria-label="Visões salvas"',
       kind: 'select',
-      effect: 'Lista (com busca acima de 8) das visualizações próprias: escolher uma filtra a tabela por estado e propriedade; ao lado aparecem a contagem, editar e excluir.',
+      effect: 'Lista (com busca acima de 8) das visualizações próprias: escolher uma filtra a tabela por estado e propriedade e o placar das abas passa a contar só ela; "Todas as tarefas" sai dela. Ao lado aparecem editar e excluir.',
       failure: 'Sem falha própria.',
       disabledWhen: 'Só aparece com visualizações próprias salvas.',
     },
@@ -1152,7 +1152,7 @@ export const notionTasksTool: InventoryElement = {
     {
       locator: 'aria-label="Estado incluído na visualização"',
       kind: 'select',
-      effect: 'Escolhe Todos/Só abertas/Só concluídas no rascunho da visualização.',
+      effect: 'Escolhe Todos/Só para fazer/Só concluídas no rascunho da visualização.',
       failure: 'Sem falha própria.',
     },
     {
@@ -1342,7 +1342,7 @@ const notionRepoBoard: InventoryElement = {
   layer: 'panel',
   owner: `${COMPONENTS}/tools/NotionRepoBoard.tsx`,
   states: {
-    normal: 'Grade de cartões, um por valor da coluna de agrupamento: nome, barra e "<n>% · <abertas> aberta(s) · <total> no total", etiquetas e link da database de detalhes; "Sem <coluna>" no fim.',
+    normal: 'Grade de cartões, um por valor da coluna de agrupamento: nome, barra e "<n>% · <abertas> para fazer · <total> no total", etiquetas e link da database de detalhes; "Sem <coluna>" no fim.',
     loading: '"Carregando o placar…" enquanto a lista na tela não é a database inteira (estado "all", sem busca no Notion); "· lendo os detalhes…" até a database de detalhes chegar.',
     empty: '"Esta database não tem coluna de escolha, status ou ligação para virar cartão."; "Nenhuma tarefa nesta database."; "Nenhum cartão com esse nome." (busca).',
     error: '"· detalhes indisponíveis: <mensagem>" (database de detalhes sem acesso ou rede fora); com snapshot local, "(usando o snapshot local)". O placar continua.',

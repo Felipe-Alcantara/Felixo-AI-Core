@@ -84,7 +84,7 @@ O recorte da tabela que vale para todas as abas fica em
 `felixo:notion-task-scope:<conexão>:<database>`. Ele guarda o repositório
 escolhido (um valor da coluna de agrupamento do Painel, que só vale enquanto o
 Painel agrupa pela mesma coluna) e a etapa; concluídas ou não é assunto das abas
-**Abertas**, **Concluídas** e **Todas**. O seletor lista os cartões das tarefas já
+**Para fazer**, **Concluídas** e **Todas**. O seletor lista os cartões das tarefas já
 carregadas, montados por `buildRepoCards`. O clique num cartão do Painel grava o
 repositório e limpa a etapa e a busca, para a tabela mostrar o total do cartão.
 

@@ -7,7 +7,7 @@ import { readCustomViews, saveCustomViews, type NotionStatusScope } from './noti
  * Recorte da tabela do bloco Tarefas Notion que vale para todas as abas: de
  * qual repositório (valor da coluna de agrupamento do Painel) e em qual etapa
  * estão as tarefas. Fica gravado por conexão + database. Se as concluídas
- * aparecem é assunto das abas (Abertas, Concluídas, Todas).
+ * aparecem é assunto das abas (Para fazer, Concluídas, Todas).
  */
 export type NotionTaskScope = {
   /** Repositório escolhido no seletor (ou no cartão do Painel); `null` = todos. */
