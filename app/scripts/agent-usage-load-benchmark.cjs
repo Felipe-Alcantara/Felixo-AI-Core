@@ -41,7 +41,8 @@
  *
  * Uso: `npm run benchmark:agent-usage -- --mode=sim --accounts=50 [--limit=4]
  *   [--latency=30] [--fail=25] [--hang=0] [--deadline=90000] [--rounds=1] [--check] [--json] [--out=arquivo]`
- * ou `npm run benchmark:agent-usage -- --mode=live [--provider=claude|codex] [--runs=5]`.
+ * ou `npm run benchmark:agent-usage -- --mode=live [--provider=claude|codex] [--runs=5] [--deadline=ms]`
+ * (no modo live, `--deadline` é o prazo de cada consulta).
  *
  * `--rounds=N` repete o Atualizar e conta quem o teto deixou sem resposta em cada rodada; latência,
  * laço de eventos e memória continuam sendo só os da primeira.
@@ -62,6 +63,7 @@ const { runBufferedCommand } = require('../electron/services/official-cli-servic
 const { queryClaudeUsage } = require('../electron/services/claude-usage-query.cjs')
 const { queryCodexStatus } = require('../electron/services/codex-status-query.cjs')
 const { CODEX_LAUNCH_SPACING_MS } = require('../electron/services/codex-launch-gate.cjs')
+const { getAgentUsageSource } = require('../electron/services/agent-usage-sources.cjs')
 const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const DEFAULT_ACCOUNTS = 50
@@ -191,24 +193,34 @@ const runExec = (file, args) =>
 /** Processos descendentes de `rootPid` (nome, bytes residentes e o pico deles), sem o próprio amostrador. */
 async function sampleDescendants(rootPid) {
   const text = process.platform === 'win32'
-    ? await runExec('powershell', ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | ForEach-Object { '{0},{1},{2},{3},{4}' -f $_.ProcessId,$_.ParentProcessId,$_.WorkingSetSize,$_.PeakWorkingSetSize,$_.Name }"])
+    ? await runExec('powershell', ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | ForEach-Object { '{0},{1},{2},{3},{4},{5}' -f $_.ProcessId,$_.ParentProcessId,$_.WorkingSetSize,$_.PeakWorkingSetSize,[long]$_.CreationDate.Ticks,$_.Name }"])
     : await runExec('ps', ['-A', '-o', 'pid=,ppid=,rss=,rss=,comm='])
   const rows = []
   for (const line of text.split(/\r?\n/)) {
     const match = process.platform === 'win32'
-      ? /^(\d+),(\d+),(\d+),(\d+),(.+)$/.exec(line.trim())
-      : /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(.+)$/.exec(line)
+      ? /^(\d+),(\d+),(\d+),(\d+),(\d+),(.+)$/.exec(line.trim())
+      : /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)()\s+(.+)$/.exec(line)
     if (!match) continue
     const bytes = Number(match[3]) * (process.platform === 'win32' ? 1 : 1024)
     // O Windows guarda o pico de cada processo (em KB), que vale mais que a amostra do instante;
     // o `ps` não guarda, e lá o pico é a própria amostra.
-    rows.push({ pid: Number(match[1]), ppid: Number(match[2]), bytes, peakBytes: Number(match[4]) * 1024, name: match[5].trim() })
+    rows.push({ pid: Number(match[1]), ppid: Number(match[2]), bytes, peakBytes: Number(match[4]) * 1024, created: Number(match[5]), name: match[6].trim() })
   }
   const children = new Map()
   for (const row of rows) (children.get(row.ppid) ?? children.set(row.ppid, []).get(row.ppid)).push(row)
+  // O Windows reusa PID: um "filho" mais velho que o pai é órfão de outro processo, que
+  // teve o mesmo número, e a árvore dele inteira entraria na conta.
+  const createdOf = new Map(rows.map((row) => [row.pid, row.created]))
   const found = []
   const stack = [rootPid]
-  while (stack.length) for (const row of children.get(stack.pop()) ?? []) { found.push(row); stack.push(row.pid) }
+  while (stack.length) {
+    const parent = stack.pop()
+    for (const row of children.get(parent) ?? []) {
+      if (row.created < (createdOf.get(parent) ?? 0)) continue
+      found.push(row)
+      stack.push(row.pid)
+    }
+  }
   return found.filter((row) => !/^(powershell|pwsh|ps)(\.exe)?$/i.test(row.name))
 }
 
@@ -253,7 +265,7 @@ function writeFakeCli(dir) {
   return file
 }
 
-async function runLive(runs, provider) {
+async function runLive(runs, provider, timeoutMs) {
   if (process.env.CI) throw new Error('O modo live não roda no CI (CI definido).')
   if (runs < 1) throw new Error('--runs precisa ser pelo menos 1.')
   const account = process.env.FELIXO_USAGE_LIVE_ACCOUNT === '1'
@@ -267,8 +279,8 @@ async function runLive(runs, provider) {
     const tree = watchTree(20)
     const startedAt = performance.now()
     const reply = provider === 'codex'
-      ? await queryCodexStatus({ env: account ? {} : { CODEX_HOME: dir }, readScreen: false })
-      : await queryClaudeUsage({ env: account ? {} : { CLAUDE_CONFIG_DIR: dir } })
+      ? await queryCodexStatus({ env: account ? {} : { CODEX_HOME: dir }, readScreen: false, timeoutMs })
+      : await queryClaudeUsage({ env: account ? {} : { CLAUDE_CONFIG_DIR: dir }, timeoutMs })
     const ms = Math.round(performance.now() - startedAt)
     await tree.stop()
     // Só o veredito e a frase fixa da falha: os números de uso não saem daqui. No Codex com
@@ -276,7 +288,8 @@ async function runLive(runs, provider) {
     const message = provider === 'codex' && account && !reply.ok ? 'a consulta falhou' : reply.message ?? null
     results.push({ ok: reply.ok, message, ms, processes: tree.peak.processes, peakMb: tree.peak.processPeakMegabytes, samples: tree.peak.samples })
   }
-  removeTreeSync(dir)
+  // A pasta sai no fim do processo (`apagarAoSair`): o app-server do Codex ainda pode
+  // estar fechando aqui, e no Windows apagar agora dá EBUSY.
   return { mode: 'live', provider, account: account ? 'login do sistema' : 'perfil vazio', runs: results, machine: { cpus: os.availableParallelism(), totalMemoryMb: Math.round(os.totalmem() / 1_048_576), platform: process.platform, node: process.version } }
 }
 
@@ -490,7 +503,8 @@ function printHuman(result, failures) {
 async function main() {
   const options = parseArgs(process.argv.slice(2))
   if (options.mode === 'live') {
-    const live = await runLive(options.runs, options.provider)
+    // Sem `--deadline`, o prazo é o que o app dá a essa consulta.
+    const live = await runLive(options.runs, options.provider, options.deadline ?? getAgentUsageSource(options.provider).liveTimeoutMs)
     if (options.out) fs.writeFileSync(options.out, JSON.stringify(live, null, 2))
     console.log(JSON.stringify(live, null, 2))
     return
