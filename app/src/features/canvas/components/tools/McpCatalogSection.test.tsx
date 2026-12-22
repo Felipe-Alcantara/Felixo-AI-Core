@@ -8,6 +8,7 @@ import type { McpCatalogEntry, McpCatalogItem } from '../../services/mcp-catalog
 // As entradas de verdade que acompanham o app, para a tela ser testada com o que a pessoa vê.
 const require = createRequire(import.meta.url)
 const FETCH = require('../../../../../resources/mcp-catalogo/fetch.json') as McpCatalogEntry
+const FILESYSTEM = require('../../../../../resources/mcp-catalogo/filesystem.json') as McpCatalogEntry
 const OBS = require('../../../../../resources/mcp-catalogo/obs.json') as McpCatalogEntry
 const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
@@ -229,6 +230,26 @@ describe('catálogo de MCPs (tela)', () => {
     await clicar('Abrir Projetos')
     expect(pedidos).toEqual(['projects'])
     expect(api.prepare).not.toHaveBeenCalled()
+  })
+
+  it('"Filesystem", no catálogo ou na busca do registro, leva às pastas do agente sem instalar nada', async () => {
+    const oficial = { name: FILESYSTEM.felixo.origem.registroOficial!, title: 'Filesystem', description: 'x', version: '2.5.0', publicadoEm: '', obsoleto: false, curadoComo: 'filesystem' }
+    const { api } = montar({
+      list: vi.fn(async () => ({ ok: true, items: [{ entrada: FILESYSTEM, instalado: false, compativel: true }] })),
+      search: vi.fn(async () => ({ ok: true, resultados: [oficial], proximo: null })),
+    })
+    await act(async () => {})
+    expect(screen.getByRole('list', { name: 'Catálogo: Sistema' }).textContent).toContain('Filesystem · função do app')
+    expect(screen.getByRole('button', { name: 'Abrir Presets de agente' })).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Nome do servidor no registro oficial'), { target: { value: 'filesystem' } })
+    await clicar('Buscar')
+    await clicar('Abrir a versão curada de Filesystem')
+    expect(screen.getByText(/Pastas que este agente pode usar/)).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Instalação de Filesystem' })).toBeNull()
+    expect(api.prepare).not.toHaveBeenCalled()
+    await clicar('Voltar ao catálogo')
+    expect(screen.getByRole('list', { name: 'Catálogo: Sistema' })).toBeTruthy()
   })
 
   it('desinstalar confirma e diz o que fazer fora do app', async () => {

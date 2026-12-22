@@ -1244,8 +1244,9 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `github`, `obs` e `zernio`, e duas que só explicam
-por que o app não oferece o serviço (`tipo: "recusado"`): `fetch` e `google-flow`.
+instalador. Hoje há as entradas `github`, `obs` e `zernio`, a `filesystem`, que leva
+a uma função do app (`tipo: "nativo"`), e duas que só explicam por que o app não
+oferece o serviço (`tipo: "recusado"`): `fetch` e `google-flow`.
 O `motivo` da `google-flow` diz que Higgsfield e ElevenLabs ainda não estão no
 catálogo: ajuste quando entrarem.
 O processo principal lê a pasta (`mcp-catalog.cjs`), instala por tipo
