@@ -30,6 +30,16 @@ test('toda entrada que acompanha o app passa no validador', () => {
   }
 })
 
+test('agente dado como não suportado não pode estar em quem recebe o MCP', () => {
+  const comAgente = (observacao) =>
+    comDefeito((_, felixo) => {
+      felixo.schemaVersao = 2
+      felixo.agentes = [{ id: 'claude' }, { id: 'gemini', observacao }]
+    })
+  assert.match(comAgente('Não suportado: exige registro de cliente.'), /lista "gemini" como não suportado/)
+  assert.equal(comAgente('Não recebe este servidor: o app liga o navegador que ele já traz.'), '')
+})
+
 test('os padrões do contrato são os mesmos do registro que entrega o MCP', () => {
   const felixo = esquema.definitions.felixo.properties
   assert.equal(felixo.id.pattern, ID_PATTERN.source)

@@ -77,6 +77,13 @@ function regrasCruzadas(entrada, { id, pasta }) {
     erros.push('felixo.ferramentasComConfirmacao não pode repetir felixo.ferramentasLiberadas.')
   }
 
+  // Quem está em `agentes` recebe o MCP: dado como não suportado, o agente fica fora da lista.
+  for (const agente of felixo.agentes ?? []) {
+    if (/^\s*não (é )?(suportad[oa]|funciona)/i.test(agente.observacao ?? '')) {
+      erros.push(`felixo.agentes lista "${agente.id}" como não suportado: tire da lista.`)
+    }
+  }
+
   // O código do projeto vai na url; a lista de liberadas é de onde sai o que só o Claude recebe.
   if (felixo.projeto && (felixo.transporte !== 'http' || !felixo.ferramentasLiberadas)) {
     erros.push('felixo.projeto só vale para transporte "http" com felixo.ferramentasLiberadas.')

@@ -52,8 +52,7 @@
     "sistemas": ["win32", "darwin", "linux"],
     "agentes": [
       { "id": "claude", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
-      { "id": "codex", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
-      { "id": "gemini", "observacao": "Não suportado: o Gemini CLI 0.76 exige clientId ou registro dinâmico de cliente, e a ElevenLabs não oferece nenhum dos dois ao app." }
+      { "id": "codex", "observacao": "Login em um MCP entregue pelo app ainda não medido." }
     ],
     "ferramentasQueAgemFora": [
       "creative_generate_speech",
