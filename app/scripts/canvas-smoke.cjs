@@ -2521,12 +2521,14 @@ const SESSIONS = [
     // roteirizada; o app é morto sem aviso e reaberto no mesmo perfil isolado (`launch --reuse-profile`).
     letter: 'M',
     failureName: 'canvas-smoke-failure-retomada',
-    summary: 'lista de conversas da faixa de retomada no cartão e na gaveta; retomada depois de uma queda: aviso na ordem das ligações, Retomar 4 por vez, Agora não e volta do chat sem aviso',
+    summary: 'retomada depois de uma queda: aviso na ordem das ligações, Retomar 4 por vez, Agora não e volta do chat sem aviso; lista de conversas da faixa de retomada no cartão e na gaveta',
     env: { ...CONTAS_SESSION_ENV, CODEX_HOME: CONVERSAS_CODEX_HOME },
     run: async (page, reabrir) => {
-      const capturar = (nome) => page.screenshot({ path: visualOutputPath(`conversas-${nome}.png`) })
-      await checarListaDeConversas({ page, checarMontagem, capturar, timeoutMs: 30_000 })
-      await checarRetomadaDepoisDaQueda({ page, reabrir, estadoDaSessao: readState, checarMontagem, timeoutMs: 30_000 })
+      // A queda troca a página; a lista roda depois, na instância reaberta, para não mexer no que veio antes.
+      let atual = page
+      await checarRetomadaDepoisDaQueda({ page, reabrir: async () => (atual = await reabrir()), estadoDaSessao: readState, checarMontagem, timeoutMs: 30_000 })
+      const capturar = (nome) => atual.screenshot({ path: visualOutputPath(`conversas-${nome}.png`) })
+      await checarListaDeConversas({ page: atual, checarMontagem, capturar, timeoutMs: 30_000 })
     },
   },
   {

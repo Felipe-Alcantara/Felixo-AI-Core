@@ -1,7 +1,7 @@
 'use strict'
 
 /**
- * Sessão M do smoke do canvas, antes da queda: a lista de "Escolher outra
+ * Sessão M do smoke do canvas, depois da queda: a lista de "Escolher outra
  * conversa…" no cartão e na gaveta. O histórico é de mentira (rollouts num
  * CODEX_HOME temporário) e a CLI é a roteirizada: nenhuma conversa real é lida.
  * A retomada pelo ID é conferida pelo `pty:session` que o processo principal
