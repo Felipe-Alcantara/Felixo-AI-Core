@@ -62,6 +62,8 @@ type Harness = {
   encerrar: () => void
   /** Saída da CLI antes do fim; sem ela o encerramento cai no ramo "encerrou sem produzir saída". */
   emitirSaida: (data: string) => void
+  /** Segura as próximas gravações de contexto até a função devolvida ser chamada. */
+  segurarGravacao: () => () => void
   /** Ids passados a `contextFiles.release`: o fim da sessão tira os arquivos dela da pasta viva. */
   liberacoes: string[]
   /** Nomes passados a `contextFiles.markPathTyped`, na ordem. */
@@ -90,6 +92,7 @@ async function createHarness(): Promise<Harness> {
   const dados: Array<(event: { sessionId: string; data: string }) => void> = []
   let sessaoId = ''
   let encerrada = false
+  let porta: Promise<void> = Promise.resolve()
 
   ;(globalThis as { window?: unknown }).window = {
     navigator: { platform: 'Linux x86_64' },
@@ -120,7 +123,10 @@ async function createHarness(): Promise<Harness> {
         kill: async () => ({ ok: true }),
       },
       contextFiles: {
+        // Sem a ponte que conta as leituras o bloco não cobra o "não leu" no fim.
+        onReadStatus: () => () => {},
         write: async (params: ContextWrite) => {
+          await porta
           if (contextMode === 'falha') return { ok: false, message: 'diretório de contexto indisponível' }
           contextWrites.push({ kind: params.kind, insertion: params.insertion, content: params.content })
           return { ok: true, name: `felixo-context-${contextWrites.length}-${params.kind}.txt`, commandPath: COMMAND_PATH }
@@ -163,6 +169,13 @@ async function createHarness(): Promise<Harness> {
     },
     emitirSaida: (data) => {
       for (const listener of dados) listener({ sessionId: sessaoId, data })
+    },
+    segurarGravacao: () => {
+      let soltar = () => {}
+      porta = new Promise((resolve) => {
+        soltar = resolve
+      })
+      return soltar
     },
     liberacoes,
     marcacoes,
@@ -643,7 +656,36 @@ describe('sessão encerrada antes da leitura do contexto', () => {
     await flush()
 
     expect(harness.ptyWrites).toEqual([])
+    expect(harness.marcacoes).toEqual([])
     expect(harness.liberacoes).toHaveLength(1)
+    expect(harness.store.getSnapshot('contexto-inicial')?.contextWarning).toContain('não há registro de que o agente leu')
+  })
+
+  it('CLI que sai enquanto o contexto é gravado: o bloco continua encerrado, avisa e não deixa arquivo na pasta viva', async () => {
+    harness = await createHarness()
+    const soltarGravacao = harness.segurarGravacao()
+    harness.store.ensure('sai-cedo', {
+      command: 'claude',
+      args: [],
+      cwd: '/tmp/projeto',
+      initialText: 'Contexto inicial do canvas. '.repeat(40),
+    })
+    await flush()
+    harness.emitirSaida('Claude Code: opção desconhecida\r\n')
+    await flush()
+    harness.encerrar()
+    await flush()
+    soltarGravacao()
+    await flush()
+    await flush()
+
+    expect(harness.contextWrites).not.toEqual([])
+    expect(harness.store.getSnapshot('sai-cedo')?.activity).toBe('exited')
+    expect(harness.store.getSnapshot('sai-cedo')?.contextWarning).toContain('não há registro de que o agente leu')
+    expect(harness.ptyWrites).toEqual([])
+    expect(harness.marcacoes).toEqual([])
+    // Uma liberação no fim do processo e outra para o que foi gravado depois dele.
+    expect(harness.liberacoes).toEqual(['canvas:sai-cedo', 'canvas:sai-cedo'])
   })
 })
 

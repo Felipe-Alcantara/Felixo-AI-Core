@@ -1264,6 +1264,14 @@ export class TerminalSessionStore {
           void this.prepareInitialText(session).then(() => {
             if (session.disposed) return
 
+            // A CLI pode sair enquanto o contexto é gravado: o bloco continua encerrado e avisa,
+            // e o que foi gravado depois da liberação do fim sai da pasta viva.
+            if (session.snapshot.exitCode !== undefined) {
+              this.update(session, unreadContextPatch(session))
+              void window.felixo?.contextFiles?.release({ sessionId: session.ptySessionId })
+              return
+            }
+
             this.markWorking(session)
 
             // Nada de delay calculado para adivinhar quando a CLI está pronta:

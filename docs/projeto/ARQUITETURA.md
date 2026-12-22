@@ -3074,7 +3074,9 @@ sessão e tira cada um quando chega o sinal de leitura. Se um terminal de agente
 sai com sobra, o bloco avisa que não há registro de leitura (um sinal que chega
 depois do fim tira o aviso). O texto fala em registro porque o agente que leu mas
 não pôde gravar o sinal cai no mesmo aviso. As duas regras ficam em
-`terminal-context-reads.ts`.
+`terminal-context-reads.ts`. Se o processo sai enquanto o contexto inicial ainda
+está sendo gravado, o store põe o aviso e libera os arquivos quando a gravação
+termina, sem voltar o bloco para "trabalhando".
 
 ### Identidade das inserções de prompt
 
