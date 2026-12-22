@@ -19,7 +19,7 @@ import { focusWasLost, getFocusableElements, tabTrapTarget } from '../services/k
 import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
 import type { CanvasAgentQuestion } from '../types'
 
-/** A região do canvas: para onde o foco vai se quem o tinha antes da pergunta saiu da página. */
+/** A região do canvas: para onde o foco vai se quem o tinha antes da pergunta saiu da página (no chat não há). */
 const CANVAS_REGION_SELECTOR = '[data-felixo-region="canvas"]'
 
 /** O que o tratamento de tecla precisa do evento (o do React e o nativo servem). */
@@ -31,9 +31,9 @@ type KeyEventLike = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKe
 /**
  * Diálogo global para perguntas que um agente faz com `felixo perguntar`.
  *
- * É global (montado no CanvasView), não um painel de ferramenta: quem
- * perguntou está BLOQUEADO esperando a resposta, então a pergunta precisa
- * aparecer na frente da pessoa mesmo sem ela ter aberto nada. Só um humano
+ * É global (montado no App, por cima do canvas e do chat), não um painel de
+ * ferramenta: quem perguntou está BLOQUEADO esperando a resposta, então a pergunta
+ * precisa aparecer na frente da pessoa mesmo sem ela ter aberto nada. Só um humano
  * responde — clicando numa opção ou com as teclas 1–4; Esc dispensa.
  * O texto da pergunta vem do agente e é mostrado como texto puro.
  *

@@ -5,6 +5,7 @@ import { PerformanceModeProvider } from './features/shared/performance/Performan
 import { HardwareNotices } from './features/shared/hardware/HardwareNotices'
 import { SystemDesignLoginNotice } from './features/shared/system-design/SystemDesignLoginNotice'
 import { AgentBrowserRequestCard } from './features/canvas/components/AgentBrowserRequestCard'
+import { AgentQuestionDialog } from './features/canvas/components/AgentQuestionDialog'
 import { AgentWebpageActCard } from './features/canvas/components/AgentWebpageActCard'
 import { AgentWebpageInspectCard } from './features/canvas/components/AgentWebpageInspectCard'
 import { LinkChooserHost } from './features/shared/links/LinkChooserHost'
@@ -89,6 +90,9 @@ function App() {
           <AgentWebpageInspectCard />
           {/* Clicar e digitar (`felixo browser click`/`type`): a pessoa abre uma sessão curta por bloco. */}
           <AgentWebpageActCard />
+          {/* Pergunta de agente (`felixo perguntar`): quem perguntou está bloqueado,
+              então ela aparece nas duas telas. */}
+          <AgentQuestionDialog />
           {/* Configurações: diálogo por cima das duas telas, aberto por `openSettings`. */}
           <SettingsDialogHost />
         </div>

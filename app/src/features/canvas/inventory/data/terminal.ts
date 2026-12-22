@@ -1003,7 +1003,7 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/components/AccountSwitchDialog.test.tsx' },
     ],
     gaps: [],
-    overlap: 'fixed inset-0 z-65 com fundo bg-black/50, montado no CanvasView; cobre canvas, gaveta, painéis e os outros diálogos (z 60), e fica abaixo dos menus de link (z 70); o card do tutorial fica inert por baixo. Pega o foco no painel (tabIndex -1), toma-o de volta de um diálogo aberto depois, prende o Tab, é nokey e camada flutuante (clicar nele não fecha a gaveta solta). Não redimensiona (bloqueante, max-w-md).',
+    overlap: 'fixed inset-0 z-65 com fundo bg-black/50, montado no App (aparece no canvas e no chat); cobre canvas, gaveta, painéis e os outros diálogos (z 60), e fica abaixo dos menus de link (z 70); o card do tutorial fica inert por baixo. Pega o foco no painel (tabIndex -1), toma-o de volta de um diálogo aberto depois, prende o Tab, é nokey e camada flutuante (clicar nele não fecha a gaveta solta). Não redimensiona (bloqueante, max-w-md).',
   },
   {
     id: 'approval-panel',

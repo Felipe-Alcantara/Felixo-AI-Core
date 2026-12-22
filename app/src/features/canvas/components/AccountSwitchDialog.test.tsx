@@ -277,11 +277,11 @@ describe('AccountSwitchDialog com a pergunta de um agente aberta', () => {
       },
     }
     const b = ligar()
-    // Mesma ordem do CanvasView: a pergunta vem antes no DOM.
+    // Mesma ordem do App: a pergunta vem depois, no DOM, dos diálogos da tela.
     const tela = (troca: boolean) => (
       <>
-        <AgentQuestionDialog />
         {troca && <AccountSwitchDialog binding={b} />}
+        <AgentQuestionDialog />
       </>
     )
     const { rerender } = render(tela(ordem === 'antes'))

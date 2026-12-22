@@ -355,8 +355,8 @@ esperando um clique — so registra e devolve na hora, apontando pra
 
 ## Painel de aprovacoes pendentes (ApprovalPanel)
 
-Fila unica do que espera a pessoa, montada no CanvasView ao lado do
-`AgentQuestionDialog`. Nao decide nada sozinho: `useApprovalQueue` reaproveita
+Fila unica do que espera a pessoa, montada no CanvasView. Nao decide nada
+sozinho: `useApprovalQueue` reaproveita
 `useProviderSwitchRequests` (decisoes do orquestrador e das CLIs: permissao,
 teto de custo, troca de provedor e de conta; `cli:provider-switch:*`) e as
 perguntas de agente (`canvas:list-questions`), e `buildApprovalQueue` ordena do
@@ -460,8 +460,9 @@ que serve Codex, Claude e Gemini.
 
 `agent-question-ipc-handlers.cjs` guarda a pergunta como pedido pendente e so
 a resolve quando a pessoa clica no `AgentQuestionDialog` (global no
-CanvasView: quem perguntou esta bloqueado, entao o dialogo nao pode depender
-de um painel aberto). O renderer manda apenas o INDICE da opcao; o texto
+`App`, por cima do canvas e do chat: quem perguntou esta bloqueado, entao o
+dialogo nao pode depender de um painel aberto nem da tela em que a pessoa esta).
+O renderer manda apenas o INDICE da opcao; o texto
 devolvido ao agente vem do pedido gravado, nunca do que chega do renderer.
 De 2 a 4 opcoes, limites de tamanho em `agent-requests.cjs`. A CLI ao
 contrario de `canvas escrever`, BLOQUEIA ate responderem (5 min): codigo 0 =
