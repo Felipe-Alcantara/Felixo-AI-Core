@@ -104,7 +104,7 @@ repetida: repetir mascararia o vermelho que importa.
 
 A página da run mostra o veredito na primeira linha, a tabela das rodadas e a saída do npm das
 tentativas que falharam. Log, relatório JSON e resumo ficam no artefato
-`ciclo-instalacao-<cli>-<origem>` (30 dias), também quando a run passa.
+`ciclo-instalacao-<cli>-<origem>-<sistema>` (30 dias), também quando a run passa.
 
 ## Controles negativos
 
@@ -168,6 +168,11 @@ produção toma as decisões de verdade.
 | `windows-latest`, controle de infra (run 39800353973) | `infra` em 15 s por tentativa; o passo todo levou 3 min 47 s | `infra` em 15 s por tentativa |
 | `windows-latest`, app instalado pelo NSIS do v0.1.486 (run 40012434715) | não roda | ciclo `ok` em **46,9 s** (9,1 / 3,7 / 0,1 / 34,1 s); o NSIS silencioso levou 34 s (182 MB, npm 11.21.1 em `resources/npm-runtime`); job de 2 min 24 s |
 | `windows-latest`, controle `controle_npm` (run 40013209966) | não roda | `regressao` nas rodadas 1 e 4, 48,1 s; só o job `instalado` ficou vermelho |
+
+Nos três sistemas (run 51027508264, 22/12/2026, commit `f8ca5c2d`), o `claude` pela fonte terminou em
+`ok`, com o job inteiro (checkout, `npm ci` e ciclo, sem a fila) em **34 s** no `ubuntu-latest`, **51 s**
+no `macos-latest` e 1 min 48 s no `windows-latest`. Por isso o gatilho de push ficou nos três: o
+job do macOS custa menos que o do Windows.
 
 O job inteiro do gemini levou 5 min na run normal e perto de 7 na de controle de regressão; o
 `timeout-minutes` (30 no job, 25 no passo) cobre o pior caso legítimo, que é o de infra com 3

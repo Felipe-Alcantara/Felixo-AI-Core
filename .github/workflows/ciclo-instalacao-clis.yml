@@ -268,7 +268,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: ciclo-instalacao-${{ matrix.cli }}-${{ matrix.origem }}
+          name: ciclo-instalacao-${{ matrix.cli }}-${{ matrix.origem }}-${{ matrix.os }}
           path: |
             ${{ runner.temp }}/ciclo-${{ matrix.cli }}-${{ matrix.origem }}/log.txt
             ${{ runner.temp }}/ciclo-${{ matrix.cli }}-${{ matrix.origem }}/relatorio.json
