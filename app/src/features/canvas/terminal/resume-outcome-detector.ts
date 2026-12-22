@@ -159,6 +159,11 @@ export const RESUME_ONBOARDING_PHRASES: readonly { phrase: string; providers: re
       providers: ['claude'],
       measuredIn: 'Claude Code 2.1.327, `--resume <id>` com CLAUDE_CONFIG_DIR novo (escolha do tema, primeira tela)',
     },
+    {
+      phrase: 'Yes, I trust this folder',
+      providers: ['claude'],
+      measuredIn: 'Claude Code 2.1.355, `--resume <id>` numa pasta não confiada: pergunta a confiança antes de conferir o ID',
+    },
   ])
 
 /**

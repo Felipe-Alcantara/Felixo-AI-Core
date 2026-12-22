@@ -249,8 +249,8 @@ export const CODEX_RELAUNCH_NEW_CONVERSATION_NOTICE =
 const RESUME_FAILURE_WINDOW_MS = 30000
 
 /**
- * A janela quando a CLI abriu numa tela de configuração inicial (o tema do
- * Claude numa pasta de configuração nova): a retomada só começa depois de a
+ * A janela quando a CLI abriu numa tela inicial (no Claude, o tema numa pasta
+ * de configuração nova ou a confiança na pasta): a retomada só começa depois de a
  * pessoa responder, então o relógio de 30 s e a "primeira tecla" não valem.
  */
 const RESUME_ONBOARDING_WINDOW_MS = 5 * 60 * 1000
@@ -3533,11 +3533,10 @@ export class TerminalSessionStore {
    *   digitando, um envio do canvas). Dali em diante o que aparece responde a ela, não à
    *   retomada — um "faça login" depois da primeira mensagem é problema da
    *   conta, que a vigia de contas já trata, e a conversa foi, sim, retomada.
-   *   Exceção: se a CLI abriu numa tela de configuração inicial (o tema do
-   *   Claude numa pasta de configuração nova), responder a ela não é a primeira
-   *   mensagem; a janela segue aberta por `RESUME_ONBOARDING_WINDOW_MS`, e a
-   *   ausência da conversa é reconhecida depois do onboarding. A tela de
-   *   confiança na pasta, sozinha, ainda fecha a janela (não foi medida).
+   *   Exceção: se a CLI abriu numa tela inicial (no Claude, o tema numa pasta
+   *   de configuração nova ou a confiança na pasta), responder a ela não é a
+   *   primeira mensagem; a janela segue aberta por `RESUME_ONBOARDING_WINDOW_MS`,
+   *   e a ausência da conversa é reconhecida depois da resposta.
    * - o reconhecimento: avisa uma vez só.
    */
   private watchResumeOutcome(session: Session, data: string): void {
