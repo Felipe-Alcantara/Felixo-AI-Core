@@ -35,9 +35,9 @@ describe('preset v2', () => {
   it('é a versão 2, ida e volta sem perder campo, e o v1 continua importando igual', () => {
     expect(AGENT_PRESET_VERSION).toBe(2)
     const volta = parsePresetFile(serializePreset(COMPLETO), 'p1')
-    expect(volta).toEqual({ ok: true, preset: COMPLETO, yoloDesligado: false })
+    expect(volta).toEqual({ ok: true, preset: COMPLETO, yoloDesligado: false, pedePastas: [] })
     const v1 = JSON.stringify({ format: 'felixo-agent-preset', version: 1, preset: { ...BASE, id: undefined } })
-    expect(parsePresetFile(v1, 'p1')).toEqual({ ok: true, preset: BASE, yoloDesligado: false })
+    expect(parsePresetFile(v1, 'p1')).toEqual({ ok: true, preset: BASE, yoloDesligado: false, pedePastas: [] })
   })
 
   it('preset sem os campos novos não ganha nenhum', () => {
@@ -74,7 +74,7 @@ describe('preset v2', () => {
   it('parar nas ações de risco nasce desligado, só liga com true e viaja no arquivo', () => {
     expect(normalizePreset({ ...BASE, execution: { confirmRisky: 'sim' } })).not.toHaveProperty('execution')
     const protegido = { ...BASE, execution: { confirmRisky: true as const } }
-    expect(parsePresetFile(serializePreset(protegido), 'p1')).toEqual({ ok: true, preset: protegido, yoloDesligado: false })
+    expect(parsePresetFile(serializePreset(protegido), 'p1')).toEqual({ ok: true, preset: protegido, yoloDesligado: false, pedePastas: [] })
   })
 
   it('um arquivo importado não introduz comando nem variável de ambiente', () => {
