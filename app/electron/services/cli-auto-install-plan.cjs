@@ -42,8 +42,9 @@ function getAutoInstallableClis(catalog) {
  * quando não existe, está incompleta ou tem versão anterior ao `latest` que o
  * registry acabou de devolver. Falhas continuam limitadas ao mesmo alvo e à
  * mesma versão do app para não repetir uma instalação quebrada a cada abertura;
- * um novo `latest` libera uma nova tentativa. A cópia incompleta é exceção: ela não
- * abre, então toda abertura do app tenta consertá-la, com falha registrada ou não.
+ * um novo `latest` libera uma nova tentativa. Falha de rede não entra nesse limite.
+ * A cópia incompleta é exceção: ela não abre, então toda abertura do app tenta
+ * consertá-la, com falha registrada ou não.
  *
  * @param {object} options
  * @param {Array<{ id: string, name: string }>} options.catalog
@@ -145,7 +146,8 @@ function allDetected(detections) {
 
 function hasFailedForVersion(state, id, appVersion, latestVersion) {
   const attempt = state?.[id]
-  if (!attempt || attempt.version !== appVersion || attempt.ok !== false) {
+  // Falha de rede (`network`) não é "já tentei": a CLI volta à fila.
+  if (!attempt || attempt.version !== appVersion || attempt.ok !== false || attempt.network) {
     return false
   }
 
@@ -283,10 +285,13 @@ function summarizeAutoInstall(progress) {
       state: 'error',
       message: [
         missing.length > 0 ? `Não foi possível instalar: ${missing.map((item) => item.name).join(', ')}.` : '',
-        ...failed.map((item) => item.message),
-        missing.length > 0
-          ? 'Confira a internet e clique em "Tentar de novo".'
-          : 'Você não precisa fazer nada: o app tenta de novo quando sair outra versão.',
+        // Sem rede várias CLIs dizem a mesma frase; uma vez basta.
+        ...new Set(failed.map((item) => item.message)),
+        missing.length === 0
+          ? 'Você não precisa fazer nada: o app tenta de novo quando sair outra versão.'
+          : missing.every((item) => item.awaitsNetwork)
+            ? ''
+            : 'Confira a internet e clique em "Tentar de novo".',
       ]
         .filter(Boolean)
         .join(' '),
