@@ -1023,6 +1023,24 @@ Arquivo `.csv` ou `.xls` não abre: peça ao agente para converter num `.xlsx` n
 Feche a planilha no Excel antes de pedir mudanças nela. A pasta limita só este
 MCP: o agente continua com as ferramentas de arquivo dele.
 
+#### Word e PowerPoint (sem precisar do Office)
+
+Cria e edita arquivos `.docx` e `.pptx`. Não pede conta, chave nem pagamento, e
+não precisa do Office, de Python nem de Node. Depois de **Instalar**:
+
+1. Clique em **Escolher pasta** e aponte onde ficam os documentos que os agentes
+   podem usar. Este MCP só abre arquivos dali; pasta de rede e o disco inteiro não
+   são aceitos. Para trocar de pasta depois, use **Reinstalar**.
+2. **Testar** e **Concluir**. Depois escolha **Word e PowerPoint** em **MCPs do
+   agente**, ou abra o preset **Apresentação a partir de uma fonte de fatos**, que
+   já o recebe.
+
+Os formatos antigos `.doc` e `.ppt` não abrem: salve no formato novo antes. Feche
+o documento no Word ou no PowerPoint antes de pedir mudanças nele. A pasta limita
+só este MCP: o agente continua com as ferramentas de arquivo dele. O servidor é o
+[OfficeAgent.NET](https://github.com/ilia-sokolov/OfficeAgent.NET), um projeto
+novo da comunidade, em versão fixa e conferida.
+
 #### Microsoft 365 (Outlook, OneDrive e Agenda, só leitura)
 
 O agente lê e-mail, agenda e arquivos do OneDrive de uma conta Outlook.com,

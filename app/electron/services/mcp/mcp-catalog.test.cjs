@@ -204,6 +204,39 @@ test('Excel só liga preso à pasta escolhida no seletor, e os três agentes a r
   for (const injecao of [claude, codex, gemini]) injecao.dispose()
 })
 
+test('Word e PowerPoint recebem a pasta por variável, nos três agentes, e leem a configuração só do próprio programa', async () => {
+  const { catalog, userData, registry, chamadas } = montar({ platformName: 'linux', arch: 'arm64' })
+  const documentos = path.join(userData, 'Documentos do agente é')
+  fs.mkdirSync(documentos)
+
+  assert.deepEqual(await catalog.preparar('office'), { ok: true })
+  const [{ plano, pasta }] = chamadas.instalar
+  assert.match(plano.pacote, /officeagent-mcp-linux-arm64\.tar\.gz$/)
+  assert.equal(plano.comando, 'officeagent-mcp-linux-arm64/officeagent-mcp')
+  await assert.rejects(catalog.concluir('office'), /Escolha a pasta/)
+  await catalog.escolherPasta('office', async () => documentos)
+  const salvo = await catalog.concluir('office')
+
+  const RAIZ = 'OfficeAgent__FileSystemConnections__0__RootPath'
+  assert.deepEqual(salvo.args, ['--stdio'])
+  assert.equal(salvo.env[RAIZ], documentos)
+  assert.equal(salvo.env.DOTNET_CONTENTROOT, pasta)
+  assert.equal(salvo.env.OfficeAgent__AllowCreation, 'true')
+
+  const build = createMcpInjection({ registry, userData })
+  const claude = build({ ids: ['office'], providerId: 'claude', sessionId: 'c' })
+  assert.equal(JSON.parse(fs.readFileSync(claude.args[1], 'utf8')).mcpServers.office.env[RAIZ], documentos)
+  const codex = build({ ids: ['office'], providerId: 'codex', sessionId: 'x', env: { CODEX_HOME: path.join(userData, 'codex') } })
+  assert.ok(codex.args.find((arg) => arg.startsWith('mcp_servers.office.env=')).includes(`${RAIZ}=${JSON.stringify(documentos)}`))
+  const casa = path.join(userData, 'pessoa')
+  fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+  fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+  const gemini = build({ ids: ['office'], providerId: 'gemini', sessionId: 'g', env: { GEMINI_CLI_HOME: casa } })
+  const settings = JSON.parse(fs.readFileSync(path.join(gemini.env.GEMINI_CLI_HOME, '.gemini', 'settings.json'), 'utf8'))
+  assert.equal(settings.mcpServers.office.env[RAIZ], documentos)
+  for (const injecao of [claude, codex, gemini]) injecao.dispose()
+})
+
 test('Microsoft 365: só liga depois do login, com o acesso numa pasta do app para os três agentes, sem enviar nem apagar', async () => {
   const logins = []
   const { catalog, userData, registry, chamadas } = montar({

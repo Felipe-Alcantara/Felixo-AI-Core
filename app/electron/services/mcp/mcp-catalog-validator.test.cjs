@@ -112,6 +112,17 @@ test('a árvore travada do Excel fixa a 2.0.0 com o hash da wheel da release; pa
   assert.match(validarEntrada(remota, { id: 'zernio', pasta: PASTA }).join(), /transporte "stdio"/)
 })
 
+test('Word e PowerPoint: a pasta vai por argumento ou por variável, nunca os dois nem nenhum', () => {
+  const com = (pasta) => {
+    const entrada = ler('office.json')
+    entrada.felixo.pasta = pasta
+    return validarEntrada(entrada, { id: 'office', pasta: PASTA }).join()
+  }
+  assert.equal(com({ pergunta: 'Qual pasta?', variavel: 'RAIZ' }), '')
+  assert.match(com({ pergunta: 'Qual pasta?' }), /oneOf/)
+  assert.match(com({ pergunta: 'Qual pasta?', variavel: 'RAIZ', argumento: '--allow-dir' }), /oneOf/)
+})
+
 test('login por QR exige passos e quem está com o celular; OAuth exige escopos e passos', () => {
   const qr = comDefeito((_, felixo) => (felixo.autorizacao = { tipo: 'qr' }))
   assert.match(qr, /falta o campo "passos"/)

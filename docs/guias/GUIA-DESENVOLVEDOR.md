@@ -1317,7 +1317,7 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `context7`, `elevenlabs`, `excel`, `github`, `godaddy`, `microsoft-365`, `obs`, `stripe` e
+instalador. Hoje há as entradas `context7`, `elevenlabs`, `excel`, `github`, `godaddy`, `microsoft-365`, `obs`, `office`, `stripe` e
 `zernio`; a `filesystem` e a `registro-br`, que levam a uma função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
 (`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
@@ -1365,7 +1365,7 @@ campos com a versão 1 é erro:
 | `ferramentasBloqueadas` | Ferramentas que o agente nunca recebe (a `elevenlabs` tira apagar, publicar para pessoas e clonar voz). Viram `ferramentasForaDaSessao` no cadastro: saem da sessão nas três CLIs, mesmo no yolo, e o MCP não é gravado na configuração global delas |
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
-| `pasta` | O MCP só liga preso a uma pasta: `pergunta`, `argumento` (ex.: `--allow-dir`) e, se houver, `somenteLeitura`. Só com `stdio` |
+| `pasta` | O MCP só liga preso a uma pasta: `pergunta`, mais `argumento` (ex.: `--allow-dir`) ou `variavel` (nome da variável de ambiente), e, se houver, `somenteLeitura`. Só com `stdio` |
 | `navegador` | `true` em MCP de navegador (`npm`): ao instalar, o app acrescenta `--browser` (Edge no Windows, Chrome, ou o Chromium baixado por `install-browser` na pasta da instalação) e `--output-dir` nos dados do app |
 
 O que o contrato genérico não faz para o OBS está em `obs-mcp.cjs`: com a
@@ -1379,7 +1379,7 @@ terminal, `comConfirmacao` (`github-mcp.cjs`) os devolve, com o programa atrás 
 stdio que segura a chamada até a pessoa clicar em **Permitir** na pergunta do app (a fila do `felixo perguntar`).
 Qualquer outro caminho que use o cadastro continua sem essas ferramentas.
 
-`instalacao.tipo: "binario"` baixa um executável, ou um `.zip`/`.tar.gz` de release (o `github` usa o do `github/github-mcp-server`), confere o `sha256` e só então abre o pacote.
+`instalacao.tipo: "binario"` baixa um executável, ou um `.zip`/`.tar.gz` de release (o `github` usa o do `github/github-mcp-server`), confere o `sha256` e só então abre o pacote. Se o programa vier numa pasta dentro do pacote, `comando` diz o caminho (`officeagent-mcp-win-x64/officeagent-mcp`). O ambiente fixo é o do item de `packages` com o mesmo endereço e, sem um, o do primeiro; `{pastaDoPrograma}` num valor vira a pasta onde o programa ficou.
 
 `instalacao.tipo: "wheel"` instala um `.whl` fora do PyPI: endereço https,
 `sha256`, `arvoreTravada` e `python`; o wheel entra com `--no-deps` sobre a
@@ -1400,12 +1400,17 @@ impõe além do schema:
 
 Em entrada com `pasta`, quem abre o seletor é o processo principal
 (`mcp-catalog:pick-folder`): a tela nunca informa um caminho. `testar` e `concluir`
-recusam sem a pasta e a acrescentam aos argumentos; pasta de rede e raiz de disco
-não são aceitas. No `excel`, `EXCEL_FILES_PATH` vai vazia e
+recusam sem a pasta e a acrescentam aos argumentos ou ao ambiente; pasta de rede
+e raiz de disco não são aceitas. No `excel`, `EXCEL_FILES_PATH` vai vazia e
 `EXCEL_MCP_ALLOW_VBA_WRITE` vai `0`, para variável herdada do sistema não abrir
 outra pasta nem ligar a escrita de macro. Ao subir a versão dele, refaça a árvore
 travada, troque o `sha256` e confira os nomes das ferramentas em
-`ferramentasQueAgemFora` (a 2.0 renomeou todas).
+`ferramentasQueAgemFora` (a 2.0 renomeou todas). No `office` (OfficeAgent.NET), a
+pasta vai em `OfficeAgent__FileSystemConnections__0__RootPath` e
+`DOTNET_CONTENTROOT` aponta para a pasta do programa, porque o .NET lê o
+`appsettings.json` de onde é aberto e um projeto poderia acrescentar outra pasta.
+Ao subir a versão, troque os seis endereços e `sha256` (o `SHA256SUMS` da release)
+e confira os nomes das ferramentas.
 
 Login opcional: `autorizacao.tipo: "nenhuma"` com `passos` mostra **Entrar na sua
 conta (opcional)**, e o segredo entra com `obrigatorio: false` (o `context7`).

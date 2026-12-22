@@ -1,0 +1,111 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ilia-sokolov/officeagent",
+  "title": "Word e PowerPoint",
+  "description": "Criar e editar arquivos .docx e .pptx no computador, sem o Office.",
+  "version": "1.4.1",
+  "repository": { "url": "https://github.com/ilia-sokolov/OfficeAgent.NET", "source": "github" },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/ilia-sokolov/OfficeAgent.NET/releases/download/v1.4.1/officeagent-mcp-win-x64.zip",
+      "version": "1.4.1",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "OfficeAgent__FileSystemConnections__0__ConnectionId", "description": "Nome que o agente usa para a pasta.", "value": "documents" },
+        { "name": "OfficeAgent__FileSystemConnections__0__AllowedExtensions__0", "description": "Só Word e PowerPoint.", "value": ".docx" },
+        { "name": "OfficeAgent__FileSystemConnections__0__AllowedExtensions__1", "description": "Só Word e PowerPoint.", "value": ".pptx" },
+        { "name": "OfficeAgent__AllowCreation", "description": "Permite criar arquivos novos, sem sobrescrever os existentes.", "value": "true" },
+        { "name": "OfficeAgent__AllowInlineContent", "description": "Documento trafegando inteiro pela conversa: desligado.", "value": "false" },
+        { "name": "OfficeAgent__ReviewApp", "description": "Tela de revisão que os agentes de terminal não mostram: desligada.", "value": "false" },
+        { "name": "DOTNET_CONTENTROOT", "description": "Sem isto, um appsettings.json do projeto aberto poderia liberar outra pasta.", "value": "{pastaDoPrograma}" }
+      ]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "office",
+    "nome": "Word e PowerPoint",
+    "categoria": "escritorio/documentos",
+    "origem": {
+      "oficial": false,
+      "licenca": "MIT",
+      "mantenedor": "ilia-sokolov (OfficeAgent.NET, projeto da comunidade)",
+      "registroOficial": "io.github.ilia-sokolov/officeagent"
+    },
+    "instalacao": {
+      "tipo": "binario",
+      "pacote": "https://github.com/ilia-sokolov/OfficeAgent.NET/releases/download/v1.4.1/officeagent-mcp-win-x64.zip",
+      "versao": "1.4.1",
+      "sha256": "d59fbc1d68f916c7ea8362097fa35803f0b09a05b309a7577c9b7c70d5378447",
+      "comando": "officeagent-mcp-win-x64/officeagent-mcp",
+      "args": ["--stdio"],
+      "porSistema": {
+        "win32-x64": {
+          "pacote": "https://github.com/ilia-sokolov/OfficeAgent.NET/releases/download/v1.4.1/officeagent-mcp-win-x64.zip",
+          "sha256": "d59fbc1d68f916c7ea8362097fa35803f0b09a05b309a7577c9b7c70d5378447",
+          "comando": "officeagent-mcp-win-x64/officeagent-mcp"
+        },
+        "win32-arm64": {
+          "pacote": "https://github.com/ilia-sokolov/OfficeAgent.NET/releases/download/v1.4.1/officeagent-mcp-win-arm64.zip",
+          "sha256": "65a7063b10fff341c83f2d9aae032188815547b69a9a87066d9aef8e8ab864ea",
+          "comando": "officeagent-mcp-win-arm64/officeagent-mcp"
+        },
+        "darwin-x64": {
+          "pacote": "https://github.com/ilia-sokolov/OfficeAgent.NET/releases/download/v1.4.1/officeagent-mcp-osx-x64.tar.gz",
+          "sha256": "27cd3c09d8714479d9369b8cae7ac14f0f544fb5a5ff729b97a95e336c89062c",
+          "comando": "officeagent-mcp-osx-x64/officeagent-mcp"
+        },
+        "darwin-arm64": {
+          "pacote": "https://github.com/ilia-sokolov/OfficeAgent.NET/releases/download/v1.4.1/officeagent-mcp-osx-arm64.tar.gz",
+          "sha256": "90b80b5a07dbe6e05856de3197d3d7ea474d87d6f28b9c084b7c7f1aaa8c2a11",
+          "comando": "officeagent-mcp-osx-arm64/officeagent-mcp"
+        },
+        "linux-x64": {
+          "pacote": "https://github.com/ilia-sokolov/OfficeAgent.NET/releases/download/v1.4.1/officeagent-mcp-linux-x64.tar.gz",
+          "sha256": "6d2568bbd325f5c02743c331cd02d8078e30f24cad2b77e169a4f0a928fed7ea",
+          "comando": "officeagent-mcp-linux-x64/officeagent-mcp"
+        },
+        "linux-arm64": {
+          "pacote": "https://github.com/ilia-sokolov/OfficeAgent.NET/releases/download/v1.4.1/officeagent-mcp-linux-arm64.tar.gz",
+          "sha256": "2d67ffa5bf9bb799ee029b43f2323e7c4617220d000a5070cd5f88fd8c83b70c",
+          "comando": "officeagent-mcp-linux-arm64/officeagent-mcp"
+        }
+      }
+    },
+    "pasta": {
+      "pergunta": "Em qual pasta ficam os documentos que os agentes podem usar?",
+      "variavel": "OfficeAgent__FileSystemConnections__0__RootPath"
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "nenhuma" },
+    "segredos": [],
+    "preRequisitos": [
+      "Arquivos .docx e .pptx. Os formatos antigos .doc e .ppt não abrem: salve no formato novo antes",
+      "Feche o documento no Word ou no PowerPoint antes de pedir mudanças nele",
+      "Internet na instalação (download de cerca de 50 MB)"
+    ],
+    "saude": { "tipo": "ferramenta", "ferramenta": "list_connections" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login." }
+    ],
+    "ferramentasQueAgemFora": ["apply_plan", "edit_document", "edit_documents", "refresh_document"],
+    "riscos": [
+      "O agente pode reescrever ou apagar conteúdo dos documentos da pasta escolhida.",
+      "O PowerPoint não tem alteração controlada: mudança em apresentação vale direto no arquivo.",
+      "Documentos recebidos de terceiros podem conter instruções escondidas para o agente.",
+      "O que o agente lê vai para o serviço de IA, e a pasta limita este MCP, não as outras ferramentas do agente.",
+      "Projeto pequeno e novo (de 2026), de um mantenedor."
+    ],
+    "desinstalacao": { "pastas": ["userData/mcp/servidores/office"], "foraDoApp": ["A pasta oculta .officeagent que o servidor cria na pasta escolhida (lista dos documentos que o agente abriu)"] },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/ilia-sokolov/OfficeAgent.NET",
+      "https://github.com/ilia-sokolov/OfficeAgent.NET/releases/tag/v1.4.1"
+    ]
+  }
+}
