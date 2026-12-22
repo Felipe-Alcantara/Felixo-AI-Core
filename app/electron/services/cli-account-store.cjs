@@ -181,6 +181,7 @@ function createCliAccountStore({
   forgetChainAccount = null,
   mergeAccountReferences = null,
   mirror = null,
+  platformName = process.platform,
 } = {}) {
   if (!userData) {
     throw new Error('createCliAccountStore requer userData.')
@@ -1131,13 +1132,29 @@ function createCliAccountStore({
       throw new Error('A conta selecionada pertence a outro provedor.')
     }
 
-    return buildProfileEnv({
+    const env = buildProfileEnv({
       providerId: account.providerId,
       profileDir: getProfileDir(userData, account.providerId, account.id),
       secret: usesSecret(account) ? getAccountSecret(account.id, readSecrets()) : undefined,
       homeDir,
       authKind: account.authKind,
     })
+    if (platformName === 'win32' && env.USERPROFILE) createAppData(env.USERPROFILE)
+    return env
+  }
+
+  /**
+   * Conta com outra pasta pessoal: o Windows procura `AppData` dentro dela, e sem essas pastas o
+   * Edge e o Chrome que o agente abre (MCP de navegador) caem na partida.
+   */
+  function createAppData(home) {
+    for (const pasta of ['Local', 'Roaming']) {
+      try {
+        fileSystem.mkdirSync(path.join(home, 'AppData', pasta), { recursive: true })
+      } catch {
+        // O terminal abre do mesmo jeito; só o navegador do agente não.
+      }
+    }
   }
 
   /**
