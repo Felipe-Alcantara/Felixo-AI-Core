@@ -23,7 +23,7 @@
  * de sobreposição do inventário do canvas (sessão H, avisos de hardware ligados)
  * ficam em `canvas-smoke-sobreposicoes.cjs`. As janelas destacadas (terminal e
  * Página Web em janela própria, com recarga) ficam em `canvas-smoke-janelas.cjs`
- * (sessão L, com a CLI roteirizada; só com FELIXO_SMOKE_SESSOES=L). O envio em
+ * (sessão L, com a CLI roteirizada). O envio em
  * massa (só os marcados recebem) e a gaveta dividida (2 e 4 agentes: foco, zoom
  * e fechar painel) ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem). A lista
  * de conversas da faixa de retomada fica em `canvas-smoke-conversas.cjs`
@@ -145,7 +145,7 @@ const PROMPTS_SESSION_ENV = { ...CONTAS_SESSION_ENV, ...ambienteDaImagem() }
 // Sessão F: a mesma CLI roteirizada, tocando as gravações reais de CLI.
 const LEITURA_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_TERMINAL_RECORDINGS: RECORDINGS_DIR }
 const SESSOES = new Set(
-  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,M,N,O,P,Q,R,S').split(',').map((sessao) => sessao.trim().toUpperCase()),
+  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S').split(',').map((sessao) => sessao.trim().toUpperCase()),
 )
 const rodar = (sessao) => SESSOES.has(sessao)
 const DEVTOOLS_LAUNCH_TIMEOUT_MS = 60_000
