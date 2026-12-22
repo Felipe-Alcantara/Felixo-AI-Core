@@ -21,10 +21,21 @@ function toCount(value) {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
 }
 
+function cleanRates(rates) {
+  if (!rates || typeof rates !== 'object') return null
+  const clean = {}
+  for (const key of TOKEN_FIELDS) {
+    if (typeof rates[key] === 'number' && rates[key] >= 0 && Number.isFinite(rates[key])) clean[key] = rates[key]
+  }
+  // Sem entrada e saída o custo seria subestimado em silêncio.
+  return clean.input !== undefined && clean.output !== undefined ? clean : null
+}
+
 /**
  * Valida o arquivo de preços. Formato:
  * `{ source, asOf, currency: 'USD', models: { '<prefixo do modelo>': { input, output, cacheRead, cacheWrite5m, cacheWrite1h } } }`
- * com valores em dólar por milhão de tokens. Sem `source` e `asOf` o arquivo é recusado: preço sem
+ * com valores em dólar por milhão de tokens. Um modelo pode ter `longPrompt`, com `overTokens` e as mesmas
+ * tarifas, para o pedido cujo prompt (com o cache) passa desse tamanho. Sem `source` e `asOf` o arquivo é recusado: preço sem
  * origem e data é o que esta task proíbe.
  *
  * @returns {{ source: string, asOf: string, currency: 'USD', models: Record<string, Record<string, number>> } | null}
@@ -36,13 +47,12 @@ function parsePricing(raw) {
   if (raw.currency !== 'USD' || !raw.models || typeof raw.models !== 'object') return null
   const models = {}
   for (const [prefix, rates] of Object.entries(raw.models)) {
-    if (!prefix || !rates || typeof rates !== 'object') continue
-    const clean = {}
-    for (const key of ['input', 'output', 'cacheRead', 'cacheWrite5m', 'cacheWrite1h']) {
-      if (typeof rates[key] === 'number' && rates[key] >= 0 && Number.isFinite(rates[key])) clean[key] = rates[key]
-    }
-    // Sem entrada e saída o custo seria subestimado em silêncio.
-    if (clean.input !== undefined && clean.output !== undefined) models[prefix] = clean
+    const clean = prefix ? cleanRates(rates) : null
+    if (!clean) continue
+    const overTokens = rates.longPrompt?.overTokens
+    const longPrompt = cleanRates(rates.longPrompt)
+    if (Number.isInteger(overTokens) && overTokens > 0 && longPrompt) clean.longPrompt = { overTokens, ...longPrompt }
+    models[prefix] = clean
   }
   return { source: raw.source.trim(), asOf: raw.asOf, currency: 'USD', models }
 }
@@ -118,6 +128,7 @@ async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
   for (const root of roots) listJsonl(path.join(root, 'projects'), files)
   const seen = new Map()
   const rows = new Map()
+  const ratesByModel = new Map()
   let filesRead = 0
   for (const file of files) {
     try {
@@ -161,8 +172,12 @@ async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
         // shortcut: dia em UTC (como o carimbo da conversa), trocar por fuso local se o Felipe pedir.
         const day = new Date(time).toISOString().slice(0, 10)
         const name = project ?? path.basename(path.dirname(file))
-        const id = `${day}\u0000${name}\u0000${message.model}`
-        const row = rows.get(id) ?? { day, project: name, model: message.model, messages: 0, input: 0, output: 0, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0 }
+        if (!ratesByModel.has(message.model)) ratesByModel.set(message.model, ratesFor(pricing, message.model))
+        const base = ratesByModel.get(message.model)
+        // A faixa é do pedido, não da soma do dia: por isso o pedido longo ganha linha própria.
+        const long = base?.longPrompt !== undefined && tokens.input + tokens.cacheRead + tokens.cacheWrite5m + tokens.cacheWrite1h > base.longPrompt.overTokens
+        const id = `${day}\u0000${name}\u0000${message.model}\u0000${long}`
+        const row = rows.get(id) ?? { rates: long ? base.longPrompt : base, day, project: name, model: message.model, messages: 0, input: 0, output: 0, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0 }
         row.messages += 1
         for (const field of TOKEN_FIELDS) row[field] += tokens[field]
         rows.set(id, row)
@@ -177,8 +192,7 @@ async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
   const unpricedModels = new Set()
   const result = [...rows.values()]
     .sort((a, b) => a.day.localeCompare(b.day) || a.project.localeCompare(b.project) || a.model.localeCompare(b.model))
-    .map((row) => {
-      const rates = ratesFor(pricing, row.model)
+    .map(({ rates, ...row }) => {
       if (!rates) unpricedModels.add(row.model)
       return { ...row, costUsd: rates ? costOf(rates, row) : null }
     })

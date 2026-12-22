@@ -196,7 +196,9 @@ retomada. Nunca sai texto, título nem caminho. O preço vem da **tabela de pre�
 `{ "source": "<origem>", "asOf": "AAAA-MM-DD", "currency": "USD", "models": { "<prefixo do modelo>":
 { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite5m": 0, "cacheWrite1h": 0 } } }` (dólar por milhão de
 tokens; `source` e `asOf` são obrigatórios, senão o arquivo é ignorado). Para modelo fora da tabela, a aba mostra
-os tokens e "sem preço", nunca zero. Dia em UTC. IPC: `agent-usage:claude-cost-history`.
+os tokens e "sem preço", nunca zero. Um modelo pode ter `"longPrompt"` (`overTokens` e as mesmas tarifas) para o
+pedido cujo prompt, com o cache, passa desse tamanho, como o Haiku 5.5 acima de 100 mil tokens. Dia em UTC.
+IPC: `agent-usage:claude-cost-history`.
 
 **Preços de modelos e assinaturas (aba Preços).** Lista o preço por API de cada modelo (por milhão
 de tokens de entrada, saída e cache), as assinaturas que dão acesso a ele, e o preço de cada assinatura,

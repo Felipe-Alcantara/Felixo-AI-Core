@@ -86,6 +86,26 @@ test('versão nova não herda o preço da antiga; data e janela de 1 milhão con
   }
 })
 
+test('pedido com prompt acima do limite do modelo paga a faixa de prompt longo, contando o cache', async () => {
+  const longPrompt = { overTokens: 100_000, input: 5, output: 10, cacheRead: 0.5 }
+  const pricing = parsePricing({ source: 's', asOf: '2026-01-01', currency: 'USD', models: { 'claude-h': { input: 1, output: 2, cacheRead: 0.1, longPrompt } } })
+  const curto = message('m1', 'claude-h', { input_tokens: 100_000, output_tokens: 1_000_000 })
+  const longo = message('m2', 'claude-h', { input_tokens: 1, cache_read_input_tokens: 1_000_000, output_tokens: 3 })
+  const root = makeRoot({
+    // A contagem final de saída vem numa linha posterior e continua na faixa do pedido.
+    'p/a.jsonl': [line(curto), line(longo), line({ ...longo, message: { ...longo.message, usage: { ...longo.message.usage, output_tokens: 1_000_000 } } })],
+  })
+  try {
+    const { rows } = await scanClaudeUsage({ roots: [root], pricing })
+    assert.deepEqual(rows.map((row) => [row.messages, row.costUsd.toFixed(6)]).sort(), [
+      [1, '10.500005'],
+      [1, '2.100000'],
+    ])
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('sem preço configurado, só tokens e custo nulo; sinceMs filtra por data', async () => {
   const root = makeRoot({
     'p/a.jsonl': [line(message('m1', 'modelo-a', { input_tokens: 3, output_tokens: 4 })), line({ ...message('m2', 'modelo-a', { input_tokens: 100 }), timestamp: '2025-01-01T00:00:00.000Z' })],

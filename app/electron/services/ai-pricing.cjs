@@ -73,6 +73,14 @@ function baseItem(raw, idPattern) {
   return item
 }
 
+/** Faixa mais cara do pedido longo (Haiku 5.5): vale quando o prompt passa de `overTokens`. */
+function longPromptTier(raw) {
+  if (!Number.isInteger(raw?.overTokens) || raw.overTokens <= 0) return null
+  const tier = { overTokens: raw.overTokens }
+  for (const key of PRICE_KEYS) tier[key] = price(raw[key])
+  return tier.input === null || tier.output === null ? null : tier
+}
+
 /** Cotação: real e yuan por dólar dentro de faixas plausíveis, com data e fonte. */
 function parseRate(raw) {
   const brl = raw?.brlPerUsd
@@ -102,6 +110,9 @@ function parseAiPricing(raw) {
     if (!item || seen.has(item.id)) continue
     seen.add(item.id)
     for (const key of PRICE_KEYS) item[key] = price(entry[key])
+    // Só em dólar: a conversão de yuan não percorre a faixa.
+    const longPrompt = item.currency === 'USD' ? longPromptTier(entry.longPrompt) : null
+    if (longPrompt) item.longPrompt = longPrompt
     models.push(item)
   }
   const subscriptions = []
@@ -223,6 +234,7 @@ function toCostPricing(table, origin) {
     if (model.input === null || model.output === null) continue
     const rates = { input: model.input, output: model.output }
     for (const key of ['cacheRead', 'cacheWrite5m', 'cacheWrite1h']) if (model[key] !== null) rates[key] = model[key]
+    if (model.longPrompt) rates.longPrompt = model.longPrompt
     models[model.id] = rates
   }
   return { source: origin === 'online' ? 'tabela de preços online do Felixo AI Core' : 'tabela de preços embutida no app', asOf: table.asOf, currency: 'USD', models }

@@ -199,9 +199,10 @@ test('guarda por uma hora e só baixa de novo com force', async () => {
 })
 
 test('toCostPricing leva só modelos com entrada e saída e mantém as tarifas de cache que existem', () => {
-  const parsed = parseAiPricing(table('2026-11-18', [model('a', { cacheRead: 0.1 }), model('b', { input: null })]))
+  const longPrompt = { overTokens: 100000, input: 5, output: 10, cacheRead: 0.5, cacheWrite5m: 6, cacheWrite1h: 10 }
+  const parsed = parseAiPricing(table('2026-11-18', [model('a', { cacheRead: 0.1 }), model('b', { input: null }), model('c', { longPrompt })]))
   const pricing = toCostPricing(parsed, 'reserva')
-  assert.deepEqual(pricing.models, { a: { input: 1, output: 2, cacheRead: 0.1 } })
+  assert.deepEqual(pricing.models, { a: { input: 1, output: 2, cacheRead: 0.1 }, c: { input: 1, output: 2, longPrompt } })
   assert.equal(pricing.asOf, '2026-11-18')
   assert.match(pricing.source, /embutida/)
 })
