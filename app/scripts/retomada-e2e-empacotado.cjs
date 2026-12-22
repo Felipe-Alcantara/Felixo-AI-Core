@@ -246,7 +246,7 @@ async function principal() {
     registrar('codex ausente: resumeFailure=expired persistida e faixa no bloco')
 
     // Codex, conversa no disco: o redesenho no terminal prova que o `resume <id>` rodou.
-    await esperar('conversa do disco redesenhada pelo Codex', () => textoDoBloco('e2e-codex-disco', '.xterm-rows'), (t) => t.includes(TITULO_CODEX), 120_000)
+    await esperar('conversa do disco redesenhada pelo Codex', () => textoDoBloco('e2e-codex-disco', '.felixo-node-preview .font-mono'), (t) => t.includes(TITULO_CODEX), 120_000)
 
     // Conversa no disco: retomada exata, sem falha, sem conversa nova e sem trocar o ID.
     await dormir(20_000)
