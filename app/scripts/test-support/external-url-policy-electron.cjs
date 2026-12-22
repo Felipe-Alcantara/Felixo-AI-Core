@@ -10,6 +10,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { domainToASCII } = require('node:url')
 const { app, BrowserWindow } = require('electron')
 const ts = require('typescript')
 
@@ -23,6 +24,13 @@ const policyJson = require('../../electron/services/external-url-policy.json')
 const { casos } = require('../../electron/services/external-url-policy.cases.json')
 
 const AMOSTRAS = 20_000
+
+// O Chromium traz uma tabela de caracteres mais nova que a do Node do Electron. O host com um caractere que o
+// Node nem sabe codificar é recusado no main (falha fechada, com aviso na tela) e não é defeito da política.
+const caractereNovoDemaisParaONode = (url) =>
+  new URL(url).hostname
+    .split('.')
+    .some((label) => label.startsWith('xn--') && domainToASCII(punycode.decode(label.slice(4))) === '')
 
 // Divergências já conhecidas de Punycode não canônico: o main aceita e o
 // renderer recusa (falha fechada). O teste cobra que continuem assim.
@@ -142,6 +150,7 @@ async function medir(pagina) {
   const entradas = entradasDoFuzz()
   const doRenderer = await noChromium(entradas)
   const recusadosPeloMain = []
+  let semTabelaNoNode = 0
   const soOMain = []
   let aprovadosNoChromium = 0
   entradas.forEach((entrada, i) => {
@@ -151,7 +160,8 @@ async function medir(pagina) {
       aprovadosNoChromium += 1
       // O que o renderer manda abrir é o `url` dele, não o texto original.
       if (!main.ok || !mainPolicy.classifyExternalUrl(renderer.url).ok) {
-        recusadosPeloMain.push({ entrada, url: renderer.url })
+        if (caractereNovoDemaisParaONode(renderer.url)) semTabelaNoNode += 1
+        else recusadosPeloMain.push({ entrada, url: renderer.url })
       }
     } else if (main.ok) {
       soOMain.push({ entrada, motivo: renderer.reason, url: main.url })
@@ -179,6 +189,7 @@ async function medir(pagina) {
       total: entradas.length,
       aprovadosNoChromium,
       recusadosPeloMain: recusadosPeloMain.slice(0, 20),
+      semTabelaNoNode,
       soOMain: { total: soOMain.length, exemplos: soOMain.slice(0, 40) },
     },
     idn: { total: idn.length, divergente: idnDivergente },

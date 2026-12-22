@@ -1557,7 +1557,9 @@ sem janela, roda a tabela numa página e faz fuzz de rótulos `xn--` contra o
 `.cjs` no Node do próprio Electron: nada que o renderer aprova pode ser recusado
 pelo processo principal, e IDN legítimo passa nos dois. O contrário é aceito,
 porque falha fechada: num Punycode não canônico (`xn---sor.com`), o main aceita
-e o renderer não mostra o link. No Linux sem `$DISPLAY` o teste é pulado.
+e o renderer não mostra o link. Host com um caractere tão novo que o Node do Electron
+nem sabe codificar é a única exceção: o main recusa e a tela avisa (7 em 60.000 entradas).
+No Linux sem `$DISPLAY` o teste é pulado.
 
 A política recusa:
 

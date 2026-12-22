@@ -45,6 +45,7 @@ test('política de URL no Chromium: tabela, fuzz de xn-- e IDN contra o processo
   assert.deepEqual(tabela.renderer, [], 'casos da tabela que o Chromium decide diferente')
   assert.deepEqual(tabela.main, [], 'casos da tabela que o Node do Electron decide diferente')
   assert.deepEqual(fuzz.recusadosPeloMain, [], 'o Chromium aprovou e o main recusa')
+  assert.ok(fuzz.semTabelaNoNode < 50, `${fuzz.semTabelaNoNode} hosts com caractere que só o Chromium conhece`)
   // Sem isto, um carregador que recusasse tudo passaria.
   assert.ok(fuzz.aprovadosNoChromium > 1000, `só ${fuzz.aprovadosNoChromium} aprovadas no Chromium`)
   assert.deepEqual(idn.divergente, [], 'IDN legítimo precisa ser aprovado pelos dois, com a mesma URL')
