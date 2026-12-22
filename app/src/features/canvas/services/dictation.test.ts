@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_DICTATION_SHORTCUT,
   IDLE,
+  OPENAI_PRICING_CHECKED_AT,
   OPENAI_TRANSCRIPTION_USD_PER_MINUTE,
   describeDictationCost,
   describeMicrophoneError,
@@ -125,11 +126,22 @@ describe('dictationReducer', () => {
 describe('describeDictationCost — o que a pessoa lê antes de gravar pela nuvem', () => {
   it('na OpenAI, com o modelo na tabela, diz o preço por minuto e o teto de uma gravação', () => {
     expect(describeDictationCost({ baseUrl: 'https://api.openai.com/v1', model: 'whisper-1' })).toBe(
-      'O ditado envia o áudio para api.openai.com (modelo whisper-1), que cobra US$ 0,0060 por minuto (tabela da OpenAI de 15/11/2026). Cada gravação vai até 1 min 30 s: no máximo US$ 0,0090.',
+      `O ditado envia o áudio para api.openai.com (modelo whisper-1), que cobra US$ 0,0060 por minuto (tabela da OpenAI de ${OPENAI_PRICING_CHECKED_AT}). Cada gravação vai até 1 min 30 s: no máximo US$ 0,0090.`,
     )
     expect(describeDictationCost({ baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini-transcribe' })).toMatch(
       /US\$ 0,0030 por minuto/,
     )
+  })
+  it('a tabela de preço foi conferida há no máximo 90 dias', () => {
+    // Depende do relógio de propósito: é o aviso de que a tabela fixa envelheceu.
+    const [day, month, year] = OPENAI_PRICING_CHECKED_AT.split('/').map(Number)
+    const age = Math.floor((Date.now() - Date.UTC(year, month - 1, day)) / 86_400_000)
+    const howTo =
+      `Preço da transcrição conferido em ${OPENAI_PRICING_CHECKED_AT}: releia https://developers.openai.com/api/docs/pricing e ` +
+      'ajuste a tabela e OPENAI_PRICING_CHECKED_AT em dictation.ts (e o preço citado no GUIA-USUARIO.md, em Ditado por voz).'
+    expect(age, howTo).toBeLessThanOrEqual(90)
+    // Data no futuro é erro de digitação e calaria o aviso (-1 cobre o fuso).
+    expect(age, howTo).toBeGreaterThanOrEqual(-1)
   })
   it('outro provedor ou modelo fora da tabela não ganha preço inventado', () => {
     const groq = describeDictationCost({ baseUrl: 'https://api.groq.com/openai/v1', model: 'whisper-large-v3' })

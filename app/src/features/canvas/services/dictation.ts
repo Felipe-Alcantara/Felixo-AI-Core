@@ -159,8 +159,10 @@ export function dictationReducer(state: DictationState, action: DictationAction)
 
 /**
  * Preço da OpenAI por minuto de áudio, lido em
- * https://developers.openai.com/api/docs/pricing em 15/11/2026. Outro provedor
+ * https://developers.openai.com/api/docs/pricing na data abaixo. Outro provedor
  * (ou modelo fora da lista) não ganha número inventado: o texto manda conferir.
+ * A OpenAI não publica esse preço por API: `dictation.test.ts` falha 90 dias
+ * depois da data, para alguém reler a página.
  */
 export const OPENAI_TRANSCRIPTION_USD_PER_MINUTE: Readonly<Record<string, number>> = Object.freeze({
   'whisper-1': 0.006,
@@ -169,7 +171,7 @@ export const OPENAI_TRANSCRIPTION_USD_PER_MINUTE: Readonly<Record<string, number
   'gpt-transcribe': 0.0045,
   'gpt-4o-transcribe-diarize': 0.006,
 })
-export const OPENAI_PRICING_CHECKED_AT = '15/11/2026'
+export const OPENAI_PRICING_CHECKED_AT = '22/12/2026'
 
 function formatDuration(ms: number): string {
   const total = Math.round(ms / 1000)
