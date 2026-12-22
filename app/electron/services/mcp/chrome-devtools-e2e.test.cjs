@@ -69,7 +69,7 @@ function abrir(server) {
   return { usar, iniciar, fechar: () => killProcessTree({ pid: child.pid, platformName: process.platform }) }
 }
 
-test('Chrome DevTools de verdade: saúde com captura, console, cookie apagado, file: recusado e dois agentes juntos', { skip, timeout: 80_000 }, async () => {
+test('Chrome DevTools de verdade: saúde com captura, console, cookie apagado, medição e Lighthouse, file: recusado e dois agentes juntos', { skip, timeout: 180_000 }, async () => {
   const pagina = http.createServer((_pedido, resposta) => {
     resposta.writeHead(200, { 'content-type': 'text/html', 'set-cookie': 'sessao=SEGREDO-DO-COOKIE; Path=/' })
     resposta.end('<!doctype html><title>e2e</title><script>console.log("linha-do-console")</script>')
@@ -96,6 +96,14 @@ test('Chrome DevTools de verdade: saúde com captura, console, cookie apagado, f
     const pedido = await agente.usar('get_network_request', { reqid: Number(lista.match(/reqid=(\d+)/)[1]) })
     assert.match(pedido.texto, /cookie/i)
     assert.equal(pedido.texto.includes('SEGREDO-DO-COOKIE'), false, pedido.texto)
+
+    // As duas ferramentas que o preset "Auditor de site" manda usar.
+    const medicao = await agente.usar('performance_start_trace', { reload: true, autoStop: true })
+    assert.equal(medicao.erro, false, medicao.texto)
+    assert.match(medicao.texto, /LCP[\s\S]*CLS/)
+    const farol = await agente.usar('lighthouse_audit')
+    assert.equal(farol.erro, false, farol.texto)
+    assert.match(farol.texto, /Accessibility[\s\S]*SEO/)
 
     assert.equal((await agente.usar('new_page', { url: 'file:///C:/Windows/win.ini' })).erro, true)
   } finally {
