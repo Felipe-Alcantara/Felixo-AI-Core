@@ -180,7 +180,9 @@ async function startRegistry() {
   return { url: `http://127.0.0.1:${server.address().port}/`, failing, close: () => server.close() }
 }
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-npm-real-'))
+// Pasta real: no macOS o temporário é um link (/var -> /private/var), e o npm dá nome às sobras
+// pelo hash do caminho já resolvido.
+const work = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'felixo-npm-real-'))
 const savedEnv = { ...process.env }
 let registry
 
