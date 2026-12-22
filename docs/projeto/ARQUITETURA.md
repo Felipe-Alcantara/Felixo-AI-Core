@@ -960,6 +960,12 @@ uso normal. A bancada não inicia PTYs nem acessa arquivos persistidos; por isso
 seus nós leves e a equivalência da projeção não substituem a validação visual
 manual de links, labels, prompts, retomada e remoção no Canvas real.
 
+O custo da tela extra sai da mesma bancada, com o build de produção (`npx vite build`, depois
+`npx electron scripts/canvas-connection-performance.cjs --screens`): ela abre a tela extra de verdade
+(`CanvasScreens`), arrasta um bloco quadro a quadro com uma e com duas vistas, nos dois modos visuais, e
+mostra quadros por segundo e o tempo de cada passo (commit, estilo, layout e pintura). Sem Vite, para o
+React de desenvolvimento não pesar no número.
+
 ## Canvas e terminais
 
 - `CanvasView` compõe o quadro e persiste nós e conexões.
@@ -2942,7 +2948,8 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
   (`webpage-espelho`). O card do terminal é só estado e aparece nas duas; o xterm vivo continua sob a regra de dono único.
 - **Não feito (tasks abertas)**: o modo contínuo (vistas deslocadas pela posição real e pelo `scaleFactor` dos monitores, com
   "Enquadrar todos" pela união das telas), seleção por janela (hoje `selected` é do nó e vale nas duas), tela cheia por tela,
-  a medição de desempenho com duas vistas na bancada `?benchmark=canvas-connections` e a validação com dois monitores reais.
+  a tabela da medição de uma e duas vistas (a bancada já mede com `--screens`; falta rodar e registrar o número e a
+  decisão) e a validação com dois monitores reais.
 
 ## Janelas auxiliares (multijanela, mesmo renderer)
 
