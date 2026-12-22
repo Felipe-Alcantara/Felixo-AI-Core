@@ -174,6 +174,8 @@ const SMOKE_VOLUME_CHUNK_LINES = 1_000
 
 /** Claude esperando o limite: a continuação automática armada, e o que ele mostra depois do Esc. */
 const SMOKE_AUTO_CONTINUE_TRIGGER = '__felixo_smoke_continua_sozinho__'
+/** Liga e desliga o eco de cada escrita como ela chegou: o smoke confere o que foi junto e o que foi separado. */
+const SMOKE_WRITES_TRIGGER = '__felixo_smoke_escritas__'
 const autoContinueHistory = () => [
   readVocabularyPhrase('claude.limit.hit-5-hour-limit'),
   readVocabularyPhrase('claude.limit.set-to-continue-automatically'),
@@ -361,6 +363,7 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
   let line = ''
   let exited = false
   let autoContinue = null
+  let showWrites = false
 
   const output = createOutputQueue({
     emit: (data) => {
@@ -407,6 +410,9 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
       autoContinue = 'armed'
       output.push(SMOKE_AUTO_CONTINUE_ARMED, chunkDelayMs)
       return
+    } else if (trigger === SMOKE_WRITES_TRIGGER) {
+      showWrites = !showWrites
+      output.push(`[Felixo] escritas ${showWrites ? 'à vista' : 'escondidas'}\r\n`, chunkDelayMs)
     } else if (SMOKE_RECORDING_TRIGGER.test(trigger)) {
       const recording = readTerminalRecording(SMOKE_RECORDING_TRIGGER.exec(trigger)[1], recordingsDir)
       if (recording.ok) {
@@ -436,13 +442,11 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
 
   function handleInput(data) {
     // Cada escrita fica à vista: o smoke conta os Esc e prova que nada foi sem o clique.
-    if (autoContinue) {
-      if (autoContinue === 'armed' && data === '\u001b') {
-        autoContinue = 'cancelled'
-        output.push(SMOKE_AUTO_CONTINUE_CANCELLED, chunkDelayMs)
-      }
-      output.push(`[Felixo] recebido: ${JSON.stringify(data)}\r\n`, chunkDelayMs)
+    if (autoContinue === 'armed' && data === '\u001b') {
+      autoContinue = 'cancelled'
+      output.push(SMOKE_AUTO_CONTINUE_CANCELLED, chunkDelayMs)
     }
+    if (autoContinue || showWrites) output.push(`[Felixo] recebido: ${JSON.stringify(data)}\r\n`, chunkDelayMs)
     let index = 0
     while (index < data.length) {
       const char = data[index]
@@ -626,6 +630,7 @@ module.exports = {
   FAKE_CODEX_LOGIN_STATUS_OUTPUT,
   PROMPT,
   SMOKE_AUTO_CONTINUE_TRIGGER,
+  SMOKE_WRITES_TRIGGER,
   SMOKE_CRASH_TRIGGER,
   SMOKE_LINK_OUTPUTS,
   SMOKE_MOUSE_TRACKING_OUTPUTS,

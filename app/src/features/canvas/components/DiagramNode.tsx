@@ -10,6 +10,7 @@ import { useFileNodeDocument } from '../hooks/useFileNodeDocument'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import type { DiagramNodeData } from '../types'
 import { BlocoDestacavel } from './BlocoDestacavel'
+import { useEstaNaMesa } from './bloco-na-mesa'
 import { DiagramaDesenho } from './diagrama/DiagramaDesenho'
 import { DiagramaEditor } from './diagrama/DiagramaEditor'
 import type { LinkableAgent } from './FileNode'
@@ -42,6 +43,8 @@ const AVISO_MS = 12_000
  */
 function DiagramNodeComponent({ id, data, selected }: NodeProps) {
   const nodeData = (data ?? {}) as DiagramNodeDataWithHandlers
+  // Na mesa não há canvas embaixo: a roda e o arrasto são sempre do desenho.
+  const naMesa = useEstaNaMesa(id)
   const { text = '', filePath, fileName, fileLabel, label, agents = [], onDataChange, onSendToAgent } = nodeData
   const { deleteElements } = useReactFlow()
   const [editando, setEditando] = useState(false)
@@ -273,7 +276,7 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
                   </div>
                 </div>
               ) : desenho ? (
-                <DiagramaDesenho desenho={desenho} />
+                <DiagramaDesenho desenho={desenho} selecionado={selected || naMesa} />
               ) : textoDesenhado === null ? (
                 <p role="status" className="flex flex-1 items-center justify-center gap-2 bg-(--f-surface-panel) text-xs text-(--f-core-secondary)">
                   <Loader2 size={14} className="animate-spin" aria-hidden /> Desenhando…

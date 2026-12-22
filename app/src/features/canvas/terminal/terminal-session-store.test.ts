@@ -136,6 +136,12 @@ type SpawnRequest = {
 const SESSION_ID = 'terminal-1'
 const PTY_SESSION_ID = `canvas:${SESSION_ID}`
 
+/** Espera um `sendText` com o relógio de mentira: o Enter sai numa escrita à parte, depois de uma pausa. */
+async function entregue<T>(envio: Promise<T>): Promise<T> {
+  await vi.advanceTimersByTimeAsync(100)
+  return envio
+}
+
 function createHarness(
   initialText = CONTEXT,
   command = 'claude',
@@ -714,7 +720,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     await vi.advanceTimersByTimeAsync(400)
 
     const longPrompt = `catálogo começo\n${'x'.repeat(160_100)}\ncatálogo fim`
-    await harness.store.sendText(SESSION_ID, `${longPrompt}\r`, { kind: 'catalog-prompt' })
+    await entregue(harness.store.sendText(SESSION_ID, `${longPrompt}\r`, { kind: 'catalog-prompt' }))
 
     const fallback = harness.writes.find((data) =>
       data.startsWith('AVISO DO FELIXO AI CORE'),
@@ -730,7 +736,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     harness.feed(CODEX_READY_PROMPT)
     await vi.advanceTimersByTimeAsync(400)
 
-    const result = await harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' })
+    const result = await entregue(harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' }))
 
     expect(result).toEqual({ delivered: true, inline: true })
   })
@@ -832,10 +838,10 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
       'revisar o diff',
       { autoSubmit: true, timestamp: '2026-09-16T12:00:00.000Z' },
     )
-    const result = await harness.store.sendText(SESSION_ID, 'revisar o diff\r', {
+    const result = await entregue(harness.store.sendText(SESSION_ID, 'revisar o diff\r', {
       kind: 'catalog-prompt',
       insertion,
-    })
+    }))
 
     expect(result).toEqual({ delivered: true, inline: true })
     expect(harness.store.getSnapshot(SESSION_ID)?.lastPromptInsertion).toMatchObject({
@@ -860,10 +866,10 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     delivered.feed(BOOT_ESCAPES)
     delivered.feed(CODEX_READY_PROMPT)
     await vi.advanceTimersByTimeAsync(400)
-    await delivered.store.sendText(SESSION_ID, 'instrução protegida\r', {
+    await entregue(delivered.store.sendText(SESSION_ID, 'instrução protegida\r', {
       kind: 'catalog-prompt',
       insertion,
-    })
+    }))
     const deliveredMetadata = delivered.store.getSnapshot(SESSION_ID)?.lastPromptInsertion
     delivered.store.clear()
 
@@ -871,10 +877,10 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     fallback.feed(BOOT_ESCAPES)
     fallback.feed(CODEX_READY_PROMPT)
     await vi.advanceTimersByTimeAsync(400)
-    await fallback.store.sendText(SESSION_ID, 'instrução protegida\r', {
+    await entregue(fallback.store.sendText(SESSION_ID, 'instrução protegida\r', {
       kind: 'catalog-prompt',
       insertion,
-    })
+    }))
 
     expect(fallback.store.getSnapshot(SESSION_ID)?.lastPromptInsertion).toEqual(
       deliveredMetadata,
@@ -891,12 +897,12 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     harness.feed(CODEX_READY_PROMPT)
     await vi.advanceTimersByTimeAsync(400)
 
-    const result = await harness.store.sendText(SESSION_ID, 'texto escrito\r', {
+    const result = await entregue(harness.store.sendText(SESSION_ID, 'texto escrito\r', {
       kind: 'manual-prompt',
       insertion: createManualPromptInsertion('texto escrito\r', {
         timestamp: '2026-09-16T12:00:00.000Z',
       }),
-    })
+    }))
 
     expect(result).toEqual({ delivered: true, inline: true })
     expect(harness.store.getSnapshot(SESSION_ID)?.lastPromptInsertion).toMatchObject({
@@ -919,7 +925,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
       }
     ).window.felixo.pty.write = async () => ({ ok: false, message: 'sessão fechada' })
 
-    const result = await harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' })
+    const result = await entregue(harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' }))
 
     expect(result).toEqual({ delivered: false, reason: 'rejected', message: 'sessão fechada' })
   })
@@ -937,7 +943,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
       throw new Error('ponte indisponível')
     }
 
-    const result = await harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' })
+    const result = await entregue(harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' }))
 
     expect(result).toEqual({ delivered: false, reason: 'error', message: 'ponte indisponível' })
   })
@@ -962,7 +968,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     await vi.advanceTimersByTimeAsync(400)
     setPtyWrite(write)
 
-    const result = await harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' })
+    const result = await entregue(harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' }))
 
     expect(result).toMatchObject({ delivered: false })
     expect(harness.store.getSnapshot(SESSION_ID)?.contextWarning).toBeUndefined()
@@ -973,10 +979,10 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     harness.feed(BOOT_ESCAPES)
     harness.feed(CODEX_READY_PROMPT)
     await vi.advanceTimersByTimeAsync(400)
-    await harness.store.sendText(SESSION_ID, 'primeiro\r', { kind: 'catalog-prompt' })
+    await entregue(harness.store.sendText(SESSION_ID, 'primeiro\r', { kind: 'catalog-prompt' }))
     setPtyWrite(async () => ({ ok: false, message: 'sessão fechada' }))
 
-    await harness.store.sendText(SESSION_ID, 'segundo\r', { kind: 'catalog-prompt' })
+    await entregue(harness.store.sendText(SESSION_ID, 'segundo\r', { kind: 'catalog-prompt' }))
 
     expect(harness.store.getSnapshot(SESSION_ID)?.contextWarning).toContain('fallback inline')
   })
@@ -1016,10 +1022,10 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     harness.feed(CODEX_READY_PROMPT)
     await vi.advanceTimersByTimeAsync(400)
     setPtyWrite(write)
-    await harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' })
+    await entregue(harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' }))
     setPtyWrite(ptyAccepts)
 
-    const command = await harness.store.sendText(SESSION_ID, '/clear\r')
+    const command = await entregue(harness.store.sendText(SESSION_ID, '/clear\r'))
 
     expect(command).toEqual({ delivered: true })
     expect(harness.contextFileNames).toHaveLength(1)
@@ -1037,7 +1043,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     expect(attempts).toHaveBeenCalled()
     setPtyWrite(ptyAccepts)
 
-    await harness.store.sendText(SESSION_ID, '/clear\r')
+    await entregue(harness.store.sendText(SESSION_ID, '/clear\r'))
 
     expect(harness.contextFileNames).not.toHaveLength(0)
     expect(typed).toEqual([])
@@ -1048,15 +1054,15 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     const typed = recordPathTyped()
     await vi.advanceTimersByTimeAsync(0)
     // O arquivo inicial já existe, mas a CLI ainda não mostrou a entrada.
-    await harness.store.sendText(SESSION_ID, '/clear\r')
+    await entregue(harness.store.sendText(SESSION_ID, '/clear\r'))
     expect(typed).toEqual([])
 
     harness.feed(BOOT_ESCAPES)
     harness.feed(CODEX_READY_PROMPT)
     await vi.advanceTimersByTimeAsync(400)
     const initialNames = [...harness.contextFileNames]
-    await harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' })
-    await harness.store.sendText(SESSION_ID, '/clear\r')
+    await entregue(harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' }))
+    await entregue(harness.store.sendText(SESSION_ID, '/clear\r'))
 
     expect(typed).toEqual([initialNames, harness.contextFileNames.slice(initialNames.length)])
   })
@@ -1064,7 +1070,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
   it('sendText devolve delivered:false sem terminal correspondente', async () => {
     harness = createHarness(CONTEXT, 'codex', false)
 
-    const result = await harness.store.sendText('inexistente', 'olá\r', { kind: 'catalog-prompt' })
+    const result = await entregue(harness.store.sendText('inexistente', 'olá\r', { kind: 'catalog-prompt' }))
 
     expect(result).toEqual({ delivered: false, reason: 'no-session' })
   })
@@ -1081,7 +1087,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
 
     const first = harness.store.sendText(SESSION_ID, 'primeiro\r', { kind: 'catalog-prompt' })
     const second = harness.store.sendText(SESSION_ID, 'segundo\r', { kind: 'catalog-prompt' })
-    const [firstResult, secondResult] = await Promise.all([first, second])
+    const [firstResult, secondResult] = await entregue(entregue(Promise.all([first, second])))
 
     expect(firstResult).toEqual({ delivered: true, inline: true })
     expect(secondResult).toEqual({ delivered: true, inline: true })
@@ -1091,6 +1097,40 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     const segundoIndex = harness.writes.findIndex((data) => data.includes('segundo'))
     expect(primeiroIndex).toBeGreaterThanOrEqual(0)
     expect(segundoIndex).toBeGreaterThan(primeiroIndex)
+    // Texto, Enter, texto, Enter: sem o Enter do primeiro antes do segundo texto, os dois iriam num pedido só.
+    expect(segundoIndex).toBe(primeiroIndex + 2)
+    expect([harness.writes[primeiroIndex + 1], harness.writes[segundoIndex + 1]]).toEqual(['\r', '\r'])
+    expect(harness.writes).toHaveLength(segundoIndex + 2)
+  })
+
+  it('texto de várias linhas sai num envio só, também quando vai direto na entrada', async () => {
+    harness = createHarness('', 'codex', false)
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    harness.writes.length = 0
+
+    await entregue(harness.store.sendText(SESSION_ID, 'linha 1\r\nlinha 2\n\nlinha 4\r', { kind: 'manual-prompt' }))
+
+    expect(harness.writes).toHaveLength(2)
+    expect(harness.writes[0]).toContain('linha 1\nlinha 2\n\nlinha 4')
+    expect(harness.writes[0]).not.toContain('\r')
+    expect(harness.writes[1]).toBe('\r')
+  })
+
+  it('texto vazio com Enter não vai ao terminal: sozinho, o Enter responderia uma pergunta da CLI', async () => {
+    harness = createHarness('', 'codex')
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    harness.writes.length = 0
+
+    for (const vazio of ['\r', ' \n\r']) {
+      expect(await entregue(harness.store.sendText(SESSION_ID, vazio, { kind: 'manual-prompt' }))).toMatchObject({ delivered: false })
+    }
+
+    expect(harness.writes).toEqual([])
+    expect(harness.contextFileNames).toEqual([])
   })
 
   it('retry após falha não apaga o artefato de outra entrega da mesma sessão', async () => {
@@ -1118,16 +1158,16 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     // contagem daqui em diante é relativa, não absoluta.
     const filesBeforeAttempts = harness.contextFileNames.length
 
-    const failedAttempt = await harness.store.sendText(SESSION_ID, 'catálogo\r', {
+    const failedAttempt = await entregue(harness.store.sendText(SESSION_ID, 'catálogo\r', {
       kind: 'catalog-prompt',
-    })
+    }))
     expect(failedAttempt).toEqual({ delivered: false, reason: 'rejected', message: 'sessão fechada' })
     expect(harness.contextFileNames.length).toBe(filesBeforeAttempts + 1)
 
     shouldFail = false
-    const retryAttempt = await harness.store.sendText(SESSION_ID, 'catálogo\r', {
+    const retryAttempt = await entregue(harness.store.sendText(SESSION_ID, 'catálogo\r', {
       kind: 'catalog-prompt',
-    })
+    }))
     expect(retryAttempt).toEqual({ delivered: true })
 
     // O retry escreveu um SEGUNDO artefato, com nome distinto do primeiro —
@@ -1153,9 +1193,9 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
       '> citação em bloco',
     ].join('\n')
 
-    const result = await harness.store.sendText(SESSION_ID, `${prompt}\r`, {
+    const result = await entregue(harness.store.sendText(SESSION_ID, `${prompt}\r`, {
       kind: 'catalog-prompt',
-    })
+    }))
 
     expect(result).toEqual({ delivered: true })
     const body = harness.contextBodies.at(-1) ?? ''
@@ -1196,7 +1236,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     expect(settled).toBe(false) // ainda preso no dreno — não pode ter confirmado
 
     releaseDrain?.()
-    const result = await pending
+    const result = await entregue(pending)
     expect(settled).toBe(true)
     expect(result).toEqual({ delivered: true })
   })

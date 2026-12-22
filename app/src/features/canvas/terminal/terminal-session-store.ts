@@ -12,7 +12,7 @@ import {
 import { openLinkChooser, type LinkChooserAnchor } from '../../shared/links/link-chooser-store'
 import { isKeyboardContextMenu } from '../../shared/links/link-chooser-menu'
 import { buildDroppedFileReference } from './terminal-dropped-files'
-import { splitTerminalSubmission, toSubmittedTerminalText } from './terminal-input'
+import { splitTerminalSubmission, toSubmittedTerminalText, writeWithSeparateEnter } from './terminal-input'
 import { decideCopyShortcut } from './terminal-copy-shortcut'
 import {
   buildForcedSelectionEventInit,
@@ -1869,7 +1869,8 @@ export class TerminalSessionStore {
     options: SendTextInput = {},
   ): Promise<SendTextResult> {
     const session = this.sessions.get(id)
-    if (!session || session.disposed || !text) {
+    // Só um Enter também não vai: sem texto, ele responderia o que a CLI estiver perguntando.
+    if (!session || session.disposed || !text.trim()) {
       return { delivered: false, reason: 'no-session' }
     }
 
@@ -1906,11 +1907,12 @@ export class TerminalSessionStore {
       // Sem tipo próprio: o da ponte (vite-env.d.ts) faz o typecheck recusar um campo que o main não manda.
       let ptyResult
       try {
-        ptyResult = await window.felixo?.pty?.write({
-          sessionId: session.ptySessionId,
-          data: delivered,
-          insertion: toPromptInsertionMetadata(insertion),
-        })
+        ptyResult = await writeWithSeparateEnter(delivered, INITIAL_TEXT_SUBMIT_DELAY_MS, () => session.disposed, async (data, last) =>
+          window.felixo?.pty?.write({
+            sessionId: session.ptySessionId,
+            data,
+            ...(last ? { insertion: toPromptInsertionMetadata(insertion) } : {}),
+          }))
       } catch (error) {
         undoInlineWarning()
         outcome = {

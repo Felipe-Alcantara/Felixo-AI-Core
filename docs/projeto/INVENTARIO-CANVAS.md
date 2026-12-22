@@ -1008,18 +1008,18 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** nenhuma: zoom e destaque são locais
 - **IPC:** nenhum
 - **Depende de:** `posições do layout (diagrama/layout.ts, ELK)`, `FRAME_COLOR_SWATCHES (frame-colors)`
-- **Sobreposição:** Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; ampliado, vira nodrag nowheel nopan. Num bloco estreito a legenda esconde os itens que não cabem.
-- **Testes:** `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/layout.test.ts`
+- **Sobreposição:** Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; maior que o bloco, vira nodrag nowheel nopan com o bloco selecionado ou na mesa, com o zoom escolhido ou em janela própria. Num bloco estreito a legenda esconde os itens que não cabem.
+- **Testes:** `src/features/canvas/components/diagrama/DiagramaDesenho.test.tsx`, `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/layout.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Grupos, caixas, setas e rótulos num SVG que cabe inteiro no bloco; título e contagem em cima, zoom e legenda dos tipos embaixo. Com uma caixa clicada, as setas que não passam por ela ficam apagadas; clicar de novo desfaz. |
+| normal | Grupos, caixas, setas e rótulos num SVG. Cabe inteiro no bloco quando o nome das caixas fica com 11 px ou mais; senão, nasce ampliado até esse tamanho, a partir do começo do fluxo. Título e contagem em cima, zoom e legenda dos tipos embaixo. Com uma caixa clicada, as setas que não passam por ela ficam apagadas; clicar de novo desfaz. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `aria-pressed={foco === no.id}` (button) | clique | Destaca as ligações da caixa (estado local). | Sem falha própria. | — |
-| `aria-label="Diminuir o desenho"` (button) | clique | Divide o zoom do desenho por 1,5, até o desenho inteiro. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
-| `aria-label="Aumentar o desenho"` (button) | clique | Multiplica o zoom por 1,5 (até 6×) mantendo o centro; ampliado, a roda e o arrasto andam no desenho, não no canvas. (desabilitado: Zoom máximo.) | Sem falha própria. | — |
+| `aria-label="Diminuir o desenho"` (button) | clique | Divide o zoom do desenho por 1,5, até o desenho inteiro. A partir daqui o zoom é o escolhido e não segue mais o tamanho do bloco. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
+| `aria-label="Aumentar o desenho"` (button) | clique | Multiplica o zoom por 1,5 (até 6×) mantendo o centro; a partir daqui a roda e o arrasto andam no desenho, não no canvas. (desabilitado: Zoom máximo.) | Sem falha própria. | — |
 | `aria-label="Mostrar o desenho inteiro"` (button) | clique | Volta ao desenho inteiro no bloco. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
 
 ### Texto do bloco Diagrama
