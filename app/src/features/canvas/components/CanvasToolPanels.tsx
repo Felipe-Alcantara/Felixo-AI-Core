@@ -44,6 +44,7 @@ type CanvasToolPanelsProps = {
   onClose: () => void
   nodes: Node[]
   onFocusNode: (nodeId: string) => void
+  onOpenTerminal: (nodeId: string) => void
   /** Creates a new note block on the canvas (same flow as the toolbar button). */
   onAddNote: () => void
   /** Creates a new lightweight freehand drawing block on the canvas. */
@@ -175,6 +176,7 @@ export function CanvasToolPanels({
   onClose,
   nodes,
   onFocusNode,
+  onOpenTerminal,
   onAddNote,
   onAddDrawing,
   onAddExcalidrawDrawing,
@@ -235,6 +237,7 @@ export function CanvasToolPanels({
           <LazySearchPanel
             nodes={nodes}
             onFocusNode={onFocusNode}
+            onOpenTerminal={onOpenTerminal}
             onClose={closeActiveTool}
             toolsMenuOpen={toolsMenuOpen}
           />

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { TerminalOutputHits } from './TerminalOutputHits'
 import type { Node } from '@xyflow/react'
 import { FileText, Network, Notebook, Search, Square, Terminal } from 'lucide-react'
 import { CanvasPanel } from './CanvasPanel'
@@ -10,6 +11,8 @@ type SearchPanelProps = {
   nodes: Node<CanvasNodeData>[]
   /** Centers/zooms the canvas on a node and selects it. */
   onFocusNode: (nodeId: string) => void
+  /** Abre o agente na gaveta (resultado da saída de um terminal). */
+  onOpenTerminal: (nodeId: string) => void
   onClose: () => void
   /** Widens the toolbar column; the panel slides over to clear it. */
   toolsMenuOpen?: boolean
@@ -60,6 +63,7 @@ function nodeTitle(node: Node<CanvasNodeData>): string {
 export function SearchPanel({
   nodes,
   onFocusNode,
+  onOpenTerminal,
   onClose,
   toolsMenuOpen,
 }: SearchPanelProps) {
@@ -130,6 +134,8 @@ export function SearchPanel({
           )
         })}
       </ul>
+
+      <TerminalOutputHits query={query.trim()} nodes={nodes} onOpenTerminal={onOpenTerminal} />
     </CanvasPanel>
   )
 }

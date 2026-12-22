@@ -203,6 +203,12 @@ export class MockTerminalSessionStore implements TerminalSessionStoreApi {
     return { text: this.sessions.get(id)?.shellHistory ?? '' }
   }
 
+  getSearch(id: string): undefined {
+    // Sem xterm não há onde procurar (ver `getReadingSource`).
+    void id
+    return undefined
+  }
+
   getReadingSource(id: string): TerminalReadingSource | undefined {
     // O PTY falso escreve num textarea, sem xterm: não há tela para ler.
     void id

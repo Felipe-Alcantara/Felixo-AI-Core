@@ -202,6 +202,7 @@ export const CANVAS_SHORTCUTS: readonly ShortcutEntry[] = [
   { id: 'dock-open', keys: 'Shift+Enter', description: 'Abrir o item ativo do dock', context: 'Dock de terminais' },
   { id: 'dock-reorder', keys: 'Alt+↑ / Alt+↓', combos: ['Alt+ArrowUp', 'Alt+ArrowDown'], name: 'Reordenar o dock', description: 'Reordenar a linha ativa do dock ou a conta na fila de contas', context: 'Dock de terminais e fila de contas' },
   { id: 'search', keys: 'Mod+K', name: 'Busca no canvas', description: 'Buscar blocos no canvas', context: 'Em qualquer lugar' },
+  { id: 'terminal-search', keys: 'Mod+Shift+F', macKeys: 'Mod+F', name: 'Buscar no terminal', description: 'Buscar texto no terminal', context: 'Terminal da gaveta' },
   { id: 'drawer-close', keys: 'Esc', description: 'Fechar a gaveta', context: 'Fora do terminal' },
   { id: 'mode', keys: 'Q', description: 'Alternar selecionar e mover', context: 'Canvas em foco' },
   { id: 'delete', keys: 'Delete / Backspace', description: 'Remover o que está selecionado no canvas', context: 'Canvas em foco' },

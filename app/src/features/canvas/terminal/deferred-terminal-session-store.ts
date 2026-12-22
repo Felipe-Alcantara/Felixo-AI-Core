@@ -10,6 +10,7 @@ import type {
   TerminalTranscript,
 } from './terminal-session-api'
 import type { SessionMetadata } from './session-metadata'
+import type { TerminalSearch } from './terminal-search'
 
 const EMPTY_TRANSCRIPT: TerminalTranscript = { text: '' }
 const EMPTY_SNAPSHOTS: Record<string, SessionSnapshot> = {}
@@ -196,6 +197,10 @@ export class DeferredTerminalSessionStore implements TerminalSessionStoreApi {
 
   getShellHistory(id: string): TerminalTranscript {
     return this.realStore?.getShellHistory(id) ?? EMPTY_TRANSCRIPT
+  }
+
+  getSearch(id: string): TerminalSearch | undefined {
+    return this.realStore?.getSearch(id)
   }
 
   getReadingSource(id: string): TerminalReadingSource | undefined {

@@ -1365,6 +1365,18 @@ Medido num i5-6200U (2 núcleos), com a máquina em carga alta: num histórico d
 (eram ~52 ms antes do cache das falas). `FELIXO_READING_PERF=1` roda a medição
 (`terminal-reading.perf.test.ts`); ela não é portão de CI.
 
+### Busca no terminal
+
+`terminal/terminal-search.ts` procura no buffer ativo do xterm. É própria, sem o
+`@xterm/addon-search`: não pede dependência nova, e a barra da gaveta
+(`TerminalSearchBar`) e a Busca do canvas (`TerminalOutputHits`) leem o buffer
+do mesmo jeito. A linha que a largura quebrou conta como uma só; o teto é de
+1.000 ocorrências, as mais recentes, porque cada uma vira uma decoração
+(`registerDecoration`, que pede `allowProposedApi`). Fechar a barra limpa a
+seleção: com ela de pé, o `Ctrl+C` copiaria em vez de interromper o agente. A
+Busca do canvas varre um terminal por tarefa do navegador e não grava trecho
+nenhum.
+
 ### Geometria segura e acessibilidade das superfícies
 
 `CanvasView` mantém o React Flow em uma área full-bleed para preservar pan e
