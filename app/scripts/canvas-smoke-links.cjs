@@ -798,6 +798,25 @@ function criarSessaoDeLinks(deps) {
     return ponto
   }
 
+  /**
+   * Imprime a URL numa linha nova e devolve o ponto dela com a tela já final.
+   * "O texto está na tela e parado" não basta: a linha de um passo anterior
+   * continua à vista e o xterm desenha atrasado sob carga (janela escondida tem
+   * poucos quadros), então o ponto saía da linha velha, que rola quando a nova
+   * chega. A linha nova com o prompt vazio logo abaixo só existe depois de tudo
+   * — desde que `url` ainda não tenha aparecido assim.
+   */
+  async function imprimirUrl(passo, xterm, url) {
+    await digitar(xterm, url)
+    await esperar(passo, `o prompt voltar abaixo de "${url}"`, (procurada) => {
+      const linhas = [...([...document.querySelectorAll('.xterm-rows')].at(-1)?.children ?? [])]
+        .map((linha) => linha.textContent.trim())
+        .filter(Boolean)
+      return linhas.at(-2)?.endsWith(procurada) === true && linhas.at(-1).length === 1
+    }, url)
+    return esperarNoTerminal(passo, url, { ultima: true })
+  }
+
   const dicaDoTerminal = () =>
     page.evaluate(() => [...document.querySelectorAll('.xterm')].at(-1)?.getAttribute('title') ?? '')
 
@@ -916,8 +935,7 @@ function criarSessaoDeLinks(deps) {
     // Rolar a saída com o menu aberto fecha o menu e devolve o foco ao
     // terminal, em vez de deixá-lo no body (onde o que se digita se perde).
     // O streaming empurrou a URL para fora da tela: ela é impressa de novo.
-    await digitar(xterm, TERMINAL_URL)
-    const agora = await esperarNoTerminal(passo, TERMINAL_URL)
+    const agora = await imprimirUrl(passo, xterm, TERMINAL_URL)
     await passarPorCima(passo, agora, 'escolher onde abrir')
     await modificadorClique(agora)
     await esperarMenu(passo, 'antes da roda')
@@ -996,11 +1014,12 @@ function criarSessaoDeLinks(deps) {
 
   async function terminalToque(xterm) {
     const passo = 'L9 terminal: toque'
-    await digitar(xterm, TERMINAL_URL)
-    let ponto = await esperarNoTerminal(passo, TERMINAL_URL, { ultima: true })
+    // Uma URL por toque: assim o menu também prova que o dedo caiu na linha nova.
+    const primeira = `${TERMINAL_URL}?toque=1`
+    let ponto = await imprimirUrl(passo, xterm, primeira)
     await tocar(ponto.x, ponto.y, { visitado: true })
     let menu = await esperarMenuDoToque(passo, 'toque no link do terminal', ponto)
-    exigir(menu.summary.includes(TERMINAL_URL), passo, 'o toque abriu o menu de outro link', menu)
+    exigir(menu.summary.includes(primeira), passo, 'o toque abriu o menu de outro link', menu)
     await page.keyboard.press('Escape')
     await esperarMenuFechado(passo, 'Esc depois do toque')
 
@@ -1010,11 +1029,11 @@ function criarSessaoDeLinks(deps) {
     await esperar(passo, 'a CLI ligar o mouse tracking', () =>
       [...document.querySelectorAll('.xterm')].at(-1)?.classList.contains('enable-mouse-events') === true)
     // Linha nova, que nem o mouse nem o toque anterior visitaram.
-    await digitar(xterm, TERMINAL_URL)
-    ponto = await esperarNoTerminal(passo, TERMINAL_URL, { ultima: true })
+    const segunda = `${TERMINAL_URL}?toque=2`
+    ponto = await imprimirUrl(passo, xterm, segunda)
     await tocar(ponto.x, ponto.y, { visitado: true })
     menu = await esperarMenuDoToque(passo, 'toque no link com o mouse tracking ligado', ponto)
-    exigir(menu.summary.includes(TERMINAL_URL), passo, 'com o mouse tracking, o toque abriu o menu de outro link', menu)
+    exigir(menu.summary.includes(segunda), passo, 'com o mouse tracking, o toque abriu o menu de outro link', menu)
     await page.keyboard.press('Escape')
     await esperarMenuFechado(passo, 'Esc com o mouse tracking')
     await digitar(xterm, '__felixo_smoke_mouse_off__')
