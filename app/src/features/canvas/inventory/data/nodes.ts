@@ -1568,7 +1568,7 @@ export const nodeSurfaces: InventoryElement[] = [
         locator: 'aria-haspopup="menu"',
         test: smoke('checarPerfilDoNavegador'),
         kind: 'button',
-        effect: 'Abre/fecha o menu em portal (document.body), posicionado sob o botão e contido na largura da janela; Esc e mousedown fora fecham.',
+        effect: 'Abre/fecha o menu em portal (body da janela onde o bloco está), posicionado sob o botão e contido na largura da janela; fecham Esc, clique fora (bloco do canvas incluído), sair da janela (blur) e mover o canvas (zoom, pan, enquadrar).',
         failure: 'Sem falha própria.',
       },
       {
@@ -1614,6 +1614,8 @@ export const nodeSurfaces: InventoryElement[] = [
       'describeWebviewProfile / isCustomProfileId (webview-profile)',
       'FRAME_COLOR_SWATCHES',
       'createPortal',
+      'useDismissOnOutside',
+      'useStoreApi (transform do React Flow) / useSuperficie',
     ],
     tests: [
       { file: 'src/features/shared/ipc/ipc-failures-2.test.ts' },
@@ -1626,6 +1628,7 @@ export const nodeSurfaces: InventoryElement[] = [
       smoke('checarPerfilDoNavegador'),
       unit('electron/services/webview-profile-partition.test.cjs'),
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarMenuDoPerfilAcompanhaOZoom' },
+      unit(`${COMPONENTS}/WebviewProfileMenu.test.tsx`),
     ],
     gaps: [
       {
@@ -1633,13 +1636,8 @@ export const nodeSurfaces: InventoryElement[] = [
         risk: 'médio',
         task: '41c91f95-497e-8195-9b3b-e40145bef07e',
       },
-      {
-        what: 'O menu (z-70) fica acima dos diálogos modais (60) e não acompanha pan/zoom do canvas (posição calculada só ao abrir): medido, o zoom desloca o botão em 111 px e o menu fica no lugar (canvas-smoke-sobreposicoes.cjs → checarMenuDoPerfilAcompanhaOZoom). Defeito conhecido. O clique dentro do webview não fecha: não medido.',
-        risk: 'baixo',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
     ],
-    overlap: 'Portal fixed z-70, w-52, clampado à largura da janela (left ≥ 8): acima de menu de cor (50), anel/card do tutorial (54/55) e diálogos (60); abaixo só dos FelixoSelect (1000). Não reposiciona quando o canvas se move.',
+    overlap: 'Portal fixed z-70, w-52, clampado à largura da janela (left ≥ 8): acima de menu de cor (50), anel/card do tutorial (54/55) e diálogos (60); abaixo só dos FelixoSelect (1000). Não reposiciona: fecha quando o canvas se move.',
   },
   {
     id: 'excalidraw-canvas',

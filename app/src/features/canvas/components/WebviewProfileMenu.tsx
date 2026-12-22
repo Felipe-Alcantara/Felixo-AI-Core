@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useStoreApi } from '@xyflow/react'
 import { Check, Plus, Trash2, UserRound } from 'lucide-react'
 import { useWebviewProfiles } from '../hooks/useWebviewProfiles'
 import { useWebviewSitePermissions } from '../hooks/useWebviewSitePermissions'
@@ -9,6 +10,9 @@ import {
   describeWebviewProfile,
   isCustomProfileId,
 } from '../services/webview-profile'
+import { useDismissOnOutside } from '../../shared/focus/useDismissOnOutside'
+import { janelaDe } from '../../shared/janelas/multijanela'
+import { useSuperficie } from '../../shared/janelas/superficie-contexto'
 import { FRAME_COLOR_SWATCHES } from './frame-colors'
 
 type Props = {
@@ -21,7 +25,8 @@ type Props = {
  * Perfil do bloco Página Web, no cabeçalho: ver qual é, trocar, criar um novo
  * e excluir. Trocar de perfil recria o webview na mesma página, com os logins
  * do outro perfil. O menu sai num portal porque o card do bloco corta o que
- * passa das bordas (overflow-hidden).
+ * passa das bordas (overflow-hidden). A posição é calculada ao abrir: quando o
+ * canvas se move (zoom, pan, enquadrar), o menu fecha.
  */
 export function WebviewProfileMenu({ profileId, onChange }: Props) {
   const { profiles, ready, create, remove } = useWebviewProfiles()
@@ -35,30 +40,30 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const flow = useStoreApi()
+  // Com o bloco em janela própria, o menu abre nela.
+  const documentoDaJanela = useSuperficie()?.documento
 
   useLayoutEffect(() => {
     if (!open || !buttonRef.current) return
     const rect = buttonRef.current.getBoundingClientRect()
     // Mantém o menu (208px) inteiro dentro da janela.
-    setPosition({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 216)), top: rect.bottom + 4 })
+    setPosition({ left: Math.max(8, Math.min(rect.left, janelaDe(buttonRef.current).innerWidth - 216)), top: rect.bottom + 4 })
   }, [open])
 
+  useDismissOnOutside(open, [buttonRef, menuRef], () => setOpen(false))
+
   useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) setOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+    // Na janela própria o canvas da principal não desloca o botão.
+    if (!open || documentoDaJanela) return
+    const aoAbrir = flow.getState().transform
+    return flow.subscribe(({ transform }) => {
+      if (transform.every((valor, indice) => valor === aoAbrir[indice])) return
+      // Quem digitava o nome não pode cair no body: lá o Backspace apaga o bloco selecionado.
+      if (menuRef.current?.contains(document.activeElement)) buttonRef.current?.focus({ preventScroll: true })
+      setOpen(false)
+    })
+  }, [open, documentoDaJanela, flow])
 
   const dot = current.color ? FRAME_COLOR_SWATCHES[current.color] : undefined
 
@@ -81,6 +86,8 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
     }
     const result = await remove(id)
     if (!result.ok) setError(result.message)
+    // O confirm nativo pode tirar o foco da janela, o que fecha o menu: reabre para mostrar o resultado.
+    setOpen(true)
   }
 
   const items = [
@@ -97,7 +104,7 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
         aria-haspopup="menu"
         aria-expanded={open}
         title={`Perfil do navegador: ${current.name}`}
-        className="felixo-btn nodrag flex max-w-28 items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] text-(--f-core-white-soft) hover:bg-white/10"
+        className="felixo-btn nodrag nokey flex max-w-28 items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] text-(--f-core-white-soft) hover:bg-white/10"
       >
         {dot ? (
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: dot }} aria-hidden />
@@ -212,7 +219,7 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
             </div>
             {error && <p role="alert" className="mt-1 px-1 text-[11px] text-red-300">{error}</p>}
           </div>,
-          document.body,
+          (documentoDaJanela ?? document).body,
         )}
     </>
   )

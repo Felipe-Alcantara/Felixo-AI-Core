@@ -43,7 +43,6 @@ const VIEWPORTS_DOS_RISCOS = [
  * diz exatamente qual caso medido já está confirmado como defeito.
  */
 const DEFEITOS_CONHECIDOS = [
-  { risco: 'menu-perfil-acompanha-zoom', tipo: 'menu-nao-acompanha-o-zoom', task: TASK_SOBREPOSICOES },
   // Medido em 20/11/2026 (320 a 1280 px, janela escondida): o bloco de terminal mínimo corta a prévia e as ações da retomada e o menu do
   // Excalidraw sai do cartão de 360x280.
   { risco: 'terminal-minimo-com-retomada', tipo: 'previa-sem-altura', task: TASK_SOBREPOSICOES },
@@ -579,8 +578,8 @@ async function checarAlcasDoDialogoSobBotoes(page) {
 }
 
 /**
- * Risco: `nodes.ts` → menu de perfil da Página Web (z-70, em portal) não acompanha o zoom: o
- * menu é posicionado só ao abrir, então o botão se move e o menu fica no lugar.
+ * Risco: `nodes.ts` → menu de perfil da Página Web (z-70, em portal) ficar solto depois do zoom: o
+ * menu é posicionado só ao abrir, então tem de fechar quando o canvas se move.
  */
 async function checarMenuDoPerfilAcompanhaOZoom(page) {
   const caso = { width: 1280, height: 800 }
