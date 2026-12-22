@@ -374,11 +374,10 @@ function toServer(entrada, plano, launch, pastaDeDados) {
     segredos: (felixo.segredos ?? []).map((segredo) => segredo.nome),
     ferramentasQueAgemFora: felixo.ferramentasQueAgemFora,
     // O registro aplica a trava nas três CLIs e não grava o MCP travado nos arquivos delas.
+    // Sem bloqueio na entrada a chave não vai, e o registro mantém a trava que já houver.
     ...(felixo.ferramentasBloqueadas ? { ferramentasForaDaSessao: felixo.ferramentasBloqueadas } : {}),
     versao: entrada.version,
     saude: felixo.saude,
-    // Só quando a entrada bloqueia: sem a chave, o registro mantém a trava que já houver.
-    ...(felixo.ferramentasBloqueadas ? { ferramentasForaDaSessao: felixo.ferramentasBloqueadas } : {}),
   }
   if (felixo.transporte === 'stdio') {
     return { ...base, comando: launch.comando, args: launch.args ?? [], env: { ...fixos, ...launch.env } }
