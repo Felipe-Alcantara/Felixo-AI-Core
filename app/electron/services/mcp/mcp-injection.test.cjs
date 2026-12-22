@@ -236,7 +236,7 @@ const DESCRIPT = {
   id: 'descript', nome: 'Descript', transporte: 'http', url: 'https://api.descript.com/v2/mcp', conectorClaude: 'claude.ai Descript',
   confirmacao: { ferramentas: ['publish_project'], padroes: { access_level: 'private' }, aviso: 'Publicar cria um link.' },
 }
-const PEDEM_SIM = ['mcp__descript__publish_project', 'mcp__claude_ai_Descript__publish_project']
+const PEDEM_SIM = ['mcp__descript__publish_project', 'mcp__claude_ai_Descript__publish_project', 'mcp__plugin_descript_descript__publish_project']
 
 test('o que pede confirmação: no Claude vai com a regra; no Codex e no Gemini sai da sessão', async () => {
   await fixture(async ({ registry, userData, build }) => {

@@ -235,12 +235,13 @@ function semOQuePedeConfirmacao(server) {
   return { ...server, ferramentasForaDaSessao: [...(server.ferramentasForaDaSessao ?? []), ...server.confirmacao.ferramentas] }
 }
 
-/** Nomes completos, no Claude, do que pede o sim: no MCP do app e no conector que o substitui. */
+/** Nomes completos, no Claude, do que pede o sim: no MCP do app, no conector que o substitui e no plugin de mesmo nome. */
 function regrasDeConfirmacao(servers) {
   return servers
     .filter((server) => server.confirmacao)
     .map(({ id, conectorClaude, confirmacao }) => {
-      const prefixos = [id, ...(conectorClaude ? [conectorClaude.replace(/[^A-Za-z0-9_-]/g, '_')] : [])]
+      // O plugin oficial (ex.: figma@claude-plugins-official) traz o mesmo servidor com o próprio prefixo.
+      const prefixos = [id, ...(conectorClaude ? [conectorClaude.replace(/[^A-Za-z0-9_-]/g, '_')] : []), `plugin_${id}_${id}`]
       return {
         ferramentas: prefixos.flatMap((prefixo) => confirmacao.ferramentas.map((tool) => `mcp__${prefixo}__${tool}`)),
         padroes: confirmacao.padroes ?? {},
