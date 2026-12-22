@@ -125,9 +125,12 @@ const ANNOUNCEMENT_KEYS: Record<TourAnnouncementKind, MessageKey> = {
 export function describeTourAnnouncement(kind: TourAnnouncementKind, tour: TourView): Announcement {
   const step = tour.passos[tour.stepIndex]
   const key = ANNOUNCEMENT_KEYS[kind]
-  const { lang, format } = formatter(tour.lang, step ? [key, step.title] : [key])
+  // Na troca de passo o foco fica no botão: sem o corpo aqui, o leitor de tela não ouve o que fazer.
+  const body = kind === 'passo' && step ? stepTargetFor(step, tour.ancora).body : null
+  const { lang, format } = formatter(tour.lang, [key, ...(step ? [step.title] : []), ...(body ? [body] : [])])
   const params = { n: tour.stepIndex + 1, m: tour.passos.length, titulo: step ? format(step.title) : '' }
-  return { texto: format(key, params), lang }
+  const texto = format(key, params)
+  return { texto: body ? `${texto}. ${format(body)}` : texto, lang }
 }
 
 /** Frase da região live quando o aviso de novidade aparece. */

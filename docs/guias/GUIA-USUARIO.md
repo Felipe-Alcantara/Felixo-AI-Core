@@ -1708,7 +1708,7 @@ contorno e explica para que ele serve.
 - Pelo teclado: no primeiro uso o foco entra no card, a não ser que você já esteja
   digitando em outro lugar. `Tab` percorre os botões e segue para o canvas, e
   `Shift+Tab` volta para a barra lateral; nada prende o foco. Um leitor de tela
-  ouve o nome e o texto do passo, e a troca de passo é anunciada.
+  ouve o nome e o texto do passo, inclusive a cada troca de passo.
 - Com a barra lateral recolhida ou uma seção fechada, o passo aponta para o botão
   que a abre (o menu do canvas) e diz o que abrir. Quando você abre, o destaque vai
   para o controle certo. O tutorial nunca abre nada por você.

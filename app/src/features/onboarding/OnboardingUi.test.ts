@@ -223,7 +223,16 @@ describe('ponto de espera do foco (diálogo modal por cima do tour)', () => {
 
 describe('anúncios da região live', () => {
   it('troca de passo, abertura sem foco, retomada, conclusão e fechamento', () => {
-    expect(describeTourAnnouncement('passo', tourAt(1))).toEqual({ texto: 'Passo 2 de 10: Agente', lang: 'pt-BR' })
+    // Na troca de passo o foco fica no botão: título e texto do passo vão juntos.
+    expect(describeTourAnnouncement('passo', tourAt(1))).toEqual({
+      texto:
+        'Passo 2 de 10: Agente. Em Criar, o botão Agente abre um terminal com a CLI escolhida. A seta ao lado configura CLI, modelo e projeto antes de abrir. O tutorial não abre nenhum agente.',
+      lang: 'pt-BR',
+    })
+    // O texto é o do alvo que o card mostra (aqui, a barra lateral recolhida).
+    expect(describeTourAnnouncement('passo', tourAt(1, 'pt-BR', { ancora: 'rail-menu' })).texto).toBe(
+      'Passo 2 de 10: Agente. Abra o menu do canvas para ver Criar e o botão Agente.',
+    )
     expect(describeTourAnnouncement('aberto-sem-foco', tourAt(0)).texto).toBe(
       'Tutorial do canvas aberto ao lado da barra lateral. Passo 1 de 10: Projeto.',
     )

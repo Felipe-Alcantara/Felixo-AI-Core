@@ -447,7 +447,8 @@ function TourSurface({ store, tour }: { store: OnboardingStore; tour: TourSessio
   const step = tour.passos[tour.stepIndex]
 
   const announce = (kind: TourAnnouncementKind) => {
-    const { texto, lang } = describeTourAnnouncement(kind, tour)
+    // O tour da store, não o deste render: na troca de passo o posicionamento acabou de resolver o alvo.
+    const { texto, lang } = describeTourAnnouncement(kind, store.getSnapshot().tour ?? tour)
     store.announce(texto, lang)
   }
 

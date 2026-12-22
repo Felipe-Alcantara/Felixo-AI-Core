@@ -709,7 +709,7 @@ O foco só é devolvido se ainda estiver dentro do card. Se a pessoa já o levou
 - `OnboardingMount` renderiza sempre `<div class="sr-only" role="status" aria-live="polite" aria-atomic="true" lang data-felixo-onboarding="anuncio" data-felixo-onboarding-decisao>`. Existe vazia desde a montagem do canvas, antes de qualquer mensagem.
 - A camada lazy formata o texto e chama `store.announce(texto)`, então as mensagens não entram no chunk eager. Para repetir frases iguais, a região é esvaziada e o texto é escrito no frame seguinte.
 - Frases:
-  - troca de passo: "Passo {n} de {m}: {título}";
+  - troca de passo: "Passo {n} de {m}: {título}. {texto do passo}" (o do alvo que o card mostra);
   - abertura sem foco: "Tutorial do canvas aberto ao lado da barra lateral. Passo 1 de {m}: Projeto.";
   - retomada: "Tutorial retomado no passo {n} de {m}: {título}.";
   - conclusão: "Tutorial concluído. Reabra em Ajuda.";
