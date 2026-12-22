@@ -82,7 +82,7 @@ const BUILTIN_SKILLS = [
     slug: 'notion-operacoes',
     name: 'Operar o Notion sem estragar nada',
     description:
-      'Contrato da CLI notion-tasks: ler antes de escrever, trabalhar nas linhas quando a pagina contem database, conferir schema, ligar relacoes nos dois sentidos e nao apagar o que nao se recria.',
+      'Contrato da CLI notion-tasks e dos MCPs do Notion: ler antes de escrever, trabalhar nas linhas quando a pagina contem database, conferir schema, ligar relacoes nos dois sentidos e nao apagar o que nao se recria.',
   },
   {
     slug: 'notion-anotacoes-para-tarefas',

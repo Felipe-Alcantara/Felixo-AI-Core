@@ -40,6 +40,7 @@ const CHROME_DEVTOOLS = require('../../../../../resources/mcp-catalogo/chrome-de
 const FIRECRAWL = require('../../../../../resources/mcp-catalogo/firecrawl.json') as McpCatalogEntry
 const SUPABASE = require('../../../../../resources/mcp-catalogo/supabase.json') as McpCatalogEntry
 const CONTROLE_DA_TELA = require('../../../../../resources/mcp-catalogo/controle-da-tela.json') as McpCatalogEntry
+const NOTION = require('../../../../../resources/mcp-catalogo/notion.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
   const items = (): McpCatalogItem[] =>
@@ -304,6 +305,32 @@ describe('catálogo de MCPs (tela)', () => {
     await clicar('Testar')
     await clicar('Concluir')
     expect(api.finish).toHaveBeenCalledWith('microsoft-365', {}, { usarSenhaDoObs: false, somenteLeitura: false, emTodoAgente: false })
+  })
+
+  it('Notion: usa a conexão que já existe, sem campo de chave, e só depois de permitir a escrita', async () => {
+    const { api } = montar({
+      list: vi.fn(async () => ({ ok: true, items: [{ entrada: NOTION, instalado: false, compativel: true, peloConector: true }] })),
+    })
+    const listConnections = vi.fn(async () => ({ ok: true, connections: [{ id: 'c1', label: 'Oficina', hasToken: true }] }))
+    window.felixo!.notion = { listConnections } as unknown as NonNullable<typeof window.felixo>['notion']
+    await act(async () => {})
+    expect(screen.getByText(/Já conectado pelo claude\.ai/)).toBeTruthy()
+    await clicar('Ver e instalar Notion (chave de integração)')
+    expect(screen.getByRole('group', { name: /Instalação de Notion/ }).textContent).toContain('No modo yolo o agente só lê o Notion')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+
+    expect(screen.queryByLabelText('Chave de integração do Notion')).toBeNull()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Testar' }).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: /podem escrever no Notion/ }))
+    await clicar('Testar')
+    expect(api.test).toHaveBeenLastCalledWith('notion', {}, { usarSenhaDoObs: false, somenteLeitura: false, conexaoNotion: 'c1', podeEscrever: true })
+
+    // Colar outra chave volta o campo e não manda conexão nenhuma.
+    fireEvent.change(screen.getByLabelText('Chave que os agentes vão usar'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Chave de integração do Notion'), { target: { value: 'ntn_so_leitura' } })
+    await clicar('Testar')
+    expect(api.test).toHaveBeenLastCalledWith('notion', { NOTION_MCP_TOKEN: 'ntn_so_leitura' }, { usarSenhaDoObs: false, somenteLeitura: false })
   })
 
   it('cancelar ou fechar no meio descarta o que foi preparado', async () => {

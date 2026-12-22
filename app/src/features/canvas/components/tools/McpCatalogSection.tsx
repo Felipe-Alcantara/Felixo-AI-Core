@@ -10,6 +10,7 @@ import type { CanvasTool } from './CanvasToolsMenu'
 import { isCanvasTool, requestCanvasTool } from '../../services/open-tool-request'
 import { GithubMcpEscrita } from './GithubMcpEscrita'
 import { ObsConexao } from './ObsConexao'
+import { NotionChaveMcp, type ChaveDoNotion } from './NotionChaveMcp'
 import { MeusDominios } from './MeusDominios'
 import { GmailEnvio } from './GmailEnvio'
 import { ClaudeConector } from './ClaudeConector'
@@ -104,6 +105,9 @@ export function McpCatalogSection() {
                         </span>
                       </p>
                       <p className="text-xs text-zinc-500">{description}</p>
+                      {item.peloConector && (
+                        <p className="text-xs text-zinc-400">Já conectado pelo claude.ai na sua conta do Claude: ali o app não liga um segundo.</p>
+                      )}
                       {item.peloPlugin && (
                         <p className="text-xs text-zinc-400">
                           Já instalado pelo plugin no {item.peloPlugin.join(' e no ')}: ali o app não liga um segundo.
@@ -326,6 +330,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
     : []
   // O processo principal não entrega o controle da tela a agente em yolo (mcp-injection.cjs).
   const semYolo = felixo.id === 'controle-da-tela' && !uncurated
+  // No Notion o yolo tira o que escreve (mcp-injection.cjs).
+  const soLeituraNoYolo = (felixo.id === 'notion' || felixo.id === 'notion-oauth') && !uncurated
+  const [chaveNotion, setChaveNotion] = useState<ChaveDoNotion>({ conexaoNotion: '', podeEscrever: false })
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const page = [entrada.repository?.url, entrada.websiteUrl].find((url) => url?.startsWith('https://'))
   const [secrets, setSecrets] = useState<Record<string, string>>({})
@@ -382,13 +389,19 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   }
 
   /** O que a pessoa marcou; o caminho da pasta e a senha do OBS ficam no processo principal. */
-  const marcadas = { usarSenhaDoObs, somenteLeitura: readOnly, ...(felixo.projeto && { projeto: projectLink, alterar: allowWrite }) }
+  const marcadas = { usarSenhaDoObs, somenteLeitura: readOnly, ...(felixo.projeto && { projeto: projectLink, alterar: allowWrite }), ...(chaveNotion.conexaoNotion ? chaveNotion : {}) }
 
   /** O que mudou precisa ser testado de novo antes de concluir. */
   function retest() {
     setHealth(null)
     setStep('configurar')
   }
+
+  const escolherChave = useCallback((chave: ChaveDoNotion) => {
+    setChaveNotion(chave)
+    setHealth(null)
+    setStep('configurar')
+  }, [setHealth])
 
   async function pickFolder() {
     const result = await call(() => window.felixo?.mcpCatalog?.pickFolder(felixo.id), 'Não foi possível escolher a pasta.')
@@ -422,6 +435,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const needsFolder = !!felixo.pasta && !folder
   const needsAccount = felixo.autorizacao.tipo === 'codigo' && !conta
   const needsProject = !!felixo.projeto && !projectLink.trim()
+  const faltaPermitirEscrita = !!chaveNotion.conexaoNotion && !chaveNotion.podeEscrever
 
   return (
     <div className="felixo-settings-item felixo-anim-settings-in mt-3 p-4" aria-label={`Instalação de ${felixo.nome}`} role="group">
@@ -528,6 +542,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. ${felixo.ferramentasLivres ? `Só ${felixo.ferramentasLivres.length} ferramentas de consulta rodam sem perguntar; as que o app não conferiu não rodam.` : 'No modo yolo o agente usa as outras ferramentas sem perguntar.'}`
               : confirmadas.length > 0
               ? 'No modo yolo o agente lê sem perguntar; no Claude, o que muda algo continua pedindo o seu sim.'
+              : soLeituraNoYolo
+              ? 'No modo yolo o agente só lê o Notion: o que cria, edita ou comenta fica de fora.'
               : `No modo yolo o agente usa ${liberadas.length > 0 ? 'essas' : bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (
@@ -731,7 +747,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               </ol>
             </div>
           )}
-          {!felixo.autorizacao.tipo.startsWith('conta-') && !usarSenhaDoObs && felixo.segredos?.map((secret) => (
+          {felixo.id === 'notion' && !uncurated && <NotionChaveMcp value={chaveNotion} disabled={busy} onChange={escolherChave} />}
+          {!felixo.autorizacao.tipo.startsWith('conta-') && !usarSenhaDoObs && !chaveNotion.conexaoNotion && felixo.segredos?.map((secret) => (
             <div key={secret.nome} className="mt-2">
               <label className="felixo-field-label" htmlFor={`mcp-${felixo.id}-${secret.nome}`}>
                 {secret.rotulo}
@@ -836,7 +853,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
         )}
         {configuring && (
           <>
-            <button type="button" onClick={() => void test()} disabled={busy || needsFolder || needsAccount || needsProject} className={step === 'testado' ? BOTAO : `${BOTAO} felixo-settings-btn-primary`}>
+            <button type="button" onClick={() => void test()} disabled={busy || needsFolder || needsAccount || needsProject || faltaPermitirEscrita} className={step === 'testado' ? BOTAO : `${BOTAO} felixo-settings-btn-primary`}>
               {health ? 'Testar de novo' : 'Testar'}
             </button>
             {step === 'testado' && (

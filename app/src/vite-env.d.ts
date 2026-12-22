@@ -1479,12 +1479,13 @@ declare global {
         test: (
           id: string,
           secrets: Record<string, string>,
-          opcoes?: { usarSenhaDoObs?: boolean; somenteLeitura?: boolean; projeto?: string; alterar?: boolean },
+          /** `conexaoNotion`: id da conexão do bloco Tarefas cuja chave o MCP do Notion reaproveita. */
+          opcoes?: { usarSenhaDoObs?: boolean; somenteLeitura?: boolean; projeto?: string; alterar?: boolean; conexaoNotion?: string; podeEscrever?: boolean },
         ) => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
         finish: (
           id: string,
           secrets: Record<string, string>,
-          opcoes?: { emTodoAgente?: boolean; usarSenhaDoObs?: boolean; somenteLeitura?: boolean; projeto?: string; alterar?: boolean },
+          opcoes?: { emTodoAgente?: boolean; usarSenhaDoObs?: boolean; somenteLeitura?: boolean; projeto?: string; alterar?: boolean; conexaoNotion?: string; podeEscrever?: boolean },
         ) => Promise<CliInvokeResult & { server?: import('./features/canvas/services/mcp-servers').McpServer }>
         discard: (id: string) => Promise<CliInvokeResult>
         uninstall: (id: string) => Promise<CliInvokeResult & { foraDoApp?: string[]; aviso?: string }>

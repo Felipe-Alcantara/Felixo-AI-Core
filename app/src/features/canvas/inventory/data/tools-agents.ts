@@ -2276,7 +2276,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/McpCatalogSection.tsx`,
     states: {
-      normal: 'Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, o agente que ainda não consegue entrar (quando há), riscos, ferramentas que agem fora (e, no item com lista fechada, o que o agente recebe e o que pede o sim da pessoa) e pré-requisitos, depois segredos ou passos de login, teste e conclusão. Entrada presa a um projeto (Supabase) pede o link antes do teste e tem a caixa de deixar o Claude alterar, desligada por padrão, com o aviso ao lado. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. Entrada com mais de um endereço (Firecrawl) mostra antes "Como usar", em botões de opção (sem conta, com a minha conta, com chave): a escolha muda o endereço, o login e os segredos; a primeira vem marcada. Itens avançados (hoje o controle da tela do Windows) só entram na lista com a caixa "Mostrar itens avançados" marcada ou depois de instalados; o controle da tela diz na confiança que agente em yolo não o recebe.',
+      normal: 'Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, o agente que ainda não consegue entrar (quando há), riscos, ferramentas que agem fora (e, no item com lista fechada, o que o agente recebe e o que pede o sim da pessoa) e pré-requisitos, depois segredos ou passos de login, teste e conclusão. Entrada presa a um projeto (Supabase) pede o link antes do teste e tem a caixa de deixar o Claude alterar, desligada por padrão, com o aviso ao lado. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. Entrada com mais de um endereço (Firecrawl) mostra antes "Como usar", em botões de opção (sem conta, com a minha conta, com chave): a escolha muda o endereço, o login e os segredos; a primeira vem marcada. Itens avançados (hoje o controle da tela do Windows) só entram na lista com a caixa "Mostrar itens avançados" marcada ou depois de instalados; o controle da tela diz na confiança que agente em yolo não o recebe. No Notion com chave, a lista "Chave que os agentes vão usar" reaproveita uma conexão do bloco Tarefas (só o id vai ao processo principal) e a caixa que permite escrever libera o teste; com o conector do claude.ai na conta, o cartão avisa que ali não liga um segundo.',
       empty: '"O catálogo está vazio."',
       pending: '"Instalando…" com a última linha do instalador, "Testando…" ou "Concluindo…".',
       error: 'role="alert" com a recusa do processo principal; teste reprovado aparece como "O teste falhou".',
@@ -2344,12 +2344,13 @@ export const agentToolSurfaces: InventoryElement[] = [
       },
     ],
     persistence: ['processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/dados/<id>/<instalação> (login cifrado da Microsoft), userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre'],
-    ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:pick-folder', 'mcp-catalog:login', 'mcp-catalog:cancel-login', 'mcp-catalog:code', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log', 'mcp-catalog:updates'],
+    ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:pick-folder', 'mcp-catalog:login', 'mcp-catalog:cancel-login', 'mcp-catalog:code', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log', 'mcp-catalog:updates', 'notion:connections:list'],
     dependsOn: ['useMcpCatalog', 'mcp-catalog', 'McpRegistrySearch', 'MeusDominios', 'GmailEnvio', 'ClaudeConector'],
     tests: [
       { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
       { file: 'electron/services/mcp/mcp-catalog.test.cjs' },
       { file: 'electron/services/mcp/mcp-health.test.cjs' },
+      { file: 'electron/services/mcp/notion-mcp.test.cjs' },
     ],
     gaps: [],
     overlap: 'Seção dentro do diálogo Configurações (z-60), sem camada própria',

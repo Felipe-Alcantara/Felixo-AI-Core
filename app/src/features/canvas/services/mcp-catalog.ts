@@ -86,6 +86,8 @@ export type McpCatalogItem = {
   peloPlugin?: string[]
   /** A conta do Claude do sistema já ligou o conector do claude.ai para este servidor. */
   peloClaudeAi?: boolean
+  /** Só no Notion: a conta do Claude do sistema já tem o conector do claude.ai. */
+  peloConector?: boolean
 }
 
 /** Endereço e código do login por código; sem os dois, vale a mensagem como veio. */
