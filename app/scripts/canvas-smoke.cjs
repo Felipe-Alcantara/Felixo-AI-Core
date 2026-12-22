@@ -1532,9 +1532,21 @@ async function checarJanelaEncaixada(page, { exigir, falhar }) {
     await page.getByRole('menuitem', { name: 'felixo-smoke-alvo' }).click()
     await exigir(noPainel, 'a janela não coincidiu com o painel', medida)
     await exigir(() => lab.call('above', { hwnd: alvo, other: app.hwnd }), 'a janela ficou atrás do Felixo')
+    // Trocar o arranjo, arrastar a divisória e ampliar o painel: a janela vai junto.
+    await page.locator('[data-felixo-header-menu="gaveta"]').click()
+    await page.locator('[data-felixo-drawer-layout="colunas"]').click()
+    await exigir(noPainel, 'a janela não acompanhou a troca de arranjo', medida)
+    const largura = (await esperado()).width
+    await page.locator('[data-felixo-mosaic-divider]').last().press('ArrowRight')
+    await exigir(async () => (await esperado()).width !== largura && (await noPainel()), 'a janela não acompanhou a divisória', medida)
+    await page.locator('[data-felixo-mesa-pane]:has([data-felixo-janela-encaixada]) [data-felixo-header-menu="painel"]').click()
+    await page.getByRole('menuitem', { name: 'Zoom do painel' }).click()
+    await exigir(noPainel, 'a janela não acompanhou o zoom do painel', medida)
     const foto = visualOutputPath('mesa-janela-encaixada-tela.png')
     fs.mkdirSync(path.dirname(foto), { recursive: true })
     await lab.call('screenshot', { path: foto })
+    await page.getByRole('button', { name: 'Voltar do zoom do painel' }).click()
+    await exigir(noPainel, 'a janela não voltou do zoom do painel', medida)
 
     // O Felixo muda de tamanho, minimiza e volta: a janela vai junto.
     await doApp(9)
