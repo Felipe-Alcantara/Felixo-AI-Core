@@ -22,11 +22,13 @@ const http = require('node:http')
 
 const CONTA_A = 'Conta A'
 const CONTA_B = 'Conta B'
+const CONTA_CLAUDE = 'Conta Claude'
 const CONTA_OPENIA = 'Openia sem saldo'
 const CHAVE_INVENTADA = 'sk-or-v1-inventada-pelo-smoke'
 const SEM_CREDITO = 'A medição atual mostra a conta sem créditos.'
 const GATILHO_LIMITE = '__felixo_smoke_limite__'
 const GATILHO_REDE = '__felixo_smoke_rede__'
+const GATILHO_USO_EXTRA = '__felixo_smoke_extra_usage__'
 const VIEWPORT_MINIMO = { width: 375, height: 667 }
 /** Viewport fixo da sessão, o mesmo das checagens de layout da sessão A. */
 const VIEWPORT_PADRAO = { width: 1280, height: 800 }
@@ -647,6 +649,44 @@ function criarSessaoDaCadeia(deps) {
     log('C11 queda de rede não gera proposta nem item: ok')
   }
 
+  /**
+   * "You're out of extra usage · resets …" é limite, não cobrança. A faixa com [Ver opções] sai nas
+   * duas classes, então o passo confere a classe da proposta. A frase é do Claude e a vigia é por
+   * provedor: precisa de um bloco Claude, fixo ao abrir e devolvido à cadeia. Roda antes da C11b,
+   * que põe a Conta B em espera: aqui ela ainda é o destino.
+   */
+  async function checarUsoExtraComHorario() {
+    const passo = 'C11a uso extra com horário'
+    const criada = await page.evaluate((params) => window.felixo.cliAccounts.create(params), { providerId: 'claude', label: CONTA_CLAUDE })
+    exigir(criada?.ok === true, passo, 'criar a conta Claude falhou', criada)
+    await abrirConfiguracaoDoAgente()
+    await escolherNoSelect('Agente', 'Claude')
+    await escolherNoSelect('Conta', CONTA_CLAUDE)
+    const antes = await contadores()
+    await page.getByRole('button', { name: 'Abrir agente' }).click()
+    await esperarBloco(passo, `${CONTA_CLAUDE} · fixa`)
+    await exigirSpawns(passo, 'abrir o bloco Claude', antes.spawn + 1)
+    await page.getByRole('button', { name: 'Configurar novo agente' }).click()
+    // Pelo id: o selo muda de "fixa" para "cadeia".
+    const bloco = nodePorId((await idsDosBlocos(`${CONTA_CLAUDE} · fixa`))[0])
+    await bloco.getByRole('button', { name: 'Ver detalhes do terminal' }).focus()
+    await page.keyboard.press('Enter')
+    const painel = page.getByRole('region', { name: 'Detalhes do terminal' })
+    await painel.getByRole('button', { name: 'Voltar para a cadeia' }).focus()
+    await page.keyboard.press('Enter')
+    await painel.getByRole('button', { name: 'Fixar nesta conta' }).waitFor({ state: 'visible', timeout })
+    await painel.getByRole('button', { name: 'Fechar painel Detalhes do terminal' }).click()
+
+    await digitarNoBloco(passo, bloco, GATILHO_USO_EXTRA)
+    await bloco.getByRole('button', { name: 'Ver opções' }).waitFor({ state: 'visible', timeout })
+    const proposta = (await propostasDeTroca()).find((item) => item.from.providerId === 'claude')
+    exigir(proposta?.failureClass === 'limit', passo, '"out of extra usage · resets" não virou proposta de limite', {
+      classe: proposta?.failureClass,
+      motivo: proposta?.reason,
+    })
+    log('C11a "out of extra usage · resets" no bloco Claude: faixa com [Ver opções] e proposta de troca por limite, não por cobrança: ok')
+  }
+
   async function checarNomesAcessiveis() {
     const passo = 'C12 nomes acessíveis'
     await abrirCadeia(passo)
@@ -723,6 +763,7 @@ function criarSessaoDaCadeia(deps) {
       await checarAbaTrocas(contas)
       await checarReloadSemReenvio(contas)
       await checarRedeSemItem(contas)
+      await checarUsoExtraComHorario()
       if (comOpenia) await checarOpeniaRecarregada(contas)
       await checarNomesAcessiveis()
       await checarCardDoOrquestrador()

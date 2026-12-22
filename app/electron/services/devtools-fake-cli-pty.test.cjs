@@ -82,8 +82,8 @@ function spawnScripted({ recordingsDir = RECORDINGS_DIR } = {}) {
   return { pty, spawnPty, timers, events, output, reset }
 }
 
-function classifyPty(text) {
-  return classifyFailure({ origin: 'pty', providerId: 'codex', text })
+function classifyPty(text, providerId = 'codex') {
+  return classifyFailure({ origin: 'pty', providerId, text })
 }
 
 test('nasce como o node-pty: nada sai dentro do spawn; banner e prompt chegam depois, sem ambiente', () => {
@@ -161,15 +161,17 @@ const TRIGGER_CASES = [
   { trigger: '__felixo_smoke_limite__', failureClass: 'limit', scope: 'account' },
   { trigger: '__felixo_smoke_rede__', failureClass: 'network', scope: 'account' },
   { trigger: '__felixo_smoke_401__', failureClass: 'auth', scope: 'account' },
+  // "out of extra usage" com "resets" volta sozinho: é limite, nunca cobrança.
+  { trigger: '__felixo_smoke_extra_usage__', provider: 'claude', failureClass: 'limit', scope: 'account' },
 ]
 
-test('os gatilhos cobrem exatamente as frases do roteiro, tiradas do vocabulário versionado do Codex', () => {
+test('os gatilhos cobrem exatamente as frases do roteiro, tiradas do vocabulário versionado', () => {
   assert.deepEqual(
     Object.keys(SMOKE_TRIGGER_PHRASES).sort(),
     TRIGGER_CASES.map(({ trigger }) => trigger).sort(),
   )
-  for (const { trigger, failureClass } of TRIGGER_CASES) {
-    const phrase = vocabulary.providers.codex.phrases.find(
+  for (const { trigger, provider = 'codex', failureClass } of TRIGGER_CASES) {
+    const phrase = vocabulary.providers[provider].phrases.find(
       (item) => item.id === SMOKE_TRIGGER_PHRASES[trigger],
     )
     assert.ok(phrase, trigger)
@@ -179,7 +181,7 @@ test('os gatilhos cobrem exatamente as frases do roteiro, tiradas do vocabulári
   }
 })
 
-for (const { trigger, failureClass, scope } of TRIGGER_CASES) {
+for (const { trigger, provider, failureClass, scope } of TRIGGER_CASES) {
   test(`${trigger}: a fixture sai em 3 pedaços com CSI de cursor e só junta vira ${failureClass}`, () => {
     const { pty, timers, events, output } = spawnScripted()
     timers.runAll()
@@ -197,7 +199,7 @@ for (const { trigger, failureClass, scope } of TRIGGER_CASES) {
     for (const chunk of chunks) {
       assert.match(chunk, /\u001b\[/, 'cada pedaço carrega CSI de cursor')
       assert.notEqual(
-        classifyPty(chunk).failureClass,
+        classifyPty(chunk, provider).failureClass,
         failureClass,
         `pedaço sozinho não basta: ${JSON.stringify(chunk)}`,
       )
@@ -210,7 +212,7 @@ for (const { trigger, failureClass, scope } of TRIGGER_CASES) {
     )
 
     assert.deepEqual(normalizeTerminalText(chunks.join('')), [SMOKE_TRIGGER_OUTPUTS[trigger]])
-    const verdict = classifyPty(output())
+    const verdict = classifyPty(output(), provider)
     assert.equal(verdict.failureClass, failureClass)
     assert.equal(verdict.scope, scope)
   })

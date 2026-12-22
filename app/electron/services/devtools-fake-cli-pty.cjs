@@ -17,7 +17,7 @@
  * - imprime um banner e o prompt (com o marcador da CLI pedida: `❯` no Claude
  *   Code, `›` nas outras), e ecoa o que recebe, como um terminal;
  * - uma linha enviada (Enter) que seja **exatamente** um dos gatilhos faz a
- *   "CLI" imprimir a frase real do Codex, tirada do vocabulário versionado
+ *   "CLI" imprimir a frase real do Codex ou do Claude, tirada do vocabulário versionado
  *   (`__fixtures__/cli-failure-vocabulary.json`), em 3 pedaços e com CSI de
  *   cursor no meio, como o TUI redesenha. A linha precisa ser só o gatilho:
  *   o contexto de passagem colado num bloco novo pode repetir o texto do bloco
@@ -75,13 +75,15 @@ const PRINTABLE_RUN = /^[^\u0000-\u001f\u007f]+/
 const WINDOWS_EXECUTABLE_SUFFIX = /\.(?:exe|cmd|bat|ps1)$/i
 
 /**
- * Gatilho digitado → frase do Codex no vocabulário versionado. Só frases que
+ * Gatilho digitado → frase no vocabulário versionado; o começo do id é o
+ * provedor, e a vigia só a detecta num bloco desse provedor. Só frases que
  * valem no terminal (`terminal: true`), senão a vigia do PTY as ignoraria.
  */
 const SMOKE_TRIGGER_PHRASES = Object.freeze({
   __felixo_smoke_limite__: 'codex.limit.purchase-credits',
   __felixo_smoke_rede__: 'codex.network.stream-disconnected',
   __felixo_smoke_401__: 'codex.auth.access-token-not-refreshed',
+  __felixo_smoke_extra_usage__: 'claude.limit.out-of-extra-usage-resets',
 })
 
 const OSC = '\u001b]'
@@ -186,10 +188,11 @@ const FAKE_CODEX_LOGIN_STATUS_OUTPUT = 'Logged in using ChatGPT\n'
  * @param {string} phraseId
  * @returns {string}
  */
-function readCodexFixture(phraseId) {
-  const phrase = vocabulary.providers?.codex?.phrases?.find((item) => item.id === phraseId)
+function readVocabularyPhrase(phraseId) {
+  const provider = phraseId.split('.')[0]
+  const phrase = vocabulary.providers?.[provider]?.phrases?.find((item) => item.id === phraseId)
   if (!phrase || phrase.terminal !== true || typeof phrase.example !== 'string') {
-    throw new Error(`Frase ${phraseId} do Codex ausente do vocabulário ou fora do terminal.`)
+    throw new Error(`Frase ${phraseId} ausente do vocabulário ou fora do terminal.`)
   }
   return phrase.example
 }
@@ -200,7 +203,7 @@ const SMOKE_TRIGGER_OUTPUTS = Object.freeze(
   Object.fromEntries(
     Object.entries(SMOKE_TRIGGER_PHRASES).map(([trigger, phraseId]) => [
       trigger,
-      readCodexFixture(phraseId),
+      readVocabularyPhrase(phraseId),
     ]),
   ),
 )
