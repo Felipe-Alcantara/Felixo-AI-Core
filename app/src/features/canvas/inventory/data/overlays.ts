@@ -673,6 +673,28 @@ export const overlaySurfaces: InventoryElement[] = [
     overlap: 'NoticeToast fixo no canto inferior esquerdo, com data-felixo-tour-avoid.',
   },
   {
+    id: 'agendamento-aviso',
+    name: 'Aviso de horário marcado de um agente (Rodar ou Dispensar)',
+    layer: 'overlay',
+    owner: 'src/features/canvas/components/AgentScheduleNotice.tsx',
+    states: {
+      normal: 'Nenhum horário vencido: sem aviso.',
+      pending: '"Horário marcado: <agente>" com o horário e o começo do pedido fixo, um de cada vez e com a contagem da fila; Rodar abre o terminal, confirma e envia o pedido; Dispensar e × descartam. Vencido com o app fechado diz isso e traz só o último.',
+      error: 'Agente iniciando, encerrado ou esperando resposta: o aviso fica, com o motivo, sem confirmar. Terminal recusou o texto: Rodar de novo só reenvia. Bloco que não está mais no canvas: "Remover agendamento" no lugar de Rodar.',
+      disabled: 'Canvas ainda não hidratado ou com falha de carga: sem aviso (o main guarda).',
+    },
+    controls: [],
+    persistence: ['settings agentSchedules (main): lastCheckedAt e registro dos cliques por agente; o aviso em espera vive só na memória'],
+    ipc: ['agent-schedule:due', 'agent-schedule:pending', 'agent-schedule:confirm', 'agent-schedule:dismiss', 'agent-schedule:remove'],
+    dependsOn: ['agent-schedule (scheduleRunBlocker)', 'useTerminalSessions', 'CanvasView.openTerminal', 'NoticeToast'],
+    tests: [
+      { file: 'src/features/canvas/components/AgentScheduleNotice.test.tsx' },
+      { file: 'electron/services/agent-schedule-service.test.cjs' },
+    ],
+    gaps: [],
+    overlap: 'NoticeToast fixo no canto inferior esquerdo, o mesmo lugar do workflow interrompido: montado depois dele, fica por cima e o outro aparece quando este sai.',
+  },
+  {
     id: 'workflow-interrompido-aviso',
     name: 'Aviso de workflow interrompido (retomar agentes depois de uma queda)',
     layer: 'overlay',

@@ -1359,6 +1359,25 @@ Nada é enviado sem o seu clique. Voltar do chat para o canvas, com os
 terminais ainda de pé, não é queda e não mostra o aviso. O ponto de
 salvamento não viaja no pacote de exportação do canvas.
 
+### Agente em horário marcado
+
+Um agente pode receber o mesmo pedido em horários fixos. Abra **Ver detalhes**
+no bloco do agente e, em **Horário marcado**, informe os horários (por exemplo
+`09:00, 18:00`), o fuso, os dias da semana e o **pedido fixo**; depois clique em
+**Salvar horários**.
+
+No horário aparece, no canto inferior esquerdo, o aviso **Horário marcado**:
+
+- **Rodar** abre o terminal do agente e envia o pedido. Se o agente estiver
+  iniciando, encerrado ou esperando uma resposta sua, o aviso fica e diz o
+  motivo; clique em **Rodar** de novo quando ele estiver pronto.
+- **Dispensar** descarta aquele horário.
+
+Nada roda sem o seu clique, e o Felixo precisa estar aberto para avisar. Se um
+horário passar com o app fechado, o aviso aparece ao abrir, só com o último. Os
+cliques ficam em **Últimas execuções**, nos mesmos detalhes do bloco. Apagar o
+bloco apaga o agendamento.
+
 ### Leitura: a resposta do agente como texto formatado
 
 As CLIs de agente desenham a resposta no terminal: título em negrito, código colorido, tabela com traços. A aba **Leitura** da gaveta do terminal mostra essa mesma resposta como texto formatado, com títulos, listas, blocos de código, tabelas, citações e links de verdade.

@@ -640,20 +640,6 @@ export type CanvasGithubRequest = {
   origem: string
 }
 
-/**
- * Aviso do agendador de agentes (`agent-schedule-service.cjs`): o horário de um
- * agente marcado venceu. Nada roda até a pessoa clicar.
- */
-export type CanvasScheduleNotice = {
-  id: string
-  /** Bloco de terminal que recebe o prompt. */
-  nodeId: string
-  prompt: string
-  slotAt: number
-  /** O horário passou com o app fechado. */
-  missed: boolean
-}
-
 /** Uma task que um coordenador pede para abrir como agente. */
 export type CanvasAgentLaunchTask = { titulo: string; contexto?: string }
 

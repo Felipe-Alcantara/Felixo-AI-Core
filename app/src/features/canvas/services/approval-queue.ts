@@ -13,13 +13,13 @@ import {
 } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest, ProviderSwitchRespondResult } from '../../chat/types'
 import type { SessionActivity, SessionSnapshot } from '../terminal/terminal-session-api'
+import type { AgentScheduleNotice } from './agent-schedule'
 import type {
   CanvasAgentLaunchRequest,
   CanvasAgentLaunchTask,
   CanvasAgentQuestion,
   CanvasAgentScriptRequest,
   CanvasGithubRequest,
-  CanvasScheduleNotice,
 } from '../types'
 
 export type ApprovalAction = {
@@ -228,7 +228,7 @@ function fromTerminal(terminal: ApprovalBlockedTerminal & { label: string }): Ap
   }
 }
 
-function fromSchedule(notice: CanvasScheduleNotice & { label?: string }): ApprovalItem {
+function fromSchedule(notice: AgentScheduleNotice & { label?: string }): ApprovalItem {
   const slot = new Date(notice.slotAt).toLocaleString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
@@ -273,7 +273,7 @@ export function buildApprovalQueue(input: {
   scripts?: CanvasAgentScriptRequest[] | null
   github?: CanvasGithubRequest[] | null
   terminals?: Array<ApprovalBlockedTerminal & { label: string }> | null
-  schedules?: Array<CanvasScheduleNotice & { label?: string }> | null
+  schedules?: Array<AgentScheduleNotice & { label?: string }> | null
 }): ApprovalItem[] {
   const items = [
     ...(input.decisions ?? []).map(fromDecision),

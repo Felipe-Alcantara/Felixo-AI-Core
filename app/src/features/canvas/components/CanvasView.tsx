@@ -25,7 +25,9 @@ import { Bell } from 'lucide-react'
 import { TerminalNode } from './TerminalNode'
 import { NoteNode } from './NoteNode'
 import { AgentQuestionDialog } from './AgentQuestionDialog'
+import { AgentScheduleNotice } from './AgentScheduleNotice'
 import { ApprovalPanel } from './ApprovalPanel'
+import { removeAgentSchedule } from '../services/agent-schedule'
 import { DictationButton } from './DictationButton'
 import { QuickQuestionButton } from './QuickQuestionButton'
 import { CanvasScreensButton } from './CanvasScreensButton'
@@ -1986,6 +1988,8 @@ function CanvasInner({
           // A janela própria do agente fecha antes, com o xterm ainda vivo saindo dela (ver `release`).
           fecharJanelaDoTerminal(nodeId)
           store.remove(nodeId)
+          // Bloco apagado não pode seguir avisando no horário.
+          void removeAgentSchedule(nodeId)
         },
         removeNode,
       )
@@ -2968,6 +2972,7 @@ function CanvasInner({
       {pinHint && <DrawerPinHint onDismiss={() => setPinHint(false)} />}
       <CanvasPerformanceSuggestion nodeCount={nodes.length} hydrated={hydrated} />
       <WorkflowRecoveryNotice ready={hydrated && edgesHydrated && restoredAgentTerminals.captured} holdable={restoredAgentTerminals.holdable} nodesRef={nodesRef} edgesRef={edgesRef} updateNodeData={updateNodeData} onFocusNode={focusNode} />
+      <AgentScheduleNotice ready={hydrated && !loadFailed} nodes={nodes} onOpenTerminal={openTerminal} />
       <CanvasTopbar
         onOpenSearch={() => openTool('search')}
         trailing={

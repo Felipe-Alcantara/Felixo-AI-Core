@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 import type { AgentDailySummaryData } from './features/canvas/services/agent-daily-summary'
+import type { AgentSchedule, AgentScheduleNotice } from './features/canvas/services/agent-schedule'
 import type { N8nActionResult, N8nExecutionsResult, N8nStatus } from './features/settings/topicos/n8n-types'
 import type {
   AutomationDefinition,
@@ -37,7 +38,6 @@ import type {
   CanvasAgentWebpageActSession,
   CanvasAgentWebpageInspectRequest,
   CanvasAgentQuestion,
-  CanvasScheduleNotice,
   CanvasAgentLaunchRequest,
   CanvasAgentScriptRequest,
   CanvasGithubRequest,
@@ -1186,12 +1186,19 @@ declare global {
         setUnread: (count: number) => Promise<{ count: number }>
         onOpen: (callback: (payload: { nodeId: string }) => void) => () => void
       }
-      /** Agendador de agentes: o main só avisa; depois de `confirm`, o renderer manda o prompt ao terminal. */
+      /** Agendamento de agentes: o main só avisa no horário; o envio é do renderer, no clique. */
       agentSchedule?: {
-        pending: () => Promise<CliInvokeResult & { notices?: CanvasScheduleNotice[] }>
-        confirm: (noticeId: string) => Promise<CliInvokeResult & { run?: { nodeId: string; prompt: string } | null }>
+        list: () => Promise<CliInvokeResult & { schedules?: AgentSchedule[] }>
+        save: (
+          input: Omit<AgentSchedule, 'runs'>,
+        ) => Promise<CliInvokeResult & { schedule?: AgentSchedule }>
+        remove: (nodeId: string) => Promise<CliInvokeResult & { removed?: boolean }>
+        pending: () => Promise<CliInvokeResult & { notices?: AgentScheduleNotice[] }>
+        confirm: (
+          noticeId: string,
+        ) => Promise<CliInvokeResult & { run?: { nodeId: string; prompt: string } | null }>
         dismiss: (noticeId: string) => Promise<CliInvokeResult & { dismissed?: boolean }>
-        onDue: (callback: (notice: CanvasScheduleNotice) => void) => () => void
+        onDue: (callback: (notice: AgentScheduleNotice) => void) => () => void
       }
       /** Janelas fixas de aprovação (12h e 18h): o main avisa quando uma abre. */
       approvalWindows?: {

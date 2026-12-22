@@ -378,6 +378,19 @@ terminal esperando permissao leria o texto como resposta.
 Limites: sem motivo de recusa; permissao de Codex e Gemini (lida pela tela, que nao
 separa permissao de outra pergunta) fica so no selo e na notificacao. O prazo de
 10 min continua sendo o de cada fonte (`persistent-cli-session.cjs`).
+### Agente em horário marcado (AgentScheduleNotice)
+
+`agent-schedule-service.cjs` (main) guarda, por id do bloco, horários, fuso, dias e
+o pedido fixo, e **só avisa** (`agent-schedule:due`; o que venceu com o app fechado
+sai em `start()`, só o último). A marcação é feita nos Detalhes do terminal
+(`AgentScheduleDetails`). O `AgentScheduleNotice` mostra o aviso; no clique em
+Rodar abre o terminal e só chama `confirm` se a sessão está pronta
+(`scheduleRunBlocker`: agente, `idle` ou `working`; nunca em `waiting_approval`,
+onde o Enter aprovaria a ação). Confirmar e dispensar entram no registro do
+agendamento (últimos 20). Apagar o bloco remove o agendamento.
+O mesmo aviso aparece no painel de aprovacoes; responder num lugar anuncia
+`felixo:agent-schedule-changed`, e o outro relê a lista.
+
 
 ### Pedido de agentes de um coordenador (felixo canvas abrir-agentes)
 

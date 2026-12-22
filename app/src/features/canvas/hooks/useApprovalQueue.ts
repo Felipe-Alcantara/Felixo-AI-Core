@@ -12,6 +12,7 @@ import {
   type ApprovalItem,
   type ApprovalTransport,
 } from '../services/approval-queue'
+import { AGENT_SCHEDULE_CHANGED, announceAgentScheduleChange, type AgentScheduleNotice } from '../services/agent-schedule'
 import { reportActionFailure } from '../services/canvas-persistence-status'
 import { toSubmittedTerminalText } from '../terminal/terminal-input'
 import { useSessionSnapshotsSelector, useTerminalSessions } from '../terminal/terminal-session-context'
@@ -22,7 +23,6 @@ import type {
   CanvasAgentScriptRequest,
   CanvasGithubRequest,
   CanvasNodeData,
-  CanvasScheduleNotice,
 } from '../types'
 
 const NO_SCHEDULER = { ok: false, message: 'O agendador não está disponível nesta janela.' }
@@ -83,7 +83,7 @@ export function useApprovalQueue({
   const [launches, setLaunches] = useState<CanvasAgentLaunchRequest[]>([])
   const [scripts, setScripts] = useState<CanvasAgentScriptRequest[]>([])
   const [githubRequests, setGithubRequests] = useState<CanvasGithubRequest[]>([])
-  const [schedules, setSchedules] = useState<CanvasScheduleNotice[]>([])
+  const [schedules, setSchedules] = useState<AgentScheduleNotice[]>([])
   const store = useTerminalSessions()
   const blocked = useSessionSnapshotsSelector(selectPermissionBlocked, sameBlockedTerminals)
   const mountedRef = useRef(true)
@@ -120,7 +120,10 @@ export function useApprovalQueue({
     void loadScripts().catch(() => {})
     void loadGithub().catch(() => {})
     void loadSchedules().catch(() => {})
-    const unsubscribeSchedules = window.felixo?.agentSchedule?.onDue?.(() => void loadSchedules().catch(() => {}))
+    const refreshSchedules = () => void loadSchedules().catch(() => {})
+    const unsubscribeSchedules = window.felixo?.agentSchedule?.onDue?.(refreshSchedules)
+    // Respondido no aviso da tela (`AgentScheduleNotice`), sai daqui também.
+    window.addEventListener(AGENT_SCHEDULE_CHANGED, refreshSchedules)
     const unsubscribeGithub = window.felixo?.canvas?.onGithubRequests?.((data) => setGithubRequests(data.requests ?? []))
     const unsubscribeScripts = window.felixo?.canvas?.onAgentScripts?.((data) => setScripts(data.requests ?? []))
     const unsubscribe = window.felixo?.canvas?.onQuestions?.((data) => setQuestions(data.requests ?? []))
@@ -132,6 +135,7 @@ export function useApprovalQueue({
       unsubscribeScripts?.()
       unsubscribeGithub?.()
       unsubscribeSchedules?.()
+      window.removeEventListener(AGENT_SCHEDULE_CHANGED, refreshSchedules)
     }
   }, [loadQuestions, loadLaunches, loadScripts, loadGithub, loadSchedules])
 
@@ -179,7 +183,7 @@ export function useApprovalQueue({
       else if (item.source === 'launch') void loadLaunches().catch(() => {})
       else if (item.source === 'script') void loadScripts().catch(() => {})
       else if (item.source === 'github') void loadGithub().catch(() => {})
-      else if (item.source === 'schedule') void loadSchedules().catch(() => {})
+      else if (item.source === 'schedule') announceAgentScheduleChange(item.nodeId ?? '')
       else if (result.stale) dismiss(item.requestId)
       if (result.opened && onOpenAgents) {
         // O main já resolveu o pedido: se os terminais não nascerem, a pessoa precisa saber.
