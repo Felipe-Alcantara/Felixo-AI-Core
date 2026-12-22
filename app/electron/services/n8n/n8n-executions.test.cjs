@@ -11,7 +11,6 @@ const { createN8nApiClient, resumirErro } = require('./n8n-api-client.cjs')
 const { createN8nKeyStore } = require('./n8n-key-store.cjs')
 const { createN8nExecutionsService, createN8nFailureWatch } = require('./n8n-executions-service.cjs')
 const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
-const { createN8nExecutionsService } = require('./n8n-executions-service.cjs')
 
 const URL_LOCAL = 'http://127.0.0.1:5678'
 
