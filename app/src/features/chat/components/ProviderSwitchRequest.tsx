@@ -176,7 +176,8 @@ export function ProviderSwitchRequestList({
       aria-label="Trocas de provedor esperando sua confirmação"
       aria-live="polite"
       aria-relevant="additions"
-      className={hasRequests ? 'flex shrink-0 flex-col gap-2 px-5 py-2' : 'hidden'}
+      // Vazia ela fica invisível, não `hidden`: fora da árvore de acessibilidade, o primeiro card não seria anunciado.
+      className={hasRequests ? 'flex shrink-0 flex-col gap-2 px-5 py-2' : 'sr-only'}
     >
       {requests.map((request) => (
         <ProviderSwitchRequest
