@@ -214,7 +214,8 @@ async function forceKill(app) {
   if (WINDOWS) execFileSync('taskkill', ['/F', '/T', '/PID', String(app.pid)], { stdio: 'inherit' })
   else process.kill(app.pid, 'SIGKILL')
   await until('o app morrer', () => !alive(app.pid))
-  await app.browser.close().catch(() => {})
+  // Sem esperar: fechar a conexão com um navegador morto demora, e o relógio do prazo está correndo.
+  void app.browser.close().catch(() => {})
 }
 
 const portFree = (port) => new Promise((resolve) => {
@@ -336,10 +337,11 @@ async function assertReattached(app, pid, killedAt, typedBefore) {
   assert.equal(await app.page.locator('[data-terminal-resume-banner]').count(), 0, 'apareceu faixa de retomada')
   await scroll(app, -40_000)
   const top = await screen(app)
+  note('começo da tela ao rolar para cima', top.split('\n').slice(0, 4))
+  await shot(app, 'depois-topo')
   assert.match(top, new RegExp(`INICIO pid ${pid}`), 'a tela de antes não voltou')
   const shown = [...top.matchAll(/tick (\d+) pid/g)].map((match) => Number(match[1]))
   assert.deepEqual(shown, shown.map((_, index) => shown[0] + index), 'a tela reconstruída tem buraco ou repetição')
-  await shot(app, 'depois-topo')
   await scroll(app, 40_000)
   assert.deepEqual(typed().slice(typedBefore), [], 'o app digitou num agente que já estava trabalhando')
   assertContinuous(pid)
@@ -384,8 +386,9 @@ const scenarios = {
   async orfao() {
     const env = { ...prepareAgent(), FELIXO_PTY_HOST_ORPHAN_MS: '20000' }
     const { app, pid } = await startWorking(env)
-    await forceKill(app)
     const killed = Date.now()
+    await forceKill(app)
+    assert.ok(alive(pid), 'encerrou junto com o app')
     await until('o prazo encerrar o agente', () => !alive(pid), 60_000)
     const seconds = Math.round((Date.now() - killed) / 1000)
     note('encerrado sem o app depois de (s)', seconds)
