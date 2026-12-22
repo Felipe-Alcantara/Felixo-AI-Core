@@ -225,7 +225,8 @@ async function createBlock(app) {
 }
 
 async function openDrawer(app) {
-  const trigger = app.page.locator('.react-flow__node[data-id="vivo"] [data-terminal-expand-trigger="vivo"]')
+  // O bloco tem dois gatilhos (o botão do cabeçalho e a prévia): qualquer um abre a gaveta.
+  const trigger = app.page.locator('.react-flow__node[data-id="vivo"] [data-terminal-expand-trigger="vivo"]').first()
   await trigger.waitFor({ state: 'attached', timeout: 60_000 })
   await trigger.dispatchEvent('click')
   await app.page.locator(`${PANE} .xterm-rows`).first().waitFor({ state: 'attached', timeout: 30_000 })
