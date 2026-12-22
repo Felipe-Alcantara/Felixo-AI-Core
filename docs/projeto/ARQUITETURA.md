@@ -3130,5 +3130,10 @@ e no build do repositorio:
   desmontaria o bloco e esvaziaria a janela).
 - **Mosaico lembrado** (`drawer-panes-memory.ts`, `felixo.canvas.mosaico`): salvo a cada mudanca, restaurado uma
   vez por execucao antes das janelas lembradas; agente que sumiu sai e o irmao herda o espaco.
-- **Ainda nao existe**: encaixar de volta arrastando a janela sobre o app. Wayland: a posicao salva nao vale (o
-  compositor decide).
+- **Encaixar arrastando** (so Windows): enquanto uma destacada e arrastada (`will-move`), o processo principal manda a
+  principal desenhar um alvo pequeno no alto do conteudo (`aux-window:dock-hint`, `shared/janelas/AlvoDeEncaixe.tsx`)
+  e, com o cursor em cima, deixa a janela arrastada translucida e troca o titulo dela. Soltar ali (`moved`) fecha a
+  janela, e o conteudo volta pelo mesmo caminho do X. Pegar a janela ja em cima do alvo, passar por ele ou cancelar
+  com Esc nao encaixa; a tela do canvas fica de fora. No macOS o `moved` e o proprio `move` (nao ha fim de arrasto)
+  e no Linux nao existe: la a volta e pelo botao, atalho ou X.
+- **Wayland**: a posicao salva nao vale (o compositor decide).
