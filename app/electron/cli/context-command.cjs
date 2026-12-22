@@ -16,6 +16,7 @@ const {
   CONTEXT_EXPIRED_DIRNAME,
   CONTEXT_FILE_PREFIX,
   CONTEXT_FILE_SUFFIX,
+  CONTEXT_READ_SIGNAL_DIRNAME,
 } = require('../core/context-file-contract.cjs')
 const { appendContextDeliveryEvent, recordContextDeliveryRead } = require('../services/context-delivery-log.cjs')
 const { AJUDA_CONTEXT } = require('./agent-command-output.cjs')
@@ -173,6 +174,27 @@ async function lerComRecuperacao(contextDir, name, dependencies = {}) {
 }
 
 /**
+ * Conta ao app se o agente deste terminal conseguiu ler o artefato, para o bloco
+ * avisar mesmo quando o agente não relata o erro. Melhor esforço: nunca muda a
+ * resposta nem o código de saída da leitura.
+ */
+async function sinalizarLeitura(contextDir, name, failed, sessionId) {
+  // Fora de um terminal do app não há bloco para avisar.
+  if (!sessionId) return
+  try {
+    const artifact = validarNomeDoArtefato(name)
+    const pasta = path.join(path.dirname(contextDir), CONTEXT_READ_SIGNAL_DIRNAME)
+    const arquivo = path.join(pasta, `${Date.now()}-${process.pid}.json`)
+    await fsp.mkdir(pasta, { recursive: true })
+    // Escreve e renomeia: o app nunca lê um sinal pela metade.
+    await fsp.writeFile(`${arquivo}.tmp`, JSON.stringify({ sessionId, name: artifact, failed }), 'utf8')
+    await fsp.rename(`${arquivo}.tmp`, arquivo)
+  } catch {
+    // Sem o sinal, o erro ainda chega ao agente pela saída do comando.
+  }
+}
+
+/**
  * Read one artifact from the active Felixo profile.
  *
  * @param {string} name
@@ -188,7 +210,7 @@ async function lerArtefatoDeContexto(name, dependencies = {}) {
  * Execute `felixo context read <name>` (or the Portuguese alias).
  *
  * @param {string[]} argumentos
- * @param {{ getContextDir?: () => string, readFile?: Function }} [dependencies]
+ * @param {{ getContextDir?: () => string, readFile?: Function, terminalId?: string }} [dependencies]
  * @returns {Promise<{ saida: string, erro?: string, codigo: number }>}
  */
 async function executarContexto(argumentos, dependencies = {}) {
@@ -205,6 +227,7 @@ async function executarContexto(argumentos, dependencies = {}) {
   const contextDir = dependencies.getContextDir?.() || getAppPaths().contextFiles
   const deliveryLogDirectory =
     dependencies.deliveryLogDirectory || path.join(path.dirname(contextDir), 'logs', 'qa')
+  const { terminalId = process.env.FELIXO_TERMINAL_ID } = dependencies
 
   try {
     const { conteudo, origem } = await lerComRecuperacao(contextDir, name, dependencies)
@@ -219,6 +242,7 @@ async function executarContexto(argumentos, dependencies = {}) {
       // Reading context must remain reliable when a disk diagnostic cannot be
       // appended. The successful stdout is still the source of truth.
     }
+    await sinalizarLeitura(contextDir, name, false, terminalId)
     return {
       saida: recuperado ? `${AVISO_DE_RECUPERACAO}\n\n${conteudo}` : conteudo,
       codigo: 0,
@@ -248,6 +272,7 @@ async function executarContexto(argumentos, dependencies = {}) {
     } catch {
       // Best effort: preserve the original read error and exit code.
     }
+    await sinalizarLeitura(contextDir, name, true, terminalId)
     if (error?.code === 'ENOENT') {
       return {
         saida: '',

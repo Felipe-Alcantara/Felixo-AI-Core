@@ -1173,6 +1173,10 @@ declare global {
           agent?: string
         }) => Promise<CliInvokeResult & { marked?: number }>
         release: (params: { sessionId: string }) => Promise<CliInvokeResult & { removed?: number }>
+        /** Como foi cada `felixo context read` que um agente rodou. */
+        onReadStatus?: (
+          callback: (event: { sessionId: string; name: string; failed: boolean }) => void,
+        ) => () => void
       }
       /**
        * Arquivos de texto que já existem no disco, abertos num bloco do canvas.

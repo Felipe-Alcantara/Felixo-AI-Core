@@ -101,6 +101,8 @@ type Harness = {
   feedSession: (reference: object) => void
   /** Encerra o processo, como a ponte faria com `pty:exit`. */
   emitExit: (event: { exitCode: number; signal?: number }) => void
+  /** O `felixo context read` rodado por um agente, como o processo principal o repassa. */
+  emitContextRead: (name: string, failed: boolean, sessionId?: string) => void
   spawnArgs: string[]
   /**
    * Resolve a promise do `pty:spawn`. Só existe quando a bancada foi criada com
@@ -163,6 +165,7 @@ function createHarness(
   const dataListeners = new Set<(event: { sessionId: string; data: string }) => void>()
   const exitListeners = new Set<(event: { sessionId: string; exitCode: number; signal?: number }) => void>()
   const sessionListeners = new Set<(event: object) => void>()
+  const contextReadListeners = new Set<(event: { sessionId: string; name: string; failed: boolean }) => void>()
   const spawnArgs: string[] = []
   const spawnRequests: SpawnRequest[] = []
   const spawnCwds: Array<string | undefined> = []
@@ -236,6 +239,10 @@ function createHarness(
           releaseCalls.push(sessionId)
           return { ok: true }
         },
+        onReadStatus: (listener: (event: { sessionId: string; name: string; failed: boolean }) => void) => {
+          contextReadListeners.add(listener)
+          return () => contextReadListeners.delete(listener)
+        },
       },
       qaLogger: {
         log: async (entry: Harness['qaLogs'][number]) => {
@@ -285,6 +292,9 @@ function createHarness(
       for (const listener of [...exitListeners]) listener({ sessionId: PTY_SESSION_ID, ...event })
     },
     resolveSpawn: () => releaseSpawn(),
+    emitContextRead: (name, failed, sessionId = PTY_SESSION_ID) => {
+      for (const listener of contextReadListeners) listener({ sessionId, name, failed })
+    },
     activeListeners: () => ({ data: dataListeners.size, exit: exitListeners.size, session: sessionListeners.size }),
   }
 }
@@ -652,6 +662,25 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     expect(harness.store.getSnapshot(SESSION_ID)?.contextWarning).toContain(
       'fallback inline',
     )
+  })
+
+  it('avisa no bloco a leitura de contexto recusada ao agente e tira o aviso quando ela dá certo', () => {
+    harness = createHarness('', 'claude')
+    const warning = () => harness?.store.getSnapshot(SESSION_ID)?.contextWarning
+
+    harness.emitContextRead('felixo-context-1-regras.txt', true, 'canvas:outro-terminal')
+    expect(warning()).toBeUndefined()
+
+    harness.emitContextRead('felixo-context-1-regras.txt', true)
+    harness.emitContextRead('felixo-context-2-prompt.txt', true)
+    expect(warning()).toContain('não conseguiu ler o contexto')
+
+    // Ler um não basta: o outro segue sem ter sido lido.
+    harness.emitContextRead('felixo-context-2-prompt.txt', false)
+    expect(warning()).toContain('não conseguiu ler o contexto')
+
+    harness.emitContextRead('felixo-context-1-regras.txt', false)
+    expect(warning()).toBeUndefined()
   })
 
   it('não aplica o recorte de handoff a um prompt de catálogo no fallback', async () => {
