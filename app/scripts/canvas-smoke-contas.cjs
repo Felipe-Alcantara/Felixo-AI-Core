@@ -925,6 +925,12 @@ function criarSessaoDaCadeia(deps) {
   }
 
   return {
+    // Os mesmos passos e ajudantes, para a sessão N (canvas-smoke-dialogos.cjs).
+    ferramentas: {
+      mainEval, contadores, exigirSpawns, estadoDaCadeia, esperarBloco, nodePorId, idsDosBlocos,
+      abrirConfiguracaoDoAgente, escolherNoSelect, digitarNoBloco, esperarEscritaParada,
+      dispararLimiteNaCadeia, criarContas, ligarEOrdenarCadeia,
+    },
     async executar() {
       // Página dedicada a esta sessão: toda espera do Playwright usa o teto dela.
       page.setDefaultTimeout(timeout)

@@ -1110,6 +1110,8 @@ app.whenReady().then(async () => {
   // atrás de uma membrana (core/devtools-main-eval.cjs). Equivale a controle total
   // de `app` e `mainWindow`: não é sandbox para código não confiável.
   // `ipcProbe` entra no contexto só com `snapshot()` (leitura dos contadores).
+  // Com a CLI roteirizada entra também a porta da vigia do terminal: nenhuma frase de CLI no terminal é
+  // ambígua hoje, e o smoke precisa entregar uma detecção assim para exercitar "Tratar como limite?".
   if (Number.isInteger(devtoolsPort) && devtoolsPort > 0) {
     const probeView = ipcProbe ? Object.freeze({ snapshot: () => ipcProbe.snapshot() }) : null
     ipcMain.handle('devtools:capture-page', async () => {
@@ -1121,7 +1123,10 @@ app.whenReady().then(async () => {
       ipcMain,
       devtoolsPort,
       vm,
-      getScope: () => ({ app, BrowserWindow, mainWindow: getMainWindow(), ipcProbe: probeView }),
+      getScope: () => ({
+        ...{ app, BrowserWindow, mainWindow: getMainWindow(), ipcProbe: probeView },
+        ...(devtoolsFakeCliPty ? { accountChainDetect: (detection) => accountChain.service.onOutputFailure(detection) } : {}),
+      }),
     })
   }
 

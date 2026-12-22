@@ -27,6 +27,11 @@
  * de conversas da faixa de retomada fica em `canvas-smoke-conversas.cjs`
  * (sessão O, com a CLI roteirizada e um histórico de mentira do Codex).
  *
+ * O que nos terminais e diálogos de agente só aparece num app rodando
+ * (Histórico arquivado, passagem, prévia da cadeia, espera, continuação
+ * automática e limite ambíguo) fica em `canvas-smoke-dialogos.cjs` (sessão N,
+ * com a CLI roteirizada).
+ *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
  * mexendo numa delas; sem a variável, rodam todas (é o que a CI faz).
  * `FELIXO_SMOKE_PACKAGED=<executável>` dirige o binário empacotado (por
@@ -61,6 +66,7 @@ const {
 } = require('./canvas-smoke-matriz.cjs')
 const { corromperEstadoNoPerfil, criarCenariosDoTutorial, registrarPerguntaNoPerfil } = require('./canvas-smoke-onboarding.cjs')
 const { ambienteDasContas, criarSessaoDaCadeia } = require('./canvas-smoke-contas.cjs')
+const { criarSessaoDosDialogos } = require('./canvas-smoke-dialogos.cjs')
 const { criarSessaoDeLinks } = require('./canvas-smoke-links.cjs')
 const { criarSessaoDePrompts } = require('./canvas-smoke-prompts.cjs')
 const { RECORDINGS_DIR, criarSessaoDaLeitura } = require('./canvas-smoke-leitura.cjs')
@@ -2431,6 +2437,14 @@ const SESSIONS = [
       return ambienteDasContas().then((extra) => ({ ...CONTAS_SESSION_ENV, ...extra }))
     },
     run: (page) => criarSessaoDaCadeia({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
+  },
+  {
+    // Terminal e diálogos de agente no app de verdade (task 42291f95), em canvas-smoke-dialogos.cjs.
+    letter: 'N',
+    failureName: 'canvas-smoke-failure-dialogos',
+    summary: 'terminal e diálogos de agente (N1–N6): Histórico arquivado, passagem até o PTY novo, prévia da cadeia descartada, segundo horário da espera, cancelar a continuação automática e limite ambíguo',
+    env: CONTAS_SESSION_ENV,
+    run: (page) => criarSessaoDosDialogos({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },
   {
     // A escolha de destino dos links em todas as superfícies, com mouse,

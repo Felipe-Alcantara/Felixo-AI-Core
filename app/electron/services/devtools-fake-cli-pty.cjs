@@ -25,6 +25,10 @@
  *   cursor no meio, como o TUI redesenha. A mensagem precisa ser só o gatilho:
  *   o contexto de passagem colado num bloco novo pode repetir o texto do bloco
  *   antigo, e isso não pode disparar outra falha;
+ * - `__felixo_smoke_volume__` enche o terminal com mais de 256 KB (o Histórico
+ *   arquivado tem o que "Carregar mais") e `__felixo_smoke_continua_sozinho__`
+ *   desenha o Claude esperando o limite com a continuação automática armada: a
+ *   partir daí cada escrita recebida aparece na tela, e um Esc sozinho a cancela;
  * - os gatilhos do smoke de links imprimem hyperlinks OSC 8 (um texto na tela,
  *   outro destino, e um `file:` que o app recusa) ou uma saída em streaming,
  *   linha a linha, para o menu de link ser testado com a tela rolando;
@@ -160,6 +164,31 @@ const SMOKE_MOUSE_TRACKING_OUTPUTS = Object.freeze({
   __felixo_smoke_mouse_on__: `${CSI}?1000h${CSI}?1006h`,
   __felixo_smoke_mouse_off__: `${CSI}?1000l${CSI}?1006l`,
 })
+
+/** Gatilho que enche o terminal: três páginas de 256 KB do Histórico arquivado. */
+const SMOKE_VOLUME_TRIGGER = '__felixo_smoke_volume__'
+const SMOKE_VOLUME_LINES = 8_000
+const SMOKE_VOLUME_CHUNK_LINES = 1_000
+
+/** Claude esperando o limite: a continuação automática armada, e o que ele mostra depois do Esc. */
+const SMOKE_AUTO_CONTINUE_TRIGGER = '__felixo_smoke_continua_sozinho__'
+const autoContinueHistory = () => [
+  readVocabularyPhrase('claude.limit.hit-5-hour-limit'),
+  readVocabularyPhrase('claude.limit.set-to-continue-automatically'),
+]
+const SMOKE_AUTO_CONTINUE_ARMED = [
+  ...autoContinueHistory(),
+  CLAUDE_PROMPT,
+  readVocabularyPhrase('claude.limit.footer-limit-resets'),
+  '    Continuing automatically at 1:34pm · Esc to cancel',
+  '',
+].join('\r\n')
+const SMOKE_AUTO_CONTINUE_CANCELLED = `${CSI}2J${CSI}H${[
+  ...autoContinueHistory(),
+  '● Automatic continue cancelled · /rate-limit-options to re-arm',
+  CLAUDE_PROMPT,
+  '',
+].join('\r\n')}`
 
 /** Gatilho da gravação: o nome é o do arquivo, sem caminho nem extensão. */
 const SMOKE_RECORDING_TRIGGER = /^__felixo_smoke_gravacao_([a-z]+-[a-z]+)__$/
@@ -317,6 +346,7 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
   let rows = positiveDimension(options.rows, 24)
   let line = ''
   let exited = false
+  let autoContinue = null
 
   const output = createOutputQueue({
     emit: (data) => {
@@ -347,6 +377,17 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
         const line = `linha ${index} de ${SMOKE_STREAM_LINES} da saída em streaming\r\n`
         output.push(paragraphs ? `${index === 1 ? '•' : ' '} ${line}\r\n` : line, SMOKE_STREAM_LINE_DELAY_MS)
       }
+    } else if (trigger === SMOKE_VOLUME_TRIGGER) {
+      for (let first = 1; first <= SMOKE_VOLUME_LINES; first += SMOKE_VOLUME_CHUNK_LINES) {
+        const lines = Array.from({ length: SMOKE_VOLUME_CHUNK_LINES }, (_, index) =>
+          `volume ${String(first + index).padStart(5, '0')} ${'-'.repeat(70)}\r\n`)
+        output.push(lines.join(''), chunkDelayMs)
+      }
+      output.push('volume-fim\r\n', chunkDelayMs)
+    } else if (trigger === SMOKE_AUTO_CONTINUE_TRIGGER) {
+      autoContinue = 'armed'
+      output.push(SMOKE_AUTO_CONTINUE_ARMED, chunkDelayMs)
+      return
     } else if (SMOKE_RECORDING_TRIGGER.test(trigger)) {
       const recording = readTerminalRecording(SMOKE_RECORDING_TRIGGER.exec(trigger)[1], recordingsDir)
       if (recording.ok) {
@@ -365,6 +406,14 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
   }
 
   function handleInput(data) {
+    // Cada escrita fica à vista: o smoke conta os Esc e prova que nada foi sem o clique.
+    if (autoContinue) {
+      if (autoContinue === 'armed' && data === '\u001b') {
+        autoContinue = 'cancelled'
+        output.push(SMOKE_AUTO_CONTINUE_CANCELLED, chunkDelayMs)
+      }
+      output.push(`[Felixo] recebido: ${JSON.stringify(data)}\r\n`, chunkDelayMs)
+    }
     let index = 0
     while (index < data.length) {
       const char = data[index]
@@ -554,6 +603,7 @@ module.exports = {
   DEFAULT_CHUNK_DELAY_MS,
   FAKE_CODEX_LOGIN_STATUS_OUTPUT,
   PROMPT,
+  SMOKE_AUTO_CONTINUE_TRIGGER,
   SMOKE_LINK_OUTPUTS,
   SMOKE_MOUSE_TRACKING_OUTPUTS,
   SMOKE_RECORDING_TRIGGER,
@@ -561,6 +611,7 @@ module.exports = {
   SMOKE_STREAM_LINES,
   SMOKE_STREAM_TRIGGER,
   SMOKE_TRIGGER_OUTPUTS,
+  SMOKE_VOLUME_TRIGGER,
   SMOKE_WRAPPED_URL_TRIGGER,
   renderWrappedUrlLikeClaude,
   smokeWrappedUrl,

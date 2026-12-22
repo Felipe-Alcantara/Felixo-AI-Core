@@ -10,6 +10,7 @@ const path = require('node:path')
 const {
   FAKE_CODEX_LOGIN_STATUS_OUTPUT,
   PROMPT,
+  SMOKE_AUTO_CONTINUE_TRIGGER,
   SMOKE_LINK_OUTPUTS,
   SMOKE_MOUSE_TRACKING_OUTPUTS,
   SMOKE_PARAGRAPHS_TRIGGER,
@@ -17,6 +18,7 @@ const {
   SMOKE_STREAM_TRIGGER,
   SMOKE_TRIGGER_OUTPUTS,
   SMOKE_TRIGGER_PHRASES,
+  SMOKE_VOLUME_TRIGGER,
   createFakeAuthCommandRunner,
   createFakeCliPtyFactory,
 } = require('./devtools-fake-cli-pty.cjs')
@@ -391,6 +393,48 @@ test('gatilhos de mouse tracking: ligam e desligam o relato de cliques em SGR, c
   timers.runAll()
   const off = SMOKE_MOUSE_TRACKING_OUTPUTS.__felixo_smoke_mouse_off__
   assert.equal(output(), `__felixo_smoke_mouse_off__\r\n${off}${PROMPT}`)
+})
+
+test('gatilho de volume: mais de 512 KB, do começo ao fim, sem parecer falha de conta', () => {
+  const { pty, timers, output, reset } = spawnScripted()
+  timers.runAll()
+  reset()
+
+  pty.write(`${SMOKE_VOLUME_TRIGGER}\r`)
+  timers.runAll()
+
+  assert.ok(output().length > 2 * 256 * 1024, 'o smoke precisa de mais de duas páginas do Histórico arquivado')
+  assert.match(output(), /volume 00001 /)
+  assert.ok(output().endsWith(`volume-fim\r\n${PROMPT}`))
+  assert.equal(classifyPty(output().slice(-4_096)).failureClass, 'unknown')
+})
+
+test('gatilho da continuação automática: só um Esc sozinho cancela, e cada escrita fica à vista', () => {
+  const { pty, timers, output, reset } = spawnScripted()
+  timers.runAll()
+  reset()
+
+  pty.write(`${SMOKE_AUTO_CONTINUE_TRIGGER}\r`)
+  timers.runAll()
+  assert.match(output(), /Continuing automatically at 1:34pm · Esc to cancel/)
+  assert.equal(classifyPty(output(), 'claude').failureClass, 'limit')
+
+  reset()
+  pty.write('\u001b[A')
+  timers.runAll()
+  assert.doesNotMatch(output(), /Automatic continue cancelled/, 'seta não é Esc')
+
+  reset()
+  pty.write('\u001b')
+  timers.runAll()
+  assert.match(output(), /Automatic continue cancelled/)
+  assert.doesNotMatch(output(), /Continuing automatically/)
+  assert.ok(output().includes('recebido: "\\u001b"'))
+
+  reset()
+  pty.write('\u001b')
+  timers.runAll()
+  assert.equal(output(), '[Felixo] recebido: "\\u001b"\r\n', 'um Esc a mais só fica à vista')
 })
 
 test('kill encerra com um onExit só, corta o roteiro em andamento e ignora escrita depois do fim', () => {
