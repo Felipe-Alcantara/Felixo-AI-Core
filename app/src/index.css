@@ -1450,14 +1450,6 @@
   right: 18rem;
   left: 18rem;
   z-index: 18;
-  display: grid;
-  /* A 3ª coluna soma `padding-right` (limpa o sino, que flutua por cima,
-     independente da grade) + botão de enquadrar + o pill de zoom — 8rem não
-     cobria essa soma e o conteúdo, alinhado à direita (`flex-end`),
-     vazava para a esquerda por cima da barra de busca em telas <=1366px
-     (confirmado: botão "Enquadrar" renderizando dentro do próprio campo de
-     busca). 11rem é o piso real medido, com folga. */
-  grid-template-columns: minmax(12rem, 1fr) minmax(18rem, 31rem) minmax(11rem, 1fr);
   align-items: center;
   height: 3rem;
   border-bottom: 1px solid var(--color-border);
@@ -4374,12 +4366,16 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
 }
 
 .felixo-canvas-topbar {
+  --felixo-search-width: min(36vw, 42rem);
   right: 0 !important;
   left: 0 !important;
-  display: flex;
+  display: grid;
+  /* Laterais iguais centralizam a busca. Faltando espaço (gaveta aberta), cada lateral fica do
+     tamanho do que tem dentro e quem encolhe é a busca: ela não entra na marca nem nos botões. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--felixo-search-width)) minmax(max-content, 1fr);
+  column-gap: 0.75rem;
   align-items: center;
   height: var(--felixo-topbar-height);
-  gap: 0;
   overflow: hidden;
   border-bottom-color: rgb(var(--f-ink-warm-rgb) / 0.085);
   background:
@@ -4452,16 +4448,14 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
   width: 1px;
   height: 1.3rem;
   flex: 0 0 1px;
+  margin-left: auto;
   background: rgb(var(--f-ink-warm-rgb) / 0.12);
 }
 
 .felixo-command-trigger {
-  position: absolute;
-  left: 50%;
-  width: min(36vw, 42rem);
-  min-width: 18rem;
+  width: 100%;
   height: 2.25rem;
-  transform: translateX(-50%);
+  overflow: hidden;
   border-color: rgb(var(--f-ink-warm-rgb) / 0.12);
   border-radius: 0.85rem;
   background: rgba(18, 19, 21, 0.82);
@@ -4521,9 +4515,8 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
     padding-left: 0.9rem;
   }
 
-  .felixo-command-trigger {
-    width: min(35vw, 26rem);
-    min-width: 14rem;
+  .felixo-canvas-topbar {
+    --felixo-search-width: min(35vw, 26rem);
   }
 }
 
@@ -4538,12 +4531,8 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
     display: none;
   }
 
-  .felixo-command-trigger {
-    right: 0.75rem;
-    left: auto;
-    width: min(42vw, 20rem);
-    min-width: 11rem;
-    transform: none;
+  .felixo-canvas-topbar {
+    --felixo-search-width: min(42vw, 20rem);
   }
 }
 

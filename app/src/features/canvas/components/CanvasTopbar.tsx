@@ -35,8 +35,8 @@ export function CanvasTopbar({ onOpenSearch, trailing }: CanvasTopbarProps) {
 
       <div className="felixo-topbar-brand">
         <FelixoLockup size={18} />
+        <span className="felixo-topbar-divider" aria-hidden="true" />
       </div>
-      <span className="felixo-topbar-divider" aria-hidden="true" />
 
       <button
         type="button"
