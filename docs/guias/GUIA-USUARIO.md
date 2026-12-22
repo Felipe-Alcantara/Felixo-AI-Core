@@ -123,6 +123,8 @@ Clique com o botão direito no app, escolha **Abrir** e confirme novamente em **
 
 Cada atualização baixada recria a quarentena, então o procedimento pode precisar ser repetido quando você instalar uma versão nova manualmente.
 
+**Senha do Keychain depois de atualizar.** Se você salvou alguma chave no app, uma versão nova que troque o motor dele (o Electron) faz o macOS perguntar se o Felixo AI Core pode usar "felixo-ai-core Safe Storage". É o app abrindo as suas próprias chaves: digite a senha do seu usuário do Mac e escolha permitir sempre (*Always Allow*). Atualizações que não trocam o Electron não perguntam.
+
 ## 3. CLIs externas e contas de IA
 
 O Felixo AI Core não inclui modelos de IA pagos. Ele detecta e executa CLIs disponíveis no sistema operacional e, no gerenciador de modelos, pode acionar instaladores oficiais via `npm` para Codex, Claude Code e Gemini.

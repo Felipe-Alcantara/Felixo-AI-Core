@@ -172,14 +172,24 @@ S2 e S6 não se resolvem com Rust: são decisões de produto e de arquitetura.
 **Reserva em JS e transição:**
 
 - `electron/services/secret-vault.cjs` é a fachada. `native-loader.cjs` tenta o addon (`try { require } catch { null }`), confere `abiVersion()` e respeita `FELIXO_DISABLE_NATIVE=1`; registra uma vez qual caminho está em uso.
-- **Gravação dupla durante a transição:** todo `set` grava no `keyring` (Rust) **e** no `.bin` do `safeStorage` (JS), e a leitura prefere o Rust. Se o addon falhar ao carregar numa versão futura, a reserva lê o `.bin`, que está sempre em dia. O fim da gravação dupla é decisão posterior, depois de [A MEDIR] estabilidade em releases.
+- **Gravação dupla durante a transição:** todo `set` grava no `keyring` (Rust) **e** no `.bin` do `safeStorage` (JS), e a leitura prefere o Rust. Se o addon falhar ao carregar numa versão futura, a reserva lê o `.bin`, que está sempre em dia. O fim da gravação dupla está nas medições do R4, logo abaixo.
 - Migração: na primeira abertura com o addon, copia `.bin` → `keyring`, confere lendo de volta e só então marca como migrado. Nunca apaga o `.bin` nesta fase.
 
-**Riscos específicos do Rust [A MEDIR]:**
+**Riscos específicos do Rust, medidos no R4 (22/12/2026)** nos pacotes publicados, em máquinas limpas do GitHub e com chaves de mentira ([macOS e Windows](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51131382003), [Linux](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51133770418)):
 
-- **macOS sem assinatura** (`.github/workflows/release.yml:348-376`): o acesso ao Keychain é ligado à identidade do binário. Em app não assinado, cada atualização pode pedir a senha do Keychain de novo. Se acontecer, a reserva JS vira o padrão no macOS até haver assinatura.
-- **Windows:** limite de tamanho por credencial no Credential Manager [I: cerca de 2,5 KB]. Segredo maior é dividido ou vai para a reserva.
-- **Linux sem Secret Service** (servidor, WSL, alguns desktops): o `keyring` falha e a reserva assume, como hoje com o `safeStorage`.
+- **macOS sem assinatura:** o build não assina o app; ele sai com a assinatura ad-hoc do próprio Electron, e o Keychain o reconhece só pelo `cdhash` desse binário. De 0.1.699 para 0.1.701 (mesmo Electron 45.3.3) o `cdhash` não muda e **não há pedido de senha**. De 0.1.560 (Electron 42) para 0.1.701 o `cdhash` muda e o **macOS pede a senha do Keychain**: com o diálogo aberto, a janela levou 8,1 s para montar (2,3 s na outra troca) e a chave do ditado ficou ilegível enquanto ele não era respondido. Vale para o app de hoje (`safeStorage`, item "felixo-ai-core Safe Storage") e para o addon (item "felixo-ai-core/speech").
+- **Decisão do macOS:** fica na **reserva** (`safeStorage`, arquivo `.bin`), sem cópia no cofre, até o app ser assinado com identidade fixa (Developer ID). A reserva não evita o pedido, mas tem um item só no Keychain; o addon cria um item por segredo [I: um pedido por item, a cada troca do Electron].
+- **Windows:** 2560 bytes gravam e 2561 são recusados (`VAULT_LIMITE_DO_BACKEND`); a conta é em bytes UTF-8 (1280 "é" gravam, 1281 não). A fachada guarda um valor de 4096 bytes na reserva e o devolve igual. Nada a dividir.
+- **Linux sem Secret Service:** **não cai na reserva**. O addon carrega, `status()` diz `disponivel: false`, e ler, gravar e apagar falham com `VAULT_INDISPONIVEL` (sem D-Bus e com D-Bus sem o serviço; com o GNOME Keyring, tudo funciona); a fachada só passa à reserva por tamanho. A reserva também não guardaria: sem chaveiro o `safeStorage` só ofusca, e o app instalado recusa a chave com "Este sistema não oferece armazenamento cifrado". **Antes de ler do cofre no Linux**, a fachada precisa tratar `VAULT_INDISPONIVEL` (vale também para quem só tem KWallet sem Secret Service [I]).
+- **Tempo de abertura** (spawn até a tela montada, 12 aberturas de cada lado, intercaladas): o addon não aparece na medida.
+
+| Sistema | Com o addon (mediana) | Sem o addon (mediana) | Carregar o `.node` |
+| --- | --- | --- | --- |
+| Windows | 1161 ms | 1166 ms | 2,3 ms |
+| macOS arm64 | 1250 ms | 1215 ms | 1,5 ms |
+| Linux x64 | 685 ms | 667 ms | 0,8 ms |
+
+- **Fim da gravação dupla:** sem data. O `.bin` continua sendo o que o app lê, e a cópia no cofre segue só no Windows instalado. Só acaba quando a leitura passar ao cofre, o que hoje não compra nada: só se paga com o R5.
 - **Build:** `node-pty` é hoje o único nativo; não há prebuild para Linux, que compila no `npm ci`. O addon novo precisa do toolchain Rust nos jobs de CI e release, `asarUnpack`, alvos Linux x64/arm64, Windows x64 e macOS arm64 [I: o `macos-latest` do GitHub é arm64; x64 exige `rustup target add`].
 
 ### 4.3 O que não vai para Rust
@@ -190,9 +200,9 @@ UI, preferências comuns, registro de configurações, esquema e migração (o `
 
 ## 5. Fases
 
-**Situação em 11/12/2026:** Fases 0 a 4 completas, inclusive o estado do cofre em Privacidade e as opções avançadas de Voz; do cofre, R1 a R3. Falta o R4 (medições no macOS e no Linux), o R5 (deixado para depois) e, da Fase 5, a volta pelo app empacotado.
+**Situação em 22/12/2026:** Fases 0 a 4 completas, inclusive o estado do cofre em Privacidade e as opções avançadas de Voz; do cofre, R1 a R4 (medições na seção 4.2). Falta o R5 (deixado para depois) e, da Fase 5, a volta pelo app empacotado.
 
-**Conferido em 22/12/2026 no app isolado, rodando da fonte (não no empacotado):** os 14 tópicos nos temas escuro e claro, sem rolagem lateral, texto cortado, controle sem nome nem erro no console; mudar tema, acesso total e modo gráfico não recarregou a janela nem encerrou o terminal aberto; Tab e Shift+Tab não saíram do diálogo. Falta repetir no pacote e ver o modo gráfico salvo valer depois do "Reiniciar agora". O tamanho máximo no Windows, do R4, foi medido no R2 (2560 bytes).
+**Conferido em 22/12/2026 no app isolado, rodando da fonte (não no empacotado):** os 14 tópicos nos temas escuro e claro, sem rolagem lateral, texto cortado, controle sem nome nem erro no console; mudar tema, acesso total e modo gráfico não recarregou a janela nem encerrou o terminal aberto; Tab e Shift+Tab não saíram do diálogo. Falta repetir no pacote e ver o modo gráfico salvo valer depois do "Reiniciar agora".
 
 Quadro de dependências:
 
@@ -266,7 +276,7 @@ Aceite de cada tópico: tudo que a tabela 3.4 manda para ele está lá, com selo
 - [x] **R1 Pipeline.** Crate `app/native/felixo-vault` com `abiVersion()`; build com napi-rs nos jobs de `.github/workflows/ci.yml` e `release.yml` (Linux x64 e arm64, Windows x64, macOS arm64); `asarUnpack`; `release-smoke` carrega o addon no app instalado e confere `abiVersion()`; `native-loader.cjs` com reserva e `FELIXO_DISABLE_NATIVE`. Aceite: CI e release-smoke verdes nas 3 plataformas, e o app sobe com o addon apagado do pacote.
 - [x] **R2 Cofre.** API da seção 4.2 com `keyring`, `zeroize`, `catch_unwind`; testes em Rust (`cargo test`) e testes JS da fachada com e sem addon.
 - [x] **R3 Consumidores, um por commit:** ditado, Notion, MCP, contas das CLIs passam a usar `secret-vault.cjs`, com gravação dupla e migração `.bin` → `keyring` conferida. **Como ficou (decisão do dono, 10/12/2026):** a leitura continua no arquivo `.bin`; o cofre só recebe cópia (`vault-mirror.cjs`), só no app instalado do Windows. Ler do cofre, macOS e Linux ficam para depois do R4.
-- [ ] **R4 Medições [A MEDIR]:** Keychain em macOS sem assinatura ao atualizar; Linux sem Secret Service; tamanho máximo no Windows; tempo de abertura do app com e sem addon. Resultado decide se o macOS usa a reserva por padrão.
+- [x] **R4 Medições:** Keychain em macOS sem assinatura ao atualizar; Linux sem Secret Service; tamanho máximo no Windows; tempo de abertura do app com e sem addon. Números e decisão do macOS na seção 4.2.
 - [ ] **R5 (depois)** Transcrição do ditado dentro do Rust, para a chave nunca virar string JS.
 
 Merge da branch na `main` depois de R3, com CI e release verdes; R4 e R5 na `main`.
