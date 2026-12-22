@@ -1596,7 +1596,7 @@ function criarSessaoDeLinks(deps) {
 
   /**
    * `felixo browser click`/`type`/`key` num guest de verdade, que os testes com fakes não alcançam: onde o clique
-   * cai (também com o canvas afastado, aproximado e o bloco fora da vista), a sessão curta, a confirmação de senha
+   * cai (também com o canvas afastado e aproximado), a sessão curta, a confirmação de senha
    * e cartão e o texto digitado fora do disco, da tela e da saída do comando.
    */
   async function agenteAgeNaPagina(paginaUrl) {
@@ -1745,10 +1745,7 @@ function criarSessaoDeLinks(deps) {
       await clicar('cartao', 'canvas bem afastado')
       await zoom('Aumentar zoom', 10)
       await clicar('senha', 'canvas aproximado')
-      // A pessoa foi olhar outro bloco: a sessão continua valendo.
-      await focar(NOTE_TITLE)
-      await clicar('nome', 'com a vista em outro bloco')
-      await focar(WEBPAGE_TITLE)
+      // Sem passo com o bloco fora da vista: o canvas o desmonta (onlyRenderVisibleElements) e a página recarrega.
 
       await faixaDaSessao.getByRole('button', { name: 'Encerrar agora' }).click()
       await faixaDaSessao.waitFor({ state: 'detached', timeout }).catch(() => conferir(false, 'a faixa não saiu ao encerrar'))
