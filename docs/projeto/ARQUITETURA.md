@@ -1500,9 +1500,9 @@ de até 2 MiB.
 
 Uma referência relativa de imagem só vira a rota `app://felixo/__imagem-local`
 quando o componente recebeu o `baseDir` derivado de um arquivo já autorizado. O
-processo principal só serve a imagem depois de conferir, pelo caminho real, que
-ela está num projeto registrado ou na pasta de um arquivo escolhido no seletor
-(`authorizeImageNear`). Caminhos absolutos e esquemas (`file:`, `app:`,
+processo principal só serve a imagem depois de conferir que o caminho pedido e o
+caminho real dela cabem no mesmo projeto registrado ou na mesma pasta de um
+arquivo escolhido no seletor (`authorizeImageNear`). Caminhos absolutos e esquemas (`file:`, `app:`,
 `javascript:`, desconhecidos) escritos no Markdown são recusados. A suíte testa o renderer estaticamente; a
 validação de execução em Electron deve ser registrada separadamente quando
 houver uma sessão gráfica disponível.
@@ -1978,8 +1978,9 @@ uma camada a mais, sem custo de boot.
 - **Rota da imagem relativa do Markdown:** `__imagem-local?caminho=…`. O main
   autoriza pelo `text-file-access` (projeto registrado ou pasta de arquivo
   escolhido, pelo caminho real) e exige imagem raster também no destino real.
-  Isso fecha o link simbólico (ou junção) para fora, que a checagem por texto
-  do renderer deixava passar.
+  O caminho pedido e o destino real precisam caber na mesma raiz: isso fecha o
+  link simbólico (ou junção) para fora, e de um projeto para outro, que a
+  checagem por texto do renderer deixava passar.
 - **Demais pontos:**
   - a `navigation-guard` reconhece `app://felixo/index.html` como o
     documento do app, e as rotas internas não;

@@ -206,6 +206,39 @@ test('imagem do Markdown: link simbólico para fora não passa, nem pela pasta d
   assert.throws(() => access.authorizeImageNear(linkPerto), /fora dos projetos/)
 })
 
+test('imagem do Markdown: link não leva de uma raiz autorizada para outra', () => {
+  const outro = path.resolve('/home/user/outro')
+  const pasta = path.dirname(arquivoEscolhido)
+  const alvo = path.join(outro, 'foto.png')
+  const doProjeto = path.join(pasta, 'foto.png')
+  const linkParaOutroProjeto = path.join(projeto, 'link.png')
+  const linkParaAPasta = path.join(projeto, 'pasta.png')
+  const linkParaDentro = path.join(projeto, 'atalho.png')
+  const logo = path.join(projeto, 'assets', 'logo.png')
+  // O projeto registrado por um link (`apelido`) continua valendo pelo caminho real, o que o app usa.
+  const apelido = path.resolve('/home/user/apelido')
+  const access = criar(
+    [apelido, outro],
+    fakeRealPath({
+      [apelido]: projeto,
+      [outro]: outro,
+      [arquivoEscolhido]: arquivoEscolhido,
+      [alvo]: alvo,
+      [doProjeto]: doProjeto,
+      [logo]: logo,
+      [linkParaOutroProjeto]: alvo,
+      [linkParaAPasta]: doProjeto,
+      [linkParaDentro]: logo,
+    }),
+  )
+  access.grant(arquivoEscolhido)
+
+  assert.throws(() => access.authorizeImageNear(linkParaOutroProjeto), /fora dos projetos/)
+  assert.throws(() => access.authorizeImageNear(linkParaAPasta), /fora dos projetos/)
+  assert.equal(access.authorizeImageNear(linkParaDentro), logo)
+  assert.equal(access.authorizeImageNear(logo), logo)
+})
+
 test('imagem do Markdown: um arquivo escolhido na raiz do disco não abre o disco inteiro', () => {
   const naRaiz = path.resolve('/notas.md')
   const qualquer = path.resolve('/home/user/foto.png')

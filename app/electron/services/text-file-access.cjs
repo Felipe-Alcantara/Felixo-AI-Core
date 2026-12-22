@@ -89,20 +89,31 @@ function createTextFileAccess({ listProjectRoots, realPath = defaultRealPath }) 
    * Imagem que o Markdown de um arquivo autorizado pode mostrar (rota
    * `__imagem-local` do protocolo `app://`). Mesma raiz que o renderer usa
    * (`markdownImageRoot`): um projeto registrado ou, fora de projeto, a pasta
-   * (e subpastas) de um arquivo que a pessoa escolheu. Pelo caminho real, entao
-   * um link simbolico para fora nao passa. So para imagem: o protocolo confere a
-   * extensao do destino real.
+   * (e subpastas) de um arquivo que a pessoa escolheu. O caminho pedido e o
+   * destino real precisam caber na MESMA raiz, entao um link simbolico (ou
+   * juncao) nao leva para fora dela, nem para outro projeto. So para imagem: o
+   * protocolo confere a extensao do destino real.
    *
    * @param {unknown} filePath
    * @returns {string}
    */
   function authorizeImageNear(filePath) {
     const resolved = resolveExisting(filePath, realPath)
-    for (const file of granted) {
-      const folder = path.dirname(file)
-      if (!isFilesystemRoot(folder) && isPathInside(folder, resolved)) return resolved
-    }
-    return authorize(resolved)
+    const written = path.resolve(filePath.trim())
+    // [raiz como foi registrada, raiz real]: o caminho pedido pode vir por qualquer das duas.
+    const roots = [
+      ...listProjectRoots().map((root) => [root, safeRealPath(root, realPath)]),
+      ...Array.from(granted, (file) => [path.dirname(file), path.dirname(file)]),
+    ]
+    const allowed = roots.some(
+      ([root, real]) =>
+        !isFilesystemRoot(real) &&
+        isPathInside(real, resolved) &&
+        (isPathInside(real, written) || isPathInside(root, written)),
+    )
+    if (allowed) return resolved
+
+    throw new Error('Arquivo fora dos projetos registrados. Abra-o pelo seletor de arquivos.')
   }
 
   /** Esquece as concessoes — usado ao limpar o canvas. */
