@@ -2777,8 +2777,9 @@ function CanvasInner({
       sessionId: paneId,
       title: data?.label ?? 'Terminal',
       // Só o que a prévia do arquivo aberto (nano/vim) precisa: o
-      // relançamento sai de `onRestart`, pelo mesmo plano do cartão.
-      restartOptions: { command: data?.command, args: data?.args, cwd: data?.cwd },
+      // relançamento sai de `onRestart`, pelo mesmo plano do cartão. A conta é do selo de limite: sem
+      // ela, ele mostrava a janela do login do sistema num terminal de outra conta.
+      restartOptions: { command: data?.command, args: data?.args, cwd: data?.cwd, accountId: data?.accountId },
       onRestart: () => relaunchTerminal(paneId),
       resumeBanner: data?.resumeBanner ?? null,
       onResumeAction: (action) => handleResumeAction(paneId, action),
