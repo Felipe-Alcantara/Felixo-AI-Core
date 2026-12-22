@@ -499,6 +499,12 @@ Workflow `.github/workflows/retomada-e2e-empacotado.yml`, **só manual** (`workf
 
 **Decisão de 18/11/2026 (Felipe):** por ora **não há conta de teste nem secret**, para Claude, Codex ou Gemini. O E2E com o modelo real fica manual e fora do aceite automático; o que se prova sem credencial é a tela de login e os desfechos sem login (inclusive, com a credencial de mentira, a conversa no disco). Nenhuma conta pessoal serve, nem em teste local. O Codex só ganha credencial depois de existir cenário Codex no script. Se um dia houver secret, o dono é o Felipe, que cria o environment `retomada-e2e` (revisor: Felipe; branch restrita a `main`) e cadastra o secret **nele**, não no nível do repositório, porque quem tem push poderia rodar uma branch que lê o valor; o job passa a declarar esse environment antes do primeiro uso.
 
+**Retomada com login de verdade (conferida à mão em 22/12/2026, v0.1.702, Windows, no PC
+do Felipe, que liberou nesse dia os testes nele):** no app
+publicado em perfil isolado, com o login do sistema e o modelo Haiku, fechar e reabrir retomou a
+mesma conversa, sem seletor nem falha, e o modelo lembrou a palavra pedida antes. O job continua
+sem conta; essa conferência não pede o secret.
+
 Escolheu-se o token OAuth (e não `ANTHROPIC_API_KEY`) porque o Claude Code o lê da variável sem terminal e sem passar pelo onboarding de chave, e porque é a conta que a retomada de verdade usa. O app só repassa essa variável a cartões sem conta própria (`cli-account-profiles.cjs` a remove dos cartões de conta), e o E2E usa cartões sem conta.
 
 ### E2E do Linux instalado (instância única, GPU do AppImage, .desktop, launcher)
