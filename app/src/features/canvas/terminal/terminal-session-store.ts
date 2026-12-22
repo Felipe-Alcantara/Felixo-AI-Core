@@ -394,6 +394,7 @@ type SessionOptions = {
   /** MCPs do registro para este terminal (ids). */
   mcpIds?: string[]
   confirmRisky?: boolean
+  systemRecipesOnly?: boolean
   /** Provedor da CLI, para impedir ambiente de outra conta no boundary do PTY. */
   providerId?: string
   /** Fixa (padrão) ou da cadeia de contas; o main confere e lista por sessão. */
@@ -1211,6 +1212,7 @@ export class TerminalSessionStore {
         ...(options.githubSessionChoice ? { githubSessionChoice: options.githubSessionChoice } : {}),
         ...(options.mcpIds?.length ? { mcpIds: options.mcpIds } : {}),
         ...(options.confirmRisky ? { confirmRisky: true } : {}),
+        ...(options.systemRecipesOnly ? { systemRecipesOnly: true } : {}),
         providerId: options.providerId,
         ...(options.sourceLabel ? { blockRole: options.sourceLabel } : {}),
         ...(options.accountMode ? { accountMode: options.accountMode } : {}),

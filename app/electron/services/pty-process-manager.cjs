@@ -285,6 +285,10 @@ class PtyProcessManager {
       if (options.confirmRisky === true && options.command) {
         throw new Error(`Este agente para nas ações de risco, e ${why}. Ele não foi aberto.`)
       }
+      // Codex, Gemini e os demais abrem só com a instrução do preset: a trava por comando é do Claude.
+      if (options.systemRecipesOnly === true && isClaudeCommandName(options.command)) {
+        throw new Error(`Este agente só pode mexer no computador pelo app, e ${why}. Ele não foi aberto.`)
+      }
       // Sem o arquivo de regras não há confirmação: o que a exige sai do alcance do agente.
       // Da lista fechada sai o servidor inteiro: sem o hook, ferramenta nova não teria quem barrasse.
       const semSim = [...confirmar.flatMap((regra) => [...regra.ferramentas, ...(regra.fechada?.servidores ?? [])]), ...perguntar, ...askRules]
@@ -318,6 +322,7 @@ class PtyProcessManager {
         fastModeConfirmed: options.fastModeConfirmed === true,
         fastModeByAgent: options.fastModeByAgent === true,
         confirmRisky: options.confirmRisky === true,
+        ...(options.systemRecipesOnly === true ? { systemRecipesOnly: true } : {}),
         ...(confirmar.length > 0 ? { confirmar } : {}),
         ...(perguntar.length > 0 ? { perguntar, terminalId: statuslineFileId(sessionId) } : {}),
         ...(askRules.length > 0 ? { askRules } : {}),

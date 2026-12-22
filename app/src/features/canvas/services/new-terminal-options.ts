@@ -66,6 +66,8 @@ export type NewTerminalOptions = {
   folders?: AgentFolder[]
   /** Preset "Parar nas ações de risco": acompanha o terminal, inclusive ao reiniciar e retomar. */
   confirmRisky?: boolean
+  /** Claude limitado a `felixo sistema` (preset "Ajustes do PC"). */
+  systemRecipesOnly?: boolean
   /** Provedor da CLI; acompanha a conta até o boundary principal para validação. */
   providerId?: string
   /** Ausente = fixa. `chain` só com "Automática (cadeia)" ou continuação confirmada. */

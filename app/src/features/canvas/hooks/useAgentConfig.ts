@@ -1014,6 +1014,8 @@ export function useAgentConfig(
       const execution = {
         // A proteção do preset ativo não se perde ao salvar um novo a partir dele.
         ...(activePreset?.execution?.confirmRisky ? { confirmRisky: true as const } : {}),
+        ...(activePreset?.execution?.permissions ? { permissions: activePreset.execution.permissions } : {}),
+        ...(activePreset?.execution?.systemRecipesOnly ? { systemRecipesOnly: true as const } : {}),
         ...(vsCodeBridge && agent.id === 'claude' ? { vsCodeBridge: true as const } : {}),
       }
       const saved = await agentPresets.create({
@@ -1154,7 +1156,10 @@ export function useAgentConfig(
     const customName = name.trim()
     const responsibleField = responsible.trim() ? { responsible: responsible.trim() } : {}
     // Vai também no lançador opaco: lá as regras não existem, e o main recusa em vez de abrir sem elas.
-    const riskField = activePreset?.execution?.confirmRisky ? { confirmRisky: true } : {}
+    const riskField = {
+      ...(activePreset?.execution?.confirmRisky ? { confirmRisky: true } : {}),
+      ...(activePreset?.execution?.systemRecipesOnly ? { systemRecipesOnly: true } : {}),
+    }
     // A escolha vai sempre (inclusive 'default'): o main resolve na hora do spawn.
     // O login é só rótulo para o contexto do agente; quem autentica é o main.
     const githubLogin = githubSnapshot ? describeGithubChoice(githubSessionChoice, githubSnapshot).login : undefined

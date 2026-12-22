@@ -202,6 +202,7 @@ const { createSystemRecipeService } = require('./services/system-recipes/service
 const { registerSystemRecipeIpcHandlers } = require('./services/system-recipes-ipc-handlers.cjs')
 const {
   instalarComandoDoAgente: installAgentCommand,
+  caminhoDoComando,
 } = require('./services/agent-command-install.cjs')
 const { registerAutoUpdateHandlers } = require('./services/auto-updater.cjs')
 const {
@@ -1313,6 +1314,7 @@ app.whenReady().then(async () => {
   const claudeStatusline = createClaudeStatuslineService({
     baseDir: claudeStatuslineDir,
     terminalDefaults: claudeTerminalDefaults,
+    agentCommandPath: caminhoDoComando(appPaths.bin),
   })
   // Áudio e vídeo gerados por agentes: pasta vigiada por bloco, avisada pelo canal da imagem gerada.
   const generatedMedia = createGeneratedMediaWatcher({

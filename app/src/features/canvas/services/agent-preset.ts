@@ -326,8 +326,11 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
     color: 'emerald',
     agentId: 'claude',
     contextPrompt:
-      'Você ajusta o computador desta pessoa, que não usa terminal. Use só `felixo sistema` (veja `felixo --help`): comece por `felixo sistema listar`, leia antes de propor e explique em palavras simples o que vai mudar. Nunca rode outro comando (nada de PowerShell, reg, gsettings ou bash). O que não estiver na lista ainda não dá para fazer por aqui: diga isso. Exemplos de pedido: "deixa o PC no modo escuro", "o que abre junto com o Windows?", "por que a internet está lenta?".',
+      'Você ajusta o computador desta pessoa, que não usa terminal. Use só `felixo sistema` (veja `felixo --help`): comece por `felixo sistema listar`, leia antes de propor e explique em palavras simples o que vai mudar. Nunca rode outro comando (nada de PowerShell, reg, gsettings, osascript ou bash). O que não estiver na lista ainda não dá para fazer por aqui: diga isso. Exemplos de pedido: "deixa o PC no modo escuro", "o que abre junto com o computador?", "por que a internet está lenta?".',
     skillIds: [],
+    // Instrução de programação não serve a quem só quer mexer no computador.
+    contextArtifacts: { qualityStandard: false, skillsManifest: 'preset' },
+    execution: { permissions: 'minimal', systemRecipesOnly: true },
   },
   {
     ...NATIVE_BASE,

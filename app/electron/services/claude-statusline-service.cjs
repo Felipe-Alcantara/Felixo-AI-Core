@@ -41,6 +41,21 @@ const SESSION_SETTINGS_HASHED = /^session-settings-[0-9a-f]{12}\.json$/
 // Um terminal vivo já leu o arquivo ao abrir; passada uma semana sem reabrir, é lixo.
 const SESSION_SETTINGS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
+/**
+ * O que o preset "Ajustes do PC" pode rodar: o `felixo sistema`, a leitura do contexto que o app
+ * entrega em arquivo e a ajuda. Com `dontAsk`, o resto que pediria permissão é negado sem perguntar.
+ * O começo do comando é fixo: um curinga antes de "felixo" deixaria passar `Remove-Item … felixo sistema`.
+ */
+function regrasSoAjustes(agentCommandPath) {
+  const chamadas = ['felixo', 'felixo.cmd', ...(agentCommandPath ? [`"${agentCommandPath}"`] : [])]
+  return chamadas.flatMap((chamada) =>
+    ['sistema *', 'context read *', '--help'].flatMap((resto) => [
+      `Bash(${chamada} ${resto})`,
+      `PowerShell(${chamada.startsWith('"') ? '& ' : ''}${chamada} ${resto})`,
+    ]),
+  )
+}
+
 function createClaudeStatuslineService({
   homeDir = os.homedir(),
   baseDir,
@@ -48,6 +63,7 @@ function createClaudeStatuslineService({
   terminalDefaults = null,
   nodeExecutable = getNodeExecutable(),
   platformName = process.platform,
+  agentCommandPath = '',
 } = {}) {
   const settingsPath = path.join(homeDir, '.claude', 'settings.json')
   const scriptPath = path.join(baseDir, SCRIPT_NAME)
@@ -304,7 +320,7 @@ function createClaudeStatuslineService({
    * `denyRules`, o que a ponte com o VS Code não pode ler.
    * `semNode`: o terminal não tem `node`; `pathDir` é a pasta a pôr no fim do PATH dele.
    */
-  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, gmailComEnvio = false, confirmar = [], perguntar = [], askRules = [], denyRules = [], terminalId = null, semNode = false } = {}) {
+  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, gmailComEnvio = false, confirmar = [], perguntar = [], askRules = [], denyRules = [], terminalId = null, semNode = false, systemRecipesOnly = false } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
     try {
       defaults = terminalDefaults?.resolve(accountId, { fastModeConfirmed, fastModeByAgent }) ?? defaults
@@ -346,12 +362,17 @@ function createClaudeStatuslineService({
       }
       const content = JSON.stringify({
         ...defaults.settings,
-        permissions: { ...google, ask, ...(denyRules.length ? { deny: [...(google.deny ?? []), ...denyRules] } : {}) },
+        permissions: {
+          ...google,
+          ask,
+          ...(denyRules.length ? { deny: [...(google.deny ?? []), ...denyRules] } : {}),
+          ...(systemRecipesOnly ? { allow: regrasSoAjustes(agentCommandPath), defaultMode: 'dontAsk' } : {}),
+        },
         ...(Object.keys(hooks).length > 0 ? { hooks } : {}),
         statusLine: { type: 'command', command: `node ${JSON.stringify(sessionScriptPath)}` },
       })
       // O nome com "risco" fica fora da limpeza: um terminal aberto há semanas não pode perder as regras.
-      const protegido = confirmRisky || gmailComEnvio || confirmar.length > 0 || perguntar.length > 0 || askRules.length > 0 || denyRules.length > 0
+      const protegido = confirmRisky || gmailComEnvio || confirmar.length > 0 || perguntar.length > 0 || askRules.length > 0 || denyRules.length > 0 || systemRecipesOnly
       const prefix = protegido ? 'session-settings-risco' : 'session-settings'
       const hasVariant = protegido || Object.keys(defaults.settings).length > 0
       const launchSettingsPath = hasVariant

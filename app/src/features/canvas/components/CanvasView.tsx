@@ -1375,6 +1375,7 @@ function CanvasInner({
         notionConnectionId: data.notionConnectionId,
         mcpIds: data.mcpIds,
         confirmRisky: data.confirmRisky,
+        systemRecipesOnly: data.systemRecipesOnly,
         githubSessionChoice: data.githubSessionChoice,
         providerId: data.providerId,
         // Reiniciar é spawn comum na mesma conta: nunca leva ticket da cadeia.
@@ -2475,6 +2476,7 @@ function CanvasInner({
           ...inheritWorktree(options, source.data),
           // Quem continua o trabalho herda a parada nas ações de risco.
           confirmRisky: options.confirmRisky || source.data.confirmRisky === true,
+          systemRecipesOnly: options.systemRecipesOnly || source.data.systemRecipesOnly === true,
         }),
       )
 

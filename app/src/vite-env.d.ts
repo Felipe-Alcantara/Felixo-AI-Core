@@ -713,6 +713,8 @@ declare global {
           notionConnectionId?: string
           /** Claude para nas ações de risco; sem conseguir ligar as regras, o main não abre o terminal. */
           confirmRisky?: boolean
+          /** Claude limitado a `felixo sistema`; sem conseguir ligar as regras, o main não abre o terminal. */
+          systemRecipesOnly?: boolean
           /** Sessão do GitHub: 'default' (global), 'system' ou id; o main monta o ambiente. */
           githubSessionChoice?: string
           /** MCPs do registro para este terminal; o main resolve comando e segredo. */

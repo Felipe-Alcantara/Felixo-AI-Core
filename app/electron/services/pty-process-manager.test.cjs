@@ -884,6 +884,31 @@ test('ponte com o VS Code: só com --ide no comando do Claude; sem ele, nada do 
   }
 })
 
+test('só pelo app (Ajustes do PC): o Claude não abre sem a trava; as outras CLIs abrem só com a instrução', () => {
+  const { spawnPty, calls } = createFakePty()
+  const pedidos = []
+  const manager = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    claudeSessionLaunch: (contexto) => {
+      pedidos.push(contexto.systemRecipesOnly)
+      return { settingsPath: '/dados/s.json' }
+    },
+  })
+  const semPreparo = new PtyProcessManager({ spawnPty, platform: fakePosixPlatform, claudeSessionLaunch: () => null })
+  try {
+    manager.spawn('canvas-ajustes', { command: 'claude', args: [], systemRecipesOnly: true })
+    assert.deepEqual(pedidos, [true])
+    assert.deepEqual(calls[0].args, ['--settings', '/dados/s.json'])
+
+    assert.throws(() => semPreparo.spawn('canvas-sem-trava', { command: 'claude', args: [], systemRecipesOnly: true }), /só pode mexer no computador pelo app.*não foi aberto/)
+    manager.spawn('canvas-gemini', { command: 'gemini', args: [], systemRecipesOnly: true })
+    assert.equal(calls.length, 2)
+  } finally {
+    for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
+  }
+})
+
 test('parar nas ações de risco: pede as regras ao preparo e, sem poder ligá-las, não abre o agente', () => {
   const { spawnPty, calls } = createFakePty()
   const pedidos = []

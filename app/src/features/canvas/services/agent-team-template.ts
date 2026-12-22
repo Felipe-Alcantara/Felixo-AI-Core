@@ -168,6 +168,7 @@ export function buildModuleTeamLaunch(module: AgentModule, saved: AgentLaunchPre
       ...(needsLaunchStep(preset) ? { presetSource: preset } : {}),
       ...(preset.mcpIds.length && receivesMcp(agent.id) ? { mcpIds: preset.mcpIds } : {}),
       ...(preset.execution?.confirmRisky ? { confirmRisky: true } : {}),
+      ...(preset.execution?.systemRecipesOnly ? { systemRecipesOnly: true } : {}),
     })
   }
   return { ok: true, team: { options, links } }
