@@ -1225,7 +1225,10 @@ roda: o `PtyProcessManager` abre o `node-pty` como sempre, o preload não expõe
   recria cada sessão a partir do `meta` gravado por `publishSession` (pastas,
   pedido do bloco, conta, conversa; nunca o ambiente). `pty:spawn` e `pty:kill`
   esperam a adoção, e o canvas marca quem continuou vivo como já iniciado
-  (`surviving-terminals.ts`): reanexa sem faixa de retomada. Sessão cujo bloco
+  (`surviving-terminals.ts`): reanexa sem faixa de retomada. Do replay saem as
+  perguntas ao terminal (atributos, cursor, cor) que o app anterior já tinha
+  respondido: o xterm novo responderia de novo, e a resposta entraria como
+  digitação no agente. Sessão cujo bloco
   não existe mais no canvas é encerrada: agente nunca fica vivo sem tela.
 - **Sair e atualizar.** "Sair" (bandeja, menu, X) segura o `will-quit` até o
   serviço encerrar tudo. `before-quit-for-update` e "Reiniciar agora" só
@@ -1244,6 +1247,11 @@ roda: o `PtyProcessManager` abre o `node-pty` como sempre, o preload não expõe
   entendem: a pessoa escolhe entre deixar rodando (até o prazo, sem aparecer) ou
   encerrar. Uma atualização compatível não reinicia um serviço com agentes: eles
   seguem no código antigo até o serviço sair.
+- **Descritores herdados.** No Linux e no macOS o intermediário troca por
+  `/dev/null` tudo que o Electron deixou aberto; sem isso, renderer, GPU e rede
+  do app morto seguiam vivos e as portas, presas. No Windows o Node sempre
+  herda os handles herdáveis: o serviço fica com o soquete da porta de depuração
+  (só existe na automação); o app reaberto funciona normalmente.
 - **Segurança.** Named pipe ou socket Unix, nunca TCP. Os dois lados provam que
   conhecem o token (`userData/pty-host/token`, 0600) sem mandá-lo; o ambiente do
   terminal só sai depois de o serviço provar quem é. No Unix o app e o serviço
@@ -1256,7 +1264,10 @@ roda: o `PtyProcessManager` abre o `node-pty` como sempre, o preload não expõe
   produzida sem o app, além dos 200.000 caracteres, não vai para o histórico
   arquivado. Reiniciar o computador encerra tudo e cai na Retomada de sempre.
   Atualização no macOS e no `.deb` não foi medida.
-- **Prova:** `scripts/agentes-vivos-smoke.cjs` no app empacotado.
+- **Prova:** `scripts/agentes-vivos-smoke.cjs` no app empacotado (22/12/2026):
+  matar à força e reabrir, prazo de órfão, "Sair" sem sobra e o retrato da opção
+  desligada antes e depois, em Windows, macOS e Linux; atualização pelo botão,
+  0.1.9001 → 0.1.9002, no NSIS e no AppImage.
 
 ### Retomada de conversa: plano com motivo
 

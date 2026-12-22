@@ -859,6 +859,8 @@ ao reabrir, cada terminal volta com a tela e segue de onde estava, sem perguntar
 - Se o app não voltar em **30 minutos**, os agentes são encerrados, para não gastarem cota sem
   ninguém ver.
 - Reiniciar o computador encerra tudo; o app oferece a retomada de sempre.
+- No Windows o assistente de instalação aparece como sempre ao atualizar: pode avançar nele,
+  os agentes seguem trabalhando enquanto isso.
 - Depois de uma atualização no Windows, um agente pode perder um conector (MCP) que rodava
   dentro do app; `/mcp` no terminal o liga de novo.
 
