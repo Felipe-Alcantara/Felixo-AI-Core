@@ -20,6 +20,8 @@ const { checkMcpHealth } = require('./mcp-health.cjs')
 const { ID_PATTERN, ehEnderecoLocal } = require('./mcp-registry.cjs')
 
 const INTERVALO_MS = 10_000
+// Servidor local que o app não abriu (o WhatsApp, por exemplo) é de outro programa: o app só olha de vez em quando.
+const INTERVALO_ALHEIO_MS = 60_000
 const PRAZO_SONDA_MS = 5_000
 // Quanto um servidor recém-aberto pode demorar até responder pela primeira vez.
 const SUBIDA_MS = 60_000
@@ -51,6 +53,7 @@ function createMcpSaude({
   const processos = new Map() // id -> processo que o app abriu
   const falhas = new Map() // id -> sondas seguidas sem resposta
   const jaRespondeu = new Set()
+  const sondadoEm = new Map() // id -> quando a vigia perguntou pela última vez
   const emCurso = new Map()
   let timer = null
 
@@ -238,7 +241,9 @@ function createMcpSaude({
       }
     }
     for (const id of estados.keys()) if (!servers.some((server) => server.id === id)) estados.delete(id)
-    const aSondar = servers.filter((server) => vigiado(server) && !trocados.has(server.id))
+    const naHora = (server) => supervisionavel(server) || now() - (sondadoEm.get(server.id) ?? -Infinity) >= INTERVALO_ALHEIO_MS
+    const aSondar = servers.filter((server) => vigiado(server) && !trocados.has(server.id) && naHora(server))
+    for (const { id } of aSondar) sondadoEm.set(id, now())
     return Promise.all(aSondar.map((server) => verificar(server.id, { completa: false })))
   }
 
@@ -252,6 +257,7 @@ function createMcpSaude({
   /** O cadastro mudou: o resultado antigo de um teste sob demanda deixa de valer. */
   function sincronizar() {
     for (const server of registry.list()) if (!vigiado(server)) estados.delete(server.id)
+    sondadoEm.clear()
     onChange(lista())
     if (timer) void tick()
   }
