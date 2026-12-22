@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 157 (11 blocos, 18 ferramentas, 128 outras superfícies)
-- **Controles:** 633, dos quais 127 com teste específico
+- **Elementos:** 162 (11 blocos, 18 ferramentas, 133 outras superfícies)
+- **Controles:** 645, dos quais 128 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 102 (alto 1, médio 56, baixo 45), em 67 tasks
 
@@ -47,7 +47,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Estado | Quando |
 | --- | --- |
-| normal | Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Atalhos, Configurações e recolher/expandir no de baixo. A dica de Buscar traz Ctrl+K e a de Notificações ensina Alt+N. Com a janela baixa (altura mínima de 500 px) o trilho rola em vez de recortar os últimos ícones (overflow-y: auto, sem barra visível). |
+| normal | Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Atalhos, Configurações e recolher/expandir no de baixo. A dica de Buscar traz Ctrl+K e a de Notificações ensina a tecla do próximo agente (Alt+N de fábrica). Com a janela baixa (altura mínima de 500 px) o trilho rola em vez de recortar os últimos ícones (overflow-y: auto, sem barra visível). |
 | pending | Sino com notificationCount > 0: badge numérico e contorno pulsante (felixo-activity-rail-button-highlight); Ajuda com novidades: ponto e rótulo com a contagem (helpButtonLabel). |
 | success | Botão da ferramenta aberta com is-active (Notificações, Atalhos, Ajuda e menu do canvas); aria-expanded nos que alternam. |
 
@@ -278,11 +278,11 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 - **IPC:** `canvas:save`
 - **Depende de:** `CanvasView (blocos, ligações e tratadores)`, `SuperficieDestacavel`, `canvas-screens (registerViewCenter, saveScreenView)`
 - **Sobreposição:** A barra mora no canto superior esquerdo da janela da tela, abaixo da barra de janela destacada; a Página Web aparece como moldura "aberta na janela principal", porque a parte viva só existe numa janela.
-- **Testes:** `src/features/canvas/services/canvas-screens.test.ts`, `src/features/canvas/services/canvas-screens-shortcut.test.ts`
+- **Testes:** `src/features/canvas/components/CanvasScreens.test.tsx`, `src/features/canvas/services/canvas-screens.test.ts`, `src/features/canvas/services/canvas-screens-shortcut.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Janela própria com um segundo React Flow sobre os mesmos blocos e a própria vista; barra "Vista desta tela" no canto superior esquerdo e a barra de janela destacada (por cima, voltar). |
+| normal | Janela própria com um segundo React Flow sobre os mesmos blocos, a própria vista e a própria seleção (Delete/Backspace aqui apaga só o selecionado nesta tela); barra "Vista desta tela" no canto superior esquerdo e a barra de janela destacada (por cima, voltar). |
 | empty | Sem a janela aberta nada é montado: o canvas só nasce depois que o documento da janela existe. |
 | disabled | Com o canvas travado os blocos não arrastam nem conectam, como na principal. |
 
@@ -291,7 +291,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | `aria-label="Diminuir o zoom desta tela"` (button) | clique | Diminui o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
 | `aria-label="Aumentar o zoom desta tela"` (button) | clique | Aumenta o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
 | `title="Enquadrar todos os blocos nesta tela"` (button) | clique | Enquadra todos os blocos do canvas na vista desta tela. | Sem blocos não há o que enquadrar. | — |
-| `title="Levar a seleção para a próxima tela (Ctrl+Alt+M)"` (button) | clique | Leva os blocos selecionados (fora de grupo) para o centro da vista da janela seguinte; a posição é gravada como a de um arrasto. | Sem outra tela, ou sem seleção, a barra de status avisa. | — |
+| `title="Levar a seleção para a próxima tela (Ctrl+Alt+M)"` (button) | clique | Leva os blocos selecionados nesta tela (fora de grupo) para o centro da vista da janela seguinte; a posição é gravada como a de um arrasto. | Sem outra tela, ou sem seleção, a barra de status avisa. | — |
 
 ### Ditado por voz
 
@@ -304,7 +304,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Estado | Quando |
 | --- | --- |
-| normal | Microfone na barra superior: "Ditar por voz (<atalho>)", atalho padrão Mod+Shift+M. Pela nuvem, sem "não perguntar de novo" para o endereço e o modelo, o primeiro toque abre o balão de custo (state.phase === "confirming", role="alertdialog") com o destino, o preço por minuto (tabela da OpenAI de 15/11/2026, describeDictationCost) e o teto de uma gravação, antes de abrir o microfone; o servidor local não pergunta. |
+| normal | Microfone na barra superior: "Ditar por voz (<atalho>)", atalho padrão Mod+Shift+M. Pela nuvem, sem "não perguntar de novo" para o endereço e o modelo, o primeiro toque abre o balão de custo (state.phase === "confirming", role="alertdialog") com o destino, o preço por minuto (tabela da OpenAI com a data da conferência, describeDictationCost) e o teto de uma gravação, antes de abrir o microfone; o servidor local não pergunta. |
 | loading | Transcrevendo (state.phase === "transcribing"): spinner e botão desabilitado. |
 | error | state.phase === "error": ícone de microfone cortado e mensagem (falha da gravação ou da transcrição, texto sem nada digitável). |
 | pending | Gravando (state.phase === "recording"): fundo vermelho, ponto pulsando, cronômetro e "Descartar gravação"; para sozinho em 90 s. |
@@ -540,13 +540,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `chrome-terminal-shortcuts` · **Dono:** `src/features/canvas/components/TerminalShortcutsLayer.tsx`
 - **Persistência:** nenhuma
 - **IPC:** nenhum
-- **Depende de:** `useTerminalShortcuts`, `canvas-shortcuts (shortcutActionFromEvent, nextPendingNode, resolveNumberBuffer)`, `openTerminal`, `useCanvasNotifications`, `useSidebarShortcuts`, `useQuickQuestionSettings`
+- **Depende de:** `useTerminalShortcuts`, `canvas-shortcuts (shortcutActionFromEvent, nextPendingNode, resolveNumberBuffer)`, `openTerminal`, `useCanvasNotifications`, `useAgentShortcuts`, `useSidebarShortcuts`, `useQuickQuestionSettings`
 - **Sobreposição:** Selos de número: z-50 fixo sobre a janela, sem eventos de ponteiro. Aviso: z-50, 3rem acima da base, centralizado. Folha: z-60 modal, acima da gaveta e dos painéis.
 - **Testes:** `src/features/canvas/services/canvas-shortcuts.test.ts`, `src/features/canvas/components/TerminalShortcutsLayer.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Sem nada na tela. Alt+1..9 abre o agente #N, Alt+N abre o próximo que precisa de você (falhou, depois espera resposta, depois terminou; o mais antigo primeiro) e ? abre a folha "Atalhos do teclado" (também pelo item de mesmo nome no menu Ajuda), com as teclas do SO: todos os atalhos fixos do app (CANVAS_SHORTCUTS, a mesma lista dos "Atalhos fixos" e do aviso de conflito) e, no fim, o ditado, a pergunta rápida e os atalhos do canvas que a pessoa definiu. |
+| normal | Sem nada na tela. Com as teclas de fábrica (a pessoa troca as três de agente em Configurações → Atalhos, e a troca vale na hora), Alt+1..9 abre o agente #N, Alt+N abre o próximo que precisa de você (falhou, depois espera resposta, depois terminou; o mais antigo primeiro) e ? abre a folha "Atalhos do teclado" (também pelo item de mesmo nome no menu Ajuda), com as teclas do SO: todos os atalhos do app (CANVAS_SHORTCUTS; os "Atalhos fixos" e o aviso de conflito leem a mesma lista), com as teclas de agente em uso, e, no fim, o ditado, a pergunta rápida e os atalhos do canvas que a pessoa definiu. |
 | empty | Alt+N sem notificação não lida mostra "Ninguém esperando você" (role="status") por 2,5 s. |
 | pending | Alt+Q mostra por 2 s o número grande sobre cada cartão de terminal visível (data-terminal-numbers, aria-hidden); um dígito (dois, a partir de 10 agentes) nesse intervalo abre o agente, Esc dispensa. |
 | disabled | Durante limpar/importar (isBusy) os atalhos esperam; com um diálogo modal aberto só o ? age (alterna a folha). |
@@ -738,7 +738,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `bloco-pagina-web` · **Dono:** `src/features/canvas/components/WebpageNode.tsx`
 - **Persistência:** canvas salvo (canvas_nodes.data_json: url persistível, label, profileId, frameColor); processo principal: cookies e logins na partição do perfil (persist:…); histórico de navegação: só na sessão do webview, nunca serializado
 - **IPC:** `canvas:save`, `canvas:delete`, `external-links:open-failed`, `webview-permissions:pending`, `webview-permissions:respond`, `webview-popups:blocked`, `agent-webpage-act:list-sessions`, `agent-webpage-act:sessions`, `agent-webpage-act:end-session`
-- **Depende de:** `useReactFlow`, `useWebviewSitePermissions / describeSitePermissionRequest (webview-site-permissions)`, `partitionForWebviewProfile (webview-profile)`, `explainUrlInput / persistableNavigationUrl (url-utils)`, `resolveGuestSrc / shouldCreateGuest / staleGuests (webview-mount)`, `webviewLinkMenu (webview-context-menu)`, `openLinkChooser / runLinkChoice`, `WebviewProfileMenu`
+- **Depende de:** `useReactFlow`, `useWebviewSitePermissions / describeSitePermissionRequest (webview-site-permissions)`, `partitionForWebviewProfile (webview-profile)`, `explainUrlInput / persistableNavigationUrl (url-utils)`, `resolveGuestSrc / shouldCreateGuest / staleGuests (webview-mount)`, `webviewLinkMenu (webview-context-menu)`, `openLinkChooser / runLinkChoice`, `WebviewProfileMenu`, `WebpageScriptsStrip`
 - **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. O <webview> composita por cima do DOM do cartão e engole o mousedown nas bordas: um véu (pointer-events-auto) só liga durante o resize. Cliques dentro do guest não chegam ao document, então menus que fecham por mousedown fora (perfil) ficam abertos.
 - **Testes:** `src/features/canvas/components/block-load-failures.test.ts`, `src/features/canvas/services/webview-site-permissions.test.ts`, `src/features/canvas/services/url-utils.test.ts`, `src/features/canvas/services/webview-mount.test.ts`, `src/features/canvas/services/webview-context-menu.test.ts`, `electron/services/webview-lifecycle.test.cjs`, `electron/services/webview-profile-partition.test.cjs`, `scripts/canvas-smoke-links.cjs` → `paginaWebBarraEBotao`, `scripts/canvas-smoke-links.cjs` → `paginaWebMenuDeLink`, `scripts/canvas-smoke.cjs` → `checarVoltarEAvancarNaPaginaWeb`, `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `src/features/canvas/services/webpage-label.test.ts`
 
@@ -976,6 +976,43 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `onClick={this.tentarDeNovo}` (button) | clique | Renova o React.lazy do bloco (lazyRecarregavel: o lazy guarda a rejeição para sempre, então o mesmo componente lançaria de novo), limpa o erro e renderiza o filho outra vez, que importa o chunk de novo. | Se o chunk continua indisponível o aviso volta; nada derruba o canvas. | `src/features/canvas/components/block-load-failures.test.ts` |
+
+### Selo de MCP do bloco do agente
+
+- **ID:** `terminal-selo-mcp` · **Dono:** `src/features/canvas/components/McpSaudeBadge.tsx`
+- **Persistência:** nenhuma
+- **IPC:** `mcp:health`, `mcp:health-changed`
+- **Depende de:** `useMcpSaude`, `mcp-saude`, `settings-events`
+- **Sobreposição:** Na linha de contexto do bloco, sem camada própria
+- **Testes:** `src/features/canvas/services/mcp-saude.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | "MCP 3/4" sob o título do bloco: dos MCPs do cadastro que o agente recebe, quantos estão prontos. No Codex vale o estado da conta do bloco, depois da consulta. |
+| empty | Sem selo em terminal comum, sem MCP entregue ou sem nenhum testado. |
+| error | "! MCP 3/4" em vermelho com algum em falha, ou em amarelo pedindo login. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `data-terminal-mcp={resumo.nivel}` (button) | clique | Abre Configurações em Integrações; a dica e o nome acessível listam cada MCP com o estado e o motivo. | Sem falha própria. | `src/features/canvas/services/mcp-saude.test.ts` |
+
+### Faixa de scripts do bloco Página Web
+
+- **ID:** `faixa-scripts-da-pagina-web` · **Dono:** `src/features/canvas/components/WebpageScriptsStrip.tsx`
+- **Persistência:** nenhuma: o processo principal lembra só o documento atual de cada bloco
+- **IPC:** `userscripts:ran-in`, `userscripts:ran`
+- **Depende de:** `openSettings (settings-events)`
+- **Sobreposição:** Faixa dentro do cartão do bloco, entre a barra de endereço e a página; empurra o webview.
+- **Testes:** `src/features/canvas/components/WebpageScriptsStrip.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | role="status": "N scripts nesta página: nomes" (cortado, inteiro no title), com "(não rodou)" no que falhou ao injetar. |
+| empty | Sem script na página atual a faixa não existe. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label="Gerenciar scripts de usuário"` (button) | clique | Abre Configurações no tópico Navegador, na seção Scripts de usuário. | sem falha própria | — |
 
 ## Arestas e grupos
 
@@ -1972,20 +2009,20 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `tool-cli-plugins` · **Dono:** `src/features/canvas/components/tools/CliPluginsPanel.tsx`
 - **Persistência:** pastas da própria CLI na conta escolhida (CLAUDE_CONFIG_DIR, CODEX_HOME, HOME do Gemini): o app não guarda lista nem cache; estado da tela (aba, busca, confirmação) só em memória
-- **IPC:** `cli-accounts:list`, `cli-plugins:list`, `cli-plugins:install`, `cli-plugins:remove`, `cli-plugins:set-enabled`, `cli-plugins:update`
-- **Depende de:** `cli-plugins-view (filterPlugins, describeConfirmation, canChangeEntry)`, `FelixoSelect`, `CanvasPanel`
+- **IPC:** `cli-accounts:list`, `cli-plugins:list`, `cli-plugins:install`, `cli-plugins:remove`, `cli-plugins:set-enabled`, `cli-plugins:update`, `cli-plugins:add-marketplace`, `cli-plugins:remove-marketplace`
+- **Depende de:** `cli-plugins-view (filterPlugins, describeConfirmation, canChangeEntry, marketplaceOrigin)`, `FelixoSelect`, `CanvasPanel`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho md; a lista rola por dentro e mostra no máximo 100 linhas (a busca afunila); a confirmação é um cartão dentro do painel, não um diálogo nativo
 - **Testes:** `src/features/canvas/services/cli-plugins-view.test.ts`, `electron/services/cli-plugins-service.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Seletores de agente (Claude Code, Codex, Gemini CLI) e de conta, abas Instalados, Disponíveis e Marketplaces (as duas últimas só onde a CLI tem catálogo: o Gemini só tem Instalados), busca nos disponíveis e uma linha por plugin com versão, marketplace, origem e as ações que aquela CLI oferece |
+| normal | Seletores de agente (Claude Code, Codex, Gemini CLI) e de conta, abas Instalados, Disponíveis e Marketplaces (as duas últimas só onde a CLI tem catálogo: o Gemini só tem Instalados), busca nos disponíveis e uma linha por plugin com versão, marketplace, origem e as ações que aquela CLI oferece. A aba Marketplaces tem o campo de origem, o botão "Adicionar marketplace" e um "Remover" por marketplace |
 | loading | "Consultando a CLI da conta…" na primeira leitura; o ícone de atualizar gira enquanto qualquer leitura roda |
 | empty | "Nada instalado nesta conta."; "Nenhum plugin disponível com esse filtro…"; "Nenhum marketplace configurado nesta conta." |
 | error | Faixa vermelha com a mensagem da CLI quando ela falha, não responde ou responde num formato desconhecido (a lista nunca vira vazia por engano); faixa de resultado vermelha quando a alteração falha |
 | pending | Cartão âmbar de confirmação (role=alertdialog) com título, conta, origem e o aviso de que plugin executa código de terceiros; nada muda até Confirmar |
-| success | Faixa verde com a mensagem da própria CLI depois de instalar, ligar, desligar, atualizar ou remover; a lista é relida |
-| disabled | Ações ficam desabilitadas durante uma alteração ou com a confirmação aberta; plugin de escopo project/local não tem ações (só o escopo user é alterado); Codex não liga, não desliga e não atualiza; "Instalar por endereço" exige URL https |
+| success | Faixa verde com a mensagem da própria CLI depois de instalar, ligar, desligar, atualizar ou remover ("Marketplace adicionado." ao adicionar); a lista é relida |
+| disabled | Ações ficam desabilitadas durante uma alteração ou com a confirmação aberta; plugin de escopo project/local não tem ações (só o escopo user é alterado); Codex não liga, não desliga e não atualiza; "Instalar por endereço" exige URL https; "Adicionar marketplace" exige dono/repositório ou URL https |
 | denied | Cancelar a confirmação descarta o pedido sem chamar a CLI |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -1994,9 +2031,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `id="cli-plugins-account"` (select) | clique | Escolhe a conta (pasta de login da CLI); a lista e todas as alterações passam a valer só para ela. Contas do Claude por chave de API não aparecem | Conta removida entre a escolha e a leitura: faixa vermelha "A conta selecionada não existe mais." | — |
 | `role="tab"` (role) | clique | Alterna Instalados, Disponíveis e Marketplaces; Disponíveis pede à CLI o catálogo dos marketplaces da conta | Sem rede o catálogo pode falhar: faixa vermelha com a mensagem da CLI | — |
 | `Atualizar a lista de plugins` (button) | clique | Relê a lista da CLI da conta (desabilitado: durante a leitura ou uma alteração) | Mesmas falhas da leitura (faixa vermelha) | — |
-| `void confirm()` (button) | clique | Envia a alteração com confirmed: true (cli-plugins:install, remove, set-enabled ou update); o main roda o comando da CLI no ambiente da conta, sem -y, no escopo user, e a lista é relida (desabilitado: durante a alteração) | A CLI recusa (plugin que exige confirmar comando do marketplace, id inexistente, rede): faixa vermelha com a mensagem dela; alteração simultânea na mesma conta: "Já há uma alteração de plugin em andamento nesta conta." | — |
+| `void confirm()` (button) | clique | Envia a alteração com confirmed: true (cli-plugins:install, remove, set-enabled, update, add-marketplace ou remove-marketplace); o main roda o comando da CLI no ambiente da conta, sem -y, no escopo user, e a lista é relida (desabilitado: durante a alteração) | A CLI recusa (plugin que exige confirmar comando do marketplace, id inexistente, rede): faixa vermelha com a mensagem dela; alteração simultânea na mesma conta: "Já há uma alteração de plugin em andamento nesta conta." | — |
 | `onClick={() => setPending(null)}` (button) | clique | Cancela a confirmação sem chamar a CLI (desabilitado: durante a alteração) | sem falha própria | — |
 | `Instalar por endereço` (button) | clique | Gemini: abre a confirmação para instalar a extensão do repositório https digitado (desabilitado: endereço vazio ou fora de https://, ou durante uma alteração) | Endereço que não é https: o botão fica desabilitado; o main também recusa o que não for https sem usuário e senha | — |
+| `Adicionar marketplace` (button) | clique | Abre a confirmação, com a conta e a origem, para adicionar o marketplace digitado (dono/repositório ou URL https); Enter no campo faz o mesmo (desabilitado: origem não aceita, durante uma alteração ou com outra confirmação aberta) | Caminho local ou endereço sem https: botão desabilitado, e o main recusa de novo; repositório inexistente ou sem acesso: faixa vermelha com a mensagem da CLI | — |
+| `Remover o marketplace` (button) | clique | Abre a confirmação para remover o marketplace da conta, avisando que o Claude Code desinstala os plugins dele e o Codex não os apaga (desabilitado: durante uma alteração ou com outra confirmação aberta) | A CLI recusa (marketplace embutido ou declarado em outro escopo): faixa vermelha com a mensagem dela | — |
 | `ask({ action, target: entry.name` (button) | clique | Abre a confirmação da ação da linha (Instalar, Ligar, Desligar, Atualizar ou Remover); nada roda antes de Confirmar (desabilitado: durante uma alteração ou com outra confirmação aberta; não aparece em plugin fora do escopo user) | sem falha própria (a falha vem no Confirmar) | — |
 
 ### Presets de agente
@@ -2037,23 +2076,23 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Atalhos
 
 - **ID:** `tool-shortcuts` · **Dono:** `src/features/canvas/components/tools/ShortcutsEditor.tsx`
-- **Persistência:** localStorage felixo:sidebar-shortcuts (ação → atalho)
+- **Persistência:** localStorage felixo:sidebar-shortcuts (ação → atalho); localStorage felixo:agent-shortcuts (jump, next-pending, show-numbers → atalho)
 - **IPC:** nenhum
-- **Depende de:** `sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)`, `dictation (shortcutFromEvent, formatShortcut)`, `useMatrixArrange`
+- **Depende de:** `sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)`, `dictation (shortcutFromEvent, formatShortcut)`, `canvas-shortcuts (physicalShortcutFromEvent)`, `useAgentShortcuts`, `useMatrixArrange`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho pequeno (sm)
-- **Testes:** `src/features/canvas/services/sidebar-shortcuts.test.ts`
+- **Testes:** `src/features/canvas/services/sidebar-shortcuts.test.ts`, `src/features/canvas/components/TerminalShortcutsLayer.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) e uma para Abrir Prompts, com o atalho atual ou "Definir atalho" |
+| normal | Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) e uma para Abrir Prompts, com o atalho atual ou "Definir atalho"; depois as três de pular entre agentes (Abrir o agente #N, mostrado como Alt+1…9; Próximo agente que precisa de você; Mostrar o número dos agentes), o Ditado e a Pergunta rápida, que sempre têm tecla |
 | empty | Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada |
 | error | Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação do painel) |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-pressed={capturing === row.id}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView) | Sem Ctrl/Cmd ou Alt: recusado com aviso. Conflito: gravado com aviso | — |
+| `aria-pressed={capturing === row.id}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView) | Sem Ctrl/Cmd ou Alt: recusado com aviso; em "Abrir o agente #N", tecla que não é número de 1 a 9 também. Conflito: gravado com aviso | — |
 | `Remover` (button) | clique | Tira o atalho da ação (desabilitado: só aparece com atalho definido) | sem falha própria | — |
-| `Restaurar padrão` (button) | clique | volta o atalho do ditado ou da pergunta rápida ao padrão | sem localStorage a escolha vale só até fechar o app | — |
+| `Restaurar padrão` (button) | clique | volta o atalho de agente, do ditado ou da pergunta rápida ao padrão | sem localStorage a escolha vale só até fechar o app | — |
 
 ### Notificações
 
@@ -2803,6 +2842,26 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `label="Agentes nascem com acesso total"` (toggle) | clique | saveAgentsFullAccess grava on/off; é o valor inicial da caixa de acesso total (yolo) nos blocos de agente novos (useAgentConfig) e da caixa "Yolo no bloco novo" da troca de conta (AccountSwitchDialog); em cada abertura a pessoa ainda pode mudar; blocos já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
 
+### Usar outro repositório ou branch como fonte do System Design (Configurações)
+
+- **ID:** `settings-system-design-outra-fonte` · **Dono:** `src/features/shared/system-design/GuideInputForm.tsx`
+- **Persistência:** processo principal: settings do SQLite system-design.config
+- **IPC:** `system-design:save-config`, `system-design:sync`
+- **Depende de:** `useSystemDesignSettings`, `window.felixo.systemDesign`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria
+- **Testes:** `src/features/shared/system-design/SystemDesignSettingsSection.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Configurações → Agentes → System Design: a linha "Usar outro repositório ou branch", recolhida, abre os campos URL do repositório e Branch (nasce main) e o botão Adicionar guia. O mesmo formulário aparece em Por projeto, no cartão de um projeto |
+| loading | Salvando: campos e botão desabilitados |
+| error | A recusa do processo principal (URL ou branch inválida) aparece em vermelho (role="alert") e o texto digitado fica |
+| disabled | Antes de a configuração carregar e durante uma sincronização |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `disabled={disabled \|\| busy \|\| !repoUrl.trim()}` (button) | clique | Adicionar guia: soma a URL e a branch à lista (system-design:save-config com guides) e sincroniza. Para usar só a fonte nova, a pessoa tira as outras na lixeira de cada guia; "Voltar ao padrão do app" desfaz a escolha (desabilitado: URL vazia, salvando ou sincronizando) | Com a recusa, nada é gravado e a mensagem aparece em vermelho; falha de acesso na sincronização mantém o último conteúdo do guia | — |
+
 ### Contas das CLIs (Configurações)
 
 - **ID:** `settings-contas-das-clis` · **Dono:** `src/features/canvas/components/tools/CliAccountsSection.tsx`
@@ -2970,6 +3029,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `aria-label={`Revogar: ${displayOrigin(site.origin)} ${item.label}`}` (button) | clique | Uma por permissão respondida: webview-permissions:revoke daquela permissão do site no perfil; o site volta a perguntar. | role="alert" com a mensagem; a lista se atualiza pelo aviso webview-permissions:changed. | — |
 
+### Scripts de usuário (Configurações)
+
+- **ID:** `settings-scripts-de-usuario` · **Dono:** `src/features/canvas/components/tools/UserScriptsSection.tsx`
+- **Persistência:** processo principal: userscripts.json na pasta de configuração (código, ativo, valores de GM_setValue)
+- **IPC:** `userscripts:list`, `userscripts:set-active`, `userscripts:remove`
+- **Depende de:** `FelixoToggle`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
+- **Testes:** `src/features/canvas/components/tools/UserScriptsSection.test.tsx`, `electron/services/agent-userscripts.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Um item por script instalado: nome, interruptor, "Roda em", mundo, momento, data de instalação, Ver código e Remover. |
+| empty | "Nenhum script instalado." |
+| error | role="alert" com a recusa do processo principal ou "Não foi possível falar com o app.". |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `label={`Ligar o script ${script.nome}`}` (toggle) | clique | userscripts:set-active: liga ou desliga o script; vale nas páginas que carregarem depois. | Script que sumiu (removido pela CLI) devolve "Script não encontrado." no alerta. | — |
+| `aria-label={`${aberto ? 'Ocultar' : 'Ver'} o código de ${script.nome}`}` (button) | clique | Mostra ou esconde o código instalado, abaixo do item (um por vez). | sem falha própria | — |
+| `aria-label={`Remover o script ${script.nome}`}` (button) | clique | Depois do window.confirm, userscripts:remove apaga o script e os valores que ele guardou. | Script que já sumiu devolve "Script não encontrado." no alerta. | — |
+
 ### Catálogo de MCPs (Configurações)
 
 - **ID:** `settings-catalogo-de-mcps` · **Dono:** `src/features/canvas/components/tools/McpCatalogSection.tsx`
@@ -3048,7 +3128,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `settings-mcps-dos-agentes` · **Dono:** `src/features/canvas/components/tools/McpServersSection.tsx`
 - **Persistência:** processo principal: userData/mcp/servers.json (definições) e userData/mcp/secrets.bin (safeStorage)
-- **IPC:** `mcp:list`, `mcp:save`, `mcp:remove`
+- **IPC:** `mcp:list`, `mcp:save`, `mcp:remove`, `mcp:health-codex`
 - **Depende de:** `useMcpServers`, `mcp-servers`, `FelixoSelect`, `McpImportList`, `McpCodexLogin`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/McpServersSection.test.tsx`, `electron/services/mcp/cli-sync.test.cjs`, `src/features/canvas/services/mcp-servers.test.ts`, `electron/services/mcp/mcp-ipc-handlers.test.cjs`, `electron/services/mcp/mcp-registry.test.cjs`
@@ -3064,6 +3144,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label={`Editar o MCP ${server.nome}`}` (button) | clique | Abre o formulário preenchido; os valores secretos não voltam, o campo vazio mantém o guardado. | sem falha própria | — |
 | `aria-label={`Remover o MCP ${server.nome}`}` (button) | clique | Depois da confirmação, mcp:remove apaga a definição e os segredos do cofre; terminais já abertos não mudam. | role="alert" com a mensagem do processo principal. | — |
 | `Cadastrar MCP` (button) | clique | Abre o formulário vazio. | sem falha própria | — |
+| `Ver o estado em cada conta do Codex` (button) | clique | mcp:health-codex abre o app-server de cada conta do Codex, uma por vez, e cada linha passa a dizer como o MCP está em cada uma (pronto, precisa de login, com falha). (desabilitado: enquanto consulta; só aparece com algum MCP cadastrado) | role="alert" com a mensagem; a conta que não respondeu aparece como "sem resposta". | — |
 | `aria-label="Como o agente fala com o MCP"` (select) | clique | Alterna entre programa neste computador (comando, argumentos, variáveis) e endereço http (endereço, cabeçalhos). | sem falha própria | — |
 | `aria-label={`Tirar o segredo ${indice + 1}`}` (button) | clique | Tira o segredo da lista; ao salvar, o valor sai do cofre. | sem falha própria | — |
 | `<Plus size={11} aria-hidden="true" /> Segredo` (button) | clique | Acrescenta uma linha de segredo: o nome da variável ou do cabeçalho e o valor mascarado, que só vai ao processo principal. | nomes repetidos ou fora do formato são recusados ao salvar; chaveiro indisponível aparece em role="alert" e nada é gravado. | — |
@@ -3148,6 +3229,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `menuLabel="Conta do Codex"` (select) | clique | Escolhe a conta em que o token fica guardado. | sem falha própria | — |
 | `aria-label={`Entrar pelo Codex em ${server.nome}`}` (button) | clique | mcp:codex-login roda codex mcp login com os mesmos -c da sessão; o app não vê o token. | role="alert" com o motivo. | — |
 | `cancelCodexLogin(server.id)` (button) | clique | mcp:codex-login-cancel encerra o processo do Codex. | sem falha própria | — |
+
+### Saúde de cada MCP (Configurações)
+
+- **ID:** `settings-saude-dos-mcps` · **Dono:** `src/features/canvas/components/tools/McpServerSaude.tsx`
+- **Persistência:** processo principal: userData/logs/mcp/<id>.log, com uma cópia anterior a partir de 5 MB
+- **IPC:** `mcp:health`, `mcp:health-check`, `mcp:health-restart`, `mcp:health-log`, `mcp:health-changed`
+- **Depende de:** `useMcpSaude`, `mcp-saude`
+- **Sobreposição:** Dentro da linha de cada MCP, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpServersSection.test.tsx`, `electron/services/mcp/saude.test.cjs`, `electron/services/mcp/mcp-codex-status.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Em cada MCP do cadastro, "Estado: …" com o motivo: pronto, abrindo, com falha, precisa de login ou não testado. Endereço local é sondado a cada 10 s; o resto só no Testar. Depois da consulta ao Codex, a linha "No Codex: <conta>: <estado>". |
+| error | role="alert" com a mensagem do processo principal. |
+| pending | Testar e Reiniciar ficam desabilitados até a resposta. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label={`Testar o MCP ${server.nome}`}` (button) | clique | mcp:health-check fala MCP com o servidor (e roda a leitura do catálogo, quando há) e atualiza o estado. (desabilitado: enquanto testa ou reinicia) | O estado passa a "com falha" com o motivo. | — |
+| `aria-label={`Reiniciar o MCP ${server.nome}`}` (button) | clique | mcp:health-restart encerra a árvore do processo que o app abriu e sobe outro, zerando a espera crescente. (desabilitado: só aparece em MCP que o app mantém no ar) | role="alert"; se o programa não abre, o estado diz o motivo. | — |
+| `aria-label={`Log do MCP ${server.nome}`}` (button) | clique | mcp:health-log mostra ou esconde as últimas 200 linhas do log do servidor, sem segredos. (desabilitado: só aparece em MCP que o app mantém no ar) | "Não foi possível ler o log." | — |
 
 ### Limites de uso das contas
 
@@ -3859,7 +3961,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `useWorkflowRecovery`, `workflow-recovery`, `terminalRunRegistry`, `NoticeToast`
 - **Sobreposição:** NoticeToast na pilha única de avisos, embaixo à direita, junto da sugestão do Modo Performance e sem cobri-la.
-- **Testes:** `src/features/canvas/services/workflow-recovery.test.ts`, `src/features/canvas/components/WorkflowRecoveryNotice.test.tsx`
+- **Testes:** `src/features/canvas/services/workflow-recovery.test.ts`, `src/features/canvas/components/WorkflowRecoveryNotice.test.tsx`, `scripts/canvas-smoke-retomada.cjs` → `checarRetomadaDepoisDaQueda`
 
 | Estado | Quando |
 | --- | --- |
