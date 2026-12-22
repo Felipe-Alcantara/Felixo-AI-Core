@@ -205,6 +205,10 @@ pedido cujo prompt, com o cache, passa desse tamanho, como o Haiku 5.5 acima de 
 O arquivo, quando existe, substitui a tabela
 para o Claude e para o Codex. IPC: `agent-usage:claude-cost-history`.
 
+A primeira abertura depois de abrir o app lê todas as conversas do período, o que pode levar alguns
+segundos quando há muitas. Dali em diante só é relida a conversa que mudou (data de modificação ou
+tamanho); o que já foi lido fica na memória, sem gravar nada em disco, até o app fechar.
+
 A aba só soma o que ainda está no disco: o Claude Code apaga, por padrão, as conversas com mais de
 30 dias (`cleanupPeriodDays`, no `settings.json` dele), então os 90 dias podem vir incompletos e um
 relatório feito antes da limpeza pode mostrar um total maior que o da aba. Também ficam de fora o
