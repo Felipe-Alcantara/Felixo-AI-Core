@@ -28,6 +28,7 @@ const {
 } = require('./context-files-ipc-handlers.cjs')
 Module._load = originalLoad
 const { CONTEXT_EXPIRED_DIRNAME } = require('../core/context-file-contract.cjs')
+const { executarContexto } = require('../cli/context-command.cjs')
 
 /** Onde fica a cópia guardada de um artefato que saiu da pasta viva. */
 function expiredPathOf(livePath) {
@@ -295,6 +296,54 @@ test('persiste a trilha escrita → caminho digitado com terminal e agente', asy
   } finally {
     await controller.dispose()
     await fsp.rm(baseDir, { recursive: true, force: true })
+  }
+})
+
+test('a leitura recusada ao agente chega ao renderer, e a que dá certo depois também', async () => {
+  handlers.clear()
+  const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'felixo-context-sinal-'))
+  const contextDir = path.join(root, 'context-deliveries')
+  const avisos = []
+  const controller = registerContextFilesIpcHandlers(
+    { contextFiles: contextDir },
+    { notify: (channel, payload) => avisos.push({ channel, payload }) },
+  )
+  const esperarAvisos = async (quantos) => {
+    for (let volta = 0; volta < 200 && avisos.length < quantos; volta += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 25))
+    }
+    return avisos.length
+  }
+
+  try {
+    const escrito = await handlers.get('context-file:write')(null, { sessionId: 'canvas:t1', content: 'corpo' })
+    const ler = (extra) => executarContexto(['read', escrito.name], {
+      getContextDir: () => contextDir,
+      terminalId: 'canvas:t1',
+      ...extra,
+    })
+
+    const negada = await ler({
+      readFile: async () => {
+        throw Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' })
+      },
+    })
+    assert.equal(negada.codigo, 2)
+    assert.equal(await esperarAvisos(1), 1)
+
+    assert.equal((await ler()).codigo, 0)
+    assert.equal(await esperarAvisos(2), 2)
+
+    const esperado = (failed) => ({
+      channel: 'context-file:read-status',
+      payload: { sessionId: 'canvas:t1', name: escrito.name, failed },
+    })
+    assert.deepEqual(avisos, [esperado(true), esperado(false)])
+    // O sinal é consumido: não se repete nem se acumula no perfil.
+    assert.deepEqual(await fsp.readdir(path.join(root, 'context-read-signals')), [])
+  } finally {
+    await controller.dispose()
+    await fsp.rm(root, { recursive: true, force: true })
   }
 })
 

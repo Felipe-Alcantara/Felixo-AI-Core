@@ -13,5 +13,12 @@ const CONTEXT_FILE_SUFFIX = '.txt'
  * by id) and may ask for the same name again, so the reader falls back to it.
  */
 const CONTEXT_EXPIRED_DIRNAME = 'expired'
+/** Folder, next to the context folder, where the reader tells the app how each read went. */
+const CONTEXT_READ_SIGNAL_DIRNAME = 'context-read-signals'
 
-module.exports = { CONTEXT_EXPIRED_DIRNAME, CONTEXT_FILE_PREFIX, CONTEXT_FILE_SUFFIX }
+module.exports = {
+  CONTEXT_EXPIRED_DIRNAME,
+  CONTEXT_FILE_PREFIX,
+  CONTEXT_FILE_SUFFIX,
+  CONTEXT_READ_SIGNAL_DIRNAME,
+}

@@ -2752,6 +2752,15 @@ Os caminhos são resolvidos pelo `app.getPath('userData')`, não ficam dentro do
 repositório do usuário e não devem ser documentados com caminhos privados ou
 credenciais reais.
 
+**Leitura recusada aparece no bloco.** O `felixo context read` roda no processo
+do agente, sem canal com o app. A cada leitura num terminal do app
+(`FELIXO_TERMINAL_ID`) ele grava um sinal em `context-read-signals/`, ao lado de
+`context-deliveries/`, com o terminal, o nome do artefato e se falhou. O
+processo principal observa a pasta, repassa `context-file:read-status` ao
+renderer e apaga o sinal; o store põe o aviso no `contextWarning` do bloco e o
+tira quando todos os artefatos que falharam forem lidos. É melhor esforço: se o
+agente não puder gravar no `userData` (sandbox), o erro fica só na conversa dele.
+
 ### Identidade das inserções de prompt
 
 O renderer usa `PromptInsertion` como envelope de rastreabilidade ao inserir
