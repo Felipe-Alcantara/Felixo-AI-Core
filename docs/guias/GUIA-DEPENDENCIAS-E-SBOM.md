@@ -43,6 +43,21 @@ python3 -m unittest discover -s tests -t .
 
 Os testes do launcher cobrem o que costuma quebrar entre sistemas operacionais: descoberta de Node no macOS (Homebrew Apple Silicon/Intel, gerenciadores de versão, `PATH` reduzido de apps de GUI), `Path`/`npm.cmd` no Windows, instalação de pacotes em Python "externally managed" (PEP 668) e a limpeza de processos, que só pode encerrar processos iniciados pelo próprio launcher. O CI roda esses testes em Linux, Windows e macOS.
 
+## Avisos altos que ficam
+
+Estado em 22/12/2026: `npm audit` completo com 0 críticos e 8 altos, todos em
+pacotes marcados como de desenvolvimento; `npm audit --omit=dev` sem nenhum.
+Um deles vai para o usuário mesmo assim: o `npm` entra no instalador
+(`resources/npm-runtime`) com o `tar` dele, que extrai os pacotes quando o app
+instala as CLIs.
+
+| Pacote | Por que fica | Quando rever |
+| --- | --- | --- |
+| `tar` 7.5.22, dentro do `npm` (e o próprio `npm`) | Vem empacotado no `npm`, onde `overrides` não alcança. O `npm` 11.21.3 e o 12.2.3 também trazem o 7.5.22. | Um `npm` com `tar` 8.0.2 ou mais novo |
+| `promzard` e `init-package-json`, dentro do `npm` | Nenhum `promzard` publicado sai da faixa do aviso (vai até a 4.0.0, a mais nova). É o código do `npm init`, que o app não chama. | Um `npm` com `promzard` corrigido |
+| `tar` 7.5.24, usado por `node-gyp` e `app-builder-lib` | Com `overrides` para o `tar` 8, o `node-gyp` 12 quebra ao baixar os headers (`extract needs input or file`): sem `file`, o `extract` devolve uma Promise, não um stream (conferido de 8.0.2 a 8.1.12). Só roda no build. | O `@electron/rebuild` aceitar o `node-gyp` 13, que já usa o `tar` 8 |
+| `plist` 3.1.0 (e por ele `app-builder-lib`, `@electron/osx-sign` e `@electron/universal`) | Falso positivo: o aviso GHSA-rwwr-mcmf-whxp é do leitor de plist binário, que só existe a partir da 5.0.0. A 3.1.0 só lê XML. | O `electron-builder` subir o `plist` |
+
 ---
 
 Voltar ao [README](../../README.md).
