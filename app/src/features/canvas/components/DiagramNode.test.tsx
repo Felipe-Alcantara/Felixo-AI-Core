@@ -166,6 +166,35 @@ describe('bloco Diagrama', () => {
     await titulo('Do agente')
   })
 
+  it('soltar, editar e pedir de novo: o texto novo vai para o arquivo e o bloco volta a acompanhar', async () => {
+    const { arquivo, gravarPorFora } = disco('')
+    render(<Canvas inicial={{ text: '' }} extras={{ agents: [{ id: 't1', label: 'Revisor' }], onSendToAgent: async () => true }} />)
+    const pedir = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Pedir a um agente', expanded: false }))
+      fireEvent.click(screen.getByRole('button', { name: 'Revisor' }))
+    }
+    pedir()
+    await screen.findByText(/Pedido enviado para Revisor/)
+    const fileName = gravados.find((patch) => patch.fileName)!.fileName!
+    gravarPorFora('titulo Do agente\nservico a', { name: fileName })
+    await titulo('Do agente')
+
+    fireEvent.click(screen.getByLabelText('Soltar do arquivo'))
+    abrirTexto()
+    fireEvent.change(area(), { target: { value: 'titulo Meu\nservico a' } })
+    await titulo('Meu')
+    gravados = []
+    pedir()
+    await screen.findByLabelText('Soltar do arquivo')
+    expect(arquivo.conteudo).toBe('titulo Meu\nservico a')
+    // O que o arquivo tinha antes não passa por cima do que foi escrito depois.
+    await waitFor(() => expect(area().value).toBe('titulo Meu\nservico a'))
+    expect(gravados.filter((patch) => patch.text?.includes('Do agente'))).toEqual([])
+
+    gravarPorFora('titulo Outro\nservico a', { name: fileName })
+    await titulo('Outro')
+  })
+
   it('pedido que não chega ao terminal não finge que chegou', async () => {
     disco('')
     render(<Canvas inicial={{ text: '' }} extras={{ agents: [{ id: 't1', label: 'Revisor' }], onSendToAgent: async () => false }} />)
