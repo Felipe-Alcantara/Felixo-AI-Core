@@ -14,7 +14,7 @@ export function TopicSection({ id, children }: { id: SettingsEntryId; children: 
 }
 
 /**
- * t('config.avancadas.mostrar'): as entradas `avancada: true` do tópico ficam aqui dentro. O conteúdo
+ * "Mostrar opções avançadas": as entradas `avancada: true` do tópico ficam aqui dentro. O conteúdo
  * continua montado, só escondido: um texto em edição não se perde ao recolher. A busca do diálogo
  * abre este bloco sozinha quando leva a uma seção que está dentro dele (`data-settings-advanced`).
  */

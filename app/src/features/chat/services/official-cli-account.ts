@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * Traduz o estado de conta de uma CLI oficial em texto para a interface.
  *
@@ -40,8 +41,8 @@ export function formatAccountIdentity(
   if (status.authStatus !== 'logged_in') {
     const detail = status.output?.trim() || status.message?.trim()
     return detail
-      ? `${cliName}: a CLI não informou um estado reconhecido — ${detail}`
-      : `${cliName}: a CLI não informou o estado da conta.`
+      ? translate('cli.conta.estadoDesconhecido', { nome: cliName, detalhe: detail })
+      : translate('cli.conta.semEstado', { nome: cliName })
   }
 
   const details = [
@@ -52,10 +53,10 @@ export function formatAccountIdentity(
   ].filter((detail): detail is string => Boolean(detail))
 
   if (details.length === 0) {
-    return `${cliName}: conectado. A CLI não expõe qual conta está em uso.`
+    return translate('cli.conta.semIdentidade', { nome: cliName })
   }
 
-  return `${cliName}: conectado — ${details.join(', ')}.`
+  return translate('cli.conta.conectado', { nome: cliName, detalhes: details.join(', ') })
 }
 
 /**
@@ -72,21 +73,21 @@ export function describeSwitchImpact(
   sessions: OfficialCliAccountSession[],
 ): string[] {
   const lines = [
-    `A conta atual de ${cliName} será desconectada e o login oficial abrirá em um terminal do sistema.`,
+    translate('cli.troca.desconecta', { nome: cliName }),
   ]
 
   if (sessions.length === 0) {
-    lines.push('Nenhum terminal do canvas está rodando esta CLI agora.')
+    lines.push(translate('cli.troca.nenhumTerminal'))
     return lines
   }
 
   lines.push(
     sessions.length === 1
-      ? '1 terminal do canvas está rodando esta CLI e continuará aberto — o app não encerra nenhum processo.'
-      : `${sessions.length} terminais do canvas estão rodando esta CLI e continuarão abertos — o app não encerra nenhum processo.`,
+      ? translate('cli.troca.umTerminal')
+      : translate('cli.troca.terminais', { total: sessions.length }),
   )
   lines.push(
-    'Um processo que já estava autenticado pode perder a autorização no meio do trabalho. Quando isso acontecer, reinicie o terminal pelo próprio cartão: o nó, o diretório e o histórico são preservados; o contexto interno da CLI, não.',
+    translate('cli.troca.autorizacao'),
   )
 
   return lines
@@ -97,7 +98,7 @@ export function formatSessionLabel(session: OfficialCliAccountSession): string {
   const directory = session.cwd?.trim()
   const name = directory
     ? directory.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || directory
-    : 'diretório não informado'
+    : translate('cli.troca.semDiretorio')
 
   return session.elementId ? `${name} · ${session.elementId}` : name
 }

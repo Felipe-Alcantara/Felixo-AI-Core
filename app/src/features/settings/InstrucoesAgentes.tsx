@@ -17,7 +17,7 @@ import { SettingsHeader, SettingsSection } from './SettingsSection'
 /**
  * Instruções que o canvas entrega aos agentes (texto de arquivo ligado a um terminal, bootstrap e padrão
  * de qualidade, com o Workflow como subopção dele). Regra única de gravação (plano, 3.3): chave grava ao
- * mudar; só o texto longo tem t('config.salvar'), e a tela avisa quando há edição não salva. O canvas é avisado por
+ * mudar; só o texto longo tem "Salvar", e a tela avisa quando há edição não salva. O canvas é avisado por
  * evento (`announceSettingsPromptSaved`) e usa o texto novo sem recarregar.
  */
 
@@ -79,7 +79,7 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
   // O que está gravado (ou o padrão): a diferença para `value` é a edição não salva.
   const [savedValue, setSavedValue] = useState(defaultValue)
   const [saved, flashSaved] = useSavedFlash()
-  // O { ok } do IPC decide o t('config.salvo'): falha do settings do SQLite deixa a instrução antiga valendo, e a tela diz isso.
+  // O { ok } do IPC decide o "Salvo": falha do settings do SQLite deixa a instrução antiga valendo, e a tela diz isso.
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -97,7 +97,7 @@ function PromptField({ label, help, defaultValue, load, persist, onSaved }: Prom
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // `next` existe para o botão t('config.padrao') gravar o padrão sem esperar o setState.
+  // `next` existe para o botão "Padrão" gravar o padrão sem esperar o setState.
   const save = async (next = value) => {
     const resolved = resolvePromptToSave(next, defaultValue)
     if (!resolved.ok) {
@@ -251,7 +251,7 @@ function QualityStandardField() {
   const [source, setSource] = useState<QualityStandardSource | null>(null)
   const [enabled, setEnabled] = useState(true)
   const [saved, flashSaved] = useSavedFlash()
-  // O { ok } do IPC decide o t('config.salvo'): falha do settings do SQLite deixa a instrução antiga valendo, e a tela diz isso.
+  // O { ok } do IPC decide o "Salvo": falha do settings do SQLite deixa a instrução antiga valendo, e a tela diz isso.
   const [saveError, setSaveError] = useState<string | null>(null)
   const defaultPrompt = buildDefaultQualityStandardPrompt(source)
   const prompt = customText ?? defaultPrompt
@@ -281,7 +281,7 @@ function QualityStandardField() {
     }
   }, [])
 
-  // O liga/desliga grava ao mudar; o texto (rascunho) só vai com t('config.salvar').
+  // O liga/desliga grava ao mudar; o texto (rascunho) só vai com "Salvar".
   const changeEnabled = async (next: boolean) => {
     const previous = enabled
     setEnabled(next)
@@ -298,7 +298,7 @@ function QualityStandardField() {
     announceSettingsPromptSaved({ kind: 'quality', value: { prompt: savedCustom ?? '', enabled: next } })
   }
 
-  // `next` existe para o botão t('config.padrao') gravar o padrão sem esperar o setState.
+  // `next` existe para o botão "Padrão" gravar o padrão sem esperar o setState.
   const save = async (next = customText) => {
     const toStore = next ?? ''
     const result = await resultadoDeIpc(

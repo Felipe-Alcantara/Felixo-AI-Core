@@ -619,7 +619,7 @@ export const overlaySurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'aria-label="Fechar aviso"',
+        locator: "aria-label={translate('link.fecharAviso')}",
         kind: 'button',
         trigger: 'clique, ou Esc com o foco no aviso',
         effect: 'setFailure(null): o aviso some e, se o foco estava nele ou no body, volta a quem o tinha quando o aviso apareceu.',

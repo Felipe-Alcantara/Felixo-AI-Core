@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { TerminalOutputEvent } from '../types'
 
 export const TERMINAL_OUTPUT_VISUAL_POLICY = Object.freeze({
@@ -8,7 +9,7 @@ export const TERMINAL_OUTPUT_VISUAL_POLICY = Object.freeze({
 })
 
 const textEncoder = new TextEncoder()
-const TRUNCATION_MARKER = '… parte anterior fora da janela visual …\n'
+const truncationMarker = () => translate('term.cortado').replace('\\n', '\n')
 
 export type TerminalSessionStatus = 'running' | 'completed' | 'error' | 'stopped'
 
@@ -264,9 +265,10 @@ function limitChunkText(value: string) {
     return { text: value, isTruncated: false }
   }
 
-  const availableChars = Math.max(0, maxChars - TRUNCATION_MARKER.length)
+  const marker = truncationMarker()
+  const availableChars = Math.max(0, maxChars - marker.length)
   return {
-    text: `${TRUNCATION_MARKER}${value.slice(-availableChars)}`,
+    text: `${marker}${value.slice(-availableChars)}`,
     isTruncated: true,
   }
 }

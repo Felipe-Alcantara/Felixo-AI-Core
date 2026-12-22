@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { AgentDefinition, AgentId } from '../../canvas/services/agent-launch-options'
 import { modelOption } from '../../canvas/services/agent-model-overlay'
 import type { CliType } from '../types'
@@ -36,10 +37,10 @@ export function chatProviderModelOptions(
   const agent = agentId ? agents.find((item) => item.id === agentId) : undefined
   const options: ProviderModelOption[] = agent
     ? ['', ...agent.models].map((model) => modelOption(agent, model))
-    : [{ value: '', label: 'Padrão' }, ...(cliType === 'gemini' || cliType === 'gemini-acp' ? GEMINI_CHAT_MODELS : [])]
+    : [{ value: '', label: translate('config.padrao') }, ...(cliType === 'gemini' || cliType === 'gemini-acp' ? GEMINI_CHAT_MODELS : [])]
 
   if (current && !options.some((option) => option.value === current)) {
-    options.push({ value: current, label: current, description: 'Fora da lista desta conta' })
+    options.push({ value: current, label: current, description: translate('chat.modelo.foraDaLista') })
   }
   return options
 }

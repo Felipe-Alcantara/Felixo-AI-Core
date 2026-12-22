@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 type Tecla = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>
 
 /**
@@ -17,3 +18,5 @@ export function eAtalhoDeDestacar(event: Tecla): boolean {
 
 export const ATALHO_DE_DESTACAR = 'Ctrl/⌘+Shift+O'
 export const DICA_DE_DESTACAR = `Abrir em janela (${ATALHO_DE_DESTACAR})`
+/** A mesma dica no idioma ligado; a constante fica para quem ainda a importa (canvas). */
+export const dicaDeDestacar = () => translate('janela.abrirEm', { atalho: ATALHO_DE_DESTACAR })

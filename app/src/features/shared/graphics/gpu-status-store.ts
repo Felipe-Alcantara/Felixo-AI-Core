@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useSyncExternalStore } from 'react'
 import type { GpuPreference, GpuPreferenceStatus } from './gpu-preference'
 
@@ -64,16 +65,16 @@ export async function saveGpuPreference(
   preference: GpuPreference,
 ): Promise<{ ok: boolean; message: string }> {
   const save = graphicsBridge()?.setGpuPreference
-  if (!save) return { ok: false, message: 'Esta opção só está disponível no app Electron.' }
+  if (!save) return { ok: false, message: translate('gpu.soElectron') }
   try {
     const result = await save(preference)
     if (result.ok) await refreshGpuStatus()
     return {
       ok: result.ok,
-      message: result.message ?? (result.ok ? 'Placa de vídeo salva.' : 'Não foi possível salvar a placa de vídeo.'),
+      message: result.message ?? (result.ok ? translate('gpu.placaSalva') : translate('gpu.falhaPlaca')),
     }
   } catch {
-    return { ok: false, message: 'Não foi possível salvar a placa de vídeo.' }
+    return { ok: false, message: translate('gpu.falhaPlaca') }
   }
 }
 

@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 export type AgentUsageMetric = {
   key: string
   label: string
@@ -267,7 +269,7 @@ export function formatAgentUsageNumber(
 
 export function formatAgentUsageDate(
   value: string | null | undefined,
-  fallback = 'não informado',
+  fallback = translate('uso.naoInformado'),
 ): string {
   if (!value) {
     return fallback
@@ -313,14 +315,14 @@ export function formatAgentUsageAge(
 
   const minutes = Math.floor((now - timestamp) / 60_000)
   if (minutes < 1) {
-    return 'agora há pouco'
+    return translate('uso.agora')
   }
   if (minutes < 60) {
-    return `há ${minutes} min`
+    return translate('uso.haMin', { total: minutes })
   }
 
   const hours = Math.floor(minutes / 60)
-  return hours < 24 ? `há ${hours} h` : `há ${Math.floor(hours / 24)} d`
+  return hours < 24 ? translate('uso.haH', { total: hours }) : translate('uso.haD', { total: Math.floor(hours / 24) })
 }
 
 // Subcomandos de login confirmados nas CLIs instaladas (claude 2.1.310, codex-cli
@@ -355,7 +357,7 @@ export function getAgentUsageLoginTerminal(
   return {
     command: command.command,
     args: [...command.args],
-    label: `Entrar · ${login.ownLogin ? login.label : account.identityDisplay ?? login.label}`,
+    label: translate('uso.entrar', { conta: String(login.ownLogin ? login.label : account.identityDisplay ?? login.label) }),
     providerId: account.providerId,
     ...(login.ownLogin ? { accountId: login.id } : {}),
     launchMode: 'launcher',
@@ -448,16 +450,17 @@ export function getAgentUsageResetCredits(
 }
 
 export function formatAgentUsageResetCreditStatus(status: string): string {
-  return {
-    available: 'Disponível',
-    redeeming: 'Em processamento',
-    redeemed: 'Já usado',
-    unknown: 'Status não informado',
-  }[status] ?? status
+  const chaves: Record<string, MessageKey> = {
+    available: 'uso.credito.disponivel',
+    redeeming: 'uso.credito.processando',
+    redeemed: 'uso.credito.usado',
+    unknown: 'uso.credito.desconhecido',
+  }
+  return chaves[status] ? translate(chaves[status]) : status
 }
 
 export function formatAgentUsageResetCreditType(resetType: string | null): string {
-  return resetType === 'codexRateLimits' ? 'Limites do Codex' : resetType ?? 'Tipo não informado'
+  return resetType === 'codexRateLimits' ? translate('uso.credito.codex') : resetType ?? translate('uso.credito.semTipo')
 }
 
 function isStatusDetailRecord(

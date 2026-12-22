@@ -1,3 +1,4 @@
+import { translate, getLocale } from '../../i18n/i18n-store'
 import type {
   SystemDesignConfig,
   SystemDesignGuide,
@@ -19,7 +20,7 @@ type PresentationOptions = {
   formatDate?: (iso: string) => string
 }
 
-const defaultFormatDate = (iso: string) => new Date(iso).toLocaleString('pt-BR')
+const defaultFormatDate = (iso: string) => new Date(iso).toLocaleString(getLocale())
 
 function shortSha(sha: string): string {
   return sha.slice(0, 7)
@@ -47,20 +48,20 @@ export function describeSystemDesignStatus(
     ? `${delivered.label} · ${delivered.branch} @ ${shortSha(delivered.sha)}`
     : null
   const deliveredWhen =
-    delivered?.syncedAt ? ` (sincronizado em ${formatDate(delivered.syncedAt)})` : ''
+    delivered?.syncedAt ? translate('guias.sincronizadoEm', { data: formatDate(delivered.syncedAt) }) : ''
 
   switch (config.syncState) {
     case 'disabled':
       return {
-        headline: 'Desligado',
-        detail: 'Os agentes não recebem o System Design.',
+        headline: translate('guias.desligado'),
+        detail: translate('guias.semDesign'),
         tone: 'muted',
       }
     case 'never-synced':
       return {
-        headline: 'Ainda não sincronizado',
+        headline: translate('guias.nuncaSincronizado'),
         detail: config.repoUrl
-          ? `Sincronize para entregar ${describeConfiguredSource(config)} aos agentes.`
+          ? translate('guias.sincronizePara', { fonte: describeConfiguredSource(config) })
           : null,
         tone: 'muted',
       }
@@ -72,17 +73,17 @@ export function describeSystemDesignStatus(
       }
     case 'offline-fallback':
       return {
-        headline: 'Sem acesso à fonte — usando o último conteúdo',
+        headline: translate('guias.semFonte'),
         detail: deliveredLabel
-          ? `A última sincronização falhou. Os agentes seguem recebendo ${deliveredLabel}${deliveredWhen}.`
-          : 'A última sincronização falhou.',
+          ? translate('guias.falhouSeguem', { entregue: `${deliveredLabel}${deliveredWhen}` })
+          : translate('guias.falhou'),
         tone: 'warn',
       }
     case 'pending-source-change':
       return {
-        headline: 'Fonte alterada, ainda não sincronizada',
+        headline: translate('guias.fonteAlterada'),
         detail: deliveredLabel
-          ? `Até a próxima sincronização, os agentes seguem recebendo ${deliveredLabel}${deliveredWhen}, não ${describeConfiguredSource(config)}.`
+          ? translate('guias.ateProxima', { entregue: `${deliveredLabel}${deliveredWhen}`, fonte: describeConfiguredSource(config) })
           : null,
         tone: 'warn',
       }
@@ -93,15 +94,15 @@ export function describeSystemDesignStatus(
 export function describeGuideOrigin(origin: SystemDesignGuideOrigin): string {
   switch (origin) {
     case 'default':
-      return 'padrão do app'
+      return translate('guias.origem.padrao')
     case 'custom':
-      return 'escolhido por você'
+      return translate('guias.origem.voce')
     case 'projeto-arquivo':
-      return 'arquivo do projeto'
+      return translate('guias.origem.arquivo')
     case 'projeto-app':
-      return 'escolhido para este projeto'
+      return translate('guias.origem.projeto')
     case 'projeto-pasta':
-      return 'pasta do projeto'
+      return translate('guias.origem.pasta')
   }
 }
 
@@ -118,26 +119,26 @@ export function describeGuideStatus(
   { formatDate = defaultFormatDate }: PresentationOptions = {},
 ): SystemDesignStatusView {
   if (guide.kind === 'local') {
-    return { headline: 'Lido do repositório', detail: null, tone: 'ok' }
+    return { headline: translate('guias.lidoDoRepositorio'), detail: null, tone: 'ok' }
   }
-  const when = guide.syncedAt ? ` em ${formatDate(guide.syncedAt)}` : ''
+  const when = guide.syncedAt ? translate('guias.em', { data: formatDate(guide.syncedAt) }) : ''
   const sha = guide.sha ? ` @ ${shortSha(guide.sha)}` : ''
   switch (guide.syncState) {
     case 'disabled':
-      return { headline: 'Desligado', detail: null, tone: 'muted' }
+      return { headline: translate('guias.desligado'), detail: null, tone: 'muted' }
     case 'never-synced':
     case 'pending-source-change':
       return {
-        headline: 'Ainda não sincronizado',
-        detail: 'Os agentes recebem a URL; o índice local chega na próxima sincronização.',
+        headline: translate('guias.nuncaSincronizado'),
+        detail: translate('guias.recebemUrl'),
         tone: 'muted',
       }
     case 'synced':
-      return { headline: `Sincronizado${sha}`, detail: when ? `Última sincronização${when}.` : null, tone: 'ok' }
+      return { headline: translate('guias.sincronizado', { sha }), detail: when ? translate('guias.ultimaSincronizacao', { quando: when }) : null, tone: 'ok' }
     case 'offline-fallback':
       return {
-        headline: 'Sem acesso à fonte — usando o último conteúdo',
-        detail: guide.sha ? `O índice é o de ${shortSha(guide.sha)}${when}.` : null,
+        headline: translate('guias.semFonte'),
+        detail: guide.sha ? translate('guias.indiceDe', { sha: shortSha(guide.sha), quando: when }) : null,
         tone: 'warn',
       }
   }
@@ -147,25 +148,25 @@ export function describeGuideStatus(
 export function describeProjectLayer(project: SystemDesignProject): SystemDesignStatusView {
   if (!project.authorized) {
     return {
-      headline: 'Fora dos projetos registrados',
-      detail: 'Nada desta pasta é lido. Registre o projeto em Projetos para usar guias próprios; até lá valem os seus.',
+      headline: translate('guias.foraDosProjetos'),
+      detail: translate('guias.foraDosProjetos.detalhe'),
       tone: 'muted',
     }
   }
   if (project.layer === 'projeto') {
     const replaced = project.replaced.map((guide) => guide.label).join(', ')
     return {
-      headline: 'Guias do projeto',
-      detail: replaced ? `Valem aqui no lugar dos seus (${replaced}).` : null,
+      headline: translate('guias.doProjetoTitulo'),
+      detail: replaced ? translate('guias.valemNoLugar', { lista: replaced }) : null,
       tone: 'warn',
     }
   }
   const fileWaiting = project.file?.status === 'pendente' || project.file?.status === 'alterado'
   return {
-    headline: project.layer === 'usuario' ? 'Seus guias' : 'Padrão do app',
+    headline: project.layer === 'usuario' ? translate('guias.seus') : translate('guias.padraoDoApp'),
     detail: fileWaiting
-      ? 'O arquivo do projeto ainda não foi confirmado; até lá valem os seus guias.'
-      : 'O projeto não traz guias próprios.',
+      ? translate('guias.arquivoNaoConfirmado')
+      : translate('guias.semProprios'),
     tone: 'muted',
   }
 }
@@ -180,23 +181,23 @@ export function describeProjectFile(file: SystemDesignProject['file']): SystemDe
       return null
     case 'pendente':
       return {
-        headline: `O arquivo do projeto pede ${guides}`,
-        detail: 'Ele vem do repositório: confira as URLs antes de usar. Até confirmar, nada é buscado.',
+        headline: translate('guias.arquivoPede', { guias: guides }),
+        detail: translate('guias.confiraUrls'),
         tone: 'warn',
       }
     case 'alterado':
       return {
-        headline: 'O arquivo do projeto mudou desde a sua confirmação',
-        detail: `Agora ele pede ${guides}. Confira de novo; até lá ele não vale.`,
+        headline: translate('guias.arquivoMudou'),
+        detail: translate('guias.agoraPede', { guias: guides }),
         tone: 'warn',
       }
     case 'confirmado':
-      return { headline: `Arquivo do projeto confirmado (${guides})`, detail: null, tone: 'ok' }
+      return { headline: translate('guias.arquivoConfirmado', { guias: guides }), detail: null, tone: 'ok' }
     case 'ignorado':
-      return { headline: 'Arquivo do projeto ignorado', detail: null, tone: 'muted' }
+      return { headline: translate('guias.arquivoIgnorado'), detail: null, tone: 'muted' }
     case 'invalido':
       return {
-        headline: 'O arquivo do projeto não tem guia válido',
+        headline: translate('guias.arquivoInvalido'),
         detail: file.problems.join(' '),
         tone: 'warn',
       }
@@ -217,15 +218,14 @@ export type SystemDesignLoginNoticeView = {
  * o que já tinham e o que o botão faz (o clique é o que pode abrir o login).
  */
 export function describeLoginNotice(notice: SystemDesignLoginNeeded): SystemDesignLoginNoticeView {
-  const project = notice.projectRoot ? ` do projeto ${lastPathSegment(notice.projectRoot)}` : ''
+  const project = notice.projectRoot ? translate('guias.doProjetoNome', { nome: lastPathSegment(notice.projectRoot) }) : ''
   return {
-    title: 'Um guia do System Design pede login',
+    title: translate('guias.pedeLogin'),
     description:
-      `O guia "${notice.label}"${project} não foi atualizado: o repositório pede login ` +
-      '(é privado, ou o endereço está errado). Os agentes seguem com o último conteúdo baixado.',
-    primaryLabel: 'Fazer login e sincronizar',
-    secondaryLabel: 'Agora não',
-    dismissLabel: 'Dispensar aviso de login do System Design',
+      translate('guias.pedeLogin.detalhe', { guia: notice.label, projeto: project }),
+    primaryLabel: translate('guias.loginSincronizar'),
+    secondaryLabel: translate('guias.agoraNao'),
+    dismissLabel: translate('guias.dispensarLogin'),
   }
 }
 

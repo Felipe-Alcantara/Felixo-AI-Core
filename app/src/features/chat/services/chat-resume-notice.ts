@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import {
   describeAgentResumeForPerson,
   type AgentResumePlan,
@@ -33,5 +34,5 @@ export function describeChatResumeNotice(
     subject: 'chat',
     reference: { version: 1, provider: 'claude', sessionId: '', cwd: info.previousCwd, capturedAt: 0 },
   })
-  return `Esta conversa recomeçou sem retomar a sessão anterior da CLI. ${detail} O histórico foi reenviado no pedido.`
+  return translate('chat.retomada', { detalhe: detail })
 }

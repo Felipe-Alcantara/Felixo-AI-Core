@@ -4,6 +4,8 @@
  * dela) e o consumo é da sessão. A "fatia" é a única conta aproximada e vai
  * sempre rotulada como estimativa.
  */
+import { translate, getLocale } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 import { agentUsagePercent, formatAgentUsageAge, getDisplayedAgentUsageSample, type AgentUsageAccount, type AgentUsageMetric, type AgentUsageSessionReading } from './agent-usage'
 
 /** Medição mais velha que isto aparece como antiga, com a idade. */
@@ -14,10 +16,10 @@ export type UsageState = 'pendente' | 'atual' | 'antigo' | 'indisponivel'
 
 /** Provedores que publicam consumo por conversa em arquivo. */
 const WITH_SESSION_USAGE = new Set(['claude', 'codex', 'gemini'])
-const WITHOUT_WINDOW: Record<string, string> = {
-  gemini: 'A Gemini CLI não publica a cota fora da sessão.',
-  opencode: 'O Felixo ainda não lê a cota do OpenCode.',
-  hermes: 'O Felixo ainda não lê a cota do Hermes.',
+const WITHOUT_WINDOW: Record<string, MessageKey> = {
+  gemini: 'uso.sessao.gemini',
+  opencode: 'uso.sessao.opencode',
+  hermes: 'uso.sessao.hermes',
 }
 
 export const accountKey = (providerId: string, accountId: string | null | undefined) => accountId || `sistema:${providerId}`
@@ -66,7 +68,7 @@ function shortLabel(label: string): string {
   return label
 }
 
-const money = (value: number) => `US$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const money = (value: number) => `US$ ${value.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 /** As janelas da conta inteira, a mais apertada primeiro (a mesma regra da cadeia de contas). */
 export function tightestWindows(metrics: AgentUsageMetric[]) {
@@ -83,8 +85,8 @@ export function describeAccountPart(window: AccountWindow | null, now: number, p
   if (!window) {
     const reason = WITHOUT_WINDOW[providerId]
     return reason
-      ? { text: 'cota indisponível', title: reason, state: 'indisponivel' as UsageState, percent: null }
-      : { text: '—', title: 'Ainda sem medição desta conta; abra Limites e uso para consultar.', state: 'pendente' as UsageState, percent: null }
+      ? { text: translate('uso.sessao.cotaIndisponivel'), title: translate(reason), state: 'indisponivel' as UsageState, percent: null }
+      : { text: '—', title: translate('uso.sessao.semMedicao'), state: 'pendente' as UsageState, percent: null }
   }
   const windows = tightestWindows(window.metrics)
   const balance = window.metrics.find((metric) => metric.scope !== 'model' && metric.remaining !== null && metric.limit === null)
@@ -94,17 +96,17 @@ export function describeAccountPart(window: AccountWindow | null, now: number, p
   const age = formatAgentUsageAge(window.measuredAt, now)
   const resets = windows
     .filter(({ metric }) => metric.resetAt)
-    .map(({ metric }) => `${metric.label}: renova em ${new Date(metric.resetAt as string).toLocaleString('pt-BR')}`)
+    .map(({ metric }) => translate('uso.sessao.renova', { metrica: metric.label, data: new Date(metric.resetAt as string).toLocaleString(getLocale()) }))
   return {
     text: `${parts.join(' · ') || '—'}${stale ? ` · ${age}` : ''}`,
-    title: [`Janela da conta, medida ${age}.`, ...resets].join(' '),
+    title: [translate('uso.sessao.medida', { idade: String(age) }), ...resets].join(' '),
     state: (stale ? 'antigo' : 'atual') as UsageState,
     percent: windows[0] ? windows[0].percent : null,
   }
 }
 
 export function formatTokens(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi tok`
+  if (value >= 1_000_000) return `${(value / 1_000_000).toLocaleString(getLocale(), { maximumFractionDigits: 1 })} mi tok`
   if (value >= 1000) return `${Math.round(value / 1000)} mil tok`
   return `${Math.round(value)} tok`
 }
@@ -113,10 +115,10 @@ export function formatTokens(value: number): string {
 export function describeZapierActions(reading: AgentUsageSessionReading | null) {
   const total = reading?.session.zapierAcoes ?? 0
   if (total < 1) return null
-  const text = `Zapier: ${total} ${total === 1 ? 'ação' : 'ações'}`
+  const text = `Zapier: ${total} ${translate(total === 1 ? 'uso.sessao.acao' : 'uso.sessao.acoes')}`
   return {
     text,
-    title: `${text} neste terminal. A partir de 05/01/2027, cada ação gasta 1 tarefa do seu plano do Zapier.`,
+    title: translate('uso.sessao.zapier', { texto: text }),
   }
 }
 
@@ -128,7 +130,7 @@ export function describeSessionPart(reading: AgentUsageSessionReading | null, pr
       value: '—',
       age: null,
       state: (supported ? 'pendente' : 'indisponivel') as UsageState,
-      title: supported ? 'O consumo aparece depois da primeira resposta desta sessão.' : 'Esta CLI não grava o consumo de cada sessão.',
+      title: supported ? translate('uso.sessao.depoisDaResposta') : translate('uso.sessao.naoGrava'),
     }
   }
   const { session } = reading
@@ -139,7 +141,7 @@ export function describeSessionPart(reading: AgentUsageSessionReading | null, pr
     value: session.costUsdEquivalent !== null ? `${money(session.costUsdEquivalent)} eq.` : tokens !== null ? formatTokens(tokens) : '—',
     age: stale ? formatAgentUsageAge(reading.measuredAt, now) : null,
     state: (stale ? 'antigo' : 'atual') as UsageState,
-    title: `Consumo só desta sessão, medido ${formatAgentUsageAge(reading.measuredAt, now)}.${session.costUsdEquivalent !== null ? ' O custo é estimativa da CLI a preço de tabela, não a fatura.' : ''}`,
+    title: `${translate('uso.sessao.consumo', { idade: String(formatAgentUsageAge(reading.measuredAt, now)) })}${session.costUsdEquivalent !== null ? translate('uso.sessao.estimativa') : ''}`,
   }
 }
 

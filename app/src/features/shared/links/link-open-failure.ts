@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { describeLinkDestination } from './link-destination'
 
 /**
@@ -44,9 +45,9 @@ export function describeLinkOpenFailure(failure: ExternalOpenFailure): LinkOpenF
   if (failure.kind === 'recusado') {
     const destination = describeLinkDestination(failure.url, 'markdown')
     return {
-      title: 'O app não abriu este link',
+      title: translate('link.naoAbriu'),
       detail: destination.ok
-        ? 'O endereço foi recusado na hora de abrir.'
+        ? translate('link.recusadoAoAbrir')
         : `${capitalize(destination.reason)}.`,
       copyText: failure.url,
       copyLabel: 'Copiar link',
@@ -55,15 +56,15 @@ export function describeLinkOpenFailure(failure: ExternalOpenFailure): LinkOpenF
   // Um `mailto:` vai para o app de e-mail, não para o navegador.
   if (/^\s*mailto:/i.test(failure.url)) {
     return {
-      title: 'Não foi possível abrir o app de e-mail',
-      detail: 'O sistema não entregou o endereço a um app de e-mail. Copie o endereço e use no seu e-mail.',
+      title: translate('link.semEmail'),
+      detail: translate('link.semEmail.detalhe'),
       copyText: failure.url,
-      copyLabel: 'Copiar endereço',
+      copyLabel: translate('link.copiarEndereco'),
     }
   }
   return {
-    title: 'Não foi possível abrir no navegador',
-    detail: 'O sistema não entregou o endereço a um navegador. Copie o link e cole no navegador.',
+    title: translate('link.semNavegador'),
+    detail: translate('link.semNavegador.detalhe'),
     copyText: failure.url,
     copyLabel: 'Copiar link',
   }

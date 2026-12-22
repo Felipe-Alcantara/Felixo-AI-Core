@@ -782,7 +782,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'só estado local; não há chamada que falhe',
       },
       {
-        locator: 'Fechar configurações',
+        locator: "t('config.fechar')",
         kind: 'button',
         effect: 'fecha o diálogo (Esc também) e devolve o foco a quem abriu',
         failure: 'só estado local; não há chamada que falhe',
@@ -837,7 +837,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e a instrução personalizada anterior continua valendo.',
       },
       {
-        locator: 'label="Sempre lembrar o agente do padrão de qualidade"',
+        locator: "label={t('config.qualidade.titulo')}",
         kind: 'toggle',
         effect: 'Liga/desliga o lembrete e grava na hora (canvas:set-quality-standard com enabled), avisando o canvas pelo evento felixo:configuracoes-prompt-salvo com o texto já gravado, não o rascunho; habilita/desabilita o texto e a subopção Workflow',
         failure: 'Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho',
@@ -855,14 +855,14 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Com { ok: false } ou rejeição do IPC a mensagem aparece em vermelho e o texto personalizado anterior continua valendo',
       },
       {
-        locator: 'label="Incluir o Workflow no contexto inicial"',
+        locator: "label={t('config.workflow.titulo')}",
         kind: 'toggle',
         effect: 'Subopção do padrão de qualidade: liga/desliga o WORKFLOW 3.0 no contexto inicial dos agentes novos (nasce desligado) e grava na hora, pela mesma regra do liga/desliga pai (canvas:set-quality-standard com workflowEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio',
         failure: 'Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho',
         disabledWhen: 'padrão de qualidade desligado',
       },
       {
-        locator: 'label="Incluir o complemento do Notion"',
+        locator: "label={t('config.notion.titulo')}",
         kind: 'toggle',
         effect: 'Liga/desliga o complemento do Notion do WORKFLOW 3.0 nos agentes novos (nasce desligado) e grava na hora (canvas:set-quality-standard com workflowNotionEnabled), avisando o canvas (evento felixo:configuracoes-prompt-salvo); o texto vai como arquivo de leitura próprio',
         failure: 'Com { ok: false } ou rejeição do IPC o interruptor volta e a mensagem aparece em vermelho',
@@ -940,13 +940,13 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'aria-label="Ao fechar a janela"',
+        locator: "aria-label={t('config.fechar.titulo')}",
         kind: 'select',
         effect: 'closeBehavior.set grava no processo principal (SQLite app.closeBehavior) "tray" ou "quit" ao mudar; vale já no próximo X: na bandeja o TrayController esconde a janela e os agentes seguem, em "quit" o X cai na guarda de fechamento (pergunta antes se houver terminal vivo) e o texto dela deixa de falar em bandeja',
         failure: 'Valor desconhecido é recusado ({ ok: false }); com falha de IPC ou do banco a mensagem aparece em role=alert e a escolha mostrada não muda',
       },
       {
-        locator: 'label="Abrir o tutorial no primeiro uso"',
+        locator: "label={t('config.tutorial.titulo')}",
         kind: 'toggle',
         effect: 'onboarding.setAutoOpen grava app.onboardingAutoOpen (SQLite) ao mudar; o onboarding:read passa a devolver autoOpen: false (reason "preferencia") e a store não abre o tutorial nem os avisos de novidade sozinha; vale a partir da próxima abertura do app, então aparece o "Reiniciar agora"',
         failure: 'Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave não muda',
@@ -983,14 +983,14 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Sem versão encontrada o processo principal recusa; com erro de rede o status vira "error" e a mensagem aparece em role=alert',
       },
       {
-        locator: 'label="Baixar atualizações automaticamente"',
+        locator: "label={t('config.atualizacoes.automatico')}",
         kind: 'toggle',
         effect: 'updates.setAutoDownload grava app.autoDownloadUpdates (SQLite) e muda autoUpdater.autoDownload na hora; desligado, a versão encontrada espera o Baixar agora e o aviso manda para Configurações → Geral',
         failure: 'Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave segue o status do updater',
         disabledWhen: 'Antes do primeiro status do updater ou sem a ponte',
       },
       {
-        locator: 'label="Instalar e atualizar as CLIs sozinho"',
+        locator: "label={t('config.clis.titulo')}",
         kind: 'toggle',
         effect: 'cliSetup.setAutoInstall grava app.cliAutoInstall (SQLite); desligada, a rodada de abertura, a nova tentativa e o reparo antes de abrir um terminal não acontecem (o que já está rodando termina; Tentar de novo e Instalar continuam); ligada, uma rodada começa na hora',
         failure: 'Não booleano é recusado; com falha de IPC ou do banco a mensagem aparece em role=alert e a chave não muda; sem conseguir ler (ou sem a ponte) a chave não é desenhada',

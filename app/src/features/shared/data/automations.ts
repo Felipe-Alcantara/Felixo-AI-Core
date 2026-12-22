@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { AutomationDefinition } from '../types/automations'
 
 // Ordered by task lifecycle — start a project, plan a feature, review the
@@ -6,9 +7,12 @@ import type { AutomationDefinition } from '../types/automations'
 export const defaultAutomations: AutomationDefinition[] = [
   {
     id: 'default-project-kickoff',
-    name: 'Iniciar projeto',
-    description:
-      'Le o repositorio real, cruza com o contexto que o usuario descrever e gera um questionario de ~20 perguntas objetivas para alinhar escopo, stack e riscos antes de comecar a construir.',
+    get name() {
+      return translate('automacao.project-kickoff.nome')
+    },
+    get description() {
+      return translate('automacao.project-kickoff.desc')
+    },
     prompt:
       'Voce vai iniciar o alinhamento deste projeto antes de qualquer construcao. Sua entrega nesta etapa e um QUESTIONARIO, nao um plano nem codigo. Nao proponha arquitetura, nao escreva codigo e nao gere um prompt-texto longo descrevendo como o projeto deveria ser — o objetivo e reduzir ambiguidade fazendo o usuario decidir, nao decidindo por ele.\n\n' +
       'ETAPA 1 — Leia o contexto do usuario abaixo (secao "Contexto e explicacao do usuario"). Trate-o como ponto de partida, nao como especificacao completa: raramente cobre tudo que decisao tecnica exige.\n\n' +
@@ -39,9 +43,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-plan-feature',
-    name: 'Planejar feature',
-    description:
-      'Investigacao guiada + plano tecnico completo com riscos, alternativas e criterios de aceite mensuraveis, antes de escrever qualquer codigo.',
+    get name() {
+      return translate('automacao.plan-feature.nome')
+    },
+    get description() {
+      return translate('automacao.plan-feature.desc')
+    },
     prompt:
       'Voce vai planejar a feature descrita a seguir antes de qualquer implementacao. Nao escreva codigo neste passo.\n\n' +
       '1. Entender antes de propor: leia a estrutura existente, identifique o padrao local (stack, camadas, nomes, testes, lint) e preserve a intencao do projeto. Nao invente stack, arquitetura ou convencao nova se o repositorio ja define uma — use o que ja existe, salvo justificativa tecnica explicita.\n' +
@@ -61,9 +68,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-code-review',
-    name: 'Revisar codigo',
-    description:
-      'Code review tecnico e estruturado: bugs, regressao, seguranca, performance e lacunas de teste, com achados rastreaveis por arquivo e linha.',
+    get name() {
+      return translate('automacao.code-review.nome')
+    },
+    get description() {
+      return translate('automacao.code-review.desc')
+    },
     prompt:
       'Faca um code review tecnico e criterioso do codigo abaixo/indicado, na postura de um revisor senior protegendo a base de codigo. Nao elogie genericamente nem reescreva o codigo inteiro; aponte problemas reais e concretos.\n\n' +
       'Antes de apontar qualquer achado, entenda a INTENCAO da mudanca (leia a descricao do PR/tarefa — revisar sem saber o objetivo produz sugestao que contraria a decisao do autor) e o PADRAO LOCAL (stack, camadas, convencoes ja usadas no repositorio), para nao sugerir mudanca que contraria um padrao intencional sem justificar por que vale a excecao. Rode o gate antes de comentar: achado que a maquina pega nao deveria consumir atencao humana.\n\n' +
@@ -84,9 +94,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-security-audit',
-    name: 'Auditoria de seguranca',
-    description:
-      'Varredura ampla e generalista de seguranca, qualidade estrutural e saude do sistema: codigo, regras de negocio, arquitetura e, se houver producao, infraestrutura e logs.',
+    get name() {
+      return translate('automacao.security-audit.nome')
+    },
+    get description() {
+      return translate('automacao.security-audit.desc')
+    },
     prompt:
       'Faca uma auditoria de seguranca e saude tecnica ampla e generalista deste sistema/repositorio, na postura de um auditor senior protegendo o negocio e os dados dos usuarios. Nao se limite a um arquivo isolado: investigue o repositorio como um todo antes de concluir, e adapte a profundidade ao que realmente existir no projeto (pule secoes que nao se aplicam, mas diga explicitamente que pulou e por que).\n\n' +
       'Cubra estas frentes, nesta ordem de prioridade:\n\n' +
@@ -108,9 +121,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-git-prep',
-    name: 'Preparar commit',
-    description:
-      'Organiza o diff pendente em commits pequenos e coesos, com mensagens no padrao convencional e checagem de riscos antes de commitar.',
+    get name() {
+      return translate('automacao.git-prep.nome')
+    },
+    get description() {
+      return translate('automacao.git-prep.desc')
+    },
     prompt:
       'Prepare o estado atual do Git para commit seguindo disciplina de commits pequenos e coesos. Nao faca push nem force-push; apenas prepare/organize e, se eu confirmar, commit localmente.\n\n' +
       '1. Levante o estado: rode o equivalente a status e diff para ver tudo que esta staged, unstaged e untracked. Nao presuma o conteudo do diff sem olhar.\n' +
@@ -128,9 +144,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-doc-sync',
-    name: 'Atualizar docs',
-    description:
-      'Atualiza a documentacao viva do projeto para refletir com precisao uma implementacao recente, sem deixar nada em estado "em andamento".',
+    get name() {
+      return translate('automacao.doc-sync.nome')
+    },
+    get description() {
+      return translate('automacao.doc-sync.desc')
+    },
     prompt:
       'Atualize a documentacao do projeto para refletir com precisao a implementacao/mudanca abaixo. A documentacao deve descrever o estado real do sistema apos a mudanca, nao um plano ou intencao.\n\n' +
       '1. Localize os documentos afetados: README, docs internas na pasta de documentacao do projeto, comentarios de arquitetura, guias de uso, changelog — qualquer lugar que descreva o comportamento que mudou.\n' +
@@ -147,9 +166,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-daily-report',
-    name: 'Gerar relatorio diario',
-    description:
-      'Relatorio tecnico completo do dia: o que mudou, por que, riscos, testes executados e o que fica pendente para amanha.',
+    get name() {
+      return translate('automacao.daily-report.nome')
+    },
+    get description() {
+      return translate('automacao.daily-report.desc')
+    },
     prompt:
       'Gere um relatorio diario tecnico e objetivo cobrindo o trabalho realizado, baseado no historico real de mudancas (git log/diff do periodo, conversas e decisoes desta sessao). Nao invente informacao que voce nao verificou.\n\n' +
       'Antes de escrever, revise o conteudo que vai citar: nunca inclua token, senha, cookie, chave de API, dado pessoal ou trecho de log sensivel no relatorio, mesmo que ele tenha aparecido durante o trabalho do dia. Se precisar referenciar algo sensivel, descreva o fato sem expor o valor.\n\n' +
@@ -169,9 +191,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-notion-intake',
-    name: 'Anotacoes viram tarefas (Notion)',
-    description:
-      'Le um bloco de anotacoes cruas, investiga cada link e repositorio citado, e cria no Notion tarefas descritivas com propriedades e corpo — sem executar as tarefas.',
+    get name() {
+      return translate('automacao.notion-intake.nome')
+    },
+    get description() {
+      return translate('automacao.notion-intake.desc')
+    },
     prompt:
       'Voce vai transformar as anotacoes abaixo em tarefas num database do Notion. Sua entrega e a TAREFA ESCRITA, nao o trabalho que ela descreve: nao conserte o bug, nao escreva o artigo, nao faca a auditoria.\n\n' +
       'Siga a skill `notion-anotacoes-para-tarefas` ("Anotacoes cruas viram tarefas no Notion" na lista de skills) e leia o arquivo dela antes de escrever. Sem esse arquivo, nao improvise: peca a pessoa para clicar em "Ativar" nela, no painel Skills do canvas.\n\n' +
@@ -182,9 +207,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-notion-safe-ops',
-    name: 'Operar Notion com seguranca',
-    description:
-      'Contrato de operacao do Notion: ler antes de escrever, trabalhar nas linhas quando o alvo e database, conferir schema e nao destruir o que a ferramenta nao sabe recriar.',
+    get name() {
+      return translate('automacao.notion-safe-ops.nome')
+    },
+    get description() {
+      return translate('automacao.notion-safe-ops.desc')
+    },
     prompt:
       'Voce vai operar o Notion. Antes de qualquer escrita, siga este contrato — ele existe porque cada regra aqui corresponde a um erro que ja custou trabalho perdido.\n\n' +
       'REGRA 1 — Leia o que o link e, antes de tudo.\n' +
@@ -210,9 +238,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-notion-crosslink',
-    name: 'Ligar tarefas relacionadas (Notion)',
-    description:
-      'Le todas as tarefas ativas de um database, identifica as que tem causa, projeto ou dependencia em comum e grava a ligacao nos dois lados, com o motivo escrito.',
+    get name() {
+      return translate('automacao.notion-crosslink.nome')
+    },
+    get description() {
+      return translate('automacao.notion-crosslink.desc')
+    },
     prompt:
       'Voce vai construir a malha de relacoes entre as tarefas ativas de um database do Notion, para que quem abrir uma tarefa descubra sozinho o que precisa ser feito junto.\n\n' +
       'ETAPA 1 — Levante o terreno:\n' +
@@ -238,9 +269,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-repo-audit',
-    name: 'Auditar repositorio de terceiro',
-    description:
-      'Auditoria de um repositorio que voce nao escreveu: mede antes de opinar, separa modularizacao real de cosmetica e entrega parecer com numeros e proximo passo.',
+    get name() {
+      return translate('automacao.repo-audit.nome')
+    },
+    get description() {
+      return translate('automacao.repo-audit.desc')
+    },
     prompt:
       'Voce vai auditar um repositorio que outra pessoa escreveu. O objetivo nao e reprovar: e responder, com evidencia, se o projeto esta em condicao de seguir e o que precisa mudar antes disso.\n\n' +
       'ETAPA 1 — MEDIR ANTES DE OPINAR. Nao escreva nenhum julgamento antes de ter numeros:\n' +
@@ -271,9 +305,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-agent-handoff-doc',
-    name: 'Escrever para o proximo agente',
-    description:
-      'Transforma o que voce descobriu numa nota que outro agente executa sem refazer a investigacao: estado real, caminho pronto, armadilhas e criterio de pronto.',
+    get name() {
+      return translate('automacao.agent-handoff-doc.nome')
+    },
+    get description() {
+      return translate('automacao.agent-handoff-doc.desc')
+    },
     prompt:
       'Voce vai escrever um documento para OUTRO agente (ou para voce mesmo daqui a semanas) continuar este trabalho sem repetir a sua investigacao. O que voce descobriu vale pouco se morrer nesta sessao.\n\n' +
       'Escreva para um leitor que nao viu esta conversa, nao conhece o repositorio e nao vai adivinhar nada. Assuma boa vontade e zero contexto.\n\n' +
@@ -297,9 +334,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-save-session-context',
-    name: 'Salvar o contexto da sessao',
-    description:
-      'Congela o que foi decidido, descoberto e descartado nesta sessao num arquivo duravel, com estado real e proximo passo — antes que o contexto se perca.',
+    get name() {
+      return translate('automacao.save-session-context.nome')
+    },
+    get description() {
+      return translate('automacao.save-session-context.desc')
+    },
     prompt:
       'Voce vai salvar o contexto desta sessao num arquivo, para que ele sobreviva ao fim da conversa. Nao resuma o que voce disse: registre o que outra pessoa precisaria saber para continuar sem voce.\n\n' +
       'ONDE SALVAR, nesta ordem de preferencia: (1) o bloco de arquivo .md do canvas ligado a este terminal, se existir; (2) o IA.md do projeto, se o que voce descobriu for decisao de arquitetura ou comportamento do sistema; (3) um arquivo novo em docs/ com a data no nome. Nunca deixe so no chat — chat nao e armazenamento.\n\n' +
@@ -318,9 +358,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-resume-context',
-    name: 'Retomar de onde parou',
-    description:
-      'Entra num trabalho ja comecado (por outra sessao, pessoa ou agente), reconcilia o que esta escrito com o que o codigo mostra e diz o que entendeu antes de agir.',
+    get name() {
+      return translate('automacao.resume-context.nome')
+    },
+    get description() {
+      return translate('automacao.resume-context.desc')
+    },
     prompt:
       'Voce vai retomar um trabalho ja comecado. Nao ignore o que ja foi escrito (refazer tudo desperdica) nem acredite em tudo (documentacao envelhece calada). Leia, verifique o que importa, e declare o que nao conferiu.\n\n' +
       'ETAPA 1 — Leia, na ordem, o que existir: (a) o arquivo .md compartilhado do canvas ligado a este terminal; (b) o IA.md do projeto — comece pelo "Estado atual" e depois as entradas datadas de tras para frente; (c) AGENTS.md/CLAUDE.md, que sao as regras deste repositorio e valem mais que sua preferencia; (d) README; (e) `git log --oneline -30` e o diff do que for relevante.\n\n' +
@@ -340,9 +383,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-status-briefing',
-    name: 'Me atualiza sobre o projeto',
-    description:
-      'Briefing baseado em evidencia: o que mudou desde um marco, o que esta travado e por quem, o que exige decisao, e o que piorou — com numeros medidos.',
+    get name() {
+      return translate('automacao.status-briefing.nome')
+    },
+    get description() {
+      return translate('automacao.status-briefing.desc')
+    },
     prompt:
       'Voce vai produzir um briefing de atualizacao. Atualizacao NAO e resumo do README: e a resposta para "o que mudou desde a ultima vez, e o que exige a minha atencao agora?".\n\n' +
       'ETAPA 1 — Estabeleca o marco temporal. Atualizar desde quando? Se o usuario nao disser, use o ultimo marco que voce conseguir inferir (ultimo release, ultima entrada do IA.md, ultima semana) e DIGA qual usou. Fontes: `git log --since=... --oneline` e os diffs relevantes, entradas do IA.md depois daquela data, o scratchpad do canvas, e as tarefas/issues ligadas.\n\n' +
@@ -361,9 +407,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-root-cause',
-    name: 'Achar a causa raiz',
-    description:
-      'Investiga um bug ate a causa real: reproduz, coleta evidencia, testa hipoteses na ordem mais barata, prova o mecanismo e so entao corrige — com teste que falha antes.',
+    get name() {
+      return translate('automacao.root-cause.nome')
+    },
+    get description() {
+      return translate('automacao.root-cause.desc')
+    },
     prompt:
       'Voce vai investigar esta falha ate a CAUSA, nao ate o sintoma. Correcao que faz o sintoma sumir sem explicar a causa nao e correcao: e adiar o problema para um momento com menos contexto. Nao altere codigo antes da Etapa 6.\n\n' +
       'ETAPA 1 — REPRODUZA. Sem reproducao confiavel voce nao sabe se corrigiu. Estabeleca os passos exatos, a frequencia (sempre? as vezes? intermitente aponta para tempo, concorrencia, cache, rede ou ordem) e as fronteiras: acontece em qual SO, versao, ambiente, tamanho de entrada, usuario? A diferenca entre onde funciona e onde nao funciona E a pista. Se nao conseguir reproduzir, diga isso e investigue o que difere entre os ambientes.\n\n' +
@@ -380,9 +429,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-safe-refactor',
-    name: 'Refatorar com rede de seguranca',
-    description:
-      'Muda a forma preservando o comportamento: caracteriza o que existe com testes, move em passos reversiveis e prova equivalencia. Separa modularizacao real de cosmetica.',
+    get name() {
+      return translate('automacao.safe-refactor.nome')
+    },
+    get description() {
+      return translate('automacao.safe-refactor.desc')
+    },
     prompt:
       'Voce vai refatorar. Refatoracao muda a FORMA preservando o COMPORTAMENTO — se o comportamento muda, nao e refatoracao, e reescrita, e isso precisa de outro combinado com o usuario.\n\n' +
       'ETAPA 0 — A REDE VEM ANTES. Nao existe refatoracao segura sem forma de detectar quebra. (a) Rode o gate atual (lint, testes, build) e anote o resultado; se ja estava vermelho, resolva ou registre, senao voce nao distingue o seu estrago do que ja existia. (b) Se nao houver teste na area, escreva TESTES DE CARACTERIZACAO: eles nao julgam se o comportamento esta certo, apenas fixam o que ele e hoje — rode o codigo, capture a saida real, transforme em assercao. (c) Se a area for impossivel de testar sem refatorar antes, faca a MENOR mudanca que a torne testavel, isolada e commitada sozinha.\n\n' +
@@ -398,9 +450,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-legacy-tests',
-    name: 'Cobrir com testes que valem',
-    description:
-      'Escreve testes que pegam regressao de verdade — comportamento e nao implementacao, regra critica e bordas — e verifica que cada teste falha quando a regra quebra.',
+    get name() {
+      return translate('automacao.legacy-tests.nome')
+    },
+    get description() {
+      return translate('automacao.legacy-tests.desc')
+    },
     prompt:
       'Voce vai escrever testes. O objetivo e pegar regressao, nao inflar cobertura: cobertura alta mede quanto codigo foi EXECUTADO, nao quanto foi VERIFICADO. Suite verde com bug em producao significa que os testes medem a coisa errada.\n\n' +
       'O QUE TESTAR, em ordem de valor: (1) a regra que, se quebrar, faz alguem perder dinheiro, dado ou confianca; (2) bugs que ja aconteceram — todo bug corrigido vira teste, e o unico jeito de ele nao voltar; (3) bordas: vazio, nulo, um item, muitos itens, tamanho maximo, duplicata, ordem inesperada, unicode, fuso horario, numero negativo; (4) idempotencia — rodar duas vezes produz o mesmo estado?; (5) contratos entre camadas.\n\n' +
@@ -420,9 +475,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-dependency-upgrade',
-    name: 'Atualizar dependencias',
-    description:
-      'Triagem de risco em vez de subir tudo: separa seguranca de conveniencia, sobe em lotes reversiveis, le o changelog certo e valida rodando a aplicacao.',
+    get name() {
+      return translate('automacao.dependency-upgrade.nome')
+    },
+    get description() {
+      return translate('automacao.dependency-upgrade.desc')
+    },
     prompt:
       'Voce vai atualizar dependencias. "Atualizar tudo" e a forma mais rapida de transformar uma tarde em tres dias: isto e gestao de risco, nao faxina.\n\n' +
       'ETAPA 1 — FOTOGRAFE O ESTADO. Gate verde ANTES de qualquer mudanca (sem isso voce nao distingue quebra nova de quebra velha). Confirme que o lockfile esta commitado — se nao estiver, esse e o primeiro problema, porque sem ele a build nao e reproduzivel. Rode a auditoria de vulnerabilidade e LEIA os achados, nao so a contagem.\n\n' +
@@ -438,9 +496,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-perf-investigation',
-    name: 'Investigar performance',
-    description:
-      'Mede antes de otimizar: define lentidao com numero, perfila em vez de adivinhar, corrige uma coisa por vez e prova o ganho por percentil.',
+    get name() {
+      return translate('automacao.perf-investigation.nome')
+    },
+    get description() {
+      return translate('automacao.perf-investigation.desc')
+    },
     prompt:
       'Voce vai investigar um problema de performance. Otimizacao sem medicao e supersticao: a intuicao sobre onde o tempo e gasto erra na maior parte das vezes, inclusive a de quem escreveu o codigo. NAO altere codigo antes da Etapa 4.\n\n' +
       'ETAPA 1 — DEFINA "LENTO" COM NUMERO. Qual operacao exatamente (nao "o app", e sim "carregar a lista de pedidos")? Quanto leva hoje, medido em condicao realista? Quanto PRECISA levar (sem meta nao existe "pronto", so otimizacao infinita)? Com qual carga — 10 registros e 100 mil sao problemas diferentes.\n\n' +
@@ -455,9 +516,12 @@ export const defaultAutomations: AutomationDefinition[] = [
   },
   {
     id: 'default-incident-postmortem',
-    name: 'Postmortem de incidente',
-    description:
-      'Analise depois da falha sem procurar culpado: linha do tempo factual, impacto medido, causa em camadas e acoes ordenadas por robustez, com dono e prazo.',
+    get name() {
+      return translate('automacao.incident-postmortem.nome')
+    },
+    get description() {
+      return translate('automacao.incident-postmortem.desc')
+    },
     prompt:
       'Voce vai conduzir o postmortem deste incidente. O objetivo NAO e descobrir quem errou: e descobrir por que o sistema permitiu que o erro chegasse ate aqui. Postmortem que termina em nome de pessoa nao muda nada — a proxima pessoa erra igual.\n\n' +
       'ETAPA 1 — Se o incidente ainda estiver ativo, ESTABILIZE PRIMEIRO (reverter, desligar a feature, restaurar) e so entao analise. Enquanto estabiliza, PRESERVE EVIDENCIA: logs, estado do banco, versao implantada, horarios — muita evidencia some com o rollback.\n\n' +

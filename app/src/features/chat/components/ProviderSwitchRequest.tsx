@@ -4,10 +4,10 @@ import { ArrowRightLeft } from 'lucide-react'
 
 import type { ProviderSwitchCardState } from '../hooks/useProviderSwitchRequests'
 import {
-  ACCOUNT_SWITCH_COST_NOTICE,
-  PROVIDER_SWITCH_COST_NOTICE,
-  SESSION_APPROVAL_LABEL,
-  SESSION_APPROVAL_NOTICE,
+  accountSwitchCostNotice,
+  providerSwitchCostNotice,
+  sessionApprovalLabel,
+  sessionApprovalNotice,
   formatProviderSwitchActions,
   formatProviderSwitchDetails,
   formatProviderSwitchTimeoutNote,
@@ -80,7 +80,7 @@ export function ProviderSwitchRequest({
         {request.reason && request.kind !== 'permission' && <p>{t('chat.troca.motivo')} {request.reason}</p>}
         {rule && <p className="text-zinc-400">{t('chat.troca.regra')} {rule}</p>}
         {isSwitch && (
-          <p className="text-zinc-400">{accountSwitch ? ACCOUNT_SWITCH_COST_NOTICE : PROVIDER_SWITCH_COST_NOTICE}</p>
+          <p className="text-zinc-400">{accountSwitch ? accountSwitchCostNotice() : providerSwitchCostNotice()}</p>
         )}
         {deadline && !expired && (
           // O "em N min" muda a cada 30 s: anunciado junto com o card novo, nunca de novo sozinho.
@@ -94,7 +94,7 @@ export function ProviderSwitchRequest({
             {t('chat.troca.vencido')}
           </p>
         )}
-        {request.allowsSession && !state.stale && <p className="text-zinc-400">{SESSION_APPROVAL_NOTICE}</p>}
+        {request.allowsSession && !state.stale && <p className="text-zinc-400">{sessionApprovalNotice()}</p>}
       </div>
       {state.error && (
         <p role="alert" className="mt-2 rounded-sm bg-red-500/10 p-2 text-red-400">
@@ -136,7 +136,7 @@ export function ProviderSwitchRequest({
                 onClick={() => onRespond(request.decisionId, true, true)}
                 className={`felixo-btn rounded-sm border border-white/10 px-3 py-1.5 hover:border-white/30 disabled:opacity-50 ${BUTTON_FOCUS}`}
               >
-                {SESSION_APPROVAL_LABEL}
+                {sessionApprovalLabel()}
               </button>
             )}
           </>
