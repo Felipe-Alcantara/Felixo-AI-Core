@@ -66,6 +66,7 @@ const { criarSessaoDoNotion } = require('./canvas-smoke-notion.cjs')
 const { criarSessaoDaGaveta } = require('./canvas-smoke-gaveta.cjs')
 const { criarSessaoDeJanelas } = require('./canvas-smoke-janelas.cjs')
 const { checarRetomadaDepoisDaQueda } = require('./canvas-smoke-retomada.cjs')
+const { CODEX_HOME: CONVERSAS_CODEX_HOME, checarListaDeConversas } = require('./canvas-smoke-conversas.cjs')
 const { checarSobreposicoesDoInventario } = require('./canvas-smoke-sobreposicoes.cjs')
 const { executarChecksDaMoldura } = require('./canvas-smoke-moldura.cjs')
 const { ambienteDosPaineis, executarChecksDosPaineis } = require('./canvas-smoke-paineis.cjs')
@@ -2520,9 +2521,13 @@ const SESSIONS = [
     // roteirizada; o app é morto sem aviso e reaberto no mesmo perfil isolado (`launch --reuse-profile`).
     letter: 'M',
     failureName: 'canvas-smoke-failure-retomada',
-    summary: 'retomada depois de uma queda: aviso na ordem das ligações, Retomar 4 por vez, Agora não e volta do chat sem aviso',
-    env: CONTAS_SESSION_ENV,
-    run: (page, reabrir) => checarRetomadaDepoisDaQueda({ page, reabrir, estadoDaSessao: readState, checarMontagem, timeoutMs: 30_000 }),
+    summary: 'lista de conversas da faixa de retomada no cartão e na gaveta; retomada depois de uma queda: aviso na ordem das ligações, Retomar 4 por vez, Agora não e volta do chat sem aviso',
+    env: { ...CONTAS_SESSION_ENV, CODEX_HOME: CONVERSAS_CODEX_HOME },
+    run: async (page, reabrir) => {
+      const capturar = (nome) => page.screenshot({ path: visualOutputPath(`conversas-${nome}.png`) })
+      await checarListaDeConversas({ page, checarMontagem, capturar, timeoutMs: 30_000 })
+      await checarRetomadaDepoisDaQueda({ page, reabrir, estadoDaSessao: readState, checarMontagem, timeoutMs: 30_000 })
+    },
   },
   {
     // A gaveta dividida, em canvas-smoke-gaveta.cjs, com a CLI roteirizada: o eco diz qual PTY recebeu a digitação.
