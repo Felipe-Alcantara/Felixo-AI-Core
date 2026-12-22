@@ -83,6 +83,13 @@ export function CanvasPanel({
     cancelClose()
   }, [openRequest, cancelClose])
   const [recolhido, setCollapsed] = useState(false)
+  // Pedir um painel recolhido o expande. No render, e não em efeito, para o
+  // conteúdo já estar visível quando o painel for focar um campo.
+  const [seenRequest, setSeenRequest] = useState(openRequest)
+  if (seenRequest !== openRequest) {
+    setSeenRequest(openRequest)
+    setCollapsed(false)
+  }
   // Numa janela própria o painel é a janela: sem posição, recolhimento nem bordas de arrasto.
   const superficie = useSuperficie()
   const destacado = superficie?.destacada ?? false

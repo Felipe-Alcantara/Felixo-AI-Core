@@ -38,10 +38,10 @@ export function CanvasTopbar({ onOpenSearch, trailing }: CanvasTopbarProps) {
         type="button"
         className="felixo-command-trigger"
         onClick={onOpenSearch}
-        title="Pesquisar no canvas ou executar comando"
+        title="Buscar blocos no canvas"
       >
         <Search size={16} aria-hidden />
-        <span>Pesquisar no canvas ou executar comando…</span>
+        <span>Buscar blocos no canvas…</span>
       </button>
 
       {trailing && <div className="felixo-topbar-trailing ml-auto flex items-center gap-1">{trailing}</div>}

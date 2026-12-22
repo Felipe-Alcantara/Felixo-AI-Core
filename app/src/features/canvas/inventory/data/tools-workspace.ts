@@ -34,7 +34,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
     owner: `${TOOLS}/SearchPanel.tsx`,
     states: {
       normal:
-        'aberta pelo botão Buscar do rail ou Ctrl/Cmd+K; o campo recebe o foco (useSearchInputFocus) e a lista mostra os blocos cujo label, nome de arquivo, texto ou comando contém o termo, com um trecho do texto encontrado',
+        'aberta pelo botão Buscar do rail, pelo campo da barra superior ou por Ctrl/Cmd+K; o campo recebe o foco (useSearchInputFocus), também quando o pedido chega com o painel já aberto ou recolhido (expande e seleciona o termo), e a lista mostra os blocos cujo label, nome de arquivo, texto ou comando contém o termo, com um trecho do texto encontrado',
       empty:
         'termo preenchido sem correspondência: "Nenhum bloco encontrado."; campo vazio: lista vazia, sem aviso',
     },
@@ -56,6 +56,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
     dependsOn: ['useSearchQuery', 'useSearchInputFocus', 'CanvasPanel', 'focusNode (CanvasView)'],
     tests: [
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarBuscaDeBlocos' },
+      { file: 'src/features/canvas/components/tools/SearchPanel.test.tsx' },
       { file: SMOKE, check: 'checarFocoAoAbrirFerramenta' },
       { file: SMOKE, check: 'checarPainelNosDoisEixos' },
       { file: SMOKE, check: 'checarElementosAbertosEmViewportsCriticos' },

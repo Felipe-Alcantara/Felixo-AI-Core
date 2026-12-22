@@ -579,13 +579,13 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: 'src/features/canvas/components/CanvasTopbar.tsx',
     states: {
-      normal: 'Faixa de 3rem com a marca, o campo "Pesquisar no canvas ou executar comando…" centralizado e, à direita, o botão de ditado.',
+      normal: 'Faixa de 3rem com a marca, o campo "Buscar blocos no canvas…" centralizado e, à direita, o botão de ditado.',
     },
     controls: [
       {
-        locator: 'Pesquisar no canvas ou executar comando',
+        locator: 'Buscar blocos no canvas',
         kind: 'button',
-        effect: 'onOpenSearch → setActiveTool("search"): abre o painel Buscar (não alterna: com o painel aberto continua aberto). Mesmo efeito de Ctrl/Cmd+K.',
+        effect: 'onOpenSearch → setActiveTool("search"): abre o painel Buscar (não alterna: com o painel aberto ou recolhido, expande e devolve o foco ao campo). Mesmo efeito de Ctrl/Cmd+K. Só busca blocos: não executa comandos.',
         failure: 'Sem falha própria.',
       },
     ],

@@ -12,8 +12,12 @@ export function useSearchQuery() {
   return [query, setQuery] as const
 }
 
-export function useSearchInputFocus() {
+/** Foca o campo ao abrir e a cada novo `openRequest`, selecionando o termo anterior. */
+export function useSearchInputFocus(openRequest?: number) {
   const inputRef = useRef<HTMLInputElement>(null)
-  useEffect(() => { inputRef.current?.focus() }, [])
+  useEffect(() => {
+    inputRef.current?.focus()
+    inputRef.current?.select()
+  }, [openRequest])
   return inputRef
 }

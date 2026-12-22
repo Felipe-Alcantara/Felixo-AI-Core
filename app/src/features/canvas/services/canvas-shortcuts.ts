@@ -113,7 +113,7 @@ export const CANVAS_SHORTCUTS: readonly ShortcutEntry[] = [
   { id: 'drawer-zoom', keys: 'Alt+Shift+Z', description: 'Ampliar ou restaurar o painel da gaveta', context: 'Gaveta aberta' },
   { id: 'dock-open', keys: 'Shift+Enter', description: 'Abrir o item ativo do dock', context: 'Dock de terminais' },
   { id: 'dock-reorder', keys: 'Alt+↑ / Alt+↓', description: 'Reordenar a linha ativa do dock', context: 'Dock de terminais' },
-  { id: 'search', keys: 'Mod+K', description: 'Busca no canvas e comandos', context: 'Em qualquer lugar' },
+  { id: 'search', keys: 'Mod+K', description: 'Buscar blocos no canvas', context: 'Em qualquer lugar' },
   { id: 'drawer-close', keys: 'Esc', description: 'Fechar a gaveta', context: 'Fora do terminal' },
   { id: 'mode', keys: 'Q', description: 'Alternar selecionar e mover', context: 'Canvas em foco' },
 ]

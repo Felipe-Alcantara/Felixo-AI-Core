@@ -4,6 +4,7 @@ import { FileText, Notebook, Search, Square, Terminal } from 'lucide-react'
 import { CanvasPanel } from './CanvasPanel'
 import type { CanvasNodeData } from '../../types'
 import { useSearchInputFocus, useSearchQuery } from '../../../search/SearchControls'
+import { usePanelOpenRequest } from '../../hooks/panel-open-request-context'
 
 type SearchPanelProps = {
   nodes: Node<CanvasNodeData>[]
@@ -62,7 +63,7 @@ export function SearchPanel({
   toolsMenuOpen,
 }: SearchPanelProps) {
   const [query, setQuery] = useSearchQuery()
-  const inputRef = useSearchInputFocus()
+  const inputRef = useSearchInputFocus(usePanelOpenRequest())
 
   const hits = useMemo<SearchHit[]>(() => {
     const term = query.trim().toLowerCase()

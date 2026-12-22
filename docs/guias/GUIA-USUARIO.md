@@ -1560,6 +1560,13 @@ macOS e no Windows, para que o pedido chegue ao painel correto.
 
 ### Navegação no canvas
 
+- **Buscar um bloco:** `Ctrl+K` (`Cmd+K` no macOS), também com o foco num terminal,
+  o campo **Buscar blocos no canvas…** da barra do topo ou o botão de lupa **Buscar**
+  da faixa de ícones abrem o painel **Pesquisar**, com o cursor no campo. Ele procura
+  no título do bloco, no nome do arquivo, no texto da nota e no comando do terminal;
+  clicar num resultado leva a vista até o bloco e o seleciona. É só busca: não
+  executa comandos. Com o painel já aberto ou recolhido, o `Ctrl+K` e o campo do
+  topo expandem o painel e voltam ao campo, com o termo anterior selecionado.
 - **Selecionar / Mover tela:** o botão da barra (ou a tecla `Q`, com o canvas em foco) alterna entre arrastar uma caixa de seleção e arrastar a tela. Dentro do conteúdo de um bloco (nota, terminal, arquivo), o arrasto não move a tela — interaja normalmente com o bloco.
 - **Scroll:** a roda do mouse sobre o conteúdo de um bloco rola o conteúdo; sobre o fundo do canvas, controla o zoom.
 - **Ver tudo:** enquadra todos os blocos na tela de uma vez.
