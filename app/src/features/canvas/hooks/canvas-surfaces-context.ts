@@ -32,6 +32,9 @@ export type CanvasSurfacesValue = {
    * `reportDrawerWidth`.
    */
   reportInspectorWidth: (width: number) => void
+  /** Uma borda de superfície está sendo arrastada: o auto-enquadramento da câmera espera soltar. */
+  surfaceDragging: boolean
+  reportSurfaceDrag: (dragging: boolean) => void
   /** Topo medido do dock Elementos; infinito quando não está disponível. */
   dockTop: number
   reportDockTop: (top: number) => void
@@ -79,6 +82,8 @@ export function useCanvasSurfaces(): CanvasSurfacesValue {
       reportPanelWidth: () => {},
       reportDrawerWidth: () => {},
       reportInspectorWidth: () => {},
+      surfaceDragging: false,
+      reportSurfaceDrag: () => {},
       dockTop: Number.POSITIVE_INFINITY,
       reportDockTop: () => {},
       dockHeight: 0,

@@ -6,7 +6,9 @@
 // fora o pan e o zoom da pessoa ("o canvas fica resetando a visualização").
 // Regra: o enquadramento automático vale para a PRIMEIRA vez de cada revisão do
 // canvas e para mudanças de layout ENQUANTO a pessoa ainda não mexeu na visão;
-// depois disso a visão é dela.
+// depois disso a visão é dela. Enquanto uma borda de superfície é arrastada o
+// enquadramento espera (um por quadro custava leitura de layout e re-render): ele
+// roda uma vez ao soltar.
 //
 // Como distinguir o movimento do nosso ajuste do movimento da pessoa: um evento
 // DOM real (mouse/roda/toque) é sempre da pessoa; um movimento sem evento
@@ -34,7 +36,9 @@ export function initialAutoFitState(): AutoFitState {
 export function planAutoFit(
   state: AutoFitState,
   revision: number,
+  surfaceDragging = false,
 ): { fit: boolean; state: AutoFitState } {
+  if (surfaceDragging) return { fit: false, state }
   if (state.revision !== revision) {
     return { fit: true, state: { revision, userMoved: false, ignoreMovesUntil: Infinity } }
   }

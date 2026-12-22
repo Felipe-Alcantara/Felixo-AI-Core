@@ -45,6 +45,8 @@ export function CanvasSurfacesProvider({
   const [desiredDrawer, setDesiredDrawer] = useState(0)
   const [dockTop, setDockTop] = useState(Number.POSITIVE_INFINITY)
   const [desiredInspector, setDesiredInspector] = useState(0)
+  // Só há um ponteiro, então um arrasto por vez: um booleano basta.
+  const [surfaceDragging, reportSurfaceDrag] = useState(false)
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -166,6 +168,8 @@ export function CanvasSurfacesProvider({
       reportPanelWidth,
       reportDrawerWidth,
       reportInspectorWidth,
+      surfaceDragging,
+      reportSurfaceDrag,
       dockTop,
       reportDockTop,
       dockHeight,
@@ -187,6 +191,7 @@ export function CanvasSurfacesProvider({
     reportPanelWidth,
     effectiveToolbarWidth,
     sidebarAutoCollapsed,
+    surfaceDragging,
     viewport,
   ])
 

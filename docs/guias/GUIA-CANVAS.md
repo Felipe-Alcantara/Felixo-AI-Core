@@ -41,6 +41,10 @@ painel de ferramenta, inspector **Elementos** e barra de status. Nós novos,
 assim o alvo aparece no espaço livre, e não atrás do chrome fixo. A gaveta do
 terminal já reduz a largura do canvas pelo layout e não é descontada duas vezes.
 
+Enquanto você não move nem aproxima a vista, ela se reajusta sozinha quando a
+sidebar, um painel ou a gaveta abrem, fecham ou mudam de largura. Arrastando a
+borda de uma delas, os blocos ficam parados e a vista se ajusta uma vez, ao soltar.
+
 Os controles de terminal, painéis e notificações têm nomes acessíveis. Abrir a
 gaveta leva o foco para o terminal; fechá-la devolve o foco ao botão que a abriu.
 `Escape` fecha notificações e diálogos e restaura o foco ao gatilho. O canvas

@@ -51,7 +51,7 @@ export function useResizablePanelWidth(
   size: PanelSize,
   collapsed = false,
 ): ResizablePanelWidth {
-  const { occupancy, reportPanelWidth, viewport } = useCanvasSurfaces()
+  const { occupancy, reportPanelWidth, reportSurfaceDrag, viewport } = useCanvasSurfaces()
   const [width, setWidth] = useState(() =>
     readPanelWidth(window.localStorage, panelId, window.innerWidth, size),
   )
@@ -81,6 +81,12 @@ export function useResizablePanelWidth(
     reportPanelWidth(collapsed ? COLLAPSED_SURFACE_WIDTH : width)
     return () => reportPanelWidth(0)
   }, [collapsed, reportPanelWidth, width])
+
+  useEffect(() => {
+    if (!resizing) return undefined
+    reportSurfaceDrag(true)
+    return () => reportSurfaceDrag(false)
+  }, [reportSurfaceDrag, resizing])
 
   // A largura final: o que o provider decidiu depois de conferir a gaveta —
   // nunca o que este hook pediu (`width`, acima) direto.

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, renderHook, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { useCanvasSurfaces } from '../../hooks/canvas-surfaces-context'
@@ -35,6 +35,32 @@ function abrirComGaveta(largura: number) {
     gaveta: result.current.occupancy.drawer,
   }
 }
+
+describe('arrasto da borda do painel', () => {
+  it('avisa as superfícies do começo até soltar, também se o painel fechar no meio', () => {
+    let fechado = false
+    const { result, rerender } = renderHook(useCanvasSurfaces, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <CanvasSurfacesProvider toolbarWidth={240}>
+          {children}
+          {!fechado && <CanvasPanel title="Arquivos" panelId="arquivos" onClose={() => {}}>conteúdo</CanvasPanel>}
+        </CanvasSurfacesProvider>
+      ),
+    })
+    const borda = () => screen.getByRole('separator', { name: 'Redimensionar painel Arquivos' })
+    expect(result.current.surfaceDragging).toBe(false)
+
+    fireEvent.mouseDown(borda(), { clientX: 400 })
+    expect(result.current.surfaceDragging).toBe(true)
+    fireEvent.mouseUp(document)
+    expect(result.current.surfaceDragging).toBe(false)
+
+    fireEvent.mouseDown(borda(), { clientX: 400 })
+    fechado = true
+    rerender()
+    expect(result.current.surfaceDragging).toBe(false)
+  })
+})
 
 describe('painel de ferramenta com a gaveta do terminal aberta', () => {
   it('em 768 px avança sobre a sidebar em vez de ir para baixo da gaveta, sem perder o piso nem cobrir o trilho', () => {

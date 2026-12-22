@@ -415,7 +415,9 @@ function CanvasInner({
   const store = useTerminalSessions()
   // minimap já vem pronto do provider — computado uma vez a partir de
   // occupancy/viewport internamente, não recalculado aqui.
-  const { occupancy, minimap: miniMap, viewport, sidebarAutoCollapsed, keepSurfaceOpen } = useCanvasSurfaces()
+  const { occupancy, minimap: miniMap, viewport, sidebarAutoCollapsed, keepSurfaceOpen, surfaceDragging } = useCanvasSurfaces()
+  // A sidebar fica fora do provider de superfícies: o arrasto dela entra aqui.
+  const draggingSurface = surfaceDragging || sidebarResize.resizing
   const sidebarCollapsed = parentSidebarCollapsed || sidebarAutoCollapsed
   const onSidebarCollapsedChange = useCallback(
     (collapsed: boolean) => {
@@ -1071,7 +1073,7 @@ function CanvasInner({
 
     // `fitCanvasViewSafely` muda a cada mudança de layout; sem este plano cada
     // abrir/fechar de gaveta ou painel jogava fora o pan e o zoom da pessoa.
-    const plan = planAutoFit(autoFitStateRef.current, canvasRevision)
+    const plan = planAutoFit(autoFitStateRef.current, canvasRevision, draggingSurface)
     autoFitStateRef.current = plan.state
     if (!plan.fit) {
       return undefined
@@ -1083,7 +1085,7 @@ function CanvasInner({
       fitCanvasViewSafely(0)
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [canvasRevision, fitCanvasViewSafely, flowReady, hydrated])
+  }, [canvasRevision, draggingSurface, fitCanvasViewSafely, flowReady, hydrated])
 
   useEffect(() => {
     edgesRef.current = edges

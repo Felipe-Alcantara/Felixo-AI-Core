@@ -227,6 +227,8 @@ regra**, não criar um framework (o motivo está em "Decisões" abaixo).
    (`terminal-fit-lifecycle.ts`, `canvas-surfaces.ts`), porque o repositório não tem jsdom.
 7. **Piso da própria superfície.** Nenhuma superfície some por falta de espaço: o teto é
    `Math.max(piso, disponível)`, inclusive o trilho recolhido (44 px).
+8. **Avisar o arrasto.** Borda arrastável que muda a largura ocupada chama
+   `reportSurfaceDrag(true/false)`: o auto-enquadramento da câmera espera soltar.
 
 ### Quem lê e quem escreve geometria
 
@@ -238,7 +240,7 @@ regra**, não criar um framework (o motivo está em "Decisões" abaixo).
 | `useResizableSidebarWidth.ts:67-125` | `innerWidth`, `clientX` | estado `width` | idem | idem |
 | `TerminalDrawer.tsx:396-475` | `innerWidth`, `clientX` | estado `width` | `mousemove` com 1 RAF coalescido (`:425-434`) | idem |
 | `TerminalDrawer.tsx:352-368` + `terminal-fit-lifecycle.ts:33-62` | container do xterm (via `fitAddon.fit()`) | linhas/colunas do xterm, `pty:resize` | efeito de `effectiveWidth`; `ResizeObserver` + 1 RAF no attach | `disconnect` + `cancelAnimationFrame`, idempotente (testado) |
-| `CanvasView.tsx:793-812` (auto-enquadramento) | `getBoundingClientRect` do container (`useSafeViewport.ts`) | câmera do React Flow (`setViewport`) | efeito de `fitCanvasViewSafely` (muda com `occupancy`); cancela o RAF pendente e pede outro | `cancelAnimationFrame` |
+| `CanvasView.tsx:793-812` (auto-enquadramento) | `getBoundingClientRect` do container (`useSafeViewport.ts`) | câmera do React Flow (`setViewport`) | efeito de `fitCanvasViewSafely` (muda com `occupancy`); cancela o RAF pendente e pede outro. Com uma borda sendo arrastada não pede nada e roda uma vez ao soltar (`planAutoFit`) | `cancelAnimationFrame` |
 | `CanvasView.tsx:503-571` (fechar a gaveta) | retângulos do nó e do container | foco, `dispatchNodeMountLatch` | 2 RAF de acomodação + até 12 tentativas de foco | só termina sozinho |
 | `CanvasPanel.tsx:265-270` | `innerHeight` | estado `maxHeight` | `resize` | `removeEventListener` |
 | `TerminalsPanel.tsx:387-396` (inspector) | nada: largura fixa | `reportInspectorWidth` | muda de estado | zera ao desmontar |
@@ -277,9 +279,11 @@ transparente (janela escondida estrangula o RAF a ~2 quadros/s). Os tempos absol
 - **Não há agendador de RAF compartilhado.** Só um gesto de arrasto existe por vez, cada
   consumidor pede no máximo um RAF por quadro (120 pedidos para 120 movimentos, não mais), o
   `resize` da janela é síncrono e o React agrupa as atualizações. Um coalescedor central não
-  reduziria nenhum desses números. O único consumidor com custo medido é o
-  auto-enquadramento da câmera, que refaz o enquadramento a cada largura nova da gaveta;
-  mudar isso (esperar o soltar do arrasto) altera o que a pessoa vê e ficou como task.
+  reduziria nenhum desses números. O único consumidor com custo medido era o
+  auto-enquadramento da câmera, que refazia o enquadramento a cada largura nova da gaveta.
+  Desde 22/12/2026 ele espera soltar o arrasto (`surfaceDragging` do
+  `CanvasSurfacesProvider`, mais o `resizing` da sidebar): o conteúdo fica parado durante o
+  gesto. O `resize` da janela não tem "soltar" e continua enquadrando a cada largura.
 - **O aviso do `ResizeObserver` é do React Flow, não do `fit()` do xterm.** O callback do
   observer do React Flow dispara um render que aplica a largura pendente da gaveta dentro da
   mesma entrega (o `div.react-flow__renderer` muda 836→852 px e o corpo da gaveta 467→451 px),

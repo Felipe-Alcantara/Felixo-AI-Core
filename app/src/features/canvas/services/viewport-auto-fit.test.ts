@@ -67,6 +67,19 @@ describe('enquadramento automático do canvas', () => {
     expect(registerViewportMove(executado, 1000 + AUTO_FIT_MOVE_WINDOW_MS + 50, PROGRAMATICO).userMoved).toBe(true)
   })
 
+  it('com uma borda de superfície sendo arrastada não enquadra nem mexe no estado; ao soltar, enquadra', () => {
+    const executado = markAutoFitExecuted(planAutoFit(initialAutoFitState(), 0).state, 1000)
+    const durante = planAutoFit(executado, 0, true)
+    expect(durante.fit).toBe(false)
+    expect(durante.state).toBe(executado)
+    expect(planAutoFit(durante.state, 0, false).fit).toBe(true)
+    // Canvas trocado no meio do gesto continua novo para quando soltar.
+    expect(planAutoFit(planAutoFit(executado, 1, true).state, 1).state.revision).toBe(1)
+    // Quem já mexeu na visão segue dono dela depois de soltar.
+    const mexeu = registerViewportMove(executado, 5000, DA_PESSOA)
+    expect(planAutoFit(planAutoFit(mexeu, 0, true).state, 0, false).fit).toBe(false)
+  })
+
   it('um canvas novo (outra revisão, ex.: importar arquivo) enquadra de novo e devolve a visão ao automático', () => {
     let state = markAutoFitExecuted(planAutoFit(initialAutoFitState(), 0).state, 1000)
     state = registerViewportMove(state, 5000, DA_PESSOA)

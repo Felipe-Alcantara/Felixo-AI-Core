@@ -445,7 +445,7 @@ export function TerminalDrawer({
   // Collapsed keeps the session running and the terminal mounted — the drawer
   // just shrinks to a rail, so reopening is instant and nothing is lost.
   const [collapsed, setCollapsed] = useState(() => readCollapsedPreference(localStorage))
-  const { occupancy, reportDrawerWidth, viewport } = useCanvasSurfaces()
+  const { occupancy, reportDrawerWidth, reportSurfaceDrag, viewport } = useCanvasSurfaces()
   const [maximized, setMaximized] = useState(false)
   // Tela cheia: o mosaico cobre a janela inteira do app (Esc volta). Os agentes não mudam.
   const [fullscreen, setFullscreen] = useState(false)
@@ -491,6 +491,12 @@ export function TerminalDrawer({
     reportDrawerWidth(desiredWidth)
     return () => reportDrawerWidth(0)
   }, [desiredWidth, reportDrawerWidth])
+
+  useEffect(() => {
+    if (!resizing) return undefined
+    reportSurfaceDrag(true)
+    return () => reportSurfaceDrag(false)
+  }, [reportSurfaceDrag, resizing])
 
   // A largura final: o que o provider decidiu depois de conferir o painel
   // da esquerda — nunca `desiredWidth` direto.
