@@ -37,6 +37,8 @@ export function aplicarEstiloVisual(estilo: EstiloVisual) {
   if (document.documentElement.dataset.visual === estilo) return
   document.documentElement.dataset.visual = estilo
   ouvintes.forEach((avisar) => avisar())
+  // Quem mede a janela no `resize` (altura dos painéis, terminal) mede de novo com as medidas do estilo novo.
+  window.dispatchEvent(new Event('resize'))
 }
 
 /** Grava e troca na hora, sem recarregar. */
@@ -56,9 +58,13 @@ export function useEstiloVisual(): EstiloVisual {
   }, estiloVisualAtual, () => ESTILO_PADRAO)
 }
 
-/** Medidas em px que o layout em JS repete do CSS do estilo (`--felixo-topbar-height`, `--felixo-statusbar-height`, trilho). */
-const COM_ILHAS = { topo: 64, rodape: 40, trilho: 62, grade: { gap: 26, size: 2 } }
-const COLADO_NA_BORDA = { topo: 48, rodape: 30, trilho: 52, grade: { gap: 32, size: 1 } }
+/**
+ * Medidas em px que o layout em JS repete do CSS do estilo (`--felixo-topbar-height`, `--felixo-statusbar-height`,
+ * trilho). `sobAPilula` é o que o painel deixa livre embaixo para a pílula de zoom, com 8 a 10 px de folga:
+ * 46 + 44 nas ilhas, 38 + 42 com a barra colada.
+ */
+const COM_ILHAS = { topo: 64, rodape: 40, trilho: 62, sobAPilula: 100, grade: { gap: 26, size: 2 } }
+const COLADO_NA_BORDA = { topo: 48, rodape: 30, trilho: 52, sobAPilula: 88, grade: { gap: 32, size: 1 } }
 
 export function medidasDoEstilo(estilo: EstiloVisual = estiloVisualAtual()) {
   return estilo === 'discreto' || estilo === 'classico' ? COLADO_NA_BORDA : COM_ILHAS
