@@ -21,6 +21,8 @@ name: Nightly
 #    depende do texto delas.
 # 7. O que o app precisa do Claude Code no terminal, na versão publicada no dia
 #    (job `claude-terminal-modes`, só aviso).
+# 8. Idade da tabela de preço do ditado (job `precos-conferidos`). Depende do
+#    calendário: no CI, reprovaria uma publicação sem nada ter mudado.
 #
 # Nada aqui é check obrigatório de PR nem dispara Release.
 on:
@@ -282,6 +284,33 @@ jobs:
 
       - name: Conferir as frases nos pacotes instalados
         run: node scripts/extract-cli-failure-vocabulary.cjs --ci --npm-root="$(npm root -g)"
+
+  precos-conferidos:
+    name: Idade da tabela de preços
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Conferir a data da tabela de preço do ditado
+        env:
+          FELIXO_CONFERIR_PRECOS: '1'
+        run: npx vitest run src/features/canvas/services/dictation.test.ts
 
   canvas-visual-matrix:
     name: Matriz visual completa do canvas (${{ matrix.os }})
