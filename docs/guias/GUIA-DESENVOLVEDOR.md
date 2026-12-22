@@ -898,8 +898,12 @@ excepcional e recusa iniciar se o perfil aparentar já estar em uso. O CLI expõ
 `buttons`, `text`, `click`,
 `type`, `press`, `eval` e `main` em chamadas curtas; `screenshot` usa a captura
 nativa do Electron para funcionar também quando a janela oculta não pinta pelo
-GPU no Windows. Em CI Linux sem display, Xvfb continua sendo o fallback do
-ambiente. A skill `rodar-app`, que cada pessoa mantém na própria máquina (fora do repositório),
+GPU no Windows. A janela da automação também não é estrangulada
+(`backgroundThrottling: false`): aberta com `--visible` e depois minimizada ou
+escondida, o `page.screenshot` de um script por CDP continua respondendo, em vez
+de esperar um quadro até estourar os 30 s. Minimizada, o `requestAnimationFrame`
+segue a ~1 quadro por segundo, então o smoke passa, só que devagar. Em CI Linux
+sem display, Xvfb continua sendo o fallback do ambiente. A skill `rodar-app`, que cada pessoa mantém na própria máquina (fora do repositório),
 aponta para esse fluxo e preserva o driver legado somente para casos de teclado
 ou clipboard físico que CDP não representa.
 

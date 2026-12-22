@@ -1,6 +1,7 @@
 'use strict'
 
 const { readWindowBackground } = require('../core/window-background.cjs')
+const { mainWindowOptions } = require('../core/window-options.cjs')
 const { applyWindowState, registerWindowStatePersistence, resolveWindowState } = require('./window-state.cjs')
 const { describeDisplays, isScreenAuxId, placeOnDisplay, placementSupport, screenFullScreen } = require('./screens.cjs')
 
@@ -138,7 +139,8 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
   let principal = null
   function ajustarEstrangulamento() {
     const webContents = principal?.isDestroyed?.() ? null : principal?.webContents
-    webContents?.setBackgroundThrottling?.(windows.size === 0)
+    // Na automação a principal nasce sem estrangulamento e fica assim.
+    webContents?.setBackgroundThrottling?.(windows.size === 0 && mainWindowOptions.webPreferences.backgroundThrottling)
   }
 
   /**

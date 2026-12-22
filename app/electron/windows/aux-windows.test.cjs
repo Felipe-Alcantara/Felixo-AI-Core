@@ -9,6 +9,7 @@ const {
   createAuxWindowManager,
   parseAuxFrameName,
 } = require('./aux-windows.cjs')
+const { mainWindowOptions } = require('../core/window-options.cjs')
 
 const MONITOR_A = { id: 1, workArea: { x: 0, y: 0, width: 1920, height: 1080 } }
 const MONITOR_B = { id: 2, workArea: { x: 1920, y: 0, width: 1080, height: 1920 } }
@@ -218,6 +219,25 @@ test('esconder a principal (bandeja) não esconde as destacadas, e ela não é e
   assert.equal(filha.closed, false)
   filha.close()
   assert.deepEqual(estrangular, [false, true])
+})
+
+test('na automação a principal não volta a ser estrangulada quando a última destacada fecha', () => {
+  const { webPreferences } = mainWindowOptions
+  const antes = webPreferences.backgroundThrottling
+  webPreferences.backgroundThrottling = false
+  try {
+    const ctx = montar()
+    const estrangular = []
+    ctx.principal.webContents.setBackgroundThrottling = (valor) => estrangular.push(valor)
+    ctx.gerenciador.attachTo(ctx.principal)
+    ctx.gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-t1' })
+    const filha = janelaFalsa()
+    ctx.principal.webContents.emit('did-create-window', filha, { frameName: 'felixo-aux-t1' })
+    filha.close()
+    assert.deepEqual(estrangular, [false, false])
+  } finally {
+    webPreferences.backgroundThrottling = antes
+  }
 })
 
 function janelaPipFalsa() {

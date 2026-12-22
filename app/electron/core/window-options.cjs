@@ -23,6 +23,9 @@ const mainWindowOptions = {
     // each guest still gets its own contextIsolation/nodeIntegration via the
     // element's `webpreferences` attribute (see WebpageNode.tsx).
     webviewTag: true,
+    // Na automação (`felixo devtools`) a janela segue desenhando depois de minimizada ou escondida. Estrangulada,
+    // ela não entrega quadro novo e o `page.screenshot` do Playwright espera até estourar os 30 s.
+    backgroundThrottling: !process.env.FELIXO_DEVTOOLS_PORT,
   },
 }
 
