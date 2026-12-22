@@ -31,6 +31,32 @@ describe('useFocusAfterLayout', () => {
     expect(depois.mock.calls).toEqual([['a']])
   })
 
+  it('a gaveta recém-aberta, ainda com largura zero, não conta como parada', () => {
+    const focar = vi.fn()
+    const { result, rerender } = renderHook(({ semLargura }) => useFocusAfterLayout(container, focar, semLargura), { initialProps: { semLargura: false } })
+    act(() => result.current('a'))
+    rerender({ semLargura: true })
+    largura = 990
+    quadros(10)
+    expect(focar).not.toHaveBeenCalled()
+
+    rerender({ semLargura: false })
+    // O quadro em que a largura chega ainda mede o tamanho de antes.
+    quadros(1)
+    for (largura of [800, 600]) quadros(1)
+    expect(focar).not.toHaveBeenCalled()
+    quadros(5)
+    expect(focar.mock.calls).toEqual([['a']])
+  })
+
+  it('gaveta que nunca ocupa o canvas (noutra janela) não prende o pedido', () => {
+    const focar = vi.fn()
+    const { result } = renderHook(() => useFocusAfterLayout(container, focar, true))
+    act(() => result.current('a'))
+    quadros(70)
+    expect(focar.mock.calls).toEqual([['a']])
+  })
+
   it('cliques seguidos levam só ao último, e repetir o mesmo bloco centraliza de novo', () => {
     const focar = vi.fn()
     const { result } = renderHook(() => useFocusAfterLayout(container, focar))
