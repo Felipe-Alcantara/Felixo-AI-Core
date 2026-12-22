@@ -146,11 +146,14 @@ export function normalizePreset(value: unknown): AgentPreset | null {
   }
 }
 
+/** O preset como viaja num arquivo: sem o que só vale nesta máquina. */
+export type PortablePreset = Omit<AgentPreset, 'id' | 'native' | 'cwd' | 'githubSessionChoice' | 'pastas'> & { pedePastas?: AgentFolderMode[] }
+
 type PresetFile = {
   format: typeof AGENT_PRESET_FORMAT
   version: number
   exportedAt: string
-  preset: Omit<AgentPreset, 'id' | 'native' | 'cwd' | 'githubSessionChoice' | 'pastas'> & { pedePastas?: AgentFolderMode[] }
+  preset: PortablePreset
 }
 
 /**
