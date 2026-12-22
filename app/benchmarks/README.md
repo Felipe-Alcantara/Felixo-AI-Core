@@ -278,6 +278,31 @@ sessões em `terminal-scrollback-windows-latest.json`); se voltar a perder, o
 de 4 KiB); se o app real, com 20 agentes e outro trabalho criando processos ao
 mesmo tempo no Windows, perde saída do mesmo jeito.
 
+### No app de verdade
+
+`npm run benchmark:pty-loss` (Windows, depois de `npx vite build`) abre o app
+isolado e sem mock, cria 20 terminais por `window.felixo.pty`, cada um com o
+emissor da bancada (10 aos poucos e 10 de uma vez), e conta as linhas distintas
+que chegam ao renderer por sessão. O caminho é o dos agentes (`cmd.exe /c`,
+ConPTY, lote do processo principal, IPC). Condições, em `--conditions`:
+
+- `sem-carga`;
+- `processos`: 20 `Get-Process` a cada 250 ms, saindo do processo principal;
+- `instalacao`: uma rodada de instalação das CLIs do app no perfil temporário
+  (fora do padrão: baixa centenas de MB do npm).
+
+```bash
+npx vite build
+npm run benchmark:pty-loss -- --cpus 4 --rounds 20 \
+  --conditions sem-carga,processos,instalacao --out perda.json
+```
+
+`--cpus 4` limita o app, os terminais e a carga a 4 processadores lógicos, para
+imitar o `windows-latest` num PC maior (o `cpus=` de cada rodada é o que o
+terminal enxergou). A casa e o `PATH` do app medido são isolados, para a rodada
+de instalação nunca tocar nas CLIs de quem roda. O resultado é o número de
+sessões incompletas por 100 rodadas, por condição.
+
 ## Degradação do Canvas no Linux
 
 A investigação de 03/09/2026 separou duas perguntas que costumavam aparecer
