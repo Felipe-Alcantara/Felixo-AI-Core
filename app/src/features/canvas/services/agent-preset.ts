@@ -321,7 +321,7 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
     ...NATIVE_BASE,
     id: 'native:diretor-de-live',
     name: 'Diretor de live',
-    description: 'Cuida do OBS e, se conectado, do YouTube na live. Peça: “limpe o áudio do microfone”, “por que estou perdendo quadros?” ou “monte as cenas Começando, Pausa e Encerrando”.',
+    description: 'Cuida do OBS na live. Peça: “limpe o áudio do microfone”, “por que estou perdendo quadros?” ou “monte as cenas Começando, Pausa e Encerrando”.',
     icon: '🎬',
     color: 'rose',
     agentId: 'claude',
