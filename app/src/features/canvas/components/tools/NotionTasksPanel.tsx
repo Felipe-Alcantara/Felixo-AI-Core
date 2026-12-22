@@ -225,6 +225,8 @@ export function NotionTasksPanel({
   const [profileId, setProfileId] = useState('default')
   const [token, setToken] = useState('')
   const [showConnectionForm, setShowConnectionForm] = useState(false)
+  // Vazio = o formulário cria uma conexão; com id, atualiza aquela.
+  const [editingConnectionId, setEditingConnectionId] = useState('')
   const [showWorkspaceSettings, setShowWorkspaceSettings] = useState(false)
   const settingsToggleRef = useRef<HTMLButtonElement>(null)
   const settingsSectionRef = useRef<HTMLElement>(null)
@@ -830,12 +832,27 @@ export function NotionTasksPanel({
     )
   }
 
+  /** Abre o formulário vazio (conexão nova) ou com os dados da que se quer editar. */
+  function openConnectionForm(connection?: NotionConnection) {
+    setEditingConnectionId(connection?.id ?? '')
+    setConnectionLabel(connection?.label ?? 'Minha conexão Notion')
+    setProfileId(connection?.profileId ?? 'default')
+    setToken('')
+    setShowConnectionForm(true)
+  }
+
+  /** A escolha na lista fecha o formulário de edição, que era da anterior. */
+  function selectConnection(next: string) {
+    if (editingConnectionId) setShowConnectionForm(false)
+    setConnectionId(next)
+  }
+
   async function saveConnection() {
     if (!api) return
     setBusy(true)
     setError(null)
     const result = await api.saveConnection({
-      id: connectionId || undefined,
+      id: editingConnectionId || undefined,
       label: connectionLabel,
       profileId,
       token: token || undefined,
@@ -878,6 +895,7 @@ export function NotionTasksPanel({
     setDatabases([])
     setDataSourceId('')
     setTasks([])
+    if (editingConnectionId === connectionId) setShowConnectionForm(false)
     setMessage('Conexão removida. O cache local das tarefas continua sem credencial e não é enviado.')
     setConnectionId('')
     await loadConnections()
@@ -1283,7 +1301,7 @@ export function NotionTasksPanel({
                   <p className="font-medium text-zinc-100">Conexão</p>
                   <p className="text-[11px] text-zinc-500">O token fica cifrado e não chega ao renderer.</p>
                 </div>
-                <button type="button" className="felixo-btn flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5" onClick={() => setShowConnectionForm((value) => !value)}>
+                <button type="button" className="felixo-btn flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5" onClick={() => (showConnectionForm ? setShowConnectionForm(false) : openConnectionForm())}>
                   {showConnectionForm ? <X size={12} /> : <Plus size={12} />}
                   {showConnectionForm ? 'Fechar' : 'Adicionar'}
                 </button>
@@ -1298,10 +1316,11 @@ export function NotionTasksPanel({
                       label: connection.label,
                       meta: connection.hasToken ? undefined : 'sem token',
                     }))}
-                    onChange={setConnectionId}
+                    onChange={selectConnection}
                     aria-label="Conexão Notion"
                   />
                   <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => void testConnection()} disabled={busy || !selectedConnection?.hasToken} aria-label="Testar conexão" title="Testar conexão"><Check size={14} /></button>
+                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => openConnectionForm(selectedConnection ?? undefined)} disabled={busy || !selectedConnection} aria-label="Editar conexão" title="Editar nome ou token da conexão"><Pencil size={14} /></button>
                   <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-theme-error disabled:opacity-50" onClick={() => void removeConnection()} disabled={busy} aria-label="Remover conexão" title="Remover conexão"><Trash2 size={14} /></button>
                 </div>
               ) : <p className="rounded-sm border border-dashed border-white/10 px-2 py-2 text-[11px] text-zinc-500">Adicione uma conexão para começar e compartilhe a database no Notion com ela.</p>}
@@ -1324,7 +1343,7 @@ export function NotionTasksPanel({
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   <input className={`${inputClass} h-8`} value={connectionLabel} onChange={(event) => setConnectionLabel(event.target.value)} placeholder="Nome da conexão" aria-label="Nome da conexão Notion" />
                   <input className={`${inputClass} h-8`} value={profileId} onChange={(event) => setProfileId(event.target.value)} placeholder="Perfil (opcional)" aria-label="Perfil da conexão Notion" />
-                  <input className={`${inputClass} h-8`} type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder={selectedConnection?.hasToken ? 'Token configurado — deixe vazio para manter' : 'Token do Notion'} autoComplete="new-password" aria-label="Token do Notion" />
+                  <input className={`${inputClass} h-8`} type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder={editingConnectionId && selectedConnection?.hasToken ? 'Token configurado — deixe vazio para manter' : 'Token do Notion'} autoComplete="new-password" aria-label="Token do Notion" />
                 </div>
                 <div className="flex items-center gap-2">
                   {secureStorage && !secureStorage.ok && <p className="min-w-0 flex-1 rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2 py-1.5 text-[11px] text-(--color-warning)">{secureStorage.reason}</p>}

@@ -1013,7 +1013,7 @@ export const notionTasksTool: InventoryElement = {
     error: 'role="alert" com a mensagem do processo principal (guard devolve ok:false), "A ponte do Notion não está disponível nesta versão do app."; rede fora: "Snapshot local desatualizado" / "Dados locais"; erro do conteúdo da página com "Tentar novamente".',
     pending: 'busyTaskId desabilita os botões da linha durante concluir/arquivar; syncing desabilita "Sincronizar tarefas".',
     success: 'Aviso no rodapé do bloco (role="status", some em 6 s, não empurra a tabela): "Conexão Notion guardada…", "Conexão validada para …", "Tarefa criada no Notion.", "Tarefa atualizada no Notion.", "Tarefa enviada para a lixeira do Notion.", "Link copiado".',
-    disabled: 'busy desabilita Nova tarefa, Testar, Remover, Buscar e Guardar; Testar sem token; Guardar conexão com armazenamento seguro indisponível.',
+    disabled: 'busy desabilita Nova tarefa, Testar, Editar, Remover, Buscar e Guardar; Testar sem token; Guardar conexão com armazenamento seguro indisponível.',
     denied: 'Conflito de versão (expectedUpdatedAt): "Esta tarefa foi alterada no Notion. Revise antes de salvar de novo." e a lista recarrega; armazenamento seguro indisponível (secureStorage.reason).',
   },
   controls: [
@@ -1065,15 +1065,15 @@ export const notionTasksTool: InventoryElement = {
       disabledWhen: 'busy; só aparece com conexão e database.',
     },
     {
-      locator: 'onClick={() => setShowConnectionForm((value) => !value)}',
+      locator: 'onClick={() => (showConnectionForm ? setShowConnectionForm(false) : openConnectionForm())}',
       kind: 'button',
-      effect: '"Adicionar"/"Fechar": mostra o formulário de conexão (nome, perfil, token).',
+      effect: '"Adicionar"/"Fechar": abre o formulário vazio de uma conexão nova (nome, perfil, token), sem mexer nas já gravadas.',
       failure: 'Sem falha própria.',
     },
     {
       locator: 'aria-label="Conexão Notion"',
       kind: 'select',
-      effect: 'Troca a conexão: recarrega as databases (notion:databases:list) e as tarefas.',
+      effect: 'Troca a conexão: recarrega as databases (notion:databases:list) e as tarefas. O formulário de edição fecha.',
       failure: 'Erro em role="alert". A escolha fica no data do bloco (notionConnectionId); conexão removida volta para a primeira (notion-tasks-selection).',
       disabledWhen: 'Só aparece com conexões cadastradas.',
     },
@@ -1083,6 +1083,13 @@ export const notionTasksTool: InventoryElement = {
       effect: 'notion:connections:test; "Conexão validada para <identidade>." e a lista de conexões recarrega.',
       failure: 'role="alert" com "A conexão não respondeu." ou a mensagem do processo principal.',
       disabledWhen: 'busy ou conexão sem token.',
+    },
+    {
+      locator: 'aria-label="Editar conexão"',
+      kind: 'button',
+      effect: 'Abre o formulário com o nome e o perfil da conexão escolhida; "Guardar conexão" atualiza essa conexão (token vazio mantém o atual).',
+      failure: 'Sem falha própria.',
+      disabledWhen: 'busy.',
     },
     {
       locator: 'aria-label="Remover conexão"',
@@ -1101,7 +1108,7 @@ export const notionTasksTool: InventoryElement = {
     {
       locator: '<Save size={13} /> Guardar conexão',
       kind: 'button',
-      effect: 'notion:connections:save (token vazio mantém o atual); limpa o campo do token, fecha o formulário, recarrega as conexões e seleciona a gravada.',
+      effect: 'notion:connections:save: cria a conexão nova ou atualiza a que se está editando (token vazio mantém o atual); limpa o campo do token, fecha o formulário, recarrega as conexões e seleciona a gravada.',
       failure: 'role="alert" "Não foi possível guardar a conexão.".',
       disabledWhen: 'busy ou armazenamento seguro indisponível (secureStorage.ok === false).',
     },
