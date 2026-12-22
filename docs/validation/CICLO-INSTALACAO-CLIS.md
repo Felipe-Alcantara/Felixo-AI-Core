@@ -87,7 +87,7 @@ que diz de quem é o problema:
 | 0 | `ok` | as 4 rodadas como esperado | nada |
 | 1 | `regressao` | reinstalou quando não devia (rodadas 2 e 3), não reinstalou quando devia (rodada 4) ou, no app instalado, a instalação usou um npm que não é o de `resources/npm-runtime` (ou um Node que não é o do app) | **defeito do Felixo.** Olhar o último commit que mexeu em `cli-auto-install*`, `managed-cli-*`, `node-runtime.cjs`, no catálogo ou no `bundle-npm-runtime.cjs` |
 | 2 | `infra` | a instalação falhou **só** com assinatura de rede passageira, mesmo depois das repetições do app | **não é regressão.** O workflow já repetiu até 3 vezes; rodar de novo, e olhar o status do registry do npm se persistir |
-| 3 | `falha-de-instalacao` | a instalação falhou sem sinal de rede | pacote publicado quebrado, dependência nativa ou defeito do Felixo; a saída do npm está no resumo da run |
+| 3 | `falha-de-instalacao` | a instalação falhou sem sinal de rede, inclusive quando o npm sai com 0 e o app recusa o que ficou instalado | pacote publicado quebrado, dependência nativa ou defeito do Felixo; a saída do npm está no resumo da run |
 | 4 | `erro-do-runner` | o ambiente isolado não estava limpo, a instalação automática estava desligada, o script quebrou ou o app instalado é mais antigo que o runner e não tem um módulo que ele usa | o resultado não prova nada sobre o ciclo; ver o log |
 
 A distinção entre 2 e 3 usa o resultado **cru** do instalador (`output`, `timedOut`, `errorCode`) e a

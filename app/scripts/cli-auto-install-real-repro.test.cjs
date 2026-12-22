@@ -103,7 +103,7 @@ function detectorFalso(layout) {
   })
 }
 
-async function rodarCiclo({ roteiro, versao, controlRegression = false } = {}) {
+async function rodarCiclo({ roteiro, versao, controlRegression = false, verifyInstallation } = {}) {
   const ambiente = criarAmbiente()
   const instalador = instaladorFalso(ambiente.layout, roteiro)
   const registry = registryFalso(versao)
@@ -115,6 +115,7 @@ async function rodarCiclo({ roteiro, versao, controlRegression = false } = {}) {
       installPackage: instalador.installPackage,
       resolveLatestPackage: registry.resolveLatestPackage,
       detect: detectorFalso(ambiente.layout),
+      verifyInstallation,
       networkRetry: { delaysMs: [0, 0], sleep: async () => {} },
     })
     return { ciclo, instalador, registry, userData: ambiente.userData }
@@ -488,6 +489,18 @@ describe('runCycle: o ciclo de produção contra um instalador falso que grava a
     assert.equal(avaliacao.codigoDeSaida, EXIT.FALHA_DE_INSTALACAO)
     assert.equal(ciclo.rodadas[0].instalacoes[0].redeTransitoria, false)
   })
+
+  // O caso do Codex e do Claude sem o binário de plataforma: o npm sai com 0 e só a
+  // verificação do app recusa. Uma queda de rede já vencida antes disso não muda o dono.
+  for (const [nome, roteiro] of [['de primeira', []], ['depois de uma queda de rede vencida', ['rede']]]) {
+    it(`o npm sai com 0 e o app recusa a instalação ${nome}: falha de instalação, com o motivo`, async () => {
+      const { ciclo } = await rodarCiclo({ roteiro, verifyInstallation: () => ({ ok: false, message: 'O binário nativo não veio.' }) })
+      const avaliacao = evaluateCycle(ciclo)
+
+      assert.equal(avaliacao.veredito, VEREDITOS.FALHA_DE_INSTALACAO)
+      assert.match(avaliacao.problemas[0].detalhe, /o npm terminou sem erro.*O binário nativo não veio\./)
+    })
+  }
 
   it('a rede cai só na reinstalação da rodada 4: infra, com as 3 rodadas anteriores corretas', async () => {
     const { ciclo } = await rodarCiclo({ roteiro: ['ok', 'rede', 'rede', 'rede'] })

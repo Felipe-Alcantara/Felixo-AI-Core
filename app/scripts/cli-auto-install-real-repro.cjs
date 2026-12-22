@@ -584,10 +584,13 @@ function falhasDe(rodada) {
   return rodada.instalacoes.filter((instalacao) => !instalacao.ok)
 }
 
-/** Todas as tentativas que falharam tinham assinatura de rede passageira? */
+/**
+ * A rodada terminou numa falha e todas as que houve tinham assinatura de rede passageira? Se a
+ * última chamada saiu bem, a rede já não é o motivo: foi o app que recusou a instalação.
+ */
 function falhouPorRede(rodada) {
   const falhas = falhasDe(rodada)
-  return falhas.length > 0 && falhas.every((falha) => falha.redeTransitoria)
+  return rodada.instalacoes.at(-1)?.ok === false && falhas.every((falha) => falha.redeTransitoria)
 }
 
 /**
@@ -604,13 +607,17 @@ function evaluateCycle(ciclo) {
   const primeira = porChave('primeira-abertura')
   if (!primeira || primeira.estado !== 'done' || !primeira.binarioPresente) {
     const n = 1
-    if (primeira && falhasDe(primeira).length > 0) {
+    // Chegou ao instalador: a falha é da instalação, mesmo que o npm tenha saído com 0 e só a
+    // verificação do app tenha recusado (binário nativo ausente).
+    if (primeira && primeira.instalacoes.length > 0) {
       problemas.push({
         tipo: falhouPorRede(primeira) ? VEREDITOS.INFRA : VEREDITOS.FALHA_DE_INSTALACAO,
         rodada: n,
         detalhe: falhouPorRede(primeira)
           ? 'a instalação falhou com assinatura de rede passageira (mesmo depois das repetições do app)'
-          : 'a instalação falhou sem sinal de rede',
+          : primeira.instalacoes.at(-1).ok
+            ? `o npm terminou sem erro, mas o app recusou a instalação: ${primeira.mensagem}`
+            : 'a instalação falhou sem sinal de rede',
       })
     } else {
       problemas.push({
@@ -663,7 +670,7 @@ function evaluateCycle(ciclo) {
         rodada: n,
         detalhe: falhouPorRede(quarta)
           ? 'a reinstalação falhou com assinatura de rede passageira (mesmo depois das repetições do app)'
-          : `a reinstalação não deixou o binário no disco (estado "${quarta.estado}")`,
+          : `a reinstalação não deixou a CLI pronta (estado "${quarta.estado}"): ${quarta.mensagem}`,
       })
     }
   }
