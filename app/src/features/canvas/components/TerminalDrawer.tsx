@@ -990,6 +990,7 @@ export function TerminalDrawer({
                   empty={pane.tipo === 'vazio'}
                   kind={pane.kind}
                   webPage={pane.webPage}
+                  telaCheia={fullscreen}
                   solo={solo}
                   focused={pane.sessionId === focusedPane.sessionId}
                   collapsed={collapsed}

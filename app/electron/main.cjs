@@ -143,6 +143,7 @@ const {
 } = require('./services/agent-schedule-ipc-handlers.cjs')
 const { createApprovalWindowReminder } = require('./services/approval-window-reminder.cjs')
 const { registerDesktopAttentionIpcHandlers } = require('./services/desktop-attention.cjs')
+const { registerWindowDockIpcHandlers } = require('./services/window-dock/window-dock-ipc-handlers.cjs')
 const {
   registerModelsIpcHandlers,
 } = require('./services/models-ipc-handlers.cjs')
@@ -1528,6 +1529,14 @@ app.whenReady().then(async () => {
     ipcMain,
     app,
     Notification: require('electron').Notification,
+    getMainWindow,
+  })
+  // Janelas de outros programas encaixadas nos painéis da mesa.
+  registerWindowDockIpcHandlers({
+    ipcMain,
+    app,
+    screen,
+    globalShortcut: require('electron').globalShortcut,
     getMainWindow,
   })
   canvasFilesHandlers = registerCanvasFilesIpcHandlers(getMainWindow, appPaths)

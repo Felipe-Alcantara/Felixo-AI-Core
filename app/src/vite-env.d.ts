@@ -1270,8 +1270,17 @@ declare global {
         ) => Promise<CliInvokeResult & { deleted?: boolean }>
       }
       /** Aviso do sistema operacional (notificação, barra de tarefas, Dock) com o app fora de foco. */
+      /** Janelas de outros programas encaixadas na mesa (`services/window-dock/`). */
+      windowDock?: {
+        availability: () => Promise<{ available: boolean; reason?: string }>
+        list: () => Promise<{ ok: boolean; windows?: { id: string; title: string; app: string; unavailable?: string }[]; message?: string }>
+        sync: (state: { windows: { id: string; rect: { x: number; y: number; width: number; height: number } | null }[]; shortcut: string }) => Promise<{ shortcutOk: boolean }>
+        onEvent: (
+          callback: (event: { type: 'closed'; id: string } | { type: 'size'; id: string; tooBig: boolean } | { type: 'failed'; id: string; message: string }) => void,
+        ) => () => void
+      }
       desktopAttention?: {
-        notify: (payload: { title: string; body: string; nodeId?: string }) => Promise<{ shown: boolean }>
+        notify: (payload: { title: string; body: string; nodeId?: string; whileFocused?: boolean }) => Promise<{ shown: boolean }>
         setUnread: (count: number) => Promise<{ count: number }>
         onOpen: (callback: (payload: { nodeId: string }) => void) => () => void
       }

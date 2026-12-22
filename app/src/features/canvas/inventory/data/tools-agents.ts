@@ -754,7 +754,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         failure: 'sem localStorage a escolha vale só até fechar o app',
       },
     ],
-    persistence: ['localStorage felixo:sidebar-shortcuts (ação → atalho)', 'localStorage felixo:agent-shortcuts (jump, next-pending, show-numbers, drawer-focus, drawer-zoom → atalho)'],
+    persistence: ['localStorage felixo:sidebar-shortcuts (ação → atalho)', 'localStorage felixo:agent-shortcuts (jump, next-pending, show-numbers, drawer-focus, drawer-zoom, mesa-voltar → atalho)'],
     ipc: [],
     dependsOn: ['sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)', 'dictation (shortcutFromEvent, formatShortcut)', 'canvas-shortcuts (physicalShortcutFromEvent)', 'useAgentShortcuts', 'useMatrixArrange'],
     tests: [{ file: 'src/features/canvas/services/sidebar-shortcuts.test.ts' }, { file: 'src/features/canvas/components/TerminalShortcutsLayer.test.tsx' }],

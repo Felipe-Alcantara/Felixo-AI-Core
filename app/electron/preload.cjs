@@ -510,6 +510,17 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('desktop-attention:open', handler)
     },
   },
+  // Janelas de outros programas encaixadas na mesa: a tela manda quem está onde, o principal mexe.
+  windowDock: {
+    availability: () => ipcRenderer.invoke('window-dock:availability'),
+    list: () => ipcRenderer.invoke('window-dock:list'),
+    sync: (state) => ipcRenderer.invoke('window-dock:sync', state),
+    onEvent: (callback) => {
+      const handler = (_event, payload) => callback(payload)
+      ipcRenderer.on('window-dock:event', handler)
+      return () => ipcRenderer.removeListener('window-dock:event', handler)
+    },
+  },
   approvalWindows: {
     onWindow: (callback) => {
       const handler = (_event, window) => callback(window)

@@ -24,7 +24,7 @@ export type ShortcutAction =
 
 type KeyEventLike = Pick<KeyboardEvent, 'code' | 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
 
-export type AgentShortcutId = 'jump' | 'next-pending' | 'show-numbers' | 'drawer-focus' | 'drawer-zoom'
+export type AgentShortcutId = 'jump' | 'next-pending' | 'show-numbers' | 'drawer-focus' | 'drawer-zoom' | 'mesa-voltar'
 export type AgentShortcuts = Record<AgentShortcutId, string>
 
 /**
@@ -37,6 +37,8 @@ export const DEFAULT_AGENT_SHORTCUTS: AgentShortcuts = {
   'show-numbers': 'Alt+Q',
   'drawer-focus': 'Alt+Shift+ArrowLeft',
   'drawer-zoom': 'Alt+Shift+Z',
+  // Global (vale dentro de outro programa): sem tecla Windows, que é do sistema.
+  'mesa-voltar': 'Mod+Alt+Shift+M',
 }
 
 /** O que vem do localStorage pode ser lixo: cada tecla que não presta volta ao padrão. */
@@ -56,6 +58,7 @@ export function readAgentShortcuts(raw: string | null): AgentShortcuts {
     'show-numbers': read('show-numbers'),
     'drawer-focus': /\+ArrowLeft$/.test(focus) ? focus : DEFAULT_AGENT_SHORTCUTS['drawer-focus'],
     'drawer-zoom': read('drawer-zoom'),
+    'mesa-voltar': read('mesa-voltar'),
   }
 }
 
@@ -207,6 +210,7 @@ export const CANVAS_SHORTCUTS: readonly ShortcutEntry[] = [
   { id: 'dock-step', keys: 'Shift+↑ / Shift+↓', description: 'Agente anterior ou próximo do dock, já abrindo a gaveta', context: 'Em qualquer lugar' },
   { id: 'drawer-focus', keys: 'Alt+Shift+setas', name: 'Foco entre painéis da gaveta', description: 'Mover o foco entre painéis da gaveta dividida', context: 'Gaveta aberta' },
   { id: 'drawer-zoom', keys: 'Alt+Shift+Z', name: 'Ampliar o painel da gaveta', description: 'Ampliar ou restaurar o painel da gaveta', context: 'Gaveta aberta' },
+  { id: 'mesa-voltar', keys: 'Mod+Alt+Shift+M', name: 'Voltar à mesa', description: 'Voltar ao Felixo a partir de uma janela encaixada (só no Windows, e só enquanto houver uma)', context: 'Janela encaixada, dentro de qualquer programa' },
   { id: 'dock-open', keys: 'Shift+Enter', description: 'Abrir o item ativo do dock', context: 'Dock de terminais' },
   { id: 'dock-reorder', keys: 'Alt+↑ / Alt+↓', combos: ['Alt+ArrowUp', 'Alt+ArrowDown'], name: 'Reordenar o dock', description: 'Reordenar a linha ativa do dock ou a conta na fila de contas', context: 'Dock de terminais e fila de contas' },
   { id: 'search', keys: 'Mod+K', name: 'Busca no canvas', description: 'Buscar blocos no canvas', context: 'Em qualquer lugar' },

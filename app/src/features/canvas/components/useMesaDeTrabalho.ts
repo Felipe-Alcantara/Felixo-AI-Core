@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Node, NodeChange } from '@xyflow/react'
 import { marcarNaMesa } from './bloco-na-mesa'
+import { soltarAusentes } from './janelas-encaixadas'
 import type { AddablePane } from './MesaPane'
 import type { TerminalDrawerPane } from './TerminalDrawer'
 import type { DrawerPanesAction } from './terminal-drawer-panes'
@@ -76,6 +77,8 @@ export function useMesaDeTrabalho(
     marcarNaMesa((paneIds ?? []).filter((id) => !isEmptyPane(id)))
   }, [paneIds])
   useEffect(() => () => marcarNaMesa([]), [])
+  // Painel que sumiu ou ganhou um bloco solta a janela de outro programa.
+  useEffect(() => soltarAusentes(paneIds ?? []), [paneIds])
   // O bloco excluído deixa o painel no lugar, vazio. Só a mudança dos blocos conta, não a dos painéis.
   useEffect(() => {
     const vivos = new Set(nodes.map((node) => node.id))

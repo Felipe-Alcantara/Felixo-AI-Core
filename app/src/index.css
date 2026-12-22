@@ -1781,6 +1781,18 @@
   z-index: 70;
 }
 
+/* Janela de outro programa encaixada na mesa: a pilha sai de cima dela (`posicionarAvisos`). */
+body[data-felixo-avisos$="esquerdo"] > .felixo-notice-stack {
+  right: auto;
+  left: 1rem;
+}
+
+body[data-felixo-avisos^="superior"] > .felixo-notice-stack {
+  bottom: auto;
+  top: 1rem;
+  flex-direction: column;
+}
+
 /* Maximizada ou em tela cheia, a gaveta não tem lado de fora: os avisos ficam no canto. */
 body:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer--fullscreen) > .felixo-notice-stack {
   --felixo-drawer-width: 0px;

@@ -45,10 +45,11 @@ function createDesktopAttention({
   }
 
   return {
-    notify({ title, body, nodeId } = {}) {
+    // `whileFocused`: aviso que o app em foco não consegue mostrar (janela encaixada por cima de todo o canto).
+    notify({ title, body, nodeId, whileFocused } = {}) {
       const win = getMainWindow()
-      if (!win || win.isDestroyed() || win.isFocused()) return { shown: false }
-      flash(win)
+      if (!win || win.isDestroyed() || (win.isFocused() && whileFocused !== true)) return { shown: false }
+      if (!win.isFocused()) flash(win)
       if (!Notification.isSupported()) return { shown: false, flashed: true }
       const notification = new Notification({
         title: clampText(title) || 'Felixo AI Core',

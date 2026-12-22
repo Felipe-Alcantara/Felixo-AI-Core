@@ -3,10 +3,12 @@
  * por `BlocoNaMesa`) ou um painel vazio. E o "+" que os três tipos usam.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Ellipsis, SquarePlus, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Ellipsis, SquarePlus, Unplug, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { formatShortcutKeys } from '../services/canvas-shortcuts'
 import { PANE_DRAG_TYPE } from './pane-drag'
+import { EncaixarJanela, JanelaEncaixada } from './JanelaNaMesa'
+import { soltar, useEncaixe } from './janelas-encaixadas'
 import { registrarLugarNaMesa } from './bloco-na-mesa'
 import { HeaderMenu, HeaderMenuGroup, HeaderMenuItem } from './TerminalHeaderMenu'
 import { MAX_DRAWER_PANES } from './terminal-drawer-panes'
@@ -99,6 +101,8 @@ type MesaPaneProps = {
   kind?: string
   /** Página Web: fica na camada do topo, e o aviso do painel aparece quando ela é escondida. */
   webPage?: boolean
+  /** A mesa cobre a janela: só assim há "Encaixar janela", e a encaixada fica à vista. */
+  telaCheia: boolean
   solo: boolean
   focused: boolean
   collapsed: boolean
@@ -128,6 +132,7 @@ export function MesaPane({
   empty,
   kind,
   webPage,
+  telaCheia,
   solo,
   focused,
   collapsed,
@@ -188,6 +193,11 @@ export function MesaPane({
     })
   }, [slot, id])
 
+  // Janela de outro programa encaixada neste painel vazio: ela dá o nome ao cabeçalho.
+  const encaixe = useEncaixe(id)
+  const janela = empty ? encaixe?.janela : undefined
+  const nome = janela?.title ?? title
+
   // O painel em foco leva o teclado, como o terminal: senão as teclas seguiam no terminal anterior.
   useEffect(() => {
     if (!focused || collapsed) return
@@ -196,13 +206,13 @@ export function MesaPane({
     paneRef.current?.focus()
   }, [focused, collapsed, id])
 
-  const heading = <span className="truncate">{title}</span>
+  const heading = <span className="truncate">{nome}</span>
 
   return (
     <div
       ref={paneRef}
       role={solo ? undefined : 'group'}
-      aria-label={solo ? undefined : empty ? title : `${kind ?? 'Bloco'} ${title}`}
+      aria-label={solo ? undefined : janela ? `Janela ${nome}` : empty ? title : `${kind ?? 'Bloco'} ${title}`}
       tabIndex={-1}
       data-felixo-mesa-pane={id}
       data-felixo-pane-focused={focused ? 'true' : 'false'}
@@ -225,15 +235,20 @@ export function MesaPane({
       >
         {solo && soloHeading.expand}
         {solo && collapsed ? (
-          <h2 id={titleId} className="min-h-0 flex-1 select-none truncate text-xs text-zinc-500" style={{ writingMode: 'vertical-rl' }} title={title}>
-            {title}
+          <h2 id={titleId} className="min-h-0 flex-1 select-none truncate text-xs text-zinc-500" style={{ writingMode: 'vertical-rl' }} title={nome}>
+            {nome}
           </h2>
         ) : (
           <div className="felixo-header-title">
-            <h2 id={titleId} className="truncate font-medium" title={title}>
+            <h2 id={titleId} className="truncate font-medium" title={nome}>
               {heading}
             </h2>
             {kind && kind !== title && <span className="min-w-0 truncate text-xs text-zinc-400">{kind}</span>}
+            {janela && encaixe?.naoCabe && (
+              <span role="status" className="min-w-0 truncate text-xs text-amber-300" title="O tamanho mínimo deste programa é maior que o painel">
+                Maior que o painel
+              </span>
+            )}
           </div>
         )}
         <div className={`felixo-header-actions ${solo && collapsed ? 'flex-col' : ''}`}>
@@ -278,6 +293,17 @@ export function MesaPane({
               </HeaderMenuGroup>
             </HeaderMenu>
           )}
+          {janela && !collapsed && (
+            <button
+              type="button"
+              onClick={() => soltar(id)}
+              className="felixo-btn-icon felixo-header-btn"
+              aria-label="Soltar janela"
+              title="Soltar: a janela volta para onde estava e o painel fica vazio"
+            >
+              <Unplug size={16} />
+            </button>
+          )}
           {!solo && (
             <button
               type="button"
@@ -294,11 +320,13 @@ export function MesaPane({
       </div>
       {/* 1px de folga: o anel do painel em foco aparece em volta do conteúdo, que é opaco. */}
       <div className={`relative flex min-h-0 flex-1 flex-col p-px ${collapsed ? 'invisible w-0' : ''}`}>
-        {empty ? (
-          // Aqui entram as próximas ações do painel vazio ("Encaixar janela").
+        {janela ? (
+          !collapsed && <JanelaEncaixada paneId={id} telaCheia={telaCheia} encaixe={encaixe!} />
+        ) : empty ? (
           <div data-felixo-empty-pane className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-3 text-center text-xs text-zinc-400">
             <p>Painel vazio</p>
             {onFill && <AddBesideMenu fill items={addablePanes ?? []} onPick={onFill} />}
+            {!collapsed && <EncaixarJanela paneId={id} telaCheia={telaCheia} erro={encaixe?.erro} />}
           </div>
         ) : (
           // Recolhida, o lugar some e o bloco espera no canvas.

@@ -36,6 +36,7 @@ function Tela({ id, type, painel, props }: { id: string; type: string; painel: b
           id={id}
           title="Bloco"
           empty={false}
+          telaCheia={false}
           solo={false}
           focused={false}
           collapsed={false}

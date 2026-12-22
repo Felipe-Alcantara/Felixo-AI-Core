@@ -3480,8 +3480,24 @@ e no build do repositorio:
   `nokey` (Delete e setas nao chegam ao React Flow) e o clique na mesa nao seleciona o cartao. A virtualizacao segue
   ligada: so os blocos da mesa, e a Pagina Web que passou por ela, ficam montados fora da vista, marcados `dragging`
   (e o que o React Flow monta sempre); a caixa de selecao os ignora e as telas extras recebem o bloco sem a marca
-  (`useMesaDeTrabalho.ts`). As tasks de encaixar janela de outro programa entram como mais um tipo de folha, no painel
-  vazio.
+  (`useMesaDeTrabalho.ts`).
+- **Janela de outro programa no painel vazio** (`electron/services/window-dock/`): a janela continua sendo do
+  programa dela, e o Felixo so a acompanha. A tela manda o estado inteiro por `window-dock:sync` (janela e
+  retangulo do painel; sem retangulo, minimizar; fora da lista, soltar), e `window-dock-service.cjs` o traduz para
+  o contrato de um adaptador por sistema (`dock`, `place`, `minimize`, `release`, eventos `closed`/`size`/`lost`;
+  o comentario do modulo descreve). No Windows o adaptador (`window-dock-win32.cjs`) conversa por linhas JSON com um
+  PowerShell que fica vivo (`window-dock-win32.ps1`, fora do asar): sem modulo nativo para compilar. **Nunca ha
+  relacao de dono entre as janelas** (juntaria as filas de entrada, e um programa travado travaria o Felixo); todo
+  pedido e assincrono (`SWP_ASYNCWINDOWPOS`, `ShowWindowAsync`); enquanto ha janela encaixada o ajudante confere a
+  cada 60 ms se ela fechou, se saiu do lugar (ate 4 reaplicacoes, para nao brigar em laco) e se continua logo acima
+  do Felixo. O retangulo vai em pixels fisicos (`screenRect`), medido pela borda visivel (DWM), nao pelas bordas
+  invisiveis do Windows 10/11. Minimiza, nunca esconde: menu ou dialogo sobre o painel, arrasto de painel, saida da
+  tela cheia, zoom em outro painel, Felixo minimizado ou na bandeja. Aviso de baixo vai para um canto livre
+  (`posicionarAvisos`) ou, sem canto, sai pelo sistema. O atalho de voltar (`globalShortcut`) so fica registrado
+  enquanto ha janela encaixada. Fechada a entrada do ajudante (o Felixo saiu), ele devolve cada janela; morto junto
+  com o app, as janelas continuam normais e na barra de tarefas. Nada e gravado (o identificador nao sobrevive) e
+  titulos de janela nao vao para log. Prova com janelas de verdade: `window-dock-win32.integration.test.cjs` e o
+  passo "janela encaixada" do smoke do mosaico (`electron/__fixtures__/window-dock-lab.*`).
 - **O xterm segue a janela**: mover o elemento nao basta. `TerminalSessionStore` chama `open()` de novo a cada
   mudanca de hospedeiro (num terminal aberto, so troca a janela de que saem o quadro de animacao, o DPR e os
   observadores) e `release(id)` devolve o xterm a principal ANTES de uma janela fechar. Sem a primeira, com a

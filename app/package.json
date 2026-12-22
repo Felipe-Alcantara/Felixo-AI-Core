@@ -89,7 +89,8 @@
     ],
     "asarUnpack": [
       "**/node_modules/node-pty/**",
-      "native/felixo-vault/*.node"
+      "native/felixo-vault/*.node",
+      "electron/services/window-dock/*.ps1"
     ],
     "beforePack": "scripts/bundle-npm-runtime.cjs",
     "afterPack": "scripts/fix-native-pty-permissions.cjs",
