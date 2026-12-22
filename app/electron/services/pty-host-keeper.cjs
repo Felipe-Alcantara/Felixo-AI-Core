@@ -327,6 +327,7 @@ function createPtyHostKeeper({
   }
 
   return {
+    enabled: () => enabled,
     mayHaveSessions,
     status,
     /** @param {object} target O `PtyProcessManager` que adota e usa os terminais. */

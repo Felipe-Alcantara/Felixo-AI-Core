@@ -266,6 +266,15 @@ test('desligar apaga a cópia; com agente no serviço, só depois de ele acabar'
   await esperarAte(() => !fs.existsSync(home), 'a cópia sair')
 })
 
+test('o keeper tem tudo que o `main.cjs` e o IPC chamam nele', () => {
+  // `agentKeeper.enabled is not a function` passou por todos os testes e quebrava o botão de atualizar.
+  const keeper = createPtyHostKeeper({ userData: os.tmpdir(), settings: { get: () => false } })
+  const sources = ['../main.cjs', 'pty-ipc-handlers.cjs'].map((name) => fs.readFileSync(path.join(__dirname, name), 'utf8'))
+  const called = sources.flatMap((source) => [...source.matchAll(/(?:agentKeeper|dependencies\.service)\??\.(\w+)/g)].map((match) => match[1]))
+  assert.ok(called.length > 8, 'o contrato não achou as chamadas')
+  assert.deepEqual([...new Set(called)].filter((name) => typeof keeper[name] !== 'function'), [])
+})
+
 test('o agente que sobrevive troca o `node` do app pelo da cópia e perde a montagem do AppImage', () => {
   const linux = terminalEnv(
     {
