@@ -272,11 +272,19 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       empty: 'Arquivo vazio: "Arquivo vazio. Clique no lápis para editar."; sem agente: "Nenhum agente ligado ainda."; menu sem terminais: "Nenhum agente disponível. Crie um terminal primeiro.".',
       pending: '"Solicitando…" (diagnóstico), "Duplicando…" e "Reparando…" com o botão desabilitado.',
       error: 'Arquivo externo ilegível: faixa vermelha com document.error. Imagem: "A referência da imagem não está disponível neste canvas.", "Preview de imagem indisponível nesta janela.", "O arquivo não é uma imagem válida ou está corrompido." e "Referência local indisponível — selecione reparar.".',
-      success: 'Feedback em texto: "Diagnóstico solicitado ao terminal conectado.", "Imagem aberta no sistema.", "Cópia salva.", "Imagem duplicada no canvas.", "Referência da imagem reparada."; ✓ no Copiar caminho por 1,5 s.',
+      success: 'Feedback em texto: "Diagnóstico solicitado ao terminal conectado.", "Imagem aberta no sistema.", "Arquivo aberto no sistema.", "Cópia salva.", "Imagem duplicada no canvas.", "Referência da imagem reparada."; ✓ no Copiar caminho por 1,5 s.',
       disabled: 'Zoom sem preview ou no limite; ações da imagem sem caminho; diagnóstico enquanto solicita.',
       denied: 'Formato sem preview seguro (isSafeImagePreviewMimeType recusa: "use abrir ou salvar uma cópia"); diagnóstico sem terminal ligado: "Ligue este arquivo a um terminal com agente primeiro.".',
     },
     controls: [
+      {
+        locator: 'onClick={() => void openMediaInSystem()}',
+        test: unit(`${COMPONENTS}/FileNode.midia.test.tsx`),
+        kind: 'button',
+        effect: '"Abrir no sistema" do áudio/vídeo: text-file:open-in-system com o caminho do bloco; feedback "Arquivo aberto no sistema." ou a mensagem do processo principal.',
+        failure: 'Caminho sem autorização, tipo que não é mídia ou sistema sem aplicativo para o formato: a mensagem aparece ao lado do botão.',
+        disabledWhen: 'Só aparece em bloco de áudio/vídeo.',
+      },
       {
         locator: 'aria-label="Copiar caminho"',
         test: smoke('checarControlesDoArquivo'),
@@ -411,6 +419,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       'canvas-file:changed',
       'text-file:read',
       'text-file:media-url',
+      'text-file:open-in-system',
       'text-file:write',
       'text-file:watch',
       'text-file:unwatch',

@@ -471,6 +471,7 @@ contextBridge.exposeInMainWorld('felixo', {
     ideWindow: (params) => ipcRenderer.invoke('text-file:ide-window', params),
     read: (params) => ipcRenderer.invoke('text-file:read', params),
     mediaUrl: (params) => ipcRenderer.invoke('text-file:media-url', params),
+    openInSystem: (params) => ipcRenderer.invoke('text-file:open-in-system', params),
     resolveEditor: () => ipcRenderer.invoke('text-file:resolve-editor'),
     write: (params) => ipcRenderer.invoke('text-file:write', params),
     watch: (params) => ipcRenderer.invoke('text-file:watch', params),

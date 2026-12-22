@@ -12,6 +12,7 @@ import {
   Copy,
   CopyPlus,
   Download,
+  ExternalLink,
   Eye,
   FileText,
   Image as ImageIcon,
@@ -117,6 +118,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
     error: string
   }>({ source: '', dataUrl: '', loading: false, error: '' })
   const [imageActionFeedback, setImageActionFeedback] = useState('')
+  const [mediaFeedback, setMediaFeedback] = useState('')
   const [duplicating, setDuplicating] = useState(false)
   const [repairing, setRepairing] = useState(false)
   const [diagnosing, setDiagnosing] = useState(false)
@@ -291,6 +293,14 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
     if (!isImage || !absolutePath || !window.felixo?.files?.openImage) return
     const opened = await resultadoDeIpc(() => window.felixo?.files?.openImage({ path: absolutePath }), 'Não foi possível abrir a imagem.')
     setImageActionFeedback(opened.ok ? 'Imagem aberta no sistema.' : opened.message)
+  }
+
+  const openMediaInSystem = async () => {
+    const opened = await resultadoDeIpc(
+      () => window.felixo?.textFiles?.openInSystem?.({ path: filePath }),
+      'Não foi possível abrir o arquivo no sistema.',
+    )
+    setMediaFeedback(opened.ok ? 'Arquivo aberto no sistema.' : opened.message)
   }
 
   const saveImageCopy = async () => {
@@ -501,16 +511,28 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
       ) : mediaKind ? (
         <>
           <MediaFilePreview kind={mediaKind} path={filePath} />
-          {nodeData.temporary && (
-            <div className="nodrag flex flex-wrap items-center gap-2 px-3 pb-2">
+          <div className="nodrag flex flex-wrap items-center gap-2 border-t border-white/10 px-2 py-1.5 text-[10px]">
+            <button
+              type="button"
+              className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-white/10 px-1.5 py-1 text-(--f-core-white) hover:bg-white/16"
+              onClick={() => void openMediaInSystem()}
+              title="Abrir o arquivo no aplicativo padrão do sistema"
+            >
+              <ExternalLink size={12} aria-hidden="true" />
+              Abrir no sistema
+            </button>
+            {nodeData.temporary && (
               <RemoveTemporaryButton disabled={!filePath} onClick={() => void removeTemporaryImage()} />
-              {imageActionFeedback && (
-                <span role="alert" className="text-[10px] text-theme-error">
-                  {imageActionFeedback}
-                </span>
-              )}
-            </div>
-          )}
+            )}
+            <span role="status" className="text-(--f-core-white-soft)">
+              {mediaFeedback}
+            </span>
+            {nodeData.temporary && imageActionFeedback && (
+              <span role="alert" className="text-theme-error">
+                {imageActionFeedback}
+              </span>
+            )}
+          </div>
         </>
       ) : editing ? (
         <textarea

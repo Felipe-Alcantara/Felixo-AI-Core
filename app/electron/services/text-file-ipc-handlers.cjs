@@ -12,13 +12,14 @@
  * pelo renderer.
  */
 
-const { dialog, ipcMain } = require('electron')
+const { dialog, ipcMain, shell } = require('electron')
 const fs = require('node:fs')
 const fsp = require('node:fs/promises')
 const path = require('node:path')
 const { toErrorResult } = require('./ipc-result.cjs')
 const { createTextFileAccess } = require('./text-file-access.cjs')
 const { createMediaRegistry } = require('./media-registry.cjs')
+const { mediaMimeTypeFromFileName } = require('./media-mime-types.cjs')
 const { APP_ORIGIN, MEDIA_PATH_PREFIX } = require('../core/app-protocol.cjs')
 const { resolveEditorCommand } = require('./editor-command.cjs')
 const { findIdeForFolder, openInVsCode } = require('./vscode-bridge.cjs')
@@ -73,6 +74,7 @@ function registerTextFileIpcHandlers(getMainWindow, options = {}) {
   const fileDialog = options.dialog ?? dialog
   const openEditor = options.openInVsCode ?? openInVsCode
   const findIde = options.findIdeForFolder ?? findIdeForFolder
+  const openPath = options.openPath ?? ((target) => shell.openPath(target))
   /** filePath -> listener do fs.watchFile, para nao observar o mesmo arquivo duas vezes. */
   const watchers = new Map()
 
@@ -164,6 +166,24 @@ function registerTextFileIpcHandlers(getMainWindow, options = {}) {
       return { ok: true, url: `${APP_ORIGIN}${MEDIA_PATH_PREFIX}${id}`, mimeType }
     } catch (error) {
       return toErrorResult(error, 'Nao foi possivel abrir a midia.')
+    }
+  })
+
+  /**
+   * "Abrir no sistema" do áudio/vídeo, com o mesmo `authorize` do bloco. Só mídia,
+   * conferida no caminho real: `shell.openPath` em outro tipo pode executar o arquivo.
+   */
+  fileIpcMain.handle('text-file:open-in-system', async (_event, params = {}) => {
+    try {
+      const filePath = access.authorize(params.path)
+      if (!mediaMimeTypeFromFileName(filePath)) {
+        return { ok: false, message: 'O arquivo não é um áudio ou vídeo reconhecido.' }
+      }
+      // `openPath` devolve o motivo da falha como texto do sistema (ou '' quando abriu).
+      const failure = await openPath(filePath)
+      return failure ? { ok: false, message: 'O sistema não conseguiu abrir o arquivo.' } : { ok: true }
+    } catch (error) {
+      return toErrorResult(error, 'Nao foi possivel abrir o arquivo no sistema.')
     }
   })
 

@@ -1242,6 +1242,8 @@ declare global {
         mediaUrl: (params: {
           path: string
         }) => Promise<CliInvokeResult & { url?: string; mimeType?: string }>
+        /** Abre um áudio/vídeo autorizado no aplicativo padrão do sistema. */
+        openInSystem?: (params: { path: string }) => Promise<CliInvokeResult>
         /** Editor de terminal a usar: `$VISUAL`/`$EDITOR`, senão o primeiro do PATH. */
         resolveEditor: () => Promise<
           CliInvokeResult & { editor?: { command: string; args: string[] } }
