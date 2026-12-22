@@ -263,9 +263,10 @@ mostrar a duplicata. O perfil duplicado é preservado em uma cópia de seguranç
 local durante a migração; nenhuma credencial é descartada.
 
 O login em si é feito pela própria CLI, dentro do terminal, na primeira vez que
-você abre um perfil novo — o app não intermedeia credencial. A exceção é o
-Openia: a chave digitada no configurador é guardada cifrada pelo chaveiro do
-sistema. Sem conta selecionada ela atualiza o login global; com conta
+você abre um perfil novo — o app não intermedeia credencial. A exceção são as
+contas por chave ([Claude](#claude-por-chave-de-api-bloco-de-conversa),
+[Gemini](#gemini-por-chave-de-api-ou-vertex-ai-terminal)) e o Openia: a chave
+digitada no configurador é guardada cifrada pelo chaveiro do sistema. No Openia, Sem conta selecionada ela atualiza o login global; com conta
 selecionada ela fica vinculada somente àquela conta.
 
 Para impedir que uma conta sem chave use acidentalmente a chave global, o
@@ -287,9 +288,9 @@ Como cada CLI isola o login (medido, não presumido):
 |-----|-----------|------------|
 | Codex | `CODEX_HOME` | variável dedicada |
 | Claude Code | `CLAUDE_CONFIG_DIR` | variável dedicada |
-| Gemini | `HOME` próprio | não tem variável dedicada; o perfil recebe cópia de `.gitconfig` e `.npmrc`; o `.ssh` não é copiado (levaria as chaves privadas): o git usa o `~/.ssh` real por `GIT_SSH_COMMAND`, e perfis antigos têm a cópia apagada ao abrir o app |
+| Gemini | `HOME` próprio | não tem variável dedicada; o perfil recebe cópia de `.gitconfig` e `.npmrc`; o `.ssh` não é copiado (levaria as chaves privadas): o git usa o `~/.ssh` real por `GIT_SSH_COMMAND`, e perfis antigos têm a cópia apagada ao abrir o app. A conta pode entrar por [chave](#gemini-por-chave-de-api-ou-vertex-ai-terminal) |
 | Antigravity | nenhum | o login fica no cofre do sistema (no Windows, a entrada `gemini:antigravity` do Gerenciador de Credenciais), não na `HOME`: trocar a `HOME` não troca a conta (medido na 1.5.8). Por isso não há conta com pasta de login própria nem lugar na cadeia |
-| Openia | `OPENROUTER_API_KEY` por conta; chave global sem conta | é o único caso em que o app guarda um segredo, cifrado pelo `safeStorage` do sistema; sem chaveiro disponível, o app recusa guardar em vez de salvar em texto |
+| Openia | `OPENROUTER_API_KEY` por conta; chave global sem conta | a chave é guardada cifrada pelo `safeStorage` do sistema, como a das contas por chave do Claude e do Gemini; sem chaveiro disponível, o app recusa guardar em vez de salvar em texto |
 
 Um terminal com conta própria não herda as chaves de API do ambiente do app
 (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` e afins): quem paga é a
@@ -394,6 +395,21 @@ O processo do bloco não herda as variáveis `CLAUDE*` e `ANTHROPIC_*` do ambien
 - Agente na nuvem: também é recusada, porque ele exige uma conta com login.
 - Exportar o canvas leva o bloco vazio: só o nome e as escolhas de modelo, sem
   conta, pasta, contexto nem conversa.
+
+### Gemini por chave de API ou Vertex AI (terminal)
+
+No agente **Gemini**, o campo **Conta** tem **Nova conta por chave de API…**
+(chave do Google AI Studio) e **Nova conta por chave do Vertex AI…** (chave de
+API do Google Cloud, no modo expresso: não pede projeto nem região). A chave é
+guardada cifrada pelo `safeStorage` e, diferente da conta do Claude por chave, a
+conta **abre terminal**: o ambiente dele recebe a chave, e só o dele.
+
+- O uso é cobrado na chave. Na cadeia de contas ela conta como cobrança por uso.
+- O login já vem escolhido no perfil: não é preciso usar `/auth`. Digitar a chave
+  na tela da CLI a guardaria no cofre do sistema, que o Login do sistema também lê.
+- Para trocar a chave ou remover a conta, use as configurações de contas das CLIs.
+- O agente que roda nesse terminal consegue ler a própria chave no ambiente, como
+  em qualquer terminal com `GEMINI_API_KEY` definida.
 
 ## Cadeia de contas
 

@@ -119,6 +119,22 @@ describe('AgentConfigFields (conta)', () => {
       expect(screen.getByRole('button', { name: 'Remover a conta "Pessoal"' })).toBeTruthy()
     })
 
+    it('no Gemini há conta por chave do Vertex AI: sem a chave não cria, e com ela manda o tipo e a chave', async () => {
+      const { cliAccounts } = pontes([])
+      await montar()
+      await escolher('Agente', /Gemini/)
+      await escolher('Conta', /Nova conta por chave do Vertex AI…/)
+      fireEvent.change(screen.getByPlaceholderText(/Nome da conta/), { target: { value: 'Nuvem' } })
+      const criar = screen.getByRole('button', { name: 'Criar conta' }) as HTMLButtonElement
+      expect(criar.disabled).toBe(true)
+
+      fireEvent.change(screen.getByLabelText('Chave de API do Google Cloud'), { target: { value: 'chave-falsa' } })
+      await clicar(criar)
+
+      expect(cliAccounts.create).toHaveBeenCalledWith({ providerId: 'gemini', label: 'Nuvem', authKind: 'vertex-ai' })
+      expect(cliAccounts.setSecret).toHaveBeenCalledWith({ accountId: 'nova-1', secret: 'chave-falsa' })
+    })
+
     it('quando o main recusa, o motivo aparece e o cadastro continua aberto', async () => {
       const { cliAccounts } = pontes([])
       cliAccounts.create.mockResolvedValue({ ok: false, message: 'Já existe uma conta com esse nome.' } as never)

@@ -5,12 +5,12 @@ const os = require('node:os')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 const {
-  CLAUDE_API_KEY_AUTH_KIND,
   buildProfileEnv,
   getMirrorEntries,
   getIsolation,
   getProfileDir,
   isClaudeApiKeyAccount,
+  isGeminiKeyAccount,
   supportsProfiles,
 } = require('./cli-account-profiles.cjs')
 const { writeFileAtomically } = require('../core/atomic-write.cjs')
@@ -595,6 +595,13 @@ function createCliAccountStore({
       }
     }
 
+    if (isGeminiKeyAccount(account) && !hasConfiguredSecret(account.id)) {
+      return {
+        ok: false,
+        message: 'A conta do Gemini por chave não tem uma chave configurada.',
+      }
+    }
+
     return { ok: true, account }
   }
 
@@ -628,10 +635,11 @@ function createCliAccountStore({
       throw createDuplicateAccountError(name)
     }
 
-    if (authKind !== undefined && authKind !== null && authKind !== 'login') {
-      if (providerId !== 'claude' || authKind !== CLAUDE_API_KEY_AUTH_KIND) {
-        throw new Error('Este tipo de conta não existe para esta CLI.')
-      }
+    const porChave = authKind !== undefined && authKind !== null && authKind !== 'login'
+
+    // O Openia também guarda chave, mas não tem tipo: pede a chave sempre.
+    if (porChave && !isClaudeApiKeyAccount({ providerId, authKind }) && !isGeminiKeyAccount({ providerId, authKind })) {
+      throw new Error('Este tipo de conta não existe para esta CLI.')
     }
 
     const account = {
@@ -639,7 +647,7 @@ function createCliAccountStore({
       providerId,
       label: name,
       createdAt: new Date().toISOString(),
-      ...(authKind === CLAUDE_API_KEY_AUTH_KIND ? { authKind } : {}),
+      ...(porChave ? { authKind } : {}),
     }
 
     const profileDir = getProfileDir(userData, providerId, account.id)
@@ -647,6 +655,7 @@ function createCliAccountStore({
 
     try {
       mirrorHomeEntries(providerId, profileDir)
+      if (isGeminiKeyAccount(account)) selectGeminiAuthType(profileDir, account.authKind)
       writeStore([...accounts, account])
     } catch (error) {
       // Sem registro a pasta nunca seria achada nem apagada por `remove` — e no
@@ -920,6 +929,17 @@ function createCliAccountStore({
    * pasta de dados do app (backup, sincronização). O ssh do git lê o `~/.ssh`
    * real por `GIT_SSH_COMMAND` (cli-account-profiles.cjs).
    */
+  /**
+   * Deixa o tipo de login já escolhido no perfil. Sem isso a CLI abre a tela de
+   * escolha e o campo de chave dela, que grava a chave no cofre do sistema — o
+   * mesmo que o Login do sistema lê.
+   */
+  function selectGeminiAuthType(profileDir, selectedType) {
+    const dir = path.join(profileDir, '.gemini')
+    fileSystem.mkdirSync(dir, { recursive: true })
+    fileSystem.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ security: { auth: { selectedType } } }))
+  }
+
   function mirrorHomeEntries(providerId, profileDir) {
     for (const entry of getMirrorEntries(providerId)) {
       const origin = path.join(homeDir, entry)
@@ -1013,11 +1033,12 @@ function createCliAccountStore({
   }
 
   /**
-   * Contas que guardam chave: o Openia e a conta do Claude por chave de API.
-   * As outras só têm a pasta de login, escrita pela própria CLI.
+   * Contas que guardam chave: o Openia, o Claude por chave de API e o Gemini por
+   * chave (API ou Vertex AI). As outras só têm a pasta de login, escrita pela
+   * própria CLI.
    */
   function usesSecret(account) {
-    return account?.providerId === 'openia' || isClaudeApiKeyAccount(account)
+    return account?.providerId === 'openia' || isClaudeApiKeyAccount(account) || isGeminiKeyAccount(account)
   }
 
   function writeSecrets(secrets) {
@@ -1053,7 +1074,7 @@ function createCliAccountStore({
         return {
           ok: false,
           reason:
-            'O sistema está sem chaveiro (backend "basic"): a chave ficaria praticamente em texto. Instale/desbloqueie o chaveiro para usar uma conta por chave (Openia ou Claude por chave de API).',
+            'O sistema está sem chaveiro (backend "basic"): a chave ficaria praticamente em texto. Instale/desbloqueie o chaveiro para usar uma conta por chave (Openia, Claude ou Gemini).',
         }
       }
     } catch {

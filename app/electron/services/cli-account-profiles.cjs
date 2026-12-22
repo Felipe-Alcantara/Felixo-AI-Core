@@ -143,6 +143,18 @@ function isClaudeApiKeyAccount(account) {
   return account?.providerId === 'claude' && account?.authKind === CLAUDE_API_KEY_AUTH_KIND
 }
 
+/**
+ * Contas do Gemini que entram por chave. O valor de `authKind` é o mesmo nome de
+ * tipo de login que a CLI grava em `security.auth.selectedType`. Diferente da
+ * conta do Claude por chave, estas abrem terminal: a chave vai para o ambiente
+ * dele (decisão do dono, 18/11/2026).
+ */
+const GEMINI_KEY_AUTH_KINDS = Object.freeze(['gemini-api-key', 'vertex-ai'])
+
+function isGeminiKeyAccount(account) {
+  return account?.providerId === 'gemini' && GEMINI_KEY_AUTH_KINDS.includes(account?.authKind)
+}
+
 function getIsolation(providerId) {
   return ISOLATION[providerId] ?? null
 }
@@ -185,9 +197,9 @@ function isSafeSegment(value) {
  * @param {object} options
  * @param {string} options.providerId
  * @param {string} [options.profileDir] - Pasta do perfil, já criada.
- * @param {string} [options.secret] - Só para `env-secret`; nunca é registrado.
+ * @param {string} [options.secret] - Chave da conta; nunca é registrada.
  * @param {string} [options.homeDir] - Home real, para o espelho do Gemini.
- * @param {string} [options.authKind] - `api-key` na conta do Claude por chave.
+ * @param {string} [options.authKind] - Tipo da conta por chave (Claude ou Gemini).
  */
 function buildProfileEnv({ providerId, profileDir, secret, homeDir, authKind }) {
   const isolation = getIsolation(providerId)
@@ -229,7 +241,16 @@ function buildProfileEnv({ providerId, profileDir, secret, homeDir, authKind }) 
     FELIXO_PROFILE_HOME: profileDir,
     ...(homeDir ? { FELIXO_REAL_HOME: homeDir } : {}),
     ...buildGitSshEnv(homeDir),
+    // Entra depois da remoção das herdadas (`applyProfileEnv`): só esta conta a recebe.
+    ...(secret && isGeminiKeyAccount({ providerId, authKind }) ? buildGeminiKeyEnv(authKind, secret) : {}),
   }
+}
+
+/** No Vertex é o modo expresso: a chave do Google Cloud dispensa projeto e região. */
+function buildGeminiKeyEnv(authKind, secret) {
+  return authKind === 'vertex-ai'
+    ? { GOOGLE_API_KEY: secret, GOOGLE_GENAI_USE_VERTEXAI: 'true' }
+    : { GEMINI_API_KEY: secret }
 }
 
 /** Chaves padrão que o ssh procuraria em `~/.ssh` se o HOME fosse o real. */
@@ -376,6 +397,7 @@ module.exports = {
   getMirrorEntries,
   getProfileDir,
   isClaudeApiKeyAccount,
+  isGeminiKeyAccount,
   listPresentInheritedCredentialNames,
   supportsProfiles,
 }
