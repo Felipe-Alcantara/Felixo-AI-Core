@@ -1298,7 +1298,9 @@ para sempre.
   uma tarefa agendada `RunLevel Limited`. Antes da correção os dois ficavam
   presos 180 s (runs 37591182111 e 37624204763). Depois, terminaram com exit 0
   em 38 s e 43 s (run 37625032022). O `release.yml` roda I e L com `-Verificar`
-  no Windows, depois do smoke do canvas no pacote. O workflow manual
+  no Windows, depois do smoke do canvas no pacote. Para abrir o app, o roteiro
+  espera o primeiro processo por até 90 s e exige que ele continue aberto 20 s
+  depois; se não, o log do app entra no relatório do cenário. O workflow manual
   `reproduzir-nsis-app-aberto.yml` constrói o instalador de um commit e roda os
   mesmos cenários, mais a saída de %TEMP% (M a S) por cima da v0.1.689, com um
   controle negativo.

@@ -246,12 +246,23 @@ function Abrir-App([string]$exe, [switch]$Limitado, [switch]$PerfilPadrao) {
     $env:FELIXO_USER_DATA_DIR = $perfil
     $null = Start-Process -FilePath $exe -PassThru
   }
-  Start-Sleep -Seconds 20
+  # Em runner frio o primeiro app limitado passa de 20 s para aparecer (18/12):
+  # espera por ele e só então conta os 20 s em que tem de continuar aberto.
+  $inicio = Get-Date
+  while (@(Processos-Do-App).Count -eq 0 -and ((Get-Date) - $inicio).TotalSeconds -lt 90) { Start-Sleep -Seconds 1 }
+  $apareceu = if (@(Processos-Do-App).Count -gt 0) { [math]::Round(((Get-Date) - $inicio).TotalSeconds, 1) }
+  if ($null -ne $apareceu) { Start-Sleep -Seconds 20 }
   if ($tarefa) { Unregister-ScheduledTask -TaskName $tarefa -Confirm:$false -ErrorAction SilentlyContinue }
-  $vivos = Processos-Do-App
-  if ($vivos.Count -eq 0) { throw "o app não ficou aberto (limitado=$([bool]$Limitado))" }
-  Write-Host "   app aberto (limitado=$([bool]$Limitado)): $($vivos.Count) processo(s) em $($vivos[0].ExecutablePath)"
-  [ordered]@{ limitado = [bool]$Limitado; processos = $vivos.Count; caminho = $vivos[0].ExecutablePath }
+  $vivos = @(Processos-Do-App)
+  if ($vivos.Count -eq 0) {
+    # Limpar apaga o perfil: o log do app vai antes para o relatório.
+    $logs = Join-Path $(if ($perfil) { $perfil } else { $Dados }) 'logs'
+    Copy-Item -LiteralPath $logs -Destination (Join-Path $Saida "$($script:CenarioAtual)-logs") -Recurse -Force -ErrorAction SilentlyContinue
+    $visto = if ($null -eq $apareceu) { 'nunca apareceu em 90 s' } else { "apareceu em $apareceu s e caiu" }
+    throw "o app não ficou aberto (limitado=$([bool]$Limitado); $visto)"
+  }
+  Write-Host "   app aberto (limitado=$([bool]$Limitado)): $($vivos.Count) processo(s) em $($vivos[0].ExecutablePath), apareceu em $apareceu s"
+  [ordered]@{ limitado = [bool]$Limitado; processos = $vivos.Count; caminho = $vivos[0].ExecutablePath; apareceuEm = $apareceu }
 }
 
 # Instaladores, desinstaladores antigos e tudo o que eles abriram (PowerShell
