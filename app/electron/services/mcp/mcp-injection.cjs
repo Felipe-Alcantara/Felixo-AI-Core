@@ -244,7 +244,11 @@ function codexInjection(servers, { platformName = process.platform } = {}) {
     // O padrão do Codex (10 s) é curto para este servidor partir.
     if (server.origem === CHROME_DEVTOOLS) set(server.id, 'startup_timeout_sec', 20)
     // Inteiro no TOML: o padrão do Codex é 60 s, curto para quem espera um clique ou gera um design.
-    if (server.prazoFerramentaSeg) set(server.id, 'tool_timeout_sec', server.prazoFerramentaSeg)
+    if (server.prazoFerramentaSeg) {
+      set(server.id, 'tool_timeout_sec', server.prazoFerramentaSeg)
+      // Servidor pesado também demora a subir, e o padrão do Codex para isso é curto.
+      set(server.id, 'startup_timeout_sec', 30)
+    }
     if (server.ferramentasLiberadas?.length > 0) set(server.id, 'enabled_tools', toml(server.ferramentasLiberadas))
   }
   return { args, env, files: [] }
