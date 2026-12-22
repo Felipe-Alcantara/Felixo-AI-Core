@@ -191,6 +191,7 @@ describe('ponto estimado no meio, pelo arquivo da conversa', () => {
   })
 
   it('leva o puxador ao ponto, mantém o último sem trecho e lê o arquivo de novo depois do fim', async () => {
+    vi.useFakeTimers()
     const terminal = document.body.appendChild(document.createElement('div'))
     let screen = tela(...LINHAS)
     const readConversation = vi.fn(async () => CONVERSA)
@@ -219,17 +220,22 @@ describe('ponto estimado no meio, pelo arquivo da conversa', () => {
     expect(ponto()).toBeCloseTo(0.5, 1)
     await mostrar(naTela(3), CLAUDE_AVISO)
     expect(ponto()).toBeLessThan(0.2)
-    expect(readConversation).toHaveBeenCalledTimes(1)
-
     await mostrar(...LINHAS)
     expect(barra.style.getPropertyValue('--felixo-scroll-at')).toBe('')
     expect(barra.getAttribute('aria-valuetext')).toBe('No fim da conversa')
+    // Ida e volta em seguida aproveitam o texto; passado um tempo, o arquivo é lido de novo.
+    await mostrar(naTela(18), CLAUDE_AVISO)
+    expect(ponto()).toBeGreaterThan(0.8)
+    expect(readConversation).toHaveBeenCalledTimes(1)
+
+    vi.setSystemTime(Date.now() + 16_000)
+    await mostrar(...LINHAS)
     await mostrar(naTela(18), CLAUDE_AVISO)
     expect(readConversation).toHaveBeenCalledTimes(2)
-    expect(ponto()).toBeGreaterThan(0.8)
 
     bar.dispose()
     terminal.remove()
+    vi.useRealTimers()
   })
 
   it.each([

@@ -69,6 +69,8 @@ export function comparableText(text: string): string {
 // Linha curta se repete numa conversa; o limite de tentativas segura o custo de cada redesenho.
 const MIN_LINE_CHARS = 16
 const MAX_LINE_TRIES = 12
+// O arquivo de uma conversa longa passa de centenas de MB: ir e voltar não o relê a cada vez.
+const REREAD_AFTER_MS = 15_000
 
 /**
  * Em que fração (0 a 1) da conversa a tela começa: a primeira linha dela que aparece uma única vez
@@ -84,7 +86,7 @@ export function locateScreen(screen: string, conversation: string): number | nul
     const wanted = comparableText(line)
     if (wanted.length < MIN_LINE_CHARS) continue
     const at = conversation.indexOf(wanted)
-    if (at >= 0 && at === conversation.lastIndexOf(wanted)) return at / conversation.length
+    if (at >= 0 && conversation.indexOf(wanted, at + 1) === -1) return at / conversation.length
     tries += 1
     if (tries === MAX_LINE_TRIES) break
   }
@@ -145,6 +147,7 @@ export function attachAgentScrollbar(element: HTMLElement, host: AgentScrollbarH
   // Em `comparableText`. undefined: não pedida nesta subida; null: a caminho ou sem arquivo.
   let conversation: string | null | undefined
   let reading = 0
+  let readAt = 0
   // Ponto estimado no meio da conversa, em %, e o que já está desenhado.
   let estimate: number | null = null
   let drawn: number | null = null
@@ -157,6 +160,7 @@ export function attachAgentScrollbar(element: HTMLElement, host: AgentScrollbarH
   const loadConversation = () => {
     if (!host.readConversation) return
     conversation = null
+    readAt = Date.now()
     const asked = ++reading
     void host.readConversation().then(
       (text) => {
@@ -182,7 +186,7 @@ export function attachAgentScrollbar(element: HTMLElement, host: AgentScrollbarH
     } else {
       estimate = null
       // No fim a conversa cresce: a próxima subida lê o arquivo de novo.
-      if (next !== 'start') forgetConversation()
+      if (next !== 'start' && Date.now() - readAt >= REREAD_AFTER_MS) forgetConversation()
     }
     if (next === position && estimate === drawn) return
     position = next
