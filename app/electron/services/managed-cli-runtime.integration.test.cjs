@@ -13,6 +13,9 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
  * do app) sob `chcp 850` e `chcp 437`, conferindo a saída e o código de saída e,
  * no `node` e no `npm`, a página de código durante e depois da chamada.
  *
+ * O último caso usa o Electron de verdade como Node e prova que o `node.cmd`
+ * entrega o console à CLI (o Gemini, numa máquina sem Node).
+ *
  * Só no Windows: é onde o `cmd.exe` lê o atalho.
  */
 
@@ -80,7 +83,7 @@ function montarInstalacao() {
 }
 
 /** Roda num ConPTY e devolve o texto, sem as sequências de controle do terminal, e o código de saída. */
-function rodarNoConpty(argumentos) {
+function rodarNoConpty(argumentos, aoReceber) {
   return new Promise((resolver, rejeitar) => {
     let saida = ''
     const terminal = abrirPty('cmd.exe', argumentos, { cols: 200, rows: 30 })
@@ -90,6 +93,7 @@ function rodarNoConpty(argumentos) {
     }, 30_000)
     terminal.onData((dados) => {
       saida += dados
+      aoReceber?.(stripVTControlCharacters(saida), terminal)
     })
     terminal.onExit(({ exitCode }) => {
       clearTimeout(prazo)
@@ -98,6 +102,78 @@ function rodarNoConpty(argumentos) {
     })
   })
 }
+
+// Faz o papel do Gemini: olha o stdin, pausa e se relança repassando `process.execArgv` com os handles herdados.
+const SONDA_DO_CONSOLE = `
+if (!process.env.FELIXO_SONDA_FILHO) {
+  console.log('pai=' + Boolean(process.stdin.isTTY))
+  process.stdin.on('data', () => {})
+  process.stdin.pause()
+  require('node:child_process')
+    .spawn(process.execPath, [...process.execArgv, __filename], { stdio: 'inherit', env: { ...process.env, FELIXO_SONDA_FILHO: '1' } })
+    .on('exit', (codigo) => process.exit(codigo))
+} else {
+  let digitado = ''
+  process.stdin.setRawMode(true)
+  process.stdin.on('data', (dados) => {
+    digitado += dados
+    if (!digitado.endsWith('!')) return
+    console.log('digitado=' + digitado)
+    process.stdin.setRawMode(false)
+    process.exit(${CODIGO_DE_SAIDA_DA_SONDA})
+  })
+  process.stdout.on('resize', () => console.log('tamanho=' + process.stdout.columns + 'x' + process.stdout.rows))
+  console.log('filho=' + Boolean(process.stdin.isTTY) + ',' + Boolean(process.stdout.isTTY))
+}
+`
+
+test('node.cmd entrega o console à CLI sem Node instalado: teclado, tamanho e pipe', { skip: !SUPORTADO }, async () => {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-console-'))
+
+  try {
+    const perfil = path.join(raiz, 'Perfil-João')
+    const shims = ensureManagedCliRuntime({
+      layout: { root: perfil, packagesBin: path.join(perfil, 'bin'), runtimeBin: path.join(perfil, 'runtime-bin') },
+      nodeExecutable: require('electron'), // com um Node de verdade o defeito não aparece
+      platformName: 'win32',
+    })
+    const sonda = path.join(raiz, 'sonda.cjs')
+    fs.writeFileSync(sonda, SONDA_DO_CONSOLE)
+
+    let redimensionou = false
+    let digitou = false
+    const resultado = await rodarNoConpty(['/d', '/c', shims.node, sonda], (saida, terminal) => {
+      if (!redimensionou && saida.includes('filho=')) {
+        redimensionou = true
+        terminal.resize(70, 20)
+      }
+      if (!digitou && saida.includes('tamanho=70x20')) {
+        digitou = true
+        for (const tecla of 'abcdefghij!') terminal.write(tecla)
+      }
+    })
+    const contexto = `saída: ${JSON.stringify(resultado.stdout)}`
+
+    assert.match(resultado.stdout, /pai=true/, contexto)
+    assert.match(resultado.stdout, /filho=true,true/, contexto)
+    assert.match(resultado.stdout, /digitado=abcdefghij!/, contexto)
+    assert.equal(resultado.status, CODIGO_DE_SAIDA_DA_SONDA, contexto)
+
+    // Com a saída no console, um pipe na entrada continua sendo o pipe.
+    const sondaDoPipe = path.join(raiz, 'pipe.cjs')
+    fs.writeFileSync(
+      sondaDoPipe,
+      "let texto = ''; process.stdin.on('data', (d) => { texto += d }).on('end', () => console.log('pipe=' + Boolean(process.stdin.isTTY) + ',' + texto.trim()))\n",
+    )
+    const driver = path.join(raiz, 'pipe.cmd')
+    fs.writeFileSync(driver, '@echo off\r\necho via-pipe| "%~1" "%~2"\r\n')
+    const comPipe = await rodarNoConpty(['/d', '/c', driver, shims.node, sondaDoPipe])
+
+    assert.match(comPipe.stdout, /pipe=false,via-pipe/, `saída: ${JSON.stringify(comPipe.stdout)}`)
+  } finally {
+    removeTreeSync(raiz)
+  }
+})
 
 for (const nome of ['node.cmd', 'npm.cmd', 'felixo.cmd']) {
   for (const pagina of [850, 437]) {
