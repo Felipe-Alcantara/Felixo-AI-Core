@@ -455,6 +455,8 @@ export function TerminalDrawer({
       return next
     })
     setMaximized(false)
+    // Recolhida em tela cheia, a gaveta deixava a janela inteira vazia.
+    setFullscreen(false)
   }, [])
 
   const toggleMaximized = useCallback(() => {

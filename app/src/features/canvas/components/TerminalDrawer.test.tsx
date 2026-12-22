@@ -909,6 +909,16 @@ describe('TerminalDrawer (controles)', () => {
       expect(screen.getByRole('button', { name: 'Maximizar terminal' })).toBeTruthy()
     })
 
+    it('recolher em tela cheia sai da tela cheia, em vez de deixar a janela inteira vazia', async () => {
+      montar()
+      await escolher('Tela cheia')
+
+      await escolher('Recolher terminal')
+
+      const gaveta = document.querySelector('[data-canvas-terminal-drawer]') as HTMLElement
+      expect(gaveta.classList.contains('felixo-terminal-drawer--fullscreen')).toBe(false)
+    })
+
     it('a escolha de recolher sobrevive ao fechar e abrir a gaveta', async () => {
       montar()
       await escolher('Recolher terminal')
