@@ -48,7 +48,7 @@ export function OpenInVsCodeButton({ path, label = 'Abrir no VS Code', getLine, 
       </button>
       {falha && (
         <NoticeStackItem documento={falha.documento}>
-          <p role="alert" className="rounded-xl border border-white/10 bg-slate-900/95 p-3 text-xs text-theme-error shadow-xl">
+          <p role="alert" className="felixo-flyout rounded-xl border border-white/10 bg-slate-900/95 p-3 text-xs text-theme-error! shadow-xl">
             {falha.texto}
           </p>
         </NoticeStackItem>

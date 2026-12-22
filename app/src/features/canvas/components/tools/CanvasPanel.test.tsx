@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useCanvasSurfaces } from '../../hooks/canvas-surfaces-context'
 import { PanelOpenRequestContext } from '../../hooks/panel-open-request-context'
-import { PANEL_MIN_WIDTH, SIDEBAR_RAIL_WIDTH } from '../../services/canvas-surfaces'
+import { PANEL_MIN_WIDTH, larguraDoTrilho } from '../../services/canvas-surfaces'
 import { CanvasSurfacesProvider } from '../CanvasSurfacesProvider'
 import { CanvasPanel } from './CanvasPanel'
 
@@ -118,7 +118,7 @@ describe('painel de ferramenta com a gaveta do terminal aberta', () => {
     const painel = abrirComGaveta(768)
     expect(painel.largura).toBeGreaterThanOrEqual(PANEL_MIN_WIDTH)
     expect(painel.esquerda + painel.largura).toBeLessThanOrEqual(768 - painel.gaveta)
-    expect(painel.esquerda).toBeGreaterThanOrEqual(SIDEBAR_RAIL_WIDTH)
+    expect(painel.esquerda).toBeGreaterThanOrEqual(larguraDoTrilho())
   })
 
   it('em 1280 px divide o espaço com a gaveta sem sair do lugar ao lado da sidebar', () => {

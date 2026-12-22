@@ -213,7 +213,7 @@ function LinkOpenFailureAlert({ notice, onClose, onCopied, onCopyFailed }: Failu
       // Focável só por clique, como o menu: clicar no texto não solta o
       // teclado para o `body` (onde o Esc não fecharia nada).
       tabIndex={-1}
-      className="rounded-lg border border-white/10 bg-(--f-surface-panel) p-3 text-xs text-(--f-core-white-soft) shadow-2xl outline-hidden"
+      className="felixo-flyout rounded-lg border border-white/10 bg-(--f-surface-panel) p-3 text-xs text-(--f-core-white-soft) shadow-2xl outline-hidden"
       onKeyDown={(event) => {
         // Nenhuma tecla daqui chega aos atalhos do canvas.
         event.stopPropagation()
@@ -405,7 +405,7 @@ function LinkChooserMenu({ request, onCopied, onCopyFailed }: MenuProps) {
       tabIndex={-1}
       // Nunca mais alto que a janela: com o resumo comprido (um e-mail com
       // muitos destinatários), o menu rola, e o foco num item o traz à vista.
-      className="fixed z-70 max-h-[calc(100vh-16px)] w-72 max-w-[calc(100vw-16px)] overflow-y-auto rounded-lg border border-white/10 bg-(--f-surface-panel) p-1.5 text-xs text-(--f-core-white-soft) shadow-2xl outline-hidden"
+      className="fixed z-70 max-h-[calc(100vh-16px)] w-72 max-w-[calc(100vw-16px)] felixo-flyout overflow-y-auto rounded-lg border border-white/10 bg-(--f-surface-panel) p-1.5 text-[13px] classico:text-xs text-(--f-core-white-soft) shadow-2xl outline-hidden"
       style={
         position
           ? { left: position.left, top: position.top }

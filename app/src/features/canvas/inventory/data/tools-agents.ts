@@ -1047,7 +1047,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'modal',
     owner: 'src/features/settings/topicos/Aparencia.tsx',
     states: {
-      normal: 'Um cartão por tema (Sistema, Escuro, Claro, Alto contraste), com miniatura e rádio, e o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora. Escolher um tema: useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura. Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado. Zoom da interface: diminuir, porcentagem atual (role=status), aumentar e voltar a 100%, com o mesmo passo e os mesmos limites do atalho; o processo principal aplica e grava, e a porcentagem acompanha também o atalho e o menu Exibir',
+      normal: 'Primeiro o Estilo (Colorido, Preto e branco, Discreto, Clássico): um cartão por estilo, com miniatura no claro ou escuro ligado agora, rádio e uma linha de resumo; escolher grava localStorage felixo-ai-core.estilo e troca o data-visual do <html> na hora, sem recarregar e sem mexer no tema. Depois o Tema: um cartão por tema (Sistema, Escuro, Claro, Alto contraste), com miniatura e rádio, e o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora. Escolher um tema: useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura. Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado. Zoom da interface: diminuir, porcentagem atual (role=status), aumentar e voltar a 100%, com o mesmo passo e os mesmos limites do atalho; o processo principal aplica e grava, e a porcentagem acompanha também o atalho e o menu Exibir',
     },
     controls: [
       {
@@ -1076,13 +1076,15 @@ export const agentToolSurfaces: InventoryElement[] = [
       },
     ],
     persistence: [
+      'localStorage felixo-ai-core.estilo (colorido, preto-e-branco, discreto ou classico; ausente ou desconhecido vale colorido)',
       'localStorage felixo-ai-core.theme (fonte única: dark, light, high_contrast ou system)',
       'processo principal: settings do SQLite app.theme (espelho para o fundo da janela; não é lido como escolha, só recupera um localStorage vazio)',
       'processo principal: settings do SQLite window.zoomLevel (zoom da janela, reaplicado a cada carga; sem gravar, vale só até fechar o app)',
     ],
     ipc: ['settings:set-theme', 'settings:get-theme', 'window-zoom:apply'],
-    dependsOn: ['useAppTheme', 'ThemeProvider', 'FelixoSelect', 'THEME_OPTIONS'],
+    dependsOn: ['useAppTheme', 'ThemeProvider', 'FelixoSelect', 'THEME_OPTIONS', 'EstiloField', 'escolherEstiloVisual'],
     tests: [
+      { file: 'src/features/shared/theme/estilo-visual.test.ts' },
       { file: 'src/features/shared/theme/theme-storage.test.ts' },
       { file: 'src/features/shared/theme/ThemeProvider.test.tsx' },
       { file: 'src/features/settings/topicos/topicos.test.tsx' },

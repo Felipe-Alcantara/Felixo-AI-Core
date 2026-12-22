@@ -11,8 +11,8 @@ describe('o CSS do app não estraga o xterm', () => {
     expect(regra('.xterm')).toContain('letter-spacing: 0;')
   })
 
-  it('mantém a barra nativa à vista, apesar do `.invisible` do Tailwind', () => {
-    const barra = regra('.xterm .xterm-scrollable-element > .invisible.fade.vertical')
+  it('mantém a barra nativa à vista só com histórico para rolar, apesar do `.invisible` do Tailwind', () => {
+    const barra = regra('.xterm:not([data-sem-historico]) .xterm-scrollable-element > .invisible.fade.vertical')
     expect(barra).toContain('visibility: visible;')
     expect(barra).toContain('opacity: 1;')
   })

@@ -1422,13 +1422,13 @@ export function NotionTasksPanel({
             </div>
 
             {taskMode && !isBoard && completeKey === dataScopeKey && tabCounts.all > 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400" data-testid="notion-tasks-summary">
-                <strong className="min-w-0 max-w-full truncate font-medium text-zinc-100">{scopeLabel}</strong>
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-zinc-400 classico:mt-2 classico:gap-y-1 classico:text-xs" data-testid="notion-tasks-summary">
+                <strong className="min-w-0 max-w-full truncate font-(family-name:--f-core-font-display) text-base font-semibold text-zinc-100 classico:text-xs classico:font-medium classico:[font-family:inherit]">{scopeLabel}</strong>
                 <span className="tabular-nums">
-                  Faltam <strong className="font-semibold text-zinc-100">{tabCounts.open.toLocaleString('pt-BR')}</strong> de {tabCounts.all.toLocaleString('pt-BR')}
+                  Faltam <strong className="font-(family-name:--f-core-font-display) text-lg leading-none font-semibold text-zinc-50 classico:text-xs classico:leading-4 classico:text-zinc-100 classico:[font-family:inherit]">{tabCounts.open.toLocaleString('pt-BR')}</strong> de {tabCounts.all.toLocaleString('pt-BR')}
                 </span>
-                <span className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-                  <span className="block h-full rounded-full bg-emerald-400" style={{ width: `${donePercent}%` }} />
+                <span className="h-2 min-w-24 flex-1 classico:h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                  <span className="block h-full rounded-full bg-(--marca) classico:bg-emerald-400" style={{ width: `${donePercent}%` }} />
                 </span>
                 <span className="tabular-nums">{donePercent}% pronto</span>
               </div>

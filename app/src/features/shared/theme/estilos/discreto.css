@@ -1,0 +1,388 @@
+/* Só o Discreto: o acabamento novo, sem ilhas e sem cor por tipo. */
+
+@layer base {
+  :where(:root[data-visual='discreto']) {
+    &:root,
+    &:root[data-theme='light'] .felixo-paleta-escura {
+      --f-shadow-card: 0 2px 10px rgb(0 0 0 / calc(0.28 * var(--f-shade)));
+      --control-bg: #161618;
+      --control-bg-hover: #1b1b1e;
+      --control-bg-focus: #1b1b1e;
+      --control-border: rgba(255, 255, 255, 0.11);
+      --control-border-focus: rgba(255, 255, 255, 0.4);
+      --popover-bg: #1a1a1d;
+      --f-surface-sidebar: var(--felixo-surface);
+      --f-surface-header: var(--felixo-surface);
+      --f-surface-panel: #121214;
+      --f-surface-card: var(--felixo-surface-2);
+      --f-surface-control: #18181b;
+      --f-surface-floating: #1a1a1d;
+    }
+
+    &:root[data-theme='light'] {
+      --f-core-muted: #69696f;
+      --f-surface-panel: #fbfbfa;
+      --f-button: rgb(255 255 255 / 0.8);
+    }
+  }
+}
+
+:where(:root[data-visual='discreto']) {
+  .react-flow__minimap {
+    border-radius: var(--f-radius-card);
+  }
+
+  .felixo-canvas-minimap {
+    opacity: 0.62;
+  }
+
+  .felixo-segmented > button[aria-pressed='true'] {
+    background: var(--f-fill-active);
+    color: var(--f-core-white);
+  }
+
+  .felixo-activity-rail-button.is-active {
+    background: var(--f-fill-active);
+  }
+
+  .felixo-sidebar-header strong {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+
+  .felixo-sidebar-header span {
+    font-size: 0.72rem;
+  }
+
+  .felixo-sidebar-section-heading {
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .felixo-sidebar-action {
+    min-height: 2.25rem;
+    border-radius: 10px;
+    padding: 0.25rem 0.5rem 0.25rem 0.3125rem;
+    font-size: 0.8125rem;
+  }
+
+  .felixo-sidebar-action > svg:first-child,
+  .felixo-split-button > button:first-child > svg {
+    border-radius: 8px;
+    background: rgb(var(--f-ink-rgb) / 0.07);
+    padding: 5px;
+  }
+
+  .felixo-sidebar-action > svg:last-child:not(:first-child) {
+    color: var(--f-core-secondary);
+  }
+
+  .felixo-split-button {
+    border-radius: 10px;
+  }
+
+  .felixo-split-button > button {
+    min-height: 2.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .felixo-split-button > button:first-child {
+    padding: 0.25rem 0.5rem 0.25rem 0.3125rem;
+  }
+
+  .felixo-sidebar-button-grid .felixo-sidebar-action {
+    font-size: 0.75rem;
+  }
+
+  .felixo-sidebar-tool-action {
+    min-height: 2rem;
+    gap: 0.625rem;
+    padding: 0.3rem 0.625rem;
+    border-radius: var(--radius-md);
+    font-size: 0.8125rem;
+  }
+
+  .felixo-sidebar-tool-quiet {
+    min-height: 1.5rem;
+    padding-top: 0.12rem;
+    padding-bottom: 0.12rem;
+  }
+
+  .felixo-sidebar-tool-quiet {
+    font-size: 0.72rem;
+  }
+
+  .felixo-sidebar-footer {
+    padding: 0.45rem 0.6rem 0.45rem 1rem;
+  }
+
+  .felixo-elements-inspector > div:first-child > button:first-child {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .felixo-elements-inspector [data-element-row] > div > button {
+    min-height: 2.25rem;
+    border-radius: 10px;
+  }
+
+  .felixo-canvas-card {
+    border-color: var(--f-node-border);
+    border-radius: var(--f-radius-card);
+    background: var(--f-surface-card);
+  }
+
+  .felixo-canvas-card:hover {
+    border-color: var(--f-line-strong);
+  }
+
+  .felixo-node-header {
+    min-height: 2.375rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.375rem;
+    border-bottom: 1px solid rgb(var(--f-ink-rgb) / 0.08);
+    font-size: 0.8125rem;
+  }
+
+  .felixo-node-header:hover {
+    background: rgb(var(--f-ink-rgb) / 0.03);
+  }
+
+  .felixo-canvas-card-file > .nodrag,
+  .felixo-canvas-card-web > .nodrag {
+    border-color: rgb(var(--f-ink-rgb) / 0.08);
+    background-color: transparent;
+  }
+
+  .felixo-canvas-card-web input {
+    background-color: var(--f-fill);
+  }
+
+  .felixo-canvas-card-note .felixo-node-header {
+    border-bottom-color: transparent;
+    background: transparent;
+  }
+
+  .felixo-canvas-group {
+    border: 1.5px solid var(--f-node-border);
+    border-radius: var(--f-core-radius-md);
+    background: rgb(var(--f-ink-rgb) / 0.045);
+  }
+
+  .felixo-canvas-group .canvas-node-drag {
+    padding: 0.625rem 0.75rem 0.375rem 1rem;
+  }
+
+  .felixo-canvas-group .canvas-node-drag input {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .react-flow__node.selected .felixo-canvas-group,
+  .react-flow__node:focus-visible .felixo-canvas-group {
+    border-color: rgb(var(--f-ink-rgb) / 0.55);
+    background: rgb(var(--f-ink-rgb) / 0.06);
+  }
+
+  [data-felixo-canvas-panel] {
+    border-radius: var(--f-radius-card);
+  }
+
+  [data-felixo-canvas-panel] > div:first-child {
+    border-color: rgb(var(--f-ink-rgb) / 0.08);
+  }
+
+  .felixo-terminal-drawer {
+    border-color: var(--f-line);
+    background: var(--f-surface-header);
+    box-shadow: -8px 0 24px rgb(0 0 0 / calc(0.2 * var(--f-shade)));
+  }
+
+  .felixo-terminal-drawer-header {
+    border-color: rgb(var(--f-ink-rgb) / 0.08);
+  }
+
+  .felixo-terminal-drawer-header h2 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .felixo-zoom-pill {
+    border: 1px solid var(--f-line);
+    border-radius: var(--f-core-radius-sm);
+    box-shadow: 0 6px 20px rgb(0 0 0 / calc(0.35 * var(--f-shade)));
+  }
+
+  /* Brand integration pass 2 — the canvas remains a quiet, continuous surface.
+   The rules below refine existing components; they do not create a second
+   visual system or change their interaction contracts. */
+  .felixo-workbench-sidebar {
+    background: var(--f-core-black-surface);
+    box-shadow: none;
+  }
+
+  .felixo-elements-inspector {
+    background: var(--f-core-black-surface);
+    box-shadow: none;
+  }
+
+  .felixo-node-grip {
+    opacity: 0.3;
+  }
+
+  .felixo-node-identity,
+  .felixo-selo {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 8px;
+    background: rgb(var(--f-ink-rgb) / 0.07);
+    color: var(--f-core-white-soft);
+  }
+
+  .felixo-node-context {
+    border-bottom: 1px solid rgb(var(--f-ink-rgb) / 0.08);
+  }
+
+  .felixo-node-header input,
+  .felixo-canvas-group input {
+    background: transparent;
+  }
+
+  .felixo-canvas-topbar {
+    background: var(--f-surface-header);
+  }
+
+  .felixo-topbar-ambient {
+    opacity: 0.45;
+  }
+
+  .felixo-command-trigger {
+    height: 2.25rem;
+    border-color: var(--f-line);
+    border-radius: var(--f-core-radius-sm);
+    background: var(--control-bg);
+    box-shadow: none;
+    font-size: 0.8125rem;
+  }
+
+  .felixo-command-trigger:hover,
+  .felixo-command-trigger:focus-visible {
+    border-color: var(--f-line-strong);
+    background: var(--control-bg-hover);
+  }
+
+  .felixo-topbar-trailing {
+    gap: 0.375rem;
+    padding-right: 0.75rem;
+  }
+
+  .felixo-topbar-trailing > button,
+  .felixo-topbar-trailing > div > button {
+    min-width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--f-line);
+    border-radius: var(--radius-md);
+    background: var(--f-button);
+    padding: 0 0.625rem;
+  }
+
+  .felixo-topbar-trailing > button:hover,
+  .felixo-topbar-trailing > div > button:is(:hover,
+  [aria-expanded='true']) {
+    background: var(--f-fill-hover);
+  }
+
+  /* A faixa superior é a única dona do topo. As colunas e seus conteúdos
+   continuam montados pelos mesmos componentes, só começam embaixo dela. */
+  .felixo-workbench-sidebar {
+    top: var(--felixo-topbar-height);
+  }
+
+  .felixo-sidebar-header {
+    padding-left: 1rem;
+  }
+
+  .felixo-activity-rail {
+    background: rgb(0 0 0 / 0.28);
+  }
+
+  &:root[data-theme='light'] .felixo-activity-rail {
+    background: rgb(0 0 0 / 0.035);
+  }
+
+  .felixo-sidebar-tool-action.is-active,
+  .felixo-elements-inspector .felixo-inspector-row-active {
+    background: var(--f-fill-hover);
+  }
+
+  /* A seleção é só borda e sombra do cartão. O `drop-shadow` que ficava no nó abria uma camada por bloco. */
+  .react-flow__node.selected .felixo-canvas-card {
+    border-color: rgb(var(--f-ink-rgb) / 0.55) !important;
+    background: var(--f-surface-card);
+    box-shadow: var(--f-core-selection-glow) !important;
+  }
+
+  .react-flow__node.selected .felixo-node-header {
+    border-bottom-color: rgb(var(--f-ink-rgb) / 0.14);
+    background: rgb(var(--f-ink-rgb) / 0.06);
+  }
+
+  /* No papel da nota e no grupo o cabeçalho não tem fundo próprio nem quando selecionado. */
+  .react-flow__node.selected .felixo-canvas-card-note .felixo-node-header,
+  .react-flow__node.selected .felixo-canvas-group .canvas-node-drag {
+    border-bottom-color: transparent;
+    background: transparent;
+  }
+}
+
+:where(:root[data-visual='discreto']) {
+  /* Repetida depois do `.felixo-canvas-card` deste arquivo, que tem a mesma força e pintaria a nota de cinza. */
+  .felixo-canvas-card-note,
+  .react-flow__node.selected .felixo-canvas-card-note {
+    background: var(--note-paper);
+  }
+}
+
+:where(:root[data-visual='discreto']) {
+  /* Lista Elementos: coluna inteira, encostada na borda, com a linha mais baixa que a dos estilos com ilhas. */
+  .felixo-elements-inspector {
+    width: 18rem;
+    height: 100%;
+    border-left: 1px solid rgb(var(--f-ink-rgb) / 0.1);
+  }
+
+  [data-element-row] .cursor-grab {
+    margin-top: 0.75rem;
+  }
+
+  [data-element-row] button > span:first-child {
+    height: 1.5rem;
+  }
+
+  [data-element-row] .felixo-selo + span {
+    padding-block: 0.125rem;
+    font-weight: 500;
+  }
+
+  [data-element-row] .felixo-selo + span ~ svg {
+    width: 12px;
+    height: 12px;
+    margin-top: 0.375rem;
+  }
+
+  [data-element-row] .felixo-selo + span ~ span {
+    width: 0.375rem;
+    height: 0.375rem;
+    margin-top: 0.5625rem;
+  }
+
+  .felixo-selo > :is(svg, .felixo-provider-mark),
+  .felixo-selo > .felixo-provider-mark > * {
+    width: 14px !important;
+    height: 14px !important;
+  }
+}

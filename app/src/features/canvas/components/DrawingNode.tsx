@@ -7,7 +7,8 @@ import {
   useReactFlow,
   type NodeProps,
 } from '@xyflow/react'
-import { Eraser, Undo2 } from 'lucide-react'
+import { Eraser, Pencil, Undo2 } from 'lucide-react'
+import { useEstiloVisual } from '../../shared/theme/estilo-visual'
 import { NodeHeader } from './NodeHeader'
 import type { DrawingNodeData, DrawingStroke } from '../types'
 
@@ -111,6 +112,7 @@ function DrawingNodeComponent({ id, data, selected }: NodeProps) {
     commitStrokes([...strokes, { d: current.points.join(' '), color, width: penWidth }])
   }, [color, penWidth, strokes, commitStrokes])
 
+  const estilo = useEstiloVisual()
   const undoLastStroke = useCallback(() => {
     if (!strokes.length) return
     commitStrokes(strokes.slice(0, -1))
@@ -122,7 +124,10 @@ function DrawingNodeComponent({ id, data, selected }: NodeProps) {
   }, [strokes, commitStrokes])
 
   return (
-    <div className="felixo-canvas-card felixo-canvas-card-drawing felixo-paleta-escura flex h-full w-full flex-col overflow-hidden rounded-lg border border-zinc-700 bg-zinc-900 shadow-xl">
+    <div className={`felixo-canvas-card felixo-canvas-card-drawing flex h-full w-full flex-col overflow-hidden rounded-lg border border-zinc-700 bg-zinc-900 shadow-xl ${
+      // No Clássico o cabeçalho também fica escuro no tema claro.
+      estilo === 'classico' ? 'felixo-paleta-escura' : ''
+    }`}>
       <NodeResizer
         isVisible={selected}
         minWidth={NODE_MIN_SIZE.drawing.width}
@@ -130,6 +135,7 @@ function DrawingNodeComponent({ id, data, selected }: NodeProps) {
       />
       <Handle type="target" position={Position.Left} />
       <NodeHeader
+        icon={<Pencil size={15} aria-hidden />}
         editableValue={nodeData.label ?? ''}
         placeholder="Desenho"
         onTitleChange={(label) => nodeData.onDataChange?.(id, { label })}
@@ -191,7 +197,7 @@ function DrawingNodeComponent({ id, data, selected }: NodeProps) {
 
       <svg
         ref={svgRef}
-        className="nodrag nowheel nopan min-h-0 w-full flex-1 touch-none bg-zinc-900"
+        className="felixo-bloco-tela felixo-paleta-escura nodrag nowheel nopan min-h-0 flex-1 touch-none bg-(--f-surface-panel) classico:w-full classico:bg-zinc-900"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishStroke}

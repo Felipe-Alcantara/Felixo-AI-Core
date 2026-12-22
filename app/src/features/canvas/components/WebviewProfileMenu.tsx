@@ -121,7 +121,7 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
             ref={menuRef}
             role="menu"
             aria-label="Perfil do navegador"
-            className="fixed z-70 w-52 rounded-lg border border-white/10 bg-(--f-surface-panel) p-1.5 text-xs text-(--f-core-white-soft) shadow-2xl"
+            className="felixo-flyout fixed z-70 w-52 rounded-lg border border-white/10 bg-(--f-surface-panel) p-1.5 text-xs text-(--f-core-white-soft) shadow-2xl"
             style={{ left: position.left, top: position.top }}
           >
             {items.map((item) => {

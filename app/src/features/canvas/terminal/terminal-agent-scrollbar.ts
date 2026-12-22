@@ -1,3 +1,4 @@
+import type { Terminal } from '@xterm/xterm'
 import { providerIdentity } from '../../shared/brand/provider-identity'
 
 /**
@@ -101,6 +102,18 @@ export function scrollsOwnConversation(command: string | undefined): boolean {
 /** `lines` eventos da roda (negativo sobe), na célula `col`,`row`, no formato SGR que as duas CLIs ligam. */
 export function wheelInput(lines: number, col: number, row: number): string {
   return `\u001b[<${lines < 0 ? 64 : 65};${col};${row}M`.repeat(Math.abs(lines))
+}
+
+/**
+ * Marca o elemento do xterm enquanto não há histórico para rolar; o index.css esconde a barra nativa por ela.
+ * O xterm deixa a classe `fade` na barra quando o histórico acaba (ao entrar numa CLI em tela cheia, por
+ * exemplo), e a nossa regra que a mantém à vista desenhava uma segunda barra ao lado da do agente.
+ */
+export function marcarSemHistorico(terminal: Pick<Terminal, 'element' | 'buffer' | 'onWriteParsed' | 'onResize'>): void {
+  const marcar = () => void terminal.element?.toggleAttribute('data-sem-historico', terminal.buffer.active.baseY === 0)
+  terminal.onWriteParsed(marcar)
+  terminal.onResize(marcar)
+  marcar()
 }
 
 const REPEAT_DELAY_MS = 350

@@ -3,20 +3,17 @@ import { AppWindow, Cloud, Cog, Database, Maximize, UserRound, ZoomIn, ZoomOut, 
 import type { Ponto } from '../../diagrama/layout'
 import { TIPOS, type Diagrama, type Tipo } from '../../diagrama/modelo'
 import type { Desenho } from '../../diagrama/resposta'
-import type { FrameColor } from '../../types'
-import { FRAME_COLOR_SWATCHES } from '../frame-colors'
 
-const VISUAL: Record<Tipo, { nome: string; Icone: LucideIcon; cor: FrameColor }> = {
-  pessoa: { nome: 'Pessoa', Icone: UserRound, cor: 'amber' },
-  tela: { nome: 'Tela', Icone: AppWindow, cor: 'sky' },
-  servico: { nome: 'Serviço', Icone: Cog, cor: 'violet' },
-  dados: { nome: 'Dados', Icone: Database, cor: 'emerald' },
-  externo: { nome: 'Externo', Icone: Cloud, cor: 'rose' },
+const VISUAL: Record<Tipo, { nome: string; Icone: LucideIcon; cor: string }> = {
+  pessoa: { nome: 'Pessoa', Icone: UserRound, cor: 'nota' },
+  tela: { nome: 'Tela', Icone: AppWindow, cor: 'arquivo' },
+  servico: { nome: 'Serviço', Icone: Cog, cor: 'agente' },
+  dados: { nome: 'Dados', Icone: Database, cor: 'pagina' },
+  externo: { nome: 'Externo', Icone: Cloud, cor: 'desenho' },
 }
 
-/** A paleta de molduras do app, puxada para a cor do texto: clareia no escuro e escurece no claro (`--tom`, na raiz). */
-const corDo = (tipo: Tipo) =>
-  ({ '--cor': `color-mix(in srgb, ${FRAME_COLOR_SWATCHES[VISUAL[tipo].cor]} var(--tom), var(--f-core-white))` }) as CSSProperties
+/** As mesmas cores de tipo do canvas (`--tipo-*`, index.css), que já trocam com o tema. */
+const corDo = (tipo: Tipo) => ({ '--cor': `var(--tipo-${VISUAL[tipo].cor})` }) as CSSProperties
 
 /** Cada grupo dentro de outro fica um degrau mais claro (ou mais escuro, no tema claro). */
 const fundoDoNivel = (nivel: number) => `color-mix(in srgb, var(--f-core-white) ${3 * (nivel + 1)}%, var(--f-surface-panel))`
@@ -95,9 +92,9 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
   const botao = 'felixo-btn-icon rounded-sm p-1 text-(--f-core-secondary) hover:bg-white/10 hover:text-(--f-core-white) disabled:opacity-40'
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-(--f-surface-panel) [--tom:88%] [[data-theme=light]_&]:[--tom:62%]">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-(--f-surface-panel)">
       <div className="flex items-baseline gap-2 px-3 pt-2 pb-1">
-        <h3 className="min-w-0 truncate text-base font-semibold text-(--f-core-white)" title={diagrama.titulo}>
+        <h3 className="min-w-0 truncate font-(family-name:--f-core-font-display) text-lg classico:text-base classico:[font-family:inherit] font-semibold text-(--f-core-white)" title={diagrama.titulo}>
           {diagrama.titulo || 'Sem título'}
         </h3>
         <span className="shrink-0 text-[11px] text-(--f-core-secondary)">{resumo(diagrama)}</span>
@@ -171,17 +168,17 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
                   aria-pressed={foco === no.id}
                   onClick={() => setFoco(foco === no.id ? null : no.id)}
                   style={corDo(no.tipo)}
-                  className={`flex h-full w-full flex-col overflow-hidden border bg-[linear-gradient(160deg,color-mix(in_srgb,var(--cor)_15%,var(--f-surface-floating)),var(--f-surface-floating)_64%)] px-[13px] py-[11px] text-left text-[14px] outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-(--cor) ${
+                  className={`flex h-full w-full flex-col overflow-hidden border bg-[linear-gradient(160deg,color-mix(in_srgb,var(--cor)_var(--forca-fundo),var(--f-surface-floating)),var(--f-surface-floating)_64%)] px-[13px] py-[11px] text-left text-[14px] outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-(--cor) ${
                     no.tipo === 'pessoa' ? 'rounded-[28px]' : 'rounded-[13px]'
                   } ${no.tipo === 'externo' ? 'border-dashed' : ''} ${
                     foco === no.id
                       ? 'border-(--cor) shadow-[0_0_0_2px_var(--cor)]'
-                      : 'border-[color-mix(in_srgb,var(--cor)_46%,var(--f-surface-floating))] shadow-[0_6px_18px_rgb(0_0_0/calc(0.32*var(--f-shade)))]'
+                      : 'border-[color-mix(in_srgb,var(--cor)_var(--forca-borda),var(--f-line,var(--f-surface-floating)))] shadow-[0_6px_18px_rgb(0_0_0/calc(0.32*var(--f-shade)))]'
                   }`}
                 >
                   <span className="flex h-8 w-full shrink-0 items-center gap-[9px]">
                     <span
-                      className={`grid h-[30px] w-[30px] shrink-0 place-items-center bg-[color-mix(in_srgb,var(--cor)_20%,transparent)] text-(--cor) ${
+                      className={`grid h-[30px] w-[30px] shrink-0 place-items-center bg-[color-mix(in_srgb,var(--cor)_var(--forca-selo),transparent)] text-(--cor) ${
                         no.tipo === 'pessoa' ? 'rounded-full' : 'rounded-[9px]'
                       }`}
                     >

@@ -56,6 +56,7 @@ import { explainUrlInput } from '../services/url-utils'
 import { useWebviewProfiles } from '../hooks/useWebviewProfiles'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import type { ArrangeMode } from '../services/canvas-matrix-layout'
+import type { CanvasNodeType } from '../types'
 import type { CanvasProject } from '../hooks/useCanvasProjects'
 import type { AgentPreset } from '../services/agent-preset'
 import type {
@@ -77,30 +78,12 @@ const LazyOnboardingHelpMenu = lazy(() =>
 )
 
 /**
- * A moldura de um controle da barra: largura, canto, sombra e aro — o que
- * desenha a pílula, sem nada do que acontece dentro dela.
- *
- * Existe separada porque o controle dividido ("Organizar") é uma moldura com
- * dois botões dentro: ele precisa do contorno, mas não do fundo, do padding nem
- * do hover, que ali pertencem a cada metade. Aplicar a forma inteira e desfazer
- * o excedente depois não funciona — `p-0` não cancela `px-3 py-2`, porque o
- * Tailwind emite as utilidades de eixo depois da genérica, e o resultado era um
- * botão 16px mais alto que os vizinhos, com o rótulo 12px mais para dentro.
+ * Todo botão da coluna. Fundo, canto, selo do ícone e realce moram em `.felixo-sidebar-action` (`theme/estilos/`),
+ * que fica fora de camada e vence as utilities; elas valem no Clássico. O `!` do hover dele vence o
+ * `.felixo-sidebar-action:hover`.
  */
-const TOOLBAR_BUTTON_FRAME = 'w-full rounded-md'
-
-/** A superfície clicável: fundo, cor e o realce que segue o ponteiro.
- *  O `!` do hover mantém o realce do Tailwind 3: lá as variantes saíam no fim
- *  da folha e venciam `.felixo-sidebar-action:hover` (index.css); no Tailwind 4
- *  o CSS próprio fica fora de camada e venceria sem ele. */
-const TOOLBAR_BUTTON_SURFACE = 'bg-transparent text-zinc-100 hover:bg-(--f-core-structural)!'
-
-/** Shape shared by every toolbar button; the press depth comes from the
- *  felixo-btn / felixo-btn-icon each call site adds. */
-const TOOLBAR_BUTTON_SHAPE =
-  `felixo-sidebar-action flex w-full items-center gap-2 px-2 py-1.5 text-xs ${TOOLBAR_BUTTON_FRAME} ${TOOLBAR_BUTTON_SURFACE}`
-
-const TOOLBAR_BUTTON_CLASS = `felixo-btn ${TOOLBAR_BUTTON_SHAPE}`
+const TOOLBAR_BUTTON_CLASS =
+  'felixo-btn felixo-sidebar-action flex w-full items-center gap-2 rounded-md bg-transparent px-2 py-1.5 text-xs text-zinc-100 classico:hover:bg-(--f-core-structural)!'
 
 type CanvasToolbarProps = {
   activeTool: CanvasTool | null
@@ -392,6 +375,7 @@ export function CanvasToolbar({
             />
             <NamedCreateButton
               icon={<FileText size={16} />}
+              tipo="file"
               buttonLabel="Novo bloco"
               tourAnchor="criar-bloco"
               placeholder="Nome do arquivo (opcional)"
@@ -405,6 +389,7 @@ export function CanvasToolbar({
             <button
               type="button"
               onClick={onOpenImage}
+              data-tipo="drawing"
               className={TOOLBAR_BUTTON_CLASS}
               title="Abrir uma imagem autorizada no bloco do canvas"
             >
@@ -413,9 +398,12 @@ export function CanvasToolbar({
             </button>
             {/* A imagem gerada chega sozinha ao canvas (evento `canvas:image-generated`,
                 escutado pelo CanvasView): o botão não precisa de callback do canvas. */}
-            <GenerateImageButton triggerClassName={TOOLBAR_BUTTON_CLASS} tourAnchor="criar-imagem" />
+            <div data-tipo="drawing" className="contents">
+              <GenerateImageButton triggerClassName={TOOLBAR_BUTTON_CLASS} tourAnchor="criar-imagem" />
+            </div>
             <NamedCreateButton
               icon={<Group size={16} />}
+              tipo="group"
               buttonLabel="Grupo"
               title="Cria uma moldura; arraste um bloco para dentro dela para agrupar"
               placeholder="Nome do grupo (opcional)"
@@ -423,6 +411,7 @@ export function CanvasToolbar({
             />
             <UrlCreateButton
               icon={<Globe size={16} />}
+              tipo="webpage"
               buttonLabel="Página Web"
               tourAnchor="criar-pagina-web"
               onCreate={onAddWebpage}
@@ -696,7 +685,7 @@ function OrganizeButton({
         canto da moldura, dispensando arredondamento em cada uma.
       */}
       <div
-        className={`${TOOLBAR_BUTTON_FRAME} flex w-full overflow-hidden ${
+        className={`felixo-split-button flex w-full overflow-hidden rounded-md ${
           disabled ? 'opacity-60' : 'felixo-btn'
         }`}
       >
@@ -775,6 +764,8 @@ function OrganizeButton({
 
 type NamedCreateButtonProps = {
   icon: ReactNode
+  /** Tipo do bloco criado: dá a cor do selo. */
+  tipo: CanvasNodeType
   buttonLabel: string
   placeholder: string
   title?: string
@@ -803,6 +794,7 @@ type NamedCreateButtonProps = {
  */
 function NamedCreateButton({
   icon,
+  tipo,
   buttonLabel,
   placeholder,
   title,
@@ -866,7 +858,8 @@ function NamedCreateButton({
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className={`${TOOLBAR_BUTTON_CLASS} w-full`}
+        data-tipo={tipo}
+        className={TOOLBAR_BUTTON_CLASS}
         title={title}
         aria-expanded={open}
         aria-controls={popoverId}
@@ -924,7 +917,7 @@ function NamedCreateButton({
                 window.requestAnimationFrame(() => triggerRef.current?.focus())
               }}
               title={secondaryTitle}
-              className="felixo-btn mt-2 w-full rounded-sm border-t border-white/10 px-3 py-1.5 pt-2.5 text-sm text-(--f-core-secondary) hover:bg-white/6 hover:text-(--f-core-white)"
+              className="felixo-btn mt-1 w-full px-3 py-1.5 classico:mt-2 classico:rounded-sm classico:border-t classico:border-white/10 classico:pt-2.5 text-sm text-(--f-core-secondary) hover:bg-white/6 hover:text-(--f-core-white)"
             >
               {secondaryLabel}
             </button>
@@ -947,6 +940,7 @@ function NamedCreateButton({
 
 type UrlCreateButtonProps = {
   icon: ReactNode
+  tipo: CanvasNodeType
   buttonLabel: string
   tourAnchor?: AnchorId
   /**
@@ -961,7 +955,7 @@ type UrlCreateButtonProps = {
  * name — the "Página Web" mini-browser block. The URL is required (blocked
  * client-side via explainUrlInput, which says why); the name stays optional.
  */
-function UrlCreateButton({ icon, buttonLabel, tourAnchor, onCreate }: UrlCreateButtonProps) {
+function UrlCreateButton({ icon, tipo, buttonLabel, tourAnchor, onCreate }: UrlCreateButtonProps) {
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState('')
   const [name, setName] = useState('')
@@ -1029,7 +1023,8 @@ function UrlCreateButton({ icon, buttonLabel, tourAnchor, onCreate }: UrlCreateB
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className={`${TOOLBAR_BUTTON_CLASS} w-full`}
+        data-tipo={tipo}
+        className={TOOLBAR_BUTTON_CLASS}
         aria-expanded={open}
         aria-controls={popoverId}
         data-felixo-tour-anchor={tourAnchor}

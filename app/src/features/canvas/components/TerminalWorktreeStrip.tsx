@@ -160,7 +160,7 @@ export function TerminalWorktreeStrip({ nodeId, worktree, activity, hasProcess, 
           onKeyDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
           aria-label={`Diferenças de ${worktree.branch}`}
-          className="nodrag nopan nowheel m-auto h-[80vh] w-[min(900px,92vw)] rounded-lg border border-white/10 bg-(--f-core-black-surface) p-3 text-zinc-200 shadow-2xl backdrop:bg-black/60"
+          className="nodrag nopan nowheel m-auto h-[80vh] w-[min(900px,92vw)] felixo-flyout rounded-lg border border-white/10 bg-(--f-core-black-surface) p-3 text-zinc-200 shadow-2xl backdrop:bg-black/60"
         >
           <div className="flex h-full flex-col gap-2 text-xs">
             <div className="flex items-center gap-2">

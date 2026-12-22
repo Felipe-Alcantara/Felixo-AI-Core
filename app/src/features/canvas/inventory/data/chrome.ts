@@ -953,7 +953,7 @@ export const chromeSurfaces: InventoryElement[] = [
         task: '3ed91f95-497e-8114-a246-f72c73ae50c4',
       },
     ],
-    overlap: 'footer absolute bottom 0, left var(--felixo-sidebar-width) (3.25rem recolhida), right 0, z-18, pointer-events só no botão, overflow hidden e container felixo-statusbar (cortes por largura em index.css). O inspector termina no topo dela (não há sobreposição); fica sob sidebar (26); a pílula de zoom fica logo acima (margem statusbar + 0,5rem).',
+    overlap: 'footer absolute bottom 0, left var(--felixo-sidebar-width) (62 px recolhida), right 0, z-18, pointer-events só no botão, overflow hidden e container felixo-statusbar (cortes por largura em index.css). O inspector termina no topo dela (não há sobreposição); fica sob sidebar (26); a pílula de zoom fica logo acima (margem statusbar + 0,5rem).',
   },
   {
     id: 'chrome-zoom-pill',
@@ -1004,7 +1004,7 @@ export const chromeSurfaces: InventoryElement[] = [
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarPainelDeFerramentaSobPilulaDeZoom' },
     ],
     gaps: [],
-    overlap: 'Panel do React Flow (bottom-left), margem esquerda var(--felixo-sidebar-width) + 1,25rem (4,5rem recolhida) e inferior statusbar + 0,5rem. Mora dentro do wrapper do React Flow, que tem z-index 0: fica abaixo de toda a moldura (statusbar 18, dock e painéis 20/30, sidebar 26).',
+    overlap: 'Panel do React Flow (bottom-left), margem esquerda var(--felixo-sidebar-width) + 10 px (a variável já cai para 62 px recolhida) e inferior statusbar + 6 px. Mora dentro do wrapper do React Flow, que tem z-index 0: fica abaixo de toda a moldura (statusbar 18, dock e painéis 20/30, sidebar 26).',
   },
   {
     id: 'chrome-canvas-area',
@@ -1101,7 +1101,7 @@ export const chromeSurfaces: InventoryElement[] = [
       { file: 'scripts/canvas-smoke.cjs', check: 'checarMatrizVisual' },
     ],
     gaps: [],
-    overlap: 'Panel do React Flow (bottom-right, mb-10), margem direita 19rem para não ficar sob o inspector (1rem com o puck, via :has()), opacidade 0,45 até hover/foco. Dentro do wrapper do React Flow (z 0): o dock (20) cobre o mapa se a margem falhar; o mapa cobre blocos no canto inferior direito.',
+    overlap: 'Panel do React Flow (bottom-right, 46 px do fundo), margem direita 18rem + 10 px para não ficar sob o inspector (1rem com o puck, via :has()), opacidade 0,9 até hover/foco. Dentro do wrapper do React Flow (z 0): o dock (20) cobre o mapa se a margem falhar; o mapa cobre blocos no canto inferior direito.',
   },
   {
     id: 'chrome-elements-inspector',
@@ -1227,7 +1227,7 @@ export const chromeSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/services/canvas-surfaces.test.ts' },
     ],
     gaps: [],
-    overlap: 'Wrapper data-terminals-dock absolute (top-12, bottom = altura da statusbar, right-0) z-20, pointer-events-none; o inspector (w-72) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela; bottom-16, acima da pílula de zoom, quando a faixa de canvas fica menor que ZOOM_PILL_RESERVE + PUCK_RESERVE) religam os cliques. Abaixo da topbar (começa em 48 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta.',
+    overlap: 'Wrapper data-terminals-dock absolute (topo na altura da topbar, 64 px; fundo na da statusbar + 6 px; right-0) z-20, pointer-events-none; o inspector (18rem menos 10 px de folga, da altura do conteúdo) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela; bottom-16, acima da pílula de zoom, quando a faixa de canvas fica menor que ZOOM_PILL_RESERVE + PUCK_RESERVE) religam os cliques. Abaixo da topbar (começa em 64 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta.',
   },
   {
     id: 'chrome-ambient-layer',
@@ -1294,7 +1294,7 @@ export const chromeSurfaces: InventoryElement[] = [
     dependsOn: ['canvasSurfaceLayoutWarning', 'useCanvasSurfaces'],
     tests: [{ file: 'src/features/canvas/components/canvas-layout-warning-z.test.ts' }, { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarLimparComOverlay' }, { file: 'src/features/canvas/services/canvas-surfaces.test.ts' }],
     gaps: [],
-    overlap: 'pointer-events-none, absolute top-16, z-40, largura até a área livre − 32. Acima dos painéis (20/30), da sidebar (26) e da topbar (18); o card do tutorial desvia dele ([data-canvas-layout-warning]).',
+    overlap: 'pointer-events-none, absolute, 16 px abaixo da topbar, z-40, largura até a área livre − 32. Acima dos painéis (20/30), da sidebar (26) e da topbar (18); o card do tutorial desvia dele ([data-canvas-layout-warning]).',
   },
   {
     id: 'chrome-busy-overlay',

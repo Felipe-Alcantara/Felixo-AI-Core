@@ -113,7 +113,7 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
         aria-labelledby={`${id}-titulo`}
         tabIndex={-1}
         data-felixo-preset-launch
-        className="felixo-anim-sequential-panel max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-lg bg-zinc-800 p-4 shadow-2xl ring-1 ring-white/10"
+        className="felixo-anim-sequential-panel max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain felixo-flyout rounded-lg bg-zinc-800 p-5 classico:p-4 shadow-2xl ring-1 ring-white/10"
       >
         <div className="mb-3 flex items-start justify-between gap-2">
           <h2 id={`${id}-titulo`} className="text-sm font-semibold text-zinc-100">

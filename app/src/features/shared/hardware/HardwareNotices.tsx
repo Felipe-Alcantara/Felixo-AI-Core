@@ -46,7 +46,7 @@ export function NoticeToast({
         role="status"
         aria-live="polite"
         data-felixo-tour-avoid
-        className="rounded-xl border border-white/10 bg-slate-900/95 p-4 shadow-xl backdrop-blur-sm"
+        className="felixo-flyout rounded-xl border border-white/10 bg-slate-900/95 p-4 shadow-xl backdrop-blur-sm"
       >
         <div className="flex items-start gap-3">
           <span className="mt-0.5 shrink-0" aria-hidden="true">
@@ -61,7 +61,7 @@ export function NoticeToast({
                 <button
                   type="button"
                   onClick={onPrimary}
-                  className="felixo-btn rounded-md bg-(--f-core-white)/90 px-3 py-1.5 text-xs font-medium text-slate-950 transition hover:bg-(--f-core-active)"
+                  className="felixo-btn felixo-notice-action rounded-md bg-(--f-core-white)/90 px-3 py-1.5 text-xs font-medium text-slate-950 transition hover:bg-(--f-core-active)"
                 >
                   {primaryLabel}
                 </button>

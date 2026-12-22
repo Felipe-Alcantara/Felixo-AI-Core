@@ -1,3 +1,5 @@
+import { medidasDoEstilo } from '../../shared/theme/estilo-visual'
+
 // Repartição do espaço entre as superfícies fixas do canvas.
 //
 // A sidebar (trilho de atividades + navegação) ancora na esquerda; o painel
@@ -38,12 +40,12 @@ const MIN_DRAWER_HEIGHT = 200
 
 /**
  * Largura da sidebar (trilho de atividades + navegação), expandida e
- * recolhida — mesmos números de `.felixo-workbench-sidebar` em index.css
- * (18rem / 3.25rem). Único lugar que os declara; `CanvasView.tsx` e
+ * recolhida. Único lugar que os declara; `CanvasView.tsx` e
  * `toolbar-flyout.ts` importam daqui em vez de repetir o par.
  */
 export const SIDEBAR_WIDTH = 288
-export const SIDEBAR_RAIL_WIDTH = 52
+/** O trilho sozinho: 3.25rem, mais a folga de 10 px à esquerda (`--f-folga`) nos estilos com ilhas. */
+export const larguraDoTrilho = () => medidasDoEstilo().trilho
 /**
  * Faixa em que a pessoa pode arrastar a sidebar expandida. O piso mantém os
  * rótulos das seções legíveis; o teto é só um freio de sanidade — o limite

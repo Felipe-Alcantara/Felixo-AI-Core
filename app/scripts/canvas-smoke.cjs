@@ -41,6 +41,8 @@
  *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
  * mexendo numa delas; sem a variável, rodam todas (é o que a CI faz).
+ * `FELIXO_SMOKE_ESTILO=classico` roda as sessões num estilo do app que não é o padrão
+ * (`src/features/shared/theme/estilo-visual.ts`).
  * `FELIXO_SMOKE_PACKAGED=<executável>` dirige o binário empacotado (por
  * exemplo `release/linux-unpacked/felixo-ai-core`) no lugar da fonte, pelo
  * `felixo devtools launch --packaged`.
@@ -2415,6 +2417,11 @@ async function comPaginaDaSessao(failureName, action, attempt = 1) {
     return conexao.page
   }
   try {
+    if (process.env.FELIXO_SMOKE_ESTILO) {
+      // A cada carga, porque há cenário que limpa o localStorage. A instância reaberta (sessão M) lê o que ficou gravado.
+      await conexao.page.addInitScript((estilo) => window.localStorage.setItem('felixo-ai-core.estilo', estilo), process.env.FELIXO_SMOKE_ESTILO)
+      await conexao.page.reload()
+    }
     await action(conexao.page, reabrir)
   } catch (error) {
     const output = failureScreenshotPath(failureName, attempt)

@@ -64,7 +64,7 @@ type WebpageNodeDataWithHandler = WebpageNodeData & {
 function AreaDaPagina({ onMount, children }: { onMount: (container: HTMLDivElement | null) => void; children: ReactNode }) {
   const naJanela = Boolean(useSuperficie()?.documento)
   return (
-    <div key={naJanela ? 'janela' : 'canvas'} ref={onMount} className="relative min-h-0 flex-1">
+    <div key={naJanela ? 'janela' : 'canvas'} ref={onMount} className="felixo-bloco-tela relative min-h-0 flex-1">
       {children}
     </div>
   )

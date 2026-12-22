@@ -7,7 +7,7 @@ import {
   useReactFlow,
   type NodeProps,
 } from '@xyflow/react'
-import { Eye, Pencil } from 'lucide-react'
+import { Eye, Pencil, StickyNote } from 'lucide-react'
 import { BlocoDestacavel } from './BlocoDestacavel'
 import { NodeHeader } from './NodeHeader'
 import { NOTE_COLORS, resolveNoteTheme } from './note-colors'
@@ -63,6 +63,7 @@ function NoteNodeComponent({ id, data, selected }: NodeProps) {
       <Handle type="target" position={Position.Left} />
       <BlocoDestacavel id={id} titulo={nodeData.label || 'Nota'} classeNaJanela={theme.container}>
       <NodeHeader
+        icon={<StickyNote size={15} aria-hidden />}
         editableValue={nodeData.label ?? ''}
         placeholder="Nota"
         onTitleChange={(label) => nodeData.onDataChange?.(id, { label })}

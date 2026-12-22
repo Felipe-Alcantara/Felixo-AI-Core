@@ -5,6 +5,7 @@ import {
   attachAgentScrollbar,
   comparableText,
   locateScreen,
+  marcarSemHistorico,
   readAgentScrollPosition,
   scrollsOwnConversation,
   wheelInput,
@@ -19,6 +20,23 @@ const CODEX_INICIO = ['', '  >_ OpenAI Codex (v0.180.0-alpha.19)', '     ~/proje
 const CODEX_AVISO = '                                       ↓ Back to bottom · esc'
 const LINHAS = ['136', '137', '138', '139', '140', '141']
 const tela = (...linhas: string[]) => linhas.join('\n')
+
+describe('marcarSemHistorico', () => {
+  it('esconde a barra nativa quando o histórico some (CLI em tela cheia) e a devolve quando volta', () => {
+    const element = document.createElement('div')
+    const active = { baseY: 0 }
+    const ouvintes: (() => void)[] = []
+    const on = (ouvinte: () => void) => (ouvintes.push(ouvinte), { dispose: () => {} })
+    marcarSemHistorico({ element, buffer: { active }, onWriteParsed: on, onResize: on } as unknown as Parameters<typeof marcarSemHistorico>[0])
+    const escrever = (baseY: number) => { active.baseY = baseY; ouvintes[0]() }
+
+    expect(element.hasAttribute('data-sem-historico')).toBe(true)
+    escrever(40)
+    expect(element.hasAttribute('data-sem-historico')).toBe(false)
+    escrever(0)
+    expect(element.hasAttribute('data-sem-historico')).toBe(true)
+  })
+})
 
 describe('readAgentScrollPosition', () => {
   it.each([

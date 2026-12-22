@@ -43,7 +43,7 @@ export const SETTINGS_TOPIC_LABELS: Record<SettingsTopicId, string> = {
 /** Uma linha sob o título do tópico: o que se encontra nele (os grupos são os da lista de entradas abaixo). */
 export const SETTINGS_TOPIC_DESCRIPTIONS: Record<SettingsTopicId, string> = {
   geral: 'Iniciar com o sistema, fechar a janela, idioma, tutorial, atualizações e instalação das CLIs.',
-  aparencia: 'O tema do app (escuro, claro, alto contraste ou o do sistema) e o zoom da interface.',
+  aparencia: 'O estilo do app (cores, cantos e painéis), o tema (claro, escuro, alto contraste ou o do sistema) e o zoom.',
   desempenho: 'Modo Performance, modo gráfico e placa de vídeo.',
   notificacoes: 'O som e os avisos do sistema para quando um agente precisa de você.',
   atalhos: 'Os atalhos que você pode mudar e os que são fixos.',
@@ -91,6 +91,17 @@ const TOOLS = 'src/features/canvas/components/tools'
 const SHARED = 'src/features/shared'
 
 export const SETTINGS_REGISTRY = [
+  {
+    id: 'estilo',
+    topico: 'aparencia',
+    rotulo: 'Estilo',
+    descricao: 'A cara do app: colorido, preto e branco, discreto ou clássico. Vale no claro e no escuro.',
+    palavrasDeBusca: ['estilo', 'visual', 'aparência', 'cores', 'colorido', 'preto e branco', 'discreto', 'clássico', 'antigo', 'layout'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'EstiloField',
+    dono: `${TOPICOS}/EstiloField.tsx`,
+  },
   {
     id: 'tema',
     topico: 'aparencia',

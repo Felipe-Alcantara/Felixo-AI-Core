@@ -37,7 +37,7 @@ const DEFAULT_WIDTH = 244
  * (inclusive o `!` do hover, explicado em TOOLBAR_BUTTON_SURFACE no CanvasToolbar).
  */
 const PRIMARY_ROW =
-  'felixo-btn felixo-sidebar-action flex w-full items-center gap-2 rounded-md bg-transparent px-2 py-1.5 text-xs text-zinc-100 hover:bg-(--f-core-structural)!'
+  'felixo-btn felixo-sidebar-action flex w-full items-center gap-2 rounded-md bg-transparent px-2 py-1.5 text-xs text-zinc-100 classico:hover:bg-(--f-core-structural)!'
 
 function formatSessionDate(value: string) {
   const date = new Date(value)
