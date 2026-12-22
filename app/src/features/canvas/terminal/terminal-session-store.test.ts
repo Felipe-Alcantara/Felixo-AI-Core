@@ -818,6 +818,58 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     expect(result).toEqual({ delivered: false, reason: 'error', message: 'ponte indisponível' })
   })
 
+  const setPtyWrite = (write: () => Promise<unknown>) => {
+    ;(
+      globalThis as unknown as {
+        window: { felixo: { pty: { write: () => Promise<unknown> } } }
+      }
+    ).window.felixo.pty.write = write
+  }
+  const writeFailures: Array<[string, () => Promise<unknown>]> = [
+    ['lança', async () => { throw new Error('ponte indisponível') }],
+    ['recusa', async () => ({ ok: false, message: 'sessão fechada' })],
+    ['não entrega', async () => ({ ok: true, delivered: false })],
+  ]
+
+  it.each(writeFailures)('não diz que usou o fallback inline quando o pty:write %s no envio', async (_caso, write) => {
+    harness = createHarness('', 'codex', false)
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    setPtyWrite(write)
+
+    const result = await harness.store.sendText(SESSION_ID, 'olá\r', { kind: 'catalog-prompt' })
+
+    expect(result).toMatchObject({ delivered: false })
+    expect(harness.store.getSnapshot(SESSION_ID)?.contextWarning).toBeUndefined()
+  })
+
+  it('mantém o aviso de uma entrega inline anterior quando a seguinte falha', async () => {
+    harness = createHarness('', 'codex', false)
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    await harness.store.sendText(SESSION_ID, 'primeiro\r', { kind: 'catalog-prompt' })
+    setPtyWrite(async () => ({ ok: false, message: 'sessão fechada' }))
+
+    await harness.store.sendText(SESSION_ID, 'segundo\r', { kind: 'catalog-prompt' })
+
+    expect(harness.store.getSnapshot(SESSION_ID)?.contextWarning).toContain('fallback inline')
+  })
+
+  it.each(writeFailures)('não diz que usou o fallback inline quando o pty:write %s no contexto inicial', async (_caso, write) => {
+    harness = createHarness(CONTEXT, 'codex', false)
+    const attempts = vi.fn(write)
+    setPtyWrite(attempts)
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+
+    await vi.advanceTimersByTimeAsync(400)
+
+    expect(attempts).toHaveBeenCalled()
+    expect(harness.store.getSnapshot(SESSION_ID)?.contextWarning).toBeUndefined()
+  })
+
   it('sendText devolve delivered:false sem terminal correspondente', async () => {
     harness = createHarness(CONTEXT, 'codex', false)
 

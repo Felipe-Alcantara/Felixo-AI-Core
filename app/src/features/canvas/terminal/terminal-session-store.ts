@@ -266,6 +266,9 @@ const CODEX_BOOT_FAILURE_MS = 10_000
 /** Aviso do bloco reaberto sem a flag de yolo do app (ver `relaunchWithoutDuplicateYolo`). */
 const CODEX_DUPLICATE_YOLO_NOTICE =
   'O Codex recusou a flag de yolo repetida: já existe outra no comando `codex` do seu sistema (um wrapper ou alias). O Felixo reabriu sem a dele; o modo yolo continua valendo.'
+/** Aviso do bloco cujo contexto foi direto no terminal, sem o arquivo temporário. */
+const INLINE_FALLBACK_WARNING =
+  'Arquivo temporário de contexto indisponível; o terminal usou o fallback inline. Para handoffs muito grandes, o limite antigo preserva o começo e o fim e marca o trecho omitido.'
 /** Quanto da tela entra no registro de diagnóstico: o fim, onde a CLI diz o erro. */
 const BOOT_FAILURE_OUTPUT_CHARS = 2_000
 /** A tela reconhecida, e não um atraso fixo, decide quando o texto pode entrar. */
@@ -1880,6 +1883,7 @@ export class TerminalSessionStore {
         return
       }
 
+      const warningBefore = session.snapshot.contextWarning
       const { data: delivered, inline } = await this.deliverContextText(
         session,
         text,
@@ -1890,6 +1894,10 @@ export class TerminalSessionStore {
         outcome = { delivered: false, reason: 'no-session' }
         return
       }
+      // O fallback avisa antes da escrita: se o PTY recusar, nada foi digitado.
+      const undoInlineWarning = () => {
+        if (inline && !session.disposed) this.update(session, { contextWarning: warningBefore })
+      }
 
       // Sem tipo próprio: o da ponte (vite-env.d.ts) faz o typecheck recusar um campo que o main não manda.
       let ptyResult
@@ -1899,6 +1907,7 @@ export class TerminalSessionStore {
           data: delivered,
         })
       } catch (error) {
+        undoInlineWarning()
         outcome = {
           delivered: false,
           reason: 'error',
@@ -1908,6 +1917,7 @@ export class TerminalSessionStore {
       }
 
       if (!ptyResult?.ok || ptyResult.delivered === false) {
+        undoInlineWarning()
         outcome = {
           delivered: false,
           reason: 'rejected',
@@ -2867,6 +2877,13 @@ export class TerminalSessionStore {
 
       session.initialTextSent = true
       const submission = splitTerminalSubmission(session.initialText ?? '')
+      // shortcut: se a reconferência sem Enter redigitar e o PTY aceitar depois de uma falha
+      // passageira, o aviso não volta; observar essa escrita se isso aparecer.
+      const dropInlineWarning = () => {
+        if (!session.disposed && session.snapshot.contextWarning === INLINE_FALLBACK_WARNING) {
+          this.update(session, { contextWarning: undefined })
+        }
+      }
       void Promise.resolve()
         .then(() => window.felixo?.pty?.write({
           sessionId: session.ptySessionId,
@@ -2881,9 +2898,11 @@ export class TerminalSessionStore {
                 ? [session.initialTextInsertion]
                 : []
             }
+          } else {
+            dropInlineWarning()
           }
         })
-        .catch(() => {})
+        .catch(dropInlineWarning)
 
       // Sem Enter, o prompt é contexto: fica escrito na entrada da CLI e quem
       // decide executar é o usuário, que ainda vai digitar a tarefa depois
@@ -3001,9 +3020,7 @@ export class TerminalSessionStore {
     kind?: ContextFileKind,
     insertion?: PromptInsertion,
   ): string {
-    const warning =
-      'Arquivo temporário de contexto indisponível; o terminal usou o fallback inline. Para handoffs muito grandes, o limite antigo preserva o começo e o fim e marca o trecho omitido.'
-    this.update(session, { contextWarning: warning })
+    this.update(session, { contextWarning: INLINE_FALLBACK_WARNING })
     void Promise.resolve(
       window.felixo?.qaLogger?.log({
         level: 'error',
