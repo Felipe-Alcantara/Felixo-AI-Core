@@ -14,7 +14,7 @@
  * do próprio site (`isolatedEmbedSrc`, outra origem, num
  * `ISOLATED_EMBED_SANDBOX` sem `allow-same-origin` nem `allow-top-navigation`)
  * e X vira cartão "abrir no navegador" (`opensOnlyInBrowser`, que também leva
- * o `link.excalidraw.com/l/`).
+ * o `link.excalidraw.com/l/` e o endereço antigo do val.town).
  */
 
 /** Os 14 domínios da lista do Excalidraw 0.18 (iguais a `EXCALIDRAW_EMBED_LINK_HOSTS` da CSP). */
@@ -48,8 +48,8 @@ const REDDIT =
   /^(?:http(?:s)?:\/\/)?(?:www\.)?reddit\.com\/r\/([a-zA-Z0-9_]+)\/comments\/([a-zA-Z0-9_]+)\/([a-zA-Z0-9_]+)\/?(?:\?[^#\s]*)?(?:#[^\s]*)?$/
 const GIST = /^https:\/\/gist\.github\.com\/([\w_-]+)\/([\w_-]+)/
 const EXCALIDRAW_EDITOR = /^https:\/\/link\.excalidraw\.com\/l\//
-// O Excalidraw 0.18.1 troca o primeiro "/v" do link: sem www., "https://val.town/v/…" vira "https://embedal.town/…".
-const VALTOWN = /^https:\/\/(?:www\.)?val\.town\/(?:v|embed)\/([\w$]+\.[\w$]+)/
+// Endereço antigo (`autor.nome`). O Excalidraw 0.18.1 ainda troca o primeiro "/v": sem www. vira "embedal.town".
+const VALTOWN_ANTIGO = /^https:\/\/(?:www\.)?val\.town\/(?:v|embed)\/[\w$]+\.[\w$]+/
 
 /** Link `https` cujo host (sem `www.`) é um dos 14 domínios da lista. */
 export function isExcalidrawEmbedLink(link: string | null | undefined): boolean {
@@ -66,20 +66,21 @@ export function isExcalidrawEmbedLink(link: string | null | undefined): boolean 
 }
 
 /**
- * Links que ficam em branco sem a origem própria (medido em 22/12/2026 no app):
- * o X busca o post com `Origin: null` e o CORS dele só aceita a origem dele, e
- * `link.excalidraw.com/l/` redireciona para o editor, que quebra sem storage.
- * Viram cartão; quem chama precisa perguntar aqui antes, senão o Excalidraw
- * monta o `srcdoc` com o script do X.
+ * Links que ficariam em branco (medido em 22/12/2026 no app): o X busca o post
+ * com `Origin: null` e o CORS dele só aceita a origem dele;
+ * `link.excalidraw.com/l/` redireciona para o editor, que quebra sem storage; e
+ * o val.town manda o endereço antigo para um 404 que recusa o frame. Viram
+ * cartão; quem chama precisa perguntar aqui antes, senão o Excalidraw monta o
+ * `srcdoc` com o script do X.
  */
 export function opensOnlyInBrowser(link: string | null | undefined): boolean {
-  return Boolean(link && (TWEET.test(link) || EXCALIDRAW_EDITOR.test(link)))
+  return Boolean(link && [TWEET, EXCALIDRAW_EDITOR, VALTOWN_ANTIGO].some((expressao) => expressao.test(link)))
 }
 
 /**
- * Frame próprio dos links que o Excalidraw montaria como `srcdoc` com script
- * (Reddit e Gist) ou com o endereço errado (val.town); `null` para os demais,
- * que seguem no frame padrão do Excalidraw (iframe simples de outra origem).
+ * Página de embed do próprio site para os links que o Excalidraw montaria
+ * como `srcdoc` com script (Reddit e Gist); `null` para os demais, que seguem
+ * no frame padrão do Excalidraw (iframe simples de outra origem).
  */
 export function isolatedEmbedSrc(
   link: string | null | undefined,
@@ -93,7 +94,5 @@ export function isolatedEmbedSrc(
   const gist = GIST.exec(link)
   // O gist vai pela versão HTML (.pibb), sem o script de widget.
   if (gist) return `https://gist.github.com/${gist[1]}/${gist[2]}.pibb`
-  const valTown = VALTOWN.exec(link)
-  if (valTown) return `https://www.val.town/embed/${valTown[1]}`
   return null
 }
