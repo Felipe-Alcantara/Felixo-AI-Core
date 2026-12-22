@@ -128,6 +128,7 @@ test('Gemini de verdade: a escolha liga o browser_agent, num Chrome temporário 
     },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
+    detached: process.platform !== 'win32',
   })
   let saida = ''
   filho.stdout.on('data', (parte) => (saida += parte))

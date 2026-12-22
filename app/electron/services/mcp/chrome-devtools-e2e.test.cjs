@@ -40,7 +40,8 @@ async function instalado() {
 
 function abrir(server) {
   // Sem roteamento por página, como no teste do catálogo: as ferramentas valem para a aba aberta.
-  const child = spawn(server.comando, [...server.args, '--headless', '--no-page-id-routing'], { env: { ...process.env, ...server.env }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
+  // `detached` no POSIX é o que deixa o `killProcessTree` alcançar o grupo; sem ele o teste não sai.
+  const child = spawn(server.comando, [...server.args, '--headless', '--no-page-id-routing'], { env: { ...process.env, ...server.env }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true, detached: process.platform !== 'win32' })
   const esperando = new Map()
   let buffer = ''
   let proximo = 0
