@@ -61,7 +61,7 @@ test('cada pedido vale uma vez: evento repetido, total que volta atrás e regist
   }
 })
 
-test('lê o rollout comprimido e o arquivado, sem repetir o par nem o que o fork copiou', async () => {
+test('lê o rollout comprimido e o arquivado, sem repetir o par nem o que o fork copiou', async (t) => {
   const first = [meta(), turn('gpt-x'), count(usage(10, 0, 1), usage(10, 0, 1)), record('r1', usage(20, 0, 2))]
   const root = makeRoot({
     'sessions/rollout-2026-03-01T00-00-00-a.jsonl.zst': first,
@@ -86,6 +86,10 @@ test('lê o rollout comprimido e o arquivado, sem repetir o par nem o que o fork
     ])
     // O `-mini` é outro modelo: não herda o preço do nome curto.
     assert.deepEqual(result.unpricedModels, ['gpt-x-mini'])
+    // Na segunda leitura só o arquivo que falhou é aberto de novo, e a soma não muda.
+    const opened = t.mock.method(fs, 'createReadStream')
+    assert.deepEqual(await scanCodexUsage({ roots: [root], pricing: PRICING }), result)
+    assert.deepEqual(opened.mock.calls.map((call) => path.basename(call.arguments[0])), ['rollout-2026-03-01T01-00-00-corrompido.jsonl.zst'])
     assert.deepEqual((await scanCodexUsage({ roots: [root], sinceMs: Date.parse('2026-04-01') })).rows, [])
   } finally {
     fs.rmSync(root, { recursive: true, force: true })

@@ -72,6 +72,27 @@ test('a resposta gravada em várias linhas vale pela contagem final, não pela p
   }
 })
 
+test('a segunda leitura só abre a conversa que mudou, soma igual e esquece a apagada', async (t) => {
+  const copy = (output_tokens) => line(message('m1', 'modelo-a', { input_tokens: 3, output_tokens }))
+  // A cópia da retomada traz a contagem maior: somar não pode alterar o que ficou guardado.
+  const root = makeRoot({ 'p/a.jsonl': [copy(1)], 'p/b.jsonl': [copy(40)], 'p/c.jsonl': [line(message('m2', 'modelo-a', { input_tokens: 5, output_tokens: 1 }))] })
+  const changed = path.join(root, 'projects', 'p', 'c.jsonl')
+  const opened = t.mock.method(fs, 'createReadStream')
+  const scan = async () => (await scanClaudeUsage({ roots: [root] })).rows.map((row) => [row.messages, row.input, row.output])
+  try {
+    assert.deepEqual(await scan(), [[2, 8, 41]])
+    assert.deepEqual(await scan(), [[2, 8, 41]])
+    assert.equal(opened.mock.callCount(), 3)
+    fs.appendFileSync(changed, line(message('m3', 'modelo-a', { input_tokens: 7, output_tokens: 1 })) + '\n')
+    assert.deepEqual(await scan(), [[3, 15, 42]])
+    assert.equal(opened.mock.callCount(), 4)
+    fs.unlinkSync(changed)
+    assert.deepEqual(await scan(), [[1, 3, 40]])
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('versão nova não herda o preço da antiga; data e janela de 1 milhão continuam no mesmo modelo', async () => {
   const rates = { input: 1, output: 1 }
   const pricing = parsePricing({ source: 'fixture do teste', asOf: '2026-01-01', currency: 'USD', models: { 'claude-x-5': rates, 'claude-x-5-6': { input: 2, output: 2 } } })
