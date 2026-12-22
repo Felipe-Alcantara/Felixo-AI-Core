@@ -1,5 +1,6 @@
 import type { Terminal } from '@xterm/xterm'
 import { providerIdentity } from '../../shared/brand/provider-identity'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * A barra de rolagem do app para o Claude Code e o Codex em tela cheia.
@@ -32,10 +33,18 @@ export const AGENT_SCROLL_INPUT = {
 export type AgentScrollPosition = 'all' | 'start' | 'middle' | 'end'
 
 const POSITION: Record<AgentScrollPosition, { now: number; text: string }> = {
-  all: { now: 100, text: 'A conversa inteira está na tela' },
-  start: { now: 0, text: 'No começo da conversa' },
-  middle: { now: 50, text: 'No meio da conversa (o agente não informa o ponto exato)' },
-  end: { now: 100, text: 'No fim da conversa' },
+  all: { now: 100, get text() {
+    return translate('agentes.rolagem.inteira')
+  } },
+  start: { now: 0, get text() {
+    return translate('agentes.rolagem.comeco')
+  } },
+  middle: { now: 50, get text() {
+    return translate('agentes.rolagem.meio')
+  } },
+  end: { now: 100, get text() {
+    return translate('agentes.rolagem.fim')
+  } },
 }
 
 /**
@@ -145,7 +154,7 @@ export function attachAgentScrollbar(element: HTMLElement, host: AgentScrollbarH
   bar.className = 'felixo-agent-scrollbar'
   bar.hidden = true
   bar.setAttribute('role', 'scrollbar')
-  bar.setAttribute('aria-label', 'Rolagem da conversa')
+  bar.setAttribute('aria-label', translate('agentes.rolagem.rotulo'))
   bar.setAttribute('aria-orientation', 'vertical')
   bar.setAttribute('aria-valuemin', '0')
   bar.setAttribute('aria-valuemax', '100')
@@ -207,7 +216,7 @@ export function attachAgentScrollbar(element: HTMLElement, host: AgentScrollbarH
     const { now, text } =
       estimate === null
         ? POSITION[next]
-        : { now: estimate, text: `Cerca de ${estimate}% da conversa (estimativa pelo arquivo da sessão)` }
+        : { now: estimate, text: translate('agentes.rolagem.cerca', { estimate }) }
     bar.dataset.position = next
     if (estimate === null) bar.style.removeProperty('--felixo-scroll-at')
     else bar.style.setProperty('--felixo-scroll-at', String(estimate / 100))

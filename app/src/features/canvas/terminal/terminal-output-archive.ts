@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * Páginas do Histórico arquivado da gaveta: a saída inteira do PTY que o
  * processo principal guarda em disco por 14 dias (`pty-output-archive.cjs`).
@@ -34,7 +35,7 @@ export type ArchiveRead = { page: ArchivePage; firstOffset: number; total: numbe
 export async function readArchivePage(ptySessionId: string, before?: number): Promise<ArchiveRead> {
   const readArchive = window.felixo?.pty?.readArchive
   if (!readArchive) {
-    throw new Error('O Histórico arquivado só existe no aplicativo.')
+    throw new Error(translate('agentes.terminal.arquivoSoApp'))
   }
   const result = await readArchive({
     sessionId: ptySessionId,
@@ -42,7 +43,7 @@ export async function readArchivePage(ptySessionId: string, before?: number): Pr
     ...(before === undefined ? {} : { before }),
   })
   if (!result.ok) {
-    throw new Error(result.message ?? 'Não foi possível ler o Histórico arquivado.')
+    throw new Error(result.message ?? translate('agentes.arquivo.falha'))
   }
   return {
     page: { text: result.text ?? '', start: result.start ?? 0, end: result.end ?? 0 },
@@ -58,7 +59,7 @@ export async function readArchivePage(ptySessionId: string, before?: number): Pr
 export async function clearArchivedOutput(): Promise<{ ok: boolean; message?: string }> {
   const clearArchive = window.felixo?.pty?.clearArchive
   if (!clearArchive) return { ok: true }
-  const failure = 'Não foi possível apagar o histórico salvo dos terminais.'
+  const failure = translate('agentes.terminal.falhaApagar')
   try {
     const result = await clearArchive()
     return result.ok ? { ok: true } : { ok: false, message: result.message ?? failure }
@@ -97,16 +98,16 @@ export function archiveViewHasMore(view: ArchiveView | null): boolean {
 }
 
 export function describeArchiveView(view: ArchiveView | null): string {
-  if (view === null) return 'Lendo o Histórico arquivado…'
-  if (view.total === 0) return 'Nada arquivado ainda para este terminal.'
+  if (view === null) return translate('agentes.terminal.lendoArquivo')
+  if (view.total === 0) return translate('agentes.terminal.nadaArquivado')
   const shownStart = view.pages[0]?.start ?? 0
   const shownEnd = view.pages[view.pages.length - 1]?.end ?? 0
-  const shown = `Mostrando ${formatBytes(shownEnd - shownStart)} de ${formatBytes(view.total - view.firstOffset)} guardados`
+  const shown = translate('agentes.terminal.mostrando', { formatBytes: formatBytes(shownEnd - shownStart), formatBytes2: formatBytes(view.total - view.firstOffset) })
   if (archiveViewHasMore(view)) return `${shown}.`
   // Sem nada antes: ou é o começo da sessão, ou o resto saiu pela idade/tamanho.
   return view.firstOffset > 0
-    ? `${shown}; o trecho mais antigo já saiu do arquivo (14 dias ou teto de tamanho).`
-    : `${shown}, desde o começo.`
+    ? translate('agentes.terminal.trechoAntigoSaiu', { shown })
+    : translate('agentes.terminal.desdeComeco', { shown })
 }
 
 function formatBytes(bytes: number): string {

@@ -137,6 +137,7 @@ import {
   terminalScrollbackForSessionCount,
   type TerminalScrollbackStatus,
 } from './terminal-scrollback'
+import { translate } from '../../i18n/i18n-store'
 
 type PtyBridge = NonNullable<NonNullable<Window['felixo']>['pty']>
 type PtyDataEvent = Parameters<Parameters<PtyBridge['onData']>[0]>[0]
@@ -225,19 +226,19 @@ export type SendTextResult =
 type SessionListener = (snapshot: SessionSnapshot) => void
 
 /** Aviso do bloco quando o relançamento do Codex retém o texto de passagem. */
-export const CODEX_RELAUNCH_HANDOFF_NOTICE =
-  'O Codex reiniciou após se atualizar. O contexto de passagem não foi reenviado; use /resume ou reenvie manualmente.'
+export const CODEX_RELAUNCH_HANDOFF_NOTICE = () =>
+  translate('agentes.codex.passagem')
 
-export const CODEX_RELAUNCH_REQUEST_NOTICE =
-  'O Codex reiniciou após se atualizar. O primeiro pedido não foi reenviado; se ainda precisar, digite-o de novo.'
+export const CODEX_RELAUNCH_REQUEST_NOTICE = () =>
+  translate('agentes.codex.pedido')
 
 /**
  * Começo do aviso do bloco quando o relançamento do Codex não pode retomar a
  * conversa exata e sobe numa conversa nova. O motivo vem logo depois, no
  * texto de `describeAgentResumeForPerson` (sem ID nenhum).
  */
-export const CODEX_RELAUNCH_NEW_CONVERSATION_NOTICE =
-  'O Codex reiniciou após se atualizar numa conversa nova: a anterior não foi retomada.'
+export const CODEX_RELAUNCH_NEW_CONVERSATION_NOTICE = () =>
+  translate('agentes.codex.conversaNova')
 
 /**
  * Por quanto tempo depois do spawn a saída de uma retomada é lida à procura
@@ -269,11 +270,11 @@ const SILENT_EARLY_EXIT_MS = 5000
  */
 const CODEX_BOOT_FAILURE_MS = 10_000
 /** Aviso do bloco reaberto sem a flag de yolo do app (ver `relaunchWithoutDuplicateYolo`). */
-const CODEX_DUPLICATE_YOLO_NOTICE =
-  'O Codex recusou a flag de yolo repetida: já existe outra no comando `codex` do seu sistema (um wrapper ou alias). O Felixo reabriu sem a dele; o modo yolo continua valendo.'
+const CODEX_DUPLICATE_YOLO_NOTICE = () =>
+  translate('agentes.codex.yolo')
 /** Aviso do bloco cujo contexto foi direto no terminal, sem o arquivo temporário. */
-const INLINE_FALLBACK_WARNING =
-  'Arquivo temporário de contexto indisponível; o terminal usou o fallback inline. Para handoffs muito grandes, o limite antigo preserva o começo e o fim e marca o trecho omitido.'
+const INLINE_FALLBACK_WARNING = () =>
+  translate('agentes.codex.fallbackInline')
 /** Quanto da tela entra no registro de diagnóstico: o fim, onde a CLI diz o erro. */
 const BOOT_FAILURE_OUTPUT_CHARS = 2_000
 /** A tela reconhecida, e não um atraso fixo, decide quando o texto pode entrar. */
@@ -1027,7 +1028,7 @@ export class TerminalSessionStore {
     this.notifyOutput(id)
 
     if (!pty) {
-      this.update(session, { activity: 'error', message: 'Bridge PTY indisponível.' })
+      this.update(session, { activity: 'error', message: translate('agentes.terminal.semPonte') })
       return
     }
 
@@ -1280,7 +1281,7 @@ export class TerminalSessionStore {
             // algo mais recente (saída da CLI, exit, dispose); não o sobrescreve.
             this.update(session, {
               activity: 'error',
-              message: result?.message ?? 'Falha ao iniciar o terminal.',
+              message: result?.message ?? translate('agentes.terminal.falhaIniciar'),
             })
           }
         }
@@ -1294,7 +1295,7 @@ export class TerminalSessionStore {
         if (session.snapshot.activity === 'starting') {
           this.update(session, {
             activity: 'error',
-            message: error instanceof Error && error.message ? error.message : 'Falha ao iniciar o terminal.',
+            message: error instanceof Error && error.message ? error.message : translate('agentes.terminal.falhaIniciar'),
           })
         }
       })
@@ -1971,7 +1972,7 @@ export class TerminalSessionStore {
       return { delivered: false, reason: 'no-session' }
     }
     if (containsControlChars(text)) {
-      return { delivered: false, reason: 'rejected', message: 'O texto tem caracteres de controle e não foi digitado.' }
+      return { delivered: false, reason: 'rejected', message: translate('agentes.terminal.controle') }
     }
 
     let outcome: SendTextResult = { delivered: false, reason: 'error' }
@@ -2657,9 +2658,9 @@ export class TerminalSessionStore {
             handoffWithheld,
           )
         : handoffWithheld
-          ? CODEX_RELAUNCH_HANDOFF_NOTICE
+          ? CODEX_RELAUNCH_HANDOFF_NOTICE()
           : session.launchOptions.requestSent && !resumeAgentSession
-            ? CODEX_RELAUNCH_REQUEST_NOTICE
+            ? CODEX_RELAUNCH_REQUEST_NOTICE()
             : undefined
       if (relaunched && warning) {
         this.update(relaunched, { contextWarning: warning })
@@ -2679,7 +2680,7 @@ export class TerminalSessionStore {
     // da saída silenciosa (mais específica) não estiver lá.
     const bootFailureMessage = this.reportCodexBootFailure(session, event)
     const message = silentEarlyExit
-      ? `O comando "${session.command}" encerrou sem produzir saída. Verifique a instalação e a autenticação da CLI.`
+      ? translate('agentes.terminal.semSaida', { command: session.command ?? '' })
       : bootFailureMessage
 
     this.update(session, {
@@ -2731,7 +2732,7 @@ export class TerminalSessionStore {
     this.restart(session.id, { ...session.launchOptions, args: retryArgs })
     const relaunched = this.sessions.get(session.id)
     if (relaunched) {
-      this.update(relaunched, { contextWarning: CODEX_DUPLICATE_YOLO_NOTICE })
+      this.update(relaunched, { contextWarning: CODEX_DUPLICATE_YOLO_NOTICE() })
     }
     return true
   }
@@ -2769,14 +2770,14 @@ export class TerminalSessionStore {
       outputTail: readBuffer(session.terminal).trimEnd().slice(-BOOT_FAILURE_OUTPUT_CHARS),
     })
 
-    const sent = session.args.length > 0 ? session.args.join(' ') : '(nenhum)'
+    const sent = session.args.length > 0 ? session.args.join(' ') : translate('agentes.codex.nenhum')
     const dropped =
       session.droppedYoloFlags.length > 0
-        ? ` O Felixo descartou flag repetida: ${session.droppedYoloFlags.join(', ')}.`
+        ? translate('agentes.codex.flagDescartada', { join: session.droppedYoloFlags.join(', ') })
         : ''
     return (
-      `O Codex encerrou logo ao abrir (código ${event.exitCode}). Argumentos enviados: ${sent}.` +
-      `${dropped} O diagnóstico completo está no log de QA (escopo terminal-launch).`
+      translate('agentes.codex.encerrou', { exitCode: event.exitCode, sent }) +
+      translate('agentes.codex.diagnostico', { dropped })
     )
   }
 
@@ -2955,7 +2956,7 @@ export class TerminalSessionStore {
       // shortcut: se a reconferência sem Enter redigitar e o PTY aceitar depois de uma falha
       // passageira, o aviso não volta; observar essa escrita se isso aparecer.
       const dropInlineWarning = () => {
-        if (!session.disposed && session.snapshot.contextWarning === INLINE_FALLBACK_WARNING) {
+        if (!session.disposed && session.snapshot.contextWarning === INLINE_FALLBACK_WARNING()) {
           this.update(session, { contextWarning: undefined })
         }
       }
@@ -3018,7 +3019,7 @@ export class TerminalSessionStore {
     const kind = isAgentCliCommand(text) ? undefined : contextFileKindForPrompt(text)
     session.initialTextInsertion = createPromptInsertion({
       id: kind === 'handoff' ? 'handoff' : 'initial-context',
-      name: kind === 'handoff' ? 'Passagem de responsabilidade' : 'Contexto inicial',
+      name: kind === 'handoff' ? translate('agentes.terminal.passagemNome') : translate('agentes.terminal.contextoInicial'),
       source: kind ? promptInsertionSourceForContextKind(kind) : 'system',
       content: text,
       combinedNames: [],
@@ -3085,7 +3086,7 @@ export class TerminalSessionStore {
     if (this.watchingContextReads) deliveredFiles.forEach((file) => session.contextUnread.add(file.name))
 
     // Só o aviso desta entrega sai: o do relançamento, posto antes dela, precisa ficar.
-    if (session.snapshot.contextWarning === INLINE_FALLBACK_WARNING) {
+    if (session.snapshot.contextWarning === INLINE_FALLBACK_WARNING()) {
       this.update(session, { contextWarning: undefined })
     }
     return {
@@ -3101,7 +3102,7 @@ export class TerminalSessionStore {
     kind?: ContextFileKind,
     insertion?: PromptInsertion,
   ): string {
-    this.update(session, { contextWarning: INLINE_FALLBACK_WARNING })
+    this.update(session, { contextWarning: INLINE_FALLBACK_WARNING() })
     void Promise.resolve(
       window.felixo?.qaLogger?.log({
         level: 'error',
@@ -3806,9 +3807,9 @@ function withoutSentRequest(options: SessionOptions): SessionOptions {
  */
 function buildRelaunchWithoutResumeWarning(reason: string, handoffWithheld: boolean): string {
   return [
-    CODEX_RELAUNCH_NEW_CONVERSATION_NOTICE,
+    CODEX_RELAUNCH_NEW_CONVERSATION_NOTICE(),
     reason,
-    handoffWithheld ? 'O contexto de passagem também não foi reenviado.' : '',
+    handoffWithheld ? translate('agentes.codex.passagemRetida') : '',
   ]
     .filter(Boolean)
     .join(' ')

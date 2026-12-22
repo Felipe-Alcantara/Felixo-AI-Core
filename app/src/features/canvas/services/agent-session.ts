@@ -7,6 +7,7 @@ import {
   type AgentResumeCapability,
   type AgentResumeMethod,
 } from './agent-resume-capability'
+import { translate } from '../../i18n/i18n-store'
 
 export type AgentSessionReference = {
   version: 1
@@ -280,16 +281,23 @@ const PROVIDER_LABELS: Record<AgentId, string> = {
 }
 
 function providerLabel(provider: string | undefined): string {
-  return provider && provider in PROVIDER_LABELS ? PROVIDER_LABELS[provider as AgentId] : provider || 'outro agente'
+  return provider && provider in PROVIDER_LABELS ? PROVIDER_LABELS[provider as AgentId] : provider || translate('agentes.resume.outroAgente')
 }
 
 /** O limite de cada método que não é pelo ID, completando "O Gemini CLI 0.56.2 …". */
 const METHOD_LIMITS: Record<Exclude<AgentResumeMethod, 'exact-id'>, string> = {
-  'numeric-index':
-    'só garante retomar a conversa mais recente ou pela posição na lista, e a posição muda quando surgem conversas novas',
-  'latest-only': 'só garante retomar a conversa mais recente da pasta, que pode não ser esta',
-  'interactive-only': 'só retoma escolhendo na lista dentro da própria CLI',
-  unsupported: 'não tem um jeito conhecido de voltar a uma conversa',
+  get 'numeric-index'() {
+    return translate('agentes.resume.limiteIndice')
+  },
+  get 'latest-only'() {
+    return translate('agentes.resume.limiteUltima')
+  },
+  get 'interactive-only'() {
+    return translate('agentes.resume.limiteLista')
+  },
+  get unsupported() {
+    return translate('agentes.resume.limiteNenhum')
+  },
 }
 
 /** Por que a versão instalada não retoma pelo ID, sem ID nenhum. */
@@ -298,12 +306,12 @@ function unsupportedSentence(capability: AgentResumeCapability): string {
   const limit = capability.method === 'exact-id' ? METHOD_LIMITS.unsupported : METHOD_LIMITS[capability.method]
   const since = resumeProvenSince(capability.provider)
   if (capability.basis === 'unknown-version' && since) {
-    return `O app não conseguiu ler a versão do ${label} instalado. A retomada pelo ID só foi provada a partir da ${since}, e sem a versão o ${label} ${limit}.`
+    return translate('agentes.resume.versaoIlegivel', { label, since, limit })
   }
   if (capability.basis === 'below-proven' && since) {
-    return `O ${label} ${capability.version} ${limit}; a retomada pelo ID só foi provada a partir da ${since}. Atualize o ${label} para o app voltar direto à conversa.`
+    return translate('agentes.resume.versaoAntiga', { label, version: capability.version ?? '', limit, since })
   }
-  return `O ${label} ${limit}; o app não adivinha.`
+  return translate('agentes.resume.semPrevisao', { label, limit })
 }
 
 type ResumeTextContext = {
@@ -324,44 +332,66 @@ function reasonSentence(reason: AgentResumeReason, plan: AgentResumePlan, contex
   const subject = context.subject ?? 'bloco'
   switch (reason) {
     case 'exact':
-      return 'É a mesma conversa, na mesma pasta e na mesma conta.'
+      return translate('agentes.resume.mesmaConversa')
     case 'fallback':
-      return 'Este bloco não guardou qual conversa estava aberta, então a CLI mostra a lista de conversas desta pasta para você escolher (/resume).'
+      return translate('agentes.resume.semRegistro')
     case 'unsupported':
       return unsupportedSentence(plan.capability)
     case 'cwd-mismatch':
-      return `A conversa foi aberta em ${reference?.cwd ?? 'outra pasta'}, e este ${subject} está em ${cwd ?? 'outra pasta'}. A lista da CLI filtra por pasta, então ela pode não aparecer aqui.`
+      return translate('agentes.resume.outraPasta', { cwd: reference?.cwd ?? translate('agentes.resume.pastaOutra'), subject, cwd2: cwd ?? translate('agentes.resume.pastaOutra') })
     case 'worktree-removed':
-      return `A pasta ${cwd ?? 'da worktree'} não existe mais, então não há onde abrir o agente. O registro da conversa continua salvo. Dá para abrir uma conversa nova no repositório principal, sem isolamento.`
+      return translate('agentes.resume.pastaSumiu', { cwd: cwd ?? translate('agentes.resume.daWorktree') })
     case 'missing-cwd':
-      return `Este ${subject} não tem pasta de trabalho definida, então não dá para confirmar que é a mesma conversa.`
+      return translate('agentes.resume.semPasta', { subject })
     case 'account-mismatch':
-      return `A conversa é de outra conta: retomar aqui abriria o histórico de uma conta na cobrança de outra. Volte o ${subject} para a conta original para retomá-la.`
+      return translate('agentes.resume.outraConta', { subject })
     case 'provider-mismatch':
-      return `A conversa foi aberta no ${providerLabel(reference?.provider)}, e este ${subject} usa ${providerLabel(command)}.`
+      return translate('agentes.resume.outraCli', { providerLabel: providerLabel(reference?.provider), subject, providerLabel2: providerLabel(command) })
     case 'invalid-reference':
-      return 'O registro salvo da conversa não está num formato que o app reconheça. Nada foi apagado.'
+      return translate('agentes.resume.formatoDesconhecido')
     case 'expired':
-      return 'Na última tentativa, a CLI respondeu que essa conversa não existe mais (apagada, arquivada, ou de outra pasta ou conta). O app não repete a mesma retomada.'
+      return translate('agentes.resume.conversaSumiu')
     case 'auth':
       // Não sugere trocar a conta do bloco: a conversa é da conta em que nasceu,
       // e em outra conta a retomada exata passa a ser proibida (outra faixa).
-      return 'Na última tentativa, a CLI pediu login antes de retomar. Faça login na CLI desta conta e tente retomar de novo; o registro da conversa continua salvo.'
+      return translate('agentes.resume.pediuLogin')
   }
 }
 
 const REASON_TITLES: Record<AgentResumeReason, string> = {
-  exact: 'Retomando a conversa anterior',
-  fallback: 'Sem conversa associada',
-  unsupported: 'Retomada pelo ID indisponível nesta versão',
-  'cwd-mismatch': 'A conversa nasceu em outra pasta',
-  'worktree-removed': 'A worktree deste agente foi removida',
-  'missing-cwd': 'Bloco sem pasta de trabalho',
-  'account-mismatch': 'A conversa é de outra conta',
-  'provider-mismatch': 'A conversa é de outro agente',
-  'invalid-reference': 'Registro da conversa ilegível',
-  expired: 'A CLI não encontrou a conversa',
-  auth: 'A CLI pediu login ao retomar',
+  get exact() {
+    return translate('agentes.resume.tituloRetomando')
+  },
+  get fallback() {
+    return translate('agentes.resume.tituloSemConversa')
+  },
+  get unsupported() {
+    return translate('agentes.resume.tituloIndisponivel')
+  },
+  get 'cwd-mismatch'() {
+    return translate('agentes.resume.tituloOutraPasta')
+  },
+  get 'worktree-removed'() {
+    return translate('agentes.resume.tituloWorktree')
+  },
+  get 'missing-cwd'() {
+    return translate('agentes.resume.tituloSemPasta')
+  },
+  get 'account-mismatch'() {
+    return translate('agentes.resume.tituloOutraConta')
+  },
+  get 'provider-mismatch'() {
+    return translate('agentes.resume.tituloOutroAgente')
+  },
+  get 'invalid-reference'() {
+    return translate('agentes.resume.tituloIlegivel')
+  },
+  get expired() {
+    return translate('agentes.resume.tituloNaoEncontrada')
+  },
+  get auth() {
+    return translate('agentes.resume.tituloLogin')
+  },
 }
 
 /**
@@ -384,11 +414,21 @@ export function describeAgentResumeForPerson(
 }
 
 const METHOD_LABELS: Record<AgentResumeMethod, string> = {
-  'exact-id': 'pelo ID da conversa',
-  'numeric-index': 'só pela posição na lista',
-  'latest-only': 'só a mais recente',
-  'interactive-only': 'só pela lista da CLI',
-  unsupported: 'sem retomada',
+  get 'exact-id'() {
+    return translate('agentes.resume.metodoId')
+  },
+  get 'numeric-index'() {
+    return translate('agentes.resume.metodoPosicao')
+  },
+  get 'latest-only'() {
+    return translate('agentes.resume.metodoUltima')
+  },
+  get 'interactive-only'() {
+    return translate('agentes.resume.metodoLista')
+  },
+  get unsupported() {
+    return translate('agentes.resume.metodoNenhum')
+  },
 }
 
 /**
@@ -398,8 +438,8 @@ const METHOD_LABELS: Record<AgentResumeMethod, string> = {
  */
 export function describeAgentResumeCapability(plan: AgentResumePlan): string {
   const { capability, versionChange } = plan
-  const version = capability.version ?? 'versão desconhecida'
-  const recorded = versionChange ? ` (gravada na ${versionChange.from})` : ''
+  const version = capability.version ?? translate('agentes.resume.versaoDesconhecida')
+  const recorded = versionChange ? translate('agentes.resume.gravadaNa', { from: versionChange.from }) : ''
   return `${providerLabel(capability.provider)} ${version}: ${METHOD_LABELS[capability.method]}${recorded}`
 }
 
@@ -414,8 +454,8 @@ export function describeAgentResumeTarget(reference: AgentSessionReference): str
     hour: '2-digit',
     minute: '2-digit',
   })
-  const account = reference.accountId ? 'conta própria' : 'login do sistema'
-  return `${providerLabel(reference.provider)} · ${reference.cwd} · conversa de ${when} · ${account}`
+  const account = reference.accountId ? translate('agentes.resume.contaPropria') : translate('agentes.detalhes.loginSistema')
+  return translate('agentes.resume.alvo', { providerLabel: providerLabel(reference.provider), cwd: reference.cwd, when, account })
 }
 
 /**

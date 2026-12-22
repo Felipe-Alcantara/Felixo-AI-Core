@@ -8,6 +8,7 @@ import { normalizeV2Fields, type AgentPresetV2Fields } from './agent-preset-v2'
 import { AGENT_FOLDERS_MAX, folderRejection, type AgentFolder, type AgentFolderMode } from './agent-folders'
 import { readFrameColor } from '../components/frame-colors'
 import type { FrameColor } from '../types'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Preset de agente: uma configuração salva (CLI, modelo, esforço, fast, yolo,

@@ -319,7 +319,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
         {!model.empty && model.providerSwitchNotice && <p className={`mb-2 ${AVISO}`}>{model.providerSwitchNotice}</p>}
         {!model.empty && (binding.screenOnly || binding.fromSessionFile) && (
           <p role="note" className="mb-2 text-[11px] text-zinc-400">
-            {binding.screenOnly ? SCREEN_ONLY_NOTICE : binding.truncated ? SESSION_FILE_CUT_NOTICE : SESSION_FILE_NOTICE}
+            {binding.screenOnly ? SCREEN_ONLY_NOTICE() : binding.truncated ? SESSION_FILE_CUT_NOTICE() : SESSION_FILE_NOTICE()}
           </p>
         )}
         {model.multipleSessionsNotice && <p className="mb-2 text-[11px] text-zinc-400">{model.multipleSessionsNotice}</p>}

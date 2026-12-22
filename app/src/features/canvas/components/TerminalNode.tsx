@@ -349,7 +349,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
     !hasLiveProcess ||
     window.confirm(t('agentes.gaveta.reiniciarVivo'))
 
-  const restartUnavailable = nodeData.resumeVersionPending ? TERMINAL_RESTART_WAITING_CLI_VERSION : undefined
+  const restartUnavailable = nodeData.resumeVersionPending ? TERMINAL_RESTART_WAITING_CLI_VERSION() : undefined
 
   const restart = () => {
     // Antes da confirmação: não perguntar para depois não fazer nada.
@@ -800,7 +800,7 @@ function ActivityBadge({
     return (
       <span className="felixo-node-activity flex items-center gap-1 text-[11px] font-medium text-(--color-warning)">
         <AlertCircle size={11} />
-        {TERMINAL_RESUME_PENDING_LABEL}
+        {TERMINAL_RESUME_PENDING_LABEL()}
       </span>
     )
   }

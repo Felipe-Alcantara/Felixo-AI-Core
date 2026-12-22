@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * Política do buffer visual do xterm.
  *
@@ -136,19 +137,19 @@ export function terminalScrollbackNotice(
   const replay = formatTerminalScrollbackLines(status.replayLimitChars)
 
   if (status.droppedOutputChars) {
-    return `Parte da saída (${formatTerminalScrollbackLines(status.droppedOutputChars)} caracteres) chegou mais rápido do que o terminal conseguia desenhar e não entrou na tela. Ela está no Histórico arquivado da gaveta.`
+    return translate('agentes.terminal.saidaRapida', { formatTerminalScrollbackLines: formatTerminalScrollbackLines(status.droppedOutputChars) })
   }
 
   if (status.replayTruncated) {
-    return `Ao recriar o terminal (recarregar a janela ou voltar do Chat), só os últimos ${replay} caracteres da saída voltaram para a tela. O começo está no Histórico arquivado da gaveta.`
+    return translate('agentes.terminal.recriado', { replay })
   }
 
   if (status.historyTruncated) {
-    return `Histórico visual no limite de ${limit} linhas: as linhas mais antigas estão saindo da tela, e recriar o terminal (recarregar a janela ou voltar do Chat) traz de volta só os últimos ${replay} caracteres. A saída inteira fica no Histórico arquivado da gaveta por 14 dias; Copiar e Handoff não trazem de volta o que já saiu da tela.`
+    return translate('agentes.terminal.noLimite', { limit, replay })
   }
 
   if (status.nearLimit) {
-    return `Histórico visual perto do limite de ${limit} linhas: ao chegar nele, as linhas mais antigas saem da tela. A saída inteira fica no Histórico arquivado da gaveta por 14 dias.`
+    return translate('agentes.terminal.pertoLimite', { limit })
   }
 
   return undefined

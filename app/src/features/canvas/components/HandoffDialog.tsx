@@ -227,7 +227,7 @@ export function HandoffDialog({
         </p>
         {(screenOnly || fromSessionFile) && (
           <p role="note" className="mb-3 text-[11px] leading-relaxed text-zinc-400">
-            {screenOnly ? SCREEN_ONLY_NOTICE : truncated ? SESSION_FILE_CUT_NOTICE : SESSION_FILE_NOTICE}
+            {screenOnly ? SCREEN_ONLY_NOTICE() : truncated ? SESSION_FILE_CUT_NOTICE() : SESSION_FILE_NOTICE()}
           </p>
         )}
         {reading && (

@@ -1204,7 +1204,7 @@ function TerminalPane({
     }
   }
   const estado = awaitingResumeChoice
-    ? ({ nome: TERMINAL_RESUME_PENDING_LABEL, tom: 'aviso' } as const)
+    ? ({ nome: TERMINAL_RESUME_PENDING_LABEL(), tom: 'aviso' } as const)
     : snapshot?.activity === 'waiting_approval'
       ? ({ nome: waitingLabel(snapshot.blockKind), tom: 'aviso' } as const)
       : { ...ESTADO_DO_AGENTE[snapshot?.activity ?? 'starting'], nome: t(ESTADO_DO_AGENTE[snapshot?.activity ?? 'starting'].nome) }
@@ -1430,7 +1430,7 @@ function TerminalPane({
     <div
       ref={paneRef}
       role={solo ? undefined : 'group'}
-      aria-label={solo ? undefined : `Agente ${title}`}
+      aria-label={solo ? undefined : t('agentes.gaveta.agenteNome', { titulo: title })}
       data-felixo-terminal-pane={sessionId}
       data-felixo-pane-focused={focused ? 'true' : 'false'}
       onKeyDownCapture={(event) => {

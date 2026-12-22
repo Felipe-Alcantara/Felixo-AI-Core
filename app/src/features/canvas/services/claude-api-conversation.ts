@@ -11,6 +11,7 @@ import type {
   ClaudeApiEvent,
   ClaudeApiTranscriptEntry,
 } from '../../shared/types/claude-api'
+import { translate } from '../../i18n/i18n-store'
 
 export type ClaudeApiItem =
   | {
@@ -89,7 +90,7 @@ export function createConversation(): ClaudeApiConversation {
 }
 
 function clip(text: string, max = MAX_ITEM_TEXT): string {
-  return text.length > max ? `${text.slice(0, max)}\n… (texto cortado)` : text
+  return text.length > max ? translate('agentes.api.textoCortado', { slice: text.slice(0, max) }) : text
 }
 
 type NewItem = ClaudeApiItem extends infer T ? (T extends ClaudeApiItem ? Omit<T, 'id'> : never) : never
@@ -127,7 +128,7 @@ export function summarizeToolInput(name: string, input: Record<string, unknown>)
     case 'Agent':
       return str(input.description) || str(input.prompt).slice(0, 120)
     case 'TodoWrite':
-      return 'atualizar a lista de tarefas'
+      return translate('agentes.api.atualizarLista')
     default: {
       const first = Object.values(input).find((value) => typeof value === 'string')
       return typeof first === 'string' ? first.slice(0, 200) : ''
@@ -136,18 +137,25 @@ export function summarizeToolInput(name: string, input: Record<string, unknown>)
 }
 
 const ERROR_TEXT: Record<ClaudeApiErrorKind, string> = {
-  auth: 'A chave de API foi recusada. Confira a chave da conta (remova a conta e crie de novo com a chave certa).',
-  credit:
-    'Sem saldo para esta chave. No Console da Anthropic, confira o saldo e os créditos promocionais da organização.',
-  'rate-limit': 'Limite de requisições da chave atingido. Espere um pouco e tente de novo.',
-  overloaded: 'A API está sobrecarregada agora. Tente de novo em instantes.',
+  get auth() {
+    return translate('agentes.api.chaveRecusada')
+  },
+  get credit() {
+    return translate('agentes.api.semSaldo')
+  },
+  get 'rate-limit'() {
+    return translate('agentes.api.limite')
+  },
+  get overloaded() {
+    return translate('agentes.api.sobrecarga')
+  },
   other: '',
 }
 
 export function describeError(kind: ClaudeApiErrorKind | null, text: string): string {
   const base = kind ? ERROR_TEXT[kind] : ''
-  if (base && text) return `${base}\n\nResposta do Claude Code: ${text}`
-  return base || text || 'O turno terminou com erro.'
+  if (base && text) return translate('agentes.api.respostaClaude', { base, text })
+  return base || text || translate('agentes.api.turnoErro')
 }
 
 function flushStreaming(state: ClaudeApiConversation): ClaudeApiConversation {
@@ -408,7 +416,7 @@ export function conversationFromTranscript(
       state = applyClaudeApiEvent(state, { kind: 'tool-result', toolUseId: entry.toolUseId, isError: entry.isError, text: entry.text })
     }
   }
-  state = push(state, { role: 'notice', text: `Conversa ${claudeSessionId.slice(0, 8)} retomada. A próxima mensagem continua dela.`, tone: 'info' })
+  state = push(state, { role: 'notice', text: translate('agentes.api.retomada', { slice: claudeSessionId.slice(0, 8) }), tone: 'info' })
   return { ...state, status: 'idle' }
 }
 
@@ -416,12 +424,12 @@ export function formatSessionList(
   sessions: { sessionId: string; updatedAt: string; firstPrompt: string; turns: number }[],
   currentId: string | null,
 ): string {
-  if (sessions.length === 0) return 'Nenhuma conversa anterior desta conta neste projeto.'
+  if (sessions.length === 0) return translate('agentes.api.nenhumaAnterior')
   const lines = sessions.map((session, index) => {
     const date = new Date(session.updatedAt)
     const when = Number.isNaN(date.getTime()) ? session.updatedAt : date.toLocaleString('pt-BR')
     const mark = session.sessionId === currentId ? ' (atual)' : ''
-    return `${index + 1}. ${when} · ${session.turns} msg · ${session.firstPrompt || '(sem texto)'}${mark}`
+    return `${index + 1}. ${when} · ${session.turns} msg · ${session.firstPrompt || translate('agentes.api.semTexto')}${mark}`
   })
-  return `Conversas anteriores (use /resume <número>):\n${lines.join('\n')}`
+  return translate('agentes.api.anteriores', { join: lines.join('\n') })
 }

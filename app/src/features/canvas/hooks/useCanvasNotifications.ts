@@ -35,6 +35,7 @@ import {
 } from '../services/desktop-attention'
 import { notificationCategory } from '../terminal/notification-category'
 import type { CanvasNodeData } from '../types'
+import { translate } from '../../i18n/i18n-store'
 
 type CanvasNotificationsOptions = {
   /** O canvas já leu os blocos do disco. */
@@ -126,7 +127,7 @@ export function useCanvasNotifications({
     audio.currentTime = 0
     void audio.play().catch(() => {
       // O Chromium bloqueia o áudio até a pessoa interagir com o app: sem aviso ela liga o som e não sabe por que não toca.
-      reportActionFailure('som-notificacao', 'O som da notificação foi bloqueado pelo sistema. Clique no app e tente de novo.')
+      reportActionFailure('som-notificacao', translate('agentes.avisos.somBloqueado'))
     })
   }, [])
 
