@@ -377,7 +377,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
     // o aviso não reinicia nada, então não pergunta.
     if (terminalResumeActionRelaunches(action) && !confirmRestartOfLiveProcess()) return
     nodeData.onResumeAction?.(id, action)
-    previewRef.current?.focus()
+    previewRef.current?.focus({ preventScroll: true })
   }
 
   const modoDaJanela = useSyncExternalStore(assinarTerminaisEmJanela, terminaisEmJanela).get(id)
@@ -625,7 +625,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
                     if (!confirmRestartOfLiveProcess()) return
                     setResumePickerOpen(false)
                     nodeData.onChooseResumeSession?.(id, session)
-                    previewRef.current?.focus()
+                    previewRef.current?.focus({ preventScroll: true })
                   }}
                 />
               )}

@@ -84,7 +84,7 @@ export function ResumeSessionPicker({ lookup, compact = false, onChoose, onClose
         <button
           type="button"
           onClick={() => {
-            opener?.focus()
+            opener?.focus({ preventScroll: true })
             onClose()
           }}
           className="felixo-btn rounded-sm bg-black/25 px-1.5 py-0.5 text-zinc-100 hover:bg-black/40"
