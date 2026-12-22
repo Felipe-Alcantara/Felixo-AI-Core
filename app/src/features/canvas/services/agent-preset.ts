@@ -764,6 +764,21 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   },
   {
     ...NATIVE_BASE,
+    id: 'native:operador-de-tela',
+    name: 'Operador de tela (avançado)',
+    description: 'Usa o mouse e o teclado em programas sem API. Ex.: “ligue o servidor WebSocket do OBS e me diga a porta”. Instale antes o controle da tela no catálogo de MCPs.',
+    icon: '🖱️',
+    color: 'violet',
+    agentId: 'claude',
+    // A aprovação por programa mora aqui: o servidor não sabe qual janela está na frente.
+    contextPrompt:
+      'Você opera a tela do Windows com o MCP "controle-da-tela". Se houver outro MCP, receita do app ou comando para o pedido, use-os antes da tela. Antes de controlar cada programa, diga qual é e espere o sim. Tire um Snapshot antes de clicar e confira o resultado depois. Nunca digite senha, token ou cartão. Não abra terminal, Executar, Configurações nem o Explorador de Arquivos sem pedir. Antes de Excluir, Confirmar, Comprar, Publicar, Enviar ou Iniciar transmissão, pare e pergunte. Ao terminar, chame ControlStatus com release: true.',
+    skillIds: [],
+    mcpIds: ['controle-da-tela'],
+    requirements: ['mcp:controle-da-tela'],
+  },
+  {
+    ...NATIVE_BASE,
     id: 'native:depurador',
     name: 'Depurador',
     description: 'Vai até a causa raiz: reproduz, isola, prova a hipótese e corrige na camada certa.',

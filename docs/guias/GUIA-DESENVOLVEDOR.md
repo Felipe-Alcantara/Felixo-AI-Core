@@ -1318,7 +1318,7 @@ roda os testes da ferramenta.
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
 instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`,
-`chrome-devtools`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`,
+`chrome-devtools`, `context7`, `controle-da-tela`, `descript`, `elevenlabs`, `excel`, `figma`,
 `firecrawl`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `obs`, `office`,
 `playwright`, `porkbun`, `railway`, `shopify-dev`, `shopify-loja`, `slack`, `stripe`,
 `supabase`, `vercel`, `youtube`, `zapier` e `zernio`; a `filesystem`, a `registro-br`, a `gmail`, a
@@ -1554,6 +1554,16 @@ uv pip compile /tmp/entrada.txt --universal --python-version 3.10 \
 Confira com `node --test electron/services/mcp/mcp-catalog-validator.test.cjs`:
 o teste valida todas as entradas da pasta e a lista de arquivos esperada, que
 precisa ganhar o nome da entrada nova.
+
+A `controle-da-tela` (Windows-MCP) não é entregue crua: depois de instalar, o
+catálogo copia `tela-mcp.cjs` para a pasta do servidor e o agente abre essa
+cópia, no Node do app. Ela deixa um agente por vez (pipe nomeado, solto após 2
+minutos parado), filtra as ferramentas, tira o `save_path` e impõe o ambiente
+(telemetria desligada). A injeção não a entrega a terminal em yolo, e o
+validador recusa uma entrada de `windows-mcp` sem as ferramentas de shell e de
+segredo bloqueadas. Ao subir a versão, leia o diff do pacote antes (ferramentas
+novas, parâmetros que gravam, rede) e gere a árvore de novo com o comando do
+cabeçalho de `controle-da-tela.requisitos.txt`.
 
 ## Como adicionar uma nova CLI/Provider
 

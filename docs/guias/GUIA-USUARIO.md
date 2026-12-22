@@ -1762,6 +1762,34 @@ workspace:** ele precisa permitir o app, e muitos workspaces exigem aprovação.
 - Para revogar, remova o app em **Gerenciar apps** do workspace (ou peça ao
   administrador) e desinstale pelo catálogo.
 
+#### Controle da tela do Windows (avançado)
+
+O agente vê a tela e usa o seu mouse e o seu teclado em programas que não têm
+API nem linha de comando. É o
+[Windows-MCP](https://github.com/CursorTouch/Windows-MCP), da comunidade, só no
+Windows. No catálogo, marque **Mostrar itens avançados**, instale o **Controle
+da tela do Windows** e abra o preset **Operador de tela (avançado)**, por
+exemplo com "ligue o servidor WebSocket do OBS e me diga a porta".
+
+- **Vê tudo o que está na tela** e manda as imagens ao modelo. Feche antes o que
+  for sensível; para experimentar, use o Windows Sandbox.
+- Antes de o agente olhar ou mexer pela primeira vez (e de novo depois que você
+  retoma) aparece um aviso: **Permitir agora** ou **Negar**. Sem resposta e sem
+  você tocar no mouse, ele libera em 10 segundos.
+- Enquanto a IA controla, um aviso fica na tela. **Mexa o mouse** ou aperte
+  **Ctrl+Alt+Shift+Backspace** para retomar. Isso não é barreira de segurança.
+- **Um agente por vez.** O segundo recebe "A tela está com o agente X"; a tela
+  se libera quando o primeiro termina, fecha ou passa 2 minutos sem agir.
+- **Agente em modo yolo não recebe este MCP** (o terminal dele diz por quê). O
+  app olha como o terminal foi aberto: uma CLI que você mesmo configurou para
+  nunca perguntar não é detectada.
+- Só entram as ferramentas de ver e mexer na tela: nada de PowerShell, registro,
+  arquivos, processos, abrir programas ou área de transferência. Com mouse e
+  teclado, porém, o agente alcança o que você alcança.
+- Não há aprovação por programa: o preset manda o agente perguntar antes, mas é
+  uma instrução, não uma trava.
+- No macOS, use o controle de tela do próprio Claude (`/mcp` → `computer-use`).
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às

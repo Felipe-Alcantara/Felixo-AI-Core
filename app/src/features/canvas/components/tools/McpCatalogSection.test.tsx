@@ -39,6 +39,7 @@ const AGENDA = require('../../../../../resources/mcp-catalogo/google-agenda.json
 const CHROME_DEVTOOLS = require('../../../../../resources/mcp-catalogo/chrome-devtools.json') as McpCatalogEntry
 const FIRECRAWL = require('../../../../../resources/mcp-catalogo/firecrawl.json') as McpCatalogEntry
 const SUPABASE = require('../../../../../resources/mcp-catalogo/supabase.json') as McpCatalogEntry
+const CONTROLE_DA_TELA = require('../../../../../resources/mcp-catalogo/controle-da-tela.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
   const items = (): McpCatalogItem[] =>
@@ -666,12 +667,28 @@ describe('catálogo de MCPs (tela)', () => {
     expect(screen.getByText(/Por que não: O seu agente já lê páginas/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Ver e instalar Fetch' })).toBeNull()
 
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mostrar itens avançados/ }))
     await clicar('Ver e instalar Zernio')
     fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
     const instalar = screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar' })
     expect(instalar.disabled).toBe(true)
     fireEvent.click(screen.getByRole('checkbox', { name: /Li as regras legais/ }))
     expect(instalar.disabled).toBe(false)
+  })
+
+  it('controle da tela só aparece a quem pede itens avançados, e a tela diz que o yolo não recebe', async () => {
+    const items = [OBS, CONTROLE_DA_TELA].map((entrada) => ({ entrada, instalado: false, compativel: true }))
+    montar({ list: vi.fn(async () => ({ ok: true, items })) })
+    await act(async () => {})
+    expect(screen.queryByRole('button', { name: 'Ver e instalar Controle da tela do Windows' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Catálogo: Sistema' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mostrar itens avançados/ }))
+    await clicar('Ver e instalar Controle da tela do Windows')
+    const tela = screen.getByRole('group', { name: 'Instalação de Controle da tela do Windows' }).textContent ?? ''
+    for (const trecho of ['senhas', 'não é uma barreira', 'modo yolo não recebe este MCP', 'PowerShell, FileSystem', 'nada é gravado nos arquivos das CLIs']) {
+      expect(tela).toContain(trecho)
+    }
   })
 
   it('item nativo abre a função do app que indica, sem instalar nada', async () => {

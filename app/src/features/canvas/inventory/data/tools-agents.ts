@@ -2289,6 +2289,12 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Nenhuma: só troca a tela.',
       },
       {
+        locator: 'onChange={(event) => setAvancados(event.target.checked)}',
+        kind: 'toggle',
+        effect: 'Caixa "Mostrar itens avançados": os itens avançados (hoje o controle da tela do Windows) ficam fora da lista de saída; o que já está instalado aparece sempre. O controle da tela diz na confiança que agente em yolo não o recebe.',
+        failure: 'Nenhuma: só muda o que a lista mostra.',
+      },
+      {
         locator: 'aria-label={`Ver e instalar ${felixo.nome}`}',
         kind: 'button',
         effect: 'Abre a tela de confiança da entrada; desligado quando a entrada não roda neste sistema.',

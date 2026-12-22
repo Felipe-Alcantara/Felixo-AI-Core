@@ -33,7 +33,11 @@ export function McpCatalogSection() {
   const [draft, setDraft] = useState<McpCatalogItem | null>(null)
   const [notice, setNotice] = useState<string[] | null>(null)
   const open = draft ?? items.find((item) => item.entrada.felixo.id === openId)
-  const categories = [...new Set(items.map((item) => categoryLabel(item.entrada.felixo.categoria)))].sort()
+  // Item avançado só aparece a quem pede (ou já instalou): a lista de partida é a de quem não é técnico.
+  const [avancados, setAvancados] = useState(false)
+  const temAvancado = items.some((item) => item.entrada.felixo.avancado && !item.instalado)
+  const vitrine = items.filter((item) => avancados || item.instalado || !item.entrada.felixo.avancado)
+  const categories = [...new Set(vitrine.map((item) => categoryLabel(item.entrada.felixo.categoria)))].sort()
 
   async function handleUninstall(item: McpCatalogItem) {
     const { nome, id } = item.entrada.felixo
@@ -83,7 +87,7 @@ export function McpCatalogSection() {
           <div key={category}>
             <p className={TITULO}>{category}</p>
             <ul className="mt-2 space-y-1.5" aria-label={`Catálogo: ${category}`}>
-              {items
+              {vitrine
                 .filter((item) => categoryLabel(item.entrada.felixo.categoria) === category)
                 .map((item) => {
                   const { felixo, description } = item.entrada
@@ -155,6 +159,13 @@ export function McpCatalogSection() {
             </ul>
           </div>
         ))
+      )}
+
+      {!open && temAvancado && (
+        <label className="mt-4 flex items-start gap-2 text-xs text-zinc-300">
+          <input type="checkbox" checked={avancados} onChange={(event) => setAvancados(event.target.checked)} className="mt-0.5" />
+          <span>Mostrar itens avançados, que pedem conhecimento técnico</span>
+        </label>
       )}
 
       {!open && (
@@ -313,6 +324,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const semSuporte = felixo.agentes
     ? Object.entries(AGENTES).flatMap(([id, nome]) => (felixo.agentes?.some((agente) => agente.id === id) ? [] : [nome]))
     : []
+  // O processo principal não entrega o controle da tela a agente em yolo (mcp-injection.cjs).
+  const semYolo = felixo.id === 'controle-da-tela' && !uncurated
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const page = [entrada.repository?.url, entrada.websiteUrl].find((url) => url?.startsWith('https://'))
   const [secrets, setSecrets] = useState<Record<string, string>>({})
@@ -505,7 +518,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             </details>
           )}
           <p className="mt-2 text-xs text-(--color-warning)">
-            {felixo.confirmarSempre
+            {semYolo
+              ? 'Agente aberto no modo yolo não recebe este MCP.'
+              : felixo.confirmarSempre
               ? `No Claude, o app faz o agente perguntar antes de cada ferramenta, mesmo no modo yolo.${semSuporte.length < 2 ? ' No Codex e no Gemini em yolo ele não pergunta: abra sem yolo.' : ''}`
               : felixo.exigeConfirmacao
               ? 'No modo yolo as ferramentas que agem fora ficam de fora do agente; sem yolo, a CLI pede a sua confirmação antes de cada uma.'
