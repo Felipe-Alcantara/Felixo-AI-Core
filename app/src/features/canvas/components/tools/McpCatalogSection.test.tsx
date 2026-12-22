@@ -246,6 +246,8 @@ describe('catálogo de MCPs (tela)', () => {
     const login = vi.fn(async () => ({ ok: true, health: { ok: true, message: 'Conectado ao canal FelixoVerse.' } }))
     window.felixo!.youtubeMcp = { login, check: vi.fn(), cancel: vi.fn() }
     await act(async () => {})
+    // Pede um projeto no Google Cloud: fica entre os avançados.
+    await act(async () => void fireEvent.click(screen.getByLabelText(/Mostrar itens avançados/)))
 
     await clicar('Ver e instalar YouTube (seu canal)')
     const tela = screen.getByRole('group', { name: 'Instalação de YouTube (seu canal)' }).textContent ?? ''

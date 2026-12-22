@@ -1434,7 +1434,8 @@ o agente lê vídeos, estatísticas, comentários e o chat da live e, com a sua
 confirmação, envia e edita vídeos, responde e conduz a transmissão. É item avançado:
 pede um projeto seu no Google Cloud, sem terminal.
 
-1. **Configurações → Integrações → Catálogo → YouTube (seu canal) → Ver e instalar**,
+1. **Configurações → Integrações → Catálogo**, marque **Mostrar itens avançados** e abra
+   **YouTube (seu canal) → Ver e instalar**,
    depois **Testar** e **Concluir**.
 2. Abra **Como criar o seu projeto no Google Cloud** e siga os quatro links: criar o
    projeto, ligar a **YouTube Data API v3**, pôr o seu e-mail como usuário de teste e
