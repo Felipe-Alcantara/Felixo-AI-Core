@@ -9,7 +9,7 @@ const { DEFAULT_EXCLUDE_DIRS } = require('./repo-scanner.cjs')
 const {
   createFetchAllSettingsStore,
   normalizeSettings,
-  resolveAnalyzeWorkers,
+  SETTINGS_FILE,
 } = require('./fetch-all-settings.cjs')
 const {
   cacheMatchesRoots,
@@ -24,28 +24,23 @@ function tempDir(prefix) {
 }
 
 test('normalizeSettings aplica os padrões diante de lixo', () => {
-  const settings = normalizeSettings({ scanRoots: [1, '  ', null], analyzeWorkers: 999 })
+  const settings = normalizeSettings({ scanRoots: [1, '  ', null] })
 
   assert.deepEqual(settings.scanRoots, [])
   assert.deepEqual(settings.excludeDirs, DEFAULT_EXCLUDE_DIRS)
   assert.deepEqual(settings.ignoredPaths, [])
-  // Valor inválido volta para o automático (derivado das CPUs na hora de usar).
-  assert.equal(settings.analyzeWorkers, null)
   assert.deepEqual(normalizeSettings(null).excludeDirs, DEFAULT_EXCLUDE_DIRS)
 })
 
-test('análises simultâneas: sem valor salvo, derivadas das CPUs; o valor salvo nunca muda', () => {
-  const automatic = normalizeSettings({})
-  assert.equal(automatic.analyzeWorkers, null)
-  assert.equal(resolveAnalyzeWorkers(automatic, 1), 2)
-  assert.equal(resolveAnalyzeWorkers(automatic, 2), 4)
-  assert.equal(resolveAnalyzeWorkers(automatic, 4), 8)
-  assert.equal(resolveAnalyzeWorkers(automatic, 16), 8)
+test('análises simultâneas não são configuração: o número salvo por versão antiga é descartado', async () => {
+  const configDir = tempDir('felixo-config-')
+  // Versões anteriores gravavam o 8 sozinhas ao salvar raízes ou ignorados, e
+  // esse número vencia o cálculo pelas CPUs.
+  fs.writeFileSync(path.join(configDir, SETTINGS_FILE), JSON.stringify({ analyzeWorkers: 8 }))
 
-  // Quem salvou um número (inclusive o 8 que versões anteriores gravavam
-  // sozinhas) continua com ele, em qualquer máquina.
-  assert.equal(resolveAnalyzeWorkers(normalizeSettings({ analyzeWorkers: 8 }), 2), 8)
-  assert.equal(resolveAnalyzeWorkers(normalizeSettings({ analyzeWorkers: 3 }), 16), 3)
+  const loaded = await createFetchAllSettingsStore({ configDir }).load()
+
+  assert.equal('analyzeWorkers' in loaded, false)
 })
 
 test('normalizeSettings mescla de volta as exclusões padrão perdidas', () => {
@@ -77,7 +72,7 @@ test('o store persiste e relê a configuração já normalizada', async () => {
 
   assert.deepEqual((await store.load()).ignoredPaths, [])
 
-  const saved = await store.save({ ignoredPaths: ['/dados/arquivo-morto'], analyzeWorkers: 4 })
+  const saved = await store.save({ ignoredPaths: ['/dados/arquivo-morto'] })
 
   assert.deepEqual(saved.ignoredPaths, [path.resolve('/dados/arquivo-morto')])
   assert.deepEqual(await store.load(), saved)

@@ -123,8 +123,8 @@ fica em `gpu-preference.json`, no perfil, e é aplicada antes do
   aviso na tela.
 
 Em máquina com até 4 CPUs lógicas o app sugere, uma vez, ligar o Modo
-Performance; nunca liga sozinho e lembra a resposta. Sem valor salvo, as
-análises simultâneas do Fetch All passam a ser 2 por CPU lógica (de 2 a 8).
+Performance; nunca liga sozinho e lembra a resposta. As análises simultâneas
+do Fetch All são 2 por CPU lógica (de 2 a 8), sem campo para mudar.
 Números, limiar e o mapa dos limites internos estão em
 [`docs/projeto/POLITICA-PERFORMANCE.md`](../projeto/POLITICA-PERFORMANCE.md).
 
