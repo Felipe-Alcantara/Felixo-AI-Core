@@ -133,11 +133,13 @@ jobs:
           jq --arg outcome "${{ steps.update.outcome }}" --arg version "${{ steps.update.outputs.version }}" \
             '.scenarios += [{name: "atualizar (@latest)", outcome: $outcome, version: $version}]' result.json > tmp.json && mv tmp.json result.json
 
-      # Downgrade: descobre a penúltima versão publicada (não hardcoded, para
-      # não empedrar o workflow quando a CLI publicar de novo) e confirma que a
-      # versão reportada de fato muda — sem isso o teste "passaria" mesmo que o
-      # downgrade não tivesse efeito nenhum.
-      - name: Downgrade (penúltima versão publicada)
+      # Downgrade: descobre a versão estável logo abaixo da instalada (não
+      # hardcoded, para não empedrar o workflow quando a CLI publicar de novo)
+      # e confirma que a versão reportada de fato muda — sem isso o teste
+      # "passaria" mesmo que o downgrade não tivesse efeito nenhum. A referência
+      # é a instalada, não o fim da lista: a Anthropic publica a versão nova no
+      # canal "next" antes do "latest", e a penúltima vira a própria instalada.
+      - name: Downgrade (versão anterior à instalada)
         id: downgrade
         if: always()
         shell: bash
@@ -147,25 +149,27 @@ jobs:
           # plataforma como versões próprias no mesmo pacote (ex.:
           # "0.155.0-alpha.3-win32-arm64"), fora de ordem cronológica e não
           # instaláveis neste runner — filtra para semver estável (X.Y.Z
-          # puro) antes de escolher a penúltima. O JSON passa por stdin, não
-          # por argumento: embutir a lista inteira num "node -e" estourou o
+          # puro) antes de escolher. O JSON passa por stdin, não por
+          # argumento: embutir a lista inteira num "node -e" estourou o
           # limite de linha de comando no Windows ("Argument list too long").
+          before=$("${{ matrix.cli.bin }}" --version)
           previous=$(npm view "${{ matrix.cli.npmPackage }}" versions --json | node -e "
             let data = ''
             process.stdin.on('data', (chunk) => { data += chunk })
             process.stdin.on('end', () => {
               const v = JSON.parse(data)
-              const stable = (Array.isArray(v) ? v : []).filter((x) => /^\d+\.\d+\.\d+\$/.test(x))
-              console.log(stable.length >= 2 ? stable[stable.length - 2] : '')
+              const installed = process.argv[1].match(/\d+\.\d+\.\d+/)[0]
+              const order = (a, b) => a.localeCompare(b, 'en', { numeric: true })
+              const older = (Array.isArray(v) ? v : []).filter((x) => /^\d+\.\d+\.\d+\$/.test(x) && order(x, installed) < 0)
+              console.log(older.sort(order).pop() || '')
             })
-          ")
+          " "$before")
           echo "target=$previous" >> "$GITHUB_OUTPUT"
           if [ -z "$previous" ]; then
             echo "::warning::sem versão anterior publicada para downgrade — pulando"
             echo "skipped=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          before=$("${{ matrix.cli.bin }}" --version)
           npm install -g "${{ matrix.cli.npmPackage }}@${previous}"
           after=$("${{ matrix.cli.bin }}" --version)
           echo "antes: $before / alvo: $previous / depois: $after"
@@ -182,7 +186,7 @@ jobs:
           outcome="${{ steps.downgrade.outcome }}"
           if [ "${{ steps.downgrade.outputs.skipped }}" = "true" ]; then outcome="skipped"; fi
           jq --arg outcome "$outcome" --arg target "${{ steps.downgrade.outputs.target }}" --arg version "${{ steps.downgrade.outputs.version }}" \
-            '.scenarios += [{name: "downgrade (penúltima versão)", outcome: $outcome, target: $target, version: $version}]' result.json > tmp.json && mv tmp.json result.json
+            '.scenarios += [{name: "downgrade (versão anterior)", outcome: $outcome, target: $target, version: $version}]' result.json > tmp.json && mv tmp.json result.json
 
       - name: Remover
         id: remove
