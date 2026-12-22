@@ -189,6 +189,12 @@ describe('duplicatePresetName', () => {
 })
 
 describe('NATIVE_PRESETS', () => {
+  it('o assistente de navegador pede o MCP do navegador e confirma antes de agir fora', () => {
+    const preset = NATIVE_PRESETS.find((item) => item.id === 'native:assistente-navegador')!
+    expect([preset.agentId, preset.mcpIds, preset.yolo]).toEqual(['codex', ['playwright'], false])
+    expect(preset.contextPrompt).toContain('felixo perguntar')
+  })
+
   it('são válidos como estão, nativos, com ids únicos e prefixados', () => {
     const ids = new Set<string>()
     for (const preset of NATIVE_PRESETS) {
