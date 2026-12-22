@@ -12,6 +12,9 @@
  * - `[saldo]`: falta de créditos (envelope `account_limit`, saída 5);
  * - qualquer outra: gera um PNG de 1 pixel.
  * A primeira consulta ao catálogo falha (prova "Tentar de novo"); as seguintes funcionam.
+ *
+ * As gravações de divulgação (`scripts/midia/`) trocam o PNG, o nome do modelo e a demora por
+ * `FELIXO_DEVTOOLS_FAKE_OPENIA_DEMO={"png":"<caminho>","id":"<dono/modelo>","modelo":"<nome>","esperaMs":<ms>}`.
  */
 
 const fs = require('node:fs')
@@ -33,11 +36,12 @@ const FAKE_MODEL = Object.freeze({
 function createFakeOpenia() {
   let catalogCalls = 0
   let updated = false
+  const demo = JSON.parse(process.env.FELIXO_DEVTOOLS_FAKE_OPENIA_DEMO || 'null')
 
   const fetchCatalog = async () => {
     catalogCalls += 1
     if (catalogCalls === 1) throw new Error('catálogo roteirizado indisponível')
-    return [FAKE_MODEL]
+    return [demo ? { ...FAKE_MODEL, id: demo.id, vendor: demo.id.split('/')[0], name: demo.modelo } : FAKE_MODEL]
   }
 
   const fetchPricing = async () => ({ unit: 'image', minUsd: 0.04, maxUsd: 0.04 })
@@ -60,7 +64,8 @@ function createFakeOpenia() {
       return { started: true, ok: false, exitCode: 5, stdout: JSON.stringify({ version: 1, ok: false, error }) }
     }
     const file = path.join(outputDir, 'imagem-roteirizada.png')
-    fs.writeFileSync(file, PNG_1X1)
+    if (demo) await new Promise((resolve) => setTimeout(resolve, demo.esperaMs))
+    fs.writeFileSync(file, demo ? fs.readFileSync(demo.png) : PNG_1X1)
     return { started: true, ok: true, exitCode: 0, stdout: JSON.stringify({ version: 1, ok: true, outputs: [{ path: file }] }) }
   }
 
