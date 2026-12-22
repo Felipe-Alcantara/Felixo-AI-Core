@@ -13,6 +13,13 @@ const CLAUDE_PERMISSION_MODE_ENV = 'FELIXO_CLAUDE_PERMISSION_MODE'
 const CODEX_FULL_ACCESS_ENV = 'FELIXO_CODEX_FULL_ACCESS'
 const GEMINI_FULL_ACCESS_ENV = 'FELIXO_GEMINI_FULL_ACCESS'
 const DEFAULT_CLAUDE_PERMISSION_MODE = 'bypassPermissions'
+// `coordinatorOnly` é o turno que o app abre sozinho: o orquestrador só responde texto. O Codex não tem
+// como limitar a leitura à pasta (o sandbox read-only lê o disco todo), então perde o shell.
+const CODEX_COORDINATOR_ARGS = [
+  '--config', 'sandbox_mode="read-only"',
+  '--config', 'approval_policy="on-request"',
+  '--config', 'features.shell_tool=false',
+]
 
 /**
  * Modo fast do Codex: `service_tier = "priority"` (o Codex rotula o tier como
@@ -52,7 +59,9 @@ function createCodexConfigOptionArgs(context = {}) {
   const providerModel = getProviderModel(context)
   const reasoningEffort = getReasoningEffort(context, CODEX_REASONING_EFFORTS)
 
-  if (context.confirmSensitiveActions === true) {
+  if (context.coordinatorOnly === true) {
+    args.push(...CODEX_COORDINATOR_ARGS)
+  } else if (context.confirmSensitiveActions === true) {
     // "Confirmar ações sensíveis": o Codex roda na pasta de trabalho e pede
     // aprovação para sair dela (rede, outra pasta, permissão extra). O pedido
     // vai ao chat em vez de ser aprovado sozinho.
@@ -92,12 +101,13 @@ function createModelOptionArgs(context = {}) {
 
 function createGeminiFullAccessArgs(context = {}) {
   // Sem `--yolo`, o Gemini ACP pede permissão a cada ferramenta que muda algo.
-  if (context.confirmSensitiveActions === true) return []
+  if (context.confirmSensitiveActions === true || context.coordinatorOnly === true) return []
   return isGeminiFullAccessEnabled(context) ? ['--yolo'] : []
 }
 
 function createClaudeOptionArgs(context = {}) {
-  const args = []
+  // `--tools` aceita vários valores: fica antes de outra opção, para não engolir o prompt.
+  const args = context.coordinatorOnly === true ? ['--tools', '', '--strict-mcp-config'] : []
   const reasoningEffort = getReasoningEffort(context, CLAUDE_REASONING_EFFORTS)
   const permissionMode = getClaudePermissionMode(context)
 
@@ -115,6 +125,8 @@ function createClaudeOptionArgs(context = {}) {
 }
 
 function getClaudePermissionMode(context = {}) {
+  if (context.coordinatorOnly === true) return 'default'
+
   const value = getTrimmedString(
     context.claudePermissionMode ?? process.env[CLAUDE_PERMISSION_MODE_ENV],
   )
@@ -129,6 +141,8 @@ function getClaudePermissionMode(context = {}) {
 }
 
 function createCodexFullAccessArgs(context = {}) {
+  if (context.coordinatorOnly === true) return [...CODEX_COORDINATOR_ARGS]
+
   return isCodexFullAccessEnabled(context)
     ? ['--dangerously-bypass-approvals-and-sandbox']
     : []

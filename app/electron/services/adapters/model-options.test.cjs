@@ -4,8 +4,10 @@ require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporár
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const {
+  createClaudeOptionArgs,
   createCodexConfigOptionArgs,
   createCodexExecOptionArgs,
+  createGeminiFullAccessArgs,
 } = require('./model-options.cjs')
 
 const contexto = (model) => ({ model })
@@ -48,4 +50,20 @@ test('fast convive com modelo e esforço sem desalinhar os pares --config', () =
     '--config', 'model_reasoning_effort="low"',
     '--config', 'service_tier="priority"',
   ])
+})
+
+test('turno automático do orquestrador nasce sem acesso total e sem ferramentas', () => {
+  const context = { coordinatorOnly: true, claudePermissionMode: 'bypassPermissions', model: {} }
+
+  assert.deepEqual(createClaudeOptionArgs(context), [
+    '--tools', '', '--strict-mcp-config', '--permission-mode', 'default',
+  ])
+  for (const args of [createCodexExecOptionArgs(context), createCodexConfigOptionArgs(context)]) {
+    assert.deepEqual(args, [
+      '--config', 'sandbox_mode="read-only"',
+      '--config', 'approval_policy="on-request"',
+      '--config', 'features.shell_tool=false',
+    ])
+  }
+  assert.deepEqual(createGeminiFullAccessArgs(context), [])
 })

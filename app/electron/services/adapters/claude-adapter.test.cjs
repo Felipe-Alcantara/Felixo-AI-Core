@@ -404,3 +404,13 @@ test('claude adapter parses error result metadata as error', () => {
     httpStatus: 429,
   })
 })
+
+test('claude adapter sem ferramentas não deixa o --tools engolir o prompt', () => {
+  const context = { coordinatorOnly: true, threadId: 'thread-1' }
+
+  for (const { args } of [adapter.getSpawnArgs('Coordene', context), adapter.getPersistentSpawnArgs(context)]) {
+    assert.equal(args.includes('bypassPermissions'), false)
+    assert.deepEqual(args.slice(args.indexOf('--tools'), args.indexOf('--tools') + 3), ['--tools', '', '--strict-mcp-config'])
+  }
+  assert.equal(adapter.getSpawnArgs('Coordene', context).args.at(-1), 'Coordene')
+})

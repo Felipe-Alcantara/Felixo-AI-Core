@@ -126,6 +126,20 @@ function chatMcpContext(cliType, registry) {
   }
 }
 
+/**
+ * Permissões do processo deste pedido. O turno que o app abre sozinho (guarda de delegação ou retorno
+ * dos sub-agentes) só coordena: sem ferramentas, sem MCP, e o que a CLI ainda pedir vai à pessoa.
+ */
+function createSpawnPermissionContext({ role, settings, cliType, registry }) {
+  const coordinatorOnly = role === 'orchestrator'
+  return {
+    coordinatorOnly,
+    // Ligado, Codex App Server e Gemini ACP abrem num modo que pergunta em vez de aprovar sozinhos.
+    confirmSensitiveActions: coordinatorOnly || confirmsSensitiveActions(settings, cliType),
+    ...(coordinatorOnly ? {} : chatMcpContext(cliType, registry)),
+  }
+}
+
 const persistentSessions = createPersistentCliSessionManager({
   cliManager,
   stoppedSessions,
@@ -428,9 +442,12 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
       threadId,
       providerSessionId: threadSession.providerSessionId,
       isContinuation: threadSession.hasStarted,
-      // Com a opção ligada, Codex App Server e Gemini ACP abrem num modo que pergunta.
-      confirmSensitiveActions: confirmsSensitiveActions(orchestratorSettings, cliType),
-      ...chatMcpContext(cliType, mcpRegistry),
+      ...createSpawnPermissionContext({
+        role: orchestrationContext.role,
+        settings: orchestratorSettings,
+        cliType,
+        registry: mcpRegistry,
+      }),
     }
     const executionPlan = createCliExecutionPlan({
       adapter,
@@ -1464,6 +1481,7 @@ module.exports = {
   createOrchestrationStatusResponse,
   createProviderSwitchListResponse,
   createProviderSwitchRecorder,
+  createSpawnPermissionContext,
   createToolLoopLimitMessage,
   createToolLoopProgressState,
   getAdapterSpawnArgs,

@@ -12,6 +12,7 @@ const {
   createOrchestrationStatusResponse,
   createProviderSwitchListResponse,
   createProviderSwitchRecorder,
+  createSpawnPermissionContext,
   createToolLoopLimitMessage,
   createToolLoopProgressState,
   getPersistentCloseLogLevel,
@@ -694,4 +695,19 @@ test('pedido de permissão da CLI: a resposta vai para a sessão persistente, n�
     createProviderSwitchListResponse(runner, sessions).requests.map((item) => item.decisionId),
     [decisionId, 'troca'],
   )
+})
+
+test('turno automático do orquestrador só coordena; o turno da pessoa segue como antes', () => {
+  const registry = { resolve: () => [{ id: 'zap', transporte: 'http', url: 'http://127.0.0.1:1/mcp', cabecalhos: {}, secretValues: {} }] }
+
+  const automatico = createSpawnPermissionContext({ role: 'orchestrator', settings: {}, cliType: 'gemini-acp', registry })
+  // confirmSensitiveActions: sem ele, a sessão persistente aprova sozinha o que o Codex e o Gemini pedirem.
+  assert.deepEqual(automatico, { coordinatorOnly: true, confirmSensitiveActions: true })
+
+  for (const role of [undefined, 'agent']) {
+    const comum = createSpawnPermissionContext({ role, settings: {}, cliType: 'gemini-acp', registry })
+    assert.equal(comum.coordinatorOnly, false)
+    assert.equal(comum.confirmSensitiveActions, false)
+    assert.equal(comum.mcpServers.length, 1)
+  }
 })
