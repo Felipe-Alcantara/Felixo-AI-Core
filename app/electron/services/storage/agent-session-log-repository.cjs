@@ -1,6 +1,8 @@
 'use strict'
 
+const fs = require('node:fs')
 const path = require('node:path')
+const { execFileSync } = require('node:child_process')
 const { randomUUID } = require('node:crypto')
 const { buildSessionReport, formatSessionReportMarkdown } = require('./agent-session-report.cjs')
 
@@ -17,7 +19,7 @@ const BUCKETS = {
 }
 const CSV_COLUMNS = [
   'id', 'agent', 'model', 'effort', 'fast', 'settings_from_launch', 'account_id', 'project', 'user_id', 'responsible',
-  'started_at', 'ended_at', 'ended_reason', 'wall_ms', 'active_ms', 'interactions',
+  'started_at', 'ended_at', 'ended_reason', 'result', 'wall_ms', 'active_ms', 'interactions',
   'interactions_manual', 'interactions_catalog', 'interactions_context',
 ]
 // Origem da inserção (prompt-insertion.ts) -> tipo. Catálogo é o que a pessoa escolheu pronto no app.
@@ -85,8 +87,8 @@ function interactionIdentity(insertion) {
 const NO_RESPONSIBLE = 'Sem responsável'
 
 /**
- * Resumo do período por pessoa, só com o que o registro guarda: sessões, interações, tempo ativo
- * e como cada sessão terminou. Resultado de tarefa e aprovação pendente não são registrados.
+ * Resumo do período por pessoa, só com o que o registro guarda: sessões, interações, tempo ativo,
+ * como cada sessão terminou e o assunto do último commit. Aprovação pendente não é registrada.
  */
 function summarizeSessions(sessions) {
   const people = new Map()
@@ -106,8 +108,11 @@ function summarizeSessions(sessions) {
     if (s.ended_reason === 'app_closed') person.interrupted += 1
     if (s.interactions === 0) person.idle += 1
     const key = `${s.agent ?? '?'}|${s.model ?? ''}`
-    const agent = person.agents.get(key) ?? { agent: s.agent, model: s.model, sessions: 0, changed: 0, interactions: 0, active_ms: 0 }
+    const agent = person.agents.get(key) ?? { agent: s.agent, model: s.model, sessions: 0, changed: 0, interactions: 0, active_ms: 0, results: [], no_result: 0 }
     agent.sessions += 1
+    if (!s.result) agent.no_result += 1
+    // Sessões na mesma pasta podem cair no mesmo commit: a frase aparece uma vez.
+    else if (!agent.results.includes(s.result)) agent.results.push(s.result)
     if (s.settings_from_launch === 0) agent.changed += 1
     agent.interactions += s.interactions
     agent.active_ms += s.active_ms
@@ -131,6 +136,30 @@ function csvCell(value) {
   return /[",\r\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe
 }
 
+// Sem `.git` acima não há o que ler, e o `git` nem é chamado (no Mac sem ele, chamar abre um instalador).
+function insideRepository(dir) {
+  return fs.existsSync(path.join(dir, '.git')) || (path.dirname(dir) !== dir && insideRepository(path.dirname(dir)))
+}
+
+/**
+ * Assunto do último commit feito nesta pasta desde `since`. Sai do reflog, então o que chegou por
+ * pull ou clone não conta. Vazio quando não há commit, repositório ou git.
+ * shortcut: git síncrono no processo principal (até 2 s por sessão que termina); se o fechamento
+ * com muitos agentes ficar lento, ler em segundo plano durante a sessão.
+ */
+function lastCommitSubject(cwd, since) {
+  if (!cwd || !insideRepository(cwd)) return ''
+  try {
+    return execFileSync(
+      'git',
+      ['log', '--walk-reflogs', '--grep-reflog=^commit', '-1', '--no-show-signature', `--since=${since}`, '--format=%s'],
+      { cwd, encoding: 'utf8', timeout: 2000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
+    )
+  } catch {
+    return ''
+  }
+}
+
 function createAgentSessionLogRepository(database, { now = () => new Date(), userId = 'local' } = {}) {
   const connection = database?.connection ?? database
   if (!connection || typeof connection.prepare !== 'function') {
@@ -141,9 +170,21 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
   // Linha aberta -> última inserção contada: o app repete o Enter quando ele se perde.
   const lastInsertion = new Map()
   const iso = () => now().toISOString()
+  // Id da sessão aberta -> pasta e início. Só em memória: o banco guarda apenas o nome da pasta.
+  const folders = new Map()
+
+  /** Grava o que a sessão entregou; chamado uma vez, quando ela termina. */
+  function saveResult(id) {
+    const folder = folders.get(id)
+    if (!folder) return
+    folders.delete(id)
+    const result = cleanLabel(lastCommitSubject(folder.cwd, folder.since), 200)
+    connection.prepare('UPDATE agent_sessions SET result = ? WHERE id = ?').run(result, id)
+  }
 
   function endRow(id, reason) {
     lastInsertion.delete(id)
+    saveResult(id)
     connection
       .prepare('UPDATE agent_sessions SET ended_at = ?, ended_reason = ? WHERE id = ? AND ended_at IS NULL')
       .run(iso(), reason, id)
@@ -155,6 +196,7 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
       if (open.has(sessionId)) endRow(open.get(sessionId), 'exit')
       const id = randomUUID()
       const launch = parseLaunchArgs(args)
+      const startedAt = iso()
       connection
         .prepare(
           `INSERT INTO agent_sessions
@@ -163,10 +205,11 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
         )
         .run(
           id, sessionId, agentFromCommand(command, providerId), providerId ?? null, launch.model, launch.effort,
-          launch.fast ? 1 : 0, accountId ?? null, cwd ? path.basename(String(cwd)) : null, userId, iso(),
+          launch.fast ? 1 : 0, accountId ?? null, cwd ? path.basename(String(cwd)) : null, userId, startedAt,
           cleanLabel(responsible, 60),
         )
       open.set(sessionId, id)
+      folders.set(id, { cwd: cwd ? String(cwd) : null, since: startedAt })
       return id
     },
     interaction(sessionId, chars, insertion) {
@@ -228,6 +271,7 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
     },
     /** Fecha o que ficou aberto (app fechado ou caído) e poda o que passou da retenção. */
     closeOpen(reason = 'app_closed') {
+      for (const id of open.values()) saveResult(id)
       open.clear()
       lastInsertion.clear()
       const info = connection
@@ -269,7 +313,7 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
           id: row.id, agent: row.agent, model: row.model, effort: row.effort, fast: row.fast,
           settings_from_launch: row.settings_from_launch,
           account_id: row.account_id, project: row.project, user_id: row.user_id, responsible: row.responsible ?? null,
-          started_at: row.started_at, ended_at: row.ended_at, ended_reason: row.ended_reason,
+          started_at: row.started_at, ended_at: row.ended_at, ended_reason: row.ended_reason, result: row.result ?? null,
           wall_ms: Math.max(0, end - Date.parse(row.started_at)), active_ms: active, interactions: times.length,
           interactions_manual: kinds.manual, interactions_catalog: kinds.catalog, interactions_context: kinds.context,
           prompts: [...prompts.values()],

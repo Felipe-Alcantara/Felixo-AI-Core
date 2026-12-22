@@ -7,8 +7,8 @@ import { AgentDailySummary } from './AgentDailySummary'
 
 instalarShimsDeLayout()
 
-const agente = (agent: string, model: string, interactions: number) => ({
-  agent, model, sessions: 1, changed: 0, interactions, active_ms: 60_000,
+const agente = (agent: string, model: string, interactions: number, results: string[] = [], no_result = 0) => ({
+  agent, model, sessions: 1, changed: 0, interactions, active_ms: 60_000, results, no_result,
 })
 const dailySummary = vi.fn()
 const exportar = vi.fn()
@@ -55,6 +55,26 @@ const exportarRegistro = async () => {
 }
 
 describe('aba Resumo: totais e exportação', () => {
+  it('mostra por agente as últimas entregas e quantas sessões ficaram sem resultado', async () => {
+    const entregas = Array.from({ length: 7 }, (_, i) => `feat: entrega ${i + 1}`)
+    dailySummary.mockResolvedValue({
+      ok: true,
+      summary: {
+        generatedAt: '', from: null, to: null, sessions: 9,
+        people: [{
+          responsible: 'Ana', sessions: 9, interactions: 5, active_ms: 0, wall_ms: 0, open: 0, interrupted: 0, idle: 0,
+          agents: [agente('claude', 'opus', 3, entregas), agente('codex', 'gpt', 2, [], 2)],
+        }],
+      },
+    })
+    render(<AgentDailySummary />)
+    await esperar()
+    expect(screen.getByText('feat: entrega 7')).toBeTruthy()
+    expect(screen.queryByText('feat: entrega 2')).toBeNull()
+    expect(screen.getByText('2 entrega(s) anterior(es) na exportação')).toBeTruthy()
+    expect(screen.getByText('sem resultado registrado: 2 sessão(ões)')).toBeTruthy()
+  })
+
   it('mostra os totais dos dois agentes e exporta o período e o formato escolhidos', async () => {
     render(<AgentDailySummary />)
     await esperar()

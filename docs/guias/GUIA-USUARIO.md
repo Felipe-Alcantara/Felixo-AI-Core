@@ -381,8 +381,15 @@ do bloco, valendo a partir do próximo reinício dele. Blocos sem responsável
 aparecem no fim, como "Sem responsável". O resumo só lê o registro de sessões,
 que guarda metadados (nunca o que foi digitado), só é montado quando você abre a
 aba, troca o período ou a data ou clica em **Atualizar**, e nada dele sai do app
-sozinho. O resultado das tarefas e as aprovações pendentes ainda não são
-registrados, então não aparecem.
+sozinho. As aprovações pendentes ainda não são registradas, então não aparecem.
+
+**O que cada agente entregou.** Quando uma sessão termina (ou o app fecha), o app
+guarda o assunto do último commit feito na pasta do bloco enquanto a sessão esteve
+aberta. O que chegou por `pull` não conta. O **Resumo** mostra, por agente, as
+cinco últimas entregas do período, e a exportação traz todas (coluna `result`).
+Sessão sem commit, pasta sem Git ou sessão ainda aberta contam como "sem resultado
+registrado". Como o que vale é o commit da pasta, dois agentes trabalhando na mesma
+pasta podem mostrar a mesma frase.
 
 **Exportar o registro.** No fim da mesma aba, escolha o **Formato** e clique em
 **Exportar registro**: o app pergunta onde salvar. O arquivo cobre o período

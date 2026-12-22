@@ -24,6 +24,8 @@ const FORMATS = [
   { value: 'csv', label: 'CSV (planilha)' },
   { value: 'json', label: 'JSON' },
 ]
+// Num mês ou ano as entregas passam de centenas: a tela mostra as últimas, a exportação traz todas.
+const SHOWN_RESULTS = 5
 const DATE_INPUT = 'rounded-sm border border-white/10 bg-black/20 px-1.5 py-0.5 text-[11px] text-zinc-200'
 const ACTION = 'felixo-btn flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] text-zinc-300 hover:bg-white/6 disabled:opacity-50'
 
@@ -281,6 +283,15 @@ export function AgentDailySummary() {
                       {agent.agent ?? 'agente'}
                       {agent.model ? ` · ${agent.model}` : ''}: {agent.sessions} sessão(ões), {agent.interactions} interação(ões)
                       {agent.changed > 0 && `, ${agent.changed} com modelo ou esforço trocado`}
+                      <ul className="ml-3 break-words text-zinc-400">
+                        {agent.results.length > SHOWN_RESULTS && (
+                          <li>{agent.results.length - SHOWN_RESULTS} entrega(s) anterior(es) na exportação</li>
+                        )}
+                        {agent.results.slice(-SHOWN_RESULTS).map((result) => (
+                          <li key={result}>{result}</li>
+                        ))}
+                        {agent.no_result > 0 && <li>sem resultado registrado: {agent.no_result} sessão(ões)</li>}
+                      </ul>
                     </li>
                   ))}
                 </ul>
@@ -309,7 +320,8 @@ export function AgentDailySummary() {
       </div>
       {bounds && <SessionReport key={`${bounds.from}|${bounds.to}`} {...bounds} />}
       <p className="text-[10px] text-zinc-500">
-        O registro guarda só metadados: o resultado das tarefas e aprovações pendentes não aparecem aqui.
+        O resultado é o último commit feito na pasta durante a sessão; agentes na mesma pasta podem repetir. O texto
+        dos prompts não é guardado, e as aprovações pendentes não aparecem aqui.
       </p>
     </div>
   )

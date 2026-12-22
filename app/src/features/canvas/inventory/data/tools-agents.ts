@@ -1486,7 +1486,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/AgentDailySummary.tsx`,
     states: {
-      normal: 'Seletores de período (dia, semana de segunda a domingo, mês, ano ou De / até; padrão dia) e data (padrão hoje; no De / até, as duas), o total do período e, por pessoa responsável, sessões, interações, tempo ativo, o que cada agente/modelo fez e uma linha "Atenção" (abertas, interrompidas pelo fechamento do app, sem interação); quem não tem responsável fica no fim como "Sem responsável"; no fim, formato (CSV ou JSON), "Exportar registro" e "Gerar relatório" (texto com horas ativas, pausas de mais de 30 min e tempo por frente, com Copiar e Salvar); trocar o período descarta o relatório gerado',
+      normal: 'Seletores de período (dia, semana de segunda a domingo, mês, ano ou De / até; padrão dia) e data (padrão hoje; no De / até, as duas), o total do período e, por pessoa responsável, sessões, interações, tempo ativo, o que cada agente/modelo fez (com as 5 últimas entregas, que são assuntos de commit, e quantas sessões ficaram "sem resultado registrado") e uma linha "Atenção" (abertas, interrompidas pelo fechamento do app, sem interação); quem não tem responsável fica no fim como "Sem responsável"; no fim, formato (CSV ou JSON), "Exportar registro" e "Gerar relatório" (texto com horas ativas, pausas de mais de 30 min e tempo por frente, com Copiar e Salvar); trocar o período descarta o relatório gerado',
       loading: '"Carregando o resumo…" até a primeira resposta; o ícone do Atualizar gira',
       empty: '"Nenhuma sessão de agente registrada neste período."; a linha do total some',
       error: 'Mensagem role=alert: data inválida, "Este resumo só funciona no app desktop.", recusa do main ou "Não foi possível falar com o processo principal."; a falha da exportação aparece ao lado do botão, e o sucesso como "Registro exportado." (role=status)',
@@ -1545,7 +1545,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         test: { file: 'src/features/canvas/components/tools/AgentDailySummary.test.tsx' },
       },
     ],
-    persistence: ['processo principal: SQLite agent_sessions (coluna responsible, migração 026); a aba só lê; os únicos arquivos gravados são o da exportação e o do relatório, onde a pessoa escolher'],
+    persistence: ['processo principal: SQLite agent_sessions (colunas responsible, migração 026, e result, migração 031, preenchida ao fim da sessão com o assunto do último commit feito na pasta); a aba só lê; os únicos arquivos gravados são o da exportação e o do relatório, onde a pessoa escolher'],
     ipc: ['agent-session-log:daily-summary', 'agent-session-log:export', 'agent-session-log:report', 'files:save-text'],
     dependsOn: [
       'window.felixo.agentSessionLog.dailySummary',
@@ -1565,7 +1565,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     gaps: [
       {
-        what: 'O registro só guarda metadados: resultado das tarefas, problemas de conteúdo e aprovações pendentes não aparecem no resumo; o botão Atualizar não é clicado em teste, o diálogo de salvar é simulado e a aba não foi aberta no app',
+        what: 'O resultado é o assunto do último commit feito na pasta, então agentes na mesma pasta podem repetir a frase; problemas de conteúdo e aprovações pendentes não aparecem no resumo; o botão Atualizar não é clicado em teste, o diálogo de salvar é simulado e a aba não foi aberta no app',
         risk: 'médio',
         task: '41c91f95-497e-81f9-9edf-eb89e07ee070',
       },

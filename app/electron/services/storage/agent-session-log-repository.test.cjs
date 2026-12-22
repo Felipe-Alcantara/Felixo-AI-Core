@@ -6,8 +6,10 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { execFileSync } = require('node:child_process')
 const { createStorageDatabase } = require('./sqlite-database.cjs')
 const { createAgentSessionLogRepository, parseLaunchArgs } = require('./agent-session-log-repository.cjs')
+const { removeTreeSync } = require('../../../scripts/build-output.cjs')
 
 function hasNodeSqlite() {
   try {
@@ -132,6 +134,64 @@ test(
     } finally {
       database.close?.()
       fs.rmSync(databaseDir, { recursive: true, force: true })
+    }
+  },
+)
+
+test(
+  'resultado da sessao: ultimo commit feito na pasta enquanto ela durou, nunca o texto do prompt',
+  { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
+  () => {
+    const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-log-'))
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-repo-'))
+    const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-plain-'))
+    const git = (args, env) => execFileSync(
+      'git',
+      ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
+      { cwd: folder, stdio: 'ignore', env: { ...process.env, ...env } },
+    )
+    const commit = (subject, env) => git(['commit', '--allow-empty', '-m', subject], env)
+    const database = createStorageDatabase({ databaseDir })
+    const repo = createAgentSessionLogRepository(database)
+    const start = (sessionId, cwd) => repo.start({ sessionId, command: 'claude', args: ['texto-do-prompt'], cwd })
+
+    try {
+      git(['init'])
+      commit('feat: entrega antiga', { GIT_COMMITTER_DATE: '2020-01-01T00:00:00Z' })
+
+      start('sem-commit', folder)
+      repo.interaction('sem-commit', 40, { source: 'catalog', id: 'p1', name: 'Revisão', text: 'texto-do-prompt', timestamp: 1 })
+      repo.end('sem-commit')
+
+      fs.mkdirSync(path.join(folder, 'sub'))
+      start('com-commit', path.join(folder, 'sub'))
+      commit('feat: primeira entrega')
+      commit('feat: segunda entrega')
+      repo.end('com-commit')
+
+      start('sem-git', plain)
+      repo.end('sem-git')
+      start('sem-pasta', undefined)
+      repo.end('sem-pasta')
+
+      // App fechado com a sessão aberta: o resultado também é gravado.
+      start('aberta', folder)
+      commit('fix: entrega antes de fechar o app')
+      assert.equal(repo.closeOpen('app_closed'), 1)
+
+      assert.deepEqual(repo.listSessions().map((s) => s.result), [
+        null, 'feat: segunda entrega', null, null, 'fix: entrega antes de fechar o app',
+      ])
+      const [agent] = repo.dailySummary().people[0].agents
+      assert.deepEqual(agent.results, ['feat: segunda entrega', 'fix: entrega antes de fechar o app'])
+      assert.equal(agent.no_result, 3)
+      assert.match(repo.exportPeriod({ format: 'csv' }), /,feat: segunda entrega,/)
+
+      const stored = ['agent_sessions', 'agent_interactions'].map((t) => database.connection.prepare(`SELECT * FROM ${t}`).all())
+      assert.doesNotMatch(JSON.stringify(stored) + repo.exportPeriod(), /texto-do-prompt/)
+    } finally {
+      database.close?.()
+      for (const dir of [databaseDir, folder, plain]) removeTreeSync(dir)
     }
   },
 )

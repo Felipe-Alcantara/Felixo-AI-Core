@@ -17,7 +17,18 @@ export type AgentDailySummaryData = {
     /** Sem nenhuma interação. */
     idle: number
     /** Por agente e modelo que a CLI usou; `changed` conta as sessões com troca no meio. */
-    agents: Array<{ agent: string | null; model: string | null; sessions: number; changed: number; interactions: number; active_ms: number }>
+    agents: Array<{
+      agent: string | null
+      model: string | null
+      sessions: number
+      changed: number
+      interactions: number
+      active_ms: number
+      /** Assuntos de commit entregues, sem repetir, do mais antigo ao mais novo. */
+      results: string[]
+      /** Sessões sem commit na pasta (ou ainda abertas). */
+      no_result: number
+    }>
   }>
 }
 
