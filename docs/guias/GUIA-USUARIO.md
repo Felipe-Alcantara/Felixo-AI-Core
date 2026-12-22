@@ -856,6 +856,31 @@ Como cada sistema escolhe a placa:
   efeito. Automático e Integrada continuam disponíveis.
 - Em outros sistemas a opção aparece desligada, com o motivo.
 
+### Pastas do agente
+
+Para um agente Claude, Codex ou Gemini usar pastas além da pasta do projeto, abra o
+botão **Agente**, use **Adicionar pasta** em **Pastas que este agente pode usar** e
+escolha **Só ler** ou **Ler e alterar** em cada uma (até 10). Sem pasta na lista, o
+agente não ganha acesso nenhum a mais. O agente recebe a lista no contexto inicial.
+Isto faz o papel do MCP **Filesystem**, sem instalar nada.
+
+O que **Só ler** garante muda de CLI para CLI:
+
+- **Claude:** bloqueia a edição pelas ferramentas de arquivo, mas não um script que
+  o agente rode.
+- **Codex:** vale para pasta fora da pasta do projeto: ele lê e não grava sem pedir
+  a sua aprovação.
+- **Gemini:** é só um pedido ao agente; o app não consegue impedir a alteração.
+
+Com **Yolo** ligado, a lista não protege nada: o agente alcança tudo o que o seu
+usuário alcança. Não são aceitas a raiz do disco, pastas do sistema nem pastas de
+rede. Uma pasta que sumiu não é liberada, e o terminal avisa.
+
+O app não lembra as pastas entre uma abertura e outra. Para guardá-las, salve um
+**preset** (**Salvar como preset**, ou **Editar** em **Presets de agente**). O
+arquivo exportado não leva os caminhos, só quantas pastas o preset usa e o acesso
+de cada uma: ao importar, o app abre a edição para você escolher as suas.
+
 ### MCPs dos agentes
 
 Um MCP é um conector que deixa o agente usar outro programa ou serviço. O que
@@ -1801,7 +1826,7 @@ Em **Presets de agente**, **Abrir agente** inicia um agente com a receita. Na ed
 
   A lista casa o texto do comando (`git push`, `gh pr merge`, `npm publish`, `deploy`, `rm`, `Remove-Item`…) e o nome das ferramentas MCP (enviar, publicar, apagar, comprar, gerar). **Não é uma trava de segurança**: um script, `bash -c`, o caminho completo do programa, o navegador ou outro agente que este peça para abrir passam sem a pergunta.
 
-Um preset importado de arquivo **nunca chega com o Yolo ligado**: o arquivo pode ter vindo de outra pessoa. Se ele pedia acesso total, a tela avisa; para ligar, use **Editar**. A conta do GitHub e a pasta também não vêm do arquivo. A lista mostra **Yolo** nos seus presets que abrem com acesso total, inclusive nos que você importou antes desta proteção: confira-os.
+Um preset importado de arquivo **nunca chega com o Yolo ligado**: o arquivo pode ter vindo de outra pessoa. Se ele pedia acesso total, a tela avisa; para ligar, use **Editar**. A conta do GitHub, a pasta padrão e as [pastas liberadas](#pastas-do-agente) também não vêm do arquivo. A lista mostra **Yolo** nos seus presets que abrem com acesso total, inclusive nos que você importou antes desta proteção: confira-os.
 
 Escolher uma ferramenta abre o painel correspondente. **Buscar**, **Notificações**, **Ajuda** e **Configurações** não ficam nessa seção: são botões da faixa de ícones à esquerda da barra, onde também estão **Chat** e um atalho para **Projetos**. Se as configurações de **Agente** ou **Notificações** também estiverem abertas, elas se deslocam para a coluna seguinte para não cobrir as opções de Ferramentas. A barra pode ser recolhida; nesse estado, a faixa de ícones continua visível, com as notificações e o botão **Expandir sidebar**.
 

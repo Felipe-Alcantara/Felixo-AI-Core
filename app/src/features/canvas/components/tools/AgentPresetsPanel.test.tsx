@@ -30,6 +30,51 @@ describe('importar preset (tela)', () => {
   })
 })
 
+describe('pastas do preset (tela)', () => {
+  it('ao importar um preset que usa pastas, abre a edição e pede as pastas', async () => {
+    const presets = new Map<string, object>()
+    window.felixo = {
+      agentPresets: {
+        list: vi.fn(async () => ({ ok: true, presets: [...presets.values()] })),
+        save: vi.fn(async (preset: { id: string }) => (presets.set(preset.id, preset), { ok: true, preset })),
+        delete: vi.fn(),
+      },
+      fetchAll: { pickRoots: vi.fn(async () => ({ ok: true, paths: ['/srv/fotos'] })) },
+    } as unknown as typeof window.felixo
+    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} />)
+    const conteudo = JSON.stringify({
+      format: 'felixo-agent-preset',
+      version: 2,
+      preset: { name: 'Com pastas', agentId: 'claude', pedePastas: ['leitura', 'escrita'] },
+    })
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Importar preset de agente'), { target: { files: [{ size: conteudo.length, text: async () => conteudo }] } })
+    })
+
+    expect(screen.getByRole('status').textContent).toContain('Ele usa 2 pastas (1 só para ler, 1 para ler e alterar)')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Adicionar pasta' }))
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    })
+
+    expect([...presets.values()]).toMatchObject([{ name: 'Com pastas', pastas: [{ path: '/srv/fotos', mode: 'leitura' }] }])
+    expect(screen.getByText(/1 pasta\(s\)/)).toBeTruthy()
+  })
+
+  it('preset com pastas e Yolo avisa que a lista não protege, antes do Abrir agente', async () => {
+    const preset = { id: 'preset-1', name: 'Solto', agentId: 'claude', yolo: true, pastas: [{ path: '/srv/fotos', mode: 'leitura' }] }
+    window.felixo = {
+      agentPresets: { list: vi.fn(async () => ({ ok: true, presets: [preset] })), save: vi.fn(), delete: vi.fn() },
+    } as unknown as typeof window.felixo
+    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} />)
+
+    const linha = (await screen.findByText('Solto')).closest('li') as HTMLElement
+    expect(within(linha).getByText('Com Yolo, a lista de pastas não protege nada.')).toBeTruthy()
+  })
+})
+
 describe('prompts que o arquivo do preset não leva (tela)', () => {
   const PROPRIO = { id: 'automation-1', name: 'Meu roteiro', description: '', prompt: 'texto', scope: 'chat' }
 

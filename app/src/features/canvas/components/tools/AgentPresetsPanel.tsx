@@ -36,10 +36,12 @@ import {
 } from '../frame-colors'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { McpPicker } from '../McpPicker'
+import { AgentFoldersField } from '../AgentFoldersField'
+import { receivesFolders } from '../../services/agent-folders'
 import type { CanvasSkill } from '../../types'
 import type { AutomationDefinition } from '../../../shared/types/automations'
 import { loadCatalogPrompts } from '../../hooks/usePresetLaunch'
-import { findLocalPrompts, findMissingPromptIds, presetAllowsYolo } from '../../services/preset-launch'
+import { findLocalPrompts, findMissingPromptIds, isQuickQuestionPreset, presetAllowsYolo } from '../../services/preset-launch'
 import { PresetV2Editor } from './PresetV2Editor'
 
 type Props = {
@@ -157,7 +159,15 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
     const falta = faltam
       ? `, mas ${faltam === 1 ? 'falta 1 prompt. Peça o arquivo' : `faltam ${faltam} prompts. Peça os arquivos`} .md a quem mandou e use "Importar .md" em Prompts.`
       : '.'
-    flash('ok', `Preset "${result.preset.name}" importado${falta}${aviso}`)
+    // As pastas não vêm no arquivo: abre a edição para a pessoa escolher as dela.
+    const modos = receivesFolders(result.preset.agentId) ? result.pedePastas : []
+    const ler = modos.filter((modo) => modo === 'leitura').length
+    const acessos = [ler ? `${ler} só para ler` : '', modos.length - ler ? `${modos.length - ler} para ler e alterar` : ''].filter(Boolean).join(', ')
+    const pastas = modos.length
+      ? ` Ele usa ${modos.length === 1 ? '1 pasta' : `${modos.length} pastas`} (${acessos}): escolha em "Pastas que este agente pode usar" e salve.`
+      : ''
+    if (pastas) setDraft(result.preset)
+    flash('ok', `Preset "${result.preset.name}" importado${falta}${aviso}${pastas}`)
   }
 
   async function handleRemove(preset: AgentPreset) {
@@ -345,6 +355,15 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
             />
           </div>
 
+          {receivesFolders(draft.agentId) && !isQuickQuestionPreset(draft) && (
+            <AgentFoldersField
+              agentId={draft.agentId}
+              folders={draft.pastas ?? []}
+              onChange={(pastas) => setDraft((atual) => atual && { ...atual, pastas })}
+              yolo={draft.yolo && presetAllowsYolo(draft)}
+            />
+          )}
+
           <div>
             <label htmlFor="preset-context" className={ROTULO}>Contexto inicial</label>
             <textarea
@@ -453,9 +472,13 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
                   {!preset.native && preset.yolo && presetAllowsYolo(preset) ? ' · Yolo' : ''}
                   {preset.skillIds.length > 0 ? ` · ${preset.skillIds.length} skill(s)` : ''}
                   {preset.mcpIds.length > 0 ? ` · ${preset.mcpIds.length} MCP(s)` : ''}
+                  {preset.pastas ? ` · ${preset.pastas.length} pasta(s)` : ''}
                   {preset.promptIds ? ` · ${preset.promptIds.length} prompt(s)` : ''}
                   {preset.inputs ? ` · ${preset.inputs.length} entrada(s)` : ''}
                 </p>
+                {preset.pastas && preset.yolo && presetAllowsYolo(preset) && (
+                  <p className="mt-1 text-[11px] text-amber-400">Com Yolo, a lista de pastas não protege nada.</p>
+                )}
                 {prompts && findMissingPromptIds(preset, prompts).length > 0 && (
                   <p className="mt-1 text-[11px] text-amber-400">
                     Prompt que falta neste computador (o agente abre sem ele): {findMissingPromptIds(preset, prompts).join(', ')}
