@@ -642,7 +642,7 @@ function CanvasInner({
   // Atalho de editor para a busca global do canvas. Captura antes do xterm:
   // o terminal pode parar eventos no próprio textarea, mas Ctrl/Cmd+K deve
   // abrir a busca independentemente de onde o foco esteja no workspace.
-  // Durante limpar/importar o overlay só bloqueia o ponteiro: o atalho também espera (ref, porque `isBusy` vem depois).
+  // Durante limpar/importar o overlay só bloqueia o ponteiro: os atalhos (este, Q e Delete) também esperam (ref, porque `isBusy` vem depois).
   const isBusyRef = useRef(false)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1122,7 +1122,7 @@ function CanvasInner({
         return
       }
 
-      if (!isCanvasFocused(event.target as HTMLElement | null)) {
+      if (isBusyRef.current || !isCanvasFocused(event.target as HTMLElement | null)) {
         return
       }
 
@@ -2083,6 +2083,8 @@ function CanvasInner({
 
   const handleBeforeDelete = useCallback(
     async ({ nodes: doomed }: { nodes: Node[]; edges: Edge[] }) => {
+      // Limpar ou importar em andamento: o overlay segura o ponteiro, e o Delete espera também.
+      if (isBusyRef.current) return false
       const verdict = judgeCanvasRemoval(doomed, {
         locked: canvasLocked,
         isLiveTerminal: (nodeId) => {
