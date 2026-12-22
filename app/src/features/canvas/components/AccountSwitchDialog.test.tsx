@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountSwitchDialog } from './AccountSwitchDialog'
+import { AgentQuestionDialog } from './AgentQuestionDialog'
 import type { AccountSwitchDialogBinding } from '../hooks/useAccountContinuation'
 import { makeCandidate, makeProposal } from '../services/__fixtures__/account-chain-fixtures'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
@@ -248,5 +249,54 @@ describe('AccountSwitchDialog (clique)', () => {
       abrir(ligar())
       expect(screen.queryByRole('button', { name: 'Cancelar a continuação automática' })).toBeNull()
     })
+  })
+})
+
+describe('AccountSwitchDialog com a pergunta de um agente aberta', () => {
+  beforeEach(() => {
+    instalarLocalStorageEmMemoria()
+  })
+  afterEach(() => cleanup())
+
+  it.each(['antes', 'depois'])('troca aberta %s da pergunta: o teclado é da pergunta, e o foco volta à troca quando ela fecha', async (ordem) => {
+    let fila = [{ id: 'p1', acao: 'perguntar', pergunta: 'Qual banco usar?', opcoes: [{ label: 'SQLite' }, { label: 'Postgres' }], estado: 'pendente' }]
+    let avisar: (data: { requests: unknown[] }) => void = () => {}
+    const respostas: unknown[] = []
+    ;(window as unknown as { felixo: unknown }).felixo = {
+      canvas: {
+        listQuestions: async () => ({ ok: true, requests: ordem === 'antes' && respostas.length === 0 ? [] : fila }),
+        onQuestions: (ouvinte: typeof avisar) => {
+          avisar = ouvinte
+          return () => {}
+        },
+        answerQuestion: async (resposta: unknown) => {
+          respostas.push(resposta)
+          fila = []
+          return { ok: true }
+        },
+      },
+    }
+    const b = ligar()
+    // Mesma ordem do CanvasView: a pergunta vem antes no DOM.
+    const tela = (troca: boolean) => (
+      <>
+        <AgentQuestionDialog />
+        {troca && <AccountSwitchDialog binding={b} />}
+      </>
+    )
+    const { rerender } = render(tela(ordem === 'antes'))
+    await act(async () => {})
+    if (ordem === 'antes') await act(async () => avisar({ requests: fila }))
+    else rerender(tela(true))
+
+    expect(document.activeElement).toBe(screen.getByRole('dialog', { name: 'Qual banco usar?' }))
+    // Mesmo que a tecla chegue a um controle do diálogo de baixo, ela é da pergunta.
+    await act(async () => {
+      fireEvent.keyDown(screen.getAllByRole('radio')[0], { key: '2' })
+    })
+
+    expect(respostas).toEqual([{ id: 'p1', indice: 1 }])
+    expect(b.onLater).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(screen.getAllByRole('radio').find((r) => (r as HTMLInputElement).checked))
   })
 })

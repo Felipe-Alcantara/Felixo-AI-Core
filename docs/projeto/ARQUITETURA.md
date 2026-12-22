@@ -456,7 +456,9 @@ e trata Esc e 1–N no proprio conteiner (`onKeyDown` com `stopPropagation`, reg
 pura em `questionKeyAction`), nao mais na janela: nada age no canvas, na gaveta
 ou no tutorial por baixo, e o Esc fecha so a pergunta. Se o foco cair fora dela
 (um controle que sai da pagina), um ouvinte de captura no documento trata a
-tecla do mesmo jeito, a nao ser que o foco esteja noutro modal. O overlay e
+tecla do mesmo jeito. A pergunta fica por cima de todo dialogo (`z-65`; os
+outros sao `z-60`) e, se um dialogo abrir depois dela ("Trocar de conta?",
+Configuracoes), toma o foco de volta e o devolve a ele ao fechar. O overlay e
 `nokey` e camada flutuante (`data-felixo-floating-layer`: clicar nele nao fecha a
 gaveta solta), clicar no fundo nao leva o foco ao canvas, e fechado ele devolve o
 foco a quem o tinha (`questionFocusReturnTarget`; a regiao do canvas se esse

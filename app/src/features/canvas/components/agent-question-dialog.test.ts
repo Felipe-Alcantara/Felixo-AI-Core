@@ -107,7 +107,7 @@ describe('AgentQuestionDialog (sonda do código)', () => {
 
   it('o overlay é .nokey e camada flutuante (Delete e o clique não agem por baixo)', () => {
     expect(source).toMatch(/data-felixo-floating-layer/)
-    expect(source).toMatch(/className="nokey fixed inset-0 z-60/)
+    expect(source).toMatch(/className="nokey fixed inset-0 z-65/)
   })
 
   it('pega o foco no painel (tabIndex -1), nunca numa opção', () => {

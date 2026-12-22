@@ -46,7 +46,6 @@ const DEFEITOS_CONHECIDOS = [
   { risco: 'sidebar-expandida', tipo: 'faixa-do-canvas-curta', task: TASK_SOBREPOSICOES, when: (caso) => caso.width <= 320 },
   { risco: 'detalhes-e-ferramenta', tipo: 'detalhes-e-ferramenta-no-mesmo-lugar', task: TASK_SOBREPOSICOES },
   { risco: 'menu-perfil-acompanha-zoom', tipo: 'menu-nao-acompanha-o-zoom', task: TASK_SOBREPOSICOES },
-  { risco: 'pergunta-sob-dialogos', tipo: 'pergunta-coberta-pelo-dialogo', task: TASK_SOBREPOSICOES },
   // Medido em 20/11/2026 com os três avisos de baixo juntos (sugestão do Modo Performance, instalação das CLIs, link que não abriu):
   // cada um é fixed por conta própria, sem pilha comum. Falta uma pilha única de avisos; ver a task de bug aberta no Notion.
   { risco: 'avisos-flutuantes-juntos', tipo: 'avisos-se-cobrem', task: TASK_SOBREPOSICOES },
@@ -613,12 +612,12 @@ async function checarMenuDoPerfilAcompanhaOZoom(page) {
 }
 
 /**
- * Risco: `terminal.ts` → a pergunta do agente (AgentQuestionDialog, z-60) fica por baixo do
- * diálogo de passagem (HandoffDialog, z-60) quando os dois estão abertos. A pergunta fica
- * pendente no perfil isolado: por isso este cenário é o último.
+ * Risco: `terminal.ts` → a pergunta do agente (AgentQuestionDialog, z-65) ficar por baixo do
+ * diálogo de passagem (HandoffDialog, z-60), ou a tecla 1 não chegar a ela. A pergunta é
+ * gravada no perfil isolado: por isso este cenário é o último.
  */
 async function checarPerguntaDoAgenteSobDialogos(page) {
-  // Uma largura só: a ordem de empilhamento (z-60 e ordem do DOM) não depende do viewport.
+  // Uma largura só: a ordem de empilhamento (z-index) não depende do viewport.
   const caso = { width: 1280, height: 800 }
   await definirJanela(page, caso)
   await enquadrarTodos(page)
@@ -651,6 +650,12 @@ async function checarPerguntaDoAgenteSobDialogos(page) {
     return [{ risco: 'pergunta-sob-dialogos', caso, rotulo: `${caso.width}x${caso.height}`, medido: false, medidas: {}, problemas: [], motivo: 'o diálogo da pergunta não aparece como role="dialog" aria-modal' }]
   }
   const problemas = medidas.coberta ? [{ tipo: 'pergunta-coberta-pelo-dialogo', por: medidas.cobridorTitulo }] : []
+  // Com os dois abertos, a tecla 1 responde a pergunta e o diálogo de baixo continua aberto.
+  await page.keyboard.press('1')
+  medidas.respondidaPorTecla = await page.getByText(pergunta).first().waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS }).then(() => true, () => false)
+  medidas.dialogosDepois = await page.locator('[role="dialog"][aria-modal="true"]').count()
+  if (!medidas.respondidaPorTecla) problemas.push({ tipo: 'tecla-nao-responde-a-pergunta' })
+  else if (medidas.dialogosDepois !== 1) problemas.push({ tipo: 'dialogo-de-baixo-nao-ficou-aberto', abertos: medidas.dialogosDepois })
   return [resultado('pergunta-sob-dialogos', caso, medidas, problemas)]
 }
 

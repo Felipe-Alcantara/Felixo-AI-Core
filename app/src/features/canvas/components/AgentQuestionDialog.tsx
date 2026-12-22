@@ -50,6 +50,7 @@ export function AgentQuestionDialog() {
   const mountedRef = useRef(true)
   const overlayRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     mountedRef.current = true
@@ -99,14 +100,14 @@ export function AgentQuestionDialog() {
   useLayoutEffect(() => {
     if (!isOpen) return undefined
     const active = document.activeElement
-    const saved = active instanceof HTMLElement && active !== document.body ? active : null
+    returnFocusRef.current = active instanceof HTMLElement && active !== document.body ? active : null
     const overlay = overlayRef.current
     return () => {
       const current = document.activeElement
       // O diálogo já saiu da página: o foco que estava nele caiu no body.
       const focusLost = focusWasLost(current, document.body) || Boolean(overlay?.contains(current))
       questionFocusReturnTarget({
-        saved,
+        saved: returnFocusRef.current,
         focusLost,
         fallback: () => document.querySelector<HTMLElement>(CANVAS_REGION_SELECTOR),
       })?.focus({ preventScroll: true })
@@ -162,23 +163,42 @@ export function AgentQuestionDialog() {
     [answer, optionCount],
   )
 
+  // Um diálogo modal aberto depois da pergunta ("Trocar de conta?", Configurações) fica
+  // por baixo dela, mas puxa o foco: o foco volta para cá, e é para lá que ele retorna
+  // quando a pergunta fechar.
+  const takeFocusFromDialogBelow = useCallback((target: EventTarget | null) => {
+    if (!(target instanceof HTMLElement) || overlayRef.current?.contains(target)) return false
+    if (!target.closest('[aria-modal="true"]')) return false
+    returnFocusRef.current = target
+    panelRef.current?.focus({ preventScroll: true })
+    return true
+  }, [])
+
   // O foco pode ter caído fora da pergunta (o body, depois de um controle sair da
   // página): a tecla não chega ao contêiner, e Delete apagaria o bloco selecionado.
   // Na fase de captura do documento, antes de qualquer outro ouvinte, ela é tratada
-  // aqui. Foco dentro da pergunta é do `onKeyDown` do contêiner; foco noutro diálogo
-  // modal (o "Trocar de conta?" fica por cima) é dele.
+  // aqui. Foco dentro da pergunta é do `onKeyDown` do contêiner.
   useEffect(() => {
     if (!isOpen) return undefined
+    const onFocusIn = (event: FocusEvent) => {
+      takeFocusFromDialogBelow(event.target)
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       const overlay = overlayRef.current
       const target = event.target
       if (!overlay || (target instanceof Node && overlay.contains(target))) return
-      if (target instanceof Element && target.closest('[aria-modal="true"]')) return
+      // Tecla num diálogo de baixo (janela sem foco não dispara `focusin`): sem o
+      // preventDefault, o Enter acionaria o botão escondido.
+      if (takeFocusFromDialogBelow(target)) event.preventDefault()
       handleKey(event)
     }
+    document.addEventListener('focusin', onFocusIn, true)
     document.addEventListener('keydown', onKeyDown, true)
-    return () => document.removeEventListener('keydown', onKeyDown, true)
-  }, [handleKey, isOpen])
+    return () => {
+      document.removeEventListener('focusin', onFocusIn, true)
+      document.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [handleKey, isOpen, takeFocusFromDialogBelow])
 
   // Clicar no fundo não leva o foco ao canvas (o ancestral focável): ele fica onde estava.
   const keepFocusOnBackdropClick = (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -196,7 +216,9 @@ export function AgentQuestionDialog() {
       data-felixo-floating-layer
       onKeyDown={(event: ReactKeyboardEvent<HTMLDivElement>) => handleKey(event)}
       onMouseDown={keepFocusOnBackdropClick}
-      className="nokey fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4"
+      // z-65: por cima de todo diálogo (z-60), que senão escondia a pergunta e ela
+      // continuava com o teclado; abaixo dos menus de link (z-70).
+      className="nokey fixed inset-0 z-65 flex items-center justify-center bg-black/50 p-4"
     >
       <div
         ref={panelRef}

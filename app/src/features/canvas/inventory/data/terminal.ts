@@ -1006,15 +1006,10 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: SMOKE_TUTORIAL, check: 'conferirPerguntaPrendeOFoco' },
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarPerguntaDoAgenteSobDialogos' },
       { file: 'src/features/canvas/components/AgentQuestionDialog.test.tsx' },
+      { file: 'src/features/canvas/components/AccountSwitchDialog.test.tsx' },
     ],
-    gaps: [
-      {
-        what: 'Mesma camada z 60 do HandoffDialog e do AccountSwitchDialog; pela ordem do DOM a pergunta fica por baixo deles. Medido em 1280 px: com o diálogo de passagem aberto, a pergunta do agente fica coberta pelo "Passar responsabilidade" (canvas-smoke-sobreposicoes.cjs → checarPerguntaDoAgenteSobDialogos). Defeito conhecido. O AccountSwitchDialog e as teclas 1–4 por baixo dos diálogos: não medidos.',
-        risk: 'médio',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
-    ],
-    overlap: 'fixed inset-0 z-60 com fundo bg-black/50, montado no CanvasView; cobre canvas, gaveta e painéis; o card do tutorial fica inert por baixo. Pega o foco no painel (tabIndex -1), prende o Tab, é nokey e camada flutuante (clicar nele não fecha a gaveta solta). Não redimensiona (bloqueante, max-w-md).',
+    gaps: [],
+    overlap: 'fixed inset-0 z-65 com fundo bg-black/50, montado no CanvasView; cobre canvas, gaveta, painéis e os outros diálogos (z 60), e fica abaixo dos menus de link (z 70); o card do tutorial fica inert por baixo. Pega o foco no painel (tabIndex -1), toma-o de volta de um diálogo aberto depois, prende o Tab, é nokey e camada flutuante (clicar nele não fecha a gaveta solta). Não redimensiona (bloqueante, max-w-md).',
   },
   {
     id: 'approval-panel',
@@ -1153,7 +1148,7 @@ export const terminalSurfaces: InventoryElement[] = [
         task: '42291f95-497e-81b6-b811-f52c43831eb6',
       },
     ],
-    overlap: 'fixed inset-0 z-60 (nokey), fundo bg-black/60; prende o Tab e fica por cima do tour (verificado no smoke). Redimensionável (max-w-md, max-h 100dvh − 2rem). Divide a camada z 60 com a pergunta de agente: pela ordem do DOM, fica por cima dela.',
+    overlap: 'fixed inset-0 z-60 (nokey), fundo bg-black/60; prende o Tab e fica por cima do tour (verificado no smoke). Redimensionável (max-w-md, max-h 100dvh − 2rem). A pergunta de agente (z 65) abre por cima dele e fica com o teclado.',
   },
   {
     id: 'account-switch-dialog',
@@ -1301,7 +1296,7 @@ export const terminalSurfaces: InventoryElement[] = [
         task: '3e991f95-497e-812d-b877-e7bb0162a60f',
       },
     ],
-    overlap: 'fixed inset-0 z-60 (nokey), max-w-lg, não redimensiona; prende o Tab e devolve o foco a quem abriu. Viewport 375×667 coberto pela sessão C (C12). Divide a camada z 60 com a pergunta de agente, que pela ordem do DOM fica por baixo.',
+    overlap: 'fixed inset-0 z-60 (nokey), max-w-lg, não redimensiona; prende o Tab e devolve o foco a quem abriu. Viewport 375×667 coberto pela sessão C (C12). A pergunta de agente (z 65) fica por cima dele e com o teclado, mesmo que a troca abra depois.',
   },
   {
     id: 'agent-browser-request-card',
