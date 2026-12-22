@@ -44,6 +44,20 @@ test('build.afterPack restaura execução do helper POSIX do node-pty', () => {
 })
 
 /**
+ * O módulo nativo do terminal é compilado na máquina do release e só carrega em
+ * glibc igual ou mais nova. Construído no `ubuntu-latest` (26.04, glibc 2.42),
+ * o pacote publicado não abria nenhum terminal no Ubuntu 24.04.
+ */
+test('o release constrói o pacote Linux numa base antiga, nunca no ubuntu-latest', () => {
+  const workflow = require('node:fs').readFileSync(path.join(__dirname, '../../.github/workflows/release.yml'), 'utf8')
+  // As linhas da matriz, sem os comentários (o arquivo pode estar em CRLF no Windows).
+  const matriz = workflow.split(/\r?\n/).map((linha) => linha.trim()).filter((linha) => /^- [a-z]+-[\w.]+$/.test(linha))
+
+  assert.ok(matriz.includes('- ubuntu-22.04'), `matriz do release: ${matriz.join(', ')}`)
+  assert.ok(!matriz.includes('- ubuntu-latest'))
+})
+
+/**
  * Com um PNG só, o electron-builder instala só aquele tamanho no Linux: o `.deb`
  * saía apenas com `hicolor/4096x4096`, pasta que o `index.theme` do hicolor não
  * declara, e o lançador mostrava o ícone genérico.

@@ -139,7 +139,9 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - ubuntu-latest
+          # Linux na base mais antiga: o módulo do terminal e o cofre saem daqui e só carregam em glibc igual ou mais
+          # nova. No ubuntu-latest (26.04, glibc 2.42) nenhum terminal abria no Ubuntu 24.04; aqui pedem 2.34.
+          - ubuntu-22.04
           - windows-latest
           - macos-latest
     defaults:
