@@ -1787,6 +1787,9 @@ export class TerminalSessionStore {
     }
 
     try {
+      // Caixa sem largura, de qualquer origem: o FitAddon não falha, propõe o mínimo dele (2 colunas), e a
+      // linha que está chegando fica partida para sempre.
+      if ((session.fitAddon.proposeDimensions()?.cols ?? Infinity) <= 2) return
       session.fitAddon.fit()
       void window.felixo?.pty?.resize({
         sessionId: session.ptySessionId,
