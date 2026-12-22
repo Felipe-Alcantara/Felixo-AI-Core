@@ -67,7 +67,13 @@ export function ModuleInstallReview({
           Versão {module.moduleVersion} · {module.author} · licença {module.license} ·{' '}
           {module.areas.map((area) => AREAS[area] ?? area).join(', ')}
         </p>
-        {module.publisher && <p className="text-[11px] text-zinc-500">Publicador (não conferido): {module.publisher}</p>}
+        {module.publisher && (
+          <p className="text-[11px] text-zinc-500">
+            {/* A tela de presets só chega aqui com assinatura conferida. */}
+            {module.signature ? 'Assinatura do catálogo conferida. Publicador: ' : 'Publicador (não conferido): '}
+            {module.publisher}
+          </p>
+        )}
       </div>
       <p className="rounded-sm border border-amber-500/30 p-2 text-[11px] text-amber-400">
         O texto de um módulo orienta agentes com acesso aos seus arquivos. Instale só o que veio de quem você confia.

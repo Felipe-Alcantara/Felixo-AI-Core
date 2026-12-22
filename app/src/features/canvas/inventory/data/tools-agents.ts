@@ -1145,7 +1145,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     states: {
       normal: 'Abaixo da lista de presets, "Módulos instalados" com versão, autor e número de presets; some sem nenhum',
       pending: 'Depois de Importar um .fxmodule válido, a confirmação toma o lugar da lista, com o foco no nome: custo, requisitos, permissões, presets com a instrução, skills, MCPs, prompts, time e endereços citados',
-      error: 'Arquivo recusado (versão, skill desconhecida, Yolo, caminho, segredo): faixa vermelha do painel com o motivo, sem confirmação e sem gravar',
+      error: 'Arquivo recusado (versão, skill desconhecida, Yolo, caminho, segredo, assinatura que não confere): faixa vermelha do painel com o motivo, sem confirmação e sem gravar',
       success: 'Faixa verde: módulo instalado, exportado ou tirado da lista; no time, os terminais nascem no canvas, ligados e com o plano',
       disabled: 'Instalar módulo e Cancelar ficam desabilitados enquanto os presets são gravados',
     },
@@ -1173,7 +1173,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: '<Download size={11} aria-hidden /> Exportar módulo',
         kind: 'button',
-        effect: 'files:save-text grava serializeModule num .fxmodule, igual ao que foi instalado',
+        effect: 'files:save-text grava serializeModule num .fxmodule, igual ao que foi instalado (o assinado sai como o arquivo original)',
         failure: 'Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada',
       },
       {
@@ -1190,9 +1190,10 @@ export const agentToolSurfaces: InventoryElement[] = [
       'arquivo .fxmodule onde a pessoa escolher, ao exportar',
     ],
     ipc: ['canvas:list-available-skills', 'files:save-text', 'mcp:list'],
-    dependsOn: ['agent-module (parseModuleFile, serializeModule)', 'useInstalledModules', 'useAgentPresets.installModule', 'useMcpServers', 'agent-team-template (buildModuleTeamLaunch)'],
+    dependsOn: ['agent-module (parseModuleFile, serializeModule)', 'agent-module-signature (checkModuleSignature)', 'useInstalledModules', 'useAgentPresets.installModule', 'useMcpServers', 'agent-team-template (buildModuleTeamLaunch)'],
     tests: [
       { file: 'src/features/canvas/services/agent-module.test.ts' },
+      { file: 'src/features/canvas/services/agent-module-signature.test.ts' },
       { file: 'src/features/canvas/services/agent-team-template.test.ts' },
       { file: 'src/features/canvas/components/tools/AgentPresetsPanel.test.tsx' },
     ],

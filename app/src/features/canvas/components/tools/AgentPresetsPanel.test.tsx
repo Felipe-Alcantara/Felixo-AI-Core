@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentPresetsPanel } from './AgentPresetsPanel'
+import { CATALOG_KEYS, signModuleFile } from '../../services/agent-module-signature'
 
 afterEach(cleanup)
 
@@ -107,6 +108,37 @@ describe('importar módulo (tela)', () => {
 
     expect(onOpenTeam).toHaveBeenCalledWith(expect.objectContaining({ id: 'meu-modulo', team: { links: [[0, 1]] } }))
     expect(screen.getByRole('status').textContent).toBe('Escolha uma conta fixa.')
+  })
+
+  it('módulo assinado: o alterado é recusado; o íntegro instala e é exportado como veio', async () => {
+    const { publicKey, privateKey } = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])
+    const semAssinar = await arquivoDe({ publisher: 'Alguém' }).text()
+    const catalogo = { skillIds: new Set(['builtin-notion-operacoes']), promptIds: new Set<string>() }
+    const assinado = await signModuleFile(semAssinar, catalogo, 'teste', privateKey)
+    const arquivo = (conteudo: string) => ({ size: conteudo.length, text: async () => conteudo })
+    CATALOG_KEYS.push({ id: 'teste', publicKey: (await crypto.subtle.exportKey('jwk', publicKey)).x! })
+    try {
+      const spies = ponte(async (saved) => ({ ok: true, preset: saved }))
+      await importar(arquivo(assinado.replace('Faz uma coisa.', 'Faz outra coisa.')))
+      await waitFor(() => expect(screen.getByRole('status').textContent).toContain('mudou depois de publicado'))
+      expect(screen.queryByRole('button', { name: 'Instalar módulo' })).toBeNull()
+      expect(spies.save).not.toHaveBeenCalled()
+
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Importar preset ou módulo'), { target: { files: [arquivo(assinado)] } })
+      })
+      const instalar = await screen.findByRole('button', { name: 'Instalar módulo' })
+      expect(screen.getByText(/Assinatura do catálogo conferida/).textContent).toContain('Alguém')
+      await act(async () => {
+        fireEvent.click(instalar)
+      })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Exportar módulo' }))
+      })
+      expect(spies.saveTextFile).toHaveBeenCalledWith(expect.objectContaining({ content: assinado }))
+    } finally {
+      CATALOG_KEYS.length = 0
+    }
   })
 
   it('módulo recusado mostra o motivo, sem confirmação e sem gravar', async () => {

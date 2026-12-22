@@ -1,6 +1,6 @@
 # Módulos de agente
 
-Status: **formato v1 implementado** (seção 3): validação, exportação e importação de `.fxmodule` com confirmação (`app/src/features/canvas/services/agent-module.ts`), e o time do módulo abre pela lista de instalados ("Abrir time"). Os pilotos A e B estão publicados em `docs/modulos/`. O resto é proposta: piloto C, `template` aplicado ao canvas, limite de `writesTo` e catálogo. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
+Status: **formato v1 implementado** (seção 3): validação, exportação e importação de `.fxmodule` com confirmação (`app/src/features/canvas/services/agent-module.ts`), e o time do módulo abre pela lista de instalados ("Abrir time"). Os pilotos A e B estão publicados em `docs/modulos/`. A assinatura do catálogo é conferida na importação (seção 6). O resto é proposta: piloto C, `template` aplicado ao canvas, limite de `writesTo` e a tela e a publicação do catálogo. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
 Base medida: `main` em `34ffba5c`, em 25/11/2026.
 
 Legenda, usada em todo o texto:
@@ -75,7 +75,7 @@ Arquivo JSON com `format: "felixo-module"` e `version: 1`. Importar recusa vers�
 | `areas` | sim | ids da seção 4: `programacao`, `produtividade`, `criativo`, `social`, `sistemas`, `escritorio`, `video`, `audio-live` | [PROPOSTA] |
 | `moduleVersion`, `minAppVersion` | sim | semver do módulo; versão mínima do app (hoje `0.1.0`, `package.json:5`) | [PROPOSTA] |
 | `author`, `license` | sim | nome de exibição; identificador SPDX | `LICENSE` é MIT; decisão de licença (seção 7) |
-| `publisher`, `signature` | só no catálogo | opcionais em módulo local e obrigatórios em módulo do catálogo. `publisher` identifica quem publicou; `signature` assina o arquivo e é conferida antes de instalar. Formato e algoritmo ainda não definidos | [PROPOSTA]; decisão do catálogo (seção 7) |
+| `publisher`, `signature` | só no catálogo | opcionais em módulo local e obrigatórios em módulo do catálogo. `publisher` identifica quem publicou; `signature` assina o arquivo e é conferida antes de instalar. Formato: `ed25519:<id da chave>:<base64>` (seção 6) | [CÓDIGO] `agent-module-signature.ts` |
 | `presets` | sim (um ou mais) | presets no formato portátil: sem `id`, `cwd` e `native`; cada um com `role` (`agente`, `coordenador`, `produtor` ou `checador`) | a saída já omite `id`, `cwd` e `native` (`agent-preset.ts:128-130`) |
 | `team` | não | `links`: pares de índices em `presets` que dizem quem entrega a quem; o time são os presets citados neles | generaliza `handsOffTo` (`agent-team-template.ts:19`, `:79-81`) |
 | `prompts` | não | lista de ids do catálogo (`default-…`) | o texto já está no app; v1 não aceita prompt novo |
@@ -146,7 +146,7 @@ Sistemas, conferidos em 22/12/2026: a CLI `notion-tasks` é externa ao repositó
 6. `team.links` só com índices válidos em `presets`.
 7. Nenhum campo aceita caminho absoluto, `cwd` ou valor de segredo. A saída já deixa `cwd` de fora (`agent-preset.ts:128-130`); o resto é regra nova.
 8. Antes de instalar, tela com requisitos, custo, permissões, skills e servidores MCP. Confirmação explícita.
-9. Módulo do catálogo sem `publisher`, sem licença SPDX válida ou com assinatura ausente ou que não confere não é instalado. Ainda não implementado: depende do catálogo. No arquivo local, `publisher` e `signature` são guardados sem conferência, e a tela diz "não conferido".
+9. Arquivo com `signature` só é instalado se disser o `publisher`, a chave for uma das que o app conhece (`CATALOG_KEYS`) e a assinatura conferir com o conteúdo; senão é recusado com o motivo. Sem `signature` é módulo local: `publisher` não é conferido e a tela diz isso. Como apagar a `signature` transforma o arquivo em local, a tela do catálogo, quando existir, precisa exigir a assinatura.
 
 O que a implementação fixou onde o contrato não dizia:
 
@@ -217,7 +217,17 @@ O terceiro candidato da task de origem, configuração de sistemas, não entra: 
   - permissões declaradas: CLIs, contas, chaves pelo nome, servidores MCP, pastas, o que escreve e o custo, mostrados antes de instalar;
   - licença declarada: identificador SPDX;
   - por consequência: publicador identificado, retirada de módulo com motivo registrado e o app aplicando o que foi declarado, não só mostrando.
-- **A definir antes de implementar o catálogo:** quem revisa, com que critérios e em que prazo; o algoritmo de assinatura, de quem é a chave e como ela é guardada e trocada.
+- **Assinatura [CÓDIGO]:** Ed25519 (existe no Node e no Electron, sem dependência nova e sem parâmetro para errar). A chave é de quem mantém o catálogo, não do publicador: assinar quer dizer "passou pela revisão", e o `publisher` vai dentro do que é assinado. Assina-se o JSON inteiro menos `signature`, com as chaves dos objetos em ordem, então reindentar não invalida e mudar qualquer valor invalida.
+  - Guarda: a chave privada fica num arquivo cifrado com senha, fora do repositório. O script recusa criá-la dentro dele e nunca escreve por cima.
+  - Criar e assinar, com a senha em `FELIXO_CATALOGO_SENHA`, a partir de `app/`: `node scripts/modulo-assinar.cjs chave <chave.pem>` e `node scripts/modulo-assinar.cjs assinar <chave.pem> <modulo.fxmodule>`. Só assina o que o app aceitaria instalar e que diz o `publisher`.
+  - Troca: o id da chave vai na assinatura. Acrescente a chave nova em `CATALOG_KEYS`, assine de novo e tire a antiga numa versão seguinte. Chave vazada: tirar já; o que foi assinado com ela deixa de instalar.
+  - Hoje `CATALOG_KEYS` está vazia: nenhum arquivo assinado instala até quem mantém o projeto criar a chave.
+- **Fluxo de publicação [PROPOSTA], a confirmar por quem mantém o projeto:**
+  - envio: pull request com o `.fxmodule`;
+  - revisão: quem mantém o projeto, sem prazo prometido;
+  - critérios: ler toda instrução e endereço citado; nada que peça para esconder ações, ignorar regras ou mandar dados para fora; requisitos, permissões e custo batem com o que o texto manda fazer; publicador identificável; licença SPDX;
+  - aprovação: assinar com o script e juntar o pull request;
+  - retirada: tirar do catálogo com o motivo no commit. Cópia já baixada continua conferindo: invalidar um módulo só pede uma lista de retirados, ainda não desenhada.
 - **Confiança:** módulo não executa código. O risco é o texto: `contextPrompt`, skills e a comunidade. As skills da comunidade não são baixadas; o agente lê a URL de origem quando precisa (`skills-catalog.cjs:1-18`). Um módulo de terceiro pode trazer instrução maliciosa para um agente com acesso a arquivos. Por isso a tela de confirmação mostra o que o módulo pede, inclusive as URLs.
 - **Permissões:** `yolo` proibido. Pastas sempre escolhidas pela pessoa. `permissions.writesTo` declara o que o módulo escreve, mas o app não aplica isso hoje: é regra nova.
 - **Segredos:** o módulo declara nome e finalidade. O valor fica no cofre do app (`mcp-registry.cjs`, com `safeStorage`) e nunca no arquivo.
@@ -256,7 +266,7 @@ Cada corte tem a menor versão que fica:
 - Instalar MCP pelo módulo: fica declarar o `id` que já existe no registro.
 - Código ou script: nunca entra na v1.
 - Atualização automática: fica reinstalar o arquivo.
-- Catálogo público e conferência de assinatura: decididos (seção 7), mas vêm depois do formato. Fica o arquivo `.fxmodule` local, com `publisher` e `signature` já previstos no contrato.
+- Catálogo público: decidido (seção 7), mas vem depois do formato. A conferência de assinatura já existe (seção 6); faltam a chave, a tela, a publicação e a lista de retirados.
 
 ## 9. Tasks e docs relacionados
 

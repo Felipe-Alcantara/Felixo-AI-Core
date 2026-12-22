@@ -800,6 +800,13 @@ do módulo (nunca sobrescreve; se um falhar, os já criados são desfeitos) e o
 arquivo no `localStorage` (`useInstalledModules`), de onde é exportado de novo.
 MCP não é instalado, e o `template` é guardado sem ser aberto.
 
+Arquivo com `signature` passa antes por `checkModuleSignature`
+(`agent-module-signature.ts`, Ed25519 pelo WebCrypto): só segue se a chave for
+uma de `CATALOG_KEYS` (hoje nenhuma) e o conteúdo for o assinado. O registro
+guarda o texto original desse módulo, porque exportar o normalizado quebraria a
+assinatura. Quem mantém o catálogo assina com `scripts/modulo-assinar.cjs`
+(`MODULOS.md`, seção 6).
+
 Módulo com `team.links` ganha "Abrir time" na lista de instalados:
 `buildModuleTeamLaunch` (`agent-team-template.ts`) cria um terminal por preset
 ligado, com a CLI, o modelo e o contexto do próprio preset, na pasta, na conta de

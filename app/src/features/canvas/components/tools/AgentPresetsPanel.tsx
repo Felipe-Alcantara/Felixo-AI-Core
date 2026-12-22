@@ -44,7 +44,8 @@ import { loadCatalogPrompts } from '../../hooks/usePresetLaunch'
 import { findLocalPrompts, findMissingPromptIds, isQuickQuestionPreset, presetAllowsYolo } from '../../services/preset-launch'
 import { PresetV2Editor } from './PresetV2Editor'
 import { InstalledModules, ModuleInstallReview } from './AgentModules'
-import { useInstalledModules } from '../../hooks/useInstalledModules'
+import { useInstalledModules, type InstalledModule } from '../../hooks/useInstalledModules'
+import { checkModuleSignature } from '../../services/agent-module-signature'
 import { isModuleFile, parseModuleFile, serializeModule, type AgentModule } from '../../services/agent-module'
 import { useAppVersion } from '../../../updates/useAppVersion'
 import { defaultAutomations } from '../../../shared/data/automations'
@@ -73,7 +74,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
   const { presets, save, duplicate, remove, importFromText, installModule, error, clearError } = useAgentPresets()
   const { modules, remember, forget } = useInstalledModules()
   const appVersion = useAppVersion()
-  const [review, setReview] = useState<{ module: AgentModule; skills: CanvasSkill[] } | null>(null)
+  const [review, setReview] = useState<{ module: AgentModule; skills: CanvasSkill[]; arquivo?: string } | null>(null)
   const [installing, setInstalling] = useState(false)
   const { agents: catalogAgents } = useAgentModelCatalog()
   const [draft, setDraft] = useState<AgentPreset | null>(null)
@@ -199,20 +200,25 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
       appVersion,
     )
     if (!parsed.ok) return flash('error', parsed.message)
+    const signed = Boolean(parsed.module.signature)
+    if (signed) {
+      const check = await checkModuleSignature(content)
+      if (!check.ok) return flash('error', check.message)
+    }
     clearError()
     setMessage(null)
-    setReview({ module: parsed.module, skills: catalog })
+    setReview({ module: parsed.module, skills: catalog, arquivo: signed ? content : undefined })
   }
 
   async function handleInstallModule() {
     if (!review || installing) return
-    const { module } = review
+    const { module, arquivo } = review
     setInstalling(true)
     const saved = await installModule(module.presets)
     setInstalling(false)
     if (!saved) return flash('error', 'Não foi possível instalar o módulo; nenhum preset dele ficou.')
     setReview(null)
-    if (!remember(module)) {
+    if (!remember({ ...module, arquivo })) {
       return flash('error', 'Os presets foram criados, mas não deu para guardar o módulo para exportar depois.')
     }
     const pastas = module.presets.some((preset) => preset.pedePastas)
@@ -221,11 +227,11 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
     flash('ok', `Módulo "${module.name}" instalado: ${saved.length} preset(s).${pastas}`)
   }
 
-  async function handleExportModule(module: AgentModule) {
+  async function handleExportModule(module: InstalledModule) {
     try {
       const result = await window.felixo?.files?.saveTextFile({
         defaultPath: `${module.id}.fxmodule`,
-        content: serializeModule(module),
+        content: module.arquivo ?? serializeModule(module),
         filters: [{ name: 'Módulo de agente do Felixo', extensions: ['fxmodule'] }],
       })
       if (result && !result.ok && !result.canceled) flash('error', result.message ?? 'Não foi possível salvar o arquivo.')

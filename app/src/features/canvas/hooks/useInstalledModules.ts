@@ -3,11 +3,14 @@ import type { AgentModule } from '../services/agent-module'
 
 const KEY = 'felixo.agent-modules'
 
-function read(): AgentModule[] {
+/** `arquivo`: o texto original do módulo assinado, o único que a assinatura confere. */
+export type InstalledModule = AgentModule & { arquivo?: string }
+
+function read(): InstalledModule[] {
   try {
     const list: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
     return Array.isArray(list)
-      ? list.filter((item): item is AgentModule => typeof item?.id === 'string' && Array.isArray(item?.presets))
+      ? list.filter((item): item is InstalledModule => typeof item?.id === 'string' && Array.isArray(item?.presets))
       : []
   } catch {
     return []
@@ -22,7 +25,7 @@ function read(): AgentModule[] {
 export function useInstalledModules() {
   const [modules, setModules] = useState(read)
 
-  const store = useCallback((next: AgentModule[]): boolean => {
+  const store = useCallback((next: InstalledModule[]): boolean => {
     try {
       localStorage.setItem(KEY, JSON.stringify(next))
     } catch {
@@ -33,7 +36,7 @@ export function useInstalledModules() {
   }, [])
 
   const remember = useCallback(
-    (module: AgentModule) => store([...read().filter((item) => item.id !== module.id), module]),
+    (module: InstalledModule) => store([...read().filter((item) => item.id !== module.id), module]),
     [store],
   )
   const forget = useCallback((id: string) => store(read().filter((item) => item.id !== id)), [store])
