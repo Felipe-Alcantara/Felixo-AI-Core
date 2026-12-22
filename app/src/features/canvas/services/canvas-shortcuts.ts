@@ -1,5 +1,6 @@
 import type { CanvasNotification } from '../terminal/canvas-notifications'
 import { NOTIFICATION_CATEGORY_PRIORITY, notificationCategory } from '../terminal/notification-category'
+import { readShortcut, shortcutFromEvent } from './dictation'
 
 /**
  * Atalhos de teclado do canvas para pular entre agentes, e a lista dos atalhos do
@@ -23,32 +24,82 @@ export type ShortcutAction =
 
 type KeyEventLike = Pick<KeyboardEvent, 'code' | 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
 
-/**
- * Evento → ação. Olha `code`, não `key`: no macOS `Option+dígito` produz
- * caracteres (`¡`, `™`) e `key` não serve. O `Alt` tem de vir sozinho (sem
- * Ctrl/Cmd/Shift): AltGr no Windows chega como Ctrl+Alt e digita caracteres.
- */
-export function shortcutActionFromEvent(event: KeyEventLike): ShortcutAction | null {
-  if (event.ctrlKey || event.metaKey) return null
-  if (event.altKey) {
-    if (event.shiftKey) return null
-    const digit = /^Digit([1-9])$/.exec(event.code)
-    if (digit) return { type: 'jump', number: Number(digit[1]) }
-    if (event.code === 'KeyN') return { type: 'next-pending' }
-    if (event.code === 'KeyQ') return { type: 'show-numbers' }
-    return null
+export type AgentShortcutId = 'jump' | 'next-pending' | 'show-numbers'
+export type AgentShortcuts = Record<AgentShortcutId, string>
+
+/** Os três que a pessoa troca, no formato do ditado. `jump` guarda a tecla do #1: do #2 ao #9 vale a mesma combinação. */
+export const DEFAULT_AGENT_SHORTCUTS: AgentShortcuts = { jump: 'Alt+1', 'next-pending': 'Alt+N', 'show-numbers': 'Alt+Q' }
+
+/** O que vem do localStorage pode ser lixo: cada tecla que não presta volta ao padrão. */
+export function readAgentShortcuts(raw: string | null): AgentShortcuts {
+  let parsed: Partial<Record<AgentShortcutId, unknown>> | null = null
+  try {
+    parsed = JSON.parse(raw ?? 'null')
+  } catch {
+    // Texto ilegível: ficam os padrões.
   }
+  const read = (id: AgentShortcutId) => readShortcut(parsed?.[id], DEFAULT_AGENT_SHORTCUTS[id])
+  const jump = read('jump')
+  return {
+    jump: /\+1$/.test(jump) ? jump : DEFAULT_AGENT_SHORTCUTS.jump,
+    'next-pending': read('next-pending'),
+    'show-numbers': read('show-numbers'),
+  }
+}
+
+/** As nove combinações de "Abrir o agente #N". */
+export function jumpCombos(jump: string): string[] {
+  return Array.from({ length: 9 }, (_, i) => `${jump.slice(0, -1)}${i + 1}`)
+}
+
+/** A tecla de um atalho de agente como a lista e a folha mostram (ainda com `Mod`). */
+export function agentShortcutKeys(id: AgentShortcutId, shortcuts: AgentShortcuts): string {
+  return id === 'jump' ? `${shortcuts.jump}…9` : shortcuts[id]
+}
+
+/**
+ * Como o `shortcutFromEvent` do ditado, mas com letra e dígito lidos da tecla física (`code`): no
+ * macOS `Option+dígito` produz caracteres (`¡`, `™`) e `key` não serve. O outro modificador do SO
+ * (Ctrl no macOS, tecla Windows no resto) e o teclado numérico ficam de fora: `Alt+numpad` digita
+ * caracteres no Windows.
+ */
+export function physicalShortcutFromEvent(event: KeyEventLike, platform: ShortcutPlatform): string | null {
+  if ((platform === 'darwin' ? event.ctrlKey : event.metaKey) || event.code.startsWith('Numpad')) return null
+  const { ctrlKey, metaKey, altKey, shiftKey } = event
+  const key = /^(?:Key|Digit)(.)$/.exec(event.code)?.[1] ?? event.key
+  return shortcutFromEvent({ key, ctrlKey, metaKey, altKey, shiftKey }, platform)
+}
+
+/**
+ * Evento → ação. A combinação tem de ser exata: AltGr no Windows chega como Ctrl+Alt e digita
+ * caracteres, então não casa com os padrões só de `Alt`.
+ */
+export function shortcutActionFromEvent(
+  event: KeyEventLike,
+  shortcuts: AgentShortcuts = DEFAULT_AGENT_SHORTCUTS,
+  platform: ShortcutPlatform = 'linux',
+): ShortcutAction | null {
+  const pressed = physicalShortcutFromEvent(event, platform)
+  if (pressed) {
+    const index = jumpCombos(shortcuts.jump).indexOf(pressed)
+    if (index >= 0) return { type: 'jump', number: index + 1 }
+    if (pressed === shortcuts['next-pending']) return { type: 'next-pending' }
+    if (pressed === shortcuts['show-numbers']) return { type: 'show-numbers' }
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return null
   return event.key === '?' ? { type: 'help' } : null
 }
 
 /**
  * O alvo do evento deixa o atalho agir? `?` (tecla simples) só vale fora de
- * campos e do terminal; os atalhos com `Alt` valem também dentro do terminal
+ * campos e do terminal; os de agente valem também dentro do terminal
  * (o xterm tem um textarea escondido), mas não em campos de texto de verdade.
+ * Nenhum age enquanto as Configurações gravam uma tecla nova.
  */
 export function shortcutAllowedOn(action: ShortcutAction, target: EventTarget | null): boolean {
   const element = target as { closest?: (selector: string) => unknown } | null
   if (!element?.closest) return true
+  if (element.closest('[data-capturing-shortcut]')) return false
   if (action.type === 'help') {
     return !element.closest('input, textarea, select, [contenteditable="true"], .xterm, [data-terminals-dock]')
   }
@@ -93,11 +144,11 @@ export function resolveNumberBuffer(
   return { number, final: number * 10 > total }
 }
 
-/** Dica do selo #N: como chegar a este agente pelo teclado (`Alt+dígito` só vai até 9). */
-export function agentNumberHint(number: number, platform: ShortcutPlatform): string {
+/** Dica do selo #N: como chegar a este agente pelo teclado (a tecla direta só vai até 9). */
+export function agentNumberHint(number: number, platform: ShortcutPlatform, shortcuts: AgentShortcuts = DEFAULT_AGENT_SHORTCUTS): string {
   return number <= 9
-    ? `${formatShortcutKeys(`Alt+${number}`, platform)} abre este agente`
-    : `${formatShortcutKeys('Alt+Q', platform)} e depois ${number} abre este agente`
+    ? `${formatShortcutKeys(jumpCombos(shortcuts.jump)[number - 1], platform)} abre este agente`
+    : `${formatShortcutKeys(shortcuts['show-numbers'], platform)} e depois ${number} abre este agente`
 }
 
 // ── Atalhos do app ─────────────────────────────────────────────────────────
@@ -117,12 +168,13 @@ export type ShortcutEntry = {
 }
 
 /**
- * Lista única dos atalhos fixos do app: a folha do `?`, os "Atalhos fixos" das
+ * Lista única dos atalhos do app: a folha do `?`, os "Atalhos fixos" das
  * Configurações e a checagem de conflito leem daqui. Atalho novo entra só aqui
- * (a tecla em si é tratada por quem a escuta).
+ * (a tecla em si é tratada por quem a escuta). Os ids de `DEFAULT_AGENT_SHORTCUTS`
+ * a pessoa troca: aqui fica só a tecla de fábrica.
  */
 export const CANVAS_SHORTCUTS: readonly ShortcutEntry[] = [
-  { id: 'jump', keys: 'Alt+1…9', combos: Array.from({ length: 9 }, (_, i) => `Alt+${i + 1}`), name: 'Abrir o agente #N', description: 'Abrir o agente #N (o número aparece no cartão e no dock)', context: 'Em qualquer lugar, inclusive dentro de outro terminal' },
+  { id: 'jump', keys: 'Alt+1…9', name: 'Abrir o agente #N', description: 'Abrir o agente #N (o número aparece no cartão e no dock)', context: 'Em qualquer lugar, inclusive dentro de outro terminal' },
   { id: 'next-pending', keys: 'Alt+N', name: 'Próximo agente que precisa de você', description: 'Ir ao próximo agente que precisa de você (falhou, depois espera resposta, depois terminou)', context: 'Em qualquer lugar' },
   { id: 'show-numbers', keys: 'Alt+Q', name: 'Mostrar o número dos agentes', description: 'Mostrar o número de cada agente por 2 segundos; digite o número para abrir', context: 'Em qualquer lugar' },
   { id: 'help', keys: '?', description: 'Abrir esta lista de atalhos', context: 'Fora de campos de texto e do terminal' },

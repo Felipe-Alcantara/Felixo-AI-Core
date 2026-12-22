@@ -1,12 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Lock } from 'lucide-react'
 import { SettingsHeader, ShortcutKeys } from '../../../settings/SettingsSection'
+import { useAgentShortcuts } from '../../hooks/useAgentShortcuts'
 import { useDictationShortcut } from '../../hooks/useDictationShortcut'
 import { useQuickQuestionSettings } from '../../hooks/useQuickQuestionSettings'
 import { useSidebarShortcuts } from '../../hooks/useSidebarShortcuts'
 import { DEFAULT_DICTATION_SHORTCUT, formatShortcut, shortcutFromEvent } from '../../services/dictation'
 import { DEFAULT_QUICK_QUESTION_SHORTCUT } from '../../services/quick-question'
-import { CANVAS_SHORTCUTS, shortcutLabel } from '../../services/canvas-shortcuts'
+import {
+  CANVAS_SHORTCUTS,
+  DEFAULT_AGENT_SHORTCUTS,
+  agentShortcutKeys,
+  jumpCombos,
+  physicalShortcutFromEvent,
+  shortcutLabel,
+  type AgentShortcutId,
+} from '../../services/canvas-shortcuts'
 import {
   SIDEBAR_SHORTCUT_ACTIONS,
   shortcutConflicts,
@@ -33,6 +42,7 @@ type Row = {
 export function ShortcutsEditor() {
   const platform = window.felixo?.platform ?? 'linux'
   const { shortcuts, setShortcut } = useSidebarShortcuts()
+  const { shortcuts: agentShortcuts, setShortcut: setAgentShortcut } = useAgentShortcuts()
   const { shortcut: dictation, setShortcut: setDictation } = useDictationShortcut()
   const { settings: quickQuestion, update: updateQuickQuestion } = useQuickQuestionSettings()
   const [capturing, setCapturing] = useState<string | null>(null)
@@ -47,6 +57,18 @@ export function ShortcutsEditor() {
       fallback: null,
       set: (next: string | null) => setShortcut(id, next),
     })),
+    ...CANVAS_SHORTCUTS.filter((entry) => entry.id in DEFAULT_AGENT_SHORTCUTS).map((entry) => {
+      const id = entry.id as AgentShortcutId
+      return {
+        id,
+        label: entry.name ?? entry.description,
+        value: agentShortcuts[id],
+        sidebar: null,
+        fallback: DEFAULT_AGENT_SHORTCUTS[id],
+        // "Abrir o agente #N" guarda a tecla do #1, qualquer que seja o número digitado.
+        set: (next: string | null) => setAgentShortcut(id, next && id === 'jump' ? next.replace(/.$/, '1') : next),
+      }
+    }),
     {
       id: 'dictation',
       label: 'Ditado por voz',
@@ -73,30 +95,37 @@ export function ShortcutsEditor() {
       event.preventDefault()
       event.stopPropagation()
       if (event.key === 'Escape') return setCapturing(null)
-      const next = shortcutFromEvent(event, platform)
+      // Os de agente leem a tecla física, como quem os escuta.
+      const read = capturing! in DEFAULT_AGENT_SHORTCUTS ? physicalShortcutFromEvent : shortcutFromEvent
+      const next = read(event, platform)
       if (!next) return setMessage('Use Ctrl/Cmd ou Alt junto de uma tecla (ex.: Ctrl+Alt+1).')
+      if (capturing === 'jump' && !/\+[1-9]$/.test(next)) {
+        return setMessage('Use um número de 1 a 9 junto de Ctrl/Cmd ou Alt (ex.: Alt+1); vale para os nove agentes.')
+      }
       capture(next)
       setCapturing(null)
       setMessage(null)
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [capture, platform])
+  }, [capture, capturing, platform])
 
+  const combosOf = (row: Row) => (!row.value ? [] : row.id === 'jump' ? jumpCombos(row.value) : [row.value])
   const conflictsOf = (row: Row) => {
-    if (!row.value) return []
-    // Os outros dois que não são ações do canvas entram como atalhos do app.
+    // Os que não são ações do canvas entram como atalhos do app.
     const extraApp = Object.fromEntries(
-      rows.filter((other) => !other.sidebar && other.id !== row.id && other.value).map((other) => [other.value!, other.label]),
+      rows.filter((other) => !other.sidebar && other.id !== row.id).flatMap((other) => combosOf(other).map((combo) => [combo, other.label])),
     )
-    return shortcutConflicts(row.value, platform, { action: row.sidebar, shortcuts, extraApp })
+    const found = combosOf(row).flatMap((combo) => shortcutConflicts(combo, platform, { action: row.sidebar, shortcuts, extraApp }))
+    // As nove teclas do #N repetiriam o mesmo aviso.
+    return [...new Map(found.map((conflict) => [conflict.message, conflict])).values()]
   }
 
   return (
     <div className="flex flex-col gap-2" data-shortcuts-panel>
       <p className="text-xs leading-relaxed text-zinc-400">
-        Clique e pressione a combinação (com Ctrl/⌘ ou Alt). Os atalhos valem fora do terminal e dos campos de texto, e
-        ficam guardados neste computador.
+        Clique e pressione a combinação (com Ctrl/⌘ ou Alt). Os atalhos valem fora do terminal e dos campos de texto (os
+        três de agentes valem também dentro do terminal) e ficam guardados neste computador.
       </p>
       {rows.map((row) => (
         <div key={row.id} className="felixo-settings-item flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
@@ -109,12 +138,13 @@ export function ShortcutsEditor() {
               onBlur={() => setCapturing((value) => (value === row.id ? null : value))}
               className={CAPTURE}
               aria-pressed={capturing === row.id}
+              data-capturing-shortcut={capturing === row.id || undefined}
               aria-label={`Atalho de ${row.label}`}
             >
               {capturing === row.id
                 ? 'Pressione as teclas… (Esc cancela)'
                 : row.value
-                  ? <ShortcutKeys shortcut={formatShortcut(row.value, platform)} />
+                  ? <ShortcutKeys shortcut={formatShortcut(row.id === 'jump' ? agentShortcutKeys('jump', agentShortcuts) : row.value, platform)} />
                   : 'Definir atalho'}
             </button>
             {row.sidebar && row.value && (
@@ -154,7 +184,7 @@ export function FixedShortcutsList() {
         Estes são do próprio app e não mudam.
       </SettingsHeader>
       <dl className="mt-3 grid gap-1.5 text-xs md:grid-cols-2">
-        {CANVAS_SHORTCUTS.map((entry) => (
+        {CANVAS_SHORTCUTS.filter((entry) => !(entry.id in DEFAULT_AGENT_SHORTCUTS)).map((entry) => (
           <div key={entry.id} className="felixo-settings-item flex flex-row-reverse items-center justify-between gap-3 py-2">
             <dt className="flex shrink-0 flex-col items-end gap-1">
               {shortcutLabel(entry, platform).split(' / ').map((keys) => (

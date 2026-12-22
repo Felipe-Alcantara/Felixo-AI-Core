@@ -9,6 +9,8 @@ import {
   resolveNumberBuffer,
   shortcutActionFromEvent,
   shortcutAllowedOn,
+  DEFAULT_AGENT_SHORTCUTS,
+  readAgentShortcuts,
 } from './canvas-shortcuts'
 
 const key = (code: string, extra: Partial<KeyboardEvent> = {}) => ({
@@ -43,6 +45,37 @@ describe('shortcutActionFromEvent', () => {
   })
   it('? abre a lista', () => {
     expect(shortcutActionFromEvent(key('Slash', { key: '?', shiftKey: true }))).toEqual({ type: 'help' })
+  })
+})
+
+describe('atalhos de agente trocados', () => {
+  const trocados = { jump: 'Mod+Alt+1', 'next-pending': 'Alt+J', 'show-numbers': 'Alt+Shift+K' }
+
+  it('a tecla nova vale e a antiga deixa de valer; o #N segue a combinação nos nove', () => {
+    expect(shortcutActionFromEvent(key('Digit4', { ctrlKey: true, altKey: true }), trocados, 'win32')).toEqual({ type: 'jump', number: 4 })
+    expect(shortcutActionFromEvent(key('KeyJ', { altKey: true }), trocados, 'win32')).toEqual({ type: 'next-pending' })
+    expect(shortcutActionFromEvent(key('KeyK', { altKey: true, shiftKey: true }), trocados, 'win32')).toEqual({ type: 'show-numbers' })
+    for (const code of ['Digit4', 'KeyN', 'KeyQ']) expect(shortcutActionFromEvent(key(code, { altKey: true }), trocados, 'win32')).toBeNull()
+  })
+
+  it('no macOS lê a tecla física, com Cmd no lugar de Mod e sem aceitar Ctrl', () => {
+    expect(shortcutActionFromEvent(key('KeyJ', { altKey: true, key: '∆' }), trocados, 'darwin')).toEqual({ type: 'next-pending' })
+    expect(shortcutActionFromEvent(key('Digit2', { metaKey: true, altKey: true, key: '™' }), trocados, 'darwin')).toEqual({ type: 'jump', number: 2 })
+    expect(shortcutActionFromEvent(key('KeyN', { ctrlKey: true, altKey: true }), undefined, 'darwin')).toBeNull()
+  })
+
+  it('o teclado numérico fica de fora: Alt+numpad digita caracteres no Windows', () => {
+    expect(shortcutActionFromEvent(key('Numpad1', { altKey: true, key: '1' }), undefined, 'win32')).toBeNull()
+  })
+
+  it('o que vem do armazenamento e não presta volta ao padrão', () => {
+    expect(readAgentShortcuts('{"jump":"Alt+J","next-pending":"N","show-numbers":"Alt+K"}')).toEqual({ ...DEFAULT_AGENT_SHORTCUTS, 'show-numbers': 'Alt+K' })
+    for (const ruim of [null, 'lixo', 'null', '7']) expect(readAgentShortcuts(ruim)).toEqual(DEFAULT_AGENT_SHORTCUTS)
+  })
+
+  it('a dica do selo #N ensina a tecla trocada', () => {
+    expect(agentNumberHint(3, 'win32', trocados)).toBe('Ctrl+Alt+3 abre este agente')
+    expect(agentNumberHint(12, 'linux', trocados)).toBe('Alt+Shift+K e depois 12 abre este agente')
   })
 })
 

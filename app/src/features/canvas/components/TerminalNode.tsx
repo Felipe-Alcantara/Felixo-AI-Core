@@ -19,6 +19,7 @@ import {
 import { isCloudSessionUrl } from '../services/cloud-session-state'
 import { NodeHeader } from './NodeHeader'
 import { agentNumberHint } from '../services/canvas-shortcuts'
+import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { usePerformanceMode } from '../../shared/performance/performance-mode-context'
 import { ProviderMark } from '../../shared/brand/ProviderMark'
 import { configuredAgentModel, providerIdentity } from '../../shared/brand/provider-identity'
@@ -113,6 +114,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
   const nodeData = (data ?? {}) as TerminalNodeDataWithHandlers
   const store = useTerminalSessions()
   const { performanceMode } = usePerformanceMode()
+  const { shortcuts: agentShortcuts } = useAgentShortcuts()
   const snapshot = useSessionSnapshot(id)
   const metadata = useSessionMetadata(id)
   const { deleteElements } = useReactFlow()
@@ -437,7 +439,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
 
       <div className="felixo-node-context" title={nodeData.cwd}>
         {typeof nodeData.terminalIndex === 'number' && (
-          <span className="felixo-node-index" title={agentNumberHint(nodeData.terminalIndex, window.felixo?.platform ?? 'linux')}>
+          <span className="felixo-node-index" title={agentNumberHint(nodeData.terminalIndex, window.felixo?.platform ?? 'linux', agentShortcuts)}>
             #{nodeData.terminalIndex}
           </span>
         )}
