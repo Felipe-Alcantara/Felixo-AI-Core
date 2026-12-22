@@ -371,6 +371,8 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
       'mcp__*__*send*',
       'mcp__*__*delete*',
       'mcp__*__*buy*',
+      // Stripe pelo conector ou plugin da pessoa: a escrita genérica também pergunta.
+      'mcp__*__*stripe_api_write*',
     ]) {
       assert.ok(permissions.ask.includes(regra), regra)
     }

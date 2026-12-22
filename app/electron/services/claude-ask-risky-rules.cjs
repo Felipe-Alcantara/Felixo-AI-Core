@@ -39,6 +39,8 @@ const MCP_ACTIONS = [
   'push', 'merge', 'create_pull_request', 'create_or_update_file',
   // Gastar.
   'buy', 'purchase', 'refund', 'create_payment', 'create_invoice', 'generate', 'upscale',
+  // Stripe: uma ferramenta só faz reembolso, cobrança e cancelamento, e o nome dela não diz qual.
+  'stripe_api_write', 'transfer_money', 'convert_currency',
 ]
 
 const RISKY_ASK_RULES = Object.freeze([

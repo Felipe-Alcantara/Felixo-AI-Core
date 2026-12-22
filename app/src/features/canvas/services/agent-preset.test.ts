@@ -230,6 +230,16 @@ describe('Narrador (nativo)', () => {
   })
 })
 
+describe('Financeiro (Stripe) (nativo)', () => {
+  it('só abre com a Stripe do app instalada, sem yolo e perguntando antes de ações de risco', () => {
+    const financeiro = NATIVE_PRESETS.find((preset) => preset.id === 'native:financeiro-stripe')!
+    expect(financeiro.mcpIds).toEqual(['stripe'])
+    expect(financeiro.requirements).toEqual(['mcp:stripe'])
+    expect(financeiro.yolo).toBe(false)
+    expect(financeiro.execution).toEqual({ confirmRisky: true })
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 
