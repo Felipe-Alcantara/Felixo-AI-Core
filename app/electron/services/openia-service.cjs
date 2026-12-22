@@ -17,6 +17,9 @@ const platform = require('../core/platform/index.cjs')
 
 const COMMAND_TIMEOUT_MS = 30_000
 const OUTPUT_LIMIT = 12000
+// Os stdout daqui são contratos JSON, e o `models --json` traz o catálogo inteiro do
+// OpenRouter numa linha: cortar o começo invalida o JSON.
+const STDOUT_LIMIT = 4 * 1024 * 1024
 const DEFAULT_KEY_NAME = 'felixo'
 
 /**
@@ -254,7 +257,7 @@ function runOpeniaCommand(args, { input, timeoutMs = COMMAND_TIMEOUT_MS, resolve
 
     childProcess.stdout?.setEncoding('utf8')
     childProcess.stdout?.on('data', (chunk) => {
-      stdout = appendLimited(stdout, chunk)
+      stdout = appendLimited(stdout, chunk, STDOUT_LIMIT)
     })
     childProcess.stderr?.setEncoding('utf8')
     childProcess.stderr?.on('data', (chunk) => {
@@ -277,8 +280,8 @@ function runOpeniaCommand(args, { input, timeoutMs = COMMAND_TIMEOUT_MS, resolve
   })
 }
 
-function appendLimited(current, chunk) {
-  return `${current}${chunk}`.slice(-OUTPUT_LIMIT)
+function appendLimited(current, chunk, limit = OUTPUT_LIMIT) {
+  return `${current}${chunk}`.slice(-limit)
 }
 
 module.exports = {
