@@ -3212,6 +3212,11 @@ servidor falso: `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`, `CLAUDE_CODE_NO_FLICKE
 `CLAUDE_CODE_DISABLE_MOUSE_CLICKS` mantêm a roda, na tela alternativa, com 29 das 120. Nenhuma combinação testada
 dá as duas coisas.
 
+Há um caminho para o ponto exato que não foi adotado: um mod do Claude Code (hooks module), carregado por
+`CLAUDE_CODE_PLUGIN_DIRS`, recebe em `onScreen` quais linhas de cada mensagem estão na tela. No teste respondeu
+com `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` e veio vazio sem a variável; além disso põe código do app
+dentro do Claude da pessoa, numa API que muda a cada versão, e ainda pediria um canal de volta para o app.
+
 **Passagem e troca de conta nessa tela.** Como o xterm não tem a conversa, `getHandoffTranscript`
 pede `pty:read-conversation` (só o ID do terminal atravessa) e `claude-conversation-transcript.cjs` lê
 o `projects/*/<sessionId>.jsonl` da conta do processo, linha a linha. O ID é o da captura da status line
