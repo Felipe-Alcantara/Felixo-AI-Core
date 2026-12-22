@@ -36,6 +36,8 @@ import type {
   FetchAllScanScope,
   FetchAllSettings,
 } from '../../types'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 type FetchAllPanelProps = {
   onClose: () => void
@@ -45,7 +47,7 @@ type FetchAllPanelProps = {
 
 /** Por que os botões de varrer estão desabilitados, e as duas saídas. */
 const SCAN_BLOCKED_HINT =
-  'Adicione as pastas a varrer ou confirme o escopo amplo antes de iniciar a varredura'
+  translate('fetch.adicionePastas')
 
 const TONE_CLASSES = {
   action: 'text-(--f-core-white-soft)',
@@ -62,6 +64,7 @@ const TONE_CLASSES = {
  * depois de a pessoa revisar o plano e confirmar.
  */
 export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
+  const { t } = useI18n()
   const [plan, setPlan] = useState<FetchAllPlan | null>(null)
   const [settings, setSettings] = useState<FetchAllSettings | null>(null)
   const [scope, setScope] = useState<FetchAllScanScope | null>(null)
@@ -88,13 +91,13 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
   }, [])
 
   const loadSettings = useCallback(async () => {
-    const outcome = await resultadoDeIpc(() => window.felixo?.fetchAll?.getSettings(), 'Não foi possível ler as configurações do Fetch All.')
+    const outcome = await resultadoDeIpc(() => window.felixo?.fetchAll?.getSettings(), translate('fetch.falhaLerConfig'))
     if (!mountedRef.current) return
     if (outcome.ok && outcome.value.settings) {
       setSettings(outcome.value.settings)
     } else {
       // Sem a configuração lida o painel mostraria raízes desabilitadas e "Pastas ignoradas (0)" como se fosse o estado real.
-      setError(outcome.ok ? 'Não foi possível ler as configurações do Fetch All.' : outcome.message)
+      setError(outcome.ok ? translate('fetch.falhaLerConfig') : outcome.message)
     }
   }, [])
 
@@ -113,7 +116,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
       } else {
         setScope(null)
         setConfirmedScopeKey('')
-        setError(result?.message ?? 'Não foi possível calcular o escopo da varredura.')
+        setError(result?.message ?? translate('fetch.falhaEscopo'))
       }
     } finally {
       if (mountedRef.current) setScopeLoading(false)
@@ -195,7 +198,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
       }
       if (!result || !result.ok) {
         if (result?.needsScopeConfirmation) setConfirmedScopeKey('')
-        setError(result?.message ?? 'Falha ao varrer os discos.')
+        setError(result?.message ?? translate('fetch.falhaVarrer'))
         return
       }
       if (result.cancelled) return
@@ -225,7 +228,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
       const result = await window.felixo?.fetchAll?.execute({ autoCommit })
       if (!mountedRef.current) return
       if (!result?.ok) {
-        setError(result?.message ?? 'Falha ao executar o plano.')
+        setError(result?.message ?? translate('fetch.falhaExecutar'))
         return
       }
       setResults(result.results ?? [])
@@ -275,7 +278,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
     const result = await window.felixo?.fetchAll?.ignorePath({ path: targetPath })
     if (!mountedRef.current) return
     if (!result?.ok) {
-      setError(result?.message ?? 'Falha ao ignorar a pasta.')
+      setError(result?.message ?? translate('fetch.falhaIgnorar'))
       return
     }
     if (result.settings) setSettings(result.settings)
@@ -283,12 +286,12 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
   }, [])
 
   const unignorePath = useCallback(async (targetPath: string) => {
-    const outcome = await resultadoDeIpc(() => window.felixo?.fetchAll?.unignorePath({ path: targetPath }), 'Não foi possível voltar a considerar a pasta.')
+    const outcome = await resultadoDeIpc(() => window.felixo?.fetchAll?.unignorePath({ path: targetPath }), translate('fetch.falhaDesignorar'))
     if (!mountedRef.current) return
     if (outcome.ok && outcome.value.settings) {
       setSettings(outcome.value.settings)
     } else {
-      setError(outcome.ok ? 'Não foi possível voltar a considerar a pasta.' : outcome.message)
+      setError(outcome.ok ? translate('fetch.falhaDesignorar') : outcome.message)
     }
   }, [])
 
@@ -317,7 +320,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
         })
         if (!mountedRef.current) return
         if (!result?.ok || !result.settings) {
-          setError(result?.message ?? 'Falha ao salvar as pastas da varredura.')
+          setError(result?.message ?? translate('fetch.falhaSalvarPastas'))
           return
         }
         setSettings(result.settings)
@@ -362,7 +365,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
                 {describeAgentRequest(pendingRequest)}
               </p>
               <p className="mt-1 text-[11px] text-(--color-warning)">
-                Pedido às {formatRequestTime(pendingRequest)}
+                {t('fetch.pedidoAs')}{formatRequestTime(pendingRequest)}
               </p>
             </div>
           </div>
@@ -372,9 +375,9 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
                 type="button"
                 onClick={() => void resolveRequest(pendingRequest.id, true)}
                 className="felixo-btn flex-1 rounded-sm bg-(--color-warning) px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-[color-mix(in_srgb,var(--color-warning)_24%,transparent)]"
-                title="Aplica o plano acima; cada repositório é revalidado antes da escrita"
+                title={t('fetch.aplicarDica')}
               >
-                Aplicar o plano revisado
+                {t('fetch.aplicarPlano')}
               </button>
             ) : (
               <button
@@ -384,11 +387,11 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
                 className="felixo-btn flex-1 rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-600 disabled:opacity-50"
                 title={
                   scanAllowed
-                    ? 'Varre para você revisar o plano antes de autorizar qualquer escrita'
+                    ? t('fetch.varrerDica')
                     : SCAN_BLOCKED_HINT
                 }
               >
-                {busy ? 'Varrendo…' : 'Varrer para revisar'}
+                {busy ? t('fetch.varrendo') : t('fetch.varrerRevisar')}
               </button>
             )}
             <button
@@ -397,7 +400,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
               disabled={busy}
               className="felixo-btn rounded-sm bg-zinc-800 px-3 py-1.5 text-sm text-zinc-300 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
             >
-              Recusar
+              {t('fetch.recusar')}
             </button>
           </div>
         </div>
@@ -405,7 +408,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
 
       {scopeLoading && (
         <p className="mb-3 rounded-sm bg-zinc-800/60 p-2 text-xs text-zinc-400">
-          Calculando o escopo disponível…
+          {t('fetch.calculandoEscopo')}
         </p>
       )}
 
@@ -425,18 +428,18 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
               }`}
             />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-zinc-200">Escopo da varredura</p>
+              <p className="text-xs font-medium text-zinc-200">{t('fetch.escopo')}</p>
               <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
-                Escopo efetivo:{' '}
+                {t('fetch.escopoEfetivo')}{' '}
                 {scope.resolved.length
-                  ? `${scope.resolved.length} raiz(es) configurada(s)`
-                  : 'nenhuma raiz — a varredura está bloqueada'}
+                  ? t('fetch.raizes', { total: scope.resolved.length })
+                  : t('fetch.nenhumaRaiz')}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
                 {scope.reason}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
-                Custo esperado: {scope.expectedCost}
+                {t('fetch.custoEsperado')}{scope.expectedCost}
               </p>
             </div>
           </div>
@@ -452,7 +455,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
           {scope.requiresConfirmation && (
             <div className="mt-2">
               <p className="text-[11px] font-medium text-zinc-300">
-                Ou varra todos os discos locais ({scope.available.length})
+                {t('fetch.todosDiscos')}{scope.available.length})
               </p>
               {scope.available.length > 0 ? (
                 <ul className="mt-1 max-h-20 overflow-auto rounded-sm bg-zinc-950/30 px-2 py-1.5">
@@ -468,7 +471,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
                 </ul>
               ) : (
                 <p className="mt-1 text-[11px] text-zinc-500">
-                  Nenhum disco local foi detectado.
+                  {t('fetch.nenhumDisco')}
                 </p>
               )}
               <button
@@ -482,18 +485,17 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
                 }`}
                 title={
                   scopeConfirmed
-                    ? 'A confirmação está registrada para a lista de discos exibida'
-                    : 'Autoriza nesta sessão a varredura dos discos locais exibidos'
+                    ? t('fetch.confirmacaoRegistradaCurta')
+                    : t('fetch.autorizaDiscos')
                 }
               >
                 {scopeConfirmed
-                  ? 'Escopo amplo confirmado nesta sessão'
-                  : 'Confirmar escopo amplo e habilitar varredura'}
+                  ? t('fetch.escopoConfirmado')
+                  : t('fetch.confirmarEscopo')}
               </button>
               {scopeConfirmed && (
                 <p className="mt-1 text-[11px] text-(--f-core-white-soft)">
-                  Confirmação registrada para este escopo. Se os discos mudarem, será
-                  necessário confirmar novamente.
+                  {t('fetch.confirmacaoRegistrada')}
                 </p>
               )}
             </div>
@@ -509,12 +511,12 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
           className="felixo-btn flex flex-1 items-center justify-center gap-2 rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-600 disabled:opacity-50"
           title={
             scanAllowed
-              ? 'Varre o escopo exibido e faz fetch em cada repositório'
+              ? t('fetch.completaDica')
               : SCAN_BLOCKED_HINT
           }
         >
           <Search size={14} />
-          Varredura completa
+          {t('fetch.completa')}
         </button>
         <button
           type="button"
@@ -523,12 +525,12 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
           className="felixo-btn flex items-center gap-2 rounded-sm bg-zinc-800 px-3 py-1.5 text-sm text-zinc-300 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
           title={
             scanAllowed
-              ? 'Reaproveita a lista da última varredura completa (não encontra repositórios novos)'
+              ? t('fetch.rapidaDica')
               : SCAN_BLOCKED_HINT
           }
         >
           <RotateCcw size={14} />
-          Rápida
+          {t('fetch.rapida')}
         </button>
       </div>
 
@@ -536,13 +538,13 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
         <div className="mb-3 flex items-center gap-2 rounded-sm bg-zinc-800/60 px-2 py-1.5 text-xs text-zinc-300">
           <RefreshCw size={13} className="animate-spin" />
           <span className="min-w-0 flex-1 truncate">
-            {progressLabel || 'Preparando…'}
+            {progressLabel || t('fetch.preparando')}
           </span>
           <button
             type="button"
             onClick={() => void window.felixo?.fetchAll?.cancel()}
             className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-            title="Cancelar a passada"
+            title={t('fetch.cancelarPassada')}
           >
             <X size={13} />
           </button>
@@ -556,8 +558,8 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
       {plan && (
         <div className="mb-3 rounded-sm bg-zinc-800/60 p-2 text-xs text-zinc-400">
           <p>
-            <span className="text-zinc-200">{plan.total}</span> repositório(s)
-            {scanMode ? ` · varredura ${scanMode}` : ''}
+            <span className="text-zinc-200">{plan.total}</span>{t('fetch.repositorios')}
+            {scanMode ? t('fetch.modoVarredura', { scanMode }) : ''}
           </p>
           <p className="mt-1 flex flex-wrap gap-x-3">
             <span className="text-(--f-core-white-soft)">
@@ -570,9 +572,9 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
             </span>
             <span className="text-(--color-warning)">
               <AlertTriangle size={11} className="mr-1 inline" />
-              {plan.problems.length} pendência(s)
+              {plan.problems.length}{t('fetch.pendencias')}
             </span>
-            <span>{plan.upToDate.length} atualizado(s)</span>
+            <span>{plan.upToDate.length}{t('fetch.atualizados')}</span>
           </p>
         </div>
       )}
@@ -606,7 +608,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
                   onClick={() => void ignorePath(repo.path)}
                   disabled={busy}
                   className="felixo-btn-icon rounded-sm p-1 text-zinc-600 opacity-0 transition-opacity hover:bg-white/10 hover:text-zinc-200 group-hover:opacity-100 disabled:opacity-0"
-                  title="Ignorar esta pasta nas próximas varreduras"
+                  title={t('fetch.ignorarPasta')}
                 >
                   <EyeOff size={13} />
                 </button>
@@ -630,8 +632,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
                 className="mt-0.5"
               />
               <span>
-                Commitar automaticamente {autoCommitCount} repositório(s) cuja única
-                pendência é isso, e sincronizar em seguida.
+                {t('fetch.commitarAuto')}{autoCommitCount}{t('fetch.commitarAutoResto')}
               </span>
             </label>
           )}
@@ -644,14 +645,14 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
                 disabled={busy}
                 className="felixo-btn flex-1 rounded-sm felixo-primary-action px-3 py-1.5 text-sm font-medium text-white hover:bg-white/16 disabled:opacity-50"
               >
-                Confirmar execução
+                {t('fetch.confirmarExecucao')}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmingExecute(false)}
                 className="felixo-btn rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-600"
               >
-                Cancelar
+                {t('fetch.cancelar')}
               </button>
             </div>
           ) : (
@@ -662,16 +663,15 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
               className="felixo-btn rounded-sm felixo-primary-action px-3 py-1.5 text-sm font-medium text-white hover:bg-white/16 disabled:opacity-50"
               title={
                 canExecute
-                  ? 'Executa pull --ff-only e push apenas nos repositórios seguros'
-                  : 'O plano não tem nenhuma ação segura'
+                  ? t('fetch.executarDica')
+                  : t('fetch.semAcaoSegura')
               }
             >
-              Executar plano
+              {t('fetch.executarPlano')}
             </button>
           )}
           <p className="text-[11px] text-zinc-500">
-            Repositórios com pendência são apenas reportados. O estado de cada um é
-            revalidado imediatamente antes de qualquer escrita.
+            {t('fetch.avisoPendencias')}
           </p>
         </div>
       )}
@@ -713,7 +713,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
           className="felixo-btn flex items-center gap-2 text-xs text-zinc-400 hover:text-zinc-200"
         >
           <EyeOff size={13} />
-          Pastas ignoradas ({settings?.ignoredPaths.length ?? 0})
+          {t('fetch.ignoradas')}{settings?.ignoredPaths.length ?? 0})
         </button>
 
         {showIgnored && (
@@ -734,7 +734,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
                     type="button"
                     onClick={() => void unignorePath(ignoredPath)}
                     className="felixo-btn-icon rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
-                    title="Voltar a varrer esta pasta"
+                    title={t('fetch.designorar')}
                   >
                     <X size={12} />
                   </button>
@@ -742,8 +742,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
               ))
             ) : (
               <li className="px-2 py-1.5 text-[11px] text-zinc-500">
-                Nenhuma pasta ignorada. Use o ícone ao lado de um repositório para
-                tirá-lo das próximas varreduras.
+                {t('fetch.semIgnoradas')}
               </li>
             )}
           </ul>

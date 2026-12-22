@@ -10,6 +10,8 @@ import {
 } from '../../services/orchestration-batch'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import type { OrchestrationTask, OrchestrationTaskState } from '../../types'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 type PatchTask = (groupId: string, taskId: string, patch: Partial<Omit<OrchestrationTask, 'id'>>) => void
 
@@ -45,6 +47,7 @@ export function OrchestrationBatchSection({
   onPatchTask,
   onSetAutoOpen,
 }: OrchestrationBatchSectionProps) {
+  const { t } = useI18n()
   const [text, setText] = useState('')
   const [cwd, setCwd] = useState('')
   const [busy, setBusy] = useState(false)
@@ -62,7 +65,7 @@ export function OrchestrationBatchSection({
       setMessage({ ok: result.ok, text: result.message })
       if (result.ok) setText('')
     } catch {
-      setMessage({ ok: false, text: 'Não foi possível abrir os agentes.' })
+      setMessage({ ok: false, text: translate('lote.falhaAbrir') })
     } finally {
       setBusy(false)
     }
@@ -70,29 +73,27 @@ export function OrchestrationBatchSection({
 
   return (
     <section
-      aria-label="Lote de tasks"
+      aria-label={t('lote.titulo')}
       data-felixo-orchestration-batch
       className="mb-3 space-y-2 rounded-md border border-white/10 bg-black/20 p-2"
     >
-      <h3 className="text-xs font-semibold text-zinc-200">Lote de tasks</h3>
+      <h3 className="text-xs font-semibold text-zinc-200">{t('lote.titulo')}</h3>
       <p className="text-[10px] text-zinc-500">
-        Uma task por linha (até {MAX_BATCH_TASKS}); use <span className="font-mono">título :: contexto</span> para dar
-        detalhe ao agente. O app abre um terminal por task, agrupados, respeitando &quot;Agentes por rodada&quot; e
-        &quot;Agentes no total&quot; abaixo; o que passar do teto fica esperando.
+        {t('lote.ajudaInicio')}{MAX_BATCH_TASKS}{t('lote.ajudaUse')}<span className="font-mono">{t('lote.formato')}</span>{t('lote.ajudaFim')}
       </p>
       <textarea
         rows={4}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        aria-label="Tasks do lote, uma por linha"
-        placeholder={'Revisar o README\nTestar o login :: usar a conta de teste'}
+        aria-label={t('lote.tasksRotulo')}
+        placeholder={t('lote.exemplo')}
         className="w-full resize-y rounded-md border border-white/10 bg-black/30 px-2 py-1.5 text-xs text-zinc-100 outline-hidden placeholder:text-zinc-600"
       />
       <input
         value={cwd}
         onChange={(event) => setCwd(event.target.value)}
-        aria-label="Pasta do projeto do lote (opcional)"
-        placeholder="Pasta do projeto (opcional)"
+        aria-label={t('lote.pastaRotulo')}
+        placeholder={t('lote.pasta')}
         className="w-full rounded-md border border-white/10 bg-black/30 px-2 py-1 text-xs text-zinc-100 outline-hidden placeholder:text-zinc-600"
       />
       <button
@@ -101,7 +102,7 @@ export function OrchestrationBatchSection({
         aria-disabled={busy || text.trim() === ''}
         className="felixo-btn w-full rounded-md bg-zinc-800 px-2 py-1.5 text-xs text-zinc-100 ring-1 ring-white/10 hover:bg-zinc-700 aria-disabled:opacity-50"
       >
-        {busy ? 'Abrindo…' : 'Abrir agentes'}
+        {busy ? t('lote.abrindo') : t('lote.abrirAgentes')}
       </button>
       {message && (
         <p role="status" className={`text-[11px] ${message.ok ? 'text-zinc-300' : 'text-amber-400'}`}>
@@ -121,19 +122,19 @@ export function OrchestrationBatchSection({
               <button
                 type="button"
                 onClick={() => onFocusNode(batch.groupId)}
-                aria-label={`Ir ao grupo ${batch.label}`}
+                aria-label={t('lote.irGrupoDe', { label: batch.label })}
                 className="felixo-btn rounded-sm px-1.5 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
               >
-                Ir ao grupo
+                {t('lote.irGrupo')}
               </button>
             </div>
             <p className="text-[10px] text-zinc-500" data-felixo-orchestration-summary>
-              {summary.done} de {summary.total} concluídas
-              {summary.running > 0 ? ` · ${summary.running} rodando` : ''}
-              {summary.failed > 0 ? ` · ${summary.failed} falharam` : ''}
-              {summary.waiting > 0 ? ` · ${summary.waiting} esperando` : ''}
+              {summary.done}{t('lote.de')}{summary.total}{t('lote.concluidas')}
+              {summary.running > 0 ? t('lote.rodando', { running: summary.running }) : ''}
+              {summary.failed > 0 ? t('lote.falharam', { failed: summary.failed }) : ''}
+              {summary.waiting > 0 ? t('lote.esperando', { waiting: summary.waiting }) : ''}
             </p>
-            <ul aria-label={`Tasks de ${batch.label}`} className="space-y-1">
+            <ul aria-label={t('lote.tasksDe', { label: batch.label })} className="space-y-1">
               {batch.orchestration.tasks.map((task) => (
                 <TaskRow
                   key={task.id}
@@ -151,18 +152,18 @@ export function OrchestrationBatchSection({
                   <FelixoToggle
                     checked={batch.orchestration.autoOpen === true}
                     onChange={(autoOpen) => onSetAutoOpen(batch.groupId, autoOpen)}
-                    label={`Abrir e começar as que esperam de ${batch.label} quando houver vaga`}
+                    label={t('lote.abrirEsperamDe', { label: batch.label })}
                   />
-                  <span>Abrir e começar as que esperam quando houver vaga</span>
+                  <span>{t('lote.abrirEsperam')}</span>
                 </div>
                 {batch.orchestration.autoOpen ? (
                   <p className="text-[10px] text-zinc-500">
-                    A próxima abre alguns segundos depois de uma concluir, já com o pedido enviado.
+                    {t('lote.proxima')}
                   </p>
                 ) : (
                   batch.orchestration.queueStopped && (
                     <p role="status" className="text-[11px] text-amber-400">
-                      Parou de abrir sozinho. {batch.orchestration.queueStopped}
+                      {t('lote.parou')}{batch.orchestration.queueStopped}
                     </p>
                   )
                 )}
@@ -178,7 +179,7 @@ export function OrchestrationBatchSection({
                     }
                     className="felixo-btn rounded-sm px-1.5 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
                   >
-                    Pedir as que esperam de novo
+                    {t('lote.pedirDeNovo')}
                   </button>
                 )}
               </>
@@ -203,6 +204,7 @@ function TaskRow({
   onPatch: PatchTask
   onFocus: (nodeId: string) => void
 }) {
+  const { t } = useI18n()
   return (
     <li data-felixo-orchestration-task={task.id} className="flex items-center gap-1.5 text-[11px]">
       <span
@@ -215,8 +217,8 @@ function TaskRow({
         {task.titulo}
       </span>
       {task.openedByQueue && (
-        <span className="shrink-0 text-[10px] text-zinc-500" title="Começou a rodar porque sobrou vaga.">
-          abriu por vaga
+        <span className="shrink-0 text-[10px] text-zinc-500" title={t('lote.comecouVaga')}>
+          {t('lote.abriuVaga')}
         </span>
       )}
       {task.terminalId && (
@@ -224,11 +226,11 @@ function TaskRow({
           type="button"
           onClick={() => onFocus(task.terminalId as string)}
           aria-disabled={!terminalOpen}
-          aria-label={`Ir ao terminal de ${task.titulo}`}
-          title={terminalOpen ? undefined : 'O terminal desta task foi fechado.'}
+          aria-label={t('lote.irTerminalDe', { titulo: task.titulo })}
+          title={terminalOpen ? undefined : t('lote.terminalFechado')}
           className="felixo-btn shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-100 aria-disabled:opacity-40"
         >
-          Ir ao terminal
+          {t('lote.irTerminal')}
         </button>
       )}
       {task.terminalId && (
@@ -241,10 +243,10 @@ function TaskRow({
               task.manual && task.state === 'done' ? { manual: false, state: 'running' } : { manual: true, state: 'done' },
             )
           }
-          aria-label={task.manual && task.state === 'done' ? `Reabrir ${task.titulo}` : `Marcar ${task.titulo} como concluída`}
+          aria-label={task.manual && task.state === 'done' ? t('lote.reabrirDe', { titulo: task.titulo }) : t('lote.marcarDe', { titulo: task.titulo })}
           className="felixo-btn shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
         >
-          {task.manual && task.state === 'done' ? 'Reabrir' : 'Marcar concluída'}
+          {task.manual && task.state === 'done' ? t('lote.reabrir') : t('lote.marcar')}
         </button>
       )}
     </li>

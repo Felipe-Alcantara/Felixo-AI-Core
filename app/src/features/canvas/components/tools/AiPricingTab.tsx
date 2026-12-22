@@ -23,38 +23,43 @@ import {
   type ProviderRegion,
   type SubscriptionComparison,
 } from '../../../shared/agent-usage/ai-pricing'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 const COMPARE_DAYS = 30
 const EMPTY_FILTER: PricingFilter = { query: '', region: '', provider: '' }
 
 /** Dólar em cima, real embaixo e, se o preço oficial é em yuan, o valor original. */
 function Money({ usd, rate, cny, digits = 2 }: { usd: number | null; rate: ExchangeRate | null; cny?: number | null; digits?: number }) {
+  const { t } = useI18n()
   const brl = formatBrl(usd, rate, digits)
   return (
     <>
       <span className="whitespace-nowrap">{formatUsd(usd, digits)}</span>
       {brl && <span className="block whitespace-nowrap text-[11px] text-zinc-500">{brl}</span>}
-      {cny !== undefined && <span className="block whitespace-nowrap text-[11px] text-zinc-500">oficial {formatCny(cny, digits)}</span>}
+      {cny !== undefined && <span className="block whitespace-nowrap text-[11px] text-zinc-500">{t('precos.oficial')}{formatCny(cny, digits)}</span>}
     </>
   )
 }
 
 function SourceLink({ href, asOf }: { href: string; asOf: string }) {
+  const { t } = useI18n()
   return (
     <a href={href} target="_blank" rel="noreferrer" className="text-zinc-500 underline decoration-dotted hover:text-zinc-300">
-      fonte, {asOf}
+      {t('precos.fonte')}{asOf}
     </a>
   )
 }
 
 function ComparisonTable({ label, rows, rate }: { label: string; rows: SubscriptionComparison[]; rate: ExchangeRate | null }) {
+  const { t } = useI18n()
   return (
     <table aria-label={label} className="w-full text-left text-xs text-zinc-300">
       <thead className="text-zinc-500">
         <tr>
-          <th scope="col" className="py-1 pr-2 font-normal">Plano</th>
-          <th scope="col" className="py-1 pr-2 text-right font-normal">Preço por mês</th>
-          <th scope="col" className="py-1 text-right font-normal">Compensa</th>
+          <th scope="col" className="py-1 pr-2 font-normal">{t('precos.plano')}</th>
+          <th scope="col" className="py-1 pr-2 text-right font-normal">{t('precos.precoMes')}</th>
+          <th scope="col" className="py-1 text-right font-normal">{t('precos.compensa')}</th>
         </tr>
       </thead>
       <tbody>
@@ -69,10 +74,10 @@ function ComparisonTable({ label, rows, rate }: { label: string; rows: Subscript
             </td>
             <td className={`py-1 text-right ${verdict === 'assinatura' ? 'text-emerald-300' : verdict === 'api' ? 'text-amber-300' : 'text-zinc-500'}`}>
               {verdict === 'sem preço' ? (
-                'sem preço'
+                t('precos.semPreco')
               ) : (
                 <>
-                  {verdict === 'assinatura' ? 'Assinatura, economiza' : 'API, economiza'}
+                  {verdict === 'assinatura' ? t('precos.assinaturaEconomiza') : t('precos.apiEconomiza')}
                   <span className="block">
                     <Money usd={savingUsd === null ? null : Math.abs(savingUsd)} rate={rate} />
                   </span>
@@ -88,6 +93,7 @@ function ComparisonTable({ label, rows, rate }: { label: string; rows: Subscript
 
 /** Custo do uso do Claude em API nos últimos 30 dias contra cada plano individual do Claude e os planos de código dos outros. */
 function UsageComparison({ table, rate }: { table: AiPricingTable; rate: ExchangeRate | null }) {
+  const { t } = useI18n()
   const [apiUsd, setApiUsd] = useState<number | null | undefined>(undefined)
   const [partial, setPartial] = useState(false)
 
@@ -118,41 +124,41 @@ function UsageComparison({ table, rate }: { table: AiPricingTable; rate: Exchang
     return [compareWithSubscriptions(apiUsd, table.subscriptions, (item) => item.provider === 'anthropic'), others]
   }, [apiUsd, table])
 
-  if (apiUsd === undefined) return <p className="text-xs text-zinc-500">Somando o seu uso do Claude…</p>
-  if (apiUsd === null) return <p className="text-xs text-amber-300">Não foi possível somar o seu uso do Claude.</p>
+  if (apiUsd === undefined) return <p className="text-xs text-zinc-500">{t('precos.somando')}</p>
+  if (apiUsd === null) return <p className="text-xs text-amber-300">{t('precos.falhaSomar')}</p>
   return (
-    <section aria-label="Assinatura ou API" className="flex flex-col gap-1.5">
-      <h3 className="text-xs font-semibold text-zinc-200">Assinatura ou API?</h3>
+    <section aria-label={t('precos.assinaturaOuApiRotulo')} className="flex flex-col gap-1.5">
+      <h3 className="text-xs font-semibold text-zinc-200">{t('precos.assinaturaOuApi')}</h3>
       <p className="text-xs text-zinc-400">
-        O seu uso do Claude nos últimos {COMPARE_DAYS} dias (todas as contas somadas) custaria{' '}
-        <strong className="text-zinc-200">{formatUsdBrl(apiUsd, rate)}</strong> em API.
-        {partial ? ' Parcial: há modelos sem preço na tabela.' : ''} Codex e Gemini não entram nesta comparação.
+        {t('precos.usoUltimos')}{COMPARE_DAYS}{t('precos.diasCustaria')}{' '}
+        <strong className="text-zinc-200">{formatUsdBrl(apiUsd, rate)}</strong>{t('precos.emApi')}
+        {partial ? t('precos.parcial') : ''}{t('precos.semCodex')}
       </p>
-      <ComparisonTable label="Planos do Claude" rows={claudeRows} rate={rate} />
+      <ComparisonTable label={t('precos.planosClaude')} rows={claudeRows} rate={rate} />
       {otherRows.length > 0 && (
         <details className="text-xs text-zinc-400">
           <summary className="cursor-pointer select-none text-zinc-300">
-            Planos de código de outros fornecedores ({otherRows.length}), do mais barato ao mais caro
+            {t('precos.outrosPlanosAbre')}{otherRows.length}{t('precos.outrosPlanosOrdem')}
           </summary>
           <p className="my-1 text-[11px] text-zinc-500">
-            Usam outros modelos (GLM, Kimi, MiniMax, Qwen, Seed, Step...), em geral ligáveis no Claude Code, OpenCode ou Cursor. O
-            valor mostra só o preço contra o seu gasto atual, não a equivalência de qualidade.
+            {t('precos.outrosNota')}
           </p>
-          <ComparisonTable label="Planos de código de outros fornecedores" rows={otherRows} rate={rate} />
+          <ComparisonTable label={t('precos.outrosPlanos')} rows={otherRows} rate={rate} />
         </details>
       )}
       <p className="text-[11px] text-zinc-500">
-        Só preço: o plano também limita o uso por janela de horas e por semana, e a API não tem esse teto.
+        {t('precos.soPreco')}
       </p>
     </section>
   )
 }
 
 function FilterBar({ filter, onChange, providers }: { filter: PricingFilter; onChange: (filter: PricingFilter) => void; providers: string[] }) {
+  const { t } = useI18n()
   const active = filter.query !== '' || filter.region !== '' || filter.provider !== ''
-  const regionOptions = [{ value: '', label: 'Todas as regiões' }, ...REGIONS.map((region) => ({ value: region, label: region }))]
+  const regionOptions = [{ value: '', label: translate('precos.todasRegioes') }, ...REGIONS.map((region) => ({ value: region, label: region }))]
   const providerOptions = [
-    { value: '', label: 'Todos os fornecedores' },
+    { value: '', label: translate('precos.todosFornecedores') },
     ...providers
       .filter((provider) => !filter.region || PROVIDERS[provider]?.region === filter.region)
       .map((provider) => ({ value: provider, label: providerLabel(provider) })),
@@ -163,13 +169,13 @@ function FilterBar({ filter, onChange, providers }: { filter: PricingFilter; onC
         type="search"
         value={filter.query}
         onChange={(event) => onChange({ ...filter, query: event.target.value })}
-        aria-label="Buscar modelo, plano ou fornecedor"
-        placeholder="Buscar modelo, plano ou fornecedor"
+        aria-label={t('precos.buscar')}
+        placeholder={t('precos.buscar')}
         className="min-w-full flex-1 rounded-sm border border-white/10 bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 placeholder:text-zinc-600"
       />
       <div className="w-44">
         <FelixoSelect
-          aria-label="Região"
+          aria-label={t('precos.regiao')}
           value={filter.region}
           options={regionOptions}
           onChange={(value) => onChange({ ...filter, region: value as ProviderRegion | '', provider: '' })}
@@ -177,7 +183,7 @@ function FilterBar({ filter, onChange, providers }: { filter: PricingFilter; onC
       </div>
       <div className="w-52">
         <FelixoSelect
-          aria-label="Fornecedor"
+          aria-label={t('precos.fornecedor')}
           value={filter.provider}
           options={providerOptions}
           onChange={(value) => onChange({ ...filter, provider: value })}
@@ -190,7 +196,7 @@ function FilterBar({ filter, onChange, providers }: { filter: PricingFilter; onC
           onClick={() => onChange(EMPTY_FILTER)}
           className="felixo-btn rounded-sm px-1.5 py-0.5 text-[10px] text-zinc-500 hover:bg-white/8 hover:text-zinc-200"
         >
-          Limpar filtro
+          {t('precos.limparFiltro')}
         </button>
       )}
     </div>
@@ -210,18 +216,19 @@ function ProviderGroup({ provider, count, noun, open, children }: { provider: st
 }
 
 function SubscriptionsTable({ items, names, rate }: { items: AiSubscriptionPrice[]; names: Map<string, string>; rate: ExchangeRate | null }) {
+  const { t } = useI18n()
   return (
-    <section aria-label="Assinaturas" className="flex flex-col gap-1.5">
-      <h3 className="text-xs font-semibold text-zinc-200">Assinaturas e planos ({items.length})</h3>
-      {items.length === 0 && <p className="text-xs text-zinc-500">Nenhum plano com esse filtro.</p>}
+    <section aria-label={t('precos.assinaturas')} className="flex flex-col gap-1.5">
+      <h3 className="text-xs font-semibold text-zinc-200">{t('precos.assinaturasPlanos')}{items.length})</h3>
+      {items.length === 0 && <p className="text-xs text-zinc-500">{t('precos.nenhumPlano')}</p>}
       {groupByProvider(items).map(([provider, group]) => (
         <ProviderGroup key={provider} provider={provider} count={group.length} noun={['plano', 'planos']} open>
           <table className="w-full text-left text-xs text-zinc-300">
             <thead className="text-zinc-500">
               <tr>
-                <th scope="col" className="py-1 pr-2 font-normal">Plano</th>
-                <th scope="col" className="py-1 pr-2 text-right font-normal">Preço</th>
-                <th scope="col" className="py-1 font-normal">Modelos e observações</th>
+                <th scope="col" className="py-1 pr-2 font-normal">{t('precos.plano')}</th>
+                <th scope="col" className="py-1 pr-2 text-right font-normal">{t('precos.preco')}</th>
+                <th scope="col" className="py-1 font-normal">{t('precos.modelosObs')}</th>
               </tr>
             </thead>
             <tbody>
@@ -230,11 +237,11 @@ function SubscriptionsTable({ items, names, rate }: { items: AiSubscriptionPrice
                   <th scope="row" className="py-1 pr-2 font-normal">{item.name}</th>
                   <td className="py-1 pr-2 text-right tabular-nums">
                     {item.unit === 'uso' ? (
-                      <span className="whitespace-nowrap text-zinc-400">por uso</span>
+                      <span className="whitespace-nowrap text-zinc-400">{t('precos.porUso')}</span>
                     ) : (
                       <>
                         <Money usd={item.monthlyUsd} rate={rate} cny={item.original?.monthly} />
-                        {item.monthlyUsd !== null && <span className="block text-[11px] text-zinc-500">por {item.unit}</span>}
+                        {item.monthlyUsd !== null && <span className="block text-[11px] text-zinc-500">{t('precos.por')}{item.unit === 'mês' ? t('precos.mes') : t('precos.usuarioMes')}</span>}
                       </>
                     )}
                   </td>
@@ -253,20 +260,21 @@ function SubscriptionsTable({ items, names, rate }: { items: AiSubscriptionPrice
 }
 
 function ModelsTable({ items, plansByModel, rate, filterActive }: { items: AiModelPrice[]; plansByModel: Map<string, string[]>; rate: ExchangeRate | null; filterActive: boolean }) {
+  const { t } = useI18n()
   return (
-    <section aria-label="Modelos por API" className="flex flex-col gap-1.5">
-      <h3 className="text-xs font-semibold text-zinc-200">Modelos por API, por milhão de tokens ({items.length})</h3>
-      {items.length === 0 && <p className="text-xs text-zinc-500">Nenhum modelo com esse filtro.</p>}
+    <section aria-label={t('precos.modelosApi')} className="flex flex-col gap-1.5">
+      <h3 className="text-xs font-semibold text-zinc-200">{t('precos.modelosApiMilhao')}{items.length})</h3>
+      {items.length === 0 && <p className="text-xs text-zinc-500">{t('precos.nenhumModelo')}</p>}
       {groupByProvider(items).map(([provider, group]) => (
         <ProviderGroup key={`${provider}-${filterActive}`} provider={provider} count={group.length} noun={['modelo', 'modelos']} open={filterActive && group.length <= 60}>
           <table className="w-full text-left text-xs text-zinc-300">
             <thead className="text-zinc-500">
               <tr>
-                <th scope="col" className="py-1 pr-2 font-normal">Modelo</th>
-                <th scope="col" className="py-1 pr-2 text-right font-normal">Entrada</th>
-                <th scope="col" className="py-1 pr-2 text-right font-normal">Saída</th>
-                <th scope="col" className="py-1 pr-2 text-right font-normal">Cache (leitura / escrita)</th>
-                <th scope="col" className="py-1 font-normal">Assinaturas com acesso</th>
+                <th scope="col" className="py-1 pr-2 font-normal">{t('precos.modelo')}</th>
+                <th scope="col" className="py-1 pr-2 text-right font-normal">{t('precos.entrada')}</th>
+                <th scope="col" className="py-1 pr-2 text-right font-normal">{t('precos.saida')}</th>
+                <th scope="col" className="py-1 pr-2 text-right font-normal">{t('precos.cache')}</th>
+                <th scope="col" className="py-1 font-normal">{t('precos.comAcesso')}</th>
               </tr>
             </thead>
             <tbody>
@@ -286,10 +294,10 @@ function ModelsTable({ items, plansByModel, rate, filterActive }: { items: AiMod
                   </td>
                   <td className="py-1 pr-2 text-right tabular-nums">
                     <Money usd={model.cacheRead} rate={rate} digits={3} />
-                    {model.cacheWrite5m !== null && <span className="block whitespace-nowrap text-[11px] text-zinc-500">escrita {formatUsd(model.cacheWrite5m, 3)}</span>}
+                    {model.cacheWrite5m !== null && <span className="block whitespace-nowrap text-[11px] text-zinc-500">{t('precos.escrita')}{formatUsd(model.cacheWrite5m, 3)}</span>}
                   </td>
                   <td className="py-1 text-zinc-400">
-                    {(plansByModel.get(model.id) ?? []).join(', ') || 'Só API.'}
+                    {(plansByModel.get(model.id) ?? []).join(', ') || t('precos.soApi')}
                     {model.note ? <span className="block text-[11px] text-zinc-500">{model.note}</span> : null}
                   </td>
                 </tr>
@@ -325,20 +333,21 @@ function PricingLists({ table, rate }: { table: AiPricingTable; rate: ExchangeRa
  * os modelos do OpenRouter vêm ao vivo da API dele.
  */
 export function AiPricingTab() {
+  const { t } = useI18n()
   const [result, setResult] = useState<AiPricingResult | null>(null)
   const [loading, setLoading] = useState(false)
 
   const load = useCallback(async (force: boolean) => {
     const bridge = window.felixo?.agentUsage
     if (!bridge?.aiPricing) {
-      setResult({ ok: false, message: 'Disponível só no app instalado.' })
+      setResult({ ok: false, message: translate('precos.soApp') })
       return
     }
     setLoading(true)
     try {
       setResult(await bridge.aiPricing({ force }))
     } catch {
-      setResult({ ok: false, message: 'Não foi possível falar com o processo principal.' })
+      setResult({ ok: false, message: translate('precos.falhaPrincipal') })
     } finally {
       setLoading(false)
     }
@@ -358,15 +367,15 @@ export function AiPricingTab() {
         {result?.ok && (
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span>
-              {table ? `Tabela ${result.origin === 'online' ? 'online' : 'embutida no app'}, preços de ${table.asOf}.` : 'Sem tabela de preços.'}
+              {table ? t('precos.tabela', { origem: result.origin === 'online' ? 'online' : t('precos.embutida'), asOf: table.asOf }) : t('precos.semTabela')}
               {result.onlineError && result.origin === 'reserva' ? ` Online: ${result.onlineError}.` : ''}
             </span>
-            <span>{rate ? `${describeRate(rate)}.` : 'Sem cotação: valores só em US$.'}</span>
+            <span>{rate ? `${describeRate(rate)}.` : t('precos.semCotacao')}</span>
             {result.openRouter && (
               <span>
                 {result.openRouter.origin === 'online'
-                  ? `OpenRouter: ${result.openRouter.count} modelos ao vivo da API pública.`
-                  : `OpenRouter: ${result.openRouter.count} modelos da lista embutida (${result.openRouter.error}).`}
+                  ? t('precos.openrouterVivo', { count: result.openRouter.count })
+                  : t('precos.openrouterEmbutida', { count: result.openRouter.count, error: result.openRouter.error })}
               </span>
             )}
           </div>
@@ -378,7 +387,7 @@ export function AiPricingTab() {
           className="felixo-btn ml-auto flex items-center gap-1.5 rounded-md bg-zinc-800 px-2 py-1 text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
         >
           <RefreshCw size={12} className={loading ? 'animate-spin' : undefined} />
-          Atualizar
+          {t('precos.atualizar')}
         </button>
       </div>
 

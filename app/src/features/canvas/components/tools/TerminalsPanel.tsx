@@ -79,6 +79,8 @@ import {
 import { ProviderMark } from '../../../shared/brand/ProviderMark'
 import { providerIdentity } from '../../../shared/brand/provider-identity'
 import { AgentUsageBadge } from '../AgentUsageBadge'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 type TerminalsPanelProps = {
   /** Só id, tipo e `data`: o canvas passa a lista estrutural, sem posição nem seleção. */
@@ -129,7 +131,7 @@ function elementTitle(node: Node<CanvasNodeData>) {
     data.command ||
     data.fileName ||
     data.url ||
-    `${node.type ?? 'Bloco'} ${node.id.slice(0, 6)}`
+    `${node.type ?? translate('terminais.bloco')} ${node.id.slice(0, 6)}`
   )
 }
 
@@ -164,6 +166,7 @@ function TerminalsPanelComponent({
   onExpandNode,
   onReorder,
 }: TerminalsPanelProps) {
+  const { t } = useI18n()
   const elements = useMemo(() => nodes.filter((node) => node.type != null), [nodes])
   const dockGroups = useMemo(() => groupDockElements(elements), [elements])
   const showRepositoryHeaders = dockGroups.length > 1
@@ -274,7 +277,7 @@ function TerminalsPanelComponent({
       .then((result) => result.delivered, () => false)
     if (!delivered) {
       // A mensagem não chegou ao PTY: o rascunho fica (apagá-lo perderia o texto sem aviso) e a barra de status diz.
-      reportActionFailure(`enviar-rascunho:${nodeId}`, 'A mensagem não chegou ao terminal: o rascunho foi mantido.')
+      reportActionFailure(`enviar-rascunho:${nodeId}`, translate('terminais.naoChegouRascunho'))
       return
     }
     // Só limpa se a pessoa não digitou mais nada enquanto a entrega esperava.
@@ -305,7 +308,7 @@ function TerminalsPanelComponent({
         const ok = await store
           .sendText(id, toSubmittedTerminalText(text), { kind: 'manual-prompt' })
           .then((result) => result.delivered, () => false)
-        if (!ok) reportActionFailure(`enviar-mesma-mensagem:${id}`, 'A mensagem não chegou a um terminal: o texto foi mantido.')
+        if (!ok) reportActionFailure(`enviar-mesma-mensagem:${id}`, translate('terminais.naoChegouTexto'))
         return ok
       },
       setBroadcastResults,
@@ -595,8 +598,8 @@ function TerminalsPanelComponent({
         type="button"
         onClick={toggleCollapsed}
         {...{ [KEEPS_DRAWER_ATTRIBUTE]: true }}
-        title="Abrir elementos"
-        aria-label="Abrir elementos"
+        title={t('terminais.abrirElementos')}
+        aria-label={t('terminais.abrirElementos')}
         aria-expanded={false}
         aria-hidden={!effectiveCollapsed}
         tabIndex={effectiveCollapsed ? 0 : -1}
@@ -628,14 +631,14 @@ function TerminalsPanelComponent({
           type="button"
           onClick={toggleCollapsed}
           {...{ [KEEPS_DRAWER_ATTRIBUTE]: true }}
-          title="Recolher elementos. Shift+↑/↓ troca de elemento; na lista, Shift+Enter abre"
-          aria-label="Recolher elementos"
+          title={t('terminais.recolherDica')}
+          aria-label={t('terminais.recolher')}
           aria-expanded={!effectiveCollapsed}
           tabIndex={effectiveCollapsed ? -1 : 0}
           className="felixo-btn flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left hover:text-white"
         >
           <TerminalIcon size={15} className="shrink-0" />
-          <span className="truncate">Elementos</span>
+          <span className="truncate">{t('terminais.elementos')}</span>
           <span className="ml-auto text-xs font-normal text-zinc-500">
             {elements.length}
           </span>
@@ -646,10 +649,10 @@ function TerminalsPanelComponent({
           onClick={toggleCenterOnClick}
           title={
             centerOnClick
-              ? 'Centralizar ao clicar: ligado. Clicar num elemento leva a vista até ele.'
-              : 'Centralizar ao clicar: desligado. Clicar num elemento só o seleciona, sem mover a vista.'
+              ? t('terminais.centralizarLigado')
+              : t('terminais.centralizarDesligado')
           }
-          aria-label="Centralizar ao clicar"
+          aria-label={t('terminais.centralizar')}
           aria-pressed={centerOnClick}
           className={`felixo-btn-icon rounded-sm p-1 hover:bg-white/10 ${
             centerOnClick ? 'bg-white/10 text-(--f-core-active)' : 'text-zinc-400'
@@ -664,8 +667,8 @@ function TerminalsPanelComponent({
             setComposeMode((current) => !current)
             if (effectiveCollapsed) toggleCollapsed()
           }}
-          title="Enviar mensagens diferentes para vários terminais"
-          aria-label="Alternar modo de enviar mensagens em massa"
+          title={t('terminais.massaDica')}
+          aria-label={t('terminais.massaAlternar')}
           aria-pressed={composeMode}
           className={`felixo-btn-icon rounded-sm p-1 hover:bg-white/10 ${
             composeMode ? 'text-(--f-core-active)' : 'text-zinc-400'
@@ -678,7 +681,7 @@ function TerminalsPanelComponent({
             type="button"
             onClick={superficie.destacar}
             className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10"
-            aria-label="Abrir Elementos em janela"
+            aria-label={t('terminais.abrirJanela')}
             title={DICA_DE_DESTACAR}
             data-felixo-abrir-em-janela
           >
@@ -692,8 +695,8 @@ function TerminalsPanelComponent({
             value={broadcastText}
             onChange={(event) => setBroadcastText(event.target.value)}
             rows={2}
-            placeholder="Mesma mensagem para os selecionados…"
-            aria-label="Mesma mensagem para os selecionados"
+            placeholder={t('terminais.mesmaMensagemDica')}
+            aria-label={t('terminais.mesmaMensagem')}
             className="w-full resize-none rounded-sm bg-zinc-900 px-2 py-1 text-xs text-zinc-100 outline-hidden ring-1 ring-white/10 placeholder:text-zinc-600 focus:ring-white/40"
           />
           <div className="flex items-center gap-1.5">
@@ -702,7 +705,7 @@ function TerminalsPanelComponent({
               onClick={() => setSelected((current) => toggleGroup(current, bulkSelectableIds(terminalTargets())))}
               className="felixo-btn rounded-sm px-1.5 py-1 text-[11px] text-zinc-300 hover:bg-white/10"
             >
-              Selecionar todos
+              {t('terminais.selecionarTodos')}
             </button>
             <button
               type="button"
@@ -711,17 +714,17 @@ function TerminalsPanelComponent({
               className="felixo-btn ml-auto flex items-center gap-1.5 rounded-sm felixo-primary-action px-2 py-1 text-xs font-medium text-white disabled:cursor-not-allowed disabled:bg-zinc-700! disabled:opacity-50"
             >
               <Send size={12} />
-              Enviar para {liveSelected.length} selecionado{liveSelected.length === 1 ? '' : 's'}
+              {t('terminais.enviarPara')}{liveSelected.length}{t('terminais.selecionado')}{liveSelected.length === 1 ? '' : 's'}
             </button>
           </div>
           {confirming && (
-            <div role="alertdialog" aria-label="Confirmar envio em massa" className="rounded-sm bg-black/30 p-2 text-[11px] text-zinc-300">
+            <div role="alertdialog" aria-label={t('terminais.confirmarMassa')} className="rounded-sm bg-black/30 p-2 text-[11px] text-zinc-300">
               <p className="mb-1 font-medium text-zinc-100">
-                Enviar a mesma mensagem para {confirmationLines.length} agentes?
+                {t('terminais.enviarMesmaPara')}{confirmationLines.length}{t('terminais.agentesPergunta')}
               </p>
               <p className="mb-1 text-zinc-400">
                 {Object.entries(providerCounts).map(([label, count]) => `${label}: ${count}`).join(' · ')}
-                {' '}— um comando de barra pode não existir em todas as CLIs.
+                {' '}{t('terminais.avisoComandoBarra')}
               </p>
               <ul className="mb-1.5 max-h-24 overflow-auto">
                 {confirmationLines.map((line) => (
@@ -730,10 +733,10 @@ function TerminalsPanelComponent({
               </ul>
               <div className="flex gap-1.5">
                 <button type="button" onClick={() => void runBroadcast()} className="felixo-btn rounded-sm felixo-primary-action px-2 py-1 text-white">
-                  Confirmar e enviar
+                  {t('terminais.confirmarEnviar')}
                 </button>
                 <button type="button" onClick={() => setConfirming(false)} className="felixo-btn rounded-sm px-2 py-1 hover:bg-white/10">
-                  Cancelar
+                  {t('terminais.cancelar')}
                 </button>
               </div>
             </div>
@@ -745,7 +748,7 @@ function TerminalsPanelComponent({
             className="felixo-btn flex w-full items-center justify-center gap-1.5 rounded-sm felixo-primary-action px-2 py-1.5 text-xs font-medium text-white  disabled:cursor-not-allowed disabled:bg-zinc-700! disabled:opacity-50"
           >
             <Send size={12} />
-            Enviar para todos {pendingIds.length > 0 ? `(${pendingIds.length})` : ''}
+            {t('terminais.enviarTodos')}{pendingIds.length > 0 ? `(${pendingIds.length})` : ''}
           </button>
         </div>
       )}
@@ -778,14 +781,14 @@ function TerminalsPanelComponent({
       >
         {dockGroups.length === 0 ? (
           <li className="felixo-inspector-empty">
-            <span>Canvas livre</span>
-            <p>Crie um agente, arquivo ou grupo para começar a organizar seu fluxo.</p>
+            <span>{t('terminais.canvasLivre')}</span>
+            <p>{t('terminais.comece')}</p>
           </li>
         ) : !rowsMounted ? null : dockGroups.map((group) => (
           <Fragment key={`repository-${group.key || 'none'}`}>
             {showRepositoryHeaders && (
               <RepositoryHeading
-                label={group.label || 'Sem pasta de trabalho'}
+                label={group.label || t('terminais.semPasta')}
                 path={group.key}
                 count={group.nodes.length}
                 onSelectGroup={
@@ -864,10 +867,11 @@ function RepositoryHeading({
   /** Só no modo de envio em massa: marca (ou desmarca) os terminais da pasta. */
   onSelectGroup?: () => void
 }) {
+  const { t } = useI18n()
   return (
     <li data-repository-heading role="presentation" className="px-1 pb-0.5 pt-2 first:pt-0">
       <div
-        title={path || 'Blocos sem pasta de trabalho'}
+        title={path || t('terminais.blocosSemPasta')}
         className="flex items-center gap-2 text-[11px] font-medium text-zinc-500 classico:text-[10px] classico:font-semibold classico:tracking-[0.08em] classico:uppercase"
       >
         <span className="h-px min-w-2 flex-1 bg-white/10" aria-hidden />
@@ -879,10 +883,10 @@ function RepositoryHeading({
           <button
             type="button"
             onClick={onSelectGroup}
-            aria-label={`Selecionar a pasta ${label}`}
+            aria-label={t('terminais.selecionarPastaDe', { label })}
             className="felixo-btn rounded-sm px-1 normal-case tracking-normal text-zinc-300 hover:bg-white/10"
           >
-            selecionar pasta
+            {t('terminais.selecionarPasta')}
           </button>
         )}
         <span className="h-px min-w-2 flex-1 bg-white/10" aria-hidden />
@@ -929,6 +933,7 @@ function ElementRow({
   onGrabPointerMove: (event: ReactPointerEvent<HTMLElement>) => void
   onGrabPointerUp: () => void
 }) {
+  const { t } = useI18n()
   const isTerminal = node.type === 'terminal'
   const terminalData = node.data as CanvasNodeData & { command?: string; accountId?: string | null }
   // Só a atividade: a linha não re-renderiza a cada prévia nova da sessão.
@@ -959,7 +964,7 @@ function ElementRow({
             type="checkbox"
             checked={checked}
             onChange={onToggleChecked}
-            aria-label={`Incluir "${elementTitle(node)}" na mesma mensagem`}
+            aria-label={t('terminais.incluir', { v1: elementTitle(node) })}
             className="ml-1 mt-2 shrink-0"
           />
         )}
@@ -970,7 +975,7 @@ function ElementRow({
           onPointerMove={onGrabPointerMove}
           onPointerUp={onGrabPointerUp}
           onPointerCancel={onGrabPointerUp}
-          title="Arraste para reordenar (ou Alt+↑/↓)"
+          title={t('terminais.reordenar')}
           aria-hidden
           className="mt-4 shrink-0 cursor-grab touch-none classico:mt-1.5 classico:pl-1 text-zinc-600 hover:text-zinc-300 active:cursor-grabbing"
         >
@@ -1021,8 +1026,8 @@ function ElementRow({
         >
           {broadcastStatus === 'sending' && 'enviando…'}
           {broadcastStatus === 'delivered' && 'entregue'}
-          {broadcastStatus === 'failed' && 'falhou: o texto foi mantido'}
-          {!broadcastStatus && `${waiting}: a mensagem viraria resposta à pergunta dele`}
+          {broadcastStatus === 'failed' && t('terminais.falhou')}
+          {!broadcastStatus && t('terminais.esperandoResposta', { waiting })}
         </p>
       )}
       {composeMode && isTerminal && (
@@ -1054,6 +1059,7 @@ function RowComposer({
   onDraftChange: (text: string) => void
   onSend: () => void
 }) {
+  const { t } = useI18n()
   return (
     <div className="mb-1 flex items-center gap-1 px-2 pl-12">
       <input
@@ -1066,8 +1072,8 @@ function RowComposer({
           }
         }}
         onClick={(event) => event.stopPropagation()}
-        placeholder="Mensagem para este terminal…"
-        aria-label={`Mensagem para "${terminalTitle}"`}
+        placeholder={t('terminais.mensagemDica')}
+        aria-label={t('terminais.mensagemPara', { terminalTitle })}
         className="min-w-0 flex-1 rounded-sm bg-zinc-900 px-2 py-1 text-xs text-zinc-100 outline-hidden ring-1 ring-white/10 placeholder:text-zinc-600 focus:ring-white/40"
       />
       <button
@@ -1077,8 +1083,8 @@ function RowComposer({
           onSend()
         }}
         disabled={!draft.trim()}
-        title="Enviar"
-        aria-label={`Enviar mensagem para "${terminalTitle}"`}
+        title={t('terminais.enviar')}
+        aria-label={t('terminais.enviarMensagemPara', { terminalTitle })}
         className="felixo-btn-icon shrink-0 rounded-sm felixo-primary-action p-1 text-white  disabled:opacity-40"
       >
         <Send size={12} />
