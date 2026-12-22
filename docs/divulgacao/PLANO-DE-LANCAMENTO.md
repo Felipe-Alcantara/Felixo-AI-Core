@@ -127,7 +127,7 @@ UTM: `?utm_source=<canal>&utm_medium=<tipo>&utm_campaign=lancamento` apontando p
 
 O workflow [Métricas da divulgação](../../.github/workflows/metricas-divulgacao.yml) roda toda segunda e guarda a coleta em `docs/divulgacao/metricas/` na branch `metricas` (a `main` exige os checks do CI e recusa o push automático).
 
-O tráfego só entra com o secret `METRICAS_TOKEN`: token fine-grained restrito a este repositório, com "Administration: read". Sem o secret, ou com o token vencido, o resto é salvo e a rodada falha.
+O tráfego só entra com o secret `METRICAS_TOKEN`: token fine-grained restrito a este repositório, com "Administration: read". Sem o secret, o resto é salvo e a rodada só avisa; com o token vencido, o resto é salvo e a rodada falha.
 
 Para coletar à mão:
 

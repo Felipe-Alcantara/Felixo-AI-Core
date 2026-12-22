@@ -8,7 +8,7 @@ name: Métricas da divulgação
 #
 # O tráfego pede "Administration: read", que o GITHUB_TOKEN não tem. Precisa de um
 # token fine-grained só deste repositório, com essa permissão, no secret
-# `METRICAS_TOKEN`. Sem ele o resto é salvo e a rodada fica vermelha.
+# `METRICAS_TOKEN`. Sem ele o resto é salvo e a rodada só avisa; com ele vencido, fica vermelha.
 on:
   schedule:
     - cron: '17 9 * * 1'
@@ -28,6 +28,8 @@ jobs:
     name: Coletar
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TEM_TOKEN: ${{ secrets.METRICAS_TOKEN != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -45,7 +47,13 @@ jobs:
             git worktree add --orphan -b metricas serie
           fi
 
+      - name: Avisar que falta o token do tráfego
+        if: ${{ env.TEM_TOKEN != 'true' }}
+        run: echo "::notice title=Sem visitas nem clones::Crie o secret METRICAS_TOKEN (docs/divulgacao/PLANO-DE-LANCAMENTO.md). O resto da coleta é salvo."
+
       - name: Coletar
+        # Sem o token a falta do tráfego é esperada e não deixa a rodada vermelha toda semana; com ele, é falha.
+        continue-on-error: ${{ env.TEM_TOKEN != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.METRICAS_TOKEN || github.token }}
         run: node scripts/coletar-metricas-divulgacao.cjs --saida serie/docs/divulgacao/metricas
