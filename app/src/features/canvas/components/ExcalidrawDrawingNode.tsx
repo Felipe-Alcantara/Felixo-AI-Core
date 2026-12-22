@@ -21,6 +21,8 @@ import { sceneToPersist } from './excalidraw-scene'
  */
 type ExcalidrawDrawingNodeDataWithHandler = ExcalidrawDrawingNodeData & {
   onDataChange?: (nodeId: string, patch: Partial<ExcalidrawDrawingNodeData>) => void
+  /** Grava direto quando o canvas inteiro está saindo; com ele vivo não faz nada. */
+  onLeaveDataChange?: (nodeId: string, patch: Partial<ExcalidrawDrawingNodeData>) => void
 }
 
 // Só baixa/executa `@excalidraw/excalidraw` quando este node é montado de
@@ -68,9 +70,11 @@ function ExcalidrawDrawingNodeComponent({ id, data, selected }: NodeProps) {
   /** Cena que ainda espera o debounce; sai pelo timer ou, no desmonte, na hora. */
   const pendingSceneRef = useRef<ExcalidrawScene | null>(null)
   const onDataChangeRef = useRef(onDataChange)
+  const onLeaveDataChangeRef = useRef(nodeData.onLeaveDataChange)
   useEffect(() => {
     onDataChangeRef.current = onDataChange
-  }, [onDataChange])
+    onLeaveDataChangeRef.current = nodeData.onLeaveDataChange
+  }, [onDataChange, nodeData.onLeaveDataChange])
 
   const commitScene = useCallback(
     (scene: ExcalidrawScene) => {
@@ -79,6 +83,7 @@ function ExcalidrawDrawingNodeComponent({ id, data, selected }: NodeProps) {
       // Antes de o estado voltar do canvas: um segundo `onChange` na espera não regrava.
       savedSceneRef.current = next
       onDataChangeRef.current?.(id, { scene: next })
+      onLeaveDataChangeRef.current?.(id, { scene: next })
     },
     [id],
   )
@@ -96,17 +101,22 @@ function ExcalidrawDrawingNodeComponent({ id, data, selected }: NodeProps) {
     [commitScene],
   )
 
-  // Fechar o bloco não pode deixar o timer vivo nem levar o último traço junto.
-  useEffect(
-    () => () => {
+  // Sair não pode deixar o timer vivo nem levar o último traço junto: fechar o
+  // bloco ou ir para o Chat desmonta; fechar o app só dispara `pagehide`.
+  useEffect(() => {
+    const flushScene = () => {
       if (saveTimer.current) window.clearTimeout(saveTimer.current)
       saveTimer.current = undefined
       const pending = pendingSceneRef.current
       pendingSceneRef.current = null
       if (pending) commitScene(pending)
-    },
-    [commitScene],
-  )
+    }
+    window.addEventListener('pagehide', flushScene)
+    return () => {
+      window.removeEventListener('pagehide', flushScene)
+      flushScene()
+    }
+  }, [commitScene])
 
   return (
     <div className="felixo-canvas-card felixo-canvas-card-excalidraw flex h-full w-full flex-col overflow-hidden rounded-lg border border-zinc-700 bg-white shadow-xl">

@@ -829,7 +829,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     layer: 'node',
     owner: `${COMPONENTS}/ExcalidrawDrawingNode.tsx`,
     states: {
-      normal: 'Excalidraw completo com a cena gravada; cada mudança agenda a gravação da cena 600 ms depois, e fechar o bloco antes disso entrega a cena pendente ao canvas na hora.',
+      normal: 'Excalidraw completo com a cena gravada; cada mudança agenda a gravação da cena 600 ms depois, e fechar o bloco, ir para o Chat, recarregar ou fechar o app antes disso entrega a cena pendente na hora.',
       loading: 'Suspense do módulo lazy (~47 MB descompactado): spinner "Carregando Excalidraw…".',
       empty: 'Cena sem elementos: grava scene vazio e reabre em branco (#ffffff).',
       error: 'data.scene inválido ou sem "elements" vira cena vazia sem aviso (parseScene devolve null). Falha do chunk ou erro de render do Excalidraw fica dentro do bloco (BlockErrorBoundary: "Não foi possível carregar o Excalidraw." e Tentar de novo); o resto do canvas segue.',
@@ -837,15 +837,9 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     controls: [],
     persistence: ['canvas salvo (canvas_nodes.data_json: scene em JSON com elements e viewBackgroundColor, label, frameColor), só quando a cena muda de fato (sceneToPersist)'],
     ipc: ['canvas:save', 'canvas:delete'],
-    dependsOn: ['useReactFlow', 'React.lazy(ExcalidrawCanvas)', 'onDataChange (updateNodeData, CanvasView)'],
-    tests: [{ file: 'src/features/canvas/components/focus-keyboard-a11y.test.ts' }, { file: 'src/features/canvas/components/block-load-failures.test.ts' }, ...FIXTURE_TESTS, smoke('checarInteracoes'), smoke('checarDesenhoExcalidraw'), unit(`${COMPONENTS}/excalidraw-scene.test.ts`)],
-    gaps: [
-      {
-        what: 'Fechar o bloco entrega a cena pendente ao canvas (ExcalidrawDrawingNode.tsx, cleanup), mas ao fechar o app ou trocar para o Chat o canvas inteiro desmonta junto e o setNodes que carrega a cena nunca roda: o último traço (até 600 ms + 400 ms) ainda se perde nesses dois casos, e nenhum teste monta o bloco.',
-        risk: 'baixo',
-        task: '41b91f95-497e-81c5-bc4d-c151f42dc82c',
-      },
-    ],
+    dependsOn: ['useReactFlow', 'React.lazy(ExcalidrawCanvas)', 'onDataChange (updateNodeData, CanvasView)', 'onLeaveDataChange (persistNodeDataOnLeave, useCanvasPersistence)'],
+    tests: [{ file: 'src/features/canvas/components/focus-keyboard-a11y.test.ts' }, { file: 'src/features/canvas/components/block-load-failures.test.ts' }, ...FIXTURE_TESTS, smoke('checarInteracoes'), smoke('checarDesenhoExcalidraw'), unit(`${COMPONENTS}/excalidraw-scene.test.ts`), unit(`${COMPONENTS}/ExcalidrawDrawingNode.saida.test.tsx`)],
+    gaps: [],
     overlap: `${NODE_OVERLAP_BASE} Os menus e diálogos internos do Excalidraw ficam presos ao cartão: num bloco de mínimo 360×280 a barra de ferramentas e os popovers podem ser cortados.`,
   },
 }
