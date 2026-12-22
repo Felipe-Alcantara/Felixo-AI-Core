@@ -830,6 +830,66 @@ test('Zapier: nenhum agente liga ação nova, o Claude pergunta antes de tudo e 
   assert.deepEqual(metodos, ['initialize'])
 })
 
+test('Supabase: só liga preso ao projeto colado, em só leitura, e sem o projeto nada é cadastrado', async () => {
+  const testados = []
+  const { catalog, registry, userData } = montar({ saude: async (server) => (testados.push(server.url), { ok: false, precisaLogin: true, message: 'login' }) })
+  assert.deepEqual(await catalog.preparar('supabase'), { ok: true })
+  await assert.rejects(catalog.testar('supabase'), /link do seu projeto/)
+  for (const projeto of ['', 'meu projeto', 'https://exemplo.test/dashboard/project/abcdefghijklmnopqrst', 'abcdefghij&read_only=false', 'abcdefghijklmnopqrst&features=account']) {
+    await assert.rejects(catalog.concluir('supabase', { projeto }), /link do seu projeto/, projeto)
+  }
+  assert.deepEqual(registry.list(), [])
+
+  const link = '  https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor?skip_elicitations=execute_sql  '
+  await catalog.testar('supabase', { projeto: link })
+  await catalog.concluir('supabase', { projeto: link })
+  const [server] = registry.resolve(['supabase'])
+  const url = new URL(server.url)
+  assert.equal(url.origin + url.pathname, 'https://mcp.supabase.com/mcp')
+  assert.deepEqual(Object.fromEntries(url.searchParams), { features: 'database,docs,debugging,development', project_ref: 'abcdefghijklmnopqrst', read_only: 'true' })
+  assert.deepEqual(testados, [server.url])
+  assert.equal(server.gravarNasClis, false)
+  assert.deepEqual([server.segredos, server.cabecalhos, server.ferramentasComConfirmacao], [[], {}, []])
+  for (const nome of ['list_tables', 'execute_sql', 'get_advisors']) assert.ok(server.ferramentasLiberadas.includes(nome), nome)
+  for (const nome of ['apply_migration', 'deploy_edge_function', 'create_project', 'create_branch']) assert.equal(server.ferramentasLiberadas.includes(nome), false, nome)
+  // O endereço chega igual aos três agentes; no Codex o "&" vai escapado, que o cmd do Windows não lê.
+  const injecao = createMcpInjection({ registry, userData })
+  const claude = injecao({ ids: ['supabase'], providerId: 'claude', sessionId: 'c' })
+  assert.equal(JSON.parse(fs.readFileSync(claude.args[1], 'utf8')).mcpServers.supabase.url, server.url)
+  const codex = codexInjection([server]).args.find((arg) => arg.startsWith('mcp_servers.supabase.url='))
+  assert.doesNotMatch(codex, /[&%]/)
+  assert.equal(JSON.parse(codex.slice(codex.indexOf('=') + 1)), server.url)
+  assert.equal(geminiServers([server]).mcpServers.supabase.url, server.url)
+})
+
+test('Supabase: liberar alterações vale com o sim no Claude, tira o SQL do Codex e do Gemini, e volta atrás na reinstalação', async () => {
+  const { catalog, registry, userData } = montar()
+  const projeto = 'abcdefghijklmnopqrst'
+  const escrevem = ['execute_sql', 'apply_migration', 'deploy_edge_function']
+  await catalog.preparar('supabase')
+  await catalog.concluir('supabase', { projeto, alterar: true })
+  const [server] = registry.resolve(['supabase'])
+  const url = new URL(server.url)
+  assert.deepEqual(Object.fromEntries(url.searchParams), { features: 'database,docs,debugging,development,functions', project_ref: projeto })
+  assert.deepEqual(server.ferramentasComConfirmacao, escrevem)
+  for (const nome of escrevem) assert.equal(server.ferramentasLiberadas.includes(nome), false, nome)
+  assert.deepEqual(geminiServers([server]).mcpServers.supabase.includeTools, server.ferramentasLiberadas)
+  const claude = createMcpInjection({ registry, userData })({ ids: ['supabase'], providerId: 'claude', sessionId: 'c' })
+  assert.ok(claude.args.some((arg) => arg.startsWith('--plugin-dir=')))
+  const trava = JSON.parse(fs.readFileSync(path.join(userData, 'mcp', 'travas', 'supabase', 'hooks', 'hooks.json'), 'utf8')).hooks.PreToolUse
+  const decide = (tool) => trava.find((item) => new RegExp(item.matcher).test(`mcp__supabase__${tool}`))?.hooks[0].command.match(/"permissionDecision":"(\w+)"/)[1]
+  for (const nome of escrevem) assert.equal(decide(nome), 'ask', nome)
+  assert.equal(decide('list_tables'), undefined)
+  assert.equal(decide('create_project'), 'deny')
+
+  await catalog.preparar('supabase')
+  await catalog.concluir('supabase', { projeto })
+  const [depois] = registry.resolve(['supabase'])
+  assert.equal(new URL(depois.url).searchParams.get('read_only'), 'true')
+  assert.deepEqual(depois.ferramentasComConfirmacao, [])
+  assert.ok(depois.ferramentasLiberadas.includes('execute_sql'))
+})
+
 test('a limpeza da abertura apaga sobra de instalação e preserva a que está em uso', async () => {
   const { catalog, userData, pastas } = montar()
   await catalog.preparar('obs')

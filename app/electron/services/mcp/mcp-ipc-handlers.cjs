@@ -87,6 +87,7 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
       segredos: acesso.segredos,
       ambiente: acesso.ambiente,
       somenteLeitura: params?.somenteLeitura === true,
+      ...doProjeto(params),
     })
     const doObs = obsMcp ? await obsMcp.explicar(params?.id, health, acesso) : health
     const doBlender = blenderMcp ? await blenderMcp.explicar(params?.id, doObs) : doObs
@@ -99,6 +100,7 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
       ambiente,
       emTodoAgente: params?.emTodoAgente === true,
       somenteLeitura: params?.somenteLeitura === true,
+      ...doProjeto(params),
     })
     await githubMcp?.sincronizar(params?.id)
     return { server }
@@ -142,6 +144,11 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
   responder('mcp-catalog:updates', 'Não foi possível procurar versões novas.', async () => ({
     updates: await catalog.novidades(),
   }))
+}
+
+/** Link e escolha de quem instala uma entrada presa a um projeto (`felixo.projeto`); as outras não mandam. */
+function doProjeto(params) {
+  return params?.projeto === undefined ? {} : { projeto: params.projeto, alterar: params.alterar === true }
 }
 
 module.exports = { registerMcpIpcHandlers }

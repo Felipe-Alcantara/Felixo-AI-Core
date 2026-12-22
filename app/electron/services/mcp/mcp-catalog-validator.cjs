@@ -77,6 +77,11 @@ function regrasCruzadas(entrada, { id, pasta }) {
     erros.push('felixo.ferramentasComConfirmacao não pode repetir felixo.ferramentasLiberadas.')
   }
 
+  // O código do projeto vai na url; a lista de liberadas é de onde sai o que só o Claude recebe.
+  if (felixo.projeto && (felixo.transporte !== 'http' || !felixo.ferramentasLiberadas)) {
+    erros.push('felixo.projeto só vale para transporte "http" com felixo.ferramentasLiberadas.')
+  }
+
   // A pasta liberada vai nos argumentos do programa: só existe em quem roda aqui.
   if (felixo.pasta && felixo.transporte !== 'stdio') erros.push('felixo.pasta só vale para transporte "stdio".')
 

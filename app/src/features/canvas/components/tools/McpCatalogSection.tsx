@@ -325,6 +325,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const [readOnly, setReadOnly] = useState(false)
   /** Conta conectada pelo login por código; sem ela não há o que testar. */
   const [conta, setConta] = useState<string | null>(null)
+  const [projectLink, setProjectLink] = useState('')
+  const [allowWrite, setAllowWrite] = useState(false)
   const [log, setLog] = useState('')
   const [error, setError] = useState<string | null>(null)
   const finishedRef = useRef(false)
@@ -367,7 +369,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   }
 
   /** O que a pessoa marcou; o caminho da pasta e a senha do OBS ficam no processo principal. */
-  const marcadas = { usarSenhaDoObs, somenteLeitura: readOnly }
+  const marcadas = { usarSenhaDoObs, somenteLeitura: readOnly, ...(felixo.projeto && { projeto: projectLink, alterar: allowWrite }) }
 
   /** O que mudou precisa ser testado de novo antes de concluir. */
   function retest() {
@@ -406,6 +408,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const configuring = step === 'configurar' || step === 'testando' || step === 'testado' || step === 'concluindo'
   const needsFolder = !!felixo.pasta && !folder
   const needsAccount = felixo.autorizacao.tipo === 'codigo' && !conta
+  const needsProject = !!felixo.projeto && !projectLink.trim()
 
   return (
     <div className="felixo-settings-item felixo-anim-settings-in mt-3 p-4" aria-label={`Instalação de ${felixo.nome}`} role="group">
@@ -496,7 +499,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               <summary className="cursor-pointer">
                 {confirmadas.length > 0
                   ? `O agente lê com ${liberadas.length} ferramentas. No Claude, mais ${confirmadas.length} que mudam algo ou mostram dado sensível, cada uma só com o seu sim; Codex e Gemini só consultam. Nenhuma outra chega, nem a que o serviço criar depois.`
-                  : `Só consulta: o agente recebe ${liberadas.length} ferramentas de leitura e nenhuma outra, nem a que o serviço criar depois.`}
+                  : `${felixo.projeto?.aoAlterar ? 'Como vem, só consulta' : 'Só consulta'}: o agente recebe ${liberadas.length} ferramentas de leitura e nenhuma outra, nem a que o serviço criar depois.`}
               </summary>
               <p className="mt-1 break-words text-zinc-400">{liberadas.join(', ')}</p>
             </details>
@@ -615,6 +618,47 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                   />
                   <span>Só analisar (não alterar arquivos).</span>
                 </label>
+              )}
+            </div>
+          )}
+          {felixo.projeto && (
+            <div className="mt-3">
+              <label className="felixo-field-label" htmlFor={`mcp-${felixo.id}-projeto`}>
+                {felixo.projeto.pergunta}
+              </label>
+              <input
+                id={`mcp-${felixo.id}-projeto`}
+                type="url"
+                autoComplete="off"
+                value={projectLink}
+                onChange={(event) => {
+                  setProjectLink(event.target.value)
+                  retest()
+                }}
+                disabled={busy}
+                className={CAMPO}
+              />
+              <p className="mt-1 break-all text-xs text-zinc-500">Formato: {felixo.projeto.exemplo}</p>
+              {felixo.projeto.aoAlterar && (
+                <>
+                  <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">
+                    <input
+                      type="checkbox"
+                      checked={allowWrite}
+                      disabled={busy}
+                      onChange={(event) => {
+                        setAllowWrite(event.target.checked)
+                        retest()
+                      }}
+                      aria-describedby={`mcp-${felixo.id}-alterar`}
+                      className="mt-0.5"
+                    />
+                    <span>{felixo.projeto.aoAlterar.pergunta}</span>
+                  </label>
+                  <p id={`mcp-${felixo.id}-alterar`} data-tone="warn" className="felixo-settings-notice mt-1.5">
+                    {felixo.projeto.aoAlterar.aviso}
+                  </p>
+                </>
               )}
             </div>
           )}
@@ -777,7 +821,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
         )}
         {configuring && (
           <>
-            <button type="button" onClick={() => void test()} disabled={busy || needsFolder || needsAccount} className={step === 'testado' ? BOTAO : `${BOTAO} felixo-settings-btn-primary`}>
+            <button type="button" onClick={() => void test()} disabled={busy || needsFolder || needsAccount || needsProject} className={step === 'testado' ? BOTAO : `${BOTAO} felixo-settings-btn-primary`}>
               {health ? 'Testar de novo' : 'Testar'}
             </button>
             {step === 'testado' && (

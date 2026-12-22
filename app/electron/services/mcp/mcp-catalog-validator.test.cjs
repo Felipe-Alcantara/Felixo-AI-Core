@@ -129,6 +129,17 @@ test('Word e PowerPoint: a pasta vai por argumento ou por variável, nunca os do
   assert.match(com({ pergunta: 'Qual pasta?', variavel: 'RAIZ', argumento: '--allow-dir' }), /oneOf/)
 })
 
+test('projeto só vale para MCP remoto com lista de liberadas', () => {
+  const remota = ler('supabase.json')
+  delete remota.felixo.ferramentasLiberadas
+  assert.match(validarEntrada(remota, { id: 'supabase', pasta: PASTA }).join(), /felixo\.projeto só vale/)
+  assert.match(comDefeito((_, felixo) => {
+    felixo.schemaVersao = 2
+    felixo.ferramentasLiberadas = ['ler']
+    felixo.projeto = ler('supabase.json').felixo.projeto
+  }), /felixo\.projeto só vale/)
+})
+
 test('login por QR exige passos e quem está com o celular; OAuth exige escopos e passos', () => {
   const qr = comDefeito((_, felixo) => (felixo.autorizacao = { tipo: 'qr' }))
   assert.match(qr, /falta o campo "passos"/)

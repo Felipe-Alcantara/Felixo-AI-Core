@@ -315,6 +315,66 @@
             }
           }
         },
+        "projeto": {
+          "description": "MCP remoto preso a um projeto: a pessoa cola o link, o grupo do `padrao` tira o código e ele vai na url em `parametro`; sem ele nada é ligado. A url leva `somenteLeitura=true` enquanto a pessoa não marcar `aoAlterar`, que troca a url e passa `ferramentas` de liberadas para com confirmação.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pergunta",
+            "exemplo",
+            "padrao",
+            "parametro",
+            "somenteLeitura"
+          ],
+          "properties": {
+            "pergunta": {
+              "$ref": "#/definitions/texto"
+            },
+            "exemplo": {
+              "$ref": "#/definitions/texto"
+            },
+            "padrao": {
+              "$ref": "#/definitions/texto"
+            },
+            "parametro": {
+              "type": "string",
+              "pattern": "^[a-z][a-z_]*$"
+            },
+            "somenteLeitura": {
+              "type": "string",
+              "pattern": "^[a-z][a-z_]*$"
+            },
+            "aoAlterar": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pergunta",
+                "aviso",
+                "url",
+                "ferramentas"
+              ],
+              "properties": {
+                "pergunta": {
+                  "$ref": "#/definitions/texto"
+                },
+                "aviso": {
+                  "$ref": "#/definitions/texto"
+                },
+                "url": {
+                  "$ref": "#/definitions/enderecoSeguro"
+                },
+                "ferramentas": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]{1,80}$"
+                  }
+                }
+              }
+            }
+          }
+        },
         "transporte": {
           "enum": [
             "stdio",
@@ -988,6 +1048,11 @@
               {
                 "required": [
                   "ferramentasLivres"
+                ]
+              },
+              {
+                "required": [
+                  "projeto"
                 ]
               },
               {

@@ -87,6 +87,11 @@ test('o catálogo pela interface leva o id e os segredos ao serviço e o andamen
     ['obs', { segredos: { A: '1' }, ambiente: undefined, somenteLeitura: false }],
     ['obs', { segredos: { A: '1' }, ambiente: undefined, emTodoAgente: false, somenteLeitura: false }],
   ])
+  // Entrada presa a um projeto: o link e a escolha chegam ao catálogo, e `alterar` só vale como true.
+  chamadas.length = 0
+  await canais.get('mcp-catalog:test')(event, { id: 'supabase', projeto: 'ref', alterar: 'sim' })
+  await canais.get('mcp-catalog:finish')(event, { id: 'supabase', projeto: 'ref', alterar: true })
+  assert.deepEqual(chamadas.map(([, { projeto, alterar }]) => [projeto, alterar]), [['ref', false], ['ref', true]])
   // O caminho vem do seletor do processo principal; o que a tela mandar além do id é ignorado.
   assert.deepEqual(await canais.get('mcp-catalog:pick-folder')(event, 'excel'), { ok: true, pasta: '/pasta/do/seletor' })
   assert.deepEqual(await canais.get('mcp-catalog:uninstall')(event, 'x'), { ok: false, message: 'Este MCP não foi instalado pelo catálogo.' })

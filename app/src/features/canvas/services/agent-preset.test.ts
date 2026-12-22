@@ -486,6 +486,18 @@ describe('Social media: calendário da semana (nativo)', () => {
   })
 })
 
+describe('Banco do projeto (nativo)', () => {
+  it('só abre com o Supabase do app instalado, leva a skill de migração e não aplica sozinho', () => {
+    const banco = NATIVE_PRESETS.find((preset) => preset.id === 'native:banco-do-projeto')!
+    expect(banco.mcpIds).toEqual(['supabase'])
+    expect(banco.requirements).toEqual(['mcp:supabase'])
+    expect(banco.skillIds).toEqual(['builtin-migracao-de-banco-segura'])
+    expect(banco.yolo).toBe(false)
+    expect(banco.execution).toEqual({ confirmRisky: true })
+    expect(banco.contextPrompt).toContain('Não aplique')
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 

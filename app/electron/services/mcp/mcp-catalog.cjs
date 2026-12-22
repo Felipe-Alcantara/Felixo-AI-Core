@@ -222,7 +222,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
    * Saúde do que foi preparado, com os segredos que a pessoa acabou de digitar.
    * `ambiente` é o que o processo principal descobriu neste computador (a porta do OBS).
    */
-  async function testar(id, { segredos = {}, ambiente = {}, somenteLeitura = false } = {}) {
+  async function testar(id, { segredos = {}, ambiente = {}, somenteLeitura = false, projeto, alterar } = {}) {
     const item = prepared.get(id)
     if (!item) throw new Error('Prepare a instalação antes de testar.')
     exigirConta(item)
@@ -230,7 +230,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     const controller = new AbortController()
     running.set(id, controller)
     try {
-      const definicao = comPasta(item, somenteLeitura)
+      const definicao = comProjeto(comPasta(item, somenteLeitura), item.entrada, { projeto, alterar })
       return await health({ ...definicao, env: { ...definicao.env, ...ambiente }, secretValues }, item.entrada.felixo.saude, controller.signal)
     } finally {
       running.delete(id)
@@ -238,7 +238,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   }
 
   /** Guarda no registro e no cofre. Só aqui o MCP passa a existir para os agentes. */
-  async function concluir(id, { segredos = {}, ambiente = {}, emTodoAgente = false, somenteLeitura = false } = {}) {
+  async function concluir(id, { segredos = {}, ambiente = {}, emTodoAgente = false, somenteLeitura = false, projeto, alterar } = {}) {
     const item = prepared.get(id)
     if (!item) throw new Error('Prepare a instalação antes de concluir.')
     exigirConta(item)
@@ -248,7 +248,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
       (segredo) => segredo.obrigatorio && item.definicao.segredos.includes(segredo.nome) && !secretValues[segredo.nome] && !guardados.includes(segredo.nome),
     )
     if (faltando.length) throw new Error(`Preencha: ${faltando.map((segredo) => segredo.rotulo).join(', ')}.`)
-    const definicao = comPasta(item, somenteLeitura)
+    const definicao = comProjeto(comPasta(item, somenteLeitura), item.entrada, { projeto, alterar })
     const server = await registry.save({ ...definicao, env: { ...definicao.env, ...ambiente }, emTodoAgente }, secretValues)
     prepared.delete(id)
     // A pasta da versão anterior sai na limpeza da próxima abertura: um agente ainda pode usá-la.
@@ -427,6 +427,27 @@ function comPasta({ definicao, entrada, liberada }, somenteLeitura) {
   const trava = somenteLeitura && regra.somenteLeitura ? [regra.somenteLeitura] : []
   const args = [...definicao.args, ...(regra.argumento ? [regra.argumento, liberada] : []), ...trava]
   return regra.variavel ? { ...definicao, args, env: { ...definicao.env, [regra.variavel]: liberada } } : { ...definicao, args }
+}
+
+/** Entrada presa a um projeto não liga sem ele: sem o código na url, o login alcançaria a conta inteira. */
+function comProjeto(definicao, entrada, { projeto, alterar }) {
+  const regra = entrada.felixo.projeto
+  if (!regra) return definicao
+  // Do que a pessoa colou só o código vai para a url: o host e os outros parâmetros são os da entrada.
+  const codigo = new RegExp(regra.padrao).exec(String(projeto ?? '').trim())?.[1]
+  if (!codigo) throw new Error(`Cole o link do seu projeto, no formato ${regra.exemplo}.`)
+  const escrita = alterar === true ? regra.aoAlterar : undefined
+  const url = new URL(escrita?.url ?? definicao.url)
+  url.searchParams.set(regra.parametro, codigo)
+  if (!escrita) url.searchParams.set(regra.somenteLeitura, 'true')
+  const pedemSim = escrita?.ferramentas ?? []
+  return {
+    ...definicao,
+    url: url.href,
+    ferramentasLiberadas: definicao.ferramentasLiberadas.filter((tool) => !pedemSim.includes(tool)),
+    // Vai mesmo vazia: sem isso o registro manteria a escrita de uma instalação anterior.
+    ferramentasComConfirmacao: pedemSim,
+  }
 }
 
 function motivoDeRecusa(pasta) {

@@ -1283,6 +1283,46 @@ O que cada agente recebe:
 - O cadastro não é gravado nas CLIs do sistema nem vai para o chat do Gemini.
 - Para revogar o acesso, use as configurações da sua conta na Vercel.
 
+#### Supabase: o banco do seu projeto (só leitura, a menos que você libere)
+
+O catálogo traz o **Supabase** oficial (`https://mcp.supabase.com/mcp`): o agente
+vê as tabelas, roda consultas e lê os logs e avisos de **um** projeto seu. O login
+é no navegador, sem terminal para instalar e sem colar chave.
+
+1. Em **Configurações → Integrações → Catálogo → Supabase**, siga **Ver e
+   instalar** e cole o link do projeto
+   (`https://supabase.com/dashboard/project/…`). A conexão fica presa a ele.
+2. **Testar** e **Concluir**. O teste avisa que o servidor pede login: é o
+   esperado.
+3. Entre pelo agente: no **Claude**, `/mcp` → **supabase** → **Authenticate**; no
+   **Codex**, **Entrar pelo Codex** na linha do Supabase em **Meus MCPs**; no
+   **Gemini**, `/mcp auth supabase`. É um login por agente.
+4. Peça: "liste as tabelas do meu banco". O preset **Banco do projeto (leitura)**
+   (Claude) lê o banco e propõe a mudança num arquivo, sem aplicar.
+
+Como vem, a conexão é **só leitura** e quem recusa gravar é a própria Supabase:
+pedir para apagar uma tabela não apaga nada. A caixa **Deixar o Claude alterar o
+banco**, desligada por padrão, muda isso:
+
+| Com a caixa marcada | Claude | Codex e Gemini |
+| --- | --- | --- |
+| Ver tabelas, logs e avisos | sem perguntar | sem perguntar |
+| Rodar SQL, mudar tabela, publicar função | pergunta a cada vez, também no modo yolo | não recebem (nem SQL de consulta) |
+| Criar projeto ou branch (cobram) | não recebe | não recebem |
+
+- Marque só num projeto de teste. Para voltar à só leitura, instale de novo sem
+  marcar; para trocar de projeto, instale de novo com o outro link.
+- O agente lê dados das tabelas, que podem ser de clientes, e um texto guardado
+  nelas pode tentar dar ordens a ele.
+- A trava usa um hook do Claude: se a sua configuração desliga os hooks
+  (`disableAllHooks`), o MCP não é entregue a ele. Não use com `--bare`.
+- Se você tem o plugin ou o conector do Supabase, **desligue**: ele é uma segunda
+  conexão, com a conta inteira e sem as travas do app. O comando `supabase` no
+  terminal também segue com as permissões dele.
+- O cadastro não é gravado nas CLIs do sistema. Para revogar o acesso, use as
+  configurações da sua organização no Supabase (aplicativos OAuth autorizados).
+
+#### ElevenLabs (voz paga por crédito)
 
 A entrada **ElevenLabs** liga o agente ao servidor oficial da empresa: narração,
 música, efeitos, imagem, vídeo e agentes de voz. Não há chave para copiar: depois

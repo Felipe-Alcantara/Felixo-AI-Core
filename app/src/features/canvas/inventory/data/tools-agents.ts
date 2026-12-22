@@ -2276,7 +2276,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/McpCatalogSection.tsx`,
     states: {
-      normal: 'Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, o agente que ainda não consegue entrar (quando há), riscos, ferramentas que agem fora (e, no item com lista fechada, o que o agente recebe e o que pede o sim da pessoa) e pré-requisitos, depois segredos ou passos de login, teste e conclusão. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. Entrada com mais de um endereço (Firecrawl) mostra antes "Como usar", em botões de opção (sem conta, com a minha conta, com chave): a escolha muda o endereço, o login e os segredos; a primeira vem marcada.',
+      normal: 'Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, o agente que ainda não consegue entrar (quando há), riscos, ferramentas que agem fora (e, no item com lista fechada, o que o agente recebe e o que pede o sim da pessoa) e pré-requisitos, depois segredos ou passos de login, teste e conclusão. Entrada presa a um projeto (Supabase) pede o link antes do teste e tem a caixa de deixar o Claude alterar, desligada por padrão, com o aviso ao lado. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. Entrada com mais de um endereço (Firecrawl) mostra antes "Como usar", em botões de opção (sem conta, com a minha conta, com chave): a escolha muda o endereço, o login e os segredos; a primeira vem marcada.',
       empty: '"O catálogo está vazio."',
       pending: '"Instalando…" com a última linha do instalador, "Testando…" ou "Concluindo…".',
       error: 'role="alert" com a recusa do processo principal; teste reprovado aparece como "O teste falhou".',
@@ -2327,7 +2327,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'onClick={() => void test()}',
         kind: 'button',
-        effect: 'mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados, a pasta escolhida e a conta conectada (desligado sem ela); no Chrome DevTools abre uma página local e mostra a captura.',
+        effect: 'mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados, a pasta escolhida, a conta conectada e o link do projeto (desligado enquanto a entrada pede pasta, conta ou link e não há); no Chrome DevTools abre uma página local e mostra a captura.',
         failure: 'mostra o motivo; permite corrigir e testar de novo.',
       },
       {

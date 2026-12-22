@@ -38,6 +38,7 @@ const DRIVE = require('../../../../../resources/mcp-catalogo/google-drive.json')
 const AGENDA = require('../../../../../resources/mcp-catalogo/google-agenda.json') as McpCatalogEntry
 const CHROME_DEVTOOLS = require('../../../../../resources/mcp-catalogo/chrome-devtools.json') as McpCatalogEntry
 const FIRECRAWL = require('../../../../../resources/mcp-catalogo/firecrawl.json') as McpCatalogEntry
+const SUPABASE = require('../../../../../resources/mcp-catalogo/supabase.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
   const items = (): McpCatalogItem[] =>
@@ -421,6 +422,30 @@ describe('catálogo de MCPs (tela)', () => {
     await clicar('Instalar')
     expect(document.querySelector('input[type="password"]')).toBeNull()
     expect(screen.getByRole('group', { name: 'Instalação de Vercel' }).textContent).toContain('marque o time onde ficam os seus projetos')
+  })
+
+  it('Supabase: sem o link não testa; alterar vem desligado, avisa o risco e marcar pede um teste novo', async () => {
+    const { api } = montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: SUPABASE, instalado: false, compativel: true }] })) })
+    await act(async () => {})
+    await clicar('Ver e instalar Supabase')
+    expect(screen.getByRole('group', { name: 'Instalação de Supabase' }).textContent).toContain('Como vem, só consulta')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Testar' }).disabled).toBe(true)
+    expect(document.querySelector('input[type="password"]')).toBeNull()
+
+    const link = 'https://supabase.com/dashboard/project/abcdefghijklmnopqrst'
+    fireEvent.change(screen.getByLabelText('Cole o link do seu projeto no Supabase'), { target: { value: link } })
+    await clicar('Testar')
+    expect(api.test).toHaveBeenLastCalledWith('supabase', {}, { usarSenhaDoObs: false, somenteLeitura: false, projeto: link, alterar: false })
+    const alterar = screen.getByRole<HTMLInputElement>('checkbox', { name: /Deixar o Claude alterar o banco/ })
+    expect(alterar.checked).toBe(false)
+    expect(document.getElementById(alterar.getAttribute('aria-describedby')!)?.textContent).toContain('apaga dados de verdade')
+    fireEvent.click(alterar)
+    expect(screen.queryByRole('button', { name: 'Concluir' })).toBeNull()
+    await clicar('Testar')
+    await clicar('Concluir')
+    expect(api.finish).toHaveBeenCalledWith('supabase', {}, { usarSenhaDoObs: false, somenteLeitura: false, projeto: link, alterar: true, emTodoAgente: false })
   })
 
   it('Context7: liga sem conta, explica o login opcional e avisa quem já o tem por plugin', async () => {

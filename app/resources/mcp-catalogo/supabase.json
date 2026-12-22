@@ -1,0 +1,93 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.supabase/mcp",
+  "title": "Supabase",
+  "description": "Ver as tabelas e os logs do banco do seu projeto no Supabase. Alterar, só se você liberar.",
+  "version": "0.22.0",
+  "repository": { "url": "https://github.com/supabase/mcp", "source": "github" },
+  "websiteUrl": "https://supabase.com/docs/guides/ai-tools/mcp",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.supabase.com/mcp?features=database,docs,debugging,development" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "supabase",
+    "nome": "Supabase",
+    "categoria": "programacao/banco-de-dados",
+    "origem": {
+      "oficial": true,
+      "licenca": "Apache-2.0",
+      "mantenedor": "Supabase",
+      "registroOficial": "com.supabase/mcp"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": [],
+      "passos": [
+        "O login é no navegador e não pede chave nem token. Ele acontece depois de concluir aqui, pelo próprio agente: um login por agente.",
+        "Na tela da Supabase, autorize a organização dona do projeto que você colou.",
+        "No Gemini, digite /mcp auth supabase no terminal do agente.",
+        "Depois peça ao agente: liste as tabelas do meu banco."
+      ]
+    },
+    "preRequisitos": ["Uma conta no Supabase com um projeto. Conectar e consultar não muda o seu plano."],
+    "saude": { "tipo": "ferramenta", "ferramenta": "list_tables" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex", "observacao": "Só consulta, mesmo se você liberar alterações." },
+      { "id": "gemini", "observacao": "Só consulta, mesmo se você liberar alterações." }
+    ],
+    "projeto": {
+      "pergunta": "Cole o link do seu projeto no Supabase",
+      "exemplo": "https://supabase.com/dashboard/project/<código do projeto>",
+      "padrao": "^(?:https://supabase\\.com/dashboard/project/)?([a-z0-9]{20})(?:[/?#].*)?$",
+      "parametro": "project_ref",
+      "somenteLeitura": "read_only",
+      "aoAlterar": {
+        "pergunta": "Deixar o Claude alterar o banco (cada alteração pede o seu sim)",
+        "aviso": "Marque só num projeto de teste: no projeto que os seus clientes usam, um comando errado apaga dados de verdade. O Claude pede o seu sim antes de cada SQL, mudança de tabela ou publicação de função. Codex e Gemini continuam sem alterar, e aí também sem rodar SQL.",
+        "url": "https://mcp.supabase.com/mcp?features=database,docs,debugging,development,functions",
+        "ferramentas": ["execute_sql", "apply_migration", "deploy_edge_function"]
+      }
+    },
+    "ferramentasQueAgemFora": ["execute_sql", "apply_migration", "deploy_edge_function"],
+    "ferramentasLiberadas": [
+      "list_tables",
+      "list_extensions",
+      "list_migrations",
+      "execute_sql",
+      "get_advisors",
+      "get_issues",
+      "get_logs",
+      "query_logs",
+      "get_project_url",
+      "get_publishable_keys",
+      "generate_typescript_types",
+      "list_edge_functions",
+      "get_edge_function",
+      "search_docs"
+    ],
+    "riscos": [
+      "Como vem, a conexão é só leitura e presa a um projeto: a própria Supabase recusa gravar ou apagar.",
+      "O agente lê as tabelas e os logs do projeto, inclusive dados dos seus clientes.",
+      "Texto guardado numa tabela (um chamado de suporte, por exemplo) pode tentar dar ordens ao agente.",
+      "Criar projeto ou branch gera cobrança: o app não entrega essas ferramentas a nenhum agente.",
+      "A trava vale só para esta conexão: o plugin ou o conector do Supabase, outro MCP e o comando supabase no terminal seguem com a conta inteira. Desligue o plugin para não ficar com duas conexões."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": [
+        "Revogar o acesso nas configurações da sua organização no Supabase (aplicativos OAuth autorizados). Isso invalida o login que o Claude, o Codex ou o Gemini guardaram."
+      ]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://supabase.com/docs/guides/ai-tools/mcp",
+      "https://mcp.supabase.com/.well-known/oauth-protected-resource/mcp",
+      "https://github.com/supabase/mcp",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.supabase"
+    ]
+  }
+}

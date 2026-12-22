@@ -1321,7 +1321,7 @@ instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`,
 `chrome-devtools`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`,
 `firecrawl`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `obs`, `office`,
 `playwright`, `porkbun`, `railway`, `shopify-dev`, `shopify-loja`, `slack`, `stripe`,
-`vercel`, `youtube`, `zapier` e `zernio`; a `filesystem`, a `registro-br`, a `gmail`, a
+`supabase`, `vercel`, `youtube`, `zapier` e `zernio`; a `filesystem`, a `registro-br`, a `gmail`, a
 `google-agenda`, a `google-drive`, a `sistema` e a `storybook`, que levam a uma
 função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
@@ -1382,6 +1382,7 @@ campos com a versão 1 é erro:
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
 | `pasta` | O MCP só liga preso a uma pasta: `pergunta`, mais `argumento` (ex.: `--allow-dir`) ou `variavel` (nome da variável de ambiente), e, se houver, `somenteLeitura`. Só com `stdio` |
+| `projeto` | O MCP remoto só liga preso a um projeto (`supabase`): `pergunta`, `exemplo`, `padrao` (o primeiro grupo é o código tirado do que a pessoa colou), `parametro` (onde o código vai na url) e `somenteLeitura` (parâmetro posto como `true`). `aoAlterar` (`pergunta`, `aviso`, `url`, `ferramentas`) é a escrita, desligada por padrão: troca a url, tira `ferramentas` das liberadas e as põe nas com confirmação, que só o Claude recebe. Só com `http` e `ferramentasLiberadas` (`comProjeto` em `mcp-catalog.cjs`) |
 | `navegador` | `true` em MCP de navegador (`npm`): ao instalar, o app acrescenta `--browser` (Edge no Windows, Chrome, ou o Chromium baixado por `install-browser` na pasta da instalação) e `--output-dir` nos dados do app. `chrome` exige o Google Chrome instalado e não acrescenta nada |
 
 O que o contrato genérico não faz para o OBS está em `obs-mcp.cjs`: com a
