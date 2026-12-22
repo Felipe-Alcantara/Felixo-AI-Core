@@ -7,6 +7,7 @@ import {
   type AgentPreset,
   type ParsePresetResult,
 } from '../services/agent-preset'
+import { moduleAgentPreset, type ModulePreset } from '../services/agent-module'
 
 /** Avisa outras instâncias do hook (o formulário de spawn) que a lista mudou. */
 const PRESETS_CHANGED_EVENT = 'felixo:agent-presets-changed'
@@ -134,7 +135,33 @@ export function useAgentPresets() {
   /** O erro é de uma ação anterior: a próxima ação (exportar, importar…) começa sem ele, em vez de herdá-lo. */
   const clearError = useCallback(() => setError(null), [])
 
-  return { presets, create, save, duplicate, remove, importFromText, error, clearError }
+  /**
+   * Cria os presets de um módulo, sempre novos: nunca sobrescreve os da pessoa. Se um não salvar,
+   * desfaz os já criados e devolve `null`.
+   */
+  const installModule = useCallback(
+    async (modulePresets: ModulePreset[]): Promise<AgentPreset[] | null> => {
+      const names = presets.map((item) => item.name)
+      const saved: AgentPreset[] = []
+      for (const item of modulePresets) {
+        const preset = moduleAgentPreset(item, newPresetId())
+        const name = names.some((other) => other.toLowerCase() === preset.name.toLowerCase())
+          ? duplicatePresetName(preset.name, names)
+          : preset.name
+        const result = await save({ ...preset, name }).catch(() => null)
+        if (!result) {
+          for (const done of saved) await remove(done.id).catch(() => false)
+          return null
+        }
+        names.push(result.name)
+        saved.push(result)
+      }
+      return saved
+    },
+    [presets, save, remove],
+  )
+
+  return { presets, create, save, duplicate, remove, importFromText, installModule, error, clearError }
 }
 
 export type AgentPresets = ReturnType<typeof useAgentPresets>

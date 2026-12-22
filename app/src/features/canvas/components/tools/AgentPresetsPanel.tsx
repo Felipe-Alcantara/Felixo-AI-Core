@@ -43,6 +43,11 @@ import type { AutomationDefinition } from '../../../shared/types/automations'
 import { loadCatalogPrompts } from '../../hooks/usePresetLaunch'
 import { findLocalPrompts, findMissingPromptIds, isQuickQuestionPreset, presetAllowsYolo } from '../../services/preset-launch'
 import { PresetV2Editor } from './PresetV2Editor'
+import { InstalledModules, ModuleInstallReview } from './AgentModules'
+import { useInstalledModules } from '../../hooks/useInstalledModules'
+import { isModuleFile, parseModuleFile, serializeModule, type AgentModule } from '../../services/agent-module'
+import { useAppVersion } from '../../../updates/useAppVersion'
+import { defaultAutomations } from '../../../shared/data/automations'
 
 type Props = {
   onClose: () => void
@@ -59,10 +64,15 @@ const NATIVE_AGENTS = AGENTS.filter((agent) => !agent.isLauncher)
 /**
  * Gerenciar presets de agente: editar todos os campos, escolher as skills no
  * catálogo, duplicar, excluir e trocar arquivos entre máquinas (exportar e
- * importar `.fxpreset`). Preset nativo não se edita — duplica-se.
+ * importar `.fxpreset`). Preset nativo não se edita — duplica-se. O mesmo Importar recebe um módulo
+ * `.fxmodule`, que só é instalado depois da confirmação.
  */
 export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Props) {
-  const { presets, save, duplicate, remove, importFromText, error, clearError } = useAgentPresets()
+  const { presets, save, duplicate, remove, importFromText, installModule, error, clearError } = useAgentPresets()
+  const { modules, remember, forget } = useInstalledModules()
+  const appVersion = useAppVersion()
+  const [review, setReview] = useState<{ module: AgentModule; skills: CanvasSkill[] } | null>(null)
+  const [installing, setInstalling] = useState(false)
   const { agents: catalogAgents } = useAgentModelCatalog()
   const [draft, setDraft] = useState<AgentPreset | null>(null)
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
@@ -140,7 +150,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
     event.target.value = ''
     if (!file) return
     if (file.size > IMPORT_MAX_BYTES) {
-      return flash('error', 'O arquivo é grande demais para ser um preset.')
+      return flash('error', 'O arquivo é grande demais para ser um preset ou módulo.')
     }
     let content: string
     try {
@@ -148,6 +158,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
     } catch {
       return flash('error', 'Não foi possível ler o arquivo selecionado.')
     }
+    if (isModuleFile(content)) return reviewModule(content)
     const result = await importFromText(content)
     if (!result.ok) return flash('error', result.message)
     const aviso = result.yoloDesligado
@@ -168,6 +179,64 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
       : ''
     if (pastas) setDraft(result.preset)
     flash('ok', `Preset "${result.preset.name}" importado${falta}${aviso}${pastas}`)
+  }
+
+  /** Confere o módulo contra o catálogo deste app; nada é gravado antes do "Instalar módulo". */
+  async function reviewModule(content: string) {
+    const result = await window.felixo?.canvas?.listAvailableSkills?.().catch(() => null)
+    if (!result?.ok) return flash('error', 'Não foi possível ler o catálogo de skills, então o módulo não foi conferido.')
+    // Skill oculta continua no catálogo; a da pessoa não vale, a não ser que só edite uma do app.
+    const listed: CanvasSkill[] = result.skills ?? []
+    const catalog = [
+      ...listed.filter((skill) => skill.source !== 'user' || /^(?:builtin|community)-/.test(skill.id)),
+      ...(result.hiddenSkills ?? []),
+    ]
+    const parsed = parseModuleFile(
+      content,
+      { skillIds: new Set(catalog.map((skill) => skill.id)), promptIds: new Set(defaultAutomations.map((prompt) => prompt.id)) },
+      appVersion,
+    )
+    if (!parsed.ok) return flash('error', parsed.message)
+    clearError()
+    setMessage(null)
+    setReview({ module: parsed.module, skills: catalog })
+  }
+
+  async function handleInstallModule() {
+    if (!review || installing) return
+    const { module } = review
+    setInstalling(true)
+    const saved = await installModule(module.presets)
+    setInstalling(false)
+    if (!saved) return flash('error', 'Não foi possível instalar o módulo; nenhum preset dele ficou.')
+    setReview(null)
+    if (!remember(module)) {
+      return flash('error', 'Os presets foram criados, mas não deu para guardar o módulo para exportar depois.')
+    }
+    const pastas = module.presets.some((preset) => preset.pedePastas)
+      ? ' Há preset que usa pasta: escolha em Editar.'
+      : ''
+    flash('ok', `Módulo "${module.name}" instalado: ${saved.length} preset(s).${pastas}`)
+  }
+
+  async function handleExportModule(module: AgentModule) {
+    try {
+      const result = await window.felixo?.files?.saveTextFile({
+        defaultPath: `${module.id}.fxmodule`,
+        content: serializeModule(module),
+        filters: [{ name: 'Módulo de agente do Felixo', extensions: ['fxmodule'] }],
+      })
+      if (result && !result.ok && !result.canceled) flash('error', result.message ?? 'Não foi possível salvar o arquivo.')
+      else if (result?.ok) flash('ok', `Módulo "${module.name}" exportado.`)
+    } catch (exportError) {
+      flash('error', exportError instanceof Error ? exportError.message : 'Não foi possível exportar.')
+    }
+  }
+
+  function handleRemoveModule(module: AgentModule) {
+    if (!window.confirm(`Tirar o módulo "${module.name}" da lista? Os presets dele ficam.`)) return
+    if (!forget(module.id)) return flash('error', 'Não foi possível tirar o módulo da lista.')
+    flash('ok', `Módulo "${module.name}" tirado da lista.`)
   }
 
   async function handleRemove(preset: AgentPreset) {
@@ -207,7 +276,16 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
         </p>
       )}
 
-      {draft ? (
+      {review ? (
+        <ModuleInstallReview
+          module={review.module}
+          skills={review.skills}
+          installedVersion={modules.find((item) => item.id === review.module.id)?.moduleVersion}
+          busy={installing}
+          onConfirm={() => void handleInstallModule()}
+          onCancel={() => setReview(null)}
+        />
+      ) : draft ? (
         <div className="space-y-3">
           <div>
             <label htmlFor="preset-name" className={ROTULO}>Nome</label>
@@ -449,10 +527,10 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
             <input
               ref={importRef}
               type="file"
-              accept=".fxpreset,application/json"
+              accept=".fxpreset,.fxmodule,application/json"
               className="hidden"
               onChange={(event) => void handleImport(event)}
-              aria-label="Importar preset de agente"
+              aria-label="Importar preset ou módulo"
             />
           </div>
 
@@ -528,6 +606,8 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
               </li>
             ))}
           </ul>
+
+          <InstalledModules modules={modules} onExport={(module) => void handleExportModule(module)} onRemove={handleRemoveModule} />
         </>
       )}
     </CanvasPanel>

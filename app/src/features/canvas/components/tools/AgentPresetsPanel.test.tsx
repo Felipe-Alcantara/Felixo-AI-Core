@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentPresetsPanel } from './AgentPresetsPanel'
 
 afterEach(cleanup)
@@ -21,12 +21,98 @@ describe('importar preset (tela)', () => {
     // O File do jsdom não tem text(); o painel só usa size e text().
     const arquivo = { size: conteudo.length, text: async () => conteudo }
     await act(async () => {
-      fireEvent.change(screen.getByLabelText('Importar preset de agente'), { target: { files: [arquivo] } })
+      fireEvent.change(screen.getByLabelText('Importar preset ou módulo'), { target: { files: [arquivo] } })
     })
 
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: 'De fora', yolo: false }))
     expect(screen.getByText(/importado\. O arquivo pedia Yolo \(acesso total\); ele veio desligado/)).toBeTruthy()
     expect(screen.queryByText(/· Yolo/)).toBeNull()
+  })
+})
+
+describe('importar módulo (tela)', () => {
+  const preset = (name: string) => ({ role: 'agente', name, agentId: 'claude', yolo: false, skillIds: ['builtin-notion-operacoes'] })
+  const arquivoDe = (extra: object = {}) => {
+    const conteudo = JSON.stringify({
+      format: 'felixo-module', version: 1, id: 'meu-modulo', name: 'Meu módulo', description: 'Faz uma coisa.',
+      areas: ['produtividade'], moduleVersion: '1.0.0', minAppVersion: '0.1.0', author: 'Alguém', license: 'MIT',
+      presets: [preset('Um'), preset('Dois')],
+      requirements: { clis: ['claude'] }, cost: { text: 'Usa a sua cota.' }, permissions: { writesTo: ['canvas'], folders: [], yolo: false },
+      ...extra,
+    })
+    return { size: conteudo.length, text: async () => conteudo }
+  }
+  const ponte = (save: (preset: { name: string }) => Promise<object>) => {
+    const spies = { save: vi.fn(save), delete: vi.fn(async () => ({ ok: true })), saveTextFile: vi.fn(async () => ({ ok: true })) }
+    window.felixo = {
+      agentPresets: { list: vi.fn(async () => ({ ok: true, presets: [] })), save: spies.save, delete: spies.delete },
+      canvas: { listAvailableSkills: vi.fn(async () => ({ ok: true, skills: [{ id: 'builtin-notion-operacoes', name: 'Notion', description: '', path: '/s', source: 'builtin' }] })) },
+      files: { saveTextFile: spies.saveTextFile },
+    } as unknown as typeof window.felixo
+    return spies
+  }
+  const importar = async (arquivo: object) => {
+    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} />)
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Importar preset ou módulo'), { target: { files: [arquivo] } })
+    })
+  }
+  // O localStorage global do Node 25 tapa o do jsdom e não funciona sem arquivo.
+  const guardado = new Map<string, string>()
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', {
+      getItem: (chave: string) => guardado.get(chave) ?? null,
+      setItem: (chave: string, valor: string) => guardado.set(chave, valor),
+    })
+  })
+  afterEach(() => {
+    guardado.clear()
+    vi.unstubAllGlobals()
+  })
+
+  it('mostra o que o módulo pede, só grava depois da confirmação e exporta o mesmo arquivo', async () => {
+    const spies = ponte(async (saved) => ({ ok: true, preset: saved }))
+    await importar(arquivoDe())
+
+    const confirmacao = screen.getByRole('region', { name: 'Instalar módulo Meu módulo' })
+    for (const pedido of ['Usa a sua cota.', 'CLI: claude', 'Yolo (acesso total): desligado', 'Notion']) {
+      expect(within(confirmacao).getByText(pedido)).toBeTruthy()
+    }
+    expect(spies.save).not.toHaveBeenCalled()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Instalar módulo' }))
+    })
+    expect(spies.save.mock.calls.map(([saved]) => saved.name)).toEqual(['Um', 'Dois'])
+    expect(screen.getByRole('status').textContent).toBe('Módulo "Meu módulo" instalado: 2 preset(s).')
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Exportar módulo' }))
+    })
+    expect(spies.saveTextFile).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: 'meu-modulo.fxmodule' }))
+    const [{ content }] = spies.saveTextFile.mock.calls[0] as unknown as [{ content: string }]
+    expect(JSON.parse(content)).toMatchObject({ id: 'meu-modulo', presets: [{ name: 'Um' }, { name: 'Dois' }] })
+  })
+
+  it('módulo recusado mostra o motivo, sem confirmação e sem gravar', async () => {
+    const spies = ponte(async (saved) => ({ ok: true, preset: saved }))
+    await importar(arquivoDe({ version: 2 }))
+
+    expect(screen.getByRole('status').textContent).toContain('entende até v1')
+    expect(screen.queryByRole('button', { name: 'Instalar módulo' })).toBeNull()
+    expect(spies.save).not.toHaveBeenCalled()
+  })
+
+  it('se um preset não salvar, desfaz os já criados e não registra o módulo', async () => {
+    const spies = ponte(async (saved) => (saved.name === 'Dois' ? { ok: false } : { ok: true, preset: saved }))
+    await importar(arquivoDe())
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Instalar módulo' }))
+    })
+
+    expect(spies.delete).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('status').textContent).toContain('nenhum preset dele ficou')
+    expect(localStorage.getItem('felixo.agent-modules')).toBeNull()
   })
 })
 
@@ -48,7 +134,7 @@ describe('pastas do preset (tela)', () => {
       preset: { name: 'Com pastas', agentId: 'claude', pedePastas: ['leitura', 'escrita'] },
     })
     await act(async () => {
-      fireEvent.change(screen.getByLabelText('Importar preset de agente'), { target: { files: [{ size: conteudo.length, text: async () => conteudo }] } })
+      fireEvent.change(screen.getByLabelText('Importar preset ou módulo'), { target: { files: [{ size: conteudo.length, text: async () => conteudo }] } })
     })
 
     expect(screen.getByRole('status').textContent).toContain('Ele usa 2 pastas (1 só para ler, 1 para ler e alterar)')
@@ -109,7 +195,7 @@ describe('prompts que o arquivo do preset não leva (tela)', () => {
     })
     const arquivo = { size: conteudo.length, text: async () => conteudo }
     await act(async () => {
-      fireEvent.change(screen.getByLabelText('Importar preset de agente'), { target: { files: [arquivo] } })
+      fireEvent.change(screen.getByLabelText('Importar preset ou módulo'), { target: { files: [arquivo] } })
     })
 
     expect(screen.getByRole('status').textContent).toBe(

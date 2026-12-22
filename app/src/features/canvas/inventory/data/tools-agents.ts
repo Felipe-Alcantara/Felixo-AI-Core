@@ -654,8 +654,8 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       {
         locator: '<Upload size={12} aria-hidden /> Importar',
         kind: 'button',
-        trigger: 'abre o seletor de arquivo do input escondido (.fxpreset/json)',
-        effect: 'Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub, pasta e pastas liberadas do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se o preset usa pastas (pedePastas), abre a edição dele e o aviso pede que a pessoa escolha as pastas; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md',
+        trigger: 'abre o seletor de arquivo do input escondido (.fxpreset/.fxmodule/json)',
+        effect: 'Lê o arquivo (até 256 KB). Módulo (format felixo-module) abre a confirmação de tool-agent-modules sem gravar nada; senão parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub, pasta e pastas liberadas do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado; se o preset usa pastas (pedePastas), abre a edição dele e o aviso pede que a pessoa escolha as pastas; se cita prompt que não está neste computador, diz quantos faltam e como pedir os .md',
         failure: '"O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho',
       },
       {
@@ -691,7 +691,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       'nativos: NATIVE_PRESETS no código, nunca gravados',
       'arquivo .fxpreset onde a pessoa escolher, ao exportar',
     ],
-    ipc: ['agent-presets:list', 'agent-presets:save', 'agent-presets:delete', 'files:save-text', 'canvas:list-available-skills', 'automations:list'],
+    ipc: ['agent-presets:list', 'agent-presets:save', 'agent-presets:delete', 'files:save-text', 'canvas:list-available-skills', 'automations:list', 'app:get-version'],
     dependsOn: [
       'useAgentPresets',
       'agent-preset-editor (checkPresetDraft, changePresetAgent, togglePresetSkill)',
@@ -1133,6 +1133,61 @@ export const agentToolSurfaces: InventoryElement[] = [
     tests: [{ file: 'src/features/canvas/services/preset-launch.test.ts' }],
     gaps: [],
     overlap: 'Dentro do diálogo de abertura do preset (max-w-md)',
+  },
+  {
+    id: 'tool-agent-modules',
+    name: 'Módulos de agente (dentro de Presets de agente)',
+    layer: 'panel',
+    owner: `${TOOLS}/AgentModules.tsx`,
+    states: {
+      normal: 'Abaixo da lista de presets, "Módulos instalados" com versão, autor e número de presets; some sem nenhum',
+      pending: 'Depois de Importar um .fxmodule válido, a confirmação toma o lugar da lista, com o foco no nome: custo, requisitos, permissões, presets com a instrução, skills, MCPs, prompts, time e endereços citados',
+      error: 'Arquivo recusado (versão, skill desconhecida, Yolo, caminho, segredo): faixa vermelha do painel com o motivo, sem confirmação e sem gravar',
+      success: 'Faixa verde: módulo instalado, exportado ou tirado da lista',
+      disabled: 'Instalar módulo e Cancelar ficam desabilitados enquanto os presets são gravados',
+    },
+    controls: [
+      {
+        locator: '<PackagePlus size={13} aria-hidden /> Instalar módulo',
+        kind: 'button',
+        effect: 'Grava um preset novo para cada preset do módulo (nunca sobrescreve; Yolo desligado e sem pasta) e guarda o arquivo no registro de módulos instalados',
+        failure: 'Se um preset não salvar, os já criados são desfeitos e a faixa vermelha avisa; se só o registro falhar, avisa que não dá para exportar depois',
+        disabledWhen: 'instalação em andamento',
+      },
+      {
+        locator: 'onClick={onCancel}',
+        kind: 'button',
+        effect: 'Fecha a confirmação sem gravar nada',
+        failure: 'sem falha própria',
+        disabledWhen: 'instalação em andamento',
+      },
+      {
+        locator: '<Download size={11} aria-hidden /> Exportar módulo',
+        kind: 'button',
+        effect: 'files:save-text grava serializeModule num .fxmodule, igual ao que foi instalado',
+        failure: 'Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada',
+      },
+      {
+        locator: '<Trash2 size={11} aria-hidden /> Tirar da lista',
+        kind: 'button',
+        trigger: 'clique e confirmação em window.confirm',
+        effect: 'Apaga o registro do módulo; os presets dele ficam',
+        failure: '"Não foi possível tirar o módulo da lista." em vermelho; cancelar o confirm não faz nada',
+      },
+    ],
+    persistence: [
+      'renderer: localStorage felixo.agent-modules (o arquivo de cada módulo instalado)',
+      'os presets instalados são presets da pessoa (SQLite agent_presets)',
+      'arquivo .fxmodule onde a pessoa escolher, ao exportar',
+    ],
+    ipc: ['canvas:list-available-skills', 'files:save-text', 'mcp:list'],
+    dependsOn: ['agent-module (parseModuleFile, serializeModule)', 'useInstalledModules', 'useAgentPresets.installModule', 'useMcpServers'],
+    tests: [
+      { file: 'src/features/canvas/services/agent-module.test.ts' },
+      { file: 'src/features/canvas/components/tools/AgentPresetsPanel.test.tsx' },
+    ],
+    gaps: [],
+    overlap: `${PAINEL}. Ocupa o corpo do painel de Presets de agente, que rola por inteiro`,
   },
   {
     id: 'tool-agent-presets-opening',

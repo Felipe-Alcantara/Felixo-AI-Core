@@ -1246,7 +1246,7 @@ async function checarPresetsEditarExportarImportar(page) {
     if (!(await acaoDaLinha(editado, 'Excluir|Remover'))) falhar('a linha do preset não tem o botão Excluir')
     for (let k = 0; k < 30 && (await gravados()).length !== 0; k += 1) await page.waitForTimeout(150)
     if ((await gravados()).length !== 0) falhar('Excluir não apagou o preset antes da importação')
-    await page.locator('input[aria-label="Importar preset de agente"]').setInputFiles(arquivo)
+    await page.locator('input[aria-label="Importar preset ou módulo"]').setInputFiles(arquivo)
     for (let k = 0; k < 40 && (await gravados()).length === 0; k += 1) await page.waitForTimeout(150)
     if ((await gravados()).length !== 1) falhar('Importar não recriou o preset exportado', await gravados())
   } finally {

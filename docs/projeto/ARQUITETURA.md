@@ -758,6 +758,19 @@ token e o aviso de custo vem antes do primeiro envio: o contexto vai como
 instrucao de sistema (`apiInitialText`) e o pedido fica escrito na caixa de
 mensagem (`apiFirstRequest`, nunca salvo).
 
+### Módulos (`.fxmodule`)
+
+Um módulo empacota presets, time, prompts, MCPs exigidos, requisitos, custo e
+permissões num JSON `felixo-module` v1 (contrato em `MODULOS.md`, seção 3). O
+formato e a validação moram em `agent-module.ts` (puro). Ao contrário do preset,
+que conserta o valor estranho, o módulo recusa com o motivo: versão maior, Yolo,
+skill ou prompt fora do catálogo do app, caminho de máquina, `cwd`, segredo,
+limite estourado. O Importar da tela de presets abre a confirmação
+(`AgentModules.tsx`) e só o "Instalar módulo" grava: um preset novo por preset
+do módulo (nunca sobrescreve; se um falhar, os já criados são desfeitos) e o
+arquivo no `localStorage` (`useInstalledModules`), de onde é exportado de novo.
+MCP não é instalado, e o `template` é guardado sem ser aberto.
+
 ## Perfis do navegador interno
 
 Cada bloco Pagina Web tem um perfil, e cada perfil e uma particao propria do

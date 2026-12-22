@@ -1,6 +1,6 @@
 # Módulos de agente
 
-Status: **proposta**. Nada disto está implementado. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
+Status: **formato v1 implementado** (seção 3): validação, exportação e importação de `.fxmodule` com confirmação (`app/src/features/canvas/services/agent-module.ts`). O resto é proposta: pilotos, time aberto a partir do módulo, `template` aplicado ao canvas, limite de `writesTo` e catálogo. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
 Base medida: `main` em `34ffba5c`, em 25/11/2026.
 
 Legenda, usada em todo o texto:
@@ -63,7 +63,7 @@ Só existe como tarefa no Notion ou como ideia:
 - presets Narrador, Diretor de live, Estúdio de imagem e vídeo, Social media e Apresentação a partir de fontes de fatos;
 - integrações com Higgsfield, Zernio, Remotion, OBS, yutu, Shopify e Excel MCP. A busca por esses nomes em `app/` achou só `src/features/canvas/services/excalidraw-embeds.ts:24`, uma lista de domínios para embed, sem integração.
 
-## 3. Contrato `felixo-module` v1 [PROPOSTA]
+## 3. Contrato `felixo-module` v1 [CÓDIGO]
 
 Arquivo JSON com `format: "felixo-module"` e `version: 1`. Importar recusa versão maior que a do app, como `parsePresetFile` (`agent-preset.ts:161-166`). As chaves são em inglês, como nos outros formatos; os textos são em português.
 
@@ -134,7 +134,7 @@ Módulo que monta uma peça que já existe (piloto A, seção 5):
 
 O exemplo é um módulo local, por isso não tem `publisher` nem `signature`. Os sistemas do exemplo são suposição a conferir antes de publicar. A CLI `notion-tasks` é externa ao repositório e não foi testada aqui.
 
-### Regras de validação [PROPOSTA]
+### Regras de validação [CÓDIGO]
 
 1. `format` e `version`: formato diferente ou versão maior é recusado (base: `parsePresetFile`).
 2. Cada preset: `agentId` precisa ser CLI que não é launcher (`agent-preset.ts:79-80`). Modelo e esforço inválidos viram padrão (`:82-85`), como hoje.
@@ -144,7 +144,16 @@ O exemplo é um módulo local, por isso não tem `publisher` nem `signature`. Os
 6. `team.links` só com índices válidos em `presets`.
 7. Nenhum campo aceita caminho absoluto, `cwd` ou valor de segredo. A saída já deixa `cwd` de fora (`agent-preset.ts:128-130`); o resto é regra nova.
 8. Antes de instalar, tela com requisitos, custo, permissões, skills e servidores MCP. Confirmação explícita.
-9. Módulo do catálogo sem `publisher`, sem licença SPDX válida ou com assinatura ausente ou que não confere não é instalado.
+9. Módulo do catálogo sem `publisher`, sem licença SPDX válida ou com assinatura ausente ou que não confere não é instalado. Ainda não implementado: depende do catálogo. No arquivo local, `publisher` e `signature` são guardados sem conferência, e a tela diz "não conferido".
+
+O que a implementação fixou onde o contrato não dizia:
+
+- `permissions.folders` e `presets[].pedePastas` só dizem o acesso (`leitura` ou `escrita`); a pasta quem escolhe é a pessoa, no preset.
+- `license`: os identificadores SPDX mais comuns e `LicenseRef-`.
+- `presets`: até 20. `team.links` liga dois presets diferentes.
+- `minAppVersion` acima da versão do app recusa a instalação.
+- Campo desconhecido é ignorado, mas também passa pela regra 7.
+- O módulo instalado fica no `localStorage`; reinstalar o mesmo `id` cria presets novos e troca o registro.
 
 ## 4. Áreas-alvo
 
