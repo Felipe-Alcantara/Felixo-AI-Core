@@ -167,6 +167,23 @@ test('waitForCdp aborta uma porta ocupada que aceita a conexao mas nao responde'
   )
 })
 
+test('waitForCdp pede a página de novo quando a primeira navegação se perde', async () => {
+  const pedidos = []
+  let url = 'about:blank'
+  await waitForCdp(9333, {
+    timeoutMs: 5_000,
+    startUrl: 'http://127.0.0.1:5173',
+    renavigateMs: 0,
+    navigate: (alvo, destino) => {
+      pedidos.push([alvo, destino])
+      url = destino
+    },
+    fetchImpl: async () => ({ ok: true, json: async () => [{ type: 'page', url, webSocketDebuggerUrl: 'ws://alvo' }] }),
+    sleep: async () => {},
+  })
+  assert.deepEqual(pedidos, [['ws://alvo', 'http://127.0.0.1:5173']])
+})
+
 test('recusa perfil real quando os arquivos de singleton indicam app em uso', async () => {
   const env = setup()
   const profile = path.join(env.root, 'real')

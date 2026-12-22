@@ -162,12 +162,14 @@ function requirePort(port) {
 }
 /**
  * Espera o app estar pronto para o Playwright conectar: porta do CDP aberta E uma página que já saiu do
- * `about:blank`. Conectar com a porta recém-aberta pausa a página "esperando o depurador" para sempre, e o
- * `connectOverCDP` estoura em 30 s; repetir não resolve, só fechar e abrir de novo.
+ * `about:blank`. Com a máquina cheia a primeira navegação às vezes se perde, a página fica em branco para sempre e o
+ * `connectOverCDP` estoura em 30 s. Com `startUrl`, ela é pedida de novo a cada `renavigateMs` (medido em
+ * 22/12/2026: o segundo pedido destrava na hora).
  */
-async function waitForCdp(port, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+async function waitForCdp(port, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), startUrl = '', renavigateMs = 20_000, navigate = navigateTarget } = {}) {
   const deadline = Date.now() + timeoutMs
   let lastError = null
+  let blankSince = 0
   while (Date.now() < deadline) {
     const controller = new AbortController()
     const requestTimeout = setTimeout(() => controller.abort(), Math.min(CDP_REQUEST_TIMEOUT, deadline - Date.now()))
@@ -177,12 +179,24 @@ async function waitForCdp(port, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT
         const alvos = await response.json()
         if (alvos.some(({ type, url }) => type === 'page' && url && url !== 'about:blank')) return
         lastError = new Error('A porta abriu, mas nenhuma página carregou.')
+        blankSince ||= Date.now()
+        const parada = alvos.find(({ type, webSocketDebuggerUrl }) => type === 'page' && webSocketDebuggerUrl)
+        if (startUrl && parada && Date.now() - blankSince >= renavigateMs) {
+          blankSince = Date.now()
+          navigate(parada.webSocketDebuggerUrl, startUrl)
+        }
       }
     } catch (error) { lastError = error }
     finally { clearTimeout(requestTimeout) }
     await sleep(Math.min(150, Math.max(0, deadline - Date.now())))
   }
   throw new Error(`O Electron não abriu CDP na porta ${port}. ${lastError?.message ?? ''}`.trim())
+}
+function navigateTarget(debuggerUrl, url) {
+  const socket = new WebSocket(debuggerUrl)
+  socket.onopen = () => socket.send(JSON.stringify({ id: 1, method: 'Page.navigate', params: { url } }))
+  socket.onmessage = () => socket.close()
+  socket.onerror = () => {} // A próxima volta da espera tenta de novo.
 }
 function createDetached(command, args, options, deps = {}) {
   // `debugLog`: caminho de um arquivo que recebe stdout+stderr do processo. O Electron
@@ -369,7 +383,7 @@ async function launch(options, deps = {}) {
   let exited = null
   child.once?.('exit', (code, signal) => { exited = { code, signal } })
   try {
-    await (deps.waitForCdp ?? waitForCdp)(port, { timeoutMs: options.timeout ?? DEFAULT_TIMEOUT })
+    await (deps.waitForCdp ?? waitForCdp)(port, { timeoutMs: options.timeout ?? DEFAULT_TIMEOUT, startUrl: packaged ? '' : env.VITE_DEV_SERVER_URL })
   } catch (error) {
     const tail = readLogTail(debugLog, deps)
     const detalhes = [
