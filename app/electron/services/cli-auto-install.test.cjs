@@ -1109,3 +1109,17 @@ test('a atualização do npm global do sistema também repete quando a rede cai'
     profile.cleanup()
   }
 })
+
+test('os atalhos node e npm que apontam para a pasta antiga do app são regravados já na abertura', () => {
+  const profile = createProfile()
+  const { runtimeBin } = getManagedCliLayout({ userData: profile.appPaths.userData })
+  const atalho = path.join(runtimeBin, process.platform === 'win32' ? 'node.cmd' : 'node')
+  fs.mkdirSync(runtimeBin, { recursive: true })
+  fs.writeFileSync(atalho, 'pasta-antiga')
+  try {
+    createRunner(profile, { detect: detectedOnly([]) }).service.stop()
+    assert.match(fs.readFileSync(atalho, 'utf8'), new RegExp(process.execPath.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')))
+  } finally {
+    profile.cleanup()
+  }
+})

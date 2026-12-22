@@ -233,6 +233,7 @@ const {
   readGraphicsRecommendation,
 } = require('./core/graphics-recommendation.cjs')
 const { startGpuPreference } = require('./core/gpu-launch.cjs')
+const { getNodeExecutable } = require('./core/node-runtime.cjs')
 const { createGpuInfoWatcher } = require('./core/gpu-info-watcher.cjs')
 const { createGpuPreferenceSession } = require('./services/gpu-preference-session.cjs')
 const { registerAppRelaunchIpcHandlers } = require('./services/app-relaunch-ipc-handlers.cjs')
@@ -1052,7 +1053,13 @@ app.whenReady().then(async () => {
   // Um só registro de MCP: o cadastro (IPC), o chat e os terminais leem o mesmo.
   // Cada mudança no cadastro vai também para as CLIs do login do sistema.
   let mcpCliSync = null
-  const mcpRegistry = createMcpRegistry({ userData: appPaths.userData, safeStorage, onChange: () => mcpCliSync?.sync(), mirror: copiaNoCofre('mcp') })
+  const mcpRegistry = createMcpRegistry({
+    userData: appPaths.userData,
+    safeStorage,
+    onChange: () => mcpCliSync?.sync(),
+    mirror: copiaNoCofre('mcp'),
+    nodeExecutable: getNodeExecutable(),
+  })
   const destinoNasClis = cliSyncTarget({ env: process.env, isPackaged: app.isPackaged, devtoolsPort, isReleaseSmoke })
   if (destinoNasClis) {
     mcpCliSync = createCliSync({ registry: mcpRegistry, userData: appPaths.userData, ...destinoNasClis })

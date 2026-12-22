@@ -162,3 +162,16 @@ test('ferramentas fora da sessão: guardadas, mantidas numa edição que não as
     assert.throws(() => registry.save({ ...n8n, ferramentasForaDaSessao: ['nome com espaço'] }), /ferramenta/i)
   })
 })
+
+test('MCP npm do catálogo acompanha o app que mudou de pasta; o cadastrado à mão fica como está', () => {
+  withRegistry((registry, userData) => {
+    const env = { ELECTRON_RUN_AS_NODE: '1' }
+    registry.save({ id: 'do-catalogo', origem: 'catalogo:do-catalogo', transporte: 'stdio', comando: 'C:\\antiga\\Felixo AI Core.exe', args: ['x.js'], env })
+    registry.save({ id: 'a-mao', transporte: 'stdio', comando: 'C:\\outro\\Code.exe', args: ['y.js'], env })
+    const depois = createMcpRegistry({ userData, safeStorage: fakeSafeStorage(), nodeExecutable: 'C:\\nova\\Felixo AI Core.exe' })
+    assert.deepEqual(
+      Object.fromEntries(depois.resolve(['do-catalogo', 'a-mao']).map((server) => [server.id, server.comando])),
+      { 'do-catalogo': 'C:\\nova\\Felixo AI Core.exe', 'a-mao': 'C:\\outro\\Code.exe' },
+    )
+  })
+})

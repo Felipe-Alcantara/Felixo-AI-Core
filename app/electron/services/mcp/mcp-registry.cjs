@@ -19,7 +19,7 @@ const EXECUCOES = ['por-agente', 'compartilhado', 'remoto']
  * Notion. O renderer so recebe os NOMES dos segredos ja guardados; o valor so
  * sai por `resolve`, no processo principal, na hora de abrir um terminal.
  */
-function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = () => {}, mirror = null } = {}) {
+function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = () => {}, mirror = null, nodeExecutable = null } = {}) {
   if (typeof userData !== 'string' || !userData.trim()) {
     throw new Error('createMcpRegistry requer userData.')
   }
@@ -33,7 +33,11 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
       const parsed = JSON.parse(fileSystem.readFileSync(storePath, 'utf8'))
       // Cadastro sem o campo é de antes da opção, quando todo MCP ia para as CLIs: continua indo.
       return Array.isArray(parsed?.servidores)
-        ? parsed.servidores.map((server) => ({ ...server, gravarNasClis: server.gravarNasClis !== false }))
+        ? parsed.servidores.map((server) => ({
+            ...server,
+            ...(nodeExecutable && rodaNoNodeDoApp(server) ? { comando: nodeExecutable } : {}),
+            gravarNasClis: server.gravarNasClis !== false,
+          }))
         : []
     } catch {
       return []
@@ -207,6 +211,11 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
   if (Object.keys(guardados).length > 0) mirror({}, guardados)
 
   return { list, save, remove, resolve, vaultUnreadable }
+}
+
+/** Pacote npm do catálogo (`mcp-installers.cjs`): roda no exe do app, que muda de caminho quando a instalação muda de pasta. */
+function rodaNoNodeDoApp(server) {
+  return /^(catalogo|registro):/.test(server.origem) && server.env?.ELECTRON_RUN_AS_NODE === '1'
 }
 
 function hasValue(value) {

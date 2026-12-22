@@ -173,6 +173,27 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
   // Antes de qualquer terminal nascer: um bloco Codex restaurado na abertura
   // lança em segundos, bem antes da rodada de instalação (STARTUP_DELAY_MS).
   reconcileCodexNativeLaunch('registro')
+  // Os atalhos `node` e `npm` guardam o caminho do app: se ele mudou de pasta, o terminal restaurado já precisa do novo.
+  try {
+    if (fileSystem.existsSync(layout.runtimeBin)) prepareRuntime()
+  } catch (error) {
+    logQaEvent({
+      level: 'warn',
+      scope: 'cli:auto-install',
+      message: 'Falha ao atualizar os atalhos node e npm na abertura.',
+      details: { error: getErrorMessage(error, 'erro desconhecido') },
+    })
+  }
+
+  function prepareRuntime() {
+    ensureManagedCliRuntime({
+      layout,
+      nodeExecutable: getNodeExecutable(),
+      npmCliPath: resolveNpmCliPath(),
+      platformName,
+      fileSystem,
+    })
+  }
 
   /**
    * A cópia do app: `incomplete` = o pacote está instalado (o npm gravou a
@@ -242,13 +263,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
 
     const catalog = getAutoInstallableClis(listOfficialAiClis())
     const detections = await detectWithSecondChance(catalog, detect)
-    ensureManagedCliRuntime({
-      layout,
-      nodeExecutable: getNodeExecutable(),
-      npmCliPath,
-      platformName,
-      fileSystem,
-    })
+    prepareRuntime()
 
     const latestPackages = await resolveLatestPackages({
       catalog,
