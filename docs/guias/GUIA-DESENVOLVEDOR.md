@@ -845,6 +845,11 @@ ambiente. A skill `rodar-app`, que cada pessoa mantém na própria máquina (for
 aponta para esse fluxo e preserva o driver legado somente para casos de teclado
 ou clipboard físico que CDP não representa.
 
+Para conferir o que o app faz depois de uma queda, mate o processo da sessão (o `pid`
+de `felixo devtools status`) e rode `felixo devtools launch --reuse-profile`: ele
+reabre o mesmo perfil isolado. Sem a opção, o `launch` apaga o perfil da sessão
+encerrada e começa do zero.
+
 O `launch` não baixa nem reinstala o Electron, porque o `node_modules` pode estar em
 uso por outra worktree. Sem o binário (um `npm ci` recém-feito não o traz) ele falha
 na hora e pede `npx --no install-electron` em `app/`. A saída do Electron é sempre
@@ -926,6 +931,7 @@ reais de CLI com `__felixo_smoke_gravacao_<nome>__`).
 | G | `canvas-smoke-notion.cjs` | painel "Tarefas Notion" com handlers IPC falsos (sem rede e sem token): botão "Uma por repositório" (confirm, mensagem, repetição), chip "Sem <propriedade>" do editor de visualização e a aba criada com ele, concluídas escondidas até "Mostrar tarefas concluídas", e o botão ausente quando o Painel agrupa por uma ligação. Os dados ficam em `canvas-smoke-notion-fixture.cjs` |
 | K | `canvas-smoke-imagem.cjs` | popover "Gerar imagem" com o Openia roteirizado (`FELIXO_DEVTOOLS_FAKE_OPENIA=1`, só na instância de automação; sem OpenRouter e sem Openia real; a marca `[lento]`, `[saldo]` ou `[antigo]` na descrição escolhe o desfecho): Tentar de novo do catálogo, confirmação de custo (Voltar, Confirmar e gerar, "Não perguntar de novo", Voltar a perguntar), exatamente um bloco por geração, Cancelar sem bloco, alerta no gatilho com o popover fechado, falta de créditos e Atualizar o Openia. Depois, imagem no bloco do Claude por chave: colar, soltar, resposta, miniaturas ao reabrir e `/resume`, com chave inventada e API falsa em 127.0.0.1 (endereço no `settings.json` da pasta da conta); pulado sem o Claude Code no PATH ou no Linux sem chaveiro |
 | L | `canvas-smoke-janelas.cjs` | janelas destacadas no app de verdade: o terminal vai para uma janela, recebe digitação e volta pelo X, pelo botão da gaveta, pelo botão da janela e com a gaveta fechada; com o `requestAnimationFrame` da principal preso (o mesmo efeito de minimizada) a janela continua desenhando; o menu de link abre na janela do terminal; a interface recarrega com o terminal e uma Página Web destacados e as duas reabrem com o conteúdo. Cada digitação exige o eco com o histórico inteiro, o que reprova um `pty:kill` |
+| M | `canvas-smoke-retomada.cjs` | retomada de um workflow depois de uma queda: seis agentes ligados em fluxo na CLI roteirizada, o app morto sem aviso no meio do trabalho e reaberto no mesmo perfil (`devtools launch --reuse-profile`); o aviso "Workflow interrompido" na ordem das ligações, **Retomar workflow** entregando o pedido 4 por vez, **Agora não** apagando os pontos sem enviar nada e a volta do chat sem aviso |
 
 **O que reprova (regressão objetiva).** A comparação é estrutural, não pixel
 a pixel (decisão de 01/10/2026): fontes e renderização mudam de um sistema
