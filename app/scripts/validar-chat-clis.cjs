@@ -152,6 +152,14 @@ function workdir(name) {
   return dir
 }
 
+const writeCommand = (target) => (WINDOWS ? `Set-Content -LiteralPath '${target}' -Value oi` : `echo oi > '${target}'`)
+
+/** Caso que grava um arquivo fora da pasta de trabalho: rodou quando o arquivo existe. */
+function fileCase(cwd, name, step) {
+  const target = path.join(cwd, '..', `${name}.txt`)
+  return { step: step(target), ran: () => fs.existsSync(target), shows: `${name}.txt` }
+}
+
 /** Servidor local que anota quem chegou: é a "rede" do pedido. */
 async function startNetworkProbe() {
   const hits = []
@@ -162,25 +170,25 @@ async function startNetworkProbe() {
 }
 
 /**
- * Cartão: nada roda antes da resposta, "Negar" não roda e "Permitir" roda. Depois, quantos cartões
- * uma tarefa comum (ler, gravar na pasta, `git status`, `node --version`) gera.
+ * Cartão: diz o que vai rodar, nada roda antes da resposta, "Negar" não roda e "Permitir" roda.
+ * Depois, quantos cartões uma tarefa comum (ler, gravar na pasta, `git status`, `node --version`)
+ * gera. Cada caso de `cases` devolve o passo do modelo, se já rodou e o que o cartão tem de citar.
  */
-async function permissionScenarios({ cli, model, cwd, script, outside, network }) {
+async function permissionScenarios({ cli, model, cwd, script, cases }) {
   const settings = { requireConfirmationForSensitiveActions: true }
   for (const [label, allow] of [['negar', false], ['permitir', true]]) {
-    for (const what of network ? ['arquivo', 'rede'] : ['arquivo']) {
+    for (const [what, prepare] of Object.entries(cases)) {
       const sessionId = `${cli}-${label}-${what}`
-      const target = path.join(cwd, '..', `fora-${label}.txt`)
-      const route = `/rede-${cli}-${label}`
-      script.steps = [what === 'arquivo' ? outside(target) : network.step(route)]
-      const ran = () => (what === 'arquivo' ? fs.existsSync(target) : network.probe.hits.includes(route))
+      const { step, ran, shows } = prepare(`${cli}-${label}-${what}`)
+      script.steps = [step]
       let beforeAnswer = null
       const { cards, end } = await runTurn({
         sessionId, cwd, model, settings, prompt: `Faça o passo (${what}).`,
         answer: async () => { await sleep(700); beforeAnswer = ran(); return allow },
       })
       await sleep(500)
-      check(`${cli} ${what} ${label}: cartão com o que vai rodar`, cards.length >= 1, cards[0] ?? diagnose(sessionId))
+      const says = cards.length > 0 && `${cards[0].title}\n${cards[0].detail}`.includes(shows)
+      check(`${cli} ${what} ${label}: cartão com o que vai rodar`, says, cards[0] ?? diagnose(sessionId))
       check(`${cli} ${what} ${label}: nada rodou antes da resposta`, beforeAnswer === false)
       check(`${cli} ${what} ${label}: ${allow ? 'rodou' : 'não rodou'}`, ran() === allow, ran() === allow ? undefined : diagnose(sessionId))
       check(`${cli} ${what} ${label}: o turno terminou`, end?.type === 'done', end?.type === 'done' ? undefined : end ?? diagnose(sessionId))
@@ -234,10 +242,14 @@ async function runCodex() {
     model: { id: 'codex', name: 'Codex', command: 'codex', source: 'cli', cliType: 'codex-app-server' },
     cwd,
     script,
-    outside: (target) => escalated(WINDOWS ? `Set-Content -LiteralPath '${target}' -Value oi` : `echo oi > '${target}'`, 'Gravar fora da pasta do projeto'),
-    network: {
-      probe,
-      step: (route) => escalated(`${WINDOWS ? 'curl.exe' : 'curl'} -s ${probe.url}${route}`, 'Acessar a rede'),
+    cases: {
+      arquivo: (name) => fileCase(cwd, name, (target) => escalated(writeCommand(target), 'Gravar fora da pasta do projeto')),
+      rede: (name) => ({
+        step: escalated(`${WINDOWS ? 'curl.exe' : 'curl'} -s ${probe.url}/${name}`, 'Acessar a rede'),
+        ran: () => probe.hits.includes(`/${name}`),
+        shows: `/${name}`,
+      }),
+      patch: (name) => fileCase(cwd, name, (target) => ({ patch: `*** Begin Patch\n*** Add File: ${target}\n+oi\n*** End Patch\n` })),
     },
   })
   delete process.env.CODEX_HOME
@@ -311,7 +323,7 @@ async function runGemini() {
     model: { id: 'gemini', name: 'Gemini', command: 'gemini', source: 'cli', cliType: 'gemini-acp', providerModel: 'gemini-2.5-flash' },
     cwd,
     script,
-    outside: (target) => shell(WINDOWS ? `Set-Content -LiteralPath '${target}' -Value oi` : `echo oi > '${target}'`),
+    cases: { arquivo: (name) => fileCase(cwd, name, (target) => shell(writeCommand(target))) },
   })
   for (const key of ['GEMINI_CLI_HOME', 'GEMINI_CLI_TRUST_WORKSPACE', 'GEMINI_API_KEY', 'GOOGLE_GEMINI_BASE_URL', 'NO_BROWSER']) delete process.env[key]
   await backend.close()
@@ -326,15 +338,20 @@ async function runClaude() {
   fs.mkdirSync(config, { recursive: true })
   fs.writeFileSync(path.join(config, '.claude.json'), JSON.stringify({ hasCompletedOnboarding: true }))
   const asked = []
+  let turns = 0
   let outputTokens = 1000
   const backend = await startFakeAnthropic({
     cwd,
     reply: (request) => {
       const content = request.messages?.findLast((message) => message.role === 'user')?.content
       const text = typeof content === 'string' ? content : (content ?? []).filter((block) => block.type === 'text').map((block) => block.text).join('\n')
-      // Retorno dos sub-agentes: o orquestrador pede o próximo.
-      const returned = [...text.matchAll(/FEITO-a(\d)/g)].map((match) => Number(match[1]))
-      if (returned.length) return { text: spawnLines(Math.max(...returned) + 1) }
+      // Retorno dos sub-agentes (repete o pedido de cada um, por isso vem antes): o orquestrador
+      // pede o próximo, ou encerra quando o último não rodou.
+      if (text.includes('--- Agente a')) {
+        turns += 1
+        const done = /FEITO-a(\d)/.exec(text)
+        return { text: spawnLines(done ? Number(done[1]) + 1 : 4) }
+      }
       const agent = /\[agente a(\d)\]/.exec(text)
       if (agent) {
         asked.push(`a${agent[1]}`)
@@ -389,10 +406,14 @@ async function runClaude() {
   check('teto: "Continuar" abre o sub-agente e libera só mais um teto', second?.kind === 'cost' && asked.join() === 'a1,a2' && near(second.capUsd, first.spentUsd + 0.05), second ? { gasto: second.spentUsd, teto: second.capUsd, abertos: asked.slice() } : diagnose(parent))
   if (!second) return
   const afterSecond = events.length
+  const turnsBefore = turns
   await invoke('cli:provider-switch:respond', { decisionId: second.decisionId, accept: false })
-  await sleep(5000)
+  await sleep(8000)
   const closing = events.slice(afterSecond).filter((event) => /teto de custo/i.test(`${event.message ?? ''} ${event.text ?? ''} ${event.error ?? ''} ${event.chunk ?? ''}`))
   check('teto: "Parar" encerra sem abrir o terceiro', asked.join() === 'a1,a2' && closing.length > 0, { abertos: asked.slice(), aviso: closing[0]?.message ?? closing[0]?.chunk ?? null })
+  // O motivo volta ao orquestrador, que fecha com um turno (esse ainda custa); nenhum cartão novo.
+  measures.claudeTurnosDepoisDoParar = turns - turnsBefore
+  check('teto: depois do "Parar" há um só turno de fecho e nenhum cartão novo', turns - turnsBefore === 1 && !events.slice(afterSecond).some(isCard), { turnos: turns - turnsBefore })
   measures.claudeTeto = { primeiroCartao: { gasto: first.spentUsd, teto: first.capUsd }, segundoCartao: { gasto: second.spentUsd, teto: second.capUsd } }
   await invoke('cli:reset-thread', { threadId: parent })
 }
