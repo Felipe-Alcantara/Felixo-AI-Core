@@ -762,6 +762,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       { file: 'electron/services/claude-api/claude-api-images.test.cjs' },
       { file: 'electron/services/claude-api/claude-api-sessions.test.cjs' },
       { file: 'electron/services/claude-api/claude-api-session-manager.test.cjs' },
+      { file: 'scripts/canvas-smoke-imagem.cjs', check: 'checarImagemNoClaudePorChave' },
       { file: 'electron/services/storage/canvas-repository.test.cjs' },
     ],
     gaps: [],

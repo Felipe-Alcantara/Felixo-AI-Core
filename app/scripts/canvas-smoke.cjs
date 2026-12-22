@@ -61,7 +61,7 @@ const { criarSessaoDoNotion } = require('./canvas-smoke-notion.cjs')
 const { checarSobreposicoesDoInventario } = require('./canvas-smoke-sobreposicoes.cjs')
 const { executarChecksDaMoldura } = require('./canvas-smoke-moldura.cjs')
 const { ambienteDosPaineis, executarChecksDosPaineis } = require('./canvas-smoke-paineis.cjs')
-const { ambienteDaImagem, checarPopoverGerarImagem } = require('./canvas-smoke-imagem.cjs')
+const { ambienteDaImagem, checarImagemNoClaudePorChave, checarPopoverGerarImagem } = require('./canvas-smoke-imagem.cjs')
 const { checarFocoAoFecharPresetsDeAgente, checarNomesAcessiveisDaSidebar, checarTecladoDoMenuDeCor } = require('./canvas-smoke-teclado.cjs')
 const {
   criarRelatorio,
@@ -2249,11 +2249,14 @@ const SESSIONS = [
     // canvas-smoke-imagem.cjs: nenhuma chamada à OpenRouter nem ao Openia real.
     letter: 'K',
     failureName: 'canvas-smoke-failure-imagem',
-    summary: 'popover Gerar imagem: custo, geração, cancelamento, créditos e atualização do Openia',
+    summary: 'popover Gerar imagem: custo, geração, cancelamento, créditos e atualização do Openia; imagem no bloco do Claude por chave de API',
     get env() {
       return ambienteDaImagem()
     },
-    run: (page) => checarPopoverGerarImagem(page),
+    run: async (page) => {
+      await checarPopoverGerarImagem(page)
+      await checarImagemNoClaudePorChave(page, checarMontagem)
+    },
   },
 ]
 
