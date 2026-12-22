@@ -63,7 +63,7 @@ describe('mesa de trabalho no canvas', () => {
     // O React Flow pede a seleção ainda dentro do clique, que sobe pelo portal até o nó.
     let sobrou: unknown
     conteudo.addEventListener('click', () => {
-      sobrou = result.current.semFixados([{ type: 'select', id: 'n', selected: true }, { type: 'select', id: 'o', selected: false }])
+      sobrou = result.current.semSelecaoDaMesa([{ type: 'select', id: 'n', selected: true }, { type: 'select', id: 'o', selected: false }])
     })
     conteudo.click()
     conteudo.remove()
@@ -76,10 +76,10 @@ describe('mesa de trabalho no canvas', () => {
       { type: 'select' as const, id: 'n', selected: true },
       { type: 'select' as const, id: 'o', selected: true },
     ]
-    expect(result.current.semFixados(mudancas)).toEqual(mudancas)
+    expect(result.current.semSelecaoDaMesa(mudancas)).toEqual(mudancas)
     result.current.caixaDeSelecao.onSelectionStart()
-    expect(result.current.semFixados(mudancas)).toEqual([mudancas[1]])
+    expect(result.current.semSelecaoDaMesa(mudancas)).toEqual([mudancas[1]])
     result.current.caixaDeSelecao.onSelectionEnd()
-    expect(result.current.semFixados(mudancas)).toEqual(mudancas)
+    expect(result.current.semSelecaoDaMesa(mudancas)).toEqual(mudancas)
   })
 })

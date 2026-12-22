@@ -522,7 +522,7 @@ function CanvasInner({
     Object.is,
   )
   const keepCanvasNodesMounted = drawerNeedsAllNodes || shouldKeepCanvasNodesMounted(nodeMountLatch)
-  const { fixados, caixaDeSelecao, semFixados } = useMesaDeTrabalho(drawerPaneIds, structuralNodes, commitDrawerPanes)
+  const { fixados, caixaDeSelecao, semSelecaoDaMesa } = useMesaDeTrabalho(drawerPaneIds, structuralNodes, commitDrawerPanes)
   const drawerCloseGenerationRef = useRef(0)
   const [detailsTerminalId, setDetailsTerminalId] = useState<string | null>(null)
   // Passagem de responsabilidade em andamento: o histórico é capturado no
@@ -1986,7 +1986,7 @@ function CanvasInner({
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
       setNodes((current) => {
-        const next = applyNodeChanges(semFixados(changes), current)
+        const next = applyNodeChanges(semSelecaoDaMesa(changes), current)
 
         for (const change of changes) {
           if (
@@ -2042,7 +2042,7 @@ function CanvasInner({
         )
       }
     },
-    [semFixados, setNodes, persistNode, removeNode, setNotificationHistory, store],
+    [semSelecaoDaMesa, setNodes, persistNode, removeNode, setNotificationHistory, store],
   )
 
   const onEdgesChange = useCallback(
