@@ -1769,6 +1769,8 @@ function TerminalPane({
       {/* A tela do terminal fica escura em qualquer tema (as CLIs desenham para
           fundo escuro); só a moldura da gaveta acompanha o tema. */}
       <div className={`felixo-paleta-escura relative flex min-h-0 flex-1 bg-(--f-core-black-surface) ${collapsed ? 'invisible w-0' : ''}`}>
+        {/* `box-content` e sem `h-full`: o encaixe do xterm lê a largura e a altura calculadas; com a margem
+            dentro delas, a última coluna ficava sob a barra de rolagem. A altura vem do esticar do flex. */}
         <div
           ref={mountRef}
           id={mountId}
@@ -1777,7 +1779,7 @@ function TerminalPane({
           aria-labelledby={hasReading ? terminalTabId : undefined}
           aria-hidden={collapsed || readingActive || archiveOpen}
           inert={readingActive || archiveOpen}
-          className="h-full min-w-0 flex-1 overflow-hidden px-1 pb-2 pt-1"
+          className="box-content min-w-0 flex-1 overflow-hidden px-1 pb-2 pt-1"
         />
         {terminalSearch && (
           <TerminalSearchBar

@@ -900,6 +900,12 @@ describe('TerminalDrawer (controles)', () => {
     })
   })
 
+  it('a margem do encaixe fica fora da largura e da altura que o xterm lê', () => {
+    montar()
+    // Com border-box, o FitAddon contava a margem e punha a última coluna sob a barra de rolagem.
+    expect(document.querySelector('[data-felixo-terminal-mount]')?.classList.contains('box-content')).toBe(true)
+  })
+
   describe('Histórico arquivado', () => {
     it('abre o painel do arquivo deste terminal por cima, deixa o xterm vivo inerte e marca o botão', async () => {
       montar()

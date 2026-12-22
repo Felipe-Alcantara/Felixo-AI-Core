@@ -949,6 +949,24 @@ function criarSessaoDeLinks(deps) {
   }
 
   /**
+   * Na gaveta, a última coluna não passa por baixo da barra de rolagem nem a
+   * última linha sai do encaixe: o FitAddon lê a largura e a altura do contêiner,
+   * e com a margem dentro delas sobravam 8 px de tela sob a barra.
+   */
+  async function terminalCabeNaGaveta() {
+    const passo = 'L8 terminal: a tela cabe na gaveta, sem passar sob a barra'
+    const sobra = await page.evaluate(() => {
+      const encaixe = document.querySelector('[data-felixo-terminal-mount]')
+      const tela = encaixe.querySelector('.xterm-screen').getBoundingClientRect()
+      const barra = encaixe.querySelector('.xterm-scrollable-element > .scrollbar.vertical').getBoundingClientRect()
+      const fundo = encaixe.getBoundingClientRect().bottom - parseFloat(getComputedStyle(encaixe).paddingBottom)
+      return { aDireita: barra.left - tela.right, embaixo: fundo - tela.bottom }
+    })
+    // 1,5 px: o FitAddon arredonda para baixo os 5,6 px de margem do `.xterm` de cada lado.
+    exigir(sobra.aDireita >= -1.5 && sobra.embaixo >= -1.5, passo, 'o terminal passa do encaixe', sobra)
+  }
+
+  /**
    * URL longa quebrada como a Claude Code real quebra (captura de 05/10/2026):
    * a primeira quebra é dura e as linhas seguintes começam com dois espaços de
    * recuo, inclusive as que o xterm marca como continuação. Sem o provedor de
@@ -1401,6 +1419,7 @@ function criarSessaoDeLinks(deps) {
       const { xterm, ponto } = await terminalTexto()
       await terminalOsc8(xterm)
       await terminalStreaming(xterm, ponto)
+      await terminalCabeNaGaveta()
       await terminalUrlQuebrada(xterm)
       await terminalPerguntaComMenuAberto(xterm)
       await terminalToque(xterm)

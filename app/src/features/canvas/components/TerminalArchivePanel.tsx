@@ -203,7 +203,8 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
           {conversation.text}
         </pre>
       )}
-      <div ref={mountRef} className={showConversation ? 'hidden' : 'min-h-0 flex-1 overflow-hidden px-1 pb-2 pt-1'} />
+      {/* `box-content`: a mesma conta do terminal da gaveta, para o encaixe não somar a margem. */}
+      <div ref={mountRef} className={showConversation ? 'hidden' : 'box-content min-h-0 flex-1 overflow-hidden px-1 pb-2 pt-1'} />
     </div>
   )
 }
