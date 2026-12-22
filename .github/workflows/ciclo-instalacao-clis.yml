@@ -32,9 +32,10 @@ name: Ciclo de instalação das CLIs
 # real não ser mascarado. Cada código vira uma anotação com o dono do problema, e
 # o resumo da run traz a tabela das rodadas e a saída do npm das falhas.
 #
-# Codex fica de fora de propósito: no Windows ele tem o caso conhecido da
-# dependência nativa opcional (`@openai/codex-win32-x64`), que misturaria outro
-# sinal neste teste.
+# O Codex roda só no Windows, pela fonte. Lá ele tem o caso conhecido da dependência
+# nativa opcional (`@openai/codex-win32-x64`): sem ela o npm sai com 0, o app recusa a
+# instalação e o veredito é "falha-de-instalacao". Não tire o Codex da matriz por isso:
+# é defeito para investigar.
 #
 # ORIGEM "fonte" × "instalado". "fonte" roda o código do checkout com o npm do
 # `node_modules`. "instalado" baixa o instalador NSIS do último Release (ou da tag
@@ -119,6 +120,9 @@ jobs:
             origem: fonte
             os: windows-latest
           - cli: claude
+            origem: fonte
+            os: windows-latest
+          - cli: codex
             origem: fonte
             os: windows-latest
           # Linux e macOS desde 15/11/2026: lá o npm global grava em `lib/node_modules`, e o

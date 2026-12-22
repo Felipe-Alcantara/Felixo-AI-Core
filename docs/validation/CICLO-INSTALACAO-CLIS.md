@@ -72,9 +72,14 @@ Fica **fora do CI de PR** (rede real, minutos de duração, falha por instabilid
 um pré-release órfão). O `official-cli-install.yml` também roda instalação real fora do PR, mas com
 `npm install -g` cru: prova que o npm instala a CLI, não que o Felixo decide certo sobre reinstalar.
 
-A matriz é `gemini` (fonte), `claude` (fonte) e `claude` (instalado). O **Codex fica de fora** de
-propósito: no Windows ele tem o caso conhecido da dependência nativa opcional
-(`@openai/codex-win32-x64`) e misturaria outro sinal.
+No Windows a matriz é `gemini` (fonte), `claude` (fonte), `codex` (fonte) e `claude` (instalado); o
+`claude` pela fonte roda também no Linux e no macOS.
+
+O **Codex** tem no Windows o caso conhecido da dependência nativa opcional
+(`@openai/codex-win32-x64`): sem ela o npm sai com 0, o app recusa a instalação e o veredito é
+`falha-de-instalacao`, com a frase do app no problema da rodada. Se acontecer, é defeito para
+investigar, não motivo para tirar o Codex da matriz. O alvo dele costuma ser um `alpha`, porque a
+política de atualização do app é a versão mais nova entre todos os canais.
 
 ## Veredito e código de saída
 
@@ -149,7 +154,7 @@ Tudo acontece em pastas temporárias, com `HOME`, `APPDATA`, `LOCALAPPDATA` e `F
 apontando para fora do que existe, só neste processo: **suas CLIs e o seu perfil do Felixo não são
 tocados**, e o npm global do sistema nunca é consultado.
 
-O teste offline do próprio runner (`app/scripts/cli-auto-install-real-repro.test.cjs`, 70 testes) roda
+O teste offline do próprio runner (`app/scripts/cli-auto-install-real-repro.test.cjs`) roda
 no CI de cada PR, sem rede: um instalador falso grava os arquivos que o npm gravaria e o módulo de
 produção toma as decisões de verdade.
 
@@ -171,7 +176,8 @@ tentativas (o controle de infra mede o piso desse caso: 15 s x 3 mais 60 s e 120
 Medições locais que explicam o que o runner faz:
 
 - **Codex, no Windows de desenvolvimento (22/10/2026):** 4 rodadas em `ok` (20 s / 0,7 s / 0,1 s /
-  36 s), alvo `@openai/codex@0.164.0-alpha.12`. Ainda não medido no `windows-latest`.
+  36 s), alvo `@openai/codex@0.164.0-alpha.12`. Foi a medição feita antes de ele entrar na matriz;
+  no `windows-latest` os tempos ainda não foram anotados.
 - **App empacotado, no Windows de desenvolvimento (23/10/2026):** o conteúdo do NSIS do v0.1.486,
   extraído com o `7za` (sem instalar), deu `ok` em 51,7 s (15,9 / 1,6 / 0,1 / 34,1 s); com
   `--control-npm`, `regressao` (código 1) em 50,5 s. Um `win-unpacked` de 21/10, anterior ao
@@ -204,8 +210,7 @@ reprodução medida era a da máquina, não a do ciclo. Num runner limpo isso n�
   e no `macos-latest`. Lá o npm global grava em `lib/node_modules`, e o app lia `node_modules`
   (versão desconhecida, reinstalação a cada abertura) sem nenhum job ver. O job `instalado` continua
   só no Windows (o NSIS); o AppImage e o DMG não passam pelo ciclo.
-- **O Codex no runner do GitHub.** Está fora da matriz de propósito (ver acima), mas medido localmente
-  em `ok`; falta medi-lo no `windows-latest` antes de incluí-lo. O **Openia** não passa pela instalação
+- **O Codex no Linux e no macOS.** Só o Windows o roda. O **Openia** não passa pela instalação
   automática (instala por `pip`, sob confirmação).
 - **Quando o próprio GitHub está instável.** O Actions teve um incidente em 22/10/2026 (listagens de
   runs defasadas ou vazias). O ciclo em si não depende dessas listagens, mas o Release gate e o passo
