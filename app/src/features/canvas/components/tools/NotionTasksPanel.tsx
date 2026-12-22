@@ -27,7 +27,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { translate } from '../../../i18n/i18n-store'
+import { getLocale, translate } from '../../../i18n/i18n-store'
+import { formatShortDate } from '../../services/notion-date'
 import { useI18n } from '../../../i18n/useI18n'
 import { DeferredMarkdownContent } from '../../../shared/components/DeferredMarkdownContent'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
@@ -1700,12 +1701,7 @@ function emptyViewDraft(): { name: string; statusFilter: NotionStatusScope; prop
 
 function formatDate(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
-}
-
-function formatShortDate(value: string): string {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(getLocale())
 }
 
 /**
