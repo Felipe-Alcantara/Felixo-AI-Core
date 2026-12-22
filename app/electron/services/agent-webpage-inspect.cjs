@@ -19,7 +19,7 @@ const path = require('node:path')
 const { redactSensitiveText } = require('./git-secret-redaction.cjs')
 const { redactUrlSecrets } = require('./url-secret-redaction.cjs')
 const { classificarCampo } = require('./agent-webpage-field.cjs')
-const { lerLogs } = require('./agent-webpage-log.cjs')
+const { lerLogs, lerRede } = require('./agent-webpage-log.cjs')
 
 const ELEMENTOS_MAX = 200
 const TEXTO_MAX = 8000
@@ -132,10 +132,10 @@ function redigirDom(dom, redact = redactSensitiveText) {
 }
 
 /**
- * @param {{ guest: any, tipo: 'captura' | 'dom' | 'logs' | 'estrutura', pastaCapturas: string, idDoPedido: string, redact?: Function }} params
+ * @param {{ guest: any, tipo: 'captura' | 'dom' | 'logs' | 'estrutura' | 'rede', pastaCapturas: string, idDoPedido: string, redact?: Function }} params
  * @returns {Promise<object>} resultado para o pedido (`ok: true` ou `ok: false` com `message`)
  */
-async function inspecionarPagina({ guest, tipo, pastaCapturas, idDoPedido, redact, seletor, profundidade }) {
+async function inspecionarPagina({ guest, tipo, pastaCapturas, idDoPedido, redact, seletor, profundidade, filtro }) {
   const url = enderecoSemSegredo(guest.getURL?.())
   if (tipo === 'estrutura') {
     // Carregado aqui para não fechar um ciclo: a estrutura usa `enderecoSemSegredo` deste módulo.
@@ -163,6 +163,22 @@ async function inspecionarPagina({ guest, tipo, pastaCapturas, idDoPedido, redac
     }
   }
   if (tipo === 'logs') return { ok: true, tipo, url, ...lerLogs(guest, redact) }
+  if (tipo === 'rede') {
+    const { entradas, ...contagem } = await lerRede(guest, filtro)
+    // Cabeçalhos e corpos vão para um arquivo que some em 24 h, como a estrutura;
+    // o pedido gravado guarda só o resumo.
+    fs.mkdirSync(pastaCapturas, { recursive: true })
+    const arquivo = path.join(pastaCapturas, `${idDoPedido}-rede.json`)
+    fs.writeFileSync(arquivo, JSON.stringify({ url, filtro: filtro ?? {}, ...contagem, entradas }, null, 1))
+    return {
+      ok: true,
+      tipo,
+      url,
+      arquivo,
+      ...contagem,
+      linhas: entradas.map(({ em, metodo, status, url: endereco }) => ({ em, metodo, status, url: endereco })),
+    }
+  }
   if (tipo === 'captura') {
     const imagem = await guest.capturePage()
     const { width, height } = imagem.getSize()

@@ -1016,7 +1016,7 @@ declare global {
           id: string
           aprovar: boolean
           idDoElemento: string
-          tipo: 'captura' | 'dom' | 'logs' | 'estrutura'
+          tipo: 'captura' | 'dom' | 'logs' | 'estrutura' | 'rede'
           webContentsId?: number
         }) => Promise<CliInvokeResult & { resolved?: { estado: string } | null }>
         onWebpageInspectRequests: (

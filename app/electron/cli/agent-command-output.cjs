@@ -189,6 +189,7 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
   felixo browser capture <id-do-bloco> [--json]
   felixo browser read <id-do-bloco> [--json]
   felixo browser logs <id-do-bloco> [--json]
+  felixo browser network <id-do-bloco> [--url=<trecho>] [--metodo=POST] [--status=404|4xx|0] [--json]
   felixo browser script add "<nome>" --match=<padrão>[,<padrão>] --arquivo=<script.js> [--mundo=pagina|isolado]
   felixo browser script list [--json]
   felixo browser script remove|enable|disable <id-do-script>
@@ -216,8 +217,13 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       árvore resumida; --seletor foca num trecho e --profundidade (1 a 40) limita a descida.
       Não lê valor de campo, conteúdo de script nem atributos de campo de senha ou pagamento.
       logs devolve as últimas 200 entradas de console, navegação e falha de carga
-      do bloco (segredos redigidos; sem rede, cookies nem senhas). Passo a passo:
+      do bloco (segredos redigidos; na rede, só método, endereço e status). Passo a passo:
       skill "Controlar uma página web do canvas".
+      network devolve o log de rede completo (até 50 requisições, as mais novas do
+      filtro) num arquivo JSON: endereço, método, status, cabeçalhos e corpo, com
+      cookies, Authorization, tokens e senhas apagados. Corpo só de JSON e formulário,
+      cortado em 20 mil caracteres; o corpo de resposta some quando a página navega.
+      --status=0 são as que falharam. Mesmo cartão de permissão do read.
 
   felixo context read <nome-do-artefato>
       Lê um artefato temporário pelo nome portátil. Também aceito:

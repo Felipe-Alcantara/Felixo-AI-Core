@@ -4,8 +4,11 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
 
-const { LIMITE, lerLogs, observarPagina } = require('./agent-webpage-log.cjs')
+const { LIMITE, REDE_MAX, lerLogs, lerRede, observarPagina } = require('./agent-webpage-log.cjs')
 const { inspecionarPagina } = require('./agent-webpage-inspect.cjs')
 const { normalizarPedido } = require('./fetch-all/agent-requests.cjs')
 
@@ -63,6 +66,92 @@ test('redige segredo no texto e na query dos endereços antes de entregar', () =
   assert.doesNotMatch(texto, /abcdefghijklmnopqrstuvwxyz0123456789/)
   assert.doesNotMatch(texto, /segredo123456/)
   assert.match(texto, /ok=1/)
+})
+
+/** Bloco com o depurador falso: `rede(metodo, params)` entrega um evento do CDP. */
+function paginaComDepurador(corpos = {}) {
+  const wc = paginaFalsa()
+  const dbg = new EventEmitter()
+  dbg.attach = () => {}
+  dbg.sendCommand = async (comando, params) => {
+    if (comando !== 'Network.getResponseBody') return {}
+    if (!(params.requestId in corpos)) throw new Error('No resource with given identifier found')
+    return { body: corpos[params.requestId], base64Encoded: false }
+  }
+  wc.debugger = dbg
+  observarPagina(wc)
+  const rede = (metodo, params) => dbg.emit('message', {}, `Network.${metodo}`, params)
+  return { wc, rede }
+}
+
+test('browser network: cabeçalhos e corpos saem redigidos, com filtro por endereço, método e status', async () => {
+  const { wc, rede } = paginaComDepurador({ 1: '{"token":"SEGREDO1","nome":"ana"}' })
+  rede('requestWillBeSent', {
+    requestId: '1',
+    type: 'XHR',
+    request: {
+      method: 'POST',
+      url: 'https://exemplo.test/api/login?access_token=SEGREDO2',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer SEGREDO3' },
+      postData: '{"password":"SEGREDO4"}',
+      hasPostData: true,
+    },
+  })
+  rede('responseReceived', { requestId: '1', response: { status: 200, mimeType: 'application/json', headers: { 'Set-Cookie': 'sid=SEGREDO5' } } })
+  rede('loadingFinished', { requestId: '1' })
+  // Redirecionamento: mesmo requestId, o salto anterior vira uma linha própria, sem corpo.
+  rede('requestWillBeSent', { requestId: '2', request: { method: 'GET', url: 'https://exemplo.test/entrar', headers: {} } })
+  rede('requestWillBeSent', {
+    requestId: '2',
+    request: { method: 'GET', url: 'https://exemplo.test/painel', headers: {} },
+    redirectResponse: { status: 302, headers: { Location: '/painel?code=SEGREDO6' }, mimeType: '' },
+  })
+  rede('loadingFailed', { requestId: '2', errorText: 'net::ERR_ABORTED' })
+
+  const tudo = await lerRede(wc)
+  assert.doesNotMatch(JSON.stringify(tudo), /SEGREDO/)
+  assert.deepEqual(tudo.entradas.map((e) => [e.metodo, e.status]), [['POST', 200], ['GET', 302], ['GET', 0]])
+  assert.equal(tudo.entradas[0].corpoPedido, '{"password":"[oculto]"}')
+  assert.equal(tudo.entradas[0].corpoResposta, '{"token":"[oculto]","nome":"ana"}')
+  assert.equal(tudo.entradas[1].corpoResposta, undefined)
+
+  const quantas = async (filtro) => (await lerRede(wc, filtro)).encontradas
+  assert.equal(await quantas({ url: '/API/' }), 1)
+  assert.equal(await quantas({ metodo: 'get' }), 2)
+  assert.equal(await quantas({ status: '3xx' }), 1)
+  assert.equal(await quantas({ status: '0' }), 1)
+  // O filtro olha o endereço redigido: não serve para adivinhar o token.
+  assert.equal(await quantas({ url: 'SEGREDO2' }), 0)
+})
+
+test('browser network: corpo que o depurador já descartou e devolve só as mais novas', async () => {
+  const { wc, rede } = paginaComDepurador()
+  for (let i = 0; i < REDE_MAX + 5; i += 1) {
+    rede('requestWillBeSent', { requestId: String(i), request: { method: 'GET', url: `https://exemplo.test/${i}`, headers: {} } })
+    rede('responseReceived', { requestId: String(i), response: { status: 200, mimeType: 'application/json', headers: {} } })
+    rede('loadingFinished', { requestId: String(i) })
+  }
+
+  const { entradas, encontradas, capturando } = await lerRede(wc)
+  assert.equal(capturando, true)
+  assert.equal(encontradas, REDE_MAX + 5)
+  assert.equal(entradas.length, REDE_MAX)
+  assert.equal(entradas[0].url, 'https://exemplo.test/5')
+  assert.match(entradas[0].corpoResposta, /indisponível/)
+})
+
+test('inspecionarPagina com tipo rede grava o arquivo e devolve só o resumo', async () => {
+  const { wc, rede } = paginaComDepurador()
+  rede('requestWillBeSent', { requestId: '1', request: { method: 'GET', url: 'https://exemplo.test/a', headers: { Cookie: 'x=SEGREDO' } } })
+  const pastaCapturas = path.join(os.tmpdir(), 'rede')
+
+  const resultado = await inspecionarPagina({ guest: wc, tipo: 'rede', pastaCapturas, idDoPedido: 'p1' })
+  assert.equal(resultado.ok, true)
+  assert.equal(resultado.linhas.length, 1)
+  assert.equal(resultado.linhas[0].cabecalhosPedido, undefined)
+  const gravado = fs.readFileSync(resultado.arquivo, 'utf8')
+  assert.match(gravado, /"Cookie": "\[oculto\]"/)
+  assert.doesNotMatch(gravado, /SEGREDO/)
 })
 
 test('página que nunca foi observada devolve lista vazia, e observar duas vezes não duplica ouvintes', () => {

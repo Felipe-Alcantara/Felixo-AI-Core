@@ -1803,6 +1803,16 @@ até a pessoa decidir. Nada olha a página sem o clique em **Permitir** no
 - O arquivo do pedido em `agent-requests` guarda quem pediu (`origem`), o
   quê, quando e o resultado: é o registro de auditoria desta fatia.
 
+`felixo browser network <id> [--url=] [--metodo=] [--status=]` é o tipo `rede` da mesma fila e do
+mesmo cartão. O `agent-webpage-log.cjs` guarda por webview as últimas 200 requisições (cabeçalhos e corpo
+enviado de até 64 KB) e pede o corpo da resposta ao depurador só na hora da leitura, então ele some quando
+a página navega. Tudo sai por `network-log-redaction.cjs` (puro): cabeçalho e campo sensível pelo nome,
+token pelo formato (`secret-redaction.cjs`), corpo só de JSON ou formulário, redigido inteiro antes do
+corte em 20 mil caracteres. O filtro de `--url` olha o endereço já redigido. O resultado vai para
+`agent-captures/<id>-rede.json` (varrido depois de 24 h); o pedido gravado fica só com método, status e
+endereço. Limites: não alcança iframe de outra origem nem service worker, e segredo opaco em campo de
+nome inocente ou no caminho do endereço não tem como ser reconhecido.
+
 #### Clicar e digitar num bloco Página Web (sessão curta)
 
 `felixo browser click <id> <x> <y>` e `felixo browser type <id> "<texto>"`

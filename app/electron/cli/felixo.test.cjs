@@ -634,6 +634,21 @@ test('a ajuda do browser diz que só a recusa da pessoa é resposta dela e quand
   assert.match(AJUDA, /expira em 1 h sem resposta/)
 })
 
+test('browser network registra o pedido de rede com o filtro e recusa filtro mal escrito', async () => {
+  const { pasta, deps } = dependencias()
+  const semEspera = { ...deps, esperar: async () => {}, esperaMaximaMs: 0 }
+
+  await executar(['browser', 'network', 'web-1', '--url=/api', '--method=post', '--status=4xx'], semEspera)
+  const [pedido] = criarRepositorioDePedidos({ pasta }).listarPendentes({ acao: 'pagina-inspecionar' })
+  assert.equal(pedido.tipo, 'rede')
+  assert.deepEqual(pedido.filtro, { url: '/api', metodo: 'post', status: '4xx' })
+
+  for (const opcao of ['--url', '--status=abc', '--metodo=a b']) {
+    const recusado = await executar(['browser', 'network', 'web-1', opcao], semEspera)
+    assert.equal(recusado.codigo, 2, opcao)
+  }
+})
+
 test('flags booleanas de sempre continuam booleanas (--json, --cache)', () => {
   const { opcoes } = interpretarArgumentos(['fetch-all', 'varrer', '--cache', '--json', '--profile=X'])
   assert.equal(opcoes.cache, true)

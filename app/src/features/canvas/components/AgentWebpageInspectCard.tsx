@@ -85,7 +85,9 @@ export function AgentWebpageInspectCard() {
       ? 'ler as mensagens do console e as navegações de'
       : request.tipo === 'estrutura'
         ? 'ler a estrutura completa (todos os elementos) de'
-        : 'ler o conteúdo de'
+        : request.tipo === 'rede'
+          ? 'ler o log de rede completo de'
+          : 'ler o conteúdo de'
   const disabled = busy || armedId !== request.id
   const shownError = error?.requestId === request.id ? error.message : null
 
@@ -141,7 +143,9 @@ export function AgentWebpageInspectCard() {
               ? 'O agente recebe a árvore de todos os elementos (tags, classes, atributos, textos, posições e estilos) e a lista de scripts e folhas de estilo. Não recebe valores de campos, cookies nem o código dos scripts.'
               : request.tipo === 'logs'
                 ? 'O agente recebe as últimas mensagens do console, as requisições de rede (sem corpo nem cabeçalhos), as navegações e as falhas de carga, com segredos redigidos. Não recebe cookies nem senhas.'
-                : 'O agente recebe o texto visível e a lista de botões e links. Não recebe cookies, senhas nem valores digitados.'}
+                : request.tipo === 'rede'
+                  ? 'O agente recebe endereço, método, status, cabeçalhos e corpo (JSON e formulário) das requisições, com cookies, Authorization, tokens e senhas apagados. O corpo pode trazer dados da sua conta.'
+                  : 'O agente recebe o texto visível e a lista de botões e links. Não recebe cookies, senhas nem valores digitados.'}
           {' Ele não clica nem digita. Vale só para este pedido.'}
         </p>
 

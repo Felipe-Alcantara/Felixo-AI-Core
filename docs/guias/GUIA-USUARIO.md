@@ -1629,6 +1629,15 @@ nem senhas). `felixo browser scroll <id> <dy>` rola a página e `felixo browser 
 Tab, Escape, Backspace, setas, PageUp/PageDown, Home ou End, dentro da mesma sessão curta de 5 minutos;
 Enter com o foco num campo de senha ou pagamento pede a sua confirmação.
 
+**Log de rede completo.** `felixo browser network <id-do-bloco>` entrega ao agente, num arquivo, o
+endereço, o método, o status, os cabeçalhos e o corpo das requisições recentes da página, com filtro por
+`--url=<trecho>`, `--metodo=POST` e `--status=404` (ou `4xx`, ou `0` para as que falharam). Passa pelo
+mesmo cartão de permissão. Cookies, `Authorization`, `Set-Cookie`, tokens e senhas saem como `[oculto]`;
+o corpo só sai quando é JSON ou formulário, cortado em 20 mil caracteres. O que sobra ainda pode ter
+dados da sua conta (nomes, e-mails, conteúdo), então permita só quando fizer sentido. O arquivo some
+depois de um dia, o corpo das respostas não fica disponível depois que a página muda, e vêm no máximo as
+50 requisições mais novas do filtro.
+
 **Estrutura completa da página.** `felixo browser dom <id-do-bloco>` devolve todos os elementos da página
 (tag, classes, atributos, texto, posição e estilos calculados, mais folhas de estilo e scripts) para o agente
 estudar o front; guarda o JSON num arquivo e passa pelo mesmo cartão de permissão do `read`. Não traz valores

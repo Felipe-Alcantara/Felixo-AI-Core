@@ -717,7 +717,7 @@ export type CanvasAgentBrowserRequest = {
 export type CanvasAgentWebpageInspectRequest = {
   id: string
   idDoElemento: string
-  tipo: 'captura' | 'dom' | 'logs' | 'estrutura'
+  tipo: 'captura' | 'dom' | 'logs' | 'estrutura' | 'rede'
   origem: string
   pedidoEm: string
 }

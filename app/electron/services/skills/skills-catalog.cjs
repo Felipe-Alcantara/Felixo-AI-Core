@@ -58,7 +58,7 @@ const BUILTIN_SKILLS = [
     slug: 'controlar-pagina-web',
     name: 'Controlar uma página web do canvas',
     description:
-      'Usar o navegador interno (bloco Página Web) com qualquer modelo, por `felixo browser`: abrir, capturar a tela, ler o DOM com retângulos, clicar e digitar por coordenada e ler os logs, sempre com a permissão da pessoa.',
+      'Usar o navegador interno (bloco Página Web) com qualquer modelo, por `felixo browser`: abrir, capturar a tela, ler o DOM com retângulos, clicar e digitar por coordenada, ler os logs e o log de rede, sempre com a permissão da pessoa.',
   },
   {
     slug: 'abrir-agentes-por-task',

@@ -117,6 +117,7 @@ const VERBOS_BROWSER_STATUS = ['status', 'ver-pedido']
 const VERBOS_BROWSER_CAPTURA = ['capture', 'captura', 'capturar']
 const VERBOS_BROWSER_DOM = ['read', 'ler']
 const VERBOS_BROWSER_LOGS = ['logs', 'log']
+const VERBOS_BROWSER_REDE = ['network', 'rede']
 const VERBOS_BROWSER_ESTRUTURA = ['dom', 'estrutura']
 // Agir num bloco Página Web: só dentro de uma sessão curta que a pessoa abre no app.
 const VERBOS_BROWSER_CLICAR = ['click', 'clicar']
@@ -229,7 +230,7 @@ async function executar(argumentos, dependencias = {}) {
       }
     }
 
-    const tipoDeInspecao = VERBOS_BROWSER_CAPTURA.includes(verbo) ? 'captura' : VERBOS_BROWSER_DOM.includes(verbo) ? 'dom' : VERBOS_BROWSER_LOGS.includes(verbo) ? 'logs' : VERBOS_BROWSER_ESTRUTURA.includes(verbo) ? 'estrutura' : null
+    const tipoDeInspecao = VERBOS_BROWSER_CAPTURA.includes(verbo) ? 'captura' : VERBOS_BROWSER_DOM.includes(verbo) ? 'dom' : VERBOS_BROWSER_LOGS.includes(verbo) ? 'logs' : VERBOS_BROWSER_ESTRUTURA.includes(verbo) ? 'estrutura' : VERBOS_BROWSER_REDE.includes(verbo) ? 'rede' : null
     const tipoDeAcao = VERBOS_BROWSER_CLICAR.includes(verbo) ? 'clicar' : VERBOS_BROWSER_DIGITAR.includes(verbo) ? 'digitar' : VERBOS_BROWSER_ROLAR.includes(verbo) ? 'rolar' : VERBOS_BROWSER_TECLA.includes(verbo) ? 'tecla' : null
     if (tipoDeInspecao || tipoDeAcao) {
       const { esperar = esperarPadrao, esperaMaximaMs = PERGUNTAR_ESPERA_MAXIMA_MS } = dependencias
@@ -255,6 +256,7 @@ async function executar(argumentos, dependencias = {}) {
               idDoElemento: argumento,
               tipo: tipoDeInspecao,
               ...(tipoDeInspecao === 'estrutura' ? { seletor: opcoes.seletor === true ? '' : opcoes.seletor, profundidade: opcoes.profundidade } : {}),
+              ...(tipoDeInspecao === 'rede' ? { filtro: { url: opcoes.url, metodo: opcoes.metodo ?? opcoes.method, status: opcoes.status } } : {}),
               origem: diretorioAtual(),
             })
       } catch (error) {
@@ -829,6 +831,16 @@ function formatarInspecaoDePagina(resultado) {
       '',
       `Árvore (primeiras ${resultado.arvore.length} linhas; tag#id.classes "texto" x,y largura×altura):`,
       ...resultado.arvore,
+    ].join('\n')
+  }
+  if (resultado.tipo === 'rede') {
+    return [
+      `Página: ${resultado.url}`,
+      `Requisições: ${resultado.linhas.length} mostradas, ${resultado.encontradas} no filtro, ${resultado.total} desde que o bloco abriu`,
+      ...(resultado.capturando ? [] : ['A captura de rede não está ligada neste bloco (outro depurador em uso quando ele abriu). Recarregar não resolve: feche e abra o bloco.']),
+      `Cabeçalhos e corpos (JSON, já redigidos): ${resultado.arquivo}`,
+      '',
+      ...resultado.linhas.map((linha) => `${linha.em} ${linha.metodo} ${linha.status ?? '(sem resposta)'} ${linha.url}`),
     ].join('\n')
   }
   if (resultado.tipo === 'logs') {

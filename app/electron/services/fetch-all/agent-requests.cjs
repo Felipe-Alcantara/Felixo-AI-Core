@@ -85,7 +85,7 @@ const CONTEUDO_ESCRITA_MAX = 20000
 const MODOS_ABERTURA_PAGINA = ['externo', 'embutido']
 
 /** O que um agente pode pedir de um bloco Página Web: só olhar, nunca agir. */
-const TIPOS_INSPECAO_PAGINA = ['captura', 'dom', 'logs', 'estrutura']
+const TIPOS_INSPECAO_PAGINA = ['captura', 'dom', 'logs', 'estrutura', 'rede']
 const ID_ELEMENTO_MAX = 200
 
 /** O que um agente pode fazer num bloco Página Web depois da sessão curta: clicar e digitar. */
@@ -184,6 +184,10 @@ function normalizarPedido(acao, opcoes = {}) {
         throw new Error('Profundidade inválida (inteiro de 1 a 40).')
       }
       return { acao: nome, comCommit: false, idDoElemento, tipo, ...(seletor ? { seletor } : {}), ...(profundidade ? { profundidade } : {}) }
+    }
+    if (tipo === 'rede') {
+      const filtro = normalizarFiltroDeRede(opcoes?.filtro)
+      return { acao: nome, comCommit: false, idDoElemento, tipo, ...(filtro ? { filtro } : {}) }
     }
     return { acao: nome, comCommit: false, idDoElemento, tipo }
   }
@@ -376,6 +380,29 @@ function normalizarPedido(acao, opcoes = {}) {
   }
 
   return { acao: nome, comCommit: opcoes?.comCommit === true }
+}
+
+/**
+ * Filtro de `browser network`: trecho do endereço, método e status. Opção sem
+ * valor é erro, para o agente não achar que filtrou.
+ *
+ * @param {{ url?: unknown, metodo?: unknown, status?: unknown }|undefined} bruto
+ * @returns {{ url?: string, metodo?: string, status?: string }|null}
+ */
+function normalizarFiltroDeRede(bruto) {
+  const filtro = {}
+  const formatos = {
+    url: [/^[^\u0000-\u001f]{1,200}$/, 'Informe o trecho do endereço com --url=<trecho> (até 200 caracteres).'],
+    metodo: [/^[A-Za-z]{1,10}$/, 'Informe o método com --metodo=GET, POST…'],
+    status: [/^(0|[1-5]xx|[1-5]\d\d)$/i, 'Informe o status com --status=404, 4xx ou 0 (falhou).'],
+  }
+  for (const [nome, [formato, erro]] of Object.entries(formatos)) {
+    const valor = bruto?.[nome]
+    if (valor === undefined) continue
+    if (typeof valor !== 'string' || !formato.test(valor)) throw new Error(erro)
+    filtro[nome] = valor
+  }
+  return Object.keys(filtro).length ? filtro : null
 }
 
 /**

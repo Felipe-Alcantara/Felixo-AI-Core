@@ -1,6 +1,6 @@
 ---
 name: controlar-pagina-web
-description: Usar o navegador interno do Felixo AI Core (o bloco Página Web do canvas) por comandos `felixo browser`, com qualquer modelo de IA: abrir, ver a tela (captura), ler o DOM, clicar e digitar por coordenada e ler os logs. Use quando a tarefa pede olhar ou mexer num site e você não tem um navegador próprio (MCP ou extensão).
+description: Usar o navegador interno do Felixo AI Core (o bloco Página Web do canvas) por comandos `felixo browser`, com qualquer modelo de IA: abrir, ver a tela (captura), ler o DOM, clicar e digitar por coordenada, ler os logs e o log de rede. Use quando a tarefa pede olhar ou mexer num site e você não tem um navegador próprio (MCP ou extensão).
 ---
 
 # Controlar uma página web do canvas
@@ -24,6 +24,7 @@ felixo browser logs <id>                               # 9. console, rede, naveg
 felixo browser dom <id>                                # 10. estrutura COMPLETA da página (todos os elementos)
 felixo browser script add "nome" --match="https://*.site.com/*" --arquivo=s.js   # 11. script de usuário (Tampermonkey nativo)
 felixo browser read <id>                               # 12. confira o resultado de novo
+felixo browser network <id> --url=/api --status=4xx    # 13. log de rede completo (cabeçalhos e corpo)
 ```
 
 Abra a imagem da captura com a sua ferramenta de ler arquivos (se o seu modelo vê imagens) ou
@@ -77,7 +78,7 @@ felixo browser script disable|enable|remove <id-do-script>
 
 ## Permissões (nada age sozinho)
 
-- `capture`, `read` e `logs` **bloqueiam até a pessoa permitir** no cartão do app (5 min); cada
+- `capture`, `read`, `logs` e `network` **bloqueiam até a pessoa permitir** no cartão do app (5 min); cada
   pedido vale uma vez. `click` e `type` pedem uma **sessão curta de 5 min** por bloco; dentro
   dela agem na hora.
 - Campo de senha ou de pagamento pede confirmação a cada digitação, e também a cada `key` com o
@@ -94,6 +95,20 @@ Até 200 entradas, as mais novas: `console` (nível e texto), `rede` (método, e
 query secreta e status, sem corpo nem cabeçalhos), `navegacao` (endereço) e `erro-de-carga`.
 Tokens e segredos saem redigidos. Não há cookie nem storage.
 O registro começa quando o bloco abre; pedir `logs` logo após uma ação mostra o que ela causou.
+
+## Depurar uma API: `felixo browser network <id>`
+
+Quando método e status não bastam, `network` salva num arquivo JSON os **cabeçalhos e o corpo** das
+requisições e respostas (leia o arquivo com a sua ferramenta). Filtros, combináveis:
+`--url=<trecho>`, `--metodo=POST` e `--status=404`, `4xx` ou `0` (falhou). Vêm no máximo 50, as mais
+novas que casam: filtre em vez de pedir tudo.
+
+- Cookies, `Authorization`, `Set-Cookie`, tokens e senhas saem como `[oculto]`. Não tente
+  reconstruí-los nem pedir por outro caminho.
+- Corpo só de **JSON e formulário**, cortado em 20 mil caracteres. HTML, scripts, texto solto e
+  upload de arquivo aparecem como `[omitido: …]`; para a página, use `read` ou `dom`.
+- O corpo da resposta some quando a página **navega**: peça `network` antes de mudar de página.
+- O corpo pode trazer dados da conta da pessoa: use só no que a tarefa pede.
 
 ## Não faça
 
