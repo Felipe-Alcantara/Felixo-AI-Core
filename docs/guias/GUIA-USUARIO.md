@@ -1799,6 +1799,11 @@ sidebar, painel aberto, inspector **Elementos** e barra de status. Por isso
 superfícies, inclusive quando a gaveta de um terminal está aberta. A gaveta é
 uma coluna do layout e não cobre o quadro.
 
+Em janela estreita, a lista **Elementos** se recolhe sozinha antes de cobrir os
+controles de zoom (com a sidebar aberta, abaixo de uns 800 px de largura). Se
+você abri-la assim mesmo, quem se recolhe é a sidebar, e o **Enquadrar**
+continua à vista.
+
 O teclado segue o mesmo fluxo dos cliques: abrir um terminal foca seu conteúdo,
 fechar a gaveta devolve o foco ao botão de expansão, e `Escape` fecha
 notificações ou diálogos com retorno ao controle que os abriu. Botões, campos e

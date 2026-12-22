@@ -12,6 +12,7 @@ import {
   MIN_CANVAS_STRIP,
   PANEL_MIN_WIDTH,
   SIDEBAR_RAIL_WIDTH,
+  ZOOM_PILL_RESERVE,
 } from './canvas-surfaces'
 
 export const NARROW_VIEWPORT_WIDTH = 480
@@ -52,10 +53,12 @@ export function resolveAutoCollapse({ width, sidebar, panel, drawer, inspector, 
   keptOpen: SurfaceKeptOpen
 }): { sidebar: boolean; inspector: boolean; tight: boolean } {
   const panelOrDrawerOpen = panel > COLLAPSED_SURFACE_WIDTH || isDrawerOpen(drawer)
-  const floors = Math.min(panel, PANEL_MIN_WIDTH) + Math.min(drawer, DRAWER_SHRINK_FLOOR_WIDTH)
-    + (isDrawerOpen(drawer) ? DRAWER_CANVAS_STRIP : MIN_CANVAS_STRIP)
-  const fits = (sidebarWidth: number, inspectorWidth: number) =>
-    !panelOrDrawerOpen || sidebarWidth + floors + inspectorWidth <= width
+  // Sem painel nem gaveta, quem divide a faixa de baixo com a lista é a pílula de zoom: a lista cobriria o Enquadrar.
+  const floors = panelOrDrawerOpen
+    ? Math.min(panel, PANEL_MIN_WIDTH) + Math.min(drawer, DRAWER_SHRINK_FLOOR_WIDTH)
+      + (isDrawerOpen(drawer) ? DRAWER_CANVAS_STRIP : MIN_CANVAS_STRIP)
+    : drawer + ZOOM_PILL_RESERVE
+  const fits = (sidebarWidth: number, inspectorWidth: number) => sidebarWidth + floors + inspectorWidth <= width
   const squeezedByDrawer = shouldCollapseSidebarForDrawer(width, drawer, sidebar)
   const collapseSidebar = keptOpen !== 'sidebar'
     && (squeezedByDrawer || (keptOpen === 'inspector' && !fits(sidebar, inspector)))

@@ -64,8 +64,22 @@ describe('quem recolhe quando os pisos não cabem', () => {
     expect(resolveAutoCollapse({ ...tudoAberto, width: 1920 })).toEqual({ sidebar: false, inspector: false, tight: false })
   })
 
-  it('sem painel nem gaveta abertos nada recolhe, e o trilho de 44 px não conta como aberto', () => {
-    expect(resolveAutoCollapse({ ...tudoAberto, width: 720, panel: 44, drawer: 44 }))
+  it('sem painel nem gaveta, Elementos vira puck antes de cobrir o Enquadrar da pílula de zoom', () => {
+    const nada = { sidebar: 288, panel: 0, drawer: 0, inspector: 288, keptOpen: null } as const
+    // 288 (sidebar) + 224 (pílula) + 288 (Elementos) = 800.
+    expect(resolveAutoCollapse({ ...nada, width: 800 })).toEqual({ sidebar: false, inspector: false, tight: false })
+    expect(resolveAutoCollapse({ ...nada, width: 799 })).toEqual({ sidebar: false, inspector: true, tight: true })
+    // 720 px é a largura mínima da janela; abrir a lista à mão leva a sidebar ao trilho, e a pílula vai junto.
+    expect(resolveAutoCollapse({ ...nada, width: 720, keptOpen: 'inspector' })).toMatchObject({ sidebar: true, inspector: false })
+    // Com o trilho: 52 + 224 + 288 = 564.
+    expect(resolveAutoCollapse({ ...nada, sidebar: 52, width: 564 })).toMatchObject({ inspector: false })
+    expect(resolveAutoCollapse({ ...nada, sidebar: 52, width: 563 })).toMatchObject({ inspector: true })
+  })
+
+  it('o trilho de 44 px não conta como aberto, mas a gaveta recolhida ocupa largura', () => {
+    // 288 + 44 (gaveta recolhida) + 224 + 288 = 844; o painel recolhido flutua e não entra.
+    expect(resolveAutoCollapse({ ...tudoAberto, width: 844, panel: 44, drawer: 44 }))
       .toEqual({ sidebar: false, inspector: false, tight: false })
+    expect(resolveAutoCollapse({ ...tudoAberto, width: 843, panel: 44, drawer: 44 })).toMatchObject({ inspector: true })
   })
 })

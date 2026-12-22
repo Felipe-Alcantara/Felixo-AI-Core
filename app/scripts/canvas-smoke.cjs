@@ -1672,10 +1672,7 @@ function readAgentCards(page) {
  * podem fazer o layout tremer). Os agentes extras saem do canvas no fim, para
  * os cenários seguintes verem o fixture de sempre.
  *
- * Não confere a cobertura pela pílula do zoom e pelo minimapa: o Enquadrar da
- * pílula não desconta a área útil e, abaixo de 768 px, o dock de terminais
- * intercepta o clique nela — lacunas já registradas no inventário (
- * acompanhado no gestor de tarefas interno).
+ * Não confere a cobertura pela pílula do zoom e pelo minimapa.
  */
 async function checarVariosAgentes(page) {
   await page.evaluate(async (nodes) => {
