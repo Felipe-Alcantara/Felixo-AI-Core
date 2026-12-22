@@ -31,9 +31,10 @@ const {
   pedidoAindaVale,
 } = require('../services/fetch-all/agent-requests.cjs')
 const { loadAgentScanState, saveAgentScanState } = require('./agent-scan-state.cjs')
-const { AJUDA, formatarElementos, formatarLeitura, formatarPlano } = require('./agent-command-output.cjs')
+const { AJUDA, formatarDominio, formatarElementos, formatarLeitura, formatarPlano } = require('./agent-command-output.cjs')
 const { executarContexto } = require('./context-command.cjs')
 const { executarRevisao } = require('./review-command.cjs')
+const { consultarDominio: consultarDominioPadrao } = require('../services/domains/registro-br-rdap.cjs')
 
 /**
  * O DevTools usa scripts de desenvolvimento que não existem no app empacotado.
@@ -127,6 +128,7 @@ const VERBOS_BROWSER_TECLA = ['key', 'tecla']
 const VERBOS_CANVAS_LISTAR = ['listar']
 const VERBOS_CANVAS_LER = ['ler']
 const FERRAMENTAS_PERGUNTAR = ['perguntar']
+const FERRAMENTAS_DOMINIO = ['dominio', 'domain']
 // Pergunta espera um clique humano, que demora mais que uma leitura: o agente
 // precisa da resposta no stdout, então este comando BLOQUEIA até responderem.
 const PERGUNTAR_ESPERA_MAXIMA_MS = 5 * 60 * 1000
@@ -185,6 +187,15 @@ async function executar(argumentos, dependencias = {}) {
 
   const { ferramenta, verbo, argumento, argumento2, argumento2Fornecido, restantes, opcoes } =
     interpretarArgumentos(argumentos)
+
+  // Só leitura, num serviço público: não passa pela fila de pedidos nem precisa do app aberto.
+  if (FERRAMENTAS_DOMINIO.includes(ferramenta)) {
+    if (!verbo) return { saida: '', erro: 'Informe o domínio: felixo dominio <nome.com.br> [--json]', codigo: 2 }
+    const { consultarDominio = consultarDominioPadrao } = dependencias
+    const resultado = await consultarDominio(verbo)
+    if (!resultado.ok) return { saida: '', erro: resultado.message, codigo: resultado.invalido ? 2 : 1 }
+    return { saida: opcoes.json ? JSON.stringify(resultado, null, 2) : formatarDominio(resultado, agora()), codigo: 0 }
+  }
 
   if (FERRAMENTAS_BROWSER.includes(ferramenta)) {
     if (VERBOS_BROWSER_ABRIR.includes(verbo)) {
