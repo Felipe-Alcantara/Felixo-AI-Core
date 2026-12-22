@@ -83,10 +83,11 @@ test('a instalação explica quando falta o pipx, quando ele falha e quando a ve
 })
 
 test('o PATH das CLIs no Windows enxerga a pasta onde o pipx grava', () => {
-  const home = path.join('casa', 'pessoa')
+  // O módulo do Windows monta caminho do Windows em qualquer sistema em que o teste rode.
+  const home = path.win32.join('casa', 'pessoa')
   const { getUserCliPaths } = require('../core/platform/win32.cjs')
 
-  assert.ok(getUserCliPaths(home).includes(path.join(home, '.local', 'bin')))
+  assert.ok(getUserCliPaths(home).includes(path.win32.join(home, '.local', 'bin')))
 })
 
 test('o diagnóstico separa CLI ausente (ENOENT) de falha desconhecida', async () => {
