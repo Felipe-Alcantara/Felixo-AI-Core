@@ -26,7 +26,7 @@ import {
   SHELL_AGENT_VALUE,
   type AgentConfigValue,
 } from '../services/agent-launch-preferences'
-import { loadAgentsFullAccess } from '../services/agents-full-access-preference'
+import { loadAgentsFullAccess, onAgentsFullAccessChanged } from '../services/agents-full-access-preference'
 import { useAccountChain } from './useAccountChain'
 import {
   confirmChainLaunch,
@@ -145,6 +145,12 @@ export function useAgentConfig(
   // resultado como um preset novo.
   const agentPresets = useAgentPresets()
   const [activePreset, setActivePreset] = useState<AgentPreset | null>(null)
+  // O formulário da barra lateral não remonta: o padrão mudado nas Configurações vale já no próximo agente.
+  // Com preset aplicado, o acesso total é o dele.
+  useEffect(
+    () => onAgentsFullAccessChanged((padrao) => { if (!activePreset) setYolo(padrao) }),
+    [activePreset],
+  )
   // "X não está mais nesta conta — usar Y?": vale só para a conta e o modelo em que foi feita.
   const [ofertaDeTroca, setOfertaDeTroca] = useState<{ chave: string; offer: ModelSwitchOffer } | null>(null)
   /** Conta + modelo que a pessoa decidiu manter mesmo fora da lista. */

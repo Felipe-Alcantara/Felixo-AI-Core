@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentConfigFields } from './AgentConfigFields'
 import { useAgentConfig, type AgentConfigProject } from '../hooks/useAgentConfig'
+import { AgentsFullAccessSection } from './tools/AgentsFullAccessSection'
 import { normalizePreset } from '../services/agent-preset'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 import { instalarShimsDeLayout } from '../../shared/test-support/jsdom-shims'
@@ -261,6 +262,23 @@ describe('AgentConfigFields (projeto, modelo, esforço e planejamento)', () => {
 
     await act(async () => ultimaConfig!.applyPreset(null))
     expect(ultimaConfig!.folders).toEqual([])
+  })
+
+  it('acesso total mudado nas Configurações vale no formulário já montado, sem passar por cima do preset', async () => {
+    pontes([])
+    render(<AgentsFullAccessSection />)
+    await montar()
+    const interruptor = screen.getByRole('switch', { name: 'Agentes nascem com acesso total' })
+    expect(ultimaConfig!.yolo).toBe(false)
+
+    await clicar(interruptor)
+    expect(ultimaConfig!.yolo).toBe(true)
+
+    // Com preset aplicado, quem manda é o preset: o padrão global não mexe.
+    await act(async () => ultimaConfig!.applyPreset(normalizePreset({ id: 'p', name: 'Revisor', agentId: 'claude', yolo: false })))
+    await clicar(interruptor)
+    await clicar(interruptor)
+    expect(ultimaConfig!.yolo).toBe(false)
   })
 
   it('VS Code: desligado por padrão; marcado abre o Claude com --ide, salvar guarda e o preset religa', async () => {
