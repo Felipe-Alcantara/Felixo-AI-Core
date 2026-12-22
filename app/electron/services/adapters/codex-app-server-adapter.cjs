@@ -20,6 +20,10 @@
  * item/fileChange/requestApproval, item/permissions/requestApproval) carry the
  * approve and deny answers; with "Confirmar ações sensíveis" the persistent
  * session asks the person in the chat, otherwise it approves right away.
+ *
+ * Todo pedido do servidor precisa de resposta, senão o turno fica parado. O MCP
+ * pergunta por `mcpServer/elicitation/request`: sim/não vai ao card; formulário
+ * e link são recusados. O que o app não conhece recebe erro de JSON-RPC.
  */
 
 const {
@@ -194,7 +198,76 @@ function parseServerRequest(payload) {
     }
   }
 
-  return null
+  if (payload.method === 'mcpServer/elicitation/request') {
+    return parseElicitationRequest(payload)
+  }
+
+  if (payload.method === 'item/tool/requestUserInput') {
+    const questions = (payload.params?.questions ?? []).map((item) => item?.question).filter(Boolean)
+    return {
+      type: 'control',
+      responseInput: formatResponse(payload.id, { result: { answers: {} } }),
+      notice: {
+        title: 'Pergunta do Codex sem resposta',
+        detail: ['O app ainda não mostra esta pergunta; o Codex seguiu sem resposta.', ...questions].join('\n'),
+      },
+    }
+  }
+
+  return {
+    type: 'control',
+    responseInput: formatResponse(payload.id, {
+      error: { code: -32601, message: 'O Felixo AI Core não atende este pedido.' },
+    }),
+    notice: { title: 'Pedido do Codex recusado', detail: `O app não atende o pedido ${payload.method}.` },
+  }
+}
+
+function parseElicitationRequest(payload) {
+  const params = payload.params ?? {}
+  const who = `MCP ${params.serverName ?? 'sem nome'}: ${params.message ?? ''}`.trim()
+  const decline = formatResponse(payload.id, { result: { action: 'decline' } })
+  const needsInput = params.mode === 'url' || Object.keys(params.requestedSchema?.properties ?? {}).length > 0
+
+  // O card só tem sim e não: campo para preencher ou link para abrir não cabe nele.
+  if (needsInput) {
+    return {
+      type: 'control',
+      responseInput: decline,
+      notice: {
+        title: 'Pedido de MCP recusado',
+        detail: [who, params.url, 'O app ainda não preenche formulário nem abre link pedido por um MCP.']
+          .filter(Boolean)
+          .join('\n'),
+      },
+    }
+  }
+
+  // O Codex usa a elicitation para aprovar ferramenta de MCP: essa segue o modo, como comando e
+  // arquivo. Uma pergunta do próprio MCP (`_meta` nulo) só recebe "sim" de uma pessoa.
+  const isToolApproval = params._meta?.codex_approval_kind === 'mcp_tool_call'
+  // A mensagem do Codex vem em inglês e sem a entrada: a pessoa precisa ver o que a ferramenta vai receber.
+  const input = JSON.stringify(params._meta?.tool_params ?? {})
+  const detail = isToolApproval
+    ? [
+        `MCP: ${params.serverName ?? 'sem nome'}`,
+        `Ferramenta: ${params._meta.tool_name ?? 'sem nome'}`,
+        `Entrada: ${input.length > 2000 ? `${input.slice(0, 2000)}… (cortado)` : input}`,
+      ].join('\n')
+    : who
+  const accept = formatResponse(payload.id, { result: { action: 'accept', content: {} } })
+  return {
+    type: 'control',
+    responseInput: isToolApproval ? accept : decline,
+    ...(isToolApproval ? {} : { notice: { title: 'Pedido de MCP recusado', detail: who } }),
+    permission: {
+      title: isToolApproval ? 'O Codex quer usar uma ferramenta de MCP' : 'Um MCP pede confirmação',
+      detail,
+      kind: 'other',
+      approveInput: accept,
+      denyInput: decline,
+    },
+  }
 }
 
 /** O que a pessoa lê no card: o que o Codex quer fazer, e onde. */
@@ -312,8 +385,11 @@ function formatApprovalResponse(payload, allow) {
     payload.method === 'item/permissions/requestApproval'
       ? { permissions: allow ? (payload.params?.permissions ?? {}) : {}, scope: 'turn' }
       : { decision: allow ? 'accept' : 'decline' }
-  return `${JSON.stringify({ jsonrpc: '2.0', id: payload.id, result })}
-`
+  return formatResponse(payload.id, { result })
+}
+
+function formatResponse(id, body) {
+  return `${JSON.stringify({ jsonrpc: '2.0', id, ...body })}\n`
 }
 
 function isApprovalRequest(method) {

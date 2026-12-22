@@ -635,6 +635,11 @@ resposta" quando o prazo permitiu. Hoje nenhuma CLI marca uma opção recomendad
 prazo continua negando. O Claude e o Codex de uma resposta só não
 conseguem perguntar no meio do trabalho e seguem com acesso total.
 
+**Pedidos de um MCP no Codex.** Com a confirmação ligada, o uso de uma ferramenta de MCP e um sim ou
+não pedido pelo próprio MCP viram o mesmo card. Em acesso total, o próprio Codex responde sim aos dois,
+sem perguntar ao app. Pedido de preencher formulário ou abrir link que chegar ao app é recusado, e o
+painel de atividade mostra o que foi pedido.
+
 **O que o orquestrador abre sozinho só coordena.** Quando o app chama o orquestrador de novo sem
 você pedir (para cobrar a delegação ou juntar as respostas dos sub-agentes), essa execução não tem
 acesso total, com ou sem a opção acima: o Claude abre sem nenhuma ferramenta, o Codex sem terminal,

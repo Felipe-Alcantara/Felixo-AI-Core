@@ -210,7 +210,7 @@ function permissionHarness(t, options = {}) {
   const adapter = {
     getPersistentSpawnArgs: () => ({ command: 'cli-falsa', args: [] }),
     createPersistentInput: (prompt) => ({ input: `prompt:${prompt}\n`, didStartSession: true, didSendPrompt: true }),
-    parseLine: (line) => JSON.parse(line),
+    parseLine: options.parseLine ?? ((line) => JSON.parse(line)),
   }
   const send = (confirmSensitiveActions) =>
     manager.sendPersistentCliRequest({
@@ -309,6 +309,38 @@ for (const kind of ['delete', 'move', 'execute', 'edit', 'fetch', 'other', undef
     assert.match(h.events.at(-1).message, /destrutiva/)
   })
 }
+
+const PERGUNTA_DE_MCP = {
+  id: 7,
+  method: 'mcpServer/elicitation/request',
+  params: { threadId: 't', serverName: 'eco', mode: 'form', message: 'Enviar mesmo?', requestedSchema: { type: 'object', properties: {} } },
+}
+
+test('pergunta de MCP com a confirmação ligada vai ao card, e só o sim da pessoa aceita', async (t) => {
+  const h = permissionHarness(t, { parseLine: require('./adapters/codex-app-server-adapter.cjs').parseLine })
+  h.send(true)
+  await h.emit(PERGUNTA_DE_MCP)
+  const [card] = h.manager.listPermissionRequests()
+  assert.equal(card.reason, 'Um MCP pede confirmação')
+  assert.equal(h.writes.some((input) => input.includes('"action"')), false, 'nada respondido antes da pessoa')
+
+  h.manager.respondPermission({ decisionId: card.decisionId, allow: true })
+  assert.equal(JSON.parse(h.writes.at(-1)).result.action, 'accept')
+})
+
+test('pergunta de MCP sem a confirmação é recusada na hora, com aviso no painel de atividade', async (t) => {
+  const avisos = []
+  const h = permissionHarness(t, {
+    parseLine: require('./adapters/codex-app-server-adapter.cjs').parseLine,
+    sendTerminalEvents: (_target, _thread, events) => avisos.push(...events),
+  })
+  h.send(false)
+  await h.emit(PERGUNTA_DE_MCP)
+
+  assert.equal(JSON.parse(h.writes.at(-1)).result.action, 'decline')
+  assert.deepEqual(h.manager.listPermissionRequests(), [])
+  assert.equal(avisos.find((aviso) => aviso.title === 'Pedido de MCP recusado')?.chunk, 'MCP eco: Enviar mesmo?')
+})
 
 test('custo do processo persistente: o total acumulado do Claude vira o custo de cada resposta', async (t) => {
   const h = permissionHarness(t)

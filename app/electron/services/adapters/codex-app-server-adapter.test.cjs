@@ -326,6 +326,61 @@ test('ações sensíveis: com a opção, o Codex App Server abre na pasta de tra
   assert.equal(args.includes('sandbox_mode="danger-full-access"'), false)
 })
 
+// Contrato medido com `codex app-server generate-json-schema` e com o app-server rodando: codex-cli 0.180.0-alpha.24.
+const pedidoDoServidor = (method, params) => adapter.parseLine(JSON.stringify({ id: 'r-1', method, params }))
+const resposta = (linha) => JSON.parse(linha)
+const elicitation = (extra = {}) => ({
+  threadId: 't', turnId: 'u', serverName: 'eco', mode: 'form', message: 'Enviar mesmo?',
+  requestedSchema: { type: 'object', properties: {} }, ...extra,
+})
+
+test('codex 0.180.0-alpha.24: nenhum pedido do servidor fica sem resposta', () => {
+  const metodos = [
+    'item/commandExecution/requestApproval', 'item/fileChange/requestApproval', 'item/permissions/requestApproval',
+    'item/tool/requestUserInput', 'mcpServer/elicitation/request', 'item/tool/call',
+    'account/chatgptAuthTokens/refresh', 'attestation/generate', 'applyPatchApproval', 'execCommandApproval', 'metodo/novo',
+  ]
+  for (const method of metodos) {
+    const event = pedidoDoServidor(method, {})
+    assert.equal(event?.type, 'control', method)
+    assert.equal(resposta(event.responseInput).id, 'r-1', method)
+  }
+
+  const pergunta = pedidoDoServidor('item/tool/requestUserInput', { questions: [{ id: 'q', question: 'Qual pasta?' }] })
+  assert.deepEqual(resposta(pergunta.responseInput).result, { answers: {} })
+  assert.match(pergunta.notice.detail, /Qual pasta\?/)
+  assert.equal(resposta(pedidoDoServidor('metodo/novo', {}).responseInput).error.code, -32601)
+})
+
+test('codex 0.180.0-alpha.24: aprovação de ferramenta de MCP segue o modo; pergunta do MCP só aceita com pessoa', () => {
+  const meta = { codex_approval_kind: 'mcp_tool_call', persist: ['session', 'always'], tool_name: 'gravar', tool_params: { texto: 'oi' } }
+  const ferramenta = pedidoDoServidor('mcpServer/elicitation/request', elicitation({ _meta: meta }))
+  assert.equal(ferramenta.permission.detail, 'MCP: eco\nFerramenta: gravar\nEntrada: {"texto":"oi"}')
+  assert.deepEqual(resposta(ferramenta.responseInput).result, { action: 'accept', content: {} })
+  assert.deepEqual(resposta(ferramenta.permission.denyInput).result, { action: 'decline' })
+  assert.equal(ferramenta.notice, undefined)
+
+  const pergunta = pedidoDoServidor('mcpServer/elicitation/request', elicitation({ _meta: null }))
+  assert.deepEqual(resposta(pergunta.responseInput).result, { action: 'decline' }, 'sem pessoa, nada de sim')
+  assert.deepEqual(resposta(pergunta.permission.approveInput).result, { action: 'accept', content: {} })
+  assert.equal(pergunta.permission.detail, 'MCP eco: Enviar mesmo?')
+  assert.equal(pergunta.notice.detail, 'MCP eco: Enviar mesmo?')
+})
+
+test('codex: elicitation com campo para preencher ou link é recusada com aviso, nunca vira card', () => {
+  const casos = [
+    elicitation({ requestedSchema: { type: 'object', properties: { email: { type: 'string' } } } }),
+    elicitation({ mode: 'url', url: 'https://exemplo.test/entrar', elicitationId: 'e', requestedSchema: undefined }),
+  ]
+  for (const params of casos) {
+    const event = pedidoDoServidor('mcpServer/elicitation/request', params)
+    assert.deepEqual(resposta(event.responseInput).result, { action: 'decline' })
+    assert.equal(event.permission, undefined)
+    assert.match(event.notice.detail, /Enviar mesmo\?/)
+  }
+  assert.match(pedidoDoServidor('mcpServer/elicitation/request', casos[1]).notice.detail, /exemplo\.test/)
+})
+
 test('erro do app-server no protocolo atual: mensagem e código vêm de params.error; willRetry não encerra', () => {
   // Forma de ErrorNotification no esquema gerado pelo Codex 0.171.0-alpha.7.
   const limite = adapter.parseLine(JSON.stringify({

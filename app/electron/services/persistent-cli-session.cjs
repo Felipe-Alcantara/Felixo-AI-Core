@@ -420,6 +420,12 @@ function createPersistentCliSessionManager({
       holdPermissionRequest(persistentSession, cliEvent)
     } else if (cliEvent.responseInput) {
       cliManager.write(threadId, cliEvent.responseInput)
+      // Recusa que o app deu sozinho: a pessoa precisa ver.
+      if (cliEvent.notice) {
+        sendTerminalEvents(persistentSession.targetWebContents, threadId, [
+          { source: 'system', kind: 'lifecycle', severity: 'warn', title: cliEvent.notice.title, chunk: cliEvent.notice.detail },
+        ])
+      }
     }
 
     if (cliEvent.readyForSession && activeRun && !activeRun.didStartSession) {
@@ -974,7 +980,8 @@ function createPersistentCliSessionManager({
       expiresAt: new Date(requestedAtMs + PERMISSION_TIMEOUT_MS).toISOString(),
       expiresAtMs: requestedAtMs + PERMISSION_TIMEOUT_MS,
       threadId,
-      approveInput: cliEvent.responseInput,
+      // `approveInput` próprio: quando, sem perguntar, o app recusaria.
+      approveInput: cliEvent.permission.approveInput ?? cliEvent.responseInput,
       denyInput: cliEvent.permission.denyInput,
       recommendedAllow: cliEvent.permission.recommendedAllow === true,
       permissionKind: cliEvent.permission.kind ?? null,
