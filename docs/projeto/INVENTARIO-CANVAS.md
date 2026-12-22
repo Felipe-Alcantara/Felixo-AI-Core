@@ -2094,25 +2094,25 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `tool-agent-canvas-write` · **Dono:** `src/features/canvas/components/tools/AgentCanvasWriteRequestsPanel.tsx`
 - **Persistência:** processo principal: fila em userData/agent-requests, um arquivo por pedido com pedidoEm, resolvidoEm, estado e resultado (é também a auditoria); canvas salvo: a nota alvo é regravada pelo canvasRepository ao aceitar
-- **IPC:** `canvas:list-write-requests`, `canvas:resolve-write-request`, `canvas:agent-write-requests`, `canvas:agent-node-updated`
-- **Depende de:** `window.felixo.canvas (listWriteRequests, resolveWriteRequest, onWriteRequests)`, `canvas-write-agent-requests (pickPendingWriteRequest, applyWriteRequestResult)`, `CanvasPanel`, `nodes do CanvasView (rótulo da nota alvo)`
+- **IPC:** `canvas:list-write-requests`, `canvas:resolve-write-request`, `canvas:report-send-delivery`, `canvas:agent-write-requests`, `canvas:agent-node-updated`
+- **Depende de:** `window.felixo.canvas (listWriteRequests, resolveWriteRequest, reportSendDelivery, onWriteRequests)`, `canvas-write-agent-requests (pickPendingWriteRequest, applyWriteRequestResult, deliverAgentSend, sendBlocker)`, `terminal-session-store (pasteText, sendText, atividade do destino)`, `CanvasPanel`, `nodes do CanvasView (rótulo da nota alvo e dos blocos do envio)`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho md; a prévia do conteúdo tem max-h-40 e rola por dentro
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarPedidosDeEscrita`, `src/features/canvas/components/tools/canvas-write-agent-requests.test.ts`, `electron/services/agent-canvas-write-ipc-handlers.test.cjs`, `electron/services/fetch-all/agent-requests.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Cartão do pedido pendente mais antigo: frase com o rótulo da nota alvo e a origem, hora do pedido e prévia do conteúdo truncada |
-| loading | busy: "Aplicando…" no botão de aceitar enquanto canvas:resolve-write-request não volta |
-| empty | "Nenhum pedido de escrita esperando." com a dica felixo canvas escrever |
-| error | Faixa vermelha com a mensagem: falha do IPC, nota alvo apagada ou de outro tipo (prepararEscrita) ou "Não foi possível escrever." |
-| pending | Pedido com estado pendente: nada é escrito até um clique; a fila anda por ordem de chegada |
-| success | "Escrita aplicada." quando o main grava a nota e não há outro pedido na fila |
-| disabled | Os dois botões ficam desabilitados durante busy |
-| denied | Recusar resolve como recusado; nota alvo que não aceita escrita é resolvida como recusada pelo main, com o motivo |
+| normal | Cartão do pedido pendente mais antigo. Escrita: frase com o rótulo da nota alvo e a origem, hora do pedido e prévia do conteúdo truncada. Envio a terminal: quem pede, o destino, se vai Enter e o texto inteiro, com rolagem |
+| loading | busy: "Aplicando…" (escrita) ou "Enviando…" (envio) no botão de aceitar |
+| empty | "Nenhum pedido de escrita esperando." com a dica felixo canvas escrever e felixo canvas enviar |
+| error | Faixa vermelha com a mensagem: falha do IPC, nota alvo apagada ou de outro tipo (prepararEscrita), "Não foi possível escrever." ou o motivo de o texto não ter chegado ao terminal |
+| pending | Pedido com estado pendente: nada é escrito nem digitado até um clique; a fila anda por ordem de chegada |
+| success | "Escrita aplicada." quando o main grava a nota, ou "Texto enviado." quando o terminal recebeu, e não há outro pedido na fila |
+| disabled | Os dois botões ficam desabilitados durante busy; "Aceitar e enviar" também enquanto o terminal de destino não está rodando ou espera uma resposta de permissão, com a frase do motivo |
+| denied | Recusar resolve como recusado; nota alvo que não aceita escrita e envio cortado pelas travas (limite por par, laço, destino que não é terminal) são recusados pelo main, com o motivo |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Aceitar e escrever` (button) | clique | canvas:resolve-write-request com aceito: true: o main relê o canvas, prepara a escrita na nota alvo, grava pelo canvasRepository, resolve o pedido como aceito e empurra canvas:agent-node-updated para o bloco vivo mudar na tela (desabilitado: busy) | Nota alvo sumida ou de outro tipo: pedido resolvido como recusado e a mensagem em vermelho; pedido que já não está pendente mostra "Não foi possível escrever." (a frase "Esse pedido não está mais pendente." do main se perde) | — |
+| `Aceitar e escrever` (button) | clique | Escrita ("Aceitar e escrever"): canvas:resolve-write-request com aceito: true: o main relê o canvas, prepara a escrita na nota alvo, grava pelo canvasRepository, resolve o pedido como aceito e empurra canvas:agent-node-updated para o bloco vivo mudar na tela. Envio ("Aceitar e enviar"): o main marca o envio como aceito (uma vez só) e o renderer cola o texto no terminal de destino (store.pasteText: entre marcas de colagem e um único Enter; acima de 2000 caracteres, artefato de contexto), marca a última inserção como "Enviado pelo agente X" e informa a entrega por canvas:report-send-delivery (desabilitado: busy; no envio, também com o destino parado, subindo ou esperando permissão) | Nota alvo sumida ou de outro tipo, ou envio cortado pelas travas: pedido resolvido como recusado e a mensagem em vermelho; texto que não chegou ao terminal: mensagem em vermelho e o pedido vira recusado pelo app; pedido que já não está pendente mostra "Não foi possível escrever." (a frase "Esse pedido não está mais pendente." do main se perde) | — |
 | `Recusar` (button) | clique | canvas:resolve-write-request com aceito: false: o arquivo do pedido em userData/agent-requests fica como recusado e a fila recarrega (desabilitado: busy) | Falha do IPC aparece em vermelho; pedido já resolvido volta ok sem mudança | — |
 
 | Lacuna | Risco | Task |
