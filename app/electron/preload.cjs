@@ -696,6 +696,19 @@ contextBridge.exposeInMainWorld('felixo', {
     check: (id) => ipcRenderer.invoke('blender-mcp:check', id),
   },
   // YouTube: login do Google com o projeto da pessoa (o cliente e o token ficam no main, no cofre).
+  remotion: {
+    estado: () => ipcRenderer.invoke('remotion:estado'),
+    criar: (empresaGrande) => ipcRenderer.invoke('remotion:criar', { empresaGrande }),
+    cancelar: () => ipcRenderer.invoke('remotion:cancelar'),
+    abrirStudio: () => ipcRenderer.invoke('remotion:abrir-studio'),
+    pararStudio: () => ipcRenderer.invoke('remotion:parar-studio'),
+    abrirPasta: () => ipcRenderer.invoke('remotion:abrir-pasta'),
+    onProgresso: (callback) => {
+      const handler = (_event, texto) => callback(texto)
+      ipcRenderer.on('remotion:progresso', handler)
+      return () => ipcRenderer.removeListener('remotion:progresso', handler)
+    },
+  },
   youtubeMcp: {
     login: (outroArquivo) => ipcRenderer.invoke('youtube-mcp:login', { outroArquivo }),
     check: () => ipcRenderer.invoke('youtube-mcp:check'),

@@ -1400,6 +1400,17 @@ então os dois add-ons convivem. `felixo.ferramentasBloqueadas` vira
 não vai para a configuração das CLIs. `blender-mcp.test.cjs` usa um Blender falso e
 um socket falso.
 
+O Remotion (entrada `remotion`, `tipo: "modulo"`, sem MCP) está em
+`remotion-projeto.cjs`: escreve um projeto mínimo com versões fixas (`VERSAO`, a
+mesma da entrada), roda o npm do app com `--ignore-scripts`, `browser ensure` e um
+render de 1 segundo, e cria o atalho `npx` em `clis/runtime-bin`. Não usa o
+`create-video`, que baixa o modelo sem versão, grava o Remotion mais novo e exige
+Git. O Studio escuta em todas as interfaces e não tem opção para mudar: o preload
+`so-neste-computador.cjs` o prende em `127.0.0.1`. Ele é encerrado quando o último
+bloco Página Web da prévia sai do canvas (`usePreviaDoRemotion`) e ao fechar o app.
+`remotion-projeto.test.cjs` usa npm e Studio falsos; o atalho `npx` e o preload são
+testados de verdade.
+
 O do YouTube (yutu, entrada `youtube`) está em `youtube-mcp.cjs`. A rota escolhida é o
 projeto Google Cloud da própria pessoa: cota e controle ficam com ela, e não há app
 OAuth do Felixo (exigiria verificação de escopo sensível e dividiria uma cota entre

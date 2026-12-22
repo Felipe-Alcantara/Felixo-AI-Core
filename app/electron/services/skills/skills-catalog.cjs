@@ -312,6 +312,25 @@ const COMMUNITY_SKILLS = [
     // Sem o MCP, a skill só gastaria contexto.
     mcp: ['porkbun'],
   },
+  // As oficiais do Remotion, sem a `remotion-saas` (render pago na nuvem).
+  ...[
+    ['best-practices', 'o guia geral para fazer vídeo com código'],
+    ['create', 'começar um vídeo novo'],
+    ['markup', 'animar texto, imagem, som e transições'],
+    ['studio', 'a prévia no Remotion Studio'],
+    ['render', 'gerar o MP4 ou a imagem'],
+    ['docs', 'buscar na documentação atual do Remotion'],
+    ['captions', 'legendas'],
+    ['multimedia', 'recortar e converter vídeo e áudio'],
+    ['upgrade', 'atualizar a versão do Remotion'],
+  ].map(([nome, uso]) => ({
+    id: `community-remotion-${nome}`,
+    name: `Remotion: ${nome}`,
+    description: `Skill oficial do Remotion (vídeo com código em React): ${uso}.`,
+    url: `https://github.com/remotion-dev/skills/tree/main/skills/remotion-${nome}`,
+    origin: 'remotion-dev/skills',
+    licenca: 'Remotion License (grátis para pessoa e empresa com até 3 funcionários)',
+  })),
 ]
 
 /** Diretorios publicos para quem quiser procurar mais skills. */

@@ -1956,6 +1956,32 @@ segredo. O login é no navegador, feito pelo próprio agente, sem chave.
 
 O login e o uso com uma conta de verdade ainda não foram testados (22/12/2026).
 
+#### Remotion (vídeo com código)
+
+O [Remotion](https://www.remotion.dev/) faz vídeo com código: o agente escreve, você
+vê a prévia e recebe o MP4. Não é um MCP (o da Remotion foi descontinuado) e você
+não precisa ter Node nem digitar comando.
+
+**Licença:** grátis para pessoa física, empresa com até 3 funcionários, organização
+sem fins lucrativos e para avaliar. Empresa maior precisa comprar a [Company
+License](https://www.remotion.pro/license). O app pergunta antes de criar e só avisa:
+não confere.
+
+1. **Configurações → Integrações → Catálogo → Remotion**: responda a pergunta da
+   licença e clique em **Escolher pasta e criar projeto**. O app cria a pasta
+   `video-remotion` no lugar escolhido, baixa os pacotes e um navegador próprio
+   (precisa de internet e leva alguns minutos) e testa 1 segundo de vídeo.
+2. **Abrir prévia no canvas** abre o Studio num bloco Página Web. Remover o bloco
+   (ou fechar o app) encerra o Studio.
+3. Abra o preset **Vídeo com código** na pasta `video-remotion` e peça, por exemplo,
+   "um título animado de 5 segundos". O MP4 sai em `out` (**Abrir a pasta do vídeo**).
+
+- A prévia aberta pelo app só atende este computador. O comando `remotion studio`,
+  rodado direto, abre o Studio para a rede local.
+- O projeto é seu: o app não o apaga, e criar de novo na mesma pasta não desfaz o
+  que foi mudado.
+- Windows ARM não renderiza. Para narração, use a [ElevenLabs](#elevenlabs-voz-paga-por-crédito).
+
 #### Fetch (ler páginas): não oferecido
 
 O catálogo mostra o **Fetch** só para explicar por que ele não entra: o seu agente

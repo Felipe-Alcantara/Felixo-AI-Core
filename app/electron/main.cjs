@@ -62,6 +62,7 @@ const { createMeusDominios } = require('./services/domains/meus-dominios.cjs')
 const { registerDominiosIpcHandlers } = require('./services/domains/dominios-ipc-handlers.cjs')
 const { createBlenderMcp } = require('./services/mcp/blender-mcp.cjs')
 const { createYoutubeMcp } = require('./services/mcp/youtube-mcp.cjs')
+const { createRemotionProjeto } = require('./services/mcp/remotion-projeto.cjs')
 const { createNotionAgentEnv } = require('./services/notion-agent-env.cjs')
 const { createCliAccountStore } = require('./services/cli-account-store.cjs')
 const { createAccountChainRepository } = require('./services/storage/account-chain-repository.cjs')
@@ -333,6 +334,7 @@ let ptyHandlers = null
 let agentSessionLog = null
 let openiaImageService = null
 let mcpCatalog = null
+let remotionProjeto = null
 let mcpCodexLogin = null
 let mcpSaude = null
 let githubLogin = null
@@ -1398,7 +1400,9 @@ app.whenReady().then(async () => {
   })
   const situacaoStorybook = (cwd) =>
     situacaoDoStorybook(cwd, { saidas: (pasta) => ptyHandlers?.manager?.saidasDoStorybook?.(pasta) ?? [] })
+  remotionProjeto = createRemotionProjeto({ userData: appPaths.userData, openPath: (pasta) => shell.openPath(pasta) })
   registerMcpIpcHandlers({
+    remotion: remotionProjeto,
     registry: mcpRegistry,
     catalog: mcpCatalog,
     cliSync: mcpCliSync,
@@ -1844,6 +1848,7 @@ app.on('will-quit', (event) => {
   if (holdQuitForInstalls(event, app)) return
   // Nenhum instalador de MCP continua rodando depois do app.
   mcpCatalog?.encerrar()
+  remotionProjeto?.encerrar()
   mcpCodexLogin?.encerrar()
   mcpSaude?.encerrar()
   githubLogin?.cancelar()

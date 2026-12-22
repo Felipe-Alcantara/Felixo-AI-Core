@@ -7,7 +7,7 @@ const { completarSegredos } = require('./notion-mcp.cjs')
  * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
  * nenhuma resposta o devolve, só os nomes dos que já estão guardados.
  */
-function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, blenderMcp = null, saude = null, codexStatus = null, pickFolder = async () => null, context7Cota = null, youtubeMcp = null, storybook = null, getNotionStore = () => null }) {
+function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, blenderMcp = null, saude = null, codexStatus = null, pickFolder = async () => null, context7Cota = null, youtubeMcp = null, remotion = null, storybook = null, getNotionStore = () => null }) {
   const responder = (canal, falha, acao) =>
     ipcMain.handle(canal, async (event, params) => {
       try {
@@ -142,6 +142,24 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
     }))
     responder('youtube-mcp:check', 'Não foi possível conferir o YouTube.', async () => ({ health: await youtubeMcp.conexao() }))
     responder('youtube-mcp:cancel', 'Não foi possível cancelar o login.', () => youtubeMcp.cancelar())
+  }
+  if (remotion) {
+    responder('remotion:estado', 'Não foi possível ler o estado do Remotion.', () => remotion.estado())
+    responder('remotion:criar', 'Não foi possível criar o projeto de vídeo.', async (params, event) => {
+      // A licença é perguntada antes de qualquer download; o app só avisa, não confere.
+      if (typeof params?.empresaGrande !== 'boolean') throw new Error('Responda a pergunta da licença antes de criar o projeto.')
+      const pasta = await pickFolder('Onde criar o projeto de vídeo')
+      if (!pasta) return {}
+      return remotion.criar(pasta, {
+        onLog: (text) => {
+          if (!event.sender.isDestroyed()) event.sender.send('remotion:progresso', text)
+        },
+      })
+    })
+    responder('remotion:cancelar', 'Não foi possível cancelar.', () => remotion.cancelar())
+    responder('remotion:abrir-studio', 'Não foi possível abrir a prévia.', () => remotion.abrirStudio())
+    responder('remotion:parar-studio', 'Não foi possível fechar a prévia.', () => remotion.pararStudio())
+    responder('remotion:abrir-pasta', 'Não foi possível abrir a pasta.', () => remotion.abrirPasta())
   }
   responder('mcp-catalog:updates', 'Não foi possível procurar versões novas.', async () => ({
     updates: await catalog.novidades(),

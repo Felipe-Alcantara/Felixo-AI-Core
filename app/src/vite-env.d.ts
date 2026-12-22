@@ -1526,6 +1526,16 @@ declare global {
         check: () => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
         cancel: () => Promise<CliInvokeResult>
       }
+      /** Remotion sem MCP: o projeto de vídeo criado pelo app e a prévia dele (remotion-projeto.cjs). */
+      remotion?: {
+        estado: () => Promise<CliInvokeResult & { pasta?: string | null; renderiza?: boolean; criando?: boolean; studio?: string | null }>
+        criar: (empresaGrande: boolean) => Promise<CliInvokeResult & { pasta?: string }>
+        cancelar: () => Promise<CliInvokeResult>
+        abrirStudio: () => Promise<CliInvokeResult & { url?: string }>
+        pararStudio: () => Promise<CliInvokeResult>
+        abrirPasta: () => Promise<CliInvokeResult>
+        onProgresso: (callback: (texto: string) => void) => () => void
+      }
       agentPresets?: {
         list: () => Promise<CliInvokeResult & { presets?: Record<string, unknown>[] }>
         save: (

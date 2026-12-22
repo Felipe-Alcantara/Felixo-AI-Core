@@ -286,6 +286,16 @@ describe('Analista de planilhas (nativo)', () => {
   })
 })
 
+describe('Vídeo com código (nativo)', () => {
+  it('usa o projeto do app, sem yolo, sem abrir o Studio para a rede e sem render pago', () => {
+    const video = NATIVE_PRESETS.find((preset) => preset.id === 'native:video-com-codigo')!
+    expect(video.yolo).toBe(false)
+    expect(video.contextPrompt).toContain('nunca rode "remotion studio" direto')
+    expect(video.contextPrompt).toContain('Só renderize depois que ela aprovar a prévia')
+    expect(video.contextPrompt).toContain('Não use Lambda')
+  })
+})
+
 describe('Nome e domínio para o meu negócio (nativo)', () => {
   it('usa o MCP da GoDaddy, não afirma preço nem inventa link, e marca os Premium', () => {
     const preset = NATIVE_PRESETS.find((item) => item.id === 'native:nome-e-dominio')!

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/remotion",
+  "title": "Remotion (vídeo com código)",
+  "description": "Vídeo feito com código: o agente escreve, você vê a prévia e recebe o MP4.",
+  "version": "4.0.550",
+  "websiteUrl": "https://www.remotion.dev/",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "remotion",
+    "nome": "Remotion (vídeo com código)",
+    "categoria": "criativo/video",
+    "tipo": "modulo",
+    "sistemas": ["win32", "darwin", "linux"],
+    "conteudo": [
+      "projeto criado pelo app numa pasta sua, com as versões fixadas",
+      "prévia num bloco Página Web",
+      "9 skills oficiais do Remotion",
+      "preset “Vídeo com código”"
+    ],
+    "riscos": [
+      "Empresa com mais de 3 funcionários precisa comprar a licença do Remotion (Company License).",
+      "Baixa pacotes e um navegador próprio; Windows ARM não renderiza."
+    ],
+    "naoOferecidos": [
+      "@remotion/mcp (descontinuado pela Remotion; a skill remotion-docs faz a busca na documentação)",
+      "skill remotion-saas (render pago na nuvem, com chaves da AWS)"
+    ],
+    "origem": { "oficial": true, "licenca": "Remotion License", "mantenedor": "Remotion" },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://www.remotion.dev/docs/ai/skills",
+      "https://www.remotion.dev/docs/ai/mcp",
+      "https://www.remotion.pro/license"
+    ]
+  }
+}

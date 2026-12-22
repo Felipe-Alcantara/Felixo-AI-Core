@@ -16,6 +16,7 @@ import { GmailEnvio } from './GmailEnvio'
 import { ClaudeConector } from './ClaudeConector'
 import { Context7Uso } from './Context7Uso'
 import { BlenderConexao } from './BlenderConexao'
+import { RemotionProjeto } from './RemotionProjeto'
 import { YoutubeConexao } from './YoutubeConexao'
 import { closeSettings, openSettings } from '../../../settings/settings-events'
 
@@ -232,6 +233,7 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
       {felixo.id === 'registro-br' && <MeusDominios />}
       {felixo.id === 'gmail' && <GmailEnvio />}
       {(felixo.id === 'google-drive' || felixo.id === 'google-agenda') && <ClaudeConector id={felixo.id} />}
+      {felixo.id === 'remotion' && <RemotionProjeto />}
       {isCanvasTool(felixo.funcao?.abre) && (
         <button
           type="button"

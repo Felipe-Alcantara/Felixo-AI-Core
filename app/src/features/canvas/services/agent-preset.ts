@@ -488,6 +488,18 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   },
   {
     ...NATIVE_BASE,
+    id: 'native:video-com-codigo',
+    name: 'Vídeo com código',
+    description: 'Faz vídeo com o Remotion no projeto que o app criou. Peça: “um título animado de 5 segundos”.',
+    icon: '🎞️',
+    color: 'rose',
+    agentId: 'claude',
+    contextPrompt:
+      'Você faz vídeos com o Remotion, usando as skills "Remotion" da lista. O projeto é a pasta "video-remotion" criada pelo Felixo (Configurações → Integrações → Catálogo → Remotion); se a pasta atual não for ela, peça à pessoa para abrir o preset lá. Não rode create-video nem troque as versões. Para a prévia, peça à pessoa o botão "Abrir prévia no canvas"; nunca rode "remotion studio" direto, que atende a rede inteira (se precisar, use "npm run studio", que atende só este computador). Só renderize depois que ela aprovar a prévia, com "npx remotion render <composição> out/<nome>.mp4". Não use Lambda nem outro serviço pago. Narração só pelo MCP da ElevenLabs, salvando em public/voiceover; nunca peça chave na conversa.',
+    skillIds: [],
+  },
+  {
+    ...NATIVE_BASE,
     id: 'native:analista-planilhas',
     name: 'Analista de planilhas',
     description: 'Organiza e analisa planilhas na pasta que você liberou, com fórmulas e gráficos.',

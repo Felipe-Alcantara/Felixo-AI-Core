@@ -61,7 +61,7 @@ Só existe como tarefa no Notion ou como ideia:
 - integração com n8n (nenhuma menção em `app/`);
 - agente de pergunta rápida. O `felixo perguntar` é outra coisa: o agente faz uma pergunta com opções no canvas (`electron/cli/felixo.cjs:371-376`);
 - presets Narrador, Diretor de live, Estúdio de imagem e vídeo, Social media e Apresentação a partir de fontes de fatos;
-- integrações com Higgsfield, Zernio, Remotion, OBS, yutu, Shopify e Excel MCP. A busca por esses nomes em `app/` achou só `src/features/canvas/services/excalidraw-embeds.ts:24`, uma lista de domínios para embed, sem integração.
+- integrações com Higgsfield, Zernio, OBS, yutu, Shopify e Excel MCP. A busca por esses nomes em `app/` achou só `src/features/canvas/services/excalidraw-embeds.ts:24`, uma lista de domínios para embed, sem integração.
 
 ## 3. Contrato `felixo-module` v1 [CÓDIGO]
 
@@ -169,7 +169,7 @@ Ids usados em `areas`. As três primeiras áreas são Programação, Produtivida
 | Social media (`social`) | nada no código; escrita no canvas e Página Web | integração com redes (Zernio, planejada) e calendário | termos de cada rede; contas da pessoa; publicar sem confirmação | depois |
 | Configuração de sistemas (`sistemas`) | terminal comum ("Nenhum (shell)") | `terminal.run_allowlisted` (planejado) e receitas com desfazer | sem allowlist, o módulo daria terminal livre | depois da allowlist |
 | Escritório (`escritorio`) | registro de MCP no backend | tela para instalar o servidor e escolher a pasta; Excel MCP e Word/PowerPoint (planejados) | não existe tela de MCP | depois da tela |
-| Vídeo (`video`) | nada no código | Remotion e Higgsfield (planejados) | custo por crédito; licença do Remotion para empresas (relatado na task) | depois |
+| Vídeo (`video`) | Remotion pelo catálogo, sem MCP (projeto, prévia e preset Vídeo com código) | Higgsfield (planejado); tocar o MP4 no bloco de arquivo | custo por crédito; licença do Remotion para empresas (relatado na task) | depois |
 | Áudio e live (`audio-live`) | preset Diretor de live; OBS pelo catálogo de MCPs | preset Narrador (só tarefa); integração yutu; empacotar | credenciais de terceiros; MCP com segredo | depois |
 
 ## 5. Fichas dos três pilotos [PROPOSTA]

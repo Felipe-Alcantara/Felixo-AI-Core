@@ -2391,6 +2391,65 @@ export const agentToolSurfaces: InventoryElement[] = [
     overlap: 'Dentro do item do OBS no catálogo de MCPs, sem camada própria',
   },
   {
+    id: 'settings-remotion-projeto',
+    name: 'Projeto de vídeo do Remotion (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/RemotionProjeto.tsx`,
+    states: {
+      normal: 'No item Remotion do catálogo: sem projeto, a pergunta da licença e "Escolher pasta e criar projeto"; com projeto, a pasta, "Abrir prévia no canvas", "Abrir a pasta do vídeo" e, com o Studio no ar, "Fechar a prévia".',
+      empty: 'No Windows ARM só o aviso de que o Remotion não renderiza ali.',
+      pending: 'Barra de progresso com a última linha do npm ou do Remotion e "Cancelar"; "Abrindo a prévia…" enquanto o Studio sobe.',
+      error: 'role="status" em tom de aviso com a causa: pasta com outros arquivos, internet, navegador ou render de teste.',
+    },
+    controls: [
+      {
+        locator: 'onClick={() => void criar()}',
+        kind: 'button',
+        effect: 'remotion:criar pergunta a pasta no seletor do sistema e cria o projeto com versões fixas, baixa o navegador e testa 1 segundo de vídeo.',
+        failure: 'mostra a causa em português; o que já foi baixado fica e repetir continua.',
+      },
+      {
+        locator: 'onClick={() => void abrirPrevia()}',
+        kind: 'button',
+        effect: 'remotion:abrir-studio sobe o Studio preso em 127.0.0.1 e abre um bloco Página Web; remover o bloco encerra o processo.',
+        failure: '"A prévia não abriu." com a última linha do Studio.',
+      },
+      {
+        locator: 'window.felixo?.remotion?.abrirPasta()',
+        kind: 'button',
+        effect: 'remotion:abrir-pasta abre a pasta out/ no gerenciador de arquivos.',
+        failure: 'mostra a causa.',
+      },
+      {
+        locator: 'onClick={() => void fecharPrevia()}',
+        kind: 'button',
+        effect: 'remotion:parar-studio encerra a árvore de processos do Studio.',
+        failure: 'mostra a causa.',
+      },
+      {
+        locator: 'window.felixo?.remotion?.cancelar()',
+        kind: 'button',
+        effect: 'remotion:cancelar encerra o npm ou o Remotion em andamento.',
+        failure: 'sem falha própria',
+      },
+    ],
+    persistence: ['processo principal: userData/mcp/remotion.json (pasta do projeto) e o atalho npx em userData/clis/runtime-bin'],
+    ipc: ['remotion:estado', 'remotion:criar', 'remotion:cancelar', 'remotion:abrir-studio', 'remotion:parar-studio', 'remotion:abrir-pasta'],
+    dependsOn: ['McpCatalogSection'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/RemotionProjeto.test.tsx' },
+      { file: 'electron/services/mcp/remotion-projeto.test.cjs' },
+    ],
+    gaps: [
+      {
+        what: 'O caminho inteiro (npm, navegador, render e Studio de verdade com o Node do app) ainda não foi provado num computador sem Node.',
+        risk: 'alto',
+        task: '3fa91f95-497e-81bd-957e-cc5e13348432',
+      },
+    ],
+    overlap: 'Dentro do item do Remotion no catálogo de MCPs, sem camada própria',
+  },
+  {
     id: 'settings-blender-conexao',
     name: 'Add-on e conexão do Blender MCP (Configurações)',
     layer: 'panel',

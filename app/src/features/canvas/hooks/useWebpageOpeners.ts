@@ -7,6 +7,7 @@ import {
   type CanvasBounds,
 } from '../services/node-geometry'
 import { webpageProfileForLinkSource } from '../services/webview-context-menu'
+import { usePreviaDoRemotion } from './usePreviaDoRemotion'
 import type { CanvasNodeType } from '../types'
 import type { CanvasFlowNode } from './useCanvasPersistence'
 
@@ -41,6 +42,8 @@ export function useWebpageOpeners({
   updateNodeData,
   visibleCanvasBounds,
 }: WebpageOpenersOptions) {
+  usePreviaDoRemotion(nodes)
+
   /**
    * Bloco Página Web pedido pelo menu de link (terminal, Markdown ou outra
    * Página Web). Nasce ao lado do bloco de onde o link veio; sem bloco de
