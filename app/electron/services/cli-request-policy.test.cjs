@@ -140,6 +140,7 @@ test('normalizeOrchestrationSettings preenche listas e limites a partir de entra
       maxCostEstimate: undefined,
       requireConfirmationForSensitiveActions: false,
       requireConfirmationForClaude: false,
+      accessLevel: 'total',
     },
   )
 })
@@ -156,6 +157,9 @@ test('o teto de custo e a confirmação de ações sensíveis chegam ao processo
   assert.equal(normalizeOrchestrationSettings({ requireConfirmationForSensitiveActions: 'sim' }).requireConfirmationForSensitiveActions, false)
   assert.equal(normalizeOrchestrationSettings({ requireConfirmationForClaude: true }).requireConfirmationForClaude, true)
   assert.equal(normalizeOrchestrationSettings({ requireConfirmationForClaude: 'sim' }).requireConfirmationForClaude, false)
+  for (const [entrada, vale] of [['project', 'project'], ['read', 'read'], ['total', 'total'], ['tudo', 'total']]) {
+    assert.equal(normalizeOrchestrationSettings({ accessLevel: entrada }).accessLevel, vale)
+  }
 })
 
 test('normalizeOrchestrationSettings devolve null para entrada que não é objeto', () => {

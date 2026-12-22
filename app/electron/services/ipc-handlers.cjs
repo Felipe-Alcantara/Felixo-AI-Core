@@ -139,13 +139,20 @@ function chatMcpContext(cliType, registry) {
  */
 function createSpawnPermissionContext({ role, settings, cliType, registry }) {
   const coordinatorOnly = role === 'orchestrator'
+  // Seletor "Acesso" (menos que total). O turno que só coordena já é mais restrito que os dois níveis.
+  const accessLevel = !coordinatorOnly && ['project', 'read'].includes(settings?.accessLevel) ? settings.accessLevel : null
+  const confirms = confirmsSensitiveActions(settings, cliType)
   // Ligado, a CLI abre num modo que pergunta em vez de aprovar sozinha.
-  const asks = coordinatorOnly || confirmsSensitiveActions(settings, cliType)
+  const asks = coordinatorOnly || accessLevel !== null || confirms
+  // Com a caixa do Claude marcada, "no projeto" também pergunta antes de gravar.
+  const claudePermissionMode =
+    accessLevel === 'read' ? 'plan' : accessLevel === 'project' && !confirms ? 'acceptEdits' : 'default'
   return {
     coordinatorOnly,
     confirmSensitiveActions: asks,
-    ...(asks ? { claudePermissionMode: 'default', codexFullAccess: 'off', geminiFullAccess: 'off' } : {}),
-    ...(coordinatorOnly ? {} : chatMcpContext(cliType, registry)),
+    ...(accessLevel ? { accessLevel } : {}),
+    ...(asks ? { claudePermissionMode, codexFullAccess: 'off', geminiFullAccess: 'off' } : {}),
+    ...(coordinatorOnly || accessLevel === 'read' ? {} : chatMcpContext(cliType, registry)),
   }
 }
 
@@ -328,10 +335,11 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
         params.model,
         cwd,
         account?.accountId ?? null,
-        confirmsSensitiveActions(
-          normalizeOrchestrationSettings(params?.orchestratorSettings ?? context.orchestratorSettings),
+        createSpawnPermissionContext({
+          role: context.role,
+          settings: normalizeOrchestrationSettings(params?.orchestratorSettings ?? context.orchestratorSettings),
           cliType,
-        ),
+        }),
       )
       if (!reuses) {
         await openOnCodexTurn(codexLaunchGate, account.env, () => undefined)

@@ -278,12 +278,27 @@ test('ações sensíveis: sem resposta em 10 minutos o pedido é negado; sem a o
   assert.equal(h.events.at(-1).outcome, 'expired')
 
   // Ligar ou desligar a opção troca o processo: ele nasceu com ou sem acesso total.
-  assert.equal(h.manager.canReusePersistentSession('thread-1', { id: 'm', name: 'Modelo', cliType: 'codex-app-server' }, '/projeto', null, false), false)
+  assert.equal(h.manager.canReusePersistentSession('thread-1', { id: 'm', name: 'Modelo', cliType: 'codex-app-server' }, '/projeto', null, {}), false)
   h.manager.closePersistentSession('thread-1', { force: true })
   h.send(false)
   await h.emit(h.permission)
   assert.equal(h.writes.at(-1), 'APROVA\n')
   assert.equal(h.manager.listPermissionRequests().length, 0)
+})
+
+test('só leitura nega na hora o que a CLI pedir; mudar o nível de acesso ou só coordenar abre outro processo', async (t) => {
+  const h = permissionHarness(t)
+  const model = { id: 'm', name: 'Modelo', cliType: 'codex-app-server' }
+  const serve = (context) => h.manager.canReusePersistentSession('thread-1', model, '/projeto', null, context)
+  h.send(true, { accessLevel: 'read' })
+  await h.emit(h.permission)
+  assert.equal(h.writes.at(-1), 'NEGA\n')
+  assert.equal(h.manager.listPermissionRequests().length, 0)
+
+  assert.equal(serve({ confirmSensitiveActions: true, accessLevel: 'read' }), true)
+  assert.equal(serve({ confirmSensitiveActions: true, accessLevel: 'project' }), false)
+  assert.equal(serve({ confirmSensitiveActions: true }), false)
+  assert.equal(serve({ confirmSensitiveActions: true, accessLevel: 'read', coordinatorOnly: true }), false)
 })
 
 test('ações sensíveis: no prazo de 10 minutos vale a recomendada do pedido; sem recomendada, nega', async (t) => {

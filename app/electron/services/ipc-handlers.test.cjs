@@ -732,6 +732,8 @@ test('nenhuma flag de acesso total sai fora da escolha da pessoa ou do padrão (
     'caixas desmarcadas': { settings: { requireConfirmationForSensitiveActions: false, requireConfirmationForClaude: false }, pergunta: false },
     'pedir confirmação': { settings: { requireConfirmationForSensitiveActions: true, requireConfirmationForClaude: true }, pergunta: true },
     'turno só de coordenação': { settings: null, role: 'orchestrator', pergunta: true },
+    'acesso só no projeto': { settings: { accessLevel: 'project' }, pergunta: true },
+    'acesso só leitura': { settings: { accessLevel: 'read' }, pergunta: true },
   }
 
   for (const cliType of [...perguntam, 'codex', 'gemini']) {
@@ -739,7 +741,8 @@ test('nenhuma flag de acesso total sai fora da escolha da pessoa ou do padrão (
     for (const [escolha, { settings, role, pergunta }] of Object.entries(escolhas)) {
       const context = { providerSessionId: 'sessao-1', ...createSpawnPermissionContext({ role, settings, cliType }) }
       // `codex exec` e o Gemini sem ACP não conseguem perguntar: a escolha não os alcança.
-      const semTotal = role === 'orchestrator' || (pergunta && perguntam.includes(cliType))
+      // O seletor "Acesso" alcança todas: o que não pergunta é barrado pelo sandbox ou pela falta do `--yolo`.
+      const semTotal = role === 'orchestrator' || Boolean(settings?.accessLevel) || (pergunta && perguntam.includes(cliType))
       // O app usa o processo persistente quando o adaptador tem um; o resto é reserva, que só não pode sobrar.
       const usadas = adapter.getPersistentSpawnArgs ? ['getPersistentSpawnArgs'] : ['getSpawnArgs', 'getResumeArgs']
       for (const abertura of ['getPersistentSpawnArgs', 'getSpawnArgs', 'getResumeArgs']) {
@@ -773,6 +776,21 @@ test('turno automático do orquestrador só coordena; o turno da pessoa segue co
     assert.equal(comum.confirmSensitiveActions, false)
     assert.equal(comum.mcpServers.length, 1)
   }
+})
+
+test('seletor "Acesso": o sub-agente herda o nível, a caixa do Claude segue valendo e só leitura não leva MCP', () => {
+  const registry = { resolve: () => [{ id: 'zap', transporte: 'http', url: 'http://127.0.0.1:1/mcp', cabecalhos: {}, secretValues: {} }] }
+  const caixas = { requireConfirmationForSensitiveActions: true, requireConfirmationForClaude: true }
+  const contexto = (settings, cliType = 'claude', role = 'agent') => createSpawnPermissionContext({ role, settings, cliType, registry })
+
+  assert.equal(contexto({ accessLevel: 'project' }).claudePermissionMode, 'acceptEdits')
+  assert.equal(contexto({ accessLevel: 'project', ...caixas }).claudePermissionMode, 'default')
+  assert.equal(contexto({ accessLevel: 'read', ...caixas }).claudePermissionMode, 'plan')
+  assert.equal(contexto({ accessLevel: 'total' }).accessLevel, undefined)
+  assert.equal(contexto({ accessLevel: 'project' }, 'gemini-acp').mcpServers.length, 1)
+  assert.equal(contexto({ accessLevel: 'read' }, 'gemini-acp').mcpServers, undefined)
+  // O turno que só coordena já é mais restrito que os dois níveis.
+  assert.equal(contexto({ accessLevel: 'read' }, 'claude', 'orchestrator').accessLevel, undefined)
 })
 
 test('cli:provider-switch:respond: motivo só numa recusa, texto de até 300 caracteres', async () => {

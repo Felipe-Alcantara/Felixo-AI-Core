@@ -114,6 +114,8 @@ function normalizeOrchestrationSettings(value) {
     // Pedido de permissão das CLIs que perguntam (Codex App Server, Gemini ACP) vai ao chat; o Claude é à parte.
     requireConfirmationForSensitiveActions: value.requireConfirmationForSensitiveActions === true,
     requireConfirmationForClaude: value.requireConfirmationForClaude === true,
+    // Seletor "Acesso" do Chat e do orquestrador; sem escolha, total.
+    accessLevel: value.accessLevel === 'project' || value.accessLevel === 'read' ? value.accessLevel : 'total',
   }
 }
 

@@ -62,6 +62,26 @@ test('o registro da sessão diz o acesso que de fato saiu nos argumentos', () =>
   assert.equal(describeSpawnAccess([], { coordinatorOnly: true, confirmSensitiveActions: true }), 'só coordena')
 })
 
+test('acesso reduzido: cada CLI recebe o sandbox ou o modo do nível escolhido', () => {
+  const pede = { confirmSensitiveActions: true, codexFullAccess: 'off', geminiFullAccess: 'off', model: {} }
+  const projeto = { ...pede, accessLevel: 'project', claudePermissionMode: 'acceptEdits' }
+  const leitura = { ...pede, accessLevel: 'read', claudePermissionMode: 'plan' }
+  const codex = (sandbox, approval) => ['--config', `sandbox_mode="${sandbox}"`, '--config', `approval_policy="${approval}"`]
+
+  assert.deepEqual(createClaudeOptionArgs(projeto), ['--permission-mode', 'acceptEdits'])
+  assert.deepEqual(createClaudeOptionArgs(leitura), [
+    '--tools', 'Read,Glob,Grep,WebFetch,WebSearch', '--strict-mcp-config', '--permission-mode', 'plan',
+  ])
+  assert.deepEqual(createCodexExecOptionArgs(projeto), codex('workspace-write', 'never'))
+  assert.deepEqual(createCodexExecOptionArgs(leitura), codex('read-only', 'never'))
+  assert.deepEqual(createCodexConfigOptionArgs(projeto), codex('workspace-write', 'on-request'))
+  assert.deepEqual(createCodexConfigOptionArgs(leitura), codex('read-only', 'never'))
+  assert.deepEqual(createGeminiFullAccessArgs(projeto), [])
+  assert.deepEqual(createGeminiFullAccessArgs(leitura), [])
+  assert.equal(describeSpawnAccess([], projeto), 'edita no projeto')
+  assert.equal(describeSpawnAccess([], leitura), 'só leitura')
+})
+
 test('turno automático do orquestrador nasce sem acesso total e sem ferramentas', () => {
   const context = { coordinatorOnly: true, claudePermissionMode: 'bypassPermissions', model: {} }
 

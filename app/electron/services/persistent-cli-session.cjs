@@ -50,6 +50,16 @@ const PERMISSION_TIMEOUT_MS = 10 * 60 * 1000
 // pode apagar, mover, enviar ou rodar algo irreversível: o prazo nega.
 const SAFE_AUTO_ALLOW_KINDS = new Set(['read', 'search', 'think'])
 
+/** Com que permissões o processo nasceu: mudou qualquer uma, ele é aberto de novo. */
+function accessKey(context) {
+  return [
+    context?.coordinatorOnly === true,
+    context?.confirmSensitiveActions === true,
+    context?.accessLevel,
+    context?.claudePermissionMode,
+  ].join()
+}
+
 function createPersistentCliSessionManager({
   cliManager,
   stoppedSessions,
@@ -82,8 +92,7 @@ function createPersistentCliSessionManager({
     account = null,
   }) {
     const accountId = account?.accountId ?? null
-    const confirmSensitive = context?.confirmSensitiveActions === true
-    const existingSession = getReusablePersistentSession(threadId, model, cwd, accountId, confirmSensitive)
+    const existingSession = getReusablePersistentSession(threadId, model, cwd, accountId, context)
     const isReusingProcess = Boolean(existingSession)
     const spawnPrompt = choosePersistentPrompt({
       adapter,
@@ -283,8 +292,10 @@ function createPersistentCliSessionManager({
       modelKey: createModelSessionKey(model),
       // A conta faz parte da sessão: o processo nasceu com o ambiente dela.
       accountId: account?.accountId ?? null,
-      // Idem a confirmação de ações sensíveis: com ela, a CLI abriu sem acesso total.
+      // Idem as permissões: com confirmação ou "Acesso" reduzido, a CLI abriu sem acesso total.
+      accessKey: accessKey(context),
       confirmSensitive: context?.confirmSensitiveActions === true,
+      readOnly: context?.accessLevel === 'read',
       // Registro da sessão: o modo com que este processo abriu.
       access: describeSpawnAccess(args, context),
       // "Aprovar tudo desta sessão": vive só na memória deste processo, nada é gravado.
@@ -426,15 +437,23 @@ function createPersistentCliSessionManager({
     const approvedBySession = Boolean(
       cliEvent.permission && persistentSession.approveAll && allowsSessionApproval(persistentSession, cliEvent.permission),
     )
-    if (cliEvent.permission && persistentSession.confirmSensitive && !approvedBySession) {
+    // Em "Só leitura" não há o que perguntar: o que a CLI pedir é negado aqui.
+    const refusedByAccess = Boolean(cliEvent.permission && persistentSession.readOnly)
+    if (cliEvent.permission && persistentSession.confirmSensitive && !approvedBySession && !refusedByAccess) {
       holdPermissionRequest(persistentSession, cliEvent)
     } else if (cliEvent.responseInput) {
-      cliManager.write(threadId, cliEvent.responseInput)
+      const { permission } = cliEvent
+      cliManager.write(
+        threadId,
+        refusedByAccess
+          ? permission.denyWithReason?.('O acesso escolhido é só leitura.') ?? permission.denyInput
+          : cliEvent.responseInput,
+      )
       // Recusa que o app deu sozinho, ou sim dado para a sessão toda: a pessoa precisa ver.
-      const notice = approvedBySession
+      const notice = approvedBySession || refusedByAccess
         ? {
-            title: 'Permitido por "aprovar tudo desta sessão"',
-            detail: [cliEvent.permission.title, cliEvent.permission.detail].filter(Boolean).join('\n'),
+            title: refusedByAccess ? 'Recusado: acesso só leitura' : 'Permitido por "aprovar tudo desta sessão"',
+            detail: [permission.title, permission.detail].filter(Boolean).join('\n'),
           }
         : cliEvent.notice
       if (notice) {
@@ -832,7 +851,7 @@ function createPersistentCliSessionManager({
   }
 
   /** O processo vivo da thread serve a este pedido? Sem efeito colateral. */
-  function canReusePersistentSession(threadId, model, cwd, accountId = null, confirmSensitive = false) {
+  function canReusePersistentSession(threadId, model, cwd, accountId = null, context = {}) {
     const persistentSession = persistentCliSessions.get(threadId)
     return Boolean(
       persistentSession &&
@@ -840,11 +859,11 @@ function createPersistentCliSessionManager({
         persistentSession.modelKey === createModelSessionKey(model) &&
         persistentSession.cwd === cwd &&
         (persistentSession.accountId ?? null) === accountId &&
-        (persistentSession.confirmSensitive === true) === confirmSensitive,
+        persistentSession.accessKey === accessKey(context),
     )
   }
 
-  function getReusablePersistentSession(threadId, model, cwd, accountId = null, confirmSensitive = false) {
+  function getReusablePersistentSession(threadId, model, cwd, accountId = null, context = {}) {
     const persistentSession = persistentCliSessions.get(threadId)
 
     if (!persistentSession) {
@@ -862,7 +881,7 @@ function createPersistentCliSessionManager({
       persistentSession.modelKey !== createModelSessionKey(model) ||
       persistentSession.cwd !== cwd ||
       (persistentSession.accountId ?? null) !== accountId ||
-      (persistentSession.confirmSensitive === true) !== confirmSensitive
+      persistentSession.accessKey !== accessKey(context)
     ) {
       closePersistentSession(threadId, { force: true })
       return null

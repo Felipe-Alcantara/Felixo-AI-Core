@@ -20,6 +20,9 @@ const CODEX_COORDINATOR_ARGS = [
   '--config', 'approval_policy="on-request"',
   '--config', 'features.shell_tool=false',
 ]
+// Seletor "Acesso" em "Só leitura": o Claude fica só com as ferramentas de ler, sem os MCPs da pessoa.
+const CLAUDE_READ_ONLY_ARGS = ['--tools', 'Read,Glob,Grep,WebFetch,WebSearch', '--strict-mcp-config']
+const CODEX_SANDBOX_BY_ACCESS = { project: 'workspace-write', read: 'read-only' }
 
 /**
  * Modo fast do Codex: `service_tier = "priority"` (o Codex rotula o tier como
@@ -61,6 +64,8 @@ function createCodexConfigOptionArgs(context = {}) {
 
   if (context.coordinatorOnly === true) {
     args.push(...CODEX_COORDINATOR_ARGS)
+  } else if (context.accessLevel === 'read') {
+    args.push(...createCodexSandboxArgs('read-only'))
   } else if (context.confirmSensitiveActions === true) {
     // "Confirmar ações sensíveis": o Codex roda na pasta de trabalho e pede
     // aprovação para sair dela (rede, outra pasta, permissão extra). O pedido
@@ -107,7 +112,9 @@ function createGeminiFullAccessArgs(context = {}) {
 
 function createClaudeOptionArgs(context = {}) {
   // `--tools` aceita vários valores: fica antes de outra opção, para não engolir o prompt.
-  const args = context.coordinatorOnly === true ? ['--tools', '', '--strict-mcp-config'] : []
+  const args = context.coordinatorOnly === true
+    ? ['--tools', '', '--strict-mcp-config']
+    : context.accessLevel === 'read' ? [...CLAUDE_READ_ONLY_ARGS] : []
   const reasoningEffort = getReasoningEffort(context, CLAUDE_REASONING_EFFORTS)
   const permissionMode = getClaudePermissionMode(context)
 
@@ -125,8 +132,11 @@ function createClaudeOptionArgs(context = {}) {
 }
 
 function getClaudePermissionMode(context = {}) {
-  // No modo que pergunta, vale sobre o padrão (acesso total) e sobre a variável de ambiente.
-  if (context.coordinatorOnly === true || context.confirmSensitiveActions === true) return 'default'
+  if (context.coordinatorOnly === true) return 'default'
+  // No modo que pergunta, o padrão (acesso total) e a variável de ambiente ficam de fora: só vale o que restringe.
+  if (context.confirmSensitiveActions === true) {
+    return ['acceptEdits', 'plan'].includes(context.claudePermissionMode) ? context.claudePermissionMode : 'default'
+  }
 
   const value = getTrimmedString(
     context.claudePermissionMode ?? process.env[CLAUDE_PERMISSION_MODE_ENV],
@@ -146,16 +156,27 @@ const FULL_ACCESS_ARGS = ['bypassPermissions', '--dangerously-bypass-approvals-a
 
 function describeSpawnAccess(args, context = {}) {
   if (context.coordinatorOnly === true) return 'só coordena'
+  if (context.accessLevel === 'read') return 'só leitura'
+  if (context.accessLevel === 'project') return 'edita no projeto'
   if (args.some((arg) => FULL_ACCESS_ARGS.includes(arg))) return 'total'
   return context.confirmSensitiveActions === true ? 'pede confirmação' : 'reduzido'
 }
 
 function createCodexFullAccessArgs(context = {}) {
   if (context.coordinatorOnly === true) return [...CODEX_COORDINATOR_ARGS]
+  // O `codex exec` não pergunta: o que sair do sandbox é negado.
+  if (context.accessLevel) return createCodexSandboxArgs(CODEX_SANDBOX_BY_ACCESS[context.accessLevel])
 
   return isCodexFullAccessEnabled(context)
     ? ['--dangerously-bypass-approvals-and-sandbox']
     : []
+}
+
+function createCodexSandboxArgs(sandbox) {
+  return [
+    '--config', createTomlStringConfig('sandbox_mode', sandbox),
+    '--config', createTomlStringConfig('approval_policy', 'never'),
+  ]
 }
 
 function isCodexFullAccessEnabled(context = {}) {
