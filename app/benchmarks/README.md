@@ -280,6 +280,31 @@ antes da bancada de scrollback e não mediram nada. Se a perda voltar, o
 de 4 KiB); se o app real, com 20 agentes e outro trabalho criando processos ao
 mesmo tempo no Windows, perde saída do mesmo jeito.
 
+### Quedas ao fechar várias PTYs
+
+A queda do processo ao fechar terminais não vem da bancada. No `node-pty` 1.1.0 cada
+shell tem uma thread que, quando ele termina, o tira de uma lista nativa sem trava
+(`remove_pty_baton`, `conpty.cc`): dois shells terminando juntos corrompem a memória.
+O 1.2.0-beta.13 pôs a trava. Até a atualização, o `kill()` do app
+(`node-pty-windows-kill.cjs`) só volta depois que o shell morreu, então os `kill()` não
+se sobrepõem; shells que terminam sozinhos no mesmo instante continuam descobertos.
+
+Medido em 22/12/2026 num Windows 11 (processo principal do Electron 45, `cmd.exe`,
+todos os `kill()` no mesmo tick):
+
+| Terminais por lote | `kill()` | Fechamentos em lote | Quedas | Pior lote de `kill()` |
+| ---: | --- | ---: | ---: | ---: |
+| 20 | antes | 12 | 1 (código 139) | 9 ms |
+| 20 | agora | 47 | 0 | 559 ms |
+| 5 | antes | 77 | 2 (código 127 no Git Bash) | 2 ms |
+| 5 | agora | 76 | 0 | 216 ms |
+
+A amostra é pequena e não dá uma taxa: mostra que o processo caía e que não caiu com o
+`kill()` novo. O `spawn` cru do `node-pty` (20 terminais, 15 lotes) não caiu nesta
+amostra, e o `windows-latest` não foi medido: o workflow `pty-kill-windows.yml` agora faz
+100 lotes de 5 e de 20, com e sem o `kill()` do app
+(`npm run repro:pty-kill -- --sessoes 20`).
+
 ### No app de verdade
 
 `npm run benchmark:pty-loss` (Windows, depois de `npx vite build`) abre o app
