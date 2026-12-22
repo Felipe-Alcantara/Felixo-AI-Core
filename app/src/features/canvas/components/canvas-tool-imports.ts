@@ -95,6 +95,12 @@ export const loadShortcutsPanel = () =>
     markToolLoaded('shortcuts')
     return { default: ShortcutsPanel }
   })
+export const loadAndroidDevicePanel = () =>
+  import('./tools/AndroidDevicePanel').then(({ AndroidDevicePanel }) => {
+    markToolLoaded('androidDevice')
+    return { default: AndroidDevicePanel }
+  })
+
 export const loadCliPluginsPanel = () =>
   import('./tools/CliPluginsPanel').then(({ CliPluginsPanel }) => {
     markToolLoaded('cliPlugins')

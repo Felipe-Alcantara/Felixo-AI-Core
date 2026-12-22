@@ -65,6 +65,7 @@ import type { AccountChainBridge } from './features/shared/types/account-chain'
 import type { CloudSessionBridge } from './features/shared/types/cloud-session'
 import type { ClaudeApiBridge } from './features/shared/types/claude-api'
 import type { CliPluginsBridge } from './features/shared/types/cli-plugins'
+import type { AndroidDeviceBridge } from './features/shared/types/android-device'
 import type { ExternalOpenFailure } from './features/shared/links/link-open-failure'
 import type { GpuPreference, GpuPreferenceStatus } from './features/shared/graphics/gpu-preference'
 import type { HardwareProfile } from './features/shared/performance/performance-suggestion'
@@ -1521,6 +1522,8 @@ declare global {
       }
       /** Plugins e extensões das CLIs por conta; ausente numa versão sem o serviço. */
       cliPlugins?: CliPluginsBridge
+      /** Celular Android (adb e scrcpy); ausente fora do app. */
+      androidDevice?: AndroidDeviceBridge
       agentUsage?: {
         list: () => Promise<AgentUsageDashboard>
         refresh: () => Promise<AgentUsageDashboard>

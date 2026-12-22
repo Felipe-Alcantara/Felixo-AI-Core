@@ -13,6 +13,7 @@ import {
   Puzzle,
   RefreshCw,
   ScrollText,
+  Smartphone,
   Sparkles,
   Terminal,
   Upload,
@@ -48,6 +49,7 @@ export type CanvasTool =
   | 'agentCanvasWrite'
   | 'agentPresets'
   | 'cliPlugins'
+  | 'androidDevice'
   | 'shortcuts'
 
 type ToolEntry = { tool: CanvasTool; label: string; icon: LucideIcon }
@@ -76,6 +78,7 @@ const TOOL_GROUPS: Array<{ label: string; tools: ToolEntry[] }> = [
       { tool: 'agentCanvasWrite', label: 'Pedidos de escrita', icon: PenLine },
       { tool: 'agentPresets', label: 'Presets de agente', icon: UserCog },
       { tool: 'cliPlugins', label: 'Plugins', icon: Puzzle },
+      { tool: 'androidDevice', label: 'Celular Android', icon: Smartphone },
     ],
   },
 ]

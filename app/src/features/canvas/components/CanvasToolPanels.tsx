@@ -14,6 +14,7 @@ import {
   LazyAgentCanvasWriteRequestsPanel,
   LazyAgentPresetsPanel,
   LazyCliPluginsPanel,
+  LazyAndroidDevicePanel,
   LazyShortcutsPanel,
   LazyAgentUsagePanel,
   LazyFetchAllPanel,
@@ -303,6 +304,8 @@ export function CanvasToolPanels({
         return <LazyAgentPresetsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} onOpenPreset={onOpenPreset} />
       case 'shortcuts':
         return <LazyShortcutsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
+      case 'androidDevice':
+        return <LazyAndroidDevicePanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
       case 'cliPlugins':
         return <LazyCliPluginsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
       case 'agentCanvasWrite':
