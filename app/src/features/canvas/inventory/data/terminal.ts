@@ -1848,7 +1848,7 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'Fechar lista',
         kind: 'button',
-        effect: 'Fecha a lista sem gravar nada; a faixa e o bloco seguem como estavam.',
+        effect: 'Fecha a lista sem gravar nada, devolve o foco a quem a abriu; a faixa e o bloco seguem como estavam.',
         failure: 'Sem falha própria.',
       },
     ],
@@ -1869,14 +1869,9 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/services/agent-session-list.test.ts' },
       { file: 'electron/services/agent-session-discovery.test.cjs' },
       { file: 'electron/services/pty-ipc-handlers.test.cjs' },
+      { file: 'scripts/canvas-smoke-conversas.cjs', check: 'checarListaDeConversas' },
     ],
-    gaps: [
-      {
-        what: 'Nenhum smoke abre a lista nem escolhe uma conversa (cartão ou gaveta); a conferência visual não foi feita.',
-        risk: 'médio',
-        task: '3eb91f95-497e-811b-8eb0-e620c6f37e21',
-      },
-    ],
+    gaps: [],
     overlap: 'Sem camada própria: abre dentro da faixa de retomada, no fluxo do conteúdo do cartão ou da gaveta.',
   },
   {

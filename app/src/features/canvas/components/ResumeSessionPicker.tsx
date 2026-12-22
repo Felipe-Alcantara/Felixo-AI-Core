@@ -25,6 +25,8 @@ type Props = {
  */
 export function ResumeSessionPicker({ lookup, compact = false, onChoose, onClose }: Props) {
   const [list, setList] = useState<AgentSessionList | null | undefined>(undefined)
+  // Quem abriu a lista: sem devolver o foco, "Fechar lista" o larga na página.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null)
 
   const { command, cwd, accountId, providerId } = lookup
   useEffect(() => {
@@ -81,7 +83,10 @@ export function ResumeSessionPicker({ lookup, compact = false, onChoose, onClose
       <div>
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => {
+            opener?.focus()
+            onClose()
+          }}
           className="felixo-btn rounded-sm bg-black/25 px-1.5 py-0.5 text-zinc-100 hover:bg-black/40"
         >
           Fechar lista
