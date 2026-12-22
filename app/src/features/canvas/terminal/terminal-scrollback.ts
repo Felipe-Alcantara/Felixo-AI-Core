@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/i18n-store'
+import { getLocale, translate } from '../../i18n/i18n-store'
 /**
  * Política do buffer visual do xterm.
  *
@@ -112,7 +112,7 @@ export function describeTerminalScrollbackUsage(input: {
 }
 
 export function formatTerminalScrollbackLines(value: number): string {
-  return Math.max(0, Math.floor(value)).toLocaleString('pt-BR')
+  return Math.max(0, Math.floor(value)).toLocaleString(getLocale())
 }
 
 /**

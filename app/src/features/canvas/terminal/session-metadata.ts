@@ -2,7 +2,7 @@ import type { ProgramBlockKind } from './program-status'
 import type { SessionActivity } from './terminal-session-store'
 import type { AgentSessionReference } from '../services/agent-session'
 import type { PromptInsertion, PromptInsertionMetadata } from '../../shared/types/prompt-insertion'
-import { translate } from '../../i18n/i18n-store'
+import { getLocale, translate } from '../../i18n/i18n-store'
 
 export type SessionMetadata = {
   elementId: string
@@ -66,7 +66,7 @@ export function formatSessionStart(startedAt: number | undefined): string {
   if (startedAt == null || !Number.isFinite(startedAt)) {
     return translate('agentes.sessao.inicioIndisponivel')
   }
-  return new Date(startedAt).toLocaleString('pt-BR')
+  return new Date(startedAt).toLocaleString(getLocale())
 }
 
 /** O selo de quem parou esperando a pessoa. Sem `blockKind` (estado lido da tela) vale a aprovação. */

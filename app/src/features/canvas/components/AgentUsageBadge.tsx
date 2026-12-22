@@ -4,6 +4,7 @@ import { describeAccountPart, describeSessionPart, describeZapierActions, format
 import { useAgentUsage } from '../hooks/useAgentUsage'
 import { useI18n } from '../../i18n/useI18n'
 import type { MessageKey } from '../../i18n/messages.pt-BR'
+import { getLocale } from '../../i18n/i18n-store'
 
 const SOURCES: Record<string, MessageKey> = {
   'claude-statusline': 'agentes.uso.fonte.claude',
@@ -80,7 +81,7 @@ export function SessionUsageDetails({ nodeId, command, args }: { nodeId: string;
   if (providerId === 'terminal') return null
 
   const summary = describeSessionPart(reading, providerId, now)
-  const number = (value: number | null | undefined) => (value === null || value === undefined ? '—' : value.toLocaleString('pt-BR'))
+  const number = (value: number | null | undefined) => (value === null || value === undefined ? '—' : value.toLocaleString(getLocale()))
   const configured = configuredAgentModel(command, args)
   const rows: [string, string][] = []
   if (reading) {

@@ -11,7 +11,7 @@ import type {
   ClaudeApiEvent,
   ClaudeApiTranscriptEntry,
 } from '../../shared/types/claude-api'
-import { translate } from '../../i18n/i18n-store'
+import { getLocale, translate } from '../../i18n/i18n-store'
 
 export type ClaudeApiItem =
   | {
@@ -427,7 +427,7 @@ export function formatSessionList(
   if (sessions.length === 0) return translate('agentes.api.nenhumaAnterior')
   const lines = sessions.map((session, index) => {
     const date = new Date(session.updatedAt)
-    const when = Number.isNaN(date.getTime()) ? session.updatedAt : date.toLocaleString('pt-BR')
+    const when = Number.isNaN(date.getTime()) ? session.updatedAt : date.toLocaleString(getLocale())
     const mark = session.sessionId === currentId ? ' (atual)' : ''
     return `${index + 1}. ${when} · ${session.turns} msg · ${session.firstPrompt || translate('agentes.api.semTexto')}${mark}`
   })

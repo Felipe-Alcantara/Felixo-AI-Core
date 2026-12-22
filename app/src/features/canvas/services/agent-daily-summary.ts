@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/i18n-store'
+import { getLocale, translate } from '../../i18n/i18n-store'
 /** Resumo por pessoa do registro de sessões (electron/services/storage/agent-session-log-repository.cjs). */
 export type AgentDailySummaryData = {
   generatedAt: string
@@ -85,7 +85,7 @@ function coveredDays(from: string, to: string): Date[] {
 
 /** `22/12/2026` ou `21/12/2026 a 27/12/2026`. */
 export function periodLabel(from: string, to: string): string {
-  return coveredDays(from, to).map((day) => day.toLocaleDateString('pt-BR')).join(' a ')
+  return coveredDays(from, to).map((day) => day.toLocaleDateString(getLocale())).join(` ${translate('agentes.resumo.ate')} `)
 }
 
 /** Nome sugerido ao salvar: `registro-de-sessoes-2026-12-21-a-2026-12-27.csv`. */

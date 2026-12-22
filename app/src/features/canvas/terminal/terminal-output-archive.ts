@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/i18n-store'
+import { getLocale, translate } from '../../i18n/i18n-store'
 /**
  * Páginas do Histórico arquivado da gaveta: a saída inteira do PTY que o
  * processo principal guarda em disco por 14 dias (`pty-output-archive.cjs`).
@@ -113,5 +113,5 @@ export function describeArchiveView(view: ArchiveView | null): string {
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`
+  return `${(bytes / (1024 * 1024)).toLocaleString(getLocale(), { maximumFractionDigits: 1 })} MB`
 }

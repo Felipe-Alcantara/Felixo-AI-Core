@@ -1169,6 +1169,8 @@ export const AGENTES_PT = {
   'agentes.nuvem.escolhaProjeto': 'Escolha um projeto: o Claude por chave de API trabalha dentro de uma pasta.',
   'agentes.api.semChave': 'Esta conta está sem chave. Remova e crie de novo com a chave.',
   'agentes.api.tituloBloco': 'Claude (chave de API) · {projeto}',
+  'agentes.resumo.ate': 'a',
+  'agentes.orquestracao.titulo': 'Orquestração {index}/{length} · {title}',
 } as const
 
 export const AGENTES_EN: Record<keyof typeof AGENTES_PT, string> = {
@@ -2341,4 +2343,6 @@ export const AGENTES_EN: Record<keyof typeof AGENTES_PT, string> = {
   'agentes.nuvem.escolhaProjeto': 'Choose a project: Claude by API key works inside a folder.',
   'agentes.api.semChave': 'This account has no key. Remove it and create it again with the key.',
   'agentes.api.tituloBloco': 'Claude (API key) · {projeto}',
+  'agentes.resumo.ate': 'to',
+  'agentes.orquestracao.titulo': 'Orchestration {index}/{length} · {title}',
 }

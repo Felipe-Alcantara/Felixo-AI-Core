@@ -7,7 +7,7 @@ import {
   type AgentResumeCapability,
   type AgentResumeMethod,
 } from './agent-resume-capability'
-import { translate } from '../../i18n/i18n-store'
+import { getLocale, translate } from '../../i18n/i18n-store'
 
 export type AgentSessionReference = {
   version: 1
@@ -448,7 +448,7 @@ export function describeAgentResumeCapability(plan: AgentResumePlan): string {
  * a conversa foi vista e de que conta — sem ID nenhum.
  */
 export function describeAgentResumeTarget(reference: AgentSessionReference): string {
-  const when = new Date(reference.capturedAt).toLocaleString('pt-BR', {
+  const when = new Date(reference.capturedAt).toLocaleString(getLocale(), {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',

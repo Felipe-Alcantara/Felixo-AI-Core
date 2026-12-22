@@ -2,7 +2,7 @@
 // (`agent-schedule-service.cjs`); quem envia o pedido é o renderer, no clique.
 import type { SessionActivity } from '../terminal/terminal-session-api'
 import { isDirectOpeniaLaunch, isKnownAgentCommand } from './agent-launch-options'
-import { translate } from '../../i18n/i18n-store'
+import { getLocale, translate } from '../../i18n/i18n-store'
 
 export type AgentScheduleRun = {
   slotAt: number
@@ -66,7 +66,7 @@ export function scheduleRunBlocker(
 }
 
 export function formatScheduleTime(timestamp: number) {
-  return new Date(timestamp).toLocaleString('pt-BR', {
+  return new Date(timestamp).toLocaleString(getLocale(), {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
