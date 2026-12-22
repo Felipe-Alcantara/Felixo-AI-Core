@@ -964,7 +964,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Sem persistência (sem ponte do tutorial) o reset vale só na sessão, como na Ajuda',
       },
       {
-        locator: 'onClick={() => setConfirming(false)}',
+        locator: 'onClick={cancel}',
         kind: 'button',
         effect: 'Cancelar: fecha a confirmação sem redefinir nada',
         failure: 'sem falha própria',
