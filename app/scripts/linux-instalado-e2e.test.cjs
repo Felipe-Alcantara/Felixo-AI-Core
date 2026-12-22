@@ -7,7 +7,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const { analisarDesktop, listarProcessosPrincipais, lerAmbiente } = require('./linux-instalado-e2e.cjs')
+const { analisarDesktop, listarProcessosPrincipais, lerAmbiente, runtimeMaisNovo } = require('./linux-instalado-e2e.cjs')
 
 test('o .desktop com os tipos repetidos é acusado, e o certo passa', () => {
   const repetido = analisarDesktop('[Desktop Entry]\nMimeType=a/x;b/y;c/z;a/x;b/y;c/z;\n')
@@ -40,6 +40,11 @@ test('só o processo principal do AppImage conta, sem os filhos do Chromium nem 
     fs.mkdirSync(path.join(proc, 'self'))
 
     assert.deepEqual(listarProcessosPrincipais(proc).map((p) => p.pid).sort(), [10, 14])
+    // O ambiente do relançado se lê no `.AppImage` reaberto, o mais novo (e não no antigo).
+    processo(900, ['/r/Felixo.AppImage', '--no-sandbox'])
+    processo(1000, ['/r/Felixo.AppImage', '--no-sandbox'])
+    assert.equal(runtimeMaisNovo('/r/Felixo.AppImage', proc), 1000)
+    assert.equal(runtimeMaisNovo('/r/Outro.AppImage', proc), null)
     assert.equal(lerAmbiente(14, proc).get('FELIXO_GPU_ENV_SANITIZED'), '1')
     assert.equal(lerAmbiente(14, proc).has('__NV_PRIME_RENDER_OFFLOAD'), false)
   } finally {
