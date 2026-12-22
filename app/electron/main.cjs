@@ -1099,6 +1099,10 @@ app.whenReady().then(async () => {
   registerOpeniaIpcHandlers()
   registerCliAccountIpcHandlers({
     store: cliAccounts,
+    claudeEnv: (accountId) =>
+      accountId
+        ? createAccountCliEnv({ providerId: 'claude', profileEnv: cliAccounts.buildEnv(accountId, 'claude') })
+        : createCliEnv(),
     onChanged: (accountWithNewKey) => {
       agentUsageService.announceAccountsChanged()
       // Chave recém-guardada: "sem chave" sai da tela sem esperar o próximo Atualizar. A conta do Claude por

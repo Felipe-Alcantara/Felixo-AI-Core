@@ -2217,6 +2217,15 @@ verificado, por isso ficam fora do cartão. A criação real de sessão foi conf
 Windows: no Linux e no macOS os testes automáticos rodam no CI (inclusive a prova do shell
 POSIX), mas o roteiro manual ainda não foi executado.
 
+### Remote Control no bloco de terminal
+
+O estado vem da tela: `terminal/remote-control-detector.ts` procura, no começo de uma linha, o
+aviso "/remote-control is active · … https://claude.ai/code/session_…" (e os de queda ou recusa),
+e o cartão mostra "Remote Control ligado" e "Abrir no navegador" (`cloud-session:open`, que só
+abre links de sessão). `cli-accounts:claude-remote-control` diz só sim ou não para esconder a
+opção quando o ambiente ou o `settings.json` da conta tiram o Claude do login claude.ai. O texto
+da CLI é interno e pode mudar de versão: sem ele, some o botão e a linha segue a opção do bloco.
+
 ## Providers e contas
 
 Os providers entram por adapters e pelo registry de Terminal Adapters. A

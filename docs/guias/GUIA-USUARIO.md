@@ -466,7 +466,12 @@ tem com o que ser comparada e não é marcada.
   terminal do bloco. Exige login claude.ai (assinatura); contas por chave de API
   abrem o bloco de conversa e não usam isto. Cuidado: quem entrar na sua conta
   claude.ai dirige o agente com as permissões que ele tiver no PC, então ative
-  "Require trusted devices" na conta. O computador precisa ficar ligado e o
+  "Require trusted devices" na conta. A caixa também some quando o ambiente tira
+  o Claude do login claude.ai: `ANTHROPIC_BASE_URL` próprio, chave ou token no
+  ambiente ou no `settings.json`, Bedrock, Vertex ou Foundry. No cartão do bloco
+  aparece **Remote Control ligado** e, quando o Claude escreve o link da sessão
+  no terminal, o botão **Abrir no navegador**. A linha some se ele disser que a
+  conexão caiu ou foi recusada. O computador precisa ficar ligado e o
   processo vivo; retomar o bloco mantém a opção, e a mensagem digitada pelo
   celular aparece no histórico como se fosse do terminal.
   - Dá para **colar** (Ctrl+V) ou **soltar** imagens no campo da mensagem, até 10

@@ -479,7 +479,7 @@ export function AgentConfigFields({
                   </span>
                 </label>
               )}
-              {config.agent?.id === 'claude' && (
+              {config.remoteControlSupported && (
                 <label className="felixo-checkbox-field mb-3">
                   <input
                     type="checkbox"

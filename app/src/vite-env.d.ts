@@ -1440,6 +1440,8 @@ declare global {
           ok: boolean
           message?: string
         }>
+        /** `available: false` para chave de API ou endereço próprio; `''` é o Login do sistema. */
+        claudeRemoteControl?: (accountId: string) => Promise<CliInvokeResult & { available?: boolean }>
       }
       /**
        * Cadeia de contas (§2.5 do plano). Opcional: numa versão sem o serviço,

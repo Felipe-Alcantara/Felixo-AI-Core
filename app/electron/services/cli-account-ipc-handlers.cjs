@@ -2,7 +2,7 @@
 
 const { ipcMain } = require('electron')
 const { toErrorResult } = require('./ipc-result.cjs')
-const { supportsProfiles } = require('./cli-account-profiles.cjs')
+const { isClaudeRemoteControlAvailable, supportsProfiles } = require('./cli-account-profiles.cjs')
 const { logQaEvent } = require('./qa-logger.cjs')
 
 /** Teto de terminais aceitos numa confirmação; mais que isso é entrada torta. */
@@ -35,7 +35,23 @@ function readRemoveOptions(options) {
  * caminho da pasta de perfil nunca sai, porque a interface não tem o que fazer
  * com ele e expor caminho de credencial só cria oportunidade de vazamento.
  */
-function registerCliAccountIpcHandlers({ store, logEvent = logQaEvent, onChanged = () => {} } = {}) {
+function registerCliAccountIpcHandlers({
+  store,
+  logEvent = logQaEvent,
+  onChanged = () => {},
+  // Ambiente de um terminal Claude da conta (`null` = Login do sistema).
+  claudeEnv = () => process.env,
+} = {}) {
+  // Sai daqui só sim ou não: o ambiente, que pode ter chave, nunca vai para o renderer.
+  ipcMain.handle('cli-accounts:claude-remote-control', async (_event, accountId) => {
+    try {
+      const env = claudeEnv(typeof accountId === 'string' && accountId ? accountId : null)
+      return { ok: true, available: isClaudeRemoteControlAvailable(env) }
+    } catch (error) {
+      return toErrorResult(error, 'Não foi possível conferir o Remote Control desta conta.')
+    }
+  })
+
   ipcMain.handle('cli-accounts:list', async (_event, providerId) => {
     try {
       return {

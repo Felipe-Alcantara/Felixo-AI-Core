@@ -1,6 +1,7 @@
 'use strict'
 
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 
 /**
@@ -90,6 +91,41 @@ const CREDENCIAIS_HERDADAS = Object.freeze({
   ]),
   openia: Object.freeze([]),
 })
+
+/** Variáveis que tiram o Claude do login claude.ai, sem o qual não há Remote Control. */
+const SEM_REMOTE_CONTROL = Object.freeze([
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_AUTH_TOKEN',
+  'CLAUDE_CODE_OAUTH_TOKEN',
+  'CLAUDE_CODE_USE_BEDROCK',
+  'CLAUDE_CODE_USE_VERTEX',
+  'CLAUDE_CODE_USE_FOUNDRY',
+])
+
+/**
+ * O Remote Control só existe com login claude.ai falando direto com a API da
+ * Anthropic: chave, token longo, provedor de nuvem ou endereço próprio o
+ * desligam. `env` é o do terminal; como na CLI, o bloco `env` do
+ * settings.json da conta vale por cima dele.
+ */
+function isClaudeRemoteControlAvailable(env, { homeDir = os.homedir(), fileSystem = fs } = {}) {
+  let settings = {}
+  try {
+    const configDir = env.CLAUDE_CONFIG_DIR || path.join(homeDir, '.claude')
+    settings = JSON.parse(fileSystem.readFileSync(path.join(configDir, 'settings.json'), 'utf8')) ?? {}
+  } catch {
+    // Sem arquivo (ou ilegível): vale só o ambiente.
+  }
+  const efetivo = { ...env, ...settings.env }
+  const ligada = (nome) => Boolean(efetivo[nome]) && !['0', 'false'].includes(String(efetivo[nome]))
+  if (settings.apiKeyHelper || SEM_REMOTE_CONTROL.some(ligada)) return false
+  if (!efetivo.ANTHROPIC_BASE_URL) return true
+  try {
+    return new URL(efetivo.ANTHROPIC_BASE_URL).hostname === 'api.anthropic.com'
+  } catch {
+    return false
+  }
+}
 
 /**
  * Conta do Claude que entra por chave de API em vez de login.
@@ -332,6 +368,7 @@ module.exports = {
   ISOLATION,
   PROFILES_DIRNAME,
   applyProfileEnv,
+  isClaudeRemoteControlAvailable,
   buildAccountProcessEnv,
   buildProfileEnv,
   getInheritedCredentialNames,

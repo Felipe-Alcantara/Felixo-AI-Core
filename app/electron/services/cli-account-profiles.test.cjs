@@ -12,6 +12,7 @@ const {
   buildProfileEnv,
   getInheritedCredentialNames,
   getMirrorEntries,
+  isClaudeRemoteControlAvailable,
   getProfileDir,
   supportsProfiles,
   listPresentInheritedCredentialNames,
@@ -249,6 +250,34 @@ test('processo auxiliar de conta: com perfil tira as herdadas; login do sistema 
   )
   assert.deepEqual(buildAccountProcessEnv(base, { providerId: 'claude', profileEnv: {} }, 'linux'), base)
   assert.deepEqual(buildAccountProcessEnv(base, { providerId: 'claude' }, 'linux'), base)
+})
+
+test('Remote Control só com login claude.ai: chave, nuvem ou endereço próprio desligam', () => {
+  const arquivos = {}
+  const fileSystem = {
+    readFileSync: (file) => {
+      if (!(file in arquivos)) throw new Error('ENOENT')
+      return arquivos[file]
+    },
+  }
+  const pode = (env) => isClaudeRemoteControlAvailable(env, { homeDir: '/h', fileSystem })
+
+  assert.equal(pode({ PATH: '/usr/bin' }), true)
+  assert.equal(pode({ ANTHROPIC_BASE_URL: 'https://api.anthropic.com', CLAUDE_CODE_USE_VERTEX: '0' }), true)
+  assert.equal(pode({ ANTHROPIC_BASE_URL: 'https://gateway.exemplo/v1' }), false)
+  assert.equal(pode({ ANTHROPIC_BASE_URL: 'sem-esquema' }), false)
+  for (const nome of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CODE_USE_BEDROCK']) {
+    assert.equal(pode({ [nome]: '1' }), false, nome)
+  }
+
+  // O settings.json da pasta da conta também conta, e vale por cima do ambiente.
+  arquivos[path.join('/perfil', 'settings.json')] = JSON.stringify({ env: { ANTHROPIC_BASE_URL: 'https://proxy.exemplo' } })
+  assert.equal(pode({ CLAUDE_CONFIG_DIR: '/perfil' }), false)
+  assert.equal(pode({}), true, 'outra pasta não herda o settings da conta')
+  arquivos[path.join('/h', '.claude', 'settings.json')] = JSON.stringify({ apiKeyHelper: 'gera-chave' })
+  assert.equal(pode({}), false)
+  arquivos[path.join('/h', '.claude', 'settings.json')] = '{ quebrado'
+  assert.equal(pode({}), true)
 })
 
 describe('listPresentInheritedCredentialNames', () => {

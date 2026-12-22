@@ -1079,6 +1079,33 @@ export function useAgentConfig(
     }
   }, [cloudProject, cloudTask, name])
 
+  const selectedAccount = accounts.find((account) => account.id === accountId)
+  const isClaudeApi = agent?.id === 'claude' && isClaudeApiKeyAccount(selectedAccount)
+
+  // Conta que o main disse não servir ao Remote Control (chave de API ou endereço próprio).
+  // Na cadeia vale a conta recomendada pela prévia.
+  const remoteControlAccount = isChainSelection
+    ? (chainPreview?.status === 'ready' ? chainPreview.proposal.recommendedAccountId : null)
+    : accountId
+  const [remoteControlRefused, setRemoteControlRefused] = useState<string | null>(null)
+  useEffect(() => {
+    if (agentValue !== 'claude' || remoteControlAccount === null) return
+    let active = true
+    void window.felixo?.cliAccounts
+      ?.claudeRemoteControl?.(remoteControlAccount)
+      .then((result) => {
+        if (active && result.ok) setRemoteControlRefused(result.available ? null : remoteControlAccount)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [agentValue, remoteControlAccount])
+  const remoteControlSupported =
+    agent?.id === 'claude' &&
+    !isClaudeApi &&
+    (remoteControlRefused === null || remoteControlRefused !== remoteControlAccount)
+
   /** Traduz a configuração atual nas opções de abertura de um terminal. */
   const buildOptions = useCallback((): NewTerminalOptions => {
     const project = projects.find((item) => item.id === projectId)
@@ -1120,7 +1147,7 @@ export function useAgentConfig(
       yolo: yolo && presetAllowsYolo(activePreset),
       fast: fast && fastSupported,
       remoteControl:
-        remoteControl && agent.id === 'claude' ? customName || `Felixo · ${place}` : undefined,
+        remoteControl && remoteControlSupported ? customName || `Felixo · ${place}` : undefined,
       folders: agent.id === 'claude' ? folders : undefined,
     }
     if (agent.isLauncher) {
@@ -1195,14 +1222,13 @@ export function useAgentConfig(
     projectId,
     projects,
     remoteControl,
+    remoteControlSupported,
     folders,
     responsible,
     yolo,
   ])
 
   // Conta do Claude por chave de API: abre o bloco de conversa, não o terminal.
-  const selectedAccount = accounts.find((account) => account.id === accountId)
-  const isClaudeApi = agent?.id === 'claude' && isClaudeApiKeyAccount(selectedAccount)
   const claudeApiProject = projects.find((item) => item.id === projectId)
   const claudeApiIssue =
     isClaudeApi && !claudeApiProject?.path
@@ -1246,6 +1272,7 @@ export function useAgentConfig(
     fastSupported,
     remoteControl,
     setRemoteControl,
+    remoteControlSupported,
     folders,
     setFolders,
     presets: agentPresets,

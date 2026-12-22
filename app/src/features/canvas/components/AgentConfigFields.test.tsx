@@ -85,6 +85,22 @@ describe('AgentConfigFields (conta)', () => {
     expect(screen.getByRole('button', { name: 'Remover a conta "Trabalho"' })).toBeTruthy()
   })
 
+  it('esconde o Remote Control da conta que o main diz não servir', async () => {
+    const { cliAccounts } = pontes([{ id: 'a1', providerId: 'claude', label: 'Trabalho' }])
+    const claudeRemoteControl = vi.fn(async (id: string) => ({ ok: true, available: id !== 'a1' }))
+    Object.assign(cliAccounts, { claudeRemoteControl })
+    await montar()
+    const caixa = () => screen.queryByRole('checkbox', { name: /Acompanhar pelo celular/ })
+    await clicar(caixa()!)
+    expect(ultimaConfig?.buildOptions().args).toContain('--remote-control')
+
+    await escolher('Conta', /Trabalho/)
+
+    expect(claudeRemoteControl).toHaveBeenLastCalledWith('a1')
+    expect(caixa()).toBeNull()
+    expect(ultimaConfig?.buildOptions().args ?? []).not.toContain('--remote-control')
+  })
+
   describe('Criar conta', () => {
     it('"Nova conta…" abre o cadastro; sem nome o botão fica parado, e com nome cria e escolhe a conta nova', async () => {
       const { cliAccounts } = pontes([])

@@ -678,7 +678,7 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'terminal',
     owner: 'src/features/canvas/components/AgentConfigFields.tsx',
     states: {
-      normal: 'Nome, responsável (opcional; vai para o registro de sessões e o resumo do dia), preset, agente, conta, modelo, esforço, yolo, fast, arquivo de planejamento e projeto; com o Openia, interface, modelo e chave.',
+      normal: 'Nome, responsável (opcional; vai para o registro de sessões e o resumo do dia), preset, agente, conta, modelo, esforço, yolo, fast, arquivo de planejamento e projeto; com o Openia, interface, modelo e chave. No Claude, "Acompanhar pelo celular (Remote Control)" some para conta por chave de API, ANTHROPIC_BASE_URL próprio ou provedor de nuvem (cli-accounts:claude-remote-control).',
       loading: 'openiaLoading: selects do Openia com "Carregando interfaces…"; refreshing: ícone de atualizar girando.',
       pending: '"A cadeia está escolhendo a conta…" (aria-busy) até a prévia; "Salvando…", "Criando…" e "Removendo…" nos botões.',
       error: 'accountSelectionIssue em role="alert" (lista ilegível, conta salva ausente), openiaError, chainLaunchError, erroRemocao e erro do cadastro em vermelho.',
@@ -825,6 +825,7 @@ export const terminalSurfaces: InventoryElement[] = [
       'cli-accounts:create',
       'cli-accounts:remove',
       'cli-accounts:set-secret',
+      'cli-accounts:claude-remote-control',
       'openia:list-interfaces',
       'openia:list-models',
       'openia:key-status',

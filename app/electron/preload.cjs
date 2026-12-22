@@ -598,6 +598,7 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.invoke('cli-accounts:remove', accountId, options),
     rename: (params) => ipcRenderer.invoke('cli-accounts:rename', params),
     setSecret: (params) => ipcRenderer.invoke('cli-accounts:set-secret', params),
+    claudeRemoteControl: (accountId) => ipcRenderer.invoke('cli-accounts:claude-remote-control', accountId),
   },
   // Plugins e extensões das CLIs na pasta da conta. Alterar exige `confirmed: true`.
   cliPlugins: {
