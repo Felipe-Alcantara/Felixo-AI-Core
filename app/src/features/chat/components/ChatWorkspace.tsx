@@ -181,6 +181,9 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
   // debounce de 500ms, um streaming ainda chegando, a resposta de um save já em
   // voo — pode reescrever uma conversa que a pessoa acabou de excluir.
   const deletedChatSessionIdsRef = useRef<Set<string>>(new Set())
+  // A conversa aberta por último. Vinda da busca (antiga ou arquivada), ela não
+  // está em `sessions`, e sem ela o próximo save perderia a data de criação.
+  const openedSessionRef = useRef<ChatSession | null>(null)
   const chatHistoryLoadedRef = useRef(false)
   const orchestratorSettingsLoadedRef = useRef(false)
   const orchestratorSettingsUserEditedRef = useRef(false)
@@ -651,9 +654,9 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
       return
     }
 
-    const existingSession = sessionsRef.current.find(
-      (session) => session.id === chatSessionId,
-    )
+    const existingSession =
+      sessionsRef.current.find((session) => session.id === chatSessionId) ??
+      (openedSessionRef.current?.id === chatSessionId ? openedSessionRef.current : null)
     const session = createChatSessionFromMessages(
       chatSessionId,
       messagesToPersist,
@@ -712,6 +715,9 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
     clearOrchestrationStatus()
     resetConversationThread()
     activeChatSessionIdRef.current = session.id
+    openedSessionRef.current = session
+    // Reabrir pela busca uma conversa excluída nesta tela libera o save de novo.
+    deletedChatSessionIdsRef.current.delete(session.id)
     setMessages(session.messages.map((message) => ({ ...message, isStreaming: false })))
   }
 
@@ -721,7 +727,11 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
    * tela volta para um chat novo — sem salvar, senão o save a reativaria.
    */
   async function deleteSession(session: ChatSession) {
-    if (!window.confirm(`Excluir a conversa "${session.title}"?`)) {
+    if (
+      !window.confirm(
+        `Excluir a conversa "${session.title}"?\n\nEla sai da lista, mas fica arquivada neste computador e a busca ainda a encontra.`,
+      )
+    ) {
       return
     }
 

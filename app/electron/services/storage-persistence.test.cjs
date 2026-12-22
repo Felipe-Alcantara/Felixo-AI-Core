@@ -35,6 +35,9 @@ const {
   createChatHistoryRepository,
 } = require('./storage/chat-history-repository.cjs')
 const {
+  registerChatHistoryIpcHandlers,
+} = require('./chat-history-ipc-handlers.cjs')
+const {
   MESSAGE_STORAGE_TIERS,
   resolveMessageStorageTier,
   shouldCompactMessage,
@@ -360,6 +363,60 @@ test(
       assert.equal(repository.get('chat-archive'), null)
       assert.deepEqual(repository.list(), [])
       assert.equal(repository.list({ includeArchived: true }).length, 1)
+
+      database.close()
+    } finally {
+      removeTempDir(databaseDir)
+    }
+  },
+)
+
+test(
+  'a busca de chats passa do limite da lista e alcança as arquivadas',
+  sqliteTestOptions(),
+  async () => {
+    const databaseDir = createTempDir('felixo-storage-chats-search-')
+    const at = (second) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString()
+
+    try {
+      const database = createStorageDatabase({ databaseDir })
+      const repository = createChatHistoryRepository(database)
+      const save = (id, title, content, second) =>
+        repository.save({
+          id,
+          title,
+          createdAt: at(second),
+          updatedAt: at(second),
+          messages: [{ id: 1, role: 'user', content, createdAt: '10:00' }],
+        })
+
+      save('antiga', 'Conversa antiga', 'sobre o RELATÓRIO de maio', 0)
+      save('arquivada', 'Árvore de decisão', 'nada demais', 1)
+      for (let index = 0; index < 100; index += 1) {
+        save(`nova-${index}`, `Nova ${index}`, 'oi', 10 + index)
+      }
+      repository.delete('arquivada')
+
+      // A antiga está fora das 100 carregadas; a busca a acha pelo conteúdo,
+      // ignorando a caixa também nas letras acentuadas.
+      assert.equal(repository.list().some((chat) => chat.id === 'antiga'), false)
+      const handlers = new Map()
+      registerChatHistoryIpcHandlers({
+        database,
+        ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) },
+      })
+      const byContent = await handlers.get('chats:list')(null, { query: ' relatório ' })
+      assert.deepEqual(byContent.sessions.map((chat) => chat.id), ['antiga'])
+      assert.equal(byContent.sessions[0].archived, undefined)
+
+      // Arquivada volta marcada, pelo título, e depois das demais.
+      const byTitle = repository.list({ query: 'árvore' })
+      assert.deepEqual(byTitle.map((chat) => chat.id), ['arquivada'])
+      assert.equal(byTitle[0].archived, true)
+      assert.equal(repository.list({ query: 'a', limit: 200 }).at(-1).id, 'arquivada')
+
+      // O termo é texto, não padrão de LIKE.
+      assert.deepEqual(repository.list({ query: '%' }), [])
 
       database.close()
     } finally {

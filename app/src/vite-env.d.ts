@@ -1525,6 +1525,7 @@ declare global {
       chats?: {
         list: (params?: {
           limit?: number
+          query?: string
         }) => Promise<CliInvokeResult & { sessions?: unknown[] }>
         save: (session: ChatSession) => Promise<
           CliInvokeResult & { session?: unknown }

@@ -296,6 +296,8 @@ export type ChatSession = {
   messages: ChatMessage[]
   createdAt: string
   updatedAt: string
+  /** Excluída da lista: só chega pela busca. */
+  archived?: boolean
 }
 
 // Os tipos do Felixo System Design moram em shared/ (usados pelo canvas e pelo

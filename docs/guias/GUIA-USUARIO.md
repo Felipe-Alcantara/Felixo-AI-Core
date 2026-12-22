@@ -1057,11 +1057,18 @@ canvas (engrenagem no rodapé do rail), em **Configurações → Agentes**.
   consegue consultar as notas persistidas.
 - **Exportar:** exporte sessões de chat legadas em JSON compacto, Markdown ou
   texto simples.
+- **Achar uma conversa do chat legado:** abra **Pesquisar** na barra lateral do
+  chat. Sem termo, aparecem as 100 conversas mais recentes; ao digitar, a busca
+  olha o título e as mensagens de todas as guardadas no computador, inclusive as
+  mais antigas e as excluídas, que vêm por último e marcadas como **Arquivada**.
+  Abrir uma arquivada só para ler não muda nada; ela volta para **Recentes**
+  quando você envia uma mensagem nela. Aparecem até 100 resultados: se faltar a
+  que você quer, use um termo mais específico.
 - **Excluir uma conversa do chat legado:** passe o mouse (ou chegue com Tab) na
-  linha da conversa em **Recentes**, ou no painel **Pesquisar** para as mais
-  antigas, e clique na lixeira. Depois de confirmar, a conversa é arquivada no
-  banco local e some da lista. Se estava aberta, a tela volta para um chat novo.
-  Ainda não há como restaurá-la pela interface.
+  linha da conversa em **Recentes**, ou no painel **Pesquisar**, e clique na
+  lixeira. Depois de confirmar, a conversa é arquivada no banco local e some das
+  listas. Se estava aberta, a tela volta para um chat novo. Ela não é apagada: a
+  busca ainda a encontra.
 
 Para usar um arquivo de um projeto no canvas, a pasta precisa ter sido escolhida
 no seletor nativo de projetos. Caminhos digitados ou enviados por outro fluxo

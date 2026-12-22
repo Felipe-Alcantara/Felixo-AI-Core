@@ -4,8 +4,9 @@ const {
 } = require('./storage/chat-history-repository.cjs')
 
 /**
- * O renderer carrega as sessões inteiras por `chats:list`; não há leitura
- * avulsa de um chat pela ponte de IPC.
+ * O renderer carrega as sessões inteiras por `chats:list` (com `query`, é a
+ * busca em todas, inclusive as arquivadas); não há leitura avulsa de um chat
+ * pela ponte de IPC.
  *
  * @param {object} [options]
  * @param {object} options.database - Conexão SQLite do armazenamento.
@@ -21,6 +22,7 @@ function registerChatHistoryIpcHandlers(options = {}) {
         ok: true,
         sessions: repository.list({
           limit: params?.limit,
+          query: params?.query,
         }),
       }
     } catch (error) {

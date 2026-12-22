@@ -11,6 +11,26 @@ function createChatHistoryRepository(database) {
   return {
     list(options = {}) {
       const limit = normalizeLimit(options.limit)
+      const term = typeof options.query === 'string' ? options.query.trim().toLowerCase() : ''
+
+      // Busca: título e mensagens de todas as conversas, arquivadas por último.
+      if (term) {
+        // O `lower` e o `LIKE` do SQLite só ignoram caixa em ASCII ("Ó" ≠ "ó").
+        connection.function('felixo_lower', { deterministic: true }, (value) =>
+          String(value).toLowerCase(),
+        )
+
+        return connection
+          .prepare(
+            `SELECT * FROM chats
+             WHERE instr(felixo_lower(title), ?) > 0
+                OR id IN (SELECT chat_id FROM messages WHERE instr(felixo_lower(content), ?) > 0)
+             ORDER BY archived_at IS NOT NULL, updated_at DESC LIMIT ?`,
+          )
+          .all(term, term, limit)
+          .map((row) => mapChatRow(row, connection))
+      }
+
       const includeArchived = options.includeArchived === true
       const sql = includeArchived
         ? 'SELECT * FROM chats ORDER BY updated_at DESC LIMIT ?'
@@ -192,6 +212,7 @@ function mapChatRow(row, connection) {
     messages: listChatMessages(connection, row.id),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    ...(row.archived_at ? { archived: true } : {}),
   }
 }
 

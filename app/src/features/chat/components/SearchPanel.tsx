@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import type { ChatSession } from '../types'
 import { highlight, useSearchInputFocus, useSearchQuery } from '../../search/SearchControls'
+import { CHAT_SEARCH_LIMIT, searchChatSessionsInBackend } from '../services/chat-history-storage'
 import { DeleteSessionButton } from './DeleteSessionButton'
 
 type SearchPanelProps = {
@@ -9,7 +10,10 @@ type SearchPanelProps = {
   isOpen: boolean
   onClose: () => void
   onSelectSession: (session: ChatSession) => void
-  /** A busca é onde aparecem as conversas além das cinco de "Recentes". */
+  /**
+   * A busca é onde aparecem as conversas além das cinco de "Recentes"; ao
+   * digitar, também as que não foram carregadas e as arquivadas.
+   */
   onDeleteSession: (session: ChatSession) => void
 }
 
@@ -52,13 +56,55 @@ export function SearchPanel({
     onClose()
   }
 
-  const filtered = query.trim()
-    ? sessions.filter((s) => {
-        const q = query.toLowerCase()
-        if (s.title.toLowerCase().includes(q)) return true
-        return s.messages.some((m) => m.content.toLowerCase().includes(q))
-      })
-    : sessions
+  const term = query.trim()
+  // A resposta do banco para o termo; `sessions: null` = sem backend ou falhou.
+  const [search, setSearch] = useState<{
+    term: string
+    sessions: ChatSession[] | null
+    failed: boolean
+  } | null>(null)
+
+  // `sessions` entra para refazer a busca depois de excluir ou salvar.
+  useEffect(() => {
+    if (!isOpen || !term) return undefined
+
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      searchChatSessionsInBackend(term).then(
+        (found) => {
+          if (!cancelled) setSearch({ term, sessions: found, failed: false })
+        },
+        () => {
+          if (!cancelled) setSearch({ term, sessions: null, failed: true })
+        },
+      )
+    }, 200)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [isOpen, term, sessions])
+
+  const answer = search?.term === term ? search : null
+  // Enquanto o banco não responde (ou sem ele), filtra as já carregadas.
+  const filtered =
+    answer?.sessions ??
+    (term
+      ? sessions.filter((s) => {
+          const q = term.toLowerCase()
+          if (s.title.toLowerCase().includes(q)) return true
+          return s.messages.some((m) => m.content.toLowerCase().includes(q))
+        })
+      : sessions)
+
+  let status = ''
+  if (!term) status = 'Digite para buscar também nas conversas antigas e arquivadas.'
+  else if (!answer) status = 'Buscando em todas as conversas…'
+  else if (answer.failed) status = 'A busca completa falhou; só as conversas carregadas aparecem.'
+  else if (answer.sessions?.length === CHAT_SEARCH_LIMIT) {
+    status = `Só ${CHAT_SEARCH_LIMIT} resultados aparecem. Refine a busca.`
+  }
 
   return (
     // Fechado, o painel continua montado (para o fade) e só fica transparente:
@@ -101,14 +147,19 @@ export function SearchPanel({
       </div>
 
       <div className="flex-1 overflow-y-auto py-2">
+        <p role="status" className="px-4 pb-2 text-[11px] text-zinc-500 empty:pb-0">
+          {status}
+        </p>
         {filtered.length === 0 ? (
-          <p className="px-4 pt-6 text-center text-[12px] text-zinc-600">
-            {query ? 'Nenhum chat encontrado.' : 'Nenhum chat ainda.'}
-          </p>
+          (!term || answer) && (
+            <p className="px-4 pt-6 text-center text-[12px] text-zinc-600">
+              {term ? 'Nenhum chat encontrado.' : 'Nenhum chat ainda.'}
+            </p>
+          )
         ) : (
           filtered.map((session) => {
             const snippet = session.messages.find((m) => {
-              const q = query.toLowerCase()
+              const q = term.toLowerCase()
               return q && m.content.toLowerCase().includes(q)
             })?.content ?? session.messages[session.messages.length - 1]?.content ?? ''
 
@@ -125,15 +176,22 @@ export function SearchPanel({
                   className="felixo-btn flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-2.5 text-left"
                 >
                   <span className="text-[12px] font-medium text-zinc-300">
-                    {highlight(session.title, query)}
+                    {highlight(session.title, term)}
+                    {session.archived && (
+                      <span className="ml-1.5 rounded-sm border border-white/10 px-1 text-[10px] font-normal text-zinc-500">
+                        Arquivada
+                      </span>
+                    )}
                   </span>
                   {trimmedSnippet && (
                     <span className="text-[11px] text-zinc-600 leading-relaxed">
-                      {highlight(trimmedSnippet, query)}
+                      {highlight(trimmedSnippet, term)}
                     </span>
                   )}
                 </button>
-                <DeleteSessionButton session={session} onDelete={onDeleteSession} />
+                {!session.archived && (
+                  <DeleteSessionButton session={session} onDelete={onDeleteSession} />
+                )}
               </div>
             )
           })

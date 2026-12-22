@@ -18,6 +18,30 @@ export async function loadChatSessionsFromBackend(): Promise<ChatSession[] | nul
   }
 }
 
+/** Teto de resultados da busca no banco. */
+export const CHAT_SEARCH_LIMIT = 100
+
+/**
+ * Busca no banco inteiro: além das conversas carregadas e também nas
+ * arquivadas. `null` quando não há backend (modo web); falha vira erro, para a
+ * tela não dar a busca parcial como completa.
+ */
+export async function searchChatSessionsInBackend(
+  query: string,
+): Promise<ChatSession[] | null> {
+  if (!window.felixo?.chats?.list) {
+    return null
+  }
+
+  const result = await window.felixo.chats.list({ query, limit: CHAT_SEARCH_LIMIT })
+
+  if (!result.ok || !Array.isArray(result.sessions)) {
+    throw new Error(result.message)
+  }
+
+  return normalizeChatSessions(result.sessions)
+}
+
 export async function saveChatSessionToBackend(
   session: ChatSession,
 ): Promise<ChatSession | null> {
@@ -101,6 +125,15 @@ export function createChatSessionFromMessages(
     return null
   }
 
+  // Salvar desarquiva: abrir uma conversa arquivada só para ler não a salva,
+  // ela volta à lista quando ganha mensagem.
+  if (
+    existingSession?.archived &&
+    meaningfulMessages.length <= existingSession.messages.length
+  ) {
+    return null
+  }
+
   const now = new Date().toISOString()
 
   return {
@@ -147,6 +180,7 @@ function normalizeChatSession(session: unknown): ChatSession | null {
     messages: normalizeChatMessages(rawMessages),
     createdAt,
     updatedAt,
+    ...(rawSession.archived === true ? { archived: true } : {}),
   }
 }
 
