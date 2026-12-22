@@ -78,7 +78,7 @@ function getManagedCliPackageVersion({ providerId, layout, fileSystem = fs }) {
  * @param {string} [options.platformName]
  * @param {string} [options.arch]
  * @param {typeof fs} [options.fileSystem]
- * @returns {{ ok: boolean, requiredPackage: string | null, packagePath: string | null, reason?: string, message?: string }}
+ * @returns {{ ok: boolean, requiredPackage: string | null, packagePath: string | null, reason?: string, message?: string, detail?: string }}
  */
 function verifyManagedCliInstallation({
   providerId,
@@ -133,9 +133,10 @@ function verifyCliPackage({
         ok: false,
         requiredPackage,
         packagePath: hoistedPath,
-        // Preserve the wording emitted by @openai/codex so the person can search
-        // for the same failure outside the app and see the actionable reinstall.
-        message: `Missing optional dependency ${requiredPackage}. Reinstall Codex: ${CODEX_REINSTALL_COMMAND}`,
+        message: `A instalação veio sem o programa do Codex para este computador (${requiredPackage}).`,
+        // O texto que o próprio @openai/codex mostra: vai para o log, para quem procurar
+        // a mesma falha fora do app, e nunca para a tela.
+        detail: `Missing optional dependency ${requiredPackage}. Reinstall Codex: ${CODEX_REINSTALL_COMMAND}`,
       }
     }
   }

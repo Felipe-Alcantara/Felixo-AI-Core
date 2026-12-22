@@ -1015,7 +1015,7 @@ async function installAndVerifyManagedCli({
       message: `${firstVerification.message} A reinstalação automática falhou: ${retryResult.message}`,
       output: combineInstallOutput(
         firstResult.output,
-        firstVerification.message,
+        firstVerification.detail ?? firstVerification.message,
         retryResult.output,
       ),
     }
@@ -1047,9 +1047,9 @@ async function installAndVerifyManagedCli({
     message: `${secondVerification.message ?? firstVerification.message} A reinstalação automática terminou, mas a instalação continua incompleta.`,
     output: combineInstallOutput(
       firstResult.output,
-      firstVerification.message,
+      firstVerification.detail ?? firstVerification.message,
       retryResult.output,
-      secondVerification.message,
+      secondVerification.detail ?? secondVerification.message,
     ),
   }
 }

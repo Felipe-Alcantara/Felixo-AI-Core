@@ -118,6 +118,11 @@ test('detecta o pacote nativo do Codex ausente no Windows', () => {
     assert.equal(result.requiredPackage, '@openai/codex-win32-x64')
     assert.equal(
       result.message,
+      'A instalação veio sem o programa do Codex para este computador (@openai/codex-win32-x64).',
+    )
+    // O texto original do Codex continua disponível para o log.
+    assert.equal(
+      result.detail,
       `Missing optional dependency @openai/codex-win32-x64. Reinstall Codex: ${CODEX_REINSTALL_COMMAND}`,
     )
   } finally {

@@ -448,8 +448,9 @@ test(
 
       assert.equal(status.state, 'error')
       assert.equal(installed.length, 2)
-      assert.match(status.message, /Missing optional dependency @openai\/codex-win32-x64/)
-      assert.match(status.message, /npm install -g @openai\/codex@latest/)
+      assert.match(status.message, /^Não foi possível instalar: Codex CLI\. A instalação veio sem o programa do Codex/)
+      assert.match(status.message, /Confira a internet e clique em "Tentar de novo"\.$/)
+      assert.doesNotMatch(status.message, /Missing|Reinstall/)
       assert.match(
         status.clis.find((item) => item.id === 'codex').message,
         /instalação continua incompleta/,

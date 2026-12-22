@@ -261,13 +261,15 @@ describe('cli-auto-install-plan', () => {
       {
         name: 'Gemini CLI',
         state: 'failed',
-        message: 'Missing optional dependency @example/native. Reinstall a CLI.',
+        message: 'A instalação veio sem o programa.',
       },
     ])
 
     assert.equal(summary.state, 'error')
-    assert.match(summary.message, /Gemini CLI/)
-    assert.match(summary.message, /Missing optional dependency @example\/native/)
+    assert.equal(
+      summary.message,
+      'Não foi possível instalar: Gemini CLI. A instalação veio sem o programa. Confira a internet e clique em "Tentar de novo".',
+    )
   })
 
   it('stays quiet when there was nothing to install', () => {
