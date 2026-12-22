@@ -2589,6 +2589,20 @@ test('controle de fluxo: pausa e retoma o PTY uma vez por mudança, e o reanexo 
   assert.equal(manager.setFlowPaused('canvas:nao-existe', true), false)
 })
 
+test('controle de fluxo: fechado à força enquanto pausado, o resto da saída não chega ao renderer', () => {
+  const { fakePty, spawnPty } = createFakePty()
+  fakePty.pause = () => {}
+  const received = []
+  const manager = new PtyProcessManager({ spawnPty })
+  manager.spawn('canvas:fechado', { command: 'claude', onData: (data) => received.push(data) })
+  manager.setFlowPaused('canvas:fechado', true)
+
+  manager.kill('canvas:fechado', { force: true })
+  fakePty.dataListeners.forEach((listener) => listener('sobra'))
+
+  assert.deepEqual(received, [])
+})
+
 test('controle de fluxo: PTY sem pause (falso, ou já encerrado) ignora o pedido sem lançar', () => {
   const { fakePty, spawnPty } = createFakePty()
   const manager = new PtyProcessManager({ spawnPty })

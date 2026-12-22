@@ -1154,6 +1154,9 @@ class PtyProcessManager {
 
     if (options.force) {
       entry.killed = true
+      // Fechado com a saída parada: o resto que o node-pty ainda lê não vai para o
+      // bloco, nem para um terminal reaberto com o mesmo id.
+      if (entry.flowPaused) entry.onData = undefined
       this.safeKill(entry.ptyProcess, 'SIGKILL')
       this.cleanup(sessionId, entry.ptyProcess)
       return true
