@@ -106,13 +106,23 @@ constantes, pulsos permanentes, gradientes neon ou rede decorativa em excesso.
 ## App icon e favicon
 
 O empacotamento Electron usa `logos/png/felixo-cyber-cat-4096.png`. O
-electron-builder gera dele o `.ico`, o `.icns` e os PNG do Linux, com um tamanho
-próprio de 16 e de 32 px; conferidos em 21/12/2026, são iguais, pixel a pixel, a
-`favicon-16.png` e `favicon-32.png`. O HTML usa o SVG do app icon, com o export
-PNG de 32 px e o apple touch icon de 180 px como complementos. O
+electron-builder gera dele o `.ico` e o `.icns`, com um tamanho próprio de 16 e
+de 32 px; conferidos em 21/12/2026, são iguais, pixel a pixel, a
+`favicon-16.png` e `favicon-32.png`. No Linux ele não gera tamanhos: com um PNG
+só, o `.deb` instalava apenas o de 4096 px, que o tema de ícones não lê, e o
+lançador mostrava o ícone genérico. Por isso `build.linux.icon` aponta para
+`app/installer/icones-linux/`, cópias dos exports dedicados de 16 a 512 px
+(trocou a arte, troque as cópias junto). O HTML usa o SVG do app icon, com o
+export PNG de 32 px e o apple touch icon de 180 px como complementos. O
 `favicons/favicon.ico` leva os exports de 16 a 256 px e é o ícone da bandeja no
 Windows. Em escalas pequenas, usar os exports dedicados em vez de reduzir um PNG
 maior.
+
+Conferido em 22/12/2026 com o app instalado em máquinas do GitHub: barra de
+tarefas do Windows a 100% e barra de título, Dock do macOS 26 em 16, 32 e 64 px
+e lançador do Ubuntu 24.04 e 26.04 (grade e barra lateral), sem borrão. O macOS
+26 põe o desenho dentro de uma moldura cinza própria, porque a arte tem fundo
+transparente.
 
 ## Vitrine pública
 
