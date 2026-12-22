@@ -14,9 +14,41 @@
  * Closing the pseudo console already ends every process attached to it, so the
  * list never added anything. This module answers the helper's question locally:
  * the shell PID while the session is alive, and nothing once it has exited.
+ *
+ * `kill()` also ends the shell before returning. node-pty 1.1.0 keeps the ConPTY
+ * sessions in a native list that the watcher thread of each shell edits with no
+ * lock (`remove_pty_baton` in `conpty.cc`): two shells ending together corrupt it
+ * and the whole process dies (segfault), which closing several terminals at once
+ * did. node-pty 1.2.0-beta.13 added the lock; drop the wait after upgrading.
+ * shortcut: shells that end on their own at the same instant are not covered,
+ * only the upgrade covers them.
  */
 
 const WINDOWS = 'win32'
+const SHELL_END_LIMIT_MS = 500
+// Once the shell is dead, its watcher thread still has to take it off the list.
+const WATCHER_SETTLE_MS = 10
+
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/** Terminate the shell and block until it is gone. @returns {boolean} Whether it is. */
+function endShellNow(pid, { killProcess, sleep }) {
+  const deadline = Date.now() + SHELL_END_LIMIT_MS
+  try {
+    killProcess(pid)
+    while (Date.now() < deadline) {
+      killProcess(pid, 0)
+      sleep(1)
+    }
+    return false
+  } catch (error) {
+    if (error?.code !== 'ESRCH') return false
+    sleep(WATCHER_SETTLE_MS)
+    return true
+  }
+}
 
 /**
  * Replace the console-list helper of one Windows session. The method is a
@@ -26,10 +58,13 @@ const WINDOWS = 'win32'
  * silently.
  *
  * @param {object} session A node-pty `IPty`.
- * @param {{ platformName?: string }} [options]
+ * @param {{ platformName?: string, killProcess?: Function, sleep?: Function }} [options]
  * @returns {boolean} Whether the session was changed.
  */
-function answerConsoleListLocally(session, { platformName = process.platform } = {}) {
+function answerConsoleListLocally(
+  session,
+  { platformName = process.platform, killProcess = process.kill, sleep = sleepSync } = {},
+) {
   if (platformName !== WINDOWS) {
     return false
   }
@@ -46,10 +81,23 @@ function answerConsoleListLocally(session, { platformName = process.platform } =
     })
   }
 
-  agent._getConsoleProcessList = () => {
+  const livePid = () => {
     const shellPid = agent.innerPid ?? session.pid
-    const alive = !exited && Number.isInteger(shellPid) && shellPid > 0
-    return Promise.resolve(alive ? [shellPid] : [])
+    return !exited && Number.isInteger(shellPid) && shellPid > 0 ? shellPid : 0
+  }
+
+  // Read one tick later: by then `kill()` has ended the shell, whose pid must not be killed again.
+  agent._getConsoleProcessList = () => Promise.resolve().then(() => (livePid() ? [livePid()] : []))
+
+  // The agent's `kill()`, not the session's: node-pty defers the latter until the first output, and a
+  // shell ended before the pseudo console closes would leave the console open. winpty has no watcher.
+  if (agent._useConpty && typeof agent.kill === 'function') {
+    const kill = agent.kill.bind(agent)
+    agent.kill = () => {
+      const pid = livePid()
+      kill()
+      if (pid && endShellNow(pid, { killProcess, sleep })) exited = true
+    }
   }
   return true
 }
