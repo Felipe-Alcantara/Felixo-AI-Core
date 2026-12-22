@@ -18,6 +18,7 @@ compatibilidade com histórico legado.
 | [projeto/LAYOUT-SUPERFICIES.md](projeto/LAYOUT-SUPERFICIES.md) | Inventário de layout: quais superfícies redimensionam, em que eixo, mínimos e escala de z. |
 | [projeto/ROADMAP.md](projeto/ROADMAP.md) | Direção e próximos passos. |
 | [projeto/PLANO-TUTORIAL-CANVAS.md](projeto/PLANO-TUTORIAL-CANVAS.md) | Plano do tutorial do canvas, da Ajuda e das novidades: estado versionado no SQLite, gatilhos, UX acessível, automação e mapa de testes por aceite. |
+| [projeto/PLANO-PILOTO-TELEMETRIA-PERFORMANCE.md](projeto/PLANO-PILOTO-TELEMETRIA-PERFORMANCE.md) | Desenho (não implementado) do piloto opt-in do aviso de Modo Performance por carga: eventos, consentimento, retenção, amostra e critérios. |
 | [projeto/POLITICA-CONTAS.md](projeto/POLITICA-CONTAS.md) | Política da cadeia de contas: decisões do dono, classes de falha, elegibilidade, estratégias, espera, confirmação, isolamento de credenciais e privacidade. |
 | [projeto/PLANO-CADEIA-CONTAS.md](projeto/PLANO-CADEIA-CONTAS.md) | Plano de implementação da cadeia de contas: arquitetura em camadas, dados, máquina de estados, sequência de commits e mapa de testes. |
 | [projeto/ESPEC-AGENTE-NUVEM.md](projeto/ESPEC-AGENTE-NUVEM.md) | Especificação do bloco Agente na nuvem (`claude --cloud`): fatos medidos, decisão de arquitetura (nó próprio, não terminal), dados, serviço, invariantes de segurança e ajustes da implementação. |

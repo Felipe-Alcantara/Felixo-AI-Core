@@ -434,7 +434,10 @@ O próximo passo escolhido é desenhar um piloto opt-in que avalie contagens
 agregadas de exibição e resposta por faixa de carga. A amostra será voluntária
 e não deve ser tratada como representativa de toda a base. Este direcionamento
 cobre o desenho do piloto, não autoriza implementar coleta ou infraestrutura.
-Task de desenho do piloto (acompanhado no gestor de tarefas interno).
+
+O desenho está em [Piloto opt-in do aviso por carga](PLANO-PILOTO-TELEMETRIA-PERFORMANCE.md)
+(22/12/2026). A recomendação dele é não implementar enquanto não houver uso externo que
+gere amostra.
 
 ## Aceite desta política — status
 
@@ -456,5 +459,5 @@ Task de desenho do piloto (acompanhado no gestor de tarefas interno).
 2. Ativação automática do Performance Mode por carga (hoje só o scrollback
    adaptativo é automático; o resto da decoração exige toggle manual).
 3. Safe Mode pós-crash implementado; ver a seção correspondente acima.
-4. Desenhar o piloto telemetry opt-in de uso do Performance Mode para calibrar
-   recomendações por carga (acompanhado no gestor de tarefas interno).
+4. Decidir sobre o [piloto opt-in do aviso por carga](PLANO-PILOTO-TELEMETRIA-PERFORMANCE.md)
+   quando as condições de entrada dele forem atendidas (o desenho já existe).
