@@ -75,7 +75,7 @@ function createLinuxDock({ driver, emit = () => {}, tickMs = TICK_MS }) {
       // Minimizada pela própria barra de título: fica assim até o painel mudar.
       if (item.shown && item.settled && win.minimized) item.shown = false
       if (!item.shown || !origin) {
-        item.settled = false
+        Object.assign(item, { settled: false, tries: 0 })
         if (!win.minimized) await driver.hide(win)
         continue
       }

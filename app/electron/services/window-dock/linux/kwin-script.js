@@ -1,5 +1,5 @@
 // Roda dentro do KWin (não no Node), carregado por `drivers/kde.cjs`, que troca
-// __SERVICE__ pelo nome que o Felixo pegou no barramento. O script pergunta
+// o marcador abaixo pelo nome que o Felixo pegou no barramento. O script pergunta
 // "Proximo" e a resposta é o pedido; é o único jeito de um script do KWin ouvir.
 /* global workspace, callDBus */
 var SERVICE = '__SERVICE__'
