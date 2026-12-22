@@ -85,6 +85,20 @@ test('uma ação de cada vez: um segundo clique durante a instalação é recusa
   assert.deepEqual(await ipcMain.chamar('n8n:start'), { ok: true })
 })
 
+test('instalar repassa o progresso à tela e limpa a barra no fim, mesmo quando falha', async () => {
+  const ipcMain = ipcFalso()
+  const { janela, enviados } = janelaFalsa()
+  const service = {
+    install: async (_pedido, aoProgredir) => {
+      aoProgredir({ baixadoMb: 10, totalMb: 567 })
+      throw new Error('rede caiu')
+    },
+  }
+  registerN8nIpcHandlers({ keys: chaveFalsa(), ipcMain, getMainWindow: () => janela, profiles: perfisFalsos(), service })
+  assert.equal((await ipcMain.chamar('n8n:install', { confirmed: true })).ok, false)
+  assert.deepEqual(enviados, [['n8n:progress', { baixadoMb: 10, totalMb: 567 }], ['n8n:progress', null]])
+})
+
 test('abrir uma execução monta o endereço dela; id estranho cai na raiz', async () => {
   const ipcMain = ipcFalso()
   const { janela, enviados } = janelaFalsa()

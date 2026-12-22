@@ -6,7 +6,7 @@ import { SettingsHeader } from '../SettingsSection'
 import { closeSettings } from '../settings-events'
 import { AdvancedOptions } from './comum'
 import { N8nAgentesSection } from './N8nAgentes'
-import type { N8nActionResult, N8nStatus } from './n8n-types'
+import type { N8nActionResult, N8nProgress, N8nStatus } from './n8n-types'
 
 const ESTADO: Record<N8nStatus['estado'], string> = {
   'sem-docker': 'O Docker não está instalado neste computador.',
@@ -36,6 +36,7 @@ export function N8nSection() {
   const [url, setUrl] = useState('')
   const [chave, setChave] = useState('')
   const chaveId = useId()
+  const [progresso, setProgresso] = useState<N8nProgress | null>(null)
 
   const aplicar = useCallback((r: Awaited<ReturnType<NonNullable<typeof n8n>['status']>> | null) => {
     if (r?.ok && r.status) setStatus(r.status)
@@ -56,6 +57,17 @@ export function N8nSection() {
       cancelado = true
     }
   }, [n8n, aplicar])
+
+  // Vem do main, então a barra reaparece se a tela for reaberta no meio do download.
+  useEffect(
+    () =>
+      n8n?.onProgress((novo) => {
+        setProgresso(novo)
+        // Acabou (ou passou a baixar sem contagem): quem reabriu a tela não tem o resultado da ação.
+        if (!novo) n8n.status().catch(() => null).then(aplicar)
+      }),
+    [n8n, aplicar],
+  )
 
   // "Ligando" não é estado final: o n8n leva alguns segundos para responder ao /healthz.
   const ligando = status?.estado === 'ligando'
@@ -95,7 +107,8 @@ export function N8nSection() {
     closeSettings()
   }
 
-  const travado = ocupado !== null
+  const travado = ocupado !== null || progresso !== null
+  const baixouTudo = progresso !== null && progresso.baixadoMb >= progresso.totalMb
   const local = status?.modo === 'local'
   const remoto = status?.modo === 'remoto'
   const ligado = status?.estado === 'rodando' || status?.estado === 'ligando'
@@ -111,6 +124,30 @@ export function N8nSection() {
         {status ? (remoto ? `Conectado a ${status.url}. ${ESTADO[status.estado]}` : ESTADO[status.estado]) : 'Lendo…'}
         {ocupado && <span className="ml-1">{ocupado}</span>}
       </p>
+      {/* Fora do role="status": o leitor de tela não repete a cada MB. */}
+      {progresso && (
+        <div className="mt-2 text-xs text-zinc-400">
+          <p>
+            {baixouTudo
+              ? `Download concluído (${progresso.totalMb} MB). Preparando o n8n…`
+              : `${progresso.baixadoMb} de ${progresso.totalMb} MB baixados`}
+          </p>
+          <div
+            className="mt-1 h-1 overflow-hidden rounded-full bg-white/10"
+            role="progressbar"
+            aria-label="Download do n8n"
+            aria-valuenow={progresso.baixadoMb}
+            aria-valuemin={0}
+            aria-valuemax={progresso.totalMb}
+            aria-valuetext={`${progresso.baixadoMb} de ${progresso.totalMb} MB`}
+          >
+            <div
+              className="h-full rounded-full bg-(--f-core-active) transition-[width] duration-300"
+              style={{ width: `${Math.min(100, (progresso.baixadoMb / progresso.totalMb) * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
       {mensagem && (
         <p data-tone={mensagem.ok ? 'ok' : 'error'} className="felixo-settings-notice mt-2">
           {mensagem.texto}

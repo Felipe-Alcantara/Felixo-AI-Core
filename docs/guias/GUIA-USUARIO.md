@@ -1025,6 +1025,8 @@ tem. Fica em **Configurações → Integrações → Workflows do n8n**.
   e os workflows ficam no volume `felixo-n8n-data`. A telemetria do n8n vem desligada.
   O código dos nós Code roda num segundo contêiner, `felixo-n8n-runners`, separado
   das credenciais do n8n (são cerca de 567 MB de download ao todo).
+  Durante o download, uma barra mostra quantos MB já vieram (com o Docker em
+  outra máquina, por TCP ou SSH, a tela só avisa que está baixando).
 - **Instalou antes da separação dos nós Code?** Aparece o aviso **Separar os nós
   Code**: ele recria o contêiner do n8n (workflows e credenciais ficam no volume) e
   é o que libera os agentes do canvas a criar e editar workflows.

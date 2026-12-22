@@ -18,8 +18,8 @@
  *   versão, numa rede própria; o broker (5679) não ganha porta no computador. É o que libera os
  *   agentes a criar e editar workflows pelo MCP.
  *
- * Tudo que fala com o mundo é injetado (`runDocker`, `fetchHealth`, `store`), para o teste rodar
- * sem Docker nem rede.
+ * Tudo que fala com o mundo é injetado (`runDocker`, `puxarImagem`, `fetchHealth`, `store`), para o
+ * teste rodar sem Docker nem rede.
  */
 
 const crypto = require('node:crypto')
@@ -32,11 +32,13 @@ const N8N_VERSION = '2.49.9'
 const N8N_IMAGE = `docker.io/n8nio/n8n:${N8N_VERSION}`
 /** O runner precisa da mesma versão do n8n (doc de task runners). */
 const N8N_RUNNERS_IMAGE = `docker.io/n8nio/runners:${N8N_VERSION}`
-/**
- * Tamanho comprimido das imagens amd64 no Docker Hub (n8n 374.173.409 bytes; runners 192.667.680
- * bytes), para a tela avisar antes de baixar.
- */
-const N8N_IMAGE_MB = 374 + 193
+/** As imagens do app com o tamanho comprimido amd64 no Docker Hub, para a tela avisar antes de baixar. */
+const IMAGENS = [
+  { nome: N8N_IMAGE, bytes: 374_173_409 },
+  { nome: N8N_RUNNERS_IMAGE, bytes: 192_667_680 },
+]
+const TOTAL_BYTES = IMAGENS.reduce((soma, { bytes }) => soma + bytes, 0)
+const N8N_IMAGE_MB = Math.round(TOTAL_BYTES / 1e6)
 const N8N_CONTAINER = 'felixo-n8n'
 const N8N_RUNNERS_CONTAINER = 'felixo-n8n-runners'
 const N8N_NETWORK = 'felixo-n8n-net'
@@ -102,6 +104,8 @@ function normalizarUrl(bruta) {
  * @param {object} deps
  * @param {(args: string[], options: { timeoutMs: number }) => Promise<{ code: number, stdout?: string, stderr?: string }>} deps.runDocker
  *   Roda `docker` com os argumentos, sem shell. Lança com `code: 'ENOENT'` quando não há Docker.
+ * @param {ReturnType<typeof import('./n8n-pull.cjs').createN8nPull>} [deps.puxarImagem] - Baixa com
+ *   progresso; `false` (o padrão) cai no `docker pull`.
  * @param {(url: string) => Promise<boolean>} deps.fetchHealth - `true` se a URL respondeu 200.
  * @param {{ read: () => { modo?: string, url?: string }, write: (config: object) => void }} deps.store
  * @param {string} [deps.timezone] - Fuso do sistema, para os gatilhos de horário do n8n.
@@ -112,6 +116,7 @@ function normalizarUrl(bruta) {
  */
 function createN8nService({
   runDocker,
+  puxarImagem = async () => false,
   fetchHealth,
   store,
   timezone = 'UTC',
@@ -197,10 +202,31 @@ function createN8nService({
     }
   }
 
-  async function baixar() {
-    for (const imagemDoApp of [N8N_IMAGE, N8N_RUNNERS_IMAGE]) {
-      const pull = await docker(['pull', imagemDoApp], PULL_TIMEOUT_MS)
-      if (pull.code !== 0) return { ok: false, message: explicarFalha(pull, 'baixar o n8n') }
+  /** `aoProgredir` recebe `{ baixadoMb, totalMb }` das imagens somadas, ou `null` quando não há como saber. */
+  async function baixar(aoProgredir = () => {}) {
+    let prontos = 0
+    let ultimo = ''
+    const avisar = (baixado, total) => {
+      const progresso = { baixadoMb: Math.round(baixado / 1e6), totalMb: Math.round(total / 1e6) }
+      const chave = `${progresso.baixadoMb}/${progresso.totalMb}`
+      if (chave === ultimo) return
+      ultimo = chave
+      aoProgredir(progresso)
+    }
+    for (const { nome, bytes } of IMAGENS) {
+      const depois = TOTAL_BYTES - prontos - bytes
+      // O daemon anuncia o tamanho de cada camada só ao começá-la: até lá vale o tamanho conhecido.
+      const comProgresso = await puxarImagem(nome, ({ baixado, total }) =>
+        avisar(prontos + baixado, prontos + Math.max(bytes, total) + depois),
+      ).catch(() => false)
+      if (!comProgresso) {
+        ultimo = ''
+        aoProgredir(null)
+        const pull = await docker(['pull', nome], PULL_TIMEOUT_MS)
+        if (pull.code !== 0) return { ok: false, message: explicarFalha(pull, 'baixar o n8n') }
+      }
+      prontos += bytes
+      if (comProgresso) avisar(prontos, prontos + depois)
     }
     return { ok: true }
   }
@@ -243,7 +269,7 @@ function createN8nService({
     return null
   }
 
-  async function install(request) {
+  async function install(request, aoProgredir) {
     if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Confirme o download antes de instalar.', imagem }
     const semDocker = await exigirDockerPronto()
     if (semDocker) return { ok: false, message: semDocker }
@@ -252,7 +278,7 @@ function createN8nService({
       return { ok: false, message: `Já existe um n8n respondendo em ${LOCAL_URL}. Para usar esse, conecte a ele por URL.` }
     }
 
-    const baixado = await baixar()
+    const baixado = await baixar(aoProgredir)
     if (!baixado.ok) return baixado
     const criado = await criarConteineres('unless-stopped')
     if (!criado.ok) return criado
@@ -266,13 +292,13 @@ function createN8nService({
    * Instalação de antes dos runners: recria o contêiner do n8n em modo externo, com o mesmo volume
    * (workflows e credenciais ficam), e cria o runner. Mantém a escolha de iniciar com o computador.
    */
-  async function enableExternalRunners(request) {
+  async function enableExternalRunners(request, aoProgredir) {
     if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Confirme antes de recriar o contêiner.' }
     const semDocker = await exigirDockerPronto()
     if (semDocker) return { ok: false, message: semDocker }
     const atual = await lerConteiner()
     if (!atual) return { ok: false, message: 'O n8n do AI Core não está instalado.' }
-    const baixado = await baixar()
+    const baixado = await baixar(aoProgredir)
     if (!baixado.ok) return baixado
     const removido = await docker(['rm', '-f', N8N_CONTAINER, N8N_RUNNERS_CONTAINER])
     if (removido.code !== 0 && !/no such container/i.test(`${removido.stderr}${removido.stdout}`)) {

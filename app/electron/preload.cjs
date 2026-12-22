@@ -90,6 +90,11 @@ contextBridge.exposeInMainWorld('felixo', {
     status: () => ipcRenderer.invoke('n8n:status'),
     install: (request) => ipcRenderer.invoke('n8n:install', { confirmed: request?.confirmed === true }),
     enableExternalRunners: (request) => ipcRenderer.invoke('n8n:enable-runners', { confirmed: request?.confirmed === true }),
+    onProgress: (callback) => {
+      const handler = (_event, progresso) => callback(progresso)
+      ipcRenderer.on('n8n:progress', handler)
+      return () => ipcRenderer.removeListener('n8n:progress', handler)
+    },
     start: () => ipcRenderer.invoke('n8n:start'),
     stop: () => ipcRenderer.invoke('n8n:stop'),
     setAutostart: (ligado) => ipcRenderer.invoke('n8n:set-autostart', ligado === true),

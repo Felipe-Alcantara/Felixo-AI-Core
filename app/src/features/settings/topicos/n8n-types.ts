@@ -17,6 +17,9 @@ export type N8nStatus = {
 
 export type N8nActionResult = { ok: boolean; message?: string; needsConfirmation?: boolean }
 
+/** Quanto das imagens (n8n e runner somados) já está neste computador, em MB comprimidos. */
+export type N8nProgress = { baixadoMb: number; totalMb: number }
+
 /** Uma execução como o main devolve: só metadados e o erro já censurado. */
 export type N8nExecution = {
   id: string

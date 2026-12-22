@@ -60,9 +60,10 @@ function lojaFalsa(inicial = {}) {
 
 const TOKEN = 'a'.repeat(64)
 
-function servico({ docker = dockerPronto(), saude = async () => false, store = lojaFalsa(), ambiente = ambienteFalso() } = {}) {
+function servico({ docker = dockerPronto(), saude = async () => false, store = lojaFalsa(), ambiente = ambienteFalso(), puxarImagem } = {}) {
   return createN8nService({
     runDocker: docker.runDocker,
+    puxarImagem,
     fetchHealth: saude,
     store,
     timezone: 'America/Sao_Paulo',
@@ -119,6 +120,36 @@ test('instalar baixa a versão fixada e cria o contêiner só em 127.0.0.1, com 
   assert.ok(!run.some((arg) => /privileged/.test(arg)))
   assert.equal(run.at(-1), N8N_IMAGE)
   assert.equal(store.atual().modo, 'local')
+})
+
+test('o progresso soma as duas imagens em MB, sem repetir, e o `docker pull` não roda', async () => {
+  const docker = dockerPronto()
+  const vistos = []
+  const puxarImagem = async (imagem, aoBaixar) => {
+    if (imagem === N8N_IMAGE) {
+      aoBaixar({ baixado: 100_000_000, total: 100_000_000 })
+      aoBaixar({ baixado: 100_100_000, total: 200_000_000 })
+      aoBaixar({ baixado: 250_000_000, total: 374_000_000 })
+    }
+    return true
+  }
+  const r = await servico({ docker, puxarImagem }).install({ confirmed: true }, (p) => vistos.push(p))
+  assert.equal(r.ok, true, r.message)
+  assert.deepEqual(vistos, [100, 250, 374, 567].map((baixadoMb) => ({ baixadoMb, totalMb: 567 })))
+  assert.deepEqual(comando(docker.chamadas, 'pull'), [])
+})
+
+test('sem progresso (daemon remoto ou falha na API), cai no `docker pull` e a tela fica sem barra', async () => {
+  const docker = dockerPronto()
+  const vistos = []
+  const puxarImagem = async (imagem) => {
+    if (imagem === N8N_IMAGE) throw new Error('pipe fechado')
+    return false
+  }
+  const r = await servico({ docker, puxarImagem }).install({ confirmed: true }, (p) => vistos.push(p))
+  assert.equal(r.ok, true, r.message)
+  assert.deepEqual(comando(docker.chamadas, 'pull'), [['pull', N8N_IMAGE], ['pull', N8N_RUNNERS_IMAGE]])
+  assert.deepEqual(vistos, [null, null])
 })
 
 test('instalar separa os nós Code: runner externo na mesma versão, rede própria e nenhuma porta do broker no computador', async () => {

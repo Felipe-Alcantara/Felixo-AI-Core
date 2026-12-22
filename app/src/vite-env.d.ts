@@ -2,7 +2,7 @@
 
 import type { AgentDailySummaryData } from './features/canvas/services/agent-daily-summary'
 import type { AgentSchedule, AgentScheduleNotice } from './features/canvas/services/agent-schedule'
-import type { N8nActionResult, N8nExecutionsResult, N8nStatus } from './features/settings/topicos/n8n-types'
+import type { N8nActionResult, N8nExecutionsResult, N8nProgress, N8nStatus } from './features/settings/topicos/n8n-types'
 import type {
   AutomationDefinition,
   GitCommit,
@@ -512,6 +512,8 @@ declare global {
         status: () => Promise<{ ok: boolean; status?: N8nStatus; busy?: boolean; message?: string }>
         install: (request: { confirmed: boolean }) => Promise<N8nActionResult>
         enableExternalRunners: (request: { confirmed: boolean }) => Promise<N8nActionResult>
+        /** Download das imagens em andamento; `null` quando acaba. Devolve o cancelamento da inscrição. */
+        onProgress: (callback: (progresso: N8nProgress | null) => void) => () => void
         start: () => Promise<N8nActionResult>
         stop: () => Promise<N8nActionResult>
         setAutostart: (ligado: boolean) => Promise<N8nActionResult>

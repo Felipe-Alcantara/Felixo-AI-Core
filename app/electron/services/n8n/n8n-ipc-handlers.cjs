@@ -15,6 +15,7 @@ const { writeFileAtomically } = require('../../core/atomic-write.cjs')
 const { createCliEnv } = require('../cli-process-manager.cjs')
 const { BROWSER_OPEN_CHANNEL } = require('../agent-browser-ipc-handlers.cjs')
 const { createN8nService } = require('./n8n-service.cjs')
+const { createN8nPull } = require('./n8n-pull.cjs')
 const { createN8nApiClient } = require('./n8n-api-client.cjs')
 const { createN8nKeyStore } = require('./n8n-key-store.cjs')
 const { createN8nExecutionsService } = require('./n8n-executions-service.cjs')
@@ -23,6 +24,8 @@ const { instalarSkillsDoN8n, removerSkillsDoN8n, N8N_SKILLS_PASTA } = require('.
 
 /** Perfil do navegador interno onde o login do editor do n8n fica guardado. */
 const N8N_PROFILE_ID = 'n8n'
+/** Main → tela: `{ baixadoMb, totalMb }` durante o download das imagens; `null` quando acaba. */
+const N8N_PROGRESS_CHANNEL = 'n8n:progress'
 const HEALTH_TIMEOUT_MS = 5000
 
 /** `<userData>/addons/n8n/config.json`: modo (`nenhum`, `local`, `remoto`) e a URL da instância por URL. Sem segredos. */
@@ -96,6 +99,7 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
     service ??
     createN8nService({
       runDocker: runDockerCommand,
+      puxarImagem: createN8nPull({ runDocker: runDockerCommand }),
       fetchHealth,
       store: createN8nConfigStore({ userData }),
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
@@ -132,6 +136,19 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
     }
   }
 
+  const avisarProgresso = (progresso) => {
+    const janela = getMainWindow()
+    if (janela && !janela.isDestroyed()) janela.webContents.send(N8N_PROGRESS_CHANNEL, progresso)
+  }
+  /** Roda uma ação que baixa imagens e limpa a barra da tela no fim, tenha dado certo ou não. */
+  const comProgresso = async (acao) => {
+    try {
+      return await acao(avisarProgresso)
+    } finally {
+      avisarProgresso(null)
+    }
+  }
+
   ipcMain.handle('n8n:status', async () => {
     try {
       const status = await n8n.status()
@@ -140,9 +157,11 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
       return { ok: false, message: `Não foi possível ler o estado do n8n: ${String(error?.message ?? error).slice(0, 200)}` }
     }
   })
-  ipcMain.handle('n8n:install', exclusivo((request) => n8n.install({ confirmed: request?.confirmed === true })))
+  ipcMain.handle('n8n:install', exclusivo((request) =>
+    comProgresso((aoProgredir) => n8n.install({ confirmed: request?.confirmed === true }, aoProgredir))))
   ipcMain.handle('n8n:enable-runners', exclusivo(async (request) => {
-    const resultado = await n8n.enableExternalRunners({ confirmed: request?.confirmed === true })
+    const resultado = await comProgresso((aoProgredir) =>
+      n8n.enableExternalRunners({ confirmed: request?.confirmed === true }, aoProgredir))
     // Com os nós Code à parte, o cadastro de edição do MCP passa a existir (se já há token).
     if (resultado.ok) await mcp?.sincronizar()
     return resultado

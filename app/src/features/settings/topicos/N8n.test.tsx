@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { N8nSection } from './N8n'
-import type { N8nStatus } from './n8n-types'
+import type { N8nProgress, N8nStatus } from './n8n-types'
 
 const IMAGEM = { nome: 'docker.io/n8nio/n8n:2.49.9', versao: '2.49.9', tamanhoMb: 374 }
 
@@ -22,6 +22,7 @@ function ligar(status: Partial<N8nStatus>) {
     openEditor: vi.fn(async () => ({ ok: true })),
     setMcpToken: vi.fn(async () => ({ ok: true, message: 'Token salvo.' })),
     clearMcpToken: vi.fn(async () => ({ ok: true })),
+    onProgress: vi.fn<(callback: (progresso: N8nProgress | null) => void) => () => void>(() => () => {}),
   }
   const webviewProfiles = { list: vi.fn(async () => ({ ok: true, profiles: [{ id: 'n8n', name: 'n8n' }] })) }
   window.felixo = { n8n, webviewProfiles } as unknown as typeof window.felixo
@@ -98,6 +99,26 @@ describe('Workflows do n8n', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('durante o download mostra quanto já veio, numa barra, e some quando acaba', async () => {
+    const n8n = ligar({})
+    render(<N8nSection />)
+    await screen.findByRole('button', { name: 'Instalar o n8n' })
+    const avisar = n8n.onProgress.mock.calls[0][0]
+
+    act(() => avisar({ baixadoMb: 120, totalMb: 567 }))
+    expect(screen.getByText('120 de 567 MB baixados')).toBeTruthy()
+    expect(screen.getByRole('progressbar', { name: 'Download do n8n' }).getAttribute('aria-valuenow')).toBe('120')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar o n8n' }).disabled).toBe(true)
+
+    act(() => avisar({ baixadoMb: 567, totalMb: 567 }))
+    expect(screen.getByText('Download concluído (567 MB). Preparando o n8n…')).toBeTruthy()
+
+    const leituras = n8n.status.mock.calls.length
+    await act(async () => avisar(null))
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(n8n.status.mock.calls.length).toBe(leituras + 1)
   })
 
   it('instalação antiga, com os nós Code dentro do n8n: explica e só recria depois de confirmar', async () => {
