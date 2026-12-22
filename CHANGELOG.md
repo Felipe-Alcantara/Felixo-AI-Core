@@ -27,6 +27,13 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Canvas:** "Tirar do grupo" no botão direito do bloco, e atalhos e gestos visíveis nos próprios controles.
 - **Notion:** um interruptor em Configurações > Agentes entrega aos agentes novos as instruções de registro no Notion (desligado por padrão).
 - **Catálogo de MCPs:** explica por que o Fetch e o Google Flow não são oferecidos.
+- **Permissões:** o Chat e o painel do Orquestrador mostram o modo em vigor. O Claude também pode pedir permissão no Chat (a opção vem desmarcada), o pedido ganhou "Aprovar tudo desta sessão", e os presets do Claude têm "Parar nas ações de risco".
+- **Remote Control:** o cartão do bloco diz quando está ligado e abre a sessão no navegador.
+- **Lote pelo Notion:** marque várias tasks no bloco Tarefas Notion e use "Abrir lote" para abrir um agente para cada uma.
+- **Sessões de fora:** Limites e uso mostra, marcadas como "Externa", as sessões do Claude abertas fora do app.
+- **Assunto e motivo:** a gaveta e a lista Elementos dizem o assunto de cada agente e por que ele parou.
+- **Atalhos:** a lista da tecla ? traz todos os atalhos do app e os seus, e também abre pelo menu Ajuda.
+- **Arquivos .fxcanvas:** duplo clique abre o app e oferece importar aquele canvas, com confirmação.
 - **Também:** áudio e vídeo tocam no bloco de arquivo, um gerador monta prompts a partir do objetivo e do contexto, e a mesma mensagem pode ir para vários agentes de uma vez.
 
 ### Correções
@@ -57,6 +64,17 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - O leitor de tela lê os passos do tutorial e os avisos do cartão do terminal.
 - No Painel de Tarefas Notion, a marca "pasta local" muda na hora.
 - O erro ao abrir um arquivo de contexto não mostra mais o caminho da sua pasta de usuário.
+- Se o orquestrador bate o limite da conta no meio de uma tarefa, o Chat oferece trocar de conta e refaz só aquele passo. Os outros erros dele aparecem na hora.
+- Quando a espera do uso extra do Claude vence, a conta só volta a ser usada com o seu "Sim, pode usar".
+- "Passar responsabilidade" esconde também a senha que o agente quebrou em várias linhas, e o diagnóstico para o suporte não leva mais texto cru das ferramentas.
+- Quando um agente encerra, o painel avisa e mostra o botão Reiniciar. Relançar um preset traz o contexto de volta sem repetir o primeiro pedido.
+- Na revisão entre agentes, quem produziu o trabalho não aprova o próprio resultado.
+- No Windows, o coordenador consegue pedir agentes com o contexto completo de cada task.
+- Em janela estreita, a lista Elementos não tapa mais o botão Enquadrar, e a busca do topo não passa por cima do nome do app. O menu de perfil da Página Web fecha quando o canvas se move.
+- Tarefas Notion: abrir um cartão mostra todas as tarefas dele, e o bloco lembra que você desligou a sincronização automática.
+- Com o MCP do n8n em todo agente, as instruções oficiais do n8n vão junto.
+- Links com endereço internacional inválido são recusados também pelo processo principal.
+- Quando a saída de uma execução passa de 256 MB, a exportação avisa que o começo foi descartado.
 
 Ficaram de fora os ajustes internos de testes, de integração contínua e de release. Estão no `git log`.
 
