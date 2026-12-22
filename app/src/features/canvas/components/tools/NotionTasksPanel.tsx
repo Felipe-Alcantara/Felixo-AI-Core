@@ -1366,7 +1366,7 @@ export function NotionTasksPanel({
                       onClick={() => (activeCustomView ? setStatusTab({ viewId: activeCustomView.id, status: view.statusFilter }) : selectView(view.id))}
                     >
                       {view.name}{' '}
-                      <span className="tabular-nums text-zinc-500">{completeKey === dataScopeKey ? tabCounts[view.statusFilter].toLocaleString('pt-BR') : '…'}</span>
+                      <span className={`tabular-nums ${isActive ? 'font-semibold' : 'text-zinc-500'}`}>{completeKey === dataScopeKey ? tabCounts[view.statusFilter].toLocaleString('pt-BR') : '…'}</span>
                     </button>
                   )
                 })}
