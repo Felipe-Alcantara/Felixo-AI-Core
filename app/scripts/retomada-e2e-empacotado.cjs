@@ -233,10 +233,13 @@ async function principal() {
     await esperar('resumeFailure=expired na conversa ausente', falhaDoAusente, (f) => f?.reason === 'expired', 120_000)
     registrar('ausente: resumeFailure=expired persistida')
 
-    const texto = devtools(['text'])
-    for (const frase of ['A CLI não encontrou a conversa', 'A conversa nasceu em outra pasta', 'Retomada pelo ID indisponível nesta versão do Gemini CLI', 'A conta selecionada não existe mais']) {
-      if (!texto.includes(frase)) throw new Error(`faixa ausente na tela: "${frase}"`)
+    // A faixa do Gemini só sai depois que o app confere a versão das CLIs, o que no Windows demora mais.
+    const frases = ['A CLI não encontrou a conversa', 'A conversa nasceu em outra pasta', 'Retomada pelo ID indisponível nesta versão do Gemini CLI', 'A conta selecionada não existe mais']
+    const faltando = () => {
+      const texto = devtools(['text'])
+      return frases.filter((frase) => !texto.includes(frase))
     }
+    await esperar('as faixas de cada bloco na tela (o último valor é o que faltou)', faltando, (lista) => lista.length === 0, 120_000)
     registrar('faixas: ausente, projeto movido, Gemini e conta removida')
 
     // Codex, conversa ausente: mesma faixa, no bloco dele.
