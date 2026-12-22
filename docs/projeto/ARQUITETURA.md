@@ -2899,6 +2899,15 @@ hash contra o registry **antes** de instalar (implementado em 06/09/2026,
 commit `16dc4bc`); o SRI do cache do npm é uma segunda camada, sobre o
 artefato realmente baixado/servido, não uma duplicata da primeira.
 
+## Comando filho com prazo, cancelamento e árvore
+
+`electron/core/supervised-process.cjs` é o ciclo de vida de um comando que termina
+sozinho: nasce (líder de grupo no POSIX), guarda o fim da saída, vence o prazo,
+aceita `signal`, mata a árvore e resolve uma vez. Quem mata a árvore é quem resolve.
+`runBufferedCommand` (pip, script e consultas às CLIs) e a geração de imagem pelo
+Openia só traduzem o resultado. Comando novo usa esse módulo, não um `spawn` próprio.
+O `runCommand` do instalador do npm ainda tem a cópia dele.
+
 ## Instalação de CLI em andamento: Cancelar e fechar o app
 
 `electron/core/active-installs.cjs` guarda um `AbortController` por instalação em
