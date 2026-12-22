@@ -134,6 +134,7 @@ for cadastrada): nada é injetado, comportamento idêntico ao de hoje.
   deslogada / `gh` ausente.
 - **Remover:** confirmação que nomeia os terminais vivos na sessão (padrão do store), depois
   `gh auth logout --hostname github.com --user <login>` naquela pasta, depois apaga a pasta.
+  (Mudou em 22/12/2026: só apaga a pasta. Ver a correção em "Riscos".)
 
 ### Onde a pessoa mexe
 
@@ -244,6 +245,9 @@ em `.github/workflows/`, o que um agente faz com frequência.
   temporário, que `--insecure-storage` não toca o keyring nem no login nem no logout.
   A duplicata por `id` passa a ser conferida só entre sessões do app (não há mais conflito com o
   global).
+- **Correção (22/12/2026):** `gh auth logout` apaga a entrada do cofre por host e login mesmo
+  numa pasta que usou `--insecure-storage`, então sair no app deslogava o `gh` da pessoa na mesma
+  conta. "Sair desta conta" passou a só apagar a pasta. Medido por `app/scripts/gh-cofre-sonda.cjs`.
 - **Caminho do `gh` com espaço** (`C:\Program Files\GitHub CLI\gh.exe`) dentro do valor do helper:
   aspas obrigatórias; testar no Windows de verdade.
 - Isolamento `env-home` do Gemini espelha `.gitconfig`; como `GIT_CONFIG_*` vence arquivo, não
