@@ -7,6 +7,7 @@
 import type { Model, ReasoningEffort } from '../../shared/types/models'
 import { initialModels } from '../../chat/data/models'
 import { readShortcut } from './dictation'
+import { withReplyLanguage } from '../../i18n/reply-language'
 import { PRESET_CONTEXT_MAX, type AgentPreset } from './agent-preset'
 import { isQuickQuestionPreset } from './preset-launch'
 
@@ -117,7 +118,7 @@ export function buildQuickQuestionPrompt(
     partes.push(`## Conversa até aqui\n${previousTurns.map((t) => `Pergunta: ${t.question.trim()}\nResposta: ${t.answer.trim()}`).join('\n\n')}`)
   }
   partes.push(`## Pergunta\n${pergunta}`)
-  return partes.filter(Boolean).join('\n\n')
+  return withReplyLanguage(partes.filter(Boolean).join('\n\n'))
 }
 
 /** Pedaço de texto do streaming; um `streamItemId` novo (depois de uma ferramenta) abre parágrafo. */

@@ -87,6 +87,7 @@ import {
 } from '../../shared/types/prompt-insertion'
 import { useAutomations } from '../hooks/useAutomations'
 import { useNotes } from '../hooks/useNotes'
+import { withReplyLanguage } from '../../i18n/reply-language'
 import { useProjects } from '../hooks/useProjects'
 import { useProviderSwitchRequests } from '../hooks/useProviderSwitchRequests'
 import { useChatAccount } from '../hooks/useChatAccount'
@@ -779,7 +780,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
   function applyAutomation(automation: AutomationDefinition) {
     setInput((currentInput) => {
       const separator = currentInput.trim() ? '\n\n' : ''
-      return `${currentInput}${separator}${automation.prompt} `
+      return withReplyLanguage(`${currentInput}${separator}${automation.prompt} `)
     })
     setIsAutomationsOpen(false)
   }

@@ -6,6 +6,7 @@ import type {
 } from '../../shared/system-design/types'
 import { isSubmittedTerminalText, toSubmittedTerminalText } from '../terminal/terminal-input'
 import { buildSkillsManifestPrompt } from './skills-manifest'
+import { withReplyLanguage } from '../../i18n/reply-language'
 import type { CanvasSkill } from '../types'
 import {
   buildResumeFallbackNotice,
@@ -635,7 +636,7 @@ export function buildCanvasTerminalInitialText(
     sections.push(WORKFLOW_NOTION_PROMPT)
   }
 
-  const combined = sections.join('\n\n')
+  const combined = withReplyLanguage(sections.join('\n\n'))
   return existingPrompt && isSubmittedTerminalText(existingPrompt)
     ? toSubmittedTerminalText(combined)
     : combined

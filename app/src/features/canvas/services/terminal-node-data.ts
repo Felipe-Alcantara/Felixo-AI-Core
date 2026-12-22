@@ -10,6 +10,7 @@ import {
 } from './quality-standard-prompt'
 import { skillsForAgent } from './skills-manifest'
 import { toSubmittedTerminalText } from '../terminal/terminal-input'
+import { replyLanguageNote, withReplyLanguage } from '../../i18n/reply-language'
 import type { CanvasSkill } from '../types'
 
 /** Opções de um terminal novo, mais o pedido que ele herda numa passagem de responsabilidade. */
@@ -68,6 +69,8 @@ export function buildTerminalNodeData(
         options.handoffText,
         foldersInstruction,
         planningInstruction,
+        // No fim: a passagem precisa continuar começando pela abertura dela.
+        replyLanguageNote(),
       )
     : undefined
   // Na continuação da cadeia a pessoa pode desmarcar "pedir para o agente
@@ -80,7 +83,7 @@ export function buildTerminalNodeData(
   const preset = isContextAwareCommand && !options.handoffText ? options.preset : undefined
   const manifestSkills = preset?.skillsManifest === 'preset' ? availableSkills.filter((skill) => preset.skillIds.includes(skill.id)) : availableSkills
   const contextText = isContextAwareCommand && !handoffInstruction
-    ? composeTerminalInitialText(
+    ? withReplyLanguage(composeTerminalInitialText(
         quality.enabled
           ? buildCanvasTerminalInitialText(
               qualityPrompt,
@@ -97,7 +100,7 @@ export function buildTerminalNodeData(
         foldersInstruction,
         planningInstruction,
         preset?.catalogPrompt ? `${PRESET_CATALOG_MARKER}\n${preset.catalogPrompt}` : undefined,
-      )
+      ))
     : undefined
   // O pedido de abertura sai enviado, mas uma vez só: vai no campo que não é salvo no canvas.
   const request = preset?.firstRequest

@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AutomationDefinition } from '../../../shared/types/automations'
+import { setLocale } from '../../../i18n/i18n-store'
+import { ENGLISH_REPLY_NOTE } from '../../../i18n/reply-language'
 import { serializePromptMarkdown } from '../../services/prompt-markdown'
 import { PromptsPanel } from './PromptsPanel'
 
@@ -79,6 +81,22 @@ describe('PromptsPanel: prompts personalizados', () => {
     expect(linhas.get('meu')).toMatchObject({ scope: 'notion', prompt: 'texto novo' })
     abrir()
     expect(await topicoDe('meu')).toBe('Notion')
+  })
+
+  it('em inglês, o prompt inserido vai com o pedido para o agente responder em inglês', async () => {
+    montarBanco([prompt('meu')])
+    const onInsertPrompt = vi.fn(async () => 'sent' as const)
+    setLocale('en', null)
+    try {
+      render(<PromptsPanel onClose={() => {}} onInsertPrompt={onInsertPrompt} />)
+      await screen.findByDisplayValue('meu')
+      fireEvent.click(document.querySelector('[data-felixo-prompt-id="meu"] [data-felixo-prompt-insert]') as HTMLElement)
+      await waitFor(() => expect(onInsertPrompt).toHaveBeenCalledWith(
+        expect.objectContaining({ content: `${ENGLISH_REPLY_NOTE}\n\ntexto de meu` }),
+      ))
+    } finally {
+      setLocale('pt-BR', null)
+    }
   })
 
   it('fechar o app dentro do debounce grava a edição pendente', async () => {

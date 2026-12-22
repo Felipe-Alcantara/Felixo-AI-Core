@@ -1,5 +1,6 @@
 import type { CanvasSkill } from '../types'
 import { quotePromptPath } from './prompt-paths'
+import { withReplyLanguage } from '../../i18n/reply-language'
 
 /**
  * A canvas skill is just a pointer to a file. Activating it doesn't paste the
@@ -17,5 +18,5 @@ export function buildSkillActivationPrompt(skill: CanvasSkill): string {
   }
   // Sem Enter: a instrução fica na linha de entrada do agente para a pessoa
   // revisar, completar e enviar (decisão de 30/09/2026, como os prompts do catálogo).
-  return lines.join('\n')
+  return withReplyLanguage(lines.join('\n'))
 }

@@ -8,6 +8,7 @@ import { FelixoSelect, type FelixoSelectOption } from '../../../shared/component
 import { PromptDetailPanel } from './PromptDetailPanel'
 import { PromptGeneratorForm } from './PromptGeneratorForm'
 import { useI18n } from '../../../i18n/useI18n'
+import { withReplyLanguage } from '../../../i18n/reply-language'
 import { PromptImportPreview } from './PromptImportPreview'
 import { defaultAutomations } from '../../../shared/data/automations'
 import { loadAutomationsMigratingLocal } from '../../../chat/services/automation-storage'
@@ -194,12 +195,18 @@ export function PromptsPanel({
     ? defaultAutomations.find((preset) => preset.id === detailId) ?? null
     : null
 
+  // Tudo o que sai deste painel vai para um agente: leva o idioma de resposta.
+  const deliver = useCallback(
+    (insertion: PromptInsertion) => onInsertPrompt({ ...insertion, content: withReplyLanguage(insertion.content) }),
+    [onInsertPrompt],
+  )
+
   const insertPrompt = async (prompt: AutomationDefinition) => {
     setPendingId(prompt.id)
     let result: SkillActivationResult
     try {
       // Só digita, sem Enter: a pessoa revisa e envia.
-      result = await onInsertPrompt(createCatalogPromptInsertion(prompt, prompt.prompt, { autoSubmit: false }))
+      result = await deliver(createCatalogPromptInsertion(prompt, prompt.prompt, { autoSubmit: false }))
     } catch {
       // Rejeição (IPC, clipboard): é falha, com o aviso em vermelho, e não uma promessa solta.
       result = 'failed'
@@ -233,7 +240,7 @@ export function PromptsPanel({
     setPendingId('combined')
     let result: SkillActivationResult
     try {
-      result = await onInsertPrompt(combined)
+      result = await deliver(combined)
     } finally {
       setPendingId((id) => (id === 'combined' ? null : id))
     }
@@ -488,8 +495,8 @@ export function PromptsPanel({
   const sendGenerated = useCallback(
     (prompt: { name: string; content: string }) =>
       // Só digita, sem Enter, como o catálogo: a pessoa revisa e envia.
-      onInsertPrompt(createGeneratedPromptInsertion(prompt, { autoSubmit: false })),
-    [onInsertPrompt],
+      deliver(createGeneratedPromptInsertion(prompt, { autoSubmit: false })),
+    [deliver],
   )
 
   const saveGenerated = useCallback(

@@ -10,7 +10,7 @@ export const PT_BR = {
   'idioma.opcao.pt-BR': 'Português (Brasil)',
   'idioma.opcao.en': 'English',
   'idioma.parcial': 'Parcial',
-  'idioma.aviso': 'A tradução ainda cobre só parte do app: o resto continua em português.',
+  'idioma.aviso': 'A tradução ainda cobre só parte do app: o resto continua em português. Em inglês, o app pede aos agentes que respondam em inglês.',
 
   'autostart.titulo': 'Iniciar com o sistema',
   'autostart.descricao': 'Abre o Felixo automaticamente quando você liga o computador.',
