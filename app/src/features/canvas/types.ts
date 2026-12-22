@@ -335,6 +335,8 @@ export type NotionTasksNodeData = {
   label?: string
   notionConnectionId?: string
   notionDataSourceId?: string
+  /** Sincronização automática deste bloco; ausente = ligada. */
+  notionAutoSync?: boolean
 }
 
 /**

@@ -28,6 +28,11 @@ export function readNotionTasksSelection(data: unknown): NotionTasksSelection {
   }
 }
 
+/** Só `false` desliga a sincronização automática: bloco antigo ou campo inválido fica ligada. */
+export function readNotionAutoSync(data: unknown): boolean {
+  return (data as { notionAutoSync?: unknown } | null | undefined)?.notionAutoSync !== false
+}
+
 /**
  * O que gravar no bloco, ou `null`. Escolha pela metade (conexão trocada e a
  * lista de databases ainda chegando) não vale gravar: o próximo passo já

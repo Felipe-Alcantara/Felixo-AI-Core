@@ -11,7 +11,7 @@ import { ListTodo } from 'lucide-react'
 import { NodeHeader } from './NodeHeader'
 import { BlockErrorBoundary } from './BlockErrorBoundary'
 import { lazyRecarregavel } from './lazy-recarregavel'
-import { readNotionTasksSelection, type NotionTasksSelection, type NotionTasksSelectionPatch } from '../services/notion-tasks-selection'
+import { readNotionAutoSync, readNotionTasksSelection, type NotionTasksSelection, type NotionTasksSelectionPatch } from '../services/notion-tasks-selection'
 import type { NewTerminalOptions } from '../services/new-terminal-options'
 import type { NotionTasksNodeData } from '../types'
 
@@ -36,8 +36,8 @@ const notionTasksPanel = lazyRecarregavel(() =>
  * A lista não é uma janela flutuante: ela vive no grafo, pode ser arrastada,
  * redimensionada e reencontrada depois de reabrir o app. A configuração e as
  * ações continuam no mesmo conteúdo, mas o cabeçalho do bloco é o único
- * elemento responsável por movê-lo. A conexão e a database escolhidas ficam no
- * `data` do bloco, para cada bloco reabrir na sua.
+ * elemento responsável por movê-lo. A conexão, a database e a sincronização
+ * automática ficam no `data` do bloco, para cada bloco reabrir como estava.
  */
 export function NotionTasksNode({ id, data, selected }: NodeProps) {
   const { deleteElements } = useReactFlow()
@@ -71,7 +71,7 @@ export function NotionTasksNode({ id, data, selected }: NodeProps) {
                   </div>
                 }
               >
-                <Panel savedSelection={savedSelection} onSelectionChange={saveSelection} onSendToAgent={nodeData.onSendToAgent} onWriteTasks={nodeData.onWriteTasks} canvasProjects={nodeData.canvasProjects} />
+                <Panel savedSelection={savedSelection} onSelectionChange={saveSelection} savedAutoSync={readNotionAutoSync(nodeData)} onAutoSyncChange={(enabled) => nodeData.onDataChange?.(id, { notionAutoSync: enabled })} onSendToAgent={nodeData.onSendToAgent} onWriteTasks={nodeData.onWriteTasks} canvasProjects={nodeData.canvasProjects} />
               </Suspense>
             )
           }}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keepIfListed, readNotionTasksSelection, selectionPatch } from './notion-tasks-selection'
+import { keepIfListed, readNotionAutoSync, readNotionTasksSelection, selectionPatch } from './notion-tasks-selection'
 
 const connections = [{ id: 'conexao-a' }, { id: 'conexao-b' }]
 
@@ -28,6 +28,15 @@ describe('readNotionTasksSelection', () => {
     expect(readNotionTasksSelection({ label: 'Tarefas Notion' })).toEqual({ connectionId: '', dataSourceId: '' })
     expect(readNotionTasksSelection({ notionConnectionId: 42, notionDataSourceId: null })).toEqual({ connectionId: '', dataSourceId: '' })
     expect(readNotionTasksSelection(undefined)).toEqual({ connectionId: '', dataSourceId: '' })
+  })
+})
+
+describe('readNotionAutoSync', () => {
+  it('só desliga quando o bloco gravou false', () => {
+    expect(readNotionAutoSync({ notionAutoSync: false })).toBe(false)
+    for (const data of [{ notionAutoSync: true }, {}, { notionAutoSync: 'false' }, null, undefined]) {
+      expect(readNotionAutoSync(data)).toBe(true)
+    }
   })
 })
 

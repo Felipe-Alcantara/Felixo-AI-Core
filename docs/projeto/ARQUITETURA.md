@@ -93,7 +93,8 @@ concluídas.
 A conexão e a database que cada bloco mostra ficam no `data` do próprio nó
 (`notionConnectionId` e `notionDataSourceId`), gravado no canvas pelo
 `onDataChange` que o `CanvasView` injeta; dois blocos podem apontar para
-databases diferentes. Ao reabrir, a escolha só vale se ainda estiver na lista
+databases diferentes. A sincronização automática desligada também fica ali
+(`notionAutoSync: false`; bloco sem o campo abre ligado). Ao reabrir, a escolha só vale se ainda estiver na lista
 (`services/notion-tasks-selection.ts`): conexão removida ou database que sumiu
 volta para a primeira. A aba inicial segue `openingViewId`, a mesma regra da
 troca de database. O percentual do cartão é `progressPercent`: multiplica antes

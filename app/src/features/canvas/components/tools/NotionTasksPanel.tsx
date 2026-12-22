@@ -180,16 +180,21 @@ function SortableHeader({ column, label, sort, onSort }: SortableHeaderProps) {
  * mover, redimensionar e fechar pertencem ao bloco — aqui fica só a lista.
  * A conexão e a database escolhidas voltam do `data` do bloco (`savedSelection`)
  * e cada troca sobe por `onSelectionChange`, para o bloco reabrir onde estava.
+ * A sincronização automática segue o mesmo caminho (`savedAutoSync`).
  */
 export function NotionTasksPanel({
   savedSelection,
   onSelectionChange,
+  savedAutoSync = true,
+  onAutoSyncChange,
   onSendToAgent,
   onWriteTasks,
   canvasProjects,
 }: {
   savedSelection?: NotionTasksSelection
   onSelectionChange?: (patch: NotionTasksSelectionPatch) => void
+  savedAutoSync?: boolean
+  onAutoSyncChange?: (enabled: boolean) => void
   /** Abre um agente com a task (vem do bloco no canvas); ausente = sem o botão. */
   onSendToAgent?: (options: NewTerminalOptions) => void
   /** Abre o formulário do Agente com o Escritor de tasks neste database; ausente = sem o botão. */
@@ -246,7 +251,7 @@ export function NotionTasksPanel({
   // (20.000 linhas) e diz isso em `hasMore` — sem exibir, ordenar/filtrar
   // parecia "certo" enquanto só mostrava parte da tabela, sem aviso nenhum.
   const [hasMoreTasks, setHasMoreTasks] = useState(false)
-  const [autoSyncEnabled, setAutoSyncEnabled] = useState(true)
+  const [autoSyncEnabled, setAutoSyncEnabled] = useState(savedAutoSync)
   const [busy, setBusy] = useState(false)
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -1308,7 +1313,10 @@ export function NotionTasksPanel({
               <button
                 type="button"
                 className={`${iconButtonClass} ${autoSyncEnabled ? 'text-(--f-core-white-soft)' : ''}`}
-                onClick={() => setAutoSyncEnabled((value) => !value)}
+                onClick={() => {
+                  setAutoSyncEnabled(!autoSyncEnabled)
+                  onAutoSyncChange?.(!autoSyncEnabled)
+                }}
                 aria-pressed={autoSyncEnabled}
                 aria-label={autoSyncEnabled ? 'Desligar sincronização automática' : 'Ligar sincronização automática'}
                 title={autoSyncEnabled ? 'Sincronização automática ligada (1 min; 10 min em database grande) — clique para desligar' : 'Sincronização automática desligada — clique para ligar'}
