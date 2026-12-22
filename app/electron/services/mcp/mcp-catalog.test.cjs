@@ -403,7 +403,7 @@ test('entrada remota não instala nada e usa a url do server.json', async () => 
   const { catalog, chamadas, pastas } = montar()
   assert.deepEqual(await catalog.preparar('zernio'), { ok: true })
   const salvo = await catalog.concluir('zernio')
-  assert.equal(salvo.url, 'https://mcp.zernio.com/mcp')
+  assert.equal(salvo.url, 'https://mcp.zernio.com/v2/mcp')
   assert.equal(salvo.execucao, 'remoto')
   assert.deepEqual(salvo.segredos, [])
   assert.deepEqual(chamadas.instalar, [])
@@ -755,6 +755,41 @@ test('Slack: só o Claude recebe, com o cliente OAuth fixo, sem segredo em arqui
   const { oauth: _cliente, ...semCampo } = registry.list()[0]
   assert.deepEqual((await registry.save(semCampo)).oauth, oauth)
   assert.equal((await registry.save({ ...semCampo, url: 'https://exemplo.test/mcp' })).oauth, undefined)
+})
+
+test('Zernio: nenhum agente recebe a porta para o resto da API, o Claude pergunta antes de tudo e nada vai para as CLIs', async () => {
+  const { catalog, registry } = montar()
+  await catalog.preparar('zernio')
+  await catalog.concluir('zernio')
+  const [server] = registry.resolve(['zernio'])
+  assert.deepEqual([server.gravarNasClis, server.segredos, server.agentesSemSuporte], [false, [], undefined])
+
+  const claude = claudeInjection([server], 'sessao.json')
+  // Curinga, não lista: a ferramenta que o servidor criar amanhã já nasce perguntando.
+  assert.deepEqual(claude.perguntar, ['mcp__zernio__*'])
+  const codex = codexInjection([server]).args.join(' ')
+  const { excludeTools } = geminiServers([server]).mcpServers.zernio
+  // `call_operation` alcança anúncios, apagar perfil e o resto; `support_ask` é pago.
+  for (const tool of ['call_operation', 'support_ask']) {
+    assert.ok(claude.args.join(' ').includes(`mcp__zernio__${tool}`), `Claude ${tool}`)
+    assert.match(codex, new RegExp(`disabled_tools=.*"${tool}"`), `Codex ${tool}`)
+    assert.ok(excludeTools.includes(tool), `Gemini ${tool}`)
+  }
+  // Agendar continua entregue: é o que a pessoa instala a Zernio para fazer.
+  assert.equal(excludeTools.includes('create_post'), false)
+
+  const metodos = []
+  const entrada = JSON.parse(fs.readFileSync(path.join(getBundledMcpCatalogDir(), 'zernio.json'), 'utf8'))
+  const saude = await checkMcpHealth({
+    server,
+    saude: entrada.felixo.saude,
+    fetchImpl: async (_url, { body }) => {
+      metodos.push(JSON.parse(body).method)
+      return new Response(null, { status: 401 })
+    },
+  })
+  assert.equal(saude.precisaLogin, true)
+  assert.deepEqual(metodos, ['initialize'])
 })
 
 test('Zapier: nenhum agente liga ação nova, o Claude pergunta antes de tudo e o teste não chama ferramenta', async () => {

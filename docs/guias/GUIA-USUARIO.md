@@ -1659,6 +1659,39 @@ app, em porta diferente da do script, não é achado. O recurso é uma prévia d
 Storybook e as ferramentas podem mudar de versão para versão. Na conversa sem
 terminal ele não vai.
 
+#### Zernio (agendar posts em redes sociais)
+
+A **Zernio** liga o agente às suas redes (Instagram, TikTok, LinkedIn, YouTube e
+outras) pelo servidor oficial (`https://mcp.zernio.com/v2/mcp`), com login no
+navegador e sem chave. **Custo** (conferido em 22/12/2026): as 2 primeiras redes
+conectadas são grátis; da 3ª à 10ª, US$ 6 por rede por mês; depois o preço cai.
+Se você gerencia clientes, **use uma conta Zernio separada para o agente**: o
+acesso vale para a conta inteira.
+
+1. Crie a conta em <https://zernio.com> e conecte pelo menos uma rede.
+2. Em **Configurações → Integrações → Catálogo → Zernio**, siga **Ver e
+   instalar** até **Concluir**. O teste avisa que o servidor pede login: é o
+   esperado.
+3. Entre pelo agente: no **Claude**, `/mcp` → **zernio** → **Authenticate**; no
+   **Codex**, **Entrar pelo Codex** na linha da Zernio em **Meus MCPs**; no
+   **Gemini**, `/mcp auth zernio`.
+4. Use o preset **Social media: calendário da semana** (Claude) ou peça “liste
+   minhas redes conectadas e avise as desconectadas”.
+
+- **Confirmação:** no **Claude**, toda ferramenta da Zernio pergunta antes, mesmo
+  no yolo. O **Codex** sem yolo pergunta antes de escrever; em yolo, e o
+  **Gemini** em yolo, não perguntam. Agendar e publicar na hora usam a mesma
+  ferramenta: confira a data na pergunta e não use yolo.
+- **O que o agente não recebe**, em nenhuma CLI: `call_operation`, que alcança
+  anúncios, apagar perfis, fila de horários e o resto da API, e `support_ask`, que
+  é pago. Faça isso no site da Zernio.
+- O bloqueio e a confirmação valem só para este cadastro, não para o plugin
+  `zernio`, o conector do claude.ai ou um MCP que você mesmo cadastrou.
+- **Já tinha instalado a Zernio pelo catálogo?** Instale de novo: o endereço
+  antigo não tem essas travas e muda de ferramentas em 07/03/2027.
+- Para revogar, remova o acesso do agente no painel da Zernio e desinstale pelo
+  catálogo.
+
 #### Slack (conectar, ler e responder; só no Claude)
 
 O **Slack** usa o servidor oficial (`https://mcp.slack.com/mcp`), com login no
