@@ -1481,7 +1481,7 @@ export const nodeSurfaces: InventoryElement[] = [
     layer: 'overlay',
     owner: `${COMPONENTS}/NodeColorMenu.tsx`,
     states: {
-      normal: 'role="menu" "Cor da moldura" aberto no ponto do clique direito, com 6 cores em role="menuitemradio" e ✓ na cor ativa.',
+      normal: 'role="menu" "Cor da moldura" aberto no ponto do clique direito (perto da borda, recua até caber na janela), com 6 cores em role="menuitemradio" e ✓ na cor ativa.',
       disabled: '"Sem cor" quando o bloco não tem cor.',
     },
     controls: [
@@ -1518,11 +1518,6 @@ export const nodeSurfaces: InventoryElement[] = [
     dependsOn: ['readFrameColor / FRAME_COLORS / FRAME_COLOR_SWATCHES (frame-colors)', 'colorMenu e updateNodeData (CanvasView)', 'frameClassName (orderedNodes)'],
     tests: [{ file: 'src/features/canvas/components/focus-keyboard-a11y.test.ts' }, { file: 'scripts/canvas-smoke-teclado.cjs', check: 'checarTecladoDoMenuDeCor' }, unit(`${COMPONENTS}/frame-colors.test.ts`), smoke('checarElementosAbertosEmViewportsCriticos'), { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarMenuDeCorDentroDaJanela' }, smoke('checarCorDaMoldura')],
     gaps: [
-      {
-        what: 'Menu fixed no clientX/clientY sem limite à janela (NodeColorMenu.tsx:39-40): medido com o clique a 4 px das bordas direita e de baixo, o menu passa 172 px pela direita e 129 px por baixo, em 320, 768 e 1280 px (canvas-smoke-sobreposicoes.cjs → checarMenuDeCorDentroDaJanela). Defeito conhecido: o limite à janela fica para a task.',
-        risk: 'médio',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
       {
         what: 'O realce de notificação não lida é declarado depois da moldura no CSS e vence a cor escolhida; ainda não conferido numa janela real nem no smoke.',
         risk: 'baixo',

@@ -109,7 +109,7 @@ fora porque é bloqueante.
 
 ## Flyouts e menus (fixos, pequenos)
 
-`NodeColorMenu` (176 px), `WebviewProfileMenu` (208 px, com posição limitada à janela),
+`NodeColorMenu` (176 px) e `WebviewProfileMenu` (208 px), com posição limitada à janela,
 flyouts da barra (`toolbar-flyout.ts`), `TerminalMenu`. Não redimensionam; o risco aqui
 não é tamanho, é ficar fora da tela em janela estreita.
 

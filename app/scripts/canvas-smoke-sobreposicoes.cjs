@@ -43,7 +43,6 @@ const VIEWPORTS_DOS_RISCOS = [
  * diz exatamente qual caso medido já está confirmado como defeito.
  */
 const DEFEITOS_CONHECIDOS = [
-  { risco: 'menu-cor-moldura', tipo: 'fora-da-janela', task: TASK_SOBREPOSICOES },
   { risco: 'sidebar-expandida', tipo: 'faixa-do-canvas-curta', task: TASK_SOBREPOSICOES, when: (caso) => caso.width <= 320 },
   { risco: 'detalhes-e-ferramenta', tipo: 'detalhes-e-ferramenta-no-mesmo-lugar', task: TASK_SOBREPOSICOES },
   { risco: 'menu-perfil-acompanha-zoom', tipo: 'menu-nao-acompanha-o-zoom', task: TASK_SOBREPOSICOES },
