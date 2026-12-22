@@ -14,6 +14,7 @@ const {
   supportsProfiles,
 } = require('./cli-account-profiles.cjs')
 const { writeFileAtomically } = require('../core/atomic-write.cjs')
+const { cifraDisponivel, createEncryptedFile } = require('../core/encrypted-file.cjs')
 
 /**
  * As contas que a pessoa cadastrou, e a pasta de login de cada uma.
@@ -187,6 +188,7 @@ function createCliAccountStore({
 
   const storePath = path.join(userData, 'config', STORE_FILE)
   const secretsPath = path.join(userData, 'config', SECRETS_FILE)
+  const cofre = createEncryptedFile({ safeStorage, fileSystem, filePath: secretsPath })
   let accountAliases = Object.create(null)
 
   /**
@@ -400,59 +402,26 @@ function createCliAccountStore({
     return undefined
   }
 
-  function prepareDuplicateSecretMigration(groups) {
-    const openiaGroups = groups.filter((group) => usesSecret(group.canonical))
-    if (!safeStorage || openiaGroups.length === 0) {
-      return { cleanup: [] }
-    }
-
-    let secrets
+  /**
+   * Passa a chave de um id duplicado para o canônico e apaga as sobras, numa gravação só. Falhar não
+   * perde nada: o registro já guarda os apelidos, por onde a chave antiga continua sendo achada.
+   */
+  async function migrateDuplicateSecrets(groups) {
     try {
-      secrets = loadSecretsForWrite()
-    } catch {
-      return { cleanup: [] }
-    }
-
-    const cleanup = []
-    let changed = false
-
-    for (const group of openiaGroups) {
-      let canonicalReady = hasSecretValue(secrets[group.canonical.id])
-      for (const duplicateId of group.duplicateIds) {
-        if (!canonicalReady && hasSecretValue(secrets[duplicateId])) {
-          secrets[group.canonical.id] = secrets[duplicateId]
-          canonicalReady = true
-          changed = true
-        }
-      }
-
-      if (canonicalReady) {
-        cleanup.push({ canonicalId: group.canonical.id, duplicateIds: group.duplicateIds })
-      }
-    }
-
-    if (changed) {
-      try {
-        writeSecrets(secrets)
-      } catch {
-        return { cleanup: [] }
-      }
-    }
-
-    return { cleanup }
-  }
-
-  function cleanupDuplicateSecrets(cleanup) {
-    if (!safeStorage || cleanup.length === 0) {
-      return
-    }
-
-    try {
-      const secrets = loadSecretsForWrite()
+      const secrets = await loadSecretsForWrite()
       let changed = false
 
-      for (const group of cleanup) {
-        if (!hasSecretValue(secrets[group.canonicalId])) {
+      for (const group of groups) {
+        for (const duplicateId of group.duplicateIds) {
+          if (!hasSecretValue(secrets[group.canonical.id])) {
+            if (!hasSecretValue(secrets[duplicateId])) {
+              continue
+            }
+            secrets[group.canonical.id] = secrets[duplicateId]
+            changed = true
+          }
+        }
+        if (!hasSecretValue(secrets[group.canonical.id])) {
           continue
         }
         for (const duplicateId of group.duplicateIds) {
@@ -464,18 +433,19 @@ function createCliAccountStore({
       }
 
       if (changed) {
-        writeSecrets(secrets)
+        await writeSecrets(secrets)
       }
     } catch {}
   }
 
+  /** @returns grupos cujas chaves ainda precisam ser levadas para o id canônico. */
   function migrateStoredDuplicates() {
     let document
     try {
       document = readStoreDocument()
     } catch (error) {
       if (error?.code === STORE_UNREADABLE_CODE) {
-        return
+        return []
       }
       throw error
     }
@@ -486,7 +456,7 @@ function createCliAccountStore({
 
     if (!accountsChanged && !aliasesChanged && migration.groups.length === 0) {
       accountAliases = migration.aliases
-      return
+      return []
     }
 
     for (const group of migration.groups) {
@@ -495,12 +465,10 @@ function createCliAccountStore({
       }
     }
 
-    const secretMigration = prepareDuplicateSecretMigration(migration.groups)
-
     try {
       writeStore(migration.accounts, migration.aliases)
     } catch {
-      return
+      return []
     }
 
     for (const group of migration.groups) {
@@ -517,7 +485,7 @@ function createCliAccountStore({
       }
     }
 
-    cleanupDuplicateSecrets(secretMigration.cleanup)
+    return migration.groups.filter((group) => usesSecret(group.canonical))
   }
 
   function legacyAccountIdsFor(accountId) {
@@ -804,9 +772,23 @@ function createCliAccountStore({
    *
    * @param {string} accountId
    * @param {{ confirmed?: boolean, acknowledgedSessionIds?: string[] }} [options]
-   * @returns {{ removed: boolean, requiresConfirmation?: true, sessions: Array<{ sessionId: string, cwd: string, startedAt: number | null }>, chainCleaned?: boolean }}
+   * @returns {Promise<{ removed: boolean, requiresConfirmation?: true, sessions: Array<{ sessionId: string, cwd: string, startedAt: number | null }>, chainCleaned?: boolean }>}
    */
-  function remove(accountId, { confirmed = false, acknowledgedSessionIds = [] } = {}) {
+  function remove(accountId, options) {
+    return cofre.emFila(() => removeInTurn(accountId, options))
+  }
+
+  async function removeInTurn(accountId, { confirmed = false, acknowledgedSessionIds = [] } = {}) {
+    // Só o Openia e o Claude por chave de API têm chave. Com o arquivo de
+    // chaves ilegível, recusa antes de mexer em qualquer coisa: esquecer a
+    // chave regravaria o arquivo sem as das outras contas. Vem antes de tudo,
+    // para os terminais serem contados e a pasta apagada sem espera no meio.
+    const alvo = findAccount(accountId)
+    const hasSecret = Boolean(safeStorage) && Boolean(alvo) && usesSecret(alvo)
+    if (confirmed === true && hasSecret) {
+      await loadSecretsForWrite()
+    }
+
     const accounts = readStore()
     const resolvedId = resolveAccountIdAlias(accountId, accountAliases)
     const account = accounts.find((item) => item.id === resolvedId)
@@ -820,14 +802,6 @@ function createCliAccountStore({
 
     if (confirmed !== true || sessions.some((session) => !acknowledged.has(session.sessionId))) {
       return { removed: false, requiresConfirmation: true, sessions }
-    }
-
-    // Só o Openia e o Claude por chave de API têm chave. Com o arquivo de
-    // chaves ilegível, recusa antes de mexer em qualquer coisa: esquecer a
-    // chave regravaria o arquivo sem as das outras contas.
-    const hasSecret = usesSecret(account) && Boolean(safeStorage)
-    if (hasSecret) {
-      loadSecretsForWrite()
     }
 
     try {
@@ -846,12 +820,14 @@ function createCliAccountStore({
     }
 
     if (hasSecret) {
-      forgetSecret(account.id)
+      await forgetSecretInTurn(account.id)
     }
+    // Relido: uma conta pode ter sido criada ou renomeada enquanto a chave era gravada.
+    const atuais = readStore()
     const aliases = Object.fromEntries(
       Object.entries(accountAliases).filter(([, target]) => target !== account.id),
     )
-    writeStore(accounts.filter((item) => item.id !== account.id), aliases)
+    writeStore(atuais.filter((item) => item.id !== account.id), aliases)
 
     return { removed: true, sessions, chainCleaned: forgetInChain(account.id) }
   }
@@ -967,21 +943,14 @@ function createCliAccountStore({
    * próxima gravação regravar o arquivo só com a chave nova, apagando as das
    * outras contas — a mesma proteção que o registro já tem.
    */
-  function loadSecretsForWrite() {
-    let encrypted
+  async function loadSecretsForWrite() {
+    let parsed
     try {
-      encrypted = fileSystem.readFileSync(secretsPath)
+      parsed = JSON.parse(await cofre.carregar())
     } catch (error) {
       if (error?.code === 'ENOENT') {
         return {}
       }
-      throw createSecretsUnreadableError()
-    }
-
-    let parsed
-    try {
-      parsed = JSON.parse(safeStorage.decryptString(encrypted))
-    } catch {
       throw createSecretsUnreadableError()
     }
 
@@ -1003,7 +972,8 @@ function createCliAccountStore({
     }
 
     try {
-      return loadSecretsForWrite()
+      const parsed = JSON.parse(cofre.ler())
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
     } catch {
       return {}
     }
@@ -1041,21 +1011,12 @@ function createCliAccountStore({
     return account?.providerId === 'openia' || isClaudeApiKeyAccount(account) || isGeminiKeyAccount(account)
   }
 
-  function writeSecrets(secrets) {
+  async function writeSecrets(secrets) {
     // Mesma escrita atômica do registro: um arquivo cifrado pela metade não
     // decifra, e a próxima chave gravada apagaria a das outras contas.
-    const anteriores = mirror ? segredosAtuais() : {}
-    writeFileAtomically(fileSystem, secretsPath, safeStorage.encryptString(JSON.stringify(secrets)))
-    mirror?.(anteriores, secrets)
-  }
-
-  /** O que o arquivo guarda agora, para a cópia no cofre do sistema; ilegível conta como nada a comparar. */
-  function segredosAtuais() {
-    try {
-      return readSecrets()
-    } catch {
-      return {}
-    }
+    const anteriores = mirror ? readSecrets() : {}
+    await cofre.gravar(JSON.stringify(secrets))
+    await mirror?.(anteriores, secrets)
   }
 
   /**
@@ -1065,9 +1026,9 @@ function createCliAccountStore({
    * chave de API gravada assim está, na prática, em texto — melhor recusar e
    * explicar do que dar a impressão de que está protegida.
    */
-  function canStoreSecret() {
+  async function canStoreSecret() {
     // `basic_text` é o nome atual (Electron recente) do armazenamento sem
-    // chaveiro, e nele `isEncryptionAvailable()` já é falso: o backend vem antes.
+    // chaveiro: o backend vem antes.
     try {
       const backend = safeStorage?.getSelectedStorageBackend?.()
       if (backend === 'basic' || backend === 'basic_text') {
@@ -1078,10 +1039,10 @@ function createCliAccountStore({
         }
       }
     } catch {
-      // Plataforma sem esse método: o isEncryptionAvailable abaixo responde.
+      // Plataforma sem esse método: o cifraDisponivel abaixo responde.
     }
 
-    if (!safeStorage?.isEncryptionAvailable?.()) {
+    if (!(await cifraDisponivel(safeStorage))) {
       return { ok: false, reason: 'O sistema não oferece armazenamento cifrado.' }
     }
 
@@ -1089,12 +1050,16 @@ function createCliAccountStore({
   }
 
   function setSecret(accountId, secret) {
+    return cofre.emFila(() => setSecretInTurn(accountId, secret))
+  }
+
+  async function setSecretInTurn(accountId, secret) {
     const account = findAccount(typeof accountId === 'string' ? accountId.trim() : '')
     if (!account || !usesSecret(account)) {
       throw new Error('A conta não existe ou não guarda chave.')
     }
 
-    const permitido = canStoreSecret()
+    const permitido = await canStoreSecret()
 
     if (!permitido.ok) {
       throw new Error(permitido.reason)
@@ -1108,15 +1073,19 @@ function createCliAccountStore({
       throw new Error('A chave da conta é longa demais.')
     }
 
-    writeSecrets({ ...loadSecretsForWrite(), [account.id]: secret.trim() })
+    await writeSecrets({ ...(await loadSecretsForWrite()), [account.id]: secret.trim() })
   }
 
   function forgetSecret(accountId) {
+    return cofre.emFila(() => forgetSecretInTurn(accountId))
+  }
+
+  async function forgetSecretInTurn(accountId) {
     if (!safeStorage) {
       return
     }
 
-    const secrets = loadSecretsForWrite()
+    const secrets = await loadSecretsForWrite()
     const canonicalId = resolveAccountIdAlias(accountId, accountAliases)
     const ids = [canonicalId, ...legacyAccountIdsFor(canonicalId)]
     const found = ids.some((id) => id in secrets)
@@ -1128,7 +1097,7 @@ function createCliAccountStore({
     for (const id of ids) {
       delete secrets[id]
     }
-    writeSecrets(secrets)
+    await writeSecrets(secrets)
   }
 
   /**
@@ -1200,12 +1169,18 @@ function createCliAccountStore({
     return {}
   }
 
-  migrateStoredDuplicates()
+  const duplicados = migrateStoredDuplicates()
   scrubMirroredSsh()
 
-  // Cópia no cofre do sistema (vault-mirror.cjs): na abertura leva as chaves que já existem.
-  const guardados = mirror ? segredosAtuais() : {}
-  if (Object.keys(guardados).length > 0) mirror({}, guardados)
+  // O arquivo de chaves: decifra o que já existe, termina a migração e, com a cópia
+  // ligada (vault-mirror.cjs), leva as chaves ao cofre do sistema.
+  const pronto = cofre.emFila(async () => {
+    if (!safeStorage) return
+    await cofre.carregar().catch(() => {})
+    if (duplicados.length > 0) await migrateDuplicateSecrets(duplicados)
+    const guardados = mirror ? readSecrets() : {}
+    if (Object.keys(guardados).length > 0) await mirror({}, guardados)
+  }).catch(() => {})
 
   return {
     buildEnv,
@@ -1222,6 +1197,7 @@ function createCliAccountStore({
       }
     },
     list,
+    pronto,
     remove,
     rename,
     resolveAccountId: (accountId) => {

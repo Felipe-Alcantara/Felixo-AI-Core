@@ -118,7 +118,7 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
   const esquecendoChave = async (promessa) => {
     const resultado = await promessa
     if (resultado.ok) {
-      chaves.apagar()
+      await chaves.apagar()
       await mcp?.remover()
     }
     return resultado
@@ -207,7 +207,7 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
     return { ok: true, message: 'Token do MCP removido; os agentes deixam de receber o n8n.' }
   }))
   ipcMain.handle('n8n:clear-api-key', protegido(async () => {
-    chaves.apagar()
+    await chaves.apagar()
     return { ok: true, message: 'Chave removida deste computador.' }
   }))
 

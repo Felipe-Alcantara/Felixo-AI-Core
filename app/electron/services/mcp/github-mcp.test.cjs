@@ -7,6 +7,7 @@ const path = require('node:path')
 
 const { createGithubMcp, argsDeEdicao, FORA_NA_EDICAO, SEMPRE_FORA } = require('./github-mcp.cjs')
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { claudeInjection, codexInjection } = require('./mcp-injection.cjs')
 const { geminiServers } = require('./gemini-home.cjs')
 const { validarEntrada } = require('./mcp-catalog-validator.cjs')
@@ -15,11 +16,11 @@ const catalogo = path.join(__dirname, '..', '..', '..', 'resources', 'mcp-catalo
 const entrada = JSON.parse(fs.readFileSync(path.join(catalogo, 'github.json'), 'utf8'))
 
 const TOKEN_REAL = 'gho_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
-const safeStorage = {
+const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
   encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
   decryptString: (value) => Buffer.from(value.toString('utf8'), 'base64').toString('utf8'),
-}
+})
 
 /** O que `catalog.concluir` grava para o `github`: a definição da entrada mais o acesso. */
 function definicaoDoCatalogo() {
@@ -99,10 +100,10 @@ test('sem conta, sem gh ou com a sessão recusada: a pessoa lê o que fazer e ne
   await assert.rejects(montar({ sessao: { ok: false, message: 'A conta global do GitHub (ana) saiu; entre de novo ou escolha outra.' } }).github.completarSegredos('github', {}), /saiu/)
 })
 
-test('depois de concluir, delete_repository e delete_file ficam fora da sessão e o MCP não vai para as CLIs', () => {
+test('depois de concluir, delete_repository e delete_file ficam fora da sessão e o MCP não vai para as CLIs', async () => {
   const { registry, github, concluir } = montar()
-  concluir()
-  github.sincronizar('github')
+  await concluir()
+  await github.sincronizar('github')
   const salvo = registry.list().find((server) => server.id === 'github')
   assert.deepEqual(salvo.ferramentasForaDaSessao, SEMPRE_FORA)
   assert.equal(salvo.gravarNasClis, false, 'o token não pode ir em texto para a configuração das CLIs')
@@ -110,11 +111,11 @@ test('depois de concluir, delete_repository e delete_file ficam fora da sessão 
   assert.deepEqual(github.status(), { conectado: true, escrita: false })
 })
 
-test('liberar a escrita cria o cadastro à parte, sem --read-only e com mesclar, enviar e apagar de fora', () => {
+test('liberar a escrita cria o cadastro à parte, sem --read-only e com mesclar, enviar e apagar de fora', async () => {
   const { registry, github, concluir } = montar()
-  concluir()
-  github.sincronizar('github')
-  assert.deepEqual(github.permitirEscrita(true), { conectado: true, escrita: true })
+  await concluir()
+  await github.sincronizar('github')
+  assert.deepEqual(await github.permitirEscrita(true), { conectado: true, escrita: true })
 
   const edicao = registry.resolve(['github-edicao']).find((server) => server.id === 'github-edicao')
   assert.equal(edicao.origem, 'adicao:github')
@@ -131,33 +132,33 @@ test('liberar a escrita cria o cadastro à parte, sem --read-only e com mesclar,
   // O padrão segue só leitura ao lado dela.
   assert.ok(registry.list().find((server) => server.id === 'github').args.includes('--read-only'))
 
-  assert.deepEqual(github.permitirEscrita(false), { conectado: true, escrita: false })
+  assert.deepEqual(await github.permitirEscrita(false), { conectado: true, escrita: false })
   assert.equal(registry.list().some((server) => server.id === 'github-edicao'), false)
 })
 
-test('reinstalar o programa leva a edição junto; desinstalar a tira; sem o GitHub conectado não há o que liberar', () => {
+test('reinstalar o programa leva a edição junto; desinstalar a tira; sem o GitHub conectado não há o que liberar', async () => {
   const { registry, github, concluir } = montar()
-  assert.throws(() => github.permitirEscrita(true), /Conecte o GitHub antes/)
-  concluir()
-  github.sincronizar('github')
-  github.permitirEscrita(true)
+  await assert.rejects(() => github.permitirEscrita(true), /Conecte o GitHub antes/)
+  await concluir()
+  await github.sincronizar('github')
+  await github.permitirEscrita(true)
 
-  registry.save({ ...definicaoDoCatalogo(), comando: '/app/mcp/servidores/github/2.5.0-xyz/github-mcp-server' }, {})
-  github.sincronizar('github')
+  await registry.save({ ...definicaoDoCatalogo(), comando: '/app/mcp/servidores/github/2.5.0-xyz/github-mcp-server' }, {})
+  await github.sincronizar('github')
   assert.equal(registry.list().find((server) => server.id === 'github-edicao').comando, '/app/mcp/servidores/github/2.5.0-xyz/github-mcp-server')
   assert.deepEqual(registry.list().find((server) => server.id === 'github').ferramentasForaDaSessao, SEMPRE_FORA)
 
-  github.aoDesinstalar('obs')
+  await github.aoDesinstalar('obs')
   assert.equal(github.status().escrita, true)
-  github.aoDesinstalar('github')
+  await github.aoDesinstalar('github')
   assert.equal(registry.list().some((server) => server.id === 'github-edicao'), false)
 })
 
-test('um MCP "github-edicao" cadastrado à mão não é sobrescrito', () => {
+test('um MCP "github-edicao" cadastrado à mão não é sobrescrito', async () => {
   const { registry, github, concluir } = montar()
-  concluir()
-  registry.save({ id: 'github-edicao', transporte: 'stdio', comando: 'meu-github', origem: 'manual' })
-  assert.throws(() => github.permitirEscrita(true), /cadastrado à mão/)
+  await concluir()
+  await registry.save({ id: 'github-edicao', transporte: 'stdio', comando: 'meu-github', origem: 'manual' })
+  await assert.rejects(() => github.permitirEscrita(true), /cadastrado à mão/)
 })
 
 test('argsDeEdicao troca só o que a edição muda', () => {
@@ -166,11 +167,11 @@ test('argsDeEdicao troca só o que a edição muda', () => {
   ])
 })
 
-test('as três CLIs recebem a lista de ferramentas negadas e o acesso nunca vai na linha de comando nem em arquivo', () => {
+test('as três CLIs recebem a lista de ferramentas negadas e o acesso nunca vai na linha de comando nem em arquivo', async () => {
   const { registry, github, concluir } = montar()
-  concluir()
-  github.sincronizar('github')
-  github.permitirEscrita(true)
+  await concluir()
+  await github.sincronizar('github')
+  await github.permitirEscrita(true)
   const servidores = registry.resolve(['github', 'github-edicao'])
 
   const claude = claudeInjection(servidores, '/sessao/claude.json')

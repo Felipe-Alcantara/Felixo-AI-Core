@@ -162,7 +162,7 @@ function createMcpImport({ registry, places, fileSystem = fs } = {}) {
     return { candidatos: candidatos.map((c) => c.publico).sort((a, b) => a.id.localeCompare(b.id)), falhas, lidos }
   }
 
-  function importar(chave) {
+  async function importar(chave) {
     const achado = montar().candidatos.find((c) => c.publico.chave === chave)
     if (!achado) throw new Error('Este MCP não foi encontrado nas configurações; procure de novo.')
     const { item, publico } = achado

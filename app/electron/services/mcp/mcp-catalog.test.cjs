@@ -7,13 +7,14 @@ const path = require('node:path')
 
 const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs')
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
 
-const safeStorage = {
+const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
   encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
   decryptString: (value) => Buffer.from(value.toString('utf8'), 'base64').toString('utf8'),
-}
+})
 
 function montar({ instalar, saude = async () => ({ ok: true, message: 'ok' }), platformName, arch } = {}) {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-catálogo-'))
@@ -138,7 +139,7 @@ test('desinstalar apaga cadastro, segredos e arquivos, e diz o que revogar fora 
 
 test('um MCP cadastrado à mão com o mesmo id não é sobrescrito nem removido', async () => {
   const { catalog, registry } = montar()
-  registry.save({ id: 'obs', transporte: 'stdio', comando: 'meu-obs' })
+  await registry.save({ id: 'obs', transporte: 'stdio', comando: 'meu-obs' })
   await assert.rejects(catalog.preparar('obs'), /cadastrado à mão/)
   await assert.rejects(catalog.desinstalar('obs'), /não foi instalado pelo catálogo/)
   assert.equal(registry.list()[0].comando, 'meu-obs')

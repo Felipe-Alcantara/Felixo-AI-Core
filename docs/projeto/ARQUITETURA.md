@@ -41,6 +41,25 @@ O processo principal continua responsável por processos, arquivos, Git,
 contas, banco e IPC. O renderer compõe a interface e não recebe acesso direto
 ao Node. O preload expõe somente os contratos necessários em `window.felixo`.
 
+### Segredos cifrados pelo `safeStorage`
+
+Todo arquivo de segredo (contas de CLI, Notion, ditado, MCP e n8n) passa por
+`electron/core/encrypted-file.cjs`, que usa só a API assíncrona do
+`safeStorage` (o Electron 46 remove a síncrona). O formato em disco não mudou:
+o que a versão anterior cifrou continua sendo lido.
+
+- **Gravar** é assíncrono, um de cada vez por arquivo, com escrita atômica.
+- **Ler** é síncrono e sai da memória do processo principal, porque o terminal
+  nasce de forma síncrona e precisa da chave da conta. Os arquivos são
+  decifrados antes de a janela abrir (`aquecerCofres`, com prazo de 5 s para um
+  chaveiro que pergunte algo na tela) e a cada gravação. O texto em memória só
+  vale enquanto os bytes do arquivo forem os mesmos.
+- **Linux sem chaveiro:** a API assíncrona não recusa; ela cifra com a chave
+  fixa do Chromium (prefixo `v10`), que só ofusca. O app trata isso como "sem
+  cifra" e não grava.
+- Um arquivo novo de segredo entra em `ARQUIVOS_CIFRADOS`; o teste do módulo
+  confere a lista contra o que as lojas gravam.
+
 ### Tarefas do Notion no Canvas
 
 O painel `Tarefas Notion` usa uma integração nativa no processo principal; ele

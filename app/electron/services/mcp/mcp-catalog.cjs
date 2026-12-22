@@ -157,7 +157,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
       (segredo) => segredo.obrigatorio && item.definicao.segredos.includes(segredo.nome) && !secretValues[segredo.nome] && !guardados.includes(segredo.nome),
     )
     if (faltando.length) throw new Error(`Preencha: ${faltando.map((segredo) => segredo.rotulo).join(', ')}.`)
-    const server = registry.save({ ...item.definicao, emTodoAgente }, secretValues)
+    const server = await registry.save({ ...item.definicao, emTodoAgente }, secretValues)
     prepared.delete(id)
     // A pasta da versão anterior sai na limpeza da próxima abertura: um agente ainda pode usá-la.
     return server
@@ -180,7 +180,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   async function desinstalar(id) {
     if (!installedIds().has(id)) throw new Error('Este MCP não foi instalado pelo catálogo.')
     const entrada = entries().find((item) => item.felixo.id === id) ?? drafts.get(id)
-    registry.remove(id)
+    await registry.remove(id)
     let sobrou = false
     await removeTree(path.join(serversDir, id)).catch(() => {
       sobrou = true

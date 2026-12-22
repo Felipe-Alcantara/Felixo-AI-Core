@@ -6,32 +6,33 @@ const os = require('node:os')
 const path = require('node:path')
 
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInjection, codexInjection } = require('./mcp-injection.cjs')
 const { PtyProcessManager } = require('../pty-process-manager.cjs')
 
-const safeStorage = {
+const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
   encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
   decryptString: (value) => Buffer.from(Buffer.isBuffer(value) ? value.toString('utf8') : value, 'base64').toString('utf8'),
-}
+})
 
 const OBS = { id: 'obs', transporte: 'stdio', comando: 'C:\\Programas\\x y\\obs-mcp.exe', args: ['--porta', '4455'], env: { OBS_HOST: 'localhost' }, segredos: ['OBS_PASSWORD'] }
 const ZAP = { id: 'whats-app', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', segredos: ['X-Token'] }
 
-function fixture(run) {
+async function fixture(run) {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-injection-'))
   try {
     const registry = createMcpRegistry({ userData, safeStorage })
-    registry.save(OBS, { OBS_PASSWORD: 'SEGREDO-OBS' })
-    registry.save(ZAP, { 'X-Token': 'SEGREDO-ZAP' })
-    run({ registry, userData, build: createMcpInjection({ registry, userData }) })
+    await registry.save(OBS, { OBS_PASSWORD: 'SEGREDO-OBS' })
+    await registry.save(ZAP, { 'X-Token': 'SEGREDO-ZAP' })
+    await run({ registry, userData, build: createMcpInjection({ registry, userData }) })
   } finally {
     fs.rmSync(userData, { recursive: true, force: true })
   }
 }
 
-test('Claude: --mcp-config so com ${VAR}, segredo no ambiente (nunca no disco nem em argv); dispose apaga', () => {
-  fixture(({ build }) => {
+test('Claude: --mcp-config so com ${VAR}, segredo no ambiente (nunca no disco nem em argv); dispose apaga', async () => {
+  await fixture(({ build }) => {
     const injection = build({ ids: ['obs', 'whats-app'], providerId: 'claude', sessionId: 'canvas:1' })
     assert.equal(injection.args[0], '--mcp-config')
     assert.equal(injection.args.join(' ').includes('SEGREDO'), false)
@@ -46,8 +47,8 @@ test('Claude: --mcp-config so com ${VAR}, segredo no ambiente (nunca no disco ne
   })
 })
 
-test('ao criar a injecao, arquivo de sessao deixado por um app que caiu e apagado', () => {
-  fixture(({ registry, userData }) => {
+test('ao criar a injecao, arquivo de sessao deixado por um app que caiu e apagado', async () => {
+  await fixture(({ registry, userData }) => {
     const velho = path.join(userData, 'mcp', 'sessions', 'canvas_velho.claude.json')
     fs.mkdirSync(path.dirname(velho), { recursive: true })
     fs.writeFileSync(velho, '{}')
@@ -56,10 +57,10 @@ test('ao criar a injecao, arquivo de sessao deixado por um app que caiu e apagad
   })
 })
 
-test('Codex: nome que a pessoa já tem na configuração não é injetado, e o terminal é avisado', () => {
+test('Codex: nome que a pessoa já tem na configuração não é injetado, e o terminal é avisado', async () => {
   // Medido no Codex 0.174: o `-c` mescla com a entrada existente; transporte diferente impede o
   // Codex de abrir, e no mesmo transporte o token da pessoa iria para a url do app.
-  fixture(({ build, userData }) => {
+  await fixture(({ build, userData }) => {
     const casa = path.join(userData, 'codex-home')
     const cwd = path.join(userData, 'projeto')
     fs.mkdirSync(path.join(cwd, '.codex'), { recursive: true })
@@ -112,8 +113,8 @@ test('Codex: nenhum caractere que o cmd.exe interpreta chega ao argv, e o TOML d
   }
 })
 
-test('Codex: -c por campo, segredo so no ambiente (nome em env_vars/env_http_headers), nenhum em argv', () => {
-  fixture(({ build }) => {
+test('Codex: -c por campo, segredo so no ambiente (nome em env_vars/env_http_headers), nenhum em argv', async () => {
+  await fixture(({ build }) => {
     const { args, env } = build({ ids: ['obs', 'whats-app'], providerId: 'codex', sessionId: 's' })
     assert.equal(args.join(' ').includes('SEGREDO'), false)
     assert.deepEqual(args.filter((_, i) => i % 2 === 0), Array(args.length / 2).fill('-c'))
@@ -128,23 +129,23 @@ test('Codex: -c por campo, segredo so no ambiente (nome em env_vars/env_http_hea
   })
 })
 
-test('Codex recusa o mesmo segredo com valores diferentes em dois servidores', () => {
-  fixture(({ registry, build }) => {
-    registry.save({ ...OBS, id: 'obs2' }, { OBS_PASSWORD: 'OUTRO' })
+test('Codex recusa o mesmo segredo com valores diferentes em dois servidores', async () => {
+  await fixture(async ({ registry, build }) => {
+    await registry.save({ ...OBS, id: 'obs2' }, { OBS_PASSWORD: 'OUTRO' })
     assert.throws(() => build({ ids: ['obs', 'obs2'], providerId: 'codex', sessionId: 's' }), /valores diferentes/)
   })
 })
 
-test('sem ids, sem servidor conhecido ou para CLI sem adaptador no spawn: nada a injetar', () => {
-  fixture(({ build }) => {
+test('sem ids, sem servidor conhecido ou para CLI sem adaptador no spawn: nada a injetar', async () => {
+  await fixture(({ build }) => {
     assert.equal(build({ ids: [], providerId: 'claude', sessionId: 's' }), null)
     assert.equal(build({ ids: ['sumiu'], providerId: 'claude', sessionId: 's' }), null)
     assert.equal(build({ ids: ['obs'], providerId: 'antigravity', sessionId: 's' }), null)
   })
 })
 
-test('Gemini: pasta própria dentro dos dados do app, sem argumento extra; dispose e a abertura seguinte a recolhem', () => {
-  fixture(({ registry, userData, build }) => {
+test('Gemini: pasta própria dentro dos dados do app, sem argumento extra; dispose e a abertura seguinte a recolhem', async () => {
+  await fixture(({ registry, userData, build }) => {
     const casa = path.join(userData, 'pessoa')
     fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
     fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
@@ -162,8 +163,8 @@ test('Gemini: pasta própria dentro dos dados do app, sem argumento extra; dispo
   })
 })
 
-test('Gemini sem primeiro login: o terminal abre sem os MCPs e diz por quê', () => {
-  fixture(({ build, userData }) => {
+test('Gemini sem primeiro login: o terminal abre sem os MCPs e diz por quê', async () => {
+  await fixture(({ build, userData }) => {
     const injection = build({ ids: ['obs'], providerId: 'gemini', sessionId: 's', env: { GEMINI_CLI_HOME: path.join(userData, 'vazia') } })
     assert.match(injection.aviso, /primeiro login/)
     assert.deepEqual(injection.env, {})
@@ -182,8 +183,8 @@ test('Gemini sem primeiro login: o terminal abre sem os MCPs e diz por quê', ()
   })
 })
 
-test('o que o app já gravou na configuração que o terminal lê não é entregue de novo, e sem aviso', () => {
-  fixture(({ registry, userData }) => {
+test('o que o app já gravou na configuração que o terminal lê não é entregue de novo, e sem aviso', async () => {
+  await fixture(({ registry, userData }) => {
     const pedidos = []
     const build = createMcpInjection({ registry, userData, owned: (cli, env) => (pedidos.push([cli, env.CODEX_HOME]), new Set(['obs'])) })
     const codex = build({ ids: ['obs', 'whats-app'], providerId: 'codex', sessionId: 's', env: { CODEX_HOME: userData } })
@@ -199,8 +200,8 @@ test('o que o app já gravou na configuração que o terminal lê não é entreg
   })
 })
 
-test('spawn: so quem tem mcpIds recebe os MCPs; args originais ficam intactos e a saida da sessao apaga o arquivo', () => {
-  fixture(({ build }) => {
+test('spawn: so quem tem mcpIds recebe os MCPs; args originais ficam intactos e a saida da sessao apaga o arquivo', async () => {
+  await fixture(({ build }) => {
     const calls = []
     const listeners = []
     const pty = { pid: 1, write() {}, resize() {}, kill() {}, onData() {}, onExit: (l) => listeners.push(l) }
@@ -234,8 +235,8 @@ test('spawn: so quem tem mcpIds recebe os MCPs; args originais ficam intactos e 
   })
 })
 
-test('Claude lancado com a captura de consumo (--settings) e com os MCPs (--mcp-config) leva os dois', () => {
-  fixture(({ build }) => {
+test('Claude lancado com a captura de consumo (--settings) e com os MCPs (--mcp-config) leva os dois', async () => {
+  await fixture(({ build }) => {
     const calls = []
     const pty = { pid: 1, write() {}, resize() {}, kill() {}, onData() {}, onExit() {} }
     const manager = new PtyProcessManager({
@@ -261,9 +262,9 @@ test('Claude lancado com a captura de consumo (--settings) e com os MCPs (--mcp-
 
 const TRAVADO = { id: 'n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', segredos: ['Authorization'], ferramentasForaDaSessao: ['publish_workflow', 'archive_workflow'] }
 
-test('ferramentas fora da sessão: Claude recebe --disallowedTools num argumento só, com o nome que a CLI dá à ferramenta', () => {
-  fixture(({ registry, build }) => {
-    registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })
+test('ferramentas fora da sessão: Claude recebe --disallowedTools num argumento só, com o nome que a CLI dá à ferramenta', async () => {
+  await fixture(async ({ registry, build }) => {
+    await registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })
     const { args } = build({ ids: ['n8n', 'obs'], providerId: 'claude', sessionId: 's' })
     const negadas = args.filter((arg) => arg.startsWith('--disallowedTools='))
     assert.deepEqual(negadas, ['--disallowedTools=mcp__n8n__publish_workflow,mcp__n8n__archive_workflow'])
@@ -272,17 +273,17 @@ test('ferramentas fora da sessão: Claude recebe --disallowedTools num argumento
   })
 })
 
-test('ferramentas fora da sessão: Codex recebe disabled_tools do servidor', () => {
-  fixture(({ registry, build }) => {
-    registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })
+test('ferramentas fora da sessão: Codex recebe disabled_tools do servidor', async () => {
+  await fixture(async ({ registry, build }) => {
+    await registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })
     const { args } = build({ ids: ['n8n'], providerId: 'codex', sessionId: 's' })
     assert.ok(args.includes('mcp_servers.n8n.disabled_tools=["publish_workflow","archive_workflow"]'))
   })
 })
 
-test('ferramentas fora da sessão: Gemini recebe excludeTools no settings.json da pasta do app', () => {
-  fixture(({ registry, userData, build }) => {
-    registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })
+test('ferramentas fora da sessão: Gemini recebe excludeTools no settings.json da pasta do app', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    await registry.save(TRAVADO, { Authorization: 'Bearer SEGREDO-N8N' })
     const casa = path.join(userData, 'pessoa')
     fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
     fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')

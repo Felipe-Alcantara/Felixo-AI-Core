@@ -7,13 +7,14 @@ const path = require('node:path')
 const toml = require('smol-toml')
 
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createCliSync, cliSyncTarget } = require('./cli-sync.cjs')
 
-const safeStorage = {
+const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
   encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
   decryptString: (value) => Buffer.from(Buffer.isBuffer(value) ? value.toString('utf8') : value, 'base64').toString('utf8'),
-}
+})
 
 const OBS = { id: 'obs', transporte: 'stdio', comando: 'C:\\Programas\\x y\\obs-mcp.exe', args: ['--porta', '4455'], env: { OBS_HOST: 'localhost' }, segredos: ['OBS_PASSWORD'], gravarNasClis: true }
 const ZAP = { id: 'zap', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', segredos: ['X-Token'], gravarNasClis: true }
@@ -22,7 +23,7 @@ const CLAUDE = '{\n  "numStartups": 3,\n  "mcpServers": {\n    "meu": { "type": 
 const CODEX = '# minha configuração\nmodel = "x"\n\n[mcp_servers.meu]\nurl = "http://127.0.0.1:1/mcp"\n\n[projects."C:\\\\p"]\ntrust_level = "trusted"\n'
 const GEMINI = '{\n  "security": { "auth": { "selectedType": "oauth-personal" } }\n}\n'
 
-function fixture(run, { claude = CLAUDE, codex = CODEX, gemini = GEMINI } = {}) {
+async function fixture(run, { claude = CLAUDE, codex = CODEX, gemini = GEMINI } = {}) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-cli-sync-'))
   const home = path.join(base, 'pessoa á')
   const arquivos = {
@@ -40,7 +41,7 @@ function fixture(run, { claude = CLAUDE, codex = CODEX, gemini = GEMINI } = {}) 
   const registry = createMcpRegistry({ userData, safeStorage })
   const montar = (extra = {}) => createCliSync({ registry, userData, home, ...extra })
   try {
-    run({ base, home, arquivos, registry, userData, montar, sync: montar() })
+    await run({ base, home, arquivos, registry, userData, montar, sync: montar() })
   } finally {
     fs.rmSync(base, { recursive: true, force: true })
   }
@@ -51,10 +52,10 @@ const json = (arquivo) => JSON.parse(ler(arquivo))
 // O leitor de TOML devolve objetos sem protótipo.
 const codex = (arquivo) => JSON.parse(JSON.stringify(toml.parse(ler(arquivo))))
 
-test('grava nas três CLIs do login do sistema, com a senha em texto e sem mexer no resto', () => {
-  fixture(({ arquivos, registry, sync }) => {
-    registry.save(OBS, { OBS_PASSWORD: 'SEGREDO-OBS' })
-    registry.save(ZAP, { 'X-Token': 'SEGREDO-ZAP' })
+test('grava nas três CLIs do login do sistema, com a senha em texto e sem mexer no resto', async () => {
+  await fixture(async ({ arquivos, registry, sync }) => {
+    await registry.save(OBS, { OBS_PASSWORD: 'SEGREDO-OBS' })
+    await registry.save(ZAP, { 'X-Token': 'SEGREDO-ZAP' })
     const status = sync.sync()
     assert.deepEqual(status.obs, { claude: 'gravado', codex: 'gravado', gemini: 'gravado' })
     assert.deepEqual(status.zap, { claude: 'gravado', codex: 'gravado', gemini: 'gravado' })
@@ -76,8 +77,8 @@ test('grava nas três CLIs do login do sistema, com a senha em texto e sem mexer
   })
 })
 
-test('sem MCP cadastrado nenhum arquivo é tocado', () => {
-  fixture(({ arquivos, sync }) => {
+test('sem MCP cadastrado nenhum arquivo é tocado', async () => {
+  await fixture(({ arquivos, sync }) => {
     assert.deepEqual(sync.sync(), {})
     assert.equal(ler(arquivos.claude), CLAUDE)
     assert.equal(ler(arquivos.codex), CODEX)
@@ -85,13 +86,13 @@ test('sem MCP cadastrado nenhum arquivo é tocado', () => {
   })
 })
 
-test('remover no app tira só o que o app gravou, e o config.toml volta ao que era', () => {
-  fixture(({ arquivos, registry, sync }) => {
-    registry.save(OBS, { OBS_PASSWORD: 's' })
-    registry.save(ZAP, { 'X-Token': 't' })
+test('remover no app tira só o que o app gravou, e o config.toml volta ao que era', async () => {
+  await fixture(async ({ arquivos, registry, sync }) => {
+    await registry.save(OBS, { OBS_PASSWORD: 's' })
+    await registry.save(ZAP, { 'X-Token': 't' })
     sync.sync()
-    registry.remove('obs')
-    registry.remove('zap')
+    await registry.remove('obs')
+    await registry.remove('zap')
     assert.deepEqual(sync.sync(), {})
     assert.equal(ler(arquivos.codex), CODEX)
     assert.deepEqual(json(arquivos.claude), JSON.parse(CLAUDE))
@@ -99,11 +100,11 @@ test('remover no app tira só o que o app gravou, e o config.toml volta ao que e
   })
 })
 
-test('mudança no cadastro regrava a entrada do app', () => {
-  fixture(({ arquivos, registry, sync }) => {
-    registry.save(ZAP, { 'X-Token': 'antigo' })
+test('mudança no cadastro regrava a entrada do app', async () => {
+  await fixture(async ({ arquivos, registry, sync }) => {
+    await registry.save(ZAP, { 'X-Token': 'antigo' })
     sync.sync()
-    registry.save(ZAP, { 'X-Token': 'novo' })
+    await registry.save(ZAP, { 'X-Token': 'novo' })
     assert.equal(sync.sync().zap.codex, 'gravado')
     assert.equal(codex(arquivos.codex).mcp_servers.zap.http_headers['X-Token'], 'novo')
     assert.equal(json(arquivos.claude).mcpServers.zap.headers['X-Token'], 'novo')
@@ -111,54 +112,54 @@ test('mudança no cadastro regrava a entrada do app', () => {
   })
 })
 
-test('nunca sobrescreve: nome que a pessoa já tem, ou o mesmo destino com outro nome', () => {
-  fixture(({ arquivos, registry, sync }) => {
-    registry.save({ id: 'meu', transporte: 'http', url: 'http://127.0.0.1:9/outro', gravarNasClis: true })
-    registry.save({ id: 'copia', transporte: 'http', url: 'http://127.0.0.1:1/mcp', gravarNasClis: true })
+test('nunca sobrescreve: nome que a pessoa já tem, ou o mesmo destino com outro nome', async () => {
+  await fixture(async ({ arquivos, registry, sync }) => {
+    await registry.save({ id: 'meu', transporte: 'http', url: 'http://127.0.0.1:9/outro', gravarNasClis: true })
+    await registry.save({ id: 'copia', transporte: 'http', url: 'http://127.0.0.1:1/mcp', gravarNasClis: true })
     const status = sync.sync()
     assert.deepEqual([status.meu.claude, status.meu.codex], ['da-pessoa', 'da-pessoa'])
     assert.deepEqual([status.copia.claude, status.copia.codex], ['ja-existe', 'ja-existe'])
     assert.equal(ler(arquivos.claude), CLAUDE)
     assert.equal(ler(arquivos.codex), CODEX)
-    registry.remove('meu')
+    await registry.remove('meu')
     sync.sync()
     assert.equal(json(arquivos.claude).mcpServers.meu.url, 'http://127.0.0.1:1/mcp')
     assert.equal(codex(arquivos.codex).mcp_servers.meu.url, 'http://127.0.0.1:1/mcp')
   })
 })
 
-test('entrada que a pessoa editou passa a ser dela: nem regrava nem apaga', () => {
-  fixture(({ arquivos, registry, sync }) => {
-    registry.save(ZAP, { 'X-Token': 't' })
+test('entrada que a pessoa editou passa a ser dela: nem regrava nem apaga', async () => {
+  await fixture(async ({ arquivos, registry, sync }) => {
+    await registry.save(ZAP, { 'X-Token': 't' })
     sync.sync()
     const claude = json(arquivos.claude)
     claude.mcpServers.zap.url = 'http://127.0.0.1:8000/editado'
     fs.writeFileSync(arquivos.claude, JSON.stringify(claude))
-    registry.save({ ...ZAP, url: 'http://127.0.0.1:8001/mcp' }, {})
+    await registry.save({ ...ZAP, url: 'http://127.0.0.1:8001/mcp' }, {})
     assert.equal(sync.sync().zap.claude, 'da-pessoa')
-    registry.remove('zap')
+    await registry.remove('zap')
     sync.sync()
     assert.equal(json(arquivos.claude).mcpServers.zap.url, 'http://127.0.0.1:8000/editado')
     assert.equal(codex(arquivos.codex).mcp_servers.zap, undefined)
   })
 })
 
-test('entrada que a pessoa apagou na CLI não volta até o cadastro mudar', () => {
-  fixture(({ arquivos, registry, sync }) => {
-    registry.save(ZAP, { 'X-Token': 't' })
+test('entrada que a pessoa apagou na CLI não volta até o cadastro mudar', async () => {
+  await fixture(async ({ arquivos, registry, sync }) => {
+    await registry.save(ZAP, { 'X-Token': 't' })
     sync.sync()
     fs.writeFileSync(arquivos.codex, CODEX)
     assert.equal(sync.sync().zap.codex, 'removido-na-cli')
     assert.equal(ler(arquivos.codex), CODEX)
-    registry.save(ZAP, { 'X-Token': 'novo' })
+    await registry.save(ZAP, { 'X-Token': 'novo' })
     assert.equal(sync.sync().zap.codex, 'gravado')
   })
 })
 
-test('CLI nunca usada, arquivo ilegível e settings do Gemini com comentários ficam como estão', () => {
+test('CLI nunca usada, arquivo ilegível e settings do Gemini com comentários ficam como estão', async () => {
   const comentado = '{\n  // meu\n  "ui": {}\n}\n'
-  fixture(({ arquivos, registry, sync }) => {
-    registry.save(ZAP, { 'X-Token': 't' })
+  await fixture(async ({ arquivos, registry, sync }) => {
+    await registry.save(ZAP, { 'X-Token': 't' })
     assert.deepEqual(sync.sync().zap, { claude: 'sem-cli', codex: 'ilegivel', gemini: 'tem-comentarios' })
     assert.equal(fs.existsSync(arquivos.claude), false)
     assert.equal(ler(arquivos.codex), '[quebrado')
@@ -166,26 +167,26 @@ test('CLI nunca usada, arquivo ilegível e settings do Gemini com comentários f
   }, { claude: null, codex: '[quebrado', gemini: comentado })
 })
 
-test('config.toml em que acrescentar uma tabela quebraria o arquivo não é escrito', () => {
+test('config.toml em que acrescentar uma tabela quebraria o arquivo não é escrito', async () => {
   const inline = 'mcp_servers = { meu = { url = "http://127.0.0.1:1/mcp" } }\n'
-  fixture(({ arquivos, registry, sync }) => {
-    registry.save(ZAP, { 'X-Token': 't' })
+  await fixture(async ({ arquivos, registry, sync }) => {
+    await registry.save(ZAP, { 'X-Token': 't' })
     assert.equal(sync.sync().zap.codex, 'erro')
     assert.equal(ler(arquivos.codex), inline)
   }, { codex: inline })
 })
 
-test('sem o segredo obrigatório nada é gravado', () => {
-  fixture(({ arquivos, registry, sync }) => {
-    registry.save(ZAP)
+test('sem o segredo obrigatório nada é gravado', async () => {
+  await fixture(async ({ arquivos, registry, sync }) => {
+    await registry.save(ZAP)
     assert.equal(sync.sync().zap.claude, 'falta-segredo')
     assert.equal(ler(arquivos.claude), CLAUDE)
   })
 })
 
-test('a CLI que grava no meio da escrita não perde o que escreveu', () => {
-  fixture(({ arquivos, registry, montar }) => {
-    registry.save(ZAP, { 'X-Token': 't' })
+test('a CLI que grava no meio da escrita não perde o que escreveu', async () => {
+  await fixture(async ({ arquivos, registry, montar }) => {
+    await registry.save(ZAP, { 'X-Token': 't' })
     let interferiu = false
     const fileSystem = {
       ...fs,
@@ -205,10 +206,10 @@ test('a CLI que grava no meio da escrita não perde o que escreveu', () => {
   })
 })
 
-test('owned: só o que o app gravou, intacto, e só no arquivo que o terminal vai ler', () => {
-  fixture(({ base, arquivos, registry, sync }) => {
-    registry.save(ZAP, { 'X-Token': 't' })
-    registry.save({ id: 'meu', transporte: 'http', url: 'http://127.0.0.1:9/x' })
+test('owned: só o que o app gravou, intacto, e só no arquivo que o terminal vai ler', async () => {
+  await fixture(async ({ base, arquivos, registry, sync }) => {
+    await registry.save(ZAP, { 'X-Token': 't' })
+    await registry.save({ id: 'meu', transporte: 'http', url: 'http://127.0.0.1:9/x' })
     sync.sync()
     assert.deepEqual([...sync.owned('codex', {})], ['zap'])
     assert.deepEqual([...sync.owned('codex', { CODEX_HOME: path.join(base, 'conta') })], [])
@@ -218,15 +219,15 @@ test('owned: só o que o app gravou, intacto, e só no arquivo que o terminal va
   })
 })
 
-test('salvar e remover no registro já levam às CLIs', () => {
-  fixture(({ base, home, arquivos }) => {
+test('salvar e remover no registro já levam às CLIs', async () => {
+  await fixture(async ({ base, home, arquivos }) => {
     const userData = path.join(base, 'app2')
     let sync
     const registry = createMcpRegistry({ userData, safeStorage, onChange: () => sync.sync() })
     sync = createCliSync({ registry, userData, home })
-    registry.save(ZAP, { 'X-Token': 't' })
+    await registry.save(ZAP, { 'X-Token': 't' })
     assert.equal(codex(arquivos.codex).mcp_servers.zap.url, ZAP.url)
-    registry.remove('zap')
+    await registry.remove('zap')
     assert.equal(ler(arquivos.codex), CODEX)
   })
 })
@@ -241,29 +242,27 @@ test('só o app instalado e normal grava nas CLIs; teste usa a pasta que pedir',
   assert.deepEqual(cliSyncTarget(teste), { home: '/falsa', env: {} })
 })
 
-test('cofre ilegível não é senha removida: o que está nas CLIs fica', () => {
-  fixture(({ arquivos, home, userData }) => {
-    let quebrado = false
-    const cofre = { ...safeStorage, decryptString: (valor) => (quebrado ? (() => { throw new Error('chaveiro fechado') })() : safeStorage.decryptString(valor)) }
-    const registry = createMcpRegistry({ userData, safeStorage: cofre })
-    registry.save(ZAP, { 'X-Token': 't' })
+test('cofre ilegível não é senha removida: o que está nas CLIs fica', async () => {
+  await fixture(async ({ arquivos, home, userData }) => {
+    const registry = createMcpRegistry({ userData, safeStorage })
+    await registry.save(ZAP, { 'X-Token': 't' })
     const sync = createCliSync({ registry, userData, home })
     sync.sync()
     const gravado = ler(arquivos.codex)
-    quebrado = true
-    sync.sync()
+    // O app reaberto com o chaveiro fechado: os segredos estão lá, mas não abrem.
+    const fechado = { ...safeStorage, decryptStringAsync: async () => { throw new Error('chaveiro fechado') } }
+    createCliSync({ registry: createMcpRegistry({ userData, safeStorage: fechado }), userData, home }).sync()
     assert.equal(ler(arquivos.codex), gravado)
-    quebrado = false
     // Senha de fato removida no app: aí a entrada sai.
-    registry.save(ZAP, { 'X-Token': '' })
+    await registry.save(ZAP, { 'X-Token': '' })
     assert.equal(sync.sync().zap.codex, 'falta-segredo')
     assert.equal(ler(arquivos.codex), CODEX)
   })
 })
 
-test('se a troca do arquivo falhar, não sobra cópia com as senhas ao lado dele', () => {
-  fixture(({ arquivos, registry, montar }) => {
-    registry.save(ZAP, { 'X-Token': 'SEGREDO-ZAP' })
+test('se a troca do arquivo falhar, não sobra cópia com as senhas ao lado dele', async () => {
+  await fixture(async ({ arquivos, registry, montar }) => {
+    await registry.save(ZAP, { 'X-Token': 'SEGREDO-ZAP' })
     const fileSystem = {
       ...fs,
       renameSync: (de, para) => {
@@ -279,9 +278,9 @@ test('se a troca do arquivo falhar, não sobra cópia com as senhas ao lado dele
   })
 })
 
-test('MCP novo não vai para as CLIs sem a pessoa pedir; o que já existia continua indo', () => {
-  fixture(({ arquivos, registry, userData, sync }) => {
-    registry.save({ ...ZAP, gravarNasClis: undefined }, { 'X-Token': 'SEGREDO-ZAP' })
+test('MCP novo não vai para as CLIs sem a pessoa pedir; o que já existia continua indo', async () => {
+  await fixture(async ({ arquivos, registry, userData, sync }) => {
+    await registry.save({ ...ZAP, gravarNasClis: undefined }, { 'X-Token': 'SEGREDO-ZAP' })
     assert.equal(registry.list()[0].gravarNasClis, false)
     sync.sync()
     assert.equal(json(arquivos.claude).mcpServers.zap, undefined)
@@ -297,13 +296,13 @@ test('MCP novo não vai para as CLIs sem a pessoa pedir; o que já existia conti
   })
 })
 
-test('desligar tira das CLIs só a entrada que o app gravou', () => {
-  fixture(({ arquivos, registry, sync }) => {
-    registry.save(ZAP, { 'X-Token': 'SEGREDO-ZAP' })
+test('desligar tira das CLIs só a entrada que o app gravou', async () => {
+  await fixture(async ({ arquivos, registry, sync }) => {
+    await registry.save(ZAP, { 'X-Token': 'SEGREDO-ZAP' })
     sync.sync()
     assert.ok(json(arquivos.claude).mcpServers.zap)
 
-    registry.save({ ...ZAP, gravarNasClis: false })
+    await registry.save({ ...ZAP, gravarNasClis: false })
     sync.sync()
     assert.equal(json(arquivos.claude).mcpServers.zap, undefined)
     assert.ok(json(arquivos.claude).mcpServers.meu, 'a entrada da pessoa fica')
@@ -312,10 +311,10 @@ test('desligar tira das CLIs só a entrada que o app gravou', () => {
   })
 })
 
-test('salvar sem dizer nada sobre as CLIs mantém a escolha anterior', () => {
-  fixture(({ registry }) => {
-    registry.save(ZAP)
-    registry.save({ ...ZAP, gravarNasClis: undefined, url: 'http://127.0.0.1:9/mcp' })
+test('salvar sem dizer nada sobre as CLIs mantém a escolha anterior', async () => {
+  await fixture(async ({ registry }) => {
+    await registry.save(ZAP)
+    await registry.save({ ...ZAP, gravarNasClis: undefined, url: 'http://127.0.0.1:9/mcp' })
     assert.equal(registry.list()[0].gravarNasClis, true)
   })
 })
