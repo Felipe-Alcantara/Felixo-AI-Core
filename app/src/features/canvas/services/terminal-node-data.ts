@@ -116,6 +116,7 @@ export function buildTerminalNodeData(
     ...(options.preset?.color ? { frameColor: options.preset.color } : {}),
     ...(initialText && !options.handoffText ? { initialText } : {}),
     ...(options.handoffText ? { handoffText: initialText } : {}),
-    ...(request ? { handoffText: request } : {}),
+    // O mesmo contexto sem o pedido: é o que um relançamento pode reenviar.
+    ...(request ? { handoffText: request, contextWithoutRequest: contextText ?? '' } : {}),
   }
 }

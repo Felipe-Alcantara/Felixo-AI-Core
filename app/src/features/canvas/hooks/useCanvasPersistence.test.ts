@@ -100,11 +100,16 @@ describe('canvas persistence boundaries', () => {
         initialText: 'standing instruction',
         handoffText: 'terminal output that may contain a secret',
         initialTextIsHandoff: true,
+        // Primeiro pedido de preset: o par sem o pedido e o da caixa do bloco da API.
+        contextWithoutRequest: 'standing instruction',
+        apiFirstRequest: 'first request',
       },
     })
 
     expect(persisted.data.initialText).toBe('standing instruction')
     expect(persisted.data.handoffText).toBeUndefined()
+    expect(persisted.data).not.toHaveProperty('contextWithoutRequest')
+    expect(persisted.data).not.toHaveProperty('apiFirstRequest')
     // Derivado da passagem a cada render; gravado, sobreviveria à passagem.
     expect(persisted.data).not.toHaveProperty('initialTextIsHandoff')
   })

@@ -143,6 +143,7 @@ function createHarness(
   extraOptions: {
     args?: string[]
     initialTextIsHandoff?: boolean
+    contextWithoutRequest?: string
     accountId?: string
     providerId?: string
     accountMode?: 'pinned' | 'chain'
@@ -1444,6 +1445,55 @@ describe('TerminalSessionStore: relançamento automático do Codex depois do aut
     expect(harness.spawnRequests).toHaveLength(2)
     expect(harness.contextBodies, 'a passagem foi entregue de novo ao Codex relançado').toEqual([HANDOFF])
     expect(harness.store.getSnapshot(SESSION_ID)?.contextWarning).toContain('não foi reenviado')
+  })
+
+  const PRESET_OPENING = `${CONTEXT}\n\n=== Primeiro pedido ===\nfaça isto\r`
+  const PRESET_EXTRAS = { initialTextIsHandoff: true, contextWithoutRequest: CONTEXT }
+
+  it('primeiro pedido de preset: relançar leva o contexto e nunca repete o pedido', async () => {
+    harness = createHarness(PRESET_OPENING, 'codex', true, false, 1, PRESET_EXTRAS)
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    expect(harness.contextBodies.join('\n')).toContain('faça isto')
+    let seen = harness.contextBodies.length
+    const delivered = () => {
+      const bodies = harness!.contextBodies.slice(seen).join('\n')
+      seen = harness!.contextBodies.length
+      return bodies
+    }
+
+    await relaunchAfterUpdate(harness)
+    const automatic = delivered()
+    expect(automatic).toContain(DELIVERED_QUALITY_CONTEXT)
+    expect(automatic).not.toContain('faça isto')
+    expect(harness.store.getSnapshot(SESSION_ID)?.contextWarning).toContain('primeiro pedido não foi reenviado')
+
+    // Reiniciar pela pessoa, duas vezes: o canvas continua mandando o bloco com o pedido.
+    for (let turn = 0; turn < 2; turn += 1) {
+      harness.store.restart(SESSION_ID, { command: 'codex', cwd: '/tmp', initialText: PRESET_OPENING, ...PRESET_EXTRAS })
+      await vi.advanceTimersByTimeAsync(0)
+      harness.feed(BOOT_ESCAPES)
+      harness.feed(CODEX_READY_PROMPT)
+      await vi.advanceTimersByTimeAsync(15_000)
+      const manual = delivered()
+      expect(manual).toContain(DELIVERED_QUALITY_CONTEXT)
+      expect(manual).not.toContain('faça isto')
+    }
+  })
+
+  it('primeiro pedido de preset ainda não digitado: o relançamento faz a primeira entrega', async () => {
+    harness = createHarness(PRESET_OPENING, 'codex', true, false, 1, PRESET_EXTRAS)
+    harness.feed(BOOT_ESCAPES)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(contextWrites(harness.writes)).toHaveLength(0)
+    const seen = harness.contextBodies.length
+
+    await relaunchAfterUpdate(harness)
+
+    expect(harness.contextBodies.slice(seen).join('\n')).toContain('faça isto')
+    expect(contextWrites(harness.writes).length).toBeGreaterThan(0)
+    expect(harness.store.getSnapshot(SESSION_ID)?.contextWarning).toBeUndefined()
   })
 
   it('o ticket da cadeia vai só no primeiro spawn; o relançamento é spawn comum na mesma conta', async () => {

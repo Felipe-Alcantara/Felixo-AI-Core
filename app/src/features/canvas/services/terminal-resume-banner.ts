@@ -254,6 +254,7 @@ export type TerminalRelaunch =
       resumeAgentSession: boolean
       initialText: string | undefined
       initialTextIsHandoff: boolean
+      contextWithoutRequest?: string
     }
 
 /**
@@ -282,6 +283,7 @@ export function resolveTerminalRelaunch(input: {
   /** Texto de largada de um bloco fora do plano. */
   initialText?: string
   initialTextIsHandoff?: boolean
+  contextWithoutRequest?: string
 }): TerminalRelaunch {
   if (!input.followsResumePlan) {
     return {
@@ -289,6 +291,8 @@ export function resolveTerminalRelaunch(input: {
       resumeAgentSession: false,
       initialText: input.initialText,
       initialTextIsHandoff: Boolean(input.initialTextIsHandoff),
+      // Só fora do plano: no plano o texto é `/resume` ou aviso, que o contexto não pode substituir.
+      contextWithoutRequest: input.contextWithoutRequest,
     }
   }
 

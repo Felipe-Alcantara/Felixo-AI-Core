@@ -205,6 +205,8 @@ export type TerminalNodeData = {
    * session carries a handoff, so an automatic relaunch must not resend it.
    */
   initialTextIsHandoff?: boolean
+  /** Bloco aberto com primeiro pedido de preset: o contexto sem o pedido; nunca é salvo. */
+  contextWithoutRequest?: string
   /** Render-time flag: waits for canvas connections/path resolution before spawning. */
   initialTextReady?: boolean
   /** Interpreter to try when `command` isn't installed (Windows `py`/`python`). */
@@ -398,6 +400,8 @@ export type ClaudeApiNodeData = {
   apiYolo?: boolean
   /** Contexto do canvas a mandar como primeira mensagem, uma vez. */
   apiInitialText?: string
+  /** Primeiro pedido do preset, escrito na caixa de mensagem até o primeiro envio; nunca é salvo. */
+  apiFirstRequest?: string
   apiContextSent?: boolean
   apiConversation?: PersistedClaudeApiConversation
 }

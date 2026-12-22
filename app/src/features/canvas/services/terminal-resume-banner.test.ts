@@ -292,6 +292,13 @@ describe('relançamento: cartão, gaveta e faixa decidem igual', () => {
     ).toEqual({ kind: 'spawn', resumeAgentSession: false, initialText: 'instrução', initialTextIsHandoff: true })
   })
 
+  it('o contexto sem o primeiro pedido só acompanha o bloco fora do plano', () => {
+    const texto = { initialText: 'contexto e pedido', contextWithoutRequest: 'contexto' }
+    expect(resolveTerminalRelaunch({ followsResumePlan: false, command: 'codex', ...texto })).toMatchObject(texto)
+    // No plano o texto é `/resume` ou aviso: a sessão não pode trocá-lo pelo contexto.
+    expect(resolveTerminalRelaunch({ ...base, ...texto })).not.toHaveProperty('contextWithoutRequest')
+  })
+
   it('retomada exata sobe com os argumentos de retomada, sem texto', () => {
     expect(resolveTerminalRelaunch({ ...base, initialText: 'instrução de largada' })).toEqual({
       kind: 'spawn',

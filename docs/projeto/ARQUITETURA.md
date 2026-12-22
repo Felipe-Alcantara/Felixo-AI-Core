@@ -687,9 +687,17 @@ pergunta entradas, mas recusa preset com exigencia ausente. O botao "Abrir
 agente" da tela de presets usa o mesmo configurador do botao "Agente".
 
 O pedido de abertura segue no `handoffText`, que nao e salvo no canvas:
-reiniciar o app nunca o reenvia. `contextFileKindForPrompt` trata essa abertura
-como contexto inicial (um arquivo por parte), e nao como passagem; no bloco de
-conversa da API o pedido segue junto do contexto na primeira mensagem.
+reiniciar o app nunca o reenvia. Ao lado vai `contextWithoutRequest`, o mesmo
+contexto sem o pedido. Quando a sessao digita o pedido, ela passa a relancar so
+com esse contexto (`withoutSentRequest`), no relancamento automatico e no
+Reiniciar; antes disso, um relancamento ainda faz a primeira entrega.
+`contextFileKindForPrompt` trata essa abertura como contexto inicial (um arquivo
+por parte), e nao como passagem.
+
+No bloco de conversa da API o pedido nao sai sozinho, porque a chave cobra por
+token e o aviso de custo vem antes do primeiro envio: o contexto vai como
+instrucao de sistema (`apiInitialText`) e o pedido fica escrito na caixa de
+mensagem (`apiFirstRequest`, nunca salvo).
 
 ## Perfis do navegador interno
 

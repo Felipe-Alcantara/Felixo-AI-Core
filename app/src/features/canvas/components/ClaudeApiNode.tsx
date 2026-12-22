@@ -110,16 +110,18 @@ const Composer = memo(function Composer({
   busy,
   ready,
   hasAccount,
+  initialDraft = '',
   onSubmit,
   onInterrupt,
 }: {
   busy: boolean
   ready: boolean
   hasAccount: boolean
+  initialDraft?: string
   onSubmit: { current: (text: string, images: ClaudeApiAttachment[]) => void }
   onInterrupt: { current: () => void }
 }) {
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(initialDraft)
   const [attachments, setAttachments] = useState<ClaudeApiAttachment[]>([])
   const [preparing, setPreparing] = useState(0)
   const [imageError, setImageError] = useState<string | null>(null)
@@ -384,6 +386,8 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
       )
       return
     }
+    // O pedido do preset é oferecido só até o primeiro envio.
+    if (nodeData.apiFirstRequest !== undefined) change({ apiFirstRequest: undefined })
     void claudeApiConversations.send(id, text, startParams(), { images })
   }
 
@@ -527,6 +531,7 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
         busy={busy}
         ready={ready && !showCostNotice}
         hasAccount={Boolean(nodeData.apiAccountId)}
+        initialDraft={nodeData.apiFirstRequest}
         onSubmit={submitRef}
         onInterrupt={interruptRef}
       />

@@ -112,6 +112,8 @@ describe('preparar a abertura de um preset', () => {
     const texto = dados.handoffText ?? ''
     expect(texto.endsWith('\r')).toBe(true)
     expect(dados.initialText ?? '').not.toContain('faça isto')
+    // O relançamento usa o mesmo contexto, sem o pedido.
+    expect(dados.contextWithoutRequest).toBe(dados.initialText)
     expect(texto).not.toContain('Outra skill')
     // O spawn não acrescenta nada depois do pedido nem tira o Enter.
     expect(resolveTerminalInitialText({ isRestoredAgent: false, qualityStandardEnabled: true, qualityStandardPrompt: 'PADRÃO DE QUALIDADE', hasCommand: true, existingInitialText: texto, identity: { agentName: 'A' } })).toBe(texto)

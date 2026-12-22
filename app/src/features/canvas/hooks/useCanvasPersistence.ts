@@ -204,6 +204,8 @@ export function toPersistedNode(node: CanvasFlowNode): PersistedCanvasNode {
 const TRANSIENT_DATA_KEYS = new Set<string>([
   'initialTextReady',
   'handoffText',
+  'contextWithoutRequest',
+  'apiFirstRequest',
   'initialTextIsHandoff',
   'resumeAgentSession',
   // Ticket da cadeia: vale uma vez, no primeiro spawn. Persistido, um reload

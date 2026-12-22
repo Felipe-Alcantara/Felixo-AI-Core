@@ -223,6 +223,9 @@ type SessionListener = (snapshot: SessionSnapshot) => void
 export const CODEX_RELAUNCH_HANDOFF_NOTICE =
   'O Codex reiniciou após se atualizar. O contexto de passagem não foi reenviado; use /resume ou reenvie manualmente.'
 
+export const CODEX_RELAUNCH_REQUEST_NOTICE =
+  'O Codex reiniciou após se atualizar. O primeiro pedido não foi reenviado; se ainda precisar, digite-o de novo.'
+
 /**
  * Começo do aviso do bloco quando o relançamento do Codex não pode retomar a
  * conversa exata e sobe numa conversa nova. O motivo vem logo depois, no
@@ -366,6 +369,13 @@ type SessionOptions = {
    * reenvia (a tarefa rodaria de novo e o débito dobraria).
    */
   initialTextIsHandoff?: boolean
+  /**
+   * O `initialText` leva o primeiro pedido de um preset, e este é o mesmo
+   * contexto sem ele. Depois de digitado, relançamento nenhum repete o pedido.
+   */
+  contextWithoutRequest?: string
+  /** Marcado pela própria sessão depois de digitar o primeiro pedido. */
+  requestSent?: boolean
   /** Human label used in the generated context-file header. */
   sourceLabel?: string
   /** Interpreter to try when `command` isn't installed (Windows `py`/`python`). */
@@ -810,12 +820,14 @@ export class TerminalSessionStore {
    * so the user can retry without deleting and re-adding the terminal node.
    */
   restart(id: string, options: SessionOptions = {}): void {
+    // O canvas segue com o pedido no bloco; quem sabe que ele já foi digitado é a sessão.
+    const requestSent = this.sessions.get(id)?.launchOptions.requestSent
     const listeners = this.listeners.get(id)
     this.remove(id)
     if (listeners) {
       this.listeners.set(id, listeners)
     }
-    this.ensure(id, options)
+    this.ensure(id, requestSent ? withoutSentRequest(options) : options)
   }
 
   /** Returns the existing session for an id, creating it on first use. */
@@ -1286,7 +1298,7 @@ export class TerminalSessionStore {
             // The PTY already contains the original agent turn. Replaying the
             // initial instruction here would submit a duplicate task after a
             // renderer reload, which was the development reset bug.
-            session.initialTextSent = true
+            this.markInitialTextSent(session)
             this.clearInitialTextTimer(session)
             // Reanexo não é retomada: o processo vivo já respondeu à retomada
             // dele há muito tempo, e o que chegou até aqui foi o eco do buffer.
@@ -2621,9 +2633,11 @@ export class TerminalSessionStore {
       // Sem conversa, reenviar a instrução de largada é o certo; reenviar uma
       // PASSAGEM não: ela é um pedido de verdade, o agente o executaria de
       // novo do zero e o débito dobraria. Retido, o bloco diz por quê.
+      // Pedido de preset ainda não digitado não é reenvio: segue para a primeira entrega.
       const handoffWithheld =
         !resumeAgentSession &&
         session.launchOptions.initialTextIsHandoff === true &&
+        session.launchOptions.contextWithoutRequest === undefined &&
         Boolean(session.launchOptions.initialText)
       this.restart(session.id, {
         ...session.launchOptions,
@@ -2650,7 +2664,9 @@ export class TerminalSessionStore {
           )
         : handoffWithheld
           ? CODEX_RELAUNCH_HANDOFF_NOTICE
-          : undefined
+          : session.launchOptions.requestSent && !resumeAgentSession
+            ? CODEX_RELAUNCH_REQUEST_NOTICE
+            : undefined
       if (relaunched && warning) {
         this.update(relaunched, { contextWarning: warning })
       }
@@ -2880,6 +2896,14 @@ export class TerminalSessionStore {
     }
   }
 
+  /** Texto de largada entregue a este processo: um primeiro pedido nele não volta a outro. */
+  private markInitialTextSent(session: Session): void {
+    session.initialTextSent = true
+    if (session.launchOptions.contextWithoutRequest !== undefined) {
+      session.launchOptions = withoutSentRequest(session.launchOptions)
+    }
+  }
+
   private scheduleInitialText(
     session: Session,
     delayMs: number,
@@ -2950,7 +2974,7 @@ export class TerminalSessionStore {
         return
       }
 
-      session.initialTextSent = true
+      this.markInitialTextSent(session)
       const submission = splitTerminalSubmission(session.initialText ?? '')
       // shortcut: se a reconferência sem Enter redigitar e o PTY aceitar depois de uma falha
       // passageira, o aviso não volta; observar essa escrita se isso aparecer.
@@ -3081,7 +3105,10 @@ export class TerminalSessionStore {
       commandPath ??= result.commandPath
     }
 
-    this.update(session, { contextWarning: undefined })
+    // Só o aviso desta entrega sai: o do relançamento, posto antes dela, precisa ficar.
+    if (session.snapshot.contextWarning === INLINE_FALLBACK_WARNING) {
+      this.update(session, { contextWarning: undefined })
+    }
     return {
       data: buildContextFileReferences(deliveredFiles, Boolean(split.submit), commandPath),
       inline: false,
@@ -3781,6 +3808,18 @@ export class TerminalSessionStore {
     for (const listener of this.allListeners) {
       listener()
     }
+  }
+}
+
+/** Opções de um processo novo depois que o primeiro pedido já foi digitado: só o contexto volta. */
+function withoutSentRequest(options: SessionOptions): SessionOptions {
+  const { contextWithoutRequest, ...rest } = options
+  return {
+    ...rest,
+    requestSent: true,
+    ...(contextWithoutRequest !== undefined
+      ? { initialText: contextWithoutRequest, initialTextIsHandoff: false }
+      : {}),
   }
 }
 

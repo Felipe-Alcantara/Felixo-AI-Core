@@ -232,7 +232,6 @@ import { auxIdDaSuperficie, devolverSuperficie, esquecerSuperficiesSem, superfic
 import { TOOL_LABELS } from './tools/canvas-tool-labels'
 import { checkAgentRequirements, usePresetLaunch } from '../hooks/usePresetLaunch'
 import { missingRequirementsMessage, unsupportedProfileMessage } from '../services/preset-launch'
-import { stripTerminalSubmission } from '../terminal/terminal-input'
 import type { AgentPreset } from '../services/agent-preset'
 import { buildTaskWriterPreset } from '../services/notion-task-agent'
 import type { NotionTasksSelection } from '../services/notion-tasks-selection'
@@ -1317,6 +1316,7 @@ function CanvasInner({
         cliVersion: data.resumeCliVersion,
         initialText: data.initialText,
         initialTextIsHandoff: data.initialTextIsHandoff,
+        contextWithoutRequest: data.contextWithoutRequest,
       })
       if (launch.kind === 'hold') return 'held'
 
@@ -1326,6 +1326,7 @@ function CanvasInner({
         cwd: data.cwd,
         initialText: launch.initialText,
         initialTextIsHandoff: launch.initialTextIsHandoff,
+        contextWithoutRequest: launch.contextWithoutRequest,
         sourceLabel: data.label,
         fallbackCommand: data.fallbackCommand,
         keepShellOpen: data.keepShellOpen,
@@ -2423,8 +2424,9 @@ function CanvasInner({
             apiModel: options.model,
             apiEffort: options.effort,
             apiYolo: options.yolo,
-            // No bloco de conversa o pedido do preset segue junto do contexto, na primeira mensagem.
-            apiInitialText: stripTerminalSubmission(terminalData.handoffText) ?? terminalData.initialText,
+            apiInitialText: terminalData.initialText,
+            // Aqui o pedido não sai sozinho (a chave cobra por token): fica escrito na caixa.
+            apiFirstRequest: terminalOptions.preset?.firstRequest,
             apiContextSent: false,
           },
           position,
