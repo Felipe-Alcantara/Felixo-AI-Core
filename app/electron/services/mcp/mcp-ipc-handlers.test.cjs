@@ -79,7 +79,7 @@ test('o catálogo pela interface leva o id e os segredos ao serviço e o andamen
   const enviados = []
   const event = { sender: { isDestroyed: () => false, send: (...args) => enviados.push(args) } }
 
-  assert.deepEqual(await canais.get('mcp-catalog:prepare')(event, 'obs'), { ok: false, cancelled: true, message: 'A instalação foi cancelada.' })
+  assert.deepEqual(await canais.get('mcp-catalog:prepare')(event, { id: 'obs' }), { ok: false, cancelled: true, message: 'A instalação foi cancelada.' })
   assert.deepEqual(enviados, [['mcp-catalog:log', { id: 'obs', text: 'baixando' }]])
   await canais.get('mcp-catalog:test')(event, { id: 'obs', secrets: { A: '1' } })
   await canais.get('mcp-catalog:finish')(event, { id: 'obs', secrets: { A: '1' }, emTodoAgente: 'sim' })

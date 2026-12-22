@@ -55,8 +55,9 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
   if (!catalog) return
   responder('mcp-catalog:list', 'Não foi possível carregar o catálogo de MCPs.', () => ({ items: catalog.list() }))
   // `preparar` devolve o próprio ok: cancelamento e falha chegam com a mensagem.
-  responder('mcp-catalog:prepare', 'Não foi possível instalar o MCP.', (id, event) =>
+  responder('mcp-catalog:prepare', 'Não foi possível instalar o MCP.', ({ id, variante } = {}, event) =>
     catalog.preparar(id, {
+      variante,
       onLog: (text) => {
         if (!event.sender.isDestroyed()) event.sender.send('mcp-catalog:log', { id, text: String(text).slice(-500) })
       },

@@ -119,8 +119,8 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   }
 
   /** Baixa e instala os arquivos. Falha ou cancelamento apagam a pasta. */
-  async function preparar(id, { onLog } = {}) {
-    const entrada = require_(id)
+  async function preparar(id, { onLog, variante } = {}) {
+    const entrada = comVariante(require_(id), variante)
     if (running.has(id)) throw new Error('Esta instalação já está em andamento.')
     const { instalacao } = entrada.felixo
     const porSistema = instalacao.porSistema ?? {}
@@ -353,6 +353,15 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   }
 
   return { list, preparar, escolherPasta, entrar, cancelarLogin, testar, concluir, descartar, desinstalar, limpar, encerrar, buscar, rascunho, novidades }
+}
+
+/** A variante escolhida troca o endereço, o login, os segredos e o teste; sem escolha, vale a entrada. */
+function comVariante(entrada, escolhida) {
+  if (!escolhida) return entrada
+  const variante = entrada.felixo.variantes?.find((item) => item.id === escolhida && item.url)
+  if (!variante) throw new Error(`"${entrada.felixo.nome}" não tem essa opção de entrada.`)
+  const { url, autorizacao = entrada.felixo.autorizacao, segredos = entrada.felixo.segredos, saude = entrada.felixo.saude } = variante
+  return { ...entrada, remotes: [{ ...entrada.remotes?.[0], url }], felixo: { ...entrada.felixo, autorizacao, segredos, saude } }
 }
 
 /** Da entrada do catálogo para a definição do registro. */

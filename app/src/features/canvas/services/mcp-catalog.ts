@@ -47,8 +47,18 @@ export type McpCatalogEntry = {
     confirmarSempre?: boolean
     /** Só rodam com o sim da pessoa no Claude; o Codex e o Gemini não as recebem. */
     confirmacao?: { ferramentas: string[] }
-    /** No login por código, o tipo de conta que a pessoa escolhe. */
-    variantes?: { id: string; nome: string; descricao: string }[]
+    /**
+     * Com `url`, a pessoa escolhe uma antes de instalar, e a primeira é a sugerida. No login
+     * por código, é o tipo de conta que ela escolhe.
+     */
+    variantes?: {
+      id: string
+      nome: string
+      descricao: string
+      url?: string
+      autorizacao?: McpCatalogEntry['felixo']['autorizacao']
+      segredos?: McpCatalogEntry['felixo']['segredos']
+    }[]
     riscos: string[]
     desinstalacao: { foraDoApp: string[] }
     verificadoEm: string

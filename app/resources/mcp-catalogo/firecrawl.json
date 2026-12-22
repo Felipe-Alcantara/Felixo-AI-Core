@@ -1,0 +1,135 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.firecrawl/firecrawl-mcp-server",
+  "title": "Firecrawl",
+  "description": "O agente lê páginas e busca na web. Com a sua conta, também rastreia sites e acompanha páginas.",
+  "version": "3.46.0",
+  "repository": { "url": "https://github.com/firecrawl/firecrawl-mcp-server", "source": "github" },
+  "websiteUrl": "https://www.firecrawl.dev",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.firecrawl.dev/v2/mcp" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "firecrawl",
+    "nome": "Firecrawl (ler e acompanhar sites)",
+    "categoria": "navegador-web",
+    "origem": {
+      "oficial": true,
+      "licenca": "MIT",
+      "mantenedor": "Firecrawl",
+      "registroOficial": "io.github.firecrawl/firecrawl-mcp-server"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": { "tipo": "nenhuma" },
+    "preRequisitos": [
+      "Ler uma página e buscar não pedem conta, quando a Firecrawl libera o uso sem cadastro para a sua rede.",
+      "Rastrear um site e acompanhar uma página pedem uma conta Firecrawl. O plano grátis tem 1.000 créditos por mês e não pede cartão."
+    ],
+    "saude": {
+      "tipo": "ferramenta",
+      "ferramenta": "firecrawl_scrape",
+      "argumentos": { "url": "https://example.com", "objective": "Conferir se a leitura de páginas funciona." },
+      "ajuda": "A Firecrawl não liberou o uso sem conta para este computador agora. Cancele, abra de novo e escolha “Com a minha conta” (há plano grátis)."
+    },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável." }
+    ],
+    "ferramentasQueAgemFora": [
+      "firecrawl_crawl",
+      "firecrawl_monitor_create",
+      "firecrawl_monitor_update",
+      "firecrawl_monitor_run",
+      "firecrawl_monitor_delete",
+      "firecrawl_interact",
+      "firecrawl_parse"
+    ],
+    "ferramentasBloqueadas": [
+      "firecrawl_agent",
+      "firecrawl_feedback",
+      "firecrawl_search_feedback",
+      "firecrawl_save_skill",
+      "firecrawl_job_create",
+      "firecrawl_job_run",
+      "alexandria_library_read",
+      "people_company_search",
+      "people_company_enrich",
+      "jobs_search",
+      "shopping_search",
+      "firecrawl_alexandria_save",
+      "firecrawl_alexandria_remix",
+      "firecrawl_alexandria_status",
+      "firecrawl_creator_opportunities"
+    ],
+    "riscos": [
+      "Créditos: 1 por página lida ou rastreada (página com erro 404 também conta), 2 a cada 10 resultados de busca e 4 a mais por página em formato JSON. Rastreio sem limite pode chegar a 10.000 páginas.",
+      "Acompanhar uma página gasta a cada checagem. Sem você dizer a frequência, é a cada 30 minutos: até 2.880 créditos por mês para uma página, mais que o plano grátis.",
+      "Em plano pago, a compra automática de créditos cobra no cartão: confira o limite mensal no painel da Firecrawl. No plano grátis não há cobrança.",
+      "O endereço, a busca, uma frase sobre o seu objetivo e o arquivo que o agente mandar converter vão para a nuvem da Firecrawl.",
+      "Raspar pode ir contra os termos do site. Perfis e listas de pessoas são dados pessoais (LGPD).",
+      "O texto de uma página pode conter ordens para enganar o agente.",
+      "A lista de ferramentas muda na Firecrawl: uma ferramenta nova que gaste só é bloqueada depois que o app for atualizado."
+    ],
+    "variantes": [
+      {
+        "id": "sem-conta",
+        "nome": "Sem conta",
+        "descricao": "Lê páginas, busca e converte arquivos, com um limite por dia. Não pede cadastro.",
+        "url": "https://mcp.firecrawl.dev/v2/mcp"
+      },
+      {
+        "id": "minha-conta",
+        "nome": "Com a minha conta",
+        "descricao": "Também rastreia sites e acompanha páginas. Você entra pelo navegador, sem colar chave.",
+        "url": "https://mcp.firecrawl.dev/v2/mcp-oauth",
+        "autorizacao": {
+          "tipo": "oauth",
+          "escopos": ["firecrawl:global"],
+          "passos": [
+            "Quando o agente pedir, entrar na sua conta Firecrawl pelo navegador. A conta é você quem cria, não o agente.",
+            "No Gemini, digite /mcp auth firecrawl no terminal do agente."
+          ]
+        }
+      },
+      {
+        "id": "chave",
+        "nome": "Com uma chave de API",
+        "descricao": "Para agentes que rodam sem ninguém por perto. A chave fica no cofre do sistema.",
+        "url": "https://mcp.firecrawl.dev/v2/mcp",
+        "autorizacao": { "tipo": "chave" },
+        "segredos": [
+          {
+            "nome": "x-firecrawl-api-key",
+            "rotulo": "Chave de API da Firecrawl",
+            "comoObter": "Em firecrawl.dev, no painel da conta, em API Keys (começa com fc-). No menu da chave, Set limit põe um teto de créditos por dia, semana ou mês.",
+            "obrigatorio": true
+          }
+        ],
+        "saude": {
+          "tipo": "ferramenta",
+          "ferramenta": "firecrawl_credit_usage",
+          "ajuda": "A Firecrawl não aceitou a chave. Confira em firecrawl.dev, em API Keys."
+        }
+      }
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": [
+        "Apagar em firecrawl.dev os acompanhamentos que os agentes criaram: eles continuam gastando créditos depois de desinstalar.",
+        "Revogar o acesso ou apagar a chave no painel da conta."
+      ]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/firecrawl/firecrawl-mcp-server",
+      "https://docs.firecrawl.dev/mcp-server",
+      "https://docs.firecrawl.dev/billing",
+      "https://docs.firecrawl.dev/rate-limits",
+      "https://docs.firecrawl.dev/features/monitoring",
+      "https://mcp.firecrawl.dev/.well-known/oauth-protected-resource/v2/mcp-oauth"
+    ]
+  }
+}

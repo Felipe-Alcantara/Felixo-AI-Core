@@ -494,6 +494,53 @@ test('Stripe: nenhum dos três agentes recebe ferramenta que escreve, e o cadast
   assert.equal(ferramentasForaDaSessao.includes('stripe_api_read'), false)
 })
 
+test('Firecrawl: sem conta por padrão; a variante troca endereço, login e teste, e a chave nunca vai em texto', async () => {
+  const { userData, registry, catalog, chamadas } = montar()
+  assert.deepEqual(await catalog.preparar('firecrawl'), { ok: true })
+  await catalog.testar('firecrawl')
+  // O teste é uma leitura de verdade, com os dois argumentos que a ferramenta exige.
+  assert.equal(chamadas.saude[0].regra.ferramenta, 'firecrawl_scrape')
+  assert.deepEqual(Object.keys(chamadas.saude[0].regra.argumentos), ['url', 'objective'])
+  const semConta = await catalog.concluir('firecrawl')
+  assert.deepEqual([semConta.url, semConta.segredos], ['https://mcp.firecrawl.dev/v2/mcp', []])
+  // O botão Testar dos "Meus MCPs" repete a mesma chamada a partir do cadastro.
+  assert.deepEqual(semConta.saude.argumentos, chamadas.saude[0].regra.argumentos)
+
+  await catalog.preparar('firecrawl', { variante: 'minha-conta' })
+  const conta = await catalog.concluir('firecrawl')
+  assert.deepEqual([conta.url, conta.segredos, conta.cabecalhos], ['https://mcp.firecrawl.dev/v2/mcp-oauth', [], {}])
+
+  await catalog.preparar('firecrawl', { variante: 'chave' })
+  await catalog.testar('firecrawl', { 'x-firecrawl-api-key': 'fc-chave-secreta' })
+  // Com chave, o teste consulta o saldo: confere a chave sem gastar crédito.
+  assert.equal(chamadas.saude[1].regra.ferramenta, 'firecrawl_credit_usage')
+  await assert.rejects(() => catalog.concluir('firecrawl'), /Preencha: Chave de API da Firecrawl/)
+  const comChave = await catalog.concluir('firecrawl', { segredos: { 'x-firecrawl-api-key': 'fc-chave-secreta' }, emTodoAgente: true })
+  assert.equal(comChave.gravarNasClis, false)
+
+  const servidores = registry.resolve([])
+  const claude = claudeInjection(servidores, 'sessao.json')
+  const codex = codexInjection(servidores)
+  const gemini = geminiServers(servidores)
+  const gravado = fs.readFileSync(path.join(userData, 'mcp', 'servers.json'), 'utf8')
+  for (const texto of [gravado, claude.args.join(' '), claude.files[0].content, codex.args.join(' '), JSON.stringify(gemini.mcpServers)]) {
+    assert.equal(texto.includes('fc-chave-secreta'), false)
+  }
+  for (const { env } of [claude, codex, gemini]) assert.ok(Object.values(env).includes('fc-chave-secreta'))
+  for (const tool of ['firecrawl_agent', 'firecrawl_job_run', 'firecrawl_feedback', 'firecrawl_alexandria_save']) {
+    assert.ok(claude.args.join(' ').includes(`mcp__firecrawl__${tool}`), `Claude ${tool}`)
+    assert.match(codex.args.join(' '), new RegExp(`disabled_tools=.*"${tool}"`), `Codex ${tool}`)
+    assert.ok(gemini.mcpServers.firecrawl.excludeTools.includes(tool), `Gemini ${tool}`)
+  }
+
+  // Trocar para o login apaga a chave do cofre.
+  await catalog.preparar('firecrawl', { variante: 'minha-conta' })
+  await catalog.concluir('firecrawl')
+  assert.deepEqual(registry.resolve(['firecrawl'])[0].secretValues, {})
+
+  await assert.rejects(() => catalog.preparar('firecrawl', { variante: 'outra' }), /não tem essa opção/)
+})
+
 test('Porkbun: só o endereço sem compras, nada de compra nem segredo na sessão e toda mudança de DNS pergunta', async () => {
   const { catalog, registry, chamadas } = montar()
   await catalog.preparar('porkbun')

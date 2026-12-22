@@ -655,6 +655,15 @@
                 "additionalProperties": {
                   "type": "string"
                 }
+              },
+              "autorizacao": {
+                "$ref": "#/definitions/felixo/properties/autorizacao"
+              },
+              "segredos": {
+                "$ref": "#/definitions/felixo/properties/segredos"
+              },
+              "saude": {
+                "$ref": "#/definitions/felixo/properties/saude"
               }
             }
           }

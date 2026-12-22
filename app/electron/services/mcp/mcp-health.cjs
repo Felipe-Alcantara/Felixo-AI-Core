@@ -85,9 +85,12 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
     const call = server.transporte === 'stdio' ? stdioSession : httpSession
     const depois = saude.tipo === 'lista' ? TOOL_LIST : saude.ferramenta ? toolCall(saude.ferramenta, saude.argumentos) : null
     const resultado = await call({ server, depois, ferramenta: saude.ferramenta, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
-    return saude.cotaMensal && !resultado.ok && (resultado.cota || COTA.test(resultado.message))
-      ? semCota(server.nome, saude.cotaMensal, resultado.retryAfter)
-      : resultado
+    if (saude.cotaMensal && !resultado.ok && (resultado.cota || COTA.test(resultado.message))) {
+      return semCota(server.nome, saude.cotaMensal, resultado.retryAfter)
+    }
+    if (resultado.ok || resultado.precisaLogin || !saude.ajuda) return resultado
+    // A recusa costuma vir em inglês e escrita para o agente: a entrada diz o que a pessoa faz.
+    return { ...resultado, message: limpar(`${saude.ajuda} (${resultado.message.split('\n')[0]})`) }
   } catch (error) {
     if (signal?.aborted) return { ok: false, cancelled: true, message: 'O teste foi cancelado.' }
     if (deadline.aborted) return { ok: false, semResposta: true, message: 'O MCP não respondeu a tempo.' }

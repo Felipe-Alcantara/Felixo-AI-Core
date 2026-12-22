@@ -154,6 +154,25 @@ test('http: 401 pede login e outro erro mostra o status', async () => {
   assert.match((await comServidorHttp((_req, res) => res.writeHead(500).end(), remoto)).message, /500/)
 })
 
+test('http: a ferramenta recebe os argumentos da entrada, e a recusa dela vem com a ajuda em português', async () => {
+  const chamadas = []
+  const resultado = await comServidorHttp(
+    (_req, res, mensagem) => {
+      if (mensagem?.id === undefined) return res.writeHead(202).end()
+      if (mensagem.method === 'tools/call') chamadas.push(mensagem.params.arguments)
+      const result = mensagem.method === 'tools/call' ? { isError: true, content: [{ type: 'text', text: 'Keyless access is unavailable.\nFix: ...' }] } : {}
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', id: mensagem.id, result }))
+    },
+    (url) =>
+      checkMcpHealth({
+        server: { transporte: 'http', url, cabecalhos: {}, secretValues: {} },
+        saude: { tipo: 'ferramenta', ferramenta: 'ler', argumentos: { url: 'https://example.com' }, ajuda: 'Escolha outra entrada.' },
+      }),
+  )
+  assert.deepEqual(chamadas, [{ url: 'https://example.com' }])
+  assert.deepEqual(resultado, { ok: false, message: 'Escolha outra entrada. (Keyless access is unavailable.)' })
+})
+
 test('saúde por lista: handshake e tools/list, sem chamar ferramenta', async () => {
   const lista = (url) => checkMcpHealth({ server: { transporte: 'http', url, cabecalhos: {} }, saude: { tipo: 'lista' }, timeoutMs: 5000 })
   const metodos = []

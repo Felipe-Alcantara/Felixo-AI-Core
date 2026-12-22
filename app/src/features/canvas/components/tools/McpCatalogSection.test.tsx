@@ -32,6 +32,7 @@ const GMAIL = require('../../../../../resources/mcp-catalogo/gmail.json') as Mcp
 const DRIVE = require('../../../../../resources/mcp-catalogo/google-drive.json') as McpCatalogEntry
 const AGENDA = require('../../../../../resources/mcp-catalogo/google-agenda.json') as McpCatalogEntry
 const CHROME_DEVTOOLS = require('../../../../../resources/mcp-catalogo/chrome-devtools.json') as McpCatalogEntry
+const FIRECRAWL = require('../../../../../resources/mcp-catalogo/firecrawl.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
   const items = (): McpCatalogItem[] =>
@@ -78,6 +79,27 @@ describe('catálogo de MCPs (tela)', () => {
     }
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar' }).disabled).toBe(true)
     expect(api.prepare).not.toHaveBeenCalled()
+  })
+
+  it('Firecrawl: começa sem conta, e a escolha com chave muda o acesso, o que é instalado e o que se pede', async () => {
+    const { api } = montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: FIRECRAWL, instalado: false, compativel: true }] })) })
+    await act(async () => {})
+    await clicar(/^Ver e instalar Firecrawl/)
+    const tela = () => screen.getByRole('group', { name: /^Instalação de Firecrawl/ }).textContent ?? ''
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /^Sem conta/ }).checked).toBe(true)
+    expect(tela()).toContain('Não pede login.')
+    expect(tela()).toContain('até 2.880 créditos por mês')
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('radio', { name: /^Com uma chave de API/ }))
+    })
+    expect(tela()).toContain('Usa uma senha ou chave, guardada no cofre do sistema.')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    })
+    await clicar('Instalar')
+    expect(api.prepare).toHaveBeenCalledWith('firecrawl', 'chave')
+    expect(screen.getByLabelText<HTMLInputElement>('Chave de API da Firecrawl').type).toBe('password')
   })
 
   it('navegador: diz qual vai usar ou que vai baixar um, e qual ferramenta o agente não recebe', async () => {

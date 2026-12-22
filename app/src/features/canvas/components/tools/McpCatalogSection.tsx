@@ -279,7 +279,20 @@ function comLinks(texto: string) {
 }
 
 function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () => void }) {
-  const { entrada } = item
+  // Variante com endereço muda o login e os segredos: a tela inteira passa a ler a entrada escolhida.
+  const opcoes = item.entrada.felixo.variantes?.filter((opcao) => opcao.url) ?? []
+  const [variante, setVariante] = useState('')
+  const escolhida = opcoes.find((opcao) => opcao.id === variante) ?? opcoes[0]
+  const entrada = escolhida
+    ? {
+        ...item.entrada,
+        felixo: {
+          ...item.entrada.felixo,
+          autorizacao: escolhida.autorizacao ?? item.entrada.felixo.autorizacao,
+          segredos: escolhida.segredos ?? item.entrada.felixo.segredos,
+        },
+      }
+    : item.entrada
   const { felixo } = entrada
   const [step, setStep] = useState<Step>('confianca')
   const [accepted, setAccepted] = useState(false)
@@ -337,7 +350,10 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
   async function install() {
     setStep('instalando')
-    const result = await call(() => window.felixo?.mcpCatalog?.prepare(felixo.id), 'Não foi possível instalar.')
+    const result = await call(
+      () => (escolhida ? window.felixo?.mcpCatalog?.prepare(felixo.id, escolhida.id) : window.felixo?.mcpCatalog?.prepare(felixo.id)),
+      'Não foi possível instalar.',
+    )
     if (aliveRef.current) setStep(result ? 'configurar' : 'confianca')
   }
 
@@ -407,6 +423,27 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               </a>
             )}
           </p>
+          {escolhida && opcoes.length > 1 && (
+            <fieldset className="mt-4" disabled={step === 'instalando'}>
+              <legend className="text-xs font-semibold text-zinc-200">Como usar</legend>
+              <div className="mt-1 grid gap-2">
+                {opcoes.map((opcao) => (
+                  <label key={opcao.id} className="felixo-settings-item felixo-settings-choice">
+                    <span className="flex items-center gap-2 text-xs font-medium text-zinc-100">
+                      <input
+                        type="radio"
+                        name={`mcp-${felixo.id}-variante`}
+                        checked={escolhida.id === opcao.id}
+                        onChange={() => setVariante(opcao.id)}
+                      />
+                      {opcao.nome}
+                    </span>
+                    <span className="mt-1 block text-xs leading-relaxed text-zinc-400">{opcao.descricao}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <p className={TITULO}>O que ele acessa</p>
           <p className="text-xs text-zinc-400">{describeAccess(entrada)}</p>
           {item.navegador !== undefined && (
