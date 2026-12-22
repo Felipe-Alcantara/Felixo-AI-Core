@@ -208,7 +208,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
       empty:
         'cada lista tem seu aviso: "Nenhum bloco de nota no canvas.", "Nenhum bloco de desenho no canvas.", "Nenhum bloco Excalidraw no canvas.", "Nenhuma nota salva ainda." — este também quando notes:list falha (erro mascarado)',
       pending:
-        'edição de título ou conteúdo de nota salva espera 500 ms (SAVE_DEBOUNCE_MS) antes do notes:save',
+        'edição de título ou conteúdo de nota salva espera 500 ms (SAVE_DEBOUNCE_MS) antes do notes:save; fechar o painel ou o app (pagehide) grava o pendente na hora',
     },
     controls: [
       {

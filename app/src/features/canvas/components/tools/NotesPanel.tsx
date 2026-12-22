@@ -80,8 +80,12 @@ export function NotesPanel({
         setLoadError(outcome.ok ? 'Não foi possível carregar as notas salvas.' : outcome.message)
       }
     })
+    // Fechar o app não desmonta o painel: sem isto, a edição ainda no debounce se perdia.
+    const flush = () => saveQueue.flush()
+    window.addEventListener('pagehide', flush)
     return () => {
       cancelled = true
+      window.removeEventListener('pagehide', flush)
       // Fechar o painel não pode levar a última edição junto.
       saveQueue.flush()
     }
