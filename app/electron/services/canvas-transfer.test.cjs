@@ -148,6 +148,26 @@ test('canvas transfer strips absolute image paths and preserves repair metadata'
   assert.equal(parseCanvasBundle(JSON.stringify(bundle)).nodes[0].data.filePath, undefined)
 })
 
+test('canvas transfer exporta bloco de arquivo de fora (texto ou mídia gerada) sem o caminho', () => {
+  const source = validSource({
+    nodes: [
+      {
+        id: 'midia-1',
+        type: 'file',
+        position: { x: 0, y: 0 },
+        data: { fileLabel: 'voz.mp3', filePath: '/private/generated-media/a/voz.mp3', temporary: true },
+      },
+    ],
+    edges: [],
+    files: [],
+  })
+
+  const bundle = createCanvasBundle(source)
+
+  assert.deepEqual(bundle.nodes[0].data, { fileLabel: 'voz.mp3' })
+  assert.deepEqual(parseCanvasBundle(JSON.stringify(bundle)).nodes[0].data, { fileLabel: 'voz.mp3' })
+})
+
 test('canvas transfer rejects malformed and unsupported packages', () => {
   assert.throws(() => parseCanvasBundle('{bad'), /JSON malformado/)
   assert.throws(
