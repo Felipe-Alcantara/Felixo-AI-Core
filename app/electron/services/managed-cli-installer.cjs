@@ -326,14 +326,14 @@ async function resolveLatestManagedPackage({
     return tagsResult
   }
 
-  const channels = parseJsonObject(tagsResult.output)
+  const channels = parseJsonObject(tagsResult.stdout)
   const binary = getPlatformBinaryRelease(npmPackage, { platformName, arch })
   let binaryTimes = channels?.time
   if (binary && binary.npmPackage !== npmPackage) {
     // Uma consulta só, com todas as versões do pacote da plataforma.
     const binaryResult = await queryChannels(binary.npmPackage)
     if (!binaryResult.ok) return binaryResult
-    binaryTimes = parseJsonObject(binaryResult.output)?.time
+    binaryTimes = parseJsonObject(binaryResult.stdout)?.time
   }
 
   const newest = chooseNewestPublishedVersion(
@@ -355,7 +355,7 @@ async function resolveLatestManagedPackage({
     `Hash de ${npmPackage}@${newest.version} consultado.`,
     `Nao foi possivel consultar o hash de ${npmPackage}@${newest.version}.`,
   )
-  const integrity = String(integrityResult.output ?? '').trim()
+  const integrity = integrityResult.stdout
   if (!integrityResult.ok || !isValidIntegrity(integrity)) {
     return {
       ok: false,
@@ -454,7 +454,7 @@ async function verifyManagedPackageIntegrity({
     return result
   }
 
-  const actualIntegrity = result.output.trim()
+  const actualIntegrity = result.stdout
 
   if (actualIntegrity !== expectedIntegrity) {
     return {
@@ -617,6 +617,10 @@ function runCommand({
 
   return new Promise((resolve) => {
     let output = ''
+    // Separados do `output` misturado: um aviso do npm no stderr estragaria a
+    // leitura da resposta do `npm view`.
+    let stdout = ''
+    let stderr = ''
     let settled = false
 
     const child = spawn(command, args, {
@@ -629,14 +633,21 @@ function runCommand({
       detached: platformName !== 'win32',
     })
 
+    const keep = (buffer, text) => `${buffer}${text}`.slice(-(outputLimit ?? OUTPUT_LIMIT))
     const collect = (chunk) => {
       const text = String(chunk)
-      output = `${output}${text}`.slice(-(outputLimit ?? OUTPUT_LIMIT))
+      output = keep(output, text)
       onLog?.(text)
     }
 
-    child.stdout?.on('data', collect)
-    child.stderr?.on('data', collect)
+    child.stdout?.on('data', (chunk) => {
+      stdout = keep(stdout, chunk)
+      collect(chunk)
+    })
+    child.stderr?.on('data', (chunk) => {
+      stderr = keep(stderr, chunk)
+      collect(chunk)
+    })
 
     const cleanup = () => {
       clearTimeout(timer)
@@ -647,7 +658,7 @@ function runCommand({
       if (settled) return
       settled = true
       cleanup()
-      resolve({ ...result, output: output.trim() })
+      resolve({ ...result, output: output.trim(), stdout: stdout.trim(), stderr: stderr.trim() })
     }
 
     // Espera a tentativa de matar a árvore terminar antes de resolver: quem
