@@ -70,7 +70,7 @@ test('acesso reduzido: cada CLI recebe o sandbox ou o modo do nível escolhido',
 
   assert.deepEqual(createClaudeOptionArgs(projeto), ['--permission-mode', 'acceptEdits'])
   assert.deepEqual(createClaudeOptionArgs(leitura), [
-    '--tools', 'Read,Glob,Grep,WebFetch,WebSearch', '--strict-mcp-config', '--permission-mode', 'plan',
+    '--tools', 'Read,Glob,Grep', '--strict-mcp-config', '--permission-mode', 'plan',
   ])
   assert.deepEqual(createCodexExecOptionArgs(projeto), codex('workspace-write', 'never'))
   assert.deepEqual(createCodexExecOptionArgs(leitura), codex('read-only', 'never'))

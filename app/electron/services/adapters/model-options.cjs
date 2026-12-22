@@ -20,8 +20,9 @@ const CODEX_COORDINATOR_ARGS = [
   '--config', 'approval_policy="on-request"',
   '--config', 'features.shell_tool=false',
 ]
-// Seletor "Acesso" em "Só leitura": o Claude fica só com as ferramentas de ler, sem os MCPs da pessoa.
-const CLAUDE_READ_ONLY_ARGS = ['--tools', 'Read,Glob,Grep,WebFetch,WebSearch', '--strict-mcp-config']
+// Seletor "Acesso" em "Só leitura": o Claude fica só com as ferramentas de ler arquivo, sem os MCPs da pessoa.
+// A web fica de fora porque pede permissão, e nesse nível todo pedido é negado.
+const CLAUDE_READ_ONLY_ARGS = ['--tools', 'Read,Glob,Grep', '--strict-mcp-config']
 const CODEX_SANDBOX_BY_ACCESS = { project: 'workspace-write', read: 'read-only' }
 
 /**

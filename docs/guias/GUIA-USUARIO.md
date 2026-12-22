@@ -653,7 +653,7 @@ sub-agentes que ele abre, e não muda os blocos de terminal do canvas nem a perg
 | --- | --- | --- | --- |
 | **Acesso total** (padrão) | grava e roda sem perguntar | grava e roda sem perguntar | grava e roda sem perguntar |
 | **Editar no projeto** | edita na pasta de trabalho; o resto vira o card **Permitir?** | grava só na pasta de trabalho; para sair dela, pede o seu sim | pede o seu sim antes de cada ferramenta que muda algo |
-| **Só leitura** | só lê e pesquisa, sem os seus MCPs | sandbox de só leitura | o que ele pedir para fazer é negado |
+| **Só leitura** | só lê e procura nos arquivos, sem internet e sem os seus MCPs | sandbox de só leitura | o que ele pedir para fazer é negado |
 
 A pasta de trabalho é a do projeto aberto; **sem projeto, é a sua pasta pessoal**. O Codex e o Gemini
 de uma resposta só não conseguem perguntar no meio do trabalho: o que passaria pelo card é negado.
