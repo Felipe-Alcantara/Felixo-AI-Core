@@ -1505,16 +1505,21 @@ async function checarJanelaEncaixada(page, { exigir, falhar }) {
     const alvo = await lab.call('create', { title: 'felixo-smoke-alvo', x: 40, y: 40, width: 500, height: 400 })
     const estado = () => lab.call('state', { hwnd: alvo })
     const original = await estado()
-    const app = await lab.call('origin', { title: await page.title() })
+    const titulo = await page.title()
+    const app = await lab.call('origin', { title: titulo })
     if (app.hwnd === '0' || app.page === '0') falhar('a janela do app não foi achada para medir', app)
+    const doApp = (how) => lab.call('show', { hwnd: app.hwnd, how })
+    // Numa tela menor que a janela do app, o painel de baixo ficaria atrás da barra de tarefas.
+    await doApp(3)
     const painel = page.locator('[data-felixo-janela-encaixada]')
     // O corpo do painel em pixels do monitor, medido por fora do app (origem da janela + CSS × escala).
     const esperado = async () => {
+      const origem = await lab.call('origin', { title: titulo })
       const caixa = await painel.evaluate((el) => {
         const r = el.getBoundingClientRect()
         return { x: r.left * devicePixelRatio, y: r.top * devicePixelRatio, width: r.width * devicePixelRatio, height: r.height * devicePixelRatio }
       })
-      return { x: Math.round(app.x + caixa.x), y: Math.round(app.y + caixa.y), width: Math.round(caixa.width), height: Math.round(caixa.height) }
+      return { x: Math.round(origem.x + caixa.x), y: Math.round(origem.y + caixa.y), width: Math.round(caixa.width), height: Math.round(caixa.height) }
     }
     const medida = async () => ({ janela: await estado(), painel: await esperado() })
     const noPainel = async () => {
@@ -1530,6 +1535,14 @@ async function checarJanelaEncaixada(page, { exigir, falhar }) {
     const foto = visualOutputPath('mesa-janela-encaixada-tela.png')
     fs.mkdirSync(path.dirname(foto), { recursive: true })
     await lab.call('screenshot', { path: foto })
+
+    // O Felixo muda de tamanho, minimiza e volta: a janela vai junto.
+    await doApp(9)
+    await exigir(noPainel, 'a janela não acompanhou o Felixo ao sair do maximizado', medida)
+    await doApp(6)
+    await exigir(minimizada, 'minimizar o Felixo não minimizou a janela')
+    await doApp(3)
+    await exigir(noPainel, 'a janela não voltou com o Felixo', medida)
 
     // Zoom do app (mesma conta da escala do monitor): o retângulo continua batendo.
     await page.evaluate(() => window.felixo.windowZoom.apply('in'))

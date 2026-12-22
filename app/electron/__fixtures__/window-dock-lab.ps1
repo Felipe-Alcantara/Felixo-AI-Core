@@ -86,6 +86,7 @@ while ($true) {
       [void][Lab]::ClientToScreen($page, [ref]$point)
       $result = @{ hwnd = [string]$window; page = [string]$page; x = $point.X; y = $point.Y }
     }
+    'show' { [void][Lab]::ShowWindow($h, $r.how) }
     'foreground' { $result = [string][Lab]::GetForegroundWindow() }
     'click' {
       # Clique de verdade, como o da pessoa: ativa a janela sem as restricoes do SetForegroundWindow.
