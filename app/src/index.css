@@ -642,6 +642,11 @@
     background-color var(--f-motion-fast) var(--f-core-ease);
 }
 
+/* Seção que ainda consulta o sistema, ou que não vale nele, não desenha nada: sem isto sobrava um cartão vazio. */
+.felixo-settings-card:empty {
+  display: none;
+}
+
 .felixo-settings-card:hover {
   border-color: rgb(var(--f-ink-rgb) / 0.22);
   background: rgb(var(--f-ink-rgb) / 0.055);

@@ -28,7 +28,7 @@ vi.mock('../InstrucoesAgentes', () => ({
   ),
   PromptField: ({ label }: { label: string }) => <SettingsHeader icon={Bot} title={label} />,
 }))
-vi.mock('../../canvas/components/tools/ClaudeTerminalScrollSection', () => ({ ClaudeTerminalScrollSection: () => <h3>Modo clássico</h3> }))
+vi.mock('../../canvas/components/tools/ClaudeTerminalScrollSection', () => ({ ClaudeTerminalScrollSection: () => <SettingsHeader icon={Bot} title="Modo clássico do Claude" /> }))
 vi.mock('../../canvas/components/tools/ClaudeConfigDefaultsSection', () => ({ ClaudeConfigDefaultsSection: () => <SettingsHeader icon={Bot} title="Padrões do Claude" /> }))
 
 const reset = vi.hoisted(() => vi.fn())
@@ -156,7 +156,7 @@ describe('tópico Terminal do Claude', () => {
     expect(ids(container)).toEqual(['rolagem-do-claude', 'padroes-do-claude'])
     const badges = Array.from(container.querySelectorAll('[data-settings-when]')).map((node) => node.textContent)
     expect(badges).toEqual(['Vale em terminais novos', 'Vale em terminais novos'])
-    expect(within(container).getByText('Modo clássico')).toBeTruthy()
+    expect(within(container).getByText('Modo clássico do Claude')).toBeTruthy()
   })
 })
 
@@ -213,7 +213,7 @@ describe('tópico Geral', () => {
     for (const entry of visiveis) {
       const secao = view.querySelector<HTMLElement>(`[data-settings-id="${entry.id}"]`)
       expect(secao, entry.id).not.toBeNull()
-      expect(within(secao as HTMLElement).getByText(SETTINGS_WHEN_LABELS[entry.quandoVale]), entry.id).toBeTruthy()
+      expect(await within(secao as HTMLElement).findByText(SETTINGS_WHEN_LABELS[entry.quandoVale]), entry.id).toBeTruthy()
       expect((secao as HTMLElement).closest('[data-settings-advanced]'), entry.id).toBeNull()
     }
 

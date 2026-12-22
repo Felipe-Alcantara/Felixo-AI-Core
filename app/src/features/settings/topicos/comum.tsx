@@ -1,21 +1,13 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { SettingsSection, WhenAppliesBadge } from '../SettingsSection'
+import { SettingsSection } from '../SettingsSection'
 import type { SettingsEntryId } from '../settings-registry'
 
-/**
- * O cartão de um grupo de opções. O selo "quando vale" sai no `SettingsHeader` da seção; a seção que ainda
- * desenha o próprio título pede `seloNoRodape`, para o selo não abrir uma linha vazia acima dela.
- */
-export function TopicSection({ id, seloNoRodape = false, children }: { id: SettingsEntryId; seloNoRodape?: boolean; children: ReactNode }) {
+/** O cartão de um grupo de opções. O selo "quando vale" sai no `SettingsHeader` da seção. */
+export function TopicSection({ id, children }: { id: SettingsEntryId; children: ReactNode }) {
   return (
     <SettingsSection id={id} card>
       {children}
-      {seloNoRodape && (
-        <div className="mt-3 flex">
-          <WhenAppliesBadge id={id} />
-        </div>
-      )}
     </SettingsSection>
   )
 }

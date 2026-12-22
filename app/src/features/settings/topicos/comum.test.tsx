@@ -8,11 +8,13 @@ import { TopicSection } from './comum'
 afterEach(cleanup)
 
 describe('grupos de opções das Configurações', () => {
-  it('TopicSection é um cartão, com a âncora da busca e um só selo "quando vale": no cabeçalho ou no rodapé', () => {
+  it('TopicSection é um cartão, com a âncora da busca e um só selo "quando vale", no cabeçalho', () => {
     render(
       <>
-        <TopicSection id="mcp-catalogo" seloNoRodape>
-          <p>Conteúdo do catálogo</p>
+        <TopicSection id="mcp-catalogo">
+          <SettingsHeader icon={Palette} title="Catálogo">
+            Conteúdo do catálogo
+          </SettingsHeader>
         </TopicSection>
         <TopicSection id="tema">
           <SettingsHeader icon={Palette} title="Tema">
