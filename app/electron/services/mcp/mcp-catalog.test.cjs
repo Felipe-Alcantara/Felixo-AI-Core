@@ -990,7 +990,7 @@ test('REA: só baixa depois do aceite, não vai a todo agente e as três CLIs fi
     assert.ok(gemini.includes(ferramenta), `Gemini: ${ferramenta}`)
   }
   assert.ok(codex.includes('mcp_servers.rea.tool_timeout_sec=900'))
-  assert.ok(codex.includes('mcp_servers.rea.startup_timeout_sec=30'))
+  assert.ok(codex.includes('mcp_servers.rea.startup_timeout_sec=90'))
 
   await catalog.desinstalar('rea')
   assert.deepEqual(registry.list(), [])

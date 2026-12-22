@@ -247,7 +247,7 @@ function codexInjection(servers, { platformName = process.platform } = {}) {
     if (server.prazoFerramentaSeg) {
       set(server.id, 'tool_timeout_sec', server.prazoFerramentaSeg)
       // Servidor pesado também demora a subir, e o padrão do Codex para isso é curto.
-      set(server.id, 'startup_timeout_sec', 30)
+      set(server.id, 'startup_timeout_sec', 90)
     }
     if (server.ferramentasLiberadas?.length > 0) set(server.id, 'enabled_tools', toml(server.ferramentasLiberadas))
   }

@@ -120,7 +120,8 @@
       "O que está dentro do programa analisado pode trazer instruções para enganar o agente.",
       "O código descompilado vai para o serviço de IA e não pode ser copiado para outro produto.",
       "Há cópias com nome parecido por aí: o app só instala o pacote oficial, numa versão fixa e conferida.",
-      "Ele lê qualquer arquivo que o seu usuário alcança."
+      "Ele lê qualquer arquivo que o seu usuário alcança.",
+      "É pesado: são 175 ferramentas, que ocupam espaço em toda a conversa. Ligue só no agente que vai usar."
     ],
     "desinstalacao": {
       "pastas": ["mcp/servidores/rea"],
