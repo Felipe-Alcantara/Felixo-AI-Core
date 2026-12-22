@@ -340,7 +340,8 @@ async function runDriver(argv) {
 
     // Mesma sequência do app (`cli-auto-install.cjs`): layout no userData,
     // atalhos node/npm do runtime e só então a instalação.
-    const layout = getManagedCliLayout({ userData: options.userData })
+    // `env` vazio: com FELIXO_MANAGED_CLI_ROOT herdada, os atalhos iriam para a pasta de CLIs de quem roda.
+    const layout = getManagedCliLayout({ userData: options.userData, env: {} })
     fs.mkdirSync(layout.root, { recursive: true })
     ensureManagedCliRuntime({
       layout,
