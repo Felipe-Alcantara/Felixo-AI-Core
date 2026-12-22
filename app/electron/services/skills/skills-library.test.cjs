@@ -2,6 +2,7 @@
 require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
 const path = require('node:path')
 const { test } = require('node:test')
 
@@ -260,6 +261,13 @@ test('todo built-in do catalogo tem nome e descricao', () => {
     // A descricao e o que faz a skill disparar na hora certa: descricao curta
     // demais nao da ao agente como decidir se aquela skill serve.
     assert.ok(skill.description.length > 60, `descricao curta em ${skill.slug}`)
+  }
+})
+
+test('todo built-in do catalogo tem o SKILL.md na pasta do slug, com o mesmo nome no cabecalho', () => {
+  for (const { slug } of BUILTIN_SKILLS) {
+    const arquivo = path.join(__dirname, '../../../resources/skills', slug, 'SKILL.md')
+    assert.match(fs.readFileSync(arquivo, 'utf8'), new RegExp(`^---\\r?\\nname: ${slug}\\r?\\ndescription: \\S`), slug)
   }
 })
 
