@@ -47,6 +47,55 @@ O frontend importa os tokens em
 em `app/src/index.css` existem apenas para compatibilidade com os componentes
 atuais e devem derivar desses valores.
 
+## Estilos da interface
+
+A marca não muda com o estilo. A pessoa escolhe a cara do app em **Configurações → Aparência → Estilo**, à parte do
+tema (claro, escuro, alto contraste ou sistema); os quatro estilos funcionam em todos os temas.
+
+| Estilo | `data-visual` | Como é |
+| --- | --- | --- |
+| **Colorido** (padrão) | `colorido` | painéis soltos sobre o canvas (ilhas) e uma cor por tipo de bloco |
+| **Preto e branco** | `preto-e-branco` | o Colorido sem cor: muda só o valor das variáveis |
+| **Discreto** | `discreto` | topo, lateral e rodapé colados na janela; cantos, bordas e letra novos, sem cor por tipo |
+| **Clássico** | `classico` | a aparência do app antes dos estilos (até a v0.1.694) |
+
+A escolha fica em `localStorage` (`felixo-ai-core.estilo`) e vira `data-visual` no `<html>`; o script do `<head>` a
+aplica antes da primeira pintura, e a janela solta copia o atributo. Sem escolha, ou com um valor que não existe, vale
+o Colorido. O código é `app/src/features/shared/theme/estilo-visual.ts`.
+
+Onde fica cada regra:
+
+- `app/src/index.css`: o que é igual nos quatro. Tela nova entra aqui.
+- `app/src/features/shared/theme/estilos/`: o que muda. `acabamento.css` (todos menos o Clássico), `ilhas.css`
+  (Colorido e Preto e branco), `barras.css` (Discreto e Clássico), `discreto.css` e `classico.css`. O escopo é
+  `:where(...)`, que não soma força ao seletor.
+- Na marcação, a classe `felixo-*` serve a todos. A variante `classico:` do Tailwind guarda a medida antiga ao lado da
+  nova quando não vale uma regra. Não se duplica componente por causa de estilo.
+- Medida que o layout em JS também usa (altura do topo e do rodapé, largura do trilho) sai de `medidasDoEstilo()`.
+
+Uma tela nova usa estas variáveis em vez de um valor próprio. Elas existem em todos os estilos, menos as marcadas:
+
+| Variável | Uso |
+| --- | --- |
+| `--radius-sm` a `--radius-2xl` | as classes `rounded-*` do Tailwind leem daqui (7 a 18 px; no Clássico, as do Tailwind) |
+| `--marca`, `--sobre-marca` ¹ | botão principal e destaque, e o texto em cima dele |
+| `--tipo-agente`, `-nota`, `-arquivo`, `-pagina`, `-desenho` | a cor de cada tipo; `-grupo` e `-diagrama` ¹ |
+| `--forca-fundo`, `--forca-borda`, `--forca-selo` | quanto da cor do tipo entra no fundo, na borda e no selo do ícone |
+| `--f-line`, `--f-line-strong` ² | borda em repouso e com o ponteiro em cima |
+| `--f-fill`, `--f-fill-hover`, `--f-fill-active` ² | fundo de botão ou linha: repouso, ponteiro em cima, ativo |
+| `--f-surface-card` ² | corpo do bloco |
+| `--f-shadow-card`, `--f-shadow-float` ² | bloco do canvas (curta, de propósito) e o que flutua sobre ele |
+| `--f-core-font-display` | nomes, títulos e barras: Space Grotesk embarcada, menos no Clássico |
+
+¹ só no Colorido e no Preto e branco. ² não existe no Clássico.
+
+Classes prontas: `.felixo-selo` (o quadradinho do ícone), `.felixo-split-button` (botão com setinha),
+`.felixo-segmented` (escolha em trilho, com `aria-pressed`) e `.felixo-flyout` (janelinha que flutua). Um bloco ganha a
+cor do tipo com `data-tipo`; a cor de moldura que a pessoa escolhe vence a do tipo.
+
+Título de seção vai em caixa normal, sem caixa alta espaçada. Item ativo numa lista é fundo mais o traço curto à
+esquerda. Texto de apoio tem contraste de 4,5:1 ou mais nos quatro estilos e nos três temas (há teste).
+
 ## Tema claro
 
 O app tem três temas: Escuro (padrão), Claro e Alto contraste. A escolha fica em
@@ -58,7 +107,7 @@ o preto; no claro, é tinta quase-preta sobre papel. Como funciona:
 
 - Os tokens oficiais acima continuam sendo os do escuro. O tema claro troca os
   **aliases** (`--f-core-*`, `--f-surface-*`, `--control-*`...) no bloco
-  `:root[data-theme='light']` de `index.css`.
+  `:root[data-theme='light']` de `index.css` e dos arquivos de estilo.
 - As classes do Tailwind (`text-zinc-400`, `bg-white/5`...) viram claras sozinhas:
   `paleta-tema-claro.css` espelha a paleta (50↔950, 100↔900...). O arquivo é
   gerado do Tailwind instalado (`npm run tema:paleta-clara`), e um teste falha se
@@ -106,13 +155,23 @@ constantes, pulsos permanentes, gradientes neon ou rede decorativa em excesso.
 ## App icon e favicon
 
 O empacotamento Electron usa `logos/png/felixo-cyber-cat-4096.png`. O
-electron-builder gera dele o `.ico`, o `.icns` e os PNG do Linux, com um tamanho
-próprio de 16 e de 32 px; conferidos em 21/12/2026, são iguais, pixel a pixel, a
-`favicon-16.png` e `favicon-32.png`. O HTML usa o SVG do app icon, com o export
-PNG de 32 px e o apple touch icon de 180 px como complementos. O
+electron-builder gera dele o `.ico` e o `.icns`, com um tamanho próprio de 16 e
+de 32 px; conferidos em 21/12/2026, são iguais, pixel a pixel, a
+`favicon-16.png` e `favicon-32.png`. No Linux ele não gera tamanhos: com um PNG
+só, o `.deb` instalava apenas o de 4096 px, que o tema de ícones não lê, e o
+lançador mostrava o ícone genérico. Por isso `build.linux.icon` aponta para
+`app/installer/icones-linux/`, cópias dos exports dedicados de 16 a 512 px
+(trocou a arte, troque as cópias junto). O HTML usa o SVG do app icon, com o
+export PNG de 32 px e o apple touch icon de 180 px como complementos. O
 `favicons/favicon.ico` leva os exports de 16 a 256 px e é o ícone da bandeja no
 Windows. Em escalas pequenas, usar os exports dedicados em vez de reduzir um PNG
 maior.
+
+Conferido em 22/12/2026 com o app instalado em máquinas do GitHub: barra de
+tarefas do Windows a 100% e barra de título, Dock do macOS 26 em 16, 32 e 64 px
+e lançador do Ubuntu 24.04 e 26.04 (grade e barra lateral), sem borrão. O macOS
+26 põe o desenho dentro de uma moldura cinza própria, porque a arte tem fundo
+transparente.
 
 ## Vitrine pública
 

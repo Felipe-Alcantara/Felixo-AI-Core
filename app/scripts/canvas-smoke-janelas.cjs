@@ -83,7 +83,23 @@ function criarSessaoDeJanelas(deps) {
       tela = await telaDe(alvo)
       return marcas.every((marca) => tela.includes(marca))
     }, { timeoutMs: timeout })
-    if (!completo) falhar(passo, 'o terminal não tem o eco com o histórico inteiro', { marcas, fimDaTela: tela.slice(-600) })
+    if (completo) return
+    // Sem quadros o xterm não redesenha: o número separa "a janela não desenhou" de "o app perdeu a saída".
+    const desenho = await alvo.evaluate(() => new Promise((resolve) => {
+      let quadrosEm1s = 0
+      const fim = performance.now() + 1000
+      const contar = () => {
+        quadrosEm1s += 1
+        if (performance.now() < fim) requestAnimationFrame(contar)
+      }
+      requestAnimationFrame(contar)
+      setTimeout(() => resolve({ visibilidade: document.visibilityState, quadrosEm1s }), 1100)
+    }))
+    // Linha a linha: o texto corrido esconde onde a tela quebrou.
+    const linhas = await alvo.evaluate(() => [...document.querySelectorAll('.xterm-rows > div')]
+      .map((linha) => linha.textContent.replace(/\u00a0/g, ' ').trimEnd()))
+    while (linhas.length && !linhas.at(-1)) linhas.pop()
+    falhar(passo, 'o terminal não tem o eco com o histórico inteiro', { marcas, ...desenho, linhas: linhas.slice(-20) })
   }
 
   async function digitar(passo, alvo, texto) {
@@ -155,6 +171,9 @@ function criarSessaoDeJanelas(deps) {
     await janela.mouse.click(ponto.x, ponto.y, { button: 'right' })
     await esperar(passo, 'o menu do link abrir na janela do terminal', async () => (await quantos(janela, MENU)) === 1)
     if (await quantos(page, MENU)) falhar(passo, 'o menu do link também abriu na principal')
+    // O menu só recebe o foco um quadro depois de abrir: antes disso o Esc vai para o terminal.
+    await esperar(passo, 'o foco entrar no menu', () =>
+      janela.evaluate((seletor) => Boolean(document.querySelector(seletor)?.contains(document.activeElement)), MENU))
     await janela.keyboard.press('Escape')
     await esperar(passo, 'o menu fechar', async () => (await quantos(janela, MENU)) === 0)
   }
@@ -175,7 +194,9 @@ function criarSessaoDeJanelas(deps) {
         position: { x: 0, y: 0 },
         width: 520,
         height: 360,
-        data: { label: 'Terminal das janelas', command: 'claude', args: [], cwd: '', launchMode: 'agent' },
+        // `launcher`: um agente relido do disco receberia `/resume`, e o app reenvia o Enter enquanto
+        // vê "❯ /resume" na tela (a CLI roteirizada deixa no histórico), no meio do que se digita aqui.
+        data: { label: 'Terminal das janelas', command: 'claude', args: [], cwd: '', launchMode: 'launcher' },
       },
       {
         id: WEBPAGE_ID,
@@ -231,9 +252,18 @@ function criarSessaoDeJanelas(deps) {
     await esperar(passo, 'a gaveta fechar', async () => (await quantos(page, DRAWER)) === 0)
     await digitar(passo, janela, 'com-a-gaveta-fechada')
     // Sem painel esperando, o xterm precisa sair da janela antes de ela morrer; a saída que chega
-    // depois, com ele solto, é o que derrubava o app.
+    // depois, com ele solto, é o que derrubava o app. Só dá para ver agora, porque reabrir a gaveta o
+    // traz de qualquer jeito: a principal guarda o elemento enquanto ele ainda está na janela.
+    const achou = await page.evaluate((nome) => {
+      window.__xtermSolto = window.open('', nome).document.querySelector('.xterm')
+      return Boolean(window.__xtermSolto)
+    }, `felixo-aux-t-${TERMINAL_ID}`)
+    if (!achou) falhar(passo, 'o xterm não está na janela do terminal')
     await fecharPeloX(janela)
     await esperarFechar(passo, janela)
+    if (!(await page.evaluate(() => window.__xtermSolto.ownerDocument === document))) {
+      falhar(passo, 'o xterm ficou no documento da janela que fechou')
+    }
     const escrito = await page.evaluate((sessionId) =>
       window.felixo.pty.write({ sessionId, data: 'com-o-terminal-solto\r' }), PTY_ID)
     if (escrito?.delivered !== true) falhar(passo, 'o PTY não recebeu a escrita com o terminal solto', escrito)

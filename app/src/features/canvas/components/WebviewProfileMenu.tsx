@@ -121,7 +121,7 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
             ref={menuRef}
             role="menu"
             aria-label="Perfil do navegador"
-            className="fixed z-70 w-52 rounded-lg border border-white/10 bg-(--f-surface-panel) p-1.5 text-xs text-(--f-core-white-soft) shadow-2xl"
+            className="felixo-flyout fixed z-70 w-52 rounded-lg border border-white/10 bg-(--f-surface-panel) p-1.5 text-xs text-(--f-core-white-soft) shadow-2xl"
             style={{ left: position.left, top: position.top }}
           >
             {items.map((item) => {
@@ -175,7 +175,7 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
                             void revoke({ profileId: currentProfileId, origin: site.origin }).then((message) => setError(message))
                           }
                           aria-label={`Revogar as permissões de ${displayOrigin(site.origin)}`}
-                          title="Revogar (o site pergunta de novo)"
+                          title="Revogar (o site pergunta de novo; se não, recarregue a página)"
                           className="rounded-sm px-1 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
                         >
                           Revogar

@@ -3895,6 +3895,35 @@ describe('TerminalSessionStore: gaveta recolhida não apara a linha em edição'
     expect(linha()).toBe('$ abcdef')
     expect(resize).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ cols: 80, rows: 24 }))
   })
+
+  // Smoke no Ubuntu, 22/12/2026: a tela saiu com "❯n" numa linha e "a-gaveta" na outra. Só um terminal de
+  // 2 colunas na hora do eco desenha isso, e o xterm não junta de volta a linha onde está o cursor.
+  it('caixa sem largura fora da gaveta recolhida: não encaixa em 2 colunas nem avisa o PTY', async () => {
+    harness = createHarness('', 'bash')
+    await vi.advanceTimersByTimeAsync(0)
+    harness.feed('❯ ')
+    await vi.advanceTimersByTimeAsync(50)
+
+    type Sessao = { terminal: Terminal; fitAddon: { proposeDimensions: () => unknown; fit: () => void } }
+    const session = (harness.store as unknown as { sessions: Map<string, Sessao> }).sessions.get(SESSION_ID)!
+    Object.defineProperty(session.terminal, 'element', {
+      configurable: true,
+      value: { closest: () => null, remove: () => {} },
+    })
+    // O que o FitAddon de verdade faz numa caixa de largura zero: não falha, propõe o mínimo dele.
+    session.fitAddon.proposeDimensions = () => ({ cols: 2, rows: 1 })
+    session.fitAddon.fit = () => session.terminal.resize(2, 1)
+    const resize = vi.fn(async () => {})
+    ;(window as unknown as { felixo: { pty: { resize: unknown } } }).felixo.pty.resize = resize
+
+    harness.store.fit(SESSION_ID)
+    harness.feed('na')
+    await vi.advanceTimersByTimeAsync(50)
+
+    expect(session.terminal.cols).toBe(80)
+    expect(session.terminal.buffer.active.getLine(0)?.translateToString(true)).toBe('❯ na')
+    expect(resize).not.toHaveBeenCalled()
+  })
 })
 
 describe('TerminalSessionStore: Remote Control lido na tela', () => {

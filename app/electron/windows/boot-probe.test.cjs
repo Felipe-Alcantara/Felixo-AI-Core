@@ -105,6 +105,14 @@ test('interface montada e janela preta: recarrega a interface uma vez só', asyn
   assert.equal(eventos.filter((item) => item.message === 'recarregou').length, 1)
 })
 
+test('preto de passagem, como o de abrir o Chat, não recarrega', async () => {
+  let capturas = 0
+  const win = janelaComRecarga({ capturar: async () => imagem((capturas += 1) === 1 ? 0 : 20) })
+  await sondar(win)
+  assert.equal(capturas, 2)
+  assert.equal(win.recargas, 0)
+})
+
 test('superfície indisponível também recarrega', async () => {
   const win = janelaComRecarga({ capturar: async () => { throw new Error('Current display surface not available for capture') } })
   await sondar(win)

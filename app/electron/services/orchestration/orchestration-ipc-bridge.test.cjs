@@ -194,6 +194,36 @@ test('orchestration IPC bridge lets trivial direct-text done complete normally',
   assert.equal(invokeCalls.length, 0)
 })
 
+test('pedido direto (caixa Perguntar) fica fora da trava de delegação: não aborta nem engole o done', async () => {
+  const aborted = []
+  const invokeCalls = []
+  const runner = createRunner({
+    invokeOrchestrator: async (params) => {
+      invokeCalls.push(params)
+      return { ok: true }
+    },
+  })
+  const bridge = createOrchestrationIpcBridge({
+    runner,
+    abortStream: (sid) => aborted.push(sid),
+    freeTextTimeoutMs: 20,
+  })
+  const pedido = {
+    streamSessionId: 'quick-question-1',
+    threadId: 'quick-question-1',
+    context: createContext({ parentThreadId: 'quick-question-1', originalPrompt: 'Explique o que é uma função pura', direct: true }),
+  }
+
+  const texto = bridge.handleCliEvent({ ...pedido, cliEvent: { type: 'text', text: 'Uma função pura é...' } })
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  const fim = bridge.handleCliEvent({ ...pedido, cliEvent: { type: 'done' } })
+
+  assert.equal(texto.handled, false)
+  assert.equal(fim.handled, false)
+  assert.deepEqual(aborted, [])
+  assert.equal(invokeCalls.length, 0)
+})
+
 test('orchestration IPC bridge classifies orchestration event types', () => {
   assert.equal(isOrchestrationCliEvent({ type: 'spawn_agent' }), true)
   assert.equal(isOrchestrationCliEvent({ type: 'awaiting_agents' }), true)

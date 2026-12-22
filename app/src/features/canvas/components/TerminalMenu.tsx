@@ -190,7 +190,9 @@ export function TerminalMenu({
   })
   useEffect(() => {
     if (!presetRequest || presetRequest.nonce === openedPresetRef.current) return
-    queueMicrotask(() => {
+    // Noutro turno do navegador, não num microtask: o painel abria ainda dentro do clique que o pediu
+    // ("Continuar como agente"), e o "clique fora" dele o fechava na mesma hora.
+    const timer = setTimeout(() => {
       applyPreset(presetRequest.preset)
       // `launch: false`: só mostra o formulário com o preset, para a pessoa escolher modelo e esforço.
       if (presetRequest.launch === false) {
@@ -199,7 +201,8 @@ export function TerminalMenu({
         return
       }
       setAppliedRequest(presetRequest)
-    })
+    }, 0)
+    return () => clearTimeout(timer)
   }, [applyPreset, presetRequest])
 
   // Os quatro agentes usam a configuração atual (CLI, modelo, pasta, conta).
@@ -316,7 +319,7 @@ export function TerminalMenu({
         destaca, e a metade "Agente" lança a CLI.
       */}
       <div
-        className="felixo-btn felixo-sidebar-agent-trigger flex w-full overflow-hidden rounded-md"
+        className="felixo-btn felixo-split-button felixo-sidebar-agent-trigger flex w-full overflow-hidden rounded-md"
         data-felixo-tour-anchor="criar-agente"
       >
         <button
@@ -477,7 +480,7 @@ export function TerminalMenu({
                 }
                 className="felixo-btn w-full rounded-sm felixo-primary-action px-3 py-1.5 text-sm disabled:opacity-50"
               >
-                Iniciar {queue.length} terminais
+                Iniciar {queue.length} {queue.length === 1 ? 'terminal' : 'terminais'}
               </button>
             </div>
           )}

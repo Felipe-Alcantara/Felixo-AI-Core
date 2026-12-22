@@ -108,7 +108,7 @@ describe('registro de configurações', () => {
 
   it('Geral e Aparência têm as configurações da tabela 3.4', () => {
     const topic = (id: string) => SETTINGS_REGISTRY.filter((entry) => entry.topico === id).map((entry) => entry.id)
-    expect(topic('aparencia')).toEqual(['tema', 'zoom'])
+    expect(topic('aparencia')).toEqual(['estilo', 'tema', 'zoom'])
     expect(topic('geral').sort()).toEqual(
       [
         'iniciar-com-o-sistema',

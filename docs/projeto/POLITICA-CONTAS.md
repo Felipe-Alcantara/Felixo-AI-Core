@@ -378,6 +378,8 @@ continuação. "Limite" **nunca** nomeia erro de rede ou de servidor.
   - a checagem não colide com uma sessão viva;
   - dois processos do Codex do mesmo perfil abertos juntos com o token velho colidiam, e um ficava sem login ("refresh token was already used").
   - Desde então, aberturas do Codex no mesmo `CODEX_HOME` (terminais e painel) esperam a vez, com 2,5 s entre elas. Se a renovação passar disso, a colisão volta a ser possível.
+  - Repetido no Codex estável 0.179.0 (22/12/2026, Linux e Windows): continua sem trava entre processos, e quem perde relê o `auth.json` se a recusa chega depois de o vencedor gravar. A vez não colidiu com renovação falsa de até 2 s; com 3 s colidiu.
+  - **Não medido:** quanto a renovação real leva (falta conta de teste). `node app/scripts/validar-renovacao-codex.cjs --perfil <pasta>` mede; acima de 2 s, aumente `CODEX_LAUNCH_SPACING_MS`.
   - O Claude Code já serializa o refresh entre processos.
 - **Troca antecipada** (16/11/2026): é desligada por padrão e, ao ligar, o
   limiar começa em 90% (vai de 50% a 99%).

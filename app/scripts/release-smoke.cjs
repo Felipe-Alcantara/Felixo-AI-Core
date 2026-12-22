@@ -108,12 +108,20 @@ async function main(argv = process.argv.slice(2)) {
     // Cancelar e expirar a instalação pelo app empacotado não pode deixar processo
     // para trás (PR #84, `core/process-tree.cjs`): é o único lugar onde isso é
     // exercitado contra o `app.asar` e o npm do pacote, nos três sistemas.
-    report.installerKill = await runInstallerKillSmoke({
+    const installerKillTarget = {
       executable: prepared.executable,
       electronDir: findPackagedElectronDir(prepared.resourcesPath),
       npmCliPath: path.join(prepared.resourcesPath, 'npm-runtime', 'npm', 'bin', 'npm-cli.js'),
       temporaryRoot,
       timeoutMs: options.timeoutMs,
+    }
+    report.installerKill = await runInstallerKillSmoke(installerKillTarget)
+    // Controle negativo: matar só o npm TEM de deixar órfão, senão o "0 sobreviventes"
+    // acima pode ser a sonda cega neste sistema.
+    report.installerKillControl = await runInstallerKillSmoke({
+      ...installerKillTarget,
+      control: true,
+      scenarios: ['cancel'],
     })
     report.result = 'passed'
   } catch (error) {
@@ -136,7 +144,9 @@ async function main(argv = process.argv.slice(2)) {
     if (error?.status?.appVersion) report.appVersion = error.status.appVersion
     // Mesma razão: o veredito por cenário (quem sobrou, em quanto tempo) é o que
     // diz se o kill falhou ou se a árvore nem foi observada.
-    if (error?.installerKill) report.installerKill = error.installerKill
+    if (error?.installerKill) {
+      report[error.installerKill.control ? 'installerKillControl' : 'installerKill'] = error.installerKill
+    }
   } finally {
     if (temporaryRoot && !options.keepTemp) {
       removeTemporaryDirectory(temporaryRoot)
@@ -232,6 +242,7 @@ function createEmptyReport() {
     nativeVault: null,
     npmRuntime: null,
     installerKill: null,
+    installerKillControl: null,
     nativeErrors: [],
     result: 'failed',
     error: null,

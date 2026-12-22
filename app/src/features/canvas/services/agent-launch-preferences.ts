@@ -219,6 +219,15 @@ function normalizePreferences(
   }
 }
 
+/**
+ * Conta lembrada do provedor, para abrir um agente sem passar pelo formulário.
+ * A cadeia automática fica de fora: ela exige prévia e ticket de uso único.
+ */
+export function savedFixedAccountId(preferences: AgentLaunchPreferences, providerId: string): string | undefined {
+  const accountId = preferences.accountByProvider?.[providerId]?.accountId
+  return accountId && accountId !== CHAIN_ACCOUNT_VALUE ? accountId : undefined
+}
+
 /** Reads and validates the last complete agent-launch configuration. */
 export function readAgentLaunchPreferences(
   storage: StorageReader | undefined = getBrowserStorage(),

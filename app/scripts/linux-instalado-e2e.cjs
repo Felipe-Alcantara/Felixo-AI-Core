@@ -45,20 +45,31 @@ function lerArgv(pid, procRoot) {
   }
 }
 
+/** O shim `node` do app roda o próprio executável como Node (instalação das CLIs). */
+function rodaComoNode(pid, procRoot) {
+  try {
+    return lerAmbiente(pid, procRoot).has('ELECTRON_RUN_AS_NODE')
+  } catch {
+    return false // o processo saiu no meio, ou o ambiente não é legível
+  }
+}
+
 /**
- * Processos principais do app (não os filhos do Chromium, que levam `--type=`),
- * achados pelo executável dentro da montagem ou da extração do AppImage.
+ * Processos principais do app (não os filhos do Chromium, que levam `--type=`,
+ * nem o executável rodando como Node), achados pelo executável dentro da montagem
+ * ou da extração do AppImage.
  */
 function listarProcessosPrincipais(procRoot = '/proc') {
   const principais = []
   for (const nome of fs.readdirSync(procRoot)) {
     if (!/^\d+$/.test(nome)) continue
     const argv = lerArgv(nome, procRoot)
-    if (!argv) continue
+    if (!argv?.length) continue // thread do kernel e zumbi têm o cmdline vazio
     const base = path.basename(argv[0])
     const doApp = MONTAGEM_DO_APPIMAGE.test(argv[0]) || base === 'felixo-ai-core'
     if (!doApp || base === 'AppRun' || /crashpad/.test(base)) continue
-    if (argv.some((arg) => arg.startsWith('--type='))) continue
+    // Os filhos do Chromium reescrevem o título: a linha inteira chega num argumento só.
+    if (argv.some((arg) => /(^| )--type=/.test(arg)) || rodaComoNode(nome, procRoot)) continue
     principais.push({ pid: Number(nome), argv })
   }
   return principais
@@ -70,6 +81,28 @@ function lerAmbiente(pid, procRoot = '/proc') {
     const corte = entrada.indexOf('=')
     return [entrada.slice(0, corte), entrada.slice(corte + 1)]
   }))
+}
+
+/**
+ * O `.AppImage` aberto por último. O ambiente do relançado se lê nele: o Chromium do
+ * app relançado reescreve o título por cima do bloco de ambiente, e o `environ` dele
+ * perde as variáveis.
+ */
+function runtimeMaisNovo(appImage, procRoot = '/proc') {
+  const pids = fs.readdirSync(procRoot)
+    .filter((nome) => /^\d+$/.test(nome) && lerArgv(nome, procRoot)?.[0] === appImage)
+    .map(Number)
+  // shortcut: o maior pid é o mais novo só enquanto os pids não dão a volta, o que não ocorre num runner recém-ligado.
+  return pids.length > 0 ? Math.max(...pids) : null
+}
+
+/** Quantos arquivos há na montagem ou na extração de onde o processo roda (0 se ela sumiu). */
+function arquivosDoApp(pid) {
+  try {
+    return fs.readdirSync(path.dirname(fs.readlinkSync(`/proc/${pid}/exe`)), { recursive: true }).length
+  } catch {
+    return 0
+  }
 }
 
 const dormir = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -165,6 +198,7 @@ async function verificarAppImage({ releaseDir, work, extractAndRun, relatorio })
     })
   }, { timeoutMs: 90000 })
   await esperar('um processo principal', () => listarProcessosPrincipais().length === 1, { timeoutMs: 30000 })
+  const arquivosInteiros = arquivosDoApp(listarProcessosPrincipais()[0].pid)
 
   // 2. Segunda abertura: sai com 0 e continua um processo principal só.
   const inicio = Date.now()
@@ -188,20 +222,23 @@ async function verificarAppImage({ releaseDir, work, extractAndRun, relatorio })
   await dormir(8000)
   const vivos = listarProcessosPrincipais()
   const estado = JSON.parse(fs.readFileSync(arquivoGpu, 'utf8'))
-  const ambiente = relancado && vivos.some((p) => p.pid === relancado.pid) ? lerAmbiente(relancado.pid) : null
+  const vivo = relancado && vivos.some((p) => p.pid === relancado.pid)
+  const runtime = vivo ? runtimeMaisNovo(path.resolve(appImage)) : null
+  const ambiente = runtime ? lerAmbiente(runtime) : null
   const detalhe = {
     saidaDaLancada,
     relancadoPid: relancado?.pid ?? null,
     principaisDepois: vivos.map((p) => p.pid),
     estado,
-    ambienteLimpo: ambiente ? { semDriPrime: !ambiente.has('DRI_PRIME'), semNvOffload: !ambiente.has('__NV_PRIME_RENDER_OFFLOAD'), marca: ambiente.get(GPU_ENV_SANITIZED_FLAG) ?? null } : null,
+    // `lido`: uma variável posta em toda abertura prova que o bloco não veio vazio.
+    ambienteLimpo: ambiente ? { lido: ambiente.get('FELIXO_DISABLE_AUTO_UPDATE') === '1', semDriPrime: !ambiente.has('DRI_PRIME'), semNvOffload: !ambiente.has('__NV_PRIME_RENDER_OFFLOAD'), marca: ambiente.get(GPU_ENV_SANITIZED_FLAG) ?? null } : null,
   }
   relatorio.push({
     passo: 'relançamento de GPU: o processo novo nasce, fica sozinho e apaga o pedido',
     ok: saidaDaLancada?.codigo === 0
       && vivos.length === 1
       && estado.pendingRelaunch === null && estado.preference === 'integrada' && estado.fallback === null
-      && detalhe.ambienteLimpo?.semDriPrime && detalhe.ambienteLimpo?.semNvOffload && detalhe.ambienteLimpo?.marca === '1',
+      && detalhe.ambienteLimpo?.lido && detalhe.ambienteLimpo.semDriPrime && detalhe.ambienteLimpo?.semNvOffload && detalhe.ambienteLimpo?.marca === '1',
     detalhe,
   })
   if (extractAndRun && ambiente) {
@@ -209,6 +246,15 @@ async function verificarAppImage({ releaseDir, work, extractAndRun, relatorio })
       passo: 'relançamento sem FUSE: o processo novo recebe APPIMAGE_EXTRACT_AND_RUN com a marca',
       ok: ambiente.get('APPIMAGE_EXTRACT_AND_RUN') === '1' && ambiente.get(EXTRACT_AND_RUN_ADDED_FLAG) === '1',
       detalhe: { extractAndRun: ambiente.get('APPIMAGE_EXTRACT_AND_RUN') ?? null, marca: ambiente.get(EXTRACT_AND_RUN_ADDED_FLAG) ?? null },
+    })
+  }
+  // Sem FUSE, o runtime antigo apaga a pasta de extração quando o app antigo sai, e o novo usa a mesma.
+  if (extractAndRun && vivo) {
+    const depois = arquivosDoApp(relancado.pid)
+    relatorio.push({
+      passo: 'relançamento sem FUSE: a extração do processo novo continua inteira',
+      ok: depois >= arquivosInteiros,
+      detalhe: { arquivosNaPrimeiraAbertura: arquivosInteiros, arquivosNoRelancado: depois },
     })
   }
   await encerrarTudo()
@@ -241,4 +287,4 @@ async function main() {
 
 if (require.main === module) main()
 
-module.exports = { analisarDesktop, listarProcessosPrincipais, lerAmbiente }
+module.exports = { analisarDesktop, listarProcessosPrincipais, lerAmbiente, runtimeMaisNovo }

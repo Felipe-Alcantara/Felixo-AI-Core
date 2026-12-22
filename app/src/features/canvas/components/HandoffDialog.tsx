@@ -165,6 +165,8 @@ export function HandoffDialog({
     <div
       // `nokey`: Delete/Backspace no diálogo não apagam o bloco selecionado atrás.
       className="nokey fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4"
+      // Aberto pela gaveta do terminal: clicar aqui não é "clicar fora" dela.
+      data-felixo-floating-layer
       onMouseDown={(evento) => {
         if (!painelRef.current?.contains(evento.target as Node)) onClose()
       }}
@@ -179,7 +181,7 @@ export function HandoffDialog({
         aria-modal="true"
         aria-labelledby={tituloId}
         tabIndex={-1}
-        className="felixo-anim-sequential-panel min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-lg bg-zinc-800 p-4 shadow-2xl ring-1 ring-white/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
+        className="felixo-anim-sequential-panel min-h-0 w-full flex-1 overflow-y-auto overscroll-contain felixo-flyout rounded-lg bg-zinc-800 p-5 classico:p-4 shadow-2xl ring-1 ring-white/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
       >
         <div className="mb-3 flex items-start justify-between gap-2">
           <div>

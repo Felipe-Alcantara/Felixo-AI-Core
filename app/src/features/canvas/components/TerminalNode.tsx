@@ -135,6 +135,8 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
   const onDataChange = nodeData.onDataChange
   const persistedInsertion = nodeData.lastPromptInsertion
   const resumeBannerRef = useRef<HTMLDivElement>(null)
+  // A faixa some com a escolha: o foco do teclado passa para a prévia, que fica.
+  const previewRef = useRef<HTMLButtonElement>(null)
   // Geração do processo em que a pessoa pediu Reiniciar com a retomada
   // pendente (ver `shouldShowTerminalResumeBanner`).
   const [resumeRevealedGeneration, setResumeRevealedGeneration] = useState<number | null>(null)
@@ -375,6 +377,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
     // o aviso não reinicia nada, então não pergunta.
     if (terminalResumeActionRelaunches(action) && !confirmRestartOfLiveProcess()) return
     nodeData.onResumeAction?.(id, action)
+    previewRef.current?.focus({ preventScroll: true })
   }
 
   const modoDaJanela = useSyncExternalStore(assinarTerminaisEmJanela, terminaisEmJanela).get(id)
@@ -622,6 +625,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
                     if (!confirmRestartOfLiveProcess()) return
                     setResumePickerOpen(false)
                     nodeData.onChooseResumeSession?.(id, session)
+                    previewRef.current?.focus({ preventScroll: true })
                   }}
                 />
               )}
@@ -672,6 +676,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
       {/checador/i.test(nodeData.label ?? '') && <CheckerReviewNotice />}
 
       <button
+        ref={previewRef}
         type="button"
         onClick={(event) => nodeData.onExpand?.(id, { sideBySide: event.ctrlKey || event.metaKey })}
         data-terminal-expand-trigger={id}

@@ -423,6 +423,13 @@ export function buildRepoCards(input: BuildRepoCardsInput): RepoCard[] {
  */
 export function markLocalFolders(cards: RepoCard[], projects: LocalProject[] | null): RepoCard[] {
   if (!projects) return cards
+  const byName = foldersByName(projects)
+  return cards.map((item) =>
+    item.key === NO_GROUP_KEY ? item : { ...item, localPath: byName.get(normalizeName(lastSegment(item.label))) ?? null },
+  )
+}
+
+function foldersByName(projects: LocalProject[]): Map<string, string> {
   const byName = new Map<string, string>()
   for (const project of projects) {
     for (const name of [lastSegment(project.name), lastSegment(project.path.replace(/\\/g, '/'))]) {
@@ -430,9 +437,30 @@ export function markLocalFolders(cards: RepoCard[], projects: LocalProject[] | n
       if (key && !byName.has(key)) byName.set(key, project.path)
     }
   }
-  return cards.map((item) =>
-    item.key === NO_GROUP_KEY ? item : { ...item, localPath: byName.get(normalizeName(lastSegment(item.label))) ?? null },
-  )
+  return byName
+}
+
+/**
+ * Pasta local de uma task, pela coluna "Repositório" dela e o nome dos projetos cadastrados.
+ * `null` = a task não diz o repositório; `path: null` = diz, mas não há projeto com esse nome.
+ */
+export function localFolderForTask(
+  task: NotionTask,
+  schema: Record<string, NotionSchemaProperty>,
+  projects: LocalProject[],
+): { repo: string; path: string | null } | null {
+  // shortcut: "Repositório" como ligação traz o id da página e fica de fora; quando alguém
+  // modelar assim, ler o título pela database ligada.
+  const names = Object.values(schema)
+    .filter((property) => REPOSITORY_NAME.test(property.name) && property.type !== 'relation')
+    .flatMap((property) => stringValues(task.fields?.[property.name]))
+  if (names.length === 0) return null
+  const byName = foldersByName(projects)
+  for (const repo of names) {
+    const path = byName.get(normalizeName(lastSegment(repo)))
+    if (path) return { repo, path }
+  }
+  return { repo: names[0], path: null }
 }
 
 /** Busca do Painel: pelo nome do cartão, sem acento e sem diferença de maiúscula. Barata — a tela a aplica fora do memo do placar. */

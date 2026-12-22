@@ -149,14 +149,14 @@ export function NotesPanel({
       onClose={onClose}
       toolsMenuOpen={toolsMenuOpen}
     >
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+        <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
           Notas no canvas
         </span>
         <button
           type="button"
           onClick={onAddNote}
-          className="felixo-btn flex items-center gap-1 rounded-sm felixo-primary-action px-2 py-1 text-xs font-medium text-white hover:bg-white/16"
+          className="felixo-btn felixo-primary-action flex items-center gap-1.5 px-3 py-1.5 text-[13px] classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs"
         >
           <Plus size={13} />
           Nova nota
@@ -175,12 +175,12 @@ export function NotesPanel({
                 <button
                   type="button"
                   onClick={() => onFocusNode(node.id)}
-                  className="felixo-btn flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-white/5"
+                  className="felixo-btn felixo-canvas-panel-item flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5 classico:items-start classico:gap-2 classico:rounded-sm classico:py-1.5"
                   title="Centralizar esta nota no canvas"
                 >
-                  <StickyNote size={14} className="mt-0.5 shrink-0 text-(--color-warning)" />
+                  <span className="felixo-selo" data-tipo="note"><StickyNote size={16} /></span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm text-zinc-100">{title}</span>
+                    <span className="block truncate text-[15px] text-zinc-100 classico:text-sm">{title}</span>
                     {data.text && (
                       <span className="block truncate text-xs text-zinc-500">
                         {data.text}
@@ -194,16 +194,16 @@ export function NotesPanel({
         </ul>
       )}
 
-      <div className="my-3 border-t border-white/10" />
+      <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+        <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
           Desenhos no canvas
         </span>
         <button
           type="button"
           onClick={onAddDrawing}
-          className="felixo-btn flex items-center gap-1 rounded-sm felixo-primary-action px-2 py-1 text-xs font-medium text-white hover:bg-white/16"
+          className="felixo-btn felixo-primary-action felixo-framed flex items-center gap-1.5 px-3 py-1.5 text-[13px] whitespace-nowrap classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs classico:whitespace-normal"
         >
           <Plus size={13} />
           Novo desenho
@@ -222,12 +222,12 @@ export function NotesPanel({
                 <button
                   type="button"
                   onClick={() => onFocusNode(node.id)}
-                  className="felixo-btn flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-white/5"
+                  className="felixo-btn felixo-canvas-panel-item flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5 classico:items-start classico:gap-2 classico:rounded-sm classico:py-1.5"
                   title="Centralizar este desenho no canvas"
                 >
-                  <Pencil size={14} className="mt-0.5 shrink-0 text-(--f-core-white-soft)" />
+                  <span className="felixo-selo" data-tipo="drawing"><Pencil size={16} /></span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm text-zinc-100">{title}</span>
+                    <span className="block truncate text-[15px] text-zinc-100 classico:text-sm">{title}</span>
                   </span>
                 </button>
               </li>
@@ -236,16 +236,16 @@ export function NotesPanel({
         </ul>
       )}
 
-      <div className="my-3 border-t border-white/10" />
+      <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+        <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
           Desenhos Excalidraw no canvas
         </span>
         <button
           type="button"
           onClick={onAddExcalidrawDrawing}
-          className="felixo-btn flex items-center gap-1 rounded-sm felixo-primary-action px-2 py-1 text-xs font-medium text-white hover:bg-white/16"
+          className="felixo-btn felixo-primary-action felixo-framed flex items-center gap-1.5 px-3 py-1.5 text-[13px] whitespace-nowrap classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs classico:whitespace-normal"
           title="Modo avançado: formas, texto, setas — carrega o Excalidraw sob demanda"
         >
           <Plus size={13} />
@@ -265,12 +265,12 @@ export function NotesPanel({
                 <button
                   type="button"
                   onClick={() => onFocusNode(node.id)}
-                  className="felixo-btn flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-white/5"
+                  className="felixo-btn felixo-canvas-panel-item flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5 classico:items-start classico:gap-2 classico:rounded-sm classico:py-1.5"
                   title="Centralizar este desenho no canvas"
                 >
-                  <PenTool size={14} className="mt-0.5 shrink-0 text-(--f-core-white-soft)" />
+                  <span className="felixo-selo" data-tipo="drawing"><PenTool size={16} /></span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm text-zinc-100">{title}</span>
+                    <span className="block truncate text-[15px] text-zinc-100 classico:text-sm">{title}</span>
                   </span>
                 </button>
               </li>
@@ -279,16 +279,16 @@ export function NotesPanel({
         </ul>
       )}
 
-      <div className="my-3 border-t border-white/10" />
+      <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+        <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
           Diagramas no canvas
         </span>
         <button
           type="button"
           onClick={onAddDiagram}
-          className="felixo-btn flex items-center gap-1 rounded-sm felixo-primary-action px-2 py-1 text-xs font-medium text-white hover:bg-white/16"
+          className="felixo-btn felixo-primary-action felixo-framed flex items-center gap-1.5 px-3 py-1.5 text-[13px] whitespace-nowrap classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs classico:whitespace-normal"
           title="A arquitetura de um projeto, desenhada a partir do texto que um agente escreve"
         >
           <Plus size={13} />
@@ -305,27 +305,27 @@ export function NotesPanel({
               <button
                 type="button"
                 onClick={() => onFocusNode(node.id)}
-                className="felixo-btn flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-white/5"
+                className="felixo-btn felixo-canvas-panel-item flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5 classico:items-start classico:gap-2 classico:rounded-sm classico:py-1.5"
                 title="Centralizar este diagrama no canvas"
               >
-                <Network size={14} className="mt-0.5 shrink-0 text-(--f-core-white-soft)" />
-                <span className="min-w-0 truncate text-sm text-zinc-100">{node.data?.label || 'Diagrama sem título'}</span>
+                <span className="felixo-selo" data-tipo="diagram"><Network size={16} /></span>
+                <span className="min-w-0 truncate text-[15px] text-zinc-100 classico:text-sm">{node.data?.label || 'Diagrama sem título'}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="my-3 border-t border-white/10" />
+      <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+        <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
           Notas salvas
         </span>
         <button
           type="button"
           onClick={() => void addSavedNote()}
-          className="felixo-btn flex items-center gap-1 rounded-sm bg-zinc-700 px-2 py-1 text-xs text-zinc-100 hover:bg-zinc-600"
+          className="felixo-btn felixo-framed flex items-center gap-1.5 px-3 py-1.5 text-[13px] whitespace-nowrap classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs classico:whitespace-normal classico:bg-zinc-700 classico:text-zinc-100 classico:hover:bg-zinc-600"
         >
           <Plus size={13} />
           Nova

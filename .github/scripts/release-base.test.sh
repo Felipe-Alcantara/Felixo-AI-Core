@@ -130,6 +130,42 @@ git tag -d v0.1.2 >/dev/null
 confere "o Release de R está em andamento: o commit de documentação não publica" false "$(decide "$DOC" "$(release_candidates "Release $R" "v0.1.1")")"
 # Nenhum Release publicado nem em andamento: sem base confiável, publica.
 confere "sem base confiável: publica" true "$(decide "$DOC" "$(release_candidates "" "")")"
+
+# O passo REAL do release-gate.yml (o texto depois do `run: |`), com `gh` falso e
+# como o Actions roda `shell: bash`. Cobre a ligação dentro do workflow, que os
+# testes de função não veem.
+mkdir -p .github/scripts && cp "$DIR/release-base.sh" "$DIR/release-relevant.sh" .github/scripts/
+tr -d '\r' < "$DIR/../workflows/release-gate.yml" |
+  awk '/- name: Decide whether the app changed/ { passo = 1 }
+       passo && /^        run: \|/ { dentro = 1; next }
+       dentro && /^      - name:/ { exit }
+       dentro { sub(/^          /, ""); print }' > .github/passo.sh
+gh() { [[ "$1" != release ]] || printf '%s' "$PUBLICADOS_FALSOS"; } # nenhum Release em andamento
+export -f gh
+gate() { # gate <tags publicadas>: log e saída do passo para o commit de documentação.
+  : > .github/saida
+  PUBLICADOS_FALSOS="$1" TARGET_SHA="$DOC" GITHUB_OUTPUT=.github/saida \
+    bash --noprofile --norc -eo pipefail .github/passo.sh 2>&1
+  cat .github/saida
+}
+tem() { # tem <texto> <trechos...>: "sim" quando todos aparecem.
+  local trecho
+  for trecho in "${@:2}"; do
+    [[ "$1" == *"$trecho"* ]] || { echo "  falta no log: $trecho" >&2; echo nao; return; }
+  done
+  echo sim
+}
+confere "passo do gate: o Release de R falhou, a base é o último publicado e publica" sim \
+  "$(tem "$(gate v0.1.1)" "Último commit coberto por um Release: $P" "app/electron/main.cjs" "relevant=true")"
+confere "passo do gate: lista de publicados sempre vazia, repete e publica" sim \
+  "$(tem "$(gate "")" "tentativa 5 de 5" "Nenhum commit de base confiável; decisão conservadora: publicar" "relevant=true")"
+git tag v0.1.2 "$R"
+confere "passo do gate: com R publicado, o de documentação não publica" sim \
+  "$(tem "$(gate $'v0.1.2\nv0.1.1')" "relevant=false")"
+git tag -d v0.1.2 >/dev/null
+unset -f gh
+rm -rf .github
+
 # Mudança de app e documentação no mesmo push: publica.
 arquivo app/src/Tela.tsx "x"; arquivo docs/projeto/IA.md "v3"
 APP="$(salvar "APP: tela e documentação")"

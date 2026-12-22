@@ -41,6 +41,7 @@ import { useDictation } from '../hooks/useDictation'
 import { useDictationShortcut } from '../hooks/useDictationShortcut'
 import { useTerminalShortcuts } from '../hooks/useTerminalShortcuts'
 import { formatShortcut, matchesShortcut } from '../services/dictation'
+import { isCapturingShortcut } from '../services/canvas-shortcuts'
 import { NodeColorMenu } from './NodeColorMenu'
 import { copiarTexto } from '../../shared/ipc/copy-text'
 import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
@@ -101,6 +102,7 @@ import {
 import { canvasSurfaceLayoutWarning, freeCanvasArea } from '../services/canvas-surfaces'
 import { effectiveSidebarCollapsed, isNarrowViewport } from '../services/sidebar-narrow'
 import { usePerformanceMode } from '../../shared/performance/performance-mode-context'
+import { medidasDoEstilo, useEstiloVisual } from '../../shared/theme/estilo-visual'
 import { useReducedMotionPreference, shouldReduceMotion } from '../../shared/accessibility/reduced-motion-preference'
 import { CanvasPerformanceSuggestion } from './CanvasPerformanceSuggestion'
 import { DrawerPinHint } from './DrawerPinHint'
@@ -223,7 +225,7 @@ import { ClearCanvasDialog } from './ClearCanvasDialog'
 import { MiniMapaDestacavel } from './MiniMapaDestacavel'
 import { restoreDrawerPanes, saveDrawerPanes } from './drawer-panes-memory'
 import { comMesaNosBlocos } from './BlocoNaMesa'
-import { blocosForaDaMesa, painelDeBloco, useMesaDeTrabalho } from './useMesaDeTrabalho'
+import { blocosForaDaMesa, painelDeBloco, useFluxoDaMesa, useMesaDeTrabalho } from './useMesaDeTrabalho'
 import { BLOCOS_COM_JANELA, openBlockInWindow } from '../services/open-block-in-window'
 import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
 import { useSuperficiesDestacadas } from '../../shared/janelas/superficie-contexto'
@@ -435,6 +437,7 @@ function CanvasInner({
   }, [occupancy.drawer])
   const freeArea = freeCanvasArea(viewport, occupancy)
   const { performanceMode } = usePerformanceMode()
+  const { grade } = medidasDoEstilo(useEstiloVisual())
   // No Modo Performance o selo de consumo dos blocos muda no máximo a cada 10 s.
   useEffect(() => agentUsageLiveStore.setPerformanceMode(performanceMode), [performanceMode])
   const prefersReducedMotion = useReducedMotionPreference()
@@ -646,7 +649,7 @@ function CanvasInner({
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') {
         return
       }
-      if (isBusyRef.current) return
+      if (isBusyRef.current || isCapturingShortcut(event.target)) return
       event.preventDefault()
       event.stopPropagation()
       openTool('search')
@@ -1297,10 +1300,15 @@ function CanvasInner({
   // "Abrir agente" na tela de presets: o configurador aplica o preset e abre.
   // Com `launch: false` (Escrever tarefas) ele só abre o formulário, para a pessoa escolher modelo e esforço.
   const [presetOpenRequest, setPresetOpenRequest] = useState<{ preset: AgentPreset; nonce: number; launch?: false }>()
+  // Só mostra o formulário: com a barra lateral recolhida (janela estreita) ele abriria escondido.
+  const openPresetForm = useCallback((preset: AgentPreset) => {
+    if (sidebarCollapsed) onSidebarCollapsedChange(false)
+    setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1, launch: false }))
+  }, [sidebarCollapsed, onSidebarCollapsedChange])
   const writeTasksFromNotion = useCallback((selection: NotionTasksSelection) => {
     const preset = buildTaskWriterPreset(selection)
-    if (preset) setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1, launch: false }))
-  }, [])
+    if (preset) openPresetForm(preset)
+  }, [openPresetForm])
   // Mesma ponte para o lote do bloco Tarefas Notion: `startTaskBatch` também vem depois.
   const startTaskBatchRef = useRef<(tasks: CanvasAgentLaunchTask[], cwd: string) => Promise<{ ok: boolean; message: string }>>(
     async () => ({ ok: false, message: 'O canvas ainda está carregando. Tente de novo.' }),
@@ -1552,7 +1560,7 @@ function CanvasInner({
 
   // Elementos → seleciona. A vista só vai até o bloco com "Centralizar ao
   // clicar" ligado; sem ele, o clique não desfaz a vista que a pessoa organizou.
-  const focusNodeAfterLayout = useFocusAfterLayout(flowContainerRef, focusNode)
+  const focusNodeAfterLayout = useFocusAfterLayout(flowContainerRef, focusNode, drawerPanes !== null && occupancy.drawer === 0)
   const selectNode = useCallback(
     (nodeId: string, { center }: { center: boolean }) => {
       setNodes((current) =>
@@ -1636,7 +1644,7 @@ function CanvasInner({
   useEffect(() => {
     const platform = window.felixo?.platform ?? 'linux'
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!matchesShortcut(event, dictationShortcut, platform)) return
+      if (isCapturingShortcut(event.target) || !matchesShortcut(event, dictationShortcut, platform)) return
       event.preventDefault()
       event.stopPropagation()
       dictationToggle()
@@ -1653,7 +1661,7 @@ function CanvasInner({
   useEffect(() => {
     const platform = window.felixo?.platform ?? 'linux'
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!matchesShortcut(event, quickQuestionSettings.shortcut, platform)) return
+      if (isCapturingShortcut(event.target) || !matchesShortcut(event, quickQuestionSettings.shortcut, platform)) return
       event.preventDefault()
       event.stopPropagation()
       setQuickQuestionOpen((current) => !current)
@@ -1665,7 +1673,11 @@ function CanvasInner({
     const bridge = window.felixo?.quickQuestion
     if (!bridge) return undefined
     void bridge.getPending().then((pending) => pending && setQuickQuestionOpen(true))
-    return bridge.onOpen(() => setQuickQuestionOpen(true))
+    return bridge.onOpen(() => {
+      // Consome o pendente: voltar do chat depois não reabre a caixa sozinha.
+      void bridge.getPending()
+      setQuickQuestionOpen(true)
+    })
   }, [])
 
   // Inject render-time concerns: the header drag handle (so only the header
@@ -1855,18 +1867,15 @@ function CanvasInner({
     const { reuse, commit } = createReusePass(renderedNodeCache)
     const rendered = nodes.map((node) => {
       const data = nodeDataById.get(node.id) ?? node.data
-      const fixo = fixados.has(node.id)
-      return reuse(node.id, [node, data, fixo], () => ({
+      return reuse(node.id, [node, data], () => ({
         ...node,
         dragHandle: `.${NODE_DRAG_HANDLE_CLASS}`,
         data,
-        // Montado mesmo fora da vista: é o cartão que desenha o conteúdo na mesa.
-        ...(fixo && { dragging: true }),
       }))
     })
     commit()
     return rendered
-  }, [fixados, nodeDataById, nodes, renderedNodeCache])
+  }, [nodeDataById, nodes, renderedNodeCache])
   useEffect(() => {
     renderedNodesRef.current = renderedNodes
   }, [renderedNodes])
@@ -1891,6 +1900,7 @@ function CanvasInner({
     const rest = framed.filter((node) => node.type !== 'group')
     return [...groups, ...rest]
   }, [framedNodeCache, notificationHistory, renderedNodes])
+  const fluxoDaMesa = useFluxoDaMesa(orderedNodes, fixados, caixaDeSelecao)
 
   const [colorMenu, setColorMenu] = useState<{ nodeId: string; x: number; y: number } | null>(null)
   const closeColorMenu = useCallback(() => setColorMenu(null), [setColorMenu])
@@ -1941,7 +1951,7 @@ function CanvasInner({
   )
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!atalhoDeMoverParaTela(event)) return
+      if (isCapturingShortcut(event.target) || !atalhoDeMoverParaTela(event)) return
       event.preventDefault()
       moveSelectionToNextScreen(MAIN_VIEW_ID)
     }
@@ -3083,9 +3093,7 @@ function CanvasInner({
               presets={allPresets}
               shortcutLabel={formatShortcut(quickQuestionSettings.shortcut, window.felixo?.platform ?? 'linux')}
               onSaveNote={(text) => addNode('note', { text })}
-              onContinueAsAgent={(preset) =>
-                setPresetOpenRequest((current) => ({ preset, nonce: (current?.nonce ?? 0) + 1, launch: false }))
-              }
+              onContinueAsAgent={openPresetForm}
             />
             <DictationButton
               dictation={dictation}
@@ -3102,7 +3110,7 @@ function CanvasInner({
           aria-live="polite"
           aria-atomic="true"
           data-canvas-layout-warning
-          className="pointer-events-none absolute top-16 z-40 rounded-md border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-3 py-2 text-xs text-(--color-warning) shadow-lg"
+          className="pointer-events-none absolute top-[calc(var(--felixo-topbar-height)+1rem)] z-40 rounded-md border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-3 py-2 text-xs text-(--color-warning) shadow-lg"
           style={{
             left: occupancy.toolbar + 16,
             maxWidth: Math.max(180, freeArea.width - 32),
@@ -3292,7 +3300,7 @@ function CanvasInner({
         <CanvasLockContext.Provider value={canvasLocked}>
         <ReactFlow
           key={canvasRevision}
-          nodes={orderedNodes}
+          {...fluxoDaMesa}
           edges={edgesWithHandles}
           nodeTypes={nodeTypes}
           onInit={(instance) => {
@@ -3317,7 +3325,6 @@ function CanvasInner({
           // blocks (xterm) mounted, this is the biggest win on modest hardware.
           /* shortcut: com um bloco em janela própria nada é virtualizado (sair da tela o desmontaria e esvaziaria a janela); trocar por exceção por bloco se pesar. */
           onlyRenderVisibleElements={!keepCanvasNodesMounted && !hasDetachedNodes}
-          {...caixaDeSelecao}
           proOptions={{ hideAttribution: true }}
           deleteKeyCode={['Delete', 'Backspace']}
           // Portão das remoções feitas pelo React Flow (tecla, Remover da barra,
@@ -3346,7 +3353,7 @@ function CanvasInner({
           className={canvasMode === 'pan' ? 'cursor-grab' : ''}
         >
           {/* A grade é decoração; o modo Performance mantém o grafo e suas ações. */}
-          {!performanceMode && <Background gap={32} size={1} color="var(--f-canvas-dot)" />}
+          {!performanceMode && <Background {...grade} color="var(--f-canvas-dot)" />}
           {/* Pílula `− 100% +` no formato da prancha da marca. O offset da
               esquerda recolhe via `:has()` quando a sidebar vira trilho (ver
               index.css), sem estado extra aqui. */}

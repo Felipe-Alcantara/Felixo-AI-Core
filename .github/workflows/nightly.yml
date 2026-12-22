@@ -462,12 +462,15 @@ jobs:
             app/build/canvas-context-matrix-${{ matrix.os }}.json
           if-no-files-found: ignore
 
-  # 5. O smoke completo do canvas (sessões A–G) fora do Linux. No PR ele roda
-  #    só no Linux; o Release valida o app instalado em cada SO.
+  # 5. O smoke completo do canvas (todas as sessões padrão) fora do Linux. No PR
+  #    ele roda só no Linux; o Release valida o app instalado em cada SO.
+  #    Os prazos abaixo cortam o job sem dizer o motivo, e o log parece travado no
+  #    último check. Medido em 22/12/2026: 1226 s no Windows e 1116 s no macOS,
+  #    mais até 6 min quando a sessão mais longa repete. Sessão nova pede nova medida.
   canvas-smoke:
     name: Canvas smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -498,7 +501,7 @@ jobs:
         run: npx --no install-electron
 
       - name: Test Canvas smoke
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: npm run test:canvas-smoke
 
       - name: Upload canvas smoke evidence

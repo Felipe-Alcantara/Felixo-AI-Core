@@ -26,7 +26,7 @@ import {
   SHELL_AGENT_VALUE,
   type AgentConfigValue,
 } from '../services/agent-launch-preferences'
-import { loadAgentsFullAccess } from '../services/agents-full-access-preference'
+import { loadAgentsFullAccess, onAgentsFullAccessChanged } from '../services/agents-full-access-preference'
 import { useAccountChain } from './useAccountChain'
 import {
   confirmChainLaunch,
@@ -145,6 +145,12 @@ export function useAgentConfig(
   // resultado como um preset novo.
   const agentPresets = useAgentPresets()
   const [activePreset, setActivePreset] = useState<AgentPreset | null>(null)
+  // O formulário da barra lateral não remonta: o padrão mudado nas Configurações vale já no próximo agente.
+  // Com preset aplicado, o acesso total é o dele.
+  useEffect(
+    () => onAgentsFullAccessChanged((padrao) => { if (!activePreset) setYolo(padrao) }),
+    [activePreset],
+  )
   // "X não está mais nesta conta — usar Y?": vale só para a conta e o modelo em que foi feita.
   const [ofertaDeTroca, setOfertaDeTroca] = useState<{ chave: string; offer: ModelSwitchOffer } | null>(null)
   /** Conta + modelo que a pessoa decidiu manter mesmo fora da lista. */
@@ -719,24 +725,39 @@ export function useAgentConfig(
   }, [listarContasDoProvedor, providerId, setAccountId])
 
   const changeAgent = useCallback((valor: AgentConfigValue) => {
-    // Limpa antes de a nova lista chegar. Assim nenhum clique no mesmo ciclo
-    // consegue carregar a conta do agente anterior para o novo processo.
-    accountListRequestRef.current += 1
-    openiaKeyStatusRequestRef.current += 1
-    providerIdRef.current = providerIdOf(valor)
-    accountIdRef.current = ''
-    contaDecididaRef.current = ''
-    setAccounts([])
-    setAccountIdState('')
-    // O aviso era do provedor anterior; a lista do novo decide de novo.
-    setAccountSelectionIssue(null)
+    // O seletor avisa também quando se escolhe o agente que já está: sem isto a conta voltava ao
+    // Login do sistema sem aviso, com a lista vazia.
+    if (valor === agentValue) return
+    // Claude e "Agente na nuvem" são o mesmo provedor: a lista não é relida, então ela e a conta
+    // continuam. A cadeia e a conta por chave de API não vão junto: a nuvem não abre pela primeira, e
+    // na segunda a sessão sairia cobrada na chave.
+    const mesmoProvedor = providerIdOf(valor) === providerIdRef.current
+    if (!mesmoProvedor) {
+      // Limpa antes de a nova lista chegar. Assim nenhum clique no mesmo ciclo
+      // consegue carregar a conta do agente anterior para o novo processo.
+      accountListRequestRef.current += 1
+      openiaKeyStatusRequestRef.current += 1
+      providerIdRef.current = providerIdOf(valor)
+      contaDecididaRef.current = ''
+      setAccounts([])
+      // O aviso era do provedor anterior; a lista do novo decide de novo.
+      setAccountSelectionIssue(null)
+    }
+    if (
+      !mesmoProvedor ||
+      accountIdRef.current === CHAIN_ACCOUNT_VALUE ||
+      isClaudeApiKeyAccount(accounts.find((account) => account.id === accountIdRef.current))
+    ) {
+      accountIdRef.current = ''
+      setAccountIdState('')
+    }
     setAgentValue(valor)
     setModel('')
     setEffort('')
     setFast(false)
     // Um preset descreve uma CLI: trocar de agente sai do preset.
     setActivePreset((atual) => (atual && atual.agentId === valor ? atual : null))
-  }, [setAccountSelectionIssue])
+  }, [accounts, agentValue, setAccountSelectionIssue])
 
   const refreshOpenia = useCallback(() => {
     void Promise.all([loadOpenia(true), carregarContas()]).then(([, lista]) => {

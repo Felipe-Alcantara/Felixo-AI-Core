@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentConfigFields } from './AgentConfigFields'
 import { useAgentConfig, type AgentConfigProject } from '../hooks/useAgentConfig'
+import { AgentsFullAccessSection } from './tools/AgentsFullAccessSection'
 import { normalizePreset } from '../services/agent-preset'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 import { instalarShimsDeLayout } from '../../shared/test-support/jsdom-shims'
@@ -16,12 +17,12 @@ type ContaFalsa = { id: string; providerId: string; label: string; authKind?: st
 
 let ultimaConfig: ReturnType<typeof useAgentConfig> | undefined
 
-function Formulario({ onAddFolder }: { onAddFolder: () => Promise<string[]> }) {
+function Formulario({ onAddFolder, allowCloud }: { onAddFolder: () => Promise<string[]>; allowCloud?: boolean }) {
   const config = useAgentConfig(PROJETOS, { persistPreferences: false })
   useEffect(() => {
     ultimaConfig = config
   })
-  return <AgentConfigFields config={config} projects={PROJETOS} onAddFolder={onAddFolder} />
+  return <AgentConfigFields config={config} projects={PROJETOS} onAddFolder={onAddFolder} allowCloud={allowCloud} />
 }
 
 /** Ponte de contas falsa: lista o que `contas` guarda, e cria/remove de verdade nessa lista. */
@@ -46,8 +47,8 @@ function pontes(inicial: ContaFalsa[], extras: Record<string, unknown> = {}) {
   return { cliAccounts, contas }
 }
 
-async function montar(onAddFolder: () => Promise<string[]> = async () => []) {
-  render(<Formulario onAddFolder={onAddFolder} />)
+async function montar(onAddFolder: () => Promise<string[]> = async () => [], allowCloud?: boolean) {
+  render(<Formulario onAddFolder={onAddFolder} allowCloud={allowCloud} />)
   await act(async () => {
     await Promise.resolve()
     await Promise.resolve()
@@ -100,6 +101,40 @@ describe('AgentConfigFields (conta)', () => {
     expect(claudeRemoteControl).toHaveBeenLastCalledWith('a1')
     expect(caixa()).toBeNull()
     expect(ultimaConfig?.buildOptions().args ?? []).not.toContain('--remote-control')
+  })
+
+  it('escolher de novo o agente atual não troca nada: a conta escolhida e a lista continuam', async () => {
+    pontes([{ id: 'a1', providerId: 'claude', label: 'Trabalho' }])
+    await montar()
+    await escolher('Conta', /Trabalho/)
+
+    await escolher('Agente', /^ClaudeAnthropic/)
+
+    expect(screen.getByRole('button', { name: 'Remover a conta "Trabalho"' })).toBeTruthy()
+    await clicar(screen.getByRole('combobox', { name: 'Conta' }))
+    expect(screen.getByRole('option', { name: /Trabalho/ })).toBeTruthy()
+  })
+
+  it('de Claude para "Agente na nuvem", do mesmo provedor, a lista e a conta continuam', async () => {
+    pontes([{ id: 'a1', providerId: 'claude', label: 'Trabalho' }])
+    await montar(async () => [], true)
+    await escolher('Conta', /Trabalho/)
+
+    await escolher('Agente', /^Agente na nuvem/)
+
+    expect(ultimaConfig?.buildCloudOptions().accountId).toBe('a1')
+    await clicar(screen.getByRole('combobox', { name: 'Conta' }))
+    expect(screen.getByRole('option', { name: /Trabalho/ })).toBeTruthy()
+  })
+
+  it('conta do Claude por chave de API não vai para a nuvem, onde seria cobrada na chave', async () => {
+    pontes([{ id: 'k1', providerId: 'claude', label: 'Por chave', authKind: 'api-key', secretConfigured: true }])
+    await montar(async () => [], true)
+    await escolher('Conta', /Por chave/)
+
+    await escolher('Agente', /^Agente na nuvem/)
+
+    expect(ultimaConfig?.buildCloudOptions().accountId).toBeUndefined()
   })
 
   describe('Criar conta', () => {
@@ -227,6 +262,23 @@ describe('AgentConfigFields (projeto, modelo, esforço e planejamento)', () => {
 
     await act(async () => ultimaConfig!.applyPreset(null))
     expect(ultimaConfig!.folders).toEqual([])
+  })
+
+  it('acesso total mudado nas Configurações vale no formulário já montado, sem passar por cima do preset', async () => {
+    pontes([])
+    render(<AgentsFullAccessSection />)
+    await montar()
+    const interruptor = screen.getByRole('switch', { name: 'Agentes nascem com acesso total' })
+    expect(ultimaConfig!.yolo).toBe(false)
+
+    await clicar(interruptor)
+    expect(ultimaConfig!.yolo).toBe(true)
+
+    // Com preset aplicado, quem manda é o preset: o padrão global não mexe.
+    await act(async () => ultimaConfig!.applyPreset(normalizePreset({ id: 'p', name: 'Revisor', agentId: 'claude', yolo: false })))
+    await clicar(interruptor)
+    await clicar(interruptor)
+    expect(ultimaConfig!.yolo).toBe(false)
   })
 
   it('VS Code: desligado por padrão; marcado abre o Claude com --ide, salvar guarda e o preset religa', async () => {

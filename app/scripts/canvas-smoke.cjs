@@ -8,6 +8,8 @@
  * Os cenarios do tutorial do canvas ficam em `canvas-smoke-onboarding.cjs`:
  * a sessao A (esta) com a abertura automatica suprimida, e uma sessao B com
  * perfil novo e `FELIXO_DEVTOOLS_ONBOARDING=1` para o primeiro uso de verdade.
+ * O safe mode depois de o app ser encerrado por fora fica em
+ * `canvas-smoke-recuperacao.cjs` (sessão R, perfil novo).
  * A cadeia de contas fica em `canvas-smoke-contas.cjs` (sessão C, perfil novo
  * com a CLI roteirizada no processo principal). A escolha de destino dos
  * links fica em `canvas-smoke-links.cjs` (sessão D, outro perfil novo com a
@@ -21,12 +23,26 @@
  * de sobreposição do inventário do canvas (sessão H, avisos de hardware ligados)
  * ficam em `canvas-smoke-sobreposicoes.cjs`. As janelas destacadas (terminal e
  * Página Web em janela própria, com recarga) ficam em `canvas-smoke-janelas.cjs`
- * (sessão L, com a CLI roteirizada; só com FELIXO_SMOKE_SESSOES=L). O envio em
+ * (sessão L, com a CLI roteirizada). O envio em
  * massa (só os marcados recebem) e a gaveta dividida (2 e 4 agentes: foco, zoom
- * e fechar painel) ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem).
+ * e fechar painel) ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem). A lista
+ * de conversas da faixa de retomada fica em `canvas-smoke-conversas.cjs`
+ * (sessão O, com a CLI roteirizada e um histórico de mentira do Codex).
+ *
+ * O que nos terminais e diálogos de agente só aparece num app rodando
+ * (Histórico arquivado, passagem, prévia da cadeia, espera, continuação
+ * automática e limite ambíguo) fica em `canvas-smoke-dialogos.cjs` (sessão P,
+ * com a CLI roteirizada).
+ *
+ * A troca antecipada por limiar de uso fica em `canvas-smoke-contas.cjs` (sessão Q).
+ *
+ * Os atalhos para pular entre agentes, com doze deles, ficam em
+ * `canvas-smoke-atalhos.cjs` (sessão S, com a CLI roteirizada).
  *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
  * mexendo numa delas; sem a variável, rodam todas (é o que a CI faz).
+ * `FELIXO_SMOKE_ESTILO=classico` roda as sessões num estilo do app que não é o padrão
+ * (`src/features/shared/theme/estilo-visual.ts`).
  * `FELIXO_SMOKE_PACKAGED=<executável>` dirige o binário empacotado (por
  * exemplo `release/linux-unpacked/felixo-ai-core`) no lugar da fonte, pelo
  * `felixo devtools launch --packaged`.
@@ -59,19 +75,28 @@ const {
 } = require('./canvas-smoke-matriz.cjs')
 const { corromperEstadoNoPerfil, criarCenariosDoTutorial, registrarPerguntaNoPerfil } = require('./canvas-smoke-onboarding.cjs')
 const { ambienteDasContas, criarSessaoDaCadeia } = require('./canvas-smoke-contas.cjs')
+const { criarSessaoDosDialogos } = require('./canvas-smoke-dialogos.cjs')
 const { criarSessaoDeLinks } = require('./canvas-smoke-links.cjs')
 const { criarSessaoDePrompts } = require('./canvas-smoke-prompts.cjs')
 const { RECORDINGS_DIR, criarSessaoDaLeitura } = require('./canvas-smoke-leitura.cjs')
 const { criarSessaoDoNotion } = require('./canvas-smoke-notion.cjs')
 const { criarSessaoDaGaveta } = require('./canvas-smoke-gaveta.cjs')
 const { criarSessaoDeJanelas } = require('./canvas-smoke-janelas.cjs')
+const { checarSafeModeDepoisDoEncerramento } = require('./canvas-smoke-recuperacao.cjs')
 const { checarRetomadaDepoisDaQueda } = require('./canvas-smoke-retomada.cjs')
+const { CODEX_HOME: CONVERSAS_CODEX_HOME, checarListaDeConversas } = require('./canvas-smoke-conversas.cjs')
+const { checarAtalhosDosAgentes } = require('./canvas-smoke-atalhos.cjs')
 const { checarSobreposicoesDoInventario } = require('./canvas-smoke-sobreposicoes.cjs')
 const { executarChecksDaMoldura } = require('./canvas-smoke-moldura.cjs')
 const { ambienteDosPaineis, executarChecksDosPaineis } = require('./canvas-smoke-paineis.cjs')
-const { ambienteDaImagem, checarImagemNoClaudePorChave, checarPopoverGerarImagem } = require('./canvas-smoke-imagem.cjs')
+const { ambienteDaImagem, checarControlesDoBlocoDeImagem, checarImagemNoClaudePorChave, checarPopoverGerarImagem } = require('./canvas-smoke-imagem.cjs')
 const { checarBlocoEVisualizadorNoTemaClaro, conferirTemaClaro } = require('./canvas-smoke-tema-claro.cjs')
-const { checarFocoAoFecharPresetsDeAgente, checarNomesAcessiveisDaSidebar, checarTecladoDoMenuDeCor } = require('./canvas-smoke-teclado.cjs')
+const {
+  checarAtalhosDefinidos,
+  checarFocoAoFecharPresetsDeAgente,
+  checarNomesAcessiveisDaSidebar,
+  checarTecladoDoMenuDeCor,
+} = require('./canvas-smoke-teclado.cjs')
 const {
   criarRelatorio,
   fecharRelatorio,
@@ -116,12 +141,13 @@ const CONTAS_SESSION_ENV = {
 // o `shell.openExternal` da instância falha sempre (FELIXO_DEVTOOLS_SHELL_OPEN),
 // e é assim que o smoke prova o aviso de "não foi possível abrir no navegador".
 const LINKS_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_SHELL_OPEN: 'falha' }
-// Sessão E: a mesma CLI roteirizada, que ecoa o que o terminal recebe.
-const PROMPTS_SESSION_ENV = CONTAS_SESSION_ENV
+// Sessão E: a mesma CLI roteirizada, que ecoa o que o terminal recebe, e o Openia
+// roteirizado, porque o P8 abre o popover Gerar imagem.
+const PROMPTS_SESSION_ENV = { ...CONTAS_SESSION_ENV, ...ambienteDaImagem() }
 // Sessão F: a mesma CLI roteirizada, tocando as gravações reais de CLI.
 const LEITURA_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_TERMINAL_RECORDINGS: RECORDINGS_DIR }
 const SESSOES = new Set(
-  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,M,N').split(',').map((sessao) => sessao.trim().toUpperCase()),
+  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S').split(',').map((sessao) => sessao.trim().toUpperCase()),
 )
 const rodar = (sessao) => SESSOES.has(sessao)
 const DEVTOOLS_LAUNCH_TIMEOUT_MS = 60_000
@@ -303,14 +329,18 @@ function abrirDevtools(extras = []) {
   ])
 }
 
-/** Mata o app sem aviso, como numa queda, e o reabre no mesmo perfil isolado. */
-async function derrubarEReabrir() {
+/**
+ * Encerra o app e o reabre no mesmo perfil isolado: sem aviso, como numa queda,
+ * ou, com `fechar`, pelo fechamento normal que ele disparar.
+ */
+async function derrubarEReabrir(fechar) {
   const { pid } = readState()
+  if (fechar) await fechar()
   // Windows: a árvore inteira. Nos outros, o grupo do processo destacado.
-  if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
+  else if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
   else process.kill(-pid, 'SIGKILL')
-  if (!(await esperarAte(() => !isProcessAlive(pid), { timeoutMs: 10_000 }))) {
-    throw new Error(`[canvas-smoke] o app (pid ${pid}) não morreu`)
+  if (!(await esperarAte(() => !isProcessAlive(pid), { timeoutMs: 30_000 }))) {
+    throw new Error(`[canvas-smoke] o app (pid ${pid}) não ${fechar ? 'fechou sozinho' : 'morreu'}`)
   }
   abrirDevtools(['--reuse-profile'])
   return connect(readState())
@@ -673,6 +703,48 @@ async function checarBarraComGaveta(page) {
   if (problemas.length) {
     visualReport.failure = { scenario: 'superficies-com-gaveta', message: problemas.length + ' problemas' }
     throw new Error('[canvas-smoke] superfícies com a gaveta aberta: ' + JSON.stringify(problemas))
+  }
+}
+
+/**
+ * Com a gaveta aberta e a janela abaixo de 1256 px, "Expandir sidebar" tem de abrir a sidebar sem fechar a gaveta,
+ * e na faixa de canvas que sobra o puck Elementos não pode tapar o Enquadrar nem o Travar (acompanhado no gestor de
+ * tarefas interno). O clique é de mouse (o `dispatchEvent` pula o "clicar fora") e sem animação, para a gaveta que
+ * fecha sumir na hora. Quem roda depois recarrega a página, o que desfaz a escolha de manter a sidebar aberta.
+ */
+async function checarSidebarComGaveta(page) {
+  const original = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
+  const drawer = page.locator('[data-canvas-terminal-drawer]')
+  await page.locator('[data-terminal-expand-trigger="fixture-terminal"]').first().click()
+  await drawer.waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  try {
+    await page.setViewportSize({ width: 1100, height: 800 })
+    await waitForViewport(page, { width: 1100, height: 800 })
+    await page.locator('nav.felixo-activity-rail').getByRole('button', { name: 'Expandir sidebar' }).click()
+    let estado
+    const passou = await esperarAte(async () => {
+      estado = await page.evaluate(() => ({
+        gaveta: Boolean(document.querySelector('[data-canvas-terminal-drawer]')),
+        sidebarRecolhida: document.querySelector('.felixo-workbench-sidebar').classList.contains('is-collapsed'),
+        gravado: localStorage.getItem('felixo:canvas-sidebar-collapsed'),
+        cobertos: ['Enquadrar todos os blocos', 'Travar o canvas'].filter((nome) => {
+          const botao = document.querySelector(`.felixo-zoom-pill [aria-label="${nome}"]`)
+          if (!botao) return true
+          const box = botao.getBoundingClientRect()
+          return !botao.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+        }),
+      }))
+      return estado.gaveta && !estado.sidebarRecolhida && estado.gravado !== '1' && estado.cobertos.length === 0
+    }, { timeoutMs: INTERACTION_TIMEOUT_MS })
+    if (!passou) throw new Error(`[canvas-smoke] Expandir sidebar com a gaveta aberta: ${JSON.stringify(estado)}`)
+    console.log('[canvas-gaveta] Expandir sidebar em 1100 px: gaveta aberta e zoom livre')
+    await page.getByRole('button', { name: 'Fechar terminal' }).click()
+    await drawer.waitFor({ state: 'detached', timeout: INTERACTION_TIMEOUT_MS })
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize(original)
+    await waitForViewport(page, original)
   }
 }
 
@@ -2361,11 +2433,16 @@ function failureScreenshotPath(failureName, attempt) {
 async function comPaginaDaSessao(failureName, action, attempt = 1) {
   let conexao = await connect(readState())
   // O app cai e volta (sessão M): a captura e o fechamento passam a valer para a instância nova.
-  const reabrir = async () => {
-    conexao = await derrubarEReabrir()
+  const reabrir = async (fechar) => {
+    conexao = await derrubarEReabrir(fechar)
     return conexao.page
   }
   try {
+    if (process.env.FELIXO_SMOKE_ESTILO) {
+      // A cada carga, porque há cenário que limpa o localStorage. A instância reaberta (sessão M) lê o que ficou gravado.
+      await conexao.page.addInitScript((estilo) => window.localStorage.setItem('felixo-ai-core.estilo', estilo), process.env.FELIXO_SMOKE_ESTILO)
+      await conexao.page.reload()
+    }
     await action(conexao.page, reabrir)
   } catch (error) {
     const output = failureScreenshotPath(failureName, attempt)
@@ -2407,7 +2484,9 @@ const SESSIONS = [
       await checarNomesAcessiveisDaSidebar(page)
       await checarTecladoDoMenuDeCor(page)
       await checarFocoAoFecharPresetsDeAgente(page)
+      await checarAtalhosDefinidos(page)
       await checarInteracoes(page)
+      await checarSidebarComGaveta(page)
       await checarReloadSemDuplicacao(page)
       await checarControlesDosBlocos(page)
       await checarPainelNosDoisEixos(page)
@@ -2444,11 +2523,19 @@ const SESSIONS = [
     run: (page) => criarSessaoDaCadeia({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },
   {
+    // Terminal e diálogos de agente no app de verdade (task 42291f95), em canvas-smoke-dialogos.cjs.
+    letter: 'P',
+    failureName: 'canvas-smoke-failure-dialogos',
+    summary: 'terminal e diálogos de agente (N1–N6): Histórico arquivado, passagem até o PTY novo, prévia da cadeia descartada, segundo horário da espera, cancelar a continuação automática e limite ambíguo',
+    env: CONTAS_SESSION_ENV,
+    run: (page) => criarSessaoDosDialogos({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
+  },
+  {
     // A escolha de destino dos links em todas as superfícies, com mouse,
     // teclado, clique direito, toque e streaming.
     letter: 'D',
     failureName: 'canvas-smoke-failure-links',
-    summary: 'links (L0–L17)',
+    summary: 'links (L0–L19)',
     env: LINKS_SESSION_ENV,
     run: (page) => criarSessaoDeLinks({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },
@@ -2457,7 +2544,7 @@ const SESSIONS = [
     // nome no cartão e o fallback de verdade.
     letter: 'E',
     failureName: 'canvas-smoke-failure-prompts',
-    summary: 'prompts (P0–P7)',
+    summary: 'prompts (P0–P8), com digitação no terminal depois dos popovers da barra',
     env: PROMPTS_SESSION_ENV,
     run: (page) => criarSessaoDePrompts({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },
@@ -2482,7 +2569,7 @@ const SESSIONS = [
     // canvas-smoke-sobreposicoes.cjs. Perfil novo, sem variável extra.
     letter: 'H',
     failureName: 'canvas-smoke-failure-sobreposicoes',
-    summary: 'sobreposições do inventário (menus, painéis, diálogos e alças), sugestão do Modo Performance, tela de recuperação e alças com mouse e setas',
+    summary: 'sobreposições do inventário (menus, painéis, diálogos e alças), sugestão do Modo Performance (hardware e carga), tela de recuperação e alças com mouse e setas',
     env: {},
     run: (page) => checarSobreposicoesDoInventario(page),
   },
@@ -2512,12 +2599,13 @@ const SESSIONS = [
     // canvas-smoke-imagem.cjs: nenhuma chamada à OpenRouter nem ao Openia real.
     letter: 'K',
     failureName: 'canvas-smoke-failure-imagem',
-    summary: 'popover Gerar imagem: custo, geração, cancelamento, créditos e atualização do Openia; imagem no bloco do Claude por chave de API; bloco e visualizador de imagem no tema claro',
+    summary: 'popover Gerar imagem: custo, geração, cancelamento, créditos e atualização do Openia; controles do bloco de imagem; imagem no bloco do Claude por chave de API; bloco e visualizador de imagem no tema claro',
     get env() {
       return ambienteDaImagem()
     },
     run: async (page) => {
       await checarPopoverGerarImagem(page)
+      await checarControlesDoBlocoDeImagem(page, checarMontagem)
       await checarImagemNoClaudePorChave(page, checarMontagem)
       await checarBlocoEVisualizadorNoTemaClaro(page, checarMontagem)
     },
@@ -2529,6 +2617,14 @@ const SESSIONS = [
     summary: 'janelas destacadas (L1–L8): destacar, voltar, principal sem quadros, menu de link e recarga',
     env: CONTAS_SESSION_ENV,
     run: (page) => criarSessaoDeJanelas({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
+  },
+  {
+    // O safe mode depois de o app ser encerrado por fora, em canvas-smoke-recuperacao.cjs. Perfil novo, sem variável extra.
+    letter: 'R',
+    failureName: 'canvas-smoke-failure-recuperacao',
+    summary: 'safe mode (R1–R4): encerrado por fora, liga o Modo Performance, avisa e preserva o bloco; fechar normalmente não repete o aviso; desligar à mão vale na abertura seguinte',
+    env: {},
+    run: (page, reabrir) => checarSafeModeDepoisDoEncerramento({ page, reabrir, checarMontagem, timeoutMs: 30_000 }),
   },
   {
     // A retomada do workflow com o app derrubado no meio do trabalho, em canvas-smoke-retomada.cjs: a mesma CLI
@@ -2546,6 +2642,36 @@ const SESSIONS = [
     summary: 'envio em massa só aos marcados (N0) e gaveta dividida (N1–N7): 2 e 4 agentes por Ctrl+clique, foco, zoom e fechar painel',
     env: CONTAS_SESSION_ENV,
     run: (page) => criarSessaoDaGaveta({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: 30_000 }).executar(),
+  },
+  {
+    // A lista de "Escolher outra conversa…", em canvas-smoke-conversas.cjs: sessão própria porque o app
+    // precisa nascer com o CODEX_HOME de mentira.
+    letter: 'O',
+    failureName: 'canvas-smoke-failure-conversas',
+    summary: 'lista de conversas da faixa de retomada no cartão e na gaveta: grupos, confirmação, retomada pelo ID, legibilidade e foco',
+    env: { ...CONTAS_SESSION_ENV, CODEX_HOME: CONVERSAS_CODEX_HOME },
+    run: (page) => checarListaDeConversas({
+      page,
+      checarMontagem,
+      capturar: (nome) => page.screenshot({ path: visualOutputPath(`conversas-${nome}.png`) }),
+      timeoutMs: 30_000,
+    }),
+  },
+  {
+    // A troca antecipada por limiar, com a medição do rollout do Codex e da status line do Claude.
+    letter: 'Q',
+    failureName: 'canvas-smoke-failure-limiar',
+    summary: 'troca antecipada por limiar (N1–N7)',
+    env: CONTAS_SESSION_ENV,
+    run: (page) => criarSessaoDaCadeia({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: ONBOARDING_TIMEOUT_MS }).executarLimiar(),
+  },
+  {
+    // Pular entre agentes pelo teclado, em canvas-smoke-atalhos.cjs: a mesma CLI roteirizada, com doze agentes.
+    letter: 'S',
+    failureName: 'canvas-smoke-failure-atalhos',
+    summary: 'atalhos com 12 agentes: Alt+1..9 e Alt+Q abrem o #N com o foco no terminal; Alt+N vai a quem falhou, pede resposta e terminou',
+    env: CONTAS_SESSION_ENV,
+    run: (page) => checarAtalhosDosAgentes({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }),
   },
 ]
 

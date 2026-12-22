@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import {
   PANEL_MIN_HEIGHT,
@@ -109,15 +110,19 @@ describe('largura arrastada', () => {
 describe('altura do painel', () => {
   it('reserva topo e rodapé em vez de encostar nos dois extremos', () => {
     // Antes: 80vh (590) começando a 64px do topo, em 738 de janela.
-    expect(getPanelMaxHeight(738)).toBe(586)
+    expect(getPanelMaxHeight(738)).toBe(574)
     expect(getPanelMaxHeight(738) + 64).toBeLessThan(738)
   })
 
   it('no teto, o painel termina acima da pílula de zoom', () => {
-    // A pílula fica sobre a barra de status: 30px dela + 8 de folga + 42 da pílula = 80px do rodapé.
-    for (const viewport of [768, 800, 900, 1080]) {
-      expect(64 + getPanelMaxHeight(viewport)).toBeLessThanOrEqual(viewport - 80)
+    // O alto da pílula a partir do rodapé: 46 + 44px nas ilhas (Colorido), 38 + 42px com a barra colada (Clássico).
+    for (const [estilo, pilula] of [['colorido', 90], ['classico', 80]] as const) {
+      document.documentElement.dataset.visual = estilo
+      for (const viewport of [768, 800, 900, 1080]) {
+        expect(64 + getPanelMaxHeight(viewport), `${estilo} ${viewport}`).toBeLessThanOrEqual(viewport - pilula - 8)
+      }
     }
+    delete document.documentElement.dataset.visual
   })
 
   it('mantém altura utilizável mesmo numa janela muito baixa', () => {

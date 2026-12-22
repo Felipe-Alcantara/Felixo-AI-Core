@@ -20,7 +20,7 @@
  * em volta da entrada (`│ > /resume`) — sem ele, o formato do Claude Code, que
  * é justamente onde a falha foi relatada, não seria reconhecido.
  */
-const PROMPT_LINE = /^[\s│┃|]*(?:[>›❯$#])\s*(.*)$/
+const PROMPT_LINE = /^[\s│┃|]*([>›❯$#])\s*(.*)$/
 
 /**
  * Normaliza para comparação: o TUI pode quebrar a linha, inserir espaços de
@@ -43,8 +43,10 @@ const HINT_PADDING = /\s{5,}/
  * seja: foi digitado, mas o Enter não foi aceito.
  *
  * Depois de uma submissão bem-sucedida a CLI limpa a linha de entrada (o texto
- * pode reaparecer acima, como parte do histórico da conversa) — por isso apenas
- * a linha de prompt é inspecionada, nunca o restante da tela.
+ * pode reaparecer acima, como parte do histórico da conversa). O histórico usa o
+ * mesmo marcador da entrada (`❯ texto` no Claude), então vale só a última linha de
+ * cada marcador: um Enter a mais ali cairia num pedido de permissão que tenha
+ * acabado de abrir, e o aprovaria.
  */
 export function isSubmissionPending(viewport: string, text: string): boolean {
   const expected = normalize(text)
@@ -52,14 +54,16 @@ export function isSubmissionPending(viewport: string, text: string): boolean {
     return false
   }
 
-  return viewport.split('\n').some((line) => {
+  const lastByMarker = new Map<string, string>()
+  for (const line of viewport.split('\n')) {
     const match = PROMPT_LINE.exec(line)
-    if (!match) {
-      return false
-    }
+    if (match) lastByMarker.set(match[1], match[2])
+  }
+
+  return [...lastByMarker.values()].some((rest) => {
     // Descarta a dica que o TUI desenha ao fim da linha antes de comparar; o
     // que sobra é o que a pessoa (ou nós) digitou.
-    const typed = normalize(match[1].split(HINT_PADDING)[0])
+    const typed = normalize(rest.split(HINT_PADDING)[0])
 
     // Igualdade, não `startsWith`: se a linha contém MAIS do que enviamos, o
     // usuário está digitando em cima dela. Reenviar Enter ali submeteria uma

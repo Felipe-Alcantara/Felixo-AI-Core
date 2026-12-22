@@ -78,28 +78,16 @@ function getPersistentSpawnArgs(context = {}) {
   }
 }
 
-function createPersistentInput(prompt, context = {}) {
-  // When reusing an existing process or delivering the prompt after the
-  // readyForPrompt handshake, send the user message immediately.
-  if (context.isReusingProcess || context.persistentPhase === 'prompt') {
-    return {
-      input: formatPersistentUserMessage(prompt),
-      didStartSession: true,
-      didSendPrompt: true,
-    }
-  }
-
-  // Initial spawn: do NOT send the prompt yet. Claude Code CLI needs time
-  // to initialise before it can accept stdin in --input-format stream-json
-  // mode. Sending the prompt too early causes a race condition where the
-  // data sits in the pipe buffer but Claude CLI ignores it, resulting in
-  // the sub-agent starting without a user message. Instead, return an
-  // empty write and wait for the session init event (readyForPrompt) to
-  // deliver the prompt at the right time.
+/**
+ * A mensagem vai já na abertura do processo. O Claude Code só emite `system/init` depois da primeira mensagem,
+ * e esperar por ele custava 5 s fixos em toda conversa nova. O que chega cedo fica no pipe até ele ler: medido
+ * da 2.0.77 à 2.1.355, no Linux e no Windows (ver "Pergunta rápida" em ARQUITETURA.md).
+ */
+function createPersistentInput(prompt) {
   return {
-    input: '',
+    input: formatPersistentUserMessage(prompt),
     didStartSession: true,
-    didSendPrompt: false,
+    didSendPrompt: true,
   }
 }
 
@@ -319,8 +307,6 @@ function parseStreamEvent(event) {
 module.exports = {
   canResume,
   createPersistentInput,
-  // O Claude Code atual (2.1.332) só emite `system/init` depois da primeira mensagem.
-  initFollowsFirstMessage: true,
   getPersistentSpawnArgs,
   getSpawnArgs,
   getResumeArgs,

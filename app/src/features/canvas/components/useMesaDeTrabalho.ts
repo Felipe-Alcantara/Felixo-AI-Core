@@ -119,3 +119,24 @@ export function useMesaDeTrabalho(
   }, [])
   return { fixados, caixaDeSelecao, semSelecaoDaMesa }
 }
+
+const marcados = new WeakMap<Node, Node>()
+
+/**
+ * O que a mesa acrescenta ao `<ReactFlow>` da janela principal: os blocos fixados saem marcados `dragging`, que é
+ * o que o React Flow monta mesmo fora da vista, e a caixa de seleção avisa quando começa e acaba. As telas extras
+ * recebem os blocos sem a marca.
+ */
+export function useFluxoDaMesa(nodes: Node[], fixados: ReadonlySet<string>, caixaDeSelecao: { onSelectionStart: () => void; onSelectionEnd: () => void }) {
+  const comMarca = useMemo(() => {
+    if (fixados.size === 0) return nodes
+    return nodes.map((node) => {
+      if (!fixados.has(node.id)) return node
+      // O mesmo objeto para o mesmo bloco: um novo a cada render o remontaria no React Flow.
+      let marcado = marcados.get(node)
+      if (!marcado) marcados.set(node, (marcado = { ...node, dragging: true }))
+      return marcado
+    })
+  }, [nodes, fixados])
+  return { nodes: comMarca, ...caixaDeSelecao }
+}

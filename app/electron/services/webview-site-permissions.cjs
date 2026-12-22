@@ -35,6 +35,17 @@ const PERMISSION_LABELS = Object.freeze({
   fileSystem: 'acessar arquivos do computador',
 })
 
+// Nomes de `navigator.permissions.query` e a chave gravada de cada um. Sem
+// `clipboard-write`: com "negado" as páginas copiam por `execCommand`, sem
+// faixa; com "perguntar", toda primeira cópia passaria a parar nela.
+const QUERY_KEYS = Object.freeze({
+  notifications: 'notifications',
+  camera: 'media:video',
+  microphone: 'media:audio',
+  geolocation: 'geolocation',
+  'clipboard-read': 'clipboard-read',
+})
+
 const MAX_PENDING_PER_CONTENTS = 4
 
 /**
@@ -216,6 +227,13 @@ function createSitePermissionBroker({ repository, notify = () => {}, now = () =>
       const key = checkKey(permission, details)
       const origin = siteOrigin(requestingOrigin)
       return Boolean(key && origin && repository.get(profileId, origin, key) === 'granted')
+    },
+
+    /** Ninguém respondeu ainda: a página lê "perguntar" em vez do "negado" do Electron. */
+    unanswered({ profileId, url, name }) {
+      const key = Object.hasOwn(QUERY_KEYS, name) ? QUERY_KEYS[name] : null
+      const origin = siteOrigin(url)
+      return Boolean(profileId && key && origin && repository.get(profileId, origin, key) === null)
     },
 
     /** Resposta da faixa: a decisão vale para cada permissão do pedido. */

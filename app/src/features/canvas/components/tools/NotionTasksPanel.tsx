@@ -30,6 +30,7 @@ import {
 import { DeferredMarkdownContent } from '../../../shared/components/DeferredMarkdownContent'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
 import { useDismissOnOutside } from '../../../shared/focus/useDismissOnOutside'
+import { CHAIN_ACCOUNT_VALUE, readAgentLaunchPreferences } from '../../services/agent-launch-preferences'
 import { buildNotionTaskAgentOptions, buildTaskContext } from '../../services/notion-task-agent'
 import { MAX_BATCH_TASKS } from '../../services/orchestration-batch'
 import type { NewTerminalOptions } from '../../services/new-terminal-options'
@@ -82,6 +83,7 @@ import { TABLE_LOAD_ROW_LIMIT, nextAutoSyncDelayMs, shouldDeferAutoSync } from '
 import {
   REPO_BOARD_VIEW,
   buildRepoCards,
+  localFolderForTask,
   markLocalFolders,
   type LocalProject,
   filterRepoCards,
@@ -1113,6 +1115,11 @@ export function NotionTasksPanel({
    * Confere a CLI (sem token), lê o corpo atual e abre o agente do preset
    * "Tasks do Notion" com a conexão do app: o token nunca passa por aqui.
    */
+  async function listLocalProjects(): Promise<LocalProject[]> {
+    const result = await window.felixo?.projects?.list().catch(() => null)
+    return result?.ok && Array.isArray(result.projects) ? (result.projects as LocalProject[]) : []
+  }
+
   async function openSelectedBatch() {
     if (!api || !onOpenBatch || !connectionId || batchBusy) return
     setError(null)
@@ -1121,13 +1128,16 @@ export function NotionTasksPanel({
       const { ready, cli } = await prepareNotionCli()
       if (!ready) return
       const batch: CanvasAgentLaunchTask[] = []
+      const projects = await listLocalProjects()
       // Uma leitura por vez: o Notion limita os pedidos por segundo.
       for (const task of batchTasks) {
         const content = await api.getTaskContent({ connectionId, pageId: task.id })
+        const pasta = localFolderForTask(task, schema, projects)?.path
         batch.push({
           titulo: task.title.trim() || 'sem título',
           contexto: buildTaskContext(task, content.ok ? content.content : undefined),
           notionConnectionId: connectionId,
+          ...(pasta ? { pasta } : {}),
         })
       }
       const result = await onOpenBatch(batch)
@@ -1155,16 +1165,25 @@ export function NotionTasksPanel({
       const { ready, cli } = await prepareNotionCli()
       if (!ready) return
       const content = await api.getTaskContent({ connectionId, pageId: task.id })
-      const options = buildNotionTaskAgentOptions({ task, body: content.ok ? content.content : undefined, connectionId })
+      const folder = localFolderForTask(task, schema, await listLocalProjects())
+      const preferences = readAgentLaunchPreferences()
+      const options = buildNotionTaskAgentOptions({ task, body: content.ok ? content.content : undefined, connectionId, cwd: folder?.path ?? undefined, preferences })
       if (!options) {
         setError('O preset "Tasks do Notion" não está disponível.')
         return
       }
       onSendToAgent(options)
+      const chain = preferences.accountByProvider?.[options.providerId ?? '']?.accountId === CHAIN_ACCOUNT_VALUE
       setMessage(
-        cli?.activeProfile
-          ? `Agente aberto com a task. Atenção: nesta versão da CLI, o perfil "${cli.activeProfile}" vence a conexão do app; atualize a notion-tasks ou confira que é o mesmo workspace.`
-          : 'Agente aberto com a task e a conexão do app.',
+        [
+          cli?.activeProfile
+            ? `Agente aberto com a task. Atenção: nesta versão da CLI, o perfil "${cli.activeProfile}" vence a conexão do app; atualize a notion-tasks ou confira que é o mesmo workspace.`
+            : 'Agente aberto com a task e a conexão do app.',
+          folder && !folder.path ? `Nenhum projeto se chama "${folder.repo}": o agente abriu fora da pasta do repositório.` : '',
+          chain ? 'A conta "Automática (cadeia)" não vale neste botão: o agente abriu no Login do sistema.' : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
       )
     } finally {
       setBusyTaskId(null)
@@ -1403,13 +1422,13 @@ export function NotionTasksPanel({
             </div>
 
             {taskMode && !isBoard && completeKey === dataScopeKey && tabCounts.all > 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400" data-testid="notion-tasks-summary">
-                <strong className="min-w-0 max-w-full truncate font-medium text-zinc-100">{scopeLabel}</strong>
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-zinc-400 classico:mt-2 classico:gap-y-1 classico:text-xs" data-testid="notion-tasks-summary">
+                <strong className="min-w-0 max-w-full truncate font-(family-name:--f-core-font-display) text-base font-semibold text-zinc-100 classico:text-xs classico:font-medium classico:[font-family:inherit]">{scopeLabel}</strong>
                 <span className="tabular-nums">
-                  Faltam <strong className="font-semibold text-zinc-100">{tabCounts.open.toLocaleString('pt-BR')}</strong> de {tabCounts.all.toLocaleString('pt-BR')}
+                  Faltam <strong className="font-(family-name:--f-core-font-display) text-lg leading-none font-semibold text-zinc-50 classico:text-xs classico:leading-4 classico:text-zinc-100 classico:[font-family:inherit]">{tabCounts.open.toLocaleString('pt-BR')}</strong> de {tabCounts.all.toLocaleString('pt-BR')}
                 </span>
-                <span className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-                  <span className="block h-full rounded-full bg-emerald-400" style={{ width: `${donePercent}%` }} />
+                <span className="h-2 min-w-24 flex-1 classico:h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                  <span className="block h-full rounded-full bg-(--marca) classico:bg-emerald-400" style={{ width: `${donePercent}%` }} />
                 </span>
                 <span className="tabular-nums">{donePercent}% pronto</span>
               </div>

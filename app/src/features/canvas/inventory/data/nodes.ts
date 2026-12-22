@@ -7,10 +7,13 @@ const SERVICES = 'src/features/canvas/services'
 const SMOKE = 'scripts/canvas-smoke.cjs'
 const SMOKE_LINKS = 'scripts/canvas-smoke-links.cjs'
 const SMOKE_CONTAS = 'scripts/canvas-smoke-contas.cjs'
+const SMOKE_DIALOGOS = 'scripts/canvas-smoke-dialogos.cjs'
 const SMOKE_PROMPTS = 'scripts/canvas-smoke-prompts.cjs'
 
 const smoke = (check: string): InventoryTestRef => ({ file: SMOKE, check })
 const unit = (file: string): InventoryTestRef => ({ file })
+/** Os controles de imagem do bloco Arquivo, com o diálogo nativo e o openPath trocados na automação. */
+const SMOKE_DA_IMAGEM: InventoryTestRef = { file: 'scripts/canvas-smoke-imagem.cjs', check: 'checarControlesDoBlocoDeImagem' }
 
 /** Os oito blocos do fixture do smoke: montam, persistem e voltam iguais depois do reload. */
 const FIXTURE_TESTS: InventoryTestRef[] = [smoke('prepararFixture'), smoke('checarReloadSemDuplicacao')]
@@ -150,10 +153,16 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       smoke('checarInteracoes'),
       smoke('checarVariosAgentes'),
       { file: SMOKE_CONTAS, check: 'abrirBlocoDaCadeia' },
+      { file: SMOKE_DIALOGOS, check: 'checarLimiteAmbiguo' },
       { file: SMOKE_PROMPTS, check: 'esperarCartao' },
       smoke('checarBotoesDoTerminal'),
     ],
     gaps: [
+      {
+        what: 'A faixa "Possível limite… Tratar como limite?" não nasce no app: a vigia do terminal só casa frases da CLI, e nenhuma delas é ambígua (403 e "forbidden" só valem na saída do orquestrador e do chat, que não cria faixa). O smoke entrega a detecção pela porta da vigia e prova os botões e a volta depois do reload.',
+        risk: 'médio',
+        task: '42291f95-497e-81b6-b811-f52c43831eb6',
+      },
       {
         what: 'A faixa de retomada (data-terminal-resume-banner) e os botões dela só têm teste da lógica (terminal-resume-banner.test.ts); nenhum smoke clica neles.',
         risk: 'médio',
@@ -214,15 +223,10 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       { file: SMOKE_LINKS, check: 'mostrarNotaRenderizada' },
       { file: SMOKE_LINKS, check: 'markdownComMouse' },
       smoke('checarCorDaNota'),
+      { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarPedidosDeEscrita' },
       unit('electron/services/canvas-agent-write.test.cjs'),
     ],
-    gaps: [
-      {
-        what: 'A ressincronização do texto escrito por um agente (lastSyncedTextRef, NoteNode.tsx:45-51) só é testada no processo principal, nunca na tela: uma regressão faria a próxima tecla apagar a escrita aprovada. Pendência: o smoke não abre um pedido de escrita de agente (canvas:resolve-write-request só aceita pedido aberto por um agente). A cor da nota agora é coberta por checarCorDaNota.',
-        risk: 'médio',
-        task: '41c91f95-497e-81c1-99d2-d7d725313276',
-      },
-    ],
+    gaps: [],
     overlap: `${NODE_OVERLAP_BASE} Um handle de entrada à esquerda e um de saída à direita, sem id. As bolinhas de cor dividem o cabeçalho com o título editável: num bloco estreito (mín. 180) o título encolhe.`,
   },
 
@@ -326,6 +330,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'title="Escolher novamente o arquivo de imagem"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Reparar referência": abre o seletor de imagem (files:pick-image) e grava filePath, fileLabel, fileKind e image (local-image, não temporária) no bloco; o preview recarrega.',
         failure: 'Cancelar ou falha: "A imagem não foi reparada." (repairImageNode devolve false; o IPC tem .catch).',
@@ -333,6 +338,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'aria-label="Diminuir zoom"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: 'Zoom do preview −25% (mínimo 50%), estado local; atalho "-" com o preview focado.',
         failure: 'Sem falha própria.',
@@ -340,6 +346,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'aria-label="Aumentar zoom"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: 'Zoom do preview +25% (máximo 300%), estado local; atalhos "+"/"=".',
         failure: 'Sem falha própria.',
@@ -347,6 +354,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'aria-label="Redefinir zoom"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: 'Volta o zoom do preview a 100%; atalho "0".',
         failure: 'Sem falha própria.',
@@ -354,6 +362,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'title="Abrir a imagem no aplicativo padrão do sistema"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Abrir no sistema": files:open-image com o caminho absoluto; feedback "Imagem aberta no sistema." ou a mensagem do processo principal.',
         failure: 'Sem a API não faz nada; rejeição do IPC não é tratada (unhandledrejection, sem feedback).',
@@ -361,6 +370,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'title="Salvar uma cópia da imagem"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Salvar cópia": files:save-image-copy abre o diálogo de salvar; feedback "Cópia salva." ou a mensagem de erro; cancelar não mostra nada.',
         failure: 'Sem a API não faz nada; rejeição do IPC não é tratada.',
@@ -368,6 +378,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'title="Criar uma cópia interna deste artefato"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Duplicar": files:duplicate-image copia o arquivo e cria um bloco de imagem novo 32 px à direita deste; feedback "Imagem duplicada no canvas.".',
         failure: '"Não foi possível duplicar a imagem." (duplicateImageNode tem .catch e devolve false).',
@@ -375,6 +386,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       },
       {
         locator: 'title="Remover o arquivo temporário e este bloco"',
+        test: SMOKE_DA_IMAGEM,
         kind: 'button',
         effect: '"Remover temporário": files:remove-generated-image apaga o arquivo do disco e, se der certo, tira o bloco, as arestas dele (canvas:delete-edge) e o registro (canvas:delete). Sem confirmação; com o canvas travado recusa (lockedRef, fora do onBeforeDelete).',
         failure: '"Não foi possível remover o arquivo temporário." quando o processo principal recusa; rejeição fora do .catch interno não tem tratamento.',
@@ -458,14 +470,9 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       ...FIXTURE_TESTS,
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarMenuLigarAgenteDentroDoCartao' },
       smoke('checarControlesDoArquivo'),
+      SMOKE_DA_IMAGEM,
     ],
-    gaps: [
-      {
-        what: 'Oito dos 16 controles do bloco (imagem: Reparar referência, zoom −, +, redefinir, Abrir no sistema, Salvar cópia, Duplicar e Remover temporário) não são clicados por teste: falta um bloco de imagem no fixture. Reparar, Abrir e Salvar também abrem diálogo ou app do sistema. Os outros oito agora são cobertos por checarControlesDoArquivo.',
-        risk: 'médio',
-        task: '41c91f95-497e-81c9-bc07-e565a7dd49a3',
-      },
-    ],
+    gaps: [],
     overlap: `${NODE_OVERLAP_BASE} Quatro pares de handles (source + target sobrepostos em cada lado). O menu "Ligar agente" é z-10 dentro do próprio cartão (não usa portal, ao contrário do menu de perfil da Página Web): em bloco baixo, a altura dele é limitada ao espaço até o topo do cartão e a lista rola.`,
   },
 
@@ -1039,7 +1046,7 @@ export const notionTasksTool: InventoryElement = {
     {
       locator: 'onClick={() => void openSelectedBatch()}',
       kind: 'button',
-      effect: '"Abrir lote": lê o corpo de cada task marcada (notion:tasks:content, uma por vez) e abre um lote do Orquestrador, com um terminal por task como no "Enviar para agente" (preset Tasks do Notion e conexão do app), pelos mesmos tetos e com o progresso na seção "Lote de tasks".',
+      effect: '"Abrir lote": lê o corpo de cada task marcada (notion:tasks:content, uma por vez) e abre um lote do Orquestrador, com um terminal por task como no "Enviar para agente" (preset Tasks do Notion, conexão do app, pasta do repositório da task e conta lembrada do Codex), pelos mesmos tetos e com o progresso na seção "Lote de tasks".',
       failure: 'CLI notion-tasks ausente ou antiga oferece instalar como no "Enviar para agente"; recusa, instalação que falha, teto esgotado ou Somente leitura mostram o motivo em role="alert" e mantêm a seleção; exceção do IPC vira "Não foi possível abrir o lote."',
       disabledWhen: 'só aparece com linha marcada, no bloco do canvas; desabilitado enquanto abre.',
     },
@@ -1275,7 +1282,7 @@ export const notionTasksTool: InventoryElement = {
     {
       locator: 'aria-label={`Enviar ${task.title} para um agente`}',
       kind: 'button',
-      effect: 'Um por linha, só quando o bloco recebe onSendToAgent: confere a CLI notion-tasks (notion:cli:status); ausente ou anterior à 0.5.0, pergunta (window.confirm) e instala com o pipx (notion:cli:install) antes de seguir, lê o corpo (notion:tasks:content) e abre um terminal do preset "Tasks do Notion" com a task no contexto inicial (arquivo) e a conexão do app; o main põe o token da conexão em NOTION_TOKEN só no ambiente desse terminal (cofre safeStorage).',
+      effect: 'Um por linha, só quando o bloco recebe onSendToAgent: confere a CLI notion-tasks (notion:cli:status); ausente ou anterior à 0.5.0, pergunta (window.confirm) e instala com o pipx (notion:cli:install) antes de seguir, lê o corpo (notion:tasks:content) e abre um terminal do preset "Tasks do Notion" com a task no contexto inicial (arquivo) e a conexão do app, na conta do Codex lembrada no launcher (a cadeia automática abre no Login do sistema, com aviso) e na pasta do projeto com o nome do valor da coluna "Repositório" (projects:list; sem projeto com esse nome, avisa e abre sem pasta); o main põe o token da conexão em NOTION_TOKEN só no ambiente desse terminal (cofre safeStorage).',
       failure: `role="alert": quem recusa a instalação vê "A CLI notion-tasks não está instalada neste computador. Instale com "pipx install notion-automacoes" e envie de novo."; instalação que falha mostra o motivo (sem pipx, erro do pipx ou versão antiga ainda na frente do PATH); com perfil ativo numa CLI que ainda não respeita NOTION_SEM_PERFIL, o aviso diz que ele vence a conexão do app.`,
       disabledWhen: 'Enquanto a linha está ocupada.',
     },

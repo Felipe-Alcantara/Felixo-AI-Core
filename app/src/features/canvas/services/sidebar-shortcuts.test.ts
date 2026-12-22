@@ -34,6 +34,12 @@ describe('sidebarActionFromEvent', () => {
     expect(sidebarActionFromEvent(tecla('e', { metaKey: true, shiftKey: true }), shortcuts, 'darwin')).toBe('fit-view')
   })
 
+  it('no macOS, acha a ação de Option pela tecla física', () => {
+    const evento = { ...tecla('¡', { altKey: true }), code: 'Digit1' }
+    expect(sidebarActionFromEvent(evento, { 'fit-view': 'Alt+1' }, 'darwin')).toBe('fit-view')
+    expect(sidebarActionFromEvent(evento, { 'fit-view': 'Alt+¡' }, 'darwin')).toBe('fit-view')
+  })
+
   it('sem combinação definida, nada acontece', () => {
     expect(sidebarActionFromEvent(tecla('e', { ctrlKey: true }), shortcuts, 'win32')).toBeNull()
     expect(sidebarActionFromEvent(tecla('e'), shortcuts, 'win32')).toBeNull()

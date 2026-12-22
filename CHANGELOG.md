@@ -6,6 +6,15 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Novidades
 
+- **Aparência:** quatro estilos (Colorido, Preto e branco, Discreto e Clássico), em qualquer tema.
+- **Mesa de trabalho:** pelo "+" da gaveta entram notas, arquivos, Página Web, tarefas do Notion, desenhos e painéis vazios ao lado dos agentes.
+- **Claude mais rápido:** a primeira resposta de cada conversa, no Chat e na caixa Perguntar, chega uns 5 segundos antes.
+- **Aprovações no alto do canvas:** os pedidos pendentes não cobrem mais o zoom, o Mini Map nem a linha onde você digita.
+- **Rolagem do Claude Code:** em tela cheia, a barra mostra em que ponto aproximado da conversa você está, e o Histórico arquivado abre na conversa inteira.
+- **Reiniciar para atualizar:** com agentes rodando, o app pergunta antes de fechar.
+- **Tarefas Notion:** o agente aberto por uma task já começa na pasta do repositório dela e na conta do Codex que você escolheu.
+- **Áudio e vídeo:** o bloco ganhou "Abrir no sistema" e avisa quando um vídeo toca só o som.
+- **REA:** nas opções avançadas do catálogo de MCPs dá para instalar a engenharia reversa com agentes, depois de aceitar as regras.
 - **Janelas:** o terminal, os painéis, os blocos e o canvas inteiro podem ir para outra janela ou outro monitor sem reiniciar o agente. Há também um modo picture-in-picture, sempre no topo. No Windows e no Linux, fechar a janela esconde o app na bandeja e os agentes seguem rodando.
 - **Terminais lado a lado:** arraste o cabeçalho até a borda de outro painel para dividir a tela, use tela cheia e pule entre agentes com Alt+1 a Alt+9.
 - **Configurações:** viraram um diálogo sobre o app, com busca e tópicos (Aparência, Agentes, Contas e limites, Integrações, Privacidade, Voz, Atalhos e outros).
@@ -59,6 +68,17 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- **Pedido de permissão:** o app podia apertar Enter de novo depois de enviar um pedido ao Claude, o que aprovaria uma permissão aberta nesse instante. Não acontece mais.
+- **Caixa Perguntar:** a resposta não fica mais presa em "Parar", "Continuar como agente" abre o formulário e, no Windows, "Parar" encerra o Claude de verdade.
+- **App que se recarregava sozinho:** acontecia ao abrir o Chat poucos segundos depois de iniciar.
+- **Orquestrador:** parar uma conversa encerra tudo; nenhum sub-agente nasce depois.
+- **Contas:** escolher de novo o mesmo agente não volta mais para o "Login do sistema". No macOS, uma chave de API no `.zshrc` não entra mais no terminal de uma conta com login próprio.
+- **Página Web:** sites que verificam antes de pedir câmera, microfone, localização ou notificações agora conseguem perguntar. O clique do agente não erra mais o campo, e campos de cartão pedem a sua confirmação também quando só o rótulo os identifica.
+- **Gaveta:** arrastar a divisória não empilha mais os painéis, e abrir a barra lateral ou a lista Elementos não fecha o terminal.
+- **Atalhos:** dá para ver o aviso ao gravar uma combinação que o app já usa, e no macOS os atalhos com Option são gravados pela tecla.
+- **Configurações:** dá para percorrer tudo pelo teclado, e mudar "Agentes nascem com acesso total" vale já para o próximo agente.
+- **Linux:** o pacote `.deb` mostra o ícone do app no lançador, e no GNOME sem ícones de bandeja o X pergunta em vez de sumir com o app.
+- **Contexto do agente:** o que você escreve em seguida não cola mais no nome do arquivo.
 - Uma nota editada logo antes de fechar o app não se perde mais.
 - Se o terminal for encerrado no meio de um texto grande, o app não diz mais que o texto foi enviado. O aviso de "enviado sem o arquivo de contexto" também não aparece quando o terminal recusou o texto.
 - Chaves, tokens e senhas são escondidos do mesmo jeito em todo o app, inclusive nos erros do Git e no que os agentes leem do canvas.

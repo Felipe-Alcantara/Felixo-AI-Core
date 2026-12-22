@@ -338,7 +338,7 @@ test('lote do orquestrador viaja sem a conexão nem o corpo das tasks do Notion'
             label: 'Orquestração · 2 tasks',
             orchestration: {
               createdAt: '2026-12-22T00:00:00.000Z',
-              tasks: [{ id: 'a', titulo: 'do Notion', state: 'waiting', contexto: 'corpo privado', notionConnectionId: 'conn-1' }, typed],
+              tasks: [{ id: 'a', titulo: 'do Notion', state: 'waiting', contexto: 'corpo privado', notionConnectionId: 'conn-1', pasta: '/projetos/privado' }, typed],
             },
           },
         },

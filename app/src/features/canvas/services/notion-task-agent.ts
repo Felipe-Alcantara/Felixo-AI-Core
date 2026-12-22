@@ -1,5 +1,6 @@
 import type { NotionTask } from '../../shared/types/notion'
 import { buildAgentArgs, getAgent } from './agent-launch-options'
+import { savedFixedAccountId, type AgentLaunchPreferences } from './agent-launch-preferences'
 import { NATIVE_PRESETS, type AgentPreset } from './agent-preset'
 import type { NotionTasksSelection } from './notion-tasks-selection'
 import { encodeNotionChoice } from './preset-launch'
@@ -21,14 +22,16 @@ export function buildNotionTaskAgentOptions({
   body,
   connectionId,
   cwd,
+  preferences,
 }: {
   task: NotionTask
   /** Corpo da página já lido; sem ele o agente lê pela CLI. */
   body?: string
   connectionId: string
   cwd?: string
+  preferences?: AgentLaunchPreferences
 }): NewTerminalOptions | null {
-  return buildNotionContextAgentOptions({ title: task.title, context: buildTaskContext(task, body), connectionId, cwd })
+  return buildNotionContextAgentOptions({ title: task.title, context: buildTaskContext(task, body), connectionId, cwd, preferences })
 }
 
 /** O mesmo terminal a partir do contexto já montado: é o que o lote grava enquanto a task espera. */
@@ -37,21 +40,26 @@ export function buildNotionContextAgentOptions({
   context,
   connectionId,
   cwd,
+  preferences,
 }: {
   title: string
   context: string
   connectionId: string
   cwd?: string
+  /** Do launcher "Agente": daqui sai a conta escolhida para a CLI do preset. */
+  preferences?: AgentLaunchPreferences
 }): NewTerminalOptions | null {
   const preset = NATIVE_PRESETS.find((item) => item.id === TASKS_NOTION_PRESET_ID)
   const agent = preset ? getAgent(preset.agentId) : undefined
   if (!preset || !agent) return null
 
   const title = rawTitle.trim() || 'sem título'
+  const accountId = preferences && savedFixedAccountId(preferences, agent.id)
   return {
     command: agent.command,
     args: buildAgentArgs({ agentId: agent.id, model: preset.model, effort: undefined, yolo: preset.yolo, fast: preset.fast }) ?? undefined,
     providerId: agent.id,
+    ...(accountId ? { accountId } : {}),
     cwd,
     label: `Task · ${title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}`,
     notionConnectionId: connectionId,

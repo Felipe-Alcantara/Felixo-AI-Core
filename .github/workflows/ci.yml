@@ -610,7 +610,7 @@ jobs:
     needs: scope
     if: ${{ !cancelled() && needs.scope.outputs.app != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: app

@@ -47,6 +47,7 @@ function lerEstruturaNaPagina(limites, classificar) {
       id: el.id,
       placeholder: el.getAttribute('placeholder'),
       ariaLabel: el.getAttribute('aria-label'),
+      rotulo: Array.from(el.labels || [], (l) => l.textContent).join(' '),
     })
     const r = el.getBoundingClientRect()
     const css = getComputedStyle(el)

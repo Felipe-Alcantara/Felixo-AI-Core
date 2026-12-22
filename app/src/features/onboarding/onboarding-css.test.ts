@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { cssDoEstilo } from '../shared/test-support/css-do-estilo'
 
 /**
  * U-css: as regras do tutorial no index.css. O tour não anima (reduced motion e
@@ -38,7 +38,7 @@ function parseCss(source: string): CssRule[] {
   return rules
 }
 
-const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8')
+const css = cssDoEstilo('colorido')
 const rules = parseCss(css)
 const onboardingRules = rules.filter((rule) => rule.selector.includes('.felixo-onboarding'))
 

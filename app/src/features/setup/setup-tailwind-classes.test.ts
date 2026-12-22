@@ -4,6 +4,7 @@ import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compile } from 'tailwindcss'
 import { describe, expect, it } from 'vitest'
+import { cssDoEstilo } from '../shared/test-support/css-do-estilo'
 
 /**
  * Classe que o Tailwind não reconhece some do CSS sem aviso no build. Foi assim
@@ -13,7 +14,7 @@ import { describe, expect, it } from 'vitest'
  * `bg-(--x)/90`), então a guarda deixou de caçar um padrão e passou a compilar:
  * toda classe das listas de classe dos .tsx desta pasta (e da do tutorial do
  * canvas, que também só usa classes próprias) precisa sair no CSS — utility do
- * Tailwind ou classe própria (`felixo-*`) do index.css.
+ * Tailwind ou classe própria (`felixo-*`) do index.css e dos estilos.
  */
 const directory = dirname(fileURLToPath(import.meta.url))
 const scannedDirectories = [directory, join(directory, '../onboarding')]
@@ -28,7 +29,7 @@ const resolveModule = createRequire(import.meta.url).resolve
 const MARKER_CLASSES = new Set(['group', 'peer', 'nokey'])
 
 async function compileAppCss() {
-  return compile(readFileSync(indexCssPath, 'utf8'), {
+  return compile(cssDoEstilo('colorido'), {
     base: dirname(indexCssPath),
     async loadStylesheet(id, base) {
       const path = id.startsWith('.')

@@ -131,6 +131,22 @@ describe('createAccountChainStore', () => {
     expect(store.getSnapshot().state?.revision).toBe(9)
   })
 
+  it('limpar a faixa em que a pessoa clicou não leva a que o main já pôs no lugar', async () => {
+    const bridge = createFakeBridge()
+    const store = createAccountChainStore(bridge)
+    store.retain()
+    await flush()
+    bridge.emitDetection(makeDetection({ id: 'pergunta', outcome: 'ambiguous', proposalId: null }))
+    // "Sim, tratar como limite": o aviso novo chega antes da resposta do clique.
+    bridge.emitDetection(makeDetection({ id: 'aviso', outcome: 'noticed', proposalId: null }))
+
+    store.clearDetection('canvas:bloco-1', 'pergunta')
+    await flush()
+
+    expect(store.getSnapshot().detections['canvas:bloco-1']?.id).toBe('aviso')
+    expect(bridge.calls.some((call) => call.method === 'dismissDetection')).toBe(false)
+  })
+
   it('reload: as faixas voltam pelo get-state, sem apagar um push mais novo nem ressuscitar a dispensada', async () => {
     const pergunta = makeDetection({ id: 'deteccao-ambigua', sessionId: 'canvas:bloco-1', outcome: 'ambiguous', proposalId: null })
     const aviso = makeDetection({ id: 'deteccao-fixa', sessionId: 'canvas:bloco-2', outcome: 'noticed', proposalId: null })
@@ -264,6 +280,8 @@ describe('Automática (cadeia): prévia e confirmação', () => {
       makeProposal({ kind: 'launch' }),
     )
     expect(result).toMatchObject({ ok: false, preview: { status: 'ready', summary: expect.stringContaining('Reserva') } })
+    // Configurador e fila não têm lista de contas na tela: a frase não pode mandar conferir uma.
+    expect(result).toMatchObject({ message: 'A conta que a cadeia escolhe mudou. Confira a conta mostrada e clique de novo.' })
   })
 
   it('sem destino recomendado não chama o main', async () => {

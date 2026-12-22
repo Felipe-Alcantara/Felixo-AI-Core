@@ -48,7 +48,7 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
   const [moduleId, setModuleId] = useState('')
   const module = modules.find((item) => item.id === moduleId) ?? modules[0] ?? null
   const run = module ? resolveQuickQuestionRun(module, settings) : null
-  const account = useChatAccount(run?.cli, QUICK_QUESTION_ACCOUNT_KEY)
+  const account = useChatAccount(run?.cli, QUICK_QUESTION_ACCOUNT_KEY, open)
   const chat = useQuickQuestion({ module, settings, account: account.selection })
   const [question, setQuestion] = useState('')
   const [feedback, setFeedback] = useState<string | null>(null)
@@ -138,7 +138,7 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
           role="dialog"
           aria-label="Pergunta rápida"
           style={{ top: anchor.top, right: anchor.right }}
-          className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[28rem] max-w-[90vw] flex-col gap-2 rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
+          className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[28rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"
         >
           {!module ? (
             <p className="text-xs text-zinc-400">Nenhum módulo de pergunta rápida disponível.</p>

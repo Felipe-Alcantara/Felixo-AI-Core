@@ -136,11 +136,11 @@ function normalizeCanvasBundle(value) {
       }
     }
     if (node.type === 'group' && Array.isArray(node.data?.orchestration?.tasks)) {
-      // A task vinda do bloco Tarefas Notion guarda o corpo da página e a conexão
-      // enquanto espera a vez: os dois são desta pessoa e desta máquina.
+      // A task vinda do bloco Tarefas Notion guarda o corpo da página, a conexão e a
+      // pasta enquanto espera a vez: tudo é desta pessoa e desta máquina.
       const tasks = node.data.orchestration.tasks.map((task) => {
         if (!task?.notionConnectionId) return task
-        const { notionConnectionId: _connection, contexto: _contexto, ...portableTask } = task
+        const { notionConnectionId: _connection, contexto: _contexto, pasta: _pasta, ...portableTask } = task
         return portableTask
       })
       return { ...node, data: { ...node.data, orchestration: { ...node.data.orchestration, tasks } } }

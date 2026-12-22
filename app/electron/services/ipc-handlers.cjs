@@ -433,6 +433,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
         orchestrationContext.orchestratorCliType ?? cliType,
       orchestratorModel: orchestrationContext.orchestratorModel ?? model,
       originalPrompt: orchestrationContext.originalPrompt ?? promptHint ?? prompt,
+      direct: params?.direct === true,
       promptHint: orchestrationContext.promptHint ?? promptHint,
       availableModels,
       orchestratorSettings,
@@ -605,6 +606,8 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
       const stdoutSummary = createStdoutSummary()
       const stdoutReader = createJsonlLineReader((line) => {
         stdoutSummary.noteLine(line)
+        // Parado ou reiniciado: o que ainda sai antes de o processo morrer não vira evento.
+        if (stoppedSessions.has(threadId)) return
         const { cliEvent, parseError } = parseAdapterLine(adapter, line)
         sendTerminalEvents(
           targetWebContents,
@@ -1358,7 +1361,8 @@ function collectRunProcessThreadIds(runs, conversationThreadId) {
 function stopCliProcess(threadId) {
   stoppedSessions.add(threadId)
 
-  if (cliManager.kill(threadId)) {
+  // A conversa parada sai do mapa já: o pedido seguinte abre outro processo, sem escrever no que está morrendo.
+  if (persistentSessions.closePersistentSession(threadId)) {
     return true
   }
 

@@ -89,7 +89,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
       ref={menuRef}
       role="menu"
       aria-label="Cor da moldura"
-      className="fixed z-70 w-44 rounded-lg border border-white/10 bg-(--f-surface-panel) p-2 text-xs text-(--f-core-white-soft) shadow-2xl"
+      className="felixo-flyout fixed z-70 w-48 rounded-lg border border-white/10 bg-(--f-surface-panel) p-2 text-[13px] classico:w-44 classico:text-xs text-(--f-core-white-soft) shadow-2xl"
       // Perto da borda o menu recua até caber, com 8 px de folga; em `translate`, 100% é o próprio menu, cuja altura muda com os itens.
       style={{ left: x, top: y, translate: `min(0px, calc(100vw - ${x + 8}px - 100%)) min(0px, calc(100vh - ${y + 8}px - 100%))` }}
       onContextMenu={(event) => event.preventDefault()}
@@ -108,7 +108,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
             aria-label={FRAME_COLOR_LABELS[color]}
             title={FRAME_COLOR_LABELS[color]}
             onClick={() => onSelect(color)}
-            className="flex h-7 items-center justify-center rounded-sm border border-white/10 hover:border-white/40 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
+            className="flex h-8 items-center justify-center rounded-md classico:h-7 classico:rounded-sm border border-white/10 hover:border-white/40 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
             style={{ backgroundColor: FRAME_COLOR_SWATCHES[color] }}
           >
             {active === color && <Check size={13} className="text-black/70" aria-hidden />}
@@ -120,7 +120,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
         role="menuitem"
         onClick={() => onSelect(undefined)}
         disabled={!active}
-        className="mt-2 w-full rounded-sm px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden disabled:opacity-40"
+        className="mt-2 w-full rounded-md px-2 py-1.5 classico:rounded-sm classico:py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden disabled:opacity-40"
       >
         Sem cor
       </button>
@@ -130,7 +130,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
           role="menuitem"
           onClick={onOpenWindow}
           title={DICA_DE_DESTACAR}
-          className="mt-1 w-full rounded-sm border-t border-white/10 px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
+          className="mt-0.5 w-full rounded-md px-2 py-1.5 classico:mt-1 classico:rounded-sm classico:border-t classico:border-white/10 classico:py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
           Abrir em janela
         </button>
@@ -141,7 +141,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
           role="menuitem"
           onClick={onMoveToScreen}
           title={`${formatShortcutKeys('Mod+Alt+M', window.felixo?.platform ?? 'linux')} leva a seleção para a próxima tela`}
-          className="mt-1 w-full rounded-sm border-t border-white/10 px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
+          className="mt-0.5 w-full rounded-md px-2 py-1.5 classico:mt-1 classico:rounded-sm classico:border-t classico:border-white/10 classico:py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
           Mover para a próxima tela
         </button>
@@ -151,7 +151,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
           type="button"
           role="menuitem"
           onClick={onUngroup}
-          className="mt-1 w-full rounded-sm border-t border-white/10 px-2 py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
+          className="mt-0.5 w-full rounded-md px-2 py-1.5 classico:mt-1 classico:rounded-sm classico:border-t classico:border-white/10 classico:py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
           Tirar do grupo
         </button>

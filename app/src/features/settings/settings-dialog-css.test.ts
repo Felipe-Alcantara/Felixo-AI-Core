@@ -1,12 +1,12 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { cssDoEstilo } from '../shared/test-support/css-do-estilo'
 
 /**
  * O diálogo de Configurações abre com um pop-in (cresce de 0,92 para 1 com fade). Estes testes leem o
  * `index.css` porque o jsdom não anima: um teste só de classe (`felixo-anim-dialog-in` presente) passou o
  * tempo todo em que a animação era invisível, e é por isso que o conserto de 10/12/2026 não resolveu.
  */
-const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+const css = cssDoEstilo('colorido')
 
 function block(header: string): string {
   const start = css.indexOf(header)

@@ -27,7 +27,7 @@ export function WebviewSitePermissionsSection() {
     <section>
       <SettingsHeader icon={ShieldCheck} title="Permissões dos sites (Página Web)">
         Um site num bloco Página Web só usa câmera, microfone, localização e afins depois que você permite. A resposta vale
-        para aquele site naquele perfil. Revogue para o site perguntar de novo.
+        para aquele site naquele perfil. Revogue para o site perguntar de novo; se ele não perguntar, recarregue a página.
       </SettingsHeader>
       {sites.length === 0 ? (
         <p className="felixo-settings-notice mt-3 text-center">Nenhuma permissão respondida ainda.</p>
@@ -50,7 +50,7 @@ export function WebviewSitePermissionsSection() {
                       type="button"
                       onClick={() => void handleRevoke({ profileId: site.profileId, origin: site.origin, permission: item.permission })}
                       aria-label={`Revogar: ${displayOrigin(site.origin)} ${item.label}`}
-                      title="Revogar (o site pergunta de novo)"
+                      title="Revogar (o site pergunta de novo; se não, recarregue a página)"
                       className="felixo-btn felixo-settings-btn"
                     >
                       <X size={12} aria-hidden="true" />

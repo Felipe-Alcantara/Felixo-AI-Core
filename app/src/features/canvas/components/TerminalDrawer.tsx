@@ -222,9 +222,9 @@ const pct = (value: number) => `${(value / MOSAIC_SIZE) * 100}%`
 const sameMembers = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
 /** O estado do agente no cabeçalho: o nome por extenso e o tom do ponto. */
-const ESTADO_DO_AGENTE: Record<SessionActivity, { nome: string; tom: 'ativo' | 'parado' | 'aviso' | 'erro' }> = {
+const ESTADO_DO_AGENTE: Record<SessionActivity, { nome: string; tom: 'trabalhando' | 'ativo' | 'parado' | 'aviso' | 'erro' }> = {
   starting: { nome: 'iniciando…', tom: 'aviso' },
-  working: { nome: 'trabalhando', tom: 'ativo' },
+  working: { nome: 'trabalhando', tom: 'trabalhando' },
   idle: { nome: 'aguardando', tom: 'ativo' },
   waiting_approval: { nome: 'aguardando aprovação', tom: 'aviso' },
   exited: { nome: 'encerrado', tom: 'parado' },
@@ -1744,7 +1744,7 @@ function TerminalPane({
         <div
           role="tablist"
           aria-label="Como mostrar este terminal"
-          className="flex gap-1 border-b border-white/10 px-2 py-1"
+          className="felixo-segmented mx-3 mb-2 self-start text-[13px] classico:m-0 classico:flex classico:gap-1 classico:self-stretch classico:border-b classico:border-white/10 classico:px-2 classico:py-1"
           onKeyDown={(event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
             event.preventDefault()
@@ -1772,7 +1772,7 @@ function TerminalPane({
                     ? 'A conversa da tela como texto formatado (só leitura; o terminal segue rodando)'
                     : 'O terminal interativo'
                 }
-                className={`felixo-btn rounded-sm px-2 py-0.5 text-xs ${
+                className={`felixo-btn rounded-sm px-2 py-0.5 classico:text-xs ${
                   selected ? 'bg-white/10 text-zinc-100' : 'text-zinc-400 hover:bg-white/6 hover:text-zinc-200'
                 }`}
               >
@@ -1789,7 +1789,7 @@ function TerminalPane({
           de tela, para o conteúdo não ser lido duas vezes. */}
       {/* A tela do terminal fica escura em qualquer tema (as CLIs desenham para
           fundo escuro); só a moldura da gaveta acompanha o tema. */}
-      <div className={`felixo-paleta-escura relative flex min-h-0 flex-1 bg-(--f-core-black-surface) ${collapsed ? 'invisible w-0' : ''}`}>
+      <div className={`felixo-terminal-tela felixo-paleta-escura relative flex min-h-0 flex-1 bg-(--f-terminal-screen) classico:bg-(--f-core-black-surface) ${collapsed ? 'invisible w-0' : ''}`}>
         {/* `box-content` e sem `h-full`: o encaixe do xterm lê a largura e a altura calculadas; com a margem
             dentro delas, a última coluna ficava sob a barra de rolagem. A altura vem do esticar do flex. */}
         <div

@@ -10,10 +10,10 @@
 
 const os = require('node:os')
 const { ipcMain } = require('electron')
-const spawnChildProcess = require('cross-spawn')
 const { createCliEnv } = require('./cli-process-manager.cjs')
 const { resolveCommandPath } = require('../core/cli-detector.cjs')
 const platform = require('../core/platform/index.cjs')
+const { runSupervisedProcess } = require('../core/supervised-process.cjs')
 
 const COMMAND_TIMEOUT_MS = 30_000
 const OUTPUT_LIMIT = 12000
@@ -227,61 +227,24 @@ function resolveOpeniaSpawn(options = {}) {
   return { executable: resolved || 'openia', env, needsShell: false, prefixArgs: [] }
 }
 
-function runOpeniaCommand(args, { input, timeoutMs = COMMAND_TIMEOUT_MS, resolveSpawn = resolveOpeniaSpawn } = {}) {
+async function runOpeniaCommand(args, { input, timeoutMs = COMMAND_TIMEOUT_MS, resolveSpawn = resolveOpeniaSpawn } = {}) {
   const { executable, env, prefixArgs = [] } = resolveSpawn()
-  const stdio = input === undefined ? ['ignore', 'pipe', 'pipe'] : ['pipe', 'pipe', 'pipe']
-
-  return new Promise((resolve) => {
-    let childProcess
-    try {
-      childProcess = spawnChildProcess(executable, [...prefixArgs, ...args], {
-        cwd: os.homedir(),
-        env,
-        stdio,
-        windowsHide: true,
-      })
-    } catch {
-      resolve({ ok: false })
-      return
-    }
-
-    let stdout = ''
-    let stderr = ''
-    let settled = false
-    const timer = setTimeout(() => {
-      if (settled) return
-      settled = true
-      childProcess.kill('SIGTERM')
-      resolve({ ok: false })
-    }, timeoutMs)
-
-    childProcess.stdout?.setEncoding('utf8')
-    childProcess.stdout?.on('data', (chunk) => {
-      stdout = appendLimited(stdout, chunk, STDOUT_LIMIT)
+  let run
+  try {
+    run = await runSupervisedProcess({
+      command: executable,
+      args: [...prefixArgs, ...args],
+      cwd: os.homedir(),
+      env,
+      input,
+      timeoutMs,
+      outputLimit: STDOUT_LIMIT,
     })
-    childProcess.stderr?.setEncoding('utf8')
-    childProcess.stderr?.on('data', (chunk) => {
-      stderr = appendLimited(stderr, chunk)
-    })
-
-    if (input !== undefined && childProcess.stdin) {
-      childProcess.stdin.end(input)
-    }
-
-    const finish = (ok) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      resolve({ ok, stdout, stderr })
-    }
-
-    childProcess.once('error', () => finish(false))
-    childProcess.once('close', (code) => finish(code === 0))
-  })
-}
-
-function appendLimited(current, chunk, limit = OUTPUT_LIMIT) {
-  return `${current}${chunk}`.slice(-limit)
+  } catch {
+    return { ok: false }
+  }
+  if (run.timedOut) return { ok: false }
+  return { ok: !run.error && run.code === 0, stdout: run.stdout, stderr: run.stderr.slice(-OUTPUT_LIMIT) }
 }
 
 module.exports = {

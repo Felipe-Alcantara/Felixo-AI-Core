@@ -25,6 +25,7 @@ const {
 const path = require('node:path')
 const fs = require('node:fs')
 const vm = require('node:vm')
+const { execFileSync } = require('node:child_process')
 const { createMainWindow, criarPerguntaNativa } = require('./windows/main-window.cjs')
 const { confirmarAtualizacao } = require('./windows/close-guard.cjs')
 const { watchBoot } = require('./windows/boot-probe.cjs')
@@ -32,7 +33,7 @@ const { createMainWindowLifecycle } = require('./windows/main-window-lifecycle.c
 const { registerWindowThemeIpc } = require('./core/window-background.cjs')
 const { readCloseBehavior, registerCloseBehaviorIpc } = require('./core/close-behavior.cjs')
 const { createAuxWindowManager } = require('./windows/aux-windows.cjs')
-const { createTrayController, trayEnabled } = require('./windows/tray-controller.cjs')
+const { createTrayController, trayEnabled, trayIconVisible } = require('./windows/tray-controller.cjs')
 const { applyWindowGuards } = require('./windows/window-guards.cjs')
 const { registerWindowZoom } = require('./services/window-zoom-shortcuts.cjs')
 const { instalarMenuDoApp } = require('./windows/app-menu.cjs')
@@ -294,7 +295,10 @@ const { guardIpcSender } = require('./services/ipc-sender-guard.cjs')
 const { createSitePermissionBroker } = require('./services/webview-site-permissions.cjs')
 const { createDownloadDialogs, handleDownload } = require('./services/download-guard.cjs')
 const { createWebviewSitePermissionsRepository } = require('./services/storage/webview-site-permissions-repository.cjs')
-const { registerWebviewSitePermissionsIpcHandlers } = require('./services/webview-site-permissions-ipc-handlers.cjs')
+const {
+  observeUnansweredPermissions,
+  registerWebviewSitePermissionsIpcHandlers,
+} = require('./services/webview-site-permissions-ipc-handlers.cjs')
 const { startPerformanceRecovery } = require('./services/performance-recovery.cjs')
 
 // O mais cedo possível — antes de qualquer `ipcMain.handle` de outro módulo
@@ -583,10 +587,13 @@ function handleFileOpen(filePath) {
   mainWindowLifecycle.focus()
 }
 
-/** Traz a janela e abre a caixa "Perguntar"; sem janela, fica pendente e a que abrir a busca. */
+/**
+ * Traz a janela e abre a caixa "Perguntar". O pedido fica pendente até o canvas
+ * buscá-lo: a janela pode estar fechada ou com o chat na tela, sem a caixa montada.
+ */
 function openQuickQuestion() {
   const existing = mainWindowLifecycle.current()
-  if (!existing) pendingQuickQuestion = true
+  pendingQuickQuestion = true
   mainWindowLifecycle.focus()
   existing?.webContents.send('quick-question:open')
 }
@@ -608,6 +615,7 @@ app.on('web-contents-created', (_event, contents) => {
     observarPaginaWeb(contents)
     // "Tampermonkey nativo": os scripts que a pessoa aprovou rodam em toda página que casa com o @match.
     observarScripts(contents, anotarScript)
+    observeUnansweredPermissions(contents, () => webviewSitePermissions)
   }
 })
 
@@ -940,6 +948,7 @@ app.whenReady().then(async () => {
     getMainWindow: mainWindowLifecycle.current,
     contarSessoesVivas,
     getCloseBehavior: () => readCloseBehavior(settingsRepository),
+    iconeVisivel: () => trayIconVisible({ platformName: platform.name, env: process.env, execFileSync }),
   })
   // Uma receita só para a janela principal: guarda de fechamento e sonda.
   mainWindowLifecycle.start(() => {
@@ -1105,6 +1114,8 @@ app.whenReady().then(async () => {
   // atrás de uma membrana (core/devtools-main-eval.cjs). Equivale a controle total
   // de `app` e `mainWindow`: não é sandbox para código não confiável.
   // `ipcProbe` entra no contexto só com `snapshot()` (leitura dos contadores).
+  // Com a CLI roteirizada entra também a porta da vigia do terminal: nenhuma frase de CLI no terminal é
+  // ambígua hoje, e o smoke precisa entregar uma detecção assim para exercitar "Tratar como limite?".
   if (Number.isInteger(devtoolsPort) && devtoolsPort > 0) {
     const probeView = ipcProbe ? Object.freeze({ snapshot: () => ipcProbe.snapshot() }) : null
     ipcMain.handle('devtools:capture-page', async () => {
@@ -1116,7 +1127,10 @@ app.whenReady().then(async () => {
       ipcMain,
       devtoolsPort,
       vm,
-      getScope: () => ({ app, BrowserWindow, mainWindow: getMainWindow(), ipcProbe: probeView }),
+      getScope: () => ({
+        ...{ app, BrowserWindow, mainWindow: getMainWindow(), ipcProbe: probeView },
+        ...(devtoolsFakeCliPty ? { accountChainDetect: (detection) => accountChain.service.onOutputFailure(detection) } : {}),
+      }),
     })
   }
 
@@ -1457,7 +1471,13 @@ app.whenReady().then(async () => {
   registerGithubSessionsIpcHandlers({ cliAccounts, githubSessions, login: githubLogin, resolveGhPath: resolveGhPathAsync })
   // Sobra de instalação interrompida na última execução.
   void mcpCatalog.limpar().catch((error) => console.warn(`[felixo] limpeza de MCPs: ${error.message}`))
-  registerFileAttachmentIpcHandlers(appPaths, { getMainWindow })
+  registerFileAttachmentIpcHandlers(appPaths, {
+    getMainWindow,
+    // Só na automação que pediu (smoke do bloco de imagem): o arquivo combinado no lugar dos diálogos de salvar e de
+    // abrir, e o "Abrir no sistema" que falha sem abrir programa nenhum.
+    ...automationSaveDialog,
+    ...(automationShell ? { openPath: automationShell.openPath } : {}),
+  })
   // Geração de imagem: filho do Openia + arquivo de saída. Grava no MESMO diretório e pelo mesmo
   // caminho seguro das outras imagens geradas, e só depois avisa o canvas.
   openiaImageService = createOpeniaImageService({
@@ -1694,7 +1714,7 @@ app.whenReady().then(async () => {
   })
   registerOrchestratorSettingsIpcHandlers(appPaths, { database: storageDatabase })
   registerWindowThemeIpc({ ipcMain, settingsRepository, listWindows: () => BrowserWindow.getAllWindows() })
-  registerCloseBehaviorIpc({ ipcMain, settingsRepository, isTrayAvailable: () => Boolean(trayController?.enabled) })
+  registerCloseBehaviorIpc({ ipcMain, settingsRepository, isTrayAvailable: () => Boolean(trayController?.disponivel()) })
   // Tutorial do canvas: estado no SQLite com compare-and-set. A instância de
   // automação (com porta de depuração) não abre nem grava nada sozinha, salvo
   // FELIXO_DEVTOOLS_ONBOARDING=1 (mesmo molde do hardware:get-profile).

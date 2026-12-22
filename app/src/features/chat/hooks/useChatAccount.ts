@@ -23,8 +23,10 @@ function readStored(storageKey: string): ChatAccountSelection {
  * Escolha de conta do chat, lembrada entre sessões, e as contas do provedor da
  * CLI selecionada. `notice` é o aviso do último envio (ex.: nenhuma conta da
  * cadeia apta, foi pelo Login do sistema).
+ *
+ * `reloadKey`: mudar relê as contas, para quem fica montado enquanto a pessoa cria contas em outra tela.
  */
-export function useChatAccount(cliType: string | null | undefined, storageKey = CHAT_ACCOUNT_STORAGE_KEY) {
+export function useChatAccount(cliType: string | null | undefined, storageKey = CHAT_ACCOUNT_STORAGE_KEY, reloadKey?: unknown) {
   const providerId = chatProviderForCliType(cliType)
   const [selection, setSelectionState] = useState<ChatAccountSelection>(() => readStored(storageKey))
   // As contas valem só para o provedor que as carregou: trocar de CLI não mostra as da anterior.
@@ -51,7 +53,7 @@ export function useChatAccount(cliType: string | null | undefined, storageKey = 
     return () => {
       alive = false
     }
-  }, [providerId])
+  }, [providerId, reloadKey])
   const accounts = useMemo(
     () => (providerId && loaded.providerId === providerId ? loaded.accounts : []),
     [loaded, providerId],

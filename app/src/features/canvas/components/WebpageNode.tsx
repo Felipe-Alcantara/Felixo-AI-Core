@@ -64,7 +64,7 @@ type WebpageNodeDataWithHandler = WebpageNodeData & {
 function AreaDaPagina({ onMount, children }: { onMount: (container: HTMLDivElement | null) => void; children: ReactNode }) {
   const naJanela = Boolean(useSuperficie()?.documento)
   return (
-    <div key={naJanela ? 'janela' : 'canvas'} ref={onMount} className="relative min-h-0 flex-1">
+    <div key={naJanela ? 'janela' : 'canvas'} ref={onMount} className="felixo-bloco-tela relative min-h-0 flex-1">
       {children}
     </div>
   )
@@ -546,26 +546,6 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
         </div>
       )}
 
-      {actSession.secondsLeft !== null && (
-        <div
-          role="status"
-          data-felixo-agent-act-session
-          className="nodrag flex items-center gap-2 border-b border-white/10 bg-[color-mix(in_srgb,var(--color-warning)_14%,transparent)] px-2 py-1 text-[11px] text-(--color-warning)"
-        >
-          <ShieldAlert size={12} aria-hidden className="shrink-0" />
-          <span className="min-w-0 flex-1 truncate">
-            Um agente pode clicar e digitar aqui por {formatSessionTime(actSession.secondsLeft)}
-          </span>
-          <button
-            type="button"
-            onClick={actSession.end}
-            className="felixo-btn shrink-0 rounded-sm border border-current px-1.5 py-0.5 hover:bg-white/10"
-          >
-            Encerrar agora
-          </button>
-        </div>
-      )}
-
       <WebpageScriptsStrip webContentsId={guestId} />
 
       {addressError && (
@@ -587,6 +567,27 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
       {/* O <webview> é criado imperativamente por `mountWebview`, não em JSX —
           ver o comentário lá para o porquê. */}
       <AreaDaPagina onMount={mountWebview}>
+        {/* Por cima do rodapé da página, sem empurrar: se ela mudasse de altura quando a sessão
+            abre ou acaba, o clique do agente cairia fora do que o "read" indicou. */}
+        {actSession.secondsLeft !== null && (
+          <div
+            role="status"
+            data-felixo-agent-act-session
+            className="nodrag absolute inset-x-0 bottom-0 z-10 flex items-center gap-2 border-t border-white/10 bg-[color-mix(in_srgb,var(--color-warning)_14%,var(--f-surface-panel))] px-2 py-1 text-[11px] text-(--color-warning)"
+          >
+            <ShieldAlert size={12} aria-hidden className="shrink-0" />
+            <span className="min-w-0 flex-1 truncate">
+              Um agente pode clicar e digitar aqui por {formatSessionTime(actSession.secondsLeft)}
+            </span>
+            <button
+              type="button"
+              onClick={actSession.end}
+              className="felixo-btn shrink-0 rounded-sm border border-current px-1.5 py-0.5 hover:bg-white/10"
+            >
+              Encerrar agora
+            </button>
+          </div>
+        )}
         {/* <webview> composites above regular DOM content and can swallow the
             mousedown that starts a resize drag on the handles overlapping its
             edges — this stays inert except while actively resizing, so it

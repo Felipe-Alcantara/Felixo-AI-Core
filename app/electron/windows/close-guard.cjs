@@ -128,6 +128,11 @@ function registrarGuardaDeFechamento(browserWindow, { contarSessoesVivas, pergun
     perguntando = true
 
     const bandeja = typeof comBandeja === 'function' ? Boolean(comBandeja()) : comBandeja
+    // O "Sair" da bandeja chega com a janela escondida, e a pergunta é modal dela: nascia atrás das outras janelas.
+    if (bandeja) {
+      if (browserWindow.isMinimized?.()) browserWindow.restore()
+      browserWindow.show?.()
+    }
     Promise.resolve(perguntar(montarPergunta(sessoesVivas, { comBandeja: bandeja })))
       .then((escolha) => {
         if (escolha === INDICE_FECHAR) {

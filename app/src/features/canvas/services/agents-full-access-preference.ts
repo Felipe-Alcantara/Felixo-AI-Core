@@ -34,6 +34,21 @@ export function loadAgentsFullAccess(storage: PreferenceStorage | undefined = br
   return migrated
 }
 
+const CHANGED_EVENT = 'felixo:agents-full-access-changed'
+
+/** Mudança feita nas Configurações: grava e avisa o formulário de agente, que fica montado na barra lateral. */
+export function updateAgentsFullAccess(enabled: boolean): void {
+  saveAgentsFullAccess(enabled)
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent<boolean>(CHANGED_EVENT, { detail: enabled }))
+}
+
+export function onAgentsFullAccessChanged(listener: (enabled: boolean) => void): () => void {
+  const handler = (event: Event) => listener((event as CustomEvent<boolean>).detail)
+  window.addEventListener(CHANGED_EVENT, handler)
+  return () => window.removeEventListener(CHANGED_EVENT, handler)
+}
+
 export function saveAgentsFullAccess(
   enabled: boolean,
   storage: PreferenceStorage | undefined = browserStorage(),

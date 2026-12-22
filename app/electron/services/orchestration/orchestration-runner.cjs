@@ -94,6 +94,13 @@ class OrchestrationRunner {
       return { handled: false, ok: false, message: 'Evento invalido.' }
     }
 
+    // Turno ou sub-agente de um run já encerrado: o Parar encerra o run antes de o processo
+    // morrer, e o que ainda chega não vira sub-agente novo nem erro no chat.
+    const contextRun = context.runId ? this.store.get(context.runId) : null
+    if (contextRun && !isRunActive(contextRun)) {
+      return { handled: true, ok: true, ignored: true, run: contextRun }
+    }
+
     if (event.type === 'spawn_agent') {
       return this.handleSpawnAgent(event, context)
     }
@@ -1387,7 +1394,21 @@ class OrchestrationRunner {
     const stoppedRuns = []
     for (const runId of runIds) {
       if (isRunActive(this.store.get(runId))) {
-        stoppedRuns.push(this.store.failRun(runId, 'Execução interrompida pela pessoa.'))
+        const run = this.store.failRun(runId, 'Execução interrompida pela pessoa.')
+        stoppedRuns.push(run)
+        // O painel de orquestração só muda com o resultado de cada sub-agente. Antes de
+        // esquecer o contexto: é ele que guarda a janela.
+        for (const job of run.agentJobs) {
+          if (job.status === 'completed' || job.status === 'error') continue
+          this.emitTerminalEvent({
+            type: 'orchestration_agent_result',
+            runId,
+            parentThreadId: run.parentThreadId,
+            agentId: job.agentId,
+            status: 'error',
+            error: run.error,
+          })
+        }
       }
       this.forgetRunContext(runId)
     }

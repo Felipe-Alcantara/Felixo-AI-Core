@@ -10,6 +10,7 @@ const os = require('node:os')
 // e o PATH era separado por ":" em vez de ";".
 const path = require('node:path').win32
 const fs = require('node:fs')
+const { killProcessTree } = require('../process-tree.cjs')
 
 /** @returns {string} */
 function getDefaultShell(env, exists = fs.existsSync) {
@@ -88,11 +89,13 @@ function shouldDetachProcess() {
 }
 
 /**
- * On Windows, process group kill is not available via Node.js signals.
- * Falls back to childProcess.kill() directly.
+ * No Windows não há grupo de processos: `child.kill` derruba só o `cmd.exe` que o `cross-spawn` põe na
+ * frente do `claude.cmd`, e a CLI segue respondendo (e gastando). `taskkill /T` desce a árvore.
  */
 function killProcess(childProcess, signal) {
-  return childProcess.kill(signal)
+  if (!childProcess.pid) return childProcess.kill(signal)
+  void killProcessTree({ pid: childProcess.pid, platformName: 'win32' })
+  return true
 }
 
 /** @returns {string[]} */

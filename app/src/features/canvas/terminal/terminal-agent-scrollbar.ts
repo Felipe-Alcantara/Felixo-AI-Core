@@ -1,3 +1,4 @@
+import type { Terminal } from '@xterm/xterm'
 import { providerIdentity } from '../../shared/brand/provider-identity'
 
 /**
@@ -10,9 +11,10 @@ import { providerIdentity } from '../../shared/brand/provider-identity'
  * coluna nenhuma da CLI e acompanha o terminal na gaveta e nas janelas soltas.
  *
  * Nenhuma das CLIs diz em que ponto da conversa a pessoa está. A tela só permite
- * saber quatro coisas (`AgentScrollPosition`), e a barra não mostra mais que isso:
- * no meio, o puxador fica no centro da trilha e a dica diz que o ponto exato não é
- * informado.
+ * saber quatro coisas (`AgentScrollPosition`). No meio, o Claude grava a conversa
+ * num arquivo: o trecho da tela é procurado nele e o puxador vai para lá, como
+ * estimativa (`locateScreen`). Sem arquivo ou sem trecho (e no Codex), o puxador
+ * fica no centro e a dica diz que o ponto exato não é informado.
  *
  * Medido em 21/12/2026 num PTY real, com o Claude Code 2.1.354 e o Codex
  * 0.180.0-alpha.19: cada evento da roda anda uma linha, PageUp e PageDown andam
@@ -60,6 +62,38 @@ export function readAgentScrollPosition(viewport: string): AgentScrollPosition {
   return atStart ? 'all' : 'end'
 }
 
+/** Só letras e números: some a marcação do Markdown, o recuo e o marcador que a CLI desenha. */
+export function comparableText(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+}
+
+// Linha curta se repete numa conversa; o limite de tentativas segura o custo de cada redesenho.
+const MIN_LINE_CHARS = 16
+const MAX_LINE_TRIES = 12
+// O arquivo de uma conversa longa passa de centenas de MB: ir e voltar não o relê a cada vez.
+const REREAD_AFTER_MS = 15_000
+
+/**
+ * Em que fração (0 a 1) da conversa a tela começa: a primeira linha dela que aparece uma única vez
+ * no arquivo da sessão (já em `comparableText`). `null` sem linha assim, como numa tela só com saída
+ * de ferramenta.
+ *
+ * shortcut: conta os caracteres do que foi dito, e não as linhas desenhadas (saída de ferramenta não
+ * entra); é estimativa, e a barra diz isso.
+ */
+export function locateScreen(screen: string, conversation: string): number | null {
+  let tries = 0
+  for (const line of screen.split('\n')) {
+    const wanted = comparableText(line)
+    if (wanted.length < MIN_LINE_CHARS) continue
+    const at = conversation.indexOf(wanted)
+    if (at >= 0 && conversation.indexOf(wanted, at + 1) === -1) return at / conversation.length
+    tries += 1
+    if (tries === MAX_LINE_TRIES) break
+  }
+  return null
+}
+
 /** As CLIs que rolam a própria conversa. Em outra, as teclas poderiam significar outra coisa. */
 export function scrollsOwnConversation(command: string | undefined): boolean {
   return ['claude', 'codex'].includes(providerIdentity(command).id)
@@ -68,6 +102,18 @@ export function scrollsOwnConversation(command: string | undefined): boolean {
 /** `lines` eventos da roda (negativo sobe), na célula `col`,`row`, no formato SGR que as duas CLIs ligam. */
 export function wheelInput(lines: number, col: number, row: number): string {
   return `\u001b[<${lines < 0 ? 64 : 65};${col};${row}M`.repeat(Math.abs(lines))
+}
+
+/**
+ * Marca o elemento do xterm enquanto não há histórico para rolar; o index.css esconde a barra nativa por ela.
+ * O xterm deixa a classe `fade` na barra quando o histórico acaba (ao entrar numa CLI em tela cheia, por
+ * exemplo), e a nossa regra que a mantém à vista desenhava uma segunda barra ao lado da do agente.
+ */
+export function marcarSemHistorico(terminal: Pick<Terminal, 'element' | 'buffer' | 'onWriteParsed' | 'onResize'>): void {
+  const marcar = () => void terminal.element?.toggleAttribute('data-sem-historico', terminal.buffer.active.baseY === 0)
+  terminal.onWriteParsed(marcar)
+  terminal.onResize(marcar)
+  marcar()
 }
 
 const REPEAT_DELAY_MS = 350
@@ -82,6 +128,8 @@ export type AgentScrollbarHost = {
   send: (input: string) => void
   /** Depois do gesto, quem digitava continua digitando. */
   focus: () => void
+  /** A conversa inteira, do arquivo da sessão; ausente na CLI cujo arquivo o app não lê. */
+  readConversation?: () => Promise<string | null>
 }
 
 export type AgentScrollbar = { refresh: () => void; dispose: () => void }
@@ -109,16 +157,60 @@ export function attachAgentScrollbar(element: HTMLElement, host: AgentScrollbarH
   let position: AgentScrollPosition | null = null
   let drag: { lastY: number; top: number } | null = null
   let repeat: ReturnType<typeof setTimeout> | undefined
+  // Em `comparableText`. undefined: não pedida nesta subida; null: a caminho ou sem arquivo.
+  let conversation: string | null | undefined
+  let reading = 0
+  let readAt = 0
+  // Ponto estimado no meio da conversa, em %, e o que já está desenhado.
+  let estimate: number | null = null
+  let drawn: number | null = null
+
+  const forgetConversation = () => {
+    conversation = undefined
+    reading += 1
+  }
+
+  const loadConversation = () => {
+    if (!host.readConversation) return
+    conversation = null
+    readAt = Date.now()
+    const asked = ++reading
+    void host.readConversation().then(
+      (text) => {
+        if (asked !== reading) return
+        conversation = text ? comparableText(text) : null
+        refresh()
+      },
+      () => {},
+    )
+  }
 
   const refresh = () => {
     bar.hidden = !host.isActive()
     // Durante o arrasto o puxador é da mão da pessoa; a posição volta a valer ao soltar.
     if (bar.hidden || drag) return
-    const next = readAgentScrollPosition(host.readScreen())
-    if (next === position) return
+    const screen = host.readScreen()
+    const next = readAgentScrollPosition(screen)
+    if (next === 'middle') {
+      if (conversation === undefined) loadConversation()
+      const at = conversation ? locateScreen(screen, conversation) : null
+      // Tela sem trecho localizável mantém o último ponto em vez de saltar para o centro.
+      if (at !== null) estimate = Math.min(99, Math.max(1, Math.round(at * 100)))
+    } else {
+      estimate = null
+      // No fim a conversa cresce: a próxima subida lê o arquivo de novo.
+      if (next !== 'start' && Date.now() - readAt >= REREAD_AFTER_MS) forgetConversation()
+    }
+    if (next === position && estimate === drawn) return
     position = next
-    const { now, text } = POSITION[next]
+    drawn = estimate
+    const { now, text } =
+      estimate === null
+        ? POSITION[next]
+        : { now: estimate, text: `Cerca de ${estimate}% da conversa (estimativa pelo arquivo da sessão)` }
     bar.dataset.position = next
+    if (estimate === null) bar.style.removeProperty('--felixo-scroll-at')
+    else bar.style.setProperty('--felixo-scroll-at', String(estimate / 100))
     bar.setAttribute('aria-valuenow', String(now))
     bar.setAttribute('aria-valuetext', text)
     bar.title = text
@@ -188,6 +280,7 @@ export function attachAgentScrollbar(element: HTMLElement, host: AgentScrollbarH
     refresh,
     dispose: () => {
       stop()
+      forgetConversation()
       bar.remove()
     },
   }

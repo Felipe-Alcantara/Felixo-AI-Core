@@ -556,8 +556,11 @@ Gemini) fica sem teto de custo; sem E2E no app
 empacotado. O lote tambem nasce da selecao no bloco Tarefas Notion (`onOpenBatch`, mesmo
 `startTaskBatch` do texto): a task leva `notionConnectionId` (so o id) e o contexto ja montado, e
 `buildOrchestratedAgentOptions` a abre por `buildNotionContextAgentOptions`, o mesmo caminho do
-"Enviar para agente" (CLI e modelo do preset, nao os do launcher). `canvas-transfer` tira os dois
-campos das tasks do Notion na exportacao.
+"Enviar para agente" (CLI e modelo do preset, nao os do launcher). Nos dois caminhos a conta e a
+lembrada no launcher para essa CLI (`savedFixedAccountId`; a cadeia fica de fora porque exige
+ticket) e a pasta e a do projeto com o nome do valor da coluna "Repositorio" (`localFolderForTask`;
+no lote ela viaja em `pasta`). `canvas-transfer` tira o contexto, a conexao e a pasta das tasks do
+Notion na exportacao.
 
 ## Dominios .br (felixo dominio)
 
@@ -886,9 +889,14 @@ próprio: usa o `cli:send` do chat, com sessão e `threadId` próprios
 do `codex app-server` e do `gemini --acp` (`persistent-cli-session.cjs`). O
 `Model` enviado é sempre uma dessas variantes (`quickQuestionModel`). O
 `cli:send` não tem system prompt: o papel do módulo vai no primeiro pedido de
-cada processo, junto com os turnos anteriores quando a conversa é reaberta
-(`buildQuickQuestionPrompt`).
+cada processo, junto com os turnos anteriores (`buildQuickQuestionPrompt`).
+Processo novo, para a caixa: conversa reaberta (com a mesma id, sem duplicar
+nas recentes), troca de modelo, esforço ou conta, e depois de um erro.
 
+- **Fora da orquestração**: o pedido vai com `direct: true`. Sem isso a trava
+  de delegação do chat (`orchestration-ipc-bridge.cjs`) matava a CLI depois de
+  4 s de texto e engolia o `done` de perguntas com mais de 30 letras ou verbo de
+  ação: a caixa ficava em "Parar" para sempre.
 - **Pasta**: `quick-question:folder` cria e devolve `userData/pergunta-rapida`.
   Sem `cwd`, o `cli:send` cairia na HOME.
 - **Permissões**: o padrão do `cli:send` (acesso total), por decisão do dono
@@ -900,12 +908,25 @@ cada processo, junto com os turnos anteriores quando a conversa é reaberta
 - **De fora do app**: `--pergunta` (ou `pergunta`, porque o Chromium do Windows
   empacotado pode comer switches desconhecidos) chega pela instância única
   (`second-instance`) ou na primeira abertura (`quick-question:get-pending`) e
-  dispara `quick-question:open`. Não há `globalShortcut`: o atalho global é do
-  sistema, o que também cobre o Wayland.
-- **Pré-aquecer** a CLI sem mensagem não existe no motor. A caixa só fica
-  quente a partir da segunda pergunta.
+  dispara `quick-question:open`. O pedido fica pendente até o canvas buscá-lo:
+  com o chat na tela, o `App` volta ao canvas e a caixa abre lá. Não há
+  `globalShortcut`: o atalho global é do sistema, o que também cobre o Wayland.
+- **Prova no pacote**: `scripts/validar-pergunta-rapida.cjs` (Claude Code real,
+  API falsa) passa pelos caminhos de abrir, streaming, Parar, ações, recentes,
+  pasta e conta fixa.
+- **Primeira pergunta**: paga só a partida da CLI. O adaptador do Claude manda a
+  mensagem na abertura do processo; antes esperava o `system/init`, que o Claude só
+  emite depois da primeira mensagem, e perdia 5 s fixos em toda conversa nova (aqui,
+  no chat e no orquestrador). Medido em 22/12/2026 com seis versões, da 2.0.77 à
+  2.1.355, no Linux e no Windows, com servidor falso: 274 de 288 mensagens enviadas na
+  hora foram respondidas, e a primeira resposta caiu de 5,0 s para 0,13 s no Linux e de
+  5,1 s para 0,41 s no Windows (2.1.355). As 14 sem resposta são da 2.0.77 e da 2.1.0 no
+  Windows com o dobro de carga na CPU: o Claude não terminou de abrir em 45 s, e os 5 s
+  de antes também não bastariam ali. Abrir o processo antes da
+  pergunta foi testado e ficou de fora: custa um Claude inteiro, com os hooks da
+  pessoa, a cada vez que a caixa abre.
 
-Medições de 03/12/2026 (Windows, pergunta "Responda só: ok"):
+Medições de 03/12/2026 (Windows, pergunta "Responda só: ok"), ainda com os 5 s:
 
 | CLI | Frio (`-p`, processo novo) | 1ª no processo persistente | 2ª no mesmo processo |
 | --- | --- | --- | --- |
@@ -1856,7 +1877,10 @@ Portões do processo principal:
     mesma guarda da CLI roteirizada), `devtools-shell-open-guard.cjs` troca o
     shell por um que sempre falha: o da janela (menu, botão da Página Web,
     navegação) e o do cartão de pedido de agente. A sessão D do smoke prova o
-    aviso assim, sem abrir navegador nenhum.
+    aviso assim, sem abrir navegador nenhum. O mesmo substituto falha o
+    `openPath` do **Abrir no sistema** do bloco de imagem; e
+    `FELIXO_DEVTOOLS_SAVE_FILE` (`devtools-save-file-guard.cjs`) põe o arquivo
+    combinado no lugar dos diálogos de salvar e de abrir (sessão K).
   - O caminho inteiro no **app empacotado** (gesto, menu, main, `shell`,
     sistema e navegador) tem uma validação à parte,
     `scripts/packaged-links-check.cjs`. Ela instala o artefato, dirige o
@@ -1887,6 +1911,8 @@ Portões do processo principal:
   permissões dependem da sessão, lida pelo `storagePath`:
   - **Sessão do app** (padrão): concede, como antes (ditado, clipboard).
   - **Partição de um perfil** do navegador interno: o `webview-site-permissions.cjs` pergunta numa faixa do bloco e lembra a resposta por perfil e origem (migração 023). O `setPermissionCheckHandler` responde "concedido" só com decisão gravada.
+    - **Sem decisão, a página lê "perguntar":** o Electron só sabe "concedido" ou "negado", e o site que olha antes de pedir (`if (Notification.permission !== 'denied')`) nunca pedia. O `webview-preload.cjs` troca, só nesse caso, o `Notification.permission` por `default` e o `permissions.query` por `prompt` (notificações, câmera, microfone, localização e ler a área de transferência). `clipboard-write` fica como está: com "negado" as páginas copiam por `execCommand`, sem faixa. Vale para a página do bloco; iframes e popups seguem lendo "negado".
+    - **Tela cheia negada (limite do Chromium):** o Electron não avisa a página da recusa. O `requestFullscreen` fica pendente, a página segue funcionando e o botão de tela cheia só volta a responder depois de recarregar, mesmo com a decisão já revogada.
   - **Outra sessão:** nega.
 - `download-guard.cjs`: o `will-download` de toda sessão endurecida (o app e as partições) passa pelo `handleDownload`:
   - o arquivo baixa numa pasta temporária (`<temp>/felixo-downloads`), sem pausa, porque um `blob:` não retoma;
@@ -2841,7 +2867,9 @@ run dela (decisão do dono, 11/11/2026): `stopRunsForThread` fecha as decisões 
 contexto, então nada o reinvoca e a próxima mensagem abre outro run. O handler
 para junto o turno reinvocado (`<runId>:orchestrator-turn-N`) e os sub-agentes
 `running` (`collectRunProcessThreadIds`), marcados em `stoppedSessions` para o
-`close` não virar erro.
+`close` não virar erro. Entre o sinal e o `close` o processo ainda escreve: a saída
+de uma thread marcada não vira evento, e o runner ignora eventos cujo `runId` já
+encerrou (um `spawn_agent` atrasado não abre sub-agente nem vira erro no chat).
 
 **Turno automático do orquestrador.** Guarda de delegação e retorno dos sub-agentes abrem uma sessão
 nova (`role: 'orchestrator'`), que nasce com `coordinatorOnly` (`createSpawnPermissionContext`):
@@ -2939,9 +2967,10 @@ artefato realmente baixado/servido, não uma duplicata da primeira.
 `electron/core/supervised-process.cjs` é o ciclo de vida de um comando que termina
 sozinho: nasce (líder de grupo no POSIX), guarda o fim da saída, vence o prazo,
 aceita `signal`, mata a árvore e resolve uma vez. Quem mata a árvore é quem resolve.
-`runBufferedCommand` (pip, script e consultas às CLIs) e a geração de imagem pelo
-Openia só traduzem o resultado. Comando novo usa esse módulo, não um `spawn` próprio.
-O `runCommand` do instalador do npm ainda tem a cópia dele.
+`runBufferedCommand` (pip, script e consultas às CLIs), `runOpeniaCommand` (registro,
+modelos e chave do Openia) e a geração de imagem só traduzem o resultado. Comando novo
+usa esse módulo, não um `spawn` próprio. O `runCommand` do instalador do npm ainda tem
+a cópia dele.
 
 ## Instalação de CLI em andamento: Cancelar e fechar o app
 
@@ -3070,7 +3099,9 @@ PowerShell (com `&`, e a prova de que sem ele falha) e Git Bash no Windows. A
 sessão E do smoke do canvas (`scripts/canvas-smoke-prompts.cjs`) clica nos
 painéis do app real com a CLI roteirizada: o retorno de cada envio, o nome no
 cartão, o fallback de verdade (a pasta `context-deliveries` trocada por um
-arquivo), a área de transferência e o que o canvas gravou.
+arquivo), a área de transferência e o que o canvas gravou. No fim, abre Novo
+bloco, Organizar e Gerar imagem, clica no terminal e digita: o texto tem de
+chegar à CLI (o popover que fecha não pode puxar o foco de volta).
 
 ### Observabilidade: erros com causa, persistidos e reportáveis
 
@@ -3200,6 +3231,23 @@ Os dois usam a tela alternativa, onde o xterm não guarda histórico. A barra é
 `FitAddon` já reserva e acompanha o terminal na gaveta e nas janelas soltas. Ela escreve no PTY a roda do
 mouse, PageUp/PageDown e Ctrl+Home/End, e lê na tela só começo, meio ou fim (a CLI não informa a posição).
 
+**Ponto no meio (só o Claude).** Ao subir, a barra pede `pty:read-conversation` (abaixo) uma vez, procura na
+conversa a primeira linha da tela que aparece uma só vez nela (`locateScreen`, comparando só letras e números,
+o que dispensa o Markdown e a quebra de linha) e leva o puxador para essa fração, dita como estimativa. Voltar
+ao fim descarta o texto, e a próxima subida lê de novo. A conta é por caracteres do que foi dito, não por
+linhas desenhadas: saída de ferramenta não entra. Sem arquivo ou sem trecho (e no Codex), o puxador fica no centro.
+
+A alternativa de ter o histórico no xterm foi medida em 22/12/2026 com o Claude Code 2.1.355 no Windows, contra um
+servidor falso: `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`, `CLAUDE_CODE_NO_FLICKER=0` e `"tui": "default"` guardam as
+120 linhas de teste no xterm, mas não ligam o mouse; `NO_FLICKER=1`, `CLAUDE_CODE_DISABLE_VIRTUAL_SCROLL` e
+`CLAUDE_CODE_DISABLE_MOUSE_CLICKS` mantêm a roda, na tela alternativa, com 29 das 120. Nenhuma combinação testada
+dá as duas coisas.
+
+Há um caminho para o ponto exato que não foi adotado: um mod do Claude Code (hooks module), carregado por
+`CLAUDE_CODE_PLUGIN_DIRS`, recebe em `onScreen` quais linhas de cada mensagem estão na tela. No teste respondeu
+com `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` e veio vazio sem a variável; além disso põe código do app
+dentro do Claude da pessoa, numa API que muda a cada versão, e ainda pediria um canal de volta para o app.
+
 **Passagem e troca de conta nessa tela.** Como o xterm não tem a conversa, `getHandoffTranscript`
 pede `pty:read-conversation` (só o ID do terminal atravessa) e `claude-conversation-transcript.cjs` lê
 o `projects/*/<sessionId>.jsonl` da conta do processo, linha a linha. O ID é o da captura da status line
@@ -3321,7 +3369,7 @@ e no build do repositorio:
 | Ponto | Resultado |
 | --- | --- |
 | (a) PID, historico e digitacao | mesmo PID na principal, na auxiliar e na volta; 400 linhas inteiras; nenhum `pty:kill`; 12 ciclos pelos tres caminhos de fechamento |
-| (b) DPR entre monitores de escalas diferentes | **nao medido**: um monitor so (task propria) |
+| (b) DPR entre monitores de escalas diferentes | medido em 22/12/2026 num Windows com dois monitores (o segundo, virtual) a 100% e 150%, arrastando com o mouse: `devicePixelRatio` 1, 1,5 e 1 de novo; na janela, 37, 36 e 37 linhas; a picture-in-picture fica em 18; na volta à gaveta nada cortado; texto desenhado na escala de cada tela. Monitor físico não testado |
 | (c) estilos clonados, dev e build | mesma fonte, tamanho, cor e fundo do terminal nas duas janelas |
 | (d) principal minimizada | timers (11,8/s) e quadros da auxiliar (71/s) iguais; saida do terminal 28 ms (841 ms antes de o xterm seguir a janela) |
 | (e) `<webview>` na auxiliar | anexa e carrega; `will-attach-webview` chega no `webContents` da auxiliar, com `sandbox`, sem Node e sem preload pedido pelo renderer; `file:` vira `about:blank` |
@@ -3352,7 +3400,10 @@ e no build do repositorio:
   bandeja (as auxiliares continuam na tela, decisao de 01/12/2026) e NAO encerra os agentes; so excluir o agente do canvas ou o "Sair"
   confirmado os encerra. O "Sair" do menu da bandeja, o Ctrl+Q e o ⌘+Q passam pela
   guarda de fechamento (`close-guard.cjs`), que pergunta "encerrar N agentes?"; cancelar devolve o X ao
-  comportamento de esconder. Os terminais so morrem no `will-quit`: o `before-quit` vem antes da pergunta. A
+  comportamento de esconder. Antes de perguntar, a guarda traz a janela escondida para a frente: a pergunta e
+  modal dela e, no Windows, nascia atras das outras janelas. No GNOME sem a extensao de icones (ninguem em
+  `org.kde.StatusNotifierWatcher`, perguntado a cada X por `trayIconVisible`) nao ha onde desenhar o icone:
+  o X nao esconde e cai na guarda. Os terminais so morrem no `will-quit`: o `before-quit` vem antes da pergunta. A
   instalacao de atualizacao nao pergunta no Windows e no Linux (o instalador ja esta rodando).
   No macOS nao ha bandeja e o app nao fica no Dock sem janela: fechar a janela pergunta (se houver terminal
   vivo) e encerra o app e os agentes (`app-lifecycle.cjs`; decisao de 22/12/2026). Em desenvolvimento, no
@@ -3360,8 +3411,8 @@ e no build do repositorio:
   porta do Vite); so o teste dela liga com `FELIXO_DEVTOOLS_TRAY=1` e porta de depuracao valida.
 - **Sonda de abertura** (`boot-probe.cjs`): 6 s depois de cada carga da janela principal (ou aos 15 s, se ela
   nunca carregar) grava no QA Logger, escopo `main:boot-probe`, se o React montou e a fração de pixels claros da
-  captura. Interface montada com a janela visível e preta, ou sem superfície de exibição: recarrega a interface uma vez
-  por abertura (`recarregou`). A janela principal nasce oculta e só aparece no `ready-to-show`, já maximizada se for
+  captura. Interface montada com a janela visível e preta em duas capturas seguidas (2 s entre elas: abrir o Chat escurece
+  a janela por um instante), ou sem superfície de exibição: recarrega a interface uma vez por abertura (`recarregou`). A janela principal nasce oculta e só aparece no `ready-to-show`, já maximizada se for
   o caso (`revealWhenPainted`, limite de 3 s): mostrar e maximizar antes do primeiro quadro deixava a tela preta (Windows e macOS).
   A cada carga ela confere também se `window.felixo` existe: sem a ponte do preload, grava um erro com o locale
   (`LC_ALL`/`LC_CTYPE`/`LANG`) e o caminho do app, no QA Logger e no terminal do processo principal.

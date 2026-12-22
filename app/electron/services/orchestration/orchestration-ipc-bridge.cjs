@@ -39,7 +39,9 @@ function createOrchestrationIpcBridge({
     threadId,
     context = {},
   }) {
-    if (!cliEvent || typeof cliEvent !== 'object') {
+    // Pedido direto (caixa Perguntar) não é orquestrador: a trava de delegação abortava a resposta
+    // depois de 4 s de texto e engolia o `done` de quase toda pergunta.
+    if (!cliEvent || typeof cliEvent !== 'object' || context.direct) {
       return { handled: false }
     }
 

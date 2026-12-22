@@ -52,6 +52,8 @@ function App() {
 
   // Arquivo aberto pelo sistema com o chat na tela: quem importa é o canvas.
   useEffect(() => window.felixo?.fileOpen?.onOpened(() => setScreen('canvas')), [])
+  // Idem o `--pergunta`: a caixa "Perguntar" mora na barra do canvas.
+  useEffect(() => window.felixo?.quickQuestion?.onOpen(() => setScreen('canvas')), [])
 
   return (
     // O tema e o Modo Performance envolvem as duas telas: quem escolhe é o

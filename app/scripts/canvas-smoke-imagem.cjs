@@ -9,6 +9,8 @@
  *
  * Depois, imagem no bloco do Claude por chave de API: o Claude Code de verdade (o do PATH) com uma chave inventada, contra uma API
  * falsa em 127.0.0.1. O endereço entra pelo `settings.json` da pasta da conta, configuração do próprio Claude Code: o app não muda.
+ *
+ * Entre os dois, os oito controles de imagem do bloco Arquivo, num PNG da pasta de imagens geradas do perfil isolado.
  */
 
 const fs = require('node:fs')
@@ -18,14 +20,27 @@ const path = require('node:path')
 const { resolveCommandPath } = require('../electron/core/cli-detector.cjs')
 const { readState } = require('../electron/cli/felixo-devtools.cjs')
 const { getProfileDir } = require('../electron/services/cli-account-profiles.cjs')
+const { removeTreeSync } = require('./build-output.cjs')
+const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
+const { esperarAte } = require('./canvas-smoke-wait.cjs')
 
 const { esperar, exigirClique, falhar, prepararJanela, preencher } = require('./canvas-smoke-paineis.cjs')
 
 const POPOVER = '[role="group"][aria-label="Gerar imagem com o Openia"]'
 const GATILHO_TEXTO = '^(Gerar imagem|Gerando imagem)'
 
+/** O arquivo que "salvar" e "abrir" escolhem no lugar do diálogo (o app confere no início que a pasta existe). */
+let escolhido = null
+const arquivoEscolhido = () =>
+  (escolhido ??= path.join(apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-smoke-imagem-'))), 'copia.png'))
+
 function ambienteDaImagem() {
-  return { FELIXO_DEVTOOLS_FAKE_OPENIA: '1' }
+  return {
+    FELIXO_DEVTOOLS_FAKE_OPENIA: '1',
+    // Bloco de imagem: salvar e reparar usam o arquivo combinado; "Abrir no sistema" falha sem abrir programa nenhum.
+    FELIXO_DEVTOOLS_SAVE_FILE: arquivoEscolhido(),
+    FELIXO_DEVTOOLS_SHELL_OPEN: 'falha',
+  }
 }
 
 // O rodapé conta todos os blocos; `.react-flow__node` só tem os visíveis (o canvas virtualiza).
@@ -44,9 +59,11 @@ async function abrirPopover(page) {
   await page.locator(POPOVER).waitFor({ state: 'visible', timeout: 20_000 })
 }
 
-/** Espera o texto do popover bater com o padrão. */
-const esperarTexto = (page, padrao, mensagem) =>
-  esperar(page, ([sel, fonte]) => new RegExp(fonte).test(document.querySelector(sel)?.innerText ?? ''), [POPOVER, padrao.source], mensagem)
+/** Espera o texto do elemento bater com o padrão. */
+const esperarTextoEm = (page, seletor, padrao, mensagem) =>
+  esperar(page, ([sel, fonte]) => new RegExp(fonte).test(document.querySelector(sel)?.innerText ?? ''), [seletor, padrao.source], mensagem)
+
+const esperarTexto = (page, padrao, mensagem) => esperarTextoEm(page, POPOVER, padrao, mensagem)
 
 async function esperarBlocos(page, esperado, mensagem) {
   await esperar(page, (n) => Number.parseInt(document.querySelector('.felixo-statusbar-count')?.textContent ?? '', 10) === n, esperado, mensagem)
@@ -212,6 +229,86 @@ const esperarMiniaturas = (page, seletor, total, mensagem) =>
     return imagens.length === n && imagens.every((imagem) => imagem.complete && imagem.naturalWidth > 0)
   }, [seletor, total], mensagem)
 
+const blocoDeImagem = (id, y, filePath, temporary) => ({
+  id, type: 'file', position: { x: 0, y }, width: 360, height: 460,
+  data: { filePath, fileLabel: path.basename(filePath), fileKind: 'image', image: { kind: temporary ? 'generated-image' : 'local-image', mimeType: 'image/png', temporary } },
+})
+
+const blocosSalvos = (page) => page.evaluate(async () => (await window.felixo.canvas.list()).nodes)
+
+/** Espera do lado do Node o canvas salvo chegar ao estado pedido (`waitForFunction` não espera função async) e o devolve. */
+async function esperarSalvo(page, predicado, mensagem) {
+  let nodes = []
+  if (!(await esperarAte(async () => predicado((nodes = await blocosSalvos(page))), { timeoutMs: 20_000 }))) falhar(mensagem, nodes)
+  return nodes
+}
+
+/** O preview só tem `<img>` com o arquivo lido; a escala dela é o zoom. */
+const esperarZoom = (page, bloco, escala, mensagem) =>
+  esperar(page, ([sel, n]) => document.querySelector(`${sel} img`)?.style.transform === `scale(${n})`, [bloco, escala], mensagem)
+
+/** Os oito controles de imagem do bloco Arquivo, com o efeito conferido no canvas salvo e no disco. */
+async function checarControlesDoBlocoDeImagem(page, checarMontagem) {
+  const pasta = path.join(readState().userData, 'generated-images')
+  const original = path.join(pasta, 'smoke.png')
+  const copia = arquivoEscolhido()
+  const png = Buffer.from(await desenharPng(page, 'BLOCO', '#7c3aed'), 'base64')
+  fs.mkdirSync(pasta, { recursive: true })
+  fs.writeFileSync(original, png)
+  removeTreeSync(copia) // a tentativa anterior da sessão pode ter salvado
+  const gravados = await page.evaluate(async (nodes) => {
+    await window.felixo.canvas.clear()
+    return Promise.all(nodes.map((node) => window.felixo.canvas.save(node)))
+  }, [blocoDeImagem('smoke-imagem', 0, original, true), blocoDeImagem('smoke-imagem-sem-arquivo', 520, path.join(pasta, 'sumiu.png'), false)])
+  if (gravados.some((gravado) => !gravado?.ok)) falhar('os blocos de imagem não foram gravados', gravados)
+  await page.reload()
+  await checarMontagem(page)
+  await page.getByRole('button', { name: 'Enquadrar todos os blocos' }).dispatchEvent('click')
+
+  const bloco = '[data-id="smoke-imagem"]'
+  await esperarZoom(page, bloco, 1, 'o preview do PNG não carregou')
+  await exigirClique(page, bloco, /^Diminuir zoom$/, 'Diminuir zoom')
+  await esperarZoom(page, bloco, 0.75, 'Diminuir zoom não levou a 75%')
+  await exigirClique(page, bloco, /^Redefinir zoom$/, 'Redefinir zoom')
+  await esperarZoom(page, bloco, 1, 'Redefinir zoom não voltou a 100%')
+  await exigirClique(page, bloco, /^Aumentar zoom$/, 'Aumentar zoom')
+  await esperarZoom(page, bloco, 1.25, 'Aumentar zoom não levou a 125%')
+
+  // Esta falha só existe se o processo principal autorizou o arquivo e chamou o openPath.
+  await exigirClique(page, bloco, /^Abrir no sistema$/, 'Abrir no sistema')
+  await esperarTextoEm(page, bloco, /N[aã]o foi poss[ií]vel abrir a imagem no sistema\./, '"Abrir no sistema" não mostrou a falha do sistema')
+
+  await exigirClique(page, bloco, /^Salvar cópia$/, 'Salvar cópia')
+  await esperarTextoEm(page, bloco, /Cópia salva\./, '"Salvar cópia" não avisou que salvou')
+  if (!fs.readFileSync(copia).equals(png)) falhar('a cópia salva difere da imagem', copia)
+
+  await exigirClique(page, bloco, /^Duplicar$/, 'Duplicar')
+  await esperarTextoEm(page, bloco, /Imagem duplicada no canvas\./, 'Duplicar não avisou que duplicou')
+  const comDuplicata = await esperarSalvo(page, (nodes) => nodes.length === 3, 'a duplicata não foi gravada no canvas')
+  const duplicata = comDuplicata.find((node) => !node.id.startsWith('smoke-imagem'))
+  const arquivoDuplicado = duplicata.data.filePath
+  const mesmaPasta = fs.realpathSync.native(path.dirname(arquivoDuplicado)) === fs.realpathSync.native(pasta)
+  if (!mesmaPasta || path.basename(arquivoDuplicado) === 'smoke.png' || !fs.readFileSync(arquivoDuplicado).equals(png)) {
+    falhar('a duplicata não é uma cópia própria na pasta de imagens geradas', duplicata.data)
+  }
+  if (duplicata.position.x !== 392 || duplicata.position.y !== 0) falhar('a duplicata não nasceu 32 px à direita', duplicata.position)
+
+  await exigirClique(page, bloco, /^Remover temporário$/, 'Remover temporário')
+  await esperarSalvo(page, (nodes) => !nodes.some((node) => node.id === 'smoke-imagem'), '"Remover temporário" não tirou o bloco do canvas salvo')
+  if (fs.existsSync(original)) falhar('"Remover temporário" deixou o arquivo no disco', original)
+  if (!fs.existsSync(arquivoDuplicado)) falhar('"Remover temporário" apagou também o arquivo da duplicata', arquivoDuplicado)
+
+  // Reparar: o seletor devolve a cópia salva há pouco.
+  const quebrado = '[data-id="smoke-imagem-sem-arquivo"]'
+  await exigirClique(page, quebrado, /^Reparar referência$/, 'Reparar referência')
+  await esperarTextoEm(page, quebrado, /Referência da imagem reparada\./, 'Reparar não avisou que reparou')
+  await esperarZoom(page, quebrado, 1, 'a referência reparada não mostrou o preview')
+  const semArquivo = (nodes) => nodes.find((node) => node.id === 'smoke-imagem-sem-arquivo')
+  const reparado = semArquivo(await esperarSalvo(page, (nodes) => semArquivo(nodes)?.data?.filePath?.endsWith('copia.png'), 'a referência reparada não foi gravada'))
+  if (reparado.data.image?.temporary !== false) falhar('o arquivo escolhido pela pessoa ficou marcado como temporário', reparado.data)
+  console.log('[canvas-smoke:imagem] bloco de imagem: zoom, abrir (falha do sistema), salvar cópia, duplicar, remover temporário e reparar: ok')
+}
+
 /** `checarMontagem` é o do canvas-smoke.cjs: espera o canvas voltar depois do reload. */
 async function checarImagemNoClaudePorChave(page, checarMontagem) {
   if (!resolveCommandPath('claude', process.env)) {
@@ -298,4 +395,4 @@ async function checarImagemNoClaudePorChave(page, checarMontagem) {
   }
 }
 
-module.exports = { ambienteDaImagem, checarImagemNoClaudePorChave, checarPopoverGerarImagem }
+module.exports = { ambienteDaImagem, checarControlesDoBlocoDeImagem, checarImagemNoClaudePorChave, checarPopoverGerarImagem }

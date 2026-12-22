@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { NotionTask } from '../../shared/types/notion'
+import { CHAIN_ACCOUNT_VALUE, readAgentLaunchPreferences } from './agent-launch-preferences'
 import { buildNotionTaskAgentOptions, buildTaskWriterPreset } from './notion-task-agent'
 import { decodeNotionChoice } from './preset-launch'
 
@@ -33,6 +34,15 @@ describe('buildNotionTaskAgentOptions', () => {
     expect(context).toContain('https://app.notion.com/p/abc123')
     expect(context).toContain('corpo da task')
     expect(options?.label.startsWith('Task · ')).toBe(true)
+  })
+
+  it('abre na pasta pedida e na conta lembrada do Codex; a cadeia fica sem conta', () => {
+    const preferences = readAgentLaunchPreferences({ getItem: () => null })
+    const withAccount = (accountId: string) =>
+      buildNotionTaskAgentOptions({ task, connectionId: 'c', cwd: 'P:/repo', preferences: { ...preferences, accountByProvider: { codex: { accountId } } } })
+
+    expect(withAccount('codex-2')).toMatchObject({ cwd: 'P:/repo', providerId: 'codex', accountId: 'codex-2' })
+    expect(withAccount(CHAIN_ACCOUNT_VALUE)?.accountId).toBeUndefined()
   })
 
   it('nunca leva token: só o id da conexão atravessa', () => {

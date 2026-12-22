@@ -1,3 +1,4 @@
+import { isFelixoPopoverTarget } from '../../shared/components/felixo-popover-target'
 import { FLOATING_LAYER_SELECTOR } from '../../shared/focus/floating-layer'
 
 const PIN_STORAGE_KEY = 'felixo:terminal-drawer-pinned'
@@ -91,6 +92,12 @@ export function writeWidthPreference(
 
 
 /**
+ * Controle que só rearranja a moldura (abre ou recolhe a sidebar ou a lista Elementos). Clicar nele não é "clicar
+ * fora": a gaveta solta fechava junto, e o que se abre à mão nunca chegava a dividir a janela com ela.
+ */
+export const KEEPS_DRAWER_ATTRIBUTE = 'data-felixo-keeps-drawer'
+
+/**
  * Decides whether a pointerdown outside the drawer should close it.
  * Pinned drawers never close from an outside click, and a click inside a
  * floating layer (the link menu, the agent request card — see
@@ -105,7 +112,7 @@ export function shouldCloseOnOutsideClick(
   if (pinned) {
     return false
   }
-  if (isInsideFloatingLayer(target)) {
+  if (keepsDrawerOpen(target)) {
     return false
   }
   if (!container) {
@@ -114,12 +121,16 @@ export function shouldCloseOnOutsideClick(
   return !container.contains(target)
 }
 
-function isInsideFloatingLayer(target: Node | null): boolean {
+function keepsDrawerOpen(target: Node | null): boolean {
   // O alvo pode ser um nó de texto, que não tem `closest`.
   const element = (target as Partial<Element> | null)?.closest
     ? (target as Element)
     : (target?.parentElement ?? null)
-  return typeof element?.closest === 'function' && element.closest(FLOATING_LAYER_SELECTOR) !== null
+  // A lista de um seletor também: ela é desenhada no <body>, fora de quem a abriu.
+  return typeof element?.closest === 'function' &&
+    (element.closest(FLOATING_LAYER_SELECTOR) !== null ||
+      element.closest(`[${KEEPS_DRAWER_ATTRIBUTE}]`) !== null ||
+      isFelixoPopoverTarget(element))
 }
 
 /** Janela entre o clique que fechou a gaveta e o clique que abre a ferramenta. */

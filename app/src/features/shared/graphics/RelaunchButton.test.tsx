@@ -57,6 +57,19 @@ describe('botão Reiniciar agora', () => {
     expect(relaunch).toHaveBeenCalledTimes(1)
   })
 
+  it('a confirmação leva o foco ao Cancelar; o Esc cancela só ela e devolve o foco ao botão', async () => {
+    ligar(vi.fn<Relaunch>(async () => ({ ok: false, needsConfirmation: true, liveTerminals: 1 })))
+    render(<RelaunchButton />)
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar agora' }))
+    await screen.findByRole('alertdialog')
+    const cancelar = screen.getByRole('button', { name: 'Cancelar' })
+    expect(document.activeElement).toBe(cancelar)
+    // `false` = o Esc saiu com preventDefault: o diálogo de Configurações não fecha junto.
+    expect(fireEvent.keyDown(cancelar, { key: 'Escape' })).toBe(false)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reiniciar agora' })))
+  })
+
   it('mostra o motivo e libera o botão quando o reinício falha', async () => {
     ligar(vi.fn<Relaunch>(async () => ({ ok: false, message: 'Não deu.' })))
     render(<RelaunchButton />)

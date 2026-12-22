@@ -123,6 +123,8 @@ Clique com o botão direito no app, escolha **Abrir** e confirme novamente em **
 
 Cada atualização baixada recria a quarentena, então o procedimento pode precisar ser repetido quando você instalar uma versão nova manualmente.
 
+**Senha do Keychain depois de atualizar.** Se você salvou alguma chave no app, uma versão nova que troque o motor dele (o Electron) faz o macOS perguntar se o Felixo AI Core pode usar "felixo-ai-core Safe Storage". É o app abrindo as suas próprias chaves: digite a senha do seu usuário do Mac e escolha permitir sempre (*Always Allow*). Atualizações que não trocam o Electron não perguntam.
+
 ## 3. CLIs externas e contas de IA
 
 O Felixo AI Core não inclui modelos de IA pagos. Ele detecta e executa CLIs disponíveis no sistema operacional e, no gerenciador de modelos, pode acionar instaladores oficiais via `npm` para Codex, Claude Code e Gemini.
@@ -415,8 +417,8 @@ recusada com os motivos: ela **nunca** cai no Login do sistema.
 **Falhas que não são limite.** Queda de rede, servidor sobrecarregado e tempo
 esgotado mostram um aviso curto ("trocar de conta não resolve"), sem espera e
 sem proposta. O limite de um **modelo** do Codex ("usage limit for ‹modelo›")
-pede troca de modelo, não de conta. Um caso ambíguo (um 403, por exemplo)
-pergunta: **Tratar como limite?**
+pede troca de modelo, não de conta. Um erro 403 também não propõe troca: costuma
+ser falta de acesso, não limite.
 
 **Registro de trocas.** A aba **Trocas** do painel **Limites e uso** lista as
 últimas 50 trocas, avisos e decisões, com data e hora, origem → destino, motivo e
@@ -811,9 +813,14 @@ grupo: sobrevive a fechar o painel, recarregar o canvas e reiniciar o app.
 clique em **Abrir lote**. Cada terminal abre como no **Enviar para agente**: o agente do preset
 **Tasks do Notion** (não a CLI do último lançamento), com a conexão do Notion do app e o corpo da
 task no contexto. Os tetos, o grupo, a fila e o progresso são os mesmos da seção **Lote de tasks**.
+Nos dois botões, o terminal abre na pasta do projeto que tem o mesmo nome do valor da coluna
+**Repositório** da task (o nome do projeto ou a última pasta do caminho) e na conta do Codex que
+você escolheu por último em **Agente**. Sem projeto com esse nome, o agente abre como antes; no
+**Enviar para agente** um aviso diz qual faltou. Com a conta em **Automática (cadeia)**, ele abre no
+Login do sistema.
 As que ficam esperando abrem pelo interruptor **Abrir e começar as que esperam**: elas não entram
-no **Pedir as que esperam de novo**, que só devolve texto. O corpo e a conexão delas ficam só neste
-computador: não vão no canvas exportado.
+no **Pedir as que esperam de novo**, que só devolve texto. O corpo, a conexão e a pasta delas ficam
+só neste computador: não vão no canvas exportado.
 
 ### Configurações
 
@@ -823,8 +830,8 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 
 | Tópico | O que fica lá |
 |---|---|
-| **Geral** | iniciar com o sistema, rotinas, ajustes do sistema, o que o X da janela faz, idioma (tradução parcial; em English, o que o app manda aos agentes segue em português, com o pedido para responderem em inglês), tutorial, atualizações e instalação automática das CLIs |
-| **Aparência** | tema, inclusive seguindo o do sistema |
+| **Geral** | iniciar com o sistema, rotinas, ajustes do sistema, o que o X da janela faz (no GNOME, esconder na bandeja pede a extensão de ícones na bandeja; sem ela o X pergunta antes de encerrar), idioma (tradução parcial; em English, o que o app manda aos agentes segue em português, com o pedido para responderem em inglês), tutorial, atualizações e instalação automática das CLIs |
+| **Aparência** | estilo (a cara do app), tema (claro ou escuro, inclusive o do sistema) e zoom da interface |
 | **Desempenho** | Modo Performance e, nas opções avançadas, modo gráfico e placa de vídeo |
 | **Notificações** | volume, testar o som e aviso pelo sistema |
 | **Atalhos** | os atalhos que você escolhe, com aviso de conflito, e a lista dos fixos |
@@ -857,6 +864,21 @@ Para mudar o computador sem terminal, use o preset **Ajustes do PC** e peça em 
 - **Configurações, Geral, Ajustes do sistema** mostra cada mudança, quando foi e quem pediu, com **Desfazer**, que funciona também depois de fechar e reabrir o app. Só aparecem as mudanças feitas pelo app.
 - Nada disso pede senha de administrador nem mexe em firewall, antivírus, contas ou instalação de programas.
 - O preset orienta o agente a usar só a lista do app, mas não é uma trava do sistema: com o agente em modo que pede permissão, recuse comandos de terminal que ele tente rodar por conta própria.
+
+### Trocar a cara do app
+
+Em **Configurações → Aparência** há duas escolhas separadas. A troca vale na hora, sem reabrir nada, e fica
+gravada. Terminais abertos continuam de onde estavam.
+
+**Estilo** é o desenho do app:
+
+- **Colorido** (o padrão): painéis soltos sobre o canvas e uma cor para cada tipo de bloco;
+- **Preto e branco**: igual ao Colorido, sem as cores;
+- **Discreto**: painéis encostados na janela e cantos suaves;
+- **Clássico**: como o app era antes dos estilos.
+
+**Tema** é claro, escuro, alto contraste ou **Sistema**, que segue o do computador. Qualquer tema funciona com
+qualquer estilo. A cor de moldura que você escolhe para um bloco vale em todos.
 
 ### Modo Performance em computador mais fraco
 
@@ -955,6 +977,12 @@ de cada uma: ao importar, o app abre a edição para você escolher as suas.
 Um MCP é um conector que deixa o agente usar outro programa ou serviço. O que
 for cadastrado em **Configurações → Integrações → Meus MCPs** chega ao Claude, ao Codex
 e ao Gemini quando o terminal abre, em qualquer conta.
+
+Nem todo conector do catálogo foi testado com uma conta de verdade: alguns pedem
+assinatura ou crédito. Se um não funcionar para você, abra uma
+[issue](https://github.com/Felipe-Alcantara/Felixo-AI-Core/issues) dizendo o que
+apareceu na tela, ou mande a correção num
+[pull request](https://github.com/Felipe-Alcantara/Felixo-AI-Core/pulls).
 
 #### Gravação nas configurações das CLIs
 
@@ -1424,8 +1452,8 @@ Sem abrir terminal:
 
 - **O modo seguro não é um isolamento.** Ele barra comandos do sistema, rede e
   leitura de arquivo pelo Python comum, mas o agente ainda pode pedir ao próprio
-  Blender que abra, importe ou grave um arquivo. Não abra nele o que não confiaria
-  ao agente.
+  Blender que abra, importe ou grave um arquivo, e assim ler o conteúdo dele. Só
+  use com um agente a quem você confiaria os seus arquivos.
 - **O add-on escuta neste computador sem senha.** Enquanto o Blender estiver aberto,
   outro programa seu pode mandar comandos a ele.
 - Dois agentes podem usar o mesmo Blender: os pedidos entram numa fila.
@@ -2898,7 +2926,7 @@ Você escolhe **Abrir no navegador**, **Abrir como Página Web** ou **Recusar**,
 
 Quando um agente pede para **olhar** uma Página Web já aberta (`felixo browser capture` para uma captura de tela, `felixo browser read` para o texto visível e a lista de botões e links), outro cartão aparece na parte de baixo da tela. Ele mostra o endereço da página (sem o que vem depois do `?`), o perfil do bloco e o que o agente vai receber. Você escolhe **Permitir** ou **Recusar**, e a permissão vale para esse pedido só. O agente não clica, não digita e não recebe cookies, senhas nem o que você digitou nos campos. Se o bloco não está aberto no canvas, só dá para recusar. A captura fica numa pasta do app e some depois de um dia. Se a página mudar de endereço com o cartão na tela, o cartão passa a mostrar o novo. Com o canvas afastado, o conteúdo do bloco aproxima por um instante enquanto a captura é feita, para a imagem sair legível.
 
-Quando um agente pede para **clicar ou digitar** (`felixo browser click` e `felixo browser type`), o cartão oferece **Permitir por 5 min**. Isso abre uma sessão curta só naquele bloco: durante ela o agente age sem perguntar de novo, e o bloco mostra uma faixa "Um agente pode clicar e digitar aqui por 4:30" com o botão **Encerrar agora**. Passados os 5 minutos, ele precisa pedir outra vez. Campos de senha e de pagamento (cartão, CVV e parecidos) nunca entram na sessão: a cada digitação neles o cartão pergunta de novo, e o texto digitado não aparece no cartão nem fica registrado. Um site em que você está logado segue a mesma regra de qualquer outro.
+Quando um agente pede para **clicar ou digitar** (`felixo browser click` e `felixo browser type`), o cartão oferece **Permitir por 5 min**. Isso abre uma sessão curta só naquele bloco: durante ela o agente age sem perguntar de novo, e uma faixa por cima do rodapé da página avisa "Um agente pode clicar e digitar aqui por 4:30", com o botão **Encerrar agora** (a página não muda de tamanho, para o clique do agente continuar no mesmo lugar). Passados os 5 minutos, ele precisa pedir outra vez. Campos de senha e de pagamento (cartão, CVV e parecidos) nunca entram na sessão: a cada digitação neles o cartão pergunta de novo, e o texto digitado não aparece no cartão nem fica registrado, mesmo quando o pedido expira sem resposta. Um site em que você está logado segue a mesma regra de qualquer outro.
 
 **Qualquer modelo controla o navegador interno.** Os comandos `felixo browser` são texto de terminal, então
 funcionam com Claude, Codex, Gemini ou qualquer agente que rode comandos, sem MCP nem extensão. Ligue no
@@ -2953,10 +2981,10 @@ Para uma dúvida que não precisa de terminal, clique em **Perguntar** na barra 
 - **Módulo**: o nativo **Pergunta rápida** responde qualquer assunto, curto e em português. Um preset seu com o modo pergunta rápida aparece na mesma lista e usa a CLI e o modelo dele. Esse preset não abre como terminal.
 - **Conta**: Login do sistema, cadeia automática ou uma conta fixa. Fica guardada separada da do chat.
 - **Acesso**: a CLI roda com **acesso total** (sem pedir permissão), numa pasta de rascunho do app, nunca no seu projeto.
-- **Rapidez**: a CLI fica aberta entre as perguntas da mesma conversa. Medido com o Claude: cerca de 8 s na primeira resposta e 1,4 s nas seguintes. **Nova** fecha a conversa e o processo.
+- **Rapidez**: a CLI fica aberta entre as perguntas da mesma conversa. A primeira resposta paga a partida do Claude, alguns segundos; as seguintes levaram 1,4 s quando medimos. **Nova** fecha a conversa e o processo.
 - **Ações**: **Copiar** leva a conversa em Markdown; **Salvar como nota** cria uma nota no canvas; **Continuar como agente** abre o formulário do Agente com a conversa no contexto, para você escolher a pasta e abrir o terminal.
 - **Recentes**: as últimas 10 conversas aparecem quando a caixa está vazia; clique para reabrir. Ao continuar, a CLI recebe o que já foi dito.
-- **De qualquer app**: o atalho acima só vale com o Felixo em foco. Para chamar de fora, crie um atalho no próprio sistema que rode o app com o argumento `--pergunta`. Ele vem para a frente com a caixa aberta. No Linux com Wayland, esse é o único caminho.
+- **De qualquer app**: o atalho acima só vale com o Felixo em foco. Para chamar de fora, crie um atalho no próprio sistema que rode o app com o argumento `--pergunta`. Ele vem para a frente com a caixa aberta (se o chat estiver na tela, volta ao canvas). No Linux com Wayland, esse é o único caminho.
 
 ### Canvas em várias telas
 
@@ -3098,7 +3126,7 @@ Escolher uma ferramenta abre o painel correspondente. **Buscar**, **Notificaçõ
 - **Tarefas Notion** abre como bloco do canvas, com a tabela da database escolhida. A primeira aba, **Painel**, mostra um cartão por repositório: nome, barra de progresso, quantas faltam fazer e o total. O agrupamento usa a coluna de escolha cujo nome lembra "Repositório" (ou "Projeto"). Quando as tarefas têm uma coluna de ligação para uma database de repositórios, o cartão também mostra o link e etiquetas como a linguagem. A ligação reconhece títulos no formato `dono/repositório`. Depois do Painel vêm as abas **Para fazer** (tudo que ainda não foi concluído, em qualquer etapa), **Concluídas** e **Todas**, cada uma com a quantidade, e a lista **Visões salvas**, com as visualizações que você criou (com busca quando são muitas). Com uma visão aberta, as três abas contam só as tarefas dela, e clicar numa aba não sai da visão; **Todas as tarefas**, no começo da lista, sai. Uma linha acima da busca resume de onde são os números, quantas faltam e quanto está pronto. Concluída é a tarefa cuja etapa está no grupo final do status do Notion (por exemplo Concluída, Adiada e Agendada), como no próprio Notion. Abaixo ficam a busca, o seletor de **etapa** (a coluna de estado, com a cor e a ordem do Notion: Urgente, Delegar etc.) e o seletor de repositório (**Todos os repositórios**); os três filtram na tela, valem para todas as abas e mudam os números delas. Os dois seletores ficam gravados por database, e **Limpar filtros** aparece quando nada sobra. O botão **Uma por repositório** (ícone de camadas, ao lado de **Nova visualização**) cria de uma vez uma visão salva para cada repositório com tarefas, só com as dele (e uma **Sem Repositório**, quando houver tarefa sem repositório), com as que faltam fazer, ou todas se você estiver em **Todas**; ele pede confirmação, não repete quem já tem a sua aba e só aparece quando a coluna do Painel é de escolha. Clicar num cartão do Painel abre a tabela já com aquele repositório escolhido e sem etapa nem busca, para o total ser o mesmo do cartão. Quando o repositório também está nos seus projetos do AI Core, o cartão mostra a pasta local e o botão **Abrir pasta**, que a abre no gerenciador de arquivos do computador; cadastrar ou remover a pasta com o Painel aberto atualiza o cartão na hora. A busca, no Painel, filtra os cartões pelo nome. Em **Configurar painel** dá para trocar a coluna de agrupamento (escolha, múltipla escolha, status ou ligação), a ligação de onde vêm os detalhes e as etiquetas, e mostrar também os repositórios que ainda não têm tarefas. Cada bloco lembra a conexão, a database e essas escolhas, e reabre no Painel se ele era a aba aberta. O botão de relógio desliga a sincronização automática (a cada minuto), e o bloco continua desligado ao reabrir o app. A barra só chega a 100% quando todas as tarefas do cartão estão concluídas. As tarefas sem a coluna preenchida ficam juntas no cartão **Sem <coluna>**, sempre no fim. A lista e o Painel usam a database inteira: a primeira carga de uma database grande leva cerca de um minuto, as seguintes mostram na hora o que está salvo no computador e revalidam por trás. Acima de 2.000 linhas a atualização automática passa a cada 10 minutos (o botão de sincronizar atualiza na hora). Concluir, editar ou excluir uma tarefa atualiza só a linha dela, e o aviso de confirmação aparece no rodapé do bloco, sem empurrar a tabela.
 - **Notas** tem duas seções: **Notas no canvas** lista os blocos de nota do quadro — clicar num item centraliza e seleciona o bloco, e "Nova nota" cria um bloco direto no canvas (é também onde nascem os desenhos e o [Diagrama](GUIA-CANVAS.md)); **Notas salvas** são as notas persistidas, editáveis ali mesmo e também legíveis pelo modo de chat legado.
 - **Source Control** mostra branch e status do projeto escolhido, com stage all e commit; erros do repositório aparecem no próprio painel, e o botão de atualizar recarrega o status.
-- **Prompts** e **Skills** **digitam** o texto no terminal aberto, **sem Enter**: ele fica na linha de entrada do agente para você revisar, completar e enviar. Só `/resume` e a passagem de responsabilidade são enviados sozinhos. O terminal aberto é o da gaveta, que precisa estar fixada (**Fixar terminal**, no menu **⋯** do cabeçalho) para continuar aberta enquanto você usa o painel, porque um clique fora dela a fecha. Sem terminal aberto, o texto vai para a área de transferência. Cada uso mostra o resultado embaixo do item:
+- **Prompts** e **Skills** **digitam** o texto no terminal aberto, **sem Enter**: ele fica na linha de entrada do agente para você revisar, completar e enviar. Só `/resume` e a passagem de responsabilidade são enviados sozinhos. O terminal aberto é o da gaveta, que precisa estar fixada (**Fixar terminal**, no menu **⋯** do cabeçalho) para continuar aberta enquanto você usa o painel, porque um clique fora dela a fecha (abrir ou recolher a barra lateral e a lista **Elementos** não conta). Sem terminal aberto, o texto vai para a área de transferência. Cada uso mostra o resultado embaixo do item:
   - **Digitado no terminal aberto. Revise e aperte Enter para enviar.**;
   - a mesma coisa com **direto no texto**, quando o arquivo temporário do contexto falhou (o cartão do bloco mostra o aviso);
   - **copiado para a área de transferência**;
@@ -3163,7 +3191,7 @@ macOS e no Windows, para que o pedido chegue ao painel correto.
 - **Mesma mensagem para vários agentes (Enviar em massa):** no painel Elementos, o botão de mensagens liga o modo em massa. Escreva o texto no campo "Mesma mensagem para os selecionados", marque a caixa de cada agente (ou **selecionar pasta** no cabeçalho da pasta, ou **Selecionar todos**) e envie. A mensagem vai com Enter, um agente por vez, e cada linha mostra **enviando**, **entregue** ou **falhou**; se algum falhar, o texto continua no campo e só os que falharam ficam marcados para reenviar. Agente **aguardando aprovação** nunca é marcado por pasta ou por "todos" (a mensagem viraria resposta à pergunta dele); só recebe se você marcar a caixa dele. Com mais de 5 destinatários o app pede confirmação com a lista e o provedor de cada um: um comando de barra como `/compact` pode não existir em todas as CLIs. O envio por linha (uma mensagem diferente por agente) continua ao lado e também mantém o rascunho se a entrega falhar.
 - **Clicar no painel Elementos, com ou sem centralizar:** o botão de alvo **Centralizar ao clicar**, no cabeçalho da lista, escolhe o que o clique faz (e o **Shift+↑/↓**). Desligado, que é o padrão, ele só seleciona o bloco, e a posição e o zoom do canvas ficam como você organizou. Ligado, ele também leva a vista até o bloco, no centro da área livre. Nos dois casos, um terminal abre a gaveta. A troca vale no clique seguinte e fica salva. A busca (**Ctrl+K**, **⌘K** no macOS) sempre leva a vista até o bloco.
 - **Pular entre agentes pelo teclado:** **Alt+1** a **Alt+9** abrem o agente de número #N (o número aparece no cartão e no painel Elementos), de qualquer lugar, inclusive com o foco dentro de outro terminal; sem agente com aquele número, nada acontece. **Alt+N** abre o próximo agente que precisa de você: primeiro os que falharam, depois os que esperam uma resposta ou permissão, depois os que terminaram, o mais antigo antes; sem ninguém esperando, aparece "Ninguém esperando você". **Alt+Q** mostra por 2 segundos o número grande sobre cada cartão visível; digite o número (dois dígitos a partir de 10 agentes) para abrir, ou **Esc** para dispensar. No macOS use **Option** no lugar de Alt. Essas três teclas, e as dos painéis da gaveta, podem ser trocadas em **Configurações → Atalhos** (ou no ícone **Atalhos** do trilho), e a troca vale na hora: em **Abrir o agente #N** pressione a combinação com qualquer número de 1 a 9 (ela vale para os nove), e **Restaurar padrão** volta à de fábrica. Fora de campos de texto e do terminal, **?** abre a lista de todos os atalhos com as teclas do seu sistema (a mesma lista está em **Ajuda → Atalhos do teclado**), inclusive os de janela e zoom e, no fim, o ditado, a pergunta rápida e os que você definiu. As teclas de fábrica não usam o `Alt+Shift` da gaveta nem o `Alt+↑/↓` do Claude Code.
-- **Atalhos que você define (Organizar e Prompts):** o ícone de teclado **Atalhos**, no trilho fixo da esquerda (acima de Configurações), abre um painel que dá uma tecla a **Matriz única**, **Uma matriz por repositório**, **Uma linha por pasta**, **Selecionar / Mover** e **Enquadrar**, e também a **Abrir Prompts** (abre o painel Prompts). Clique em **Definir atalho** e pressione a combinação; ela precisa de Ctrl (⌘ no macOS) ou Alt, e **Esc** cancela. **Remover** tira a tecla. Se a combinação já for do sistema (por exemplo `Alt+F4` no Windows, ou `Ctrl+Alt+letra`, que vira AltGr em alguns teclados) ou do app (`Ctrl+K`, as teclas de pular entre agentes e dos painéis da gaveta, Perguntar, Ditado, outra ação do painel), um aviso em âmbar aparece embaixo; o atalho fica gravado mesmo assim, e quem pega a tecla primeiro vence. Os atalhos valem fora de campos de texto e do terminal (os de pular entre agentes e os dos painéis da gaveta valem também dentro do terminal), e ficam guardados neste computador. As teclas com a tecla Windows não podem ser gravadas: o sistema as consome.
+- **Atalhos que você define (Organizar e Prompts):** o ícone de teclado **Atalhos**, no trilho fixo da esquerda (acima de Configurações), abre um painel que dá uma tecla a **Matriz única**, **Uma matriz por repositório**, **Uma linha por pasta**, **Selecionar / Mover** e **Enquadrar**, e também a **Abrir Prompts** (abre o painel Prompts). Clique em **Definir atalho** e pressione a combinação; ela precisa de Ctrl (⌘ no macOS) ou Alt, e **Esc** cancela. Enquanto o botão espera, a combinação só é gravada: `Ctrl+K` não abre a busca e o atalho do Ditado não liga o microfone. No macOS, com **Option** vale a tecla física (Option+1 aparece como ⌥1, e não como o caractere que ela digitaria). **Remover** tira a tecla. Se a combinação já for do sistema (por exemplo `Alt+F4` no Windows, ou `Ctrl+Alt+letra`, que vira AltGr em alguns teclados) ou do app (`Ctrl+K`, as teclas de pular entre agentes e dos painéis da gaveta, Perguntar, Ditado, outra ação do painel), um aviso em âmbar aparece embaixo; o atalho fica gravado mesmo assim, e quem pega a tecla primeiro vence. Os atalhos valem fora de campos de texto e do terminal (os de pular entre agentes e os dos painéis da gaveta valem também dentro do terminal), e ficam guardados neste computador. As teclas com a tecla Windows não podem ser gravadas: o sistema as consome.
 - Blocos fora da área visível não são renderizados, o que mantém o canvas leve mesmo com muitos terminais abertos.
 
 O canvas considera como área útil o espaço que sobra depois da barra superior,
@@ -3411,7 +3439,10 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
     tela, no Claude e no Codex, a barra de rolagem é a do app e aparece sozinha, na
     gaveta e nas janelas soltas: arrastar rola a conversa, encostar numa ponta vai ao
     começo ou ao fim, e clicar na trilha anda meia página. Ela mostra se a conversa
-    está no começo, no meio ou no fim, e não o ponto exato, que o agente não informa.
+    está no começo, no meio ou no fim. No meio, no Claude, o puxador vai para o ponto
+    **estimado** ("Cerca de 40% da conversa"), achando o trecho da tela no arquivo da
+    sessão que o próprio Claude grava; quando não acha (e sempre no Codex), fica no
+    centro. O ponto exato o agente não informa.
     A Leitura, nessa tela, só alcança o que está visível;
   - o reconhecimento olha o estilo das letras. Um título sem negrito ou um
     código sem cor pode sair como parágrafo, e um parágrafo que começa com

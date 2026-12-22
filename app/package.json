@@ -140,6 +140,7 @@
           ]
         }
       ],
+      "icon": "installer/icones-linux",
       "category": "Office",
       "maintainer": "Felipe Martin",
       "artifactName": "Felixo-AI-Core-${version}-${os}-${arch}.${ext}"

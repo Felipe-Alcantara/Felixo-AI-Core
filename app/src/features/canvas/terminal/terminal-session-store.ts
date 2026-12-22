@@ -130,7 +130,7 @@ import { createFlowControl, type FlowControl } from './terminal-flow-control'
 import { createRollingText, type RollingText } from './rolling-text'
 import { loadClaudeTerminalScroll, shouldUseClassicScreen } from '../services/terminal-scroll-preference'
 import { copiarTexto } from '../../shared/ipc/copy-text'
-import { attachAgentScrollbar, scrollsOwnConversation, wheelInput, type AgentScrollbar } from './terminal-agent-scrollbar'
+import { attachAgentScrollbar, marcarSemHistorico, scrollsOwnConversation, wheelInput, type AgentScrollbar } from './terminal-agent-scrollbar'
 import {
   TERMINAL_REPLAY_BUFFER_CHARS,
   describeTerminalScrollbackUsage,
@@ -1318,6 +1318,7 @@ export class TerminalSessionStore {
 
     if (!session.terminal.element) {
       session.terminal.open(container)
+      marcarSemHistorico(session.terminal)
     } else if (session.terminal.element.parentElement !== container) {
       container.appendChild(session.terminal.element)
       this.seguirJanela(session.terminal)
@@ -1787,6 +1788,9 @@ export class TerminalSessionStore {
     }
 
     try {
+      // Caixa sem largura, de qualquer origem: o FitAddon não falha, propõe o mínimo dele (2 colunas), e a
+      // linha que está chegando fica partida para sempre.
+      if ((session.fitAddon.proposeDimensions()?.cols ?? Infinity) <= 2) return
       session.fitAddon.fit()
       void window.felixo?.pty?.resize({
         sessionId: session.ptySessionId,
@@ -1822,6 +1826,14 @@ export class TerminalSessionStore {
       },
       send,
       focus: () => terminal.focus(),
+      // Só a conversa do Claude o app lê: é dela que sai o ponto no meio.
+      readConversation:
+        providerIdentity(session.command).id === 'claude'
+          ? async () => {
+              const read = await window.felixo?.pty?.readConversation?.({ sessionId: session.ptySessionId })
+              return read?.ok ? (read.text ?? null) : null
+            }
+          : undefined,
     })
     terminal.onWriteParsed(session.scrollbar.refresh)
   }

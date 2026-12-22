@@ -21,7 +21,8 @@
  *   node scripts/installer-kill-smoke.cjs --artifact release/win-unpacked
  *   node scripts/installer-kill-smoke.cjs --source          # árvore de trabalho, sem empacotar
  *   node scripts/installer-kill-smoke.cjs --artifact ... --control
- * No CI ele roda como parte de `scripts/release-smoke.cjs`, nos três sistemas.
+ * No CI ele roda como parte de `scripts/release-smoke.cjs`, nos três sistemas: os dois
+ * cenários e, depois, o `cancel` com `--control`.
  */
 
 const fs = require('node:fs')

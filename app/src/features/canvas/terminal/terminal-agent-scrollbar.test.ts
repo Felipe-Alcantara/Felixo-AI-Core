@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   AGENT_SCROLL_INPUT,
   attachAgentScrollbar,
+  comparableText,
+  locateScreen,
+  marcarSemHistorico,
   readAgentScrollPosition,
   scrollsOwnConversation,
   wheelInput,
@@ -17,6 +20,23 @@ const CODEX_INICIO = ['', '  >_ OpenAI Codex (v0.180.0-alpha.19)', '     ~/proje
 const CODEX_AVISO = '                                       ↓ Back to bottom · esc'
 const LINHAS = ['136', '137', '138', '139', '140', '141']
 const tela = (...linhas: string[]) => linhas.join('\n')
+
+describe('marcarSemHistorico', () => {
+  it('esconde a barra nativa quando o histórico some (CLI em tela cheia) e a devolve quando volta', () => {
+    const element = document.createElement('div')
+    const active = { baseY: 0 }
+    const ouvintes: (() => void)[] = []
+    const on = (ouvinte: () => void) => (ouvintes.push(ouvinte), { dispose: () => {} })
+    marcarSemHistorico({ element, buffer: { active }, onWriteParsed: on, onResize: on } as unknown as Parameters<typeof marcarSemHistorico>[0])
+    const escrever = (baseY: number) => { active.baseY = baseY; ouvintes[0]() }
+
+    expect(element.hasAttribute('data-sem-historico')).toBe(true)
+    escrever(40)
+    expect(element.hasAttribute('data-sem-historico')).toBe(false)
+    escrever(0)
+    expect(element.hasAttribute('data-sem-historico')).toBe(true)
+  })
+})
 
 describe('readAgentScrollPosition', () => {
   it.each([
@@ -171,6 +191,95 @@ describe('attachAgentScrollbar', () => {
   })
 })
 
+describe('ponto estimado no meio, pelo arquivo da conversa', () => {
+  // Como o arquivo grava: com o Markdown, e o parágrafo em uma linha só.
+  const fala = (n: number) => `- **Passo ${n}**: conferir o item número ${n} da lista de publicação antes de seguir`
+  const CONVERSA = Array.from({ length: 20 }, (_, i) => fala(i + 1)).join('\n')
+  // Como a CLI desenha: sem a marcação e quebrado pela largura.
+  const naTela = (n: number) => tela(`● Passo ${n}: conferir o item número ${n} da lista`, '  de publicação antes de seguir')
+
+  it('acha o trecho da tela apesar da marcação e da quebra, e ignora linha repetida ou de fora', () => {
+    const conversa = comparableText(CONVERSA)
+    const meio = locateScreen(tela(naTela(11), naTela(12)), conversa)!
+    expect(meio).toBeGreaterThan(0.45)
+    expect(meio).toBeLessThan(0.55)
+    expect(locateScreen(tela('⎿  saída de um comando qualquer', '❯ ok', naTela(2)), conversa)).toBeLessThan(0.1)
+    expect(locateScreen('de publicação antes de seguir', conversa)).toBeNull()
+    expect(locateScreen('um texto que não está na conversa', conversa)).toBeNull()
+  })
+
+  it('leva o puxador ao ponto, mantém o último sem trecho e lê o arquivo de novo depois do fim', async () => {
+    vi.useFakeTimers()
+    const terminal = document.body.appendChild(document.createElement('div'))
+    let screen = tela(...LINHAS)
+    const readConversation = vi.fn(async () => CONVERSA)
+    const bar = attachAgentScrollbar(terminal, {
+      isActive: () => true,
+      readScreen: () => screen,
+      scrollLines: () => {},
+      send: () => {},
+      focus: () => {},
+      readConversation,
+    })
+    const barra = terminal.querySelector<HTMLElement>('.felixo-agent-scrollbar')!
+    const mostrar = async (...linhas: string[]) => {
+      screen = tela(...linhas)
+      bar.refresh()
+      await Promise.resolve()
+    }
+    const ponto = () => Number(barra.style.getPropertyValue('--felixo-scroll-at'))
+
+    expect(readConversation).not.toHaveBeenCalled()
+    await mostrar(naTela(11), CLAUDE_AVISO)
+    expect(ponto()).toBeCloseTo(0.5, 1)
+    expect(barra.getAttribute('aria-valuetext')).toMatch(/^Cerca de \d+% da conversa \(estimativa/)
+
+    await mostrar('⎿  só a saída de uma ferramenta na tela', CLAUDE_AVISO)
+    expect(ponto()).toBeCloseTo(0.5, 1)
+    await mostrar(naTela(3), CLAUDE_AVISO)
+    expect(ponto()).toBeLessThan(0.2)
+    await mostrar(...LINHAS)
+    expect(barra.style.getPropertyValue('--felixo-scroll-at')).toBe('')
+    expect(barra.getAttribute('aria-valuetext')).toBe('No fim da conversa')
+    // Ida e volta em seguida aproveitam o texto; passado um tempo, o arquivo é lido de novo.
+    await mostrar(naTela(18), CLAUDE_AVISO)
+    expect(ponto()).toBeGreaterThan(0.8)
+    expect(readConversation).toHaveBeenCalledTimes(1)
+
+    vi.setSystemTime(Date.now() + 16_000)
+    await mostrar(...LINHAS)
+    await mostrar(naTela(18), CLAUDE_AVISO)
+    expect(readConversation).toHaveBeenCalledTimes(2)
+
+    bar.dispose()
+    terminal.remove()
+    vi.useRealTimers()
+  })
+
+  it.each([
+    ['sem arquivo', async () => null],
+    ['com a leitura falhando', async () => Promise.reject(new Error('sem acesso'))],
+  ])('%s, o puxador fica no centro e a dica diz que o ponto não é informado', async (_caso, readConversation) => {
+    const terminal = document.body.appendChild(document.createElement('div'))
+    const bar = attachAgentScrollbar(terminal, {
+      isActive: () => true,
+      readScreen: () => tela(naTela(11), CLAUDE_AVISO),
+      scrollLines: () => {},
+      send: () => {},
+      focus: () => {},
+      readConversation,
+    })
+    await Promise.resolve()
+    bar.refresh()
+    const barra = terminal.querySelector<HTMLElement>('.felixo-agent-scrollbar')!
+    expect(barra.dataset.position).toBe('middle')
+    expect(barra.style.getPropertyValue('--felixo-scroll-at')).toBe('')
+    expect(barra.getAttribute('aria-valuetext')).toContain('não informa o ponto exato')
+    bar.dispose()
+    terminal.remove()
+  })
+})
+
 describe('TerminalSessionStore: a barra vive no elemento do xterm', () => {
   function montar(command: string) {
     const store = new TerminalSessionStore()
@@ -215,6 +324,20 @@ describe('TerminalSessionStore: a barra vive no elemento do xterm', () => {
   })
 
   it('não existe em outra CLI', () => expect(montar('gemini').barra()).toBeNull())
+
+  it.each([
+    ['claude', 1],
+    ['codex', 0],
+  ])('%s: a conversa do arquivo só é pedida para o Claude', (command, pedidos) => {
+    const readConversation = vi.fn(async () => ({ ok: false }))
+    const anterior = window.felixo
+    window.felixo = { pty: { readConversation } } as unknown as typeof window.felixo
+    const { terminal, telaCheia } = montar(command)
+    terminal.buffer.active.getLine = (() => ({ translateToString: () => CLAUDE_AVISO })) as unknown as () => undefined
+    telaCheia()
+    expect(readConversation).toHaveBeenCalledTimes(pedidos)
+    window.felixo = anterior
+  })
 
   it('sem o mouse ligado, arrastar não escreve a roda como texto', () => {
     const { terminal, telaCheia, barra } = montar('codex')

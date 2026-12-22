@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { aplicarEstiloVisual, lerEstiloVisual } from './estilo-visual'
 import { ThemeContext } from './theme-context'
 import {
   SYSTEM_DARK_QUERY,
@@ -48,6 +49,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme
   }, [resolvedTheme])
+
+  useEffect(() => aplicarEstiloVisual(lerEstiloVisual()), [])
 
   useEffect(() => {
     if (chosen) window.felixo?.settings?.setTheme?.(theme)

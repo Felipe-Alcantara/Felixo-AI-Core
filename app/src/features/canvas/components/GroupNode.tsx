@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import { NodeResizer, useReactFlow, type NodeProps } from '@xyflow/react'
-import { Trash2 } from 'lucide-react'
+import { Group, Trash2 } from 'lucide-react'
 import { NODE_DRAG_HANDLE_CLASS } from './NodeHeader'
 import { useCanvasLocked } from '../hooks/canvas-lock-context'
 import { LOCKED_REMOVE_MESSAGE } from '../services/canvas-removal-guard'
@@ -44,6 +44,7 @@ function GroupNodeComponent({ id, data, selected }: NodeProps) {
       <div
         className={`${NODE_DRAG_HANDLE_CLASS} flex cursor-grab items-center gap-1.5 rounded-t-lg bg-(--f-core-white)/20 px-2 py-1 active:cursor-grabbing`}
       >
+        <span className="felixo-node-identity"><Group aria-hidden /></span>
         <input
           value={label}
           onChange={(event) => {
@@ -60,7 +61,7 @@ function GroupNodeComponent({ id, data, selected }: NodeProps) {
         <button
           type="button"
           // disabled:pointer-events-auto: mesma razão do X em NodeHeader.
-          className="felixo-btn-icon nodrag rounded-sm p-0.5 text-(--f-core-white-soft) opacity-70 hover:bg-black/20 hover:opacity-100 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:opacity-30"
+          className="felixo-btn-icon nodrag p-1 text-(--f-core-white-soft) opacity-70 hover:bg-white/10 classico:rounded-sm classico:p-0.5 classico:hover:bg-black/20 hover:opacity-100 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:opacity-30"
           onClick={() => void deleteElements({ nodes: [{ id }] })}
           disabled={locked}
           aria-label={locked ? 'Remover grupo (canvas travado)' : 'Remover grupo'}

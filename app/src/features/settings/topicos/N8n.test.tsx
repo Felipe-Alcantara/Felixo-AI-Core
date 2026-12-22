@@ -76,6 +76,8 @@ describe('Workflows do n8n', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar opções avançadas' }))
     fireEvent.click(screen.getByRole('button', { name: 'Apagar os dados do n8n' }))
     expect(n8n.deleteData).not.toHaveBeenCalled()
+    // Teclado: o foco cai no Cancelar, nunca no botão que apaga.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }))
     fireEvent.click(screen.getByRole('button', { name: 'Apagar workflows e credenciais' }))
     await waitFor(() => expect(n8n.deleteData).toHaveBeenCalledWith({ confirmed: true }))
   })

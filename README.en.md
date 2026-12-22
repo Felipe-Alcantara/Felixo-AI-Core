@@ -4,6 +4,12 @@ Teams of AI agents for any field, starting with code and Notion tasks, on a canv
 
 > **Stop switching AIs. Start orchestrating.**
 
+**Product page:** [aicore.felixo.com.br](https://aicore.felixo.com.br/en/)
+
+![On the Felixo AI Core canvas, two agents are created and connected, and one of them answers a request](./docs/midia/canvas.gif)
+
+<sub>Demo in the real app (interface in Portuguese); the agent's reply is scripted, with no AI account.</sub>
+
 Felixo AI Core is a desktop app that puts the command-line AI tools you already use (Claude, Codex, Gemini and others) into blocks on a visual canvas. Each agent is a block, and blocks can share context with each other, with files and with notes.
 
 ## For people who don't program

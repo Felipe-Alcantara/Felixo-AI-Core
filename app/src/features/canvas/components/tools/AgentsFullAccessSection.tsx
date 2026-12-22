@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ShieldAlert } from 'lucide-react'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import { SettingsHeader } from '../../../settings/SettingsSection'
-import { loadAgentsFullAccess, saveAgentsFullAccess } from '../../services/agents-full-access-preference'
+import { loadAgentsFullAccess, updateAgentsFullAccess } from '../../services/agents-full-access-preference'
 
 /**
  * "Agentes nascem com acesso total": o padrão da caixa de acesso total (yolo) nos
@@ -13,7 +13,7 @@ export function AgentsFullAccessSection() {
 
   function change(next: boolean) {
     setEnabled(next)
-    saveAgentsFullAccess(next)
+    updateAgentsFullAccess(next)
   }
 
   return (

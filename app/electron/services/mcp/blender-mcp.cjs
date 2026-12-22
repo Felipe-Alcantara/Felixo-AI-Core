@@ -36,6 +36,8 @@ destino = os.path.join(pasta, 'blender_mcp.py')
 if os.path.exists(destino):
     shutil.copyfile(destino, destino + '.bak')
 shutil.copyfile(sys.argv[sys.argv.index('--') + 1], destino)
+# Num Blender novo a pasta não existia quando ele abriu, e o módulo não seria achado.
+bpy.utils.refresh_script_paths()
 ligados = [item.module for item in bpy.context.preferences.addons]
 for mod in addon_utils.modules(refresh=True):
     if mod.__name__ != 'blender_mcp' and mod.__name__ in ligados:
@@ -95,12 +97,18 @@ function candidatosDoBlender({ platformName = process.platform, env = process.en
   return [...new Set(achados)].filter((arquivo) => fsImpl.existsSync(arquivo))
 }
 
+/** A causa na saída do Blender: quando um script falha, as últimas linhas são o próprio script. */
+function causaDaFalha(saida) {
+  const linhas = saida.split('\n').map((linha) => linha.trim()).filter(Boolean)
+  const erro = linhas.findLast((linha) => /^\w*(Error|Exception): (?!script failed)/.test(linha))
+  return (erro?.replace(/^\w+(Error|Exception): /, '') ?? linhas.at(-1))?.slice(0, 300)
+}
+
 function executarBlender(programa, args) {
   return new Promise((resolve, reject) => {
     execFile(programa, args, { timeout: 180_000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
       if (!error) return resolve(String(stdout))
-      const ultima = `${stdout}\n${stderr}`.split('\n').map((linha) => linha.trim()).filter(Boolean).at(-1)
-      reject(new Error(ultima?.slice(0, 300) ?? error.message))
+      reject(new Error(causaDaFalha(`${stdout}\n${stderr}`) ?? error.message))
     })
   })
 }
@@ -233,4 +241,4 @@ function createBlenderMcp({
   return { instalarAddon, conexao, explicar }
 }
 
-module.exports = { createBlenderMcp, candidatosDoBlender, versaoNoSocket, VARIANTES, SEM_BLENDER, FALTA_ADDON }
+module.exports = { createBlenderMcp, candidatosDoBlender, causaDaFalha, versaoNoSocket, VARIANTES, SEM_BLENDER, FALTA_ADDON }

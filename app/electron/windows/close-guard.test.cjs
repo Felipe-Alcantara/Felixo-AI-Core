@@ -285,6 +285,25 @@ test('interceptador que devolve false deixa a guarda perguntar normalmente', asy
   assert.equal(perguntas, 1)
 })
 
+test('o Sair com o app na bandeja traz a janela para a frente antes de perguntar', async () => {
+  const janela = criarJanelaFalsa()
+  const passos = []
+  Object.assign(janela, { isMinimized: () => true, restore: () => passos.push('restore'), show: () => passos.push('show') })
+  registrarGuardaDeFechamento(janela, {
+    contarSessoesVivas: () => 1,
+    perguntar: async () => {
+      passos.push('pergunta')
+      return INDICE_CANCELAR
+    },
+    comBandeja: () => true,
+  })
+
+  janela.disparar()
+  await new Promise(setImmediate)
+
+  assert.deepEqual(passos, ['restore', 'show', 'pergunta'])
+})
+
 test('cancelar a pergunta avisa quem escutou (a bandeja volta a esconder no X)', async () => {
   const janela = criarJanelaFalsa()
   let cancelamentos = 0

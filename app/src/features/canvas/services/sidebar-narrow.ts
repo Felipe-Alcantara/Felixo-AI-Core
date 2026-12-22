@@ -11,7 +11,7 @@ import {
   INSPECTOR_WIDTH,
   MIN_CANVAS_STRIP,
   PANEL_MIN_WIDTH,
-  SIDEBAR_RAIL_WIDTH,
+  larguraDoTrilho,
   ZOOM_PILL_RESERVE,
 } from './canvas-surfaces'
 
@@ -66,7 +66,7 @@ export function resolveAutoCollapse({ width, sidebar, panel, drawer, inspector, 
   return {
     sidebar: collapseSidebar,
     inspector: keptOpen !== 'inspector' && inspector > 0
-      && !fits(collapseSidebar ? SIDEBAR_RAIL_WIDTH : sidebar, inspector),
+      && !fits(collapseSidebar ? larguraDoTrilho() : sidebar, inspector),
     // Com a largura cheia da lista, e não a pedida: ao abri-la à mão, a escolha chega antes de a lista pedir espaço.
     tight: squeezedByDrawer || !fits(sidebar, INSPECTOR_WIDTH),
   }

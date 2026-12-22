@@ -10,13 +10,18 @@ const path = require('node:path')
 const {
   FAKE_CODEX_LOGIN_STATUS_OUTPUT,
   PROMPT,
+  SMOKE_AUTO_CONTINUE_TRIGGER,
+  SMOKE_CRASH_TRIGGER,
   SMOKE_LINK_OUTPUTS,
   SMOKE_MOUSE_TRACKING_OUTPUTS,
   SMOKE_PARAGRAPHS_TRIGGER,
+  SMOKE_PERMISSION_OUTPUTS,
+  SMOKE_PERMISSION_TRIGGER,
   SMOKE_STREAM_LINES,
   SMOKE_STREAM_TRIGGER,
   SMOKE_TRIGGER_OUTPUTS,
   SMOKE_TRIGGER_PHRASES,
+  SMOKE_VOLUME_TRIGGER,
   createFakeAuthCommandRunner,
   createFakeCliPtyFactory,
 } = require('./devtools-fake-cli-pty.cjs')
@@ -156,6 +161,20 @@ test('ecoa o que recebe, apaga com Backspace, ignora escapes do teclado e respon
   pty.write('xyz\u0003')
   timers.runAll()
   assert.equal(output(), `xyz\r\u001b[J${PROMPT}`, 'Ctrl+C limpa a linha digitada')
+})
+
+// Um timer por letra: num Windows em que o setTimeout curto dura ~15 ms, o contexto inicial do agente levava minutos
+// e a resposta ao gatilho entrava no fim da fila, depois do prazo do smoke (C4 e P3).
+test('um texto longo ecoa num pedaço só, não num timer por letra', () => {
+  const { pty, timers, events, output, reset } = spawnScripted()
+  timers.runAll()
+  reset()
+
+  const contexto = 'contexto inicial do agente '.repeat(150)
+  pty.write(contexto)
+  timers.runAll()
+  assert.equal(events.length, 1, 'um timer para o trecho inteiro, não um por letra')
+  assert.equal(output(), contexto)
 })
 
 test('só o CR envia: LF (Shift+Enter, texto de várias linhas) é linha nova, sem prompt', () => {
@@ -377,6 +396,68 @@ test('gatilhos de mouse tracking: ligam e desligam o relato de cliques em SGR, c
   timers.runAll()
   const off = SMOKE_MOUSE_TRACKING_OUTPUTS.__felixo_smoke_mouse_off__
   assert.equal(output(), `__felixo_smoke_mouse_off__\r\n${off}${PROMPT}`)
+})
+
+test('gatilho de volume: mais de 512 KB, do começo ao fim, sem parecer falha de conta', () => {
+  const { pty, timers, output, reset } = spawnScripted()
+  timers.runAll()
+  reset()
+
+  pty.write(`${SMOKE_VOLUME_TRIGGER}\r`)
+  timers.runAll()
+
+  assert.ok(output().length > 2 * 256 * 1024, 'o smoke precisa de mais de duas páginas do Histórico arquivado')
+  assert.match(output(), /volume 00001 /)
+  assert.ok(output().endsWith(`volume-fim\r\n${PROMPT}`))
+  assert.equal(classifyPty(output().slice(-4_096)).failureClass, 'unknown')
+})
+
+test('gatilho da continuação automática: só um Esc sozinho cancela, e cada escrita fica à vista', () => {
+  const { pty, timers, output, reset } = spawnScripted()
+  timers.runAll()
+  reset()
+
+  pty.write(`${SMOKE_AUTO_CONTINUE_TRIGGER}\r`)
+  timers.runAll()
+  assert.match(output(), /Continuing automatically at 1:34pm · Esc to cancel/)
+  assert.equal(classifyPty(output(), 'claude').failureClass, 'limit')
+
+  reset()
+  pty.write('\u001b[A')
+  timers.runAll()
+  assert.doesNotMatch(output(), /Automatic continue cancelled/, 'seta não é Esc')
+
+  reset()
+  pty.write('\u001b')
+  timers.runAll()
+  assert.match(output(), /Automatic continue cancelled/)
+  assert.doesNotMatch(output(), /Continuing automatically/)
+  assert.ok(output().includes('recebido: "\\u001b"'))
+
+  reset()
+  pty.write('\u001b')
+  timers.runAll()
+  assert.equal(output(), '[Felixo] recebido: "\\u001b"\r\n', 'um Esc a mais só fica à vista')
+})
+
+test('gatilhos de atalhos: pedido de permissão por OSC 7501 e processo que cai com código 1', () => {
+  const { pty, timers, events, output, reset } = spawnScripted()
+  const exits = []
+  pty.onExit((event) => exits.push(event))
+  timers.runAll()
+
+  reset()
+  pty.write(`${SMOKE_PERMISSION_TRIGGER}\r`)
+  timers.runAll()
+  assert.equal(output(), `${SMOKE_PERMISSION_TRIGGER}\r\n${SMOKE_PERMISSION_OUTPUTS.join('')}${PROMPT}`)
+  const [working, blocked] = SMOKE_PERMISSION_OUTPUTS.map((data) => events.find((event) => event.data === data))
+  assert.ok(blocked.at - working.at >= 100, 'a tela precisa ver o terminal trabalhando antes do pedido')
+
+  pty.write(`${SMOKE_CRASH_TRIGGER}\r`)
+  timers.runAll()
+  pty.kill()
+  timers.runAll()
+  assert.deepEqual(exits, [{ exitCode: 1, signal: 0 }], 'um fim só, com erro')
 })
 
 test('kill encerra com um onExit só, corta o roteiro em andamento e ignora escrita depois do fim', () => {

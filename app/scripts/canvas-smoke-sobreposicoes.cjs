@@ -961,6 +961,136 @@ async function checarSugestaoDoModoPerformance(page) {
   return [resultado('sugestao-modo-performance', { width: 1280, height: 800 }, medidas, [])]
 }
 
+const notasDeCarga = (quantidade) => Array.from({ length: quantidade }, (_, i) => ({
+  id: `carga-nota-${i}`, type: 'note', position: { x: (i % 20) * 240, y: Math.floor(i / 20) * 180 },
+  width: 220, height: 160, data: { label: `Nota ${i}`, text: '' },
+}))
+const terminaisDeCarga = (quantidade) => Array.from({ length: quantidade }, (_, i) => ({
+  id: `carga-terminal-${i}`, type: 'terminal', position: { x: (i % 5) * 540, y: Math.floor(i / 5) * 380 },
+  width: 520, height: 360, data: { label: `Carga ${i}`, command: 'mock', args: [], cwd: '', launchMode: 'agent' },
+}))
+
+/**
+ * Sugestão por carga (10 sessões ativas ou 300 blocos): os dois limiares, as três respostas depois de remontar a
+ * tela, o desligamento nas Configurações, um aviso só junto do de hardware e o tutorial sem cobrir o aviso.
+ */
+async function checarSugestaoPorCarga(page) {
+  const sugestao = page.locator(SELETOR_AVISO_FIXO).filter({ hasText: 'O canvas está carregado' })
+  const titulos = page.getByText('Ligar o Modo Performance?', { exact: true })
+  const exigir = (condicao, motivo) => {
+    if (!condicao) throw new Error(`[canvas-sobreposicoes] sugestão por carga: ${motivo}`)
+  }
+  const recarregar = async () => {
+    await page.reload()
+    await page.waitForSelector('[data-felixo-hydrated="true"]', { timeout: HYDRATION_TIMEOUT_MS })
+  }
+  const semear = async (blocos) => {
+    await page.evaluate(async (nos) => {
+      const ponte = window.felixo.canvas
+      const limpo = await ponte.clear()
+      if (!limpo?.ok) throw new Error(limpo?.message || 'limpeza do canvas falhou')
+      for (const no of nos) {
+        const salvo = await ponte.save(no)
+        if (!salvo?.ok) throw new Error(salvo?.message || `persistencia falhou: ${no.id}`)
+      }
+    }, blocos)
+    await recarregar()
+    await enquadrarTodos(page)
+  }
+  const aparece = () => sugestao.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
+  const naoAparece = async (quando) => {
+    await page.waitForTimeout(1500)
+    exigir((await sugestao.count()) === 0, `apareceu ${quando}`)
+  }
+  const salvo = () => page.evaluate(() => ({
+    resposta: localStorage.getItem('felixo-ai-core.performance-suggestion'),
+    modo: document.documentElement.dataset.performanceMode,
+  }))
+  const caso = { width: 1280, height: 800 }
+  const medidas = {}
+  const problemas = []
+  try {
+    await definirJanela(page, caso)
+    await limparRespostaDaSugestao(page)
+    await semear(terminaisDeCarga(9))
+    await naoAparece('com 9 sessões')
+    await semear(terminaisDeCarga(10))
+    await aparece()
+    medidas.dezSessoes = await sugestao.innerText()
+    await semear(notasDeCarga(299))
+    await naoAparece('com 299 blocos')
+    await semear(notasDeCarga(300))
+    await aparece()
+    medidas.trezentosBlocos = await sugestao.innerText()
+
+    for (const [botao, modo] of [
+      ['Agora não', 'off'],
+      ['Dispensar sugestão de performance por carga', 'off'],
+      ['Ligar Modo Performance', 'on'],
+    ]) {
+      await limparRespostaDaSugestao(page)
+      await recarregar()
+      await aparece()
+      await sugestao.getByRole('button', { name: botao }).dispatchEvent('click')
+      await sugestao.waitFor({ state: 'detached', timeout: INTERACTION_TIMEOUT_MS })
+      await recarregar()
+      await naoAparece(`de novo depois de "${botao}"`)
+      medidas[botao] = await salvo()
+      exigir(medidas[botao].resposta === 'answered' && medidas[botao].modo === modo, `"${botao}": ${JSON.stringify(medidas[botao])}`)
+    }
+
+    // O modo ligado pelo aviso desliga nas Configurações e continua desligado, sem o aviso voltar.
+    await page.locator('nav.felixo-activity-rail').getByRole('button', { name: /^Configurações$/ }).dispatchEvent('click')
+    const dialogo = page.locator('[data-felixo-settings-dialog]')
+    await dialogo.getByRole('button', { name: /^Desempenho$/ }).dispatchEvent('click')
+    await dialogo.locator('[data-settings-id="modo-performance"] [role="switch"]').click()
+    await recarregar()
+    await naoAparece('depois de desligar o modo nas Configurações')
+    exigir((await salvo()).modo === 'off', 'o modo desligado nas Configurações voltou')
+
+    // Poucas CPUs e canvas carregado: os dois avisos têm o mesmo título, e só um pode estar na tela.
+    await forjarPerfilDeHardware(page, PERFIL_DE_POUCAS_CPUS)
+    await limparRespostaDaSugestao(page)
+    await recarregar()
+    const deHardware = page.locator(SELETOR_AVISO_FIXO).filter({ hasText: 'Este computador tem' })
+    await deHardware.waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
+    await page.waitForTimeout(500)
+    exigir((await titulos.count()) === 1, `${await titulos.count()} avisos "Ligar o Modo Performance?" ao mesmo tempo`)
+    await deHardware.getByRole('button', { name: 'Agora não' }).dispatchEvent('click')
+    await page.waitForTimeout(500)
+    exigir((await titulos.count()) === 0, 'responder o aviso de hardware não encerrou a sugestão por carga')
+    await devolverPerfilDeHardware(page)
+
+    // Com o tutorial aberto pela Ajuda, o card desvia do aviso e os botões continuam ao alcance.
+    await limparRespostaDaSugestao(page)
+    await recarregar()
+    await aparece()
+    await page.locator('[data-felixo-help-trigger]').click()
+    const acoes = ['iniciar', 'recomecar', 'rever', 'continuar'].map((id) => `[data-felixo-onboarding-action="${id}"]`)
+    await page.locator(`.felixo-onboarding-help-menu[data-posicionado] :is(${acoes.join(', ')})`).first().click()
+    const cartao = '[data-felixo-onboarding="card"][data-modo]'
+    await page.locator(cartao).waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
+    await page.waitForTimeout(1500)
+    Object.assign(medidas, await lerCaixas(page, { cartao, aviso: SELETOR_AVISO_FIXO }))
+    const coberto = medidas.cartao && medidas.aviso ? sobreposicao(medidas.cartao, medidas.aviso) : null
+    if (!medidas.cartao || !medidas.aviso) problemas.push({ tipo: 'sem-medida' })
+    if (coberto) problemas.push({ tipo: 'tutorial-cobre-a-sugestao-por-carga', area: coberto })
+    const inalcancaveis = await sugestao.evaluate((aviso) => [...aviso.querySelectorAll('button')]
+      .filter((botao) => {
+        const r = botao.getBoundingClientRect()
+        return !aviso.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2))
+      })
+      .map((botao) => botao.getAttribute('aria-label') || botao.textContent))
+    for (const rotulo of inalcancaveis) problemas.push({ tipo: 'botao-da-sugestao-coberto', rotulo })
+    await page.keyboard.press('Escape')
+  } finally {
+    await devolverPerfilDeHardware(page).catch(() => {})
+    await limparRespostaDaSugestao(page).catch(() => {})
+    await prepararCanvas(page)
+  }
+  return [resultado('sugestao-por-carga', caso, medidas, problemas)]
+}
+
 /**
  * A tela "A interface não conseguiu carregar" num erro de render real, sem gancho no código do app: um número de CPUs que
  * não vira texto faz a sugestão do Modo Performance lançar durante o render. "Recarregar interface" com o erro mantido
@@ -1372,6 +1502,7 @@ const CENARIOS = [
   { risco: 'avisos-flutuantes-juntos', inventario: 'overlays.ts (avisos de baixo)', medir: checarAvisosFlutuantesJuntos },
   { risco: 'painel-de-aprovacoes', inventario: 'terminal.ts (Painel de aprovações pendentes)', medir: checarPainelDeAprovacoes },
   { risco: 'sugestao-modo-performance', inventario: 'overlays.ts (Avisos de hardware)', medir: checarSugestaoDoModoPerformance },
+  { risco: 'sugestao-por-carga', inventario: 'overlays.ts (Sugestão do Modo Performance por carga)', medir: checarSugestaoPorCarga },
   { risco: 'tela-de-recuperacao', inventario: 'overlays.ts (Tela de recuperação)', medir: checarTelaDeRecuperacao },
   { risco: 'pedido-de-navegador-do-agente', inventario: 'terminal.ts (Pedido de agente para abrir página)', medir: checarPedidoDeNavegadorDoAgente },
   { risco: 'terminal-minimo-com-retomada', inventario: 'terminal.ts (Bloco Terminal)', medir: checarTerminalMinimoComRetomada },

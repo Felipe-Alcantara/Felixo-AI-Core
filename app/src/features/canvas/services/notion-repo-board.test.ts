@@ -10,6 +10,7 @@ import {
   listGroupableProperties,
   listRelationProperties,
   listTagCandidates,
+  localFolderForTask,
   openingViewId,
   progressPercent,
   readRepoBoardSettings,
@@ -312,6 +313,23 @@ describe('preferências do painel', () => {
   it('sem storage ou sem alvo não quebra', () => {
     expect(readRepoBoardSettings('', 'd', memoryStorage())).toEqual(DEFAULT_REPO_BOARD_SETTINGS)
     expect(() => saveRepoBoardSettings('c', 'd', DEFAULT_REPO_BOARD_SETTINGS, undefined)).not.toThrow()
+  })
+})
+
+describe('localFolderForTask', () => {
+  const schema = (type: string) => ({ Repositório: { id: 'r', name: 'Repositório', type } })
+  const projects = [{ name: 'x', path: String.raw`D:\código\Felixo-AI-Core` }]
+
+  it('acha a pasta pelo valor da coluna "Repositório", com ou sem dono na frente', () => {
+    for (const value of ['Felixo-AI-Core', 'dono/felixo ai core', ['Openia', 'Felixo-AI-Core']]) {
+      expect(localFolderForTask(task('1', { Repositório: value }), schema('select'), projects)?.path).toBe(projects[0].path)
+    }
+  })
+
+  it('sem projeto com o nome diz qual repositório faltou; sem valor ou como ligação não diz nada', () => {
+    expect(localFolderForTask(task('1', { Repositório: 'Openia' }), schema('select'), projects)).toEqual({ repo: 'Openia', path: null })
+    expect(localFolderForTask(task('1', {}), schema('select'), projects)).toBeNull()
+    expect(localFolderForTask(task('1', { Repositório: ['id-da-pagina'] }), schema('relation'), projects)).toBeNull()
   })
 })
 

@@ -5,7 +5,7 @@ const electron = require('electron')
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { agirNaPagina } = require('./agent-webpage-act.cjs')
 const { MUDOU_DE_ENDERECO, NAO_E_BLOCO, guestValido, mudouDeEndereco } = require('./agent-webpage-inspect.cjs')
-const { TECLAS_PAGINA, criarRepositorioDePedidos, pedidoAindaVale } = require('./fetch-all/agent-requests.cjs')
+const { TECLAS_PAGINA, VALIDADE_MS, criarRepositorioDePedidos, pedidoAindaVale } = require('./fetch-all/agent-requests.cjs')
 
 const AGIR_ACTION = 'pagina-agir'
 /** Avisa a interface que a fila de pedidos de ação mudou. */
@@ -30,7 +30,8 @@ const SEM_CONFIRMACAO = 'Esse campo pede a sua confirmação para o agente digit
  * existe na memória do app (fechar o app a encerra) e a pessoa pode encerrar
  * na hora. Digitar em campo de senha, de pagamento ou em quadro interno não
  * entra na sessão: cada vez pede uma confirmação. O texto digitado nunca vai
- * para o cartão, o resultado nem o disco depois do desfecho.
+ * para o cartão, o resultado nem o disco depois do desfecho. Pedido que vence sem
+ * resposta também ganha desfecho (na abertura do app ou no prazo).
  *
  * @param {{ getMainWindow: () => import('electron').BrowserWindow | undefined, appPaths: { agentRequests: string }, dependencies?: object }} options
  */
@@ -108,8 +109,24 @@ function registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, dependenc
     janelaViva()?.webContents.send(SESSIONS_CHANNEL, { sessions: listSessions() })
   }
 
+  let prazoDoVencimento
+
+  /** O pedido que venceu sem resposta ganha desfecho: é o que apaga do disco o texto a digitar. */
+  function recusarVencidos() {
+    clearTimeout(prazoDoVencimento)
+    let proximo = Infinity
+    for (const pedido of pedidos.listarPendentes({ acao: AGIR_ACTION, incluirVencidos: true })) {
+      if (!pedidoAindaVale(pedido, agora())) recusar(pedido, { expirou: true, message: EXPIROU })
+      else proximo = Math.min(proximo, Date.parse(pedido.pedidoEm) + VALIDADE_MS)
+    }
+    if (proximo === Infinity) return
+    prazoDoVencimento = setTimeout(recusarVencidos, proximo - agora())
+    prazoDoVencimento.unref?.()
+  }
+
   /** Dentro da sessão, o pedido é atendido sem cartão. */
   async function atenderDaSessao() {
+    recusarVencidos()
     for (const pedido of pedidosPendentes()) {
       const sessao = sessaoAtiva(pedido.idDoElemento)
       if (!sessao || aguardandoCampo.has(pedido.id) || emAndamento.has(pedido.id)) continue
@@ -196,7 +213,8 @@ function registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, dependenc
       return { ok: false, message: NAO_E_BLOCO }
     }
     if (mudouDeEndereco(guest, params?.endereco)) return { ok: false, message: MUDOU_DE_ENDERECO }
-    if (!sessao) iniciarSessao(pedido.idDoElemento, guest.id)
+    // Confirmar um campo vale só para aquela digitação: sessão que a pessoa encerrou (ou que venceu) não volta.
+    if (!sessao && !aguardandoCampo.has(pedido.id)) iniciarSessao(pedido.idDoElemento, guest.id)
     return executar(pedido, guest, aguardandoCampo.has(pedido.id) && params?.confirmarCampo === true)
   }
 
@@ -220,6 +238,7 @@ function registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, dependenc
     aoMudarAFila()
     avisar()
   })
+  recusarVencidos()
   return {
     pedidos,
     listRequests,

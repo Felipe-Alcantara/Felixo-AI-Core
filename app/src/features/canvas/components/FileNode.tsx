@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type RefObject } from 'react'
-import { NODE_MIN_SIZE } from '../services/node-geometry'
+import { ALTURA_MINIMA_DA_MIDIA, NODE_MIN_SIZE } from '../services/node-geometry'
 import {
   Handle,
   Position,
@@ -360,11 +360,11 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
   }
 
   return (
-    <div className="felixo-canvas-card felixo-canvas-card-file flex h-full w-full flex-col overflow-hidden rounded-lg border border-white/10 bg-(--f-core-graphite) text-zinc-200 shadow-xl">
+    <div data-tipo={isImage ? 'drawing' : undefined} className="felixo-canvas-card felixo-canvas-card-file flex h-full w-full flex-col overflow-hidden rounded-lg border border-white/10 bg-(--f-core-graphite) text-zinc-200 shadow-xl">
       <NodeResizer
         isVisible={selected}
         minWidth={NODE_MIN_SIZE.file.width}
-        minHeight={NODE_MIN_SIZE.file.height}
+        minHeight={mediaKind ? ALTURA_MINIMA_DA_MIDIA : NODE_MIN_SIZE.file.height}
       />
       <FourSideHandles />
       <BlocoDestacavel id={id} titulo={nodeData.label || displayName || 'Arquivo'}>
@@ -429,18 +429,19 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
       */}
       {isExternal ? (
         <div
-          className="nodrag truncate border-b border-white/10 bg-white/4 px-2 py-1 text-[11px] text-(--f-core-secondary)"
+          className="nodrag shrink-0 truncate border-b border-white/10 bg-white/4 px-2 py-1 text-[11px] text-(--f-core-secondary)"
           title={absolutePath || filePath}
         >
           {absolutePath || 'Referência local indisponível — selecione reparar.'}
         </div>
       ) : (
         <div className="nodrag flex items-center gap-1 border-b border-white/10 bg-white/4 px-2 py-1 text-[11px]">
-          <span className="inline-flex overflow-hidden rounded-sm ring-1 ring-white/10">
+          <span className="felixo-segmented inline-flex overflow-hidden rounded-sm ring-1 ring-white/10">
             <button
               type="button"
               onClick={() => setMode('scratchpad')}
               className={`felixo-btn px-1.5 py-0.5 ${mode === 'scratchpad' ? 'bg-white/10 text-(--f-core-white)' : 'text-(--f-core-white-soft) hover:bg-white/5'}`}
+              aria-pressed={mode === 'scratchpad'}
               title="Modo scratchpad: log vivo e leve"
             >
               Scratchpad
@@ -449,6 +450,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
               type="button"
               onClick={() => setMode('plan')}
               className={`felixo-btn px-1.5 py-0.5 ${mode === 'plan' ? 'bg-white/10 text-(--f-core-white)' : 'text-(--f-core-white-soft) hover:bg-white/5'}`}
+              aria-pressed={mode === 'plan'}
               title="Modo plano: gerar diagnóstico do repositório"
             >
               Plano
@@ -511,7 +513,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
       ) : mediaKind ? (
         <>
           <MediaFilePreview kind={mediaKind} path={filePath} />
-          <div className="nodrag flex flex-wrap items-center gap-2 border-t border-white/10 px-2 py-1.5 text-[10px]">
+          <div className="nodrag flex shrink-0 flex-wrap items-center gap-2 border-t border-white/10 px-2 py-1.5 text-[10px]">
             <button
               type="button"
               className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-white/10 px-1.5 py-1 text-(--f-core-white) hover:bg-white/16"
@@ -897,7 +899,7 @@ function LinkedAgentsPanel({
   onUnlink,
 }: LinkedAgentsPanelProps) {
   return (
-    <div className="nodrag relative mt-auto border-t border-white/10 bg-white/4 px-2 py-1.5 text-[11px]">
+    <div className="felixo-agentes-ligados nodrag relative mt-auto shrink-0 border-t border-white/10 bg-white/4 px-2 py-1.5 text-[11px]">
       <div className="mb-1 flex items-center gap-1 text-(--f-core-white-soft)">
         <Link2 size={11} />
         <span>Agentes ligados</span>

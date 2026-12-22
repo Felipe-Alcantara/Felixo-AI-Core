@@ -26,6 +26,7 @@ const { killProcessTree } = require('./process-tree.cjs')
  * @param {string} [options.cwd]
  * @param {object} [options.env]
  * @param {Array<string>} [options.stdio]
+ * @param {string} [options.input] - Escrito no stdin do filho, que é fechado em seguida.
  * @param {boolean} [options.shell]
  * @param {number} [options.timeoutMs] - Sem ele, o prazo é de quem chama (via `signal`).
  * @param {AbortSignal} [options.signal] - Cancelamento pedido de fora.
@@ -47,7 +48,8 @@ function runSupervisedProcess({
   args = [],
   cwd,
   env,
-  stdio = ['ignore', 'pipe', 'pipe'],
+  input,
+  stdio = [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
   shell,
   timeoutMs,
   signal,
@@ -138,6 +140,11 @@ function runSupervisedProcess({
     child.stderr?.on('data', (chunk) => {
       outcome.stderr = keep(outcome.stderr, chunk)
     })
+    if (input !== undefined) {
+      // Filho que sai sem ler devolve EPIPE aqui; quem decide o resultado é o código de saída.
+      child.stdin?.on('error', () => {})
+      child.stdin?.end(input)
+    }
 
     child.on('error', (error) => {
       outcome.error = error

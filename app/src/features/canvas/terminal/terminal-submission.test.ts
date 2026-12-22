@@ -69,6 +69,17 @@ describe('isSubmissionPending', () => {
     expect(isSubmissionPending('> Siga  o   padrão', 'Siga o padrão')).toBe(true)
   })
 
+  it.each([
+    ['a entrada ficou vazia', '❯ faça o relatório\n\n● Certo.\n────\n❯ \n────\n  ? for shortcuts', false],
+    // Um Enter a mais aqui escolheria "Yes" sem a pessoa ver.
+    ['abriu um pedido de permissão', '❯ faça o relatório\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. No', false],
+    ['o texto segue na entrada', '● Oi\n────\n❯ faça o relatório\n────\n  ? for shortcuts', true],
+    ['há um valor com $ abaixo da entrada', '────\n❯ faça o relatório\n────\n  $0.12 gastos', true],
+    ['o mesmo texto está no histórico e na entrada', '❯ faça o relatório\n● Feito.\n────\n❯ faça o relatório\n────', true],
+  ])('separa o histórico da linha de entrada: %s', (_caso, viewport, pendente) => {
+    expect(isSubmissionPending(viewport, 'faça o relatório')).toBe(pendente)
+  })
+
   it('reports nothing pending for a viewport with no prompt line at all', () => {
     expect(isSubmissionPending('carregando…', '/resume')).toBe(false)
   })

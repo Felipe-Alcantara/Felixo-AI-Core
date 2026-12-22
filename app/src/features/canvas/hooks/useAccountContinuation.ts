@@ -19,7 +19,12 @@ import {
   type ContinuationNodeOptions,
   type TranscriptPreparation,
 } from '../services/account-continuation'
-import { hasYoloFlag, openiaModelArg, type ContinuationReason } from '../services/account-switch-dialog'
+import {
+  hasYoloFlag,
+  openiaModelArg,
+  SOURCE_ACTIVE_WINDOW_MS,
+  type ContinuationReason,
+} from '../services/account-switch-dialog'
 import { canvasNodeSelector, focusReturnTarget, focusWasLost } from '../services/keyboard-focus'
 
 type DialogState = {
@@ -236,6 +241,17 @@ export function useAccountContinuation({
     [nodesRef, sessions, store],
   )
 
+  // "Parado há N s" e o aviso de terminal trabalhando saem de `sourceLastOutputAt`, que o main só calcula
+  // ao mandar o estado, e saída de terminal não manda nada: com o diálogo aberto, relê o estado.
+  const openProposalId = dialog?.proposalId
+  useEffect(() => {
+    if (!openProposalId) return
+    void store.refresh()
+    // Metade da janela: um terminal imprimindo sem parar não pisca entre ativo e parado.
+    const timer = setInterval(() => void store.refresh(), SOURCE_ACTIVE_WINDOW_MS / 2)
+    return () => clearInterval(timer)
+  }, [openProposalId, store])
+
   const decline = useCallback(
     async (proposalId: string, reason: 'later' | 'not-a-limit'): Promise<string | null> => {
       if (!store.bridge) return null
@@ -305,7 +321,8 @@ export function useAccountContinuation({
                 treatAs: action === 'treat-as-limit' ? 'limit' : 'ignore',
               })
               if (!result.ok) return result.message ?? 'Não foi possível registrar a escolha.'
-              store.clearDetection(sessionId)
+              // "Sim, tratar como limite" já pôs o aviso do limite no lugar da pergunta.
+              store.clearDetection(sessionId, banner.detectionId)
               return null
             } catch {
               return 'Não foi possível falar com o processo principal.'

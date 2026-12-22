@@ -2,7 +2,11 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HandoffDialog } from './HandoffDialog'
+import { shouldCloseOnOutsideClick } from './terminal-drawer-pin'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
+import { instalarShimsDeLayout } from '../../shared/test-support/jsdom-shims'
+
+instalarShimsDeLayout()
 
 const PROJETOS = [{ id: 'p1', name: 'loja', path: '/tmp/loja' }]
 
@@ -55,6 +59,22 @@ describe('HandoffDialog', () => {
     })
     expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBe('true')
     expect(screen.getByText('Agente antigo')).toBeTruthy()
+  })
+
+  it('clicar no diálogo ou numa opção dos seletores dele não conta como clique fora da gaveta de onde ele abriu', async () => {
+    montar()
+    await act(async () => {
+      await Promise.resolve()
+    })
+    const gaveta = document.createElement('div')
+    const fechaAGaveta = (alvo: Node) => shouldCloseOnOutsideClick(false, gaveta, alvo)
+
+    const conta = screen.getByRole('combobox', { name: 'Conta' })
+    expect(fechaAGaveta(conta)).toBe(false)
+    await clicar(conta)
+    // A lista é desenhada no <body>, fora do diálogo.
+    expect(fechaAGaveta(screen.getByRole('option', { name: /Login do sistema/ }))).toBe(false)
+    expect(fechaAGaveta(document.body)).toBe(true)
   })
 
   it('Passar responsabilidade cria o agente novo com o rótulo de continuação e fecha o diálogo', async () => {

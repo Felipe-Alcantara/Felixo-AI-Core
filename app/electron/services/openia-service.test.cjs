@@ -173,6 +173,58 @@ test('registra somente os quatro canais da ponte Openia', async () => {
 // `openia.cmd` numa pasta com espaço falhava (o `shell: true` repassava o
 // caminho sem aspas ao `cmd.exe`) e `openia.ps1` nunca rodava. Agora o `.cmd`
 // vai direto pelo `cross-spawn`, que cita o caminho, e o `.ps1` pelo PowerShell.
+test('o prazo encerra também o processo que o launcher do openia abriu', async () => {
+  const fs = require('node:fs')
+  const os = require('node:os')
+  const path = require('node:path')
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo openia prazo '))
+  const arquivoPid = path.join(raiz, 'pid')
+  const falso = path.join(raiz, 'falso.js')
+  const windows = process.platform === 'win32'
+  const launcher = path.join(raiz, windows ? 'openia.cmd' : 'openia')
+  const vivo = (pid) => {
+    try {
+      return process.kill(pid, 0)
+    } catch {
+      return false
+    }
+  }
+  fs.writeFileSync(falso, `require('node:fs').writeFileSync(${JSON.stringify(arquivoPid)}, String(process.pid))\nsetInterval(() => {}, 1000)\n`)
+  // Como o launcher real: um shell que chama outro processo e fica esperando por ele.
+  fs.writeFileSync(
+    launcher,
+    windows ? `@echo off\r\n"${process.execPath}" "${falso}"\r\n` : `#!/bin/sh\n"${process.execPath}" "${falso}"\nexit $?\n`,
+    { mode: 0o755 },
+  )
+  let neto
+  try {
+    const result = await runOpeniaCommand(['list'], {
+      timeoutMs: 4000,
+      resolveSpawn: () => ({ executable: launcher, env: process.env }),
+    })
+
+    assert.deepEqual(result, { ok: false })
+    neto = Number(fs.readFileSync(arquivoPid, 'utf8'))
+    for (let tentativa = 0; tentativa < 50 && vivo(neto); tentativa += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    assert.equal(vivo(neto), false, 'o processo aberto pelo launcher sobreviveu ao prazo')
+  } finally {
+    if (neto && vivo(neto)) process.kill(neto)
+    fs.rmSync(raiz, { recursive: true, force: true })
+  }
+})
+
+test('o input do comando chega ao stdin do openia', async () => {
+  const result = await runOpeniaCommand([], {
+    input: 'texto-pelo-stdin',
+    resolveSpawn: () => ({ executable: process.execPath, env: process.env, prefixArgs: ['-e', 'process.stdin.pipe(process.stdout)'] }),
+  })
+
+  assert.equal(result.ok, true)
+  assert.equal(result.stdout, 'texto-pelo-stdin')
+})
+
 test('resolveOpeniaSpawn roda o alias .ps1 pelo PowerShell e o .cmd sem shell', () => {
   const powerShell = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'
   const env = { PATH: 'C:\\x', SystemRoot: 'C:\\Windows' }

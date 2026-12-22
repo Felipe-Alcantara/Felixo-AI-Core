@@ -3,7 +3,7 @@
 const { ipcMain } = require('electron')
 const { toErrorResult } = require('./ipc-result.cjs')
 const { DEFAULT_PROFILE_ID, isValidProfileId } = require('./webview-profile-partition.cjs')
-const { PERMISSION_LABELS, siteOrigin } = require('./webview-site-permissions.cjs')
+const { PERMISSION_LABELS, profileIdFromStoragePath, siteOrigin } = require('./webview-site-permissions.cjs')
 
 const isProfileId = (value) => value === DEFAULT_PROFILE_ID || isValidProfileId(value)
 
@@ -66,4 +66,21 @@ function registerWebviewSitePermissionsIpcHandlers({ getBroker }) {
   })
 }
 
-module.exports = { registerWebviewSitePermissionsIpcHandlers }
+/**
+ * Canal síncrono do preload do webview (`wc.ipc`, porque o guarda do `ipcMain`
+ * só atende a janela principal). Responde sempre: sem `returnValue` a página trava.
+ */
+function observeUnansweredPermissions(contents, getBroker) {
+  contents.ipc?.on('webview-permissions:unanswered', (event, name) => {
+    let unanswered = false
+    try {
+      const profileId = profileIdFromStoragePath(contents.session?.storagePath)
+      unanswered = Boolean(getBroker()?.unanswered({ profileId, url: event.senderFrame?.url, name }))
+    } catch (error) {
+      console.error('[felixo] estado de permissão do site:', error)
+    }
+    event.returnValue = unanswered
+  })
+}
+
+module.exports = { observeUnansweredPermissions, registerWebviewSitePermissionsIpcHandlers }

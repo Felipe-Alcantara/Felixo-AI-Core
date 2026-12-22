@@ -343,6 +343,9 @@ async function checarPedidosDeEscrita(page) {
   await prepararJanela(page)
   // O bloco que o agente pode escrever é a nota (blocos de arquivo ainda não aceitam escrita por agente).
   await page.evaluate(() => window.felixo.canvas.save({ id: 'smk-nota', type: 'note', position: { x: 60, y: 60 }, width: 240, height: 180, data: { text: 'texto antigo', label: 'Nota do smoke' } }))
+  // Recarrega para a nota existir na tela: é o bloco já montado que precisa se ressincronizar.
+  await page.reload()
+  await page.waitForSelector('.felixo-zoom-pill', { timeout: TIMEOUT_MS * 3 })
   const painel = '[data-felixo-canvas-panel="agent-canvas-write-requests"]'
   // O painel mostra o mais antigo primeiro: o primeiro registrado é o que será recusado.
   const recusado = registrarPedidoDeEscrita({ idDoElemento: 'smk-nota', conteudo: 'texto recusado do agente', limparAntigos: true })
@@ -360,6 +363,12 @@ async function checarPedidosDeEscrita(page) {
     })
   if (/texto (aceito|recusado) do agente/.test(await textoDoBloco())) falhar('o bloco já tinha o texto do pedido antes de a pessoa decidir')
 
+  // O canvas só monta o que está à vista, e um bloco que monta depois do aceite já nasce com o texto novo: guarda o campo de antes.
+  await exigirClique(page, '.felixo-zoom-pill', /^Enquadrar todos os blocos$/, 'Enquadrar todos os blocos')
+  const campo = page.locator('[data-id="smk-nota"] textarea[aria-label="Conteúdo da nota"]')
+  await campo.waitFor({ state: 'attached', timeout: TIMEOUT_MS })
+  const campoDaNota = await campo.elementHandle()
+
   // Recusar o primeiro da fila: nada muda no bloco e o pedido vira recusado.
   await exigirClique(page, painel, /^Recusar/, 'Recusar')
   await esperarPedido(aceito.pedidos, recusado.pedido.id, 'recusado')
@@ -370,6 +379,13 @@ async function checarPedidosDeEscrita(page) {
   await esperarPedido(aceito.pedidos, aceito.pedido.id, 'aceito')
   for (let i = 0; i < 40 && !/texto aceito do agente/.test(await textoDoBloco()); i += 1) await page.waitForTimeout(100)
   if (!/texto aceito do agente/.test(await textoDoBloco())) falhar('aceitar não escreveu o texto no bloco')
+
+  // Na tela (lastSyncedTextRef, NoteNode.tsx): o mesmo campo mostra o texto aprovado, e a próxima tecla soma a ele em vez de apagá-lo.
+  await esperar(page, (el) => el.isConnected && el.value === 'texto aceito do agente', campoDaNota, 'a nota na tela não recebeu o texto aprovado')
+  await campoDaNota.evaluate((el) => el.setSelectionRange(el.value.length, el.value.length))
+  await campoDaNota.press('!')
+  for (let i = 0; i < 40 && (await textoDoBloco()) !== 'texto aceito do agente!'; i += 1) await page.waitForTimeout(100)
+  if ((await textoDoBloco()) !== 'texto aceito do agente!') falhar('digitar depois do aceite apagou o texto aprovado', await textoDoBloco())
 }
 
 async function esperarPedido(pedidos, id, estadoEsperado) {

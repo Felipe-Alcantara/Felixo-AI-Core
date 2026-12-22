@@ -4,6 +4,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const vm = require('node:vm')
 const { EventEmitter } = require('node:events')
 
 const {
@@ -14,6 +15,7 @@ const {
   profileIdFromStoragePath,
   siteOrigin,
 } = require('./webview-site-permissions.cjs')
+const { observeUnansweredPermissions } = require('./webview-site-permissions-ipc-handlers.cjs')
 const { createStorageDatabase } = require('./storage/sqlite-database.cjs')
 const { createWebviewSitePermissionsRepository } = require('./storage/webview-site-permissions-repository.cjs')
 
@@ -77,12 +79,20 @@ function withBroker(run) {
     now: () => Date.parse('2026-11-16T05:00:00.000Z'),
     newId: () => `pedido-${++ids}`,
   })
-  try {
-    return run({ broker, repository, sent })
-  } finally {
+  const fechar = () => {
     database.close()
     fs.rmSync(dir, { recursive: true, force: true })
   }
+  let resultado
+  try {
+    resultado = run({ broker, repository, sent })
+  } catch (error) {
+    fechar()
+    throw error
+  }
+  if (typeof resultado?.then === 'function') return resultado.finally(fechar)
+  fechar()
+  return resultado
 }
 
 function fakeContents(id, url = 'https://meet.exemplo.com/sala') {
@@ -137,6 +147,60 @@ test('Negar também é lembrado até revogar; revogar volta a perguntar', () => 
     assert.equal(broker.revoke({ profileId: 'default', origin: 'https://meet.exemplo.com', permission: 'notifications' }).removed, 1)
     assert.deepEqual(ask(broker, bloco, 'notifications'), [])
     assert.equal(broker.listPending().length, 1, 'depois de revogar, pergunta de novo')
+  })
+})
+
+test('sem decisão a página lê "perguntar"; depois de responder, o valor do Electron', async () => {
+  await withBroker(async ({ broker }) => {
+    const respondido = () => broker.unanswered({ profileId: 'default', url: 'https://meet.exemplo.com/sala', name: 'camera' })
+    let canal
+    observeUnansweredPermissions(
+      {
+        session: { storagePath: '/x/Partitions/felixo-webview' },
+        ipc: { on: (_nome, fn) => { canal = fn } },
+      },
+      () => broker,
+    )
+    const semResposta = (nome) => {
+      const event = { senderFrame: { url: 'https://meet.exemplo.com/sala' } }
+      canal(event, nome)
+      return event.returnValue
+    }
+    assert.equal(semResposta('camera'), true)
+    assert.equal(semResposta('clipboard-write'), false, 'copiar segue o caminho sem faixa')
+    assert.equal(semResposta('__proto__'), false)
+
+    // O preload, com um Electron de mentira, e a função dele numa página de mentira.
+    let injetado
+    const electron = {
+      contextBridge: { exposeInIsolatedWorld() {}, executeInMainWorld: (script) => { injetado = script } },
+      ipcRenderer: { send() {}, sendSync: (nome, valor) => (nome === 'userscripts:document-start' ? [] : semResposta(valor)) },
+      webFrame: {},
+    }
+    const preload = fs.readFileSync(path.join(__dirname, '..', 'webview-preload.cjs'), 'utf8')
+    vm.runInNewContext(preload, { require: () => electron })
+
+    const Notification = Object.defineProperty({}, 'permission', { configurable: true, get: () => 'denied' })
+    const status = () => Object.create(Object.defineProperty({}, 'state', { get: () => 'denied' }))
+    const navigator = { permissions: { query: async () => status() } }
+    vm.runInNewContext(`(${injetado.func})(semResposta)`, {
+      window: { Notification },
+      navigator,
+      semResposta: injetado.args[0],
+    })
+
+    const camera = await navigator.permissions.query({ name: 'camera' })
+    assert.equal(camera.state, 'prompt')
+    assert.equal(Notification.permission, 'default')
+    assert.equal((await navigator.permissions.query({ name: 'clipboard-write' })).state, 'denied')
+
+    const contents = fakeContents(7)
+    const pedido = ask(broker, contents, 'media', { mediaTypes: ['video'], requestingUrl: contents.getURL() })
+    broker.respond({ id: broker.listPending()[0].id, allow: false })
+    assert.deepEqual(pedido, [false])
+    assert.equal(respondido(), false)
+    assert.equal(camera.state, 'denied', 'quem guardou o status vê a resposta')
+    assert.equal(Notification.permission, 'default', 'notificações seguem sem resposta')
   })
 })
 

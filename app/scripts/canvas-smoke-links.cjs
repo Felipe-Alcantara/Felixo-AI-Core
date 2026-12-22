@@ -17,7 +17,8 @@
  *   na tela do chat;
  * - pergunta de agente (`perguntar`) que chega com o menu aberto: o menu fecha
  *   e o foco e o Esc ficam com a pergunta;
- * - `felixo browser capture`/`read` de verdade sobre o bloco Página Web.
+ * - `felixo browser capture`/`read` de verdade sobre o bloco Página Web;
+ * - `felixo browser click`/`type`/`key` num formulário: sessão curta e campo sensível.
  *
  * Nada sai da máquina: `window.open` e a área de transferência são trocados
  * por gravadores dentro da página, e o botão do cartão que abriria o
@@ -81,11 +82,27 @@ input{position:fixed;right:0;bottom:0;width:60px}
 <div id="listras"></div>`
 }
 
+/**
+ * O formulário em que o agente clica e digita: um campo no topo, um no meio e um no canto de baixo (se a
+ * página encolher ou o clique vier em outra escala, ele erra). O cartão só é reconhecido pelo <label>.
+ * Mesmo <title> da outra página: a Busca acha o bloco por ele.
+ */
+function paginaDoFormulario() {
+  return `<!doctype html><meta charset="utf-8"><title>${WEBPAGE_TITLE}</title>
+<style>html,body{margin:0;height:100%}input{position:fixed;box-sizing:border-box;width:120px;height:22px;margin:0}
+#nome{left:12px;top:12px}#senha{left:calc(50% - 60px);top:calc(50% - 11px)}#cartao{right:4px;bottom:4px}
+label{position:fixed;left:-999px}</style>
+<input id="nome" aria-label="Nome">
+<input id="senha" type="password" aria-label="Senha">
+<label for="cartao">Número do cartão</label><input id="cartao">
+<script>window.toques=[];addEventListener('mousedown',(e)=>window.toques.push([e.target.id,e.clientX,e.clientY]),true)</script>`
+}
+
 /** Sobe o servidor da página local numa porta livre de 127.0.0.1. */
 async function subirPaginaLocal() {
-  const server = http.createServer((_request, response) => {
+  const server = http.createServer((request, response) => {
     response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-    response.end(paginaLocal())
+    response.end(request.url === '/formulario' ? paginaDoFormulario() : paginaLocal())
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address()
@@ -432,6 +449,43 @@ function criarSessaoDeLinks(deps) {
     )
   }
 
+  /** `CAMERA_SETTLE_TIMEOUT_MS` do app: quando ele desiste de esperar a câmera. */
+  const PRAZO_DA_CAMERA_MS = 450
+
+  /**
+   * Segura a câmera (ela anda pelo `performance.now`, do d3-timer) e o prazo do
+   * app até o React Flow tirar da árvore o bloco novo, que nasce fora da tela.
+   * Sem isto quem decide é o ritmo dos quadros: se o primeiro já traz a câmera
+   * para perto, o bloco nunca sai, e um foco dado cedo demais passa por certo.
+   */
+  async function segurarCameraAteODescarte(idsAntes) {
+    await page.evaluate(({ antigos, prazoDaCamera }) => {
+      const parado = performance.now()
+      performance.now = () => parado
+      const temporizar = window.setTimeout
+      const adiados = []
+      window.setTimeout = (fn, ms, ...resto) =>
+        ms === prazoDaCamera ? (adiados.push(fn), 0) : temporizar.call(window, fn, ms, ...resto)
+      window.__linksSmokeBlocoDescartado = false
+      const soltar = () => {
+        delete performance.now
+        window.setTimeout = temporizar
+        adiados.splice(0).forEach((fn) => temporizar.call(window, fn, prazoDaCamera))
+        observador.disconnect()
+      }
+      const observador = new MutationObserver((mudancas) => {
+        const saiu = mudancas.some((mudanca) => [...mudanca.removedNodes].some((node) =>
+          node.matches?.('.react-flow__node-webpage') && !antigos.includes(node.getAttribute('data-id'))))
+        if (!saiu) return
+        window.__linksSmokeBlocoDescartado = true
+        soltar()
+      })
+      observador.observe(document.querySelector('.react-flow'), { childList: true, subtree: true })
+      // Se o bloco nunca sair, tudo volta e o passo reprova logo adiante.
+      temporizar.call(window, soltar, 5000)
+    }, { antigos: idsAntes, prazoDaCamera: PRAZO_DA_CAMERA_MS })
+  }
+
   // --- passos: Markdown ----------------------------------------------------
 
   const linkDaNota = () => page.locator(`.react-flow__node[data-id="${NOTE_ID}"] a[href="${DOCS_URL}"]`)
@@ -619,8 +673,10 @@ function criarSessaoDeLinks(deps) {
     await esperarMenu(passo, 'Página Web')
     // A câmera de antes da escolha: é ela que vale no instante em que o bloco nasce.
     const camera = await lerCamera()
+    await segurarCameraAteODescarte(idsAntes)
     await escolher('abrir-como-pagina-web')
     await esperarMenuFechado(passo, 'Página Web')
+    await esperar(passo, 'o React Flow tirar da árvore o bloco novo, ainda fora da tela', () => window.__linksSmokeBlocoDescartado)
     await esperarPaginasWeb(passo, 'o bloco Página Web do link', antes + 1)
     const novo = (await idsPaginasWeb()).find((id) => !idsAntes.includes(id))
     exigir(novo, passo, 'o bloco Página Web novo não está no canvas gravado')
@@ -1118,9 +1174,8 @@ function criarSessaoDeLinks(deps) {
     falhar(passo, `a caixa do elemento não parou de mudar em ${timeout} ms`)
   }
 
-  async function paginaWebMenuDeLink(paginaUrl) {
-    const passo = 'L10 Página Web: link dentro da página'
-    await focar(WEBPAGE_TITLE)
+  /** A página local inteira no webview do bloco, com a caixa dele parada: pronta para o clique direito. */
+  async function esperarPaginaPronta(passo, paginaUrl) {
     await esperar(passo, 'a página local carregar no webview', (params) => {
       const webview = document.querySelector(`.react-flow__node[data-id="${params.id}"] webview`)
       try {
@@ -1141,25 +1196,33 @@ function criarSessaoDeLinks(deps) {
     }, { id: WEBPAGE_ID })
     // A câmera anda em 240 ms (mais sob carga): medir o webview no meio da animação aponta o clique para fora do link.
     await esperarCaixaParada(passo, blocoWeb().locator('webview'))
+  }
 
+  /**
+   * Um ponto da faixa do link em que o próprio webview está por cima. Cada link
+   * da página ocupa uma faixa da largura toda: numa janela pequena (a do
+   * Windows na CI tem 1008×655), a Busca centraliza o bloco com zoom 1,2 mesmo
+   * que ele não caiba, e o centro fica embaixo da barra lateral.
+   */
+  async function pontoNaFaixa(passo, fracao) {
     const box = await blocoWeb().locator('webview').boundingBox()
-    // Cada link da página ocupa uma faixa da largura toda. O ponto é um da
-    // faixa em que o próprio webview está por cima: numa janela pequena (a do
-    // Windows na CI tem 1008×655), a Busca centraliza o bloco com
-    // zoom 1,2 mesmo que ele não caiba, e o centro fica embaixo da barra lateral.
-    const faixa = async (fracao) => {
-      const ponto = await page.evaluate(({ box, fracao }) => {
-        const y = box.y + box.height * fracao
-        const x = [0.5, 0.65, 0.8, 0.35, 0.2, 0.9, 0.1]
-          .map((f) => box.x + box.width * f)
-          .find((cx) => document.elementFromPoint(cx, y)?.tagName === 'WEBVIEW')
-        return x === undefined ? null : { x, y }
-      }, { box, fracao })
-      exigir(ponto, passo, `nenhum ponto visível na faixa ${fracao} do webview`, box)
-      return ponto
-    }
+    const ponto = await page.evaluate(({ box, fracao }) => {
+      const y = box.y + box.height * fracao
+      const x = [0.5, 0.65, 0.8, 0.35, 0.2, 0.9, 0.1]
+        .map((f) => box.x + box.width * f)
+        .find((cx) => document.elementFromPoint(cx, y)?.tagName === 'WEBVIEW')
+      return x === undefined ? null : { x, y }
+    }, { box, fracao })
+    exigir(ponto, passo, `nenhum ponto visível na faixa ${fracao} do webview`, box)
+    return ponto
+  }
 
-    const noLinkWeb = await faixa(1 / 6)
+  async function paginaWebMenuDeLink(paginaUrl) {
+    const passo = 'L10 Página Web: link dentro da página'
+    await focar(WEBPAGE_TITLE)
+    await esperarPaginaPronta(passo, paginaUrl)
+
+    const noLinkWeb = await pontoNaFaixa(passo, 1 / 6)
     await page.mouse.click(noLinkWeb.x, noLinkWeb.y, { button: 'right' })
     let menu = await esperarMenu(passo, 'clique direito num link da página')
     exigir(menu.summary.includes(INSIDE_PAGE_URL), passo, 'o menu não mostra o link da página', menu)
@@ -1177,12 +1240,12 @@ function criarSessaoDeLinks(deps) {
 
     // `javascript:` chega como `about:blank#blocked`: não é um link que o app
     // possa mostrar nem copiar, e o menu não abre.
-    const noScript = await faixa(1 / 2)
+    const noScript = await pontoNaFaixa(passo, 1 / 2)
     await page.mouse.click(noScript.x, noScript.y, { button: 'right' })
     await pausa(600)
     exigir((await lerMenu()) === null, passo, 'o link javascript: abriu o menu')
 
-    const noEmail = await faixa(5 / 6)
+    const noEmail = await pontoNaFaixa(passo, 5 / 6)
     await page.mouse.click(noEmail.x, noEmail.y, { button: 'right' })
     menu = await esperarMenu(passo, 'clique direito num e-mail da página')
     exigir(
@@ -1194,6 +1257,62 @@ function criarSessaoDeLinks(deps) {
     exigir(menu.summary.includes('copia@example.com'), passo, 'o menu escondeu a cópia (cc) do e-mail', menu)
     await page.keyboard.press('Escape')
     await esperarMenuFechado(passo, 'Esc do e-mail')
+  }
+
+  // No limite de 40 caracteres e sem espaço onde quebrar: o pior caso para a largura do menu.
+  const PERFIL_LONGO = 'ATENDIMENTO_COMERCIAL_DA_FILIAL_DE_TESTE'
+
+  /** O rótulo diz o perfil da Página Web de origem, e no Padrão fica curto. */
+  async function paginaWebRotuloDoPerfil(paginaUrl) {
+    const passo = 'L18 Página Web: perfil no menu de link'
+    // Canvas de novo: L11 a L14 navegaram o bloco e criaram outros.
+    await prepararCanvas(passo, paginaUrl)
+    await focar(WEBPAGE_TITLE)
+    const abrirMenu = async () => {
+      await esperarPaginaPronta(passo, paginaUrl)
+      const ponto = await pontoNaFaixa(passo, 1 / 6)
+      await page.mouse.click(ponto.x, ponto.y, { button: 'right' })
+      return esperarMenu(passo, 'clique direito num link da página')
+    }
+
+    let menu = await abrirMenu()
+    exigir(menu.labels[1] === 'Abrir como Página Web', passo, 'no Padrão o rótulo não é o curto', menu)
+    await page.keyboard.press('Escape')
+    await esperarMenuFechado(passo, 'Esc')
+
+    // Sem mouse: na janela pequena do Windows na CI o cabeçalho do bloco fica coberto.
+    await blocoWeb().locator('button[title="Perfil do navegador: Padrão"]').dispatchEvent('click')
+    const nome = page.getByRole('textbox', { name: 'Nome do novo perfil' })
+    await nome.fill(PERFIL_LONGO)
+    await nome.press('Enter')
+    // Trocar de perfil recria o webview, em outra partição: medir só o novo.
+    await esperar(passo, 'o bloco passar para o perfil novo', (id) =>
+      document.querySelector(`.react-flow__node[data-id="${id}"] webview`)
+        ?.getAttribute('partition')?.startsWith('persist:felixo-webview-') === true, WEBPAGE_ID)
+
+    menu = await abrirMenu()
+    exigir(menu.labels[1] === `Abrir como Página Web (perfil ${PERFIL_LONGO})`, passo, 'o rótulo não diz o perfil da origem', menu)
+    const medida = await page.evaluate((selector) => {
+      const menu = document.querySelector(selector)
+      const item = (choice) => menu.querySelector(`[data-link-choice="${choice}"]`)
+      const longo = item('abrir-como-pagina-web')
+      const icone = (elemento) => elemento.querySelector('svg').getBoundingClientRect().width
+      return {
+        altura: longo.getBoundingClientRect().height,
+        alturaCurta: item('abrir-no-navegador').getBoundingClientRect().height,
+        sobraItem: longo.scrollWidth - longo.clientWidth,
+        sobraMenu: menu.scrollWidth - menu.clientWidth,
+        icone: icone(longo),
+        iconeCurto: icone(item('abrir-no-navegador')),
+      }
+    }, MENU)
+    exigir(medida.sobraItem <= 0 && medida.sobraMenu <= 0, passo, 'o nome do perfil passou da largura do menu', medida)
+    exigir(medida.altura > medida.alturaCurta, passo, 'o rótulo não quebrou em linhas', medida)
+    exigir(medida.icone === medida.iconeCurto, passo, 'o nome do perfil espremeu o ícone', medida)
+    exigir(menu.inViewport, passo, 'o menu saiu da janela', menu.rect)
+    log(`${passo}: rótulo com ${medida.altura} px de altura (item de uma linha: ${medida.alturaCurta} px)`)
+    await page.keyboard.press('Escape')
+    await esperarMenuFechado(passo, 'Esc com o perfil')
   }
 
   /** O menu está no ponto, ou virado para caber com a borda no ponto (2 px de folga). */
@@ -1456,6 +1575,202 @@ function criarSessaoDeLinks(deps) {
     exigir(recusa.codigo === 3 && recusa.ok === false, passo, 'recusar não devolveu código 3', recusa)
   }
 
+  // --- passos: o agente clica e digita na Página Web --------------------------
+
+  /** Todo arquivo do perfil que contém algum dos textos (UTF-8 ou UTF-16, como o Chromium grava). */
+  function arquivosComTexto(pasta, textos) {
+    return fs.readdirSync(pasta, { withFileTypes: true }).flatMap((entrada) => {
+      const caminho = path.join(pasta, entrada.name)
+      if (entrada.isDirectory()) return arquivosComTexto(caminho, textos)
+      let bytes
+      try {
+        bytes = fs.readFileSync(caminho)
+      } catch {
+        return [] // arquivo travado pelo Chromium, ou apagado no meio da volta
+      }
+      return textos.some((t) => bytes.includes(t) || bytes.includes(Buffer.from(t, 'utf16le')))
+        ? [path.relative(estadoDaSessao().userData, caminho)]
+        : []
+    })
+  }
+
+  /**
+   * `felixo browser click`/`type`/`key` num guest de verdade, que os testes com fakes não alcançam: onde o clique
+   * cai (também com o canvas afastado e aproximado), a sessão curta, a confirmação de senha
+   * e cartão e o texto digitado fora do disco, da tela e da saída do comando.
+   */
+  async function agenteAgeNaPagina(paginaUrl) {
+    const passo = 'L19 Página Web: o agente clica e digita'
+    // Trechos que não aparecem em mais nada: a busca no fim é por eles.
+    const TEXTOS = { nome: 'texto-comum-7431', senha: 'SenhaCanario-9182', cartao: '4111222233334444' }
+    const url = `${paginaUrl}formulario`
+    // Junta tudo antes de falhar: uma rodada mostra o conjunto.
+    const achados = []
+    const conferir = (condicao, mensagem, detalhe) => {
+      if (!condicao) achados.push(`${mensagem} ${detalhe === undefined ? '' : JSON.stringify(detalhe)}`)
+    }
+    const errosDoRenderer = []
+    const anotarConsole = (msg) => { if (msg.type() === 'error') errosDoRenderer.push(msg.text()) }
+    const anotarErro = (error) => errosDoRenderer.push(String(error.message ?? error))
+    page.on('console', anotarConsole)
+    page.on('pageerror', anotarErro)
+
+    const cartaoDeAcao = page.locator('[data-felixo-agent-webpage-act]')
+    const cartaoDeOlhar = page.locator('[data-felixo-agent-webpage-inspect]')
+    const faixaDaSessao = blocoWeb().locator('[data-felixo-agent-act-session]')
+    const naPagina = (codigo) => page.evaluate(({ id, codigo }) =>
+      document.querySelector(`.react-flow__node[data-id="${id}"] webview`).executeJavaScript(codigo), { id: WEBPAGE_ID, codigo })
+    const valorDe = (campo) => naPagina(`document.getElementById('${campo}').value`)
+    const saidas = []
+
+    async function ate(ler, pronto) {
+      const limite = Date.now() + 5000
+      let valor = await ler()
+      while (!pronto(valor) && Date.now() < limite) {
+        await pausa(100)
+        valor = await ler()
+      }
+      return valor
+    }
+
+    /** Um `felixo browser`; `botao` é o que a pessoa clica no cartão (sem ele, a sessão atende sozinha). */
+    async function agir(verbo, argumentos, botao, cartao = cartaoDeAcao, antesDeDecidir = undefined) {
+      const resposta = felixo(['browser', verbo, WEBPAGE_ID, ...argumentos, '--json'])
+      let textoDoCartao = null
+      if (botao) {
+        await cartao.waitFor({ state: 'visible', timeout }).catch(() => falhar(passo, `o cartão do "${verbo}" não apareceu`, achados))
+        textoDoCartao = await cartao.textContent()
+        await antesDeDecidir?.()
+        await cartao.getByRole('button', { name: botao }).click({ timeout })
+      }
+      const { codigo, stdout } = await resposta
+      saidas.push(stdout)
+      if (botao) await cartao.waitFor({ state: 'detached', timeout })
+      try {
+        return { codigo, textoDoCartao, ...JSON.parse(stdout) }
+      } catch {
+        return falhar(passo, `o "${verbo}" não devolveu JSON`, { codigo, stdout, achados })
+      }
+    }
+
+    const centros = {}
+    /** Clica no centro que o "read" indicou e confere onde a página recebeu o clique. */
+    async function clicar(campo, momento, botao) {
+      await naPagina('window.toques.length = 0; document.activeElement?.blur()')
+      const { x, y } = centros[campo]
+      const resultado = await agir('click', [String(x), String(y)], botao)
+      const toques = await ate(() => naPagina('window.toques'), (lista) => lista.length > 0)
+      const [id, px, py] = toques[0] ?? []
+      const zoom = await page.locator('.felixo-zoom-pill-value').textContent()
+      conferir(
+        resultado.codigo === 0 && id === campo && Math.abs(px - x) <= 1 && Math.abs(py - y) <= 1,
+        `o clique em ${campo} (${momento}, zoom ${zoom}) não caiu onde o read indica`,
+        { pedido: [x, y], recebido: toques[0] ?? null, codigo: resultado.codigo },
+      )
+    }
+
+    async function zoom(botao, vezes) {
+      for (let vez = 0; vez < vezes; vez += 1) {
+        await page.locator(`.felixo-zoom-pill button[aria-label="${botao}"]`).click()
+        await pausa(300)
+      }
+    }
+
+    try {
+      await focar(WEBPAGE_TITLE)
+      const barra = blocoWeb().getByRole('textbox', { name: 'Endereço da página' })
+      await barra.fill(url)
+      await barra.press('Enter')
+      await esperar(passo, 'o formulário carregar no webview', async ({ id, url }) => {
+        const webview = document.querySelector(`.react-flow__node[data-id="${id}"] webview`)
+        try {
+          return webview.getURL() === url && (await webview.executeJavaScript('Array.isArray(window.toques)')) === true
+        } catch {
+          return false
+        }
+      }, { id: WEBPAGE_ID, url })
+
+      const leitura = await agir('read', [], 'Permitir', cartaoDeOlhar)
+      const achar = (teste) => {
+        const retangulo = leitura.elementos?.find(teste)?.retangulo
+        if (!retangulo) falhar(passo, 'o read não trouxe os três campos', leitura)
+        return { x: Math.round(retangulo.x + retangulo.largura / 2), y: Math.round(retangulo.y + retangulo.altura / 2) }
+      }
+      centros.nome = achar((item) => item.nome === 'Nome')
+      centros.senha = achar((item) => item.tipo === 'password')
+      centros.cartao = achar((item) => item.sensivel && item.tipo !== 'password')
+
+      // A sessão começa no cartão; antes disso não há faixa.
+      conferir(await faixaDaSessao.count() === 0, 'a faixa apareceu antes de a pessoa permitir')
+      const altura = await naPagina('window.innerHeight')
+      await clicar('nome', 'abrindo a sessão', 'Permitir por 5 min')
+      await faixaDaSessao.waitFor({ state: 'visible', timeout }).catch(() => falhar(passo, 'a faixa da sessão não apareceu', achados))
+      const contagem = await faixaDaSessao.textContent()
+      conferir(/por [45]:\d\d/.test(contagem), 'a faixa não mostra a contagem', contagem)
+      conferir((await ate(() => faixaDaSessao.textContent(), (texto) => texto !== contagem)) !== contagem, 'a contagem não anda', contagem)
+      const alturaNaSessao = await naPagina('window.innerHeight')
+      conferir(alturaNaSessao === altura, 'a faixa mudou o tamanho da página: o read feito antes deixa de valer', { antes: altura, depois: alturaNaSessao })
+
+      // Campo comum: dentro da sessão não há cartão.
+      await clicar('nome', 'na sessão')
+      const comum = await agir('type', [TEXTOS.nome])
+      conferir(comum.codigo === 0 && comum.caracteres === TEXTOS.nome.length, 'digitar no campo comum falhou', comum)
+      conferir((await ate(() => valorDe('nome'), Boolean)) === TEXTOS.nome, 'o texto não chegou ao campo comum')
+
+      // Senha: cada digitação pede a sua confirmação, também dentro da sessão.
+      await clicar('senha', 'na sessão')
+      const recusada = await agir('type', [TEXTOS.senha], 'Recusar')
+      conferir(recusada.codigo === 3 && (await valorDe('senha')) === '', 'a senha recusada foi digitada', recusada)
+      const confirmada = await agir('type', [TEXTOS.senha], 'Confirmar neste campo', cartaoDeAcao, async () => {
+        conferir((await valorDe('senha')) === '', 'a senha foi digitada antes da confirmação')
+      })
+      conferir(!confirmada.textoDoCartao?.includes(TEXTOS.senha), 'o cartão mostrou a senha', confirmada.textoDoCartao)
+      conferir(confirmada.codigo === 0 && confirmada.campoSensivel === 'senha', 'a confirmação da senha falhou', confirmada)
+      conferir((await ate(() => valorDe('senha'), Boolean)) === TEXTOS.senha, 'o texto não chegou ao campo de senha')
+      const outraVez = await agir('type', ['x'], 'Recusar')
+      conferir(outraVez.codigo === 3, 'a segunda digitação na senha não pediu confirmação', outraVez)
+      const enter = await agir('key', ['Enter'], 'Recusar')
+      conferir(enter.codigo === 3, 'Enter no campo de senha não pediu confirmação', enter)
+
+      // Canvas afastado: o guest é desenhado pequeno, e o clique continua em pixels da página.
+      await zoom('Reduzir zoom', 3)
+      await clicar('cartao', 'canvas afastado')
+      const semCartao = await agir('type', [TEXTOS.cartao], 'Recusar')
+      conferir(semCartao.codigo === 3 && (await valorDe('cartao')) === '', 'o cartão recusado foi digitado', semCartao)
+      const comCartao = await agir('type', [TEXTOS.cartao], 'Confirmar neste campo')
+      conferir(comCartao.codigo === 0 && comCartao.campoSensivel === 'pagamento', 'a confirmação do cartão falhou', comCartao)
+      conferir((await ate(() => valorDe('cartao'), Boolean)) === TEXTOS.cartao, 'o texto não chegou ao campo de cartão')
+      await zoom('Reduzir zoom', 5)
+      await clicar('nome', 'canvas bem afastado')
+      await clicar('cartao', 'canvas bem afastado')
+      await zoom('Aumentar zoom', 10)
+      await clicar('senha', 'canvas aproximado')
+      // Sem passo com o bloco fora da vista: o canvas o desmonta (onlyRenderVisibleElements) e a página recarrega.
+
+      // Pelo teclado: com o canvas aproximado, a lista Elementos pode cobrir o rodapé do bloco.
+      await faixaDaSessao.getByRole('button', { name: 'Encerrar agora' }).evaluate((botao) => botao.focus({ preventScroll: true }))
+      await page.keyboard.press('Enter')
+      await faixaDaSessao.waitFor({ state: 'detached', timeout }).catch(() => conferir(false, 'a faixa não saiu ao encerrar'))
+      await naPagina('window.toques.length = 0')
+      const depois = await agir('click', [String(centros.nome.x), String(centros.nome.y)], 'Recusar')
+      conferir(depois.codigo === 3 && (await naPagina('window.toques.length')) === 0, 'depois de encerrar, o clique não pediu o cartão', depois)
+
+      // O texto digitado não sobra em lugar nenhum: saída do comando, tela do app e disco do perfil.
+      const textos = Object.values(TEXTOS)
+      conferir(!textos.some((t) => saidas.join('').includes(t)), 'o texto digitado voltou na saída do felixo')
+      conferir(!textos.some((t) => errosDoRenderer.join('').includes(t)), 'o texto digitado foi ao console')
+      const naTela = await page.content()
+      conferir(!textos.some((t) => naTela.includes(t)), 'o texto digitado está na tela do app')
+      const noDisco = arquivosComTexto(estadoDaSessao().userData, textos)
+      conferir(noDisco.length === 0, 'o texto digitado está no disco do perfil', noDisco)
+      conferir(errosDoRenderer.length === 0, 'erro no console do renderer', errosDoRenderer.slice(0, 5))
+    } finally {
+      page.off('console', anotarConsole)
+      page.off('pageerror', anotarErro)
+    }
+    exigir(achados.length === 0, passo, achados.join(' | '))
+  }
+
   // --- passos: "Centralizar ao clicar" da lista Elementos --------------------
 
   /** Distância (px de tela) entre o centro do bloco e o da área livre, que exclui sidebar, Elementos e gaveta. */
@@ -1525,7 +1840,9 @@ function criarSessaoDeLinks(deps) {
       await pedidoDeAgenteNoChat()
       await elementosCentraliza()
       await agenteOlhaAPagina(pagina.url)
-      log('L0–L17 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, pergunta com o menu aberto, toque), Página Web, pedido de agente (canvas e chat) centralizar pela lista e captura/leitura pelo agente')
+      await paginaWebRotuloDoPerfil(pagina.url)
+      await agenteAgeNaPagina(pagina.url)
+      log('L0–L19 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, pergunta com o menu aberto, toque), Página Web, pedido de agente (canvas e chat), centralizar pela lista, captura e leitura pelo agente, perfil no menu, clique e digitação do agente')
     } finally {
       await pagina.fechar()
     }

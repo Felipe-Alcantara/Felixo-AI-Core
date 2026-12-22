@@ -453,7 +453,7 @@ async function checarMiniMap(page) {
   await esperar(page, (e) => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(document.querySelector('.react-flow__viewport')).transform); const [, , , , x, y] = m[1].split(',').map(Number); return x !== e.x || y !== e.y }, meio, 'arrastar o Mini Map não deslocou o canvas')
 }
 
-/** Inspector Elementos: envio em massa, reordenar por Alt+setas e Shift+setas global. */
+/** Inspector Elementos: envio em massa, reordenar por Alt+setas, Shift+setas global e ir à Página Web em janela pequena. */
 async function checarInspectorElementos(page) {
   await prepararCenario(page)
   // Aberto: o puck só existe recolhido.
@@ -515,6 +515,62 @@ async function checarInspectorElementos(page) {
     const atual = [...ul.querySelectorAll('[data-element-row]')].map((li) => li.innerText.replace(/\s+/g, ' ').replace(/^\d+ /, '').trim().slice(0, 30))
     return atual.join('|') !== ant.join('|') && atual[0] === ant[0] && atual[1] === ant[1]
   }, aposAlt, 'Shift+↓ não moveu o cursor para outra linha (o Alt+↓ seguinte mexeu na mesma)')
+
+  await irAPaginaWebEmJanelaPequena(page)
+}
+
+// Roda no navegador: a Página Web da fixture contra a área livre (sem a sidebar, o topo, a lista e a barra de status).
+function medirPaginaWebNaAreaLivre() {
+  const caixa = (seletor) => document.querySelector(seletor)?.getBoundingClientRect()
+  const sidebar = document.querySelector('.felixo-sidebar-content')?.getAttribute('aria-hidden') === 'true' ? null : caixa('.felixo-workbench-sidebar')
+  const lista = caixa('.felixo-elements-inspector.felixo-anim-corner-dock-expanded')
+  const topo = caixa('.felixo-canvas-topbar')
+  const status = caixa('.felixo-canvas-statusbar')
+  const bloco = caixa('.react-flow__node[data-id="sob-web"]')
+  if (!sidebar || !lista || !topo || !status || !bloco) {
+    return { ok: false, achou: { sidebar: Boolean(sidebar), lista: Boolean(lista), topo: Boolean(topo), status: Boolean(status), bloco: Boolean(bloco) } }
+  }
+  const lados = (r) => ({ left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom) })
+  const livre = { left: sidebar.right, top: topo.bottom, right: lista.left, bottom: status.top }
+  const inteiro = bloco.left >= livre.left - 1 && bloco.top >= livre.top - 1 && bloco.right <= livre.right + 1 && bloco.bottom <= livre.bottom + 1
+  // Centralizado prova que a câmera foi até o bloco: a vista de partida também pode tê-lo inteiro na área livre.
+  const centrado =
+    Math.abs(bloco.left + bloco.right - livre.left - livre.right) <= 8 && Math.abs(bloco.top + bloco.bottom - livre.top - livre.bottom) <= 8
+  return { ok: inteiro && centrado, inteiro, centrado, bloco: lados(bloco), livre: lados(livre) }
+}
+
+/**
+ * Ir à Página Web pela lista numa janela pequena (1008x655, a da CI do Windows), com a sidebar e a lista abertas: o zoom
+ * encolhe e o bloco inteiro, com a barra de endereço e os botões, fica no centro da área livre.
+ */
+async function irAPaginaWebEmJanelaPequena(page) {
+  await prepararCenario(page)
+  const interruptor = page.locator('button[aria-label="Centralizar ao clicar"]')
+  const centraliza = async () => (await interruptor.getAttribute('aria-pressed')) === 'true'
+  try {
+    await page.setViewportSize({ width: 1008, height: 655 })
+    await page.waitForFunction(() => window.innerWidth === 1008, null, { timeout: TIMEOUT_MS, polling: POLLING_MS })
+    if (!(await page.locator('.felixo-elements-inspector.felixo-anim-corner-dock-expanded').count())) {
+      await exigirClique(page, 'body', /^Abrir elementos$/, 'abrir a lista Elementos')
+    }
+    // As superfícies se acomodam à largura nova antes de a câmera medir a área.
+    await page.waitForTimeout(400)
+    if (!(await centraliza())) await interruptor.dispatchEvent('click')
+    await esperar(page, () => document.querySelector('button[aria-label="Centralizar ao clicar"]')?.getAttribute('aria-pressed') === 'true', null, '"Centralizar ao clicar" não ligou')
+    await exigirClique(page, '[data-terminals-dock]', /^Web sobreposição$/, 'a Página Web na lista Elementos')
+
+    const fim = Date.now() + TIMEOUT_MS
+    let medida = await page.evaluate(medirPaginaWebNaAreaLivre)
+    while (!medida.ok && Date.now() < fim) {
+      await page.waitForTimeout(POLLING_MS)
+      medida = await page.evaluate(medirPaginaWebNaAreaLivre)
+    }
+    if (!medida.ok) falhar('em 1008x655 a Página Web focada pela lista não ficou inteira no centro da área livre', medida)
+  } finally {
+    // A escolha fica gravada no perfil: desliga para os checks seguintes.
+    if (await centraliza().catch(() => false)) await interruptor.dispatchEvent('click').catch(() => {})
+    await page.setViewportSize({ width: 1280, height: 800 }).catch(() => {})
+  }
 }
 
 /**

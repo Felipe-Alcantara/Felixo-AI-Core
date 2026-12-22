@@ -24,6 +24,29 @@ const pergunta: CanvasAgentQuestion = {
   origem: '/projeto',
 }
 
+describe('App: pergunta rápida', () => {
+  afterEach(() => cleanup())
+
+  it('chamada de fora com o chat na tela volta ao canvas, onde a caixa mora', async () => {
+    let chamar: () => void = () => {}
+    ;(window as unknown as { felixo: unknown }).felixo = {
+      quickQuestion: {
+        onOpen: (callback: typeof chamar) => {
+          chamar = callback
+          return () => {}
+        },
+      },
+    }
+
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir o chat' }))
+    await screen.findByRole('textbox', { name: 'Mensagem' })
+    await act(async () => chamar())
+
+    expect(await screen.findByRole('button', { name: 'Abrir o chat' })).toBeTruthy()
+  })
+})
+
 describe('App: pergunta de agente', () => {
   afterEach(() => cleanup())
 

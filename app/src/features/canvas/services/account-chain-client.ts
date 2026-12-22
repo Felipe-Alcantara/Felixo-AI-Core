@@ -314,10 +314,13 @@ export function createAccountChainStore(bridge: AccountChainBridge | null) {
         return { ok: false, message: MAIN_UNREACHABLE_MESSAGE }
       }
     },
-    /** Some a faixa da detecção de uma sessão (a pessoa já agiu sobre ela). */
-    clearDetection(sessionId: string) {
+    /**
+     * Some a faixa da detecção de uma sessão (a pessoa já agiu sobre ela). Com `detectionId`, só a
+     * faixa em que ela clicou: o que o main publicou por causa do clique chega antes da resposta.
+     */
+    clearDetection(sessionId: string, detectionId?: string) {
       const detection = snapshot.detections[sessionId]
-      if (!detection) return
+      if (!detection || (detectionId && detection.id !== detectionId)) return
       dismissedDetectionIds.add(detection.id)
       // Melhor esforço: sem a resposta, a faixa ainda some aqui; só voltaria num reload.
       void Promise.resolve()
@@ -442,7 +445,11 @@ export async function confirmChainLaunch(
         },
       }
     }
-    const message = confirmErrorText(result.code, result.message)
+    // Aqui (configurador e fila) não há lista de contas na tela, só a frase da conta: o texto do diálogo não serve.
+    const message =
+      result.code === 'SUPERSEDED'
+        ? 'A conta que a cadeia escolhe mudou. Confira a conta mostrada e clique de novo.'
+        : confirmErrorText(result.code, result.message)
     if ('proposal' in result && result.proposal) {
       const summary = chainLaunchSummary(result.proposal)
       return {

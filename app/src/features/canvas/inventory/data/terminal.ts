@@ -3,6 +3,7 @@ import type { InventoryElement } from '../canvas-inventory-types'
 const SMOKE = 'scripts/canvas-smoke.cjs'
 const SMOKE_CONTAS = 'scripts/canvas-smoke-contas.cjs'
 const SMOKE_PROMPTS = 'scripts/canvas-smoke-prompts.cjs'
+const SMOKE_DIALOGOS = 'scripts/canvas-smoke-dialogos.cjs'
 const SMOKE_LINKS = 'scripts/canvas-smoke-links.cjs'
 const SMOKE_GAVETA = 'scripts/canvas-smoke-gaveta.cjs'
 const SMOKE_TUTORIAL = 'scripts/canvas-smoke-onboarding.cjs'
@@ -514,14 +515,9 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'electron/services/pty-output-archive.test.cjs' },
       { file: 'electron/services/pty-ipc-handlers.test.cjs' },
       { file: 'src/features/canvas/components/TerminalArchivePanel.test.tsx' },
+      { file: SMOKE_DIALOGOS, check: 'checarHistoricoArquivado' },
     ],
-    gaps: [
-      {
-        what: 'O painel é testado com o xterm e a ponte simulados (abrir pela cauda, Carregar mais até o começo, falha de leitura, Voltar ao terminal) e a gaveta o monta e o fecha; o xterm de verdade renderizando uma saída acima de 256 KB num PTY real só foi visto no app isolado (devtools).',
-        risk: 'baixo',
-        task: '42291f95-497e-81b6-b811-f52c43831eb6',
-      },
-    ],
+    gaps: [],
     overlap: 'Absoluto (inset-0, z-10) dentro da área do terminal na gaveta, por cima do xterm, da barra de rolagem do agente e da Leitura; o xterm vivo fica por baixo, inert e do mesmo tamanho (a CLI não redesenha).',
   },
   {
@@ -530,14 +526,14 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'terminal',
     owner: 'src/features/canvas/terminal/terminal-agent-scrollbar.ts',
     states: {
-      normal: 'Faixa de 14 px na borda direita do xterm (o espaço que o encaixe já reserva para a barra nativa), com o Claude ou o Codex vivo na tela alternativa. Vive no elemento do xterm: aparece na gaveta, na janela solta e no picture-in-picture. data-position diz o que a tela permite saber: end (puxador embaixo), middle (no centro, com a dica de que o ponto exato não é informado), start (em cima) e all (a conversa inteira cabe na tela; o puxador ocupa a trilha).',
+      normal: 'Faixa de 14 px na borda direita do xterm (o espaço que o encaixe já reserva para a barra nativa), com o Claude ou o Codex vivo na tela alternativa. Vive no elemento do xterm: aparece na gaveta, na janela solta e no picture-in-picture. data-position diz o que a tela permite saber: end (puxador embaixo), middle (no ponto estimado pelo arquivo da sessão do Claude, com a dica "Cerca de N% da conversa"; sem arquivo ou sem trecho, e no Codex, no centro, com a dica de que o ponto exato não é informado), start (em cima) e all (a conversa inteira cabe na tela; o puxador ocupa a trilha).',
       success: 'Gestos (elemento criado pelo store, fora do JSX). Arrastar o puxador: um evento da roda do mouse (SGR 64/65) por pixel, pelo input do xterm; encostar em cima manda Ctrl+Home e embaixo, Ctrl+End; ao soltar, o puxador volta para onde a tela diz que a conversa está. Clicar na trilha: PageUp ou PageDown (meia página) na direção do ponteiro; segurar repete até o puxador chegar nele. O gesto não vira clique na CLI nem seleção, o foco volta ao terminal, e a roda sobre a barra segue para a CLI.',
       error: 'Sem falha própria: se a CLI mudar as teclas, o gesto não faz nada e não avisa. Com o mouse da CLI desligado, só as pontas e a trilha rolam.',
       disabled: 'Oculta fora da tela alternativa (modo clássico do Claude, onde vale a barra do xterm), com o processo encerrado e inexistente em outra CLI. Com a aba Leitura à frente fica coberta por ela.',
     },
     controls: [],
-    persistence: ['nenhuma (o estado vem da tela da CLI)'],
-    ipc: ['pty:write'],
+    persistence: ['nenhuma (o estado vem da tela da CLI e do arquivo da sessão do Claude, só lido)'],
+    ipc: ['pty:write', 'pty:read-conversation'],
     dependsOn: ['terminal-agent-scrollbar', 'TerminalSessionStore.bindScrollbar', 'FitAddon (reserva os 14 px)'],
     tests: [{ file: 'src/features/canvas/terminal/terminal-agent-scrollbar.test.ts' }],
     gaps: [
@@ -547,7 +543,7 @@ export const terminalSurfaces: InventoryElement[] = [
         task: '3db91f95-497e-8136-b7b0-cef894567cda',
       },
     ],
-    overlap: 'Absoluta na borda direita do elemento do xterm (z-12, acima da barra nativa, z-11); a Leitura, absoluta por cima do terminal, a cobre quando está à frente.',
+    overlap: 'Absoluta na borda direita do elemento do xterm (z-12); enquanto está à vista, a barra nativa do xterm é escondida. A Leitura, absoluta por cima do terminal, a cobre quando está à frente.',
   },
   {
     id: 'terminal-search',
@@ -837,9 +833,10 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'aria-label="Adicionar à fila de terminais"',
         kind: 'button',
-        effect: 'queueCurrent: prepareForLaunch({ confirmChain: false }) e savePreferences, depois empilha buildOptions na fila local do menu e limpa o nome. Com "Automática (cadeia)", o item guarda a proposta da prévia (vale 30 min) sem confirmar, a fila mostra "Automática (cadeia): Vai abrir na conta …" e uma prévia nova é pedida para o próximo item (a do item fica com ele, não é descartada).',
+        effect: 'queueCurrent: prepareForLaunch({ confirmChain: false }) e savePreferences, depois empilha buildOptions na fila local do menu e limpa o nome. Com "Automática (cadeia)", o item guarda a proposta da prévia (vale 30 min) sem confirmar, a fila mostra "Automática (cadeia): A cadeia vai usar: …" e uma prévia nova é pedida para o próximo item (a do item fica com ele, não é descartada).',
         failure: 'Configuração inválida não enfileira (erro nos campos). Com "Automática (cadeia)" ainda sem conta mostrada, não enfileira ("A cadeia ainda está escolhendo a conta.").',
         disabledWhen: 'launching ou accountSelectionIssue',
+        test: { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       },
       {
         locator: 'Abrir como time (4 agentes)',
@@ -861,13 +858,15 @@ export const terminalSurfaces: InventoryElement[] = [
         kind: 'button',
         effect: 'Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview).',
         failure: 'Sem falha própria.',
+        test: { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       },
       {
-        locator: 'Iniciar {queue.length} terminais',
+        locator: "Iniciar {queue.length} {queue.length === 1 ? 'terminal' : 'terminais'}",
         kind: 'button',
         effect: 'startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout.',
         failure: 'Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco.',
         disabledWhen: 'launching; some com a fila vazia',
+        test: { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       },
     ],
     persistence: [
@@ -882,14 +881,9 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       { file: SMOKE_TUTORIAL, check: 'criarCenariosDoTutorial' },
       { file: 'src/features/canvas/components/TerminalMenu.test.tsx' },
+      { file: SMOKE_DIALOGOS, check: 'checarDescarteDasPrevias' },
     ],
-    gaps: [
-      {
-        what: 'A fila (adicionar, renomear, remover, esvaziar, iniciar N) é exercitada; o descarte das propostas da cadeia dos itens que saem da fila (Remover, Esvaziar) e o Iniciar com itens "Automática (cadeia)" não têm teste.',
-        risk: 'baixo',
-        task: '42291f95-497e-81b6-b811-f52c43831eb6',
-      },
-    ],
+    gaps: [],
     overlap: 'Dentro da sidebar (z 26); o flyout é inline (empurra a seção Criar, não flutua). Os menus do FelixoSelect abrem em portal z 1000.',
   },
   {
@@ -1154,6 +1148,7 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       { file: 'src/features/canvas/components/AgentConfigFields.test.tsx' },
       { file: 'src/features/canvas/components/AgentConfigFields.cadeia.test.tsx' },
+      { file: SMOKE_DIALOGOS, check: 'checarDescarteDasPrevias' },
     ],
     gaps: [
       {
@@ -1476,14 +1471,9 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: SMOKE, check: 'checarElementosAbertosEmViewportsCriticos' },
       { file: SMOKE_TUTORIAL, check: 'criarCenariosDoTutorial' },
       { file: 'src/features/canvas/components/HandoffDialog.test.tsx' },
+      { file: SMOKE_DIALOGOS, check: 'checarPassagemPontaAPonta' },
     ],
-    gaps: [
-      {
-        what: 'Confirmar, Cancelar, o ×, Esc, o erro de criação e o registro da troca por motivo detectado são testados; o bloco novo e o PTY nascendo ponta a ponta (a criação é um callback no teste) só aparecem num app rodando.',
-        risk: 'baixo',
-        task: '42291f95-497e-81b6-b811-f52c43831eb6',
-      },
-    ],
+    gaps: [],
     overlap: 'fixed inset-0 z-60 (nokey), fundo bg-black/60; prende o Tab e fica por cima do tour (verificado no smoke). Redimensionável (max-w-md, max-h 100dvh − 2rem). A pergunta de agente (z 65) abre por cima dele e fica com o teclado.',
   },
   {
@@ -1614,11 +1604,13 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'electron/services/account-chain-ipc-handlers.test.cjs' },
       { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       { file: 'src/features/canvas/components/AccountSwitchDialog.test.tsx' },
+      { file: SMOKE_DIALOGOS, check: 'checarSegundoHorario' },
+      { file: SMOKE_DIALOGOS, check: 'checarCancelarContinuacao' },
     ],
     gaps: [
       {
-        what: 'Todos os botões, a caixa "Yolo no bloco novo" (destino de outro provedor), o reconhecimento da origem ativa e "Cancelar a continuação automática" são clicados em teste; ficam sem teste a faixa "Possível limite… Tratar como limite?" (TerminalNode), "Configurar cadeia" com o painel Limites e uso já aberto (trocar para a aba Cadeia e levar o foco) e o segundo horário da espera.',
-        risk: 'médio',
+        what: 'O estado sem conta apta ("Configurar cadeia", "Conferir login de novo") só tem teste de componente, sem check de smoke: o processo principal só abre diálogo de proposta com ao menos uma conta apta (sem destino o registro vira no_candidate, que não vira faixa com "Ver opções"). "Configurar cadeia" hoje abre Configurações → Contas e limites; a aba Cadeia do painel Limites e uso não existe mais.',
+        risk: 'baixo',
         task: '42291f95-497e-81b6-b811-f52c43831eb6',
       },
       {
@@ -1845,7 +1837,7 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'Fechar lista',
         kind: 'button',
-        effect: 'Fecha a lista sem gravar nada; a faixa e o bloco seguem como estavam.',
+        effect: 'Fecha a lista sem gravar nada, devolve o foco a quem a abriu; a faixa e o bloco seguem como estavam.',
         failure: 'Sem falha própria.',
       },
     ],
@@ -1866,14 +1858,9 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/services/agent-session-list.test.ts' },
       { file: 'electron/services/agent-session-discovery.test.cjs' },
       { file: 'electron/services/pty-ipc-handlers.test.cjs' },
+      { file: 'scripts/canvas-smoke-conversas.cjs', check: 'checarListaDeConversas' },
     ],
-    gaps: [
-      {
-        what: 'Nenhum smoke abre a lista nem escolhe uma conversa (cartão ou gaveta); a conferência visual não foi feita.',
-        risk: 'médio',
-        task: '3eb91f95-497e-811b-8eb0-e620c6f37e21',
-      },
-    ],
+    gaps: [],
     overlap: 'Sem camada própria: abre dentro da faixa de retomada, no fluxo do conteúdo do cartão ou da gaveta.',
   },
   {

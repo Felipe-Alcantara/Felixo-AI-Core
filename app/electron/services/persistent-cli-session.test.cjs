@@ -237,7 +237,7 @@ function permissionHarness(t, options = {}) {
     permission: { title: 'O Codex quer rodar um comando', detail: 'Comando: rm -rf build', denyInput: 'NEGA\n' },
   }
   const exit = () => children.at(-1).emit('close', 1, null)
-  return { manager, writes, events, send, emit, exit, permission, advance: (ms) => (clock += ms) }
+  return { manager, writes, events, children, send, emit, exit, permission, advance: (ms) => (clock += ms) }
 }
 
 test('ações sensíveis: com a opção, o pedido da CLI espera o sim no chat; o não chega à CLI', async (t) => {
@@ -392,6 +392,23 @@ for (const { nome, parseLine, pedido, sim } of PEDIDOS_DOS_ADAPTADORES) {
   })
 }
 
+test('processo parado que só fecha depois não vira erro nem texto no pedido seguinte', async (t) => {
+  const h = permissionHarness(t)
+  h.send(false)
+  h.manager.closePersistentSession('thread-1')
+  h.send(false)
+
+  // No Windows o processo parado ainda escreve e só depois fecha, com o novo já aberto.
+  const antes = h.events.length
+  h.children[0].stdout.write(`${JSON.stringify({ type: 'text', text: 'resto do pedido parado' })}\n`)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(h.events.length, antes)
+  h.children[0].emit('close', null, 'SIGTERM')
+
+  assert.equal(h.children.length, 2)
+  assert.deepEqual(h.events.filter((event) => event.type === 'error'), [])
+})
+
 test('CLI que morre com pedido na tela leva o card junto', async (t) => {
   const h = permissionHarness(t)
   h.send(true)
@@ -483,7 +500,7 @@ test('custo do processo persistente: o total acumulado do Claude vira o custo de
   assert.deepEqual(custos, [0.05, 0.07])
 })
 
-test('Claude que só anuncia a sessão depois da primeira mensagem recebe o prompt mesmo sem saída nenhuma', (t) => {
+test('Claude recebe o prompt na abertura, sem esperar o anúncio da sessão, e uma vez só', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
   const { createPersistentCliSessionManager } = require('./persistent-cli-session.cjs')
   const claude = require('./adapters/claude-adapter.cjs')
@@ -506,10 +523,10 @@ test('Claude que só anuncia a sessão depois da primeira mensagem recebe o prom
   })
 
   assert.equal(resultado.ok, true, resultado.message)
-  assert.deepEqual(escritas.filter(Boolean), [])
+  assert.equal(JSON.parse(escritas[0]).message.content[0].text, 'Oi')
+  processo.stdout.write(`${JSON.stringify({ type: 'system', subtype: 'init', session_id: 'sessao-1' })}\n`)
   t.mock.timers.tick(5000)
-  assert.equal(JSON.parse(escritas.filter(Boolean)[0]).message.content[0].text, 'Oi')
-  assert.equal(escritas.filter(Boolean).length, 1)
+  assert.equal(escritas.length, 1)
 })
 
 test('recusa com motivo: vai ao registro e abre o turno seguinte com o motivo, sem encerrar a resposta antes', async (t) => {

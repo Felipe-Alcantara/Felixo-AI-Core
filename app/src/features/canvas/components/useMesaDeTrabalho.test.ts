@@ -2,7 +2,7 @@
 import { cleanup, renderHook } from '@testing-library/react'
 import type { Node } from '@xyflow/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { blocosForaDaMesa, painelDeBloco, useMesaDeTrabalho } from './useMesaDeTrabalho'
+import { blocosForaDaMesa, painelDeBloco, useFluxoDaMesa, useMesaDeTrabalho } from './useMesaDeTrabalho'
 
 const bloco = (id: string, type: string, data: Record<string, unknown> = {}, extra: Partial<Node> = {}): Node => ({
   id,
@@ -54,6 +54,22 @@ describe('mesa de trabalho no canvas', () => {
     rerender({ paneIds: ['n', 'p'], atuais: [nodes[1]] })
     expect(commit).toHaveBeenCalledWith({ type: 'empty', id: 'n', emptyId: expect.stringMatching(/^vazio:/) })
     expect(commit).toHaveBeenCalledTimes(1)
+  })
+
+  it('só o bloco fixado vai marcado ao React Flow, e é o mesmo objeto de um render para o outro', () => {
+    const nodes = [bloco('n', 'note'), bloco('o', 'note')]
+    const caixa = { onSelectionStart: vi.fn(), onSelectionEnd: vi.fn() }
+    const { result, rerender } = renderHook(({ fixados }) => useFluxoDaMesa(nodes, fixados, caixa), {
+      initialProps: { fixados: new Set(['n']) },
+    })
+    const [marcado, solto] = result.current.nodes
+    expect(marcado.dragging).toBe(true)
+    expect(solto).toBe(nodes[1])
+    expect(result.current.onSelectionStart).toBe(caixa.onSelectionStart)
+    rerender({ fixados: new Set(['n']) })
+    expect(result.current.nodes[0]).toBe(marcado)
+    rerender({ fixados: new Set() })
+    expect(result.current.nodes).toBe(nodes)
   })
 
   it('o clique no conteúdo da mesa não mexe na seleção do canvas', () => {

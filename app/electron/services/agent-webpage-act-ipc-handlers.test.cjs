@@ -39,7 +39,7 @@ function montar(extras = {}) {
   const clicar = () => repositorio.registrar('pagina-agir', { idDoElemento: 'w1', tipo: 'clicar', x: 10, y: 20 })
   const digitar = (texto = 'segredo-123') =>
     repositorio.registrar('pagina-agir', { idDoElemento: 'w1', tipo: 'digitar', texto })
-  return { controller, repositorio, clicar, digitar, chamadas, relogio }
+  return { controller, repositorio, clicar, digitar, chamadas, relogio, appPaths }
 }
 const aprovar = (p, extra = {}) => ({ id: p.id, aprovar: true, idDoElemento: 'w1', tipo: p.tipo, webContentsId: 7, ...extra })
 
@@ -83,6 +83,43 @@ test('encerrar na hora acaba a sessão e o pedido seguinte volta ao cartão', as
   assert.equal(controller.encerrarSessao('w1').encerrada, true)
   clicar()
   assert.equal(controller.listRequests().length, 1)
+})
+
+test('pedido sem resposta que venceu perde o texto do disco, com o app aberto ou na abertura seguinte', async () => {
+  const { controller, repositorio, digitar, relogio } = montar()
+  const aberto = digitar()
+  relogio.t += 60 * 60 * 1000
+  await controller.aoMudarAFila()
+  assert.equal(repositorio.ler(aberto.id).resultado.expirou, true)
+  assert.doesNotMatch(JSON.stringify(repositorio.ler(aberto.id)), /segredo-123/)
+  controller.pararDeObservarPedidos()
+
+  const depois = montar()
+  const fechado = depois.digitar()
+  depois.relogio.t += 60 * 60 * 1000
+  registerAgentWebpageActIpcHandlers({
+    getMainWindow: () => JANELA,
+    appPaths: depois.appPaths,
+    dependencies: { ipcMain: { handle() {} }, observeRequests: () => null, agora: () => depois.relogio.t },
+  })
+  assert.doesNotMatch(JSON.stringify(depois.repositorio.ler(fechado.id)), /segredo-123/)
+  depois.controller.pararDeObservarPedidos()
+})
+
+test('confirmar um campo sensível depois de encerrar digita uma vez e não reabre a sessão', async () => {
+  const { controller, digitar, repositorio } = montar({
+    agirNaPagina: async (args) =>
+      args.confirmouCampoSensivel
+        ? { ok: true, tipo: 'digitar', caracteres: args.texto.length, url: 'u' }
+        : { ok: false, precisaConfirmar: 'senha' },
+  })
+  const p = digitar()
+  await controller.decide(aprovar(p))
+  controller.encerrarSessao('w1')
+  await controller.decide(aprovar(p, { confirmarCampo: true }))
+  assert.equal(repositorio.ler(p.id).estado, 'aceito')
+  assert.deepEqual(controller.listSessions(), [])
+  controller.pararDeObservarPedidos()
 })
 
 test('recusar não abre sessão nem age', async () => {
@@ -148,6 +185,12 @@ test('classificarCampo: senha, cartão por autocomplete e por nomes comuns; camp
   assert.equal(classificarCampo({ tag: 'input', type: 'text', name: 'cardnumber' }), 'pagamento')
   assert.equal(classificarCampo({ tag: 'input', type: 'tel', placeholder: 'CVV' }), 'pagamento')
   assert.equal(classificarCampo({ tag: 'input', type: 'text', ariaLabel: 'Número do cartão' }), 'pagamento')
+  assert.equal(classificarCampo({ tag: 'input', type: 'text', name: 'creditCard' }), 'pagamento')
+  assert.equal(classificarCampo({ tag: 'input', type: 'tel', placeholder: 'Debit card' }), 'pagamento')
+  // O <label> do formulário conta no campo de texto; numa opção de escolha, não (o agente precisa ler o nome).
+  assert.equal(classificarCampo({ tag: 'input', type: 'text', id: 'f1', rotulo: 'Número do cartão' }), 'pagamento')
+  assert.equal(classificarCampo({ tag: 'input', type: '', id: 'f2', rotulo: 'Sua senha' }), 'senha')
+  assert.equal(classificarCampo({ tag: 'input', type: 'radio', id: 'f3', rotulo: 'Pagar com cartão' }), null)
   assert.equal(classificarCampo({ tag: 'input', type: 'text', name: 'email', autocomplete: 'email' }), null)
   assert.equal(classificarCampo({ tag: 'textarea', name: 'mensagem' }), null)
 })

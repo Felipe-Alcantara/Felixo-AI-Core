@@ -227,12 +227,6 @@ function createPersistentCliSessionManager({
         return { ok: false, message: 'Falha ao enviar prompt para a CLI persistente.' }
       }
 
-      // Quem só anuncia a sessão depois de receber algo pode não emitir nada antes:
-      // o prazo do envio conta desde já, não da primeira linha de saída.
-      if (adapter.initFollowsFirstMessage) {
-        scheduleDeferredPromptFallback(persistentSession, run)
-      }
-
       threadSession.hasStarted = true
       return { ok: true }
     } catch (error) {
@@ -387,6 +381,8 @@ function createPersistentCliSessionManager({
     const durationMs = Date.now() - (activeRun?.startedAt ?? Date.now())
 
     persistentSession.stdoutSummary.noteLine(line)
+    // Parado ou reiniciado: o que ainda sai antes de o processo morrer não vira evento.
+    if (persistentSession.closedByApp || stoppedSessions.has(threadId)) return
 
     const { cliEvent, parseError } = parseAdapterLine(adapter, line)
 
@@ -736,10 +732,13 @@ function createPersistentCliSessionManager({
       },
     })
 
-    if (stoppedSessions.delete(threadId)) {
+    // Encerrado pelo app (parar, reiniciar, trocar de conta): o fechamento chega depois, às vezes com a
+    // conversa já em outro processo, e não é falha do pedido novo.
+    if (persistentSession.closedByApp || stoppedSessions.has(threadId)) {
       clearPersistentRunTimer(activeRun)
       clearDeferredPromptFallback(activeRun)
       persistentSession.activeRun = null
+      if (!persistentCliSessions.has(threadId)) stoppedSessions.delete(threadId)
       return
     }
 
@@ -970,6 +969,7 @@ function createPersistentCliSessionManager({
       // recebe um erro espúrio segundos depois de a thread ter sido parada.
       clearDeferredPromptFallback(persistentSession.activeRun)
       persistentCliSessions.delete(threadId)
+      persistentSession.closedByApp = true
     }
 
     return cliManager.kill(threadId, options)

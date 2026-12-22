@@ -4,7 +4,10 @@ Cancelar uma instalação de CLI, ou deixar o tempo limite de 10 minutos acabar,
 encerrar **toda** a árvore do `npm` (npm → shell → script de pós-instalação → o que ele
 subiu), não só o `npm`. O PR #84 (`app/electron/core/process-tree.cjs`) corrigiu isso, e o
 mesmo cenário agora roda sempre no CI, dentro de `app/scripts/release-smoke.cjs`, contra o
-app empacotado nos três sistemas.
+app empacotado nos três sistemas. Depois dele, o CI roda o controle negativo (passo 2 abaixo):
+se matar só o npm não deixar órfão, o Release reprova, porque o "0 sobreviventes" não provaria
+nada. No relatório `release-smoke-*.json`, são os campos `installerKill` e
+`installerKillControl`.
 
 Este roteiro é para o que o CI não dá: **ver rodando numa máquina real**, com o app
 empacotado de verdade e a evidência de que nada sobrou. Ele usa o mesmo cenário

@@ -18,13 +18,20 @@
  */
 
 const { randomUUID } = require('node:crypto')
+const fs = require('node:fs')
 const http = require('node:http')
 const { conferirTemaClaro } = require('./canvas-smoke-tema-claro.cjs')
+const path = require('node:path')
+const { getProfileDir } = require('../electron/services/cli-account-profiles.cjs')
+const { statuslineFileId } = require('../electron/services/agent-usage-session-capture.cjs')
 
 const CONTA_A = 'Conta A'
 const CONTA_B = 'Conta B'
 const CONTA_CLAUDE = 'Conta Claude'
 const CONTA_OPENIA = 'Openia sem saldo'
+/** Sessão N (troca antecipada): a primeira é a conta do bloco; a segunda fica acima do limiar. */
+const CONTAS_DO_LIMIAR = ['Limiar A', 'Limiar B', 'Limiar C']
+const CONTA_CLAUDE_DO_LIMIAR = 'Limiar Claude'
 const CHAVE_INVENTADA = 'sk-or-v1-inventada-pelo-smoke'
 const SEM_CREDITO = 'A medição atual mostra a conta sem créditos.'
 const GATILHO_LIMITE = '__felixo_smoke_limite__'
@@ -68,7 +75,8 @@ async function ambienteDasContas() {
  *   checarMontagem: (page: import('playwright').Page) => Promise<void>,
  *   timeoutMs: number,
  *   log?: (message: string) => void,
- * }} deps
+ *   estadoDaSessao?: () => { userData: string },
+ * }} deps - `estadoDaSessao` só na sessão Q, que grava medições no perfil isolado.
  */
 function criarSessaoDaCadeia(deps) {
   const { page, checarMontagem } = deps
@@ -186,7 +194,9 @@ function criarSessaoDaCadeia(deps) {
   async function escolherNoSelect(nomeDoSelect, opcao) {
     const grupo = page.locator('[role="group"][aria-label="Configurar novo agente"]')
     await grupo.getByRole('combobox', { name: nomeDoSelect, exact: true }).click()
-    await page.getByRole('option', { name: opcao }).first().click()
+    // Ancorado no começo: o nome acessível leva a descrição, e "a conta apta" (da cadeia) casava com "Conta A".
+    const nome = opcao instanceof RegExp ? opcao : new RegExp(`^${opcao.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+    await page.getByRole('option', { name: nome }).first().click()
   }
 
   async function abrirConfiguracaoDoAgente() {
@@ -243,27 +253,35 @@ function criarSessaoDaCadeia(deps) {
     return criadas
   }
 
-  async function ligarEOrdenarCadeia() {
-    const passo = 'C2 cadeia'
-    await abrirCadeia(passo)
-    const toggle = page.getByRole('switch', { name: 'Cadeia de contas' })
-    exigir((await toggle.getAttribute('aria-checked')) === 'false', passo, 'a cadeia não começou desligada')
-    await toggle.focus()
+  async function ligarChave(passo, nome) {
+    await page.getByRole('switch', { name: nome, exact: true }).focus()
     await page.keyboard.press('Space')
-    await esperar(passo, 'a cadeia ligar pelo Espaço', () =>
-      document.querySelector('[role="switch"][aria-label="Cadeia de contas"]')?.getAttribute('aria-checked') === 'true')
-    const estrategia = (await page.getByRole('combobox', { name: 'Estratégia da cadeia' }).textContent())?.trim()
-    exigir(estrategia?.includes('Ordem manual'), passo, 'a cadeia ligada não começou em Ordem manual', estrategia)
+    await esperar(passo, `"${nome}" ligar pelo Espaço`, (rotulo) =>
+      document.querySelector(`[role="switch"][aria-label="${rotulo}"]`)?.getAttribute('aria-checked') === 'true', nome)
+  }
 
-    await esperar(passo, 'as duas contas aparecerem na ordem da cadeia', () =>
-      document.querySelectorAll('ol[aria-label="Ordem da cadeia de contas"] > li').length === 2)
-    for (let indice = 0; indice < 2; indice += 1) {
+  async function habilitarNaCadeia(passo, total) {
+    for (let indice = 0; indice < total; indice += 1) {
       const caixa = page.locator('ol[aria-label="Ordem da cadeia de contas"] > li').nth(indice).getByRole('checkbox', { name: 'Habilitada na cadeia' })
       await caixa.focus()
       await page.keyboard.press('Space')
       await esperar(passo, `a ${indice + 1}ª conta ficar habilitada`, (i) =>
         document.querySelectorAll('ol[aria-label="Ordem da cadeia de contas"] > li input[type="checkbox"]')[i]?.checked === true, indice)
     }
+  }
+
+  async function ligarEOrdenarCadeia() {
+    const passo = 'C2 cadeia'
+    await abrirCadeia(passo)
+    const toggle = page.getByRole('switch', { name: 'Cadeia de contas' })
+    exigir((await toggle.getAttribute('aria-checked')) === 'false', passo, 'a cadeia não começou desligada')
+    await ligarChave(passo, 'Cadeia de contas')
+    const estrategia = (await page.getByRole('combobox', { name: 'Estratégia da cadeia' }).textContent())?.trim()
+    exigir(estrategia?.includes('Ordem manual'), passo, 'a cadeia ligada não começou em Ordem manual', estrategia)
+
+    await esperar(passo, 'as duas contas aparecerem na ordem da cadeia', () =>
+      document.querySelectorAll('ol[aria-label="Ordem da cadeia de contas"] > li').length === 2)
+    await habilitarNaCadeia(passo, 2)
 
     const ordem = () => page.$$eval('ol[aria-label="Ordem da cadeia de contas"] > li', (items) =>
       items.map((item) => item.querySelector('.truncate')?.textContent?.trim() ?? ''))
@@ -352,7 +370,7 @@ function criarSessaoDaCadeia(deps) {
     await page.getByRole('button', { name: 'Configurar novo agente' }).click()
 
     // Se a faixa não vier, a falha diz onde parou: `detectadas` vazio com a frase em `terminais` é a vigia; sem a frase, o
-    // gatilho não chegou inteiro à CLI (automação); com `detectadas`, o main viu e a tela não mostrou.
+    // gatilho não chegou inteiro à CLI (automação) ou ela ainda ecoa o que veio antes; com `detectadas`, o main viu e a tela não mostrou.
     await page.evaluate(() => {
       window.__saidaDosTerminais = {}
       window.felixo.pty.onData(({ sessionId, data }) => {
@@ -456,7 +474,16 @@ function criarSessaoDaCadeia(deps) {
     await pausa(JANELA_DE_SILENCIO_MS)
     const depois = await contadores()
     exigir(depois.spawn === antes.spawn, passo, 'pedir a troca e fechar gerou pty:spawn', { antes, depois })
-    log('C6b o mesmo limite depois de "Agora não": faixa "você recusou a troca" sem proposta nem diálogo; [Trocar de conta] abre o diálogo e o Esc fecha sem pty:spawn: ok')
+    await page.getByRole('button', { name: /^Notificações/ }).click()
+    exigir(await page.locator('[role="status"]', { hasText: 'A cadeia tem uma proposta de troca.' }).count() === 0, passo, 'o limite recusado voltou às notificações')
+    await page.getByRole('button', { name: /^Notificações/ }).click()
+    // O "Agora não" do diálogo tira a faixa; o limite impresso outra vez a traz de volta, e "Dispensar" a fecha.
+    await digitarNoBloco(passo, bloco, GATILHO_LIMITE)
+    await bloco.locator('[data-terminal-chain-banner]', { hasText: 'você recusou a troca' }).waitFor({ state: 'visible', timeout })
+    await bloco.locator('[data-terminal-chain-banner]').getByRole('button', { name: 'Dispensar' }).focus()
+    await page.keyboard.press('Enter')
+    await bloco.locator('[data-terminal-chain-banner]').waitFor({ state: 'detached', timeout })
+    log('C6b o mesmo limite depois de "Agora não": faixa "você recusou a troca" sem proposta, diálogo nem item nas notificações; [Trocar de conta] abre o diálogo, o Esc fecha sem pty:spawn e [Dispensar] fecha a faixa: ok')
   }
 
   // Os dois botões de modo eram elementos diferentes, e o focado sumia na troca (o foco caía no body).
@@ -636,6 +663,204 @@ function criarSessaoDaCadeia(deps) {
     log('C8 aba Trocas mostra "bloco aberto" com motivo e horário: ok')
   }
 
+  // --- troca antecipada por limiar (sessão Q, perfil novo) -----------------
+
+  /** O `rate_limits` que o Codex grava no rollout da sessão: é dele que o "Atualizar" lê a medição. */
+  function gravarRolloutDoCodex(contaId, usado, resetAt) {
+    const pasta = path.join(getProfileDir(deps.estadoDaSessao().userData, 'codex', contaId), 'sessions')
+    fs.mkdirSync(pasta, { recursive: true })
+    const rateLimits = { primary: { used_percent: usado, window_minutes: 300, resets_at: resetAt } }
+    const evento = { timestamp: new Date().toISOString(), payload: { type: 'token_count', rate_limits: rateLimits } }
+    fs.writeFileSync(path.join(pasta, 'rollout-smoke.jsonl'), `${JSON.stringify(evento)}\n`)
+  }
+
+  /** A captura por terminal que o script da status line grava a cada resposta do Claude. */
+  function gravarStatuslineDoClaude(nodeId, usado, resetAt) {
+    const pasta = path.join(deps.estadoDaSessao().userData, 'claude-statusline', 'sessions')
+    fs.mkdirSync(pasta, { recursive: true })
+    const captura = { measuredAt: new Date().toISOString(), rateLimits: { five_hour: { used_percentage: usado, resets_at: resetAt } } }
+    fs.writeFileSync(path.join(pasta, `${statuslineFileId(`canvas:${nodeId}`)}.json`), JSON.stringify(captura))
+  }
+
+  const esperarMedicao = (passo, conta, usado) =>
+    esperar(passo, `a medição de ${usado}% da ${conta} ser gravada`, async ([nome, esperado]) => {
+      const painel = await window.felixo.agentUsage.list()
+      return (painel.accounts ?? []).some((item) => item.label === nome && item.latestSample?.metrics?.some((metric) => metric.used === esperado))
+    }, [conta, usado])
+
+  /** "Atualizar" do painel Limites e uso: como a pessoa mede a conta. */
+  async function medirPeloPainel(passo, conta, usado) {
+    await abrirLimitesEUso(passo)
+    await page.getByRole('tabpanel').getByRole('button', { name: 'Atualizar', exact: true }).click()
+    await esperarMedicao(passo, conta, usado)
+    await fecharPainel()
+  }
+
+  async function exigirSemProposta(passo, descricao) {
+    await pausa(JANELA_DE_SILENCIO_MS)
+    const propostas = await propostasDeTroca()
+    exigir(propostas.length === 0, passo, descricao, propostas.map((item) => item.reason))
+    const faixas = await page.locator('[data-terminal-chain-banner]', { hasText: 'acima do limiar da conta' }).allTextContents()
+    exigir(faixas.length === 0, passo, `${descricao} (faixa na tela)`, faixas)
+  }
+
+  /** A faixa da troca antecipada no bloco: texto, horário e só "Ver opções". */
+  async function exigirFaixaDoLimiar(passo, bloco, conta) {
+    await page.getByRole('button', { name: 'Enquadrar todos os blocos' }).dispatchEvent('click')
+    const faixa = bloco.locator('[data-terminal-chain-banner]', { hasText: `Uso acima do limiar da conta ${conta}` })
+    await faixa.waitFor({ state: 'visible', timeout })
+    const texto = (await faixa.textContent()) ?? ''
+    exigir(new RegExp(`Uso acima do limiar da conta ${conta} às \\d{2}:\\d{2}`).test(texto), passo, 'a faixa não diz o horário', texto)
+    const botoes = (await faixa.getByRole('button').allTextContents()).map((nome) => nome.trim())
+    exigir(JSON.stringify(botoes) === JSON.stringify(['Ver opções']), passo, 'a faixa devia ter só "Ver opções"', botoes)
+  }
+
+  async function abrirDialogoDoBloco(passo, bloco) {
+    // Pelo teclado, como no C6: o bloco pode ficar atrás da barra lateral.
+    await bloco.getByRole('button', { name: 'Ver opções' }).focus()
+    await page.keyboard.press('Enter')
+    const dialogo = page.getByRole('dialog')
+    await dialogo.waitFor({ state: 'visible', timeout })
+    return dialogo
+  }
+
+  async function agoraNaoPeloEsc(dialogo) {
+    await page.keyboard.press('Escape')
+    await dialogo.waitFor({ state: 'detached', timeout })
+  }
+
+  async function prepararLimiar() {
+    const passo = 'N1 contas e opção'
+    const ids = {}
+    for (const label of CONTAS_DO_LIMIAR) {
+      const criada = await page.evaluate((params) => window.felixo.cliAccounts.create(params), { providerId: 'codex', label })
+      exigir(criada?.ok === true, passo, `criar ${label} falhou`, criada)
+      ids[label] = criada.account.id
+    }
+    await abrirCadeia(passo)
+    await ligarChave(passo, 'Cadeia de contas')
+    await esperar(passo, 'as contas aparecerem na ordem da cadeia', (total) =>
+      document.querySelectorAll('ol[aria-label="Ordem da cadeia de contas"] > li').length === total, CONTAS_DO_LIMIAR.length)
+    await habilitarNaCadeia(passo, CONTAS_DO_LIMIAR.length)
+    const limiar = page.getByRole('spinbutton', { name: 'Limiar de uso em porcentagem' })
+    exigir(await limiar.isDisabled() && (await limiar.inputValue()) === '90', passo, 'o limiar não começou em 90 e travado')
+    await ligarChave(passo, 'Trocar antes do limite')
+    await esperar(passo, 'o campo do limiar destravar', () =>
+      document.querySelector('[aria-label="Limiar de uso em porcentagem"]')?.disabled === false)
+    await fecharConfiguracoes()
+    log('N1 cadeia e "Trocar antes do limite" ligadas pelo teclado; limiar começa em 90 e só destrava com a opção: ok')
+    return ids
+  }
+
+  async function abrirBlocoDoLimiar() {
+    const passo = 'N2 bloco Automática (cadeia)'
+    const conta = CONTAS_DO_LIMIAR[0]
+    await abrirConfiguracaoDoAgente()
+    await escolherNoSelect('Agente', 'Codex')
+    await escolherNoSelect('Conta', 'Automática (cadeia)')
+    await esperar(passo, `a prévia mostrar ${conta}`, (nome) =>
+      [...document.querySelectorAll('[role="group"][aria-label="Configurar novo agente"] [role="status"]')]
+        .some((el) => el.textContent?.includes(nome) && el.textContent.includes('Abrir confirma essa conta.')), conta)
+    const antes = await contadores()
+    await page.getByRole('button', { name: 'Abrir agente' }).click()
+    await esperarBloco(passo, `${conta} · cadeia`)
+    await exigirSpawns(passo, 'abrir o bloco da cadeia', antes.spawn + 1)
+    await page.getByRole('button', { name: 'Configurar novo agente' }).click()
+    return (await idsDosBlocos(`${conta} · cadeia`))[0]
+  }
+
+  async function checarTrocaAntecipada(ids, nodeId) {
+    const [contaA, contaB, contaC] = CONTAS_DO_LIMIAR
+    const bloco = nodePorId(nodeId)
+    const janela = Math.floor(Date.now() / 1000) + 3 * 3600
+
+    let passo = 'N3 abaixo do limiar'
+    gravarRolloutDoCodex(ids[contaB], 97, janela)
+    gravarRolloutDoCodex(ids[contaC], 10, janela)
+    gravarRolloutDoCodex(ids[contaA], 80, janela)
+    await medirPeloPainel(passo, contaA, 80)
+    await exigirSemProposta(passo, '80% com limiar de 90% gerou proposta')
+    await abrirCadeia(passo)
+    const limiar = page.getByRole('spinbutton', { name: 'Limiar de uso em porcentagem' })
+    await limiar.fill('75')
+    await limiar.press('Enter')
+    await esperar(passo, 'o limiar de 75% ser gravado', async () =>
+      (await window.felixo.accountChain.getState()).settings.proactiveThresholdPercent === 75)
+    await fecharConfiguracoes()
+    log('N3 conta em 80% com limiar de 90% não propõe; o limiar baixa para 75% pelo campo: ok')
+
+    passo = 'N4 faixa'
+    gravarRolloutDoCodex(ids[contaA], 81, janela)
+    await medirPeloPainel(passo, contaA, 81)
+    await exigirFaixaDoLimiar(passo, bloco, contaA)
+    const estado = await estadoDaCadeia()
+    exigir(estado.cooldowns.length === 0, passo, 'a troca antecipada pôs conta em espera', estado.cooldowns)
+    log(`N4 medir pelo painel acima do limiar: faixa "Uso acima do limiar da conta ${contaA} às HH:MM" só com [Ver opções], sem espera: ok`)
+
+    passo = 'N5 diálogo, Agora não e destino'
+    const antes = await contadores()
+    const dialogo = await abrirDialogoDoBloco(passo, bloco)
+    const destinos = await dialogo.getByRole('radiogroup', { name: 'Conta de destino' }).locator('label').allTextContents()
+    exigir(destinos.length === 2 && destinos[0].includes(contaC) && destinos[0].includes('Recomendada') && destinos[1].includes(contaB),
+      passo, 'a conta acima do limiar não ficou por último', destinos)
+    const antigo = (await dialogo.getByRole('region', { name: 'Terminal antigo' }).textContent()) ?? ''
+    exigir(antigo.includes('não será encerrado'), passo, 'o diálogo não fala do terminal antigo', antigo)
+    exigir(await dialogo.getByRole('button', { name: 'Não era limite' }).count() === 0, passo, 'a troca antecipada ofereceu "Não era limite"')
+    await agoraNaoPeloEsc(dialogo)
+    await exigirSemProposta(passo, 'a proposta continuou depois do "Agora não"')
+    gravarRolloutDoCodex(ids[contaA], 82, janela)
+    await medirPeloPainel(passo, contaA, 82)
+    await exigirSemProposta(passo, 'medir de novo na mesma janela trouxe outra proposta')
+    exigir((await contadores()).spawn === antes.spawn, passo, '"Agora não" abriu um terminal')
+    log(`N5 [Ver opções] abre o diálogo com ${contaC} recomendada e ${contaB} (acima do limiar) por último; "Agora não" silencia e medir de novo na mesma janela não propõe: ok`)
+
+    passo = 'N6 janela nova e terminal antigo trabalhando'
+    gravarRolloutDoCodex(ids[contaA], 83, janela + 5 * 3600)
+    await medirPeloPainel(passo, contaA, 83)
+    await exigirFaixaDoLimiar(passo, bloco, contaA)
+    const sessionId = (await propostasDeTroca())[0].sourceSessionId
+    // A CLI roteirizada ecoa o que recebe: é o terminal antigo imprimindo, como um agente no meio do trabalho.
+    await page.evaluate((id) => {
+      window.__felixoSmokeOcupado = setInterval(() => void window.felixo.pty.write({ sessionId: id, data: '.' }), 700)
+    }, sessionId)
+    try {
+      await pausa(6_000)
+      const aberto = await abrirDialogoDoBloco(passo, bloco)
+      // Mais que a janela de 5 s: o aviso tem de continuar enquanto a saída continua.
+      await pausa(11_000)
+      const secao = (await aberto.getByRole('region', { name: 'Terminal antigo' }).textContent()) ?? ''
+      exigir(secao.includes('ainda está produzindo saída'), passo, 'o terminal antigo trabalha e o diálogo não avisa', secao)
+      const confirmar = aberto.getByRole('button', { name: `Abrir bloco novo em ${contaC}` })
+      exigir(await confirmar.isDisabled(), passo, 'o diálogo deixa abrir sem reconhecer o terminal trabalhando')
+      await aberto.getByRole('checkbox', { name: /Entendo; abrir mesmo assim/ }).check()
+      const spawns = (await contadores()).spawn
+      await confirmar.click()
+      await esperarBloco(passo, `${contaC} · cadeia`)
+      await exigirSpawns(passo, 'confirmar a troca antecipada', spawns + 1)
+    } finally {
+      await page.evaluate(() => clearInterval(window.__felixoSmokeOcupado))
+    }
+    await page.getByRole('button', { name: 'Enquadrar todos os blocos' }).dispatchEvent('click')
+    // O terminal antigo segue rodando: a faixa não pode dizer que ele parou.
+    await bloco.locator('[data-terminal-chain-banner]', { hasText: 'Uso acima do limiar · continuado em' }).waitFor({ state: 'visible', timeout })
+    log(`N6 a janela renovada propõe de novo; com o terminal antigo imprimindo, o diálogo avisa, exige o aceite e abre o bloco novo em ${contaC} sem fechar o antigo: ok`)
+  }
+
+  async function checarTrocaAntecipadaPelaStatusline() {
+    const passo = 'N7 status line do Claude'
+    const nodeId = await abrirBlocoClaudeNaCadeia(passo, CONTA_CLAUDE_DO_LIMIAR)
+    const bloco = nodePorId(nodeId)
+    const janela = Math.floor(Date.now() / 1000) + 3 * 3600
+    gravarStatuslineDoClaude(nodeId, 96, janela)
+    await esperarMedicao(passo, CONTA_CLAUDE_DO_LIMIAR, 96)
+    await exigirFaixaDoLimiar(passo, bloco, CONTA_CLAUDE_DO_LIMIAR)
+    await agoraNaoPeloEsc(await abrirDialogoDoBloco(passo, bloco))
+    gravarStatuslineDoClaude(nodeId, 97, janela)
+    await esperarMedicao(passo, CONTA_CLAUDE_DO_LIMIAR, 97)
+    await exigirSemProposta(passo, 'a resposta seguinte do Claude trouxe outra proposta na mesma janela')
+    log('N7 resposta no Claude (captura da status line) acima do limiar traz a faixa; depois de "Agora não" a resposta seguinte não propõe: ok')
+  }
+
   async function checarReloadSemReenvio(contas) {
     const passo = 'C10 reload'
     // A faixa do C4 só chegava por push: tem de voltar pelo get-state depois do reload.
@@ -643,13 +868,23 @@ function criarSessaoDaCadeia(deps) {
     exigir(await faixaDoFixo().count() === 1, passo, 'a faixa do bloco fixo (C4) não estava à mostra antes do reload')
     await pausa(JANELA_DE_SILENCIO_MS)
     const antes = await contadores()
+    const aviso = await faixaDoFixo().textContent()
     await page.reload()
     await checarMontagem(page)
     await faixaDoFixo().waitFor({ state: 'visible', timeout })
+    exigir(await faixaDoFixo().textContent() === aviso, passo, 'o aviso mudou (texto ou horário) com o reload', aviso)
     await pausa(JANELA_DE_SILENCIO_MS * 2)
     const depois = await contadores()
     exigir(depois.write === antes.write, passo, 'o reload reenviou algo ao terminal (pty:write subiu)', { antes, depois })
-    log(`C10 reload sem reenvio (pty:write ${antes.write} → ${depois.write}) e a faixa do bloco fixo continua: ok`)
+    await faixaDoFixo().getByRole('button', { name: 'Dispensar' }).focus()
+    await page.keyboard.press('Enter')
+    await faixaDoFixo().waitFor({ state: 'detached', timeout })
+    await page.reload()
+    await checarMontagem(page)
+    await esperarBloco(passo, `${contas.primeira} · fixa`)
+    await pausa(JANELA_DE_SILENCIO_MS * 2)
+    exigir(await faixaDoFixo().count() === 0, passo, 'o aviso dispensado voltou com o reload')
+    log(`C10 reload sem reenvio (pty:write ${antes.write} → ${depois.write}), a faixa do bloco fixo continua com o mesmo horário e, dispensada, não volta: ok`)
   }
 
   async function checarRedeSemItem(contas) {
@@ -669,6 +904,32 @@ function criarSessaoDaCadeia(deps) {
   }
 
   /**
+   * Bloco Claude em "Automática (cadeia)": o login do Claude não é roteirizado, então o bloco nasce fixo
+   * na conta e é devolvido à cadeia. Devolve o id do bloco (o selo muda de "fixa" para "cadeia").
+   */
+  async function abrirBlocoClaudeNaCadeia(passo, conta) {
+    const criada = await page.evaluate((params) => window.felixo.cliAccounts.create(params), { providerId: 'claude', label: conta })
+    exigir(criada?.ok === true, passo, `criar ${conta} falhou`, criada)
+    await abrirConfiguracaoDoAgente()
+    await escolherNoSelect('Agente', 'Claude')
+    await escolherNoSelect('Conta', conta)
+    const antes = await contadores()
+    await page.getByRole('button', { name: 'Abrir agente' }).click()
+    await esperarBloco(passo, `${conta} · fixa`)
+    await exigirSpawns(passo, 'abrir o bloco Claude', antes.spawn + 1)
+    await page.getByRole('button', { name: 'Configurar novo agente' }).click()
+    const nodeId = (await idsDosBlocos(`${conta} · fixa`))[0]
+    await nodePorId(nodeId).getByRole('button', { name: 'Ver detalhes do terminal' }).focus()
+    await page.keyboard.press('Enter')
+    const painel = page.getByRole('region', { name: 'Detalhes do terminal' })
+    await painel.getByRole('button', { name: 'Voltar para a cadeia' }).focus()
+    await page.keyboard.press('Enter')
+    await painel.getByRole('button', { name: 'Fixar nesta conta' }).waitFor({ state: 'visible', timeout })
+    await painel.getByRole('button', { name: 'Fechar painel Detalhes do terminal' }).click()
+    return nodeId
+  }
+
+  /**
    * "You're out of extra usage · resets …" é limite, não cobrança. A faixa com [Ver opções] sai nas
    * duas classes, então o passo confere a classe da proposta. A frase é do Claude e a vigia é por
    * provedor: precisa de um bloco Claude, fixo ao abrir e devolvido à cadeia. Roda antes da C11b,
@@ -676,25 +937,7 @@ function criarSessaoDaCadeia(deps) {
    */
   async function checarUsoExtraComHorario() {
     const passo = 'C11a uso extra com horário'
-    const criada = await page.evaluate((params) => window.felixo.cliAccounts.create(params), { providerId: 'claude', label: CONTA_CLAUDE })
-    exigir(criada?.ok === true, passo, 'criar a conta Claude falhou', criada)
-    await abrirConfiguracaoDoAgente()
-    await escolherNoSelect('Agente', 'Claude')
-    await escolherNoSelect('Conta', CONTA_CLAUDE)
-    const antes = await contadores()
-    await page.getByRole('button', { name: 'Abrir agente' }).click()
-    await esperarBloco(passo, `${CONTA_CLAUDE} · fixa`)
-    await exigirSpawns(passo, 'abrir o bloco Claude', antes.spawn + 1)
-    await page.getByRole('button', { name: 'Configurar novo agente' }).click()
-    // Pelo id: o selo muda de "fixa" para "cadeia".
-    const bloco = nodePorId((await idsDosBlocos(`${CONTA_CLAUDE} · fixa`))[0])
-    await bloco.getByRole('button', { name: 'Ver detalhes do terminal' }).focus()
-    await page.keyboard.press('Enter')
-    const painel = page.getByRole('region', { name: 'Detalhes do terminal' })
-    await painel.getByRole('button', { name: 'Voltar para a cadeia' }).focus()
-    await page.keyboard.press('Enter')
-    await painel.getByRole('button', { name: 'Fixar nesta conta' }).waitFor({ state: 'visible', timeout })
-    await painel.getByRole('button', { name: 'Fechar painel Detalhes do terminal' }).click()
+    const bloco = nodePorId(await abrirBlocoClaudeNaCadeia(passo, CONTA_CLAUDE))
 
     await digitarNoBloco(passo, bloco, GATILHO_USO_EXTRA)
     await bloco.getByRole('button', { name: 'Ver opções' }).waitFor({ state: 'visible', timeout })
@@ -704,6 +947,147 @@ function criarSessaoDaCadeia(deps) {
       motivo: proposta?.reason,
     })
     log('C11a "out of extra usage · resets" no bloco Claude: faixa com [Ver opções] e proposta de troca por limite, não por cobrança: ok')
+  }
+
+  /**
+   * Fila do botão Agente com "Automática (cadeia)": enfileirar só guarda a prévia (nenhum ticket, que
+   * vence em 2 min) e "Iniciar" confirma cada item na conta que a fila mostrava. O item cuja conta saiu
+   * da cadeia fica na fila com o motivo e a conta nova, e os outros abrem.
+   */
+  async function checarFilaDaCadeia(contas) {
+    const passo = 'C11c fila da cadeia'
+    const grupo = page.locator('[role="group"][aria-label="Configurar novo agente"]')
+    const itens = grupo.locator('li').filter({ has: page.getByRole('button', { name: /^Remover ".+" da fila$/ }) })
+    const { accounts } = await page.evaluate(() => window.felixo.cliAccounts.list('codex'))
+    const idDe = (label) => accounts.find((conta) => conta.label === label)?.id
+    const previas = async () => (await estadoDaCadeia()).pendingProposals.filter((proposal) => proposal.kind === 'launch')
+    const anteriores = new Set((await previas()).map((proposal) => proposal.id))
+    const previasDaFila = async (total) => {
+      const limite = Date.now() + timeout
+      let novas = []
+      do {
+        novas = (await previas()).filter((proposal) => !anteriores.has(proposal.id))
+        if (novas.length === total) return novas
+        await pausa(100)
+      } while (Date.now() < limite)
+      return falhar(passo, `esperadas ${total} prévias abertas pela fila`, novas)
+    }
+    const trocas = async () => (await page.evaluate(() => window.felixo.accountChain.history({ limit: 50 }))).entries
+
+    /** Enfileira um agente Codex: na conta da cadeia mostrada em `mostrada`, ou na conta fixa `fixa`. */
+    async function enfileirar(nome, { mostrada, fixa }) {
+      await abrirConfiguracaoDoAgente()
+      const total = await itens.count()
+      await escolherNoSelect('Conta', fixa ?? 'Automática (cadeia)')
+      if (mostrada) {
+        await esperar(passo, `a prévia mostrar ${mostrada} antes de enfileirar ${nome}`, (conta) => {
+          const caixa = document.querySelector('[role="group"][aria-label="Configurar novo agente"]')
+          return [...(caixa?.querySelectorAll('[role="status"]') ?? [])]
+            .some((el) => el.textContent?.includes(`vai usar: ${conta}`) && el.textContent.includes('Abrir confirma essa conta.'))
+        }, mostrada)
+      }
+      await grupo.getByLabel('Nome (opcional)').fill(nome)
+      await grupo.getByRole('button', { name: 'Adicionar à fila de terminais' }).click()
+      await itens.nth(total).waitFor({ state: 'visible', timeout })
+    }
+
+    /** Troca as duas contas Codex de lugar na ordem, o que muda a conta que a próxima prévia mostra. */
+    async function inverterOrdem() {
+      // Sai de "Automática (cadeia)": na volta o configurador pede uma prévia nova, já na ordem nova.
+      await abrirConfiguracaoDoAgente()
+      await escolherNoSelect('Conta', contas.primeira)
+      await abrirCadeia(passo)
+      const primeiraLinha = page.locator('ol[aria-label="Ordem da cadeia de contas"] > li').first()
+      const nome = (await primeiraLinha.locator('.truncate').first().textContent())?.trim()
+      await primeiraLinha.focus()
+      await page.keyboard.press('Alt+ArrowDown')
+      await esperar(passo, `${nome} descer na ordem`, (texto) =>
+        document.querySelectorAll('ol[aria-label="Ordem da cadeia de contas"] > li')[1]?.querySelector('.truncate')?.textContent?.trim() === texto, nome)
+      await fecharConfiguracoes()
+    }
+
+    async function marcarNaCadeia(conta, marcada) {
+      await abrirCadeia(passo)
+      const caixa = page.locator('ol[aria-label="Ordem da cadeia de contas"] > li', { hasText: conta })
+        .getByRole('checkbox', { name: 'Habilitada na cadeia' })
+      await caixa.focus()
+      await page.keyboard.press('Space')
+      await esperar(passo, `${conta} ficar ${marcada ? 'habilitada' : 'fora'} na cadeia`, ({ texto, valor }) =>
+        [...document.querySelectorAll('ol[aria-label="Ordem da cadeia de contas"] > li')]
+          .find((li) => li.textContent?.includes(texto))?.querySelector('input[type="checkbox"]')?.checked === valor,
+      { texto: conta, valor: marcada })
+      await fecharConfiguracoes()
+    }
+
+    async function iniciar(total, abrem) {
+      await abrirConfiguracaoDoAgente()
+      const antes = await contadores()
+      await grupo.getByRole('button', { name: `Iniciar ${total} ${total === 1 ? 'terminal' : 'terminais'}` }).click()
+      await exigirSpawns(passo, `iniciar a fila de ${total}`, antes.spawn + abrem)
+    }
+
+    /** Cada prévia da fila virou um bloco aberto (ticket aceito pelo pty:spawn) na conta que a fila mostrava. */
+    async function exigirAbertosNasContas(esperados) {
+      const limite = Date.now() + timeout
+      let linhas = []
+      do {
+        const registro = await trocas()
+        linhas = esperados.map(([id, conta]) => ({ conta, linha: registro.find((item) => item.id === id) }))
+        if (linhas.every(({ conta, linha }) => linha?.state === 'spawned' && linha.to?.accountId === idDe(conta))) {
+          return linhas.map(({ conta, linha }) => `${conta}: prévia ${linha.proposedAt}, confirmada ${linha.decidedAt}`).join('; ')
+        }
+        await pausa(100)
+      } while (Date.now() < limite)
+      return falhar(passo, 'o bloco da cadeia não abriu na conta que a fila mostrava (ou o ticket falhou)', linhas)
+    }
+
+    // Os limites do C7 e do C11b deixam contas em espera: solta para haver duas contas aptas.
+    for (const conta of [contas.primeira, contas.segunda]) {
+      const solta = await page.evaluate((params) => window.felixo.accountChain.releaseCooldown(params), { accountId: idDe(conta), reason: 'manual' })
+      exigir(solta?.ok === true, passo, `soltar a espera de ${conta} falhou`, solta)
+    }
+    await abrirConfiguracaoDoAgente()
+    await escolherNoSelect('Agente', 'Codex')
+
+    await enfileirar('Fila A', { mostrada: contas.primeira })
+    await inverterOrdem()
+    await enfileirar('Fila B', { mostrada: contas.segunda })
+    await enfileirar('Fila fora', { mostrada: contas.segunda })
+    await enfileirar('Fila fixa', { fixa: contas.primeira })
+    const comSobra = await previasDaFila(3)
+    await grupo.getByRole('button', { name: 'Remover "Fila fora" da fila' }).click()
+    const guardadas = await previasDaFila(2)
+    const removida = comSobra.find((item) => !guardadas.some((outra) => outra.id === item.id))
+    const previaDe = (lista, conta) => lista.find((item) => item.recommendedAccountId === idDe(conta))?.id
+    const idsA = previaDe(guardadas, contas.primeira)
+    const idsB = previaDe(guardadas, contas.segunda)
+    exigir(idsA && idsB, passo, 'a fila não guardou uma prévia de cada conta', guardadas)
+    exigir(!(await trocas()).some((item) => guardadas.some((previa) => previa.id === item.id)), passo, 'a prévia enfileirada já aparece em Trocas')
+    await iniciar(3, 3)
+    const horarios = await exigirAbertosNasContas([[idsA, contas.primeira], [idsB, contas.segunda]])
+    exigir(!(await trocas()).some((item) => item.id === removida.id), passo, 'o item removido deixou linha em Trocas', removida)
+    log(`C11c fila com dois itens da cadeia e um fixo abre os três nas contas mostradas, sem erro de ticket; o item removido não deixa rastro: ok (${horarios})`)
+
+    await enfileirar('Fica B', { mostrada: contas.segunda })
+    await inverterOrdem()
+    await enfileirar('Sai A', { mostrada: contas.primeira })
+    await enfileirar('Fixa 2', { fixa: contas.segunda })
+    const segundaRodada = await previasDaFila(2)
+    await marcarNaCadeia(contas.primeira, false)
+    await iniciar(3, 2)
+    await exigirAbertosNasContas([[previaDe(segundaRodada, contas.segunda), contas.segunda]])
+    await itens.getByRole('alert').filter({ hasText: 'Não abriu:' }).waitFor({ state: 'visible', timeout })
+    exigir(await itens.count() === 1, passo, 'só o item da conta que saiu devia ficar na fila', await itens.allTextContents())
+    const ficou = (await itens.first().textContent()) ?? ''
+    exigir(await itens.first().locator('input').inputValue() === 'Sai A' && ficou.includes(`vai usar: ${contas.segunda}`),
+      passo, 'o item que ficou não mostra a conta nova', ficou)
+    const [nova] = await previasDaFila(1)
+    log(`C11c com ${contas.primeira} fora da cadeia, os outros abrem e o item fica na fila: ok (${ficou.trim()})`)
+
+    await iniciar(1, 1)
+    await exigirAbertosNasContas([[nova.id, contas.segunda]])
+    await marcarNaCadeia(contas.primeira, true)
+    log(`C11c o segundo "Iniciar" abre o item que ficou na conta nova sugerida (${contas.segunda}): ok`)
   }
 
   async function checarNomesAcessiveis() {
@@ -764,6 +1148,12 @@ function criarSessaoDaCadeia(deps) {
   }
 
   return {
+    // Os mesmos passos e ajudantes, para a sessão P (canvas-smoke-dialogos.cjs).
+    ferramentas: {
+      mainEval, contadores, exigirSpawns, estadoDaCadeia, esperarBloco, nodePorId, idsDosBlocos,
+      abrirConfiguracaoDoAgente, escolherNoSelect, digitarNoBloco, esperarEscritaParada,
+      dispararLimiteNaCadeia, criarContas, ligarEOrdenarCadeia,
+    },
     async executar() {
       // Página dedicada a esta sessão: toda espera do Playwright usa o teto dela.
       page.setDefaultTimeout(timeout)
@@ -784,8 +1174,18 @@ function criarSessaoDaCadeia(deps) {
       await checarRedeSemItem(contas)
       await checarUsoExtraComHorario()
       if (comOpenia) await checarOpeniaRecarregada(contas)
+      await checarFilaDaCadeia(contas)
       await checarNomesAcessiveis()
       await checarCardDoOrquestrador()
+    },
+    /** Sessão N: a troca antecipada por limiar, num perfil novo. */
+    async executarLimiar() {
+      page.setDefaultTimeout(timeout)
+      await page.setViewportSize(VIEWPORT_PADRAO)
+      await checarMontagem(page)
+      const ids = await prepararLimiar()
+      await checarTrocaAntecipada(ids, await abrirBlocoDoLimiar())
+      await checarTrocaAntecipadaPelaStatusline()
     },
   }
 }

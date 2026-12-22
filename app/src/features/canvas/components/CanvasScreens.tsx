@@ -161,15 +161,7 @@ function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, perfo
   // Quem arrasta na outra tela não espera esta desenhar: ela segue uns quadros atrás. Com o foco aqui, vale o valor na hora.
   const adiados = useDeferredValue(flowProps.nodes)
   const blocos = documento.hasFocus() ? flowProps.nodes : adiados
-  // Sem `dragging`: a janela principal o usa para manter montado o bloco da mesa, e aqui ele entraria na caixa de seleção.
-  const comEspelhos = useMemo(
-    () =>
-      blocos?.map((node) => {
-        const solto = node.dragging ? { ...node, dragging: false } : node
-        return node.type === 'webpage' ? { ...solto, type: TIPO_ESPELHO } : solto
-      }),
-    [blocos],
-  )
+  const comEspelhos = useMemo(() => blocos?.map((node) => (node.type === 'webpage' ? { ...node, type: TIPO_ESPELHO } : node)), [blocos])
   const { itens: nodes, mudar: aoMudarNos, selecao: blocosDaTela } = useSelecaoDaTela(comEspelhos, flowProps.onNodesChange)
   const { itens: edges, mudar: aoMudarLigacoes } = useSelecaoDaTela(flowProps.edges, flowProps.onEdgesChange)
   const moverSelecao = useCallback(() => onMoveSelection(surfaceId, blocosDaTela), [blocosDaTela, onMoveSelection, surfaceId])
