@@ -110,10 +110,12 @@ export function useMesaDeTrabalho(
     }),
     [],
   )
-  const semFixados = useCallback(
-    (changes: NodeChange[]) =>
-      selecionando.current ? changes.filter((change) => !(change.type === 'select' && change.selected && fixadosRef.current.has(change.id))) : changes,
-    [],
-  )
+  // O clique no conteúdo da mesa sobe pelo portal até o nó e selecionaria o cartão no canvas: com o foco caindo no
+  // corpo da página (um botão que some), o Delete seguinte apagava o bloco. A mesa não mexe na seleção do canvas.
+  const semFixados = useCallback((changes: NodeChange[]) => {
+    const daMesa = (window.event?.target as Element | null | undefined)?.closest?.('[data-felixo-mesa-bloco]')
+    if (!daMesa && !selecionando.current) return changes
+    return changes.filter((change) => change.type !== 'select' || (!daMesa && !(change.selected && fixadosRef.current.has(change.id))))
+  }, [])
   return { fixados, caixaDeSelecao, semFixados }
 }

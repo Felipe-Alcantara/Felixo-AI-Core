@@ -56,6 +56,20 @@ describe('mesa de trabalho no canvas', () => {
     expect(commit).toHaveBeenCalledTimes(1)
   })
 
+  it('o clique no conteúdo da mesa não mexe na seleção do canvas', () => {
+    const { result } = renderHook(() => useMesaDeTrabalho(['n'], [bloco('n', 'note')], vi.fn()))
+    const conteudo = document.body.appendChild(document.createElement('div'))
+    conteudo.dataset.felixoMesaBloco = 'n'
+    // O React Flow pede a seleção ainda dentro do clique, que sobe pelo portal até o nó.
+    let sobrou: unknown
+    conteudo.addEventListener('click', () => {
+      sobrou = result.current.semFixados([{ type: 'select', id: 'n', selected: true }, { type: 'select', id: 'o', selected: false }])
+    })
+    conteudo.click()
+    conteudo.remove()
+    expect(sobrou).toEqual([])
+  })
+
   it('a caixa de seleção do canvas não pega o bloco fixado; o clique no cartão pega', () => {
     const { result } = renderHook(() => useMesaDeTrabalho(['n'], [bloco('n', 'note'), bloco('o', 'note')], vi.fn()))
     const mudancas = [
