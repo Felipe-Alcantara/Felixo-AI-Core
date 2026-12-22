@@ -1450,7 +1450,7 @@ app.whenReady().then(async () => {
   agentScriptWatching = registerAgentScriptIpcHandlers({ getMainWindow, appPaths })
   registerAutoUpdateHandlers(getMainWindow, { settingsRepository })
   // Com a janela carregada, a instalação nova provou que abre: a de %TEMP% pode sair.
-  getMainWindow().webContents.once('did-finish-load', () => {
+  getMainWindow()?.webContents.once('did-finish-load', () => {
     concluirMudancaDePasta({ app, shell, fileSystem: require('original-fs') }).then(
       (resultado) => {
         if (resultado !== 'nada') logQaEvent({ level: 'info', scope: 'mudanca-de-pasta', message: resultado })
