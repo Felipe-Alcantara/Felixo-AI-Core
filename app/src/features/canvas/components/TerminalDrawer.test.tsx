@@ -616,6 +616,25 @@ describe('TerminalDrawer (controles)', () => {
         expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
       })
 
+      it('na borda da gaveta inteira mostra a faixa de fora a fora e, ao soltar, move para lá', () => {
+        const props = montarMosaico(['a', 'b'], 'colunas')
+        medir()
+        const corpo = document.querySelector('[data-felixo-mosaic]') as HTMLElement
+        corpo.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300, x: 0, y: 0, toJSON: () => ({}) })
+        const dt = transferencia()
+        fireEvent.dragStart(cabecalho('a'), { dataTransfer: dt })
+
+        arrastar('dragOver', caixaDe('b'), dt, 200, 295)
+        const previas = document.querySelectorAll<HTMLElement>('[data-felixo-pane-drop]')
+        expect(previas).toHaveLength(1)
+        expect(previas[0].textContent).toBe('Gaveta inteira: embaixo')
+        expect(previas[0].style).toMatchObject({ left: '0%', top: '50%', width: '100%', height: '50%' })
+
+        arrastar('drop', caixaDe('b'), dt, 200, 295)
+        expect(props.onMovePane).toHaveBeenCalledWith('a', null, 'bottom')
+        expect(document.querySelector('[data-felixo-pane-drop]')).toBeNull()
+      })
+
       it('no meio de outro painel troca os dois, como antes', () => {
         const props = montarMosaico(['a', 'b'], 'colunas')
         medir()

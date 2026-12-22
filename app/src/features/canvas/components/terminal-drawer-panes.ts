@@ -65,7 +65,7 @@ export type DrawerPanesAction =
   /** Troca dois painéis de lugar. */
   | { type: 'swap'; a: string; b: string }
   /** Arrastar para dividir: `id` sai de onde estava e divide `target`, no lado pedido. */
-  | { type: 'move'; id: string; target: string; side: MosaicSide }
+  | { type: 'move'; id: string; target: string | null; side: MosaicSide }
   /** A gaveta como estava na execução anterior (só com a gaveta fechada). */
   | { type: 'restore'; state: DrawerPanes }
 

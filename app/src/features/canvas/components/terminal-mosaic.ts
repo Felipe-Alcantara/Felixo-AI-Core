@@ -179,20 +179,31 @@ export function swapMosaicPanes(tree: MosaicNode, a: string, b: string): MosaicN
 /** O lado de um painel onde outro é solto ao arrastar (arrastar para dividir). */
 export type MosaicSide = 'left' | 'right' | 'top' | 'bottom'
 
+/** Quantos painéis o ramo enfileira na direção: é por eles que uma divisão por igual se reparte. */
+function lined(node: MosaicNode, direction: MosaicDirection): number {
+  if (node.kind === 'pane') return 1
+  const first = lined(node.first, direction)
+  const second = lined(node.second, direction)
+  return node.direction === direction ? first + second : Math.max(first, second)
+}
+
 /**
  * Arrastar para dividir, como nos gerenciadores de janela: `id` sai de onde
  * estava (o irmão herda o espaço) e divide `target` ao meio, ficando no lado
- * pedido. O resto do mosaico não muda.
+ * pedido. Sem `target` (solto na borda da gaveta inteira), ganha uma coluna ou
+ * linha de fora a fora, com a parte de um painel. O resto do mosaico não muda.
  */
-export function moveMosaicPane(tree: MosaicNode, id: string, target: string, side: MosaicSide): MosaicNode {
+export function moveMosaicPane(tree: MosaicNode, id: string, target: string | null, side: MosaicSide): MosaicNode {
   const ids = mosaicPaneIds(tree)
-  if (id === target || !ids.includes(id) || !ids.includes(target)) return tree
-  const without = removeMosaicPane(tree, id)!
+  if (id === target || !ids.includes(id) || (target !== null && !ids.includes(target))) return tree
+  const without = removeMosaicPane(tree, id)
+  if (!without) return tree
   const direction: MosaicDirection = side === 'left' || side === 'right' ? 'row' : 'column'
   const before = side === 'left' || side === 'top'
-  return mapPane(without, target, (leaf) =>
-    before ? split(direction, 0.5, pane(id), leaf) : split(direction, 0.5, leaf, pane(id)),
-  )
+  const beside = (rest: MosaicNode, share: number) =>
+    before ? split(direction, share, pane(id), rest) : split(direction, 1 - share, rest, pane(id))
+  if (target === null) return beside(without, 1 / (lined(without, direction) + 1))
+  return mapPane(without, target, (leaf) => beside(leaf, 0.5))
 }
 
 /**

@@ -199,6 +199,22 @@ describe('mosaico de terminais', () => {
     expect(rects.find((p) => p.id === 'b')!.width).toBe(1600)
   })
 
+  it('soltar na borda da gaveta inteira dá ao painel uma coluna ou linha de fora a fora', () => {
+    const tree = presetMosaic(['a', 'b', 'c'], 'colunas', AREA)!
+    const embaixo = moveMosaicPane(tree, 'c', null, 'bottom')
+    expectTiles(embaixo)
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => layoutMosaic(embaixo, AREA).panes.find((p) => p.id === id)!)
+    expect(c).toMatchObject({ x: 0, width: AREA.width })
+    expect(c.y).toBeGreaterThan(a.y)
+    expect(b.y).toBe(a.y)
+
+    // Ao longo da fileira, leva a parte de um painel: três em linhas continuam três terços.
+    const linhas = presetMosaic(['a', 'b', 'c'], 'linhas', AREA)!
+    const emCima = moveMosaicPane(linhas, 'a', null, 'top')
+    expect(mosaicPaneIds(emCima)).toEqual(['a', 'b', 'c'])
+    expect(emCima).toMatchObject({ kind: 'split', direction: 'column', ratio: 1 / 3 })
+  })
+
   it('mover para si mesmo, de ou para quem não está no mosaico, não muda nada', () => {
     const tree = presetMosaic(['a', 'b'], 'colunas', AREA)!
     expect(moveMosaicPane(tree, 'a', 'a', 'left')).toBe(tree)
