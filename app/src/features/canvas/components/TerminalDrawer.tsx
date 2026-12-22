@@ -298,7 +298,7 @@ function MosaicDividerHandle({
   }
   const clamp = (ratio: number) => {
     const area = pixelArea()
-    return area ? clampMosaicRatio({ direction: divider.direction, area }, ratio, 0) : Math.min(0.9, Math.max(0.1, ratio))
+    return area ? clampMosaicRatio({ ...divider, area }, ratio, 0) : Math.min(0.9, Math.max(0.1, ratio))
   }
   const ratioAt = (event: React.PointerEvent) => {
     const area = pixelArea()
@@ -683,7 +683,8 @@ export function TerminalDrawer({
   // como a gaveta sempre fez. A árvore guardada não muda; maximizar a devolve.
   const narrowest = Math.min(...layoutMosaic(shownTree, MOSAIC_UNIT, 0).panes.map((rect) => rect.width))
   const mosaicWidth = larguraMedida > 0 ? larguraMedida : fullscreen ? window.innerWidth : effectiveWidth
-  const stacked = !solo && !zoomed && (narrowest / MOSAIC_SIZE) * mosaicWidth < MOSAIC_MIN_PANE.width
+  // O 1 de folga: o piso exato, arredondado no desenho, sai como 239,99 px e empilharia no meio do arrasto.
+  const stacked = !solo && !zoomed && (narrowest / MOSAIC_SIZE) * mosaicWidth < MOSAIC_MIN_PANE.width - 1
   const displayTree: MosaicNode =
     zoomed && !solo
       ? { kind: 'pane', id: focusedPane.sessionId }

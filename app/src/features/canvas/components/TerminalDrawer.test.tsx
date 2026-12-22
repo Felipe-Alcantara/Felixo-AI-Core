@@ -547,6 +547,35 @@ describe('TerminalDrawer (controles)', () => {
       expect(screen.queryByRole('separator', { name: /Redimensionar entre/ })).toBeNull()
     })
 
+    it('arrastar a divisória até o fim para no piso, sem empilhar o mosaico no meio do arrasto', () => {
+      // 1184 px (gaveta maximizada): o piso exato, arredondado no desenho, dava 239,997 px e empilhava tudo.
+      const largura = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1184)
+      try {
+        const props = montarMosaico(['a', 'b', 'c'], 'colunas')
+        const corpo = document.querySelector('[data-felixo-mosaic]') as HTMLElement
+        corpo.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1184, height: 600, right: 1184, bottom: 600, x: 0, y: 0, toJSON: () => ({}) })
+        const divisoria = () => screen.getByRole('separator', { name: 'Redimensionar entre Agente a e Agente b' })
+        const ponteiro = (tipo: 'pointerDown' | 'pointerMove' | 'pointerUp', clientX: number) => {
+          const evento = createEvent[tipo](divisoria())
+          Object.defineProperties(evento, { button: { value: 0 }, clientX: { value: clientX }, clientY: { value: 300 } })
+          fireEvent(divisoria(), evento)
+        }
+
+        for (const clientX of [0, 1184]) {
+          ponteiro('pointerDown', 592)
+          ponteiro('pointerMove', clientX)
+          expect(screen.queryByText('empilhados: maximize para lado a lado')).toBeNull()
+          ponteiro('pointerUp', clientX)
+          const proporcao = props.onResizeSplit.mock.lastCall![1] as number
+          // O lado de dois painéis (b e c) guarda dois pisos.
+          expect(proporcao * 1184).toBeGreaterThanOrEqual(239)
+          expect(((1 - proporcao) * 1184) / 2).toBeGreaterThanOrEqual(239)
+        }
+      } finally {
+        largura.mockRestore()
+      }
+    })
+
     describe('arrastar o cabeçalho para dividir', () => {
       // O jsdom não mede: cada painel finge ocupar 400×300 a partir de (0, 0).
       const medir = () =>

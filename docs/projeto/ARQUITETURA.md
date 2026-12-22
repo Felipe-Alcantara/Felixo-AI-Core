@@ -3316,8 +3316,9 @@ e no build do repositorio:
   arvore de divisoes (`split` com direcao e proporcao), como no i3/bspwm. O agente novo divide o painel escolhido
   pelo lado mais comprido; fechar devolve o espaco ao irmao; a grade usa ceil(sqrt(n)) colunas e a ultima linha
   estica. `TerminalDrawer` desenha a arvore em porcentagem (`layoutMosaic` num quadrado de 100 000 unidades) e as
-  divisorias como `role="separator"` arrastaveis (rascunho local, gravado ao soltar). `terminal-drawer-panes.ts`
-  guarda `tree` e deriva `panes` dela; teto de 8. "Tela cheia" faz a gaveta fixa cobrindo a janela.
+  divisorias como `role="separator"` arrastaveis (rascunho local, gravado ao soltar). O arrasto para onde o
+  primeiro painel chegaria ao piso (240x120), contando as divisoes de dentro de cada lado (`clampMosaicRatio`).
+  `terminal-drawer-panes.ts` guarda `tree` e deriva `panes` dela; teto de 8. "Tela cheia" faz a gaveta fixa cobrindo a janela.
 - **O xterm segue a janela**: mover o elemento nao basta. `TerminalSessionStore` chama `open()` de novo a cada
   mudanca de hospedeiro (num terminal aberto, so troca a janela de que saem o quadro de animacao, o DPR e os
   observadores) e `release(id)` devolve o xterm a principal ANTES de uma janela fechar. Sem a primeira, com a

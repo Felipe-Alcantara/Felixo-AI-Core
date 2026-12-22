@@ -125,7 +125,23 @@ describe('mosaico de terminais', () => {
     const [, bPreso] = layoutMosaic(setMosaicRatio(tree, '', presa), AREA).panes
     expect(bPreso.width).toBeGreaterThanOrEqual(MOSAIC_MIN_PANE.width)
     // Área menor que dois pisos: fica no meio em vez de inverter.
-    expect(clampMosaicRatio({ direction: 'row', area: { x: 0, y: 0, width: 300, height: 400 } }, 0.9)).toBe(0.5)
+    expect(clampMosaicRatio({ ...divisoria, area: { x: 0, y: 0, width: 300, height: 400 } }, 0.9)).toBe(0.5)
+  })
+
+  it('arrastar a divisória de fora não espreme quem está dividido por dentro', () => {
+    // Três em fila são uma divisão dentro de outra: um lado da raiz precisa de dois pisos, não de um.
+    for (const [preset, lado, piso] of [
+      ['colunas', 'width', MOSAIC_MIN_PANE.width],
+      ['linhas', 'height', MOSAIC_MIN_PANE.height],
+    ] as const) {
+      const area = { x: 0, y: 0, width: 900, height: 500 }
+      const tree = presetMosaic(['a', 'b', 'c'], preset)!
+      const [raiz] = layoutMosaic(tree, area).dividers
+      for (const pedido of [0.001, 0.999]) {
+        const presa = setMosaicRatio(tree, '', clampMosaicRatio(raiz, pedido))
+        for (const rect of layoutMosaic(presa, area).panes) expect(rect[lado]).toBeGreaterThanOrEqual(piso)
+      }
+    }
   })
 
   it('as divisórias aninhadas têm caminho próprio e mudam só a sua divisão', () => {
