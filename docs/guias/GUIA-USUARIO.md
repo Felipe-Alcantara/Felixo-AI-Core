@@ -1431,8 +1431,8 @@ Sem abrir terminal:
 
 - **O modo seguro não é um isolamento.** Ele barra comandos do sistema, rede e
   leitura de arquivo pelo Python comum, mas o agente ainda pode pedir ao próprio
-  Blender que abra, importe ou grave um arquivo. Não abra nele o que não confiaria
-  ao agente.
+  Blender que abra, importe ou grave um arquivo, e assim ler o conteúdo dele. Só
+  use com um agente a quem você confiaria os seus arquivos.
 - **O add-on escuta neste computador sem senha.** Enquanto o Blender estiver aberto,
   outro programa seu pode mandar comandos a ele.
 - Dois agentes podem usar o mesmo Blender: os pedidos entram numa fila.

@@ -53,7 +53,7 @@
     ],
     "ferramentasQueAgemFora": ["execute_blender_code", "generate_3d", "generate_gaussian_world", "generate_image", "generate_video", "import_asset"],
     "riscos": [
-      "O agente escreve Python e o Blender executa com as suas permissões. O modo seguro, sempre ligado, barra comandos do sistema, rede e leitura de arquivo pelo Python comum, mas o próprio Blender ainda abre, importa e grava arquivos que o agente indicar. Não é um isolamento.",
+      "O agente escreve Python e o Blender executa com as suas permissões. O modo seguro, sempre ligado, barra comandos do sistema e rede, mas não é um isolamento: por funções do próprio Blender o agente ainda lê o conteúdo de arquivos seus, importa e grava arquivos.",
       "O add-on escuta neste computador sem senha: outro programa seu pode mandar comandos ao Blender enquanto ele estiver aberto.",
       "Gerar modelos, imagens ou vídeos, e baixar modelos, pode usar serviços de terceiros, com chave própria ou plano pago do projeto.",
       "Projeto da comunidade. O app fixa a versão e desliga o envio de dados de uso."
