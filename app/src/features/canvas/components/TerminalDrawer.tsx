@@ -1542,6 +1542,27 @@ function TerminalPane({
           {snapshot.message}
         </div>
       )}
+      {/* Sem `role="status"`: o estado no cabeçalho já é região viva e anuncia "encerrado". */}
+      {!collapsed && !isLive && !resumeBanner && (
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-white/4 px-3 py-2 text-xs text-zinc-300">
+          <span>Este terminal encerrou.</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (restartUnavailable) return
+              restart()
+              // O botão some com o reinício: o foco segue para o terminal novo.
+              requestAnimationFrame(() => (readingActive ? readingPanelRef.current?.focus() : store.focus(sessionId)))
+            }}
+            aria-disabled={restartUnavailable ? true : undefined}
+            aria-description={restartUnavailable}
+            title={restartUnavailable}
+            className="felixo-btn shrink-0 rounded-sm bg-white/10 px-2 py-1 text-[11px] text-zinc-100 hover:bg-white/15 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+          >
+            Reiniciar
+          </button>
+        </div>
+      )}
       {/* Espelho da faixa do cartão: alvo e motivo antes do spawn. Quem a anuncia
           é a região viva do cartão; aqui ela seria lida duas vezes. Nenhum
           botão apaga a conversa gravada; fechar a gaveta sem escolher deixa o

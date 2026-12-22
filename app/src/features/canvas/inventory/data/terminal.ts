@@ -183,6 +183,14 @@ export const terminalSurfaces: InventoryElement[] = [
         test: { file: 'src/features/canvas/components/TerminalDrawer.test.tsx' },
       },
       {
+        locator: 'aria-description={restartUnavailable}',
+        kind: 'button',
+        trigger: 'clique em "Reiniciar" na faixa "Este terminal encerrou.", que aparece no painel com o processo encerrado ou que não subiu, fora do trilho recolhido e sem faixa de retomada',
+        effect: 'O mesmo caminho do "Reiniciar terminal" do menu, sem confirm (não há processo vivo), e o foco volta ao terminal novo (ou à aba Leitura). O painel não fecha sozinho: o texto final fica à vista.',
+        failure: 'Spawn recusado vira activity "error" com a mensagem na faixa vermelha, e o aviso continua. Indisponível (aria-disabled, com o motivo na dica) enquanto a versão da CLI não chega.',
+        test: { file: 'src/features/canvas/components/TerminalDrawer.test.tsx' },
+      },
+      {
         locator: 'label="Histórico arquivado"',
         kind: 'menu',
         trigger: 'menu "⋯" do cabeçalho, grupo Sessão',

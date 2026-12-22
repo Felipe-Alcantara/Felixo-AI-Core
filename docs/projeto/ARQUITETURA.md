@@ -1161,11 +1161,14 @@ já subiram, os restaurados, a escolha da faixa e as conversas esquecidas. Ele
 sobrevive a ir ao chat e voltar e a recarregar só a interface (os PTYs continuam
 vivos no processo principal), e zera quando a janela fecha, como os PTYs. Um bloco
 com processo vivo reanexa em vez de voltar para "aguardando escolha". O Reiniciar
-do cartão, o da gaveta e os botões da faixa passam pelo mesmo caminho
+do cartão, os da gaveta e os botões da faixa passam pelo mesmo caminho
 (`relaunchTerminal`) e pelo mesmo plano. Enquanto a versão da CLI não chega a faixa
 fica escondida; se o plano dessa hora for segurar o relançamento
-(`resumeVersionPending`, nunca gravado), os dois Reiniciar ficam indisponíveis com
-o motivo, em vez de um clique que não faz nada.
+(`resumeVersionPending`, nunca gravado), todos os Reiniciar ficam indisponíveis com
+o motivo, em vez de um clique que não faz nada. Na gaveta, o painel de um processo
+encerrado não fecha sozinho: além do menu "⋯", ele mostra "Este terminal
+encerrou." com um Reiniciar à vista (a faixa de retomada, quando existe, toma o
+lugar desse aviso).
 
 **Relançamento automático do Codex.** Depois de o Codex se atualizar, o store
 relança o processo. Ele usa `canResumeAgentSession` com a falha vista neste

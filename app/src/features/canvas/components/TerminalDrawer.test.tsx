@@ -104,6 +104,7 @@ describe('TerminalDrawer (controles)', () => {
     storage = instalarLocalStorageEmMemoria()
     Object.values(estado.store).forEach((fn) => fn.mockClear())
     estado.reportDrawerWidth.mockClear()
+    estado.snapshot = { activity: 'idle', generation: 1 }
   })
   afterEach(() => cleanup())
 
@@ -123,6 +124,41 @@ describe('TerminalDrawer (controles)', () => {
     expect(confirmar).not.toHaveBeenCalled()
     expect(onRestart).not.toHaveBeenCalled()
     confirmar.mockRestore()
+  })
+
+  it.each(['exited', 'error'])('processo "%s" avisa no painel, e Reiniciar relança e devolve o foco', async (activity) => {
+    const onRestart = vi.fn()
+    estado.snapshot = { activity, generation: 1 }
+    montar(painel({ onRestart }))
+    expect(screen.getByText('Este terminal encerrou.')).toBeTruthy()
+    estado.store.focus.mockClear()
+
+    await clicar('Reiniciar')
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    })
+
+    expect(onRestart).toHaveBeenCalledTimes(1)
+    expect(estado.store.focus).toHaveBeenCalledWith('no-1')
+  })
+
+  it('o Reiniciar do aviso respeita a opção indisponível', async () => {
+    const onRestart = vi.fn()
+    estado.snapshot = { activity: 'exited', generation: 1 }
+    montar(painel({ onRestart, restartUnavailable: TERMINAL_RESTART_WAITING_CLI_VERSION }))
+
+    expect(screen.getByRole('button', { name: 'Reiniciar' }).getAttribute('aria-disabled')).toBe('true')
+    await clicar('Reiniciar')
+
+    expect(onRestart).not.toHaveBeenCalled()
+  })
+
+  it('agente trabalhando não mostra o aviso de encerrado', () => {
+    estado.snapshot = { activity: 'working', generation: 1 }
+    montar()
+
+    expect(screen.queryByText('Este terminal encerrou.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reiniciar' })).toBeNull()
   })
 
   describe('Abrir em outra janela', () => {
