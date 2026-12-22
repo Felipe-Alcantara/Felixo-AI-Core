@@ -140,6 +140,13 @@
                 "type": "string"
               }
             },
+            "integridade": {
+              "type": "string",
+              "pattern": "^sha512-[A-Za-z0-9+/]{86}==$"
+            },
+            "complemento": {
+              "$ref": "#/definitions/complemento"
+            },
             "arvoreTravada": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9.-]*$"
@@ -298,7 +305,8 @@
                 "chave",
                 "oauth",
                 "qr",
-                "conta-github"
+                "conta-github",
+                "codigo"
               ]
             },
             "escopos": {
@@ -349,6 +357,23 @@
                 "required": [
                   "passos",
                   "quemPrecisaDoCelular"
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "tipo"
+                ],
+                "properties": {
+                  "tipo": {
+                    "const": "codigo"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "passos"
                 ]
               }
             }
@@ -546,6 +571,12 @@
               },
               "ferramentasForaDaSessao": {
                 "$ref": "#/definitions/textos"
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -844,6 +875,32 @@
           "items": {
             "type": "string"
           }
+        },
+        "complemento": {
+          "$ref": "#/definitions/complemento"
+        }
+      }
+    },
+    "complemento": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modulo",
+        "pacote",
+        "sha256"
+      ],
+      "properties": {
+        "modulo": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "pacote": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+\\.tar\\.gz$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
         }
       }
     }

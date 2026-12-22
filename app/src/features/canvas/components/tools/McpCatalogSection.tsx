@@ -4,6 +4,7 @@ import { useMcpCatalog } from '../../hooks/useMcpCatalog'
 import { SettingsHeader } from '../../../settings/SettingsSection'
 import { categoryLabel, describeAccess, type McpCatalogItem, type McpHealth } from '../../services/mcp-catalog'
 import { McpRegistrySearch } from './McpRegistrySearch'
+import { McpContaLogin } from './McpContaLogin'
 import { TOOL_LABELS } from './canvas-tool-labels'
 import type { CanvasTool } from './CanvasToolsMenu'
 import { isCanvasTool, requestCanvasTool } from '../../services/open-tool-request'
@@ -259,6 +260,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const [everyAgent, setEveryAgent] = useState(false)
   const [folder, setFolder] = useState<string | null>(null)
   const [readOnly, setReadOnly] = useState(false)
+  /** Conta conectada pelo login por código; sem ela não há o que testar. */
+  const [conta, setConta] = useState<string | null>(null)
   const [log, setLog] = useState('')
   const [error, setError] = useState<string | null>(null)
   const finishedRef = useRef(false)
@@ -336,6 +339,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const needsLogin = felixo.autorizacao.tipo === 'oauth' || felixo.autorizacao.tipo === 'qr'
   const configuring = step === 'configurar' || step === 'testando' || step === 'testado' || step === 'concluindo'
   const needsFolder = !!felixo.pasta && !folder
+  const needsAccount = felixo.autorizacao.tipo === 'codigo' && !conta
 
   return (
     <div className="felixo-settings-item felixo-anim-settings-in mt-3 p-4" aria-label={`Instalação de ${felixo.nome}`} role="group">
@@ -510,6 +514,16 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               </button>
             </div>
           )}
+          {felixo.autorizacao.tipo === 'codigo' && (
+            <McpContaLogin
+              entrada={entrada}
+              disabled={busy}
+              onConta={(nova) => {
+                setConta(nova)
+                retest()
+              }}
+            />
+          )}
           {podeLerDoObs && (
             <div className="felixo-settings-notice mt-4">
               <p className="text-xs text-zinc-400">
@@ -630,7 +644,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
         )}
         {configuring && (
           <>
-            <button type="button" onClick={() => void test()} disabled={busy || needsFolder} className={step === 'testado' ? BOTAO : `${BOTAO} felixo-settings-btn-primary`}>
+            <button type="button" onClick={() => void test()} disabled={busy || needsFolder || needsAccount} className={step === 'testado' ? BOTAO : `${BOTAO} felixo-settings-btn-primary`}>
               {health ? 'Testar de novo' : 'Testar'}
             </button>
             {step === 'testado' && (

@@ -2261,7 +2261,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'onClick={() => void test()}',
         kind: 'button',
-        effect: 'mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados e a pasta escolhida.',
+        effect: 'mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados, a pasta escolhida e a conta conectada (desligado sem ela).',
         failure: 'mostra o motivo; permite corrigir e testar de novo.',
       },
       {
@@ -2277,8 +2277,8 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'sem falha própria',
       },
     ],
-    persistence: ['processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre'],
-    ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:pick-folder', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log', 'mcp-catalog:updates'],
+    persistence: ['processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/dados/<id>/<instalação> (login cifrado da Microsoft), userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre'],
+    ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:pick-folder', 'mcp-catalog:login', 'mcp-catalog:cancel-login', 'mcp-catalog:code', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log', 'mcp-catalog:updates'],
     dependsOn: ['useMcpCatalog', 'mcp-catalog', 'McpRegistrySearch', 'MeusDominios'],
     tests: [
       { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
@@ -2322,6 +2322,41 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     gaps: [],
     overlap: 'Dentro do item do OBS no catálogo de MCPs, sem camada própria',
+  },
+  {
+    id: 'settings-mcp-conta-login',
+    name: 'Login por código de um MCP (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/McpContaLogin.tsx`,
+    states: {
+      normal: 'Só na instalação de entrada com autorização "codigo" (Microsoft 365): passos, tipo de conta (Pessoal ou Trabalho ou escola) e o botão "Entrar na conta"; depois, "Conectado como …".',
+      empty: 'Nas outras entradas o bloco não aparece.',
+      pending: 'Mostra o endereço da Microsoft e o código para digitar, com "Cancelar login"; o tipo de conta fica travado.',
+      error: 'role="alert" com a causa: código vencido, acesso recusado, aprovação do administrador, sem internet ou login cancelado.',
+    },
+    controls: [
+      {
+        locator: 'onClick={() => void entrar()}',
+        kind: 'button',
+        effect: 'mcp-catalog:login roda o servidor preparado com --login no processo principal; o código chega por mcp-catalog:code.',
+        failure: 'mostra a causa e permite entrar de novo; "Testar" segue desligado.',
+      },
+      {
+        locator: 'onClick={() => void window.felixo?.mcpCatalog?.cancelLogin(id)}',
+        kind: 'button',
+        effect: 'mcp-catalog:cancel-login encerra o processo do login; nenhum acesso é guardado.',
+        failure: 'sem falha própria',
+      },
+    ],
+    persistence: ['processo principal: userData/mcp/dados/microsoft-365 (acesso cifrado) e a chave no chaveiro do sistema'],
+    ipc: ['mcp-catalog:login', 'mcp-catalog:cancel-login', 'mcp-catalog:code'],
+    dependsOn: ['McpCatalogSection'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
+      { file: 'electron/services/mcp/ms365-login.test.cjs' },
+    ],
+    gaps: [],
+    overlap: 'Dentro da instalação no catálogo de MCPs, sem camada própria',
   },
   {
     id: 'settings-github-mcp-escrita',

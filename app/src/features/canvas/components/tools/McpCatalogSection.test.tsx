@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequire } from 'node:module'
 import { McpCatalogSection } from './McpCatalogSection'
-import type { McpCatalogEntry, McpCatalogItem } from '../../services/mcp-catalog'
+import type { McpCatalogEntry, McpCatalogItem, McpLoginCode } from '../../services/mcp-catalog'
 
 // As entradas de verdade que acompanham o app, para a tela ser testada com o que a pessoa vê.
 const require = createRequire(import.meta.url)
@@ -11,6 +11,7 @@ const FETCH = require('../../../../../resources/mcp-catalogo/fetch.json') as Mcp
 const FILESYSTEM = require('../../../../../resources/mcp-catalogo/filesystem.json') as McpCatalogEntry
 const OBS = require('../../../../../resources/mcp-catalogo/obs.json') as McpCatalogEntry
 const EXCEL = require('../../../../../resources/mcp-catalogo/excel.json') as McpCatalogEntry
+const MICROSOFT = require('../../../../../resources/mcp-catalogo/microsoft-365.json') as McpCatalogEntry
 const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as McpCatalogEntry
 const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as McpCatalogEntry
 const CONTEXT7 = require('../../../../../resources/mcp-catalogo/context7.json') as McpCatalogEntry
@@ -155,6 +156,49 @@ describe('catálogo de MCPs (tela)', () => {
     await clicar('Concluir')
     expect(api.test).toHaveBeenLastCalledWith('excel', {}, { usarSenhaDoObs: false, somenteLeitura: true })
     expect(api.finish).toHaveBeenCalledWith('excel', {}, { usarSenhaDoObs: false, somenteLeitura: true, emTodoAgente: false })
+  })
+
+  it('Microsoft 365: mostra o código, só testa com a conta conectada e permite cancelar o login', async () => {
+    let avisar: (entry: McpLoginCode) => void = () => {}
+    let terminar: (result: { ok: boolean; message: string; conta?: string }) => void = () => {}
+    const login = vi.fn(() => new Promise<{ ok: boolean; message: string; conta?: string }>((resolve) => (terminar = resolve)))
+    const cancelLogin = vi.fn(async () => ({ ok: true }))
+    const { api } = montar({
+      list: vi.fn(async () => ({ ok: true, items: [{ entrada: MICROSOFT, instalado: false, compativel: true }] })),
+      login,
+      cancelLogin,
+      onCode: vi.fn((callback: (entry: McpLoginCode) => void) => {
+        avisar = callback
+        return () => {}
+      }),
+    })
+    await act(async () => {})
+    await clicar('Ver e instalar Microsoft 365 (Outlook, OneDrive e Agenda)')
+    expect(screen.getByRole('group', { name: /Instalação de Microsoft 365/ }).textContent).toContain('Mail.Read')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    const testar = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Testar' })
+    expect(testar().disabled).toBe(true)
+
+    await clicar('Entrar na conta')
+    expect(login).toHaveBeenLastCalledWith('microsoft-365', 'pessoal')
+    await act(async () => avisar({ id: 'microsoft-365', url: 'https://www.microsoft.com/link', codigo: 'ABCD1234', mensagem: 'm' }))
+    expect(screen.getByRole('link', { name: 'https://www.microsoft.com/link' })).toBeTruthy()
+    expect(screen.getByText('ABCD1234')).toBeTruthy()
+    await clicar('Cancelar login')
+    expect(cancelLogin).toHaveBeenCalledWith('microsoft-365')
+    await act(async () => terminar({ ok: false, message: 'Login cancelado.' }))
+    expect(screen.getByRole('alert').textContent).toBe('Login cancelado.')
+    expect(testar().disabled).toBe(true)
+
+    fireEvent.click(screen.getByRole('radio', { name: /Trabalho ou escola/ }))
+    await clicar('Entrar na conta')
+    expect(login).toHaveBeenLastCalledWith('microsoft-365', 'trabalho')
+    await act(async () => terminar({ ok: true, message: 'ok', conta: 'pessoa@example.com' }))
+    expect(screen.getByText('Conectado como pessoa@example.com.')).toBeTruthy()
+    await clicar('Testar')
+    await clicar('Concluir')
+    expect(api.finish).toHaveBeenCalledWith('microsoft-365', {}, { usarSenhaDoObs: false, somenteLeitura: false, emTodoAgente: false })
   })
 
   it('cancelar ou fechar no meio descarta o que foi preparado', async () => {

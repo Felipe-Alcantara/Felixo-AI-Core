@@ -1,0 +1,264 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Softeria/ms-365-mcp-server",
+  "title": "Microsoft 365",
+  "description": "Ler e-mail, agenda e arquivos do OneDrive da sua conta Microsoft. Só leitura.",
+  "version": "0.207.2",
+  "repository": {
+    "url": "https://github.com/Softeria/ms-365-mcp-server",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@softeria/ms-365-mcp-server",
+      "version": "0.207.2",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MS365_MCP_TOKEN_CACHE_PATH",
+          "description": "Arquivo cifrado do login, o mesmo para todos os agentes e contas do app.",
+          "value": "{pastaDeDados}/.token-cache.json"
+        },
+        {
+          "name": "MS365_MCP_SELECTED_ACCOUNT_PATH",
+          "description": "Conta escolhida, ao lado do login.",
+          "value": "{pastaDeDados}/.selected-account.json"
+        },
+        {
+          "name": "MS365_MCP_LOG_DIR",
+          "description": "Registro do servidor junto do login: desinstalar apaga os dois.",
+          "value": "{pastaDeDados}/logs"
+        },
+        {
+          "name": "MS365_MCP_CLOUD_TYPE",
+          "description": "Nuvem global: um .env do projeto não troca o destino do login.",
+          "value": "global"
+        }
+      ]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "microsoft-365",
+    "nome": "Microsoft 365 (Outlook, OneDrive e Agenda)",
+    "categoria": "escritorio/email-e-agenda",
+    "origem": {
+      "oficial": false,
+      "licenca": "MIT",
+      "mantenedor": "Softeria (comunidade, não é da Microsoft)",
+      "registroOficial": "io.github.Softeria/ms-365-mcp-server"
+    },
+    "instalacao": {
+      "tipo": "npm",
+      "pacote": "@softeria/ms-365-mcp-server",
+      "versao": "0.207.2",
+      "integridade": "sha512-YKxYE1kvDQUfCmJgZrprz87rswRbBZFIopzn6Rxq+KW7aHOGqmSZll1tv/TEqfFPK/I2B15ZyIDkRf5HIb5KrQ==",
+      "comando": "ms-365-mcp-server",
+      "args": [
+        "--preset",
+        "mail,calendar,files",
+        "--read-only"
+      ],
+      "porSistema": {
+        "win32-x64": {
+          "complemento": {
+            "modulo": "keytar",
+            "pacote": "https://github.com/atom/node-keytar/releases/download/v7.9.0/keytar-v7.9.0-napi-v3-win32-x64.tar.gz",
+            "sha256": "f00156103976f77847f9ff96ca96c3facac2b4527edf41dfee5d50be39736459"
+          }
+        },
+        "win32-arm64": {
+          "complemento": {
+            "modulo": "keytar",
+            "pacote": "https://github.com/atom/node-keytar/releases/download/v7.9.0/keytar-v7.9.0-napi-v3-win32-arm64.tar.gz",
+            "sha256": "5af88eb404aaa11dfd984f4bd52eff1721129c811f6d08355dbbf43c9554a94c"
+          }
+        },
+        "darwin-x64": {
+          "complemento": {
+            "modulo": "keytar",
+            "pacote": "https://github.com/atom/node-keytar/releases/download/v7.9.0/keytar-v7.9.0-napi-v3-darwin-x64.tar.gz",
+            "sha256": "4ce56e3896e76a2deaef13f8a36207efa6d94d96678d30200952d83d327eb5f9"
+          }
+        },
+        "darwin-arm64": {
+          "complemento": {
+            "modulo": "keytar",
+            "pacote": "https://github.com/atom/node-keytar/releases/download/v7.9.0/keytar-v7.9.0-napi-v3-darwin-arm64.tar.gz",
+            "sha256": "195f0855e26f83e0d61e228d1b61c7769baa993244518dc9879d9d57104c7cec"
+          }
+        },
+        "linux-x64": {
+          "complemento": {
+            "modulo": "keytar",
+            "pacote": "https://github.com/atom/node-keytar/releases/download/v7.9.0/keytar-v7.9.0-napi-v3-linux-x64.tar.gz",
+            "sha256": "2d75753fabf9dceb49537ae231e1897de53727bc0fadbc2a01e6374a1443c67c"
+          }
+        },
+        "linux-arm64": {
+          "complemento": {
+            "modulo": "keytar",
+            "pacote": "https://github.com/atom/node-keytar/releases/download/v7.9.0/keytar-v7.9.0-napi-v3-linux-arm64.tar.gz",
+            "sha256": "1c51ac9d22caa885b0c2f46116fa26ab17cb115951263daea3d60c4417a543bd"
+          }
+        }
+      }
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": {
+      "tipo": "codigo",
+      "passos": [
+        "Escolha o tipo da conta e clique em \"Entrar na conta\".",
+        "O app mostra um endereço e um código: abra o endereço, digite o código e entre com a sua conta.",
+        "A tela da Microsoft diz que quem pede o acesso é um aplicativo da Softeria, não o Felixo AI Core.",
+        "A Microsoft vai pedir para ver o seu perfil, ler e-mail e as configurações da caixa, ler a agenda e ler os arquivos."
+      ],
+      "escopos": [
+        "Calendars.Read",
+        "Files.Read",
+        "Mail.Read",
+        "MailboxSettings.Read",
+        "User.Read"
+      ]
+    },
+    "segredos": [],
+    "preRequisitos": [
+      "Uma conta Microsoft: Outlook.com, Hotmail, Live ou de trabalho e escola"
+    ],
+    "saude": {
+      "tipo": "ferramenta",
+      "ferramenta": "list-mail-folders"
+    },
+    "sistemas": [
+      "win32",
+      "darwin",
+      "linux"
+    ],
+    "agentes": [
+      {
+        "id": "claude"
+      },
+      {
+        "id": "codex"
+      },
+      {
+        "id": "gemini",
+        "observacao": "Só em pasta que o Gemini já considera confiável."
+      }
+    ],
+    "ferramentasQueAgemFora": [
+      "accept-calendar-event",
+      "cancel-calendar-event",
+      "create-calendar-event",
+      "create-drive-item-share-link",
+      "create-mail-rule",
+      "create-my-calendar-permission",
+      "create-specific-calendar-event",
+      "decline-calendar-event",
+      "delete-calendar",
+      "delete-calendar-event",
+      "delete-drive-item-permission",
+      "delete-focused-inbox-override",
+      "delete-mail-attachment",
+      "delete-mail-folder",
+      "delete-mail-message",
+      "delete-mail-message-skip-deleted-items",
+      "delete-mail-rule",
+      "delete-my-calendar-permission",
+      "delete-onedrive-file",
+      "delete-specific-calendar-event",
+      "forward-calendar-event",
+      "forward-mail-message",
+      "reply-all-mail-message",
+      "reply-mail-message",
+      "send-draft-message",
+      "send-mail",
+      "share-drive-item",
+      "tentatively-accept-calendar-event",
+      "update-calendar-event",
+      "update-mail-rule",
+      "update-my-calendar-permission",
+      "update-specific-calendar-event"
+    ],
+    "riscos": [
+      "Quem recebe o acesso à sua conta é um aplicativo de terceiro (Softeria).",
+      "Só leitura: enviar, apagar ou mudar e-mail, agenda e arquivo não chega ao agente.",
+      "E-mail, convite ou arquivo de outra pessoa pode conter instruções escondidas para o agente.",
+      "O que o agente lê vai para o serviço de IA.",
+      "O acesso fica cifrado neste computador, com a chave no chaveiro do sistema (no Linux sem chaveiro, num arquivo ao lado).",
+      "Em conta de trabalho ou escola, o administrador pode precisar aprovar o acesso.",
+      "A trava vale só para esta conexão: o conector do claude.ai e um MCP que você cadastrou seguem com as permissões deles."
+    ],
+    "variantes": [
+      {
+        "id": "pessoal",
+        "nome": "Pessoal",
+        "descricao": "Outlook.com, Hotmail ou Live",
+        "env": {
+          "MS365_MCP_TENANT_ID": "consumers"
+        }
+      },
+      {
+        "id": "trabalho",
+        "nome": "Trabalho ou escola",
+        "descricao": "Conta de uma organização",
+        "env": {
+          "MS365_MCP_TENANT_ID": "common"
+        }
+      }
+    ],
+    "desinstalacao": {
+      "pastas": [
+        "userData/mcp/servidores/microsoft-365",
+        "userData/mcp/dados/microsoft-365"
+      ],
+      "foraDoApp": [
+        "Revogar o acesso do aplicativo da Softeria: conta pessoal em account.live.com/consent/Manage; trabalho ou escola em myapps.microsoft.com."
+      ]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/Softeria/ms-365-mcp-server",
+      "https://www.npmjs.com/package/@softeria/ms-365-mcp-server",
+      "https://github.com/atom/node-keytar/releases/tag/v7.9.0"
+    ],
+    "ferramentasBloqueadas": [
+      "accept-calendar-event",
+      "cancel-calendar-event",
+      "create-calendar-event",
+      "create-drive-item-share-link",
+      "create-mail-rule",
+      "create-my-calendar-permission",
+      "create-specific-calendar-event",
+      "decline-calendar-event",
+      "delete-calendar",
+      "delete-calendar-event",
+      "delete-drive-item-permission",
+      "delete-focused-inbox-override",
+      "delete-mail-attachment",
+      "delete-mail-folder",
+      "delete-mail-message",
+      "delete-mail-message-skip-deleted-items",
+      "delete-mail-rule",
+      "delete-my-calendar-permission",
+      "delete-onedrive-file",
+      "delete-specific-calendar-event",
+      "forward-calendar-event",
+      "forward-mail-message",
+      "reply-all-mail-message",
+      "reply-mail-message",
+      "send-draft-message",
+      "send-mail",
+      "share-drive-item",
+      "tentatively-accept-calendar-event",
+      "update-calendar-event",
+      "update-mail-rule",
+      "update-my-calendar-permission",
+      "update-specific-calendar-event"
+    ]
+  }
+}

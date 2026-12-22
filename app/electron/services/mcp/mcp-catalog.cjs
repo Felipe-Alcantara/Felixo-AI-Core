@@ -39,11 +39,14 @@ function getBundledMcpCatalogDir({ appRoot = path.join(__dirname, '..', '..', '.
  * @param {object} options.installers `pypi`, `npm` e `binario`: instalam em `dir` e devolvem `{ comando, args, env }`.
  *   `chromium` baixa o navegador de um MCP de navegador quando não há Edge nem Chrome e devolve o `env` a mais.
  * @param {Function} options.health `(servidor, saude, signal)` → resultado de `checkMcpHealth`.
+ * @param {Function} [options.login] `({ server, onCodigo, signal })` → login por código (ver `ms365-login.cjs`).
  */
-function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, platformName = process.platform, arch = process.arch, env = process.env, navegador = () => detectarNavegador({ platformName }), logger = console }) {
+function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, login = null, platformName = process.platform, arch = process.arch, env = process.env, navegador = () => detectarNavegador({ platformName }), logger = console }) {
   /** Rascunhos vindos da busca no registro, só nesta execução. */
   const drafts = new Map()
   const serversDir = path.join(userData, 'mcp', 'servidores')
+  // O login de cada instalação (Microsoft): um só para todos os agentes e contas do app.
+  const dadosDir = path.join(userData, 'mcp', 'dados')
   /** id → { definicao, pasta } preparado e ainda não registrado. */
   const prepared = new Map()
   const running = new Map()
@@ -144,7 +147,9 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         if (entrada.felixo.navegador) launch = await comNavegador(launch, { id, pasta, signal: controller.signal, onLog })
       }
       if (controller.signal.aborted) throw new Error('A instalação foi cancelada.')
-      prepared.set(id, { definicao: toServer(entrada, plano, launch), pasta, entrada })
+      // Pasta de dados com o mesmo nome da instalação: trocar de conta ou desistir não mexe no login em uso.
+      const dados = path.join(dadosDir, id, path.basename(pasta))
+      prepared.set(id, { definicao: toServer(entrada, plano, launch, dados), pasta, dados, entrada })
       return { ok: true }
     } catch (error) {
       await removeTree(pasta).catch(() => {})
@@ -175,12 +180,46 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   }
 
   /**
+   * Login por código: o processo principal roda o servidor preparado e a tela só mostra o endereço
+   * e o código. `conta` é o id de uma variante da entrada; o ambiente dela vale para o login e para
+   * o que for cadastrado.
+   */
+  async function entrar(id, conta, { onCodigo = () => {} } = {}) {
+    const item = prepared.get(id)
+    if (item?.entrada.felixo.autorizacao.tipo !== 'codigo') throw new Error('Prepare a instalação antes de entrar.')
+    const variante = item.entrada.felixo.variantes.find((opcao) => opcao.id === conta)
+    if (!variante) throw new Error('Escolha o tipo de conta.')
+    if (running.has(id)) throw new Error('Espere a etapa em andamento terminar.')
+    const definicao = { ...item.definicao, env: { ...item.definicao.env, ...variante.env } }
+    const controller = new AbortController()
+    running.set(id, controller)
+    let terminar
+    preparing.set(id, new Promise((ok) => (terminar = ok)))
+    item.conta = null
+    try {
+      const resultado = await login({ server: definicao, onCodigo, signal: controller.signal })
+      if (resultado.ok) Object.assign(item, { definicao, conta: resultado.conta })
+      return resultado
+    } finally {
+      running.delete(id)
+      preparing.delete(id)
+      terminar()
+    }
+  }
+
+  function cancelarLogin(id) {
+    running.get(id)?.abort()
+    return { ok: true }
+  }
+
+  /**
    * Saúde do que foi preparado, com os segredos que a pessoa acabou de digitar.
    * `ambiente` é o que o processo principal descobriu neste computador (a porta do OBS).
    */
   async function testar(id, { segredos = {}, ambiente = {}, somenteLeitura = false } = {}) {
     const item = prepared.get(id)
     if (!item) throw new Error('Prepare a instalação antes de testar.')
+    exigirConta(item)
     const secretValues = onlyKnownSecrets(item.definicao, segredos)
     const controller = new AbortController()
     running.set(id, controller)
@@ -196,6 +235,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   async function concluir(id, { segredos = {}, ambiente = {}, emTodoAgente = false, somenteLeitura = false } = {}) {
     const item = prepared.get(id)
     if (!item) throw new Error('Prepare a instalação antes de concluir.')
+    exigirConta(item)
     const secretValues = onlyKnownSecrets(item.definicao, segredos)
     const guardados = registry.list().find((server) => server.id === id)?.segredosConfigurados ?? []
     const faltando = (item.entrada.felixo.segredos ?? []).filter(
@@ -218,8 +258,14 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     await instalando
     const item = prepared.get(id)
     prepared.delete(id)
-    if (item) await removeTree(item.pasta)
-    if (!installedIds().has(id)) await removeTree(path.join(serversDir, id)).catch(() => {})
+    // Cancelar não deixa arquivo nem login para trás; o que já estava instalado fica.
+    if (item) {
+      await removeTree(item.pasta)
+      await removeTree(item.dados).catch(() => {})
+    }
+    if (!installedIds().has(id)) {
+      for (const base of [serversDir, dadosDir]) await removeTree(path.join(base, id)).catch(() => {})
+    }
     return { ok: true }
   }
 
@@ -228,9 +274,11 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     const entrada = entries().find((item) => item.felixo.id === id) ?? drafts.get(id)
     await registry.remove(id)
     let sobrou = false
-    await removeTree(path.join(serversDir, id)).catch(() => {
-      sobrou = true
-    })
+    for (const base of [serversDir, dadosDir]) {
+      await removeTree(path.join(base, id)).catch(() => {
+        sobrou = true
+      })
+    }
     return {
       ok: true,
       foraDoApp: entrada?.felixo.desinstalacao.foraDoApp ?? [],
@@ -242,16 +290,19 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   /** Sobra de instalação interrompida (app fechado no meio) ou de MCP removido. */
   async function limpar() {
     const registered = registry.list()
-    for (const id of safeList(serversDir)) {
-      const server = registered.find((item) => item.id === id && doCatalogo(item))
-      if (!server) {
-        await removeTree(path.join(serversDir, id)).catch(() => {})
-        continue
-      }
-      for (const name of safeList(path.join(serversDir, id))) {
-        const dir = path.join(serversDir, id, name)
-        const inUse = [server.comando, ...(server.args ?? [])].some((value) => value?.startsWith(dir + path.sep))
-        if (!inUse && !prepared.has(id)) await removeTree(dir).catch(() => {})
+    for (const base of [serversDir, dadosDir]) {
+      for (const id of safeList(base)) {
+        const server = registered.find((item) => item.id === id && doCatalogo(item))
+        if (!server) {
+          await removeTree(path.join(base, id)).catch(() => {})
+          continue
+        }
+        const usados = [server.comando, ...(server.args ?? []), ...Object.values(server.env ?? {})]
+        for (const name of safeList(path.join(base, id))) {
+          const dir = path.join(base, id, name)
+          const inUse = usados.some((value) => value && path.normalize(value).startsWith(dir + path.sep))
+          if (!inUse && !prepared.has(id)) await removeTree(dir).catch(() => {})
+        }
       }
     }
   }
@@ -296,11 +347,11 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     for (const controller of running.values()) controller.abort()
   }
 
-  return { list, preparar, escolherPasta, testar, concluir, descartar, desinstalar, limpar, encerrar, buscar, rascunho, novidades }
+  return { list, preparar, escolherPasta, entrar, cancelarLogin, testar, concluir, descartar, desinstalar, limpar, encerrar, buscar, rascunho, novidades }
 }
 
 /** Da entrada do catálogo para a definição do registro. */
-function toServer(entrada, plano, launch) {
+function toServer(entrada, plano, launch, pastaDeDados) {
   const { felixo } = entrada
   const pacote = entrada.packages?.find((item) => item.identifier === plano.pacote)
   const remoto = entrada.remotes?.[0]
@@ -308,7 +359,7 @@ function toServer(entrada, plano, launch) {
   const fixos = Object.fromEntries(
     campos.filter((campo) => !campo.isSecret).flatMap((campo) => {
       const value = campo.value ?? campo.default
-      return typeof value === 'string' ? [[campo.name, value]] : []
+      return typeof value === 'string' ? [[campo.name, value.replace('{pastaDeDados}', () => pastaDeDados)]] : []
     }),
   )
   const base = {
@@ -330,6 +381,11 @@ function toServer(entrada, plano, launch) {
   const url = remoto?.url ?? pacote?.transport?.url
   if (!url || /\{[^}]*\}/.test(url)) throw new Error('Esta entrada usa um endereço com variáveis, que o app ainda não preenche.')
   return { ...base, url, cabecalhos: fixos }
+}
+
+/** Entrada que pede login por código só é testada e cadastrada depois dele. */
+function exigirConta({ entrada, conta }) {
+  if (entrada.felixo.autorizacao.tipo === 'codigo' && !conta) throw new Error('Entre na sua conta antes de continuar.')
 }
 
 /** Entrada que pede pasta não liga sem ela: sem o argumento, o programa abre qualquer arquivo do disco. */
