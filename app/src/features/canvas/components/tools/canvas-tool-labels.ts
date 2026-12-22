@@ -23,5 +23,6 @@ export const TOOL_LABELS: Record<CanvasTool, string> = {
   agentCanvasWrite: 'Pedidos de escrita',
   agentPresets: 'Presets de agente',
   cliPlugins: 'Plugins',
+  androidDevice: 'Celular Android',
   shortcuts: 'Atalhos',
 }

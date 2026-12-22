@@ -76,6 +76,32 @@ Conexões com blocos que têm um único ponto de ligação (nota, desenho, Excal
 Página Web e Tarefas Notion) também aparecem no canvas e podem ser clicadas para
 remover. Antes elas ficavam gravadas, mas não eram desenhadas.
 
+## Celular Android
+
+**Ferramentas → Celular Android** usa o `adb` e o
+[scrcpy](https://github.com/Genymobile/scrcpy) (Apache 2.0, da Genymobile) que
+você já instalou. O app não instala nem baixa nada: se faltar um deles, o painel
+mostra o comando do seu sistema (Windows, macOS ou Linux). No celular, ligue a
+**Depuração USB** e aceite o aviso de autorização quando conectar o cabo.
+
+O painel lista os aparelhos com o estado de cada um (pronto, não autorizado,
+desconectado, sem permissão) e, no aparelho pronto:
+
+- **Espelhar tela** abre a janela do scrcpy, fora do app. Você vê e controla o
+  celular por ela; fechar o app não a fecha.
+- **Capturar tela** cria um bloco de imagem no canvas. É um bloco temporário como
+  os de imagem gerada: removê-lo apaga o arquivo (use **Salvar cópia** antes, se
+  quiser guardar). Um agente que ler o bloco (`felixo canvas ler <id>`) recebe o
+  caminho do arquivo e abre a imagem com a ferramenta dele.
+
+Os programas são chamados sem shell, e só para um aparelho que o `adb` acabou de
+listar como pronto. A captura pode conter mensagens e outros dados da tela.
+
+**Fora desta versão:** o agente controlar o celular (toque, texto, instalar app),
+o vídeo dentro do canvas, parear por Wi-Fi e escolher opções do scrcpy. Um agente
+com terminal continua podendo rodar `adb` por conta própria, como qualquer
+programa da máquina.
+
 ## Placa de vídeo e máquinas com poucas CPUs
 
 Com duas placas de vídeo ou mais, **Configurações → Renderização e recuperação →

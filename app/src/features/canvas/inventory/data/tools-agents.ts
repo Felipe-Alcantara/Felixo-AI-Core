@@ -3,7 +3,7 @@ import type { InventoryElement } from '../canvas-inventory-types'
 
 type AgentTool = Extract<
   CanvasTool,
-  'fetchAll' | 'agentUsage' | 'orchestrator' | 'qaLogger' | 'agentCanvasWrite' | 'agentPresets' | 'cliPlugins' | 'shortcuts'
+  'fetchAll' | 'agentUsage' | 'orchestrator' | 'qaLogger' | 'agentCanvasWrite' | 'agentPresets' | 'cliPlugins' | 'androidDevice' | 'shortcuts'
 >
 
 const TOOLS = 'src/features/canvas/components/tools'
@@ -531,6 +531,56 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     ],
     gaps: [],
     overlap: `${PAINEL}. Tamanho md; a lista rola por dentro e mostra no máximo 100 linhas (a busca afunila); a confirmação é um cartão dentro do painel, não um diálogo nativo`,
+  },
+  androidDevice: {
+    id: 'tool-android-device',
+    name: 'Celular Android',
+    layer: 'panel',
+    owner: `${TOOLS}/AndroidDevicePanel.tsx`,
+    states: {
+      normal: 'Botão Atualizar e um cartão por aparelho do adb, com modelo, serial, estado (Pronto, Não autorizado, Desconectado, Sem permissão, Indisponível) e, no aparelho pronto, Espelhar tela e Capturar tela',
+      loading: '"Procurando aparelhos…" na primeira leitura; nas seguintes a lista anterior fica e o ícone de atualizar gira',
+      empty: '"Nenhum aparelho encontrado" com o passo a passo da depuração USB',
+      error: 'Faixa vermelha quando o adb falha na leitura (role=alert) ou quando espelhar/capturar falha (role=status)',
+      success: 'Faixa verde: espelhamento aberto em outra janela, já aberto, encerrado, ou captura adicionada ao canvas (bloco de imagem temporário)',
+      disabled: 'Atualizar e as ações ficam desabilitados durante uma leitura ou ação; Espelhar tela sem o scrcpy. Sem adb ou scrcpy aparece "Falta instalar" com os comandos do sistema',
+      denied: 'Aparelho que não está pronto não tem ações, só a instrução do estado dele',
+    },
+    controls: [
+      {
+        locator: 'Atualizar',
+        kind: 'button',
+        effect: 'android:status: procura adb e scrcpy e relê a lista de aparelhos',
+        failure: 'adb que falha ou não responde em 20 s vira faixa vermelha com a mensagem',
+        disabledWhen: 'leitura ou ação em andamento',
+      },
+      {
+        locator: 'Espelhar a tela de',
+        kind: 'button',
+        effect: 'android:mirror: abre a janela do scrcpy para o serial; uma por aparelho',
+        failure: 'Aparelho que saiu ou perdeu a autorização, ou scrcpy que fecha com erro: faixa vermelha com o motivo',
+        disabledWhen: 'ação em andamento ou scrcpy não encontrado; só existe em aparelho pronto',
+      },
+      {
+        locator: 'Capturar a tela de',
+        kind: 'button',
+        effect: 'android:screenshot: adb exec-out screencap, grava o PNG nas imagens geradas do app e cria o bloco de imagem no canvas',
+        failure: 'Falha do adb, resposta sem PNG ou falha ao gravar: faixa vermelha e nenhum bloco',
+        disabledWhen: 'ação em andamento; só existe em aparelho pronto',
+      },
+    ],
+    persistence: [
+      'PNG em userData/generated-images, apagado quando o bloco temporário é removido',
+      'nada sobre os aparelhos é guardado',
+    ],
+    ipc: ['android:status', 'android:mirror', 'android:screenshot'],
+    dependsOn: ['android-device-service (adb e scrcpy instalados pela pessoa)', 'addImageNodeFromArtifact (CanvasView)', 'CanvasPanel'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/AndroidDevicePanel.test.tsx' },
+      { file: 'electron/services/android-device-service.test.cjs' },
+    ],
+    gaps: [],
+    overlap: `${PAINEL}. Tamanho sm; a lista rola por dentro. O espelhamento é uma janela do scrcpy, fora do app`,
   },
   agentPresets: {
     id: 'tool-agent-presets',

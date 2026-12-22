@@ -2,6 +2,7 @@ import type { CanvasTool } from './tools/CanvasToolsMenu'
 import {
   loadAgentCanvasWriteRequestsPanel,
   loadAgentPresetsPanel,
+  loadAndroidDevicePanel,
   loadCliPluginsPanel,
   loadAgentUsagePanel,
   loadFetchAllPanel,
@@ -41,6 +42,7 @@ const PRELOADERS: Record<CanvasTool, () => Promise<unknown>> = {
   agentCanvasWrite: loadAgentCanvasWriteRequestsPanel,
   agentPresets: loadAgentPresetsPanel,
   cliPlugins: loadCliPluginsPanel,
+  androidDevice: loadAndroidDevicePanel,
 }
 
 /**

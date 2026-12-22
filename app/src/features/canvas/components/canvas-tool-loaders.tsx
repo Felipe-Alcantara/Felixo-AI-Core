@@ -3,6 +3,7 @@ import {
   loadAgentCanvasWriteRequestsPanel,
   loadAgentPresetsPanel,
   loadCliPluginsPanel,
+  loadAndroidDevicePanel,
   loadShortcutsPanel,
   loadAgentUsagePanel,
   loadFetchAllPanel,
@@ -30,5 +31,6 @@ export const LazyOrchestratorPanel = lazy(loadOrchestratorPanel)
 export const LazyQaLoggerPanel = lazy(loadQaLoggerPanel)
 export const LazyAgentPresetsPanel = lazy(loadAgentPresetsPanel)
 export const LazyCliPluginsPanel = lazy(loadCliPluginsPanel)
+export const LazyAndroidDevicePanel = lazy(loadAndroidDevicePanel)
 export const LazyShortcutsPanel = lazy(loadShortcutsPanel)
 export const LazyAgentCanvasWriteRequestsPanel = lazy(loadAgentCanvasWriteRequestsPanel)

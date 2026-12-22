@@ -88,6 +88,10 @@ const {
   registerFileAttachmentIpcHandlers,
   saveGeneratedImage,
 } = require('./services/file-attachments-ipc-handlers.cjs')
+const {
+  createAndroidDeviceService,
+  registerAndroidDeviceIpcHandlers,
+} = require('./services/android-device-service.cjs')
 const { registerFileExportIpcHandlers } = require('./services/file-export-ipc-handlers.cjs')
 const { registerQaLoggerIpcHandlers, logQaEvent, initQaDiskStore } = require('./services/qa-logger.cjs')
 const { MIGRATION_PAGE_URL, registerAppProtocol, registerAppScheme } = require('./core/app-protocol.cjs')
@@ -1379,6 +1383,14 @@ app.whenReady().then(async () => {
   })
   registerOpeniaImageIpcHandlers({ service: openiaImageService })
   void openiaImageService.sweepOrphans()
+  // Celular Android: aparelhos por adb, espelhamento pelo scrcpy e captura que vira bloco de imagem.
+  registerAndroidDeviceIpcHandlers({
+    service: createAndroidDeviceService({
+      getEnv: createCliEnv,
+      saveImage: (params) => saveGeneratedImage(params, path.join(appPaths.userData, 'generated-images')),
+      notify: (artifact) => getMainWindow()?.webContents?.send('canvas:image-generated', artifact),
+    }),
+  })
   registerFileExportIpcHandlers(getMainWindow, automationSaveDialog ? { saveDialog: automationSaveDialog } : {})
   const projectsHandlers = registerProjectsIpcHandlers(getMainWindow, {
     database: storageDatabase,
