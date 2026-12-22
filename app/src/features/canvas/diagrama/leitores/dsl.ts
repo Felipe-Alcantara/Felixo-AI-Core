@@ -1,4 +1,4 @@
-import { translate } from '../../../i18n/i18n-store'
+import { frase, type Mensagem } from '../mensagem'
 import { TIPOS, montar, novoLido, semAcento, type Leitura, type Tipo } from '../modelo'
 
 const ID = String.raw`[\p{L}\p{N}_-]+?`
@@ -15,7 +15,7 @@ export function lerDsl(fonte: string): Leitura {
     const linha = i + 1
     const texto = bruta.trim()
     if (!texto || texto.startsWith('#')) return
-    const erro = (mensagem: string) => lido.erros.push({ linha, mensagem })
+    const erro = (mensagem: Mensagem) => lido.erros.push({ linha, mensagem })
     const grupo = abertos.at(-1)?.id
 
     const ligacao = texto.match(LIGACAO)
@@ -25,7 +25,7 @@ export function lerDsl(fonte: string): Leitura {
       return
     }
     if (texto === '}') {
-      if (!abertos.pop()) erro(translate('blocos.diagrama.dsl.fecha'))
+      if (!abertos.pop()) erro(frase('blocos.diagrama.dsl.fecha'))
       return
     }
 
@@ -36,21 +36,21 @@ export function lerDsl(fonte: string): Leitura {
     else if (comando === 'direcao') lido.direcao = { valor: resto, linha }
     else if (comando === 'grupo') {
       const achado = texto.match(GRUPO)
-      if (!achado) return erro(translate('blocos.diagrama.dsl.grupo') + ` grupo id "${translate('chat.nome')}" {   ` + translate('blocos.diagrama.dsl.grupoFim'))
+      if (!achado) return erro([frase('blocos.diagrama.dsl.grupo'), ' grupo id "', frase('chat.nome'), '" {   ', frase('blocos.diagrama.dsl.grupoFim')])
       const [, id, nome] = achado
       lido.grupos.push({ id, nome: nome || id, grupo, linha })
       abertos.push({ id, linha })
     } else if (TIPOS.includes(comando as Tipo)) {
       const achado = texto.match(CAIXA)
-      if (!achado) return erro(translate('blocos.diagrama.dsl.caixa') + ` ${comando} id "${translate('chat.nome')}" "${translate('uso.detalhe.description')}", ` + translate('blocos.diagrama.dsl.caixaFim'))
+      if (!achado) return erro([frase('blocos.diagrama.dsl.caixa'), ` ${comando} id "`, frase('chat.nome'), '" "', frase('uso.detalhe.description'), '", ', frase('blocos.diagrama.dsl.caixaFim')])
       const [, tipo, id, nome, descricao] = achado
       lido.nos.push({ id, nome: nome || id, tipo, descricao, grupo, linha })
     } else if (/[-=.]+>|<[-=.]+/.test(texto))
-      erro(translate('blocos.diagrama.dsl.ligacao'))
-    else erro(translate('blocos.diagrama.dsl.naoEntendi', { palavra, tipos: TIPOS.join(', ') }))
+      erro(frase('blocos.diagrama.dsl.ligacao'))
+    else erro(frase('blocos.diagrama.dsl.naoEntendi', { palavra, tipos: TIPOS.join(', ') }))
   })
 
   for (const { id, linha } of abertos)
-    lido.erros.push({ linha, mensagem: translate('blocos.diagrama.dsl.aberto', { id }) })
+    lido.erros.push({ linha, mensagem: frase('blocos.diagrama.dsl.aberto', { id }) })
   return montar(lido)
 }

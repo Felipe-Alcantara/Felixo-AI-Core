@@ -1,5 +1,5 @@
 // Só tipos e a mensagem: os leitores e o ELK ficam no worker, fora do pacote principal.
-import { DEFAULT_LOCALE, getLocale, translate } from '../../i18n/i18n-store'
+import { frase } from './mensagem'
 import { falha, type Resposta } from './resposta'
 
 export const LIMITE_DE_LETRAS = 200_000
@@ -19,14 +19,14 @@ let fila: Promise<unknown> = Promise.resolve()
 export function desenhar(texto: string, arquivo: string | undefined, sinal: AbortSignal): Promise<Resposta | null> {
   if (texto.length > LIMITE_DE_LETRAS)
     return Promise.resolve(
-      falha(translate('blocos.diagrama.grandeDemais', { n: texto.length.toLocaleString(getLocale()), limite: LIMITE_DE_LETRAS.toLocaleString(getLocale()) })),
+      falha(frase('blocos.diagrama.grandeDemais', { n: texto.length, limite: LIMITE_DE_LETRAS })),
     )
   const vez = fila.then(() => (sinal.aborted ? null : executar(texto, arquivo)))
   fila = vez
   return vez
 }
 
-const semWorker = (): Resposta => ({ ...falha(translate('blocos.diagrama.naoDesenhou')), desenho: null, passageira: true })
+const semWorker = (): Resposta => ({ ...falha(frase('blocos.diagrama.naoDesenhou')), desenho: null, passageira: true })
 
 function executar(texto: string, arquivo?: string): Promise<Resposta> {
   clearTimeout(descanso)
@@ -39,15 +39,14 @@ function executar(texto: string, arquivo?: string): Promise<Resposta> {
       resolver(resposta)
     }
     const prazo = setTimeout(
-      () => terminar(falha(translate('blocos.diagrama.demorou')), true),
+      () => terminar(falha(frase('blocos.diagrama.demorou')), true),
       PRAZO_MS,
     )
     try {
       atual = worker ??= new Worker(new URL('./diagrama.worker.ts', import.meta.url), { type: 'module' })
       atual.onmessage = ({ data }: MessageEvent<Resposta>) => terminar(data, false)
       atual.onerror = () => terminar(semWorker(), true)
-      // O worker tem o próprio módulo de idioma: sem isto os erros sairiam sempre em pt-BR.
-      atual.postMessage({ texto, arquivo, ...(getLocale() !== DEFAULT_LOCALE && { idioma: getLocale() }) })
+      atual.postMessage({ texto, arquivo })
     } catch {
       terminar(semWorker(), true)
     }

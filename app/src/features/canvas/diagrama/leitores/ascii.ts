@@ -1,4 +1,4 @@
-import { translate } from '../../../i18n/i18n-store'
+import { frase, type Mensagem } from '../mensagem'
 import { TIPOS, idDoNome, montar, novoLido, semAcento, type Leitura, type Tipo } from '../modelo'
 
 /** Desenhos com caracteres de moldura valem o mesmo que os de teclado. */
@@ -51,13 +51,13 @@ const LATERAL = '|+-:.'
 
 export function lerAscii(fonte: string): Leitura {
   const lido = novoLido()
-  const erro = (l: number, mensagem: string) => lido.erros.push({ linha: l + 1, mensagem })
+  const erro = (l: number, mensagem: Mensagem) => lido.erros.push({ linha: l + 1, mensagem })
 
   const desenho = fonte
     .normalize('NFC')
     .split(/\r?\n/)
     .map((texto, l) => {
-      if (texto.includes('\t')) erro(l, translate('blocos.diagrama.ascii.tab'))
+      if (texto.includes('\t')) erro(l, frase('blocos.diagrama.ascii.tab'))
       if (!texto.startsWith('#')) return [...texto].map((c) => EQUIVALE[c] ?? c)
       const conteudo = texto.replace(/^#+\s*/, '')
       const direcao = conteudo.match(/^dire[cç][aã]o\s*:?\s*(.+)$/i)
@@ -125,7 +125,7 @@ export function lerAscii(fonte: string): Leitura {
       apagar(l, k.esq + 1, k.dir)
     }
     const [nome, ...resto] = linhas
-    if (!nome) return erro(k.topo, translate('blocos.diagrama.ascii.caixaVazia'))
+    if (!nome) return erro(k.topo, frase('blocos.diagrama.ascii.caixaVazia'))
     let tipo = 'servico'
     let id = idDoNome(nome)
     const marca = resto[0]?.match(/^\((\S+)(?:\s+(\S+))?\)$/)
@@ -150,7 +150,7 @@ export function lerAscii(fonte: string): Leitura {
         apagar(l, k.esq + 1, k.dir)
       }
     }
-    if (!k.titulo) return erro(k.topo, translate('blocos.diagrama.ascii.grupoSemNome'))
+    if (!k.titulo) return erro(k.topo, frase('blocos.diagrama.ascii.grupoSemNome'))
     const marca = k.titulo.match(/^(.+?)\s*\((\S+)\)$/)
     k.nome = marca?.[1] ?? k.titulo
     k.id = marca?.[2] ?? idDoNome(k.nome)
@@ -185,7 +185,7 @@ export function lerAscii(fonte: string): Leitura {
         const vertical = [1, 2, 3].flatMap((d) => [de - d, ate - 1 + d])
         const perto = vertical.find((c) => '|:v^'.includes(em(l, c)) && !borda.has(chave(l, c)))
         apagar(l, de, ate)
-        if (perto === undefined) erro(l, translate('blocos.diagrama.ascii.solto', { texto: m[0] }))
+        if (perto === undefined) erro(l, frase('blocos.diagrama.ascii.solto', { texto: m[0] }))
         else rotulos.set(chave(l, perto), { texto: m[0], ordem: l * 1e4 + de })
       }
     }
@@ -267,10 +267,10 @@ export function lerAscii(fonte: string): Leitura {
       const { chegadas, becos } = seguir(il, ic, r)
       const pontas = chegadas.filter((x) => x.ponta)
       if (becos.length)
-        erro(becos[0][0], translate('blocos.diagrama.ascii.meio', { nome: k.nome, coluna: becos[0][1] + 1 }))
-      else if (!pontas.length) erro(il, translate('blocos.diagrama.ascii.semPonta', { nome: k.nome }))
+        erro(becos[0][0], frase('blocos.diagrama.ascii.meio', { nome: k.nome, coluna: becos[0][1] + 1 }))
+      else if (!pontas.length) erro(il, frase('blocos.diagrama.ascii.semPonta', { nome: k.nome }))
       else if (pontas.length > 1 && pontas.length < chegadas.length)
-        erro(il, translate('blocos.diagrama.ascii.junta', { nome: k.nome }))
+        erro(il, frase('blocos.diagrama.ascii.junta', { nome: k.nome }))
       else
         for (const { caixa, caminho } of pontas) {
           const textos = [...new Set(caminho.map((x) => rotulos.get(x)))].filter((x) => x !== undefined)
@@ -304,32 +304,32 @@ export function lerAscii(fonte: string): Leitura {
     for (const { l, c } of quebradas) erro(...explicarQuebra(l, c))
     return montar(lido)
   }
-  function explicarQuebra(topo: number, esq: number): [number, string] {
+  function explicarQuebra(topo: number, esq: number): [number, Mensagem] {
     let dir = esq + 1
     while (dir < desenho[topo].length && !(em(topo, dir) === '+' && em(topo, dir - 1) === '-')) dir++
-    if (em(topo, dir) !== '+') return [topo, translate('blocos.diagrama.ascii.bordaCima')]
+    if (em(topo, dir) !== '+') return [topo, frase('blocos.diagrama.ascii.bordaCima')]
     const linha = topo + 1
     for (let l = topo + 1; l < desenho.length; l++) {
       const falta = [esq, dir].find((c) => !LATERAL.includes(em(l, c)))
       if (falta !== undefined)
-        return [l, translate(falta === esq ? 'blocos.diagrama.ascii.lateralEsquerda' : 'blocos.diagrama.ascii.lateralDireita', { linha, coluna: falta + 1 })]
+        return [l, frase(falta === esq ? 'blocos.diagrama.ascii.lateralEsquerda' : 'blocos.diagrama.ascii.lateralDireita', { linha, coluna: falta + 1 })]
       if (em(l, esq) === '+' || em(l, dir) === '+')
-        return [l, translate('blocos.diagrama.ascii.bordaBaixo', { linha, de: esq + 1, ate: dir + 1 })]
+        return [l, frase('blocos.diagrama.ascii.bordaBaixo', { linha, de: esq + 1, ate: dir + 1 })]
     }
-    return [topo, translate('blocos.diagrama.ascii.naoFecha')]
+    return [topo, frase('blocos.diagrama.ascii.naoFecha')]
   }
 
   if (!lido.erros.length) {
     for (const { l, c, r, caixa } of pontasDeSaida)
       if (!usados.has(chave(l, c))) {
-        erro(l, translate('blocos.diagrama.ascii.duasPontas', { nome: caixa.nome }))
+        erro(l, frase('blocos.diagrama.ascii.duasPontas', { nome: caixa.nome }))
         usados.add(chave(l, c))
         seguir(l + r.dl, c + r.dc, r)
       }
     desenho.forEach((colunas, l) => {
       const solto = colunas.findIndex((x, c) => x !== ' ' && !borda.has(chave(l, c)) && !usados.has(chave(l, c)))
       if (solto >= 0 && !lido.erros.some((e) => Math.abs(e.linha - l - 1) <= 1))
-        erro(l, translate('blocos.diagrama.ascii.tracoSolto', { coluna: solto + 1 }))
+        erro(l, frase('blocos.diagrama.ascii.tracoSolto', { coluna: solto + 1 }))
     })
   }
   return montar(lido)

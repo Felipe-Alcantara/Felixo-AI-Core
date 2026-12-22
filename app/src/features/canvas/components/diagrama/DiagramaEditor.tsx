@@ -1,11 +1,11 @@
 import { useI18n } from '../../../i18n/useI18n'
 import { useRef } from 'react'
 import { CircleCheck, TriangleAlert } from 'lucide-react'
-import type { Erro } from '../../diagrama/modelo'
+import type { ErroNaTela } from '../../diagrama/dizer'
 
 type DiagramaEditorProps = {
   texto: string
-  erros: Erro[]
+  erros: ErroNaTela[]
   /** O arquivo ligado não pôde ser lido: escrever por cima dele apagaria o que não se viu. */
   somenteLeitura: boolean
   aoEscrever: (texto: string) => void

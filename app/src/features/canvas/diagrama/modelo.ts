@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/i18n-store'
+import { frase, type Mensagem } from './mensagem'
 export const TIPOS = ['pessoa', 'tela', 'servico', 'dados', 'externo'] as const
 export type Tipo = (typeof TIPOS)[number]
 
@@ -31,7 +31,7 @@ export interface Diagrama {
 
 export interface Erro {
   linha: number
-  mensagem: string
+  mensagem: Mensagem
 }
 export type Leitura = { diagrama: Diagrama; erros: [] } | { diagrama: null; erros: Erro[] }
 
@@ -67,26 +67,26 @@ export function montar(lido: Lido): Leitura {
   if (lido.erros.length) return falha(lido.erros)
 
   const erros: Erro[] = []
-  const erro = (linha: number, mensagem: string) => erros.push({ linha, mensagem })
+  const erro = (linha: number, mensagem: Mensagem) => erros.push({ linha, mensagem })
 
-  if (!lido.nos.length) return falha([{ linha: 1, mensagem: translate('blocos.diagrama.vazio') }])
+  if (!lido.nos.length) return falha([{ linha: 1, mensagem: frase('blocos.diagrama.vazio') }])
 
   const direcao = semAcento(lido.direcao?.valor ?? 'direita')
   if (direcao !== 'direita' && direcao !== 'baixo')
-    erro(lido.direcao!.linha, translate('blocos.diagrama.direcao', { valor: lido.direcao!.valor }))
+    erro(lido.direcao!.linha, frase('blocos.diagrama.direcao', { valor: lido.direcao!.valor }))
 
   const linhaDoId = new Map<string, number>()
   for (const item of [...lido.grupos, ...lido.nos].sort((a, b) => a.linha - b.linha)) {
     if (!/^[\p{L}\p{N}_-]+$/u.test(item.id))
-      erro(item.linha, translate('blocos.diagrama.idInvalido', { id: item.id }))
+      erro(item.linha, frase('blocos.diagrama.idInvalido', { id: item.id }))
     const antes = linhaDoId.get(item.id)
-    if (antes) erro(item.linha, translate('blocos.diagrama.idRepetido', { id: item.id, linha: antes }))
+    if (antes) erro(item.linha, frase('blocos.diagrama.idRepetido', { id: item.id, linha: antes }))
     else linhaDoId.set(item.id, item.linha)
   }
 
   for (const no of lido.nos)
     if (!TIPOS.includes(semAcento(no.tipo) as Tipo))
-      erro(no.linha, translate('blocos.diagrama.tipo', { tipo: no.tipo, tipos: TIPOS.join(', ') }))
+      erro(no.linha, frase('blocos.diagrama.tipo', { tipo: no.tipo, tipos: TIPOS.join(', ') }))
 
   const grupos = new Map(lido.grupos.map((g) => [g.id, g]))
   const pais = new Map([...lido.nos, ...lido.grupos].map((item) => [item.id, item.grupo]))
@@ -100,16 +100,16 @@ export function montar(lido: Lido): Leitura {
   }
   for (const item of [...lido.nos, ...lido.grupos])
     if (item.grupo !== undefined && !grupos.has(item.grupo))
-      erro(item.linha, translate('blocos.diagrama.grupoInexistente', { id: item.id, grupo: item.grupo! }))
+      erro(item.linha, frase('blocos.diagrama.grupoInexistente', { id: item.id, grupo: item.grupo! }))
   for (const g of lido.grupos)
-    if (estaDentro(g.id, g.id)) erro(g.linha, translate('blocos.diagrama.grupoEmSi', { id: g.id }))
+    if (estaDentro(g.id, g.id)) erro(g.linha, frase('blocos.diagrama.grupoEmSi', { id: g.id }))
 
   for (const l of lido.ligacoes) {
     const faltando = [l.de, l.para].filter((id) => !linhaDoId.has(id))
     for (const id of new Set(faltando))
-      erro(l.linha, translate('blocos.diagrama.ligacaoInexistente', { id, ids: [...linhaDoId.keys()].slice(0, 12).join(', ') }))
+      erro(l.linha, frase('blocos.diagrama.ligacaoInexistente', { id, ids: [...linhaDoId.keys()].slice(0, 12).join(', ') }))
     if (!faltando.length && (estaDentro(l.de, l.para) || estaDentro(l.para, l.de)))
-      erro(l.linha, translate('blocos.diagrama.umDentroDoOutro', { de: l.de, para: l.para }))
+      erro(l.linha, frase('blocos.diagrama.umDentroDoOutro', { de: l.de, para: l.para }))
   }
   if (erros.length) return falha(erros)
 
