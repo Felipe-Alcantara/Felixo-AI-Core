@@ -2314,7 +2314,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'onClick={() => void install()}',
         kind: 'button',
-        effect: 'Só liga depois de "Li os riscos"; mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada.',
+        effect: 'Só liga depois de "Li os riscos" (em MCP que exige o Google Chrome, só com ele instalado); mcp-catalog:prepare baixa e instala os arquivos, sem cadastrar nada.',
         failure: 'volta à tela de confiança com role="alert"; a pasta preparada é apagada.',
       },
       {
@@ -2326,7 +2326,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'onClick={() => void test()}',
         kind: 'button',
-        effect: 'mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados, a pasta escolhida e a conta conectada (desligado sem ela).',
+        effect: 'mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados, a pasta escolhida e a conta conectada (desligado sem ela); no Chrome DevTools abre uma página local e mostra a captura.',
         failure: 'mostra o motivo; permite corrigir e testar de novo.',
       },
       {

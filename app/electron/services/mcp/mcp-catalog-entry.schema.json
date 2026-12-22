@@ -326,7 +326,8 @@
           ]
         },
         "navegador": {
-          "type": "boolean"
+          "description": "true: Edge, Chrome ou o Chromium baixado, com --browser e --output-dir (Playwright). chrome: exige o Google Chrome instalado.",
+          "enum": [true, "chrome"]
         },
         "autorizacao": {
           "type": "object",
@@ -475,6 +476,9 @@
             },
             "argumentos": {
               "type": "object"
+            },
+            "captura": {
+              "$ref": "#/definitions/texto"
             },
             "url": {
               "type": "string",

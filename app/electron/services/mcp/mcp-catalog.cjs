@@ -42,7 +42,7 @@ function getBundledMcpCatalogDir({ appRoot = path.join(__dirname, '..', '..', '.
  * @param {Function} options.health `(servidor, saude, signal)` → resultado de `checkMcpHealth`.
  * @param {Function} [options.login] `({ server, onCodigo, signal })` → login por código (ver `ms365-login.cjs`).
  */
-function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, login = null, platformName = process.platform, arch = process.arch, env = process.env, navegador = () => detectarNavegador({ platformName }), logger = console }) {
+function createMcpCatalog({ catalogDir, userData, registry, installers, health, officialRegistry = null, login = null, platformName = process.platform, arch = process.arch, env = process.env, navegador = (canal) => detectarNavegador({ platformName, canal }), logger = console }) {
   /** Rascunhos vindos da busca no registro, só nesta execução. */
   const drafts = new Map()
   const serversDir = path.join(userData, 'mcp', 'servidores')
@@ -89,7 +89,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         instalado: installed.has(id),
         compativel: entrada.felixo.sistemas?.includes(platformName) ?? true,
         // A tela diz antes de instalar qual navegador será usado, ou que um será baixado.
-        ...(entrada.felixo.navegador ? { navegador: navegador() } : {}),
+        ...(entrada.felixo.navegador ? { navegador: navegador(entrada.felixo.navegador === 'chrome' ? 'chrome' : undefined) } : {}),
         ...(peloPlugin.length > 0 && { peloPlugin }),
       }
     })
@@ -129,6 +129,10 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     if (arquiteturas.length > 0 && !porSistema[`${platformName}-${arch}`]) {
       throw new Error(`"${entrada.felixo.nome}" não tem versão para o processador ${arch} deste computador.`)
     }
+    // Antes de baixar: sem o Chrome o servidor instalaria e só falharia na primeira ferramenta.
+    if (entrada.felixo.navegador === 'chrome' && !navegador('chrome')) {
+      throw new Error(`Instale o Google Chrome antes: "${entrada.felixo.nome}" não funciona sem ele.`)
+    }
     const plano = { ...instalacao, ...porSistema[platformName], ...porSistema[`${platformName}-${arch}`] }
     // Pasta nova a cada preparo: uma instalação em uso por um agente não é sobrescrita.
     const pasta = path.join(serversDir, id, `${plano.versao ?? entrada.version}-${crypto.randomBytes(3).toString('hex')}`)
@@ -145,7 +149,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         if (!install) throw new Error(`O app ainda não instala pacotes do tipo "${plano.tipo}".`)
         fs.mkdirSync(pasta, { recursive: true })
         launch = await install({ plano, pasta, catalogDir, entrada, signal: controller.signal, onLog })
-        if (entrada.felixo.navegador) launch = await comNavegador(launch, { id, pasta, signal: controller.signal, onLog })
+        if (entrada.felixo.navegador === true) launch = await comNavegador(launch, { id, pasta, signal: controller.signal, onLog })
       }
       if (controller.signal.aborted) throw new Error('A instalação foi cancelada.')
       // Pasta de dados com o mesmo nome da instalação: trocar de conta ou desistir não mexe no login em uso.

@@ -22,7 +22,10 @@ process.stdin.on('data', (d) => {
     const m = JSON.parse(linha)
     if (modo === 'mudo') continue
     if (m.id === 1) { process.stdout.write('aviso fora do protocolo\\n'); dizer({ jsonrpc: '2.0', id: 1, result: {} }) }
-    if (m.id === 2 && modo.startsWith('pagina')) {
+    if (m.id === 3) {
+      // A captura: só o modo bom devolve imagem.
+      dizer({ jsonrpc: '2.0', id: 3, result: { content: [modo === 'captura' ? { type: 'image', mimeType: 'image/png', data: 'iVBORw0KGgo=' } : { type: 'text', text: m.params.name }] } })
+    } else if (m.id === 2 && modo.startsWith('pagina')) {
       // Faz o papel do navegador: abre o endereço pedido e devolve o título, como o Playwright.
       fetch(m.params.arguments.url).then((r) => r.text()).then((html) => {
         const titulo = modo === 'pagina' && process.argv.includes('--headless') ? html.match(/<title>([^<]*)/)[1] : 'em branco'
@@ -60,6 +63,12 @@ test('página: abre uma página local, com os argumentos só do teste, e confere
   const saude = { tipo: 'pagina', ferramenta: 'browser_navigate', args: ['--headless'] }
   assert.deepEqual(await stdio('pagina', { saude }), { ok: true, message: 'O navegador abriu a página de teste e leu o título.' })
   assert.match((await stdio('pagina-em-branco', { saude })).message, /não leu o título/)
+})
+
+test('página com captura: chama a segunda ferramenta e devolve a imagem; sem imagem, reprova', async () => {
+  const saude = { tipo: 'pagina', ferramenta: 'new_page', captura: 'take_screenshot' }
+  assert.deepEqual(await stdio('captura', { saude }), { ok: true, message: 'O navegador abriu a página de teste e tirou a captura abaixo.', imagem: 'data:image/png;base64,iVBORw0KGgo=' })
+  assert.match((await stdio('captura-sem-imagem', { saude })).message, /não devolveu a captura/)
 })
 
 test('stdio: processo que morre diz a causa; mudo estoura o prazo; cancelar interrompe', async () => {

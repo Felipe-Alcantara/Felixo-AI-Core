@@ -29,11 +29,11 @@ const NAVEGADORES = [
   }],
 ]
 
-/** Navegador que o computador já tem (`msedge`, `chrome`) ou `null`. */
-function detectarNavegador({ platformName = process.platform, env = process.env, existe = fs.existsSync } = {}) {
+/** Navegador que o computador já tem (`msedge`, `chrome`) ou `null`; `canal` procura só aquele. */
+function detectarNavegador({ platformName = process.platform, env = process.env, existe = fs.existsSync, canal } = {}) {
   const windows = platformName === 'win32'
   const pastas = windows ? [env.LOCALAPPDATA, env.PROGRAMFILES, env['PROGRAMFILES(X86)']].filter(Boolean) : ['']
-  const achado = NAVEGADORES.find(([, caminhos]) =>
+  const achado = NAVEGADORES.filter(([nome]) => !canal || nome === canal).find(([, caminhos]) =>
     pastas.some((pasta) => caminhos[platformName] && existe(windows ? path.win32.join(pasta, caminhos[platformName]) : caminhos[platformName])),
   )
   return achado?.[0] ?? null

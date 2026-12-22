@@ -50,9 +50,9 @@ const COTA = /quota|rate.?limit|anonymous limit|limit reached/i
 /**
  * @param {object} options
  * @param {object} options.server definição no formato do registro, com `secretValues`.
- * @param {{ tipo: string, ferramenta?: string, argumentos?: object, url?: string, args?: string[], cotaMensal?: string }} options.saude
+ * @param {{ tipo: string, ferramenta?: string, argumentos?: object, url?: string, args?: string[], captura?: string, cotaMensal?: string }} options.saude
  *   `cotaMensal` é o painel de uso de um serviço com cota por mês: a recusa por cota vira frase com a data de volta.
- * @returns {Promise<{ ok: boolean, message: string, precisaLogin?: boolean, cancelled?: boolean, semResposta?: boolean }>}
+ * @returns {Promise<{ ok: boolean, message: string, precisaLogin?: boolean, cancelled?: boolean, semResposta?: boolean, imagem?: string }>}
  */
 async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal, timeoutMs = HEALTH_TIMEOUT_MS, platformName = process.platform, env = process.env, killTree = killProcessTree }) {
   const deadline = AbortSignal.timeout(timeoutMs)
@@ -75,7 +75,9 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
       return await comPaginaDeTeste((url) =>
         stdioSession({
           server: { ...server, args: [...server.args, ...(saude.args ?? [])] },
-          depois: toolCall(saude.ferramenta, { url }), ferramenta: saude.ferramenta, esperado: TITULO_DE_TESTE,
+          depois: toolCall(saude.ferramenta, { url }), ferramenta: saude.ferramenta, captura: saude.captura,
+          // Quem só abre a página não devolve o título: a prova é a captura.
+          esperado: saude.captura ? undefined : TITULO_DE_TESTE,
           spawn, signal: combined, platformName, env, killTree, limpar,
         }),
       )
@@ -108,7 +110,17 @@ function judge(answer, ferramenta, limpar, esperado) {
   return { ok: true, message: ferramenta ? `A ferramenta ${ferramenta} respondeu.` : 'O MCP respondeu.' }
 }
 
-function stdioSession({ server, depois, ferramenta, esperado, spawn, signal, platformName, env, killTree, limpar }) {
+/** A captura da página de teste vira a imagem que a tela mostra. */
+function julgarCaptura(answer, ferramenta, limpar) {
+  const falhou = judge(answer, ferramenta, limpar)
+  if (!falhou.ok) return falhou
+  const imagem = answer.result?.content?.find((item) => item.type === 'image' && /^image\/(png|jpeg|webp)$/.test(item.mimeType))
+  return imagem
+    ? { ok: true, message: 'O navegador abriu a página de teste e tirou a captura abaixo.', imagem: `data:${imagem.mimeType};base64,${imagem.data}` }
+    : { ok: false, message: 'O navegador respondeu, mas não devolveu a captura da página de teste.' }
+}
+
+function stdioSession({ server, depois, ferramenta, esperado, captura, spawn, signal, platformName, env, killTree, limpar }) {
   return new Promise((resolve, reject) => {
     const child = spawn(server.comando, server.args, {
       env: { ...env, ...server.env, ...server.secretValues },
@@ -147,8 +159,12 @@ function stdioSession({ server, depois, ferramenta, esperado, spawn, signal, pla
         if (answer?.id === 1 && !answer.error && depois) {
           send(INITIALIZED)
           send(depois)
+        } else if (answer?.id === 2 && captura && judge(answer, ferramenta, limpar).ok) {
+          send({ ...toolCall(captura), id: 3 })
         } else if (answer?.id === 1 || answer?.id === 2) {
           void finish(resolve, judge(answer, ferramenta, limpar, esperado))
+        } else if (answer?.id === 3) {
+          void finish(resolve, julgarCaptura(answer, captura, limpar))
         }
       }
     })

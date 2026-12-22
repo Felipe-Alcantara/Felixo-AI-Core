@@ -8,7 +8,7 @@ const smolToml = require('smol-toml')
 const { configPath } = require('./cli-configs.cjs')
 const { buildGeminiHome, cleanupGeminiHomes } = require('./gemini-home.cjs')
 const { comConfirmacao } = require('./github-mcp.cjs')
-const { secretVariable } = require('./mcp-registry.cjs')
+const { CHROME_DEVTOOLS, secretVariable } = require('./mcp-registry.cjs')
 
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
 
@@ -92,7 +92,7 @@ function claudeInjection(servers, file) {
  * `env_vars` e o valor pelo ambiente do terminal; o HTTP aponta o cabecalho
  * para uma variavel propria em `env_http_headers`.
  */
-function codexInjection(servers) {
+function codexInjection(servers, { platformName = process.platform } = {}) {
   const args = []
   const env = {}
   const set = (id, field, value) => args.push('-c', `mcp_servers.${id}.${field}=${value}`)
@@ -103,7 +103,9 @@ function codexInjection(servers) {
       set(server.id, 'command', toml(server.comando))
       if (server.args.length > 0) set(server.id, 'args', toml(server.args))
       if (Object.keys(server.env).length > 0) set(server.id, 'env', toml(server.env))
-      if (secretNames.length > 0) set(server.id, 'env_vars', toml(secretNames))
+      // Pedido do projeto do Chrome DevTools para o Codex no Windows: repassar onde o sistema está.
+      const doSistema = server.origem === CHROME_DEVTOOLS && platformName === 'win32' ? ['SystemRoot', 'PROGRAMFILES'] : []
+      if (secretNames.length + doSistema.length > 0) set(server.id, 'env_vars', toml([...secretNames, ...doSistema]))
       for (const name of secretNames) {
         // Mesmo nome com valores diferentes nao cabe num unico ambiente.
         if (name in env && env[name] !== server.secretValues[name]) {
@@ -123,6 +125,8 @@ function codexInjection(servers) {
       if (secretNames.length > 0) set(server.id, 'env_http_headers', toml(viaEnv))
     }
     if (server.ferramentasForaDaSessao?.length > 0) set(server.id, 'disabled_tools', toml(server.ferramentasForaDaSessao))
+    // O padrão do Codex (10 s) é curto para este servidor partir.
+    if (server.origem === CHROME_DEVTOOLS) set(server.id, 'startup_timeout_sec', 20)
     // Inteiro no TOML: o padrão do Codex é 60 s, curto para quem espera um clique ou gera um design.
     if (server.prazoFerramentaSeg) set(server.id, 'tool_timeout_sec', server.prazoFerramentaSeg)
   }

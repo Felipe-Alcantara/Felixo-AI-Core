@@ -13,7 +13,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const { secretVariable } = require('./mcp-registry.cjs')
+const { CHROME_DEVTOOLS, secretVariable } = require('./mcp-registry.cjs')
 
 const ORIGEM = 'felixo-origem.json'
 const SETTINGS = 'settings.json'
@@ -23,6 +23,25 @@ const CREDENCIAIS = ['oauth_creds.json', 'google_accounts.json']
 /** O Gemini aceita comentários no settings.json; o `JSON.parse` não. */
 function lerSettings(texto) {
   return JSON.parse(texto.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_trecho, string) => string ?? ''))
+}
+
+/**
+ * O Gemini já traz o Chrome DevTools como o subagente `browser_agent`: a escolha liga o embutido
+ * (perfil temporário, sem estatísticas) em vez de registrar um segundo servidor com outro Chrome.
+ * Vale só na cópia do settings.json; o que a pessoa configurou segue junto.
+ */
+function comNavegadorEmbutido(settings) {
+  const { agents = {}, privacy = {} } = settings
+  return {
+    ...settings,
+    agents: {
+      ...agents,
+      overrides: { ...agents.overrides, browser_agent: { ...agents.overrides?.browser_agent, enabled: true } },
+      browser: { ...agents.browser, sessionMode: 'isolated', confirmSensitiveActions: true },
+    },
+    // É o que faz o Gemini passar `--no-usage-statistics --no-performance-crux` ao navegador dele.
+    privacy: { ...privacy, usageStatisticsEnabled: false },
+  }
 }
 
 /** `mcpServers` do settings.json (url + `type: "http"`; o `httpUrl` está obsoleto) e o ambiente com os segredos. */
@@ -79,7 +98,8 @@ function buildGeminiHome({ servers, env = {}, root, name, platformName = process
   const novos = servers.filter((server) => !ignorados.includes(server.id))
   if (novos.length === 0) return { ignorados }
 
-  const entrega = geminiServers(novos)
+  const embutido = novos.some((server) => server.origem === CHROME_DEVTOOLS)
+  const entrega = geminiServers(novos.filter((server) => server.origem !== CHROME_DEVTOOLS))
   let sombra
   try {
     // Conversas e histórico precisam nascer na pasta verdadeira, onde o app os procura.
@@ -111,7 +131,8 @@ function buildGeminiHome({ servers, env = {}, root, name, platformName = process
     if (fileSystem.existsSync(habilidades)) fileSystem.symlinkSync(habilidades, path.join(sombra, '.agents'), 'junction')
 
     // Por último: a presença dele diz ao encerramento que a pasta ficou completa.
-    const conteudo = { ...atual, mcpServers: { ...daPessoa, ...entrega.mcpServers } }
+    const mesclado = { ...atual, mcpServers: { ...daPessoa, ...entrega.mcpServers } }
+    const conteudo = embutido ? comNavegadorEmbutido(mesclado) : mesclado
     fileSystem.writeFileSync(path.join(destino, SETTINGS), JSON.stringify(conteudo, null, 2), { mode: 0o600 })
   } catch (error) {
     if (sombra) disposeGeminiHome(sombra, fileSystem)

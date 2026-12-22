@@ -377,6 +377,17 @@ describe('Assistente de rotina (nativo)', () => {
   })
 })
 
+describe('Auditor de site (nativo)', () => {
+  it('exige e recebe o Chrome DevTools, fora do yolo, e não promete velocidade pelo Lighthouse', () => {
+    const auditor = NATIVE_PRESETS.find((preset) => preset.id === 'native:auditor-de-site')!
+    expect([auditor.agentId, auditor.yolo, auditor.mcpIds, auditor.requirements]).toEqual(['claude', false, ['chrome-devtools'], ['mcp:chrome-devtools']])
+    expect(auditor.skillIds).toContain('builtin-investigar-performance')
+    expect(auditor.contextPrompt).toContain('performance_start_trace')
+    expect(auditor.contextPrompt).toContain('lighthouse_audit, que não mede velocidade')
+    expect(auditor.contextPrompt).toContain('nunca use o endereço do próprio Felixo AI Core')
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 

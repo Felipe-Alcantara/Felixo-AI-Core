@@ -411,7 +411,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               <p className="text-xs text-zinc-400">
                 {item.navegador
                   ? `Usa o ${item.navegador === 'msedge' ? 'Microsoft Edge' : 'Google Chrome'} deste computador, numa janela separada e sem o seu perfil. Nada a baixar.`
-                  : 'Este computador não tem Edge nem Chrome: ao instalar, o app baixa o Chromium do Playwright (cerca de 350 MB).'}
+                  : felixo.navegador === 'chrome'
+                    ? 'Este computador não tem o Google Chrome. Instale o Chrome e volte aqui; o Edge não serve para este MCP.'
+                    : 'Este computador não tem Edge nem Chrome: ao instalar, o app baixa o Chromium do Playwright (cerca de 350 MB).'}
               </p>
             </>
           )}
@@ -661,6 +663,13 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           {health.message}
         </p>
       )}
+      {health?.imagem && (
+        <img
+          src={health.imagem}
+          alt="Captura da página de teste, tirada pelo navegador do agente"
+          className="mt-2 max-w-full rounded-md border border-white/10"
+        />
+      )}
       {step === 'pronto' && (
         <p role="status" data-tone="ok" className="felixo-settings-notice mt-4">
           Instalado. Vale para os agentes abertos a partir de agora.
@@ -689,7 +698,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
       <div className="mt-4 flex flex-wrap gap-2">
         {(step === 'confianca' || step === 'instalando') && (
-          <button type="button" onClick={() => void install()} disabled={!accepted || (uncurated && !acceptedUncurated) || (!!felixo.aceiteDeTermos && !acceptedTerms) || busy} className={`${BOTAO} felixo-settings-btn-primary`}>
+          <button type="button" onClick={() => void install()} disabled={!accepted || (uncurated && !acceptedUncurated) || (!!felixo.aceiteDeTermos && !acceptedTerms) || (felixo.navegador === 'chrome' && item.navegador === null) || busy} className={`${BOTAO} felixo-settings-btn-primary`}>
             Instalar
           </button>
         )}

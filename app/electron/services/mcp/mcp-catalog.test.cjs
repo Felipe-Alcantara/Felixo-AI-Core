@@ -117,6 +117,28 @@ test('navegador: os três agentes recebem o perfil isolado e nunca a ferramenta 
   assert.ok(gemini.args.includes('--isolated'))
 })
 
+test('Chrome DevTools: exige o Chrome e nasce isolado, sem telemetria, sem o Chrome da pessoa e fora das CLIs', async () => {
+  const sem = comNavegador(null)
+  await assert.rejects(() => sem.catalog.preparar('chrome-devtools'), /Instale o Google Chrome/)
+  assert.equal(fs.existsSync(path.join(sem.userData, 'mcp', 'servidores', 'chrome-devtools')), false)
+
+  const { registry, catalog, baixados } = comNavegador('chrome')
+  assert.deepEqual(await catalog.preparar('chrome-devtools'), { ok: true })
+  const salvo = await catalog.concluir('chrome-devtools')
+  assert.deepEqual(salvo.args.slice(1), ['--isolated', '--no-usage-statistics', '--no-performance-crux', '--redact-network-headers', '--no-file-navigations'])
+  assert.equal(salvo.env.CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY, '1')
+  assert.equal(salvo.env.CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS, '1')
+  assert.equal(salvo.gravarNasClis, false)
+  assert.equal(baixados.length, 0)
+
+  const servidores = registry.resolve(['chrome-devtools'])
+  const codex = codexInjection(servidores, { platformName: 'win32' }).args
+  assert.ok(codex.includes('mcp_servers.chrome-devtools.env_vars=["SystemRoot","PROGRAMFILES"]'))
+  assert.ok(codex.includes('mcp_servers.chrome-devtools.startup_timeout_sec=20'))
+  assert.equal(codexInjection(servidores, { platformName: 'linux' }).args.some((arg) => arg.includes('env_vars')), false)
+  assert.ok(JSON.parse(claudeInjection(servidores, 'sessao.json').files[0].content).mcpServers['chrome-devtools'])
+})
+
 test('preparar, testar e concluir: só no fim o MCP entra no registro, com o segredo no cofre', async () => {
   const { catalog, registry, chamadas } = montar()
   assert.deepEqual(await catalog.preparar('obs'), { ok: true })

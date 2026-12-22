@@ -93,6 +93,8 @@ test('navegador: Edge no Windows antes do Chrome; só o Chrome nos outros; sem n
   const mac = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
   const detectar = (platformName, existe) => detectarNavegador({ platformName, env, existe })
   assert.equal(detectar('win32', com(edge, chrome)), 'msedge')
+  assert.equal(detectarNavegador({ platformName: 'win32', env, existe: com(edge, chrome), canal: 'chrome' }), 'chrome')
+  assert.equal(detectarNavegador({ platformName: 'win32', env, existe: com(edge), canal: 'chrome' }), null)
   assert.equal(detectar('win32', com(chrome)), 'chrome')
   assert.equal(detectar('win32', com()), null)
   assert.equal(detectar('darwin', com(mac)), 'chrome')

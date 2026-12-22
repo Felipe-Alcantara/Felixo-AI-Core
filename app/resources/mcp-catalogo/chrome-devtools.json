@@ -1,0 +1,76 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ChromeDevTools/chrome-devtools-mcp",
+  "title": "Chrome DevTools (depurar e medir sites)",
+  "description": "O agente abre o seu site num Chrome temporário e diz por que ele está lento ou com erro.",
+  "version": "1.17.0",
+  "repository": { "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp", "source": "github" },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "chrome-devtools-mcp",
+      "version": "1.17.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY", "value": "1", "description": "Não lê o arquivo de configuração que um agente com terminal conseguiria editar." },
+        { "name": "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS", "value": "1", "description": "Não consulta o npm atrás de versão nova." }
+      ]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "chrome-devtools",
+    "nome": "Chrome DevTools (depurar e medir sites)",
+    "categoria": "navegador-web",
+    "origem": {
+      "oficial": true,
+      "licenca": "BSD-3-Clause",
+      "mantenedor": "Google (equipe do Chrome DevTools)",
+      "registroOficial": "io.github.ChromeDevTools/chrome-devtools-mcp"
+    },
+    "instalacao": {
+      "tipo": "npm",
+      "pacote": "chrome-devtools-mcp",
+      "versao": "1.17.0",
+      "comando": "chrome-devtools-mcp",
+      "args": ["--isolated", "--no-usage-statistics", "--no-performance-crux", "--redact-network-headers", "--no-file-navigations"]
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "navegador": "chrome",
+    "autorizacao": { "tipo": "nenhuma" },
+    "preRequisitos": ["Google Chrome estável instalado. O Edge e outros navegadores não têm suporte do fornecedor."],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Não recebe este servidor: o app liga o navegador que o Gemini já traz (browser_agent), num perfil temporário. Ele não apaga os cabeçalhos de rede." }
+    ],
+    "saude": { "tipo": "pagina", "ferramenta": "new_page", "captura": "take_screenshot", "args": ["--headless"] },
+    "sistemas": ["win32", "darwin", "linux"],
+    "ferramentasQueAgemFora": [
+      "click",
+      "drag",
+      "evaluate_script",
+      "fill",
+      "fill_form",
+      "handle_dialog",
+      "press_key",
+      "type_text",
+      "upload_file"
+    ],
+    "riscos": [
+      "O agente vê tudo o que passa pelo Chrome que ele abrir: páginas, console e requisições de rede.",
+      "Ele pode clicar, preencher formulários, enviar arquivos e rodar JavaScript na página. Confira antes de aprovar.",
+      "Uma página aberta pode conter instruções para enganar o agente.",
+      "O Chrome começa vazio, sem o seu login, e o perfil é apagado ao fechar.",
+      "O app desliga o envio de estatísticas de uso ao Google e a consulta dos endereços ao CrUX, que o servidor faz por padrão, e apaga cookies e senhas dos cabeçalhos de rede que o agente lê.",
+      "No Gemini o app liga o navegador que ele já traz, em vez deste servidor; ali os cabeçalhos de rede não são apagados."
+    ],
+    "desinstalacao": { "pastas": ["mcp/servidores/chrome-devtools"], "foraDoApp": [] },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "https://www.npmjs.com/package/chrome-devtools-mcp/v/1.17.0"
+    ]
+  }
+}

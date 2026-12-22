@@ -11,6 +11,8 @@ const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/
 const SECRET_NAME_PATTERN = /^[A-Za-z0-9_-]{1,80}$/
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,80}$/
 const EXECUCOES = ['por-agente', 'compartilhado', 'remoto']
+// `origem` do Chrome DevTools instalado pelo catálogo: o Codex e o Gemini o tratam à parte.
+const CHROME_DEVTOOLS = 'catalogo:chrome-devtools'
 
 /**
  * Registro central de servidores MCP: "instalar uma vez" no app. As definicoes
@@ -357,4 +359,4 @@ function secretVariable(server, name) {
   return `FELIXO_MCP_${server.id.toUpperCase().replace(/-/g, '_')}_${name.toUpperCase().replace(/-/g, '_')}`
 }
 
-module.exports = { createMcpRegistry, ehEnderecoLocal, secretVariable, ID_PATTERN, SECRET_NAME_PATTERN, EXECUCOES }
+module.exports = { CHROME_DEVTOOLS, createMcpRegistry, ehEnderecoLocal, secretVariable, ID_PATTERN, SECRET_NAME_PATTERN, EXECUCOES }

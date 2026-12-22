@@ -1317,7 +1317,7 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`, `github`, `godaddy`, `microsoft-365`, `obs`, `office`, `porkbun`, `shopify-dev`, `shopify-loja`, `stripe`, `zapier` e
+instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`, `chrome-devtools`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`, `github`, `godaddy`, `microsoft-365`, `obs`, `office`, `porkbun`, `shopify-dev`, `shopify-loja`, `stripe`, `zapier` e
 `zernio`; a `filesystem` e a `registro-br`, que levam a uma função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
 (`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
@@ -1350,7 +1350,7 @@ oficial já descreve (`version`, `description`, `repository`, `packages`,
 | `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`), `qr` (com `passos` e `quemPrecisaDoCelular`), `conta-github` (o acesso vem da conta do GitHub conectada no app; a tela não pede segredo e o processo principal o completa em `github-mcp.cjs`) ou `codigo` (login por código no site do serviço, com `passos`; exige `variantes` com `env`; ver `ms365-login.cjs`) |
 | `segredos` | se houver segredo | `nome`, `rotulo`, `comoObter`, `obrigatorio`; todo `isSecret` do `server.json` precisa estar aqui |
 | `preRequisitos`, `agentes`, `variantes` | não | O que checar antes, as CLIs que conseguem usar (quem fica fora de `agentes` não recebe o MCP, e a tela e o terminal avisam) e a variante mais segura |
-| `saude` | sim | `ferramenta`, `conexao` (só o `initialize`), `http`, `dependencia`, `lista` (só handshake e `tools/list`, para serviço em que cada chamada gasta um limite) ou `pagina` (chama a `ferramenta` com `{ url }` de uma página local e confere se o título voltou; `args` entram só no teste). A `ferramenta` aceita `argumentos`; `cotaMensal` (painel de uso) troca a recusa por cota pela data de volta |
+| `saude` | sim | `ferramenta`, `conexao` (só o `initialize`), `http`, `dependencia`, `lista` (só handshake e `tools/list`, para serviço em que cada chamada gasta um limite) ou `pagina` (chama a `ferramenta` com `{ url }` de uma página local e confere se o título voltou; com `captura`, chama em seguida essa ferramenta e exige uma imagem, que a tela mostra; `args` entram só no teste). A `ferramenta` aceita `argumentos`; `cotaMensal` (painel de uso) troca a recusa por cota pela data de volta |
 | `sistemas` | sim | `win32`, `darwin`, `linux` |
 | `ferramentasQueAgemFora` | sim (pode ser vazia) | O que publica, envia, gasta ou apaga |
 | `ferramentasForaDaSessao` | não | Ferramentas que revelam segredo (ex.: a que devolve a chave da live). Nada as bloqueia (decisão de 30/11/2026); a tela de confiança avisa |
@@ -1375,7 +1375,7 @@ campos com a versão 1 é erro:
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
 | `pasta` | O MCP só liga preso a uma pasta: `pergunta`, mais `argumento` (ex.: `--allow-dir`) ou `variavel` (nome da variável de ambiente), e, se houver, `somenteLeitura`. Só com `stdio` |
-| `navegador` | `true` em MCP de navegador (`npm`): ao instalar, o app acrescenta `--browser` (Edge no Windows, Chrome, ou o Chromium baixado por `install-browser` na pasta da instalação) e `--output-dir` nos dados do app |
+| `navegador` | `true` em MCP de navegador (`npm`): ao instalar, o app acrescenta `--browser` (Edge no Windows, Chrome, ou o Chromium baixado por `install-browser` na pasta da instalação) e `--output-dir` nos dados do app. `chrome` exige o Google Chrome instalado e não acrescenta nada |
 
 O que o contrato genérico não faz para o OBS está em `obs-mcp.cjs`: com a
 permissão da pessoa, lê a senha e a porta no `config.json` do obs-websocket (só
@@ -1394,6 +1394,21 @@ um socket falso.
 `instalacao.tipo: "mcpb"` é o pacote `.mcpb` com o código Python (o servidor oficial
 do Blender): endereço https, `sha256`, `arvoreTravada` e `python`; o zip é aberto
 pelo Python do ambiente e `comando` é o módulo rodado com `python -P -m`.
+
+O `chrome-devtools` também tem o que o contrato genérico não cobre, reconhecido
+pela `origem` do cadastro (`CHROME_DEVTOOLS` em `mcp-registry.cjs`): no Codex,
+`startup_timeout_sec=20` e, no Windows, o repasse de `SystemRoot` e `PROGRAMFILES`
+(`mcp-injection.cjs`); no Gemini, o servidor não é registrado e a cópia do
+`settings.json` liga o `browser_agent` embutido com perfil temporário e sem
+estatísticas (`gemini-home.cjs`). A entrada nunca leva `--autoConnect`,
+`--browserUrl` nem `--wsEndpoint`: o agente não entra no Chrome da pessoa nem no
+próprio app. A cada troca de versão, rode o contrato com o pacote baixado
+(`npm pack chrome-devtools-mcp@<versão>`) e o Chrome instalado:
+
+```bash
+FELIXO_CHROME_DEVTOOLS_MCP=<pasta>/package/out/Default/gen/src/bin/chrome-devtools-mcp.js \
+  node --test electron/services/mcp/chrome-devtools-e2e.test.cjs
+```
 
 O `github-edicao` gravado no registro exclui mesclar e enviar arquivos, no servidor e na sessão. Só ao abrir o
 terminal, `comConfirmacao` (`github-mcp.cjs`) os devolve, com o programa atrás de `github-mcp-confirm.cjs`: uma ponte

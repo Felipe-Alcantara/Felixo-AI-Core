@@ -28,6 +28,7 @@ const CANVA = require('../../../../../resources/mcp-catalogo/canva.json') as Mcp
 const FIGMA = require('../../../../../resources/mcp-catalogo/figma.json') as McpCatalogEntry
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
+const CHROME_DEVTOOLS = require('../../../../../resources/mcp-catalogo/chrome-devtools.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
   const items = (): McpCatalogItem[] =>
@@ -87,6 +88,29 @@ describe('catálogo de MCPs (tela)', () => {
       expect(tela).not.toContain('com a senha em texto')
       cleanup()
     }
+  })
+
+  it('Chrome DevTools: sem o Chrome não instala; com ele, o teste mostra a captura', async () => {
+    const item = (navegador: 'chrome' | null) => ({ entrada: CHROME_DEVTOOLS, instalado: false, compativel: true, navegador })
+    montar({ list: vi.fn(async () => ({ ok: true, items: [item(null)] })) })
+    await act(async () => {})
+    await clicar('Ver e instalar Chrome DevTools (depurar e medir sites)')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    expect(screen.getByText(/Instale o Chrome e volte aqui/)).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar' }).disabled).toBe(true)
+    cleanup()
+
+    const imagem = 'data:image/png;base64,iVBORw0KGgo='
+    montar({
+      list: vi.fn(async () => ({ ok: true, items: [item('chrome')] })),
+      test: vi.fn(async () => ({ ok: true, health: { ok: true, message: 'Captura tirada.', imagem } })),
+    })
+    await act(async () => {})
+    await clicar('Ver e instalar Chrome DevTools (depurar e medir sites)')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    await clicar('Testar')
+    expect(screen.getByRole<HTMLImageElement>('img', { name: /Captura da página de teste/ }).src).toBe(imagem)
   })
 
   it('instala, pede o segredo com a dica, testa e conclui', async () => {

@@ -33,6 +33,8 @@ export type McpCatalogEntry = {
     pasta?: { pergunta: string; argumento?: string; variavel?: string; somenteLeitura?: string }
     transporte: 'stdio' | 'http'
     autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr' | 'conta-github' | 'codigo'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string }
+    /** `true`: Edge, Chrome ou Chromium baixado; `chrome`: só o Google Chrome instalado. */
+    navegador?: boolean | 'chrome'
     segredos?: { nome: string; rotulo: string; comoObter: string; obrigatorio: boolean }[]
     preRequisitos?: string[]
     sistemas: string[]
@@ -58,7 +60,7 @@ export type McpCatalogItem = {
   entrada: McpCatalogEntry
   instalado: boolean
   compativel: boolean
-  /** Só em MCP de navegador: o que este computador já tem; `null` = o app vai baixar o Chromium. */
+  /** Só em MCP de navegador: o que este computador já tem; `null` = falta (o app baixa o Chromium ou pede o Chrome). */
   navegador?: 'msedge' | 'chrome' | null
   /** CLIs do login do sistema que já recebem este servidor por plugin ou extensão. */
   peloPlugin?: string[]
@@ -67,7 +69,8 @@ export type McpCatalogItem = {
 /** Endereço e código do login por código; sem os dois, vale a mensagem como veio. */
 export type McpLoginCode = { id: string; url: string | null; codigo: string | null; mensagem: string }
 
-export type McpHealth = { ok: boolean; message: string; precisaLogin?: boolean; cancelled?: boolean }
+/** `imagem`: captura da página de teste (data URL), quando o teste tira uma. */
+export type McpHealth = { ok: boolean; message: string; precisaLogin?: boolean; cancelled?: boolean; imagem?: string }
 
 /** Um servidor achado no registro oficial. */
 export type McpSearchResult = {

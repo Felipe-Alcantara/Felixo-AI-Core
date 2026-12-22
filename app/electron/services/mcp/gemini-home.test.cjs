@@ -69,6 +69,25 @@ test('pasta própria: settings.json mesclado só com ${VAR}, o verdadeiro intact
   })
 })
 
+test('Chrome DevTools do catálogo liga o browser_agent embutido em vez de registrar um segundo servidor', () => {
+  const settings = '{ "agents": { "browser": { "sessionMode": "existing", "headless": true } }, "privacy": { "outra": 1 } }'
+  const CHROME = { id: 'chrome-devtools', origem: 'catalogo:chrome-devtools', transporte: 'stdio', comando: 'node', args: [], env: {}, secretValues: {} }
+  fixture(
+    ({ real, montar }) => {
+      const config = JSON.parse(ler(path.join(montar([CHROME, OBS]).env.GEMINI_CLI_HOME, '.gemini', 'settings.json')))
+      assert.deepEqual(Object.keys(config.mcpServers), ['obs'])
+      assert.equal(config.agents.overrides.browser_agent.enabled, true)
+      assert.deepEqual(config.agents.browser, { sessionMode: 'isolated', headless: true, confirmSensitiveActions: true })
+      assert.deepEqual(config.privacy, { outra: 1, usageStatisticsEnabled: false })
+      assert.equal(ler(path.join(real, 'settings.json')), settings, 'o da pessoa fica como estava')
+
+      const semEle = JSON.parse(ler(path.join(montar([OBS]).env.GEMINI_CLI_HOME, '.gemini', 'settings.json')))
+      assert.equal(semEle.agents.overrides, undefined)
+    },
+    { settings },
+  )
+})
+
 test('ao encerrar: o que o Gemini trocou ou criou volta, nada da pessoa é apagado e a pasta some', () => {
   fixture(({ casa, real, raiz, montar }) => {
     const pronto = montar()

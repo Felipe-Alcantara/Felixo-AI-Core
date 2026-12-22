@@ -1418,6 +1418,32 @@ parte.
 - Para revogar, apague o servidor em <https://mcp.zapier.com> (cada login cria um)
   e desinstale pelo catálogo.
 
+#### Medir o seu site com um agente (Chrome DevTools)
+
+Para saber por que um site está lento ou com erro, instale **Chrome DevTools
+(depurar e medir sites)** em **Configurações → Integrações → Catálogo** e abra o
+preset **Auditor de site** (Claude). Diga o endereço: ele mede o carregamento,
+passa o Lighthouse (acessibilidade, SEO e boas práticas; a velocidade sai da
+medição do carregamento) e explica o que corrigir primeiro. Para gravar o
+relatório, deixe uma nota no canvas e aceite a escrita quando ele pedir.
+
+- **Precisa do Google Chrome instalado.** Edge e outros navegadores não têm
+  suporte do fornecedor; sem o Chrome, o app avisa e não instala.
+- **Teste:** o botão **Testar** abre uma página do próprio app (sem janela e sem
+  internet) e mostra a captura tirada.
+- **O Chrome é outro, vazio:** sem o seu perfil e sem os seus logins, apagado ao
+  fechar. O app não oferece ligar o agente ao Chrome que você já usa.
+- **Privacidade:** o app desliga o envio de estatísticas ao Google, a consulta
+  dos endereços ao CrUX e a busca de versão nova que o servidor faz por padrão,
+  e apaga cookies e senhas dos cabeçalhos de rede que o agente lê.
+- **No Gemini** o app liga o navegador que o próprio Gemini já traz
+  (`browser_agent`), num perfil temporário e sem estatísticas, em vez deste
+  servidor; ali os cabeçalhos de rede não são apagados. A sua configuração do
+  Gemini não muda.
+- **Cuidado:** uma página pode conter instruções para enganar o agente. No modo
+  yolo ele clica, envia e roda código na página sem perguntar.
+- **Não aponte o agente para o próprio Felixo AI Core.**
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às
