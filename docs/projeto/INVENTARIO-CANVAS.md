@@ -30,9 +30,9 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 149 (11 blocos, 18 ferramentas, 120 outras superfícies)
-- **Controles:** 591, dos quais 100 com teste específico
+- **Controles:** 594, dos quais 101 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 124 (alto 1, médio 73, baixo 50), em 73 tasks
+- **Lacunas:** 122 (alto 1, médio 71, baixo 50), em 73 tasks
 
 ## Moldura do canvas
 
@@ -397,11 +397,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Inspector "Elementos"
 
 - **ID:** `chrome-elements-inspector` · **Dono:** `src/features/canvas/components/tools/TerminalsPanel.tsx`
-- **Persistência:** localStorage felixo:elements-dock-collapsed (recolhido); canvas salvo (ordem do dock em data.orderIndex, via reorderNodes → canvas:save); nenhuma para modo de envio em massa e rascunhos
+- **Persistência:** localStorage felixo:elements-dock-collapsed (recolhido); localStorage felixo-ai-core.elements-center-on-click (Centralizar ao clicar); canvas salvo (ordem do dock em data.orderIndex, via reorderNodes → canvas:save); nenhuma para modo de envio em massa e rascunhos
 - **IPC:** `pty:write`, `canvas:save`
 - **Depende de:** `useCanvasSurfaces (reportInspectorWidth)`, `useTerminalSessions`, `useSessionSnapshot`, `terminals-panel-groups`, `terminals-panel-reorder`, `terminals-panel-navigation`, `terminals-panel-drafts`, `terminals-panel-collapse`
 - **Sobreposição:** Wrapper data-terminals-dock absolute (top-12, bottom = altura da statusbar, right-0) z-20, pointer-events-none; o inspector (w-72) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela) religam os cliques. Abaixo da topbar (começa em 48 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta.
-- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarInspectorElementos`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `scripts/canvas-smoke.cjs` → `checarDockRecolhidaSemBloqueio`, `scripts/canvas-smoke-onboarding.cjs` → `recolherInspector`, `scripts/canvas-smoke-links.cjs` → `focar`, `scripts/canvas-smoke-prompts.cjs` → `abrirTerminal`, `scripts/canvas-smoke.cjs` → `checarOclusaoDoFixture`, `src/features/canvas/components/tools/terminals-panel-collapse.test.ts`, `src/features/canvas/components/tools/terminals-panel-drafts.test.ts`, `src/features/canvas/components/tools/terminals-panel-groups.test.ts`, `src/features/canvas/components/tools/terminals-panel-navigation.test.ts`, `src/features/canvas/components/tools/terminals-panel-reorder.test.ts`, `src/features/canvas/services/canvas-surfaces.test.ts`
+- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarInspectorElementos`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `scripts/canvas-smoke.cjs` → `checarDockRecolhidaSemBloqueio`, `scripts/canvas-smoke-onboarding.cjs` → `recolherInspector`, `scripts/canvas-smoke-links.cjs` → `focar`, `scripts/canvas-smoke-prompts.cjs` → `abrirTerminal`, `scripts/canvas-smoke.cjs` → `checarOclusaoDoFixture`, `src/features/canvas/components/tools/TerminalsPanel.test.tsx`, `src/features/canvas/hooks/useFocusAfterLayout.test.ts`, `src/features/canvas/services/center-on-click-preference.test.ts`, `src/features/canvas/components/tools/terminals-panel-collapse.test.ts`, `src/features/canvas/components/tools/terminals-panel-drafts.test.ts`, `src/features/canvas/components/tools/terminals-panel-groups.test.ts`, `src/features/canvas/components/tools/terminals-panel-navigation.test.ts`, `src/features/canvas/components/tools/terminals-panel-reorder.test.ts`, `src/features/canvas/services/canvas-surfaces.test.ts`
 
 | Estado | Quando |
 | --- | --- |
@@ -417,6 +417,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Abrir Elementos em janela"` (button) | clique | Leva a lista Elementos para uma janela própria | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
 | `aria-label="Abrir elementos"` (button) | clique | Puck: toggleCollapsed expande o inspector, grava felixo:elements-dock-collapsed = "0" e publica INSPECTOR_WIDTH (reportInspectorWidth); topbar e Mini Map voltam a reservar 18rem (a statusbar não: ela vai até a borda direita nos dois estados). (desabilitado: só visível e focável com o inspector recolhido) | Sem localStorage a escolha vale só nesta sessão. | `scripts/canvas-smoke-onboarding.cjs` → `recolherInspector` |
 | `aria-label="Recolher elementos"` (button) | clique | Cabeçalho "Elementos": recolhe para o puck, grava felixo:elements-dock-collapsed = "1" e publica largura 0; painel, gaveta e Mini Map ganham o espaço. As linhas saem do DOM 260 ms depois (fim da dobra) e voltam na hora ao abrir. | Sem localStorage a escolha vale só nesta sessão. | `scripts/canvas-smoke-onboarding.cjs` → `recolherInspector` |
+| `aria-label="Centralizar ao clicar"` (button) | clique | Interruptor (aria-pressed) do que o clique numa linha faz com a vista: ligado, o bloco vai para o centro da área livre; desligado (padrão), só é selecionado. Vale no clique seguinte e grava felixo-ai-core.elements-center-on-click. | Sem localStorage a escolha vale só nesta sessão. | `scripts/canvas-smoke-links.cjs` → `elementosCentraliza` |
 | `Alternar modo de enviar mensagens em massa` (button) | clique | Liga ou desliga o modo de envio em massa (campo de mensagem sob cada terminal); ligar com o inspector recolhido também o expande. | Sem falha própria; o modo e os rascunhos não persistem. | — |
 | `onClick={sendAllDrafts}` (button) | clique | Enviar para todos: para cada rascunho não vazio, store.sendText com Enter (prompt manual) no PTY do terminal (pty:write) e limpa o rascunho. (desabilitado: nenhum rascunho pendente) | só apaga o rascunho se o terminal recebeu; senão o rascunho fica e a barra de status avisa. | — |
 | `selecionar pasta` (button) | clique | No cabeçalho de cada pasta (modo em massa): marca os terminais da pasta, exceto os que esperam aprovação ou saíram; com todos já marcados, desmarca. | Sem falha própria. | — |
@@ -424,12 +425,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={requestBroadcast}` (button) | clique | Com o campo "Mesma mensagem para os selecionados" e a caixa de seleção de cada terminal (quem espera aprovação nasce desmarcado e a linha avisa que a mensagem viraria resposta à pergunta dele; só recebe se marcado de propósito), envia a mesma mensagem aos marcados, um por vez (store.sendText com Enter, sem rajada de IPC); cada linha mostra enviando, entregue ou falhou. Com mais de 5 destinatários abre antes a confirmação com a lista, o provedor de cada um e a contagem por provedor. (desabilitado: nenhum marcado, campo vazio ou envio em andamento) | Entrega que falha mantém o texto no campo, marca a linha como falhou, avisa na barra de status e deixa só os que falharam selecionados para reenviar. | — |
 | `Confirmar e enviar` (button) | clique | Confirma o envio em massa acima de 5 destinatários e dispara o envio em sequência. | Cancelar fecha a confirmação sem enviar nada. | — |
 | `Cancelar` (button) | clique | Fecha a confirmação do envio em massa sem enviar nada. | Sem falha própria. | — |
-| `onSelect(event.ctrlKey \|\| event.metaKey)` (button) | clique | Linha do bloco: marca a linha ativa, selectNode seleciona o bloco sem mover nem dar zoom no canvas (a vista organizada fica como está) e, se for terminal, openTerminal abre a gaveta (Ctrl/Cmd+clique abre ao lado dos agentes já abertos) e marca as notificações dele como lidas. Shift+↑/↓ faz o mesmo de qualquer lugar; Alt+↑/↓ e o grip reordenam dentro da pasta (orderIndex salvo). Para levar a vista até o bloco, use a Busca. | Bloco fora da vista fica selecionado sem aparecer na tela; a Busca (Ctrl/Cmd+K) é quem centraliza. | `scripts/canvas-smoke-links.cjs` → `focar` |
+| `onSelect(event.ctrlKey \|\| event.metaKey)` (button) | clique | Linha do bloco: marca a linha ativa, selectNode seleciona o bloco sem mover nem dar zoom no canvas (a vista organizada fica como está; com "Centralizar ao clicar" ligado, useFocusAfterLayout espera a gaveta abrir e chama focusNode) e, se for terminal, openTerminal abre a gaveta (Ctrl/Cmd+clique abre ao lado dos agentes já abertos) e marca as notificações dele como lidas. Shift+↑/↓ faz o mesmo de qualquer lugar; Alt+↑/↓ e o grip reordenam dentro da pasta (orderIndex salvo). Desligado, quem leva a vista até o bloco é a Busca. | Com "Centralizar ao clicar" desligado, bloco fora da vista fica selecionado sem aparecer na tela; a Busca (Ctrl/Cmd+K) centraliza. | `scripts/canvas-smoke-links.cjs` → `focar` |
 | `Enviar mensagem para` (button) | clique | Envio de uma linha (ou Enter no campo): store.sendText com Enter só para aquele terminal e limpa o rascunho. (desabilitado: campo vazio; só existe no modo de envio em massa) | só apaga o rascunho se o terminal recebeu; senão o rascunho fica e a barra de status avisa. | — |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| Com a gaveta aberta, a lista "Elementos" cobre os painéis Prompts e Skills. | médio | `3eb91f95-497e-814a-8b2c-e471e09f6ff3` |
 
 ### Camada de atmosfera do canvas
 
@@ -459,7 +456,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Painel, gaveta e inspector publicam a largura desejada (reportPanelWidth, reportDrawerWidth, reportInspectorWidth) e o provider divide o espaço numa passada só (splitHorizontalSpace), com a sidebar como toolbarWidth; publica também área livre, reserva do dock e tamanho do Mini Map. |
+| normal | Painel, gaveta e inspector publicam a largura desejada (reportPanelWidth, reportDrawerWidth, reportInspectorWidth) e o provider divide o espaço numa passada só (splitHorizontalSpace), com a sidebar como toolbarWidth. Quando os pisos não cabem, resolveAutoCollapse leva a sidebar ao trilho ou Elementos ao puck; o que a pessoa abre à mão fica, e tudo volta quando cabe. Publica também área livre, reserva do dock e tamanho do Mini Map. |
 | error | Clamp ao vivo (detectLiveLayoutClamp): a primeira entrada em cada regra vira log warn "canvas:layout-clamp" no QA Logger; falha ao gravar o log é engolida de propósito. |
 
 Sem controle próprio: as ações vêm de outros elementos.
@@ -819,7 +816,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `claude-api:start`, `claude-api:send`, `claude-api:respond-permission`, `claude-api:interrupt`, `claude-api:stop`, `claude-api:event`, `canvas:save`, `canvas:delete`
 - **Depende de:** `claude-api-conversation-store.ts (eventos fora do React)`, `window.felixo.claudeApi`, `addClaudeApiNode (CanvasView)`
 - **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Bloco grande (padrão 560×640, mínimo 360×340). Pedidos de permissão aparecem dentro da própria conversa, sem modal.
-- **Testes:** `src/features/canvas/services/claude-api-conversation.test.ts`, `src/features/canvas/services/claude-api-images.test.ts`, `electron/services/claude-api/claude-api-images.test.cjs`, `electron/services/claude-api/claude-api-sessions.test.cjs`, `electron/services/claude-api/claude-api-session-manager.test.cjs`, `electron/services/storage/canvas-repository.test.cjs`
+- **Testes:** `src/features/canvas/services/claude-api-conversation.test.ts`, `src/features/canvas/services/claude-api-images.test.ts`, `electron/services/claude-api/claude-api-images.test.cjs`, `electron/services/claude-api/claude-api-sessions.test.cjs`, `electron/services/claude-api/claude-api-session-manager.test.cjs`, `scripts/canvas-smoke-imagem.cjs` → `checarImagemNoClaudePorChave`, `electron/services/storage/canvas-repository.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
@@ -1678,7 +1675,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: prompts personalizados e edições de preset (automations:save / automations:delete); arquivos .md que a pessoa exporta ficam onde ela escolher; importar grava pelos mesmos automations:save; canvas salvo: lastPromptInsertion do bloco de terminal (nome e origem, sem o corpo); arquivo temporário de contexto em <userData>/context-deliveries (context-file:write); localStorage felixo:canvas-panel-width:prompts e felixo:canvas-panel-height:prompts; nenhuma para filtro, seleção e rascunho
 - **IPC:** `automations:list`, `automations:save`, `automations:delete`, `context-file:write`, `pty:write`, `files:save-text`, `files:save-text-folder`
 - **Depende de:** `CanvasPanel`, `insertPrompt (CanvasView)`, `terminal-session-store.sendText`, `prompt-overrides`, `prompt-composition`, `prompt-delivery-feedback`, `custom-automation-creation`, `prompt-markdown`, `PromptImportPreview`, `PromptGeneratorForm`, `defaultAutomations`, `FelixoSelect`
-- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte xl (o mais largo); disputa largura com a gaveta fixada e fica sob a lista Elementos em janela pequena
+- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte xl (o mais largo); disputa largura com a gaveta fixada; em janela pequena a lista Elementos vai para o puck
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarPromptEditadoNaLinha`, `scripts/canvas-smoke-paineis.cjs` → `checarPrompts`, `src/features/canvas/components/tools/PromptsPanel.test.tsx`, `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-prompts.cjs` → `catalogo`, `scripts/canvas-smoke-prompts.cjs` → `combinacao`, `scripts/canvas-smoke-prompts.cjs` → `fallback`, `scripts/canvas-smoke-prompts.cjs` → `semTerminalAberto`, `src/features/canvas/terminal/prompt-origins-e2e.test.ts`, `src/features/canvas/services/prompt-composition.test.ts`, `src/features/canvas/services/prompt-delivery-feedback.test.ts`, `src/features/canvas/services/prompt-overrides.test.ts`, `src/features/canvas/services/custom-automation-creation.test.ts`, `src/features/canvas/services/prompt-markdown.test.ts`, `electron/services/file-export-ipc-handlers.test.cjs`, `src/features/shared/data/automations.test.ts`, `src/features/shared/types/prompt-insertion.test.ts`
 
 | Estado | Quando |
@@ -1707,7 +1704,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| com a gaveta aberta, clicar na sidebar a fecha (o smoke precisa fixá-la) e, na janela de 1008×655, a lista Elementos cobre parte do painel (o smoke aciona pelo teclado) | médio | `3eb91f95-497e-814a-8b2c-e471e09f6ff3` |
+| com a gaveta aberta, clicar na sidebar a fecha (o smoke precisa fixá-la) | médio | `3eb91f95-497e-814a-8b2c-e471e09f6ff3` |
 | o retorno failed ("Tentar de novo") nunca é exercitado: o smoke cobre sent, sent-inline e copied | médio | `3d791f95-497e-81cd-b05c-c9d6370c81a3` |
 | Inserir e Enviar conjunto só foram clicados com a CLI roteirizada do smoke, não no app empacotado com CLI real | médio | `3d791f95-497e-81bf-a6c7-efef573d87ae` |
 
@@ -1743,7 +1740,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| mesma disputa do Prompts: com a gaveta aberta e sem fixá-la, clicar na sidebar fecha a gaveta; a lista Elementos cobre parte do painel em janela pequena | médio | `3eb91f95-497e-814a-8b2c-e471e09f6ff3` |
+| mesma disputa do Prompts: com a gaveta aberta e sem fixá-la, clicar na sidebar fecha a gaveta | médio | `3eb91f95-497e-814a-8b2c-e471e09f6ff3` |
 
 ### Source Control (Git)
 
@@ -2285,7 +2282,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| mesmo z da lista Elementos (TerminalsPanel absolute right-0 z-20): sem foco dentro do painel, a ordem do DOM decide quem cobre quem; coberto em janela pequena com a gaveta fixada | médio | `3eb91f95-497e-814a-8b2c-e471e09f6ff3` |
 | só o painel Buscar tem evidência visual nos viewports críticos; os outros painéis (portes md/xl e workspace) nunca foram medidos | médio | `3ce91f95-497e-81c9-8c3b-def9ed09d58c` |
 
 ### Menu de ferramentas da sidebar
@@ -2609,7 +2605,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Atualizar é exercitado (checarCadeiaDeContas); "Ir para o bloco" segue sem teste (recordManual exige um terminal vivo registrado na cadeia, e a sessão C não roda localmente no Windows); a variante compacta do painel de detalhes do terminal não é exercitada | baixo | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
+| Atualizar é exercitado (checarCadeiaDeContas); "Ir para o bloco" segue sem teste (recordManual exige um terminal vivo registrado na cadeia); a variante compacta do painel de detalhes do terminal não é exercitada | baixo | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
 
 ### Custo equivalente do Claude (aba Custo)
 
@@ -3025,14 +3021,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `settings-contas-do-github` · **Dono:** `src/features/canvas/components/tools/GithubSessionsSection.tsx`
 - **Persistência:** processo principal: userData/config/cli-accounts.json (contas github, sem token), cli-profiles/github/<id>/hosts.yml (token, escrito pelo gh) e settings github.globalSessionId
-- **IPC:** `github-sessions:list`, `github-sessions:login`, `github-sessions:login-code`, `github-sessions:cancel-login`, `github-sessions:set-global`, `github-sessions:update-commit-identity`, `github-sessions:logout`, `github-sessions:install-gh`
+- **IPC:** `github-sessions:list`, `github-sessions:login`, `github-sessions:login-code`, `github-sessions:cancel-login`, `github-sessions:set-global`, `github-sessions:update-commit-identity`, `github-sessions:logout`, `github-sessions:install-gh`, `github-mcp:status`
 - **Depende de:** `github-sessions`, `github-login`, `GithubSession`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/GithubSessionsSection.test.tsx`, `electron/services/github-login.test.cjs`, `electron/services/github-sessions-ipc-handlers.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Lista as contas do GitHub conectadas ao mesmo tempo (avatar, login, nome), com o selo "Conta padrão" na padrão; cada conta é uma pasta do gh (GH_CONFIG_DIR) e o token nunca aparece. |
+| normal | No alto, o estado (conectado e com qual conta) e, no fim, o que os agentes podem fazer (ler, escrever pelo terminal e o GitHub MCP, por github-mcp:status). Lista as contas do GitHub conectadas ao mesmo tempo (avatar, login, nome), com o selo "Conta padrão" na padrão; cada conta é uma pasta do gh (GH_CONFIG_DIR) e o token nunca aparece. |
 | loading | "Carregando contas…" até o primeiro github-sessions:list. |
 | empty | Uma frase e o botão "Entrar no GitHub.com", como no GitHub Desktop; sem gh, "Instalar GitHub CLI" e o comando winget. |
 | error | role="alert" com a recusa do processo principal (conta já conectada, login cancelado ou expirado, gh ausente). |
@@ -3055,6 +3051,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Copiar código` (button) | clique | Copia o código de uso único; volta ao rótulo depois de 2,5 s. | sem falha própria | — |
 | `Abrir o GitHub` (button) | clique | Abre github.com/login/device pela política de links externos do main. | sem falha própria | — |
 | `ref={cancelRef}` (button) | clique | github-sessions:cancel-login mata o gh e remove a conta pela metade. | sem falha própria | — |
+| `{t('github.tentarDeNovo')}` (button) | clique | Relê github-sessions:list quando a primeira leitura falhou; some quando ela dá certo. | role="alert" com a mensagem. | — |
+| `onClick={() => openSettings('integracoes', 'mcp-catalogo')}` (button) | clique | Leva ao GitHub no catálogo de MCPs, onde se instala o GitHub MCP e se libera a escrita. | sem falha própria | — |
 
 ### MCPs já instalados nas CLIs (Configurações)
 
@@ -3269,11 +3267,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Seletor Tema (Sistema, Escuro, Claro, Alto contraste) com o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora |
+| normal | Um cartão por tema (Sistema, Escuro, Claro, Alto contraste), com miniatura e rádio, e o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora. Escolher um tema: useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura. Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-label="Tema"` (select) | clique | useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura | Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado | — |
+| `openSettings('desempenho', 'modo-performance')` (button) | clique | Leva ao Modo Performance, no tópico Desempenho. | sem falha própria | — |
 
 ### Abrir preset de agente
 
@@ -3837,7 +3835,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3eb91f95-497e-812e-8dd4-d146f3a07485` — 1 lacuna
 - `3eb91f95-497e-8131-9977-f8d21c950c68` — 1 lacuna
 - `3eb91f95-497e-813b-9b1e-e0710ab60372` — 1 lacuna
-- `3eb91f95-497e-814a-8b2c-e471e09f6ff3` — 5 lacunas
+- `3eb91f95-497e-814a-8b2c-e471e09f6ff3` — 3 lacunas
 - `3eb91f95-497e-8175-ac71-d0cf6e878ecd` — 1 lacuna
 - `3eb91f95-497e-8178-bc58-cd545a4f4cc8` — 2 lacunas
 - `3eb91f95-497e-817d-baf1-fbf8f400f399` — 1 lacuna
