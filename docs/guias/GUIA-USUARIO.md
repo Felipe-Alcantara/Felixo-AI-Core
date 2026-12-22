@@ -644,12 +644,11 @@ teto vale assim:
   pedido do coordenador mostra o gasto e o botão vira **Abrir N agentes acima do teto**; o lote e
   a fila não abrem nada e dizem o motivo (aumente o teto para continuar).
 
-**Ações sensíveis.** Por padrão os agentes do Chat e do orquestrador agem sem perguntar (**acesso
-total**). O modo em vigor aparece no alto do Chat e do painel do Orquestrador (**Acesso total**,
+**Ações sensíveis.** O modo em vigor aparece no alto do Chat e do painel do Orquestrador (**Acesso total**,
 **Confirma, menos o Claude** ou **Pede confirmação**), e cada vez que uma CLI abre, a atividade dela
-registra o acesso usado. Perguntar antes é escolha sua: com **Pedir confirmação em ações
-sensíveis** ligado (vem desligado), o Codex App Server roda na pasta de trabalho e pede aprovação
-para sair dela (rede, outra pasta, permissão extra), e o Gemini ACP pede permissão a cada ferramenta que muda algo. O Claude só entra nisso com a segunda
+registra o acesso usado. Com **Pedir confirmação em ações sensíveis** ligado (vem ligado), o Codex
+App Server roda na pasta de trabalho e pede aprovação para sair dela (rede, outra pasta, permissão
+extra), e o Gemini ACP pede permissão a cada ferramenta que muda algo. O Claude só entra nisso com a segunda
 caixa, **Pedir confirmação também no Claude** (vem desmarcada: sem ela, ele segue com acesso total
 no chat e no orquestrador); marcada, ele pergunta antes de rodar comando, gravar arquivo ou usar
 ferramenta, menos o que a configuração do próprio Claude já libera. Cada pedido vira o card

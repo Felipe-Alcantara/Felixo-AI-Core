@@ -401,8 +401,9 @@ geral) abre em `--permission-mode default --permission-prompt-tool stdio` e mand
 `-32601`. Formatos medidos no Claude Code 2.1.355 e no codex-cli 0.180.0-alpha.24 (testes
 `contrato` dos adaptadores).
 
-Acesso dos modos sem terminal: acesso total e o padrao, no main e na tela (as duas caixas de
-confirmacao nascem desmarcadas). `createSpawnPermissionContext` leva a escolha a
+Acesso dos modos sem terminal: acesso total e o padrao, menos no Codex App Server e no Gemini ACP,
+que perguntam porque a caixa geral de confirmacao nasce marcada na tela (a do Claude nasce
+desmarcada). `createSpawnPermissionContext` leva a escolha a
 `claudePermissionMode`, `codexFullAccess` e `geminiFullAccess`; sem escolha as tres ficam de fora
 e valem o padrao ou as variaveis `FELIXO_*`. Cada abertura registra o modo que saiu nos argumentos
 (`describeSpawnAccess`) na atividade da CLI e no QA log da conversa, e o Chat e o painel do

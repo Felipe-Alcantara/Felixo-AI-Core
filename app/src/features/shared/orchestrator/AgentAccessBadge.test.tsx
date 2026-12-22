@@ -1,15 +1,9 @@
 // @vitest-environment jsdom
-import { createRequire } from 'node:module'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { CliType, OrchestratorSettings } from '../types/models'
 import { AgentAccessBadge } from './AgentAccessBadge'
 import { defaultOrchestratorSettings } from './orchestrator-settings-storage'
-
-const require = createRequire(import.meta.url)
-const main = require('../../../../electron/services/cli-request-policy.cjs') as {
-  normalizeOrchestrationSettings: (value: unknown) => Partial<OrchestratorSettings>
-}
 
 afterEach(cleanup)
 
@@ -25,14 +19,11 @@ function selo(geral: boolean, claude: boolean, cliType?: CliType) {
 }
 
 describe('selo do modo de permissão dos agentes', () => {
-  it('o padrão é acesso total, o mesmo na tela e no processo principal', () => {
-    const doMain = main.normalizeOrchestrationSettings({})
-    for (const chave of ['requireConfirmationForSensitiveActions', 'requireConfirmationForClaude'] as const) {
-      expect(defaultOrchestratorSettings[chave]).toBe(false)
-      expect(doMain[chave]).toBe(false)
-    }
+  it('o padrão da tela pergunta no Codex App Server e no Gemini ACP; no Claude, só por escolha', () => {
+    expect(defaultOrchestratorSettings.requireConfirmationForSensitiveActions).toBe(true)
+    expect(defaultOrchestratorSettings.requireConfirmationForClaude).toBe(false)
     render(<AgentAccessBadge settings={defaultOrchestratorSettings} />)
-    expect(screen.getByRole('status').textContent).toBe('Acesso total')
+    expect(screen.getByRole('status').textContent).toBe('Confirma, menos o Claude')
   })
 
   it('mostra o modo que vale para cada CLI e o resumo de todas', () => {
