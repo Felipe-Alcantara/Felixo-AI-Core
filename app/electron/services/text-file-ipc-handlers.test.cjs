@@ -40,6 +40,29 @@ test('abrir no sistema só leva ao aplicativo padrão o áudio e o vídeo autori
   assert.deepEqual(await abrir({ path: video }), { ok: false, message: 'O sistema não conseguiu abrir o arquivo.' })
 })
 
+test('abrir no sistema também vale para o áudio que um agente gerou na pasta do app', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sistema-gerado-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const gerado = path.join(root, 'generated-media', 'bloco', 'fala.mp3')
+  fs.mkdirSync(path.dirname(gerado), { recursive: true })
+  fs.writeFileSync(gerado, '1')
+
+  const handlers = new Map()
+  const abertos = []
+  registerTextFileIpcHandlers(() => null, {
+    listProjectRoots: () => [],
+    appMediaDir: path.join(root, 'generated-media'),
+    ipcMain: { handle: (canal, fn) => handlers.set(canal, fn) },
+    openPath: async (alvo) => {
+      abertos.push(alvo)
+      return ''
+    },
+  })
+
+  assert.deepEqual(await handlers.get('text-file:open-in-system')(null, { path: gerado }), { ok: true })
+  assert.equal(abertos.length, 1)
+})
+
 test('abrir no VS Code só leva ao editor o que está num projeto registrado', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-ipc-'))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))

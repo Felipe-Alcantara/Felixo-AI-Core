@@ -60,16 +60,16 @@ function registerTextFileIpcHandlers(getMainWindow, options = {}) {
   const appMedia = options.appMediaDir
     ? createTextFileAccess({ listProjectRoots: () => [options.appMediaDir] })
     : null
-  const media = createMediaRegistry({
-    authorize: (filePath) => {
-      try {
-        return access.authorize(filePath)
-      } catch (error) {
-        if (!appMedia) throw error
-        return appMedia.authorize(filePath)
-      }
-    },
-  })
+  /** Áudio e vídeo: os dos projetos e os que um agente gerou na pasta do app. */
+  const authorizeMedia = (filePath) => {
+    try {
+      return access.authorize(filePath)
+    } catch (error) {
+      if (!appMedia) throw error
+      return appMedia.authorize(filePath)
+    }
+  }
+  const media = createMediaRegistry({ authorize: authorizeMedia })
   const fileIpcMain = options.ipcMain ?? ipcMain
   const fileDialog = options.dialog ?? dialog
   const openEditor = options.openInVsCode ?? openInVsCode
@@ -175,7 +175,7 @@ function registerTextFileIpcHandlers(getMainWindow, options = {}) {
    */
   fileIpcMain.handle('text-file:open-in-system', async (_event, params = {}) => {
     try {
-      const filePath = access.authorize(params.path)
+      const filePath = authorizeMedia(params.path)
       if (!mediaMimeTypeFromFileName(filePath)) {
         return { ok: false, message: 'O arquivo não é um áudio ou vídeo reconhecido.' }
       }
