@@ -183,8 +183,13 @@ test('Claude: o initialize vem primeiro e traz a versão real; o /model fica de 
   assert.deepEqual(comandos, [])
 
   const reserva = await discoverAgentModels(
-    createDeps({ consultarClaude: async () => { throw new Error('initialize recusado') } }),
+    createDeps({
+      runCli: async (comando, args) => (comandos.push([comando, ...args]), SAIDA_CLAUDE),
+      consultarClaude: async () => { throw new Error('initialize recusado') },
+    }),
   )
+  // A consulta não pode virar uma conversa retomável.
+  assert.deepEqual(comandos, [['claude', '-p', '/model', '--no-session-persistence']])
   assert.deepEqual(reserva.claude.models, ['sonnet', 'opus', 'haiku', 'fable'])
   assert.equal(reserva.claude.resolved, undefined)
 })

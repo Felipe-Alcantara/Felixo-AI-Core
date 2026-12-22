@@ -88,7 +88,8 @@ async function discoverClaude({ runCli, consultarClaude, timeoutMs }) {
 async function discoverFromCli({ agentId, command, runCli, timeoutMs, parse }) {
   try {
     const saida = await withTimeout(
-      runCli(command, ['-p', '/model']),
+      // Sem a flag, cada consulta deixava uma conversa vazia na lista de retomada.
+      runCli(command, ['-p', '/model', '--no-session-persistence']),
       timeoutMs,
       `${command} não respondeu a tempo`,
     )
