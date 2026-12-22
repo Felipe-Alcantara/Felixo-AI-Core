@@ -314,10 +314,13 @@ export function createAccountChainStore(bridge: AccountChainBridge | null) {
         return { ok: false, message: MAIN_UNREACHABLE_MESSAGE }
       }
     },
-    /** Some a faixa da detecção de uma sessão (a pessoa já agiu sobre ela). */
-    clearDetection(sessionId: string) {
+    /**
+     * Some a faixa da detecção de uma sessão (a pessoa já agiu sobre ela). Com `detectionId`, só a
+     * faixa em que ela clicou: o que o main publicou por causa do clique chega antes da resposta.
+     */
+    clearDetection(sessionId: string, detectionId?: string) {
       const detection = snapshot.detections[sessionId]
-      if (!detection) return
+      if (!detection || (detectionId && detection.id !== detectionId)) return
       dismissedDetectionIds.add(detection.id)
       // Melhor esforço: sem a resposta, a faixa ainda some aqui; só voltaria num reload.
       void Promise.resolve()

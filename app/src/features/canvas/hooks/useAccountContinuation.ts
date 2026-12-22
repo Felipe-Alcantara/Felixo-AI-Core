@@ -305,7 +305,8 @@ export function useAccountContinuation({
                 treatAs: action === 'treat-as-limit' ? 'limit' : 'ignore',
               })
               if (!result.ok) return result.message ?? 'Não foi possível registrar a escolha.'
-              store.clearDetection(sessionId)
+              // "Sim, tratar como limite" já pôs o aviso do limite no lugar da pergunta.
+              store.clearDetection(sessionId, banner.detectionId)
               return null
             } catch {
               return 'Não foi possível falar com o processo principal.'
