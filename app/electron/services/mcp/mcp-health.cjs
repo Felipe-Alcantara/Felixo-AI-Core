@@ -15,7 +15,8 @@ const { killProcessTree } = require('../../core/process-tree.cjs')
 const { REDACTED } = require('../secret-redaction.cjs')
 const { lerBusca, lerQuemSou } = require('./notion-mcp.cjs')
 
-const HEALTH_TIMEOUT_MS = 30_000
+// Num PC sem memória livre, só subir o Python do MCP do OBS levou 25 s.
+const HEALTH_TIMEOUT_MS = 60_000
 const PROTOCOL = '2025-06-18'
 const INITIALIZE = {
   jsonrpc: '2.0',
