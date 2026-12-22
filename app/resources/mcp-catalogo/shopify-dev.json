@@ -1,0 +1,56 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.shopify/dev-mcp",
+  "title": "Shopify: desenvolvimento",
+  "description": "Para quem programa: buscar a documentação da Shopify e conferir código de apps e temas.",
+  "version": "1.19.8",
+  "websiteUrl": "https://shopify.dev/docs/apps/build/devmcp",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@shopify/dev-mcp",
+      "version": "1.19.8",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "OPT_OUT_INSTRUMENTATION", "description": "Desliga o envio de dados de uso à Shopify.", "value": "true" }
+      ]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "shopify-dev",
+    "nome": "Shopify: desenvolvimento",
+    "categoria": "programacao/loja",
+    "origem": {
+      "oficial": true,
+      "licenca": "ISC",
+      "mantenedor": "Shopify"
+    },
+    "instalacao": {
+      "tipo": "npm",
+      "pacote": "@shopify/dev-mcp",
+      "versao": "1.19.8",
+      "comando": "shopify-dev-mcp"
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "nenhuma" },
+    "preRequisitos": ["Não dá acesso a nenhuma loja: para isso, use “Shopify: minha loja”."],
+    "saude": { "tipo": "conexao" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [{ "id": "claude" }, { "id": "codex" }, { "id": "gemini" }],
+    "ferramentasQueAgemFora": [],
+    "riscos": [
+      "O que o agente pesquisa na documentação é enviado à Shopify.",
+      "O app desliga a telemetria da Shopify, que vem ligada e pode incluir o que vai e volta de cada ferramenta.",
+      "O programa é grande e traz outras peças junto, como a CLI da Shopify e o TypeScript."
+    ],
+    "desinstalacao": { "pastas": [], "foraDoApp": [] },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://shopify.dev/docs/apps/build/devmcp",
+      "https://www.npmjs.com/package/@shopify/dev-mcp",
+      "https://github.com/Shopify/Shopify-AI-Toolkit"
+    ]
+  }
+}

@@ -163,6 +163,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     const anterior = definitions.find((existing) => existing.id === server.id)
     // A tela genérica de MCP não conhece a trava: editar por ela não pode soltá-la.
     if (!Array.isArray(input.ferramentasForaDaSessao)) server.ferramentasForaDaSessao = anterior?.ferramentasForaDaSessao ?? []
+    if (!Array.isArray(input.agentesSemSuporte) && anterior?.agentesSemSuporte) server.agentesSemSuporte = anterior.agentesSemSuporte
     // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
     server.gravarNasClis =
       typeof input.gravarNasClis === 'boolean'
@@ -260,6 +261,10 @@ function normalize(input) {
     emTodoAgente: input.emTodoAgente === true,
     ...saudeDe(input.saude),
   }
+
+  // Agentes que não conseguem usar este servidor (ex.: não fazem o login dele) não o recebem.
+  const semSuporte = stringList(input.agentesSemSuporte)
+  if (semSuporte.length > 0) server.agentesSemSuporte = semSuporte
 
   if (transporte === 'stdio') {
     const comando = typeof input.comando === 'string' ? input.comando.trim() : ''

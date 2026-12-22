@@ -125,7 +125,7 @@ let mcpRegistry = null
 function chatMcpContext(cliType, registry) {
   if (cliType !== 'gemini-acp' || !registry) return {}
   try {
-    return { mcpServers: acpMcpServers(registry.resolve([]).filter((server) => !(server.ferramentasForaDaSessao?.length > 0))) }
+    return { mcpServers: acpMcpServers(registry.resolve([]).filter((server) => !(server.ferramentasForaDaSessao?.length > 0) && !server.agentesSemSuporte?.includes('gemini'))) }
   } catch {
     console.warn('[felixo] MCPs indisponíveis para o chat do Gemini.')
     return {}

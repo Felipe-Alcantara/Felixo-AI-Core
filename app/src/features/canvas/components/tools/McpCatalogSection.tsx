@@ -220,6 +220,7 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
 }
 
 const INSTALL_STEPS = ['Conferir', 'Configurar e testar', 'Pronto']
+const AGENTES = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini' }
 
 /** Em que ponto da instalação a pessoa está. */
 function InstallSteps({ current }: { current: number }) {
@@ -252,6 +253,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const uncurated = felixo.naoCurado === true
   const bloqueadas = felixo.ferramentasBloqueadas ?? []
   const agemFora = felixo.ferramentasQueAgemFora.filter((tool) => !bloqueadas.includes(tool))
+  const semSuporte = felixo.agentes
+    ? Object.entries(AGENTES).flatMap(([id, nome]) => (felixo.agentes?.some((agente) => agente.id === id) ? [] : [nome]))
+    : []
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const page = [entrada.repository?.url, entrada.websiteUrl].find((url) => url?.startsWith('https://'))
   const [secrets, setSecrets] = useState<Record<string, string>>({})
@@ -379,6 +383,11 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                   : 'Este computador não tem Edge nem Chrome: ao instalar, o app baixa o Chromium do Playwright (cerca de 350 MB).'}
               </p>
             </>
+          )}
+          {semSuporte.length > 0 && (
+            <p role="note" data-tone="warn" className="felixo-settings-notice mt-2">
+              O {semSuporte.join(' e o ')} ainda não consegue entrar neste conector e não o recebe.
+            </p>
           )}
           <p className={TITULO}>Riscos</p>
           <ul data-tone="warn" className="felixo-settings-notice mt-1.5 list-disc space-y-1" style={{ paddingLeft: 28 }}>

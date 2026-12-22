@@ -2275,7 +2275,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/McpCatalogSection.tsx`,
     states: {
-      normal: 'Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, riscos, ferramentas que agem fora e pré-requisitos, depois segredos ou passos de login, teste e conclusão. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha.',
+      normal: 'Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, o agente que ainda não consegue entrar (quando há), riscos, ferramentas que agem fora e pré-requisitos, depois segredos ou passos de login, teste e conclusão. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha.',
       empty: '"O catálogo está vazio."',
       pending: '"Instalando…" com a última linha do instalador, "Testando…" ou "Concluindo…".',
       error: 'role="alert" com a recusa do processo principal; teste reprovado aparece como "O teste falhou".',

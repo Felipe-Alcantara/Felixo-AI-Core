@@ -7,10 +7,9 @@ const path = require('node:path')
 
 const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs')
 const { createMcpRegistry } = require('./mcp-registry.cjs')
-const { createMcpInjection } = require('./mcp-injection.cjs')
 const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
-const { claudeInjection, codexInjection } = require('./mcp-injection.cjs')
+const { claudeInjection, codexInjection, createMcpInjection } = require('./mcp-injection.cjs')
 const { geminiServers } = require('./gemini-home.cjs')
 const { createCliSync } = require('./cli-sync.cjs')
 
@@ -450,6 +449,50 @@ test('GoDaddy: instala sem login, chega às três CLIs e sai sem tocar no login 
   assert.deepEqual(registry.list(), [])
   assert.deepEqual(['claude', 'codex', 'gemini'].map(pedir), [null, null, null])
   assert.deepEqual(ler(), antes)
+})
+
+test('Shopify: a loja só lê, o Gemini não a recebe e é avisado, e o Dev MCP nasce sem telemetria', async () => {
+  const { catalog, registry, userData } = montar()
+  for (const id of ['shopify-loja', 'shopify-dev']) {
+    await catalog.preparar(id)
+    await catalog.concluir(id)
+  }
+
+  const [loja] = registry.resolve(['shopify-loja'])
+  assert.equal(loja.url, 'https://setup.shopify.com/mcp')
+  assert.equal(loja.gravarNasClis, false)
+  const negadas = claudeInjection([loja], 'sessao.json').args.join(' ')
+  for (const tool of ['graphql_mutation', 'theme_publish', 'create_store', 'switch-shop']) assert.ok(negadas.includes(`mcp__shopify-loja__${tool}`), tool)
+  assert.equal(negadas.includes('graphql_query'), false)
+
+  const build = createMcpInjection({ registry, userData })
+  const gemini = build({ ids: ['shopify-loja'], providerId: 'gemini', sessionId: 's', env: {} })
+  assert.match(gemini.aviso, /não consegue entrar no conector "Shopify: minha loja"/)
+  assert.deepEqual(gemini.env, {})
+  for (const providerId of ['claude', 'codex']) {
+    const injecao = build({ ids: ['shopify-loja'], providerId, sessionId: 's', env: { CODEX_HOME: userData } })
+    assert.equal(injecao.aviso, undefined, providerId)
+    assert.ok(injecao.args.length > 0, providerId)
+    injecao.dispose()
+  }
+  // Junto de outro MCP, o Gemini recebe o outro e o aviso da loja.
+  const casa = path.join(userData, 'pessoa')
+  fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+  fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+  const misto = build({ ids: ['shopify-loja', 'shopify-dev'], providerId: 'gemini', sessionId: 's', env: { GEMINI_CLI_HOME: casa } })
+  const entregues = JSON.parse(fs.readFileSync(path.join(misto.env.GEMINI_CLI_HOME, '.gemini', 'settings.json'), 'utf8')).mcpServers
+  assert.deepEqual(Object.keys(entregues), ['shopify-dev'])
+  assert.match(misto.aviso, /Shopify: minha loja/)
+  misto.dispose()
+
+  // Editar pela tela de "Meus MCPs" não devolve a loja ao Gemini.
+  const { agentesSemSuporte, ...semRestricao } = registry.list().find((server) => server.id === 'shopify-loja')
+  assert.deepEqual(agentesSemSuporte, ['gemini'])
+  assert.deepEqual((await registry.save(semRestricao)).agentesSemSuporte, ['gemini'])
+
+  const [dev] = registry.resolve(['shopify-dev'])
+  assert.equal(dev.env.OPT_OUT_INSTRUMENTATION, 'true')
+  assert.equal(dev.agentesSemSuporte, undefined)
 })
 
 test('a limpeza da abertura apaga sobra de instalação e preserva a que está em uso', async () => {

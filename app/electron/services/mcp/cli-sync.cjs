@@ -169,7 +169,8 @@ function createCliSync({ registry, userData, home = os.homedir(), env = {}, plat
           for (const server of servidores) resultado[server.id][cli] = 'sem-cli'
           continue
         }
-        const feito = reescrever(arquivo, (texto) => planejar(cli, arquivo, texto, servidores, registrados))
+        const daCli = servidores.filter((server) => !server.agentesSemSuporte?.includes(cli))
+        const feito = reescrever(arquivo, (texto) => planejar(cli, arquivo, texto, daCli, registrados))
         for (const [id, estado] of Object.entries(feito.status)) resultado[id][cli] = estado
         manifesto[cli] = feito.marcas
         mudou = true

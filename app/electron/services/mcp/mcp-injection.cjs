@@ -158,6 +158,10 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
   return function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd }) {
     if (!['claude', 'codex', 'gemini'].includes(providerId)) return null
     let pedidos = registry.resolve(ids)
+    // Entregue a quem não consegue entrar, o servidor só ficaria quebrado: sai, e o terminal diz por quê.
+    const semSuporte = pedidos.filter((server) => server.agentesSemSuporte?.includes(providerId))
+    pedidos = pedidos.filter((server) => !semSuporte.includes(server))
+    const recusa = semSuporte.map((server) => `Este agente ainda não consegue entrar no conector "${server.nome}", então ele não foi entregue.`)
     // Codex e Gemini já leem o que o app gravou na configuração; o Claude troca a entrada pela da sessão.
     if (pedidos.length > 0 && providerId !== 'claude') {
       const gravados = owned(providerId, terminalEnv)
@@ -171,12 +175,16 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     // Só aqui, na sessão: o cadastro gravado segue sem as ferramentas que esperam confirmação.
     pedidos = pedidos.map((server) => comConfirmacao(server, { userData }))
     const semNada = { args: [], env: {}, ignorados: peloPlugin, dispose: () => {} }
-    if (pedidos.length === 0) return peloPlugin.length > 0 ? semNada : null
+    const comRecusa = (resultado) => {
+      const aviso = [...recusa, resultado.aviso].filter(Boolean).join(' ')
+      return aviso ? { ...resultado, aviso } : resultado
+    }
+    if (pedidos.length === 0) return peloPlugin.length > 0 || recusa.length > 0 ? comRecusa(semNada) : null
 
     const safeName = String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
     if (providerId === 'gemini') {
       const pronto = buildGeminiHome({ servers: pedidos, env: terminalEnv, root: geminiHomes, name: safeName, fileSystem })
-      return { ...semNada, ...pronto, ignorados: [...peloPlugin, ...(pronto?.ignorados ?? [])] }
+      return comRecusa({ ...semNada, ...pronto, ignorados: [...peloPlugin, ...(pronto?.ignorados ?? [])] })
     }
 
     const daPessoa = providerId === 'codex' ? codexConfigNames(terminalEnv, cwd, fileSystem) : new Set()
@@ -199,7 +207,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
         }
       }
     }
-    return { args, env, ignorados, dispose }
+    return comRecusa({ args, env, ignorados, dispose })
   }
 }
 

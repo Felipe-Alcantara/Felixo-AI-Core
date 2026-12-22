@@ -15,6 +15,7 @@ const MICROSOFT = require('../../../../../resources/mcp-catalogo/microsoft-365.j
 const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as McpCatalogEntry
 const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as McpCatalogEntry
 const CONTEXT7 = require('../../../../../resources/mcp-catalogo/context7.json') as McpCatalogEntry
+const SHOPIFY = require('../../../../../resources/mcp-catalogo/shopify-loja.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
 const BLENDER_OFICIAL = require('../../../../../resources/mcp-catalogo/blender-oficial.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
@@ -25,7 +26,7 @@ const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.j
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
   const items = (): McpCatalogItem[] =>
-    [OBS, ZERNIO, GITHUB, STRIPE, ...extras].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
+    [OBS, ZERNIO, GITHUB, STRIPE, SHOPIFY, ...extras].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
   const api = {
     list: vi.fn(async () => ({ ok: true, items: items() })),
     prepare: vi.fn(async () => ({ ok: true })),
@@ -322,6 +323,18 @@ describe('catálogo de MCPs (tela)', () => {
     await clicar('Testar')
     await clicar('Concluir')
     expect(api.finish).toHaveBeenCalledWith('context7', {}, { usarSenhaDoObs: false, somenteLeitura: false, emTodoAgente: false })
+  })
+
+  it('Shopify: avisa antes de instalar que o Gemini não entra, e só ela', async () => {
+    montar()
+    await act(async () => {})
+    await clicar('Ver e instalar Stripe')
+    expect(screen.getByRole('group', { name: 'Instalação de Stripe' }).textContent).not.toContain('não consegue entrar')
+    await clicar('Cancelar')
+    await clicar('Ver e instalar Shopify: minha loja')
+    const tela = screen.getByRole('group', { name: 'Instalação de Shopify: minha loja' }).textContent ?? ''
+    expect(tela).toContain('O Gemini ainda não consegue entrar neste conector e não o recebe.')
+    expect(tela).toContain('nem no modo yolo: graphql_mutation')
   })
 
   it('avisa a versão nova com o link do que mudou, sem atualizar nada', async () => {

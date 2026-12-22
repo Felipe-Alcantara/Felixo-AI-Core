@@ -457,8 +457,10 @@
           ],
           "properties": {
             "tipo": {
+              "description": "conexao só faz o initialize: para servidor sem ferramenta que rode sem argumentos.",
               "enum": [
                 "ferramenta",
+                "conexao",
                 "http",
                 "dependencia",
                 "pagina",
@@ -538,6 +540,7 @@
           }
         },
         "agentes": {
+          "description": "Agentes que conseguem usar o MCP. Quem fica fora da lista não o recebe, e a tela avisa.",
           "type": "array",
           "items": {
             "type": "object",

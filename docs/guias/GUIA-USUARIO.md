@@ -1257,6 +1257,45 @@ Sem abrir terminal:
 - Dois agentes podem usar o mesmo Blender: os pedidos entram numa fila.
 - O Blender da Microsoft Store e o da Steam em outro disco não são achados.
 
+#### Shopify: minha loja (só leitura)
+
+O catálogo traz o conector oficial da Shopify (`https://setup.shopify.com/mcp`):
+o agente consulta produtos, estoque, pedidos, clientes e relatórios, com login no
+navegador e sem colar chave. Para experimentar sem risco, use uma **loja de
+desenvolvimento**, que não vende de verdade.
+
+1. Em **Configurações → Integrações → Catálogo → Shopify: minha loja**, siga
+   **Ver e instalar** até **Concluir**. O teste avisa que o servidor pede login: é
+   o esperado.
+2. Entre pelo agente: no **Claude**, `/mcp` → **shopify-loja** → **Authenticate**;
+   no **Codex**, **Entrar pelo Codex** na linha da loja em **Meus MCPs**.
+3. Na tela da Shopify, escolha a loja. Depois peça “liste 5 produtos da minha
+   loja”. O preset **Assistente da loja (Shopify)** (Claude) já é para isso.
+
+- **O Gemini ainda não consegue entrar neste conector.** Ele não recebe o MCP, e o
+  terminal avisa.
+- **O agente só lê.** A Shopify pede permissão de ver **e alterar** no login, e o
+  Claude ou o Codex guarda esse acesso. Quem limita é o app: mudar produto, preço,
+  estoque ou tema, publicar tema, subir arquivo e criar loja não são entregues ao
+  agente, nem no modo yolo. Para cadastrar produtos de uma planilha, peça o CSV de
+  importação e importe no admin da Shopify.
+- O bloqueio vale só para este cadastro. O conector da Shopify do claude.ai, o
+  AI Toolkit e um MCP que você mesmo configurou seguem com as permissões deles.
+- Clientes e pedidos são dados pessoais (LGPD): o que o agente lê vai para o
+  modelo de IA.
+- Para revogar, remova o acesso no admin da loja, em **Configurações → Apps**.
+
+Este não é o Storefront MCP, feito para agentes de compra, que o catálogo não
+oferece.
+
+#### Shopify: desenvolvimento
+
+Para quem programa apps e temas. O item **Shopify: desenvolvimento** instala o
+Dev MCP oficial (`@shopify/dev-mcp`, versão fixa), que busca a documentação e
+confere código, sem login e **sem acesso a nenhuma loja**. O app desliga o envio
+de dados de uso à Shopify (`OPT_OUT_INSTRUMENTATION=true`) só para este
+cadastro; o que o agente pesquisa na documentação continua indo para a Shopify.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às

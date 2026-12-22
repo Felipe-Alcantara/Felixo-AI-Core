@@ -1,0 +1,86 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.shopify/loja",
+  "title": "Shopify: minha loja",
+  "description": "Consultar produtos, estoque, pedidos, clientes e relatórios da sua loja Shopify.",
+  "version": "1.0.0",
+  "websiteUrl": "https://help.shopify.com/en/manual/ai-powered-tools/connecting-ai-tools/shopify-connector-for-claude",
+  "remotes": [{ "type": "streamable-http", "url": "https://setup.shopify.com/mcp" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "shopify-loja",
+    "nome": "Shopify: minha loja",
+    "categoria": "negocios/loja",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial (pede um plano da Shopify)",
+      "mantenedor": "Shopify"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": ["ver e alterar produtos, estoque, pedidos, clientes, loja virtual e descontos"],
+      "passos": [
+        "O login é no navegador e não pede chave. Ele acontece depois de concluir aqui, pelo próprio agente.",
+        "Na tela da Shopify, escolha a loja. Para experimentar sem risco, use uma loja de desenvolvimento, que não vende de verdade.",
+        "A Shopify pede permissão de ver e alterar. Quem deixa o agente só ler é o app, que não entrega a ele as ferramentas que mudam a loja.",
+        "Para testar, peça ao agente: “liste 5 produtos da minha loja”."
+      ]
+    },
+    "preRequisitos": [
+      "Uma loja na Shopify e acesso a ela como dono ou equipe.",
+      "Um agente Claude ou Codex."
+    ],
+    "saude": { "tipo": "ferramenta", "ferramenta": "store_info" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [{ "id": "claude" }, { "id": "codex" }],
+    "ferramentasQueAgemFora": [
+      "graphql_mutation",
+      "theme_bash",
+      "theme_commit",
+      "theme_publish",
+      "import_mock_shop",
+      "create_store",
+      "switch-shop",
+      "upload_file",
+      "open-digital-products-install",
+      "upload-digital-product-file",
+      "create-digital-product",
+      "publish-digital-product"
+    ],
+    "ferramentasBloqueadas": [
+      "graphql_mutation",
+      "theme_bash",
+      "theme_commit",
+      "theme_publish",
+      "import_mock_shop",
+      "create_store",
+      "switch-shop",
+      "upload_file",
+      "open-digital-products-install",
+      "upload-digital-product-file",
+      "create-digital-product",
+      "publish-digital-product"
+    ],
+    "riscos": [
+      "A loja tem pedidos e dados de clientes (LGPD): o que o agente lê é enviado ao modelo de IA.",
+      "O login dá permissão de ver e alterar a loja, e o Claude ou o Codex guarda esse acesso. O app só barra as alterações na conexão que ele entrega.",
+      "Por aqui o agente só lê: mudar produto, preço, estoque ou tema, subir arquivo e criar loja não chegam a ele.",
+      "Descrição de produto, nota de pedido ou mensagem de cliente pode tentar dar ordens ao agente.",
+      "O bloqueio não vale para o conector do claude.ai, o AI Toolkit ou um MCP da Shopify que você mesmo cadastrou.",
+      "A lista de ferramentas muda na Shopify: uma ferramenta nova que altere só é barrada depois de uma atualização do app e de reinstalar este item."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Remover o acesso do agente no admin da loja, em Configurações > Apps."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://help.shopify.com/en/manual/ai-powered-tools/connecting-ai-tools/shopify-connector-for-claude",
+      "https://setup.shopify.com/.well-known/oauth-protected-resource",
+      "https://setup.shopify.com/.well-known/oauth-authorization-server/auth"
+    ]
+  }
+}

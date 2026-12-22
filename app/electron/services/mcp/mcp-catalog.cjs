@@ -17,6 +17,7 @@ const { detectarNavegador } = require('./mcp-installers.cjs')
 const { temPlugin, TAMBEM_PLUGIN } = require('./mcp-injection.cjs')
 
 const ORIGEM = 'catalogo:'
+const AGENTES = ['claude', 'codex', 'gemini']
 // Instalado a partir do registro oficial, sem curadoria.
 const ORIGEM_REGISTRO = 'registro:'
 const doCatalogo = (server) => server.origem.startsWith(ORIGEM) || server.origem.startsWith(ORIGEM_REGISTRO)
@@ -376,6 +377,8 @@ function toServer(entrada, plano, launch, pastaDeDados) {
     // O registro aplica a trava nas três CLIs e não grava o MCP travado nos arquivos delas.
     // Sem bloqueio na entrada a chave não vai, e o registro mantém a trava que já houver.
     ...(felixo.ferramentasBloqueadas ? { ferramentasForaDaSessao: felixo.ferramentasBloqueadas } : {}),
+    // Sempre presente: reinstalar depois que a CLI passar a funcionar tira a restrição antiga.
+    agentesSemSuporte: felixo.agentes ? AGENTES.filter((id) => !felixo.agentes.some((agente) => agente.id === id)) : [],
     versao: entrada.version,
     saude: felixo.saude,
   }
