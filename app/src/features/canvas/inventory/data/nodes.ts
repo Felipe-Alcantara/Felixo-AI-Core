@@ -1784,7 +1784,7 @@ export const nodeSurfaces: InventoryElement[] = [
     dependsOn: ['posições do layout (diagrama/layout.ts, ELK)', 'FRAME_COLOR_SWATCHES (frame-colors)'],
     tests: [unit(`${COMPONENTS}/diagrama/DiagramaDesenho.test.tsx`), unit(`${COMPONENTS}/DiagramNode.test.tsx`), unit('src/features/canvas/diagrama/layout.test.ts')],
     gaps: [],
-    overlap: 'Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; maior que o bloco, vira nodrag nowheel nopan com o bloco selecionado, com o zoom escolhido ou em janela própria. Num bloco estreito a legenda esconde os itens que não cabem.',
+    overlap: 'Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; maior que o bloco, vira nodrag nowheel nopan com o bloco selecionado ou na mesa, com o zoom escolhido ou em janela própria. Num bloco estreito a legenda esconde os itens que não cabem.',
   },
   {
     id: 'diagrama-editor',

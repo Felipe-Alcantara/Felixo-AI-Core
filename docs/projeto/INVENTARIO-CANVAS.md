@@ -1008,7 +1008,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** nenhuma: zoom e destaque são locais
 - **IPC:** nenhum
 - **Depende de:** `posições do layout (diagrama/layout.ts, ELK)`, `FRAME_COLOR_SWATCHES (frame-colors)`
-- **Sobreposição:** Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; maior que o bloco, vira nodrag nowheel nopan com o bloco selecionado, com o zoom escolhido ou em janela própria. Num bloco estreito a legenda esconde os itens que não cabem.
+- **Sobreposição:** Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; maior que o bloco, vira nodrag nowheel nopan com o bloco selecionado ou na mesa, com o zoom escolhido ou em janela própria. Num bloco estreito a legenda esconde os itens que não cabem.
 - **Testes:** `src/features/canvas/components/diagrama/DiagramaDesenho.test.tsx`, `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/layout.test.ts`
 
 | Estado | Quando |
