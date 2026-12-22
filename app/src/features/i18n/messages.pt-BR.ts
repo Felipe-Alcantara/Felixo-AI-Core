@@ -1,9 +1,17 @@
+import { AGENTES_PT } from './areas/agentes'
+import { BLOCOS_PT } from './areas/blocos'
+import { CHAT_PT } from './areas/chat'
+import { CONFIGURACOES_PT } from './areas/configuracoes'
+import { FERRAMENTAS_NOTION_PT } from './areas/ferramentas-notion'
+import { FERRAMENTAS_PROJETO_PT } from './areas/ferramentas-projeto'
+import { PRIMEIRO_USO_PT } from './areas/primeiro-uso'
+import { SISTEMA_PT } from './areas/sistema'
+
 /**
  * Catálogo pt-BR da interface: é a referência. `MessageKey` sai daqui, e todo
  * outro idioma é parcial, com fallback para estas frases.
  *
- * Áreas migradas: Configurações > Idioma e Iniciar com o sistema, o gerador de prompts e Limites e uso (menos os resets e o /status). As demais
- * ainda têm o texto escrito no componente (plano por área no relatório da task).
+ * Frase nova vai para o arquivo da área em `areas/`, com o português e o inglês juntos.
  */
 export const PT_BR = {
   'idioma.rotulo': 'Idioma',
@@ -186,6 +194,15 @@ export const PT_BR = {
   'limites.falhaConta': 'Não foi possível atualizar esta conta.',
   'limites.falhaTirar': 'Não foi possível tirar a conta da lista.',
   'limites.falhaReset': 'Não foi possível usar o reset desta conta.',
+
+  ...AGENTES_PT,
+  ...BLOCOS_PT,
+  ...CHAT_PT,
+  ...CONFIGURACOES_PT,
+  ...FERRAMENTAS_NOTION_PT,
+  ...FERRAMENTAS_PROJETO_PT,
+  ...PRIMEIRO_USO_PT,
+  ...SISTEMA_PT,
 } as const
 
 export type MessageKey = keyof typeof PT_BR
