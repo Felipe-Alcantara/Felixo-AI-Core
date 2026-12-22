@@ -19,7 +19,9 @@
  * Notion" fica em `canvas-smoke-notion.cjs` (sessão G, perfil novo com os
  * handlers IPC do Notion trocados por falsos: sem rede e sem token). Os riscos
  * de sobreposição do inventário do canvas (sessão H, avisos de hardware ligados)
- * ficam em `canvas-smoke-sobreposicoes.cjs`.
+ * ficam em `canvas-smoke-sobreposicoes.cjs`. As janelas destacadas (terminal e
+ * Página Web em janela própria, com recarga) ficam em `canvas-smoke-janelas.cjs`
+ * (sessão L, com a CLI roteirizada).
  *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
  * mexendo numa delas; sem a variável, rodam todas (é o que a CI faz).
@@ -59,6 +61,7 @@ const { criarSessaoDeLinks } = require('./canvas-smoke-links.cjs')
 const { criarSessaoDePrompts } = require('./canvas-smoke-prompts.cjs')
 const { RECORDINGS_DIR, criarSessaoDaLeitura } = require('./canvas-smoke-leitura.cjs')
 const { criarSessaoDoNotion } = require('./canvas-smoke-notion.cjs')
+const { criarSessaoDeJanelas } = require('./canvas-smoke-janelas.cjs')
 const { checarSobreposicoesDoInventario } = require('./canvas-smoke-sobreposicoes.cjs')
 const { executarChecksDaMoldura } = require('./canvas-smoke-moldura.cjs')
 const { ambienteDosPaineis, executarChecksDosPaineis } = require('./canvas-smoke-paineis.cjs')
@@ -113,7 +116,7 @@ const PROMPTS_SESSION_ENV = CONTAS_SESSION_ENV
 // Sessão F: a mesma CLI roteirizada, tocando as gravações reais de CLI.
 const LEITURA_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_TERMINAL_RECORDINGS: RECORDINGS_DIR }
 const SESSOES = new Set(
-  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K').split(',').map((sessao) => sessao.trim().toUpperCase()),
+  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,L').split(',').map((sessao) => sessao.trim().toUpperCase()),
 )
 const rodar = (sessao) => SESSOES.has(sessao)
 const DEVTOOLS_LAUNCH_TIMEOUT_MS = 60_000
@@ -2291,6 +2294,14 @@ const SESSIONS = [
       await checarPopoverGerarImagem(page)
       await checarImagemNoClaudePorChave(page, checarMontagem)
     },
+  },
+  {
+    // As janelas destacadas no app de verdade (terminal e Página Web), com a CLI roteirizada.
+    letter: 'L',
+    failureName: 'canvas-smoke-failure-janelas',
+    summary: 'janelas destacadas (L1–L8): destacar, voltar, principal sem quadros, menu de link e recarga',
+    env: CONTAS_SESSION_ENV,
+    run: (page) => criarSessaoDeJanelas({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },
 ]
 
