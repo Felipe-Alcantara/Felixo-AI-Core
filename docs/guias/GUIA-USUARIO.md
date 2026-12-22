@@ -1762,6 +1762,38 @@ workspace:** ele precisa permitir o app, e muitos workspaces exigem aprovação.
 - Para revogar, remova o app em **Gerenciar apps** do workspace (ou peça ao
   administrador) e desinstale pelo catálogo.
 
+#### Notion: um só por agente
+
+No catálogo há duas entradas do Notion, e o app deixa instalar uma por vez:
+
+- **Notion (chave de integração)**: o
+  [servidor oficial local](https://github.com/makenotion/notion-mcp-server), sem
+  login novo. Se você já conectou o Notion no bloco **Tarefas Notion**, escolha
+  **Usar a conexão que você já tem** e marque que os agentes podem escrever: essa
+  chave cria e edita. Para os agentes só lerem, crie em
+  [notion.so/profile/integrations](https://www.notion.so/profile/integrations) uma
+  integração só com **Ler conteúdo**, adicione-a às páginas (⋯ → Conexões) e cole a
+  chave. O **Testar** diz o workspace e quantas páginas a chave enxerga.
+- **Notion (login no navegador)**: o
+  [servidor oficial pela internet](https://developers.notion.com/guides/mcp/overview),
+  para quem não tem chave. O login é feito pelo próprio agente, em cada CLI e conta
+  (Claude: `/mcp`; Codex: **Entrar pelo Codex**; Gemini: `/mcp auth notion-oauth`).
+
+Depois escolha o Notion em **MCPs do agente**, marque **Entregar a todo agente** ou
+use o preset **Assistente do Notion**.
+
+- **Apagar e mover não chegam ao agente**, em nenhum modo. No login pelo navegador
+  também ficam de fora o cancelamento de eventos e os Custom Agents.
+- **Em modo yolo o agente só lê.** O app olha como o terminal foi aberto: uma CLI
+  que você mesmo configurou para nunca perguntar não é detectada.
+- **Claude que já tem o conector do claude.ai** não recebe o do app. Para trocar,
+  desligue **claude.ai Notion** em `/mcp` e abra o agente de novo. O mesmo vale se o
+  Claude, o Codex ou o Gemini daquela conta já tem um servidor ou plugin `notion`.
+- O Notion do app vale para os agentes abertos em terminal; a chave fica no cofre e
+  nunca vai para os arquivos das CLIs.
+- O texto das páginas chega ao modelo: uma página de outra pessoa pode tentar dar
+  ordens ao agente.
+
 #### Controle da tela do Windows (avançado)
 
 O agente vê a tela e usa o seu mouse e o seu teclado em programas que não têm
