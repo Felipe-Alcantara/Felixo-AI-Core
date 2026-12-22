@@ -480,7 +480,7 @@ class PtyProcessManager {
       ? createPtyLaunchSpec(
           command,
           juntarDisallowedTools([
-            ...codexNoDaemonArgs(requestedCommand, accountEnv, launchArgs),
+            ...codexNoDaemonArgs(requestedCommand, accountEnv, launchArgs, this.knownCliVersion('codex')),
             ...(mcp?.args ?? []),
             ...openCodeArgs(requestedCommand, this.knownCliVersion('opencode'), launchArgs),
           ]),
@@ -2024,9 +2024,13 @@ function resolveWindowsCodexPath(command, env, exists = fs.existsSync) {
  * AF_UNIX cabe em 107 bytes no Windows e no Linux e em 103 no macOS; a pasta de
  * perfil de uma conta do app passa disso, e o bloco nem abre ("path must be
  * shorter than SUN_LEN"). Medido no Windows com o Codex 0.171.0-alpha.12:
- * 64 caracteres abrem, 65 falham; com `--no-daemon` abrem com 156. Só entra a
- * flag quando a pasta passa do limite, porque CLIs sem daemon não a conhecem.
- * shortcut: o limite do macOS (61 de pasta) vem do tamanho de sockaddr_un, não foi medido.
+ * 64 caracteres abrem, 65 falham; com `--no-daemon` abrem com 156. A pasta de
+ * conta sempre passa do limite, então o que poupa a CLI antiga é a versão: a
+ * flag existe desde a 0.156.0, e a 0.155.0 recusa o argumento e nem abre
+ * (medido no Linux, macOS e Windows em 22/12/2026).
+ * shortcut: o limite é o menor entre os sistemas (macOS); com 100 caracteres e sem
+ * a flag, a 0.171.0 e a 0.179.0 abriram nas máquinas do GitHub, então ela fica
+ * por segurança onde o SUN_LEN já foi visto.
  */
 const CODEX_DAEMON_SOCKET_SUFFIX = 43
 const CODEX_MIN_SOCKET_PATH_LIMIT = 103
@@ -2035,11 +2039,13 @@ const CODEX_MIN_SOCKET_PATH_LIMIT = 103
  * @param {string} command
  * @param {Record<string, string> | undefined} accountEnv - Ambiente da conta (só ele traz o CODEX_HOME do perfil).
  * @param {string[]} args
+ * @param {string | null} [version] - Versão lida do Codex; sem ela, vale a CLI atual.
  * @returns {string[]}
  */
-function codexNoDaemonArgs(command, accountEnv, args) {
+function codexNoDaemonArgs(command, accountEnv, args, version) {
   const home = accountEnv?.CODEX_HOME
   if (!isCodexCommand(command) || typeof home !== 'string') return []
+  if (Number(/^0\.(\d+)/.exec(version ?? '')?.[1]) < 156) return []
   if (home.length + CODEX_DAEMON_SOCKET_SUFFIX <= CODEX_MIN_SOCKET_PATH_LIMIT) return []
   return args.includes('--no-daemon') ? [] : ['--no-daemon']
 }

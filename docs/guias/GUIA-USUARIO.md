@@ -2803,7 +2803,9 @@ Windows: abre com até 64 caracteres na pasta e falha a partir de 65. A versão
 0.171.0-alpha.11 também falha com 156, e a 0.171.0-alpha.12 falha a partir de 65 (medido em
 18/11/2026). As pastas de conta do app passam desse limite, então o app acrescenta
 `--no-daemon` ao Codex quando a pasta de conta é longa: com a flag, o terminal abre
-e retoma normalmente (medido com 156 caracteres, também antes do `resume`).
+e retoma normalmente (medido com 156 caracteres, também antes do `resume`). Num
+Codex anterior ao 0.156.0 o app não acrescenta a flag: essa CLI não a conhece e
+recusaria abrir.
 
 O Gemini CLI apaga sozinho, ao abrir, as conversas com mais de 30 dias e as que
 ele não consegue ler (a opção `general.sessionRetention` das configurações dele,

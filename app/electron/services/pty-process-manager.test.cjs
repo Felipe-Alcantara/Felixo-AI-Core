@@ -2739,6 +2739,11 @@ test('Codex com pasta de perfil longa sobe com --no-daemon; pasta curta e outras
   assert.deepEqual(codexNoDaemonArgs('codex', { CODEX_HOME: 'x'.repeat(60) }, []), [])
   assert.deepEqual(codexNoDaemonArgs('codex', undefined, []), [])
   assert.deepEqual(codexNoDaemonArgs('claude', { CODEX_HOME: longa }, []), [])
+  // Até a 0.155 a CLI recusa a flag e o bloco não abriria; sem versão lida, a flag segue.
+  assert.deepEqual(codexNoDaemonArgs('codex', { CODEX_HOME: longa }, [], '0.155.0'), [])
+  for (const versao of ['0.156.0', '0.180.0-alpha.27', '1.0.0', null]) {
+    assert.deepEqual(codexNoDaemonArgs('codex', { CODEX_HOME: longa }, [], versao), ['--no-daemon'], String(versao))
+  }
 })
 
 test('OpenCode 2+ sobe com servidor próprio; a 1.x e a versão não lida saem sem as flags que ela recusa', () => {
@@ -2753,8 +2758,10 @@ test('OpenCode 2+ sobe com servidor próprio; a 1.x e a versão não lida saem s
 test('o spawn do Codex com conta de pasta longa põe --no-daemon antes do resume', () => {
   const { spawnPty, calls } = createFakePty()
   const longa = '/perfis/codex/' + 'x'.repeat(100)
+  let versao = null
   const manager = new PtyProcessManager({
     spawnPty,
+    getCliVersion: () => versao,
     buildAccountEnv: (accountId) => (accountId === 'conta-longa' ? { CODEX_HOME: longa } : {}),
   })
 
@@ -2769,6 +2776,9 @@ test('o spawn do Codex com conta de pasta longa põe --no-daemon antes do resume
     const argsLonga = calls[0].args.join(' ')
     assert.match(argsLonga, /--no-daemon.*resume 11111111/)
     assert.doesNotMatch(calls[1].args.join(' '), /--no-daemon/)
+    versao = '0.155.0'
+    manager.spawn('sessao-antiga', { command: 'codex', accountId: 'conta-longa' })
+    assert.doesNotMatch(calls[2].args.join(' '), /--no-daemon/)
   } finally {
     manager.killAll({ force: true })
   }
