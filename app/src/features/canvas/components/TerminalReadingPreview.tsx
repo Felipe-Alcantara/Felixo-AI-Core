@@ -4,6 +4,7 @@ import { useTerminalReading } from '../hooks/useTerminalReading'
 import type { ReadingBlock } from '../terminal/reading/reading-blocks'
 import type { ReadingSegment } from '../terminal/reading/reading-lines'
 import type { ReadingProfile } from '../terminal/reading/reading-profiles'
+import { useI18n } from '../../i18n/useI18n'
 
 /** Quantos blocos do fim da última fala o cartão mostra. */
 const PREVIEW_BLOCKS = 4
@@ -115,6 +116,7 @@ function PreviewBlock({ block }: { block: ReadingBlock }) {
  * então não tem link nem botão — só texto (o React escapa tudo).
  */
 export function TerminalReadingPreview({ sessionId, profile }: TerminalReadingPreviewProps) {
+  const { t } = useI18n()
   const reading = useTerminalReading(sessionId, profile, {
     enabled: true,
     throttleMs: PREVIEW_THROTTLE_MS,
@@ -123,7 +125,7 @@ export function TerminalReadingPreview({ sessionId, profile }: TerminalReadingPr
   const turn = reading?.turns.at(-1)
 
   if (!turn) {
-    return <span className="text-zinc-600">Nada para ler ainda…</span>
+    return <span className="text-zinc-600">{t('agentes.leitura.nadaPrevia')}</span>
   }
 
   return (

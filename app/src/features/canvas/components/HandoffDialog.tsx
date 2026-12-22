@@ -12,6 +12,7 @@ import type { ContinuationReason } from '../services/account-switch-dialog'
 import { failureClassLabel, formatClockTime } from '../services/account-chain-view'
 import { getAccountChainBridge } from '../services/account-chain-client'
 import type { AccountChainProviderId } from '../../shared/types/account-chain'
+import { useI18n } from '../../i18n/useI18n'
 
 type Props = {
   /** Nome do agente que está passando o trabalho, só para o texto do diálogo. */
@@ -58,6 +59,7 @@ export function HandoffDialog({
   fromSessionFile = false,
   truncated = false,
 }: Props) {
+  const { t } = useI18n()
   const dialogSize = useResizableDialog<HTMLDivElement>('handoff')
   // A passagem de responsabilidade tem uma configuração própria e temporária;
   // só vira a última configuração do botão Agente quando for confirmada.
@@ -117,7 +119,7 @@ export function HandoffDialog({
         setErro(
           config.accountSelectionIssue?.message ??
             config.openiaError ??
-            'Configure o agente antes de continuar.',
+            t('agentes.passagem.configure'),
         )
         return
       }
@@ -128,10 +130,10 @@ export function HandoffDialog({
       const resultado = await onConfirm(
         config.name.trim()
           ? opcoes
-          : { ...opcoes, label: `${opcoes.label} · continuação` },
+          : { ...opcoes, label: t('agentes.passagem.continuacao', { nome: opcoes.label ?? '' }) },
       )
       if (!resultado.ok) {
-        setErro(resultado.message ?? 'Não foi possível passar a responsabilidade.')
+        setErro(resultado.message ?? t('agentes.passagem.falha'))
         return
       }
       // A passagem por causa de uma detecção entra no registro de trocas com
@@ -147,14 +149,14 @@ export function HandoffDialog({
           })
           .catch(() =>
             // O bloco já foi criado: o aviso diz só que o registro de trocas ficou sem esta passagem.
-            reportActionFailure('registrar-passagem', 'A passagem foi feita, mas não entrou no registro de trocas de conta.'),
+            reportActionFailure('registrar-passagem', t('agentes.passagem.semRegistro')),
           )
       }
       config.savePreferences()
       onClose()
     } catch (error) {
       setErro(
-        error instanceof Error ? error.message : 'Não foi possível passar a responsabilidade.',
+        error instanceof Error ? error.message : t('agentes.passagem.falha'),
       )
     } finally {
       setBusy(false)
@@ -187,18 +189,19 @@ export function HandoffDialog({
           <div>
             <h2 id={tituloId} className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
               <ArrowRightLeft size={15} />
-              Passar responsabilidade
+              {t('agentes.gaveta.passar')}
             </h2>
             <p className="mt-1 text-xs text-zinc-400">
-              O novo agente recebe {screenOnly ? 'a tela de' : fromSessionFile ? 'a conversa de' : 'o histórico de'}{' '}
-              <strong>{sourceLabel}</strong> como contexto e continua o trabalho.
-              {screenOnly && ' Não é a conversa inteira.'}
+              {t(screenOnly ? 'agentes.passagem.recebeTela' : fromSessionFile ? 'agentes.passagem.recebeConversa' : 'agentes.passagem.recebeHistorico')}{' '}
+              <strong>{sourceLabel}</strong> {t('agentes.passagem.comoContexto')}
+              {screenOnly && ` ${t('agentes.passagem.parcial')}`}
             </p>
             {reason && (
               <p className="mt-1 text-xs text-(--color-warning)">
-                Motivo: {failureClassLabel(reason.failureClass)}
-                {reason.detectedAt ? ` detectado às ${formatClockTime(reason.detectedAt)}` : ''}. A
-                passagem fica no registro de trocas com motivo e horário.
+                {t('agentes.passagem.motivo', {
+                  motivo: failureClassLabel(reason.failureClass),
+                  detectado: reason.detectedAt ? t('agentes.passagem.detectado', { hora: formatClockTime(reason.detectedAt) }) : '',
+                })}
               </p>
             )}
           </div>
@@ -206,7 +209,7 @@ export function HandoffDialog({
             type="button"
             onClick={onClose}
             className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-            aria-label="Fechar"
+            aria-label={t('agentes.troca.fechar')}
           >
             <X size={15} />
           </button>
@@ -220,9 +223,7 @@ export function HandoffDialog({
         />
 
         <p className="mb-3 rounded-sm border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] leading-relaxed text-(--color-warning)">
-          {screenOnly ? 'O texto da tela' : fromSessionFile ? 'A conversa vai para o novo agente e' : 'O histórico vai inteiro para o novo agente e'} pode
-          conter tokens, senhas ou dados pessoais. Ele recebe o texto marcado como contexto não
-          confiável, para validar o estado do projeto antes de agir.
+          {t(screenOnly ? 'agentes.passagem.avisoTela' : fromSessionFile ? 'agentes.passagem.avisoConversa' : 'agentes.passagem.avisoHistorico')}
         </p>
         {(screenOnly || fromSessionFile) && (
           <p role="note" className="mb-3 text-[11px] leading-relaxed text-zinc-400">
@@ -231,7 +232,7 @@ export function HandoffDialog({
         )}
         {reading && (
           <p role="status" aria-busy="true" className="mb-3 text-[11px] text-zinc-400">
-            Lendo a conversa do arquivo da sessão…
+            {t('agentes.passagem.lendo')}
           </p>
         )}
 
@@ -244,7 +245,7 @@ export function HandoffDialog({
             disabled={busy}
             className="felixo-btn rounded-sm px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/5 disabled:opacity-50"
           >
-            Cancelar
+            {t('agentes.cancelar')}
           </button>
           <button
             type="button"
@@ -253,7 +254,7 @@ export function HandoffDialog({
             title={config.accountSelectionIssue?.message}
             className="felixo-btn rounded-sm felixo-primary-action px-3 py-1.5 text-sm disabled:opacity-50"
           >
-            {busy ? 'Passando…' : 'Passar responsabilidade'}
+            {busy ? t('agentes.passagem.passando') : t('agentes.gaveta.passar')}
           </button>
         </div>
       </div>

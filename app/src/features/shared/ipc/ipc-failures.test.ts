@@ -123,8 +123,8 @@ describe('painéis: o resultado do IPC decide o "Salvo", a lista e o erro', () =
     ['canvas/components/tools/PromptsPanel.tsx', ["'Não foi possível apagar a automação.'", "result = 'failed'"]],
     ['canvas/components/tools/ProjectsPanel.tsx', ['setLoadError(null)\n', '.catch((error) =>', "reportActionFailure('adicionar-projeto'"]],
     ['canvas/hooks/useAgentPresets.ts', ['clearError', 'só os nativos aparecem']],
-    ['canvas/components/AgentQuestionDialog.tsx', ["'Não foi possível responder.'", '.catch(() => undefined)']],
-    ['canvas/components/AgentBrowserRequestCard.tsx', ["'Não foi possível decidir o pedido.'", '.catch(() => undefined)']],
+    ['canvas/components/AgentQuestionDialog.tsx', ["t('agentes.pergunta.falhaResponder')", '.catch(() => undefined)']],
+    ['canvas/components/AgentBrowserRequestCard.tsx', ["t('agentes.navegador.falhaDecidir')", '.catch(() => undefined)']],
     ['canvas/components/TerminalMenu.tsx', ["reportActionFailure('abrir-agente'"]],
     ['canvas/components/HandoffDialog.tsx', ["reportActionFailure('registrar-passagem'"]],
   ])('%s trata ok:false e rejeição', (file, trechos) => {

@@ -14,6 +14,7 @@ import {
   pickBrowserRequest,
 } from './agent-browser-request'
 import type { CanvasAgentBrowserRequest } from '../types'
+import { useI18n } from '../../i18n/useI18n'
 
 type Destino = 'externo' | 'embutido' | null
 
@@ -43,6 +44,7 @@ const OTHER_CLASS = 'border-white/10 bg-white/4 text-(--f-core-white-soft) hover
  * o mesmo cartão com os três botões). Navegador e Recusar valem iguais.
  */
 export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () => void } = {}) {
+  const { t } = useI18n()
   const [requests, setRequests] = useState<CanvasAgentBrowserRequest[]>([])
   const [busy, setBusy] = useState(false)
   // O erro é do pedido que falhou: quando o cartão passa ao próximo, fica para trás.
@@ -92,7 +94,7 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
           // Rejeição do IPC vira a mesma falha de `ok: false`: o cartão mostra o motivo.
           const outcome = await resultadoDeIpc(
             () => window.felixo?.canvas?.decideBrowserRequest?.(browserDecisionParams(target, destino)),
-            'Não foi possível decidir o pedido.',
+            t('agentes.navegador.falhaDecidir'),
           )
           const result = outcome.ok ? outcome.value : { ok: false as const, message: outcome.message }
           const failure = browserDecisionError(result)
@@ -106,7 +108,7 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
         void load()
       }
     },
-    [busy, load],
+    [busy, load, t],
   )
 
   if (!request || !destination) return null
@@ -139,10 +141,10 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
           <Globe size={14} className="mt-0.5 shrink-0" aria-hidden />
           <div className="min-w-0 flex-1">
             <h2 id="agent-browser-request-title" className="text-sm font-medium text-(--f-core-white)">
-              Um agente quer abrir uma página
+              {t('agentes.navegador.titulo')}
               {queued > 0 && (
                 <span className="ml-2 text-xs font-normal text-(--f-core-secondary)">
-                  +{queued} na fila
+                  {t('agentes.cartoes.naFila', { total: queued })}
                 </span>
               )}
             </h2>
@@ -163,7 +165,7 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
                   caixa rola (inclusive pelo teclado) em vez de cortar o fim. */}
               <div
                 role="region"
-                aria-label="Endereço completo"
+                aria-label={t('agentes.navegador.endereco')}
                 tabIndex={0}
                 className="mt-0.5 max-h-24 overflow-y-auto overscroll-contain break-all font-mono text-[11px] text-(--f-core-secondary)"
               >
@@ -171,7 +173,7 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
               </div>
             </>
           ) : (
-            <p className="text-xs text-(--color-warning)">Endereço recusado: {destination.reason}.</p>
+            <p className="text-xs text-(--color-warning)">{t('agentes.navegador.recusado', { motivo: destination.reason })}</p>
           )}
         </div>
 
@@ -188,7 +190,7 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
                 onClick={onChoose([request], 'externo')}
                 className={`${BUTTON_CLASS} ${suggested === 'externo' ? SUGGESTED_CLASS : OTHER_CLASS}`}
               >
-                <ExternalLink size={12} aria-hidden /> Abrir no navegador
+                <ExternalLink size={12} aria-hidden /> {t('agentes.cartao.abrirNavegador')}
               </button>
               <button
                 type="button"
@@ -198,11 +200,11 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
               >
                 {onOpenCanvas ? (
                   <>
-                    <LayoutDashboard size={12} aria-hidden /> Ir para o canvas
+                    <LayoutDashboard size={12} aria-hidden /> {t('agentes.navegador.irCanvas')}
                   </>
                 ) : (
                   <>
-                    <Globe size={12} aria-hidden /> Abrir como Página Web
+                    <Globe size={12} aria-hidden /> {t('agentes.navegador.paginaWeb')}
                   </>
                 )}
               </button>
@@ -214,7 +216,7 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
             onClick={onChoose([request], null)}
             className={`${BUTTON_CLASS} ${OTHER_CLASS}`}
           >
-            <X size={12} aria-hidden /> Recusar
+            <X size={12} aria-hidden /> {t('agentes.cartoes.recusar')}
           </button>
           {queued > 0 && (
             <button
@@ -223,7 +225,7 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
               onClick={onChoose(requests, null)}
               className="felixo-btn-flat ml-auto rounded-xs text-[11px] text-(--f-core-secondary) underline-offset-2 hover:text-(--f-core-white-soft) hover:underline disabled:opacity-50"
             >
-              Recusar todos ({requests.length})
+              {t('agentes.navegador.recusarTodos', { total: requests.length })}
             </button>
           )}
         </div>
@@ -235,7 +237,7 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
         )}
       </section>
       <p role="status" className="sr-only">
-        {`Um agente quer abrir ${destination.ok ? destination.headline : 'uma página'}.`}
+        {t('agentes.navegador.querAbrir', { destino: destination.ok ? destination.headline : t('agentes.navegador.umaPagina') })}
       </p>
     </div>
   )
