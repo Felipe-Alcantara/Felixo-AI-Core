@@ -1,3 +1,5 @@
+import { getLocale, translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ChevronRight, Terminal, Trash2 } from 'lucide-react'
 import type {
@@ -39,6 +41,7 @@ export function TerminalPanel({
   initialViewMode = 'threads',
   orchestratorWindowSize = TERMINAL_OUTPUT_VISUAL_POLICY.maxOrchestratorChunks,
 }: TerminalPanelProps) {
+  useI18n() // redesenha ao trocar o idioma
   const [width, setWidth] = useState(DEFAULT_WIDTH)
   const [dragging, setDragging] = useState(false)
   const [viewMode, setViewMode] = useState<'orchestrator' | 'threads'>(initialViewMode)
@@ -184,12 +187,12 @@ export function TerminalPanel({
       <aside className="felixo-paleta-escura flex w-11 shrink-0 flex-col items-center border-l border-white/8 bg-[#111110] pt-3 text-zinc-500 max-[1020px]:hidden">
         <button
           type="button"
-          title="Abrir logs da CLI"
+          title={translate('term.abrirLogs')}
           onClick={onToggleOpen}
           className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/6 hover:text-zinc-200"
         >
           <Terminal size={15} aria-hidden="true" />
-          <span className="sr-only">Abrir logs da CLI</span>
+          <span className="sr-only">{translate('term.abrirLogs')}</span>
         </button>
         {sessions.some((session) => session.status === 'running') && (
           <span className="mt-2 h-1.5 w-1.5 animate-pulse rounded-full bg-(--color-warning)" />
@@ -209,7 +212,7 @@ export function TerminalPanel({
       <header className="flex h-12 items-center justify-between border-b border-white/[0.07] px-3">
         <div className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-zinc-300">
           <Terminal size={15} aria-hidden="true" />
-          <span>Atividade</span>
+          <span>{translate('term.atividade')}</span>
           <span className="rounded-full border border-white/8 px-2 py-0.5 font-mono text-[10px] text-zinc-500">
             {visibleSessions.length}
           </span>
@@ -218,22 +221,22 @@ export function TerminalPanel({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            title="Limpar atividade"
+            title={translate('term.limparAtividade')}
             onClick={onClear}
             disabled={visibleSessions.length === 0}
             className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/6 hover:text-zinc-200 disabled:cursor-not-allowed disabled:text-zinc-700 disabled:hover:bg-transparent"
           >
             <Trash2 size={13} aria-hidden="true" />
-            <span className="sr-only">Limpar logs da CLI</span>
+            <span className="sr-only">{translate('term.limparLogs')}</span>
           </button>
           <button
             type="button"
-            title="Recolher atividade"
+            title={translate('term.recolherAtividade')}
             onClick={onToggleOpen}
             className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/6 hover:text-zinc-200"
           >
             <ChevronRight size={15} aria-hidden="true" />
-            <span className="sr-only">Recolher logs da CLI</span>
+            <span className="sr-only">{translate('term.recolherLogs')}</span>
           </button>
         </div>
       </header>
@@ -249,7 +252,7 @@ export function TerminalPanel({
               : 'text-zinc-500 hover:bg-white/4 hover:text-zinc-300',
           ].join(' ')}
         >
-          Execuções
+          {translate('term.execucoes')}
         </button>
         <button
           type="button"
@@ -261,7 +264,7 @@ export function TerminalPanel({
               : 'text-zinc-500 hover:bg-white/4 hover:text-zinc-300',
           ].join(' ')}
         >
-          Orquestração
+          {translate('chat.orq.titulo')}
         </button>
       </div>
 
@@ -269,7 +272,7 @@ export function TerminalPanel({
         <div className="max-h-40 shrink-0 overflow-y-auto border-b border-white/[0.07] p-2">
           {visibleSessions.length === 0 ? (
             <p className="px-2 py-3 text-[12px] text-zinc-600">
-              Aguardando execução.
+              {translate('term.aguardandoExecucao')}
             </p>
           ) : (
             <div className="space-y-1">
@@ -316,7 +319,7 @@ export function TerminalPanel({
                     >
                       {prompt?.display
                         ? `Prompt: ${prompt.display.label}`
-                        : 'Prompt não registrado'}
+                        : translate('term.promptNaoRegistrado')}
                     </span>
                     {prompt?.insertion && (
                       <span className="block truncate text-[9px] text-zinc-500">
@@ -325,8 +328,8 @@ export function TerminalPanel({
                         )}{' '}
                         ·{' '}
                         {prompt.insertion.autoSubmit
-                          ? 'envio automático'
-                          : 'ação manual'}
+                          ? translate('term.envioAutomatico')
+                          : translate('term.acaoManual')}
                       </span>
                     )}
                     <span className="block truncate text-[10px] text-zinc-600">
@@ -347,8 +350,8 @@ export function TerminalPanel({
           <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/6 px-3">
             <span className="font-mono text-[10px] text-zinc-500">
               {selectedSession
-                ? `Execução ID ${formatExecutionId(selectedSession)} · ${formatTime(selectedSession.updatedAt)}`
-                : 'sem execução'}
+                ? translate('term.execucaoId', { id: formatExecutionId(selectedSession), hora: formatTime(selectedSession.updatedAt) })
+                : translate('term.semExecucao')}
             </span>
             {selectedSession && (
               <span
@@ -366,7 +369,7 @@ export function TerminalPanel({
         {viewMode === 'threads' && selectedSession && selectedPromptHistory.length > 0 && (
           <details className="shrink-0 border-b border-white/6 px-3 py-2 text-[10px] text-zinc-400">
             <summary className="felixo-btn block max-h-10 cursor-pointer select-none overflow-hidden break-words rounded-sm text-zinc-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60">
-              Detalhes dos prompts ({selectedPromptHistory.length})
+              {translate('term.detalhesPrompts')} ({selectedPromptHistory.length})
             </summary>
             <ol className="mt-2 max-h-52 space-y-2 overflow-y-auto">
               {selectedPromptHistory.map((prompt, index) => (
@@ -378,27 +381,27 @@ export function TerminalPanel({
                     {prompt.display.label}
                   </p>
                   <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 leading-relaxed">
-                    <dt className="text-zinc-600">Origem</dt>
+                    <dt className="text-zinc-600">{translate('term.origem')}</dt>
                     <dd className="min-w-0 break-words">
                       {prompt.insertion
                         ? getPromptInsertionSourceLabel(prompt.insertion.source)
-                        : 'Não registrada'}
+                        : translate('term.naoRegistrada')}
                     </dd>
-                    <dt className="text-zinc-600">Envio</dt>
+                    <dt className="text-zinc-600">{translate('term.envio')}</dt>
                     <dd>
                       {prompt.insertion
                         ? prompt.insertion.autoSubmit
-                          ? 'Automático'
-                          : 'Após ação manual'
-                        : 'Não registrado'}
+                          ? translate('term.automatico')
+                          : translate('term.aposManual')
+                        : translate('term.naoRegistrado')}
                     </dd>
-                    <dt className="text-zinc-600">Registrado</dt>
+                    <dt className="text-zinc-600">{translate('term.registrado')}</dt>
                     <dd>
                       {prompt.insertion
                         ? formatPromptInsertionTime(prompt.insertion.timestamp)
-                        : 'Horário indisponível'}
+                        : translate('term.horarioIndisponivel')}
                     </dd>
-                    <dt className="text-zinc-600">Prévia</dt>
+                    <dt className="text-zinc-600">{translate('term.previa')}</dt>
                     <dd className="min-w-0 break-words whitespace-pre-wrap">
                       {prompt.display.detail}
                     </dd>
@@ -425,15 +428,13 @@ export function TerminalPanel({
                   role="status"
                   className="mb-2 rounded-lg border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_6%,transparent)] px-2 py-1.5 text-[10px] leading-relaxed text-(--color-warning)"
                 >
-                  A orquestração mostra somente a janela visual mais recente de
-                  cada execução (até {TERMINAL_OUTPUT_VISUAL_POLICY.maxOrchestratorChunks}{' '}
-                  eventos no total). A exportação de análise mantém o histórico
-                  completo enquanto o app estiver aberto.
+                  {translate('term.janela.antes')} {TERMINAL_OUTPUT_VISUAL_POLICY.maxOrchestratorChunks}{' '}
+                  {translate('term.janela.depois')}
                 </div>
               )}
             {viewMode === 'orchestrator' ? (
               orchestratorEntries.length === 0 ? (
-                <p className="text-zinc-600">Aguardando eventos da CLI.</p>
+                <p className="text-zinc-600">{translate('term.aguardandoEventos')}</p>
               ) : (
                 <div className="space-y-2">
                   {orchestratorEntries.map((entry) => (
@@ -442,7 +443,7 @@ export function TerminalPanel({
                       className="rounded-lg border border-white/4 bg-black/10 p-2"
                     >
                       <div className="mb-1 font-mono text-[10px] text-zinc-600">
-                        Execução {entry.sessionId.slice(0, 8)}
+                        {translate('term.execucao')} {entry.sessionId.slice(0, 8)}
                       </div>
                       <TerminalChunk chunk={entry.chunk} />
                     </div>
@@ -451,7 +452,7 @@ export function TerminalPanel({
               )
             ) : selectedThreadEntries.length === 0 ? (
               <p className="text-zinc-600">
-                {selectedSession ? 'Nenhum evento registrado nesta execução.' : 'Aguardando execução.'}
+                {selectedSession ? translate('term.nenhumEvento') : translate('term.aguardandoExecucao')}
               </p>
             ) : (
               <div className="space-y-2">
@@ -466,12 +467,12 @@ export function TerminalPanel({
           {!isPinnedToBottom && (
             <button
               type="button"
-              title="Ir para o fim"
+              title={translate('term.irParaFim')}
               onClick={jumpToBottom}
               className="felixo-btn-icon absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/8 bg-[#242423] text-zinc-300 shadow-soft hover:bg-[#30302f] hover:text-white"
             >
               <ArrowDown size={14} aria-hidden="true" />
-              <span className="sr-only">Ir para o fim</span>
+              <span className="sr-only">{translate('term.irParaFim')}</span>
             </button>
           )}
         </div>
@@ -490,6 +491,7 @@ const TerminalChunk = memo(function TerminalChunk({
 }: {
   chunk: TerminalOutputChunk
 }) {
+  useI18n() // redesenha ao trocar o idioma
   const metadata = formatMetadata(chunk)
 
   return (
@@ -509,7 +511,7 @@ const TerminalChunk = memo(function TerminalChunk({
       </div>
       {chunk.isTextTruncated && (
         <div className="mt-1 text-[10px] text-(--color-warning)">
-          Parte anterior deste evento está fora da janela visual.
+          {translate('term.parteAnterior')}
         </div>
       )}
       {metadata.length > 0 && (
@@ -529,18 +531,19 @@ const TerminalChunk = memo(function TerminalChunk({
 })
 
 function HistoryWindowNotice({ session }: { session: TerminalOutputSession }) {
+  useI18n() // redesenha ao trocar o idioma
   const retained = session.chunks.length
   const total = Math.max(session.totalChunkCount, retained)
   const exportMessage = session.historyAvailable
-    ? 'A exportação de análise leva o que o app ainda guarda: passando de 256 MB por execução, o começo é descartado.'
-    : 'O histórico completo não está disponível nesta execução.'
+    ? translate('term.exportacaoLimite')
+    : translate('term.historicoIndisponivel')
 
   return (
     <div
       role="status"
       className="mb-2 rounded-lg border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_6%,transparent)] px-2 py-1.5 text-[10px] leading-relaxed text-(--color-warning)"
     >
-      Exibindo os últimos {retained} de {total} eventos desta execução.{' '}
+      {translate('term.exibindo', { mostrados: retained, total })}{' '}
       {exportMessage}
     </div>
   )
@@ -579,14 +582,14 @@ function createGroupedSessionRows(sessions: TerminalOutputSession[]) {
 
 function formatSessionRole(session: TerminalOutputSession) {
   if (!session.parentThreadId || session.parentThreadId === session.sessionId) {
-    return 'Chat'
+    return translate('term.papel.chat')
   }
 
   if (session.sessionId.includes('orchestrator-turn')) {
-    return 'Sistema'
+    return translate('term.papel.sistema')
   }
 
-  return 'Agente'
+  return translate('term.papel.agente')
 }
 
 function formatExecutionId(session: TerminalOutputSession) {
@@ -650,11 +653,11 @@ function getSessionStartMetadata(session: TerminalOutputSession) {
 function formatPromptInsertionTime(timestamp: string) {
   const date = new Date(timestamp)
   return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat('pt-BR', {
+    ? new Intl.DateTimeFormat(getLocale(), {
         dateStyle: 'short',
         timeStyle: 'short',
       }).format(date)
-    : 'Horário indisponível'
+    : translate('term.horarioIndisponivel')
 }
 
 function formatSessionEventCount(session: TerminalOutputSession) {
@@ -662,8 +665,8 @@ function formatSessionEventCount(session: TerminalOutputSession) {
   const total = Math.max(session.totalChunkCount, retained)
 
   return session.droppedChunkCount > 0
-    ? `${retained}/${total} eventos visíveis`
-    : `${retained} eventos`
+    ? translate('term.eventosVisiveis', { mostrados: retained, total })
+    : translate('term.eventos', { mostrados: retained })
 }
 
 function getSessionRoleClassName(session: TerminalOutputSession) {
@@ -748,7 +751,7 @@ function formatSource(source: TerminalOutputChunk['source']) {
     return 'Stderr'
   }
 
-  return 'Sistema'
+  return translate('term.papel.sistema')
 }
 
 function getStatusDotClassName(status: TerminalSessionStatus) {
@@ -785,18 +788,18 @@ function getStatusBadgeClassName(status: TerminalSessionStatus) {
 
 function formatStatus(status: TerminalSessionStatus) {
   if (status === 'running') {
-    return 'Rodando'
+    return translate('term.rodando')
   }
 
   if (status === 'error') {
-    return 'Erro'
+    return translate('term.erro')
   }
 
   if (status === 'stopped') {
-    return 'Interrompido'
+    return translate('term.interrompido')
   }
 
-  return 'Concluído'
+  return translate('term.concluido')
 }
 
 function formatBytes(bytes: number) {
@@ -812,7 +815,7 @@ function formatBytes(bytes: number) {
 }
 
 function formatTime(value: string) {
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat(getLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -829,19 +832,19 @@ function formatMetadata(chunk: TerminalOutputChunk) {
   }
 
   const labels: Record<string, string> = {
-    cachedInputTokens: 'Cache do provedor',
+    cachedInputTokens: translate('term.meta.cache'),
     cliType: 'CLI',
-    command: 'Comando',
-    costUsd: 'Custo',
-    durationMs: 'Tempo',
-    inputTokens: 'Entrada',
-    itemType: 'Tipo',
-    mode: 'Modo',
-    modelName: 'Modelo',
-    outputTokens: 'Saída',
-    providerSessionId: 'Sessão',
-    reasoningOutputTokens: 'Raciocínio',
-    tool: 'Ferramenta',
+    command: translate('term.meta.comando'),
+    costUsd: translate('term.meta.custo'),
+    durationMs: translate('term.meta.tempo'),
+    inputTokens: translate('term.meta.entrada'),
+    itemType: translate('term.meta.tipo'),
+    mode: translate('term.meta.modo'),
+    modelName: translate('term.meta.modelo'),
+    outputTokens: translate('term.meta.saida'),
+    providerSessionId: translate('term.meta.sessao'),
+    reasoningOutputTokens: translate('term.meta.raciocinio'),
+    tool: translate('term.meta.ferramenta'),
     totalTokens: 'Total',
   }
 
@@ -862,7 +865,7 @@ function formatMetadataValue(
   }
 
   if (key.endsWith('Tokens') && typeof value === 'number') {
-    return `${new Intl.NumberFormat('pt-BR').format(value)} tokens`
+    return `${new Intl.NumberFormat(getLocale()).format(value)} tokens`
   }
 
   if (key === 'durationMs' && typeof value === 'number') {

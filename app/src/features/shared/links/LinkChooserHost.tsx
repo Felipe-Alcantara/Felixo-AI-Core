@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import {
   useCallback,
   useEffect,
@@ -67,6 +69,7 @@ const documentoVivo = (documento?: Document): Document => (documento?.defaultVie
  * com "Copiar link": o menu já fechou, e sem isso a falha era silenciosa.
  */
 export function LinkChooserHost() {
+  useI18n() // redesenha ao trocar o idioma
   const { request, version } = useSyncExternalStore(subscribeLinkChooser, getLinkChooserState)
   // Os avisos que sobrevivem ao menu saem na mesma janela em que ele estava.
   const [copiedAt, setCopiedAt] = useState<(Point & { onde?: Document }) | null>(null)
@@ -121,7 +124,7 @@ export function LinkChooserHost() {
             className="pointer-events-none fixed z-70 rounded-md border border-white/10 bg-(--f-surface-panel) px-2 py-1 text-xs text-(--f-core-white-soft) shadow-xl"
             style={{ left: copiedAt.left, top: copiedAt.top }}
           >
-            Link copiado
+            {translate('link.copiado')}
           </div>,
           documentoVivo(copiedAt.onde).body,
         )}
@@ -149,7 +152,7 @@ export function LinkChooserHost() {
         </NoticeStackItem>
       )}
       <div role="status" aria-live="polite" className="sr-only">
-        {copiedAt && <span key={copies}>Link copiado</span>}
+        {copiedAt && <span key={copies}>{translate('link.copiado')}</span>}
       </div>
     </>
   )
@@ -174,6 +177,7 @@ type FailureAlertProps = {
  * Backspace apagava o bloco selecionado no canvas.
  */
 function LinkOpenFailureAlert({ notice, onClose, onCopied, onCopyFailed }: FailureAlertProps) {
+  useI18n()
   const boxRef = useRef<HTMLDivElement>(null)
   const [returnFocus] = useState(() => {
     const active = document.activeElement
@@ -231,8 +235,8 @@ function LinkOpenFailureAlert({ notice, onClose, onCopied, onCopyFailed }: Failu
         </div>
         <button
           type="button"
-          aria-label="Fechar aviso"
-          title="Fechar aviso"
+          aria-label={translate('link.fecharAviso')}
+          title={translate('link.fecharAviso')}
           onClick={close}
           className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-(--f-core-secondary) hover:bg-white/10 hover:text-(--f-core-white)"
         >
@@ -259,6 +263,7 @@ type MenuProps = {
 }
 
 function LinkChooserMenu({ request, onCopied, onCopyFailed }: MenuProps) {
+  useI18n()
   const destination = useMemo(
     () => describeLinkDestination(request.url, request.origin),
     [request.url, request.origin],
@@ -427,7 +432,7 @@ function LinkChooserMenu({ request, onCopied, onCopyFailed }: MenuProps) {
       <DestinationSummary id={descriptionId} destination={destination} />
       <div
         role="menu"
-        aria-label="Abrir link"
+        aria-label={translate('link.abrir')}
         aria-describedby={descriptionId}
         className="mt-1 flex flex-col border-t border-white/10 pt-1"
       >
@@ -458,11 +463,12 @@ function LinkChooserMenu({ request, onCopied, onCopyFailed }: MenuProps) {
 }
 
 function DestinationSummary({ id, destination }: { id: string; destination: LinkDestination }) {
+  useI18n()
   if (!destination.ok) {
     return (
       <div id={id} className="px-2 pb-1 pt-0.5">
         <p className="flex items-center gap-1 font-medium text-(--color-warning)">
-          <ShieldAlert size={12} aria-hidden /> Link recusado
+          <ShieldAlert size={12} aria-hidden /> {translate('link.recusadoTitulo')}
         </p>
         <p className="mt-0.5">{capitalize(destination.reason)}.</p>
         {destination.shownText && (
@@ -477,7 +483,7 @@ function DestinationSummary({ id, destination }: { id: string; destination: Link
   return (
     <div id={id} className="px-2 pb-1 pt-0.5">
       <p className="text-[10px] uppercase tracking-wide text-(--f-core-secondary)">
-        {destination.kind === 'email' ? 'E-mail para' : 'Leva a'}
+        {destination.kind === 'email' ? translate('link.emailPara') : translate('link.levaA')}
       </p>
       <p className="break-all font-medium text-(--f-core-white)">{destination.headline}</p>
       {/* Fora do corte da URL: um `bcc` para um terceiro não passa sem ser lido. */}
