@@ -3,10 +3,10 @@ name: Reproduzir NSIS silencioso com o app aberto
 # Ferramenta manual da task "Felixo AI Core/Instalador — investigar instalador
 # NSIS silencioso que não avança com o app aberto e deixa processo elevado":
 # constrói o instalador do commit e roda os cenários por cima de uma release
-# publicada: I e L (o Release roda os mesmos como gate, por cima da última) e M a
-# S, a saída de %TEMP% das instalações antigas. Rode ao mexer em
-# `app/installer/`, em `core/mudanca-de-pasta.cjs` ou no NSIS do
-# electron-builder. Os cenários instalam, abrem, matam e desinstalam o Felixo — o
+# publicada: I e L (o Release roda os mesmos como gate, por cima da última), M a
+# S, a saída de %TEMP% das instalações antigas, e T, a pasta escolhida pelo botão
+# de reiniciar. Rode ao mexer em `app/installer/`, em
+# `core/mudanca-de-pasta.cjs` ou no NSIS do electron-builder. Os cenários instalam, abrem, matam e desinstalam o Felixo — o
 # runner windows-latest é a máquina descartável.
 on:
   workflow_dispatch:
@@ -17,10 +17,10 @@ on:
         type: string
         default: v0.1.689
       cenarios:
-        description: 'Cenários da saída de %TEMP% a rodar'
+        description: 'Cenários da saída de %TEMP% e da pasta escolhida (T) a rodar'
         required: true
         type: string
-        default: 'M,N,O,P,Q,R,S'
+        default: 'M,N,O,P,Q,R,S,T'
 
 permissions:
   contents: read

@@ -1460,6 +1460,13 @@ para sempre.
   não muda. O desinstalador novo só olha a própria pasta.
 - **`customUnInstallCheck`/`customUnInstallCheckCurrentUser`.** São iguais ao
   padrão, com `/SD IDOK` no `MessageBox`: em `/S`, a falha vira código de saída 2.
+- **`customPageAfterChangeDir` (pasta escolhida fica onde está).** Na página de
+  instalação, o assistente do electron-builder acrescenta `\Felixo AI Core` ao
+  destino sem esse nome. Acontecia no "reiniciar para atualizar" de quem instalou
+  com `/S /D=` noutra pasta: o app mudava de lugar, e o ícone fixado e o "iniciar
+  com o Windows" ficavam no caminho antigo. O gancho troca o `PRE` dessa página e
+  só chama o do electron-builder quando o destino não é a pasta registrada com o
+  app dentro. A atualização em `/S` não passa por páginas e nunca teve a subpasta.
 - **`customInstall` (saída de %TEMP%).** Um release smoke antigo instalava com
   `/S /D=%TEMP%\felixo-release-smoke-*`, e o atualizador reinstala sempre em
   `InstallLocation`: a pasta errada se mantinha a cada versão. No fim da seção,
@@ -1491,7 +1498,8 @@ para sempre.
   espera o primeiro processo por até 90 s e exige que ele continue aberto 20 s
   depois; se não, o log do app entra no relatório do cenário. O workflow manual
   `reproduzir-nsis-app-aberto.yml` constrói o instalador de um commit e roda os
-  mesmos cenários, mais a saída de %TEMP% (M a S) por cima da v0.1.689, com um
+  mesmos cenários, mais a saída de %TEMP% (M a S) e a pasta escolhida pelo botão
+  de reiniciar (T) por cima da v0.1.689, com um
   controle negativo.
 - **Fora do escopo, documentado.** Um usuário sem admin rodando `/S` sobre uma
   instalação para todos para no pedido de elevação do Windows (UAC). Isso é do
