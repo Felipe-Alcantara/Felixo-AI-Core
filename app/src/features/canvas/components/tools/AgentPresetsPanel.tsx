@@ -49,11 +49,13 @@ import { checkModuleSignature } from '../../services/agent-module-signature'
 import { isModuleFile, parseModuleFile, serializeModule, type AgentModule } from '../../services/agent-module'
 import { useAppVersion } from '../../../updates/useAppVersion'
 import { defaultAutomations } from '../../../shared/data/automations'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 
 type Props = {
   onClose: () => void
   toolsMenuOpen?: boolean
-  /** Abre um agente com o preset, pelo mesmo caminho do botão "Agente". */
+  /** Abre um agente com o preset, pelo mesmo caminho do botão t('preset.agente'). */
   onOpenPreset: (preset: AgentPreset) => void
   /** Abre o time de um módulo instalado; devolve o motivo quando não dá. */
   onOpenTeam: (module: AgentModule) => string | null
@@ -73,6 +75,7 @@ const NATIVE_AGENTS = AGENTS.filter((agent) => !agent.isLauncher)
 export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpenTeam }: Props) {
   const { presets, save, duplicate, remove, importFromText, installModule, error, clearError } = useAgentPresets()
   const { modules, remember, forget } = useInstalledModules()
+  const { t } = useI18n()
   const appVersion = useAppVersion()
   const [review, setReview] = useState<{ module: AgentModule; skills: CanvasSkill[]; arquivo?: string } | null>(null)
   const [installing, setInstalling] = useState(false)
@@ -122,9 +125,9 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
     const check = checkPresetDraft(draft)
     if (!check.ok) return flash('error', check.message)
     const saved = await save(check.preset)
-    if (!saved) return flash('error', 'Não foi possível salvar o preset.')
+    if (!saved) return flash('error', translate('preset.erro.salvar'))
     setDraft(null)
-    flash('ok', `Preset "${saved.name}" salvo.`)
+    flash('ok', translate('preset.salvo', { nome: saved.name }))
   }
 
   async function handleExport(preset: AgentPreset) {
@@ -132,19 +135,19 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
       const result = await window.felixo?.files?.saveTextFile({
         defaultPath: presetFileName(preset),
         content: serializePreset(preset),
-        filters: [{ name: 'Preset de agente do Felixo', extensions: ['fxpreset'] }],
+        filters: [{ name: translate('preset.filtro'), extensions: ['fxpreset'] }],
       })
       if (result && !result.ok && !result.canceled) {
-        flash('error', result.message ?? 'Não foi possível salvar o arquivo.')
+        flash('error', result.message ?? translate('diario.erroSalvar'))
       } else if (result?.ok) {
         const local = findLocalPrompts(preset, await reloadPrompts())
         const aviso = local.length
-          ? ` Estes prompts não vão no arquivo: ${local.map((prompt) => `"${prompt.name}"`).join(', ')}. Exporte-os em Prompts e mande junto.`
+          ? translate('preset.promptsForaDoArquivo', { lista: local.map((prompt) => `"${prompt.name}"`).join(', ') })
           : ''
-        flash('ok', `Preset "${preset.name}" exportado.${aviso}`)
+        flash('ok', `${translate('preset.exportado', { nome: preset.name })}${aviso}`)
       }
     } catch (exportError) {
-      flash('error', exportError instanceof Error ? exportError.message : 'Não foi possível exportar.')
+      flash('error', exportError instanceof Error ? exportError.message : translate('preset.erro.exportar'))
     }
   }
 
@@ -153,41 +156,41 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
     event.target.value = ''
     if (!file) return
     if (file.size > IMPORT_MAX_BYTES) {
-      return flash('error', 'O arquivo é grande demais para ser um preset ou módulo.')
+      return flash('error', translate('preset.erro.grande'))
     }
     let content: string
     try {
       content = await file.text()
     } catch {
-      return flash('error', 'Não foi possível ler o arquivo selecionado.')
+      return flash('error', translate('preset.erro.ler'))
     }
     if (isModuleFile(content)) return reviewModule(content)
     const result = await importFromText(content)
     if (!result.ok) return flash('error', result.message)
     const aviso = result.yoloDesligado
-      ? ' O arquivo pedia Yolo (acesso total); ele veio desligado. Para ligar, use Editar.'
+      ? translate('preset.yoloDesligado')
       : ''
     const catalog = await reloadPrompts()
     // Sem o catálogo não dá para saber o que falta.
     const faltam = catalog.length ? findMissingPromptIds(result.preset, catalog).length : 0
     const falta = faltam
-      ? `, mas ${faltam === 1 ? 'falta 1 prompt. Peça o arquivo' : `faltam ${faltam} prompts. Peça os arquivos`} .md a quem mandou e use "Importar .md" em Prompts.`
+      ? translate(faltam === 1 ? 'preset.falta.um' : 'preset.falta.varios', { total: faltam })
       : '.'
     // As pastas não vêm no arquivo: abre a edição para a pessoa escolher as dela.
     const modos = receivesFolders(result.preset.agentId) ? result.pedePastas : []
     const ler = modos.filter((modo) => modo === 'leitura').length
-    const acessos = [ler ? `${ler} só para ler` : '', modos.length - ler ? `${modos.length - ler} para ler e alterar` : ''].filter(Boolean).join(', ')
+    const acessos = [ler ? translate('preset.acesso.ler', { total: ler }) : '', modos.length - ler ? translate('preset.acesso.alterar', { total: modos.length - ler }) : ''].filter(Boolean).join(', ')
     const pastas = modos.length
-      ? ` Ele usa ${modos.length === 1 ? '1 pasta' : `${modos.length} pastas`} (${acessos}): escolha em "Pastas que este agente pode usar" e salve.`
+      ? translate(modos.length === 1 ? 'preset.pastas.um' : 'preset.pastas.varios', { total: modos.length, acessos })
       : ''
     if (pastas) setDraft(result.preset)
-    flash('ok', `Preset "${result.preset.name}" importado${falta}${aviso}${pastas}`)
+    flash('ok', `${translate('preset.importado', { nome: result.preset.name })}${falta}${aviso}${pastas}`)
   }
 
   /** Confere o módulo contra o catálogo deste app; nada é gravado antes do "Instalar módulo". */
   async function reviewModule(content: string) {
     const result = await window.felixo?.canvas?.listAvailableSkills?.().catch(() => null)
-    if (!result?.ok) return flash('error', 'Não foi possível ler o catálogo de skills, então o módulo não foi conferido.')
+    if (!result?.ok) return flash('error', translate('modulos.erro.catalogo'))
     // Skill oculta continua no catálogo; a da pessoa não vale, a não ser que só edite uma do app.
     const listed: CanvasSkill[] = result.skills ?? []
     const catalog = [
@@ -216,15 +219,15 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
     setInstalling(true)
     const saved = await installModule(module.presets)
     setInstalling(false)
-    if (!saved) return flash('error', 'Não foi possível instalar o módulo; nenhum preset dele ficou.')
+    if (!saved) return flash('error', translate('modulos.erro.instalar'))
     setReview(null)
     if (!remember({ ...module, arquivo })) {
-      return flash('error', 'Os presets foram criados, mas não deu para guardar o módulo para exportar depois.')
+      return flash('error', translate('modulos.erro.guardar'))
     }
     const pastas = module.presets.some((preset) => preset.pedePastas)
-      ? ' Há preset que usa pasta: escolha em Editar.'
+      ? translate('modulos.usaPasta')
       : ''
-    flash('ok', `Módulo "${module.name}" instalado: ${saved.length} preset(s).${pastas}`)
+    flash('ok', `${translate('modulos.instalado', { nome: module.name, total: saved.length })}${pastas}`)
   }
 
   async function handleExportModule(module: InstalledModule) {
@@ -232,26 +235,26 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
       const result = await window.felixo?.files?.saveTextFile({
         defaultPath: `${module.id}.fxmodule`,
         content: module.arquivo ?? serializeModule(module),
-        filters: [{ name: 'Módulo de agente do Felixo', extensions: ['fxmodule'] }],
+        filters: [{ name: translate('modulos.filtro'), extensions: ['fxmodule'] }],
       })
-      if (result && !result.ok && !result.canceled) flash('error', result.message ?? 'Não foi possível salvar o arquivo.')
-      else if (result?.ok) flash('ok', `Módulo "${module.name}" exportado.`)
+      if (result && !result.ok && !result.canceled) flash('error', result.message ?? translate('diario.erroSalvar'))
+      else if (result?.ok) flash('ok', translate('modulos.exportado', { nome: module.name }))
     } catch (exportError) {
-      flash('error', exportError instanceof Error ? exportError.message : 'Não foi possível exportar.')
+      flash('error', exportError instanceof Error ? exportError.message : translate('preset.erro.exportar'))
     }
   }
 
   function handleRemoveModule(module: AgentModule) {
-    if (!window.confirm(`Tirar o módulo "${module.name}" da lista? Os presets dele ficam.`)) return
-    if (!forget(module.id)) return flash('error', 'Não foi possível tirar o módulo da lista.')
-    flash('ok', `Módulo "${module.name}" tirado da lista.`)
+    if (!window.confirm(translate('modulos.confirmarTirar', { nome: module.name }))) return
+    if (!forget(module.id)) return flash('error', translate('modulos.erro.tirar'))
+    flash('ok', translate('modulos.tirado', { nome: module.name }))
   }
 
   async function handleRemove(preset: AgentPreset) {
-    if (!window.confirm(`Excluir o preset "${preset.name}"?`)) return
+    if (!window.confirm(translate('preset.confirmarExcluir', { nome: preset.name }))) return
     if (await remove(preset.id)) {
       if (draft?.id === preset.id) setDraft(null)
-      flash('ok', `Preset "${preset.name}" excluído.`)
+      flash('ok', translate('preset.excluido', { nome: preset.name }))
     }
   }
 
@@ -264,7 +267,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
 
   return (
     <CanvasPanel
-      title="Presets de agente"
+      title={t('preset.titulo')}
       icon={<UserCog size={15} />}
       onClose={onClose}
       panelId="agent-presets"
@@ -296,7 +299,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
       ) : draft ? (
         <div className="space-y-3">
           <div>
-            <label htmlFor="preset-name" className={ROTULO}>Nome</label>
+            <label htmlFor="preset-name" className={ROTULO}>{t('preset.nome')}</label>
             <input
               id="preset-name"
               value={draft.name}
@@ -307,7 +310,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
           </div>
           <div className="flex gap-2">
             <div className="w-20">
-              <label htmlFor="preset-icon" className={ROTULO}>Ícone</label>
+              <label htmlFor="preset-icon" className={ROTULO}>{t('preset.icone')}</label>
               <input
                 id="preset-icon"
                 value={draft.icon}
@@ -317,7 +320,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
               />
             </div>
             <div className="min-w-0 flex-1">
-              <label htmlFor="preset-desc" className={ROTULO}>Descrição</label>
+              <label htmlFor="preset-desc" className={ROTULO}>{t('preset.descricao')}</label>
               <input
                 id="preset-desc"
                 value={draft.description}
@@ -328,8 +331,8 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
           </div>
 
           <div>
-            <span className={ROTULO}>Cor da moldura</span>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Cor da moldura">
+            <span className={ROTULO}>{t('preset.cor')}</span>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={t('preset.cor')}>
               <button
                 type="button"
                 role="radio"
@@ -337,7 +340,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
                 onClick={() => setDraft({ ...draft, color: undefined })}
                 className={`rounded-sm border px-2 py-1 text-[11px] ${!draft.color ? 'border-white/60' : 'border-white/10'}`}
               >
-                Sem cor
+                {t('preset.semCor')}
               </button>
               {FRAME_COLORS.map((color) => (
                 <button
@@ -356,18 +359,18 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
           </div>
 
           <div>
-            <label htmlFor="preset-agent" className={ROTULO}>Agente</label>
+            <label htmlFor="preset-agent" className={ROTULO}>{t('preset.agente')}</label>
             <FelixoSelect
               id="preset-agent"
               value={draft.agentId}
               onChange={(value) => setDraft(changePresetAgent(draft, value as AgentPresetAgentId))}
               options={NATIVE_AGENTS.map((item) => ({ value: item.id, label: item.label }))}
-              menuLabel="Agentes"
-              aria-label="Agente do preset"
+              menuLabel={t('plugins.agentes')}
+              aria-label={t('preset.agenteRotulo')}
             />
           </div>
           <div>
-            <label htmlFor="preset-model" className={ROTULO}>Modelo</label>
+            <label htmlFor="preset-model" className={ROTULO}>{t('preset.modelo')}</label>
             <FelixoSelect
               id="preset-model"
               value={draft.model}
@@ -376,28 +379,28 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
                 agent
                   ? [
                       ...['', ...agent.models].map((model) => modelOption(agent, model)),
-                      ...(draft.model && !agent.models.includes(draft.model) ? [{ value: draft.model, label: draft.model, description: 'Fora da lista atual' }] : []),
+                      ...(draft.model && !agent.models.includes(draft.model) ? [{ value: draft.model, label: draft.model, description: t('preset.foraDaLista') }] : []),
                     ]
-                  : [{ value: '', label: 'Padrão' }]
+                  : [{ value: '', label: t('conta.dialogo.padrao') }]
               }
               searchable
-              searchPlaceholder="Buscar modelo…"
-              menuLabel="Modelos"
-              aria-label="Modelo do preset"
+              searchPlaceholder={t('preset.buscarModelo')}
+              menuLabel={t('modelos.titulo')}
+              aria-label={t('preset.modeloRotulo')}
             />
           </div>
           {effortLevels && (
             <div>
-              <label htmlFor="preset-effort" className={ROTULO}>Esforço</label>
+              <label htmlFor="preset-effort" className={ROTULO}>{t('preset.esforco')}</label>
               <FelixoSelect
                 id="preset-effort"
                 value={draft.effort}
                 onChange={(value) => setDraft({ ...draft, effort: value })}
-                options={[{ value: '', label: 'Padrão' }, ...effortLevels.map((level) => ({ value: level, label: level }))]}
+                options={[{ value: '', label: t('conta.dialogo.padrao') }, ...effortLevels.map((level) => ({ value: level, label: level }))]}
                 searchable
-                searchPlaceholder="Buscar esforço…"
-                menuLabel="Esforço de raciocínio"
-                aria-label="Esforço do preset"
+                searchPlaceholder={t('preset.buscarEsforco')}
+                menuLabel={t('preset.esforcoRaciocinio')}
+                aria-label={t('preset.esforcoRotulo')}
               />
             </div>
           )}
@@ -411,8 +414,8 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
                 className="felixo-checkbox"
               />
               <span className="felixo-checkbox-copy">
-                <span className="felixo-checkbox-label">Modo fast</span>
-                <span className="felixo-checkbox-meta">Mais rápido, gasta mais do limite</span>
+                <span className="felixo-checkbox-label">{t('preset.fast')}</span>
+                <span className="felixo-checkbox-meta">{t('preset.fastDica')}</span>
               </span>
             </label>
           )}
@@ -426,17 +429,17 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
             />
             <span className="felixo-checkbox-copy">
               <span className="felixo-checkbox-label">Yolo</span>
-              <span className="felixo-checkbox-meta">Acesso total, sem confirmações</span>
+              <span className="felixo-checkbox-meta">{t('preset.acessoTotal')}</span>
             </span>
           </label>
 
           <div>
-            <label htmlFor="preset-cwd" className={ROTULO}>Pasta padrão (opcional)</label>
+            <label htmlFor="preset-cwd" className={ROTULO}>{t('preset.pastaPadrao')}</label>
             <input
               id="preset-cwd"
               value={draft.cwd}
               onChange={(event) => setDraft({ ...draft, cwd: event.target.value })}
-              placeholder="Caminho da pasta; fica de fora da exportação"
+              placeholder={t('preset.pastaDica')}
               className={CAMPO}
             />
           </div>
@@ -451,14 +454,14 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
           )}
 
           <div>
-            <label htmlFor="preset-context" className={ROTULO}>Contexto inicial</label>
+            <label htmlFor="preset-context" className={ROTULO}>{t('preset.contexto')}</label>
             <textarea
               id="preset-context"
               value={draft.contextPrompt}
               onChange={(event) => setDraft({ ...draft, contextPrompt: event.target.value.slice(0, PRESET_CONTEXT_MAX) })}
               rows={6}
               className={`${CAMPO} resize-y`}
-              placeholder="Instruções que o agente recebe ao nascer (entregues por arquivo)."
+              placeholder={t('preset.contextoDica')}
             />
           </div>
 
@@ -466,7 +469,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
             <legend className={ROTULO}>Skills</legend>
             <div className="mt-1 max-h-44 space-y-1 overflow-auto rounded-sm border border-white/10 p-2">
               {skills.length === 0 && (
-                <p className="text-[11px] text-zinc-500">Nenhuma skill disponível no catálogo.</p>
+                <p className="text-[11px] text-zinc-500">{t('preset.semSkills')}</p>
               )}
               {skills.map((skill) => (
                 <label key={skill.id} className="flex items-start gap-2 text-xs">
@@ -487,7 +490,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
             </div>
             {missing.length > 0 && (
               <p className="mt-1 text-[11px] text-amber-400">
-                Não encontrada no catálogo (será ignorada ao abrir o agente): {missing.join(', ')}
+                {t('preset.skillsFaltando')} {missing.join(', ')}
               </p>
             )}
           </fieldset>
@@ -504,14 +507,14 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
               onClick={() => void handleSave()}
               className="felixo-btn flex-1 rounded-sm bg-zinc-100 px-3 py-1.5 text-sm font-medium text-zinc-950 hover:bg-white"
             >
-              Salvar
+              {t('conta.salvar')}
             </button>
             <button
               type="button"
               onClick={() => setDraft(null)}
               className="felixo-btn rounded-sm bg-zinc-800 px-3 py-1.5 text-sm text-zinc-300 ring-1 ring-white/10 hover:bg-zinc-700"
             >
-              Cancelar
+              {t('conta.cancelar')}
             </button>
           </div>
         </div>
@@ -523,14 +526,14 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
               onClick={startNew}
               className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-xs"
             >
-              <FilePlus2 size={12} aria-hidden /> Novo preset
+              <FilePlus2 size={12} aria-hidden /> {t('preset.novo')}
             </button>
             <button
               type="button"
               onClick={() => importRef.current?.click()}
               className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-xs"
             >
-              <Upload size={12} aria-hidden /> Importar
+              <Upload size={12} aria-hidden /> {t('preset.importar')}
             </button>
             <input
               ref={importRef}
@@ -538,7 +541,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
               accept=".fxpreset,.fxmodule,application/json"
               className="hidden"
               onChange={(event) => void handleImport(event)}
-              aria-label="Importar preset ou módulo"
+              aria-label={t('preset.importarRotulo')}
             />
           </div>
 
@@ -548,7 +551,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
                 <p className="text-sm font-medium">
                   {preset.icon ? `${preset.icon} ` : ''}
                   {preset.name}
-                  {preset.native && <span className="ml-2 text-[10px] font-normal text-zinc-500">nativo</span>}
+                  {preset.native && <span className="ml-2 text-[10px] font-normal text-zinc-500">{t('preset.nativo')}</span>}
                 </p>
                 {preset.description && <p className="text-[11px] text-zinc-500">{preset.description}</p>}
                 <p className="mt-1 text-[11px] text-zinc-400">
@@ -558,16 +561,16 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
                   {!preset.native && preset.yolo && presetAllowsYolo(preset) ? ' · Yolo' : ''}
                   {preset.skillIds.length > 0 ? ` · ${preset.skillIds.length} skill(s)` : ''}
                   {preset.mcpIds.length > 0 ? ` · ${preset.mcpIds.length} MCP(s)` : ''}
-                  {preset.pastas ? ` · ${preset.pastas.length} pasta(s)` : ''}
+                  {preset.pastas ? t('preset.resumoPastas', { total: preset.pastas.length }) : ''}
                   {preset.promptIds ? ` · ${preset.promptIds.length} prompt(s)` : ''}
-                  {preset.inputs ? ` · ${preset.inputs.length} entrada(s)` : ''}
+                  {preset.inputs ? t('preset.resumoEntradas', { total: preset.inputs.length }) : ''}
                 </p>
                 {preset.pastas && preset.yolo && presetAllowsYolo(preset) && (
-                  <p className="mt-1 text-[11px] text-amber-400">Com Yolo, a lista de pastas não protege nada.</p>
+                  <p className="mt-1 text-[11px] text-amber-400">{t('preset.yoloPastas')}</p>
                 )}
                 {prompts && findMissingPromptIds(preset, prompts).length > 0 && (
                   <p className="mt-1 text-[11px] text-amber-400">
-                    Prompt que falta neste computador (o agente abre sem ele): {findMissingPromptIds(preset, prompts).join(', ')}
+                    {t('preset.promptFalta')} {findMissingPromptIds(preset, prompts).join(', ')}
                   </p>
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -576,7 +579,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
                     onClick={() => onOpenPreset(preset)}
                     className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]"
                   >
-                    <Play size={11} aria-hidden /> Abrir agente
+                    <Play size={11} aria-hidden /> {t('preset.abrirAgente')}
                   </button>
                   {!preset.native && (
                     <button
@@ -584,7 +587,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
                       onClick={() => { setMessage(null); setDraft(preset) }}
                       className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]"
                     >
-                      <Pencil size={11} aria-hidden /> Editar
+                      <Pencil size={11} aria-hidden /> {t('mcp.editar')}
                     </button>
                   )}
                   <button
@@ -592,14 +595,14 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
                     onClick={() => void duplicate(preset)}
                     className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]"
                   >
-                    <Copy size={11} aria-hidden /> Duplicar
+                    <Copy size={11} aria-hidden /> {t('preset.duplicar')}
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleExport(preset)}
                     className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]"
                   >
-                    <Download size={11} aria-hidden /> Exportar
+                    <Download size={11} aria-hidden /> {t('preset.exportar')}
                   </button>
                   {!preset.native && (
                     <button
@@ -607,7 +610,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpen
                       onClick={() => void handleRemove(preset)}
                       className="felixo-btn flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10"
                     >
-                      <Trash2 size={11} aria-hidden /> Excluir
+                      <Trash2 size={11} aria-hidden /> {t('preset.excluir')}
                     </button>
                   )}
                 </div>
