@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 165 (11 blocos, 19 ferramentas, 135 outras superfícies)
-- **Controles:** 658, dos quais 129 com teste específico
+- **Elementos:** 167 (11 blocos, 19 ferramentas, 137 outras superfícies)
+- **Controles:** 664, dos quais 135 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 101 (alto 1, médio 56, baixo 44), em 67 tasks
 
@@ -1119,6 +1119,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-description={restartUnavailable}` (button) | clique em "Reiniciar" na faixa "Este terminal encerrou.", que aparece no painel com o processo encerrado ou que não subiu, fora do trilho recolhido e sem faixa de retomada | O mesmo caminho do "Reiniciar terminal" do menu, sem confirm (não há processo vivo), e o foco volta ao terminal novo (ou à aba Leitura). O painel não fecha sozinho: o texto final fica à vista. | Spawn recusado vira activity "error" com a mensagem na faixa vermelha, e o aviso continua. Indisponível (aria-disabled, com o motivo na dica) enquanto a versão da CLI não chega. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 | `label="Histórico arquivado"` (menu) | menu "⋯" do cabeçalho, grupo Sessão | Abre e fecha, por cima do xterm, o Histórico arquivado deste bloco (TerminalArchivePanel, carregado sob demanda): a saída inteira do PTY lida do arquivo em disco (pty:archive-read). O xterm vivo fica por baixo, inert e aria-hidden, do mesmo tamanho; aria-checked marca aberto, e trocar de bloco na gaveta fecha. (desabilitado: some com a gaveta recolhida) | Sem falha própria: erro de leitura aparece no painel. Não toca o processo. | — |
 | `label="Ver arquivo renderizado"` (menu) | menu "⋯" do cabeçalho, grupo Visualização | resolveOpenEditorFile acha o arquivo aberto com nano/vim (opções de lançamento ou histórico do shell via getShellHistory) e chama openTextFileNode: cria ou reaproveita o bloco arquivo em visualização ao lado. (desabilitado: some recolhida ou sem onOpenFilePreview) | Sem arquivo detectado: faixa vermelha "Não achei nenhum arquivo aberto com nano/vim neste terminal.". | — |
+| `label="Buscar no terminal"` (menu) | menu "⋯" do cabeçalho, grupo Sessão, ou Ctrl+Shift+F (⌘F no macOS) no painel | Abre a barra de busca sobre o xterm deste painel (TerminalSearchBar), tirando a Leitura e o Histórico da frente; a tecla do atalho não chega à CLI. (desabilitado: o terminal está em outra janela; some com a gaveta recolhida) | Sem sessão neste bloco, não faz nada. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 | `data-canvas-handoff-trigger` (menu) | menu "⋯" do cabeçalho, grupo Sessão | Lê o buffer ativo do xterm (getTranscript: { text, screenOnly }) e abre o HandoffDialog com ele (openHandoffDialog no CanvasView). Com o terminal na tela alternativa (Claude Code), o diálogo lê a conversa do arquivo da sessão (getHandoffTranscript → pty:read-conversation) e a leva no lugar da tela; sem arquivo legível vai só a tela, e o diálogo, o prompt do agente e a troca de conta dizem isso (SCREEN_ONLY_NOTICE). Ao fechar o diálogo, o foco volta ao "⋯" do painel. (desabilitado: some recolhida ou sem onPassResponsibility) | Histórico vazio: faixa vermelha "Este terminal ainda não tem histórico para transferir." e nenhum diálogo. Com o Claude na tela alternativa só a tela vai, e o diálogo avisa. | `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos` |
 | `label="Fixar terminal"` (menu) | menu "⋯" do cabeçalho, grupo Janela | Alterna fixada e grava localStorage felixo:terminal-drawer-pinned; fixada, o mousedown fora não fecha a gaveta (shouldCloseOnOutsideClick). (desabilitado: some com a gaveta recolhida) | Sem falha própria; desafixada, clicar na sidebar ou num painel fecha a gaveta. | `scripts/canvas-smoke-prompts.cjs` → `criarSessaoDePrompts` |
 | `aria-label="Fechar terminal"` (button) | clique, Esc fora do xterm ou mousedown fora da gaveta não fixada e com um painel só (exceto camada flutuante); com 2 ou mais painéis o clique fora não fecha | Animação de saída (DRAWER_EXIT_MS) e closeExpandedTerminal: a gaveta (todos os painéis) desmonta, reporta largura 0 e o foco volta ao gatilho do bloco; o PTY segue vivo. | Sem falha própria: fechar nunca encerra o processo. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
@@ -1197,6 +1198,29 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | O gesto com as CLIs de verdade (Claude Code 2.1.354 e Codex 0.180.0-alpha.19) foi medido no app isolado, na gaveta e na janela solta; nenhum teste do repositório abre as CLIs, então uma frase nova no aviso de "ir ao fim" deixa a barra parada em "fim" sem ninguém avisar. | médio | `3db91f95-497e-8136-b7b0-cef894567cda` |
+
+### Busca no terminal
+
+- **ID:** `terminal-search` · **Dono:** `src/features/canvas/components/TerminalSearchBar.tsx`
+- **Persistência:** nenhuma: termo e opções somem ao fechar
+- **IPC:** nenhum
+- **Depende de:** `terminal-search (busca no buffer do xterm)`, `terminal-session-store.getSearch`, `TerminalDrawer (abre e fecha)`
+- **Sobreposição:** Absoluta dentro do corpo do painel (z-10), sob a barra de rolagem do app (z-12).
+- **Testes:** `src/features/canvas/terminal/terminal-search.test.ts`, `src/features/canvas/components/TerminalDrawer.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Barra por cima do xterm, no canto superior direito do painel: campo, contador "3 de 17", maiúsculas, palavra inteira, expressão regular, anterior, próxima e fechar. Digitar destaca as ocorrências (até 1.000, as mais recentes) e rola até a atual; Enter é a próxima, Shift+Enter a anterior, Esc fecha e devolve o foco ao terminal. Não muda o tamanho do xterm. |
+| empty | "Nada encontrado"; campo vazio, sem contador. |
+| error | Expressão regular que não compila: "Expressão inválida". |
+| disabled | Some (sem perder o termo) com a Leitura, o Histórico arquivado ou a gaveta recolhida na frente. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-pressed={Boolean(options[key])}` (button) | clique | Liga e desliga Diferenciar maiúsculas, Palavra inteira ou Expressão regular (um botão por opção, o mesmo código) e refaz a busca. | Sem falha própria. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
+| `aria-label="Ocorrência anterior"` (button) | clique ou Shift+Enter no campo | Seleciona e rola até a ocorrência anterior; do começo, dá a volta. | Sem ocorrência, não faz nada. Na tela alternativa só a tela é procurada, sem destaque nas demais. | `src/features/canvas/terminal/terminal-search.test.ts` |
+| `aria-label="Próxima ocorrência"` (button) | clique ou Enter no campo | Seleciona e rola até a ocorrência seguinte; do fim, dá a volta. | Sem ocorrência, não faz nada. | `src/features/canvas/terminal/terminal-search.test.ts` |
+| `aria-label="Fechar busca"` (button) | clique ou Esc na barra | Tira os destaques e a seleção (com ela de pé o Ctrl+C copiaria) e devolve o foco ao terminal; a gaveta continua aberta. | Sem falha própria. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 
 ### Leitura do terminal
 
@@ -2297,6 +2321,25 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Fora "Abrir pasta", os controles do Painel não são clicados por teste automático (o smoke só vê o bloco sem conexão); a tela foi conferida com dados de fixture fora do app, não no app real com conexão Notion. | médio | `3f291f95-497e-81fe-8670-fe2fc871318d` |
+
+### Busca do canvas: na saída dos terminais
+
+- **ID:** `terminal-output-hits` · **Dono:** `src/features/canvas/components/tools/TerminalOutputHits.tsx`
+- **Persistência:** nenhuma: trechos não vão para disco nem log
+- **IPC:** nenhum
+- **Depende de:** `SearchPanel`, `terminal-search`, `terminal-session-store.getSearch`, `CanvasView.openTerminal`
+- **Sobreposição:** Dentro do painel Pesquisar, sem camada própria.
+- **Testes:** `src/features/canvas/components/tools/SearchPanel.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Seção do painel Pesquisar, abaixo dos blocos: com 3 letras ou mais, por agente "#N · nome · pasta", o total de ocorrências e os 3 trechos mais recentes. Procura no que o xterm de cada sessão guarda, um terminal por vez, 250 ms depois de parar de digitar. |
+| loading | "Procurando…" |
+| empty | "Nada na saída dos terminais."; com menos de 3 letras ou sem terminal, a seção não aparece. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label={`Abrir ${agent}: ${snippet}`}` (button) | clique | Abre o agente na gaveta, com a barra de busca preenchida e a ocorrência clicada selecionada. | Saída nova depois da busca pode mudar a linha: abre na ocorrência mais perto. Terminal em outra janela: abre o painel, sem a barra. | `src/features/canvas/components/tools/SearchPanel.test.tsx` |
 
 ### Prompts — prévia da importação de .md
 

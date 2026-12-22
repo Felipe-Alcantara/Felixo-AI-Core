@@ -76,7 +76,7 @@ export function findInBuffer(
   const matches: TerminalSearchMatch[] = []
   let capped = false
   // De baixo para cima: no teto ficam as mais recentes, e a busca para cedo.
-  for (let end = buffer.length - 1, start = end; end >= 0 && !capped; end = start - 1) {
+  for (let end = buffer.length - 1, start: number; end >= 0 && !capped; end = start - 1) {
     start = end
     while (start > 0 && buffer.getLine(start)?.isWrapped) start -= 1
     let line = ''
