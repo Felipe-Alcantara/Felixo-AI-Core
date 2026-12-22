@@ -2126,7 +2126,7 @@ O bloco não é dono desse arquivo: ele não cria nem apaga nada, só lê e grav
 
 ### VS Code junto do canvas
 
-O botão **Abrir no VS Code** fica no cabeçalho do agente (abre a pasta dele), no bloco de um arquivo de texto (abre o arquivo na linha do cursor) e nas linhas do painel **Projetos**. Ele procura o VS Code pelo lugar em que o instalador o põe, então não abre o Cursor por engano; sem VS Code instalado, o app avisa.
+O botão **Abrir no VS Code** fica no cartão do agente, ao lado do nome do repositório (abre a pasta dele), no bloco de um arquivo de texto (abre o arquivo na linha do cursor) e nas linhas do painel **Projetos**. Ele procura o VS Code pelo lugar em que o instalador o põe, então não abre o Cursor por engano; sem VS Code instalado, o app avisa.
 
 Para o agente **Claude** enxergar o editor, abra a pasta do projeto no VS Code (1.94 ou mais novo, com a extensão oficial do Claude Code) e marque **Usar o VS Code aberto nesta pasta** ao criar o agente, ou use o preset **Par de programação no VS Code**. Ligado:
 

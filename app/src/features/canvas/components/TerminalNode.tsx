@@ -406,13 +406,6 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
       >
         <CopyButton onCopy={() => store.copy(id)} />
-        {nodeData.cwd && isKnownAgentCommand(nodeData.command) && (
-          <OpenInVsCodeButton
-            path={nodeData.cwd}
-            label="Abrir a pasta no VS Code"
-            className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
-          />
-        )}
         <button
           type="button"
           className={`felixo-btn-icon nodrag rounded-sm p-0.5 ${restartUnavailable ? 'cursor-not-allowed opacity-40' : 'opacity-70 hover:bg-black/20 hover:opacity-100'}`}
@@ -471,6 +464,15 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           </span>
         )}
         <span className="felixo-node-context-name">{repository || provider.label}</span>
+        {/* Nesta linha, não nas ações do cabeçalho: no tamanho mínimo do bloco um botão a mais cortaria o X. */}
+        {nodeData.cwd && isKnownAgentCommand(nodeData.command) && (
+          <OpenInVsCodeButton
+            path={nodeData.cwd}
+            label="Abrir a pasta no VS Code"
+            size={11}
+            className="felixo-btn-icon nodrag shrink-0 rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
+          />
+        )}
         {snapshot?.subject && (
           <span className="felixo-node-subject truncate text-(--f-core-white-soft)" data-terminal-subject title={snapshot.subject}>
             {snapshot.subject}
