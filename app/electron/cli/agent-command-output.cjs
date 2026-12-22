@@ -295,6 +295,18 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       respondeu a tempo; 2 = uso errado. Só git e gh; sem shell.
       Exemplo: felixo github pedir --conta felipe-trabalho --motivo "push no repo do cliente" -- git push origin main
 
+  felixo rotina propor --nome="..." --acao=abrir-programa --quando=<quando> [--hora=HH:MM]
+  felixo rotina propor --nome="..." --acao=atalho --atalho="..." --quando=<quando> ...
+  felixo rotina listar [--json]
+  felixo rotina remover <id>
+      Rotinas do sistema (Agendador de Tarefas, launchd, systemd) criadas pelo
+      app. <quando> é diaria (--hora), semanal (--dia=sexta --hora), uma-vez
+      (--data=AAAA-MM-DD --hora) ou ao-entrar. Só estas duas ações existem: não
+      há comando livre nem limpeza de temporários. Em abrir-programa a pessoa
+      escolhe o programa ao confirmar; atalho só no macOS. Criar e remover
+      NUNCA acontecem sozinhos. Não use schtasks, crontab nem launchctl: o app
+      não ficaria sabendo da rotina.
+
   felixo canvas abrir-agentes --arquivo=<tasks.json> [--json]
   felixo canvas abrir-agentes "<task 1>" "<task 2>" ... [--json]
       Coordenador: pede um agente por task. Task com contexto vai no arquivo,

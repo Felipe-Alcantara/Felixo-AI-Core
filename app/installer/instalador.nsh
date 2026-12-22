@@ -224,3 +224,12 @@ Var pid
     ${endIf}
   ${endIf}
 !macroend
+
+; Desinstalar tira do Agendador as rotinas que o app criou (pasta própria). Na
+; atualização o desinstalador antigo também roda (`isUpdated`): aí elas ficam.
+!macro customUnInstall
+  ${ifNot} ${isUpdated}
+    nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "Get-ScheduledTask -TaskPath '\Felixo AI Core\' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$$false"`
+    Pop $R0
+  ${endIf}
+!macroend

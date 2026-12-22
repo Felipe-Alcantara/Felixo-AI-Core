@@ -175,6 +175,8 @@ const {
 const { anotarScript, observarPagina: observarPaginaWeb } = require('./services/agent-webpage-log.cjs')
 const { observarScripts } = require('./services/agent-userscripts.cjs')
 const { registerAgentScriptIpcHandlers } = require('./services/agent-script-ipc-handlers.cjs')
+const { createRoutineService } = require('./services/routines-service.cjs')
+const { registerRoutineIpcHandlers } = require('./services/routines-ipc-handlers.cjs')
 const {
   instalarComandoDoAgente: installAgentCommand,
 } = require('./services/agent-command-install.cjs')
@@ -345,6 +347,7 @@ let agentQuestionWatching = null
 let agentReviewWatching = null
 let agentLaunchWatching = null
 let agentScriptWatching = null
+let routineWatching = null
 let stopAccountChainSweeper = null
 
 // Espera o renderer pedir com `file:get-pending`. Na primeira abertura o Windows e
@@ -445,6 +448,26 @@ const devUserDataOverride = resolveDevUserDataOverride({
 })
 if (devUserDataOverride) {
   app.setPath('userData', devUserDataOverride)
+}
+
+const createAppRoutineService = (configDir) =>
+  createRoutineService({ configDir, isPackaged: app.isPackaged, openPath: (target) => shell.openPath(target) })
+
+// `--rotina=<id>`: o agendador do sistema chamou o app. Faz a ação e sai, sem janela, sem a trava de instância
+// única (o app pode estar aberto), sem GPU e com os dados do Chromium numa pasta à parte.
+const routineId = app.commandLine.getSwitchValue('rotina')
+if (routineId) {
+  app.disableHardwareAcceleration()
+  app.dock?.hide()
+  const sessionData = path.join(app.getPath('userData'), 'rotinas-sessao')
+  require('node:fs').mkdirSync(sessionData, { recursive: true })
+  app.setPath('sessionData', sessionData)
+  app
+    .whenReady()
+    .then(() => createAppRoutineService(initAppPaths().config).run(routineId))
+    .catch((error) => console.error('[felixo] rotina falhou:', error))
+    .finally(() => app.quit())
+  return
 }
 
 // O app saiu de %TEMP% e isto ainda é a pasta antiga (ícone fixado, "iniciar com o
@@ -1577,6 +1600,7 @@ app.whenReady().then(async () => {
   agentReviewWatching = registerAgentReviewIpcHandlers({ getMainWindow, appPaths })
   agentLaunchWatching = registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database: storageDatabase })
   agentScriptWatching = registerAgentScriptIpcHandlers({ getMainWindow, appPaths })
+  routineWatching = registerRoutineIpcHandlers({ getMainWindow, appPaths, service: createAppRoutineService(appPaths.config) })
   registerAutoUpdateHandlers(getMainWindow, { settingsRepository })
   // Com a janela carregada, a instalação nova provou que abre: a de %TEMP% pode sair.
   getMainWindow()?.webContents.once('did-finish-load', () => {
@@ -1880,6 +1904,9 @@ app.on('will-quit', (event) => {
     }
     agentScriptWatching = null
   }
+
+  routineWatching?.pararDeObservarPedidos()
+  routineWatching = null
 
   if (agentUsageWatching) {
     try {
