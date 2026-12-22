@@ -38,6 +38,8 @@ Artefatos configurados:
 - `.AppImage` para `x64` e `arm64`.
 - `.deb` para `x64`.
 
+Os pacotes pedem glibc 2.34 ou mais nova (Ubuntu 22.04, Debian 12 ou mais recentes). Os publicados até a v0.1.702 pediam glibc 2.42: em um Ubuntu 24.04 o app abria, mas nenhum terminal funcionava.
+
 Use o AppImage quando quiser o fluxo mais simples e compatível com auto-update:
 
 ```bash
@@ -3102,7 +3104,7 @@ No painel de Notificações, o interruptor **Avisar pelo sistema com o app fora 
 
 Abaixo do interruptor, uma chave por categoria escolhe quem avisa. **Precisa de resposta** e **Falhou** vêm ligadas; **Terminou** vem desligada. Ligada, ela só avisa quando o agente trabalhou pelo menos o tempo do campo logo abaixo (60 segundos de início; 0 avisa sempre), para respostas rápidas não virarem notificação; um pedido de aprovação no meio não recomeça a contagem. Com o app em foco nada disso acontece.
 
-Limites conhecidos: no Windows a notificação só é garantida no app instalado (em `npm run dev` pode não aparecer); no macOS, enquanto o app não for assinado, o sistema pode recusar a notificação e só o Dock funciona; no Linux depende do servidor de notificações do ambiente.
+Limites conhecidos: no Windows a notificação só é garantida no app instalado (em `npm run dev` pode não aparecer) e, com o **Não incomodar** ligado, vai direto para a central de notificações, sem aparecer na tela; no macOS, enquanto o app não for assinado, o sistema recusa a notificação e sobra o Dock (salto e número); no Linux depende do servidor de notificações do ambiente.
 
 ### Conectar agentes
 

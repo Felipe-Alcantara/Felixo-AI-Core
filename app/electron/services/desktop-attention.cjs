@@ -14,7 +14,7 @@ function clampText(value) {
  *
  * Quem decide QUANDO avisar é o renderer (foco, preferências, agrupamento);
  * aqui só se executa. O texto vem pronto de lá e nunca leva saída de terminal.
- * shortcut: macOS sem assinatura pode recusar a notificação (o Dock segue
+ * shortcut: o macOS recusa a notificação do pacote sem assinatura (o Dock segue
  * funcionando); trocar quando o app for assinado.
  */
 function createDesktopAttention({
