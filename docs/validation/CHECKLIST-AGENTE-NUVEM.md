@@ -14,6 +14,7 @@ não conheça.
 
 ```bash
 cd app
+npx --no install-electron          # o devtools não baixa o Electron
 node electron/cli/felixo.cjs devtools launch --port 9333
 node electron/cli/felixo.cjs devtools status        # espera "porta CDP: 9333"
 ```

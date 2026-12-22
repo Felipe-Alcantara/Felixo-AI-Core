@@ -574,6 +574,49 @@ test('status e quit só enxergam a sessão da própria worktree', async () => {
   }
 })
 
+/** Pacote `electron` de mentira: path.txt como o real e, se pedido, o binário em dist/. */
+function pacoteElectron(env, { binario }) {
+  const electronDir = path.join(env.root, 'node_modules', 'electron')
+  fs.mkdirSync(path.join(electronDir, 'dist'), { recursive: true })
+  fs.writeFileSync(path.join(electronDir, 'path.txt'), 'electron.exe')
+  if (binario) fs.writeFileSync(path.join(electronDir, 'dist', 'electron.exe'), '')
+  return electronDir
+}
+
+test('launch sem o binário do Electron falha na hora, sem subir nada e sem baixar (#140)', async () => {
+  const env = setup()
+  const chamadas = []
+  const result = await executarDevtools(['launch', '--port', '9333'], launchDeps(env, {
+    electronPath: undefined,
+    electronDir: pacoteElectron(env, { binario: false }),
+    env: { ELECTRON_OVERRIDE_DIST_PATH: '' },
+    probeVite: async () => { chamadas.push('vite'); return { status: 'felixo' } },
+    spawn: () => { chamadas.push('electron'); return { pid: 4321, unref() {}, once() {} } },
+    waitForCdp: async () => {},
+  }))
+  assert.equal(result.codigo, 1)
+  assert.match(result.erro, /Binário do Electron ausente.*electron\.exe.*npx --no install-electron/s)
+  assert.deepEqual(chamadas, [])
+  assert.equal(readState(env), null)
+})
+
+test('launch usa o binário apontado pelo path.txt sem carregar o pacote electron, que baixa sozinho', async () => {
+  const env = setup()
+  const electronDir = pacoteElectron(env, { binario: true })
+  let comando
+  const result = await executarDevtools(['launch', '--port', '9333'], launchDeps(env, {
+    getAppPaths: undefined, // o de verdade: ele também carregava o pacote
+    electronPath: undefined,
+    electronDir,
+    env: { ELECTRON_OVERRIDE_DIST_PATH: '' },
+    spawn: (command) => { comando = command; return { pid: 4321, unref() {}, once() {} } },
+    waitForCdp: async () => {},
+  }))
+  assert.equal(result.codigo, 0, result.erro)
+  assert.equal(comando, path.join(electronDir, 'dist', 'electron.exe'))
+  assert.equal(Object.keys(require.cache).some((file) => /[\\/]node_modules[\\/]electron[\\/]index\.js$/.test(file)), false)
+})
+
 test('waitForCdp espera a resposta lenta de um app sob carga, sem cortar cada pedido em 1 s (#140)', async () => {
   let pedidos = 0
   await waitForCdp(9333, {

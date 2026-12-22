@@ -788,9 +788,11 @@ ambiente. A skill `rodar-app`, que cada pessoa mantém na própria máquina (for
 aponta para esse fluxo e preserva o driver legado somente para casos de teclado
 ou clipboard físico que CDP não representa.
 
-A saída do Electron é sempre gravada em
-`<temp>/felixo-ai-core-devtools/<hash do caminho de app/>/electron.log`, só do último
-launch; `FELIXO_DEVTOOLS_DEBUG_LOG` troca o arquivo e passa a acumular.
+O `launch` não baixa nem reinstala o Electron, porque o `node_modules` pode estar em
+uso por outra worktree. Sem o binário (um `npm ci` recém-feito não o traz) ele falha
+na hora e pede `npx --no install-electron` em `app/`. A saída do Electron é sempre
+gravada em `<temp>/felixo-ai-core-devtools/<hash do caminho de app/>/electron.log`,
+só do último launch; `FELIXO_DEVTOOLS_DEBUG_LOG` troca o arquivo e passa a acumular.
 
 Dicas que valem para qualquer verificação com `felixo devtools`:
 

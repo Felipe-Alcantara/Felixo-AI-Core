@@ -626,6 +626,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # O Electron só baixa no primeiro `require('electron')`, e o `devtools launch` não
+      # baixa nada: sem este passo o smoke falha na hora.
+      - name: Baixar o binário do Electron
+        run: npx --no install-electron
+
       - name: Test Canvas PR smoke (interações + oclusão + acessibilidade)
         timeout-minutes: 25
         run: xvfb-run -a npm run test:canvas-smoke

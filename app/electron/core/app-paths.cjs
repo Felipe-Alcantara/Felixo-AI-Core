@@ -30,6 +30,9 @@ const USER_DATA_ENV_KEY = 'FELIXO_USER_DATA_DIR'
  * @returns {{ isPackaged: boolean, getPath: (name: string) => string } | null}
  */
 function tryLoadElectronApp() {
+  // Fora do Electron o `require` pega o pacote do npm: não há `app` e, sem o binário, ele
+  // baixa um dentro do node_modules (que outras worktrees podem estar usando).
+  if (!process.versions.electron) return null
   try {
     return require('electron').app
   } catch {

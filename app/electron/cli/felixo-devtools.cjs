@@ -56,8 +56,9 @@ deliberadamente excepcional e é recusado se o perfil aparentar estar em uso.
 o Vite já respondeu — não mexe no prazo do Vite em si (esse é fixo, 60s). Útil quando o
 boot do Electron sob Xvfb é mais lento que o padrão, como em runners de CI Linux.
 
-A saída do Electron vai sempre para \`electron.log\`, na pasta de estado da worktree
-(FELIXO_DEVTOOLS_DEBUG_LOG troca o arquivo).
+Sem o binário do Electron o launch falha na hora: o devtools não baixa nem reinstala nada
+(\`npx --no install-electron\` em app/). A saída do Electron vai sempre para \`electron.log\`, na
+pasta de estado da worktree (FELIXO_DEVTOOLS_DEBUG_LOG troca o arquivo).
 
 --packaged <executável> dirige o BINÁRIO EMPACOTADO no lugar da fonte — sem servidor
 Vite, carregando o \`dist\` real do instalador/CI. É o que prova UI clicada dentro do
@@ -227,7 +228,21 @@ async function ensureVite(deps = {}) {
   }
   throw new Error(`Nenhuma porta livre para o Vite desta worktree (${VITE_PORT_TRIES} tentadas a partir de ${viteBasePort(appDir)}).`)
 }
-function electronPath() { return require('electron') }
+/**
+ * Binário do Electron SEM `require('electron')`: quando o binário falta, o index.js do pacote
+ * roda o install.js e reescreve um node_modules que outras worktrees usam ao mesmo tempo.
+ */
+function electronPath(deps = {}) {
+  const override = deps.env?.ELECTRON_OVERRIDE_DIST_PATH ?? process.env.ELECTRON_OVERRIDE_DIST_PATH
+  const packageDir = deps.electronDir ?? path.dirname(require.resolve('electron/package.json'))
+  let name = ''
+  try { name = fs.readFileSync(path.join(packageDir, 'path.txt'), 'utf8').trim() } catch {}
+  const executable = path.join(override || path.join(packageDir, 'dist'), name || 'electron')
+  if ((!name && !override) || !fs.existsSync(executable)) {
+    throw new Error(`Binário do Electron ausente: "${executable}". O devtools não baixa nem reinstala nada, porque o node_modules pode estar em uso por outra worktree. Quando ninguém estiver usando, rode \`npx --no install-electron\` em app/.`)
+  }
+  return executable
+}
 /**
  * Confere que o caminho aponta para um executável de verdade antes de tentar
  * abrir a sessão — sem isso, um caminho errado só falharia depois, no timeout
@@ -259,6 +274,8 @@ async function launch(options, deps = {}) {
   }
   const userData = options.realProfile ? realUserData : path.join(stateDir(deps), `profile-${randomUUID()}`)
   const packaged = options.packaged ? requirePackagedExecutable(options.packaged, deps) : ''
+  // Antes do Vite: sem binário não há o que dirigir, e nada pode ficar no ar.
+  const binary = packaged || (deps.electronPath ?? electronPath(deps))
 
   // --packaged dirige o binário real: sem Vite (o dist já está dentro do
   // pacote) e sem VITE_DEV_SERVER_URL (a flag que o main process usa para
@@ -296,9 +313,7 @@ async function launch(options, deps = {}) {
   // automação: o app normal da pessoa nunca recebe isto.
   const platform = deps.platform ?? process.platform
   const sandboxArgs = platform === 'linux' ? ['--no-sandbox'] : []
-  const child = packaged
-    ? createDetached(packaged, sandboxArgs, { cwd: deps.appDir ?? APP_DIR, env, windowsHide: !options.visible, debugLog }, deps)
-    : createDetached(deps.electronPath ?? electronPath(), ['.', ...sandboxArgs], { cwd: deps.appDir ?? APP_DIR, env, windowsHide: !options.visible, debugLog }, deps)
+  const child = createDetached(binary, packaged ? sandboxArgs : ['.', ...sandboxArgs], { cwd: deps.appDir ?? APP_DIR, env, windowsHide: !options.visible, debugLog }, deps)
   const state = { pid: child.pid, port, userData, realProfile: options.realProfile, packaged: packaged || null, vitePid, vitePort: vite.port, worktree: path.resolve(deps.appDir ?? APP_DIR), createdAt: new Date().toISOString() }
   writeState(state, deps)
   // Distingue "o Electron morreu ao subir" de "ficou vivo e mudo": sem isso os dois

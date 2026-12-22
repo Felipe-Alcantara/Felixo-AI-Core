@@ -280,6 +280,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # O Electron só baixa no primeiro `require('electron')`, e o `devtools launch` não
+      # baixa nada: sem este passo o smoke falha na hora.
+      - name: Baixar o binário do Electron
+        run: npx --no install-electron
+
       # Mesma sessão A do gate do PR (fixture, interações, matriz, vários
       # agentes), com FELIXO_SMOKE_MATRIZ=completa. Uma falha lista cada caso
       # (tema, viewport, DPR, Modo Performance) e os elementos envolvidos.
@@ -425,6 +430,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # O Electron só baixa no primeiro `require('electron')`, e o `devtools launch` não
+      # baixa nada: sem este passo o smoke falha na hora.
+      - name: Baixar o binário do Electron
+        run: npx --no install-electron
 
       - name: Test Canvas smoke
         timeout-minutes: 20
