@@ -1934,6 +1934,17 @@
   display: none !important;
 }
 
+/* O aviso das CLIs fica à esquerda da gaveta aberta; sem 16rem ali (janela estreita), cobre dela só o que falta.
+   Maximizada ou em tela cheia, a gaveta não tem lado de fora e o aviso fica no canto. */
+.felixo-cli-notice {
+  right: max(1rem, min(var(--felixo-drawer-width, 0px) + 1rem, 100vw - 17rem));
+  width: min(20rem, max(16rem, 100vw - var(--felixo-drawer-width, 0px) - 2rem), 100vw - 2rem);
+}
+
+[data-felixo-canvas-ready]:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer--fullscreen) .felixo-cli-notice {
+  --felixo-drawer-width: 0px;
+}
+
 @media (max-width: 480px) {
   [data-felixo-canvas-ready] [data-felixo-tour-anchor="inspector-puck"] {
     top: calc(var(--felixo-topbar-height) + 0.5rem);

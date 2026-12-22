@@ -52,16 +52,12 @@ const DEFEITOS_CONHECIDOS = [
   { risco: 'avisos-flutuantes-juntos', tipo: 'avisos-se-cobrem', task: TASK_SOBREPOSICOES },
   { risco: 'avisos-flutuantes-juntos', tipo: 'botao-de-aviso-coberto', task: TASK_SOBREPOSICOES },
   { risco: 'avisos-flutuantes-juntos', tipo: 'aviso-de-clis-cobre-o-minimapa', task: TASK_SOBREPOSICOES },
-  // Medido em 20/11/2026 (320 a 1280 px, janela escondida): o bloco de terminal mínimo corta a prévia e as ações da retomada, o menu do
-  // Excalidraw sai do cartão de 360x280, o Git perde largura com a gaveta aberta (e cai abaixo do piso de 260 px) e o aviso de CLIs cobre a gaveta.
+  // Medido em 20/11/2026 (320 a 1280 px, janela escondida): o bloco de terminal mínimo corta a prévia e as ações da retomada e o menu do
+  // Excalidraw sai do cartão de 360x280.
   { risco: 'terminal-minimo-com-retomada', tipo: 'previa-sem-altura', task: TASK_SOBREPOSICOES },
   { risco: 'terminal-minimo-com-retomada', tipo: 'acoes-cortadas-pela-borda-do-cartao', task: TASK_SOBREPOSICOES },
   { risco: 'excalidraw-popover-em-bloco-pequeno', tipo: 'popover-cortado-pelo-cartao', task: TASK_SOBREPOSICOES },
   { risco: 'excalidraw-popover-em-bloco-pequeno', tipo: 'botao-do-editor-fora-do-cartao', task: TASK_SOBREPOSICOES },
-  { risco: 'git-com-gaveta-do-terminal', tipo: 'git-e-gaveta-se-cobrem', task: TASK_SOBREPOSICOES },
-  { risco: 'git-com-gaveta-do-terminal', tipo: 'git-abaixo-do-piso-de-largura', task: TASK_SOBREPOSICOES },
-  { risco: 'git-com-gaveta-do-terminal', tipo: 'git-encolhe-com-a-gaveta', task: TASK_SOBREPOSICOES },
-  { risco: 'aviso-de-clis-com-gaveta', tipo: 'aviso-de-clis-cobre-a-gaveta', task: TASK_SOBREPOSICOES },
 ]
 
 /** Fixture dos cenários: um grupo grande, um arquivo baixo, agentes e uma Página Web. */
@@ -1037,10 +1033,18 @@ async function fecharGavetaDoTerminal(page) {
   await page.waitForSelector('[data-canvas-terminal-drawer]', { state: 'detached', timeout: INTERACTION_TIMEOUT_MS * 2 }).catch(() => {})
 }
 
+/** Leva painel e gaveta ao fim da animação: medido no meio da abertura o painel tem 92% da largura (`felixo-panel-in`). */
+async function terminarAnimacoes(page, seletores) {
+  await page.waitForTimeout(300)
+  await page.evaluate((lista) => {
+    for (const seletor of lista) for (const animacao of document.querySelector(seletor)?.getAnimations() ?? []) animacao.finish()
+  }, seletores)
+}
+
 /**
  * Riscos: `tools-workspace.ts` (Git, variante workspace) e `overlays.ts` (aviso de instalação das CLIs) com a gaveta do
- * terminal aberta. Mede o painel de Git contra a gaveta (largura do piso de 260 px incluída) e o aviso de CLIs
- * contra a gaveta e o alcance dos botões dele.
+ * terminal aberta. Mede o painel de Git contra a gaveta (largura do piso de 260 px incluída; estreitar para dividir o
+ * espaço é o esperado) e o aviso de CLIs contra a gaveta e o alcance dos botões dele.
  */
 async function checarGitEAvisoDeClisComGavetaAberta(page) {
   const resultados = []
@@ -1054,7 +1058,10 @@ async function checarGitEAvisoDeClisComGavetaAberta(page) {
     const painelGit = '[data-felixo-canvas-panel="git"]'
     const larguraSemGaveta = await page
       .locator(painelGit).first().waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS * 2 })
-      .then(async () => (await lerCaixas(page, { painel: painelGit })).painel?.width ?? null, () => null)
+      .then(async () => {
+        await terminarAnimacoes(page, [painelGit])
+        return (await lerCaixas(page, { painel: painelGit })).painel?.width ?? null
+      }, () => null)
     await page.locator(`${painelGit} button[aria-label^="Fechar painel"]`).first().dispatchEvent('click').catch(() => {})
     await page.locator(painelGit).waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS }).catch(() => {})
     if (!(await abrirGavetaDoTerminal(page))) {
@@ -1067,12 +1074,12 @@ async function checarGitEAvisoDeClisComGavetaAberta(page) {
     if (!abriu) {
       resultados.push(naoMedido('git-com-gaveta-do-terminal', caso, 'o painel de Git não abriu com a gaveta aberta'))
     } else {
+      await terminarAnimacoes(page, [painelGit, '[data-canvas-terminal-drawer]'])
       const medidas = await lerCaixas(page, { painel: painelGit, gaveta: '[data-canvas-terminal-drawer]', topbar: '[data-felixo-region="topbar"]' })
       const problemas = [...cortesDaJanela(medidas.painel, caso)]
       const cobre = sobreposicao(medidas.painel, medidas.gaveta)
       if (cobre) problemas.push({ tipo: 'git-e-gaveta-se-cobrem', area: cobre })
       if (medidas.painel && medidas.painel.width < 260 - SUBPIXEL) problemas.push({ tipo: 'git-abaixo-do-piso-de-largura', largura: Math.round(medidas.painel.width) })
-      if (larguraSemGaveta && medidas.painel && medidas.painel.width < larguraSemGaveta - SUBPIXEL) problemas.push({ tipo: 'git-encolhe-com-a-gaveta', de: Math.round(larguraSemGaveta), para: Math.round(medidas.painel.width) })
       resultados.push(resultado('git-com-gaveta-do-terminal', caso, { ...medidas, larguraSemGaveta }, problemas))
     }
     await mainEval(
@@ -1086,6 +1093,7 @@ async function checarGitEAvisoDeClisComGavetaAberta(page) {
       resultados.push(naoMedido('aviso-de-clis-com-gaveta', caso, 'o aviso de instalação das CLIs não apareceu'))
       continue
     }
+    await terminarAnimacoes(page, ['[data-canvas-terminal-drawer]'])
     const sobre = await page.evaluate((sel) => {
       const aviso = [...document.querySelectorAll(sel)].find((el) => !(el.textContent ?? '').includes('Modo Performance'))
       const gaveta = document.querySelector('[data-canvas-terminal-drawer]')

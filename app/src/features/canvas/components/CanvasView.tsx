@@ -2946,7 +2946,11 @@ function CanvasInner({
       // A largura da sidebar vira variável CSS aqui, na raiz: a própria
       // sidebar, a barra superior, a de status e o pill de zoom leem dela,
       // então arrastar move todos juntos sem uma segunda fonte de estado.
-      style={{ '--felixo-sidebar-width': `${toolbarColumnOffset(sidebarCollapsed, sidebarResize.width)}px` } as CSSProperties}
+      // A da gaveta serve ao aviso das CLIs, que fica à esquerda dela.
+      style={{
+        '--felixo-sidebar-width': `${toolbarColumnOffset(sidebarCollapsed, sidebarResize.width)}px`,
+        '--felixo-drawer-width': `${occupancy.drawer}px`,
+      } as CSSProperties}
       data-felixo-canvas-ready
       // Sinal explícito de prontidão para o smoke (em vez de ler o texto da barra de status).
       data-felixo-hydrated={hydrated ? 'true' : 'false'}

@@ -13,6 +13,7 @@ import {
   COLLAPSED_SURFACE_WIDTH,
   MIN_CANVAS_STRIP,
   PANEL_MIN_WIDTH,
+  SIDEBAR_RAIL_WIDTH,
   WORKSPACE_SIDE_GAP,
 } from '../../services/canvas-surfaces'
 
@@ -108,10 +109,18 @@ export function CanvasPanel({
   const maxHeight = useViewportPanelHeight()
   // Em telas estreitas a sidebar expandida pode ocupar quase toda a janela.
   // Nesse caso o painel se sobrepõe a ela, mantendo uma área utilizável.
-  const panelLeft = WORKSPACE_SIDE_GAP + Math.min(
+  const besideSidebar = WORKSPACE_SIDE_GAP + Math.min(
     occupancy.toolbar,
     Math.max(0, viewport.width - WORKSPACE_SIDE_GAP * 2 - MIN_CANVAS_STRIP),
   )
+  // Sem largura para sidebar, painel e gaveta, o painel avança sobre a sidebar (nunca sobre o trilho) em vez de ir
+  // para baixo da gaveta.
+  const panelLeft = occupancy.drawer
+    ? Math.max(
+        Math.min(besideSidebar, WORKSPACE_SIDE_GAP + SIDEBAR_RAIL_WIDTH),
+        Math.min(besideSidebar, viewport.width - occupancy.drawer - occupancy.panel - WORKSPACE_SIDE_GAP),
+      )
+    : besideSidebar
   const viewportWidthLimit = Math.max(0, viewport.width - panelLeft - WORKSPACE_SIDE_GAP)
   const workspaceWidth = Math.max(
     PANEL_MIN_WIDTH,

@@ -432,13 +432,13 @@ export const overlaySurfaces: InventoryElement[] = [
         task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
       },
       {
-        what: 'Medido: em 768 e 1280 px o aviso cobre 32×98 px do Mini Map (checarAvisosFlutuantesJuntos) e, com a gaveta do terminal aberta, cobre 320×122 px do canto inferior direito dela (checarGitEAvisoDeClisComGavetaAberta); o botão de dispensar segue alcançável. Defeito conhecido.',
+        what: 'Medido: em 768 e 1280 px o aviso cobre 32×98 px do Mini Map (checarAvisosFlutuantesJuntos); o botão de dispensar segue alcançável. Defeito conhecido.',
         risk: 'médio',
         task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
       },
     ],
     overlap:
-      'fixed bottom-4 right-4, z 50, w-80, cresce para cima com o diagnóstico; marcado [data-felixo-tour-avoid] (o card do tour desvia). Acima da dock, painéis e gaveta (20/30) e da sidebar (26); abaixo do anel/card (54/55), diálogos (60), menu e aviso de link (70) e menu Ajuda (1000).',
+      'fixed bottom-10, z 50, w-80 (.felixo-cli-notice): no canto direito ou à esquerda da gaveta aberta (--felixo-drawer-width; sem 16rem ali, cobre só o que falta; maximizada ou em tela cheia, volta ao canto), cresce para cima com o diagnóstico; marcado [data-felixo-tour-avoid] (o card do tour desvia). Acima da dock, painéis e gaveta (20/30) e da sidebar (26); abaixo do anel/card (54/55), diálogos (60), menu e aviso de link (70) e menu Ajuda (1000).',
   },
   {
     id: 'cli-diagnostico',

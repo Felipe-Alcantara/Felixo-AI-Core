@@ -20,11 +20,10 @@ const TASK_PROMPT_PTY_FALHO = '3d791f95-497e-81cd-b05c-c9d6370c81a3'
 const TASK_PROMPT_EMPACOTADO = '3d791f95-497e-81bf-a6c7-efef573d87ae'
 
 const NOVA_SMOKE = '3ec91f95-497e-81ca-8319-ee657b0b6492'
-const NOVA_SOBREPOSICAO = '3ec91f95-497e-8112-82f9-fd1b86e3ec7d'
 
 /** Sobreposição comum a todo painel flutuante comum (moldura `CanvasPanel`). */
 const PANEL_OVERLAP =
-  'CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita)'
+  'CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita)'
 
 export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
   search: {
@@ -732,21 +731,16 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarSourceControl' },
       { file: 'src/features/shared/ipc/ipc-failures.test.ts' },
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarGitEAvisoDeClisComGavetaAberta' },
+      { file: `${TOOLS}/CanvasPanel.test.tsx` },
       { file: `${TOOLS}/git-status.test.ts` },
       { file: `${TOOLS}/repo-tree.test.ts` },
       { file: `${TOOLS}/git-diff.test.ts` },
       { file: 'electron/services/git-service.test.cjs' },
       { file: 'electron/services/git-secret-redaction.test.cjs' },
     ],
-    gaps: [
-      {
-        what: 'Medido (checarGitEAvisoDeClisComGavetaAberta): sem gaveta o painel mede 239 px em 768 px e 515 px em 1280 px; com a gaveta aberta em 1280 px ele encolhe para 239 px (abaixo do piso de 260 px) e em 768 px a gaveta (440 px) cobre 145×725 px do painel. Defeito conhecido.',
-        risk: 'médio',
-        task: NOVA_SOBREPOSICAO,
-      },
-    ],
+    gaps: [],
     overlap:
-      'variante workspace: absolute z-20 (z-30 com foco), top-4, left = 1rem + sidebar, right = inspector + 16 px, altura toda (maxHeight); reporta a largura ao coordenador (reportPanelWidth) e deixa a faixa mínima de canvas (MIN_CANVAS_STRIP 160 px); recolhido vira coluna de 44 px',
+      'variante workspace: absolute z-20 (z-30 com foco), top-4, left = 1rem + sidebar, right = inspector + 16 px, altura toda (maxHeight); reporta a largura ao coordenador (reportPanelWidth) e deixa a faixa mínima de canvas (MIN_CANVAS_STRIP 160 px); com a gaveta aberta divide a largura com ela (piso de 260 px) e, sem largura para sidebar + painel + gaveta, avança sobre a sidebar até o trilho; recolhido vira coluna de 44 px',
   },
 }
 
