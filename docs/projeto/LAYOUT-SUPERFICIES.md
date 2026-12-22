@@ -24,6 +24,14 @@ de 12/09/2026. Qualquer redimensionamento novo na LARGURA passa por
 `useCanvasSurfaces().reportPanelWidth`; um eixo que não disputa espaço com as
 outras superfícies (a altura do painel) não precisa falar com o coordenador.
 
+**Quando os pisos não cabem** (21/12/2026, `resolveAutoCollapse` em `sidebar-narrow.ts`): com painel ou
+gaveta abertos, se sidebar + painel (260) + gaveta (320) + Elementos (288) + faixa de canvas (240 com a
+gaveta, 160 sem ela) passam da janela, a lista Elementos vira o puck. A sidebar já vai ao trilho antes
+quando é a gaveta que aperta. O que a pessoa abre à mão fica aberto e a outra superfície cede; a escolha
+dura enquanto o aperto durar, e tudo volta ao que ela gravou quando cabe. A conta só lê o que cada
+superfície quer, nunca o próprio resultado, então não há laço. Medido no smoke (sessão E, passo P7) em
+1008×655, 1280×720 e 1920×1080.
+
 ## Painéis e barras
 
 | Superfície | Largura | Altura | Mínimo útil | Observação |
@@ -31,7 +39,7 @@ outras superfícies (a altura do painel) não precisa falar com o coordenador.
 | Painéis de ferramenta (`CanvasPanel`, ~15) | **sim** (arrasto na borda direita, setas, `Home`/duplo clique = padrão) | **sim, a partir desta fatia** (borda de baixo, setas ↑↓, `Home`/duplo clique = altura do conteúdo) | largura 260–380 por porte (`sm`…`xl`); altura 240 | Largura: `PANEL_SPECS`, teto `min(spec.max, viewport − 340)`. Altura: piso 240, teto `viewport − 112` (`getPanelMaxHeight`). Persistem por painel no `localStorage`. |
 | Painel "workspace" (Tarefas Notion) | não (ocupa a largura livre) | não (altura toda) | — | Página, não janela: por desenho. |
 | Gaveta do terminal (`TerminalDrawer`) | **sim** (`col-resize`) | não — **por decisão** (ver abaixo) | 440 normalmente; pode encolher até 320 quando disputa espaço | Coluna de altura total; em viewports estreitos fica abaixo da topbar e acima da barra de status. Maximizada, ocupa o espaço entre a sidebar e essas duas barras. |
-| Inspector "Elementos" | não — **por decisão** (288 fixo, `INSPECTOR_WIDTH`) | preenche | 288 | Recolhe para um puck. Abaixo de 480 px começa recolhido e o puck fica no alto à direita; em layout estreito ou gaveta maximizada fica oculto até a gaveta fechar. |
+| Inspector "Elementos" | não — **por decisão** (288 fixo, `INSPECTOR_WIDTH`) | preenche | 288 | Recolhe para um puck, também sozinho quando painel e gaveta não deixam espaço. Abaixo de 480 px começa recolhido e o puck fica no alto à direita; em layout estreito ou gaveta maximizada fica oculto até a gaveta fechar. |
 | Sidebar | não (288 expandida / 52 trilho) | preenche | 52 | Recolhe/expande. Com a gaveta expandida, recolhe temporariamente só quando não cabe: janela menor que sidebar + 440 + 240 + 288 px (1256 com a largura padrão). Expandir à mão a mantém aberta enquanto o aperto durar; fechar a gaveta restaura a preferência. |
 | Barra de status (`CanvasStatusBar`) | não — ocupa o espaço entre a sidebar e a borda direita da área do canvas | 1,875 rem (`--felixo-statusbar-height`) | ~92 px com o Remover (88 px de barra em 768 px com a gaveta aberta), ícone só no último corte | Nunca quebra linha: o que não cabe sai por cortes de container query (ver "Decisões"). Continua visível abaixo da gaveta. |
 | Mini Map | encolhe sozinho (200×150 → 96×72) | idem | 96×72 | É a única superfície que pode sumir no canvas normal; também fica oculto enquanto a gaveta ocupa o canvas. |

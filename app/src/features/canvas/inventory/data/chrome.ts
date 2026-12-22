@@ -1147,13 +1147,7 @@ export const chromeSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/components/tools/terminals-panel-reorder.test.ts' },
       { file: 'src/features/canvas/services/canvas-surfaces.test.ts' },
     ],
-    gaps: [
-      {
-        what: 'Com a gaveta aberta, a lista "Elementos" cobre os painéis Prompts e Skills.',
-        risk: 'médio',
-        task: '3eb91f95-497e-814a-8b2c-e471e09f6ff3',
-      },
-    ],
+    gaps: [],
     overlap: 'Wrapper data-terminals-dock absolute (top-12, bottom = altura da statusbar, right-0) z-20, pointer-events-none; o inspector (w-72) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela) religam os cliques. Abaixo da topbar (começa em 48 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta.',
   },
   {
@@ -1183,7 +1177,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: 'src/features/canvas/components/CanvasSurfacesProvider.tsx',
     states: {
-      normal: 'Painel, gaveta e inspector publicam a largura desejada (reportPanelWidth, reportDrawerWidth, reportInspectorWidth) e o provider divide o espaço numa passada só (splitHorizontalSpace), com a sidebar como toolbarWidth; publica também área livre, reserva do dock e tamanho do Mini Map.',
+      normal: 'Painel, gaveta e inspector publicam a largura desejada (reportPanelWidth, reportDrawerWidth, reportInspectorWidth) e o provider divide o espaço numa passada só (splitHorizontalSpace), com a sidebar como toolbarWidth. Quando os pisos não cabem, resolveAutoCollapse leva a sidebar ao trilho ou Elementos ao puck; o que a pessoa abre à mão fica, e tudo volta quando cabe. Publica também área livre, reserva do dock e tamanho do Mini Map.',
       error: 'Clamp ao vivo (detectLiveLayoutClamp): a primeira entrada em cada regra vira log warn "canvas:layout-clamp" no QA Logger; falha ao gravar o log é engolida de propósito.',
     },
     controls: [],

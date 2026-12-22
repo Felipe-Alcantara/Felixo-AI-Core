@@ -39,8 +39,10 @@ export type CanvasSurfacesValue = {
   dockHeight: number
   /** A gaveta apertou a janela e a sidebar está recolhida sem a pessoa ter pedido. */
   sidebarAutoCollapsed: boolean
-  /** A pessoa mexeu na sidebar durante o aperto; `true` a mantém aberta. */
-  setSidebarExpandedAnyway: (expanded: boolean) => void
+  /** Os pisos não couberam e a lista Elementos está no puck sem a pessoa ter pedido. */
+  inspectorAutoCollapsed: boolean
+  /** A pessoa abriu ou recolheu a superfície à mão; aberta assim, ela não recolhe sozinha enquanto o aperto durar. */
+  keepSurfaceOpen: (surface: 'sidebar' | 'inspector', open: boolean) => void
   /**
    * Tamanho do Mini Map pra área livre atual, já calculado uma vez aqui —
    * `miniMapSize(freeCanvasArea(...).width)` era recalculado ad-hoc em
@@ -81,7 +83,8 @@ export function useCanvasSurfaces(): CanvasSurfacesValue {
       reportDockTop: () => {},
       dockHeight: 0,
       sidebarAutoCollapsed: false,
-      setSidebarExpandedAnyway: () => {},
+      inspectorAutoCollapsed: false,
+      keepSurfaceOpen: () => {},
       minimap: null,
     }
   )

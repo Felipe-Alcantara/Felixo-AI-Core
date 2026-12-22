@@ -282,8 +282,8 @@ export function miniMapSize(
 
 /**
  * Texto para anunciar quando as superfícies abertas já não cabem nos pisos
- * acessíveis. O mapa pode desaparecer; painel, terminal e faixa de canvas
- * precisam continuar com uma saída clara para a pessoa.
+ * acessíveis: só quando elas se cobrem mesmo, depois de encolher e recolher o
+ * que dava (`resolveAutoCollapse`). Antes disso o aviso só taparia o painel.
  */
 export function canvasSurfaceLayoutWarning(
   viewport: { width: number; height: number },
@@ -297,9 +297,8 @@ export function canvasSurfaceLayoutWarning(
   const requiredWidth =
     occupancy.toolbar +
     (panelExpanded ? MIN_PANEL_WIDTH : occupancy.panel) +
-    (drawerExpanded ? MIN_DRAWER_WIDTH : occupancy.drawer) +
-    occupancy.inspector +
-    MIN_CANVAS_STRIP
+    (drawerExpanded ? DRAWER_SHRINK_FLOOR_WIDTH : occupancy.drawer) +
+    occupancy.inspector
 
   if (viewport.width < requiredWidth) {
     return 'Pouco espaço horizontal: recolha o painel ou o terminal, ou aumente a janela para manter as superfícies acessíveis.'

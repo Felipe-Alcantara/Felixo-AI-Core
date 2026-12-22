@@ -171,9 +171,6 @@ export function isWorstCaseLayoutSafe(viewport: LayoutViewport): boolean {
 export const COMBINED_FLOOR_WIDTH =
   TOOLBAR_WIDTH + PANEL_MIN_WIDTH + DRAWER_MIN_WIDTH + INSPECTOR_RESERVED_WIDTH
 
-/** Nunca é zero: abaixo disto o canvas não teria faixa visível nenhuma. */
-export const MIN_GUARANTEED_CANVAS_STRIP = MIN_CANVAS_STRIP
-
 export type LiveLayoutSnapshot = {
   viewport: LayoutViewport
   /** Larguras REAIS ocupadas agora — não o pior caso plausível. */

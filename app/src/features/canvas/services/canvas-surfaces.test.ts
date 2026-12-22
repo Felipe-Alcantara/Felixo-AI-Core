@@ -315,6 +315,15 @@ describe('aviso de espaço reduzido', () => {
     ).toMatch(/Pouco espa/)
   })
 
+  it('não anuncia quando o recolhimento automático já fez caber (1008 px com a sidebar aberta à mão)', () => {
+    expect(
+      canvasSurfaceLayoutWarning(
+        { width: 1008, height: 655 },
+        { toolbar: 288, panel: 260, drawer: 320, inspector: 0 },
+      ),
+    ).toBeNull()
+  })
+
   it('anuncia quando a altura impede o acesso ao conteúdo', () => {
     expect(
       canvasSurfaceLayoutWarning(

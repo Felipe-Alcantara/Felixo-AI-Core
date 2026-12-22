@@ -407,14 +407,14 @@ function CanvasInner({
   const store = useTerminalSessions()
   // minimap já vem pronto do provider — computado uma vez a partir de
   // occupancy/viewport internamente, não recalculado aqui.
-  const { occupancy, minimap: miniMap, viewport, sidebarAutoCollapsed, setSidebarExpandedAnyway } = useCanvasSurfaces()
+  const { occupancy, minimap: miniMap, viewport, sidebarAutoCollapsed, keepSurfaceOpen } = useCanvasSurfaces()
   const sidebarCollapsed = parentSidebarCollapsed || sidebarAutoCollapsed
   const onSidebarCollapsedChange = useCallback(
     (collapsed: boolean) => {
-      setSidebarExpandedAnyway(!collapsed)
+      keepSurfaceOpen('sidebar', !collapsed)
       onParentSidebarCollapsedChange(collapsed)
     },
-    [onParentSidebarCollapsedChange, setSidebarExpandedAnyway],
+    [keepSurfaceOpen, onParentSidebarCollapsedChange],
   )
   const layoutWarning = canvasSurfaceLayoutWarning(viewport, occupancy)
   const freeArea = freeCanvasArea(viewport, occupancy)

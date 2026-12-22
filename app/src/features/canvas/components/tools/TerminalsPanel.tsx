@@ -181,17 +181,20 @@ export function TerminalsPanel({
   // Collapsed the dock is just its title bar, so the canvas' bottom-right
   // corner stays usable. The choice is remembered across sessions.
   const [collapsed, setCollapsed] = useState(() => readDockCollapsed(browserStorage()))
-  const { reportInspectorWidth, viewport } = useCanvasSurfaces()
+  const { inspectorAutoCollapsed, keepSurfaceOpen, reportInspectorWidth, viewport } = useCanvasSurfaces()
   const narrowViewport = viewport.width < NARROW_VIEWPORT_WIDTH
   const [narrowExpanded, setNarrowExpanded] = useState(false)
   // Numa janela própria a lista é a janela: sempre aberta e sem reservar espaço no canvas.
   const superficie = useSuperficie()
   const destacado = superficie?.destacada ?? false
-  const effectiveCollapsed = destacado ? false : narrowViewport ? !narrowExpanded : collapsed
+  // O que a pessoa escolheu; o recolhimento por falta de espaço vale por cima, sem gravar nada.
+  const chosenCollapsed = destacado ? false : narrowViewport ? !narrowExpanded : collapsed
+  const effectiveCollapsed = chosenCollapsed || (!destacado && inspectorAutoCollapsed)
   // Recolhida, a lista sai do DOM depois da dobra (`felixo-anim-corner-dock`,
   // 220 ms em index.css): cada linha assina a atividade de uma sessão e
   // seguia re-renderizando escondida. Ao abrir, as linhas voltam na hora.
   const [rowsMounted, setRowsMounted] = useState(() => !collapsed && !narrowViewport)
+  if (!effectiveCollapsed && !rowsMounted) setRowsMounted(true)
   const [drafts, setDrafts] = useState<TerminalDrafts>({})
   // Reorder-by-drag, driven by pointer events rather than HTML5 drag-and-drop:
   // the row must travel INSIDE the dock, pushing its neighbours aside, instead
@@ -215,12 +218,6 @@ export function TerminalsPanel({
   /** Pointer Y where the current drag began, so moves are a pure delta. */
   const dragStartYRef = useRef(0)
 
-  const setCollapsedPreference = (next: boolean) => {
-    setCollapsed(next)
-    writeDockCollapsed(next, browserStorage())
-    if (!next) setRowsMounted(true)
-  }
-
   useEffect(() => {
     const resetNarrowExpansion = () => {
       if (window.innerWidth >= NARROW_VIEWPORT_WIDTH) {
@@ -238,13 +235,14 @@ export function TerminalsPanel({
   }, [effectiveCollapsed])
 
   const toggleCollapsed = () => {
+    const expand = effectiveCollapsed
+    keepSurfaceOpen('inspector', expand)
     if (narrowViewport) {
-      const nextExpanded = !narrowExpanded
-      setNarrowExpanded(nextExpanded)
-      if (nextExpanded) setRowsMounted(true)
+      setNarrowExpanded(expand)
       return
     }
-    setCollapsedPreference(!collapsed)
+    setCollapsed(!expand)
+    writeDockCollapsed(!expand, browserStorage())
   }
 
   const toggleCenterOnClick = () => {
@@ -518,9 +516,9 @@ export function TerminalsPanel({
   // canvas livre, o Mini Map e o painel de ferramenta encolhem por causa
   // dele — mesmo canal que a gaveta do terminal já usa (`reportDrawerWidth`).
   useEffect(() => {
-    reportInspectorWidth(effectiveCollapsed || destacado ? 0 : INSPECTOR_WIDTH)
+    reportInspectorWidth(chosenCollapsed || destacado ? 0 : INSPECTOR_WIDTH)
     return () => reportInspectorWidth(0)
-  }, [destacado, effectiveCollapsed, reportInspectorWidth])
+  }, [chosenCollapsed, destacado, reportInspectorWidth])
 
   useEffect(() => {
     const onWindowKeyDown = (event: KeyboardEvent) => {

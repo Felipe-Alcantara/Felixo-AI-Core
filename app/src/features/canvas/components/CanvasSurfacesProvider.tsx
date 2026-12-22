@@ -15,7 +15,8 @@ import {
   DRAWER_CANVAS_STRIP,
   DRAWER_LAYOUT_BREAKPOINT,
   isDrawerOpen,
-  shouldCollapseSidebarForDrawer,
+  resolveAutoCollapse,
+  type SurfaceKeptOpen,
 } from '../services/sidebar-narrow'
 
 /**
@@ -43,7 +44,7 @@ export function CanvasSurfacesProvider({
   const [desiredPanel, setDesiredPanel] = useState(0)
   const [desiredDrawer, setDesiredDrawer] = useState(0)
   const [dockTop, setDockTop] = useState(Number.POSITIVE_INFINITY)
-  const [inspector, setInspector] = useState(0)
+  const [desiredInspector, setDesiredInspector] = useState(0)
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -67,7 +68,7 @@ export function CanvasSurfacesProvider({
     [],
   )
   const reportInspectorWidth = useCallback(
-    (width: number) => setInspector((current) => (current === width ? current : width)),
+    (width: number) => setDesiredInspector((current) => (current === width ? current : width)),
     [],
   )
   const reportDockTop = useCallback(
@@ -76,11 +77,24 @@ export function CanvasSurfacesProvider({
   )
 
   const responsiveDrawerLayout = viewport.width < DRAWER_LAYOUT_BREAKPOINT && isDrawerOpen(desiredDrawer)
-  const sidebarSqueezed = shouldCollapseSidebarForDrawer(viewport.width, desiredDrawer, toolbarWidth)
-  // Expandir à mão vence o recolhimento automático, só enquanto o aperto durar.
-  const [sidebarExpandedAnyway, setSidebarExpandedAnyway] = useState(false)
-  if (!sidebarSqueezed && sidebarExpandedAnyway) setSidebarExpandedAnyway(false)
-  const sidebarAutoCollapsed = sidebarSqueezed && !sidebarExpandedAnyway
+  // Abrir à mão vence o recolhimento automático, só enquanto o aperto durar.
+  const [keptOpen, setKeptOpen] = useState<SurfaceKeptOpen>(null)
+  const autoCollapse = resolveAutoCollapse({
+    width: viewport.width,
+    sidebar: toolbarWidth,
+    panel: desiredPanel,
+    drawer: desiredDrawer,
+    inspector: desiredInspector,
+    keptOpen,
+  })
+  if (!autoCollapse.tight && keptOpen) setKeptOpen(null)
+  const { sidebar: sidebarAutoCollapsed, inspector: inspectorAutoCollapsed } = autoCollapse
+  const inspector = inspectorAutoCollapsed ? 0 : desiredInspector
+  const keepSurfaceOpen = useCallback(
+    (surface: 'sidebar' | 'inspector', open: boolean) =>
+      setKeptOpen((current) => (open ? surface : current === surface ? null : current)),
+    [],
+  )
   const effectiveToolbarWidth = sidebarAutoCollapsed ? SIDEBAR_RAIL_WIDTH : toolbarWidth
   // Preserve room for the zoom pill and the full Elements inspector while a
   // normal drawer is open. At very small widths the drawer can shrink to its
@@ -156,13 +170,16 @@ export function CanvasSurfacesProvider({
       reportDockTop,
       dockHeight,
       sidebarAutoCollapsed,
-      setSidebarExpandedAnyway,
+      inspectorAutoCollapsed,
+      keepSurfaceOpen,
       minimap: miniMapSize(freeCanvasArea(viewport, occupancy).width),
     }
   }, [
     dockTop,
     drawer,
     inspector,
+    inspectorAutoCollapsed,
+    keepSurfaceOpen,
     panel,
     reportDrawerWidth,
     reportDockTop,

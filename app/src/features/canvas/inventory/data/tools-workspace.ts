@@ -10,7 +10,7 @@ const SMOKE_PROMPTS = 'scripts/canvas-smoke-prompts.cjs'
 const SMOKE_ONBOARDING = 'scripts/canvas-smoke-onboarding.cjs'
 const SMOKE_CONTAS = 'scripts/canvas-smoke-contas.cjs'
 
-/** Prompts/Skills com a gaveta aberta sem fixá-la e sem a lista Elementos cobrir o painel. */
+/** Prompts/Skills com a gaveta aberta sem fixá-la. */
 const TASK_GAVETA_PROMPTS = '3eb91f95-497e-814a-8b2c-e471e09f6ff3'
 /** Matriz visual de viewport, tema, zoom e quantidade de agentes. */
 const TASK_MATRIZ_VISUAL = '3ce91f95-497e-81c9-8c3b-def9ed09d58c'
@@ -466,7 +466,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
     ],
     gaps: [
       {
-        what: 'com a gaveta aberta, clicar na sidebar a fecha (o smoke precisa fixá-la) e, na janela de 1008×655, a lista Elementos cobre parte do painel (o smoke aciona pelo teclado)',
+        what: 'com a gaveta aberta, clicar na sidebar a fecha (o smoke precisa fixá-la)',
         risk: 'médio',
         task: TASK_GAVETA_PROMPTS,
       },
@@ -481,7 +481,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
         task: TASK_PROMPT_EMPACOTADO,
       },
     ],
-    overlap: `${PANEL_OVERLAP}. Porte xl (o mais largo); disputa largura com a gaveta fixada e fica sob a lista Elementos em janela pequena`,
+    overlap: `${PANEL_OVERLAP}. Porte xl (o mais largo); disputa largura com a gaveta fixada; em janela pequena a lista Elementos vai para o puck`,
   },
 
   skills: {
@@ -606,7 +606,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
     ],
     gaps: [
       {
-        what: 'mesma disputa do Prompts: com a gaveta aberta e sem fixá-la, clicar na sidebar fecha a gaveta; a lista Elementos cobre parte do painel em janela pequena',
+        what: 'mesma disputa do Prompts: com a gaveta aberta e sem fixá-la, clicar na sidebar fecha a gaveta',
         risk: 'médio',
         task: TASK_GAVETA_PROMPTS,
       },
@@ -964,11 +964,6 @@ export const workspaceToolSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/hooks/exit-animation-controller.test.ts' },
     ],
     gaps: [
-      {
-        what: 'mesmo z da lista Elementos (TerminalsPanel absolute right-0 z-20): sem foco dentro do painel, a ordem do DOM decide quem cobre quem; coberto em janela pequena com a gaveta fixada',
-        risk: 'médio',
-        task: TASK_GAVETA_PROMPTS,
-      },
       {
         what: 'só o painel Buscar tem evidência visual nos viewports críticos; os outros painéis (portes md/xl e workspace) nunca foram medidos',
         risk: 'médio',

@@ -3,7 +3,6 @@ import {
   COMBINED_FLOOR_WIDTH,
   DRAWER_MIN_WIDTH,
   INSPECTOR_RESERVED_WIDTH,
-  MIN_GUARANTEED_CANVAS_STRIP,
   PANEL_MIN_WIDTH,
   TOOLBAR_WIDTH,
   checkWorstCaseLayout,
@@ -124,7 +123,8 @@ describe('zoom de página: o mesmo layout em um viewport menor ou maior', () => 
   })
 
   it('o aviso de pouco espaço liga exatamente quando os pisos deixam de caber', () => {
-    const limite = COMBINED_FLOOR_WIDTH + MIN_GUARANTEED_CANVAS_STRIP
+    // A gaveta ainda encolhe do piso normal até o de encolhimento antes de as superfícies se cobrirem.
+    const limite = COMBINED_FLOOR_WIDTH - DRAWER_MIN_WIDTH + DRAWER_SHRINK_FLOOR_WIDTH
 
     expect(canvasSurfaceLayoutWarning({ width: limite, height: 800 }, OCUPACAO_NOS_PISOS)).toBeNull()
     expect(canvasSurfaceLayoutWarning({ width: limite - 1, height: 800 }, OCUPACAO_NOS_PISOS)).toMatch(/horizontal/)

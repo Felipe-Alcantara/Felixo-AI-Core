@@ -3,6 +3,7 @@ import {
   NARROW_VIEWPORT_WIDTH,
   effectiveSidebarCollapsed,
   isNarrowViewport,
+  resolveAutoCollapse,
   shouldCollapseSidebarForDrawer,
 } from './sidebar-narrow'
 
@@ -40,5 +41,31 @@ describe('sidebar em janela estreita', () => {
     expect(shouldCollapseSidebarForDrawer(1280, 440, 320)).toBe(true)
     // Gaveta recolhida (trilho de 44 px) não aperta nada.
     expect(shouldCollapseSidebarForDrawer(768, 44, 288)).toBe(false)
+  })
+})
+
+describe('quem recolhe quando os pisos não cabem', () => {
+  const tudoAberto = { width: 1008, sidebar: 288, panel: 260, drawer: 453, inspector: 288, keptOpen: null } as const
+
+  it('em 1008 px a gaveta leva a sidebar ao trilho e o painel leva Elementos ao puck', () => {
+    expect(resolveAutoCollapse({ ...tudoAberto, panel: 0 })).toEqual({ sidebar: true, inspector: false, tight: true })
+    expect(resolveAutoCollapse(tudoAberto)).toEqual({ sidebar: true, inspector: true, tight: true })
+  })
+
+  it('o que a pessoa abre à mão fica aberto, e cede a outra superfície', () => {
+    expect(resolveAutoCollapse({ ...tudoAberto, keptOpen: 'sidebar' })).toMatchObject({ sidebar: false, inspector: true })
+    expect(resolveAutoCollapse({ ...tudoAberto, keptOpen: 'inspector' })).toMatchObject({ sidebar: true, inspector: false })
+    expect(resolveAutoCollapse({ ...tudoAberto, width: 1280, keptOpen: 'inspector' }))
+      .toMatchObject({ sidebar: true, inspector: false })
+  })
+
+  it('1280 px guarda só Elementos; 1920 px não recolhe nada', () => {
+    expect(resolveAutoCollapse({ ...tudoAberto, width: 1280 })).toEqual({ sidebar: false, inspector: true, tight: true })
+    expect(resolveAutoCollapse({ ...tudoAberto, width: 1920 })).toEqual({ sidebar: false, inspector: false, tight: false })
+  })
+
+  it('sem painel nem gaveta abertos nada recolhe, e o trilho de 44 px não conta como aberto', () => {
+    expect(resolveAutoCollapse({ ...tudoAberto, width: 720, panel: 44, drawer: 44 }))
+      .toEqual({ sidebar: false, inspector: false, tight: false })
   })
 })
