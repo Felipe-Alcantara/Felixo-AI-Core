@@ -379,7 +379,11 @@ Motivo da recusa (so itens `decision`, campo opcional de ate 300 caracteres em
 `cli:provider-switch:respond`): nem a resposta de aprovacao do Codex app-server (`decision`)
 nem a do ACP (`outcome`) levam texto, entao `persistent-cli-session` guarda o motivo no turno e,
 no `done`, escreve-o como o turno seguinte do mesmo pedido (a tela so recebe o `done` depois
-dele). Recusa do orquestrador leva o motivo no erro do job que volta a ele. O registro e
+dele). Recusa do orquestrador leva o motivo no erro do job que volta a ele. Erro num turno
+reinvocado do proprio orquestrador (role `orchestrator`, sem job) vai a
+`onOrchestratorTurnError`: limite ou login numa conta da cadeia vira a pergunta de conta
+(`agentId` `orquestrador`) e o aceite refaz o mesmo turno, com o mesmo pedido, em thread
+`orchestrator-turn-N:fbK`; qualquer outro caso, e a recusa, falham o run. O registro e
 `account_switch_events` (`provider-switch-record.cjs`): recusa de permissao ou de teto de custo
 entra como `provider_switch` sem destino, e o historico a chama de "pedido no chat". O teto de
 300 vem do CHECK de 400 da coluna `reason`.

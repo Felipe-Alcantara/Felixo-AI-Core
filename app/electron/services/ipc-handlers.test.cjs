@@ -616,6 +616,11 @@ test('cli:stop para o turno reinvocado e os sub-agentes que rodam, nunca a threa
     'run-1:orchestrator-turn-2',
     'run-1:a2',
   ])
+  // Turno refeito noutra conta (troca aceita no card) tem thread própria: é ela que para.
+  assert.equal(
+    collectRunProcessThreadIds([{ ...runs[0], turnRetry: 1 }], 'thread-chat')[0],
+    'run-1:orchestrator-turn-2:fb1',
+  )
   assert.deepEqual(collectRunProcessThreadIds([], 'thread-chat'), [])
 })
 

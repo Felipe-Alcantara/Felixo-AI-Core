@@ -189,6 +189,20 @@ function createOrchestrationIpcBridge({
 
     if (cliEvent.type === 'error' && !agentJob && context.role !== 'agent') {
       clearGuardState(threadId)
+
+      // Turno reinvocado: ninguém mais espera este erro. `handled: false` mantém a marca no terminal.
+      if (context.role === 'orchestrator') {
+        return {
+          handled: false,
+          promise: runner.onOrchestratorTurnError({
+            runId: context.runId,
+            threadId,
+            error: cliEvent.message,
+            errorCode: cliEvent.failureCode ?? null,
+            errorHttpStatus: cliEvent.httpStatus ?? null,
+          }),
+        }
+      }
     }
 
     return { handled: false }

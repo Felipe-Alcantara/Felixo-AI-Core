@@ -124,6 +124,29 @@ test('orchestration IPC bridge suppresses orchestrator done while run is active'
   )
 })
 
+test('erro no turno reinvocado do orquestrador chega ao runner e o terminal segue marcando o erro', async () => {
+  const seen = []
+  const bridge = createOrchestrationIpcBridge({
+    runner: {
+      getAgentJobByThreadId: () => null,
+      onOrchestratorTurnError: async (params) => seen.push(params),
+    },
+  })
+  const erro = { type: 'error', message: 'limite', failureCode: 'rate_limit', httpStatus: 429 }
+  const enviar = (context) =>
+    bridge.handleCliEvent({ cliEvent: erro, streamSessionId: 't', threadId: 'run-1:orchestrator-turn-2', context })
+
+  const result = enviar({ role: 'orchestrator', runId: 'run-1' })
+  await result.promise
+
+  assert.equal(result.handled, false)
+  assert.deepEqual(seen, [
+    { runId: 'run-1', threadId: 'run-1:orchestrator-turn-2', error: 'limite', errorCode: 'rate_limit', errorHttpStatus: 429 },
+  ])
+  // A primeira resposta da conversa não é turno reinvocado.
+  assert.equal(enviar({}).promise, undefined)
+})
+
 test('orchestration IPC bridge guards direct-text done when delegation is required', async () => {
   const invokeCalls = []
   const runner = createRunner({

@@ -74,6 +74,7 @@ class OrchestrationStore {
       orchestratorModel: params.orchestratorModel ?? null,
       originalPrompt: requireString(params.originalPrompt, 'originalPrompt'),
       currentTurn: 1,
+      turnRetry: 0,
       maxTurns: limits.maxTurns,
       maxAgentsPerTurn: limits.maxAgentsPerTurn,
       maxTotalAgents: limits.maxTotalAgents,
@@ -251,8 +252,20 @@ class OrchestrationStore {
 
     const now = this.createTimestamp()
     run.currentTurn += 1
+    run.turnRetry = 0
     run.status = 'running_orchestrator'
     touchRun(run, now)
+    return cloneRun(run)
+  }
+
+  /** O mesmo turno de novo (outra conta): a contagem de turnos não anda, a thread muda. */
+  retryTurn(runId) {
+    const run = this.requireRun(runId)
+    assertRunMutable(run)
+
+    run.turnRetry += 1
+    run.status = 'running_orchestrator'
+    touchRun(run, this.createTimestamp())
     return cloneRun(run)
   }
 

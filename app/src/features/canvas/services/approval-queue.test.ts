@@ -108,6 +108,14 @@ describe('fila de aprovações pendentes', () => {
     expect(items[2].actions.map((action) => action.label)).toEqual(['main', 'dev', 'Dispensar'])
   })
 
+  it('a troca de conta do orquestrador não aparece como sub-agente', () => {
+    const [item] = buildApprovalQueue({
+      decisions: [decision({ kind: 'account', agentId: 'orquestrador', toCliType: 'claude' })],
+      questions: [],
+    })
+    expect(item.origin).toBe('Orquestrador (Claude)')
+  })
+
   it('o painel mostra os dois pedidos simultâneos com os botões de cada um', () => {
     const items = buildApprovalQueue({ decisions: dois, questions: [] })
     const html = renderToStaticMarkup(

@@ -33,6 +33,9 @@ function formatUsd(value: number) {
   return `US$ ${value.toFixed(digits).replace('.', ',')}`
 }
 
+/** `agentId` da pergunta quando quem parou foi o próprio orquestrador (o main usa o mesmo valor). */
+export const ORCHESTRATOR_AGENT_ID = 'orquestrador'
+
 /** Título do card, por tipo de pergunta. */
 export function formatProviderSwitchTitle(request: ProviderSwitchRequest) {
   if (request.kind === 'cost') return 'Continuar acima do teto de custo?'
@@ -141,6 +144,9 @@ export function formatProviderSwitchStage(request: ProviderSwitchRequest) {
     return request.agentId === 'conversa'
       ? 'A conversa está parada esperando a resposta.'
       : `O sub-agente ${request.agentId} está parado esperando a resposta.`
+  }
+  if (request.agentId === ORCHESTRATOR_AGENT_ID) {
+    return 'O orquestrador parou no meio da tarefa. Trocar refaz só este passo; sem a troca, a execução termina.'
   }
   return request.kind === 'initial'
     ? `O sub-agente ${request.agentId} ainda não começou.`

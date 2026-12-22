@@ -36,6 +36,12 @@ const CLI_TYPE_PROVIDER_ID = Object.freeze({
   'gemini-acp': 'gemini',
 })
 
+/** Quem pediu a troca, para o motivo do registro; a conversa não precisa de nome. */
+function describeRequester(agentId) {
+  if (!agentId || agentId === 'conversa') return null
+  return agentId === 'orquestrador' ? 'Turno do orquestrador.' : `Sub-agente ${agentId}.`
+}
+
 /**
  * @param {unknown} cliType
  * @returns {string | null}
@@ -91,7 +97,7 @@ function buildProviderSwitchEventRecord(decision) {
   const parts = [
     describeDecision({ ...decision, state }),
     refusalReason ? `Motivo da recusa: ${refusalReason}` : null,
-    decision.agentId && decision.agentId !== 'conversa' ? `Sub-agente ${decision.agentId}.` : null,
+    describeRequester(decision.agentId),
     decision.reason ? `${isSwitch ? 'Motivo' : 'Pedido'}: ${redactSecrets(decision.reason)}` : null,
   ].filter(Boolean)
 

@@ -527,6 +527,13 @@ resposta em 10 minutos, vale como recusa. Sem outra conta apta, segue a pergunta
 de troca de provedor de sempre. O terminal do chat mostra em que conta cada pedido
 abriu.
 
+Se quem bate o limite é o **próprio orquestrador**, depois de acionar os sub-agentes, o
+mesmo card pergunta a troca. Ao aceitar, só o passo dele é refeito na outra conta, com o
+que os sub-agentes já entregaram. Se você recusar, se passar o prazo ou se não houver
+outra conta apta (inclusive com conta fixa ou Login do sistema), a execução termina na
+hora, com a mensagem de erro da CLI. Qualquer outro erro do orquestrador nesse passo
+também termina a execução na hora.
+
 ## 4. Configuração dentro do app
 
 ### Modelos

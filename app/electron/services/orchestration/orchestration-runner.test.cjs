@@ -1676,6 +1676,136 @@ test('sem outra conta apta, ou em conta fixa, segue o fallback de provedor de se
   assert.equal(fixa.runner.listProviderSwitches()[0].kind, 'mid-task')
 })
 
+// ── Limite no turno do próprio orquestrador (22/12/2026) ─────────────────────
+
+/** Turno 2 aberto numa conta, com o resultado do sub-agente já entregue. */
+async function createReinvokedTurn({ turnMode = 'chain', ...options } = {}) {
+  const harness = createAccountHarness({
+    ...options,
+    invokeOrchestrator: async (params) => {
+      harness.calls.invoke.push(params)
+      const accountId = params.accountId ?? 'claude-a'
+      return {
+        ok: true,
+        threadId: `turno-${harness.calls.invoke.length}`,
+        account: { accountId: turnMode === 'system' ? null : accountId, label: 'Claude Pessoal', mode: turnMode },
+      }
+    },
+  })
+  const context = createContext({ orchestratorModel: CLAUDE_MODEL })
+  await harness.runner.handleOrchestrationEvent(createSpawnEvent(), context)
+  await harness.runner.onAgentJobCompleted({ runId: 'run-1', agentId: 'reviewer-1', result: 'Sem riscos.' })
+  const failTurn = (threadId = 'turno-1', error = CLAUDE_LIMIT) =>
+    harness.runner.onOrchestratorTurnError({ runId: 'run-1', threadId, error })
+  return { ...harness, failTurn }
+}
+
+test('limite no turno do orquestrador: o card pergunta e o aceite refaz só o turno, na outra conta', async () => {
+  const { runner, calls, picks, failTurn } = await createReinvokedTurn()
+
+  const waiting = await failTurn()
+
+  assert.equal(waiting.awaitingConfirmation, true)
+  assert.deepEqual(picks, [{ cliType: 'claude', exclude: ['claude-a'] }])
+  const card = calls.chat.find((event) => event.type === 'provider_switch_request')
+  assert.deepEqual(
+    [card.kind, card.agentId, card.fromAccountLabel, card.toAccountLabel],
+    ['account', 'orquestrador', 'Claude Pessoal', 'Claude Trabalho'],
+  )
+  assert.equal(calls.invoke.length, 1, 'nada troca antes do sim')
+
+  const accepted = await runner.resolveProviderSwitch({ decisionId: 'decision-1', accept: true })
+
+  assert.equal(accepted.ok, true)
+  assert.equal(accepted.outcome, 'accepted')
+  assert.equal(calls.invoke.length, 2)
+  assert.equal(calls.invoke[1].accountId, 'claude-b')
+  assert.equal(calls.invoke[1].prompt, calls.invoke[0].prompt, 'o mesmo pedido, com os resultados')
+  assert.match(calls.invoke[1].prompt, /Sem riscos\./)
+  assert.equal(calls.invoke[1].run.currentTurn, 2, 'sem gastar outro turno')
+  assert.equal(calls.invoke[1].run.turnRetry, 1, 'thread própria para a nova tentativa')
+  assert.equal(calls.spawn.length, 1, 'os sub-agentes não rodam de novo')
+  assert.equal(runner.getRun('run-1').status, 'running_orchestrator')
+
+  // Um segundo limite, já na outra conta, não volta para a que falhou.
+  await failTurn('turno-2')
+  assert.deepEqual(picks[1].exclude, ['claude-a', 'claude-b'])
+})
+
+test('limite no turno do orquestrador: recusa ou prazo vencido falha a execução com o erro original', async () => {
+  for (const settle of [
+    (harness) => harness.runner.resolveProviderSwitch({ decisionId: 'decision-1', accept: false }),
+    async (harness) => {
+      harness.advance(11 * 60 * 1000)
+      await harness.runner.expirePendingProviderSwitches()
+    },
+  ]) {
+    const harness = await createReinvokedTurn()
+    await harness.failTurn()
+    await settle(harness)
+
+    const run = harness.runner.getRun('run-1')
+    assert.equal(run.status, 'failed')
+    assert.ok(run.error.startsWith(CLAUDE_LIMIT), run.error)
+    assert.equal(harness.calls.invoke.length, 1)
+    const aviso = harness.calls.chat.find((event) => event.type === 'error')
+    assert.equal(aviso.sessionId, 'session-codex-1', 'o aviso vai para o balão da resposta')
+    assert.equal(aviso.message, run.error)
+  }
+})
+
+test('erro no turno do orquestrador sem troca possível falha a execução na hora', async () => {
+  for (const [options, error] of [
+    [{ pick: () => null }, CLAUDE_LIMIT],
+    [{ turnMode: 'pinned' }, CLAUDE_LIMIT],
+    [{ turnMode: 'system' }, CLAUDE_LIMIT],
+    [{}, 'A CLI encerrou com código 1.'],
+  ]) {
+    const { runner, calls, failTurn } = await createReinvokedTurn(options)
+    await failTurn('turno-1', error)
+
+    assert.equal(runner.getRun('run-1').status, 'failed')
+    assert.equal(runner.getRun('run-1').error, error)
+    assert.equal(calls.chat.filter((event) => event.type === 'error').length, 1)
+    assert.equal(runner.listProviderSwitches().length, 0)
+  }
+})
+
+test('erro repetido, de turno antigo ou de turno que já abriu sub-agente não mexe na execução', async () => {
+  const { runner, calls, failTurn } = await createReinvokedTurn()
+  assert.equal(await failTurn('turno-0'), null, 'turno antigo')
+  await failTurn()
+  assert.equal(await failTurn('turno-1', 'A CLI encerrou com código 1.'), null, 'a mesma resposta erra duas vezes')
+  assert.equal(runner.getRun('run-1').status, 'running_orchestrator')
+  assert.equal(calls.chat.filter((event) => event.type === 'provider_switch_request').length, 1)
+
+  const delegou = await createReinvokedTurn()
+  await delegou.runner.handleOrchestrationEvent(createSpawnEvent({ agentId: 'tester-1' }), createContext({ runId: 'run-1' }))
+  assert.equal(await delegou.failTurn(), null)
+  assert.equal(delegou.runner.getRun('run-1').status, 'running_orchestrator')
+  assert.equal(delegou.calls.chat.some((event) => event.type === 'error'), false)
+})
+
+test('execução que já falhou não é cobrada de novo pela guarda de delegação', async () => {
+  const invoked = []
+  const runner = createTestRunner({
+    invokeOrchestrator: async (params) => {
+      invoked.push(params)
+      return { ok: true, threadId: `turno-${invoked.length}` }
+    },
+  })
+  const context = createContext({ originalPrompt: 'Use sub-agentes para revisar o projeto.' })
+  await runner.checkOrchestratorDoneWithoutSpawn({ threadId: 'thread-codex-1', context })
+  assert.equal(invoked.length, 1)
+
+  await runner.onOrchestratorTurnError({ runId: 'run-1', threadId: 'turno-1', error: 'A CLI encerrou com código 1.' })
+  // O `done` que o processo ainda pode mandar depois do erro.
+  await runner.checkOrchestratorDoneWithoutSpawn({ threadId: 'turno-1', context: { ...context, runId: 'run-1' } })
+
+  assert.equal(runner.getRun('run-1').status, 'failed')
+  assert.equal(invoked.length, 1)
+})
+
 // ── Teto de custo da execução (16/11/2026) ──────────────────────────────────
 
 function costContext(overrides = {}) {

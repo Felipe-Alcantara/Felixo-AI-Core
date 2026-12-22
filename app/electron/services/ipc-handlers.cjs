@@ -238,10 +238,10 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
         context,
         sendCliRequest,
       }),
-    invokeOrchestrator: ({ run, prompt, context }) => {
+    invokeOrchestrator: async ({ run, prompt, context, accountId = null }) => {
       const threadId = getOrchestratorTurnThreadId(run)
 
-      return sendCliRequest(
+      const result = await sendCliRequest(
         {
           sessionId: threadId,
           threadId,
@@ -265,8 +265,12 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
           orchestratorSettings: context.orchestratorSettings,
           limits: context.limits,
           accountSelection: context.accountSelection,
+          // Troca de conta aceita no card: o turno refeito abre na conta confirmada.
+          forcedAccountId: accountId,
         },
       )
+      // É pela thread que o runner reconhece o erro deste turno.
+      return { ...result, threadId }
     },
     sendChatEvent: (event) => {
       const context = orchestrationRunner.getRunContext(event.runId)
@@ -1316,7 +1320,10 @@ function getTargetWebContents(getMainWindow, fallbackWebContents) {
 
 // O turno 1 roda na thread da conversa; os reinvocados, cada um na sua.
 function getOrchestratorTurnThreadId(run) {
-  return `${run.runId}:orchestrator-turn-${run.currentTurn}`
+  // Turno refeito ganha thread própria, como o respawn de sub-agente: o `close` atrasado do
+  // processo anterior não pode passar pela nova tentativa.
+  const retry = run.turnRetry ? `:fb${run.turnRetry}` : ''
+  return `${run.runId}:orchestrator-turn-${run.currentTurn}${retry}`
 }
 
 /** Threads que podem ter processo vivo nos runs parados: turno e sub-agentes. */

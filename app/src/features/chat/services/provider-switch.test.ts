@@ -67,6 +67,13 @@ describe('provider-switch', () => {
     ).toBe('Aguardando sua confirmação para trocar Claude → Codex… (+1)')
   })
 
+  it('limite no turno do orquestrador: o card diz o que a resposta muda', () => {
+    const turno = request({ kind: 'account', agentId: 'orquestrador', toCliType: 'claude' })
+    expect(formatProviderSwitchStage(turno)).toBe(
+      'O orquestrador parou no meio da tarefa. Trocar refaz só este passo; sem a troca, a execução termina.',
+    )
+  })
+
   it('prazo diz o horário e quanto falta', () => {
     const now = Date.parse('2026-05-01T12:01:00.000Z')
     expect(formatProviderSwitchDeadline('2026-05-01T12:10:00.000Z', now)).toMatch(/\(em 9 min\)$/)

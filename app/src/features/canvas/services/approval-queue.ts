@@ -10,6 +10,7 @@ import {
   formatProviderSwitchDetails,
   formatProviderSwitchTimeoutNote,
   formatProviderSwitchTitle,
+  ORCHESTRATOR_AGENT_ID,
 } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest, ProviderSwitchRespondResult } from '../../chat/types'
 import type { SessionActivity, SessionSnapshot } from '../terminal/terminal-session-api'
@@ -58,7 +59,8 @@ function toMs(iso: string | undefined) {
 }
 
 function describeDecisionOrigin(request: ProviderSwitchRequest) {
-  const who = request.agentId === 'conversa' ? 'Conversa' : `Sub-agente ${request.agentId}`
+  const names: Record<string, string> = { conversa: 'Conversa', [ORCHESTRATOR_AGENT_ID]: 'Orquestrador' }
+  const who = names[request.agentId] ?? `Sub-agente ${request.agentId}`
   return `${who} (${formatProviderLabel(request.toCliType)})`
 }
 

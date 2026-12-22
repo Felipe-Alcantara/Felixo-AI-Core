@@ -36,6 +36,8 @@ const PROVIDER_SWITCH_TIMEOUT_MS = 10 * 60 * 1000
 // O motivo mostrado no card e gravado no registro de trocas vem do texto de
 // erro da CLI: vai redigido e curto (o registro aceita até 400 caracteres).
 const PROVIDER_SWITCH_REASON_MAX_CHARS = 300
+// `agentId` da pergunta quando quem parou foi o próprio orquestrador (o renderer usa o mesmo valor).
+const ORCHESTRATOR_AGENT_ID = 'orquestrador'
 const PROVIDER_SWITCH_OUTCOMES = Object.freeze({
   accepted: 'accepted',
   refused: 'refused',
@@ -75,6 +77,9 @@ class OrchestrationRunner {
     this.pickChainAccount = options.pickChainAccount ?? (async () => null)
     // `runId:agentId` → conta em que o sub-agente rodou, o modelo e as contas já tentadas.
     this.agentJobAccounts = new Map()
+    // `runId` → turno reinvocado em aberto: thread, pedido enviado e conta. O pedido é guardado
+    // porque depois de `advanceTurn` já não dá para recalculá-lo dos resultados.
+    this.orchestratorTurns = new Map()
     // `runId` → gasto informado pelas CLIs (US$), respostas sem custo, teto liberado e "Parar".
     this.runCosts = new Map()
     this.providerSwitchTimeoutMs =
@@ -497,7 +502,7 @@ class OrchestrationRunner {
   }
 
   async tryDelegationGuard({ run, context }) {
-    if (!run || !Array.isArray(run.agentJobs) || run.agentJobs.length > 0) {
+    if (!isRunActive(run) || !Array.isArray(run.agentJobs) || run.agentJobs.length > 0) {
       return null
     }
 
@@ -530,9 +535,9 @@ class OrchestrationRunner {
 
     // A reinvocação abre uma sessão nova, sem histórico: só com a cobrança, o modelo saía
     // procurando o pedido nos arquivos.
-    const result = await this.invokeOrchestrator({
+    const result = await this.invokeOrchestratorTurn(
       run,
-      prompt: [
+      [
         rejectionPrompt,
         '',
         ...promptPresets.multiAgentProtocol.rules,
@@ -540,8 +545,7 @@ class OrchestrationRunner {
         promptPresets.agentResults.originalObjectiveHeading,
         originalPrompt,
       ].join('\n'),
-      context: this.getRunContext(run.runId),
-    })
+    )
 
     if (result?.ok === false) {
       return this.failRunFromError(
@@ -695,7 +699,7 @@ class OrchestrationRunner {
         previousModelName: null,
       }),
     }
-    const accountSwitch = await this.planAccountSwitch({ run, job, issue })
+    const accountSwitch = await this.planAccountSwitch({ used: jobAccount, cliType: job.cliType, issue })
 
     if (accountSwitch) {
       const { used, next, triedAccountIds } = accountSwitch
@@ -904,19 +908,119 @@ class OrchestrationRunner {
    * fixa, num limite só do modelo ou sem outra conta apta (aí segue o fallback
    * de provedor de sempre).
    */
-  async planAccountSwitch({ run, job, issue }) {
-    const used = this.agentJobAccounts.get(`${run.runId}:${job.agentId}`)
+  async planAccountSwitch({ used, cliType, issue }) {
     if (!used?.accountId || used.mode !== 'chain' || issue.scope === 'model') return null
     if (issue.status !== 'limit_reached' && issue.status !== 'no_login') return null
     const triedAccountIds = [...new Set([...(used.triedAccountIds ?? []), used.accountId])]
     let next = null
     try {
-      next = await this.pickChainAccount({ cliType: job.cliType, exclude: triedAccountIds })
+      next = await this.pickChainAccount({ cliType, exclude: triedAccountIds })
     } catch {
       next = null
     }
     if (!next?.accountId || triedAccountIds.includes(next.accountId)) return null
     return { used, next, triedAccountIds }
+  }
+
+  // ── Turno do próprio orquestrador ────────────────────────────────────────
+
+  /** Invoca um turno e guarda o que é preciso para refazê-lo noutra conta. */
+  async invokeOrchestratorTurn(run, prompt, { accountId = null, triedAccountIds = [] } = {}) {
+    const result = await this.invokeOrchestrator({
+      run,
+      prompt,
+      context: this.getRunContext(run.runId),
+      ...(accountId ? { accountId } : {}),
+    })
+
+    if (result?.ok !== false) {
+      this.orchestratorTurns.set(run.runId, {
+        threadId: result?.threadId ?? null,
+        prompt,
+        account: result?.account ?? null,
+        triedAccountIds,
+      })
+    }
+
+    return result
+  }
+
+  /**
+   * Erro num turno reinvocado (ou na cobrança de delegação): sem isto o run ficava parado até o
+   * prazo. Limite ou login numa conta da cadeia pergunta pela próxima conta; o resto falha o run
+   * na hora, com a mensagem original (decisão de 22/12/2026).
+   */
+  async onOrchestratorTurnError({ runId, threadId, error, errorCode = null, errorHttpStatus = null }) {
+    const turn = this.orchestratorTurns.get(runId)
+    // A mesma resposta pode errar duas vezes (a CLI e a saída do processo): só a primeira vale.
+    if (!turn || turn.threadId !== threadId) {
+      return null
+    }
+    this.orchestratorTurns.delete(runId)
+
+    const run = this.store.get(runId)
+    // Turno que já abriu sub-agente segue: o resultado dele chama o próximo turno.
+    if (!isRunActive(run) || getCurrentTurnJobs(run).length > 0) {
+      return null
+    }
+
+    const message = stringifyAgentError(error) || 'O orquestrador retornou um erro.'
+    const cliType = run.orchestratorCliType
+    const issue = detectAvailabilityIssue({ message, cliType, code: errorCode, httpStatus: errorHttpStatus })
+    const accountSwitch = issue
+      ? await this.planAccountSwitch({
+          used: { ...turn.account, triedAccountIds: turn.triedAccountIds },
+          cliType,
+          issue,
+        })
+      : null
+
+    // A escolha da conta é assíncrona: a pessoa pode ter parado a conversa enquanto isso.
+    if (!isRunActive(this.store.get(runId))) {
+      return null
+    }
+    if (!accountSwitch) {
+      return this.failRunFromError(runId, new Error(message), this.getRunContext(runId))
+    }
+
+    const { next, triedAccountIds } = accountSwitch
+    this.requestProviderSwitch({
+      kind: 'account',
+      run,
+      agentId: ORCHESTRATOR_AGENT_ID,
+      fromCliType: cliType,
+      toCliType: cliType,
+      toModel: run.orchestratorModel,
+      fromAccountLabel: turn.account.label,
+      toAccountLabel: next.label,
+      rule: 'account-chain',
+      reason: issue.reason ?? message,
+      payload: {
+        orchestratorTurn: { prompt: turn.prompt, accountId: next.accountId, triedAccountIds },
+        originalError: message,
+      },
+    })
+
+    return { handled: true, ok: true, run, awaitingConfirmation: true }
+  }
+
+  /** "Trocar" aceito: o mesmo turno, com o mesmo pedido, na conta que o card mostrou. */
+  async retryOrchestratorTurn(runId, { prompt, accountId, triedAccountIds }) {
+    const run = this.store.retryTurn(runId)
+    this.sendChatEvent({
+      type: 'orchestration_status',
+      status: 'running_orchestrator',
+      sessionId: getResponseSessionId(run, this.getRunContext(runId)),
+      threadId: run.parentThreadId,
+      runId,
+    })
+
+    const result = await this.invokeOrchestratorTurn(run, prompt, { accountId, triedAccountIds })
+    if (result?.ok === false) {
+      throw new Error(result.message ?? 'Falha ao re-invocar orquestrador.')
+    }
+
+    return { outcome: 'accepted', run, spawned: true }
   }
 
   // ── Troca de provedor com confirmação (decisão do dono) ──────────────────
@@ -1057,6 +1161,9 @@ class OrchestrationRunner {
       // Mesmo provedor e modelo: só a conta muda, e é a que a pessoa viu no card.
       // Se ela deixou de servir, o spawn cai no Login do sistema com aviso.
       this.closeProviderSwitch(decision, { outcome: PROVIDER_SWITCH_OUTCOMES.accepted })
+      if (decision.payload.orchestratorTurn) {
+        return this.retryOrchestratorTurn(run.runId, decision.payload.orchestratorTurn)
+      }
       const respawn = await this.executeMidTaskFallback({
         run,
         ...decision.payload,
@@ -1191,6 +1298,16 @@ class OrchestrationRunner {
    */
   async refuseProviderSwitch(decision, { outcome, note, refusalReason }) {
     this.closeProviderSwitch(decision, { outcome, note, refusalReason })
+    // Sem o turno do orquestrador não há quem siga: a execução termina com o erro dele.
+    if (decision.payload.orchestratorTurn) {
+      const failed = this.failRunFromError(
+        decision.runId,
+        new Error(describeRefusedSwitchError(decision, outcome)),
+        this.getRunContext(decision.runId),
+      )
+      return { outcome, run: failed.run }
+    }
+
     // O erro do job é o que volta ao orquestrador: é por ele que o motivo chega ao agente.
     const jobError = appendRefusalReason(describeRefusedSwitchError(decision, outcome), refusalReason)
 
@@ -1425,11 +1542,7 @@ class OrchestrationRunner {
         runId: run.runId,
       })
 
-      const result = await this.invokeOrchestrator({
-        run,
-        prompt,
-        context: this.getRunContext(run.runId),
-      })
+      const result = await this.invokeOrchestratorTurn(run, prompt)
 
       if (result?.ok === false) {
         return this.failRunFromError(
@@ -1688,6 +1801,7 @@ class OrchestrationRunner {
       }
     }
     this.runCosts.delete(runId)
+    this.orchestratorTurns.delete(runId)
 
     for (const [key, value] of this.runContexts) {
       if (value?.runId === runId) {

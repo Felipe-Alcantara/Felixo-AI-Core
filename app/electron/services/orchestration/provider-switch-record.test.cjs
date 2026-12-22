@@ -74,6 +74,12 @@ test('buildProviderSwitchEventRecord respeita o teto do motivo do registro', () 
   assert.equal(record.reason.length, 400)
 })
 
+test('buildProviderSwitchEventRecord: a troca no turno do orquestrador não vira "Sub-agente"', () => {
+  const linha = buildProviderSwitchEventRecord(decision({ kind: 'account', agentId: 'orquestrador' }))
+  assert.match(linha.reason, /Turno do orquestrador\./)
+  assert.doesNotMatch(linha.reason, /Sub-agente/)
+})
+
 test('a linha montada é aceita pelo repositório da migração 017', () => {
   const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-provider-switch-record-'))
   const database = createStorageDatabase({ databaseDir })
