@@ -200,6 +200,11 @@ os tokens e "sem preço", nunca zero. Um modelo pode ter `"longPrompt"` (`overTo
 pedido cujo prompt, com o cache, passa desse tamanho, como o Haiku 5.5 acima de 100 mil tokens. Dia em UTC.
 IPC: `agent-usage:claude-cost-history`.
 
+A aba só soma o que ainda está no disco: o Claude Code apaga, por padrão, as conversas com mais de
+30 dias (`cleanupPeriodDays`, no `settings.json` dele), então os 90 dias podem vir incompletos e um
+relatório feito antes da limpeza pode mostrar um total maior que o da aba. Também ficam de fora o
+adicional do modo rápido e a cobrança por busca na web.
+
 **Preços de modelos e assinaturas (aba Preços).** Lista o preço por API de cada modelo (por milhão
 de tokens de entrada, saída e cache), as assinaturas que dão acesso a ele, e o preço de cada assinatura,
 sempre em dólar e em real (e em yuan quando o preço oficial é em yuan). Cobre os fornecedores dos EUA

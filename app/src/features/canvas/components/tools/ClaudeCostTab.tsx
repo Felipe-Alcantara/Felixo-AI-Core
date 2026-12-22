@@ -125,6 +125,9 @@ export function ClaudeCostTab() {
               ? `Total no período: ${formatCostUsd(total)} · preços: ${result.pricing.source}, em ${result.pricing.asOf}.`
               : 'Sem tabela de preços: só os tokens aparecem.'}
           </p>
+          {days > 30 && (
+            <p className="text-xs text-zinc-500">O Claude Code apaga conversas com mais de 30 dias, por padrão: o que foi apagado não entra na soma.</p>
+          )}
           {result.pricing && result.unpricedModels.length > 0 && (
             <p className="text-xs text-amber-300">
               Sem preço na tabela: {result.unpricedModels.join(', ')}. O total não inclui esses modelos.
