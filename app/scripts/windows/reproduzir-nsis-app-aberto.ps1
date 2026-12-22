@@ -20,6 +20,8 @@
   deixou processo de instalador vivo ou deu erro. Use com cenários que DEVEM
   passar com o instalador novo (I e L, que travavam antes da correção).
 
+  O T prova que o botão de reiniciar não muda de lugar uma pasta escolhida.
+
   Os cenários M a S provam a saída de %TEMP% (`customInstall` do instalador e
   electron/core/mudanca-de-pasta.cjs) com os parâmetros que o electron-updater
   passa: `--updated /S` ao sair do app e `--updated --force-run` no botão de
@@ -770,6 +772,19 @@ Cenario 'Q-normal-todos' 'instalação para todos na pasta padrão: não muda de
 Cenario 'R-pasta-escolhida' 'instalação do usuário em pasta escolhida: não muda de lugar' {
   param($r)
   Conferir-Que-Nao-Muda $r 'currentuser' (Join-Path $Trabalho 'escolhida')
+}
+
+Cenario 'T-pasta-escolhida-assistente' 'como R, pelo botão de reiniciar (--updated --force-run): o assistente não acrescenta a subpasta' {
+  param($r)
+  $r.base = Instalar-Base 'currentuser' (Join-Path $Trabalho 'escolhida')
+  $r.assistente = Percorrer-Assistente '--updated --force-run'
+  Conferir 'o assistente chegou ao fim' $r.assistente.terminou "$($r.assistente.segundos) s, $($r.assistente.telas.Count) telas"
+  $local = (Registro-Da-Instalacao 'currentuser').InstallLocation
+  Conferir 'a instalação continua onde estava' ($local -eq $r.base.installLocation) $local
+  # É para este caminho que apontam o ícone fixado e o "iniciar com o Windows".
+  Conferir 'o exe continua no mesmo caminho' (Test-Path -LiteralPath $r.base.exe) $r.base.exe
+  $foraDoLugar = @(Atalhos-Do-App | Where-Object { $_.alvo -ne $r.base.exe } | ForEach-Object { "$($_.arquivo) -> $($_.alvo)" })
+  Conferir 'os atalhos continuam abrindo o app' ($foraDoLugar.Count -eq 0) ($foraDoLugar -join ', ')
 }
 
 Cenario 'S-temp-falha-no-meio' 'a cópia falha no meio (arquivo preso no destino): o app continua abrindo da pasta antiga, e a atualização seguinte termina a mudança' {

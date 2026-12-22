@@ -107,6 +107,30 @@ Var pid
   !insertmacro felixoResultadoDaDesinstalacao
 !macroend
 
+; O assistente acrescenta `\${APP_FILENAME}` ao destino sem esse nome, inclusive
+; ao atualizar quem instalou com `/D=` noutra pasta (o "reiniciar para
+; atualizar"): o app mudava de lugar, e o ícone fixado e o "iniciar com o
+; Windows" ficavam no caminho antigo. A pasta registrada que já tem o app fica
+; como está; a de instalação nova continua ganhando a subpasta. Este é o último
+; ponto antes da página de instalação, por isso troca o `PRE` dela.
+!macro customPageAfterChangeDir
+  !undef MUI_PAGE_CUSTOMFUNCTION_PRE
+  !define MUI_PAGE_CUSTOMFUNCTION_PRE felixoInstFilesPre
+
+  Function felixoInstFilesPre
+    ${if} $installMode == "all"
+      StrCpy $0 $perMachineInstallationFolder
+    ${else}
+      StrCpy $0 $perUserInstallationFolder
+    ${endIf}
+    ; Só a registrada: a desinstalação apaga a pasta inteira.
+    ${if} $INSTDIR != $0
+    ${orIfNot} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+      Call instFilesPre
+    ${endIf}
+  FunctionEnd
+!macroend
+
 ; Tira de %TEMP% uma instalação que nasceu lá (um release smoke antigo rodava o
 ; instalador com `/S /D=%TEMP%\...`). O atualizador instala por cima da pasta
 ; gravada em `InstallLocation`, então cada versão nova mantinha o lugar errado,
