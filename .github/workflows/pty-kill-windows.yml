@@ -9,13 +9,16 @@ name: Encerramento da PTY no Windows (repetido)
 # execução e travavam na segunda, por isso esta validação REPETE, e a cada rodada
 # exige que o processo saia sozinho.
 #
-# Roda duas provas num `windows-latest`:
+# Roda três provas num `windows-latest`:
 #   1. `repro:pty-kill`: N execuções COM a correção e N SEM ela (o controle), cada
 #      uma num processo novo. O controle precisa reproduzir o defeito no runner, ou
 #      o "ok" não prova nada (veredito `controle-nao-reproduziu`, código 2).
 #   2. `npm run test:native` (o passo do CI, que já inclui `pty-kill.integration.test.cjs`),
 #      repetidos N vezes: nenhuma execução pode falhar, passar de 10 min ou deixar
 #      `AttachConsole` no log.
+#   3. `repro:pty-kill --sessoes`: 100 fechamentos em lote de 5 e de 20 PTYs, com e
+#      sem o `spawn` do app, contando as quedas do processo (segfault na lista de
+#      sessões do node-pty 1.1.0). Com o app não pode cair nenhuma vez.
 #
 # Rode ao mexer no caminho de encerramento de PTYs ou ao atualizar o node-pty (o
 # teste de unidade que fixa a forma interna do node-pty também avisa). Não roda em
@@ -43,7 +46,7 @@ jobs:
   repetir:
     name: Encerramento da PTY (windows-latest)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: app
@@ -78,6 +81,20 @@ jobs:
         run: |
           node scripts/repro-pty-kill.cjs --runs "$EXECUCOES" \
             --summary "$GITHUB_STEP_SUMMARY" --report "$RUNNER_TEMP/pty-kill.json"
+
+      - name: Fechar várias PTYs de uma vez (quedas por 100 lotes)
+        timeout-minutes: 40
+        shell: bash
+        run: |
+          falhou=0
+          for sessoes in 5 20; do
+            codigo=0
+            node scripts/repro-pty-kill.cjs --sessoes "$sessoes" --lotes 100 \
+              --summary "$GITHUB_STEP_SUMMARY" --report "$RUNNER_TEMP/pty-kill-lote-$sessoes.json" || codigo=$?
+            # 2 = o controle também não caiu nesta amostra: fica no resumo, sem reprovar.
+            [ "$codigo" -eq 0 ] || [ "$codigo" -eq 2 ] || falhou=1
+          done
+          [ "$falhou" -eq 0 ]
 
       - name: Passo nativo do CI e teste de encerramento, repetidos
         timeout-minutes: 30
@@ -117,7 +134,7 @@ jobs:
         with:
           name: pty-kill-windows
           path: |
-            ${{ runner.temp }}/pty-kill.json
+            ${{ runner.temp }}/pty-kill*.json
             ${{ runner.temp }}/native-*.txt
           retention-days: 30
           if-no-files-found: warn

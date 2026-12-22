@@ -27,8 +27,15 @@
  * Fora do Windows o defeito não existe: o controle não é exigido e o script só
  * prova que a correção não piorou nada.
  *
+ * Com `--sessoes N` a medida é outra: fechar N PTYs de uma vez, `--lotes M` vezes
+ * (padrão 100), pelo filho `electron/__fixtures__/pty-kill-em-lote.cjs`, e contar
+ * quantas vezes o processo cai. A cada queda um filho novo faz os lotes que
+ * faltam. `correcao-falhou` é alguma queda, travamento ou shell vivo depois do
+ * `kill()` COM a correção; `controle-nao-reproduziu` é nenhuma queda SEM ela.
+ *
  * Uso:
  *   node scripts/repro-pty-kill.cjs [--runs 5] [--summary resumo.md] [--report relatorio.json]
+ *   node scripts/repro-pty-kill.cjs --sessoes 20 [--lotes 100] [--summary …] [--report …]
  */
 
 const { execFile } = require('node:child_process')
@@ -36,23 +43,28 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const FIXTURE = path.join(__dirname, '..', 'electron', '__fixtures__', 'pty-kill-and-exit.cjs')
+const FIXTURE_EM_LOTE = path.join(__dirname, '..', 'electron', '__fixtures__', 'pty-kill-em-lote.cjs')
 const PADRAO_DO_RUIDO = /AttachConsole|conpty_console_list_agent/i
 // O timer do node-pty é de 5 s a partir do kill(); com a correção o processo sai em ~1 s.
 const LIMITE_DEPOIS_DO_KILL_MS = 4_500
 const TEMPO_LIMITE_DO_FILHO_MS = 30_000
 const EXECUCOES_PADRAO = 5
+const LOTES_PADRAO = 100
+const TEMPO_LIMITE_POR_LOTE_MS = 5_000
 
 const SAIDAS = { ok: 0, 'correcao-falhou': 1, 'controle-nao-reproduziu': 2, 'erro-do-script': 3 }
 
-/** Roda o filho uma vez e devolve o resultado cru. */
-function executarFixture({ semCorrecao, execFileImpl = execFile }) {
+/** Roda um filho uma vez e devolve o resultado cru; com `sessoes`, o filho em lote. */
+function executarFixture({ semCorrecao, sessoes, lotes, execFileImpl = execFile }) {
   return new Promise((resolve) => {
     execFileImpl(
       process.execPath,
-      [FIXTURE],
+      sessoes ? [FIXTURE_EM_LOTE, String(sessoes), String(lotes)] : [FIXTURE],
       {
         env: { ...process.env, FELIXO_PTY_KILL_SEM_CORRECAO: semCorrecao ? '1' : '' },
-        timeout: TEMPO_LIMITE_DO_FILHO_MS,
+        timeout: TEMPO_LIMITE_DO_FILHO_MS + (sessoes ? lotes * TEMPO_LIMITE_POR_LOTE_MS : 0),
+        // O controle escreve um "AttachConsole failed" por PTY encerrada.
+        maxBuffer: 64 * 1024 * 1024,
         encoding: 'utf8',
         windowsHide: true,
       },
@@ -147,11 +159,71 @@ async function repetir(execucoes, semCorrecao, executar) {
   return resultados
 }
 
+/** Fecha em lote até completar `lotes`; cada filho que cai conta uma queda, no lote em que estava. */
+async function medirLotes({ sessoes, lotes, semCorrecao, executar }) {
+  const medida = { lotes: 0, quedas: 0, vivosDepoisDoKill: 0, codigos: [] }
+  while (medida.lotes < lotes) {
+    const faltam = lotes - medida.lotes
+    const { erro, stdout } = await executar({ semCorrecao, sessoes, lotes: faltam })
+    const concluidos = String(stdout)
+      .split(/\r?\n/)
+      .filter((linha) => linha.startsWith('{'))
+      .map((linha) => JSON.parse(linha))
+    medida.lotes += concluidos.length
+    medida.vivosDepoisDoKill += concluidos.reduce((soma, { vivos }) => soma + vivos, 0)
+    if (erro) {
+      medida.quedas += 1
+      medida.codigos.push(erro.killed ? 'travou' : (erro.code ?? erro.signal))
+      if (concluidos.length < faltam) medida.lotes += 1
+    } else if (!concluidos.length) {
+      throw new Error('o filho em lote saiu sem concluir lote nenhum')
+    }
+  }
+  return medida
+}
+
+function julgarLotes({ comCorrecao, controle, plataforma = process.platform }) {
+  if (comCorrecao.quedas > 0 || (plataforma === 'win32' && comCorrecao.vivosDepoisDoKill > 0)) {
+    return {
+      veredito: 'correcao-falhou',
+      codigo: SAIDAS['correcao-falhou'],
+      motivo: `Com a correção: ${comCorrecao.quedas} quedas e ${comCorrecao.vivosDepoisDoKill} shells vivos depois do kill.`,
+    }
+  }
+  if (plataforma === 'win32' && controle.quedas === 0) {
+    return {
+      veredito: 'controle-nao-reproduziu',
+      codigo: SAIDAS['controle-nao-reproduziu'],
+      motivo: 'Sem a correção o processo também não caiu: esta amostra não prova nada.',
+    }
+  }
+  return { veredito: 'ok', codigo: SAIDAS.ok, motivo: 'Com a correção o processo não caiu.' }
+}
+
+function formatarResumoDosLotes({ plataforma, sessoes, comCorrecao, controle, julgamento }) {
+  const linha = (rotulo, m) =>
+    `| ${rotulo} | ${m.lotes} | ${m.quedas} | ${((m.quedas / m.lotes) * 100).toFixed(1)} | ` +
+    `${m.codigos.join(', ') || 'nenhum'} |`
+  return [
+    `### Fechar ${sessoes} PTYs de uma vez (${plataforma}, Node ${process.version})`,
+    '',
+    '| Caminho | Fechamentos em lote | Quedas | Quedas por 100 | Códigos de saída |',
+    '| --- | ---: | ---: | ---: | --- |',
+    linha('Com a correção', comCorrecao),
+    linha('Controle, sem a correção', controle),
+    '',
+    `**Veredito: ${julgamento.veredito}.** ${julgamento.motivo}`,
+    '',
+  ].join('\n')
+}
+
 function lerArgumentos(argv) {
-  const opcoes = { execucoes: EXECUCOES_PADRAO, resumo: '', relatorio: '' }
+  const opcoes = { execucoes: EXECUCOES_PADRAO, sessoes: 0, lotes: LOTES_PADRAO, resumo: '', relatorio: '' }
   for (let indice = 0; indice < argv.length; indice += 1) {
     const argumento = argv[indice]
     if (argumento === '--runs') opcoes.execucoes = Number.parseInt(argv[(indice += 1)], 10)
+    else if (argumento === '--sessoes') opcoes.sessoes = Number(argv[(indice += 1)])
+    else if (argumento === '--lotes') opcoes.lotes = Number(argv[(indice += 1)])
     else if (argumento === '--summary') opcoes.resumo = argv[(indice += 1)]
     else if (argumento === '--report') opcoes.relatorio = argv[(indice += 1)]
     else throw new Error(`argumento desconhecido: ${argumento}`)
@@ -159,15 +231,26 @@ function lerArgumentos(argv) {
   if (!Number.isInteger(opcoes.execucoes) || opcoes.execucoes < 1) {
     throw new Error('--runs precisa de um inteiro maior que zero')
   }
+  for (const nome of ['sessoes', 'lotes']) {
+    // `sessoes` 0 é o padrão (medida de uma PTY só).
+    if (!Number.isInteger(opcoes[nome]) || opcoes[nome] < (nome === 'lotes' ? 1 : 0)) {
+      throw new Error(`--${nome} precisa de um inteiro maior que zero`)
+    }
+  }
   return opcoes
 }
 
 async function main(argv = process.argv.slice(2), { executar = executarFixture, plataforma = process.platform } = {}) {
   const opcoes = lerArgumentos(argv)
-  const comCorrecao = resumir(await repetir(opcoes.execucoes, false, executar))
-  const controle = resumir(await repetir(opcoes.execucoes, true, executar))
-  const julgamento = julgar({ comCorrecao, controle, plataforma })
-  const resumo = formatarResumo({ plataforma, comCorrecao, controle, julgamento })
+  const { sessoes, lotes } = opcoes
+  const medir = sessoes
+    ? (semCorrecao) => medirLotes({ sessoes, lotes, semCorrecao, executar })
+    : async (semCorrecao) => resumir(await repetir(opcoes.execucoes, semCorrecao, executar))
+  const comCorrecao = await medir(false)
+  const controle = await medir(true)
+  const julgamento = (sessoes ? julgarLotes : julgar)({ comCorrecao, controle, plataforma })
+  const formatar = sessoes ? formatarResumoDosLotes : formatarResumo
+  const resumo = formatar({ plataforma, sessoes, comCorrecao, controle, julgamento })
 
   console.log(resumo)
   if (opcoes.resumo) fs.appendFileSync(opcoes.resumo, `${resumo}\n`)
