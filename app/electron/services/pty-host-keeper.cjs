@@ -351,6 +351,15 @@ function createPtyHostKeeper({
       })
       return changing
     },
+    /** Blocos saíram do canvas: um adotado que nunca foi reanexado não tem quem o encerre. */
+    dropRemoved() {
+      if (survivors.length === 0) return
+      const screens = listScreens()
+      if (!screens) return
+      for (const sessionId of manager.sessoesSemTela()) {
+        if (!screens.has(sessionId)) manager.kill(sessionId, { force: true })
+      }
+    },
     /** O app vai sair para voltar (atualização, reinício): os agentes do serviço ficam. */
     markRestarting() {
       restarting = true

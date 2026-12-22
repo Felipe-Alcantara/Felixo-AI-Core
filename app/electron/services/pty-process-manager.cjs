@@ -1002,6 +1002,11 @@ class PtyProcessManager {
     return [...this.sessions].filter(([, entry]) => entry.ptyProcess.setMeta).map(([sessionId]) => sessionId)
   }
 
+  /** Adotados que o canvas ainda não reanexou: se o bloco sumir, o renderer não tem o que encerrar. */
+  sessoesSemTela() {
+    return this.sessoesNoServico().filter((sessionId) => !this.sessions.get(sessionId).onData)
+  }
+
   /**
    * O app vai sair e os terminais do serviço seguem: solta-os sem encerrar o
    * processo nem apagar o que ele ainda usa.

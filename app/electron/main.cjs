@@ -1619,6 +1619,7 @@ app.whenReady().then(async () => {
   }
 
   registerCanvasIpcHandlers({
+    onNodesRemoved: () => agentKeeper?.dropRemoved(),
     database: storageDatabase,
     skillsDir: appPaths.skills,
     claudeAccounts: () => {

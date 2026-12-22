@@ -204,10 +204,18 @@ test('o agente cujo bloco não existe mais é encerrado, nunca fica sem tela', a
   await esperarAte(() => fake.all.length === 2, 'os PTYs abrirem')
   first.update()
 
-  const second = await openApp({ screens: new Set(['canvas:fica']) })
+  const screens = new Set(['canvas:fica'])
+  const second = await openApp({ screens })
   assert.deepEqual(second.keeper.survivors(), ['canvas:fica'])
   await esperarAte(() => fake.all[1].killed, 'o sem bloco encerrar')
   assert.equal(fake.all[0].killed, false)
+
+  // Excluído antes de o canvas montar o bloco: o renderer não manda encerrar nada.
+  second.keeper.dropRemoved()
+  assert.equal(second.manager.contarSessoesVivas(), 1)
+  screens.delete('canvas:fica')
+  second.keeper.dropRemoved()
+  await esperarAte(() => fake.all[0].killed, 'o bloco excluído sem ter sido montado encerrar')
 })
 
 test('serviço de outra versão: a pessoa decide, e o agente não se perde sem ela mandar', async (t) => {
