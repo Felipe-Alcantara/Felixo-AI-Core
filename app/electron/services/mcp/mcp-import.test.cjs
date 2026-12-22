@@ -92,6 +92,26 @@ test('trazer cadastra com a senha no cofre e não repete o que já está no cada
   })
 })
 
+test('o elevenlabs-mcp local, aposentado, aparece com o aviso e não é trazido', async () => {
+  await fixture(async ({ home, importer }) => {
+    fs.writeFileSync(
+      path.join(home, '.claude.json'),
+      JSON.stringify({
+        mcpServers: {
+          voz: { command: 'C:\\x\\uvx.exe', args: ['elevenlabs-mcp==0.12.2'], env: { ELEVENLABS_API_KEY: 'SEGREDO' } },
+          imagem: { command: 'docker', args: ['run', '-i', 'mcp/elevenlabs:latest'] },
+          terceiro: { command: 'npx', args: ['-y', 'elevenlabs-mcp'] },
+        },
+      }),
+    )
+    const achados = porNome(importer.scan())
+    assert.match(achados.voz.impedimento, /aposentou.*catálogo/)
+    assert.match(achados.imagem.impedimento, /aposentou/)
+    assert.equal(achados.terceiro.impedimento, null)
+    await assert.rejects(() => importer.importar(achados.voz.chave), /aposentou/)
+  })
+})
+
 test('variável de ambiente com PASS, PWD, PAT, CREDS, AUTH ou PRIVATE no nome vai para o cofre; PATH e parentes ficam públicos', async () => {
   const segredos = ['DB_PASS', 'PASSPHRASE', 'MYSQL_PWD', 'PWD', 'GITHUB_PAT', 'PAT', 'AWS_CREDS', 'API_AUTH', 'PRIVATE_KEY', 'PRIVATE_PEM', 'db_pass', 'github-pat']
   const publicas = ['PATH', 'PYTHONPATH', 'NODE_PATH', 'PATCH_LEVEL', 'BYPASS_CACHE', 'COMPASS_URL']
