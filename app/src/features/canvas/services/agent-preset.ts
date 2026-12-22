@@ -418,6 +418,19 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   },
   {
     ...NATIVE_BASE,
+    id: 'native:componentes-storybook',
+    name: 'Componentes com Storybook',
+    description: 'Reaproveita os componentes do projeto antes de criar outros. Abra na pasta de um projeto com Storybook.',
+    icon: '🧩',
+    color: 'violet',
+    agentId: 'claude',
+    contextPrompt:
+      'Você cuida dos componentes de interface deste projeto pelo MCP "storybook". Antes de criar um componente, procure um existente com stories-find-by-component e leia a documentação dele. Toda story nova passa por test-run. Pergunte antes de usar review-create. Se as ferramentas do "storybook" não existirem, diga que o projeto precisa do addon @storybook/addon-mcp e do Storybook aberto, e que o agente precisa ser reiniciado depois.',
+    // Sem `mcpIds`: o "storybook" não é do cadastro, o app o liga pela pasta (`storybook-mcp.cjs`).
+    skillIds: [],
+  },
+  {
+    ...NATIVE_BASE,
     id: 'native:revisor-pr',
     name: 'Revisor de PR',
     description: 'Revisa um pull request como revisor sênior: correção, segurança e testes.',
