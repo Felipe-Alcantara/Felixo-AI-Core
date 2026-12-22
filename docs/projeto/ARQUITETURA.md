@@ -2667,7 +2667,10 @@ em toda checagem sem trabalho. O `npm` roda no próprio exe do app, então a
 limpeza liga o modo Node (`createNodeEnv`, `ELECTRON_RUN_AS_NODE=1`) como as
 outras chamadas do npm gerenciado: sem ele, o exe ignorava o `npm-cli.js` e
 abria uma segunda janela do Felixo, e o cache nunca era limpo (corrigido em
-29/10/2026; ver `IA.md`).
+29/10/2026; ver `IA.md`). A rodada de instalação espera essa limpeza, então
+ela passa pelo mesmo `runCommand` do instalador: prazo de 3 minutos,
+cancelamento por `signal` e kill da árvore. Vencer o prazo ou falhar só gera
+um aviso no QA Logger; a instalação não é reprovada.
 
 **Fatia 3/5 (garantia de segredo):** o cache do npm guarda só tarballs de
 pacotes públicos — nunca é o lugar onde login/credencial (`cli-profiles`)

@@ -7,8 +7,9 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
  * O PR #84 deu ao npm a garantia de que cancelar ou estourar o prazo encerra a
  * árvore inteira, não só o processo imediato. O catálogo também instala por
  * Python (pip) e o instalador aceita qualquer script; estas rotas passam por
- * `runBufferedCommand`, que antes só matava o filho direto. Aqui as três rotas
- * sobem um processo que sobe um neto de verdade, e a sonda confere pid a pid —
+ * `runBufferedCommand`, que antes só matava o filho direto. A limpeza do cache do
+ * npm, que roda depois de instalar, entra pela mesma matriz. Aqui cada rota
+ * sobe um processo que sobe um neto de verdade, e a sonda confere pid a pid —
  * fora do código testado — que ninguém sobra.
  *
  * Cada rota tem um controle: o mesmo cenário com um kill que mata só o processo
@@ -27,6 +28,7 @@ const path = require('node:path')
 
 const { runBufferedCommand } = require('./official-cli-service.cjs')
 const { runCommand: runManagedCommand } = require('./managed-cli-installer.cjs')
+const { pruneNpmCacheIfOverBudget } = require('./managed-cli-cache-maintenance.cjs')
 const { killProcessTree } = require('../core/process-tree.cjs')
 const { esperarPid } = require('../../scripts/test-support/esperar-ate.cjs')
 
@@ -159,6 +161,26 @@ const ROTAS = [
         failureMessage: 'Nao foi possivel instalar.',
         ...opcoes,
       }),
+  },
+  {
+    nome: 'limpeza do cache do npm',
+    pular: false,
+    rodar: async (cenario, opcoes) => {
+      // O fixture faz as vezes do npm-cli.js; orçamento zero obriga a limpeza.
+      const { pruned, message } = await pruneNpmCacheIfOverBudget({
+        cacheDir: cenario.dir,
+        npmCliPath: cenario.fixtureNode,
+        nodeExecutable: process.execPath,
+        env: cenario.env,
+        maxBytes: 0,
+        ...opcoes,
+      })
+      return {
+        ok: pruned,
+        timedOut: message.includes('tempo limite'),
+        cancelled: message.includes('cancelada'),
+      }
+    },
   },
   {
     nome: 'Python (pip)',

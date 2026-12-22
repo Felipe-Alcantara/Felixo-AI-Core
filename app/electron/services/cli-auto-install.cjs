@@ -475,12 +475,19 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     // manutenção, não o objetivo desta rodada.
     if (pending.length > 0) {
       try {
-        await pruneNpmCacheIfOverBudget({
+        const cleanup = await pruneNpmCacheIfOverBudget({
           cacheDir,
           npmCliPath,
           nodeExecutable: getNodeExecutable(),
           env: createCliEnv(),
         })
+        if (cleanup.failed) {
+          logQaEvent({
+            level: 'warn',
+            scope: 'cli:auto-install',
+            message: redactDiagnosticText(cleanup.message, { homeDir: os.homedir() }),
+          })
+        }
       } catch (error) {
         logQaEvent({
           level: 'warn',
