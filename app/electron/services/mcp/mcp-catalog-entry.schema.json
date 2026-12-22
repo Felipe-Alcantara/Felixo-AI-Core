@@ -815,7 +815,8 @@
             "servidor",
             "nativo",
             "recusado",
-            "modulo"
+            "modulo",
+            "externo"
           ]
         },
         "funcao": {
@@ -916,7 +917,8 @@
                 "enum": [
                   "nativo",
                   "recusado",
-                  "modulo"
+                  "modulo",
+                  "externo"
                 ]
               }
             }
@@ -943,7 +945,10 @@
             ],
             "properties": {
               "tipo": {
-                "const": "nativo"
+                "enum": [
+                  "nativo",
+                  "externo"
+                ]
               }
             }
           },

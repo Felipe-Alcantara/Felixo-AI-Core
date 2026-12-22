@@ -64,7 +64,7 @@ function regrasCruzadas(entrada, { id, pasta }) {
     erros.push('A origem precisa aparecer: informe repository.url ou websiteUrl.')
   }
 
-  // Nativa, recusada e módulo não instalam servidor: pacote ou endereço ali é engano.
+  // Nativa, recusada, módulo e externa não instalam servidor: pacote ou endereço ali é engano.
   if (felixo.tipo && felixo.tipo !== 'servidor') {
     if (felixo.instalacao || pacotes.length || remotos.length) {
       erros.push(`Entrada do tipo "${felixo.tipo}" não tem servidor: tire instalacao, packages e remotes.`)

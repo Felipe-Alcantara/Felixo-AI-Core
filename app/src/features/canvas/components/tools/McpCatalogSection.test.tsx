@@ -22,6 +22,7 @@ const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as M
 const YOUTUBE = require('../../../../../resources/mcp-catalogo/youtube.json') as McpCatalogEntry
 const BLENDER_OFICIAL = require('../../../../../resources/mcp-catalogo/blender-oficial.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
+const HUBSPOT = require('../../../../../resources/mcp-catalogo/hubspot.json') as McpCatalogEntry
 const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
 const PLAYWRIGHT = require('../../../../../resources/mcp-catalogo/playwright.json') as McpCatalogEntry
 const DESCRIPT = require('../../../../../resources/mcp-catalogo/descript.json') as McpCatalogEntry
@@ -716,6 +717,15 @@ describe('catálogo de MCPs (tela)', () => {
     for (const trecho of ['senhas', 'não é uma barreira', 'modo yolo não recebe este MCP', 'PowerShell, FileSystem', 'nada é gravado nos arquivos das CLIs']) {
       expect(tela).toContain(trecho)
     }
+  })
+
+  it('HubSpot: ensina a conectar pelo claude.ai, avisa do admin e não oferece instalar', async () => {
+    montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: HUBSPOT, instalado: false, compativel: true }] })) })
+    await act(async () => {})
+    expect(screen.getByText(/pelo claude\.ai/, { selector: 'span' })).toBeTruthy()
+    expect(screen.getByText(/administrador do HubSpot precisa conectar primeiro/)).toBeTruthy()
+    expect(screen.getByText(/Não oferecidos:.*Codex e Gemini/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /HubSpot/ })).toBeNull()
   })
 
   it('item nativo abre a função do app que indica, sem instalar nada', async () => {

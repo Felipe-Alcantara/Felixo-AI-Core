@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/hubspot",
+  "title": "HubSpot (CRM)",
+  "description": "Consultar o seu CRM e, com a sua confirmação, registrar contatos, negócios e reuniões.",
+  "version": "1",
+  "websiteUrl": "https://developers.hubspot.com/mcp",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "hubspot",
+    "nome": "HubSpot (CRM)",
+    "categoria": "negocios/crm",
+    "tipo": "externo",
+    "funcao": {
+      "descricao": "Nada para instalar aqui: a conexão é feita no claude.ai, sem chave e sem terminal, e vale só para o Claude.\n1. No claude.ai, abra Configurações > Conectores, adicione o HubSpot e entre na sua conta. O administrador do HubSpot precisa conectar primeiro.\n2. Abra um agente Claude que usa essa mesma conta, digite /mcp e confira se o HubSpot aparece conectado.\n3. Para registrar uma conversa, use o preset “Registrar reunião no CRM”: ele mostra o que vai gravar e espera o seu OK."
+    },
+    "riscos": [
+      "O agente altera dados reais de clientes: confira o registro e os campos na pergunta antes de aprovar, porque pode criar duplicatas ou sobrescrever.",
+      "A pergunta antes de gravar vem do preset (opção “Parar nas ações de risco”). Sem ela, valem as permissões do Claude, e no acesso total ele grava sem perguntar.",
+      "Nomes, e-mails e conversas de clientes que o agente lê vão para o modelo de IA: não peça listas em massa sem precisar (LGPD)."
+    ],
+    "naoOferecidos": [
+      "Codex e Gemini: exigiriam um conector criado na sua conta do HubSpot, e a senha dele ficaria sem criptografia nos arquivos da ferramenta"
+    ],
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial do HubSpot",
+      "mantenedor": "HubSpot"
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://developers.hubspot.com/mcp",
+      "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/integrate-with-the-remote-hubspot-mcp-server",
+      "https://github.com/HubSpot/hubspot-mcp-plugins",
+      "https://mcp.hubspot.com/.well-known/oauth-authorization-server"
+    ]
+  }
+}

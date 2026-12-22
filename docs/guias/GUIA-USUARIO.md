@@ -1822,6 +1822,27 @@ exemplo com "ligue o servidor WebSocket do OBS e me diga a porta".
   uma instrução, não uma trava.
 - No macOS, use o controle de tela do próprio Claude (`/mcp` → `computer-use`).
 
+#### HubSpot (CRM): conectar pelo claude.ai (só no Claude)
+
+O app **não instala** o HubSpot: a conexão é feita no claude.ai, sem chave e sem
+terminal, e o Claude que usa a mesma conta a recebe sozinho.
+
+1. No claude.ai, abra **Configurações → Conectores**, adicione o **HubSpot** e
+   entre na sua conta. **O administrador do HubSpot precisa conectar primeiro.**
+2. Abra um agente **Claude** dessa conta, digite `/mcp` e confira se o HubSpot
+   aparece conectado.
+3. Para registrar uma conversa, use o preset **Registrar reunião no CRM**: ele
+   acha o contato, mostra a nota e a tarefa e só grava depois do seu OK.
+
+- **Confirmação:** com o preset (ou a opção **Parar nas ações de risco**), toda
+  ferramenta `manage_*` do HubSpot pergunta antes, mesmo no acesso total.
+  Recusando, nada é gravado. Fora disso valem as permissões do Claude.
+- **Dados de clientes (LGPD):** o que o agente lê vai para o modelo de IA. Não
+  peça listas em massa sem precisar.
+- **Codex e Gemini não são oferecidos.** Fora do claude.ai, o HubSpot exige um
+  conector criado na sua conta, com uma senha que as ferramentas guardariam sem
+  criptografia nos próprios arquivos.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às

@@ -1325,7 +1325,8 @@ instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`,
 `google-agenda`, a `google-drive`, a `sistema` e a `storybook`, que levam a uma
 função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
-(`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
+(`tipo: "recusado"`): `fetch` e `google-flow`. A `hubspot` (`tipo: "externo"`) ensina a conectar pelo claude.ai: o
+Claude Code não entra no servidor do HubSpot sem cliente registrado (sem DCR). A `registro-br` não abre
 ferramenta: o cartão dela mostra "Meus domínios" (serviços em
 `app/electron/services/domains/`).
 A `porkbun` fica no endereço `/mcp/no-purchases`; as ferramentas dela vêm do
@@ -1366,8 +1367,8 @@ campos com a versão 1 é erro:
 
 | Campo | Para quê |
 | --- | --- |
-| `tipo` | `servidor` (padrão), `nativo`, `recusado` ou `modulo`. Os três últimos não têm `instalacao`, `packages` nem `remotes` e dispensam os campos de servidor |
-| `funcao` | Obrigatório em `nativo`: `descricao` e, se a função é uma ferramenta do canvas, `abre` |
+| `tipo` | `servidor` (padrão), `nativo`, `recusado`, `modulo` ou `externo`. Os quatro últimos não têm `instalacao`, `packages` nem `remotes` e dispensam os campos de servidor |
+| `funcao` | Obrigatório em `nativo`: `descricao` e, se a função é uma ferramenta do canvas, `abre`. Obrigatório em `externo` (conexão feita fora do app, como o `hubspot` no claude.ai): `descricao` com os passos, uma por linha |
 | `motivo` | Obrigatório em `recusado`: por que o app não oferece |
 | `conteudo`, `riscos`, `naoOferecidos` | `modulo`: o que entra, os riscos e o que fica de fora |
 | `ferramentasBloqueadas` | Ferramentas que o agente nunca recebe (a `elevenlabs` tira apagar, publicar para pessoas e clonar voz). Viram `ferramentasForaDaSessao` no cadastro: saem da sessão nas três CLIs, mesmo no yolo, e o MCP não é gravado na configuração global delas |

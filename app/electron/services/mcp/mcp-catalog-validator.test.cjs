@@ -201,6 +201,7 @@ const BASE_SEM_SERVIDOR = (felixo) => ({
 const NOVOS = {
   nativo: { tipo: 'nativo', funcao: { abre: 'projects', descricao: 'Os projetos são abertos dentro do app.' } },
   recusado: { tipo: 'recusado', motivo: 'Os termos proíbem o uso.' },
+  externo: { tipo: 'externo', funcao: { descricao: 'Conecte pelo claude.ai.' }, riscos: ['Altera dados de clientes.'] },
   modulo: { tipo: 'modulo', conteudo: ['skills oficiais'], riscos: ['Licença paga para empresas.'], naoOferecidos: ['@remotion/mcp'] },
 }
 
@@ -215,6 +216,7 @@ test('versão 2: o exemplo errado de cada tipo é recusado em português', () =>
   assert.match(erro({ tipo: 'nativo' }), /falta o campo "funcao"/)
   assert.match(erro({ tipo: 'nativo', funcao: { abre: 'funcao-que-nao-existe', descricao: 'x' } }), /funcao\/abre: use um destes valores/)
   assert.match(erro({ tipo: 'recusado' }), /falta o campo "motivo"/)
+  assert.match(erro({ tipo: 'externo' }), /falta o campo "funcao"/)
   assert.match(erro({ tipo: 'modulo', conteudo: ['x'] }), /falta o campo "riscos"/)
   assert.match(erro({ ...NOVOS.recusado, schemaVersao: 1 }), /o valor deve ser 2/)
   const comPacote = BASE_SEM_SERVIDOR(NOVOS.recusado)

@@ -198,9 +198,9 @@ export function McpCatalogSection() {
   )
 }
 
-const SEM_INSTALACAO = { nativo: 'função do app', recusado: 'não oferecido', modulo: 'sem MCP' }
+const SEM_INSTALACAO = { nativo: 'função do app', recusado: 'não oferecido', modulo: 'sem MCP', externo: 'pelo claude.ai' }
 
-/** Entradas que não instalam servidor: função do app, recusa explicada ou módulo sem MCP. */
+/** Entradas que não instalam servidor: função do app, recusa explicada, módulo sem MCP ou conexão feita fora. */
 /** O passo que o login não resolve: o Porkbun recusa o domínio sem o acesso de API ligado. */
 function PorkbunLiberarDominios() {
   return (
@@ -228,7 +228,7 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
       </p>
       <p className="text-xs text-zinc-500">{description}</p>
       {felixo.motivo && <p className="text-xs text-(--color-warning)">Por que não: {felixo.motivo}</p>}
-      {felixo.funcao && <p className="text-xs text-zinc-400">{felixo.funcao.descricao}</p>}
+      {felixo.funcao && <p className="text-xs whitespace-pre-line text-zinc-400">{felixo.funcao.descricao}</p>}
       {felixo.id === 'registro-br' && <MeusDominios />}
       {felixo.id === 'gmail' && <GmailEnvio />}
       {(felixo.id === 'google-drive' || felixo.id === 'google-agenda') && <ClaudeConector id={felixo.id} />}
