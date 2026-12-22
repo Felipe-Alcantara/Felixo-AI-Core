@@ -29,6 +29,7 @@ import {
 } from 'lucide-react'
 import { getLocale, translate } from '../../../i18n/i18n-store'
 import { formatShortDate } from '../../services/notion-date'
+import { changedTaskFields } from '../../services/notion-task-changes'
 import { useI18n } from '../../../i18n/useI18n'
 import { DeferredMarkdownContent } from '../../../shared/components/DeferredMarkdownContent'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
@@ -278,6 +279,8 @@ export function NotionTasksPanel({
   // expectedUpdatedAt pro serviço recusar a escrita se a versão remota
   // mudou nesse meio tempo, em vez de sobrescrever silenciosamente.
   const [editingUpdatedAt, setEditingUpdatedAt] = useState<string | null>(null)
+  /** Os campos como estavam ao abrir a edição, para gravar só o que mudou. */
+  const editingOriginal = useRef<TaskDraft | null>(null)
   const [showTaskComposer, setShowTaskComposer] = useState(false)
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null)
   const [taskContentById, setTaskContentById] = useState<Record<string, TaskContentState>>({})
@@ -891,6 +894,11 @@ export function NotionTasksPanel({
     event.preventDefault()
     if (!api || !connectionId || !dataSourceId || !draft.title.trim()) return
     const wasEditing = Boolean(editingId)
+    const changes = editingOriginal.current ? changedTaskFields(editingOriginal.current, draft) : draft
+    if (wasEditing && !Object.keys(changes).length) {
+      cancelTaskComposer()
+      return
+    }
     setBusy(true)
     setError(null)
     const result = editingId
@@ -898,7 +906,7 @@ export function NotionTasksPanel({
           connectionId,
           dataSourceId,
           pageId: editingId,
-          changes: draft,
+          changes,
           expectedUpdatedAt: editingUpdatedAt,
         })
       : await api.createTask({
@@ -970,14 +978,15 @@ export function NotionTasksPanel({
     setEditingUpdatedAt(task.updatedAt)
     setShowTaskComposer(true)
     setExpandedTaskId(null)
-    setDraft({
+    editingOriginal.current = {
       title: task.title,
       completed: task.completed,
       status: task.status,
       dueDate: task.dueDate,
       priority: task.priority,
       text: task.text,
-    })
+    }
+    setDraft(editingOriginal.current)
   }
 
   function startCreatingTask() {
