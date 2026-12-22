@@ -346,7 +346,11 @@ jobs:
             exit 1
           fi
 
-          gh release upload "$FELIXO_RELEASE_TAG" "${files[@]}" --clobber
+          # Um por vez e com repetição: em 22/12/2026 um HTTP 408 no meio de um arquivo derrubou o Release inteiro.
+          source "$GITHUB_WORKSPACE/.github/scripts/retry.sh"
+          for file in "${files[@]}"; do
+            retry 5 15 -- gh release upload "$FELIXO_RELEASE_TAG" "$file" --clobber
+          done
 
   # A release nasce como PRÉ-lançamento e só vira definitiva aqui, depois que os
   # três jobs passaram.
