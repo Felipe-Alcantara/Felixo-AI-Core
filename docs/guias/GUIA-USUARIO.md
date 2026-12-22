@@ -1037,7 +1037,7 @@ ambiente do terminal; não é gravado nos arquivos das CLIs.
   trazer instruções escondidas para o agente.
 - O preset **Revisor de PR** já recebe o GitHub só leitura.
 
-#### ElevenLabsStripeOBS Studio (cuidar da live)
+#### OBS Studio (cuidar da live)
 
 O catálogo traz o **OBS Studio** (projeto da comunidade): o agente vê cenas e
 fontes, troca de cena, cuida do áudio e controla a gravação e a transmissão.
@@ -1064,7 +1064,7 @@ OBS; não muda nada nela.
 - O servidor WebSocket do OBS aceita conexões da rede local: quem tem a senha
   controla o OBS.
 
-#### Filesystem: (só leitura, comece na área restrita)
+#### Stripe (só leitura, comece na área restrita)
 
 O catálogo traz o **Stripe** oficial (`https://mcp.stripe.com`): o agente consulta
 vendas, assinaturas e saldo, com login no navegador e sem colar chave. Antes,
@@ -1089,7 +1089,7 @@ tenha na Stripe uma **área restrita** (sandbox), onde nada é dinheiro de verda
 - O login dura 14 dias. Para revogar, use **Configurações do usuário → OAuth
   sessions** no Dashboard, em cada ambiente que você autorizou.
 
-#### Filesystem: (voz paga por crédito)
+#### ElevenLabs (voz paga por crédito)
 
 A entrada **ElevenLabs** liga o agente ao servidor oficial da empresa: narração,
 música, efeitos, imagem, vídeo e agentes de voz. Não há chave para copiar: depois
