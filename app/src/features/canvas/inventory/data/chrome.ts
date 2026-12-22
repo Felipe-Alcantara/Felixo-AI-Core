@@ -1265,7 +1265,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: 'src/features/canvas/components/TerminalShortcutsLayer.tsx',
     states: {
-      normal: 'Sem nada na tela. Alt+1..9 abre o agente #N, Alt+N abre o próximo que precisa de você (falhou, depois espera resposta, depois terminou; o mais antigo primeiro) e ? abre a folha "Atalhos do teclado", gerada de CANVAS_SHORTCUTS com as teclas do SO.',
+      normal: 'Sem nada na tela. Alt+1..9 abre o agente #N, Alt+N abre o próximo que precisa de você (falhou, depois espera resposta, depois terminou; o mais antigo primeiro) e ? abre a folha "Atalhos do teclado" (também pelo item de mesmo nome no menu Ajuda), gerada de CANVAS_SHORTCUTS com as teclas do SO.',
       pending: 'Alt+Q mostra por 2 s o número grande sobre cada cartão de terminal visível (data-terminal-numbers, aria-hidden); um dígito (dois, a partir de 10 agentes) nesse intervalo abre o agente, Esc dispensa.',
       empty: 'Alt+N sem notificação não lida mostra "Ninguém esperando você" (role="status") por 2,5 s.',
       disabled: 'Durante limpar/importar (isBusy) os atalhos esperam; com um diálogo modal aberto só o ? age (alterna a folha).',

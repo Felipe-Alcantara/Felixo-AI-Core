@@ -3091,6 +3091,7 @@ function CanvasInner({
         isClearing={isClearing}
         locked={canvasLocked}
         onOpenChat={onOpenChat}
+        onOpenShortcutsSheet={terminalShortcuts.openSheet}
       />
       {/* Host do tutorial logo depois da sidebar: Tab vai sidebar → tour → canvas. */}
       <OnboardingMount

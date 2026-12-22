@@ -17,6 +17,7 @@ type ContentProps = {
   resetRef?: Ref<HTMLButtonElement>
   cancelRef?: Ref<HTMLButtonElement>
   onAction?: (action: HelpActionModel) => void
+  onOpenShortcuts?: () => void
   onAskReset?: () => void
   onConfirmReset?: () => void
   onCancelReset?: () => void
@@ -24,9 +25,9 @@ type ContentProps = {
 
 /**
  * Conteúdo do menu Ajuda, só apresentação (testável sem portal): o tutorial do
- * canvas com o estado e a ação, as novidades e "Redefinir tutoriais" com a
- * confirmação na própria tela, em dois cliques. Nunca `window.confirm`, que
- * trava o renderer e a automação.
+ * canvas com o estado e a ação, as novidades, "Atalhos do teclado" e "Redefinir
+ * tutoriais" com a confirmação na própria tela, em dois cliques. Nunca
+ * `window.confirm`, que trava o renderer e a automação.
  */
 export function OnboardingHelpMenuContent({
   model,
@@ -34,6 +35,7 @@ export function OnboardingHelpMenuContent({
   resetRef,
   cancelRef,
   onAction,
+  onOpenShortcuts,
   onAskReset,
   onConfirmReset,
   onCancelReset,
@@ -101,6 +103,14 @@ export function OnboardingHelpMenuContent({
       </section>
 
       <div className="felixo-onboarding-help__footer">
+        <button
+          type="button"
+          className="felixo-onboarding-button"
+          data-felixo-onboarding-action="atalhos"
+          onClick={onOpenShortcuts}
+        >
+          {model.atalhos}
+        </button>
         {model.semPersistencia && <p className="felixo-onboarding-help__note">{model.semPersistencia}</p>}
         {confirming ? (
           <div className="felixo-onboarding-help__confirm" role="group" aria-labelledby={ids.pergunta}>
@@ -147,6 +157,7 @@ type Props = {
   id: string
   triggerRef: RefObject<HTMLButtonElement | null>
   onClose: (reason: HelpMenuCloseReason) => void
+  onOpenShortcuts: () => void
   store?: OnboardingStore
 }
 
@@ -160,7 +171,7 @@ const VIEWPORT_GAP = 8
  * com o foco já de volta no botão Ajuda: é para lá que ele volta quando o tour
  * terminar.
  */
-export function OnboardingHelpMenu({ id, triggerRef, onClose, store = onboardingStore }: Props) {
+export function OnboardingHelpMenu({ id, triggerRef, onClose, onOpenShortcuts, store = onboardingStore }: Props) {
   const snapshot = useOnboardingSnapshot(store)
   const surfaceRef = useRef<HTMLDivElement>(null)
   const resetRef = useRef<HTMLButtonElement>(null)
@@ -236,6 +247,12 @@ export function OnboardingHelpMenu({ id, triggerRef, onClose, store = onboarding
     window.requestAnimationFrame(() => store.open(action.tourId, 'ajuda', { stepId: action.stepId }))
   }
 
+  // Como o tour: com o foco já no botão Ajuda, a folha devolve o foco para lá ao fechar.
+  const openShortcuts = () => {
+    onClose('acao')
+    window.requestAnimationFrame(onOpenShortcuts)
+  }
+
   const askReset = () => {
     setConfirming(true)
     window.requestAnimationFrame(() => cancelRef.current?.focus())
@@ -266,6 +283,7 @@ export function OnboardingHelpMenu({ id, triggerRef, onClose, store = onboarding
         resetRef={resetRef}
         cancelRef={cancelRef}
         onAction={openTour}
+        onOpenShortcuts={openShortcuts}
         onAskReset={askReset}
         onConfirmReset={confirmReset}
         onCancelReset={cancelReset}

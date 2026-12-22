@@ -166,6 +166,7 @@ export type HelpMenuModel = {
   rotulo: string
   tutorial: { titulo: string; itens: HelpItemModel[] }
   novidades: { titulo: string; itens: HelpItemModel[]; vazio: string | null; historico: string }
+  atalhos: string
   redefinir: { label: string; pergunta: string; confirmar: string; cancelar: string }
   /** Linha discreta quando o progresso não será salvo (sem ponte, leitura falha, versão mais nova). */
   semPersistencia: string | null
@@ -196,6 +197,7 @@ const MENU_KEYS: readonly MessageKey[] = [
   'ajuda.secao.novidades',
   'ajuda.novidades.vazio',
   'ajuda.novidades.historico',
+  'ajuda.atalhos',
   'ajuda.redefinir',
   'ajuda.redefinir.pergunta',
   'ajuda.redefinir.confirmar',
@@ -278,6 +280,7 @@ export function describeHelpMenu(input: {
       vazio: novidades.length === 0 ? format('ajuda.novidades.vazio') : null,
       historico: format('ajuda.novidades.historico'),
     },
+    atalhos: format('ajuda.atalhos'),
     redefinir: {
       label: format('ajuda.redefinir'),
       pergunta: format('ajuda.redefinir.pergunta'),

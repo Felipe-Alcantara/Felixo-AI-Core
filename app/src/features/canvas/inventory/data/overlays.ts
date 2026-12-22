@@ -254,12 +254,12 @@ export const overlaySurfaces: InventoryElement[] = [
   },
   {
     id: 'onboarding-menu-ajuda',
-    name: 'Menu Ajuda (tutorial, novidades e Redefinir tutoriais)',
+    name: 'Menu Ajuda (tutorial, novidades, Atalhos do teclado e Redefinir tutoriais)',
     layer: 'overlay',
     owner: 'src/features/onboarding/OnboardingHelpMenu.tsx',
     states: {
       normal:
-        'Aberto pelo botão Ajuda do rail: FelixoPopoverSurface (portal) à direita do botão, role="group", com o estado do tutorial e a ação certa (Iniciar, Continuar do passo n, Recomeçar, Rever), as novidades e "Redefinir tutoriais".',
+        'Aberto pelo botão Ajuda do rail: FelixoPopoverSurface (portal) à direita do botão, role="group", com o estado do tutorial e a ação certa (Iniciar, Continuar do passo n, Recomeçar, Rever), as novidades, "Atalhos do teclado" e "Redefinir tutoriais".',
       loading: 'Chunk preguiçoso carregando (Suspense com fallback null) e visibility hidden até data-posicionado.',
       empty: 'Seção Novidades sem itens: mostra o texto ajuda.novidades.vazio.',
       pending: 'Confirmação de redefinir na própria tela (confirming): pergunta, Confirmar e Cancelar, com o foco em Cancelar.',
@@ -277,6 +277,14 @@ export const overlaySurfaces: InventoryElement[] = [
         failure:
           'Tour sem nenhum passo visível (capabilities indisponíveis): showTour devolve false e nada abre, sem aviso, com o menu já fechado. Escrita recusada: abre em memória e registra warn no QA Logger.',
         test: { file: SMOKE_TUTORIAL, check: 'clicarAcaoDoTutorial' },
+      },
+      {
+        locator: 'data-felixo-onboarding-action="atalhos"',
+        kind: 'button',
+        effect:
+          'Fecha o menu (foco no botão Ajuda) e, no quadro seguinte, abre a folha "Atalhos do teclado" (a mesma da tecla ?); ao fechá-la o foco volta ao botão Ajuda.',
+        failure: 'Sem falha própria (estado local).',
+        test: { file: 'src/features/onboarding/OnboardingHelpMenu.test.ts' },
       },
       {
         locator: 'data-felixo-onboarding-action="confirmar-redefinir"',
@@ -305,10 +313,11 @@ export const overlaySurfaces: InventoryElement[] = [
     ],
     persistence: [ONBOARDING_SQLITE, ONBOARDING_SESSAO, 'confirmação de redefinir: nenhuma (estado do componente)'],
     ipc: ['onboarding:write'],
-    dependsOn: ['useOnboardingSnapshot', 'describeHelpMenu', 'helpMenuKeyAction', 'FelixoPopoverSurface', 'useHelpMenu (CanvasToolbar)'],
+    dependsOn: ['useOnboardingSnapshot', 'describeHelpMenu', 'helpMenuKeyAction', 'FelixoPopoverSurface', 'useHelpMenu (CanvasToolbar)', 'useTerminalShortcuts.openSheet'],
     tests: [
       { file: 'src/features/canvas/components/focus-keyboard-a11y.test.ts' },
       { file: 'src/features/onboarding/OnboardingUi.test.ts' },
+      { file: 'src/features/onboarding/OnboardingHelpMenu.test.ts' },
       { file: 'src/features/onboarding/onboarding-store.test.ts' },
       { file: SMOKE_TUTORIAL, check: 'sa1' },
       { file: SMOKE_TUTORIAL, check: 'conferirTecladoDoMenuAjuda' },

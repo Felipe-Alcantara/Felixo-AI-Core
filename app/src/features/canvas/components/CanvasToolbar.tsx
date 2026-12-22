@@ -143,6 +143,8 @@ type CanvasToolbarProps = {
   /** Switches to the chat screen. A toolbar button, not a floating overlay —
    * canvas content (terminals) can be panned under any fixed screen corner. */
   onOpenChat: () => void
+  /** Abre a folha de atalhos (a mesma da tecla `?`), pelo menu Ajuda. */
+  onOpenShortcutsSheet: () => void
   /**
    * Estado controlado: o CanvasView é quem decide se a sidebar está recolhida,
    * porque outras superfícies (painéis de ferramenta, provider de superfícies,
@@ -189,6 +191,7 @@ export function CanvasToolbar({
   isClearing,
   locked = false,
   onOpenChat,
+  onOpenShortcutsSheet,
   sidebarCollapsed,
   onSidebarCollapsedChange,
   sidebarResize,
@@ -303,7 +306,12 @@ export function CanvasToolbar({
         {help.open && (
           <OnboardingErrorBoundary store={onboardingStore} resetKey={help.session} onFailure={() => help.close('fora')}>
             <Suspense fallback={null}>
-              <LazyOnboardingHelpMenu id={help.menuId} triggerRef={help.triggerRef} onClose={help.close} />
+              <LazyOnboardingHelpMenu
+                id={help.menuId}
+                triggerRef={help.triggerRef}
+                onClose={help.close}
+                onOpenShortcuts={onOpenShortcutsSheet}
+              />
             </Suspense>
           </OnboardingErrorBoundary>
         )}

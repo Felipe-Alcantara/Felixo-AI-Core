@@ -329,7 +329,7 @@ describe('menu Ajuda (todos os estados)', () => {
     const html = renderMenu([entry(overrides)])
     expect(html).toContain('Tutorial do canvas')
     expect(html).toContain(status)
-    expect(actionsOf(html)).toEqual([...actions, 'redefinir'])
+    expect(actionsOf(html)).toEqual([...actions, 'atalhos', 'redefinir'])
     expect(html).not.toMatch(/style="/)
   })
 
@@ -362,10 +362,10 @@ describe('menu Ajuda (todos os estados)', () => {
     const html = renderMenu([entry(), novelty()])
     expect(html).not.toContain('Nenhuma novidade por enquanto.')
     expect(html).toContain('Novo')
-    expect(actionsOf(html)).toEqual(['iniciar', 'ver', 'redefinir'])
+    expect(actionsOf(html)).toEqual(['iniciar', 'ver', 'atalhos', 'redefinir'])
     const unavailable = renderMenu([entry(), novelty({ status: 'indisponivel' })])
     expect(unavailable).toContain('Indisponível nesta versão')
-    expect(actionsOf(unavailable)).toEqual(['iniciar', 'redefinir'])
+    expect(actionsOf(unavailable)).toEqual(['iniciar', 'atalhos', 'redefinir'])
     expect(html).toMatch(/<a [^>]*href="[^"]*CHANGELOG\.md"[^>]*target="_blank"[^>]*rel="noreferrer"[^>]*>Ver todas as novidades<\/a>/)
   })
 
@@ -375,7 +375,7 @@ describe('menu Ajuda (todos os estados)', () => {
     expect(closed).not.toContain('Redefinir o progresso de todos os tutoriais?')
     const confirming = renderMenu([entry()], { confirming: true })
     expect(confirming).toContain('Redefinir o progresso de todos os tutoriais?')
-    expect(actionsOf(confirming)).toEqual(['iniciar', 'confirmar-redefinir', 'cancelar-redefinir'])
+    expect(actionsOf(confirming)).toEqual(['iniciar', 'atalhos', 'confirmar-redefinir', 'cancelar-redefinir'])
     expect(confirming).toMatch(/role="group" aria-labelledby="[^"]+"/)
   })
 
@@ -397,7 +397,7 @@ describe('menu Ajuda (todos os estados)', () => {
   it('o menu inteiro troca de idioma junto (tudo ou nada)', () => {
     const model = describeHelpMenu({ ajuda: [entry(), novelty()], persistencia: 'ok', lang: 'en-XA' })
     expect(model.lang).toBe('en-XA')
-    for (const text of [model.rotulo, model.tutorial.titulo, model.novidades.titulo, model.redefinir.label]) {
+    for (const text of [model.rotulo, model.tutorial.titulo, model.novidades.titulo, model.atalhos, model.redefinir.label]) {
       expect(text.startsWith('[')).toBe(true)
     }
     expect(describeHelpMenu({ ajuda: [entry()], persistencia: 'ok', lang: 'fr' }).lang).toBe('pt-BR')

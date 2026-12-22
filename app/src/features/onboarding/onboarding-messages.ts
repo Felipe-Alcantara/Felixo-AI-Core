@@ -131,6 +131,7 @@ export const PT_BR = {
   'ajuda.acao.ver': 'Ver',
   'ajuda.novidades.vazio': 'Nenhuma novidade por enquanto.',
   'ajuda.novidades.historico': 'Ver todas as novidades',
+  'ajuda.atalhos': 'Atalhos do teclado',
   'ajuda.redefinir': 'Redefinir tutoriais',
   'ajuda.redefinir.pergunta': 'Redefinir o progresso de todos os tutoriais?',
   'ajuda.redefinir.confirmar': 'Redefinir',
