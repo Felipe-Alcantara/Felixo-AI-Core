@@ -432,6 +432,43 @@ function criarSessaoDeLinks(deps) {
     )
   }
 
+  /** `CAMERA_SETTLE_TIMEOUT_MS` do app: quando ele desiste de esperar a câmera. */
+  const PRAZO_DA_CAMERA_MS = 450
+
+  /**
+   * Segura a câmera (ela anda pelo `performance.now`, do d3-timer) e o prazo do
+   * app até o React Flow tirar da árvore o bloco novo, que nasce fora da tela.
+   * Sem isto quem decide é o ritmo dos quadros: se o primeiro já traz a câmera
+   * para perto, o bloco nunca sai, e um foco dado cedo demais passa por certo.
+   */
+  async function segurarCameraAteODescarte(idsAntes) {
+    await page.evaluate(({ antigos, prazoDaCamera }) => {
+      const parado = performance.now()
+      performance.now = () => parado
+      const temporizar = window.setTimeout
+      const adiados = []
+      window.setTimeout = (fn, ms, ...resto) =>
+        ms === prazoDaCamera ? (adiados.push(fn), 0) : temporizar.call(window, fn, ms, ...resto)
+      window.__linksSmokeBlocoDescartado = false
+      const soltar = () => {
+        delete performance.now
+        window.setTimeout = temporizar
+        adiados.splice(0).forEach((fn) => temporizar.call(window, fn, prazoDaCamera))
+        observador.disconnect()
+      }
+      const observador = new MutationObserver((mudancas) => {
+        const saiu = mudancas.some((mudanca) => [...mudanca.removedNodes].some((node) =>
+          node.matches?.('.react-flow__node-webpage') && !antigos.includes(node.getAttribute('data-id'))))
+        if (!saiu) return
+        window.__linksSmokeBlocoDescartado = true
+        soltar()
+      })
+      observador.observe(document.querySelector('.react-flow'), { childList: true, subtree: true })
+      // Se o bloco nunca sair, tudo volta e o passo reprova logo adiante.
+      temporizar.call(window, soltar, 5000)
+    }, { antigos: idsAntes, prazoDaCamera: PRAZO_DA_CAMERA_MS })
+  }
+
   // --- passos: Markdown ----------------------------------------------------
 
   const linkDaNota = () => page.locator(`.react-flow__node[data-id="${NOTE_ID}"] a[href="${DOCS_URL}"]`)
@@ -619,8 +656,10 @@ function criarSessaoDeLinks(deps) {
     await esperarMenu(passo, 'Página Web')
     // A câmera de antes da escolha: é ela que vale no instante em que o bloco nasce.
     const camera = await lerCamera()
+    await segurarCameraAteODescarte(idsAntes)
     await escolher('abrir-como-pagina-web')
     await esperarMenuFechado(passo, 'Página Web')
+    await esperar(passo, 'o React Flow tirar da árvore o bloco novo, ainda fora da tela', () => window.__linksSmokeBlocoDescartado)
     await esperarPaginasWeb(passo, 'o bloco Página Web do link', antes + 1)
     const novo = (await idsPaginasWeb()).find((id) => !idsAntes.includes(id))
     exigir(novo, passo, 'o bloco Página Web novo não está no canvas gravado')
