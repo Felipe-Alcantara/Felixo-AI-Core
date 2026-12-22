@@ -57,6 +57,8 @@ jobs:
         uses: actions/checkout@v5
         with:
           ref: ${{ github.event.workflow_run.head_sha || inputs.commit_sha }}
+          # O aviso de CHANGELOG sem seção nova compara com a tag anterior.
+          fetch-depth: 0
 
       # A run do CI deste commit da main pode ter REAPROVEITADO o CI do PR (job
       # `reuse` do ci.yml): ela só fica verde assim quando a árvore Git do
@@ -88,6 +90,15 @@ jobs:
           BASE_VERSION="$(node -p "require('./app/package.json').version.split('.').slice(0, 2).join('.')")"
           RELEASE_TAG="v${BASE_VERSION}.${GITHUB_RUN_NUMBER}"
           echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+      # Aviso, não trava: antes de publicar, diz que as notas vão repetir as da
+      # release anterior e deixa o rascunho da seção no resumo do run.
+      - name: Warn when the CHANGELOG has no new section
+        shell: bash
+        continue-on-error: true
+        run: |
+          source "$GITHUB_WORKSPACE/.github/scripts/release-notes.sh"
+          changelog_avisar
 
       - name: Create prerelease container
         shell: bash

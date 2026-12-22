@@ -102,6 +102,11 @@ Atualmente, as mudanças são rastreadas por:
 - Mensagens de commit Conventional Commits.
 - Entradas cronológicas no `IA.md` (sem reescrever registros anteriores).
 - README e guias vigentes quando o comportamento observável muda.
+- `CHANGELOG.md`, escrito para quem usa o app: a seção mais recente vira o texto
+  da release. `bash .github/scripts/release-notes.sh [ref]` propõe a próxima com
+  os commits `feat` e `fix` desde a última mudança no arquivo (ou desde a ref).
+  Se a seção for a mesma da release anterior, o `release.yml` avisa no run antes
+  de publicar, com o rascunho no resumo. É um aviso: a publicação segue.
 - Release notes e artefatos publicados no GitHub Releases.
 
 Os relatórios históricos que ficam em `docs/_legado/` não são a fonte vigente
