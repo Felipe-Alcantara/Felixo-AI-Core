@@ -41,7 +41,7 @@ const CDP_REQUEST_TIMEOUT = 10_000
 
 const AJUDA_DEVTOOLS = `felixo devtools — dirige uma instância isolada e invisível do Felixo AI Core.
 
-  felixo devtools launch [--visible] [--real-profile] [--port N] [--timeout MS] [--packaged <executável>]
+  felixo devtools launch [--visible] [--real-profile] [--reuse-profile] [--port N] [--timeout MS] [--packaged <executável>]
   felixo devtools status | screenshot [--out arquivo] | buttons | windows | quit
   felixo devtools <comando> --janela <título|índice>   escolhe a janela (veja \`windows\`); sem ela, a principal
   felixo devtools click <seletor> | click-text <texto> | type <texto> | press <tecla>
@@ -53,6 +53,10 @@ agentes em worktrees diferentes rodam lado a lado, e \`status\`/\`quit\` só enx
 Por padrão a sessão usa um userData temporário e uma janela invisível, e sobe da fonte
 (o mesmo \`electron .\` do \`npm run dev\`, contra o Vite dev server). --real-profile é
 deliberadamente excepcional e é recusado se o perfil aparentar estar em uso.
+
+--reuse-profile reabre o perfil isolado da sessão anterior desta worktree quando o app dela
+já morreu (queda, kill): é o jeito de conferir o que o app faz na abertura seguinte. Sem ele,
+o launch apaga esse perfil e começa do zero.
 
 --timeout MS troca só o prazo de espera pela porta CDP abrir (padrão 15000ms), depois que
 o Vite já respondeu. Útil quando o boot do Electron sob Xvfb é mais lento que o padrão,
@@ -75,6 +79,7 @@ function parseArgs(args) {
     const value = args[index]
     if (value === '--visible') options.visible = true
     else if (value === '--real-profile') options.realProfile = true
+    else if (value === '--reuse-profile') options.reuseProfile = true
     else if (value === '--port' || value === '--out' || value === '--packaged' || value === '--timeout' || value === '--janela') {
       const next = args[++index]
       if (!next) throw new Error(`${value} exige um valor.`)
@@ -291,15 +296,17 @@ function requirePackagedExecutable(execPath, deps = {}) {
 async function launch(options, deps = {}) {
   const old = readState(deps)
   if (old?.pid && isProcessAlive(old.pid, deps)) throw new Error('Já existe uma sessão DevTools ativa. Use `felixo devtools status` ou `quit`.')
+  const reused = options.reuseProfile && !options.realProfile && old && !old.realProfile ? old.userData : ''
+  if (options.reuseProfile && !reused) throw new Error('--reuse-profile: não há sessão isolada anterior para reabrir nesta worktree.')
   if (old) removeState(deps)
-  if (old && !old.realProfile && old.userData) await removeIsolatedProfile(old.userData, deps)
+  if (old && !old.realProfile && old.userData && !reused) await removeIsolatedProfile(old.userData, deps)
   const port = options.port === null ? await (deps.findFreePort ?? findFreePort)() : requirePort(options.port)
   if (options.port !== null) await (deps.assertPortAvailable ?? assertPortAvailable)(port)
   const realUserData = (deps.getAppPaths ?? getAppPaths)().userData
   if (options.realProfile && (deps.profileLooksInUse ?? profileLooksInUse)(realUserData, deps)) {
     throw new Error('O perfil real parece estar em uso por outra instância. Feche o app antes de usar --real-profile.')
   }
-  const userData = options.realProfile ? realUserData : path.join(stateDir(deps), `profile-${randomUUID()}`)
+  const userData = options.realProfile ? realUserData : reused || path.join(stateDir(deps), `profile-${randomUUID()}`)
   const packaged = options.packaged ? requirePackagedExecutable(options.packaged, deps) : ''
   // Antes do Vite: sem binário não há o que dirigir, e nada pode ficar no ar.
   const binary = packaged || (deps.electronPath ?? electronPath(deps))
