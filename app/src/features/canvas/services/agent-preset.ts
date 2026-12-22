@@ -291,7 +291,7 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
     ...NATIVE_BASE,
     id: 'native:ajustes-pc',
     name: 'Ajustes do PC',
-    description: 'Muda o tema e o que abre com o computador; você confirma cada mudança e pode desfazer.',
+    description: 'Ajusta o Windows (tema e o que abre junto) e consulta a rede; você confirma cada mudança e pode desfazer.',
     icon: '🛠️',
     color: 'emerald',
     agentId: 'claude',

@@ -21,7 +21,7 @@ function windowsFalso({ valores = {}, programas = [PROGRAMA], falhar = () => fal
   const chamadas = []
   const run = async (arquivo, args) => {
     chamadas.push([arquivo, args])
-    if (falhar(args)) throw Object.assign(new Error('acesso negado'), { code: 5 })
+    if (falhar(args)) throw Object.assign(new Error('Command failed: reg.exe add ...'), { code: 5, cmd: 'reg.exe add' })
     if (arquivo.endsWith('powershell.exe')) {
       if (!args.at(-1).includes('ConvertTo-Json')) return ''
       return JSON.stringify(programas.map((nome) => ({ nome, aprovado: registro.get(`${APROVADOS}|${nome}`) ?? null })))
@@ -135,7 +135,8 @@ test('falha no meio devolve o valor anterior e fica registrada', async (t) => {
     falhar: (args) => args[0] === 'add' && args.includes('SystemUsesLightTheme') && args.includes('0'),
   })
 
-  await assert.rejects(servico.aplicar('tema', { modo: 'escuro' }), /acesso negado/)
+  t.mock.method(console, 'error', () => {})
+  await assert.rejects(servico.aplicar('tema', { modo: 'escuro' }), /^Error: O computador não aceitou a mudança\.$/)
   assert.equal(registro.get(`${TEMA}|AppsUseLightTheme`), '1')
   assert.equal(servico.historico()[0].ok, false)
 })

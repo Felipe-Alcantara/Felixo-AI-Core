@@ -68,7 +68,14 @@ function createSystemRecipeService({
 
   /** Grava um estado e confere lendo de volta. */
   async function trocar(item, params, estado, esperado) {
-    await item.escrever(estado)
+    try {
+      await item.escrever(estado)
+    } catch (error) {
+      if (!error.cmd) throw error
+      // Erro de comando traz a linha inteira: quem clicou precisa de uma frase.
+      console.error('[felixo] ajuste recusado pelo sistema:', error.stderr || error.message)
+      throw new Error('O computador não aceitou a mudança.', { cause: error })
+    }
     if (item.texto(await item.ler(params)) !== esperado) throw new Error('O computador não aceitou a mudança.')
   }
 
