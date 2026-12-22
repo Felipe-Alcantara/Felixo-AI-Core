@@ -111,6 +111,35 @@ test('http: manda o segredo no cabeçalho, mantém a sessão, lê resposta em SS
   ])
 })
 
+test('cota esgotada vira frase com a data de volta, seja por 429, por 401 de cota ou pelo texto da ferramenta', async () => {
+  const saude = { tipo: 'ferramenta', ferramenta: 'resolve-library-id', argumentos: { libraryName: 'react' }, cotaMensal: 'https://context7.com/dashboard' }
+  const pedidos = []
+  const testar = (responder) =>
+    comServidorHttp(
+      (req, res, mensagem) => {
+        if (mensagem.id === undefined) return res.writeHead(202).end()
+        if (mensagem.method === 'initialize') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', id: mensagem.id, result: {} }))
+        pedidos.push(mensagem.params.arguments)
+        responder(res, mensagem.id)
+      },
+      (url) => checkMcpHealth({ server: { nome: 'Context7', transporte: 'http', url }, saude }),
+    )
+  const ferramenta = (texto) => (res, id) =>
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: texto }] } }))
+  const agora = new Date()
+  const proximoMes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth() + 1, 1)).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+  const esperado = { ok: false, message: `Cota do Context7 esgotada. Volta em ${proximoMes}. Ver o uso: https://context7.com/dashboard` }
+
+  assert.deepEqual(await testar((res) => res.writeHead(429).end('Too many requests')), esperado)
+  assert.deepEqual(await testar((res) => res.writeHead(401).end("You've reached Context7's anonymous limit.")), esperado)
+  assert.deepEqual(await testar(ferramenta('Rate limited or quota exceeded. Create a free API key.')), esperado)
+  assert.match((await testar((res) => res.writeHead(429, { 'retry-after': '120' }).end())).message, /Volta em \d{2}\/\d{2}\/\d{2,4},? \d{2}:\d{2}/)
+  assert.deepEqual(pedidos[0], { libraryName: 'react' })
+  // Erro que não é de cota continua como veio.
+  assert.equal((await testar(ferramenta('Invalid API key.'))).message, 'Invalid API key.')
+  assert.equal((await testar((res) => res.writeHead(401).end())).message, 'O servidor respondeu 401 ao chamar resolve-library-id.')
+})
+
 test('http: 401 pede login e outro erro mostra o status', async () => {
   assert.equal((await comServidorHttp((_req, res) => res.writeHead(401).end(), remoto)).precisaLogin, true)
   assert.match((await comServidorHttp((_req, res) => res.writeHead(500).end(), remoto)).message, /500/)

@@ -409,12 +409,18 @@
             "args": {
               "$ref": "#/definitions/textos"
             },
+            "argumentos": {
+              "type": "object"
+            },
             "url": {
               "type": "string",
               "pattern": "^https?://[^\\s]+$"
             },
             "ajuda": {
               "$ref": "#/definitions/texto"
+            },
+            "cotaMensal": {
+              "$ref": "#/definitions/enderecoSeguro"
             }
           },
           "allOf": [

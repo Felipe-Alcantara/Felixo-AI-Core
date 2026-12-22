@@ -40,10 +40,13 @@ async function comPaginaDeTeste(usar) {
   }
 }
 
+const COTA = /quota|rate.?limit|anonymous limit|limit reached/i
+
 /**
  * @param {object} options
  * @param {object} options.server definição no formato do registro, com `secretValues`.
- * @param {{ tipo: string, ferramenta?: string, url?: string, args?: string[] }} options.saude
+ * @param {{ tipo: string, ferramenta?: string, argumentos?: object, url?: string, args?: string[], cotaMensal?: string }} options.saude
+ *   `cotaMensal` é o painel de uso de um serviço com cota por mês: a recusa por cota vira frase com a data de volta.
  * @returns {Promise<{ ok: boolean, message: string, precisaLogin?: boolean, cancelled?: boolean, semResposta?: boolean }>}
  */
 async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal, timeoutMs = HEALTH_TIMEOUT_MS, platformName = process.platform, env = process.env, killTree = killProcessTree }) {
@@ -73,7 +76,10 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
       )
     }
     const call = server.transporte === 'stdio' ? stdioSession : httpSession
-    return await call({ server, ferramenta: saude.ferramenta, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
+    const resultado = await call({ server, ferramenta: saude.ferramenta, argumentos: saude.argumentos, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
+    return saude.cotaMensal && !resultado.ok && (resultado.cota || COTA.test(resultado.message))
+      ? semCota(server.nome, saude.cotaMensal, resultado.retryAfter)
+      : resultado
   } catch (error) {
     if (signal?.aborted) return { ok: false, cancelled: true, message: 'O teste foi cancelado.' }
     if (deadline.aborted) return { ok: false, semResposta: true, message: 'O MCP não respondeu a tempo.' }
@@ -144,7 +150,7 @@ function stdioSession({ server, ferramenta, argumentos, esperado, spawn, signal,
   })
 }
 
-async function httpSession({ server, ferramenta, fetchImpl, signal, limpar }) {
+async function httpSession({ server, ferramenta, argumentos, fetchImpl, signal, limpar }) {
   const base = {
     'content-type': 'application/json',
     accept: 'application/json, text/event-stream',
@@ -160,7 +166,12 @@ async function httpSession({ server, ferramenta, fetchImpl, signal, limpar }) {
       signal,
     })
     session = response.headers.get('mcp-session-id') ?? session
-    if (!response.ok || message.id === undefined) {
+    if (!response.ok) {
+      const recusa = await response.text().catch(() => '')
+      const cota = response.status === 429 || COTA.test(recusa)
+      return { status: response.status, ...(cota && { cota, retryAfter: response.headers.get('retry-after') }) }
+    }
+    if (message.id === undefined) {
       await response.body?.cancel()
       return { status: response.status }
     }
@@ -180,17 +191,28 @@ async function httpSession({ server, ferramenta, fetchImpl, signal, limpar }) {
   }
 
   async function conversa() {
+    const marcaDeCota = ({ cota, retryAfter }) => (cota ? { cota, retryAfter } : {})
     const first = await post(INITIALIZE)
     if (first.status === 401 || first.status === 403) {
-      return { ok: false, precisaLogin: true, message: 'O servidor pede login. Ele é feito pelo próprio agente, no navegador.' }
+      return { ok: false, precisaLogin: true, message: 'O servidor pede login. Ele é feito pelo próprio agente, no navegador.', ...marcaDeCota(first) }
     }
-    if (!first.answer) return { ok: false, message: `O servidor respondeu ${first.status} sem uma resposta MCP.` }
+    if (!first.answer) return { ok: false, message: `O servidor respondeu ${first.status} sem uma resposta MCP.`, ...marcaDeCota(first) }
     if (first.answer.error || !ferramenta) return judge(first.answer, null, limpar)
     await post(INITIALIZED)
-    const second = await post(toolCall(ferramenta))
-    if (!second.answer) return { ok: false, message: `O servidor respondeu ${second.status} ao chamar ${ferramenta}.` }
+    const second = await post(toolCall(ferramenta, argumentos))
+    if (!second.answer) return { ok: false, message: `O servidor respondeu ${second.status} ao chamar ${ferramenta}.`, ...marcaDeCota(second) }
     return judge(second.answer, ferramenta, limpar)
   }
+}
+
+/** `Retry-After` quando o serviço manda; senão a cota mensal recomeça no dia 1º (UTC). */
+function semCota(nome, painel, retryAfter, agora = new Date()) {
+  const segundos = Number(retryAfter)
+  const volta =
+    segundos > 0
+      ? new Date(agora.getTime() + segundos * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+      : new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth() + 1, 1)).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+  return { ok: false, message: `Cota do ${nome} esgotada. Volta em ${volta}. Ver o uso: ${painel}` }
 }
 
 // Streamable HTTP responde em JSON ou num fluxo SSE que pode ficar aberto.
