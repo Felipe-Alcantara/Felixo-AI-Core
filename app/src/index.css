@@ -2048,6 +2048,41 @@ body:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer
 .felixo-sidebar-action {
   border: 1px solid transparent;
   transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease, transform 90ms ease;
+  --vao: 0.5rem;
+  --fim: 0.5rem;
+  --linha: 1.75rem;
+}
+
+/* O nome é texto solto entre o ícone e a seta. Num flex ele quebrava em duas linhas centradas com a barra estreita, e
+   reticências não funcionam ali: só num bloco de linha. A altura da linha contém o ícone, para os dois centros baterem.
+   Na grade de dois por linha segue o flex, porque lá o botão que não cabe desce inteiro. */
+.felixo-sidebar-action:not(.felixo-sidebar-button-grid *) {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding-block: 0;
+  line-height: var(--linha);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.felixo-sidebar-action:not(.felixo-sidebar-button-grid *) > svg:first-child {
+  position: relative;
+  top: -0.1em;
+  display: inline-block;
+  margin-right: var(--vao);
+  vertical-align: middle;
+}
+
+.felixo-sidebar-action:not(.felixo-sidebar-button-grid *):has(> svg:last-child:not(:first-child)) {
+  padding-right: calc(var(--fim) + 14px + var(--vao));
+}
+
+.felixo-sidebar-action:not(.felixo-sidebar-button-grid *) > svg:last-child:not(:first-child) {
+  position: absolute;
+  inset: 0 var(--fim) 0 auto;
+  margin-block: auto;
 }
 
 /* Dois por linha, com a mesma largura, enquanto o conteúdo cabe. Quando a

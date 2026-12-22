@@ -366,6 +366,28 @@ async function checarAlcaDaSidebar(page) {
   await tecla('ArrowLeft')
   await tecla('Home')
   await esperar(page, ([sel, w]) => Math.abs(document.querySelector('[data-felixo-region="sidebar"]').getBoundingClientRect().width - w) < 1.5, [alca, inicial], 'Home não voltou a sidebar à largura padrão')
+  // Na largura mínima, cada nome fica numa linha, encostado no ícone e longe da seta; o que não cabe ganha reticências.
+  for (let i = 0; i < 6; i += 1) await tecla('ArrowLeft', true)
+  await esperar(page, ([sel]) => { const a = document.querySelector(sel); return a.getAttribute('aria-valuenow') === a.getAttribute('aria-valuemin') }, [alca], 'Shift+ArrowLeft não levou a sidebar à largura mínima')
+  await page.waitForTimeout(400)
+  const nomes = await page.evaluate(() => [...document.querySelectorAll('[data-felixo-region="sidebar"] .felixo-sidebar-action')].filter((b) => b.offsetWidth && !b.closest('.felixo-sidebar-button-grid')).flatMap((botao) => {
+    const texto = [...botao.childNodes].find((no) => no.nodeType === Node.TEXT_NODE && no.textContent.trim())
+    const original = texto.textContent
+    const icone = botao.querySelector('svg')
+    return [original, `${original} com um nome bem mais comprido`].map((nome) => {
+      texto.textContent = nome
+      const faixa = document.createRange()
+      faixa.selectNodeContents(texto)
+      const linhas = new Set([...faixa.getClientRects()].map((r) => Math.round(r.top))).size
+      const vao = faixa.getBoundingClientRect().left - icone.getBoundingClientRect().right
+      const cortado = botao.scrollWidth > botao.clientWidth
+      texto.textContent = original
+      return { nome, linhas, vao: Math.round(vao), cortado, reticencias: getComputedStyle(botao).textOverflow === 'ellipsis' }
+    })
+  }))
+  const tortos = nomes.filter((n) => n.linhas !== 1 || n.vao < 4 || n.vao > 16 || (n.cortado && !n.reticencias))
+  if (nomes.length < 8 || tortos.length > 0) falhar('nome da sidebar fora de uma linha à esquerda na largura mínima', { medidos: nomes.length, tortos })
+
   // Duplo clique também restaura.
   await tecla('ArrowRight', true)
   await page.locator(alca).dispatchEvent('dblclick')
