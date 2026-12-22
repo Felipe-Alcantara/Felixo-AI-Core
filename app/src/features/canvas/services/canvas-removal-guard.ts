@@ -6,9 +6,10 @@
  * de status, o X do cabeçalho e o "Remover grupo". O React Flow entrega a lista
  * já com os filhos de grupo em cascata, então a contagem inclui quem sai junto.
  */
+import { translate } from '../../i18n/i18n-store'
 
 /** Motivo mostrado nos botões de remover enquanto a trava está ligada. */
-export const LOCKED_REMOVE_MESSAGE = 'Destrave o canvas para remover'
+export const lockedRemoveMessage = () => translate('blocos.remover.travado')
 
 export type RemovalCandidate = {
   id: string
@@ -27,7 +28,8 @@ export function isTemporaryFile(data: unknown): boolean {
   return file?.temporary === true || file?.image?.temporary === true
 }
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+const count = (n: number, chave: 'grupo' | 'bloco' | 'terminal' | 'imagem' | 'midia') =>
+  translate(`blocos.remover.${chave}.${n === 1 ? 'um' : 'varios'}`, { n })
 
 export function judgeCanvasRemoval(
   nodes: readonly RemovalCandidate[],
@@ -48,22 +50,22 @@ export function judgeCanvasRemoval(
 
   const lines: string[] = []
   if (insideGroups > 0) {
-    lines.push(`${count(groups, 'grupo', 'grupos')} com ${count(insideGroups, 'bloco', 'blocos')} dentro: tudo sai junto.`)
+    lines.push(translate('blocos.remover.linhaGrupos', { grupos: count(groups, 'grupo'), blocos: count(insideGroups, 'bloco') }))
   }
   if (liveTerminals > 0) {
-    lines.push(`${count(liveTerminals, 'terminal com processo em execução', 'terminais com processo em execução')}: o processo será encerrado.`)
+    lines.push(translate('blocos.remover.linhaTerminais', { itens: count(liveTerminals, 'terminal') }))
   }
   if (temporaryImages > 0) {
-    lines.push(`${count(temporaryImages, 'imagem temporária', 'imagens temporárias')}: o arquivo será apagado do disco.`)
+    lines.push(translate('blocos.remover.linhaArquivo', { itens: count(temporaryImages, 'imagem') }))
   }
   if (temporaryMedia > 0) {
-    lines.push(`${count(temporaryMedia, 'áudio ou vídeo temporário', 'áudios ou vídeos temporários')}: o arquivo será apagado do disco.`)
+    lines.push(translate('blocos.remover.linhaArquivo', { itens: count(temporaryMedia, 'midia') }))
   }
   if (lines.length === 0) return { allow: true }
 
   return {
     allow: true,
-    confirmMessage: `Remover ${count(nodes.length, 'bloco', 'blocos')}?\n\n${lines.join('\n')}\n\nNão dá para desfazer.`,
+    confirmMessage: translate('blocos.remover.confirmar', { blocos: count(nodes.length, 'bloco'), linhas: lines.join('\n') }),
   }
 }
 
@@ -71,17 +73,17 @@ export function judgeCanvasRemoval(
  * Limpar e importar apagam todos os blocos fora do React Flow (IPC direto),
  * então não passam pelo onBeforeDelete: a trava é conferida aqui.
  */
-export const LOCKED_REPLACE_MESSAGE = 'O canvas está travado. Destrave o canvas para limpar ou importar.'
+export const lockedReplaceMessage = () => translate('blocos.remover.substituirTravado')
 
 /** Devolve true quando pode seguir; com a trava ligada avisa e recusa. */
 export function allowWholeCanvasReplace(locked: boolean, notify: (message: string) => void): boolean {
   if (!locked) return true
-  notify(LOCKED_REPLACE_MESSAGE)
+  notify(lockedReplaceMessage())
   return false
 }
 
 /** Estado do botão Limpar da barra lateral. */
 export function clearButtonState(locked: boolean, busy: boolean): { disabled: boolean; title: string } {
-  if (locked) return { disabled: true, title: 'Canvas travado: destrave para limpar' }
-  return { disabled: busy, title: 'Excluir todos os blocos, conexões e arquivos .md do canvas' }
+  if (locked) return { disabled: true, title: translate('blocos.remover.limparTravado') }
+  return { disabled: busy, title: translate('blocos.remover.limparDica') }
 }

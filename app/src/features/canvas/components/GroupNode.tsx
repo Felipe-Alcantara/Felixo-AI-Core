@@ -1,10 +1,11 @@
+import { useI18n } from '../../i18n/useI18n'
 import { memo, useEffect, useRef, useState } from 'react'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import { NodeResizer, useReactFlow, type NodeProps } from '@xyflow/react'
 import { Group, Trash2 } from 'lucide-react'
 import { NODE_DRAG_HANDLE_CLASS } from './NodeHeader'
 import { useCanvasLocked } from '../hooks/canvas-lock-context'
-import { LOCKED_REMOVE_MESSAGE } from '../services/canvas-removal-guard'
+import { lockedRemoveMessage } from '../services/canvas-removal-guard'
 import type { GroupNodeData } from '../types'
 
 type GroupNodeDataWithHandler = GroupNodeData & {
@@ -17,6 +18,7 @@ type GroupNodeDataWithHandler = GroupNodeData & {
  * the large body stays free to drop nodes into.
  */
 function GroupNodeComponent({ id, data, selected }: NodeProps) {
+  const { t } = useI18n()
   const nodeData = (data ?? {}) as GroupNodeDataWithHandler
   const [label, setLabel] = useState(nodeData.label ?? 'Grupo')
   const { deleteElements } = useReactFlow()
@@ -53,10 +55,10 @@ function GroupNodeComponent({ id, data, selected }: NodeProps) {
             setLabel(next)
             nodeData.onDataChange?.(id, { label: next })
           }}
-          aria-label="Nome do grupo"
+          aria-label={t('blocos.grupo.nome')}
           // nodrag so editing the title doesn't drag the whole group.
           className="nodrag min-w-0 flex-1 bg-transparent text-xs font-semibold text-(--f-core-white) outline-hidden"
-          placeholder="Grupo"
+          placeholder={t('blocos.toolbar.grupo')}
         />
         <button
           type="button"
@@ -64,8 +66,8 @@ function GroupNodeComponent({ id, data, selected }: NodeProps) {
           className="felixo-btn-icon nodrag p-1 text-(--f-core-white-soft) opacity-70 hover:bg-white/10 classico:rounded-sm classico:p-0.5 classico:hover:bg-black/20 hover:opacity-100 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:opacity-30"
           onClick={() => void deleteElements({ nodes: [{ id }] })}
           disabled={locked}
-          aria-label={locked ? 'Remover grupo (canvas travado)' : 'Remover grupo'}
-          title={locked ? LOCKED_REMOVE_MESSAGE : undefined}
+          aria-label={t(locked ? 'blocos.grupo.removerTravado' : 'blocos.grupo.remover')}
+          title={locked ? lockedRemoveMessage() : undefined}
         >
           <Trash2 size={13} />
         </button>

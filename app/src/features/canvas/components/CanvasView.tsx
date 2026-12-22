@@ -3,6 +3,8 @@
 // services/node-geometry.ts, as regras de ligação arquivo↔terminal em
 // services/file-terminal-links.ts, e a UI de toolbar/painéis em
 // CanvasToolbar.tsx e CanvasToolPanels.tsx.
+import { useI18n } from '../../i18n/useI18n'
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import {
   ReactFlow,
@@ -414,6 +416,7 @@ function CanvasInner({
   onSidebarCollapsedChange: onParentSidebarCollapsedChange,
   sidebarResize,
 }: CanvasInnerProps) {
+  const { t } = useI18n()
   const store = useTerminalSessions()
   // minimap já vem pronto do provider — computado uma vez a partir de
   // occupancy/viewport internamente, não recalculado aqui.
@@ -1311,7 +1314,7 @@ function CanvasInner({
   }, [openPresetForm])
   // Mesma ponte para o lote do bloco Tarefas Notion: `startTaskBatch` também vem depois.
   const startTaskBatchRef = useRef<(tasks: CanvasAgentLaunchTask[], cwd: string) => Promise<{ ok: boolean; message: string }>>(
-    async () => ({ ok: false, message: 'O canvas ainda está carregando. Tente de novo.' }),
+    async () => ({ ok: false, message: translate('blocos.view.carregando') }),
   )
   const openNotionBatch = useCallback((tasks: CanvasAgentLaunchTask[]) => startTaskBatchRef.current(tasks, ''), [])
   const openCloudTerminalRef = useRef<(options: NewTerminalOptions) => void>(() => {})
@@ -1622,13 +1625,9 @@ function CanvasInner({
         const result = await store.typeText(expandedTerminalId, text)
         if (result.delivered) return null
         // O aviso só promete a cópia se ela aconteceu: o texto ditado não pode se perder calado.
-        return (await copiarTexto(text)).ok
-          ? 'Não consegui digitar no terminal. O texto foi copiado.'
-          : 'Não consegui digitar no terminal nem copiar o texto. Ele foi: ' + text
+        return translate((await copiarTexto(text)).ok ? 'blocos.view.ditadoCopiado' : 'blocos.view.ditadoFalhou', { texto: text })
       }
-      return (await copiarTexto(text)).ok
-        ? 'Nenhum terminal aberto: copiei o texto ditado. Cole onde quiser.'
-        : 'Nenhum terminal aberto e não consegui copiar. O texto ditado foi: ' + text
+      return translate((await copiarTexto(text)).ok ? 'blocos.view.semTerminalCopiado' : 'blocos.view.semTerminalFalhou', { texto: text })
     },
   })
   const { shortcut: dictationShortcut } = useDictationShortcut()
@@ -1918,12 +1917,12 @@ function CanvasInner({
       const next = nextWindowWithView(from)
       const target = next ? viewCenter(next) : null
       if (!target) {
-        reportActionFailure('mover-tela', 'Abra outra tela (botão Telas, na barra de cima) para levar blocos até ela.')
+        reportActionFailure('mover-tela', translate('blocos.view.abraOutraTela'))
         return
       }
       const positions = positionsCenteredOn(nodesRef.current, ids, target)
       if (positions.size === 0) {
-        reportActionFailure('mover-tela', 'Selecione um bloco (fora de grupo) para levar para a outra tela.')
+        reportActionFailure('mover-tela', translate('blocos.view.selecioneBloco'))
         return
       }
       setNodes((current) => {
@@ -2315,7 +2314,7 @@ function CanvasInner({
   }, [addImageNodeFromArtifact, addNode, hydrated])
 
   const pickAndOpenImageFile = useCallback(async () => {
-    const picked = await resultadoDeIpc(() => window.felixo?.files?.pickImage?.(), 'Não foi possível abrir a imagem.')
+    const picked = await resultadoDeIpc(() => window.felixo?.files?.pickImage?.(), translate('blocos.view.falhaImagem'))
     if (!picked.ok) {
       // Imagem não suportada, maior que 25 MB ou IPC caído: antes a pessoa escolhia o arquivo e nada acontecia.
       reportActionFailure('abrir-imagem', picked.message)
@@ -2350,7 +2349,7 @@ function CanvasInner({
   )
 
   const pickAndOpenTextFile = useCallback(async () => {
-    const picked = await resultadoDeIpc(() => window.felixo?.textFiles?.pick(), 'Não foi possível abrir o arquivo.')
+    const picked = await resultadoDeIpc(() => window.felixo?.textFiles?.pick(), translate('blocos.view.falhaArquivo'))
     if (!picked.ok) {
       reportActionFailure('abrir-arquivo', picked.message)
       return
@@ -2524,7 +2523,7 @@ function CanvasInner({
     ): Promise<{ ok: boolean; message?: string }> => {
       const source = nodesRef.current.find((node) => node.id === sourceId)
       if (!source || source.type !== 'terminal') {
-        return { ok: false, message: 'O terminal de origem não está mais disponível.' }
+        return { ok: false, message: translate('blocos.view.origemIndisponivel') }
       }
 
       // A passagem não pergunta entradas, mas um preset que exige algo ausente também não assume o trabalho.
@@ -2561,7 +2560,7 @@ function CanvasInner({
       const newId = createContinuationNode(sourceId, { ...options, handoffText: handoff.text })
       return newId
         ? { ok: true }
-        : { ok: false, message: 'O terminal de origem não está mais disponível.' }
+        : { ok: false, message: translate('blocos.view.origemIndisponivel') }
     },
     [createContinuationNode],
   )
@@ -2692,9 +2691,9 @@ function CanvasInner({
   const startTaskBatch = useCallback(
     async (tasks: CanvasAgentLaunchTask[], cwd: string): Promise<{ ok: boolean; message: string }> => {
       const plan = await window.felixo?.canvas?.planAgentLaunch?.({ count: tasks.length })
-      if (!plan?.ok) return { ok: false, message: plan?.message ?? 'Não foi possível planejar a abertura dos agentes.' }
+      if (!plan?.ok) return { ok: false, message: plan?.message ?? translate('blocos.view.falhaPlanejar') }
       const open = plan.abrir ?? 0
-      if (open === 0) return { ok: false, message: plan.message ?? 'Nenhum agente pôde ser aberto.' }
+      if (open === 0) return { ok: false, message: plan.message ?? translate('blocos.view.nenhumAgente') }
       const reserved = tasks.map((task, index) => ({ ...task, nodeId: plan.ids?.[index] }))
       await addOrchestrationGroup(reserved, open, cwd.trim() || undefined, plan.message)
       const waiting = tasks.length - open
@@ -2717,7 +2716,7 @@ function CanvasInner({
   const startOrchestrationBatch = useCallback(
     async (text: string, cwd: string): Promise<{ ok: boolean; message: string }> => {
       const { tasks, ignored } = parseBatchText(text)
-      if (tasks.length === 0) return { ok: false, message: 'Escreva ao menos uma task (uma por linha).' }
+      if (tasks.length === 0) return { ok: false, message: translate('blocos.view.escrevaTask') }
       const result = await startTaskBatch(tasks, cwd)
       if (!result.ok || ignored === 0) return result
       return { ok: true, message: `${result.message} ${ignored} passaram do máximo de ${MAX_BATCH_TASKS} e foram ignoradas.` }
@@ -3074,7 +3073,7 @@ function CanvasInner({
         style={{ '--felixo-atmosphere': atmosfera } as CSSProperties}
         data-felixo-region="canvas"
         role="region"
-        aria-label="Área de trabalho do canvas"
+        aria-label={t('blocos.view.areaTrabalho')}
         tabIndex={0}
       >
       {isBusy && <div className="absolute inset-0 z-50 cursor-wait" aria-hidden="true" />}
@@ -3196,7 +3195,7 @@ function CanvasInner({
         >
           {tool === 'notifications' ? (
             <CanvasPanel
-              title="Notificações"
+              title={t('blocos.toolbar.notificacoes')}
               icon={<Bell size={15} className="text-theme-error" />}
               panelId="notifications"
               id="canvas-notifications-panel"
@@ -3285,7 +3284,7 @@ function CanvasInner({
         ) : null
       })()}
 
-      <SuperficieDestacavel id="dock:elements" titulo="Elementos — Felixo AI Core">
+      <SuperficieDestacavel id="dock:elements" titulo={`${t('blocos.elementos')} — Felixo AI Core`}>
         <TerminalsPanel
           nodes={structuralNodes}
           activeTerminalId={expandedTerminalId}

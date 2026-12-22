@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useRef } from 'react'
 import { Check, Palette } from 'lucide-react'
 import {
@@ -36,6 +37,7 @@ type NodeColorMenuProps = {
  * grupo — em vez de um seletor em cada componente.
  */
 export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, onMoveToScreen, onUngroup }: NodeColorMenuProps) {
+  const { t } = useI18n()
   const active = readFrameColor(current)
 
   const menuRef = useRef<HTMLDivElement>(null)
@@ -88,7 +90,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
     <div
       ref={menuRef}
       role="menu"
-      aria-label="Cor da moldura"
+      aria-label={t('blocos.menuBloco.corMoldura')}
       className="felixo-flyout fixed z-70 w-48 rounded-lg border border-white/10 bg-(--f-surface-panel) p-2 text-[13px] classico:w-44 classico:text-xs text-(--f-core-white-soft) shadow-2xl"
       // Perto da borda o menu recua até caber, com 8 px de folga; em `translate`, 100% é o próprio menu, cuja altura muda com os itens.
       style={{ left: x, top: y, translate: `min(0px, calc(100vw - ${x + 8}px - 100%)) min(0px, calc(100vh - ${y + 8}px - 100%))` }}
@@ -96,7 +98,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
       onKeyDown={aoTeclar}
     >
       <p className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] opacity-70">
-        <Palette size={12} aria-hidden /> Cor
+        <Palette size={12} aria-hidden /> {t('blocos.menuBloco.cor')}
       </p>
       <div className="grid grid-cols-3 gap-1.5">
         {FRAME_COLORS.map((color) => (
@@ -122,7 +124,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
         disabled={!active}
         className="mt-2 w-full rounded-md px-2 py-1.5 classico:rounded-sm classico:py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden disabled:opacity-40"
       >
-        Sem cor
+        {t('blocos.menuBloco.semCor')}
       </button>
       {onOpenWindow && (
         <button
@@ -132,7 +134,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
           title={DICA_DE_DESTACAR}
           className="mt-0.5 w-full rounded-md px-2 py-1.5 classico:mt-1 classico:rounded-sm classico:border-t classico:border-white/10 classico:py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
-          Abrir em janela
+          {t('blocos.menuBloco.abrirJanela')}
         </button>
       )}
       {onMoveToScreen && (
@@ -140,10 +142,10 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
           type="button"
           role="menuitem"
           onClick={onMoveToScreen}
-          title={`${formatShortcutKeys('Mod+Alt+M', window.felixo?.platform ?? 'linux')} leva a seleção para a próxima tela`}
+          title={t('blocos.menuBloco.atalhoMover', { atalho: formatShortcutKeys('Mod+Alt+M', window.felixo?.platform ?? 'linux') })}
           className="mt-0.5 w-full rounded-md px-2 py-1.5 classico:mt-1 classico:rounded-sm classico:border-t classico:border-white/10 classico:py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
-          Mover para a próxima tela
+          {t('blocos.menuBloco.moverTela')}
         </button>
       )}
       {onUngroup && (
@@ -153,7 +155,7 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
           onClick={onUngroup}
           className="mt-0.5 w-full rounded-md px-2 py-1.5 classico:mt-1 classico:rounded-sm classico:border-t classico:border-white/10 classico:py-1 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
         >
-          Tirar do grupo
+          {t('blocos.menuBloco.tirarGrupo')}
         </button>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 type Props = {
@@ -41,14 +42,14 @@ export class BlockErrorBoundary extends Component<Props, State> {
         role="alert"
         className="nodrag nowheel nopan flex h-full min-h-24 w-full flex-col items-center justify-center gap-2 bg-zinc-900 p-3 text-center text-xs text-zinc-300"
       >
-        <p>Não foi possível carregar {this.props.rotulo}.</p>
-        <p className="text-zinc-500">O resto do canvas segue funcionando.</p>
+        <p>{translate('blocos.erroBloco.falha', { nome: this.props.rotulo })}</p>
+        <p className="text-zinc-500">{translate('blocos.erroBloco.resto')}</p>
         <button
           type="button"
           className="felixo-btn rounded-sm bg-zinc-700 px-3 py-1.5 text-zinc-100 hover:bg-zinc-600"
           onClick={this.tentarDeNovo}
         >
-          Tentar de novo
+          {translate('blocos.tentarDeNovo')}
         </button>
       </div>
     )

@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
@@ -21,6 +22,7 @@ const CAMPO = 'felixo-control w-full text-sm'
  * as ferramentas e fecha sozinho; fica na tela quando há algo a dizer.
  */
 export function PresetLaunchDialog({ launch, blocks }: Props) {
+  const { t } = useI18n()
   const preset = launch.options.presetSource
   const inputs = preset.inputs ?? []
   const [values, setValues] = useState(() => initialInputValues(preset))
@@ -117,10 +119,10 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
       >
         <div className="mb-3 flex items-start justify-between gap-2">
           <h2 id={`${id}-titulo`} className="text-sm font-semibold text-zinc-100">
-            Abrir {preset.icon ? `${preset.icon} ` : ''}
+            {t('blocos.presetAbrir.abrir')} {preset.icon ? `${preset.icon} ` : ''}
             {preset.name}
           </h2>
-          <button type="button" onClick={cancel} className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100" aria-label="Fechar abertura do preset">
+          <button type="button" onClick={cancel} className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100" aria-label={t('blocos.presetAbrir.fechar')}>
             <X size={15} />
           </button>
         </div>
@@ -155,7 +157,7 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
                     id={fieldId}
                     value={values[input.id] ?? ''}
                     onChange={(value) => change(input.id, value)}
-                    options={[{ value: '', label: input.type === 'bloco' ? 'Nenhum bloco' : 'Escolha…' }, ...choices]}
+                    options={[{ value: '', label: input.type === 'bloco' ? t('blocos.presetAbrir.nenhumBloco') : t('blocos.presetAbrir.escolha') }, ...choices]}
                     menuLabel={input.label}
                     aria-label={input.label}
                   />
@@ -164,20 +166,20 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
                 ) : (
                   <input id={fieldId} type="text" maxLength={4000} required={input.required} value={values[input.id] ?? ''} onChange={(event) => change(input.id, event.target.value)} className={CAMPO} />
                 )}
-                {input.main && <p className="mt-1 text-[11px] text-zinc-400">É o primeiro pedido: vai enviado ao agente assim que ele abrir.</p>}
+                {input.main && <p className="mt-1 text-[11px] text-zinc-400">{t('blocos.presetAbrir.principal')}</p>}
               </div>
             )
           })}
 
-          {busy && <p role="status" className="mb-3 text-xs text-zinc-400">Conferindo e abrindo…</p>}
+          {busy && <p role="status" className="mb-3 text-xs text-zinc-400">{t('blocos.presetAbrir.conferindo')}</p>}
           {error && <p role="alert" className="mb-3 text-xs break-words text-theme-error">{error}</p>}
 
           <div className="flex justify-end gap-2">
             <button type="button" onClick={cancel} className="felixo-btn rounded-sm px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/5">
-              Cancelar
+              {t('blocos.cancelar')}
             </button>
             <button type="submit" disabled={busy} className="felixo-btn rounded-sm bg-sky-600 px-3 py-1.5 text-sm text-white hover:bg-sky-500 disabled:opacity-50">
-              {inputs.length === 0 && error ? 'Tentar de novo' : 'Abrir agente'}
+              {inputs.length === 0 && error ? t('blocos.tentarDeNovo') : t('blocos.presetAbrir.abrirAgente')}
             </button>
           </div>
         </form>

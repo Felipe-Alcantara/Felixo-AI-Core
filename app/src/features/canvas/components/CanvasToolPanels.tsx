@@ -4,6 +4,7 @@
 // Mantém o CanvasView focado na orquestração do fluxo, não no switch de painéis.
 // Os módulos das ferramentas ficam fora do chunk do canvas: abrir uma
 // ferramenta é a única ação que justifica baixar e executar seu código.
+import { useI18n } from '../../i18n/useI18n'
 import { Component, Suspense, type ReactNode } from 'react'
 import type { AgentPreset } from '../services/agent-preset'
 import type { AgentModule } from '../services/agent-module'
@@ -86,6 +87,7 @@ function ToolPanelLoading({
   toolsMenuOpen,
   onClose,
 }: ToolPanelFallbackProps) {
+  const { t } = useI18n()
   return (
     <CanvasPanel
       title={TOOL_LABELS[activeTool]}
@@ -98,7 +100,7 @@ function ToolPanelLoading({
         role="status"
         aria-live="polite"
       >
-        Carregando {TOOL_LABELS[activeTool]}…
+        {t('blocos.paineis.carregando', { nome: TOOL_LABELS[activeTool] })}
       </div>
     </CanvasPanel>
   )
@@ -109,6 +111,7 @@ function ToolPanelError({
   toolsMenuOpen,
   onClose,
 }: ToolPanelFallbackProps) {
+  const { t } = useI18n()
   return (
     <CanvasPanel
       title={TOOL_LABELS[activeTool]}
@@ -117,17 +120,16 @@ function ToolPanelError({
       toolsMenuOpen={toolsMenuOpen}
     >
       <div className="space-y-3 text-sm text-zinc-300" role="alert">
-        <p>Não foi possível carregar este painel.</p>
+        <p>{t('blocos.paineis.falha')}</p>
         <p className="text-xs text-zinc-500">
-          O recurso faz parte do app empacotado. Verifique a instalação e tente
-          abrir o app novamente.
+          {t('blocos.paineis.falhaDica')}
         </p>
         <button
           type="button"
           className="felixo-btn rounded-sm bg-zinc-700 px-3 py-2 text-xs text-zinc-100 hover:bg-zinc-600"
           onClick={() => window.location.reload()}
         >
-          Recarregar app
+          {t('blocos.paineis.recarregar')}
         </button>
       </div>
     </CanvasPanel>

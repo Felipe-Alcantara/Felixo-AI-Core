@@ -1,9 +1,10 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useRef, type ReactNode } from 'react'
 import { AppWindow, GripVertical, X } from 'lucide-react'
 import { DICA_DE_DESTACAR } from '../../shared/janelas/atalhos-de-janela'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
 import { useCanvasLocked } from '../hooks/canvas-lock-context'
-import { LOCKED_REMOVE_MESSAGE } from '../services/canvas-removal-guard'
+import { lockedRemoveMessage } from '../services/canvas-removal-guard'
 
 /** CSS class React Flow uses as the node's drag handle (see NODE_DRAG_HANDLE). */
 export const NODE_DRAG_HANDLE_CLASS = 'canvas-node-drag'
@@ -42,6 +43,7 @@ export function NodeHeader({
   onRemove,
   children,
 }: NodeHeaderProps) {
+  const { t } = useI18n()
   const editable = onTitleChange != null && editableValue != null
   // Só os blocos que sabem ir para uma janela própria têm superfície em volta.
   const superficie = useSuperficie()
@@ -51,7 +53,7 @@ export function NodeHeader({
     <div
       className={`felixo-node-header ${NODE_DRAG_HANDLE_CLASS} flex cursor-grab items-center gap-1.5 px-2 py-1 text-xs active:cursor-grabbing ${className ?? ''}`}
     >
-      <span className="flex shrink-0" title={superficie?.destacada ? undefined : 'Arraste para mover; clique direito no bloco: mais opções'}>
+      <span className="flex shrink-0" title={superficie?.destacada ? undefined : t('blocos.cabecalho.arrastar')}>
         <GripVertical size={12} className="felixo-node-grip" aria-hidden />
       </span>
       {icon && <span className="felixo-node-identity shrink-0">{icon}</span>}
@@ -72,7 +74,7 @@ export function NodeHeader({
           type="button"
           className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
           onClick={superficie.destacar}
-          aria-label="Abrir bloco em janela"
+          aria-label={t('blocos.cabecalho.abrirJanela')}
           title={DICA_DE_DESTACAR}
           data-felixo-abrir-em-janela
         >
@@ -90,8 +92,8 @@ export function NodeHeader({
           disabled={locked}
           // Na mesa ele some: ao lado do X do painel, pareceria "tirar da mesa" e apagaria o bloco.
           data-felixo-remover-bloco
-          aria-label={locked ? 'Remover nó (canvas travado)' : 'Remover nó'}
-          title={locked ? LOCKED_REMOVE_MESSAGE : 'Remover bloco'}
+          aria-label={t(locked ? 'blocos.cabecalho.removerNoTravado' : 'blocos.cabecalho.removerNo')}
+          title={locked ? lockedRemoveMessage() : t('blocos.cabecalho.removerBloco')}
         >
           <X size={13} />
         </button>
@@ -112,6 +114,7 @@ function TitleInput({
   onChange: (value: string) => void
   onCommit?: (value: string) => void
 }) {
+  const { t } = useI18n()
   // Value when the field was focused, so onCommit only fires on an actual
   // edit — not on every click-in/click-out of an untouched title.
   const valueAtFocusRef = useRef(value)
@@ -121,7 +124,7 @@ function TitleInput({
   return (
     <input
       value={value}
-      aria-label="Nome do bloco"
+      aria-label={t('blocos.cabecalho.nomeBloco')}
       placeholder={placeholder}
       onFocus={(event) => {
         valueAtFocusRef.current = event.target.value

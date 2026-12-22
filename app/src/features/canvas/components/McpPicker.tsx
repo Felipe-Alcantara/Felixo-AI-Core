@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useMcpServers } from '../hooks/useMcpServers'
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
  * e fixos. Sem MCP cadastrado e sem escolha guardada, não ocupa espaço.
  */
 export function McpPicker({ selected, onToggle }: Props) {
+  const { t } = useI18n()
   const { servers, error } = useMcpServers()
   const known = new Set(servers.map((server) => server.id))
   const missing = selected.filter((id) => !known.has(id))
@@ -18,7 +20,7 @@ export function McpPicker({ selected, onToggle }: Props) {
 
   return (
     <fieldset className="mb-3">
-      <legend className="felixo-field-label">MCPs do agente</legend>
+      <legend className="felixo-field-label">{t('blocos.mcp.doAgente')}</legend>
       <div className="mt-1 max-h-40 space-y-1 overflow-auto rounded-sm border border-white/10 p-2">
         {servers.map((server) => (
           <label key={server.id} className="flex items-start gap-2 text-xs">
@@ -31,7 +33,7 @@ export function McpPicker({ selected, onToggle }: Props) {
             />
             <span>
               {server.nome}
-              {server.emTodoAgente && <span className="text-zinc-500"> · em todo agente</span>}
+              {server.emTodoAgente && <span className="text-zinc-500"> · {t('blocos.mcp.todoAgente')}</span>}
             </span>
           </label>
         ))}

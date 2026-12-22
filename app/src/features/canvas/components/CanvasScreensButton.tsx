@@ -1,5 +1,6 @@
 // "Telas", na barra de cima do canvas: abre o MESMO canvas em outro monitor, uma
 // janela por tela, cada uma com a própria vista. A principal segue sendo a tela 1.
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Monitor } from 'lucide-react'
@@ -24,6 +25,7 @@ type Lista = { targets: ScreenTarget[]; placement: boolean; motivo: string }
 const ACTION = 'felixo-btn inline-flex shrink-0 items-center rounded-sm px-2 py-1 text-xs text-zinc-200 ring-1 ring-white/15 hover:bg-white/6'
 
 export function CanvasScreensButton() {
+  const { t } = useI18n()
   const panelId = useId()
   const containerRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -88,7 +90,7 @@ export function CanvasScreensButton() {
     // O monitor que voltou recebe a tela que já era dele, com a vista que ela tinha.
     const number = rememberedScreenFor(display.id, abertas) ?? nextScreenNumber(abertas)
     if (number === null) {
-      setAviso('Limite de telas atingido: feche uma para abrir outra.')
+      setAviso(t('blocos.telas.limite'))
       return
     }
     setAviso(null)
@@ -105,12 +107,12 @@ export function CanvasScreensButton() {
         onClick={() => setOpen((atual) => !atual)}
         aria-expanded={open}
         aria-controls={panelId}
-        title="Abrir o canvas em outro monitor"
+        title={t('blocos.telas.abrirOutro')}
         className="felixo-btn-icon flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs text-(--f-core-white-soft) hover:bg-white/10"
         data-canvas-screens-trigger
       >
         <Monitor size={14} aria-hidden />
-        Telas{abertas.length > 0 ? ` · ${abertas.length + 1}` : ''}
+        {t('blocos.telas.telas')}{abertas.length > 0 ? ` · ${abertas.length + 1}` : ''}
       </button>
 
       {open && anchor && createPortal(
@@ -118,33 +120,33 @@ export function CanvasScreensButton() {
           ref={panelRef}
           id={panelId}
           role="dialog"
-          aria-label="Canvas em várias telas"
+          aria-label={t('blocos.telas.variasTelas')}
           style={{ top: anchor.top, right: anchor.right }}
           className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[26rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"
         >
           <p className="px-1 text-xs text-zinc-400">
-            Cada tela mostra o mesmo canvas e navega por conta própria. Para levar um bloco para outra tela, use o clique direito nele ou Ctrl+Alt+M.
+            {t('blocos.telas.explicacao')}
           </p>
           {!lista ? (
-            <p className="px-1 text-xs text-zinc-400">Lendo os monitores…</p>
+            <p className="px-1 text-xs text-zinc-400">{t('blocos.telas.lendo')}</p>
           ) : lista.targets.length === 0 ? (
-            <p className="px-1 text-xs text-zinc-400">Não consegui listar os monitores.</p>
+            <p className="px-1 text-xs text-zinc-400">{t('blocos.telas.semMonitores')}</p>
           ) : (
-            <ul className="flex flex-col gap-1" aria-label="Monitores">
+            <ul className="flex flex-col gap-1" aria-label={t('blocos.telas.monitores')}>
               {lista.targets.map((target) => (
                 <li key={target.display.id} className="flex items-center justify-between gap-2 rounded-sm px-1 py-1 text-xs text-zinc-200">
                   <span className="min-w-0">
                     {target.label}
-                    {target.main && <span className="ml-1 text-zinc-400">(janela principal)</span>}
-                    {target.openScreen !== null && <span className="ml-1 text-zinc-400">(tela {target.openScreen})</span>}
+                    {target.main && <span className="ml-1 text-zinc-400">{t('blocos.telas.principal')}</span>}
+                    {target.openScreen !== null && <span className="ml-1 text-zinc-400">{t('blocos.telas.telaN', { n: target.openScreen })}</span>}
                   </span>
                   {target.openScreen !== null ? (
                     <button type="button" className={ACTION} onClick={() => devolverSuperficie(screenSurfaceId(target.openScreen ?? 0))}>
-                      Fechar tela
+                      {t('blocos.telas.fechar')}
                     </button>
                   ) : (
                     <button type="button" className={ACTION} onClick={() => abrirEm(target.display)}>
-                      Abrir aqui
+                      {t('blocos.telas.abrirAqui')}
                     </button>
                   )}
                 </li>
@@ -157,7 +159,7 @@ export function CanvasScreensButton() {
               {aviso}
             </p>
           )}
-          <p className="px-1 text-xs text-zinc-500">Modo contínuo (o canvas atravessando a borda entre os monitores): ainda não disponível.</p>
+          <p className="px-1 text-xs text-zinc-500">{t('blocos.telas.continuo')}</p>
         </div>,
         document.body,
       )}
