@@ -97,6 +97,8 @@ import {
 } from './terminal-drawer-pin'
 import { ATALHO_DE_DESTACAR, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
 import { droppedOutside, outerDropSide, PANE_DRAG_TYPE, paneDropZone, type PaneDropZone } from './pane-drag'
+import { useI18n } from '../../i18n/useI18n'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 
 /** O que cada painel da gaveta precisa saber sobre o seu agente (ou bloco). */
 export type TerminalDrawerPane = {
@@ -222,13 +224,13 @@ const pct = (value: number) => `${(value / MOSAIC_SIZE) * 100}%`
 const sameMembers = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
 /** O estado do agente no cabeçalho: o nome por extenso e o tom do ponto. */
-const ESTADO_DO_AGENTE: Record<SessionActivity, { nome: string; tom: 'trabalhando' | 'ativo' | 'parado' | 'aviso' | 'erro' }> = {
-  starting: { nome: 'iniciando…', tom: 'aviso' },
-  working: { nome: 'trabalhando', tom: 'trabalhando' },
-  idle: { nome: 'aguardando', tom: 'ativo' },
-  waiting_approval: { nome: 'aguardando aprovação', tom: 'aviso' },
-  exited: { nome: 'encerrado', tom: 'parado' },
-  error: { nome: 'erro', tom: 'erro' },
+const ESTADO_DO_AGENTE: Record<SessionActivity, { nome: MessageKey; tom: 'trabalhando' | 'ativo' | 'parado' | 'aviso' | 'erro' }> = {
+  starting: { nome: 'agentes.estado.iniciando', tom: 'aviso' },
+  working: { nome: 'agentes.estado.trabalhando', tom: 'trabalhando' },
+  idle: { nome: 'agentes.estado.aguardando', tom: 'ativo' },
+  waiting_approval: { nome: 'agentes.estado.aguardandoAprovacao', tom: 'aviso' },
+  exited: { nome: 'agentes.estado.encerrado', tom: 'parado' },
+  error: { nome: 'agentes.estado.erro', tom: 'erro' },
 }
 
 /** Passo do teclado na divisória: 5% da área (Shift: 15%). */
@@ -254,6 +256,7 @@ function MosaicDividerHandle({
   onDraft: (ratio: number) => void
   onCommit: (ratio: number) => void
 }) {
+  const { t } = useI18n()
   const row = divider.direction === 'row'
   const draggingRef = useRef(false)
   const lastRatioRef = useRef(divider.ratio)
@@ -299,10 +302,10 @@ function MosaicDividerHandle({
       aria-valuenow={Math.round(divider.ratio * 100)}
       aria-description={
         row
-          ? 'Setas para esquerda e direita redimensionam (Shift: passo maior); Home divide ao meio.'
-          : 'Setas para cima e para baixo redimensionam (Shift: passo maior); Home divide ao meio.'
+          ? t('agentes.gaveta.setasLados')
+          : t('agentes.gaveta.setasAltura')
       }
-      title="Arraste para redimensionar; dois cliques dividem ao meio. Teclado: setas (Shift: passo maior) e Home"
+      title={t('agentes.gaveta.arrasteDivisoria')}
       data-felixo-mosaic-divider={divider.path || 'raiz'}
       className={`felixo-mosaic-divider ${row ? 'is-row' : 'is-column'} ${dragging ? 'is-dragging' : ''}`}
       style={
@@ -376,12 +379,12 @@ const ZONA_DA_PREVIA: Record<PaneDropZone, React.CSSProperties> = {
   bottom: { left: 0, bottom: 0, width: '100%', height: '50%' },
   center: { inset: 0 },
 }
-const ROTULO_DO_LADO: Record<MosaicSide, string> = { left: 'à esquerda', right: 'à direita', top: 'em cima', bottom: 'embaixo' }
+const ROTULO_DO_LADO: Record<MosaicSide, MessageKey> = { left: 'agentes.gaveta.aEsquerda', right: 'agentes.gaveta.aDireita', top: 'agentes.gaveta.emCima', bottom: 'agentes.gaveta.embaixo' }
 
-const LAYOUT_OPTIONS: { choice: DrawerLayoutChoice; label: string; icon: ReactNode }[] = [
-  { choice: 'colunas', label: 'Painéis em colunas', icon: <Columns2 size={16} /> },
-  { choice: 'linhas', label: 'Painéis em linhas', icon: <Rows2 size={16} /> },
-  { choice: 'grade', label: 'Painéis em grade 2×2', icon: <Grid2x2 size={16} /> },
+const LAYOUT_OPTIONS: { choice: DrawerLayoutChoice; label: MessageKey; icon: ReactNode }[] = [
+  { choice: 'colunas', label: 'agentes.gaveta.colunas', icon: <Columns2 size={16} /> },
+  { choice: 'linhas', label: 'agentes.gaveta.linhas', icon: <Rows2 size={16} /> },
+  { choice: 'grade', label: 'agentes.gaveta.grade', icon: <Grid2x2 size={16} /> },
 ]
 
 export function TerminalDrawer({
@@ -405,6 +408,7 @@ export function TerminalDrawer({
   onClose,
   onOutsideClickClose,
 }: TerminalDrawerProps) {
+  const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
   const collapsedTriggerRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
@@ -731,10 +735,10 @@ export function TerminalDrawer({
       ref={collapsedTriggerRef}
       type="button"
       onClick={toggleCollapsed}
-      aria-label="Expandir terminal"
+      aria-label={t('agentes.gaveta.expandir')}
       aria-expanded={false}
       aria-controls="canvas-terminal-output"
-      title="Expandir terminal"
+      title={t('agentes.gaveta.expandir')}
       className="felixo-btn-icon felixo-header-btn"
     >
       <ChevronLeft size={16} />
@@ -746,8 +750,8 @@ export function TerminalDrawer({
       type="button"
       onClick={() => setFullscreen(false)}
       className="felixo-btn-icon felixo-header-btn"
-      aria-label="Sair da tela cheia"
-      title="Sair da tela cheia (Esc, fora do terminal)"
+      aria-label={t('agentes.gaveta.sairTelaCheia')}
+      title={t('agentes.gaveta.sairTelaCheiaDica')}
     >
       <Minimize2 size={16} />
     </button>
@@ -756,9 +760,9 @@ export function TerminalDrawer({
       type="button"
       onClick={toggleMaximized}
       className="felixo-btn-icon felixo-header-btn"
-      aria-label={maximized ? 'Restaurar largura' : 'Maximizar terminal'}
+      aria-label={maximized ? t('agentes.gaveta.restaurarLargura') : t('agentes.gaveta.maximizar')}
       aria-pressed={maximized}
-      title={maximized ? 'Restaurar largura' : 'Maximizar terminal'}
+      title={maximized ? t('agentes.gaveta.restaurarLargura') : t('agentes.gaveta.maximizar')}
     >
       {maximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
     </button>
@@ -766,8 +770,8 @@ export function TerminalDrawer({
   const fullscreenItem = (
     <HeaderMenuItem
       icon={<Fullscreen size={16} />}
-      label="Tela cheia"
-      title="Os terminais ocupam a janela inteira do app, em mosaico (Esc volta)"
+      label={t('agentes.gaveta.telaCheia')}
+      title={t('agentes.gaveta.telaCheiaDica')}
       checked={fullscreen}
       onSelect={() => setFullscreen((current) => !current)}
     />
@@ -776,15 +780,15 @@ export function TerminalDrawer({
     <>
       <HeaderMenuItem
         icon={<Pin size={16} />}
-        label="Fixar terminal"
-        title="Mantém a gaveta aberta ao clicar fora dela"
+        label={t('agentes.gaveta.fixar')}
+        title={t('agentes.gaveta.fixarDica')}
         checked={pinned}
         onSelect={togglePinned}
       />
       <HeaderMenuItem
         icon={<PanelRightClose size={16} />}
-        label="Recolher terminal"
-        title="Encolhe a gaveta para uma faixa na lateral; o agente segue rodando"
+        label={t('agentes.gaveta.recolher')}
+        title={t('agentes.gaveta.recolherDica')}
         onSelect={toggleCollapsed}
       />
     </>
@@ -794,8 +798,8 @@ export function TerminalDrawer({
       type="button"
       onClick={close}
       className="felixo-btn-icon felixo-header-btn"
-      aria-label="Fechar terminal"
-      title={solo ? 'Fechar terminal (Esc, fora do terminal)' : 'Fechar a gaveta (os agentes seguem rodando). Esc, fora do terminal, também fecha'}
+      aria-label={t('agentes.gaveta.fechar')}
+      title={solo ? t('agentes.gaveta.fecharSolo') : t('agentes.gaveta.fecharGaveta')}
     >
       <X size={16} />
     </button>
@@ -862,14 +866,14 @@ export function TerminalDrawer({
           onDoubleClick={resetDrawerWidth}
           onKeyDown={onResizeKeyDown}
           role="separator"
-          aria-label={`Redimensionar terminal ${focusedPane.title}`}
+          aria-label={t('agentes.gaveta.redimensionarTerminal', { titulo: focusedPane.title })}
           aria-orientation="vertical"
           aria-valuenow={effectiveWidth}
           aria-valuemin={Math.min(MIN_WIDTH, getDrawerMaxWidth(window.innerWidth))}
           aria-valuemax={getDrawerMaxWidth(window.innerWidth)}
-          aria-description="Seta para esquerda amplia, seta para direita reduz e Home restaura o tamanho padrão."
+          aria-description={t('agentes.gaveta.setasLargura')}
           tabIndex={0}
-          title="Arraste para redimensionar; dois cliques para a largura padrão. Teclado: setas (Shift: passo maior) e Home"
+          title={t('agentes.gaveta.arrasteLargura')}
           data-felixo-terminal-drawer-resize-handle
           className={`felixo-resize-handle felixo-resize-handle--left ${resizing ? 'is-resizing' : ''}`}
         />
@@ -889,19 +893,19 @@ export function TerminalDrawer({
               style={{ writingMode: 'vertical-rl' }}
               title={focusedPane.title}
             >
-              {panes.length} {onlyAgents ? 'agentes' : 'painéis'} · {focusedPane.title}
+              {panes.length} {t(onlyAgents ? 'agentes.gaveta.agentes' : 'agentes.gaveta.paineis')} · {focusedPane.title}
             </h2>
           ) : (
             <div className="felixo-header-title">
               <h2 id={titleId} className="shrink-0 font-medium">
-                {panes.length} {onlyAgents ? 'agentes' : 'painéis'}
+                {panes.length} {t(onlyAgents ? 'agentes.gaveta.agentes' : 'agentes.gaveta.paineis')}
               </h2>
               {stacked && (
                 <span
                   className="felixo-header-note"
-                  title={`A largura da gaveta não comporta o mosaico (mínimo de ${MOSAIC_MIN_PANE.width} px por painel). Maximize a gaveta.`}
+                  title={t('agentes.gaveta.larguraInsuficiente', { largura: MOSAIC_MIN_PANE.width })}
                 >
-                  empilhados: maximize para lado a lado
+                  {t('agentes.gaveta.empilhados')}
                 </span>
               )}
             </div>
@@ -911,30 +915,30 @@ export function TerminalDrawer({
             {!collapsed && (
               <HeaderMenu
                 id="gaveta"
-                label="Mais opções da gaveta"
-                menuLabel="Opções da gaveta"
-                title="Divisão dos painéis, tela cheia, fixar e recolher"
+                label={t('agentes.gaveta.maisOpcoes')}
+                menuLabel={t('agentes.gaveta.opcoes')}
+                title={t('agentes.gaveta.opcoesDica')}
                 icon={<Ellipsis size={16} />}
               >
-                <HeaderMenuGroup label="Divisão dos painéis">
+                <HeaderMenuGroup label={t('agentes.gaveta.divisao')}>
                   {LAYOUT_OPTIONS.map((item) => (
                     <HeaderMenuItem
                       key={item.choice}
                       data-felixo-drawer-layout={item.choice}
                       icon={item.icon}
-                      label={item.label}
+                      label={t(item.label)}
                       radio
                       checked={layout === item.choice}
                       onSelect={() => onLayoutChange(item.choice, realArea())}
                     />
                   ))}
                 </HeaderMenuGroup>
-                <HeaderMenuGroup label="Janela">
+                <HeaderMenuGroup label={t('agentes.gaveta.janela')}>
                   {fullscreenItem}
                   {drawerWindowItems}
                 </HeaderMenuGroup>
                 <p className="felixo-header-menu-tip">
-                  Arraste o cabeçalho de um painel para dividir ou trocar de lugar; na borda da gaveta, ele a atravessa inteira. {formatShortcutKeys(agentShortcutKeys('drawer-focus', shortcuts), platform)} mudam o painel em foco.
+                  {t('agentes.gaveta.dicaArrastar', { teclas: formatShortcutKeys(agentShortcutKeys('drawer-focus', shortcuts), platform) })}
                 </p>
               </HeaderMenu>
             )}
@@ -1032,7 +1036,7 @@ export function TerminalDrawer({
               )}
               {dropPreview?.id === pane.sessionId && !dropPreview.deFora && (
                 <div className="felixo-pane-drop-preview" data-felixo-pane-drop={dropPreview.zone} style={ZONA_DA_PREVIA[dropPreview.zone]} aria-hidden>
-                  <span>{dropPreview.zone === 'center' ? 'Trocar de lugar' : `Dividir: ${ROTULO_DO_LADO[dropPreview.zone]}`}</span>
+                  <span>{dropPreview.zone === 'center' ? t('agentes.gaveta.trocarLugar') : t('agentes.gaveta.dividir', { lado: t(ROTULO_DO_LADO[dropPreview.zone]) })}</span>
                 </div>
               )}
             </div>
@@ -1045,7 +1049,7 @@ export function TerminalDrawer({
             style={{ left: pct(destinoDeFora.x), top: pct(destinoDeFora.y), width: pct(destinoDeFora.width), height: pct(destinoDeFora.height) }}
             aria-hidden
           >
-            <span>Gaveta inteira: {ROTULO_DO_LADO[dropPreview.zone]}</span>
+            <span>{t('agentes.gaveta.inteira', { lado: t(ROTULO_DO_LADO[dropPreview.zone]) })}</span>
           </div>
         )}
         {showDividers &&
@@ -1053,7 +1057,7 @@ export function TerminalDrawer({
             <MosaicDividerHandle
               key={divider.path || 'raiz'}
               divider={divider}
-              label={`Redimensionar entre ${titleOf(divider.before)} e ${titleOf(divider.after)}`}
+              label={t('agentes.gaveta.redimensionarEntre', { antes: titleOf(divider.before), depois: titleOf(divider.after) })}
               bodyRef={bodyRef}
               onDraft={(ratio) => setDraftSplit({ path: divider.path, ratio })}
               onCommit={(ratio) => {
@@ -1123,6 +1127,7 @@ function TerminalPane({
   onAddBeside,
   onAddEmpty,
 }: TerminalPaneProps) {
+  const { t } = useI18n()
   const {
     sessionId,
     title,
@@ -1162,7 +1167,7 @@ function TerminalPane({
   const awaitingResumeChoice = resumeBanner !== null && snapshot === undefined
   const confirmRestartOfLiveProcess = () =>
     !hasLiveProcess ||
-    window.confirm('O processo deste terminal ainda está rodando. Reiniciar mesmo assim?')
+    window.confirm(t('agentes.gaveta.reiniciarVivo'))
   const restart = () => {
     if (pendingResumeBanner) {
       // Retomada pendente: nada sobe sem a escolha, e o processo atual não é
@@ -1195,14 +1200,14 @@ function TerminalPane({
       setCopiado(true)
       window.setTimeout(() => setCopiado(false), 1500)
     } catch (error) {
-      reportActionFailure('terminal-copy', mensagemDeFalha(error, 'Não foi possível copiar.'))
+      reportActionFailure('terminal-copy', mensagemDeFalha(error, t('agentes.gaveta.falhaCopiar')))
     }
   }
   const estado = awaitingResumeChoice
     ? ({ nome: TERMINAL_RESUME_PENDING_LABEL, tom: 'aviso' } as const)
     : snapshot?.activity === 'waiting_approval'
       ? ({ nome: waitingLabel(snapshot.blockKind), tom: 'aviso' } as const)
-      : ESTADO_DO_AGENTE[snapshot?.activity ?? 'starting']
+      : { ...ESTADO_DO_AGENTE[snapshot?.activity ?? 'starting'], nome: t(ESTADO_DO_AGENTE[snapshot?.activity ?? 'starting'].nome) }
   const mountRef = useRef<HTMLDivElement>(null)
   // Já na primeira pintura: a janela deste agente pode ter sobrevivido à gaveta, e o encaixe do painel não a esvazia.
   const [detachedTerminal, setDetachedTerminal] = useState<DetachedTerminal | null>(() => janelaDoTerminal(sessionId))
@@ -1263,13 +1268,13 @@ function TerminalPane({
 
     const { text: transcript, screenOnly } = store.getTranscript(sessionId)
     if (!transcript.trim()) {
-      setHandoffError('Este terminal ainda não tem histórico para transferir.')
+      setHandoffError(t('agentes.gaveta.semHistorico'))
       return
     }
 
     setHandoffError(undefined)
     onPassResponsibility(transcript, screenOnly === true)
-  }, [onPassResponsibility, sessionId, store])
+  }, [onPassResponsibility, sessionId, store, t])
 
   // Abre o arquivo que está sendo editado aqui como um bloco "arquivo" (que
   // já sabe renderizar markdown, código e imagem), sem pedir o caminho de
@@ -1285,13 +1290,14 @@ function TerminalPane({
       shellHistory: store.getShellHistory(sessionId).text,
     })
     if (!found) {
-      setPreviewError('Não achei nenhum arquivo aberto com nano/vim neste terminal.')
+      setPreviewError(t('agentes.gaveta.semArquivoEditor'))
       return
     }
 
     setPreviewError(undefined)
     onOpenFilePreview(found.path, found.name)
   }, [
+    t,
     onOpenFilePreview,
     restartOptions?.args,
     restartOptions?.command,
@@ -1338,7 +1344,7 @@ function TerminalPane({
     if (!handle) {
       reportActionFailure(
         'terminal-window',
-        modo === 'pip' ? 'Não foi possível abrir o picture-in-picture.' : 'Não foi possível abrir a janela do terminal.',
+        modo === 'pip' ? t('agentes.gaveta.falhaPip') : t('agentes.gaveta.falhaJanela'),
       )
       return
     }
@@ -1348,8 +1354,8 @@ function TerminalPane({
   const jaDestacado = !detachedTerminal
     ? undefined
     : detachedTerminal.modo === 'pip'
-      ? 'Já está em picture-in-picture'
-      : 'Já está em outra janela'
+      ? t('agentes.gaveta.jaPip')
+      : t('agentes.gaveta.jaJanela')
   const bringBackFromWindow = () => detachedRef.current?.bringBack()
 
   // Reabre a janela que este terminal tinha na execução anterior, quando ele já
@@ -1484,10 +1490,10 @@ function TerminalPane({
             <span
               className="felixo-pane-status"
               data-tom={copiado ? 'ativo' : estado.tom}
-              title={copiado ? 'copiado' : estado.nome}
+              title={copiado ? t('agentes.estado.copiado') : estado.nome}
               aria-live="polite"
             >
-              <span className="felixo-pane-status-text">{copiado ? 'copiado' : estado.nome}</span>
+              <span className="felixo-pane-status-text">{copiado ? t('agentes.estado.copiado') : estado.nome}</span>
             </span>
             {/* Só ocupa a sobra: o assunto trunca antes de o nome do agente encolher. */}
             {snapshot?.subject && (
@@ -1511,8 +1517,8 @@ function TerminalPane({
               onClick={bringBackFromWindow}
               className="felixo-btn-icon felixo-header-btn"
               data-destaque="true"
-              aria-label="Trazer o terminal de volta"
-              title="Trazer o terminal de volta para este painel"
+              aria-label={t('agentes.gaveta.trazerDeVoltaTerminal')}
+              title={t('agentes.gaveta.trazerDeVoltaPainel')}
             >
               <CornerDownLeft size={16} />
             </button>
@@ -1525,8 +1531,8 @@ function TerminalPane({
               onClick={onToggleZoom}
               className="felixo-btn-icon felixo-header-btn"
               data-destaque="true"
-              aria-label="Voltar do zoom do painel"
-              title={`Voltar ao arranjo (${zoomKeys})`}
+              aria-label={t('agentes.gaveta.voltarZoom')}
+              title={t('agentes.gaveta.voltarArranjo', { teclas: zoomKeys })}
             >
               <ZoomOut size={16} />
             </button>
@@ -1534,16 +1540,16 @@ function TerminalPane({
           {!collapsed && (
             <HeaderMenu
               id="painel"
-              label="Mais opções do terminal"
-              menuLabel={`Opções de ${title}`}
-              title="Janela, sessão e visualização deste terminal"
+              label={t('agentes.gaveta.maisOpcoesTerminal')}
+              menuLabel={t('agentes.gaveta.opcoesDe', { titulo: title })}
+              title={t('agentes.gaveta.opcoesTerminalDica')}
               icon={<Ellipsis size={16} />}
             >
-              <HeaderMenuGroup label="Janela">
+              <HeaderMenuGroup label={t('agentes.gaveta.janela')}>
                 <HeaderMenuItem
                   icon={<AppWindow size={16} />}
-                  label="Abrir em outra janela"
-                  title="O agente continua rodando, sem reiniciar"
+                  label={t('agentes.gaveta.outraJanela')}
+                  title={t('agentes.gaveta.outraJanelaDica')}
                   shortcut={ATALHO_DE_DESTACAR}
                   unavailable={jaDestacado}
                   onSelect={() => openInWindow('janela')}
@@ -1551,31 +1557,31 @@ function TerminalPane({
                 <HeaderMenuItem
                   icon={<PictureInPicture2 size={16} />}
                   label="Picture-in-picture"
-                  title="O terminal flutua sempre no topo, mesmo com o app na bandeja"
+                  title={t('agentes.gaveta.pipDica')}
                   unavailable={jaDestacado}
                   onSelect={() => openInWindow('pip')}
                 />
                 {solo && soloHeading.windowItems}
               </HeaderMenuGroup>
-              <HeaderMenuGroup label="Sessão">
+              <HeaderMenuGroup label={t('agentes.gaveta.sessao')}>
                 <HeaderMenuItem
                   icon={<Search size={16} />}
-                  label="Buscar no terminal"
-                  title="Procura no texto que o terminal ainda guarda"
+                  label={t('agentes.gaveta.buscar')}
+                  title={t('agentes.gaveta.buscarDica')}
                   shortcut={formatShortcutKeys(window.felixo?.platform === 'darwin' ? 'Mod+F' : 'Mod+Shift+F', window.felixo?.platform ?? 'linux')}
                   unavailable={jaDestacado}
                   onSelect={() => openSearch()}
                 />
                 <HeaderMenuItem
                   icon={<Copy size={16} />}
-                  label="Copiar seleção ou tela"
-                  title="Copia o texto selecionado ou, sem seleção, a tela visível"
+                  label={t('agentes.gaveta.copiarTela')}
+                  title={t('agentes.gaveta.copiarTelaDica')}
                   onSelect={() => void copiar()}
                 />
                 <HeaderMenuItem
                   icon={<History size={16} />}
-                  label="Histórico arquivado"
-                  title="A saída inteira deste terminal, guardada em disco por 14 dias"
+                  label={t('agentes.gaveta.historico')}
+                  title={t('agentes.gaveta.historicoDica')}
                   checked={archiveOpen}
                   onSelect={() => setArchiveFor(archiveOpen ? null : sessionId)}
                 />
@@ -1584,26 +1590,26 @@ function TerminalPane({
                   <HeaderMenuItem
                     data-canvas-handoff-trigger
                     icon={<ArrowRightLeft size={16} />}
-                    label="Passar responsabilidade"
-                    title="Outro agente assume o trabalho, com o histórico desta sessão"
+                    label={t('agentes.gaveta.passar')}
+                    title={t('agentes.gaveta.passarDica')}
                     onSelect={startResponsibilityHandoff}
                   />
                 )}
                 <HeaderMenuItem
                   icon={<RotateCcw size={16} />}
-                  label="Reiniciar terminal"
+                  label={t('agentes.gaveta.reiniciarTerminal')}
                   unavailable={restartUnavailable}
                   onSelect={restart}
                 />
               </HeaderMenuGroup>
               {(solo || onOpenFilePreview || !zoomed) && (
-                <HeaderMenuGroup label="Visualização">
+                <HeaderMenuGroup label={t('agentes.gaveta.visualizacao')}>
                   {solo && soloHeading.viewItems}
                   {!solo && !zoomed && (
                     <HeaderMenuItem
                       icon={<ZoomIn size={16} />}
-                      label="Zoom do painel"
-                      title="Este painel ocupa a gaveta inteira; os outros seguem rodando"
+                      label={t('agentes.gaveta.zoom')}
+                      title={t('agentes.gaveta.zoomDica')}
                       shortcut={zoomKeys}
                       onSelect={onToggleZoom}
                     />
@@ -1613,8 +1619,8 @@ function TerminalPane({
                   {onOpenFilePreview && (
                     <HeaderMenuItem
                       icon={<Eye size={16} />}
-                      label="Ver arquivo renderizado"
-                      title="Abre ao lado, já formatado, o arquivo que está no nano ou no vim"
+                      label={t('agentes.gaveta.verRenderizado')}
+                      title={t('agentes.gaveta.verRenderizadoDica')}
                       onSelect={openRenderedPreview}
                     />
                   )}
@@ -1623,14 +1629,14 @@ function TerminalPane({
               <p className="felixo-header-menu-tip">
                 <span
                   className="block"
-                  title="Ctrl+clique (Windows/Linux), Cmd+clique (macOS) ou clique direito sobre um link: escolher entre navegador, Página Web ou copiar"
+                  title={t('agentes.gaveta.linksDica')}
                 >
-                  Links: Ctrl/⌘+clique no terminal
+                  {t('agentes.gaveta.dicaLinks')}
                 </span>
-                <span className="block">Ctrl/⌘+A: seleciona o que você digitou</span>
-                <span className="block">Shift+Enter: quebra a linha</span>
-                <span className="block">Ctrl/⌘+C: copia a seleção; sem ela, Ctrl+C interrompe</span>
-                <span className="block">Ctrl/⌘+V: cola texto ou imagem</span>
+                <span className="block">{t('agentes.gaveta.dicaSelecionar')}</span>
+                <span className="block">{t('agentes.gaveta.dicaQuebra')}</span>
+                <span className="block">{t('agentes.gaveta.dicaCopiar')}</span>
+                <span className="block">{t('agentes.gaveta.dicaColar')}</span>
               </p>
             </HeaderMenu>
           )}
@@ -1639,8 +1645,8 @@ function TerminalPane({
               type="button"
               onClick={onClosePane}
               className="felixo-btn-icon felixo-header-btn"
-              aria-label="Fechar painel"
-              title="Fechar este painel: o agente continua rodando e o cartão segue no canvas"
+              aria-label={t('agentes.gaveta.fecharPainel')}
+              title={t('agentes.gaveta.fecharPainelDica')}
             >
               <X size={16} />
             </button>
@@ -1662,7 +1668,7 @@ function TerminalPane({
       {/* Sem `role="status"`: o estado no cabeçalho já é região viva e anuncia "encerrado". */}
       {!collapsed && !isLive && !resumeBanner && (
         <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-white/4 px-3 py-2 text-xs text-zinc-300">
-          <span>Este terminal encerrou.</span>
+          <span>{t('agentes.gaveta.encerrou')}</span>
           <button
             type="button"
             onClick={() => {
@@ -1676,7 +1682,7 @@ function TerminalPane({
             title={restartUnavailable}
             className="felixo-btn shrink-0 rounded-sm bg-white/10 px-2 py-1 text-[11px] text-zinc-100 hover:bg-white/15 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
           >
-            Reiniciar
+            {t('agentes.gaveta.reiniciar')}
           </button>
         </div>
       )}
@@ -1743,7 +1749,7 @@ function TerminalPane({
       {!collapsed && hasReading && (
         <div
           role="tablist"
-          aria-label="Como mostrar este terminal"
+          aria-label={t('agentes.gaveta.comoMostrar')}
           className="felixo-segmented mx-3 mb-2 self-start text-[13px] classico:m-0 classico:flex classico:gap-1 classico:self-stretch classico:border-b classico:border-white/10 classico:px-2 classico:py-1"
           onKeyDown={(event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
@@ -1753,7 +1759,7 @@ function TerminalPane({
         >
           {[
             { id: terminalTabId, on: false, label: 'Terminal', controls: mountId },
-            { id: readingTabId, on: true, label: 'Leitura', controls: readingPanelId },
+            { id: readingTabId, on: true, label: t('agentes.gaveta.leitura'), controls: readingPanelId },
           ].map((tab) => {
             const selected = readingActive === tab.on
             return (
@@ -1769,8 +1775,8 @@ function TerminalPane({
                 data-felixo-terminal-tab={tab.on ? 'leitura' : 'terminal'}
                 title={
                   tab.on
-                    ? 'A conversa da tela como texto formatado (só leitura; o terminal segue rodando)'
-                    : 'O terminal interativo'
+                    ? t('agentes.gaveta.leituraDica')
+                    : t('agentes.gaveta.interativo')
                 }
                 className={`felixo-btn rounded-sm px-2 py-0.5 classico:text-xs ${
                   selected ? 'bg-white/10 text-zinc-100' : 'text-zinc-400 hover:bg-white/6 hover:text-zinc-200'
@@ -1816,8 +1822,8 @@ function TerminalPane({
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-(--f-core-black-surface) text-xs text-zinc-400">
             <span>
               {detachedTerminal.modo === 'pip'
-                ? 'Este terminal está em picture-in-picture.'
-                : 'Este terminal está em outra janela.'}
+                ? t('agentes.gaveta.estaPip')
+                : t('agentes.gaveta.estaJanela')}
             </span>
             {detachedTerminal.modo === 'pip' && <MotivoSemPorCima />}
             <button
@@ -1825,7 +1831,7 @@ function TerminalPane({
               onClick={bringBackFromWindow}
               className="rounded-sm border border-white/15 px-2 py-1 text-zinc-200 hover:bg-white/10"
             >
-              Trazer de volta
+              {t('agentes.gaveta.trazerDeVolta')}
             </button>
           </div>
         )}
