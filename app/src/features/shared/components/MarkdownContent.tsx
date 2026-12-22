@@ -500,12 +500,12 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
           {copied ? (
             <>
               <Check size={11} className="text-(--f-core-white-soft)" />
-              <span className="normal-case text-(--f-core-white-soft)">copiado</span>
+              <span className="normal-case text-(--f-core-white-soft)">{t('markdown.copiado')}</span>
             </>
           ) : (
             <>
               <Copy size={11} />
-              <span className="normal-case">copiar</span>
+              <span className="normal-case">{t('markdown.copiar')}</span>
             </>
           )}
         </button>
