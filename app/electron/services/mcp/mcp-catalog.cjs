@@ -274,6 +274,7 @@ function toServer(entrada, plano, launch) {
     segredos: (felixo.segredos ?? []).map((segredo) => segredo.nome),
     ferramentasQueAgemFora: felixo.ferramentasQueAgemFora,
     versao: entrada.version,
+    saude: felixo.saude,
   }
   if (felixo.transporte === 'stdio') {
     return { ...base, comando: launch.comando, args: launch.args ?? [], env: { ...fixos, ...launch.env } }

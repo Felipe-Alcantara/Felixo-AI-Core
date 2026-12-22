@@ -384,6 +384,9 @@
             "url": {
               "type": "string",
               "pattern": "^https?://[^\\s]+$"
+            },
+            "ajuda": {
+              "$ref": "#/definitions/texto"
             }
           },
           "allOf": [
