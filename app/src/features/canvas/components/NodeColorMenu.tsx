@@ -63,8 +63,9 @@ export function NodeColorMenu({ x, y, current, onSelect, onClose, onOpenWindow, 
   useEffect(() => {
     const janela = janelaDe(menuRef.current)
     const aoRolar = (event: WheelEvent) => {
-      // Sem `instanceof`: cada janela tem as suas classes.
-      if (!menuRef.current?.contains(event.target as Node | null)) onClose()
+      // Sem `instanceof`: cada janela tem as suas classes. O alvo pode ser a própria janela, que não é um nó.
+      const alvo = event.target as Node | null
+      if (!alvo?.nodeType || !menuRef.current?.contains(alvo)) onClose()
     }
     janela.addEventListener('wheel', aoRolar, { capture: true, passive: true })
     return () => janela.removeEventListener('wheel', aoRolar, true)
