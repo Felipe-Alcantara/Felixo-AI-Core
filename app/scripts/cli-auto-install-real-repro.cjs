@@ -42,6 +42,13 @@
  * `--control-regressao` é o controle negativo: apaga o binário ANTES da rodada
  * 2, então ela reinstala e o runner PRECISA terminar com o veredito
  * `regressao` (código 1). Serve para provar, no CI, que o vermelho é visível.
+ *
+ * UPGRADE REAL (`--fase`, `--user-data`, `--estado`): o ciclo é partido em duas
+ * execuções sobre o mesmo `userData`, que sobrevive entre elas. `--fase antes`
+ * roda as rodadas 1 e 2 no app antigo e grava o estado; o instalador novo passa
+ * por cima; `--fase depois` roda as rodadas 3 e 4 no app novo e julga as quatro.
+ * O controle negativo, aí, apaga o binário entre as duas (antes da rodada 3).
+ * Só em runner descartável: o ciclo instala e APAGA CLIs nesse `userData`.
  */
 
 const childProcess = require('node:child_process')
@@ -141,6 +148,9 @@ const RODADAS = Object.freeze([
   },
 ])
 
+/** No upgrade real, quais rodadas (índice em RODADAS) cada execução roda. */
+const FASES = Object.freeze({ antes: [0, 1], depois: [2, 3] })
+
 /** Quanto da saída do npm entra no relatório de uma falha. */
 const SAIDA_DA_FALHA_MAX = 1500
 
@@ -170,6 +180,11 @@ const AJUDA = `Uso: node scripts/cli-auto-install-real-repro.cjs [opções]
   --control-npm         só com --packaged; controle negativo: troca de propósito o
                         npm esperado por um fora do pacote; o veredito esperado é
                         "regressao" (código 1)
+  --fase <antes|depois> upgrade real em duas execuções: "antes" (rodadas 1 e 2, no
+                        app antigo) e "depois" (rodadas 3 e 4, no app novo)
+  --user-data <pasta>   só com --fase: o perfil que sobrevive entre as duas
+                        execuções (só em runner descartável; nunca o seu)
+  --estado <arquivo>    só com --fase: o que "antes" grava e "depois" lê
   --help                esta ajuda
 
 Códigos de saída: 0 ok · 1 regressão do ciclo · 2 infra (rede/registry) ·
@@ -180,7 +195,7 @@ Códigos de saída: 0 ok · 1 regressão do ciclo · 2 infra (rede/registry) ·
 
 /**
  * @param {string[]} argv
- * @returns {{ cli: string, report: string | null, summary: string | null, controlRegression: boolean, packaged: string | null, controlNpm: boolean, help: boolean }}
+ * @returns {{ cli: string, report: string | null, summary: string | null, controlRegression: boolean, packaged: string | null, controlNpm: boolean, fase: 'antes' | 'depois' | null, userData: string | null, estado: string | null, help: boolean }}
  */
 function parseArgs(argv) {
   const args = {
@@ -190,6 +205,9 @@ function parseArgs(argv) {
     controlRegression: false,
     packaged: null,
     controlNpm: false,
+    fase: null,
+    userData: null,
+    estado: null,
     help: false,
   }
   const valorDe = (indice, nome) => {
@@ -206,8 +224,16 @@ function parseArgs(argv) {
     else if (arg === '--control-regressao') args.controlRegression = true
     else if (arg === '--packaged') args.packaged = valorDe(i++, arg)
     else if (arg === '--control-npm') args.controlNpm = true
+    else if (arg === '--fase') args.fase = valorDe(i++, arg)
+    else if (arg === '--user-data') args.userData = valorDe(i++, arg)
+    else if (arg === '--estado') args.estado = valorDe(i++, arg)
     else if (arg === '--help' || arg === '-h') args.help = true
     else throw new Error(`opção desconhecida: ${arg}`)
+  }
+
+  if (args.fase || args.userData || args.estado) {
+    if (!Object.hasOwn(FASES, args.fase ?? '')) throw new Error('--fase precisa ser "antes" ou "depois"')
+    if (!args.userData || !args.estado) throw new Error('--fase precisa de --user-data e --estado')
   }
 
   return args
@@ -485,12 +511,14 @@ function deleteManagedBinary(layout, cli, fileSystem) {
 // O ciclo
 
 /**
- * Roda as 4 rodadas e devolve o que foi observado, sem julgar.
+ * Roda as 4 rodadas (ou as duas de uma fase) e devolve o que foi observado, sem julgar.
  *
  * @param {object} options
  * @param {string} options.cliId
  * @param {string} options.userData - Pasta de estado descartável.
  * @param {boolean} [options.controlRegression]
+ * @param {'antes' | 'depois' | null} [options.fase] - Upgrade real: só as rodadas desta execução.
+ * @param {string | null} [options.versaoDoApp] - A versão real do app instalado, no lugar da de mentira.
  * @param {Function} [options.installPackage] - Injetável (padrão: o instalador real).
  * @param {Function} [options.resolveLatestPackage] - Injetável (padrão: o registry real).
  * @param {{ npmCliPath: string, nodeExecutable: string } | null} [options.runtimeEsperado] - No app instalado: o npm e o Node que a instalação precisa usar.
@@ -505,6 +533,8 @@ async function runCycle({
   cliId,
   userData,
   controlRegression = false,
+  fase = null,
+  versaoDoApp = null,
   installPackage = installManagedPackage,
   resolveLatestPackage = resolveLatestManagedPackage,
   runtimeEsperado = null,
@@ -524,19 +554,25 @@ async function runCycle({
   const latest = createLatestPinner(resolveLatestPackage)
   const { registerCliAutoInstallHandlers } = loadCliAutoInstall(cliId)
   const rodadas = []
+  const indices = FASES[fase] ?? [...RODADAS.keys()]
+  // O controle perde o binário antes de uma rodada que não devia reinstalar: a 2 ou,
+  // na fase "depois", a 3 (a primeira no app novo, logo depois do upgrade).
+  const rodadaDoControle = fase === 'depois' ? 2 : 1
 
   for (const [indice, spec] of RODADAS.entries()) {
+    if (!indices.includes(indice)) continue
     // A rodada 4 é, por desenho, a que perde o binário. O controle faz o mesmo
-    // com a rodada 2, que então reinstala: o runner precisa acusar isso.
-    if (spec.esperado === 'reinstala' || (controlRegression && indice === 1)) {
+    // com a rodada do controle, que então reinstala: o runner precisa acusar isso.
+    if (spec.esperado === 'reinstala' || (controlRegression && indice === rodadaDoControle)) {
       deleteManagedBinary(layout, cli, fileSystem)
     }
+    const appVersion = versaoDoApp ?? spec.appVersion
 
     log(`\n=== ${spec.titulo} ===`)
     recorder.startRound()
     const service = registerCliAutoInstallHandlers(() => null, {
       appPaths,
-      appVersion: spec.appVersion,
+      appVersion,
       isPackaged: true,
       platformName,
       arch,
@@ -555,7 +591,7 @@ async function runCycle({
     const rodada = {
       chave: spec.chave,
       titulo: spec.titulo,
-      appVersion: spec.appVersion,
+      appVersion,
       esperado: spec.esperado,
       executada: true,
       estado: status.state,
@@ -721,7 +757,7 @@ function concluir(problemas) {
 // Relatório
 
 const FRASE_DO_VEREDITO = Object.freeze({
-  [VEREDITOS.OK]: 'OK: o ciclo se comportou como esperado nas 4 rodadas.',
+  [VEREDITOS.OK]: 'OK: o ciclo se comportou como esperado em todas as rodadas executadas.',
   [VEREDITOS.REGRESSAO]:
     'REGRESSÃO DO CICLO: o Felixo reinstalou quando não devia, ou não reinstalou quando devia. É defeito do Felixo, não da rede.',
   [VEREDITOS.INFRA]:
@@ -798,6 +834,15 @@ function formatSummary(relatorio) {
     )
   }
 
+  if (relatorio.empacotado?.versaoAnterior) {
+    const app = relatorio.empacotado
+    linhas.push(
+      `Upgrade real entre dois instaladores: rodadas 1 e 2 no app ${app.versaoAnterior}, o instalador do ${app.versaoDoApp} ` +
+        'por cima, na mesma pasta, e rodadas 3 e 4 no app novo, sobre o mesmo `userData`.',
+      '',
+    )
+  }
+
   if (relatorio.controleDoNpm) {
     linhas.push(
       '> Execução de CONTROLE do caminho do npm: o npm esperado foi trocado de propósito por um fora do pacote. ' +
@@ -853,6 +898,19 @@ function formatSummary(relatorio) {
 
 // ---------------------------------------------------------------------------
 // Execução
+
+/**
+ * Fase "depois": lê o que a fase "antes" gravou. Precisa ser da mesma CLI e de OUTRA versão do
+ * app; com a mesma versão o instalador novo não trocou o app e o "upgrade" não provaria nada.
+ */
+function lerFaseAnterior(arquivo, { cli, versaoDoApp }) {
+  const anterior = JSON.parse(fs.readFileSync(arquivo, 'utf8'))
+  if (anterior.cli !== cli) throw new Error(`o estado é da CLI "${anterior.cli}", não de "${cli}"`)
+  if (versaoDoApp && anterior.versaoDoApp === versaoDoApp) {
+    throw new Error(`o app continua na versão ${versaoDoApp}: o instalador novo não substituiu o antigo`)
+  }
+  return anterior
+}
 
 /**
  * Esta máquina (ou o runner) pode ter CLIs oficiais instaladas de verdade, e
@@ -972,10 +1030,35 @@ async function main(argv = process.argv.slice(2)) {
   }
 
   console.log(`[repro] CLI: ${args.cli} | plataforma: ${process.platform} | node: ${process.version}`)
-  const userData = makeTempDir()
+  let anterior = null
+  if (args.fase === 'depois') {
+    try {
+      anterior = lerFaseAnterior(args.estado, { cli: args.cli, versaoDoApp: empacotado?.versaoDoApp })
+    } catch (error) {
+      console.error(`[repro] sem a fase "antes" não há upgrade a julgar: ${error.message}`)
+      return EXIT.ERRO_DO_RUNNER
+    }
+    if (empacotado) empacotado.versaoAnterior = anterior.versaoDoApp
+  }
+
+  // No upgrade real o userData vem de fora e sobrevive: é ele que o instalador novo não pode apagar.
+  const userData = args.userData ? path.resolve(args.userData) : makeTempDir()
   const fakeHome = makeTempDir()
   isolateEnvironmentForThisProcessOnly(fakeHome, userData, process.env, cli)
-  console.log('[repro] userData e HOME/APPDATA isolados em pastas descartáveis')
+  console.log(`[repro] HOME/APPDATA isolados; userData ${args.userData ? 'mantido entre as fases' : 'descartável'}`)
+
+  // Um perfil que já tem a CLI não é o deste ciclo, que apaga binários: pode ser o de alguém.
+  if (args.fase === 'antes' && hasManagedBinary({ layout: getManagedCliLayout({ userData }), cli, fileSystem: fs })) {
+    console.error('[repro] o --user-data já tem essa CLI: a fase "antes" exige um perfil novo.')
+    removeTreeSync(fakeHome)
+    return EXIT.ERRO_DO_RUNNER
+  }
+
+  // O `latest` de cada pacote é fixado; no upgrade real vai no estado, senão uma publicação da CLI
+  // entre as duas fases faria o app novo atualizar com razão e o runner acusar regressão.
+  const consultas = { ...anterior?.consultas }
+  const resolveLatestPackage = async (opcoes) =>
+    (consultas[opcoes.npmPackage] ??= await resolveLatestManagedPackage(opcoes))
 
   const inicio = performance.now()
   let relatorio
@@ -984,9 +1067,14 @@ async function main(argv = process.argv.slice(2)) {
       cliId: args.cli,
       userData,
       controlRegression: args.controlRegression,
+      fase: args.fase,
+      versaoDoApp: args.fase ? empacotado?.versaoDoApp : null,
+      resolveLatestPackage,
       runtimeEsperado,
       log: (linha) => console.log(linha),
     })
+    // As rodadas 1 e 2 rodaram no app antigo: o veredito e o relatório são das quatro.
+    if (anterior) ciclo.rodadas = [...anterior.rodadas, ...ciclo.rodadas]
     relatorio = buildReport({
       ciclo,
       avaliacao: evaluateCycle(ciclo),
@@ -1010,8 +1098,18 @@ async function main(argv = process.argv.slice(2)) {
       controlNpm: args.controlNpm,
     })
   } finally {
-    removeTreeSync(userData)
+    if (!args.userData) removeTreeSync(userData)
     removeTreeSync(fakeHome)
+  }
+
+  if (args.fase === 'antes' && relatorio.codigoDeSaida === EXIT.OK) {
+    const estado = {
+      cli: args.cli,
+      versaoDoApp: empacotado?.versaoDoApp ?? null,
+      consultas,
+      rodadas: relatorio.rodadas.filter((rodada) => rodada.executada),
+    }
+    fs.writeFileSync(args.estado, `${JSON.stringify(estado, null, 2)}\n`)
   }
 
   if (args.report) fs.writeFileSync(args.report, `${JSON.stringify(relatorio, null, 2)}\n`)
@@ -1048,6 +1146,7 @@ module.exports = {
   formatSummary,
   isolateEnvironmentForThisProcessOnly,
   launchPackaged,
+  lerFaseAnterior,
   loadCliAutoInstall,
   main,
   parseArgs,
