@@ -273,7 +273,7 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
                   </div>
                 </div>
               ) : desenho ? (
-                <DiagramaDesenho desenho={desenho} />
+                <DiagramaDesenho desenho={desenho} selecionado={selected} />
               ) : textoDesenhado === null ? (
                 <p role="status" className="flex flex-1 items-center justify-center gap-2 bg-(--f-surface-panel) text-xs text-(--f-core-secondary)">
                   <Loader2 size={14} className="animate-spin" aria-hidden /> Desenhando…
