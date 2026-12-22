@@ -471,6 +471,13 @@
     --felixo-notice-bottom: calc(var(--felixo-statusbar-height) + 0.375rem);
   }
 
+  /* Inspector no puck: a pilha nascia por cima dele. Até 480px o puck fica no alto. */
+  @media (min-width: 481px) {
+    body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed) > .felixo-notice-stack {
+      --felixo-notice-bottom: 9.125rem;
+    }
+  }
+
   /* Inspector recolhido: o Mini Map (até 150px, a 46px do fundo) vai para o canto, e a pilha sobe acima dele. */
   body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.felixo-canvas-minimap) > .felixo-notice-stack {
     --felixo-notice-bottom: 12.875rem;
