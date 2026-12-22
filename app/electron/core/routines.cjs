@@ -10,6 +10,7 @@
  */
 
 const { nextRunAt } = require('../services/agent-schedule.cjs')
+const { createRecipes, validarParametros } = require('../services/system-recipes/recipes.cjs')
 
 const PASTA_WINDOWS = 'Felixo AI Core'
 const PREFIXO_MAC = 'com.felixo.rotina.'
@@ -17,7 +18,12 @@ const PREFIXO_LINUX = 'felixo-rotina-'
 const ID_ROTINA = /^r-[a-z0-9]{8}$/
 const NOME_MAX = 80
 
-const ACOES = ['abrir-programa', 'atalho']
+const ACOES = ['abrir-programa', 'atalho', 'ajuste']
+/** Frase de cada ajuste de `felixo sistema` que uma rotina pode repetir. */
+const FRASES_DE_AJUSTE = {
+  tema: ({ modo }) => `Mudar o tema para ${modo}`,
+  inicializacao: ({ programa, estado }) => `${estado === 'ligado' ? 'Ligar' : 'Desligar'} "${programa}" no que abre com o Windows`,
+}
 const QUANDO = ['diaria', 'semanal', 'uma-vez', 'ao-entrar']
 /** Mesma ordem de `Date#getDay` e do `Weekday` do launchd. */
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -52,20 +58,31 @@ function instanteLocal(data, hora) {
 /**
  * Valida o que veio de fora (linha de comando, pedido em disco, arquivo).
  *
- * @returns {{ nome: string, acao: string, atalho?: string, quando: string, hora?: string, dia?: number, data?: string }}
+ * @returns {{ nome: string, acao: string, atalho?: string, receita?: string, params?: object, quando: string, hora?: string, dia?: number, data?: string }}
  */
-function normalizeRoutine(entrada, agora = Date.now()) {
+function normalizeRoutine(entrada, agora = Date.now(), receitas = createRecipes()) {
   const nome = textoCurto(entrada?.nome, `Informe o nome da rotina com --nome="..." (até ${NOME_MAX} caracteres).`)
   const acao = texto(entrada?.acao)
   if (!ACOES.includes(acao)) {
     throw new Error(
-      `Ação de rotina não reconhecida: "${acao}". Aceitas: abrir-programa (a pessoa escolhe o programa ao confirmar) e atalho (atalho do macOS).`,
+      `Ação de rotina não reconhecida: "${acao}". Aceitas: abrir-programa (a pessoa escolhe o programa ao confirmar), atalho (atalho do macOS) e ajuste (um ajuste de "felixo sistema").`,
     )
   }
   const rotina = { nome, acao }
   if (acao === 'atalho') {
     rotina.atalho = textoCurto(entrada.atalho, 'Informe o atalho do macOS com --atalho="nome".')
     if (rotina.atalho.startsWith('-')) throw new Error('O nome do atalho não pode começar com hífen.')
+  }
+  if (acao === 'ajuste') {
+    const receita = receitas.find((item) => item.id === texto(entrada.receita) && item.nivel === 'ajuste')
+    if (!receita) {
+      const aceitas = receitas.filter((item) => item.nivel === 'ajuste').map((item) => item.id)
+      throw new Error(
+        aceitas.length ? `Informe --receita=${aceitas.join(' ou --receita=')}.` : 'Este computador ainda não tem ajuste que uma rotina possa repetir.',
+      )
+    }
+    rotina.receita = receita.id
+    rotina.params = validarParametros(receita, entrada.params)
   }
 
   const quando = texto(entrada?.quando)
@@ -90,9 +107,11 @@ function describeRoutine(rotina) {
   const oque =
     rotina.acao === 'atalho'
       ? `Rodar o atalho "${rotina.atalho}"`
-      : rotina.programa
-        ? `Abrir ${rotina.programa}`
-        : 'Abrir um programa que você escolhe ao confirmar'
+      : rotina.acao === 'ajuste'
+        ? (FRASES_DE_AJUSTE[rotina.receita]?.(rotina.params ?? {}) ?? `Ajuste "${rotina.receita}"`)
+        : rotina.programa
+          ? `Abrir ${rotina.programa}`
+          : 'Abrir um programa que você escolhe ao confirmar'
   const quando = {
     diaria: `Todo dia às ${rotina.hora}`,
     semanal: `${rotina.dia % 6 === 0 ? 'Todo' : 'Toda'} ${DIAS[rotina.dia]} às ${rotina.hora}`,

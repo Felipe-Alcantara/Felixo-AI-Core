@@ -76,6 +76,23 @@ test('rotina: recusar não cria, e fechar o diálogo de arquivo deixa o pedido e
   assert.equal(chamadas.length, 0)
 })
 
+test('felixo rotina propor de ajuste: o cartão diz a mudança e o aceite não abre diálogo de arquivo', async (t) => {
+  const { cli, chamar, chamadas } = montar(t, { escolha: { canceled: true, filePaths: [] } })
+  const propor = (modo) => cli('rotina', 'propor', '--nome=Noite', '--acao=ajuste', '--receita=tema', `--modo=${modo}`, '--quando=diaria', '--hora=19:00')
+
+  const recusada = await propor('roxo')
+  assert.equal(recusada.codigo, 2)
+  if (process.platform === 'darwin') return assert.match(recusada.erro, /ainda não tem ajuste/)
+  assert.match(recusada.erro, /--modo=claro/)
+
+  assert.equal((await propor('escuro')).codigo, 0)
+  const [{ id, detalhes }] = (await chamar('canvas:list-routine-requests')).requests
+  assert.ok(detalhes.includes('O que faz: Mudar o tema para escuro.'))
+  assert.ok(detalhes.some((linha) => linha.includes('desfazer')))
+  assert.deepEqual(await chamar('canvas:decide-routine-request', { id, aceitar: true }), { ok: true })
+  assert.deepEqual(chamadas[0][1].params, { modo: 'escuro' })
+})
+
 test('felixo rotina: ação fora da lista é recusada, e remover também espera o clique', async (t) => {
   const { cli, chamar, chamadas, arquivoRotinas } = montar(t)
 

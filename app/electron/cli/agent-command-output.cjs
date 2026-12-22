@@ -318,14 +318,16 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
 
   felixo rotina propor --nome="..." --acao=abrir-programa --quando=<quando> [--hora=HH:MM]
   felixo rotina propor --nome="..." --acao=atalho --atalho="..." --quando=<quando> ...
+  felixo rotina propor --nome="..." --acao=ajuste --receita=tema --modo=escuro --quando=<quando> ...
   felixo rotina listar [--json]
   felixo rotina remover <id>
       Rotinas do sistema (Agendador de Tarefas, launchd, systemd) criadas pelo
       app. <quando> é diaria (--hora), semanal (--dia=sexta --hora), uma-vez
-      (--data=AAAA-MM-DD --hora) ou ao-entrar. Só estas duas ações existem: não
+      (--data=AAAA-MM-DD --hora) ou ao-entrar. Só estas três ações existem: não
       há comando livre nem limpeza de temporários. Em abrir-programa a pessoa
-      escolhe o programa ao confirmar; atalho só no macOS. Criar e remover
-      NUNCA acontecem sozinhos. Não use schtasks, crontab nem launchctl: o app
+      escolhe o programa ao confirmar; atalho só no macOS; ajuste repete um dos
+      ajustes de "felixo sistema listar", com os mesmos parâmetros. Criar e
+      remover NUNCA acontecem sozinhos. Não use schtasks, crontab nem launchctl: o app
       não ficaria sabendo da rotina.
 
   felixo sistema listar

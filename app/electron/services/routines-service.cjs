@@ -51,6 +51,8 @@ function createRoutineService({
   configDir,
   openPath,
   isPackaged,
+  // Serviço das receitas de `felixo sistema`: a rotina de ajuste aplica por ele, com histórico e desfazer.
+  ajustes,
   platform = process.platform,
   env = process.env,
   exe = executavelDaRotina({ platform, env }),
@@ -198,7 +200,7 @@ function createRoutineService({
     if (motivo) throw new Error(motivo)
     const rotina = {
       id: newId(),
-      ...normalizeRoutine(definicao, now()),
+      ...normalizeRoutine(definicao, now(), ajustes?.listar()),
       origem,
       criadaEm: new Date(now()).toISOString(),
       pausada: false,
@@ -208,6 +210,9 @@ function createRoutineService({
         throw new Error('Escolha o programa que a rotina vai abrir.')
       }
       rotina.programa = programa
+    } else if (rotina.acao === 'ajuste') {
+      // Recusa agora o que só falharia na hora marcada (programa que não está na lista, sistema sem o ajuste).
+      await ajustes.planejar(rotina.receita, rotina.params)
     } else {
       if (platform !== 'darwin') throw new Error('Atalhos só existem no macOS.')
       const { stdout } = await run('shortcuts', ['list'])
@@ -272,6 +277,8 @@ function createRoutineService({
     try {
       if (rotina.acao === 'atalho') {
         await run('shortcuts', ['run', rotina.atalho])
+      } else if (rotina.acao === 'ajuste') {
+        await ajustes.aplicar(rotina.receita, rotina.params, { origem: `rotina ${rotina.nome}` })
       } else {
         if (!fs.existsSync(rotina.programa)) throw new Error(`O programa não está mais em ${rotina.programa}.`)
         const erro = await openPath(rotina.programa)

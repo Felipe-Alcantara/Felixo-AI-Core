@@ -481,7 +481,12 @@ if (devUserDataOverride) {
 }
 
 const createAppRoutineService = (configDir) =>
-  createRoutineService({ configDir, isPackaged: app.isPackaged, openPath: (target) => shell.openPath(target) })
+  createRoutineService({
+    configDir,
+    isPackaged: app.isPackaged,
+    openPath: (target) => shell.openPath(target),
+    ajustes: createSystemRecipeService({ userData: app.getPath('userData') }),
+  })
 
 // `--rotina=<id>`: o agendador do sistema chamou o app. Faz a ação e sai, sem janela, sem a trava de instância
 // única (o app pode estar aberto), sem GPU e com os dados do Chromium numa pasta à parte.

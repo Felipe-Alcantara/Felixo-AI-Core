@@ -41,6 +41,7 @@ function registerRoutineIpcHandlers({ getMainWindow, appPaths, service, dependen
         ...(criar && descricao
           ? [descricao.ate, 'Roda mesmo com o app fechado. Você vê e desliga em Configurações, Geral, Rotinas.']
           : []),
+        ...(criar && rotina?.acao === 'ajuste' ? ['Cada mudança fica em Configurações, Geral, Ajustes do sistema, para desfazer.'] : []),
       ],
       aceitar: criar ? 'Criar' : 'Remover',
     }
