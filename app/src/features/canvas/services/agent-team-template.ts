@@ -1,14 +1,18 @@
 import type { Edge } from '@xyflow/react'
 import type { FrameColor } from '../types'
 import type { NewTerminalOptions } from './new-terminal-options'
+import { moduleAgentPreset, type AgentModule } from './agent-module'
+import { buildAgentArgs, getAgent, type EffortLevel } from './agent-launch-options'
+import { CHAIN_ACCOUNT_VALUE, type AgentLaunchPreferences } from './agent-launch-preferences'
+import { receivesMcp } from './agent-preset'
+import { needsLaunchStep } from './preset-launch'
 import { COLLABORATION_GUIDANCE, COLLABORATION_TITLE } from './agent-collaboration-links'
 import { quotePromptPath } from './prompt-paths'
 
 /**
- * Template de time de agentes: um coordenador, dois
- * produtores e um checador, já ligados pelo handoff. A estrutura se repete em
- * todo time: um coordenador, um plano compartilhado, entregas definidas e
- * agentes que conferem o trabalho uns dos outros.
+ * Times de agentes, já ligados pelo handoff. O padrão do menu é um coordenador,
+ * dois produtores e um checador; um módulo (`.fxmodule`) traz o próprio time em
+ * `presets` e `team.links`. Todo time tem um plano compartilhado.
  *
  * Módulo puro: só monta as opções dos terminais e as ligações. Quem cria os
  * blocos e grava as ligações é o canvas.
@@ -69,7 +73,7 @@ export const TEAM_PLAN_CONTENT = `# Plano do time
 `
 
 export type TeamLaunch = {
-  /** Um terminal por papel, na ordem de `TEAM_ROLES`. */
+  /** Um terminal por papel. */
   options: NewTerminalOptions[]
   /** Entregas: pares [de, para] de índices em `options`. */
   links: [number, number][]
@@ -85,13 +89,14 @@ export function buildTeamLaunch(base: NewTerminalOptions): TeamLaunch {
   const links = TEAM_ROLES.flatMap((role, from) =>
     role.handsOffTo.map((to): [number, number] => [from, to]),
   )
+  const names = TEAM_ROLES.map((role) => role.name)
   const options = TEAM_ROLES.map(
     (role, index): NewTerminalOptions => ({
       ...shared,
       label: role.name,
       preset: {
         name: role.name,
-        contextPrompt: [role.prompt, collaborationNotice(index, links), preset?.contextPrompt]
+        contextPrompt: [role.prompt, collaborationNotice(index, links, names), preset?.contextPrompt]
           .filter(Boolean)
           .join('\n\n'),
         skillIds: preset?.skillIds ?? [],
@@ -102,17 +107,79 @@ export function buildTeamLaunch(base: NewTerminalOptions): TeamLaunch {
   return { options, links }
 }
 
+export type ModuleTeamLaunch = { ok: true; team: TeamLaunch } | { ok: false; message: string }
+
+/**
+ * Time de um módulo: um terminal por preset citado em `team.links`, cada um com a CLI, o modelo e o
+ * contexto do próprio preset. `cwd`, a conta de cada CLI e a sessão do GitHub são os do último agente
+ * aberto. O app não acrescenta instrução de papel: o que cada um faz (inclusive `felixo revisao`) vem
+ * no contexto do preset.
+ */
+// shortcut: usa o preset como veio no arquivo (sem as pastas nem as edições da pessoa); ligar aos presets
+// instalados quando um módulo com time pedir pasta.
+export function buildModuleTeamLaunch(module: AgentModule, saved: AgentLaunchPreferences, cwd?: string): ModuleTeamLaunch {
+  const wanted = module.team?.links ?? []
+  // Preset fora das ligações continua avulso, fora do time.
+  const members = [...new Set(wanted.flat())].sort((a, b) => a - b)
+  if (!members.length) return { ok: false, message: 'Este módulo não traz um time.' }
+  const links = wanted
+    .filter(([from, to], index) => wanted.findIndex(([a, b]) => a === from && b === to) === index)
+    .map(([from, to]): [number, number] => [members.indexOf(from), members.indexOf(to)])
+  const names = members.map((member) => module.presets[member].name)
+
+  const options: NewTerminalOptions[] = []
+  for (const [index, member] of members.entries()) {
+    const preset = moduleAgentPreset(module.presets[member], `module:${module.id}:${member}`)
+    const agent = getAgent(preset.agentId)
+    if (!agent) return { ok: false, message: `O preset "${preset.name}" pede uma CLI que este app não abre.` }
+    const accountId = saved.accountByProvider?.[agent.id]?.accountId
+    // A cadeia exige prévia e ticket por abertura, e quem a escolheu nunca cai no Login do sistema.
+    if (accountId === CHAIN_ACCOUNT_VALUE) {
+      return {
+        ok: false,
+        message: `A conta lembrada do ${agent.label} é a "Automática (cadeia)", que o time não confirma. Abra um agente dele com uma conta fixa e tente de novo.`,
+      }
+    }
+    options.push({
+      command: agent.command,
+      args:
+        buildAgentArgs({
+          agentId: agent.id,
+          model: preset.model || undefined,
+          effort: (preset.effort || undefined) as EffortLevel | undefined,
+          fast: preset.fast,
+          yolo: false,
+        }) ?? undefined,
+      providerId: agent.id,
+      cwd,
+      label: preset.name,
+      ...(accountId ? { accountId } : {}),
+      ...(saved.githubSessionChoice ? { githubSessionChoice: saved.githubSessionChoice } : {}),
+      preset: {
+        id: preset.id,
+        name: preset.name,
+        contextPrompt: [preset.contextPrompt, collaborationNotice(index, links, names)].filter(Boolean).join('\n\n'),
+        skillIds: preset.skillIds,
+        ...(preset.color ? { color: preset.color } : {}),
+      },
+      ...(needsLaunchStep(preset) ? { presetSource: preset } : {}),
+      ...(preset.mcpIds.length && receivesMcp(agent.id) ? { mcpIds: preset.mcpIds } : {}),
+      ...(preset.execution?.confirmRisky ? { confirmRisky: true } : {}),
+    })
+  }
+  return { ok: true, team: { options, links } }
+}
+
 /** O aviso da ligação vai no contexto de largada, sem Enter: enviado, o time sairia executando sozinho. */
-function collaborationNotice(index: number, links: readonly [number, number][]): string {
-  const partners = links.flatMap(([from, to]) =>
-    from === index ? [TEAM_ROLES[to].name] : to === index ? [TEAM_ROLES[from].name] : [],
-  )
-  return [COLLABORATION_TITLE, `Você está ligado no canvas a: ${partners.join(', ')}.`, ...COLLABORATION_GUIDANCE].join('\n')
+function collaborationNotice(index: number, links: readonly [number, number][], names: readonly string[]): string {
+  const partners = new Set(links.flatMap(([from, to]) => (from === index ? [to] : to === index ? [from] : [])))
+  const list = [...partners].map((partner) => names[partner]).join(', ')
+  return [COLLABORATION_TITLE, `Você está ligado no canvas a: ${list}.`, ...COLLABORATION_GUIDANCE].join('\n')
 }
 
 /** Cita o plano no contexto de cada agente; vale mesmo com o padrão de qualidade desligado. */
 export function withTeamPlan(options: readonly NewTerminalOptions[], planPath: string): NewTerminalOptions[] {
-  const line = `Plano compartilhado do time: ${quotePromptPath(planPath)}. É nele que vão o plano, as entregas e os bloqueios. Os quatro escrevem no mesmo arquivo: releia antes de editar e mude só a sua parte.`
+  const line = `Plano compartilhado do time: ${quotePromptPath(planPath)}. É nele que vão o plano, as entregas e os bloqueios. O time todo escreve no mesmo arquivo: releia antes de editar e mude só a sua parte.`
   return options.map((item) =>
     item.preset
       ? { ...item, preset: { ...item.preset, contextPrompt: `${item.preset.contextPrompt}\n\n${line}` } }

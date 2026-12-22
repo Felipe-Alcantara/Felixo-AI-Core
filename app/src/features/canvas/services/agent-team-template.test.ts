@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { buildTeamEdges, buildTeamLaunch, withTeamPlan } from './agent-team-template'
+import { parseModuleFile, type AgentModule } from './agent-module'
+import { readAgentLaunchPreferences } from './agent-launch-preferences'
+import { buildModuleTeamLaunch, buildTeamEdges, buildTeamLaunch, withTeamPlan } from './agent-team-template'
+
+function moduloComTime(): AgentModule {
+  const preset = (name: string, agentId: string, extra: object = {}) => ({
+    role: 'agente', name, agentId, yolo: false, contextPrompt: `Contexto de ${name}.`, ...extra,
+  })
+  const parsed = parseModuleFile(
+    JSON.stringify({
+      format: 'felixo-module', version: 1, id: 'dupla', name: 'Dupla', description: 'x', areas: ['programacao'],
+      moduleVersion: '1.0.0', minAppVersion: '0.1.0', author: 'x', license: 'MIT',
+      presets: [
+        preset('Avulso', 'claude'),
+        preset('Autor', 'codex', { role: 'produtor', color: 'sky', model: 'gpt-x' }),
+        preset('Revisor', 'claude', { role: 'checador', mcpIds: ['notion'], execution: { confirmRisky: true } }),
+      ],
+      team: { links: [[1, 2], [1, 2]] },
+      requirements: {}, cost: { text: 'x' }, permissions: {},
+    }),
+    { skillIds: new Set<string>(), promptIds: new Set<string>() },
+  )
+  if (!parsed.ok) throw new Error(parsed.message)
+  return parsed.module
+}
 
 describe('agent-team-template', () => {
   it('cria coordenador, dois produtores e checador com a configuração escolhida', () => {
@@ -45,6 +69,32 @@ describe('agent-team-template', () => {
 
     expect(edges.map((edge) => `${edge.source}>${edge.target}`)).toEqual(['a>b', 'plano>a', 'plano>b', 'plano>c', 'plano>d'])
     expect(new Set(edges.map((edge) => edge.id)).size).toBe(edges.length)
+  })
+
+  it('abre o time de um módulo: um preset por papel, só os ligados, na pasta e na conta do último agente', () => {
+    const saved = { ...readAgentLaunchPreferences(), accountByProvider: { codex: { accountId: 'conta-codex' } } }
+    const built = buildModuleTeamLaunch(moduloComTime(), saved, 'proj')
+    if (!built.ok) throw new Error(built.message)
+    const { options, links } = built.team
+
+    expect(options.map((item) => [item.label, item.command, item.cwd, item.accountId])).toEqual([
+      ['Autor', 'codex', 'proj', 'conta-codex'],
+      ['Revisor', 'claude', 'proj', undefined],
+    ])
+    expect(links).toEqual([[0, 1]])
+    expect(options[0].args).toEqual(['--model', 'gpt-x'])
+    expect(options[0].preset?.color).toBe('sky')
+    expect(options[0].preset?.contextPrompt).toContain('Contexto de Autor.')
+    expect(options[0].preset?.contextPrompt).toContain('Você está ligado no canvas a: Revisor.')
+    expect(options[1].preset?.contextPrompt).toContain('Você está ligado no canvas a: Autor.')
+    expect(options[1]).toMatchObject({ mcpIds: ['notion'], confirmRisky: true, presetSource: { name: 'Revisor', yolo: false } })
+    expect(options[0]).not.toHaveProperty('presetSource')
+  })
+
+  it('não abre o time de módulo quando a conta lembrada é a cadeia, em vez de cair no login do sistema', () => {
+    const saved = { ...readAgentLaunchPreferences(), accountByProvider: { claude: { accountId: '@cadeia' } } }
+
+    expect(buildModuleTeamLaunch(moduloComTime(), saved)).toMatchObject({ ok: false, message: expect.stringContaining('cadeia') })
   })
 
   it('o time inteiro herda a sessão do GitHub escolhida', () => {

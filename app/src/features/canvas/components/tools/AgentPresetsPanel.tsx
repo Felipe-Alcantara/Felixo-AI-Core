@@ -54,6 +54,8 @@ type Props = {
   toolsMenuOpen?: boolean
   /** Abre um agente com o preset, pelo mesmo caminho do botão "Agente". */
   onOpenPreset: (preset: AgentPreset) => void
+  /** Abre o time de um módulo instalado; devolve o motivo quando não dá. */
+  onOpenTeam: (module: AgentModule) => string | null
 }
 
 const ROTULO = 'felixo-field-label'
@@ -67,7 +69,7 @@ const NATIVE_AGENTS = AGENTS.filter((agent) => !agent.isLauncher)
  * importar `.fxpreset`). Preset nativo não se edita — duplica-se. O mesmo Importar recebe um módulo
  * `.fxmodule`, que só é instalado depois da confirmação.
  */
-export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Props) {
+export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset, onOpenTeam }: Props) {
   const { presets, save, duplicate, remove, importFromText, installModule, error, clearError } = useAgentPresets()
   const { modules, remember, forget } = useInstalledModules()
   const appVersion = useAppVersion()
@@ -607,7 +609,15 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
             ))}
           </ul>
 
-          <InstalledModules modules={modules} onExport={(module) => void handleExportModule(module)} onRemove={handleRemoveModule} />
+          <InstalledModules
+            modules={modules}
+            onOpenTeam={(module) => {
+              const refusal = onOpenTeam(module)
+              if (refusal) flash('error', refusal)
+            }}
+            onExport={(module) => void handleExportModule(module)}
+            onRemove={handleRemoveModule}
+          />
         </>
       )}
     </CanvasPanel>

@@ -6,6 +6,7 @@
 // ferramenta é a única ação que justifica baixar e executar seu código.
 import { Component, Suspense, type ReactNode } from 'react'
 import type { AgentPreset } from '../services/agent-preset'
+import type { AgentModule } from '../services/agent-module'
 import type { Node } from '@xyflow/react'
 import type { CanvasTool } from './tools/CanvasToolsMenu'
 import { CanvasPanel } from './tools/CanvasPanel'
@@ -55,6 +56,7 @@ type CanvasToolPanelsProps = {
   /** Abre um terminal no canvas (o "Abrir terminal da conta" do painel de Limites). */
   onAddTerminal: (options: NewTerminalOptions) => void
   onOpenPreset: (preset: AgentPreset) => void
+  onOpenModuleTeam: (module: AgentModule) => string | null
   onProjectsChanged: () => void
   /** Unregisters a folder from the shared projects list — nothing leaves disk. */
   onRemoveFolder: (projectId: string) => Promise<boolean>
@@ -183,6 +185,7 @@ export function CanvasToolPanels({
   onAddDiagram,
   onAddTerminal,
   onOpenPreset,
+  onOpenModuleTeam,
   onProjectsChanged,
   onRemoveFolder,
   onRunFile,
@@ -304,7 +307,14 @@ export function CanvasToolPanels({
       case 'qaLogger':
         return <LazyQaLoggerPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
       case 'agentPresets':
-        return <LazyAgentPresetsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} onOpenPreset={onOpenPreset} />
+        return (
+          <LazyAgentPresetsPanel
+            onClose={closeActiveTool}
+            toolsMenuOpen={toolsMenuOpen}
+            onOpenPreset={onOpenPreset}
+            onOpenTeam={onOpenModuleTeam}
+          />
+        )
       case 'shortcuts':
         return <LazyShortcutsPanel onClose={closeActiveTool} toolsMenuOpen={toolsMenuOpen} />
       case 'androidDevice':

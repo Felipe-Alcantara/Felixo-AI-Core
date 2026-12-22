@@ -11,7 +11,7 @@ describe('importar preset (tela)', () => {
     window.felixo = {
       agentPresets: { list: vi.fn(async () => ({ ok: true, presets: [] })), save, delete: vi.fn() },
     } as unknown as typeof window.felixo
-    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} />)
+    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} onOpenTeam={() => null} />)
 
     const conteudo = JSON.stringify({
       format: 'felixo-agent-preset',
@@ -51,8 +51,8 @@ describe('importar módulo (tela)', () => {
     } as unknown as typeof window.felixo
     return spies
   }
-  const importar = async (arquivo: object) => {
-    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} />)
+  const importar = async (arquivo: object, onOpenTeam: (module: { id: string }) => string | null = () => null) => {
+    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} onOpenTeam={onOpenTeam} />)
     await act(async () => {
       fireEvent.change(screen.getByLabelText('Importar preset ou módulo'), { target: { files: [arquivo] } })
     })
@@ -94,6 +94,21 @@ describe('importar módulo (tela)', () => {
     expect(JSON.parse(content)).toMatchObject({ id: 'meu-modulo', presets: [{ name: 'Um' }, { name: 'Dois' }] })
   })
 
+  it('módulo com time ganha "Abrir time", e a recusa aparece na faixa', async () => {
+    const onOpenTeam = vi.fn((module: { id: string }) => (module.id ? 'Escolha uma conta fixa.' : null))
+    ponte(async (saved) => ({ ok: true, preset: saved }))
+    await importar(arquivoDe({ team: { links: [[0, 1]] } }), onOpenTeam)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Instalar módulo' }))
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir time' }))
+    })
+
+    expect(onOpenTeam).toHaveBeenCalledWith(expect.objectContaining({ id: 'meu-modulo', team: { links: [[0, 1]] } }))
+    expect(screen.getByRole('status').textContent).toBe('Escolha uma conta fixa.')
+  })
+
   it('módulo recusado mostra o motivo, sem confirmação e sem gravar', async () => {
     const spies = ponte(async (saved) => ({ ok: true, preset: saved }))
     await importar(arquivoDe({ version: 2 }))
@@ -127,7 +142,7 @@ describe('pastas do preset (tela)', () => {
       },
       fetchAll: { pickRoots: vi.fn(async () => ({ ok: true, paths: ['/srv/fotos'] })) },
     } as unknown as typeof window.felixo
-    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} />)
+    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} onOpenTeam={() => null} />)
     const conteudo = JSON.stringify({
       format: 'felixo-agent-preset',
       version: 2,
@@ -154,7 +169,7 @@ describe('pastas do preset (tela)', () => {
     window.felixo = {
       agentPresets: { list: vi.fn(async () => ({ ok: true, presets: [preset] })), save: vi.fn(), delete: vi.fn() },
     } as unknown as typeof window.felixo
-    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} />)
+    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} onOpenTeam={() => null} />)
 
     const linha = (await screen.findByText('Solto')).closest('li') as HTMLElement
     expect(within(linha).getByText('Com Yolo, a lista de pastas não protege nada.')).toBeTruthy()
@@ -171,7 +186,7 @@ describe('prompts que o arquivo do preset não leva (tela)', () => {
       automations: { list: vi.fn(async () => ({ ok: true, automations })) },
       files: { saveTextFile: vi.fn(async () => ({ ok: true })) },
     } as unknown as typeof window.felixo
-    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} />)
+    render(<AgentPresetsPanel onClose={() => {}} onOpenPreset={() => {}} onOpenTeam={() => null} />)
   }
 
   it('ao exportar, diz quais prompts mandar junto', async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Download, PackagePlus, Trash2 } from 'lucide-react'
+import { Download, PackagePlus, Trash2, Users } from 'lucide-react'
 import { useMcpServers } from '../../hooks/useMcpServers'
 import { moduleMcpServers, moduleUrls, type AgentModule } from '../../services/agent-module'
 import { getAgent, type AgentId } from '../../services/agent-launch-options'
@@ -153,13 +153,15 @@ export function ModuleInstallReview({
   )
 }
 
-/** Os módulos instalados, para exportar o arquivo de novo ou tirar da lista. */
+/** Os módulos instalados: abrir o time, exportar o arquivo de novo ou tirar da lista. */
 export function InstalledModules({
   modules,
+  onOpenTeam,
   onExport,
   onRemove,
 }: {
   modules: AgentModule[]
+  onOpenTeam: (module: AgentModule) => void
   onExport: (module: AgentModule) => void
   onRemove: (module: AgentModule) => void
 }) {
@@ -168,7 +170,8 @@ export function InstalledModules({
     <section aria-label="Módulos instalados" className="mt-4">
       <h3 className="felixo-field-label">Módulos instalados</h3>
       <p className="mb-2 text-[11px] text-zinc-500">
-        Exportar grava o arquivo como foi instalado; o que você mudou nos presets não entra.
+        Abrir time e Exportar usam o arquivo como foi instalado; o que você mudou nos presets não entra. O time
+        abre na pasta e nas contas do último agente que você abriu.
       </p>
       <ul className="space-y-2">
         {modules.map((module) => (
@@ -178,6 +181,15 @@ export function InstalledModules({
               Versão {module.moduleVersion} · {module.author} · {module.presets.length} preset(s)
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {module.team?.links.length ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenTeam(module)}
+                  className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]"
+                >
+                  <Users size={11} aria-hidden /> Abrir time
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => onExport(module)}

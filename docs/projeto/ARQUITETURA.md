@@ -771,6 +771,14 @@ do módulo (nunca sobrescreve; se um falhar, os já criados são desfeitos) e o
 arquivo no `localStorage` (`useInstalledModules`), de onde é exportado de novo.
 MCP não é instalado, e o `template` é guardado sem ser aberto.
 
+Módulo com `team.links` ganha "Abrir time" na lista de instalados:
+`buildModuleTeamLaunch` (`agent-team-template.ts`) cria um terminal por preset
+ligado, com a CLI, o modelo e o contexto do próprio preset, na pasta, na conta de
+cada CLI e na sessão do GitHub do último agente aberto, e `openAgentTeam` liga
+tudo ao bloco de plano, como no time de código do menu. O app não acrescenta
+instrução de papel: o que cada um faz (inclusive `felixo revisao`) vem no
+contexto do preset.
+
 ## Perfis do navegador interno
 
 Cada bloco Pagina Web tem um perfil, e cada perfil e uma particao propria do

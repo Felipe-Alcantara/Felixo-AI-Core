@@ -10,7 +10,7 @@ type TeamCanvas = {
   addEdges: (edges: Edge[]) => void
 }
 
-/** Abre o time: os quatro terminais, o bloco de plano e as ligações entre eles. */
+/** Abre o time: os terminais, o bloco de plano e as ligações entre eles. */
 export async function openAgentTeam(team: TeamLaunch, canvas: TeamCanvas): Promise<void> {
   const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
   // O caminho vai no contexto antes de os agentes subirem; o arquivo só é gravado depois

@@ -1,6 +1,6 @@
 # Módulos de agente
 
-Status: **formato v1 implementado** (seção 3): validação, exportação e importação de `.fxmodule` com confirmação (`app/src/features/canvas/services/agent-module.ts`). O resto é proposta: pilotos, time aberto a partir do módulo, `template` aplicado ao canvas, limite de `writesTo` e catálogo. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
+Status: **formato v1 implementado** (seção 3): validação, exportação e importação de `.fxmodule` com confirmação (`app/src/features/canvas/services/agent-module.ts`), e o time do módulo abre pela lista de instalados ("Abrir time"). O resto é proposta: pilotos, `template` aplicado ao canvas, limite de `writesTo` e catálogo. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
 Base medida: `main` em `34ffba5c`, em 25/11/2026.
 
 Legenda, usada em todo o texto:
@@ -35,7 +35,7 @@ Caminhos relativos a `app/`, exceto onde indicado.
 | Preset de agente, formato `felixo-agent-preset` v1 | `src/features/canvas/services/agent-preset.ts:20-22` (formato), `:70` (validação), `:128` (saída), `:145` (entrada) | [CÓDIGO] | quem é o agente: CLI, modelo, esforço, fast, yolo, contexto, skills, cor |
 | Presets salvos pela pessoa | `electron/services/storage/agent-presets-repository.cjs`; tela `src/features/canvas/components/tools/AgentPresetsPanel.tsx`; nome `.fxpreset` em `src/features/canvas/services/agent-preset-editor.ts:66` | [CÓDIGO] | editar, duplicar e trocar arquivo |
 | Presets nativos (4) | `src/features/canvas/services/agent-preset.ts` (`NATIVE_PRESETS`): Tasks do Notion (codex), Escritor de tasks (claude), Revisor de PR (claude), Depurador (claude) | [CÓDIGO] | agentes prontos; não se editam, duplica-se |
-| Time de 4 papéis | `src/features/canvas/services/agent-team-template.ts:26-51` (papéis e prompts), `:64-83` (monta os terminais e as ligações); acionado em `src/features/canvas/components/TerminalMenu.tsx:175` | [CÓDIGO], fixo no código, sem arquivo | template de time. Os papéis são genéricos (entregável, critério de aceite), não de programação |
+| Time de 4 papéis | `src/features/canvas/services/agent-team-template.ts` (`TEAM_ROLES`, `buildTeamLaunch`; o time de módulo sai de `buildModuleTeamLaunch`); acionado em `src/features/canvas/components/TerminalMenu.tsx` (`openTeam`) | [CÓDIGO]; o padrão do menu é fixo no código, o de módulo vem do arquivo | template de time. Os papéis são genéricos (entregável, critério de aceite), não de programação |
 | Revisão produtor × checador | `electron/cli/review-command.cjs` (`felixo revisao enviar, pendentes, ler, aprovar, recusar`); `electron/services/agent-review-store.cjs`; painel `src/features/canvas/components/AgentReviewsPanel.tsx` | [CÓDIGO] | o resultado só sai depois da aprovação do checador; o terminal que enviou não aprova nem recusa a própria revisão; depois de 3 recusas seguidas, a pessoa libera uma nova rodada no canvas |
 | Catálogo de prompts (21) | `src/features/shared/data/automations.ts:6` | [CÓDIGO] | o que pedir. 12 são de código e 9 são gerais (pelos títulos, contagem feita aqui) |
 | Escopos de prompt (7) | `electron/services/storage/automation-scopes.json`: chat, code, docs, git, notion, planning, security | [CÓDIGO] | categoria. Escopo novo exige migração do SQLite (o próprio arquivo avisa) |
@@ -77,7 +77,7 @@ Arquivo JSON com `format: "felixo-module"` e `version: 1`. Importar recusa vers�
 | `author`, `license` | sim | nome de exibição; identificador SPDX | `LICENSE` é MIT; decisão de licença (seção 7) |
 | `publisher`, `signature` | só no catálogo | opcionais em módulo local e obrigatórios em módulo do catálogo. `publisher` identifica quem publicou; `signature` assina o arquivo e é conferida antes de instalar. Formato e algoritmo ainda não definidos | [PROPOSTA]; decisão do catálogo (seção 7) |
 | `presets` | sim (um ou mais) | presets no formato portátil: sem `id`, `cwd` e `native`; cada um com `role` (`agente`, `coordenador`, `produtor` ou `checador`) | a saída já omite `id`, `cwd` e `native` (`agent-preset.ts:128-130`) |
-| `team` | não | `links`: pares de índices em `presets` que dizem quem entrega a quem | generaliza `handsOffTo` (`agent-team-template.ts:19`, `:79-81`) |
+| `team` | não | `links`: pares de índices em `presets` que dizem quem entrega a quem; o time são os presets citados neles | generaliza `handsOffTo` (`agent-team-template.ts:19`, `:79-81`) |
 | `prompts` | não | lista de ids do catálogo (`default-…`) | o texto já está no app; v1 não aceita prompt novo |
 | `skills` | não | os ids vêm dentro de `presets[].skillIds`, só do catálogo do app | `skillIds` (`agent-preset.ts:52`) |
 | `mcpServers` | não | lista de `{ "id", "required" }` apontando para o registro | `mcp-registry.cjs`; sem instalação automática na v1 |
@@ -195,11 +195,11 @@ Só fichas. Nenhum piloto está implementado.
 **C. Programação em time, área `programacao`**
 
 - Presets: Revisor de PR, Depurador e os quatro papéis do time (`role`: `coordenador`, `produtor`, `produtor`, `checador`).
-- `team.links`: `[[0,1],[0,2],[1,3],[2,3]]`, igual a `agent-team-template.ts:79-81`.
+- `team.links`: `[[0,1],[0,2],[1,3],[2,3]]`, iguais às do time do menu; por isso os quatro papéis vêm primeiro em `presets`.
 - Prompts: `default-plan-feature`, `default-code-review`.
 - Skills: `builtin-revisar-pull-request`, `builtin-depurar-causa-raiz`, `builtin-escrever-testes-que-valem`.
 - Requisitos e custo: CLI (padrão `claude`) e uma pasta de repositório local; o custo é a conta da CLI.
-- Falta construir: o campo `team` no lugar do time fixo em código (`agent-team-template.ts:26-51`). É o único piloto que pede mudança de código.
+- Código pronto: "Abrir time" abre o `team` do módulo (um preset por papel); o time do menu não mudou. Falta escrever o `.fxmodule`. O app não acrescenta instrução de papel: o uso de `felixo revisao` vai no `contextPrompt` de cada preset.
 - Critério de aceite: instalar, abrir o time (4 terminais e 4 ligações) e fechar um ciclo de `felixo revisao` com uma recusa e uma aprovação.
 
 O terceiro candidato da task de origem, configuração de sistemas, não entra: depende de `terminal.run_allowlisted`, que está só planejado.
@@ -220,7 +220,7 @@ O terceiro candidato da task de origem, configuração de sistemas, não entra: 
 - **Custo:** declarado antes de instalar. Quem paga é a conta de quem usa.
 - **Licença e Windows:** o AI Core e os módulos curados seguem MIT (`LICENSE`). Módulo de terceiro escolhe a própria licença, não é relicenciado pelo projeto e não entra no instalador do app (este último ponto, a confirmar na frente do catálogo). A assinatura gratuita do instalador pelo SignPath exige que nenhum componente seja proprietário nem haja licença comercial dupla (`docs/guias/GUIA-ASSINATURA-DE-RELEASE.md`): conferir na release.
 - **n8n:** módulo de n8n só depois da task de desenho da integração, que trata da licença Sustainable Use. O texto da licença citado na task de origem (lido em 15/10/2026) não foi reverificado aqui.
-- **Conteúdo interno:** o catálogo de 95 papéis de agente, segundo a task correspondente no Notion, vem de um plano interno e não está no repositório. Módulos públicos não trazem esse material. O comentário de `src/features/canvas/services/agent-team-template.ts:6` cita o nome desse plano: candidato a limpeza.
+- **Conteúdo interno:** o catálogo de 95 papéis de agente, segundo a task correspondente no Notion, vem de um plano interno e não está no repositório. Módulos públicos não trazem esse material.
 
 ## 7. Decisões de 25/11/2026
 

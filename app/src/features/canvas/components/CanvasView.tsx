@@ -180,7 +180,8 @@ import { judgeCanvasRemoval } from '../services/canvas-removal-guard'
 import { CanvasProfilerBoundary } from '../services/canvas-performance-profiler.tsx'
 import { announceAgentCollaboration } from '../services/agent-collaboration-links'
 import { openAgentTeam } from '../services/agent-team-open'
-import { TEAM_PLAN_LABEL, type TeamLaunch } from '../services/agent-team-template'
+import { buildModuleTeamLaunch, TEAM_PLAN_LABEL, type TeamLaunch } from '../services/agent-team-template'
+import type { AgentModule } from '../services/agent-module'
 import { writeCanvasFile } from '../services/canvas-file-create'
 import { readAgentLaunchPreferences } from '../services/agent-launch-preferences'
 import { useOrchestrationQueue } from '../hooks/useOrchestrationQueue'
@@ -2809,6 +2810,17 @@ function CanvasInner({
       }),
     [addTerminalNodes, persistNode, setEdges, setNodes, visibleCanvasBounds],
   )
+  // "Abrir time" de um módulo instalado: devolve o motivo quando não dá para abrir.
+  const openModuleTeam = useCallback(
+    (module: AgentModule): string | null => {
+      const saved = readAgentLaunchPreferences()
+      const built = buildModuleTeamLaunch(module, saved, projects.find((item) => item.id === saved.projectId)?.path)
+      if (!built.ok) return built.message
+      void addTeamNodes(built.team)
+      return null
+    },
+    [addTeamNodes, projects],
+  )
 
   const organizeCanvasBlocks = useMatrixArrange({
     edges,
@@ -3186,6 +3198,7 @@ function CanvasInner({
           ) : (
             <CanvasToolPanels
               onOpenPreset={openPresetAgent}
+              onOpenModuleTeam={openModuleTeam}
               activeTool={tool}
               openRequest={toolOpenRequest}
               toolsMenuOpen={sidebarCollapsed}

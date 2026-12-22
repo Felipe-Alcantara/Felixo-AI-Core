@@ -1143,7 +1143,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       normal: 'Abaixo da lista de presets, "Módulos instalados" com versão, autor e número de presets; some sem nenhum',
       pending: 'Depois de Importar um .fxmodule válido, a confirmação toma o lugar da lista, com o foco no nome: custo, requisitos, permissões, presets com a instrução, skills, MCPs, prompts, time e endereços citados',
       error: 'Arquivo recusado (versão, skill desconhecida, Yolo, caminho, segredo): faixa vermelha do painel com o motivo, sem confirmação e sem gravar',
-      success: 'Faixa verde: módulo instalado, exportado ou tirado da lista',
+      success: 'Faixa verde: módulo instalado, exportado ou tirado da lista; no time, os terminais nascem no canvas, ligados e com o plano',
       disabled: 'Instalar módulo e Cancelar ficam desabilitados enquanto os presets são gravados',
     },
     controls: [
@@ -1160,6 +1160,12 @@ export const agentToolSurfaces: InventoryElement[] = [
         effect: 'Fecha a confirmação sem gravar nada',
         failure: 'sem falha própria',
         disabledWhen: 'instalação em andamento',
+      },
+      {
+        locator: '<Users size={11} aria-hidden /> Abrir time',
+        kind: 'button',
+        effect: 'Só em módulo com team.links: buildModuleTeamLaunch cria um terminal por preset ligado (CLI, modelo, contexto, skills, MCPs e cor do próprio preset, Yolo desligado), na pasta, na conta de cada CLI e na sessão do GitHub do último agente aberto; openAgentTeam liga-os entre si e ao bloco "Plano do time"',
+        failure: 'Conta lembrada "Automática (cadeia)": faixa vermelha e nada abre; preset com entradas ou ferramentas exigidas passa antes pelo diálogo de abertura, e cancelar um deixa os outros sem ligação',
       },
       {
         locator: '<Download size={11} aria-hidden /> Exportar módulo',
@@ -1181,9 +1187,10 @@ export const agentToolSurfaces: InventoryElement[] = [
       'arquivo .fxmodule onde a pessoa escolher, ao exportar',
     ],
     ipc: ['canvas:list-available-skills', 'files:save-text', 'mcp:list'],
-    dependsOn: ['agent-module (parseModuleFile, serializeModule)', 'useInstalledModules', 'useAgentPresets.installModule', 'useMcpServers'],
+    dependsOn: ['agent-module (parseModuleFile, serializeModule)', 'useInstalledModules', 'useAgentPresets.installModule', 'useMcpServers', 'agent-team-template (buildModuleTeamLaunch)'],
     tests: [
       { file: 'src/features/canvas/services/agent-module.test.ts' },
+      { file: 'src/features/canvas/services/agent-team-template.test.ts' },
       { file: 'src/features/canvas/components/tools/AgentPresetsPanel.test.tsx' },
     ],
     gaps: [],
