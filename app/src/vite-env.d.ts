@@ -1317,6 +1317,8 @@ declare global {
       }
       /** Comandos das janelas destacadas (abertas pelo window.open do renderer). */
       auxWindows?: {
+        /** Arrasto de uma destacada: onde soltar para encaixá-la (px da principal); null quando acaba. */
+        onDockHint?: (callback: (dica: import('./features/shared/janelas/AlvoDeEncaixe').DicaDeEncaixe | null) => void) => () => void
         capabilities: () => Promise<{ onTop: boolean; motivo: string }>
         setOnTop: (id: string, onTop: boolean) => Promise<boolean>
         focus: (id: string) => Promise<boolean>

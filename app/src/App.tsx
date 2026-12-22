@@ -8,6 +8,7 @@ import { AgentBrowserRequestCard } from './features/canvas/components/AgentBrows
 import { AgentQuestionDialog } from './features/canvas/components/AgentQuestionDialog'
 import { AgentWebpageActCard } from './features/canvas/components/AgentWebpageActCard'
 import { AgentWebpageInspectCard } from './features/canvas/components/AgentWebpageInspectCard'
+import { AlvoDeEncaixe } from './features/shared/janelas/AlvoDeEncaixe'
 import { LinkChooserHost } from './features/shared/links/LinkChooserHost'
 import { SettingsDialogHost } from './features/settings/SettingsDialogHost'
 
@@ -96,6 +97,8 @@ function App() {
           {/* Pergunta de agente (`felixo perguntar`): quem perguntou está bloqueado,
               então ela aparece nas duas telas. */}
           <AgentQuestionDialog />
+          {/* Onde soltar uma janela destacada para encaixá-la de volta. */}
+          <AlvoDeEncaixe />
           {/* Configurações: diálogo por cima das duas telas, aberto por `openSettings`. */}
           <SettingsDialogHost />
         </div>

@@ -551,6 +551,12 @@ contextBridge.exposeInMainWorld('felixo', {
     fullScreen: (id, valor) => ipcRenderer.invoke('aux-window:full-screen', id, valor),
     listScreens: () => ipcRenderer.invoke('screens:list'),
     showMain: () => ipcRenderer.invoke('aux-window:show-main'),
+    // Enquanto uma destacada é arrastada: onde soltar para encaixar de volta (null quando o arrasto acaba).
+    onDockHint: (callback) => {
+      const handler = (_event, dica) => callback(dica)
+      ipcRenderer.on('aux-window:dock-hint', handler)
+      return () => ipcRenderer.removeListener('aux-window:dock-hint', handler)
+    },
   },
   // Ferramentas que um preset exige: a interface manda ids; comando e instalação moram no processo principal.
   agentTools: {

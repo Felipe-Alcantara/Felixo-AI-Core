@@ -382,6 +382,87 @@ test('a tela do canvas segue o monitor para onde a pessoa a arrastou, em cada si
   }
 })
 
+// Principal com conteúdo em (0, 50) de 1200 px: o alvo vai de x 420 a 779 e de y 90 a 185.
+const NO_ALVO = { x: 600, y: 120 }
+const PERTO_DO_ALVO = { x: 600, y: 200 }
+
+function arrastavel(opcoes = {}) {
+  const base = montar(opcoes)
+  const cursor = { atual: PERTO_DO_ALVO }
+  base.tela.getCursorScreenPoint = () => cursor.atual
+  const dicas = []
+  Object.assign(base.principal, { visivel: true, isVisible() { return this.visivel }, isMinimized: () => false, getContentBounds: () => ({ x: 0, y: 50, width: 1200, height: 700 }), show() {}, focus() {} })
+  base.principal.webContents.send = (canal, dica) => dicas.push(dica)
+  base.gerenciador.attachTo(base.principal)
+  const abrir = (id = 's-nota') => {
+    const janela = janelaFalsa()
+    Object.assign(janela, { titulo: 'Nota', opacidade: 1, getTitle() { return this.titulo }, setTitle(t) { this.titulo = t }, setOpacity(v) { this.opacidade = v } })
+    base.gerenciador.onDidCreateWindow(janela, { frameName: `felixo-aux-${id}` })
+    return janela
+  }
+  // Como o Windows: um 'will-move' por passo (o último já no lugar de soltar) e um 'moved' ao fim.
+  const arrastar = (janela, caminho, { cancelar = false } = {}) => {
+    const inicio = janela.getBounds()
+    for (const ponto of caminho) {
+      cursor.atual = ponto
+      janela.emit('will-move')
+      janela.setBounds({ ...inicio, x: ponto.x, y: ponto.y })
+    }
+    if (cancelar) janela.setBounds(inicio)
+    janela.emit('moved')
+  }
+  return { ...base, abrir, arrastar, cursor, dicas }
+}
+
+test('arrastar uma destacada até o alvo da principal e soltar fecha a janela, que assim volta ao app', () => {
+  const { abrir, arrastar, cursor, dicas } = arrastavel()
+  const janela = abrir()
+  cursor.atual = PERTO_DO_ALVO
+  janela.emit('will-move')
+  assert.equal(dicas.at(-1).sobre, false, 'o alvo aparece assim que o arrasto começa')
+  assert.deepEqual(dicas.at(-1), { left: 420, top: 40, width: 360, height: 96, sobre: false })
+  cursor.atual = NO_ALVO
+  janela.emit('will-move')
+  assert.equal(dicas.at(-1).sobre, true)
+  assert.equal(janela.opacidade, 0.6)
+  assert.equal(janela.titulo, 'Solte para encaixar de volta no app')
+  arrastar(janela, [NO_ALVO])
+  assert.equal(janela.closed, true)
+  assert.equal(dicas.at(-1), null)
+})
+
+test('encaixar não dispara por mover perto, passar por cima, ajeitar sem sair do alvo ou cancelar com Esc', () => {
+  const { abrir, arrastar, dicas } = arrastavel()
+  for (const [caso, caminho, opcoes] of [
+    ['solta perto', [NO_ALVO, PERTO_DO_ALVO]],
+    ['pega já em cima do alvo e só ajeita', [NO_ALVO, { x: 610, y: 125 }]],
+    ['Esc no meio do arrasto', [PERTO_DO_ALVO, NO_ALVO], { cancelar: true }],
+  ]) {
+    const janela = abrir()
+    arrastar(janela, caminho, opcoes)
+    assert.equal(janela.closed, false, caso)
+    assert.equal(janela.opacidade, 1, caso)
+    assert.equal(janela.titulo, 'Nota', caso)
+    assert.equal(dicas.at(-1), null, caso)
+  }
+})
+
+test('encaixar por arrasto: não vale para tela do canvas, fora do Windows nem com a principal escondida', () => {
+  for (const [caso, opcoes, id, visivel] of [
+    ['tela do canvas', {}, 's-screen-2-abc', true],
+    ['macOS', { platformName: 'darwin' }, 's-nota', true],
+    ['Linux', { platformName: 'linux' }, 's-nota', true],
+    ['principal na bandeja', {}, 's-nota', false],
+  ]) {
+    const { abrir, arrastar, principal, dicas } = arrastavel(opcoes)
+    principal.visivel = visivel
+    const janela = abrir(id)
+    arrastar(janela, [PERTO_DO_ALVO, NO_ALVO])
+    assert.equal(janela.closed, false, caso)
+    assert.deepEqual(dicas, [], caso)
+  }
+})
+
 test('aux-window:full-screen só mexe na tela do canvas pedida', () => {
   const ctx = montar({ platformName: 'linux' })
   const handlers = new Map()
