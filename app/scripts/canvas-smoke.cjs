@@ -32,6 +32,8 @@
  * automática e limite ambíguo) fica em `canvas-smoke-dialogos.cjs` (sessão P,
  * com a CLI roteirizada).
  *
+ * A troca antecipada por limiar de uso fica em `canvas-smoke-contas.cjs` (sessão Q).
+ *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
  * mexendo numa delas; sem a variável, rodam todas (é o que a CI faz).
  * `FELIXO_SMOKE_PACKAGED=<executável>` dirige o binário empacotado (por
@@ -2564,6 +2566,14 @@ const SESSIONS = [
       capturar: (nome) => page.screenshot({ path: visualOutputPath(`conversas-${nome}.png`) }),
       timeoutMs: 30_000,
     }),
+  },
+  {
+    // A troca antecipada por limiar, com a medição do rollout do Codex e da status line do Claude.
+    letter: 'Q',
+    failureName: 'canvas-smoke-failure-limiar',
+    summary: 'troca antecipada por limiar (N1–N7)',
+    env: CONTAS_SESSION_ENV,
+    run: (page) => criarSessaoDaCadeia({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: ONBOARDING_TIMEOUT_MS }).executarLimiar(),
   },
 ]
 
