@@ -1,5 +1,6 @@
 import type { CanvasNotification } from './canvas-notifications'
 import type { SessionSnapshot } from './terminal-session-store'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Categorias de notificação e a cor de cada uma. A COR mora no CSS
@@ -17,9 +18,16 @@ export const NOTIFICATION_CATEGORY_PRIORITY: readonly NotificationCategory[] = [
 ]
 
 export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> = {
-  'needs-response': 'Precisa de resposta',
-  finished: 'Terminou',
-  failed: 'Falhou',
+  // Getters: o idioma pode trocar com o app aberto.
+  get 'needs-response'() {
+    return translate('agentes.categoria.resposta')
+  },
+  get finished() {
+    return translate('agentes.categoria.terminou')
+  },
+  get failed() {
+    return translate('agentes.categoria.falhou')
+  },
 }
 
 export function notificationCategory(snapshot: SessionSnapshot): NotificationCategory {

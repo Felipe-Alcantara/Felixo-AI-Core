@@ -10,6 +10,7 @@ import { PANE_DRAG_TYPE } from './pane-drag'
 import { registrarLugarNaMesa } from './bloco-na-mesa'
 import { HeaderMenu, HeaderMenuGroup, HeaderMenuItem } from './TerminalHeaderMenu'
 import { MAX_DRAWER_PANES } from './terminal-drawer-panes'
+import { useI18n } from '../../i18n/useI18n'
 
 /** O que o "+" oferece; `kind` é o tipo do bloco (ausente nos agentes). */
 export type AddablePane = { id: string; title: string; kind?: string }
@@ -45,22 +46,23 @@ export function AddBesideMenu({
   /** O "+" de um painel vazio: o escolhido ocupa este painel, sem dividir. */
   fill?: boolean
 }) {
+  const { t } = useI18n()
   const sorted = [...items].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
   const groups = [
-    { label: 'Agentes', items: sorted.filter((item) => !item.kind) },
-    { label: 'Outros blocos', items: sorted.filter((item) => item.kind) },
+    { label: t('agentes.mesa.grupoAgentes'), items: sorted.filter((item) => !item.kind) },
+    { label: t('agentes.mesa.grupoOutros'), items: sorted.filter((item) => item.kind) },
   ].filter((group) => group.items.length > 0)
   return (
     <HeaderMenu
       id={fill ? 'encher' : 'dividir'}
-      label={fill ? 'Pôr um bloco neste painel' : 'Abrir outro bloco ao lado deste'}
-      menuLabel={fill ? 'Blocos para pôr neste painel' : 'Blocos para abrir ao lado'}
-      title={fill ? 'Pôr um bloco do canvas neste painel' : 'Dividir este painel: abrir outro bloco ao lado (mosaico)'}
+      label={fill ? t('agentes.mesa.porNeste') : t('agentes.mesa.abrirAoLado')}
+      menuLabel={fill ? t('agentes.mesa.blocosPor') : t('agentes.mesa.blocosAbrir')}
+      title={fill ? t('agentes.mesa.porDica') : t('agentes.mesa.dividirDica')}
       icon={<SquarePlus size={16} />}
     >
       {groups.length === 0 && (
         <p className="px-2 py-1.5 text-xs leading-relaxed text-zinc-400">
-          Todos os blocos do canvas já estão aqui. Crie outro pela barra lateral.
+          {t('agentes.mesa.todosAqui')}
         </p>
       )}
       {groups.map((group) => (
@@ -70,19 +72,19 @@ export function AddBesideMenu({
               key={item.id}
               data-felixo-add-beside-option
               label={item.title}
-              title={fill ? `Pôr ${item.title} neste painel` : `Abrir ${item.title} ao lado deste painel`}
+              title={t(fill ? 'agentes.mesa.porItem' : 'agentes.mesa.abrirItem', { titulo: item.title })}
               onSelect={() => onPick(item.id)}
             />
           ))}
         </HeaderMenuGroup>
       ))}
       {onPickEmpty && (
-        <HeaderMenuGroup label="Espaço">
+        <HeaderMenuGroup label={t('agentes.mesa.espaco')}>
           <HeaderMenuItem
             data-felixo-add-empty-option
-            label="Painel vazio"
-            title="Reserva um espaço ao lado deste painel"
-            unavailable={full ? `A mesa já tem ${MAX_DRAWER_PANES} painéis` : undefined}
+            label={t('agentes.mesa.painelVazio')}
+            title={t('agentes.mesa.reserva')}
+            unavailable={full ? t('agentes.mesa.cheia', { total: MAX_DRAWER_PANES }) : undefined}
             onSelect={onPickEmpty}
           />
         </HeaderMenuGroup>
@@ -146,6 +148,7 @@ export function MesaPane({
   onAddEmpty,
   onFill,
 }: MesaPaneProps) {
+  const { t } = useI18n()
   const paneRef = useRef<HTMLDivElement>(null)
   const ownTitleId = useId()
   const titleId = solo ? soloHeading.id : ownTitleId
@@ -202,7 +205,7 @@ export function MesaPane({
     <div
       ref={paneRef}
       role={solo ? undefined : 'group'}
-      aria-label={solo ? undefined : empty ? title : `${kind ?? 'Bloco'} ${title}`}
+      aria-label={solo ? undefined : empty ? title : `${kind ?? t('agentes.mesa.bloco')} ${title}`}
       tabIndex={-1}
       data-felixo-mesa-pane={id}
       data-felixo-pane-focused={focused ? 'true' : 'false'}
@@ -248,8 +251,8 @@ export function MesaPane({
               onClick={onToggleZoom}
               className="felixo-btn-icon felixo-header-btn"
               data-destaque="true"
-              aria-label="Voltar do zoom do painel"
-              title={`Voltar ao arranjo (${zoomKeys})`}
+              aria-label={t('agentes.gaveta.voltarZoom')}
+              title={t('agentes.gaveta.voltarArranjo', { teclas: zoomKeys })}
             >
               <ZoomOut size={16} />
             </button>
@@ -257,20 +260,20 @@ export function MesaPane({
           {!collapsed && (solo || !zoomed) && (
             <HeaderMenu
               id="painel"
-              label="Mais opções do painel"
-              menuLabel={`Opções de ${title}`}
-              title="Janela e visualização deste painel"
+              label={t('agentes.mesa.maisOpcoes')}
+              menuLabel={t('agentes.gaveta.opcoesDe', { titulo: title })}
+              title={t('agentes.mesa.janelaDica')}
               icon={<Ellipsis size={16} />}
             >
-              {solo && <HeaderMenuGroup label="Janela">{soloHeading.windowItems}</HeaderMenuGroup>}
-              <HeaderMenuGroup label="Visualização">
+              {solo && <HeaderMenuGroup label={t('agentes.gaveta.janela')}>{soloHeading.windowItems}</HeaderMenuGroup>}
+              <HeaderMenuGroup label={t('agentes.gaveta.visualizacao')}>
                 {solo ? (
                   soloHeading.viewItems
                 ) : (
                   <HeaderMenuItem
                     icon={<ZoomIn size={16} />}
-                    label="Zoom do painel"
-                    title="Este painel ocupa a gaveta inteira; os outros seguem abertos"
+                    label={t('agentes.gaveta.zoom')}
+                    title={t('agentes.mesa.zoomDica')}
                     shortcut={zoomKeys}
                     onSelect={onToggleZoom}
                   />
@@ -283,8 +286,8 @@ export function MesaPane({
               type="button"
               onClick={onClosePane}
               className="felixo-btn-icon felixo-header-btn"
-              aria-label="Fechar painel"
-              title={empty ? 'Fechar este painel vazio: o vizinho fica com o espaço' : 'Tirar da mesa: o conteúdo volta para o cartão no canvas'}
+              aria-label={t('agentes.gaveta.fecharPainel')}
+              title={empty ? t('agentes.mesa.fecharVazio') : t('agentes.mesa.tirar')}
             >
               <X size={16} />
             </button>
@@ -297,7 +300,7 @@ export function MesaPane({
         {empty ? (
           // Aqui entram as próximas ações do painel vazio ("Encaixar janela").
           <div data-felixo-empty-pane className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-3 text-center text-xs text-zinc-400">
-            <p>Painel vazio</p>
+            <p>{t('agentes.mesa.painelVazio')}</p>
             {onFill && <AddBesideMenu fill items={addablePanes ?? []} onPick={onFill} />}
           </div>
         ) : (
@@ -306,7 +309,7 @@ export function MesaPane({
             <div ref={setSlot} data-felixo-mesa-slot={id} className="flex min-h-0 flex-1 flex-col">
               {webPage && (
                 <p className="m-auto p-3 text-center text-xs text-zinc-400">
-                  Página escondida enquanto há um menu ou aviso por cima.
+                  {t('agentes.mesa.paginaEscondida')}
                 </p>
               )}
             </div>
