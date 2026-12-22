@@ -67,8 +67,10 @@ export function AgentCanvasWriteRequestsPanel({
   const pendingRequest = useMemo(() => pickPendingWriteRequest(requests), [requests])
   const envio = pendingRequest?.acao === 'canvas-enviar' ? pendingRequest : null
   const store = useTerminalSessions()
-  const destino = useSessionSnapshot(envio?.idDoElemento ?? '')
-  const bloqueio = envio ? sendBlocker(destino?.activity) : null
+  // A assinatura só redesenha; o valor é lido do store, porque um destino sem sessão não emite nada
+  // e o hook seguraria o estado do destino anterior.
+  useSessionSnapshot(envio?.idDoElemento ?? '')
+  const bloqueio = envio ? sendBlocker(store.getSnapshot(envio.idDoElemento)?.activity) : null
 
   const resolveRequest = useCallback(
     async (request: CanvasAgentInputRequest, aceito: boolean) => {
