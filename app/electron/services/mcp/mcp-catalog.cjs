@@ -393,6 +393,7 @@ function toServer(entrada, plano, launch, pastaDeDados) {
     ...(felixo.exigeConfirmacao ? { exigeConfirmacao: true } : {}),
     confirmarSempre: felixo.confirmarSempre === true,
     ...(felixo.confirmacao ? { confirmacao: felixo.confirmacao } : {}),
+    ...(felixo.ferramentasLivres ? { ferramentasLivres: felixo.ferramentasLivres } : {}),
     ...(felixo.conectorClaude ? { conectorClaude: felixo.conectorClaude } : {}),
     // Sempre presente: reinstalar depois que a CLI passar a funcionar tira a restrição antiga.
     agentesSemSuporte: felixo.agentes ? AGENTES.filter((id) => !felixo.agentes.some((agente) => agente.id === id)) : [],

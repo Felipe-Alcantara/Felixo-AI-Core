@@ -52,6 +52,9 @@
     "felixo": {
       "type": "object",
       "additionalProperties": false,
+      "dependencies": {
+        "ferramentasLivres": ["confirmacao"]
+      },
       "required": [
         "schemaVersao",
         "id",
@@ -586,6 +589,15 @@
             "pattern": "^[A-Za-z0-9_.-]{1,80}$"
           }
         },
+        "ferramentasLivres": {
+          "description": "Lista fechada: as ferramentas que rodam sem o sim. O que não está aqui nem em confirmacao não roda, nem o que o servidor criar depois.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,80}$"
+          }
+        },
         "exigeConfirmacao": {
           "description": "As ferramentasQueAgemFora só entram em sessão que pede confirmação: no yolo ficam de fora, e o MCP não é gravado nas CLIs do sistema.",
           "type": "boolean"
@@ -934,6 +946,11 @@
                 {
                   "required": [
                   "confirmacao"
+                ]
+              },
+              {
+                "required": [
+                  "ferramentasLivres"
                 ]
               },
               {

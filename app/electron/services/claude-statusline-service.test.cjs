@@ -460,6 +460,29 @@ test('sessionLaunch com confirmar: regra ask e hook que avisa e preenche o padr�
   }
 })
 
+test('lista fechada: o hook recusa a ferramenta que o app não conhece, deixa a livre passar e pede o sim na paga', () => {
+  const env = createEnvironment({})
+  const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir })
+  const confirmar = [{ ferramentas: ['mcp__pago__gerar'], padroes: {}, aviso: 'Gasta.', fechada: { servidores: ['mcp__pago'], livres: ['saldo'] } }]
+
+  try {
+    const { hooks } = JSON.parse(fs.readFileSync(service.sessionLaunch({ confirmar }).settingsPath, 'utf8'))
+    const [{ matcher, hooks: [hook] }] = hooks.PreToolUse
+    assert.equal(matcher, 'mcp__pago__gerar|mcp__pago__.*')
+    const [, script, regras] = hook.command.match(/^node (".+") (\S+)$/)
+    const decisao = (tool_name) => {
+      const saida = spawnSync(process.execPath, [JSON.parse(script), regras], { input: JSON.stringify({ tool_name, tool_input: {} }), encoding: 'utf8' }).stdout
+      return saida ? JSON.parse(saida).hookSpecificOutput.permissionDecision : ''
+    }
+    assert.deepEqual(
+      ['mcp__pago__gerar', 'mcp__pago__saldo', 'mcp__pago__novidade', 'mcp__pagoutro__x'].map(decisao),
+      ['ask', '', 'deny', ''],
+    )
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
+
 test('sessionLaunch apaga só os session-settings-<hash> antigos do app, nunca outro arquivo nem o recém-gravado', () => {
   const env = createEnvironment({})
   const terminalDefaults = { resolve: () => ({ settings: { model: 'opus' }, args: [], env: {} }) }

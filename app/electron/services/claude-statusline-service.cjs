@@ -320,7 +320,9 @@ function createClaudeStatuslineService({
         fileSystem.writeFileSync(confirmHookPath, fs.readFileSync(path.join(__dirname, 'claude-confirm-hook.cjs'), 'utf8'), 'utf8')
         const command = `node ${JSON.stringify(confirmHookPath)} ${Buffer.from(JSON.stringify(confirmar)).toString('base64url')}`
         // Hook que não roda bloqueia a chamada: sem o aviso e o padrão, ela não passa.
-        hooks.PreToolUse = [{ matcher: comConfirmacao.join('|'), hooks: [{ type: 'command', command, onFailure: 'block' }] }]
+        // Lista fechada: o hook vê também toda ferramenta do servidor, para recusar a que o app não conhece.
+        const fechados = confirmar.flatMap((regra) => regra.fechada?.servidores.map((servidor) => `${servidor}__.*`) ?? [])
+        hooks.PreToolUse = [{ matcher: [...comConfirmacao, ...fechados].join('|'), hooks: [{ type: 'command', command, onFailure: 'block' }] }]
       }
       // Entre os que sempre confirmam, o Zapier também conta as ações que gastam.
       if (perguntar.includes('mcp__zapier__*')) {

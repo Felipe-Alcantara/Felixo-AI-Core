@@ -124,6 +124,7 @@ function codexInjection(servers, { platformName = process.platform } = {}) {
       }
       if (secretNames.length > 0) set(server.id, 'env_http_headers', toml(viaEnv))
     }
+    if (server.ferramentasLivres) set(server.id, 'enabled_tools', toml(server.ferramentasLivres))
     if (server.ferramentasForaDaSessao?.length > 0) set(server.id, 'disabled_tools', toml(server.ferramentasForaDaSessao))
     // O padrão do Codex (10 s) é curto para este servidor partir.
     if (server.origem === CHROME_DEVTOOLS) set(server.id, 'startup_timeout_sec', 20)
@@ -295,13 +296,15 @@ function semOQuePedeConfirmacao(server) {
 function regrasDeConfirmacao(servers) {
   return servers
     .filter((server) => server.confirmacao)
-    .map(({ id, conectorClaude, confirmacao }) => {
+    .map(({ id, conectorClaude, confirmacao, ferramentasLivres }) => {
       // O plugin oficial (ex.: figma@claude-plugins-official) traz o mesmo servidor com o próprio prefixo.
       const prefixos = [id, ...(conectorClaude ? [conectorClaude.replace(/[^A-Za-z0-9_-]/g, '_')] : []), `plugin_${id}_${id}`]
       return {
         ferramentas: prefixos.flatMap((prefixo) => confirmacao.ferramentas.map((tool) => `mcp__${prefixo}__${tool}`)),
         padroes: confirmacao.padroes ?? {},
         aviso: confirmacao.aviso,
+        // Lista fechada: o hook recusa, em cada um destes servidores, o que não é livre nem pede o sim.
+        ...(ferramentasLivres ? { fechada: { servidores: prefixos.map((prefixo) => `mcp__${prefixo}`), livres: ferramentasLivres } } : {}),
       }
     })
 }

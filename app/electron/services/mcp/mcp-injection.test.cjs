@@ -262,6 +262,36 @@ test('o que pede confirmação: no Claude vai com a regra; no Codex e no Gemini 
   })
 })
 
+const FECHADA = {
+  id: 'pago', nome: 'Pago', transporte: 'http', url: 'https://exemplo.test/mcp', conectorClaude: 'claude.ai Pago',
+  confirmacao: { ferramentas: ['gerar'], aviso: 'Gasta créditos.' },
+  ferramentasForaDaSessao: ['shell'], ferramentasLivres: ['saldo'],
+}
+
+test('lista fechada: o que não é livre nem pede o sim fica de fora, também no Codex, no Gemini e sem as regras', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    await registry.save(FECHADA)
+    // Editar pela tela genérica, que não conhece a lista, não pode abri-la.
+    const { ferramentasLivres, ...daTela } = registry.list().find((server) => server.id === 'pago')
+    assert.deepEqual((await registry.save(daTela)).ferramentasLivres, ferramentasLivres)
+    const casa = path.join(userData, 'pessoa')
+    fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+    fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+    const pedir = (providerId) => build({ ids: ['pago'], providerId, sessionId: providerId, env: { CLAUDE_CONFIG_DIR: casa, CODEX_HOME: casa, GEMINI_CLI_HOME: casa } })
+
+    assert.deepEqual(pedir('claude').confirmar[0].fechada, { servidores: ['mcp__pago', 'mcp__claude_ai_Pago', 'mcp__plugin_pago_pago'], livres: ['saldo'] })
+
+    const codex = pedir('codex').args
+    assert.ok(codex.includes('mcp_servers.pago.enabled_tools=["saldo"]'))
+    assert.ok(codex.includes('mcp_servers.pago.disabled_tools=["shell","gerar"]'))
+
+    const gemini = pedir('gemini')
+    const { pago } = JSON.parse(fs.readFileSync(path.join(gemini.env.GEMINI_CLI_HOME, '.gemini', 'settings.json'), 'utf8')).mcpServers
+    assert.deepEqual([pago.includeTools, pago.excludeTools], [['saldo'], ['shell', 'gerar']])
+    gemini.dispose()
+  })
+})
+
 test('o prazo de ferramenta do MCP vai para o Codex, e só quando existe', async () => {
   await fixture(async ({ registry, userData, build }) => {
     const env = { CODEX_HOME: path.join(userData, 'pessoa') }
@@ -300,7 +330,7 @@ test('sem como gravar as regras da sessão, o que pede confirmação fica fora d
   const calls = []
   const contextos = []
   const escrito = []
-  const confirmar = [{ ferramentas: PEDEM_SIM, padroes: {}, aviso: 'x' }]
+  const confirmar = [{ ferramentas: PEDEM_SIM, padroes: {}, aviso: 'x' }, { ferramentas: ['mcp__pago__gerar'], fechada: { servidores: ['mcp__pago'], livres: ['saldo'] } }]
   let settingsPath = '/app/session-settings-risco-aaaaaaaaaaaa.json'
   const manager = new PtyProcessManager({
     spawnPty: (file, args) => (calls.push(args), { pid: 1, write() {}, resize() {}, kill() {}, onData() {}, onExit() {} }),
@@ -317,7 +347,8 @@ test('sem como gravar as regras da sessão, o que pede confirmação fica fora d
 
     settingsPath = null
     abrir('canvas:sem')
-    assert.ok(calls[1].includes(`--disallowedTools=${PEDEM_SIM.join(',')}`))
+    // Da lista fechada sai o servidor inteiro: sem o hook, o desconhecido não teria quem barrasse.
+    assert.ok(calls[1].includes(`--disallowedTools=${[...PEDEM_SIM, 'mcp__pago__gerar', 'mcp__pago'].join(',')}`))
     assert.match(escrito.join(''), /pedem confirmação ficaram desligadas/)
   } finally {
     manager.killAll({ force: true })

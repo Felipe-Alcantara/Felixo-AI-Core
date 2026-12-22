@@ -55,7 +55,10 @@ function geminiServers(servers) {
       env[variavel] = value
       segredos[name] = `\${${variavel}}`
     }
-    const fora = server.ferramentasForaDaSessao?.length > 0 ? { excludeTools: server.ferramentasForaDaSessao } : {}
+    const fora = {
+      ...(server.ferramentasLivres ? { includeTools: server.ferramentasLivres } : {}),
+      ...(server.ferramentasForaDaSessao?.length > 0 ? { excludeTools: server.ferramentasForaDaSessao } : {}),
+    }
     mcpServers[server.id] =
       server.transporte === 'stdio'
         ? { command: server.comando, args: server.args, env: { ...server.env, ...segredos }, ...fora }

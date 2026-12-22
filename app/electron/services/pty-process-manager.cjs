@@ -274,7 +274,8 @@ class PtyProcessManager {
         throw new Error(`Este agente para nas ações de risco, e ${why}. Ele não foi aberto.`)
       }
       // Sem o arquivo de regras não há confirmação: o que a exige sai do alcance do agente.
-      const semSim = [...confirmar.flatMap((regra) => regra.ferramentas), ...perguntar, ...askRules]
+      // Da lista fechada sai o servidor inteiro: sem o hook, ferramenta nova não teria quem barrasse.
+      const semSim = [...confirmar.flatMap((regra) => [...regra.ferramentas, ...(regra.fechada?.servidores ?? [])]), ...perguntar, ...askRules]
       if (semSim.length > 0) {
         mcp.args.push(`--disallowedTools=${semSim.join(',')}`)
         this.reportLayer(options, 'MCP', `As ferramentas que pedem confirmação ficaram desligadas neste terminal, porque ${why}.`, 'mcp-sem-confirmacao')

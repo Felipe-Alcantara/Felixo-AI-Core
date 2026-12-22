@@ -166,6 +166,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     // A tela genérica de MCP não conhece a trava: editar por ela não pode soltá-la.
     if (!Array.isArray(input.ferramentasForaDaSessao)) server.ferramentasForaDaSessao = anterior?.ferramentasForaDaSessao ?? []
     if (input.confirmacao === undefined && anterior?.confirmacao) server.confirmacao = anterior.confirmacao
+    if (input.ferramentasLivres === undefined && anterior?.ferramentasLivres) server.ferramentasLivres = anterior.ferramentasLivres
     if (input.conectorClaude === undefined && anterior?.conectorClaude) server.conectorClaude = anterior.conectorClaude
     if (!Array.isArray(input.agentesSemSuporte) && anterior?.agentesSemSuporte) server.agentesSemSuporte = anterior.agentesSemSuporte
     if (typeof input.confirmarSempre !== 'boolean' && anterior?.confirmarSempre) server.confirmarSempre = true
@@ -265,6 +266,8 @@ function normalize(input) {
     ferramentasForaDaSessao: toolList(input.ferramentasForaDaSessao),
     // Ferramentas que só rodam com o sim da pessoa (no Claude; nas outras CLIs saem da sessão).
     ...(input.confirmacao ? { confirmacao: confirmacaoValida(input.confirmacao) } : {}),
+    // Lista fechada: só estas rodam sem o sim; o que não está aqui nem na confirmação não roda.
+    ...(Array.isArray(input.ferramentasLivres) ? { ferramentasLivres: toolList(input.ferramentasLivres) } : {}),
     // Conector da conta do claude.ai que já cobre este MCP: o Claude que o tem não recebe outra cópia.
     ...(typeof input.conectorClaude === 'string' && input.conectorClaude ? { conectorClaude: input.conectorClaude.slice(0, 80) } : {}),
     // Segundos que uma ferramenta pode levar; só o Codex precisa (o padrão dele é 60 s).
