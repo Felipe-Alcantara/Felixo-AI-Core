@@ -2191,7 +2191,7 @@ const SESSIONS = [
     // nome no cartão e o fallback de verdade.
     letter: 'E',
     failureName: 'canvas-smoke-failure-prompts',
-    summary: 'prompts (P0–P6)',
+    summary: 'prompts (P0–P7)',
     env: PROMPTS_SESSION_ENV,
     run: (page) => criarSessaoDePrompts({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },

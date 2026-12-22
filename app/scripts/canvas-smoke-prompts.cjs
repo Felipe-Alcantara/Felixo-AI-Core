@@ -16,7 +16,10 @@
  *   com retorno próprio no painel e o aviso no cartão;
  * - P4 skill da biblioteca, ativada pelo painel de skills;
  * - P5 sem terminal aberto: o prompt vai para a área de transferência;
- * - P6 o que o canvas gravou: só a metadata da última inserção, sem o corpo.
+ * - P6 o que o canvas gravou: só a metadata da última inserção, sem o corpo;
+ * - P7 com barra, painel, gaveta e Elementos abertos, em 1008×655, 1280×720 e
+ *   1920×1080: nada se cobre, todo controle do painel recebe o clique, o
+ *   layout não fica se mexendo e "Enquadrar todos os blocos" não esconde bloco.
  *
  * O `canvas-smoke.cjs` sobe esta sessão num perfil isolado novo, com a CLI
  * roteirizada no processo principal (`FELIXO_DEVTOOLS_FAKE_CLI_PTY=1`), que
@@ -26,6 +29,7 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
+const { definirViewport } = require('./canvas-smoke-wait.cjs')
 
 const TERMINAL_ID = 'prompts-terminal'
 const TERMINAL_TITLE = 'Terminal de prompts'
@@ -59,7 +63,8 @@ function criarSessaoDePrompts(deps) {
     try {
       await page.waitForFunction(predicate, arg, { timeout })
     } catch (error) {
-      falhar(passo, `${descricao} não aconteceu em ${timeout} ms (${error.message.split('\n')[0]})`)
+      const tela = await page.evaluate(() => [...document.querySelectorAll('.xterm-rows')].map((rows) => (rows.textContent ?? '').slice(-400)))
+      falhar(passo, `${descricao} não aconteceu em ${timeout} ms (${error.message.split('\n')[0]})`, { fimDoTerminal: tela })
     }
   }
 
@@ -97,20 +102,43 @@ function criarSessaoDePrompts(deps) {
   }
 
   /**
-   * Aciona um controle pelo teclado, como quem navega com Tab: na janela da
-   * CI do Windows (1008×655), com a gaveta fixada, a lista "Elementos" cobre
-   * parte do painel, e o clique cairia nela (ver a memória das janelas do
-   * smoke). Caixa de seleção usa Espaço; botão, Enter.
+   * Clique de mouse real no centro do controle: antes de clicar, confere com
+   * `elementFromPoint` que nenhuma outra superfície está por cima dele.
    */
-  async function acionar(locator, tecla = 'Enter') {
+  async function acionar(locator) {
     await locator.scrollIntoViewIfNeeded()
-    await locator.focus()
-    await page.keyboard.press(tecla)
+    await locator.click({ trial: true, timeout }) // espera o controle parar de se mover
+    const alvo = await locator.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect()
+      const x = left + width / 2
+      const y = top + height / 2
+      const topo = document.elementFromPoint(x, y)
+      return { x, y, recebe: Boolean(topo) && (element === topo || element.contains(topo)), topo: topo?.outerHTML.slice(0, 160) }
+    })
+    exigir(alvo.recebe, 'clique', 'outra superfície cobre o controle', alvo)
+    await page.mouse.click(alvo.x, alvo.y)
   }
 
   function terminalContem(procurado) {
     return [...document.querySelectorAll('.xterm-rows')].some((rows) =>
       (rows.textContent ?? '').replace(/ /g, ' ').includes(procurado))
+  }
+
+  /**
+   * A CLI roteirizada ecoa um caractere por timer, e o timer do Windows chega a 15 ms: o eco dos prompts anteriores
+   * leva dezenas de segundos numa máquina comum. Sem esperar por ele, o prazo do passo seguinte conta a fila.
+   */
+  async function esperarEcoTerminar(passo) {
+    const lerTerminal = () => page.evaluate(() => [...document.querySelectorAll('.xterm-rows')].map((rows) => rows.textContent).join('\n'))
+    const limite = Date.now() + 180_000
+    let anterior = await lerTerminal()
+    while (Date.now() < limite) {
+      await pausa(1_500)
+      const atual = await lerTerminal()
+      if (atual === anterior) return
+      anterior = atual
+    }
+    falhar(passo, 'o eco dos prompts anteriores não terminou')
   }
 
   /** O item de um terminal na lista "Elementos" seleciona o bloco e abre a gaveta (a vista do canvas não muda). */
@@ -128,7 +156,7 @@ function criarSessaoDePrompts(deps) {
     // Como a pessoa faz para usar os painéis com o terminal aberto: sem fixar,
     // o clique na barra lateral fecha a gaveta, e o prompt iria para a área de
     // transferência em vez do terminal.
-    const fixar = page.getByRole('button', { name: 'Fixar terminal' })
+    const fixar = page.getByRole('button', { name: 'Fixar terminal', exact: true })
     if (await fixar.isVisible()) await acionar(fixar)
     await page.getByRole('button', { name: 'Desafixar terminal' }).waitFor({ state: 'visible', timeout })
       .catch(() => falhar(passo, 'a gaveta do terminal não ficou fixada'))
@@ -145,7 +173,10 @@ function criarSessaoDePrompts(deps) {
       // Janela pequena (CI: 1008×655) com a gaveta fixada: a barra lateral recolhe sozinha, só o trilho, e a pessoa a reabre por ele.
       const abrirMenu = page.getByRole('button', { name: 'Abrir menu do canvas' })
       // O rótulo "Abrir menu do canvas" só existe com a barra recolhida (o conteúdo recolhido segue com caixa, então isVisible da seção engana).
-      if (await abrirMenu.isVisible()) await acionar(abrirMenu)
+      if (await abrirMenu.isVisible()) {
+        await acionar(abrirMenu)
+        await page.getByRole('button', { name: 'Fechar menu do canvas' }).waitFor({ state: 'visible', timeout })
+      }
       if ((await secao.getAttribute('aria-expanded')) !== 'true') await acionar(secao)
       await acionar(page.getByRole('group', { name: 'Ferramentas auxiliares' })
         .getByRole('button', { name: nome, exact: true }))
@@ -201,13 +232,13 @@ function criarSessaoDePrompts(deps) {
     const passo = 'P2 combinação'
     const panel = await abrirPainel(passo, 'Prompts', 'prompts')
     for (const prompt of prompts) {
-      await acionar(panel.getByRole('checkbox', { name: `Selecionar ${prompt.nome}` }), 'Space')
+      await acionar(panel.getByRole('checkbox', { name: `Selecionar ${prompt.nome}` }))
     }
     await acionar(panel.getByRole('button', { name: /Enviar conjunto/ }))
     await esperarRetorno(passo, '[data-felixo-canvas-panel="prompts"]', 'sent', '2 prompts combinados e digitados')
     await esperarCartao(passo, `${prompts[0].nome}, ${prompts[1].nome}`)
     for (const prompt of prompts) {
-      await acionar(panel.getByRole('checkbox', { name: `Selecionar ${prompt.nome}` }), 'Space')
+      await acionar(panel.getByRole('checkbox', { name: `Selecionar ${prompt.nome}` }))
     }
   }
 
@@ -217,6 +248,7 @@ function criarSessaoDePrompts(deps) {
    */
   async function fallback(prompts) {
     const passo = 'P3 fallback'
+    await esperarEcoTerminar(passo)
     const userData = estadoDaSessao()?.userData
     exigir(Boolean(userData), passo, 'a sessão não informou a pasta do perfil')
     const deliveries = path.join(userData, 'context-deliveries')
@@ -283,7 +315,133 @@ function criarSessaoDePrompts(deps) {
     exigir(!('content' in insertion), passo, 'o corpo do prompt foi gravado no canvas', Object.keys(insertion))
   }
 
+  /** Retângulos visíveis das superfícies e dos blocos, arredondados. */
+  function lerLayout() {
+    const caixa = (element) => {
+      if (!element || element.closest('[aria-hidden="true"]')) return null
+      const { left, top, right, bottom } = element.getBoundingClientRect()
+      return right > left ? [left, top, right, bottom].map(Math.round) : null
+    }
+    const um = (selector) => caixa(document.querySelector(selector))
+    return {
+      superficies: {
+        barra: um('.felixo-workbench-sidebar'),
+        painel: um('[data-felixo-canvas-panel]'),
+        gaveta: um('[data-canvas-terminal-drawer]'),
+        elementos: um('.felixo-elements-inspector'),
+        zoom: um('.felixo-zoom-pill-panel'),
+      },
+      barraRecolhida: Boolean(document.querySelector('.felixo-workbench-sidebar.is-collapsed')),
+      blocos: [...document.querySelectorAll('.react-flow__node')].map(caixa),
+    }
+  }
+
+  /** Espera a transição acabar e exige 1 s inteiro sem mudança nenhuma: laço de redimensionar aparece aqui. */
+  async function layoutParado(passo) {
+    let anterior = ''
+    let iguais = 0
+    for (let leitura = 0; leitura < 60; leitura += 1) {
+      const atual = JSON.stringify(await page.evaluate(lerLayout))
+      iguais = atual === anterior ? iguais + 1 : 0
+      if (iguais === 10) return JSON.parse(atual)
+      anterior = atual
+      await pausa(100)
+    }
+    return falhar(passo, 'o layout não parou de se mexer', JSON.parse(anterior))
+  }
+
+  const cruzam = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1
+
+  function exigirSemSobreposicao(passo, { superficies }) {
+    const visiveis = Object.entries(superficies).filter(([, caixa]) => caixa)
+    for (const [i, [nomeA, a]] of visiveis.entries()) {
+      for (const [nomeB, b] of visiveis.slice(i + 1)) {
+        exigir(!cruzam(a, b), passo, `${nomeA} e ${nomeB} se sobrepõem`, superficies)
+      }
+    }
+  }
+
+  async function exigirPainelClicavel(passo, panel) {
+    const cobertos = await panel.evaluate((root) => {
+      const controles = [...root.querySelectorAll('button, input, select, textarea, a[href], [role="separator"]')]
+        .filter((element) => element.getClientRects().length > 0)
+      const falhas = controles.flatMap((element) => {
+        element.scrollIntoView({ block: 'center' })
+        const { left, top, width, height } = element.getBoundingClientRect()
+        const topo = document.elementFromPoint(left + width / 2, top + height / 2)
+        // O seletor de arquivo é invisível: quem recebe o clique por ele é o rótulo.
+        const alvo = element.type === 'file' ? element.closest('label') : element
+        return topo && alvo.contains(topo) ? [] : [{ controle: element.outerHTML.slice(0, 140), topo: topo?.outerHTML.slice(0, 140) }]
+      })
+      return { total: controles.length, falhas }
+    })
+    exigir(cobertos.total > 5 && cobertos.falhas.length === 0, passo, 'controle do painel não recebe o clique', cobertos)
+    return cobertos.total
+  }
+
+  async function exigirVerTudo(passo) {
+    await acionar(page.getByRole('button', { name: 'Enquadrar todos os blocos' }))
+    const layout = await layoutParado(passo)
+    exigir(layout.blocos.length === 2, passo, 'faltou bloco no canvas', layout)
+    for (const bloco of layout.blocos) {
+      for (const [nome, caixa] of Object.entries(layout.superficies)) {
+        // A pílula de zoom flutua no rodapé do canvas; as colunas é que não podem cobrir bloco.
+        exigir(nome === 'zoom' || !caixa || !cruzam(bloco, caixa), passo, `"ver tudo" deixou bloco sob ${nome}`, layout)
+      }
+      exigir(bloco[0] >= 0 && bloco[1] >= 0, passo, '"ver tudo" deixou bloco fora da tela', layout)
+    }
+  }
+
+  async function layoutSemSobreposicao() {
+    const original = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
+    await page.evaluate(() => window.felixo.canvas.save({
+      id: 'prompts-nota', type: 'note', position: { x: 900, y: 500 }, width: 240, height: 180, data: { text: 'canto' },
+    }))
+    await page.reload()
+    await checarMontagem(page)
+
+    for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1008, height: 655 }]) {
+      const passo = `P7 ${viewport.width}x${viewport.height}`
+      await definirViewport(page, viewport, { timeoutMs: timeout })
+      if (viewport.width === 1920) await abrirTerminal(passo)
+      const panel = await abrirPainel(passo, 'Prompts', 'prompts')
+      const abrirMenu = page.getByRole('button', { name: 'Abrir menu do canvas' })
+      if (await abrirMenu.isVisible()) await acionar(abrirMenu)
+      const aberto = await layoutParado(passo)
+      exigir(!aberto.barraRecolhida, passo, 'a barra aberta à mão recolheu sozinha', aberto)
+      exigir(Boolean(aberto.superficies.elementos) === (viewport.width === 1920), passo, 'Elementos no estado errado', aberto)
+      exigirSemSobreposicao(passo, aberto)
+      exigir(!(await page.locator('[data-canvas-layout-warning]').isVisible()), passo, 'aviso de pouco espaço com tudo cabendo', aberto)
+      const controles = await exigirPainelClicavel(passo, panel)
+      await exigirVerTudo(passo)
+
+      if (viewport.width < 1920) {
+        await acionar(page.getByRole('button', { name: 'Abrir elementos' }))
+        const comLista = await layoutParado(passo)
+        exigir(Boolean(comLista.superficies.elementos), passo, 'Elementos aberto à mão recolheu sozinho', comLista)
+        exigir(comLista.barraRecolhida, passo, 'a barra devia ceder ao Elementos aberto à mão', comLista)
+        exigirSemSobreposicao(passo, { superficies: { ...comLista.superficies, zoom: null } })
+        await exigirPainelClicavel(passo, panel)
+      }
+
+      const alca = await page.locator('[data-felixo-terminal-drawer-resize-handle]').boundingBox()
+      await page.mouse.move(alca.x + alca.width / 2, alca.y + alca.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(alca.x - 120, alca.y + alca.height / 2, { steps: 8 })
+      await page.mouse.up()
+      exigirSemSobreposicao(passo, { superficies: { ...(await layoutParado(passo)).superficies, zoom: null } })
+      log(`${passo} ok: ${controles} controles do painel recebem o clique`)
+    }
+
+    await definirViewport(page, { width: 1920, height: 1080 }, { timeoutMs: timeout })
+    const devolvido = await layoutParado('P7 volta')
+    exigir(!devolvido.barraRecolhida && Boolean(devolvido.superficies.elementos), 'P7 volta', 'a janela larga não devolveu o que estava aberto', devolvido)
+    await definirViewport(page, original, { timeoutMs: timeout })
+  }
+
   async function executar() {
+    // O tamanho da janela da CI do Windows, também em quem roda à mão numa tela maior.
+    await definirViewport(page, { width: 1008, height: 655 }, { timeoutMs: timeout })
     await prepararCanvas('P0 canvas')
     await abrirTerminal('P0 terminal')
     const prompts = await doisPrompts('P0 catálogo', await abrirPainel('P0 catálogo', 'Prompts', 'prompts'))
@@ -293,7 +451,8 @@ function criarSessaoDePrompts(deps) {
     const skillNome = await skill()
     await semTerminalAberto(prompts, skillNome)
     await gravado(skillNome)
-    log('P0–P6 ok: catálogo, combinação, fallback, skill, área de transferência e gravação')
+    await layoutSemSobreposicao()
+    log('P0–P7 ok: catálogo, combinação, fallback, skill, área de transferência, gravação e layout sem sobreposição')
   }
 
   return { executar }
