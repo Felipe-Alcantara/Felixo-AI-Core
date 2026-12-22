@@ -183,6 +183,8 @@ export type SessionSnapshot = {
   lastPrompt?: string
   /** Provenance of the most recent prompt; content never enters PTY options. */
   lastPromptInsertion?: PromptInsertion
+  /** Um pedido já foi enviado (Enter) nesta sessão, com o contexto inicial já entregue. */
+  submitted?: boolean
   /**
    * Bumped every time `ensure()` creates a brand-new `xterm.Terminal` for this
    * id (first mount, or after `restart()`). The id itself doesn't change on
@@ -1954,6 +1956,7 @@ export class TerminalSessionStore {
 
       session.inputTouched = true
       this.markContextPathTyped(session, names)
+      if (delivered.endsWith('\r')) this.markSubmitted(session)
       const prompt = cleanPrompt(delivered)
       if (prompt) this.update(session, { lastPrompt: prompt })
       this.recordPromptInsertion(session, insertion)
@@ -2018,6 +2021,10 @@ export class TerminalSessionStore {
     return outcome
   }
 
+  private markSubmitted(session: Session): void {
+    if (!session.snapshot.submitted) this.update(session, { submitted: true })
+  }
+
   private recordPromptInsertion(session: Session, insertion: PromptInsertion): void {
     session.lastPromptInsertion = insertion
     this.update(session, { lastPromptInsertion: insertion })
@@ -2033,6 +2040,8 @@ export class TerminalSessionStore {
   private trackTypedInput(session: Session, data: string): void {
     for (const char of data) {
       if (char === '\r') {
+        // Enter antes do contexto chegar responde a uma tela de abertura, não envia pedido.
+        if (session.initialTextSent || !session.rawInitialText) this.markSubmitted(session)
         const rawPrompt = session.inputBuffer
         const prompt = cleanPrompt(rawPrompt)
         session.inputBuffer = ''
@@ -2959,6 +2968,7 @@ export class TerminalSessionStore {
       setTimeout(() => {
         if (!session.disposed) {
           this.submitInitialText(session, submit)
+          this.markSubmitted(session)
           this.confirmSubmission(session, submission.text, submit)
         }
       }, INITIAL_TEXT_SUBMIT_DELAY_MS)

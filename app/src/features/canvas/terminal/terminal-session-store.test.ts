@@ -3765,3 +3765,45 @@ describe('TerminalSessionStore: o que vai numa passagem', () => {
     }
   })
 })
+
+describe('TerminalSessionStore: pedido enviado (submitted)', () => {
+  let harness: Harness | undefined
+
+  beforeEach(() => {
+    harness = undefined
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    harness?.store.clear()
+    vi.useRealTimers()
+  })
+
+  const enterDaPessoa = (store: TerminalSessionStore) =>
+    (store as unknown as { sessions: Map<string, { terminal: { input: (data: string) => void } }> }).sessions
+      .get(SESSION_ID)!
+      .terminal.input('\r')
+  const submitted = () => harness!.store.getSnapshot(SESSION_ID)?.submitted === true
+
+  it('o Enter só conta depois que o contexto inicial chegou à entrada da CLI', async () => {
+    harness = createHarness()
+    enterDaPessoa(harness.store)
+    expect(submitted()).toBe(false)
+
+    harness.feed(READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(contextWrites(harness.writes)).toHaveLength(1)
+    expect(submitted()).toBe(false)
+
+    enterDaPessoa(harness.store)
+    expect(submitted()).toBe(true)
+  })
+
+  it('o contexto que sai com Enter próprio conta como enviado', async () => {
+    harness = createHarness(`${CONTEXT}\r`)
+    harness.feed(READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(2_000)
+
+    expect(submitted()).toBe(true)
+  })
+})

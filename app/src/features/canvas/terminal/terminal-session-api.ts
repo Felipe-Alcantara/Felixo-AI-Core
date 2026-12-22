@@ -34,6 +34,8 @@ export type SessionSnapshot = {
   lastPrompt?: string
   /** Provenance of the most recent programmatic or submitted prompt. */
   lastPromptInsertion?: PromptInsertion
+  /** Um pedido já foi enviado (Enter) nesta sessão, com o contexto inicial já entregue. */
+  submitted?: boolean
   generation?: number
 }
 
