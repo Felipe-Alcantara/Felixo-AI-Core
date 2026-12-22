@@ -22,9 +22,10 @@ const CAMINHO = '/mcp-server/http'
 /** "Executar" no cadastro travado: rodam o que já existe, sem criar nem mudar nada. */
 const EXECUCAO = new Set(['execute_workflow', 'test_workflow', 'call_agent'])
 /**
- * Reserva, se a instância não devolver a lista: as que mudam algo no 2.49.9 (`tools/list` de
- * 18/12/2026, `readOnlyHint` falso), menos as de execução. A trava de verdade vem da própria
- * instância a cada token salvo, para uma ferramenta nova de outra versão não escapar.
+ * Reserva, se a instância não devolver a lista: as que mudam algo no 2.49.9 e no 3.7.4 (`tools/list`
+ * de 18 e 22/12/2026, `readOnlyHint` falso, mais as do código da 3.7.4 que só aparecem com o recurso
+ * ligado), menos as de execução. A trava de verdade vem da própria instância a cada token salvo, para
+ * uma ferramenta nova de outra versão não escapar.
  */
 const FERRAMENTAS_DE_EDICAO = [
   'publish_workflow', 'unpublish_workflow', 'create_workflow_from_code', 'update_workflow', 'archive_workflow',
@@ -33,6 +34,11 @@ const FERRAMENTAS_DE_EDICAO = [
   'save_user_preference', 'update_user_preference', 'undo_user_preference',
   'create_agent', 'mutate_agent', 'publish_agent', 'unpublish_agent', 'revert_agent', 'archive_agent', 'update_agent_integration',
   'create_skill', 'update_skill', 'delete_skill',
+  // Linha 3.
+  'submit_workflow_form', 'update_credential_description', 'import_skills_from_source', 'install_community_node',
+  'create_folder', 'update_folder', 'move_workflows_to_folder', 'move_agent',
+  'create_custom_mcp_server', 'update_custom_mcp_server', 'delete_custom_mcp_server', 'update_custom_mcp_server_tool',
+  'remove_custom_mcp_server_tool', 'add_custom_mcp_server_agent_tool', 'add_custom_mcp_server_node_tool', 'add_custom_mcp_server_workflow_tools',
 ]
 /** Rodam workflows, agentes ou chamam serviços de fora com as credenciais da pessoa. */
 const FERRAMENTAS_QUE_AGEM_FORA = [...EXECUCAO, 'explore_node_resources', ...FERRAMENTAS_DE_EDICAO]
