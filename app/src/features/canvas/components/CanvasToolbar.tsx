@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type ComponentProps,
   type ReactNode,
   type Ref,
 } from 'react'
@@ -41,6 +42,7 @@ import {
 } from 'lucide-react'
 import { CanvasToolsMenu, type CanvasTool } from './tools/CanvasToolsMenu'
 import { GenerateImageButton } from './GenerateImageButton'
+import { ReopenCanvasFiles } from './ReopenCanvasFiles'
 import { FelixoLockup } from '../../shared/brand/FelixoMark'
 import { SidebarSection } from '../../shared/components/SidebarSection'
 import { TerminalMenu } from './TerminalMenu'
@@ -126,6 +128,8 @@ type CanvasToolbarProps = {
   onAddFile: (name?: string) => void
   /** Abre o seletor nativo e cria um bloco apontando para o arquivo escolhido. */
   onOpenFile: () => void
+  canvasFileNamesInUse: () => readonly unknown[]
+  onReopenFile: (fileName: string, label: string) => void
   /** Abre o seletor nativo e cria um FileNode de imagem autorizado. */
   onOpenImage: () => void
   onAddGroup: (name?: string) => void
@@ -178,6 +182,8 @@ export function CanvasToolbar({
   onAddFolder,
   onAddFile,
   onOpenFile,
+  canvasFileNamesInUse,
+  onReopenFile,
   onOpenImage,
   onAddGroup,
   onAddWebpage,
@@ -388,6 +394,7 @@ export function CanvasToolbar({
               secondaryLabel="Abrir arquivo existente…"
               secondaryTitle="Abrir um arquivo de texto do disco num bloco do canvas"
               onSecondary={onOpenFile}
+              reopen={{ namesInUse: canvasFileNamesInUse, onReopen: onReopenFile }}
             />
             <button
               type="button"
@@ -772,6 +779,8 @@ type NamedCreateButtonProps = {
   secondaryLabel?: string
   secondaryTitle?: string
   onSecondary?: () => void
+  /** Só em "Novo bloco": a lista de arquivos sem bloco, no fim do popover. */
+  reopen?: ComponentProps<typeof ReopenCanvasFiles>
   /** Âncora estável do tutorial no botão que abre o popover (o tour nunca o abre). */
   tourAnchor?: AnchorId
 }
@@ -791,6 +800,7 @@ function NamedCreateButton({
   secondaryLabel,
   secondaryTitle,
   onSecondary,
+  reopen,
   tourAnchor,
 }: NamedCreateButtonProps) {
   const [open, setOpen] = useState(false)
@@ -829,11 +839,15 @@ function NamedCreateButton({
     }
   }, [open])
 
+  const close = () => {
+    setOpen(false)
+    window.requestAnimationFrame(() => triggerRef.current?.focus())
+  }
+
   const create = () => {
     onCreate(name.trim() || undefined)
     setName('')
-    setOpen(false)
-    window.requestAnimationFrame(() => triggerRef.current?.focus())
+    close()
   }
 
   return (
@@ -904,6 +918,16 @@ function NamedCreateButton({
             >
               {secondaryLabel}
             </button>
+          )}
+
+          {reopen && (
+            <ReopenCanvasFiles
+              namesInUse={reopen.namesInUse}
+              onReopen={(fileName, label) => {
+                close()
+                reopen.onReopen(fileName, label)
+              }}
+            />
           )}
         </div>
       )}

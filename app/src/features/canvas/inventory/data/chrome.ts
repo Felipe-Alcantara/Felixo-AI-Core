@@ -417,6 +417,38 @@ export const chromeSurfaces: InventoryElement[] = [
     overlap: 'Dentro da sidebar (z-26); os popovers são inline (felixo-sidebar-inline-panel) e empurram a seção para baixo em vez de cobrir o canvas. O menu de perfis (FelixoSelect) abre em portal (z 1000).',
   },
   {
+    id: 'chrome-reopen-canvas-files',
+    name: 'Reabrir arquivo do canvas (popover Novo bloco)',
+    layer: 'chrome',
+    owner: 'src/features/canvas/components/ReopenCanvasFiles.tsx',
+    states: {
+      normal: 'No fim do popover de "Novo bloco": o botão "Reabrir arquivo do canvas…". Aberto, lista os .md do app que nenhum bloco usa, do mais novo ao mais antigo, com o nome e a data de criação.',
+      loading: '"Procurando arquivos…" (role="status").',
+      empty: '"Nenhum arquivo sem bloco." (role="status").',
+      error: 'canvas-file:list recusado ou sem resposta: a mensagem do main aparece no popover (role="alert").',
+    },
+    controls: [
+      {
+        locator: 'Arquivos .md de blocos que foram removidos',
+        kind: 'button',
+        effect: '"Reabrir arquivo do canvas…": abre ou fecha a lista (aria-expanded); cada abertura relê a pasta por canvas-file:list e tira os arquivos que têm bloco.',
+        failure: 'Falha da listagem aparece no lugar da lista, com o popover aberto.',
+      },
+      {
+        locator: 'onReopen(file.fileName, file.blockLabel)',
+        kind: 'button',
+        effect: 'Cria um bloco de arquivo apontando para o .md escolhido (addNode("file")), fecha o popover e devolve o foco ao gatilho; o bloco lê o texto que já estava no disco.',
+        failure: 'Se o arquivo sumiu entre a listagem e o clique, o bloco nasce vazio (leitura de .md ausente devolve texto vazio).',
+      },
+    ],
+    persistence: ['canvas salvo (canvas:save via persistNode); o .md não é alterado'],
+    ipc: ['canvas-file:list', 'canvas:save'],
+    dependsOn: ['NamedCreateButton', 'resultadoDeIpc', 'addNode (CanvasView)'],
+    tests: [{ file: 'src/features/canvas/components/ReopenCanvasFiles.test.tsx' }],
+    gaps: [],
+    overlap: 'Dentro do popover inline de "Novo bloco" (z-26); a lista rola a partir de 12 rem de altura.',
+  },
+  {
     id: 'chrome-sidebar-organize',
     name: 'Seção Organizar da sidebar',
     layer: 'chrome',
